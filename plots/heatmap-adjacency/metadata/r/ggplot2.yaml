@@ -2,137 +2,125 @@ library: ggplot2
 language: r
 specification_id: heatmap-adjacency
 created: '2026-09-05T03:07:16Z'
-updated: '2026-09-05T03:19:30Z'
+updated: '2026-12-06T19:27:24Z'
 generated_by: claude-sonnet
-workflow_run: 33940775438
+workflow_run: 47690833719
 issue: 5240
-language_version: 4.4.1
-library_version: 3.5.1
+language_version: 4.6.1
+library_version: 4.0.3
 preview_url_light: https://storage.googleapis.com/anyplot-images/plots/heatmap-adjacency/r/ggplot2/plot-light.png
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/heatmap-adjacency/r/ggplot2/plot-dark.png
 preview_html_light: null
 preview_html_dark: null
-quality_score: 92
+quality_score: 86
 review:
   strengths:
-  - Axis titles ('Employee' on both axes) now present, closing the VQ-06 gap flagged
-    in attempt 1
-  - New subtitle ('Color intensity = meetings per month; near-background tiles indicate
-    no regular contact') gives readers an explicit key for interpreting the matrix
-  - Department-boundary divider lines (geom_vline/geom_hline at block edges) visibly
-    reinforce the block-diagonal clustering the spec calls out as the plot's core
-    insight
-  - Undirected graph correctly fills both triangles, diagonal and absent edges render
-    in a distinct near-background tone, and the imprint_seq (green-to-blue) gradient
-    is used correctly for single-polarity edge-weight data
-  - 'Theme-correct chrome in both renders: identical data colors, correctly flipped
-    ink/background tokens, no dark-on-dark or light-on-light failures'
-  - Reproducible (set.seed(42)), idiomatic KISS ggplot2 (geom_tile + coord_fixed +
-    scale_fill_gradient + guide_colorbar), correct title/legend format
+  - 'Uses the theme''s imprint_seq fields stops via SEQ_FIELDS in scale_fill_gradientn(values=...):
+    light runs pale mint to dark violet, dark runs olive to pale blue, so strong ties
+    stand out from the page in both themes'
+  - Absent edges and the diagonal are completed with tidyr::complete and drawn in
+    the elevated tone through na.value, clearly distinct from the weakest edge in
+    both renders
+  - Nodes ordered by department give three clear diagonal blocks, with both triangles
+    filled for the undirected graph
+  - Theme tokens thread through every text element, legend panel and tile border;
+    no dark-on-dark or light-on-light text
+  - 'Adaptable structure: column constants, a data block ending in df, plot code reading
+    columns through .data[[...]] and titling axes from the constants'
   weaknesses:
-  - With 30 nodes per axis, the rotated tick labels are tight even at full resolution
-    and compress into an unreadable smudge at the ~400px mobile width (verified in
-    plot-light_400.png / plot-dark_400.png) — consider the spec's own suggestion to
-    show only group-boundary labels for large networks, or thin the tick labels to
-    e.g. one per department block plus the boundary lines already present
-  - Library Mastery is solid but conventional for ggplot2 (geom_tile + scale_fill_gradient
-    + coord_fixed) — nothing distinctly showcases a ggplot2-only capability beyond
-    common heatmap idiom
-  - 'Data coverage is good but slightly narrow: within-department vs. cross-department
-    is the only structural contrast shown — an occasional high-degree hub or fully
-    isolated node would make the ''structural patterns'' angle from the spec description
-    even more visible'
+  - 'Suggestion: the empty bands above the title and below the x-axis title could
+    shrink (plot.margin) so the matrix grows on the square canvas.'
+  - 'Suggestion: for readers on small screens, labelling only the department boundaries
+    (as the Notes allow for large networks) would declutter the 30 rotated tick labels.'
   image_description: |-
     Light render (plot-light.png):
-      Background: Warm off-white (#FAF8F1-consistent), not pure white.
-      Chrome: Title "heatmap-adjacency · r · ggplot2 · anyplot.ai" in dark ink, clearly readable, with a legible gray subtitle explaining the color/absence encoding below it. Axis titles "Employee" (x and y) are present and readable. Y-axis node labels (ENG-01..10, MKT-01..10, SLS-01..10) render horizontally and are readable; X-axis node labels rotated 90° are readable at full resolution though tightly packed. Colorbar legend "Meetings per month" on the right has dark, legible title/tick text.
-      Data: 30x30 tile grid. Filled tiles use a green-to-blue sequential gradient (imprint_seq, brand green #009E73 at the low end, blue #4467A3 at the high end). Absent edges (including the diagonal) render as a near-background tone, distinct from the saturated data tiles. Thin gray divider lines at the department boundaries visibly separate the three 10x10 blocks. Three dense diagonal blocks (ENG, MKT, SLS) reveal clear within-department clustering, with sparser, paler cross-department connections elsewhere.
-      Legibility verdict: PASS — all text readable against the light background; no light-on-light issues.
+      Background: warm off-white #FAF8F1; absent-edge tiles in the slightly lighter elevated tone with thin page-colored borders.
+      Chrome: title 'heatmap-adjacency · r · ggplot2 · anyplot.ai' in dark ink, grey subtitle explaining the encoding, axis titles 'Employee (source)' / 'Employee (target)', 30 node labels per axis (ENG-01..SLS-10, x rotated 90 degrees), colorbar 'Meetings per month' with ticks 2.5/5.0/7.5 on an elevated panel. All readable.
+      Data: 30x30 tile matrix; imprint_seq fields ramp pale mint (#66E2B2) -> brand green #009E73 -> deep blue -> dark violet. Three dense diagonal blocks (ENG, MKT, SLS) with dark high-weight cells, sparse pale-mint cross-department cells, empty diagonal; matrix mirrors across the diagonal; thin grey divider lines at department boundaries.
+      Legibility verdict: PASS
 
     Dark render (plot-dark.png):
-      Background: Warm near-black (#1A1A17-consistent), not pure black.
-      Chrome: Title, subtitle, "Employee" axis titles, and tick labels all render in light/gray text, clearly legible against the dark surface. Colorbar title/ticks also light and readable. Department-boundary divider lines are visible as subtle light-gray lines. No dark-on-dark failures observed.
-      Data: Identical green-to-blue gradient and tile arrangement as the light render — data colors unchanged between themes, confirming only chrome flipped. Absent-edge tiles use a slightly elevated near-black tone, distinguishable from the pure background and clearly distinct from the saturated green/blue data tiles.
-      Legibility verdict: PASS — all text readable against the dark background; data colors confirmed identical to the light render.
-
-    Mobile check (plot-light_400.png / plot-dark_400.png): title, subtitle, axis titles, and colorbar remain legible at ~400px width, but the 30 rotated per-node tick labels on each axis compress into an unreadable colored smudge — a real (if pre-existing) mobile-legibility weakness, noted above.
+      Background: warm near-black #1A1A17; absent-edge tiles in the elevated #242420 tone with dark borders.
+      Chrome: title, subtitle, axis titles, tick labels and colorbar text all in light ink, clearly readable; no dark-on-dark text.
+      Data: same tile layout; the continuous ramp uses the dark stops (dark olive -> brand green -> pale blue), so strong ties glow pale blue and weak ties recede in olive yet stay distinct from the absent-edge grey. Divider lines visible as light grey.
+      Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
-      score: 28
+      score: 30
       max: 30
       items:
       - id: VQ-01
         name: Text Legibility
-        score: 6
+        score: 8
         max: 8
         passed: true
-        comment: Legible at full resolution in both themes; 30 rotated per-node tick
-          labels compress into an unreadable smudge at ~400px mobile width
+        comment: Explicit sizes (title 12, axis titles 10, ticks 8); all 30 node labels
+          per axis readable at full size in both themes
       - id: VQ-02
         name: No Overlap
         score: 6
         max: 6
         passed: true
-        comment: No text/data collisions in either render
+        comment: No text collisions; rotated x ticks, legend and subtitle all clear
       - id: VQ-03
         name: Element Visibility
         score: 6
         max: 6
         passed: true
-        comment: Tile size well matched to the 30x30 (900-cell) density
+        comment: Tiles sized for the 30x30 grid with thin page-colored gaps; colorbar
+          visible in both themes
       - id: VQ-04
         name: Color Accessibility
         score: 2
         max: 2
         passed: true
-        comment: CVD-safe sequential gradient, clear contrast between data tiles and
-          absent-edge background
+        comment: Ramp changes in lightness and hue; absent cells distinct from the
+          low end in both themes
       - id: VQ-05
         name: Layout & Canvas
         score: 4
         max: 4
         passed: true
-        comment: Matrix + legend fill the square canvas well with balanced margins,
-          nothing clipped
+        comment: Square matrix with colorbar fills the 2400x2400 canvas; nothing clipped
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
         max: 2
         passed: true
-        comment: 'Fixed from attempt 1: ''Employee'' axis titles now present on both
-          axes'
+        comment: '''Employee (source)'' / ''Employee (target)'' and ''Meetings per
+          month'' colorbar title'
       - id: VQ-07
         name: Palette Compliance
         score: 2
         max: 2
         passed: true
-        comment: Correct imprint_seq gradient (#009E73 low stop), theme-correct backgrounds
-          in both renders
+        comment: imprint_seq fields stops per theme via SEQ_FIELDS (light mint->green->blue->violet,
+          dark olive->green->pale blue); correct page backgrounds
     design_excellence:
-      score: 17
+      score: 11
       max: 20
       items:
       - id: DE-01
         name: Aesthetic Sophistication
-        score: 6
+        score: 5
         max: 8
         passed: true
-        comment: New subtitle and department-boundary divider lines add real polish
-          beyond a compliant default gradient heatmap
+        comment: Subtitle that states the encoding and the meaning of empty cells;
+          legend panel on the elevated tone
       - id: DE-02
         name: Visual Refinement
-        score: 5
+        score: 3
         max: 6
         passed: true
-        comment: Grid/spines removed, page-bg tile borders, subtle boundary dividers;
-          per-node tick density is the only thing holding back full marks
+        comment: Page-colored tile borders and low-alpha department divider lines
+          tuned for this matrix
       - id: DE-03
         name: Data Storytelling
-        score: 6
+        score: 3
         max: 6
         passed: true
-        comment: Block-diagonal department clustering is immediately visible and explicitly
-          guided by the new subtitle
+        comment: Department dividers frame the three diagonal blocks as the focal
+          structure
     spec_compliance:
       score: 15
       max: 15
@@ -142,51 +130,50 @@ review:
         score: 5
         max: 5
         passed: true
-        comment: Correct adjacency matrix heatmap via geom_tile
+        comment: Adjacency matrix heatmap via geom_tile
       - id: SC-02
         name: Required Features
         score: 4
         max: 4
         passed: true
-        comment: Clustered node order, symmetric fill, distinct absent-edge color,
-          colorbar legend, node-name ticks, and boundary markers all present
+        comment: C1 square matrix same order, C2 clustered by department, C3 colorbar
+          + distinct absent tone, C4 symmetric, C5 node-name ticks
       - id: SC-03
         name: Data Mapping
         score: 3
         max: 3
         passed: true
-        comment: x=target, y=source, diagonal correctly excluded
+        comment: x=target, y=source, same order on both axes; colorbar ticks readable
       - id: SC-04
         name: Title & Legend
         score: 3
         max: 3
         passed: true
-        comment: Title format exact; legend title 'Meetings per month' matches the
-          weight variable
+        comment: Exact mandated title; colorbar title matches the weight column
     data_quality:
-      score: 14
+      score: 15
       max: 15
       items:
       - id: DQ-01
         name: Feature Coverage
-        score: 5
+        score: 6
         max: 6
         passed: true
-        comment: Shows dense within-department ties, sparse cross-department ties,
-          and absent edges; lacks an explicit hub/isolated-node contrast
+        comment: Dense diagonal blocks, sparse cross-group edges, absent edges, weight
+          variation
       - id: DQ-02
         name: Realistic Context
         score: 5
         max: 5
         passed: true
-        comment: Neutral, plausible coworker-collaboration business scenario
+        comment: Neutral coworker collaboration network across three departments
       - id: DQ-03
         name: Appropriate Scale
         score: 4
         max: 4
         passed: true
-        comment: 30 nodes within spec's 20-200 range; meeting frequency (1-10/month)
-          is realistic
+        comment: 30 nodes inside 20-200; 1-10 meetings per month plausible; no Check
+          values in the Notes
     code_quality:
       score: 10
       max: 10
@@ -196,7 +183,7 @@ review:
         score: 3
         max: 3
         passed: true
-        comment: No functions/classes, linear script
+        comment: 'Linear script: constants, data block ending in df, plot, save'
       - id: CQ-02
         name: Reproducibility
         score: 2
@@ -214,43 +201,42 @@ review:
         score: 2
         max: 2
         passed: true
-        comment: Appropriate complexity for matrix construction and reshaping, no
-          fake functionality
+        comment: tidyr::complete fills the absent cells; no dead code
       - id: CQ-05
         name: Output & API
         score: 1
         max: 1
         passed: true
-        comment: Correct plot-{theme}.png naming via ragg::agg_png, current ggplot2
-          API
+        comment: plot-{THEME}.png via ragg, current API
     library_mastery:
-      score: 8
+      score: 5
       max: 10
       items:
       - id: LM-01
         name: Idiomatic Usage
-        score: 5
+        score: 4
         max: 5
         passed: true
-        comment: Idiomatic geom_tile heatmap with scale_fill_gradient, guide_colorbar,
-          coord_fixed, discrete scale expand=0
+        comment: geom_tile + scale_fill_gradientn with stop values, na.value for absent
+          edges, .data pronoun, coord_fixed, discrete limits for the reversed order
       - id: LM-02
         name: Distinctive Features
-        score: 3
+        score: 1
         max: 5
-        passed: true
-        comment: coord_fixed, reordered discrete limits, and layered vline/hline boundary
-          markers are decent ggplot2-specific touches, not deeply distinctive
+        passed: false
+        comment: Nothing beyond what the library prompt mandates
   verdict: APPROVED
+  model: claude-opus-5-5
+  criteria_version: qc-bcd07be6ed.aqr-60cf7fd770.sg-461c4c05fa.lib-9011b9f6bb
+  rendered_at: '2026-12-06T19:24:10Z'
 impl_tags:
   dependencies: []
   techniques:
   - colorbar
-  - layer-composition
   patterns:
   - data-generation
   - matrix-construction
-  - wide-to-long
   dataprep: []
   styling:
-  - custom-colormap
+  - publication-ready
+  - minimal-chrome
