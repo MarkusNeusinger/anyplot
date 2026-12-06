@@ -2,64 +2,60 @@ library: ggplot2
 language: r
 specification_id: heatmap-risk-matrix
 created: '2026-06-20T06:00:44Z'
-updated: '2026-06-20T06:27:41Z'
+updated: '2026-12-06T19:48:17Z'
 generated_by: claude-sonnet
-workflow_run: 27862085856
+workflow_run: 47692873047
 issue: 4567
-language_version: 4.4.1
-library_version: 3.5.1
+language_version: 4.6.1
+library_version: 4.0.3
 preview_url_light: https://storage.googleapis.com/anyplot-images/plots/heatmap-risk-matrix/r/ggplot2/plot-light.png
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/heatmap-risk-matrix/r/ggplot2/plot-dark.png
 preview_html_light: null
 preview_html_dark: null
-quality_score: 84
+quality_score: 82
 review:
   strengths:
-  - Perfect spec compliance — all five required features implemented (zone-colored
-    cells, descriptive axis labels, labeled markers with jitter, risk-level legend,
-    cell delineation via tile borders)
-  - 'Semantically correct Imprint palette mapping: #009E73 (brand green) for Low,
-    #DDCC77 (amber anchor) for Medium caution, #BD8233 (ochre) for High, #AE3030 (matte
-    red) for Critical — all from the authorised palette'
-  - Critical zone emphasized with an annotate('rect') red border outline, adding immediate
-    visual emphasis to the highest-risk cells
-  - 'Realistic software project risk register: 12 plausible risks (Budget Overrun,
-    Data Breach, Ransomware, etc.) with sensible likelihood/impact ratings'
-  - Both themes adapt correctly — all chrome tokens (INK, INK_SOFT, INK_MUTED, PAGE_BG,
-    ELEVATED_BG) wired through to every non-data element
-  - Risk score reference labels (small muted numbers) in each cell corner add useful
-    context without visual clutter
+  - 'Every risk label sits above its marker inside its own cell: the top row no longer
+    spills past the panel, and no label is crossed by a marker in either render'
+  - The Critical outline is drawn with a filtered geom_tile over exactly the three
+    cells scoring 20 or more, so it agrees with the fill legend instead of enclosing
+    the score-16 High cell
+  - coord_fixed() gives square cells, so the 5x5 matrix reads as a true grid, delineated
+    by page-colored tile borders in both themes
+  - 'Zone fills follow the spec''s green-yellow-orange-red order through the semantic
+    anchors (#009E73, amber #DDCC77, ochre #BD8233, matte red #AE3030), with a reversed
+    legend that matches the high-to-low reading of the grid'
+  - 'Column-role constants and a marked Data block keep the plot code reusable: zones,
+    grid size and labels all come from df and the tick constants'
   weaknesses:
-  - 'Top-row label clipping: risks at impact=5 (Data Breach, Ransomware, Critical
-    Dependency) have their text labels placed above markers with vjust=-0.55, but
-    the y-limit of 5.88 leaves insufficient headroom — ''Ransomware'' label is visibly
-    truncated at the panel top boundary in both renders. Fix: expand y upper limit
-    to ~6.3 or reduce vjust to -0.35 so labels stay within the panel.'
-  - 'Critical zone border slight mismatch: annotate(''rect'', xmin=3.5, xmax=5.5,
-    ymin=3.5, ymax=5.5) encloses cell (likelihood=4, impact=4) whose score=16 is High
-    (not Critical). The border should start at likelihood=3.5+1=4.5 to xmax=5.5 and
-    from ymin=4.5 to ymax=5.5 to strictly include only the 3 Critical cells — or accept
-    the rectangle as a visual convention but note it in a comment.'
-  - 'Moderate label crowding at impact=3 (Moderate row): Scope Creep (likelihood=5)
-    and Vendor Delay (likelihood=4) are adjacent and their text labels nearly touch.
-    Minor — jitter helps but labels are still close.'
+  - 'VQ-01 (dark): the cell-score numbers in INK_MUTED #A8A79F nearly vanish on the
+    khaki Medium cells (5, 6, 8, 9), and in the light render the grey numbers 20 and
+    25 read weakly on the red Critical cells → a score color with clear contrast on
+    every zone fill, e.g. INK on light fills and the page color on dark fills. Likely
+    cause: geom_text(color = INK_MUTED) for the score layer regardless of the cell
+    fill.'
+  - 'VQ-05 (both): the square matrix with the legend at the right leaves empty bands
+    of about 15 % of the canvas height above the title and below the x-axis title
+    → let the matrix grow into that space, for example by moving the legend to the
+    bottom or enlarging the panel. Likely cause: coord_fixed() on a 6 x 6 in canvas
+    with legend.position = "right".'
+  - 'Suggestion: the risk labels at size 2.3 (about 6.5 pt) could go up slightly now
+    that each label has its own cell.'
   image_description: |-
     Light render (plot-light.png):
-      Background: Warm off-white (#FAF8F1) — correct Imprint light surface.
-      Chrome: Title "heatmap-risk-matrix · r · ggplot2 · anyplot.ai" rendered bold in dark ink (#1A1A17), clearly readable. Axis labels "Likelihood" (x) and "Impact" (y) in dark ink, appropriately sized. Tick labels use descriptive text (Rare/Unlikely/Possible/Likely/Almost Certain on x; Negligible/Minor/Moderate/Major/Catastrophic on y) in INK_SOFT (#4A4A44), readable. Legend "Risk Level" with four swatches (Critical at top, Low at bottom) styled with elevated background and soft border.
-      Data: 5×5 grid of colored tiles — green (Low 1-4), amber/yellow (Medium 5-9), ochre/brown (High 10-16), matte red (Critical 20-25). 12 white-filled circle markers with dark borders overlay the matrix, each labeled with the risk name in dark text above. Small muted score numbers in cell bottom-left corners. Red rectangle border outlines the critical zone (xmin=3.5–xmax=5.5, ymin=3.5–ymax=5.5).
-      Issue: "Ransomware" label at impact=5 (Catastrophic) row is visibly clipped at the panel top boundary — "Ransomwa..." is all that renders. Adjacent labels (Data Breach, Critical Dependency) are crowded in the same top row.
-      Legibility verdict: PASS with caveats — most text is readable but "Ransomware" label is panel-clipped.
+      Background: warm off-white #FAF8F1, correct.
+      Chrome: bold title "heatmap-risk-matrix · r · ggplot2 · anyplot.ai" in dark ink; axis titles "Likelihood" (x) and "Impact" (y); descriptive ticks Rare…Almost Certain (rotated 20°) and Negligible…Catastrophic in INK_SOFT, all readable. Legend "Risk Level" on an elevated card lists Critical (20–25), High (10–16), Medium (5–9), Low (1–4).
+      Data: square 5x5 grid of tiles separated by page-colored gaps: green Low, khaki/amber Medium, ochre High, red Critical. The three Critical cells (20, 20, 25) have an ink outline. Each cell shows its score in grey bold in the bottom-left corner. 12 risks are drawn as page-filled circles with dark ink rings, each with a two-line label above the marker inside its cell (Data Breach, Ransomware, Critical Dependency in the top row; Scope Creep, Vendor Delay, Tech Debt, Regulatory Change in the Moderate row, and so on). No label overlaps a marker or another label. The grey scores 20 and 25 read weakly on the red cells. Large empty bands above the title and below the x-axis title.
+      Legibility verdict: PASS (score numbers on red have weak contrast)
 
     Dark render (plot-dark.png):
-      Background: Warm near-black (#1A1A17) — correct Imprint dark surface.
-      Chrome: Title, axis labels, tick labels, and legend text all rendered in light tokens (INK=#F0EFE8 or INK_SOFT=#B8B7B0). No dark-on-dark failures observed. Legend background uses ELEVATED_BG (#242420) with INK_SOFT border — correctly elevated.
-      Data: Zone colors are identical to light render (#009E73 / #DDCC77 / #BD8233 / #AE3030) — only chrome flips. Marker fill switches to dark PAGE_BG (#1A1A17) with INK border (#F0EFE8), making markers lighter-rimmed on the dark surface. Risk labels appear in near-white ink. Muted score numbers are soft gray (#A8A79F) — still legible against the colored tiles. Red critical zone border (#AE3030) remains visible.
-      Issue: Same "Ransomware" panel-boundary clipping present as in light render.
-      Legibility verdict: PASS with same caveat — no dark-on-dark failures, chrome adapts correctly.
+      Background: warm near-black #1A1A17, correct.
+      Chrome: title, axis titles and ticks in light ink, all readable, with no dark-on-dark text. The legend card is #242420 with a light border.
+      Data: the same zone hues; the 0.82 alpha blends them toward the dark page, so the fills come out slightly deeper (an ordered zone scale, allowed to take theme stops). The Critical outline is now light ink. Markers flip to dark fills with light rings, and labels are light ink. The grey score numbers on the khaki Medium cells (5, 6, 8, 9) almost disappear, and the light labels on the khaki cells have only moderate contrast.
+      Legibility verdict: PASS with caveat — the score numbers on Medium cells are nearly unreadable.
   criteria_checklist:
     visual_quality:
-      score: 24
+      score: 27
       max: 30
       items:
       - id: VQ-01
@@ -67,83 +63,75 @@ review:
         score: 6
         max: 8
         passed: true
-        comment: Title, axis labels, and tick labels readable in both themes. Risk
-          item labels mostly readable but 'Ransomware' at impact=5 is clipped at panel
-          top boundary in both renders.
+        comment: Chrome readable in both themes; the cell-score numbers nearly vanish
+          on khaki Medium cells in the dark render and read weakly on red in the light
+          render (defect line)
       - id: VQ-02
         name: No Overlap
-        score: 4
+        score: 6
         max: 6
         passed: true
-        comment: Three risks in the Catastrophic row (Data Breach, Ransomware, Critical
-          Dependency) create label crowding. Vendor Delay/Scope Creep labels in Moderate
-          row are also close. No severe collision but noticeable density.
+        comment: 'No text collides: every risk label sits above its marker inside
+          its own cell'
       - id: VQ-03
         name: Element Visibility
-        score: 5
+        score: 6
         max: 6
         passed: true
-        comment: Zone tiles clearly differentiated, markers visible with PAGE_BG fill
-          + INK border. Small risk score numbers are subtle but intentionally so.
+        comment: Markers with ink rings are clearly visible in both themes; legend
+          swatches match the tiles
       - id: VQ-04
         name: Color Accessibility
         score: 2
         max: 2
         passed: true
-        comment: All zone colors are from the Imprint palette or semantic anchors.
-          CVD-safe green/amber/ochre/red sequence. Markers use shape+outline redundant
-          encoding.
+        comment: Zones are told apart by hue and lightness, with score numbers as
+          redundant encoding; not red-green alone
       - id: VQ-05
         name: Layout & Canvas
         score: 3
         max: 4
         passed: true
-        comment: Correct 2400x2400 square canvas. Good proportions overall. Minor
-          deduction for panel-boundary overflow of top-row risk labels (stays within
-          canvas but extends past panel limit).
+        comment: Large empty bands above the title and below the x-axis title; the
+          matrix could use more of the square canvas (defect line)
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
         max: 2
         passed: true
-        comment: Title matches required format. Axes labeled 'Likelihood' and 'Impact'
-          with descriptive tick labels.
+        comment: Likelihood/Impact axis titles with descriptive tick terms
       - id: VQ-07
         name: Palette Compliance
         score: 2
         max: 2
         passed: true
-        comment: 'Zone colors use Imprint brand green (#009E73), amber anchor (#DDCC77),
-          ochre (#BD8233), matte red (#AE3030). Backgrounds #FAF8F1 / #1A1A17 correct.
-          Data colors identical between themes.'
+        comment: Spec-mandated green-yellow-orange-red zones built from Imprint green,
+          the amber anchor, ochre and matte red; backgrounds correct in both themes
     design_excellence:
-      score: 13
+      score: 10
       max: 20
       items:
       - id: DE-01
         name: Aesthetic Sophistication
-        score: 5
+        score: 4
         max: 8
         passed: true
-        comment: 'Above default: intentional semantic color mapping (green=safe, amber=caution,
-          ochre=elevated, red=critical), risk score corner labels, critical zone border
-          annotation, white-circle markers with ink outline. Professional appearance.'
+        comment: 'Style-guide baseline: theme tokens, elevated legend card, explicit
+          sizes'
       - id: DE-02
         name: Visual Refinement
-        score: 4
+        score: 3
         max: 6
         passed: true
-        comment: Grid removed, panel border removed, legend styled with elevated background
-          and soft border, x-axis ticks rotated 20°. Noticeably cleaner than default
-          ggplot2.
+        comment: Labels placed inside cells above their markers, with corner score
+          labels kept out of the marker area
       - id: DE-03
         name: Data Storytelling
-        score: 4
+        score: 3
         max: 6
         passed: true
-        comment: Immediate risk story from green-to-red zone gradient. Critical zone
-          gets additional red border emphasis. Named markers let viewer read specific
-          risks at a glance. Risk scores provide quantitative context.
+        comment: Ink outline on exactly the three Critical cells gives the matrix
+          a chosen focal zone
     spec_compliance:
       score: 15
       max: 15
@@ -153,28 +141,29 @@ review:
         score: 5
         max: 5
         passed: true
-        comment: Correct 5x5 heatmap risk matrix.
+        comment: Correct 5x5 risk matrix heatmap
       - id: SC-02
         name: Required Features
         score: 4
         max: 4
         passed: true
-        comment: 'All 5 required features: zone-colored cells, descriptive axis labels,
-          labeled markers with jitter, zone legend, cell delineation.'
+        comment: 'All Notes bullets and C1–C4 met: gradient by score, descriptive
+          axes, labeled jittered markers inside their cells, zone legend, delineated
+          cells (C5 n/a, no category)'
       - id: SC-03
         name: Data Mapping
         score: 3
         max: 3
         passed: true
-        comment: Likelihood on x, Impact on y, risk score = likelihood x impact, all
-          12 items correctly mapped.
+        comment: Likelihood on x, impact on y, score = product; markers stay in their
+          cells
       - id: SC-04
         name: Title & Legend
         score: 3
         max: 3
         passed: true
-        comment: Title 'heatmap-risk-matrix · r · ggplot2 · anyplot.ai' correct. Legend
-          'Risk Level' with all four zones, reversed order.
+        comment: Title in the mandated format; legend 'Risk Level' with readable zone
+          names and ranges
     data_quality:
       score: 15
       max: 15
@@ -184,22 +173,19 @@ review:
         score: 6
         max: 6
         passed: true
-        comment: Full 5x5 matrix, all zone types present, 12 individual risks, jitter
-          for overlap prevention, risk scores per cell.
+        comment: All four zones populated, 12 risks, shared rows show the jitter
       - id: DQ-02
         name: Realistic Context
         score: 5
         max: 5
         passed: true
-        comment: Software project risk register with plausible risks (Budget Overrun,
-          Data Breach, Ransomware, Scope Creep, etc.) and sensible likelihood/impact
-          ratings.
+        comment: Plausible, neutral IT project risk register
       - id: DQ-03
         name: Appropriate Scale
         score: 4
         max: 4
         passed: true
-        comment: Standard 1-5 scale, 12 items (within 5-20 spec range), scores 1-25.
+        comment: 1–5 ratings, scores 1–25, zone thresholds 4/9/16/20 match the spec
     code_quality:
       score: 10
       max: 10
@@ -209,33 +195,34 @@ review:
         score: 3
         max: 3
         passed: true
-        comment: Linear script, no unnecessary abstraction.
+        comment: Top-to-bottom script with marked Data block and column constants;
+          no functions
       - id: CQ-02
         name: Reproducibility
         score: 2
         max: 2
         passed: true
-        comment: set.seed(42) present.
+        comment: set.seed(42)
       - id: CQ-03
         name: Clean Imports
         score: 2
         max: 2
         passed: true
-        comment: ggplot2, dplyr, ragg — all used.
+        comment: ggplot2, dplyr, ragg all used
       - id: CQ-04
         name: Code Elegance
         score: 2
         max: 2
         passed: true
-        comment: Clean layered ggplot2 structure, no fake UI.
+        comment: Appropriate complexity, no fake UI
       - id: CQ-05
         name: Output & API
         score: 1
         max: 1
         passed: true
-        comment: Saves plot-{THEME}.png via ragg::agg_png.
+        comment: Saves plot-{THEME}.png via ragg at 2400x2400
     library_mastery:
-      score: 7
+      score: 5
       max: 10
       items:
       - id: LM-01
@@ -243,29 +230,32 @@ review:
         score: 4
         max: 5
         passed: true
-        comment: geom_tile for heatmap, scale_fill_manual for zones, annotate('rect')
-          for border, scale_x/y_continuous with breaks and labels, theme() for chrome.
-          Idiomatic ggplot2.
+        comment: 'geom_tile + scale_fill_manual + coord_fixed + a filtered geom_tile
+          layer for the outline: layered grammar used idiomatically'
       - id: LM-02
         name: Distinctive Features
-        score: 3
+        score: 1
         max: 5
-        passed: true
-        comment: Layered composition of 4 geoms + annotate, expand.grid for matrix,
-          dplyr::case_when for zone classification, factor ordering for legend, guide_legend(reverse=TRUE).
+        passed: false
+        comment: 'Default: nothing beyond the mandated ggplot2 patterns'
   verdict: APPROVED
+  model: claude-opus-5-5
+  criteria_version: qc-bcd07be6ed.aqr-60cf7fd770.sg-461c4c05fa.lib-9011b9f6bb
+  rendered_at: '2026-12-06T19:44:45Z'
 impl_tags:
-  dependencies: []
+  dependencies:
+  - dplyr
+  - ragg
   techniques:
   - annotations
-  - manual-ticks
-  - layer-composition
   - custom-legend
+  - manual-ticks
   patterns:
   - data-generation
   - matrix-construction
   dataprep:
   - binning
   styling:
+  - publication-ready
   - alpha-blending
   - edge-highlighting
