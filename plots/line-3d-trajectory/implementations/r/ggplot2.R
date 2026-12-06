@@ -108,8 +108,8 @@ tick_labels <- rbind(
     py = project_y(x_breaks, corner[2] - y_pad * 1.4, corner[3]), label = x_breaks
   ),
   data.frame(
-    px = project_x(corner[1] - x_pad * 1.4, y_breaks, corner[3]),
-    py = project_y(corner[1] - x_pad * 1.4, y_breaks, corner[3]), label = y_breaks
+    px = project_x(corner[1] - x_pad * 1.4, y_breaks, corner[3] - z_pad * 1.6),
+    py = project_y(corner[1] - x_pad * 1.4, y_breaks, corner[3] - z_pad * 1.6), label = y_breaks
   ),
   data.frame(
     px = project_x(corner[1], corner[2], z_breaks) - diff(xr) * 0.05,
@@ -131,7 +131,7 @@ p <- ggplot() +
                color = INK_SOFT, linewidth = 0.6) +
   geom_text(data = tick_labels, aes(px, py, label = label), color = INK_SOFT, size = 3.6) +
   geom_path(data = traj_df, aes(px, py, color = t, alpha = depth_norm),
-            linewidth = 0.7, lineend = "round") +
+            linewidth = 0.7, lineend = "butt") +
   geom_text(data = axis_titles, aes(px, py, label = label),
             color = INK, size = 4.8, fontface = "bold") +
   scale_color_gradientn(colours = SEQ_MARKS$colours, values = SEQ_MARKS$values, name = T_COL) +
