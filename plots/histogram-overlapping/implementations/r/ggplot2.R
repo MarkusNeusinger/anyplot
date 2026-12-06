@@ -11,6 +11,7 @@ THEME       <- Sys.getenv("ANYPLOT_THEME", "light")
 PAGE_BG     <- if (THEME == "light") "#FAF8F1" else "#1A1A17"
 INK         <- if (THEME == "light") "#1A1A17" else "#F0EFE8"
 INK_SOFT    <- if (THEME == "light") "#4A4A44" else "#B8B7B0"
+GRID        <- alpha(INK, 0.15)  # INK at 15 %, the style guide's grid tone
 # Imprint palette: all eight positions in canonical order
 IMPRINT_PALETTE <- c("#009E73", "#C475FD", "#4467A3", "#BD8233",
                      "#AE3030", "#2ABCCD", "#954477", "#99B314")
@@ -81,7 +82,7 @@ p <- ggplot(df, aes(x = .data[[COMPLETION_TIME]], fill = .data[[DESIGN]])) +
     panel.background   = element_rect(fill = PAGE_BG, color = NA),
     panel.grid.major.x = element_blank(),
     panel.grid.minor   = element_blank(),
-    panel.grid.major.y = element_line(color = INK, linewidth = 0.15),
+    panel.grid.major.y = element_line(color = GRID, linewidth = 0.3),
     axis.title         = element_text(color = INK, size = 10),
     axis.text          = element_text(color = INK_SOFT, size = 8),
     axis.line          = element_line(color = INK_SOFT),
