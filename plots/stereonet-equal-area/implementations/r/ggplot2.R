@@ -144,15 +144,33 @@ for (i in seq_len(nrow(df))) {
 planes <- bind_rows(planes_list)
 
 # Density field over the projected poles (Kamb-style clustering)
-gx <- seq(-1, 1, length.out = 90)
+pole_plunge <- 90 - poles[[DIP]]
+pole_trend  <- deg2rad((poles[[DIP_DIRECTION]] + 180) %% 360)
+pole_vec <- cbind(cos(deg2rad(pole_plunge)) * cos(pole_trend),   # North
+                  cos(deg2rad(pole_plunge)) * sin(pole_trend),   # East
+                  sin(deg2rad(pole_plunge)))                     # Down
+
+# Kamb contouring: a counting circle covering a fraction A of the net is centred
+# on every grid direction; the count is compared with its expectation under a
+# uniform distribution, in multiples of sigma.
+pole_vec <- pole_vec[stats::complete.cases(pole_vec), , drop = FALSE]   # skip planes with a missing value
+n_poles <- nrow(pole_vec)
+kamb_A  <- 9 / (n_poles + 9)
+kamb_E  <- n_poles * kamb_A
+kamb_sd <- sqrt(n_poles * kamb_A * (1 - kamb_A))
+gx <- seq(-1, 1, length.out = 160)
 grid <- expand.grid(x = gx, y = gx)
-band <- 0.13
-dens <- numeric(nrow(grid))
-for (i in seq_len(nrow(poles))) {
-  dens <- dens + exp(-((grid$x - poles$x[i])^2 + (grid$y - poles$y[i])^2) / (2 * band^2))
-}
-grid$z <- dens
-grid$z[sqrt(grid$x^2 + grid$y^2) > 1] <- NA   # clip to the primitive circle
+rr <- sqrt(grid$x^2 + grid$y^2)
+inside <- rr <= 1
+g_down <- 1 - rr^2                       # inverse of r = sqrt(1 - Down)
+g_h    <- sqrt(pmax(0, 1 - g_down^2))
+g_vec  <- cbind(ifelse(rr > 0, grid$y / rr, 0) * g_h,
+                ifelse(rr > 0, grid$x / rr, 0) * g_h,
+                g_down)
+counts <- rowSums(abs(g_vec %*% t(pole_vec)) >= 1 - kamb_A)   # poles are axes: |cos|
+grid$z <- (counts - kamb_E) / kamb_sd
+grid$z[!inside] <- NA                    # clip to the primitive circle
+sigma_levels <- seq(2, max(2, floor(max(grid$z, na.rm = TRUE) / 2) * 2), by = 2)
 
 p <- ggplot() +
   geom_path(data = net, aes(x, y, group = grp),
@@ -164,7 +182,7 @@ p <- ggplot() +
   geom_path(data = planes, aes(x, y, group = grp, color = .data[[FEATURE_TYPE]]),
             linewidth = 0.45, alpha = 0.30) +
   geom_contour(data = grid, aes(x, y, z = z),
-               color = CONT_COL, linewidth = 0.5, bins = 6) +
+               color = CONT_COL, linewidth = 0.5, breaks = sigma_levels) +
   geom_point(data = poles, aes(x, y, color = .data[[FEATURE_TYPE]]),
              size = 2.8, alpha = 0.95, stroke = 0.4) +
   annotate("text", x = 0, y = 1.155, label = "N",
@@ -176,7 +194,7 @@ p <- ggplot() +
               expand = FALSE, clip = "off") +
   labs(
     title    = "stereonet-equal-area · r · ggplot2 · anyplot.ai",
-    subtitle = "Lower-hemisphere Schmidt net — poles, planes & pole-density contours"
+    subtitle = "Lower-hemisphere Schmidt net — poles, planes & Kamb density contours (2σ steps)"
   ) +
   guides(color = guide_legend(override.aes = list(linewidth = 0, size = 5, alpha = 1))) +
   theme_void(base_size = 8) +
