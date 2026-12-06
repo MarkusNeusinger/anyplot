@@ -166,7 +166,7 @@ legend_y = HEIGHT - 40 - legend_h
 occupied = [(legend_x, legend_y, legend_x + legend_w, legend_y + legend_h)]
 
 edge_parts, label_parts, node_parts = [], [], []
-segments, arrow_points = [], []
+segments, arrow_points, edge_labels = [], [], []
 station_xy = {name: to_svg(sx, sy) for name, (sx, sy) in stations.items()}
 occupied += [(x - NODE_R, y - NODE_R, x + NODE_R, y + NODE_R) for x, y in station_xy.values()]
 
@@ -205,7 +205,9 @@ for i, route in df.iterrows():
         for w in (-1, -0.5, 0, 0.5, 1)
     ]
 
-    label_text = f"{route[ROUTE_ID]} | {route[DEPARTURE]} → {route[ARRIVAL]}"
+    times = f"{route[DEPARTURE]} → {route[ARRIVAL]}"
+    label_text = f"{route[ROUTE_ID]} | {times}"
+    edge_labels.append((x1, y1, x2, y2, color, str(route[ROUTE_ID]), times))
     edge_parts.append(
         el(
             "line",
@@ -223,18 +225,40 @@ for i, route in df.iterrows():
         )
     )
 
-    # The label sits on its own edge at the first free spot near the middle; on an edge too short or too
-    # crowded for it, it rides beside the line instead, far enough out to clear the end nodes
-    box_w, box_h = CHAR_W * EDGE_FONT * len(label_text) + 32, EDGE_FONT + 20
-    side = box_h / 2 + NODE_R + 6
-    spots = [
-        (x1 + (x2 - x1) * t + nx * side * s, y1 + (y2 - y1) * t + ny * side * s)
-        for s in (0, -1, 1)
-        for t in (0.46, 0.36, 0.56, 0.28, 0.64)
-        for nx, ny in [(uy, -ux) if ux >= 0 else (-uy, ux)]
-    ]
-    spot_scores = [box_overlaps(px - box_w / 2, py - box_h / 2, px + box_w / 2, py + box_h / 2) for px, py in spots]
-    mid_x, mid_y = spots[spot_scores.index(min(spot_scores))]
+
+def segment_hits(left, top, right, bottom, skip=None):
+    """How many of 41 points along each route line, except the line at index skip, fall in this box (6 px margin)."""
+    return sum(
+        left - 6 <= sx1 + (sx2 - sx1) * t / 40 <= right + 6 and top - 6 <= sy1 + (sy2 - sy1) * t / 40 <= bottom + 6
+        for k, (sx1, sy1, sx2, sy2) in enumerate(segments)
+        if k != skip
+        for t in range(41)
+    )
+
+
+# Each label sits on its own edge at the first free spot near the middle, in one line, or in two lines (route
+# over times) where one line is longer than the free stretch of a short edge; on an edge too short or too crowded
+# for either, it rides beside the line instead, far enough out to clear the end nodes. A spot on another route's
+# line counts against it, so a label never covers a neighbouring edge when a clear spot exists.
+LINE_PITCH = 1.25 * EDGE_FONT
+for k, (x1, y1, x2, y2, color, route_id, times) in enumerate(edge_labels):
+    one_line, two_lines = [f"{route_id} | {times}"], [route_id, times]
+    length = ((x2 - x1) ** 2 + (y2 - y1) ** 2) ** 0.5 or 1.0
+    ux, uy = (x2 - x1) / length, (y2 - y1) / length
+    nx, ny = (uy, -ux) if ux >= 0 else (-uy, ux)
+    ts = (0.46, 0.36, 0.56, 0.28, 0.64)
+    best = None
+    for s, lines in [(0, one_line), (0, two_lines), (-1, one_line), (1, one_line)]:
+        box_w = CHAR_W * EDGE_FONT * max(len(line) for line in lines) + 32
+        box_h = (len(lines) - 1) * LINE_PITCH + EDGE_FONT + 20
+        side = box_h / 2 + NODE_R + 6
+        for t in ts:
+            px, py = x1 + (x2 - x1) * t + nx * side * s, y1 + (y2 - y1) * t + ny * side * s
+            box = (px - box_w / 2, py - box_h / 2, px + box_w / 2, py + box_h / 2)
+            score = 1000 * box_overlaps(*box) + segment_hits(*box, skip=k)
+            if best is None or score < best[0]:
+                best = (score, px, py, box_w, box_h, lines)
+    _, mid_x, mid_y, box_w, box_h, lines = best
     occupied.append((mid_x - box_w / 2, mid_y - box_h / 2, mid_x + box_w / 2, mid_y + box_h / 2))
     label_parts.append(
         el(
@@ -252,36 +276,37 @@ for i, route in df.iterrows():
                 "stroke-opacity": 0.8,
             },
         )
-        + el(
-            "text",
-            {
-                "x": f"{mid_x:.1f}",
-                "y": f"{mid_y + EDGE_FONT * 0.35:.1f}",
-                "text-anchor": "middle",
-                "fill": INK,
-                "font-size": EDGE_FONT,
-                "font-family": "sans-serif",
-                "font-weight": 600,
-            },
-            esc(label_text),
+        + "".join(
+            el(
+                "text",
+                {
+                    "x": f"{mid_x:.1f}",
+                    "y": f"{mid_y + (j - (len(lines) - 1) / 2) * LINE_PITCH + EDGE_FONT * 0.35:.1f}",
+                    "text-anchor": "middle",
+                    "fill": INK,
+                    "font-size": EDGE_FONT,
+                    "font-family": "sans-serif",
+                    "font-weight": 600,
+                },
+                esc(line),
+            )
+            for j, line in enumerate(lines)
         )
     )
 
 
 def pill_conflict(left, top, right, bottom):
     """How badly a name pill at this box collides with edges, labels, nodes, legend and the canvas border."""
-    hits = sum(
-        left - 6 <= sx1 + (sx2 - sx1) * t / 40 <= right + 6 and top - 6 <= sy1 + (sy2 - sy1) * t / 40 <= bottom + 6
-        for sx1, sy1, sx2, sy2 in segments
-        for t in range(41)
-    )
+    hits = segment_hits(left, top, right, bottom)
     arrows = sum(left - 6 <= ax <= right + 6 and top - 6 <= ay <= bottom + 6 for ax, ay in arrow_points)
     boxes = box_overlaps(left, top, right, bottom)
     outside = left < 20 or right > WIDTH - 20 or top < TITLE_BAND or bottom > HEIGHT - 20
     return hits + 100 * arrows + 1000 * boxes + 10000 * outside
 
 
-# Each station name goes on the side of its node (below, above, right, left) that its edges and labels leave free
+# Each station name goes on the side of its node (below, above, right, left) that its edges and labels leave free;
+# where every side is taken, it goes to a free corner, set a little apart so it clears the edges that enter the
+# node from above or below
 for name, (x, y) in station_xy.items():
     node_parts.append(
         el(
@@ -298,7 +323,13 @@ for name, (x, y) in station_xy.items():
         (x + NODE_R + 14 + box_w / 2, y),
         (x - NODE_R - 14 - box_w / 2, y),
     ]
+    candidates += [
+        (x + sx * (0.75 * NODE_R + box_w / 2), y + sy * (NODE_R + 30 + box_h / 2)) for sy in (-1, 1) for sx in (1, -1)
+    ]
     scores = [pill_conflict(px - box_w / 2, py - box_h / 2, px + box_w / 2, py + box_h / 2) for px, py in candidates]
+    # A corner reads as less attached to its node than a side, so it wins only over a side that crosses more
+    # than a few points of an edge
+    scores[4:] = [score + 10 for score in scores[4:]]
     cx, cy = candidates[scores.index(min(scores))]
     occupied.append((cx - box_w / 2, cy - box_h / 2, cx + box_w / 2, cy + box_h / 2))
     node_parts.append(
