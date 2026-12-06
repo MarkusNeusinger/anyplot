@@ -1,12 +1,10 @@
 #' anyplot.ai
 #' maze-circular: Circular Maze Puzzle
-#' Library: ggplot2 3.5.1 | R 4.4.1
-#' Quality: 82/100 | Created: 2026-05-20
+#' Library: ggplot2 4.0.3 | R 4.6.1
+#' Quality: 84/100 | Updated: 2026-12-06
 
 library(ggplot2)
 library(ragg)
-
-set.seed(42)
 
 # --- Theme tokens
 THEME    <- Sys.getenv("ANYPLOT_THEME", "light")
@@ -15,20 +13,25 @@ INK      <- if (THEME == "light") "#1A1A17" else "#F0EFE8"
 INK_SOFT <- if (THEME == "light") "#4A4A44" else "#B8B7B0"
 BAND_ALT <- if (THEME == "light") "#EDEAE0" else "#242420"
 
-# --- Maze parameters
-RINGS        <- 7
-SECTORS      <- 12
-ANGLE_STEP   <- 2 * pi / SECTORS
-CENTER_R     <- 0.5
-ENTRY_SECTOR <- 1
+# Imprint palette: position 1 marks the goal
+IMPRINT_PALETTE <- c("#009E73", "#C475FD", "#4467A3", "#BD8233", "#AE3030", "#2ABCCD", "#954477", "#99B314")
 
-ring_in  <- function(r) CENTER_R + (r - 1)
-ring_out <- function(r) CENTER_R + r
-OUTER_R  <- ring_out(RINGS)
+# Constants
+CENTER_R     <- 0.5   # radius of the goal chamber
+ENTRY_SECTOR <- 1     # sector of the outer wall that holds the entry gap
 
-sec_angle <- function(s, frac = 0) (s - 1 + frac) * ANGLE_STEP - pi / 2
+# Columns: the wall table that the Data block builds
+X_COORD <- "x"    # role: extra
+Y_COORD <- "y"    # role: extra
+SEGMENT <- "seg"  # role: extra
 
-# --- Iterative DFS maze generation
+# Data: a generated maze; replace this block with your own wall table of x, y and seg
+set.seed(42)
+RINGS      <- 7
+SECTORS    <- 12
+ANGLE_STEP <- 2 * pi / SECTORS
+
+# Iterative DFS spanning tree over the ring/sector cells: exactly one route from entry to center
 arc_open    <- matrix(FALSE, nrow = RINGS - 1, ncol = SECTORS)
 radial_open <- matrix(FALSE, nrow = RINGS,     ncol = SECTORS)
 visited     <- matrix(FALSE, nrow = RINGS,     ncol = SECTORS)
@@ -77,107 +80,92 @@ while (length(dfs_stack) > 0) {
 
 center_sector <- sample(seq_len(SECTORS), 1)
 
-# --- Alternating ring band shading (visual depth: even rings tinted)
-band_data <- NULL
-for (r in seq_len(RINGS)) {
-    if (r %% 2 == 0) {
-        angs <- seq(0, 2 * pi, length.out = 120)
-        ri   <- ring_in(r)
-        ro   <- ring_out(r)
-        df   <- data.frame(
-            x    = c(ro * cos(angs), ri * cos(rev(angs))),
-            y    = c(ro * sin(angs), ri * sin(rev(angs))),
-            ring = r
-        )
-        band_data <- rbind(band_data, df)
-    }
-}
+# Wall segments: center boundary with the goal gap, closed ring arcs, closed radial walls
+wall_parts <- list()
 
-# --- Outer boundary (heavier stroke — visual frame, drawn separately)
-outer_a0   <- sec_angle(ENTRY_SECTOR, 0)
-outer_a1   <- sec_angle(ENTRY_SECTOR, 1)
-outer_angs <- seq(outer_a1, outer_a0 + 2 * pi, length.out = 300)
-outer_wall  <- data.frame(x = OUTER_R * cos(outer_angs), y = OUTER_R * sin(outer_angs))
+a0   <- (center_sector - 1) * ANGLE_STEP - pi / 2
+angs <- seq(a0 + ANGLE_STEP, a0 + 2 * pi, length.out = 180)
+wall_parts[[1]] <- data.frame(x = CENTER_R * cos(angs), y = CENTER_R * sin(angs))
 
-# --- Accumulate inner wall geometry (center boundary + internal arcs + radial walls)
-walls <- NULL
-seg   <- 0L
-
-append_seg <- function(x, y) {
-    seg   <<- seg + 1L
-    walls <<- rbind(walls, data.frame(x = x, y = y, seg = seg))
-}
-
-# Center boundary with goal gap
-{
-    a0   <- sec_angle(center_sector, 0)
-    a1   <- sec_angle(center_sector, 1)
-    angs <- seq(a1, a0 + 2 * pi, length.out = 180)
-    append_seg(CENTER_R * cos(angs), CENTER_R * sin(angs))
-}
-
-# Internal ring boundary arcs (where wall is closed)
 for (r in seq_len(RINGS - 1)) {
-    wr <- ring_out(r)
     for (s in seq_len(SECTORS)) {
         if (!arc_open[r, s]) {
-            angs <- seq(sec_angle(s, 0), sec_angle(s, 1), length.out = 20)
-            append_seg(wr * cos(angs), wr * sin(angs))
+            angs <- seq((s - 1) * ANGLE_STEP, s * ANGLE_STEP, length.out = 20) - pi / 2
+            wall_parts[[length(wall_parts) + 1]] <- data.frame(
+                x = (CENTER_R + r) * cos(angs), y = (CENTER_R + r) * sin(angs)
+            )
         }
     }
 }
 
-# Radial walls (where wall is closed)
 for (r in seq_len(RINGS)) {
-    ri <- ring_in(r)
-    ro <- ring_out(r)
     for (s in seq_len(SECTORS)) {
         if (!radial_open[r, s]) {
-            angle <- sec_angle(s, 1)
-            append_seg(c(ri, ro) * cos(angle), c(ri, ro) * sin(angle))
+            angle <- s * ANGLE_STEP - pi / 2
+            radii <- c(CENTER_R + r - 1, CENTER_R + r)
+            wall_parts[[length(wall_parts) + 1]] <- data.frame(
+                x = radii * cos(angle), y = radii * sin(angle)
+            )
         }
     }
 }
 
-# --- Goal disc and entry label
+df <- do.call(rbind, lapply(seq_along(wall_parts), function(i) {
+    data.frame(wall_parts[[i]], seg = i)
+}))
+names(df) <- c(X_COORD, Y_COORD, SEGMENT)
+
+# Plot: reads only df and the constants above
+OUTER_R <- CENTER_R + RINGS
+
+# Alternating ring bands (even rings tinted) for depth
+band_angs <- seq(0, 2 * pi, length.out = 120)
+band_rings <- seq(2, RINGS, by = 2)
+bands <- do.call(rbind, lapply(band_rings, function(r) {
+    ri <- CENTER_R + r - 1
+    ro <- CENTER_R + r
+    data.frame(
+        x    = c(ro * cos(band_angs), ri * cos(rev(band_angs))),
+        y    = c(ro * sin(band_angs), ri * sin(rev(band_angs))),
+        ring = r
+    )
+}))
+
+# Outer boundary, heavier stroke, open at the entry sector
+entry_a0   <- (ENTRY_SECTOR - 1) * ANGLE_STEP - pi / 2
+outer_angs <- seq(entry_a0 + ANGLE_STEP, entry_a0 + 2 * pi, length.out = 300)
+outer_wall <- data.frame(x = OUTER_R * cos(outer_angs), y = OUTER_R * sin(outer_angs))
+
+# Goal disc at the center and START label below the entry gap
 goal_r    <- CENTER_R * 0.65
 goal_angs <- seq(0, 2 * pi, length.out = 80)
-goal_pts  <- data.frame(
-    x = goal_r * cos(goal_angs),
-    y = goal_r * sin(goal_angs)
-)
+goal_disc <- data.frame(x = goal_r * cos(goal_angs), y = goal_r * sin(goal_angs))
 
-entry_mid <- sec_angle(ENTRY_SECTOR, 0.5)
-label_r   <- OUTER_R * 1.07
-entry_lx  <- label_r * cos(entry_mid)
-entry_ly  <- label_r * sin(entry_mid)
+entry_mid <- entry_a0 + ANGLE_STEP / 2
+entry_lx  <- OUTER_R * 1.05 * cos(entry_mid)
+entry_ly  <- OUTER_R * 1.05 * sin(entry_mid)
 
-extent <- OUTER_R * 1.20
+extent <- OUTER_R * 1.09
 
-# --- Plot
 p <- ggplot() +
-    # Alternating ring bands for visual depth
     geom_polygon(
-        data = band_data,
-        aes(x = x, y = y, group = ring),
+        data = bands,
+        aes(x = .data[[X_COORD]], y = .data[[Y_COORD]], group = ring),
         fill = BAND_ALT, color = NA
     ) +
-    # Inner walls and center boundary
     geom_path(
-        data = walls,
-        aes(x = x, y = y, group = factor(seg)),
+        data = df,
+        aes(x = .data[[X_COORD]], y = .data[[Y_COORD]], group = .data[[SEGMENT]]),
         color = INK, linewidth = 0.9, lineend = "round"
     ) +
-    # Outer boundary with heavier stroke for visual frame
     geom_path(
         data = outer_wall,
-        aes(x = x, y = y),
+        aes(x = .data[[X_COORD]], y = .data[[Y_COORD]]),
         color = INK, linewidth = 1.3, lineend = "round"
     ) +
-    # Goal disc
     geom_polygon(
-        data = goal_pts, aes(x = x, y = y),
-        fill = "#009E73", color = NA
+        data = goal_disc, aes(x = .data[[X_COORD]], y = .data[[Y_COORD]]),
+        fill = IMPRINT_PALETTE[1], color = NA
     ) +
     annotate("text", x = 0, y = 0,
              label = "★", color = PAGE_BG, size = 2.5) +
@@ -186,27 +174,28 @@ p <- ggplot() +
              fontface = "bold", hjust = 0.5, vjust = 0.5) +
     coord_equal(
         xlim = c(-extent, extent),
-        ylim = c(-extent, extent)
+        ylim = c(-extent, extent),
+        expand = FALSE
     ) +
     labs(
         title   = "maze-circular · r · ggplot2 · anyplot.ai",
-        caption = "rings: 7 · sectors: 12 · medium difficulty"
+        caption = sprintf("rings: %d · sectors: %d · medium difficulty", RINGS, SECTORS)
     ) +
     theme_void(base_size = 8) +
     theme(
         plot.background = element_rect(fill = PAGE_BG, color = NA),
         plot.title = element_text(
             color = INK, size = 12, hjust = 0.5,
-            margin = ggplot2::margin(t = 8, b = 6)
+            margin = ggplot2::margin(t = 6, b = 2)
         ),
         plot.caption = element_text(
             color = INK_SOFT, size = 7, hjust = 0.5,
-            margin = ggplot2::margin(t = 6, b = 6)
+            margin = ggplot2::margin(t = 2, b = 4)
         ),
-        plot.margin = ggplot2::margin(8, 8, 8, 8)
+        plot.margin = ggplot2::margin(4, 4, 4, 4)
     )
 
-# --- Save
+# Save
 ggsave(
     filename = sprintf("plot-%s.png", THEME),
     plot     = p,
