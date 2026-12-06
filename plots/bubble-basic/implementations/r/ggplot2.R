@@ -1,14 +1,12 @@
 #' anyplot.ai
 #' bubble-basic: Basic Bubble Chart
-#' Library: ggplot2 3.5.1 | R 4.4.1
-#' Quality: 76/100 | Updated: 2026-09-30
+#' Library: ggplot2 4.0.3 | R 4.6.1
+#' Quality: 87/100 | Updated: 2026-12-06
 
 library(ggplot2)
 library(dplyr)
 library(scales)
 library(ragg)
-
-set.seed(42)
 
 # Theme tokens
 THEME       <- Sys.getenv("ANYPLOT_THEME", "light")
@@ -18,22 +16,20 @@ INK         <- if (THEME == "light") "#1A1A17" else "#F0EFE8"
 INK_SOFT    <- if (THEME == "light") "#4A4A44" else "#B8B7B0"
 GRID        <- if (THEME == "light") "#D3D1CA" else "#3A3A37"
 
-# Slot 5 (#AE3030, matte red) is the deferred semantic anchor for bad/loss/
-# error — there's no such category here, so Sporting Goods takes slot 6
-# (cyan) instead of spending red on an ordinary category.
-IMPRINT_PALETTE <- c("#009E73", "#C475FD", "#4467A3", "#BD8233", "#2ABCCD")
+# Imprint palette: all eight positions, in canonical order
+IMPRINT_PALETTE <- c("#009E73", "#C475FD", "#4467A3", "#BD8233",
+                     "#AE3030", "#2ABCCD", "#954477", "#99B314")
 
-# Data — synthetic retail product-portfolio scenario: customer satisfaction
-# score vs. average retail price, bubble = monthly sales volume, colored by
-# product category. Price bands are the dimension that keeps the five
-# categories visually separated (satisfaction scores alone overlap a lot more
-# across categories than price does), which avoids stacking every category
-# into one dense cluster.
-n_per_category <- 22
+# Columns: set these to your table's column names
+SATISFACTION <- "Customer Satisfaction Score (0-100)"  # role: x
+PRICE        <- "Average Retail Price"                 # role: y
+SALES        <- "Monthly Sales Volume (K units)"       # role: size
+CATEGORY     <- "Product Category"                     # role: extra
 
+# Data: replace this block with your own table, for example df <- read.csv("products.csv", check.names = FALSE)
+set.seed(42)
 category_params <- tibble::tibble(
     category      = c("Consumer Electronics", "Apparel & Footwear", "Home & Kitchen", "Beauty & Personal Care", "Sporting Goods"),
-    code          = c("ELEC", "APRL", "HOMK", "BEAU", "SPRT"),
     quality_mu    = c(74, 66, 79, 84, 70),
     quality_sd    = c(8, 9, 7, 6, 8),
     price_mu      = c(280, 52, 90, 36, 130),
@@ -41,78 +37,53 @@ category_params <- tibble::tibble(
     sales_meanlog = log(c(22, 68, 40, 75, 30)),
     sales_sd      = c(0.30, 0.28, 0.32, 0.28, 0.32)
 )
-
-# Flat, vectorized generation: repeat each category's params n_per_category
-# times, then draw all rows in one rnorm()/rlnorm() call each (both accept
-# vectorized mean/sd arguments) instead of looping per category.
-row_params <- category_params[rep(seq_len(nrow(category_params)), each = n_per_category), ]
+row_params <- category_params[rep(seq_len(nrow(category_params)), each = 22), ]
 n_total <- nrow(row_params)
+df <- tibble::tibble(
+    !!CATEGORY     := row_params$category,
+    !!SATISFACTION := pmin(98, pmax(35, rnorm(n_total, mean = row_params$quality_mu, sd = row_params$quality_sd))),
+    !!PRICE        := pmin(650, pmax(22, rnorm(n_total, mean = row_params$price_mu, sd = row_params$price_sd))),
+    !!SALES        := pmin(100, pmax(10, rlnorm(n_total, meanlog = row_params$sales_meanlog, sdlog = row_params$sales_sd)))
+)
 
-products <- tibble::tibble(
-    category      = row_params$category,
-    satisfaction  = pmin(98, pmax(35, rnorm(n_total, mean = row_params$quality_mu, sd = row_params$quality_sd))),
-    price         = pmin(650, pmax(22, rnorm(n_total, mean = row_params$price_mu, sd = row_params$price_sd))),
-    sales_volume  = pmin(100, pmax(10, rlnorm(n_total, meanlog = row_params$sales_meanlog, sdlog = row_params$sales_sd)))
-) |>
-    dplyr::mutate(category = factor(category, levels = category_params$category)) |>
-    # Draw largest bubbles first (bottom layer) so smaller bubbles stay
-    # visible on top instead of being buried under high-volume sellers.
-    dplyr::arrange(dplyr::desc(sales_volume))
+# Plot: reads only df and the constants above
+# Largest bubbles are drawn first so smaller ones stay visible on top.
+df <- df |>
+    mutate(across(all_of(CATEGORY), \(v) factor(v, levels = unique(v)))) |>
+    arrange(desc(.data[[SALES]]))
 
-category_colors <- stats::setNames(IMPRINT_PALETTE, levels(products$category))
+# Size domain floored just below the observed minimum: strictly area-true,
+# but the smallest bubbles keep a visible presence.
+size_limits <- c(min(df[[SALES]], na.rm = TRUE) * 0.75, max(df[[SALES]], na.rm = TRUE))
 
-# Bubble-size domain floor: anchoring scale_size_area() at an absolute zero
-# buries the smallest real values at a couple of visible pixels. Flooring the
-# lower limit just below the observed minimum keeps sizing strictly area-true
-# across the data range while giving the smallest bubbles real presence.
-sales_range <- range(products$sales_volume)
-size_limits <- c(sales_range[1] * 0.75, sales_range[2])
-
-# Plot
-p <- ggplot(products, aes(
-    x    = satisfaction,
-    y    = price,
-    size = sales_volume,
-    fill = category
+p <- ggplot(df, aes(
+    x    = .data[[SATISFACTION]],
+    y    = .data[[PRICE]],
+    size = .data[[SALES]],
+    fill = .data[[CATEGORY]]
 )) +
-    geom_point(
-        shape  = 21,
-        color  = PAGE_BG,
-        alpha  = 0.42,
-        stroke = 1.0
-    ) +
-    scale_x_continuous(
-        breaks = seq(40, 100, 10),
-        expand = expansion(mult = c(0.08, 0.06))
-    ) +
-    scale_y_continuous(
-        breaks = seq(0, 600, 100),
-        labels = label_dollar(),
-        expand = expansion(mult = c(0.08, 0.08))
-    ) +
-    scale_size_area(
-        max_size = 13,
-        limits   = size_limits,
-        breaks   = c(10, 40, 70, 100),
-        labels   = c("10", "40", "70", "100"),
-        name     = "Monthly Sales Volume (K units)"
-    ) +
-    scale_fill_manual(values = category_colors, name = "Product Category") +
+    geom_point(shape = 21, color = PAGE_BG, alpha = 0.55, stroke = 1.0) +
+    scale_x_continuous(expand = expansion(mult = c(0.08, 0.06))) +
+    scale_y_continuous(labels = label_dollar(), expand = expansion(mult = c(0.08, 0.08))) +
+    scale_size_area(max_size = 13, limits = size_limits, breaks = pretty_breaks(n = 4)) +
+    scale_fill_manual(values = rep_len(IMPRINT_PALETTE, nlevels(df[[CATEGORY]]))) +
     labs(
         title    = "bubble-basic · r · ggplot2 · anyplot.ai",
         subtitle = "Bubble size encodes monthly sales volume",
-        x        = "Customer Satisfaction Score (0-100)",
-        y        = "Average Retail Price"
+        x        = SATISFACTION,
+        y        = PRICE,
+        size     = SALES,
+        fill     = CATEGORY
     ) +
     guides(
-        fill = guide_legend(override.aes = list(size = 4, alpha = 0.9))
+        fill = guide_legend(order = 1, override.aes = list(size = 4, alpha = 0.9)),
+        size = guide_legend(order = 2, override.aes = list(fill = INK_SOFT, color = PAGE_BG, alpha = 0.6))
     ) +
     theme_minimal(base_size = 8) +
     theme(
         plot.background    = element_rect(fill = PAGE_BG,     color = PAGE_BG),
         panel.background   = element_rect(fill = PAGE_BG,     color = NA),
-        panel.grid.major.x = element_line(color = GRID,       linewidth = 0.25),
-        panel.grid.major.y = element_line(color = GRID,       linewidth = 0.25),
+        panel.grid.major   = element_line(color = GRID,       linewidth = 0.25),
         panel.grid.minor   = element_blank(),
         axis.title         = element_text(color = INK,        size = 10),
         axis.text          = element_text(color = INK_SOFT,   size = 8),
@@ -125,7 +96,8 @@ p <- ggplot(products, aes(
         legend.key.size    = unit(0.35, "cm"),
         legend.key.spacing.y = unit(1, "pt"),
         legend.spacing.y   = unit(2, "pt"),
-        legend.justification.right = "center",
+        legend.box.just    = "left",
+        legend.justification = "center",
         legend.margin      = margin(4, 6, 4, 6),
         legend.box.spacing = unit(6, "pt"),
         plot.margin        = margin(12, 12, 10, 10)
