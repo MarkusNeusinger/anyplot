@@ -2,120 +2,127 @@ library: ggplot2
 language: r
 specification_id: scatter-shot-chart
 created: '2026-06-21T08:11:32Z'
-updated: '2026-06-21T08:32:17Z'
+updated: '2026-12-06T22:54:48Z'
 generated_by: claude-sonnet
-workflow_run: 27898020160
+workflow_run: 47711965608
 issue: 4416
-language_version: 4.4.1
-library_version: 3.5.1
+language_version: 4.6.1
+library_version: 4.0.3
 preview_url_light: https://storage.googleapis.com/anyplot-images/plots/scatter-shot-chart/r/ggplot2/plot-light.png
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/scatter-shot-chart/r/ggplot2/plot-dark.png
 preview_html_light: null
 preview_html_dark: null
-quality_score: 83
+quality_score: 85
 review:
   strengths:
-  - Accurate NBA half-court geometry with all required elements (three-point arc with
-    corner straights, dashed lower free-throw circle, restricted area arc, basket
-    rim, backboard)
-  - 'Correct semantic color mapping: Made = brand green (#009E73), Missed = matte
-    red (#AE3030), with redundant shape encoding (filled circle vs X cross) for CVD
-    accessibility'
-  - Zone efficiency annotations (Paint, Mid-Range, 3-Pt Arc, Corner) with elevated-background
-    label boxes add meaningful data storytelling
-  - Flawless theme adaptation — all chrome tokens (PAGE_BG, INK, INK_SOFT, ELEVATED_BG,
-    COURT_LINE) flip correctly between light and dark renders
-  - 1:1 aspect ratio via coord_fixed() prevents court distortion; square 2400×2400
-    canvas is the correct choice for this symmetric plot type
+  - Accurate NBA court geometry for the arc (23.75 ft top, 22 ft corners meeting at
+    the computed junction), 16 ft paint, free-throw circle with a dashed lower half,
+    and restricted arc, drawn as layered geom_path in a soft theme-adaptive gray so
+    the shots stand out
+  - 'Made = #009E73 filled circles, Missed = #AE3030 X crosses: semantic Imprint colors
+    with a redundant shape encoding, merged into one ''Outcome'' legend by sharing
+    the scale name'
+  - coord_fixed(ratio = 1) on the square canvas keeps the rim and arcs circular; the
+    court fills the panel
+  - Per-zone FG% callouts and an overall FG% subtitle give the viewer a reading path
+    across the court
+  - Legend placed inside the empty backcourt with legend.position.inside; theme tokens
+    flip all chrome correctly between light and dark
   weaknesses:
-  - Zone efficiency label text (size=2.5, ~7pt) and corner percentage text (size=2.2,
-    ~6pt) are slightly small on the 2400×2400 canvas — increase zone label size to
-    3.2 and corner text to 2.8 for better readability at mobile widths
-  - Shot type (2-pointer/3-pointer/free throw) is generated and used for spatial placement
-    but is not visually encoded in the plot — the spec lists it as a data field and
-    mentions a legend for shot type; consider a third scale (e.g. scale_shape_manual
-    with 3 shapes) or faceting to expose it
-  - Minor visual overlap between the Mid-Range and Paint zone efficiency label boxes
-    and nearby shot markers — slightly more vertical offset or a larger fill box padding
-    would help separation
+  - 'VQ-02 (both): the opaque ''Paint 45%'' label box at (0, 11 ft) covers shot markers
+    inside the key (a made shot at about (-3.5, 10) ft and misses beside it are partly
+    hidden) and the ''Mid-Range 58%'' box covers the top of the free-throw circle
+    → place the callout boxes on floor without shots, or give the box fill partial
+    transparency, so no marks sit under them. Likely cause: annotate(''label'') positions
+    y = 11 and y = 20.6 with an opaque ELEVATED_BG fill.'
+  - 'SC-02 (both): the backboard is drawn at y = -4.25 ft, 0.5 ft above the baseline
+    and about 3.5 ft behind the rim, so the rim floats free of it; on an NBA court
+    the backboard is 4 ft from the baseline and the rim center 1.25 ft in front of
+    it (5.25 ft from the baseline, here 4.75) → backboard at y = -1.25 ft (+3.0 ft)
+    and baseline at y = -5.25 ft (-0.5 ft, keeping the 47 ft depth). Likely cause:
+    backboard annotate y = BASELINE_Y + 0.5 and BASELINE_Y <- -4.75.'
+  - 'DQ-03 (both): every 2-pointer gets the same 47 % make probability regardless
+    of distance, so the callouts read Paint 45 % below Mid-Range 58 %, the reverse
+    of real NBA shooting (paint/rim around 55-65 %, mid-range around 40 %) → let the
+    make probability fall with shot distance, paint above mid-range (about +15 points
+    vs. now). Likely cause: fg_prob 0.47 for all 2-pointers.'
+  - 'Suggestion: name the corner callouts like the other zones (''Corner 3 · 62%'');
+    the bare rotated ''62%'' at y = 15 ft sits above the corner zone, which ends at
+    8.95 ft.'
+  - 'Suggestion: shot type could be shown in the legend through a shape or fill encoding,
+    which the Notes allow.'
   image_description: |-
     Light render (plot-light.png):
-      Background: Warm off-white #FAF8F1 — correct Imprint surface, not pure white.
-      Chrome: Bold title "scatter-shot-chart · r · ggplot2 · anyplot.ai" readable in dark ink at top-center; subtitle "51% FG overall | 300 shots | Hypothetical Season" readable in INK_SOFT beneath. No axis tick labels or axis titles (correctly suppressed — court geometry provides spatial reference per spec). Legend in upper-right with elevated #FFFDF6 background shows "Outcome: Made (green circle), Missed (red X)".
-      Court lines drawn in adaptive soft gray (COURT_LINE=#8A8880): outer baseline, three-point arc with corner straight lines, paint/key rectangle, dashed lower free-throw circle half, restricted area arc, basket rim circle, backboard segment.
-      Data: Green filled circles (#009E73) for made shots, matte-red X marks (#AE3030) for missed shots. 300 total shots distributed across paint, mid-range, three-point arc, and corners. Zone efficiency label boxes with elevated fills: "3-Pt Arc 28%", "Mid-Range 58%", "Paint 45%"; rotated "62%" text on both corner zones. Data colors are clear against the off-white background.
-      Legibility verdict: PASS — all text readable; zone label text (size=2.5) is slightly small but legible.
+      Background: warm off-white #FAF8F1, not pure white.
+      Chrome: bold dark title 'scatter-shot-chart · r · ggplot2 · anyplot.ai' and INK_SOFT subtitle '51% FG overall | 300 shots | Hypothetical Season' readable; no axes (permitted); legend 'Outcome' (Made green circle, Missed red X) in an elevated box at the upper right of the backcourt. Court lines in soft gray #8A8880: 50x47 ft boundary, three-point arc with corner straights, paint, free-throw circle (solid top, dashed bottom), restricted arc, rim, backboard (drawn just above the baseline). Zone callouts 'Paint 45%', 'Mid-Range 58%', '3-Pt Arc 28%' in bordered boxes at ~9.7 pt, rotated '62%' beside each sideline at y = 15 ft.
+      Data: 300 shots; made = #009E73 filled circles, missed = #AE3030 X crosses at alpha 0.75; free throws stacked on the free-throw line; the Paint box covers a few shots in the key.
+      Legibility verdict: PASS
 
     Dark render (plot-dark.png):
-      Background: Warm near-black #1A1A17 — correct Imprint dark surface, not pure black.
-      Chrome: Title and subtitle now rendered in light ink (#F0EFE8 / #B8B7B0) — fully readable against the dark background. Legend with elevated #242420 fill and soft border clearly legible. Court lines in darker adaptive gray (COURT_LINE=#6A6960), still distinguishable against the near-black background. Zone efficiency label boxes use ELEVATED_BG #242420 fill — visible with INK_SOFT (#B8B7B0) text.
-      Data: Green dots and red X marks are identical in color to the light render (#009E73 and #AE3030) — data colors unchanged as required. Both marker types are clearly distinguishable against the dark background.
-      No dark-on-dark failures: all text elements use light ink tokens (#F0EFE8 or #B8B7B0), not the dark INK token.
-      Legibility verdict: PASS — all text readable in dark theme; no chrome reversal failures observed.
+      Background: warm near-black #1A1A17, not pure black.
+      Chrome: title in #F0EFE8 and subtitle/legend/callout text in #B8B7B0, all readable; legend and callout boxes on #242420 elevated fill; court lines #6A6960 visible but subdued. No dark-on-dark text.
+      Data: green circles and red crosses identical in color to the light render; the red crosses are dimmer on the dark surface but clearly distinguishable by shape and hue.
+      Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
-      score: 27
+      score: 29
       max: 30
       items:
       - id: VQ-01
         name: Text Legibility
-        score: 6
+        score: 8
         max: 8
         passed: true
-        comment: Title (12pt bold) and legend (8-9pt) clearly readable in both themes.
-          Zone label text (size=2.5, ~7pt) and corner percentage text (size=2.2, ~6pt)
-          are slightly small for the 2400x2400 canvas — readable but borderline at
-          mobile scale.
+        comment: 'All sizes explicit: title 12 pt bold, subtitle 8 pt, legend 8/9
+          pt, zone callouts size 3.4 (~9.7 pt) and corner text 3.2 (~9.1 pt); all
+          readable in both themes.'
       - id: VQ-02
         name: No Overlap
         score: 5
         max: 6
-        passed: true
-        comment: Zone efficiency label boxes have elevated fills that partially shield
-          overlap, but Mid-Range and Paint labels sit in shot-dense areas with minor
-          visual crowding from nearby shot markers.
+        passed: false
+        comment: The opaque 'Paint 45%' box sits over shot markers inside the key
+          and 'Mid-Range 58%' covers the top of the free-throw circle (defect line).
       - id: VQ-03
         name: Element Visibility
         score: 6
         max: 6
         passed: true
-        comment: Green filled circles and red X marks are clearly visible against
-          both light and dark backgrounds. alpha=0.75 appropriate for 300-shot density.
-          Redundant shape encoding aids distinguishability.
+        comment: '300 shots at size 2.5, alpha 0.75: filled circles and X crosses
+          clearly visible in both themes; legend glyphs match the marks (merged color+shape
+          legend).'
       - id: VQ-04
         name: Color Accessibility
         score: 2
         max: 2
         passed: true
-        comment: Red-green used for Made/Missed — CVD risk mitigated by redundant
-          shape encoding (circle=Made, X=Missed) explicitly noted in code.
+        comment: Green/red outcome pair carries a redundant shape encoding (filled
+          circle vs X), so red-green is not the sole signal.
       - id: VQ-05
         name: Layout & Canvas
         score: 4
         max: 4
         passed: true
-        comment: Square 2400x2400 canvas correct for symmetric court geometry. coord_fixed(ratio=1)
-          prevents distortion. Margins generous. Legend positioned inside plot at
-          upper-right. No overflow or clipping observed.
+        comment: Square 2400x2400 canvas for the near-square court; the court fills
+          the panel; nothing clipped. Empty band under the subtitle is the 1:1 court
+          on a square canvas, not a deduction.
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
         max: 2
         passed: true
-        comment: 'Title in correct format: ''scatter-shot-chart · r · ggplot2 · anyplot.ai''.
-          Subtitle provides FG%, shot count, and season context. Axis labels/ticks
-          suppressed — correct per spec (court geometry provides spatial reference).'
+        comment: Mandated title present; axis titles and ticks omitted as the spec
+          permits (court geometry is the reference). N/A for axis units.
       - id: VQ-07
         name: Palette Compliance
         score: 2
         max: 2
         passed: true
-        comment: 'Light bg #FAF8F1, dark bg #1A1A17 — both correct. Made=#009E73 (brand
-          green, position 1). Missed=#AE3030 (matte red semantic anchor for negative
-          outcome). Semantic exception correctly applied. Data colors identical across
-          both renders.'
+        comment: 'Made = #009E73, Missed = #AE3030 (semantic red anchor for a negative
+          outcome); backgrounds #FAF8F1 / #1A1A17; data colors identical across renders;
+          chrome flips correctly.'
     design_excellence:
-      score: 11
+      score: 12
       max: 20
       items:
       - id: DE-01
@@ -123,27 +130,25 @@ review:
         score: 5
         max: 8
         passed: true
-        comment: Semantic color/shape dual encoding reflects deliberate design thought.
-          Zone efficiency callouts with styled label boxes show intentional hierarchy.
-          Court geometry is precise and complete. Above the default of 4 due to clear
-          design intent.
+        comment: 'Beyond baseline: a dedicated theme-adaptive COURT_LINE token softer
+          than INK_SOFT so the court recedes behind the shots, elevated-fill callout
+          boxes, a title/subtitle hierarchy carrying the overall FG% summary.'
       - id: DE-02
         name: Visual Refinement
         score: 3
         max: 6
         passed: true
-        comment: All grids, axes, ticks suppressed cleanly. Court lines in theme-adaptive
-          soft gray. Dashed lower free-throw circle half matches real NBA court markings.
-          Elevated-fill legend box looks polished. Above default of 2.
+        comment: Legend placed in the empty backcourt floor instead of a margin, solid
+          upper / dashed lower free-throw circle as on a real court, all axis chrome
+          removed in favour of the court itself.
       - id: DE-03
         name: Data Storytelling
-        score: 3
+        score: 4
         max: 6
         passed: true
-        comment: Zone efficiency labels guide the viewer to read shooting patterns
-          by area (28% three-pointers, 62% corners, 58% mid-range, 45% paint). Missed
-          shots drawn first so made shots layer on top. Above default of 2, but single
-          focal insight could be stronger.
+        comment: 'The implementation chose its own focal layer: per-zone FG% callouts
+          (paint, mid-range, arc, corners) plus the overall FG% subtitle, and made
+          shots drawn on top of misses.'
     spec_compliance:
       score: 14
       max: 15
@@ -153,35 +158,32 @@ review:
         score: 5
         max: 5
         passed: true
-        comment: 'Correct basketball shot chart type. NBA half-court geometry accurately
-          drawn with all required elements: three-point arc, corner straights, free-throw
-          line, paint/key rectangle, restricted area arc, basket rim, backboard.'
+        comment: 'Correct shot chart: shots scattered over a half-court diagram.'
       - id: SC-02
         name: Required Features
         score: 3
         max: 4
-        passed: true
-        comment: Made/missed outcomes encoded by color+shape. Court geometry complete.
-          1:1 aspect ratio enforced. 300 shots (within 200-500 range). Shot type (2-pointer/3-pointer/free
-          throw) drives spatial placement but is not visually encoded or shown in
-          the legend — spec mentions this as a legend candidate.
+        passed: false
+        comment: 'Three-point arc with 22 ft corners, paint, free-throw line and circle,
+          restricted arc, rim, 1:1 aspect, green/red outcomes, neutral court lines
+          all present. C1 missed in part: the backboard sits at y = -4.25 ft, 0.5
+          ft off the baseline and ~3.5 ft behind the rim (defect line).'
       - id: SC-03
         name: Data Mapping
         score: 3
         max: 3
         passed: true
-        comment: 'x/y court positions correctly mapped. FG% per shot type realistic
-          (47% 2pt, 37% 3pt, 78% FT). NBA half-court dimensions accurate: 50ft wide,
-          47ft deep, three-point arc at 23.75ft with 22ft corners.'
+        comment: x/y feet from basket mapped directly; coord_fixed limits fit the
+          court; no marks displaced.
       - id: SC-04
         name: Title & Legend
         score: 3
         max: 3
         passed: true
-        comment: Title exactly 'scatter-shot-chart · r · ggplot2 · anyplot.ai'. Legend
-          shows Made/Missed with matching colors and shapes.
+        comment: Title 'scatter-shot-chart · r · ggplot2 · anyplot.ai'; legend 'Outcome'
+          with Made/Missed matching the marks.
     data_quality:
-      score: 15
+      score: 14
       max: 15
       items:
       - id: DQ-01
@@ -189,64 +191,61 @@ review:
         score: 6
         max: 6
         passed: true
-        comment: All shot zones covered (paint, mid-range, above-break three, corner
-          three, free throw). All court elements drawn. Zone efficiency annotations
-          show full analytical coverage.
+        comment: Shows paint, mid-range, above-the-break and corner threes and a free-throw
+          cluster; outcomes mixed in every zone.
       - id: DQ-02
         name: Realistic Context
         score: 5
         max: 5
         passed: true
-        comment: Hypothetical player/season — no real person named. Field goal percentages
-          are realistic for NBA play (47% 2pt, 37% 3pt, 78% FT). Shot distribution
-          proportions realistic (60% 2pt, 30% 3pt, 10% FT).
+        comment: Hypothetical player season, neutral sports context, no real person.
       - id: DQ-03
         name: Appropriate Scale
-        score: 4
+        score: 3
         max: 4
-        passed: true
-        comment: NBA standard dimensions used. 300 shots appropriate for a season
-          sample. Zone FG% values fall within plausible NBA ranges.
+        passed: false
+        comment: 'Court dimensions checked: 50 ft wide, 47 ft deep, arc 23.75 ft,
+          corners 22 ft, paint 16 ft, restricted arc 4 ft. Overall 51% FG plausible,
+          but flat 47% make rate for every 2-pointer yields Paint 45% < Mid-Range
+          58%, the reverse of real NBA shooting (defect line).'
     code_quality:
-      score: 9
+      score: 10
       max: 10
       items:
       - id: CQ-01
         name: KISS Structure
-        score: 2
+        score: 3
         max: 3
         passed: true
-        comment: One small helper function zone_fg() defined — technically violates
-          no-functions rule but is 3 lines and avoids repeating the same zone FG%
-          calculation 5 times. Minor KISS deviation.
+        comment: 'Top to bottom: tokens -> columns -> data -> geometry -> plot ->
+          save; zone_fg() is a one-line helper above its use (no deduction).'
       - id: CQ-02
         name: Reproducibility
         score: 2
         max: 2
         passed: true
-        comment: set.seed(42) at top of script.
+        comment: set.seed(42).
       - id: CQ-03
         name: Clean Imports
         score: 2
         max: 2
         passed: true
-        comment: Only library(ggplot2) and library(ragg) — both are used.
+        comment: ggplot2 and ragg, both used; tibble called by namespace.
       - id: CQ-04
         name: Code Elegance
         score: 2
         max: 2
         passed: true
-        comment: 'Clean top-to-bottom structure: tokens → data generation → court
-          geometry data frames → plot layers → save. No fake UI or interactivity.'
+        comment: No written-out algorithm an available call replaces; no fake UI.
       - id: CQ-05
         name: Output & API
         score: 1
         max: 1
         passed: true
-        comment: Saves as plot-%s.png with THEME variable using ragg::agg_png device.
-          Correct.
+        comment: Saves plot-{THEME}.png via ragg at 2400x2400; label borders use the
+          ggplot2 4 linewidth / border.colour API.
     library_mastery:
-      score: 7
+      score: 6
       max: 10
       items:
       - id: LM-01
@@ -254,24 +253,22 @@ review:
         score: 4
         max: 5
         passed: true
-        comment: Layered geom_path() for court geometry, geom_point() for shots, annotate()
-          for zone labels and segments — correct grammar of graphics approach. scale_color_manual()
-          + scale_shape_manual() with same name parameter to produce a merged legend
-          is idiomatic ggplot2. coord_fixed() for aspect ratio lock is the correct
-          idiom.
+        comment: 'Above default: grammar layering of geom_path court layers and geom_point
+          shots, .data[[...]] pronoun over column constants, coord_fixed(ratio = 1,
+          xlim, ylim), color+shape scales sharing one name to merge into one legend.'
       - id: LM-02
         name: Distinctive Features
-        score: 3
+        score: 2
         max: 5
         passed: true
-        comment: Merged dual-scale legend (color+shape both named 'Outcome' → single
-          legend entry per outcome). legend.position='inside' + legend.position.inside
-          (modern ggplot2 ≥3.4 API). Dashed vs solid linetype for free-throw circle
-          halves shows ggplot2 linetype control in practice. Above default of 1.
+        comment: 'Above default: legend.position = ''inside'' with legend.position.inside
+          / justification (ggplot2 >= 3.5 API) placing the key on the empty floor.'
   verdict: APPROVED
+  model: claude-opus-5-5
+  criteria_version: qc-bcd07be6ed.aqr-60cf7fd770.sg-461c4c05fa.lib-9011b9f6bb
+  rendered_at: '2026-12-06T22:50:22Z'
 impl_tags:
-  dependencies:
-  - ragg
+  dependencies: []
   techniques:
   - annotations
   - layer-composition
