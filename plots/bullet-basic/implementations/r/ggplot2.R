@@ -22,72 +22,75 @@ BAND_GOOD <- if (THEME == "light") "#EBEBEA" else "#575752"
 # Imprint palette position 1 for the actual performance bar
 MEASURE_COLOR <- "#009E73"
 
-# --- Data -------------------------------------------------------------------
+# Columns: set these to your table's column names
+LABEL  <- "Metric"                                                    # role: label
+ACTUAL <- "Actual (% of goal)"                                         # role: actual
+TARGET <- "Target (% of goal)"                                         # role: target
+RANGES <- c("Poor up to (%)", "Satisfactory up to (%)", "Good up to (%)")  # role: range_
+
+# Data: replace this block with your own table, for example df <- read.csv("kpis.csv", check.names = FALSE)
 # Q2 departmental KPI dashboard: actual performance vs. targets (% of goal)
-metrics <- data.frame(
-  label      = c("Revenue", "Customer Sat.", "Cost Efficiency", "Product Quality", "Market Share"),
-  actual     = c(87, 72, 63, 91, 58),
-  target     = c(95, 80, 75, 85, 70),
-  range_poor = c(60, 50, 40, 60, 40),
-  range_sats = c(80, 70, 65, 80, 65),
-  range_good = c(100, 100, 100, 100, 100),
-  stringsAsFactors = FALSE
+df <- tibble::tibble(
+  !!LABEL  := c("Revenue", "Customer Sat.", "Cost Efficiency", "Product Quality", "Market Share"),
+  !!ACTUAL := c(87, 72, 63, 91, 58),
+  !!TARGET := c(95, 80, 75, 85, 70),
+  !!RANGES[1] := c(60, 50, 40, 60, 40),
+  !!RANGES[2] := c(80, 70, 65, 80, 65),
+  !!RANGES[3] := c(100, 100, 100, 100, 100)
 )
 
-n_met     <- nrow(metrics)
-# Reversed so first metric appears at the top of the chart
-metrics$y_pos <- seq(n_met, 1)
+# Plot: reads only df and the constants above
+n_met  <- nrow(df)
+n_bands <- length(RANGES)
+x_max   <- max(unlist(df[RANGES]), na.rm = TRUE)
+
+# Reversed so the first metric appears at the top of the chart
+y_pos <- seq(n_met, 1)
 
 band_h <- 0.40  # half-height of qualitative background bands
 bar_h  <- 0.20  # half-height of actual performance bar
 
-# Background qualitative bands (poor / satisfactory / good)
-bands_df <- rbind(
-  data.frame(
-    xmin = rep(0, n_met), xmax = metrics$range_poor,
-    ymin = metrics$y_pos - band_h, ymax = metrics$y_pos + band_h,
-    fill_color = BAND_POOR, stringsAsFactors = FALSE
-  ),
-  data.frame(
-    xmin = metrics$range_poor, xmax = metrics$range_sats,
-    ymin = metrics$y_pos - band_h, ymax = metrics$y_pos + band_h,
-    fill_color = BAND_SATS, stringsAsFactors = FALSE
-  ),
-  data.frame(
-    xmin = metrics$range_sats, xmax = metrics$range_good,
-    ymin = metrics$y_pos - band_h, ymax = metrics$y_pos + band_h,
-    fill_color = BAND_GOOD, stringsAsFactors = FALSE
-  )
+# Grayscale band fills, darkest (poor) to lightest (good), one per threshold column
+band_fills <- colorRampPalette(c(BAND_POOR, BAND_SATS, BAND_GOOD))(n_bands)
+zone_names <- if (n_bands == 3) c("Poor", "Satisfactory", "Good") else paste("Band", seq_len(n_bands))
+
+# Background qualitative bands: each runs from the previous threshold to its own
+edges <- cbind(0, as.matrix(df[RANGES]))
+bands_df <- data.frame(
+  xmin = as.vector(edges[, seq_len(n_bands)]),
+  xmax = as.vector(edges[, seq_len(n_bands) + 1]),
+  ymin = rep(y_pos - band_h, times = n_bands),
+  ymax = rep(y_pos + band_h, times = n_bands),
+  fill_color = rep(band_fills, each = n_met),
+  stringsAsFactors = FALSE
 )
 
 # Actual performance bars (narrower than bands)
 bars_df <- data.frame(
-  xmin = 0, xmax = metrics$actual,
-  ymin = metrics$y_pos - bar_h, ymax = metrics$y_pos + bar_h
+  xmin = 0, xmax = df[[ACTUAL]],
+  ymin = y_pos - bar_h, ymax = y_pos + bar_h
 )
 
 # Target markers (vertical lines taller than the bar but shorter than the bands)
 targets_df <- data.frame(
-  x    = metrics$target,
-  ymin = metrics$y_pos - band_h * 0.9,
-  ymax = metrics$y_pos + band_h * 0.9
+  x    = df[[TARGET]],
+  ymin = y_pos - band_h * 0.9,
+  ymax = y_pos + band_h * 0.9
 )
 
 # Value labels beside each bar end
 labels_df <- data.frame(
-  x     = metrics$actual + 1.5,
-  y     = metrics$y_pos,
-  label = paste0(metrics$actual, "%"),
+  x     = df[[ACTUAL]] + x_max * 0.015,
+  y     = y_pos,
+  label = paste0(df[[ACTUAL]], "%"),
   stringsAsFactors = FALSE
 )
 
-# Zone midpoints for annotate() labels in the top row (Revenue, y_pos = 5)
-top_y    <- metrics$y_pos[1]
-poor_mid <- metrics$range_poor[1] / 2
-sats_mid <- metrics$range_poor[1] + (metrics$range_sats[1] - metrics$range_poor[1]) / 2
-good_mid <- metrics$range_sats[1] + (metrics$range_good[1] - metrics$range_sats[1]) / 2
+# Zone key midpoints in the top row
+zone_edges <- edges[1, ]
+zone_mid   <- (zone_edges[-1] + zone_edges[-(n_bands + 1)]) / 2
 
-# --- Plot -------------------------------------------------------------------
+# Figure
 title_str  <- "bullet-basic · r · ggplot2 · anyplot.ai"
 n_ch       <- nchar(title_str)
 title_size <- max(8, round(12 * (if (n_ch > 67) 67 / n_ch else 1.0)))
@@ -101,8 +104,8 @@ p <- ggplot() +
   ) +
   scale_fill_identity(guide = "none") +
   # Zone labels via annotate() — ggplot2-idiomatic alternative to a side legend
-  annotate("text", x = c(poor_mid, sats_mid, good_mid), y = top_y + band_h + 0.17,
-           label = c("Poor", "Satisfactory", "Good"),
+  annotate("text", x = zone_mid, y = y_pos[1] + band_h + 0.17,
+           label = zone_names,
            color = INK_MUTED, size = 3.0, fontface = "italic") +
   # Actual performance bars (Imprint palette position 1)
   geom_rect(
@@ -123,15 +126,15 @@ p <- ggplot() +
     color = INK_SOFT, size = 3.0, hjust = 0
   ) +
   scale_y_continuous(
-    breaks = metrics$y_pos,
-    labels = metrics$label,
+    breaks = y_pos,
+    labels = df[[LABEL]],
     expand = expansion(add = 0.7)
   ) +
   scale_x_continuous(
-    limits = c(0, 107),
+    limits = c(0, x_max * 1.07),
     expand = expansion(mult = 0),
-    labels = function(x) paste0(x, "%"),
-    breaks = seq(0, 100, by = 20)
+    labels = \(x) paste0(x, "%"),
+    breaks = seq(0, x_max, by = 20)
   ) +
   labs(
     title   = title_str,
