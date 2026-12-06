@@ -1,4 +1,4 @@
-""" anyplot.ai
+"""anyplot.ai
 line-stress-strain: Engineering Stress-Strain Curve
 Library: pygal 3.1.3 | Python 3.14.10
 Quality: 86/100 | Updated: 2026-12-06
@@ -23,6 +23,7 @@ INK_MUTED = "#6B6A63" if THEME == "light" else "#A8A79F"
 # (pygal has no per-series color override, so this is how each series gets its hue).
 ANYPLOT_NEUTRAL = INK  # baseline / reference-line role (theme-adaptive)
 ANYPLOT_MUTED = INK_MUTED  # secondary construction-line role (theme-adaptive)
+YIELD_COLOR = "#2ABCCD"  # its own Imprint hue, so the yield dot's legend swatch differs from the tangent's
 UTS_COLOR = "#BD8233"  # distinct Imprint hue so UTS reads apart from the Yield dot without the legend
 # The last entry belongs to the region-label series, which pygal draws as text only
 SERIES_COLORS = (
@@ -31,7 +32,7 @@ SERIES_COLORS = (
     "#4467A3",
     ANYPLOT_NEUTRAL,
     ANYPLOT_MUTED,
-    ANYPLOT_NEUTRAL,
+    YIELD_COLOR,
     UTS_COLOR,
     "#AE3030",
     INK,
@@ -160,14 +161,14 @@ chart = pygal.XY(
     y_title=STRESS,
     show_legend=True,
     legend_at_bottom=True,
-    legend_at_bottom_columns=2,  # two wide columns keep the longest entries clear of their neighbours
+    legend_at_bottom_columns=3,  # three wide columns keep the longest entries clear of their neighbours
+    legend_box_size=30,
     show_x_guides=False,
     show_y_guides=True,
     show_dots=False,
     print_labels=True,
-    margin=110,
-    margin_top=500,  # reserves a clear gutter below the title for the zoomed offset inset
-    margin_bottom=140,  # pygal reserves four legend rows for two columns, so the plot keeps its height
+    margin=70,
+    margin_bottom=60,
     margin_left=210,
     margin_right=90,
     xrange=(0, 0.33),
@@ -198,13 +199,7 @@ chart.add(
 )
 
 # Critical points
-chart.add(
-    yield_label,
-    yield_points,
-    show_dots=True,
-    dots_size=11,
-    stroke=False,
-)
+chart.add(yield_label, yield_points, show_dots=True, dots_size=11, stroke=False)
 chart.add(
     f"Ultimate Tensile Strength — {stress[peak]:.0f} MPa",
     [(strain[peak], stress[peak])],
@@ -213,11 +208,7 @@ chart.add(
     stroke=False,
 )
 chart.add(
-    f"Fracture Point — {stress[-1]:.0f} MPa",
-    [(strain[-1], stress[-1])],
-    show_dots=True,
-    dots_size=11,
-    stroke=False,
+    f"Fracture Point — {stress[-1]:.0f} MPa", [(strain[-1], stress[-1])], show_dots=True, dots_size=11, stroke=False
 )
 
 # Region labels: pygal prints a point's label to the right of and below the point, so each anchor
@@ -239,8 +230,8 @@ chart.add(None, region_labels, show_dots=True, dots_size=0, stroke=False)
 
 # Zoomed inset: the elastic line, the modulus tangent and the 0.2% offset line fill only the first
 # percent of the main strain axis, so a second pygal XY chart redraws that corner at its own scale,
-# in the gutter that margin_top keeps free above the main plot
-INSET_X, INSET_Y, INSET_W, INSET_H = 110, 90, 1560, 460
+# in the empty space under the plastic and necking curve
+INSET_X, INSET_Y, INSET_W, INSET_H = 1180, 760, 1880, 560
 inset_x_max = offset_strain[1] * 1.1  # a little past the offset line's top end
 inset_y_max = construction_cap * 1.05
 inset_style = Style(
@@ -274,7 +265,7 @@ inset = pygal.XY(
     y_labels_major_count=4,
     show_minor_x_labels=False,
     show_minor_y_labels=False,
-    margin=8,
+    margin=16,
 )
 inset.x_labels = round_ticks(inset_x_max)  # for mild steel 0.001 apart, so the 0.002 offset falls on a tick
 inset.y_labels = round_ticks(inset_y_max)
