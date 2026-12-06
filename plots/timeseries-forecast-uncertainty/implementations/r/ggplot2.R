@@ -18,15 +18,17 @@ IMPRINT_PALETTE <- c("#009E73", "#C475FD", "#4467A3", "#BD8233",
 ALPHA_95    <- if (THEME == "light") 0.10 else 0.30
 ALPHA_80    <- if (THEME == "light") 0.18 else 0.45
 
+# Constants
+Y_TITLE <- "Monthly Sales ($)"
+
 # Columns: set these to your table's column names
-DATE     <- "Date"           # role: x
-ACTUAL   <- "Actual"         # role: y (history)
-FORECAST <- "Forecast"       # role: y (forecast)
-LOWER_80 <- "Lower 80%"      # role: band
-UPPER_80 <- "Upper 80%"      # role: band
-LOWER_95 <- "Lower 95%"      # role: band
-UPPER_95 <- "Upper 95%"      # role: band
-SALES    <- "Monthly Sales ($)"  # role: axis title
+DATE     <- "Date"      # role: date
+ACTUAL   <- "Actual"    # role: actual
+FORECAST <- "Forecast"  # role: forecast
+LOWER_80 <- "Lower 80%" # role: lower_80
+UPPER_80 <- "Upper 80%" # role: upper_80
+LOWER_95 <- "Lower 95%" # role: lower_95
+UPPER_95 <- "Upper 95%" # role: upper_95
 
 # Data: replace this block with your own table, for example df <- read.csv("sales.csv", check.names = FALSE)
 set.seed(42)
@@ -53,7 +55,7 @@ df <- tibble::tibble(
   !!UPPER_95 := c(rep(NA, n_hist), forecast_values + qnorm(0.975) * forecast_std)
 )
 
-# --- Plot -------------------------------------------------------------------
+# Plot
 forecast_start <- max(df[[DATE]][!is.na(df[[ACTUAL]])])
 
 p <- ggplot(df, aes(x = .data[[DATE]])) +
@@ -63,12 +65,12 @@ p <- ggplot(df, aes(x = .data[[DATE]])) +
               alpha = ALPHA_80, color = NA) +
   geom_vline(xintercept = forecast_start, linetype = "dotted",
              color = INK_SOFT, linewidth = 0.8) +
-  geom_line(aes(y = .data[[FORECAST]], color = "Forecast"),
+  geom_line(aes(y = .data[[FORECAST]], color = FORECAST),
             linewidth = 1.2, linetype = "dashed") +
   geom_line(aes(y = .data[[ACTUAL]], color = "Historical"), linewidth = 1.2) +
   scale_color_manual(
-    values = c("Historical" = IMPRINT_PALETTE[1], "Forecast" = IMPRINT_PALETTE[2]),
-    breaks = c("Historical", "Forecast")
+    values = c("Historical" = IMPRINT_PALETTE[1], setNames(IMPRINT_PALETTE[2], FORECAST)),
+    breaks = c("Historical", FORECAST)
   ) +
   scale_fill_manual(
     values = c("80% CI" = IMPRINT_PALETTE[2], "95% CI" = IMPRINT_PALETTE[2]),
@@ -78,7 +80,7 @@ p <- ggplot(df, aes(x = .data[[DATE]])) +
   labs(
     title = "timeseries-forecast-uncertainty · r · ggplot2 · anyplot.ai",
     x     = DATE,
-    y     = SALES,
+    y     = Y_TITLE,
     color = NULL,
     fill  = NULL
   ) +
