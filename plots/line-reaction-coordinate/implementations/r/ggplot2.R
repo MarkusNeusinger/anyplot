@@ -6,8 +6,6 @@
 library(ggplot2)
 library(ragg)
 
-set.seed(42)
-
 # Theme tokens
 THEME       <- Sys.getenv("ANYPLOT_THEME", "light")
 PAGE_BG     <- if (THEME == "light") "#FAF8F1" else "#1A1A17"
@@ -20,34 +18,39 @@ IMPRINT_PALETTE <- c(
   "#AE3030", "#2ABCCD", "#954477", "#99B314"
 )
 
-# Data: single-step exothermic reaction energy curve
-# Reactants at 50 kJ/mol, transition state at 120 kJ/mol, products at 20 kJ/mol
+# Columns: set these to your table's column names
+REACTION_COORDINATE <- "Reaction Coordinate"       # role: reaction_coordinate
+ENERGY              <- "Potential Energy (kJ/mol)"  # role: energy
+
+# Data: replace this block with your own table, for example df <- read.csv("energy.csv", check.names = FALSE)
+# Single-step exothermic reaction: reactants 50, transition state 120, products 20 kJ/mol
+set.seed(42)
 reaction_x <- seq(0, 1, length.out = 300)
+spl <- splinefun(c(0, 0.15, 0.45, 0.55, 0.85, 1.0), c(50, 50, 120, 120, 20, 20),
+                 method = "monoH.FC")
+df <- tibble::tibble(
+  !!REACTION_COORDINATE := reaction_x,
+  !!ENERGY              := spl(reaction_x)
+)
 
-# Build smooth curve via cubic spline through key points
-key_x <- c(0, 0.15, 0.45, 0.55, 0.85, 1.0)
-key_e <- c(50, 50, 120, 120, 20, 20)
-spl   <- splinefun(key_x, key_e, method = "monoH.FC")
-energy_vals <- spl(reaction_x)
+# Plot: reads only df and the constants above
+x_vals      <- df[[REACTION_COORDINATE]]
+e_vals      <- df[[ENERGY]]
+x_ts        <- x_vals[which.max(e_vals)]
+e_ts        <- max(e_vals, na.rm = TRUE)
+e_reactant  <- e_vals[1]
+e_product   <- e_vals[length(e_vals)]
+ea          <- e_ts - e_reactant
+delta_h     <- e_product - e_reactant
+x_span      <- diff(range(x_vals))
+x_min       <- min(x_vals)
+x_dh        <- x_min + 0.84 * x_span
 
-df <- data.frame(x = reaction_x, energy = energy_vals)
-
-# Key reference levels
-e_reactant   <- 50
-e_ts         <- 120
-e_product    <- 20
-x_ts         <- reaction_x[which.max(energy_vals)]
-ea           <- e_ts - e_reactant   # 70 kJ/mol
-delta_h      <- e_product - e_reactant  # -30 kJ/mol
-
-# Title length scaling
 plot_title  <- "line-reaction-coordinate · r · ggplot2 · anyplot.ai"
-n_chars     <- nchar(plot_title)
-base_size   <- 12
-title_size  <- max(8, round(base_size * 67 / n_chars))
+title_size  <- max(8, round(12 * 67 / nchar(plot_title)))
+GRID        <- alpha(INK, 0.15)
 
-# Plot
-p <- ggplot(df, aes(x = x, y = energy)) +
+p <- ggplot(df, aes(x = .data[[REACTION_COORDINATE]], y = .data[[ENERGY]])) +
   # Dashed reference lines for reactant and product energy levels
   geom_hline(yintercept = e_reactant, linetype = "dashed",
              color = INK_MUTED, linewidth = 0.5) +
@@ -62,58 +65,58 @@ p <- ggplot(df, aes(x = x, y = energy)) +
            fill = PAGE_BG, stroke = 1.2) +
   # Activation energy arrow (Ea): vertical from reactant level to TS peak
   annotate("segment",
-           x = x_ts + 0.06, xend = x_ts + 0.06,
+           x = x_ts + 0.06 * x_span, xend = x_ts + 0.06 * x_span,
            y = e_reactant, yend = e_ts,
            arrow = arrow(ends = "both", length = unit(0.12, "cm"),
                          type = "closed"),
            color = IMPRINT_PALETTE[3], linewidth = 0.7) +
   annotate("text",
-           x = x_ts + 0.10, y = (e_reactant + e_ts) / 2,
+           x = x_ts + 0.04 * x_span, y = e_reactant + 0.3 * ea,
            label = paste0("Ea = ", ea, " kJ/mol"),
-           color = IMPRINT_PALETTE[3], size = 3.2, hjust = 0) +
+           color = IMPRINT_PALETTE[3], size = 3.6, hjust = 1) +
   # ΔH arrow: vertical from reactant level to product level
   annotate("segment",
-           x = 0.84, xend = 0.84,
+           x = x_dh, xend = x_dh,
            y = e_reactant, yend = e_product,
            arrow = arrow(ends = "both", length = unit(0.12, "cm"),
                          type = "closed"),
            color = IMPRINT_PALETTE[5], linewidth = 0.7) +
   annotate("text",
-           x = 0.82, y = (e_reactant + e_product) / 2,
+           x = x_dh + 0.02 * x_span, y = (e_reactant + e_product) / 2,
            label = paste0("ΔH = ", delta_h, " kJ/mol"),
-           color = IMPRINT_PALETTE[5], size = 3.2, hjust = 1) +
+           color = IMPRINT_PALETTE[5], size = 3.6, hjust = 0) +
   # Labels: Reactants, Transition State, Products
   annotate("text",
-           x = 0.07, y = e_reactant + 5,
-           label = "Reactants", color = INK, size = 3.5, fontface = "bold",
+           x = x_min + 0.07 * x_span, y = e_reactant + 5,
+           label = "Reactants", color = INK, size = 3.8, fontface = "bold",
            hjust = 0.5) +
   annotate("text",
-           x = x_ts, y = e_ts + 5,
-           label = "Transition\nState", color = INK, size = 3.2,
-           hjust = 0.5, lineheight = 0.9) +
+           x = x_ts, y = e_ts + 7,
+           label = "Transition\nState", color = INK, size = 3.6,
+           hjust = 0.5, vjust = 0, lineheight = 0.9) +
   annotate("text",
-           x = 0.93, y = e_product + 5,
-           label = "Products", color = INK, size = 3.5, fontface = "bold",
+           x = x_min + 0.93 * x_span, y = e_product + 5,
+           label = "Products", color = INK, size = 3.8, fontface = "bold",
            hjust = 0.5, vjust = 0) +
   labs(
     title = plot_title,
-    x     = "Reaction Coordinate",
-    y     = "Potential Energy (kJ/mol)"
+    x     = REACTION_COORDINATE,
+    y     = ENERGY
   ) +
   scale_x_continuous(
-    breaks = c(0, 0.25, 0.5, 0.75, 1.0),
-    labels = c("0", "0.25", "0.50", "0.75", "1.0"),
+    breaks = seq(0, 1, by = 0.25),
     expand = c(0.01, 0.01)
   ) +
   scale_y_continuous(
-    breaks = seq(0, 130, by = 20),
-    expand = c(0.05, 0.05)
+    breaks = seq(0, ceiling(e_ts / 20) * 20, by = 20),
+    expand = expansion(mult = c(0.05, 0.12))
   ) +
+  coord_cartesian(clip = "off") +
   theme_minimal(base_size = 8) +
   theme(
     plot.background   = element_rect(fill = PAGE_BG, color = PAGE_BG),
     panel.background  = element_rect(fill = PAGE_BG, color = NA),
-    panel.grid.major  = element_line(color = INK, linewidth = 0.10),
+    panel.grid.major  = element_line(color = GRID, linewidth = 0.3),
     panel.grid.minor  = element_blank(),
     panel.border      = element_blank(),
     axis.line         = element_line(color = INK_SOFT, linewidth = 0.5),
