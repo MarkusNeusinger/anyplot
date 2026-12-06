@@ -1,46 +1,51 @@
 #' anyplot.ai
 #' elbow-curve: Elbow Curve for K-Means Clustering
-#' Library: ggplot2 3.5.1 | R 4.4.1
-#' Quality: 90/100 | Created: 2026-09-05
+#' Library: ggplot2 4.0.3 | R 4.6.1
+#' Quality: 85/100 | Updated: 2026-12-06
 
 library(ggplot2)
 library(ragg)
 
-set.seed(42)
-
-# --- Theme tokens -----------------------------------------------------------
+# Theme tokens
 THEME    <- Sys.getenv("ANYPLOT_THEME", "light")
 PAGE_BG  <- if (THEME == "light") "#FAF8F1" else "#1A1A17"
 INK      <- if (THEME == "light") "#1A1A17" else "#F0EFE8"
 INK_SOFT <- if (THEME == "light") "#4A4A44" else "#B8B7B0"
+GRID     <- alpha(INK, 0.15)
 
+# Imprint palette
 IMPRINT_PALETTE <- c("#009E73", "#C475FD", "#4467A3", "#BD8233",
                      "#AE3030", "#2ABCCD", "#954477", "#99B314")
 
-# --- Data --------------------------------------------------------------------
+# Columns: set these to your table's column names
+K       <- "Number of Clusters (k)"                 # role: k_values
+INERTIA <- "Inertia (Within-Cluster Sum of Squares)" # role: inertia
+
+# Data: replace this block with your own table, for example df <- read.csv("inertia.csv", check.names = FALSE)
 # Customer segmentation: K-means fit on annual spending / visit-frequency
 # features across k = 1..10, tracking within-cluster sum of squares (inertia).
+set.seed(42)
 k_values <- 1:10
-inertia <- 5200 * exp(-0.55 * (k_values - 1)) + 180 + rnorm(10, mean = 0, sd = 15)
+df <- tibble::tibble(
+  !!K       := k_values,
+  !!INERTIA := 5200 * exp(-0.55 * (k_values - 1)) + 180 + rnorm(10, mean = 0, sd = 15)
+)
 
-df <- tibble::tibble(k = k_values, inertia = inertia)
-
+# Plot: reads only df and the constants above
 # Kneedle-style elbow detection: point of maximum perpendicular distance
 # below the chord connecting the first and last (normalized) points.
-norm_k <- (df$k - min(df$k)) / (max(df$k) - min(df$k))
-norm_inertia <- (df$inertia - min(df$inertia)) / (max(df$inertia) - min(df$inertia))
-chord_y <- 1 - norm_k
-elbow_idx <- which.max(chord_y - norm_inertia)
-elbow_k <- df$k[elbow_idx]
-elbow_inertia <- df$inertia[elbow_idx]
+norm_k <- (df[[K]] - min(df[[K]], na.rm = TRUE)) / (max(df[[K]], na.rm = TRUE) - min(df[[K]], na.rm = TRUE))
+norm_inertia <- (df[[INERTIA]] - min(df[[INERTIA]], na.rm = TRUE)) / (max(df[[INERTIA]], na.rm = TRUE) - min(df[[INERTIA]], na.rm = TRUE))
+elbow_idx <- which.max((1 - norm_k) - norm_inertia)
+elbow_k <- df[[K]][elbow_idx]
+elbow_inertia <- df[[INERTIA]][elbow_idx]
 
 # Post-elbow plateau, shaded to sharpen the "diminishing returns" story.
 df_plateau <- df[elbow_idx:nrow(df), ]
 
-# --- Plot ----------------------------------------------------------------
-p <- ggplot(df, aes(x = k, y = inertia)) +
+p <- ggplot(df, aes(x = .data[[K]], y = .data[[INERTIA]])) +
   geom_ribbon(
-    data = df_plateau, aes(ymin = 0, ymax = inertia),
+    data = df_plateau, aes(ymin = 0, ymax = .data[[INERTIA]]),
     fill = IMPRINT_PALETTE[1], alpha = 0.12, color = NA
   ) +
   geom_vline(
@@ -54,22 +59,22 @@ p <- ggplot(df, aes(x = k, y = inertia)) +
     fill = IMPRINT_PALETTE[1], color = INK, stroke = 0.8
   ) +
   annotate(
-    "text", x = elbow_k + 0.3, y = elbow_inertia + 380,
+    "text", x = elbow_k + 0.3, y = elbow_inertia + 0.07 * max(df[[INERTIA]], na.rm = TRUE),
     label = sprintf("Elbow: k = %d", elbow_k),
     color = INK, size = 3.4, hjust = 0
   ) +
-  scale_x_continuous(breaks = k_values) +
+  scale_x_continuous(breaks = df[[K]]) +
   scale_y_continuous(limits = c(0, NA)) +
   labs(
     title = "elbow-curve · r · ggplot2 · anyplot.ai",
-    x = "Number of Clusters (k)",
-    y = "Inertia (Within-Cluster Sum of Squares)"
+    x = K,
+    y = INERTIA
   ) +
   theme_minimal(base_size = 8) +
   theme(
     plot.background   = element_rect(fill = PAGE_BG, color = PAGE_BG),
     panel.background  = element_rect(fill = PAGE_BG, color = NA),
-    panel.grid.major.y = element_line(color = INK, linewidth = 0.25),
+    panel.grid.major.y = element_line(color = GRID, linewidth = 0.3),
     panel.grid.major.x = element_blank(),
     panel.grid.minor  = element_blank(),
     axis.title        = element_text(color = INK, size = 10),
@@ -78,7 +83,7 @@ p <- ggplot(df, aes(x = k, y = inertia)) +
     plot.title        = element_text(color = INK, size = 14)
   )
 
-# --- Save ----------------------------------------------------------------
+# Save
 ggsave(
   filename = sprintf("plot-%s.png", THEME),
   plot     = p,

@@ -2,124 +2,126 @@ library: ggplot2
 language: r
 specification_id: ecg-twelve-lead
 created: '2026-06-17T03:25:16Z'
-updated: '2026-06-17T03:28:51Z'
-generated_by: claude-opus
-workflow_run: 27663459490
+updated: '2026-12-06T18:53:58Z'
+generated_by: claude-sonnet
+workflow_run: 47687162237
 issue: 4554
-language_version: 4.4.1
-library_version: 3.5.1
+language_version: 4.6.1
+library_version: 4.0.3
 preview_url_light: https://storage.googleapis.com/anyplot-images/plots/ecg-twelve-lead/r/ggplot2/plot-light.png
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/ecg-twelve-lead/r/ggplot2/plot-dark.png
 preview_html_light: null
 preview_html_dark: null
-quality_score: 93
+quality_score: 85
 review:
   strengths:
-  - Authentic clinical 3x4 lead layout (I/aVR/V1/V4, II/aVL/V2/V5, III/aVF/V3/V6)
-    plus a full-length Lead II rhythm strip at the bottom — exactly the standard hospital
-    format the spec asks for.
-  - coord_fixed(ratio=1) over a manually drawn 1mm/5mm minor/major grid reproduces
-    genuine square ECG-paper boxes — a distinctive, idiomatic ggplot2 technique.
-  - 'Per-lead P-QRS-T morphology is medically realistic: rS pattern in V1-V2, tall
-    R in V4-V6, fully inverted aVR, sensible mV amplitudes at ~72 bpm.'
-  - 1 mV calibration pulses on the left margin of every row and the 25 mm/s / 10 mm/mV
-    scale called out in the subtitle.
-  - 'Perfect theme adaptation — brand-green #009E73 trace identical across both renders,
-    only chrome (page background, grid red, labels) flips; both pass readability.'
+  - Authentic clinical 3x4 layout (I/aVR/V1/V4, II/aVL/V2/V5, III/aVF/V3/V6) with
+    a full-width Lead II rhythm strip, every strip labeled with its standard name.
+  - coord_fixed(ratio = 1) over a millimetre coordinate system gives square 1 mm /
+    5 mm ECG-paper cells, so the 1 mV pulses and traces can be measured against the
+    ruling.
+  - 'Lead-specific morphology is medically plausible: inverted aVR, rS in V1-V2, tall
+    R in V4-V6, amplitudes in the normal ranges.'
+  - 'Theme handling is clean: the #009E73 trace is identical in both renders while
+    page, ruling and ink flip, with the ruling muted to pink on dark.'
   weaknesses:
-  - ECG traces are thin (linewidth 0.42) and the subtitle (8.5pt) is small; both remain
-    readable at full size but lose some clarity when scaled to ~400px mobile width
-    — could nudge trace linewidth up slightly.
-  - Design polish is high but data storytelling is inherently uniform across the 12
-    leads — no single focal lead is emphasized (acceptable for a faithful clinical
-    replica, not a deduction beyond default headroom).
+  - 'Suggestion: draw the Lead II rhythm strip as one continuous 10 s recording rather
+    than the 2.5 s strip repeated four times, so its noise does not repeat.'
+  - 'Suggestion: drawing the ruling through scale breaks and panel.grid.minor/major
+    instead of four geom_vline/geom_hline layers would use ggplot2''s native grid
+    machinery.'
   image_description: |-
     Light render (plot-light.png):
-      Background: warm off-white (~#FAF8F1), correct.
-      Chrome: centered bold dark title "ecg-twelve-lead · r · ggplot2 · anyplot.ai" and grey subtitle ("Synthetic normal sinus rhythm (~72 bpm) · 25 mm/s · 10 mm/mV · 1 mV calibration"), both clearly readable. Lead labels (I, aVR, V1, V4, II, aVL, V2, V5, III, aVF, V3, V6, plus bottom II) are bold dark ink, readable. Classic ECG red/pink grid with subtle minor lines and bolder major lines.
-      Data: green ECG traces (first/only series = #009E73) with realistic P-QRS-T complexes; black calibration step pulses at the left of each row.
+      Background: warm off-white #FAF8F1 page around a full-width ECG paper panel ruled in matte red (#AE3030): faint 1 mm minor lines and bolder 5 mm major lines, square cells.
+      Chrome: centered bold near-black title "ecg-twelve-lead · r · ggplot2 · anyplot.ai" with a grey subtitle "Synthetic normal sinus rhythm (~72 bpm) · 25 mm/s · 10 mm/mV · 1 mV calibration"; bold dark lead labels I/aVR/V1/V4, II/aVL/V2/V5, III/aVF/V3/V6 and II over the bottom rhythm strip. No axes or ticks (the ruling carries the scale). All text readable.
+      Data: brand-green #009E73 traces with three P-QRS-T complexes per 2.5 s strip in the clinical 3x4 layout, inverted complexes in aVR, rS in V1-V2, tall R in V4-V6; a full-width Lead II rhythm strip at the bottom; near-black 1 mV rectangular calibration pulses (10 mm tall) at the left margin of all four rows.
       Legibility verdict: PASS
 
     Dark render (plot-dark.png):
-      Background: warm near-black (~#1A1A17), correct.
-      Chrome: title and subtitle now light, fully readable. Lead labels rendered in light ink — no dark-on-dark failure. Grid uses a lighter red/pink (#D98C8C) so it stays visible on the dark surface.
-      Data: identical green #009E73 traces — data color unchanged from light render, only chrome flipped. Calibration pulses light.
+      Background: warm near-black #1A1A17; the ruling is a muted pink (#D98C8C at reduced alpha), visible but subordinate to the traces.
+      Chrome: title, subtitle and lead labels in light ink (#F0EFE8 / #B8B7B0), fully readable; no dark-on-dark text. Calibration pulses switch to light ink.
+      Data: the same #009E73 traces as the light render; only the page, ruling and ink flip.
       Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
-      score: 29
+      score: 30
       max: 30
       items:
       - id: VQ-01
         name: Text Legibility
-        score: 7
+        score: 8
         max: 8
         passed: true
-        comment: Title/subtitle/lead labels readable in both themes; thin traces +
-          8.5pt subtitle slightly small at 400px
+        comment: Title 13 pt, subtitle 8.5 pt, lead labels ~11 pt bold, all set explicitly
+          and readable in both themes
       - id: VQ-02
         name: No Overlap
         score: 6
         max: 6
         passed: true
-        comment: Lead labels sit in clear space above each trace; no collisions
+        comment: Lead labels sit in clear space above each strip; no text collides
+          with traces or other text
       - id: VQ-03
         name: Element Visibility
         score: 6
         max: 6
         passed: true
-        comment: Green traces clearly visible against subtle grid in both renders
+        comment: Traces stand out from the ruling in both themes; thin traces on dense
+          ruling are permitted by the spec
       - id: VQ-04
         name: Color Accessibility
         score: 2
         max: 2
         passed: true
-        comment: Green trace vs red grid distinguished by structure not just hue;
-          CVD-safe
+        comment: Green trace against red ruling differs strongly in lightness and
+          line weight, not hue alone
       - id: VQ-05
         name: Layout & Canvas
         score: 4
         max: 4
         passed: true
-        comment: Canvas gate passed (3200x1800); balanced margins, nothing clipped
+        comment: Canvas gate passed (3200x1800); coord_fixed paper fills the height
+          with balanced side margins; nothing clipped
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
         max: 2
         passed: true
-        comment: ECG grid + calibration serve as scale; subtitle states units (25mm/s,
-          10mm/mV)
+        comment: No axes by design (spec permission); subtitle states the 25 mm/s
+          and 10 mm/mV scale and the 1 mV calibration
       - id: VQ-07
         name: Palette Compliance
         score: 2
         max: 2
         passed: true
-        comment: 'Trace #009E73; backgrounds correct per theme; red grid is spec-mandated
-          ECG-paper semantic color'
+        comment: 'Single series in #009E73; spec-mandated red/pink ECG ruling, muted
+          on dark; backgrounds #FAF8F1 / #1A1A17'
     design_excellence:
-      score: 16
+      score: 10
       max: 20
       items:
       - id: DE-01
         name: Aesthetic Sophistication
-        score: 7
+        score: 5
         max: 8
-        passed: true
-        comment: Authentic ECG-paper replica with coord_fixed square boxes, calibration
-          pulses, realistic morphology
+        passed: false
+        comment: 'Beyond baseline: two-weight alpha-graded ruling tuned per theme,
+          bold lead-name typography set against a quiet subtitle that carries the
+          recording metadata'
       - id: DE-02
         name: Visual Refinement
-        score: 5
+        score: 3
         max: 6
-        passed: true
-        comment: theme_void, no spines, alpha-graded grid, generous whitespace
+        passed: false
+        comment: 'Beyond baseline: lead labels aligned on a common column offset at
+          each strip''s top-left, calibration pulses aligned in a margin column, row
+          gap leaves room for the deepest V2 S wave'
       - id: DE-03
         name: Data Storytelling
-        score: 4
+        score: 2
         max: 6
-        passed: true
-        comment: Standard clinical arrangement aids recognition; no single emphasized
-          focal lead
+        passed: false
+        comment: Faithful clinical replica; no focal hierarchy chosen beyond the Notes
     spec_compliance:
       score: 15
       max: 15
@@ -129,26 +131,29 @@ review:
         score: 5
         max: 5
         passed: true
-        comment: Multi-channel 12-lead ECG waveform display
+        comment: 12-lead ECG waveform display in clinical format
       - id: SC-02
         name: Required Features
         score: 4
         max: 4
         passed: true
-        comment: 3x4 grid, rhythm strip, ECG paper grid, calibration, scale, labels
-          all present
+        comment: 'C1 3x4 layout with labels, C2 1 mm/5 mm square-cell ruling in both
+          themes, C3 1 mV step pulses on the shared 25 mm/s · 10 mm/mV scale, C4 repeating
+          P-QRS-T, C5 full-width labeled Lead II rhythm strip: all present'
       - id: SC-03
         name: Data Mapping
         score: 3
         max: 3
         passed: true
-        comment: time->x, mV->y; all 12 leads + rhythm strip shown
+        comment: Time maps to mm at 25 mm/s and voltage at 10 mm/mV in one coordinate
+          system; marks at their sampled values
       - id: SC-04
         name: Title & Legend
         score: 3
         max: 3
         passed: true
-        comment: Title matches required format; single series needs no legend
+        comment: Title in the required format; single series, no legend needed (N/A);
+          every strip direct-labeled
     data_quality:
       score: 15
       max: 15
@@ -158,19 +163,22 @@ review:
         score: 6
         max: 6
         passed: true
-        comment: All 12 leads with distinct lead-specific morphology + rhythm strip
+        comment: All 12 leads with lead-specific morphology plus rhythm strip and
+          calibration
       - id: DQ-02
         name: Realistic Context
         score: 5
         max: 5
         passed: true
-        comment: Plausible normal sinus rhythm, neutral medical context
+        comment: Synthetic normal sinus rhythm at ~72 bpm, neutral clinical context
       - id: DQ-03
         name: Appropriate Scale
         score: 4
         max: 4
         passed: true
-        comment: Normal mV amplitudes, ~72 bpm, proper calibration
+        comment: 'Checked in code and render: P 0.06-0.16 mV, QRS 0.5-1.7 mV peak
+          to peak, T 0.12-0.38 mV, 1 mV pulse = 10 mm = two major boxes; no Check
+          values: line in the Notes'
     code_quality:
       score: 10
       max: 10
@@ -180,7 +188,8 @@ review:
         score: 3
         max: 3
         passed: true
-        comment: Linear script; only a trivial col_x helper
+        comment: Constants, Data block ending in df, Plot, Save top to bottom; lapply
+          lambdas only build tables; col_x and lead_label are one-line helpers
       - id: CQ-02
         name: Reproducibility
         score: 2
@@ -192,48 +201,53 @@ review:
         score: 2
         max: 2
         passed: true
-        comment: ggplot2, dplyr, ragg all used; tibble namespaced
+        comment: ggplot2, dplyr (bind_rows), ragg all used; tibble namespaced
       - id: CQ-04
         name: Code Elegance
         score: 2
         max: 2
         passed: true
-        comment: Well-commented, appropriate complexity, no fake UI
+        comment: Appropriate complexity; rhythm strip built with outer(); no fake
+          UI
       - id: CQ-05
         name: Output & API
         score: 1
         max: 1
         passed: true
         comment: Saves plot-{THEME}.png via ragg::agg_png
-    library_features:
-      score: 8
+    library_mastery:
+      score: 5
       max: 10
       items:
       - id: LM-01
         name: Idiomatic Usage
         score: 4
         max: 5
-        passed: true
-        comment: geom_vline/hline grid, geom_path traces, theme_void — idiomatic grammar
-          of graphics
+        passed: false
+        comment: coord_fixed(ratio = 1, xlim, ylim, expand = FALSE) turns the data
+          space into a millimetre sheet, and the group aesthetic draws all 12 strips
+          in one geom_path layer
       - id: LM-02
         name: Distinctive Features
-        score: 4
+        score: 1
         max: 5
-        passed: true
-        comment: coord_fixed(ratio=1) for authentic square ECG boxes; layered manual
-          grid
+        passed: false
+        comment: Nothing beyond what the spec and library prompt require
   verdict: APPROVED
+  model: claude-opus-5-5
+  criteria_version: qc-bcd07be6ed.aqr-60cf7fd770.sg-461c4c05fa.lib-9011b9f6bb
+  rendered_at: '2026-12-06T18:50:29Z'
 impl_tags:
   dependencies: []
   techniques:
-  - annotations
   - layer-composition
+  - annotations
   patterns:
   - data-generation
   - iteration-over-groups
-  dataprep: []
+  dataprep:
+  - wide-to-long
   styling:
+  - publication-ready
   - minimal-chrome
   - grid-styling
-  - alpha-blending
