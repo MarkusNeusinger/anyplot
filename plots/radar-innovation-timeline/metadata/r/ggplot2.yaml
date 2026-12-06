@@ -2,9 +2,9 @@ library: ggplot2
 language: r
 specification_id: radar-innovation-timeline
 created: '2026-05-29T07:54:01Z'
-updated: '2026-12-06T22:25:22Z'
+updated: '2026-12-06T22:35:50Z'
 generated_by: claude-sonnet
-workflow_run: 47709038083
+workflow_run: 47710097672
 issue: 4301
 language_version: 4.6.1
 library_version: 4.0.3
@@ -12,40 +12,37 @@ preview_url_light: https://storage.googleapis.com/anyplot-images/plots/radar-inn
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/radar-innovation-timeline/r/ggplot2/plot-dark.png
 preview_html_light: null
 preview_html_dark: null
-quality_score: 87
+quality_score: 85
 review:
   strengths:
-  - 'Three-quarter layout done properly: bands and arcs stop at 270 degrees and the
-    opened quadrant carries the ring names and the legend'
+  - 'Three-quarter layout done properly: bands, arcs and spokes stop at 270 degrees
+    and the open quadrant carries the ring names and the legend'
   - 'Native polar geometry: geom_rect and geom_segment under coord_polar draw the
-    bands, arcs and spokes'
-  - Item labels in INK beside sector-colored markers read clearly on both pages, with
-    the side chosen so each label runs outward
+    annular ring bands, boundary arcs and sector spokes'
+  - 'Dial fills the square canvas: expand = c(0, 0) with clip = ''off'' and a tight
+    y limit bring the radar close to the canvas edges'
+  - 'Clear typographic hierarchy: bold INK sector headers, bold INK_SOFT ring names,
+    regular INK item labels with the color carried by sector-colored markers'
   - 'Adaptable structure: column constants and a self-contained Data block; ring and
     sector geometry derived from the data'
-  - Legend keys at data-marker size via guide_legend(override.aes) on the elevated
-    legend fill
   weaknesses:
-  - 'VQ-02 (both): thin spokes and ring arcs run through five item labels - the 67.5-degree
-    spoke through ''Serving'', the 135-degree spoke through ''Zero Trust'', the Near-term
-    arc through ''SIEM'', the Mid-term arc through ''Homomorphic Encryption'' and
-    the outer arc through ''Quantum Cloud'' → 0 label-line crossings (place those
-    items further from the spoke or boundary inside their cell, or run the label inward).
-    Likely cause: right_side decided only by the dial half (sin(angle) >= 0) and Angle-in-sector
-    values (0.50-0.80) that put long labels against the next spoke or past the ring
-    edge.'
-  - 'VQ-05 (both): the dial spans about two thirds of the canvas height, with about
-    300 px empty between the title and the top of the dial and about 300 px below
-    the Security header → enlarge the dial by about 10-15 %. Likely cause: scale_y_continuous
-    upper limit outer_edge + 0.65 plus plot.margin leaving padding around the full
-    polar panel.'
+  - 'VQ-02 (both): thin ring arcs still run through five item labels - the Now arc
+    through ''GitOps'', the Near-term arc through ''FinOps'', the Mid-term arc through
+    ''Edge ML'', the outer arc through ''Quantum Cloud'' and ''Post-Quantum Crypto''
+    - and the outer arc runs through the ''AI & ML'', ''Cloud & Infra'' and ''Dev
+    Tools'' sector headers → 0 label-line crossings. Likely cause: hjust = 0 labels
+    starting at ring_mid in the Cloud & Infra and Security sectors run radially outward
+    past ring_hi (choose Angle-in-sector values or a label side that keeps each name
+    inside its cell), and sector headers at outer_edge + 0.27 centred on the sector
+    angle are too close to the arc for their width (about outer_edge + 0.5, or hjust
+    away from the dial).'
   - 'Suggestion: vary the number of items per cell so the radar shows where activity
     concentrates.'
   image_description: |-
     Light render (plot-light.png):
       Background: warm off-white #FAF8F1, square 2400x2400.
-      Chrome: title 'radar-innovation-timeline · r · ggplot2 · anyplot.ai' centred in dark ink; bold dark sector headers AI & ML, Cloud & Infra, Security, Dev Tools outside the outer ring; bold INK_SOFT ring names Future / Mid-term / Near-term / Now in the open upper-left quadrant; framed 'Sector' legend on the elevated fill top left. All readable.
-      Data: three-quarter dial (0-270 degrees), four rings with subtle alternating grey bands, four equal sectors; 16 markers, one per cell, in #009E73, #C475FD, #4467A3, #BD8233, larger toward the centre; two-line item labels in dark ink beside each marker. Spokes/arcs pass through 'Serving', 'Zero Trust', 'SIEM', 'Homomorphic Encryption', 'Quantum Cloud'; empty bands above and below the dial.
+      Chrome: title 'radar-innovation-timeline · r · ggplot2 · anyplot.ai' centred in dark ink; bold dark sector headers AI & ML, Cloud & Infra, Security, Dev Tools just outside the outer ring; bold INK_SOFT ring names Future / Mid-term / Near-term / Now in the open upper-left quadrant; framed 'Sector' legend on the elevated fill top left. All readable.
+      Data: three-quarter dial (0-270 degrees) filling most of the canvas, four rings with subtle alternating grey bands, four equal sectors; 16 markers, one per cell, in #009E73, #C475FD, #4467A3, #BD8233, larger toward the centre; two-line item labels in dark ink beside each marker. Ring arcs still pass through 'GitOps', 'FinOps', 'Edge ML', 'Quantum Cloud', 'Post-Quantum Crypto' and the AI & ML, Cloud & Infra and Dev Tools headers.
       Legibility verdict: PASS
 
     Dark render (plot-dark.png):
@@ -63,16 +60,16 @@ review:
         score: 8
         max: 8
         passed: true
-        comment: All sizes set explicitly (title 15 pt, sector headers 3.6 mm bold,
-          ring names 3.4 mm bold, item labels 2.7 mm, legend 10/11 pt); item labels
-          in INK read clearly on both pages
+        comment: All sizes set explicitly (title, sector headers 3.6 mm bold, ring
+          names 3.4 mm bold, item labels 2.7 mm, legend 10/11 pt); all text reads
+          clearly in both themes
       - id: VQ-02
         name: No Overlap
-        score: 5
+        score: 4
         max: 6
         passed: false
-        comment: No text-on-text or text-on-marker collisions, but spokes and ring
-          arcs run through five item labels (defect line)
+        comment: No text-on-text or text-on-marker collisions, but ring arcs run through
+          five item labels and three sector headers (defect line)
       - id: VQ-03
         name: Element Visibility
         score: 6
@@ -89,11 +86,11 @@ review:
           signal
       - id: VQ-05
         name: Layout & Canvas
-        score: 3
+        score: 4
         max: 4
-        passed: false
-        comment: Nothing clipped, legend in the open quadrant, but empty bands above
-          and below the dial leave it smaller than the canvas allows (defect line)
+        passed: true
+        comment: Dial fills the square canvas with the legend and ring names in the
+          open quadrant; nothing clipped
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
@@ -109,30 +106,29 @@ review:
         comment: 'Imprint positions 1-4 in canonical order, first sector #009E73;
           #FAF8F1 / #1A1A17 pages; identical data colors in both themes; chrome theme-correct'
     design_excellence:
-      score: 12
+      score: 11
       max: 20
       items:
       - id: DE-01
         name: Aesthetic Sophistication
         score: 5
         max: 8
-        passed: true
+        passed: false
         comment: 'Three-level typographic hierarchy decided for this chart: bold INK
-          sector headers, bold INK_SOFT ring names, regular INK item labels with the
-          color carried by the marker'
+          sector headers, bold INK_SOFT ring names, regular INK item labels with color
+          carried by the marker'
       - id: DE-02
         name: Visual Refinement
-        score: 4
+        score: 3
         max: 6
-        passed: true
-        comment: Label side chosen by dial half so labels run outward, ring names
-          set in the opened quadrant, bands and arcs stop at the 270-degree sweep;
-          label-line crossings hold it below 6
+        passed: false
+        comment: Ring names set in the opened quadrant, alternate ring bands and arcs
+          stop at the 270-degree sweep; label-line crossings hold it lower
       - id: DE-03
         name: Data Storytelling
         score: 3
         max: 6
-        passed: true
+        passed: false
         comment: Marker size shrinks outward so near-term items lead the eye, a focal
           hierarchy the spec does not prescribe
     spec_compliance:
@@ -144,16 +140,16 @@ review:
         score: 5
         max: 5
         passed: true
-        comment: Innovation radar, three-quarter layout with time-horizon rings and
-          equal sectors
+        comment: Innovation radar with a three-quarter layout, time-horizon rings
+          and equal sectors
       - id: SC-02
         name: Required Features
         score: 4
         max: 4
         passed: true
         comment: 'Notes and C1-C5 met: open quadrant carries legend and ring names;
-          four labelled rings Now innermost; four equal sectors with outer headers;
-          items inside their cells; names beside markers kept apart from other labels,
+          four labelled rings with Now innermost; four equal sectors with outer headers;
+          items inside their cells; names beside markers apart from other labels,
           ring names and headers; subtle alternate ring fills'
       - id: SC-03
         name: Data Mapping
@@ -191,7 +187,7 @@ review:
         max: 4
         passed: true
         comment: Plausible horizon assignments (LLM serving now, spiking chips future);
-          spec has no Check values
+          the spec has no Check values
     code_quality:
       score: 10
       max: 10
@@ -214,7 +210,7 @@ review:
         score: 2
         max: 2
         passed: true
-        comment: ggplot2 and ragg, both used; tibble called namespaced
+        comment: ggplot2 and ragg, both used; tibble and scales called namespaced
       - id: CQ-04
         name: Code Elegance
         score: 2
@@ -230,37 +226,39 @@ review:
         comment: plot-{THEME}.png via ragg::agg_png; legend.position.inside is the
           current API
     library_mastery:
-      score: 7
+      score: 6
       max: 10
       items:
       - id: LM-01
         name: Idiomatic Usage
         score: 4
         max: 5
-        passed: true
+        passed: false
         comment: 'Grammar idioms: .data[[...]] column access, scale_size_identity,
           scale_color_manual with guide_legend(override.aes), coord_polar over cartesian
           geoms'
       - id: LM-02
         name: Distinctive Features
-        score: 3
+        score: 2
         max: 5
-        passed: true
+        passed: false
         comment: coord_polar turns geom_rect and geom_segment into annular bands,
           arcs and spokes - the grammar's coordinate transform doing the radar geometry
   verdict: APPROVED
   model: claude-opus-5-5
   criteria_version: qc-bcd07be6ed.aqr-60cf7fd770.sg-461c4c05fa.lib-9011b9f6bb
-  rendered_at: '2026-12-06T22:21:10Z'
+  rendered_at: '2026-12-06T22:31:51Z'
 impl_tags:
-  dependencies: []
+  dependencies:
+  - ragg
   techniques:
   - polar-projection
   - annotations
-  - layer-composition
+  - custom-legend
   patterns:
   - data-generation
+  - explicit-column-mapping
   dataprep: []
   styling:
-  - minimal-chrome
+  - alpha-blending
   - publication-ready
