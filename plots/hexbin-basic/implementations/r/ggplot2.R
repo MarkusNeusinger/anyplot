@@ -24,7 +24,6 @@ SEQ_FIELDS <- if (THEME == "light") {
 # Columns: set these to your table's column names
 EASTING  <- "Easting (km from city center)"   # role: x
 NORTHING <- "Northing (km from city center)"  # role: y
-COUNT    <- "Count"                           # role: legend title
 
 # Data: replace this block with your own table, for example df <- read.csv("gps.csv", check.names = FALSE)
 set.seed(42)
@@ -41,14 +40,16 @@ df <- tibble::tibble(
     )
 )
 
+# Plot: reads only df and the constants above
 plot_title <- "hexbin-basic · r · ggplot2 · anyplot.ai"
 n_chars    <- nchar(plot_title)
 title_fs   <- if (n_chars > 67) round(12 * 67 / n_chars) else 12
 
 # Hexagonal binning: 35 hexagons across the easting range (pointy-top, axial coordinates)
 BINS   <- 35
-x      <- df[[EASTING]]
-y      <- df[[NORTHING]]
+ok     <- complete.cases(df[[EASTING]], df[[NORTHING]])
+x      <- df[[EASTING]][ok]
+y      <- df[[NORTHING]][ok]
 hex_r  <- diff(range(x)) / BINS / sqrt(3)
 fq     <- (sqrt(3) / 3 * x - y / 3) / hex_r
 fr     <- (2 / 3 * y) / hex_r
@@ -87,7 +88,7 @@ p <- ggplot(hexes, aes(x = px, y = py, group = cell, fill = n)) +
             ticks     = FALSE
         )
     ) +
-    labs(title = plot_title, x = EASTING, y = NORTHING, fill = COUNT) +
+    labs(title = plot_title, x = EASTING, y = NORTHING, fill = "Count") +
     theme_minimal(base_size = 8) +
     theme(
         plot.background   = element_rect(fill = PAGE_BG, color = PAGE_BG),
