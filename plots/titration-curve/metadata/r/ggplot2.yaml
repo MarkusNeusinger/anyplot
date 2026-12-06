@@ -2,9 +2,9 @@ library: ggplot2
 language: r
 specification_id: titration-curve
 created: '2026-06-24T11:42:03Z'
-updated: '2026-12-06T23:28:35Z'
+updated: '2026-12-06T23:35:47Z'
 generated_by: claude-sonnet
-workflow_run: 47715769637
+workflow_run: 47716518545
 issue: 4407
 language_version: 4.6.1
 library_version: 4.0.3
@@ -17,7 +17,7 @@ review:
   strengths:
   - 'Chemically correct strong acid/strong base curve: pH 1.0 start, EP at 25 mL /
     pH 7, pH about 12.5 at 50 mL, all computed from stoichiometry'
-  - Derivative dpH/dV on a true secondary axis via sec_axis() with its own lavender-colored
+  - Derivative dpH/dV on a true secondary axis via sec_axis() with its own lavender
     title and ticks, subordinate dotted line peaking at the EP
   - Equivalence point marked with dashed line, dot on the curve and an annotation
     computed from the steepest slope rather than typed in
@@ -26,65 +26,59 @@ review:
   - 'Adaptable structure: column constants, a replaceable Data block ending in df,
     plot reads only df and named constants'
   weaknesses:
-  - 'VQ-01 (dark): the ''Transition zone'' label is drawn in #4467A3 at alpha 0.75
-    and reads dim on the near-black page at about 2.2:1 → at least 3:1, e.g. full-opacity
-    text in INK_SOFT or the theme''s muted anchor. Likely cause: annotate(''text'',
-    color = IMPRINT_PALETTE[3], alpha = 0.75).'
   - 'Suggestion: the dashed EP line could stop at the curve''s EP dot instead of running
     through the derivative spike, so the two vertical marks separate more clearly.'
   image_description: |-
     Light render (plot-light.png):
       Background: warm off-white #FAF8F1, correct.
-      Chrome: bold dark title 'titration-curve · r · ggplot2 · anyplot.ai' (~52% width), dark axis titles 'Volume of NaOH added (mL)' and 'pH', grey ticks 0-50 and 0-14, lavender right axis 'dpH/dV (pH/mL)' with ticks 0-15. Y-only subtle grid, L-shaped axis lines plus right axis line. Unframed legend on an elevated fill in the upper-left: 'Titration curve' (solid green) then 'dpH/dV' (dotted lavender).
-      Data: #009E73 S-curve from pH 1 to 12.5 with a near-vertical jump at 25 mL; dotted lavender derivative flat near 0 with a narrow spike to ~15 pH/mL at 25 mL; pale blue band pH 4-10 labeled 'Transition zone'; dark grey dashed EP line with green dot at pH 7 and 'EP: 25 mL / pH = 7' text below the jump.
+      Chrome: bold dark title 'titration-curve · r · ggplot2 · anyplot.ai' (~52% width), dark axis titles 'Volume of NaOH added (mL)' and 'pH', grey ticks 0-50 and 0-14, lavender right axis 'dpH/dV (pH/mL)' with ticks 0-15. Y-only subtle grid; legend on an elevated fill upper-left: 'Titration curve' (solid green), 'dpH/dV' (dotted lavender).
+      Data: #009E73 S-curve from pH 1 to 12.5 with a near-vertical jump at 25 mL; dotted lavender derivative flat near 0 with a narrow spike at 25 mL; faint band pH 4-10 labeled 'Transition zone' in grey INK_SOFT; dark grey dashed EP line, green EP dot at pH 7, 'EP: 25 mL / pH = 7' below the jump.
       Legibility verdict: PASS
 
     Dark render (plot-dark.png):
       Background: warm near-black #1A1A17, correct.
-      Chrome: title and axis titles light #F0EFE8, ticks light grey, right axis lavender; grid subtle; legend on #242420 fill. No dark-on-dark title, label or tick.
-      Data: green and lavender identical to light; dashed EP line flips to light grey. The 'Transition zone' label in blue at alpha 0.75 is dim against the dark page (~2.2:1) but still legible.
-      Legibility verdict: PASS (with the dim zone label noted as a VQ-01 defect)
+      Chrome: title and axis titles light #F0EFE8, ticks light grey, right axis lavender; grid subtle; legend on #242420 fill. No dark-on-dark text; the 'Transition zone' label is light grey and clearly readable.
+      Data: green and lavender identical to light; dashed EP line flips to light grey.
+      Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
-      score: 29
+      score: 30
       max: 30
       items:
       - id: VQ-01
         name: Text Legibility
-        score: 7
+        score: 8
         max: 8
         passed: true
-        comment: Title 12 pt, axis titles 10 pt, ticks and legend 8 pt, all readable
-          in both themes; the 'Transition zone' label (#4467A3 at alpha 0.75) reads
-          dim on the dark page at about 2.2:1 (defect line)
+        comment: All text readable in both themes; the 'Transition zone' label is
+          INK_SOFT at full opacity
       - id: VQ-02
         name: No Overlap
         score: 6
         max: 6
         passed: true
-        comment: No text collides with text or data; EP annotation sits clear of the
-          curve and the dashed line, the zone label in empty space
+        comment: No text collides with text or data; EP annotation sits in clear space
+          right of the dashed line
       - id: VQ-03
         name: Element Visibility
         score: 6
         max: 6
         passed: true
-        comment: Primary curve at linewidth 1.5 dominates, dotted derivative at 1.0
-          is visible; its flat trace near zero is permitted by the spec (C6)
+        comment: Thick green curve, dotted lavender derivative, EP dot with page-colored
+          outline; legend line samples match the marks in both themes
       - id: VQ-04
         name: Color Accessibility
         score: 2
         max: 2
         passed: true
-        comment: 'Green vs lavender plus solid vs dotted linetype: redundant, CVD-safe
-          encoding'
+        comment: 'Green vs lavender plus solid vs dotted linetype: redundant encoding,
+          CVD-safe'
       - id: VQ-05
         name: Layout & Canvas
         score: 4
         max: 4
         passed: true
-        comment: Landscape 3200x1800, panel fills the canvas, legend in the empty
-          upper-left, nothing cut off
+        comment: 3200x1800 canvas well used; nothing cut off; balanced axis titles
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
@@ -97,10 +91,10 @@ review:
         score: 2
         max: 2
         passed: true
-        comment: '#009E73 first series, #C475FD second, Imprint blue for the zone
-          fill; #FAF8F1 / #1A1A17 backgrounds; chrome theme-correct in both renders'
+        comment: '#009E73 first series, #C475FD second (Imprint); backgrounds #FAF8F1
+          / #1A1A17; chrome theme-correct'
     design_excellence:
-      score: 12
+      score: 11
       max: 20
       items:
       - id: DE-01
@@ -109,23 +103,21 @@ review:
         max: 8
         passed: true
         comment: 'Beyond baseline: secondary axis title and ticks colored in the derivative''s
-          lavender, tying the axis to its series; bold title over a lighter tick hierarchy'
+          lavender, tying the axis to its series; bold title over a softer tick hierarchy'
       - id: DE-02
         name: Visual Refinement
         score: 3
         max: 6
         passed: true
-        comment: 'Beyond baseline: x grid removed in favour of a y-only grid for reading
-          pH, legend placed in the empty acid plateau region, EP label offset into
-          clear space below the jump'
+        comment: 'Beyond baseline: y-only grid chosen for reading pH, legend placed
+          in the empty region above the acid plateau, EP label offset into clear space'
       - id: DE-03
         name: Data Storytelling
-        score: 4
+        score: 3
         max: 6
         passed: true
-        comment: 'Own focal point: a green EP dot on the curve where dashed line,
-          derivative spike and curve meet, plus a labeled transition-zone band framing
-          the jump'
+        comment: 'Own focal point: green EP dot where dashed line, derivative spike
+          and curve meet, beyond the dashed line the Notes ask for'
     spec_compliance:
       score: 15
       max: 15
@@ -135,31 +127,31 @@ review:
         score: 5
         max: 5
         passed: true
-        comment: Titration curve with derivative overlay on a secondary axis, the
-          type the spec asks for
+        comment: Titration curve with optional derivative on a secondary axis; not
+          a -basic spec
       - id: SC-02
         name: Required Features
         score: 4
         max: 4
         passed: true
-        comment: 'Dashed EP line with ''EP: 25 mL / pH = 7'' annotation (C2), derivative
-          on a labeled secondary axis peaking at 25 mL (C3), region shaded and labeled
-          ''Transition zone'', never called a buffer (C4), y axis 0-14 (C5), axis
-          labels as in the Notes'
+        comment: 'Dashed EP line + ''EP: 25 mL / pH = 7'' (C2), derivative on labeled
+          secondary axis peaking at 25 mL (C3), shaded region labeled ''Transition
+          zone'', never called a buffer (C4), y 0-14 and EP at pH 7 (C5), S-curve
+          (C1), Notes axis labels'
       - id: SC-03
         name: Data Mapping
         score: 3
         max: 3
         passed: true
-        comment: Volume on x 0-50, pH on y 0-14; derivative scaled onto the pH axis
-          with sec_axis back-transform so its ticks read true dpH/dV values
+        comment: Volume 0-50 on x, pH 0-14 on y; derivative scaled with sec_axis back-transform
+          so its ticks read true dpH/dV
       - id: SC-04
         name: Title & Legend
         score: 3
         max: 3
         passed: true
-        comment: Title matches the mandated format; legend entries 'Titration curve'
-          and 'dpH/dV' match the two lines
+        comment: Mandated title format; legend 'Titration curve' / 'dpH/dV' matches
+          both lines
     data_quality:
       score: 15
       max: 15
@@ -169,8 +161,7 @@ review:
         score: 6
         max: 6
         passed: true
-        comment: Acid plateau, near-vertical jump, base plateau, equivalence point,
-          derivative spike all shown
+        comment: Acid plateau, near-vertical jump, base plateau, EP, derivative spike
       - id: DQ-02
         name: Realistic Context
         score: 5
@@ -182,9 +173,8 @@ review:
         score: 4
         max: 4
         passed: true
-        comment: 'Checked: initial pH 1.0 (0.1 M HCl), EP at 25.0 mL and pH 7, final
-          pH about 12.5 at 50 mL (2.5 mmol OH- in 75 mL gives pH 12.52); all read
-          off the render and computed in the data block'
+        comment: 'Checked: initial pH 1.0, EP at 25.0 mL / pH 7, pH 12.52 at 50 mL
+          (2.5 mmol OH- in 75 mL); computed from stoichiometry and read off the render'
     code_quality:
       score: 10
       max: 10
@@ -201,7 +191,7 @@ review:
         score: 2
         max: 2
         passed: true
-        comment: Deterministic stoichiometric data, no randomness
+        comment: Deterministic stoichiometric data
       - id: CQ-03
         name: Clean Imports
         score: 2
@@ -213,13 +203,14 @@ review:
         score: 2
         max: 2
         passed: true
-        comment: Appropriate complexity; finite differences with diff() for the derivative
+        comment: Appropriate complexity; diff() for the derivative
       - id: CQ-05
         name: Output & API
         score: 1
         max: 1
         passed: true
-        comment: ggsave to plot-{THEME}.png via ragg::agg_png; current API (legend.position.inside)
+        comment: ggsave plot-{THEME}.png via ragg::agg_png; current legend.position.inside
+          API
     library_mastery:
       score: 7
       max: 10
@@ -236,12 +227,11 @@ review:
         score: 3
         max: 5
         passed: true
-        comment: sec_axis() with a transformation formula for a true dual scale, a
-          ggplot2-specific feature beyond the mandate
+        comment: sec_axis() with a transformation formula for a true dual scale
   verdict: APPROVED
   model: claude-opus-5-5
   criteria_version: qc-bcd07be6ed.aqr-60cf7fd770.sg-461c4c05fa.lib-9011b9f6bb
-  rendered_at: '2026-12-06T23:25:35Z'
+  rendered_at: '2026-12-06T23:32:50Z'
 impl_tags:
   dependencies: []
   techniques:
@@ -250,8 +240,8 @@ impl_tags:
   - layer-composition
   patterns:
   - data-generation
-  dataprep:
-  - normalization
+  dataprep: []
   styling:
+  - publication-ready
+  - minimal-chrome
   - alpha-blending
-  - edge-highlighting

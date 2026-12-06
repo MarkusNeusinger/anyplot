@@ -1,25 +1,34 @@
 #' anyplot.ai
 #' tree-phylogenetic: Phylogenetic Tree Diagram
-#' Library: ggplot2 3.5.1 | R 4.4.1
-#' Quality: 92/100 | Created: 2026-09-09
+#' Library: ggplot2 4.0.3 | R 4.6.1
+#' Quality: 83/100 | Updated: 2026-12-06
 
 library(ggplot2)
 library(dplyr)
 library(ragg)
 
-set.seed(42)
-
-# --- Theme tokens -----------------------------------------------------------
+# Theme tokens
 THEME       <- Sys.getenv("ANYPLOT_THEME", "light")
 PAGE_BG     <- if (THEME == "light") "#FAF8F1" else "#1A1A17"
 INK         <- if (THEME == "light") "#1A1A17" else "#F0EFE8"
 INK_SOFT    <- if (THEME == "light") "#4A4A44" else "#B8B7B0"
 INK_MUTED   <- if (THEME == "light") "#6B6A63" else "#A8A79F"
+GRID        <- alpha(INK, 0.15)
+# Imprint palette: all eight positions in canonical order
 IMPRINT_PALETTE <- c("#009E73", "#C475FD", "#4467A3", "#BD8233",
                      "#AE3030", "#2ABCCD", "#954477", "#99B314")
 BRAND       <- IMPRINT_PALETTE[1]
 
-# --- Data ---------------------------------------------------------------
+# Columns: set these to your table's column names
+X_ANCESTOR   <- "Ancestor time"            # role: extra
+X_DESCENDANT <- "Descendant time"          # role: extra
+Y_ANCESTOR   <- "Ancestor row"             # role: extra
+Y_DESCENDANT <- "Descendant row"           # role: extra
+CLADE        <- "Clade"                    # role: extra
+SPECIES      <- "Species"                  # role: extra
+
+# Data: replace this block with your own table of branch segments, for example df <- read.csv("tree_segments.csv", check.names = FALSE)
+set.seed(42)
 # Primate phylogeny with divergence times (millions of years ago, mtDNA-based
 # estimates). Ultrametric time tree: every tip sits at the present (age 0);
 # internal-node x is its divergence age. Plotted as x = -age so tips align at
@@ -120,38 +129,53 @@ connectors <- tibble::tibble(
   mutate(xend = x)
 
 branch_lines <- bind_rows(branches, connectors)
+df <- branch_lines |>
+  left_join(select(tips, label, y), by = join_by(yend == y)) |>
+  mutate(label = ifelse(xend == 0 & x != xend, label, NA_character_)) |>
+  select(x, xend, y, yend, clade, label)
+names(df) <- c(X_ANCESTOR, X_DESCENDANT, Y_ANCESTOR, Y_DESCENDANT, CLADE, SPECIES)
 
-# --- Plot -----------------------------------------------------------------
+# Plot: reads only df and the constants above
+tip_marks <- df |> filter(!is.na(.data[[SPECIES]]))
+x_range   <- range(c(df[[X_ANCESTOR]], df[[X_DESCENDANT]]))
+y_range   <- range(c(df[[Y_ANCESTOR]], df[[Y_DESCENDANT]]))
+clades    <- unique(df[[CLADE]])
+clade_colors <- setNames(c(BRAND, INK_MUTED), clades)
+
 p <- ggplot() +
   geom_segment(
-    data = branch_lines,
-    aes(x = x, xend = xend, y = y, yend = yend, color = clade),
+    data = df,
+    aes(x = .data[[X_ANCESTOR]], xend = .data[[X_DESCENDANT]],
+        y = .data[[Y_ANCESTOR]], yend = .data[[Y_DESCENDANT]], color = .data[[CLADE]]),
     linewidth = 1.4, lineend = "round"
   ) +
-  geom_point(data = tips, aes(x = x, y = y, color = clade), size = 3.4) +
+  geom_point(data = tip_marks,
+             aes(x = .data[[X_DESCENDANT]], y = .data[[Y_DESCENDANT]], color = .data[[CLADE]]),
+             size = 3.4) +
   geom_text(
-    data = tips, aes(x = x, y = y, label = label, color = clade),
-    hjust = 0, nudge_x = 1, size = 3.5, fontface = "italic",
+    data = tip_marks,
+    aes(x = .data[[X_DESCENDANT]], y = .data[[Y_DESCENDANT]],
+        label = .data[[SPECIES]], color = .data[[CLADE]]),
+    hjust = 0, nudge_x = diff(x_range) * 0.017, size = 3.5, fontface = "italic",
     show.legend = FALSE
   ) +
-  scale_color_manual(values = c("Great apes (Hominidae)" = BRAND,
-                                 "Other primates" = INK_MUTED)) +
+  scale_color_manual(values = clade_colors) +
   scale_x_continuous(
-    breaks = seq(-40, 0, by = 10),
-    labels = abs(seq(-40, 0, by = 10)),
-    limits = c(-root_age - 2, 14)
+    breaks = \(lim) seq(ceiling(lim[1] / 10) * 10, max(df[[X_DESCENDANT]]), by = 10),
+    labels = \(b) abs(b),
+    limits = c(x_range[1] - 2, x_range[2] + diff(x_range) * 0.3)
   ) +
-  scale_y_continuous(limits = c(0.3, 7.7)) +
+  scale_y_continuous(limits = c(y_range[1] - 0.7, y_range[2] + 0.7)) +
   labs(
     title = "Primate Phylogeny · tree-phylogenetic · r · ggplot2 · anyplot.ai",
     x = "Divergence time (millions of years ago)",
-    color = "Clade"
+    color = CLADE
   ) +
   theme_minimal(base_size = 8) +
   theme(
     plot.background     = element_rect(fill = PAGE_BG, color = PAGE_BG),
     panel.background    = element_rect(fill = PAGE_BG, color = NA),
-    panel.grid.major.x  = element_line(color = INK, linewidth = 0.25),
+    panel.grid.major.x  = element_line(color = GRID, linewidth = 0.3),
     panel.grid.minor.x  = element_blank(),
     panel.grid.major.y  = element_blank(),
     panel.grid.minor.y  = element_blank(),
@@ -169,7 +193,7 @@ p <- ggplot() +
     plot.margin         = margin(t = 10, r = 20, b = 5, l = 5)
   )
 
-# --- Save -------------------------------------------------------------------
+# Save
 ggsave(
   filename = sprintf("plot-%s.png", THEME),
   plot     = p,
