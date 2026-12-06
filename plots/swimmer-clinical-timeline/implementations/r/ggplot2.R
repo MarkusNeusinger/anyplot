@@ -22,18 +22,39 @@ IMPRINT_PALETTE <- c(
   "#AE3030", "#2ABCCD", "#954477", "#99B314"
 )
 
-# Data: Phase II oncology trial — 25 patients across two treatment arms
-# Ordered by duration (descending) for the sorted swimmer layout
-patients <- tibble(
-  patient_id = sprintf("PT-%03d", 1:25),
-  arm        = c(
+# Constants
+TICK_STEP <- 8  # weeks between x-axis ticks
+ONGOING   <- "ongoing"  # event_type of a patient still on treatment at data cutoff
+# Clinical event types: label, Imprint color (semantic: red = progression, amber = warning), shape
+EVENT_LABELS <- c(
+  partial_response    = "Partial Response",
+  complete_response   = "Complete Response",
+  progressive_disease = "Progressive Disease",
+  adverse_event       = "Adverse Event"
+)
+EVENT_COLORS <- c(IMPRINT_PALETTE[3], IMPRINT_PALETTE[8], IMPRINT_PALETTE[5], "#DDCC77")
+EVENT_SHAPES <- c(17L, 8L, 18L, 4L)  # triangle, star, diamond, cross
+
+# Columns: set these to your table's column names
+PATIENT    <- "Patient"                # role: patient_id
+DURATION   <- "Time on Study (weeks)"  # role: duration
+EVENT_TIME <- "Event time (weeks)"     # role: event_time
+EVENT_TYPE <- "Event type"             # role: event_type
+ARM        <- "Treatment Arm"          # role: group
+
+# Data: replace this block with your own table, for example df <- read.csv("trial.csv", check.names = FALSE)
+# Phase II oncology trial, 25 patients in two arms; one row per event, "ongoing" marks a patient
+# still on treatment at data cutoff, a patient without events has one row with empty event columns
+patients <- tibble::tibble(
+  !!PATIENT  := sprintf("PT-%03d", 1:25),
+  !!ARM      := c(
     "Arm A", "Arm A", "Arm B", "Arm A", "Arm A",
     "Arm B", "Arm A", "Arm B", "Arm A", "Arm B",
     "Arm A", "Arm B", "Arm A", "Arm B", "Arm A",
     "Arm B", "Arm A", "Arm B", "Arm A", "Arm B",
     "Arm A", "Arm B", "Arm A", "Arm B", "Arm B"
   ),
-  duration   = c(
+  !!DURATION := c(
     52, 48, 46, 44, 42,
     40, 38, 36, 34, 32,
     30, 28, 26, 24, 20,
@@ -47,14 +68,10 @@ patients <- tibble(
     FALSE, FALSE, FALSE, FALSE, FALSE,
     FALSE, FALSE, FALSE, FALSE, FALSE
   )
-) %>%
-  mutate(patient_id = factor(patient_id, levels = rev(patient_id)))
+)
 
-ongoing_pts <- patients %>% filter(ongoing)
-
-# Clinical event annotations (event times are within each patient's duration)
-events <- tibble(
-  patient_id = c(
+events <- tibble::tibble(
+  !!PATIENT    := c(
     "PT-001", "PT-001", "PT-002", "PT-002",
     "PT-003", "PT-004", "PT-004",
     "PT-005", "PT-005", "PT-006", "PT-006",
@@ -65,7 +82,7 @@ events <- tibble(
     "PT-015", "PT-016", "PT-016",
     "PT-017", "PT-018", "PT-020"
   ),
-  time       = c(
+  !!EVENT_TIME := c(
      8, 20,  6, 40,
     10,  8, 18,
     12, 34, 10, 22,
@@ -76,75 +93,101 @@ events <- tibble(
      8, 10, 16,
      6, 12,  6
   ),
-  event_type = factor(c(
-    "Partial Response",    "Complete Response",   "Partial Response",    "Progressive Disease",
-    "Partial Response",    "Partial Response",    "Complete Response",
-    "Partial Response",    "Progressive Disease", "Partial Response",    "Adverse Event",
-    "Progressive Disease", "Partial Response",    "Progressive Disease",
-    "Partial Response",    "Partial Response",    "Progressive Disease",
-    "Adverse Event",       "Partial Response",
-    "Progressive Disease", "Partial Response",    "Progressive Disease",
-    "Partial Response",    "Adverse Event",       "Progressive Disease",
-    "Partial Response",    "Progressive Disease", "Adverse Event"
-  ), levels = c("Partial Response", "Complete Response", "Progressive Disease", "Adverse Event"))
-) %>%
-  mutate(patient_id = factor(patient_id, levels = levels(patients$patient_id)))
-
-# Event visual encodings — Imprint palette positions (fixed, theme-independent)
-event_colors <- c(
-  "Partial Response"    = IMPRINT_PALETTE[3],  # blue
-  "Complete Response"   = IMPRINT_PALETTE[8],  # lime
-  "Progressive Disease" = IMPRINT_PALETTE[5],  # matte red
-  "Adverse Event"       = "#DDCC77"             # amber warning anchor
-)
-event_shapes <- c(
-  "Partial Response"    = 17L,  # solid triangle up
-  "Complete Response"   =  8L,  # star / asterisk
-  "Progressive Disease" = 18L,  # solid diamond
-  "Adverse Event"       =  4L   # X / cross
+  !!EVENT_TYPE := c(
+    "partial_response",    "complete_response",   "partial_response",    "progressive_disease",
+    "partial_response",    "partial_response",    "complete_response",
+    "partial_response",    "progressive_disease", "partial_response",    "adverse_event",
+    "progressive_disease", "partial_response",    "progressive_disease",
+    "partial_response",    "partial_response",    "progressive_disease",
+    "adverse_event",       "partial_response",
+    "progressive_disease", "partial_response",    "progressive_disease",
+    "partial_response",    "adverse_event",       "progressive_disease",
+    "partial_response",    "progressive_disease", "adverse_event"
+  )
 )
 
-# Plot
+ongoing_rows <- patients %>%
+  filter(ongoing) %>%
+  mutate(
+    !!EVENT_TIME := .data[[DURATION]],
+    !!EVENT_TYPE := ONGOING
+  )
+
+df <- patients %>%
+  left_join(events, by = PATIENT) %>%
+  bind_rows(ongoing_rows) %>%
+  select(-ongoing) %>%
+  arrange(.data[[PATIENT]], .data[[EVENT_TIME]])
+
+# Plot: reads only df and the constants above
+# One row per patient, longest bar first (top row after coord_flip)
+patient_rows <- df %>%
+  group_by(.data[[PATIENT]]) %>%
+  summarise(
+    !!ARM      := first(.data[[ARM]]),
+    !!DURATION := suppressWarnings(max(.data[[DURATION]], na.rm = TRUE)),
+    .groups = "drop"
+  ) %>%
+  filter(is.finite(.data[[DURATION]])) %>%
+  arrange(desc(.data[[DURATION]]), .data[[PATIENT]]) %>%
+  mutate(
+    !!PATIENT := factor(.data[[PATIENT]], levels = rev(.data[[PATIENT]])),
+    !!ARM     := factor(.data[[ARM]], levels = unique(df[[ARM]]))
+  )
+
+event_rows <- df %>%
+  filter(.data[[EVENT_TYPE]] %in% names(EVENT_LABELS)) %>%
+  mutate(
+    !!PATIENT    := factor(.data[[PATIENT]], levels = levels(patient_rows[[PATIENT]])),
+    !!EVENT_TYPE := factor(EVENT_LABELS[.data[[EVENT_TYPE]]], levels = EVENT_LABELS)
+  )
+
+ongoing_marks <- df %>%
+  filter(.data[[EVENT_TYPE]] %in% ONGOING) %>%
+  mutate(!!PATIENT := factor(.data[[PATIENT]], levels = levels(patient_rows[[PATIENT]])))
+
+x_max     <- max(df[[DURATION]], na.rm = TRUE)
+arrow_len <- x_max * 0.04
+
 p <- ggplot() +
   # Treatment duration bars, colored by arm
   geom_col(
-    data  = patients,
-    aes(x = patient_id, y = duration, fill = arm),
+    data  = patient_rows,
+    aes(x = .data[[PATIENT]], y = .data[[DURATION]], fill = .data[[ARM]]),
     width = 0.65,
     alpha = 0.82
   ) +
-  # Clinical event markers
+  # Clinical event markers at their event time
   geom_point(
-    data = events,
-    aes(x = patient_id, y = time, shape = event_type, color = event_type),
-    size   = 2.5,
-    stroke = 0.9
+    data = event_rows,
+    aes(x = .data[[PATIENT]], y = .data[[EVENT_TIME]],
+        shape = .data[[EVENT_TYPE]], color = .data[[EVENT_TYPE]]),
+    size   = 3.5,
+    stroke = 1
   ) +
   # Arrows for patients still on treatment at data cutoff
   geom_segment(
-    data        = ongoing_pts,
-    aes(x = patient_id, xend = patient_id, y = duration, yend = duration + 2.2),
-    arrow       = arrow(length = unit(0.13, "cm"), type = "closed"),
-    color       = INK,
-    linewidth   = 0.7,
-    inherit.aes = FALSE
+    data      = ongoing_marks,
+    aes(x = .data[[PATIENT]], xend = .data[[PATIENT]],
+        y = .data[[EVENT_TIME]], yend = .data[[EVENT_TIME]] + arrow_len),
+    arrow     = arrow(length = unit(0.13, "cm"), type = "closed"),
+    color     = INK,
+    linewidth = 0.7
   ) +
   coord_flip() +
-  scale_fill_manual(
-    values = c("Arm A" = IMPRINT_PALETTE[1], "Arm B" = IMPRINT_PALETTE[2]),
-    name   = "Treatment Arm"
-  ) +
-  scale_shape_manual(values = event_shapes, name = "Clinical Event") +
-  scale_color_manual(values = event_colors, name = "Clinical Event") +
+  scale_fill_manual(values = IMPRINT_PALETTE, name = ARM) +
+  scale_shape_manual(values = setNames(EVENT_SHAPES, EVENT_LABELS), name = "Clinical Event") +
+  scale_color_manual(values = setNames(EVENT_COLORS, EVENT_LABELS), name = "Clinical Event") +
+  guides(fill = guide_legend(order = 1), shape = guide_legend(order = 2), color = guide_legend(order = 2)) +
   scale_y_continuous(
-    limits = c(0, 56),
-    breaks = seq(0, 52, by = 8),
+    limits = c(0, x_max * 1.08),
+    breaks = seq(0, x_max, by = TICK_STEP),
     expand = c(0, 0)
   ) +
   labs(
     title   = "swimmer-clinical-timeline · r · ggplot2 · anyplot.ai",
     x       = NULL,
-    y       = "Time on Study (weeks)",
+    y       = DURATION,
     caption = "→ Arrow indicates patient still on treatment at data cutoff"
   ) +
   theme_minimal(base_size = 8) +
@@ -159,11 +202,11 @@ p <- ggplot() +
     axis.text.y        = element_text(color = INK_SOFT,   size = 8),
     plot.title         = element_text(color = INK,        size = 12,
                                       margin = margin(b = 8)),
-    plot.caption       = element_text(color = INK_MUTED,  size = 7,
+    plot.caption       = element_text(color = INK_MUTED,  size = 8,
                                       hjust = 0, margin = margin(t = 6)),
     legend.background  = element_rect(fill = ELEVATED_BG, color = INK_SOFT,
                                       linewidth = 0.3),
-    legend.text        = element_text(color = INK_SOFT,   size = 7.5),
+    legend.text        = element_text(color = INK_SOFT,   size = 8),
     legend.title       = element_text(color = INK,        size = 9),
     legend.key         = element_rect(fill = ELEVATED_BG, color = NA),
     legend.position    = "right",
