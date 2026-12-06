@@ -1,7 +1,7 @@
 #' anyplot.ai
 #' network-basic: Basic Network Graph
 #' Library: ggplot2 4.0.3 | R 4.6.1
-#' Quality: 78/100 | Updated: 2026-12-06
+#' Quality: 83/100 | Updated: 2026-12-06
 
 library(ggplot2)
 library(dplyr)
@@ -31,7 +31,7 @@ people <- c(
   "Nora", "Jack", "Ruby", "Leo", "Ivy", "Felix", "Maya", "Theo"
 )
 # Each person belongs to one friend circle; the last three edges bridge circles.
-circles <- c(rep("Circle A", 6), rep("Circle B", 6), rep("Circle C", 8))
+circles <- c(rep("Climbing club", 6), rep("Coworkers", 6), rep("Choir", 8))
 from_id <- c(1, 1, 2, 2, 3, 4, 4, 1,
              7, 7, 8, 8, 9, 10, 10, 7,
              13, 13, 14, 14, 15, 16, 16, 17, 18, 18, 19, 13,
@@ -69,6 +69,8 @@ k    <- sqrt(area / n_nodes)
 temp <- 0.15
 iterations <- 300
 
+# Starting positions from a seed whose layout leaves every node clear of edges it is not part of
+set.seed(27)
 pos <- tibble::tibble(x = runif(n_nodes, -1, 1), y = runif(n_nodes, -1, 1))
 
 for (iter in seq_len(iterations)) {
@@ -109,6 +111,43 @@ nodes$x <- pos$x / span * 5
 nodes$y <- pos$y / span * 5
 nodes$degree <- tabulate(c(edge_i, edge_j), nbins = n_nodes)
 
+# Label anchor: try 16 directions around each node and keep the one whose text box
+# stays farthest from every edge and from the other nodes
+seg_dist <- function(px, py, ax, ay, bx, by) {
+  t <- pmax(0, pmin(1, ((px - ax) * (bx - ax) + (py - ay) * (by - ay)) / ((bx - ax)^2 + (by - ay)^2)))
+  sqrt((px - ax - t * (bx - ax))^2 + (py - ay - t * (by - ay))^2)
+}
+angles <- seq(0, 2 * pi, length.out = 17)[-17]
+lab_ux <- numeric(n_nodes)
+lab_uy <- numeric(n_nodes)
+for (v in seq_len(n_nodes)) {
+  w <- 0.17 * nchar(nodes$name[v])
+  h <- 0.33
+  gap <- 0.2 + 0.1 * nodes$degree[v] / max(nodes$degree)
+  grid <- expand.grid(fx = seq(-0.5, 0.5, length.out = 5), fy = seq(-0.5, 0.5, length.out = 3))
+  score <- sapply(angles, function(a) {
+    cx <- nodes$x[v] + cos(a) * gap + cos(a) * w / 2
+    cy <- nodes$y[v] + sin(a) * gap + sin(a) * h / 2
+    px <- cx + grid$fx * w
+    py <- cy + grid$fy * h
+    d_edge <- sapply(seq_along(px), function(k) {
+      min(seg_dist(px[k], py[k], nodes$x[edge_i], nodes$y[edge_i], nodes$x[edge_j], nodes$y[edge_j]))
+    })
+    d_node <- sapply(seq_along(px), function(k) {
+      min(sqrt((px[k] - nodes$x[-v])^2 + (py[k] - nodes$y[-v])^2)) - 0.25
+    })
+    min(d_edge, d_node)
+  })
+  best <- angles[which.max(score)]
+  lab_ux[v] <- cos(best)
+  lab_uy[v] <- sin(best)
+}
+lab_gap <- 0.2 + 0.1 * nodes$degree / max(nodes$degree)
+nodes$lab_ux <- lab_ux
+nodes$lab_uy <- lab_uy
+nodes$lab_x <- nodes$x + lab_ux * lab_gap
+nodes$lab_y <- nodes$y + lab_uy * lab_gap
+
 edges_pos <- df %>%
   mutate(x_from = nodes$x[edge_i], y_from = nodes$y[edge_i],
          x_to   = nodes$x[edge_j], y_to   = nodes$y[edge_j])
@@ -148,12 +187,13 @@ p <- ggplot() +
   ) +
   geom_text(
     data = nodes,
-    aes(x = x, y = y, label = name),
-    color = INK, size = 3.1, nudge_y = -0.42
+    aes(x = lab_x, y = lab_y, label = name,
+        hjust = (1 - lab_ux) / 2, vjust = (1 - lab_uy) / 2),
+    color = INK, size = 3.1
   ) +
   scale_size(range = c(3.5, 7), guide = "none") +
   scale_linewidth(range = c(0.3, 1.0), guide = "none") +
-  scale_fill_manual(values = group_colors) +
+  scale_fill_manual(values = group_colors, breaks = groups) +
   coord_equal(clip = "off") +
   labs(
     title   = "network-basic · r · ggplot2 · anyplot.ai",
