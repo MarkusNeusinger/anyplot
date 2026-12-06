@@ -1,7 +1,7 @@
 #' anyplot.ai
 #' treemap-basic: Basic Treemap
-#' Library: ggplot2 3.5.1 | R 4.4.1
-#' Quality: 91/100 | Created: 2026-08-04
+#' Library: ggplot2 4.0.3 | R 4.6.1
+#' Quality: 83/100 | Updated: 2026-12-06
 
 library(ggplot2)
 library(dplyr)
@@ -96,30 +96,35 @@ squarify <- function(values, x, y, w, h) {
   out
 }
 
-# --- Data: monthly cloud infrastructure spend ($K) by service category --
-leaves <- tibble::tribble(
-  ~category,    ~resource,               ~spend,
-  "Compute",    "On-Demand Instances",      420,
-  "Compute",    "Reserved Instances",       310,
-  "Compute",    "Serverless Functions",     140,
-  "Compute",    "Spot Instances",            95,
-  "Database",   "Managed SQL",              220,
-  "Database",   "Data Warehousing",         175,
-  "Database",   "NoSQL",                    130,
-  "Storage",    "Object Storage",           260,
-  "Storage",    "Block Storage",            150,
-  "Storage",    "Archival Storage",          60,
-  "Networking", "Data Transfer",            180,
-  "Networking", "CDN",                       90,
-  "Networking", "Load Balancers",            70,
-  "Security",   "Identity & Access",         55,
-  "Security",   "Threat Detection",          40,
-  "Security",   "Key Management",            25
+# Columns: set these to your table's column names
+CATEGORY    <- "Service category"        # role: category
+SUBCATEGORY <- "Resource"                # role: subcategory
+VALUE       <- "Monthly spend (K USD)"   # role: value
+
+# Data: replace this block with your own table, for example df <- read.csv("spend.csv", check.names = FALSE)
+df <- tibble::tibble(
+  !!CATEGORY    := rep(c("Compute", "Database", "Storage", "Networking", "Security"),
+                       times = c(4, 3, 3, 3, 3)),
+  !!SUBCATEGORY := c("On-Demand Instances", "Reserved Instances", "Serverless Functions", "Spot Instances",
+                     "Managed SQL", "Data Warehousing", "NoSQL",
+                     "Object Storage", "Block Storage", "Archival Storage",
+                     "Data Transfer", "CDN", "Load Balancers",
+                     "Identity & Access", "Threat Detection", "Key Management"),
+  !!VALUE       := c(420, 310, 140, 95,
+                     220, 175, 130,
+                     260, 150, 60,
+                     180, 90, 70,
+                     55, 40, 25)
 )
 
-# --- Layout: squarify category totals, then subcategories within each ---
+# Plot: reads only df and the constants above
+# Layout: squarify category totals, then subcategories within each
 DOMAIN_W <- 1600
 DOMAIN_H <- 900
+
+leaves <- df %>%
+  transmute(category = .data[[CATEGORY]], resource = .data[[SUBCATEGORY]], spend = .data[[VALUE]]) %>%
+  filter(!is.na(spend))  # a tile without a value has no area to draw
 
 cat_totals <- leaves %>%
   group_by(category) %>%

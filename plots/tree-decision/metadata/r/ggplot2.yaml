@@ -2,9 +2,9 @@ library: ggplot2
 language: r
 specification_id: tree-decision
 created: '2026-06-02T15:59:40Z'
-updated: '2026-12-04T03:09:34Z'
+updated: '2026-12-06T23:30:17Z'
 generated_by: claude-sonnet
-workflow_run: 47256143039
+workflow_run: 47715893864
 issue: 4569
 language_version: 4.6.1
 library_version: 4.0.3
@@ -12,7 +12,7 @@ preview_url_light: https://storage.googleapis.com/anyplot-images/plots/tree-deci
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/tree-decision/r/ggplot2/plot-dark.png
 preview_html_light: null
 preview_html_dark: null
-quality_score: 85
+quality_score: 87
 review:
   strengths:
   - 'All five ''A good version shows'' properties hold: squares, circles and right-pointing
@@ -20,8 +20,8 @@ review:
     names and probabilities on every branch, EMV inside every decision and chance
     node with payoffs at every terminal, and rejected options dashed with a ''//''
     double strike'
-  - EMV rollback computed in code and correct through three chance nodes ($132K, $30K,
-    $188K), with every chance node's probabilities summing to 1.0
+  - EMV rollback computed in code and correct at every node ($132K, $30K, $300K, $188K),
+    with every chance node's probabilities summing to 1.0
   - Theme tokens reach every element and the EMV ink is chosen per fill (white on
     green, near-black on violet), so nothing is dark on dark or light on light
   - The whole rejected subtrees fade (opaque page-blended fills, muted payoffs) while
@@ -30,12 +30,10 @@ review:
   weaknesses:
   - 'Suggestion: map node type to scale_shape_manual() and scale_fill_manual() so
     ggplot2 builds the key instead of annotate() points and a polygon.'
-  - 'Suggestion: derive EMV(C0) from the computed EMV of D1 and the $20K payoff rather
-    than repeating 300 and 20 as literals.'
   image_description: |-
     Light render (plot-light.png):
-      Background: warm off-white #FAF8F1 over the full 3200x1800 canvas; theme_void, no axes or grid.
-      Chrome: title 'tree-decision · r · ggplot2 · anyplot.ai' in dark INK, centred, about 40 % of the width. Branch labels (Launch, Skip, p=0.6 Strong, p=0.4 Weak, Expand, Maintain, p=0.7 Steady, p=0.3 Slump, p=0.5 Partner, p=0.5 None) in dark grey on near-white pills, the pruned ones lighter. Bottom key: Decision, Chance, Terminal, and a dashed '//' sample for 'Pruned (rejected)'. All text readable.
+      Background: warm off-white #FAF8F1 over the 3200x1800 canvas; theme_void, no axes or grid.
+      Chrome: title 'tree-decision · r · ggplot2 · anyplot.ai' in dark INK, centred, about 40 % of the width. Branch labels (Launch, Skip, p=0.6 Strong, p=0.4 Weak, Expand, Maintain, p=0.7 Steady, p=0.3 Slump, p=0.5 Partner, p=0.5 None) in dark grey on near-white pills, pruned ones lighter. Bottom key: Decision, Chance, Terminal and a dashed '//' sample for 'Pruned (rejected)'. All text readable.
       Data: root green #009E73 square '$188K' -> Launch -> violet #C475FD circle '$188K' -> Strong -> green square '$300K' -> Expand -> blue #4467A3 triangle with bold '$300K'; Weak -> blue triangle bold '$20K'. Maintain (dashed, '//') -> faded violet circle '$132K' -> faded triangles $150K / $90K; Skip (dashed, '//') -> faded violet circle '$30K' -> faded triangles $60K / $0K. First series is #009E73.
       Legibility verdict: PASS
 
@@ -54,79 +52,75 @@ review:
         score: 8
         max: 8
         passed: true
-        comment: 'All sizes set: title 12 pt, branch labels 2.9 mm (~8.3 pt), payoffs
-          3.4/3.2 mm, key 3.0 mm, EMV 2.7 mm bold. EMV ink chosen per fill (white
-          on green, near-black on violet, INK_SOFT on faded violet); readable in both
-          themes.'
+        comment: 'Every size set: title 12 pt, branch labels 2.9 mm (~8.3 pt), payoffs
+          3.4/3.2 mm, key 3.0 mm, EMV 2.7 mm bold; EMV ink chosen per fill; readable
+          in both themes'
       - id: VQ-02
         name: No Overlap
         score: 6
         max: 6
         passed: true
-        comment: Branch-label pills sit clear of their segments (offset ±0.27); no
-          text-on-text or text-on-node collisions.
+        comment: Branch-label pills offset ±0.27 from their segments; no text-on-text
+          or text-on-node collisions
       - id: VQ-03
         name: Element Visibility
         score: 6
         max: 6
         passed: true
         comment: Nodes at size 14.5, live edges 1.0 wide, pruned nodes faded but visible
-          in both themes; key glyphs match the node marks.
+          in both themes; key glyphs match the node marks
       - id: VQ-04
         name: Color Accessibility
         score: 2
         max: 2
         passed: true
-        comment: Node types differ by shape as well as hue; no red-green signal; good
-          contrast on both surfaces.
+        comment: Node types differ by shape as well as hue; no red-green signal
       - id: VQ-05
         name: Layout & Canvas
         score: 4
         max: 4
         passed: true
-        comment: Tree spans the width from root to the $150K/$90K payoffs, key underneath;
-          empty corners are permitted by the spec.
+        comment: Tree spans the width from root to the $150K/$90K payoffs with the
+          key underneath; empty corners permitted by the spec; canvas gate passed
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
         max: 2
         passed: true
-        comment: N/A for axes (layout-positioned tree, theme_void); title correct.
+        comment: N/A for axes (layout-positioned tree, theme_void); title correct
       - id: VQ-07
         name: Palette Compliance
         score: 2
         max: 2
         passed: true
-        comment: 'Canonical Imprint order: decision #009E73, chance #C475FD, terminal
-          #4467A3; pruned nodes are page-blended tints of the same hues; backgrounds
-          #FAF8F1 / #1A1A17.'
+        comment: 'Imprint order: decision #009E73, chance #C475FD, terminal #4467A3,
+          identical in both renders; backgrounds #FAF8F1 / #1A1A17'
     design_excellence:
-      score: 11
+      score: 13
       max: 20
       items:
       - id: DE-01
         name: Aesthetic Sophistication
         score: 5
         max: 8
-        passed: true
+        passed: false
         comment: 'Beyond baseline: elevated-surface pills behind branch text, bold
           INK payoffs on the optimal terminals against muted regular ones, EMV ink
-          chosen per node fill for contrast.'
+          chosen per node fill'
       - id: DE-02
         name: Visual Refinement
-        score: 3
+        score: 4
         max: 6
-        passed: true
-        comment: Labels offset by slope direction and clear of lines; pruned fills
-          blended opaquely toward the page so edges never show through the nodes.
+        passed: false
+        comment: Branch labels offset by slope direction and clear of lines; pruned
+          fills blended opaquely toward the page so edges never show through nodes
       - id: DE-03
         name: Data Storytelling
-        score: 3
+        score: 4
         max: 6
-        passed: true
-        comment: Beyond the Notes' dashed pruned branches, the whole rejected subtrees
-          (chance nodes, triangles, payoffs) are faded, so Launch→Strong→Expand reads
-          first.
+        passed: false
+        comment: Beyond the Notes' dashed pruned branches, whole rejected subtrees
+          fade (nodes, triangles, payoffs) so Launch→Strong→Expand reads first
     spec_compliance:
       score: 15
       max: 15
@@ -136,29 +130,30 @@ review:
         score: 5
         max: 5
         passed: true
-        comment: 'Left-to-right decision tree: squares, circles, right-pointing triangles.'
+        comment: 'Left-to-right decision tree: squares, circles, right-pointing triangles'
       - id: SC-02
         name: Required Features
         score: 4
         max: 4
         passed: true
-        comment: 'C1–C5 hold: shapes and distinct colors, root-left layout without
+        comment: 'C1–C5 hold: shapes in distinct colors, root-left layout without
           axes, option names / probabilities on branches, EMV in every decision and
           chance node and payoffs at all terminals, rejected options dashed with a
-          ''//'' strike.'
+          ''//'' strike'
       - id: SC-03
         name: Data Mapping
         score: 3
         max: 3
         passed: true
-        comment: Layout-positioned type; every node and edge connected correctly.
+        comment: Layout-positioned type; every node and edge connected correctly from
+          parent_id
       - id: SC-04
         name: Title & Legend
         score: 3
         max: 3
         passed: true
         comment: Title format correct; key explains the three node types and the dashed
-          '//' pruned style.
+          '//' pruned style
     data_quality:
       score: 15
       max: 15
@@ -169,21 +164,21 @@ review:
         max: 6
         passed: true
         comment: 11 nodes, two decision and three chance nodes, pruned options at
-          two levels, three-stage rollback.
+          two levels, three-stage rollback
       - id: DQ-02
         name: Realistic Context
         score: 5
         max: 5
         passed: true
-        comment: 'Startup product launch vs. licensing: plausible and neutral.'
+        comment: 'Startup product launch vs. licensing: plausible and neutral'
       - id: DQ-03
         name: Appropriate Scale
         score: 4
         max: 4
         passed: true
-        comment: 'Checked: 0.6+0.4, 0.7+0.3, 0.5+0.5 = 1.0; EMV(C1)=0.7×150+0.3×90=132
-          ✓; EMV(C2)=30 ✓; EMV(D1)=max(300,132)=300 ✓; EMV(C0)=0.6×300+0.4×20=188
-          ✓; EMV(D0)=max(188,30)=188 ✓.'
+        comment: 'Checked: 0.6+0.4, 0.7+0.3, 0.5+0.5 = 1.0; EMV(C1)=0.7×150+0.3×90=132;
+          EMV(C2)=30; EMV(D1)=max(300,132)=300; EMV(C0)=0.6×300+0.4×20=188; EMV(D0)=max(188,30)=188
+          — all as rendered'
     code_quality:
       score: 10
       max: 10
@@ -193,33 +188,34 @@ review:
         score: 3
         max: 3
         passed: true
-        comment: Reads top to bottom; only a short fade() helper and the lapply lambda
-          for triangles.
+        comment: 'Reads top to bottom: constants, Data block, rollback loop, layout,
+          plot, save; only a short fade() helper and an lapply lambda'
       - id: CQ-02
         name: Reproducibility
         score: 2
         max: 2
         passed: true
-        comment: Deterministic data; set.seed(42).
+        comment: Deterministic data; set.seed(42)
       - id: CQ-03
         name: Clean Imports
         score: 2
         max: 2
         passed: true
-        comment: ggplot2 and ragg, both used.
+        comment: ggplot2 and ragg used; tibble called via namespace
       - id: CQ-04
         name: Code Elegance
         score: 2
         max: 2
         passed: true
-        comment: Vectorised edge geometry, EMVs computed in code, no fake UI.
+        comment: EMV rollback computed generically from the node table; vectorised
+          edge geometry; no fake UI
       - id: CQ-05
         name: Output & API
         score: 1
         max: 1
         passed: true
         comment: Saves plot-{THEME}.png via ragg::agg_png; geom_label(linewidth =
-          0) current API.
+          0) current API
     library_mastery:
       score: 4
       max: 10
@@ -228,25 +224,27 @@ review:
         name: Idiomatic Usage
         score: 3
         max: 5
-        passed: true
+        passed: false
         comment: Layered grammar (geom_segment, geom_polygon with group, geom_point
           shapes 21/22, geom_label, coord_cartesian, theme_void); key built by hand
-          with annotate().
+          with annotate() rather than mapped scales
       - id: LM-02
         name: Distinctive Features
         score: 1
         max: 5
-        passed: true
-        comment: Generic primitives; nothing beyond what the library prompt mandates.
+        passed: false
+        comment: Generic primitives; nothing beyond what the library prompt mandates
   verdict: APPROVED
   model: claude-opus-5-5
   criteria_version: qc-bcd07be6ed.aqr-60cf7fd770.sg-461c4c05fa.lib-9011b9f6bb
-  rendered_at: '2026-12-04T03:05:54Z'
+  rendered_at: '2026-12-06T23:27:17Z'
 impl_tags:
   dependencies: []
   techniques:
   - annotations
   - custom-legend
+  - layer-composition
+  - patches
   patterns:
   - data-generation
   dataprep: []
