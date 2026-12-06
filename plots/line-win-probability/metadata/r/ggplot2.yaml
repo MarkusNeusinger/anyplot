@@ -2,112 +2,114 @@ library: ggplot2
 language: r
 specification_id: line-win-probability
 created: '2026-06-21T03:39:11Z'
-updated: '2026-06-21T03:46:39Z'
+updated: '2026-12-06T21:22:03Z'
 generated_by: claude-sonnet
-workflow_run: 27892286895
+workflow_run: 47702675569
 issue: 4418
-language_version: 4.4.1
-library_version: 3.5.1
+language_version: 4.6.1
+library_version: 4.0.3
 preview_url_light: https://storage.googleapis.com/anyplot-images/plots/line-win-probability/r/ggplot2/plot-light.png
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/line-win-probability/r/ggplot2/plot-dark.png
 preview_html_light: null
 preview_html_dark: null
-quality_score: 90
+quality_score: 84
 review:
   strengths:
-  - 'Excellent semantic color mapping: #009E73 (Imprint slot 1) for home win zone,
-    #AE3030 (Imprint slot 5) for away loss zone — semantically motivated and CVD-safe'
-  - 'Complete spec compliance: 50% reference line, dual ribbon fills, quarter dividers,
-    annotated key events, final score, zone labels — all required features present'
-  - Strong data storytelling with narrative event annotations (Wolves 10-0 run, Hawks
-    comeback, back-to-back 3-pointers) creating a compelling game arc
-  - Proper theme-adaptive chrome throughout — INK/INK_SOFT/INK_MUTED tokens applied
-    to all text, grid, and marker elements in both renders
-  - Idiomatic geom_ribbon usage for dual-fill approach above/below 50% threshold —
-    the correct ggplot2 technique for this chart type
+  - Two geom_ribbon layers with pmax/pmin computed inside aes() give the home/away
+    fill around the 50% line without splitting the data
+  - Theme-adaptive fill alpha (0.18 light, 0.34 dark) keeps both zones readable on
+    the dark page
+  - Direct zone labels in team colors key the fills without a legend box
+  - Quarter dividers with Q1-Q4 labels set inside each quarter, final score in the
+    empty lower-right corner clear of line and fills
+  - Column constants and a replaceable Data block make the script adaptable to a real
+    play-by-play table
   weaknesses:
-  - 'Dark render ribbon fills barely visible: alpha=0.18 on #1A1A17 background renders
-    both the home (#009E73) and away (#AE3030) zone fills nearly invisible — consider
-    theme-adaptive alpha (e.g. 0.28 for dark, 0.18 for light) or a slightly higher
-    base alpha (~0.25) to ensure fills read as momentum indicators in both themes'
-  - 'Event annotation text sizes too small for mobile legibility: geom_text(size=2.4)
-    and annotate(size=2.6) translate to ~6.8–7.4 pt which becomes ~5 px at 400 px
-    display width — increase to size=3.0–3.5 for both'
-  - 'Upper-right corner is congested: Back-to-back 3-pointers event label, Q4 quarter
-    marker, and Final score annotation all cluster near x=36–48 y=0.75–0.96 — minor
-    risk of visual crowding on scaled views'
+  - 'VQ-02 (both): the win probability line runs through the second line ''3-pointers''
+    of the ''Back-to-back 3-pointers'' label at minute 44 (the surge passes about
+    75-77 % right under the centred label) and grazes the top of ''Wolves 10-0 run''
+    at the trough → no text crossed by the line: set the minute-44 label to the left
+    of its marker (hjust = 1 with a small negative nudge of the text only, the marker
+    stays at its value) and give the trough label more vjust (about 2.3). Likely cause:
+    centred labels with vjust = -0.5 / 1.8 over a steep segment.'
+  - 'DQ-03 (both): the line ends at about 87 % at 48'' although the corner states
+    the final score ''Hawks 108 – Wolves 101'', so the game is decided → the last
+    value should reach 100 % (+13 points). Likely cause: last spline control point
+    0.87 and the pmin(…, 0.97) clamp.'
+  - 'Suggestion: the 25 % and 75 % grid lines are almost as strong as the dashed 50
+    % reference; a lighter grid would let the reference line dominate.'
   image_description: |-
     Light render (plot-light.png):
-      Background: Warm off-white #FAF8F1 surface — correct Imprint light theme background.
-      Chrome: Title "line-win-probability · r · ggplot2 · anyplot.ai" in dark ink (~55% of canvas width) clearly readable. Y-axis label "Hawks Win Probability" and X-axis label "Game Time (minutes)" in dark INK text, readable. Tick labels (0%–100% and 0'–48') in INK_SOFT dark grey, readable. Quarter markers (Q1–Q4) in INK_MUTED grey, small but legible at full resolution. "Final: Hawks 108 – Wolves 101" annotation in upper-right corner readable.
-      Data: Win probability line in brand green #009E73 clearly drawn against light background. Green ribbon fill (above 50%) appears as a light translucent teal wash — visible and conveys home momentum. Red ribbon fill (below 50%, during Wolves 10-0 run) appears as a light pink wash — visible in the Q2 dip region. Three annotated events with open circles (ELEVATED_BG fill, INK outline) and text labels. "Hawks winning" zone label in brand green bold, "Wolves winning" in matte red bold — both prominent. 50% dashed reference line clearly visible in INK_SOFT.
-      Legibility verdict: PASS — all text elements readable against light background. Event annotation text (size=2.4–2.6, ~7pt) is small at full res but legible; at 400px mobile width it would become near-invisible (~5px).
+      Background: warm off-white #FAF8F1.
+      Chrome: title 'line-win-probability · r · ggplot2 · anyplot.ai' in dark ink top left; axis titles 'Game time (minutes)' and 'Hawks win probability' in dark ink; ticks 0%-100% and 0'/12'/24'/36'/48' in soft grey; dotted quarter dividers at 12', 24', 36' with Q1-Q4 labels inside the top of each quarter; 'Final: Hawks 108 – Wolves 101' bottom right; all readable.
+      Data: #009E73 line from ~51% dipping to ~35% in Q2 and climbing to ~87% at 48'; light green fill above the dashed 50% line, pale red fill under it during the Q2 dip; three ring markers with labels 'Wolves 10-0 run', 'Hawks 8-2 run to regain lead', 'Back-to-back 3-pointers' (the line crosses the '3-pointers' text); bold 'Hawks winning' (green) and 'Wolves winning' (red) zone labels on the left.
+      Legibility verdict: PASS
 
     Dark render (plot-dark.png):
-      Background: Warm near-black #1A1A17 surface — correct Imprint dark theme background.
-      Chrome: Title in #F0EFE8 light ink, clearly readable against dark background. Axis labels and tick labels in #B8B7B0 (INK_SOFT dark mode), clearly readable. Quarter labels in #A8A79F (INK_MUTED dark mode), readable. "Final: Hawks 108 – Wolves 101" in light grey, readable.
-      Data: Win probability line remains #009E73 (brand green) — identical to light render data color, clearly visible on dark background. Home zone ribbon fill (alpha=0.18 on #1A1A17) produces a very dark teal barely distinguishable from background — fill is technically present but momentum signal is weak in dark mode. Away zone ribbon fill produces a very dark burgundy — similarly subdued. Event point markers have #242420 fill (ELEVATED_BG dark) with #F0EFE8 (INK dark) outline, showing as light-outlined open circles. "Hawks winning" label in #009E73 brand green clearly visible. "Wolves winning" label in #AE3030 matte red, readable on dark background.
-      Data colors identical to light render: both HOME_COLOR (#009E73) and AWAY_COLOR (#AE3030) are theme-independent constants — only alpha-blended appearance on different backgrounds differs. This is expected behavior.
-      Legibility verdict: PASS for chrome — no dark-on-dark text failures. However, ribbon fills are significantly less visible in dark mode due to alpha=0.18 on near-black background — this is the main visual quality concern.
+      Background: warm near-black #1A1A17.
+      Chrome: title, axis titles and labels in light ink; ticks, quarter labels and final score in light grey; no dark-on-dark text.
+      Data: identical #009E73 line and #AE3030/#009E73 fill hues as the light render, at a higher alpha so the dark-teal and dark-red zones read clearly; ring markers with light outline; same event labels in light ink, same line crossing on '3-pointers'.
+      Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
-      score: 27
+      score: 28
       max: 30
       items:
       - id: VQ-01
         name: Text Legibility
-        score: 6
+        score: 8
         max: 8
         passed: true
-        comment: Title (12pt), axis labels (10pt), and tick labels (8pt) all readable
-          in both themes. Event annotation text (size=2.4-2.6, ~7pt) is small and
-          would become near-invisible (~5px) at 400px mobile display width.
+        comment: Title 12 pt, axis titles 10 pt, ticks 8 pt, event labels geom_text
+          size 3.3 (~9.4 pt), quarter and zone labels 3.1-3.5 mm; all readable in
+          both themes.
       - id: VQ-02
         name: No Overlap
+        score: 4
+        max: 6
+        passed: true
+        comment: The win probability line runs through the '3-pointers' line of the
+          minute-44 event label and grazes the top of 'Wolves 10-0 run' (defect line).
+          Quarter labels and final score are clear.
+      - id: VQ-03
+        name: Element Visibility
         score: 6
         max: 6
         passed: true
-        comment: No overlapping text or data elements detected in either render. Upper-right
-          corner is dense but annotations remain distinct.
-      - id: VQ-03
-        name: Element Visibility
-        score: 5
-        max: 6
-        passed: true
-        comment: 'Win probability line (linewidth=1.0) and event markers clearly visible.
-          Ribbon fills with alpha=0.18 are clearly visible in light render but barely
-          distinguishable from the #1A1A17 dark background in dark render.'
+        comment: Line at linewidth 1.0, event markers 3.2 with elevated fill and ink
+          outline; zone fills visible in both themes thanks to the theme-adaptive
+          alpha (0.18 light / 0.34 dark).
       - id: VQ-04
         name: Color Accessibility
         score: 2
         max: 2
         passed: true
-        comment: Imprint slots 1 (#009E73) and 5 (#AE3030) are CVD-safe per palette
-          design. Zone text labels provide redundant encoding.
+        comment: 'Green #009E73 against red #AE3030 is backed by the position above/below
+          the 50% line and by the ''Hawks winning'' / ''Wolves winning'' text labels,
+          so color is never the sole signal.'
       - id: VQ-05
         name: Layout & Canvas
         score: 4
         max: 4
         passed: true
-        comment: Canvas 3200x1800px correct. Title occupies ~55% of width. Good proportions
-          throughout. No overflow or clipping.
+        comment: Landscape 3200x1800, panel fills the canvas, nothing cut off, balanced
+          axis titles.
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
         max: 2
         passed: true
-        comment: 'Y-axis: ''Hawks Win Probability'' descriptive. X-axis: ''Game Time
-          (minutes)'' with units. Title format correct.'
+        comment: '''Game time (minutes)'' and ''Hawks win probability'' with percent
+          ticks; descriptive.'
       - id: VQ-07
         name: Palette Compliance
         score: 2
         max: 2
         passed: true
-        comment: 'HOME_COLOR=#009E73 (first series, Imprint slot 1). AWAY_COLOR=#AE3030
-          (slot 5, semantic exception for loss/away zone). Backgrounds #FAF8F1/#1A1A17
-          correct.'
+        comment: 'Home zone #009E73 (Imprint 1), away zone #AE3030 (semantic loss
+          red); backgrounds #FAF8F1 / #1A1A17; data colors identical across themes.'
     design_excellence:
-      score: 14
+      score: 11
       max: 20
       items:
       - id: DE-01
@@ -115,27 +117,24 @@ review:
         score: 5
         max: 8
         passed: true
-        comment: 'Semantic color assignment (green/red for win/loss zones) is intentional
-          and domain-appropriate. Zone text labels replace legend cleanly. Intentional
-          hierarchy: line > fills > annotations. Above-default but not exceptional
-          artistically.'
+        comment: 'Above baseline: zone names typeset bold in their team colors as
+          direct labels, quarter labels set inside each quarter in muted ink, event
+          markers as elevated-fill rings that read as a separate layer from the line.'
       - id: DE-02
         name: Visual Refinement
-        score: 4
+        score: 3
         max: 6
         passed: true
-        comment: panel.border=element_blank() with only axis.line.x/y creates clean
-          L-shape frame. Y-only grid at linewidth=0.2 using INK_MUTED is appropriately
-          subtle. Generous plot.margin. Dashed 50% reference line uses INK_SOFT.
+        comment: 'Beyond baseline: theme-adaptive fill alpha chosen so the zones read
+          on the dark page, final score placed in the empty lower-right corner, quarter
+          labels offset off the divider lines.'
       - id: DE-03
         name: Data Storytelling
-        score: 5
+        score: 3
         max: 6
         passed: true
-        comment: 'Strong narrative arc: three annotated turning points tell a specific
-          game story (Wolves run → Hawks comeback → back-to-back 3-pointers → final
-          score). Zone labels provide immediate orientation. Quarter structure enables
-          temporal navigation.'
+        comment: Zone labels 'Hawks winning' / 'Wolves winning' orient the reader
+          beyond the Notes; event annotations themselves are Notes-required.
     spec_compliance:
       score: 15
       max: 15
@@ -145,32 +144,33 @@ review:
         score: 5
         max: 5
         passed: true
-        comment: Correct win probability line chart with area fills above/below 50%
-          threshold.
+        comment: 'Win probability line with team-colored fills around a 50% baseline:
+          correct type.'
       - id: SC-02
         name: Required Features
         score: 4
         max: 4
         passed: true
-        comment: 'All spec features present: 50% reference line, dual ribbon fills,
-          event annotations, final score display, quarter markers.'
+        comment: '50% dashed reference line, home/away fills, three annotated events,
+          final score bottom right, quarter dividers with Q1-Q4 labels: every Notes
+          and ''A good version shows'' bullet present.'
       - id: SC-03
         name: Data Mapping
         score: 3
         max: 3
         passed: true
-        comment: X=game time (0-48 min), Y=win probability (0-100%). Full range covered.
-          Natural spline with noise creates realistic play-by-play feel.
+        comment: Y fixed 0-100%, x 0-48 minutes in game order; marks at their data
+          values; fill switches at the crossings (250 samples make the switch visually
+          exact).
       - id: SC-04
         name: Title & Legend
         score: 3
         max: 3
         passed: true
-        comment: 'Title: ''line-win-probability · r · ggplot2 · anyplot.ai'' matches
-          required format. No legend needed; zone labels (Hawks/Wolves winning) serve
-          the same purpose clearly.'
+        comment: Mandated title format; the two fill colors are keyed by direct zone
+          labels.
     data_quality:
-      score: 15
+      score: 14
       max: 15
       items:
       - id: DQ-01
@@ -178,25 +178,23 @@ review:
         score: 6
         max: 6
         passed: true
-        comment: Shows full game arc with momentum shifts in both directions. Dual
-          ribbon fills show both teams' advantage periods. Event annotations cover
-          both teams' key runs.
+        comment: Shows a lead change in both directions, a comeback and a late surge
+          with three annotated swings.
       - id: DQ-02
         name: Realistic Context
         score: 5
         max: 5
         passed: true
-        comment: NBA basketball game (48-minute regulation) with Hawks vs Wolves.
-          Final score 108-101 is realistic. Team names are neutral sports franchises.
-          Game narrative (Wolves 10-0 run, Hawks 8-2 comeback) is plausible.
+        comment: Fictional NBA-style game Hawks vs Wolves, 48 minutes, plausible 108-101
+          score; neutral.
       - id: DQ-03
         name: Appropriate Scale
-        score: 4
+        score: 3
         max: 4
         passed: true
-        comment: Probability bounded to [0.03, 0.97] avoiding extreme endpoints. Time
-          range 0-48 correct for NBA. Spline control points create realistic momentum
-          swings.
+        comment: 'Checked: 48-minute regulation, 250 points (inside 50-300). The line
+          ends at about 87% at 48'' although the final score says the game is over
+          (defect line).'
     code_quality:
       score: 10
       max: 10
@@ -206,65 +204,67 @@ review:
         score: 3
         max: 3
         passed: true
-        comment: No functions or classes. Flat linear script. Easy to follow.
+        comment: Flat Imports -> tokens -> constants -> Data -> Plot -> Save; only
+          a lambda inside sapply.
       - id: CQ-02
         name: Reproducibility
         score: 2
         max: 2
         passed: true
-        comment: set.seed(42) at top level.
+        comment: set.seed(42).
       - id: CQ-03
         name: Clean Imports
         score: 2
         max: 2
         passed: true
-        comment: library(ggplot2), library(scales) [percent_format], library(ragg)
-          [agg_png device] — all used.
+        comment: ggplot2, scales, ragg all used; tibble called by namespace.
       - id: CQ-04
         name: Code Elegance
         score: 2
         max: 2
         passed: true
-        comment: Clean composition, no fake UI, appropriate complexity for the chart
-          type.
+        comment: Appropriate complexity; ribbons computed in aes with pmax/pmin; no
+          fake UI.
       - id: CQ-05
         name: Output & API
         score: 1
         max: 1
         passed: true
-        comment: Saves as plot-{THEME}.png via sprintf. Uses current linewidth= API
-          (not deprecated size=). device=ragg::agg_png explicitly set.
+        comment: ggsave to plot-{THEME}.png with ragg::agg_png; current linewidth
+          API.
     library_mastery:
-      score: 9
+      score: 6
       max: 10
       items:
       - id: LM-01
         name: Idiomatic Usage
-        score: 5
-        max: 5
-        passed: true
-        comment: Grammar-of-graphics layering with geom_ribbon + geom_line + geom_point
-          + geom_text + annotate is the canonical ggplot2 approach. scale_y_continuous
-          with percent_format, axis.line for L-frame spines, theme_minimal base —
-          all idiomatic.
-      - id: LM-02
-        name: Distinctive Features
         score: 4
         max: 5
         passed: true
-        comment: geom_ribbon with pmin/pmax for conditional area fills is a distinctive
-          ggplot2 technique specific to this library. splinefun + approx from base
-          R integrated naturally. Could have used stat_* layers or coord_* for more
-          distinctive ggplot2 flair.
+        comment: 'Layered grammar: two geom_ribbon with pmax/pmin computed inside
+          aes(), geom_hline/geom_vline references, .data[[]] column access, scales::percent_format.'
+      - id: LM-02
+        name: Distinctive Features
+        score: 2
+        max: 5
+        passed: false
+        comment: Conditional zone fill expressed purely as aesthetics on geom_ribbon
+          instead of pre-splitting the data; percent_format labeller from scales.
   verdict: APPROVED
+  model: claude-opus-5-5
+  criteria_version: qc-bcd07be6ed.aqr-60cf7fd770.sg-461c4c05fa.lib-9011b9f6bb
+  rendered_at: '2026-12-06T21:18:14Z'
 impl_tags:
   dependencies: []
   techniques:
   - annotations
   - layer-composition
+  - manual-ticks
   patterns:
   - data-generation
+  - columns-as-constants
   dataprep:
   - interpolation
   styling:
   - alpha-blending
+  - publication-ready
