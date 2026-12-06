@@ -5,7 +5,6 @@
 
 library(ggplot2)
 library(dplyr)
-library(grid)
 library(ragg)
 
 # --- Theme tokens -----------------------------------------------------------
@@ -108,7 +107,9 @@ anyplot_theme <- theme_minimal(base_size = 8) +
     legend.key        = element_rect(fill = ELEVATED_BG, color = NA),
     legend.text       = element_text(color = INK_SOFT, size = 8),
     legend.title      = element_text(color = INK, size = 10),
-    legend.position   = "right"
+    legend.position   = "bottom",
+    legend.direction  = "horizontal",
+    legend.title.position = "left"
   )
 
 # --- Plot ---------------------------------------------------------------
