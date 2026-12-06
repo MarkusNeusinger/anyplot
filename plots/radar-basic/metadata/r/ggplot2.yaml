@@ -2,9 +2,9 @@ library: ggplot2
 language: r
 specification_id: radar-basic
 created: '2026-07-24T16:14:34Z'
-updated: '2026-12-06T22:24:07Z'
+updated: '2026-12-06T22:31:42Z'
 generated_by: claude-sonnet
-workflow_run: 47708904962
+workflow_run: 47709973089
 issue: 744
 language_version: 4.6.1
 library_version: 4.0.3
@@ -17,19 +17,20 @@ review:
   strengths:
   - Custom ggproto CoordRadar subclassing CoordPolar with is_linear = TRUE gives straight
     polygon edges, a ggplot2-native extension
-  - Polygon gridlines every 20 up to the data's ring maximum match the straight radar
-    edges, and spokes stop at the outer ring so the category labels sit beyond it
+  - Hexagonal polygon gridlines every 20 up to the data's ring maximum match the straight
+    radar edges, and spokes stop at the outer ring
   - 'Imprint palette and theme chrome compliant: #009E73 then #C475FD, identical in
     both renders, every text element theme-correct'
   - 'All spec features present: alpha 0.25 fills, labeled ring values, labeled axis
     ends, closed polygons, legend, and a titled radial scale'
   weaknesses:
-  - 'VQ-02 (both): the upper edges of the outer 100 ring run through the ''Technical
-    Skills'' label (through ''hnical'') and the ''Adaptability'' label (through ''ility'')
-    → labels clear of the ring, with a few px of space. Likely cause: label_radius
-    = ring_max * 1.11 is too small for the upper side labels, whose horizontal text
-    reaches back inside the ring''s slanted edge; a larger label radius (about 1.18)
-    or vjust pushing the upper labels outward.'
+  - 'VQ-02 (both): the outer 100 ring''s upper-right edge still runs through the first
+    letters of ''Technical Skills'' (''Te'') and its upper-left edge through the descender
+    of the ''y'' in ''Adaptability'' → both labels clear of the ring by a few px.
+    Likely cause: the centered labels (hjust = 0.5) at label_radius = ring_max * 1.18
+    are wide enough that their inner ends reach back over the slanted ring edges;
+    anchor the side labels outward (hjust = 0 on the right spokes, 1 on the left)
+    or vjust them away from the upper edges.'
   - 'Suggestion: the radial axis title ''Score (0-100 scale)'' is centered on the
     full panel height and reaches below the ''0'' tick; aligning it with the 0-100
     tick run would tie it to its scale.'
@@ -37,15 +38,15 @@ review:
     one spoke would tie each value to its ring.'
   image_description: |-
     Light render (plot-light.png):
-      Background: warm off-white, #FAF8F1, 2400x2400.
-      Chrome: title 'radar-basic · r · ggplot2 · anyplot.ai' centered in dark ink; rotated radial axis title 'Score (0-100 scale)' and ticks 0-100 at the left in soft ink; six category labels in dark ink beyond the outer ring, all complete; legend at the bottom on the elevated box. Gridlines are hexagonal polygon rings every 20 and six spokes ending at the 100 ring, INK at 15 %; the outer ring's upper edges run through 'Technical Skills' and 'Adaptability'.
+      Background: warm off-white #FAF8F1, 2400x2400.
+      Chrome: title 'radar-basic · r · ggplot2 · anyplot.ai' centered in dark ink; rotated radial axis title 'Score (0-100 scale)' and ticks 0-100 at the left in soft ink; six category labels in dark ink beyond the outer ring, all complete; legend at the bottom on the elevated box. Hexagonal gridlines every 20 and six spokes ending at the 100 ring, INK at 15 %; the outer ring's upper edges still touch the start of 'Technical Skills' and the 'y' descender of 'Adaptability'.
       Data: two alpha 0.25 filled polygons with 1.1 mm lines and vertex points - Alice Chen #009E73, Marcus Webb #C475FD; first series is #009E73.
       Legibility verdict: PASS
 
     Dark render (plot-dark.png):
-      Background: warm near-black, #1A1A17.
-      Chrome: title, category labels and axis title in light ink, ticks and legend text in soft light ink; no dark-on-dark text; gridlines subtle but visible; the same ring crossings at 'Technical Skills' and 'Adaptability'.
-      Data: identical #009E73 / #C475FD as the light render; fills read darker on the dark page, every polygon still visible through the other.
+      Background: warm near-black #1A1A17.
+      Chrome: title, category labels and axis title in light ink, ticks and legend text in soft light ink; no dark-on-dark text; gridlines subtle but visible; the same small ring contacts at 'Technical Skills' and 'Adaptability'.
+      Data: identical #009E73 / #C475FD as the light render; fills read darker on the dark page, every polygon visible through the other.
       Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
@@ -64,8 +65,9 @@ review:
         score: 5
         max: 6
         passed: false
-        comment: The outer 100 ring's upper edges run through the 'Technical Skills'
-          and 'Adaptability' labels (defect line); all other labels clear
+        comment: The outer 100 ring's upper edges still touch the start of 'Technical
+          Skills' ('Te') and the 'y' of 'Adaptability' (defect line); all other labels
+          clear
       - id: VQ-03
         name: Element Visibility
         score: 6
@@ -85,8 +87,8 @@ review:
         score: 4
         max: 4
         passed: true
-        comment: Radar, labels and legend fit the square canvas with balanced margins;
-          nothing cut off
+        comment: Radar, labels and legend fit the square 2400x2400 canvas; nothing
+          cut off
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
@@ -100,7 +102,7 @@ review:
         max: 2
         passed: true
         comment: 'Alice Chen #009E73, Marcus Webb #C475FD in Imprint order, identical
-          in both renders; backgrounds #FAF8F1 / #1A1A17'
+          in both renders; backgrounds #FAF8F1 / #1A1A17; chrome theme-correct'
     design_excellence:
       score: 9
       max: 20
@@ -117,8 +119,9 @@ review:
         score: 3
         max: 6
         passed: false
-        comment: Polygon gridlines matched to the straight radar edges and spokes
-          that stop at the outer ring, a grid chosen for this chart
+        comment: 'Raised by one: hexagonal polygon gridlines matched to the straight
+          radar edges and spokes that stop at the outer ring, a grid chosen for this
+          chart'
       - id: DE-03
         name: Data Storytelling
         score: 2
@@ -136,13 +139,15 @@ review:
         max: 5
         passed: true
         comment: Radar chart with straight-edged closed polygons; no unasked layers
+          (C5 met)
       - id: SC-02
         name: Required Features
         score: 4
         max: 4
         passed: true
-        comment: Alpha 0.25 fills, gridlines every 20 up to 100, labels at the outer
-          spoke ends, distinct colors with legend, closed polygons; C1-C5 met
+        comment: Alpha 0.25 fills, gridlines every 20 up to 100 with values labeled
+          on the radial scale, labels at outer spoke ends, distinct colors with legend,
+          closed polygons; C1-C5 met
       - id: SC-03
         name: Data Mapping
         score: 3
@@ -178,7 +183,7 @@ review:
         max: 4
         passed: true
         comment: Scores 60-92 on a 0-100 scale, plausible for performance reviews;
-          spec has no Check values
+          the spec has no Check values
     code_quality:
       score: 10
       max: 10
@@ -189,7 +194,7 @@ review:
         max: 3
         passed: true
         comment: Reads top to bottom (constants, Data block, Plot, Save); coord_radar()
-          is the ggproto extension the plot needs, not scored
+          is a ggproto coord, which CQ-01 does not score
       - id: CQ-02
         name: Reproducibility
         score: 2
@@ -224,28 +229,29 @@ review:
         score: 3
         max: 5
         passed: false
-        comment: Grammar-of-graphics layering over one long data frame with scale_*_manual;
-          gridlines drawn as geom_path layers rather than the coord's grid keeps it
-          at the default
+        comment: Grammar-of-graphics layering over one long data frame with scale_*_manual
+          and inherit.aes = FALSE layers; default
       - id: LM-02
         name: Distinctive Features
         score: 2
         max: 5
         passed: false
-        comment: ggproto subclass of CoordPolar (is_linear = TRUE) for straight radar
-          edges, an extension mechanism unique to ggplot2
+        comment: 'Raised by one: ggproto subclass of CoordPolar with is_linear = TRUE
+          for straight radar edges, ggplot2''s own extension mechanism'
   verdict: APPROVED
   model: claude-opus-5-5
   criteria_version: qc-bcd07be6ed.aqr-60cf7fd770.sg-461c4c05fa.lib-9011b9f6bb
-  rendered_at: '2026-12-06T22:20:18Z'
+  rendered_at: '2026-12-06T22:28:28Z'
 impl_tags:
   dependencies: []
   techniques:
   - polar-projection
   - layer-composition
   - annotations
-  patterns: []
+  patterns:
+  - data-generation
   dataprep: []
   styling:
   - alpha-blending
   - grid-styling
+  - minimal-chrome

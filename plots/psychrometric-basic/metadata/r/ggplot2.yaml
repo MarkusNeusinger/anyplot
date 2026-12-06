@@ -2,9 +2,9 @@ library: ggplot2
 language: r
 specification_id: psychrometric-basic
 created: '2026-06-16T23:18:25Z'
-updated: '2026-12-06T22:17:24Z'
+updated: '2026-12-06T22:25:16Z'
 generated_by: claude-sonnet
-workflow_run: 47708372081
+workflow_run: 47709276149
 issue: 4583
 language_version: 4.6.1
 library_version: 4.0.3
@@ -12,44 +12,50 @@ preview_url_light: https://storage.googleapis.com/anyplot-images/plots/psychrome
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/psychrometric-basic/r/ggplot2/plot-dark.png
 preview_html_light: null
 preview_html_dark: null
-quality_score: 81
+quality_score: 82
 review:
   strengths:
   - 'Saturation curve drawn as the heavy #009E73 hero boundary with the 10–90 % RH
     curves in the same hue at lower weight and alpha'
   - Each property family has its own Imprint hue and linetype (solid RH, long-dash
-    wet-bulb, short-dash enthalpy, dotted volume), so families separate in both themes
-  - Colour-keyed family descriptors and direct value labels replace a legend, as the
-    spec asks
-  - Psychrometric relations computed from ASHRAE formulas at 101.325 kPa; state points
-    sit at true coordinates
+    wet-bulb, short-dash enthalpy, dotted volume), so the families separate in both
+    themes
+  - Every property line carries a direct value label at its line end, plus colour-keyed
+    family descriptors in place of a legend
+  - Psychrometric relations (Magnus saturation pressure, ASHRAE wet-bulb, enthalpy
+    and volume equations) computed at 101.325 kPa; state points at their true coordinates
   - Chrome built from theme tokens; both renders theme-correct
   weaknesses:
-  - 'VQ-01, SC-02 (both): the specific-volume labels placed at the bottom ends of
-    their lines (0.78, 0.82, 0.84, 0.90) are drawn below y = 0 and cut in half by
-    the panel edge, so their values cannot be read and C3 is only partly met → keep
-    every value label fully inside the panel (e.g. anchor these at their right/upper
-    ends or vjust < 0). Likely cause: geom_text(data = v_lab, vjust = 1.2) at the
-    which.max(t) end, which sits on y = 0, under coord_cartesian''s panel clip.'
-  - 'VQ-02 (both): the closed process arrowhead at state B covers the ''15'' wet-bulb
-    label, and the ''80'' enthalpy label overprints the ''10'' of ''Saturation (100%
-    RH)'' → about 0 px overlap (clear by ≥ 4 px). Likely cause: wb_lab/h_lab left-end
-    anchors with hjust 1.25/1.3 at the saturation curve, where the process end point
-    and the rotated saturation label also sit.'
+  - 'VQ-02 (both): the ''90%'' RH label sits under the 1.5 mm saturation curve so
+    only ''0%'' shows, and the rotated ''Saturation (100% RH)'' label and the ''Cooling
+    & dehumidification'' label are crossed by RH, wet-bulb and enthalpy lines → each
+    label fully readable with about 4 px clearance from other text and lines (+4 px).
+    Likely cause: rh_lab anchored at the right end of the 90 % curve where it meets
+    the saturation curve near the top, and the saturation label''s vjust = 1.5 pushing
+    it below the curve into the RH web.'
+  - 'VQ-05 (both): the ''80%'' and ''40%'' RH labels at the top of the panel lose
+    their upper pixels to the panel clip at y = 30 g/kg → keep the labels inside the
+    panel (about −1 label height). Likely cause: rh_lab vj = -0.4 for the even levels
+    at the curves'' top end, under coord_cartesian''s default clip = ''on''.'
+  - 'VQ-01 (dark): the #4467A3 specific-volume value labels (0.78…0.94) and the ''Specific
+    volume (m³/kg)'' descriptor read dim on #1A1A17 at about 3:1 contrast → label
+    text with at least 4.5:1, e.g. the same hue lightened for text or INK_SOFT values
+    beside the blue line. Likely cause: geom_text(color = BLUE) for v_lab and the
+    descriptor.'
   - 'Suggestion: brighten the dotted specific-volume lines on the dark render slightly
-    (e.g. linewidth 0.8) so they read with the same weight as on light.'
+    so they read with the same weight as on light.'
   image_description: |-
     Light render (plot-light.png):
-      Background: warm off-white #FAF8F1, panel bordered in INK_SOFT, grid at INK 15 %.
-      Chrome: bold title 'psychrometric-basic · r · ggplot2 · anyplot.ai', subtitle on sea-level pressure, x 'Dry-bulb temperature (°C)' -10..50, right-side y 'Humidity ratio (g water / kg dry air)' 0..30; all dark text readable.
-      Data: heavy #009E73 saturation curve with lighter green 10-90 % RH curves, cyan long-dash wet-bulb lines, lavender short-dash enthalpy lines, blue dotted specific-volume lines, grey dashed comfort polygon (20-26 °C, 30-60 % RH), red arrow from A (30 °C, 13.3 g/kg) to B (13 °C on saturation) with 'Cooling & dehumidification' label; colour-keyed family descriptors top-left. Bottom-edge volume labels (0.78/0.82/0.84/0.90) half cut by the panel; arrowhead covers wet-bulb '15'.
-      Legibility verdict: PASS (apart from the cut bottom volume labels)
+      Background: warm off-white #FAF8F1, full panel border in INK_SOFT, grid at INK 15 %.
+      Chrome: bold title 'psychrometric-basic · r · ggplot2 · anyplot.ai', subtitle 'Moist-air properties at sea level (101.325 kPa)', x 'Dry-bulb temperature (°C)' -10..50, right-side y 'Humidity ratio (g water / kg dry air)' 0..30; all dark text readable.
+      Data: heavy #009E73 saturation curve with lighter green 10–90 % RH curves labelled at their top/right ends, cyan long-dash wet-bulb lines (0–30) and lavender short-dash enthalpy lines (20–95) labelled at the saturation curve, blue dotted specific-volume lines labelled 0.78–0.94 just above the x axis and at the right edge, grey dashed comfort polygon (20–26 °C, 30–60 % RH) with 'Comfort zone', red arrow A (30 °C, 13.3 g/kg) → B (13 °C on saturation) with 'Cooling & dehumidification'; colour-keyed family descriptors top-left. '90%' label mostly hidden under the saturation curve; '80%' and '40%' cut by the panel top.
+      Legibility verdict: PASS (apart from the hidden '90%' and the clipped top RH labels)
 
     Dark render (plot-dark.png):
       Background: warm near-black #1A1A17.
-      Chrome: title, subtitle, axis titles and ticks in light tokens, all readable; no dark-on-dark text.
-      Data: identical Imprint hues to light; RH curves darker-looking at alpha 0.65 but visible; dotted blue volume lines faint but visible; comfort fill and outline adapt to the theme.
-      Legibility verdict: PASS (same cut bottom volume labels)
+      Chrome: title, subtitle, axis titles and ticks in light tokens, all readable; no dark-on-dark chrome.
+      Data: identical Imprint hues to the light render; RH curves look darker at alpha 0.65 but visible; comfort fill/outline adapt; blue specific-volume labels and descriptor readable but dim against the background.
+      Legibility verdict: PASS (blue volume labels dim; same label overlaps as light)
   criteria_checklist:
     visual_quality:
       score: 26
@@ -57,39 +63,40 @@ review:
       items:
       - id: VQ-01
         name: Text Legibility
-        score: 6
+        score: 7
         max: 8
         passed: false
-        comment: Explicit sizes, readable in both themes, but the bottom-edge specific-volume
-          labels (0.78, 0.82, 0.84, 0.90) are half cut by the panel edge (defect line)
+        comment: 'Explicit sizes, all chrome readable in both themes; on dark the
+          #4467A3 specific-volume value labels and descriptor read dim (defect line)'
       - id: VQ-02
         name: No Overlap
         score: 4
         max: 6
         passed: false
-        comment: The process arrowhead covers the '15' wet-bulb label and the '80'
-          enthalpy label sits on the 'Saturation (100% RH)' text (defect line)
+        comment: '''90%'' label hidden behind the saturation curve; ''Saturation (100%
+          RH)'' and ''Cooling & dehumidification'' crossed by property lines (defect
+          line)'
       - id: VQ-03
         name: Element Visibility
         score: 6
         max: 6
         passed: true
-        comment: Hero saturation curve, family linetypes and process markers all visible
+        comment: Hero saturation curve, family linetypes and process markers visible
           in both themes; dotted volume lines faint but present on dark
       - id: VQ-04
         name: Color Accessibility
         score: 2
         max: 2
         passed: true
-        comment: Imprint hues plus distinct linetypes per family; no red-green sole
-          signal
+        comment: Imprint hues plus a distinct linetype per family; red process also
+          differs by weight and labels
       - id: VQ-05
         name: Layout & Canvas
-        score: 4
+        score: 3
         max: 4
-        passed: true
-        comment: Canvas gate passed (3200x1800); chart fills the canvas, right-side
-          y axis conventional for psychrometric charts
+        passed: false
+        comment: Canvas gate passed (3200x1800) and the chart fills it, but the '80%'
+          and '40%' RH labels are cut by the panel top (defect line)
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
@@ -101,10 +108,10 @@ review:
         score: 2
         max: 2
         passed: true
-        comment: 'Saturation/RH in #009E73, other families Imprint hues; #FAF8F1 /
-          #1A1A17 backgrounds; chrome theme-correct'
+        comment: 'RH/saturation in #009E73, other families Imprint hues; #FAF8F1 /
+          #1A1A17 backgrounds, chrome theme-correct'
     design_excellence:
-      score: 11
+      score: 10
       max: 20
       items:
       - id: DE-01
@@ -112,25 +119,25 @@ review:
         score: 5
         max: 8
         passed: false
-        comment: 'Beyond baseline: a semantic hue per property family paired with
-          its own linetype, hero line weight on saturation, colour-keyed descriptor
-          block in place of a legend'
+        comment: 'Beyond baseline: a semantic hue paired with its own linetype per
+          property family, hero weight on saturation, colour-keyed descriptor stack
+          instead of a legend, right-side y axis as on engineering charts'
       - id: DE-02
         name: Visual Refinement
         score: 3
         max: 6
         passed: false
-        comment: Grid at the style guide's 15 % INK tone, staggered RH labels to separate
-          converging curves, considered line weights
+        comment: Staggered RH labels to separate converging curves, considered line
+          weights per family
       - id: DE-03
         name: Data Storytelling
-        score: 3
+        score: 2
         max: 6
         passed: false
-        comment: Red process path with A/B states set against the cool property web
-          gives a clear focal point
+        comment: Saturation hero and red process path are what the Notes ask for;
+          no further hierarchy chosen
     spec_compliance:
-      score: 14
+      score: 15
       max: 15
       items:
       - id: SC-01
@@ -142,24 +149,24 @@ review:
           no extra layers
       - id: SC-02
         name: Required Features
-        score: 3
+        score: 4
         max: 4
-        passed: false
-        comment: 'All families, saturation, comfort zone and process present; C3 partly
-          missed: several specific-volume value labels are cut at the bottom edge
-          (defect line)'
+        passed: true
+        comment: 'All Notes bullets and C1-C4 met: saturation prominent, RH 10-100
+          %, wet-bulb/enthalpy/volume families labeled with values, process arrow,
+          comfort polygon'
       - id: SC-03
         name: Data Mapping
         score: 3
         max: 3
         passed: true
-        comment: Dry-bulb on x, humidity ratio on y; marks at their computed values
+        comment: Dry-bulb on x, humidity ratio on y, marks at their computed values
       - id: SC-04
         name: Title & Legend
         score: 3
         max: 3
         passed: true
-        comment: Title format correct; direct colour-keyed labels replace a legend
+        comment: Title format correct; colour-keyed direct labels replace a legend
     data_quality:
       score: 15
       max: 15
@@ -182,8 +189,9 @@ review:
         score: 4
         max: 4
         passed: true
-        comment: 'Checked: saturation W(30 °C) ≈ 27.2 g/kg and state A (30 °C, 50
-          %) ≈ 13.3 g/kg read off the axis; -10..50 °C, 0..30 g/kg standard'
+        comment: 'Checked: state A (30 °C, 50 % RH) at ≈13.3 g/kg and saturation at
+          30 °C ≈27 g/kg read off the axis and computed by W_of; -10..50 °C, 0..30
+          g/kg standard'
     code_quality:
       score: 10
       max: 10
@@ -193,8 +201,8 @@ review:
         score: 3
         max: 3
         passed: true
-        comment: Top to bottom; short math helpers (p_ws, W_of) and small selection
-          helpers only
+        comment: Top to bottom; short math helpers (p_ws, W_of, curves) and small
+          selection helpers only
       - id: CQ-02
         name: Reproducibility
         score: 2
@@ -220,16 +228,16 @@ review:
         passed: true
         comment: Saves plot-{THEME}.png via ragg::agg_png
     library_mastery:
-      score: 5
+      score: 6
       max: 10
       items:
       - id: LM-01
         name: Idiomatic Usage
-        score: 3
+        score: 4
         max: 5
         passed: false
-        comment: Layered geoms with data, coord_cartesian clipping; the library prompt's
-          .data[[...]] pattern
+        comment: Layered geoms with data frames, .data[[...]] pronouns, coord_cartesian
+          windowing, geom_polygon for the zone
       - id: LM-02
         name: Distinctive Features
         score: 2
@@ -240,12 +248,12 @@ review:
   verdict: APPROVED
   model: claude-opus-5-5
   criteria_version: qc-bcd07be6ed.aqr-60cf7fd770.sg-461c4c05fa.lib-9011b9f6bb
-  rendered_at: '2026-12-06T22:13:57Z'
+  rendered_at: '2026-12-06T22:21:37Z'
 impl_tags:
   dependencies: []
   techniques:
   - annotations
-  - layer-composition
+  - manual-ticks
   patterns:
   - data-generation
   - iteration-over-groups
