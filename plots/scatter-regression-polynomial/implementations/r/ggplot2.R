@@ -1,25 +1,23 @@
 #' anyplot.ai
 #' scatter-regression-polynomial: Scatter Plot with Polynomial Regression
-#' Library: ggplot2 3.5.1 | R 4.4.1
+#' Library: ggplot2 | R
 #' Quality: 90/100 | Created: 2026-08-11
 
 library(ggplot2)
 library(ragg)
 
-set.seed(42)
-
 # --- Theme tokens -------------------------------------------------------
 THEME       <- Sys.getenv("ANYPLOT_THEME", "light")
 PAGE_BG     <- if (THEME == "light") "#FAF8F1" else "#1A1A17"
-ELEVATED_BG <- if (THEME == "light") "#FFFDF6" else "#242420"
 INK         <- if (THEME == "light") "#1A1A17" else "#F0EFE8"
 INK_SOFT    <- if (THEME == "light") "#4A4A44" else "#B8B7B0"
+GRID        <- alpha(INK, 0.15)
 
-# Imprint categorical palette — 8 hues, theme-independent
+# Imprint palette — 8 hues, theme-independent
 IMPRINT_PALETTE <- c(
-  "#009E73", # 1 — brand green (ALWAYS first series)
+  "#009E73", # 1 — brand green (first series)
   "#C475FD", # 2 — lavender
-  "#4467A3", # 3 — blue (used here for the fitted curve)
+  "#4467A3", # 3 — blue (fitted curve)
   "#BD8233", # 4 — ochre
   "#AE3030", # 5 — matte red
   "#2ABCCD", # 6 — cyan
@@ -27,40 +25,37 @@ IMPRINT_PALETTE <- c(
   "#99B314"  # 8 — lime
 )
 
-# --- Data -----------------------------------------------------------------
-# Nitrogen fertilizer applied to a corn field vs. resulting yield — a classic
-# diminishing-returns relationship: yield climbs with more nitrogen, then
-# plateaus and declines once over-fertilization sets in (quadratic pattern).
-n <- 120
-fertilizer_kg_ha <- runif(n, min = 0, max = 300)
-noise <- rnorm(n, mean = 0, sd = 0.8)
-corn_yield_t_ha <- -0.00018 * fertilizer_kg_ha^2 +
-  0.075 * fertilizer_kg_ha +
-  2.5 +
-  noise
+# Columns: set these to your table's column names
+FERTILIZER <- "Nitrogen Fertilizer (kg/ha)"  # role: x
+YIELD      <- "Corn Yield (t/ha)"            # role: y
 
+# Data: replace this block with your own table, for example df <- read.csv("yield.csv", check.names = FALSE)
+# Nitrogen applied to a corn field vs. resulting yield: diminishing returns,
+# yield climbs, plateaus and declines under over-fertilization.
+set.seed(42)
+n <- 120
+fertilizer <- runif(n, min = 0, max = 300)
+noise <- rnorm(n, mean = 0, sd = 0.8)
 df <- tibble::tibble(
-  fertilizer_kg_ha = fertilizer_kg_ha,
-  corn_yield_t_ha   = corn_yield_t_ha
+  !!FERTILIZER := fertilizer,
+  !!YIELD      := -0.00018 * fertilizer^2 + 0.075 * fertilizer + 2.5 + noise
 )
 
-# Fit the degree-2 polynomial to report R² and the equation coefficients
-poly_fit <- lm(corn_yield_t_ha ~ poly(fertilizer_kg_ha, 2, raw = TRUE), data = df)
-r_squared <- summary(poly_fit)$r.squared
+# Plot: reads only df and the constants above
+# Degree-2 fit for the reported R² and equation
+poly_fit <- lm(df[[YIELD]] ~ poly(df[[FERTILIZER]], 2, raw = TRUE))
 coefs <- coef(poly_fit)
-
 annotation_label <- paste0(
   sprintf("y = %.5fx² + %.3fx + %.2f", coefs[3], coefs[2], coefs[1]),
   "\n",
-  sprintf("R² = %.3f", r_squared)
+  sprintf("R² = %.3f", summary(poly_fit)$r.squared)
 )
-ann_x <- min(df$fertilizer_kg_ha) + 0.03 * diff(range(df$fertilizer_kg_ha))
-ann_y <- max(df$corn_yield_t_ha) - 0.02 * diff(range(df$corn_yield_t_ha))
+ann_x <- min(df[[FERTILIZER]]) + 0.03 * diff(range(df[[FERTILIZER]]))
+ann_y <- max(df[[YIELD]]) - 0.02 * diff(range(df[[YIELD]]))
 
-# --- Plot -------------------------------------------------------------------
 title_text <- "Corn Yield vs. Nitrogen Fertilizer · scatter-regression-polynomial · r · ggplot2 · anyplot.ai"
 
-p <- ggplot(df, aes(x = fertilizer_kg_ha, y = corn_yield_t_ha)) +
+p <- ggplot(df, aes(x = .data[[FERTILIZER]], y = .data[[YIELD]])) +
   geom_smooth(
     method = "lm",
     formula = y ~ poly(x, 2, raw = TRUE),
@@ -79,16 +74,12 @@ p <- ggplot(df, aes(x = fertilizer_kg_ha, y = corn_yield_t_ha)) +
     size = 3.2, lineheight = 1.15,
     color = INK
   ) +
-  labs(
-    title = title_text,
-    x = "Nitrogen Fertilizer (kg/ha)",
-    y = "Corn Yield (t/ha)"
-  ) +
+  labs(title = title_text, x = FERTILIZER, y = YIELD) +
   theme_minimal(base_size = 8) +
   theme(
     plot.background   = element_rect(fill = PAGE_BG, color = PAGE_BG),
     panel.background  = element_rect(fill = PAGE_BG, color = NA),
-    panel.grid.major  = element_line(color = INK_SOFT, linewidth = 0.15),
+    panel.grid.major  = element_line(color = GRID, linewidth = 0.3),
     panel.grid.minor  = element_blank(),
     panel.border      = element_blank(),
     axis.title        = element_text(color = INK, size = 10),
@@ -99,7 +90,7 @@ p <- ggplot(df, aes(x = fertilizer_kg_ha, y = corn_yield_t_ha)) +
     plot.margin       = margin(t = 12, r = 20, b = 10, l = 10)
   )
 
-# --- Save -------------------------------------------------------------------
+# Save -------------------------------------------------------------------
 ggsave(
   filename = sprintf("plot-%s.png", THEME),
   plot     = p,
