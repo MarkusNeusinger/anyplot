@@ -63,6 +63,7 @@ p <- ggplot(curves_df, aes(x = t, y = f_t, group = obs_id, color = .data[[SPECIE
   scale_color_manual(values = IMPRINT_PALETTE, name = SPECIES) +
   scale_x_continuous(breaks = c(-pi, -pi / 2, 0, pi / 2, pi),
                       labels = c("-π", "-π/2", "0", "π/2", "π")) +
+  guides(color = guide_legend(override.aes = list(alpha = 1, linewidth = 1))) +
   labs(title = "andrews-curves · r · ggplot2 · anyplot.ai",
        x = "t", y = "f(t)") +
   theme_minimal(base_size = 8) +
