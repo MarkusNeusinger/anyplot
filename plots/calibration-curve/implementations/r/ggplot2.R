@@ -20,29 +20,33 @@ BRAND       <- IMPRINT_PALETTE[1]
 ANYPLOT_NEUTRAL <- INK  # theme-adaptive anchor for the reference (baseline) line
 GRID_COLOR  <- scales::alpha(INK, 0.15)  # faint grid, distinct from the INK/INK_SOFT text tokens
 
-# --- Data -----------------------------------------------------------------
+# Columns: set these to your table's column names
+PRED_PROB  <- "y_prob"  # role: y_prob
+TRUE_LABEL <- "y_true"       # role: y_true
+
+# Data: replace this block with your own table, for example df <- read.csv("predictions.csv", check.names = FALSE)
 # A diagnostic screening model that is systematically underconfident: bagged
 # ensembles (e.g. random forests) average many trees, which pulls predicted
 # probabilities toward the middle relative to the true underlying risk, so
 # observed outcomes end up more extreme than predicted at both ends.
+set.seed(42)
 n_samples <- 4000
 y_prob <- rbeta(n_samples, 2, 2)
-true_logit <- 1.8 * log(y_prob / (1 - y_prob))
-true_risk <- 1 / (1 + exp(-true_logit))
-y_true <- rbinom(n_samples, 1, true_risk)
+true_risk <- 1 / (1 + exp(-1.8 * log(y_prob / (1 - y_prob))))
+df <- tibble::tibble(
+    !!PRED_PROB  := y_prob,
+    !!TRUE_LABEL := rbinom(n_samples, 1, true_risk)
+)
 
-df <- tibble::tibble(y_prob = y_prob, y_true = y_true)
-
-# --- Calibration binning ----------------------------------------------------
+# Plot: reads only df and the constants above (binning first)
 bin_edges <- seq(0, 1, by = 0.1)
-df <- df %>%
-  mutate(bin = cut(y_prob, breaks = bin_edges, include.lowest = TRUE))
-
 calib <- df %>%
-  group_by(bin) %>%
-  summarise(mean_pred = mean(y_prob), frac_pos = mean(y_true), n = n(), .groups = "drop")
+    mutate(bin = cut(.data[[PRED_PROB]], breaks = bin_edges, include.lowest = TRUE)) %>%
+    group_by(bin) %>%
+    summarise(mean_pred = mean(.data[[PRED_PROB]]), frac_pos = mean(.data[[TRUE_LABEL]]),
+              n = n(), .groups = "drop")
 
-brier_score <- mean((df$y_prob - df$y_true)^2)
+brier_score <- mean((df[[PRED_PROB]] - df[[TRUE_LABEL]])^2)
 ece <- sum(calib$n / nrow(df) * abs(calib$frac_pos - calib$mean_pred))
 
 # --- Title (scale fontsize to length, see plot-generator.md) ---------------
@@ -55,7 +59,6 @@ square_baseline_chars <- 67 * 6 / 8
 title_fontsize <- round(12 * min(1, square_baseline_chars / nchar(plot_title)))
 title_fontsize <- max(title_fontsize, 8)
 
-# --- Plot -------------------------------------------------------------------
 p <- ggplot(calib, aes(x = mean_pred, y = frac_pos)) +
   geom_abline(intercept = 0, slope = 1, linetype = "dashed",
               linewidth = 0.7, color = ANYPLOT_NEUTRAL, alpha = 0.5) +
@@ -63,7 +66,7 @@ p <- ggplot(calib, aes(x = mean_pred, y = frac_pos)) +
   geom_point(aes(size = n), color = BRAND, alpha = 0.9) +
   scale_x_continuous(limits = c(0, 1), breaks = seq(0, 1, 0.2), labels = scales::percent) +
   scale_y_continuous(limits = c(0, 1), breaks = seq(0, 1, 0.2), labels = scales::percent) +
-  scale_size_continuous(range = c(3, 11), name = "Samples per bin") +
+  scale_size_continuous(range = c(4, 11), name = "Samples per bin") +
   labs(
     title = plot_title,
     subtitle = plot_subtitle,
