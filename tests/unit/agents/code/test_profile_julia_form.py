@@ -521,8 +521,10 @@ class TestInterfaceFailures:
     def test_rebinding_on_every_if_else_branch_passes_while_partial_rebind_fails(self) -> None:
         block = "\n# Data\nfactor = 2.0\n" + BLOCK.split("\n", 2)[2]
         ok_extra = textwrap.dedent("""\
-            if nrow(df) > 4
+            if nrow(df) > 8
                 factor = 1.5
+            elseif nrow(df) > 4
+                factor = 1.25
             else
                 factor = 1.0
             end
@@ -530,13 +532,77 @@ class TestInterfaceFailures:
         """)
         assert by_class(check_jl(jl_source(block=block, extra=ok_extra)), "interface") == []
 
-        partial_extra = textwrap.dedent("""\
-            if nrow(df) > 4
+        no_else_extra = textwrap.dedent("""\
+            if nrow(df) > 8
                 factor = 1.5
+            elseif nrow(df) > 4
+                factor = 1.25
             end
             used = factor * 2
         """)
-        assert by_class(check_jl(jl_source(block=block, extra=partial_extra)), "interface")
+        assert by_class(check_jl(jl_source(block=block, extra=no_else_extra)), "interface")
+
+        partial_else_extra = textwrap.dedent("""\
+            if nrow(df) > 4
+                factor = 1.5
+            else
+                other = 1.0
+            end
+            used = factor * 2
+        """)
+        assert by_class(check_jl(jl_source(block=block, extra=partial_else_extra)), "interface")
+
+        elseif_else_read_extra = textwrap.dedent("""\
+            if nrow(df) > 8
+                used = 1.0
+            elseif nrow(df) > 4
+                used = 2.0
+            else
+                used = factor
+            end
+        """)
+        assert by_class(check_jl(jl_source(block=block, extra=elseif_else_read_extra)), "interface")
+
+    def test_global_accumulation_after_module_rebinding_passes_interface(self) -> None:
+        block = "\n# Data\ntotal = 100.0\n" + BLOCK.split("\n", 2)[2]
+        ok_extra = textwrap.dedent("""\
+            total = 0.0
+            for item in df[!, SALES]
+                global total += item
+            end
+            function read_total()
+                global total
+                return total
+            end
+            shown_total = read_total()
+        """)
+        assert by_class(check_jl(jl_source(block=block, extra=ok_extra)), "interface") == []
+
+        unrebound_global_extra = textwrap.dedent("""\
+            let total = 0.0
+                function leak_total()
+                    global total
+                    return total
+                end
+            end
+        """)
+        assert by_class(check_jl(jl_source(block=block, extra=unrebound_global_extra)), "interface")
+
+    def test_function_parameter_defaults_where_params_and_anonymous_defaults(self) -> None:
+        block = "\n# Data\nvals = [1.0, 2.0]\nT = Float64\nS = Float32\n" + BLOCK.split("\n", 2)[2]
+        ok_extra = textwrap.dedent("""\
+            function compute_top(vals; top = maximum(vals), padded = top * 1.1)
+                return padded
+            end
+            short_top(vals, top = maximum(vals)) = top
+            function alloc_like(xs::Vector{T}, fill_val::S = zero(T)) where {T, Number >: S}
+                return fill(fill_val, length(xs))
+            end
+        """)
+        assert by_class(check_jl(jl_source(block=block, extra=ok_extra)), "interface") == []
+
+        anon_leak = "mapper = function(x = vals)\n    return x\nend\n"
+        assert by_class(check_jl(jl_source(block=block, extra=anon_leak)), "interface")
 
     @pytest.mark.parametrize(
         "extra",
@@ -553,7 +619,14 @@ class TestInterfaceFailures:
 
     def test_parameter_shadowing_and_network_nodes_interface_rules(self) -> None:
         block = "\n# Data\nfactor = 2.0\n" + BLOCK.split("\n", 2)[2]
-        shadow_extra = "fn(factor) = factor + 1\nf2 = factor -> factor * 2\n"
+        shadow_extra = textwrap.dedent("""\
+            fn(factor) = factor + 1
+            f2 = factor -> factor * 2
+            comp_shadow = [factor * 2 for factor in df[!, SALES]]
+            do_shadow = map(df[!, SALES]) do factor
+                factor * 2
+            end
+        """)
         assert by_class(check_jl(jl_source(block=block, extra=shadow_extra)), "interface") == []
 
         net_block = "\n# Data\nnodes = DataFrame(id = [1, 2])\n" + BLOCK.split("\n", 2)[2]

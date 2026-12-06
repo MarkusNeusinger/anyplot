@@ -507,7 +507,7 @@ def _target_ident_ids(src: Source, target: Node) -> set[int]:
             ids.add(cur.id)
         elif cur.type == "typed_expression":
             named = jl_named(cur)
-            if named:
+            if named and not src.text(cur).startswith("::"):
                 stack.append(named[0])
         elif cur.type in ("open_tuple", "tuple_expression"):
             for item in jl_named(cur):
@@ -530,7 +530,7 @@ def _target_names(src: Source, target: Node) -> list[str]:
             names.append(src.text(cur))
         elif cur.type == "typed_expression":
             named = jl_named(cur)
-            if named:
+            if named and not src.text(cur).startswith("::"):
                 stack.append(named[0])
         elif cur.type in ("open_tuple", "tuple_expression"):
             for item in reversed(jl_named(cur)):
@@ -1431,55 +1431,90 @@ def _function_local_names(src: Source, body: Node) -> tuple[set[str], set[str]]:
     return locals_set - globals_set, globals_set
 
 
-def _function_defaults(src: Source, fn_node: Node) -> list[Node]:
-    """Default value nodes of parameters in `function_definition` or short `f(x = d) = ...`."""
-    defaults: list[Node] = []
+def _where_type_params(src: Source, where_node: Node) -> set[str]:
+    """Type-parameter names bound by a `where T` or `where {T, Lo <: S <: Hi}` clause."""
+    named = jl_named(where_node)
+    if len(named) < 2:
+        return set()
+    rhs = jl_unwrap(named[1])
+    items = jl_named(rhs) if rhs.type == "curly_expression" else [rhs]
+    params: set[str] = set()
+    for raw in items:
+        item = jl_unwrap(raw)
+        if item.type == "identifier":
+            params.add(src.text(item))
+        elif item.type == "binary_expression":
+            parts = _binary_parts(src, item)
+            if parts is not None and parts[1] in ("<:", ">:"):
+                lhs = jl_unwrap(parts[0])
+                if lhs.type == "identifier":
+                    params.add(src.text(lhs))
+                elif lhs.type == "binary_expression":
+                    inner = _binary_parts(src, lhs)
+                    if inner is not None and inner[1] == "<:":
+                        mid = jl_unwrap(inner[2])
+                        if mid.type == "identifier":
+                            params.add(src.text(mid))
+    return params
+
+
+def _function_signature_info(src: Source, fn_node: Node) -> tuple[set[str], list[tuple[Node, frozenset[str]]]]:
+    """`(where_type_params, [(default_node, prior_param_names), ...])` for named, short, or anonymous functions."""
+    where_params: set[str] = set()
     arg_list: Node | None = None
+    head: Node | None = None
     if fn_node.type == "function_definition":
         sig = next((c for c in fn_node.named_children if c.type == "signature"), None)
         head = jl_named(sig)[0] if sig is not None and jl_named(sig) else None
-        while head is not None and head.type in ("where_expression", "typed_expression"):
-            inner = jl_named(head)
-            head = inner[0] if inner else None
-        if head is not None and head.type == "call_expression":
-            arg_list = next((c for c in head.children if c.type == "argument_list"), None)
     elif fn_node.type in JL_ASSIGNMENTS:
         asg = jl_assignment(src, fn_node)
         if asg is not None and asg.function:
             head = jl_unwrap(asg.target)
-            while head.type in ("where_expression", "typed_expression"):
-                inner = jl_named(head)
-                if not inner:
-                    break
-                head = inner[0]
-            if head.type == "call_expression":
-                arg_list = next((c for c in head.children if c.type == "argument_list"), None)
+    while head is not None and head.type in ("where_expression", "typed_expression"):
+        if head.type == "where_expression":
+            where_params |= _where_type_params(src, head)
+        inner = jl_named(head)
+        head = inner[0] if inner else None
+    if head is not None:
+        if head.type == "call_expression":
+            arg_list = next((c for c in head.children if c.type == "argument_list"), None)
+        elif head.type == "argument_list":
+            arg_list = head
+    defaults: list[tuple[Node, frozenset[str]]] = []
     if arg_list is not None:
+        seen_params: set[str] = set(where_params)
         for child in jl_named(arg_list):
             if child.type == "assignment":
                 named = jl_named(child)
                 if len(named) >= 2:
-                    defaults.append(named[-1])
-    return defaults
+                    defaults.append((named[-1], frozenset(seen_params)))
+                    seen_params.update(_target_names(src, named[0]))
+            else:
+                seen_params.update(_target_names(src, child))
+    return where_params, defaults
 
 
-def _free_lookups(src: Source, root: Node, bound: frozenset[str] = frozenset()) -> Iterator[tuple[str, Node]]:
-    """`(name, node)` of identifier lookups in `root` not shadowed by `bound` or enclosing Julia local scopes."""
-    stack: list[tuple[Node, Node | None, str | None, frozenset[str]]] = [(root, root.parent, None, bound)]
+def _free_lookups(
+    src: Source, root: Node, module_bound: frozenset[str] = frozenset(), local_bound: frozenset[str] = frozenset()
+) -> Iterator[tuple[str, Node]]:
+    """`(name, node)` of identifier lookups in `root` not bound by `module_bound` or `local_bound`."""
+    stack: list[tuple[Node, Node | None, str | None, frozenset[str], frozenset[str]]] = [
+        (root, root.parent, None, module_bound, local_bound)
+    ]
     while stack:
-        node, parent, field, current = stack.pop()
+        node, parent, field, mod_b, loc_b = stack.pop()
         kind = node.type
 
         if kind == "function_definition":
             params = {name for name, _ in jl_parameters(src, node)}
-            defaults = _function_defaults(src, node)
+            where_params, defaults = _function_signature_info(src, node)
             body = next((c for c in node.named_children if c.type == "block"), None)
-            for default in defaults:
-                yield from _free_lookups(src, default, current)
+            for default, prior_params in defaults:
+                yield from _free_lookups(src, default, mod_b, loc_b | prior_params)
             if body is not None:
                 fn_locals, fn_globals = _function_local_names(src, body)
-                inner_bound = (current - fn_globals) | params | fn_locals
-                yield from _scan_sequence(src, jl_named(body), frozenset(inner_bound), local_scope=True)
+                inner_local = frozenset((loc_b | params | where_params | fn_locals) - fn_globals)
+                yield from _scan_sequence(src, jl_named(body), mod_b, inner_local, local_scope=True)
             continue
 
         if kind in JL_ASSIGNMENTS:
@@ -1487,11 +1522,12 @@ def _free_lookups(src: Source, root: Node, bound: frozenset[str] = frozenset()) 
                 asg = jl_assignment(src, node)
                 if asg is not None and asg.function:
                     params = {name for name, _ in jl_parameters(src, node)}
-                    for default in _function_defaults(src, node):
-                        yield from _free_loads_expr_list(src, [default], current)
+                    where_params, defaults = _function_signature_info(src, node)
+                    for default, prior_params in defaults:
+                        yield from _free_lookups(src, default, mod_b, loc_b | prior_params)
                     fn_locals, fn_globals = _function_local_names(src, asg.value)
-                    inner_bound = (current - fn_globals) | params | fn_locals
-                    yield from _free_lookups(src, asg.value, frozenset(inner_bound))
+                    inner_local = frozenset((loc_b | params | where_params | fn_locals) - fn_globals)
+                    yield from _free_lookups(src, asg.value, mod_b, inner_local)
                     continue
 
         if kind == "arrow_function_expression":
@@ -1500,34 +1536,34 @@ def _free_lookups(src: Source, root: Node, bound: frozenset[str] = frozenset()) 
             if len(named) >= 2:
                 body = named[-1]
                 fn_locals, fn_globals = _function_local_names(src, body)
-                inner_bound = (current - fn_globals) | params | fn_locals
-                yield from _free_lookups(src, body, frozenset(inner_bound))
+                inner_local = frozenset((loc_b | params | fn_locals) - fn_globals)
+                yield from _free_lookups(src, body, mod_b, inner_local)
             continue
 
         if kind == "do_clause":
             params = {name for name, _ in jl_parameters(src, node)}
             body = next((c for c in node.named_children if c.type == "block"), None)
             if body is not None:
-                yield from _scan_sequence(src, jl_named(body), current | frozenset(params), local_scope=True)
+                yield from _scan_sequence(src, jl_named(body), mod_b, loc_b | frozenset(params), local_scope=True)
             continue
 
         if kind in ("comprehension_expression", "generator"):
             named = jl_named(node)
             if named:
-                inner_bound = current
+                inner_local = loc_b
                 for clause in named[1:]:
                     if clause.type == "for_clause":
                         for fb in jl_named(clause):
                             if fb.type == "for_binding":
                                 fb_named = jl_named(fb)
                                 if len(fb_named) >= 2:
-                                    yield from _free_lookups(src, fb_named[-1], inner_bound)
-                                    inner_bound = inner_bound | frozenset(_target_names(src, fb_named[0]))
+                                    yield from _free_lookups(src, fb_named[-1], mod_b, inner_local)
+                                    inner_local = inner_local | frozenset(_target_names(src, fb_named[0]))
                     elif clause.type == "if_clause":
                         conds = jl_named(clause)
                         if conds:
-                            yield from _free_lookups(src, conds[0], inner_bound)
-                yield from _free_lookups(src, named[0], inner_bound)
+                            yield from _free_lookups(src, conds[0], mod_b, inner_local)
+                yield from _free_lookups(src, named[0], mod_b, inner_local)
             continue
 
         if kind in (
@@ -1538,91 +1574,94 @@ def _free_lookups(src: Source, root: Node, bound: frozenset[str] = frozenset()) 
             "compound_statement",
             "try_statement",
         ):
-            yield from _step_reads(src, node, current, local_scope=True)
+            yield from _step_reads(src, node, mod_b, loc_b, local_scope=True)
             continue
 
         if kind == "identifier":
             if jl_is_lookup(src, Visit(node, parent, field)):
                 ident = src.text(node)
-                if ident not in current:
+                if ident not in mod_b and ident not in loc_b:
                     yield ident, node
             continue
 
         children = node.children
         for index in reversed(range(len(children))):
-            stack.append((children[index], node, node.field_name_for_child(index), current))
-
-
-def _free_loads_expr_list(src: Source, exprs: Sequence[Node], bound: frozenset[str]) -> Iterator[tuple[str, Node]]:
-    for expr in exprs:
-        yield from _free_lookups(src, expr, bound)
+            stack.append((children[index], node, node.field_name_for_child(index), mod_b, loc_b))
 
 
 def _scan_sequence(
-    src: Source, stmts: Sequence[Node], bound: frozenset[str], *, local_scope: bool
+    src: Source, stmts: Sequence[Node], module_bound: frozenset[str], local_bound: frozenset[str], *, local_scope: bool
 ) -> Iterator[tuple[str, Node]]:
-    current = bound
+    cur_mod, cur_loc = module_bound, local_bound
     for stmt in stmts:
-        yield from _step_reads(src, stmt, current, local_scope=local_scope)
-        current = _advance_bound(src, stmt, current, local_scope=local_scope)
+        yield from _step_reads(src, stmt, cur_mod, cur_loc, local_scope=local_scope)
+        cur_mod, cur_loc = _advance_bound(src, stmt, cur_mod, cur_loc, local_scope=local_scope)
 
 
 def _step_reads(
-    src: Source, stmt: Node, bound: frozenset[str], *, local_scope: bool = False
+    src: Source, stmt: Node, module_bound: frozenset[str], local_bound: frozenset[str], *, local_scope: bool = False
 ) -> Iterator[tuple[str, Node]]:
     kind = stmt.type
-    if kind in ("if_statement", "elseif_clause"):
+    if kind == "if_statement":
         cond = stmt.child_by_field_name("condition")
         body = next((c for c in jl_named(stmt) if c.type == "block"), None)
-        alt = stmt.child_by_field_name("alternative")
+        alts = [c for c in jl_named(stmt) if c.type in ("elseif_clause", "else_clause")]
         if cond is not None:
-            yield from _free_lookups(src, cond, bound)
+            yield from _free_lookups(src, cond, module_bound, local_bound)
         if body is not None:
-            yield from _scan_sequence(src, jl_named(body), bound, local_scope=local_scope)
-        if alt is not None:
-            yield from _step_reads(src, alt, bound, local_scope=local_scope)
+            yield from _scan_sequence(src, jl_named(body), module_bound, local_bound, local_scope=local_scope)
+        for alt in alts:
+            yield from _step_reads(src, alt, module_bound, local_bound, local_scope=local_scope)
+        return
+    if kind == "elseif_clause":
+        cond = stmt.child_by_field_name("condition")
+        body = next((c for c in jl_named(stmt) if c.type == "block"), None)
+        if cond is not None:
+            yield from _free_lookups(src, cond, module_bound, local_bound)
+        if body is not None:
+            yield from _scan_sequence(src, jl_named(body), module_bound, local_bound, local_scope=local_scope)
         return
     if kind == "else_clause":
         body = next((c for c in jl_named(stmt) if c.type == "block"), None)
         if body is not None:
-            yield from _scan_sequence(src, jl_named(body), bound, local_scope=local_scope)
+            yield from _scan_sequence(src, jl_named(body), module_bound, local_bound, local_scope=local_scope)
         return
     if kind == "for_statement":
-        inner = bound
+        inner_loc = local_bound
         for child in jl_named(stmt):
             if child.type == "for_binding":
                 fb_named = jl_named(child)
                 if len(fb_named) >= 2:
-                    yield from _free_lookups(src, fb_named[-1], inner)
-                    inner = inner | frozenset(_target_names(src, fb_named[0]))
+                    yield from _free_lookups(src, fb_named[-1], module_bound, inner_loc)
+                    inner_loc = inner_loc | frozenset(_target_names(src, fb_named[0]))
             elif child.type == "block":
-                yield from _scan_sequence(src, jl_named(child), inner, local_scope=True)
+                yield from _scan_sequence(src, jl_named(child), module_bound, inner_loc, local_scope=True)
         return
     if kind == "while_statement":
         cond = stmt.child_by_field_name("condition")
         body = next((c for c in jl_named(stmt) if c.type == "block"), None)
         if cond is not None:
-            yield from _free_lookups(src, cond, bound)
+            yield from _free_lookups(src, cond, module_bound, local_bound)
         if body is not None:
-            yield from _scan_sequence(src, jl_named(body), bound, local_scope=True)
+            yield from _scan_sequence(src, jl_named(body), module_bound, local_bound, local_scope=True)
         return
     if kind == "let_statement":
-        inner = bound
+        inner_loc = local_bound
         for child in jl_named(stmt):
             if child.type == "assignment":
                 asg = jl_assignment(src, child)
                 if asg is not None:
-                    yield from _free_lookups(src, asg.value, inner)
-                    inner = inner | frozenset(asg.names)
+                    yield from _free_lookups(src, asg.value, module_bound, inner_loc)
+                    inner_loc = inner_loc | frozenset(asg.names)
             elif child.type == "identifier":
-                inner = inner | {src.text(child)}
+                inner_loc = inner_loc | {src.text(child)}
             elif child.type == "block":
-                yield from _scan_sequence(src, jl_named(child), inner, local_scope=True)
+                yield from _scan_sequence(src, jl_named(child), module_bound, inner_loc, local_scope=True)
         return
     if kind == "try_statement":
         for child in jl_named(stmt):
             if child.type == "block":
-                yield from _scan_sequence(src, jl_named(child), bound, local_scope=True)
+                yield from _scan_sequence(src, jl_named(child), module_bound, local_bound, local_scope=True)
             elif child.type == "catch_clause":
                 cnamed = jl_named(child)
                 catch_var = (
@@ -1630,59 +1669,76 @@ def _step_reads(
                 )
                 cbody = next((c for c in cnamed if c.type == "block"), None)
                 if cbody is not None:
-                    yield from _scan_sequence(src, jl_named(cbody), bound | catch_var, local_scope=True)
+                    yield from _scan_sequence(
+                        src, jl_named(cbody), module_bound, local_bound | catch_var, local_scope=True
+                    )
             elif child.type == "finally_clause":
                 fbody = next((c for c in jl_named(child) if c.type == "block"), None)
                 if fbody is not None:
-                    yield from _scan_sequence(src, jl_named(fbody), bound, local_scope=True)
+                    yield from _scan_sequence(src, jl_named(fbody), module_bound, local_bound, local_scope=True)
         return
     if kind in ("compound_statement", "block"):
         inner_stmts = jl_named(stmt)
         if len(inner_stmts) == 1 and inner_stmts[0].type == "block":
             inner_stmts = jl_named(inner_stmts[0])
-        yield from _scan_sequence(src, inner_stmts, bound, local_scope=local_scope)
+        yield from _scan_sequence(src, inner_stmts, module_bound, local_bound, local_scope=local_scope)
         return
 
     inner_stmt = _unwrap_binding_stmt(stmt)
     asg = jl_assignment(src, inner_stmt)
     if asg is not None and not asg.function:
         if stmt.type == "global_statement" and local_scope:
-            unshadowed = bound - frozenset(asg.names)
-            yield from _free_lookups(src, asg.value, unshadowed)
+            unshadowed_loc = local_bound - frozenset(asg.names)
+            yield from _free_lookups(src, asg.value, module_bound, unshadowed_loc)
             if asg.mutation or inner_stmt.type == "compound_assignment_expression":
-                yield from _free_lookups(src, asg.target, unshadowed)
+                yield from _free_lookups(src, asg.target, module_bound, unshadowed_loc)
             return
-        yield from _free_lookups(src, asg.value, bound)
+        yield from _free_lookups(src, asg.value, module_bound, local_bound)
         if asg.mutation or inner_stmt.type == "compound_assignment_expression":
-            yield from _free_lookups(src, asg.target, bound)
+            yield from _free_lookups(src, asg.target, module_bound, local_bound)
         return
-    yield from _free_lookups(src, stmt, bound)
+    yield from _free_lookups(src, stmt, module_bound, local_bound)
 
 
-def _advance_bound(src: Source, stmt: Node, bound: frozenset[str], *, local_scope: bool) -> frozenset[str]:
+def _advance_bound(
+    src: Source, stmt: Node, module_bound: frozenset[str], local_bound: frozenset[str], *, local_scope: bool
+) -> tuple[frozenset[str], frozenset[str]]:
     kind = stmt.type
-    if kind in ("if_statement", "elseif_clause"):
+    if kind == "if_statement":
         body = next((c for c in jl_named(stmt) if c.type == "block"), None)
-        alt = stmt.child_by_field_name("alternative")
-        if body is not None and alt is not None:
-            cons_bound = _advance_bound(src, body, bound, local_scope=local_scope)
-            alt_bound = _advance_bound(src, alt, bound, local_scope=local_scope)
-            return cons_bound & alt_bound
-        return bound
+        alts = [c for c in jl_named(stmt) if c.type in ("elseif_clause", "else_clause")]
+        if body is not None and alts and alts[-1].type == "else_clause":
+            branch_blocks: list[Node] = [body]
+            for alt in alts:
+                alt_body = next((c for c in jl_named(alt) if c.type == "block"), None)
+                if alt_body is None:
+                    return module_bound, local_bound
+                branch_blocks.append(alt_body)
+            outcomes = [
+                _advance_bound(src, blk, module_bound, local_bound, local_scope=local_scope) for blk in branch_blocks
+            ]
+            mod_inter = frozenset.intersection(*(m for m, _ in outcomes))
+            loc_inter = frozenset.intersection(*(loc for _, loc in outcomes))
+            return mod_inter, loc_inter
+        return module_bound, local_bound
     if kind == "else_clause":
         body = next((c for c in jl_named(stmt) if c.type == "block"), None)
-        return _advance_bound(src, body, bound, local_scope=local_scope) if body is not None else bound
+        return (
+            _advance_bound(src, body, module_bound, local_bound, local_scope=local_scope)
+            if body is not None
+            else (module_bound, local_bound)
+        )
     if kind in ("for_statement", "while_statement", "let_statement", "try_statement"):
-        return bound
+        return module_bound, local_bound
     if kind in ("compound_statement", "block"):
         inner_stmts = jl_named(stmt)
         if len(inner_stmts) == 1 and inner_stmts[0].type == "block":
             inner_stmts = jl_named(inner_stmts[0])
-        current = bound
+        cur_mod, cur_loc = module_bound, local_bound
         for child in inner_stmts:
-            current = _advance_bound(src, child, current, local_scope=local_scope)
-        return current
-    if kind == "local_statement" and local_scope:
+            cur_mod, cur_loc = _advance_bound(src, child, cur_mod, cur_loc, local_scope=local_scope)
+        return cur_mod, cur_loc
+    if kind == "local_statement":
         added: set[str] = set()
         for child in jl_named(stmt):
             if child.type == "identifier":
@@ -1691,33 +1747,43 @@ def _advance_bound(src: Source, stmt: Node, bound: frozenset[str], *, local_scop
                 asg = jl_assignment(src, child)
                 if asg is not None and not asg.mutation:
                     added.update(asg.names)
-        return bound | frozenset(added)
-    if kind == "global_statement" and local_scope:
-        # Inside a local scope, `global x = v` rebinds the outer variable only if not mutating.
-        inner = _unwrap_binding_stmt(stmt)
-        asg = jl_assignment(src, inner)
-        if asg is not None and not asg.mutation and inner.type == "assignment":
-            return bound | frozenset(asg.names)
-        return bound - frozenset(src.text(c) for c in jl_named(stmt) if c.type == "identifier")
+        return module_bound, local_bound | frozenset(added)
+    if kind == "global_statement":
+        declared: set[str] = set()
+        assigned: set[str] = set()
+        for child in jl_named(stmt):
+            if child.type == "identifier":
+                declared.add(src.text(child))
+            elif child.type in JL_ASSIGNMENTS:
+                asg = jl_assignment(src, child)
+                if asg is not None:
+                    declared.update(asg.names)
+                    if not asg.mutation and child.type == "assignment":
+                        assigned.update(asg.names)
+        return module_bound | frozenset(assigned), local_bound - frozenset(declared)
 
     inner = _unwrap_binding_stmt(stmt)
     if inner.type == "function_definition":
         fname = _defined_head_name(src, inner)
-        return (bound | {fname}) if fname is not None else bound
+        if fname is None:
+            return module_bound, local_bound
+        return (module_bound, local_bound | {fname}) if local_scope else (module_bound | {fname}, local_bound)
     asg = jl_assignment(src, inner)
     if asg is not None and not asg.mutation and inner.type == "assignment":
-        return bound | frozenset(asg.names)
-    return bound
+        added_names = frozenset(asg.names)
+        return (module_bound, local_bound | added_names) if local_scope else (module_bound | added_names, local_bound)
+    return module_bound, local_bound
 
 
 def _reads_before_rebinding(src: Source, stmts: Sequence[Node], names: set[str]) -> dict[str, int]:
     hits: dict[str, int] = {}
-    bound: frozenset[str] = frozenset()
+    mod_b: frozenset[str] = frozenset()
+    loc_b: frozenset[str] = frozenset()
     for stmt in stmts:
-        for name, node in _step_reads(src, stmt, bound, local_scope=False):
+        for name, node in _step_reads(src, stmt, mod_b, loc_b, local_scope=False):
             if name in names and name not in hits:
                 hits[name] = first_line(node)
-        bound = _advance_bound(src, stmt, bound, local_scope=False)
+        mod_b, loc_b = _advance_bound(src, stmt, mod_b, loc_b, local_scope=False)
     return hits
 
 
