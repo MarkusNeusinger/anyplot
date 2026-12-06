@@ -12,143 +12,124 @@ preview_url_light: https://storage.googleapis.com/anyplot-images/plots/line-load
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/line-load-duration/r/ggplot2/plot-dark.png
 preview_html_light: null
 preview_html_dark: null
-quality_score: 93
+quality_score: 79
 review:
   strengths:
-  - 'Strong semantic color mapping using Imprint palette: green for base load (stable,
-    always-on), ochre for intermediate, and matte red for peak demand — highly readable
-    domain encoding'
-  - 'All spec features implemented: three filled load regions, dashed capacity threshold
-    lines with labels, direct region annotations, and annual energy (6.23 TWh) text
-    annotation'
-  - 'Theme-adaptive chrome is fully correct: INK and INK_SOFT tokens flow through
-    all non-data text and axis elements, rendering correctly in both light and dark
-    themes'
-  - Dynamic title font size formula (max(7, round(12 * 67 / nchar(title_str)))) correctly
-    handles the long mandated title without overflow
-  - 'Clean ggplot2 idiom: stacked geom_ribbon layers with pmin/pmax boundary clipping,
-    no fake interactivity, proper linewidth= usage for modern ggplot2'
+  - Ribbons bounded with pmin() inside aes() split the area under one curve into base,
+    intermediate and peak regions directly from the data
+  - Theme tokens thread through every text and line element; fill colors identical
+    in both renders
+  - Load ticks every 200 MW from zero and a full-year duration axis make values and
+    the area easy to read
+  - Annual energy 6.23 TWh is computed from the data and matches the area under the
+    curve
   weaknesses:
-  - Peak Load region is a very narrow sliver (~200-400 hours) and the red fill is
-    barely visible at full scale; consider increasing the peak visual prominence,
-    e.g. slightly higher alpha for peak ribbon or a stronger fill color
-  - 'LM-02: The implementation uses standard geom_ribbon/geom_line/annotate stack
-    — no ggplot2-distinctive features like stat_*, coord_*, or scale_* extensions
-    beyond scale_x/y_continuous; using stat_function or a custom stat would raise
-    the library-mastery ceiling'
-  - 'DE-01: The plot is functional and well-structured but leans on standard fill
-    + annotation patterns without additional polish (e.g. no custom font face hierarchy,
-    no subtle inner glow or gradient effect on the ribbons)'
+  - 'VQ-02 (both): the curve runs through the word ''Intermediate'' and through ''Peak''
+    of the ''Peak Load'' label → labels fully clear of the curve. Likely cause: annotate
+    y = BASE_CAP + (INT_CAP - BASE_CAP) * 0.35 at int_x_mid and peak_x_mid = max(peak_hours
+    / 2, 300) placing both labels on the curve.'
+  - 'VQ-05 (both): ''Peak Load'' starts left of the y-axis line and spills out of
+    the panel → keep it inside the panel. Likely cause: hjust = 0.5 at x = 300 hours
+    with a label wider than 600 hours.'
+  - 'VQ-07 (both): the three load tiers are ordered categories (base < intermediate
+    < peak) drawn in three unrelated categorical hues #009E73/#BD8233/#AE3030 → ordered
+    steps of one Imprint ramp (imprint_seq marks stops) in tier order. Likely cause:
+    COL_BASE/COL_INT/COL_PEAK picked from IMPRINT_PALETTE positions 1/4/5.'
+  - 'Suggestion: a ggplot2-specific touch such as scales::breaks_width or stat-driven
+    tier computation could showcase the library further.'
   image_description: |-
     Light render (plot-light.png):
-      Background: Warm off-white #FAF8F1 — correct, no pure white.
-      Chrome: Title "Annual Load Duration Curve · line-load-duration · r · ggplot2 · anyplot.ai" in bold near-black, spanning ~75-80% of canvas width — acceptable for the long mandated title. Y-axis label "Power Demand (MW)" and X-axis label "Hours per Year (sorted by descending load)" in dark INK, both clearly readable. Tick labels in INK_SOFT (#4A4A44), clearly visible. Dashed capacity lines labeled "Intermediate: 900 MW" and "Base: 550 MW" on the right side in INK_MUTED — readable. "Annual Energy / 6.23 TWh" in upper-right open space — readable.
-      Data: Three stacked ribbon fills using Imprint palette with alpha=0.5 — green (#009E73) for Base Load (largest region, rightmost), ochre (#BD8233) for Intermediate Load (central band), matte red (#AE3030) for Peak Load (narrow sliver at left). Black monotonically-decreasing curve line sits atop fills. Region labels "Peak Load", "Intermediate Load", "Base Load" in bold dark INK directly inside each zone.
-      Legibility verdict: PASS — all text readable against light background; no light-on-light issues.
+      Background: warm off-white #FAF8F1.
+      Chrome: bold title 'Annual Load Duration Curve · line-load-duration · r · ggplot2 · anyplot.ai', axis titles in dark ink, load ticks every 200 MW (0-1,200), hour ticks 0-8,760, subtle horizontal grid. All readable.
+      Data: black descending curve over stacked fills - green #009E73 base, ochre #BD8233 intermediate, matte red #AE3030 peak sliver, alpha 0.5. Dashed tier lines labelled 'Base: 550 MW' / 'Intermediate: 900 MW'; 'Annual Energy 6.23 TWh' upper right. The curve runs through 'Intermediate' and through 'Peak' of 'Peak Load', and 'Peak Load' begins left of the y-axis line.
+      Legibility verdict: PASS (labels readable despite the curve crossing them)
 
     Dark render (plot-dark.png):
-      Background: Warm near-black #1A1A17 — correct, no pure black.
-      Chrome: Title in near-white (#F0EFE8), clearly readable against dark background. Both axis labels in near-white INK — readable. Tick labels in INK_SOFT (#B8B7B0, light gray) — readable. Capacity labels in INK_MUTED (#A8A79F, muted gray) — readable in the upper-right dark area. No dark-on-dark failures observed.
-      Data: Same Imprint palette data colors as light render — only perceived appearance changes due to alpha-compositing over the dark background (green appears deeper teal, ochre becomes dark brown, red becomes dark crimson). This is expected alpha-blend behavior, not a palette violation. Curve line renders in near-white (#F0EFE8 via INK token) — clearly visible against all three fill regions. Region labels "Peak Load", "Intermediate Load", "Base Load" in near-white — readable against their respective fills.
-      Legibility verdict: PASS — all text readable against dark background; chrome correctly uses theme-adaptive INK tokens throughout.
+      Background: warm near-black #1A1A17.
+      Chrome: near-white title and axis titles, light grey ticks and tier labels; no dark-on-dark text.
+      Data: same fill hues as light (deeper through alpha), near-white curve crossing the same two labels.
+      Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
-      score: 29
+      score: 25
       max: 30
       items:
       - id: VQ-01
         name: Text Legibility
-        score: 7
+        score: 8
         max: 8
         passed: true
-        comment: 'Title, axis labels, tick labels, and annotations all readable in
-          both themes. Dynamic title sizing (max(7, round(12*67/nchar(title_str))))
-          prevents overflow. Minor: annotation font sizes (3.5-3.8 in mm) are readable
-          at full resolution but could be slightly larger for mobile scaling.'
+        comment: Title ~11 pt, axis titles 10 pt, ticks 8 pt, region labels bold;
+          all readable in both themes
       - id: VQ-02
         name: No Overlap
-        score: 6
+        score: 3
         max: 6
-        passed: true
-        comment: No text overlaps with data or other text. Region labels are well-centered
-          inside their respective zones. Capacity labels on right edge are well-separated
-          from each other.
+        passed: false
+        comment: The curve cuts through 'Intermediate' and through 'Peak' of 'Peak
+          Load' in both renders (defect line)
       - id: VQ-03
         name: Element Visibility
         score: 6
         max: 6
         passed: true
-        comment: Three fill regions clearly distinguishable. Curve line visible in
-          both themes (black in light, near-white in dark). All 8,760 data points
-          resolved cleanly via the smooth ribbon approach.
+        comment: Curve at 0.9 lw in INK, fills at alpha 0.5, dashed tier lines visible
+          in both themes
       - id: VQ-04
         name: Color Accessibility
         score: 2
         max: 2
         passed: true
-        comment: 'Semantic color mapping — green/ochre/red are perceptually distinct.
-          Justified semantic exception: matte red for peak demand (brief, high-intensity),
-          green for base (always-on, stable). CVD-safe per Imprint palette design.'
+        comment: Regions differ in lightness as well as hue and carry direct labels;
+          red/green never the sole signal
       - id: VQ-05
         name: Layout & Canvas
-        score: 4
+        score: 3
         max: 4
-        passed: true
-        comment: Canvas 3200×1800 confirmed (canvas gate passed). L-shaped axis frame,
-          generous margins (t=15, r=20, b=10, l=10 pt). No overflow, no clipping.
-          Annual energy annotation placed in open upper-right space.
+        passed: false
+        comment: '''Peak Load'' starts left of the y-axis line and spills out of the
+          panel (defect line)'
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
         max: 2
         passed: true
-        comment: 'X-axis: ''Hours per Year (sorted by descending load)'' — descriptive
-          with methodology. Y-axis: ''Power Demand (MW)'' — descriptive with units.
-          Title includes optional descriptive prefix per SC-04 format.'
+        comment: '''Power Demand (MW)'' and ''Hours per Year (sorted by descending
+          load)'''
       - id: VQ-07
         name: Palette Compliance
-        score: 2
+        score: 1
         max: 2
-        passed: true
-        comment: 'Base Load = #009E73 (Imprint position 1, brand green, correctly
-          first). Semantic exception for Intermediate (#BD8233, ochre) and Peak (#AE3030,
-          matte red) — justified by domain semantics. Backgrounds #FAF8F1 / #1A1A17
-          correct. Data colors identical between themes (only alpha-composite appearance
-          changes with dark bg).'
+        passed: false
+        comment: 'Backgrounds #FAF8F1/#1A1A17 correct and fills identical in both
+          themes, but the three load tiers (base < intermediate < peak) are ordered
+          categories drawn in three unrelated hues (#009E73, #BD8233, #AE3030) instead
+          of ordered steps of one Imprint ramp (defect line)'
     design_excellence:
-      score: 16
+      score: 9
       max: 20
       items:
       - id: DE-01
         name: Aesthetic Sophistication
-        score: 6
+        score: 5
         max: 8
-        passed: true
-        comment: 'Intentional semantic color hierarchy (green/ochre/red encode load
-          criticality). Professional engineering chart aesthetic with direct annotation
-          (no legend needed). Three-layer ribbon composition creates depth. Minor:
-          the peak sliver is quite narrow and its red fill barely registers at full
-          scale; slightly higher alpha or different visual treatment could improve
-          prominence.'
+        passed: false
+        comment: 'Deliberate typographic hierarchy: bold INK region labels, muted
+          tier labels and energy annotation'
       - id: DE-02
         name: Visual Refinement
-        score: 5
+        score: 2
         max: 6
-        passed: true
-        comment: Top/right spines removed, L-shaped axis frame. X-axis grid disabled
-          (appropriate for time-series style). Y-axis grid uses adjustcolor(INK, alpha=0.12)
-          — very subtle. No legend (region labels used instead). Generous plot margins.
-          Clean engineering aesthetic.
+        passed: false
+        comment: Vertical grid removed, but region labels are placed on the curve;
+          spine and grid baseline only
       - id: DE-03
         name: Data Storytelling
-        score: 5
+        score: 2
         max: 6
-        passed: true
-        comment: Monotonically decreasing curve tells the load distribution story
-          clearly. Three fill regions + dashed threshold lines guide viewer to understand
-          base/intermediate/peak capacity requirements. Annual energy annotation provides
-          the single most important aggregate metric. Direct region labels remove
-          legend lookup burden.
+        passed: false
+        comment: Regions, tier lines, labels and energy annotation are what the Notes
+          prescribe; no further focal point
     spec_compliance:
       score: 15
       max: 15
@@ -158,34 +139,28 @@ review:
         score: 5
         max: 5
         passed: true
-        comment: 'Load duration curve: monotonically decreasing line over 8,760 sorted
-          hours. Correctly implements the fundamental tool for power system planning.'
+        comment: Monotonically decreasing load duration curve over 8,760 ranked hours
       - id: SC-02
         name: Required Features
         score: 4
         max: 4
         passed: true
-        comment: 'All four spec requirements met: (1) distinct fill regions for base/intermediate/peak;
-          (2) horizontal dashed lines for base (550 MW) and intermediate (900 MW)
-          capacity tiers; (3) region labels directly annotated; (4) total annual energy
-          (6.23 TWh) as text annotation.'
+        comment: Three filled regions, dashed labelled tier lines, direct region labels,
+          total energy annotation
       - id: SC-03
         name: Data Mapping
         score: 3
         max: 3
         passed: true
-        comment: 'X: hour index 0-8759 (rank-ordered). Y: load_mw sorted descending.
-          Full 8,760 data points. Axes show complete data range with sensible tick
-          marks.'
+        comment: Axes start at 0 and span the year; load ticks every 200 MW let a
+          reader read values off
       - id: SC-04
         name: Title & Legend
         score: 3
         max: 3
         passed: true
-        comment: 'Title: ''Annual Load Duration Curve · line-load-duration · r · ggplot2
-          · anyplot.ai'' — correct format with optional descriptive prefix. Language
-          correctly identified as ''r''. No legend (appropriate since regions are
-          labeled directly).'
+        comment: Correct title with descriptive prefix; no legend needed, regions
+          labelled directly
     data_quality:
       score: 15
       max: 15
@@ -195,26 +170,22 @@ review:
         score: 6
         max: 6
         passed: true
-        comment: 'Full 8,760 hours. All three load regions represented with fills.
-          Capacity threshold lines. Annual energy annotation. Both key thresholds
-          (base: 550 MW, intermediate: 900 MW) shown.'
+        comment: Steep peak spike, long intermediate slope, base tail; all three regions
+          populated
       - id: DQ-02
         name: Realistic Context
         score: 5
         max: 5
         passed: true
-        comment: 'Mid-sized utility: peak ~1,250 MW, base ~380-400 MW. Seasonal cycle
-          + random variation + 450 spike events (heat waves, cold snaps) produces
-          realistic curve shape. Annual energy 6.23 TWh is plausible for a mid-sized
-          utility. Neutral domain.'
+        comment: Mid-sized utility with seasonal cycle and weather spikes; neutral
       - id: DQ-03
         name: Appropriate Scale
         score: 4
         max: 4
         passed: true
-        comment: Peak ~1,250 MW capped, base floored at 380 MW — sensible bounds for
-          a mid-sized utility. 8,760 hours = full year. pmin/pmax clamping ensures
-          realistic range.
+        comment: Peak ~1,250 MW, floor 380 MW match the spec's ~1,200/~400; 6.23 TWh
+          = sum of hourly MW / 1e6, consistent with mean ~711 MW x 8,760 h (computed,
+          not placed)
     code_quality:
       score: 10
       max: 10
@@ -224,59 +195,58 @@ review:
         score: 3
         max: 3
         passed: true
-        comment: Flat script, no functions or classes. Well-organized with clear section
-          comments (Theme tokens, Data, Plot, Save).
+        comment: 'Flat script: tokens, columns, data, plot, save'
       - id: CQ-02
         name: Reproducibility
         score: 2
         max: 2
         passed: true
-        comment: set.seed(42) at top. Deterministic synthetic data generation.
+        comment: set.seed(42) first line of the Data block
       - id: CQ-03
         name: Clean Imports
         score: 2
         max: 2
         passed: true
-        comment: ggplot2 (plotting), scales (scales::comma for tick formatting), ragg
-          (PNG device) — all imported and used.
+        comment: ggplot2, scales, ragg all used; tibble namespaced
       - id: CQ-04
         name: Code Elegance
         score: 2
         max: 2
         passed: true
-        comment: Clean, appropriate complexity. Theme tokens defined once and reused
-          throughout. Dynamic title sizing formula. No fake interactivity.
+        comment: Ribbons via pmin in aes, no dead code
       - id: CQ-05
         name: Output & API
         score: 1
         max: 1
         passed: true
-        comment: Saves as plot-{THEME}.png using ragg::agg_png device. Modern linewidth=
-          (not deprecated size=) used throughout.
+        comment: plot-{THEME}.png via ragg::agg_png, linewidth API
     library_mastery:
-      score: 8
+      score: 5
       max: 10
       items:
       - id: LM-01
         name: Idiomatic Usage
-        score: 5
+        score: 4
         max: 5
-        passed: true
-        comment: 'ggplot2 grammar used correctly: aes() mappings, geom_ribbon with
-          pmin/pmax boundary clipping, geom_hline, annotate(), scale_*_continuous
-          with expansion, theme() layering on top of theme_minimal(). Modern linewidth=
-          for lines.'
+        passed: false
+        comment: Stacked geom_ribbon bounds with pmin() inside aes(), .data[[...]]
+          column access, expansion() and expand_limits(), scales::comma labels
       - id: LM-02
         name: Distinctive Features
-        score: 3
+        score: 1
         max: 5
-        passed: true
-        comment: geom_ribbon for stacked area fills (distinctively idiomatic ggplot2).
-          pmin/pmax within aes() for boundary clipping (idiomatic R). Theme token
-          system fully applied. However, no ggplot2-distinctive extensions beyond
-          standard geoms (no stat_*, coord_*, ggplot2-specific scale extensions) —
-          a stat_summary or custom stat approach could have raised this further.
+        passed: false
+        comment: Standard geoms only; nothing beyond the library prompt
   verdict: APPROVED
+  model: claude-opus-5-5
+  criteria_version: qc-bcd07be6ed.aqr-60cf7fd770.sg-461c4c05fa.lib-9011b9f6bb
+  last_kept:
+    pr: 18997
+    code: regression
+    note: '#18997 was kept because the review found it worse than the live version
+      here: Load-axis ticks coarsened from every 200 MW (0-1,200) to 0/500/1,000 only;
+      values above 1,000 MW and between ticks are harder to read (y-axis, both renders).
+      Keep these as the live version has them.'
 impl_tags:
   dependencies:
   - scales

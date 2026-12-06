@@ -2,133 +2,131 @@ library: ggplot2
 language: r
 specification_id: line-loss-training
 created: '2026-09-05T07:21:48Z'
-updated: '2026-09-05T07:34:24Z'
+updated: '2026-12-06T20:56:05Z'
 generated_by: claude-sonnet
-workflow_run: 33952167688
+workflow_run: 47699983327
 issue: 2860
-language_version: 4.4.1
-library_version: 3.5.1
+language_version: 4.6.1
+library_version: 4.0.3
 preview_url_light: https://storage.googleapis.com/anyplot-images/plots/line-loss-training/r/ggplot2/plot-light.png
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/line-loss-training/r/ggplot2/plot-dark.png
 preview_html_light: null
 preview_html_dark: null
-quality_score: 91
+quality_score: 88
 review:
   strengths:
-  - Correct dual-curve training/validation loss plot built from idiomatic ggplot2
-    layering (geom_ribbon, geom_vline, annotate, geom_line)
-  - 'Strong data storytelling: generalization-gap ribbon + dashed vline + hollow-circle
-    marker + text annotation pinpoint the optimal-stopping epoch (48), directly fulfilling
-    the spec''s optional ''mark the epoch with minimum validation loss'' note'
-  - 'Correct Imprint palette (green #009E73 training, lavender #C475FD validation),
-    identical across themes; chrome (background, text, grid, legend) properly flips
-    theme-adaptive tokens with no dark-on-dark or light-on-light failures'
-  - Legend moved to top-left, clear of data and the annotation text — fixes the inside-legend
-    placement (c(0.86, 0.86)) from attempt 1 that risked colliding with the climbing
-    validation curve
-  - Differentiated line widths (0.95 training vs 1.3 validation) reinforce visual
-    hierarchy without adding legend complexity
-  - 'Clean, reproducible, KISS script: set.seed(42), only used imports, correct ragg
-    PNG save with plot-{THEME}.png naming'
+  - 'Correct dual-curve loss plot: training (#009E73) and validation (#C475FD) drawn
+    with one geom_line over a shared epoch axis via a pivot_longer long table, color
+    and linewidth both mapped to the split so one merged legend labels both curves'
+  - 'Optimal-stopping epoch marked exactly at the validation minimum (epoch 48): dashed
+    geom_vline, hollow ring at the lowest validation point, and a short direct label,
+    as the spec''s optional Notes bullet allows'
+  - Generalization-gap ribbon (geom_ribbon with inherit.aes = FALSE) from the optimal
+    epoch onward makes the overfitting divergence the focal story without hiding either
+    curve
+  - 'Theme tokens thread through all chrome: grid at INK 15 %, horizontal-only grid
+    for a line chart, L-shaped axis lines, readable text in both renders'
+  - 'Adaptable layout: column constants with !!COL := in the tibble and .data[[...]]
+    in aes(), titles set from the constants; reproducible set.seed(42) and a correct
+    ragg save to plot-{THEME}.png'
   weaknesses:
-  - Annotation text 'Optimal stopping · epoch 48' sits close to the topmost gridline/legend
-    zone — a touch more vertical offset would give it cleaner breathing room
-  - Element visibility is default-line-only for the noisy per-epoch curves; the synthetic
-    per-epoch jitter is realistic but a very slightly higher alpha or thinner training
-    line could reduce visual clutter around epochs 50-80 where curves run close together
-  - Design excellence is competent but incremental — a secondary annotation or subtitle
-    quantifying the final generalization-gap magnitude would push the storytelling
-    further
+  - 'Suggestion: a tick at epoch 1 (or breaks such as 1, 20, 40, 60, 80) would show
+    at a glance that the axis starts at the first epoch.'
+  - 'Suggestion: the annotation could state the validation loss at the optimal epoch
+    as well as the epoch number.'
   image_description: |-
     Light render (plot-light.png):
       Background: Warm off-white, consistent with #FAF8F1 — not pure white.
-      Chrome: Title "line-loss-training · r · ggplot2 · anyplot.ai" in dark ink, fully visible and not clipped at the top edge. Legend ("Training" / "Validation") sits top-left below the title in dark/soft-grey text. Axis titles "Epoch" and "Cross-Entropy Loss" in dark ink; tick labels in soft grey. Horizontal-only gridlines are subtle and visible against the cream background. Dashed vertical rule marks epoch 48 in soft grey. Annotation "Optimal stopping · epoch 48" is dark-grey text, clearly legible against the cream background.
-      Data: Training curve is brand green (#009E73), Validation curve is lavender/purple (#C475FD) — matches Imprint palette positions 1 and 2. A light lavender ribbon shades the generalization gap between the curves from epoch 48 onward. A hollow purple-ringed marker sits at the minimum validation loss point. Both curves decay from ~2.5 toward near-zero, with validation loss diverging upward past epoch ~48 — the classic overfitting signature.
-      Legibility verdict: PASS — all text is clearly readable against the light background, no light-on-light issues.
+      Chrome: Title "line-loss-training · r · ggplot2 · anyplot.ai" in dark ink at top-left, fully visible. Legend "Training" / "Validation" top-left under the title in soft-grey text with line samples. Axis titles "Epoch" and "Cross-Entropy Loss" in dark ink, tick labels (0.0–2.5, 20–80) in soft grey. Horizontal-only grid at a light 15 % ink tone, subtle and not competing with the data; L-shaped axis lines. Dashed soft-grey vertical rule at epoch 48 with the annotation "Optimal stopping · epoch 48" to its right near the top, clear of both curves.
+      Data: Training curve brand green #009E73 (thinner), validation curve lavender #C475FD (thicker). Both fall steeply from ~2.3–2.5 over the first 20 epochs; training keeps falling to ~0.05 while validation bottoms out at ~0.24 at epoch 48 (hollow lavender ring) and climbs to ~0.57 by epoch 80. A pale lavender ribbon fills the gap between the curves from epoch 48 on.
+      Legibility verdict: PASS
 
     Dark render (plot-dark.png):
       Background: Warm near-black, consistent with #1A1A17 — not pure black.
-      Chrome: Title, legend, axis titles rendered in light/off-white ink, fully legible against the dark background. Tick labels and the "Optimal stopping · epoch 48" annotation are light-grey and clearly readable — no dark-on-dark failures observed. Gridlines are light and subtle, visible without competing with the data.
-      Data: Training (green #009E73) and Validation (lavender #C475FD) curves are pixel-identical in hue to the light render — only the chrome (background, text, grid, ribbon opacity blending with dark bg) flipped. The generalization-gap ribbon reads as a muted dark-purple wash against the near-black background, still visible.
-      Legibility verdict: PASS — all text is clearly readable against the dark background; brand green and lavender both remain distinguishable and vivid on the dark surface.
+      Chrome: Title and axis titles in light ink, tick labels, legend text and annotation in light grey — all clearly readable, no dark-on-dark. Grid lines subtle light-on-dark at 15 %; the dashed vertical rule switches to light grey.
+      Data: Green #009E73 and lavender #C475FD identical to the light render; the hollow ring is filled with the dark page color; the gap ribbon reads as a muted dark-purple wash, still visible.
+      Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
-      score: 28
+      score: 30
       max: 30
       items:
       - id: VQ-01
         name: Text Legibility
-        score: 7
+        score: 8
         max: 8
         passed: true
-        comment: All text (title, axis labels, ticks, legend, annotation) legible
-          in both themes; explicit sizes set via theme()
+        comment: Explicit sizes (title 12, axis titles 10, ticks/legend 8, annotation
+          3.2 mm); all text readable in both themes
       - id: VQ-02
         name: No Overlap
         score: 6
         max: 6
         passed: true
-        comment: Legend moved to top-left, clear of the dashed-line annotation and
-          climbing validation curve — fixes attempt-1 inside-legend risk
+        comment: No text collisions; annotation sits clear of the curves and the legend
       - id: VQ-03
         name: Element Visibility
-        score: 5
+        score: 6
         max: 6
         passed: true
-        comment: Line widths (0.95/1.3) appropriate for 80-epoch density; curves run
-          close together in the 50-80 epoch range but remain distinguishable by color
+        comment: Lines at 0.95/1.3 mm suit 80 points; legend line samples match the
+          curves in both themes
       - id: VQ-04
         name: Color Accessibility
         score: 2
         max: 2
         passed: true
-        comment: Green/lavender pair is CVD-safe per Imprint palette design; no red-green
-          reliance
+        comment: Green/lavender pair separated by hue and lightness, plus different
+          line widths; no red-green signal
       - id: VQ-05
         name: Layout & Canvas
         score: 4
         max: 4
         passed: true
-        comment: Canvas dimension gate passed (no gate file); good proportions, nothing
-          cut off
+        comment: No canvas gate file; 3200x1800 landscape, panel fills the canvas,
+          nothing cut off
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
         max: 2
         passed: true
-        comment: Axis labels descriptive with units (Cross-Entropy Loss, Epoch)
+        comment: '''Epoch'' and ''Cross-Entropy Loss'' name the axis and the loss
+          function'
       - id: VQ-07
         name: Palette Compliance
         score: 2
         max: 2
         passed: true
-        comment: 'First series #009E73, second #C475FD (canonical positions 1-2);
-          backgrounds correct #FAF8F1/#1A1A17; identical data colors across themes'
+        comment: 'Imprint positions 1 and 2 (#009E73, #C475FD) identical across themes;
+          backgrounds #FAF8F1/#1A1A17; chrome theme-adaptive'
     design_excellence:
-      score: 16
+      score: 12
       max: 20
       items:
       - id: DE-01
         name: Aesthetic Sophistication
-        score: 6
+        score: 5
         max: 8
-        passed: true
-        comment: Custom palette, intentional hierarchy via line-width differentiation
-          and ribbon shading; solid polish, not groundbreaking
+        passed: false
+        comment: 'Beyond baseline: deliberate line-weight hierarchy (validation thicker
+          as the curve that decides stopping), hollow page-filled ring marker, restrained
+          soft-grey annotation typography'
       - id: DE-02
         name: Visual Refinement
-        score: 5
+        score: 3
         max: 6
-        passed: true
-        comment: theme_minimal with axis.line instead of spines, y-axis-only subtle
-          grid, generous whitespace
+        passed: false
+        comment: 'Beyond the baseline: horizontal-only grid chosen for a line chart,
+          legend tucked top-left in the title column, annotation placed in the empty
+          upper-right space clear of both curves'
       - id: DE-03
         name: Data Storytelling
-        score: 5
+        score: 4
         max: 6
-        passed: true
-        comment: Clear focal point (optimal-stopping epoch), ribbon visualizes the
-          generalization gap — strong narrative for an overfitting chart
+        passed: false
+        comment: 'Beyond the Notes'' optional stopping marker: the generalization-gap
+          ribbon from the optimal epoch makes the overfitting divergence the focal
+          point'
     spec_compliance:
       score: 15
       max: 15
@@ -138,27 +136,28 @@ review:
         score: 5
         max: 5
         passed: true
-        comment: Correct dual-line plot of loss over epochs
+        comment: Two loss lines over a shared epoch axis
       - id: SC-02
         name: Required Features
         score: 4
         max: 4
         passed: true
-        comment: Distinct colors, legend, x-axis 1-80, y-axis names the loss function,
-          optimal-stopping epoch marked
+        comment: Distinct colors, legend, x axis epoch 1-80, y label names the loss
+          function; C1-C5 all shown (minimum marked at epoch 48 at the lowest validation
+          point)
       - id: SC-03
         name: Data Mapping
         score: 3
         max: 3
         passed: true
-        comment: X=epoch, Y=loss; full 1-80 epoch range shown
+        comment: Epoch on x, loss on y, all 80 epochs in view; marks at their values;
+          linear axis keeps the late-epoch gap readable (C4)
       - id: SC-04
         name: Title & Legend
         score: 3
         max: 3
         passed: true
-        comment: Title matches mandated format exactly; legend labels 'Training'/'Validation'
-          match data
+        comment: Title in the mandated format; legend entries 'Training'/'Validation'
     data_quality:
       score: 15
       max: 15
@@ -168,21 +167,22 @@ review:
         score: 6
         max: 6
         passed: true
-        comment: Shows decay, divergence/overfitting signature, and optimal-stopping
-          point — full feature coverage for this plot type
+        comment: Steep early drop, train/val gap, validation minimum and upturn while
+          training still falls
       - id: DQ-02
         name: Realistic Context
         score: 5
         max: 5
         passed: true
-        comment: Plausible, neutral synthetic training history
+        comment: Plausible image-classifier training run, neutral
       - id: DQ-03
         name: Appropriate Scale
         score: 4
         max: 4
         passed: true
-        comment: Cross-entropy values and epoch range are realistic for an image-classifier
-          training run
+        comment: Cross-entropy starting ~2.3-2.5 (about ln 10 for 10 classes) and
+          falling to ~0.05 train / ~0.24 val minimum is realistic; the spec has no
+          Check values
     code_quality:
       score: 10
       max: 10
@@ -192,7 +192,7 @@ review:
         score: 3
         max: 3
         passed: true
-        comment: Flat script, no functions/classes
+        comment: Flat script, imports -> data -> plot -> save, no functions
       - id: CQ-02
         name: Reproducibility
         score: 2
@@ -204,38 +204,41 @@ review:
         score: 2
         max: 2
         passed: true
-        comment: ggplot2, dplyr, tidyr, ragg all used
+        comment: ggplot2, dplyr (filter, mutate), tidyr (pivot_longer), ragg all used
       - id: CQ-04
         name: Code Elegance
         score: 2
         max: 2
         passed: true
-        comment: No fake UI/interactivity; annotation is a real static callout
+        comment: Appropriate complexity; no fake UI
       - id: CQ-05
         name: Output & API
         score: 1
         max: 1
         passed: true
-        comment: ggsave with ragg::agg_png and correct plot-{THEME}.png naming
+        comment: ggsave with ragg::agg_png to plot-{THEME}.png, linewidth API
     library_mastery:
-      score: 7
+      score: 6
       max: 10
       items:
       - id: LM-01
         name: Idiomatic Usage
         score: 4
         max: 5
-        passed: true
-        comment: 'Idiomatic grammar-of-graphics layering: geom_ribbon, geom_vline,
-          geom_line, annotate, scale_*_manual'
+        passed: false
+        comment: Grammar-of-graphics layering on a long table, scale_*_manual, geom_ribbon
+          with inherit.aes = FALSE
       - id: LM-02
         name: Distinctive Features
-        score: 3
+        score: 2
         max: 5
-        passed: true
-        comment: linewidth aesthetic mapping and generalization-gap ribbon go beyond
-          basic API usage
+        passed: false
+        comment: linewidth mapped as an aesthetic that merges with the color guide
+          into one legend
   verdict: APPROVED
+  model: claude-opus-5-5
+  criteria_version: qc-bcd07be6ed.aqr-60cf7fd770.sg-461c4c05fa.lib-9011b9f6bb
+  rendered_at: '2026-12-06T20:52:36Z'
 impl_tags:
   dependencies: []
   techniques:
@@ -247,5 +250,4 @@ impl_tags:
   dataprep: []
   styling:
   - alpha-blending
-  - edge-highlighting
   - grid-styling
