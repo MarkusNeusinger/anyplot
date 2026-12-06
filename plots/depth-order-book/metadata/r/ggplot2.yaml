@@ -2,127 +2,121 @@ library: ggplot2
 language: r
 specification_id: depth-order-book
 created: '2026-06-15T02:49:41Z'
-updated: '2026-06-15T03:10:28Z'
+updated: '2026-12-06T18:38:41Z'
 generated_by: claude-sonnet
-workflow_run: 27520764066
+workflow_run: 47685601371
 issue: 8657
-language_version: 4.4.1
-library_version: 3.5.1
+language_version: 4.6.1
+library_version: 4.0.3
 preview_url_light: https://storage.googleapis.com/anyplot-images/plots/depth-order-book/r/ggplot2/plot-light.png
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/depth-order-book/r/ggplot2/plot-dark.png
 preview_html_light: null
 preview_html_dark: null
-quality_score: 86
+quality_score: 85
 review:
   strengths:
-  - Semantically correct Imprint palette assignment (green=bids, red=asks) aligned
-    with trading convention and spec requirement
-  - 'Full spec compliance: all required features (step curves, fills, spread gap,
-    mid-price line, annotation) present and correct'
-  - Realistic BTC/USD order book data with plausible liquidity walls that naturally
-    create visual focal points
-  - Theme-adaptive chrome correctly implemented in both renders — no dark-on-dark
-    failures
-  - 'Idiomatic ggplot2: grammar-of-graphics layering, guide_legend(override.aes),
-    proper expansion() usage'
+  - Fill and outline are built from one step_path() vertex set, so every bid and ask
+    step sits exactly at its price level and plateau
+  - 'Spec-faithful depth chart: per-side accumulation from the best price outward,
+    spread gap, dashed mid line and computed Mid/Spread label in the gap'
+  - 'Semantic Imprint colors (bid #009E73, ask #AE3030) with 0.4-alpha fills that
+    stay distinguishable on both backgrounds'
+  - 'Idiomatic ggplot2 + scales: label_dollar, breaks_pretty centered on the mid,
+    expansion(), guide_legend(override.aes)'
   weaknesses:
-  - 'Fill alpha=0.22 is too low for the dark render — fill areas are nearly invisible
-    against #1A1A17; raising to ~0.35–0.45 would make depth areas more readable in
-    dark mode without overwhelming the outlines'
-  - Red/green semantic pairing is spec-required but adding step-direction labels or
-    a note would strengthen CVD accessibility
-  - make_step_poly helper function deviates from KISS; the polygon data could be constructed
-    inline
-  - DE-01 could reach 6/8 with slightly more refined typography (reduced weight grid,
-    legend without border box, increased annotation padding)
+  - 'Suggestion: the outermost level on each side ends as a zero-width vertical spike
+    (to ~610 BTC at the left edge, ~555 BTC at the right); giving the last level a
+    plateau one tick wide would make the full depth easier to read.'
   image_description: |-
     Light render (plot-light.png):
-      Background: Warm off-white #FAF8F1 — correct theme surface, not pure white.
-      Chrome: Title "BTC/USD Order Book · depth-order-book · r · ggplot2 · anyplot.ai" in bold dark ink (~65% canvas width); axis labels "Price (USD)" / "Cumulative Volume (BTC)" at 10pt; x-tick labels rotated 30° at 8pt; y-tick labels at 8pt; legend text at 8pt. All chrome elements use dark INK tokens — clearly readable.
-      Data: Bid step area in #009E73 (Imprint pos 1) descending from left toward mid-price gap, with prominent liquidity wall plateau at ~$59,750. Ask step area in #AE3030 (Imprint pos 5) ascending from mid-price rightward with wall shoulder near $60,100. Fill alpha=0.22 is subtle. Solid step outlines at linewidth=0.85 are sharp. Dashed vertical line at mid price. Annotation box "Mid: $60,000 / Spread: $10" in elevated background box.
+      Background: warm off-white #FAF8F1.
+      Chrome: bold dark title 'BTC/USD Order Book · depth-order-book · r · ggplot2 · anyplot.ai' (~76% width); axis titles 'Price (USD)' and 'Cumulative Volume (BTC)'; x ticks $59,800-$60,200 rotated 30°, y ticks 0-600; legend 'Bid (Buy)' / 'Ask (Sell)' on an elevated panel at right; all dark text, clearly readable.
+      Data: green #009E73 bid step area (0.4-alpha fill, solid outline) rising leftward from $59,995 to ~610 BTC with a wall at ~$59,945; red #AE3030 ask step area rising rightward from $60,005 to ~555 BTC with a wall at ~$60,090; outlines trace the fill edges exactly. Dashed mid line at $60,000 in the empty spread gap; 'Mid: $60,000 / Spread: $10' label above the gap.
       Legibility verdict: PASS
 
     Dark render (plot-dark.png):
-      Background: Warm near-black #1A1A17 — correct dark surface, not pure black.
-      Chrome: Title and axis labels flip to light-cream text (#F0EFE8 / #B8B7B0) — clearly readable against the dark background. No dark-on-dark failures detected. Mid-price annotation box uses elevated dark background (#242420) with light text — readable. Legend box uses elevated dark fill with #B8B7B0 text — readable.
-      Data: Data colors are identical to light render — #009E73 for bids, #AE3030 for asks (only chrome flips). Fill areas at alpha=0.22 on dark background are very muted and nearly invisible, but the step outline strokes remain sharp and carry the visual information. Grid lines at ~12% alpha faintly visible.
-      Legibility verdict: PASS — all text readable; minor weakness is dark-mode fill areas being nearly invisible at alpha=0.22.
+      Background: warm near-black #1A1A17.
+      Chrome: title and axis titles in light #F0EFE8, ticks and legend in #B8B7B0, annotation label on #242420 with light text and border; no dark-on-dark text.
+      Data: same #009E73 and #AE3030 outlines as light; fills darker through alpha on the dark page but clearly visible; grid subtle.
+      Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
-      score: 27
+      score: 30
       max: 30
       items:
       - id: VQ-01
         name: Text Legibility
-        score: 7
+        score: 8
         max: 8
         passed: true
-        comment: All font sizes explicitly set; balanced proportions; readable in
-          both themes; 30° rotated x-ticks slightly reduce mobile legibility
+        comment: Explicit sizes (title 12 pt bold, axis titles 10 pt, ticks and legend
+          8 pt, label 3.5 mm); readable in both themes
       - id: VQ-02
         name: No Overlap
         score: 6
         max: 6
         passed: true
-        comment: No overlapping elements in either render
+        comment: No text collisions; the mid/spread label sits above the low center
+          of both curves
       - id: VQ-03
         name: Element Visibility
-        score: 5
+        score: 6
         max: 6
         passed: true
-        comment: Step outlines sharp; fills at alpha=0.22 very muted in dark render
-          — nearly invisible
+        comment: 0.85 mm step outlines and 0.4-alpha fills clearly visible on both
+          backgrounds; legend swatches match the fills
       - id: VQ-04
         name: Color Accessibility
-        score: 1
+        score: 2
         max: 2
         passed: true
-        comment: Red/green pairing is spec-mandated; step shapes provide directional
-          redundancy but hue-only CVD concern remains
+        comment: Spec-mandated green/red pairing; side is also encoded by position
+          left/right of the mid line
       - id: VQ-05
         name: Layout & Canvas
         score: 4
         max: 4
         passed: true
-        comment: Canvas 3200x1800 confirmed; well-proportioned layout; balanced margins
+        comment: 3200x1800, plot fills the canvas, nothing cut off, balanced axis
+          titles
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
         max: 2
         passed: true
-        comment: Price (USD) and Cumulative Volume (BTC) — descriptive with units
+        comment: Price (USD) and Cumulative Volume (BTC), with units
       - id: VQ-07
         name: Palette Compliance
         score: 2
         max: 2
         passed: true
-        comment: 'Bid=#009E73 (pos 1), Ask=#AE3030 (pos 5 semantic exception); backgrounds
-          #FAF8F1/#1A1A17; chrome adaptive'
+        comment: 'Bid #009E73, ask #AE3030 (semantic sell); #FAF8F1/#1A1A17 backgrounds;
+          chrome flips per theme'
     design_excellence:
-      score: 13
+      score: 10
       max: 20
       items:
       - id: DE-01
         name: Aesthetic Sophistication
-        score: 5
+        score: 4
         max: 8
         passed: true
-        comment: Intentional semantic palette; fill+stroke layering; adaptive annotation
-          box; above defaults but not publication-ready
+        comment: 'The style-guide baseline: theme tokens, explicit sizes; nothing
+          beyond it'
       - id: DE-02
         name: Visual Refinement
-        score: 4
+        score: 3
         max: 6
         passed: true
-        comment: Panel border removed; minor grid removed; major grid at 12% alpha;
-          L-shaped axis lines; legend border
+        comment: Round $100 breaks centered on $60,000 via breaks_pretty, 12% y headroom
+          so the annotation clears the curves, borderless elevated legend panel
       - id: DE-03
         name: Data Storytelling
-        score: 4
+        score: 3
         max: 6
         passed: true
-        comment: Mid-price annotation orients viewer; liquidity walls create natural
-          focal points; order book imbalance story visible
+        comment: Data chosen with a bid wall at ~$59,945 and an ask wall at ~$60,090
+          so support/resistance reads as tall single steps
     spec_compliance:
       score: 15
       max: 15
@@ -132,28 +126,30 @@ review:
         score: 5
         max: 5
         passed: true
-        comment: 'Correct depth chart: cumulative step areas for bid and ask flanking
-          mid price'
+        comment: Cumulative step-area depth chart, bids left, asks right
       - id: SC-02
         name: Required Features
         score: 4
         max: 4
         passed: true
-        comment: 'All features present: cumulative sums, step curves, fills, spread
-          gap, mid-price line, annotation, y-axis from zero'
+        comment: 'C1-C5 all met: per-side accumulation from best price outward, step
+          curves, green/red semi-transparent fills with matching outlines, spread
+          gap, dashed mid line and annotation in the gap, y from zero, x centered
+          on mid'
       - id: SC-03
         name: Data Mapping
         score: 3
         max: 3
         passed: true
-        comment: Price on x, cumulative volume on y; all 50 levels per side visible
+        comment: Outline and fill share one vertex set; each step at its price level,
+          each plateau at its cumulative quantity
       - id: SC-04
         name: Title & Legend
         score: 3
         max: 3
         passed: true
-        comment: 'Title format: Descriptive · spec-id · r · ggplot2 · anyplot.ai;
-          legend labels Bid (Buy) / Ask (Sell)'
+        comment: Descriptive prefix + mandated title; legend Bid (Buy) / Ask (Sell)
+          in spatial order
     data_quality:
       score: 15
       max: 15
@@ -163,58 +159,58 @@ review:
         score: 6
         max: 6
         passed: true
-        comment: Both sides, cumulative accumulation, liquidity walls, spread gap,
-          mid-price reference
+        comment: Both sides, spread gap, liquidity walls, uneven steps
       - id: DQ-02
         name: Realistic Context
         score: 5
         max: 5
         passed: true
-        comment: BTC/USD at $60,000; $10 spread (0.017%); 50 levels at $5 tick; log-normal
-          sizing
+        comment: BTC/USD near $60,000, $5 ticks, log-normal sizes
       - id: DQ-03
         name: Appropriate Scale
         score: 4
         max: 4
         passed: true
-        comment: Price range, cumulative volume ~600 BTC, wall multiples all plausible
+        comment: No Check values in the spec; $10 spread and ~600 BTC depth over $250
+          each side are plausible; mid and spread annotation computed from best bid/ask
     code_quality:
-      score: 9
+      score: 10
       max: 10
       items:
       - id: CQ-01
         name: KISS Structure
-        score: 2
+        score: 3
         max: 3
         passed: true
-        comment: make_step_poly helper function deviates from pure KISS structure;
-          otherwise clean
+        comment: Constants -> Data -> Plot -> Save; step_path is a short helper above
+          its first use
       - id: CQ-02
         name: Reproducibility
         score: 2
         max: 2
         passed: true
-        comment: set.seed(42) present
+        comment: set.seed(42)
       - id: CQ-03
         name: Clean Imports
         score: 2
         max: 2
         passed: true
-        comment: ggplot2, scales, ragg — all used
+        comment: ggplot2, scales, ragg all used
       - id: CQ-04
         name: Code Elegance
         score: 2
         max: 2
         passed: true
-        comment: No fake interactivity; vectorized polygon approach; clean structure
+        comment: One vertex set feeds both fill and outline; no fake UI
       - id: CQ-05
         name: Output & API
         score: 1
         max: 1
         passed: true
-        comment: ggsave(sprintf('plot-%s.png', THEME), device=ragg::agg_png) — correct
+        comment: ggsave plot-{THEME}.png via ragg; linewidth/border.colour current
+          API
     library_mastery:
-      score: 7
+      score: 5
       max: 10
       items:
       - id: LM-01
@@ -222,25 +218,29 @@ review:
         score: 4
         max: 5
         passed: true
-        comment: Grammar-of-graphics layering; guide_legend(override.aes); expansion();
-          theme_minimal()+theme() composition
+        comment: Grammar layering, scale_*_manual with named values, scales::label_dollar/breaks_pretty,
+          expansion(), guide_legend(override.aes)
       - id: LM-02
         name: Distinctive Features
-        score: 3
+        score: 1
         max: 5
-        passed: true
-        comment: geom_polygon+geom_step combination for filled step areas is ggplot2-specific;
-          direction='hv' step control
+        passed: false
+        comment: Nothing beyond what the library prompt mandates
   verdict: APPROVED
+  model: claude-opus-5-5
+  criteria_version: qc-bcd07be6ed.aqr-60cf7fd770.sg-461c4c05fa.lib-9011b9f6bb
+  rendered_at: '2026-12-06T18:35:08Z'
 impl_tags:
-  dependencies:
-  - scales
+  dependencies: []
   techniques:
   - annotations
   - layer-composition
+  - custom-legend
   patterns:
   - data-generation
+  - iteration-over-groups
   dataprep:
   - cumulative-sum
   styling:
   - alpha-blending
+  - grid-styling
