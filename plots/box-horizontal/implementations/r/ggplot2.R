@@ -7,49 +7,50 @@ library(ggplot2)
 library(dplyr)
 library(ragg)
 
-set.seed(42)
-
 # --- Theme tokens -------------------------------------------------------
 THEME       <- Sys.getenv("ANYPLOT_THEME", "light")
 PAGE_BG     <- if (THEME == "light") "#FAF8F1" else "#1A1A17"
 INK         <- if (THEME == "light") "#1A1A17" else "#F0EFE8"
 INK_SOFT    <- if (THEME == "light") "#4A4A44" else "#B8B7B0"
+GRID        <- alpha(INK, 0.15)  # INK at 15 %, the style guide's grid tone
+# Imprint palette
 IMPRINT_PALETTE <- c("#009E73", "#C475FD", "#4467A3", "#BD8233",
                      "#AE3030", "#2ABCCD", "#954477", "#99B314")
 BRAND <- IMPRINT_PALETTE[1]
 
-# --- Data: annual salary (in thousands USD) by job title ----------------
-job_titles <- c(
-  "Data Scientist", "Software Engineer", "Product Manager",
-  "UX Designer", "Marketing Specialist", "Customer Support Rep",
-  "Sales Associate"
-)
+# Columns: set these to your table's column names
+JOB_TITLE <- "Job title"                    # role: categories
+SALARY    <- "Annual Salary (thousands USD)"  # role: values
+
+# Data: replace this block with your own table, for example df <- read.csv("salaries.csv", check.names = FALSE)
+set.seed(42)
 job_params <- tibble::tibble(
-  job_title = job_titles,
+  job_title   = c("Data Scientist", "Software Engineer", "Product Manager",
+                  "UX Designer", "Marketing Specialist", "Customer Support Rep",
+                  "Sales Associate"),
   mean_salary = c(128, 122, 118, 96, 78, 58, 62),
   sd_salary   = c(18, 20, 16, 14, 12, 8, 15),
   n           = c(22, 30, 18, 20, 24, 26, 28)
 )
-
 df <- job_params %>%
   rowwise() %>%
   reframe(
-    job_title = job_title,
-    salary_k  = pmax(rnorm(n, mean_salary, sd_salary), 30)
+    !!JOB_TITLE := job_title,
+    !!SALARY    := pmax(rnorm(n, mean_salary, sd_salary), 30)
   )
 
+# Plot: reads only df and the constants above
 # Sort categories by median salary for easier comparison
 ordered_titles <- df %>%
-  group_by(job_title) %>%
-  summarise(median_salary = median(salary_k)) %>%
+  group_by(.data[[JOB_TITLE]]) %>%
+  summarise(median_salary = median(.data[[SALARY]])) %>%
   arrange(median_salary) %>%
-  pull(job_title)
-df$job_title <- factor(df$job_title, levels = ordered_titles)
+  pull(.data[[JOB_TITLE]])
+df[[JOB_TITLE]] <- factor(df[[JOB_TITLE]], levels = ordered_titles)
 
-# --- Plot -----------------------------------------------------------------
 title_text <- "box-horizontal · r · ggplot2 · anyplot.ai"
 
-p <- ggplot(df, aes(x = salary_k, y = job_title)) +
+p <- ggplot(df, aes(x = .data[[SALARY]], y = .data[[JOB_TITLE]])) +
   geom_boxplot(
     fill = BRAND, color = INK, alpha = 0.75,
     outlier.color = BRAND, outlier.alpha = 0.85, outlier.size = 2.6,
@@ -62,7 +63,7 @@ p <- ggplot(df, aes(x = salary_k, y = job_title)) +
   ) +
   labs(
     title = title_text,
-    x = "Annual Salary (thousands USD)",
+    x = SALARY,
     y = NULL,
     caption = "◆ marks the mean; box marks the median and interquartile range"
   ) +
@@ -72,7 +73,7 @@ p <- ggplot(df, aes(x = salary_k, y = job_title)) +
     panel.background  = element_rect(fill = PAGE_BG, color = NA),
     panel.grid.major.y = element_blank(),
     panel.grid.minor.y = element_blank(),
-    panel.grid.major.x = element_line(color = INK, linewidth = 0.25),
+    panel.grid.major.x = element_line(color = GRID, linewidth = 0.3),
     panel.grid.minor.x = element_blank(),
     axis.title.x      = element_text(color = INK, size = 10, margin = margin(t = 10)),
     axis.text.x       = element_text(color = INK_SOFT, size = 8),
