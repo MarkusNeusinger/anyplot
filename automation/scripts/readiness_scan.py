@@ -15,7 +15,8 @@ keeps the live implementation (``regen_gate.py``, ``readiness_regression``).
 
 The record carries the hash of each file it scanned (``new_sha256``,
 ``prev_sha256``; ``readiness_record.code_sha256``, the source without its
-leading docstring header, which impl-review rewrites). The reader compares
+leading header, which impl-review rewrites: a Python docstring or an R block of
+``#'`` lines, the rule all three copies share). The reader compares
 them with the implementation at the PR head and on ``origin/main``, so a
 record of other code never decides anything.
 
