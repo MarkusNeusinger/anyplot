@@ -1,7 +1,7 @@
 #' anyplot.ai
 #' sunburst-basic: Basic Sunburst Chart
-#' Library: ggplot2 3.5.1 | R 4.4.1
-#' Quality: 91/100 | Created: 2026-07-26
+#' Library: ggplot2 4.0.3 | R 4.6.1
+#' Quality: 84/100 | Updated: 2026-12-06
 
 library(ggplot2)
 library(dplyr)
@@ -45,41 +45,42 @@ wedge_label_angle <- function(mid_frac) {
   )
 }
 
-# --- Data: annual budget by department and team -------------------------
-leaves <- tibble::tribble(
-  ~department,   ~team,             ~budget,
-  "Engineering", "Platform",           1450,
-  "Engineering", "Infrastructure",      980,
-  "Engineering", "Data Science",        760,
-  "Sales",       "Enterprise",         1120,
-  "Sales",       "SMB",                 640,
-  "Marketing",   "Brand",               540,
-  "Marketing",   "Growth",              480,
-  "Marketing",   "Content",             310,
-  "Operations",  "Facilities",          420,
-  "Operations",  "HR",                  380,
-  "Operations",  "Finance",             350
+# Columns: set these to your table's column names
+DEPARTMENT <- "Department"                # role: level_1
+TEAM       <- "Team"                      # role: level_2
+BUDGET     <- "Annual budget (k USD)"     # role: value
+
+# Data: replace this block with your own table, for example df <- read.csv("budget.csv", check.names = FALSE)
+df <- tibble::tibble(
+  !!DEPARTMENT := rep(c("Engineering", "Sales", "Marketing", "Operations"), times = c(3, 2, 3, 3)),
+  !!TEAM       := c("Platform", "Infrastructure", "Data Science", "Enterprise", "SMB",
+                    "Brand", "Growth", "Content", "Facilities", "HR", "Finance"),
+  !!BUDGET     := c(1450, 980, 760, 1120, 640, 540, 480, 310, 420, 380, 350)
 )
 
+# Plot: reads only df and the constants above
+leaves <- df %>%
+  transmute(grp = .data[[DEPARTMENT]], leaf = .data[[TEAM]], amt = .data[[BUDGET]])
+
 dept_order <- leaves %>%
-  group_by(department) %>%
-  summarise(total = sum(budget), .groups = "drop") %>%
+  group_by(grp) %>%
+  summarise(total = sum(amt), .groups = "drop") %>%
   arrange(desc(total)) %>%
   mutate(
     frac_end   = cumsum(total) / sum(total),
     frac_start = lag(frac_end, default = 0),
     fill_hex   = IMPRINT_PALETTE[seq_len(n())],
     label_ink  = ifelse(sapply(fill_hex, relative_luminance) > 0.4, "#1A1A17", "#FFFDF6"),
-    department = factor(department, levels = department)
+    grp        = factor(grp, levels = grp)
   )
 
 leaves <- leaves %>%
-  mutate(department = factor(department, levels = levels(dept_order$department))) %>%
-  arrange(department, desc(budget)) %>%
-  left_join(dept_order, by = "department") %>%
-  group_by(department) %>%
+  mutate(grp = factor(grp, levels = levels(dept_order$grp))) %>%
+  arrange(grp, desc(amt)) %>%
+  left_join(dept_order, by = "grp") %>%
+  group_by(grp) %>%
   mutate(
-    team_end   = frac_start + (cumsum(budget) / sum(budget)) * (frac_end - frac_start),
+    team_end   = frac_start + (cumsum(amt) / sum(amt)) * (frac_end - frac_start),
     team_start = lag(team_end, default = first(frac_start))
   ) %>%
   ungroup()
@@ -92,7 +93,7 @@ dept_df <- dept_order %>%
     mid   = (frac_start + frac_end) / 2,
     angle = wedge_label_angle(mid),
     span  = frac_end - frac_start,
-    label_size = pmin(3.0, pmax(1.8, (span * 45) / sqrt(nchar(as.character(department)))))
+    label_size = pmin(3.0, pmax(1.8, (span * 45) / sqrt(nchar(as.character(grp)))))
   )
 
 # Ring 2 (outer) — teams within each department. Wedges render at
@@ -114,33 +115,32 @@ team_df <- leaves %>%
 plot_title <- "sunburst-basic · r · ggplot2 · anyplot.ai"
 title_size <- round(12 * min(1, 67 / nchar(plot_title)))
 
-# --- Plot -----------------------------------------------------------------
 p <- ggplot() +
   geom_rect(
     data = dept_df,
-    aes(xmin = xmin, xmax = xmax, ymin = frac_start, ymax = frac_end, fill = department),
+    aes(xmin = xmin, xmax = xmax, ymin = frac_start, ymax = frac_end, fill = grp),
     color = PAGE_BG, linewidth = 1.0
   ) +
   geom_rect(
     data = team_df,
-    aes(xmin = xmin, xmax = xmax, ymin = team_start, ymax = team_end, fill = department),
+    aes(xmin = xmin, xmax = xmax, ymin = team_start, ymax = team_end, fill = grp),
     color = PAGE_BG, linewidth = 1.0, alpha = 0.55
   ) +
   geom_text(
     data = dept_df,
-    aes(x = (xmin + xmax) / 2, y = mid, label = department, angle = angle,
+    aes(x = (xmin + xmax) / 2, y = mid, label = grp, angle = angle,
         color = label_ink, size = label_size),
     fontface = "bold"
   ) +
   scale_size_identity() +
   geom_text(
     data = filter(team_df, show_label),
-    aes(x = (xmin + xmax) / 2, y = mid, label = team, angle = angle, color = label_ink),
+    aes(x = (xmin + xmax) / 2, y = mid, label = leaf, angle = angle, color = label_ink),
     size = 2.6
   ) +
   scale_fill_manual(
-    values = setNames(dept_order$fill_hex, as.character(dept_order$department)),
-    name   = "Department"
+    values = setNames(dept_order$fill_hex, as.character(dept_order$grp)),
+    name   = DEPARTMENT
   ) +
   scale_color_identity() +
   coord_polar(theta = "y") +
