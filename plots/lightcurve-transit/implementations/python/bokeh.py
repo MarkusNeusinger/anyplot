@@ -13,6 +13,7 @@ import pandas as pd
 from bokeh.io import output_file, save
 from bokeh.models import BoxAnnotation, ColumnDataSource, HoverTool, Label, NumeralTickFormatter, Range1d, Span, Whisker
 from bokeh.plotting import figure
+from scipy.interpolate import PchipInterpolator
 from selenium import webdriver
 from selenium.webdriver.chrome.options import Options
 
@@ -81,7 +82,17 @@ source_data = ColumnDataSource(
         "lower": obs_flux - obs_err,
     }
 )
-source_model = ColumnDataSource(data={"phase": obs_phase, "model": model})
+# The model curve runs through the model value of every observed phase and is drawn on a dense phase grid
+# with a shape-preserving (PCHIP) interpolation between them, so it stays smooth where the observations
+# are sparse and never overshoots the baseline or the bottom of the dip
+on_curve = np.isfinite(obs_phase) & np.isfinite(model)
+knot_phase, first_row = np.unique(obs_phase[on_curve], return_index=True)
+knot_model = model[on_curve][first_row]
+curve_phase, curve_model = knot_phase, knot_model
+if len(knot_phase) > 1:
+    curve_phase = np.union1d(knot_phase, np.linspace(knot_phase[0], knot_phase[-1], 3000))
+    curve_model = PchipInterpolator(knot_phase, knot_model)(curve_phase)
+source_model = ColumnDataSource(data={"phase": curve_phase, "model": curve_model})
 
 y_min = min(np.nanmin(obs_flux - obs_err), np.nanmin(model)) - 0.002
 y_max = max(np.nanmax(obs_flux + obs_err), np.nanmax(model)) + 0.003
