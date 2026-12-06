@@ -2,123 +2,125 @@ library: ggplot2
 language: r
 specification_id: line-filled
 created: '2026-09-05T07:19:30Z'
-updated: '2026-09-05T07:42:05Z'
+updated: '2026-12-06T20:46:58Z'
 generated_by: claude-sonnet
-workflow_run: 33952088783
+workflow_run: 47699088321
 issue: 2643
-language_version: 4.4.1
-library_version: 3.5.1
+language_version: 4.6.1
+library_version: 4.0.3
 preview_url_light: https://storage.googleapis.com/anyplot-images/plots/line-filled/r/ggplot2/plot-light.png
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/line-filled/r/ggplot2/plot-dark.png
 preview_html_light: null
 preview_html_dark: null
-quality_score: 88
+quality_score: 86
 review:
   strengths:
-  - The critical rendering bug from the previous attempts (annotations/average line
-    rendering as zero pixels) is now fixed — both geom_hline and all three annotate()
-    layers render correctly in both themes.
-  - 'Correct, spec-compliant filled-line construction: semi-transparent fill (alpha
-    0.35) with a crisp opaque line on top, baseline pinned at y=0.'
-  - Theme adaptation is flawless — the data color (#009E73) is pixel-identical between
-    light/dark renders; only chrome (background, ink, grid) flips.
-  - Realistic, neutral synthetic data (daily page views with a plausible weekend dip)
-    with a reproducible (set.seed(42)) pipeline.
-  - Peak and monthly-average annotations now give the chart real visual hierarchy
-    and a data-storytelling focal point.
+  - 'Clean filled-line construction: geom_area at alpha 0.35 under a 1.4-width geom_line
+    in the same #009E73, baseline pinned at 0 with limits = c(0, NA), so the filled
+    height stays proportional to the value'
+  - Subtle y-only grid from the 15% ink token stays visible through the fill in both
+    themes
+  - 'Self-chosen focal point: enlarged peak marker with callout and a dashed monthly-average
+    reference give the chart a clear reading order'
+  - Peak-label justification and x limits derive from df, so the annotation stays
+    inside the panel for other data
+  - Theme tokens threaded through every chrome element; data color identical in both
+    renders
   weaknesses:
-  - Line markers (geom_point(size = 1.8)) still only modestly stand out from the 1.4pt
-    line at 30 data points — a touch more size or a subtle background-colored edge
-    would improve element visibility.
-  - Annotation text (size = 2.6–3) is noticeably smaller than the axis chrome; consider
-    nudging it up slightly for better balance at thumbnail scale.
+  - 'Suggestion: the dashed average line could take the muted semantic anchor instead
+    of INK_SOFT so it sits one step further back than the axis text.'
   image_description: |-
     Light render (plot-light.png):
-      Background: Warm off-white, matches #FAF8F1.
-      Chrome: Title "line-filled · r · ggplot2 · anyplot.ai" in dark ink at top-left, fully visible. Axis titles "Day of Month"/"Page Views" and tick labels (0-30, 0-6,000) in dark ink / soft gray, clearly legible. Three subtle horizontal gridlines at 2,000/4,000/6,000; no vertical gridlines.
-      Data: Single series in #009E73 — semi-transparent filled area (baseline y=0), opaque line, small point markers, larger highlighted marker at the peak (day 25). Dashed gray reference line + "Monthly avg: 4,941" label, and "Peak: 6,363 views (day 25)" text callout — both render correctly (this was broken in the prior attempt).
-      Legibility verdict: PASS (all text readable; no light-on-light issues).
+      Background: warm off-white #FAF8F1.
+      Chrome: title 'line-filled · r · ggplot2 · anyplot.ai' top-left in dark ink; axis titles 'Day of Month' / 'Page Views' and tick labels (0–30, 0–6,000) in dark/soft ink; three faint y gridlines (15% ink) visible through the fill; no ticks or spines.
+      Data: single #009E73 series — semi-transparent area to y=0, strong line with markers on top, enlarged peak marker at day 25 with 'Peak: 6,363 views (day 25)' callout, dashed gray average line with 'Monthly avg: 4,941' label.
+      Legibility verdict: PASS
 
     Dark render (plot-dark.png):
-      Background: Warm near-black, matches #1A1A17.
-      Chrome: Title and axis titles in near-white ink; tick labels/gridlines in light gray — all clearly legible.
-      Data: Identical #009E73 green fill/line/markers as the light render (apparent fill tone differs only due to alpha-blending over a different background — the underlying RGBA is unchanged, as expected). Dashed average line and both annotation callouts render correctly in this theme too.
-      Legibility verdict: PASS (no dark-on-dark failures; the previous attempt's missing-annotation bug is confirmed fixed in this theme as well).
+      Background: warm near-black #1A1A17.
+      Chrome: title and axis titles in near-white, tick labels light gray; gridlines faint light gray, visible through the dark-green fill; no dark-on-dark text.
+      Data: same #009E73 line, markers and fill (fill reads darker only through alpha over the dark page); dashed average line and both callouts in light ink.
+      Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
-      score: 28
+      score: 30
       max: 30
       items:
       - id: VQ-01
         name: Text Legibility
-        score: 7
+        score: 8
         max: 8
         passed: true
-        comment: Title, axis titles, tick labels, and both annotation callouts are
-          legible in both themes; annotation text is fairly small relative to the
-          rest of the chrome
+        comment: Title 12 pt, axis titles 10 pt, ticks 8 pt, annotations ~10 pt and
+          ~9 pt (at or above the tick reference); all readable in both themes
       - id: VQ-02
         name: No Overlap
         score: 6
         max: 6
         passed: true
-        comment: No collisions between text, markers, or the fill
+        comment: No text collides with other text or the line; peak callout sits in
+          the headroom above the peak
       - id: VQ-03
         name: Element Visibility
-        score: 5
+        score: 6
         max: 6
         passed: true
-        comment: Line markers (size 1.8) only modestly more visible than the 1.4pt
-          line; dedicated peak marker (size 3.5) stands out well
+        comment: 1.4-width line with size-2.3 markers on 30 sparse points; peak marker
+          enlarged; all clearly visible in both themes
       - id: VQ-04
         name: Color Accessibility
         score: 2
         max: 2
         passed: true
-        comment: Single-series green has good contrast on both surfaces
+        comment: Single green series, strong contrast on both surfaces; no red-green
+          signal
       - id: VQ-05
         name: Layout & Canvas
         score: 4
         max: 4
         passed: true
-        comment: Canvas exactly 3200x1800 (gate passed); nothing clipped; well-proportioned
+        comment: 3200x1800, drawing fills the canvas; 20% headroom holds the peak
+          label; nothing cut off
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
         max: 2
         passed: true
-        comment: Descriptive 'Day of Month' / 'Page Views' labels
+        comment: '''Day of Month'' / ''Page Views'' — descriptive; counts need no
+          unit'
       - id: VQ-07
         name: Palette Compliance
         score: 2
         max: 2
         passed: true
-        comment: 'First series exactly #009E73; backgrounds match spec; both renders
-          theme-correct'
+        comment: 'Series #009E73; backgrounds #FAF8F1 / #1A1A17; grid uses the 15%
+          ink token; chrome theme-correct in both renders'
     design_excellence:
-      score: 13
+      score: 11
       max: 20
       items:
       - id: DE-01
         name: Aesthetic Sophistication
-        score: 5
+        score: 4
         max: 8
-        passed: true
-        comment: Peak callout, average reference line, and highlighted peak marker
-          show real design intent beyond a bare area chart
+        passed: false
+        comment: Style-guide baseline typography; INK vs INK_SOFT annotation hierarchy
+          is modest — default
       - id: DE-02
         name: Visual Refinement
-        score: 4
+        score: 3
         max: 6
-        passed: true
-        comment: Spines/ticks removed, only y-major gridlines kept, generous margins
+        passed: false
+        comment: 'Beyond baseline: callout headroom reserved via expansion(mult=c(0,0.2))
+          and peak-label hjust adapts to the peak''s x position so it never runs off
+          the panel'
       - id: DE-03
         name: Data Storytelling
         score: 4
         max: 6
-        passed: true
-        comment: Peak/average annotations now render and give the chart a clear focal
-          point and narrative
+        passed: false
+        comment: 'Chose its own focal point: enlarged peak marker with callout and
+          a dashed monthly-average reference that splits above/below-average days'
     spec_compliance:
       score: 15
       max: 15
@@ -128,26 +130,28 @@ review:
         score: 5
         max: 5
         passed: true
-        comment: Correct filled-line/area chart
+        comment: Correct filled line (area) chart; spec is not a -basic variant
       - id: SC-02
         name: Required Features
         score: 4
         max: 4
         passed: true
-        comment: Semi-transparent fill (0.35), opaque line on top, fill matches line
-          color, baseline at y=0
+        comment: Fill alpha 0.35, line on top in the fill's color, baseline 0; C1–C4
+          all visible in both renders
       - id: SC-03
         name: Data Mapping
         score: 3
         max: 3
         passed: true
-        comment: day vs page_views, full range 1-30 shown
+        comment: Day on x, views on y; y includes 0 so filled height is proportional;
+          straight segments, no overshoot
       - id: SC-04
         name: Title & Legend
         score: 3
         max: 3
         passed: true
-        comment: Title format correct; no legend needed for single series
+        comment: Title 'line-filled · r · ggplot2 · anyplot.ai' correct; no legend
+          needed for one series (N/A)
     data_quality:
       score: 15
       max: 15
@@ -157,19 +161,19 @@ review:
         score: 6
         max: 6
         passed: true
-        comment: Trend, weekend dip, peak, and monthly-average context all shown
+        comment: Shows ramp, noise, weekend dips and the area-under-line emphasis
       - id: DQ-02
         name: Realistic Context
         score: 5
         max: 5
         passed: true
-        comment: Plausible, neutral daily page-views scenario
+        comment: Neutral, plausible landing-page traffic scenario
       - id: DQ-03
         name: Appropriate Scale
         score: 4
         max: 4
         passed: true
-        comment: Sensible value range (~3,700-6,400 views)
+        comment: 3.7k–6.4k daily views is sensible; no Check values in the spec
     code_quality:
       score: 10
       max: 10
@@ -179,7 +183,7 @@ review:
         score: 3
         max: 3
         passed: true
-        comment: Flat script, no functions/classes
+        comment: Flat Imports → constants → Data → Plot → Save; no functions
       - id: CQ-02
         name: Reproducibility
         score: 2
@@ -191,43 +195,42 @@ review:
         score: 2
         max: 2
         passed: true
-        comment: 'Only ggplot2/ragg loaded; tibble::/scales:: used inline'
+        comment: 'Only ggplot2 and ragg loaded; tibble:: and scales:: called inline'
       - id: CQ-04
         name: Code Elegance
         score: 2
         max: 2
         passed: true
-        comment: Appropriate complexity, no fake UI; previous dead-code/rendering
-          bug is fixed
+        comment: Appropriate complexity; no fake UI; nothing a shorter call replaces
       - id: CQ-05
         name: Output & API
         score: 1
         max: 1
         passed: true
-        comment: Saves plot-{THEME}.png via ragg::agg_png correctly
+        comment: Saves plot-{THEME}.png via ragg::agg_png at 3200x1800
     library_mastery:
-      score: 7
+      score: 5
       max: 10
       items:
       - id: LM-01
         name: Idiomatic Usage
         score: 4
         max: 5
-        passed: true
-        comment: Idiomatic geom_area/geom_line/geom_point/annotate/scale_*/coord_cartesian(clip='off')
-          usage
+        passed: false
+        comment: Idiomatic geom_area/geom_line layering, .data[[ ]] pronoun with column
+          constants, scales::breaks_width/label_comma, expansion()
       - id: LM-02
         name: Distinctive Features
-        score: 3
+        score: 1
         max: 5
         passed: false
-        comment: Peak/average annotation pattern is a nice touch but a fairly common
-          one for this chart type
+        comment: Nothing distinctive beyond standard ggplot2 layering — default
   verdict: APPROVED
+  model: claude-opus-5-5
+  criteria_version: qc-bcd07be6ed.aqr-60cf7fd770.sg-461c4c05fa.lib-9011b9f6bb
+  rendered_at: '2026-12-06T20:43:39Z'
 impl_tags:
-  dependencies:
-  - scales
-  - tibble
+  dependencies: []
   techniques:
   - annotations
   - layer-composition
@@ -237,4 +240,3 @@ impl_tags:
   styling:
   - alpha-blending
   - grid-styling
-  - publication-ready
