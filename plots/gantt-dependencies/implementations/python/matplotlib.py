@@ -1,7 +1,7 @@
 """ anyplot.ai
 gantt-dependencies: Gantt Chart with Dependencies
 Library: matplotlib 3.11.2 | Python 3.14.10
-Quality: 87/100 | Updated: 2026-12-05
+Quality: 89/100 | Updated: 2026-12-06
 """
 
 import os
@@ -214,6 +214,8 @@ for task, start, end, group in zip(df[TASK], df[START], df[END], df[GROUP], stri
     )
 
 # Dependency arrows: endpoints offset into the inter-bar gaps; alternating curvature separates converging arrows
+x_lo, x_hi = df[START].min() - pd.Timedelta(days=3), df[END].max() + pd.Timedelta(days=3)
+route_pad = (x_hi - x_lo) * 0.011  # clearance of a routed arrow from bar ends: about 1 % of the time axis
 for task, start in zip(df[TASK], df[START], strict=True):
     y_pos = task_y[task]
     for dep_i, dep in enumerate(task_deps[task]):
@@ -229,9 +231,11 @@ for task, start in zip(df[TASK], df[START], strict=True):
         v_off = 0.20
         rad_sign = 1 if dep_i % 2 == 0 else -1
         x0, x1 = task_end[dep], start
-        # A bar of a skipped row sits in the time span of the link: run the arrow through the row gap instead
+        # A bar of a skipped row in the time span of the link, or ending within the clearance before the
+        # predecessor's end (the arc leaves that date running down beside it): run the arrow through the row gap
         blocked = any(
-            min(y_pos, dep_y) < task_y[t] < max(y_pos, dep_y) and df_start[t] < x1 and task_end[t] > x0 for t in tasks
+            min(y_pos, dep_y) < task_y[t] < max(y_pos, dep_y) and df_start[t] < x1 and task_end[t] > x0 - route_pad
+            for t in tasks
         )
         arrow_kw = {
             "arrowstyle": "-|>",
@@ -243,8 +247,11 @@ for task, start in zip(df[TASK], df[START], strict=True):
         }
         if blocked:
             gap_y = dep_y - y_dir * 0.5
-            day = pd.Timedelta(days=1.5)
-            route = [(x0, dep_y - y_dir * v_off), (x0 + day, gap_y), (x1 - day, gap_y), (x1, y_pos + y_dir * v_off)]
+            turn = max(x1 - route_pad, x0 + route_pad)  # never back over the predecessor's end
+            route = [(x0, dep_y - y_dir * v_off), (x0 + route_pad, gap_y), (turn, gap_y)]
+            if turn >= x1:  # a short lag: drop in the column past both ends, then step back to the start
+                route.append((turn, y_pos + y_dir * 0.5))
+            route.append((x1, y_pos + y_dir * v_off))
             verts = [(mdates.date2num(x), y) for x, y in route]
             codes = [Path.MOVETO] + [Path.LINETO] * (len(verts) - 1)
             ax.add_patch(FancyArrowPatch(path=Path(verts, codes), **arrow_kw))
@@ -346,6 +353,6 @@ leg.get_frame().set_facecolor(ELEVATED_BG)
 plt.setp(leg.get_texts(), color=INK_SOFT)
 
 ax.set_ylim(-0.5, n_tasks - 0.5)
-ax.set_xlim(df[START].min() - pd.Timedelta(days=3), df[END].max() + pd.Timedelta(days=3))
+ax.set_xlim(x_lo, x_hi)
 fig.subplots_adjust(left=0.25, right=0.98, top=0.93, bottom=0.15)
 plt.savefig(f"plot-{THEME}.png", dpi=400, facecolor=PAGE_BG)
