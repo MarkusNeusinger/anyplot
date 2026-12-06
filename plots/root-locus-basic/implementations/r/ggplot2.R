@@ -29,7 +29,7 @@ IMAGINARY <- "Imaginary axis"   # role: imaginary
 # Characteristic polynomial s^3 + 6s^2 + 8s + K = 0, swept over K and tracked branch by branch
 gain_vals <- sort(unique(c(seq(0, 5, length.out = 500),
                            seq(5, 20, length.out = 300),
-                           seq(20, 55, length.out = 300))))
+                           seq(20, 300, length.out = 800))))
 n_branch <- 3
 roots <- matrix(0 + 0i, nrow = length(gain_vals), ncol = n_branch)
 prev <- sort(Re(polyroot(c(gain_vals[1], 8, 6, 1))), decreasing = TRUE) + 0i
@@ -68,7 +68,7 @@ crossing <- bind_rows(tibble::tibble(re = numeric(), im = numeric()), unname(lap
 
 gain_max <- max(df[[GAIN]], na.rm = TRUE)
 branch_levels <- unique(as.character(df[[BRANCH]]))
-arrow_gain <- rep_len(c(0.22, 0.22, 0.4), length(branch_levels)) * gain_max
+arrow_gain <- rep_len(c(0.07, 0.07, 0.2), length(branch_levels)) * gain_max
 arrow_df <- bind_rows(lapply(seq_along(branch_levels), function(i) {
   b <- df[df[[BRANCH]] == branch_levels[i], ]
   from <- which.min(abs(b[[GAIN]] - arrow_gain[i]))
@@ -77,8 +77,10 @@ arrow_df <- bind_rows(lapply(seq_along(branch_levels), function(i) {
                  branch = branch_levels[i])
 }))
 
-x_lim <- c(floor(min(df[[REAL]], na.rm = TRUE)) - 1, max(df[[REAL]], na.rm = TRUE) + 1)
-y_lim <- c(-1, 1) * (ceiling(max(abs(df[[IMAGINARY]]), na.rm = TRUE)) + 2)
+# The window frames the poles and crossings; branches run past its edge toward infinity
+im_extent <- if (nrow(crossing) > 0) max(abs(crossing$im), na.rm = TRUE) else max(abs(df[[IMAGINARY]]), 1, na.rm = TRUE)
+y_lim <- c(-1, 1) * (ceiling(im_extent) + 2)
+x_lim <- c(floor(min(poles[[REAL]], na.rm = TRUE)) - 4, y_lim[2] * 0.4)
 
 # Reference grid: natural frequency arcs (left half plane) and damping ratio rays
 omega_max <- y_lim[2]
