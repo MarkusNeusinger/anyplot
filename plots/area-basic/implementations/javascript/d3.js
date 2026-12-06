@@ -10,6 +10,10 @@ const margin = { top: 110, right: 80, bottom: 90, left: 110 };
 const iw = width - margin.left - margin.right;
 const ih = height - margin.top - margin.bottom;
 
+// Columns: set these to your data's column names
+const DATE = "Date (2026)"; // role: time
+const VISITORS = "Daily visitors"; // role: value
+
 // Data — daily visitors to a documentation site across a quarter
 function lcg(seed) {
   let s = seed >>> 0;
@@ -28,9 +32,10 @@ for (let i = 0; i < 90; i++) {
   const trend = i * 38;
   const noise = (rnd() - 0.5) * 900;
   const visitors = Math.max(0, Math.round(4600 + trend + weekendDip + noise));
-  data.push({ date, visitors });
+  data.push({ [DATE]: date, [VISITORS]: visitors });
 }
 
+// Plot
 // SVG mount
 const svg = d3
   .select("#container")
@@ -44,11 +49,11 @@ const g = svg
 // Scales
 const x = d3
   .scaleTime()
-  .domain(d3.extent(data, (d) => d.date))
+  .domain(d3.extent(data, (d) => d[DATE]))
   .range([0, iw]);
 const y = d3
   .scaleLinear()
-  .domain([0, d3.max(data, (d) => d.visitors) * 1.08])
+  .domain([0, d3.max(data, (d) => d[VISITORS]) * 1.08])
   .nice()
   .range([ih, 0]);
 
@@ -84,9 +89,9 @@ gradient
 // Area
 const area = d3
   .area()
-  .x((d) => x(d.date))
+  .x((d) => x(d[DATE]))
   .y0(ih)
-  .y1((d) => y(d.visitors))
+  .y1((d) => y(d[VISITORS]))
   .curve(d3.curveMonotoneX);
 
 g.append("path").datum(data).attr("fill", "url(#area-fill)").attr("d", area);
@@ -94,8 +99,8 @@ g.append("path").datum(data).attr("fill", "url(#area-fill)").attr("d", area);
 // Line on top of area for definition
 const line = d3
   .line()
-  .x((d) => x(d.date))
-  .y((d) => y(d.visitors))
+  .x((d) => x(d[DATE]))
+  .y((d) => y(d[VISITORS]))
   .curve(d3.curveMonotoneX);
 
 g.append("path")
@@ -134,7 +139,7 @@ svg
   .attr("text-anchor", "middle")
   .attr("fill", t.ink)
   .style("font-size", "18px")
-  .text("Date (2026)");
+  .text(DATE);
 
 svg
   .append("text")
@@ -142,7 +147,7 @@ svg
   .attr("text-anchor", "middle")
   .attr("fill", t.ink)
   .style("font-size", "18px")
-  .text("Daily visitors");
+  .text(VISITORS);
 
 // Title
 svg
