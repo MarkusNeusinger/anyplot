@@ -2,9 +2,9 @@ library: ggplot2
 language: r
 specification_id: silhouette-basic
 created: '2026-09-09T07:42:57Z'
-updated: '2026-12-06T22:56:40Z'
+updated: '2026-12-06T23:03:51Z'
 generated_by: claude-sonnet
-workflow_run: 47712515193
+workflow_run: 47713238064
 issue: 2334
 language_version: 4.6.1
 library_version: 4.0.3
@@ -12,73 +12,64 @@ preview_url_light: https://storage.googleapis.com/anyplot-images/plots/silhouett
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/silhouette-basic/r/ggplot2/plot-dark.png
 preview_html_light: null
 preview_html_dark: null
-quality_score: 79
+quality_score: 83
 review:
   strengths:
   - 'Correct silhouette structure: one geom_col bar per sample from zero to its score,
-    sorted descending within cluster, with coord_flip giving horizontal bars'
-  - Per-cluster averages as bold, color-matched labels beside each block replace a
-    legend and key the cluster colors directly
+    sorted descending within cluster, coord_flip giving horizontal bars; the few negative
+    Cluster 3 samples extend left of zero'
+  - Per-cluster averages as bold, color-matched geom_text labels left of zero key
+    the cluster colors directly and replace a legend
+  - The 'mean = 0.46' label sits on the page at the top of the panel, right of the
+    dashed mean line and clear of every bar, readable in both themes
   - 'Real data: k-means on scaled iris with cluster::silhouette(), reproducible via
     set.seed(42) and nstart = 25'
-  - 'Theme-adaptive chrome via PAGE_BG/INK/INK_SOFT tokens; grid at INK 15 % renders
-    subtle in both themes; Imprint order with Cluster 1 in #009E73'
-  - 'Adaptable layout: column constants and a single Data block ending in df, plot
-    code reading columns via .data[[...]]'
+  - 'Theme-adaptive chrome via PAGE_BG/INK/INK_SOFT tokens; mean line flips from dark
+    to light dashed; Imprint order with Cluster 1 in #009E73'
   weaknesses:
-  - 'VQ-01, VQ-02 (both): the ''mean = 0.46'' label is drawn in INK_SOFT on top of
-    the green Cluster 1 bars (about x 0.47–0.62, bottom rows), so grey text sits on
-    a saturated fill with low contrast, especially the light grey on green in the
-    dark render → place it on the page, clear of all bars (e.g. above the top of the
-    panel at the line''s x, or right of the longest bar). Likely cause: annotate(''text'',
-    x = mean_label_x, y = avg_sil, hjust = -0.1) anchors the label at the first sample
-    row, which is the longest Cluster 1 bar.'
-  - 'VQ-05 (both): the y-limit reaches label_x − 0.55 × range (about −0.55), leaving
-    the panel from −0.5 to about −0.15 empty page; the bars use only about half the
-    plot width → lower limit just left of the cluster labels (about −0.25, roughly
-    +0.3). Likely cause: scale_y_continuous(limits = c(label_x - 0.55 * sil_range,
-    ...)).'
+  - 'Suggestion: the lower axis limit (about −0.33) still leaves a strip of empty
+    page left of the cluster labels; a limit just left of the labels would give the
+    bars a little more width.'
   - 'Suggestion: a thin page-colored gap between cluster blocks would separate Cluster
     1 and Cluster 2 more clearly where their bars meet.'
   image_description: |-
     Light render (plot-light.png):
       Background: warm off-white #FAF8F1, not pure white.
-      Chrome: title 'silhouette-basic · r · ggplot2 · anyplot.ai' top-left in dark ink; x axis 'Silhouette coefficient' with ticks -0.5, 0.0, 0.5 in soft grey; y axis 'Samples (sorted within cluster)', no y ticks. Faint vertical grid lines at -0.5 and 0.5. The left third of the panel (-0.5 to about -0.15) is empty.
-      Data: three blocks of horizontal bars from zero, sorted descending within cluster: Cluster 1 green #009E73 (bottom, avg 0.64, 50 samples), Cluster 2 lavender #C475FD (avg 0.39), Cluster 3 blue #4467A3 (top, avg 0.35, a couple of slightly negative bars at its top). Bold color-matched 'Cluster k / avg = x' labels left of zero. Black dashed line at the mean 0.46 across all clusters; its 'mean = 0.46' label in grey sits on the green Cluster 1 bars.
-      Legibility verdict: PASS (mean label readable but low contrast on green)
+      Chrome: title 'silhouette-basic · r · ggplot2 · anyplot.ai' top-left in dark ink; x axis 'Silhouette coefficient' with ticks -0.3, 0.0, 0.3, 0.6 in soft grey; y axis 'Samples (sorted within cluster)', no y ticks; faint vertical grid lines. All text readable.
+      Data: three blocks of horizontal bars from zero, sorted descending within cluster: Cluster 1 green #009E73 (bottom, avg 0.64), Cluster 2 lavender #C475FD (avg 0.39), Cluster 3 blue #4467A3 (top, avg 0.35, two slightly negative bars at its top). Bold color-matched 'Cluster k / avg = x' labels left of zero. Black dashed mean line at 0.46 across all clusters; 'mean = 0.46' in grey at the top of the panel right of the line, on the page, clear of the bars.
+      Legibility verdict: PASS
 
     Dark render (plot-dark.png):
       Background: warm near-black #1A1A17, not pure black.
-      Chrome: title and axis titles in light ink, ticks in light grey; grid lines faint; no dark-on-dark text.
-      Data: bar and label colors identical to the light render; the mean line flips to light dashed and stays visible; 'mean = 0.46' in light grey on green bars has low contrast but is readable.
-      Legibility verdict: PASS (mean label low contrast on green)
+      Chrome: title and axis titles in light ink, ticks in light grey; grid faint but visible; no dark-on-dark text.
+      Data: bar and label colors identical to the light render; the mean line flips to light dashed and stays visible; 'mean = 0.46' light grey on the dark page, readable.
+      Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
-      score: 27
+      score: 30
       max: 30
       items:
       - id: VQ-01
         name: Text Legibility
-        score: 7
+        score: 8
         max: 8
-        passed: false
+        passed: true
         comment: Explicit sizes (title 12 pt, axis titles 10 pt, ticks 8 pt, bold
-          cluster labels) readable in both themes; the 'mean = 0.46' label in INK_SOFT
-          sits on the green Cluster 1 bars, low contrast there (defect line)
+          cluster labels); all text readable in both themes, mean label on the page
       - id: VQ-02
         name: No Overlap
-        score: 5
+        score: 6
         max: 6
-        passed: false
-        comment: Cluster labels sit clear left of zero; the 'mean = 0.46' label is
-          drawn over the Cluster 1 bars (defect line)
+        passed: true
+        comment: Cluster labels clear left of zero; the mean label sits right of the
+          line at the panel top, clear of the bars
       - id: VQ-03
         name: Element Visibility
         score: 6
         max: 6
         passed: true
-        comment: 150 bars at width 1 form solid, clearly visible blocks; no legend
-          (direct labels)
+        comment: 150 bars at width 1 form solid, clearly visible blocks; negative
+          bars visible; no legend (direct labels)
       - id: VQ-04
         name: Color Accessibility
         score: 2
@@ -87,12 +78,11 @@ review:
         comment: Green, lavender and blue are well separated; no red-green signal
       - id: VQ-05
         name: Layout & Canvas
-        score: 3
+        score: 4
         max: 4
-        passed: false
-        comment: Canvas gate passed (3200x1800); the y-limit reaches about -0.55 so
-          the left third of the panel (−0.5 to −0.15) is empty page beside the cluster
-          labels (defect line)
+        passed: true
+        comment: Canvas 3200x1800; bars use most of the panel width; a small strip
+          of empty page left of the labels (suggestion only)
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
@@ -106,10 +96,9 @@ review:
         max: 2
         passed: true
         comment: 'Cluster 1 is #009E73, Imprint order; backgrounds #FAF8F1/#1A1A17;
-          grid at INK 15 % renders subtle in both themes; bar colors identical across
-          themes'
+          bar colors identical across themes'
     design_excellence:
-      score: 8
+      score: 9
       max: 20
       items:
       - id: DE-01
@@ -118,15 +107,15 @@ review:
         max: 8
         passed: false
         comment: 'Style-guide baseline: theme tokens, Imprint, explicit sizes; color-matched
-          cluster labels are what the Notes'' annotations plus the palette give, nothing
-          beyond'
+          cluster labels are what the Notes'' annotations plus the palette give'
       - id: DE-02
         name: Visual Refinement
-        score: 2
+        score: 3
         max: 6
         passed: false
-        comment: Spine and grid rules met (y-grid removed, x-grid only); nothing beyond
-          the baseline
+        comment: 'Label placement chosen for this chart: color-matched direct labels
+          replace a legend, mean label on free page beside the line at the top, y-grid
+          removed'
       - id: DE-03
         name: Data Storytelling
         score: 2
@@ -152,21 +141,21 @@ review:
         passed: true
         comment: Sorted within cluster, distinct cluster colors, dashed average line
           across all clusters, per-cluster average annotations beside each block (C1–C5
-          all met)
+          met)
       - id: SC-03
         name: Data Mapping
         score: 3
         max: 3
         passed: true
-        comment: Bars run from zero to each sample's silhouette value; the few negative
-          values extend left of zero; all data shown
+        comment: Bars run from zero to each sample's silhouette value; negative values
+          extend left of zero; all data shown
       - id: SC-04
         name: Title & Legend
         score: 3
         max: 3
         passed: true
-        comment: Title 'silhouette-basic · r · ggplot2 · anyplot.ai' correct; cluster
-          colors keyed by direct color-matched labels
+        comment: Title format correct; cluster colors keyed by direct color-matched
+          labels
     data_quality:
       score: 15
       max: 15
@@ -176,8 +165,8 @@ review:
         score: 6
         max: 6
         passed: true
-        comment: Shows per-sample widths, unequal cluster quality (0.64 vs 0.35/0.39),
-          a few near-zero/negative samples, overall mean
+        comment: Per-sample widths, unequal cluster quality (0.64 vs 0.35/0.39), near-zero/negative
+          samples, overall mean
       - id: DQ-02
         name: Realistic Context
         score: 5
@@ -190,9 +179,8 @@ review:
         score: 4
         max: 4
         passed: true
-        comment: 'Checked: silhouette values ~−0.05 to 0.73, mean 0.46, cluster averages
-          0.64/0.39/0.35 come out of cluster::silhouette on scaled iris (no Check
-          values in the spec)'
+        comment: 'Checked: values ~−0.05 to 0.73, mean 0.46, cluster averages 0.64/0.39/0.35
+          come out of cluster::silhouette on scaled iris (no Check values in the spec)'
     code_quality:
       score: 10
       max: 10
@@ -248,7 +236,7 @@ review:
   verdict: APPROVED
   model: claude-opus-5-5
   criteria_version: qc-bcd07be6ed.aqr-60cf7fd770.sg-461c4c05fa.lib-9011b9f6bb
-  rendered_at: '2026-12-06T22:53:30Z'
+  rendered_at: '2026-12-06T23:00:52Z'
 impl_tags:
   dependencies:
   - cluster
@@ -256,9 +244,9 @@ impl_tags:
   - annotations
   - layer-composition
   patterns:
-  - dataset-loading
-  - groupby-aggregation
+  - data-generation
   dataprep:
+  - clustering
   - normalization
   styling:
-  - grid-styling
+  - publication-ready

@@ -12,58 +12,44 @@ preview_url_light: https://storage.googleapis.com/anyplot-images/plots/spirometr
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/spirometry-flow-volume/r/ggplot2/plot-dark.png
 preview_html_light: null
 preview_html_dark: null
-quality_score: 91
+quality_score: 81
 review:
   strengths:
-  - 'Spirometry flow-volume loop is anatomically faithful: sharp expiratory rise to
-    PEF, near-linear decline, and a symmetric inspiratory U below the zero-flow line,
-    all forming a clean closed loop.'
-  - 'Excellent palette compliance — measured loop is brand green #009E73 (first series),
-    predicted-normal reference uses the muted anchor (#6B6A63 light / #A8A79F dark),
-    backgrounds are correct #FAF8F1 / #1A1A17, and data colors are identical across
-    both themes with only chrome flipping.'
-  - 'All spec features present: PEF marked with a labeled point, FEV1/FVC/PEF clinical
-    values in a monospace annotation box, dashed predicted-normal overlay, and unit-bearing
-    axis labels.'
-  - Both light and dark renders are fully legible — title, axis labels, ticks, annotation
-    box, and legend all read clearly with no dark-on-dark or light-on-light failures.
-  - 'Idiomatic ggplot2: geom_path for the ordered loop, combined color+linetype aesthetics,
-    scale_*_manual, theme-token-driven chrome, and an inside-positioned legend.'
+  - 'Faithful flow-volume loop: sharp rise to PEF, near-linear decline, symmetric
+    inspiratory U, closed loop.'
+  - 'Measured loop #009E73 against a muted dashed predicted loop; correct theme surfaces
+    and readable chrome in both themes.'
+  - Idiomatic geom_path with color and linetype mapped together and merged into one
+    legend.
   weaknesses:
-  - Legend box at bottom-right (legend.position.inside c(0.99, 0.02)) slightly occludes
-    the lower-right tail of the dashed predicted-normal inspiratory curve (~volume
-    3.7–5.5). Minor — consider nudging the legend or curve so the reference loop is
-    fully visible behind it.
-  - A single helper function flow_volume_loop() is used to generate both loops; well-justified
-    for DRY but counts as a slight deviation from the strict no-functions KISS preference.
-  - FEV1 = 3.55 L is reported only in the text box and is not visually located on
-    the curve; acceptable per spec but a small FEV1 tick/marker on the expiratory
-    limb would strengthen the clinical storytelling.
+  - 'VQ-02 (both): the framed legend box at the bottom-right covers the dashed predicted-normal
+    inspiratory tail between about 3.8 and 4.6 L → place the legend in an empty corner
+    (top-right is free). Likely cause: legend.position.inside = c(0.99, 0.02).'
+  - 'VQ-02 (both): the bold ''PEF'' label touches the dashed predicted expiratory
+    limb right of the peak → clear it by a few px, e.g. place it below the peak. Likely
+    cause: annotate(''text'') at pef$flow + 0.05 beside the predicted line.'
+  - 'VQ-07 (both): the major grid is drawn in full-strength INK and dominates the
+    panel → INK at 15 % per the style guide. Likely cause: GRID <- INK hex without
+    alpha().'
+  - 'CQ-05 (code): annotate(''label'', label.size = 0.3) uses the parameter deprecated
+    in ggplot2 4 → linewidth = 0.3 with border.colour. Likely cause: 3.x label API.'
+  - 'Suggestion: left-align the clinical card''s monospaced rows so the ''='' signs
+    line up.'
   image_description: |-
     Light render (plot-light.png):
-      Background: warm off-white (~#FAF8F1). Correct light surface, not pure white.
-      Chrome: dark title "spirometry-flow-volume · r · ggplot2 · anyplot.ai" top-left;
-        axis titles "Volume (L)" / "Flow (L/s)" and numeric ticks in soft ink — all clearly
-        readable. Subtle dark-on-cream major gridlines (minor grid removed). Zero-flow
-        reference line drawn. Clinical annotation box (FVC/FEV1/PEF) in monospace inside an
-        elevated off-white card top-right; legend card bottom-right. All readable.
-      Data: measured loop solid brand green (#009E73) as first series; predicted-normal loop
-        dashed muted gray (#6B6A63); green PEF point + bold "PEF" label near the peak.
+      Background: warm off-white #FAF8F1.
+      Chrome: title top-left in dark ink; 'Volume (L)' / 'Flow (L/s)' axis titles; ticks 0-5 and -6..10 by 2; major grid drawn in full-strength dark ink, visually heavy; framed legend card bottom-right; mono FVC/FEV1/PEF card top-right. All readable.
+      Data: measured loop solid #009E73 with PEF point at (0.65, 9.1) and bold 'PEF' label to its right touching the dashed predicted limb; predicted loop dashed muted grey, its inspiratory tail partly hidden behind the legend box.
       Legibility verdict: PASS
 
     Dark render (plot-dark.png):
-      Background: warm near-black (~#1A1A17). Correct dark surface, not pure black.
-      Chrome: light-ink title, axis titles, and ticks all clearly readable against the dark
-        background — no dark-on-dark failures. Gridlines are faint light lines, subtle but
-        visible. Annotation and legend cards sit on a slightly elevated near-black (#242420)
-        with light text — fully readable.
-      Data: identical to light render — measured loop brand green (#009E73), predicted-normal
-        dashed; only the muted reference gray lightens to its dark-theme variant (#A8A79F) and
-        chrome flips. Data hues are preserved.
+      Background: warm near-black #1A1A17.
+      Chrome: light-ink title, axis titles, ticks readable; grid in full-strength light ink, heavy; legend and card on #242420 with light text; no dark-on-dark.
+      Data: measured loop identical #009E73; predicted dashed grey on the dark muted token; same overlaps as light.
       Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
-      score: 29
+      score: 27
       max: 30
       items:
       - id: VQ-01
@@ -71,72 +57,76 @@ review:
         score: 8
         max: 8
         passed: true
-        comment: Title, axes, ticks, annotation box, and legend all readable in both
-          themes; mono clinical box crisp.
+        comment: Title 12 pt, axis titles 11 pt, ticks 9 pt, legend 10 pt; all readable
+          in both themes.
       - id: VQ-02
         name: No Overlap
-        score: 5
+        score: 4
         max: 6
-        passed: true
-        comment: Clean overall; legend card slightly occludes the predicted-normal
-          inspiratory tail at bottom-right.
+        passed: false
+        comment: The framed legend box covers the dashed predicted inspiratory tail
+          (about 3.8-4.6 L), and the bold PEF label touches the dashed predicted expiratory
+          limb (defect lines).
       - id: VQ-03
         name: Element Visibility
         score: 6
         max: 6
         passed: true
-        comment: Bold 1.3 linewidth loops, solid vs dashed distinction clear, prominent
-          PEF marker.
+        comment: 1.3 mm loop lines, 3.6 PEF point, 1.6 cm legend keys so the dash
+          pattern reads in the legend.
       - id: VQ-04
         name: Color Accessibility
         score: 2
         max: 2
         passed: true
-        comment: Green vs neutral-gray is CVD-safe with strong contrast on both surfaces.
+        comment: Green vs neutral grey, also separated by solid vs dashed; CVD-safe
+          in both themes.
       - id: VQ-05
         name: Layout & Canvas
         score: 4
         max: 4
         passed: true
-        comment: Canvas gate passed; balanced proportions, nothing clipped.
+        comment: Landscape 3200x1800 (gate passed); the loop fills the panel, nothing
+          clipped.
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
         max: 2
         passed: true
-        comment: Volume (L) / Flow (L/s) with units; mandated title format exact.
+        comment: Volume (L) / Flow (L/s), as the spec asks.
       - id: VQ-07
         name: Palette Compliance
-        score: 2
+        score: 1
         max: 2
-        passed: true
-        comment: 'First series #009E73; muted anchor for reference loop; correct theme
-          backgrounds; identical data colors across themes.'
+        passed: false
+        comment: Brand green first, muted ink for predicted, correct surfaces; but
+          the major grid is drawn in full-strength INK instead of INK at 15 % (defect
+          line).
     design_excellence:
-      score: 15
+      score: 9
       max: 20
       items:
       - id: DE-01
         name: Aesthetic Sophistication
-        score: 6
+        score: 5
         max: 8
-        passed: true
-        comment: Custom clinical annotation card, PEF marker, intentional measured-vs-reference
-          styling.
+        passed: false
+        comment: Monospaced clinical card on the elevated surface gives the values
+          a lab-report register distinct from the sans chrome (+1 over default).
       - id: DE-02
         name: Visual Refinement
-        score: 4
+        score: 2
         max: 6
-        passed: true
-        comment: Subtle single-level grid, generous whitespace, zero-flow guide; spines
-          retained.
+        passed: false
+        comment: 'Grid at full ink dominates the panel and the legend sits over data:
+          nothing beyond the baseline. Default.'
       - id: DE-03
         name: Data Storytelling
-        score: 5
+        score: 2
         max: 6
-        passed: true
-        comment: Clear PEF focal point plus measured-vs-predicted comparison narrative
-          and clinical summary.
+        passed: false
+        comment: Measured-over-predicted prominence and the PEF marker are what the
+          spec's Notes and C5 require; no further hierarchy chosen. Default.
     spec_compliance:
       score: 15
       max: 15
@@ -146,26 +136,27 @@ review:
         score: 5
         max: 5
         passed: true
-        comment: Correct closed flow-volume loop.
+        comment: Correct closed flow-volume loop; no unasked layers.
       - id: SC-02
         name: Required Features
         score: 4
         max: 4
         passed: true
-        comment: PEF labeled, FEV1/FVC/PEF annotated, dashed predicted overlay, closed
-          loop.
+        comment: 'All Notes and C1-C5 met: PEF labeled point on the peak, FVC/FEV1/PEF
+          card clear of the loop, dashed predicted overlay, axis labels, closed loop.'
       - id: SC-03
         name: Data Mapping
         score: 3
         max: 3
         passed: true
-        comment: Volume on x, flow on y; both expiratory and inspiratory limbs shown.
+        comment: Volume on x, flow on y; both limbs through their data values; axes
+          fitted to the data.
       - id: SC-04
         name: Title & Legend
         score: 3
         max: 3
         passed: true
-        comment: Title exact; legend labels Measured / Predicted normal.
+        comment: Mandated title exact; legend entries Measured / Predicted normal.
     data_quality:
       score: 15
       max: 15
@@ -175,74 +166,84 @@ review:
         score: 6
         max: 6
         passed: true
-        comment: Expiratory rise/decline, inspiratory U, PEF, and predicted overlay
-          all represented.
+        comment: Sharp rise to PEF, near-linear decline, symmetric inspiratory U,
+          predicted loop for comparison.
       - id: DQ-02
         name: Realistic Context
         score: 5
         max: 5
         passed: true
-        comment: Plausible clinical values (FVC 4.6, FEV1 3.55, PEF 9.1); neutral.
+        comment: Plausible adult spirometry (FVC 4.6 L, FEV1 3.55 L, PEF 9.1 L/s vs
+          predicted 5.1 L / 10.4 L/s); neutral.
       - id: DQ-03
         name: Appropriate Scale
         score: 4
         max: 4
         passed: true
-        comment: Volume 0–5 L, flow -6 to 10 L/s — realistic spirometry ranges.
+        comment: 'No Check values in the Notes. Card values (typed as strings) agree
+          with the loop: FVC 4.60 L at its width, PEF 9.10 L/s at its peak.'
     code_quality:
       score: 9
       max: 10
       items:
       - id: CQ-01
         name: KISS Structure
-        score: 2
+        score: 3
         max: 3
         passed: true
-        comment: One helper function generates both loops; justified DRY but a slight
-          deviation from no-functions preference.
+        comment: Reads top to bottom; flow_volume_loop() is a data helper inside the
+          Data block.
       - id: CQ-02
         name: Reproducibility
         score: 2
         max: 2
         passed: true
-        comment: set.seed(42); fully deterministic.
+        comment: Deterministic curves; set.seed(42) present.
       - id: CQ-03
         name: Clean Imports
         score: 2
         max: 2
         passed: true
-        comment: ggplot2, dplyr, ragg — all used.
+        comment: ggplot2, dplyr, ragg all used.
       - id: CQ-04
         name: Code Elegance
         score: 2
         max: 2
         passed: true
-        comment: Clean, well-commented; no fake UI.
+        comment: Appropriate complexity.
       - id: CQ-05
         name: Output & API
-        score: 1
+        score: 0
         max: 1
-        passed: true
-        comment: Saves plot-{THEME}.png via ragg::agg_png.
-    library_features:
-      score: 8
+        passed: false
+        comment: annotate('label', label.size = 0.3) uses the API deprecated in ggplot2
+          4 (defect line).
+    library_mastery:
+      score: 6
       max: 10
       items:
       - id: LM-01
         name: Idiomatic Usage
-        score: 5
+        score: 4
         max: 5
-        passed: true
-        comment: geom_path, combined color+linetype scales, theme_minimal token-driven
-          chrome.
+        passed: false
+        comment: Long table with geom_path mapped to color and linetype, merged into
+          one legend by scale_*_manual (+1).
       - id: LM-02
         name: Distinctive Features
-        score: 3
+        score: 2
         max: 5
-        passed: true
-        comment: geom_path for ordered loop, inside legend, annotate label box, axis
-          expansion.
+        passed: false
+        comment: legend.position.inside and annotate('label') card (+1).
   verdict: APPROVED
+  model: claude-opus-5-5
+  criteria_version: qc-bcd07be6ed.aqr-60cf7fd770.sg-461c4c05fa.lib-9011b9f6bb
+  last_kept:
+    pr: 19125
+    code: criterion_below
+    note: '#19125 was kept because it scored below the live version''s re-score on
+      these criteria: CQ-03 1 < 2: library(tidyr) is loaded but no tidyr function
+      is used (defect line).. Do not score lower than the live version on them.'
 impl_tags:
   dependencies: []
   techniques:
