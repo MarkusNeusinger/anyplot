@@ -60,7 +60,8 @@ df <- tibble::tibble(
 
 # Plot: reads only df and the constants above
 # Nodes are the distinct values of source and target; a node's distance from
-# the hive center is its degree rank within its axis, so busier modules sit farther out.
+# the hive center is its degree (number of edges), so busier modules sit farther out
+# and nodes with equal degree share one distance.
 groups <- unique(c(df[[SOURCE_GROUP]], df[[TARGET_GROUP]]))
 nodes <- tibble(
   id    = c(df[[SOURCE]], df[[TARGET]]),
@@ -71,8 +72,8 @@ nodes <- tibble(
   mutate(group = factor(group, levels = groups), index = as.integer(sub("^.*_", "", id))) %>%
   arrange(group, index) %>%
   group_by(group) %>%
-  mutate(radius = 0.18 + 0.78 * (rank(degree, ties.method = "first") - 1) / (n() - 1)) %>%
-  ungroup()
+  ungroup() %>%
+  mutate(radius = 0.18 + 0.78 * (degree - min(degree)) / max(max(degree) - min(degree), 1))
 
 # 3 radial axes, 120 degrees apart, the first group pointing up
 axis_angle <- pi / 2 + 2 * pi * (seq_along(groups) - 1) / length(groups)
@@ -124,7 +125,11 @@ p <- ggplot() +
     aes(x = x, y = y, group = edge_id, alpha = .data[[WEIGHT]]),
     color = INK_MUTED, linewidth = 0.5
   ) +
-  scale_alpha_continuous(range = c(0.12, 0.55), guide = "none") +
+  scale_alpha_continuous(range = c(0.12, 0.55), name = "Edge weight", breaks = 1:5) +
+  guides(
+    color = guide_legend(order = 1),
+    alpha = guide_legend(order = 2, override.aes = list(linewidth = 1.2))
+  ) +
   geom_point(
     data = nodes,
     aes(x = x, y = y, color = group),
@@ -140,14 +145,21 @@ p <- ggplot() +
     aes(x = x, y = y, label = label),
     color = INK, size = 3.5, fontface = "bold"
   ) +
-  labs(title = "hive-basic · r · ggplot2 · anyplot.ai") +
+  labs(
+    title    = "hive-basic · r · ggplot2 · anyplot.ai",
+    subtitle = "Distance from center: node degree (number of edges)"
+  ) +
   coord_equal(xlim = c(-1.05, 1.05), ylim = c(-0.62, 1.18), clip = "off") +
   theme_void(base_size = 8) +
   theme(
     plot.background    = element_rect(fill = PAGE_BG, color = PAGE_BG),
     panel.background   = element_rect(fill = PAGE_BG, color = NA),
-    plot.title         = element_text(color = INK, size = 12, hjust = 0.5, margin = margin(b = 14)),
+    plot.title         = element_text(color = INK, size = 12, hjust = 0.5, margin = margin(b = 4)),
+    plot.subtitle      = element_text(color = INK_SOFT, size = 9, hjust = 0.5, margin = margin(b = 10)),
     legend.position    = "bottom",
+    legend.box         = "vertical",
+    legend.box.just    = "center",
+    legend.title.position = "left",
     legend.background  = element_rect(fill = ELEVATED_BG, color = NA),
     legend.text        = element_text(color = INK_SOFT, size = 8),
     legend.title       = element_text(color = INK, size = 10),
