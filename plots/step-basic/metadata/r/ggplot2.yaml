@@ -2,12 +2,12 @@ library: ggplot2
 language: r
 specification_id: step-basic
 created: '2026-07-25T15:48:54Z'
-updated: '2026-07-25T16:00:09Z'
+updated: '2026-12-06T23:12:43Z'
 generated_by: claude-sonnet
-workflow_run: 30164192435
+workflow_run: 47714054559
 issue: 956
-language_version: 4.4.1
-library_version: 3.5.1
+language_version: 4.6.1
+library_version: 4.0.3
 preview_url_light: https://storage.googleapis.com/anyplot-images/plots/step-basic/r/ggplot2/plot-light.png
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/step-basic/r/ggplot2/plot-dark.png
 preview_html_light: null
@@ -15,97 +15,83 @@ preview_html_dark: null
 quality_score: 83
 review:
   strengths:
-  - Correct geom_step usage with direction = "hv" (post-style step) and circular markers
-    placed precisely at the 8 meetings where the rate actually changed, not every
-    month
-  - Change-point markers enlarged from 2.8 to 3.8 per the prior review's data-density
-    feedback — now appropriately prominent for a sparse 24-point series
-  - 'Theme-adaptive chrome (INK / INK_SOFT / PAGE_BG) threaded consistently through
-    title, axes, grid, and background; both renders are fully legible with identical
-    #009E73 data color'
-  - Title format, single-series legend omission, and y-axis-only grid styling match
-    spec and style-guide requirements exactly
+  - 'geom_step(direction = ''hv'') draws a clean post-style step series: flat holds
+    and vertical jumps only, each plateau at its exact quarter-point value'
+  - Markers placed only at the meetings that changed the rate (dplyr lag filter),
+    sized so the flat segments still read as lines
+  - 'Theme tokens threaded through title, axes, grid and background; both renders
+    fully legible with identical #009E73 data colour'
+  - 'Idiomatic ggplot2 date and continuous scales: scale_x_date date_breaks/date_labels,
+    percent label function, expansion()'
   weaknesses:
-  - 'The annotate("text", ..., y = peak_rate + 0.18, label = "Cycle peak: 5.50%")
-    callout added in the repair pass is completely invisible in BOTH renders — its
-    y-position (5.68) exceeds the y-scale''s expanded upper panel limit (5.5 + 1.0
-    * 0.16 = 5.66), so ggplot2''s default panel clipping silently drops it. This was
-    meant to be the design-excellence flourish requested after attempt 1 but delivers
-    zero visible benefit. Fix by either lowering the offset (e.g. peak_rate + 0.08)
-    or widening the top expansion (e.g. expansion(mult = c(0.05, 0.22))) so the label
-    stays inside the visible panel in both themes.'
-  - Y-axis label "Policy Rate" still omits the unit (e.g. "Policy Rate (%)") — the
-    percent-suffixed tick labels make it unambiguous, but an explicit unit would be
-    clearer per VQ-06
-  - Styling otherwise remains close to theme_minimal defaults with only grid/axis-line
-    tuning; once the peak annotation actually renders it should meaningfully lift
-    Design Excellence, so keep it rather than removing it
+  - 'Suggestion: a thin page-coloured outline on the change markers (shape 21) would
+    separate them a little more from the line at the corners.'
   image_description: |-
     Light render (plot-light.png):
-      Background: Warm off-white, matches #FAF8F1 — not pure white.
-      Chrome: Title "Central Bank Policy Rate · step-basic · r · ggplot2 · anyplot.ai" renders fully in dark ink, not clipped. Y-axis tick labels (4.5%-5.5%) and rotated (~30°) X-axis date labels (Feb 2023 ... Nov 2024) render in soft dark grey, clearly legible. "Meeting Date" / "Policy Rate" axis titles in darker ink. Subtle horizontal-only grid lines at ~15% opacity. NOTE: the "Cycle peak: 5.50%" text annotation that the source code adds via annotate() at the Nov 2023 peak is NOT visible anywhere in the image — it is clipped outside the panel's expanded y-range.
-      Data: Single brand-green (#009E73) step line in "hv" (post) style, with circular markers (size increased to 3.8 in this attempt) placed only at the 8 points where the policy rate actually changed.
-      Legibility verdict: PASS (all rendered chrome and data are readable; the missing annotation is a rendering bug, not a legibility failure, since the element simply never appears)
+      Background: warm off-white #FAF8F1, not pure white.
+      Chrome: title 'Central Bank Policy Rate · step-basic · r · ggplot2 · anyplot.ai' in dark ink, ~72% of width; axis titles 'Meeting Date' and 'Policy Rate (%)' dark; soft-grey y ticks 4.5%-5.5% and 30°-rotated x ticks Feb 2023-Nov 2024; subtle horizontal-only grid; L-shaped axis line. All readable.
+      Data: one #009E73 post-style (hv) step line with 9 round markers at the change meetings (Jan 2023 start, three hikes, peak Oct 2023, three cuts); long 5.5% plateau.
+      Legibility verdict: PASS
 
     Dark render (plot-dark.png):
-      Background: Warm near-black, matches #1A1A17 — not pure black.
-      Chrome: Same title now in light/off-white ink, fully visible. Tick labels and axis titles render in light grey, clearly legible against the dark surface — no dark-on-dark failures. Grid lines remain subtle and horizontal-only. Same as light render, the "Cycle peak: 5.50%" annotation is completely absent — confirmed via the same y-position math (5.68 vs. panel limit 5.66), so this is a rendering bug consistent across both themes, not a theme-specific legibility issue.
-      Data: Step line and change-markers use the identical #009E73 green as the light render — only chrome (background, text, grid) flipped, confirming data-color consistency.
-      Legibility verdict: PASS (no dark-on-dark issues; all rendered elements readable; missing annotation is a clipping bug affecting both themes equally)
+      Background: warm near-black #1A1A17, not pure black.
+      Chrome: title and axis titles in light ink, ticks light grey, grid subtle dark grey, axis line light grey; no dark-on-dark text.
+      Data: same #009E73 line and markers as the light render; only chrome flipped.
+      Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
-      score: 29
+      score: 30
       max: 30
       items:
       - id: VQ-01
         name: Text Legibility
-        score: 7
+        score: 8
         max: 8
         passed: true
-        comment: All font sizes explicitly set (base_size=8, axis.title=10, axis.text=8,
-          plot.title=12), well-proportioned, readable in both themes
+        comment: Explicit sizes (title 12, axis titles 10, ticks 8); all text readable
+          in both themes
       - id: VQ-02
         name: No Overlap
         score: 6
         max: 6
         passed: true
-        comment: No text or data collisions in either render
+        comment: No text or mark collisions in either render
       - id: VQ-03
         name: Element Visibility
         score: 6
         max: 6
         passed: true
-        comment: Change markers enlarged to size=3.8, appropriately prominent for
-          a sparse 24-point / 8-change series
+        comment: Line width 1.2 and markers sized for a sparse 24-point series; flat
+          segments still read as lines
       - id: VQ-04
         name: Color Accessibility
         score: 2
         max: 2
         passed: true
-        comment: Brand green on cream/near-black surfaces has strong contrast in both
-          themes
+        comment: Brand green has strong contrast on both surfaces; single series,
+          no red-green signal
       - id: VQ-05
         name: Layout & Canvas
         score: 4
         max: 4
         passed: true
-        comment: Plot fills the landscape canvas well, balanced margins, nothing cut
-          off at canvas edges
+        comment: Panel fills the landscape canvas with balanced margins; nothing cut
+          off
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
         max: 2
         passed: true
-        comment: Descriptive axis titles; y tick labels carry the % unit
+        comment: '''Meeting Date'' and ''Policy Rate (%)'' descriptive with unit'
       - id: VQ-07
         name: Palette Compliance
         score: 2
         max: 2
         passed: true
-        comment: 'First series is #009E73 in both renders; backgrounds are theme-correct
-          #FAF8F1/#1A1A17; chrome flips correctly'
+        comment: 'Single series #009E73 identical in both renders; #FAF8F1 / #1A1A17
+          backgrounds; chrome flips'
     design_excellence:
-      score: 10
+      score: 8
       max: 20
       items:
       - id: DE-01
@@ -113,22 +99,22 @@ review:
         score: 4
         max: 8
         passed: false
-        comment: Close to theme_minimal defaults; the intended peak-annotation flourish
-          is invisible due to a clipping bug so it earns no visual credit
+        comment: The style-guide baseline (theme tokens, explicit sizes), nothing
+          beyond it
       - id: DE-02
         name: Visual Refinement
-        score: 3
+        score: 2
         max: 6
         passed: false
-        comment: L-shaped axis line, single-axis subtle grid, rotated date labels
-          — modest refinement above minimal defaults
+        comment: The spine and grid rules met (y-only subtle grid, L axis line), nothing
+          beyond
       - id: DE-03
         name: Data Storytelling
-        score: 3
+        score: 2
         max: 6
         passed: false
-        comment: Change-point markers isolate real rate-change moments, but the peak
-          callout meant to add explicit storytelling never renders
+        comment: Data displayed; change-point markers are what the Notes suggest,
+          no hierarchy chosen beyond them
     spec_compliance:
       score: 15
       max: 15
@@ -138,53 +124,53 @@ review:
         score: 5
         max: 5
         passed: true
-        comment: Correct step chart via geom_step
+        comment: Correct step chart via geom_step; no unasked layer in the render
       - id: SC-02
         name: Required Features
         score: 4
         max: 4
         passed: true
-        comment: Step style chosen (post/hv), markers at change points, grid lines
-          present
+        comment: Post (hv) step style for the whole series, markers at change points,
+          horizontal grid lines; C1-C4 met
       - id: SC-03
         name: Data Mapping
         score: 3
         max: 3
         passed: true
-        comment: x=date, y=rate correctly mapped, all data visible
+        comment: x = meeting date, y = rate; every flat segment at its exact quarter-point
+          value, jumps on the data's x values
       - id: SC-04
         name: Title & Legend
         score: 3
         max: 3
         passed: true
-        comment: Title matches mandated format; legend correctly omitted for single
-          series
+        comment: Title in the mandated format with descriptive prefix; legend N/A
+          for a single series
     data_quality:
-      score: 14
+      score: 15
       max: 15
       items:
       - id: DQ-01
         name: Feature Coverage
-        score: 5
+        score: 6
         max: 6
         passed: true
-        comment: Shows both hikes and cuts and a plateau; doesn't demonstrate other
-          step styles but only one is required
+        comment: Hikes, a long plateau and cuts, with uneven plateau lengths
       - id: DQ-02
         name: Realistic Context
         score: 5
         max: 5
         passed: true
-        comment: Neutral, realistic central-bank policy-rate scenario
+        comment: Neutral, plausible central-bank policy-rate cycle
       - id: DQ-03
         name: Appropriate Scale
         score: 4
         max: 4
         passed: true
-        comment: Quarter-point increments and 4.5-5.5% range are realistic for a policy-rate
-          cycle
+        comment: Quarter-point moves in a 4.50-5.50% range; values read off the axis
+          match the data vector
     code_quality:
-      score: 9
+      score: 10
       max: 10
       items:
       - id: CQ-01
@@ -192,34 +178,33 @@ review:
         score: 3
         max: 3
         passed: true
-        comment: No functions/classes, linear imports/data/plot/save structure
+        comment: Linear imports, data, plot, save; no functions
       - id: CQ-02
         name: Reproducibility
         score: 2
         max: 2
         passed: true
-        comment: set.seed(42) present; data is deterministic
+        comment: Deterministic hard-coded data
       - id: CQ-03
         name: Clean Imports
         score: 2
         max: 2
         passed: true
-        comment: ggplot2, dplyr, scales, ragg all actually used
+        comment: ggplot2, dplyr, scales, ragg all used
       - id: CQ-04
         name: Code Elegance
-        score: 1
+        score: 2
         max: 2
-        passed: false
-        comment: The annotate() callout is dead code in practice — its y-position
-          exceeds the scale's expanded panel limit so it never renders in either theme
+        passed: true
+        comment: Lean; no dead code
       - id: CQ-05
         name: Output & API
         score: 1
         max: 1
         passed: true
-        comment: Saves plot-{THEME}.png via ragg::agg_png at the correct dimensions
+        comment: Saves plot-{THEME}.png via ragg::agg_png at 3200x1800
     library_mastery:
-      score: 6
+      score: 5
       max: 10
       items:
       - id: LM-01
@@ -227,21 +212,22 @@ review:
         score: 4
         max: 5
         passed: true
-        comment: Correct high-level ggplot2 API usage, doesn't push further into advanced
-          patterns
+        comment: 'Idiomatic: .data pronoun mapping, scale_x_date date_breaks/date_labels,
+          expansion(), label function on the continuous scale'
       - id: LM-02
         name: Distinctive Features
-        score: 2
+        score: 1
         max: 5
         passed: false
-        comment: Uses geom_step's direction parameter but no further library-distinctive
-          touches
+        comment: geom_step direction is what the spec requires; nothing beyond the
+          library prompt
   verdict: APPROVED
+  model: claude-opus-5-5
+  criteria_version: qc-bcd07be6ed.aqr-60cf7fd770.sg-461c4c05fa.lib-9011b9f6bb
+  rendered_at: '2026-12-06T23:08:30Z'
 impl_tags:
-  dependencies:
-  - dplyr
-  techniques:
-  - annotations
+  dependencies: []
+  techniques: []
   patterns:
   - data-generation
   dataprep: []
