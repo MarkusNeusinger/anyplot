@@ -1,7 +1,7 @@
 #' anyplot.ai
 #' gauge-basic: Basic Gauge Chart
 #' Library: ggplot2 4.0.3 | R 4.6.1
-#' Quality: 85/100 | Updated: 2026-12-06
+#' Quality: 84/100 | Updated: 2026-12-06
 
 library(ggplot2)
 library(ragg)
@@ -125,8 +125,7 @@ p <- ggplot() +
   # Colored zone arcs, fill mapped to the zone factor
   geom_polygon(
     data = zones_df,
-    aes(x = x, y = y, fill = zone, group = zone),
-    alpha = 0.88
+    aes(x = x, y = y, fill = zone, group = zone)
   ) +
   scale_fill_manual(values = setNames(ZONE_COLORS[seq_len(n_zones)], zone_levels), guide = "none") +
   # Zone boundary separators in the page color
