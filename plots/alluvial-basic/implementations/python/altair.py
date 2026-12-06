@@ -1,7 +1,7 @@
 """ anyplot.ai
 alluvial-basic: Basic Alluvial Diagram
 Library: altair 6.3.0 | Python 3.14.10
-Quality: 85/100 | Updated: 2026-12-04
+Quality: 86/100 | Updated: 2026-12-06
 """
 
 import os
@@ -24,45 +24,49 @@ IMPRINT_PALETTE = ["#009E73", "#C475FD", "#4467A3", "#BD8233", "#AE3030", "#2ABC
 # Columns: set these to your table's column names
 TIME_POINT = "Voting cycle"  # role: time_point
 CATEGORY = "Party"  # role: category
-NEXT_CATEGORY = "Party at next cycle"  # role: extra
 NEXT_TIME_POINT = "Next voting cycle"  # role: extra
+NEXT_CATEGORY = "Party at next cycle"  # role: extra
 FLOW = "Voters (thousands)"  # role: flow
+VALUE = "Party voters (thousands)"  # role: value
 
 # Data: replace this block with your own edge list, for example df = pd.read_csv("flows.csv")
-# One row per band: the party in one cycle, the party in the next, and the voters who made that move.
-df = pd.DataFrame(
+# One row per band: the party in one cycle, the party in the next cycle, the voters who made that move,
+# and all of the party's voters in the cycle the band leaves.
+moves = pd.DataFrame(
     [
-        ("2041", "2045", "Harbor", "Harbor", 280),
-        ("2041", "2045", "Harbor", "Unaffiliated", 20),
-        ("2041", "2045", "Meadow", "Meadow", 250),
-        ("2041", "2045", "Meadow", "Summit", 30),
-        ("2041", "2045", "Meadow", "Unaffiliated", 15),
-        ("2041", "2045", "Summit", "Summit", 120),
-        ("2041", "2045", "Summit", "Meadow", 25),
-        ("2041", "2045", "Unaffiliated", "Unaffiliated", 80),
-        ("2041", "2045", "Unaffiliated", "Harbor", 30),
-        ("2041", "2045", "Unaffiliated", "Meadow", 20),
-        ("2045", "2049", "Harbor", "Harbor", 260),
-        ("2045", "2049", "Harbor", "Unaffiliated", 50),
-        ("2045", "2049", "Meadow", "Meadow", 250),
-        ("2045", "2049", "Meadow", "Summit", 45),
-        ("2045", "2049", "Summit", "Summit", 120),
-        ("2045", "2049", "Summit", "Meadow", 30),
-        ("2045", "2049", "Unaffiliated", "Unaffiliated", 80),
-        ("2045", "2049", "Unaffiliated", "Harbor", 25),
-        ("2045", "2049", "Unaffiliated", "Summit", 10),
-        ("2049", "2053", "Harbor", "Harbor", 250),
-        ("2049", "2053", "Harbor", "Unaffiliated", 35),
-        ("2049", "2053", "Meadow", "Meadow", 240),
-        ("2049", "2053", "Meadow", "Summit", 40),
-        ("2049", "2053", "Summit", "Summit", 135),
-        ("2049", "2053", "Summit", "Meadow", 40),
-        ("2049", "2053", "Unaffiliated", "Unaffiliated", 100),
-        ("2049", "2053", "Unaffiliated", "Harbor", 20),
-        ("2049", "2053", "Unaffiliated", "Meadow", 10),
+        ("2041", "Harbor", "2045", "Harbor", 280),
+        ("2041", "Harbor", "2045", "Unaffiliated", 20),
+        ("2041", "Meadow", "2045", "Meadow", 250),
+        ("2041", "Meadow", "2045", "Summit", 30),
+        ("2041", "Meadow", "2045", "Unaffiliated", 15),
+        ("2041", "Summit", "2045", "Summit", 120),
+        ("2041", "Summit", "2045", "Meadow", 25),
+        ("2041", "Unaffiliated", "2045", "Unaffiliated", 80),
+        ("2041", "Unaffiliated", "2045", "Harbor", 30),
+        ("2041", "Unaffiliated", "2045", "Meadow", 20),
+        ("2045", "Harbor", "2049", "Harbor", 260),
+        ("2045", "Harbor", "2049", "Unaffiliated", 50),
+        ("2045", "Meadow", "2049", "Meadow", 250),
+        ("2045", "Meadow", "2049", "Summit", 45),
+        ("2045", "Summit", "2049", "Summit", 120),
+        ("2045", "Summit", "2049", "Meadow", 30),
+        ("2045", "Unaffiliated", "2049", "Unaffiliated", 80),
+        ("2045", "Unaffiliated", "2049", "Harbor", 25),
+        ("2045", "Unaffiliated", "2049", "Summit", 10),
+        ("2049", "Harbor", "2053", "Harbor", 250),
+        ("2049", "Harbor", "2053", "Unaffiliated", 35),
+        ("2049", "Meadow", "2053", "Meadow", 240),
+        ("2049", "Meadow", "2053", "Summit", 40),
+        ("2049", "Summit", "2053", "Summit", 135),
+        ("2049", "Summit", "2053", "Meadow", 40),
+        ("2049", "Unaffiliated", "2053", "Unaffiliated", 100),
+        ("2049", "Unaffiliated", "2053", "Harbor", 20),
+        ("2049", "Unaffiliated", "2053", "Meadow", 10),
     ],
-    columns=[TIME_POINT, NEXT_TIME_POINT, CATEGORY, NEXT_CATEGORY, FLOW],
+    columns=[TIME_POINT, CATEGORY, NEXT_TIME_POINT, NEXT_CATEGORY, FLOW],
 )
+# A party's voters in a cycle are the sum of the bands that leave it, so blocks and bands always agree
+df = moves.join(moves.groupby([TIME_POINT, CATEGORY])[FLOW].transform("sum").rename(VALUE))
 
 # Plot: reads only df and the constants above
 TITLE = "alluvial-basic · python · altair · anyplot.ai"
@@ -84,31 +88,38 @@ def label_ink(fill):
     return "#1A1A17" if dark_contrast >= light_contrast else "#FAF8F1"
 
 
-time_points = list(dict.fromkeys([*df[TIME_POINT], *df[NEXT_TIME_POINT]]))
-categories = list(dict.fromkeys([*df[CATEGORY], *df[NEXT_CATEGORY]]))
+# A band needs both of its blocks and its flow; a row that misses one cannot be drawn
+edges = df.dropna(subset=[TIME_POINT, CATEGORY, NEXT_TIME_POINT, NEXT_CATEGORY, FLOW])
+time_points = list(dict.fromkeys([*edges[TIME_POINT], *edges[NEXT_TIME_POINT]]))
+categories = list(dict.fromkeys([*edges[CATEGORY], *edges[NEXT_CATEGORY]]))
 time_idx = {tp: i for i, tp in enumerate(time_points)}
 n_cols = len(time_points)
 col_x = [SIDE + i * (WIDTH - 2 * SIDE) / (n_cols - 1) for i in range(n_cols)]
 
-# Block size per column: outgoing flow in the first column, incoming flow after that
-edges = df.assign(src_t=df[TIME_POINT].map(time_idx))
-edges["tgt_t"] = df[NEXT_TIME_POINT].map(time_idx)
+# Block sizes: a block's value, or for a block with no value of its own (the last column) the larger of
+# the flows that enter and leave it
+edges = edges.assign(src_t=edges[TIME_POINT].map(time_idx), tgt_t=edges[NEXT_TIME_POINT].map(time_idx))
 outflow = edges.groupby(["src_t", CATEGORY], sort=False)[FLOW].sum()
 inflow = edges.groupby(["tgt_t", NEXT_CATEGORY], sort=False)[FLOW].sum()
 inflow.index.names = outflow.index.names
-totals = pd.concat([outflow, inflow], axis=1).max(axis=1).to_dict()
+values = edges.groupby(["src_t", CATEGORY], sort=False)[VALUE].max()
+flow_sizes = pd.concat([outflow, inflow], axis=1).max(axis=1)
+sizes = values.combine_first(flow_sizes).astype(float)
+# The bands of a block share it in proportion to their flows and never run past its edges
+out_share = pd.concat([sizes, outflow], axis=1).max(axis=1).to_dict()
+in_share = pd.concat([sizes, inflow], axis=1).max(axis=1).to_dict()
 
-# Stack the blocks of each column, with a gap between them
+# Stack the blocks of each column, with a gap between them; one scale for all columns
 usable = (HEIGHT - TOP - BOTTOM) - NODE_GAP * (len(categories) - 1)
+scale = usable / sizes.groupby(level=0).sum().max()
 blocks = {}
 for t in range(n_cols):
-    col_total = sum(v for (tt, _), v in totals.items() if tt == t)
     y = TOP
     for cat in categories:
-        size = totals.get((t, cat), 0) / col_total * usable if col_total else 0
+        size = sizes.get((t, cat), 0)
         if size > 0:
-            blocks[(t, cat)] = {"y": y, "h": size, "total": totals[(t, cat)]}
-            y += size + NODE_GAP
+            blocks[(t, cat)] = {"y": y, "h": size * scale, "total": size}
+            y += size * scale + NODE_GAP
 
 nodes = pd.DataFrame(
     [
@@ -132,11 +143,13 @@ nodes = pd.DataFrame(
 out_y = {k: b["y"] for k, b in blocks.items()}
 in_y = {k: b["y"] for k, b in blocks.items()}
 points = []
-for i, row in enumerate(edges.itertuples(index=False)):
-    src, tgt = (row.src_t, row[2]), (row.tgt_t, row[3])
-    flow = row[4]
-    h_src = flow / totals[src] * blocks[src]["h"]
-    h_tgt = flow / totals[tgt] * blocks[tgt]["h"]
+band_rows = zip(edges["src_t"], edges[CATEGORY], edges["tgt_t"], edges[NEXT_CATEGORY], edges[FLOW], strict=True)
+for i, (src_t, party, tgt_t, next_party, flow) in enumerate(band_rows):
+    src, tgt = (src_t, party), (tgt_t, next_party)
+    if not (flow > 0 and src in blocks and tgt in blocks):
+        continue
+    h_src = flow / out_share[src] * blocks[src]["h"]
+    h_tgt = flow / in_share[tgt] * blocks[tgt]["h"]
     s0, t0 = out_y[src], in_y[tgt]
     out_y[src] += h_src
     in_y[tgt] += h_tgt
@@ -145,7 +158,7 @@ for i, row in enumerate(edges.itertuples(index=False)):
     top_edge = [(x0 + u * (x1 - x0), s0 + u * u * (3 - 2 * u) * (t0 - s0)) for u in steps]
     bottom_edge = [(x0 + u * (x1 - x0), s0 + h_src + u * u * (3 - 2 * u) * (t0 + h_tgt - s0 - h_src)) for u in steps]
     for order, (x, y) in enumerate(top_edge + bottom_edge[::-1]):
-        points.append({"band": i, "party": row[2], "x": x, "y": y, "order": order, "voters": flow})
+        points.append({"band": i, "party": party, "x": x, "y": y, "order": order, "voters": flow})
 bands = pd.DataFrame(points)
 
 headers = pd.DataFrame({"x": col_x, "y": TOP - 12, "year": time_points})
@@ -191,7 +204,7 @@ node_layer = (
         tooltip=[
             alt.Tooltip("party:N", title=CATEGORY),
             alt.Tooltip("year:N", title=TIME_POINT),
-            alt.Tooltip("total:Q", title=FLOW),
+            alt.Tooltip("total:Q", title=VALUE),
         ],
     )
 )
