@@ -23,7 +23,7 @@ IMPRINT_PALETTE <- c(
 
 # Columns: set these to your table's column names
 DATE       <- "Date"                # role: date
-VALUE      <- "Engagement Score"    # role: value
+VALUE      <- "Daily App Engagement Score (0-100)"    # role: value
 ROLLING    <- "Rolling Average"     # role: rolling_avg
 WINDOW     <- 14                    # rolling window, in observations
 
