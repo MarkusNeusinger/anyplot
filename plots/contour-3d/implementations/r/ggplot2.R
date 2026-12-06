@@ -190,6 +190,10 @@ axis_labels$py <- project_y(axis_labels$x, axis_labels$y, axis_labels$z)
 
 # --- Plot ---------------------------------------------------------------
 p <- ggplot() +
+  geom_segment(
+    data = axis_lines, aes(x = px, y = py, xend = pxend, yend = pyend),
+    color = INK_SOFT, linewidth = 0.6
+  ) +
   geom_polygon(
     data = surface_df, aes(px, py, group = poly_id, fill = z_mid),
     color = PAGE_BG, linewidth = 0.05
@@ -201,10 +205,6 @@ p <- ggplot() +
   geom_path(
     data = surface_lines, aes(px, py, group = line_id),
     color = INK, linewidth = 0.3, alpha = 0.7
-  ) +
-  geom_segment(
-    data = axis_lines, aes(x = px, y = py, xend = pxend, yend = pyend),
-    color = INK_SOFT, linewidth = 0.6
   ) +
   geom_text(data = ticks, aes(px, py, label = label), color = INK_SOFT, size = 2.9) +
   geom_text(data = z_ticks, aes(px, py, label = label), color = INK_SOFT, size = 2.9) +

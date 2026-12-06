@@ -81,7 +81,7 @@ p <- ggplot() +
     data = df,
     aes(x = .data[[PETAL_LENGTH]], y = .data[[PETAL_WIDTH]],
         color = .data[[SPECIES]], shape = status),
-    size = 2.5, stroke = 0.9
+    size = 2.5, stroke = 1.5
   ) +
   scale_fill_manual(values = class_colors, guide = "none") +
   scale_color_manual(values = class_colors, name = SPECIES) +
@@ -103,7 +103,7 @@ p <- ggplot() +
     axis.title        = element_text(color = INK, size = 10),
     axis.text         = element_text(color = INK_SOFT, size = 8),
     axis.line         = element_line(color = INK_SOFT),
-    plot.title        = element_text(color = INK, size = 10, face = "bold"),
+    plot.title        = element_text(color = INK, size = 12, face = "bold"),
     legend.background = element_rect(fill = ELEVATED_BG, color = INK_SOFT, linewidth = 0.3),
     legend.text       = element_text(color = INK_SOFT, size = 8),
     legend.title      = element_text(color = INK, size = 10),

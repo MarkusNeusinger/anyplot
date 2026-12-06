@@ -1,13 +1,11 @@
 #' anyplot.ai
 #' curve-oc: Operating Characteristic (OC) Curve
-#' Library: ggplot2 3.5.1 | R 4.4.1
-#' Quality: 89/100 | Created: 2026-06-20
+#' Library: ggplot2 4.0.3 | R 4.6.1
+#' Quality: 85/100 | Updated: 2026-12-06
 
 library(ggplot2)
 library(scales)
 library(ragg)
-
-set.seed(42)
 
 # Theme tokens (Imprint palette — theme-adaptive chrome)
 THEME       <- Sys.getenv("ANYPLOT_THEME", "light")
@@ -27,49 +25,50 @@ IMPRINT_PALETTE <- c(
   "#99B314"   # 8 - lime
 )
 
-# Data: OC curves via binomial CDF — P(accept) = P(X <= c) where X ~ Bin(n, p)
+# Columns: set these to your table's column names
+FRACTION_DEFECTIVE     <- "Fraction Defective (p)"            # role: fraction_defective
+PROBABILITY_ACCEPTANCE <- "Probability of Acceptance  Pa(p)"  # role: probability_acceptance
+SAMPLING_PLAN          <- "Sampling Plan"                     # role: sample_plan
+
+# Constants: quality levels of the contract
+AQL  <- 0.02  # acceptable quality level
+LTPD <- 0.08  # lot tolerance percent defective
+
+# Data: replace this block with your own table, for example df <- read.csv("oc_curves.csv", check.names = FALSE)
+# OC curves via binomial CDF — P(accept) = P(X <= c) where X ~ Bin(n, p)
+set.seed(42)
 p_seq <- seq(0, 0.15, length.out = 200)
+plan_n <- c(50, 100, 150)
+plan_c <- c(1, 2, 3)
+plan_labels <- sprintf("n=%d, c=%d", plan_n, plan_c)
 
-plans <- list(
-  list(n = 50,  c = 1, label = "n=50, c=1"),
-  list(n = 100, c = 2, label = "n=100, c=2"),
-  list(n = 150, c = 3, label = "n=150, c=3")
+df <- tibble::tibble(
+  !!FRACTION_DEFECTIVE     := rep(p_seq, times = length(plan_n)),
+  !!PROBABILITY_ACCEPTANCE := unlist(Map(function(n, c) pbinom(c, size = n, prob = p_seq), plan_n, plan_c)),
+  !!SAMPLING_PLAN          := rep(plan_labels, each = length(p_seq))
 )
 
-df_list <- lapply(plans, function(plan) {
-  data.frame(
-    fraction_defective     = p_seq,
-    probability_acceptance = pbinom(plan$c, size = plan$n, prob = p_seq),
-    sampling_plan          = plan$label,
-    stringsAsFactors       = FALSE
-  )
-})
+# Plot: reads only df and the constants above
+df[[SAMPLING_PLAN]] <- factor(df[[SAMPLING_PLAN]], levels = unique(df[[SAMPLING_PLAN]]))
 
-df <- do.call(rbind, df_list)
-df$sampling_plan <- factor(df$sampling_plan, levels = sapply(plans, `[[`, "label"))
+x_max <- max(df[[FRACTION_DEFECTIVE]], na.rm = TRUE) * 1.0133
+y_max <- max(df[[PROBABILITY_ACCEPTANCE]], na.rm = TRUE) * 1.02
 
-# AQL and LTPD reference values
-AQL  <- 0.02   # acceptable quality level
-LTPD <- 0.08   # lot tolerance percent defective
+# Risk points on the middle (reference) plan, read off its curve in df
+plan_levels <- levels(df[[SAMPLING_PLAN]])
+ref_df  <- df[df[[SAMPLING_PLAN]] == plan_levels[ceiling(length(plan_levels) / 2)], ]
+pa_aql  <- approx(ref_df[[FRACTION_DEFECTIVE]], ref_df[[PROBABILITY_ACCEPTANCE]], xout = AQL)$y
+pa_ltpd <- approx(ref_df[[FRACTION_DEFECTIVE]], ref_df[[PROBABILITY_ACCEPTANCE]], xout = LTPD)$y
 
-# Risk points on the n=100, c=2 reference plan
-ref_n <- plans[[2]]$n
-ref_c <- plans[[2]]$c
-pa_aql  <- pbinom(ref_c, size = ref_n, prob = AQL)
-pa_ltpd <- pbinom(ref_c, size = ref_n, prob = LTPD)
-
-risk_df <- data.frame(
-  fraction_defective     = c(AQL,    LTPD),
-  probability_acceptance = c(pa_aql, pa_ltpd)
+risk_df <- tibble::tibble(
+  !!FRACTION_DEFECTIVE     := c(AQL,    LTPD),
+  !!PROBABILITY_ACCEPTANCE := c(pa_aql, pa_ltpd)
 )
-
-plan_colors <- IMPRINT_PALETTE[1:3]
 
 title_text <- "curve-oc · r · ggplot2 · anyplot.ai"
 
-# Plot
-p <- ggplot(df, aes(x = fraction_defective, y = probability_acceptance,
-                    color = sampling_plan)) +
+p <- ggplot(df, aes(x = .data[[FRACTION_DEFECTIVE]], y = .data[[PROBABILITY_ACCEPTANCE]],
+                    color = .data[[SAMPLING_PLAN]])) +
   # Shaded risk zones
   annotate("rect",
     xmin = 0,    xmax = AQL,
@@ -77,7 +76,7 @@ p <- ggplot(df, aes(x = fraction_defective, y = probability_acceptance,
     fill = IMPRINT_PALETTE[1], alpha = 0.07
   ) +
   annotate("rect",
-    xmin = LTPD, xmax = 0.152,
+    xmin = LTPD, xmax = x_max,
     ymin = 0,    ymax = 1,
     fill = IMPRINT_PALETTE[5], alpha = 0.07
   ) +
@@ -90,7 +89,7 @@ p <- ggplot(df, aes(x = fraction_defective, y = probability_acceptance,
   geom_line(linewidth = 1.1) +
   # Risk marker points on the reference plan
   geom_point(data = risk_df,
-             aes(x = fraction_defective, y = probability_acceptance),
+             aes(x = .data[[FRACTION_DEFECTIVE]], y = .data[[PROBABILITY_ACCEPTANCE]]),
              color = INK, size = 3.5, shape = 16, inherit.aes = FALSE) +
   # AQL label
   annotate("text",
@@ -98,15 +97,15 @@ p <- ggplot(df, aes(x = fraction_defective, y = probability_acceptance,
     label = "AQL\n2%", hjust = 0,
     color = IMPRINT_PALETTE[1], size = 3.0, fontface = "bold"
   ) +
-  # LTPD label (y=0.02 to avoid crowding with Pa annotation above)
+  # LTPD label (above the curves' tail, clear of the axis and the risk point)
   annotate("text",
-    x = LTPD + 0.001, y = 0.02,
+    x = LTPD + 0.001, y = 0.16,
     label = "LTPD\n8%", hjust = 0,
     color = IMPRINT_PALETTE[5], size = 3.0, fontface = "bold"
   ) +
   # Producer's risk annotation (Pa at AQL)
   annotate("text",
-    x = AQL - 0.001, y = pa_aql + 0.05,
+    x = AQL - 0.002, y = pa_aql + 0.05,
     label = sprintf("Pa = %.0f%%", pa_aql * 100),
     hjust = 1, color = INK_SOFT, size = 3.2
   ) +
@@ -116,21 +115,22 @@ p <- ggplot(df, aes(x = fraction_defective, y = probability_acceptance,
     label = sprintf("Pa = %.0f%%", pa_ltpd * 100),
     hjust = 1, color = INK_SOFT, size = 3.2
   ) +
-  scale_color_manual(values = plan_colors, name = "Sampling Plan") +
+  scale_color_manual(values = IMPRINT_PALETTE) +
   scale_x_continuous(
     labels = scales::percent_format(accuracy = 1),
-    limits = c(0, 0.152),
+    limits = c(0, x_max),
     expand = c(0, 0)
   ) +
   scale_y_continuous(
     labels = scales::percent_format(accuracy = 1),
-    limits = c(0, 1.02),
+    limits = c(0, y_max),
     expand = c(0, 0)
   ) +
   labs(
     title = title_text,
-    x     = "Fraction Defective (p)",
-    y     = "Probability of Acceptance  Pa(p)"
+    x     = FRACTION_DEFECTIVE,
+    y     = PROBABILITY_ACCEPTANCE,
+    color = SAMPLING_PLAN
   ) +
   theme_minimal(base_size = 8) +
   theme(
