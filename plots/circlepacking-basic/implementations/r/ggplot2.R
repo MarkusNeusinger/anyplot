@@ -1,14 +1,12 @@
 #' anyplot.ai
 #' circlepacking-basic: Circle Packing Chart
-#' Library: ggplot2 3.5.1 | R 4.4.1
-#' Quality: 90/100 | Created: 2026-09-02
+#' Library: ggplot2 4.0.3 | R 4.6.1
+#' Quality: 84/100 | Updated: 2026-12-06
 
 library(ggplot2)
 library(dplyr)
 library(tibble)
 library(ragg)
-
-set.seed(42)
 
 # --- Theme tokens -------------------------------------------------------
 THEME       <- Sys.getenv("ANYPLOT_THEME", "light")
@@ -19,15 +17,18 @@ INK_SOFT    <- if (THEME == "light") "#4A4A44" else "#B8B7B0"
 IMPRINT_PALETTE <- c("#009E73", "#C475FD", "#4467A3", "#BD8233",
                      "#AE3030", "#2ABCCD", "#954477", "#99B314")
 
-# --- Data: a repository's directory tree, sized by file weight (KB) -----
-categories <- c("src", "tests", "docs", "assets", "config", "scripts")
-category_labels <- c(
-  src     = "Source Code",
-  tests   = "Tests",
-  docs    = "Documentation",
-  assets  = "Assets",
-  config  = "Config",
-  scripts = "Scripts"
+# Columns: set these to your table's column names
+NODE_ID <- "Id"         # role: id
+PARENT  <- "Category"   # role: parent
+LABEL   <- "File"       # role: label
+SIZE_KB <- "Size (KB)"  # role: value
+
+# Data: a repository's directory tree, sized by file weight (replace with your own table)
+set.seed(42)
+category_keys <- c("src", "tests", "docs", "assets", "config", "scripts")
+category_names <- c(
+  src = "Source Code", tests = "Tests", docs = "Documentation",
+  assets = "Assets", config = "Config", scripts = "Scripts"
 )
 meanlog_by_cat <- c(src = 5.2, tests = 4.3, docs = 4.0, assets = 6.1, config = 3.0, scripts = 4.1)
 sdlog_by_cat   <- c(src = 0.55, tests = 0.6, docs = 0.7, assets = 0.9, config = 0.5, scripts = 0.6)
@@ -41,18 +42,18 @@ file_pool <- list(
 )
 file_ext <- c(src = ".R", tests = ".R", docs = ".md", assets = ".png", config = ".yaml", scripts = ".sh")
 
-leaves <- bind_rows(lapply(categories, function(category_name) {
+df <- bind_rows(lapply(category_keys, function(key) {
   n_files <- sample(6:11, 1)
-  names   <- sample(file_pool[[category_name]], n_files, replace = TRUE)
+  names   <- sample(file_pool[[key]], n_files, replace = TRUE)
   tibble(
-    category = category_name,
-    id       = paste0(category_name, "_", sprintf("%02d", seq_len(n_files))),
-    parent   = category_name,
-    label    = paste0(names, file_ext[[category_name]]),
-    value    = round(rlnorm(n_files, meanlog = meanlog_by_cat[[category_name]], sdlog = sdlog_by_cat[[category_name]]), 1)
+    !!NODE_ID := paste0(key, "_", sprintf("%02d", seq_len(n_files))),
+    !!PARENT  := category_names[[key]],
+    !!LABEL   := paste0(names, file_ext[[key]]),
+    !!SIZE_KB := round(rlnorm(n_files, meanlog = meanlog_by_cat[[key]], sdlog = sdlog_by_cat[[key]]), 1)
   )
 }))
 
+# Plot: reads only df and the constants above
 # --- Circle packing: force-relaxation algorithm -------------------------
 # Places circles of given radii tangent to their neighbours without
 # overlap (spec: "Pack circles efficiently using force simulation"),
@@ -107,6 +108,16 @@ circle_points <- function(id, cx, cy, r, n = 72) {
 }
 
 # Level 1: pack leaf circles inside each category (area-accurate radius)
+categories <- unique(df[[PARENT]])
+leaves <- df %>%
+  filter(!is.na(.data[[SIZE_KB]]), .data[[SIZE_KB]] > 0) %>%
+  mutate(
+    id       = .data[[NODE_ID]],
+    category = .data[[PARENT]],
+    label    = .data[[LABEL]],
+    value    = .data[[SIZE_KB]]
+  )
+categories <- categories[categories %in% leaves$category]
 leaves_packed <- leaves %>%
   group_by(category) %>%
   group_modify(~ bind_cols(.x, pack_children(sqrt(.x$value / pi)))) %>%
@@ -119,7 +130,7 @@ category_stats <- leaves_packed %>%
   summarise(enclose_r = max(sqrt(x^2 + y^2) + r), .groups = "drop") %>%
   mutate(
     draw_r = enclose_r * 1.15,
-    label  = category_labels[category]
+    label  = category
   ) %>%
   arrange(match(category, categories))
 
@@ -184,7 +195,7 @@ fill_values <- setNames(IMPRINT_PALETTE[seq_along(categories)], categories)
 # THEME).
 pal_rgb        <- col2rgb(fill_values)
 pal_luma       <- (0.299 * pal_rgb["red", ] + 0.587 * pal_rgb["green", ] + 0.114 * pal_rgb["blue", ]) / 255
-leaf_label_ink <- ifelse(pal_luma < 0.5, "#F5F3EC", "#1A1A17")
+leaf_label_ink <- ifelse(pal_luma < 0.5, "#FAF8F1", "#1A1A17")
 
 # --- The largest leaf in each category, kept only for the 2 biggest ------
 # categories, so every labeled circle is actually large enough to hold its
@@ -195,12 +206,10 @@ leaf_top <- leaves_final %>%
   ungroup() %>%
   slice_max(order_by = r, n = 2, with_ties = FALSE) %>%
   mutate(
-    label_size = pmin(3.2, pmax(1.8, 1.8 + 1.8 * (r / max(r)))),
+    # size so the file name fits inside its circle (bold glyph width ~0.7 x size)
+    label_size = pmin(3.2, 0.9 * (2 * r / (2 * root_r * 1.12)) * 148 / (nchar(label) * 0.7)),
     text_color = leaf_label_ink[category]
   )
-
-focal_id   <- leaf_top$id[which.max(leaf_top$r)]
-focal_ring <- leaf_polys %>% filter(id == focal_id)
 
 # --- Plot ------------------------------------------------------------------
 p <- ggplot() +
@@ -212,10 +221,6 @@ p <- ggplot() +
   geom_polygon(
     data = leaf_polys, aes(x, y, group = id, fill = category),
     color = PAGE_BG, linewidth = 0.3, alpha = 0.9
-  ) +
-  geom_polygon(
-    data = focal_ring, aes(x, y, group = id),
-    fill = NA, color = INK, linewidth = 0.9
   ) +
   geom_text(
     data = cat_labels,
