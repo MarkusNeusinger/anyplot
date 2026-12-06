@@ -1,7 +1,7 @@
 // anyplot.ai
 // line-basic: Basic Line Plot
 // Library: d3 7.9.2 | JavaScript 22.23.5
-// Quality: pending | Updated: 2026-12-06
+// Quality: 86/100 | Updated: 2026-12-06
 //# anyplot-orientation: landscape
 
 const t = window.ANYPLOT_TOKENS;
