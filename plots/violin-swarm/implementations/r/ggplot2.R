@@ -1,7 +1,7 @@
 #' anyplot.ai
 #' violin-swarm: Violin Plot with Overlaid Swarm Points
 #' Library: ggplot2 4.0.3 | R 4.6.1
-#' Quality: 81/100 | Updated: 2026-12-06
+#' Quality: 82/100 | Updated: 2026-12-06
 
 library(ggplot2)
 library(dplyr)
@@ -12,6 +12,7 @@ THEME       <- Sys.getenv("ANYPLOT_THEME", "light")
 PAGE_BG     <- if (THEME == "light") "#FAF8F1" else "#1A1A17"
 INK         <- if (THEME == "light") "#1A1A17" else "#F0EFE8"
 INK_SOFT    <- if (THEME == "light") "#4A4A44" else "#B8B7B0"
+GRID        <- alpha(INK, 0.15)  # INK at 15 %, the style guide's grid tone
 # Imprint palette
 IMPRINT_PALETTE <- c("#009E73", "#C475FD", "#4467A3", "#BD8233",
                      "#AE3030", "#2ABCCD", "#954477", "#99B314")
@@ -94,7 +95,7 @@ p <- ggplot(df, aes(x = .data[[CONDITION]], y = .data[[REACTION_TIME]])) +
     plot.background    = element_rect(fill = PAGE_BG, color = PAGE_BG),
     panel.background   = element_rect(fill = PAGE_BG, color = NA),
     panel.grid.major.x = element_blank(),
-    panel.grid.major.y = element_line(color = INK, linewidth = 0.2),
+    panel.grid.major.y = element_line(color = GRID, linewidth = 0.3),
     panel.grid.minor   = element_blank(),
     axis.title         = element_text(color = INK, size = 10),
     axis.text          = element_text(color = INK_SOFT, size = 8),
