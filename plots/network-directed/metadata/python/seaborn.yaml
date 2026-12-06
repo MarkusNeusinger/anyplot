@@ -2,9 +2,10 @@ library: seaborn
 language: python
 specification_id: network-directed
 created: '2025-12-30T23:56:22Z'
-updated: '2026-11-21T14:05:27Z'
-generated_by: claude-sonnet
-workflow_run: 44911558988
+updated: '2026-12-06T13:52:24Z'
+generated_by: claude-opus-5-5
+adopted_from: 20fdea6f5d403366e7d9b20ec68330ee8d531355 (20fdea6f5d403366e7d9b20ec68330ee8d531355)
+workflow_run: 47657052623
 issue: 2858
 language_version: 3.14.10
 library_version: 0.13.2
@@ -12,48 +13,49 @@ preview_url_light: https://storage.googleapis.com/anyplot-images/plots/network-d
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/network-directed/python/seaborn/plot-dark.png
 preview_html_light: null
 preview_html_dark: null
-quality_score: 82
+quality_score: 85
 review:
   strengths:
-  - sns.scatterplot with hue and the Imprint palette draws the nodes; FancyArrowPatch
-    shrinkA/shrinkB tied to the marker radius lands every filled arrowhead at the
-    target node rim in both themes
-  - Top-down hierarchical layout puts app at the top and utility sinks at the bottom,
-    so the import flow reads downward
-  - Edge width encodes import weight by one linear rule, explained by a two-sample
-    legend
-  - Node label ink chosen per fill by WCAG contrast, so every label reads on every
-    hue
+  - Arrowheads stop at the target node's border (shrinkB = radius + 2 pt) and are
+    scaled to the node radius (mutation_scale = 0.5 × radius), so every direction
+    reads clearly in both renders
+  - Edge width follows one linear rule from the import weight, and the legend shows
+    both ends of the scale (Import weight 1 and 5) under the Layer group key
+  - 'Node label ink is picked per fill by WCAG contrast: light text on the blue Services
+    nodes, dark text on green, purple and amber, so every label is readable in both
+    themes'
+  - The force-directed layout is run from eight deterministic starts and keeps the
+    start whose edges stay farthest from the nodes they don't join, so no edge runs
+    through an unrelated node or its label
+  - The legend's width is measured and reserved with fig.subplots_adjust, so the graph
+    fills the rest of the 3200×1800 canvas with nothing clipped
+  - 'Theme tokens flow through sns.set_theme rc and every artist; Imprint colors are
+    identical across themes and node groups follow the canonical order, with Core
+    in #009E73'
   weaknesses:
-  - 'VQ-02 (both): the api→log edge runs beneath the db node (api, db and log are
-    nearly collinear) and reappears beside the db→log edge, so it reads as a second
-    db→log import → place the nodes so no edge passes under an unrelated node, e.g.
-    shift log or db a few hundredths sideways in the node table. Likely cause: hand-set
-    X/Y positions putting db on the api→log line.'
-  - 'VQ-05 (both): the network occupies only the right two thirds of the 3200x1800
-    canvas and the lower-left quarter below the legend is empty, so nodes and labels
-    are drawn smaller than the canvas allows → spread the graph across the full width
-    with the legend in a band or corner (about +30 % graph width). Likely cause: ax.set_xlim
-    starting at nodes[X].min() - 0.5 to make room for the upper-left legend.'
-  - 'CQ-01 (code): line 117 `def label_color()` holds a nested `def luminance()`,
-    a function defined inside a function → define luminance at the top level and compute
-    the label ink per group without nesting. Likely cause: the contrast helper written
-    as a closure.'
+  - 'Suggestion: a hierarchical layout by layer (Core above Services above Data above
+    Utils), which the Notes allow, would make the import direction read top to bottom
+    instead of across the force layout.'
+  - 'Suggestion: the example edge list has no two-way import, so the code''s curved-pair
+    handling (arc3 rad=0.15) never shows; a module pair that imports each other would
+    exhibit it.'
+  - 'Suggestion: draw the nodes from a node table passed as data= with hue=Layer columns,
+    so that seaborn maps the groups instead of a per-name palette dict.'
   image_description: |-
     Light render (plot-light.png):
-      Background: warm off-white #FAF8F1, no axes or grid; 3200x1800 canvas.
-      Chrome: title 'network-directed · python · seaborn · anyplot.ai' in dark ink at top centre; legend 'Module type / import weight' upper left in a bordered off-white box (Core/Data/Services/Utils circles, Import weight 1/5 line samples). All readable.
-      Data: 11 nodes in a top-down hierarchy in the right two thirds of the canvas: core #009E73, data #C475FD, services #4467A3, utils #BD8233. 19 grey curved edges with filled arrowheads at the node rims, width by weight. Bold labels, light on blue, dark on the other fills. The api→log edge passes beneath the db node and reappears beside the db→log edge. The lower-left quarter below the legend is empty.
+      Background: warm off-white #FAF8F1, no axes, no grid (ax.axis("off")).
+      Chrome: title "network-directed · python · seaborn · anyplot.ai" centered above the graph in dark ink at about 50 % of the width; legend on the right titled "Layer" with Core, Data, Services and Utils dots plus two line samples "Import weight 1" (thin) and "Import weight 5" (thick). All text is dark and readable.
+      Data: 11 large circular nodes (Core #009E73: app, config; Data #C475FD: db, cache, model; Services #4467A3: api, auth, router, mware; Utils #BD8233: log, valid), each labeled in bold with its name: light text on blue, dark text on the others. 19 straight grey (#4A4A44, alpha 0.7) edges with filled arrowheads that stop at the border of the target node; their width grows with the import weight (app→db and app→api are the thickest). The arrowheads gather around log, config and valid, which have only incoming edges. Edges cross in a few places (api→log crossing model→db, router→mware), but none runs through a node or a label.
       Legibility verdict: PASS
 
     Dark render (plot-dark.png):
       Background: warm near-black #1A1A17.
-      Chrome: title and legend text in light ink, legend on #242420 with a light border; no dark-on-dark text.
-      Data: node colors identical to the light render; edges in light grey INK_SOFT, arrowheads clearly visible; node labels keep the same per-fill ink.
+      Chrome: title and legend text in light ink #F0EFE8, readable; the legend line samples are light grey. No dark-on-dark text.
+      Data: identical node colors and positions to the light render, and the same label ink per node (light on blue, dark on green, purple and amber fills, all readable). The edges and arrowheads flip to light grey #B8B7B0 at alpha 0.7 and stay clearly visible against the background while remaining lighter and thinner than the nodes. Brand green #009E73 stays visible on app and config.
       Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
-      score: 28
+      score: 30
       max: 30
       items:
       - id: VQ-01
@@ -61,51 +63,48 @@ review:
         score: 8
         max: 8
         passed: true
-        comment: Title 12 pt, legend 8/9 pt, bold 7.5 pt node labels with ink chosen
+        comment: Title 12 pt, bold node labels 9 pt, legend 8/9 pt; label ink chosen
           per fill by contrast; all text readable in both themes
       - id: VQ-02
         name: No Overlap
-        score: 5
+        score: 6
         max: 6
-        passed: false
-        comment: The api→log edge runs beneath the db node and reappears beside the
-          db→log edge, reading as a second db→log import (defect line)
+        passed: true
+        comment: No text collisions; the layout keeps edges clear of the nodes they
+          don't join, so no edge crosses a label
       - id: VQ-03
         name: Element Visibility
         score: 6
         max: 6
         passed: true
-        comment: 11 nodes, 19 edges with visible filled arrowheads at the node rims;
-          legend circles and line samples match the marks in both themes
+        comment: 11 large nodes, edges 1.05–2.45 pt with arrowheads scaled to the
+          node radius; legend dots and line samples visible in both themes
       - id: VQ-04
         name: Color Accessibility
         score: 2
         max: 2
         passed: true
-        comment: Four Imprint hues plus a text label on every node; no red-green sole
-          signal
+        comment: Imprint group colors are CVD-safe, and every node is also named
       - id: VQ-05
         name: Layout & Canvas
-        score: 3
+        score: 4
         max: 4
-        passed: false
-        comment: 3200x1800 canvas; the graph sits in the right two thirds and the
-          lower-left quarter below the legend is empty, so the network is drawn smaller
-          than the canvas allows (defect line)
+        passed: true
+        comment: The graph fills the canvas left of a measured legend column; nothing
+          is clipped
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
         max: 2
         passed: true
-        comment: 'N/A: axes off for a layout-positioned network; title in the mandated
-          format'
+        comment: N/A for axes (a layout-positioned network); the title is correct
       - id: VQ-07
         name: Palette Compliance
         score: 2
         max: 2
         passed: true
-        comment: 'Groups in Imprint order from #009E73; backgrounds #FAF8F1 / #1A1A17;
-          node colors identical across themes'
+        comment: 'Groups in canonical Imprint order, first #009E73; backgrounds #FAF8F1/#1A1A17;
+          data colors identical across themes'
     design_excellence:
       score: 11
       max: 20
@@ -114,24 +113,24 @@ review:
         name: Aesthetic Sophistication
         score: 5
         max: 8
-        passed: false
-        comment: 'Raised from 4: node-label ink chosen per fill by WCAG luminance
-          (light on blue, dark on green/purple/ochre), bold labels set inside the
-          nodes'
+        passed: true
+        comment: 'Beyond baseline: per-node label ink by WCAG contrast, label size
+          fitted to the node, nodes outlined in the page color'
       - id: DE-02
         name: Visual Refinement
-        score: 3
+        score: 4
         max: 6
-        passed: false
-        comment: 'Raised from 2: page-colored node outlines and translucent edges
-          that tuck under the nodes; legend kept off the data'
+        passed: true
+        comment: 'Beyond baseline: a layout chosen across eight starts for edge clearance
+          from non-adjacent nodes, arrowheads ending at node borders, legend width
+          reserved by measurement'
       - id: DE-03
         name: Data Storytelling
-        score: 3
+        score: 2
         max: 6
-        passed: false
-        comment: 'Raised from 2: top-down hierarchical layout puts app at the top
-          and the utility sinks at the bottom, so the import flow reads downward'
+        passed: true
+        comment: 'Default: the graph is displayed with layer color and weight width
+          the Data allows; no focal hierarchy chosen beyond that'
     spec_compliance:
       score: 15
       max: 15
@@ -141,30 +140,30 @@ review:
         score: 5
         max: 5
         passed: true
-        comment: Directed network graph with arrows, hierarchical layout
+        comment: Directed network graph with arrows
       - id: SC-02
         name: Required Features
         score: 4
         max: 4
         passed: true
-        comment: Filled arrowheads at target borders (C1), one arrow style with linear
-          weight width (C2), no bidirectional pair in the data (C3 N/A), hierarchical
-          layout with no axes and thin light edges (C4), labels inside nodes clear
-          of edges (C5)
+        comment: Arrowheads at the target border, sized to the nodes; one arrow style;
+          weight by one width rule; force-directed layout with no axes or grid; edges
+          thinner and lighter than the nodes; every node labeled. No two-way pair
+          in the data, so the curved-pair bullet does not apply
       - id: SC-03
         name: Data Mapping
         score: 3
         max: 3
         passed: true
-        comment: All 11 nodes and 19 edges drawn source to target; layout-positioned
-          type
+        comment: All 19 edges point from source to target; node positions come from
+          the layout (exempt)
       - id: SC-04
         name: Title & Legend
         score: 3
         max: 3
         passed: true
-        comment: Title 'network-directed · python · seaborn · anyplot.ai'; legend
-          Core/Data/Services/Utils and Import weight 1/5
+        comment: Title in the mandated format; the Layer legend and the weight samples
+          are labeled for a reader
     data_quality:
       score: 15
       max: 15
@@ -174,57 +173,58 @@ review:
         score: 6
         max: 6
         passed: true
-        comment: Weighted directed edges, a source hub (app), sink nodes (log, valid,
-          config), cross-group dependencies
+        comment: Shows asymmetric dependencies, sink nodes (log, config, valid), a
+          source-only node (app, model) and varying weights
       - id: DQ-02
         name: Realistic Context
         score: 5
         max: 5
         passed: true
-        comment: Software module dependency graph, neutral and plausible
+        comment: Plausible software-module import graph across Core/Services/Data/Utils
+          layers
       - id: DQ-03
         name: Appropriate Scale
         score: 4
         max: 4
         passed: true
-        comment: 11 nodes within the 10-50 range, import weights 1-5; the spec has
-          no Check values
+        comment: 11 nodes (inside the 10–50 range), weights 1–5; no Check values in
+          the Notes
     code_quality:
-      score: 9
+      score: 10
       max: 10
       items:
       - id: CQ-01
         name: KISS Structure
-        score: 2
+        score: 3
         max: 3
-        passed: false
-        comment: label_color() holds a nested luminance() def, a small nested function
-          (defect line)
+        passed: true
+        comment: Top to bottom; only two short helpers (luminance, edge_width) above
+          their first use
       - id: CQ-02
         name: Reproducibility
         score: 2
         max: 2
         passed: true
-        comment: Deterministic data and layout
+        comment: Deterministic data and layout starts
       - id: CQ-03
         name: Clean Imports
         score: 2
         max: 2
         passed: true
-        comment: All imports used
+        comment: Every import used
       - id: CQ-04
         name: Code Elegance
         score: 2
         max: 2
         passed: true
-        comment: Appropriate complexity; native FancyArrowPatch shrinkA/shrinkB for
-          rim-anchored arrowheads
+        comment: The layout loop is long, but networkx is not available and no installed
+          call computes a force layout with edge clearance
       - id: CQ-05
         name: Output & API
         score: 1
         max: 1
         passed: true
-        comment: Saves plot-{THEME}.png, current API
+        comment: Saves plot-{THEME}.png at default bbox; current API
     library_mastery:
       score: 4
       max: 10
@@ -233,38 +233,32 @@ review:
         name: Idiomatic Usage
         score: 3
         max: 5
-        passed: false
-        comment: 'Default: sns.set_theme rc and sns.scatterplot with hue/palette for
-          the nodes; edges are matplotlib patches'
+        passed: true
+        comment: 'Default: sns.set_theme with the theme rc and sns.scatterplot for
+          the nodes; the edges are matplotlib FancyArrowPatch, since seaborn has no
+          graph support'
       - id: LM-02
         name: Distinctive Features
         score: 1
         max: 5
-        passed: false
-        comment: 'Default: nothing seaborn-distinctive beyond the scatterplot'
+        passed: true
+        comment: 'Default: no seaborn-specific feature beyond scatterplot with a hue
+          palette'
   verdict: APPROVED
   model: claude-opus-5-5
   criteria_version: qc-bcd07be6ed.aqr-60cf7fd770.sg-461c4c05fa.lib-b9b18037ad
-  rendered_at: '2026-11-21T14:01:58Z'
-  last_kept:
-    pr: 18418
-    code: regression
-    note: '#18418 was kept because the review found it worse than the live version
-      here: The cache→config edge, clear of every node before, now runs beneath the
-      api node and reads as an api→config import (the predecessor''s api→log-under-db
-      overlap is gone, but the same defect moved to thi. Keep these as the live version
-      has them.'
+  rendered_at: '2026-12-06T13:49:34Z'
 impl_tags:
   dependencies: []
   techniques:
-  - custom-legend
   - annotations
+  - custom-legend
   - patches
+  - layer-composition
   patterns:
   - explicit-figure
-  - iteration-over-groups
   dataprep: []
   styling:
   - minimal-chrome
-  - edge-highlighting
   - alpha-blending
+  - edge-highlighting
