@@ -13,36 +13,41 @@ PAGE_BG     <- if (THEME == "light") "#FAF8F1" else "#1A1A17"
 INK         <- if (THEME == "light") "#1A1A17" else "#F0EFE8"
 INK_SOFT    <- if (THEME == "light") "#4A4A44" else "#B8B7B0"
 
-# --- Data -------------------------------------------------------------------
-# Create 8x8 chessboard with algebraic notation
-# Columns: a-h (1-8), Rows: 1-8
-# Light square at h1 and a8 (standard chess convention)
+# Classic cream / brown board scheme named by the spec, identical in both themes
+SQUARE_FILLS <- c(light = "#E8D5B7", dark = "#8B7355")
 
-board <- expand.grid(
-  col = 1:8,
-  row = 1:8
-) %>%
-  mutate(
-    # Alternate colors: (col + row) %% 2 determines light/dark
-    # h1 (col=8, row=1) should be light: (8+1)%%2 = 1 (light)
-    is_light = (col + row) %% 2 == 1,
-    square_color = if_else(is_light, "#E8D5B7", "#8B7355")
-  )
+# Columns: set these to your table's column names
+FILE   <- "File"    # role: columns
+RANK   <- "Rank"    # role: rows
+SQUARE <- "Square"  # light or dark
 
-# --- Plot -------------------------------------------------------------------
-p <- ggplot(board, aes(x = col, y = row)) +
-  geom_tile(aes(fill = square_color), color = NA, width = 1, height = 1) +
-  scale_fill_identity() +
+# Data
+# Replace this block with your own table, for example df <- read.csv("board.csv", check.names = FALSE)
+# Standard orientation: h1 (file 8, rank 1) and a8 (file 1, rank 8) are light
+grid <- expand.grid(file = 1:8, rank = 1:8)
+df <- tibble::tibble(
+  !!FILE   := grid$file,
+  !!RANK   := grid$rank,
+  !!SQUARE := if_else((grid$file + grid$rank) %% 2 == 1, "light", "dark")
+)
+
+# Plot
+files <- sort(unique(df[[FILE]]))
+ranks <- sort(unique(df[[RANK]]))
+
+p <- ggplot(df, aes(x = .data[[FILE]], y = .data[[RANK]], fill = .data[[SQUARE]])) +
+  geom_tile(color = NA, width = 1, height = 1) +
+  scale_fill_manual(values = SQUARE_FILLS, guide = "none") +
   scale_x_continuous(
-    breaks = 1:8,
-    labels = c("a", "b", "c", "d", "e", "f", "g", "h"),
-    limits = c(0.5, 8.5),
+    breaks = files,
+    labels = letters[files],
+    limits = c(min(files) - 0.5, max(files) + 0.5),
     expand = c(0, 0)
   ) +
   scale_y_continuous(
-    breaks = 1:8,
-    labels = as.character(1:8),
-    limits = c(0.5, 8.5),
+    breaks = ranks,
+    labels = as.character(ranks),
+    limits = c(min(ranks) - 0.5, max(ranks) + 0.5),
     expand = c(0, 0)
   ) +
   coord_fixed(ratio = 1) +
