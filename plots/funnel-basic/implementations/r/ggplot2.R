@@ -1,7 +1,7 @@
 #' anyplot.ai
 #' funnel-basic: Basic Funnel Chart
 #' Library: ggplot2 4.0.3 | R 4.6.1
-#' Quality: 84/100 | Updated: 2026-12-06
+#' Quality: pending | Updated: 2026-12-06
 
 library(ggplot2)
 library(dplyr)
