@@ -1,7 +1,7 @@
 #' anyplot.ai
 #' line-parametric: Parametric Curve Plot
 #' Library: ggplot2 4.0.3 | R 4.6.1
-#' Quality: 85/100 | Updated: 2026-12-06
+#' Quality: 86/100 | Updated: 2026-12-06
 
 library(ggplot2)
 library(dplyr)
@@ -60,27 +60,27 @@ df <- df |>
                    (max(.data[[T_PARAM]]) - min(.data[[T_PARAM]]))) |>
   ungroup()
 
-start_pts <- df |> group_by(.data[[CURVE]]) |> slice_min(.data[[T_PARAM]], n = 1) |> ungroup()
-end_pts   <- df |> group_by(.data[[CURVE]]) |> slice_max(.data[[T_PARAM]], n = 1) |> ungroup()
+END_ROLE <- "Endpoint"
+START_LAB <- "start (t = 0)"
+END_LAB   <- "end (t = max)"
+endpoints <- bind_rows(
+  df |> group_by(.data[[CURVE]]) |> slice_min(.data[[T_PARAM]], n = 1, with_ties = FALSE) |> ungroup() |> mutate(!!END_ROLE := START_LAB),
+  df |> group_by(.data[[CURVE]]) |> slice_max(.data[[T_PARAM]], n = 1, with_ties = FALSE) |> ungroup() |> mutate(!!END_ROLE := END_LAB)
+) |>
+  mutate(!!END_ROLE := factor(.data[[END_ROLE]], levels = c(START_LAB, END_LAB)))
 
-p <- ggplot(df, aes(x = .data[[X_COORD]], y = .data[[Y_COORD]], color = t_norm)) +
-  geom_path(linewidth = 1.0) +
+p <- ggplot(df, aes(x = .data[[X_COORD]], y = .data[[Y_COORD]])) +
+  geom_path(aes(color = t_norm), linewidth = 1.0) +
   geom_point(
-    data = start_pts,
-    inherit.aes = FALSE,
-    aes(x = .data[[X_COORD]], y = .data[[Y_COORD]]),
-    color = IMPRINT_PALETTE[1],
-    size  = 3.5,
-    shape = 19
+    data = endpoints,
+    aes(x = .data[[X_COORD]], y = .data[[Y_COORD]],
+        fill = .data[[END_ROLE]], shape = .data[[END_ROLE]]),
+    color = PAGE_BG,
+    size  = 3.8,
+    stroke = 0.6
   ) +
-  geom_point(
-    data = end_pts,
-    inherit.aes = FALSE,
-    aes(x = .data[[X_COORD]], y = .data[[Y_COORD]]),
-    color = IMPRINT_PALETTE[3],
-    size  = 3.5,
-    shape = 15
-  ) +
+  scale_fill_manual(values = IMPRINT_PALETTE) +
+  scale_shape_manual(values = setNames(c(21, 22), c(START_LAB, END_LAB))) +
   scale_color_gradientn(
     colours = SEQ_MARKS$colours,
     values  = SEQ_MARKS$values,
@@ -91,7 +91,8 @@ p <- ggplot(df, aes(x = .data[[X_COORD]], y = .data[[Y_COORD]], color = t_norm))
     title   = "line-parametric · r · ggplot2 · anyplot.ai",
     x       = X_COORD,
     y       = Y_COORD,
-    caption = "● start (t = 0)    ■ end (t = max)"
+    fill    = NULL,
+    shape   = NULL
   ) +
   theme_minimal(base_size = 8) +
   theme(
@@ -105,8 +106,6 @@ p <- ggplot(df, aes(x = .data[[X_COORD]], y = .data[[Y_COORD]], color = t_norm))
     axis.line         = element_line(color = INK_SOFT, linewidth = 0.4),
     plot.title        = element_text(color = INK,      size = 12,
                                      margin = margin(b = 10)),
-    plot.caption      = element_text(color = INK_SOFT, size = 8,
-                                     hjust = 0, margin = margin(t = 8)),
     legend.background = element_rect(fill = ELEVATED_BG, color = INK_SOFT,
                                       linewidth = 0.3),
     legend.text       = element_text(color = INK_SOFT, size = 8),
