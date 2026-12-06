@@ -1,7 +1,7 @@
 #' anyplot.ai
 #' indicator-macd: MACD Technical Indicator Chart
 #' Library: ggplot2 | R
-#' Quality: 89/100 | Created: 2026-09-05
+#' Quality: pending | Created: 2026-09-05
 
 library(ggplot2)
 library(ragg)
