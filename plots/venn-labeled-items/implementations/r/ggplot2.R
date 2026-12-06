@@ -7,102 +7,102 @@ library(ggplot2)
 library(dplyr)
 library(ragg)
 
-set.seed(42)
-
 # Theme tokens
 THEME       <- Sys.getenv("ANYPLOT_THEME", "light")
 PAGE_BG     <- if (THEME == "light") "#FAF8F1" else "#1A1A17"
 INK         <- if (THEME == "light") "#1A1A17" else "#F0EFE8"
 INK_SOFT    <- if (THEME == "light") "#4A4A44" else "#B8B7B0"
-INK_MUTED   <- if (THEME == "light") "#6B6A63" else "#A8A79F"
 
-# Imprint palette — circles use first 3 positions
+# Imprint palette — circles use the first 3 positions
 IMPRINT_PALETTE <- c("#009E73", "#C475FD", "#4467A3", "#BD8233",
                      "#AE3030", "#2ABCCD", "#954477", "#99B314")
+
+# Columns: set these to your table's column names
+ITEM     <- "item"             # role: item
+CIRCLE_A <- "Buzzworthy"       # role: circle_a
+CIRCLE_B <- "Actually Useful"  # role: circle_b
+CIRCLE_C <- "Everyone Uses It" # role: circle_c
+
+# Data: replace this block with your own table, for example df <- read.csv("items.csv", check.names = FALSE)
+set.seed(42)
+membership <- c(
+  "Metaverse"     = "A",   "Web3"        = "A",   "AI Pin"      = "A",  "Crypto Wallet" = "A",
+  "Markdown"      = "B",   "Obsidian"    = "B",   "1Password"   = "B",
+  "YouTube"       = "C",   "Chrome"      = "C",   "WhatsApp"    = "C",
+  "GPT-4"         = "AB",  "Copilot"     = "AB",
+  "TikTok"        = "AC",  "Threads"     = "AC",
+  "Spotify"       = "BC",  "Notion"      = "BC",  "Google Maps" = "BC",
+  "ChatGPT"       = "ABC", "iPhone"      = "ABC"
+)
+df <- tibble::tibble(
+  !!ITEM     := names(membership),
+  !!CIRCLE_A := grepl("A", membership),
+  !!CIRCLE_B := grepl("B", membership),
+  !!CIRCLE_C := grepl("C", membership)
+)
+
+# Plot: reads only df and the constants above
+circle_cols <- c(CIRCLE_A, CIRCLE_B, CIRCLE_C)
 
 # Circle geometry: symmetric equilateral triangle layout
 r <- 2.5
 d <- 2.5
+cx <- c(0, -d / 2, d / 2)
+cy <- c(d / sqrt(3), -d / (2 * sqrt(3)), -d / (2 * sqrt(3)))
 
-cx_a <- 0;       cy_a <- d / sqrt(3)
-cx_b <- -d / 2;  cy_b <- -d / (2 * sqrt(3))
-cx_c <-  d / 2;  cy_c <- -d / (2 * sqrt(3))
+theta <- seq(0, 2 * pi, length.out = 361)
+circles <- bind_rows(lapply(1:3, function(i) {
+  data.frame(circle = circle_cols[i], x = cx[i] + r * cos(theta), y = cy[i] + r * sin(theta))
+}))
+circles$circle <- factor(circles$circle, levels = circle_cols)
 
-# Circle coordinates — inlined
-theta  <- seq(0, 2 * pi, length.out = 361)
-circ_a <- data.frame(x = cx_a + r * cos(theta), y = cy_a + r * sin(theta))
-circ_b <- data.frame(x = cx_b + r * cos(theta), y = cy_b + r * sin(theta))
-circ_c <- data.frame(x = cx_c + r * cos(theta), y = cy_c + r * sin(theta))
+# Zone of each item, read from its three membership flags
+zone_of <- function(in_a, in_b, in_c) paste0(c("A", "")[2 - in_a], c("B", "")[2 - in_b], c("C", "")[2 - in_c])
+items <- df |>
+  mutate(zone = zone_of(.data[[CIRCLE_A]], .data[[CIRCLE_B]], .data[[CIRCLE_C]]))
 
-# Tech trends 2025 items per zone
-items <- data.frame(
-  label = c(
-    "Metaverse", "Web3", "AI Pin", "Crypto Wallet",
-    "Markdown", "Obsidian", "1Password",
-    "YouTube", "Chrome", "WhatsApp",
-    "GPT-4", "Copilot",
-    "TikTok", "Threads",
-    "Google Maps", "Notion", "Spotify",
-    "ChatGPT", "iPhone"
-  ),
-  zone = c(
-    rep("A", 4), rep("B", 3), rep("C", 3),
-    rep("AB", 2), rep("AC", 2), rep("BC", 3), rep("ABC", 2)
-  ),
-  stringsAsFactors = FALSE
-)
-
-# Zone anchor centers (hand-tuned for r=2.5, d=2.5 equilateral layout)
+# Zone anchor centers (hand-tuned for the r = 2.5, d = 2.5 equilateral layout)
 zone_anchors <- data.frame(
   zone = c("A",   "B",    "C",    "AB",   "AC",   "BC",   "ABC"),
-  ax   = c(0.00, -2.30,   2.30,  -1.20,   1.20,   0.00,   0.00),
-  ay   = c(2.90, -1.70,  -1.70,   0.85,   0.85,  -1.55,   0.15),
-  stringsAsFactors = FALSE
+  ax   = c(0.00, -2.30,   2.30,  -1.60,   1.60,   0.00,   0.00),
+  ay   = c(2.90, -1.70,  -1.70,   0.95,   0.95,  -1.75,   0.05)
 )
 
 # Spread items vertically within each zone
-items <- items %>%
-  left_join(zone_anchors, by = "zone") %>%
-  group_by(zone) %>%
+items <- items |>
+  left_join(zone_anchors, by = "zone") |>
+  group_by(zone) |>
   mutate(
-    idx    = row_number(),
-    n_zone = n(),
-    y_off  = (idx - (n_zone + 1) / 2) * 0.52,
-    lx     = ax,
-    ly     = ay + y_off
-  ) %>%
+    ly = ay + (row_number() - (n() + 1) / 2) * 0.52
+  ) |>
   ungroup()
 
-# Title (64 chars <= 67 baseline — use full 12pt)
 plot_title <- "Tech Trends 2025 · venn-labeled-items · r · ggplot2 · anyplot.ai"
 
-# Assemble plot
 p <- ggplot() +
   # Semi-transparent circle fills (drawn back-to-front so overlaps blend)
-  geom_polygon(data = circ_a, aes(x, y), fill = IMPRINT_PALETTE[1], alpha = 0.13, color = NA) +
-  geom_polygon(data = circ_b, aes(x, y), fill = IMPRINT_PALETTE[2], alpha = 0.13, color = NA) +
-  geom_polygon(data = circ_c, aes(x, y), fill = IMPRINT_PALETTE[3], alpha = 0.13, color = NA) +
+  geom_polygon(data = circles, aes(x, y, fill = circle, group = circle), alpha = 0.13, color = NA) +
   # Circle outlines
-  geom_path(data = circ_a, aes(x, y), color = IMPRINT_PALETTE[1], linewidth = 1.1) +
-  geom_path(data = circ_b, aes(x, y), color = IMPRINT_PALETTE[2], linewidth = 1.1) +
-  geom_path(data = circ_c, aes(x, y), color = IMPRINT_PALETTE[3], linewidth = 1.1) +
+  geom_path(data = circles, aes(x, y, color = circle, group = circle), linewidth = 1.1) +
+  scale_fill_manual(values = IMPRINT_PALETTE) +
+  scale_color_manual(values = IMPRINT_PALETTE) +
   # Item labels inside zones
   geom_text(
     data     = items,
-    aes(x = lx, y = ly, label = label),
+    aes(x = ax, y = ly, label = .data[[ITEM]]),
     color    = INK,
     size     = 3.2,
     fontface = "plain"
   ) +
-  # Category names positioned outside each circle
-  annotate("text", x = 0,           y = cy_a + r + 0.65,
-           label = "Buzzworthy",       color = IMPRINT_PALETTE[1],
+  # Category names outside each circle, on its outer side
+  annotate("text", x = cx[1], y = cy[1] + r + 0.65,
+           label = CIRCLE_A, color = IMPRINT_PALETTE[1],
            size = 4.0, fontface = "bold", hjust = 0.5, family = "serif") +
-  annotate("text", x = cx_b - 0.4,  y = cy_b - r - 0.60,
-           label = "Actually Useful",  color = IMPRINT_PALETTE[2],
+  annotate("text", x = cx[2] - 0.4, y = cy[2] - r - 0.60,
+           label = CIRCLE_B, color = IMPRINT_PALETTE[2],
            size = 4.0, fontface = "bold", hjust = 1.0, family = "serif") +
-  annotate("text", x = cx_c + 0.4,  y = cy_c - r - 0.60,
-           label = "Everyone Uses It", color = IMPRINT_PALETTE[3],
+  annotate("text", x = cx[3] + 0.4, y = cy[3] - r - 0.60,
+           label = CIRCLE_C, color = IMPRINT_PALETTE[3],
            size = 4.0, fontface = "bold", hjust = 0.0, family = "serif") +
   coord_fixed(
     xlim = c(-5.5, 5.5),
@@ -111,10 +111,11 @@ p <- ggplot() +
   labs(title = plot_title) +
   theme_void() +
   theme(
+    legend.position  = "none",
     plot.background  = element_rect(fill = PAGE_BG, color = PAGE_BG),
     panel.background = element_rect(fill = PAGE_BG, color = NA),
     plot.title       = element_text(
-      color  = INK_MUTED,
+      color  = INK,
       size   = 12,
       hjust  = 0.5,
       margin = margin(t = 8, b = 4)
