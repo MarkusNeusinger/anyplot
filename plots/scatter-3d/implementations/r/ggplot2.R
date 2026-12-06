@@ -1,7 +1,7 @@
 #' anyplot.ai
 #' scatter-3d: 3D Scatter Plot
-#' Library: ggplot2 3.5.1 | R 4.4.1
-#' Quality: 91/100 | Created: 2026-09-10
+#' Library: ggplot2 4.0.3 | R 4.6.1
+#' Quality: 83/100 | Updated: 2026-12-06
 
 library(ggplot2)
 library(dplyr)
@@ -19,9 +19,18 @@ INK_SOFT         <- if (THEME == "light") "#4A4A44" else "#B8B7B0"
 IMPRINT_SEQ_LOW  <- "#009E73"
 IMPRINT_SEQ_HIGH <- "#4467A3"
 
-# --- Data: CT-scanned porosity defects inside a 3D-printed titanium bracket -
-# Three weak layer-adhesion zones plus scattered background porosity, in
-# build-plate coordinates (mm). Defect size (micrometers) is the 4th variable.
+# Columns: set these to your table's column names
+X_MM        <- "X (mm)"         # role: x
+Y_MM        <- "Y (mm)"         # role: y
+Z_MM        <- "Z (mm)"         # role: z
+DEFECT_SIZE <- "Defect size (µm)" # role: color
+ZONE        <- "Zone"           # role: extra
+
+# Data: replace this block with your own table, for example df <- read.csv("defects.csv", check.names = FALSE)
+# CT-scanned porosity defects inside a 3D-printed titanium bracket: three weak
+# layer-adhesion zones plus scattered background porosity, in build-plate
+# coordinates (mm). Defect size (micrometers) is the 4th variable.
+set.seed(42)
 n_zone      <- 55
 zone_x      <- c(-9, 7, 1)
 zone_y      <- c(6, -7, 9)
@@ -52,7 +61,15 @@ defect_size_um <- c(
   rgamma(n_zone, shape = 7, scale = 6) + 15,
   rgamma(20, shape = 2, scale = 6) + 10
 )
+df <- tibble::tibble(
+  !!X_MM        := x,
+  !!Y_MM        := y,
+  !!Z_MM        := z,
+  !!DEFECT_SIZE := defect_size_um,
+  !!ZONE        := c(rep(c("Zone A", "Zone B", "Zone C"), each = n_zone), rep(NA_character_, 20))
+)
 
+# Plot: reads only df and the constants above
 # --- Orthographic projection (azimuth 35°, elevation 20°) --------------------
 # ggplot2 has no native 3D geom, so the third axis is folded into 2D screen
 # space via a standard rotate-then-project transform (the same math a 3D
@@ -66,14 +83,14 @@ project <- function(px, py, pz) {
   list(proj_x = x_rot, proj_y = y_rot * cos(el) - pz * sin(el))
 }
 
-proj  <- project(x, y, z)
-depth <- (-x * sin(az) + y * cos(az)) * sin(el) + z * cos(el) # larger = closer
+proj  <- project(df[[X_MM]], df[[Y_MM]], df[[Z_MM]])
+depth <- (-df[[X_MM]] * sin(az) + df[[Y_MM]] * cos(az)) * sin(el) + df[[Z_MM]] * cos(el) # larger = closer
 
 points_df <- tibble(
-  proj_x         = proj$proj_x,
-  proj_y         = proj$proj_y,
-  depth          = depth,
-  defect_size_um = defect_size_um
+  proj_x = proj$proj_x,
+  proj_y = proj$proj_y,
+  depth  = depth,
+  size_value = df[[DEFECT_SIZE]]
 ) %>%
   mutate(
     depth_norm  = rescale(depth, to = c(0, 1)),
@@ -86,9 +103,9 @@ points_df <- tibble(
 
 # --- Bounding-box wireframe (static 3D reference frame) ----------------------
 pad <- 1.15
-xr  <- range(x) * pad
-yr  <- range(y) * pad
-zr  <- range(z) * pad
+xr  <- range(df[[X_MM]], na.rm = TRUE) * pad
+yr  <- range(df[[Y_MM]], na.rm = TRUE) * pad
+zr  <- range(df[[Z_MM]], na.rm = TRUE) * pad
 
 corners       <- expand.grid(cx = xr, cy = yr, cz = zr)
 corner_proj   <- project(corners$cx, corners$cy, corners$cz)
@@ -114,7 +131,7 @@ unit_y   <- dir_y / dir_len
 label_gap <- 8.2 # generous clearance so axis titles clear nearby data points
 
 axis_labels <- tibble(
-  label = c("X (mm)", "Y (mm)", "Z (mm)"),
+  label = c(X_MM, Y_MM, Z_MM),
   x     = corners$proj_x[tip_idx] + unit_x * label_gap,
   y     = corners$proj_y[tip_idx] + unit_y * label_gap
 )
@@ -124,7 +141,8 @@ axis_labels <- tibble(
 # perpendicular to its edge so it reads as a ruler mark, not edge clutter.
 # The low end (-15) sits at the shared tri-axis corner for all three axes, so
 # it is skipped here — labeling it three times over would just overlap.
-tick_vals   <- c(0, 15)
+tick_hi     <- 5 * floor(min(abs(c(xr, yr, zr))) / 5)
+tick_vals   <- c(0, tick_hi)
 tick_nudge  <- 1.4
 tick_x_proj <- project(tick_vals, rep(yr[1], 2), rep(zr[1], 2))
 tick_y_proj <- project(rep(xr[1], 2), tick_vals, rep(zr[1], 2))
@@ -145,12 +163,17 @@ tick_labels <- tibble(
 # a single radial push-out) because Zone B's cluster sits almost exactly
 # along the same sightline as the X-axis tip/title, so pushing it further
 # out along that line would just collide with "X (mm)" instead.
-zone_proj    <- project(zone_x, zone_y, zone_z)
-zone_off_x   <- c(-6.5, -8.5, 6.5)
-zone_off_y   <- c(7.5, -6.5, 7.5)
+zone_centers <- df %>%
+  filter(!is.na(.data[[ZONE]])) %>%
+  group_by(zone = .data[[ZONE]]) %>%
+  summarise(cx = mean(.data[[X_MM]], na.rm = TRUE), cy = mean(.data[[Y_MM]], na.rm = TRUE),
+            cz = mean(.data[[Z_MM]], na.rm = TRUE), .groups = "drop")
+zone_proj    <- project(zone_centers$cx, zone_centers$cy, zone_centers$cz)
+zone_off_x   <- rep_len(c(-6.5, -8.5, 6.5), nrow(zone_centers)) # in zone order A, B, C
+zone_off_y   <- rep_len(c(7.5, -6.5, 7.5), nrow(zone_centers))
 
 zone_labels <- tibble(
-  label = c("Zone A", "Zone B", "Zone C"),
+  label = zone_centers$zone,
   x     = zone_proj$proj_x + zone_off_x,
   y     = zone_proj$proj_y + zone_off_y
 )
@@ -171,7 +194,7 @@ p <- ggplot() +
   ) +
   geom_point(
     data = points_df,
-    aes(x = proj_x, y = proj_y, color = defect_size_um,
+    aes(x = proj_x, y = proj_y, color = size_value,
         size = point_size, alpha = point_alpha)
   ) +
   geom_text(
@@ -195,13 +218,13 @@ p <- ggplot() +
     color = INK, size = 3.1, fontface = "italic"
   ) +
   scale_color_gradient(low = IMPRINT_SEQ_LOW, high = IMPRINT_SEQ_HIGH,
-                        name = "Defect size (µm)") +
+                        name = DEFECT_SIZE) +
   scale_size_identity() +
   scale_alpha_identity() +
   coord_fixed(ratio = 1, clip = "off") +
   labs(
     title   = "scatter-3d · r · ggplot2 · anyplot.ai",
-    caption = "CT-scanned porosity defects in a 3D-printed titanium bracket · build-plate coordinates, ±15 mm per axis"
+    caption = sprintf("CT-scanned porosity defects in a 3D-printed titanium bracket · build-plate coordinates, ±%g mm per axis", tick_hi)
   ) +
   theme_void(base_size = 8) +
   theme(

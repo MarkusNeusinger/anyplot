@@ -2,46 +2,42 @@ library: ggplot2
 language: r
 specification_id: residual-plot
 created: '2026-09-05T12:31:40Z'
-updated: '2026-09-05T12:43:28Z'
+updated: '2026-12-06T22:25:55Z'
 generated_by: claude-sonnet
-workflow_run: 33966097006
+workflow_run: 47709435314
 issue: 2332
-language_version: 4.4.1
-library_version: 3.5.1
+language_version: 4.6.1
+library_version: 4.0.3
 preview_url_light: https://storage.googleapis.com/anyplot-images/plots/residual-plot/r/ggplot2/plot-light.png
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/residual-plot/r/ggplot2/plot-dark.png
 preview_html_light: null
 preview_html_dark: null
-quality_score: 91
+quality_score: 87
 review:
   strengths:
-  - 'All three weaknesses from attempt 1 were fixed precisely: gridlines now use a
-    low-alpha RULE token instead of full-opacity INK, the title is bold, and outliers
-    are now redundantly encoded with both color and shape (scale_shape_manual).'
-  - Implements every optional feature from the spec notes (LOESS smoothing, ±2σ outlier
-    bands, outlier highlighting, alpha transparency) on top of the mandatory zero-reference
-    line.
-  - Realistic, well-chosen synthetic data (quadratic + heteroscedastic noise) that
-    visibly demonstrates both non-linearity and heteroscedasticity through the LOESS
-    curve and residual spread.
+  - 'Every Notes feature drawn from the computed residuals: solid zero line, ±2σ dashed
+    bands, loess smoother via geom_smooth, outliers colored on the red bad anchor'
+  - Outliers redundantly encoded by color and shape through matching scale_color_manual/scale_shape_manual,
+    merged into one unboxed legend
+  - Theme tokens threaded through every chrome element; both renders fully readable
+    with identical data colors
+  - 'Data block follows the adaptable-code convention: column constants with role
+    comments, df bound once, plot reads columns via .data[[...]]'
   weaknesses:
-  - Data storytelling composition is unchanged from attempt 1 — still relies solely
-    on the LOESS curve and banding for hierarchy; a stronger focal treatment could
-    push DE-03 further.
-  - Library Mastery remains a fairly standard geom_point + geom_smooth + geom_hline
-    composition; no ggplot2-distinctive technique was added to differentiate it further.
+  - 'Suggestion: label the ±2σ dashed bands directly at the right edge so a reader
+    knows what they mark without reading the legend.'
   image_description: |-
     Light render (plot-light.png):
-      Background: Warm off-white, matches #FAF8F1 target, not pure white.
-      Chrome: Bold title "residual-plot · r · ggplot2 · anyplot.ai" (dark, top-left), horizontal legend ("Normal" green circle, "Outlier (>2σ)" red triangle), axis titles "Fitted Sale Price ($)" / "Residual ($)", dollar-formatted tick labels ($200k...$600k, $100k...-$100k) — all dark/soft-dark and clearly readable. Major gridlines now render as a faint low-opacity rule color — subtle, no longer competing with the data (fixed from attempt 1).
-      Data: Green (#009E73) "Normal" points, red (#AE3030) triangular "Outlier" points beyond the dashed ±2σ bands (concentrated at higher fitted values, showing heteroscedasticity), blue (#4467A3) LOESS curve showing a parabolic dip (non-linearity), bold black zero-reference line.
-      Legibility verdict: PASS (all text readable; no legibility failures)
+      Background: warm off-white #FAF8F1, not pure white.
+      Chrome: bold title 'residual-plot · r · ggplot2 · anyplot.ai' top-left; legend above the panel (green circle 'Normal', red triangle 'Outlier (>2σ)'); axis titles 'Fitted sale price ($)' and 'Residual ($)'; $k tick labels ($200k-$600k, -$100k-$100k); subtle low-alpha grid; dark text all readable.
+      Data: ~220 #009E73 points with alpha, 11 #AE3030 triangles beyond the dashed ±2σ bands (mostly at high fitted values), #4467A3 loess U-curve, solid near-black zero line across the full range.
+      Legibility verdict: PASS
 
     Dark render (plot-dark.png):
-      Background: Warm near-black, matches #1A1A17 target, not pure black.
-      Chrome: Same title/legend/axis titles/tick labels, all flipped to light/soft-light text — fully readable, no dark-on-dark failures on title, axis labels, ticks, or legend. Gridlines equally subtle in this theme.
-      Data: Colors identical to light render — green normal points, red outlier triangles, blue LOESS line — confirmed unchanged across themes. Zero-reference line correctly flips to light color against the dark background.
-      Legibility verdict: PASS (no dark-on-dark issues found)
+      Background: warm near-black #1A1A17, not pure black.
+      Chrome: same title, legend, axis titles and ticks in light/soft-light text; zero line flips to off-white, dashed bands to light grey; grid subtle; no dark-on-dark text.
+      Data: identical categorical colors (green points, red triangles, blue loess) to the light render.
+      Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
       score: 30
@@ -52,73 +48,77 @@ review:
         score: 8
         max: 8
         passed: true
-        comment: All text readable in both themes; title now bold, strengthening hierarchy
-          (fixed from attempt 1)
+        comment: Explicit sizes (title 12 bold, axis titles 10, ticks/legend 8 on
+          base 8); all text readable in both themes
       - id: VQ-02
         name: No Overlap
         score: 6
         max: 6
         passed: true
-        comment: No text/data collisions
+        comment: No text collisions; point overlap in the dense middle is permitted
+          (C6) and handled with alpha 0.75
       - id: VQ-03
         name: Element Visibility
         score: 6
         max: 6
         passed: true
-        comment: Point size 2.5 / alpha 0.75 and LOESS linewidth 1.0 well-matched
-          to ~220-point density
+        comment: 220 points at size 2.5/alpha 0.75, LOESS linewidth 1.0, zero line
+          0.8, legend glyphs visible in both themes
       - id: VQ-04
         name: Color Accessibility
         score: 2
         max: 2
         passed: true
-        comment: Red/green outlier encoding is a sanctioned semantic exception, now
-          redundantly encoded with shape (circle vs triangle) as well as position
+        comment: Outlier red vs normal green is redundantly encoded by shape (circle
+          vs triangle) and position beyond the bands
       - id: VQ-05
         name: Layout & Canvas
         score: 4
         max: 4
         passed: true
-        comment: Canvas gate passed (3200x1800 landscape); proportions correct, nothing
-          clipped
+        comment: Canvas gate passed (3200x1800); plot fills the canvas, nothing cut
+          off
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
         max: 2
         passed: true
-        comment: Both axes descriptive with units
+        comment: '''Fitted sale price ($)'' and ''Residual ($)'' are descriptive with
+          units'
       - id: VQ-07
         name: Palette Compliance
         score: 2
         max: 2
         passed: true
-        comment: 'First series #009E73, correct theme-adaptive backgrounds, identical
-          data colors across themes'
+        comment: 'Normal points #009E73, outliers on the #AE3030 bad anchor (semantic),
+          LOESS #4467A3; backgrounds #FAF8F1/#1A1A17; chrome flips correctly'
     design_excellence:
-      score: 15
+      score: 11
       max: 20
       items:
       - id: DE-01
         name: Aesthetic Sophistication
-        score: 6
+        score: 5
         max: 8
         passed: true
-        comment: Custom palette and clear hierarchy; gridlines now subtle and title
-          bold, resolving attempt-1 polish issues
+        comment: 'Above baseline: currency tick formatting in $k on both axes and
+          a line hierarchy (solid ink zero line, dashed soft-ink bands, colored LOESS)
+          that ranks the reference elements'
       - id: DE-02
         name: Visual Refinement
-        score: 5
+        score: 3
         max: 6
         passed: true
-        comment: Minimal chrome, generous whitespace, gridlines now genuinely subtle
-          (low-alpha RULE token fix)
+        comment: Minor grid removed, axis lines only on left/bottom, legend set unboxed
+          above the panel; beyond the baseline but not exceptional
       - id: DE-03
         name: Data Storytelling
-        score: 4
+        score: 3
         max: 6
         passed: true
-        comment: LOESS curve + ±2σ bands + outlier coloring create a clear diagnostic
-          narrative; composition unchanged from attempt 1
+        comment: Outliers get a second channel (triangle shape) beyond the Notes'
+          color requirement, so the fanning at high fitted values reads as the focal
+          point
     spec_compliance:
       score: 15
       max: 15
@@ -128,25 +128,29 @@ review:
         score: 5
         max: 5
         passed: true
-        comment: Correct residual-vs-fitted scatter with zero-reference line
+        comment: Residuals vs fitted scatter with zero reference; spec is not -basic
+          and the optional layers are offered by the Notes
       - id: SC-02
         name: Required Features
         score: 4
         max: 4
         passed: true
-        comment: Covers every spec note including optional LOESS, bands, outlier coloring
+        comment: Zero line (C2), alpha (C3), outlier color (C4), LOESS and ±2σ bands
+          computed from plotted residuals (C5) all present
       - id: SC-03
         name: Data Mapping
         score: 3
         max: 3
         passed: true
-        comment: Correct axes, full data range shown
+        comment: Fitted on x, residual on y, every point at its computed value; axes
+          cover all data with readable $k ticks
       - id: SC-04
         name: Title & Legend
         score: 3
         max: 3
         passed: true
-        comment: Title format exact; legend labels match data
+        comment: Title exactly 'residual-plot · r · ggplot2 · anyplot.ai'; legend
+          'Normal' / 'Outlier (>2σ)' matches the marks
     data_quality:
       score: 15
       max: 15
@@ -156,19 +160,21 @@ review:
         score: 6
         max: 6
         passed: true
-        comment: All optional spec features implemented
+        comment: Data shows curvature (LOESS U-shape), heteroscedastic fanning and
+          outliers on both sides
       - id: DQ-02
         name: Realistic Context
         score: 5
         max: 5
         passed: true
-        comment: Plausible, neutral house-price regression scenario
+        comment: Neutral house-price regression on square footage
       - id: DQ-03
         name: Appropriate Scale
         score: 4
         max: 4
         passed: true
-        comment: Sensible sqft/price ranges; outlier rate matches ±2σ theory
+        comment: Fitted prices ~$110k-$720k and residuals within ±$140k are plausible;
+          no Check values in the Notes; ~4.5% of points beyond 2σ, as expected
     code_quality:
       score: 10
       max: 10
@@ -178,7 +184,8 @@ review:
         score: 3
         max: 3
         passed: true
-        comment: No functions/classes
+        comment: 'Top-down script: head, constants, column constants, Data block ending
+          in df, Plot, Save; no functions'
       - id: CQ-02
         name: Reproducibility
         score: 2
@@ -190,19 +197,20 @@ review:
         score: 2
         max: 2
         passed: true
-        comment: All imports used
+        comment: ggplot2, dplyr, ragg all used
       - id: CQ-04
         name: Code Elegance
         score: 2
         max: 2
         passed: true
-        comment: Appropriate complexity, no fake UI
+        comment: lm() and geom_smooth(method='loess') compute the fit and smoother;
+          no hand-rolled algorithms, no fake UI
       - id: CQ-05
         name: Output & API
         score: 1
         max: 1
         passed: true
-        comment: ggsave with ragg::agg_png, correct filenames
+        comment: ggsave plot-{THEME}.png via ragg::agg_png, current API
     library_mastery:
       score: 6
       max: 10
@@ -212,22 +220,28 @@ review:
         score: 4
         max: 5
         passed: true
-        comment: Idiomatic dplyr/ggplot pipeline, geom_smooth loess, scale_color_manual
-          + scale_shape_manual, scales::dollar_format
+        comment: Grammar-of-graphics layering, .data[[...]] pronoun for column constants,
+          scales::dollar_format labelers, geom_smooth loess
       - id: LM-02
         name: Distinctive Features
         score: 2
         max: 5
-        passed: false
-        comment: Solid but fairly standard geom composition
+        passed: true
+        comment: geom_smooth's built-in loess smoother and paired scale_color_manual/scale_shape_manual
+          producing one merged legend
   verdict: APPROVED
+  model: claude-opus-5-5
+  criteria_version: qc-bcd07be6ed.aqr-60cf7fd770.sg-461c4c05fa.lib-9011b9f6bb
+  rendered_at: '2026-12-06T22:23:12Z'
 impl_tags:
   dependencies: []
   techniques:
   - layer-composition
+  - custom-legend
   patterns:
   - data-generation
   dataprep:
   - regression
   styling:
   - alpha-blending
+  - minimal-chrome
