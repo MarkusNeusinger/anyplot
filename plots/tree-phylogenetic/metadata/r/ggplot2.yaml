@@ -2,55 +2,58 @@ library: ggplot2
 language: r
 specification_id: tree-phylogenetic
 created: '2026-09-09T20:42:36Z'
-updated: '2026-09-09T20:57:22Z'
+updated: '2026-12-06T23:31:06Z'
 generated_by: claude-sonnet
-workflow_run: 34402109457
+workflow_run: 47716014174
 issue: 3070
-language_version: 4.4.1
-library_version: 3.5.1
+language_version: 4.6.1
+library_version: 4.0.3
 preview_url_light: https://storage.googleapis.com/anyplot-images/plots/tree-phylogenetic/r/ggplot2/plot-light.png
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/tree-phylogenetic/r/ggplot2/plot-dark.png
 preview_html_light: null
 preview_html_dark: null
-quality_score: 92
+quality_score: 83
 review:
   strengths:
-  - 'Fixed the attempt-1 legend-glyph bug: show.legend = FALSE now on geom_text(),
-    so both legend keys render as clean point+line swatches with no stray italic ''a''
-    bleeding underneath, in both themes.'
-  - 'Fixed the attempt-1 element-prominence weakness: branch linewidth raised 1.1→1.4
-    and tip marker size raised 2.8→3.4, giving the sparse 7-tip tree appropriate visual
-    weight on the wide canvas.'
-  - 'Clear visual hierarchy and genuine data storytelling: brand green (#009E73) highlights
-    the ''Great apes (Hominidae)'' clade against the muted semantic-anchor gray for
-    ''Other primates'', immediately drawing the eye to the human-relevant lineage.'
-  - Scientifically accurate, neutral divergence times (Human-Chimp ~6 Mya, Hominidae
-    ~15 Mya, Catarrhini ~29 Mya, root ~43 Mya) consistent with published primate phylogenomic
-    estimates.
-  - 'Theme-adaptive chrome correctly implemented: data colors (brand green, muted
-    gray) are pixel-identical between renders while background/text/grid flip appropriately;
-    clean idiomatic ggplot2 composition of a custom cladogram from geom_segment/geom_point/geom_text
-    since ggplot2 has no built-in phylo geom.'
+  - 'The library draws the tree: one geom_segment layer takes every horizontal branch
+    and vertical connector from df, with geom_point marking the tips and geom_text
+    labelling them, all mapped through .data[[...]] from the column constants.'
+  - Branch lengths are drawn in true proportion on a labeled time axis ('Divergence
+    time (millions of years ago)'), with function-valued breaks and labels (abs) so
+    the axis reads ages, not negative coordinates.
+  - Species names are set in italic, the biological convention, and colored to match
+    their clade, so every tip is labeled directly at the end of its branch.
+  - Clade highlight covers the whole Hominidae lineage including its stem branch,
+    in brand green, against the theme-adaptive muted anchor for the remaining primates;
+    colors identical across themes.
+  - 'Subtle x-only gridlines at the 15 % GRID token, y grid and ticks removed: a grid
+    density chosen for a time-axis tree.'
+  - Neutral, plausible scenario with published-range divergence times (Human-Chimp
+    6, Gorilla 8, Orangutan 15, Gibbon 18, Macaque 29, Marmoset 43 Mya).
   weaknesses:
-  - No dedicated scale-bar annotation beyond the x-axis ticks - the spec suggests
-    a scale bar to indicate substitution/divergence units; the x-axis already serves
-    this role adequately, so this is a nice-to-have polish rather than a defect.
-  - 'Library Mastery is solid but not distinctive: the geom_segment/geom_point/geom_text
-    composition is the standard native-grammar workaround for trees in ggplot2 rather
-    than showcasing a more unique capability (e.g. ggplot2 extensions, custom stat,
-    or coord transform).'
+  - 'CQ-04 (code): the tree topology is wired by hand: node y positions as nested
+    midpoint expressions (lines 51-54) and 18 repeated nodes$x[nodes$node == ...]
+    lookups plus parallel clade vectors across the branches and connectors tibbles
+    (lines 61-129) → one edge table (parent, child, age, clade) joined to the node
+    table to derive x, xend, y and yend, about 15 lines with the same render. Likely
+    cause: each segment typed out individually instead of derived from parent-child
+    edges.'
+  - 'Suggestion: a short scale bar near the root labelled ''10 Myr'' could complement
+    the axis for readers used to phylogram conventions.'
+  - 'Suggestion: parse the example from a Newick string (the spec''s newick_string
+    field) so a user can swap in their own tree.'
   image_description: |-
     Light render (plot-light.png):
-      Background: Warm off-white, consistent with #FAF8F1 - not pure white, not dark.
-      Chrome: Title "Primate Phylogeny · tree-phylogenetic · r · ggplot2 · anyplot.ai" in dark ink, clearly readable, occupies well under 70% of plot width. X-axis label "Divergence time (millions of years ago)" and tick labels (40, 30, 20, 10, 0) in dark/soft-dark ink, all legible. Y-axis intentionally has no ticks/title since species names serve as the categorical axis. Subtle vertical major gridlines present but not competing with data. Legend "Clade" at bottom with two clean entries (green point+line swatch for "Great apes (Hominidae)", gray point+line swatch for "Other primates") - the attempt-1 stray "a" glyph artifact is gone in both entries.
-      Data: Rectangular cladogram with right-angled branches. "Great apes (Hominidae)" clade (Human, Chimpanzee, Gorilla, Orangutan) rendered in brand green (#009E73) with linewidth 1.4 and marker size 3.4; "Other primates" (Gibbon, Rhesus Macaque, Common Marmoset) rendered in muted gray at the same weight. Italic species tip labels sit to the right of each tip marker, fully within canvas bounds.
-      Legibility verdict: PASS - all title/axis/tick/legend text is clearly readable against the light background; no light-on-light failures.
+      Background: warm off-white, consistent with #FAF8F1; not pure white.
+      Chrome: title "Primate Phylogeny · tree-phylogenetic · r · ggplot2 · anyplot.ai" in dark ink at the top left, about 65 % of the width. X-axis title "Divergence time (millions of years ago)" in dark ink, tick labels 40/30/20/10/0 in soft ink, all readable. No y-axis (tip labels carry the rows). Light vertical gridlines at 10-Myr steps, subtle but visible. Legend "Clade" at the bottom with two point+line keys: green "Great apes (Hominidae)" and grey "Other primates".
+      Data: rectangular, right-angled time tree growing leftward from the tips at 0 to the root at 43 Mya. Hominidae (Human, Chimpanzee, Gorilla, Orangutan), including its 18→15 Mya stem, in #009E73; Gibbon, Rhesus Macaque, Common Marmoset and the backbone in muted grey #6B6A63. Round-ended lines, tip dots, italic species labels in the clade color right of each tip, all inside the canvas.
+      Legibility verdict: PASS
 
     Dark render (plot-dark.png):
-      Background: Warm near-black, consistent with #1A1A17 - not pure black, not light.
-      Chrome: Title, x-axis label, and tick labels all rendered in light ink (white/light gray), clearly legible against the dark background - no dark-on-dark failures observed. Gridlines are subtle light vertical lines, visible but not dominant. Legend entries are clean (no stray glyph) here too.
-      Data: Data colors are identical to the light render - the Great-apes clade is the same #009E73 green with the same linewidth/marker size, and "Other primates" uses the theme-adaptive muted-gray token (correctly lighter in dark mode than in light mode, per the muted semantic-anchor definition). Only chrome flipped, as required.
-      Legibility verdict: PASS - all text reads clearly on the dark surface; brand green and muted gray both remain distinguishable and identical to the light render's data colors.
+      Background: warm near-black, consistent with #1A1A17; not pure black.
+      Chrome: title, axis title in light ink; tick labels and legend text in soft light ink; all readable, no dark-on-dark text. Gridlines are faint light lines, subtle but visible.
+      Data: Hominidae branches, dots and labels in the same #009E73 as the light render; the "Other primates" grade uses the theme-adaptive muted anchor (#A8A79F on dark), as the anchor is defined. Geometry identical to the light render.
+      Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
       score: 30
@@ -61,79 +64,71 @@ review:
         score: 8
         max: 8
         passed: true
-        comment: Explicit font sizes throughout (title 12pt, axis title 10pt, axis/legend
-          text 8pt); readable in both themes; title fits without clipping.
+        comment: Explicit sizes (title 12, axis title 10, ticks/legend 8, tip labels
+          3.5 mm); readable in both themes.
       - id: VQ-02
         name: No Overlap
         score: 6
         max: 6
         passed: true
-        comment: Attempt-1 stray italic 'a' legend-glyph artifact fixed via show.legend
-          = FALSE on geom_text() - legend keys are now clean in both themes; no other
-          overlaps.
+        comment: No text collisions; tip labels clear of dots and branches.
       - id: VQ-03
         name: Element Visibility
         score: 6
         max: 6
         passed: true
-        comment: Branch linewidth raised to 1.4 and tip marker size to 3.4 per attempt-1
-          feedback, giving the sparse 7-tip tree appropriate prominence on the wide
-          canvas.
+        comment: Linewidth 1.4 and tip dots 3.4 suit a 7-tip tree; legend keys visible
+          and matching in both themes.
       - id: VQ-04
         name: Color Accessibility
         score: 2
         max: 2
         passed: true
-        comment: Green vs. neutral gray is distinguishable regardless of color-vision
-          deficiency; not reliant on red-green.
+        comment: Green vs. neutral grey, distinguishable under CVD; no red-green signal.
       - id: VQ-05
         name: Layout & Canvas
         score: 4
         max: 4
         passed: true
-        comment: Balanced margins, plot fills a large share of the canvas, legend
-          sits directly below the plot, nothing cut off; landscape 3200x1800 confirmed
-          exact.
+        comment: Tree, labels and legend fill the 3200x1800 canvas with balanced margins;
+          nothing cut off.
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
         max: 2
         passed: true
-        comment: X-axis label descriptive with units ('millions of years ago'); y-axis
-          intentionally omitted since species labels serve that role.
+        comment: '''Divergence time (millions of years ago)'' with unit.'
       - id: VQ-07
         name: Palette Compliance
         score: 2
         max: 2
         passed: true
-        comment: 'First series is #009E73; second clade uses the theme-adaptive ''muted''
-          semantic anchor appropriately; backgrounds and chrome are theme-correct
-          in both renders.'
+        comment: 'First clade #009E73; ''Other primates'' uses the muted semantic
+          anchor for its ''other'' role; backgrounds and chrome theme-correct.'
     design_excellence:
-      score: 16
+      score: 10
       max: 20
       items:
       - id: DE-01
         name: Aesthetic Sophistication
-        score: 6
+        score: 5
         max: 8
-        passed: true
-        comment: Thoughtful color hierarchy and clean typography, clearly above library
-          defaults; not yet at full publication-level polish.
+        passed: false
+        comment: 'Beyond baseline: italic species names (taxonomic convention) colored
+          by clade as direct labels, round line ends.'
       - id: DE-02
         name: Visual Refinement
-        score: 5
+        score: 3
         max: 6
-        passed: true
-        comment: Minimal grid, spines/ticks removed, generous whitespace; the attempt-1
-          stray legend-glyph artifact that undercut refinement is now fixed.
+        passed: false
+        comment: 'Beyond baseline: x-only grid at 10-Myr steps chosen for a time axis,
+          y grid/ticks/axis dropped since tips are labeled directly.'
       - id: DE-03
         name: Data Storytelling
-        score: 5
+        score: 2
         max: 6
-        passed: true
-        comment: Brand-green vs. muted-gray clade coloring creates an immediate, clear
-          focal point on the human-relevant lineage.
+        passed: false
+        comment: The clade highlight is what the Notes ask; no further hierarchy chosen.
     spec_compliance:
       score: 15
       max: 15
@@ -143,55 +138,55 @@ review:
         score: 5
         max: 5
         passed: true
-        comment: Correct rectangular cladogram/phylogram with proportional branch
-          lengths.
+        comment: Rectangular phylogram with right-angled branches.
       - id: SC-02
         name: Required Features
         score: 4
         max: 4
         passed: true
-        comment: Species labels, proportional branch lengths, and clade color-coding
-          all present; Newick parsing not literally used but not feasible natively
-          in ggplot2 without extension packages.
+        comment: 'C1 proportional branches, C2 rectangular layout, C3 tip labels,
+          C4 labeled time axis, C5 clade color with legend: all present.'
       - id: SC-03
         name: Data Mapping
         score: 3
         max: 3
         passed: true
-        comment: X = divergence time (correctly signed/labeled), Y = species order;
-          all data visible.
+        comment: x = -age with abs() labels, branches at their ages; axis covers 0-43
+          Mya; tip-label nudge moves text only.
       - id: SC-04
         name: Title & Legend
         score: 3
         max: 3
         passed: true
-        comment: Title format matches '{Descriptive Title} · {spec-id} · {language}
-          · {library} · anyplot.ai'; legend labels match the clade data.
+        comment: '''Primate Phylogeny · tree-phylogenetic · r · ggplot2 · anyplot.ai'';
+          legend ''Clade'' with readable entries.'
     data_quality:
-      score: 14
+      score: 15
       max: 15
       items:
       - id: DQ-01
         name: Feature Coverage
-        score: 5
+        score: 6
         max: 6
         passed: true
-        comment: Shows branch-length proportionality, clade grouping, and tip labels;
-          no dedicated scale-bar element beyond axis ticks.
+        comment: Nested splits, a long root branch, short internal branches and a
+          highlighted clade.
       - id: DQ-02
         name: Realistic Context
         score: 5
         max: 5
         passed: true
-        comment: Real, neutral scientific scenario (primate phylogeny).
+        comment: Primate phylogeny, neutral science.
       - id: DQ-03
         name: Appropriate Scale
         score: 4
         max: 4
         passed: true
-        comment: Divergence times align well with published primate phylogenomic estimates.
+        comment: 'Checked divergence ages against published ranges: Human-Chimp 6,
+          Gorilla 8, Orangutan 15, Gibbon 18, Old World monkeys 29, New World monkeys
+          43 Mya - all plausible. No Check values in the spec.'
     code_quality:
-      score: 10
+      score: 9
       max: 10
       items:
       - id: CQ-01
@@ -199,13 +194,13 @@ review:
         score: 3
         max: 3
         passed: true
-        comment: Imports -> data -> plot -> save, no functions/classes.
+        comment: Top to bottom, no functions beyond lambdas passed to scale_x_continuous.
       - id: CQ-02
         name: Reproducibility
         score: 2
         max: 2
         passed: true
-        comment: set.seed(42) present; data is fully deterministic.
+        comment: Deterministic data; set.seed(42) present.
       - id: CQ-03
         name: Clean Imports
         score: 2
@@ -214,44 +209,46 @@ review:
         comment: ggplot2, dplyr, ragg all used.
       - id: CQ-04
         name: Code Elegance
-        score: 2
+        score: 1
         max: 2
-        passed: true
-        comment: Clean tibble construction, no fake UI or over-engineering.
+        passed: false
+        comment: 'Hand-wired topology: lines 51-54 and 61-129 repeat node lookups
+          that an edge table plus a join would derive (defect line).'
       - id: CQ-05
         name: Output & API
         score: 1
         max: 1
         passed: true
-        comment: ggsave with ragg::agg_png, correct plot-{theme}.png naming.
+        comment: ggsave with ragg::agg_png to plot-{THEME}.png; ggplot2 4 API (linewidth,
+          join_by).
     library_mastery:
-      score: 7
+      score: 4
       max: 10
       items:
       - id: LM-01
         name: Idiomatic Usage
-        score: 4
-        max: 5
-        passed: true
-        comment: Idiomatic composition of geom_segment/geom_point/geom_text to build
-          a custom chart type, the recommended ggplot2 approach when no native geom
-          exists.
-      - id: LM-02
-        name: Distinctive Features
         score: 3
         max: 5
-        passed: true
-        comment: Leverages ggplot2's layered grammar-of-graphics composability to
-          construct a tree diagram from primitives; not using a truly unique ggplot2-only
-          feature beyond that.
+        passed: false
+        comment: Layered geoms with .data[[...]] mappings and scale_color_manual;
+          the library default.
+      - id: LM-02
+        name: Distinctive Features
+        score: 1
+        max: 5
+        passed: false
+        comment: Nothing beyond what the library prompt mandates.
   verdict: APPROVED
+  model: claude-opus-5-5
+  criteria_version: qc-bcd07be6ed.aqr-60cf7fd770.sg-461c4c05fa.lib-9011b9f6bb
+  rendered_at: '2026-12-06T23:27:27Z'
 impl_tags:
   dependencies: []
   techniques:
   - layer-composition
-  - manual-ticks
-  patterns:
-  - data-generation
+  - annotations
+  patterns: []
   dataprep: []
   styling:
+  - grid-styling
   - minimal-chrome
