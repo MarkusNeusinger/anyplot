@@ -2,138 +2,129 @@ library: ggplot2
 language: r
 specification_id: timeline-basic
 created: '2026-09-09T20:03:19Z'
-updated: '2026-09-09T20:14:54Z'
+updated: '2026-12-06T23:26:49Z'
 generated_by: claude-sonnet
-workflow_run: 34398324412
+workflow_run: 47715624754
 issue: 2443
-language_version: 4.4.1
-library_version: 3.5.1
+language_version: 4.6.1
+library_version: 4.0.3
 preview_url_light: https://storage.googleapis.com/anyplot-images/plots/timeline-basic/r/ggplot2/plot-light.png
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/timeline-basic/r/ggplot2/plot-dark.png
 preview_html_light: null
 preview_html_dark: null
-quality_score: 89
+quality_score: 85
 review:
   strengths:
-  - Classic horizontal stem-and-leaf timeline with alternating above/below label tiers
-    that avoids crowding across 13 events
-  - geom_hline baseline plus geom_segment stems plus geom_point markers plus geom_text
-    labels compose cleanly via coord_cartesian(clip = "off") so labels can extend
-    past the panel without being clipped
-  - 'Imprint palette correctly applied: Team gets brand green #009E73 as the first
-    series, Product/Funding/Expansion follow the canonical order, identical across
-    both themes'
-  - Theme tokens (PAGE_BG/INK/INK_SOFT) correctly thread through plot/panel background,
-    title, axis text, and legend so both light and dark renders are fully legible
-    with no dark-on-dark or light-on-light failures
-  - Realistic, neutral startup-milestone dataset (funding rounds, product launches,
-    hiring, expansion) spanning 2018-2024, well within the 5-50 event guidance
-  - Title follows the mandated '{Descriptive Title} · {spec-id} · {lang} · {lib} ·
-    anyplot.ai' format and canvas is exactly 3200×1800 (8×4.5in @ 400dpi)
+  - 'Classic horizontal timeline: each of the 13 events has one marker at its true
+    date on a single date axis (geom_point at y = 0), so the gaps carry the time between
+    events'
+  - Labels alternate above and below the axis on three tiers of connector length (geom_segment
+    stems), so no two neighboring labels collide even in the 2020 and 2022 clusters
+  - Two-line labels pair the event name with a 'Mon YYYY' date, while the axis uses
+    yearly breaks via scale_x_date(date_breaks = '1 year', date_labels = '%Y'), a
+    format that suits a six-year span
+  - 'Grid drawn in the style guide''s grid tone alpha(INK, 0.15): the year lines sit
+    behind the labels as quiet structure in both themes'
+  - 'Imprint palette in canonical order with all eight positions listed and Team on
+    #009E73; theme tokens thread through every chrome element so both renders read
+    cleanly'
+  - Column constants and a factor-order guard make the plot block read only df and
+    the constants; y limits derive from the computed label positions instead of typed
+    numbers
   weaknesses:
-  - The panel.grid.major.x year gridlines (drawn in full INK color) cut straight through
-    two event labels — 'Employee' in the '10th Employee / Apr 2020' text (near the
-    2020 line) and 'sia-Pacific...Feb 2023' text (near the 2023 line) — in both light
-    and dark renders. Either offset labels whose date falls within ~2 months of a
-    year boundary further from the gridline, or switch the year gridline color to
-    INK_SOFT / thinner alpha-equivalent so it reads as background structure rather
-    than crossing foreground text.
-  - panel.grid.major.x uses full-strength INK rather than the softer INK_SOFT token
-    typical for grid chrome elsewhere in the style guide, making the year lines slightly
-    more prominent than 'subtle' — a minor visual-refinement nit tied to the overlap
-    issue above.
+  - 'Suggestion: the ''IPO Announcement'' and ''Company Founded'' labels sit close
+    to the right and left canvas edges; a little more horizontal margin (plot.margin
+    r/l or an expanded date scale) would give them breathing room.'
   image_description: |-
     Light render (plot-light.png):
-      Background: Warm off-white (#FAF8F1), consistent across the full canvas — matches spec.
-      Chrome: Title "Company Milestones · timeline-basic · r · ggplot2 · anyplot.ai" in dark ink at top-left, clearly readable. X-axis "Year" title and 2018-2024 tick labels in soft ink below the baseline, all legible. Bottom legend "Category" with 4 swatches (Team/Product/Funding/Expansion) in dark/soft ink, fully readable. Thin vertical year gridlines and a horizontal baseline line in dark ink.
-      Data: 13 milestone events plotted as colored dots on the horizontal baseline, with colored stems running up (odd-indexed events) or down (even-indexed events) to a three-tier label position, and each stem terminating in a two-line black-text label (event name + "Mon YYYY"). First category (Team) uses brand green #009E73; Product uses lavender #C475FD; Funding uses blue #4467A3; Expansion uses ochre #BD8233.
-      Legibility verdict: PASS overall, with one legibility nit — the vertical year gridlines pass directly through the label text for "10th Employee / Apr 2020" (near the 2020 line) and "Asia-Pacific Expansion / Feb 2023" (near the 2023 line). Text remains readable (gridline is thin) but visually crosses letters in both cases.
+      Background: Warm off-white #FAF8F1 across the whole 3200x1800 canvas.
+      Chrome: Title "Company Milestones · timeline-basic · r · ggplot2 · anyplot.ai" in dark ink top-left (~67% of width); x-axis title "Year" and 2018-2024 tick labels in soft dark ink; bottom legend "Category" with Team/Product/Funding/Expansion. Year gridlines are faint (INK at 15%) and recede behind the labels. All text readable.
+      Data: 13 events as dots on a horizontal ink baseline at their dates, colored stems alternating up/down on three tiers, each ending in a two-line dark label (event + "Mon YYYY"). Team #009E73 (first series), Product #C475FD, Funding #4467A3, Expansion #BD8233. No label collisions; nothing clipped.
+      Legibility verdict: PASS
 
     Dark render (plot-dark.png):
-      Background: Warm near-black (#1A1A17), consistent across the full canvas — matches spec.
-      Chrome: Title and all axis/legend text render in light ink (#F0EFE8) / soft light ink (#B8B7B0), clearly readable against the dark background — no dark-on-dark failures found. Gridlines now render as a soft light line against the dark background, same crossing issue as light render (through "10th Employee" and "Asia-Pacific Expansion" labels).
-      Data: Identical marker/stem colors to the light render (Team green #009E73, Product lavender #C475FD, Funding blue #4467A3, Expansion ochre #BD8233) — confirms only chrome flips between themes, not data colors.
-      Legibility verdict: PASS overall, same minor gridline/text-crossing nit as the light render; no dark-on-dark or unreadable elements.
+      Background: Warm near-black #1A1A17.
+      Chrome: Title, "Year", event labels in light ink #F0EFE8; ticks and legend entries in soft light ink; baseline light grey; gridlines faint light at 15%. No dark-on-dark text anywhere.
+      Data: Marker and stem colors identical to the light render (green, lavender, blue, ochre); only chrome flips. Layout identical to the light render.
+      Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
-      score: 27
+      score: 30
       max: 30
       items:
       - id: VQ-01
         name: Text Legibility
-        score: 7
+        score: 8
         max: 8
         passed: true
-        comment: All text sized explicitly and readable in both themes; minor deduction
-          ties to the gridline crossing labels below
+        comment: Title 12 pt, axis title 10 pt, ticks 8 pt, labels ~8.5 pt, all explicit
+          and readable in both themes
       - id: VQ-02
         name: No Overlap
-        score: 4
+        score: 6
         max: 6
         passed: true
-        comment: Year gridlines cross directly through '10th Employee' and 'Asia-Pacific
-          Expansion' label text in both renders — text stays legible but the crossing
-          is a real, reproducible overlap
+        comment: Tiered alternating labels never collide; the 15% gridlines recede
+          behind label text
       - id: VQ-03
         name: Element Visibility
         score: 6
         max: 6
         passed: true
-        comment: Markers (size 3.2) and stems clearly visible for a sparse 13-event
-          timeline
+        comment: Size-3.2 markers and 0.7 stems prominent for 13 sparse events; legend
+          glyphs match the marks in both themes
       - id: VQ-04
         name: Color Accessibility
         score: 2
         max: 2
         passed: true
-        comment: 4-category Imprint palette is distinct and CVD-reasonable; no red-green-only
-          signal
+        comment: Four Imprint hues, distinct, no red-green sole signal; labels carry
+          the event name
       - id: VQ-05
         name: Layout & Canvas
         score: 4
         max: 4
         passed: true
-        comment: Canvas exactly 3200x1800; nothing clipped; title well-proportioned;
-          canvas gate passed
+        comment: 3200x1800 canvas well used; nothing cut off; canvas gate passed
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
         max: 2
         passed: true
-        comment: '''Year'' x-axis label descriptive; y-axis intentionally hidden (spacer
-          only)'
+        comment: '''Year'' axis title; no value axis, as the spec permits'
       - id: VQ-07
         name: Palette Compliance
         score: 2
         max: 2
         passed: true
-        comment: 'First series Team = #009E73; canonical Imprint order; backgrounds
-          match #FAF8F1/#1A1A17; identical data colors across themes'
+        comment: 'Team = #009E73, canonical Imprint order, correct backgrounds and
+          grid tone in both themes'
     design_excellence:
-      score: 15
+      score: 10
       max: 20
       items:
       - id: DE-01
         name: Aesthetic Sophistication
-        score: 6
+        score: 5
         max: 8
         passed: true
-        comment: Custom stem-and-leaf timeline composition, coherent palette, professional
-          polish beyond defaults
+        comment: Two-line event/date labels with a deliberate text hierarchy (INK
+          labels, INK_SOFT ticks) and a three-tier stem rhythm beyond the baseline
       - id: DE-02
         name: Visual Refinement
-        score: 4
+        score: 3
         max: 6
         passed: true
-        comment: Spines/y-axis removed, generous whitespace, but grid uses full-strength
-          INK rather than a softer token, contributing to the label-crossing issue
+        comment: 'Grid density chosen for the chart: x-only yearly lines, no y grid
+          or ticks, baseline in INK_SOFT; labels anchored with vjust so they sit cleanly
+          on stem ends'
       - id: DE-03
         name: Data Storytelling
-        score: 5
+        score: 2
         max: 6
-        passed: true
-        comment: Clear chronological flow with alternating tiers and category color-coding
-          guiding the eye left-to-right
+        passed: false
+        comment: Data displayed chronologically; category color is what the Notes
+          allow, no focal point chosen beyond it
     spec_compliance:
       score: 15
       max: 15
@@ -143,27 +134,29 @@ review:
         score: 5
         max: 5
         passed: true
-        comment: Correct horizontal event timeline
+        comment: Horizontal event timeline with markers, connectors and labels only;
+          no unasked layers
       - id: SC-02
         name: Required Features
         score: 4
         max: 4
         passed: true
-        comment: Points/markers with labels, horizontal orientation, alternating above/below
-          labels, category color-coding, date formatting all present
+        comment: 'C1 markers at dates, C2 alternating connected labels, C3 year ticks
+          plus Mon YYYY labels, C4 category legend, C5 no extra layers: all met'
       - id: SC-03
         name: Data Mapping
         score: 3
         max: 3
         passed: true
-        comment: X=date drives all placement; all 13 events shown and labeled
+        comment: Markers at their true dates; label offsets are layout (C6); all events
+          shown
       - id: SC-04
         name: Title & Legend
         score: 3
         max: 3
         passed: true
-        comment: Title matches mandated format with descriptive prefix; legend labels
-          match category names
+        comment: Descriptive prefix + mandated title; legend 'Category' with reader-friendly
+          entries
     data_quality:
       score: 15
       max: 15
@@ -173,19 +166,20 @@ review:
         score: 6
         max: 6
         passed: true
-        comment: Dates, event names, and categories all present and shown
+        comment: Clusters and gaps, four categories, label alternation all shown
       - id: DQ-02
         name: Realistic Context
         score: 5
         max: 5
         passed: true
-        comment: Plausible, neutral startup milestone narrative
+        comment: Plausible, neutral startup milestone history
       - id: DQ-03
         name: Appropriate Scale
         score: 4
         max: 4
         passed: true
-        comment: 13 events across 6 years, within the 5-50 event spec guidance
+        comment: 13 events over 2018-2024, within the 5-50 range; no Check values
+          in the spec
     code_quality:
       score: 10
       max: 10
@@ -195,33 +189,33 @@ review:
         score: 3
         max: 3
         passed: true
-        comment: Flat dplyr pipeline, no functions/classes
+        comment: 'Flat top-to-bottom script: tokens, constants, data, plot, save'
       - id: CQ-02
         name: Reproducibility
         score: 2
         max: 2
         passed: true
-        comment: set.seed(42) present; data itself is fully deterministic
+        comment: Fully deterministic data
       - id: CQ-03
         name: Clean Imports
         score: 2
         max: 2
         passed: true
-        comment: ggplot2, dplyr, ragg all used; tibble accessed via explicit namespace
+        comment: ggplot2, dplyr, ragg all used
       - id: CQ-04
         name: Code Elegance
         score: 2
         max: 2
         passed: true
-        comment: No fake UI/interactivity; appropriate complexity
+        comment: Appropriate complexity; no dead code or fake UI
       - id: CQ-05
         name: Output & API
         score: 1
         max: 1
         passed: true
-        comment: Saves plot-{THEME}.png via ragg::agg_png at correct dims
+        comment: ggsave plot-{THEME}.png via ragg at 8x4.5 in, 400 dpi
     library_mastery:
-      score: 7
+      score: 5
       max: 10
       items:
       - id: LM-01
@@ -229,25 +223,26 @@ review:
         score: 4
         max: 5
         passed: true
-        comment: 'Idiomatic layered grammar: geom_segment/geom_point/geom_text combined
-          with coord_cartesian(clip=''off'')'
+        comment: Layered grammar with the .data pronoun, scale_x_date(date_breaks,
+          date_labels), vjust mapped in aes, coord_cartesian(clip = 'off')
       - id: LM-02
         name: Distinctive Features
-        score: 3
+        score: 1
         max: 5
-        passed: true
-        comment: Tier-based label-stacking via group_by/row_number is a thoughtful
-          ggplot2-idiomatic solution, though not exercising more unique ggplot2 features
-          (e.g. ggrepel, annotate)
+        passed: false
+        comment: Nothing beyond what the library prompt mandates
   verdict: APPROVED
+  model: claude-opus-5-5
+  criteria_version: qc-bcd07be6ed.aqr-60cf7fd770.sg-461c4c05fa.lib-9011b9f6bb
+  rendered_at: '2026-12-06T23:23:44Z'
 impl_tags:
   dependencies: []
   techniques:
   - annotations
   - layer-composition
+  - manual-ticks
   patterns:
   - data-generation
-  - groupby-aggregation
   dataprep:
   - time-series
   styling:
