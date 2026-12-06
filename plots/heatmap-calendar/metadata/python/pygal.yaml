@@ -2,10 +2,10 @@ library: pygal
 language: python
 specification_id: heatmap-calendar
 created: '2025-12-23T15:16:38Z'
-updated: '2026-12-05T21:00:28Z'
+updated: '2026-12-06T08:31:06Z'
 generated_by: claude-opus-5-5
-adopted_from: b0ee9cc1644c7d56590ddeead603a6d026a63f33 (b0ee9cc1644c7d56590ddeead603a6d026a63f33)
-workflow_run: 47567504524
+adopted_from: 005bdf149997e4b1419973fe1e36d466ca7cacf7 (005bdf149997e4b1419973fe1e36d466ca7cacf7)
+workflow_run: 47627464935
 issue: 1010
 language_version: 3.14.10
 library_version: 3.1.3
@@ -13,42 +13,43 @@ preview_url_light: https://storage.googleapis.com/anyplot-images/plots/heatmap-c
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/heatmap-calendar/python/pygal/plot-dark.png
 preview_html_light: https://storage.googleapis.com/anyplot-images/plots/heatmap-calendar/python/pygal/plot-light.html
 preview_html_dark: https://storage.googleapis.com/anyplot-images/plots/heatmap-calendar/python/pygal/plot-dark.html
-quality_score: 87
+quality_score: 89
 review:
   strengths:
-  - 'Uses the pygal-native calendar-grid route the library prompt names: a StackedBar
-    with one series per weekday, every value 1 and each cell colored by its datum,
-    so pygal draws every day cell itself'
-  - 'Cells come from the Imprint sequential fields ramp with each theme''s own stops,
-    binned into four levels: light to dark on the light page, dark to bright on the
-    dark page'
-  - Zero days get a neutral tint mixed from the page and muted ink, and days outside
-    the data are left transparent. Empty days, zero days and the lowest activity level
-    stay distinct in both themes
-  - Month labels are printed by pygal itself in a transparent top row over the week
-    column where each month's first day falls, so they line up with where each month
-    begins
-  - Page-colored cell strokes give clean gutters between days, axis lines are hidden,
-    and both renders are fully theme-correct
-  - 'Every cell carries a hover label (e.g. ''Wed Jan 01, 2025: 1 commits'') for the
-    interactive HTML, and the color key is pygal''s own legend'
+  - 'The calendar grid is pygal''s own drawing: a StackedBar with one series per weekday,
+    every value 1 and colored per day through the value dict, the calendar-grid route
+    the library prompt names'
+  - The month row is a further stacked series with transparent cells whose per-value
+    formatter prints the month name over the week the month begins in, so the month
+    labels line up with the columns in pygal's own layout
+  - Page-colored 7 px gutters set through the css option (with !important over pygal's
+    1 px reactive stroke) separate the cells cleanly in both themes, and the axis
+    line and guides are switched off for a clean field
+  - Zero days take a neutral tint blended between the page and the muted ink, and
+    padding days outside the data stay transparent, so no-data, zero and low-value
+    days read apart in both themes
+  - The binned color key starts at 0.3 on the Imprint fields ramp, so the lowest activity
+    level stays clear of the neutral zero cells, and the integer bin labels (1-3,
+    4-7, 8-10, 11-14) let a cell's color be read back as a range
+  - Every cell carries a hover label with the full date and the commit count (or 'no
+    data') in the interactive HTML
   weaknesses:
-  - 'Suggestion: the cells are about four times taller than wide; a square landscape
-    grid (shorter plot height, e.g. a larger bottom margin or a smaller range) would
-    read more like a familiar calendar.'
-  - 'Suggestion: the legend labels sit flush against their swatches; a small gap or
-    a more compact key next to the grid would read more cleanly.'
+  - 'Suggestion: the cells are drawn about four times taller than wide, so the grid
+    reads a little like thin bars; a shorter grid (or a square canvas) with near-square
+    cells would read more like a calendar.'
+  - 'Suggestion: the year 2025 appears nowhere in the static render; naming it in
+    a descriptive title prefix would anchor the calendar.'
   image_description: |-
     Light render (plot-light.png):
-      Background: warm off-white #FAF8F1 across the canvas.
-      Chrome: dark title "heatmap-calendar · python · pygal · anyplot.ai" centered at top; month labels Jan–Dec in a row above the grid; weekday labels Mon–Sun on the left; no axis lines or grid; all text clearly readable.
-      Data: 53 week columns × 7 weekday rows of equal tall cells separated by page-colored gutters. Zero days are a neutral light grey, 1-3 commits are brand-adjacent green, 4-7 teal, 8-10 deep blue, 11-14 dark violet (imprint_seq fields, light stops). The days before Jan 1 (Mon/Tue) and after Dec 31 (Thu–Sun) are empty page-colored cells. Weekends are almost all grey, so the weekly rhythm shows as stripes. A bottom legend shows "0 commits", "1-3", "4-7", "8-10" and "11-14" with swatches.
+      Background: warm off-white #FAF8F1, no pure white.
+      Chrome: title "heatmap-calendar · python · pygal · anyplot.ai" in dark ink centered at the top; month labels Jan–Dec in dark ink above the grid, each over the week column where the month begins; weekday labels Mon–Sun on the left; a five-entry color key under the grid (0 commits, 1-3, 4-7, 8-10, 11-14) and a two-line summary below it (bold "215 commits · 93 active days", muted "Longest streak: 4 days · 2.3 commits/active day"). All text readable, no overlap, nothing clipped.
+      Data: 53 week columns × 7 weekday rows of equal, tall cells separated by page-colored gutters; zero days in a neutral warm grey, active days on the Imprint fields ramp from brand-green-ish #13AC80 (1-3) through teal (4-7) and deep blue (8-10) to dark violet (11-14). Padding days before Jan 1 (Mon, Tue) and after Dec 31 (Thu–Sun) are empty. Weekends are almost all grey, and July/August and late December are visibly quieter.
       Legibility verdict: PASS
 
     Dark render (plot-dark.png):
-      Background: warm near-black #1A1A17.
-      Chrome: title, month labels, weekday labels and legend text in light ink, all clearly readable; no dark-on-dark text.
-      Data: the same grid; zero days are a dark neutral grey, distinct from the page-colored empty days. The bins use the dark fields stops (dark green → brand green → pale teal → pale lavender), so the ramp runs dark to bright, as the style guide requires. The cell positions match the light render.
+      Background: warm near-black #1A1A17, no pure black.
+      Chrome: title, month labels, weekday labels, key labels and the bold summary line in light ink #F0EFE8; the second summary line in muted #A8A79F. No dark-on-dark text anywhere.
+      Data: the same grid and cell positions; zero days in a dark neutral grey; the dark fields ramp runs dark green (1-3) → brand-green teal (4-7) → light cyan-blue (8-10) → pale lavender (11-14), so high days stand out brightest, as the dark stops of imprint_seq intend. Padding cells are empty as in the light render.
       Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
@@ -60,48 +61,50 @@ review:
         score: 8
         max: 8
         passed: true
-        comment: Explicit sizes (title 66, labels/legend 44); every text element readable
-          in both themes
+        comment: Title 66, ticks/labels/legend/summary 44 px, all readable in both
+          themes
       - id: VQ-02
         name: No Overlap
         score: 6
         max: 6
         passed: true
-        comment: No text collisions; month labels clear of the grid
+        comment: Month labels, key and summary all clear of each other and the grid
       - id: VQ-03
         name: Element Visibility
         score: 6
         max: 6
         passed: true
-        comment: Cells clearly separated by gutters; legend swatches match the cells
-          in both themes
+        comment: Cells clearly separated by page-colored gutters; key swatches match
+          the cells in both themes
       - id: VQ-04
         name: Color Accessibility
         score: 2
         max: 2
         passed: true
-        comment: Monotonic lightness ramp, CVD-safe; zero and empty days distinct
+        comment: Levels differ in lightness as well as hue; zero cells neutral grey
       - id: VQ-05
         name: Layout & Canvas
         score: 4
         max: 4
         passed: true
-        comment: Grid fills the canvas width with balanced margins; nothing cut off
+        comment: Grid fills the 3200x1800 canvas with balanced margins; nothing cut
+          off
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
         max: 2
         passed: true
-        comment: Weekday and month labels are self-explanatory; legend carries the
-          unit (commits)
+        comment: Weekday and month labels self-explanatory; the unit (commits) is
+          in the key
       - id: VQ-07
         name: Palette Compliance
         score: 2
         max: 2
         passed: true
-        comment: imprint_seq fields stops per theme; correct page backgrounds
+        comment: imprint_seq fields stops per theme; correct page backgrounds and
+          theme chrome
     design_excellence:
-      score: 11
+      score: 12
       max: 20
       items:
       - id: DE-01
@@ -109,22 +112,22 @@ review:
         score: 5
         max: 8
         passed: true
-        comment: Zero-day tint mixed from page and muted ink, and the month row folded
-          into the grid as a transparent band
+        comment: Considered key row with level swatches and a neutral zero tint derived
+          from the theme tokens
       - id: DE-02
         name: Visual Refinement
-        score: 3
+        score: 4
         max: 6
         passed: true
-        comment: Page-colored stroke gutters between cells; axis lines hidden via
-          inline CSS
+        comment: Page-colored gutters around every cell, axis line and guides removed,
+          month row aligned to week columns
       - id: DE-03
         name: Data Storytelling
         score: 3
         max: 6
         passed: true
-        comment: A four-level binned key starting at 0.3 on the ramp makes the rare
-          spike days pop against routine activity
+        comment: Discrete activity levels with the lowest kept clear of zero make
+          the rare spike days the focal points
     spec_compliance:
       score: 15
       max: 15
@@ -134,27 +137,27 @@ review:
         score: 5
         max: 5
         passed: true
-        comment: Calendar heatmap, weekdays as rows, weeks as columns
+        comment: 'Calendar heatmap: weekday rows, week columns'
       - id: SC-02
         name: Required Features
         score: 4
         max: 4
         passed: true
-        comment: Mon-Sun labels, aligned month labels, light-to-dark sequential ramp,
-          neutral empty cells, color key; all good-version bullets met
+        comment: Mon-Sun labels, month labels at month starts, light-to-dark sequential
+          ramp, empty cells for days without data, color key
       - id: SC-03
         name: Data Mapping
         score: 3
         max: 3
         passed: true
-        comment: Each day sits at its weekday and week; the bins cover 0-14 without
-          overlap
+        comment: Each day at its own week/weekday position; key ranges read back to
+          values
       - id: SC-04
         name: Title & Legend
         score: 3
         max: 3
         passed: true
-        comment: Mandated title; legend entries are readable bins with the unit
+        comment: Mandated title; key labels readable with the unit
     data_quality:
       score: 15
       max: 15
@@ -164,20 +167,20 @@ review:
         score: 6
         max: 6
         passed: true
-        comment: Full year with weekly rhythm, quiet days, spikes and ragged ends
+        comment: Weekly rhythm, seasonal lull, rare spikes, ragged partial weeks and
+          empty padding cells
       - id: DQ-02
         name: Realistic Context
         score: 5
         max: 5
         passed: true
-        comment: Daily commit counts, neutral and plausible
+        comment: Daily commit counts for one year, neutral
       - id: DQ-03
         name: Appropriate Scale
         score: 4
         max: 4
         passed: true
-        comment: 0-14 commits per day, with weekends mostly at zero; plausible for
-          the domain
+        comment: 0-14 commits/day, 365 days, plausible; no Check values in the spec
     code_quality:
       score: 10
       max: 10
@@ -187,7 +190,7 @@ review:
         score: 3
         max: 3
         passed: true
-        comment: Top-down; only the ramp_color helper the library prompt gives
+        comment: Top to bottom; only the short ramp_color helper
       - id: CQ-02
         name: Reproducibility
         score: 2
@@ -205,15 +208,15 @@ review:
         score: 2
         max: 2
         passed: true
-        comment: Appropriate complexity; binning via np.linspace/searchsorted
+        comment: Appropriate complexity, no fake UI
       - id: CQ-05
         name: Output & API
         score: 1
         max: 1
         passed: true
-        comment: plot-{THEME}.png and .html
+        comment: plot-{THEME}.png and plot-{THEME}.html
     library_mastery:
-      score: 6
+      score: 7
       max: 10
       items:
       - id: LM-01
@@ -221,21 +224,22 @@ review:
         score: 4
         max: 5
         passed: true
-        comment: StackedBar with per-value dicts (color, label, formatter), y_labels
-          dicts and pygal's own legend for the key
+        comment: StackedBar grid with per-value color/label/formatter dicts, Style
+          colors driving the legend swatches
       - id: LM-02
         name: Distinctive Features
-        score: 2
+        score: 3
         max: 5
         passed: true
-        comment: Per-value formatter prints month names through print_values; per-cell
-          hover labels and inline CSS injection
+        comment: Month row as a transparent stacked series printed through per-value
+          formatters, inline css option, per-cell hover labels
   verdict: APPROVED
   model: claude-opus-5-5
   criteria_version: qc-bcd07be6ed.aqr-60cf7fd770.sg-461c4c05fa.lib-1cb5b1110b
-  rendered_at: '2026-12-05T20:57:40Z'
+  rendered_at: '2026-12-06T08:28:02Z'
 impl_tags:
-  dependencies: []
+  dependencies:
+  - cairosvg
   techniques:
   - custom-legend
   - html-export
