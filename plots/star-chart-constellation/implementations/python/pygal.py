@@ -1,7 +1,7 @@
 """ anyplot.ai
 star-chart-constellation: Star Chart with Constellations
 Library: pygal 3.1.3 | Python 3.14.10
-Quality: 87/100 | Updated: 2026-12-05
+Quality: 87/100 | Updated: 2026-12-06
 """
 
 import math
@@ -285,14 +285,25 @@ for cname, star_list in constellations.items():
 rows = [(name, ra, dec, mag, cname, ";".join(links) or None) for name, (ra, dec, mag, cname, links) in stars.items()]
 
 # Background field stars sampled uniformly across the projected disk so the sky
-# fills evenly (area-uniform on the equidistant plane). r = R_MAX * sqrt(U).
+# fills evenly (area-uniform on the equidistant plane). r = R_MAX * sqrt(U). Each is
+# named by its own coordinates in the J2000 style (hhmm±ddmm) catalogues use for faint stars.
 n_bg = 160
 bg_r = R_MAX * np.sqrt(np.random.uniform(0.0, 1.0, n_bg))
 bg_az = np.random.uniform(0.0, 2 * math.pi, n_bg)
 bg_mag = np.random.uniform(3.5, 5.5, n_bg)
+bg_ra = [(math.degrees(az) / 15.0) % 24.0 for az in bg_az]
+bg_dec = [90.0 - r for r in bg_r]
 rows += [
-    (f"Field star {i + 1}", (math.degrees(bg_az[i]) / 15.0) % 24.0, 90.0 - bg_r[i], bg_mag[i], None, None)
-    for i in range(n_bg)
+    (
+        f"J{int(ra * 60) // 60:02d}{int(ra * 60) % 60:02d}"
+        f"{'+' if dec >= 0 else '-'}{int(abs(dec) * 60) // 60:02d}{int(abs(dec) * 60) % 60:02d}",
+        ra,
+        dec,
+        mag,
+        None,
+        None,
+    )
+    for ra, dec, mag in zip(bg_ra, bg_dec, bg_mag, strict=True)
 ]
 df = pd.DataFrame(rows, columns=[STAR, RA, DEC, MAG, CONST, LINKS])
 
@@ -332,9 +343,11 @@ for i in unique_rows:
 # distinct stars (its own stars and the stars its lines run to); the placement below
 # only moves it into clear sky beside the figure.
 centroids = {}
+figures = {}
 for cname, members in df[in_constellation].groupby(CONST, sort=False):
     figure = dict.fromkeys(members.drop_duplicates(subset=[STAR]).index)
     figure.update(dict.fromkeys(j for _, j, c in figure_lines if c == cname))
+    figures[cname] = list(figure)
     pts = np.array([xy[i] for i in figure])
     centroids[cname] = tuple(pts.mean(axis=0))
 
@@ -485,6 +498,15 @@ def clash(x, y, w, h, obstacles, placed):
     return cost
 
 
+def gap(x, y, w, h, pts):
+    """Distance from each w x h label centred on (x, y) to the nearest of the points pts (n x 2)."""
+    if len(pts) == 0:
+        return np.full(len(x), np.inf)
+    dx = np.maximum(np.abs(pts[:, 0] - x[:, None]) - w / 2, 0.0)
+    dy = np.maximum(np.abs(pts[:, 1] - y[:, None]) - h / 2, 0.0)
+    return np.sqrt((dx * dx + dy * dy).min(axis=1))
+
+
 if len(ref_circles) >= 2 and len(bright_stars_data) >= 2:
     px1, py1 = bright_stars_data[0]
     px2, py2 = bright_stars_data[1]
@@ -507,13 +529,14 @@ if len(ref_circles) >= 2 and len(bright_stars_data) >= 2:
     # Obstacles in pixels: every star and every stick-figure line costs more than the
     # largest distance penalty below (0.6 x 300 px), so a name only lands on a mark when
     # no clear sky exists within reach; constellation stars weigh most.
-    obs_x, obs_y, obs_r, obs_w = [], [], [], []
+    obs_x, obs_y, obs_r, obs_w, mark_r = [], [], [], [], []
     for i in unique_rows:
         sx, sy = to_svg(*xy[i])
         obs_x.append(sx)
         obs_y.append(sy)
         obs_r.append(star_size.get(i, 7) + (10 if in_constellation[i] else 5))
         obs_w.append(500.0 if in_constellation[i] else 200.0)
+        mark_r.append(star_size.get(i, 7))
     for i, j, _ in figure_lines:
         (x0, y0), (x1, y1) = to_svg(*xy[i]), to_svg(*xy[j])
         for f in np.linspace(0.0, 1.0, max(2, int(math.hypot(x1 - x0, y1 - y0) / 8))):
@@ -521,7 +544,10 @@ if len(ref_circles) >= 2 and len(bright_stars_data) >= 2:
             obs_y.append(y0 + f * (y1 - y0))
             obs_r.append(8)
             obs_w.append(200.0)
+            mark_r.append(2)
     obstacles = (np.array(obs_x), np.array(obs_y), np.array(obs_r), np.array(obs_w))
+    # The same marks without their padding: one of these under a name is a real overlap.
+    marks = (np.array(obs_x), np.array(obs_y), np.array(mark_r), np.full(len(obs_x), 1000.0))
     cx0, cy0 = to_svg(0.0, 0.0)
     disc_px = abs(a) * R_MAX
     placed = []
@@ -550,6 +576,7 @@ if len(ref_circles) >= 2 and len(bright_stars_data) >= 2:
     cand_dist = np.concatenate([[0.0], ring_dist.T.ravel()])
     cand_dx = np.concatenate([[0.0], (ring_dist * np.cos(ring_ang)).T.ravel()])
     cand_dy = np.concatenate([[0.0], (ring_dist * np.sin(ring_ang)).T.ravel()])
+    name_spot = {}
     for cname in sorted(centroids, key=len, reverse=True):
         w, h = 40 * 0.6 * len(cname), 40
         gx, gy = to_svg(*centroids[cname])
@@ -557,8 +584,42 @@ if len(ref_circles) >= 2 and len(bright_stars_data) >= 2:
         far = np.hypot(np.abs(x - cx0) + w / 2, np.abs(y - cy0) + h / 2) > disc_px + 2 * h
         cost = clash(x, y, w, h, obstacles, placed) + 0.6 * cand_dist + 5000.0 * far
         best = np.argmin(cost)
-        add_text(x[best], y[best], cname, 40, INK_SOFT, italic=True)
-        placed.append((x[best], y[best], w, h))
+        name_spot[cname] = (x[best], y[best], w, h)
+        placed.append(name_spot[cname])
+
+    # A name reads as the label of the figure nearest to it. A name the search above left
+    # less than 5 px nearer to its own stars than to another constellation's is placed
+    # again, on a finer 5 px grid within 200 px of its centroid, among the spots where its
+    # own figure is nearer by 5 px or more; if there is none, it keeps its spot. A crowded
+    # figure may have no padded-clear spot there, so a mark under the name costs more than
+    # a mark inside its padding.
+    figure_px = {c: {tuple(np.round(to_svg(*xy[i]), 1)) for i in members} for c, members in figures.items()}
+
+    def own_is_nearest(cname, x, y, w, h):
+        others = set().union(*(pts for c, pts in figure_px.items() if c != cname)) - figure_px[cname]
+        other_gap = gap(x, y, w, h, np.array(sorted(others)).reshape(-1, 2))
+        return gap(x, y, w, h, np.array(sorted(figure_px[cname]))) + 5 < other_gap
+
+    misplaced = [
+        c for c, (x, y, w, h) in name_spot.items() if not own_is_nearest(c, np.array([x]), np.array([y]), w, h)[0]
+    ]
+    placed = [spot for spot in placed if spot not in [name_spot[c] for c in misplaced]]
+    grid_dx, grid_dy = (v.ravel() for v in np.meshgrid(np.arange(-200, 201, 5.0), np.arange(-200, 201, 5.0)))
+    for cname in misplaced:
+        w, h = name_spot[cname][2:]
+        gx, gy = to_svg(*centroids[cname])
+        x, y = gx + grid_dx, gy + grid_dy
+        inside = np.hypot(np.abs(x - cx0) + w / 2, np.abs(y - cy0) + h / 2) <= disc_px + 2 * h
+        x, y = x[inside], y[inside]
+        owned = own_is_nearest(cname, x, y, w, h)
+        if owned.any():
+            x, y = x[owned], y[owned]
+            cost = clash(x, y, w, h, obstacles, placed) + clash(x, y, w, h, marks, []) + 0.6 * np.hypot(x - gx, y - gy)
+            best = np.argmin(cost)
+            name_spot[cname] = (x[best], y[best], w, h)
+        placed.append(name_spot[cname])
+    for cname, (x, y, _, _) in name_spot.items():
+        add_text(x, y, cname, 40, INK_SOFT, italic=True)
 
     # Labels live in a group with the transform of pygal's plot group, the frame the
     # circles above were measured in.

@@ -1,13 +1,16 @@
 """ anyplot.ai
 heatmap-calendar: Basic Calendar Heatmap
 Library: pygal 3.1.3 | Python 3.14.10
-Quality: 87/100 | Updated: 2026-12-05
+Quality: 89/100 | Updated: 2026-12-06
 """
 
 import math
 import os
+import re
 import sys
 from itertools import pairwise
+
+import cairosvg
 
 
 # This file is named pygal.py, so `import pygal` would resolve to it; drop the
@@ -65,6 +68,10 @@ spikes = np.random.randint(5, 15, size=len(dates))
 commits = np.where(dates.day_of_week >= 5, 0, base)
 commits = np.where(np.random.random(len(dates)) < 0.05, spikes, commits)
 commits = np.where(np.random.random(len(dates)) < 0.25, 0, commits)
+# Seasonal rhythm: a quieter summer holiday stretch and a near-silent year-end break
+season = np.where(dates.month.isin([7, 8]), 0.35, 1.0)
+season = np.where((dates.month == 12) & (dates.day >= 20), 0.1, season)
+commits = np.where(np.random.random(len(dates)) < season, commits, 0)
 df = pd.DataFrame({DATE: dates, COMMITS: commits})
 
 # Plot: reads only df and the constants above
@@ -118,6 +125,20 @@ if not month_firsts.empty and month_firsts[DATE].dt.year.nunique() > 1:
             week_labels[week] = day.strftime("%b %Y")
 N_ROWS = len(WEEKDAY_LABELS) + 1  # seven weekday rows plus the month-label row on top
 
+# Summary under the key: total, active days, the longest run of consecutive active days, and the mean
+# per active day; a day without data breaks a run like a day without activity
+active = calendar["value"].gt(0)
+total = float(np.nansum(calendar["value"]))
+active_days = int(active.sum())
+longest_streak = int(active.groupby((~active).cumsum()).sum().max())
+summary_lines = [
+    (f"{total:,.{0 if integral else 1}f} {measure} · {active_days} active days", INK, 700),
+    (f"Longest streak: {longest_streak} days · {total / max(active_days, 1):.1f} {measure}/active day", INK_MUTED, 400),
+]
+SUMMARY_FS = 44
+CANVAS_W, CANVAS_H = 3200, 1800
+KEY_BOX = 56  # side of a color-key swatch
+
 custom_style = Style(
     background=PAGE_BG,
     plot_background=PAGE_BG,
@@ -142,8 +163,8 @@ custom_style = Style(
 )
 
 chart = pygal.StackedBar(
-    width=3200,
-    height=1800,
+    width=CANVAS_W,
+    height=CANVAS_H,
     style=custom_style,
     title="heatmap-calendar · python · pygal · anyplot.ai",
     y_labels=[{"value": len(WEEKDAY_LABELS) - i - 0.5, "label": day} for i, day in enumerate(WEEKDAY_LABELS)],
@@ -155,13 +176,17 @@ chart = pygal.StackedBar(
     show_y_guides=False,
     legend_at_bottom=True,
     legend_at_bottom_columns=N_BINS + 1,
-    legend_box_size=56,
+    legend_box_size=KEY_BOX,
     margin=60,
+    margin_bottom=round(SUMMARY_FS * 1.35 * len(summary_lines)),  # the summary under the key fills the margin
     spacing=30,
+    # Page-colored gutters around every day cell; !important outranks the 1 px stroke pygal's own
+    # stylesheet gives every reactive element, which left only a hairline between two weekday rows
     css=[
         "file://style.css",
         "file://graph.css",
-        f"inline:.rect.reactive {{ stroke: {PAGE_BG}; stroke-width: 7px; }}.axis .line {{ stroke: none !important; }}",
+        f"inline:.rect.reactive {{ stroke: {PAGE_BG}; stroke-width: 7px !important; stroke-opacity: 1 !important; }}"
+        ".axis .line { stroke: none !important; }",
     ],
 )
 
@@ -195,7 +220,19 @@ chart.add(f"0 {measure}", [])
 for label in bin_labels:
     chart.add(label, [])
 
+# Summary lines centered on the canvas, right under pygal's color key
+svg = chart.render(is_unicode=True)
+key_bottom = float(re.search(r'translate\([\d.]+, ([\d.]+)\)" class="legends"', svg).group(1)) + KEY_BOX
+summary_svg = "".join(
+    f'<text x="{CANVAS_W / 2:.1f}" y="{key_bottom + 30 + SUMMARY_FS * (1 + 1.35 * k):.1f}" text-anchor="middle" '
+    f'style="fill:{color};font-size:{SUMMARY_FS}px;font-weight:{weight};font-family:{custom_style.font_family}">'
+    + text.replace("&", "&amp;").replace("<", "&lt;").replace(">", "&gt;")  # SVG-safe text
+    + "</text>"
+    for k, (text, color, weight) in enumerate(summary_lines)
+)
+svg = svg[: svg.rindex("</svg>")] + summary_svg + "</svg>"
+
 # Save
-chart.render_to_png(f"plot-{THEME}.png")
-with open(f"plot-{THEME}.html", "wb") as f:
-    f.write(chart.render())
+cairosvg.svg2png(bytestring=svg.encode("utf-8"), write_to=f"plot-{THEME}.png", output_width=CANVAS_W)
+with open(f"plot-{THEME}.html", "w", encoding="utf-8") as f:
+    f.write(svg)
