@@ -119,8 +119,7 @@ p <- ggplot(df, aes(x = .data[[VOLUME]])) +
     label = "Transition\nzone",
     hjust = 0.5,
     size  = 2.8,
-    color = IMPRINT_PALETTE[3],
-    alpha = 0.75
+    color = INK_SOFT
   ) +
   # Color + linetype scales (merged into single legend)
   scale_color_manual(
