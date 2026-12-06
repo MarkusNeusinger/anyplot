@@ -125,18 +125,19 @@ X_LIM_MAX <- max(df[[SAMPLE_ID]]) + 8L
 
 ann_data <- data.frame(
   chart = factor(
-    c(rep(CHART_X, 4L), rep(CHART_R, 2L)),
+    c(rep(CHART_X, 4L), rep(CHART_R, 3L)),
     levels = CHART_LEVELS
   ),
   x     = N_RIGHT,
-  y     = c(ucl_x, uwl_x, xbar_bar, lcl_x, ucl_r, rbar),
+  y     = c(ucl_x, uwl_x, xbar_bar, lcl_x, ucl_r, rbar, lcl_r),
   label = c(
     sprintf("UCL = %.3f", ucl_x),
     "+2σ",
     sprintf("CL = %.3f",  xbar_bar),
     sprintf("LCL = %.3f", lcl_x),
     sprintf("UCL = %.3f", ucl_r),
-    sprintf("CL = %.3f",  rbar)
+    sprintf("CL = %.3f",  rbar),
+    sprintf("LCL = %.3f", lcl_r)
   )
 )
 
@@ -173,13 +174,14 @@ p <- ggplot(df_all, aes(x = sample_id, y = value)) +
     values = c("In control" = IMPRINT_PALETTE[1], "Out of control" = IMPRINT_PALETTE[5]),
     name   = NULL
   ) +
+  # Size and shape share the color scale's name and levels, so all three merge into one legend
   scale_size_manual(
     values = c("In control" = 2.0, "Out of control" = 3.5),
-    guide  = "none"
+    name   = NULL
   ) +
   scale_shape_manual(
     values = c("In control" = 16L, "Out of control" = 18L),
-    guide  = "none"
+    name   = NULL
   ) +
   # OOC callout labels — sample number above each flagged diamond
   geom_text(
