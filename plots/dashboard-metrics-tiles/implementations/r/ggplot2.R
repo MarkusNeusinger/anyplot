@@ -1,155 +1,151 @@
 #' anyplot.ai
 #' dashboard-metrics-tiles: Real-Time Dashboard Tiles
-#' Library: ggplot2 3.5.1 | R 4.4.1
-#' Quality: 85/100 | Created: 2026-05-21
+#' Library: ggplot2 4.0.3 | R 4.6.1
+#' Quality: 88/100 | Updated: 2026-12-06
 
 library(ggplot2)
 library(dplyr)
 library(scales)
 library(ragg)
 
-set.seed(42)
-
-# --- Theme tokens -----------------------------------------------------------
+# Theme tokens
 THEME       <- Sys.getenv("ANYPLOT_THEME", "light")
 PAGE_BG     <- if (THEME == "light") "#FAF8F1" else "#1A1A17"
 ELEVATED_BG <- if (THEME == "light") "#FFFDF6" else "#242420"
 INK         <- if (THEME == "light") "#1A1A17" else "#F0EFE8"
 INK_SOFT    <- if (THEME == "light") "#4A4A44" else "#B8B7B0"
+# Casing under status-colored marks: keeps the amber warning readable on the light card
+CASING      <- if (THEME == "light") INK_SOFT else ELEVATED_BG
 
-COL_GOOD     <- "#009E73"  # Okabe-Ito 1 — good / brand
-COL_WARNING  <- "#DDCC77"  # imprint amber — warning
-COL_CRITICAL <- "#AE3030"  # imprint red — critical / bad
+# Imprint palette: position 1 is "good"; the amber and red anchors carry status and change
+IMPRINT_PALETTE <- c("#009E73", "#C475FD", "#4467A3", "#BD8233",
+                     "#AE3030", "#2ABCCD", "#954477", "#99B314")
+STATUS_COLORS   <- c(good = IMPRINT_PALETTE[1], warning = "#DDCC77", critical = IMPRINT_PALETTE[5])
+GOOD_COLOR      <- IMPRINT_PALETTE[1]
+BAD_COLOR       <- IMPRINT_PALETTE[5]
 
-# --- Data -------------------------------------------------------------------
-# Server health metrics snapshot (6 tiles in 3x2 grid)
-metric_names  <- c("CPU Usage", "Memory", "Response Time", "Disk I/O", "Throughput", "Error Rate")
-value_nums    <- c(45.2,  72.1,  118,   38.6,  1247,  0.82)
-value_labels  <- c("45.2%", "72.1%", "118 ms", "38.6%", "1,247 req/s", "0.82%")
-changes       <- c(-5.2,   8.1,  -14.7,   3.4,  12.3, -22.5)
-statuses      <- c("good", "warning", "good", "good", "good", "good")
-up_is_good    <- c(FALSE,  FALSE,  FALSE,  FALSE,  TRUE,  FALSE)
+# Constants
+SPARK_BAND  <- c(0.15, 0.65)   # vertical band of a tile that holds its sparkline
+Y_RANGE     <- c(-0.18, 1.55)  # vertical extent of a tile
+Y_VALUE     <- 1.35            # tile height of the KPI value
+Y_CHANGE    <- 1.08            # tile height of the change indicator
+Y_NAME      <- -0.06           # tile height of the metric label
+NOISE_SHARE <- 0.02            # sample history noise, as a share of the current value
 
-n_metrics <- length(metric_names)
-n_pts     <- 24
+# Columns: set these to your table's column names
+METRIC  <- "Metric"           # role: metric_name
+VALUE   <- "Current value"    # role: current_value
+HISTORY <- "History"          # role: history
+CHANGE  <- "Change (%)"       # role: change_percent
+STATUS  <- "Status"           # role: status
+TIME    <- "Period"           # role: extra
+UNIT    <- "Unit"             # role: extra
+HIGHER_IS_BETTER <- "Higher is better"  # role: extra
 
-status_colors <- ifelse(
-  statuses == "critical", COL_CRITICAL,
-  ifelse(statuses == "warning", COL_WARNING, COL_GOOD)
-)
+# Data: replace this block with your own table, for example df <- read.csv("metrics.csv", check.names = FALSE)
+set.seed(42)
+metric_names <- c("CPU Usage", "Memory", "Response Time", "Disk I/O", "Throughput", "Error Rate")
+current      <- c(45.2, 72.1, 118, 38.6, 1247, 0.82)
+units        <- c("%", "%", " ms", "%", " req/s", "%")
+changes      <- c(-5.2, 8.1, -14.7, 3.4, 12.3, -22.5)
+statuses     <- c("good", "warning", "good", "good", "good", "good")
+higher_good  <- c(FALSE, FALSE, FALSE, FALSE, TRUE, FALSE)
+n_pts        <- 24
 
-change_colors <- ifelse(
-  (changes > 0 & !up_is_good) | (changes < 0 & up_is_good),
-  COL_CRITICAL, COL_GOOD
-)
-
-arrows        <- ifelse(changes > 0, "▲", "▼")
-change_labels <- paste0(arrows, " ", sprintf("%.1f", abs(changes)), "%")
-
-metrics_df <- data.frame(
-  metric        = factor(metric_names, levels = metric_names),
-  value_label   = value_labels,
-  change_label  = change_labels,
-  status_color  = status_colors,
-  change_color  = change_colors,
-  stringsAsFactors = FALSE
-)
-
-# Generate sparkline histories (end pinned to current value, with slight trend)
-spark_list <- lapply(seq_len(n_metrics), function(i) {
-  base <- value_nums[i]
-  chg  <- changes[i] / 100 * base
-  steps <- rnorm(n_pts, mean = chg / n_pts, sd = base * 0.035)
-  vals  <- base - chg + cumsum(steps)
-  vals[n_pts] <- base
-  data.frame(
-    metric       = metric_names[i],
-    t            = seq_len(n_pts),
-    val          = vals,
-    status_color = status_colors[i],
-    stringsAsFactors = FALSE
+# Each history runs from the previous period's value to the current one along the stated
+# change, with a bridge of noise that is zero at both ends
+histories <- vector("list", length(metric_names))
+for (i in seq_along(metric_names)) {
+  now   <- current[i]
+  prior <- now / (1 + changes[i] / 100)
+  walk  <- cumsum(rnorm(n_pts, sd = now * NOISE_SHARE))
+  frac  <- seq(0, 1, length.out = n_pts)
+  histories[[i]] <- tibble::tibble(
+    !!METRIC           := metric_names[i],
+    !!VALUE            := now,
+    !!TIME             := seq_len(n_pts),
+    !!HISTORY          := prior + (now - prior) * frac + (walk - frac * walk[n_pts]),
+    !!CHANGE           := changes[i],
+    !!STATUS           := statuses[i],
+    !!UNIT             := units[i],
+    !!HIGHER_IS_BETTER := higher_good[i]
   )
-})
-spark_df <- do.call(rbind, spark_list)
-spark_df$metric <- factor(spark_df$metric, levels = metric_names)
+}
+df <- dplyr::bind_rows(histories)
 
-# Normalise each sparkline to [0.15, 0.65] within the panel's y space
-spark_df <- spark_df |>
-  group_by(metric) |>
-  mutate(val_norm = rescale(val, to = c(0.15, 0.65))) |>
+# Plot: reads only df and the constants above
+df[[METRIC]] <- factor(df[[METRIC]], levels = unique(df[[METRIC]]))
+
+# One row per tile: value, change indicator and the colors that follow from them
+tiles <- df |>
+  group_by(.data[[METRIC]]) |>
+  slice_tail(n = 1) |>
+  ungroup() |>
+  mutate(
+    value_label  = paste0(prettyNum(.data[[VALUE]], big.mark = ","), .data[[UNIT]]),
+    change_label = paste0(ifelse(.data[[CHANGE]] > 0, "▲", "▼"), " ",
+                          sprintf("%.1f", abs(.data[[CHANGE]])), "%"),
+    favorable    = (.data[[CHANGE]] > 0) == .data[[HIGHER_IS_BETTER]],
+    change_color = ifelse(favorable, GOOD_COLOR, BAD_COLOR),
+    status_color = unname(STATUS_COLORS[.data[[STATUS]]]),
+    x_mid        = (.data[[TIME]] + 1) / 2
+  )
+
+# Each sparkline is scaled to its own range inside the band
+spark <- df |>
+  mutate(status_color = unname(STATUS_COLORS[.data[[STATUS]]])) |>
+  group_by(.data[[METRIC]]) |>
+  mutate(spark_y = rescale(.data[[HISTORY]], to = SPARK_BAND)) |>
+  ungroup()
+spark_end <- spark |>
+  group_by(.data[[METRIC]]) |>
+  slice_tail(n = 1) |>
   ungroup()
 
-spark_end <- spark_df[spark_df$t == n_pts, ]
+n_tiles <- nlevels(df[[METRIC]])
 
-# Annotation positions within the normalised [−0.18, 1.55] y range
-label_df <- data.frame(
-  metric       = metrics_df$metric,
-  x_mid        = (n_pts + 1) / 2,
-  y_value      = 1.35,
-  y_change     = 1.08,
-  y_name       = -0.06,
-  value_label  = metrics_df$value_label,
-  change_label = metrics_df$change_label,
-  status_color = metrics_df$status_color,
-  change_color = metrics_df$change_color,
-  name_color   = INK_SOFT,
-  stringsAsFactors = FALSE
-)
-
-# --- Plot -------------------------------------------------------------------
 p <- ggplot() +
-  # Shaded area under sparkline
   geom_area(
-    data = spark_df,
-    aes(x = t, y = val_norm, fill = status_color, group = metric),
-    alpha = 0.15,
-    show.legend = FALSE
+    data = spark,
+    aes(x = .data[[TIME]], y = spark_y, fill = status_color, group = .data[[METRIC]]),
+    alpha = 0.15
   ) +
-  # Sparkline
   geom_line(
-    data = spark_df,
-    aes(x = t, y = val_norm, color = status_color, group = metric),
-    linewidth = 0.9,
-    show.legend = FALSE
+    data = spark,
+    aes(x = .data[[TIME]], y = spark_y, group = .data[[METRIC]]),
+    color = CASING, linewidth = 1.6
   ) +
-  # Terminal dot
+  geom_line(
+    data = spark,
+    aes(x = .data[[TIME]], y = spark_y, color = status_color, group = .data[[METRIC]]),
+    linewidth = 0.9
+  ) +
   geom_point(
     data = spark_end,
-    aes(x = t, y = val_norm, color = status_color),
-    size = 2.0,
-    show.legend = FALSE
+    aes(x = .data[[TIME]], y = spark_y, fill = status_color),
+    shape = 21, color = INK, stroke = 0.5, size = 2.4
   ) +
-  # KPI value — large, status-coloured
   geom_text(
-    data = label_df,
-    aes(x = x_mid, y = y_value, label = value_label, color = status_color),
-    size = 7,
-    fontface = "bold",
-    show.legend = FALSE
+    data = tiles,
+    aes(x = x_mid, y = Y_VALUE, label = value_label),
+    color = INK, size = 7, fontface = "bold"
   ) +
-  # Change indicator with directional arrow
   geom_text(
-    data = label_df,
-    aes(x = x_mid, y = y_change, label = change_label, color = change_color),
-    size = 3.2,
-    show.legend = FALSE
+    data = tiles,
+    aes(x = x_mid, y = Y_CHANGE, label = change_label, color = change_color),
+    size = 3.2
   ) +
-  # Metric name label at bottom of tile
   geom_text(
-    data = label_df,
-    aes(x = x_mid, y = y_name, label = metric, color = name_color),
-    size = 3.5,
-    fontface = "bold",
-    show.legend = FALSE
+    data = tiles,
+    aes(x = x_mid, y = Y_NAME, label = .data[[METRIC]]),
+    color = INK_SOFT, size = 3.5, fontface = "bold"
   ) +
   scale_color_identity() +
   scale_fill_identity() +
-  facet_wrap(~metric, nrow = 2, ncol = 3) +
-  scale_y_continuous(limits = c(-0.18, 1.55), expand = c(0, 0)) +
+  facet_wrap(vars(.data[[METRIC]]), ncol = ceiling(sqrt(n_tiles))) +
+  scale_y_continuous(limits = Y_RANGE, expand = c(0, 0)) +
   scale_x_continuous(expand = expansion(mult = 0.05)) +
-  labs(
-    title = "Server Health · dashboard-metrics-tiles · r · ggplot2 · anyplot.ai"
-  ) +
+  labs(title = "Server Health · dashboard-metrics-tiles · r · ggplot2 · anyplot.ai") +
   theme_minimal(base_size = 8) +
   theme(
     plot.background  = element_rect(fill = PAGE_BG, color = PAGE_BG),
@@ -165,7 +161,7 @@ p <- ggplot() +
     panel.spacing.y  = unit(1.5, "lines")
   )
 
-# --- Save -------------------------------------------------------------------
+# Save
 ggsave(
   filename = sprintf("plot-%s.png", THEME),
   plot     = p,

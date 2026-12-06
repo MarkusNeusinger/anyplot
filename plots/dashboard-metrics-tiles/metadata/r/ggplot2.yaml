@@ -2,60 +2,50 @@ library: ggplot2
 language: r
 specification_id: dashboard-metrics-tiles
 created: '2026-05-21T03:39:49Z'
-updated: '2026-05-21T03:45:22Z'
+updated: '2026-12-06T18:30:04Z'
 generated_by: claude-sonnet
-workflow_run: 26203610104
+workflow_run: 47684921196
 issue: 3791
-language_version: 4.4.1
-library_version: 3.5.1
+language_version: 4.6.1
+library_version: 4.0.3
 preview_url_light: https://storage.googleapis.com/anyplot-images/plots/dashboard-metrics-tiles/r/ggplot2/plot-light.png
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/dashboard-metrics-tiles/r/ggplot2/plot-dark.png
 preview_html_light: null
 preview_html_dark: null
-quality_score: 85
+quality_score: 88
 review:
   strengths:
-  - facet_wrap used as the tile grid with panel.background as elevated card surfaces
-    — an idiomatic ggplot2 route to a dashboard layout
-  - 'Every tile carries the required parts in the same arrangement: large bold value,
-    arrow + percentage change, sparkline with terminal dot, metric label'
+  - facet_wrap(ncol = ceiling(sqrt(n_tiles))) serves as the tile grid with panel.background
+    as elevated cards — an idiomatic ggplot2 route to a dashboard layout
+  - 'Every tile carries the same parts in the same arrangement: bold INK value, arrow
+    + percentage change, sparkline with terminal dot, metric label'
   - 'Change colors follow favorability, not direction: Memory and Disk I/O rises are
-    red, Throughput rise and the falls of lower-is-better metrics are green'
-  - 'Semantic anchors used for their roles (#009E73 good, #DDCC77 warning, #AE3030
-    unfavorable) and theme tokens thread through all chrome in both renders'
-  - scale_color_identity/scale_fill_identity with precomputed colors and a grouped
-    rescale keep each sparkline scaled to its own range
+    red, the Throughput rise and the falls of lower-is-better metrics are green'
+  - Histories are built from the previous period's value to the current one with a
+    noise bridge that is zero at both ends, so every sparkline's net trend matches
+    its change indicator
+  - Theme-aware casing under the sparklines keeps the amber warning line readable
+    on the light card while the dark render needs none
   weaknesses:
-  - 'VQ-04 (light): the warning tile''s amber #DDCC77 value ''72.1%'' and sparkline
-    sit at about 1.5:1 on the #FFFDF6 tile and read faint, below the 3:1 the style
-    guide names for marks on the light surface → keep amber for the status but give
-    the amber elements a thin INK outline/stroke or carry the status on a larger element
-    (e.g. a status bar or tinted card) while drawing the value in INK. Likely cause:
-    geom_text/geom_line color = status_color with COL_WARNING on the light ELEVATED_BG.'
-  - 'DQ-03 (both): the last history point is overwritten with the current value, so
-    several sparklines end in a jump that contradicts their change indicator — Error
-    Rate ▼22.5 % ends on a sharp rise, Disk I/O ▲3.4 % ends on a sharp drop, Memory
-    ▲8.1 % falls for most of its history → generate the history so it trends toward
-    the current value by the stated change and ends there by construction (drift-corrected
-    walk, smaller noise). Likely cause: vals[n_pts] <- base after a random walk with
-    sd = base*0.035 per step.'
   - 'Suggestion: set one metric to the critical status (for example Error Rate) so
     the red status color appears alongside good and warning.'
+  - 'Suggestion: a thin status-colored accent bar along each card''s top edge would
+    let the status read before the sparkline.'
   image_description: |-
     Light render (plot-light.png):
-      Background: warm off-white #FAF8F1 page; six cards on the elevated #FFFDF6 surface with thin INK_SOFT borders.
-      Chrome: centered title 'Server Health · dashboard-metrics-tiles · r · ggplot2 · anyplot.ai' in dark ink; bold metric labels in INK_SOFT at the bottom of each card; no axes or grid.
-      Data: 3x2 grid — CPU Usage 45.2% ▼5.2%, Memory 72.1% ▲8.1%, Response Time 118 ms ▼14.7%, Disk I/O 38.6% ▲3.4%, Throughput 1,247 req/s ▲12.3%, Error Rate 0.82% ▼22.5%. Values and sparklines in #009E73 except Memory in amber #DDCC77; change lines regular weight, smaller (~9 pt), green when favorable, red #AE3030 when unfavorable (Memory, Disk I/O). Sparklines with light area tint and a terminal dot. The amber Memory value reads faint on the light card.
-      Legibility verdict: PASS (amber value low-contrast but legible)
+      Background: warm off-white #FAF8F1 page; six cards on the elevated #FFFDF6 surface with thin INK_SOFT borders in a 3x2 grid.
+      Chrome: centered title 'Server Health · dashboard-metrics-tiles · r · ggplot2 · anyplot.ai' in dark ink; bold metric labels in INK_SOFT at each card's bottom; no axes or grid.
+      Data: CPU Usage 45.2% ▼5.2%, Memory 72.1% ▲8.1%, Response Time 118 ms ▼14.7%, Disk I/O 38.6% ▲3.4%, Throughput 1,247 req/s ▲12.3%, Error Rate 0.82% ▼22.5%. Values in bold near-black INK; change lines green #009E73 when favorable, red #AE3030 when unfavorable (Memory, Disk I/O). Sparklines #009E73 (Memory amber #DDCC77) over a dark INK_SOFT casing, light area tint, INK-stroked terminal dot. Each sparkline's net trend matches its arrow.
+      Legibility verdict: PASS
 
     Dark render (plot-dark.png):
       Background: warm near-black #1A1A17 page with #242420 cards and light-grey borders.
-      Chrome: title in light ink, metric labels in light soft ink — all readable, no dark-on-dark text.
-      Data: identical categorical colors to the light render (green, amber, red); area tints darker on the dark card; amber reads strongly here.
+      Chrome: title and values in light ink, labels in soft light ink — all readable, no dark-on-dark text.
+      Data: same green, amber and red as the light render; casing blends into the card; area tints darker; terminal dots stroked in light ink.
       Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
-      score: 29
+      score: 30
       max: 30
       items:
       - id: VQ-01
@@ -63,57 +53,54 @@ review:
         score: 8
         max: 8
         passed: true
-        comment: 'All sizes set explicitly: title 11 pt, KPI values geom_text 7 (~20
-          pt bold), change indicators geom_text 3.2 regular (~9 pt), metric names
-          3.5 (~10 pt bold). Every text element reads in the full-size render in both
-          themes.'
+        comment: Sizes set explicitly (title 11 pt, values geom_text 7 bold, change
+          3.2, labels 3.5 bold); every text readable in both themes; KPI values now
+          in INK on both cards.
       - id: VQ-02
         name: No Overlap
         score: 6
         max: 6
         passed: true
-        comment: Value, change indicator, sparkline and metric name occupy separate
-          bands of each tile; nothing collides.
+        comment: Value, change line, sparkline band and metric label sit in separate
+          bands of each tile; no collisions.
       - id: VQ-03
         name: Element Visibility
         score: 6
         max: 6
         passed: true
-        comment: Sparklines at linewidth 0.9 with a 15 % area tint and a terminal
-          dot; clearly visible for 24 points per tile in both themes.
+        comment: 24-point sparklines at linewidth 0.9 over a casing line, 15 % area
+          tint and a stroked terminal dot; clear in both themes.
       - id: VQ-04
         name: Color Accessibility
-        score: 1
+        score: 2
         max: 2
-        passed: false
-        comment: 'The warning tile''s amber #DDCC77 value text and sparkline sit at
-          about 1.5:1 on the light tile surface and read faint (defect line). Green/red
-          change arrows are also told apart by direction, so color is not the sole
-          signal.'
+        passed: true
+        comment: Amber warning sparkline carries an INK_SOFT casing on the light card,
+          so it keeps contrast; change colors are backed by arrow direction.
       - id: VQ-05
         name: Layout & Canvas
         score: 4
         max: 4
         passed: true
-        comment: 3200x1800 canvas; the 3x2 card grid fills it with balanced margins
-          and only the title above.
+        comment: 3200x1800; the 3x2 card grid fills the canvas with balanced margins
+          under the title.
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
         max: 2
         passed: true
-        comment: No axes by design (C6); descriptive title prefix 'Server Health'
-          and readable metric labels with units in the values.
+        comment: No axes by design (spec permission); descriptive 'Server Health'
+          prefix; units carried in the values.
       - id: VQ-07
         name: Palette Compliance
         score: 2
         max: 2
         passed: true
-        comment: 'Good = #009E73, warning = amber anchor #DDCC77, unfavorable = matte
-          red #AE3030 (semantic anchors used for their roles); page #FAF8F1 / #1A1A17
-          and elevated cards #FFFDF6 / #242420; data colors identical across themes.'
+        comment: 'Good #009E73, warning amber anchor #DDCC77, unfavorable/critical
+          matte red #AE3030; page #FAF8F1/#1A1A17, cards #FFFDF6/#242420; data colors
+          identical across themes.'
     design_excellence:
-      score: 11
+      score: 12
       max: 20
       items:
       - id: DE-01
@@ -121,23 +108,22 @@ review:
         score: 5
         max: 8
         passed: false
-        comment: 'Beyond baseline: deliberate three-level type hierarchy inside each
-          card (large bold value, bold change line, bold soft-ink label) on elevated
-          card surfaces.'
+        comment: Three-level type hierarchy inside each card (large bold INK value,
+          small colored change line, bold soft-ink label) on elevated card surfaces.
       - id: DE-02
         name: Visual Refinement
-        score: 3
+        score: 4
         max: 6
         passed: false
-        comment: Card borders in INK_SOFT, generous 1.5-line panel spacing, tinted
-          area under each sparkline and a terminal dot marking the current reading.
+        comment: Theme-aware casing under every sparkline, INK-stroked terminal dot,
+          tinted area and card borders with generous panel spacing.
       - id: DE-03
         name: Data Storytelling
         score: 3
         max: 6
         passed: false
-        comment: The terminal dot anchors each trend to the current value; status
-          color on value and sparkline makes the warning tile the focal point.
+        comment: The amber sparkline singles out the warning tile against five green
+          ones; terminal dots anchor each trend to its current reading.
     spec_compliance:
       score: 15
       max: 15
@@ -147,32 +133,32 @@ review:
         score: 5
         max: 5
         passed: true
-        comment: Correct dashboard tile grid of KPI cards.
+        comment: Dashboard grid of KPI tiles.
       - id: SC-02
         name: Required Features
         score: 4
         max: 4
         passed: true
-        comment: 'C1–C5 all met: prominent value, label, sparkline below value, arrow
-          + percentage change, favorable/unfavorable coloring (Memory up = red, Throughput
-          up = green), status color on the same parts of every tile; 3x2 grid for
-          6 tiles.'
+        comment: 'C1-C5 met: prominent value, label, sparkline below value, arrow
+          + percentage, favorability colors (Memory/Disk I/O rises red, Throughput
+          rise green), status color on the sparkline of every tile; 3x2 grid for 6
+          tiles.'
       - id: SC-03
         name: Data Mapping
         score: 3
         max: 3
         passed: true
-        comment: Each sparkline is rescaled to its own range and joins the history
-          in order; no displaced marks.
+        comment: Each history rescaled to its own band and joined in order; no displaced
+          marks.
       - id: SC-04
         name: Title & Legend
         score: 3
         max: 3
         passed: true
-        comment: Title 'Server Health · dashboard-metrics-tiles · r · ggplot2 · anyplot.ai'
-          in the correct format; no legend needed (C6).
+        comment: '''Server Health · dashboard-metrics-tiles · r · ggplot2 · anyplot.ai'';
+          no legend needed (spec permission).'
     data_quality:
-      score: 14
+      score: 15
       max: 15
       items:
       - id: DQ-01
@@ -180,25 +166,23 @@ review:
         score: 6
         max: 6
         passed: true
-        comment: Six metrics with mixed units, favorable and unfavorable changes,
-          up and down arrows, good and warning statuses. The data has no critical
-          tile, so the red status color is not required (conditional).
+        comment: Six metrics, mixed units, up/down arrows, favorable and unfavorable
+          changes, good and warning statuses; no critical tile, so the red status
+          color is conditional and not required.
       - id: DQ-02
         name: Realistic Context
         score: 5
         max: 5
         passed: true
-        comment: Plausible server-health snapshot (CPU 45.2 %, Memory 72.1 %, 118
-          ms, 1,247 req/s, 0.82 % errors); neutral content.
+        comment: Plausible, neutral server-health snapshot.
       - id: DQ-03
         name: Appropriate Scale
-        score: 3
+        score: 4
         max: 4
-        passed: false
-        comment: 'Checked: values and units plausible; change direction vs. history.
-          The last history point is overwritten with the current value (defect line),
-          producing end jumps that contradict the indicator (Error Rate ▼22.5 % ends
-          on a sharp rise, Disk I/O ▲3.4 % ends on a sharp drop).'
+        passed: true
+        comment: 'Checked: values/units plausible; each history runs from current/(1+change)
+          to the current value, so every sparkline''s net direction matches its arrow
+          (Error Rate falls, Disk I/O and Memory rise, CPU and Response Time fall).'
     code_quality:
       score: 10
       max: 10
@@ -208,8 +192,8 @@ review:
         score: 3
         max: 3
         passed: true
-        comment: 'Linear script: tokens → data → plot → save; only an inline lapply
-          closure for the sparkline histories.'
+        comment: 'Linear: tokens, constants, data (for loop in the Data block), plot,
+          save; no functions.'
       - id: CQ-02
         name: Reproducibility
         score: 2
@@ -221,22 +205,20 @@ review:
         score: 2
         max: 2
         passed: true
-        comment: ggplot2, dplyr (group_by/mutate), scales (rescale), ragg (device)
-          all used.
+        comment: ggplot2, dplyr, scales (rescale), ragg (device) all used.
       - id: CQ-04
         name: Code Elegance
         score: 2
         max: 2
         passed: true
-        comment: Appropriate complexity; no fake UI; no hand-rolled algorithm an available
-          call replaces.
+        comment: Appropriate complexity; no fake UI; no hand-written algorithm an
+          available call replaces.
       - id: CQ-05
         name: Output & API
         score: 1
         max: 1
         passed: true
-        comment: Saves plot-{THEME}.png with ragg::agg_png at 8x4.5 in, 400 dpi; current
-          linewidth API.
+        comment: Saves plot-{THEME}.png via ragg::agg_png; current linewidth API.
     library_mastery:
       score: 6
       max: 10
@@ -246,32 +228,29 @@ review:
         score: 4
         max: 5
         passed: false
-        comment: 'Grammar-driven: layered geoms over facet_wrap, scale_color_identity/scale_fill_identity
-          for precomputed colors, grouped rescale with dplyr.'
+        comment: Layered geoms over facet_wrap, identity scales for precomputed colors,
+          grouped rescale with dplyr and the .data pronoun.
       - id: LM-02
         name: Distinctive Features
         score: 2
         max: 5
         passed: false
-        comment: facet_wrap repurposed as the tile grid with panel.background as card
-          surfaces — a ggplot2-specific approach.
+        comment: facet_wrap with ncol from sqrt(n) as the responsive tile grid and
+          panel.background as card surfaces.
   verdict: APPROVED
   model: claude-opus-5-5
-  criteria_version: qc-05363de124.aqr-9b09b6afa2.sg-52df7d232a.lib-9715f26d62
+  criteria_version: qc-bcd07be6ed.aqr-60cf7fd770.sg-461c4c05fa.lib-9011b9f6bb
+  rendered_at: '2026-12-06T18:26:59Z'
 impl_tags:
-  dependencies:
-  - scales
-  - ragg
+  dependencies: []
   techniques:
   - faceting
-  - layer-composition
   - annotations
   patterns:
   - data-generation
   - iteration-over-groups
   dataprep:
   - normalization
-  - cumulative-sum
   styling:
-  - alpha-blending
   - minimal-chrome
+  - alpha-blending
