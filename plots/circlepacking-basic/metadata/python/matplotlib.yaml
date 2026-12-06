@@ -2,57 +2,55 @@ library: matplotlib
 language: python
 specification_id: circlepacking-basic
 created: '2025-12-30T00:04:06Z'
-updated: '2026-05-11T15:26:19Z'
-generated_by: claude-haiku
-workflow_run: 25678910372
+updated: '2026-12-06T10:25:59Z'
+generated_by: claude-opus-5-5
+adopted_from: 87c0bdd5c698de79db3edb129561cd19990ac083 (87c0bdd5c698de79db3edb129561cd19990ac083)
+workflow_run: 47638012889
 issue: 2498
-python_version: 3.13.13
-library_version: 3.10.9
+language_version: 3.14.10
+library_version: 3.11.2
 preview_url_light: https://storage.googleapis.com/anyplot-images/plots/circlepacking-basic/python/matplotlib/plot-light.png
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/circlepacking-basic/python/matplotlib/plot-dark.png
 preview_html_light: null
 preview_html_dark: null
-quality_score: 72
+quality_score: 89
 review:
   strengths:
-  - Depth levels in Imprint positions 1-3, identical across themes with theme-correct
-    chrome
-  - Leaf circle areas proportional to team headcount
-  - All font sizes explicitly set and readable in both themes
+  - 'Area encoding is exact: each leaf radius is sqrt(value / total), so Backend (32)
+    has twice the area of QA (16)'
+  - Every circle sits fully inside its parent and siblings are packed tight with a
+    small even gap; the root encloses all departments with padding
+  - Each parent's name is set in bold along the top arc of a reserved band, glyph
+    by glyph (TextToPath advances, rotation_mode='anchor'), so it never hides behind
+    the circles nested inside it
+  - Leaf labels pick the dark or light ink by WCAG contrast on their fill and shrink
+    or wrap to two lines (North America, Data Platform) to stay inside their circle;
+    the only unlabeled leaf (Admin, 4) is too small to hold its name
+  - 'Theme chrome is threaded through correctly: page-colored circle outlines, INK
+    title and legend title, INK_SOFT legend labels, readable in both renders'
+  - 'Clean adaptable structure: column constants, a replaceable Data block, and pure
+    layout helpers (pack, enclose) that hide none of the drawing'
   weaknesses:
-  - 'VQ-02 (both): the Engineering and Operations labels run across the team circles
-    nested inside them, and Product crowds its circles → place parent labels where
-    no child circle sits (e.g. a band at the parent''s top). Likely cause: every label
-    drawn at its circle''s center.'
-  - 'VQ-05 (both): the canvas is 3408x3568, neither 2400x2400 nor 3200x1800 → 2400x2400
-    (figsize=(6, 6), dpi=400, default bbox). Likely cause: figsize=(12, 12), savefig(dpi=300,
-    bbox_inches="tight").'
-  - 'SC-02 (both): sibling circles are not packed closely: teams sit on a fixed ring
-    at 0.55 of the parent radius and departments at fixed diagonal angles, leaving
-    wide gaps (C2) → place siblings by a packing algorithm (tangent/front-chain packing).
-    Likely cause: the fixed child_ring_radius and dept_angles layout.'
-  - 'SC-04 (both): the title ''circlepacking-basic · matplotlib · anyplot.ai'' lacks
-    the language segment → ''circlepacking-basic · python · matplotlib · anyplot.ai''.
-    Likely cause: the title string.'
-  - 'CQ-04 (code): comments call the palette ''Okabe-Ito'' and #C475FD ''vermillion'',
-    contradicting the Imprint colors the code uses → correct the comments. Likely
-    cause: stale comments from an older palette.'
-  - 'Suggestion: label the larger team circles where the name fits.'
+  - 'Suggestion: nesting levels have a natural order; steps of one Imprint ramp instead
+    of three categorical hues would carry that order in the colors as well as in the
+    nesting.'
+  - 'Suggestion: the headcount behind each leaf could appear under the larger leaf
+    names, so the area encoding can be read as numbers too.'
   image_description: |-
     Light render (plot-light.png):
-      Background: warm off-white #FAF8F1, 3408x3568 canvas
-      Chrome: bold dark title 'circlepacking-basic · matplotlib · anyplot.ai' at the top; legend in the upper-right corner (Company (Root), Departments, Teams) with soft-ink text on an elevated box, clear of the root circle; all readable
-      Data: large #009E73 root circle with 'Company' at its center; four lilac #C475FD department circles at fixed diagonal positions; small blue #4467A3 team circles on a loose ring inside each, unlabelled; the Engineering and Operations labels run across their team circles and Product crowds them
+      Background: warm off-white #FAF8F1, square 2400x2400 canvas.
+      Chrome: title "circlepacking-basic · python · matplotlib · anyplot.ai" in dark ink at the top, about 75 % of the width; a frameless "Nesting level" legend at top right (Level 1 green, Level 2 purple, Level 3 blue) in dark ink, outside the root circle. No axes or grid. All text is readable.
+      Data: a large brand-green #009E73 root circle ("Company" in bold dark text along its top arc) holds five purple (#C475FD) department circles (Product, Customer Success, Engineering, Sales, Operations), with bold dark names set along their top arcs. These hold 23 blue (#4467A3) team leaves with light-ink labels (Backend, Frontend, Data/Platform, North/America, ...). Outlines are in the page color. The smallest leaf (Admin) is unlabeled. Nothing overlaps or crosses a parent edge.
       Legibility verdict: PASS
 
     Dark render (plot-dark.png):
-      Background: warm near-black #1A1A17
-      Chrome: title and labels in light ink, legend box dark elevated with light text; no dark-on-dark text
-      Data: identical green/lilac/blue fills to the light render with light-grey outlines
+      Background: warm near-black #1A1A17.
+      Chrome: title in light ink, legend title in light ink, legend labels in soft light grey; no dark-on-dark text. Circle outlines switch to the near-black page color.
+      Data: identical green/purple/blue fills and identical layout to the light render; the label inks on the fills are unchanged (dark on green/purple, light on blue), all readable.
       Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
-      score: 24
+      score: 30
       max: 30
       items:
       - id: VQ-01
@@ -60,70 +58,78 @@ review:
         score: 8
         max: 8
         passed: true
-        comment: Sizes set explicitly; all labels readable on their fills in both
-          themes
+        comment: Title 12 pt, parent names 8-10 pt bold, leaf labels 8-9 pt; the ink
+          is chosen by contrast on each fill; readable in both themes
       - id: VQ-02
         name: No Overlap
-        score: 4
+        score: 6
         max: 6
-        passed: false
-        comment: Engineering and Operations labels run across their team circles;
-          Product crowds its circles (defect line)
+        passed: true
+        comment: No text collisions; arc names sit in a reserved band above the children;
+          the legend is clear of the root circle
       - id: VQ-03
         name: Element Visibility
         score: 6
         max: 6
         passed: true
-        comment: Circles and outlines visible; legend swatches match the fills
+        comment: All circles are clearly separated by page-colored outlines; the legend
+          swatches are visible and match the fills in both themes
       - id: VQ-04
         name: Color Accessibility
         score: 2
         max: 2
         passed: true
-        comment: Levels distinct by hue, luminance and outline
+        comment: Green, purple and blue are well separated, and the nesting itself
+          also carries the depth
       - id: VQ-05
         name: Layout & Canvas
-        score: 0
+        score: 4
         max: 4
-        passed: false
-        comment: Canvas 3408x3568 is neither canonical size (defect line)
+        passed: true
+        comment: Square canvas; the root fills it with the title and the corner legend;
+          nothing is cut off
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
         max: 2
         passed: true
-        comment: 'N/A: no axes on a packing layout'
+        comment: N/A for axes (positions come from the packing); the legend title
+          'Nesting level' is descriptive
       - id: VQ-07
         name: Palette Compliance
         score: 2
         max: 2
         passed: true
-        comment: Imprint positions 1-3 by depth, identical across themes; correct
-          backgrounds and chrome
+        comment: 'Imprint positions 1-3 in canonical order, root #009E73; backgrounds
+          #FAF8F1 / #1A1A17; data colors identical across themes'
     design_excellence:
-      score: 8
+      score: 12
       max: 20
       items:
       - id: DE-01
         name: Aesthetic Sophistication
-        score: 4
+        score: 6
         max: 8
-        passed: false
-        comment: The style-guide baseline, nothing decided beyond it
+        passed: true
+        comment: Parent names set along the top arc glyph by glyph in bold, leaf names
+          regular and fitted (shrink or two-line wrap); a clear typographic hierarchy
+          beyond the baseline
       - id: DE-02
         name: Visual Refinement
-        score: 2
+        score: 4
         max: 6
-        passed: false
-        comment: Labels at circle centers, no placement decided
+        passed: true
+        comment: A reserved name band at each parent's top with children packed below
+          it; consistent gap and pad spacing; page-colored outlines
       - id: DE-03
         name: Data Storytelling
         score: 2
         max: 6
-        passed: false
-        comment: Data displayed, no emphasis chosen
+        passed: true
+        comment: The hierarchy reads well, but no focal point is chosen beyond what
+          the Notes require
     spec_compliance:
-      score: 12
+      score: 15
       max: 15
       items:
       - id: SC-01
@@ -131,27 +137,29 @@ review:
         score: 5
         max: 5
         passed: true
-        comment: Circle packing chart, basic variant, no extra layers
+        comment: Nested circle packing with no axes, no extra encodings or layers
       - id: SC-02
         name: Required Features
-        score: 2
+        score: 4
         max: 4
-        passed: false
-        comment: 'C2 missed: siblings sit on a fixed loose ring and fixed diagonals,
-          not packed closely (defect line)'
+        passed: true
+        comment: Efficient packing, color by depth, labels on the larger circles,
+          area scaling, and a root with padding are all present; every 'A good version
+          shows' bullet is met
       - id: SC-03
         name: Data Mapping
         score: 3
         max: 3
         passed: true
-        comment: Layout-positioned type; leaf areas proportional to value
+        comment: Layout-positioned type; leaf area is proportional to headcount (r
+          = sqrt(v/total))
       - id: SC-04
         name: Title & Legend
-        score: 2
+        score: 3
         max: 3
-        passed: false
-        comment: Title lacks the 'python' language segment (defect line); legend labels
-          fine
+        passed: true
+        comment: Exact mandated title; the legend keys the three depth colors with
+          reader text
     data_quality:
       score: 15
       max: 15
@@ -161,23 +169,22 @@ review:
         score: 6
         max: 6
         passed: true
-        comment: Three levels with varied team sizes
+        comment: 29 nodes over 3 levels, with 3-6 children per department and leaf
+          values from 4 to 32, show both hierarchy and size contrast
       - id: DQ-02
         name: Realistic Context
         score: 5
         max: 5
         passed: true
-        comment: 'Company departments and team headcounts: real, neutral'
+        comment: Company org chart by team headcount, plausible and neutral
       - id: DQ-03
         name: Appropriate Scale
         score: 4
         max: 4
         passed: true
-        comment: 'Checked: leaf radius = sqrt(value/total_child) x 0.42-scaled parent
-          radius with parent radius proportional to sqrt(department total), so leaf
-          areas stay proportional to headcount'
+        comment: Team sizes of 4-32 people are sensible; no Check values in the Notes
     code_quality:
-      score: 9
+      score: 10
       max: 10
       items:
       - id: CQ-01
@@ -185,70 +192,65 @@ review:
         score: 3
         max: 3
         passed: true
-        comment: Flat script, no functions
+        comment: Top-to-bottom; pack/enclose are pure layout helpers (circle packing
+          is explicitly allowed), ink_on is a short helper; drawing is at top level
       - id: CQ-02
         name: Reproducibility
         score: 2
         max: 2
         passed: true
-        comment: Deterministic data
+        comment: Deterministic data, no randomness
       - id: CQ-03
         name: Clean Imports
         score: 2
         max: 2
         passed: true
-        comment: All imports used
+        comment: All imports are used
       - id: CQ-04
         name: Code Elegance
-        score: 1
+        score: 2
         max: 2
-        passed: false
-        comment: Stale comments name Okabe-Ito and 'vermillion' for Imprint colors
-          (defect line)
+        passed: true
+        comment: No available library call computes nested circle packing; the minimal
+          enclosing circle uses scipy minimize instead of a hand-rolled solver
       - id: CQ-05
         name: Output & API
         score: 1
         max: 1
         passed: true
-        comment: Saves plot-{THEME}.png
+        comment: Saves plot-{THEME}.png at dpi=400 without bbox_inches='tight'
     library_mastery:
-      score: 4
+      score: 7
       max: 10
       items:
       - id: LM-01
         name: Idiomatic Usage
-        score: 3
+        score: 4
         max: 5
-        passed: false
-        comment: 'patches.Circle, add_patch, Patch legend handles: standard idiom'
+        passed: true
+        comment: Circle patches via ax.add_patch, Patch proxy handles for the legend,
+          Axes-level API, apply_aspect + transData for unit-to-pixel scaling
       - id: LM-02
         name: Distinctive Features
-        score: 1
+        score: 3
         max: 5
-        passed: false
-        comment: Nothing beyond what the library prompt mandates
+        passed: true
+        comment: TextToPath glyph advances with rotation_mode='anchor' for curved
+          text; renderer-based get_window_extent to fit labels in circles
   verdict: APPROVED
   model: claude-opus-5-5
   criteria_version: qc-bcd07be6ed.aqr-60cf7fd770.sg-461c4c05fa.lib-9e27273498
-  last_kept:
-    pr: 18303
-    code: criterion_below
-    note: '#18303 was kept because it scored below the live version''s re-score on
-      these criteria: VQ-01 7 < 8: Sizes set explicitly (title 13, parent labels 9/7
-      bold, leaf 7, legend 8). Light render: near-black leaf labels on the 0.8-alpha
-      #4467A3 team fill read at only about 3:1 (defect line); da. Do not score lower
-      than the live version on them.'
+  rendered_at: '2026-12-06T10:23:12Z'
 impl_tags:
-  dependencies: []
+  dependencies:
+  - scipy
   techniques:
   - patches
-  - custom-legend
   - annotations
+  - custom-legend
   patterns:
-  - data-generation
-  - matrix-construction
-  - iteration-over-groups
+  - explicit-figure
   dataprep: []
   styling:
   - minimal-chrome
-  - alpha-blending
+  - edge-highlighting
