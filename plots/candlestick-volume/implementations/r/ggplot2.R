@@ -73,7 +73,7 @@ anyplot_theme <- theme_minimal(base_size = 7) +
     panel.background    = element_rect(fill = PAGE_BG, color = NA),
     panel.grid.minor    = element_blank(),
     panel.grid.major.x  = element_blank(),
-    panel.grid.major.y  = element_line(color = INK, linewidth = 0.18),
+    panel.grid.major.y  = element_line(color = alpha(INK, 0.15), linewidth = 0.3),
     axis.line           = element_line(color = INK_SOFT, linewidth = 0.4),
     axis.ticks          = element_blank(),
     axis.title          = element_text(color = INK, size = 10),
