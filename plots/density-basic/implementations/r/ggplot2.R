@@ -6,8 +6,6 @@
 library(ggplot2)
 library(ragg)
 
-set.seed(42)
-
 # Theme tokens — Imprint palette, theme-adaptive chrome
 THEME       <- Sys.getenv("ANYPLOT_THEME", "light")
 PAGE_BG     <- if (THEME == "light") "#FAF8F1" else "#1A1A17"
@@ -31,14 +29,19 @@ BRAND <- IMPRINT_PALETTE[1]
 # Raised fill alpha for dark theme so the fill silhouette reads clearly against near-black bg
 FILL_ALPHA <- if (THEME == "light") 0.22 else 0.35
 
-# Data — simulated plant seedling heights (mm) from two cultivars mixed in one batch,
+# Columns: set these to your table's column names
+HEIGHT <- "Seedling Height (mm)"  # role: values
+
+# Data: replace this block with your own table, for example df <- read.csv("heights.csv", check.names = FALSE)
+# Simulated seedling heights (mm) from two cultivars mixed in one batch,
 # producing a characteristic bimodal distribution (short- and tall-growing varieties)
+set.seed(42)
 heights_short <- rnorm(420, mean = 38, sd = 6)
 heights_tall  <- rnorm(180, mean = 72, sd = 9)
-df <- data.frame(height = c(heights_short, heights_tall))
+df <- tibble::tibble(!!HEIGHT := c(heights_short, heights_tall))
 
 # Plot
-p <- ggplot(df, aes(x = height)) +
+p <- ggplot(df, aes(x = .data[[HEIGHT]])) +
     geom_density(
         fill      = BRAND,
         color     = BRAND,
@@ -55,7 +58,7 @@ p <- ggplot(df, aes(x = height)) +
     scale_x_continuous(expand = expansion(mult = c(0.02, 0.02))) +
     scale_y_continuous(expand = expansion(mult = c(0.0, 0.05))) +
     labs(
-        x     = "Seedling Height (mm)",
+        x     = HEIGHT,
         y     = "Density",
         title = "density-basic · r · ggplot2 · anyplot.ai"
     ) +
