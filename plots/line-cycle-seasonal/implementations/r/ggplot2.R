@@ -1,13 +1,11 @@
 #' anyplot.ai
 #' line-cycle-seasonal: Cycle Plot (Seasonal Subseries)
-#' Library: ggplot2 3.5.1 | R 4.4.1
-#' Quality: 88/100 | Created: 2026-06-15
+#' Library: ggplot2 4.0.3 | R 4.6.1
+#' Quality: 87/100 | Updated: 2026-12-06
 
 library(ggplot2)
 library(dplyr)
 library(ragg)
-
-set.seed(42)
 
 # Theme tokens
 THEME       <- Sys.getenv("ANYPLOT_THEME", "light")
@@ -18,8 +16,9 @@ INK_SOFT    <- if (THEME == "light") "#4A4A44" else "#B8B7B0"
 INK_MUTED   <- if (THEME == "light") "#6B6A63" else "#A8A79F"
 RULE_COLOR  <- if (THEME == "light") "#1A1A1726" else "#F0EFE826"
 
+# Imprint palette
 IMPRINT_PALETTE <- c(
-  "#009E73",  # 1 brand green — first series
+  "#009E73",  # 1 brand green
   "#C475FD",  # 2 lavender
   "#4467A3",  # 3 blue
   "#BD8233",  # 4 ochre
@@ -29,36 +28,60 @@ IMPRINT_PALETTE <- c(
   "#99B314"   # 8 lime
 )
 
-# Data: synthetic monthly average temperature (degC) 2000-2024
-# Scenario: temperate Northern Hemisphere city showing annual cycle + warming trend
-n_years      <- 25
-start_year   <- 2000
-years        <- start_year:(start_year + n_years - 1)
-month_nums   <- 1:12
-month_labels <- c("Jan", "Feb", "Mar", "Apr", "May", "Jun",
-                  "Jul", "Aug", "Sep", "Oct", "Nov", "Dec")
+# Constants
+HALF_W      <- 0.36  # half-width of each season's group on the x axis
+TREND_LABEL <- "Within-month trend"
+MEAN_LABEL  <- "Seasonal mean"
 
-# Seasonal baseline (degC per month)
+# Columns: set these to your table's column names
+MONTH <- "Month"                 # role: season
+YEAR  <- "Year"                  # role: cycle
+TEMP  <- "Avg. temperature (°C)" # role: value
+
+# Data: replace this block with your own table, for example df <- read.csv("temperature.csv", check.names = FALSE)
+# Synthetic monthly mean temperature of a temperate Northern Hemisphere city, 2000-2024
+set.seed(42)
+month_labels  <- c("Jan", "Feb", "Mar", "Apr", "May", "Jun",
+                   "Jul", "Aug", "Sep", "Oct", "Nov", "Dec")
 seasonal_base <- c(-1.8, 0.6, 5.4, 11.2, 16.5, 20.8, 23.1, 22.4, 17.3, 10.9, 4.5, -0.5)
+years         <- 2000:2024
+grid          <- expand.grid(year = years, month = seq_along(month_labels))
+df <- tibble::tibble(
+  !!MONTH := month_labels[grid$month],
+  !!YEAR  := grid$year,
+  !!TEMP  := seasonal_base[grid$month] + (grid$year - min(years)) * 0.05 +
+    rnorm(nrow(grid), 0, 0.85)
+)
 
-# Build observations: expand.grid cycles year fastest within each month
-raw_df <- expand.grid(year = years, month = month_nums)
-noise  <- rnorm(nrow(raw_df), 0, 0.85)
-
-df <- raw_df |>
+# Plot: reads only df and the constants above
+df <- df |>
+  mutate(season = as.integer(factor(.data[[MONTH]], levels = unique(.data[[MONTH]])))) |>
+  group_by(season) |>
   mutate(
-    year_idx = year - start_year,                              # 0 to 24
-    temp     = seasonal_base[month] + year_idx * 0.05 + noise,
-    # Horizontal position: month integer + year offset in [-0.36, +0.36]
-    x_pos    = month + (year_idx / (n_years - 1) - 0.5) * 0.72
-  )
+    span  = max(.data[[YEAR]]) - min(.data[[YEAR]]),
+    # position inside the group: the first cycle at the left edge, the last at the right
+    x_pos = season + if_else(span > 0, (.data[[YEAR]] - min(.data[[YEAR]])) / span - 0.5, 0) * 2 * HALF_W
+  ) |>
+  ungroup() |>
+  arrange(season, .data[[YEAR]])
 
-# Seasonal group means for horizontal reference bars
+season_labels <- levels(factor(df[[MONTH]], levels = unique(df[[MONTH]])))
+n_seasons     <- length(season_labels)
+
 group_means <- df |>
-  group_by(month) |>
-  summarise(mean_temp = mean(temp), .groups = "drop")
+  group_by(season) |>
+  summarise(mean_temp = mean(.data[[TEMP]], na.rm = TRUE), .groups = "drop")
 
-HALF_W <- 0.36  # half-width of each mean segment (matches x_pos spread)
+# Pooled within-season trend per year: season effects removed, one slope for all
+trend_fit  <- lm(y ~ s + x, data = data.frame(y = df[[TEMP]], s = factor(df$season), x = df[[YEAR]]))
+trend_rate <- unname(coef(trend_fit)["x"])
+year_min   <- as.integer(min(df[[YEAR]]))
+year_max   <- as.integer(max(df[[YEAR]]))
+
+# Annotate the warmest season: highest mean, so the slope has the most room above it
+peak_season <- group_means$season[which.max(group_means$mean_temp)]
+peak_top    <- max(df[[TEMP]][df$season == peak_season], na.rm = TRUE)
+step        <- diff(range(df[[TEMP]], na.rm = TRUE)) * 0.035
 
 # Scale title font size proportionally when title > 67 chars
 plot_title <- paste0(
@@ -68,71 +91,69 @@ plot_title <- paste0(
 title_size <- max(8L, round(12L * 67L / nchar(plot_title)))
 
 p <- ggplot() +
-  # Subtle vertical dividers between month groups
+  # Subtle vertical dividers between season groups
   geom_vline(
-    xintercept = seq(1.5, 11.5, by = 1),
+    xintercept = seq_len(n_seasons - 1) + 0.5,
     color      = INK_MUTED,
     linewidth  = 0.25,
     alpha      = 0.45
   ) +
-  # Within-month chronological trend lines (Imprint green — first series)
+  # Within-season chronological trend lines (Imprint green, first series)
   geom_line(
     data      = df,
-    aes(x = x_pos, y = temp, group = month, color = "Within-month trend"),
+    aes(x = x_pos, y = .data[[TEMP]], group = season, color = TREND_LABEL),
     linewidth = 1.05
   ) +
-  # Seasonal mean reference segments (Imprint blue — third series)
+  # Seasonal mean reference segments (Imprint lavender, second series)
   geom_segment(
     data = group_means,
     aes(
-      x    = month - HALF_W,
-      xend = month + HALF_W,
-      y    = mean_temp,
-      yend = mean_temp,
-      color = "Seasonal mean"
+      x     = season - HALF_W,
+      xend  = season + HALF_W,
+      y     = mean_temp,
+      yend  = mean_temp,
+      color = MEAN_LABEL
     ),
-    linewidth = 1.6
+    linewidth = 2
   ) +
-  # Annotate warming trend on July (month 7) — warmest month, most visible slope
   annotate(
-    "text",
-    x     = 7,
-    y     = max(df$temp[df$month == 7]) + 0.9,
-    label = "+1.25 °C over 25 yrs",
-    color = INK_SOFT,
-    size  = 2.5,
-    hjust = 0.5
+    "label",
+    x         = peak_season,
+    y         = peak_top + 2 * step,
+    label     = sprintf("%+.1f °C trend, %d–%d", trend_rate * (year_max - year_min), year_min, year_max),
+    color     = INK_SOFT,
+    fill      = PAGE_BG,
+    linewidth = 0,
+    size      = 3.2,
+    hjust     = 0.5
   ) +
   annotate(
     "segment",
-    x     = 6.63,
-    xend  = 7.37,
-    y     = max(df$temp[df$month == 7]) + 0.55,
-    yend  = max(df$temp[df$month == 7]) + 0.55,
-    color = INK_MUTED,
+    x         = peak_season - HALF_W,
+    xend      = peak_season + HALF_W,
+    y         = peak_top + step,
+    yend      = peak_top + step,
+    color     = INK_MUTED,
     linewidth = 0.3
   ) +
   scale_x_continuous(
-    breaks = month_nums,
-    labels = month_labels,
+    breaks = seq_len(n_seasons),
+    labels = season_labels,
     expand = expansion(add = 0.55)
   ) +
   scale_color_manual(
-    values = c(
-      "Within-month trend" = IMPRINT_PALETTE[1],  # #009E73 brand green
-      "Seasonal mean"      = IMPRINT_PALETTE[3]   # #4467A3 blue
-    ),
-    name = NULL
+    values = setNames(c(IMPRINT_PALETTE[1], IMPRINT_PALETTE[2]), c(TREND_LABEL, MEAN_LABEL)),
+    name   = NULL
   ) +
   labs(
     x        = NULL,
-    y        = "Avg. temperature (°C)",
+    y        = TEMP,
     title    = plot_title,
-    subtitle = paste0(
-      "2000–2024  |  Each line traces one month’s values across 25 years; ",
-      "horizontal bar = that month’s mean"
+    subtitle = sprintf(
+      "%d–%d  |  Each line traces one month’s values across %d years; horizontal bar = that month’s mean",
+      year_min, year_max, year_max - year_min + 1L
     ),
-    caption  = "Synthetic data — warming trend ≈0.05 °C / yr"
+    caption  = sprintf("Synthetic data — fitted warming trend ≈ %.2f °C / yr", trend_rate)
   ) +
   theme_minimal(base_size = 8) +
   theme(
@@ -158,6 +179,7 @@ p <- ggplot() +
     plot.margin        = margin(16, 20, 12, 16, "pt")
   )
 
+# Save
 ggsave(
   filename = sprintf("plot-%s.png", THEME),
   plot     = p,

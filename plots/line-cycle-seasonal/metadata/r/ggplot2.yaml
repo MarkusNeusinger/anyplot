@@ -2,107 +2,107 @@ library: ggplot2
 language: r
 specification_id: line-cycle-seasonal
 created: '2026-06-15T03:54:04Z'
-updated: '2026-06-15T04:12:29Z'
+updated: '2026-12-06T20:45:51Z'
 generated_by: claude-sonnet
-workflow_run: 27522740108
+workflow_run: 47698851252
 issue: 8658
-language_version: 4.4.1
-library_version: 3.5.1
+language_version: 4.6.1
+library_version: 4.0.3
 preview_url_light: https://storage.googleapis.com/anyplot-images/plots/line-cycle-seasonal/r/ggplot2/plot-light.png
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/line-cycle-seasonal/r/ggplot2/plot-dark.png
 preview_html_light: null
 preview_html_dark: null
-quality_score: 88
+quality_score: 87
 review:
   strengths:
-  - 'Perfect spec compliance — all required elements present: within-month trend lines,
-    seasonal mean bars, vertical dividers, calendar order, shared y-axis'
-  - 'Both themes render correctly with proper background colors (#FAF8F1 / #1A1A17)
-    and fully readable text in both renders'
-  - Informative annotation highlighting the +1.25°C warming trend over 25 years adds
-    meaningful data storytelling
-  - Clean KISS code structure with correct set.seed(42), proper theme tokens, and
-    correct ggsave canvas (3200×1800)
-  - Realistic temperate Northern Hemisphere temperature dataset with plausible seasonal
-    values and warming trend
+  - 'The two required layers map to Imprint positions 1 and 2 in canonical order:
+    brand-green #009E73 subseries lines and lavender #C475FD mean bars, identical
+    in both renders and clearly different from each other (C5)'
+  - 'A correct cycle plot in one shared panel: twelve months in calendar order, each
+    25-year subseries drawn chronologically inside its own slot via x_pos, with no
+    line joining one month to the next and light vertical dividers between groups
+    (C1, C3, C4)'
+  - The trend figure in the label and in the caption is computed with lm() (season
+    effects removed, pooled slope), so '+1.2 °C' and '≈ 0.05 °C / yr' fall out of
+    the data and are not typed in
+  - 'Idiomatic ggplot2: tidy-eval column constants with .data[[...]] and :=, legend
+    built from constant aesthetic mappings through scale_color_manual(setNames(...)),
+    expansion() for axis padding, and annotate(''label'') with a page-colored fill'
+  - 'Theme tokens threaded through every chrome element; both renders are fully readable
+    on #FAF8F1 and #1A1A17'
   weaknesses:
-  - Palette uses positions 1 and 3 (green + blue) for the two series instead of canonical
-    positions 1 and 2 (green + lavender). For a 2-series abstract dataset, canonical
-    order should be 1→2.
-  - Within-month trend lines are tightly clustered (year x-offset ±0.36 is small)
-    making the chronological slope within each season hard to discern visually — spec
-    emphasizes this slope as a key insight.
-  - Annotation text size=2.5mm (~7pt) is at the lower edge of readability when the
-    image is scaled to mobile width (~400px).
+  - 'Suggestion: list ''Within-month trend'' before ''Seasonal mean'' in the legend
+    (breaks = c(TREND_LABEL, MEAN_LABEL)) so the legend order follows the drawing
+    order and the first series comes first.'
+  - 'Suggestion: the trend label''s page-colored box cuts gaps into the Jun/Jul and
+    Jul/Aug dividers; a smaller box padding or label.padding would keep the dividers
+    continuous.'
   image_description: |-
     Light render (plot-light.png):
-      Background: Warm off-white (#FAF8F1) — correct, not pure white.
-      Chrome: Bold title "Monthly Temperature Trends · line-cycle-seasonal · r · ggplot2 · anyplot.ai" in near-black ink, well-proportioned at computed size (~10pt). Subtitle in soft gray. Y-axis label "Avg. temperature (°C)" in dark ink at 10pt, readable. Month tick labels (Jan–Dec) at 9pt, clear. Y-axis tick labels at 8pt, clear. Caption "Synthetic data — warming trend ≈0.05 °C / yr" at 7pt, legible. Legend at top-right with colored line swatches.
-      Data: 12 seasonal groups (Jan–Dec) each with green (#009E73, Imprint position 1) lines tracing 25 years of temperature readings. Blue (#4467A3, Imprint position 3) horizontal segments mark each month's mean. Subtle vertical dividers between month groups in muted ink. "+1.25 °C over 25 yrs" annotation above July with a short line marker.
-      Legibility verdict: PASS — all text elements are clearly readable against the warm off-white background.
+      Background: warm off-white #FAF8F1, not pure white; the legend sits in a slightly lighter elevated box (#FFFDF6).
+      Chrome: bold near-black title "Monthly Temperature Trends · line-cycle-seasonal · r · ggplot2 · anyplot.ai" spanning about 80 % of the width; soft-gray subtitle explaining the encoding; y-axis title "Avg. temperature (°C)" and ticks 0/10/20; month labels Jan–Dec under a thin bottom axis line; muted left-aligned caption "Synthetic data — fitted warming trend ≈ 0.05 °C / yr". Subtle horizontal grid, light vertical dividers between months. All readable.
+      Data: twelve brand-green (#009E73) chronological subseries of 25 years each, one per month slot; a thick lavender (#C475FD) mean bar spans each slot. A "+1.2 °C trend, 2000–2024" label with a short bracket above July. No line joins adjacent months.
+      Legibility verdict: PASS
 
     Dark render (plot-dark.png):
-      Background: Warm near-black (#1A1A17) — correct, not pure black.
-      Chrome: Title in near-white (#F0EFE8) ink, bold, clearly visible. Subtitle in medium-light gray (#B8B7B0). Y-axis label and tick labels in light gray, readable. Month tick labels in light gray. Legend text light-colored and readable. Caption in soft gray. No dark-on-dark failures observed.
-      Data: Green (#009E73) and blue (#4467A3) data colors are identical to the light render — only chrome has flipped. Both series remain clearly distinguishable against the dark background.
-      Legibility verdict: PASS — all text is readable against the dark background; no dark-on-dark failures detected.
+      Background: warm near-black #1A1A17, not pure black; legend box in #242420.
+      Chrome: title in near-white, subtitle, axis title, ticks, month labels, caption and legend text in light grays; grid and dividers subtle but visible. No dark-on-dark text.
+      Data: green subseries and lavender mean bars identical to the light render; only chrome flipped. Trend label readable on the dark page-colored box.
+      Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
-      score: 28
+      score: 30
       max: 30
       items:
       - id: VQ-01
         name: Text Legibility
-        score: 7
+        score: 8
         max: 8
         passed: true
-        comment: 'All font sizes explicitly set; well-proportioned in both themes.
-          Minor: annotation text (size=2.5mm) is small at mobile scale.'
+        comment: All font sizes set explicitly (title scaled, axis title 10, ticks
+          8–9, label 3.2 mm ≈ 9 pt); everything readable in both themes
       - id: VQ-02
         name: No Overlap
         score: 6
         max: 6
         passed: true
-        comment: No overlapping text elements; legend clear of data area; annotation
-          above July cluster.
+        comment: No text collisions; the trend label sits clear of the July subseries
+          and its bracket
       - id: VQ-03
         name: Element Visibility
         score: 6
         max: 6
         passed: true
-        comment: Trend lines (linewidth=1.05) and mean segments (linewidth=1.6) clearly
-          visible in both renders.
+        comment: Subseries lines and linewidth-2 mean bars visible in both themes;
+          legend glyphs match the marks
       - id: VQ-04
         name: Color Accessibility
         score: 2
         max: 2
         passed: true
-        comment: Green and blue are perceptually distinct, Imprint palette is CVD-safe.
+        comment: Green vs lavender differ in hue and lightness; no red-green signal
       - id: VQ-05
         name: Layout & Canvas
         score: 4
         max: 4
         passed: true
-        comment: Canvas 3200×1800 (gate passed), good margin balance, legend near
-          data.
+        comment: 3200×1800 canvas; panel fills the width, nothing cut off or overflowing
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
         max: 2
         passed: true
-        comment: Y-axis 'Avg. temperature (°C)' is descriptive with units. X-axis
-          uses month name tick labels — no redundant label needed.
+        comment: '''Avg. temperature (°C)'' with unit; month names on x need no axis
+          title'
       - id: VQ-07
         name: Palette Compliance
-        score: 1
+        score: 2
         max: 2
-        passed: false
-        comment: 'First series correctly uses #009E73 (Imprint position 1). Second
-          series uses position 3 (#4467A3 blue) instead of canonical position 2 (#C475FD
-          lavender) for an abstract 2-series dataset. Backgrounds correct (#FAF8F1
-          / #1A1A17). Chrome theme-correct in both renders.'
+        passed: true
+        comment: 'Imprint positions 1 (#009E73) and 2 (#C475FD) in canonical order;
+          backgrounds #FAF8F1 / #1A1A17; chrome theme-correct'
     design_excellence:
-      score: 13
+      score: 11
       max: 20
       items:
       - id: DE-01
@@ -110,23 +110,24 @@ review:
         score: 5
         max: 8
         passed: true
-        comment: 'Above generic defaults: Imprint palette applied, subtle dividers,
-          informative annotation, clean spine management. Not quite FiveThirtyEight
-          level.'
+        comment: Three-level typographic hierarchy (bold title, soft subtitle that
+          explains the encoding, muted left-aligned caption with the fitted rate)
+          beyond the baseline
       - id: DE-02
         name: Visual Refinement
-        score: 4
+        score: 3
         max: 6
         passed: true
-        comment: 'Clear refinement visible: y-only subtle grid, bottom axis line only
-          (others removed), generous margins. Good whitespace.'
+        comment: Trend label knocks out its background with a page-colored box; legend
+          in an elevated box aligned to the panel's right edge; caption aligned left
+          with the title
       - id: DE-03
         name: Data Storytelling
-        score: 4
+        score: 3
         max: 6
         passed: true
-        comment: Annotation highlights the warming trend. Color hierarchy (green trend
-          vs. blue reference) guides interpretation. Subtitle explains encoding.
+        comment: 'Chose a focal point the Notes do not prescribe: the computed warming
+          figure placed over the warmest month, echoed in the caption'
     spec_compliance:
       score: 15
       max: 15
@@ -136,29 +137,29 @@ review:
         score: 5
         max: 5
         passed: true
-        comment: Correct cycle/seasonal subseries plot with all required components.
+        comment: Correct cycle plot (seasonal subseries) in a single shared panel
       - id: SC-02
         name: Required Features
         score: 4
         max: 4
         passed: true
-        comment: Within-month chronological trend lines, horizontal mean bars, vertical
-          dividers, shared y-axis, calendar order — all present.
+        comment: Calendar order, chronological thin subseries per group, mean line
+          spanning each group, shared y axis, light dividers, consistent mean style
+          — all Notes and C1–C5 met
       - id: SC-03
         name: Data Mapping
         score: 3
         max: 3
         passed: true
-        comment: Seasons (months) on x-axis, temperature on y-axis, years ordered
-          chronologically within each group via x_pos offset.
+        comment: Months on x, temperature on y, years ordered left to right inside
+          each slot; axes cover all data
       - id: SC-04
         name: Title & Legend
         score: 3
         max: 3
         passed: true
-        comment: 'Title: ''Monthly Temperature Trends · line-cycle-seasonal · r ·
-          ggplot2 · anyplot.ai'' — correct format with optional descriptive prefix.
-          Legend labels informative.'
+        comment: Title '{prefix} · line-cycle-seasonal · r · ggplot2 · anyplot.ai';
+          legend entries are readable text
     data_quality:
       score: 15
       max: 15
@@ -168,23 +169,22 @@ review:
         score: 6
         max: 6
         passed: true
-        comment: 'Shows all cycle plot aspects: seasonal variation across months,
-          within-group trend (year-over-year), and mean reference comparison.'
+        comment: Shows strong seasonal mean differences and a visible within-month
+          warming slope
       - id: DQ-02
         name: Realistic Context
         score: 5
         max: 5
         passed: true
-        comment: Temperate Northern Hemisphere city temperature data — realistic,
-          neutral, comprehensible scenario.
+        comment: Monthly mean temperature of a temperate Northern Hemisphere city,
+          2000–2024; neutral
       - id: DQ-03
         name: Appropriate Scale
         score: 4
         max: 4
         passed: true
-        comment: Seasonal baseline -1.8°C to 23.1°C plausible for temperate NH city.
-          Warming trend 0.05°C/yr (~1.25°C/25yr) factually consistent with modern
-          climate science.
+        comment: 'Checked: monthly means about −1 to 24 °C read off the axis are plausible;
+          label ''+1.2 °C'' = fitted slope ≈ 0.05 °C/yr × 24 yr, computed by lm()'
     code_quality:
       score: 10
       max: 10
@@ -194,35 +194,34 @@ review:
         score: 3
         max: 3
         passed: true
-        comment: 'Flat structure: imports → tokens → data → plot → save. No functions/classes.'
+        comment: Flat Imports → constants → Data → Plot → Save; no functions
       - id: CQ-02
         name: Reproducibility
         score: 2
         max: 2
         passed: true
-        comment: set.seed(42) present.
+        comment: set.seed(42)
       - id: CQ-03
         name: Clean Imports
         score: 2
         max: 2
         passed: true
-        comment: ggplot2, dplyr, ragg — all used.
+        comment: ggplot2, dplyr, ragg all used
       - id: CQ-04
         name: Code Elegance
         score: 2
         max: 2
         passed: true
-        comment: Clean, well-organized R code. Dynamic title_size scaling is a smart
-          touch.
+        comment: Appropriate complexity; the trend uses lm() rather than a hand-written
+          fit
       - id: CQ-05
         name: Output & API
         score: 1
         max: 1
         passed: true
-        comment: ggsave with sprintf('plot-%s.png', THEME), ragg device, width=8 height=4.5
-          dpi=400.
+        comment: ggsave to plot-{THEME}.png with ragg::agg_png, current API
     library_mastery:
-      score: 7
+      score: 6
       max: 10
       items:
       - id: LM-01
@@ -230,26 +229,29 @@ review:
         score: 4
         max: 5
         passed: true
-        comment: Proper grammar-of-graphics layering, dplyr pipes, scale_color_manual
-          with named mapping, expansion() for axis control. Idiomatic R/ggplot2.
+        comment: Tidy-eval column constants (.data[[...]], :=), constant aesthetic
+          mappings feeding scale_color_manual(setNames(...)), expansion()
       - id: LM-02
         name: Distinctive Features
-        score: 3
+        score: 2
         max: 5
-        passed: true
-        comment: Uses scale_color_manual's named-vector approach to generate clean
-          legend labels from aesthetic mappings — a distinctly ggplot2 pattern. geom_segment
-          for mean bars, annotate() for both text and segment overlays.
+        passed: false
+        comment: Legend generated from mapped constant labels and annotate('label')
+          with fill — some ggplot2-specific patterns
   verdict: APPROVED
+  model: claude-opus-5-5
+  criteria_version: qc-bcd07be6ed.aqr-60cf7fd770.sg-461c4c05fa.lib-9011b9f6bb
+  rendered_at: '2026-12-06T20:42:18Z'
 impl_tags:
   dependencies: []
   techniques:
-  - annotations
   - layer-composition
+  - annotations
   patterns:
   - data-generation
   - groupby-aggregation
-  dataprep: []
+  dataprep:
+  - regression
   styling:
   - grid-styling
   - alpha-blending
