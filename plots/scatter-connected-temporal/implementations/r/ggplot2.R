@@ -81,8 +81,7 @@ p <- ggplot(df, aes(x = .data[[UNEMPLOYMENT]], y = .data[[INFLATION]])) +
   geom_path(
     aes(color = .data[[YEAR]]),
     linewidth = 1.0,
-    alpha     = 0.85,
-    lineend   = "round",
+    lineend  = "round",
     linejoin  = "round"
   ) +
   geom_segment(
@@ -94,8 +93,7 @@ p <- ggplot(df, aes(x = .data[[UNEMPLOYMENT]], y = .data[[INFLATION]])) +
   ) +
   geom_point(
     aes(color = .data[[YEAR]]),
-    size  = 3.5,
-    alpha = 0.95
+    size = 3.5
   ) +
   geom_text(
     data     = df_labels,
