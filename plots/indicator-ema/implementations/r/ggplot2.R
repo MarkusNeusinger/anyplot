@@ -1,14 +1,12 @@
 #' anyplot.ai
 #' indicator-ema: Exponential Moving Average (EMA) Indicator Chart
 #' Library: ggplot2 4.0.3 | R 4.6.1
-#' Quality: 82/100 | Updated: 2026-11-22
+#' Quality: 82/100 | Updated: 2026-12-06
 
 library(ggplot2)
 library(scales)
 library(tidyr)
 library(ragg)
-
-set.seed(42)
 
 # Theme tokens
 THEME       <- Sys.getenv("ANYPLOT_THEME", "light")
@@ -16,68 +14,72 @@ PAGE_BG     <- if (THEME == "light") "#FAF8F1" else "#1A1A17"
 ELEVATED_BG <- if (THEME == "light") "#FFFDF6" else "#242420"
 INK         <- if (THEME == "light") "#1A1A17" else "#F0EFE8"
 INK_SOFT    <- if (THEME == "light") "#4A4A44" else "#B8B7B0"
+GRID        <- alpha(INK, 0.15)
 
-IMPRINT <- c(
-    "Price"    = "#009E73",
-    "EMA (12)" = "#C475FD",
-    "EMA (26)" = "#4467A3"
+# Imprint palette
+IMPRINT_PALETTE <- c("#009E73", "#C475FD", "#4467A3", "#BD8233",
+                     "#AE3030", "#2ABCCD", "#954477", "#99B314")
+
+# Columns: set these to your table's column names
+DATE      <- "Date"      # role: date
+CLOSE     <- "Price"     # role: close
+EMA_SHORT <- "EMA (12)"  # role: ema_short
+EMA_LONG  <- "EMA (26)"  # role: ema_long
+
+# Data: replace this block with your own table, for example df <- read.csv("prices.csv", check.names = FALSE)
+set.seed(42)
+n_days <- 180
+price  <- 150 * cumprod(1 + rnorm(n_days, mean = 0.0005, sd = 0.018))
+k12    <- 2 / (12 + 1)
+k26    <- 2 / (26 + 1)
+df <- tibble::tibble(
+    !!DATE      := seq.Date(as.Date("2024-01-02"), by = "day", length.out = n_days),
+    !!CLOSE     := price,
+    !!EMA_SHORT := Reduce(function(e, x) x * k12 + e * (1 - k12), price, accumulate = TRUE),
+    !!EMA_LONG  := Reduce(function(e, x) x * k26 + e * (1 - k26), price, accumulate = TRUE)
 )
 
-# Data
-n_days <- 180
-dates  <- seq.Date(as.Date("2024-01-02"), by = "day", length.out = n_days)
-close  <- 150 * cumprod(1 + rnorm(n_days, mean = 0.0005, sd = 0.018))
+# Plot: reads only df and the constants above
+series_names <- c(CLOSE, EMA_SHORT, EMA_LONG)
 
-# Inline EMA via Reduce — no helper function needed
-k12   <- 2 / (12 + 1)
-k26   <- 2 / (26 + 1)
-ema12 <- Reduce(function(e, x) x * k12 + e * (1 - k12), close, accumulate = TRUE)
-ema26 <- Reduce(function(e, x) x * k26 + e * (1 - k26), close, accumulate = TRUE)
-
-df <- data.frame(date = dates, close = close, ema12 = ema12, ema26 = ema26)
-
-# Detect EMA crossovers (sign change in ema12 - ema26)
-diff_ema   <- df$ema12 - df$ema26
-cross_idx  <- which(diff(sign(diff_ema)) != 0) + 1
+# Crossovers: real sign changes of short minus long (zero at the shared start is skipped)
+gap        <- sign(df[[EMA_SHORT]] - df[[EMA_LONG]])
+nonzero    <- which(gap != 0)
+cross_idx  <- nonzero[-1][diff(gap[nonzero]) != 0]
 crossovers <- df[cross_idx, , drop = FALSE]
 
-# Long form for idiomatic ggplot2 multi-series mapping
-df_long <- pivot_longer(df, cols = c(close, ema12, ema26),
-                        names_to = "series", values_to = "price")
-df_long$series <- factor(df_long$series,
-    levels = c("close", "ema12", "ema26"),
-    labels = c("Price", "EMA (12)", "EMA (26)"))
+df_long <- pivot_longer(df, cols = all_of(series_names),
+                        names_to = "series", values_to = "value")
+df_long$series <- factor(df_long$series, levels = series_names)
 
-# Plot
-p <- ggplot(df_long, aes(x = date, y = price, color = series)) +
-    geom_vline(data = crossovers, aes(xintercept = date),
+p <- ggplot(df_long, aes(x = .data[[DATE]], y = value, color = series)) +
+    geom_vline(data = crossovers, aes(xintercept = .data[[DATE]]),
                color = INK_SOFT, linetype = "dashed",
-               linewidth = 0.3, alpha = 0.7) +
+               linewidth = 0.3, alpha = 0.5) +
     geom_line(aes(linewidth = series, alpha = series)) +
-    geom_point(data = crossovers, aes(x = date, y = ema12),
+    geom_point(data = crossovers, aes(x = .data[[DATE]], y = .data[[EMA_SHORT]]),
                shape = 21, size = 2.5, fill = PAGE_BG,
-               color = IMPRINT[["EMA (12)"]], stroke = 1.0,
+               color = IMPRINT_PALETTE[2], stroke = 1.0,
                inherit.aes = FALSE) +
-    scale_color_manual(name = NULL, values = IMPRINT,
-                       breaks = c("Price", "EMA (12)", "EMA (26)")) +
+    scale_color_manual(name = NULL, values = setNames(IMPRINT_PALETTE[seq_along(series_names)], series_names)) +
     scale_linewidth_manual(
-        values = c("Price" = 1.0, "EMA (12)" = 0.75, "EMA (26)" = 0.75),
+        values = setNames(c(1.0, 0.75, 0.75), series_names),
         guide  = "none") +
     scale_alpha_manual(
-        values = c("Price" = 0.80, "EMA (12)" = 1.0, "EMA (26)" = 1.0),
+        values = setNames(c(0.80, 1.0, 1.0), series_names),
         guide  = "none") +
     scale_x_date(date_labels = "%b %Y", date_breaks = "2 months") +
     scale_y_continuous(labels = dollar_format()) +
     labs(
         title = "Tech Stock EMA · indicator-ema · r · ggplot2 · anyplot.ai",
-        x     = "Date",
+        x     = DATE,
         y     = "Closing Price (USD)"
     ) +
     theme_minimal(base_size = 8) +
     theme(
         plot.background    = element_rect(fill = PAGE_BG,     color = PAGE_BG),
         panel.background   = element_rect(fill = PAGE_BG,     color = NA),
-        panel.grid.major.y = element_line(color = INK_SOFT,   linewidth = 0.3),
+        panel.grid.major.y = element_line(color = GRID,       linewidth = 0.3),
         panel.grid.major.x = element_blank(),
         panel.grid.minor   = element_blank(),
         panel.border       = element_blank(),
