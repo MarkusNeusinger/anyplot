@@ -2,9 +2,9 @@ library: ggplot2
 language: r
 specification_id: stock-event-flags
 created: '2026-05-27T23:01:48Z'
-updated: '2026-11-26T16:45:47Z'
+updated: '2026-12-06T23:15:49Z'
 generated_by: claude-sonnet
-workflow_run: 45860774384
+workflow_run: 47714313926
 issue: 3749
 language_version: 4.6.1
 library_version: 4.0.3
@@ -12,37 +12,36 @@ preview_url_light: https://storage.googleapis.com/anyplot-images/plots/stock-eve
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/stock-event-flags/r/ggplot2/plot-dark.png
 preview_html_light: null
 preview_html_dark: null
-quality_score: 87
+quality_score: 88
 review:
   strengths:
   - 'Price line in brand green #009E73 stays the dominant series; event types double-encoded
-    by shape and Imprint color in one merged legend (scale_color_manual + scale_shape_manual
+    by shape and Imprint colour in one merged legend (scale_color_manual + scale_shape_manual
     sharing the name ''Event'')'
-  - Flags staggered in two alternating rows above the price with dashed, type-colored
-    connectors down to the close on each event date
+  - Flags staggered in two alternating rows above the price with dashed, type-coloured
+    geom_segment connectors down to the close on each event date
   - Earnings windows drawn as faint geom_rect bands behind the price and flags, as
     the Notes allow
-  - Bold, type-colored flag labels sit clear above their markers and read in both
+  - Bold, type-coloured flag labels sit clear above their markers and read in both
     themes
   - 'Full theme-token chrome: correct backgrounds, INK/INK_SOFT text, subtle horizontal
     grid, elevated legend surface'
+  - Column-name constants and a marked Data block make the script adaptable to a user's
+    own table
   weaknesses:
-  - 'Suggestion: the ''Decline follows miss'' callout and the red ring are an annotation
-    layer the spec does not request; dropping them would keep the chart to the spec''s
-    flag vocabulary.'
   - 'Suggestion: the ''New Model'' label starts close to the Q2 Miss emphasis ring;
     a slightly wider gap would ease the top-right cluster.'
   image_description: |-
     Light render (plot-light.png):
       Background: warm off-white #FAF8F1 on plot and panel.
-      Chrome: bold dark title 'stock-event-flags · r · ggplot2 · anyplot.ai' top-left; axis titles 'Close Price (USD)' and 'Date' in dark ink; dollar y ticks $140-$180 and month x ticks Feb '23-Oct '23 in INK_SOFT; subtle horizontal grid only; left and bottom axis lines; bottom legend 'Event' (Dividend ochre square, Earnings blue triangle, Launch cyan diamond, News lavender circle) on an elevated borderless panel. All readable.
-      Data: green #009E73 price line from ~$153 to ~$145 with a peak ~$173; seven flags in two staggered rows above the price (Q4 Beat, Div $0.25, Q1 Beat, Upgrade, Q2 Miss, New Model, Div $0.28), each with a dashed type-colored connector down to the price and a bold type-colored label clearly above its marker; three faint earnings bands; red ring around Q2 Miss and a red curved arrow with italic 'Decline follows miss' left of the price line.
+      Chrome: bold dark title 'stock-event-flags · r · ggplot2 · anyplot.ai' top-left; axis titles 'Close Price (USD)' and 'Date' in dark ink; dollar y ticks $140-$180 and month x ticks Feb '23-Oct '23 in INK_SOFT; horizontal-only subtle grid; left and bottom axis lines; bottom legend 'Event' (Dividend ochre square, Earnings blue triangle, Launch cyan diamond, News lavender circle) on an elevated borderless panel. All readable.
+      Data: green #009E73 price line (~$153 start, peak ~$173, ~$145 end); seven flags in two staggered rows above the price (Q4 Beat, Div $0.25, Q1 Beat, Upgrade, Q2 Miss, New Model, Div $0.28), each with a dashed type-coloured connector down to the close and a bold type-coloured label above the marker; three faint earnings bands; red ring around the Q2 Miss flag and a red curved arrow with italic 'Decline follows miss'.
       Legibility verdict: PASS
 
     Dark render (plot-dark.png):
       Background: warm near-black #1A1A17.
-      Chrome: title, axis titles in light ink, ticks in light grey INK_SOFT; grid subtle; legend on #242420 elevated panel. No dark-on-dark text.
-      Data: price line, flag markers, connectors and label colors identical to the light render; earnings bands render as faint dark-blue regions; red ring and callout visible.
+      Chrome: title and axis titles in light ink, ticks in light grey INK_SOFT; grid subtle; legend on #242420 elevated panel. No dark-on-dark text; the blue Earnings labels remain readable.
+      Data: price line, flag markers, connector and label colours identical to the light render; earnings bands render as faint dark regions behind the price; red ring and callout visible.
       Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
@@ -54,22 +53,22 @@ review:
         score: 8
         max: 8
         passed: true
-        comment: All theme text at the guide sizes (12/10/8 pt); flag labels and callout
-          at size 2.7 (~7.7 pt) bold/italic, readable in both themes
+        comment: Theme text at the guide sizes (12/10/8 pt); flag labels and callout
+          at geom size 2.7 bold/italic, readable in both themes
       - id: VQ-02
         name: No Overlap
         score: 6
         max: 6
         passed: true
-        comment: Flag labels sit clear above their markers (vjust -1.6); callout text
-          moved left of the price line; no collisions
+        comment: Flag labels clear above their markers; callout left of the price
+          line; 'New Model' sits close to the Q2 Miss ring but does not touch it
       - id: VQ-03
         name: Element Visibility
         score: 6
         max: 6
         passed: true
         comment: Price line at linewidth 1.0 dominant; 3.5-size flag markers and dashed
-          connectors clearly visible; legend glyphs match marks in both themes
+          connectors visible; legend glyphs match marks in both themes
       - id: VQ-04
         name: Color Accessibility
         score: 2
@@ -82,8 +81,8 @@ review:
         score: 4
         max: 4
         passed: true
-        comment: Panel fills the 3200x1800 canvas; title, axes and bottom legend fit
-          with balanced margins
+        comment: 3200x1800; panel fills the canvas, title, axes and bottom legend
+          fit with balanced margins
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
@@ -95,34 +94,33 @@ review:
         score: 2
         max: 2
         passed: true
-        comment: 'Price line #009E73; event types from Imprint positions 2-4 and 6;
-          red #AE3030 used semantically for the miss; backgrounds #FAF8F1 / #1A1A17;
-          grid alpha within 10-15%'
+        comment: 'Price #009E73; event types from Imprint positions 2,3,4,6; #AE3030
+          used for the miss; backgrounds #FAF8F1 / #1A1A17'
     design_excellence:
-      score: 11
+      score: 12
       max: 20
       items:
       - id: DE-01
         name: Aesthetic Sophistication
         score: 5
         max: 8
-        passed: true
-        comment: Flag labels typeset bold in their event color, italic callout distinct
-          from labels, legend on an elevated borderless surface — hierarchy decided
-          beyond the baseline
+        passed: false
+        comment: Flag labels typeset bold in their event colour, italic callout distinct
+          from the flag labels, legend on an elevated borderless surface
       - id: DE-02
         name: Visual Refinement
         score: 3
         max: 6
-        passed: true
-        comment: Two-row stagger keeps labels in clean rows above the price; horizontal-only
-          grid; borderless legend
+        passed: false
+        comment: Two-row stagger keeps labels in clean rows above the price, x grid
+          dropped deliberately for a time series
       - id: DE-03
         name: Data Storytelling
-        score: 3
+        score: 4
         max: 6
-        passed: true
-        comment: Q2 Miss chosen as focal point and tied to the subsequent decline
+        passed: false
+        comment: The worst earnings reaction (Q2 Miss) chosen as focal point, ring
+          plus arrow tying it to the following decline
     spec_compliance:
       score: 15
       max: 15
@@ -132,15 +130,14 @@ review:
         score: 5
         max: 5
         passed: true
-        comment: Price line chart with event flags, connectors and labels — correct
-          type
+        comment: Price line with event flags, connectors and labels
       - id: SC-02
         name: Required Features
         score: 4
         max: 4
         passed: true
-        comment: C1 price line main series; C2 flags staggered in two rows above price,
-          clear of neighbors; C3 dashed connectors to price; C4 shape+color types
+        comment: C1 price line main series; C2 flags staggered above the price, clear
+          of neighbours; C3 dashed connectors to the close; C4 shape+colour types
           with short legible labels; C5 earnings bands behind price; hover N/A for
           static ggplot2
       - id: SC-03
@@ -148,15 +145,14 @@ review:
         score: 3
         max: 3
         passed: true
-        comment: Date on x, close on y; connectors start at the close of each event
-          date; axes fitted to the price range plus flag headroom
+        comment: Date on x, close on y; connectors start at each event's close; axes
+          fitted to price range plus flag headroom
       - id: SC-04
         name: Title & Legend
         score: 3
         max: 3
         passed: true
-        comment: Title 'stock-event-flags · r · ggplot2 · anyplot.ai' correct; merged
-          color+shape 'Event' legend with readable entries
+        comment: Title correct; merged colour+shape 'Event' legend with readable entries
     data_quality:
       score: 15
       max: 15
@@ -166,21 +162,21 @@ review:
         score: 6
         max: 6
         passed: true
-        comment: Four event types, earnings beats and a miss, dividends, a launch
+        comment: Four event types incl. beats and a miss, two dividends, a launch
           and an upgrade over 190 trading days
       - id: DQ-02
         name: Realistic Context
         score: 5
         max: 5
         passed: true
-        comment: Fictional tech company, realistic quarterly earnings and dividend
-          cadence; neutral
+        comment: Fictional tech stock with a quarterly earnings and dividend cadence;
+          neutral
       - id: DQ-03
         name: Appropriate Scale
         score: 4
         max: 4
         passed: true
-        comment: Prices $141-$173 with ~1.5% daily volatility; dividends $0.25-$0.28;
+        comment: Prices $141-$173 with ~1.5% daily volatility, dividends $0.25-$0.28;
           no Check values in the spec
     code_quality:
       score: 10
@@ -191,7 +187,7 @@ review:
         score: 3
         max: 3
         passed: true
-        comment: Linear script, no functions or classes
+        comment: Linear script, no functions
       - id: CQ-02
         name: Reproducibility
         score: 2
@@ -224,35 +220,29 @@ review:
         name: Idiomatic Usage
         score: 4
         max: 5
-        passed: true
-        comment: 'Layered grammar: geom_rect/geom_line/geom_segment/geom_point/geom_text,
-          scale_*_manual with a shared name merging color+shape into one legend, scale_x_date
-          date_breaks/date_labels, expansion()'
+        passed: false
+        comment: Layered grammar with scale_*_manual sharing one name to merge colour
+          and shape into one legend, scale_x_date date_breaks/date_labels, expansion()
       - id: LM-02
         name: Distinctive Features
         score: 2
         max: 5
         passed: false
-        comment: annotate('curve') with arrow and scales::dollar_format beyond the
-          mandated baseline
+        comment: annotate('curve') with a closed arrow and scales::dollar_format
   verdict: APPROVED
   model: claude-opus-5-5
-  criteria_version: qc-05363de124.aqr-9b09b6afa2.sg-52df7d232a.lib-9715f26d62
-  rendered_at: '2026-11-26T16:42:05Z'
+  criteria_version: qc-bcd07be6ed.aqr-60cf7fd770.sg-461c4c05fa.lib-9011b9f6bb
+  rendered_at: '2026-12-06T23:12:56Z'
 impl_tags:
-  dependencies:
-  - dplyr
-  - scales
-  - ragg
+  dependencies: []
   techniques:
   - annotations
-  - custom-legend
   - layer-composition
-  - manual-ticks
   patterns:
   - data-generation
   dataprep:
   - time-series
+  - cumulative-sum
   styling:
   - alpha-blending
-  - minimal-chrome
+  - grid-styling

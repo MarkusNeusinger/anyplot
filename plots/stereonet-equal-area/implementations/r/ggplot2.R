@@ -1,24 +1,20 @@
 #' anyplot.ai
 #' stereonet-equal-area: Structural Geology Stereonet (Equal-Area Projection)
-#' Library: ggplot2 3.5.1 | R 4.4.1
-#' Quality: 91/100 | Created: 2026-06-16
+#' Library: ggplot2 4.0.3 | R 4.6.1
+#' Quality: 86/100 | Updated: 2026-12-06
 
 library(ggplot2)
 library(dplyr)
 library(scales)
 library(ragg)
 
-set.seed(42)
-
-# --- Theme tokens -----------------------------------------------------------
+# Theme tokens
 THEME       <- Sys.getenv("ANYPLOT_THEME", "light")
 PAGE_BG     <- if (THEME == "light") "#FAF8F1" else "#1A1A17"
-ELEVATED_BG <- if (THEME == "light") "#FFFDF6" else "#242420"
 INK         <- if (THEME == "light") "#1A1A17" else "#F0EFE8"
 INK_SOFT    <- if (THEME == "light") "#4A4A44" else "#B8B7B0"
-INK_MUTED   <- if (THEME == "light") "#6B6A63" else "#A8A79F"
 
-# Imprint palette — first categorical series is always brand green
+# Imprint palette: first categorical series is always brand green
 IMPRINT_PALETTE <- c("#009E73", "#C475FD", "#4467A3", "#BD8233",
                      "#AE3030", "#2ABCCD", "#954477", "#99B314")
 
@@ -26,11 +22,11 @@ NET_COL  <- alpha(INK, 0.10)   # faint equal-area net grid
 PRIM_COL <- INK_SOFT           # primitive circle + ticks
 CONT_COL <- alpha(INK, 0.50)   # density contour overlay
 
-# --- Projection helpers (lower-hemisphere Schmidt / equal-area) -------------
-# Equal-area radius of a downward line: r = sqrt(1 - sin(plunge)). North is +y,
-# East is +x, azimuth measured clockwise from North.
+# Constants: lower-hemisphere Schmidt (equal-area) projection, a pure formula of
+# the plot type. North is +y, East is +x, azimuth runs clockwise from North.
 deg2rad <- function(d) d * pi / 180
 
+# Equal-area radius of a downward line: r = sqrt(1 - sin(plunge)).
 project_line <- function(trend, plunge) {
   z <- sin(deg2rad(plunge))            # downward direction cosine
   r <- sqrt(pmax(0, 1 - z))            # equal-area radial distance (primitive = 1)
@@ -60,7 +56,36 @@ great_circle <- function(strike, dip, n = 160) {
   project_vec(N, E, D)
 }
 
-# --- Equal-area net grid (meridians + small circles about the E-W axis) -----
+# Columns: set these to your table's column names
+STRIKE        <- "Strike (°)"         # role: strike
+DIP           <- "Dip (°)"            # role: dip
+DIP_DIRECTION <- "Dip direction (°)"  # role: dip_direction
+FEATURE_TYPE  <- "Feature type"       # role: feature_type
+
+# Data: replace this block with your own table, for example df <- read.csv("measurements.csv", check.names = FALSE)
+set.seed(42)
+make_set <- function(n, strike_mu, strike_sd, dip_mu, dip_sd, label) {
+  strike <- rnorm(n, strike_mu, strike_sd) %% 360
+  tibble::tibble(
+    !!STRIKE        := strike,
+    !!DIP           := pmin(89, pmax(2, rnorm(n, dip_mu, dip_sd))),
+    !!DIP_DIRECTION := (strike + 90) %% 360,
+    !!FEATURE_TYPE  := label
+  )
+}
+
+df <- bind_rows(
+  make_set(22, 42,  12, 24, 6, "Bedding"),
+  make_set(18, 118, 9,  80, 6, "Joint Set 1"),
+  make_set(16, 205, 10, 74, 7, "Joint Set 2"),
+  make_set(12, 312, 11, 58, 8, "Fault")
+)
+
+# Plot: reads only df and the constants above
+df[[FEATURE_TYPE]] <- factor(df[[FEATURE_TYPE]], levels = unique(df[[FEATURE_TYPE]]))
+type_levels <- levels(df[[FEATURE_TYPE]])
+
+# Equal-area net grid: meridians + small circles about the E-W axis
 net_arcs <- list()
 gi <- 0
 lambda <- seq(0, pi, length.out = 120)
@@ -82,7 +107,7 @@ for (b in seq(10, 170, 10)) {           # small circles: cones about the E-W axi
 }
 net <- bind_rows(net_arcs)
 
-# --- Primitive circle, perimeter ticks, cardinal labels ---------------------
+# Primitive circle, perimeter ticks, cardinal labels
 ct <- seq(0, 2 * pi, length.out = 400)
 primitive <- data.frame(x = cos(ct), y = sin(ct))
 
@@ -102,41 +127,23 @@ cardinal <- data.frame(
 cardinal$x <- sin(deg2rad(cardinal$ang)) * 1.13
 cardinal$y <- cos(deg2rad(cardinal$ang)) * 1.13
 
-# --- Structural data: bedding, two joint sets, a fault set ------------------
-make_set <- function(n, strike_mu, strike_sd, dip_mu, dip_sd, label) {
-  data.frame(
-    strike       = rnorm(n, strike_mu, strike_sd) %% 360,
-    dip          = pmin(89, pmax(2, rnorm(n, dip_mu, dip_sd))),
-    feature_type = label
-  )
-}
-
-measurements <- bind_rows(
-  make_set(22, 42,  12, 24, 6, "Bedding"),
-  make_set(18, 118, 9,  80, 6, "Joint Set 1"),
-  make_set(16, 205, 10, 74, 7, "Joint Set 2"),
-  make_set(12, 312, 11, 58, 8, "Fault")
-)
-feature_levels <- c("Bedding", "Joint Set 1", "Joint Set 2", "Fault")
-measurements$feature_type <- factor(measurements$feature_type, levels = feature_levels)
-
-# Poles to planes: plunge 90 - dip toward (strike - 90)
-poles <- measurements
-pole_xy <- project_line((poles$strike + 270) %% 360, 90 - poles$dip)
+# Poles to planes: plunge 90 - dip, trend opposite the dip direction
+poles <- df
+pole_xy <- project_line((poles[[DIP_DIRECTION]] + 180) %% 360, 90 - poles[[DIP]])
 poles$x <- pole_xy$x
 poles$y <- pole_xy$y
 
 # Great circles for every plane (coloured by feature type)
-planes_list <- vector("list", nrow(measurements))
-for (i in seq_len(nrow(measurements))) {
-  arc <- great_circle(measurements$strike[i], measurements$dip[i])
+planes_list <- vector("list", nrow(df))
+for (i in seq_len(nrow(df))) {
+  arc <- great_circle(df[[STRIKE]][i], df[[DIP]][i])
   arc$grp <- i
-  arc$feature_type <- measurements$feature_type[i]
+  arc[[FEATURE_TYPE]] <- df[[FEATURE_TYPE]][i]
   planes_list[[i]] <- arc
 }
 planes <- bind_rows(planes_list)
 
-# --- Density field over the projected poles (Kamb-style clustering) ---------
+# Density field over the projected poles (Kamb-style clustering)
 gx <- seq(-1, 1, length.out = 90)
 grid <- expand.grid(x = gx, y = gx)
 band <- 0.13
@@ -147,7 +154,6 @@ for (i in seq_len(nrow(poles))) {
 grid$z <- dens
 grid$z[sqrt(grid$x^2 + grid$y^2) > 1] <- NA   # clip to the primitive circle
 
-# --- Plot -------------------------------------------------------------------
 p <- ggplot() +
   geom_path(data = net, aes(x, y, group = grp),
             color = NET_COL, linewidth = 0.3) +
@@ -155,17 +161,17 @@ p <- ggplot() +
             color = PRIM_COL, linewidth = 0.8) +
   geom_segment(data = ticks, aes(x = x0, y = y0, xend = x1, yend = y1),
                color = PRIM_COL, linewidth = 0.5) +
-  geom_path(data = planes, aes(x, y, group = grp, color = feature_type),
+  geom_path(data = planes, aes(x, y, group = grp, color = .data[[FEATURE_TYPE]]),
             linewidth = 0.45, alpha = 0.30) +
   geom_contour(data = grid, aes(x, y, z = z),
                color = CONT_COL, linewidth = 0.5, bins = 6) +
-  geom_point(data = poles, aes(x, y, color = feature_type),
+  geom_point(data = poles, aes(x, y, color = .data[[FEATURE_TYPE]]),
              size = 2.8, alpha = 0.95, stroke = 0.4) +
   annotate("text", x = 0, y = 1.155, label = "N",
            color = INK, fontface = "bold", size = 6.5) +
   geom_text(data = cardinal, aes(x, y, label = lab),
             color = INK_SOFT, size = 4.6) +
-  scale_color_manual(values = IMPRINT_PALETTE[1:4], name = "Feature type") +
+  scale_color_manual(values = rep_len(IMPRINT_PALETTE, length(type_levels)), name = FEATURE_TYPE) +
   coord_fixed(xlim = c(-1.2, 1.2), ylim = c(-1.2, 1.24),
               expand = FALSE, clip = "off") +
   labs(
@@ -188,7 +194,7 @@ p <- ggplot() +
     plot.margin      = margin(14, 14, 10, 14)
   )
 
-# --- Save -------------------------------------------------------------------
+# Save
 ggsave(
   filename = sprintf("plot-%s.png", THEME),
   plot     = p,
