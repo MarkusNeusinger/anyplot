@@ -1,13 +1,11 @@
 #' anyplot.ai
 #' ks-test-comparison: Kolmogorov-Smirnov Plot for Distribution Comparison
 #' Library: ggplot2 4.0.3 | R 4.6.1
-#' Quality: 83/100 | Updated: 2026-11-27
+#' Quality: 84/100 | Updated: 2026-12-06
 
 library(ggplot2)
 library(scales)
 library(ragg)
-
-set.seed(42)
 
 # Theme tokens — Imprint palette
 THEME       <- Sys.getenv("ANYPLOT_THEME", "light")
@@ -15,6 +13,7 @@ PAGE_BG     <- if (THEME == "light") "#FAF8F1" else "#1A1A17"
 ELEVATED_BG <- if (THEME == "light") "#FFFDF6" else "#242420"
 INK         <- if (THEME == "light") "#1A1A17" else "#F0EFE8"
 INK_SOFT    <- if (THEME == "light") "#4A4A44" else "#B8B7B0"
+GRID        <- alpha(INK, 0.15)  # INK at 15 %, the style guide's grid tone
 
 IMPRINT_PALETTE <- c(
   "#009E73",  # 1 — brand green
@@ -27,51 +26,53 @@ IMPRINT_PALETTE <- c(
   "#99B314"   # 8 — lime
 )
 
-# Data: credit scoring — Good vs Bad customer score distributions
-n_good <- 500
-n_bad  <- 500
+# Constants
+LABEL_Y <- 0.18  # height of the D / p box, as a share of the cumulative axis
 
-good_scores <- rnorm(n_good, mean = 680, sd = 60)
-bad_scores  <- rnorm(n_bad,  mean = 580, sd = 80)
+# Columns: set these to your table's column names
+GOOD <- "Good Customers"  # role: sample1
+BAD  <- "Bad Customers"   # role: sample2
+
+# Data: credit scoring — Good vs Bad customer scores, replace this block with your own table, for example df <- read.csv("scores.csv", check.names = FALSE)
+set.seed(42)
+df <- tibble::tibble(
+  !!GOOD := rnorm(500, mean = 680, sd = 60),
+  !!BAD  := rnorm(500, mean = 580, sd = 80)
+)
+
+# Plot: reads only df and the constants above
+good_scores <- na.omit(df[[GOOD]])
+bad_scores  <- na.omit(df[[BAD]])
+groups      <- c(GOOD, BAD)
 
 # Kolmogorov-Smirnov test
 ks_result <- ks.test(good_scores, bad_scores)
 
-# Find K-S statistic location — maximum vertical distance between ECDFs
-all_x     <- sort(unique(c(good_scores, bad_scores)))
-ecdf_good <- ecdf(good_scores)
-ecdf_bad  <- ecdf(bad_scores)
-good_vals <- ecdf_good(all_x)
-bad_vals  <- ecdf_bad(all_x)
-diffs     <- abs(good_vals - bad_vals)
-max_idx   <- which.max(diffs)
-ks_x      <- all_x[max_idx]
-ks_y_lo   <- min(good_vals[max_idx], bad_vals[max_idx])
-ks_y_hi   <- max(good_vals[max_idx], bad_vals[max_idx])
+# Maximum vertical distance between the ECDFs
+all_x   <- sort(unique(c(good_scores, bad_scores)))
+good_y  <- ecdf(good_scores)(all_x)
+bad_y   <- ecdf(bad_scores)(all_x)
+max_idx <- which.max(abs(good_y - bad_y))
+ks_x    <- all_x[max_idx]
+ks_seg  <- data.frame(x = ks_x, y = min(good_y[max_idx], bad_y[max_idx]),
+                      yend = max(good_y[max_idx], bad_y[max_idx]))
 
-# Annotation text
-ks_d     <- round(as.numeric(ks_result$statistic), 3)
-ks_p_fmt <- formatC(ks_result$p.value, format = "e", digits = 2)
-annot    <- paste0("D = ", ks_d, "\np = ", ks_p_fmt)
-
-# Long-format data frame for stat_ecdf
-df_scores <- data.frame(
-  score = c(good_scores, bad_scores),
-  group = factor(
-    c(rep("Good Customers", n_good), rep("Bad Customers", n_bad)),
-    levels = c("Good Customers", "Bad Customers")
-  )
+annot <- paste0(
+  "D = ", round(as.numeric(ks_result$statistic), 3),
+  "\np = ", formatC(ks_result$p.value, format = "e", digits = 2)
 )
 
-# K-S segment data frame
-ks_seg <- data.frame(x = ks_x, xend = ks_x, y = ks_y_lo, yend = ks_y_hi)
+long <- data.frame(
+  score = c(good_scores, bad_scores),
+  group = factor(c(rep(GOOD, length(good_scores)), rep(BAD, length(bad_scores))),
+                 levels = groups)
+)
 
-# Plot
-p <- ggplot(df_scores, aes(x = score, color = group, linetype = group)) +
+p <- ggplot(long, aes(x = score, color = group, linetype = group)) +
   stat_ecdf(geom = "step", linewidth = 1.2, pad = FALSE) +
   geom_segment(
     data = ks_seg,
-    aes(x = x, xend = xend, y = y, yend = yend),
+    aes(x = x, xend = x, y = y, yend = yend),
     color       = INK,
     linewidth   = 0.9,
     linetype    = "dotdash",
@@ -79,8 +80,8 @@ p <- ggplot(df_scores, aes(x = score, color = group, linetype = group)) +
   ) +
   annotate(
     "label",
-    x             = ks_x + 130,
-    y             = 0.18,
+    x             = ks_x + 0.24 * diff(range(all_x)),
+    y             = LABEL_Y,
     label         = annot,
     color         = INK,
     fill          = ELEVATED_BG,
@@ -93,12 +94,11 @@ p <- ggplot(df_scores, aes(x = score, color = group, linetype = group)) +
   ) +
   scale_color_manual(
     name   = NULL,
-    values = c("Good Customers" = IMPRINT_PALETTE[1],
-               "Bad Customers"  = IMPRINT_PALETTE[5])  # semantic: bad -> matte red
+    values = setNames(c(IMPRINT_PALETTE[1], IMPRINT_PALETTE[5]), groups)  # semantic: bad -> matte red
   ) +
   scale_linetype_manual(
     name   = NULL,
-    values = c("Good Customers" = "solid", "Bad Customers" = "longdash")
+    values = setNames(c("solid", "longdash"), groups)
   ) +
   scale_y_continuous(
     labels = percent_format(accuracy = 1),
@@ -115,7 +115,7 @@ p <- ggplot(df_scores, aes(x = score, color = group, linetype = group)) +
   theme(
     plot.background   = element_rect(fill = PAGE_BG,     color = PAGE_BG),
     panel.background  = element_rect(fill = PAGE_BG,     color = NA),
-    panel.grid.major  = element_line(color = INK_SOFT,   linewidth = 0.2),
+    panel.grid.major  = element_line(color = GRID,       linewidth = 0.3),
     panel.grid.minor  = element_blank(),
     panel.border      = element_blank(),
     axis.title        = element_text(color = INK,        size = 10),
