@@ -26,7 +26,7 @@ REVENUE <- "Quarterly Revenue ($K)"  # role: y
 set.seed(42)
 n       <- 200
 spend   <- runif(n, 5, 150)
-revenue <- pmax(3.5 * spend + 80 + rnorm(n, 0, 150), 10)
+revenue <- (3.5 * spend + 80) * exp(rnorm(n, 0, 0.35))
 df <- tibble::tibble(
   !!SPEND   := spend,
   !!REVENUE := revenue
