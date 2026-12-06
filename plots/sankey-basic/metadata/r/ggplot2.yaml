@@ -2,9 +2,9 @@ library: ggplot2
 language: r
 specification_id: sankey-basic
 created: '2026-07-25T12:03:03Z'
-updated: '2026-12-06T22:32:13Z'
+updated: '2026-12-06T22:39:39Z'
 generated_by: claude-sonnet
-workflow_run: 47709953530
+workflow_run: 47710799578
 issue: 810
 language_version: 4.6.1
 library_version: 4.0.3
@@ -12,31 +12,28 @@ preview_url_light: https://storage.googleapis.com/anyplot-images/plots/sankey-ba
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/sankey-basic/r/ggplot2/plot-dark.png
 preview_html_light: null
 preview_html_dark: null
-quality_score: 84
+quality_score: 85
 review:
   strengths:
   - 'Every flow drawn by ggplot2 itself: geom_ribbon over a vectorized tidyr::crossing()
     smoothstep interpolation, geom_rect node bars and geom_text labels, with link
     widths exact along the whole length'
-  - Direct node labels with totals ('Coal  ·  380 PJ') replace a legend and stay clear
+  - Direct node labels with totals ('Coal  ·  380 PJ') name every node and stay clear
     of the links in both themes
   - Thin same-hue edge strokes on every translucent ribbon keep crossing links separable
     in light and dark
-  - 'Imprint palette in canonical order from #009E73, neutral INK_SOFT target bars,
-    theme tokens threaded to every text element'
-  - 'Column constants and a single # Data block make the file adaptable to a user''s
-    own flow table'
+  - 'Imprint palette in canonical order from #009E73 for the sources, neutral INK_SOFT
+    target bars, theme tokens threaded to every text element'
+  - The diagram and its labels now span roughly 10%-93% of the canvas width, with
+    balanced side margins
   weaknesses:
-  - 'VQ-05 (both): about 17% of the canvas width stays blank on each side of the labels
-    (labels span roughly 18%-85% of the width) → trim the side margins so the diagram
-    and its labels fill the width (about -80 pt per side). Likely cause: plot.margin(l
-    = 100, r = 100) on top of coord_cartesian(xlim = c(-0.34, 1.34)).'
   - 'Suggestion: drop the unused set.seed(42); the data is fully deterministic.'
+  - 'Suggestion: a slightly larger title would balance the generous node labels.'
   image_description: |-
     Light render (plot-light.png):
       Background: warm off-white #FAF8F1, not pure white.
-      Chrome: title 'sankey-basic · r · ggplot2 · anyplot.ai' in dark ink top-left, about 39% of the width, unclipped; node labels 'Coal · 380 PJ' ... 'Solar · 90 PJ' left and 'Industrial · 440 PJ' ... 'Transport · 50 PJ' right, dark ink, clear of links. No axes (theme_void).
-      Data: five source bars (Coal #009E73, Gas #C475FD, Nuclear #4467A3, Wind #BD8233, Solar #AE3030), four dark-gray target bars; 17 translucent ribbons colored by source with a thin same-hue edge stroke, widths proportional to PJ. Large blank side margins.
+      Chrome: title 'sankey-basic · r · ggplot2 · anyplot.ai' in dark ink top-left, unclipped; node labels 'Coal · 380 PJ' ... 'Solar · 90 PJ' left of the source bars and 'Industrial · 440 PJ' ... 'Transport · 50 PJ' right of the target bars, dark ink, clear of links. No axes (theme_void). Labels span roughly 10%-93% of the width; side margins balanced.
+      Data: five source bars (Coal #009E73, Gas #C475FD, Nuclear #4467A3, Wind #BD8233, Solar #AE3030), four dark-gray target bars; 17 translucent ribbons colored by source with a thin same-hue edge stroke, widths proportional to PJ; hair-thin Solar->Industrial link visible.
       Legibility verdict: PASS
 
     Dark render (plot-dark.png):
@@ -46,7 +43,7 @@ review:
       Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
-      score: 29
+      score: 30
       max: 30
       items:
       - id: VQ-01
@@ -62,7 +59,7 @@ review:
         max: 6
         passed: true
         comment: Node labels sit outside the bars, clear of links and of each other
-          (Transport/Commercial included) in both renders
+          (Commercial/Transport included) in both renders
       - id: VQ-03
         name: Element Visibility
         score: 6
@@ -79,11 +76,11 @@ review:
           no red-green-only signal
       - id: VQ-05
         name: Layout & Canvas
-        score: 3
+        score: 4
         max: 4
-        passed: false
-        comment: 'About 17% of the canvas width stays blank on each side: plot.margin
-          l/r = 100 pt on top of the xlim expansion (defect line)'
+        passed: true
+        comment: Diagram and labels span roughly 10%-93% of the width with balanced
+          margins; nothing cut off
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
@@ -116,7 +113,7 @@ review:
         max: 6
         passed: true
         comment: Page-colored borders separate stacked node bars; ribbon edge strokes
-          keep crossing bands separable; whitespace around labels
+          keep crossing bands separable
       - id: DE-03
         name: Data Storytelling
         score: 3
@@ -148,7 +145,7 @@ review:
         max: 3
         passed: true
         comment: Link widths equal values along the whole length; bar heights equal
-          the attached links (Coal 380 = 220+40+90+30)
+          the attached links (Coal 380 = 220+40+90+30); marks at their values
       - id: SC-04
         name: Title & Legend
         score: 3
@@ -180,7 +177,7 @@ review:
         max: 4
         passed: true
         comment: PJ/year values plausible for a small national system; no Check values
-          in the Notes
+          in the Notes; node totals checked against the data (Industrial 440 = 220+70+100+40+10)
     code_quality:
       score: 10
       max: 10
@@ -197,7 +194,7 @@ review:
         score: 2
         max: 2
         passed: true
-        comment: Fully deterministic data (set.seed(42) present)
+        comment: Fully deterministic hard-coded data
       - id: CQ-03
         name: Clean Imports
         score: 2
@@ -238,21 +235,18 @@ review:
   verdict: APPROVED
   model: claude-opus-5-5
   criteria_version: qc-bcd07be6ed.aqr-60cf7fd770.sg-461c4c05fa.lib-9011b9f6bb
-  rendered_at: '2026-12-06T22:28:23Z'
+  rendered_at: '2026-12-06T22:36:49Z'
 impl_tags:
   dependencies: []
   techniques:
-  - bezier-curves
   - layer-composition
-  - patches
+  - annotations
   patterns:
-  - data-generation
   - groupby-aggregation
-  - matrix-construction
   dataprep:
   - cumulative-sum
   - interpolation
   styling:
-  - alpha-blending
   - minimal-chrome
+  - alpha-blending
   - edge-highlighting
