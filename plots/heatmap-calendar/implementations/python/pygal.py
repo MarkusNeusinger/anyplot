@@ -1,7 +1,7 @@
-"""anyplot.ai
+""" anyplot.ai
 heatmap-calendar: Basic Calendar Heatmap
 Library: pygal 3.1.3 | Python 3.14.10
-Quality: 85/100 | Updated: 2026-12-06
+Quality: 89/100 | Updated: 2026-12-06
 """
 
 import math
