@@ -76,10 +76,15 @@ df = pd.DataFrame(
 # Plot: reads only df and the constants above
 # One row per level; a level's energy is the same on each of its rows
 levels = df.groupby(LEVEL, sort=False)[ENERGY].first().sort_values().reset_index()
-levels["y"] = -((-levels[ENERGY]) ** POWER)  # level energies are negative below the ionization limit
+# Bound-state energies (none above 0) sit below an ionization limit at 0 and take the nonlinear axis that spreads
+# the levels converging on it; other energies (measured up from the ground state, arbitrary units) take a linear
+# axis, and the limit's line, band, label and tick are left out
+bound = not (levels[ENERGY] > 0).any()
+levels["y"] = -((-levels[ENERGY]) ** POWER) if bound else levels[ENERGY]
 levels["energy_label"] = levels[ENERGY].map(lambda e: f"{e:.2f} eV")
 ion_y = 0.0
-y_span = ion_y - levels["y"].min()
+y_top = ion_y if bound else levels["y"].max()
+y_span = y_top - levels["y"].min()
 
 # Schematic horizontal layout (not data)
 x_start, x_end = 0.08, 0.70
@@ -102,34 +107,49 @@ arrow_df = arrow_df.sort_values(["lower", "upper"]).reset_index(drop=True)
 arrow_df["series_idx"] = arrow_df.groupby("lower").ngroup()
 arrow_df["k"] = arrow_df.groupby("lower").cumcount()
 series_gap = (x_end - x_start - 0.06) / max(arrow_df["series_idx"].nunique(), 1)
-arrow_df["x"] = x_start + 0.06 + arrow_df["series_idx"] * series_gap + arrow_df["k"] * 0.045
+# Arrows of a series step 0.045 apart, closer when the longest series would not fit in 3/4 of its column
+longest = arrow_df["k"].max() + 1 if len(arrow_df) else 1
+arrow_step = min(0.045, 0.75 * series_gap / longest)
+arrow_df["x"] = x_start + 0.06 + arrow_df["series_idx"] * series_gap + arrow_df["k"] * arrow_step
+# A series without a name in the Constants is named by its direction: emission arrows run to its lower
+# level, absorption arrows from it
+arrow_df["emission"] = arrow_df["from_rank"] > arrow_df["to_rank"]
+emits = arrow_df.groupby("lower")["emission"].agg(["all", "any"])
+prefix = {r: "to " if all_ else "to/from " if any_ else "from " for r, all_, any_ in emits.itertuples()}
 arrow_df["series"] = arrow_df["lower"].map(
-    lambda r: SERIES_NAMES[r] if r < len(SERIES_NAMES) else f"to {levels.loc[r, LEVEL]}"
+    lambda r: SERIES_NAMES[r] if r < len(SERIES_NAMES) else prefix[r] + levels.loc[r, LEVEL]
 )
+emission_only, absorption_only = emits["all"].all(), not emits["any"].any()
+legend_title = "Emission series" if emission_only else "Absorption series" if absorption_only else "Transition series"
 arrow_df["transition"] = arrow_df[LEVEL] + " → " + arrow_df[TRANSITION_TO]
 arrow_df["is_last"] = arrow_df["k"] == arrow_df.groupby("series_idx")["k"].transform("max")
 series_order = list(arrow_df.drop_duplicates("series_idx")["series"])
-arrow_df["wavelength_label"] = arrow_df[WAVELENGTH].map(lambda w: f"{w:.1f} nm")
+arrow_df["wavelength_label"] = arrow_df[WAVELENGTH].map(lambda w: f"{w:.1f} nm", na_action="ignore")
 in_visible = arrow_df[WAVELENGTH].between(*VISIBLE_NM)
 arrow_df["size"] = (
     arrow_df["series_idx"].map(in_visible.groupby(arrow_df["series_idx"]).any()).map({True: 2.2, False: 1.4})
 )
 
 # Wavelength annotation beside the last (rightmost) transition of each series,
-# halfway between its lower level and the level just above it, clear of the other arrows
-alpha_arrows = arrow_df[arrow_df["is_last"]].copy()
+# halfway between its lower level and the level just above it, clear of the other arrows; a transition
+# without a wavelength gets no label
+alpha_arrows = arrow_df[arrow_df["is_last"] & arrow_df[WAVELENGTH].notna()].copy()
 alpha_arrows["y_mid"] = (alpha_arrows["lower"].map(levels["y"]) + (alpha_arrows["lower"] + 1).map(levels["y"])) / 2
 alpha_arrows["x_label"] = alpha_arrows["x"] + 0.015
 
-# Ionization limit line, label and continuum band above it
+# Ionization limit line, label and continuum band above it, each a one-row frame kept only for bound states
 ion_df = pd.DataFrame({"x": [x_start], "xend": [x_end], "y": [ion_y], "yend": [ion_y]})
 ion_label_df = pd.DataFrame({"x": [x_label_right], "y": [ion_y], "label": ["0 eV (ionization)"]})
 ion_band_df = pd.DataFrame({"xmin": [x_start], "xmax": [x_end], "ymin": [ion_y], "ymax": [ion_y + 0.1 * y_span]})
+ion_rows = 1 if bound else 0
+ion_df, ion_label_df, ion_band_df = (frame.head(ion_rows) for frame in (ion_df, ion_label_df, ion_band_df))
 
 # Y-axis ticks at actual energy values (transformed positions, eV labels)
-ticks = pd.DataFrame({"y": [*levels["y"], ion_y], "label": [f"{e:.3g}" for e in levels[ENERGY]] + ["0"]})
+ticks = pd.DataFrame(
+    {"y": [*levels["y"], *ion_df["y"]], "label": [f"{e:.3g}" for e in levels[ENERGY]] + ["0"] * ion_rows}
+)
 ticks = ticks.dropna().drop_duplicates("y")
-y_limits = [ticks["y"].min() - 0.05 * y_span, ion_y + 0.1 * y_span + 0.02 * y_span]
+y_limits = [ticks["y"].min() - 0.05 * y_span, y_top + (0.12 if bound else 0.05) * y_span]  # bound: band 0.1 + margin
 
 # Theme — fully adaptive chrome
 anyplot_theme = theme(
@@ -208,7 +228,11 @@ plot = (
         color=INK_MUTED,
         fontface="italic",
     )
-    + scale_color_manual(values=IMPRINT_PALETTE[: len(series_order)], limits=series_order, name="Emission series")
+    + scale_color_manual(
+        values=[IMPRINT_PALETTE[i % len(IMPRINT_PALETTE)] for i in range(len(series_order))],
+        limits=series_order,
+        name=legend_title,
+    )
     + scale_x_continuous(limits=[-0.05, 1.05], expand=[0, 0])
     + scale_y_continuous(breaks=list(ticks["y"]), labels=list(ticks["label"]), limits=y_limits)
     + labs(
