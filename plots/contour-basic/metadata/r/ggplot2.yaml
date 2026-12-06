@@ -2,54 +2,61 @@ library: ggplot2
 language: r
 specification_id: contour-basic
 created: '2026-06-25T03:45:15Z'
-updated: '2026-06-25T03:53:51Z'
+updated: '2026-12-06T12:12:46Z'
 generated_by: claude-sonnet
-workflow_run: 28145211986
+workflow_run: 47647345673
 issue: 855
-language_version: 4.4.1
-library_version: 3.5.1
+language_version: 4.6.1
+library_version: 4.0.3
 preview_url_light: https://storage.googleapis.com/anyplot-images/plots/contour-basic/r/ggplot2/plot-light.png
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/contour-basic/r/ggplot2/plot-dark.png
 preview_html_light: null
 preview_html_dark: null
-quality_score: 90
+quality_score: 80
 review:
   strengths:
-  - Perfect imprint_div diverging colormap with theme-adaptive midpoint (DIV_MID variable)
-    - exactly as prescribed by the style guide
-  - Full theme adaptation working correctly in both renders - chrome tokens applied
-    to all elements (background, text, grid, legend, contour line color)
-  - Dual geom_tile + geom_contour layer composition creates a proper filled contour
-    visualization with clear isoline delineation
-  - Square canvas with coord_fixed() is the correct layout choice for geographic lat/lon
-    data
-  - Ocean temperature anomaly is an excellent, realistic, neutral domain for demonstrating
-    a diverging contour plot
-  - 'All code quality checks perfect: clean KISS structure, set.seed(42), minimal
-    imports, correct output filenames'
+  - imprint_div fields ramp via scale_fill_gradient2 with the theme-adaptive page-colored
+    midpoint at 0, so the zero line reads as page in both themes
+  - Isolines use the INK token with alpha 0.7, dark on light and light on dark, staying
+    visible over every fill level
+  - stat_contour computes twelve evenly stepped isolines from the grid; coord_fixed
+    keeps the map aspect
+  - 'Field shows peaks, basins, a saddle and an open zero line: every contour feature
+    the plot type has'
+  - Column constants above the Data block and a plot that reads only df make the file
+    easy to adapt
   weaknesses:
-  - 'DE-01: Could push to 6 with more design thought - consider removing top/right
-    panel border sides and adding a plot subtitle for context'
-  - 'DE-03: Could push to 6 with one or two annotate() callouts marking the peak warm
-    and cold anomaly locations, turning the visualization into a story rather than
-    a display'
-  - 'LM-02: Modern ggplot2 (>=3.4) offers geom_contour_filled() which produces cleaner
-    polygon-based filled isolines without needing the raster workaround from geom_tile'
+  - 'SC-02 (both): the fill is drawn as 60x60 geom_tile cells whose square steps show
+    along every gradient, and the innermost rings around the warm and cold cores are
+    visibly faceted polygons → a smooth fill and round rings (C2), e.g. geom_raster(interpolate
+    = TRUE) or a 100x100 grid. Likely cause: geom_tile on a 60-point axis_values grid.'
+  - 'VQ-06 (both): the axis titles read ''Longitude'' and ''Latitude'' with no unit
+    while the colorbar names °C → ''Longitude (°E)'' and ''Latitude (°N)''. Likely
+    cause: the LONGITUDE and LATITUDE constants.'
+  - 'DQ-02 (both): the coordinates run from -3 to 3 on both axes, which reads as an
+    abstract math grid rather than a sea region → a real-looking lon/lat window (e.g.
+    150–160 °E, 30–40 °N) by rescaling axis_values. Likely cause: seq(-3, 3) used
+    as the coordinates.'
+  - 'Suggestion: in the imprint_div ramp the warm anomalies take the blue pole and
+    the cold ones the red pole, which a reader may read against the warm-red convention;
+    a scenario whose low values read naturally on the red side would remove the friction.'
+  - 'Suggestion: labelling a few key levels on their lines (the Notes allow it) would
+    let readers read values without the colorbar.'
   image_description: |-
     Light render (plot-light.png):
-      Background: Warm off-white #FAF8F1 - correct
-      Chrome: Title "contour-basic · r · ggplot2 · anyplot.ai" in dark INK (#1A1A17), size 12pt - readable. Axis labels "Longitude" and "Latitude" in INK, size 10pt - readable. Tick labels (-2, 0, 2) in INK_SOFT (#4A4A44), size 8pt - readable. Legend title "delta-T (degC)" in INK, legend values in INK_SOFT - readable.
-      Data: Filled contour plot using imprint_div colormap (#AE3030 red to #FAF8F1 mid to #4467A3 blue). Two blue positive-anomaly regions in upper half, two red negative-anomaly regions in lower half. Dark contour lines (INK-colored, alpha=0.7, 12 bins) overlay the fill.
+      Background: warm off-white #FAF8F1, correct.
+      Chrome: title 'contour-basic · r · ggplot2 · anyplot.ai' in dark ink at top left; axis titles Longitude / Latitude in ink; ticks -2, 0, 2 in soft ink; L-shaped axis lines; no grid; colorbar 'ΔT (°C)' with ticks -2..2 on an elevated off-white panel without frame. All readable.
+      Data: 60x60 tile field in the imprint_div ramp: red #AE3030 basin pole bottom, blue #4467A3 peak pole top-right, page-colored midpoint near 0; 12 dark isolines (alpha 0.7) form closed rings around two peaks and two basins plus a zero line running across. Cell steps visible in the fill; innermost rings slightly faceted.
       Legibility verdict: PASS
 
     Dark render (plot-dark.png):
-      Background: Warm near-black #1A1A17 - correct
-      Chrome: Title in light INK (#F0EFE8) - readable. Axis labels in light INK - readable. Tick labels in INK_SOFT (#B8B7B0) - readable. Legend background is elevated dark (#242420). Legend text in light chrome - readable. No dark-on-dark failures.
-      Data: Same red/blue filled regions as light render - data colors identical (Imprint palette stays constant). Contour lines now appear near-white (INK = #F0EFE8 in dark mode), delineating regions clearly. Near-zero areas blend into dark background per imprint_div design.
+      Background: warm near-black #1A1A17, correct.
+      Chrome: title, axis titles in light ink; ticks and axis lines in light soft ink; colorbar on #242420 elevated panel with light text. No dark-on-dark text.
+      Data: same layout; diverging ramp with dark-theme midpoint (#1A1A17) so near-zero areas sink into the page while poles stay red and blue; isolines now light ink and clearly visible.
       Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
-      score: 30
+      score: 29
       max: 30
       items:
       - id: VQ-01
@@ -57,76 +64,76 @@ review:
         score: 8
         max: 8
         passed: true
-        comment: All font sizes explicitly set (title=12, axis.title=10, axis.text=8,
-          legend=8/10). Readable in both themes.
+        comment: Title 12 pt, axis titles 10 pt, ticks and colorbar text 8 pt, all
+          set explicitly; readable in both themes
       - id: VQ-02
         name: No Overlap
         score: 6
         max: 6
         passed: true
-        comment: No overlapping text or data elements. Legend cleanly separated.
+        comment: No text collisions; colorbar sits clear of the panel
       - id: VQ-03
         name: Element Visibility
         score: 6
         max: 6
         passed: true
-        comment: Filled tile surface and contour lines both clearly visible with 12
-          bins.
+        comment: Twelve isolines at 0.4 mm with alpha 0.7 stay visible over the fill
+          in both themes; colorbar visible
       - id: VQ-04
         name: Color Accessibility
         score: 2
         max: 2
         passed: true
-        comment: Red-blue diverging is CVD-distinguishable via luminance; contour
-          lines add redundant encoding.
+        comment: Red-blue diverging ramp is CVD-safe; the isolines add a luminance-independent
+          cue
       - id: VQ-05
         name: Layout & Canvas
         score: 4
         max: 4
         passed: true
-        comment: Square 2400x2400 canvas correct for symmetric geographic data. coord_fixed()
-          applied. No canvas gate failure.
+        comment: Square field on the 2400x2400 square canvas with coord_fixed; colorbar
+          at right; nothing clipped
       - id: VQ-06
         name: Axis Labels & Title
-        score: 2
+        score: 1
         max: 2
-        passed: true
-        comment: Longitude, Latitude, and delta-T (degC) colorbar - all descriptive
-          with units.
+        passed: false
+        comment: Axis titles Longitude and Latitude carry no unit; the colorbar title
+          has one (defect line)
       - id: VQ-07
         name: Palette Compliance
         score: 2
         max: 2
         passed: true
-        comment: 'imprint_div correctly applied with theme-adaptive midpoint. Backgrounds
-          #FAF8F1/#1A1A17. All chrome theme-adaptive.'
+        comment: 'imprint_div fields stops (#AE3030, page-colored midpoint, #4467A3)
+          with midpoint 0; backgrounds #FAF8F1 / #1A1A17'
     design_excellence:
-      score: 13
+      score: 8
       max: 20
       items:
       - id: DE-01
         name: Aesthetic Sophistication
-        score: 5
+        score: 4
         max: 8
-        passed: true
-        comment: Above library default - deliberate dual-layer composition and theme-adaptive
-          midpoint. Stays within standard clean thematic-map territory.
+        passed: false
+        comment: 'Style-guide baseline: theme tokens, explicit sizes, Imprint ramp;
+          nothing beyond it'
       - id: DE-02
         name: Visual Refinement
-        score: 4
+        score: 2
         max: 6
-        passed: true
-        comment: Grid entirely removed. Contour alpha=0.7 refinement. Panel border
-          appropriate for enclosed map-like data.
+        passed: false
+        comment: 'L-shaped axis lines and no grid: the spine and grid rules met, nothing
+          beyond'
       - id: DE-03
         name: Data Storytelling
-        score: 4
+        score: 2
         max: 6
-        passed: true
-        comment: Diverging colormap creates clear visual hierarchy with emphatic hot/cold
-          focal points. No annotations for peak extrema.
+        passed: false
+        comment: The diverging fill shows hot and cold cores, which the ramp itself
+          mandates; no hierarchy chosen beyond that
     spec_compliance:
-      score: 15
+      score: 14
       max: 15
       items:
       - id: SC-01
@@ -134,29 +141,31 @@ review:
         score: 5
         max: 5
         passed: true
-        comment: Correct filled contour plot with isolines.
+        comment: Filled contour (field + isolines) of one scalar field; no excluded
+          layers
       - id: SC-02
         name: Required Features
-        score: 4
+        score: 3
         max: 4
-        passed: true
-        comment: Colorbar, filled regions, contour lines, 60x60 grid, diverging colormap
-          - all present.
+        passed: false
+        comment: 'Colorbar, isolines and filled regions present (C1, C3, C6 met);
+          C2 partly missed: the 60x60 geom_tile fill shows square cell steps and the
+          innermost rings are visibly faceted (defect line)'
       - id: SC-03
         name: Data Mapping
         score: 3
         max: 3
         passed: true
-        comment: X=Longitude, Y=Latitude, fill=temperature anomaly. Full range visible.
+        comment: x = longitude, y = latitude, fill and z = anomaly; full grid shown;
+          colorbar ticks readable
       - id: SC-04
         name: Title & Legend
         score: 3
         max: 3
         passed: true
-        comment: Title matches required format exactly. Colorbar legend labeled with
-          units.
+        comment: Title in the required format; colorbar titled ΔT (°C)
     data_quality:
-      score: 15
+      score: 14
       max: 15
       items:
       - id: DQ-01
@@ -164,22 +173,22 @@ review:
         score: 6
         max: 6
         passed: true
-        comment: Both positive and negative anomaly regions; multiple contour levels;
-          dual fill+line representation.
+        comment: 'Two peaks, two basins, a saddle between the warm cores, a zero line
+          crossing the field, lines cut at edges: all contour features shown'
       - id: DQ-02
         name: Realistic Context
-        score: 5
+        score: 4
         max: 5
-        passed: true
-        comment: Ocean temperature anomaly is a genuine scientific measurement type
-          - plausible and neutral.
+        passed: false
+        comment: Ocean temperature anomaly is neutral, but the axes run -3..3 and
+          read as an abstract math grid, not a sea region (defect line)
       - id: DQ-03
         name: Appropriate Scale
         score: 4
         max: 4
         passed: true
-        comment: delta-T range of -2.2 to +2.8 degC is realistic. 60x60 grid provides
-          smooth contours.
+        comment: Anomaly range about -2.2 to +2.8 °C is plausible; 12 evenly stepped
+          levels; no Check values in the Notes
     code_quality:
       score: 10
       max: 10
@@ -189,62 +198,61 @@ review:
         score: 3
         max: 3
         passed: true
-        comment: 'Linear: imports -> tokens -> data -> plot -> save. No functions
-          or classes.'
+        comment: Imports, tokens, data, plot, save top to bottom; no functions; column
+          constants above the Data block, plot reads only df
       - id: CQ-02
         name: Reproducibility
         score: 2
         max: 2
         passed: true
-        comment: set.seed(42) present.
+        comment: Deterministic analytic field (set.seed(42) also present)
       - id: CQ-03
         name: Clean Imports
         score: 2
         max: 2
         passed: true
-        comment: Only ggplot2 and ragg imported; both used.
+        comment: ggplot2 and ragg, both used
       - id: CQ-04
         name: Code Elegance
         score: 2
         max: 2
         passed: true
-        comment: Clean, idiomatic ggplot2. No fake interactivity.
+        comment: No written-out algorithm; isolines computed by stat_contour
       - id: CQ-05
         name: Output & API
         score: 1
         max: 1
         passed: true
-        comment: Saves as plot-{THEME}.png via sprintf. ragg::agg_png device used
-          correctly.
+        comment: Saves plot-{THEME}.png via ggsave with ragg::agg_png
     library_mastery:
-      score: 7
+      score: 5
       max: 10
       items:
       - id: LM-01
         name: Idiomatic Usage
         score: 4
         max: 5
-        passed: true
-        comment: 'Good grammar-of-graphics usage: geom layering, scale_fill_gradient2,
-          coord_fixed, theme_minimal + theme() chain. Above default of 3.'
+        passed: false
+        comment: 'Layered geom_tile + geom_contour with stat_contour computing the
+          isolines, scale_fill_gradient2 midpoint, coord_fixed for the map aspect:
+          above default'
       - id: LM-02
         name: Distinctive Features
-        score: 3
+        score: 1
         max: 5
-        passed: true
-        comment: geom_tile + geom_contour dual-layer is canonical ggplot2 for filled
-          contour plots. Theme-adaptive imprint_div midpoint is ggplot2-specific.
-          Could use geom_contour_filled() for more modern approach.
+        passed: false
+        comment: Nothing beyond what the library prompt mandates
   verdict: APPROVED
+  model: claude-opus-5-5
+  criteria_version: qc-bcd07be6ed.aqr-60cf7fd770.sg-461c4c05fa.lib-9011b9f6bb
+  rendered_at: '2026-12-06T12:09:08Z'
 impl_tags:
-  dependencies:
-  - ragg
+  dependencies: []
   techniques:
-  - layer-composition
   - colorbar
+  - layer-composition
   patterns:
   - data-generation
-  - matrix-construction
   dataprep: []
   styling:
   - custom-colormap
