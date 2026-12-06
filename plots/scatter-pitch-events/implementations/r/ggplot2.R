@@ -1,12 +1,10 @@
 #' anyplot.ai
 #' scatter-pitch-events: Soccer Pitch Event Map
-#' Library: ggplot2 3.5.1 | R 4.4.1
-#' Quality: 90/100 | Created: 2026-06-21
+#' Library: ggplot2 4.0.3 | R 4.6.1
+#' Quality: 79/100 | Updated: 2026-12-06
 
 library(ggplot2)
 library(ragg)
-
-set.seed(42)
 
 # Theme tokens
 THEME       <- Sys.getenv("ANYPLOT_THEME", "light")
@@ -27,177 +25,161 @@ IMPRINT_PALETTE <- c(
 PITCH_FILL  <- if (THEME == "light") "#3a7d2e" else "#1e4a18"
 PITCH_LINE  <- if (THEME == "light") "#FFFFFF" else "#C8C8B8"
 
-# Data — synthetic match event data (first half attacking build-up)
-n_events <- 220
+# Constants — FIFA pitch geometry in meters
+PITCH_L  <- 105
+PITCH_W  <- 68
+GOAL_Y   <- PITCH_W / 2
+PA_DEPTH <- 16.5; PA_HALF <- 20.16   # penalty area: 16.5 m deep, 40.32 m wide
+GA_DEPTH <- 5.5;  GA_HALF <- 9.16    # goal area: 5.5 m deep, 18.32 m wide
+PEN_SPOT <- 11
 
-# Generate events distributed across pitch zones with realistic patterns
+# Columns: set these to your table's column names
+X_POS   <- "Pitch length (m)"  # role: x
+Y_POS   <- "Pitch width (m)"   # role: y
+EVENT   <- "Event type"        # role: event_type
+OUTCOME <- "Outcome"           # role: outcome
+END_X   <- "End length (m)"    # role: end_x
+END_Y   <- "End width (m)"     # role: end_y
+
+# Data: replace this block with your own table, for example df <- read.csv("events.csv", check.names = FALSE)
+set.seed(42)
+n_events    <- 220
 event_types <- c("pass", "shot", "tackle", "interception")
 event_probs <- c(0.55, 0.12, 0.20, 0.13)
+event       <- sample(event_types, n_events, replace = TRUE, prob = event_probs)
 
-events <- data.frame(
-  event_type = sample(event_types, n_events, replace = TRUE, prob = event_probs)
-)
+x <- rep(NA_real_, n_events)
+y <- rep(NA_real_, n_events)
+is_pass  <- event == "pass"
+is_shot  <- event == "shot"
+is_tack  <- event == "tackle"
+is_inter <- event == "interception"
 
-# Passes cluster in midfield and wide areas
-pass_idx  <- which(events$event_type == "pass")
-shot_idx  <- which(events$event_type == "shot")
-tack_idx  <- which(events$event_type == "tackle")
-inter_idx <- which(events$event_type == "interception")
-
-events$x <- NA_real_
-events$y <- NA_real_
-
-# Passes — spread across attacking two-thirds
-events$x[pass_idx]  <- runif(length(pass_idx), 30, 100)
-events$y[pass_idx]  <- runif(length(pass_idx), 4, 64)
-
-# Shots — concentrated in attacking box (x: 82–105, y: 13–55)
-events$x[shot_idx]  <- runif(length(shot_idx), 82, 105)
-events$y[shot_idx]  <- runif(length(shot_idx), 13, 55)
-
-# Tackles — midfield and defensive third
-events$x[tack_idx]  <- runif(length(tack_idx), 20, 70)
-events$y[tack_idx]  <- runif(length(tack_idx), 5, 63)
-
-# Interceptions — defensive and middle thirds
-events$x[inter_idx] <- runif(length(inter_idx), 10, 65)
-events$y[inter_idx] <- runif(length(inter_idx), 5, 63)
+# Passes spread across the attacking two-thirds, shots in the attacking box,
+# tackles in midfield and defence, interceptions in the defensive and middle thirds
+x[is_pass]  <- runif(sum(is_pass), 30, 100);  y[is_pass]  <- runif(sum(is_pass), 4, 64)
+x[is_shot]  <- runif(sum(is_shot), 82, 105);  y[is_shot]  <- runif(sum(is_shot), 13, 55)
+x[is_tack]  <- runif(sum(is_tack), 20, 70);   y[is_tack]  <- runif(sum(is_tack), 5, 63)
+x[is_inter] <- runif(sum(is_inter), 10, 65);  y[is_inter] <- runif(sum(is_inter), 5, 63)
 
 # Outcome: passes/shots ~70% successful; tackles/interceptions ~60% successful
-events$outcome <- ifelse(
-  events$event_type %in% c("pass", "shot"),
-  sample(c("successful", "unsuccessful"), n_events, replace = TRUE,
-         prob = c(0.70, 0.30)),
-  sample(c("successful", "unsuccessful"), n_events, replace = TRUE,
-         prob = c(0.60, 0.40))
+outcome <- ifelse(
+  event %in% c("pass", "shot"),
+  sample(c("successful", "unsuccessful"), n_events, replace = TRUE, prob = c(0.70, 0.30)),
+  sample(c("successful", "unsuccessful"), n_events, replace = TRUE, prob = c(0.60, 0.40))
 )
 
-# Pass arrows — subset of passes with destination
-pass_df <- events[pass_idx, ]
-pass_df$xend <- pmin(pass_df$x + rnorm(length(pass_idx), 12, 6), 105)
-pass_df$yend <- pass_df$y   + rnorm(length(pass_idx), 0,  8)
-pass_df$yend <- pmax(pmin(pass_df$yend, 68), 0)
+# End positions: passes drift forward, shots head toward the goal centre
+end_x <- rep(NA_real_, n_events)
+end_y <- rep(NA_real_, n_events)
+end_x[is_pass] <- pmin(x[is_pass] + rnorm(sum(is_pass), 12, 6), PITCH_L)
+end_y[is_pass] <- pmax(pmin(y[is_pass] + rnorm(sum(is_pass), 0, 8), PITCH_W), 0)
+end_x[is_shot] <- x[is_shot] + (PITCH_L - x[is_shot]) * runif(sum(is_shot), 0.4, 0.9)
+end_y[is_shot] <- y[is_shot] + (GOAL_Y - y[is_shot]) * runif(sum(is_shot), 0.4, 0.9)
 
-# Shot arrows — toward goal centre (105, 34)
-shot_df <- events[shot_idx, ]
-shot_df$xend <- shot_df$x + (105 - shot_df$x) * runif(length(shot_idx), 0.4, 0.9)
-shot_df$yend <- shot_df$y + (34  - shot_df$y) * runif(length(shot_idx), 0.4, 0.9)
+df <- tibble::tibble(
+  !!X_POS   := x,
+  !!Y_POS   := y,
+  !!EVENT   := event,
+  !!OUTCOME := outcome,
+  !!END_X   := end_x,
+  !!END_Y   := end_y
+)
 
-# Pitch geometry helpers
-# Penalty area: 16.5m deep, 40.32m wide centred on goal (y = 34)
-PA_X1 <- 88.5; PA_X2 <- 105
-PA_Y1 <- 13.84; PA_Y2 <- 54.16
-# Goal area: 5.5m deep, 18.32m wide
-GA_X1 <- 99.5; GA_X2 <- 105
-GA_Y1 <- 24.84; GA_Y2 <- 43.16
-# Opp penalty area (left)
-OPA_X1 <- 0; OPA_X2 <- 16.5
-OPA_Y1 <- 13.84; OPA_Y2 <- 54.16
-OGA_X1 <- 0; OGA_X2 <- 5.5
-OGA_Y1 <- 24.84; OGA_Y2 <- 43.16
+# Plot: reads only df and the constants above
+arrow_df <- df[!is.na(df[[END_X]]), ]
 
 title_str <- "scatter-pitch-events · r · ggplot2 · anyplot.ai"
 
 p <- ggplot() +
   # --- Pitch background ---
-  annotate("rect", xmin = 0, xmax = 105, ymin = 0, ymax = 68,
+  annotate("rect", xmin = 0, xmax = PITCH_L, ymin = 0, ymax = PITCH_W,
            fill = PITCH_FILL, color = PITCH_LINE, linewidth = 1.2) +
   # Halfway line
-  annotate("segment", x = 52.5, xend = 52.5, y = 0, yend = 68,
+  annotate("segment", x = PITCH_L / 2, xend = PITCH_L / 2, y = 0, yend = PITCH_W,
            color = PITCH_LINE, linewidth = 0.8) +
   # Centre circle (radius 9.15m)
   annotate("path",
-           x = 52.5 + 9.15 * cos(seq(0, 2 * pi, length.out = 100)),
-           y = 34   + 9.15 * sin(seq(0, 2 * pi, length.out = 100)),
+           x = PITCH_L / 2 + 9.15 * cos(seq(0, 2 * pi, length.out = 100)),
+           y = GOAL_Y      + 9.15 * sin(seq(0, 2 * pi, length.out = 100)),
            color = PITCH_LINE, linewidth = 0.8) +
   # Centre spot
-  annotate("point", x = 52.5, y = 34, color = PITCH_LINE, size = 1.5) +
-  # Right penalty area
-  annotate("rect", xmin = PA_X1, xmax = PA_X2,
-           ymin = PA_Y1, ymax = PA_Y2,
+  annotate("point", x = PITCH_L / 2, y = GOAL_Y, color = PITCH_LINE, size = 1.5) +
+  # Penalty and goal areas, right then left
+  annotate("rect", xmin = PITCH_L - PA_DEPTH, xmax = PITCH_L,
+           ymin = GOAL_Y - PA_HALF, ymax = GOAL_Y + PA_HALF,
            fill = NA, color = PITCH_LINE, linewidth = 0.8) +
-  # Right goal area
-  annotate("rect", xmin = GA_X1, xmax = GA_X2,
-           ymin = GA_Y1, ymax = GA_Y2,
+  annotate("rect", xmin = PITCH_L - GA_DEPTH, xmax = PITCH_L,
+           ymin = GOAL_Y - GA_HALF, ymax = GOAL_Y + GA_HALF,
            fill = NA, color = PITCH_LINE, linewidth = 0.8) +
-  # Left penalty area
-  annotate("rect", xmin = OPA_X1, xmax = OPA_X2,
-           ymin = OPA_Y1, ymax = OPA_Y2,
+  annotate("rect", xmin = 0, xmax = PA_DEPTH,
+           ymin = GOAL_Y - PA_HALF, ymax = GOAL_Y + PA_HALF,
            fill = NA, color = PITCH_LINE, linewidth = 0.8) +
-  # Left goal area
-  annotate("rect", xmin = OGA_X1, xmax = OGA_X2,
-           ymin = OGA_Y1, ymax = OGA_Y2,
+  annotate("rect", xmin = 0, xmax = GA_DEPTH,
+           ymin = GOAL_Y - GA_HALF, ymax = GOAL_Y + GA_HALF,
            fill = NA, color = PITCH_LINE, linewidth = 0.8) +
-  # Right penalty spot (11m from goal line)
-  annotate("point", x = 94, y = 34, color = PITCH_LINE, size = 1.2) +
-  # Left penalty spot
-  annotate("point", x = 11, y = 34, color = PITCH_LINE, size = 1.2) +
-  # Right penalty arc (partial circle outside box, radius 9.15m from spot)
+  # Penalty spots (11m from each goal line)
+  annotate("point", x = PITCH_L - PEN_SPOT, y = GOAL_Y, color = PITCH_LINE, size = 1.2) +
+  annotate("point", x = PEN_SPOT, y = GOAL_Y, color = PITCH_LINE, size = 1.2) +
+  # Penalty arcs (radius 9.15m from the spot, the part outside the box)
   {
     arc_angles <- seq(pi * 0.82, pi * 1.18, length.out = 60)
     annotate("path",
-             x = 94 + 9.15 * cos(arc_angles),
-             y = 34 + 9.15 * sin(arc_angles),
+             x = PITCH_L - PEN_SPOT + 9.15 * cos(arc_angles),
+             y = GOAL_Y + 9.15 * sin(arc_angles),
              color = PITCH_LINE, linewidth = 0.8)
   } +
-  # Left penalty arc
   {
     arc_angles_l <- seq(-pi * 0.18, pi * 0.18, length.out = 60)
     annotate("path",
-             x = 11 + 9.15 * cos(arc_angles_l),
-             y = 34 + 9.15 * sin(arc_angles_l),
+             x = PEN_SPOT + 9.15 * cos(arc_angles_l),
+             y = GOAL_Y + 9.15 * sin(arc_angles_l),
              color = PITCH_LINE, linewidth = 0.8)
   } +
-  # Corner arcs (radius 1m)
+  # Corner arcs (radius 1m), each curving into the pitch
   {
     ca1 <- seq(0, pi / 2, length.out = 30)
-    ca2 <- seq(pi / 2, pi,     length.out = 30)
+    ca2 <- seq(-pi / 2, 0, length.out = 30)
     ca3 <- seq(pi, 3 * pi / 2, length.out = 30)
-    ca4 <- seq(3 * pi / 2, 2 * pi, length.out = 30)
+    ca4 <- seq(pi / 2, pi, length.out = 30)
     list(
-      annotate("path", x = 0   + cos(ca1), y = 0  + sin(ca1), color = PITCH_LINE, linewidth = 0.6),
-      annotate("path", x = 0   + cos(ca2), y = 68 + sin(ca2), color = PITCH_LINE, linewidth = 0.6),
-      annotate("path", x = 105 + cos(ca3), y = 68 + sin(ca3), color = PITCH_LINE, linewidth = 0.6),
-      annotate("path", x = 105 + cos(ca4), y = 0  + sin(ca4), color = PITCH_LINE, linewidth = 0.6)
+      annotate("path", x = 0       + cos(ca1), y = 0       + sin(ca1), color = PITCH_LINE, linewidth = 0.6),
+      annotate("path", x = 0       + cos(ca2), y = PITCH_W + sin(ca2), color = PITCH_LINE, linewidth = 0.6),
+      annotate("path", x = PITCH_L + cos(ca3), y = PITCH_W + sin(ca3), color = PITCH_LINE, linewidth = 0.6),
+      annotate("path", x = PITCH_L + cos(ca4), y = 0       + sin(ca4), color = PITCH_LINE, linewidth = 0.6)
     )
   } +
-  # Goals (2.44m post-to-post depth outside pitch)
-  annotate("rect", xmin = 105, xmax = 107.44,
-           ymin = 30.34, ymax = 37.66,
+  # Goals (2.44m deep, outside the pitch)
+  annotate("rect", xmin = PITCH_L, xmax = PITCH_L + 2.44,
+           ymin = GOAL_Y - 3.66, ymax = GOAL_Y + 3.66,
            fill = NA, color = PITCH_LINE, linewidth = 1.0) +
   annotate("rect", xmin = -2.44, xmax = 0,
-           ymin = 30.34, ymax = 37.66,
+           ymin = GOAL_Y - 3.66, ymax = GOAL_Y + 3.66,
            fill = NA, color = PITCH_LINE, linewidth = 1.0) +
 
-  # --- Pass arrows ---
+  # --- Arrows for every event with an end position (passes and shots) ---
   geom_segment(
-    data = pass_df,
-    aes(x = x, y = y, xend = xend, yend = yend),
-    arrow = arrow(length = unit(0.008, "npc"), type = "closed"),
-    color = IMPRINT_PALETTE[1], alpha = 0.55, linewidth = 0.7
-  ) +
-
-  # --- Shot arrows ---
-  geom_segment(
-    data = shot_df,
-    aes(x = x, y = y, xend = xend, yend = yend),
-    arrow = arrow(length = unit(0.010, "npc"), type = "closed"),
-    color = IMPRINT_PALETTE[2], alpha = 0.55, linewidth = 0.7
+    data = arrow_df,
+    aes(x = .data[[X_POS]], y = .data[[Y_POS]],
+        xend = .data[[END_X]], yend = .data[[END_Y]],
+        color = .data[[EVENT]]),
+    arrow = arrow(length = unit(0.009, "npc"), type = "closed"),
+    alpha = 0.55, linewidth = 0.7, show.legend = FALSE
   ) +
 
   # --- Event markers ---
   geom_point(
-    data = events,
-    aes(x = x, y = y,
-        color = event_type,
-        shape = event_type,
-        alpha = outcome),
+    data = df,
+    aes(x = .data[[X_POS]], y = .data[[Y_POS]],
+        color = .data[[EVENT]],
+        shape = .data[[EVENT]],
+        alpha = .data[[OUTCOME]]),
     size = 2.8,
     stroke = 0.6
   ) +
 
   scale_color_manual(
-    name   = "Event type",
+    name   = EVENT,
     values = c(
       "pass"          = IMPRINT_PALETTE[1],
       "shot"          = IMPRINT_PALETTE[2],
@@ -208,7 +190,7 @@ p <- ggplot() +
                "tackle" = "Tackle", "interception" = "Interception")
   ) +
   scale_shape_manual(
-    name   = "Event type",
+    name   = EVENT,
     values = c(
       "pass"          = 16,  # circle
       "shot"          = 18,  # diamond
@@ -219,18 +201,21 @@ p <- ggplot() +
                "tackle" = "Tackle", "interception" = "Interception")
   ) +
   scale_alpha_manual(
-    name   = "Outcome",
+    name   = OUTCOME,
     values = c("successful" = 0.90, "unsuccessful" = 0.35),
     labels = c("successful" = "Successful", "unsuccessful" = "Unsuccessful")
   ) +
 
+  # Outcome keys in the ink colour so they show on both legend backgrounds
+  guides(alpha = guide_legend(override.aes = list(color = INK, shape = 16))) +
+
   # Correct aspect ratio: 105m wide, 68m tall
-  coord_fixed(ratio = 1, xlim = c(-4, 109), ylim = c(-2, 70)) +
+  coord_fixed(ratio = 1, xlim = c(-4, PITCH_L + 4), ylim = c(-2, PITCH_W + 2)) +
 
   labs(
     title = title_str,
-    x = "Pitch length (m)",
-    y = "Pitch width (m)"
+    x = X_POS,
+    y = Y_POS
   ) +
 
   theme_minimal(base_size = 8) +
