@@ -104,6 +104,8 @@ p_scatter <- ggplot(df, aes(x = .data[[TEMP]], y = .data[[HUMIDITY]])) +
   geom_point(color = IMPRINT_PALETTE[1], size = 3, alpha = 0.75) +
   geom_smooth(method = "lm", formula = y ~ x, se = FALSE,
               color = INK_SOFT, linewidth = 0.8, linetype = "dashed") +
+  annotate("text", x = min(df[[TEMP]]), y = min(df[[HUMIDITY]]), label = "Dashed line: linear fit",
+           hjust = 0, vjust = 0, size = 3.2, color = INK_SOFT) +
   labs(title = "Temp vs Humidity", x = TEMP, y = HUMIDITY) +
   anyplot_theme
 
