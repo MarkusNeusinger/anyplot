@@ -1,7 +1,7 @@
 #' anyplot.ai
 #' waterfall-basic: Basic Waterfall Chart
 #' Library: ggplot2 4.0.3 | R 4.6.1
-#' Quality: 81/100 | Updated: 2026-12-06
+#' Quality: 86/100 | Updated: 2026-12-06
 
 library(ggplot2)
 library(dplyr)
@@ -68,9 +68,7 @@ steps <- df %>%
     # Secondary label: the literal running total reached after this step
     # (intermediate bars only — total bars already display cum_end as `label`).
     running_label = ifelse(is_total, NA_character_, dollar(cum_end, suffix = "K")),
-    running_label_y = ifelse(type == "Decrease", ymin - label_gap * 2.8, ymax + label_gap * 2.8),
-    is_final = x_num == n_steps,
-    label_face = ifelse(is_final, "bold", "plain")
+    running_label_y = ifelse(type == "Decrease", ymin - label_gap * 2.8, ymax + label_gap * 2.8)
   )
 
 bar_width <- 0.62
@@ -99,15 +97,8 @@ p <- ggplot(steps) +
         ymin = ymin, ymax = ymax, fill = type),
     color = PAGE_BG, linewidth = 0.5
   ) +
-  # Focal treatment for the bottom-line bar: bold outline on top of the fill.
-  geom_rect(
-    data = filter(steps, is_final),
-    aes(xmin = x_num - bar_width / 2, xmax = x_num + bar_width / 2,
-        ymin = ymin, ymax = ymax),
-    fill = NA, color = INK, linewidth = 1.3
-  ) +
   geom_text(
-    aes(x = x_num, y = label_y, label = label, vjust = label_vjust, fontface = label_face),
+    aes(x = x_num, y = label_y, label = label, vjust = label_vjust),
     color = INK, size = 3.2
   ) +
   geom_text(
@@ -118,7 +109,7 @@ p <- ggplot(steps) +
   scale_x_continuous(breaks = steps$x_num, labels = steps$category) +
   scale_y_continuous(
     labels = label_dollar(suffix = "K"),
-    expand = expansion(mult = c(0.03, 0.14))
+    expand = expansion(mult = c(0.03, 0.06))
   ) +
   scale_fill_manual(
     values = c(
