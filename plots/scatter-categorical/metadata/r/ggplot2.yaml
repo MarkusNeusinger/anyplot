@@ -2,12 +2,12 @@ library: ggplot2
 language: r
 specification_id: scatter-categorical
 created: '2026-09-05T13:28:34Z'
-updated: '2026-09-05T13:42:15Z'
+updated: '2026-12-06T22:38:10Z'
 generated_by: claude-sonnet
-workflow_run: 33968886404
+workflow_run: 47710582875
 issue: 2597
-language_version: 4.4.1
-library_version: 3.5.1
+language_version: 4.6.1
+library_version: 4.0.3
 preview_url_light: https://storage.googleapis.com/anyplot-images/plots/scatter-categorical/r/ggplot2/plot-light.png
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/scatter-categorical/r/ggplot2/plot-dark.png
 preview_html_light: null
@@ -15,121 +15,108 @@ preview_html_dark: null
 quality_score: 82
 review:
   strengths:
-  - 'Correct Imprint palette usage: canonical order with brand green (#009E73) as
-    the first series, identical hues across light and dark renders — only chrome changed.'
-  - 'Theme-adaptive chrome is fully threaded through: title, axis text, tick labels,
-    grid, and legend all use the INK/INK_SOFT/PAGE_BG/ELEVATED_BG tokens, so both
-    renders are cleanly readable with no dark-on-dark or light-on-light failures.'
-  - White-stroke markers (shape=21, color="white", stroke=0.3) give clean point definition
-    against the busy three-cluster scatter, per the style guide's overlapping-points
-    recommendation.
-  - Realistic, appropriately scaled real-world dataset (palmerpenguins bill/flipper
-    measurements) with a clear three-species structure that suits a categorical-scatter
-    spec.
-  - 'KISS R script: no functions, only the imports actually used (ggplot2, dplyr,
-    ragg, palmerpenguins), set.seed(42) for reproducibility, correct ggsave/agg_png
-    output contract.'
+  - 'Imprint palette in canonical order (Adelie #009E73, Chinstrap #C475FD, Gentoo
+    #4467A3), identical in both renders; only chrome flips via the PAGE_BG/ELEVATED_BG/INK/INK_SOFT
+    tokens, so every text element reads cleanly in light and dark.'
+  - 'Overlap handled as the spec asks: shape 21 markers with a thin white outline
+    and alpha 0.65 keep points of one species visible inside another''s cloud, with
+    every point at its exact (bill, flipper) value.'
+  - Real, neutral palmerpenguins measurements give three clusters with partial overlap
+    and realistic ranges (bill ~32-60 mm, flipper ~172-231 mm).
+  - 'Idiomatic ggplot2: one aes() mapping with .data[[...]] column constants, scale_fill_manual
+    for the Imprint colors, shape-21 fill/colour split, theme() threading the tokens,
+    ggsave with ragg::agg_png.'
   weaknesses:
-  - The stat_ellipse() confidence-ellipse layer (linewidth=0.6, alpha=0.6, level=0.68)
-    produces no visible mark in either render — checked multiple low-density regions
-    at the periphery of each species cluster (e.g. around bill=25-38mm/flipper=172-188mm
-    for Adelie, and the sparse top/right margins of the Gentoo cluster) on both plot-light.png
-    and plot-dark.png, and there is no elliptical outline anywhere, only point markers.
-    Either the layer isn't rendering as intended or its line is too faint/thin to
-    read at this resolution — the code carries the complexity of a design feature
-    that currently delivers zero visual value. Either make the ellipse actually visible
-    (thicker linewidth, e.g. 1.0-1.2, and/or a fixed ink-toned stroke instead of the
-    species color so it reads distinctly from the point fill) or remove the layer.
-  - 'geom_point alpha=0.85 is too high for this density: each species has roughly
-    130-150 overlapping points, and the Adelie cluster in particular renders as a
-    dense, hard-to-separate blob. Lower alpha to ~0.6-0.65 (per the data-density heuristic
-    in the style guide) to improve within-cluster point separation.'
+  - 'Suggestion: the grid is pre-mixed at 20 % of INK; the library prompt''s 15 %
+    (alpha(INK, 0.15)) would sit a little further behind the points, especially the
+    vertical lines in the light render.'
+  - 'Suggestion: set.seed(42) is kept although the data has no random step; it could
+    be dropped.'
   image_description: |-
     Light render (plot-light.png):
-      Background: Warm off-white, consistent with the required #FAF8F1 surface — not pure white, not dark.
-      Chrome: Title "scatter-categorical · r · ggplot2 · anyplot.ai" in dark ink top-left, comfortably within ~50% of plot width. Axis titles "Bill Length (mm)" / "Flipper Length (mm)" in dark ink, tick labels in a softer gray-ink, all clearly legible. Grid is a faint horizontal/vertical line grid, subtle and non-competing. Legend "Species" sits at the right with three swatches (Adelie/Chinstrap/Gentoo) on a slightly lighter elevated panel, text fully readable.
-      Data: Three overlapping point clouds by species — Adelie in brand green (#009E73, bottom-left), Chinstrap in lavender (#C475FD, right-of-center), Gentoo in blue (#4467A3, top). Each marker has a thin white stroke. Points are semi-transparent (alpha 0.85) but still show heavy overlap within the dense Adelie and Gentoo cores. No visible trace of the stat_ellipse layer that the code adds (checked multiple low-density areas at cluster edges — no elliptical outline present in either theme).
-      Legibility verdict: PASS (all title/axis/tick/legend text is clearly readable against the light background; no overlap or clipping observed).
+      Background: Warm off-white matching #FAF8F1 — not pure white, not dark. Canvas 3200x1800.
+      Chrome: Title "scatter-categorical · r · ggplot2 · anyplot.ai" top-left in dark ink (~45 % of width); axis titles "Bill Length (mm)" and "Flipper Length (mm)" in dark ink, tick labels in INK_SOFT gray; grid on both axes in a soft translucent ink (subtle, not competing); no spines, no ticks. Legend "Species" at the right on a slightly lighter elevated panel with Adelie/Chinstrap/Gentoo glyphs matching the marks. All text readable, nothing clipped or overlapping.
+      Data: ~342 penguins as filled circles with a thin white outline at alpha 0.65 — Adelie in brand green #009E73 (lower left), Chinstrap in lavender #C475FD (lower right), Gentoo in blue #4467A3 (upper middle-right). Overlap zones (Adelie/Chinstrap near bill 42-47 mm) keep individual points visible.
+      Legibility verdict: PASS
 
     Dark render (plot-dark.png):
-      Background: Warm near-black, consistent with the required #1A1A17 surface — not pure black, not light.
-      Chrome: Same title, axis titles, and tick labels now rendered in light ink (#F0EFE8 primary / #B8B7B0 secondary) against the dark surface — fully legible, no dark-on-dark failures anywhere. Grid lines are faint light strokes, visible but subtle. Legend panel uses the darker elevated background (#242420) with light text, readable.
-      Data: Identical hues to the light render — brand green, lavender, blue — confirming the Imprint palette data colors are held constant across themes; only chrome flipped. Same overlap pattern as light render, and again no visible ellipse outline in either theme.
-      Legibility verdict: PASS (all chrome elements read cleanly on the dark surface; brand green remains vivid; no light-on-light or dark-on-dark issues).
+      Background: Warm near-black matching #1A1A17 — not pure black.
+      Chrome: Title and axis titles in light ink, tick labels in light gray, grid faint light strokes, legend panel #242420 with light text. No dark-on-dark anywhere.
+      Data: Same three Imprint hues as the light render (green, lavender, blue) — identical categorical colors; white outlines read clearly on the dark surface, the blue Gentoo points stay distinct from the page thanks to their outline.
+      Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
-      score: 28
+      score: 30
       max: 30
       items:
       - id: VQ-01
         name: Text Legibility
-        score: 7
+        score: 8
         max: 8
         passed: true
-        comment: All text readable in both themes; title fits within ~50% of plot
-          width.
+        comment: Explicit sizes (title 12, axis titles 10, ticks/legend 8 pt); all
+          text readable in both themes
       - id: VQ-02
         name: No Overlap
         score: 6
         max: 6
         passed: true
-        comment: No text/legend/data collisions.
+        comment: No text collisions; point overlap handled with alpha and white outline
       - id: VQ-03
         name: Element Visibility
-        score: 5
+        score: 6
         max: 6
         passed: true
-        comment: alpha=0.85 is a bit high for ~150 overlapping points per species;
-          Adelie cluster reads as a dense blob.
+        comment: Size 2.5 markers at alpha 0.65 suit ~340 points; legend glyphs match
+          the marks in both themes
       - id: VQ-04
         name: Color Accessibility
         score: 2
         max: 2
         passed: true
-        comment: Imprint palette is CVD-safe; no red-green as sole signal.
+        comment: Green/lavender/blue are CVD-distinct; no red-green signal
       - id: VQ-05
         name: Layout & Canvas
         score: 4
         max: 4
         passed: true
-        comment: Canvas dimension gate passed; no overflow or clipping.
+        comment: Canvas gate passed (3200x1800); plot fills the canvas, legend at
+          right, no overflow
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
         max: 2
         passed: true
-        comment: Descriptive axis labels with units (mm).
+        comment: Descriptive axis titles with units (mm)
       - id: VQ-07
         name: Palette Compliance
         score: 2
         max: 2
         passed: true
-        comment: 'First series is #009E73, canonical order, correct theme backgrounds
-          in both renders.'
+        comment: 'First series #009E73, canonical Imprint order, correct theme backgrounds
+          and chrome in both renders'
     design_excellence:
-      score: 10
+      score: 8
       max: 20
       items:
       - id: DE-01
         name: Aesthetic Sophistication
         score: 4
         max: 8
-        passed: false
-        comment: White-edge markers are a nice touch, but the intended stat_ellipse
-          sophistication doesn't render, leaving mostly default-level polish.
+        passed: true
+        comment: The style-guide baseline, nothing beyond it
       - id: DE-02
         name: Visual Refinement
-        score: 4
+        score: 2
         max: 6
         passed: true
-        comment: Spines removed via theme_minimal, subtle grid, reasonable whitespace.
+        comment: No spines, subtle grid — the baseline, nothing beyond
       - id: DE-03
         name: Data Storytelling
         score: 2
         max: 6
-        passed: false
-        comment: No effective visual hierarchy beyond color-coding — the ellipse that
-          would have shown cluster confidence bounds is invisible.
+        passed: true
+        comment: Data displayed by species; no hierarchy chosen beyond the Notes
     spec_compliance:
       score: 15
       max: 15
@@ -139,52 +126,53 @@ review:
         score: 5
         max: 5
         passed: true
-        comment: Correct categorical scatter plot.
+        comment: Categorical scatter, no unasked layers
       - id: SC-02
         name: Required Features
         score: 4
         max: 4
         passed: true
-        comment: Distinct per-category colors, legend present, alpha transparency
-          for overlap.
+        comment: Distinct colorblind-safe colors, legend, translucency + outline for
+          overlap (C1-C3 met)
       - id: SC-03
         name: Data Mapping
         score: 3
         max: 3
         passed: true
-        comment: Bill length (x) vs flipper length (y), species as category — correct
-          and complete.
+        comment: Bill length on x, flipper length on y, species by fill; points at
+          their exact values; axes cover all data
       - id: SC-04
         name: Title & Legend
         score: 3
         max: 3
         passed: true
-        comment: Title matches the mandated format; legend labels match species names.
+        comment: Mandated title format; legend 'Species' names every category
     data_quality:
-      score: 14
+      score: 15
       max: 15
       items:
       - id: DQ-01
         name: Feature Coverage
-        score: 5
+        score: 6
         max: 6
         passed: true
-        comment: Covers the core categorical-scatter features; the ellipse addition
-          would have raised this further if visible.
+        comment: Three groups with partial overlap and different spreads show the
+          plot type fully
       - id: DQ-02
         name: Realistic Context
         score: 5
         max: 5
         passed: true
-        comment: Real, neutral penguin biometric dataset.
+        comment: Real palmerpenguins measurements, neutral
       - id: DQ-03
         name: Appropriate Scale
         score: 4
         max: 4
         passed: true
-        comment: Bill length 30-60mm, flipper length 170-230mm — realistic ranges.
+        comment: Bill 32-60 mm, flipper 172-231 mm match the real dataset; no Check
+          values in the spec
     code_quality:
-      score: 9
+      score: 10
       max: 10
       items:
       - id: CQ-01
@@ -192,57 +180,62 @@ review:
         score: 3
         max: 3
         passed: true
-        comment: No functions/classes, linear script.
+        comment: Imports -> tokens -> column constants -> Data -> Plot -> Save, no
+          functions
       - id: CQ-02
         name: Reproducibility
         score: 2
         max: 2
         passed: true
-        comment: set.seed(42) present.
+        comment: Deterministic real dataset
       - id: CQ-03
         name: Clean Imports
         score: 2
         max: 2
         passed: true
-        comment: All four imported packages are used.
+        comment: ggplot2, dplyr, ragg, palmerpenguins all used
       - id: CQ-04
         name: Code Elegance
-        score: 1
+        score: 2
         max: 2
-        passed: false
-        comment: stat_ellipse layer adds complexity with no visible render payoff.
+        passed: true
+        comment: Appropriate complexity, no dead layers
       - id: CQ-05
         name: Output & API
         score: 1
         max: 1
         passed: true
-        comment: Saves plot-{THEME}.png via ragg::agg_png, current ggplot2 API.
+        comment: ggsave plot-{THEME}.png with ragg::agg_png
     library_mastery:
-      score: 6
+      score: 4
       max: 10
       items:
       - id: LM-01
         name: Idiomatic Usage
-        score: 4
+        score: 3
         max: 5
         passed: true
-        comment: Idiomatic aes mapping, scale_manual, theme system, shape=21 fill/color
-          split.
+        comment: Idiomatic aes/.data mapping, scale_fill_manual, theme(); the library
+          prompt's patterns, nothing beyond
       - id: LM-02
         name: Distinctive Features
-        score: 2
+        score: 1
         max: 5
-        passed: false
-        comment: stat_ellipse was a good attempt at a distinctive ggplot2 feature
-          but isn't visibly delivering.
+        passed: true
+        comment: Nothing beyond what the library prompt mandates
   verdict: APPROVED
+  model: claude-opus-5-5
+  criteria_version: qc-bcd07be6ed.aqr-60cf7fd770.sg-461c4c05fa.lib-9011b9f6bb
+  rendered_at: '2026-12-06T22:35:05Z'
 impl_tags:
-  dependencies: []
-  techniques:
-  - confidence-ellipse
+  dependencies:
+  - palmerpenguins
+  - ragg
+  techniques: []
   patterns:
   - dataset-loading
   dataprep: []
   styling:
-  - edge-highlighting
   - alpha-blending
+  - edge-highlighting
+  - grid-styling
