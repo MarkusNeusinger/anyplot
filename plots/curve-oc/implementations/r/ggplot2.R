@@ -1,7 +1,7 @@
 #' anyplot.ai
 #' curve-oc: Operating Characteristic (OC) Curve
 #' Library: ggplot2 4.0.3 | R 4.6.1
-#' Quality: 85/100 | Updated: 2026-12-06
+#' Quality: 86/100 | Updated: 2026-12-06
 
 library(ggplot2)
 library(scales)
@@ -104,16 +104,17 @@ p <- ggplot(df, aes(x = .data[[FRACTION_DEFECTIVE]], y = .data[[PROBABILITY_ACCE
     color = IMPRINT_PALETTE[5], size = 3.0, fontface = "bold"
   ) +
   # Producer's risk annotation (Pa at AQL)
+  # (alpha = the gap below certain acceptance, placed below the point in the empty tinted zone)
   annotate("text",
-    x = AQL - 0.002, y = pa_aql + 0.05,
-    label = sprintf("Pa = %.0f%%", pa_aql * 100),
-    hjust = 1, color = INK_SOFT, size = 3.2
+    x = 0.0008, y = pa_aql - 0.22,
+    label = sprintf("Producer's\nrisk α = %.0f%%", (1 - pa_aql) * 100),
+    hjust = 0, vjust = 1, lineheight = 0.95, color = INK_SOFT, size = 2.7
   ) +
-  # Consumer's risk annotation (Pa at LTPD)
+  # Consumer's risk annotation (beta = Pa at LTPD)
   annotate("text",
-    x = LTPD - 0.001, y = pa_ltpd + 0.05,
-    label = sprintf("Pa = %.0f%%", pa_ltpd * 100),
-    hjust = 1, color = INK_SOFT, size = 3.2
+    x = LTPD + 0.002, y = pa_ltpd + 0.36,
+    label = sprintf("Consumer's risk β = %.0f%%\n(dot on the n=100 curve)", pa_ltpd * 100),
+    hjust = 0, lineheight = 0.95, color = INK_SOFT, size = 2.9
   ) +
   scale_color_manual(values = IMPRINT_PALETTE) +
   scale_x_continuous(
