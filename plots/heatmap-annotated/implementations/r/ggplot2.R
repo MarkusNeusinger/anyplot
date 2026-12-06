@@ -51,6 +51,10 @@ p <- ggplot(df, aes(x = .data[[COLUMN_METRIC]], y = .data[[ROW_METRIC]],
     midpoint = 0, limits = c(-1, 1), name = CORRELATION
   ) +
   scale_color_identity() +
+  guides(fill = guide_colorbar(
+    position = "bottom", title.position = "top", title.hjust = 0.5,
+    theme = theme(legend.key.width = unit(3, "in"), legend.key.height = unit(0.2, "in"))
+  )) +
   coord_fixed() +
   scale_x_discrete(position = "top") +
   labs(
@@ -65,12 +69,12 @@ p <- ggplot(df, aes(x = .data[[COLUMN_METRIC]], y = .data[[ROW_METRIC]],
     axis.text.x       = element_text(color = INK_SOFT, size = 8, angle = 30, hjust = 0, vjust = 0),
     axis.text.y       = element_text(color = INK_SOFT, size = 8),
     axis.title        = element_text(color = INK, size = 10),
-    plot.title        = element_text(color = INK, size = 10, hjust = 0.5),
+    plot.title        = element_text(color = INK, size = 8.5, hjust = 0.5),
     legend.background = element_rect(fill = PAGE_BG, color = NA),
     legend.text       = element_text(color = INK_SOFT, size = 8),
+    legend.position   = "bottom",
     legend.title      = element_text(color = INK, size = 10),
-    legend.position   = "right",
-    plot.margin       = margin(10, 10, 10, 10)
+    plot.margin       = margin(8, 8, 8, 8)
   )
 
 # --- Save -------------------------------------------------------------------
