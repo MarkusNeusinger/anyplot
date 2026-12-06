@@ -1,7 +1,7 @@
 #' anyplot.ai
 #' climograph-walter-lieth: Walter-Lieth Climate Diagram
 #' Library: ggplot2 4.0.3 | R 4.6.1
-#' Quality: 84/100 | Updated: 2026-12-06
+#' Quality: pending | Updated: 2026-12-06
 
 library(ggplot2)
 library(ragg)
@@ -146,6 +146,11 @@ frost_df <- if (length(frost_months) > 0) {
   NULL
 }
 
+# Legend keys for the fills (humid = hatched blue, arid = dotted red, frost = cyan block)
+KEY_HUMID <- "Humid period (hatched)"
+KEY_ARID  <- "Arid period (dotted)"
+KEY_FROST <- "Frost month (mean < 0 °C)"
+
 # Plot title — mandatory anyplot format with descriptive station prefix
 plot_title <- paste0(
   station_name, " · climograph-walter-lieth · r · ggplot2 · anyplot.ai"
@@ -163,8 +168,8 @@ p <- ggplot() +
   # Humid background tint (blue, very light) under the hatching
   geom_ribbon(
     data = fill_df,
-    aes(x = x, ymin = temp, ymax = humid_ymax),
-    fill = COLOR_PRECIP, alpha = 0.10, inherit.aes = FALSE
+    aes(x = x, ymin = temp, ymax = humid_ymax, fill = KEY_HUMID),
+    alpha = 0.10, inherit.aes = FALSE
   ) +
   # Diagonal hatching lines for humid period (blue/hatched per Walter-Lieth convention)
   (if (!is.null(hatch_seg_df) && nrow(hatch_seg_df) > 0)
@@ -177,8 +182,8 @@ p <- ggplot() +
   # Arid background tint (red, very light) under the stipple dots
   geom_ribbon(
     data = fill_df,
-    aes(x = x, ymin = arid_ymin, ymax = temp),
-    fill = COLOR_TEMP, alpha = 0.10, inherit.aes = FALSE
+    aes(x = x, ymin = arid_ymin, ymax = temp, fill = KEY_ARID),
+    alpha = 0.10, inherit.aes = FALSE
   ) +
   # Stipple dots for arid period (red/dotted per Walter-Lieth convention)
   (if (nrow(arid_dots) > 0)
@@ -192,9 +197,9 @@ p <- ggplot() +
   (if (!is.null(frost_df))
     geom_rect(
       data = frost_df,
-      aes(xmin = xmin, xmax = xmax),
+      aes(xmin = xmin, xmax = xmax, fill = KEY_FROST),
       ymin = y_lo, ymax = 0,
-      fill = COLOR_FROST, alpha = 0.40, inherit.aes = FALSE
+      alpha = 0.40, inherit.aes = FALSE
     )
   else NULL) +
   # Frost threshold reference line
@@ -228,7 +233,13 @@ p <- ggplot() +
       breaks = seq(0, y_hi * PRECIP_PER_DEG, by = 20)
     )
   ) +
+  scale_fill_manual(
+    values = setNames(c(COLOR_PRECIP, COLOR_TEMP, COLOR_FROST), c(KEY_HUMID, KEY_ARID, KEY_FROST)),
+    breaks = c(KEY_HUMID, KEY_ARID, KEY_FROST),
+    guide  = guide_legend(override.aes = list(alpha = 0.5))
+  ) +
   labs(
+    fill     = NULL,
     title    = plot_title,
     subtitle = plot_subtitle,
     x        = NULL
@@ -247,6 +258,10 @@ p <- ggplot() +
     axis.text.y.right  = element_text(color = INK_SOFT, size = 8),
     axis.text.x        = element_text(color = INK_SOFT, size = 8),
     axis.line          = element_blank(),
+    legend.position    = "bottom",
+    legend.background  = element_rect(fill = PAGE_BG, color = NA),
+    legend.key         = element_rect(fill = PAGE_BG, color = NA),
+    legend.text        = element_text(color = INK_SOFT, size = 8),
     plot.title         = element_text(color = INK, size = title_fontsize, face = "bold"),
     plot.subtitle      = element_text(color = INK_SOFT, size = 9,
                                       margin = margin(t = 2, b = 6)),
