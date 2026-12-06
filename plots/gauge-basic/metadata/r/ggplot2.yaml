@@ -2,9 +2,9 @@ library: ggplot2
 language: r
 specification_id: gauge-basic
 created: '2026-06-30T21:39:58Z'
-updated: '2026-12-06T19:23:59Z'
+updated: '2026-12-06T19:30:28Z'
 generated_by: claude-sonnet
-workflow_run: 47690382385
+workflow_run: 47691308825
 issue: 857
 language_version: 4.6.1
 library_version: 4.0.3
@@ -12,39 +12,35 @@ preview_url_light: https://storage.googleapis.com/anyplot-images/plots/gauge-bas
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/gauge-basic/r/ggplot2/plot-dark.png
 preview_html_light: null
 preview_html_dark: null
-quality_score: 85
+quality_score: 84
 review:
   strengths:
-  - Zones are geom_polygon layers with fill mapped to a zone factor and colored through
-    scale_fill_manual, built from the boundary vector so any number of thresholds
-    works
+  - Zones are geom_polygon layers with fill mapped to a zone factor through scale_fill_manual,
+    built from the boundary vector so any number of thresholds works
   - Semantic red/amber/green zones (Imprint matte red, the amber anchor, brand green)
-    change exactly at 30 and 70
+    change exactly at 30 and 70, at full opacity so the hexes match in both themes
   - 'Theme tokens reach every element: needle, pivot, value and title in INK, ticks
     and subtitle in INK_SOFT, separators in PAGE_BG'
-  - Needle ends at the pivot, leaving the large 72% value label fully clear
+  - Needle ends at the pivot, leaving the large bold 72% value label fully clear below
+    the dial
   weaknesses:
-  - 'VQ-07 (both): the zone fills are drawn at alpha = 0.88, so they blend with the
-    page and the red renders about #B54848 on light but about #9A2E2E on dark (amber
-    and green shift likewise) → full-opacity fills so the Imprint hexes are identical
-    in both themes. Likely cause: geom_polygon(alpha = 0.88).'
   - 'Suggestion: the 0 and 100 end labels could sit level with the arc ends rather
     than beside the outer tick, so they read as part of the dial.'
   image_description: |-
     Light render (plot-light.png):
       Background: warm off-white #FAF8F1, correct.
-      Chrome: title 'gauge-basic · r · ggplot2 · anyplot.ai' dark ink centered on top; tick labels 0-100 every 20 in INK_SOFT outside the ring; subtitle 'Quarterly Sales Attainment' in INK_SOFT; all readable.
-      Data: semi-circular ring with red 0-30, amber 30-70, green 70-100 zones (fills slightly translucent), page-colored separators; dark needle from the pivot to 72; large bold '72%' centered below the dial, clear of the needle.
+      Chrome: title 'gauge-basic · r · ggplot2 · anyplot.ai' in dark ink centered on top; tick labels 0-100 every 20 in INK_SOFT outside the ring; subtitle 'Quarterly Sales Attainment' in INK_SOFT; all readable.
+      Data: semi-circular ring with full-opacity matte red 0-30, amber 30-70 and brand green #009E73 70-100, page-colored separators at 30 and 70, faint ring outlines; dark needle from the pivot to 72; large bold '72%' centered below the dial.
       Legibility verdict: PASS
 
     Dark render (plot-dark.png):
       Background: warm near-black #1A1A17, correct.
       Chrome: title in light ink, ticks and subtitle in light grey INK_SOFT; no dark-on-dark text.
-      Data: same zone hexes, but the alpha = 0.88 blend makes them render darker (red about #9A2E2E vs #B54848 on light); needle, pivot and '72%' flip to light ink and read clearly; brand green visible.
+      Data: zone colors identical to the light render (red, amber, green at full opacity); separators flip to the dark page color; needle, pivot and '72%' flip to light ink and read clearly; brand green visible.
       Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
-      score: 29
+      score: 30
       max: 30
       items:
       - id: VQ-01
@@ -52,8 +48,8 @@ review:
         score: 8
         max: 8
         passed: true
-        comment: Title 12 pt, tick labels and subtitle well above the 8 pt reference,
-          value label very large; all text readable in both themes
+        comment: Title 12 pt, tick labels and subtitle at size 4.4 (about 12.5 pt),
+          value label 17 mm bold; all text readable in both themes
       - id: VQ-02
         name: No Overlap
         score: 6
@@ -66,15 +62,15 @@ review:
         score: 6
         max: 6
         passed: true
-        comment: Zones, needle, pivot, ticks all clearly visible in both themes; needle
-          flips to light ink on dark
+        comment: Zones, needle, pivot and ticks clearly visible in both themes; needle
+          and pivot flip to light ink on dark
       - id: VQ-04
         name: Color Accessibility
         score: 2
         max: 2
         passed: true
-        comment: 'Red and green are never the sole signal: the needle position and
-          the large value label carry the reading'
+        comment: 'Red and green are never the sole signal: needle position and the
+          large value label carry the reading'
       - id: VQ-05
         name: Layout & Canvas
         score: 4
@@ -87,16 +83,17 @@ review:
         score: 2
         max: 2
         passed: true
-        comment: Ends 0 and 100 labeled, ticks every 20, subtitle names the KPI
+        comment: Ends 0 and 100 labeled, ticks every 20; subtitle names the KPI
       - id: VQ-07
         name: Palette Compliance
-        score: 1
+        score: 2
         max: 2
-        passed: false
-        comment: Zone fills drawn at alpha = 0.88, so the red, amber and green blend
-          with the page and render as different shades on light and dark (defect line)
+        passed: true
+        comment: 'Zones in full-opacity matte red #AE3030, amber anchor #DDCC77 and
+          brand green #009E73 (traffic-light semantic exception); hexes identical
+          in both renders; backgrounds correct'
     design_excellence:
-      score: 11
+      score: 10
       max: 20
       items:
       - id: DE-01
@@ -104,22 +101,22 @@ review:
         score: 5
         max: 8
         passed: false
-        comment: 'Clear typographic hierarchy: bold 17 mm value, INK_SOFT subtitle
-          and ticks, compact title'
+        comment: 'Deliberate typographic hierarchy beyond the baseline: bold 17 mm
+          value, INK_SOFT ticks and subtitle subordinate to it, compact 12 pt title'
       - id: DE-02
         name: Visual Refinement
         score: 3
         max: 6
         passed: false
-        comment: Page-colored zone separators and faint inner/outer ring outlines;
-          ticks placed outside the ring
+        comment: Page-colored separators cut the zones cleanly and faint INK_SOFT
+          ring outlines finish the arc; ticks set just outside the ring
       - id: DE-03
         name: Data Storytelling
-        score: 3
+        score: 2
         max: 6
         passed: false
-        comment: Value plus a KPI subtitle under it makes the reading self-contained
-          without extra layers
+        comment: 'Default: the value and its KPI subtitle read the gauge; no hierarchy
+          chosen beyond what the Notes ask'
     spec_compliance:
       score: 15
       max: 15
@@ -129,28 +126,30 @@ review:
         score: 5
         max: 5
         passed: true
-        comment: Semi-circular gauge with needle; no unasked layers
+        comment: Semi-circular gauge with a needle; no unasked layers on this -basic
+          spec
       - id: SC-02
         name: Required Features
         score: 4
         max: 4
         passed: true
-        comment: 'C1-C5 met: even scale with ends labeled, needle at 72, zones at
-          30/70 red/amber/green, value centered below'
+        comment: 'Notes and C1-C5 met: even scale 0-100 with both ends labeled, needle
+          at 72, zones change at 30 and 70 red/amber/green, value centered below the
+          dial'
       - id: SC-03
         name: Data Mapping
         score: 3
         max: 3
         passed: true
-        comment: Needle angle and zone boundaries computed from the values; needle
-          sits at 72
+        comment: Needle angle and zone boundaries computed from the values through
+          val_to_angle(); needle sits at 72
       - id: SC-04
         name: Title & Legend
         score: 3
         max: 3
         passed: true
-        comment: Title matches the mandated format; no legend needed (zones conventional,
-          no series)
+        comment: Title matches the mandated format; N/A for a legend (single value,
+          conventional zones)
     data_quality:
       score: 15
       max: 15
@@ -160,21 +159,22 @@ review:
         score: 6
         max: 6
         passed: true
-        comment: All three zones, needle in the good zone just past a threshold, value
-          label
+        comment: All three zones shown, needle in the good zone just past a threshold,
+          prominent value label
       - id: DQ-02
         name: Realistic Context
         score: 5
         max: 5
         passed: true
-        comment: Quarterly sales attainment, neutral business KPI
+        comment: Quarterly sales attainment, a neutral business KPI
       - id: DQ-03
         name: Appropriate Scale
         score: 4
         max: 4
         passed: true
         comment: 0-100 % with thresholds 30/70 and value 72 as in the spec example;
-          checked on the render
+          checked on the render (needle between the 60 and 80 ticks, just past the
+          70 boundary)
     code_quality:
       score: 10
       max: 10
@@ -184,7 +184,8 @@ review:
         score: 3
         max: 3
         passed: true
-        comment: Top to bottom; two short math helpers above their first use
+        comment: Top to bottom; two short math helpers (val_to_angle, annular_sector)
+          above their first use
       - id: CQ-02
         name: Reproducibility
         score: 2
@@ -208,35 +209,38 @@ review:
         score: 1
         max: 1
         passed: true
-        comment: ggsave plot-{THEME}.png with ragg::agg_png
+        comment: ggsave to plot-{THEME}.png with ragg::agg_png
     library_mastery:
-      score: 5
+      score: 4
       max: 10
       items:
       - id: LM-01
         name: Idiomatic Usage
-        score: 4
+        score: 3
         max: 5
         passed: false
-        comment: Zone fill mapped to a factor with scale_fill_manual, coord_fixed
-          for a true circle, theme_void, layered geoms
+        comment: 'Default: layered geoms with zone fill mapped to a factor through
+          scale_fill_manual, coord_fixed, theme_void; the arc geometry itself is hand-built
+          polygons'
       - id: LM-02
         name: Distinctive Features
         score: 1
         max: 5
         passed: false
-        comment: Nothing beyond what the library prompt mandates
+        comment: 'Default: nothing beyond what the library prompt mandates'
   verdict: APPROVED
   model: claude-opus-5-5
   criteria_version: qc-bcd07be6ed.aqr-60cf7fd770.sg-461c4c05fa.lib-9011b9f6bb
-  rendered_at: '2026-12-06T19:20:52Z'
+  rendered_at: '2026-12-06T19:27:40Z'
 impl_tags:
   dependencies: []
   techniques:
   - annotations
   - layer-composition
   - manual-ticks
-  patterns: []
+  patterns:
+  - data-generation
   dataprep: []
   styling:
   - minimal-chrome
+  - publication-ready
