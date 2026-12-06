@@ -2,123 +2,128 @@ library: ggplot2
 language: r
 specification_id: piano-roll-midi
 created: '2026-06-03T03:44:41Z'
-updated: '2026-06-03T04:01:51Z'
+updated: '2026-12-06T22:04:30Z'
 generated_by: claude-sonnet
-workflow_run: 26862063235
+workflow_run: 47706936073
 issue: 4565
-language_version: 4.4.1
-library_version: 3.5.1
+language_version: 4.6.1
+library_version: 4.0.3
 preview_url_light: https://storage.googleapis.com/anyplot-images/plots/piano-roll-midi/r/ggplot2/plot-light.png
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/piano-roll-midi/r/ggplot2/plot-dark.png
 preview_html_light: null
 preview_html_dark: null
-quality_score: 89
+quality_score: 87
 review:
   strengths:
-  - 'Perfect spec compliance: all four required features (note names, black/white
-    key rows, beat+measure grid differentiation, velocity colormap) correctly implemented'
-  - Musically authentic data with realistic C-major progression, proper MIDI note
-    numbers, and convincing dynamic arc (mf→ff climax→p resolution)
-  - 'Effective storytelling: climax highlight overlay + ff annotation create a clear
-    narrative focal point'
-  - Correct Imprint sequential palette (green→blue) for continuous velocity data;
-    full theme-adaptive chrome with no dark-on-dark or light-on-light failures
+  - Velocity uses the Imprint sequential marks ramp with the theme's own stops (scale_fill_gradientn
+    with values), and the color bar's pp/p/mf/f/ff labels say which end is soft and
+    which is loud
+  - 'Piano keyboard row shading reads clearly in both themes (light #EBE7DC/#C8C2AE,
+    dark #2B2B27/#121210), staying behind the notes'
+  - Beat lines and visibly stronger measure lines drawn behind the notes; notes sit
+    at their exact onset and duration (0.45 and 0.85 beats), not snapped to the grid
+  - Pitch axis labeled with note names on white-key rows and fitted to the data with
+    a one-semitone margin
+  - Musically plausible 8-measure C-F-Am-G piece with a computed dynamic arc; the
+    loudest measure is found from the data and marked with a translucent band and
+    an ff label
+  - Flat Imports -> Data -> Plot -> Save script with column-name constants and .data[[...]]
+    mappings
   weaknesses:
-  - 'Piano keyboard row contrast is low in both themes (light: #EBE7DC vs #D3CDB8;
-    dark: #222220 vs #1D1D1B) — spec asks for white and dark alternation but rows
-    look nearly identical; increase contrast (e.g., light theme KEY_BLACK → #C8C2AE)
-    for better piano keyboard readability'
-  - ff annotation at size=2.5 (~7pt on 3200×1800 canvas) is small — bump to size=3.5–4
-    for better catalog-scale visibility
-  - Beat subdivision lines (alpha=0.35, linewidth=0.12) may be imperceptible on some
-    displays — raise alpha to 0.5 or linewidth to 0.18
+  - 'Suggestion: the B2/C3 and E3/F3 style label pairs on adjacent white-key rows
+    sit close together; labeling only C rows plus a minor tick per white key would
+    give the axis more air.'
+  - 'Suggestion: the light render''s low-velocity end of the data (teal) and the mid
+    range (blue) are close in hue; a velocity range reaching into p would show more
+    of the ramp.'
   image_description: |-
     Light render (plot-light.png):
-      Background: Warm off-white #FAF8F1 — correct light surface.
-      Chrome: Title "piano-roll-midi · r · ggplot2 · anyplot.ai" in bold dark ink, clearly readable. Y-axis label "Pitch" and X-axis label "Measure" in dark ink at 10pt. Tick labels (note names C3–G5 on Y; m1–m9 on X) in INK_SOFT at 8pt — all readable. Legend "Velocity" title and pp/p/mf/f/ff labels visible.
-      Data: MIDI note rectangles colored on Imprint sequential (green #009E73 for low velocity → blue #4467A3 for high velocity). Alternating beige row shading (white keys #EBE7DC, black keys #D3CDB8 — subtle contrast). Beat lines faint (alpha=0.35), measure boundaries darker. Climax overlay (m6) in translucent blue. "ff" annotation at peak.
-      Legibility verdict: PASS — all text readable, no light-on-light issues.
+      Background: warm off-white #FAF8F1 page; panel rows alternate #EBE7DC (white keys) and the clearly darker #C8C2AE (black keys).
+      Chrome: bold title "piano-roll-midi · r · ggplot2 · anyplot.ai" in dark ink, axis titles "Pitch" and "Measure", note-name ticks B2..G5 and measure ticks m1..m8 in INK_SOFT; elevated legend box "Velocity" with pp/p/mf/f/ff labels; bold-italic "ff" label at the top of m6. All readable.
+      Data: 96 note rectangles on the theme's imprint_seq marks ramp (#009E73 -> #024582 -> #351E45): bass notes teal-blue, melody shifting to deep violet at the m6 climax; thin beat lines and stronger measure lines behind the notes; translucent band over m6.
+      Legibility verdict: PASS
 
     Dark render (plot-dark.png):
-      Background: Warm near-black #1A1A17 — correct dark surface.
-      Chrome: Title and axis labels render in light ink (#F0EFE8), tick labels in #B8B7B0 — fully readable against dark background. Legend text readable. No dark-on-dark failures detected.
-      Data: MIDI note colors IDENTICAL to light render — Imprint sequential green→blue unchanged. Row alternation visible but very subtle in dark theme (#222220 vs #1D1D1B). "ff" annotation legible in dark context.
-      Legibility verdict: PASS — all text readable in dark theme, no dark-on-dark issues.
+      Background: warm near-black #1A1A17 page; rows alternate #2B2B27 (white keys) and #121210 (black keys), clearly distinguishable.
+      Chrome: title, axis titles, ticks and legend text in light ink (#F0EFE8 / #B8B7B0); no dark-on-dark text. "ff" label in light ink.
+      Data: notes on the dark marks ramp (#6F7E20 -> #009E73 -> #CDD9FF): teal bass, pale-blue climax notes, all distinct from both row shades; the continuous ramp uses its dark stops as required. Beat and measure lines visible.
+      Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
-      score: 28
+      score: 30
       max: 30
       items:
       - id: VQ-01
         name: Text Legibility
-        score: 7
+        score: 8
         max: 8
         passed: true
-        comment: All text at correct style-guide sizes; ff annotation at size=2.5
-          (~7pt) is slightly small for canvas
+        comment: Title 12 pt, axis titles 10 pt, ticks and legend 8 pt, ff label about
+          11 pt; all readable in both themes
       - id: VQ-02
         name: No Overlap
         score: 6
         max: 6
         passed: true
-        comment: No text or element collisions
+        comment: No text collisions; ff label sits above the G5 note
       - id: VQ-03
         name: Element Visibility
-        score: 5
+        score: 6
         max: 6
         passed: true
-        comment: Note rectangles clearly visible; beat lines intentionally faint (alpha=0.35)
-          may be imperceptible
+        comment: Note rectangles, beat and measure lines and color bar visible in
+          both themes
       - id: VQ-04
         name: Color Accessibility
         score: 2
         max: 2
         passed: true
-        comment: Imprint sequential (green→blue) is CVD-safe
+        comment: Ramp varies in lightness and hue; no red-green signal
       - id: VQ-05
         name: Layout & Canvas
         score: 4
         max: 4
         passed: true
-        comment: 3200x1800 canvas confirmed, generous margins, legend well-placed
+        comment: Panel fills the 3200x1800 canvas with balanced margins; nothing cut
+          off
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
         max: 2
         passed: true
-        comment: Pitch with note names, Measure with m1-m9, correct title format
+        comment: Pitch (note names) and Measure (m1..m8); descriptive
       - id: VQ-07
         name: Palette Compliance
         score: 2
         max: 2
         passed: true
-        comment: imprint_seq (green→blue) for velocity; correct backgrounds; identical
-          data colors across themes
+        comment: imprint_seq marks stops per theme via scale_fill_gradientn values;
+          correct page backgrounds
     design_excellence:
-      score: 14
+      score: 12
       max: 20
       items:
       - id: DE-01
         name: Aesthetic Sophistication
-        score: 6
+        score: 5
         max: 8
         passed: true
-        comment: Domain-specific piano key row shading, dynamic labels on colorbar,
-          climax highlight overlay show clear design intent
+        comment: Dynamic markings pp..ff as color bar labels and a bold-italic ff
+          marking give the chart a musical typographic voice beyond the baseline
       - id: DE-02
         name: Visual Refinement
-        score: 4
+        score: 3
         max: 6
         passed: true
-        comment: Custom beat/measure lines replace default grid; elevated legend;
-          piano row alternation — but row contrast is subtle
+        comment: Thin page-colored note outlines separate repeated notes; elevated
+          legend panel and panel border chosen for this chart
       - id: DE-03
         name: Data Storytelling
         score: 4
         max: 6
         passed: true
-        comment: Velocity arc narrated by color; climax highlight and ff annotation
-          create clear focal point
+        comment: 'Loudest measure computed from the data and marked with a translucent
+          band and a dynamic label: a focal point the Notes do not prescribe'
     spec_compliance:
       score: 15
       max: 15
@@ -134,20 +139,22 @@ review:
         score: 4
         max: 4
         passed: true
-        comment: Note names on Y-axis, black/white key rows, beat+measure grid differentiation,
-          sequential velocity colormap
+        comment: Note names, key-pattern rows distinguishable in both themes, beat/measure
+          line hierarchy, sequential velocity scale with soft/loud ends named; all
+          C1-C5 met
       - id: SC-03
         name: Data Mapping
         score: 3
         max: 3
         passed: true
-        comment: X=time, Y=pitch, fill=velocity — all correct
+        comment: Notes at exact onset and duration; pitch range fitted with a 1-semitone
+          margin
       - id: SC-04
         name: Title & Legend
         score: 3
         max: 3
         passed: true
-        comment: Correct title format; velocity colorbar with pp/p/mf/f/ff labels
+        comment: Mandated title; Velocity color bar with dynamics labels
     data_quality:
       score: 15
       max: 15
@@ -157,21 +164,21 @@ review:
         score: 6
         max: 6
         passed: true
-        comment: Onset, duration, pitch, velocity; right-hand melody + left-hand bass;
-          full dynamic arc
+        comment: Melody and bass, chords of short and long notes, rests, full dynamic
+          arc
       - id: DQ-02
         name: Realistic Context
         score: 5
         max: 5
         passed: true
-        comment: Authentic C-major piano piece; C-F-Am-G progression; realistic MIDI
-          velocity progression
+        comment: Plausible C-major piano piece with C-F-Am-G progression
       - id: DQ-03
         name: Appropriate Scale
         score: 4
         max: 4
         passed: true
-        comment: 96 notes in 20-200 range; pitch C3-G5 appropriate; velocity 30-127
+        comment: 96 notes over 8 measures, pitches C3-G5, velocities 30-127 in MIDI
+          range
     code_quality:
       score: 10
       max: 10
@@ -181,33 +188,33 @@ review:
         score: 3
         max: 3
         passed: true
-        comment: Flat script, no functions or classes
+        comment: Flat script, no functions
       - id: CQ-02
         name: Reproducibility
         score: 2
         max: 2
         passed: true
-        comment: set.seed(42) present
+        comment: set.seed(42)
       - id: CQ-03
         name: Clean Imports
         score: 2
         max: 2
         passed: true
-        comment: Only ggplot2 and ragg imported, both used
+        comment: ggplot2 and ragg both used; tibble called by namespace
       - id: CQ-04
         name: Code Elegance
         score: 2
         max: 2
         passed: true
-        comment: Clean layered grammar, no fake interactivity
+        comment: Appropriate complexity
       - id: CQ-05
         name: Output & API
         score: 1
         max: 1
         passed: true
-        comment: Saves as plot-{THEME}.png via ragg::agg_png at 3200x1800
+        comment: Saves plot-{THEME}.png via ragg
     library_mastery:
-      score: 7
+      score: 5
       max: 10
       items:
       - id: LM-01
@@ -215,22 +222,25 @@ review:
         score: 4
         max: 5
         passed: true
-        comment: Multiple geom layers, scale_fill_gradient, guide_colorbar, expansion()
-          — idiomatic ggplot2 grammar
+        comment: 'Layered geom_rect, scale_fill_gradientn with stop values, expansion(),
+          .data[[...]] pronoun: idiomatic ggplot2'
       - id: LM-02
         name: Distinctive Features
-        score: 3
+        score: 1
         max: 5
         passed: true
-        comment: Good layered composition but no especially distinctive ggplot2 features
-          beyond standard geoms
+        comment: Standard geoms only; nothing distinctive beyond what the prompt mandates
   verdict: APPROVED
+  model: claude-opus-5-5
+  criteria_version: qc-bcd07be6ed.aqr-60cf7fd770.sg-461c4c05fa.lib-9011b9f6bb
+  rendered_at: '2026-12-06T22:01:00Z'
 impl_tags:
   dependencies: []
   techniques:
   - colorbar
   - annotations
   - layer-composition
+  - manual-ticks
   patterns:
   - data-generation
   dataprep: []
@@ -238,3 +248,4 @@ impl_tags:
   - custom-colormap
   - alpha-blending
   - edge-highlighting
+  - grid-styling
