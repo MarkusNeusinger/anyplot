@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import functools
 import json
+import os
 import shutil
 import subprocess
 import textwrap
@@ -172,13 +173,24 @@ def _has_r(*packages: str) -> bool:
     if not packages:
         return True
     checks = " && ".join(f'requireNamespace("{pkg}", quietly = TRUE)' for pkg in packages)
-    proc = subprocess.run([rscript, "-e", f"quit(status = if ({checks}) 0L else 1L)"], capture_output=True, timeout=30)
+    # This runs while pytest collects the file: a slow or broken R must skip, not break collection.
+    try:
+        proc = subprocess.run(
+            [rscript, "-e", f"quit(status = if ({checks}) 0L else 1L)"], capture_output=True, timeout=30
+        )
+    except OSError, subprocess.TimeoutExpired:
+        return False
     return proc.returncode == 0
 
 
-needs_rscript = pytest.mark.skipif(not _has_r(), reason="needs Rscript")
-needs_readr = pytest.mark.skipif(not _has_r("readr"), reason="needs Rscript and readr")
-needs_ggplot2 = pytest.mark.skipif(not _has_r("ggplot2", "readr", "ragg"), reason="needs Rscript, ggplot2, readr, ragg")
+# Where a job installs R and its packages, it sets this so a missing piece fails the tests
+# instead of skipping them silently, as ANYPLOT_REQUIRE_LIBRARIES does for the Python libraries.
+R_REQUIRED = os.environ.get("ANYPLOT_REQUIRE_R") == "1"
+needs_rscript = pytest.mark.skipif(not R_REQUIRED and not _has_r(), reason="needs Rscript")
+needs_readr = pytest.mark.skipif(not R_REQUIRED and not _has_r("readr"), reason="needs Rscript and readr")
+needs_ggplot2 = pytest.mark.skipif(
+    not R_REQUIRED and not _has_r("ggplot2", "readr", "ragg"), reason="needs Rscript, ggplot2, readr, ragg"
+)
 
 
 def _catalogue(
@@ -416,11 +428,25 @@ class TestErrorExtraction:
         with_line, found_line = r_error(f"Error in fn() at {script.name}:14:3:\n  bad value\nCalls: fn\n", script)
         assert found_line == 14 and with_line == f"Error in fn() at {script.name}:14:3: bad value"
 
-        parse_msg, parse_line = r_error("Error: 7:5: unexpected ')'\nExecution halted\n", script)
-        assert parse_line == 7 and parse_msg == "Error: 7:5: unexpected ')'"
+        # The two forms Rscript 4.3 prints for a parse error and a stop(): neither carries a line.
+        parse_msg, parse_line = r_error("Error: unexpected '}' in:\n\"y <- (2 +\nz <- }\"\nExecution halted\n", script)
+        assert parse_line is None and parse_msg is not None and parse_msg.startswith("Error: unexpected '}' in:")
+        time_msg, time_line = r_error("Error: 12:30:00 is not a valid time\nExecution halted\n", script)
+        assert (time_msg, time_line) == ("Error: 12:30:00 is not a valid time", None)
 
 
 class TestRecordsSkipsAndSelfcheckWithoutR:
+    def test_r_execution_env_scrubs_runner_variables_and_pins_a_utf8_locale(
+        self, monkeypatch: pytest.MonkeyPatch
+    ) -> None:
+        monkeypatch.setenv("GITHUB_TOKEN", "x")
+        monkeypatch.setenv("ACTIONS_ID_TOKEN_REQUEST_TOKEN", "x")
+        monkeypatch.setenv("LANG", "C")
+        monkeypatch.setenv("LC_ALL", "C")
+        env = r_smoke.r_execution_env("dark")
+        assert "GITHUB_TOKEN" not in env and "ACTIONS_ID_TOKEN_REQUEST_TOKEN" not in env
+        assert (env["LANG"], env["LC_ALL"], env["ANYPLOT_THEME"]) == ("C.UTF-8", "C.UTF-8", "dark")
+
     def test_record_keys_match_python_smoke_run_with_r_metadata(self, tmp_path: Path) -> None:
         impl = _catalogue(tmp_path, BASE_R_PASSING, spec_id="choropleth-basic")
         smoke = run(impl, themes=LIGHT)
@@ -665,6 +691,16 @@ class TestExecutionWithR:
         assert renamed["error"] == "no plot-light.png written"
 
     @needs_readr
+    def test_a_kept_directory_never_passes_on_an_earlier_runs_png(self, tmp_path: Path) -> None:
+        keep = tmp_path / "kept"
+        first = run(_catalogue(tmp_path / "a", BASE_R_PASSING), themes=LIGHT, keep=keep)
+        assert first.status == "pass"
+        lines = [line for line in BASE_R_PASSING.splitlines() if not line.startswith(("grDevices::", "graphics::"))]
+        second = run(_catalogue(tmp_path / "b", "\n".join(lines) + "\n"), themes=LIGHT, keep=keep)
+        assert second.status == "fail"
+        assert _result(second, "renamed")["error"] == "no plot-light.png written"
+
+    @needs_readr
     def test_dark_theme_failure_is_reported_under_both_themes(self, tmp_path: Path) -> None:
         dark_fail = BASE_R_PASSING.replace(
             "grDevices::png(", 'if (THEME == "dark") stop("dark theme broken")\ngrDevices::png('
@@ -701,6 +737,35 @@ class TestExecutionWithR:
         assert (smoke.status, smoke.why, smoke.results, smoke.exit_code()) == ("fail", "sample_failed", [], 1)
         assert smoke.sample is not None and smoke.sample["status"] == "fail"
         assert expected in str(smoke.sample["error"])
+
+    @needs_rscript
+    def test_probe_that_outlives_the_timeout_is_killed_and_reported(self, tmp_path: Path) -> None:
+        source = BASE_R_PASSING.replace("df <- data.frame(", "Sys.sleep(30)\ndf <- data.frame(", 1)
+        smoke = run(_catalogue(tmp_path, source), themes=LIGHT, timeout=2)
+        assert (smoke.status, smoke.why) == ("fail", "sample_failed")
+        assert smoke.sample is not None and "timed out" in str(smoke.sample["error"])
+
+    @needs_readr
+    def test_missing_cells_in_the_sample_round_trip_through_the_probe(self, tmp_path: Path) -> None:
+        source = BASE_R_PASSING.replace('"Clothing", "Home"), each = 4)', '"Clothing", NA), each = 4)').replace(
+            "c(245.5, 312.0,", "c(NA, 312.0,"
+        )
+        assert source != BASE_R_PASSING
+        smoke = run(_catalogue(tmp_path, source), themes=LIGHT)
+        assert smoke.why != "runner_error"
+        assert smoke.sample is not None and smoke.sample["status"] == "pass" and smoke.sample["rows"] == 12
+
+    @needs_readr
+    def test_non_ascii_column_name_passes_when_the_parent_locale_is_c(
+        self, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+    ) -> None:
+        # The run must not depend on the caller's locale: R in the C locale escapes `°` in names.
+        monkeypatch.setenv("LANG", "C")
+        monkeypatch.setenv("LC_ALL", "C")
+        source = BASE_R_PASSING.replace("Sales (thousand USD)", "Temperature (°C)")
+        smoke = run(_catalogue(tmp_path, source), themes=LIGHT)
+        assert (smoke.status, smoke.failed) == ("pass", [])
+        assert smoke.sample is not None and smoke.sample["columns"]["value"] == "Temperature (°C)"
 
     @needs_rscript
     def test_no_perturbations_skips_after_successful_probe(

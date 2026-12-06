@@ -1,11 +1,12 @@
 ### Added
 
 - **A perturbation smoke run for R implementations.**
-  `agents/anyplot/code/profiles/r/smoke.py` probes a ggplot2 implementation's
-  sample `df` in base R, builds the perturbed tables with `core.perturbation`,
-  writes each as canonical `data.csv` for `readr::read_csv` with its `# role:`
-  column constants renamed, and runs `Rscript` across themes with `run`, `pair`,
-  and `selfcheck` matching `core.smoke_run`'s records and exit codes; on the 7
-  catalogue files that pass the static R check locally, 4 pass every binding
-  table and 3 surface real data-coupling defects. It ships as a library and CLI
-  first, before the workflows and regeneration gate wire it in.
+  `agents/anyplot/code/profiles/r/smoke.py` runs an R file's data block once,
+  swaps its sample for the perturbed tables of `core.perturbation` the way the
+  chat hands a table to R (the canonical `data.csv` and the R loader's read),
+  renames the `# role:` column constants, and renders both themes, with the
+  records and exit codes of `core.smoke_run`. Of the 7 catalogue files that pass
+  the static R check, 4 pass and 3 fail on real adaptability defects: a manual
+  colour scale capped at the palette's eight colours, and `max()` without
+  `na.rm` on a column with a missing value. It runs as a library and CLI until
+  the workflows wire it in (#18673).

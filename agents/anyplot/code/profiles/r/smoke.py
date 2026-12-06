@@ -101,12 +101,24 @@ _ANSI_RE = re.compile(r"\x1b\[[0-9;]*[A-Za-z]")
 _ERROR_START = re.compile(r"^Error(?:\s+in\b|\s*:)")
 _ERROR_STOP = re.compile(r"^(?:Backtrace:|Calls:|Execution halted\b|In addition:|Warning messages?:)")
 _FILE_LINE = re.compile(r"(?P<file>[^\s:#\"'()]+)[#:](?P<line>\d+)(?::\d+)?")
-_PARSE_LINE = re.compile(r"^Error[^:\n]*:\s*(?:<[^>]+>:)?(?P<line>\d+):\d+:", re.M)
 
 
 def library_of(path: Path) -> str | None:
     """The R library a catalogue implementation file belongs to (its stem), or None."""
     return path.stem if path.stem in LIBRARIES else None
+
+
+R_LOCALE = "C.UTF-8"
+
+
+def r_execution_env(theme: str) -> dict[str, str]:
+    """`core.smoke_run.execution_env` with a UTF-8 locale, as the chat's R run and the pipeline's runner have.
+
+    Without one, R in the C locale writes a column name such as `Temperature (°C)` with its
+    bytes escaped, the probe's names stop matching the constants, and every table fails for a
+    reason the file does not have.
+    """
+    return {**execution_env(theme), "LANG": R_LOCALE, "LC_ALL": R_LOCALE}
 
 
 def _same_file(name: str, script: Path) -> bool:
@@ -121,14 +133,13 @@ def r_error(stderr: str, script: Path) -> tuple[str | None, int | None]:
     start = starts[0] if starts else None
     scope = "\n".join(lines[: starts[1]]) if len(starts) > 1 else clean
 
+    # Rscript prints no line for a runtime or a parse error unless source references are kept,
+    # so only a `file:line` that names the script itself counts; a bare `Error: 12:30:00 ...`
+    # is message text, not a position.
     line: int | None = None
     for match in _FILE_LINE.finditer(scope):
         if _same_file(match["file"], script):
             line = int(match["line"])
-    if line is None:
-        parse_match = _PARSE_LINE.search(scope)
-        if parse_match is not None:
-            line = int(parse_match["line"])
 
     message: str | None = None
     if start is not None:
@@ -627,7 +638,7 @@ def _probe(source: str, record: Record, library: str, rscript: str, directory: P
     rows_path = (directory / ROWS_FILE).resolve()
     script = directory / f"{library}.R"
     script.write_text(head + _probe_epilogue(classes_path, rows_path), encoding="utf-8")
-    execution = execute([rscript, script.name], directory, execution_env(PROBE_THEME), timeout)
+    execution = execute([rscript, script.name], directory, r_execution_env(PROBE_THEME), timeout)
     if execution.timed_out:
         return _Sample(None, {}, error=f"timed out after {timeout:g} s")
     if execution.returncode != 0 or not classes_path.is_file() or not rows_path.is_file():
@@ -668,7 +679,9 @@ def _execute_task(
     code = smoke_source(source, item, kinds)
     script = directory / f"{library}.R"
     script.write_text(code, encoding="utf-8")
-    execution = execute([rscript, script.name], directory, execution_env(theme), timeout)
+    # A kept directory may hold the PNG of an earlier run, which must not pass for this one.
+    (directory / f"plot-{theme}.png").unlink(missing_ok=True)
+    execution = execute([rscript, script.name], directory, r_execution_env(theme), timeout)
     task.seconds = execution.seconds
     if execution.timed_out:
         task.error = f"timed out after {timeout:g} s"
@@ -752,7 +765,8 @@ def _render_side(
         directory.mkdir(parents=True, exist_ok=True)
         script = directory / f"{library}.R"
         script.write_text(source, encoding="utf-8")
-        execution = execute([rscript, script.name], directory, execution_env(theme), timeout)
+        (directory / f"plot-{theme}.png").unlink(missing_ok=True)
+        execution = execute([rscript, script.name], directory, r_execution_env(theme), timeout)
         seconds = round(execution.seconds, 1)
         png = directory / f"plot-{theme}.png"
         error: str | None = None
