@@ -7,8 +7,6 @@ library(ggplot2)
 library(dplyr)
 library(ragg)
 
-set.seed(42)
-
 # --- Theme tokens -----------------------------------------------------------
 THEME       <- Sys.getenv("ANYPLOT_THEME", "light")
 PAGE_BG     <- if (THEME == "light") "#FAF8F1" else "#1A1A17"
@@ -19,31 +17,32 @@ GRID_COLOR  <- scales::alpha(INK, 0.15)
 IMPRINT_PALETTE <- c("#009E73", "#C475FD", "#4467A3", "#BD8233",
                      "#AE3030", "#2ABCCD", "#954477", "#99B314")
 
-# --- Data --------------------------------------------------------------------
+# Columns: set these to your table's column names
+SCORE  <- "Exam Score"  # role: values
+COHORT <- "Cohort"      # role: group
+
+# Data: replace this block with your own table, for example df <- read.csv("scores.csv", check.names = FALSE)
 # Exam scores for three cohorts sitting the same test, stacked into shared bins
+set.seed(42)
 df <- bind_rows(
-  tibble::tibble(score = rnorm(600, mean = 68, sd = 9),  cohort = "Freshman"),
-  tibble::tibble(score = rnorm(500, mean = 76, sd = 8),  cohort = "Sophomore"),
-  tibble::tibble(score = rnorm(400, mean = 83, sd = 7),  cohort = "Senior")
+  tibble::tibble(!!SCORE := rnorm(600, mean = 68, sd = 9), !!COHORT := "Freshman"),
+  tibble::tibble(!!SCORE := rnorm(500, mean = 76, sd = 8), !!COHORT := "Sophomore"),
+  tibble::tibble(!!SCORE := rnorm(400, mean = 83, sd = 7), !!COHORT := "Senior")
 ) %>%
-  mutate(score = pmin(pmax(score, 0), 100),
-         cohort = factor(cohort, levels = c("Freshman", "Sophomore", "Senior")))
+  mutate(!!SCORE := pmin(pmax(.data[[SCORE]], 0), 100))
 
-cohort_levels <- levels(df$cohort)
-shift_note <- sprintf(
-  "Scores skew higher across cohorts (%s → %s)",
-  cohort_levels[1], cohort_levels[length(cohort_levels)]
-)
+# Plot: reads only df and the constants above
+df <- df %>% mutate(!!COHORT := factor(.data[[COHORT]], levels = unique(.data[[COHORT]])))
+cohort_levels <- levels(df[[COHORT]])
+cohort_means  <- tapply(df[[SCORE]], df[[COHORT]], mean)
 
-# --- Plot ---------------------------------------------------------------------
-p <- ggplot(df, aes(x = score, fill = cohort)) +
+p <- ggplot(df, aes(x = .data[[SCORE]], fill = .data[[COHORT]])) +
   geom_histogram(binwidth = 4, boundary = 0, color = PAGE_BG, linewidth = 0.3) +
-  # Distinctive touch: trace the combined total (stat recomputed across all
-  # cohorts, ignoring the fill grouping) so the "total = combined frequency"
-  # requirement is visible as a shape, not just implied by the stacking.
+  # Trace the combined total (stat recomputed across all cohorts, ignoring the
+  # fill grouping) so "total = combined frequency" shows as a shape.
   stat_bin(
     data        = df,
-    mapping     = aes(x = score, y = after_stat(count)),
+    mapping     = aes(x = .data[[SCORE]], y = after_stat(count)),
     inherit.aes = FALSE,
     binwidth    = 4,
     boundary    = 0,
@@ -52,25 +51,14 @@ p <- ggplot(df, aes(x = score, fill = cohort)) +
     color       = INK,
     linewidth   = 0.5
   ) +
-  annotate(
-    "text",
-    x        = -Inf,
-    y        = Inf,
-    label    = shift_note,
-    hjust    = -0.02,
-    vjust     = 1.6,
-    size     = 2.8,
-    fontface = "italic",
-    color    = INK_SOFT
-  ) +
-  scale_fill_manual(values = IMPRINT_PALETTE[1:3]) +
+  scale_fill_manual(values = IMPRINT_PALETTE) +
   scale_x_continuous(expand = expansion(mult = c(0.01, 0.03))) +
   scale_y_continuous(expand = expansion(mult = c(0, 0.1))) +
   labs(
     title = "Exam Scores by Cohort · histogram-stacked · r · ggplot2 · anyplot.ai",
-    x = "Exam Score",
+    x = SCORE,
     y = "Number of Students",
-    fill = "Cohort"
+    fill = COHORT
   ) +
   theme_minimal(base_size = 8) +
   theme(
@@ -92,6 +80,22 @@ p <- ggplot(df, aes(x = score, fill = cohort)) +
     legend.title         = element_text(color = INK, size = 10),
     plot.margin          = margin(t = 10, r = 22, b = 8, l = 8)
   )
+
+# Callout only when the means rise from the first cohort to the last
+if (cohort_means[[length(cohort_levels)]] > cohort_means[[1]]) {
+  p <- p + annotate(
+    "text",
+    x        = -Inf,
+    y        = Inf,
+    label    = sprintf("Scores skew higher across cohorts (%s \u2192 %s)",
+                       cohort_levels[1], cohort_levels[length(cohort_levels)]),
+    hjust    = -0.02,
+    vjust    = 1.6,
+    size     = 3.4,
+    fontface = "italic",
+    color    = INK_SOFT
+  )
+}
 
 # --- Save ---------------------------------------------------------------------
 ggsave(
