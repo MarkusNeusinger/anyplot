@@ -60,7 +60,6 @@ BEFORE_THE_REVIEW = {
     "/tmp/anyplot-prev-review.md": "the previous review, written with --omit-scores",
     "/tmp/anyplot-prev-weaknesses.json": "its weakness ids, from the same call",
     "/tmp/anyplot-prev-impl${EXT}": "the predecessor's source after sanitize-source",
-    "/tmp/anyplot-prev-impl.py": "the same file, as the adaptability check names it",
     "/tmp/anyplot-change-request.txt": "the change request from the PR body",
     "/tmp/anyplot-canvas-gate.txt": "the canvas gate's message",
     "/tmp/anyplot-draw-route.txt": "the drawing route of both sources: counts and line numbers, no score",
@@ -146,9 +145,11 @@ OUTSIDE_THE_RULE = {
     "/tmp/ai_feedback.md": "the review a repair works from",
     "/tmp/change-requests.json": "the similarity audit's own output, which it writes",
     "/tmp/anyplot-prev-src/{LIBRARY}.py": "the predecessor's source for the generator's smoke run, read by a script",
+    "/tmp/anyplot-prev-src/{LIBRARY}.R": "the same for an R file",
     "/tmp/anyplot-readiness/automation/scripts/readiness_scan.py": (
         "the agent chat's validator copy that the generator and the repair run for their readiness check, never read"
     ),
+    "/tmp/anyplot-r-checks/r-check": "the launcher of the generator's R checks, which it runs, never reads",
 }
 
 

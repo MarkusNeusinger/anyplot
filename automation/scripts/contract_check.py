@@ -130,9 +130,11 @@ plain lines, writes no record and no job summary: one line per broken rule
 with what it found and the prompt's words (for ``data-block``, each part of
 the layout that is missing), ``palette`` marked advisory, and a verdict line.
 ``--regeneration`` is the session's ``IS_REGENERATION``: on a regeneration
-``data-block`` is advisory as well, because a regeneration in R, Julia and
+``data-block`` is advisory as well, because a regeneration in Julia and
 JavaScript keeps its working data code (the owner's decision of
-2026-10-23), so the layout is enforced on first generations only. It exits 0
+2026-10-23), so the layout is enforced on first generations only. An R
+regeneration converts its data code, but the R form check of the generator's
+Step 3c says how, so the line stays advisory there too. It exits 0
 when nothing must be fixed, 1 when something must, and 2 when the file
 cannot be read.
 """

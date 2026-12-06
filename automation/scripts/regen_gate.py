@@ -93,8 +93,7 @@ then the tolerance and the criterion floor apply as to any merge, and the
 merge carries the code ``adapt_form``. The *adapt regression* -- a predecessor that passes
 and a new source that fails -- turns any merge into keep
 (``adapt_regression``). The gate reads Python and R records (``ADAPT_LANGUAGES``; other languages
-read as ``not_python``; impl-review writes R records once the workflows run the R checks, and
-until then an R pair reads ``no_record``) from the files impl-review writes and the render pair
+read as ``not_python``) from the files impl-review writes and the render pair
 impl-generate stages (``--adapt-new``, ``--adapt-prev``, ``--adapt-pair``)
 and never renders; without them the route and the regression are off, so
 every older caller decides as before.

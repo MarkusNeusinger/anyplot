@@ -173,18 +173,21 @@ impl-review.yml
                                    |-- Stored review <-- re-score: [review-writeback] PR --> impl-merge.yml (writeback job)
 ```
 
-#### Adaptability steps (Python, record-only)
+#### Adaptability steps (Python and R, record-only)
 
-Python implementations follow the Data block convention of [Adaptable catalogue code](../concepts/adaptable-code.md). These steps measure it. None of them fails a run, and the reviewer never sees their output:
+Python and R implementations follow the Data block convention of [Adaptable catalogue code](../concepts/adaptable-code.md). These steps measure it. None of them fails a run, and the reviewer never sees their output:
 
 | Workflow | Step | What it does |
 |---|---|---|
+| `impl-generate.yml` | Prepare the R checks | R only. Builds a venv of the `r-checks` dependency group exactly as `uv.lock` pins it, fetches the tree-sitter grammars, and writes the launcher `/tmp/anyplot-r-checks/r-check form\|smoke` from a bare tree of the workflow's ref; the generator's Step 3c runs it. |
 | `impl-generate.yml` | Adaptability smoke run (record-only) | Runs the new source on perturbed tables (`core/smoke_run.py run`). On a regeneration it also renders the predecessor next to the new source in the same runner (`pair`) and runs the smoke run on it. It records the results under `$RUNNER_TEMP/adapt` without gating. |
-| `impl-generate.yml` | Upload to GCS Staging | Clears `staging/{spec}/python/{library}/adapt/` and stages this run's smoke results, pair record, raw pair renders, and the generator's self-check log there. They're never promoted, but like every object in the bucket they're publicly readable. |
-| `impl-repair.yml` | Adaptability smoke run (record-only) | Reruns the smoke run on the repaired file. |
+| `impl-generate.yml` | Adaptability smoke run (R, record-only) | The same for R with `agents/anyplot/code/profiles/r/smoke.py`, in the prepared venv but from a fresh copy of the workflow's ref. |
+| `impl-generate.yml` | Upload to GCS Staging | Clears `staging/{spec}/{language}/{library}/adapt/` and stages this run's smoke results, pair record, raw pair renders, and the generator's self-check log there. They're never promoted, but like every object in the bucket they're publicly readable. |
+| `impl-repair.yml` | Adaptability smoke run (record-only) | Reruns the smoke run on the repaired Python file. R has none here: a gated regeneration never enters repair, and a staged R smoke run of the code before the repair reads as stale. |
 | `impl-repair.yml` | Upload repaired plot to GCS staging | Replaces `adapt/new-smoke.json` and `adapt/readiness.json`, or removes the stale one when the repair run wrote none. |
 | `impl-review.yml` | Set up Python | Pins the job's `python3` to `.python-version`, which the regen tools and the checker mirror need to parse PEP 758 `except A, B:`. |
-| `impl-review.yml` | Adaptability check (record-only) | Runs the workflow-ref checker mirror on the PR's Python file and, on a regeneration, on its predecessor. It combines each with the staged smoke run into `/tmp/anyplot-adapt-new.json` and `/tmp/anyplot-adapt-prev.json`, asks the gate whether the adapt route holds (`regen_gate.py adapt-route`), and skips the review only when the route holds and the owner's `ADAPT_REVIEW_FREE` switch is on. |
+| `impl-review.yml` | Prepare the R form check | R only. A venv with only the two tree-sitter packages at the versions `uv.lock` pins, the grammars, and a bare tree of the workflow's ref; without it an R record reads `error` and the route stays closed. |
+| `impl-review.yml` | Adaptability check (record-only) | Runs the workflow-ref checker mirror on the PR's Python file, or the R form check on its R file, and, on a regeneration, on its predecessor. It combines each with the staged smoke run into `/tmp/anyplot-adapt-new.json` and `/tmp/anyplot-adapt-prev.json`, asks the gate whether the adapt route holds (`regen_gate.py adapt-route`), and skips the review only when the route holds and the owner's `ADAPT_REVIEW_FREE` switch is on. |
 | `impl-review.yml` | Add carried quality score label | On a review-free adapt merge, labels the PR with the stored score that carries over. |
 
 `impl-merge.yml` promotes only the `plot-*` files from staging, so `adapt/` never reaches production; its cleanup removes `adapt/` with the rest of staging.
@@ -207,7 +210,7 @@ A refusal key names why the validator blocks a file: `security:<rule>` for every
 
 The step prints one `readiness_scan` line, a warning for a regression and a notice otherwise, and writes a `**Readiness (record-only):**` line to the job summary. The record goes to `adapt/readiness.json` in staging, beside the smoke run. It holds identifiers and counts only, never code: for each file its status, its keys, and how often each SECURITY rule fires. The verdict compares keys, so a rule that fires more often than before is no regression; the count is there for a later reading. The record also names the hash of both scanned files (`new_sha256`, `prev_sha256`): the source without its leading header (a Python docstring, or an R block of `#'` lines), the rule the adaptability records use. `impl-review.yml` rewrites that header when it stores a review, and the validator never reads it. The step never fails the job; `impl-review.yml` reads the record (see the next section).
 
-The scan covers Python only. The profiles of R, Julia, and JavaScript need tree-sitter grammars that these jobs don't carry.
+The scan covers Python only. The profiles of R, Julia, and JavaScript need tree-sitter grammars; an R job of `impl-generate.yml` now fetches them for the R checks, but no readiness scan of R files is built yet.
 
 On the six regenerations of 2026-11-11 the scan finds two regressions. `surface-basic` in altair went from accepted to refused (`security:banned-attribute`), and `surface-basic` in pygal traded `security:banned-import` for `security:banned-attribute` and `security:banned-keyword`. The other four added nothing, and two of those moved from coupled to clean.
 

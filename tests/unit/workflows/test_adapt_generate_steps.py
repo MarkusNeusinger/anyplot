@@ -184,9 +184,14 @@ class TestWiring:
         assert names.count(SMOKE_STEP) == 1
         index = names.index(SMOKE_STEP)
         assert names[index - 1] == "Create library metadata file"
-        # The readiness scan reads the same file and adds its record to the same folder; neither
-        # touches the PNGs, which are processed only afterwards.
-        assert names[index + 1 : index + 3] == ["Readiness scan (record-only)", "Process plot images (light + dark)"]
+        # The R smoke run is its twin for R files (the two never run in one job). The readiness scan
+        # reads the same file and adds its record to the same folder; none touches the PNGs, which
+        # are processed only afterwards.
+        assert names[index + 1 : index + 4] == [
+            "Adaptability smoke run (R, record-only)",
+            "Readiness scan (record-only)",
+            "Process plot images (light + dark)",
+        ]
         assert index < names.index("Upload to GCS Staging")
 
     def test_repair_runs_it_after_the_repaired_image_and_before_the_upload(self) -> None:
