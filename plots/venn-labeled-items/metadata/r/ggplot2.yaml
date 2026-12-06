@@ -2,150 +2,141 @@ library: ggplot2
 language: r
 specification_id: venn-labeled-items
 created: '2026-06-25T11:42:28Z'
-updated: '2026-06-25T11:59:13Z'
+updated: '2026-12-06T23:37:10Z'
 generated_by: claude-sonnet
-workflow_run: 28166836998
+workflow_run: 47716498538
 issue: 5364
-language_version: 4.4.1
-library_version: 3.5.1
+language_version: 4.6.1
+library_version: 4.0.3
 preview_url_light: https://storage.googleapis.com/anyplot-images/plots/venn-labeled-items/r/ggplot2/plot-light.png
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/venn-labeled-items/r/ggplot2/plot-dark.png
 preview_html_light: null
 preview_html_dark: null
-quality_score: 86
+quality_score: 80
 review:
   strengths:
-  - 'Correct Imprint palette with first circle #009E73 (brand green), second #C475FD
-    (lavender), third #4467A3 (blue)'
-  - Semi-transparent circle fills (alpha=0.13) let overlapping regions show through
-    each other
-  - Bold serif font for category labels adds editorial magazine aesthetic matching
-    the spec intent
-  - All 7 interior zones populated with realistic 2025 tech items; item distribution
-    tells a coherent cultural story
-  - 'Perfect spec compliance: symmetric equilateral Venn, category names outside circles,
-    theme_void gridless background'
-  - Clean dplyr-based zone-positioning pipeline using group_by spread is elegant and
-    readable
-  - coord_fixed() used correctly to ensure circles stay circular
-  - 'Both themes correctly implemented: warm off-white #FAF8F1 light / near-black
-    #1A1A17 dark; data colors identical across themes'
+  - Tidy long circles data drawn with one geom_polygon and one geom_path layer, fill
+    and colour mapped through scale_fill_manual / scale_color_manual
+  - Item zones computed from the three membership flags, so the plot reads the spec's
+    data shape directly
+  - Category names in bold serif, colored to their circles and placed on each circle's
+    outer side, give the editorial magazine look
+  - Semi-transparent fills (alpha 0.13) keep all seven zones distinguishable in both
+    themes
+  - Theme tokens threaded through title and item labels; Imprint colors identical
+    across renders
   weaknesses:
-  - 'Title uses INK_MUTED (#6B6A63 / #A8A79F) instead of the style-guide-specified
-    INK (#1A1A17 / #F0EFE8) for primary text; the title reads slightly grey against
-    the cream background'
-  - No visual hierarchy between individual item labels — all identical size and weight;
-    a subtle bold on center-zone items (ABC) or size variation would elevate the storytelling
-  - 'LM-02: ggplot2 is used correctly but the chart is essentially manual geometry
-    (geom_polygon circles + annotate labels) with few features unique to ggplot2 versus
-    other plotting libraries'
+  - 'VQ-02 (both): three item labels touch circle outlines: ''Crypto Wallet'' (top
+    of zone A) crosses the Buzzworthy arc at both ends, ''Google Maps'' (top of zone
+    BC) sits on the Buzzworthy arc''s bottom, ''Spotify'' (bottom of zone BC) touches
+    the Actually Useful arc → keep every label clear of the outlines by about 0.1
+    data units: lower the A anchor ay 2.90 → ~2.70 (-0.2) and tighten the BC spacing
+    0.52 → ~0.42 (-0.10). Likely cause: zone_anchors ay values and the shared 0.52
+    vertical step.'
+  - 'VQ-05 (both): the drawing sits high with an empty band of about a quarter of
+    the canvas below the category names → crop the limits to the content so the diagram
+    can be drawn larger: ylim lower bound -6.5 → about -4.4 (+2.1) and upper 5.5 →
+    about 4.9, xlim to about ±5.0. Likely cause: coord_fixed(ylim = c(-6.5, 5.5)).'
+  - 'Suggestion: drop the unused set.seed(42); the data is hardcoded.'
+  - 'Suggestion: a subtle emphasis on the triple-overlap items (e.g. bold) would give
+    the diagram a focal point.'
   image_description: |-
     Light render (plot-light.png):
-      Background: Warm off-white (#FAF8F1) — correct theme surface, not pure white
-      Chrome: Title "Tech Trends 2025 · venn-labeled-items · r · ggplot2 · anyplot.ai" rendered in INK_MUTED (#6B6A63, center-aligned, 12pt) — readable though slightly lighter than the style-guide primary-text recommendation. Category labels ("Buzzworthy", "Actually Useful", "Everyone Uses It") in bold serif, colored to match their respective circles. No axis labels (Venn does not require them). No tick labels.
-      Data: Three semi-transparent circles (alpha=0.13) in #009E73 (green, top/Buzzworthy), #C475FD (lavender, bottom-left/Actually Useful), #4467A3 (blue, bottom-right/Everyone Uses It). Circle outlines at linewidth=1.1 in matching colors. Item labels in dark INK (#1A1A17) distributed across all 7 zones (A, B, C, AB, AC, BC, ABC). 19 labeled tech items visible and readable.
-      Legibility verdict: PASS — all text is clearly visible against the warm off-white background; no light-on-light failures detected. Item labels in overlap zones (ABC, AB, AC) are closely spaced but non-overlapping and readable.
+      Background: warm off-white #FAF8F1, no axes, ticks or grid (theme_void).
+      Chrome: title 'Tech Trends 2025 · venn-labeled-items · r · ggplot2 · anyplot.ai' in dark INK, ~87% of width; category names 'Buzzworthy' (green, above the top circle), 'Actually Useful' (lavender, lower left), 'Everyone Uses It' (blue, lower right) in bold serif outside the circles.
+      Data: three equal circles, #009E73 / #C475FD / #4467A3 outlines with alpha 0.13 tints; 19 dark item labels across all seven zones (A: 4, B: 3, C: 3, AB: Copilot/GPT-4, AC: Threads/TikTok, BC: Google Maps/Notion/Spotify, ABC: iPhone/ChatGPT). 'Crypto Wallet', 'Google Maps' and 'Spotify' touch circle outlines. Empty band in the lower quarter of the canvas.
+      Legibility verdict: PASS
 
     Dark render (plot-dark.png):
-      Background: Warm near-black (#1A1A17) — correct dark surface, not pure black
-      Chrome: Title in INK_MUTED (#A8A79F) — readable against dark background. Category labels retain their Imprint palette colors (#009E73, #C475FD, #4467A3) which all read clearly on the dark surface. No dark-on-dark failures.
-      Data: Circle fills, outlines, and item text labels are all clearly distinguishable on the dark background. Item labels use INK (#F0EFE8, near-white) which provides strong contrast against #1A1A17. Data colors (#009E73, #C475FD, #4467A3) are identical to the light render.
-      Legibility verdict: PASS — all text clearly visible against the near-black background. Brand green #009E73 reads well on both surfaces. No dark-on-dark issues detected.
+      Background: warm near-black #1A1A17.
+      Chrome: title and item labels in near-white INK, clearly readable; category names keep their Imprint colors, all readable on the dark surface; no dark-on-dark text.
+      Data: circle colors identical to the light render; tints darken appropriately and every zone stays distinguishable.
+      Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
-      score: 29
+      score: 26
       max: 30
       items:
       - id: VQ-01
         name: Text Legibility
-        score: 7
+        score: 8
         max: 8
         passed: true
-        comment: 'All font sizes explicitly set (title=12pt, category labels=4mm,
-          item labels=3.2mm). Readable in both themes. Minor deduction: title uses
-          INK_MUTED instead of INK for primary text.'
+        comment: 'All sizes set explicitly: title 12 pt in INK, item labels geom_text
+          size 3.2 (~9 pt, above the 8 pt reference), category names 4.0 (~11 pt)
+          bold serif. Title fills ~87% of the width, within the mandated-title range.
+          Readable in both themes.'
       - id: VQ-02
         name: No Overlap
-        score: 6
+        score: 4
         max: 6
-        passed: true
-        comment: Zone-spread algorithm successfully distributes labels vertically
-          within each zone. No visible text collisions in any zone including tight
-          ABC and BC regions.
+        passed: false
+        comment: 'No text collides with other text, but three item labels touch circle
+          outlines: ''Crypto Wallet'' crosses the top of the Buzzworthy arc, ''Google
+          Maps'' sits on the Buzzworthy arc at the top of the BC zone, ''Spotify''
+          touches the Actually Useful arc (defect line).'
       - id: VQ-03
         name: Element Visibility
         score: 6
         max: 6
         passed: true
-        comment: Circle fills (alpha=0.13) and outlines (linewidth=1.1) are well-balanced.
-          All overlapping regions visible. Item labels sized appropriately for zone
-          density.
+        comment: Circle outlines at linewidth 1.1 and alpha 0.13 fills are clearly
+          visible; 19 text labels well sized for the zone density.
       - id: VQ-04
         name: Color Accessibility
         score: 2
         max: 2
         passed: true
-        comment: Imprint palette positions 1-3 are CVD-safe. Dark item text on cream
-          / light text on near-black provides strong contrast. No red-green sole-signal
-          issues.
+        comment: Imprint positions 1-3 are CVD-safe; item text is INK on very light
+          tints (light) / near-white on dark tints (dark), strong contrast.
       - id: VQ-05
         name: Layout & Canvas
-        score: 4
+        score: 2
         max: 4
-        passed: true
-        comment: 2400x2400 square canvas used appropriately for symmetric Venn. Diagram
-          occupies ~65-70% of canvas area with balanced whitespace. No clipping at
-          edges. Category labels well within coord_fixed bounds.
+        passed: false
+        comment: 'Nothing cut off, but the drawing sits high: an empty band of roughly
+          a quarter of the canvas under the category names, because ylim runs to -6.5
+          while the lowest content is near -3.9 (defect line).'
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
         max: 2
         passed: true
-        comment: No traditional axis labels needed for Venn diagram. Category labels
-          ('Buzzworthy', 'Actually Useful', 'Everyone Uses It') serve this function.
-          Title format 'Tech Trends 2025 · venn-labeled-items · r · ggplot2 · anyplot.ai'
-          is correct.
+        comment: N/A for axes (theme_void Venn); the category names are descriptive
+          reader text.
       - id: VQ-07
         name: Palette Compliance
         score: 2
         max: 2
         passed: true
-        comment: 'First circle = #009E73 (brand green). Positions 2-3 = #C475FD, #4467A3
-          in canonical Imprint order. Background #FAF8F1 (light) / #1A1A17 (dark).
-          Data colors identical across themes. Chrome tokens INK, INK_SOFT, INK_MUTED
-          correctly theme-adaptive.'
+        comment: 'Circles #009E73, #C475FD, #4467A3 in canonical Imprint order, identical
+          in both renders; backgrounds #FAF8F1 / #1A1A17; title and item text in theme
+          INK.'
     design_excellence:
-      score: 11
+      score: 9
       max: 20
       items:
       - id: DE-01
         name: Aesthetic Sophistication
-        score: 4
+        score: 5
         max: 8
         passed: false
-        comment: 'Well-configured above defaults: bold serif fonts for category labels
-          adds editorial character; semi-transparent fills are deliberate. But no
-          typography hierarchy within item labels, no visual emphasis on any particular
-          zone or item. Feels like a polished default rather than a designed artifact.'
+        comment: 'Beyond baseline: category names in bold serif, each colored to its
+          circle, giving the editorial magazine look; restrained tint level.'
       - id: DE-02
         name: Visual Refinement
-        score: 4
+        score: 2
         max: 6
         passed: false
-        comment: theme_void() is the right choice and explicitly applied. alpha=0.13
-          for fills is well-calibrated. Generous whitespace. Serif font for category
-          labels is a nice detail. Not every detail polished — item labels are plain,
-          no subtle size/weight variation.
+        comment: 'Baseline: theme_void, no grid; label placement inside zones is hand-tuned
+          but still touches outlines, so no refinement credit.'
       - id: DE-03
         name: Data Storytelling
-        score: 3
+        score: 2
         max: 6
         passed: false
-        comment: Tech Trends 2025 categorization tells an opinionated story (Metaverse/Web3
-          in Buzzworthy-only, ChatGPT/iPhone in ABC). The colored category labels
-          guide the eye. However, no visual hierarchy between item labels — all same
-          size and weight, requiring the reader to explore rather than being guided
-          to key insights.
+        comment: 'Default: the item choice is opinionated, but no hierarchy or focal
+          point is chosen in the design.'
     spec_compliance:
       score: 15
       max: 15
@@ -155,30 +146,31 @@ review:
         score: 5
         max: 5
         passed: true
-        comment: Three-circle Venn diagram with labeled items in each zone — exactly
-          the spec's Chartgeist-style Venn.
+        comment: 'Correct: three-circle labeled-item Venn.'
       - id: SC-02
         name: Required Features
         score: 4
         max: 4
         passed: true
-        comment: 'All features present: symmetric equilateral layout, semi-transparent
-          fills, item labels inside zones, category names outside circles, gridless
-          background, all 7 interior zones populated, 19 items (within 10-25 range).'
+        comment: 'All Notes and good-version bullets met: equal circles in symmetric
+          layout (C1), semi-transparent fills (C2), every label inside its zone (C3),
+          category names outside on the outer side (C4); C5 not applicable (no outside
+          items).'
       - id: SC-03
         name: Data Mapping
         score: 3
         max: 3
         passed: true
-        comment: Items correctly placed in designated zones via anchor + vertical
-          spread algorithm. Zone membership verified visually.
+        comment: Each item's zone is computed from its three membership flags (zone_of);
+          every label sits in the zone it belongs to.
       - id: SC-04
         name: Title & Legend
         score: 3
         max: 3
         passed: true
-        comment: Title format 'Tech Trends 2025 · venn-labeled-items · r · ggplot2
-          · anyplot.ai' — correct. No legend needed for this plot type.
+        comment: Title 'Tech Trends 2025 · venn-labeled-items · r · ggplot2 · anyplot.ai'
+          is the correct format with a descriptive prefix; no legend needed, circles
+          are directly labeled.
     data_quality:
       score: 15
       max: 15
@@ -188,25 +180,23 @@ review:
         score: 6
         max: 6
         passed: true
-        comment: All 7 interior zones populated. Items span diverse set-membership
-          levels from pure-A to triple-ABC, demonstrating the full range of Venn diagram
-          semantics.
+        comment: All seven interior zones populated (4/3/3/2/2/3/2 items, 19 total,
+          inside 10-25).
       - id: DQ-02
         name: Realistic Context
         score: 5
         max: 5
         passed: true
-        comment: 2025 tech trends with recognizable products (ChatGPT, iPhone, Notion,
-          etc.) in a neutral cultural commentary framing. Categorizations are opinionated
-          but plausible and non-controversial.
+        comment: Real, neutral tech products and trends with witty category names,
+          as the spec asks.
       - id: DQ-03
         name: Appropriate Scale
         score: 4
         max: 4
         passed: true
-        comment: 'Zone assignments are logically consistent: Metaverse/Web3 in Buzzworthy-only
-          reflects hype without utility; iPhone in ABC (all three) reflects its ubiquity;
-          Markdown in Actually-Useful-only reflects niche developer appreciation.'
+        comment: 'Checked internal consistency: each item''s zone follows from its
+          flags; assignments are plausible (Metaverse buzz-only, Google Maps useful+ubiquitous,
+          ChatGPT in all three). No check values in the spec.'
     code_quality:
       score: 10
       max: 10
@@ -216,56 +206,54 @@ review:
         score: 3
         max: 3
         passed: true
-        comment: 'Linear structure: imports → theme tokens → geometry → data → plot
-          → save. No functions or classes.'
+        comment: Top to bottom; only a one-line zone_of helper and an lapply lambda.
       - id: CQ-02
         name: Reproducibility
         score: 2
         max: 2
         passed: true
-        comment: set.seed(42) at top. Data is hardcoded deterministically.
+        comment: Hardcoded data, deterministic.
       - id: CQ-03
         name: Clean Imports
         score: 2
         max: 2
         passed: true
-        comment: ggplot2, dplyr, ragg — all used. No unused imports.
+        comment: ggplot2, dplyr, ragg all used; tibble via namespace.
       - id: CQ-04
         name: Code Elegance
         score: 2
         max: 2
         passed: true
-        comment: Clean, appropriate complexity. dplyr pipeline for zone positioning
-          is elegant. Circle geometry computation is clear. No over-engineering.
+        comment: 'Lean: one circles data frame drawn with one polygon and one path
+          layer; no written-out algorithm an available call computes.'
       - id: CQ-05
         name: Output & API
         score: 1
         max: 1
         passed: true
-        comment: Saves as plot-{THEME}.png via sprintf. Uses ragg::agg_png. Modern
-          ggplot2 API (linewidth not size for line geoms).
+        comment: Saves plot-{THEME}.png via ggsave with ragg; current API (linewidth).
     library_mastery:
-      score: 6
+      score: 5
       max: 10
       items:
       - id: LM-01
         name: Idiomatic Usage
         score: 4
         max: 5
-        passed: true
-        comment: coord_fixed() for equal aspect ratio (crucial for circles), geom_polygon+geom_path
-          fill/outline pattern, theme_void() for diagram-appropriate styling, dplyr
-          group_by pipeline for positioning. Idiomatic throughout.
+        passed: false
+        comment: 'Idiomatic beyond the mandated baseline: tidy long circles data with
+          fill/colour mapped through scale_*_manual and group aesthetic, tidy-eval
+          .data[[ ]] / := for the column roles, coord_fixed for true circles.'
       - id: LM-02
         name: Distinctive Features
-        score: 2
+        score: 1
         max: 5
         passed: false
-        comment: Uses ggplot2 primitives (coord_fixed, geom_polygon, geom_path, annotate)
-          creatively, but the chart is fundamentally manual geometry that could be
-          replicated in other libraries. Limited use of features truly distinctive
-          to ggplot2's grammar.
+        comment: 'Default: nothing distinctive to ggplot2 beyond standard layers.'
   verdict: APPROVED
+  model: claude-opus-5-5
+  criteria_version: qc-bcd07be6ed.aqr-60cf7fd770.sg-461c4c05fa.lib-9011b9f6bb
+  rendered_at: '2026-12-06T23:33:09Z'
 impl_tags:
   dependencies: []
   techniques:
@@ -273,8 +261,8 @@ impl_tags:
   - layer-composition
   patterns:
   - data-generation
-  - groupby-aggregation
   dataprep: []
   styling:
   - minimal-chrome
   - alpha-blending
+  - publication-ready
