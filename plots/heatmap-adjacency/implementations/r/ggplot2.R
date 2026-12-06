@@ -1,7 +1,7 @@
 #' anyplot.ai
 #' heatmap-adjacency: Network Adjacency Matrix Heatmap
 #' Library: ggplot2 4 | R 4.4.1
-#' Quality: 92/100 | Created: 2026-09-05
+#' Quality: pending | Created: 2026-09-05
 
 library(ggplot2)
 library(dplyr)
