@@ -52,7 +52,14 @@ df_label <- df |>
   mutate(
     ymax = cumsum(pct),
     ymin = lag(ymax, default = 0),
-    ymid = (ymax + ymin) / 2
+    ymid = (ymax + ymin) / 2,
+    fill_hex = IMPRINT_PALETTE[as.integer(.data[[CATEGORY]])],
+    # relative luminance of the fill; dark text on light fills, white on dark ones
+    lum = apply(grDevices::col2rgb(fill_hex) / 255, 2, \(ch) {
+      ch <- ifelse(ch <= 0.03928, ch / 12.92, ((ch + 0.055) / 1.055)^2.4)
+      sum(ch * c(0.2126, 0.7152, 0.0722))
+    }),
+    label_color = ifelse(lum > 0.18, "#1A1A17", "#FFFFFF")
   )
 
 total_label <- paste0("$", sprintf("%.1f", sum(df[[VALUE]])), "M\nTotal Budget")
@@ -66,8 +73,7 @@ p <- ggplot(df) +
   ) +
   geom_text(
     data     = df_label,
-    aes(x = 2, y = ymid, label = label),
-    color    = "#FFFFFF",
+    aes(x = 2, y = ymid, label = label, color = label_color),
     size     = 3.5,
     fontface = "bold"
   ) +
@@ -86,6 +92,7 @@ p <- ggplot(df) +
   coord_polar(theta = "y", start = 0) +
   scale_x_continuous(limits = c(-0.5, 2.5), expand = c(0, 0)) +
   scale_fill_manual(values = rep_len(IMPRINT_PALETTE, nlevels(df[[CATEGORY]]))) +
+  scale_color_identity() +
   labs(
     title = "donut-basic · r · ggplot2 · anyplot.ai",
     fill  = CATEGORY
