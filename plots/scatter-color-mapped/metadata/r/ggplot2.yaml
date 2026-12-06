@@ -2,9 +2,9 @@ library: ggplot2
 language: r
 specification_id: scatter-color-mapped
 created: '2026-09-05T13:52:53Z'
-updated: '2026-12-06T22:39:04Z'
+updated: '2026-12-06T22:45:51Z'
 generated_by: claude-sonnet
-workflow_run: 47710719004
+workflow_run: 47711481053
 issue: 2004
 language_version: 4.6.1
 library_version: 4.0.3
@@ -12,46 +12,41 @@ preview_url_light: https://storage.googleapis.com/anyplot-images/plots/scatter-c
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/scatter-color-mapped/r/ggplot2/plot-dark.png
 preview_html_light: null
 preview_html_dark: null
-quality_score: 84
+quality_score: 85
 review:
   strengths:
-  - 'Continuous temperature mapped with the Imprint sequential marks ramp per theme
-    via scale_fill_gradientn(colours = SEQ_MARKS$colours, values = SEQ_MARKS$values):
-    green -> deep blue -> dark violet on light, olive -> green -> pale blue on dark,
-    so the warm south stands out from the page in both renders'
-  - Filled shape-21 points with a thin INK_SOFT stroke keep every marker, including
-    both ramp ends, visible against the page in both themes
-  - 'Theme-adaptive chrome is correct in both renders: #FAF8F1 / #1A1A17 backgrounds,
+  - Continuous temperature mapped with the Imprint sequential marks ramp per theme
+    via scale_fill_gradientn(colours = SEQ_MARKS$colours, values = SEQ_MARKS$values),
+    so the warm south stands out from the page in both renders
+  - Opaque shape-21 points with a thin INK_SOFT stroke show exactly the colour bar's
+    colours and keep both ramp ends visible against the page in both themes
+  - 'Theme-adaptive chrome correct in both renders: #FAF8F1 / #1A1A17 backgrounds,
     INK title and axis titles, INK_SOFT ticks and subtitle, framed colour bar with
     INK ticks'
-  - Colour bar titled 'Temperature (°C)' with units and default limits covering every
-    station's value; axes titled 'Longitude (°)' / 'Latitude (°)'
-  - Plausible, neutral weather-station network over Western Europe with a real north-south
-    temperature gradient; the subtitle states the pattern the colour shows
+  - Colour bar titled 'Temperature (°C)' with default limits covering every station;
+    axes titled with units
+  - Plausible, neutral weather-station scenario with a real north-south gradient that
+    the subtitle names
   - Column constants with .data[[ ]] pronouns keep the plot block independent of the
     data block; reproducible with set.seed(42)
   weaknesses:
-  - 'VQ-04 (both): the 320 points of this medium-density scatter barely overlap yet
-    are drawn at alpha 0.75, so each mark''s colour mixes with the page and no longer
-    matches the opaque colour bar, and the dark render''s low-end olive points dim
-    toward the page → draw the points opaque (alpha 1, +0.25), as the style guide
-    asks for ramp-coloured marks outside dense scatters. Likely cause: geom_point(alpha
-    = 0.75).'
+  - 'Suggestion: a few more colour-bar breaks (e.g. every 2.5 °C) would make individual
+    station values easier to read off.'
   image_description: |-
     Light render (plot-light.png):
-      Background: Warm off-white, consistent with #FAF8F1 — not pure white, not dark.
-      Chrome: Title "Weather Station Temperatures · scatter-color-mapped · r · ggplot2 · anyplot.ai" (about 68 % of the width) and subtitle "Stations warm up steadily from north to south across the network" in dark ink / soft grey, fully legible. Axis titles "Longitude (°)" / "Latitude (°)" and tick labels (-5, 0, 5; 40, 45, 50) readable; faint major and minor grid. Framed colour bar "Temperature (°C)" with ticks 15/20/25 on the right, legible.
-      Data: ~320 filled circles with a thin grey outline on the Imprint sequential marks ramp — brand green #009E73 for the coolest northern stations, through deep blue, to dark violet for the warmest southern ones; the north-south gradient is clearly visible. Points slightly translucent (alpha 0.75); little overlap.
+      Background: Warm off-white, consistent with #FAF8F1.
+      Chrome: Title "Weather Station Temperatures · scatter-color-mapped · r · ggplot2 · anyplot.ai" (about 72 % of the width) over a soft-grey subtitle; axis titles "Longitude (°)" / "Latitude (°)", ticks -5/0/5 and 40/45/50, subtle major and minor grid; framed colour bar "Temperature (°C)" with ticks 15/20/25 at the right. All dark text, all readable.
+      Data: About 320 opaque filled circles with a thin grey outline on the Imprint marks ramp: brand green #009E73 for the coolest northern stations through deep blue to dark violet in the warm south; marks match the colour bar exactly. Little overlap.
       Legibility verdict: PASS
 
     Dark render (plot-dark.png):
-      Background: Warm near-black, consistent with #1A1A17 — not pure black, not light.
-      Chrome: Title, subtitle, axis titles, tick labels and colour-bar title/labels render in light and soft-grey ink, all legible; no dark-on-dark text. Grid subtle but visible; colour-bar frame light grey.
-      Data: Same point positions; the continuous ramp correctly switches to the dark marks stops — olive for the coolest, brand green, up to pale blue for the warmest southern stations, so high values stand out from the dark page. Thin outlines keep each point visible; low-end olive points are a little dim through the alpha.
+      Background: Warm near-black, consistent with #1A1A17.
+      Chrome: Title, subtitle, axis titles, ticks and colour-bar text in light / soft-grey ink, all readable; no dark-on-dark text; grid subtle but visible; colour-bar frame light grey.
+      Data: Same positions; the continuous ramp correctly uses the dark marks stops (olive -> brand green -> pale blue), so warm southern stations are brightest. Opaque marks keep the olive low end distinct from the page; outlines visible.
       Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
-      score: 29
+      score: 30
       max: 30
       items:
       - id: VQ-01
@@ -59,35 +54,36 @@ review:
         score: 8
         max: 8
         passed: true
-        comment: All sizes set explicitly (title 10, axis titles 10, ticks 8, subtitle
-          9, legend 10/8); readable in both themes
+        comment: All sizes set explicitly (title 10 pt, axis titles 10, ticks 8, subtitle
+          9, colour bar 10/8); every text readable in both themes
       - id: VQ-02
         name: No Overlap
         score: 6
         max: 6
         passed: true
-        comment: No text collisions; point overlap is rare and never hides a mark
+        comment: No text collisions; the few touching points stay distinguishable
+          by their thin outline
       - id: VQ-03
         name: Element Visibility
         score: 6
         max: 6
         passed: true
-        comment: size 2.8 filled circles with a thin INK_SOFT outline suit 320 points;
-          colour bar visible in both themes
+        comment: Size 2.8 filled circles with a thin INK_SOFT outline suit 320 points;
+          both ramp ends visible in both themes; colour bar visible
       - id: VQ-04
         name: Color Accessibility
-        score: 1
+        score: 2
         max: 2
         passed: true
-        comment: Ramp is CVD-safe, but alpha 0.75 on a non-dense scatter mixes mark
-          colours with the page and dims the dark low end (defect line)
+        comment: Opaque marks keep the CVD-safe Imprint ramp's colours exactly as
+          in the colour bar; low-end olive keeps its contrast on the dark page
       - id: VQ-05
         name: Layout & Canvas
         score: 4
         max: 4
         passed: true
-        comment: Plot fills the 3200x1800 canvas, colour bar close to the panel, nothing
-          cut off
+        comment: Panel and colour bar fill the 3200x1800 canvas; nothing cut off;
+          title about 72 % of the width
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
@@ -99,8 +95,8 @@ review:
         score: 2
         max: 2
         passed: true
-        comment: imprint_seq marks stops per theme via SEQ_MARKS in scale_fill_gradientn;
-          correct backgrounds in both renders
+        comment: 'imprint_seq marks stops per theme (green->deep blue->violet / olive->green->pale
+          blue) via scale_fill_gradientn; #FAF8F1 / #1A1A17 backgrounds'
     design_excellence:
       score: 11
       max: 20
@@ -110,22 +106,22 @@ review:
         score: 5
         max: 8
         passed: true
-        comment: Title / soft-grey subtitle hierarchy and a slim framed colour bar
-          sized to the panel, beyond the baseline
+        comment: 'Title over a soft-grey subtitle and a slim framed colour bar sized
+          to the panel: hierarchy decided beyond the baseline'
       - id: DE-02
         name: Visual Refinement
         score: 3
         max: 6
-        passed: true
-        comment: Thin ink-soft outline on the filled points and a compact 0.6x8 colour
-          bar; otherwise the baseline grid
+        passed: false
+        comment: Thin ink-soft outline on the filled points and a compact 0.6x8 framed
+          colour bar; otherwise the baseline grid
       - id: DE-03
         name: Data Storytelling
         score: 3
         max: 6
-        passed: true
-        comment: Subtitle names the north-south warming the colour encodes, guiding
-          the reader to the gradient
+        passed: false
+        comment: Subtitle names the north-south warming the colour encodes and points
+          the reader at the gradient
     spec_compliance:
       score: 15
       max: 15
@@ -141,16 +137,16 @@ review:
         score: 4
         max: 4
         passed: true
-        comment: C1 continuous ramp on fill, C2 labelled colour bar with units covering
-          all values, C3 visible markers with outline, C4 mild transparency, no point
-          moved
+        comment: C1 continuous ramp on fill, C2 colour bar with units covering all
+          values, C3 visible markers with outline at both ramp ends, C4 no transparency
+          used
       - id: SC-03
         name: Data Mapping
         score: 3
         max: 3
         passed: true
-        comment: x = longitude, y = latitude, fill = temperature; all points at their
-          values; readable ticks
+        comment: x = longitude, y = latitude, fill = temperature; every point at its
+          value; readable ticks on axes and colour bar
       - id: SC-04
         name: Title & Legend
         score: 3
@@ -166,19 +162,19 @@ review:
         score: 6
         max: 6
         passed: true
-        comment: Full colour range used with a visible spatial pattern plus noise
+        comment: Full ramp range used, a clear spatial gradient plus noise
       - id: DQ-02
         name: Realistic Context
         score: 5
         max: 5
         passed: true
-        comment: Neutral weather-station network
+        comment: Neutral weather-station network over a Western-Europe-like box
       - id: DQ-03
         name: Appropriate Scale
         score: 4
         max: 4
         passed: true
-        comment: Lon -9..9, lat 36..54 (Western Europe), ~11-30 °C falling with latitude;
+        comment: Lon -9..9, lat 36..54, about 11-30 °C falling with latitude; plausible;
           no Check values in the spec
     code_quality:
       score: 10
@@ -189,7 +185,8 @@ review:
         score: 3
         max: 3
         passed: true
-        comment: Imports -> tokens -> constants -> data -> plot -> save, no functions
+        comment: Imports -> tokens -> column constants -> data -> plot -> save; no
+          functions
       - id: CQ-02
         name: Reproducibility
         score: 2
@@ -201,7 +198,7 @@ review:
         score: 2
         max: 2
         passed: true
-        comment: ggplot2, scales (alpha), ragg all used
+        comment: ggplot2, scales (alpha), ragg all used; tibble via namespace
       - id: CQ-04
         name: Code Elegance
         score: 2
@@ -223,8 +220,8 @@ review:
         score: 3
         max: 5
         passed: true
-        comment: 'Standard grammar: aes with .data pronouns, gradientn scale, theme();
-          the library-prompt baseline'
+        comment: 'Standard grammar: aes with .data pronouns, scale_fill_gradientn,
+          theme(); the library-prompt baseline'
       - id: LM-02
         name: Distinctive Features
         score: 1
@@ -234,7 +231,7 @@ review:
   verdict: APPROVED
   model: claude-opus-5-5
   criteria_version: qc-bcd07be6ed.aqr-60cf7fd770.sg-461c4c05fa.lib-9011b9f6bb
-  rendered_at: '2026-12-06T22:35:48Z'
+  rendered_at: '2026-12-06T22:43:11Z'
 impl_tags:
   dependencies: []
   techniques:
@@ -243,5 +240,5 @@ impl_tags:
   - data-generation
   dataprep: []
   styling:
-  - alpha-blending
+  - custom-colormap
   - edge-highlighting
