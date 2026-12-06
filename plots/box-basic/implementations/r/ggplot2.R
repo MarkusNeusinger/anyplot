@@ -15,6 +15,7 @@ PAGE_BG     <- if (THEME == "light") "#FAF8F1" else "#1A1A17"
 ELEVATED_BG <- if (THEME == "light") "#FFFDF6" else "#242420"
 INK         <- if (THEME == "light") "#1A1A17" else "#F0EFE8"
 INK_SOFT    <- if (THEME == "light") "#4A4A44" else "#B8B7B0"
+GRID        <- alpha(INK, 0.15)  # INK at 15 %, the style guide's grid tone
 IMPRINT_PALETTE <- c(
     "#009E73", "#C475FD", "#4467A3", "#BD8233",
     "#AE3030", "#2ABCCD", "#954477", "#99B314"
@@ -24,7 +25,7 @@ IMPRINT_PALETTE <- c(
 DEPARTMENT <- "Department"          # role: category
 SALARY     <- "Annual Salary (USD)" # role: value
 
-# --- Data: replace this block with your own table, e.g. df <- read.csv("salaries.csv", check.names = FALSE)
+# Data: replace this block with your own table, e.g. df <- read.csv("salaries.csv", check.names = FALSE)
 set.seed(42)
 departments <- c("Engineering", "Marketing", "Sales", "Design", "Research")
 dept_means  <- c(95000, 72000, 78000, 82000, 105000)
@@ -38,7 +39,7 @@ df <- tibble::tibble(
     }))
 )
 
-# --- Plot: reads only df and the constants above ----------------------------
+# Plot: reads only df and the constants above
 df[[DEPARTMENT]] <- factor(df[[DEPARTMENT]], levels = unique(df[[DEPARTMENT]]))
 
 p <- ggplot(df, aes(x = .data[[DEPARTMENT]], y = .data[[SALARY]], fill = .data[[DEPARTMENT]])) +
@@ -53,7 +54,7 @@ p <- ggplot(df, aes(x = .data[[DEPARTMENT]], y = .data[[SALARY]], fill = .data[[
         width                = 0.55,
         alpha                = 0.85
     ) +
-    scale_fill_manual(values = IMPRINT_PALETTE, guide = "none") +
+    scale_fill_manual(values = rep_len(IMPRINT_PALETTE, nlevels(df[[DEPARTMENT]])), guide = "none") +
     scale_y_continuous(
         labels = label_dollar(scale = 0.001, suffix = "k"),
         expand = expansion(mult = c(0.05, 0.08))
@@ -68,7 +69,7 @@ p <- ggplot(df, aes(x = .data[[DEPARTMENT]], y = .data[[SALARY]], fill = .data[[
         plot.background    = element_rect(fill = PAGE_BG, color = PAGE_BG),
         panel.background   = element_rect(fill = PAGE_BG, color = NA),
         panel.border       = element_blank(),
-        panel.grid.major.y = element_line(color = INK_SOFT, linewidth = 0.2),
+        panel.grid.major.y = element_line(color = GRID, linewidth = 0.3),
         panel.grid.major.x = element_blank(),
         panel.grid.minor   = element_blank(),
         axis.line.x        = element_line(color = INK_SOFT, linewidth = 0.4),
