@@ -42,6 +42,7 @@ p <- ggplot(df, aes(x = .data[[EQUITY]], y = .data[[BOND]])) +
     values = SEQ_FIELDS$values,
     name = "Count (sqrt scale)",
     transform = "sqrt",
+    breaks = c(25, 100, 200, 400, 600),
     labels = scales::label_comma()
   ) +
   labs(
