@@ -1,7 +1,7 @@
 #' anyplot.ai
 #' network-hierarchical: Hierarchical Network Graph with Tree Layout
 #' Library: ggplot2 4.0.3 | R 4.6.1
-#' Quality: 82/100 | Updated: 2026-12-06
+#' Quality: 83/100 | Updated: 2026-12-06
 
 library(ggplot2)
 library(dplyr)
@@ -85,7 +85,7 @@ p <- ggplot() +
   geom_text(
     data = nodes,
     aes(x = x, y = y, label = .data[[LABEL]]),
-    size = 2.6, color = INK, vjust = 0.5, hjust = 0.5,
+    size = 2.6, color = "#1A1A17", vjust = 0.5, hjust = 0.5,
     lineheight = 0.9, fontface = "plain"
   ) +
   labs(title = "network-hierarchical · r · ggplot2 · anyplot.ai", x = NULL, y = NULL) +
