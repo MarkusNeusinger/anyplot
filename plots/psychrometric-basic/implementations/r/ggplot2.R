@@ -41,7 +41,7 @@ T_RANGE   <- c(-10, 50)                 # °C
 W_CEILING <- 30                         # g/kg, top of the chart
 RH_LEVELS <- seq(10, 100, by = 10)      # %
 WB_LEVELS <- seq(0, 30, by = 5)         # °C
-H_LEVELS  <- seq(20, 110, by = 15)      # kJ/kg dry air
+H_LEVELS  <- seq(20, 95, by = 15)      # kJ/kg dry air
 V_LEVELS  <- seq(0.78, 0.94, by = 0.02) # m³/kg dry air
 COMFORT_T  <- c(20, 26)                 # °C
 COMFORT_RH <- c(30, 60)                 # %
@@ -157,13 +157,13 @@ p <- ggplot() +
   geom_text(data = rh_lab, aes(.data[[DRY_BULB]], .data[[HUMIDITY]], label = paste0(.data[[LEVEL]], "%")),
             color = GREEN, size = 2.5, hjust = 1.15, vjust = rh_lab$vj, fontface = "bold") +
   annotate("text", x = x_sat, y = y_sat, label = "Saturation (100% RH)",
-           color = GREEN, size = 2.8, hjust = 1.05, vjust = -0.6, fontface = "bold", angle = 52) +
+           color = GREEN, size = 2.8, hjust = 1.05, vjust = 1.5, fontface = "bold", angle = 52) +
   geom_text(data = wb_lab, aes(.data[[DRY_BULB]], .data[[HUMIDITY]], label = .data[[LEVEL]]),
-            color = CYAN, size = 2.7, hjust = 1.25, vjust = 1.7) +
+            color = CYAN, size = 2.7, hjust = 1.3, vjust = 0.3) +
   geom_text(data = h_lab, aes(.data[[DRY_BULB]], .data[[HUMIDITY]], label = .data[[LEVEL]]),
-            color = LAV, size = 2.7, hjust = 1.3, vjust = -1.0) +
+            color = LAV, size = 2.7, hjust = 1.3, vjust = -0.6) +
   geom_text(data = v_lab, aes(.data[[DRY_BULB]], .data[[HUMIDITY]], label = sprintf("%.2f", .data[[LEVEL]])),
-            color = BLUE, size = 2.7, hjust = -0.1, vjust = 1.2) +
+            color = BLUE, size = 2.7, hjust = -0.1, vjust = -0.5) +
   # family descriptors (direct, colour-keyed)
   annotate("text", x = x_desc, y = y_desc[1], label = "Relative humidity",
            color = GREEN, size = 2.9, hjust = 0, fontface = "bold") +
