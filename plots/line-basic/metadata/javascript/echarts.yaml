@@ -2,64 +2,49 @@ library: echarts
 language: javascript
 specification_id: line-basic
 created: '2026-06-02T23:24:48Z'
-updated: '2026-06-02T23:45:24Z'
-generated_by: claude-opus
-workflow_run: 26853769837
+updated: '2026-12-06T02:49:05Z'
+generated_by: claude-sonnet
+workflow_run: 47599688206
 issue: 653
-language_version: 22.22.3
-library_version: 5.5.1
+language_version: 22.23.5
+library_version: 6.1.0
 preview_url_light: https://storage.googleapis.com/anyplot-images/plots/line-basic/javascript/echarts/plot-light.png
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/line-basic/javascript/echarts/plot-dark.png
 preview_html_light: https://storage.googleapis.com/anyplot-images/plots/line-basic/javascript/echarts/plot-light.html
 preview_html_dark: https://storage.googleapis.com/anyplot-images/plots/line-basic/javascript/echarts/plot-dark.html
-quality_score: 87
+quality_score: 82
 review:
   strengths:
-  - Y-axis tightened to 1,500-3,500 - the attempt-1 wasted-space issue is fully resolved
-    and the trend now fills the canvas
-  - Line is now straight (no smooth) - matches the spec's 'straight lines' wording
-  - markLine at the average and markPoint at the latest reading add genuine storytelling
-    without breaking the minimal aesthetic
-  - Title exactly matches the mandated {spec-id} dot {language} dot {library} dot
-    anyplot.ai format
-  - Theme-adaptive chrome via t.ink/t.inkSoft/t.grid/t.pageBg tokens is wired through
-    every element; data color stays identical across themes
-  - Canvas renders exactly at 3200x1800; landscape gate passes
+  - 'Faithful basic line: one #009E73 line of straight segments, no symbols, no additions
+    — exactly the spec''s variant'
+  - y axis set by scale:true so it follows the data (≈1,770–3,300) instead of being
+    forced to zero or to typed limits
+  - Theme tokens (ink, inkSoft, grid) threaded through title, axis names, ticks and
+    split lines; both renders read cleanly
+  - 'Realistic data: upward trend with a 7-day rhythm and day-level noise, from a
+    fixed-seed LCG'
+  - 'Thousands separators on y ticks and biweekly x labels (interval: 13) keep both
+    axes readable'
   weaknesses:
-  - 'markPoint label is visually detached from its marker. position: ''left'' with
-    distance: 14 plus a long ''latest 3,130'' formatter pushes the label noticeably
-    to the left of the dot, so the annotation reads as floating in the chart interior
-    rather than anchored to the rightmost point. Switch label.position to ''top''
-    (with small distance) or use explicit position: [x, y] so the text sits tight
-    against the marker.'
-  - 'markPoint border matches the background (borderColor: t.pageBg) which makes the
-    dot itself low-contrast - especially in dark mode where the dark border merges
-    with the near-black canvas. Drop the border or swap it for a contrasting color
-    (e.g. t.ink) so the circle stays distinguishable on both surfaces.'
-  - 'DE-01 still feels close to echarts defaults - a small typographic step (lighter
-    weight on tick labels, fontWeight: 600 on title, or a thin separator under the
-    title) would lift the design polish.'
-  - LM-02 lightly used - could add markArea for a 'last 7 days' band, or visualMap
-    for a subtle value-based color ramp to showcase more ECharts surface area.
+  - 'Suggestion: the y axis''s nice-number range (1,500–3,600) leaves an empty band
+    above 3,300; min/max functions on the data extent would tighten it.'
+  - 'Suggestion: emphasis focus:''series'' has no effect with a single series and
+    could be dropped.'
   image_description: |-
     Light render (plot-light.png):
-      Background: warm off-white surface ~#FAF8F1, exactly the page bg token
-      Chrome: title "line-basic · javascript · echarts · anyplot.ai" centered at top in dark ink; y-axis label "Daily Unique Visitors" (rotated, left); x-axis label "Date (2026)" (bottom); y-ticks 1,500/2,000/2,500/3,000/3,500 and x-ticks every ~14 days (01-01 through 03-26) in soft grey; subtle horizontal split lines only - all readable
-      Data: single brand-green #009E73 line ~3.5 px wide, straight segments (no smoothing), climbing from ~1,800 to ~3,130 with visible weekly oscillation; dashed mean line at 2,533 with right-side "mean 2,533" label; small green circle marks the latest point at the right edge with "latest 3,130" label positioned to its left
+      Background: warm off-white #FAF8F1, transparent chart over the page token
+      Chrome: centered title 'line-basic · javascript · echarts · anyplot.ai' in dark ink; rotated y name 'Daily Unique Visitors'; x name 'Date (2026)'; y ticks 1,500–3,600 every 300 with separators; x ticks 01-01 … 03-26 every 14 days; subtle horizontal split lines, solid x axis line — all readable
+      Data: one brand-green #009E73 line, ~3.5 px, straight segments, no markers, rising from ~1,770 to ~3,300 with a weekly sawtooth and noise; no annotations
       Legibility verdict: PASS
 
     Dark render (plot-dark.png):
-      Background: warm near-black surface ~#1A1A17, exactly the page bg token
-      Chrome: title, axis labels, and ticks rendered in near-white/light grey - all legible; dim but visible horizontal grid lines; no dark-on-dark failures
-      Data: brand-green #009E73 line identical to light render (only chrome flipped); dashed mean line and "latest 3,130" annotation present in the same positions
+      Background: warm near-black #1A1A17
+      Chrome: title and axis names in near-white, ticks in light grey, dim but visible split lines, light x axis line — no dark-on-dark text
+      Data: identical #009E73 line, same shape and position as the light render; only chrome flipped
       Legibility verdict: PASS
-
-    Both renders: data colors are identical between light and dark - confirmed. Only chrome (background, text, grid colors) flips. Canvas measured at 3200x1800, landscape gate satisfied.
-
-    Observation noted in weaknesses: the markPoint label position ("left" with distance: 14) creates a visible gap between the "latest 3,130" text and the actual marker dot - the text reads as floating mid-chart rather than tightly anchored to the rightmost point. This is a design/storytelling concern, not a legibility failure.
   criteria_checklist:
     visual_quality:
-      score: 29
+      score: 30
       max: 30
       items:
       - id: VQ-01
@@ -67,72 +52,70 @@ review:
         score: 8
         max: 8
         passed: true
-        comment: All text readable on both themes; mean and latest annotations legible
+        comment: Title 28 px, axis names 20 px, ticks 16 px (2x DPR); all readable
+          in both themes
       - id: VQ-02
         name: No Overlap
         score: 6
         max: 6
         passed: true
-        comment: Annotations stay clear of the data line and each other
+        comment: No text collisions; nothing over the line
       - id: VQ-03
         name: Element Visibility
-        score: 5
+        score: 6
         max: 6
         passed: true
-        comment: 'markPoint circle uses borderColor: t.pageBg which blends into both
-          backgrounds, making the dot low-contrast (especially in dark mode)'
+        comment: 3.5 px line without symbols suits 90 daily points; clearly visible
+          on both surfaces
       - id: VQ-04
         name: Color Accessibility
         score: 2
         max: 2
         passed: true
-        comment: Single CVD-safe brand green; chrome contrast OK
+        comment: Single brand-green series, good contrast on both backgrounds
       - id: VQ-05
         name: Layout & Canvas
         score: 4
         max: 4
         passed: true
-        comment: Canvas exactly 3200x1800; y-axis tightened to 1,500-3,500 so trend
-          now fills vertical space
+        comment: Plot area fills the canvas; margins hold title and labels, balanced
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
         max: 2
         passed: true
-        comment: Descriptive with explicit year and units
+        comment: '''Date (2026)'' and ''Daily Unique Visitors'' are descriptive'
       - id: VQ-07
         name: Palette Compliance
         score: 2
         max: 2
         passed: true
-        comment: 'First series #009E73; both renders theme-correct'
+        comment: 'Line #009E73; backgrounds #FAF8F1 / #1A1A17; chrome from theme tokens'
     design_excellence:
-      score: 11
+      score: 8
       max: 20
       items:
       - id: DE-01
         name: Aesthetic Sophistication
         score: 4
         max: 8
-        passed: false
-        comment: Clean and on-brand but mostly default echarts feel - no typographic
-          hierarchy beyond title vs ticks
+        passed: true
+        comment: 'Style-guide baseline: token chrome, clear title/label/tick hierarchy,
+          nothing beyond it'
       - id: DE-02
         name: Visual Refinement
-        score: 4
+        score: 2
         max: 6
         passed: true
-        comment: Spines/ticks tastefully hidden, subtle splitLine grid, dashed mean
-          line is a nice refinement
+        comment: Spine and grid rules met (y axis line and ticks hidden, subtle split
+          lines); nothing beyond
       - id: DE-03
         name: Data Storytelling
-        score: 3
+        score: 2
         max: 6
-        passed: false
-        comment: 'Mean line + latest callout add storytelling, but position: ''left''
-          with distance: 14 on the markPoint label pushes the text noticeably to the
-          left of the marker - reads as floating in the chart interior rather than
-          tightly anchored to the rightmost point'
+        passed: true
+        comment: Data displayed plainly; trend and weekly rhythm come from the data,
+          no hierarchy chosen beyond the Notes
     spec_compliance:
       score: 15
       max: 15
@@ -142,49 +125,51 @@ review:
         score: 5
         max: 5
         passed: true
-        comment: Basic line plot
+        comment: Single straight-segment line, no additions — the basic variant
       - id: SC-02
         name: Required Features
         score: 4
         max: 4
         passed: true
-        comment: Single line, clear axis labels, subtle grid, no smoothing (matches
-          spec's 'straight lines' wording)
+        comment: Single line, both axis labels, grid lines; C1, C3, C5, C6 all shown;
+          C4 N/A (no missing values)
       - id: SC-03
         name: Data Mapping
         score: 3
         max: 3
         passed: true
-        comment: Date -> X, daily unique visitors -> Y
+        comment: Date on x, visitors on y; scale:true fits 1,500–3,600 to data ~1,770–3,300;
+          ticks with thousands separators
       - id: SC-04
         name: Title & Legend
         score: 3
         max: 3
         passed: true
-        comment: Title exactly matches mandated format; no legend needed (single series)
+        comment: Title in mandated format; no legend needed for one series (C2)
     data_quality:
-      score: 14
+      score: 15
       max: 15
       items:
       - id: DQ-01
         name: Feature Coverage
-        score: 5
+        score: 6
         max: 6
         passed: true
-        comment: Trend + weekly seasonality + mean reference + latest callout cover
-          most of line-basic; could push further with e.g. period shading
+        comment: Trend, weekly oscillation and day-level noise show what a line chart
+          reveals
       - id: DQ-02
         name: Realistic Context
         score: 5
         max: 5
         passed: true
-        comment: Daily unique visitors over Q1 - plausible and neutral
+        comment: Daily unique visitors of a website over Q1 2026 — plausible and neutral
       - id: DQ-03
         name: Appropriate Scale
         score: 4
         max: 4
         passed: true
-        comment: 1,800-3,300 range realistic for a mid-size site
+        comment: 1,770–3,300 visitors/day with a 7-day cycle is plausible for a mid-size
+          site; no Check values in the spec
     code_quality:
       score: 10
       max: 10
@@ -194,7 +179,7 @@ review:
         score: 3
         max: 3
         passed: true
-        comment: No functions/classes
+        comment: Top to bottom; the LCG rand() is a harness-accepted seeded generator
       - id: CQ-02
         name: Reproducibility
         score: 2
@@ -206,45 +191,45 @@ review:
         score: 2
         max: 2
         passed: true
-        comment: Echarts global only
+        comment: Only the echarts global and tokens
       - id: CQ-04
         name: Code Elegance
         score: 2
         max: 2
         passed: true
-        comment: Clean, idiomatic config object
+        comment: Compact option object, 95 lines
       - id: CQ-05
         name: Output & API
         score: 1
         max: 1
         passed: true
-        comment: Snippet leaves PNG/HTML emission to the harness
-    library_features:
-      score: 8
+        comment: Mount-node contract, animation:false, finished → __anyplotReady
+    library_mastery:
+      score: 4
       max: 10
       items:
       - id: LM-01
         name: Idiomatic Usage
-        score: 4
+        score: 3
         max: 5
         passed: true
-        comment: 'animation: false, transparent bg, top-level color, splitLine/axisLine
-          tokens, finished ready signal, containLabel: true'
+        comment: Correct declarative option usage (category axis with boundaryGap:false,
+          scale:true); nothing beyond what the library prompt mandates
       - id: LM-02
         name: Distinctive Features
-        score: 4
+        score: 1
         max: 5
         passed: true
-        comment: Uses markLine (mean) + markPoint (latest) - both ECharts-specific
-          annotation primitives. Could lift with visualMap or markArea
+        comment: Generic line usage; nothing distinctive to ECharts
   verdict: APPROVED
+  model: claude-opus-5-5
+  criteria_version: qc-bcd07be6ed.aqr-60cf7fd770.sg-461c4c05fa.lib-0a49a9de81
+  rendered_at: '2026-12-06T02:45:41Z'
 impl_tags:
   dependencies: []
-  techniques:
-  - annotations
+  techniques: []
   patterns:
   - data-generation
   dataprep:
   - time-series
-  styling:
-  - minimal-chrome
+  styling: []
