@@ -2,9 +2,9 @@ library: ggplot2
 language: r
 specification_id: area-mountain-panorama
 created: '2026-06-30T22:16:26Z'
-updated: '2026-12-06T16:41:29Z'
+updated: '2026-12-06T16:51:22Z'
 generated_by: claude-sonnet
-workflow_run: 47673787082
+workflow_run: 47674675560
 issue: 5365
 language_version: 4.6.1
 library_version: 4.0.3
@@ -12,51 +12,42 @@ preview_url_light: https://storage.googleapis.com/anyplot-images/plots/area-moun
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/area-mountain-panorama/r/ggplot2/plot-dark.png
 preview_html_light: null
 preview_html_dark: null
-quality_score: 83
+quality_score: 86
 review:
   strengths:
-  - Tent functions with per-summit asymmetric slopes plus smoothed noise give a jagged,
-    piecewise-linear skyline with sharp apexes, never bell-shaped bumps
+  - Sum of asymmetric tent functions plus unnamed sub-peaks and smoothed noise gives
+    a jagged, piecewise-linear, connected ridgeline with sharp apexes, never bell-shaped
+    bumps
   - Sky gradient via annotation_raster + colorRampPalette, retuned per theme so the
     near-black silhouette stands out clearly in both renders
   - 'Matterhorn reads as the focal summit: its own highest label tier and a larger
     bold name'
-  - Labels set name-over-elevation with bold/regular hierarchy, staggered in four
-    tiers; every summit re-anchored to its exact real elevation
-  - Configurable column names with .data pronoun and scale_size_identity keep the
-    plot block reading only df and constants
+  - Labels set name-over-elevation with bold/regular hierarchy in four staggered tiers
+    chosen so no neighbouring leader runs through a label
+  - Configurable column names with the .data pronoun and scale_size_identity keep
+    the plot block reading only df and constants
   weaknesses:
-  - 'VQ-02 (both): in the right cluster the leader lines cross labels — the Strahlhorn
-    leader (bearing 98°) runs through the last letters of ''Dufourspitze'', and the
-    Allalinhorn leader (105°) touches the end of ''Strahlhorn'' → no leader line through
-    any label text (clear by at least ~4 px). Likely cause: the four label tiers are
-    assigned cyclically by index (`(seq_len(n_peaks) - 1) %% 4 + 1`), so a lower label
-    sits beside a taller neighbour''s leader; give the cluster tiers that put each
-    label above every neighbouring leader it spans.'
-  - 'DQ-01 (both): the first six summits stand as isolated cones whose saddles fall
-    all the way to the flat 2750 m valley floor, so the view reads as a row of separate
-    pyramids rather than a connected ridgeline with cols and sub-peaks → saddles between
-    neighbours a few hundred metres below the lower summit, with a continuous rugged
-    ridge. Likely cause: steep slp_left/slp_right values and the base_elev floor in
-    the tent-function generator.'
   - 'Suggestion: the y tick labels 5500 and 6000 m sit in the empty label zone above
-    the highest summit; limiting breaks to the data range would keep the elevation
-    axis on the terrain.'
+    the highest summit; limiting breaks to the terrain range would keep the elevation
+    axis on the mountains.'
+  - 'Suggestion: the darker foreground strip is only ~130 m tall and nearly merges
+    with the main fill; a taller, slightly lighter-contrasted foreground ridge would
+    make the optional layered depth read.'
   image_description: |-
     Light render (plot-light.png):
-      Background: Outer canvas warm off-white #FAF8F1; the panel carries a light-blue sky gradient (#DDEEF8 top to #C8DCEC bottom).
-      Chrome: Bold title 'Wallis Panorama · area-mountain-panorama · r · ggplot2 · anyplot.ai' in dark ink, ~80% of width; y axis 'Elevation (m)' with ticks 3000-6000; x axis hidden. All readable. The dashed y grid is hidden behind the sky raster.
-      Data: Near-black silhouette (#2C2A28) of ten asymmetric jagged triangular peaks with a darker foreground strip along the base; thin gray leader lines rise to bold names over muted '#### m' labels in four staggered tiers, Matterhorn alone on the highest tier with a larger name. In the right cluster the Strahlhorn leader crosses the end of 'Dufourspitze' and the Allalinhorn leader touches 'Strahlhorn'.
+      Background: Outer canvas warm off-white #FAF8F1; panel carries a light-blue sky gradient (#DDEEF8 top to #C8DCEC at the horizon).
+      Chrome: Bold title 'Wallis Panorama · area-mountain-panorama · r · ggplot2 · anyplot.ai' in dark ink at ~80% width; y axis 'Elevation (m)' with ticks 3000-6000; x axis hidden. All readable.
+      Data: Near-black (#2C2A28) connected jagged ridgeline of ten named asymmetric triangular summits plus unnamed sub-peaks, saddles 3200-4100 m, with a gray ridge edge and a thin darker foreground strip at the base. Thin gray leaders rise to bold names over muted 'NNNN m' labels in four tiers; Matterhorn alone on the highest tier with a larger name. No leader crosses any label.
       Legibility verdict: PASS
 
     Dark render (plot-dark.png):
       Background: Outer canvas warm near-black #1A1A17; panel sky gradient from deep navy #1B2E4A at the top to mid blue #3A5A86 at the horizon.
-      Chrome: Title, peak names in light ink #F0EFE8, elevations and tick labels in #B8B7B0 — all readable, no dark-on-dark text.
-      Data: Silhouette #0F0E0D stands out sharply against the blue sky with a gray ridge edge; same geometry and label layout as the light render. No categorical colors; the atmospheric tones swap per theme.
+      Chrome: Title and peak names in light ink #F0EFE8, elevations and ticks in #B8B7B0 — all readable, no dark-on-dark text.
+      Data: Silhouette #0F0E0D stands out sharply against the blue sky; identical geometry and label layout to the light render. No categorical colors; atmospheric tones swap per theme.
       Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
-      score: 28
+      score: 30
       max: 30
       items:
       - id: VQ-01
@@ -64,51 +55,51 @@ review:
         score: 8
         max: 8
         passed: true
-        comment: Title bold ~12 pt, axis title 10 pt, ticks 8 pt, peak names 3.4 mm
-          bold (Matterhorn 4.0 mm), elevations 3.0 mm; all readable in both themes
+        comment: Title ~11 pt bold, axis title 10 pt, ticks 8 pt, peak names 3.0 mm
+          (~8.5 pt) bold, elevations 2.8 mm (~8 pt), Matterhorn 4.0/3.4 mm; all at
+          or above reference and readable in both themes
       - id: VQ-02
         name: No Overlap
-        score: 4
+        score: 6
         max: 6
         passed: true
-        comment: 'Leader lines of the right cluster cross labels: the Strahlhorn leader
-          runs through the last letters of ''Dufourspitze'', the Allalinhorn leader
-          touches the end of ''Strahlhorn'' (defect line)'
+        comment: 'No leader line crosses a label: in the right cluster the Dufourspitze,
+          Allalinhorn and Dom leaders pass clear of the Strahlhorn and Alphubel labels;
+          no text collisions'
       - id: VQ-03
         name: Element Visibility
         score: 6
         max: 6
         passed: true
-        comment: Silhouette stands out clearly in both themes (near-black on light
-          blue / on mid navy); leader lines and ridge edge visible
+        comment: Near-black silhouette, gray ridge edge and thin leader lines clearly
+          visible against the sky in both themes
       - id: VQ-04
         name: Color Accessibility
         score: 2
         max: 2
         passed: true
-        comment: Monochrome silhouette against sky, strong luminance contrast, no
-          color-only signal
+        comment: Monochrome silhouette against sky with strong luminance contrast;
+          no hue-only signal
       - id: VQ-05
         name: Layout & Canvas
         score: 4
         max: 4
         passed: true
-        comment: Landscape 3200x1800, panel spans the full width, title ~80% of width
-          (mandated long title), nothing cut off
+        comment: Landscape 3200x1800, sky panel spans the full width edge to edge,
+          title ~80% of width (mandated long title), nothing cut off
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
         max: 2
         passed: true
-        comment: '''Elevation (m)'' with unit; x axis hidden as the spec allows; title
-          format correct'
+        comment: '''Elevation (m)'' with unit; x axis hidden as the spec allows'
       - id: VQ-07
         name: Palette Compliance
         score: 2
         max: 2
         passed: true
-        comment: 'No categorical series; backgrounds #FAF8F1 / #1A1A17; all chrome
-          uses theme tokens in both renders'
+        comment: 'No categorical series; backgrounds #FAF8F1 / #1A1A17; chrome from
+          theme tokens in both renders; atmospheric sky tones swap per theme'
     design_excellence:
       score: 10
       max: 20
@@ -118,23 +109,24 @@ review:
         score: 5
         max: 8
         passed: true
-        comment: 'Typographic hierarchy beyond the baseline: bold peak names over
-          regular muted elevations, anchor label set larger; theme-specific sky gradient
-          tuned per theme'
+        comment: 'Beyond the baseline: bold peak names over regular muted elevations,
+          anchor label set larger, sky gradient and silhouette tones tuned separately
+          per theme (dusk navy in dark)'
       - id: DE-02
         name: Visual Refinement
         score: 3
         max: 6
         passed: true
         comment: Sky raster fills the panel edge to edge with zero expansion, x axis
-          and ticks removed entirely, labels aligned on a regular tier grid
+          and ticks removed entirely, thin ridge outline line over the fill, labels
+          aligned on a regular tier grid
       - id: DE-03
         name: Data Storytelling
         score: 2
         max: 6
         passed: false
-        comment: Matterhorn emphasis is what the Notes prescribe; no further hierarchy
-          chosen by the implementation
+        comment: Matterhorn emphasis (own top tier, larger name) is what the Notes
+          prescribe; no further hierarchy chosen by the implementation
     spec_compliance:
       score: 15
       max: 15
@@ -150,16 +142,16 @@ review:
         score: 4
         max: 4
         passed: true
-        comment: Dark fill, leader lines, name over elevation, staggered tiers, Matterhorn
-          focal (own top tier, larger label), y in meters with 2700 m floor, x hidden;
-          C1-C5 met
+        comment: Dark fill, thin leader lines, name over elevation, staggered tiers,
+          Matterhorn focal, y in meters with a ~2700 m floor, x hidden, optional sky
+          gradient and darker foreground strip; C1-C5 met
       - id: SC-03
         name: Data Mapping
         score: 3
         max: 3
         passed: true
-        comment: Bearing on x, elevation on y; every named summit sits at its exact
-          elevation (re-anchored samples); leader lines start at the apex
+        comment: Bearing on x, elevation on y; every named summit re-anchored to its
+          exact elevation, leaders start at the apex; y from ~2700 m floor
       - id: SC-04
         name: Title & Legend
         score: 3
@@ -168,33 +160,32 @@ review:
         comment: Title 'Wallis Panorama · area-mountain-panorama · r · ggplot2 · anyplot.ai'
           correct; no legend needed (direct labels)
     data_quality:
-      score: 14
+      score: 15
       max: 15
       items:
       - id: DQ-01
         name: Feature Coverage
-        score: 5
+        score: 6
         max: 6
         passed: true
-        comment: Ten summits with asymmetric tent flanks and noise, but the first
-          six summits stand as isolated cones whose saddles drop to the flat valley
-          floor, so the panorama does not read as a connected ridgeline with cols
-          and sub-peaks (defect line)
+        comment: 'Ten summits with asymmetric tent flanks plus nine unnamed sub-peaks
+          and smoothed noise: a connected rugged ridgeline with cols, notches and
+          saddles that still separate every summit'
       - id: DQ-02
         name: Realistic Context
         score: 5
         max: 5
         passed: true
-        comment: Real Wallis panorama with correct real summit names and elevations
+        comment: Real Wallis panorama with real summit names and elevations; neutral
       - id: DQ-03
         name: Appropriate Scale
         score: 4
         max: 4
         passed: true
-        comment: 'Checked all ten elevations against the spec''s example list: Matterhorn
-          4478, Dent Blanche 4358, Weisshorn 4506, Dom 4545, Dufourspitze 4634, Liskamm
-          4527, Breithorn 4164, Allalinhorn 4027, Alphubel 4206, Strahlhorn 4190 m
-          — all match, both in data and labels'
+        comment: 'No ''Check values:'' in the Notes; checked all ten elevations against
+          the spec''s example list (Weisshorn 4506, Dent Blanche 4358, Matterhorn
+          4478, Breithorn 4164, Liskamm 4527, Dufourspitze 4634, Strahlhorn 4190,
+          Allalinhorn 4027, Alphubel 4206, Dom 4545 m): all match in data and labels'
     code_quality:
       score: 10
       max: 10
@@ -204,8 +195,8 @@ review:
         score: 3
         max: 3
         passed: true
-        comment: 'Top-to-bottom script: tokens, columns, data, label tiers, plot,
-          save; no functions'
+        comment: 'Top-to-bottom script: tokens, columns, data generation loops, label
+          tiers, plot, save; no functions'
       - id: CQ-02
         name: Reproducibility
         score: 2
@@ -223,7 +214,7 @@ review:
         score: 2
         max: 2
         passed: true
-        comment: Appropriate complexity; tent-function loop is the data generator
+        comment: Appropriate complexity; the tent-function loops are the data generator
       - id: CQ-05
         name: Output & API
         score: 1
@@ -247,12 +238,13 @@ review:
         score: 2
         max: 5
         passed: false
-        comment: annotation_raster with colorRampPalette sky gradient behind the data
-          layers is a distinctly ggplot2 idiom
+        comment: annotation_raster with a colorRampPalette matrix as a per-theme sky
+          gradient behind the data layers (optional in the Notes, drawn with a ggplot2-specific
+          idiom)
   verdict: APPROVED
   model: claude-opus-5-5
   criteria_version: qc-bcd07be6ed.aqr-60cf7fd770.sg-461c4c05fa.lib-9011b9f6bb
-  rendered_at: '2026-12-06T16:37:37Z'
+  rendered_at: '2026-12-06T16:47:42Z'
 impl_tags:
   dependencies: []
   techniques:
@@ -260,9 +252,7 @@ impl_tags:
   - layer-composition
   patterns:
   - data-generation
-  - iteration-over-groups
-  dataprep:
-  - rolling-window
+  dataprep: []
   styling:
   - gradient-fill
   - minimal-chrome
