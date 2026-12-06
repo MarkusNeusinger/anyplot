@@ -71,7 +71,7 @@ names(cat_colors) <- dot_levels
 # competes with coord_fixed() for width and overflows the fixed canvas.
 legend_x_swatch <- n_cols + 1.6
 legend_x_label  <- legend_x_swatch + 1.0
-legend_x_max    <- legend_x_label + 5.8
+legend_x_max    <- legend_x_label + 3.8
 legend_header_y <- n_rows - 1
 
 legend_df <- tibble::tibble(
@@ -96,13 +96,13 @@ p <- ggplot() +
     geom_text(
         data = legend_df,
         aes(x = legend_x_label, y = y, label = label),
-        hjust = 0, size = 4.8, color = INK_SOFT
+        hjust = 0, size = 3, color = INK_SOFT
     ) +
     annotate(
         "text",
         x = legend_x_swatch, y = legend_header_y,
         label = sprintf("Responses (n = %d)", total),
-        hjust = 0, size = 4.8, color = INK, fontface = "bold"
+        hjust = 0, size = 3.5, color = INK, fontface = "bold"
     ) +
     scale_color_manual(values = cat_colors, guide = "none") +
     coord_fixed(
