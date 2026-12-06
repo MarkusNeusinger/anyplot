@@ -1,7 +1,7 @@
 #' anyplot.ai
 #' shap-summary: SHAP Summary Plot
-#' Library: ggplot2 3.5.1 | R 4.4.1
-#' Quality: 86/100 | Created: 2026-09-09
+#' Library: ggplot2 4.0.3 | R 4.6.1
+#' Quality: 86/100 | Updated: 2026-12-06
 
 library(ggplot2)
 library(dplyr)
@@ -9,27 +9,30 @@ library(tibble)
 library(scales)
 library(ragg)
 
-set.seed(42)
-
 # --- Theme tokens ------------------------------------------------------------
 THEME       <- Sys.getenv("ANYPLOT_THEME", "light")
 PAGE_BG     <- if (THEME == "light") "#FAF8F1" else "#1A1A17"
 ELEVATED_BG <- if (THEME == "light") "#FFFDF6" else "#242420"
 INK         <- if (THEME == "light") "#1A1A17" else "#F0EFE8"
 INK_SOFT    <- if (THEME == "light") "#4A4A44" else "#B8B7B0"
-MIDPOINT_BG <- if (THEME == "light") "#FAF8F1" else "#1A1A17"
 
-# Imprint palette-derived diverging cmap (low=blue, mid=neutral, high=matte-red)
-# chosen over imprint_seq because low/high feature values are the domain's
-# universally recognised polarity (cold->hot / low->high), mirrored here for
-# SHAP's own "low feature value -> blue, high -> red" reading convention.
+# Imprint diverging ramp for marks: low feature value = blue, high = matte red
+# (SHAP's own reading convention). The midpoint is the marks grey, which keeps
+# 3:1 against the page and the legend card in both themes.
 SHAP_LOW  <- "#4467A3"
 SHAP_HIGH <- "#AE3030"
+DIV_MID_MARKS <- if (THEME == "light") "#6B6A63" else "#686762"
 
-# --- Data --------------------------------------------------------------------
-# Simulated SHAP values from a gradient-boosted house-price model. Each row is
-# one (sample, feature) pair: the feature's contribution to that sample's
-# predicted price, plus the feature's own value (min-max normalised for color).
+# Columns: set these to your table's column names
+FEATURE       <- "Feature"        # role: feature_names
+SHAP_VALUE    <- "SHAP value"     # role: shap_values
+FEATURE_VALUE <- "Feature value"  # role: feature_values
+
+# Data: replace this block with your own table, for example df <- read.csv("shap.csv", check.names = FALSE)
+# Simulated SHAP values from a gradient-boosted house-price model: one row per
+# (sample, feature) pair with the feature's contribution to that sample's price
+# and the feature's own value.
+set.seed(42)
 n_samples <- 220
 
 make_feature <- function(name, raw, amplitude, noise_sd, shape = c("increasing", "decreasing", "hump")) {
@@ -40,15 +43,14 @@ make_feature <- function(name, raw, amplitude, noise_sd, shape = c("increasing",
     decreasing = (0.5 - value_norm) * 2,
     hump       = (1 - 4 * (value_norm - 0.5)^2 - 0.5) * 2
   )
-  tibble(
-    feature          = name,
-    shap_value       = amplitude * trend + rnorm(n_samples, 0, noise_sd),
-    feature_value    = raw,
-    feature_value_norm = value_norm
+  tibble::tibble(
+    !!FEATURE       := name,
+    !!SHAP_VALUE    := amplitude * trend + rnorm(n_samples, 0, noise_sd),
+    !!FEATURE_VALUE := raw
   )
 }
 
-shap_df <- bind_rows(
+df <- bind_rows(
   make_feature("Living Area (sqft)", rnorm(n_samples, 1900, 650) |> pmax(420),
                amplitude = 42000, noise_sd = 7000, shape = "increasing"),
   make_feature("Distance to Downtown (km)", runif(n_samples, 1, 25),
@@ -67,35 +69,37 @@ shap_df <- bind_rows(
                amplitude = 3000, noise_sd = 1800, shape = "increasing")
 )
 
-# Order features by mean |SHAP value| — most important at top
-importance <- shap_df |>
-  group_by(feature) |>
-  summarise(mean_abs_shap = mean(abs(shap_value)), .groups = "drop")
+# Plot: reads only df and the constants above
+# Rows ordered by mean |SHAP value| (most important at top); feature values are
+# min-max normalised within each feature for the color scale.
+importance <- df |>
+  group_by(.data[[FEATURE]]) |>
+  summarise(mean_abs_shap = mean(abs(.data[[SHAP_VALUE]])), .groups = "drop")
+feature_order <- importance[[FEATURE]][order(importance$mean_abs_shap)]
 
-shap_df <- shap_df |>
-  left_join(importance, by = "feature") |>
-  mutate(feature = factor(feature, levels = importance$feature[order(importance$mean_abs_shap)]))
+df <- df |>
+  group_by(.data[[FEATURE]]) |>
+  mutate(value_norm = (.data[[FEATURE_VALUE]] - min(.data[[FEATURE_VALUE]])) /
+           (max(.data[[FEATURE_VALUE]]) - min(.data[[FEATURE_VALUE]]))) |>
+  ungroup() |>
+  mutate(!!FEATURE := factor(.data[[FEATURE]], levels = feature_order))
 
-# Call out the top driver feature (highest mean |SHAP value|) with a star
-# prefix on its axis label — a light storytelling touch beyond the raw sort.
-top_feature <- importance$feature[which.max(importance$mean_abs_shap)]
-feature_levels <- levels(shap_df$feature)
-axis_labels <- feature_levels
-axis_labels[feature_levels == top_feature] <- paste0("★ ", top_feature)
+# Star prefix on the top driver's axis label
+axis_labels <- feature_order
+axis_labels[length(axis_labels)] <- paste0("★ ", axis_labels[length(axis_labels)])
 
-# --- Plot ----------------------------------------------------------------
-# shape=21 gives points a stroke independent of fill, so mid-range values
-# (fill == PAGE_BG at the diverging midpoint, per style guide) stay visible
-# as a faint outlined ring rather than vanishing into the background.
-p <- ggplot(shap_df, aes(x = shap_value, y = feature, fill = feature_value_norm)) +
+# shape = 21 gives each point a stroke independent of its fill, so mid-range
+# values (grey fill) stay visible as an outlined ring on either page.
+p <- ggplot(df, aes(x = .data[[SHAP_VALUE]], y = .data[[FEATURE]], fill = value_norm)) +
   geom_vline(xintercept = 0, color = INK_SOFT, linewidth = 0.5, linetype = "dashed") +
   geom_jitter(shape = 21, color = INK_SOFT, stroke = 0.25,
               height = 0.30, width = 0, size = 1.9, alpha = 0.55) +
   scale_fill_gradient2(
-    low = SHAP_LOW, mid = MIDPOINT_BG, high = SHAP_HIGH, midpoint = 0.5,
+    low = SHAP_LOW, mid = DIV_MID_MARKS, high = SHAP_HIGH, midpoint = 0.5,
     breaks = c(0.06, 0.94), labels = c("Low", "High"),
-    name = "Feature value",
-    guide = guide_colorbar(barheight = unit(3.4, "cm"), barwidth = unit(0.35, "cm"))
+    name = FEATURE_VALUE,
+    guide = guide_colorbar(barheight = unit(3.4, "cm"), barwidth = unit(0.35, "cm"),
+                           frame.colour = INK_SOFT, frame.linewidth = 0.3)
   ) +
   scale_x_continuous(labels = label_dollar(scale = 1e-3, suffix = "k")) +
   scale_y_discrete(labels = axis_labels) +
@@ -107,20 +111,20 @@ p <- ggplot(shap_df, aes(x = shap_value, y = feature, fill = feature_value_norm)
   theme_minimal(base_size = 8) +
   theme(
     plot.background     = element_rect(fill = PAGE_BG, color = PAGE_BG),
-    panel.background     = element_rect(fill = PAGE_BG, color = NA),
-    panel.grid.major.y   = element_line(color = scales::alpha(INK, 0.18), linewidth = 0.6),
-    panel.grid.major.x   = element_blank(),
-    panel.grid.minor      = element_blank(),
-    axis.title            = element_text(color = INK, size = 10),
-    axis.text             = element_text(color = INK_SOFT, size = 8),
-    axis.text.y           = element_text(color = INK, size = 9),
-    axis.ticks            = element_blank(),
-    plot.title            = element_text(color = INK, size = 12),
-    legend.background     = element_rect(fill = ELEVATED_BG, color = NA),
-    legend.text           = element_text(color = INK_SOFT, size = 8),
-    legend.title          = element_text(color = INK, size = 10),
-    legend.position        = "right",
-    plot.margin            = margin(t = 10, r = 12, b = 8, l = 8)
+    panel.background    = element_rect(fill = PAGE_BG, color = NA),
+    panel.grid.major.y  = element_line(color = scales::alpha(INK, 0.18), linewidth = 0.6),
+    panel.grid.major.x  = element_blank(),
+    panel.grid.minor    = element_blank(),
+    axis.title          = element_text(color = INK, size = 10),
+    axis.text           = element_text(color = INK_SOFT, size = 8),
+    axis.text.y         = element_text(color = INK, size = 9),
+    axis.ticks          = element_blank(),
+    plot.title          = element_text(color = INK, size = 12),
+    legend.background   = element_rect(fill = ELEVATED_BG, color = NA),
+    legend.text         = element_text(color = INK_SOFT, size = 8),
+    legend.title        = element_text(color = INK, size = 10),
+    legend.position     = "right",
+    plot.margin         = margin(t = 10, r = 12, b = 8, l = 8)
   )
 
 # --- Save --------------------------------------------------------------------
