@@ -2,129 +2,123 @@ library: ggplot2
 language: r
 specification_id: bar-feature-importance
 created: '2026-09-02T12:27:42Z'
-updated: '2026-09-02T12:40:15Z'
+updated: '2026-12-06T17:00:28Z'
 generated_by: claude-sonnet
-workflow_run: 33629745405
+workflow_run: 47675762752
 issue: 2276
-language_version: 4.4.1
-library_version: 3.5.1
+language_version: 4.6.1
+library_version: 4.0.3
 preview_url_light: https://storage.googleapis.com/anyplot-images/plots/bar-feature-importance/r/ggplot2/plot-light.png
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/bar-feature-importance/r/ggplot2/plot-dark.png
 preview_html_light: null
 preview_html_dark: null
-quality_score: 89
+quality_score: 84
 review:
   strengths:
-  - Grid-opacity weakness from the previous review is fully resolved -- panel.grid.major.x
-    now uses INK_MUTED (faint, theme-adaptive) instead of full-opacity INK, visibly
-    subtler in both renders
-  - Correctly sorts bars by importance descending (highest, Credit Score, at top)
-    exactly as the spec's Notes require
-  - 'Uses the imprint_seq sequential gradient (#009E73 -> #4467A3) mapped to the continuous
-    importance value, with the fill legend correctly hidden since it''s redundant
-    with bar length'
-  - 'Implements every optional spec feature: error bars from the std column (geom_errorbar)
-    and precise importance value text labels at each bar end (geom_text)'
-  - 'Both themes render correctly and consistently: identical data colors between
-    light/dark, theme-adaptive chrome, exact 3200x1800 canvas, no edge clipping'
-  - Realistic, neutral domain data (loan-default gradient-boosting feature importances)
-    with reproducible generation via set.seed(42) and clean, unused-import-free code
+  - Bars use the imprint_seq marks ramp with the theme's own stops via scale_fill_gradientn(values=...),
+    so the top feature is the darkest bar on light and the brightest on dark
+  - Error bars are drawn in ink over a page-colored halo layer, so they stay visible
+    on every step of the gradient in both themes
+  - Bars sorted with the highest at the top, starting from a zero baseline, full feature
+    names, value labels placed clear of the error bars
+  - Column constants and a marked Data block make the plot adaptable to the user's
+    own importance table
   weaknesses:
-  - 'Composition is solid but conventional: a color-mapped geom_col + geom_errorbar
-    + geom_text combination without a distinctive ggplot2-specific technique that
-    would lift Library Mastery beyond generic usage'
-  - 'Design tradeoff worth reconsidering: mapping importance to imprint_seq puts the
-    single most important feature (top bar) in blue rather than brand green -- technically
-    correct per the sequential colormap direction, but a viewer''s instinct is often
-    to expect the brand color to mark the standout bar'
+  - 'Suggestion: a descriptive title prefix (e.g. ''Loan Default Model Feature Importance
+    · '') would give the chart context.'
   image_description: |-
     Light render (plot-light.png):
-      Background: Warm off-white (#FAF8F1), correctly not pure white.
-      Chrome: Title "bar-feature-importance · r · ggplot2 · anyplot.ai" in dark ink at top, comfortably sized (~50% of plot width, no overflow). X-axis title "Feature Importance" below the axis. 15 horizontal bars with feature-name tick labels on the left (Credit Score down to Inquiries (6mo)), sorted by importance descending. Thin vertical gridlines at 0.00/0.10/0.20/0.30 render in a faint muted-ink tone -- subtle, not competing with the data (the previous full-opacity-INK gridline weakness is fixed). All titles, axis labels, and tick labels are clearly legible against the light background.
-      Data: Bars use the imprint_seq sequential gradient, running from brand green (#009E73) for low-importance bars at the bottom to blue (#4467A3) for the top (highest-importance, Credit Score) bar. Grey error-bar whiskers show +/- std, and dark ink text labels give the precise importance value (e.g. "0.221") at the end of each bar/whisker.
-      Legibility verdict: PASS.
+      Background: warm off-white #FAF8F1.
+      Chrome: title 'bar-feature-importance · r · ggplot2 · anyplot.ai' in dark ink at top (~50% width); 15 feature names in soft ink on the left; x ticks 0.00-0.30 and axis title 'Feature importance' below; faint x-only grid at 15% ink. All text readable.
+      Data: 15 horizontal bars sorted highest (Credit Score 0.221) at top to lowest (Inquiries 0.004) at bottom, colored by the light imprint_seq marks ramp: brand green #009E73 for the small bars through teal and deep blue to dark violet for the top bar. Black error bars with a page-colored halo, centered on each bar end; value labels (0.221 ... 0.004) in dark ink just past each error bar.
+      Legibility verdict: PASS
 
     Dark render (plot-dark.png):
-      Background: Warm near-black (#1A1A17), correctly not pure black.
-      Chrome: Same title, axis title, and 15 feature tick labels now rendered in light ink (#F0EFE8 primary / #B8B7B0 secondary tick text) -- fully legible against the dark background, no dark-on-dark failures observed. Vertical gridlines now render in the light ink token at the same faint, subtle prominence as the light render.
-      Data: Bar colors are pixel-identical to the light render (green-to-blue gradient, same positions) -- only the chrome (background, text, grid, error-bar color) flipped as required. Error-bar whiskers use the ink_soft token adapted to dark chrome and remain clearly visible.
-      Legibility verdict: PASS.
+      Background: warm near-black #1A1A17.
+      Chrome: title, feature names, ticks and axis title in light ink, all readable; grid at 15% light ink, subtle. No dark-on-dark text.
+      Data: same bars and order; the ramp takes the dark marks stops: olive for the smallest bars, brand green in the middle, pale teal for ranks 2-5 and pale blue #CDD9FF for Credit Score, so the top feature stands out. Error bars in light ink with a dark halo stay visible on the pale top bar; value labels in light ink.
+      Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
-      score: 29
+      score: 30
       max: 30
       items:
       - id: VQ-01
         name: Text Legibility
-        score: 7
+        score: 8
         max: 8
         passed: true
-        comment: All font sizes explicitly set (title 12pt, axis title 10pt, tick
-          text 8-9pt), readable in both themes, title fits without clipping
+        comment: All sizes set explicitly (title 12, axis title 10, ticks 8/9, value
+          labels 3.0 mm); all text readable in both themes; mandated title at ~50%
+          width
       - id: VQ-02
         name: No Overlap
         score: 6
         max: 6
         passed: true
-        comment: No collisions between text, bars, error bars, or value labels
+        comment: Value labels sit past each error bar's end and clear it; no text
+          collisions
       - id: VQ-03
         name: Element Visibility
         score: 6
         max: 6
         passed: true
-        comment: Bars, error-bar whiskers, and value-label text all clearly visible
-          and appropriately sized for 15 categories
+        comment: 15 bars at width 0.68; error bars drawn in ink over a page-colored
+          halo stay visible on every gradient step, including the pale-blue top bar
+          in dark
       - id: VQ-04
         name: Color Accessibility
         score: 2
         max: 2
         passed: true
-        comment: imprint_seq gradient is CVD-safe; no red-green as sole signal
+        comment: Ramp varies in lightness as well as hue; color is redundant with
+          bar length
       - id: VQ-05
         name: Layout & Canvas
         score: 4
         max: 4
         passed: true
-        comment: Exact 3200x1800 canvas, good proportions, nothing clipped or overflowing
+        comment: 3200x1800 canvas well used; long feature names fit; x expansion leaves
+          room for the top label
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
         max: 2
         passed: true
-        comment: Descriptive x-axis label; y-axis title correctly omitted since categorical
-          tick labels are self-explanatory
+        comment: '''Feature importance'' is readable text for a unitless score'
       - id: VQ-07
         name: Palette Compliance
         score: 2
         max: 2
         passed: true
-        comment: 'Correct imprint_seq (#009E73 -> #4467A3) for single-polarity continuous
-          data; backgrounds match #FAF8F1/#1A1A17; both renders theme-correct'
+        comment: 'imprint_seq marks ramp with the theme''s stops (light green->deep
+          blue->violet, dark olive->green->pale blue); backgrounds #FAF8F1/#1A1A17;
+          grid at 15% ink'
     design_excellence:
-      score: 14
+      score: 8
       max: 20
       items:
       - id: DE-01
         name: Aesthetic Sophistication
-        score: 5
+        score: 4
         max: 8
-        passed: false
-        comment: Continuous gradient tied to bar value shows intentional polish, but
-          overall composition is fairly conventional
+        passed: true
+        comment: 'Style-guide baseline: theme tokens, explicit sizes, clean hierarchy;
+          nothing beyond it'
       - id: DE-02
         name: Visual Refinement
-        score: 5
+        score: 2
         max: 6
-        passed: true
-        comment: 'Previous weakness fixed: panel.grid.major.x now uses INK_MUTED instead
-          of full-opacity INK; spines removed via theme_minimal; generous whitespace'
+        passed: false
+        comment: Spine and grid rules met (x-grid only at 15%, no ticks); the error-bar
+          halo is what C5 requires, not extra refinement
       - id: DE-03
         name: Data Storytelling
-        score: 4
+        score: 2
         max: 6
-        passed: true
-        comment: Descending sort plus color intensity creates a clear focal point
-          on the top feature, though it's a conventional technique
+        passed: false
+        comment: Sorting and gradient as the Notes prescribe; no hierarchy chosen
+          beyond them
     spec_compliance:
       score: 15
       max: 15
@@ -134,26 +128,27 @@ review:
         score: 5
         max: 5
         passed: true
-        comment: Correct horizontal bar chart
+        comment: Horizontal feature-importance bar chart
       - id: SC-02
         name: Required Features
         score: 4
         max: 4
         passed: true
-        comment: Sort by importance, sequential gradient, error bars, and value-label
-          annotations all present
+        comment: C1 full names, zero baseline; C2 highest at top; C3 sequential gradient
+          on importance; C4 value labels clear of error bars; C5 error bars centered
+          on bar ends and visible on every fill
       - id: SC-03
         name: Data Mapping
         score: 3
         max: 3
         passed: true
-        comment: x=importance, y=feature, all 15 features shown
+        comment: Bars start at 0 (expand mult 0 on the left); ticks 0.00-0.30 readable
       - id: SC-04
         name: Title & Legend
         score: 3
         max: 3
         passed: true
-        comment: Title matches mandated format; legend correctly omitted as redundant
+        comment: Title in mandated format; legend N/A (color repeats the x axis, guide='none')
     data_quality:
       score: 15
       max: 15
@@ -163,19 +158,20 @@ review:
         score: 6
         max: 6
         passed: true
-        comment: All three spec fields (feature, importance, std) used
+        comment: Dominant features plus a long tail, error bars of varying width
       - id: DQ-02
         name: Realistic Context
         score: 5
         max: 5
         passed: true
-        comment: Plausible, neutral loan-default gradient-boosting features
+        comment: Loan-default gradient-boosting model with real credit features; neutral
       - id: DQ-03
         name: Appropriate Scale
         score: 4
         max: 4
         passed: true
-        comment: Normalized importances summing to 1, realistic exponential-like decay
+        comment: Importances normalized to sum to 1 (checked in code, top value 0.221);
+          std 10-30% of importance; no Check values in Notes
     code_quality:
       score: 10
       max: 10
@@ -185,7 +181,8 @@ review:
         score: 3
         max: 3
         passed: true
-        comment: No functions/classes
+        comment: Tokens -> column constants -> Data -> Plot -> Save, top to bottom,
+          no functions
       - id: CQ-02
         name: Reproducibility
         score: 2
@@ -203,13 +200,13 @@ review:
         score: 2
         max: 2
         passed: true
-        comment: No fake UI, appropriate complexity
+        comment: Appropriate; the two errorbar layers are the halo
       - id: CQ-05
         name: Output & API
         score: 1
         max: 1
         passed: true
-        comment: Saves plot-{THEME}.png via ragg::agg_png
+        comment: ggsave plot-{THEME}.png with ragg, current API (orientation='y')
     library_mastery:
       score: 6
       max: 10
@@ -219,15 +216,19 @@ review:
         score: 4
         max: 5
         passed: true
-        comment: geom_col/geom_errorbar/geom_text/scale_fill_gradient used idiomatically
+        comment: scale_fill_gradientn with stop values, .data[[ ]] pronoun with :=
+          for column constants, expansion(mult = c(0, 0.18)) for a zero baseline
       - id: LM-02
         name: Distinctive Features
         score: 2
         max: 5
         passed: false
-        comment: Continuous fill gradient on a bar chart is a reasonably distinctive
-          but common ggplot2 technique
+        comment: Layer stacking of two geom_errorbar layers to build a halo, a grammar-of-graphics
+          idiom
   verdict: APPROVED
+  model: claude-opus-5-5
+  criteria_version: qc-bcd07be6ed.aqr-60cf7fd770.sg-461c4c05fa.lib-9011b9f6bb
+  rendered_at: '2026-12-06T16:56:54Z'
 impl_tags:
   dependencies: []
   techniques:
@@ -238,4 +239,6 @@ impl_tags:
   dataprep:
   - normalization
   styling:
+  - gradient-fill
   - custom-colormap
+  - grid-styling
