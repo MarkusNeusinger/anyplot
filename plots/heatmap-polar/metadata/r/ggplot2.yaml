@@ -12,120 +12,114 @@ preview_url_light: https://storage.googleapis.com/anyplot-images/plots/heatmap-p
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/heatmap-polar/r/ggplot2/plot-dark.png
 preview_html_light: null
 preview_html_dark: null
-quality_score: 89
+quality_score: 84
 review:
   strengths:
-  - Correctly implements coord_polar with a hollow center (y limits -1.5 to 7.5) to
-    avoid inner-ring point-overlap distortion at the pole — a thoughtful, non-obvious
-    design decision
-  - 'Sequential Imprint colormap (#009E73 to #4467A3) correctly matches the single-polarity
-    ''Visits/hr'' data and is pixel-identical across both themes'
-  - Data realistically models weekday commute peaks (~8am, ~6pm) versus a flatter
-    weekend curve, directly visible as blue wedges at the correct angular positions
-  - Subtitle 'Hour of day (angular) · Day of week (radial)' now explicitly names both
-    encoded dimensions, resolving the prior review's axis-labeling ambiguity
-  - The two data-generation helper functions were inlined directly into the mutate()
-    call, restoring a pure Imports -> Data -> Plot -> Save structure
-  - Theme-adaptive chrome correctly implemented in both renders; no dark-on-dark or
-    light-on-light failures
+  - coord_polar on a geom_tile grid with a negative radial limit gives a hollow center,
+    so the innermost Mon ring keeps readable segments
+  - Tiles offset by half an hour so cell edges land on whole hours and the midnight
+    cells close seamlessly
+  - Realistic weekday commute peaks vs. flat weekend rings, visible at the right angular
+    positions
+  - Theme-adaptive chrome; all text readable in both renders
   weaknesses:
-  - Innermost ring cells (near the hollow center) are quite narrow, making their individual
-    color harder to distinguish at a glance — inherent to polar heatmaps but worth
-    noting
-  - Design Excellence is good but not yet top-tier — the day-ring boundaries could
-    be delineated slightly more deliberately (e.g. a subtly heavier line at ring transitions)
-    to push visual sophistication further
-  - Only a single metric (visits) is shown; an additional distinguishing feature (e.g.
-    an annotated peak cell) could push Feature Coverage and Data Storytelling further
+  - 'VQ-07 (both): the fill uses the legacy two-stop ramp #009E73 → #4467A3, the same
+    in both themes → the imprint_seq fields stops of each theme (SEQ_FIELDS: #66E2B2/#009E73/#024582/#351E45
+    light, #404C02/#009E73/#CDD9FF dark). Likely cause: scale_fill_gradient(low =
+    "#009E73", high = "#4467A3").'
+  - 'VQ-04 (both): low and high values differ mainly by a green-to-blue hue shift
+    at similar lightness, so mid values blur together → a ramp spanning a wide lightness
+    range (the fields ramp). Likely cause: the two-stop scale_fill_gradient.'
+  - 'VQ-02 (both): the outer grid circle in solid INK_SOFT strikes through the 12am
+    and 12pm tick labels → keep grid strokes off the labels, or at least faint. Likely
+    cause: panel.grid.major color = INK_SOFT at full opacity.'
+  - 'Suggestion: a taller colorbar with a tick near the top of the range would let
+    readers read off the commute peaks.'
   image_description: |-
     Light render (plot-light.png):
-      Background: Warm off-white, consistent with #FAF8F1 — not pure white.
-      Chrome: Title "Hourly Website Traffic · heatmap-polar · r · ggplot2 · anyplot.ai" in dark ink at the top, centered, fully visible with balanced margins. Subtitle "Hour of day (angular) · Day of week (radial)" in soft dark gray directly below, clearly explaining both encoded axes. Angular tick labels (12am, 6am, 12pm, 6pm) in soft dark gray around the outer circle. Radial tick labels (Mon-Sun) stacked in bold dark text at the left. Legend "Visits/hr" with tick labels 50/100 at the right, dark ink text. All chrome text is clearly legible against the light background.
-      Data: 7x24 polar grid of tiles colored on a green-to-blue sequential gradient (low stop #009E73, high stop #4467A3), identical to the Imprint imprint_seq definition. A hollow circular gap sits at the center so inner-ring cells don't collapse to a point. Visible blue (high-value) wedges cluster near the 6pm angular position (evening commute) and just past 6am (morning commute) across weekday rings, with the weekend rings (Sat/Sun, outer) staying more uniformly green/teal (lower, flatter traffic). Thin background-colored borders separate individual cells.
-      Legibility verdict: PASS — all text is clearly readable against the light background, no light-on-light issues.
+      Background: Warm off-white #FAF8F1, not pure white.
+      Chrome: Title "Hourly Website Traffic · heatmap-polar · r · ggplot2 · anyplot.ai" in dark ink, centered; soft-gray subtitle "Hour of day (angular) · Day of week (radial)". Angular labels 12am/6am/12pm/6pm, bold ring labels Mon-Sun at the left edge, colorbar "Visits/hr" with ticks 50 and 100. Grid lines in solid dark gray; the outer grid circle strikes through the 12am and 12pm labels.
+      Data: 7 x 24 polar grid with a hollow center, Mon innermost, thin page-colored cell borders. Two-stop ramp from #009E73 (low) to #4467A3 (high); weekday commute wedges at ~8am and ~6pm in blue, weekend rings green. Most cells sit in a narrow teal band of similar lightness. No seam at midnight.
+      Legibility verdict: PASS
 
     Dark render (plot-dark.png):
-      Background: Warm near-black, consistent with #1A1A17 — not pure black.
-      Chrome: Same title and subtitle, now rendered in light ink (#F0EFE8-ish / #B8B7B0-ish), fully visible with the same balanced margins. Angular tick labels in light gray, radial day labels in bold light text at the left. Legend text and title in light colors at the right. All chrome elements read clearly against the dark background — no dark-on-dark failures observed.
-      Data: Identical green-to-blue gradient and cell layout as the light render — same blue wedges at the same angular/radial positions for weekday commute hours, same greener/teal weekend rings. Data colors are unchanged between themes as required; only the surrounding chrome (background, text, grid) flipped.
-      Legibility verdict: PASS — all text is clearly readable against the dark background, no dark-on-dark failures.
+      Background: Warm near-black #1A1A17, not pure black.
+      Chrome: Same text in light ink, all readable; light-gray grid whose outer circle again strikes through 12am and 12pm.
+      Data: Identical green-to-blue ramp as the light render (the same two stops in both themes) with dark cell borders; the blue high end is barely lighter than the green low end on the dark page.
+      Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
-      score: 28
+      score: 26
       max: 30
       items:
       - id: VQ-01
         name: Text Legibility
-        score: 7
+        score: 8
         max: 8
         passed: true
-        comment: Font sizes explicitly set via theme(); all text readable in both
-          themes; title fits without overflow
+        comment: Sizes set explicitly; all text readable in both themes
       - id: VQ-02
         name: No Overlap
+        score: 4
+        max: 6
+        passed: false
+        comment: Solid outer grid circle strikes through the 12am and 12pm labels
+          (defect line)
+      - id: VQ-03
+        name: Element Visibility
         score: 6
         max: 6
         passed: true
-        comment: No overlapping text or data elements observed
-      - id: VQ-03
-        name: Element Visibility
-        score: 5
-        max: 6
-        passed: true
-        comment: Tiles clearly visible; innermost-ring cells are narrow (inherent
-          to polar heatmaps)
+        comment: All cells visible with page-colored borders
       - id: VQ-04
         name: Color Accessibility
-        score: 2
+        score: 1
         max: 2
-        passed: true
-        comment: Sequential green-to-blue gradient is CVD-safe, good contrast
+        passed: false
+        comment: Ramp spans little lightness; values differ mainly by a green-blue
+          hue shift (defect line)
       - id: VQ-05
         name: Layout & Canvas
         score: 4
         max: 4
         passed: true
-        comment: Circle fills most of the square canvas, balanced margins, legend
-          near plot
+        comment: Circle fills the square canvas; nothing cut off
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
         max: 2
         passed: true
-        comment: New subtitle explicitly names both angular (hour of day) and radial
-          (day of week) dimensions
+        comment: Subtitle names both encodings; legend carries the unit
       - id: VQ-07
         name: Palette Compliance
-        score: 2
+        score: 1
         max: 2
-        passed: true
-        comment: imprint_seq gradient correctly used for single-polarity data; theme-correct
-          chrome in both renders
+        passed: false
+        comment: Legacy two-stop ramp, the same in both themes, instead of the imprint_seq
+          fields stops (defect line)
     design_excellence:
-      score: 15
+      score: 11
       max: 20
       items:
       - id: DE-01
         name: Aesthetic Sophistication
-        score: 6
+        score: 5
         max: 8
         passed: true
-        comment: Hollow-center technique and background-colored cell borders show
-          intentional design beyond defaults
+        comment: Hollow center, bold ring labels set apart from soft tick labels,
+          subtitle hierarchy
       - id: DE-02
         name: Visual Refinement
-        score: 5
+        score: 3
         max: 6
         passed: true
-        comment: Subtle grid, no spines/panel border, generous whitespace around the
-          circle
+        comment: Page-colored cell borders, generous whitespace around the circle
       - id: DE-03
         name: Data Storytelling
-        score: 4
+        score: 3
         max: 6
         passed: true
-        comment: Weekday commute peaks vs. flatter weekend pattern are visible at
-          a glance via color contrast
+        comment: Weekday commute peaks vs. flat weekend rings form the focal pattern
     spec_compliance:
       score: 15
       max: 15
@@ -135,50 +129,48 @@ review:
         score: 5
         max: 5
         passed: true
-        comment: Correct polar heatmap with angular=hour, radial=day
+        comment: Polar heatmap with hour angular and day radial
       - id: SC-02
         name: Required Features
         score: 4
         max: 4
         passed: true
-        comment: Continuous angular wrap, radial ordering from center, colorbar legend,
-          cell borders, readable interval labels all present
+        comment: 'C1-C4 met: labelled rings, seamless wrap, sequential ramp with colorbar,
+          equal segments'
       - id: SC-03
         name: Data Mapping
         score: 3
         max: 3
         passed: true
-        comment: hour->angular, day->radial, value->fill all correct
+        comment: Cells at their hour/day; colorbar ticks readable
       - id: SC-04
         name: Title & Legend
         score: 3
         max: 3
         passed: true
-        comment: Title format matches {Descriptive Title} · {spec-id} · {lang} · {lib}
-          · anyplot.ai; legend title/units clear
+        comment: Correct title format; colorbar titled Visits/hr
     data_quality:
-      score: 14
+      score: 15
       max: 15
       items:
       - id: DQ-01
         name: Feature Coverage
-        score: 5
+        score: 6
         max: 6
         passed: true
-        comment: Shows weekday rush-hour peaks and weekend flattening; single metric,
-          no additional variation
+        comment: Weekday/weekend contrast and a wide value range
       - id: DQ-02
         name: Realistic Context
         score: 5
         max: 5
         passed: true
-        comment: Website traffic by hour/day is a real, neutral scenario
+        comment: Hourly website traffic, neutral
       - id: DQ-03
         name: Appropriate Scale
         score: 4
         max: 4
         passed: true
-        comment: Visit counts and rush-hour proportions are realistic
+        comment: Roughly 10-150 visits/hr; no Check values in the spec
     code_quality:
       score: 10
       max: 10
@@ -188,32 +180,31 @@ review:
         score: 3
         max: 3
         passed: true
-        comment: Helper functions inlined; now a pure Imports -> Data -> Plot -> Save
-          structure
+        comment: Imports -> Data -> Plot -> Save, no functions
       - id: CQ-02
         name: Reproducibility
         score: 2
         max: 2
         passed: true
-        comment: set.seed(42) present
+        comment: set.seed(42)
       - id: CQ-03
         name: Clean Imports
         score: 2
         max: 2
         passed: true
-        comment: ggplot2, dplyr, ragg all used
+        comment: ggplot2, dplyr (mutate, %>%), ragg all used
       - id: CQ-04
         name: Code Elegance
         score: 2
         max: 2
         passed: true
-        comment: Clean, no fake functionality
+        comment: Concise, no fake functionality
       - id: CQ-05
         name: Output & API
         score: 1
         max: 1
         passed: true
-        comment: ggsave with sprintf plot-%s.png via ragg::agg_png
+        comment: ggsave plot-%s.png via ragg
     library_mastery:
       score: 7
       max: 10
@@ -223,16 +214,23 @@ review:
         score: 4
         max: 5
         passed: true
-        comment: Correct, high-level use of coord_polar, scale_*_continuous, geom_tile,
-          scale_fill_gradient
+        comment: geom_tile + scale_*_continuous + dplyr mutate pipeline
       - id: LM-02
         name: Distinctive Features
         score: 3
         max: 5
         passed: true
-        comment: coord_polar transforming a cartesian tile grid into a polar heatmap
-          is a distinctive ggplot2 technique
+        comment: coord_polar over a cartesian tile grid with a negative y limit for
+          the hollow center
   verdict: APPROVED
+  model: claude-opus-5-5
+  criteria_version: qc-bcd07be6ed.aqr-60cf7fd770.sg-461c4c05fa.lib-9011b9f6bb
+  last_kept:
+    pr: 18953
+    code: criterion_below
+    note: '#18953 was kept because it scored below the live version''s re-score on
+      these criteria: CQ-03 1 < 2: library(dplyr) attached but no dplyr function is
+      used (defect line). Do not score lower than the live version on them.'
 impl_tags:
   dependencies: []
   techniques:
