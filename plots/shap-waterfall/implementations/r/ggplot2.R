@@ -1,7 +1,7 @@
 #' anyplot.ai
 #' shap-waterfall: SHAP Waterfall Plot for Feature Attribution
 #' Library: ggplot2 4.0.3 | R 4.6.1
-#' Quality: 84/100 | Updated: 2026-12-06
+#' Quality: 86/100 | Updated: 2026-12-06
 
 library(ggplot2)
 library(dplyr)
@@ -68,6 +68,18 @@ waterfall_df <- df %>%
     label_x   = if_else(.data[[SHAP_VALUE]] > 0, xmax_bar + 0.006, xmin_bar - 0.006),
     label_hjust = if_else(.data[[SHAP_VALUE]] > 0, 0, 1)
   )
+
+# A label that would straddle a reference line starts on the far side of it instead
+LABEL_SPAN <- 0.026   # approximate width of a value label in axis units
+GAP        <- 0.006
+for (ref in c(base_value, final_value)) {
+  waterfall_df <- waterfall_df %>%
+    mutate(label_x = case_when(
+      label_hjust == 0 & ref >= label_x - GAP & ref <= label_x + LABEL_SPAN ~ ref + GAP,
+      label_hjust == 1 & ref <= label_x + GAP & ref >= label_x - LABEL_SPAN ~ ref - GAP,
+      TRUE ~ label_x
+    ))
+}
 
 n_features <- nrow(waterfall_df)
 
