@@ -59,10 +59,10 @@ p <- ggplot(df, aes(x = .data[[STATION]], y = .data[[MEDIAN_MM]])) +
   ) +
   geom_point(color = BRAND, size = 3.6) +
   coord_flip() +
-  scale_y_continuous(labels = label_comma()) +
+  scale_y_log10(labels = label_comma(), breaks = breaks_log(n = 8)) +
   labs(
     title    = "errorbar-asymmetric · r · ggplot2 · anyplot.ai",
-    subtitle = "Median annual rainfall with 10th–90th percentile range",
+    subtitle = "Median annual rainfall with 10th–90th percentile range (log scale)",
     x        = NULL,
     y        = MEDIAN_MM
   ) +
