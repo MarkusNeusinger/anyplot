@@ -2,9 +2,9 @@ library: ggplot2
 language: r
 specification_id: band-basic
 created: '2026-05-29T17:34:38Z'
-updated: '2026-11-27T21:59:25Z'
+updated: '2026-12-06T14:05:02Z'
 generated_by: claude-sonnet
-workflow_run: 46073179165
+workflow_run: 47658086117
 issue: 979
 language_version: 4.6.1
 library_version: 4.0.3
@@ -19,26 +19,26 @@ review:
     straight through every data value in both themes
   - Named constant aesthetics with scale_fill_manual/scale_color_manual and guide_legend(order,
     override.aes) give a clean two-entry legend
-  - Theme tokens threaded through every chrome element; grid at INK 15% stays subtle
-    in both renders
+  - Theme tokens threaded through every chrome element; y-only grid at INK 15% stays
+    subtle in both renders
   - Year-boundary x breaks labelled Year 1-5 make the 60-month horizon readable at
     a glance
   weaknesses:
   - 'Suggestion: the dark-render band at alpha 0.4 reads fairly dim against #1A1A17;
     a thin outline in the fill color could lift the band edges.'
-  - 'Suggestion: the ''Year 1'' break sits at month 1 while the band starts there;
-    a small left expansion would give the first break some air.'
+  - 'Suggestion: the ''Year 1'' break sits at month 1 where the band starts; a small
+    left expansion would give the first break some air.'
   image_description: |-
     Light render (plot-light.png):
       Background: warm off-white #FAF8F1, not pure white.
       Chrome: title 'band-basic · r · ggplot2 · anyplot.ai' in dark ink, subtitle 'Seasonal temperature forecast with widening 95% confidence interval' in soft ink, legend chips '95% CI' and 'Central Forecast' top-left, axis titles 'Forecast Horizon' and 'Temperature (°C)', ticks Year 1-5 and 5-25; all readable. Subtle y-only grid, L-shaped axis lines.
-      Data: semi-transparent #009E73 band widening over 60 months of seasonal oscillation, lavender #C475FD central line drawn on top through every point with straight segments. Grid visible through the band.
+      Data: semi-transparent #009E73 band widening over 60 months of seasonal oscillation, lavender #C475FD central line on top through every point with straight segments; grid visible through the band.
       Legibility verdict: PASS
 
     Dark render (plot-dark.png):
       Background: warm near-black #1A1A17, not pure black.
       Chrome: title, subtitle, legend text, axis titles and ticks in light ink; no dark-on-dark text. Grid subtle but visible; legend chips on the elevated dark surface.
-      Data: same #009E73 band (darker-looking over the dark page through alpha) and the same #C475FD line as the light render; band remains distinct from the page.
+      Data: same #009E73 band (deeper over the dark page through alpha) and the same #C475FD line as the light render; band stays distinct from the page.
       Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
@@ -50,35 +50,35 @@ review:
         score: 8
         max: 8
         passed: true
-        comment: Title 12 pt, axis titles 10 pt, ticks and legend 8 pt; all readable
-          in both themes
+        comment: Title 12 pt, subtitle 9 pt, axis titles 10 pt, ticks and legend 8
+          pt; all readable in both themes
       - id: VQ-02
         name: No Overlap
         score: 6
         max: 6
         passed: true
-        comment: No text collisions
+        comment: No text collisions; legend sits clear above the panel
       - id: VQ-03
         name: Element Visibility
         score: 6
         max: 6
         passed: true
-        comment: Central line at linewidth 1.2 and the band are clearly visible in
-          both themes; legend swatch and line sample match the marks
+        comment: Central line at linewidth 1.2 and the alpha-0.4 band clearly visible
+          in both themes; legend swatch and line sample match the marks
       - id: VQ-04
         name: Color Accessibility
         score: 2
         max: 2
         passed: true
-        comment: Green band and line contrast clearly by hue and luminance; no red-green
+        comment: Green band and lavender line differ in hue and luminance; no red-green
           signal
       - id: VQ-05
         name: Layout & Canvas
         score: 4
         max: 4
         passed: true
-        comment: Landscape 3200x1800; panel fills the canvas with title, subtitle
-          and legend stacked above; nothing cut off
+        comment: Landscape 3200x1800; panel fills the canvas under the title, subtitle
+          and legend stack; nothing cut off
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
@@ -90,8 +90,8 @@ review:
         score: 2
         max: 2
         passed: true
-        comment: 'Band #009E73, central line #C475FD (position 2); backgrounds #FAF8F1/#1A1A17;
-          grid INK at 15%'
+        comment: 'Band #009E73, central line #C475FD (Imprint position 2), identical
+          across themes; backgrounds #FAF8F1 / #1A1A17'
     design_excellence:
       score: 10
       max: 20
@@ -101,16 +101,15 @@ review:
         score: 5
         max: 8
         passed: false
-        comment: 'Beyond baseline: a left-aligned title/subtitle/legend stack with
-          a softer-ink subtitle carrying the uncertainty source, legend keys on elevated-surface
-          chips'
+        comment: 'Beyond baseline: left-aligned title/subtitle/legend stack, subtitle
+          in softer ink, legend keys on elevated-surface chips'
       - id: DE-02
         name: Visual Refinement
         score: 3
         max: 6
         passed: false
-        comment: 'Beyond baseline: y-only grid at 15% ink, x breaks placed on year
-          boundaries labelled Year 1-5 for this 60-month series'
+        comment: 'Beyond baseline: y-only grid chosen for a time axis, x breaks on
+          year boundaries labelled Year 1-5'
       - id: DE-03
         name: Data Storytelling
         score: 2
@@ -126,28 +125,29 @@ review:
         score: 5
         max: 5
         passed: true
-        comment: 'Correct band plot: geom_ribbon + geom_line, no unasked layers'
+        comment: geom_ribbon band with a central geom_line; no unasked layers
       - id: SC-02
         name: Required Features
         score: 4
         max: 4
         passed: true
-        comment: Alpha within 0.2-0.4, contrasting central line on top, straight segments
-          through every value, uncertainty source in the subtitle; C1-C4 met
+        comment: Alpha 0.4 within 0.2-0.4, contrasting central line on top, straight
+          segments through every value, uncertainty source in the subtitle; C1-C5
+          met
       - id: SC-03
         name: Data Mapping
         score: 3
         max: 3
         passed: true
-        comment: x=month, ymin/ymax=bounds, y=center; all data shown; Year-boundary
-          ticks readable
+        comment: x = month, ymin/ymax = bounds, y = center; all 60 points shown; readable
+          ticks
       - id: SC-04
         name: Title & Legend
         score: 3
         max: 3
         passed: true
         comment: Title 'band-basic · r · ggplot2 · anyplot.ai'; legend '95% CI' and
-          'Central Forecast' readable
+          'Central Forecast'
     data_quality:
       score: 15
       max: 15
@@ -158,7 +158,6 @@ review:
         max: 6
         passed: true
         comment: Band, central line and a band widening along the forecast horizon
-          are all shown
       - id: DQ-02
         name: Realistic Context
         score: 5
@@ -171,8 +170,8 @@ review:
         score: 4
         max: 4
         passed: true
-        comment: 5-25 °C seasonal swing and a CI growing from about ±1 °C to ±2.1
-          °C are plausible; no Check values in the spec
+        comment: 5-25 °C seasonal swing, CI half-width growing from about 1.0 to 2.1
+          °C; spec has no Check values
     code_quality:
       score: 10
       max: 10
@@ -182,7 +181,7 @@ review:
         score: 3
         max: 3
         passed: true
-        comment: 'Flat script: tokens, data, plot, save'
+        comment: 'Flat script: tokens, constants, data, plot, save'
       - id: CQ-02
         name: Reproducibility
         score: 2
@@ -216,8 +215,8 @@ review:
         score: 4
         max: 5
         passed: false
-        comment: Named constant aesthetics (fill='95% CI', color='Central Forecast')
-          with scale_*_manual build the legend the ggplot2 way
+        comment: Named constant aesthetics (fill/color labels) with scale_*_manual
+          build the legend the ggplot2 way
       - id: LM-02
         name: Distinctive Features
         score: 2
@@ -227,13 +226,12 @@ review:
           legend keys independently of the marks
   verdict: APPROVED
   model: claude-opus-5-5
-  criteria_version: qc-afd6306355.aqr-24218df306.sg-461c4c05fa.lib-9011b9f6bb
-  rendered_at: '2026-11-27T21:56:01Z'
+  criteria_version: qc-bcd07be6ed.aqr-60cf7fd770.sg-461c4c05fa.lib-9011b9f6bb
+  rendered_at: '2026-12-06T14:02:29Z'
 impl_tags:
-  dependencies:
-  - ragg
+  dependencies: []
   techniques:
-  - legend
+  - legend-customization
   patterns:
   - data-generation
   dataprep: []
