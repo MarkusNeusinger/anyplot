@@ -1,7 +1,7 @@
 // anyplot.ai
 // line-basic: Basic Line Plot
 // Library: d3 7.9.2 | JavaScript 22.23.5
-// Quality: 85/100 | Updated: 2026-12-06
+// Quality: 86/100 | Updated: 2026-12-06
 //# anyplot-orientation: landscape
 
 const t = window.ANYPLOT_TOKENS;
@@ -37,15 +37,6 @@ const y = d3.scaleLinear()
   .domain([Math.floor(yMin - 2), Math.ceil(yMax + 2)])
   .nice()
   .range([ih, 0]);
-
-// Vertical area-fill gradient — brand green, fading top->bottom
-const defs = svg.append("defs");
-const grad = defs.append("linearGradient")
-  .attr("id", "fillGrad")
-  .attr("gradientUnits", "userSpaceOnUse")
-  .attr("x1", 0).attr("y1", 0).attr("x2", 0).attr("y2", ih);
-grad.append("stop").attr("offset", "0%").attr("stop-color", t.palette[0]).attr("stop-opacity", 0.22);
-grad.append("stop").attr("offset", "100%").attr("stop-color", t.palette[0]).attr("stop-opacity", 0.02);
 
 // Gridlines (y-axis only, behind the data)
 g.append("g")
@@ -88,22 +79,11 @@ g.append("text")
   .attr("fill", t.ink).style("font-size", "22px")
   .text("Daily high temperature (°C)");
 
-// Area + line — first categorical series is Imprint palette[0]
-const area = d3.area()
-  .x((d) => x(d.date))
-  .y0(ih)
-  .y1((d) => y(d.temp))
-  .curve(d3.curveMonotoneX);
-
+// Line — first categorical series is Imprint palette[0]
 const line = d3.line()
   .x((d) => x(d.date))
   .y((d) => y(d.temp))
   .curve(d3.curveMonotoneX);
-
-g.append("path")
-  .datum(data)
-  .attr("fill", "url(#fillGrad)")
-  .attr("d", area);
 
 g.append("path")
   .datum(data)

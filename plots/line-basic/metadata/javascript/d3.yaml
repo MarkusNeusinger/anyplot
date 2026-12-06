@@ -2,9 +2,9 @@ library: d3
 language: javascript
 specification_id: line-basic
 created: '2026-06-02T23:21:33Z'
-updated: '2026-12-06T02:46:11Z'
+updated: '2026-12-06T02:51:51Z'
 generated_by: claude-sonnet
-workflow_run: 47599443797
+workflow_run: 47599983102
 issue: 653
 language_version: 22.23.5
 library_version: 7.9.2
@@ -12,7 +12,7 @@ preview_url_light: https://storage.googleapis.com/anyplot-images/plots/line-basi
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/line-basic/javascript/d3/plot-dark.png
 preview_html_light: https://storage.googleapis.com/anyplot-images/plots/line-basic/javascript/d3/plot-light.html
 preview_html_dark: https://storage.googleapis.com/anyplot-images/plots/line-basic/javascript/d3/plot-dark.html
-quality_score: 85
+quality_score: 86
 review:
   strengths:
   - 'Theme-correct chrome in both renders: #FAF8F1 / #1A1A17 surfaces, ink and ink-soft
@@ -25,23 +25,19 @@ review:
   - 'Restrained chrome: bottom domain dropped, y-only grid at 2° steps, round line
     joins, page-colored marker outlines'
   weaknesses:
-  - 'SC-01 (both): a gradient area fill (22% → 2% green) is drawn under the line,
-    a shaded layer the line-basic variant excludes that turns the chart toward an
-    area chart → remove the area path and the gradient, leaving the single line. Likely
-    cause: the d3.area() path filled with url(#fillGrad) and its linearGradient defs.'
   - 'Suggestion: d3.curveLinear would draw the straight segments the spec''s description
     names instead of monotone smoothing between daily readings.'
   image_description: |-
     Light render (plot-light.png):
       Background: warm off-white #FAF8F1, not pure white.
       Chrome: centred bold title 'Spring Warming Trend · line-basic · javascript · d3 · anyplot.ai' in dark ink (~60% of width); y ticks 6°–24° and weekly x ticks Mar 01–Mar 29 in soft ink; axis titles 'Date (March 2026)' and 'Daily high temperature (°C)'; subtle horizontal grid; left spine only. All readable.
-      Data: one brand-green #009E73 line (monotone-smoothed) through 31 small green dots with cream outlines, rising from 9.2° on Mar 01 to a 21.9° crest around Mar 26 and ending near 19.1°; a faint green gradient area fill under the line.
+      Data: one brand-green #009E73 line (monotone-smoothed, no overshoot) through 31 small green dots with cream outlines, rising from 9.2° on Mar 01 to a 21.9° crest around Mar 26 and ending near 19.1°; no fill under the line.
       Legibility verdict: PASS
 
     Dark render (plot-dark.png):
       Background: warm near-black #1A1A17, not pure black.
       Chrome: same title, ticks and axis titles in light ink tokens; grid subtle light lines; no dark-on-dark text.
-      Data: identical #009E73 line and markers (marker outline flips to the dark page color); the gradient fill reads as a dark green tint.
+      Data: identical #009E73 line and markers (marker outline flips to the dark page color).
       Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
@@ -53,36 +49,33 @@ review:
         score: 8
         max: 8
         passed: true
-        comment: Title 32px bold, axis titles 22px, ticks 18px, all explicitly set
-          and readable in both themes
+        comment: Title 32px bold, axis titles 22px, ticks 18px, all above the JS-family
+          references and readable in both themes
       - id: VQ-02
         name: No Overlap
         score: 6
         max: 6
         passed: true
-        comment: No text collisions; 'Mar 01' and '6°' sit clear of each other at
-          the origin
+        comment: No text collisions; 'Mar 01' and '6°' sit clear at the origin
       - id: VQ-03
         name: Element Visibility
         score: 6
         max: 6
         passed: true
         comment: '3.5px line with r=4 markers on 31 points: the line reads as a line,
-          the points stay visible in both themes'
+          points visible in both themes'
       - id: VQ-04
         name: Color Accessibility
         score: 2
         max: 2
         passed: true
-        comment: Single brand-green series with strong contrast on both surfaces;
-          no color-only distinction
+        comment: Single brand-green series with strong contrast on both surfaces
       - id: VQ-05
         name: Layout & Canvas
         score: 4
         max: 4
         passed: true
-        comment: 3200x1800, the plot fills the canvas with balanced margins; nothing
-          overflows
+        comment: 3200x1800; plot fills the canvas with balanced margins, nothing overflows
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
@@ -106,16 +99,14 @@ review:
         max: 8
         passed: true
         comment: 'One step beyond the baseline: degree-suffixed y ticks, weekly ''%b
-          %d'' date ticks, bold title over lighter ink-soft tick text; the gradient
-          fill earns nothing (excluded addition)'
+          %d'' date ticks, bold title over lighter ink-soft tick text'
       - id: DE-02
         name: Visual Refinement
         score: 3
         max: 6
         passed: true
-        comment: 'Beyond the spine rules: bottom domain dropped so the x axis is carried
-          by ticks only, y-only grid at a chosen 2° step, round line joins and page-colored
-          marker outlines'
+        comment: Bottom domain dropped so the x axis is carried by ticks only, y-only
+          grid at a chosen 2° step, round line joins and page-colored marker outlines
       - id: DE-03
         name: Data Storytelling
         score: 2
@@ -124,16 +115,16 @@ review:
         comment: Descriptive 'Spring Warming Trend' prefix; no hierarchy chosen beyond
           the line itself
     spec_compliance:
-      score: 14
+      score: 15
       max: 15
       items:
       - id: SC-01
         name: Plot Type
-        score: 4
+        score: 5
         max: 5
         passed: true
-        comment: Basic single line, but a gradient area fill under the line is an
-          unasked shaded layer that turns it toward an area chart (defect line)
+        comment: Basic single line with optional small markers; no shaded layer, reference
+          line or annotation
       - id: SC-02
         name: Required Features
         score: 4
@@ -223,28 +214,26 @@ review:
         max: 5
         passed: true
         comment: d3 draws the data (d3.line + data join); idiomatic scaleTime/scaleLinear.nice(),
-          axis generators with d3.timeWeek.every(1) and d3.timeFormat, axis styling
-          via selection calls
+          axis generators, tickSize(-iw) gridline idiom, styling via selection calls
       - id: LM-02
         name: Distinctive Features
         score: 2
         max: 5
         passed: false
-        comment: d3 time intervals for calendar-aligned ticks and the tickSize(-iw)
-          gridline idiom; the gradient area fill earns nothing (excluded addition)
+        comment: d3 time intervals (d3.timeWeek.every(1)) for calendar-aligned ticks
+          with d3.timeFormat
   verdict: APPROVED
   model: claude-opus-5-5
   criteria_version: qc-bcd07be6ed.aqr-60cf7fd770.sg-461c4c05fa.lib-66bbdd3ada
-  rendered_at: '2026-12-06T02:43:04Z'
+  rendered_at: '2026-12-06T02:49:13Z'
 impl_tags:
   dependencies: []
   techniques:
-  - layer-composition
   - html-export
   patterns:
   - data-generation
   dataprep:
   - time-series
   styling:
-  - gradient-fill
+  - edge-highlighting
   - grid-styling
