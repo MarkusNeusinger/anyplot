@@ -1,27 +1,32 @@
 #' anyplot.ai
 #' point-basic: Point Estimate Plot
-#' Library: ggplot2 3.5.1 | R 4.4.1
-#' Quality: 93/100 | Created: 2026-09-05
+#' Library: ggplot2 4.0.3 | R 4.6.1
+#' Quality: 83/100 | Updated: 2026-12-06
 
 library(ggplot2)
 library(dplyr)
 library(ragg)
-
-set.seed(42)
 
 # --- Theme tokens -------------------------------------------------------
 THEME    <- Sys.getenv("ANYPLOT_THEME", "light")
 PAGE_BG  <- if (THEME == "light") "#FAF8F1" else "#1A1A17"
 INK      <- if (THEME == "light") "#1A1A17" else "#F0EFE8"
 INK_SOFT <- if (THEME == "light") "#4A4A44" else "#B8B7B0"
-MUTED    <- if (THEME == "light") "#6B6A63" else "#A8A79F" # semantic anchor — not statistically significant
-GRID_COL <- paste0(INK, "26") # ~15% opacity tint, per style-guide subtle-grid guidance
-BRAND    <- "#009E73" # Imprint palette position 1 — ALWAYS first series
+GRID     <- alpha(INK, 0.15) # INK at 15 %, the style guide's grid tone
+IMPRINT_PALETTE <- c("#009E73", "#C475FD", "#4467A3", "#BD8233",
+                     "#AE3030", "#2ABCCD", "#954477", "#99B314") # Imprint palette
 
-# --- Data -----------------------------------------------------------------
+# Columns: set these to your table's column names
+SITE     <- "Site"                               # role: category
+ESTIMATE <- "Standardized Effect Size (95% CI)"  # role: estimate
+LOWER    <- "Lower bound"                        # role: lower_bound
+UPPER    <- "Upper bound"                        # role: upper_bound
+
+# Data: replace this block with your own table, for example df <- read.csv("trial.csv", check.names = FALSE)
 # Simulated standardized mean difference (effect size) from a multi-site
 # clinical trial. Each site draws its own sample, so the 95% CI width varies
 # naturally with sample size rather than being hand-picked.
+set.seed(42)
 sites <- sprintf("Site %02d", 1:10)
 n_per_site <- c(40, 65, 120, 30, 200, 55, 90, 150, 45, 75)
 true_effect <- 0.35
@@ -32,32 +37,30 @@ trial_results <- lapply(seq_along(sites), function(i) {
   se <- sd(sample_effect) / sqrt(n)
   estimate <- mean(sample_effect)
   tibble::tibble(
-    site = sites[i],
-    estimate = estimate,
-    lower_bound = estimate - qt(0.975, df = n - 1) * se,
-    upper_bound = estimate + qt(0.975, df = n - 1) * se
+    !!SITE     := sites[i],
+    !!ESTIMATE := estimate,
+    !!LOWER    := estimate - qt(0.975, df = n - 1) * se,
+    !!UPPER    := estimate + qt(0.975, df = n - 1) * se
   )
 })
 
-df <- bind_rows(trial_results) %>%
-  arrange(estimate) %>%
-  mutate(
-    site = factor(site, levels = site),
-    significant = lower_bound > 0 | upper_bound < 0,
-    point_color = if_else(significant, BRAND, MUTED)
-  )
+df <- bind_rows(trial_results)
 
-# --- Plot -------------------------------------------------------------------
-p <- ggplot(df, aes(x = estimate, y = site)) +
+# Plot: reads only df and the constants above
+# Sorted by estimate, largest at the top
+df <- df |>
+  arrange(.data[[ESTIMATE]]) |>
+  mutate(across(all_of(SITE), \(v) factor(v, levels = unique(v))))
+
+p <- ggplot(df, aes(x = .data[[ESTIMATE]], y = .data[[SITE]])) +
   geom_vline(xintercept = 0, linetype = "dashed", linewidth = 0.5, color = INK_SOFT) +
   geom_errorbar(
-    aes(xmin = lower_bound, xmax = upper_bound, color = point_color),
-    orientation = "y", width = 0.25, linewidth = 0.8
+    aes(xmin = .data[[LOWER]], xmax = .data[[UPPER]]),
+    orientation = "y", width = 0.25, linewidth = 0.8, color = IMPRINT_PALETTE[1]
   ) +
-  geom_point(aes(color = point_color), size = 3.5) +
-  scale_color_identity() +
+  geom_point(size = 3.5, color = IMPRINT_PALETTE[1]) +
   labs(
-    x = "Standardized Effect Size (95% CI)",
+    x = ESTIMATE,
     y = NULL,
     title = "point-basic · r · ggplot2 · anyplot.ai"
   ) +
@@ -67,7 +70,7 @@ p <- ggplot(df, aes(x = estimate, y = site)) +
     panel.background  = element_rect(fill = PAGE_BG, color = NA),
     panel.grid.major.y = element_blank(),
     panel.grid.minor  = element_blank(),
-    panel.grid.major.x = element_line(color = GRID_COL, linewidth = 0.2),
+    panel.grid.major.x = element_line(color = GRID, linewidth = 0.2),
     axis.title        = element_text(color = INK, size = 10),
     axis.text         = element_text(color = INK_SOFT, size = 8),
     axis.ticks        = element_blank(),
