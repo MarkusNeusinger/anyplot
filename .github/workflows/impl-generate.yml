@@ -1707,9 +1707,12 @@ jobs:
       # language r, so "Upload to GCS Staging" stages them under adapt/ and
       # impl-review reads them as it reads Python's. The venv and the grammars
       # come from "Prepare the R checks"; the tree is copied afresh from this
-      # workflow's ref, never the one the session could reach. Record-only, as
-      # above: no exit code gates, and without the prepared venv nothing runs
-      # and nothing is staged.
+      # workflow's ref, never the one the session could reach. The session
+      # could have changed the venv and the grammars, as it could R's own
+      # package library and Python's workspace .venv, so this step holds no
+      # more than the session held: it gets no OIDC request, and Google Cloud
+      # is authenticated only after it. Record-only, as above: no exit code
+      # gates, and without the prepared venv nothing runs and nothing is staged.
       - name: Adaptability smoke run (R, record-only)
         id: adapt_smoke_r
         if: steps.inputs.outputs.language == 'r'
