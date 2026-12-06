@@ -2,9 +2,9 @@ library: ggplot2
 language: r
 specification_id: bubble-basic
 created: '2026-05-28T17:41:39Z'
-updated: '2026-12-06T14:37:44Z'
+updated: '2026-12-06T14:44:25Z'
 generated_by: claude-sonnet
-workflow_run: 47661189904
+workflow_run: 47662078663
 issue: 755
 language_version: 4.6.1
 library_version: 4.0.3
@@ -12,53 +12,46 @@ preview_url_light: https://storage.googleapis.com/anyplot-images/plots/bubble-ba
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/bubble-basic/r/ggplot2/plot-dark.png
 preview_html_light: null
 preview_html_dark: null
-quality_score: 86
+quality_score: 87
 review:
   strengths:
   - 'scale_size_area() with a size domain floored just below the observed minimum
     gives area-true bubbles: a value twice as large covers twice the area, the 10
-    K-unit bubbles stay clearly visible and the 100 K-unit ones do not swallow the
-    panel'
+    K-unit bubbles stay visible and the 100 K-unit ones do not swallow the panel'
   - The size legend's five reference bubbles (20-100 K units) are filled with the
     theme's soft ink, page-outlined and translucent through guide_legend(override.aes
     = ...), so the size key is readable on both the light and the dark legend panel
   - shape 21 with a page-colored 1.0 stroke and alpha 0.55 (inside the Notes' 0.5-0.7
-    band) keeps the overlapping bubbles in the dense $0-$100 band individually distinguishable,
-    and every bubble stays at its own (x, y)
+    band) keeps overlapping bubbles in the dense $0-$100 band distinguishable, and
+    every bubble stays at its own (x, y)
   - Draw order by descending sales volume puts the large bubbles underneath so small
     ones stay visible on top
-  - Theme tokens reach every chrome element (backgrounds, grid, titles, ticks, legend
-    panels and text); both renders are theme-correct and the category fills are identical
-    between them
-  - 'Idiomatic ggplot2 throughout: .data[[...]] pronouns over column constants, labs()
-    from the constants, scale_size_area, scale_fill_manual, expansion(), label_dollar(),
-    pretty_breaks(), guides() with order and per-guide override.aes, theme_minimal
-    plus targeted theme() overrides'
+  - Categories take Imprint positions 1-5 in canonical order from the full eight-hue
+    constant (rep_len(IMPRINT_PALETTE, nlevels(...))), identical in both renders
+  - 'Idiomatic ggplot2: .data[[...]] pronouns over column constants, labs() from the
+    constants, scale_size_area, scale_fill_manual, expansion(), label_dollar(), pretty_breaks(),
+    guides() with order and per-guide override.aes, theme_minimal plus targeted theme()
+    overrides'
   weaknesses:
-  - 'VQ-07 (both): the fifth category, Sporting Goods, is drawn in slot-6 cyan #2ABCCD
-    while slot 5 matte red #AE3030 is skipped; the style guide gives a fifth series
-    without meaning slot 5 at its place in the canonical order → Sporting Goods in
-    #AE3030 (canonical positions 1-5). Likely cause: scale_fill_manual(values = rep_len(IMPRINT_PALETTE[-5],
-    ...)) removes slot 5.'
   - 'Suggestion: a shorter size-legend title ("Monthly sales (K units)") would narrow
     the legend column and give the panel more width.'
   - 'Suggestion: giving both legend boxes the same width would align the right-hand
     column.'
   image_description: |-
     Light render (plot-light.png):
-      Background: Warm off-white #FAF8F1 across plot and panel; the two legend boxes sit on the elevated #FFFDF6 surface. 3200x1800 canvas.
-      Chrome: Title "bubble-basic · r · ggplot2 · anyplot.ai" in dark ink (~46 % of the width), soft-ink subtitle "Bubble size encodes monthly sales volume". Axis titles "Customer Satisfaction Score (0-100)" and "Average Retail Price" at the same size, tick labels 50-90 and $0-$500 in soft ink; subtle light-grey major grid, no minor grid, no spines. Right column: "Product Category" legend (5 entries) above the "Monthly Sales Volume (K units)" size legend (20/40/60/80/100). Nothing touches or is cut at any canvas edge. All text readable, no light-on-light.
-      Data: 110 translucent bubbles (alpha 0.55, shape 21, page-colored outline): Consumer Electronics #009E73 (first series, correct), Apparel & Footwear #C475FD, Home & Kitchen #4467A3, Beauty & Personal Care #BD8233, Sporting Goods #2ABCCD (slot 5 red skipped). Area-scaled sizes; dense overlap in the $0-$100 band stays separable by the outlines. The size-legend reference bubbles are grey (soft ink), page-outlined and clearly visible.
+      Background: Warm off-white #FAF8F1; both legend boxes on the elevated #FFFDF6 surface. 3200x1800 canvas.
+      Chrome: Title "bubble-basic · r · ggplot2 · anyplot.ai" in dark ink, soft-ink subtitle "Bubble size encodes monthly sales volume". Axis titles "Customer Satisfaction Score (0-100)" and "Average Retail Price" at equal size, ticks 50-90 and $0-$500 in soft ink; subtle light-grey major grid, no spines. Right column: "Product Category" legend (5 entries) over the "Monthly Sales Volume (K units)" size legend (20/40/60/80/100). Nothing clipped. All text readable.
+      Data: 110 translucent bubbles (alpha 0.55, shape 21, page-colored outline): Consumer Electronics #009E73 (first series), Apparel & Footwear #C475FD, Home & Kitchen #4467A3, Beauty & Personal Care #BD8233, Sporting Goods #AE3030. Area-scaled sizes; dense overlap in the $0-$100 band stays separable by the outlines. Size-legend reference bubbles grey, page-outlined, clearly visible.
       Legibility verdict: PASS
 
     Dark render (plot-dark.png):
       Background: Warm near-black #1A1A17; legend boxes on #242420.
-      Chrome: Title, subtitle, axis titles, ticks and legend text all flip to light ink and are fully readable; no dark-on-dark anywhere. Grid flips to a subtle dark grey. Layout identical to the light render; nothing clipped.
-      Data: Category fills identical to the light render (#009E73, #C475FD, #4467A3, #BD8233, #2ABCCD); brand green clearly visible. Outlines are now near-black page rings, still separating overlapping bubbles. The size-legend reference bubbles take the light soft-ink grey and are clearly visible on the #242420 panel.
+      Chrome: Title, subtitle, axis titles, ticks and legend text in light ink, fully readable; no dark-on-dark. Grid subtle dark grey. Layout identical to light; nothing clipped.
+      Data: Category fills identical to the light render (#009E73, #C475FD, #4467A3, #BD8233, #AE3030); brand green clearly visible. Outlines are near-black page rings, still separating overlapping bubbles. Size-legend bubbles in light soft-ink grey, clearly visible.
       Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
-      score: 29
+      score: 30
       max: 30
       items:
       - id: VQ-01
@@ -73,29 +66,29 @@ review:
         score: 6
         max: 6
         passed: true
-        comment: No text collisions; bubble overlap is permitted by the spec and handled
-          with alpha 0.55 plus a page-colored outline
+        comment: No text collisions; bubble overlap is permitted by the spec (C2)
+          and handled with alpha 0.55 plus a page-colored outline
       - id: VQ-03
         name: Element Visibility
         score: 6
         max: 6
         passed: true
-        comment: 110 bubbles well sized for density; size-legend reference bubbles
-          filled and visible in both themes
+        comment: 110 bubbles sized for density; size-legend reference bubbles filled
+          and visible in both themes
       - id: VQ-04
         name: Color Accessibility
         score: 2
         max: 2
         passed: true
-        comment: Alpha 0.55 keeps the five fills distinct; green and cyan differ in
-          lightness as well as hue
+        comment: Five CVD-optimised Imprint hues, separated further by their price
+          tiers; no red-green as sole signal
       - id: VQ-05
         name: Layout & Canvas
         score: 4
         max: 4
         passed: true
-        comment: Panel fills the canvas, legend column sits beside it and spans most
-          of its height; nothing cut off
+        comment: Panel fills the canvas, legend column beside it spans most of its
+          height; nothing cut off
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
@@ -105,11 +98,11 @@ review:
           size in K units'
       - id: VQ-07
         name: Palette Compliance
-        score: 1
+        score: 2
         max: 2
         passed: true
-        comment: 'Imprint palette with #009E73 first and correct backgrounds, but
-          slot 5 #AE3030 is skipped for the fifth category (defect line)'
+        comment: '#009E73 first, five categories in canonical Imprint order 1-5, correct
+          backgrounds and theme chrome in both renders'
     design_excellence:
       score: 11
       max: 20
@@ -134,7 +127,7 @@ review:
         max: 6
         passed: true
         comment: Data designed so the categories separate into price tiers (electronics
-          high, beauty low price/high satisfaction), giving a readable structure
+          high, beauty low price/high satisfaction)
     spec_compliance:
       score: 15
       max: 15
@@ -152,7 +145,7 @@ review:
         max: 4
         passed: true
         comment: 'Area scaling, alpha in 0.5-0.7, size legend drawn like the marks,
-          visible min and bounded max: all C1, C3, C4, C5 met'
+          visible min and bounded max: C1, C3, C4, C5 met'
       - id: SC-03
         name: Data Mapping
         score: 3
@@ -190,7 +183,7 @@ review:
         max: 4
         passed: true
         comment: 'Checked: prices $22-$470 consistent with category means in code,
-          satisfaction clamped 35-98, volumes clamped 10-100; no check values in spec'
+          satisfaction clamped 35-98, volumes clamped 10-100; spec has no check values'
     code_quality:
       score: 10
       max: 10
@@ -218,7 +211,7 @@ review:
         score: 2
         max: 2
         passed: true
-        comment: 115 lines, vectorized generation, no dead code
+        comment: Vectorized generation, no dead code
       - id: CQ-05
         name: Output & API
         score: 1
@@ -241,13 +234,13 @@ review:
         name: Distinctive Features
         score: 2
         max: 5
-        passed: false
-        comment: Per-guide override.aes restyling the merged size key and shape 21
-          fill/stroke split; area scaling itself is what the Notes ask for
+        passed: true
+        comment: Per-guide override.aes restyling the size key and the shape 21 fill/stroke
+          split; area scaling itself is what the Notes ask for
   verdict: APPROVED
   model: claude-opus-5-5
   criteria_version: qc-bcd07be6ed.aqr-60cf7fd770.sg-461c4c05fa.lib-9011b9f6bb
-  rendered_at: '2026-12-06T14:33:59Z'
+  rendered_at: '2026-12-06T14:41:42Z'
 impl_tags:
   dependencies: []
   techniques:
@@ -258,4 +251,3 @@ impl_tags:
   styling:
   - alpha-blending
   - edge-highlighting
-  - minimal-chrome
