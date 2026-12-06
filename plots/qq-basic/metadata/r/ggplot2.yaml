@@ -2,51 +2,47 @@ library: ggplot2
 language: r
 specification_id: qq-basic
 created: '2026-07-24T07:05:59Z'
-updated: '2026-07-24T07:19:02Z'
+updated: '2026-12-06T13:57:54Z'
 generated_by: claude-sonnet
-workflow_run: 30074137427
+workflow_run: 47657426024
 issue: 977
-language_version: 4.4.1
-library_version: 3.5.1
+language_version: 4.6.1
+library_version: 4.0.3
 preview_url_light: https://storage.googleapis.com/anyplot-images/plots/qq-basic/r/ggplot2/plot-light.png
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/qq-basic/r/ggplot2/plot-dark.png
 preview_html_light: null
 preview_html_dark: null
-quality_score: 93
+quality_score: 83
 review:
   strengths:
-  - Confidence envelope (95% pointwise normal-theory band, narrower in the dense center
-    / wider in the tails) directly answers attempt 1's LM-02/DE-03 feedback with a
-    statistically sound, well-commented addition
-  - Point alpha reduced from 0.75 to 0.6, improving separation in the dense central
-    cluster as attempt 1 suggested
-  - Reference line and confidence band both use the theme-adaptive neutral ink token
-    rather than a palette color -- correct semantic choice since they're baseline/reference
-    elements, not data series
-  - Theme tokens correctly threaded through all chrome; both renders are fully theme-correct
-    with identical data colors
-  - Realistic, neutral shaft-diameter QC dataset (n=150, mean=25.00mm, sd=0.08mm),
-    clean KISS code, correct canvas dimensions
+  - stat_qq() and stat_qq_line() compute the sample/theoretical quantile pairs and
+    the quartile-fitted reference line in the grammar rather than by hand
+  - Reference line uses the theme-adaptive neutral ink and stays clearly distinct
+    from the green points in both renders
+  - Optional pointwise 95 % envelope drawn faint behind the points, as the Notes allow
+  - Realistic, neutral shaft-diameter QC data (n = 150, 25.00 mm ± 0.08 mm) with a
+    seeded generator
+  - 'Adaptable layout: a column constant with a role comment above one Data block,
+    plot code reading .data[[SHAFT_DIAMETER]]'
   weaknesses:
-  - Grid lines use full INK color rather than a lighter/faded tint (library.md's own
-    guidance says "faint INK color") -- at the current 0.15mm linewidth this reads
-    fine, but a slightly lighter shade would give more headroom
-  - coord_fixed() for a literal 1:1 quantile aspect ratio (suggested in attempt 1)
-    still not applied -- would be a small additional distinctive touch
-  - No annotation calls out the specific tail-deviation points now that the confidence
-    band shows some points near/at the envelope edge -- a light callout on the most
-    extreme point would sharpen the story further
+  - 'VQ-07 (both): grid lines drawn in full-opacity INK (#1A1A17 light / #F0EFE8 dark)
+    read as a high-contrast grid, and the envelope fill is INK at 8 % rather than
+    the muted anchor → the style guide''s grid token, INK at 15 % (alpha(INK, 0.15)),
+    and the muted anchor (#6B6A63 / #A8A79F) at low alpha for the band. Likely cause:
+    panel.grid.major = element_line(color = INK) and geom_ribbon(fill = INK).'
+  - 'Suggestion: a slightly lighter reference line weight (0.8) would let the central
+    points read through.'
   image_description: |-
     Light render (plot-light.png):
-      Background: Warm off-white, matches #FAF8F1 -- not pure white.
-      Chrome: Title "qq-basic · r · ggplot2 · anyplot.ai" and subtitle "Shaft diameter QC measurements (n = 150) vs. normal distribution" in dark/soft-dark ink, both fully readable. Axis titles "Theoretical Quantiles" / "Sample Quantiles" and tick labels legible. Both-axis grid, subtle, thin lines.
-      Data: ~150 green (#009E73) points at alpha≈0.6, black 45-degree reference line, light-gray 95% pointwise confidence ribbon narrowing in the dense center and widening in the tails. First series confirmed as #009E73.
+      Background: warm off-white #FAF8F1, not pure white.
+      Chrome: title 'qq-basic · r · ggplot2 · anyplot.ai' in dark ink, subtitle 'Shaft diameter QC measurements (n = 150) vs. normal distribution' in soft ink, axis titles 'Theoretical Quantiles' / 'Sample Quantiles', ticks -2..2 and 24.7..25.3 all readable. L-shaped axis lines; both-axis major grid in thin but full-strength dark ink.
+      Data: 150 #009E73 points at alpha 0.6 along a thick near-black reference line that spans the whole panel width; faint grey 95 % pointwise envelope narrow in the center and widening in the tails. Lower tail sits slightly below the line, inside or at the envelope edge.
       Legibility verdict: PASS
 
     Dark render (plot-dark.png):
-      Background: Warm near-black, matches #1A1A17 -- not pure black.
-      Chrome: Title, subtitle, axis titles, and tick labels all flip to light cream / light gray -- no dark-on-dark failures. Grid remains subtle but visible.
-      Data: Identical #009E73 green points to the light render, confirming color consistency across themes. Reference line flips to near-white ink; confidence ribbon renders as a dark gray band from the same theme-adaptive ink token.
+      Background: warm near-black #1A1A17, not pure black.
+      Chrome: title, subtitle, axis titles and ticks flip to light cream/grey; no dark-on-dark text. Grid in light ink, more prominent than a 15 % tint.
+      Data: identical #009E73 points; reference line flips to near-white #F0EFE8 and stays distinct from the points; envelope a dark-grey band.
       Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
@@ -55,72 +51,74 @@ review:
       items:
       - id: VQ-01
         name: Text Legibility
-        score: 7
+        score: 8
         max: 8
         passed: true
-        comment: All text readable in both themes; grid uses full INK color rather
-          than a faded tint, minor nitpick at thin 0.15mm width
+        comment: Title 12 pt, subtitle 9 pt, axis titles 10 pt, ticks 8 pt set explicitly;
+          all readable in both themes
       - id: VQ-02
         name: No Overlap
         score: 6
         max: 6
         passed: true
-        comment: No collisions between text, data, or ribbon
+        comment: No text collides with text or data; dense center overlap is the expected
+          pattern
       - id: VQ-03
         name: Element Visibility
         score: 6
         max: 6
         passed: true
-        comment: Alpha reduced to 0.6 improves point separation; residual center clustering
-          is an inherent QQ-plot feature
+        comment: 150 points at size 2.5, alpha 0.6; reference line 1.0 linewidth clearly
+          visible in both themes
       - id: VQ-04
         name: Color Accessibility
         score: 2
         max: 2
         passed: true
-        comment: Adequate contrast, no red-green-only signal
+        comment: Single green series against a neutral line; no red-green signal
       - id: VQ-05
         name: Layout & Canvas
         score: 4
         max: 4
         passed: true
-        comment: Correct 3200x1800 canvas, nothing clipped
+        comment: 3200x1800 canvas, panel fills it, nothing cut off
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
         max: 2
         passed: true
-        comment: Exact spec wording for both axis titles
+        comment: '''Theoretical Quantiles'' / ''Sample Quantiles'' as the spec asks'
       - id: VQ-07
         name: Palette Compliance
-        score: 2
+        score: 1
         max: 2
-        passed: true
-        comment: 'First series #009E73; reference line/ribbon use neutral ink anchor
-          correctly; backgrounds correct in both themes'
+        passed: false
+        comment: 'Points #009E73, backgrounds correct; grid drawn in full-opacity
+          INK instead of the 15 % grid token (defect line)'
     design_excellence:
-      score: 15
+      score: 8
       max: 20
       items:
       - id: DE-01
         name: Aesthetic Sophistication
-        score: 6
+        score: 4
         max: 8
-        passed: true
-        comment: Confidence envelope is a genuine upgrade over attempt 1's plain scatter+line
+        passed: false
+        comment: 'Style-guide baseline: theme_minimal, explicit sizes, neutral reference
+          line; nothing beyond'
       - id: DE-02
         name: Visual Refinement
-        score: 4
+        score: 2
         max: 6
-        passed: true
-        comment: Spines removed, subtle grid, generous whitespace
+        passed: false
+        comment: Spines reduced to L-frame, minor grid removed; baseline only
       - id: DE-03
         name: Data Storytelling
-        score: 5
+        score: 2
         max: 6
-        passed: true
-        comment: 'Envelope now gives a clear story: tail curvature vs. ordinary sampling
-          variation'
+        passed: false
+        comment: Data displayed with the optional envelope the Notes allow; no hierarchy
+          beyond the Notes
     spec_compliance:
       score: 15
       max: 15
@@ -130,25 +128,28 @@ review:
         score: 5
         max: 5
         passed: true
-        comment: Correct QQ plot
+        comment: Correct normal Q-Q plot; the envelope is the optional band the Notes
+          allow
       - id: SC-02
         name: Required Features
         score: 4
         max: 4
         passed: true
-        comment: Points, 45-degree reference line, axis labels all present
+        comment: Points, clearly visible reference line, spec axis labels, both tails
+          inside the panel (C1-C3 met); no excluded additions (C4)
       - id: SC-03
         name: Data Mapping
         score: 3
         max: 3
         passed: true
-        comment: Theoretical vs sample quantiles correctly mapped
+        comment: stat_qq pairs each observation with its normal quantile; no displacement;
+          axes fit the data
       - id: SC-04
         name: Title & Legend
         score: 3
         max: 3
         passed: true
-        comment: Mandated title format; no legend needed for single series
+        comment: Mandated title; single series needs no legend (N/A)
     data_quality:
       score: 15
       max: 15
@@ -158,8 +159,8 @@ review:
         score: 6
         max: 6
         passed: true
-        comment: Points, reference line, and confidence band show all QQ diagnostic
-          elements
+        comment: Points, reference line and envelope show the full Q-Q diagnostic
+          with mild tail departures
       - id: DQ-02
         name: Realistic Context
         score: 5
@@ -171,7 +172,8 @@ review:
         score: 4
         max: 4
         passed: true
-        comment: 25.00mm +/- 0.08mm sensible tolerance; n=150 within spec range
+        comment: 25.00 mm +/- 0.08 mm, n = 150 within the 30-500 range; read the y
+          axis 24.7-25.3 against the data
     code_quality:
       score: 10
       max: 10
@@ -181,7 +183,7 @@ review:
         score: 3
         max: 3
         passed: true
-        comment: No functions/classes
+        comment: Constants, Data block, Plot, Save top to bottom; no functions
       - id: CQ-02
         name: Reproducibility
         score: 2
@@ -193,37 +195,42 @@ review:
         score: 2
         max: 2
         passed: true
-        comment: Only ggplot2 + ragg; tibble namespaced
+        comment: ggplot2 and ragg only; tibble namespaced
       - id: CQ-04
         name: Code Elegance
         score: 2
         max: 2
         passed: true
-        comment: Confidence-envelope math well-commented with statistical rationale
+        comment: Envelope math is short and commented; quantiles and line left to
+          stat_qq/stat_qq_line
       - id: CQ-05
         name: Output & API
         score: 1
         max: 1
         passed: true
-        comment: ggsave with ragg::agg_png, correct plot-{THEME}.png naming
+        comment: ggsave with ragg::agg_png to plot-{THEME}.png
     library_mastery:
-      score: 9
+      score: 6
       max: 10
       items:
       - id: LM-01
         name: Idiomatic Usage
-        score: 5
-        max: 5
-        passed: true
-        comment: stat_qq()/stat_qq_line() are the canonical ggplot2 approach
-      - id: LM-02
-        name: Distinctive Features
         score: 4
         max: 5
-        passed: true
-        comment: Custom 95% pointwise confidence envelope is distinctive; coord_fixed()
-          still not used
+        passed: false
+        comment: stat_qq()/stat_qq_line() with aes(sample = .data[[...]]) computes
+          the quantiles in the grammar instead of by hand
+      - id: LM-02
+        name: Distinctive Features
+        score: 2
+        max: 5
+        passed: false
+        comment: stat_qq_line's quartile-fitted line is a ggplot2-native Q-Q stat;
+          nothing further distinctive
   verdict: APPROVED
+  model: claude-opus-5-5
+  criteria_version: qc-bcd07be6ed.aqr-60cf7fd770.sg-461c4c05fa.lib-9011b9f6bb
+  rendered_at: '2026-12-06T13:54:51Z'
 impl_tags:
   dependencies: []
   techniques:
@@ -232,5 +239,5 @@ impl_tags:
   - data-generation
   dataprep: []
   styling:
-  - publication-ready
   - alpha-blending
+  - minimal-chrome

@@ -1,7 +1,7 @@
 """ anyplot.ai
 line-parametric: Parametric Curve Plot
-Library: matplotlib 3.11.0 | Python 3.13.14
-Quality: 76/100 | Updated: 2026-06-20
+Library: matplotlib 3.11.2 | Python 3.14.10
+Quality: 87/100 | Updated: 2026-12-06
 """
 
 import os as _os
@@ -13,157 +13,150 @@ _here = _os.path.dirname(_os.path.abspath(__file__))
 _sys.path = [p for p in _sys.path if _os.path.abspath(p) != _here]
 del _sys, _here
 
+import math
 import os
 
 import matplotlib.pyplot as plt
 import numpy as np
+import pandas as pd
 from matplotlib.collections import LineCollection
 from matplotlib.colors import LinearSegmentedColormap
 
 
-# Theme-adaptive chrome tokens
+# Theme tokens
 THEME = os.getenv("ANYPLOT_THEME", "light")
 PAGE_BG = "#FAF8F1" if THEME == "light" else "#1A1A17"
-ELEVATED_BG = "#FFFDF6" if THEME == "light" else "#242420"
 INK = "#1A1A17" if THEME == "light" else "#F0EFE8"
 INK_SOFT = "#4A4A44" if THEME == "light" else "#B8B7B0"
-INK_MUTED = "#6B6A63" if THEME == "light" else "#A8A79F"
 
-# Imprint sequential colormap — used for continuous parametric parameter t
-imprint_seq = LinearSegmentedColormap.from_list("imprint_seq", ["#009E73", "#4467A3"])
+# Imprint palette: all eight positions in canonical order
+IMPRINT_PALETTE = ["#009E73", "#C475FD", "#4467A3", "#BD8233", "#AE3030", "#2ABCCD", "#954477", "#99B314"]
+# Semantic exception: the start marker in green (go), the end marker in matte red (stop)
+START_COLOR = IMPRINT_PALETTE[0]
+END_COLOR = IMPRINT_PALETTE[4]
 
-# Semantic marker colors: green=start (go), red=end (stop) — Imprint positions 1 and 5
-COLOR_START = "#009E73"  # Imprint position 1 — brand green
-COLOR_END = "#AE3030"  # Imprint position 5 — matte red
+# Imprint sequential ramp, marks stops: the curves are lines on the page, colored by t
+SEQ_MARKS = (
+    [(0.0, "#009E73"), (0.687, "#024582"), (1.0, "#351E45")]
+    if THEME == "light"
+    else [(0.0, "#6F7E20"), (0.21, "#009E73"), (1.0, "#CDD9FF")]
+)
+imprint_seq = LinearSegmentedColormap.from_list("imprint_seq", SEQ_MARKS)
 
-# --- Data ---
+
+# Constants
+def t_text(t):
+    """A parameter value as a whole multiple of π where it is one (0, π, 4π), else as a number."""
+    k = round(t / np.pi)
+    if not np.isclose(t, k * np.pi):
+        return f"{t:.3g}"
+    return {0: "0", 1: "π", -1: "−π"}.get(k, f"{k}π")
+
+
+# Columns: set these to your table's column names
+CURVE = "Curve"  # role: extra
+T = "Parameter t (rad)"  # role: t
+X = "Horizontal coordinate x(t)"  # role: x
+Y = "Vertical coordinate y(t)"  # role: y
+
+# Data: a Lissajous figure and an Archimedean spiral, one row per sample of t.
+# Replace this block with your own table, for example df = pd.read_csv("curves.csv")
 t_lissajous = np.linspace(0, 2 * np.pi, 1000)
-x_lissajous = np.sin(3 * t_lissajous)
-y_lissajous = np.sin(2 * t_lissajous)
-
 t_spiral = np.linspace(0, 4 * np.pi, 1000)
-x_spiral = t_spiral * np.cos(t_spiral)
-y_spiral = t_spiral * np.sin(t_spiral)
-
-# --- Canvas: 3200 × 1800 px (landscape 16:9, hard rule — no deviation) ---
-fig, (ax1, ax2) = plt.subplots(1, 2, figsize=(8, 4.5), dpi=400, facecolor=PAGE_BG)
-for ax in (ax1, ax2):
-    ax.set_facecolor(PAGE_BG)
-
-# --- Lissajous panel ---
-points_l = np.array([x_lissajous, y_lissajous]).T.reshape(-1, 1, 2)
-segments_l = np.concatenate([points_l[:-1], points_l[1:]], axis=1)
-lc1 = LineCollection(segments_l, cmap=imprint_seq, linewidth=2.5, capstyle="round")
-lc1.set_array(t_lissajous[:-1])
-ax1.add_collection(lc1)
-ax1.set_xlim(x_lissajous.min() - 0.15, x_lissajous.max() + 0.15)
-ax1.set_ylim(y_lissajous.min() - 0.15, y_lissajous.max() + 0.15)
-ax1.plot(
-    x_lissajous[0],
-    y_lissajous[0],
-    "o",
-    color=COLOR_START,
-    markersize=7,
-    zorder=5,
-    label="Start (t = 0)",
-    markeredgecolor=PAGE_BG,
-    markeredgewidth=1.0,
-)
-ax1.plot(
-    x_lissajous[-1],
-    y_lissajous[-1],
-    "s",
-    color=COLOR_END,
-    markersize=7,
-    zorder=5,
-    label="End (t = 2π)",
-    markeredgecolor=PAGE_BG,
-    markeredgewidth=1.0,
-)
-cb1 = fig.colorbar(lc1, ax=ax1, pad=0.03, aspect=30, shrink=0.85)
-cb1.set_label("Parameter t (rad)", fontsize=8, labelpad=6, color=INK_SOFT)
-cb1.ax.tick_params(labelsize=7, colors=INK_SOFT)
-cb1.outline.set_visible(False)
-ax1.annotate(
-    "Self-intersection\nat origin (3:2 ratio)",
-    xy=(0, 0),
-    xytext=(0.45, -0.72),
-    fontsize=7,
-    color=INK_MUTED,
-    fontstyle="italic",
-    arrowprops={"arrowstyle": "->", "color": INK_MUTED, "lw": 0.8},
-    ha="center",
+df = pd.concat(
+    [
+        pd.DataFrame(
+            {
+                CURVE: "Lissajous figure\nx = sin 3t,  y = sin 2t",
+                T: t_lissajous,
+                X: np.sin(3 * t_lissajous),
+                Y: np.sin(2 * t_lissajous),
+            }
+        ),
+        pd.DataFrame(
+            {
+                CURVE: "Archimedean spiral\nx = t cos t,  y = t sin t",
+                T: t_spiral,
+                X: t_spiral * np.cos(t_spiral),
+                Y: t_spiral * np.sin(t_spiral),
+            }
+        ),
+    ],
+    ignore_index=True,
 )
 
-# --- Archimedean Spiral panel ---
-points_s = np.array([x_spiral, y_spiral]).T.reshape(-1, 1, 2)
-segments_s = np.concatenate([points_s[:-1], points_s[1:]], axis=1)
-lc2 = LineCollection(segments_s, cmap=imprint_seq, linewidth=2.5, capstyle="round")
-lc2.set_array(t_spiral[:-1])
-ax2.add_collection(lc2)
-margin = t_spiral.max() * 0.1
-ax2.set_xlim(x_spiral.min() - margin, x_spiral.max() + margin)
-ax2.set_ylim(y_spiral.min() - margin, y_spiral.max() + margin)
-ax2.plot(
-    x_spiral[0],
-    y_spiral[0],
-    "o",
-    color=COLOR_START,
-    markersize=7,
-    zorder=5,
-    label="Start (t = 0)",
-    markeredgecolor=PAGE_BG,
-    markeredgewidth=1.0,
+# Plot: reads only df and the constants above
+# One panel per curve, in a grid near the canvas's 16:9 shape
+curves = list(df.groupby(CURVE, sort=False))
+ncols = math.ceil(math.sqrt(len(curves) * 16 / 9))
+nrows = math.ceil(len(curves) / ncols)
+fig, axes = plt.subplots(
+    nrows, ncols, figsize=(8, 4.5), dpi=400, facecolor=PAGE_BG, squeeze=False, layout="constrained"
 )
-ax2.plot(
-    x_spiral[-1],
-    y_spiral[-1],
-    "s",
-    color=COLOR_END,
-    markersize=7,
-    zorder=5,
-    label="End (t = 4π)",
-    markeredgecolor=PAGE_BG,
-    markeredgewidth=1.0,
-)
-cb2 = fig.colorbar(lc2, ax=ax2, pad=0.03, aspect=30, shrink=0.85)
-cb2.set_label("Parameter t (rad)", fontsize=8, labelpad=6, color=INK_SOFT)
-cb2.ax.tick_params(labelsize=7, colors=INK_SOFT)
-cb2.outline.set_visible(False)
-ax2.annotate(
-    "Radius grows\nlinearly with t",
-    xy=(x_spiral[750], y_spiral[750]),
-    xytext=(6, 8),
-    fontsize=7,
-    color=INK_MUTED,
-    fontstyle="italic",
-    arrowprops={"arrowstyle": "->", "color": INK_MUTED, "lw": 0.8},
-    ha="center",
-)
+fig.get_layout_engine().set(w_pad=0.06, h_pad=0.06, wspace=0.04)
 
-# --- Per-panel styling: equal aspect, spines, labels, legend, grid ---
-panel_info = [
-    (ax1, "Lissajous Figure", "x(t) = sin(3t)", "y(t) = sin(2t)"),
-    (ax2, "Archimedean Spiral", "x(t) = t · cos(t)", "y(t) = t · sin(t)"),
-]
-for ax, title_text, xlabel, ylabel in panel_info:
+for ax, (name, rows) in zip(axes.flat, curves, strict=False):  # the grid can hold more cells than curves
+    rows = rows.sort_values(T)
+    t = rows[T].to_numpy(dtype=float, na_value=np.nan)
+    points = rows[[X, Y]].to_numpy(dtype=float, na_value=np.nan).reshape(-1, 1, 2)
+
+    # The curve in order of t, each segment colored by the t at its start
+    segments = np.concatenate([points[:-1], points[1:]], axis=1)
+    line = LineCollection(segments, cmap=imprint_seq, linewidth=2.5, capstyle="round")
+    line.set_array(t[:-1])
+    ax.add_collection(line)
+    ax.margins(0.06)
+    ax.autoscale_view()
     ax.set_aspect("equal")
-    ax.set_xlabel(xlabel, fontsize=10, color=INK)
-    ax.set_ylabel(ylabel, fontsize=10, color=INK)
-    ax.set_title(title_text, fontsize=12, fontweight="medium", pad=8, color=INK)
+
+    # Start and end on the curve's true first and last point; the start circle is drawn larger,
+    # so it still rings the end square where a closed curve ends where it began
+    timed = rows.dropna(subset=[T])
+    start, end = timed.iloc[0], timed.iloc[-1]
+    for row, marker, size, color, word in ((start, "o", 11, START_COLOR, "Start"), (end, "s", 7, END_COLOR, "End")):
+        ax.plot(
+            row[X],
+            row[Y],
+            marker,
+            color=color,
+            markersize=size,
+            markeredgecolor=PAGE_BG,
+            markeredgewidth=1.2,
+            zorder=5,
+            label=f"{word} (t = {t_text(row[T])})",
+        )
+
+    # The color bar spans exactly its panel's height, whatever the equal aspect leaves of the cell
+    colorbar = fig.colorbar(line, cax=ax.inset_axes([1.05, 0.0, 0.035, 1.0]))
+    colorbar.set_label(T, fontsize=10, labelpad=6, color=INK)
+    colorbar.ax.tick_params(labelsize=8, colors=INK_SOFT)
+    colorbar.outline.set_visible(False)
+
+    # Each panel's key sits under its own axes, clear of the curve; the pad (in font sizes) clears
+    # the tick labels and the x title, whose heights are fixed in points, at any panel size
+    legend = ax.legend(
+        loc="upper center",
+        bbox_to_anchor=(0.5, 0.0),
+        borderaxespad=4.0,
+        ncol=2,
+        fontsize=8,
+        frameon=False,
+        handletextpad=0.4,
+        columnspacing=1.4,
+    )
+    plt.setp(legend.get_texts(), color=INK_SOFT)
+
+    ax.set_facecolor(PAGE_BG)
+    ax.set_title(name, fontsize=11, fontweight="medium", color=INK, pad=8)
+    ax.set_xlabel(X, fontsize=10, color=INK)
+    ax.set_ylabel(Y, fontsize=10, color=INK)
     ax.tick_params(axis="both", labelsize=8, colors=INK_SOFT)
     for spine in ax.spines.values():
         spine.set_visible(False)
-    leg = ax.legend(fontsize=8, loc="lower right", frameon=True, fancybox=False, framealpha=0.9)
-    if leg:
-        leg.get_frame().set_facecolor(ELEVATED_BG)
-        leg.get_frame().set_edgecolor(INK_SOFT)
-        plt.setp(leg.get_texts(), color=INK_SOFT)
     ax.grid(True, alpha=0.15, linewidth=0.6, color=INK)
 
-# --- Figure title ---
-title = "line-parametric · python · matplotlib · anyplot.ai"
-fig.suptitle(title, fontsize=12, fontweight="medium", y=0.98, color=INK)
+for ax in axes.flat[len(curves) :]:
+    ax.set_visible(False)
 
-plt.tight_layout(rect=[0, 0, 1, 0.94])
+fig.suptitle("line-parametric · python · matplotlib · anyplot.ai", fontsize=12, fontweight="medium", color=INK)
 plt.savefig(f"plot-{THEME}.png", dpi=400, facecolor=PAGE_BG)

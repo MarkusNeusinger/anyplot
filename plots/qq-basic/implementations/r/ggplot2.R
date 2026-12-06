@@ -1,12 +1,10 @@
 #' anyplot.ai
 #' qq-basic: Basic Q-Q Plot
-#' Library: ggplot2 3.5.1 | R 4.4.1
-#' Quality: 93/100 | Created: 2026-07-24
+#' Library: ggplot2 4.0.3 | R 4.6.1
+#' Quality: 83/100 | Updated: 2026-12-06
 
 library(ggplot2)
 library(ragg)
-
-set.seed(42)
 
 # --- Theme tokens -------------------------------------------------------
 THEME <- Sys.getenv("ANYPLOT_THEME", "light")
@@ -18,22 +16,29 @@ IMPRINT_PALETTE <- c(
     "#AE3030", "#2ABCCD", "#954477", "#99B314"
 )
 
-# --- Data -----------------------------------------------------------------
+# Columns: set these to your table's column names
+SHAFT_DIAMETER <- "Shaft diameter (mm)" # role: sample
+
+# Data: replace this block with your own table, for example df <- read.csv("shafts.csv", check.names = FALSE)
 # Shaft diameter measurements (mm) from a machining quality-control line —
 # checking the normality assumption before running a process-capability test.
-n <- 150
-shaft_diameter_mm <- rnorm(n, mean = 25.00, sd = 0.08)
-df <- tibble::tibble(sample = shaft_diameter_mm)
+set.seed(42)
+df <- tibble::tibble(
+    !!SHAFT_DIAMETER := rnorm(150, mean = 25.00, sd = 0.08)
+)
 
-# --- Confidence envelope ----------------------------------------------------
-# Pointwise 95% normal-theory band around the reference line (the classic
-# car::qqPlot approach): the standard error of each order statistic is scaled
-# by the local normal density, giving a band that narrows in the dense center
-# and widens in the tails — exactly where deviations are most informative.
+# Plot: reads only df and the constants above
+# Confidence envelope: pointwise 95% normal-theory band around the reference
+# line (the classic car::qqPlot approach). The standard error of each order
+# statistic is scaled by the local normal density, giving a band that narrows
+# in the dense center and widens in the tails — exactly where deviations are
+# most informative.
+sample_values <- df[[SHAFT_DIAMETER]][!is.na(df[[SHAFT_DIAMETER]])]
+n <- length(sample_values)
 p_i <- (seq_len(n) - 0.5) / n
 z <- qnorm(p_i)
-mu <- mean(shaft_diameter_mm)
-sigma <- sd(shaft_diameter_mm)
+mu <- mean(sample_values)
+sigma <- sd(sample_values)
 se <- (sigma / dnorm(z)) * sqrt(p_i * (1 - p_i) / n)
 band <- tibble::tibble(
     z = z,
@@ -42,12 +47,11 @@ band <- tibble::tibble(
     upper = fit + qnorm(0.975) * se
 )
 
-# --- Plot -------------------------------------------------------------------
 # stat_qq_line draws the 45-degree reference line (Imprint "neutral" anchor,
 # since it is a baseline/reference element rather than a data series); the
 # ribbon is the 95% pointwise confidence envelope under normality, showing
 # whether the tail deviations exceed ordinary sampling variation.
-p <- ggplot(df, aes(sample = sample)) +
+p <- ggplot(df, aes(sample = .data[[SHAFT_DIAMETER]])) +
     geom_ribbon(
         data = band, aes(x = z, ymin = lower, ymax = upper),
         inherit.aes = FALSE, fill = INK, alpha = 0.08
