@@ -12,130 +12,120 @@ preview_url_light: https://storage.googleapis.com/anyplot-images/plots/wireframe
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/wireframe-3d-basic/r/ggplot2/plot-dark.png
 preview_html_light: null
 preview_html_dark: null
-quality_score: 87
+quality_score: 79
 review:
   strengths:
-  - 'Genuinely sophisticated 3D-in-2D engineering: manual perspective projection (elevation
-    30°, azimuth 45°) combined with painter''s-algorithm hidden-line removal implemented
-    purely in ggplot2 grammar (geom_polygon + geom_segment + geom_text).'
-  - Grid resolution raised from 20x20 to 30x30 this attempt, now solidly mid-range
-    within the spec's recommended 20x20-50x50 window, with no legibility cost thanks
-    to the opaque-fill occlusion trick.
-  - Depth-based alpha fading on mesh edges adds a convincing depth cue without introducing
-    a second hue.
-  - Single-series brand green (#009E73) is pixel-identical between light and dark
-    renders; only chrome (background, axis lines, tick/axis labels) flips between
-    themes, with no dark-on-dark or light-on-light failures.
-  - All three axes clearly labeled (bold X/Y/Z) with tick marks; title matches the
-    required '{spec-id} · {language} · {library} · anyplot.ai' format exactly.
-  - Data (ripple function z = sin(sqrt(x²+y²))) matches the spec's own suggested example
-    with a sensible axis range and floor plane for spatial grounding.
+  - Painter's-algorithm hidden-line removal with page-coloured quads gives a clean
+    persp()-style wireframe entirely in ggplot2 geoms
+  - Depth-faded edge alpha adds a depth cue without a second hue
+  - Brand green identical across themes; all chrome flips correctly from theme tokens
+  - Spec's own ripple example, x/y in [-6, 6], elevation 30 / azimuth 45
   weaknesses:
-  - 'The X/Y tick-label overlap flagged in Attempt 1 is still present after repair,
-    confirmed by pixel-cropped close-up on both renders: the ''-6'' and ''-3'' labels
-    (mirrored on both sides of the Z axis) still have wireframe mesh strands crossing
-    directly through the glyphs. The applied fix (tick_clearance <- 5.5 px lateral
-    offset) was too small to clear the mesh''s silhouette, and bumping grid_n from
-    20 to 30 in the same commit made the local mesh denser, so roughly the same number
-    of strands now cross the labels as before. Increase tick_clearance substantially
-    (try 15-20 instead of 5.5) and re-check against the denser 30x30 mesh specifically
-    at the ''-6''/''-3'' positions, since those are the values whose screen-projected
-    position lands deepest inside the mesh''s near-side footprint.'
-  - The '-6'/'-3' tick labels still read as floating mid-plot rather than clearly
-    outside the mesh silhouette, which softens the layout/canvas cleanliness slightly
-    (minor, secondary to the overlap itself).
+  - 'VQ-02, SC-02 (both): the X and Y tick labels ''-6'' and ''-3'' sit inside the
+    mesh silhouette with green strands crossing their glyphs (C3: labels kept clear
+    of the mesh lines) → move the tick-label columns outside the mesh footprint. Likely
+    cause: tick_clearance <- 5.5 too small for the near-side mesh footprint.'
+  - 'VQ-03 (both): the three axis-box lines are drawn over the mesh at full ink weight,
+    so the Z axis line cuts in front of the central basin → draw the axis segments
+    before the mesh polygons so nearer quads occlude them. Likely cause: geom_segment(axis_lines)
+    layered after geom_polygon(mesh).'
+  - 'SC-03 (both): the Z tick labels -1/0/1 sit about 570 px left of the Z axis line
+    with no tick marks, so a value cannot be read off a position on the axis → place
+    them next to the axis with short tick marks. Likely cause: the -13 projected-unit
+    shift on z_ticks$px.'
+  - 'Suggestion: a finer grid (about 30x30) would round off the angular crests of
+    the ripple.'
   image_description: |-
     Light render (plot-light.png):
-      Background: Warm off-white, consistent with #FAF8F1 — not pure white, not dark.
-      Chrome: Title "wireframe-3d-basic · r · ggplot2 · anyplot.ai" centered at top in dark ink, clearly readable. Bold "X"/"Y"/"Z" axis labels and axis-box edges in dark ink/gray, all clearly legible. Floor-plane diamond outline faint but visible. Z-axis tick labels ("1", "0", "-1") sit cleanly clear of the mesh with no overlap (verified via crop). X/Y-axis tick labels ("-6", "-3", "0", "3", "6", mirrored on both sides of the Z axis) are readable, but the "-6" and "-3" instances have thin green mesh strands crossing directly through the glyphs (verified via cropped close-up) — text remains decipherable but the overlap is real.
-      Data: Single ripple surface z = sin(sqrt(x²+y²)) rendered as a green (#009E73) wireframe mesh of diamond-shaped quads with painter's-algorithm hidden-line removal (nearer quads occlude farther mesh lines via opaque page-background fill) and depth-based edge-opacity fading (bolder near camera, softer far away). This is the sole data color, correctly matching the Imprint first-series green.
-      Legibility verdict: PASS overall, with a caveat — the "-6"/"-3" tick label / mesh-line overlap (VQ-02) persists from Attempt 1 despite a repair attempt.
+      Background: warm off-white #FAF8F1.
+      Chrome: centred title in dark ink, bold X/Y/Z labels, gray tick labels and axis-box lines. Z ticks 1/0/-1 sit far left of the Z axis; X/Y tick labels '-6' and '-3' sit inside the mesh with green strands crossing them, the 0/3/6 labels outside it. All text decipherable.
+      Data: single #009E73 wireframe of the ripple sin(sqrt(x^2+y^2)) on a coarse (about 20x20-looking) grid with hidden-line removal and depth-faded edges; crests look slightly angular.
+      Legibility verdict: PASS (with the tick-label/mesh overlap)
 
     Dark render (plot-dark.png):
-      Background: Warm near-black, consistent with #1A1A17 — not pure black, not light.
-      Chrome: Same title, same layout. Axis-box lines, "X"/"Y"/"Z" labels, and all tick labels correctly flip to light gray/near-white with strong contrast against the dark background — no dark-on-dark failures detected anywhere.
-      Data: Wireframe mesh color is pixel-identical green (#009E73) to the light render — confirmed only chrome flipped, data color did not shift.
-      Legibility verdict: PASS overall, with the same "-6"/"-3" tick-label / mesh-line overlap caveat as the light render (confirmed via cropped close-up) — legibility itself still holds, but the overlap is unresolved.
-
-    Both renders viewed and analyzed above; a targeted pixel crop of the tick-label region was taken on both PNGs to confirm the overlap status precisely (screenshot evidence, not just visual estimate).
+      Background: warm near-black #1A1A17.
+      Chrome: near-white title and axis labels, light-gray ticks and axis lines; no dark-on-dark text.
+      Data: same #009E73 mesh as light; only chrome flipped. Same '-6'/'-3' overlap.
+      Legibility verdict: PASS (with the tick-label/mesh overlap)
   criteria_checklist:
     visual_quality:
-      score: 23
+      score: 27
       max: 30
       items:
       - id: VQ-01
         name: Text Legibility
-        score: 7
+        score: 8
         max: 8
         passed: true
-        comment: All text readable in both themes; mesh lines cross through '-6'/'-3'
-          glyphs but do not obscure legibility
+        comment: Title 12 pt, tick labels and bold X/Y/Z labels explicitly sized;
+          all readable in both themes
       - id: VQ-02
         name: No Overlap
-        score: 2
+        score: 4
         max: 6
-        passed: false
-        comment: X/Y tick labels ('-6'/'-3') still overlap mesh strands in both renders
-          — same issue flagged in Attempt 1; the applied tick_clearance=5.5 fix plus
-          the grid_n 20->30 density bump did not clear it
+        passed: true
+        comment: X/Y tick labels '-6' and '-3' sit inside the mesh with green strands
+          crossing their glyphs (defect line)
       - id: VQ-03
         name: Element Visibility
         score: 5
         max: 6
         passed: true
-        comment: Mesh density/line weight appropriate for the denser 30x30 grid
+        comment: Axis-box lines drawn on top of the mesh cut through its front (defect
+          line)
       - id: VQ-04
         name: Color Accessibility
         score: 2
         max: 2
         passed: true
-        comment: Single hue, CVD-safe
+        comment: Single green hue on warm neutral backgrounds; CVD-safe, good contrast
       - id: VQ-05
         name: Layout & Canvas
-        score: 3
+        score: 4
         max: 4
         passed: true
-        comment: No clipping, good margins; '-6'/'-3' tick labels float mid-plot rather
-          than clearly outside the mesh silhouette
+        comment: No clipping; mesh, labels and floor fill the 3200x1800 canvas with
+          balanced margins
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
         max: 2
         passed: true
-        comment: X/Y/Z labeled, title format exact
+        comment: X/Y/Z for an abstract mathematical surface z = f(x, y); no units
+          apply
       - id: VQ-07
         name: Palette Compliance
         score: 2
         max: 2
         passed: true
-        comment: Brand green sole data color, correct backgrounds, correct chrome
-          flip
+        comment: 'Mesh in #009E73, backgrounds #FAF8F1/#1A1A17, chrome flips correctly,
+          data color identical across themes'
     design_excellence:
-      score: 17
+      score: 10
       max: 20
       items:
       - id: DE-01
         name: Aesthetic Sophistication
-        score: 7
+        score: 5
         max: 8
         passed: true
-        comment: Custom perspective projection + painter's-algorithm hidden-line removal
-          + depth-fade
+        comment: Depth-faded edge alpha gives a depth cue within one hue (+1 over
+          default)
       - id: DE-02
         name: Visual Refinement
-        score: 5
+        score: 3
         max: 6
         passed: true
-        comment: theme_void chrome, subtle floor plane, generous whitespace
+        comment: Painter's-algorithm hidden-line removal keeps the mesh clean instead
+          of a crosshatch (+1 over default)
       - id: DE-03
         name: Data Storytelling
-        score: 5
+        score: 2
         max: 6
-        passed: true
-        comment: Z-exaggeration and hidden-line removal create a clear, solid-looking
-          focal form
+        passed: false
+        comment: The ripple is displayed; no hierarchy chosen beyond the spec
     spec_compliance:
-      score: 15
+      score: 13
       max: 15
       items:
       - id: SC-01
@@ -143,26 +133,28 @@ review:
         score: 5
         max: 5
         passed: true
-        comment: Correct 3D wireframe
+        comment: Correct 3D wireframe; the floor outline completes the axis box (axis
+          chrome), no extra encodings
       - id: SC-02
         name: Required Features
-        score: 4
+        score: 3
         max: 4
         passed: true
-        comment: Grid lines both directions, consistent line color, elev 30/azim 45,
-          labeled axes with ticks
+        comment: 'C3 missed: X/Y tick labels not kept clear of the mesh lines (defect
+          line)'
       - id: SC-03
         name: Data Mapping
-        score: 3
+        score: 2
         max: 3
         passed: true
-        comment: X/Y/Z correctly mapped and projected
+        comment: Z tick labels sit about 570 px left of the Z axis line, without tick
+          marks (defect line)
       - id: SC-04
         name: Title & Legend
         score: 3
         max: 3
         passed: true
-        comment: Title matches required format exactly; no legend needed (single series)
+        comment: Title in the required format; single series needs no legend (N/A)
     data_quality:
       score: 15
       max: 15
@@ -172,74 +164,85 @@ review:
         score: 6
         max: 6
         passed: true
-        comment: grid_n now 30, solidly mid the spec's 20-50 recommended range (up
-          from 20, the previous review's ding)
+        comment: 'Ripple shows central basin, rings and corner rises: the full rise
+          and fall of the surface'
       - id: DQ-02
         name: Realistic Context
         score: 5
         max: 5
         passed: true
-        comment: Matches the spec's own suggested ripple example
+        comment: The spec's own example function z = sin(sqrt(x^2 + y^2)); neutral
       - id: DQ-03
         name: Appropriate Scale
         score: 4
         max: 4
         passed: true
-        comment: Sensible axis ranges and z-exaggeration for legibility
+        comment: x, y in [-6, 6], z in [-1, 1]; z ticks -1/0/1 match sin's range;
+          back corner (r = 8.49) at z = 0.80 sits just under the 1 tick, as computed
     code_quality:
-      score: 9
+      score: 10
       max: 10
       items:
       - id: CQ-01
         name: KISS Structure
-        score: 2
+        score: 3
         max: 3
         passed: true
-        comment: Small projection helper functions, justified by the manual 3D-projection
-          workaround ggplot2 requires
+        comment: Reads top to bottom; three one-line projection helpers above first
+          use cost nothing
       - id: CQ-02
         name: Reproducibility
         score: 2
         max: 2
         passed: true
-        comment: set.seed(42) present (data itself is deterministic)
+        comment: Deterministic function, set.seed present
       - id: CQ-03
         name: Clean Imports
         score: 2
         max: 2
         passed: true
-        comment: Only ggplot2 + ragg imported, both used
+        comment: ggplot2 and ragg, both used
       - id: CQ-04
         name: Code Elegance
         score: 2
         max: 2
         passed: true
-        comment: No fake UI/interactivity; appropriate complexity for the technique
+        comment: Nested loop fills the quad table (lines 70-86); readable, appropriate
+          complexity
       - id: CQ-05
         name: Output & API
         score: 1
         max: 1
         passed: true
-        comment: Saves plot-{THEME}.png via ragg::agg_png at the correct canvas size
+        comment: Saves plot-{THEME}.png via ragg at 8x4.5 in, 400 dpi
     library_mastery:
-      score: 8
+      score: 4
       max: 10
       items:
       - id: LM-01
         name: Idiomatic Usage
-        score: 4
+        score: 3
         max: 5
         passed: true
-        comment: Composes geom_polygon/geom_segment/geom_text + theme_void idiomatically
-          for a scene ggplot2 has no native primitive for
+        comment: 'Composes geom_polygon/geom_segment/geom_text with coord_fixed and
+          theme_void: the default use of ggplot2 for a scene it has no 3D grammar
+          for'
       - id: LM-02
         name: Distinctive Features
-        score: 4
+        score: 1
         max: 5
-        passed: true
-        comment: Full painter's-algorithm hidden-line removal implemented purely in
-          ggplot2 grammar
+        passed: false
+        comment: I() identity colours per polygon; nothing distinctive beyond that
   verdict: APPROVED
+  model: claude-opus-5-5
+  criteria_version: qc-bcd07be6ed.aqr-60cf7fd770.sg-461c4c05fa.lib-9011b9f6bb
+  last_kept:
+    pr: 19179
+    code: regression
+    note: '#19179 was kept because the review found it worse than the live version
+      here: X/Y tick-label columns pushed about 260 px further from the floor edges
+      they label, so they read as free-floating scales rather than axis ticks (X and
+      Y tick-label columns, both renders). Keep these as the live version has them.'
 impl_tags:
   dependencies: []
   techniques:
