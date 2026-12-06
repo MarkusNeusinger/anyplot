@@ -15,36 +15,36 @@ preview_html_dark: null
 quality_score: 80
 review:
   strengths:
-  - 'Correct Renko construction: every brick sits one $1 step above or below the last
-    in its own column, so trends read as clean diagonal staircases'
-  - Small, even gaps between bricks (0.84-wide columns, 0.06 vertical inset) keep
-    each brick distinct without outlines
-  - Theme tokens threaded through every chrome element; identical brick colours in
-    light and dark
-  - 'Adaptable data zone: column constants, tibble with !!:= names and .data[[...]]
-    lookups as the library prompt asks'
+  - 'Correct Renko construction: 43 uniform $1 bricks, each in its own column one
+    brick above or below the last, so trends read as clean diagonal staircases'
+  - Small, even gaps (0.84-wide columns, 0.06 vertical inset) keep every brick distinct
+    without outlines
+  - Bricks drawn natively by geom_rect from the brick tibble, with scale_fill_manual
+    mapping direction to Imprint green and semantic red
+  - Identical brick colours in light and dark; text tokens theme-correct
   weaknesses:
-  - 'CQ-01 (code): the renko construction is wrapped in a build_renko() helper function
-    → inline the loop in the Data block. Likely cause: build_renko <- function(close,
-    brick_size).'
+  - 'DE-02 (both): grid lines drawn in solid INK at full opacity read as a high-contrast
+    grid, bright near-white on the dark background → the style guide''s grid token,
+    INK at 15 % opacity (-85 % opacity). Likely cause: panel.grid.major = element_line(color
+    = INK, linewidth = 0.1).'
   - 'CQ-03 (code): library(dplyr) is loaded but no dplyr verb is used (tibble:: and
     scales:: are namespaced) → remove the import. Likely cause: library(dplyr) on
     line 7.'
-  - 'Suggestion: y-axis breaks at $1 brick steps (or every $2) would let the subtle
-    grid mark brick levels instead of every fourth level.'
-  - 'Suggestion: the grid is solid INK at 0.1 mm; a softer INK_SOFT colour would sit
-    further behind the bricks.'
+  - 'Suggestion: y-axis breaks at every $2 (or each $1 brick level) would let the
+    grid mark brick boundaries instead of every fourth level.'
+  - 'Suggestion: inlining the once-called build_renko() loop would let the file read
+    straight from data to plot.'
   image_description: |-
     Light render (plot-light.png):
-      Background: warm off-white #FAF8F1, 3200x1800
-      Chrome: title 'renko-basic · r · ggplot2 · anyplot.ai' top-left in dark ink; x-axis 'Brick index' ticks 0-45; y-axis 'Price ($)' ticks 92/96/100/104; thin dark grid lines; all text readable
-      Data: 43 uniform $1 bricks, bullish #009E73, bearish #AE3030, each in its own column one level above/below the last, forming diagonal staircases (rise to ~$107, fall to ~$98, rise to ~$105, long fall to ~$92, late recovery)
+      Background: warm off-white #FAF8F1, 3200x1800 landscape
+      Chrome: title 'renko-basic · r · ggplot2 · anyplot.ai' top-left in dark ink; axis titles 'Brick index' and 'Price ($)'; ticks 0-45 and 92/96/100/104 in INK_SOFT; no axis lines; grid on both axes drawn as solid dark ink lines, thin but full contrast; all text readable
+      Data: 43 uniform $1 bricks, bullish #009E73 and bearish #AE3030, each in its own column one level above or below the last: rise to ~$107, fall to ~$98, rise to ~$105, long fall to ~$92, late recovery to ~$96
       Legibility verdict: PASS
 
     Dark render (plot-dark.png):
       Background: warm near-black #1A1A17
-      Chrome: title, axis titles in light ink, ticks in INK_SOFT, thin light grid; no dark-on-dark text
-      Data: identical brick colours and positions to the light render
+      Chrome: title and axis titles in light ink, ticks in #B8B7B0; grid drawn as bright near-white lines that compete with the bricks; no dark-on-dark text
+      Data: brick colours and positions identical to the light render
       Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
@@ -57,7 +57,7 @@ review:
         max: 8
         passed: true
         comment: Title 12 pt, axis titles 10 pt, ticks 8 pt as the library prompt
-          sets; all text readable in both themes
+          sets; readable in both themes
       - id: VQ-02
         name: No Overlap
         score: 6
@@ -69,21 +69,20 @@ review:
         score: 6
         max: 6
         passed: true
-        comment: 43 solid bricks, clearly visible against both backgrounds
+        comment: 43 solid bricks clearly visible on both backgrounds
       - id: VQ-04
         name: Color Accessibility
         score: 2
         max: 2
         passed: true
-        comment: Green vs matte red as the spec asks, with direction also readable
-          from the staircase position
+        comment: Green vs matte red as the spec asks; direction also readable from
+          the staircase position
       - id: VQ-05
         name: Layout & Canvas
         score: 4
         max: 4
         passed: true
-        comment: 3200x1800 canvas; balanced margins, title within width, nothing cut
-          off
+        comment: 3200x1800; bricks fill the panel, nothing cut off
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
@@ -95,10 +94,10 @@ review:
         score: 2
         max: 2
         passed: true
-        comment: 'Bullish #009E73, bearish #AE3030 (semantic red); #FAF8F1 / #1A1A17
-          backgrounds; chrome theme-correct'
+        comment: 'Bullish #009E73, bearish #AE3030; #FAF8F1 / #1A1A17 backgrounds;
+          text theme-correct'
     design_excellence:
-      score: 8
+      score: 7
       max: 20
       items:
       - id: DE-01
@@ -109,10 +108,11 @@ review:
         comment: The style-guide baseline, nothing beyond it
       - id: DE-02
         name: Visual Refinement
-        score: 2
+        score: 1
         max: 6
         passed: false
-        comment: The spine and grid rules met, nothing beyond
+        comment: 'Grid drawn in full-contrast INK: short of the style guide''s subtle-grid
+          baseline (defect line)'
       - id: DE-03
         name: Data Storytelling
         score: 2
@@ -128,28 +128,27 @@ review:
         score: 5
         max: 5
         passed: true
-        comment: Correct Renko chart, bricks only, no added layers
+        comment: Renko chart, bricks only, no added layers
       - id: SC-02
         name: Required Features
         score: 4
         max: 4
         passed: true
-        comment: C1 uniform $1 bricks with small gaps; C2 one column per brick, each
-          one brick above/below the last; C3 green/red; C4 brick-index axis; C5 bricks
-          alone
+        comment: C1 uniform $1 bricks with small gaps; C2 one column per brick, staircases;
+          C3 green/red; C4 brick-index axis; C5 bricks alone
       - id: SC-03
         name: Data Mapping
         score: 3
         max: 3
         passed: true
-        comment: Bricks at their computed price levels, all data visible
+        comment: Bricks at their computed price levels; all bricks visible
       - id: SC-04
         name: Title & Legend
         score: 3
         max: 3
         passed: true
-        comment: Title 'renko-basic · r · ggplot2 · anyplot.ai'; legend omitted (colour
-          semantics conventional)
+        comment: Title 'renko-basic · r · ggplot2 · anyplot.ai'; legend omitted, colour
+          semantics conventional and redundant with direction
     data_quality:
       score: 15
       max: 15
@@ -171,17 +170,19 @@ review:
         score: 4
         max: 4
         passed: true
-        comment: $1 bricks over ~$92-107 give 43 bricks, inside the spec's 20-50
+        comment: $1 bricks over ~$92-107 give 43 bricks from 250 observations, inside
+          the spec's 20-50 and 100-500
     code_quality:
-      score: 8
+      score: 9
       max: 10
       items:
       - id: CQ-01
         name: KISS Structure
-        score: 2
+        score: 3
         max: 3
-        passed: false
-        comment: build_renko() helper function (defect line)
+        passed: true
+        comment: Top to bottom; build_renko() is a pure computation helper in the
+          Data section, no deduction
       - id: CQ-02
         name: Reproducibility
         score: 2
@@ -199,8 +200,7 @@ review:
         score: 2
         max: 2
         passed: true
-        comment: Lean renko construction; no available call computes Renko bricks
-          in the runtime
+        comment: Lean renko loop; no available call computes Renko bricks in the runtime
       - id: CQ-05
         name: Output & API
         score: 1
@@ -216,8 +216,8 @@ review:
         score: 3
         max: 5
         passed: false
-        comment: 'Column constants with !!:= tibble and .data[[...]], geom_rect +
-          scale_fill_manual: what the library prompt mandates'
+        comment: 'geom_rect + scale_fill_manual with .data[[...]] and !!:= columns:
+          what the library prompt mandates'
       - id: LM-02
         name: Distinctive Features
         score: 1
@@ -226,8 +226,13 @@ review:
         comment: Nothing beyond what the library prompt mandates
   verdict: APPROVED
   model: claude-opus-5-5
-  criteria_version: qc-7035e69ce9.aqr-b7df133281.sg-90127758e8.lib-195cdba0ef
+  criteria_version: qc-bcd07be6ed.aqr-60cf7fd770.sg-461c4c05fa.lib-9011b9f6bb
   rendered_at: '2026-11-22T05:27:31Z'
+  last_kept:
+    pr: 19073
+    code: no_defect_improvement
+    note: '#19073 was kept because none of its visible changes fixed a defect the
+      review named or a property the spec asks for.'
 impl_tags:
   dependencies: []
   techniques: []
