@@ -12,27 +12,25 @@ preview_url_light: https://storage.googleapis.com/anyplot-images/plots/windbarb-
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/windbarb-basic/r/ggplot2/plot-dark.png
 preview_html_light: null
 preview_html_dark: null
-quality_score: 79
+quality_score: 78
 review:
   strengths:
-  - Complete barb geometry in ggplot2 with upwind staffs and half/full barbs on the
-    NH clockwise side, plus a pennant branch
+  - Complete barb geometry in ggplot2 layers with upwind staffs and half/full barbs
+    on the NH side, plus a pennant branch
   - Notation key carried in the subtitle; theme tokens threaded through every text
     and line element
   weaknesses:
+  - 'VQ-03 (both): feathers spaced 0.16° apart at 0.6 linewidth leave only a few pixels
+    between them, so 4-5-feather barbs read as a solid block → wider spacing (about
+    0.25°) or longer staffs. Likely cause: BARB_SP = 0.16 with STAFF_LEN = 1.15.'
   - 'SC-03 (both): coord_cartesian on a 3200x1800 canvas gives 1° of longitude about
     97 px and 1° of latitude about 70 px, so staffs drawn in degree space are rotated
-    up to about 9° off their true direction and feathers are not perpendicular → map-correct
-    aspect. Likely cause: coord_cartesian() instead of coord_fixed(1/cos(lat)) or
-    coord_quickmap().'
+    off their true direction and feathers are not perpendicular → map-correct aspect.
+    Likely cause: coord_cartesian() instead of coord_fixed(1/cos(lat)).'
   - 'DQ-01 (both): no station reaches 50 kt (the inflow blend scales the 55 kt peak
-    to about 47 kt), so the pennant never appears → let a few stations near the radius
-    of maximum wind exceed 50 kt (about +8 kt at the peak). Likely cause: max_spd
-    = 55 times the non-unit (1 - inflow, inflow) blend.'
-  - 'VQ-03 (both): feathers spaced 0.16° apart with 0.6 linewidth leave only a few
-    pixels between them, so 4-5-feather barbs read as a solid block → wider spacing
-    (about 0.25°) or longer staffs. Likely cause: BARB_SP = 0.16 with STAFF_LEN =
-    1.15.'
+    to about 47 kt), so the pennant never appears → let stations near the radius of
+    maximum wind exceed 50 kt (about +8 kt at the peak). Likely cause: max_spd = 55
+    times the non-unit (1 - inflow, inflow) blend.'
   - 'Suggestion: a light coastline background (allowed by the Notes) would anchor
     the stations geographically.'
   image_description: |-
@@ -49,7 +47,7 @@ review:
       Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
-      score: 29
+      score: 28
       max: 30
       items:
       - id: VQ-01
@@ -57,20 +55,21 @@ review:
         score: 8
         max: 8
         passed: true
-        comment: Title 12 pt, axis titles 10 pt, ticks 8 pt; readable in both themes
+        comment: Title 12 pt, axis titles 10 pt, ticks 8 pt from theme tokens; readable
+          in both themes
       - id: VQ-02
         name: No Overlap
         score: 6
         max: 6
         passed: true
-        comment: No text collisions; barbs stay clear of their neighbors
+        comment: No text collisions; barbs stay clear of their neighbours
       - id: VQ-03
         name: Element Visibility
-        score: 5
+        score: 4
         max: 6
         passed: false
-        comment: Feathers spaced 0.16° apart nearly merge into a block on 4–5-feather
-          barbs (defect line)
+        comment: Feathers spaced 0.16° apart at 0.6 linewidth pack 4-5-feather barbs
+          into a near-solid block (defect line)
       - id: VQ-04
         name: Color Accessibility
         score: 2
@@ -132,15 +131,16 @@ review:
         score: 4
         max: 4
         passed: true
-        comment: Upwind staffs, half/full barbs on one side, key; no calm station
-          in the data
+        comment: Upwind staffs, half/full barbs on one side, key in subtitle; no calm
+          station in the data, so C3 does not apply
       - id: SC-03
         name: Data Mapping
         score: 2
         max: 3
         passed: false
-        comment: 'coord_cartesian on a wide canvas: 1° lon ≈ 97 px vs 1° lat ≈ 70
-          px, so staffs are rotated off their true direction (defect line)'
+        comment: coord_cartesian on a wide canvas stretches longitude against latitude,
+          so staffs drawn in degree space are rotated off their true direction (defect
+          line)
       - id: SC-04
         name: Title & Legend
         score: 3
@@ -156,7 +156,7 @@ review:
         score: 5
         max: 6
         passed: false
-        comment: No station reaches 50 kt, so pennants never appear (defect line)
+        comment: No station reaches 50 kt, so the pennant never appears (defect line)
       - id: DQ-02
         name: Realistic Context
         score: 5
@@ -168,7 +168,7 @@ review:
         score: 4
         max: 4
         passed: true
-        comment: About 10–47 kt, sensible for a mid-latitude low; no Check values
+        comment: About 10-47 kt, sensible for a mid-latitude low; no Check values
     code_quality:
       score: 10
       max: 10
@@ -178,8 +178,8 @@ review:
         score: 3
         max: 3
         passed: true
-        comment: make_barb_geometry() is a pure geometry helper; the plot and save
-          are top level
+        comment: make_barb_geometry() is a pure geometry helper; plot and save at
+          top level
       - id: CQ-02
         name: Reproducibility
         score: 2
@@ -212,8 +212,9 @@ review:
         name: Idiomatic Usage
         score: 3
         max: 5
-        passed: false
-        comment: Layered geom_point/geom_segment/geom_polygon on precomputed geometry
+        passed: true
+        comment: Layered geom_point/geom_segment/geom_polygon on precomputed geometry;
+          default
       - id: LM-02
         name: Distinctive Features
         score: 1
@@ -225,13 +226,14 @@ review:
   criteria_version: qc-bcd07be6ed.aqr-60cf7fd770.sg-461c4c05fa.lib-9011b9f6bb
   rendered_at: '2026-11-22T16:30:53Z'
   last_kept:
-    pr: 19171
-    code: regression
-    note: '#19171 was kept because the review found it worse than the live version
-      here: C2 lost at the 55/60 kt stations: the half or full barb after a pennant
-      is drawn along the pennant''s base edge and hidden, so those barbs read 50 kt;
-      every predecessor barb added up to its speed (e.g.. Keep these as the live version
-      has them.'
+    pr: 19214
+    code: criterion_below
+    note: '#19214 was kept because it scored below the live version''s re-score on
+      these criteria: SC-02 3 < 4: Upwind staffs, half/full barbs and pennants on
+      one side, key in the subtitle; the calm circle carries a filled station dot
+      inside it instead of an open circle alone (C3, defect line); CQ-01 2 < 3: barb_geometry()
+      is a layout helper, but it nests the closure at() inside it (defect line). Do
+      not score lower than the live version on them.'
 impl_tags:
   dependencies: []
   techniques:
