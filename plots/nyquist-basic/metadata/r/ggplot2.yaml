@@ -2,59 +2,45 @@ library: ggplot2
 language: r
 specification_id: nyquist-basic
 created: '2026-06-17T22:31:38Z'
-updated: '2026-06-17T22:39:59Z'
+updated: '2026-12-07T00:14:18Z'
 generated_by: claude-sonnet
-workflow_run: 27723565219
+workflow_run: 47720284308
 issue: 4412
-language_version: 4.4.1
-library_version: 3.5.1
+language_version: 4.6.1
+library_version: 4.0.3
 preview_url_light: https://storage.googleapis.com/anyplot-images/plots/nyquist-basic/r/ggplot2/plot-light.png
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/nyquist-basic/r/ggplot2/plot-dark.png
 preview_html_light: null
 preview_html_dark: null
-quality_score: 75
+quality_score: 83
 review:
   strengths:
   - Curve, critical point, unit circle, arrows and frequency labels all as the spec
-    asks, with the phase crossover labelled at its true point (ω=√2, Re=-1/3)
-  - coord_fixed(ratio = 1) keeps the unit circle circular on the square canvas
-  - An arrow on the long low-frequency branch shows the direction of increasing frequency
-    where the curve enters the window
-  - Theme tokens keep all text legible in both renders
+    asks, with the phase crossover tagged (pc) at its true point (ω=√2, Re=-1/3)
+  - coord_fixed(ratio = 1, xlim, ylim) keeps the unit circle circular and frames the
+    curve's pass by (-1, 0)
+  - Every frequency label sits on the open side of its dot, clear of the curve and
+    the unit circle, and the arrows sit between the labelled points
+  - Theme tokens keep all text legible in both renders; grid at INK 15% and no panel
+    border
   weaknesses:
-  - 'VQ-02 (both): the green curve runs through the ω=0.7 and ω=0.3 labels and the
-    dashed unit circle runs through ω=0.7 and the comma of ''(-1, 0)'' → place each
-    label beside its point, clear of the curve and the circle by a few px. Likely
-    cause: nudge_x 0.10 / nudge_y 0.13 for ω=0.3 and ω=0.7, and the critical label
-    at y=-0.24 on the circle.'
-  - 'DE-02 (both): four-sided panel border and a full-opacity INK_MUTED grid break
-    the style guide''s spine and grid rules → no border and a grid at INK 15 %. Likely
-    cause: panel.border = element_rect(...) and panel.grid.major color = INK_MUTED.'
-  - 'VQ-03 (both): the arrowheads at ω≈√2 and ω≈2.5 sit on top of the blue frequency
-    dots and partly cover them → place the arrow segments between labelled points
-    so no arrowhead overlaps a dot. Likely cause: arrow_steps 415 and 515 coincide
-    with label_omegas √2 and 2.5.'
-  - 'CQ-03 (code): library(dplyr) is attached and never used, and library(grid) is
-    unneeded because ggplot2 re-exports arrow() and unit() → remove both lines. Likely
-    cause: leftover imports.'
-  - 'Suggestion: mark the gain crossover (ω≈0.75, where the curve crosses the unit
-    circle) as a labelled point instead of ω=0.7, so both crossovers the Notes name
-    are shown.'
+  - 'Suggestion: label the gain crossover (ω≈0.75, where the curve crosses the unit
+    circle) in place of ω=0.7, so both crossovers the Notes name are shown.'
   image_description: |-
     Light render (plot-light.png):
-      Background: warm off-white #FAF8F1.
-      Chrome: title 'nyquist-basic · r · ggplot2 · anyplot.ai', axis titles Real / Imaginary and ticks -3…1 in dark ink, all readable; four-sided grey panel border and a dense full-opacity grey grid; origin axes in INK_SOFT.
-      Data: green #009E73 Nyquist curve from below the window up through the knee to the origin, five arrows (one on the low-frequency branch near Im≈-2.3), blue #4467A3 dots at ω=0.3, 0.7, 1.0, √2 (pc), 2.5, red #AE3030 X at (-1, 0) with a red '(-1, 0)' label below it, dashed grey unit circle. The curve crosses the ω=0.7 and ω=0.3 labels; the unit circle crosses ω=0.7 and the '(-1, 0)' label.
-      Legibility verdict: PASS (overlaps noted)
+      Background: warm off-white #FAF8F1, no panel border.
+      Chrome: title 'nyquist-basic · r · ggplot2 · anyplot.ai' in dark ink, axis titles Real / Imaginary and ticks -3..1 readable; faint grid at INK 15%; origin axes in INK_SOFT.
+      Data: #009E73 Nyquist curve rising from below the window through the knee to the origin, four closed arrowheads between the labelled points; blue #4467A3 dots at ω=0.3, 0.7, 1.0, √2 (pc), 2.5 with labels on their open sides, clear of curve and circle; red #AE3030 X at (-1, 0) with '(-1, 0)' label down-left; dashed grey unit circle.
+      Legibility verdict: PASS
 
     Dark render (plot-dark.png):
       Background: warm near-black #1A1A17.
-      Chrome: title, axis titles and ticks in light ink, readable; light-grey border and grid, again prominent; no dark-on-dark text.
-      Data: green curve, blue dots and red X identical to the light render; unit circle in lighter grey; same label collisions as in light.
-      Legibility verdict: PASS (overlaps noted)
+      Chrome: title, axis titles and ticks in light ink, readable; faint grid; light-grey origin axes; no dark-on-dark text.
+      Data: green curve, blue dots and red X identical to the light render; unit circle in lighter grey, visible and subordinate.
+      Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
-      score: 26
+      score: 30
       max: 30
       items:
       - id: VQ-01
@@ -63,24 +49,22 @@ review:
         max: 8
         passed: true
         comment: Explicit sizes (title 12 pt, axis titles 10 pt, ticks 8 pt, frequency
-          labels 2.7 mm, critical label 3.0 mm); every text element readable in both
-          themes; title ~52% of the width.
+          labels 2.7 mm, critical label 3.0 mm); all text readable in both themes;
+          title about 52% of the width.
       - id: VQ-02
         name: No Overlap
-        score: 3
+        score: 6
         max: 6
-        passed: false
-        comment: The green curve runs through the ω=0.7 and ω=0.3 labels and the dashed
-          unit circle runs through ω=0.7 and through the comma of (-1, 0) (defect
-          line).
+        passed: true
+        comment: Every frequency label sits beside its dot clear of the curve and
+          the unit circle; '(-1, 0)' sits clear of the circle at (-1.4, -0.25).
       - id: VQ-03
         name: Element Visibility
-        score: 5
+        score: 6
         max: 6
-        passed: false
-        comment: Curve, dots and the X marker are prominent, but the arrowheads at
-          ω≈√2 and ω≈2.5 sit on the blue frequency dots and partly cover them (defect
-          line).
+        passed: true
+        comment: Thick green curve, blue dots, large red X; the four arrowheads sit
+          between the labelled dots and cover none of them.
       - id: VQ-04
         name: Color Accessibility
         score: 2
@@ -93,46 +77,48 @@ review:
         score: 4
         max: 4
         passed: true
-        comment: Square 2400×2400 canvas; the -3…1.5 window shows the curve passing
-          the critical point; empty upper-left is the permitted partial fill (C6).
+        comment: Square 2400x2400 canvas; the -3..1.5 window shows how the curve passes
+          the critical point; the empty upper half is the permitted partial fill (C6).
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
         max: 2
         passed: true
         comment: Axes labelled Real and Imaginary as the spec asks (dimensionless
-          complex plane); correct title.
+          complex plane).
       - id: VQ-07
         name: Palette Compliance
         score: 2
         max: 2
         passed: true
-        comment: 'Curve #009E73, dots #4467A3, critical point #AE3030; backgrounds
-          #FAF8F1 / #1A1A17; chrome theme-correct.'
+        comment: 'Curve #009E73, dots #4467A3, critical point #AE3030 (semantic red
+          anchor); backgrounds #FAF8F1 / #1A1A17; chrome theme-correct in both renders.'
     design_excellence:
-      score: 7
+      score: 9
       max: 20
       items:
       - id: DE-01
         name: Aesthetic Sophistication
         score: 4
         max: 8
-        passed: true
+        passed: false
         comment: 'Style-guide baseline: theme tokens, Imprint palette, explicit sizes;
           nothing beyond it.'
       - id: DE-02
         name: Visual Refinement
-        score: 1
+        score: 3
         max: 6
-        passed: true
-        comment: Four-sided panel border and a full-opacity INK_MUTED grid break the
-          style guide's spine and grid rules (defect line).
+        passed: false
+        comment: 'Per-label offsets chosen so each label sits on the open side of
+          its dot, and arrows centred between labelled points so no arrowhead lands
+          on a dot: label placement decided for this chart.'
       - id: DE-03
         name: Data Storytelling
         score: 2
         max: 6
-        passed: true
-        comment: Displays the required elements; no hierarchy chosen beyond the Notes.
+        passed: false
+        comment: Displays the required elements; the (pc) tag is what the Notes ask
+          for; no hierarchy chosen beyond the Notes.
     spec_compliance:
       score: 15
       max: 15
@@ -149,16 +135,17 @@ review:
         score: 4
         max: 4
         passed: true
-        comment: Critical point marker, unit circle, frequency labels with phase crossover
-          marked (pc), arrows toward increasing frequency, 1:1 aspect, Real/Imaginary
-          labels — all present (C1–C5).
+        comment: Critical point marker, unit circle, frequency labels with the phase
+          crossover tagged (pc), arrows toward increasing frequency, 1:1 aspect via
+          coord_fixed, Real/Imaginary labels (C1-C5).
       - id: SC-03
         name: Data Mapping
         score: 3
         max: 3
         passed: true
-        comment: Re on x, Im on y; 800 log-spaced points; labels sit at the points
-          they name; equal axis ranges with readable ticks.
+        comment: Re on x, Im on y; 800 log-spaced points in frequency order; marks
+          at their data values (only text labels are nudged); equal axis ranges with
+          readable ticks.
       - id: SC-04
         name: Title & Legend
         score: 3
@@ -175,23 +162,24 @@ review:
         score: 6
         max: 6
         passed: true
-        comment: 'Shows the full shape: low-frequency branch leaving the window, the
-          knee, phase crossover and convergence to the origin.'
+        comment: Low-frequency branch leaving the window (C6), the knee, phase crossover
+          on the real axis and convergence to the origin.
       - id: DQ-02
         name: Realistic Context
         score: 5
         max: 5
         passed: true
-        comment: G(s)=2/(s(s+1)(s+2)) is a textbook control-systems loop.
+        comment: G(s)=2/(s(s+1)(s+2)) is a textbook type-1 third-order control loop.
       - id: DQ-03
         name: Appropriate Scale
         score: 4
         max: 4
         passed: true
-        comment: No Check values in the spec; verified the phase crossover dot at
-          Re≈-1/3 on the real axis (ω=√2), consistent with G(j√2)=-1/3.
+        comment: No Check values in the spec; verified G(j*sqrt(2)) = 2/(-6) = -1/3
+          falls out of the computation and the pc dot sits at Re=-0.33 on the real
+          axis in the render.
     code_quality:
-      score: 8
+      score: 10
       max: 10
       items:
       - id: CQ-01
@@ -199,33 +187,32 @@ review:
         score: 3
         max: 3
         passed: true
-        comment: Flat Imports → Data → Plot → Save; the short G_jw helper costs nothing.
+        comment: Flat Columns -> Data -> Plot -> Save; no functions beyond sapply
+          lambdas.
       - id: CQ-02
         name: Reproducibility
         score: 2
         max: 2
         passed: true
-        comment: set.seed(42); deterministic data.
+        comment: Deterministic computation (set.seed(42) also present).
       - id: CQ-03
         name: Clean Imports
-        score: 0
+        score: 2
         max: 2
-        passed: false
-        comment: library(dplyr) is attached and never used; library(grid) is unneeded
-          because ggplot2 re-exports arrow() and unit() (defect line).
+        passed: true
+        comment: Only ggplot2 and ragg; tibble used by namespace.
       - id: CQ-04
         name: Code Elegance
         score: 2
         max: 2
         passed: true
-        comment: Appropriate complexity; transfer function evaluated with vectorised
-          complex arithmetic.
+        comment: Vectorised complex arithmetic for G(jw); no dead code.
       - id: CQ-05
         name: Output & API
         score: 1
         max: 1
         passed: true
-        comment: Saves plot-{THEME}.png via ggsave with ragg::agg_png; current API.
+        comment: ggsave plot-{THEME}.png with ragg::agg_png; linewidth API; current.
     library_mastery:
       score: 4
       max: 10
@@ -234,30 +221,22 @@ review:
         name: Idiomatic Usage
         score: 3
         max: 5
-        passed: true
-        comment: Layered geoms, coord_fixed, annotate, .data pronoun — the default
-          level of idiomatic use.
+        passed: false
+        comment: 'Layered geoms, .data pronoun, tibble with !!:= names, coord_fixed
+          with limits: the idiomatic default.'
       - id: LM-02
         name: Distinctive Features
         score: 1
         max: 5
-        passed: true
+        passed: false
         comment: arrow() in geom_segment and coord_fixed are what the plot needs;
           nothing beyond what the library prompt mandates.
   verdict: APPROVED
   model: claude-opus-5-5
   criteria_version: qc-bcd07be6ed.aqr-60cf7fd770.sg-461c4c05fa.lib-9011b9f6bb
-  last_kept:
-    pr: 19036
-    code: regression
-    note: '#19036 was kept because the review found it worse than the live version
-      here: The direction arrow on the low-frequency branch (around Im≈-2.3) is gone;
-      the remaining four arrows all sit in the upper knee, so the long visible branch
-      carries no direction cue (curve between ω=0.3. Keep these as the live version
-      has them.'
+  rendered_at: '2026-12-07T00:10:58Z'
 impl_tags:
-  dependencies:
-  - ragg
+  dependencies: []
   techniques:
   - annotations
   - layer-composition
