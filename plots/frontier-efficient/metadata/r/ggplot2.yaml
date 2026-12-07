@@ -2,9 +2,9 @@ library: ggplot2
 language: r
 specification_id: frontier-efficient
 created: '2026-05-17T04:56:04Z'
-updated: '2026-11-22T03:08:26Z'
+updated: '2026-12-07T07:18:34Z'
 generated_by: claude-sonnet
-workflow_run: 44978645437
+workflow_run: 47769796481
 issue: 3342
 language_version: 4.6.1
 library_version: 4.0.3
@@ -12,45 +12,44 @@ preview_url_light: https://storage.googleapis.com/anyplot-images/plots/frontier-
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/frontier-efficient/r/ggplot2/plot-dark.png
 preview_html_light: null
 preview_html_dark: null
-quality_score: 84
+quality_score: 87
 review:
   strengths:
+  - 'Sharpe colouring uses imprint_seq with the exact marks stops of each theme via
+    scale_color_gradientn(values = SEQ_MARKS$values): green to deep blue to violet
+    on light, olive to green to pale blue on dark, high Sharpe standing out from the
+    page in both'
   - Efficient frontier computed in closed form from the same covariance matrix that
-    generates the long-only cloud; all random portfolios lie below it and the minimum-variance
+    generates the long-only cloud; every random portfolio lies below it and the minimum-variance
     diamond marks its leftmost point
   - Tangency portfolio derived as inv(Sigma)(mu - rf), normalised; the dashed CML
-    from rf = 2% touches the frontier there and lies above it elsewhere
-  - Translucent size-3.2 points keep the dense core of the cloud readable
+    from rf = 2% touches the frontier at the triangle and lies above it elsewhere
+  - 'Chrome refined to the style guide: grid at INK 15 %, L-shaped INK_SOFT axis lines,
+    unframed elevated legend cards'
   - 'Idiomatic ggplot2: column constants with !!:= and .data[[...]], guides(order=)
     with override.aes, filled shapes 23/24 with shape and fill merged into one legend'
   weaknesses:
-  - 'VQ-07 (both): the Sharpe colour scale runs from INK_SOFT to #009E73, a non-Imprint
-    ramp whose low end is dark grey on light and light grey on dark → imprint_seq
-    with the marks stops of each theme (SEQ_MARKS via scale_color_gradientn values).
-    Likely cause: scale_color_gradient(low = INK_SOFT, high = IMPRINT_PALETTE[1]).'
-  - 'DE-02 (both): grid lines in full-opacity INK compete with the data, the panel
-    is a four-sided box and both legends are framed in INK_SOFT → grid at INK 15 %,
-    L-shaped axis lines, unframed legend cards. Likely cause: panel.grid.major = element_line(color
-    = INK, linewidth = 0.1), panel.border = element_rect(color = INK_SOFT), legend.background
-    color = INK_SOFT.'
+  - 'Suggestion: on the light render the highest-Sharpe points (deep blue to violet)
+    sit right under the #4467A3 frontier and read close to it in hue; a thin page-coloured
+    outline on the points would separate the cloud''s top edge from the curve.'
   - 'Suggestion: place the ''Efficient frontier'' and ''Capital market line'' labels
     next to the lines they name; both float 0.02-0.04 away from their lines in empty
     space.'
   image_description: |-
     Light render (plot-light.png):
-      Background: warm off-white #FAF8F1; grid in full-opacity thin INK, panel framed by a thin INK_SOFT box.
-      Chrome: title 'frontier-efficient · r · ggplot2 · anyplot.ai' top left, axis titles 'Risk (Standard Deviation)' and 'Expected Return (Annualized)', ticks readable; INK_SOFT-framed 'Sharpe Ratio' colourbar and key-point legend (lavender diamond, ochre triangle) on the right.
-      Data: ~300 translucent random portfolios coloured dark grey (low Sharpe) to #009E73 (high Sharpe); thick #4467A3 frontier from the minimum-variance diamond along the cloud's upper-left edge; dashed #AE3030 CML from 0.02 touching the frontier at the triangle; direct labels 'Efficient frontier' and 'Capital market line' in empty space.
+      Background: warm off-white #FAF8F1; grid at INK 15 % (subtle, visible), L-shaped INK_SOFT axis lines on the left and bottom, no panel box.
+      Chrome: title 'frontier-efficient · r · ggplot2 · anyplot.ai' top left (~42 % width), axis titles 'Risk (Standard Deviation)' and 'Expected Return (Annualized)', ticks 0.00-0.15 and 0.04-0.16, all dark and readable; unframed elevated-card 'Sharpe Ratio' colourbar and a key-point legend (lavender diamond 'Minimum variance', ochre triangle 'Maximum Sharpe ratio') on the right.
+      Data: ~300 translucent random portfolios coloured by Sharpe on imprint_seq marks stops (#009E73 low -> #024582 -> #351E45 high); thick #4467A3 frontier from the minimum-variance diamond along the cloud's upper-left edge; dashed #AE3030 CML from 0.02 at zero risk touching the frontier at the triangle; direct labels 'Efficient frontier' (bold blue) and 'Capital market line' (red) in empty space.
       Legibility verdict: PASS
 
     Dark render (plot-dark.png):
-      Background: warm near-black #1A1A17; grid in full-opacity thin light ink, light panel box.
-      Chrome: title, axis titles, ticks and legend text in light ink, all readable; no dark-on-dark text; legend cards on #242420 with light frames.
-      Data: frontier, CML and key markers identical to light; the Sharpe scale's low end flips from dark grey to light grey, high end #009E73.
+      Background: warm near-black #1A1A17; grid in light ink at 15 %, light axis lines.
+      Chrome: title, axis titles, ticks and legend text in light ink, all readable; no dark-on-dark text; legend cards on #242420 without frames; key markers outlined in light ink.
+      Data: frontier, CML, key-point fills identical to light; the Sharpe ramp uses the dark marks stops (#6F7E20 olive low -> #009E73 -> #CDD9FF pale blue high), so the high-Sharpe points near the frontier are the brightest.
       Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
-      score: 29
+      score: 30
       max: 30
       items:
       - id: VQ-01
@@ -78,14 +77,15 @@ review:
         score: 2
         max: 2
         passed: true
-        comment: Frontier, CML and key points separated by hue, dash pattern and shape
+        comment: Frontier, CML and key points separated by hue, dash pattern and shape;
+          the Sharpe ramp changes in lightness
       - id: VQ-05
         name: Layout & Canvas
         score: 4
         max: 4
         passed: true
-        comment: 3200x1800, title ~42% width, balanced axis titles, framed legends
-          stacked without overflow
+        comment: 3200x1800, title ~42 % width, balanced axis titles, legends stacked
+          without overflow
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
@@ -94,13 +94,13 @@ review:
         comment: Risk (Standard Deviation) / Expected Return (Annualized)
       - id: VQ-07
         name: Palette Compliance
-        score: 1
+        score: 2
         max: 2
-        passed: false
-        comment: 'Backgrounds and categorical key colours correct, but the Sharpe
-          gradient runs INK_SOFT -> #009E73, not imprint_seq (defect line)'
+        passed: true
+        comment: 'imprint_seq with the exact marks stops per theme; categorical key
+          colours from Imprint; backgrounds #FAF8F1 / #1A1A17'
     design_excellence:
-      score: 9
+      score: 11
       max: 20
       items:
       - id: DE-01
@@ -113,11 +113,11 @@ review:
           the baseline
       - id: DE-02
         name: Visual Refinement
-        score: 1
+        score: 3
         max: 6
         passed: false
-        comment: Grid in full-opacity INK, a four-sided panel box and INK_SOFT-framed
-          legends, short of the style-guide baseline (defect line)
+        comment: Direct labels replace two legend entries and keep the right column
+          to the colourbar and key legend; otherwise the style-guide baseline
       - id: DE-03
         name: Data Storytelling
         score: 3
@@ -172,16 +172,16 @@ review:
         score: 5
         max: 5
         passed: true
-        comment: Five-asset long-only universe with 8-15% returns, 12-25% vols, plausible
-          correlations
+        comment: Five-asset long-only universe with 8-15 % returns, 12-25 % vols,
+          plausible correlations
       - id: DQ-03
         name: Appropriate Scale
         score: 4
         max: 4
         passed: true
         comment: 'Checked in the render: min-variance diamond at the frontier''s leftmost
-          point (~0.095, 0.085), triangle on the frontier at ~(0.104, 0.10) with the
-          CML through it from 0.02; no Check values in the spec'
+          point (~0.095, 0.086); triangle on the frontier at ~(0.104, 0.10) with the
+          CML from 0.02 through it (slope ~0.77); no Check values in the spec'
     code_quality:
       score: 10
       max: 10
@@ -225,8 +225,8 @@ review:
         score: 4
         max: 5
         passed: false
-        comment: '!!:= column constants with .data[[...]], guide_colorbar sizing,
-          guides(order=) with override.aes'
+        comment: '!!:= column constants with .data[[...]], scale_color_gradientn with
+          stop values, guides(order=) with override.aes'
       - id: LM-02
         name: Distinctive Features
         score: 2
@@ -237,28 +237,23 @@ review:
   verdict: APPROVED
   model: claude-opus-5-5
   criteria_version: qc-bcd07be6ed.aqr-60cf7fd770.sg-461c4c05fa.lib-9011b9f6bb
-  rendered_at: '2026-11-22T03:04:06Z'
-  last_kept:
-    pr: 19196
-    code: regression
-    note: '#19196 was kept because the review found it worse than the live version
-      here: Random portfolios lost their transparency (alpha 0.65 -> opaque), so the
-      dense core now fuses into a solid mass where individual portfolios cannot be
-      told apart (core of the scatter cloud between risk. Keep these as the live version
-      has them.'
+  rendered_at: '2026-12-07T07:15:25Z'
 impl_tags:
-  dependencies: []
+  dependencies:
+  - dplyr
+  - tibble
   techniques:
   - colorbar
   - annotations
-  - custom-legend
+  - reference-lines
   - layer-composition
+  - custom-legend
   patterns:
   - data-generation
   - matrix-construction
   dataprep:
-  - normalization
+  - optimization
   styling:
-  - custom-colormap
   - alpha-blending
-  - edge-highlighting
+  - publication-ready
+  - custom-colormap

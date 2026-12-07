@@ -2,9 +2,9 @@ library: ggplot2
 language: r
 specification_id: area-stacked
 created: '2026-08-17T12:36:10Z'
-updated: '2026-12-06T16:43:51Z'
+updated: '2026-12-07T07:20:04Z'
 generated_by: claude-sonnet
-workflow_run: 47674007761
+workflow_run: 47770108094
 issue: 2022
 language_version: 4.6.1
 library_version: 4.0.3
@@ -18,28 +18,30 @@ review:
   - 'Correct Imprint palette: Industrial (largest, bottom) in #009E73, the other sectors
     in canonical positions 2-5, identical in both themes'
   - Series stacked largest at the bottom with position_stack(reverse = TRUE), and
-    guide_legend(reverse = TRUE) makes the legend read top-to-bottom in the same order
+    guide_legend(reverse = TRUE) makes the legend read top to bottom in the same order
     as the stack
   - geom_area(color = PAGE_BG) separates the layers with a page-colored hairline that
     flips with the theme
   - 'Zero baseline and zero x-expansion: the stack fills the panel edge to edge with
     5% headroom above the highest total'
-  - Column constants with the .data[[...]] pronoun keep the plot code independent
-    of the sample data; all theme tokens thread through to every chrome element
+  - Theme tokens thread through every chrome element; both renders pass the readability
+    check
+  - Wide table reshaped with tidyr::pivot_longer, so the plot reads one column per
+    sector
   weaknesses:
   - 'Suggestion: a subtitle naming the shift from Industrial toward Transportation
     would give the chart a stated takeaway.'
   image_description: |-
     Light render (plot-light.png):
       Background: Warm off-white #FAF8F1, not pure white.
-      Chrome: Title 'area-stacked · r · ggplot2 · anyplot.ai' top-left in dark ink; axis titles 'Year' and 'Energy Consumption (TWh)' in dark ink; tick labels 2010-2024 by 2 and 0-600 by 200 in soft ink; thin left/bottom axis lines; legend 'Sector' on the right (Agriculture, Commercial, Residential, Transportation, Industrial top-to-bottom). All readable.
-      Data: Five opaque stacked layers from a zero baseline: Industrial #009E73 (bottom, ~200-225 TWh), Transportation #C475FD, Residential #4467A3, Commercial #BD8233, Agriculture #AE3030 (top, thin). Thin page-colored separators between layers; total ~640-680 TWh. First series is #009E73.
+      Chrome: Title 'area-stacked · r · ggplot2 · anyplot.ai' top-left in dark ink at about 45% of the width; axis titles 'Year' and 'Energy Consumption (TWh)' in dark ink; ticks 2010-2024 every 2 years and 0-600 every 200 in soft ink; thin left and bottom axis lines; faint horizontal grid; legend 'Sector' at the right listing Agriculture, Commercial, Residential, Transportation, Industrial top to bottom. All text readable.
+      Data: Five opaque stacked layers from a zero baseline, separated by thin page-colored strokes: Industrial #009E73 (bottom, about 195-225 TWh), Transportation #C475FD, Residential #4467A3, Commercial #BD8233, Agriculture #AE3030 (thin top layer). Total about 630-680 TWh. First series is #009E73.
       Legibility verdict: PASS
 
     Dark render (plot-dark.png):
       Background: Warm near-black #1A1A17, not pure black.
-      Chrome: Same layout; title and axis titles in light ink, ticks and legend text in soft light gray, axis lines light. No dark-on-dark text.
-      Data: Identical layer colors and order to the light render; only the separator strokes flip to the dark page color.
+      Chrome: Same layout; title and axis titles in light ink, tick and legend labels in soft light gray, axis lines light. No dark-on-dark text.
+      Data: Layer colors and order identical to the light render; only the separator strokes flip to the dark page color. Neighboring layers stay distinct.
       Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
@@ -72,29 +74,28 @@ review:
         score: 2
         max: 2
         passed: true
-        comment: Adjacent layers well separated in hue and lightness; green (bottom)
-          and red (top) are never neighbors
+        comment: Neighboring layers well separated in hue and lightness; green bottom
+          and red top are never adjacent
       - id: VQ-05
         name: Layout & Canvas
         score: 4
         max: 4
         passed: true
-        comment: Panel plus right-hand legend fill the 3200x1800 canvas in a balanced
-          way; nothing cut off
+        comment: Panel plus right-hand legend use the 3200x1800 canvas in balance;
+          nothing cut off
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
         max: 2
         passed: true
-        comment: '''Year'' and ''Energy Consumption (TWh)'' — descriptive, with units'
+        comment: '''Year'' and ''Energy Consumption (TWh)'', descriptive with units'
       - id: VQ-07
         name: Palette Compliance
         score: 2
         max: 2
         passed: true
-        comment: 'Industrial (first series) #009E73, rest Imprint positions 2-5 in
-          canonical order, identical across themes; backgrounds #FAF8F1/#1A1A17; grid
-          at INK 15% per the style guide'
+        comment: 'Industrial (first series) #009E73, others Imprint positions 2-5
+          in canonical order, identical across themes; backgrounds #FAF8F1 / #1A1A17'
     design_excellence:
       score: 9
       max: 20
@@ -104,23 +105,23 @@ review:
         score: 4
         max: 8
         passed: false
-        comment: Clean style-guide baseline typography and hierarchy, nothing beyond
-          it
+        comment: The style-guide baseline (Imprint, theme tokens, explicit sizes),
+          nothing decided beyond it
       - id: DE-02
         name: Visual Refinement
         score: 3
         max: 6
         passed: false
-        comment: Page-colored separator strokes between layers and a reversed legend
-          that mirrors the stack order top-to-bottom — refinement beyond the spine/grid
-          rules
+        comment: 'Beyond the spine and grid rules: page-colored separator strokes
+          that flip with the theme, a legend reversed to mirror the stack top to bottom,
+          zero x-expansion so the stack runs edge to edge'
       - id: DE-03
         name: Data Storytelling
         score: 2
         max: 6
         passed: false
-        comment: Data displayed in spec-prescribed order; no focal point chosen beyond
-          the Notes
+        comment: Data displayed in the spec-prescribed order; no focal point chosen
+          beyond the Notes
     spec_compliance:
       score: 15
       max: 15
@@ -136,14 +137,14 @@ review:
         score: 4
         max: 4
         passed: true
-        comment: Distinct colors, largest-at-bottom ordering, legend, zero baseline
-          all present; opaque fills are fine (C1-C4 all met)
+        comment: Distinct colors, largest at bottom, legend, zero baseline all present;
+          C1-C4 met (opaque fills are allowed)
       - id: SC-03
         name: Data Mapping
         score: 3
         max: 3
         passed: true
-        comment: x = year, y = stacked TWh; baseline at 0 and the axis reaches past
+        comment: x = year, y = stacked TWh; zero baseline and the axis reaches past
           the highest total (~680 TWh) with 5% headroom
       - id: SC-04
         name: Title & Legend
@@ -151,7 +152,7 @@ review:
         max: 3
         passed: true
         comment: Title exactly 'area-stacked · r · ggplot2 · anyplot.ai'; legend 'Sector'
-          with entries ordered top-to-bottom like the stack
+          with readable entries ordered like the stack
     data_quality:
       score: 15
       max: 15
@@ -161,22 +162,22 @@ review:
         score: 6
         max: 6
         passed: true
-        comment: Five sectors with diverging trends (Industrial easing, Transportation
-          and Residential growing) show composition and total shifting over time
+        comment: Five sectors with diverging trends show composition and a varying
+          total over 15 years
       - id: DQ-02
         name: Realistic Context
         score: 5
         max: 5
         passed: true
-        comment: Annual energy consumption by sector — real-world, neutral, matches
-          the spec's own application list
+        comment: 'Annual energy consumption by sector: real-world and neutral, one
+          of the spec''s applications'
       - id: DQ-03
         name: Appropriate Scale
         score: 4
         max: 4
         passed: true
-        comment: Sector magnitudes (40-220 TWh) and totals around 640-680 TWh are
-          plausible; no Check values in the Notes
+        comment: Sector magnitudes 40-220 TWh and totals 630-680 TWh are plausible;
+          the Notes carry no Check values
     code_quality:
       score: 10
       max: 10
@@ -187,7 +188,7 @@ review:
         max: 3
         passed: true
         comment: Linear Imports -> Theme tokens -> Columns -> Data -> Plot -> Save;
-          vapply lambda inside the Data block only
+          the vapply lambda sits inside the Data block
       - id: CQ-02
         name: Reproducibility
         score: 2
@@ -199,7 +200,7 @@ review:
         score: 2
         max: 2
         passed: true
-        comment: ggplot2, scales, ragg all used; tibble called via namespace
+        comment: ggplot2, scales, ragg all used; tibble and tidyr called via namespace
       - id: CQ-04
         name: Code Elegance
         score: 2
@@ -221,8 +222,9 @@ review:
         score: 4
         max: 5
         passed: false
-        comment: 'Idiomatic: .data[[...]] pronoun with column constants, position_stack(reverse
-          = TRUE), guide_legend(reverse = TRUE), scales::breaks_width / label_number'
+        comment: 'Above default: .data[[...]] pronoun with column constants, position_stack(reverse
+          = TRUE) paired with guide_legend(reverse = TRUE), scales::breaks_width /
+          label_number'
       - id: LM-02
         name: Distinctive Features
         score: 1
@@ -233,12 +235,15 @@ review:
   verdict: APPROVED
   model: claude-opus-5-5
   criteria_version: qc-bcd07be6ed.aqr-60cf7fd770.sg-461c4c05fa.lib-9011b9f6bb
-  rendered_at: '2026-12-06T16:40:28Z'
+  rendered_at: '2026-12-07T07:17:03Z'
 impl_tags:
-  dependencies: []
-  techniques: []
+  dependencies:
+  - tidyr
+  techniques:
+  - manual-ticks
   patterns:
   - data-generation
+  - wide-to-long
   dataprep: []
   styling:
   - edge-highlighting
