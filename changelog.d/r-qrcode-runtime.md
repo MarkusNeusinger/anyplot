@@ -8,4 +8,4 @@
   review's R package list name it, with `qrcode::qr_code()` as the example,
   as the Python runtime did when it gained qrcode. The agent chat's R
   validator still refuses the package, so the chat's readiness for that plot
-  stays as it is.
+  stays as it is (#19240).
