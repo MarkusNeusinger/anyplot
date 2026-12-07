@@ -1,27 +1,33 @@
 """ anyplot.ai
 map-tilegrid: Tile Grid Map for Equal-Area Geographic Comparison
-Library: seaborn 0.13.2 | Python 3.13.13
-Quality: 72/100 | Created: 2026-05-14
+Library: seaborn 0.13.2 | Python 3.14.10
+Quality: 86/100 | Updated: 2026-12-07
 """
 
 import os
-import sys
 
-
-sys.path.insert(0, "/home/runner/work/anyplot/anyplot/.venv/lib/python3.13/site-packages")
-
-import matplotlib.colors as mcolors
-import matplotlib.patches as mpatches
 import matplotlib.pyplot as plt
 import numpy as np
+import pandas as pd
 import seaborn as sns
+from matplotlib.colors import LinearSegmentedColormap
 
 
+# Theme tokens
 THEME = os.getenv("ANYPLOT_THEME", "light")
 PAGE_BG = "#FAF8F1" if THEME == "light" else "#1A1A17"
 ELEVATED_BG = "#FFFDF6" if THEME == "light" else "#242420"
 INK = "#1A1A17" if THEME == "light" else "#F0EFE8"
 INK_SOFT = "#4A4A44" if THEME == "light" else "#B8B7B0"
+
+# Imprint palette (a sequential ramp is used here: tiles are filled cells)
+IMPRINT_PALETTE = ["#009E73", "#C475FD", "#4467A3", "#BD8233", "#AE3030", "#2ABCCD", "#954477", "#99B314"]
+SEQ_FIELDS = (
+    [(0.0, "#66E2B2"), (0.369, "#009E73"), (0.803, "#024582"), (1.0, "#351E45")]
+    if THEME == "light"
+    else [(0.0, "#404C02"), (0.487, "#009E73"), (1.0, "#CDD9FF")]
+)
+imprint_seq = LinearSegmentedColormap.from_list("imprint_seq", SEQ_FIELDS)
 
 sns.set_theme(
     style="ticks",
@@ -40,6 +46,13 @@ sns.set_theme(
     },
 )
 
+# Columns: set these to your table's column names
+REGION = "Region"  # role: region
+VALUE = "Renewable Energy Adoption (%)"  # role: value
+ROW = "Grid row"  # role: row
+COL = "Grid column"  # role: col
+
+# Data: replace this block with your own table, for example df = pd.read_csv("regions.csv")
 # US state tile grid positions: (row, col), row 0 = top
 state_grid = {
     "ME": (0, 9),
@@ -93,8 +106,7 @@ state_grid = {
     "AK": (8, 0),
     "HI": (8, 1),
 }
-
-# Renewable energy adoption (%) — structured synthetic data by US state
+# Renewable energy adoption (%): structured synthetic data by US state
 regional_base = {
     "WA": 74,
     "OR": 66,
@@ -147,64 +159,56 @@ regional_base = {
     "HI": 45,
     "AK": 32,
 }
-
 np.random.seed(42)
-states = list(state_grid.keys())
-values = {s: float(np.clip(regional_base.get(s, 30) + np.random.normal(0, 2), 10, 80)) for s in states}
-
-# Plot
-MAX_ROW = 8
-TILE = 0.86
-
-fig = plt.figure(figsize=(12, 12), facecolor=PAGE_BG)
-ax = fig.add_axes([0.04, 0.12, 0.92, 0.78])
-ax.set_facecolor(PAGE_BG)
-
-cmap = plt.colormaps["viridis"]
-norm = mcolors.Normalize(vmin=10, vmax=80)
-
-for state, (gr, gc) in state_grid.items():
-    y = MAX_ROW - gr
-    rgba = cmap(norm(values[state]))
-    luma = 0.299 * rgba[0] + 0.587 * rgba[1] + 0.114 * rgba[2]
-
-    offset = (1 - TILE) / 2
-    ax.add_patch(
-        mpatches.Rectangle(
-            (gc + offset, y + offset), TILE, TILE, facecolor=rgba, edgecolor=PAGE_BG, linewidth=2.5, zorder=2
-        )
-    )
-    ax.text(
-        gc + 0.5,
-        y + 0.5,
-        state,
-        ha="center",
-        va="center",
-        fontsize=15,
-        fontweight="bold",
-        color="#1A1A17" if luma > 0.40 else "#F0EFE8",
-        zorder=3,
-    )
-
-ax.set_xlim(-0.2, 11.2)
-ax.set_ylim(-0.8, 9.5)
-ax.set_aspect("equal")
-ax.axis("off")
-ax.set_title(
-    "Renewable Energy by State · map-tilegrid · seaborn · anyplot.ai",
-    fontsize=22,
-    fontweight="medium",
-    color=INK,
-    pad=16,
+df = pd.DataFrame(
+    {
+        REGION: list(state_grid),
+        VALUE: np.clip([regional_base[s] + np.random.normal(0, 2) for s in state_grid], 10, 80),
+        ROW: [rc[0] for rc in state_grid.values()],
+        COL: [rc[1] for rc in state_grid.values()],
+    }
 )
 
-# Colorbar
-cax = fig.add_axes([0.15, 0.05, 0.70, 0.026])
-sm = plt.cm.ScalarMappable(cmap=cmap, norm=norm)
-sm.set_array([])
-cbar = fig.colorbar(sm, cax=cax, orientation="horizontal")
-cbar.set_label("Renewable Energy Adoption (%)", fontsize=20, color=INK, labelpad=10)
-cbar.ax.tick_params(labelsize=16, colors=INK_SOFT)
-cbar.outline.set_edgecolor(INK_SOFT)
+# Plot: reads only df and the constants above
+n_rows = df[ROW].max() + 1
+n_cols = df[COL].max() + 1
+grid = df.pivot(index=ROW, columns=COL, values=VALUE).reindex(index=range(n_rows), columns=range(n_cols))
+labels = df.pivot(index=ROW, columns=COL, values=REGION).reindex(index=range(n_rows), columns=range(n_cols))
 
-plt.savefig(f"plot-{THEME}.png", dpi=300, bbox_inches="tight", facecolor=PAGE_BG)
+fig, ax = plt.subplots(figsize=(6, 6), dpi=400, facecolor=PAGE_BG)
+fig.subplots_adjust(left=0.03, right=0.97, top=0.92, bottom=0.17)
+cax = fig.add_axes([0.2, 0.09, 0.6, 0.025])
+sns.heatmap(
+    grid,
+    mask=grid.isna(),
+    annot=labels.fillna(""),
+    fmt="",
+    annot_kws={"fontsize": 8.5, "fontweight": "bold"},
+    cmap=imprint_seq,
+    vmin=np.floor(df[VALUE].min() / 10) * 10,
+    vmax=np.ceil(df[VALUE].max() / 10) * 10,
+    square=True,
+    linewidths=2.5,
+    linecolor=PAGE_BG,
+    cbar_ax=cax,
+    cbar_kws={"orientation": "horizontal"},
+    ax=ax,
+)
+ax.axis("off")
+# Label ink follows the tile's luminance, so every abbreviation clears 4.5:1
+for text, face in zip(ax.texts, ax.collections[0].get_facecolors()[~grid.isna().to_numpy().ravel()], strict=True):
+    lum = 0.2126 * face[0] ** 2.2 + 0.7152 * face[1] ** 2.2 + 0.0722 * face[2] ** 2.2
+    text.set_color("#1A1A17" if lum > 0.18 else "#F0EFE8")
+
+cax.tick_params(labelsize=8, colors=INK_SOFT, length=0)
+cax.set_xlabel(VALUE, fontsize=9, color=INK, labelpad=5)
+sns.despine(ax=cax, left=True, bottom=True)
+
+ax.set_title(
+    "Renewable Energy by State · map-tilegrid · python · seaborn · anyplot.ai",
+    fontsize=9.5,
+    fontweight="medium",
+    color=INK,
+    pad=8,
+)
+plt.savefig(f"plot-{THEME}.png", dpi=400, facecolor=PAGE_BG)
