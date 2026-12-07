@@ -12,41 +12,40 @@ preview_url_light: https://storage.googleapis.com/anyplot-images/plots/frontier-
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/frontier-efficient/r/ggplot2/plot-dark.png
 preview_html_light: null
 preview_html_dark: null
-quality_score: 82
+quality_score: 84
 review:
   strengths:
   - Efficient frontier computed in closed form from the same covariance matrix that
-    generates the cloud; the long-only random portfolios all lie below it and the
-    minimum-variance diamond marks its leftmost point
-  - Tangency portfolio derived as inv(Sigma)(mu - rf) normalised; the dashed CML from
-    rf = 2% touches the frontier exactly there and lies above it elsewhere
-  - Thick blue frontier, dashed red CML and ink-outlined lavender diamond / ochre
-    triangle keep every element distinct in both themes
-  - 'Idiomatic ggplot2 4: column constants with !!:= and .data[[...]], guides(order=)
-    with override.aes, filled shapes merged into one shape+fill legend'
+    generates the long-only cloud; all random portfolios lie below it and the minimum-variance
+    diamond marks its leftmost point
+  - Tangency portfolio derived as inv(Sigma)(mu - rf), normalised; the dashed CML
+    from rf = 2% touches the frontier there and lies above it elsewhere
+  - Translucent size-3.2 points keep the dense core of the cloud readable
+  - 'Idiomatic ggplot2: column constants with !!:= and .data[[...]], guides(order=)
+    with override.aes, filled shapes 23/24 with shape and fill merged into one legend'
   weaknesses:
   - 'VQ-07 (both): the Sharpe colour scale runs from INK_SOFT to #009E73, a non-Imprint
     ramp whose low end is dark grey on light and light grey on dark → imprint_seq
-    with the marks stops of each theme. Likely cause: scale_color_gradient(low = INK_SOFT,
-    high = IMPRINT_PALETTE[1]).'
+    with the marks stops of each theme (SEQ_MARKS via scale_color_gradientn values).
+    Likely cause: scale_color_gradient(low = INK_SOFT, high = IMPRINT_PALETTE[1]).'
   - 'DE-02 (both): grid lines in full-opacity INK compete with the data, the panel
     is a four-sided box and both legends are framed in INK_SOFT → grid at INK 15 %,
     L-shaped axis lines, unframed legend cards. Likely cause: panel.grid.major = element_line(color
     = INK, linewidth = 0.1), panel.border = element_rect(color = INK_SOFT), legend.background
     color = INK_SOFT.'
   - 'Suggestion: place the ''Efficient frontier'' and ''Capital market line'' labels
-    next to the lines they name; both sit about 0.02-0.04 away from their lines in
-    empty space.'
+    next to the lines they name; both float 0.02-0.04 away from their lines in empty
+    space.'
   image_description: |-
     Light render (plot-light.png):
-      Background: warm off-white #FAF8F1, grid drawn in full-opacity thin dark ink, panel framed by a thin INK_SOFT box.
-      Chrome: title 'frontier-efficient · r · ggplot2 · anyplot.ai' top left, axis titles 'Risk (Standard Deviation)' and 'Expected Return (Annualized)', ticks readable; framed 'Sharpe Ratio' colourbar and key-point legend (lavender diamond, ochre triangle) on the right.
-      Data: ~300 random portfolios coloured dark grey (low Sharpe) to #009E73 (high Sharpe); thick #4467A3 frontier from the minimum-variance diamond up the cloud's upper-left edge; dashed #AE3030 CML from 0.02 touching the frontier at the ochre triangle; direct labels 'Efficient frontier' and 'Capital market line' in empty space.
+      Background: warm off-white #FAF8F1; grid in full-opacity thin INK, panel framed by a thin INK_SOFT box.
+      Chrome: title 'frontier-efficient · r · ggplot2 · anyplot.ai' top left, axis titles 'Risk (Standard Deviation)' and 'Expected Return (Annualized)', ticks readable; INK_SOFT-framed 'Sharpe Ratio' colourbar and key-point legend (lavender diamond, ochre triangle) on the right.
+      Data: ~300 translucent random portfolios coloured dark grey (low Sharpe) to #009E73 (high Sharpe); thick #4467A3 frontier from the minimum-variance diamond along the cloud's upper-left edge; dashed #AE3030 CML from 0.02 touching the frontier at the triangle; direct labels 'Efficient frontier' and 'Capital market line' in empty space.
       Legibility verdict: PASS
 
     Dark render (plot-dark.png):
-      Background: warm near-black #1A1A17, grid in full-opacity thin light ink.
-      Chrome: title, axis titles, ticks and legend text in light ink, all readable; no dark-on-dark text; legend cards on #242420.
+      Background: warm near-black #1A1A17; grid in full-opacity thin light ink, light panel box.
+      Chrome: title, axis titles, ticks and legend text in light ink, all readable; no dark-on-dark text; legend cards on #242420 with light frames.
       Data: frontier, CML and key markers identical to light; the Sharpe scale's low end flips from dark grey to light grey, high end #009E73.
       Legibility verdict: PASS
   criteria_checklist:
@@ -59,37 +58,34 @@ review:
         score: 8
         max: 8
         passed: true
-        comment: Title 12 pt, axis titles 10 pt, ticks and legend text 8 pt, direct
-          labels about 10 pt; all readable in both themes
+        comment: Title 12 pt, axis titles 10 pt, ticks/legend 8 pt, direct labels
+          ~10 pt; readable in both themes
       - id: VQ-02
         name: No Overlap
         score: 6
         max: 6
         passed: true
-        comment: No text collides with text or data; key markers clear of the direct
-          labels
+        comment: No text collides with text or data
       - id: VQ-03
         name: Element Visibility
         score: 6
         max: 6
         passed: true
-        comment: 300 points at size 3.2 / alpha 0.65 suit the density; frontier 2.6
-          mm, dashed CML 1.2 mm, key markers size 5 with ink outline; legend glyphs
-          match the marks in both themes
+        comment: 300 points at size 3.2 / alpha 0.65 keep the dense core readable;
+          frontier, CML, key markers and legend glyphs visible in both themes
       - id: VQ-04
         name: Color Accessibility
         score: 2
         max: 2
         passed: true
-        comment: Frontier, CML and key points told apart by hue, line style (dashed
-          CML) and shape (diamond vs triangle)
+        comment: Frontier, CML and key points separated by hue, dash pattern and shape
       - id: VQ-05
         name: Layout & Canvas
         score: 4
         max: 4
         passed: true
-        comment: 3200x1800 canvas, title about 42% of width, balanced axis titles,
-          colourbar and key legend stacked on the right without overflow
+        comment: 3200x1800, title ~42% width, balanced axis titles, framed legends
+          stacked without overflow
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
@@ -102,33 +98,33 @@ review:
         max: 2
         passed: false
         comment: 'Backgrounds and categorical key colours correct, but the Sharpe
-          gradient runs INK_SOFT -> #009E73, not imprint_seq, so the low-Sharpe points
-          flip between dark grey and light grey (defect line)'
+          gradient runs INK_SOFT -> #009E73, not imprint_seq (defect line)'
     design_excellence:
-      score: 7
+      score: 9
       max: 20
       items:
       - id: DE-01
         name: Aesthetic Sophistication
         score: 5
         max: 8
-        passed: true
-        comment: Direct labels coloured to match their lines (bold for the frontier)
-          and ink-outlined filled key markers add a hierarchy beyond the baseline
+        passed: false
+        comment: Direct labels coloured to match their lines (bold frontier label)
+          and ink-outlined filled key markers form a type and colour hierarchy beyond
+          the baseline
       - id: DE-02
         name: Visual Refinement
-        score: 0
+        score: 1
         max: 6
         passed: false
-        comment: Grid in full-opacity INK, a four-sided panel box and framed legend
-          boxes, short of the style-guide baseline (defect line)
+        comment: Grid in full-opacity INK, a four-sided panel box and INK_SOFT-framed
+          legends, short of the style-guide baseline (defect line)
       - id: DE-03
         name: Data Storytelling
-        score: 2
+        score: 3
         max: 6
         passed: false
-        comment: Data displayed as the Notes ask; the direct labels float away from
-          their lines, so no focal point beyond the Notes
+        comment: The thick frontier and large outlined key markers are a clear focal
+          layer over the cloud
     spec_compliance:
       score: 15
       max: 15
@@ -144,23 +140,22 @@ review:
         score: 4
         max: 4
         passed: true
-        comment: C1 risk x / return y; C2 thick blue frontier along the cloud's upper-left
-          edge; C3 Sharpe colourbar; C4 min-variance at the frontier's leftmost point,
-          tangency on the frontier; C5 CML from rf=2% tangent there
+        comment: 'C1-C5 all shown: risk x / return y, thick frontier on the upper-left
+          edge, Sharpe colourbar, both key portfolios distinct, CML tangent at tangency'
       - id: SC-03
         name: Data Mapping
         score: 3
         max: 3
         passed: true
-        comment: Every portfolio at its own risk/return; frontier from the closed-form
-          mean-variance solution; axes fitted to data with readable ticks
+        comment: Every portfolio at its own risk/return; closed-form frontier; readable
+          ticks
       - id: SC-04
         name: Title & Legend
         score: 3
         max: 3
         passed: true
-        comment: Title frontier-efficient · r · ggplot2 · anyplot.ai; 'Sharpe Ratio'
-          colourbar and readable key-point legend; frontier and CML direct-labelled
+        comment: Mandated title; Sharpe colourbar and key-point legend; frontier and
+          CML direct-labelled
     data_quality:
       score: 15
       max: 15
@@ -171,23 +166,22 @@ review:
         max: 6
         passed: true
         comment: Frontier, suboptimal cloud below it, both key portfolios, CML and
-          Sharpe colouring all shown
+          Sharpe colouring
       - id: DQ-02
         name: Realistic Context
         score: 5
         max: 5
         passed: true
-        comment: Five-asset long-only universe with 8-15% returns, 12-25% vols and
-          plausible correlations; neutral finance context
+        comment: Five-asset long-only universe with 8-15% returns, 12-25% vols, plausible
+          correlations
       - id: DQ-03
         name: Appropriate Scale
         score: 4
         max: 4
         passed: true
-        comment: 'Checked numerically: min variance at (0.0946, 0.0853) = (sqrt(1/a),
-          b/a); tangency at (0.1043, 0.0993) lies on the frontier; CML slope 0.761
-          from rf 0.02, line minus frontier >= 0 everywhere (min 3e-9 at tangency).
-          No Check values in the spec'
+        comment: 'Checked in the render: min-variance diamond at the frontier''s leftmost
+          point (~0.095, 0.085), triangle on the frontier at ~(0.104, 0.10) with the
+          CML through it from 0.02; no Check values in the spec'
     code_quality:
       score: 10
       max: 10
@@ -197,8 +191,7 @@ review:
         score: 3
         max: 3
         passed: true
-        comment: Flat script; the one-line pure math helper frontier_risk_at() costs
-          nothing under CQ-01
+        comment: Flat script; one-line math helper frontier_risk_at costs nothing
       - id: CQ-02
         name: Reproducibility
         score: 2
@@ -210,20 +203,19 @@ review:
         score: 2
         max: 2
         passed: true
-        comment: ggplot2, dplyr (bind_rows, mutate, %>%), ragg, tibble all used
+        comment: ggplot2, dplyr, ragg, tibble all used
       - id: CQ-04
         name: Code Elegance
         score: 2
         max: 2
         passed: true
-        comment: Vectorised portfolio math, closed-form frontier, no dead code
+        comment: Vectorised portfolio math and closed-form frontier, no dead code
       - id: CQ-05
         name: Output & API
         score: 1
         max: 1
         passed: true
-        comment: ggsave plot-{THEME}.png with ragg at 8x4.5 in / 400 dpi; linewidth
-          API
+        comment: ggsave plot-{THEME}.png via ragg, linewidth API
     library_mastery:
       score: 6
       max: 10
@@ -232,26 +224,28 @@ review:
         name: Idiomatic Usage
         score: 4
         max: 5
-        passed: true
-        comment: Column constants with !!:= and .data[[...]], scale_color_gradientn
-          with stop values, guide_colorbar sizing, guides(order=) with override.aes
+        passed: false
+        comment: '!!:= column constants with .data[[...]], guide_colorbar sizing,
+          guides(order=) with override.aes'
       - id: LM-02
         name: Distinctive Features
         score: 2
         max: 5
         passed: false
-        comment: Filled shapes 23/24 with separate fill and outline, shape and fill
+        comment: Filled shapes 23/24 with separate fill and outline; shape and fill
           scales merged into one legend
   verdict: APPROVED
   model: claude-opus-5-5
   criteria_version: qc-bcd07be6ed.aqr-60cf7fd770.sg-461c4c05fa.lib-9011b9f6bb
   rendered_at: '2026-11-22T03:04:06Z'
   last_kept:
-    pr: 18930
-    code: criterion_below
-    note: '#18930 was kept because it scored below the live version''s re-score on
-      these criteria: CQ-03 1 < 2: library(dplyr) attached but no dplyr function is
-      used (defect line). Do not score lower than the live version on them.'
+    pr: 19196
+    code: regression
+    note: '#19196 was kept because the review found it worse than the live version
+      here: Random portfolios lost their transparency (alpha 0.65 -> opaque), so the
+      dense core now fuses into a solid mass where individual portfolios cannot be
+      told apart (core of the scatter cloud between risk. Keep these as the live version
+      has them.'
 impl_tags:
   dependencies: []
   techniques:

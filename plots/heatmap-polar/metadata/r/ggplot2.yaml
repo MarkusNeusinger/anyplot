@@ -2,54 +2,49 @@ library: ggplot2
 language: r
 specification_id: heatmap-polar
 created: '2026-09-05T03:30:48Z'
-updated: '2026-09-05T03:42:22Z'
+updated: '2026-12-07T00:09:17Z'
 generated_by: claude-sonnet
-workflow_run: 33941863161
+workflow_run: 47719781352
 issue: 5244
-language_version: 4.4.1
-library_version: 3.5.1
+language_version: 4.6.1
+library_version: 4.0.3
 preview_url_light: https://storage.googleapis.com/anyplot-images/plots/heatmap-polar/r/ggplot2/plot-light.png
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/heatmap-polar/r/ggplot2/plot-dark.png
 preview_html_light: null
 preview_html_dark: null
-quality_score: 84
+quality_score: 86
 review:
   strengths:
+  - imprint_seq fields stops per theme through scale_fill_gradientn(values = ...),
+    so peaks read as the darkest cells on light and the brightest on dark
   - coord_polar on a geom_tile grid with a negative radial limit gives a hollow center,
     so the innermost Mon ring keeps readable segments
   - Tiles offset by half an hour so cell edges land on whole hours and the midnight
     cells close seamlessly
-  - Realistic weekday commute peaks vs. flat weekend rings, visible at the right angular
-    positions
-  - Theme-adaptive chrome; all text readable in both renders
+  - Faint 15%-alpha grid and page-colored hairline borders stay subordinate to the
+    cell colors
+  - Column constants and a replaceable Data block keep the file adaptable to a user's
+    table
   weaknesses:
-  - 'VQ-07 (both): the fill uses the legacy two-stop ramp #009E73 → #4467A3, the same
-    in both themes → the imprint_seq fields stops of each theme (SEQ_FIELDS: #66E2B2/#009E73/#024582/#351E45
-    light, #404C02/#009E73/#CDD9FF dark). Likely cause: scale_fill_gradient(low =
-    "#009E73", high = "#4467A3").'
-  - 'VQ-04 (both): low and high values differ mainly by a green-to-blue hue shift
-    at similar lightness, so mid values blur together → a ramp spanning a wide lightness
-    range (the fields ramp). Likely cause: the two-stop scale_fill_gradient.'
-  - 'VQ-02 (both): the outer grid circle in solid INK_SOFT strikes through the 12am
-    and 12pm tick labels → keep grid strokes off the labels, or at least faint. Likely
-    cause: panel.grid.major color = INK_SOFT at full opacity.'
-  - 'Suggestion: a taller colorbar with a tick near the top of the range would let
-    readers read off the commute peaks.'
+  - 'Suggestion: a tick near the top of the colorbar (for example 150) would let readers
+    read the commute peaks off the scale.'
+  - 'Suggestion: the ring labels sit at the far left edge, detached from the rings;
+    placing them closer to the circle would tie them to their rings.'
   image_description: |-
     Light render (plot-light.png):
       Background: Warm off-white #FAF8F1, not pure white.
-      Chrome: Title "Hourly Website Traffic · heatmap-polar · r · ggplot2 · anyplot.ai" in dark ink, centered; soft-gray subtitle "Hour of day (angular) · Day of week (radial)". Angular labels 12am/6am/12pm/6pm, bold ring labels Mon-Sun at the left edge, colorbar "Visits/hr" with ticks 50 and 100. Grid lines in solid dark gray; the outer grid circle strikes through the 12am and 12pm labels.
-      Data: 7 x 24 polar grid with a hollow center, Mon innermost, thin page-colored cell borders. Two-stop ramp from #009E73 (low) to #4467A3 (high); weekday commute wedges at ~8am and ~6pm in blue, weekend rings green. Most cells sit in a narrow teal band of similar lightness. No seam at midnight.
+      Chrome: Title "Hourly Website Traffic · heatmap-polar · r · ggplot2 · anyplot.ai" in dark ink, centered at about 90% of the width without clipping; soft-gray subtitle "Hour of day (angular) · Day of week (radial)". Angular labels 12am (top), 6am (right), 12pm (bottom), 6pm (left); bold ring labels Mon..Sun at the left edge at their ring radii; colorbar "Visits/hr" with ticks 50 and 100. Faint grid circles and spokes at 15% ink.
+      Data: 7 x 24 polar grid with a hollow center, Mon innermost, thin page-colored cell borders, seamless at midnight. imprint_seq fields ramp: pale mint (night/weekend lows) -> brand green #009E73 -> deep blue -> dark violet for the weekday 8am and 6pm commute peaks.
       Legibility verdict: PASS
 
     Dark render (plot-dark.png):
       Background: Warm near-black #1A1A17, not pure black.
-      Chrome: Same text in light ink, all readable; light-gray grid whose outer circle again strikes through 12am and 12pm.
-      Data: Identical green-to-blue ramp as the light render (the same two stops in both themes) with dark cell borders; the blue high end is barely lighter than the green low end on the dark page.
+      Chrome: Same text in light ink (title, ring labels) and soft light gray (angular labels, subtitle, colorbar ticks); no dark-on-dark text. Faint light grid.
+      Data: Same layout with dark cell borders; the ramp uses the dark fields stops: dark olive lows -> brand green -> pale blue/lavender peaks, so the commute wedges stand out brightest. Continuous ramp flips stops per theme as required.
       Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
-      score: 26
+      score: 30
       max: 30
       items:
       - id: VQ-01
@@ -57,46 +52,49 @@ review:
         score: 8
         max: 8
         passed: true
-        comment: Sizes set explicitly; all text readable in both themes
+        comment: Sizes set explicitly (title 12, ticks 8, legend title 10); all text
+          readable in both themes
       - id: VQ-02
         name: No Overlap
-        score: 4
+        score: 6
         max: 6
-        passed: false
-        comment: Solid outer grid circle strikes through the 12am and 12pm labels
-          (defect line)
+        passed: true
+        comment: No text collisions; the outer grid circle behind 12am/12pm is drawn
+          at 15% ink and leaves the labels fully readable
       - id: VQ-03
         name: Element Visibility
         score: 6
         max: 6
         passed: true
-        comment: All cells visible with page-colored borders
+        comment: All 168 cells visible with thin page-colored borders in both themes
       - id: VQ-04
         name: Color Accessibility
-        score: 1
+        score: 2
         max: 2
-        passed: false
-        comment: Ramp spans little lightness; values differ mainly by a green-blue
-          hue shift (defect line)
+        passed: true
+        comment: Fields ramp spans a wide lightness range; values read by lightness,
+          not by hue alone
       - id: VQ-05
         name: Layout & Canvas
         score: 4
         max: 4
         passed: true
-        comment: Circle fills the square canvas; nothing cut off
+        comment: Square 2400x2400 canvas; circle fills it, colorbar at the right,
+          nothing cut off
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
         max: 2
         passed: true
-        comment: Subtitle names both encodings; legend carries the unit
+        comment: Subtitle names both encodings; colorbar titled Visits/hr with its
+          unit
       - id: VQ-07
         name: Palette Compliance
-        score: 1
+        score: 2
         max: 2
-        passed: false
-        comment: Legacy two-stop ramp, the same in both themes, instead of the imprint_seq
-          fields stops (defect line)
+        passed: true
+        comment: imprint_seq fields stops of each theme (SEQ_FIELDS) via scale_fill_gradientn
+          with stop values; correct page colors
     design_excellence:
       score: 11
       max: 20
@@ -106,20 +104,22 @@ review:
         score: 5
         max: 8
         passed: true
-        comment: Hollow center, bold ring labels set apart from soft tick labels,
-          subtitle hierarchy
+        comment: Hollow center, bold ink ring labels set against soft-ink angular
+          labels, subtitle hierarchy
       - id: DE-02
         name: Visual Refinement
         score: 3
         max: 6
         passed: true
-        comment: Page-colored cell borders, generous whitespace around the circle
+        comment: Page-colored hairline cell borders and a 15%-alpha grid kept subordinate
+          to the cells
       - id: DE-03
         name: Data Storytelling
         score: 3
         max: 6
         passed: true
-        comment: Weekday commute peaks vs. flat weekend rings form the focal pattern
+        comment: Weekday commute wedges at 8am/6pm against flat weekend rings form
+          a clear focal contrast
     spec_compliance:
       score: 15
       max: 15
@@ -129,26 +129,29 @@ review:
         score: 5
         max: 5
         passed: true
-        comment: Polar heatmap with hour angular and day radial
+        comment: 'Polar heatmap: hour angular, day radial'
       - id: SC-02
         name: Required Features
         score: 4
         max: 4
         passed: true
-        comment: 'C1-C4 met: labelled rings, seamless wrap, sequential ramp with colorbar,
-          equal segments'
+        comment: C1 rings concentric with Mon innermost and labelled; C2 seamless
+          midnight wrap, labels 12am/6am/12pm/6pm; C3 sequential ramp with colorbar;
+          C4 equal segments, subordinate borders
       - id: SC-03
         name: Data Mapping
         score: 3
         max: 3
         passed: true
-        comment: Cells at their hour/day; colorbar ticks readable
+        comment: Cells at their hour/day; tiles offset half an hour so edges land
+          on whole hours; colorbar ticks readable
       - id: SC-04
         name: Title & Legend
         score: 3
         max: 3
         passed: true
-        comment: Correct title format; colorbar titled Visits/hr
+        comment: '''Hourly Website Traffic · heatmap-polar · r · ggplot2 · anyplot.ai'';
+          colorbar title reads for a reader'
     data_quality:
       score: 15
       max: 15
@@ -158,7 +161,8 @@ review:
         score: 6
         max: 6
         passed: true
-        comment: Weekday/weekend contrast and a wide value range
+        comment: Weekday/weekend contrast, two daily peaks, night lows that wrap across
+          midnight
       - id: DQ-02
         name: Realistic Context
         score: 5
@@ -170,7 +174,7 @@ review:
         score: 4
         max: 4
         passed: true
-        comment: Roughly 10-150 visits/hr; no Check values in the spec
+        comment: About 10-150 visits/hr, plausible; the spec has no Check values
     code_quality:
       score: 10
       max: 10
@@ -180,7 +184,7 @@ review:
         score: 3
         max: 3
         passed: true
-        comment: Imports -> Data -> Plot -> Save, no functions
+        comment: Theme tokens -> constants -> Data -> Plot -> Save, no functions
       - id: CQ-02
         name: Reproducibility
         score: 2
@@ -192,7 +196,7 @@ review:
         score: 2
         max: 2
         passed: true
-        comment: ggplot2, dplyr (mutate, %>%), ragg all used
+        comment: ggplot2 and ragg used; tibble via namespace
       - id: CQ-04
         name: Code Elegance
         score: 2
@@ -204,33 +208,29 @@ review:
         score: 1
         max: 1
         passed: true
-        comment: ggsave plot-%s.png via ragg
+        comment: ggsave plot-%s.png via ragg::agg_png
     library_mastery:
-      score: 7
+      score: 5
       max: 10
       items:
       - id: LM-01
         name: Idiomatic Usage
-        score: 4
-        max: 5
-        passed: true
-        comment: geom_tile + scale_*_continuous + dplyr mutate pipeline
-      - id: LM-02
-        name: Distinctive Features
         score: 3
         max: 5
         passed: true
-        comment: coord_polar over a cartesian tile grid with a negative y limit for
+        comment: geom_tile + scale_*_continuous with .data[[...]] mappings; the mandated
+          pattern, nothing beyond it
+      - id: LM-02
+        name: Distinctive Features
+        score: 2
+        max: 5
+        passed: true
+        comment: coord_polar over a cartesian tile grid, with a negative y limit producing
           the hollow center
   verdict: APPROVED
   model: claude-opus-5-5
   criteria_version: qc-bcd07be6ed.aqr-60cf7fd770.sg-461c4c05fa.lib-9011b9f6bb
-  last_kept:
-    pr: 18953
-    code: criterion_below
-    note: '#18953 was kept because it scored below the live version''s re-score on
-      these criteria: CQ-03 1 < 2: library(dplyr) attached but no dplyr function is
-      used (defect line). Do not score lower than the live version on them.'
+  rendered_at: '2026-12-07T00:05:49Z'
 impl_tags:
   dependencies: []
   techniques:
@@ -242,5 +242,5 @@ impl_tags:
   dataprep: []
   styling:
   - custom-colormap
+  - edge-highlighting
   - grid-styling
-  - publication-ready
