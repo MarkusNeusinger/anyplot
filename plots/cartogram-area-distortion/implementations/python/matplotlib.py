@@ -1,7 +1,7 @@
-"""anyplot.ai
+""" anyplot.ai
 cartogram-area-distortion: Cartogram with Area Distortion by Data Value
-Library: matplotlib 3.10.9 | Python 3.13.13
-Quality: pending | Updated: 2026-06-08
+Library: matplotlib 3.11.2 | Python 3.14.10
+Quality: 81/100 | Updated: 2026-12-07
 """
 
 import os
