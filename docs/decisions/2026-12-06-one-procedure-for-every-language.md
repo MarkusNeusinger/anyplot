@@ -1,0 +1,6 @@
+# Every language follows Python's procedure, with the same contracts from the start
+
+- Date: 2026-12-06
+- Proposed: before the Julia form tools were started, the hand-over called R the first language with checkers and planned to generalise the pipeline steps inside the Julia pull requests. Two ways were on the table: merge Python's, R's and Julia's steps into one step per job now, or give every new language the same contracts now and merge the steps later.
+- Decided: Python's procedure is the original, and every language joins it: the form check, the smoke run, the gate path, the workflow steps, the generator's self-check and the judged block runs. His reason: even though the languages differ, the general procedure should be as alike as possible for all of them. He picked the second way: Julia and JavaScript get the same contracts from the start (command-line shapes, exit codes, record keys, file locations, prompt structure, audit tools with a language parameter) and their own workflow steps for now, as R has them, while Python's steps stay untouched; after JavaScript one cleanup pull request merges every language into one step per job. The reasons for that timing were the session's, which he accepted: no change to Python's working steps during its run, and JavaScript shows what is really shared before an abstraction is built.
+- Where: #19123
