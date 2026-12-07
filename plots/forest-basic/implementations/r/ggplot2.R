@@ -1,7 +1,7 @@
 #' anyplot.ai
 #' forest-basic: Meta-Analysis Forest Plot
 #' Library: ggplot2 | R
-#' Quality: 83/100 | Updated: 2026-12-07
+#' Quality: pending | Updated: 2026-12-07
 
 library(ggplot2)
 library(scales)
