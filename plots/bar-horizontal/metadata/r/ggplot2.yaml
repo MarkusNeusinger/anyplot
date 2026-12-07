@@ -2,48 +2,48 @@ library: ggplot2
 language: r
 specification_id: bar-horizontal
 created: '2026-08-05T17:19:18Z'
-updated: '2026-08-05T17:33:25Z'
+updated: '2026-12-06T23:58:44Z'
 generated_by: claude-sonnet
-workflow_run: 31028994595
+workflow_run: 47718754955
 issue: 1946
-language_version: 4.4.1
-library_version: 3.5.1
+language_version: 4.6.1
+library_version: 4.0.3
 preview_url_light: https://storage.googleapis.com/anyplot-images/plots/bar-horizontal/r/ggplot2/plot-light.png
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/bar-horizontal/r/ggplot2/plot-dark.png
 preview_html_light: null
 preview_html_dark: null
-quality_score: 80
+quality_score: 84
 review:
   strengths:
-  - Bars sorted by value with reorder(), so the ranking reads top to bottom
-  - 'Theme tokens threaded through background, axis text and title; identical #009E73
-    bars in both themes'
-  - Bars of one thickness with even gaps and value labels at the bar ends
-  - Long survey-response labels written horizontally in full
+  - Bars sorted by value with reorder(), so the ranking reads top to bottom from 'Fully
+    remote' to 'Job-share arrangement'
+  - 'Theme tokens threaded through background, title, axis and value text; identical
+    #009E73 bars in both renders, and the value-axis grid at INK 15 % as the style
+    guide asks'
+  - Bars of one thickness with even gaps from a zero baseline on an untruncated 0-40
+    axis, with value labels just past each bar end and clear of the gridlines
+  - The leading 34.5 % label set in bold gives the ranking a quiet focal point without
+    a second color
+  - Long survey-response labels written horizontally in full, with column-role constants
+    and a clearly marked Data block that makes the file easy to adapt
   weaknesses:
-  - 'VQ-02 (both): the x=20 gridline passes through the ''18.3%'' value label of ''Fully
-    in-office'' → keep value labels clear of the gridlines. Likely cause: label_gap
-    = 7 % of the maximum puts that label at x≈20.7.'
-  - 'VQ-07 (both): gridlines are drawn in full-opacity INK and dominate the bars →
-    INK at 15 % per the style guide. Likely cause: panel.grid.major.x = element_line(color
-    = INK) instead of alpha(INK, 0.15).'
-  - 'Suggestion: the aes(linewidth = is_top) emphasis does not show in the renders;
-    a bold label would carry the focal point.'
+  - 'Suggestion: the label column''s empty right margin (about 10 % of the panel past
+    the 34.5 % label) could be trimmed a little so the bars use more of the width.'
   image_description: |-
     Light render (plot-light.png):
       Background: warm off-white #FAF8F1, not pure white.
-      Chrome: title 'Preferred Work Arrangement Survey · bar-horizontal · r · ggplot2 · anyplot.ai' in dark ink, fully visible; category labels in dark ink; x-axis title 'Share of Respondents (%)' and ticks 0-40 in soft ink; vertical gridlines in solid dark ink that read heavy against the bars.
-      Data: seven horizontal #009E73 bars of one thickness sorted from 'Fully remote' (34.5%) to 'Job-share arrangement' (1.2%), value labels just past the bar ends in plain weight; the x=20 gridline passes through the '18.3%' label.
+      Chrome: title 'Preferred Work Arrangement Survey · bar-horizontal · r · ggplot2 · anyplot.ai' in dark ink, fully visible (about 66 % of the width); category labels in dark ink, horizontal and in full; x-axis title 'Share of Respondents (%)' and ticks 0-40 in soft ink; vertical gridlines subtle at INK 15 %.
+      Data: seven horizontal #009E73 bars of one thickness with even gaps, sorted from 'Fully remote' (34.5 %) to 'Job-share arrangement' (1.2 %); value labels just past each bar end, the top one bold; no label touches a gridline.
       Legibility verdict: PASS
 
     Dark render (plot-dark.png):
       Background: warm near-black #1A1A17, not pure black.
-      Chrome: title, labels and ticks in light ink, all readable; gridlines in solid light ink, prominent.
-      Data: identical #009E73 bars to the light render; same gridline crossing the '18.3%' label.
+      Chrome: title, category labels, axis title and ticks in light ink, all readable; no dark-on-dark text; gridlines subtle light ink at 15 %.
+      Data: identical #009E73 bars to the light render; value labels in light ink, the 34.5 % label bold.
       Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
-      score: 27
+      score: 30
       max: 30
       items:
       - id: VQ-01
@@ -51,22 +51,23 @@ review:
         score: 8
         max: 8
         passed: true
-        comment: Explicit sizes (title scaled for the long title, axis title 10, category
-          labels 9, ticks 8); all text readable in both themes
+        comment: Explicit sizes (title scaled to 11 pt for the long title, axis title
+          10, category labels 9, ticks 8, value labels 3.2 mm); all text readable
+          in both themes
       - id: VQ-02
         name: No Overlap
-        score: 4
+        score: 6
         max: 6
         passed: true
-        comment: The x=20 gridline passes through the '18.3%' value label in both
-          renders (defect line)
+        comment: Value labels sit 2 % past the bar ends and clear of every gridline;
+          no text collisions
       - id: VQ-03
         name: Element Visibility
         score: 6
         max: 6
         passed: true
-        comment: Seven bars well sized for the category count; value labels fit beside
-          their bars
+        comment: Seven bars at width 0.7, well sized for the category count; labels
+          fit beside their bars
       - id: VQ-04
         name: Color Accessibility
         score: 2
@@ -78,7 +79,7 @@ review:
         score: 4
         max: 4
         passed: true
-        comment: Drawing fills the canvas with balanced margins; nothing cut off
+        comment: 3200x1800 canvas used with balanced margins; nothing cut off
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
@@ -87,13 +88,13 @@ review:
         comment: '''Share of Respondents (%)'' with unit; category axis needs no title'
       - id: VQ-07
         name: Palette Compliance
-        score: 1
+        score: 2
         max: 2
         passed: true
-        comment: 'Bars #009E73 and backgrounds correct, but gridlines drawn in full-opacity
-          INK instead of the style guide''s INK at 15 % (defect line)'
+        comment: 'Bars #009E73, backgrounds #FAF8F1 / #1A1A17, grid at INK 15 %; both
+          renders theme-correct'
     design_excellence:
-      score: 8
+      score: 9
       max: 20
       items:
       - id: DE-01
@@ -107,15 +108,15 @@ review:
         score: 2
         max: 6
         passed: false
-        comment: Value-axis-only grid, but the solid ink gridlines dominate the bars;
-          no refinement beyond baseline
+        comment: Value-axis-only subtle grid and tick-free axes meet the spine and
+          grid rules; nothing beyond
       - id: DE-03
         name: Data Storytelling
-        score: 2
+        score: 3
         max: 6
-        passed: false
-        comment: Sorted ranking only (as the Notes suggest); the bold/linewidth emphasis
-          on the top bar does not show in the renders
+        passed: true
+        comment: The leading bar's value label set in bold gives a focal point the
+          implementation chose itself, on top of the sorted ranking
     spec_compliance:
       score: 15
       max: 15
@@ -132,19 +133,20 @@ review:
         max: 4
         passed: true
         comment: Sorted bars of one thickness, single color, even spacing, end-of-bar
-          value labels; all C bullets met
+          value labels; C1-C5 all met
       - id: SC-03
         name: Data Mapping
         score: 3
         max: 3
         passed: true
-        comment: Categories on y, values on x from a zero baseline, axis 0-40 untruncated
+        comment: Categories on y, values on x from a zero baseline; axis 0-40 untruncated
+          with readable ticks
       - id: SC-04
         name: Title & Legend
         score: 3
         max: 3
         passed: true
-        comment: Title in the required format with descriptive prefix; single series
+        comment: Title in the required format with a descriptive prefix; single series
           needs no legend (N/A)
     data_quality:
       score: 15
@@ -155,7 +157,8 @@ review:
         score: 6
         max: 6
         passed: true
-        comment: Ranking from a dominant bar to a near-empty tail
+        comment: Ranking from a dominant bar to a near-empty tail across seven long-named
+          categories
       - id: DQ-02
         name: Realistic Context
         score: 5
@@ -167,7 +170,8 @@ review:
         score: 4
         max: 4
         passed: true
-        comment: 'Checked: shares sum to 100.0 % and match the axis'
+        comment: 'Checked: the shares sum to 100.0 % and each bar end matches its
+          label on the 0-40 axis'
     code_quality:
       score: 10
       max: 10
@@ -177,25 +181,26 @@ review:
         score: 3
         max: 3
         passed: true
-        comment: Linear Imports → Data → Plot → Save
+        comment: Linear Imports -> tokens -> column constants -> Data -> Plot -> Save;
+          no functions
       - id: CQ-02
         name: Reproducibility
         score: 2
         max: 2
         passed: true
-        comment: Fixed data with set.seed(42)
+        comment: Fixed data; deterministic
       - id: CQ-03
         name: Clean Imports
         score: 2
         max: 2
         passed: true
-        comment: Only ggplot2 and ragg loaded, both used
+        comment: Only ggplot2 and ragg loaded, both used; tibble called by namespace
       - id: CQ-04
         name: Code Elegance
         score: 2
         max: 2
         passed: true
-        comment: Concise, no fake UI
+        comment: Concise, no fake UI, no dead mapping
       - id: CQ-05
         name: Output & API
         score: 1
@@ -211,32 +216,25 @@ review:
         score: 4
         max: 5
         passed: true
-        comment: Idiomatic reorder(), expansion(mult=), coord_flip(), guide='none'
-          on a manual scale
+        comment: Idiomatic reorder(), .data pronoun with := tidy-eval columns, expansion(mult=),
+          coord_flip(clip = 'off'), aes-mapped fontface
       - id: LM-02
         name: Distinctive Features
         score: 1
         max: 5
         passed: false
-        comment: 'Default: the aes(linewidth) mapping has no visible effect'
+        comment: 'Default: nothing beyond what the library prompt mandates'
   verdict: APPROVED
   model: claude-opus-5-5
   criteria_version: qc-bcd07be6ed.aqr-60cf7fd770.sg-461c4c05fa.lib-9011b9f6bb
-  last_kept:
-    pr: 18843
-    code: regression
-    note: '#18843 was kept because the review found it worse than the live version
-      here: The highlighted ''Fully remote'' bar is now about 7 % thinner than the
-      other bars and starts slightly right of the zero baseline, losing C2 (bars of
-      one thickness) (top bar, both renders); The bold ''34.5%'' label now ends flush
-      against the x=40 gridline (top value label, both renders). Keep these as the
-      live version has them.'
+  rendered_at: '2026-12-06T23:55:44Z'
 impl_tags:
   dependencies: []
   techniques:
   - annotations
-  patterns: []
+  patterns:
+  - data-generation
   dataprep: []
   styling:
-  - edge-highlighting
+  - minimal-chrome
   - grid-styling

@@ -2,53 +2,50 @@ library: ggplot2
 language: r
 specification_id: volcano-basic
 created: '2026-09-09T21:56:12Z'
-updated: '2026-09-09T22:08:49Z'
+updated: '2026-12-06T23:55:07Z'
 generated_by: claude-sonnet
-workflow_run: 34409269516
+workflow_run: 47718396711
 issue: 2924
-language_version: 4.4.1
-library_version: 3.5.1
+language_version: 4.6.1
+library_version: 4.0.3
 preview_url_light: https://storage.googleapis.com/anyplot-images/plots/volcano-basic/r/ggplot2/plot-light.png
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/volcano-basic/r/ggplot2/plot-dark.png
 preview_html_light: null
 preview_html_dark: null
-quality_score: 82
+quality_score: 87
 review:
   strengths:
-  - 'Clear two-tier marker hierarchy: small gray points at alpha 0.22 let the 2,100-feature
+  - 'Two-tier marker hierarchy: small gray points (size 1.0, alpha 0.22) let the ~2,100-feature
     base mass read as density, while larger alpha-0.8 red/blue points make both significant
     arms stand out (C3, C4)'
-  - All three threshold lines at their exact values (1.3, ±1), dashed in INK_SOFT
-    and visible through the points in both themes (C2)
+  - All three threshold lines at their exact values (-log10(0.05) = 1.30 computed,
+    ±1), dashed in INK_SOFT, visible through the points in both themes and directly
+    labelled 'p = 0.05', '2-fold down', '2-fold up' at the panel edges, clear of the
+    data (C2, SC-04)
+  - Realistic HGNC-style gene symbols (IFIT22, FGF20, GATA21, RHO9, CCL38, SMAD4)
+    on the top three hits per direction, italic and in their status color
   - 'Theme tokens threaded through every element: no dark-on-dark or light-on-light
-    text, identical semantic colors in both renders'
-  - plotmath expression() typesets the y-axis title with a real subscript (-Log10)
+    text, identical semantic red/blue in both renders'
+  - plotmath expression(-Log[10]) typesets the y-axis title with a real subscript;
+    per-layer data subsets in geom_point and a named scale_color_manual keep the grammar
+    idiomatic
+  - 'Adaptable layout: column-name constants with .data[[...]] and a tibble built
+    with !!COL := in a replaceable Data block'
   weaknesses:
-  - 'SC-01 (both): ''191 down'' (top left) and ''187 up'' (top right) count callouts
-    are an annotation layer the basic variant excludes (C5) → remove them. Likely
-    cause: the two annotate("text", label = paste0(n_up, " up")) / n_down calls.'
-  - 'SC-04 (both): the horizontal dashed line at 1.3 and the two vertical dashed lines
-    at ±1 have no key or direct label, so the reader cannot tell they mark p = 0.05
-    and a 2-fold change → a short direct label on each line (e.g. ''p = 0.05'', ''2-fold'').
-    Likely cause: geom_hline/geom_vline drawn without an annotate() label or a linetype
-    legend entry.'
-  - 'DQ-02 (both): the labelled features read GENE2373, GENE1044, GENE815, GENE952,
-    GENE2157, GENE2140 — generic placeholders that make the scenario read as abstract
-    → realistic gene symbols (e.g. a vector of plausible HGNC-style names). Likely
-    cause: paste0("GENE", seq_along(...)) in the Data block.'
-  - 'Suggestion: the gene names float up to about 2 units above and 0.35 units beside
-    their points with no leader line, so GENE2373 sits in empty space; a thin geom_segment
-    from label to point would make each name unambiguous.'
+  - 'Suggestion: the gene names sit up to about 2 units above and 0.35 units beside
+    their points with no leader line (IFIT22 floats in empty space above the left
+    arm); a thin geom_segment from each label to its point would make the pairing
+    unambiguous.'
   image_description: |-
     Light render (plot-light.png):
-      Background: warm off-white, #FAF8F1.
-      Chrome: title 'volcano-basic · r · ggplot2 · anyplot.ai' top left; 'Status' legend centered under it (Not significant / Up-regulated / Down-regulated); x 'Log2 Fold Change' (-5.0 to 5.0), y '-Log10 (p-value)' with a plotmath subscript (0 to 7.5); dark ink text, all readable; subtle grid, left/bottom axis lines.
-      Data: ~2,100 small translucent gray points forming the base mass around x = 0; blue #4467A3 down-regulated arm left of the dashed x = -1 line, red #AE3030 up-regulated arm right of x = 1, all above the dashed y = 1.3 line; six italic gene names in status color (GENE2373, GENE1044, GENE815 / GENE952, GENE2157, GENE2140) above their top hits. Bold '191 down' (blue, top left) and '187 up' (red, top right) count callouts in the plot corners. Categorical first-series green not applicable (spec-mandated gray/red/blue).
+      Background: warm off-white #FAF8F1, 3200x1800 landscape.
+      Chrome: title 'volcano-basic · r · ggplot2 · anyplot.ai' top left; 'Status' legend centered under it (Not significant / Up-regulated / Down-regulated); x 'Log2 Fold Change' (-5.0 to 5.0), y '-Log10 (p-value)' with plotmath subscript (0 to 7.5, data to ~8.6); dark ink text, subtle grid, left/bottom axis lines. Threshold labels 'p = 0.05' (right end of the dashed y = 1.3 line), '2-fold down' and '2-fold up' (at the bottom beside the dashed x = ±1 lines) in INK_SOFT, all clear of data.
+      Data: ~2,100 small translucent gray points forming the base mass around x = 0; blue #4467A3 down-regulated arm left of x = -1, red #AE3030 up-regulated arm right of x = 1, all above y = 1.3; six italic gene names in status color (IFIT22, FGF20, GATA21 / RHO9, CCL38, SMAD4) above their top hits. Spec-mandated gray/red/blue semantics, so first-series green does not apply.
       Legibility verdict: PASS
 
     Dark render (plot-dark.png):
-      Background: warm near-black, #1A1A17.
-      Chrome: same title, legend, axis titles, ticks and count callouts in light ink or status color; grid faint but visible; no dark-on-dark text.
+      Background: warm near-black #1A1A17.
+      Chrome: same title, legend, axis titles, ticks and threshold labels in light ink; grid faint but visible; no dark-on-dark text.
       Data: red and blue identical to the light render; the gray anchor flips to the lighter muted tone, so the base mass reads as light-gray density; gene labels readable in red/blue on the dark page.
       Legibility verdict: PASS
   criteria_checklist:
@@ -62,13 +59,14 @@ review:
         max: 8
         passed: true
         comment: All sizes set explicitly (title 12, axis titles 10, ticks/legend
-          8, gene labels 2.6 mm); everything readable in both themes
+          8 pt, gene and threshold labels 2.6 mm); everything readable in both themes
       - id: VQ-02
         name: No Overlap
         score: 6
         max: 6
         passed: true
-        comment: No text collides with other text or with points
+        comment: No text collides with text or points; threshold labels sit at the
+          panel edges clear of the data
       - id: VQ-03
         name: Element Visibility
         score: 6
@@ -88,25 +86,25 @@ review:
         score: 4
         max: 4
         passed: true
-        comment: Plot fills the canvas; legend sits directly under the title; balanced
-          margins
+        comment: Plot fills the 3200x1800 canvas; legend directly under the title;
+          balanced margins, nothing cut off
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
         max: 2
         passed: true
-        comment: Log2 Fold Change and -Log10 (p-value), both unitless quantities,
-          labelled descriptively
+        comment: Log2 Fold Change and -Log10 (p-value), unitless quantities labelled
+          descriptively
       - id: VQ-07
         name: Palette Compliance
         score: 2
         max: 2
         passed: true
         comment: 'Spec-mandated semantic colors: Imprint red #AE3030 up, Imprint blue
-          #4467A3 down, theme-adaptive muted anchor for not significant; backgrounds
-          #FAF8F1 / #1A1A17; chrome theme-correct'
+          #4467A3 down, theme-adaptive muted gray for not significant; backgrounds
+          #FAF8F1 / #1A1A17'
     design_excellence:
-      score: 10
+      score: 11
       max: 20
       items:
       - id: DE-01
@@ -114,56 +112,57 @@ review:
         score: 5
         max: 8
         passed: true
-        comment: 'Beyond baseline: italic gene names set in their status color, two-tier
-          marker size/alpha separating the gray mass from the colored arms'
+        comment: 'Beyond baseline: italic gene names set in their status color; two-tier
+          size/alpha separates the gray mass from the colored arms'
       - id: DE-02
         name: Visual Refinement
-        score: 2
+        score: 3
         max: 6
         passed: true
-        comment: 'Baseline: theme_minimal, no ticks, subtle grid, left/bottom axis
-          lines; nothing decided beyond it'
+        comment: 'Beyond baseline: threshold labels tucked into the panel edges (p
+          = 0.05 at the right end, fold labels at the foot of each line) in INK_SOFT,
+          out of the data''s way'
       - id: DE-03
         name: Data Storytelling
         score: 3
         max: 6
         passed: true
-        comment: The size/alpha hierarchy makes the colored arms the focal point;
-          the count callouts are variant creep and earn no credit
+        comment: The size/alpha hierarchy makes the colored arms the focal point over
+          the gray mass
     spec_compliance:
-      score: 12
+      score: 15
       max: 15
       items:
       - id: SC-01
         name: Plot Type
-        score: 3
+        score: 5
         max: 5
-        passed: false
-        comment: Correct volcano plot, but the '191 down' / '187 up' count callouts
-          are an annotation layer the basic variant excludes (C5, defect line)
+        passed: true
+        comment: Correct volcano plot; only the threshold lines, status colors and
+          a few top-gene names the Notes allow (C5)
       - id: SC-02
         name: Required Features
         score: 4
         max: 4
         passed: true
         comment: Threshold lines at 1.3 and ±1, gray/red/blue status colors, alpha,
-          top-feature labels all present (C1-C4)
+          top-feature labels all present (C1-C5)
       - id: SC-03
         name: Data Mapping
         score: 3
         max: 3
         passed: true
         comment: x = log2FC, y = -log10 p; axes cover all points; every point at its
-          values; labels (not marks) are offset
+          values (only the labels are offset)
       - id: SC-04
         name: Title & Legend
-        score: 2
+        score: 3
         max: 3
-        passed: false
-        comment: Title format correct and legend matches the data, but the three dashed
-          threshold lines have no key or direct label (defect line)
+        passed: true
+        comment: Title format correct; legend matches status; threshold lines directly
+          labelled
     data_quality:
-      score: 14
+      score: 15
       max: 15
       items:
       - id: DQ-01
@@ -171,21 +170,21 @@ review:
         score: 6
         max: 6
         passed: true
-        comment: Both arms, the gray base mass, thresholds and named top hits shown
+        comment: Both arms, gray base mass, thresholds and named top hits shown
       - id: DQ-02
         name: Realistic Context
-        score: 4
+        score: 5
         max: 5
-        passed: false
-        comment: Plausible RNA-seq differential expression, but features are named
-          GENE1..GENE2400 placeholders (defect line)
+        passed: true
+        comment: Plausible RNA-seq differential expression with HGNC-style gene symbols
       - id: DQ-03
         name: Appropriate Scale
         score: 4
         max: 4
         passed: true
-        comment: 'Checked: hline at -log10(0.05)=1.30 (line 68 sig_line computed),
-          vlines at ±1; p-values to 1e-8.6 and FC within ±5 are plausible for omics'
+        comment: 'Checked: hline at -log10(0.05)=1.30 computed from P_CUTOFF (line
+          62), vlines at ±FC_CUTOFF=1; p-values to ~1e-8.6 and FC within ±5 plausible
+          for omics'
     code_quality:
       score: 10
       max: 10
@@ -195,8 +194,7 @@ review:
         score: 3
         max: 3
         passed: true
-        comment: Imports -> Data -> Plot -> Save at top level, no functions (adaptability-check
-          lines are not a CQ-01 deduction)
+        comment: Imports -> Data -> Plot -> Save at top level, no functions
       - id: CQ-02
         name: Reproducibility
         score: 2
@@ -208,7 +206,7 @@ review:
         score: 2
         max: 2
         passed: true
-        comment: ggplot2, dplyr, ragg, scales (alpha) all used
+        comment: ggplot2, dplyr, ragg, scales all used
       - id: CQ-04
         name: Code Elegance
         score: 2
@@ -220,7 +218,7 @@ review:
         score: 1
         max: 1
         passed: true
-        comment: ggsave plot-{THEME}.png via ragg::agg_png, current API
+        comment: ggsave plot-{THEME}.png via ragg::agg_png
     library_mastery:
       score: 6
       max: 10
@@ -230,24 +228,19 @@ review:
         score: 4
         max: 5
         passed: true
-        comment: dplyr chain with case_when and factor levels, per-layer data subsets
-          in geom_point, named scale_color_manual values
+        comment: dplyr chain with case_when/slice_max, .data[[...]] pronoun, per-layer
+          data subsets, named scale_color_manual values
       - id: LM-02
         name: Distinctive Features
         score: 2
         max: 5
         passed: true
-        comment: plotmath expression(-Log[10]) gives a true subscript on the y axis
+        comment: plotmath expression(-Log[10]) gives a true subscript on the y-axis
           title, an R-native typesetting feature
   verdict: APPROVED
   model: claude-opus-5-5
   criteria_version: qc-bcd07be6ed.aqr-60cf7fd770.sg-461c4c05fa.lib-9011b9f6bb
-  last_kept:
-    pr: 18798
-    code: criterion_below
-    note: '#18798 was kept because it scored below the live version''s re-score on
-      these criteria: LM-02 1 < 2: Default: nothing beyond what the library prompt
-      mandates. Do not score lower than the live version on them.'
+  rendered_at: '2026-12-06T23:52:05Z'
 impl_tags:
   dependencies: []
   techniques:
@@ -255,8 +248,8 @@ impl_tags:
   - layer-composition
   patterns:
   - data-generation
-  - groupby-aggregation
   dataprep: []
   styling:
   - alpha-blending
+  - minimal-chrome
   - grid-styling
