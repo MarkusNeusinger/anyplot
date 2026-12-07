@@ -10,6 +10,7 @@ from __future__ import annotations
 
 import json
 import os
+import re
 import sys
 import time
 from pathlib import Path
@@ -414,6 +415,87 @@ class TestHelpers:
             "#' anyplot.ai\nx <- 1\n#' doc b\nf <- function() 1\n"
         )
 
+    def _rewrite_julia_header(self, content: str, score: int = 82) -> str:
+        """impl-review.yml's ``language == "julia"`` header writer, verbatim."""
+        new_header = (
+            "# anyplot.ai\n"
+            "# box-basic: Basic Box Plot\n"
+            "# Library: makie 0.24.16 | Julia 1.13.4\n"
+            f"# Quality: {score}/100 | Updated: 2026-12-07"
+        )
+        pattern = r"\A(?:#(?:[ \t][^\n]*|)\n)+"
+        if re.match(pattern, content):
+            return re.sub(pattern, new_header + "\n", content, count=1)
+        return new_header + "\n" + content
+
+    def test_code_sha256_ignores_leading_julia_header_run(self) -> None:
+        body = "using CairoMakie, DataFrames\ndf = DataFrame(x = 1:4, y = [3, 1, 4, 2])\n"
+        pending = (
+            "# anyplot.ai\n"
+            "# box-basic: Basic Box Plot\n"
+            "# Library: makie 0.24.12 | Julia 1.13.1\n"
+            "# Quality: pending | Created: 2026-11-27\n\n" + body
+        )
+        rewritten = self._rewrite_julia_header(pending)
+        with_adjacent_comments = (
+            "# anyplot.ai\n"
+            "# box-basic: Basic Box Plot\n"
+            "# Library: makie 0.24.12 | Julia 1.13.1\n"
+            "# Quality: pending | Created: 2026-11-27\n"
+            "# Extra note right below header that impl-review swallows\n"
+            "#\n"
+            "#\tTab-indented note\n\n" + body
+        )
+        rewritten_adjacent = self._rewrite_julia_header(with_adjacent_comments)
+        assert "# Extra note" not in rewritten_adjacent
+        crlf = "# anyplot.ai\r\n#\r\n# Quality: 82/100 | Updated: 2026-12-07\r\n\r\n" + body
+        headerless_rewritten = self._rewrite_julia_header(body)
+        assert (
+            code_sha256(pending)
+            == code_sha256(rewritten)
+            == code_sha256(with_adjacent_comments)
+            == code_sha256(rewritten_adjacent)
+            == code_sha256(headerless_rewritten)
+            == code_sha256(crlf)
+            == code_sha256(body)
+        )
+        assert code_sha256("# anyplot.ai") == code_sha256("")
+        assert code_sha256("# anyplot.ai\n# Quality: pending") == code_sha256("")
+        assert code_sha256("# anyplot.ai\n# Quality: pending\n") == code_sha256("")
+        # Block comments (#=), shebangs (#!), and #-without-space are not part of the header run.
+        block_below = "# anyplot.ai\n# Quality: pending\n#= keep me =#\n" + body
+        assert code_sha256(block_below) == code_sha256(self._rewrite_julia_header(block_below))
+        assert code_sha256(block_below) != code_sha256(block_below.replace("keep me", "changed"))
+        shebang_below = "# anyplot.ai\n# Quality: pending\n#!/usr/bin/env julia\n" + body
+        assert code_sha256(shebang_below) == code_sha256(self._rewrite_julia_header(shebang_below))
+        assert code_sha256(shebang_below) != code_sha256(body)
+        nospace_below = "# anyplot.ai\n# Quality: pending\n#nospace\n" + body
+        assert code_sha256(nospace_below) == code_sha256(self._rewrite_julia_header(nospace_below))
+        assert code_sha256(nospace_below) != code_sha256(body)
+        # Code changes and comments separated from the header by a blank line change the hash.
+        assert code_sha256(rewritten.replace("[3, 1, 4, 2]", "[3, 1, 4, 9]")) != code_sha256(rewritten)
+        assert code_sha256("# anyplot.ai\n\n# Data\nx = 1\n") != code_sha256("# anyplot.ai\n\n# Plot\nx = 1\n")
+        assert code_sha256("\n# anyplot.ai\nx = 1\n") != code_sha256("x = 1\n")
+        for rel_path in (
+            "acf-pacf/implementations/julia/makie.jl",
+            "box-basic/implementations/julia/makie.jl",
+            "sparkline-basic/implementations/julia/makie.jl",
+        ):
+            catalogue_text = (PINNED_PLOTS / rel_path).read_text(encoding="utf-8")
+            assert code_sha256(catalogue_text) == code_sha256(self._rewrite_julia_header(catalogue_text, score=93))
+
+    def test_code_sha256_julia_anchor_blind_spot_changes_after_header_rewrite(self) -> None:
+        unanchored = (
+            "# box-basic: Basic Box Plot\n"
+            "# Library: makie 0.24.16 | Julia 1.13.4\n"
+            "# Quality: pending | Created: 2026-12-07\n\n"
+            "using CairoMakie\n"
+            "fig = Figure()\n"
+        )
+        rewritten = self._rewrite_julia_header(unanchored)
+        assert rewritten.startswith("# anyplot.ai\n")
+        assert code_sha256(unanchored) != code_sha256(rewritten)
+
     @pytest.mark.parametrize(
         ("rel_path", "expected_sha"),
         [
@@ -451,6 +533,41 @@ class TestHelpers:
     def test_code_sha256_preserves_pinned_leading_comment_python_hash(self) -> None:
         assert code_sha256("# Theme tokens\nx = 1\n") == (
             "3bd8d1413e74338f840dd2513db4da6463136cdf73ea0123c4867c6e25a13a84"
+        )
+
+    @pytest.mark.parametrize(
+        ("rel_path", "expected_sha"),
+        [
+            (
+                "acf-pacf/implementations/r/ggplot2.R",
+                "e97b0e50797427319aa2c304b759230cd781e3e18911434fd12f104dc43a3ad9",
+            ),
+            (
+                "arc-basic/implementations/r/ggplot2.R",
+                "28126f98a43f9987cd99e2109c8570a6846fe6d26b58674b758b5caf32a5560d",
+            ),
+            (
+                "bar-grouped/implementations/r/ggplot2.R",
+                "6ac2bc45e2bcf8ff3fe92a55323ce3393642f03a0787fe94802a17496dc6d6d1",
+            ),
+            (
+                "sparkline-basic/implementations/r/ggplot2.R",
+                "beb68621d807e341638a2e3d8094b2172c00a610aba7fd169b6e2a9e82f91615",
+            ),
+            # #' header immediately followed on line 5 by a literal `# anyplot.ai` comment line
+            (
+                "surface-basic/implementations/r/ggplot2.R",
+                "ce230c00f39475b170d09daf1224387e71d1758b81df33474790e781c6e74535",
+            ),
+        ],
+    )
+    def test_code_sha256_preserves_pinned_r_hashes(self, rel_path: str, expected_sha: str) -> None:
+        text = (PINNED_PLOTS / rel_path).read_text(encoding="utf-8")
+        assert code_sha256(text) == expected_sha
+
+    def test_code_sha256_preserves_pinned_leading_comment_r_hash(self) -> None:
+        assert code_sha256("# Theme tokens\ndf <- data.frame(x = 1:3, y = c(2, 4, 6))\n") == (
+            "1316c8a2c9abced0df39f88e9fe422c04ecac5da89853872b7cce96b160f753f"
         )
 
     def test_the_traceback_names_the_innermost_line_of_the_script(self, tmp_path: Path) -> None:

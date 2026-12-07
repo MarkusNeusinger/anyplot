@@ -11,6 +11,7 @@ from __future__ import annotations
 import hashlib
 import inspect
 import json
+import re
 import subprocess
 import sys
 from pathlib import Path
@@ -655,5 +656,117 @@ class TestRRecord:
     def test_changing_r_code_below_header_marks_smoke_stale(self, tmp_path):
         edited = R_SOURCE.replace("c(2, 4, 6)", "c(2, 4, 7)")
         record = self._r_record(tmp_path, source_text=edited)
+        assert (record["status"], record["why"]) == ("unknown", "smoke_stale")
+        assert (record["smoke"]["status"], record["smoke"]["fresh"]) == ("stale", False)
+
+
+JULIA_SOURCE = (
+    "# anyplot.ai\n"
+    "# bar-grouped: Grouped Bar Chart\n"
+    "# Library: makie 0.24.16 | Julia 1.13.4\n"
+    "# Quality: pending | Created: 2026-12-07\n\n"
+    "using CairoMakie, DataFrames\n"
+    "df = DataFrame(x = 1:3, y = [2, 4, 6])\n"
+)
+JULIA_STATIC_PASS = {**STATIC_PASS, "version": 1}
+
+
+def _rewrite_julia_header(content: str, score: int = 82) -> str:
+    """impl-review.yml's ``language == "julia"`` header writer, verbatim."""
+    new_header = (
+        "# anyplot.ai\n"
+        "# bar-grouped: Grouped Bar Chart\n"
+        "# Library: makie 0.24.17 | Julia 1.13.5\n"
+        f"# Quality: {score}/100 | Updated: 2026-12-07"
+    )
+    pattern = r"\A(?:#(?:[ \t][^\n]*|)\n)+"
+    if re.match(pattern, content):
+        return re.sub(pattern, new_header + "\n", content, count=1)
+    return new_header + "\n" + content
+
+
+class TestJuliaRecord:
+    """Julia (``makie``) adapt records, ``# anyplot.ai`` header freshness, and the anchor blind spot."""
+
+    def _julia_record(
+        self, tmp_path: Path, *, source_text: str, smoke_source_text: str = JULIA_SOURCE
+    ) -> dict[str, Any]:
+        tmp_path.mkdir(parents=True, exist_ok=True)
+        src = tmp_path / "makie.jl"
+        src.write_text(source_text, encoding="utf-8")
+        smoke: dict[str, Any] = {
+            "v": 1,
+            "tool": "agents.anyplot.code.profiles.julia.smoke run",
+            "checker_version": 1,
+            "source": str(src),
+            "code_sha256": smoke_run.code_sha256(smoke_source_text),
+            "spec": "bar-grouped",
+            "library": "makie",
+            "language": "julia",
+            "shape": "table",
+            "color_role": "group",
+            "static_status": "pass",
+            "themes": ["light", "dark"],
+            "status": "pass",
+            "why": "-",
+            "error": None,
+            "sample": {
+                "status": "pass",
+                "rows": 3,
+                "columns": {"category": "Quarter", "group": "Product line", "value": "Sales"},
+                "error": None,
+                "line": None,
+            },
+            "results": [RESULT_PASS, RESULT_ADVISORY_FAIL],
+            "failed": [],
+            "advisory_failed": ["missing_nullable"],
+            "seconds": 4.1,
+        }
+        assert set(smoke) == set(smoke_run.SmokeRun(src, "matplotlib", ("light",)).to_dict())
+        return ar.build_record(
+            side="new",
+            spec="bar-grouped",
+            lib="makie",
+            language="julia",
+            source=src,
+            static=_write(tmp_path / "static.json", JULIA_STATIC_PASS),
+            static_exit=0,
+            smoke=_write(tmp_path / "smoke.json", smoke),
+        )
+
+    def test_julia_record_stays_fresh_across_header_rewrites_including_adjacent_comment(self, tmp_path):
+        scored = _rewrite_julia_header(JULIA_SOURCE)
+        record = self._julia_record(tmp_path / "canonical", source_text=scored)
+        assert (record["language"], record["lib"], record["checker_version"]) == ("julia", "makie", 1)
+        assert (record["status"], record["why"], record["smoke"]["fresh"]) == ("pass", "-", True)
+        assert regen_gate.adapt_record_problem(record, "new", "bar-grouped", "makie", "julia") is None
+
+        with_comment = JULIA_SOURCE.replace("\n\nusing", "\n# Theme setup comment right below header\n\nusing")
+        rewritten_comment = _rewrite_julia_header(with_comment)
+        assert "# Theme setup comment" not in rewritten_comment
+        adjacent = self._julia_record(
+            tmp_path / "adjacent", source_text=rewritten_comment, smoke_source_text=with_comment
+        )
+        assert (adjacent["status"], adjacent["why"], adjacent["smoke"]["fresh"]) == ("pass", "-", True)
+
+    def test_prepending_julia_header_to_headerless_source_stays_fresh(self, tmp_path):
+        body_only = "using CairoMakie, DataFrames\ndf = DataFrame(x = 1:3, y = [2, 4, 6])\n"
+        record = self._julia_record(tmp_path, source_text=_rewrite_julia_header(body_only), smoke_source_text=body_only)
+        assert (record["status"], record["why"], record["smoke"]["fresh"]) == ("pass", "-", True)
+
+    def test_julia_source_without_anyplot_anchor_reads_stale_after_header_rewrite(self, tmp_path):
+        """A generated Julia header without ``# anyplot.ai`` on line 1 fails safe to ``stale`` after impl-review."""
+        unanchored = JULIA_SOURCE.removeprefix("# anyplot.ai\n")
+        assert not unanchored.startswith("# anyplot.ai")
+        rewritten = _rewrite_julia_header(unanchored)
+        assert rewritten.startswith("# anyplot.ai\n")
+        record = self._julia_record(tmp_path, source_text=rewritten, smoke_source_text=unanchored)
+        assert (record["status"], record["why"]) == ("unknown", "smoke_stale")
+        assert (record["smoke"]["status"], record["smoke"]["fresh"]) == ("stale", False)
+        assert regen_gate.adapt_record_problem(record, "new", "bar-grouped", "makie", "julia") is None
+
+    def test_changing_julia_code_below_header_marks_smoke_stale(self, tmp_path):
+        edited = JULIA_SOURCE.replace("[2, 4, 6]", "[2, 4, 7]")
+        record = self._julia_record(tmp_path, source_text=edited)
         assert (record["status"], record["why"]) == ("unknown", "smoke_stale")
         assert (record["smoke"]["status"], record["smoke"]["fresh"]) == ("stale", False)

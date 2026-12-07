@@ -5074,6 +5074,334 @@ class TestRAdaptGate:
         }
 
 
+JULIA_LIB = "makie"
+JULIA_PREV_SOURCE = (
+    "# anyplot.ai\n"
+    "# bar-grouped: Grouped Bar Chart\n"
+    "# Library: makie 0.24.16 | Julia 1.13.4\n"
+    "# Quality: 86/100 | Updated: 2026-11-27\n\n" + "".join(f"v_{i} = {i}\n" for i in range(95))
+)
+JULIA_NEW_SOURCE = (
+    "# anyplot.ai\n"
+    "# bar-grouped: Grouped Bar Chart\n"
+    "# Library: makie 0.24.16 | Julia 1.13.4\n"
+    "# Quality: pending | Updated: 2026-12-07\n\n" + "".join(f"v_{i} = {i}\n" for i in range(105))
+)
+
+
+def _julia_adapt_record(side: str, status: str, **overrides: Any) -> dict[str, Any]:
+    """A Julia adapt record built from Julia's ``form.py check --out`` (version 1) and Julia smoke JSON."""
+    static, smoke = _SIDE_STATUSES[status]
+    record: dict[str, Any] = {
+        "v": 1,
+        "side": side,
+        "spec": ADAPT_SPEC,
+        "lib": JULIA_LIB,
+        "language": "julia",
+        "checker_version": 1,
+        "status": status,
+        "why": "-",
+        "lines": 100 if side == "prev" else 110,
+        "code_sha256": "jl51aa07" if side == "prev" else "jl9b2f3c",
+        "static": {
+            "status": static,
+            "exit": 0 if static == "pass" else 1,
+            "version": 1,
+            "shape": "table",
+            "color_role": "group",
+            "block": {"start": 12, "end": 22},
+            "constants": {"category": "QUARTER", "group": "PRODUCT_LINE", "value": "SALES"},
+            "findings": [],
+            "lines": [],
+        },
+        "smoke": {"status": smoke, "why": "-", "fresh": True, "failed": [], "advisory_failed": [], "results": []},
+    }
+    if side == "new":
+        record["selfcheck"] = {"attempts": 1, "first": "pass"}
+    record.update(overrides)
+    return record
+
+
+def _julia_pair(light: dict | None = None, dark: dict | None = None, **overrides: Any) -> dict[str, Any]:
+    """Render-pair record for ``makie`` in the ``core.smoke_run pair`` schema."""
+    render = {"status": "ok", "size": [3200, 1800], "seconds": 3.1}
+    pair_rec: dict[str, Any] = {
+        "v": 1,
+        "tool": "agents.anyplot.code.profiles.julia.smoke pair",
+        "library": JULIA_LIB,
+        "themes": ["light", "dark"],
+        "new": {"code_sha256": "jl9b2f3c", "renders": {"light": render, "dark": render}, "error": None, "line": None},
+        "prev": {"code_sha256": "jl51aa07", "renders": {"light": render, "dark": render}, "error": None, "line": None},
+        "identity": {"light": light or _identity(0.0011), "dark": dark or _identity(0.0007)},
+        "status": "identical",
+        "why": "-",
+    }
+    pair_rec.update(overrides)
+    return pair_rec
+
+
+def _julia_adapt(
+    *, new: Any = "pass", prev: Any = "fail", pair: Any = _FILE, language: str | None = "julia", **fields: Any
+) -> AdaptInput:
+    def load(value: Any, side: str) -> tuple[Any, str | None]:
+        if value is None:
+            return None, "missing"
+        return (_julia_adapt_record(side, value), None) if isinstance(value, str) else (value, None)
+
+    new_value, new_error = load(new, "new")
+    prev_value, prev_error = load(prev, "prev")
+    pair_value, pair_error = (_julia_pair(), None) if pair is _FILE else load(pair, "pair")
+    return AdaptInput(
+        library=JULIA_LIB,
+        language=language,
+        new=new_value,
+        prev=prev_value,
+        pair=pair_value,
+        new_error=new_error,
+        prev_error=prev_error,
+        pair_error=pair_error,
+        **fields,
+    )
+
+
+def _julia_inp(
+    score: int | None = 85, regen: Any = _FILE, *, adapt: AdaptInput | None = None, **overrides: Any
+) -> GateInput:
+    fields: dict[str, Any] = {
+        "spec_id": ADAPT_SPEC,
+        "score": score,
+        "regen": _regen(improvements=[]) if regen is _FILE else regen,
+        "known_weakness_ids": KNOWN,
+        "new_checklist": NEW_CHECKLIST,
+        "prev_source": JULIA_PREV_SOURCE,
+        "new_source": JULIA_NEW_SOURCE,
+        "source_language": "julia",
+        "adapt": adapt or _julia_adapt(),
+    }
+    fields.update(overrides)
+    return GateInput(**fields)
+
+
+class TestJuliaAdaptGate:
+    """Julia (``makie``) pairs through the adapt route, form path, change-request path, and regressions."""
+
+    def test_julia_pair_routes_without_and_with_review(self):
+        unreviewed = decide(
+            _julia_inp(score=None, regen=None, adapt=_julia_adapt(review_skipped=True, route_held=True))
+        )
+        assert (unreviewed.verdict, unreviewed.code) == (MERGE, "adapt_identity")
+        assert unreviewed.adapt is not None
+        assert (unreviewed.adapt.why, unreviewed.adapt.counted, unreviewed.adapt.review) == ("route", True, "skipped")
+        assert (unreviewed.adapt.version, unreviewed.adapt.route_pre_review) == (1, True)
+
+        reviewed = decide(_julia_inp())
+        assert (reviewed.verdict, reviewed.code) == (MERGE, "adapt_identity")
+        assert reviewed.adapt is not None
+        assert (reviewed.adapt.why, reviewed.adapt.counted, reviewed.adapt.review) == ("route", True, "ran")
+        assert reviewed.adapt.route_pre_review is False
+        record = build_record(reviewed, spec_id=ADAPT_SPEC, library=JULIA_LIB, score=85, prev_stored=86)
+        assert record["adapt"]["counted"] is True and validate_record(record) == []
+
+    @pytest.mark.parametrize(
+        ("new", "prev"),
+        [
+            (_julia_adapt_record("prev", "pass"), "fail"),
+            ("pass", _julia_adapt_record("new", "fail")),
+            (_julia_adapt_record("new", "pass", spec="other-spec"), "fail"),
+            ("pass", _julia_adapt_record("prev", "fail", lib="ggplot2")),
+        ],
+        ids=["new-is-prev-side", "prev-is-new-side", "new-other-spec", "prev-other-lib"],
+    )
+    def test_julia_records_of_another_side_or_pair_never_open_the_route(self, new, prev):
+        result = decide(_julia_inp(adapt=_julia_adapt(new=new, prev=prev)))
+        assert result.adapt is not None
+        assert (result.adapt.why, result.adapt.counted) == ("record_invalid", False)
+        assert result.code != "adapt_identity"
+
+    def test_julia_pair_cli_adapt_route_and_decide(self, tmp_path, monkeypatch, capsys):
+        (tmp_path / "adapt-new.json").write_text(json.dumps(_julia_adapt_record("new", "pass")), encoding="utf-8")
+        (tmp_path / "adapt-prev.json").write_text(json.dumps(_julia_adapt_record("prev", "fail")), encoding="utf-8")
+        (tmp_path / "pair.json").write_text(json.dumps(_julia_pair()), encoding="utf-8")
+        (tmp_path / "anyplot-prev-impl.jl").write_text(JULIA_PREV_SOURCE, encoding="utf-8")
+        (tmp_path / "makie.jl").write_text(JULIA_NEW_SOURCE, encoding="utf-8")
+        flags = [
+            "--adapt-new",
+            str(tmp_path / "adapt-new.json"),
+            "--adapt-prev",
+            str(tmp_path / "adapt-prev.json"),
+            "--adapt-pair",
+            str(tmp_path / "pair.json"),
+            "--prev-impl",
+            str(tmp_path / "anyplot-prev-impl.jl"),
+            "--new-impl",
+            str(tmp_path / "makie.jl"),
+        ]
+        route_out = tmp_path / "route_out"
+        monkeypatch.setenv("GITHUB_OUTPUT", str(route_out))
+        assert main(["adapt-route", "--spec-id", ADAPT_SPEC, "--library", JULIA_LIB, *flags]) == 0
+        capsys.readouterr()
+        assert _outputs(route_out) == {
+            "adapt_route": "true",
+            "adapt_why": "route",
+            "adapt_prev": "fail",
+            "adapt_new": "pass",
+        }
+
+        decide_out = tmp_path / "decide_out"
+        monkeypatch.setenv("GITHUB_OUTPUT", str(decide_out))
+        (tmp_path / "review_regen.json").write_text(json.dumps(_regen(improvements=[])), encoding="utf-8")
+        (tmp_path / "review_checklist.json").write_text(json.dumps(_checklist_json(NEW_CHECKLIST)), encoding="utf-8")
+        record_path = tmp_path / "record.json"
+        args = [
+            "decide",
+            "--spec-id",
+            ADAPT_SPEC,
+            "--library",
+            JULIA_LIB,
+            "--score",
+            "85",
+            "--prev-stored",
+            "86",
+            "--regen-json",
+            str(tmp_path / "review_regen.json"),
+            "--prev-renders",
+            "available",
+            "--record-out",
+            str(record_path),
+            *flags,
+        ]
+        assert main(args) == 0
+        capsys.readouterr()
+        outputs = _outputs(decide_out)
+        assert (outputs["verdict"], outputs["code"], outputs["adapt_counted"], outputs["adapt_why"]) == (
+            "merge",
+            "adapt_identity",
+            "true",
+            "route",
+        )
+        record = json.loads(record_path.read_text(encoding="utf-8"))
+        assert record["lib"] == JULIA_LIB and record["code"] == "adapt_identity"
+        assert validate_record(record) == []
+
+    def test_julia_pair_carries_on_form_path_when_renders_differ(self):
+        different = _julia_pair(light=_identity(0.02), dark=_identity(0.15), status="different")
+        result = decide(_julia_inp(adapt=_julia_adapt(pair=different)))
+        assert (result.verdict, result.code) == (MERGE, "adapt_form")
+        assert result.adapt is not None and (result.adapt.why, result.adapt.counted) == ("identity_both", False)
+
+    def test_julia_pair_carries_on_change_request_path(self):
+        regen = _regen(improvements=[], change_request_applied=True)
+        result = decide(_julia_inp(regen=regen, change_request_present=True, adapt=_julia_adapt(prev="pass")))
+        assert (result.verdict, result.code) == (MERGE, "change_request_identity")
+        assert result.adapt is not None and (result.adapt.why, result.adapt.counted) == ("prev_passes", False)
+
+    def test_julia_adapt_regression_keeps_full_and_static_only(self):
+        full = decide(_julia_inp(regen=_regen(), adapt=_julia_adapt(prev="pass", new="fail", pair=None)))
+        assert (full.verdict, full.code) == (KEEP, "adapt_regression")
+        assert full.adapt is not None and (full.adapt.regression, full.adapt.static_regression) == (True, False)
+
+        prev_unknown = _julia_adapt_record("prev", "unknown")
+        static_only = decide(_julia_inp(regen=_regen(), adapt=_julia_adapt(prev=prev_unknown, new="fail", pair=None)))
+        assert (static_only.verdict, static_only.code) == (KEEP, "adapt_regression")
+        assert static_only.adapt is not None
+        assert (static_only.adapt.regression, static_only.adapt.static_regression) == (True, True)
+
+    def test_julia_records_refuse_crafted_status_stale_smoke_and_missing_or_stale_pair(self):
+        for static_status, smoke_status in (("pass", "missing"), ("pass", "stale"), ("fail", "pass")):
+            crafted = {
+                **_julia_adapt_record("new", "pass"),
+                "static": {**_julia_adapt_record("new", "pass")["static"], "status": static_status},
+                "smoke": {**_julia_adapt_record("new", "pass")["smoke"], "status": smoke_status},
+            }
+            assert adapt_record_problem(crafted, "new", ADAPT_SPEC, JULIA_LIB, "julia") == (
+                "status does not follow from static and smoke"
+            )
+            crafted_res = decide(_julia_inp(adapt=_julia_adapt(new=crafted)))
+            assert (crafted_res.verdict, crafted_res.code) == (KEEP, "no_visible_improvement")
+            assert crafted_res.adapt is not None and crafted_res.adapt.why == "record_invalid"
+
+        stale_new = {
+            **_julia_adapt_record("new", "unknown"),
+            "smoke": {**_julia_adapt_record("new", "unknown")["smoke"], "status": "stale", "fresh": False},
+        }
+        stale_prev = {
+            **_julia_adapt_record("prev", "unknown"),
+            "smoke": {**_julia_adapt_record("prev", "unknown")["smoke"], "status": "stale", "fresh": False},
+        }
+        assert _why(_julia_inp(adapt=_julia_adapt(new=stale_new))) == "new_unknown"
+        assert _why(_julia_inp(adapt=_julia_adapt(prev=stale_prev))) == "prev_unknown"
+        assert decide(_julia_inp(adapt=_julia_adapt(new=stale_new))).verdict == KEEP
+
+        assert _why(_julia_inp(adapt=_julia_adapt(pair=None))) == "pair_missing"
+        missing_cr = decide(
+            _julia_inp(
+                regen=_regen(improvements=[], change_request_applied=True),
+                change_request_present=True,
+                adapt=_julia_adapt(prev="pass", pair=None),
+            )
+        )
+        assert (missing_cr.verdict, missing_cr.code) == (KEEP, "no_visible_improvement")
+        assert "the render pair from impl-generate is missing" in missing_cr.reason
+
+        stale_pair = _julia_pair(new={**_julia_pair()["new"], "code_sha256": "other_sha"})
+        assert _why(_julia_inp(adapt=_julia_adapt(pair=stale_pair))) == "pair_stale"
+        stale_cr = decide(
+            _julia_inp(
+                regen=_regen(improvements=[], change_request_applied=True),
+                change_request_present=True,
+                adapt=_julia_adapt(prev="pass", pair=stale_pair),
+            )
+        )
+        assert (stale_cr.verdict, stale_cr.code) == (KEEP, "no_visible_improvement")
+        assert "made from other source versions" in stale_cr.reason
+
+    def test_julia_language_mismatches_and_javascript_not_python(self):
+        r_for_julia = {**_julia_adapt_record("new", "pass"), "language": "r"}
+        assert adapt_record_problem(r_for_julia, "new", ADAPT_SPEC, JULIA_LIB, "julia") == "language is not julia"
+        assert _why(_julia_inp(adapt=_julia_adapt(new=r_for_julia))) == "record_invalid"
+
+        julia_for_r = {**_r_adapt_record("new", "pass"), "language": "julia"}
+        assert adapt_record_problem(julia_for_r, "new", ADAPT_SPEC, R_LIB, "r") == "language is not r"
+        assert _why(_r_inp(adapt=_r_adapt(new=julia_for_r))) == "record_invalid"
+
+        both_r_under_julia = _julia_adapt(
+            language="julia", new=r_for_julia, prev={**_julia_adapt_record("prev", "fail"), "language": "r"}
+        )
+        assert _why(_julia_inp(adapt=both_r_under_julia)) == "record_invalid"
+        both_r_cr = decide(
+            _julia_inp(
+                regen=_regen(improvements=[], change_request_applied=True),
+                change_request_present=True,
+                adapt=_julia_adapt(
+                    language="julia", new=r_for_julia, prev={**_julia_adapt_record("prev", "pass"), "language": "r"}
+                ),
+            )
+        )
+        assert (both_r_cr.verdict, both_r_cr.code) == (KEEP, "no_visible_improvement")
+        assert "malformed or names another pair" in both_r_cr.reason
+
+        mixed = _julia_adapt(
+            language=None,
+            new=_julia_adapt_record("new", "pass"),
+            prev={**_julia_adapt_record("prev", "fail"), "language": "r"},
+        )
+        assessed = adapt_assess(_julia_inp(adapt=mixed), None)
+        assert (assessed.why, assessed.new, assessed.prev, assessed.regression) == ("record_invalid", None, None, False)
+
+        js_adapt = AdaptInput(
+            library="d3",
+            language="javascript",
+            new={**_julia_adapt_record("new", "pass"), "lib": "d3", "language": "javascript"},
+            prev={**_julia_adapt_record("prev", "fail"), "lib": "d3", "language": "javascript"},
+            pair=_julia_pair(library="d3"),
+            new_error=None,
+            prev_error=None,
+            pair_error=None,
+        )
+        js_assessed = adapt_assess(_julia_inp(adapt=js_adapt, source_language="javascript"), None)
+        assert (js_assessed.why, js_assessed.counted, js_assessed.route_pre_review) == ("not_python", False, None)
+
+
 # ---------------------------------------------------------------------------
 # The keep note: why the gate kept the live implementation
 # ---------------------------------------------------------------------------
