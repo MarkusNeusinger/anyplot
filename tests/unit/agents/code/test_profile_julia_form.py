@@ -1081,6 +1081,19 @@ class TestBlockEndsAndDefinitions:
         record = check_jl(jl_source(block=block))
         assert any("inside the Data block" in f.observed for f in by_class(record, "layout"))
 
+    @pytest.mark.parametrize(
+        ("alias", "call"),
+        [
+            ("import Makie as M\n", "M.lines!(ax, [1, 2], [3, 4])\n"),
+            ("import CairoMakie as CM, Colors\n", 'CM.save("x.png", fig)\n'),
+            ("const MK = Makie\n", "MK.scatter!(ax, [1, 2], [3, 4])\n"),
+        ],
+    )
+    def test_a_makie_call_through_a_module_alias_still_fails_layout(self, alias: str, call: str) -> None:
+        block = BLOCK.replace("df = DataFrame(", call + "df = DataFrame(", 1)
+        record = check_jl(jl_source(head=alias + HEAD, block=block))
+        assert any("inside the Data block" in f.observed for f in by_class(record, "layout"))
+
     def test_a_colour_vector_defined_inside_the_block_is_data_not_a_theme_token(self) -> None:
         """Python reads theme tokens from the head only; a swatch column is data."""
         block = BLOCK.replace(

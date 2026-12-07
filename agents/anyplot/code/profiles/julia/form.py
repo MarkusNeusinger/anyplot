@@ -714,12 +714,17 @@ def _lookup_names_in(src: Source, node: Node) -> set[str]:
 
 
 def _is_banned_plot_call(
-    src: Source, node: Node, *, inside_block: bool, own: frozenset[str] = frozenset()
+    src: Source,
+    node: Node,
+    *,
+    inside_block: bool,
+    own: frozenset[str] = frozenset(),
+    modules: frozenset[str] = MAKIE_MODULES,
 ) -> str | None:
     """The callee of `node` when it is a Makie figure, layout, plotting or save call, else None.
 
     `own` holds the functions the file defines itself: a top-level `density(v) = ...` shadows Makie's `density`, so
-    calling it plots nothing."""
+    calling it plots nothing. `modules` holds Makie's module names with the file's aliases for them."""
     if node.type not in ("call_expression", "broadcast_call_expression"):
         return None
     callee = jl_callee(src, node)
@@ -728,7 +733,7 @@ def _is_banned_plot_call(
     if callee in SAVE_NAMES:
         return callee
     if "." in callee:
-        if callee.split(".", 1)[0] not in MAKIE_MODULES:
+        if callee.split(".", 1)[0] not in modules:
             return None
     elif callee in own:
         return None
@@ -768,6 +773,25 @@ def _own_functions(jsrc: _JuliaSource) -> frozenset[str]:
     return frozenset(names)
 
 
+def _makie_modules(jsrc: _JuliaSource) -> frozenset[str]:
+    """`MAKIE_MODULES` with the file's top-level aliases for them (`import Makie as M`, `const M = CairoMakie`)."""
+    src = jsrc.source
+    aliases: set[str] = set()
+    for stmt in jsrc.top:
+        if stmt.type == "import_statement":
+            for alias in (child for child in jl_named(stmt) if child.type == "import_alias"):
+                named = jl_named(alias)
+                if len(named) == 2 and src.text(named[0]) in MAKIE_MODULES:
+                    aliases.add(src.text(named[1]))
+            continue
+        asg = _top_jl_assignment(src, stmt)
+        if asg is not None and asg.operator == "=" and len(asg.names) == 1 and not asg.mutation:
+            value = jl_unwrap(asg.value)
+            if value.type == "identifier" and src.text(value) in MAKIE_MODULES:
+                aliases.add(asg.names[0])
+    return MAKIE_MODULES | aliases
+
+
 def _is_function_node(src: Source, node: Node) -> bool:
     if node.type in ("function_definition", "arrow_function_expression", "macro_definition"):
         return True
@@ -777,7 +801,9 @@ def _is_function_node(src: Source, node: Node) -> bool:
     return False
 
 
-def _head_plot_call(src: Source, stmt: Node, own: frozenset[str] = frozenset()) -> tuple[Node, str] | None:
+def _head_plot_call(
+    src: Source, stmt: Node, own: frozenset[str] = frozenset(), modules: frozenset[str] = MAKIE_MODULES
+) -> tuple[Node, str] | None:
     """First banned plotting/layout/figure/save call executed at top level in `stmt`, or None."""
     stack = [stmt]
     while stack:
@@ -788,7 +814,7 @@ def _head_plot_call(src: Source, stmt: Node, own: frozenset[str] = frozenset()) 
             callee = jl_callee(src, node)
             if base_name(callee) in THEME_SETUP_CALLS:
                 continue
-            banned = _is_banned_plot_call(src, node, inside_block=False, own=own)
+            banned = _is_banned_plot_call(src, node, inside_block=False, own=own, modules=modules)
             if banned is not None:
                 return node, banned
         stack.extend(reversed(node.children))
@@ -897,8 +923,9 @@ def _check_layout(jsrc: _JuliaSource, shape: Shape) -> list[Finding]:
         )
 
     own = _own_functions(jsrc)
+    modules = _makie_modules(jsrc)
     for stmt in jsrc.head():
-        head_call = _head_plot_call(src, stmt, own)
+        head_call = _head_plot_call(src, stmt, own, modules)
         if head_call is not None:
             call_node, call_name = head_call
             found.append(
@@ -924,7 +951,11 @@ def _check_layout(jsrc: _JuliaSource, shape: Shape) -> list[Finding]:
         heads = {head.id for visit in visits(stmt) if (head := _definition_head(src, visit.node)) is not None}
         for visit in visits(stmt):
             node = visit.node
-            callee = None if node.id in heads else _is_banned_plot_call(src, node, inside_block=True, own=own)
+            callee = (
+                None
+                if node.id in heads
+                else _is_banned_plot_call(src, node, inside_block=True, own=own, modules=modules)
+            )
             if callee is not None:
                 found.append(
                     Finding(
