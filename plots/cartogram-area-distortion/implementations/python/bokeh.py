@@ -1,4 +1,4 @@
-""" anyplot.ai
+"""anyplot.ai
 cartogram-area-distortion: Cartogram with Area Distortion by Data Value
 Library: bokeh 3.9.1 | Python 3.13.13
 Quality: 88/100 | Updated: 2026-06-08
@@ -7,6 +7,7 @@ Quality: 88/100 | Updated: 2026-06-08
 import os
 import sys
 import time
+from itertools import pairwise
 from pathlib import Path
 
 
@@ -31,12 +32,25 @@ INK = "#1A1A17" if THEME == "light" else "#F0EFE8"
 INK_SOFT = "#4A4A44" if THEME == "light" else "#B8B7B0"
 INK_MUTED = "#6B6A63" if THEME == "light" else "#A8A79F"
 
-# Imprint sequential colormap: brand green (#009E73) → blue (#4467A3), 256 stops
-_c0 = np.array([0x00, 0x9E, 0x73])
-_c1 = np.array([0x44, 0x67, 0xA3])
-IMPRINT_SEQ256 = [
-    "#{:02X}{:02X}{:02X}".format(*np.round(_c0 + (_c1 - _c0) * (t / 255.0)).astype(int)) for t in range(256)
-]
+# Imprint sequential ramp for marks (colored circles on the page), sampled at 256 even steps
+SEQ_MARKS = (
+    [(0.0, "#009E73"), (0.687, "#024582"), (1.0, "#351E45")]
+    if THEME == "light"
+    else [(0.0, "#6F7E20"), (0.21, "#009E73"), (1.0, "#CDD9FF")]
+)
+
+
+def ramp_color(stops, t):
+    """The hex at t (0 to 1) along (position, hex) stops, blended linearly in sRGB."""
+    t = min(max(t, 0.0), 1.0)
+    (p0, c0), (p1, c1) = next((a, b) for a, b in pairwise(stops) if t <= b[0])
+    share = (t - p0) / (p1 - p0)
+    return "#" + "".join(
+        f"{round(int(c0[i : i + 2], 16) * (1 - share) + int(c1[i : i + 2], 16) * share):02X}" for i in (1, 3, 5)
+    )
+
+
+IMPRINT_SEQ256 = [ramp_color(SEQ_MARKS, k / 255) for k in range(256)]
 
 # Data — US states: (longitude, latitude, population in millions)
 states = {
@@ -97,10 +111,10 @@ lons = [states[s][0] for s in names]
 lats = [states[s][1] for s in names]
 populations = [states[s][2] for s in names]
 
-# Circle area proportional to population; raised min_size so small states remain visible
+# Circle area strictly proportional to population: diameter = SIZE_PER_ROOT * sqrt(population)
 min_pop, max_pop = min(populations), max(populations)
-min_size, max_size = 22, 92
-sizes = [min_size + (max_size - min_size) * np.sqrt((p - min_pop) / (max_pop - min_pop)) for p in populations]
+SIZE_PER_ROOT = 112 / np.sqrt(max_pop)
+sizes = [SIZE_PER_ROOT * np.sqrt(p) for p in populations]
 ref_outline_size = 32  # uniform reference circles — geographic footprint baseline
 
 source = ColumnDataSource(
@@ -140,7 +154,6 @@ p = figure(
 )
 
 # Reference circles: uniform size shows geographic footprint for comparison
-# Increased alpha (0.7) from previous (0.45) for a clear comparison baseline
 p.scatter(
     x="lon",
     y="lat",
@@ -189,30 +202,17 @@ p.scatter(
     line_width=4.5,
 )
 
-# State abbreviation labels for states with population > 6M
-label_offsets = {
-    "CA": (0, 1.8),
-    "TX": (0, -2.0),
-    "FL": (1.5, -1.5),
-    "NY": (2.0, 1.5),
-    "PA": (-2.0, -2.0),
-    "IL": (0, -1.5),
-    "OH": (-2.5, -1.0),
-    "MI": (0, 1.0),
-    "GA": (0, -1.5),
-    "NC": (2.0, -1.0),
-    "VA": (2.0, -1.5),
-}
+# State abbreviation labels (population > 6M) sit just above each circle, clear of the fill
 skip_labels = {"NJ", "MA"}  # too crowded in the Northeast
 for i, name in enumerate(names):
     if populations[i] > 6.0 and name not in skip_labels:
-        dx, dy = label_offsets.get(name, (0, 0))
         p.add_layout(
             Label(
-                x=lons[i] + dx,
-                y=lats[i] + dy,
+                x=lons[i],
+                y=lats[i],
+                y_offset=-(sizes[i] / 2 + 24),
                 text=name,
-                text_font_size="24pt",
+                text_font_size="28pt",
                 text_align="center",
                 text_baseline="middle",
                 text_color=INK,
@@ -234,7 +234,7 @@ p.add_layout(
     )
 )
 for j, lp in enumerate([5.0, 15.0, 30.0]):
-    ls = min_size + (max_size - min_size) * np.sqrt((lp - min_pop) / (max_pop - min_pop))
+    ls = SIZE_PER_ROOT * np.sqrt(lp)
     ly = size_legend_y - j * 2.4
     fill_hex = IMPRINT_SEQ256[min(255, int((lp - min_pop) / (max_pop - min_pop) * 255))]
     p.scatter(
@@ -248,7 +248,7 @@ for j, lp in enumerate([5.0, 15.0, 30.0]):
     )
     p.add_layout(
         Label(
-            x=size_legend_x + 3.5,
+            x=size_legend_x + 2.7,
             y=ly,
             text=f"{lp:.0f}M",
             text_font_size="24pt",
@@ -282,13 +282,13 @@ for abbr in ("AK", "HI"):
         )
     )
 
-# Subtitle — storytelling annotation preserved from previous version
+# Subtitle — storytelling annotation
 p.add_layout(
     Label(
         x=-128.0,
         y=50.8,
         text="Circle area ∝ population — California (39M) dwarfs Wyoming (0.6M) by 65×",
-        text_font_size="26pt",
+        text_font_size="30pt",
         text_color=INK_MUTED,
         text_font_style="italic",
     )
@@ -359,14 +359,15 @@ for arg in (
     opts.add_argument(arg)
 driver = webdriver.Chrome(options=opts)
 driver.set_window_size(W, H)
-
-# Chrome headless has ~139 px of browser chrome overhead; resize so the
-# viewport (window.innerHeight) is exactly H, not H minus that overhead.
-vh = driver.execute_script("return window.innerHeight")
-if vh != H:
-    driver.set_window_size(W, H + (H - vh))
-
 driver.get(f"file://{Path(f'plot-{THEME}.html').resolve()}")
+# Pin the viewport exactly via CDP (headless Chrome reserves a phantom title-bar height)
+driver.execute_cdp_cmd(
+    "Emulation.setDeviceMetricsOverride", {"width": W, "height": H, "deviceScaleFactor": 1, "mobile": False}
+)
+# Paint the page in the theme color so no white edge shows through the canvas border
+driver.execute_script(
+    "document.documentElement.style.background = arguments[0]; document.body.style.background = arguments[0];", PAGE_BG
+)
 time.sleep(3)
 driver.save_screenshot(f"plot-{THEME}.png")
 driver.quit()
