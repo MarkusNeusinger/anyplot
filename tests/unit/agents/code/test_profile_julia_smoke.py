@@ -23,9 +23,9 @@ from agents.anyplot.code.profiles.julia.smoke import (
     TOOL_PAIR,
     TOOL_RUN,
     TYPES_FILE,
+    Runner,
+    RunnerStartupError,
     SmokeRun,
-    _Runner,
-    _RunnerStartupError,
     constant_values,
     julia_error,
     main,
@@ -521,6 +521,18 @@ class TestProbeTypesAndProtocol:
         p_msg, p_line = julia_error(parse_stderr, script)
         assert (p_msg, p_line) == ("ParseError: Expected `)` or `,`", 12)
 
+        resolve_stderr = (
+            "ERROR: LoadError: Failed to resolve arg1:\n"
+            "[ComputeEdge] arg1 = ...\n"
+            "Due to ERROR: InexactError: Int64(NaN)\n"
+            "Stacktrace:\n"
+            " [1] hexbin!(ax::Axis)\n"
+            f"   @ Main {script}:73\n"
+            f"in expression starting at {script}:73\n"
+        )
+        r_msg, r_line = julia_error(resolve_stderr, script)
+        assert (r_msg, r_line) == ("Failed to resolve arg1: Due to ERROR: InexactError: Int64(NaN)", 73)
+
     def test_runner_result_line_protocol_handles_mock_worker_without_julia(
         self, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
     ) -> None:
@@ -576,7 +588,7 @@ class TestProbeTypesAndProtocol:
         s3 = t3_dir / "makie.jl"
         s3.write_text("ok\n", encoding="utf-8")
 
-        with _Runner(str(fake_julia), project_dir, tmp_path / "work") as runner:
+        with Runner(str(fake_julia), project_dir, tmp_path / "work") as runner:
             out1 = runner.execute_task("light", t1_dir, s1, 5.0)
             assert out1.has_result is True and out1.ok is True and out1.error is None
 
@@ -593,9 +605,161 @@ class TestProbeTypesAndProtocol:
             f"#!{sys.executable}\nimport sys\nsys.stderr.write('ERROR: missing pkg\\n')\nsys.exit(1)\n"
         )
         bad_julia.chmod(0o755)
-        with pytest.raises(_RunnerStartupError, match="missing pkg"):
-            with _Runner(str(bad_julia), project_dir, tmp_path / "bad-work") as bad_runner:
+        with pytest.raises(RunnerStartupError, match="missing pkg"):
+            with Runner(str(bad_julia), project_dir, tmp_path / "bad-work") as bad_runner:
                 bad_runner.execute_task("light", t1_dir, s1, 5.0)
+
+    def test_runner_enforces_memory_limit_and_restarts_for_next_task(
+        self, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+    ) -> None:
+        project_dir = tmp_path / "proj"
+        project_dir.mkdir()
+        (project_dir / "Project.toml").write_text("", encoding="utf-8")
+
+        fake_julia = tmp_path / "mem-julia"
+        fake_julia.write_text(
+            f"#!{sys.executable}\n"
+            + textwrap.dedent("""\
+                import json, sys, time
+                results_path = sys.argv[-1]
+                with open(results_path, "a", encoding="utf-8") as res:
+                    res.write('{"event":"ready"}\\n')
+                    res.flush()
+                    for raw in sys.stdin:
+                        parts = raw.rstrip("\\n").split("\\t")
+                        tid = int(parts[0])
+                        script = bytes.fromhex(parts[3]).decode("utf-8")
+                        mode = open(script, encoding="utf-8").read().strip()
+                        if mode == "slow":
+                            time.sleep(0.15)
+                        res.write(json.dumps({"id": tid, "ok": True, "error": None, "line": None, "seconds": 0.01}) + "\\n")
+                        res.flush()
+                """),
+            encoding="utf-8",
+        )
+        fake_julia.chmod(0o755)
+        monkeypatch.setattr(jl_smoke, "RUNNER_SCRIPT", "# mock\n")
+
+        current_mb = 1024
+        monkeypatch.setattr(jl_smoke, "session_memory_mb", lambda _pid: current_mb)
+
+        d1 = tmp_path / "m1"
+        d1.mkdir()
+        s1 = d1 / "makie.jl"
+        s1.write_text("slow\n", encoding="utf-8")
+
+        d2 = tmp_path / "m2"
+        d2.mkdir()
+        s2 = d2 / "makie.jl"
+        s2.write_text("fast\n", encoding="utf-8")
+
+        d3 = tmp_path / "m3"
+        d3.mkdir()
+        s3 = d3 / "makie.jl"
+        s3.write_text("fast\n", encoding="utf-8")
+
+        with Runner(str(fake_julia), project_dir, tmp_path / "mem-work", memory_limit_mb=512) as runner:
+            over_poll = runner.execute_task("light", d1, s1, 5.0)
+            assert over_poll.has_result is False and over_poll.ok is False
+            assert over_poll.peak_mb == 1024
+            assert over_poll.error == "used more than 512 MB of memory (1,024 MB measured)"
+
+            current_mb = 256
+            recovered = runner.execute_task("light", d2, s2, 5.0)
+            assert recovered.has_result is True and recovered.ok is True and recovered.peak_mb == 256
+
+            current_mb = 2048
+            over_finish = runner.execute_task("dark", d3, s3, 5.0)
+            assert over_finish.has_result is False and over_finish.ok is False
+            assert over_finish.peak_mb == 2048
+            assert over_finish.error == "used more than 512 MB of memory (2,048 MB measured)"
+
+    def test_runner_handles_closed_stdin_on_retry_and_pair_startup_abort_after_first_theme(
+        self, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+    ) -> None:
+        project_dir = tmp_path / "proj"
+        project_dir.mkdir()
+        (project_dir / "Project.toml").write_text("", encoding="utf-8")
+
+        # Worker that emits `ready` and immediately closes stdin on generation 2 as well.
+        close_stdin_julia = tmp_path / "close-stdin-julia"
+        close_stdin_julia.write_text(
+            f"#!{sys.executable}\n"
+            + textwrap.dedent("""\
+                import json, os, sys, time
+                results_path = sys.argv[-1]
+                with open(results_path, "a", encoding="utf-8") as res:
+                    res.write('{"event":"ready"}\\n')
+                    res.flush()
+                    if results_path.endswith("runner-01-results.jsonl"):
+                        raw = sys.stdin.readline()
+                        tid = int(raw.split("\\t")[0])
+                        res.write(json.dumps({"id": tid, "ok": True, "error": None, "line": None, "seconds": 0.0}) + "\\n")
+                        res.flush()
+                    os.close(0)
+                    sys.exit(0)
+                """),
+            encoding="utf-8",
+        )
+        close_stdin_julia.chmod(0o755)
+        monkeypatch.setattr(jl_smoke, "RUNNER_SCRIPT", "# mock\n")
+
+        t_dir = tmp_path / "task"
+        t_dir.mkdir()
+        script = t_dir / "makie.jl"
+        script.write_text("x = 1\n", encoding="utf-8")
+        big_req_dir = tmp_path / ("d" * 120)
+        big_req_dir.mkdir()
+        big_script = big_req_dir / "makie.jl"
+        big_script.write_text("x = 1\n", encoding="utf-8")
+
+        with Runner(str(close_stdin_julia), project_dir, tmp_path / "retry-work") as runner:
+            first = runner.execute_task("light", t_dir, script, 5.0)
+            assert first.ok is True
+            # Force BrokenPipeError on write in `_process.stdin` both before and after restart.
+            assert runner._process is not None
+            runner._process.wait(timeout=5.0)
+            orig_ensure = runner._ensure_started
+
+            def _ensure_dead(timeout: float) -> None:
+                orig_ensure(timeout)
+                assert runner._process is not None
+                runner._process.wait(timeout=5.0)
+
+            monkeypatch.setattr(runner, "_ensure_started", _ensure_dead)
+            second = runner.execute_task("dark", big_req_dir, big_script, 5.0)
+            assert second.has_result is False and second.ok is False
+
+        # Verify `pair` when `"light"` writes a valid PNG and `"dark"` raises `RunnerStartupError`:
+        # `pair` must return an error record instead of raising FileNotFoundError.
+        src = tmp_path / "src_pair" / "makie.jl"
+        src.parent.mkdir()
+        src.write_text("x = 1\n", encoding="utf-8")
+
+        # Valid 1x1 PNG header/bytes via PIL so png_size succeeds on light, then RunnerStartupError on dark.
+        from PIL import Image
+
+        calls = 0
+
+        def _fake_execute_task(
+            _self: Runner, theme: str, directory: Path, _script: Path, _timeout: float
+        ) -> jl_smoke._TaskOutcome:
+            nonlocal calls
+            calls += 1
+            if theme == "light":
+                Image.new("RGB", (3200, 1800), (250, 248, 241)).save(directory / "plot-light.png")
+                return jl_smoke._TaskOutcome(has_result=True, ok=True, error=None, line=None, seconds=0.1, peak_mb=100)
+            raise RunnerStartupError("worker crashed restarting for dark")
+
+        monkeypatch.setattr(Runner, "execute_task", _fake_execute_task)
+        monkeypatch.setattr(jl_smoke.shutil, "which", lambda _exe: str(close_stdin_julia))
+        pair_rec = pair(src, src, tmp_path / "pair_partial", themes=("light", "dark"), project=project_dir)
+        assert (pair_rec["status"], pair_rec["why"], pair_exit_code(pair_rec)) == ("error", "new_render_failed", 2)
+        new_side = pair_rec["new"]
+        assert isinstance(new_side, dict)
+        assert "dark: worker crashed restarting for dark" in str(new_side["error"])
+        renders = new_side["renders"]
+        assert isinstance(renders, dict) and renders["dark"]["status"] == "fail"
 
 
 class TestRecordsSkipsAndSelfcheckWithoutJulia:
@@ -801,17 +965,104 @@ class TestRecordsSkipsAndSelfcheckWithoutJulia:
         assert selfcheck(tmp_path / "unknown.jl", log=log)[0] == 2
 
     def test_cli_writes_json_and_returns_expected_exit_codes(
-        self, tmp_path: Path, capsys: pytest.CaptureFixture[str]
+        self, tmp_path: Path, capsys: pytest.CaptureFixture[str], monkeypatch: pytest.MonkeyPatch
     ) -> None:
         out = tmp_path / "out" / "smoke.json"
         excluded = _catalogue(tmp_path, FAST_MAKIE_PASSING, spec_id="choropleth-basic")
-        assert main(["run", str(excluded), "--workers", "2", "--project", str(REPO_ROOT), "--out", str(out)]) == 0
+        assert (
+            main(
+                [
+                    "run",
+                    str(excluded),
+                    "--themes",
+                    "light,dark",
+                    "--workers",
+                    "2",
+                    "--project",
+                    str(REPO_ROOT),
+                    "--out",
+                    str(out),
+                ]
+            )
+            == 0
+        )
         payload = json.loads(out.read_text(encoding="utf-8"))
         assert (payload["status"], payload["why"], payload["language"]) == ("skipped", "shape:excluded", "julia")
+        assert payload["themes"] == ["light", "dark"]
         assert "skipped (shape:excluded)" in capsys.readouterr().out
 
         assert main(["run", str(tmp_path / "missing.jl"), "--library", "makie", "--out", str(out)]) == 2
         assert json.loads(out.read_text(encoding="utf-8"))["why"] == "runner_error"
+
+        with pytest.raises(SystemExit) as bad_theme_exc:
+            main(["run", str(excluded), "--themes", "sepia"])
+        assert bad_theme_exc.value.code == 2
+        capsys.readouterr()
+
+        pair_out = tmp_path / "out" / "pair.json"
+        monkeypatch.setattr(
+            jl_smoke,
+            "pair",
+            lambda *_a, **_kw: {
+                "v": 1,
+                "tool": TOOL_PAIR,
+                "library": "makie",
+                "themes": ["light"],
+                "new": {"code_sha256": "a", "renders": {"light": {"status": "ok"}}, "error": None, "line": None},
+                "prev": {"code_sha256": "a", "renders": {"light": {"status": "ok"}}, "error": None, "line": None},
+                "identity": {"light": {"passed": True, "fraction": 0.0, "same_size": True}},
+                "status": "identical",
+                "why": "-",
+            },
+        )
+        assert (
+            main(
+                [
+                    "pair",
+                    "--new",
+                    str(excluded),
+                    "--prev",
+                    str(excluded),
+                    "--out-dir",
+                    str(tmp_path / "pair_dir"),
+                    "--themes",
+                    "light",
+                    "--out",
+                    str(pair_out),
+                ]
+            )
+            == 0
+        )
+        assert json.loads(pair_out.read_text(encoding="utf-8"))["status"] == "identical"
+        assert "identical (-)" in capsys.readouterr().out
+
+        impl = _catalogue(tmp_path / "sc", FAST_MAKIE_PASSING)
+        monkeypatch.setattr(
+            jl_smoke,
+            "run",
+            lambda path: SmokeRun(
+                path, "makie", LIGHT, spec_id="bar-grouped", source=FAST_MAKIE_PASSING, status="pass", why="-"
+            ),
+        )
+        sc_log = tmp_path / "sc" / "log.jsonl"
+        sc_static = tmp_path / "sc" / "static.json"
+        sc_smoke = tmp_path / "sc" / "smoke.json"
+        assert (
+            main(
+                [
+                    "selfcheck",
+                    str(impl),
+                    "--log",
+                    str(sc_log),
+                    "--static-out",
+                    str(sc_static),
+                    "--smoke-out",
+                    str(sc_smoke),
+                ]
+            )
+            == 0
+        )
+        assert "selfcheck attempt 1: pass" in capsys.readouterr().out
 
 
 # --- Execution tests (skip when julia is absent unless ANYPLOT_REQUIRE_JULIA=1) ---------------
@@ -946,7 +1197,7 @@ class TestExecutionWithJulia:
 
         julia_bin = shutil.which("julia")
         assert julia_bin is not None
-        with _Runner(julia_bin, REPO_ROOT, tmp_path / "runner") as runner:
+        with Runner(julia_bin, REPO_ROOT, tmp_path / "runner") as runner:
             out1 = runner.execute_task("light", dir1, script1, 120.0)
             out2 = runner.execute_task("light", dir2, script2, 120.0)
         assert out1.ok is True and out2.ok is True

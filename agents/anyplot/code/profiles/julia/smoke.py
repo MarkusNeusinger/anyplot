@@ -212,6 +212,16 @@ function _extract_error(err, bt, target::String, target_real::String)
                 break
             end
         end
+    elseif startswith(msg, "Failed to resolve ") && endswith(msg, ":")
+        due = nothing
+        for l in raw_lines[2:end]
+            if startswith(l, "Due to ERROR:")
+                due = String(l)
+            end
+        end
+        if due !== nothing
+            msg = msg * " " * due
+        end
     end
     return msg, line
 end
@@ -331,6 +341,20 @@ def julia_error(stderr: str, script: Path) -> tuple[str | None, int | None]:
                             if detail:
                                 rest = f"ParseError: {detail}"
                             break
+                elif rest.startswith("Failed to resolve ") and rest.endswith(":"):
+                    due: str | None = None
+                    for follow in lines[idx + 1 :]:
+                        follow_stripped = follow.strip()
+                        if follow_stripped.startswith("Due to ERROR:"):
+                            due = follow_stripped
+                        elif (
+                            _AT_FRAME.match(follow)
+                            or _IN_EXPRESSION.match(follow)
+                            or follow_stripped.startswith("Stacktrace:")
+                        ):
+                            break
+                    if due is not None:
+                        rest = f"{rest} {due}"
                 message = rest or "ERROR"
         if frame_line is None:
             at = _AT_FRAME.match(raw)
@@ -688,7 +712,7 @@ def read_probe(types_path: Path, rows_path: Path) -> tuple[pd.DataFrame, dict[st
 # --- persistent per-source Julia runner -------------------------------------------------------
 
 
-class _RunnerStartupError(Exception):
+class RunnerStartupError(Exception):
     """Raised when the Julia runner process itself cannot start and reach `ready`."""
 
 
@@ -704,7 +728,7 @@ class _TaskOutcome:
     peak_mb: int | None = None
 
 
-class _Runner:
+class Runner:
     """One Julia worker process for one source, restarted automatically after a timeout or crash."""
 
     def __init__(
@@ -732,7 +756,7 @@ class _Runner:
         self._stderr_path: Path | None = None
         self._buffer = ""
 
-    def __enter__(self) -> _Runner:
+    def __enter__(self) -> Runner:
         self._root.mkdir(parents=True, exist_ok=True)
         self._runner_script.write_text(RUNNER_SCRIPT, encoding="utf-8")
         return self
@@ -818,7 +842,7 @@ class _Runner:
             )
         except OSError as exc:
             self.stop()
-            raise _RunnerStartupError(f"cannot start Julia runner: {exc}") from exc
+            raise RunnerStartupError(f"cannot start Julia runner: {exc}") from exc
         self._process = proc
 
         limit = (
@@ -846,47 +870,51 @@ class _Runner:
                 self.stop()
                 err_msg, _ = julia_error(stderr, self._runner_script)
                 detail = err_msg or f"exit code {returncode}"
-                raise _RunnerStartupError(f"Julia runner failed to start: {detail}")
+                raise RunnerStartupError(f"Julia runner failed to start: {detail}")
             if time.monotonic() >= deadline:
                 self.stop()
-                raise _RunnerStartupError(f"Julia runner timed out starting after {limit:g} s")
+                raise RunnerStartupError(f"Julia runner timed out starting after {limit:g} s")
             time.sleep(min(RESULT_POLL_SECONDS, max(0.0, deadline - time.monotonic())))
 
     def execute_task(self, theme: str, directory: Path, script: Path, timeout: float) -> _TaskOutcome:
         """Send one script evaluation to the runner and wait up to `timeout` seconds for its result line."""
-        self._ensure_started(timeout)
         self._next_id += 1
         task_id = self._next_id
         dir_hex = str(directory.resolve()).encode("utf-8").hex()
         script_hex = str(script.resolve()).encode("utf-8").hex()
         request = f"{task_id}\t{theme}\t{dir_hex}\t{script_hex}\n".encode("utf-8")
 
-        assert self._process is not None and self._process.stdin is not None
-        try:
-            self._process.stdin.write(request)
-            self._process.stdin.flush()
-        except OSError:
-            if self._tasks_in_generation > 0:
-                self.stop()
-                self._ensure_started(timeout)
-                assert self._process is not None and self._process.stdin is not None
+        wrote = False
+        last_stderr = ""
+        for _ in range(2):
+            self._ensure_started(timeout)
+            assert self._process is not None and self._process.stdin is not None
+            try:
                 self._process.stdin.write(request)
                 self._process.stdin.flush()
-            else:
-                stderr = (
+                wrote = True
+                break
+            except OSError:
+                can_retry = self._tasks_in_generation > 0
+                last_stderr = (
                     self._stderr_path.read_text(encoding="utf-8", errors="replace")
                     if self._stderr_path is not None and self._stderr_path.is_file()
                     else ""
                 )
                 self.stop()
-                err_msg, err_line = julia_error(stderr, script)
-                return _TaskOutcome(
-                    has_result=False,
-                    ok=False,
-                    error=err_msg or "runner closed stdin before accepting the task",
-                    line=err_line,
-                    seconds=0.0,
-                )
+                if not can_retry:
+                    break
+        if not wrote:
+            err_msg, err_line = julia_error(last_stderr, script)
+            return _TaskOutcome(
+                has_result=False,
+                ok=False,
+                error=err_msg or "runner closed stdin before accepting the task",
+                line=err_line,
+                seconds=0.0,
+            )
+
+        assert self._process is not None
 
         self._tasks_in_generation += 1
         proc = self._process
@@ -1164,7 +1192,7 @@ def _run(
     root = Path(tempfile.mkdtemp(prefix="anyplot-julia-smoke-")) if keep is None else keep.resolve()
     root.mkdir(parents=True, exist_ok=True)
     try:
-        with _Runner(resolved_julia, resolved_project, root) as runner:
+        with Runner(resolved_julia, resolved_project, root) as runner:
             sample = _probe(smoke.source, record, library, runner, root / "00-sample", timeout)
             smoke.sample = sample.as_dict()
             if sample.df is None:
@@ -1189,14 +1217,14 @@ def _run(
                 _result(item, [t for t in tasks if t.perturbation is item], smoke.source) for item in items
             ]
             smoke.status, smoke.why = ("fail", "perturbation_failed") if smoke.failed else ("pass", "-")
-    except _RunnerStartupError as exc:
+    except RunnerStartupError as exc:
         smoke.status, smoke.why, smoke.error = "skipped", "runner_error", str(exc)
     finally:
         if keep is None:
             shutil.rmtree(root, ignore_errors=True)
 
 
-def _probe(source: str, record: Record, library: str, runner: _Runner, directory: Path, timeout: float) -> _Sample:
+def _probe(source: str, record: Record, library: str, runner: Runner, directory: Path, timeout: float) -> _Sample:
     """Run the head and `# Data` block in `runner` as the first task and read `df` and its types back."""
     assert record.block is not None
     plot_line = record.block[1]
@@ -1232,7 +1260,7 @@ def _execute_task(
     task: _Task,
     source: str,
     library: str,
-    runner: _Runner,
+    runner: Runner,
     sample_with_time: Mapping[str, bool],
     root: Path,
     timeout: float,
@@ -1306,14 +1334,18 @@ class _Side:
 
     @property
     def ok(self) -> bool:
-        return bool(self.renders) and all(render["status"] == "ok" for render in self.renders.values())
+        return (
+            self.error is None
+            and bool(self.renders)
+            and all(render["status"] == "ok" for render in self.renders.values())
+        )
 
     def as_dict(self) -> dict[str, object]:
         return {"code_sha256": self.code_sha256, "renders": self.renders, "error": self.error, "line": self.line}
 
 
 def _render_side(
-    path: Path, library: str, themes: Sequence[str], runner: _Runner, root: Path, out: Path, timeout: float
+    path: Path, library: str, themes: Sequence[str], runner: Runner, root: Path, out: Path, timeout: float
 ) -> _Side:
     """Render `path` unchanged once per theme in `runner` and copy each raw PNG to `out/plot-{theme}.png`."""
     side = _Side()
@@ -1355,8 +1387,14 @@ def _render_side(
             side.renders[theme] = {"status": status, "size": size, "seconds": seconds, "peak_mb": outcome.peak_mb}
             if error is not None and side.error is None:
                 side.error, side.line = f"{theme}: {error}", line
-    except _RunnerStartupError as exc:
-        side.error = str(exc)
+    except RunnerStartupError as exc:
+        for theme in themes:
+            if theme not in side.renders:
+                side.renders[theme] = {"status": "fail", "size": None, "seconds": 0.0, "peak_mb": None}
+                if side.error is None:
+                    side.error = f"{theme}: {exc}"
+        if side.error is None:
+            side.error = str(exc)
     return side
 
 
@@ -1408,11 +1446,11 @@ def pair(
         shutil.rmtree(out_dir / side, ignore_errors=True)
     root = Path(tempfile.mkdtemp(prefix="anyplot-julia-pair-"))
     try:
-        with _Runner(resolved_julia, resolved_project, root / "new-runner") as new_runner:
+        with Runner(resolved_julia, resolved_project, root / "new-runner") as new_runner:
             new = _render_side(
                 new_path, resolved_library, resolved_themes, new_runner, root / "new", out_dir / "new", timeout
             )
-        with _Runner(resolved_julia, resolved_project, root / "prev-runner") as prev_runner:
+        with Runner(resolved_julia, resolved_project, root / "prev-runner") as prev_runner:
             prev = _render_side(
                 prev_path, resolved_library, resolved_themes, prev_runner, root / "prev", out_dir / "prev", timeout
             )
