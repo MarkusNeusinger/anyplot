@@ -281,7 +281,7 @@ def _session_entries(session: int, proc: Path = _PROC) -> list[Path]:
     return entries
 
 
-def _kill_group(pid: int) -> None:
+def kill_group(pid: int) -> None:
     """Kill the execution's process group, then any process of its session that left the group."""
     try:
         os.killpg(pid, signal.SIGKILL)
@@ -292,6 +292,9 @@ def _kill_group(pid: int) -> None:
             os.kill(int(entry.name), signal.SIGKILL)
         except ProcessLookupError, PermissionError:
             pass
+
+
+_kill_group = kill_group
 
 
 def session_memory_mb(session: int, proc: Path = _PROC) -> int | None:
