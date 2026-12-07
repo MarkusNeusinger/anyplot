@@ -1,7 +1,7 @@
 #' anyplot.ai
 #' column-stratigraphic: Stratigraphic Column with Lithology Patterns
 #' Library: ggplot2 4.0.3 | R 4.6.1
-#' Quality: 86/100 | Updated: 2026-12-07
+#' Quality: 85/100 | Updated: 2026-12-07
 
 library(ggplot2)
 library(dplyr)
@@ -39,8 +39,8 @@ df <- tibble::tibble(
   !!BOTTOM    := c(26,  54,  86,  112, 150, 176, 214, 250),
   !!LITHOLOGY := c("Sandstone", "Shale", "Limestone", "Siltstone",
                    "Sandstone", "Conglomerate", "Shale", "Limestone"),
-  !!FORMATION := c("Belly River Fm", "Wapiabi Fm", "Greenhorn Fm", "Joli Fou Fm",
-                   "Viking Fm", "Cadomin Fm", "Nikanassin Fm", "Fernie Fm"),
+  !!FORMATION := c("Belly River Fm", "Wapiabi Fm", "Greenhorn Fm", "Viking Fm",
+                   "Joli Fou Fm", "Cadomin Fm", "Nikanassin Fm", "Fernie Fm"),
   !!AGE       := c("Campanian", "Santonian", "Cenomanian", "Albian",
                    "Albian", "Aptian", "Tithonian", "Toarcian")
 )
@@ -69,7 +69,7 @@ for (i in seq_len(nrow(layers))) {
     t <- layers[[TOP]][i]; b <- layers[[BOTTOM]][i]
     pat <- layer_pattern[i]
 
-    if (pat == "brick") {
+    switch(pat, brick = {
         # Brick: full-width courses with staggered vertical joints.
         courses <- fit_seq(t + 7, b - 3, 9)
         seg_rows[[length(seg_rows) + 1]] <-
@@ -79,12 +79,12 @@ for (i in seq_len(nrow(layers))) {
             seg_rows[[length(seg_rows) + 1]] <-
                 tibble(x = xv, xend = xv, y = courses[j], yend = courses[j + 1])
         }
-    } else if (pat == "laminae") {
+    }, laminae = {
         # Continuous, closely spaced horizontal laminae.
         lines_y <- fit_seq(t + 4, b - 3, 4.5)
         seg_rows[[length(seg_rows) + 1]] <-
             tibble(x = 0.05, xend = 0.95, y = lines_y, yend = lines_y)
-    } else if (pat == "dash") {
+    }, dash = {
         # Broken (dashed) horizontal lines, staggered between rows.
         rows <- fit_seq(t + 4, b - 3, 5)
         for (j in seq_along(rows)) {
@@ -93,7 +93,7 @@ for (i in seq_len(nrow(layers))) {
             seg_rows[[length(seg_rows) + 1]] <-
                 tibble(x = xs, xend = xs + 0.14, y = rows[j], yend = rows[j])
         }
-    } else if (pat == "stipple") {
+    }, stipple = {
         # Stipple: regular dot grid, offset on alternate rows.
         rows <- fit_seq(t + 4, b - 3, 5.5)
         for (j in seq_along(rows)) {
@@ -101,7 +101,7 @@ for (i in seq_len(nrow(layers))) {
             xs <- seq(0.1 + xo, 0.93, by = 0.13)
             dot_rows[[length(dot_rows) + 1]] <- tibble(x = xs, y = rep(rows[j], length(xs)))
         }
-    } else if (pat == "clast" && b - t > 8) {
+    }, clast = if (b - t > 8) {
         # Scattered clasts as open circles of varying size.
         n <- max(8L, round((b - t) * 0.7))
         clast_rows[[length(clast_rows) + 1]] <- tibble(
@@ -109,7 +109,7 @@ for (i in seq_len(nrow(layers))) {
             y = runif(n, t + 4, b - 4),
             r = runif(n, 2.0, 5.5)
         )
-    }
+    })
 }
 seg_df   <- bind_rows(seg_rows)
 dot_df   <- bind_rows(dot_rows)
