@@ -1,12 +1,10 @@
 #' anyplot.ai
 #' genome-track-multi: Genome Track Viewer
 #' Library: ggplot2 4.0.3 | R 4.6.1
-#' Quality: 82/100 | Updated: 2026-12-02
+#' Quality: 85/100 | Updated: 2026-12-07
 
 library(ggplot2)
 library(ragg)
-
-set.seed(42)
 
 # Theme tokens (Imprint palette — theme-adaptive chrome)
 THEME       <- Sys.getenv("ANYPLOT_THEME", "light")
@@ -28,120 +26,166 @@ IMPRINT_PALETTE <- c(
   "#99B314"   # 8 lime
 )
 
-# Genomic region: chr12: 1,000,000 – 1,100,000 (100 kb window)
-CHR          <- "chr12"
-REGION_START <- 1000000L
-REGION_END   <- 1100000L
-TRACK_LEVELS <- c("Genes", "Coverage", "Variants", "Regulatory")
-
-# --- Genes track data -------------------------------------------------------
-# Two genes: RAPH1 (+ strand, 3 exons) and KRAS2 (− strand, 2 exons)
-exons_df <- data.frame(
-  xmin  = c(1010000, 1025000, 1045000, 1070000, 1082000),
-  xmax  = c(1018000, 1035000, 1060000, 1078000, 1095000),
-  ymin  = 0.15,
-  ymax  = 0.65,
-  gene  = c("RAPH1 (+)", "RAPH1 (+)", "RAPH1 (+)", "KRAS2 (−)", "KRAS2 (−)"),
-  track = factor("Genes", levels = TRACK_LEVELS),
-  stringsAsFactors = FALSE
+# Constants
+# Semantic colours by feature type; any other category takes the next palette entry
+FEATURE_COLORS <- c(
+  Promoter = IMPRINT_PALETTE[5], Enhancer = IMPRINT_PALETTE[6],
+  SNP = IMPRINT_PALETTE[4], Indel = IMPRINT_PALETTE[7]
 )
 
-gene_bodies <- data.frame(
-  x     = c(1010000, 1070000),
-  xend  = c(1060000, 1095000),
-  y     = 0.4,
-  yend  = 0.4,
-  track = factor("Genes", levels = TRACK_LEVELS)
+# Columns: set these to your table's column names
+CHROMOSOME   <- "Chromosome"    # role: chromosome
+START        <- "Start (bp)"    # role: start
+END          <- "End (bp)"      # role: end
+TRACK        <- "Track"         # role: track
+FEATURE_TYPE <- "Feature type"  # role: feature_type
+VALUE        <- "Value"         # role: value
+STRAND       <- "Strand"        # role: strand
+LABEL        <- "Label"         # role: label
+
+# Data: replace this block with your own table, for example df <- read.csv("features.csv", check.names = FALSE)
+set.seed(42)
+exons <- tibble::tibble(
+  !!CHROMOSOME   := "chr12",
+  !!START        := c(1010000, 1025000, 1045000, 1070000, 1082000),
+  !!END          := c(1018000, 1035000, 1060000, 1078000, 1095000),
+  !!TRACK        := "Genes",
+  !!FEATURE_TYPE := "exon",
+  !!VALUE        := NA_real_,
+  !!STRAND       := c("+", "+", "+", "-", "-"),
+  !!LABEL        := c("ANYP1", "ANYP1", "ANYP1", "ANYP2", "ANYP2")
 )
 
-gene_labels <- data.frame(
-  x     = c(1034000, 1082500),
-  y     = 0.88,
-  label = c("RAPH1", "KRAS2"),
-  track = factor("Genes", levels = TRACK_LEVELS),
-  stringsAsFactors = FALSE
+# Coverage: a slow wave plus elevated depth over every exon (transcribed segments)
+cov_start  <- seq(1000000, 1099500, by = 500)
+wave       <- 80 + 35 * sin((cov_start - min(cov_start)) / (max(cov_start) - min(cov_start)) * pi * 2.5)
+exon_boost <- numeric(length(cov_start))
+for (i in seq_len(nrow(exons))) {
+  inside <- cov_start >= exons[[START]][i] & cov_start <= exons[[END]][i]
+  exon_boost[inside] <- rnorm(sum(inside), mean = 90, sd = 20)
+}
+coverage <- tibble::tibble(
+  !!CHROMOSOME   := "chr12",
+  !!START        := cov_start,
+  !!END          := cov_start + 500,
+  !!TRACK        := "Coverage",
+  !!FEATURE_TYPE := "read depth",
+  !!VALUE        := pmax(3, wave + exon_boost + rnorm(length(cov_start), 0, 8)),
+  !!STRAND       := NA_character_,
+  !!LABEL        := NA_character_
 )
 
-# Strand chevrons: one per intron (or two in a long one), pointing along the strand
-chev_x      <- c(1021500, 1038500, 1042000, 1080000)
-chev_strand <- c(1, 1, 1, -1)
-chev_arm    <- 1100
-chev_h      <- 0.13
+variant_pos <- c(1013000, 1016500, 1028000, 1031500, 1039000,
+                 1052000, 1057500, 1071000, 1084500, 1089000, 1093000)
+variants <- tibble::tibble(
+  !!CHROMOSOME   := "chr12",
+  !!START        := variant_pos,
+  !!END          := variant_pos,
+  !!TRACK        := "Variants",
+  !!FEATURE_TYPE := c("SNP", "SNP", "Indel", "SNP", "SNP",
+                      "SNP", "Indel", "SNP", "SNP", "SNP", "Indel"),
+  !!VALUE        := c(55, 90, 40, 75, 30, 88, 62, 46, 95, 72, 50),
+  !!STRAND       := NA_character_,
+  !!LABEL        := NA_character_
+)
+
+regulatory <- tibble::tibble(
+  !!CHROMOSOME   := "chr12",
+  !!START        := c(1006000, 1022000, 1067000),
+  !!END          := c(1011000, 1027000, 1072500),
+  !!TRACK        := "Regulatory",
+  !!FEATURE_TYPE := c("Promoter", "Enhancer", "Promoter"),
+  !!VALUE        := NA_real_,
+  !!STRAND       := NA_character_,
+  !!LABEL        := NA_character_
+)
+
+df <- rbind(exons, coverage, variants, regulatory)
+
+# Plot: reads only df and the constants above
+df[[TRACK]] <- factor(df[[TRACK]], levels = unique(df[[TRACK]]))
+df$track    <- df[[TRACK]]  # facet variable shared by every layer's data
+region      <- c(min(df[[START]]), max(df[[END]]))
+span        <- diff(region)
+
+# Tracks are told apart by what their rows carry, not by name: genes have a strand,
+# coverage and variants have a value (coverage spans intervals, a variant is one position),
+# regulatory elements have neither
+has_strand  <- !is.na(df[[STRAND]])
+has_value   <- !is.na(df[[VALUE]])
+genes_df    <- df[has_strand, ]
+coverage_df <- df[has_value & df[[END]] > df[[START]], ]
+variants_df <- df[has_value & df[[END]] == df[[START]], ]
+reg_df      <- df[!has_strand & !has_value, ]
+
+# Genes: legend name per gene with its strand, one intron per gap between exons
+genes_df$gene <- paste0(genes_df[[LABEL]], " (", genes_df[[STRAND]], ")")
+genes_df$gene <- factor(genes_df$gene, levels = unique(genes_df$gene))
+introns <- do.call(rbind, lapply(split(genes_df, genes_df[[LABEL]]), function(g) {
+  g <- g[order(g[[START]]), ]
+  data.frame(
+    x      = head(g[[END]], -1),
+    xend   = tail(g[[START]], -1),
+    strand = ifelse(g[[STRAND]][1] == "+", 1, -1),
+    track  = g[[TRACK]][1]
+  )
+}))
+gene_labels <- do.call(rbind, lapply(split(genes_df, genes_df[[LABEL]]), function(g) {
+  data.frame(x = (min(g[[START]]) + max(g[[END]])) / 2, label = g[[LABEL]][1], track = g[[TRACK]][1])
+}))
+
+# Strand chevron in each intron: two short arms meeting at the intron midpoint
+chev_x  <- (introns$x + introns$xend) / 2
+chev_arm <- 0.011 * span
 chevrons <- data.frame(
-  x     = rep(chev_x - chev_strand * chev_arm, 2),
+  x     = rep(chev_x - introns$strand * chev_arm, 2),
   xend  = rep(chev_x, 2),
-  y     = 0.4 + rep(c(chev_h, -chev_h), each = length(chev_x)),
-  yend  = 0.4,
-  track = factor("Genes", levels = TRACK_LEVELS)
+  y     = 0.4 + rep(c(0.13, -0.13), each = length(chev_x)),
+  yend  = rep(0.4, 2 * length(chev_x)),
+  track = rep(introns$track, 2)
 )
 
-# --- Coverage track data ----------------------------------------------------
-cov_pos  <- seq(REGION_START, REGION_END, by = 500)
-n_cov    <- length(cov_pos)
-base_cov <- 80 + 35 * sin((cov_pos - REGION_START) /
-                           (REGION_END - REGION_START) * pi * 2.5)
-
-# Elevated depth over exonic regions (transcribed segments)
-exon_boost <- numeric(n_cov)
-exon_coords <- list(
-  c(1010000, 1018000), c(1025000, 1035000), c(1045000, 1060000),
-  c(1070000, 1078000), c(1082000, 1095000)
+reg_labels <- data.frame(
+  x     = (reg_df[[START]] + reg_df[[END]]) / 2,
+  label = reg_df[[FEATURE_TYPE]],
+  track = reg_df[[TRACK]]
 )
-for (coords in exon_coords) {
-  idx <- cov_pos >= coords[1] & cov_pos <= coords[2]
-  exon_boost[idx] <- exon_boost[idx] + rnorm(sum(idx), mean = 90, sd = 20)
+
+# Range anchors: every panel spans the same region; a track with values gets headroom
+# above its tallest mark, the layout tracks (genes, regulatory) a 0 to 1.05 band
+track_levels <- levels(df[[TRACK]])
+track_top <- vapply(track_levels, function(t) {
+  v <- df[[VALUE]][df[[TRACK]] == t]
+  if (all(is.na(v))) 1.05 else max(v, na.rm = TRUE) * 1.12
+}, numeric(1))
+x_anchor <- data.frame(
+  position = rep(region, times = length(track_levels)),
+  y_dummy  = as.vector(rbind(0, track_top)),
+  track    = factor(rep(track_levels, each = 2), levels = track_levels)
+)
+
+# Colours: genes take palette entries in order, feature types their semantic colour
+fill_levels <- c(levels(genes_df$gene), unique(reg_df[[FEATURE_TYPE]]))
+fill_cols   <- setNames(IMPRINT_PALETTE[seq_along(fill_levels)], fill_levels)
+known       <- intersect(names(FEATURE_COLORS), fill_levels)
+fill_cols[known] <- FEATURE_COLORS[known]
+variant_levels <- unique(variants_df[[FEATURE_TYPE]])
+variant_cols   <- setNames(IMPRINT_PALETTE[seq_along(variant_levels) + 3], variant_levels)
+known          <- intersect(names(FEATURE_COLORS), variant_levels)
+variant_cols[known] <- FEATURE_COLORS[known]
+
+# Value ticks only on tracks that carry a quantity (their range is far above the 0-1 layout band)
+value_breaks <- function(lim) {
+  if (lim[2] > 2) pretty(c(0, lim[2]), n = 3) else numeric(0)
 }
 
-coverage_df <- data.frame(
-  position = cov_pos,
-  depth    = pmax(3, base_cov + exon_boost + rnorm(n_cov, 0, 8)),
-  track    = factor("Coverage", levels = TRACK_LEVELS)
-)
-
-# --- Variants track data ----------------------------------------------------
-variants_df <- data.frame(
-  position = c(1013000, 1016500, 1028000, 1031500, 1039000,
-               1052000, 1057500, 1071000, 1084500, 1089000, 1093000),
-  quality  = c(55, 90, 40, 75, 30, 88, 62, 46, 95, 72, 50),
-  type     = c("SNP", "SNP", "Indel", "SNP", "SNP",
-               "SNP", "Indel", "SNP", "SNP", "SNP", "Indel"),
-  track    = factor("Variants", levels = TRACK_LEVELS),
-  stringsAsFactors = FALSE
-)
-
-# --- Regulatory track data --------------------------------------------------
-reg_df <- data.frame(
-  xmin         = c(1006000, 1022000, 1067000),
-  xmax         = c(1011000, 1027000, 1072500),
-  ymin         = 0.35,
-  ymax         = 0.95,
-  element_type = c("Promoter", "Enhancer", "Promoter"),
-  track        = factor("Regulatory", levels = TRACK_LEVELS),
-  stringsAsFactors = FALSE
-)
-reg_labels <- data.frame(
-  x     = (reg_df$xmin + reg_df$xmax) / 2,
-  y     = 0.15,
-  label = reg_df$element_type,
-  track = reg_df$track,
-  stringsAsFactors = FALSE
-)
-
-# x-range anchors ensure all 4 facets share the same genomic coordinate range
-x_anchor <- data.frame(
-  position = rep(c(REGION_START, REGION_END), 4),
-  y_dummy  = rep(c(1.05, 0, 0, 0), each = 2),  # headroom above the gene labels
-  track    = factor(rep(TRACK_LEVELS, each = 2), levels = TRACK_LEVELS)
-)
-
-# --- Plot -------------------------------------------------------------------
 p <- ggplot() +
   geom_blank(data = x_anchor, aes(x = position, y = y_dummy)) +
 
-  # Genes: intron connector lines, then exon rectangles, then gene name labels
+  # Genes: intron lines, strand chevrons, exon rectangles, gene names
   geom_segment(
-    data = gene_bodies,
-    aes(x = x, xend = xend, y = y, yend = yend),
+    data = introns,
+    aes(x = x, xend = xend, y = 0.4, yend = 0.4),
     color = INK_SOFT, linewidth = 0.5
   ) +
   geom_segment(
@@ -150,77 +194,64 @@ p <- ggplot() +
     color = INK, linewidth = 0.5
   ) +
   geom_rect(
-    data = exons_df,
-    aes(xmin = xmin, xmax = xmax, ymin = ymin, ymax = ymax, fill = gene),
+    data = genes_df,
+    aes(xmin = .data[[START]], xmax = .data[[END]], ymin = 0.15, ymax = 0.65, fill = gene),
     color = NA
   ) +
   geom_text(
     data  = gene_labels,
-    aes(x = x, y = y, label = label),
+    aes(x = x, y = 0.88, label = label),
     color = INK, size = 3.0, fontface = "italic"
   ) +
 
-  # Coverage: filled area chart of read depth
+  # Coverage: filled area of read depth from zero
   geom_area(
     data      = coverage_df,
-    aes(x = position, y = depth),
+    aes(x = .data[[START]], y = .data[[VALUE]]),
     fill      = IMPRINT_PALETTE[3],
     alpha     = 0.65,
     color     = IMPRINT_PALETTE[3],
     linewidth = 0.25
   ) +
 
-  # Variants: lollipop chart (stem + head) coloured by variant type
+  # Variants: lollipops (stem + head) from the baseline, coloured by variant type
   geom_segment(
     data      = variants_df,
-    aes(x = position, xend = position, y = 0, yend = quality, color = type),
+    aes(x = .data[[START]], xend = .data[[START]], y = 0, yend = .data[[VALUE]],
+        color = .data[[FEATURE_TYPE]]),
     linewidth = 0.7
   ) +
   geom_point(
     data = variants_df,
-    aes(x = position, y = quality, color = type),
+    aes(x = .data[[START]], y = .data[[VALUE]], color = .data[[FEATURE_TYPE]]),
     size = 2.8
   ) +
 
-  # Regulatory elements: coloured rectangles with label text
+  # Regulatory elements: coloured boxes spanning each element, labelled below
   geom_rect(
     data  = reg_df,
-    aes(xmin = xmin, xmax = xmax, ymin = ymin, ymax = ymax, fill = element_type),
+    aes(xmin = .data[[START]], xmax = .data[[END]], ymin = 0.35, ymax = 0.95,
+        fill = .data[[FEATURE_TYPE]]),
     alpha = 0.85, color = NA
   ) +
   geom_text(
     data  = reg_labels,
-    aes(x = x, y = y, label = label),
+    aes(x = x, y = 0.15, label = label),
     color = INK, size = 2.9, fontface = "bold"
   ) +
 
   facet_grid(track ~ ., scales = "free_y", space = "fixed", switch = "y") +
 
   scale_x_continuous(
-    name   = paste(CHR, "position (Mb)"),
+    name   = paste(df[[CHROMOSOME]][1], "position (Mb)"),
     labels = function(x) sprintf("%.3f", x / 1e6),
     expand = c(0.02, 0)
   ) +
-  scale_y_continuous(name = NULL, breaks = NULL) +
+  scale_y_continuous(name = NULL, breaks = value_breaks) +
 
-  # Imprint fill scale: gene strands + regulatory element types
-  scale_fill_manual(
-    name   = NULL,
-    values = c(
-      "RAPH1 (+)"    = IMPRINT_PALETTE[1],
-      "KRAS2 (−)" = IMPRINT_PALETTE[2],
-      "Promoter"     = IMPRINT_PALETTE[5],
-      "Enhancer"     = IMPRINT_PALETTE[6]
-    )
-  ) +
-  # Imprint color scale: variant types
-  scale_color_manual(
-    name   = "Variant",
-    values = c(
-      "SNP"   = IMPRINT_PALETTE[4],
-      "Indel" = IMPRINT_PALETTE[7]
-    )
-  ) +
+  scale_fill_manual(name = NULL, values = fill_cols) +
+  scale_color_manual(name = "Variant", values = variant_cols) +
+  guides(fill = guide_legend(order = 1), colour = guide_legend(order = 2)) +
 
   labs(title = "genome-track-multi · r · ggplot2 · anyplot.ai") +
 
@@ -236,7 +267,7 @@ p <- ggplot() +
     axis.title.x       = element_text(color = INK, size = 10,
                                       margin = margin(t = 6)),
     axis.text.x        = element_text(color = INK_SOFT, size = 8),
-    axis.text.y        = element_blank(),
+    axis.text.y        = element_text(color = INK_SOFT, size = 7),
     axis.ticks.y       = element_blank(),
     plot.title         = element_text(color = INK, size = 12, face = "plain",
                                       margin = margin(b = 10)),
@@ -255,7 +286,7 @@ p <- ggplot() +
     plot.margin        = margin(12, 12, 8, 8)
   )
 
-# --- Save -------------------------------------------------------------------
+# Save
 ggsave(
   filename = sprintf("plot-%s.png", THEME),
   plot     = p,
