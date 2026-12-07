@@ -199,9 +199,7 @@ p <- ggplot() +
             color = INK, size = 12, hjust = 0.5,
             margin = margin(b = 8)
         ),
-        legend.background = element_rect(
-            fill = ELEVATED_BG, color = INK_MUTED, linewidth = 0.25
-        ),
+        legend.background = element_rect(fill = ELEVATED_BG, color = NA),
         legend.text       = element_text(color = INK_SOFT, size = 8),
         legend.key.size        = unit(1.2, "lines"),
         legend.position        = "inside",
