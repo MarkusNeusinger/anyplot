@@ -1021,3 +1021,109 @@ class TestCliAndFileApi:
         assert record["status"] == "pass"
 
         assert main(["report", str(tmp_path / "no-such-plots")]) == 2
+
+
+class TestBlockEndsAndDefinitions:
+    @pytest.mark.parametrize(
+        "last",
+        [
+            "sort!(df, QUARTER)",
+            "transform!(df, SALES => ByRow(x -> x * 2) => SALES)",
+            "select!(df, QUARTER, PRODUCT_LINE, SALES)",
+            "df[!, SALES] .= df[!, SALES] .* 1.0",
+            "df[!, SALES] .*= 1.0",
+        ],
+    )
+    def test_block_ending_in_an_in_place_change_of_df_binds_df(self, last: str) -> None:
+        """Python's `_binds_df` accepts an in-place call on df; the Julia forms are `!` calls and broadcast stores."""
+        block = BLOCK.replace("\n# Plot:", f"\n{last}\n\n# Plot:")
+        record = check_jl(jl_source(block=block))
+        assert record.status == "pass", record.findings
+
+    @pytest.mark.parametrize("last", ["sort!(other, QUARTER)", "sort(df, QUARTER)", "push!(rows, 1)"])
+    def test_a_call_on_another_value_or_a_copy_of_df_does_not_bind_df(self, last: str) -> None:
+        block = BLOCK.replace("\n# Plot:", f"\n{last}\n\n# Plot:")
+        record = check_jl(jl_source(block=block))
+        assert any("not a statement that binds df" in f.observed for f in by_class(record, "layout"))
+
+    @pytest.mark.parametrize(
+        "definition",
+        [
+            "density(v) = v ./ sum(v)\n",
+            "function volume(r)\n    return 4 / 3 * pi * r^3\nend\n",
+            "function volume(r)::Float64\n    return 4 / 3 * pi * r^3\nend\n",
+            "density(v) = v ./ sum(v)\nweights = density([1.0, 2.0])\n",
+        ],
+    )
+    def test_a_definition_in_the_block_named_like_a_makie_call_calls_nothing(self, definition: str) -> None:
+        block = BLOCK.replace("df = DataFrame(", definition + "df = DataFrame(", 1)
+        record = check_jl(jl_source(block=block))
+        assert not by_class(record, "layout"), record.findings
+
+    def test_a_head_function_named_like_a_makie_call_shadows_it_in_the_block(self) -> None:
+        head = HEAD + "density(v) = v ./ sum(v)\n"
+        block = BLOCK.replace("df = DataFrame(", "weights = density([1.0, 2.0])\ndf = DataFrame(", 1)
+        record = check_jl(jl_source(head=head, block=block))
+        assert not by_class(record, "layout"), record.findings
+
+    @pytest.mark.parametrize(
+        "call",
+        ["shape = GeometryBasics.mesh(Sphere(Point3f(0), 1.0f0))\n", "LinearAlgebra.rotate!(xs, ys, 0.6, 0.8)\n"],
+    )
+    def test_a_qualified_call_outside_makie_with_a_makie_base_name_passes_layout(self, call: str) -> None:
+        block = BLOCK.replace("df = DataFrame(", call + "df = DataFrame(", 1)
+        record = check_jl(jl_source(block=block))
+        assert not by_class(record, "layout"), record.findings
+
+    @pytest.mark.parametrize("call", ["Makie.lines!(ax, [1, 2], [3, 4])\n", 'CairoMakie.save("x.png", fig)\n'])
+    def test_a_qualified_makie_call_inside_the_block_still_fails_layout(self, call: str) -> None:
+        block = BLOCK.replace("df = DataFrame(", call + "df = DataFrame(", 1)
+        record = check_jl(jl_source(block=block))
+        assert any("inside the Data block" in f.observed for f in by_class(record, "layout"))
+
+    def test_a_colour_vector_defined_inside_the_block_is_data_not_a_theme_token(self) -> None:
+        """Python reads theme tokens from the head only; a swatch column is data."""
+        block = BLOCK.replace(
+            "df = DataFrame(\n",
+            'swatches = ["#AA0000", "#0000AA", "#00AA00"]\ndf = DataFrame(\n    "Swatch" => repeat(swatches, 4),\n',
+            1,
+        )
+        record = check_jl(jl_source(block=block))
+        assert not by_class(record, "layout"), record.findings
+
+
+class TestOpenPaletteRangesAndExemptions:
+    @pytest.mark.parametrize(
+        "extra",
+        ["cols = IMPRINT_PALETTE[2:end]\n", "cols = IMPRINT_PALETTE[1:end]\n", "cols = IMPRINT_PALETTE[begin:end]\n"],
+    )
+    def test_a_palette_range_that_stops_at_end_passes(self, extra: str) -> None:
+        """Python passes `IMPRINT[1:]` and R `IMPRINT_PALETTE[-1]`: a range open at the end is not sized to the data."""
+        record = check_jl(jl_source(extra=extra))
+        assert not by_class(record, "palette"), record.findings
+
+    def test_a_palette_range_from_begin_to_a_literal_still_fails(self) -> None:
+        record = check_jl(jl_source(extra="cols = IMPRINT_PALETTE[begin:3]\n"))
+        assert any("slices the palette" in f.observed for f in by_class(record, "palette"))
+
+    def test_a_struct_field_named_like_a_block_variable_is_no_read(self) -> None:
+        block = BLOCK.replace("df = DataFrame(", "width = 0.8\ndf = DataFrame(", 1)
+        record = check_jl(jl_source(extra="struct Seg\n    width::Float64\n    n\nend\n", block=block))
+        assert not by_class(record, "interface"), record.findings
+
+    def test_a_struct_field_type_from_the_block_is_still_a_read(self) -> None:
+        block = BLOCK.replace("df = DataFrame(", "const Num = Float64\ndf = DataFrame(", 1)
+        record = check_jl(jl_source(extra="struct Seg\n    width::Num\nend\n", block=block))
+        assert any("`Num`" in f.observed for f in by_class(record, "interface"))
+
+    def test_a_string_inside_the_save_call_is_never_a_column_literal(self) -> None:
+        head = HEAD + 'const FILE = "chart.svg"  # role: extra\n'
+        record = check_jl(jl_source(extra='save("chart.svg", fig)\n', head=head))
+        assert not by_class(record, "column-literal"), record.findings
+
+    def test_a_style_keyword_value_equal_to_a_column_name_is_no_column_literal(self) -> None:
+        head = HEAD + 'const WEIGHT = "bold"  # role: extra\n'
+        styled = check_jl(jl_source(extra='text!(ax, 1, 1; text = "n", font = "bold")\n', head=head))
+        assert not by_class(styled, "column-literal"), styled.findings
+        typed = check_jl(jl_source(extra='text!(ax, 1, 1; text = "bold")\n', head=head))
+        assert by_class(typed, "column-literal")

@@ -9,11 +9,14 @@ The convention (`prompts/adaptable-code.md`, `prompts/library/makie.md`) expects
 
 1. Layout (`layout`): exactly one block between column-0 `# Data` and `# Plot` strict markers
    (`core.adaptability.DATA_MARKER`, `PLOT_MARKER`), closing at the first `# Plot` after
-   `# Data`, ending in a top-level statement binding `df` (skipped for the `generated` shape),
+   `# Data`, ending in a top-level statement that binds `df` (`df = ...`, a store into `df`, or
+   an in-place call on it such as `sort!(df, QUARTER)`; skipped for the `generated` shape),
    with no Makie figure, layout, plotting or save call inside the block or run at the top level
    above it (function bodies and the theme setup calls `set_theme!` and `update_theme!` above
-   the block excepted), and no theme token (`THEME`, a name derived from it, or a head name
-   holding a colour) read inside the block; files with syntax problems also fail here.
+   the block excepted; a qualified call counts only under a Makie module, and a function the
+   file defines itself shadows Makie's name), and no theme token (`THEME`, a name derived from
+   it, or a head name holding a colour) read inside the block; files with syntax problems also
+   fail here.
 2. Columns (`columns`): for `table` and `network` specs, every required non-computed
    column-valued role has one string constant (a vector of strings for variadic roles) above
    `# Data`, `const` or plain, with `# role: <role>`; no `# role:` comment names an unknown or
@@ -22,13 +25,16 @@ The convention (`prompts/adaptable-code.md`, `prompts/library/makie.md`) expects
    Data block binds other than `df` (and `nodes` for `network`) is read before every path
    rebinds it, including functions defined in the block. Bodies of top-level `for`, `while`,
    `let`, `try`, `do` blocks, comprehensions, generators and functions are local scopes and do
-   not leak unless declared `global`. Keyword names, named-tuple field names and property names
-   after `.` are not variable reads.
+   not leak unless declared `global`. Keyword names, named-tuple field names, struct field names
+   and property names after `.` are not variable reads. A function's body is checked against the
+   bindings where the function is defined, not where it is called: a known limit, because a
+   global that the plot code rebinds between the definition and the call still counts as a read.
 4. Literals below `# Plot`:
    - `column-literal`: a column name of the sample written below `# Plot` instead of its
      constant—a string or Symbol in a column position (`df[!, "Quarter"]`, `df[!, :Quarter]`,
-     DataFrames column selectors), a property (`df.Quarter`, `row.Quarter`), or a typed string
-     equal to a column name in a title or label (`xlabel = "Quarter"`, `Legend(..., "Quarter")`);
+     DataFrames column selectors), a property (`df.Quarter`, `row.Quarter`), or any other string
+     equal to a column name, except a style keyword's value and the `save` call
+     (`xlabel = "Quarter"`, `Legend(..., "Quarter")`, `Dict("Quarter" => ...)`);
    - `df-comparison`: `df`, a name derived from `df`, a column of `df` or a row of `eachrow(df)`
      compared with a non-exempt literal (`==`, `!=`, `.==`, `.!=`, `===`, `!==`, `.===`, `.!==`,
      `in`, `∈`, `∉`, `.∈`, `.∉`, `isequal`, and 1-argument partial forms `==("Q3")`,
@@ -40,7 +46,8 @@ The convention (`prompts/adaptable-code.md`, `prompts/library/makie.md`) expects
    required colour role failing when no Imprint list is present; across any spec, no literal
    slice (`IMPRINT_PALETTE[1:3]`, `IMPRINT_PALETTE[[1, 3]]`, `first(IMPRINT_PALETTE, 3)`) or
    multi-name destructuring (`a, b, c = IMPRINT_PALETTE`). Single literal positions
-   (`IMPRINT_PALETTE[1]`, `IMPRINT_PALETTE[5]`) and dynamic slices (`IMPRINT_PALETTE[1:n]`) pass.
+   (`IMPRINT_PALETTE[1]`, `IMPRINT_PALETTE[5]`), dynamic slices (`IMPRINT_PALETTE[1:n]`) and
+   ranges that stop at `end` (`IMPRINT_PALETTE[2:end]`) pass.
 
 `count-literal` and `constants` remain unimplemented here and do not affect `status`.
 
@@ -254,6 +261,10 @@ MAKIE_PLOT_STEMS = frozenset(
 """Makie plotting recipe stems; both `<stem>` and `<stem>!` are plotting calls."""
 
 MAKIE_PLOT_CALLS = MAKIE_PLOT_STEMS | frozenset(f"{stem}!" for stem in MAKIE_PLOT_STEMS)
+
+MAKIE_MODULES = frozenset({"Makie", "CairoMakie", "GLMakie", "WGLMakie"})
+"""A qualified call is Makie's only under one of these modules: `GeometryBasics.mesh` builds a mesh and
+`LinearAlgebra.rotate!` rotates vectors, although their base names are Makie plotting and layout calls."""
 
 COLOR_CONSTRUCTORS = frozenset(
     {"RGB", "RGBA", "RGBf", "RGBAf", "HSL", "HSLA", "HSV", "HSVA", "LCHab", "Lab", "Gray", "cgrad"}
@@ -702,18 +713,59 @@ def _lookup_names_in(src: Source, node: Node) -> set[str]:
 # rule 1: layout ------------------------------------------------------------------------------
 
 
-def _is_banned_plot_call(src: Source, node: Node, *, inside_block: bool) -> str | None:
+def _is_banned_plot_call(
+    src: Source, node: Node, *, inside_block: bool, own: frozenset[str] = frozenset()
+) -> str | None:
+    """The callee of `node` when it is a Makie figure, layout, plotting or save call, else None.
+
+    `own` holds the functions the file defines itself: a top-level `density(v) = ...` shadows Makie's `density`, so
+    calling it plots nothing."""
     if node.type not in ("call_expression", "broadcast_call_expression"):
         return None
     callee = jl_callee(src, node)
     if callee is None:
         return None
+    if callee in SAVE_NAMES:
+        return callee
+    if "." in callee:
+        if callee.split(".", 1)[0] not in MAKIE_MODULES:
+            return None
+    elif callee in own:
+        return None
     base = base_name(callee)
-    if callee in SAVE_NAMES or base in MAKIE_LAYOUT_CALLS or base in MAKIE_PLOT_CALLS:
+    if base in MAKIE_LAYOUT_CALLS or base in MAKIE_PLOT_CALLS:
         return callee
     if inside_block and (base in THEME_SETUP_CALLS or base == "Theme"):
         return callee
     return None
+
+
+def _definition_head(src: Source, node: Node) -> Node | None:
+    """The call that names a function in its definition (`f(x)` in `f(x) = ...` and `function f(x)::T ... end`)."""
+    head: Node | None = None
+    if node.type == "function_definition":
+        signature = next((child for child in node.named_children if child.type == "signature"), None)
+        named = jl_named(signature) if signature is not None else []
+        head = named[0] if named else None
+    elif node.type in JL_ASSIGNMENTS:
+        asg = jl_assignment(src, node)
+        head = asg.target if asg is not None and asg.function else None
+    while head is not None and head.type in ("typed_expression", "where_expression"):
+        named = jl_named(head)
+        head = named[0] if named else None
+    return head if head is not None and head.type == "call_expression" else None
+
+
+def _own_functions(jsrc: _JuliaSource) -> frozenset[str]:
+    """Unqualified names of the functions the file defines at its top level; `function Makie.plot!(...)` adds a
+    method to Makie's function and shadows nothing."""
+    names: set[str] = set()
+    for stmt in jsrc.top:
+        head = _definition_head(jsrc.source, _unwrap_binding_stmt(stmt))
+        name = jl_callee(jsrc.source, head) if head is not None else None
+        if name is not None and "." not in name:
+            names.add(name)
+    return frozenset(names)
 
 
 def _is_function_node(src: Source, node: Node) -> bool:
@@ -725,7 +777,7 @@ def _is_function_node(src: Source, node: Node) -> bool:
     return False
 
 
-def _head_plot_call(src: Source, stmt: Node) -> tuple[Node, str] | None:
+def _head_plot_call(src: Source, stmt: Node, own: frozenset[str] = frozenset()) -> tuple[Node, str] | None:
     """First banned plotting/layout/figure/save call executed at top level in `stmt`, or None."""
     stack = [stmt]
     while stack:
@@ -736,7 +788,7 @@ def _head_plot_call(src: Source, stmt: Node) -> tuple[Node, str] | None:
             callee = jl_callee(src, node)
             if base_name(callee) in THEME_SETUP_CALLS:
                 continue
-            banned = _is_banned_plot_call(src, node, inside_block=False)
+            banned = _is_banned_plot_call(src, node, inside_block=False, own=own)
             if banned is not None:
                 return node, banned
         stack.extend(reversed(node.children))
@@ -767,11 +819,17 @@ def _holds_color_value(src: Source, expr: Node) -> bool:
 def _theme_tokens(jsrc: _JuliaSource) -> set[str]:
     """`THEME`, names derived from it in the head, and head names holding a colour (palettes, `BRAND`, `colorant"..."`)."""
     src = jsrc.source
+    data = jsrc.markers["data"]
+    start = data[0] if data else 0
+    # `find_regions` reads every top-level statement; a colour vector inside the block is data (a swatch column),
+    # so only the head's palettes and tokens count, as in Python's `_theme_tokens`.
+    regions = jsrc.regions
+    imprint = regions.imprint
     tokens = (
         {"THEME"}
-        | {token.name for token in jsrc.regions.theme_tokens}
-        | {pal.name for pal in jsrc.regions.palettes}
-        | ({jsrc.regions.imprint.name} if jsrc.regions.imprint is not None else set())
+        | {token.name for token in regions.theme_tokens if token.span.first_line < start}
+        | {pal.name for pal in regions.palettes if pal.span.first_line < start}
+        | ({imprint.name} if imprint is not None and imprint.span.first_line < start else set())
     )
     changed = True
     while changed:
@@ -790,8 +848,19 @@ def _theme_tokens(jsrc: _JuliaSource) -> set[str]:
 
 
 def _binds_df(src: Source, stmt: Node) -> bool:
+    """`df = ...`, a store into df (`df[!, "x"] = ...`, `df[!, X] .= ...`), or an in-place call on df
+    (`sort!(df, QUARTER)`, `transform!(df, ...)`), as Python's `_binds_df` accepts `df.sort_values(..., inplace=True)`."""
     asg = _top_jl_assignment(src, stmt)
-    return asg is not None and not asg.function and asg.operator == "=" and "df" in asg.names
+    if asg is not None:
+        return not asg.function and "df" in asg.names
+    call = jl_unwrap(_unwrap_binding_stmt(stmt))
+    if call.type != "call_expression" or not (jl_callee(src, call) or "").endswith("!"):
+        return False
+    first = next((arg for arg in jl_arguments(src, call) if arg.position == 0 and not arg.splat), None)
+    if first is None:
+        return False
+    target = jl_unwrap(first.value)
+    return target.type == "identifier" and src.text(target) == "df"
 
 
 def _check_layout(jsrc: _JuliaSource, shape: Shape) -> list[Finding]:
@@ -827,8 +896,9 @@ def _check_layout(jsrc: _JuliaSource, shape: Shape) -> list[Finding]:
             )
         )
 
+    own = _own_functions(jsrc)
     for stmt in jsrc.head():
-        head_call = _head_plot_call(src, stmt)
+        head_call = _head_plot_call(src, stmt, own)
         if head_call is not None:
             call_node, call_name = head_call
             found.append(
@@ -850,9 +920,11 @@ def _check_layout(jsrc: _JuliaSource, shape: Shape) -> list[Finding]:
 
     tokens = _theme_tokens(jsrc)
     for stmt in body:
+        # The call that names a function in its own definition calls nothing.
+        heads = {head.id for visit in visits(stmt) if (head := _definition_head(src, visit.node)) is not None}
         for visit in visits(stmt):
             node = visit.node
-            callee = _is_banned_plot_call(src, node, inside_block=True)
+            callee = None if node.id in heads else _is_banned_plot_call(src, node, inside_block=True, own=own)
             if callee is not None:
                 found.append(
                     Finding(
@@ -1518,6 +1590,20 @@ def _free_lookups(
                 fn_locals, fn_globals = _function_local_names(src, body)
                 inner_local = frozenset((loc_b | params | where_params | fn_locals) - fn_globals)
                 yield from _scan_sequence(src, jl_named(body), mod_b, inner_local, local_scope=True)
+            continue
+
+        if kind == "struct_definition":
+            # A field declaration (`width::Float64`, `n`) names a field, never a variable: only its type and the
+            # struct's other members (inner constructors) are scanned. The type head names types.
+            body = next((child for child in node.named_children if child.type == "block"), None)
+            for member in jl_named(body) if body is not None else []:
+                if member.type == "identifier":
+                    continue
+                if member.type == "typed_expression":
+                    for type_node in jl_named(member)[1:]:
+                        stack.append((type_node, member, None, mod_b, loc_b))
+                    continue
+                stack.append((member, body, None, mod_b, loc_b))
             continue
 
         if kind in JL_ASSIGNMENTS:
@@ -2875,11 +2961,21 @@ def _is_literal_index_bound(src: Source, node: Node) -> bool:
     return node.type == "identifier" and src.text(node) in ("begin", "end")
 
 
+def _is_end(src: Source, node: Node) -> bool:
+    node = jl_unwrap(node)
+    return node.type == "identifier" and src.text(node) == "end"
+
+
 def _is_literal_palette_slice_expr(src: Source, expr: Node) -> bool:
-    """Whether a subscript index expression selects a fixed multi-element slice (`1:3`, `[1, 3]`)."""
+    """Whether a subscript index expression selects a fixed multi-element slice (`1:3`, `[1, 3]`).
+
+    A range that stops at `end` is open: `IMPRINT_PALETTE[2:end]` drops a position whatever the data, as Python's
+    `IMPRINT[1:]` and R's `IMPRINT_PALETTE[-1]` do, and both pass there."""
     val = jl_unwrap(expr)
     if val.type == "range_expression":
         parts = jl_named(val)
+        if parts and _is_end(src, parts[-1]):
+            return False
         return len(parts) >= 2 and all(_is_literal_index_bound(src, p) for p in parts)
     if val.type in ("vector_expression", "tuple_expression"):
         items = [item for item in jl_named(val) if item.type != "assignment"]
