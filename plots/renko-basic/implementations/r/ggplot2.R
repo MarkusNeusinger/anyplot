@@ -1,10 +1,9 @@
 #' anyplot.ai
 #' renko-basic: Basic Renko Chart
 #' Library: ggplot2 4.0.3 | R 4.6.1
-#' Quality: 80/100 | Updated: 2026-11-22
+#' Quality: 82/100 | Updated: 2026-12-07
 
 library(ggplot2)
-library(dplyr)
 library(ragg)
 
 # --- Theme tokens -----------------------------------------------------------
@@ -12,32 +11,37 @@ THEME    <- Sys.getenv("ANYPLOT_THEME", "light")
 PAGE_BG  <- if (THEME == "light") "#FAF8F1" else "#1A1A17"
 INK      <- if (THEME == "light") "#1A1A17" else "#F0EFE8"
 INK_SOFT <- if (THEME == "light") "#4A4A44" else "#B8B7B0"
+GRID     <- alpha(INK, 0.15)
 
 # Imprint palette: position 1 for bullish, position 5 (semantic red) for bearish
 BULL <- "#009E73"
 BEAR <- "#AE3030"
 
 # --- Columns ----------------------------------------------------------------
-DATE  <- "Date"          # role: time
-CLOSE <- "Close ($)"     # role: value
-BRICK <- "Brick index"   # role: x
-LOW   <- "Brick low ($)"   # role: ymin
-HIGH  <- "Brick high ($)"  # role: ymax
-MOVE  <- "Direction"     # role: group
+DATE  <- "Date"          # role: date
+CLOSE <- "Close ($)"     # role: close
+
+# Derived brick columns (built below the Data block)
+BRICK <- "Brick index"
+LOW   <- "Brick low ($)"
+HIGH  <- "Brick high ($)"
+MOVE  <- "Direction"
 
 BRICK_SIZE <- 1.0
 
-# --- Data -------------------------------------------------------------------
+# Data
 set.seed(42)
 n <- 250
-prices <- tibble::tibble(
+df <- tibble::tibble(
   !!DATE  := seq.Date(as.Date("2024-01-01"), length.out = n, by = "day"),
   !!CLOSE := 100 + cumsum(rnorm(n, 0, 0.8))
 )
 
+# Plot
 # Renko construction: a brick is added only when the close moves one full brick
 # beyond the top (up) or bottom (down) of the last brick.
 build_renko <- function(close, brick_size) {
+  close <- close[!is.na(close)]
   top <- bottom <- floor(close[1] / brick_size) * brick_size
   lows <- highs <- numeric(0)
   dirs <- character(0)
@@ -65,10 +69,9 @@ build_renko <- function(close, brick_size) {
   )
 }
 
-df <- build_renko(prices[[CLOSE]], BRICK_SIZE)
+bricks <- build_renko(df[[CLOSE]], BRICK_SIZE)
 
-# --- Plot -------------------------------------------------------------------
-p <- ggplot(df) +
+p <- ggplot(bricks) +
   geom_rect(
     aes(
       xmin = .data[[BRICK]] - 0.42, xmax = .data[[BRICK]] + 0.42,
@@ -87,7 +90,7 @@ p <- ggplot(df) +
   theme(
     plot.background  = element_rect(fill = PAGE_BG, color = PAGE_BG),
     panel.background = element_rect(fill = PAGE_BG, color = NA),
-    panel.grid.major = element_line(color = INK, linewidth = 0.1),
+    panel.grid.major = element_line(color = GRID, linewidth = 0.3),
     panel.grid.minor = element_blank(),
     axis.title       = element_text(color = INK, size = 10),
     axis.text        = element_text(color = INK_SOFT, size = 8),

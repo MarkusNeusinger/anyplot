@@ -2,9 +2,9 @@ library: ggplot2
 language: r
 specification_id: renko-basic
 created: '2026-05-17T11:49:38Z'
-updated: '2026-11-22T05:30:59Z'
+updated: '2026-12-07T00:20:51Z'
 generated_by: claude-sonnet
-workflow_run: 44989303594
+workflow_run: 47720531575
 issue: 3294
 language_version: 4.6.1
 library_version: 4.0.3
@@ -12,7 +12,7 @@ preview_url_light: https://storage.googleapis.com/anyplot-images/plots/renko-bas
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/renko-basic/r/ggplot2/plot-dark.png
 preview_html_light: null
 preview_html_dark: null
-quality_score: 80
+quality_score: 82
 review:
   strengths:
   - 'Correct Renko construction: 43 uniform $1 bricks, each in its own column one
@@ -21,29 +21,21 @@ review:
     without outlines
   - Bricks drawn natively by geom_rect from the brick tibble, with scale_fill_manual
     mapping direction to Imprint green and semantic red
-  - Identical brick colours in light and dark; text tokens theme-correct
+  - Identical brick colours in light and dark; text and grid theme tokens correct
+    in both renders
   weaknesses:
-  - 'DE-02 (both): grid lines drawn in solid INK at full opacity read as a high-contrast
-    grid, bright near-white on the dark background → the style guide''s grid token,
-    INK at 15 % opacity (-85 % opacity). Likely cause: panel.grid.major = element_line(color
-    = INK, linewidth = 0.1).'
-  - 'CQ-03 (code): library(dplyr) is loaded but no dplyr verb is used (tibble:: and
-    scales:: are namespaced) → remove the import. Likely cause: library(dplyr) on
-    line 7.'
   - 'Suggestion: y-axis breaks at every $2 (or each $1 brick level) would let the
     grid mark brick boundaries instead of every fourth level.'
-  - 'Suggestion: inlining the once-called build_renko() loop would let the file read
-    straight from data to plot.'
   image_description: |-
     Light render (plot-light.png):
       Background: warm off-white #FAF8F1, 3200x1800 landscape
-      Chrome: title 'renko-basic · r · ggplot2 · anyplot.ai' top-left in dark ink; axis titles 'Brick index' and 'Price ($)'; ticks 0-45 and 92/96/100/104 in INK_SOFT; no axis lines; grid on both axes drawn as solid dark ink lines, thin but full contrast; all text readable
+      Chrome: title 'renko-basic · r · ggplot2 · anyplot.ai' top-left in dark ink; axis titles 'Brick index' and 'Price ($)'; ticks 0-45 and 92/96/100/104 in INK_SOFT; no axis lines; subtle INK-15% grid on both axes; all text readable
       Data: 43 uniform $1 bricks, bullish #009E73 and bearish #AE3030, each in its own column one level above or below the last: rise to ~$107, fall to ~$98, rise to ~$105, long fall to ~$92, late recovery to ~$96
       Legibility verdict: PASS
 
     Dark render (plot-dark.png):
       Background: warm near-black #1A1A17
-      Chrome: title and axis titles in light ink, ticks in #B8B7B0; grid drawn as bright near-white lines that compete with the bricks; no dark-on-dark text
+      Chrome: title and axis titles in light ink, ticks in #B8B7B0; subtle light grid at 15 % that stays behind the bricks; no dark-on-dark text
       Data: brick colours and positions identical to the light render
       Legibility verdict: PASS
   criteria_checklist:
@@ -76,7 +68,7 @@ review:
         max: 2
         passed: true
         comment: Green vs matte red as the spec asks; direction also readable from
-          the staircase position
+          each brick's step up or down
       - id: VQ-05
         name: Layout & Canvas
         score: 4
@@ -95,9 +87,9 @@ review:
         max: 2
         passed: true
         comment: 'Bullish #009E73, bearish #AE3030; #FAF8F1 / #1A1A17 backgrounds;
-          text theme-correct'
+          text and grid theme tokens'
     design_excellence:
-      score: 7
+      score: 8
       max: 20
       items:
       - id: DE-01
@@ -108,11 +100,11 @@ review:
         comment: The style-guide baseline, nothing beyond it
       - id: DE-02
         name: Visual Refinement
-        score: 1
+        score: 2
         max: 6
         passed: false
-        comment: 'Grid drawn in full-contrast INK: short of the style guide''s subtle-grid
-          baseline (defect line)'
+        comment: 'Grid at INK 15 % (the style guide''s grid token), no spines: the
+          baseline, nothing beyond'
       - id: DE-03
         name: Data Storytelling
         score: 2
@@ -135,20 +127,22 @@ review:
         max: 4
         passed: true
         comment: C1 uniform $1 bricks with small gaps; C2 one column per brick, staircases;
-          C3 green/red; C4 brick-index axis; C5 bricks alone
+          C3 green/red; C4 brick-index axis; C5 bricks alone; subtle grid as the Notes
+          allow
       - id: SC-03
         name: Data Mapping
         score: 3
         max: 3
         passed: true
-        comment: Bricks at their computed price levels; all bricks visible
+        comment: Bricks at their computed price levels; all 43 bricks inside the axes;
+          readable $4 ticks
       - id: SC-04
         name: Title & Legend
         score: 3
         max: 3
         passed: true
-        comment: Title 'renko-basic · r · ggplot2 · anyplot.ai'; legend omitted, colour
-          semantics conventional and redundant with direction
+        comment: 'Title ''renko-basic · r · ggplot2 · anyplot.ai''; no legend needed:
+          brick colour only repeats the up/down step the price axis shows'
     data_quality:
       score: 15
       max: 15
@@ -164,16 +158,18 @@ review:
         score: 5
         max: 5
         passed: true
-        comment: 250 daily closes of a ~$100 stock, neutral
+        comment: 250 daily closes of a ~$100 stock with a $1 brick, the spec's own
+          example scenario, neutral
       - id: DQ-03
         name: Appropriate Scale
         score: 4
         max: 4
         passed: true
-        comment: $1 bricks over ~$92-107 give 43 bricks from 250 observations, inside
-          the spec's 20-50 and 100-500
+        comment: 'Checked: $1 bricks over ~$92-107 give 43 bricks from 250 observations,
+          inside the spec''s 20-50 bricks and 100-500 observations; every brick spans
+          exactly $1'
     code_quality:
-      score: 9
+      score: 10
       max: 10
       items:
       - id: CQ-01
@@ -181,8 +177,8 @@ review:
         score: 3
         max: 3
         passed: true
-        comment: Top to bottom; build_renko() is a pure computation helper in the
-          Data section, no deduction
+        comment: Top to bottom; build_renko() is a pure computation helper above its
+          first use, no deduction
       - id: CQ-02
         name: Reproducibility
         score: 2
@@ -191,10 +187,10 @@ review:
         comment: set.seed(42)
       - id: CQ-03
         name: Clean Imports
-        score: 1
+        score: 2
         max: 2
-        passed: false
-        comment: library(dplyr) loaded but never used (defect line)
+        passed: true
+        comment: 'ggplot2 and ragg used; tibble:: and scales:: namespaced'
       - id: CQ-04
         name: Code Elegance
         score: 2
@@ -227,12 +223,7 @@ review:
   verdict: APPROVED
   model: claude-opus-5-5
   criteria_version: qc-bcd07be6ed.aqr-60cf7fd770.sg-461c4c05fa.lib-9011b9f6bb
-  rendered_at: '2026-11-22T05:27:31Z'
-  last_kept:
-    pr: 19073
-    code: no_defect_improvement
-    note: '#19073 was kept because none of its visible changes fixed a defect the
-      review named or a property the spec asks for.'
+  rendered_at: '2026-12-07T00:17:44Z'
 impl_tags:
   dependencies: []
   techniques: []
@@ -240,5 +231,6 @@ impl_tags:
   - data-generation
   dataprep:
   - cumulative-sum
+  - binning
   styling:
   - grid-styling
