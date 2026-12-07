@@ -2,55 +2,58 @@ library: ggplot2
 language: r
 specification_id: contour-filled
 created: '2026-09-04T23:21:27Z'
-updated: '2026-09-04T23:33:34Z'
+updated: '2026-12-06T23:58:03Z'
 generated_by: claude-sonnet
-workflow_run: 33928939398
+workflow_run: 47718631733
 issue: 2500
-language_version: 4.4.1
-library_version: 3.5.1
+language_version: 4.6.1
+library_version: 4.0.3
 preview_url_light: https://storage.googleapis.com/anyplot-images/plots/contour-filled/r/ggplot2/plot-light.png
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/contour-filled/r/ggplot2/plot-dark.png
 preview_html_light: null
 preview_html_dark: null
-quality_score: 82
+quality_score: 85
 review:
   strengths:
-  - geom_contour_filled and geom_contour share one breaks vector, so the isolines
-    run exactly along the band boundaries (C5)
-  - Smooth band boundaries from an 80 x 80 grid, whole domain covered with no holes
-    (C1, C2)
-  - Theme-adaptive chrome correct in both renders; the diverging field ramp takes
-    the page color as its midpoint in each theme
-  - Stepped legend reversed so high values sit on top, titled Elevation (m) with interval
-    labels
+  - geom_contour_filled and geom_contour share one breaks vector, so the thin isolines
+    run exactly along every band boundary in both renders (C5)
+  - 'The imprint_div field ramp is evaluated at each band''s midpoint against a symmetric
+    half-range, so the page-colored midpoint sits exactly on 0 m: (0, 1] reads faintly
+    blue and (-1, 0] faintly red (C4)'
+  - Smooth band boundaries from an 80 x 80 grid; the whole data extent is covered
+    with no holes (C1, C2)
+  - '16 evenly stepped 1 m levels from -7 to 9 m: narrow bands on the summit and basin
+    slopes, broad bands over the flat outer field (C3)'
+  - Theme tokens threaded through title, axes, legend, isolines and the Peak/Valley
+    markers; both renders legible
+  - 'Landscape canvas: the panel and the 16-key legend column fill the 3200 x 1800
+    frame with no empty bands'
+  - 'Column constants and one # Data block keyed by them; plot code reads only df
+    through .data[[...]]'
   weaknesses:
-  - 'SC-02, VQ-07 (both): the imprint_div ramp is spread evenly over the 16 bins from
-    -7 to 9 m, so its page-colored midpoint falls at 1 m and the (0, 1] band carries
-    a faint red (negative-side) tint → midpoint on 0 m, the field''s meaningful value
-    (C4). Likely cause: colorRampPalette(c("#AE3030", DIV_MID, "#4467A3"))(length(level_breaks)
-    - 1) instead of aes(fill = after_stat(level_mid)) with scale_fill_gradient2(low
-    = "#AE3030", mid = DIV_MID, high = "#4467A3", midpoint = 0).'
-  - 'VQ-05 (both): the square panel beside the right-hand legend leaves empty page
-    bands of about 8 % of the height above the title and below the x-axis title →
-    the drawing filling the canvas height. Likely cause: coord_fixed(ratio = 1) on
-    the 6 x 6 in canvas with a 16-key legend column taking the width.'
-  - 'Suggestion: set expand = c(0, 0) on both scales so the filled field meets the
+  - 'Suggestion: coord_fixed(ratio = 1) (or a square canvas) would keep the km-by-km
+    field at its true aspect; the landscape panel stretches the peaks and basins about
+    1.6x horizontally.'
+  - 'Suggestion: expand = c(0, 0) on both scales would let the filled field meet the
     panel frame instead of sitting inside a page-colored margin.'
+  - 'Suggestion: aes(fill = after_stat(level_mid)) with scale_fill_gradient2(midpoint
+    = 0, guide = guide_coloursteps()) would replace the hand-mapped band_colors and
+    draw a stepped color bar natively.'
   image_description: |-
     Light render (plot-light.png):
-      Background: warm off-white #FAF8F1 page and panel; a thin INK_SOFT frame encloses the panel, the field sits inside a narrow page-colored margin.
-      Chrome: title "contour-filled · r · ggplot2 · anyplot.ai" in dark ink top-left; axis titles X/Y Coordinate (km) and ticks -2, 0, 2 in dark/soft ink; legend "Elevation (m)" with 16 interval keys (8, 9] .. (-7, -6]. All readable.
-      Data: filled bands from matte red (basin, bottom center) through near-page pale to blue (summit, upper center), with a secondary red basin left, two blue lobes right/center and a saddle; thin translucent grey isolines on every boundary. Peak and Valley marked by white-filled dark rings (small, size 2.2) with bold labels. Continuous field ramp, no categorical series.
+      Background: warm off-white #FAF8F1 page and panel; a thin INK_SOFT frame encloses the panel; the field sits inside a narrow page-colored margin from the default scale expansion. Landscape 3200 x 1800.
+      Chrome: title "contour-filled · r · ggplot2 · anyplot.ai" top-left in dark ink; axis titles "X Coordinate (km)" / "Y Coordinate (km)" in dark ink, ticks -2, 0, 2 in soft ink; right-hand legend "Elevation (m)" with 16 interval keys (8, 9] at the top down to (-7, -6]. All readable.
+      Data: filled bands from matte red (deep basin bottom-center, secondary basin left) through a near-page midpoint to blue (summit upper-center, two smaller blue lobes center and right), with a small negative pocket near the center; thin translucent grey isolines on every band boundary. Peak and Valley marked by white-filled dark rings with bold dark labels. Continuous diverging field ramp; no categorical series, so no #009E73 requirement.
       Legibility verdict: PASS
 
     Dark render (plot-dark.png):
       Background: warm near-black #1A1A17; frame in soft light ink.
-      Chrome: title, axis titles, tick labels and legend text in light ink, all legible; no dark-on-dark text.
-      Data: same band geometry; the diverging ramp uses the dark midpoint so near-zero bands blend into the page while the red and blue poles stay saturated; isolines light grey and visible. Peak/Valley rings flip to dark fill with light outline, labels in light ink.
+      Chrome: title, axis titles, tick labels, legend title and entries all in light ink and clearly legible; no dark-on-dark text.
+      Data: identical band geometry; the diverging ramp takes the dark page as its midpoint, so the near-zero bands blend into the page while the red basin and blue summit stay saturated; isolines light grey and visible; Peak/Valley rings flip to dark fill with light outline, labels in light ink.
       Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
-      score: 28
+      score: 30
       max: 30
       items:
       - id: VQ-01
@@ -58,15 +61,15 @@ review:
         score: 8
         max: 8
         passed: true
-        comment: Title 12 pt, axis titles 10 pt, ticks and legend text 8 pt, all theme
-          tokens; readable in both renders
+        comment: Title 12 pt, axis titles 10 pt, ticks and legend text 8 pt, Peak/Valley
+          labels ~8 pt bold, all from theme tokens; readable in both renders
       - id: VQ-02
         name: No Overlap
         score: 6
         max: 6
         passed: true
-        comment: No text collides with other text; Peak/Valley labels sit on bands
-          with clear contrast
+        comment: No text collides; Peak/Valley labels sit on bands clear of the markers
+          and isolines
       - id: VQ-03
         name: Element Visibility
         score: 6
@@ -79,15 +82,14 @@ review:
         score: 2
         max: 2
         passed: true
-        comment: Red/blue diverging pair is CVD-safe; neighbouring bands separated
-          by isolines as well as lightness
+        comment: Red/blue diverging pair is CVD-safe; bands also separated by isolines
+          and lightness
       - id: VQ-05
         name: Layout & Canvas
-        score: 3
+        score: 4
         max: 4
-        passed: false
-        comment: Square panel (coord_fixed) beside a right-hand legend leaves empty
-          bands above the title and below the x-axis title (defect line)
+        passed: true
+        comment: Landscape panel plus legend column fill the canvas; nothing cut off
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
@@ -97,12 +99,12 @@ review:
           with units'
       - id: VQ-07
         name: Palette Compliance
-        score: 1
+        score: 2
         max: 2
-        passed: false
-        comment: imprint_div fields stops with the page-colored midpoint, correct
-          backgrounds and chrome, but the ramp is spread evenly over the 16 bins so
-          its midpoint lands at 1 m, not 0 (defect line)
+        passed: true
+        comment: imprint_div with the page-colored field midpoint, evaluated at band
+          midpoints over a symmetric range so the midpoint lands on 0 m; correct backgrounds
+          and chrome in both themes
     design_excellence:
       score: 10
       max: 20
@@ -111,26 +113,25 @@ review:
         name: Aesthetic Sophistication
         score: 4
         max: 8
-        passed: true
+        passed: false
         comment: 'Style-guide baseline: theme tokens, explicit sizes, Imprint ramp;
           nothing beyond it'
       - id: DE-02
         name: Visual Refinement
         score: 3
         max: 6
-        passed: true
-        comment: 'Raised for a chosen refinement: isolines thinned to 0.25 at alpha
-          0.5 so the fills lead, and legend keys tightened (0.35 cm, 1 pt spacing)
-          into a compact stepped bar'
+        passed: false
+        comment: 'Raised: isolines thinned to 0.25 at alpha 0.5 so the fills lead,
+          legend keys tightened (0.35 cm, 1 pt spacing) into a compact stepped key'
       - id: DE-03
         name: Data Storytelling
         score: 3
         max: 6
-        passed: true
+        passed: false
         comment: 'Raised: the implementation picks the summit and the deepest basin
           as focal points and labels them'
     spec_compliance:
-      score: 14
+      score: 15
       max: 15
       items:
       - id: SC-01
@@ -141,18 +142,18 @@ review:
         comment: Correct filled contour plot
       - id: SC-02
         name: Required Features
-        score: 3
+        score: 4
         max: 4
-        passed: false
-        comment: 'Colorbar (stepped legend), overlaid isolines and 16 levels present;
-          C4 missed: the diverging ramp is not centered on 0 (defect line)'
+        passed: true
+        comment: Stepped color key naming the quantity, overlaid isolines, 16 levels,
+          smooth boundaries; C1-C5 all met
       - id: SC-03
         name: Data Mapping
         score: 3
         max: 3
         passed: true
-        comment: x/y/z mapped correctly over the full -3..3 grid; legend intervals
-          match the bands
+        comment: x/y/z mapped over the full -3..3 grid; legend intervals match the
+          bands
       - id: SC-04
         name: Title & Legend
         score: 3
@@ -176,14 +177,15 @@ review:
         score: 5
         max: 5
         passed: true
-        comment: Neutral terrain elevation framing of a smooth field
+        comment: Neutral terrain-elevation framing of a smooth field
       - id: DQ-03
         name: Appropriate Scale
         score: 4
         max: 4
         passed: true
-        comment: 'Checked: field range about -6.5 to 8.1 matches the legend''s (-7,-6]
-          .. (8,9] bins; no Check values in the spec'
+        comment: 'Checked: field range about -6.5 to 8.1 m matches the legend''s (-7,-6]
+          .. (8,9] bins; 16 levels inside the Notes'' 10-20; no Check values in the
+          spec'
     code_quality:
       score: 10
       max: 10
@@ -193,7 +195,7 @@ review:
         score: 3
         max: 3
         passed: true
-        comment: Top to bottom; one short math helper (peaks) above its use
+        comment: Top to bottom; one short math helper (peaks) inside the Data block
       - id: CQ-02
         name: Reproducibility
         score: 2
@@ -226,9 +228,9 @@ review:
         name: Idiomatic Usage
         score: 4
         max: 5
-        passed: true
-        comment: 'Raised: geom_contour_filled and geom_contour share one breaks vector,
-          coord_fixed for true aspect'
+        passed: false
+        comment: 'Raised: geom_contour_filled and geom_contour share one breaks vector;
+          tidy-eval .data[[...]] mapping'
       - id: LM-02
         name: Distinctive Features
         score: 1
@@ -238,22 +240,16 @@ review:
   verdict: APPROVED
   model: claude-opus-5-5
   criteria_version: qc-bcd07be6ed.aqr-60cf7fd770.sg-461c4c05fa.lib-9011b9f6bb
-  last_kept:
-    pr: 18801
-    code: regression
-    note: '#18801 was kept because the review found it worse than the live version
-      here: The enlarged Peak ring now covers almost all of the (8, 9] summit band,
-      which was partly visible beside the smaller ring before; the legend''s top level
-      barely appears in the field (summit of the upper. Keep these as the live version
-      has them.'
+  rendered_at: '2026-12-06T23:54:18Z'
 impl_tags:
   dependencies: []
   techniques:
-  - colorbar
-  - annotations
   - layer-composition
+  - annotations
+  - colorbar
   patterns:
   - data-generation
+  - matrix-construction
   dataprep: []
   styling:
   - custom-colormap
