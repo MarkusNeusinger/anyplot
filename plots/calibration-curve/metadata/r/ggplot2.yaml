@@ -2,9 +2,9 @@ library: ggplot2
 language: r
 specification_id: calibration-curve
 created: '2026-09-02T14:09:09Z'
-updated: '2026-12-06T23:59:45Z'
+updated: '2026-12-07T07:27:42Z'
 generated_by: claude-sonnet
-workflow_run: 47718860979
+workflow_run: 47770897216
 issue: 2331
 language_version: 4.6.1
 library_version: 4.0.3
@@ -12,10 +12,10 @@ preview_url_light: https://storage.googleapis.com/anyplot-images/plots/calibrati
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/calibration-curve/r/ggplot2/plot-dark.png
 preview_html_light: null
 preview_html_dark: null
-quality_score: 88
+quality_score: 90
 review:
   strengths:
-  - Straight segments through each computed bin pair with bins as distinct points,
+  - Straight segments through each computed bin pair with the bins as distinct points,
     so the S-shaped underconfidence reads directly against the diagonal
   - Point size mapped to samples per bin with a native scale_size_continuous guide
     whose glyphs match the marks in both themes
@@ -25,22 +25,22 @@ review:
     the bold mandated title
   - Size legend placed inside the empty lower-right triangle via legend.position.inside,
     so the panel fills the square canvas
+  - The inside legend sits on the ELEVATED_BG token, so it reads as a raised key in
+    both themes
   weaknesses:
   - 'Suggestion: the optional histogram of predicted probabilities as a smaller panel
     sharing the x axis would show where predictions bunch.'
-  - 'Suggestion: the inside legend could use the ELEVATED_BG token for its background
-    so it reads as a raised key rather than a gap in the grid.'
   image_description: |-
     Light render (plot-light.png):
       Background: warm off-white #FAF8F1, not pure white.
-      Chrome: bold near-black title 'calibration-curve · r · ggplot2 · anyplot.ai', grey subtitle 'Brier score 0.165 · ECE 0.082', dark axis titles 'Mean predicted probability' / 'Observed fraction of positives', soft-grey percent ticks 0-100 %, faint grid, thin left/bottom axis lines; size legend 'Samples per bin' (200-600) inside the panel's empty lower-right corner. The panel fills the square canvas.
-      Data: one #009E73 line through ten size-graded #009E73 bin points, below the grey dashed diagonal at low probabilities and above it at high ones (S shape); tail bins are the smallest points.
+      Chrome: bold near-black title 'calibration-curve · r · ggplot2 · anyplot.ai', grey subtitle 'Brier score 0.165 · ECE 0.082', dark axis titles 'Mean predicted probability' / 'Observed fraction of positives', soft-grey percent ticks 0-100 %, faint grid, thin left and bottom axis lines; size legend 'Samples per bin' (200-600) on a slightly raised #FFFDF6 panel in the empty lower-right corner. The panel fills the square canvas.
+      Data: one #009E73 line through ten size-graded #009E73 bin points, below the grey dashed diagonal at low probabilities and above it at high ones (S shape); the tail bins are the smallest points.
       Legibility verdict: PASS
 
     Dark render (plot-dark.png):
       Background: warm near-black #1A1A17, not pure black.
-      Chrome: same layout with off-white title and axis titles, light-grey subtitle, ticks and legend labels, faint light grid; no dark-on-dark text.
-      Data: identical #009E73 line and points as the light render; dashed diagonal in light grey, clearly visible.
+      Chrome: the same layout with an off-white title and axis titles, light-grey subtitle, ticks and legend labels, a faint light grid; the legend sits on a slightly raised #242420 panel; no dark-on-dark text.
+      Data: the same #009E73 line and points as the light render; the dashed diagonal is light grey and clearly visible.
       Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
@@ -59,66 +59,68 @@ review:
         score: 6
         max: 6
         passed: true
-        comment: No text collisions; the large central bin points touch the line but
-          stay distinguishable
+        comment: No text collisions; the large central bin points sit on the line
+          but stay distinguishable
       - id: VQ-03
         name: Element Visibility
         score: 6
         max: 6
         passed: true
-        comment: Ten bin points sized by sample count, 1.0 line and dashed diagonal
-          visible in both themes; size-legend glyphs filled brand green like the marks
+        comment: Ten bin points sized by sample count, a 1.0 line and a dashed diagonal
+          are visible in both themes; size-legend glyphs are filled brand green like
+          the marks
       - id: VQ-04
         name: Color Accessibility
         score: 2
         max: 2
         passed: true
-        comment: Single hue plus a neutral dashed diagonal; no red-green signal
+        comment: A single hue plus a neutral dashed diagonal; no red-green signal
       - id: VQ-05
         name: Layout & Canvas
         score: 4
         max: 4
         passed: true
         comment: The square panel and the inside legend fill the 2400x2400 canvas
-          with no blank bands
+          with no blank bands; nothing cut off
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
         max: 2
         passed: true
-        comment: '''Mean predicted probability'' / ''Observed fraction of positives''
+        comment: '''Mean predicted probability'' and ''Observed fraction of positives''
           with percent ticks'
       - id: VQ-07
         name: Palette Compliance
         score: 2
         max: 2
         passed: true
-        comment: 'Curve and points #009E73 identical in both renders; backgrounds
-          #FAF8F1 / #1A1A17; chrome theme-correct'
+        comment: 'Curve and points are #009E73, identical in both renders; backgrounds
+          #FAF8F1 / #1A1A17; chrome is theme-correct'
     design_excellence:
-      score: 12
+      score: 13
       max: 20
       items:
       - id: DE-01
         name: Aesthetic Sophistication
         score: 5
         max: 8
-        passed: false
-        comment: 'Beyond baseline: the Brier/ECE metrics sit in a soft INK_SOFT subtitle
-          under the bold title, a clean three-level text hierarchy'
+        passed: true
+        comment: 'Beyond baseline: Brier and ECE sit in a soft INK_SOFT subtitle under
+          the bold title, a clean three-level text hierarchy'
       - id: DE-02
         name: Visual Refinement
         score: 4
         max: 6
-        passed: false
+        passed: true
         comment: 'Beyond baseline: coord_fixed keeps the diagonal at 45 degrees, ticks
-          dropped for thin axis lines, and the size legend tucked into the empty lower-right
-          triangle of the diagram where no data can fall'
+          dropped in favor of thin axis lines, and the size legend placed in the empty
+          lower-right triangle where no data can fall. Inside size legend on an ELEVATED_BG
+          panel that reads as a raised key'
       - id: DE-03
         name: Data Storytelling
-        score: 3
+        score: 4
         max: 6
-        passed: false
+        passed: true
         comment: Point size by bin count shows where the evidence is, so the reader
           weighs the S-shaped deviation by sample mass
     spec_compliance:
@@ -130,7 +132,7 @@ review:
         score: 5
         max: 5
         passed: true
-        comment: Correct reliability diagram; spec is not -basic
+        comment: Correct reliability diagram; the spec is not -basic
       - id: SC-02
         name: Required Features
         score: 4
@@ -144,15 +146,15 @@ review:
         max: 3
         passed: true
         comment: x = mean predicted probability, y = fraction of positives; straight
-          segments through computed bin pairs, no smoothing; both axes 0-100 % on
-          one scale
+          segments through the computed bin pairs, no smoothing; both axes 0-100 %
+          on one scale
       - id: SC-04
         name: Title & Legend
         score: 3
         max: 3
         passed: true
-        comment: Title in mandated format; legend 'Samples per bin' matches the size
-          mapping
+        comment: Title in the mandated format; legend 'Samples per bin' matches the
+          size mapping
     data_quality:
       score: 15
       max: 15
@@ -162,14 +164,15 @@ review:
         score: 6
         max: 6
         passed: true
-        comment: Clear S-shaped underconfident miscalibration across the full range
+        comment: Clear S-shaped underconfident miscalibration across the full range,
           with uneven bin counts
       - id: DQ-02
         name: Realistic Context
         score: 5
         max: 5
         passed: true
-        comment: Diagnostic screening model from a bagged ensemble; neutral and plausible
+        comment: A diagnostic screening model from a bagged ensemble; neutral and
+          plausible
       - id: DQ-03
         name: Appropriate Scale
         score: 4
@@ -198,7 +201,7 @@ review:
         score: 2
         max: 2
         passed: true
-        comment: ggplot2, dplyr, ragg all used
+        comment: ggplot2, dplyr and ragg are all used
       - id: CQ-04
         name: Code Elegance
         score: 2
@@ -212,31 +215,32 @@ review:
         passed: true
         comment: ggsave to plot-{THEME}.png with ragg; current linewidth API
     library_mastery:
-      score: 6
+      score: 7
       max: 10
       items:
       - id: LM-01
         name: Idiomatic Usage
         score: 4
         max: 5
-        passed: false
-        comment: Grammar-of-graphics layering, dplyr pipeline into ggplot with the
+        passed: true
+        comment: Grammar-of-graphics layering, a dplyr pipeline into ggplot with the
           .data pronoun, scale_*_continuous with scales::percent labels
       - id: LM-02
         name: Distinctive Features
-        score: 2
+        score: 3
         max: 5
-        passed: false
-        comment: coord_fixed for a true equal-scale reliability diagram and scale_size_continuous
-          with a native size guide
+        passed: true
+        comment: coord_fixed for a true equal-scale reliability diagram, scale_size_continuous
+          with a native size guide, legend.position.inside
   verdict: APPROVED
   model: claude-opus-5-5
   criteria_version: qc-bcd07be6ed.aqr-60cf7fd770.sg-461c4c05fa.lib-9011b9f6bb
-  rendered_at: '2026-12-06T23:57:02Z'
+  rendered_at: '2026-12-07T07:24:53Z'
 impl_tags:
   dependencies: []
   techniques:
   - layer-composition
+  - manual-ticks
   patterns:
   - data-generation
   - groupby-aggregation
