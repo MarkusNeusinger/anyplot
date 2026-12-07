@@ -7,8 +7,6 @@ library(ggplot2)
 library(dplyr)
 library(ragg)
 
-set.seed(42)
-
 # Theme tokens
 THEME       <- Sys.getenv("ANYPLOT_THEME", "light")
 PAGE_BG     <- if (THEME == "light") "#FAF8F1" else "#1A1A17"
@@ -16,20 +14,26 @@ ELEVATED_BG <- if (THEME == "light") "#FFFDF6" else "#242420"
 INK         <- if (THEME == "light") "#1A1A17" else "#F0EFE8"
 INK_SOFT    <- if (THEME == "light") "#4A4A44" else "#B8B7B0"
 INK_MUTED   <- if (THEME == "light") "#6B6A63" else "#A8A79F"
+GRID        <- alpha(INK, 0.15)  # INK at 15 %, the style guide's grid tone
 
 # Imprint palette — canonical order, one color per material family
 IMPRINT_PALETTE <- c(
-  "#009E73",  # 1 — brand green   (Metals)
-  "#C475FD",  # 2 — lavender      (Ceramics)
-  "#4467A3",  # 3 — blue          (Polymers)
-  "#BD8233",  # 4 — ochre         (Composites)
-  "#AE3030",  # 5 — matte red     (Elastomers)
-  "#2ABCCD"   # 6 — cyan          (Foams)
+  "#009E73", "#C475FD", "#4467A3", "#BD8233",
+  "#AE3030", "#2ABCCD", "#954477", "#99B314"
 )
 
-# Data: density (kg/m^3) vs Young's Modulus (GPa) — classic Ashby chart
-materials <- data.frame(
-  material = c(
+# Constants
+STIFFNESS_RATIO <- 3e-5  # E/rho guide: modulus (GPa) = ratio * density (kg/m^3)
+
+# Columns: set these to your table's column names
+MATERIAL <- "Material"            # role: material
+FAMILY   <- "Material family"     # role: family
+DENSITY  <- "Density (kg/m³)"     # role: property_x
+MODULUS  <- "Young's modulus (GPa)"  # role: property_y
+
+# Data: density vs Young's modulus, the classic Ashby chart; replace with your own table
+df <- tibble::tibble(
+  !!MATERIAL := c(
     "Aluminum alloy", "Mild steel", "Stainless steel", "Titanium alloy",
     "Copper alloy", "Magnesium alloy", "Nickel alloy", "Tungsten",
     "Brass", "Zinc alloy",
@@ -42,15 +46,15 @@ materials <- data.frame(
     "Natural rubber", "Silicone rubber", "Neoprene", "Polyurethane (soft)",
     "PS foam", "Rigid PU foam", "Aluminum foam", "Cork"
   ),
-  family = factor(c(
+  !!FAMILY := c(
     rep("Metals", 10),
     rep("Ceramics", 8),
     rep("Polymers", 8),
     rep("Composites", 6),
     rep("Elastomers", 4),
     rep("Foams", 4)
-  ), levels = c("Metals", "Ceramics", "Polymers", "Composites", "Elastomers", "Foams")),
-  density = c(
+  ),
+  !!DENSITY := c(
     2700, 7850, 7900, 4500, 8900, 1770, 8900, 19300, 8500, 6600,
     2500, 2230, 3900, 3200, 3200, 5700, 2200, 1800,
     960, 900, 1200, 1140, 1250, 1050, 1400, 1200,
@@ -58,7 +62,7 @@ materials <- data.frame(
     920, 1200, 1230, 1100,
     50, 100, 400, 120
   ),
-  modulus = c(
+  !!MODULUS := c(
     70, 210, 200, 116, 120, 45, 214, 411, 100, 83,
     70, 64, 380, 420, 310, 200, 73, 27,
     0.9, 1.5, 3.2, 2.8, 3.5, 3.2, 3.0, 2.4,
@@ -68,32 +72,38 @@ materials <- data.frame(
   )
 )
 
+# Plot
+df <- df |> mutate(across(all_of(FAMILY), \(v) factor(v, levels = unique(v))))
+
 # Convex hulls computed on log-scale for accurate enclosure
-hull_data <- materials %>%
-  group_by(family) %>%
-  slice(chull(log10(density), log10(modulus))) %>%
+hull_data <- df |>
+  filter(is.finite(.data[[DENSITY]]), is.finite(.data[[MODULUS]])) |>
+  group_by(.data[[FAMILY]]) |>
+  slice(chull(log10(.data[[DENSITY]]), log10(.data[[MODULUS]]))) |>
   ungroup()
 
-# Label positions — geometric mean per family
-label_data <- materials %>%
-  group_by(family) %>%
+# Family labels sit just above each region's top edge, at the family's geometric mean density
+label_data <- df |>
+  filter(is.finite(.data[[DENSITY]]), is.finite(.data[[MODULUS]])) |>
+  group_by(.data[[FAMILY]]) |>
   summarise(
-    label_x = 10^mean(log10(density)),
-    label_y = 10^mean(log10(modulus)),
+    label_x = 10^mean(log10(.data[[DENSITY]])),
+    label_y = max(.data[[MODULUS]]) * 1.25,
     .groups = "drop"
   )
 
-# Guide line: E/rho = constant (slope 1 on log-log) — lightweight stiffness direction
-guide_df <- data.frame(
-  density = c(70, 22000),
-  modulus = c(70, 22000) * 3e-5
-)
+# Guide line: E/rho = constant (slope 1 on log-log), spanning the data's density range
+guide_df <- data.frame(density = range(df[[DENSITY]]) * c(0.8, 1.15))
+guide_df$modulus <- guide_df$density * STIFFNESS_RATIO
 
-# Plot title
+# Whole decades inside the axis range
+decade_breaks <- function(lim) 10^seq(ceiling(log10(lim[1])), floor(log10(lim[2])))
+
+family_colors <- rep_len(IMPRINT_PALETTE, nlevels(df[[FAMILY]]))
+
 plot_title <- "scatter-ashby-material · r · ggplot2 · anyplot.ai"
 
-# Build Ashby chart
-p <- ggplot(materials, aes(x = density, y = modulus)) +
+p <- ggplot(df, aes(x = .data[[DENSITY]], y = .data[[MODULUS]])) +
   # Guide line (drawn first, behind all data)
   geom_line(
     data        = guide_df,
@@ -104,59 +114,61 @@ p <- ggplot(materials, aes(x = density, y = modulus)) +
     alpha       = 0.55,
     inherit.aes = FALSE
   ) +
+  # Note above the line's right end, clear of the stroke
   annotate(
     "text",
-    x = 13000, y = 0.6,
+    x = max(guide_df$density), y = max(guide_df$modulus) * 1.5,
     label  = "E/ρ = const",
     color  = INK_MUTED,
     size   = 2.8,
-    hjust  = 0,
-    angle  = 0
+    hjust  = 1,
+    vjust  = 0
   ) +
   # Filled convex hull regions
   geom_polygon(
     data  = hull_data,
-    aes(fill = family, group = family),
+    aes(fill = .data[[FAMILY]], group = .data[[FAMILY]]),
     alpha = 0.22,
     color = NA
   ) +
   # Hull border outlines
   geom_polygon(
     data      = hull_data,
-    aes(color = family, group = family),
+    aes(color = .data[[FAMILY]], group = .data[[FAMILY]]),
     fill      = NA,
     linewidth = 0.55,
     alpha     = 0.75
   ) +
   # Individual data points
   geom_point(
-    aes(color = family),
+    aes(color = .data[[FAMILY]]),
     size  = 2.1,
     alpha = 0.88
   ) +
-  # Family labels inside regions
+  # Family labels above their regions
   geom_label(
     data          = label_data,
-    aes(x = label_x, y = label_y, label = family, color = family),
+    aes(x = label_x, y = label_y, label = .data[[FAMILY]], color = .data[[FAMILY]]),
     fill          = ELEVATED_BG,
     size          = 3.1,
     fontface      = "bold",
+    vjust         = 0,
     label.size    = 0.2,
     label.padding = unit(0.15, "lines"),
     show.legend   = FALSE
   ) +
   scale_x_log10(
-    breaks = c(100, 1000, 10000),
-    labels = c("100", "1,000", "10,000"),
+    breaks = decade_breaks,
+    labels = scales::label_comma(),
     expand = expansion(mult = c(0.08, 0.12))
   ) +
   scale_y_log10(
-    breaks = c(0.001, 0.01, 0.1, 1, 10, 100, 1000),
-    labels = c("0.001", "0.01", "0.1", "1", "10", "100", "1,000"),
+    breaks = decade_breaks,
+    labels = scales::label_comma(accuracy = 0.001, drop0trailing = TRUE),
     expand = expansion(mult = c(0.08, 0.12))
   ) +
-  scale_color_manual(values = setNames(IMPRINT_PALETTE, levels(materials$family))) +
-  scale_fill_manual(values  = setNames(IMPRINT_PALETTE, levels(materials$family))) +
+  scale_color_manual(values = family_colors) +
+  scale_fill_manual(values  = family_colors) +
   labs(
     x     = "Density  (kg/m³)",
     y     = "Young's Modulus  (GPa)",
@@ -166,7 +178,7 @@ p <- ggplot(materials, aes(x = density, y = modulus)) +
   theme(
     plot.background  = element_rect(fill = PAGE_BG, color = PAGE_BG),
     panel.background = element_rect(fill = PAGE_BG, color = NA),
-    panel.grid.major = element_line(color = INK_SOFT, linewidth = 0.18),
+    panel.grid.major = element_line(color = GRID, linewidth = 0.3),
     panel.grid.minor = element_blank(),
     panel.border     = element_blank(),
     axis.title       = element_text(color = INK,      size = 10),
