@@ -12,43 +12,45 @@ preview_url_light: https://storage.googleapis.com/anyplot-images/plots/curve-dos
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/curve-dose-response/r/ggplot2/plot-dark.png
 preview_html_light: null
 preview_html_dark: null
-quality_score: 88
+quality_score: 89
 review:
   strengths:
-  - 'Every Notes requirement is met in both renders: log10 concentration axis, per-compound
+  - 'Every Notes requirement is drawn in both renders: log10 concentration axis, per-compound
     4PL fits by nls(), dashed EC50 crosshairs meeting each curve at its half-maximal
-    response, SEM error bars under open circles, dashed top and bottom asymptotes,
-    two compounds told apart by a legend, and a keyed 95% CI ribbon'
+    response, SEM error bars under open circles, dashed asymptotes, two compounds
+    told apart by a legend, and a keyed 95% CI ribbon'
   - The 95% CI is a real confidence band of the fitted curve, propagated from the
     nls() variance-covariance matrix by the delta method
   - EC50 crosshairs and value labels are data-driven geom_segment and geom_label layers
-    built from one per-compound table, so the colors, positions and texts follow the
-    fits
-  - The CI ribbon maps fill to a label and gets its own ordered legend key next to
-    the compound key (scale_fill_manual + guides(order = ...)), so the shading is
-    explained without an annotation
+    built from one per-compound table, so colors, positions and texts follow the fits
+  - The CI ribbon maps fill to a label and gets its own ordered legend key (scale_fill_manual
+    + guides(order = ...)), so the shading is explained without an annotation
   - 'Theme tokens drive text, legend and label boxes, the open-circle fill and the
-    INK 15% grid, so both renders are legible; Imprint #009E73 and #C475FD are identical
-    across themes'
-  - EC50 labels sit below-right of each crossing, clear of the rising curves, the
-    crosshairs and the data points
+    grid, so both renders are legible; Imprint #009E73 and #C475FD are identical across
+    themes'
   weaknesses:
-  - 'Suggestion: the Top and Bottom asymptote labels could name their compound (''Top
-    (TX-114)''), since only TX-114''s plateaus are drawn while TX-208 flattens near
-    88%.'
-  - 'Suggestion: the compound key and the CI key sit in two separate framed boxes;
-    a shared legend box (legend.box.background) would read as one key.'
+  - 'SC-02 (both): the gray dashed Top/Bottom asymptote lines sit only at TX-114''s
+    plateaus (about 96% and 5.5%) and are labelled without a compound, so they read
+    as the asymptotes of both curves while TX-208 flattens near 89% with no line of
+    its own → draw each compound''s top and bottom asymptote (or attribute the drawn
+    pair to TX-114 and add TX-208''s). Likely cause: geom_hline(yintercept = c(ec$top[1],
+    ec$bottom[1])) uses only the first compound''s coefficients.'
+  - 'Suggestion: the compound key and the CI key sit in two separate boxes; a shared
+    legend box (legend.box.background) would read as one key.'
+  - 'Suggestion: the TX-114 point at 100k is almost hidden under the TX-208 point
+    at the same concentration; a slightly smaller purple ring or a touch of alpha
+    would keep both visible.'
   image_description: |-
     Light render (plot-light.png):
       Background: warm off-white, consistent with #FAF8F1; 3200x1800 landscape.
-      Chrome: centered title 'curve-dose-response · r · ggplot2 · anyplot.ai' in dark ink; axis titles 'Concentration (nM)' and 'Response (%)'; x ticks 0.1, 1, 10, 100, 1k, 10k, 100k on a log axis and y ticks 0-100 in INK_SOFT; subtle INK-15% major grid; left and bottom axis lines only. Two framed legend boxes top left: 'TX-114' / 'TX-208' with point-and-line glyphs, and a green swatch '95% CI (TX-114)'. Italic muted 'Top' and 'Bottom' labels at the right end of the gray dashed asymptotes, and an italic note 'Potency ratio (TX-208/TX-114): 57x'. All text readable.
-      Data: TX-114 sigmoid in #009E73 inside a translucent green 95% CI ribbon, TX-208 in #C475FD; open circles filled with the page color, with SEM error bars. Dashed crosshairs in the compound colors meet each curve at half-max (about 20 nM / 51% and about 1.1 uM / 48%), with boxed italic labels 'EC50 = 20 nM' and 'EC50 = 1137 nM' below-right of each crossing, clear of the curves. The two 100k points overlap (TX-208 at 93% on TX-114 at 94%).
+      Chrome: centered title 'curve-dose-response · r · ggplot2 · anyplot.ai' in dark ink; axis titles 'Concentration (nM)' and 'Response (%)'; log x ticks 0.1, 1, 10, 100, 1k, 10k, 100k and y ticks 0-100 in INK_SOFT; subtle INK-15% grid; left and bottom axis lines only. Two ELEVATED_BG legend boxes with thin INK_MUTED frames top left: 'TX-114' / 'TX-208' with point-and-line glyphs, and a green swatch '95% CI (TX-114)'. Gray dashed Top/Bottom asymptotes at about 96% and 5.5% with italic muted labels at the right; italic note 'Potency ratio (TX-208/TX-114): 57x'. All text readable.
+      Data: TX-114 sigmoid in #009E73 inside a translucent green CI ribbon, TX-208 in #C475FD; open circles filled with the page color, with SEM error bars. Dashed crosshairs in compound colors meet each curve at half-max (about 20 nM / 51% and 1.1 uM / 48%), with boxed italic 'EC50 = 20 nM' and 'EC50 = 1137 nM' labels below-right of each crossing. TX-208 flattens near 89% without its own asymptote line.
       Legibility verdict: PASS
 
     Dark render (plot-dark.png):
       Background: warm near-black, consistent with #1A1A17.
-      Chrome: title, axis titles and ticks in light ink; grid subtle light gray; legend boxes on #242420 with light frames and light text; 'Top', 'Bottom' and the potency note in light muted gray. No dark-on-dark text.
-      Data: #009E73 and #C475FD identical to the light render; circles filled with the dark page color; the CI ribbon is a dark green translucent band through which the curve, points and crosshairs stay visible; the CI legend swatch is visible.
+      Chrome: title, axis titles and ticks in light ink; subtle light grid; legend boxes on #242420 with thin light frames, light text; Top/Bottom labels and the potency note in light muted gray. No dark-on-dark text.
+      Data: #009E73 and #C475FD identical to the light render; circles filled with the dark page color; the CI ribbon is a dark translucent green through which curve, points and crosshairs stay visible.
       Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
@@ -60,36 +62,37 @@ review:
         score: 8
         max: 8
         passed: true
-        comment: Sizes set explicitly (title 12, axis titles 10, ticks and legend
-          8, annotations 2.6-3.0 mm); all readable in both themes
+        comment: Sizes set explicitly (title 12 pt, axis titles 10 pt, ticks and legend
+          8 pt, annotations 2.6-3.0 mm); every text readable in both themes
       - id: VQ-02
         name: No Overlap
         score: 6
         max: 6
         passed: true
         comment: EC50 labels and the potency note sit clear of curves, crosshairs
-          and points; the coinciding 100k points are data overlap the spec permits
+          and points; the two near-coinciding 100k points stay distinguishable by
+          the green sliver above the purple ring
       - id: VQ-03
         name: Element Visibility
         score: 6
         max: 6
         passed: true
-        comment: 10 open circles per compound with error bars, 1.4 mm curves; legend
-          glyphs and CI swatch visible in both themes
+        comment: 10 open circles per compound at size 2.5 with SEM bars, 1.4 mm curves;
+          legend glyphs and the CI swatch visible in both themes
       - id: VQ-04
         name: Color Accessibility
         score: 2
         max: 2
         passed: true
         comment: Green and purple are CVD-distinguishable; ribbon at alpha 0.18 keeps
-          marks visible
+          curve, points and crosshairs visible
       - id: VQ-05
         name: Layout & Canvas
         score: 4
         max: 4
         passed: true
-        comment: 3200x1800, the panel fills the canvas with balanced margins; legends
-          placed in the empty upper-left corner
+        comment: 3200x1800; the panel fills the canvas with balanced margins; keys
+          sit in the empty upper-left corner; nothing cut off
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
@@ -101,37 +104,37 @@ review:
         score: 2
         max: 2
         passed: true
-        comment: 'Imprint #009E73 then #C475FD, identical across themes; correct backgrounds;
-          grid is INK at 15%'
+        comment: 'Imprint #009E73 then #C475FD, identical across themes; #FAF8F1 /
+          #1A1A17 backgrounds; theme-token chrome'
     design_excellence:
-      score: 12
+      score: 13
       max: 20
       items:
       - id: DE-01
         name: Aesthetic Sophistication
         score: 5
         max: 8
-        passed: true
-        comment: Open circles filled with the page color, boxed colored italic EC50
-          labels on ELEVATED_BG, and a muted italic annotation tier go beyond the
-          baseline
+        passed: false
+        comment: Open circles filled with the page color, boxed compound-colored italic
+          EC50 labels on ELEVATED_BG, and a muted italic tertiary tier for Top/Bottom
+          go beyond the baseline
       - id: DE-02
         name: Visual Refinement
-        score: 3
+        score: 4
         max: 6
-        passed: true
-        comment: EC50 labels deliberately placed below-right of each crossing clear
-          of the curves; crosshairs drop to the panel edge via -Inf; minor grid removed
-          for the log axis
+        passed: false
+        comment: EC50 labels placed below-right of each crossing clear of the curves;
+          vertical crosshairs dropped to the panel edge via -Inf; minor grid removed
+          on the log axis; keys in the empty corner
       - id: DE-03
         name: Data Storytelling
         score: 4
         max: 6
-        passed: true
-        comment: Compound-colored EC50 crosshairs and value boxes plus the computed
-          potency-ratio note make the potency comparison the focal point
+        passed: false
+        comment: Compound-colored EC50 value boxes make the potency shift between
+          the two compounds the focal point
     spec_compliance:
-      score: 15
+      score: 14
       max: 15
       items:
       - id: SC-01
@@ -142,26 +145,26 @@ review:
         comment: 4PL sigmoid dose-response on a log10 concentration axis
       - id: SC-02
         name: Required Features
-        score: 4
+        score: 3
         max: 4
-        passed: true
-        comment: 'All Notes bullets and C1-C5 present: log x, 4PL fits, EC50 crosshairs
-          at half-max, SEM bars, top/bottom asymptotes, 2 compounds with legend, 95%
-          CI ribbon'
+        passed: false
+        comment: 'Log x, 4PL fits, EC50 crosshairs meeting each curve at half-max,
+          SEM bars, two compounds with legend and a 95% CI ribbon present; C4 only
+          partly met: the unattributed Top/Bottom asymptote lines mark TX-114''s plateaus
+          only, while TX-208 flattens near 89% (defect line)'
       - id: SC-03
         name: Data Mapping
         score: 3
         max: 3
         passed: true
         comment: Marks at their values; axes fitted to the data with modest padding;
-          readable ticks
+          readable ticks (0.1 ... 100k)
       - id: SC-04
         name: Title & Legend
         score: 3
         max: 3
         passed: true
-        comment: Mandated title; legend keys both compounds and the CI band; asymptotes
-          labelled directly
+        comment: Mandated title; legend keys both compounds and the CI band
     data_quality:
       score: 15
       max: 15
@@ -171,23 +174,23 @@ review:
         score: 6
         max: 6
         passed: true
-        comment: Both plateaus reached, curves differing in EC50, steepness and top,
+        comment: Both plateaus reached, curves differing in EC50, Hill slope and top,
           scatter around the fits, CI band
       - id: DQ-02
         name: Realistic Context
         score: 5
         max: 5
         passed: true
-        comment: Plausible assay with compound codes TX-114 / TX-208, concentrations
-          0.1 nM-100 uM
+        comment: Plausible assay with compound codes TX-114 / TX-208 over 0.1 nM-100
+          uM
       - id: DQ-03
         name: Appropriate Scale
         score: 4
         max: 4
         passed: true
-        comment: 'Checked: TX-114 crosshair meets at about 20 nM / 51%, halfway between
-          plateaus of about 5.5 and 96; TX-208 at about 1.1 uM / 48%; both come from
-          nls() coefficients, not placed. No Check values in the Notes'
+        comment: 'Checked: TX-114 crosshair at about 20 nM / 51%, halfway between
+          plateaus of about 5.5 and 96; TX-208 at about 1.1 uM / 48%; both from nls()
+          coefficients, not placed. No Check values in the Notes'
     code_quality:
       score: 10
       max: 10
@@ -197,7 +200,7 @@ review:
         score: 3
         max: 3
         passed: true
-        comment: Flat top-to-bottom script; functions are only lambdas passed to lapply/sapply
+        comment: Flat top-to-bottom script; functions only as lambdas passed to lapply/sapply
       - id: CQ-02
         name: Reproducibility
         score: 2
@@ -209,43 +212,48 @@ review:
         score: 2
         max: 2
         passed: true
-        comment: ggplot2, dplyr (mutate, bind_rows), tibble and ragg all used
+        comment: ggplot2, dplyr, tibble and ragg all used
       - id: CQ-04
         name: Code Elegance
         score: 2
         max: 2
         passed: true
-        comment: Delta-method CI is short and has no installed one-call replacement;
+        comment: nls() fits; the short delta-method CI has no installed one-call replacement;
           no dead code
       - id: CQ-05
         name: Output & API
         score: 1
         max: 1
         passed: true
-        comment: Saves plot-{THEME}.png via ragg; geom_label uses linewidth, the current
-          border API
+        comment: Saves plot-{THEME}.png via ragg; geom_label uses linewidth (current
+          API)
     library_mastery:
-      score: 6
+      score: 7
       max: 10
       items:
       - id: LM-01
         name: Idiomatic Usage
         score: 4
         max: 5
-        passed: true
+        passed: false
         comment: Data-driven geom_segment/geom_label layers from a per-compound table,
           .data pronoun throughout, manual scales
       - id: LM-02
         name: Distinctive Features
-        score: 2
+        score: 3
         max: 5
-        passed: true
+        passed: false
         comment: Ribbon fill mapped to a label for a second ordered guide (guides(order=)),
-          -Inf segment ends to reach the panel edge, geom_label boxes
+          -Inf segment ends reaching the panel edge, geom_label boxes
   verdict: APPROVED
   model: claude-opus-5-5
   criteria_version: qc-bcd07be6ed.aqr-60cf7fd770.sg-461c4c05fa.lib-9011b9f6bb
   rendered_at: '2026-12-07T00:10:01Z'
+  last_kept:
+    pr: 19242
+    code: no_visible_improvement
+    note: '#19242 was kept because the review saw no visible improvement over the
+      live version.'
 impl_tags:
   dependencies: []
   techniques:
