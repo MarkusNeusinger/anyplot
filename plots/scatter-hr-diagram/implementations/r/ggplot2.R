@@ -1,7 +1,7 @@
 #' anyplot.ai
 #' scatter-hr-diagram: Hertzsprung-Russell Diagram
 #' Library: ggplot2 4.0.3 | R 4.6.1
-#' Quality: 87/100 | Updated: 2026-12-06
+#' Quality: 87/100 | Updated: 2026-12-07
 
 library(ggplot2)
 library(scales)
@@ -90,8 +90,10 @@ df <- tibble::tibble(
 # Plot
 title_str <- "scatter-hr-diagram · r · ggplot2 · anyplot.ai"
 
-is_sun      <- df[[STAR_NAME]] %in% "Sun"
-is_named    <- !is.na(df[[STAR_NAME]]) & !is_sun
+is_labeled  <- !is.na(df[[STAR_NAME]])
+# The Sun is the least luminous of the named stars
+is_sun      <- is_labeled & df[[LUMINOSITY]] == min(df[[LUMINOSITY]][is_labeled])
+is_named    <- is_labeled & !is_sun
 sun         <- df[is_sun, ]
 named_stars <- df[is_named, ]
 
@@ -155,7 +157,7 @@ p <- ggplot(df[is.na(df[[STAR_NAME]]), ],
     # Sun label, left of the diamond in the empty gap
     annotate("text",
         x = 7800, y = 0.45,
-        label = "Sun", color = INK,
+        label = sun[[STAR_NAME]], color = INK,
         size = 3.0, fontface = "bold"
     ) +
     # Reversed x-axis (astrophysical convention: hot on left, cool on right)
@@ -183,7 +185,8 @@ p <- ggplot(df[is.na(df[[STAR_NAME]]), ],
         expand = c(0.01, 0)
     ) +
     scale_color_manual(values = SPECTRAL_COLORS, name = "Spectral Type") +
-    labs(title = title_str) +    theme_minimal(base_size = 8) +
+    labs(title = title_str) +
+    theme_minimal(base_size = 8) +
     theme(
         plot.background   = element_rect(fill = PAGE_BG,     color = PAGE_BG),
         panel.background  = element_rect(fill = PAGE_BG,     color = NA),
