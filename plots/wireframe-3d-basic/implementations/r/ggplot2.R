@@ -6,8 +6,6 @@
 library(ggplot2)
 library(ragg)
 
-set.seed(42)
-
 # --- Theme tokens -------------------------------------------------------------
 THEME    <- Sys.getenv("ANYPLOT_THEME", "light")
 PAGE_BG  <- if (THEME == "light") "#FAF8F1" else "#1A1A17"
@@ -41,15 +39,35 @@ project_x <- function(x, y, z) x * right_axis[1] + y * right_axis[2] + z * z_lif
 project_y <- function(x, y, z) x * up_axis[1]    + y * up_axis[2]    + z * z_lift * up_axis[3]
 depth_toward_camera <- function(x, y, z) x * view_dir[1] + y * view_dir[2] + z * z_lift * view_dir[3]
 
-# --- Data: ripple surface z = sin(sqrt(x^2 + y^2)) -----------------------------
-grid_n <- 30
-x_vals <- seq(-6, 6, length.out = grid_n)
-y_vals <- seq(-6, 6, length.out = grid_n)
-z_fun  <- function(x, y) sin(sqrt(x^2 + y^2))
+# Columns: set these to your table's column names
+X_COL <- "x"  # role: x
+Y_COL <- "y"  # role: y
+Z_COL <- "z"  # role: z
 
-z_range <- range(outer(x_vals, y_vals, z_fun))
+# Data: ripple surface z = sin(sqrt(x^2 + y^2)); replace with your own long table of grid points
+set.seed(42)
+grid_n <- 30
+grid <- expand.grid(x = seq(-6, 6, length.out = grid_n), y = seq(-6, 6, length.out = grid_n))
+df <- tibble::tibble(
+  !!X_COL := grid$x,
+  !!Y_COL := grid$y,
+  !!Z_COL := sin(sqrt(grid$x^2 + grid$y^2))
+)
+
+# Plot: reads only df and the constants above
+df <- df[stats::complete.cases(df[[X_COL]], df[[Y_COL]]), ]
+x_vals <- sort(unique(df[[X_COL]]))
+y_vals <- sort(unique(df[[Y_COL]]))
+nx <- length(x_vals)
+ny <- length(y_vals)
+z_mat  <- matrix(NA_real_, nrow = length(x_vals), ncol = length(y_vals))
+z_mat[cbind(match(df[[X_COL]], x_vals), match(df[[Y_COL]], y_vals))] <- df[[Z_COL]]
+
+z_range <- range(z_mat, na.rm = TRUE)
 floor_z <- z_range[1] - 0.3
 ceil_z  <- z_range[2] + 0.3
+x_lim <- range(x_vals)
+y_lim <- range(y_vals)
 
 # --- Mesh quads with painter's-algorithm hidden-line removal ------------------
 # Each grid cell becomes a filled quad. Quads are drawn back-to-front (farthest
@@ -58,7 +76,7 @@ ceil_z  <- z_range[2] + 0.3
 # uses instead of a real z-buffer. This lets the mesh resolution sit inside the
 # spec's recommended 20x20-50x50 range without the interior crosshatching a
 # flat semi-transparent wireframe produces.
-n_cells <- (grid_n - 1)^2
+n_cells <- (nx - 1) * (ny - 1)
 mesh <- data.frame(
   quad_id = integer(n_cells * 4),
   corner  = integer(n_cells * 4),
@@ -69,11 +87,12 @@ quad_depth <- numeric(n_cells)
 
 row  <- 1
 quad <- 1
-for (i in seq_len(grid_n - 1)) {
-  for (j in seq_len(grid_n - 1)) {
+for (i in seq_len(nx - 1)) {
+  for (j in seq_len(ny - 1)) {
     cx <- c(x_vals[i], x_vals[i + 1], x_vals[i + 1], x_vals[i])
     cy <- c(y_vals[j], y_vals[j],     y_vals[j + 1],  y_vals[j + 1])
-    cz <- z_fun(cx, cy)
+    cz <- c(z_mat[i, j], z_mat[i + 1, j], z_mat[i + 1, j + 1], z_mat[i, j + 1])
+    if (anyNA(cz)) next  # cell with a missing corner: no quad
     idx <- row:(row + 3)
     mesh$quad_id[idx] <- quad
     mesh$corner[idx]  <- 1:4
@@ -84,6 +103,10 @@ for (i in seq_len(grid_n - 1)) {
     quad <- quad + 1
   }
 }
+
+n_cells <- quad - 1
+mesh <- mesh[seq_len(row - 1), ]
+quad_depth <- quad_depth[seq_len(n_cells)]
 
 # Farthest quad gets draw_rank 1 (painted first); nearest gets n_cells (painted
 # last, on top). The fill itself must stay fully opaque for the occlusion to
@@ -105,51 +128,45 @@ floor_plane <- data.frame(
 floor_plane$px <- project_x(floor_plane$x, floor_plane$y, floor_plane$z)
 floor_plane$py <- project_y(floor_plane$x, floor_plane$y, floor_plane$z)
 
-# --- Axis box: three edges meeting at the front-left-bottom corner ------------
-axis_lines <- data.frame(
-  x    = c(-6, -6, -6),
-  y    = c(-6, -6, -6),
-  z    = c(floor_z, floor_z, floor_z),
-  xend = c(6, -6, -6),
-  yend = c(-6, 6, -6),
-  zend = c(floor_z, floor_z, ceil_z)
-)
-axis_lines$px    <- project_x(axis_lines$x, axis_lines$y, axis_lines$z)
-axis_lines$py    <- project_y(axis_lines$x, axis_lines$y, axis_lines$z)
-axis_lines$pxend <- project_x(axis_lines$xend, axis_lines$yend, axis_lines$zend)
-axis_lines$pyend <- project_y(axis_lines$xend, axis_lines$yend, axis_lines$zend)
-
+# --- Axes: X along the front-left floor edge, Y along the front-right edge,
+# Z on a vertical line at the left corner. All sit outside the mesh footprint,
+# so ticks and labels never touch the mesh lines.
 x_breaks <- c(-6, -3, 0, 3, 6)
 y_breaks <- c(-6, -3, 0, 3, 6)
 z_breaks <- c(-1, 0, 1)
+tick_len <- 0.5
+label_gap <- 1.7
+
+# Tick marks (px/py = start on the axis, pxend/pyend = outward end)
+tick_marks <- rbind(
+  data.frame(x = x_breaks, y = 6, z = floor_z, xend = x_breaks, yend = 6 + tick_len, zend = floor_z),
+  data.frame(x = 6, y = y_breaks, z = floor_z, xend = 6 + tick_len, yend = y_breaks, zend = floor_z)
+)
+tick_marks$px    <- project_x(tick_marks$x, tick_marks$y, tick_marks$z)
+tick_marks$py    <- project_y(tick_marks$x, tick_marks$y, tick_marks$z)
+tick_marks$pxend <- project_x(tick_marks$xend, tick_marks$yend, tick_marks$zend)
+tick_marks$pyend <- project_y(tick_marks$xend, tick_marks$yend, tick_marks$zend)
 
 ticks <- rbind(
-  data.frame(x = x_breaks, y = -9.6, z = floor_z, label = x_breaks, axis = "x"),
-  data.frame(x = -9.6, y = y_breaks, z = floor_z, label = y_breaks, axis = "y")
+  data.frame(x = x_breaks, y = 6 + label_gap, z = floor_z, label = x_breaks),
+  data.frame(x = 6 + label_gap, y = y_breaks, z = floor_z, label = y_breaks)
 )
 ticks$px <- project_x(ticks$x, ticks$y, ticks$z)
 ticks$py <- project_y(ticks$x, ticks$y, ticks$z)
 
-# The X-tick and Y-tick label columns sit on the mesh's near side, where the
-# wireframe's screen footprint is widest, so a couple of low-value ticks
-# ("-3"/"-6") land inside the mesh's silhouette instead of clearing it. Nudge
-# each column sideways, away from the vertical Z axis, by a fixed screen
-# offset (same lateral-offset trick used for z_ticks below) - harmless for
-# the ticks that already clear the mesh, since it just adds margin.
-tick_clearance <- 5.5
-ticks$px <- ticks$px + ifelse(ticks$axis == "x", tick_clearance, -tick_clearance)
-
-# Z ticks sit on the vertical axis line itself; nudge the label text
-# (not the axis line) sideways into the open gap left of the mesh, well past
-# the Y-axis tick column so the two label groups don't merge into one line.
-z_ticks <- data.frame(x = -6, y = -6, z = z_breaks, label = z_breaks)
-z_ticks$px <- project_x(z_ticks$x, z_ticks$y, z_ticks$z) - 13
-z_ticks$py <- project_y(z_ticks$x, z_ticks$y, z_ticks$z)
+# Z axis line at the left corner, with short tick marks pointing left
+z_axis <- data.frame(px = project_x(-6, 6, floor_z), py = project_y(-6, 6, floor_z),
+                     pxend = project_x(-6, 6, ceil_z), pyend = project_y(-6, 6, ceil_z))
+z_ticks <- data.frame(label = z_breaks)
+z_ticks$py    <- project_y(-6, 6, z_breaks)
+z_ticks$px    <- project_x(-6, 6, z_breaks)
+z_ticks$pxend <- z_ticks$px - 0.35
+z_ticks$pxlab <- z_ticks$px - 0.95
 
 axis_labels <- data.frame(
-  x     = c(9.4, -6, -6),
-  y     = c(-6, 9.4, -6),
-  z     = c(floor_z, floor_z, ceil_z + 1.0),
+  x     = c(0, 6 + 4.6, -6),
+  y     = c(6 + 4.6, 0, 6),
+  z     = c(floor_z, floor_z, ceil_z + 0.9),
   label = c("X", "Y", "Z")
 )
 axis_labels$px <- project_x(axis_labels$x, axis_labels$y, axis_labels$z)
@@ -158,14 +175,18 @@ axis_labels$py <- project_y(axis_labels$x, axis_labels$y, axis_labels$z)
 # --- Plot -----------------------------------------------------------------
 p <- ggplot() +
   geom_polygon(data = floor_plane, aes(px, py),
-               fill = NA, color = INK_SOFT, linewidth = 0.4, alpha = 0.4) +
+               fill = NA, color = INK_SOFT, linewidth = 0.4) +
+  geom_segment(data = z_axis, aes(x = px, y = py, xend = pxend, yend = pyend),
+               color = INK_SOFT, linewidth = 0.5) +
+  geom_segment(data = z_ticks, aes(x = px, y = py, xend = pxend, yend = py),
+               color = INK_SOFT, linewidth = 0.4) +
+  geom_segment(data = tick_marks, aes(x = px, y = py, xend = pxend, yend = pyend),
+               color = INK_SOFT, linewidth = 0.4) +
   geom_polygon(data = mesh, aes(px, py, group = draw_rank, colour = I(edge_color)),
                fill = PAGE_BG, linewidth = 0.25) +
-  geom_segment(data = axis_lines, aes(x = px, y = py, xend = pxend, yend = pyend),
-               color = INK_SOFT, linewidth = 0.6) +
   geom_text(data = ticks, aes(px, py, label = label),
             color = INK_SOFT, size = 3.3) +
-  geom_text(data = z_ticks, aes(px, py, label = label),
+  geom_text(data = z_ticks, aes(pxlab, py, label = label),
             color = INK_SOFT, size = 3.3) +
   geom_text(data = axis_labels, aes(px, py, label = label),
             color = INK, size = 3.6, fontface = "bold") +
