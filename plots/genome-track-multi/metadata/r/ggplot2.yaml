@@ -2,9 +2,9 @@ library: ggplot2
 language: r
 specification_id: genome-track-multi
 created: '2026-06-02T08:14:39Z'
-updated: '2026-12-02T03:04:03Z'
+updated: '2026-12-07T00:11:07Z'
 generated_by: claude-sonnet
-workflow_run: 46798944226
+workflow_run: 47719667184
 issue: 4422
 language_version: 4.6.1
 library_version: 4.0.3
@@ -12,51 +12,50 @@ preview_url_light: https://storage.googleapis.com/anyplot-images/plots/genome-tr
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/genome-track-multi/r/ggplot2/plot-dark.png
 preview_html_light: null
 preview_html_dark: null
-quality_score: 82
+quality_score: 85
 review:
   strengths:
-  - Native facet_grid(track ~ ., scales = 'free_y', switch = 'y') with strip.placement
-    = 'outside' gives the genome-browser layout with track labels on the left and
-    one shared x axis
-  - geom_blank() range anchors lock all four tracks to the same 1.000-1.100 Mb window,
-    so exons, coverage peaks, variants and regulatory elements line up
+  - 'Native facet_grid(track ~ ., scales = ''free_y'', switch = ''y'') with strip.placement
+    = ''outside'' gives the genome-browser layout: track labels on the left, one shared
+    genomic axis'
+  - A function-valued breaks argument puts value ticks (0/100/200 depth, 0/50/100
+    quality) on the quantitative tracks only, while the gene and regulatory tracks
+    stay bare
   - 'Gene track follows genomics conventions: exon rectangles, thin intron lines,
-    strand chevrons pointing right for the + gene and left for the − gene, italic
+    strand chevrons pointing right for the + gene and left for the - gene, italic
     gene symbols'
   - Coverage generated with elevated depth over the exons, so the filled area visibly
     echoes the gene structure above it
-  - Theme tokens threaded through every text and frame element; both renders readable
-    with identical Imprint data colours
+  - Introns, chevrons, gene labels and per-track headroom are derived from one long
+    feature table with column constants, so the plot adapts to other loci
   weaknesses:
-  - 'VQ-03 (both): the tallest SNP lollipop head (Q95 at 1.0845 Mb) is flattened by
-    the Variants panel''s top edge, a few px of the marker cut off → give the Variants
-    track headroom above its highest marker (about +10 % of the y range). Likely cause:
-    the x_anchor y_dummy of 0 for Variants with geom_point size 2.8 at quality 95.'
-  - 'SC-03 (both): the Coverage and Variants tracks have no value ticks, so read depth
-    and variant quality cannot be read off → a few y breaks per quantitative track
-    (e.g. 0/100/200 depth, 0/50/100 quality). Likely cause: scale_y_continuous(breaks
-    = NULL) and axis.text.y = element_blank().'
-  - 'DQ-02 (both): real gene symbols RAPH1 (on chr2) and KRAS2 (an old alias of KRAS
-    at ~25.2 Mb on chr12) are placed at invented exons in chr12:1.00-1.10 Mb → plausible
-    fictional identifiers or the genes'' real locus. Likely cause: the gene labels
-    in exons_df / gene_labels.'
+  - 'VQ-06 (both): the Coverage and Variants value scales (0-200, 0-100) name no quantity
+    or unit, so a reader cannot tell lollipop height means variant quality → name
+    them in the strips, e.g. ''Coverage (reads)'' and ''Variants (QUAL)''. Likely
+    cause: the Track values used verbatim as strip labels with scale_y_continuous(name
+    = NULL).'
+  - 'VQ-07 (both): the regulatory boxes are drawn at alpha 0.85, so Promoter #AE3030
+    reads lighter (~#BB4E4B) on the light page and darker (~#9A2E2C) on the dark page,
+    and Enhancer #2ABCCD likewise; the categorical colors are not identical across
+    themes or to their legend keys → opaque fills (alpha 1). Likely cause: alpha =
+    0.85 in the regulatory geom_rect.'
   - 'Suggestion: split the untitled fill legend into a ''Gene'' and a ''Regulatory
     element'' legend so the two kinds of keys are not mixed.'
   image_description: |-
     Light render (plot-light.png):
-      Background: warm off-white #FAF8F1; narrow left strip column and legend boxes on the slightly lighter ELEVATED_BG
-      Chrome: title 'genome-track-multi · r · ggplot2 · anyplot.ai' top left in dark ink; bold track names Genes / Coverage / Variants / Regulatory on the left; no y value ticks; x ticks 1.000-1.100 and axis title 'chr12 position (Mb)'; two bottom legends (Variant: Indel/SNP; Enhancer, KRAS2 (−), Promoter, RAPH1 (+)) — all readable
-      Data: green #009E73 RAPH1 exons (3) and lavender KRAS2 exons (2) with dark intron lines and chevrons (right for RAPH1, left for KRAS2), italic gene names above; blue filled coverage area from zero with peaks over the exons; ochre SNP and rose indel lollipops from the baseline, the tallest head flattened at the Variants panel top; red Promoter and cyan Enhancer boxes with bold labels below
+      Background: warm off-white #FAF8F1; strip column and legend boxes on the slightly lighter ELEVATED_BG
+      Chrome: title 'genome-track-multi · r · ggplot2 · anyplot.ai' top left in dark ink; bold track names Genes / Coverage / Variants / Regulatory in a left label column; value ticks 0/100/200 (Coverage) and 0/50/100 (Variants) with subtle horizontal grid; x ticks 1.000-1.100 and axis title 'chr12 position (Mb)'; bottom legends (ANYP1 (+), ANYP2 (-), Enhancer, Promoter; Variant: Indel, SNP) - all readable
+      Data: #009E73 ANYP1 exons (3) and lavender ANYP2 exons (2) with dark intron lines and chevrons (right for ANYP1, left for ANYP2), italic gene names above; blue filled coverage area from zero with peaks over the exons; ochre SNP and rose indel lollipops from the baseline, all heads inside the panel; red Promoter and cyan Enhancer boxes (alpha 0.85) with bold labels below
       Legibility verdict: PASS
 
     Dark render (plot-dark.png):
       Background: warm near-black #1A1A17; strip and legend boxes on #242420
-      Chrome: title, track names, ticks, axis title and legend text in light ink; intron lines and chevrons light; no dark-on-dark text
-      Data: categorical colours identical to light; alpha-blended coverage and regulatory fills read darker over the dark page but remain clearly visible
+      Chrome: title, track names, value and x ticks, axis title and legend text in light ink; intron lines and chevrons light; no dark-on-dark text
+      Data: gene, variant and lollipop colors identical to light; the alpha-blended coverage and regulatory fills read darker over the dark page but remain clearly visible
       Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
-      score: 29
+      score: 28
       max: 30
       items:
       - id: VQ-01
@@ -64,50 +63,55 @@ review:
         score: 8
         max: 8
         passed: true
-        comment: Title 12 pt, axis title 10 pt, ticks 8 pt, strips 9 pt bold, gene
-          labels 3.0 mm italic, regulatory labels 2.9 mm bold; readable in both themes
+        comment: Title 12 pt, axis title 10 pt, x ticks 8 pt, value ticks 7 pt, bold
+          9 pt strips, italic gene names and bold regulatory labels; all readable
+          in both themes
       - id: VQ-02
         name: No Overlap
         score: 6
         max: 6
         passed: true
-        comment: 'No collisions: gene names above exons, regulatory labels below their
-          boxes, value ticks clear of the strips, legends clear of the panels'
+        comment: 'No collisions: gene names above the exons, regulatory labels below
+          their boxes, value ticks clear of the strip column, legends below the axis
+          title'
       - id: VQ-03
         name: Element Visibility
-        score: 5
+        score: 6
         max: 6
-        passed: false
-        comment: Exons, coverage area, lollipops and regulatory boxes clear in both
-          themes; the Q95 SNP head at 1.0845 Mb is flattened by the Variants panel's
-          top edge (defect line)
+        passed: true
+        comment: Exons, coverage area, 11 lollipops and regulatory boxes clearly visible
+          in both themes; the Variants track now has headroom, so the Q95 head sits
+          whole inside its panel; legend glyphs match the marks
       - id: VQ-04
         name: Color Accessibility
         score: 2
         max: 2
         passed: true
-        comment: Imprint hues separated by lightness; promoter red vs enhancer cyan
-          also labelled by text; no red-green-only signal
+        comment: Imprint hues differ in lightness; promoter red vs enhancer cyan is
+          also named by text; no red-green-only signal
       - id: VQ-05
         name: Layout & Canvas
         score: 4
         max: 4
         passed: true
-        comment: Canvas gate passed (3200x1800); narrow left strip column, four tracks
-          fill the width, bottom legends balanced, nothing cut off
+        comment: Canvas gate passed (3200x1800); four tracks span the width, bottom
+          legends balanced, nothing cut off
       - id: VQ-06
         name: Axis Labels & Title
-        score: 2
+        score: 1
         max: 2
-        passed: true
-        comment: x axis 'chr12 position (Mb)' with unit; track strips name each track
+        passed: false
+        comment: x axis 'chr12 position (Mb)' with unit, but the Coverage and Variants
+          value scales name no quantity or unit (defect line)
       - id: VQ-07
         name: Palette Compliance
-        score: 2
+        score: 1
         max: 2
-        passed: true
-        comment: 'RAPH1 = #009E73 first; other categories on Imprint positions 2,
-          4, 5, 6, 7; backgrounds #FAF8F1 / #1A1A17; chrome flips correctly'
+        passed: false
+        comment: 'ANYP1 = #009E73 first, other categories on Imprint positions 2,
+          4, 5, 6, 7, backgrounds #FAF8F1 / #1A1A17, chrome flips; but the regulatory
+          boxes at alpha 0.85 blend with the page, so Promoter and Enhancer differ
+          between the themes and from their legend keys (defect line)'
     design_excellence:
       score: 11
       max: 20
@@ -117,24 +121,25 @@ review:
         score: 5
         max: 8
         passed: false
-        comment: 'Beyond baseline: genome-browser label column on ELEVATED_BG, italic
-          gene symbols (genetics convention), bold track names'
+        comment: 'Beyond the baseline: a genome-browser label column on ELEVATED_BG,
+          italic gene symbols (genetics convention), bold track names'
       - id: DE-02
         name: Visual Refinement
         score: 3
         max: 6
         passed: false
-        comment: 'Chosen refinements: regulatory labels set below their boxes, a headroom
-          anchor in the gene track so gene names clear the border, vertical grid removed'
+        comment: 'Chosen refinements: regulatory labels set below their boxes, headroom
+          anchors per track, vertical grid removed and value ticks shown only on the
+          quantitative tracks'
       - id: DE-03
         name: Data Storytelling
         score: 3
         max: 6
         passed: false
-        comment: Coverage peaks generated over the exons so expression visibly lines
-          up with gene structure across tracks; no further focal hierarchy
+        comment: Coverage generated with elevated depth over every exon, so expression
+          visibly lines up with gene structure across tracks; no further focal hierarchy
     spec_compliance:
-      score: 14
+      score: 15
       max: 15
       items:
       - id: SC-01
@@ -143,7 +148,7 @@ review:
         max: 5
         passed: true
         comment: 'Correct multi-track genome viewer: four stacked tracks over one
-          shared x axis'
+          shared genomic axis'
       - id: SC-02
         name: Required Features
         score: 4
@@ -151,25 +156,25 @@ review:
         passed: true
         comment: 'All Notes and C1-C5 present: left track labels (C1), exon boxes
           + intron lines + strand chevrons (C2), filled coverage from zero (C3), lollipops
-          from baseline (C4), coloured regulatory boxes named by labels and legend
+          from the baseline (C4), coloured regulatory boxes named by labels and legend
           (C5)'
       - id: SC-03
         name: Data Mapping
-        score: 2
+        score: 3
         max: 3
-        passed: false
-        comment: Features drawn start-to-end on a shared 1.000-1.100 Mb axis, but
-          Coverage and Variants have no value ticks, so depth and quality cannot be
-          read off (defect line)
+        passed: true
+        comment: Features drawn start to end on a shared 1.000-1.100 Mb axis; coverage
+          and variant values now readable off 0/100/200 and 0/50/100 ticks; lollipops
+          and area from zero
       - id: SC-04
         name: Title & Legend
         score: 3
         max: 3
         passed: true
-        comment: Title in the mandated format; legends key variant types, genes with
-          strand, and regulatory element types
+        comment: Title in the mandated format; legends key genes with strand, regulatory
+          types and variant types
     data_quality:
-      score: 13
+      score: 15
       max: 15
       items:
       - id: DQ-01
@@ -181,11 +186,11 @@ review:
           coverage, 11 variants of two types, 3 regulatory elements of two types'
       - id: DQ-02
         name: Realistic Context
-        score: 3
+        score: 5
         max: 5
-        passed: false
-        comment: Plausible RNA-seq locus, but real gene symbols RAPH1 and KRAS2 are
-          placed at invented coordinates on chr12 (defect line)
+        passed: true
+        comment: Plausible RNA-seq locus with fictional gene identifiers ANYP1/ANYP2,
+          so no real gene is misplaced
       - id: DQ-03
         name: Appropriate Scale
         score: 4
@@ -202,8 +207,9 @@ review:
         score: 3
         max: 3
         passed: true
-        comment: Constants -> Data block -> plot preparation -> plot -> save, all
-          top level; short lapply helpers and a breaks function only
+        comment: Constants -> column constants -> Data block -> plot preparation ->
+          plot -> save, all top level; lambdas passed to lapply/vapply and a breaks
+          function for the scale only
       - id: CQ-02
         name: Reproducibility
         score: 2
@@ -215,14 +221,14 @@ review:
         score: 2
         max: 2
         passed: true
-        comment: ggplot2 and ragg, both used
+        comment: ggplot2 and ragg, both used (tibble called by namespace)
       - id: CQ-04
         name: Code Elegance
         score: 2
         max: 2
         passed: true
-        comment: Appropriate complexity; chevrons as two short segments each, no dead
-          code
+        comment: Appropriate complexity; introns, chevrons and labels derived from
+          the exon table, no dead code
       - id: CQ-05
         name: Output & API
         score: 1
@@ -231,7 +237,7 @@ review:
         comment: ggsave plot-{THEME}.png via ragg at 8x4.5 in, 400 dpi; current linewidth
           API
     library_mastery:
-      score: 5
+      score: 6
       max: 10
       items:
       - id: LM-01
@@ -240,34 +246,30 @@ review:
         max: 5
         passed: false
         comment: facet_grid(track ~ ., scales='free_y', switch='y') with strip.placement='outside',
-          geom_blank range anchors, layered geoms per data frame
+          geom_blank range anchors, .data pronoun mappings, guides(order=)
       - id: LM-02
         name: Distinctive Features
-        score: 1
+        score: 2
         max: 5
         passed: false
-        comment: 'Default: faceted multi-geom composition is standard ggplot2; nothing
-          distinctive beyond it'
+        comment: A function-valued breaks argument that gives each free-y facet its
+          own value ticks and leaves the layout tracks bare
   verdict: APPROVED
   model: claude-opus-5-5
   criteria_version: qc-bcd07be6ed.aqr-60cf7fd770.sg-461c4c05fa.lib-9011b9f6bb
-  rendered_at: '2026-12-02T03:00:09Z'
-  last_kept:
-    pr: 18941
-    code: regression
-    note: '#18941 was kept because the review found it worse than the live version
-      here: The left strip column widened from about 11 % to about 23 % of the canvas
-      width, mostly empty space, narrowing every data panel by about 16 % (left track-label
-      column and all four panels, both renders. Keep these as the live version has
-      them.'
+  rendered_at: '2026-12-07T00:07:30Z'
 impl_tags:
-  dependencies: []
+  dependencies:
+  - ragg
   techniques:
   - faceting
   - layer-composition
+  - custom-legend
   - annotations
   patterns:
   - data-generation
+  - iteration-over-groups
   dataprep: []
   styling:
+  - publication-ready
   - alpha-blending
