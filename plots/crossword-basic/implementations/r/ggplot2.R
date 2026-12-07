@@ -1,7 +1,7 @@
 #' anyplot.ai
 #' crossword-basic: Crossword Puzzle Grid
 #' Library: ggplot2 4.0.3 | R 4.6.1
-#' Quality: 82/100 | Updated: 2026-12-06
+#' Quality: 82/100 | Updated: 2026-12-07
 
 library(ggplot2)
 library(ragg)
@@ -14,8 +14,8 @@ INK_SOFT <- if (THEME == "light") "#4A4A44" else "#B8B7B0"
 
 # Columns: set these to your table's column names
 # (1 = top row; TRUE in blocked = black cell)
-ROW     <- "row"      # role: grid
-COLUMN  <- "col"      # role: grid
+ROW     <- "row"      # role: extra
+COLUMN  <- "col"      # role: extra
 BLOCKED <- "blocked"  # role: grid
 
 # Data: replace this block with your own table, for example df <- read.csv("grid.csv", check.names = FALSE)
