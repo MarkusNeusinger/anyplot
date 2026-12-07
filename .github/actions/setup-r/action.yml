@@ -96,7 +96,7 @@ runs:
           install.packages(
             c("ggplot2", "ragg", "tidyr", "dplyr", "viridis",
               "palmerpenguins", "gapminder", "tibble", "scales",
-              "systemfonts", "textshaping", "patchwork"),
+              "systemfonts", "textshaping", "patchwork", "qrcode"),
             dependencies = c("Depends", "Imports", "LinkingTo")
           )
           if (identical(Sys.getenv("SETUP_R_READR"), "true")) {
