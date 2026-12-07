@@ -178,6 +178,8 @@ class TestSharedCopies:
             jl_headed.replace("\n", "\r\n"),
             "# anyplot.ai\n# Quality: pending",
             "# anyplot.ai",
+            "# anyplot.ai\n#",
+            "# anyplot.ai\r\n#\r",
             "# anyplot.ai\n#= block =#\nusing CairoMakie\n",
             "# anyplot.ai\n#!/usr/bin/env julia\nusing CairoMakie\n",
             "# bar-grouped: missing anchor\nusing CairoMakie\n",

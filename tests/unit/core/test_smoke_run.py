@@ -460,6 +460,8 @@ class TestHelpers:
             == code_sha256(body)
         )
         assert code_sha256("# anyplot.ai") == code_sha256("")
+        assert code_sha256("# anyplot.ai\n#") == code_sha256("")
+        assert code_sha256("# anyplot.ai\r\n#\r") == code_sha256("")
         assert code_sha256("# anyplot.ai\n# Quality: pending") == code_sha256("")
         assert code_sha256("# anyplot.ai\n# Quality: pending\n") == code_sha256("")
         # Block comments (#=), shebangs (#!), and #-without-space are not part of the header run.

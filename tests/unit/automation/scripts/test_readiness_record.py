@@ -167,6 +167,8 @@ def test_the_hash_is_the_adapt_records_rule():
         julia_source.replace("\n", "\r\n"),
         "# anyplot.ai\n# only a header",
         "# anyplot.ai",
+        "# anyplot.ai\n#",
+        "# anyplot.ai\r\n#\r",
         "# anyplot.ai\n#= block =#\nx = 1\n",
         "# missing anchor\nx = 1\n",
     ]

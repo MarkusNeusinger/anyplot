@@ -4296,6 +4296,7 @@ class TestAdaptRecord:
             (AdaptInput(route_held=True), True),
             (AdaptInput(), None),
             (AdaptInput(language="javascript"), None),
+            (AdaptInput(language="javascript", new_error="missing"), None),
         ],
     )
     def test_route_pre_review(self, adapt, expected):
