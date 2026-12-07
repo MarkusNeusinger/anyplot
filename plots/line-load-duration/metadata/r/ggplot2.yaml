@@ -2,9 +2,9 @@ library: ggplot2
 language: r
 specification_id: line-load-duration
 created: '2026-06-10T04:54:11Z'
-updated: '2026-12-07T00:11:52Z'
+updated: '2026-12-07T00:19:26Z'
 generated_by: claude-sonnet
-workflow_run: 47719899518
+workflow_run: 47720895265
 issue: 4586
 language_version: 4.6.1
 library_version: 4.0.3
@@ -12,40 +12,35 @@ preview_url_light: https://storage.googleapis.com/anyplot-images/plots/line-load
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/line-load-duration/r/ggplot2/plot-dark.png
 preview_html_light: null
 preview_html_dark: null
-quality_score: 85
+quality_score: 86
 review:
   strengths:
   - Stacked geom_ribbon bounds with pmin() inside aes() split the area under one curve
     into base, intermediate and peak regions directly from the data
-  - Load tiers are three ordered steps of the imprint_seq marks ramp sampled with
-    scales::gradient_n_pal, low to high, with each theme's own stops
+  - Load tiers are three opaque ordered steps of the imprint_seq marks ramp sampled
+    with scales::gradient_n_pal, with each theme's own stops
   - Region labels are positioned from computed region extents and sit clear of the
     curve; tier labels right-aligned above their dashed lines
   - Load axis from zero and a full-year duration axis make the area read as annual
     energy; 6.23 TWh is computed from the data
   weaknesses:
-  - 'VQ-07 (both): the three tier fills, ordered steps of the SEQ_MARKS ramp, are
-    drawn at alpha 0.55 so they mix with the page (the light peak step reads as grey-violet,
-    the dark base step as muddy olive) and no longer show the ramp''s colors → draw
-    the ramp colors opaque (alpha 1); the curve and dashed lines in INK/INK_SOFT stay
-    readable over them. Likely cause: alpha = 0.55 on the three geom_ribbon() layers.'
   - 'Suggestion: an explicit 8,760 end tick on the duration axis would mark the end
     of the year.'
   image_description: |-
     Light render (plot-light.png):
       Background: warm off-white #FAF8F1.
       Chrome: bold title 'Annual Load Duration Curve · line-load-duration · r · ggplot2 · anyplot.ai', dark axis titles 'Power Demand (MW)' / 'Hours per Year (sorted by descending load)', load ticks every 200 MW (0-1,200), hour ticks 0-8,000, subtle horizontal grid. All readable.
-      Data: black descending curve over three stacked fills from the imprint_seq marks ramp at alpha 0.55 - brand-green base, steel-blue intermediate, grey-violet peak sliver. Dashed tier lines labelled 'Base: 550 MW' / 'Intermediate: 900 MW' right-aligned; 'Annual Energy 6.23 TWh' upper right. 'Peak Load' on the page right of the sliver, 'Intermediate Load' inside its band, 'Base Load' lower right; all clear of the curve.
+      Data: black descending curve over three opaque stacked fills from the imprint_seq light marks ramp: brand-green base, deep blue-teal intermediate, dark violet peak sliver. Dashed tier lines labelled 'Base: 550 MW' / 'Intermediate: 900 MW' right-aligned; 'Annual Energy 6.23 TWh' upper right. 'Peak Load' on the page right of the sliver, 'Intermediate Load' in off-white inside its blue band, 'Base Load' in black on green lower right; all clear of the curve.
       Legibility verdict: PASS
 
     Dark render (plot-dark.png):
       Background: warm near-black #1A1A17.
       Chrome: near-white title and axis titles, light grey ticks and tier labels; no dark-on-dark text.
-      Data: near-white curve; tier fills use the dark ramp stops (olive base, green intermediate, pale grey-blue peak) as the ordered-category steps should; ordering low->high preserved.
+      Data: near-white curve; opaque tier fills use the dark ramp stops (olive base, teal-green intermediate, pale blue peak) as ordered-category steps should; 'Intermediate Load' in near-black on the teal band, 'Base Load' near-white on olive, both readable.
       Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
-      score: 29
+      score: 30
       max: 30
       items:
       - id: VQ-01
@@ -54,14 +49,14 @@ review:
         max: 8
         passed: true
         comment: Title ~11 pt bold, axis titles 10 pt, ticks 8 pt, bold region labels;
-          all readable in both themes
+          all readable in both themes, region labels readable on their fills
       - id: VQ-02
         name: No Overlap
         score: 6
         max: 6
         passed: true
         comment: Region labels sit inside their band or on the page clear of the curve;
-          tier labels clear of curve and region labels
+          tier labels clear of the curve and region labels
       - id: VQ-03
         name: Element Visibility
         score: 6
@@ -81,8 +76,8 @@ review:
         score: 4
         max: 4
         passed: true
-        comment: Panel fills the 3200x1800 canvas; every label inside the panel, nothing
-          cut off
+        comment: Panel fills the 3200x1800 canvas; every label inside, nothing cut
+          off
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
@@ -92,12 +87,11 @@ review:
           load)'''
       - id: VQ-07
         name: Palette Compliance
-        score: 1
+        score: 2
         max: 2
-        passed: false
-        comment: Tiers are three ordered steps of the SEQ_MARKS ramp with theme stops,
-          backgrounds correct, but the ramp colors are drawn at alpha 0.55 instead
-          of opaque (defect line)
+        passed: true
+        comment: 'Tiers are three opaque ordered steps of the imprint_seq marks ramp
+          with each theme''s stops; backgrounds #FAF8F1/#1A1A17'
     design_excellence:
       score: 10
       max: 20
@@ -107,15 +101,15 @@ review:
         score: 5
         max: 8
         passed: false
-        comment: 'Three-level typographic hierarchy: bold INK region labels, muted
-          INK_MUTED tier labels and energy annotation, small tier labels right-aligned'
+        comment: 'Three-level typographic hierarchy: bold region labels, muted INK_MUTED
+          tier labels and energy annotation at smaller sizes'
       - id: DE-02
         name: Visual Refinement
         score: 3
         max: 6
         passed: false
         comment: Labels positioned from computed region extents so they clear the
-          curve; vertical grid removed, tier labels right-aligned over their lines
+          curve; tier labels right-aligned over their lines
       - id: DE-03
         name: Data Storytelling
         score: 2
@@ -133,27 +127,28 @@ review:
         max: 5
         passed: true
         comment: Monotonically decreasing load duration curve over 8,760 ranked hours
+          (C1)
       - id: SC-02
         name: Required Features
         score: 4
         max: 4
         passed: true
-        comment: Three filled regions (C3), dashed labelled tier lines clear of curve
-          (C4), direct region labels, total energy annotation with unit (C5)
+        comment: Three filled regions (C3), dashed labelled tier lines (C4), direct
+          region labels, total energy annotation with unit (C5)
       - id: SC-03
         name: Data Mapping
         score: 3
         max: 3
         passed: true
-        comment: Load axis from 0 (C2), duration axis spans the full year; ticks every
+        comment: Load axis from 0, duration axis spans the full year (C2); ticks every
           200 MW and 2,000 h
       - id: SC-04
         name: Title & Legend
         score: 3
         max: 3
         passed: true
-        comment: Correct title with descriptive prefix; no legend needed, regions
-          labelled directly
+        comment: Correct title with descriptive prefix; N/A legend, regions labelled
+          directly
     data_quality:
       score: 15
       max: 15
@@ -176,9 +171,9 @@ review:
         score: 4
         max: 4
         passed: true
-        comment: Peak ~1,250 MW and floor 380 MW match the spec's ~1,200/~400 MW;
-          6.23 TWh = sum of hourly MW / 1e6, computed from the data, consistent with
-          the area (mean ~711 MW x 8,760 h). No Check values in the Notes
+        comment: Peak ~1,250 MW, floor 380 MW match the spec's ~1,200/~400 MW; 6.23
+          TWh computed as sum of hourly MW / 1e6, consistent with the area. No Check
+          values in the Notes
     code_quality:
       score: 10
       max: 10
@@ -200,14 +195,13 @@ review:
         score: 2
         max: 2
         passed: true
-        comment: ggplot2, scales, ragg all used; tibble namespaced
+        comment: ggplot2, scales, ragg used; tibble namespaced
       - id: CQ-04
         name: Code Elegance
         score: 2
         max: 2
         passed: true
-        comment: Ribbons via pmin() in aes, tier steps via gradient_n_pal; no dead
-          branches
+        comment: Ribbons via pmin() in aes, tier steps via gradient_n_pal
       - id: CQ-05
         name: Output & API
         score: 1
@@ -224,18 +218,18 @@ review:
         max: 5
         passed: false
         comment: Stacked geom_ribbon bounds with pmin() inside aes(), .data[[...]]
-          access, scales::breaks_width / breaks_extended and comma labels, expansion()
+          access, scales::breaks_width / breaks_extended, comma labels, expansion()
       - id: LM-02
         name: Distinctive Features
         score: 2
         max: 5
         passed: false
         comment: scales::gradient_n_pal samples the tier steps from the ramp's stop
-          positions, ggplot2's scales-native ramp sampling
+          positions
   verdict: APPROVED
   model: claude-opus-5-5
   criteria_version: qc-bcd07be6ed.aqr-60cf7fd770.sg-461c4c05fa.lib-9011b9f6bb
-  rendered_at: '2026-12-07T00:08:32Z'
+  rendered_at: '2026-12-07T00:16:13Z'
 impl_tags:
   dependencies: []
   techniques:
@@ -246,4 +240,3 @@ impl_tags:
   dataprep: []
   styling:
   - publication-ready
-  - alpha-blending

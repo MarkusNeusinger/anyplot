@@ -1,7 +1,7 @@
 #' anyplot.ai
 #' line-load-duration: Load Duration Curve for Energy Systems
 #' Library: ggplot2 4.0.3 | R 4.6.1
-#' Quality: 85/100 | Updated: 2026-12-07
+#' Quality: 86/100 | Updated: 2026-12-07
 
 library(ggplot2)
 library(scales)
@@ -79,15 +79,15 @@ p <- ggplot(df, aes(x = .data[[HOUR]])) +
   # Fill regions stacked from bottom upward
   geom_ribbon(
     aes(ymin = 0, ymax = pmin(.data[[LOAD]], BASE_CAP)),
-    fill = TIER_COLOURS[1], alpha = 0.55
+    fill = TIER_COLOURS[1]
   ) +
   geom_ribbon(
     aes(ymin = pmin(.data[[LOAD]], BASE_CAP), ymax = pmin(.data[[LOAD]], INT_CAP)),
-    fill = TIER_COLOURS[2], alpha = 0.55
+    fill = TIER_COLOURS[2]
   ) +
   geom_ribbon(
     aes(ymin = pmin(.data[[LOAD]], INT_CAP), ymax = .data[[LOAD]]),
-    fill = TIER_COLOURS[3], alpha = 0.55
+    fill = TIER_COLOURS[3]
   ) +
   # Load duration curve
   geom_line(aes(y = .data[[LOAD]]), color = INK, linewidth = 0.9) +
@@ -98,7 +98,7 @@ p <- ggplot(df, aes(x = .data[[HOUR]])) +
   annotate("text", x = peak_hours + 0.02 * x_max, y = INT_CAP + 0.55 * (y_max - INT_CAP),
            label = "Peak Load", color = INK, size = 3.8, hjust = 0, fontface = "bold") +
   annotate("text", x = int_x, y = int_y,
-           label = "Intermediate Load", color = INK, size = 3.5, hjust = 0,
+           label = "Intermediate Load", color = PAGE_BG, size = 3.5, hjust = 0,
            fontface = "bold") +
   annotate("text", x = base_start + 0.5 * (x_max - base_start), y = BASE_CAP * 0.42,
            label = "Base Load", color = INK, size = 3.8, hjust = 0.5, fontface = "bold") +
