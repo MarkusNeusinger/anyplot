@@ -1,4 +1,4 @@
-""" anyplot.ai
+"""anyplot.ai
 cartogram-area-distortion: Cartogram with Area Distortion by Data Value
 Library: altair 6.3.0 | Python 3.14.10
 Quality: 87/100 | Updated: 2026-12-07
@@ -138,7 +138,7 @@ for _ in range(800):
 states.loc[idx, "lon"], states.loc[idx, "lat"] = albers_inverse(pos[idx, 0], pos[idx, 1])
 
 top5 = states.head(5)
-labeled_states = states[states["pop"] >= 4.0].copy()
+labeled_states = states[states["pop"] >= 4.5].copy()
 
 # Reference map - faint state outlines for geographic context
 us_topo_url = "https://cdn.jsdelivr.net/npm/vega-datasets@2/data/us-10m.json"
@@ -198,10 +198,10 @@ circles = (
     .project(**projection)
 )
 
-# State abbreviation labels for states >= 4M population
+# State abbreviation labels for states >= 4.5M population
 labels = (
     alt.Chart(labeled_states)
-    .mark_text(fontSize=10, fontWeight="bold")
+    .mark_text(fontSize=10, fontWeight="bold", dy=-1)
     .encode(
         longitude="lon:Q",
         latitude="lat:Q",
@@ -214,7 +214,7 @@ labels = (
 # Population values below labels for top 5 states
 pop_labels = (
     alt.Chart(top5)
-    .mark_text(fontSize=9, dy=10, fontStyle="italic")
+    .mark_text(fontSize=8, dy=7, fontStyle="italic")
     .encode(
         longitude="lon:Q",
         latitude="lat:Q",
