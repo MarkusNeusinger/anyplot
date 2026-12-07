@@ -34,10 +34,11 @@ What each runtime installs is what you compute with (see "Lean code" below). The
 - Not available: networkx, squarify, cartopy, and any package outside these.
 
 **R — compute with:**
-- ggplot2, dplyr, tidyr, scales, tibble, ragg, viridis, patchwork, systemfonts, textshaping, palmerpenguins and gapminder, their imports, base R and R's recommended packages (survival, MASS, class, cluster). Examples:
+- ggplot2, dplyr, tidyr, scales, tibble, ragg, viridis, patchwork, systemfonts, textshaping, palmerpenguins, gapminder and qrcode, their imports, base R and R's recommended packages (survival, MASS, class, cluster). Examples:
   - base `stats`: `acf`, `pacf`, `density`, `loess`, `lm`, `hclust` / `dist` / `cutree`, `kmeans`, `prcomp`, `fft` / `spectrum`, `ecdf`, `quantile`, `smooth.spline`;
   - ggplot2 stat layers: `stat_density`, `geom_smooth`, `stat_ecdf`, `stat_qq`, `geom_density_2d`, `stat_summary`;
-  - `survival::survfit`.
+  - `survival::survfit`;
+  - QR codes: `qrcode::qr_code()`, whose `as.matrix()` gives the module grid.
 
 **Julia — compute with:**
 - CairoMakie, Makie, DataFrames, CSV, Colors, ColorSchemes, RDatasets, PalmerPenguins, PNGFiles, Random and Statistics, plus the standard libraries LinearAlgebra, Dates and Printf. Examples:
