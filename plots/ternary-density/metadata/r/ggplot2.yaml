@@ -2,57 +2,50 @@ library: ggplot2
 language: r
 specification_id: ternary-density
 created: '2026-05-19T10:51:26Z'
-updated: '2026-05-19T11:16:25Z'
+updated: '2026-12-07T00:22:59Z'
 generated_by: claude-sonnet
-workflow_run: 26091862460
+workflow_run: 47721078594
 issue: 3696
-language_version: 4.4.1
-library_version: 3.5.1
+language_version: 4.6.1
+library_version: 4.0.3
 preview_url_light: https://storage.googleapis.com/anyplot-images/plots/ternary-density/r/ggplot2/plot-light.png
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/ternary-density/r/ggplot2/plot-dark.png
 preview_html_light: null
 preview_html_dark: null
-quality_score: 0
+quality_score: 86
 review:
   strengths:
-  - MASS::kde2d on Cartesian ternary coordinates with a triangle mask gives a smooth
-    density confined to the triangle
-  - geom_raster(interpolate = TRUE) renders a smooth surface rather than visible tiles
-  - Theme tokens thread through all chrome; no dark-on-dark text
-  - Percentage labels along the three edges let compositions be read off the ternary
-    grid
+  - MASS::kde2d on Cartesian ternary coordinates, masked to the triangle, gives a
+    smooth density surface confined to its edges
+  - One gridded data frame drives both geom_raster(interpolate = TRUE) and geom_contour,
+    so the contours follow the same surface
+  - Imprint sequential fields ramp with each theme's stops via scale_fill_gradientn(values
+    =), runs light-to-dark on light and dark-to-bright on dark
+  - Contours drawn in the page color stay readable against both ends of the ramp in
+    both themes
+  - Edge tick labels line up with the three grid families, so compositions can be
+    read off the triangle
   weaknesses:
-  - 'AR-09, VQ-05 (both): the subtitle runs past the left canvas edge and its first
-    letters (''Se'' of ''Sediment'') are cut off → keep the whole subtitle inside
-    the canvas (shorter text or smaller size). Likely cause: a 15 pt subtitle of about
-    100 characters with plot.margin 80 pt left/right on a 12 in canvas.'
-  - 'VQ-05 (both): canvas is 3600x3600 px, off the 2400x2400 square target (+1200
-    × +1200 px). Likely cause: ggsave width = 12, height = 12, dpi = 300 instead of
-    6 × 6 in at 400 dpi.'
-  - 'VQ-07 (both): the continuous density uses viridis → the Imprint sequential fields
-    ramp with the theme''s stops, scale_fill_gradientn(colours = SEQ_FIELDS$colours,
-    values = SEQ_FIELDS$values). Likely cause: scale_fill_viridis_c().'
-  - 'CQ-05 (code): guide_colorbar(barwidth = 1.8, barheight = 14, title.position =
-    "top") uses arguments deprecated since ggplot2 3.5.0 → theme(legend.key.width
-    = , legend.key.height = , legend.title.position = "top"). Likely cause: pre-3.5
-    guide habits.'
-  - 'Suggestion: the boxed facies labels are an annotation layer the spec does not
-    ask for; the three peaks read without them.'
+  - 'Suggestion: in the dark render the INK_SOFT grid at alpha 0.35 fades over the
+    pale-blue peak cores; a slightly stronger grid alpha there would keep the 20 %
+    lines traceable through the peaks.'
+  - 'Suggestion: the empty bands above the title and below the vertex labels could
+    give the triangle a little more of the square canvas.'
   image_description: |-
     Light render (plot-light.png):
-      Background: warm off-white #FAF8F1; canvas 3600x3600.
-      Chrome: title in dark ink; INK_SOFT subtitle 'Sediment composition: kernel density of sand / silt / clay proportions across three geological facies' runs off the left canvas edge, its first letters ('Se') missing; bold vertex labels Sand/Silt/Clay; 20-80 % labels along the three edges; Density color bar 1-6 on an elevated box.
-      Data: viridis density surface (purple low to yellow high) masked to the triangle, three peaks near the vertices, white contours, faint grid; boxed labels Sandy/Silty/Clayey Facies near the peaks.
-      Legibility verdict: FAIL - subtitle clipped at the left canvas edge
+      Background: warm off-white #FAF8F1, 2400x2400.
+      Chrome: title 'ternary-density · r · ggplot2 · anyplot.ai' in dark ink with an INK_SOFT subtitle; bold vertex labels Sand (%) top, Silt (%) bottom-left, Clay (%) bottom-right; 20/40/60/80 labels along all three edges; Density color bar 1-6 on an elevated box at the right. All readable.
+      Data: density surface masked to the triangle in the Imprint fields ramp (pale mint low → brand green → deep blue → dark violet high), three peaks near the vertices, thin page-colored contours closed around the peaks, faint ternary grid in three parallel families inside the triangle.
+      Legibility verdict: PASS
 
     Dark render (plot-dark.png):
-      Background: warm near-black #1A1A17.
-      Chrome: title, vertex and percentage labels in light ink, no dark-on-dark text; the same subtitle clipped at the left edge.
-      Data: identical viridis colors to the light render; facies label boxes flip to a dark fill.
-      Legibility verdict: FAIL - subtitle clipped at the left canvas edge
+      Background: warm near-black #1A1A17, 2400x2400.
+      Chrome: title, vertex labels in light ink, ticks and subtitle in light grey; color bar on a #242420 box; no dark-on-dark text.
+      Data: same surface with the dark fields stops (dark olive low → brand green → pale blue high), contours in the page color, grid in light grey; the ramp flips as a continuous field should.
+      Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
-      score: 24
+      score: 30
       max: 30
       items:
       - id: VQ-01
@@ -60,69 +53,72 @@ review:
         score: 8
         max: 8
         passed: true
-        comment: Sizes set explicitly; all text that is on the canvas reads clearly
-          in both themes
+        comment: Sizes set explicitly (title 14 pt, vertex labels 5 mm bold, edge
+          ticks 3.6 mm, legend 11/9 pt); every text reads in both themes
       - id: VQ-02
         name: No Overlap
         score: 6
         max: 6
         passed: true
-        comment: No text collisions
+        comment: No text collides with text or data; edge ticks sit outside the triangle
       - id: VQ-03
         name: Element Visibility
         score: 6
         max: 6
         passed: true
-        comment: Surface, contours, grid and border visible in both themes
+        comment: Density surface, contours, grid and border visible in both themes;
+          color bar matches the surface
       - id: VQ-04
         name: Color Accessibility
         score: 2
         max: 2
         passed: true
-        comment: Viridis is CVD-safe
+        comment: Sequential ramp changes in lightness and hue; no red-green signal
       - id: VQ-05
         name: Layout & Canvas
-        score: 0
+        score: 4
         max: 4
-        passed: false
-        comment: Canvas 3600x3600 instead of 2400x2400, and the subtitle runs off
-          the left canvas edge (defect lines)
+        passed: true
+        comment: 2400x2400 square; triangle fills the canvas with title, vertex labels
+          and color bar, nothing cut off
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
         max: 2
         passed: true
-        comment: Vertex labels plus percentage labels along the edges carry the unit
+        comment: Vertex labels Sand (%) / Silt (%) / Clay (%) carry the unit
       - id: VQ-07
         name: Palette Compliance
-        score: 0
+        score: 2
         max: 2
-        passed: false
-        comment: Continuous density uses viridis, not the Imprint sequential ramp
-          (defect line)
+        passed: true
+        comment: 'imprint_seq fields stops per theme via scale_fill_gradientn(values=);
+          backgrounds #FAF8F1 / #1A1A17'
     design_excellence:
-      score: 8
+      score: 10
       max: 20
       items:
       - id: DE-01
         name: Aesthetic Sophistication
-        score: 4
+        score: 5
         max: 8
         passed: true
-        comment: The style-guide baseline, nothing beyond it
+        comment: Contours drawn in the page color so they read against both ends of
+          the ramp; clear hierarchy of bold vertex labels over soft edge ticks and
+          subtitle
       - id: DE-02
         name: Visual Refinement
-        score: 2
+        score: 3
         max: 6
         passed: true
-        comment: Baseline void theme and subtle grid, nothing beyond
+        comment: Hairline grid at alpha 0.35 tuned under the surface; edge ticks offset
+          outward along each side's direction
       - id: DE-03
         name: Data Storytelling
         score: 2
         max: 6
         passed: true
-        comment: Facies labels are an annotation layer the spec does not ask for and
-          earn no credit
+        comment: Data displayed, no hierarchy chosen beyond the Notes
     spec_compliance:
       score: 15
       max: 15
@@ -132,21 +128,22 @@ review:
         score: 5
         max: 5
         passed: true
-        comment: Ternary KDE density surface
+        comment: Ternary KDE density surface on an equilateral triangle
       - id: SC-02
         name: Required Features
         score: 4
         max: 4
         passed: true
-        comment: Vertex labels, masked smooth surface, perceptually uniform map with
-          color bar, grid and contours
+        comment: C1 vertex labels and surface, C2 masked smooth surface, C3 sequential
+          ramp with Density color bar, C4 grid in three parallel families inside the
+          triangle, C5 contours from the same surface
       - id: SC-03
         name: Data Mapping
         score: 3
         max: 3
         passed: true
-        comment: Correct ternary transform; percentage labels let compositions be
-          read off
+        comment: Correct ternary transform; edge ticks align with the grid lines of
+          each component
       - id: SC-04
         name: Title & Legend
         score: 3
@@ -162,22 +159,23 @@ review:
         score: 6
         max: 6
         passed: true
-        comment: Three modes and a low-density interior
+        comment: Three separate modes and a low-density interior show what the KDE
+          overlay reveals
       - id: DQ-02
         name: Realistic Context
         score: 5
         max: 5
         passed: true
-        comment: Sediment facies, neutral
+        comment: Sand/silt/clay sediment facies, neutral
       - id: DQ-03
         name: Appropriate Scale
         score: 4
         max: 4
         passed: true
-        comment: 'Checked: Sand peak near the 80-90 % band, matching rbeta(8, 2);
-          fractions sum to 1'
+        comment: 'Checked: Sand peak at about 85 % on the render, matching the rbeta(8,
+          2) mode of 87.5 %; components normalized to 100 %'
     code_quality:
-      score: 9
+      score: 10
       max: 10
       items:
       - id: CQ-01
@@ -185,7 +183,7 @@ review:
         score: 3
         max: 3
         passed: true
-        comment: Flat script
+        comment: Flat script; lapply over grid levels and a one-line pct helper
       - id: CQ-02
         name: Reproducibility
         score: 2
@@ -197,59 +195,54 @@ review:
         score: 2
         max: 2
         passed: true
-        comment: All imports used
+        comment: ggplot2, MASS, ragg all used
       - id: CQ-04
         name: Code Elegance
         score: 2
         max: 2
         passed: true
-        comment: kde2d computes the KDE
+        comment: MASS::kde2d computes the KDE; geom_contour computes the levels
       - id: CQ-05
         name: Output & API
-        score: 0
+        score: 1
         max: 1
-        passed: false
-        comment: guide_colorbar uses barwidth/barheight/title.position, deprecated
-          since ggplot2 3.5.0 (defect line)
+        passed: true
+        comment: plot-{THEME}.png via ggsave/agg_png; legend sizing via theme elements,
+          current API
     library_mastery:
-      score: 4
+      score: 6
       max: 10
       items:
       - id: LM-01
         name: Idiomatic Usage
-        score: 3
+        score: 4
         max: 5
         passed: true
-        comment: Standard layered grammar, nothing beyond the default
+        comment: One gridded data frame drives geom_raster and geom_contour in the
+          layered grammar, with coord_fixed for the equilateral aspect
       - id: LM-02
         name: Distinctive Features
-        score: 1
+        score: 2
         max: 5
         passed: true
-        comment: Nothing beyond what the library prompt mandates
+        comment: geom_raster(interpolate = TRUE) for a smooth surface; scale_fill_gradientn
+          with stop values
   verdict: APPROVED
   model: claude-opus-5-5
   criteria_version: qc-bcd07be6ed.aqr-60cf7fd770.sg-461c4c05fa.lib-9011b9f6bb
-  last_kept:
-    pr: 19146
-    code: regression
-    note: '#19146 was kept because the review found it worse than the live version
-      here: The 20/40/60/80 % labels along the three triangle edges are gone, so compositions
-      can no longer be read off the grid, and the vertex labels no longer carry a
-      unit (triangle edges, both renders). Keep these as the live version has them.'
+  rendered_at: '2026-12-07T00:18:55Z'
 impl_tags:
-  dependencies:
-  - MASS
+  dependencies: []
   techniques:
   - colorbar
-  - annotations
   - layer-composition
+  - annotations
   patterns:
   - data-generation
-  - matrix-construction
   dataprep:
   - kde
+  - normalization
   styling:
   - minimal-chrome
   - custom-colormap
-  - alpha-blending
+  - grid-styling

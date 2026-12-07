@@ -1,23 +1,29 @@
 #' anyplot.ai
 #' wordcloud-basic: Basic Word Cloud
-#' Library: ggplot2 3.5.1 | R 4.4.1
-#' Quality: 86/100 | Created: 2026-08-04
+#' Library: ggplot2 4.0.3 | R 4.6.1
+#' Quality: 87/100 | Updated: 2026-12-07
 
 library(ggplot2)
 library(tibble)
 library(ragg)
 
-set.seed(42)
-
 # --- Theme tokens -------------------------------------------------------------
 THEME       <- Sys.getenv("ANYPLOT_THEME", "light")
 PAGE_BG     <- if (THEME == "light") "#FAF8F1" else "#1A1A17"
 INK         <- if (THEME == "light") "#1A1A17" else "#F0EFE8"
-IMPRINT_PALETTE <- c("#009E73", "#C475FD", "#4467A3", "#BD8233",
-                     "#AE3030", "#2ABCCD", "#954477", "#99B314")
-BRAND <- IMPRINT_PALETTE[1]
+# Imprint marks ramp (colored text sits on the page), per theme
+SEQ_MARKS <- if (THEME == "light") {
+  list(colours = c("#009E73", "#024582", "#351E45"), values = c(0, 0.687, 1))
+} else {
+  list(colours = c("#6F7E20", "#009E73", "#CDD9FF"), values = c(0, 0.21, 1))
+}
 
-# --- Data: term frequencies from a renewable-energy report scan ---------------
+# --- Columns: set these to your table's column names --------------------------
+WORD      <- "word"       # role: word
+FREQUENCY <- "frequency"  # role: frequency
+
+# Data: term frequencies from a renewable-energy report scan
+set.seed(42)
 terms <- c(
   "solar", "wind", "energy", "renewable", "grid", "battery", "storage",
   "efficiency", "carbon", "emissions", "turbine", "hydropower", "biomass",
@@ -28,17 +34,21 @@ terms <- c(
 )
 rank_order <- seq_along(terms)
 base_freq  <- 150 / rank_order^0.65
-frequency  <- pmax(round(base_freq + rnorm(length(terms), mean = 0, sd = 4)), 5)
+df <- tibble(
+  !!WORD      := terms,
+  !!FREQUENCY := pmax(round(base_freq + rnorm(length(terms), mean = 0, sd = 4)), 5)
+)
+df <- df[order(-df[[FREQUENCY]]), ]
 
-word_freq <- tibble(word = terms, frequency = frequency)
-word_freq <- word_freq[order(-word_freq$frequency), ]
-
+# Plot
+# A term without a frequency has no size, so it is left out of the cloud.
+df <- df[!is.na(df[[FREQUENCY]]) & !is.na(df[[WORD]]), ]
 # Font size scales with sqrt(frequency) so rendered AREA (not height) tracks
 # term frequency, matching how the eye compares word-cloud prominence.
 size_min <- 3.2
 size_max <- 18
-freq_sqrt <- sqrt(word_freq$frequency)
-word_freq$text_size <- size_min + (freq_sqrt - min(freq_sqrt)) /
+freq_sqrt <- sqrt(df[[FREQUENCY]])
+df$text_size <- size_min + (freq_sqrt - min(freq_sqrt)) /
   diff(range(freq_sqrt)) * (size_max - size_min)
 
 # --- Layout: box-bounded spiral placement with rectangle collision ------------
@@ -56,7 +66,7 @@ box_half_w <- 86   # mm — half-width of the placement box (172mm total)
 box_half_h <- 44   # mm — half-height of the placement box (88mm total)
 x_stretch  <- box_half_w / box_half_h
 
-n_words  <- nrow(word_freq)
+n_words  <- nrow(df)
 placed_x <- numeric(n_words)
 placed_y <- numeric(n_words)
 placed_hw <- numeric(n_words)
@@ -72,8 +82,8 @@ fallback_grid <- expand.grid(x = grid_x, y = grid_y)
 fallback_grid <- fallback_grid[order(sqrt((fallback_grid$x / x_stretch)^2 + fallback_grid$y^2)), ]
 
 for (i in seq_len(n_words)) {
-  fs <- word_freq$text_size[i]
-  half_w <- nchar(word_freq$word[i]) * fs * half_w_per_char
+  fs <- df$text_size[i]
+  half_w <- nchar(df[[WORD]][i]) * fs * half_w_per_char
   half_h <- fs * half_h_factor
   placed <- FALSE
 
@@ -142,19 +152,19 @@ for (i in seq_len(n_words)) {
   placed_hh[i] <- half_h
 }
 
-word_freq$x <- placed_x
-word_freq$y <- placed_y
+df$x <- placed_x
+df$y <- placed_y
 
-# --- Plot -----------------------------------------------------------------
 plot_title <- "wordcloud-basic · r · ggplot2 · anyplot.ai"
 title_ratio <- if (nchar(plot_title) > 67) 67 / nchar(plot_title) else 1.0
 title_size <- round(12 * title_ratio)
 
-p <- ggplot(word_freq, aes(x = x, y = y, label = word,
-                            size = text_size, color = frequency)) +
+p <- ggplot(df, aes(x = x, y = y, label = .data[[WORD]],
+                      size = text_size, color = .data[[FREQUENCY]])) +
   geom_text(fontface = "bold", family = "sans") +
   scale_size_identity() +
-  scale_color_gradient(low = BRAND, high = "#4467A3", guide = "none") +
+  scale_color_gradientn(colours = SEQ_MARKS$colours, values = SEQ_MARKS$values,
+                        guide = "none") +
   scale_x_continuous(limits = c(-box_half_w, box_half_w), expand = c(0, 0)) +
   scale_y_continuous(limits = c(-box_half_h, box_half_h), expand = c(0, 0)) +
   coord_fixed(ratio = 1, clip = "off") +
