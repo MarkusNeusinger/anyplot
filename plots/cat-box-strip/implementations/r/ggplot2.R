@@ -1,7 +1,7 @@
 #' anyplot.ai
 #' cat-box-strip: Box Plot with Strip Overlay
 #' Library: ggplot2 4.0.3 | R 4.6.1
-#' Quality: 82/100 | Updated: 2026-12-06
+#' Quality: 83/100 | Updated: 2026-12-07
 
 library(ggplot2)
 library(ragg)
@@ -52,13 +52,6 @@ p <- ggplot(df, aes(x = .data[[FERTILIZER]], y = .data[[PLANT_HEIGHT]])) +
     alpha = 0.45,
     color = BRAND,
     stroke = 0
-  ) +
-  stat_summary(
-    fun = mean,
-    geom = "point",
-    shape = 18,
-    size = 3.2,
-    color = INK
   ) +
   labs(
     title = title_text,

@@ -2,19 +2,22 @@ library: ggplot2
 language: r
 specification_id: datamatrix-basic
 created: '2026-05-20T05:56:54Z'
-updated: '2026-05-20T06:02:47Z'
+updated: '2026-12-07T00:05:42Z'
 generated_by: claude-sonnet
-workflow_run: 26144094269
+workflow_run: 47719305106
 issue: 3811
-language_version: 4.4.1
-library_version: 3.5.1
+language_version: 4.6.1
+library_version: 4.0.3
 preview_url_light: https://storage.googleapis.com/anyplot-images/plots/datamatrix-basic/r/ggplot2/plot-light.png
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/datamatrix-basic/r/ggplot2/plot-dark.png
 preview_html_light: null
 preview_html_dark: null
-quality_score: 80
+quality_score: 82
 review:
   strengths:
+  - 'The data region is a real ECC 200 encoding of the subtitle''s content: ASCII
+    codewords with digit pairs, scrambled pad codewords, 12 Reed-Solomon check codewords
+    over GF(256), and the Annex F placement with its corner cases'
   - The finder L down the left column and along the bottom row, and the alternating
     clock modules on the top row and right column, follow the Data Matrix layout and
     stay in step with the module grid in both renders
@@ -23,27 +26,19 @@ review:
   - Module colors are constants while only the chrome follows the theme, so the dark
     render shows the symbol on its own white quiet-zone tile
   weaknesses:
-  - 'DQ-01 (both): the subtitle says the symbol encodes ''MED-DEVICE:SN-2024-08751''
-    but the data region is sample(0:1) noise → encode the content into the modules
-    (ECC 200 codewords in the data region), or state no content the modules do not
-    carry. Likely cause: mat[2:(N - 1), 2:(N - 1)] <- sample(0:1, ...).'
-  - 'DQ-03 (both): the subtitle pairs a 24-character content with a 16x16 ECC 200
-    symbol, which holds 12 data codewords, so the stated size cannot hold the stated
-    content → a size whose capacity fits the content (e.g. 20x20 or 22x22), or a shorter
-    content for 16x16. Likely cause: N <- 16L fixed independently of the content string.'
-  - 'Suggestion: tighten the gap between the subtitle and the symbol so the composition
-    sits more evenly on the square canvas.'
+  - 'Suggestion: shrink the gap between the subtitle and the symbol so the symbol
+    can grow and the composition sits more evenly on the square canvas.'
   image_description: |-
     Light render (plot-light.png):
       Background: warm off-white #FAF8F1, not pure white.
-      Chrome: bold title "datamatrix-basic · r · ggplot2 · anyplot.ai" in near-black ink and a grey subtitle 'Content: "MED-DEVICE:SN-2024-08751" | 16x16 | ECC 200', both centred and readable. No axes, ticks, grid or legend (theme_void).
-      Data: a 16x16 symbol of near-black #1A1A17 square modules on #FAF8F1. Solid finder L down the left column and along the bottom row, meeting in the lower-left corner; alternating clock modules along the top row (dark at the left) and the right column (light at the top, dark at the bottom), in step with the grid; noise-like data region; the 2-module quiet zone merges with the page. Symbol centred, about 58% of the width.
+      Chrome: bold title "datamatrix-basic · r · ggplot2 · anyplot.ai" in near-black ink and a grey subtitle 'Medical device serial "SN-2024-08751" | 16x16 | ECC 200', both centred and readable. No axes, ticks, grid or legend (theme_void).
+      Data: a 16x16 symbol of near-black #1A1A17 square modules on #FAF8F1. Solid finder L down the left column and along the bottom row, meeting in the lower-left corner; alternating clock modules along the top row (dark at the left) and the right column (light at the top, dark at the bottom), in step with the grid; the data region carries the encoded codewords, with the fixed lower-right corner pattern; the 2-module quiet zone merges with the page. Symbol centred, about 60% of the width. Single-hue binary data, no categorical series.
       Legibility verdict: PASS
 
     Dark render (plot-dark.png):
       Background: warm near-black #1A1A17, not pure black.
       Chrome: title in light #F0EFE8 and subtitle in #B8B7B0, both readable; no dark-on-dark text.
-      Data: module colors identical to the light render (constants); the 2-module quiet zone shows as an off-white tile around the symbol, so the code reads black on white on the dark page.
+      Data: module pattern and colors identical to the light render (constants); the 2-module quiet zone shows as an off-white tile around the symbol, so the code reads black on white on the dark page.
       Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
@@ -55,20 +50,21 @@ review:
         score: 8
         max: 8
         passed: true
-        comment: Title 12 pt bold and subtitle 9 pt explicitly set; readable in both
+        comment: Title 12 pt bold and subtitle 9 pt set explicitly; readable in both
           themes
       - id: VQ-02
         name: No Overlap
         score: 6
         max: 6
         passed: true
-        comment: Title, subtitle and symbol cleanly separated
+        comment: Title, subtitle and symbol cleanly separated; no text touches the
+          code
       - id: VQ-03
         name: Element Visibility
         score: 6
         max: 6
         passed: true
-        comment: Sharp, square, high-contrast modules in both renders
+        comment: Sharp square high-contrast modules in both renders
       - id: VQ-04
         name: Color Accessibility
         score: 2
@@ -86,7 +82,8 @@ review:
         score: 2
         max: 2
         passed: true
-        comment: N/A for axes (barcode has no data axes); subtitle describes the symbol
+        comment: N/A for axes (a barcode has no data axes); the subtitle names content,
+          size and ECC level
       - id: VQ-07
         name: Palette Compliance
         score: 2
@@ -116,8 +113,7 @@ review:
         score: 2
         max: 6
         passed: false
-        comment: Symbol displayed with a metadata subtitle; no hierarchy beyond the
-          spec
+        comment: Symbol shown with a metadata subtitle; no hierarchy beyond the spec
     spec_compliance:
       score: 15
       max: 15
@@ -127,20 +123,21 @@ review:
         score: 5
         max: 5
         passed: true
-        comment: Single Data Matrix symbol, no unasked layers
+        comment: A single Data Matrix symbol, no unasked layers
       - id: SC-02
         name: Required Features
         score: 4
         max: 4
         passed: true
-        comment: 'C1 finder L, C2 clock in step with grid, C3 square uniform modules,
+        comment: 'C1 finder L, C2 clock in step with the grid, C3 square uniform modules,
           C4 2-module quiet zone, C5 single symbol: all present'
       - id: SC-03
         name: Data Mapping
         score: 3
         max: 3
         passed: true
-        comment: Matrix row 1 at top via y flip; coord_fixed(1) keeps modules square
+        comment: Matrix row 1 at the top via the y flip; coord_fixed(1) keeps modules
+          square
       - id: SC-04
         name: Title & Legend
         score: 3
@@ -148,29 +145,31 @@ review:
         passed: true
         comment: Title in the mandated format; legend N/A (guide = 'none')
     data_quality:
-      score: 13
+      score: 15
       max: 15
       items:
       - id: DQ-01
         name: Feature Coverage
-        score: 5
+        score: 6
         max: 6
-        passed: false
-        comment: Structure complete, but the subtitle claims the symbol encodes 'MED-DEVICE:SN-2024-08751'
-          while the data region is sample(0:1) noise (defect line)
+        passed: true
+        comment: 'The data region carries the real ECC 200 encoding of the stated
+          content: ASCII codewords with digit pairs, scrambled pads, 12 Reed-Solomon
+          check codewords, Annex F placement'
       - id: DQ-02
         name: Realistic Context
         score: 5
         max: 5
         passed: true
-        comment: Medical device serial number, a spec application; neutral
+        comment: Medical device serial number, one of the spec's applications; neutral
       - id: DQ-03
         name: Appropriate Scale
-        score: 3
+        score: 4
         max: 4
-        passed: false
-        comment: 'Checked capacity: the 24-character content does not fit the claimed
-          16x16 ECC 200 symbol (12 data codewords) (defect line)'
+        passed: true
+        comment: 'Checked capacity: ''SN-2024-08751'' is 9 codewords (S, N, -, 20,
+          24, -, 08, 75, 1), within the 12 data codewords of a 16x16 symbol; the stopifnot
+          guards it'
     code_quality:
       score: 10
       max: 10
@@ -180,13 +179,14 @@ review:
         score: 3
         max: 3
         passed: true
-        comment: Linear script, no functions
+        comment: Linear script; only short helpers in the Data block (gf_mul, put,
+          utah, corner)
       - id: CQ-02
         name: Reproducibility
         score: 2
         max: 2
         passed: true
-        comment: set.seed(42)
+        comment: 'Deterministic: no randomness, the modules follow from the content'
       - id: CQ-03
         name: Clean Imports
         score: 2
@@ -198,7 +198,8 @@ review:
         score: 2
         max: 2
         passed: true
-        comment: Matrix indexing with cbind and seq_len parity; no over-engineering
+        comment: No R package available in CI encodes Data Matrix, so the written-out
+          ECC 200 encoder is allowed; no dead code
       - id: CQ-05
         name: Output & API
         score: 1
@@ -214,8 +215,8 @@ review:
         score: 3
         max: 5
         passed: false
-        comment: 'geom_tile on a tidy frame, coord_fixed, scale_fill_manual with guide
-          = ''none'', theme_void: the expected idioms, nothing beyond'
+        comment: 'geom_tile on a tidy expand.grid frame, coord_fixed, scale_fill_manual
+          with guide = ''none'', theme_void: the expected idioms, nothing beyond'
       - id: LM-02
         name: Distinctive Features
         score: 1
@@ -225,19 +226,11 @@ review:
   verdict: APPROVED
   model: claude-opus-5-5
   criteria_version: qc-bcd07be6ed.aqr-60cf7fd770.sg-461c4c05fa.lib-9011b9f6bb
-  last_kept:
-    pr: 18902
-    code: regression
-    note: '#18902 was kept because the review found it worse than the live version
-      here: The real-world context (a medical device serial number) is gone; the subtitle
-      now names only a generic layout and no content (DQ-02 5 to 4) (subtitle, both
-      renders); data scenario replaced on a -basic spec (data and labels of both renders).
-      Keep these as the live version has them.'
+  rendered_at: '2026-12-07T00:01:54Z'
 impl_tags:
   dependencies: []
   techniques: []
   patterns:
-  - data-generation
   - matrix-construction
   dataprep: []
   styling:
