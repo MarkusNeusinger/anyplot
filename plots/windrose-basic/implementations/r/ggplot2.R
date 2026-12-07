@@ -1,7 +1,7 @@
 #' anyplot.ai
 #' windrose-basic: Wind Rose Chart
 #' Library: ggplot2 4.0.3 | R 4.6.1
-#' Quality: 82/100 | Updated: 2026-12-06
+#' Quality: 85/100 | Updated: 2026-12-06
 
 library(ggplot2)
 library(dplyr)
@@ -29,29 +29,13 @@ COMPASS <- c(
 SPEED_BREAKS <- c(0, 5, 10, 15, 20, Inf)
 SPEED_LABELS <- c("0-5", "5-10", "10-15", "15-20", "20+")
 
-# Imprint ramp helper
-# imprint_seq (single-polarity, calm -> strong): brand green -> blue.
-# A straight RGB/Lab blend crosses the cyan hues on the "short way" between
-# green and blue, where the sRGB gamut is narrower - chroma dips in the
-# middle and the 5-10 / 10-15 stops become hard to tell apart. Interpolating
-# in polar LCh space (circular hue, linear L/C) keeps chroma decreasing
-# smoothly instead of dipping, while the two endpoints stay exact.
-imprint_seq_lch <- function(hex_from, hex_to, n) {
-  to_lab <- function(hex) convertColor(t(col2rgb(hex)) / 255, from = "sRGB", to = "Lab")
-  polar <- function(lab) c(L = lab[1], C = sqrt(lab[2]^2 + lab[3]^2), H = atan2(lab[3], lab[2]))
-  p1 <- polar(to_lab(hex_from))
-  p2 <- polar(to_lab(hex_to))
-  dH <- p2["H"] - p1["H"]
-  if (dH > pi) dH <- dH - 2 * pi
-  if (dH < -pi) dH <- dH + 2 * pi
-  t <- seq(0, 1, length.out = n)
-  L <- p1["L"] + t * (p2["L"] - p1["L"])
-  C <- p1["C"] + t * (p2["C"] - p1["C"])
-  H <- p1["H"] + t * dH
-  lab_mat <- cbind(L, C * cos(H), C * sin(H))
-  rgb_mat <- pmin(pmax(convertColor(lab_mat, from = "Lab", to = "sRGB"), 0), 1)
-  grDevices::rgb(rgb_mat[, 1], rgb_mat[, 2], rgb_mat[, 3])
+# imprint_seq marks ramp (ordered speed bins, calm -> strong), the theme's own stops
+SEQ_MARKS <- if (THEME == "light") {
+  list(colours = c("#009E73", "#024582", "#351E45"), values = c(0, 0.687, 1))
+} else {
+  list(colours = c("#6F7E20", "#009E73", "#CDD9FF"), values = c(0, 0.21, 1))
 }
+
 # Columns: set these to your table's column names
 DIRECTION <- "Wind direction (degrees)"  # role: direction
 SPEED     <- "Wind speed (m/s)"          # role: speed
@@ -84,7 +68,9 @@ wind_freq <- wind %>%
   complete(sector, speed_bin, fill = list(n = 0)) %>%
   mutate(pct = 100 * n / sum(n))
 
-speed_colors <- imprint_seq_lch(IMPRINT_PALETTE[1], IMPRINT_PALETTE[3], length(SPEED_LABELS))
+speed_colors <- scales::gradient_n_pal(SEQ_MARKS$colours, SEQ_MARKS$values)(
+  seq(0, 1, length.out = length(SPEED_LABELS))
+)
 names(speed_colors) <- SPEED_LABELS
 
 p <- ggplot(wind_freq, aes(x = sector, y = pct, fill = speed_bin)) +
@@ -112,7 +98,7 @@ p <- ggplot(wind_freq, aes(x = sector, y = pct, fill = speed_bin)) +
     panel.grid.major   = element_line(color = GRID, linewidth = 0.3),
     panel.grid.minor   = element_blank(),
     axis.text.x        = element_text(color = INK_SOFT, size = 9),
-    axis.text.y        = element_text(color = INK_SOFT, size = 7),
+    axis.text.y        = element_text(color = INK_SOFT, size = 8),
     axis.ticks         = element_blank(),
     plot.title         = element_text(color = INK, size = 12, hjust = 0.5),
     legend.position     = "bottom",
