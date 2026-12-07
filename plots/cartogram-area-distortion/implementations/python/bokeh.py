@@ -1,12 +1,14 @@
-""" anyplot.ai
+"""anyplot.ai
 cartogram-area-distortion: Cartogram with Area Distortion by Data Value
 Library: bokeh 3.10.2 | Python 3.14.10
 Quality: 84/100 | Updated: 2026-12-07
 """
 
+import json
 import os
 import sys
 import time
+import urllib.request
 from itertools import pairwise
 from pathlib import Path
 
@@ -16,8 +18,19 @@ from pathlib import Path
 sys.path = [p for p in sys.path if os.path.abspath(p or os.getcwd()) != os.path.dirname(os.path.abspath(__file__))]
 
 import numpy as np
+import pandas as pd
 from bokeh.io import output_file, save
-from bokeh.models import BasicTicker, ColorBar, ColumnDataSource, Label, LinearColorMapper, Range1d
+from bokeh.models import (
+    BasicTicker,
+    ColorBar,
+    ColumnDataSource,
+    HoverTool,
+    Label,
+    LabelSet,
+    LinearColorMapper,
+    Range1d,
+    Title,
+)
 from bokeh.plotting import figure
 from bokeh.transform import transform
 from selenium import webdriver
@@ -31,6 +44,9 @@ ELEVATED_BG = "#FFFDF6" if THEME == "light" else "#242420"
 INK = "#1A1A17" if THEME == "light" else "#F0EFE8"
 INK_SOFT = "#4A4A44" if THEME == "light" else "#B8B7B0"
 INK_MUTED = "#6B6A63" if THEME == "light" else "#A8A79F"
+
+# Imprint palette: first categorical position, used for the outline-free single series
+IMPRINT_PALETTE = ["#009E73", "#C475FD", "#4467A3", "#BD8233", "#AE3030", "#2ABCCD", "#954477", "#99B314"]
 
 # Imprint sequential ramp for marks (colored circles on the page), sampled at 256 even steps
 SEQ_MARKS = (
@@ -50,85 +66,317 @@ def ramp_color(stops, t):
     )
 
 
-IMPRINT_SEQ256 = [ramp_color(SEQ_MARKS, k / 255) for k in range(256)]
+def luminance(hex_color):
+    """WCAG relative luminance of a #RRGGBB color."""
+    lin = [
+        (c / 255 / 12.92) if c / 255 <= 0.03928 else ((c / 255 + 0.055) / 1.055) ** 2.4
+        for c in (int(hex_color[i : i + 2], 16) for i in (1, 3, 5))
+    ]
+    return 0.2126 * lin[0] + 0.7152 * lin[1] + 0.0722 * lin[2]
 
-# Data — US states: (longitude, latitude, population in millions)
-states = {
-    "WA": (-122.0, 47.5, 7.7),
-    "OR": (-120.5, 44.0, 4.2),
-    "CA": (-119.5, 37.0, 39.0),
-    "NV": (-116.8, 39.0, 3.2),
-    "ID": (-114.5, 44.0, 2.0),
-    "MT": (-109.5, 47.0, 1.1),
-    "WY": (-107.5, 43.0, 0.6),
-    "UT": (-111.5, 39.5, 3.4),
-    "CO": (-105.5, 39.0, 5.8),
-    "AZ": (-111.5, 34.0, 7.4),
-    "NM": (-106.0, 34.5, 2.1),
-    "ND": (-100.5, 47.5, 0.8),
-    "SD": (-100.0, 44.5, 0.9),
-    "NE": (-99.5, 41.5, 2.0),
-    "KS": (-98.5, 38.5, 2.9),
-    "OK": (-97.5, 35.5, 4.0),
-    "TX": (-99.0, 31.0, 30.5),
-    "MN": (-94.5, 46.0, 5.7),
-    "IA": (-93.5, 42.0, 3.2),
-    "MO": (-92.5, 38.5, 6.2),
-    "AR": (-92.5, 34.8, 3.0),
-    "LA": (-92.0, 31.0, 4.6),
-    "WI": (-89.5, 44.5, 5.9),
-    "IL": (-89.0, 40.0, 12.6),
-    "MI": (-84.5, 44.5, 10.0),
-    "IN": (-86.0, 40.0, 6.8),
-    "OH": (-82.5, 40.5, 11.8),
-    "KY": (-85.5, 37.8, 4.5),
-    "TN": (-86.0, 35.8, 7.1),
-    "MS": (-89.5, 32.5, 2.9),
-    "AL": (-86.8, 32.8, 5.1),
-    "GA": (-83.5, 33.0, 11.0),
-    "FL": (-81.5, 28.0, 22.6),
-    "SC": (-80.5, 34.0, 5.3),
-    "NC": (-79.0, 35.5, 10.7),
-    "VA": (-78.5, 37.5, 8.6),
-    "WV": (-80.5, 38.5, 1.8),
-    "PA": (-77.5, 41.0, 13.0),
-    "NY": (-75.5, 43.0, 19.7),
-    "NJ": (-74.5, 40.0, 9.3),
-    "DE": (-75.5, 39.0, 1.0),
-    "MD": (-76.6, 39.0, 6.2),
-    "CT": (-72.7, 41.6, 3.6),
-    "RI": (-71.5, 41.7, 1.1),
-    "MA": (-71.8, 42.3, 7.0),
-    "VT": (-72.6, 44.0, 0.6),
-    "NH": (-71.5, 43.5, 1.4),
-    "ME": (-69.0, 45.0, 1.4),
-    "AK": (-124.0, 30.0, 0.7),
-    "HI": (-118.0, 28.0, 1.4),
+
+def contrast(a, b):
+    """WCAG contrast ratio between two #RRGGBB colors."""
+    hi, lo = sorted((luminance(a), luminance(b)), reverse=True)
+    return (hi + 0.05) / (lo + 0.05)
+
+
+def albers(lon, lat, lon0, lat0, par1, par2):
+    """Albers equal-area conic projection on the unit sphere (x east, y north)."""
+    lam = np.radians((np.asarray(lon, float) - lon0 + 180) % 360 - 180)
+    phi, phi0, phi1, phi2 = (np.radians(v) for v in (np.asarray(lat, float), lat0, par1, par2))
+    n = (np.sin(phi1) + np.sin(phi2)) / 2
+    c = np.cos(phi1) ** 2 + 2 * n * np.sin(phi1)
+    rho = np.sqrt(c - 2 * n * np.sin(phi)) / n
+    rho0 = np.sqrt(c - 2 * n * np.sin(phi0)) / n
+    return rho * np.sin(n * lam), rho0 - rho * np.cos(n * lam)
+
+
+# Constants
+GEOMETRY_URL = "https://raw.githubusercontent.com/PublicaMundi/MappingAPI/master/data/geojson/us-states.json"
+# Projection per region: lon0, lat0, standard parallels, scale; Alaska and Hawaii become insets
+PROJECTIONS = {
+    "conus": (-96.0, 37.5, 29.5, 45.5, 1.0),
+    "Alaska": (-154.0, 50.0, 55.0, 65.0, 0.35),
+    "Hawaii": (-157.0, 3.0, 8.0, 18.0, 1.0),
 }
+FRAME_W, FRAME_H = 2880, 1650  # plot frame in pixels; data units are pixels, so circles stay round
+SIZE_PER_ROOT = 27.0  # circle radius in pixels per sqrt(million people): area is proportional to population
+GAP = 5.0  # clear space kept between neighbouring circles, in pixels
+LABEL_MIN_RADIUS = 28.0  # circles smaller than this stay unlabeled
+FOCAL_COUNT = 5  # most populous regions drawn with a heavy stroke
 
-names = list(states.keys())
-lons = [states[s][0] for s in names]
-lats = [states[s][1] for s in names]
-populations = [states[s][2] for s in names]
+# Columns: set these to your table's column names
+STATE = "State"  # role: region
+ABBR = "Abbreviation"  # role: label
+POPULATION = "Population (millions)"  # role: value
 
-# Circle area strictly proportional to population: diameter = SIZE_PER_ROOT * sqrt(population)
-min_pop, max_pop = min(populations), max(populations)
-SIZE_PER_ROOT = 112 / np.sqrt(max_pop)
-sizes = [SIZE_PER_ROOT * np.sqrt(p) for p in populations]
-ref_outline_size = 32  # uniform reference circles — geographic footprint baseline
-
-source = ColumnDataSource(
-    data={
-        "lon": lons,
-        "lat": lats,
-        "population": populations,
-        "size": sizes,
-        "ref_size": [ref_outline_size] * len(names),
-        "name": names,
-        "pop_label": [f"{p:.1f}M" for p in populations],
+# Data: replace this block with your own table, for example df = pd.read_csv("states.csv")
+df = pd.DataFrame(
+    {
+        STATE: [
+            "Alabama",
+            "Alaska",
+            "Arizona",
+            "Arkansas",
+            "California",
+            "Colorado",
+            "Connecticut",
+            "Delaware",
+            "Florida",
+            "Georgia",
+            "Hawaii",
+            "Idaho",
+            "Illinois",
+            "Indiana",
+            "Iowa",
+            "Kansas",
+            "Kentucky",
+            "Louisiana",
+            "Maine",
+            "Maryland",
+            "Massachusetts",
+            "Michigan",
+            "Minnesota",
+            "Mississippi",
+            "Missouri",
+            "Montana",
+            "Nebraska",
+            "Nevada",
+            "New Hampshire",
+            "New Jersey",
+            "New Mexico",
+            "New York",
+            "North Carolina",
+            "North Dakota",
+            "Ohio",
+            "Oklahoma",
+            "Oregon",
+            "Pennsylvania",
+            "Rhode Island",
+            "South Carolina",
+            "South Dakota",
+            "Tennessee",
+            "Texas",
+            "Utah",
+            "Vermont",
+            "Virginia",
+            "Washington",
+            "West Virginia",
+            "Wisconsin",
+            "Wyoming",
+        ],
+        ABBR: [
+            "AL",
+            "AK",
+            "AZ",
+            "AR",
+            "CA",
+            "CO",
+            "CT",
+            "DE",
+            "FL",
+            "GA",
+            "HI",
+            "ID",
+            "IL",
+            "IN",
+            "IA",
+            "KS",
+            "KY",
+            "LA",
+            "ME",
+            "MD",
+            "MA",
+            "MI",
+            "MN",
+            "MS",
+            "MO",
+            "MT",
+            "NE",
+            "NV",
+            "NH",
+            "NJ",
+            "NM",
+            "NY",
+            "NC",
+            "ND",
+            "OH",
+            "OK",
+            "OR",
+            "PA",
+            "RI",
+            "SC",
+            "SD",
+            "TN",
+            "TX",
+            "UT",
+            "VT",
+            "VA",
+            "WA",
+            "WV",
+            "WI",
+            "WY",
+        ],
+        POPULATION: [
+            5.1,
+            0.7,
+            7.4,
+            3.0,
+            39.0,
+            5.8,
+            3.6,
+            1.0,
+            22.6,
+            11.0,
+            1.4,
+            2.0,
+            12.6,
+            6.8,
+            3.2,
+            2.9,
+            4.5,
+            4.6,
+            1.4,
+            6.2,
+            7.0,
+            10.0,
+            5.7,
+            2.9,
+            6.2,
+            1.1,
+            2.0,
+            3.2,
+            1.4,
+            9.3,
+            2.1,
+            19.7,
+            10.7,
+            0.8,
+            11.8,
+            4.0,
+            4.2,
+            13.0,
+            1.1,
+            5.3,
+            0.9,
+            7.1,
+            30.5,
+            3.4,
+            0.6,
+            8.6,
+            7.7,
+            1.8,
+            5.9,
+            0.6,
+        ],
     }
 )
 
+# Plot: reads only df and the constants above
+# Original state outlines (the undistorted geography), fetched once as GeoJSON
+request = urllib.request.Request(GEOMETRY_URL, headers={"User-Agent": "anyplot.ai"})
+with urllib.request.urlopen(request, timeout=30) as response:
+    features = {f["properties"]["name"]: f["geometry"] for f in json.load(response)["features"]}
+
+# Project every state's polygons; Alaska and Hawaii get their own conic projection as insets
+outlines = {}  # state -> list of polygons, each a list of (x, y) rings
+for state in df[STATE]:
+    geom = features[state]
+    polygons = geom["coordinates"] if geom["type"] == "MultiPolygon" else [geom["coordinates"]]
+    lon0, lat0, par1, par2, scale = PROJECTIONS.get(state, PROJECTIONS["conus"])
+    projected = []
+    for polygon in polygons:
+        rings = []
+        for ring in polygon:
+            lon, lat = np.array(ring).T
+            x, y = albers(lon, lat, lon0, lat0, par1, par2)
+            rings.append(np.column_stack([x * scale, y * scale]))
+        projected.append(rings)
+    outlines[state] = projected
+
+
+def extent(states):
+    pts = np.vstack([ring for s in states for polygon in outlines[s] for ring in polygon])
+    return pts.min(axis=0), pts.max(axis=0)
+
+
+# Insets sit in the lower left, under California and Arizona, as on a standard US composite map
+conus = [s for s in df[STATE] if s not in PROJECTIONS]
+(c_min, c_max), (ak_min, ak_max), (hi_min, hi_max) = extent(conus), extent(["Alaska"]), extent(["Hawaii"])
+shift = {
+    "Alaska": c_min + [0.0, 0.0] - ak_min,
+    "Hawaii": np.array([c_min[0] + (ak_max[0] - ak_min[0]) + 0.04, c_min[1]]) - hi_min,
+}
+for state, move in shift.items():
+    outlines[state] = [[ring + move for ring in polygon] for polygon in outlines[state]]
+
+# Fit all outlines to the frame (pixels), keeping a margin for circles that drift outwards
+(all_min, all_max) = extent(list(df[STATE]))
+MARGIN = 120
+px_per_unit = min(
+    (FRAME_W - 2 * MARGIN) / (all_max[0] - all_min[0]), (FRAME_H - 2 * MARGIN) / (all_max[1] - all_min[1])
+)
+offset = np.array([FRAME_W, FRAME_H]) / 2 - (all_min + all_max) / 2 * px_per_unit
+outlines = {
+    s: [[ring * px_per_unit + offset for ring in polygon] for polygon in polys] for s, polys in outlines.items()
+}
+
+
+# Home position: centroid of each state's largest ring
+def shoelace(ring):
+    """Cross terms x_i*y_(i+1) - x_(i+1)*y_i of a closed ring; their sum is twice the signed area."""
+    nxt = np.roll(ring, -1, axis=0)
+    return ring[:, 0] * nxt[:, 1] - nxt[:, 0] * ring[:, 1]
+
+
+home = []
+for state in df[STATE]:
+    ring = max((polygon[0] for polygon in outlines[state]), key=lambda r: abs(shoelace(r).sum()))
+    cross = shoelace(ring)
+    home.append(((ring + np.roll(ring, -1, axis=0)) * cross[:, None]).sum(axis=0) / (3 * cross.sum()))
+home = np.array(home)
+
+# Dorling layout: circles start at their state's centroid, relax apart, and stay close to home
+radius = SIZE_PER_ROOT * np.sqrt(df[POPULATION].to_numpy())
+pos = home.copy()
+for _ in range(600):
+    delta = pos[:, None, :] - pos[None, :, :]
+    dist = np.linalg.norm(delta, axis=2) + np.eye(len(pos))
+    overlap = np.clip(radius[:, None] + radius[None, :] + GAP - dist, 0, None) * (1 - np.eye(len(pos)))
+    pos += (delta / dist[:, :, None] * overlap[:, :, None]).sum(axis=1) * 0.25
+    pos += (home - pos) * 0.01
+    pos = np.clip(pos, radius[:, None] + 10, np.array([FRAME_W, FRAME_H]) - radius[:, None] - 10)
+
+# Colors: Imprint sequential marks ramp over population
+min_pop, max_pop = df[POPULATION].min(), df[POPULATION].max()
+IMPRINT_SEQ256 = [ramp_color(SEQ_MARKS, k / 255) for k in range(256)]
+fills = [IMPRINT_SEQ256[round((v - min_pop) / (max_pop - min_pop) * 255)] for v in df[POPULATION]]
+label_ink = [max((INK, PAGE_BG), key=lambda c: contrast(c, f)) for f in fills]
+rank = df[POPULATION].rank(ascending=False, method="first")
+focal = (rank <= FOCAL_COUNT).to_numpy()
+
+source = ColumnDataSource(
+    {
+        "x": pos[:, 0],
+        "y": pos[:, 1],
+        "diameter": radius * 2,
+        "population": df[POPULATION],
+        "state": df[STATE],
+        "abbr": [a if r >= LABEL_MIN_RADIUS else "" for a, r in zip(df[ABBR], radius, strict=True)],
+        "fill": fills,
+        "ink": label_ink,
+        "stroke": [INK if f else PAGE_BG for f in focal],
+        "stroke_width": [5.0 if f else 1.5 for f in focal],
+        "pop_label": [f"{v:.1f}M" for v in df[POPULATION]],
+    }
+)
+outline_source = ColumnDataSource(
+    {
+        "xs": [[[ring[:, 0] for ring in polygon] for polygon in outlines[s]] for s in df[STATE]],
+        "ys": [[[ring[:, 1] for ring in polygon] for polygon in outlines[s]] for s in df[STATE]],
+    }
+)
 color_mapper = LinearColorMapper(palette=IMPRINT_SEQ256, low=min_pop, high=max_pop)
 
 # Title fontsize scaled by character count (floor 34pt)
@@ -137,164 +385,109 @@ title_fontsize = max(34, round(50 * (67 / len(title_str) if len(title_str) > 67 
 
 # Figure — 3200×1800 landscape; toolbar_location=None prevents extra height in PNG
 p = figure(
-    width=3200,
-    height=1800,
+    frame_width=FRAME_W,
+    frame_height=FRAME_H,
     title=title_str,
-    x_axis_label="Longitude (°W)",
-    y_axis_label="Latitude (°N)",
-    x_range=Range1d(-128, -65),
-    y_range=Range1d(25, 51.5),
+    x_range=Range1d(0, FRAME_W),
+    y_range=Range1d(0, FRAME_H),
     toolbar_location=None,
-    tools="hover",
-    tooltips=[("State", "@name"), ("Population", "@pop_label")],
-    min_border_bottom=160,
-    min_border_left=180,
-    min_border_top=110,
-    min_border_right=80,
+    tools="",
+    min_border_bottom=30,
+    min_border_left=30,
+    min_border_top=40,
+    min_border_right=30,
 )
-
-# Reference circles: uniform size shows geographic footprint for comparison
-p.scatter(
-    x="lon",
-    y="lat",
-    size="ref_size",
-    source=source,
-    fill_color=None,
-    line_color=INK_SOFT,
-    line_width=2.0,
-    line_dash="dashed",
-    line_alpha=0.7,
-)
-
-# Cartogram circles: area scaled by population, Imprint sequential colormap
-p.scatter(
-    x="lon",
-    y="lat",
-    size="size",
-    source=source,
-    fill_color=transform("population", color_mapper),
-    fill_alpha=0.9,
-    line_color=PAGE_BG,
-    line_width=1.5,
-)
-
-# Focal emphasis: bold stroke on the 5 most populous states (CA, TX, FL, NY, PA)
-top5_states = {"CA", "TX", "FL", "NY", "PA"}
-top5_idx = [i for i, n in enumerate(names) if n in top5_states]
-top5_source = ColumnDataSource(
-    data={
-        "lon": [lons[i] for i in top5_idx],
-        "lat": [lats[i] for i in top5_idx],
-        "population": [populations[i] for i in top5_idx],
-        "size": [sizes[i] for i in top5_idx],
-        "name": [names[i] for i in top5_idx],
-        "pop_label": [f"{populations[i]:.1f}M" for i in top5_idx],
-    }
-)
-p.scatter(
-    x="lon",
-    y="lat",
-    size="size",
-    source=top5_source,
-    fill_color=transform("population", color_mapper),
-    fill_alpha=0.9,
-    line_color=INK,
-    line_width=4.5,
-)
-
-# State abbreviation labels (population > 6M) sit just above each circle, clear of the fill
-skip_labels = {"NJ", "MA"}  # too crowded in the Northeast
-for i, name in enumerate(names):
-    if populations[i] > 6.0 and name not in skip_labels:
-        p.add_layout(
-            Label(
-                x=lons[i],
-                y=lats[i],
-                y_offset=-(sizes[i] / 2 + 24),
-                text=name,
-                text_font_size="28pt",
-                text_align="center",
-                text_baseline="middle",
-                text_color=INK,
-                text_font_style="bold",
-            )
-        )
-
-# Size legend — upper-left corner
-size_legend_x = -127.5
-size_legend_y = 48.8
 p.add_layout(
-    Label(
-        x=size_legend_x,
-        y=size_legend_y + 1.1,
-        text="Population",
+    Title(
+        text=(
+            f"Circle area ∝ population — {df.loc[df[POPULATION].idxmax(), STATE]} ({max_pop:.0f}M) "
+            f"dwarfs {df.loc[df[POPULATION].idxmin(), STATE]} ({min_pop:.1f}M) by {max_pop / min_pop:.0f}×"
+        ),
+        text_font_size="30pt",
+        text_font_style="italic",
+        text_color=INK_MUTED,
+    ),
+    "above",
+)
+
+# Reference geography: original state outlines
+p.multi_polygons(
+    xs="xs", ys="ys", source=outline_source, fill_color=None, line_color=INK_SOFT, line_width=2.5, line_alpha=0.65
+)
+
+# Cartogram circles: area ∝ population, Imprint ramp reinforces the size variable
+circles = p.scatter(
+    x="x",
+    y="y",
+    size="diameter",
+    source=source,
+    fill_color=transform("population", color_mapper),
+    fill_alpha=0.92,
+    line_color="stroke",
+    line_width="stroke_width",
+)
+p.add_tools(HoverTool(renderers=[circles], tooltips=[("State", "@state"), ("Population", "@pop_label")]))
+
+# State abbreviations on the circles, inked for contrast against each fill
+p.add_layout(
+    LabelSet(
+        x="x",
+        y="y",
+        text="abbr",
+        source=source,
         text_font_size="26pt",
-        text_color=INK_SOFT,
         text_font_style="bold",
+        text_align="center",
+        text_baseline="middle",
+        text_color="ink",
     )
 )
-for j, lp in enumerate([5.0, 15.0, 30.0]):
-    ls = SIZE_PER_ROOT * np.sqrt(lp)
-    ly = size_legend_y - j * 2.4
-    fill_hex = IMPRINT_SEQ256[min(255, int((lp - min_pop) / (max_pop - min_pop) * 255))]
+
+# Size legend: a column at the right edge, circles drawn at the same scale as the data
+legend_values = [5.0, 10.0, 20.0]
+legend_x = FRAME_W - 135
+cursor = 40.0
+for v in legend_values:
+    r = SIZE_PER_ROOT * np.sqrt(v)
+    fill = IMPRINT_SEQ256[round((v - min_pop) / (max_pop - min_pop) * 255)]
     p.scatter(
-        x=[size_legend_x + 0.8],
-        y=[ly],
-        size=ls,
-        fill_color=fill_hex,
-        fill_alpha=0.9,
-        line_color=PAGE_BG,
-        line_width=1.5,
+        x=[legend_x], y=[cursor + r], size=2 * r, fill_color=fill, fill_alpha=0.92, line_color=PAGE_BG, line_width=1.5
     )
     p.add_layout(
         Label(
-            x=size_legend_x + 2.7,
-            y=ly,
-            text=f"{lp:.0f}M",
-            text_font_size="24pt",
-            text_color=INK_SOFT,
+            x=legend_x,
+            y=cursor + r,
+            text=f"{v:.0f}M",
+            text_font_size="26pt",
+            text_font_style="bold",
+            text_color=max((INK, PAGE_BG), key=lambda c: contrast(c, fill)),
+            text_align="center",
             text_baseline="middle",
         )
     )
-
-# Reference outline annotation
+    cursor += 2 * r + 24
 p.add_layout(
     Label(
-        x=-127.5,
-        y=40.8,
-        text="- - = geographic area (reference)",
-        text_font_size="22pt",
-        text_color=INK_MUTED,
+        x=legend_x - 120,
+        y=cursor + 10,
+        text="Circle area =\npopulation",
+        text_font_size="26pt",
+        text_font_style="bold",
+        text_color=INK_SOFT,
+    )
+)
+p.add_layout(
+    Label(
+        x=legend_x - 120,
+        y=cursor + 140,
+        text="Gray outlines =\ngeographic area",
+        text_font_size="24pt",
         text_font_style="italic",
+        text_color=INK_MUTED,
     )
 )
 
-# AK and HI inset labels
-for abbr in ("AK", "HI"):
-    p.add_layout(
-        Label(
-            x=states[abbr][0],
-            y=states[abbr][1] - 1.8,
-            text=abbr,
-            text_font_size="24pt",
-            text_align="center",
-            text_color=INK_SOFT,
-        )
-    )
-
-# Subtitle — storytelling annotation
-p.add_layout(
-    Label(
-        x=-128.0,
-        y=50.8,
-        text="Circle area ∝ population — California (39M) dwarfs Wyoming (0.6M) by 65×",
-        text_font_size="30pt",
-        text_color=INK_MUTED,
-        text_font_style="italic",
-    )
-)
-
-# Color bar — enlarged tick labels and title for 3200×1800 legibility
+# Color bar
 color_bar = ColorBar(
     color_mapper=color_mapper,
     ticker=BasicTicker(desired_num_ticks=6),
@@ -305,42 +498,22 @@ color_bar = ColorBar(
     title_text_font_size="32pt",
     title_text_color=INK,
     width=70,
-    padding=80,
-    margin=40,
+    padding=24,
+    margin=20,
     background_fill_color=ELEVATED_BG,
     border_line_color=INK_SOFT,
 )
 p.add_layout(color_bar, "right")
 
-# Typography
+# Typography and chrome: a map, so the axes and grid are hidden
 p.title.text_font_size = f"{title_fontsize}pt"
 p.title.text_color = INK
 p.title.text_font_style = "bold"
-p.xaxis.axis_label_text_font_size = "42pt"
-p.yaxis.axis_label_text_font_size = "42pt"
-p.xaxis.major_label_text_font_size = "34pt"
-p.yaxis.major_label_text_font_size = "34pt"
-p.xaxis.axis_label_text_color = INK
-p.yaxis.axis_label_text_color = INK
-p.xaxis.major_label_text_color = INK_SOFT
-p.yaxis.major_label_text_color = INK_SOFT
-p.xaxis.axis_line_color = INK_SOFT
-p.yaxis.axis_line_color = INK_SOFT
-p.xaxis.major_tick_line_color = INK_SOFT
-p.yaxis.major_tick_line_color = INK_SOFT
-p.xaxis.minor_tick_line_color = None
-p.yaxis.minor_tick_line_color = None
-
-# Background and borders
+p.axis.visible = False
+p.grid.visible = False
 p.background_fill_color = PAGE_BG
 p.border_fill_color = PAGE_BG
 p.outline_line_color = None
-
-# Grid — subtle
-p.xgrid.grid_line_color = INK
-p.ygrid.grid_line_color = INK
-p.xgrid.grid_line_alpha = 0.12
-p.ygrid.grid_line_alpha = 0.12
 
 # Save interactive HTML then screenshot to PNG via headless Chrome
 output_file(f"plot-{THEME}.html")
