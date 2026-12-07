@@ -1,14 +1,12 @@
 #' anyplot.ai
 #' count-basic: Basic Count Plot
 #' Library: ggplot2 4.0.3 | R 4.6.1
-#' Quality: 87/100 | Updated: 2026-11-30
+#' Quality: 87/100 | Updated: 2026-12-07
 
 library(ggplot2)
 library(dplyr)
 library(scales)
 library(ragg)
-
-set.seed(42)
 
 # --- Theme tokens -----------------------------------------------------------
 THEME       <- Sys.getenv("ANYPLOT_THEME", "light")
@@ -24,36 +22,36 @@ BAR_EDGE    <- INK
 # PAGE_BG instead of using full-opacity INK (which reads as bold as the axis).
 GRID_COLOR  <- colorRampPalette(c(PAGE_BG, INK))(100)[15]
 
-# --- Data ---------------------------------------------------------------
-# Raw, uncounted survey responses -- ggplot2's geom_bar() tallies them itself.
+# Columns: set these to your table's column names
+RESPONSE <- "Survey Response"  # role: category
+
+# Data: replace this block with your own table, for example df <- read.csv("survey.csv", check.names = FALSE)
+set.seed(42)
 support_levels <- c(
   "Strongly Agree", "Agree", "Neutral", "Disagree", "Strongly Disagree"
 )
-response_weights <- c(0.32, 0.30, 0.19, 0.13, 0.06)
-survey_responses <- sample(
-  support_levels,
-  size = 480,
-  replace = TRUE,
-  prob = response_weights
-)
-
 df <- tibble::tibble(
-  response = factor(survey_responses, levels = support_levels)
+  !!RESPONSE := sample(
+    support_levels,
+    size = 480,
+    replace = TRUE,
+    prob = c(0.32, 0.30, 0.19, 0.13, 0.06)
+  )
 )
 
+# Plot: reads only df and the constants above
 # Order categories by descending frequency for readability
 freq_order <- df %>%
-  count(response, name = "n") %>%
+  count(.data[[RESPONSE]], name = "n") %>%
   arrange(desc(n)) %>%
-  pull(response)
-df$response <- factor(df$response, levels = freq_order)
+  pull(1)
+df[[RESPONSE]] <- factor(df[[RESPONSE]], levels = as.character(freq_order))
 n_total <- nrow(df)
 
-# --- Plot -----------------------------------------------------------------
 title_text <- "count-basic · r · ggplot2 · anyplot.ai"
 
 # geom_bar() and geom_text(stat = "count") tally the raw responses themselves
-p <- ggplot(df, aes(x = response)) +
+p <- ggplot(df, aes(x = .data[[RESPONSE]])) +
   geom_bar(width = 0.62, fill = BAR_FILL, color = BAR_EDGE, linewidth = 0.4) +
   geom_text(
     stat = "count",
@@ -75,7 +73,7 @@ p <- ggplot(df, aes(x = response)) +
   labs(
     title    = title_text,
     subtitle = sprintf("Employee survey: \"I would recommend this workplace\", n = %d", n_total),
-    x = "Survey Response",
+    x = RESPONSE,
     y = "Count"
   ) +
   theme_minimal(base_size = 8) +
