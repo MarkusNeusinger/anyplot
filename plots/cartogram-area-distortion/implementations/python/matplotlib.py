@@ -1,4 +1,4 @@
-""" anyplot.ai
+"""anyplot.ai
 cartogram-area-distortion: Cartogram with Area Distortion by Data Value
 Library: matplotlib 3.11.2 | Python 3.14.10
 Quality: 81/100 | Updated: 2026-12-07
@@ -24,16 +24,13 @@ INK = "#1A1A17" if THEME == "light" else "#F0EFE8"
 INK_SOFT = "#4A4A44" if THEME == "light" else "#B8B7B0"
 INK_MUTED = "#6B6A63" if THEME == "light" else "#A8A79F"
 
-# Imprint palette: all eight positions in canonical order
-IMPRINT_PALETTE = ["#009E73", "#C475FD", "#4467A3", "#BD8233", "#AE3030", "#2ABCCD", "#954477", "#99B314"]
-
-# Imprint sequential ramp for filled cells (fields stops, per theme)
-SEQ_FIELDS = (
-    [(0.0, "#66E2B2"), (0.369, "#009E73"), (0.803, "#024582"), (1.0, "#351E45")]
+# Imprint sequential ramp for marks on the page (marks stops, per theme)
+SEQ_MARKS = (
+    [(0.0, "#009E73"), (0.687, "#024582"), (1.0, "#351E45")]
     if THEME == "light"
-    else [(0.0, "#404C02"), (0.487, "#009E73"), (1.0, "#CDD9FF")]
+    else [(0.0, "#6F7E20"), (0.21, "#009E73"), (1.0, "#CDD9FF")]
 )
-imprint_seq = LinearSegmentedColormap.from_list("imprint_seq", SEQ_FIELDS)
+imprint_seq = LinearSegmentedColormap.from_list("imprint_seq", SEQ_MARKS)
 
 # Constants
 LABEL_SHARE = 0.012  # regions with a smaller share of the largest value stay unlabeled
@@ -176,10 +173,10 @@ inset_ax = fig.add_axes([0.02, 0.10, 0.22, 0.52])
 inset_ax.set_facecolor(ELEVATED_BG)
 inset_ax.scatter(x0, y0, s=14, color=face_colors, edgecolors=INK_SOFT, linewidths=0.3, zorder=2)
 for i in range(len(df)):
-    if df[GDP].iloc[i] >= 0.05 * df[GDP].max():
-        inset_ax.text(x0[i], y0[i] + 0.7, df[CODE].iloc[i], fontsize=5, color=INK_SOFT, ha="center", va="bottom")
+    if df[GDP].iloc[i] >= 0.15 * df[GDP].max():
+        inset_ax.text(x0[i], y0[i] + 0.8, df[CODE].iloc[i], fontsize=7, color=INK_SOFT, ha="center", va="bottom")
 inset_ax.set_xlim(x0.min() - 1.5, x0.max() + 1.5)
-inset_ax.set_ylim(y0.min() - 1.5, y0.max() + 1.5)
+inset_ax.set_ylim(y0.min() - 1.5, y0.max() + 3.5)
 inset_ax.set_aspect("equal")
 inset_ax.set_title("Actual geography (equal dots)", fontsize=8, color=INK_MUTED, pad=4)
 inset_ax.set_xticks([])
