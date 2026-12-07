@@ -180,25 +180,22 @@ _main()
 '''
 
 
-def code_sha256(text: str) -> str:
-    """SHA-256 of a source without its leading Python docstring, R ``#'``, or Julia ``# anyplot.ai`` header.
+def code_sha256(text: str, language: str | None = None) -> str:
+    """SHA-256 of a source without the header block that impl-review's writer rewrites.
 
-    Workflows rewrite ``Quality:`` and ``Updated:`` in the header; ``core.smoke_run``,
-    ``adapt_record.py``, and ``readiness_record.py`` keep byte-for-byte identical copies,
-    pinned by tests.
+    Workflows rewrite ``Quality:`` and ``Updated:`` in the header. For ``language="julia"`` the header is
+    the leading run of ``#`` comment lines, which the writer replaces as a whole (its pattern, also in
+    ``render_hash.py``); every other source keeps the leading Python docstring or R ``#'`` rule. The
+    language comes from the caller, never from the text: a generated R or Python file can open with the
+    same ``# anyplot.ai`` lines as a Julia file and must keep its own rule. ``core.smoke_run``,
+    ``adapt_record.py``, and ``readiness_record.py`` keep byte-for-byte identical copies, pinned by tests.
     """
-    if text.startswith("#'"):
+    if language == "julia":
+        match = re.match(r"(?:#(?:[ \t][^\n]*|)\n)+", text)
+        body = text[match.end() :].lstrip() if match else text.lstrip()
+    elif text.startswith("#'"):
         pos = 0
         while text.startswith("#'", pos):
-            newline = text.find("\n", pos)
-            if newline == -1:
-                pos = len(text)
-                break
-            pos = newline + 1
-        body = text[pos:].lstrip()
-    elif text == "# anyplot.ai" or text.startswith(("# anyplot.ai\n", "# anyplot.ai\r\n")):
-        pos = 0
-        while text.startswith(("# ", "#\t", "#\n", "#\r\n"), pos) or text[pos:] in ("#", "#\r"):
             newline = text.find("\n", pos)
             if newline == -1:
                 pos = len(text)
@@ -508,7 +505,7 @@ class SmokeRun:
             "tool": "core.smoke_run run",
             "checker_version": CHECKER_VERSION,
             "source": str(self.source_path),
-            "code_sha256": code_sha256(self.source) if self.source is not None else None,
+            "code_sha256": code_sha256(self.source, language_of(self.library)) if self.source is not None else None,
             "spec": self.spec_id,
             "library": self.library,
             "language": language_of(self.library),
@@ -841,7 +838,7 @@ def _render_side(
     except (OSError, UnicodeDecodeError) as exc:
         side.error = f"cannot read {path}: {exc}"
         return side
-    side.code_sha256 = code_sha256(source)
+    side.code_sha256 = code_sha256(source, language_of(library))
     out.mkdir(parents=True, exist_ok=True)
 
     def render(theme: str) -> tuple[str, dict[str, object], str | None, int | None]:

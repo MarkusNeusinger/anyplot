@@ -448,55 +448,66 @@ class TestHelpers:
         )
         rewritten_adjacent = self._rewrite_julia_header(with_adjacent_comments)
         assert "# Extra note" not in rewritten_adjacent
-        crlf = "# anyplot.ai\r\n#\r\n# Quality: 82/100 | Updated: 2026-12-07\r\n\r\n" + body
         headerless_rewritten = self._rewrite_julia_header(body)
         assert (
-            code_sha256(pending)
-            == code_sha256(rewritten)
-            == code_sha256(with_adjacent_comments)
-            == code_sha256(rewritten_adjacent)
-            == code_sha256(headerless_rewritten)
-            == code_sha256(crlf)
-            == code_sha256(body)
+            code_sha256(pending, "julia")
+            == code_sha256(rewritten, "julia")
+            == code_sha256(with_adjacent_comments, "julia")
+            == code_sha256(rewritten_adjacent, "julia")
+            == code_sha256(headerless_rewritten, "julia")
+            == code_sha256(body, "julia")
         )
-        assert code_sha256("# anyplot.ai") == code_sha256("")
-        assert code_sha256("# anyplot.ai\n#") == code_sha256("")
-        assert code_sha256("# anyplot.ai\r\n#\r") == code_sha256("")
-        assert code_sha256("# anyplot.ai\n# Quality: pending") == code_sha256("")
-        assert code_sha256("# anyplot.ai\n# Quality: pending\n") == code_sha256("")
-        # Block comments (#=), shebangs (#!), and #-without-space are not part of the header run.
+        # Every shape hashes the same before and after the writer: the rule strips exactly the run it replaces.
+        crlf = "# anyplot.ai\r\n#\r\n# Quality: 82/100 | Updated: 2026-12-07\r\n\r\n" + body
         block_below = "# anyplot.ai\n# Quality: pending\n#= keep me =#\n" + body
-        assert code_sha256(block_below) == code_sha256(self._rewrite_julia_header(block_below))
-        assert code_sha256(block_below) != code_sha256(block_below.replace("keep me", "changed"))
         shebang_below = "# anyplot.ai\n# Quality: pending\n#!/usr/bin/env julia\n" + body
-        assert code_sha256(shebang_below) == code_sha256(self._rewrite_julia_header(shebang_below))
-        assert code_sha256(shebang_below) != code_sha256(body)
         nospace_below = "# anyplot.ai\n# Quality: pending\n#nospace\n" + body
-        assert code_sha256(nospace_below) == code_sha256(self._rewrite_julia_header(nospace_below))
-        assert code_sha256(nospace_below) != code_sha256(body)
+        unanchored = "# box-basic: Basic Box Plot\n# Quality: pending | Created: 2026-12-07\n\n" + body
+        docstring_first = '"""Notes on the data."""\n' + body
+        shapes = [
+            crlf,
+            block_below,
+            shebang_below,
+            nospace_below,
+            unanchored,
+            docstring_first,
+            "# anyplot.ai",
+            "# anyplot.ai\n#",
+            "# anyplot.ai\r\n#\r",
+            "# anyplot.ai\n# Quality: pending",
+            "# anyplot.ai\n# Quality: pending\n",
+        ]
+        for shape in shapes:
+            assert code_sha256(shape, "julia") == code_sha256(self._rewrite_julia_header(shape), "julia"), shape
+        # What is no header stays in the hash: block comments, shebangs, `#` without a space, a docstring.
+        assert code_sha256(block_below, "julia") != code_sha256(block_below.replace("keep me", "changed"), "julia")
+        assert code_sha256(shebang_below, "julia") != code_sha256(body, "julia")
+        assert code_sha256(nospace_below, "julia") != code_sha256(body, "julia")
+        assert code_sha256(docstring_first, "julia") != code_sha256(body, "julia")
         # Code changes and comments separated from the header by a blank line change the hash.
-        assert code_sha256(rewritten.replace("[3, 1, 4, 2]", "[3, 1, 4, 9]")) != code_sha256(rewritten)
-        assert code_sha256("# anyplot.ai\n\n# Data\nx = 1\n") != code_sha256("# anyplot.ai\n\n# Plot\nx = 1\n")
-        assert code_sha256("\n# anyplot.ai\nx = 1\n") != code_sha256("x = 1\n")
+        assert code_sha256(rewritten.replace("[3, 1, 4, 2]", "[3, 1, 4, 9]"), "julia") != code_sha256(
+            rewritten, "julia"
+        )
+        assert code_sha256("# anyplot.ai\n\n# Data\nx = 1\n", "julia") != code_sha256(
+            "# anyplot.ai\n\n# Plot\nx = 1\n", "julia"
+        )
         for rel_path in (
             "acf-pacf/implementations/julia/makie.jl",
             "box-basic/implementations/julia/makie.jl",
             "sparkline-basic/implementations/julia/makie.jl",
         ):
             catalogue_text = (PINNED_PLOTS / rel_path).read_text(encoding="utf-8")
-            assert code_sha256(catalogue_text) == code_sha256(self._rewrite_julia_header(catalogue_text, score=93))
+            assert code_sha256(catalogue_text, "julia") == code_sha256(
+                self._rewrite_julia_header(catalogue_text, score=93), "julia"
+            )
 
-    def test_code_sha256_julia_anchor_blind_spot_changes_after_header_rewrite(self) -> None:
-        unanchored = (
-            "# box-basic: Basic Box Plot\n"
-            "# Library: makie 0.24.16 | Julia 1.13.4\n"
-            "# Quality: pending | Created: 2026-12-07\n\n"
-            "using CairoMakie\n"
-            "fig = Figure()\n"
-        )
-        rewritten = self._rewrite_julia_header(unanchored)
-        assert rewritten.startswith("# anyplot.ai\n")
-        assert code_sha256(unanchored) != code_sha256(rewritten)
+    def test_code_sha256_applies_the_julia_rule_only_for_julia(self) -> None:
+        """A generated R or Python file can open with the same `# anyplot.ai` lines; it keeps its own rule."""
+        opening = "# anyplot.ai\n# surface-basic: Basic Surface Plot\n# Library: ggplot2 | R\n\nlibrary(ggplot2)\n"
+        assert code_sha256(opening, "julia") == code_sha256("library(ggplot2)\n", "julia")
+        for language in (None, "python", "r"):
+            assert code_sha256(opening, language) == code_sha256(opening, None)
+            assert code_sha256(opening, language) != code_sha256("library(ggplot2)\n", language)
 
     @pytest.mark.parametrize(
         ("rel_path", "expected_sha"),

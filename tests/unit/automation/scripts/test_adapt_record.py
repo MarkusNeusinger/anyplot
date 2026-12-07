@@ -701,7 +701,7 @@ class TestJuliaRecord:
             "tool": "agents.anyplot.code.profiles.julia.smoke run",
             "checker_version": 1,
             "source": str(src),
-            "code_sha256": smoke_run.code_sha256(smoke_source_text),
+            "code_sha256": smoke_run.code_sha256(smoke_source_text, "julia"),
             "spec": "bar-grouped",
             "library": "makie",
             "language": "julia",
@@ -756,16 +756,23 @@ class TestJuliaRecord:
         record = self._julia_record(tmp_path, source_text=_rewrite_julia_header(body_only), smoke_source_text=body_only)
         assert (record["status"], record["why"], record["smoke"]["fresh"]) == ("pass", "-", True)
 
-    def test_julia_source_without_anyplot_anchor_reads_stale_after_header_rewrite(self, tmp_path):
-        """A generated Julia header without ``# anyplot.ai`` on line 1 fails safe to ``stale`` after impl-review."""
+    def test_julia_header_without_the_anyplot_line_stays_fresh_after_header_rewrite(self, tmp_path):
+        """The Julia rule is the writer's whole leading comment run, whatever its first line says."""
         unanchored = JULIA_SOURCE.removeprefix("# anyplot.ai\n")
         assert not unanchored.startswith("# anyplot.ai")
         rewritten = _rewrite_julia_header(unanchored)
         assert rewritten.startswith("# anyplot.ai\n")
         record = self._julia_record(tmp_path, source_text=rewritten, smoke_source_text=unanchored)
-        assert (record["status"], record["why"]) == ("unknown", "smoke_stale")
-        assert (record["smoke"]["status"], record["smoke"]["fresh"]) == ("stale", False)
+        assert (record["status"], record["why"], record["smoke"]["fresh"]) == ("pass", "-", True)
         assert regen_gate.adapt_record_problem(record, "new", "bar-grouped", "makie", "julia") is None
+
+    def test_a_julia_file_that_opens_with_a_docstring_stays_fresh_after_header_rewrite(self, tmp_path):
+        """A headerless Julia file gets the header prepended; its docstring is code, not a header to strip."""
+        documented = '"""Notes on the data."""\n' + JULIA_SOURCE.split("\n\n", 1)[1]
+        rewritten = _rewrite_julia_header(documented)
+        assert rewritten.startswith("# anyplot.ai\n") and rewritten != documented
+        record = self._julia_record(tmp_path, source_text=rewritten, smoke_source_text=documented)
+        assert (record["status"], record["why"], record["smoke"]["fresh"]) == ("pass", "-", True)
 
     def test_changing_julia_code_below_header_marks_smoke_stale(self, tmp_path):
         edited = JULIA_SOURCE.replace("[2, 4, 6]", "[2, 4, 7]")

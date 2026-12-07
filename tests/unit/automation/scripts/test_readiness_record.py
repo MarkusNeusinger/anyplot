@@ -173,11 +173,18 @@ def test_the_hash_is_the_adapt_records_rule():
         "# missing anchor\nx = 1\n",
     ]
     for text in samples:
-        assert code_sha256(text) == smoke_run.code_sha256(text) == adapt_record.code_sha256(text)
+        for language in (None, "python", "r", "julia"):
+            assert (
+                code_sha256(text, language)
+                == smoke_run.code_sha256(text, language)
+                == adapt_record.code_sha256(text, language)
+            )
     assert code_sha256(r_source) == code_sha256(r_source.replace("pending", "91/100"))
-    assert code_sha256(julia_source) == code_sha256(
-        julia_source.replace("pending", "91/100").replace("# comment\n", "")
+    assert code_sha256(julia_source, "julia") == code_sha256(
+        julia_source.replace("pending", "91/100").replace("# comment\n", ""), "julia"
     )
+    # The Julia rule follows the caller's language, never the text: without it the same lines stay in the hash.
+    assert code_sha256(julia_source) != code_sha256(julia_source, "julia")
     assert code_sha256(NEW.decode()) == code_sha256(NEW.decode().replace("pending", "91/100"))
     assert code_sha256(NEW.decode()) != code_sha256(NEW.decode() + "x = 1\n")
 
