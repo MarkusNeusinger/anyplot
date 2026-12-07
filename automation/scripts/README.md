@@ -132,10 +132,11 @@ impl-generate (`--adapt-pair`). It never renders, so the gate stays stdlib-only.
 The route counts when every one of these holds; the first that fails is the
 record's `why`:
 
-- The new implementation is Python or R (`ADAPT_LANGUAGES`); any other
-  language is `not_python`. An R pair whose R checks could not run (no
-  prepared venv in impl-generate or impl-review) has no smoke run or an
-  `error` static result, and the route stays off.
+- The new implementation is Python, R or Julia (`ADAPT_LANGUAGES`); any other
+  language is `not_python`. An R or Julia pair whose checks could not run (no
+  prepared venv in impl-generate or impl-review, and for Julia until the
+  workflows run its checks) has no smoke run or an `error` static result, and
+  the route stays off.
 - Both records are valid for this pair, and each status follows from its
   static and smoke statuses (`derived_adapt_status`, the table of
   `adapt_record.py` `derive_status`); otherwise `record_invalid`.
