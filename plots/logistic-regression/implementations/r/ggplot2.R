@@ -65,7 +65,7 @@ p <- ggplot() +
              size = 2.5, alpha = 0.6) +
   geom_line(data = curve, aes(x = x, y = .data[[PROB]]),
             color = INK, linewidth = 1.2) +
-  scale_color_manual(values = IMPRINT_PALETTE) +
+  scale_color_manual(values = rep_len(IMPRINT_PALETTE, nlevels(status_fct))) +
   scale_y_continuous(limits = c(-0.1, 1.1), breaks = seq(0, 1, 0.25)) +
   labs(
     title = "logistic-regression · r · ggplot2 · anyplot.ai",
@@ -78,11 +78,13 @@ p <- ggplot() +
     plot.background   = element_rect(fill = PAGE_BG, color = PAGE_BG),
     panel.background  = element_rect(fill = PAGE_BG, color = NA),
     panel.grid.major  = element_line(color = alpha(INK, 0.15), linewidth = 0.3),
-    panel.grid.minor  = element_blank(),
+    panel.grid.minor  = element_line(color = alpha(INK, 0.05), linewidth = 0.2),
+    panel.border      = element_blank(),
     axis.title        = element_text(color = INK, size = 10),
     axis.text         = element_text(color = INK_SOFT, size = 8),
+    axis.line         = element_line(color = INK_SOFT, linewidth = 0.3),
     plot.title        = element_text(color = INK, size = 12),
-    legend.background = element_rect(fill = ELEVATED_BG, color = INK_SOFT, linewidth = 0.3),
+    legend.background = element_rect(fill = ELEVATED_BG, color = NA),
     legend.text       = element_text(color = INK_SOFT, size = 8),
     legend.title      = element_text(color = INK, size = 10),
     legend.position   = "inside",
