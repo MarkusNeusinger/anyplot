@@ -2,55 +2,46 @@ library: ggplot2
 language: r
 specification_id: phase-diagram-pt
 created: '2026-06-08T08:35:16Z'
-updated: '2026-06-08T08:51:02Z'
+updated: '2026-12-07T00:16:27Z'
 generated_by: claude-sonnet
-workflow_run: 27125136807
+workflow_run: 47720404675
 issue: 4666
-language_version: 4.4.1
-library_version: 3.5.1
+language_version: 4.6.1
+library_version: 4.0.3
 preview_url_light: https://storage.googleapis.com/anyplot-images/plots/phase-diagram-pt/r/ggplot2/plot-light.png
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/phase-diagram-pt/r/ggplot2/plot-dark.png
 preview_html_light: null
 preview_html_dark: null
-quality_score: 81
+quality_score: 86
 review:
   strengths:
   - Real CO2 data from Clausius-Clapeyron fits reproducing the triple point (216.6
     K, 5.2 atm) and critical point (304.1 K, 72.8 atm)
-  - All three boundaries, both special points and four labeled regions including supercritical
-    fluid
-  - Color plus a dashed solid-gas line merged into one legend
-  - Log pressure axis with decade ticks and theme-adaptive chrome in both renders
+  - Triple and critical points derived from the boundary data in df, not typed separately
+  - Every region label sits inside its own area and both point annotations sit in
+    open space beside their markers
+  - Color and linetype merged into one ggplot2 legend; log pressure axis with decade
+    ticks; theme-adaptive chrome in both renders
   weaknesses:
-  - 'VQ-02 (both): the ''Triple Point (216.6 K, 5.2 atm)'' annotation is crossed by
-    the solid-liquid and liquid-gas curves and the critical point label touches its
-    marker → place both labels in open space beside their markers, clear by a few
-    px. Likely cause: annotate("text", x = 221, y = 12) and (x = 308, y = 120).'
-  - 'SC-02 (both): the LIQUID label at 268 K / 50 atm sits on the liquid-gas curve,
-    half in the gas region, so C4 (each region labeled inside its own area) is missed
-    → place it above the curve between the solid-liquid line and the critical temperature.
-    Likely cause: annotate("text", x = 268, y = 50).'
-  - 'SC-03 (both): the rectangular tints contradict the boundary curves: the green
-    gas tint covers the solid region below 5.2 atm left of the sublimation curve and
-    the lavender liquid tint covers the gas side below the liquid-gas curve → tint
-    each region along its boundaries (geom_ribbon or geom_polygon from the curve data)
-    or drop the tints. Likely cause: annotate("rect") boxes with fixed corners.'
-  - 'Suggestion: slightly stronger tints would read better on the dark render.'
+  - 'Suggestion: drop the legend frame (legend.background color = NA) as the library
+    prompt''s theme does.'
+  - 'Suggestion: lighten the minor grid to INK at about 5 % so it recedes behind the
+    major grid.'
   image_description: |-
     Light render (plot-light.png):
       Background: warm off-white #FAF8F1, correct.
-      Chrome: bold dark title 'CO2 Phase Diagram · phase-diagram-pt · r · ggplot2 · anyplot.ai'; dark axis titles with units; INK_SOFT tick labels on a log pressure axis 0.001-1000; framed legend 'Phase Boundary'. All readable.
-      Data: Solid-Liquid #009E73, Liquid-Gas #C475FD, Solid-Gas #4467A3 dashed; white ringed markers at the triple and critical point. The 'Triple Point (216.6 K, 5.2 atm)' label sits above-right of its marker and is crossed by the green and lavender curves; the critical label touches its marker; LIQUID sits on the liquid-gas curve. Faint rectangular tints at alpha 0.05.
+      Chrome: bold dark title 'CO2 Phase Diagram · phase-diagram-pt · r · ggplot2 · anyplot.ai'; dark axis titles Temperature (K) / Pressure (atm); INK_SOFT ticks on a log pressure axis 0.001-1000 and 150-400 K; framed legend 'Phase boundary'. All readable.
+      Data: Solid-Liquid #009E73 rising steeply from the triple point and leaning right, Liquid-Gas #C475FD ending at the critical point, Solid-Gas #4467A3 dashed; ringed markers at the triple and critical point with coordinate annotations in open space; muted bold labels SOLID, LIQUID, GAS, SUPERCRITICAL FLUID each inside its own region. No collisions.
       Legibility verdict: PASS
 
     Dark render (plot-dark.png):
       Background: warm near-black #1A1A17, correct.
       Chrome: light title, axis titles and ticks; legend on #242420 with a light frame; no dark-on-dark text.
-      Data: curve colors identical to the light render; same label collisions; tints barely visible.
+      Data: curve colors identical to the light render; markers flip to a dark fill with a light ring; region and point labels in light muted/soft ink, readable.
       Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
-      score: 27
+      score: 30
       max: 30
       items:
       - id: VQ-01
@@ -58,32 +49,34 @@ review:
         score: 8
         max: 8
         passed: true
-        comment: Explicit sizes; annotations size 3.2 (~9 pt) readable in both themes
+        comment: Explicit sizes (title 12, axis titles 10, ticks/legend 8, annotations
+          3.2 mm); all text readable in both themes
       - id: VQ-02
         name: No Overlap
-        score: 3
+        score: 6
         max: 6
         passed: true
-        comment: Triple Point label crossed by both curves, critical label touching
-          its marker, LIQUID label on the liquid-gas curve (defect line)
+        comment: Triple and critical point labels sit in open space beside their markers;
+          region labels clear of all curves
       - id: VQ-03
         name: Element Visibility
         score: 6
         max: 6
         passed: true
-        comment: Curves and ringed markers clearly visible
+        comment: 1.2 mm curves and ringed markers clearly visible; legend line glyphs
+          match the curves incl. dashed solid-gas
       - id: VQ-04
         name: Color Accessibility
         score: 2
         max: 2
         passed: true
-        comment: Imprint hues plus dashed solid-gas line
+        comment: Green/lavender/blue plus a dashed solid-gas line; no red-green reliance
       - id: VQ-05
         name: Layout & Canvas
         score: 4
         max: 4
         passed: true
-        comment: 3200x1800, good fill, nothing cut off
+        comment: 3200x1800, drawing fills the canvas, nothing cut off
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
@@ -95,7 +88,8 @@ review:
         score: 2
         max: 2
         passed: true
-        comment: '#009E73 first, canonical Imprint order, correct backgrounds'
+        comment: '#009E73 first, canonical Imprint order, #FAF8F1/#1A1A17 backgrounds,
+          identical data colors in both themes'
     design_excellence:
       score: 10
       max: 20
@@ -105,23 +99,25 @@ review:
         score: 5
         max: 8
         passed: true
-        comment: 'Two-tier text hierarchy: bold uppercase region names against regular
-          point annotations'
+        comment: 'Typographic hierarchy decided for this chart: bold uppercase muted
+          region names recede behind regular soft-ink point annotations and the bold
+          title'
       - id: DE-02
         name: Visual Refinement
         score: 2
         max: 6
         passed: false
-        comment: Baseline only; label placement collides with the curves
+        comment: Style-guide baseline (L-frame, subtle grid); legend keeps a frame
+          and the minor grid is as strong as the major
       - id: DE-03
         name: Data Storytelling
         score: 3
         max: 6
         passed: true
-        comment: Hollow ringed markers make the triple and critical point the focal
-          anchors
+        comment: Large hollow ringed markers make the triple and critical points the
+          focal anchors while muted region names stay in the background
     spec_compliance:
-      score: 13
+      score: 15
       max: 15
       items:
       - id: SC-01
@@ -129,26 +125,28 @@ review:
         score: 5
         max: 5
         passed: true
-        comment: Correct P-T phase diagram
+        comment: P-T phase diagram with three boundary curves
       - id: SC-02
         name: Required Features
-        score: 3
+        score: 4
         max: 4
         passed: true
-        comment: 'C4 missed: LIQUID label straddles the liquid-gas boundary (defect
-          line)'
+        comment: 'C1-C5 all met: log pressure axis with decade ticks, both special
+          points marked and annotated, liquid-gas ends at the critical point, SOLID/LIQUID/GAS/SUPERCRITICAL
+          FLUID each inside its own area, solid-liquid rising toward higher T'
       - id: SC-03
         name: Data Mapping
-        score: 2
+        score: 3
         max: 3
         passed: true
-        comment: Rectangular region tints contradict the boundary curves (defect line)
+        comment: T on x, P on y; marks at data values; decade ticks readable
       - id: SC-04
         name: Title & Legend
         score: 3
         max: 3
         passed: true
-        comment: Correct title with prefix; framed legend 'Phase Boundary'
+        comment: '''CO2 Phase Diagram · phase-diagram-pt · r · ggplot2 · anyplot.ai'';
+          merged color+linetype legend ''Phase boundary'''
     data_quality:
       score: 15
       max: 15
@@ -158,20 +156,22 @@ review:
         score: 6
         max: 6
         passed: true
-        comment: All boundaries, both points, four regions
+        comment: All three boundaries, triple point, critical point, supercritical
+          region
       - id: DQ-02
         name: Realistic Context
         score: 5
         max: 5
         passed: true
-        comment: Real CO2 data, neutral
+        comment: Real CO2 phase diagram, neutral
       - id: DQ-03
         name: Appropriate Scale
         score: 4
         max: 4
         passed: true
-        comment: Checked P_lg(216.55 K)=5.18 atm and P_lg(304.13 K)=72.8 atm, matching
-          real CO2 values
+        comment: 'Checked P_lg(216.55 K)=5.18 atm and P_lg(304.13 K)=72.8 atm (real
+          CO2 triple/critical points); sublimation curve gives ~1.08 atm at 194.7
+          K (real: 1 atm)'
     code_quality:
       score: 10
       max: 10
@@ -181,7 +181,7 @@ review:
         score: 3
         max: 3
         passed: true
-        comment: Flat script, no functions
+        comment: 'Flat script: tokens, column constants, # Data block, # Plot, save'
       - id: CQ-02
         name: Reproducibility
         score: 2
@@ -193,19 +193,19 @@ review:
         score: 2
         max: 2
         passed: true
-        comment: ggplot2, dplyr (bind_rows), tibble, ragg all used
+        comment: ggplot2, dplyr, ragg all used
       - id: CQ-04
         name: Code Elegance
         score: 2
         max: 2
         passed: true
-        comment: Appropriate complexity
+        comment: Appropriate complexity; special points derived from df
       - id: CQ-05
         name: Output & API
         score: 1
         max: 1
         passed: true
-        comment: plot-{THEME}.png via ragg
+        comment: plot-{THEME}.png via ragg::agg_png
     library_mastery:
       score: 6
       max: 10
@@ -215,22 +215,19 @@ review:
         score: 4
         max: 5
         passed: true
-        comment: Layered grammar, named manual scales, scale_y_log10 with breaks
+        comment: Layered grammar with .data[[...]] pronoun, named manual scales, scale_y_log10
+          with explicit breaks
       - id: LM-02
         name: Distinctive Features
         score: 2
         max: 5
         passed: false
-        comment: Automatic guide merging of color and linetype into one legend
+        comment: ggplot2 merges the color and linetype scales into one legend because
+          they share a name
   verdict: APPROVED
   model: claude-opus-5-5
   criteria_version: qc-bcd07be6ed.aqr-60cf7fd770.sg-461c4c05fa.lib-9011b9f6bb
-  last_kept:
-    pr: 19044
-    code: criterion_below
-    note: '#19044 was kept because it scored below the live version''s re-score on
-      these criteria: CQ-03 1 < 2: library(dplyr) loaded but unused (defect line).
-      Do not score lower than the live version on them.'
+  rendered_at: '2026-12-07T00:12:48Z'
 impl_tags:
   dependencies: []
   techniques:
@@ -241,5 +238,6 @@ impl_tags:
   - data-generation
   dataprep: []
   styling:
-  - alpha-blending
+  - publication-ready
+  - edge-highlighting
   - grid-styling
