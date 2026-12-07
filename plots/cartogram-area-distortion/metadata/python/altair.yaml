@@ -2,9 +2,9 @@ library: altair
 language: python
 specification_id: cartogram-area-distortion
 created: '2026-03-13T21:22:48Z'
-updated: '2026-12-07T02:55:45Z'
+updated: '2026-12-07T03:03:23Z'
 generated_by: claude-sonnet
-workflow_run: 47738020421
+workflow_run: 47738983576
 issue: 4671
 language_version: 3.14.10
 library_version: 6.3.0
@@ -12,7 +12,7 @@ preview_url_light: https://storage.googleapis.com/anyplot-images/plots/cartogram
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/cartogram-area-distortion/python/altair/plot-dark.png
 preview_html_light: https://storage.googleapis.com/anyplot-images/plots/cartogram-area-distortion/python/altair/plot-light.html
 preview_html_dark: https://storage.googleapis.com/anyplot-images/plots/cartogram-area-distortion/python/altair/plot-dark.html
-quality_score: 87
+quality_score: 90
 review:
   strengths:
   - Circle area strictly proportional to population via a zero-baseline size scale
@@ -21,93 +21,83 @@ review:
     near their true centroids, with Alaska and Hawaii in their insets
   - autosize fit with padding fills the 3200x1800 canvas exactly; legends use the
     empty map corners
-  - Label ink chosen per region fill through an independent color scale, legible in
-    both themes
+  - Label ink chosen per region fill through an independent color scale; every abbreviation
+    and value label fits inside its circle in both themes
   - 'Idiomatic Altair: layered chart sharing one albersUsa projection, alt.topo_feature
     reference outlines, alt.condition with FieldOneOfPredicate, tooltips in the HTML'
   - 'Theme tokens threaded through all chrome; Imprint order with #009E73 first'
   weaknesses:
-  - 'VQ-01, VQ-02 (both): the PA value label ''13.0M'' (dy=10) hangs past the bottom
-    of the PA circle and crosses its bold outline; in the dark render its lower half
-    is dark text on the #252521 map fill → keep every value label inside its circle
-    (about -4 px dy or a smaller fontSize for circles under ~45 px radius). Likely
-    cause: the fixed dy=10 on pop_labels applied to the smaller PA circle.'
-  - 'VQ-02 (both): the bold abbreviations OK and OR run past the edges of their small
-    circles onto the map → fit the label to the circle (labeled_states threshold a
-    little higher or fontSize 9 for small circles). Likely cause: the >= 4.0M label
-    threshold with a fixed fontSize=10.'
   - 'Suggestion: give the size-legend glyphs a thin region-neutral outline like the
     data circles so they read as the same marks.'
   image_description: |-
     Light render (plot-light.png):
       Background: warm off-white #FAF8F1; reference state outlines in #EEEBE3 with #CCCAC0 strokes.
-      Chrome: bold title 'US States by Population · cartogram-area-distortion · python · altair · anyplot.ai' and serif italic subtitle, dark ink, readable; region legend bottom-left, size legend 'Circle area = population (millions)' bottom-right on elevated panels, readable.
-      Data: 50 non-overlapping Dorling circles colored by Census region — Northeast #009E73, Midwest #C475FD, South #4467A3, West #BD8233; CA, TX, FL, NY, PA with bold dark outlines and value labels; abbreviations on states >= 4M (white on blue, dark on the lighter fills). The PA '13.0M' label hangs over the bottom edge of its circle; OK and OR overrun their circles slightly.
+      Chrome: bold title 'US States by Population · cartogram-area-distortion · python · altair · anyplot.ai' with a sans subtitle in INK_SOFT, dark ink, readable; region legend bottom-left, size legend 'Circle area = population (millions)' (1, 5, 10, 20) bottom-right on elevated panels, readable.
+      Data: 50 non-overlapping Dorling circles colored by Census region - Northeast #009E73, Midwest #C475FD, South #4467A3, West #BD8233; CA, TX, FL, NY, PA with bold dark outlines and 8 pt italic value labels inside their circles (PA '13.0M' now fits inside); abbreviations on states >= 4.5M (white on blue, dark on lighter fills), all inside their circles; OK and OR unlabeled. Italic note 'Top 5 states hold 37% of US population' below the map.
       Legibility verdict: PASS
 
     Dark render (plot-dark.png):
       Background: warm near-black #1A1A17; reference outlines in #252521 with #3A3A36 strokes.
       Chrome: title, subtitle, legend titles and labels in light ink, all readable; no dark-on-dark chrome.
-      Data: categorical colors identical to the light render; top-5 outlines flip to light ink. The lower half of the PA '13.0M' value label sits on the dark map and reads poorly.
-      Legibility verdict: PASS (one value label partly dark-on-dark)
+      Data: categorical colors identical to the light render; top-5 outlines flip to light ink; value labels stay on their circle fills, so none sits dark-on-dark on the map.
+      Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
-      score: 28
+      score: 30
       max: 30
       items:
       - id: VQ-01
         name: Text Legibility
-        score: 7
+        score: 8
         max: 8
         passed: true
-        comment: All sizes set explicitly and readable in both themes; the PA value
-          label '13.0M' hangs below its circle, so its lower half is dark italic text
-          on the dark map in the dark render (defect line).
+        comment: All sizes set explicitly; title, subtitle, legends, abbreviations
+          and value labels (8 pt italic, now inside their circles) readable in both
+          themes; label ink chosen per fill.
       - id: VQ-02
         name: No Overlap
-        score: 5
+        score: 6
         max: 6
         passed: true
-        comment: No circle overlaps; the PA value label '13.0M' crosses its circle's
-          bold outline, and the OK and OR abbreviations run past their small circles
-          (defect line).
+        comment: No circle overlaps; every abbreviation and value label fits inside
+          its circle, the PA '13.0M' label included; legends in empty corners.
       - id: VQ-03
         name: Element Visibility
         score: 6
         max: 6
         passed: true
-        comment: Circle area scaled with a zero baseline, smallest states still visible
-          dots; size-legend glyphs in INK_MUTED visible on both legend surfaces.
+        comment: Zero-baseline circle areas; the smallest states remain visible dots
+          with a page-colored outline; size-legend glyphs in INK_MUTED visible on
+          both legend panels.
       - id: VQ-04
         name: Color Accessibility
         score: 2
         max: 2
         passed: true
-        comment: Four Imprint hues of distinct lightness, CVD-safe; label ink chosen
-          per fill for contrast.
+        comment: Four Imprint hues of distinct lightness, CVD-safe; no red-green signal.
       - id: VQ-05
         name: Layout & Canvas
         score: 4
         max: 4
         passed: true
-        comment: autosize fit fills the 3200x1800 canvas; legends sit in the empty
-          lower corners; nothing clipped.
+        comment: autosize fit fills the 3200x1800 canvas; map centred, legends in
+          the empty lower corners; nothing clipped.
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
         max: 2
         passed: true
         comment: No axes (map); size legend 'Circle area = population (millions)'
-          states the quantity and unit; region legend titled.
+          names quantity and unit; region legend titled.
       - id: VQ-07
         name: Palette Compliance
         score: 2
         max: 2
         passed: true
-        comment: 'Northeast = #009E73, then #C475FD, #4467A3, #BD8233 in canonical
-          order; backgrounds #FAF8F1 / #1A1A17; chrome theme-correct.'
+        comment: 'Northeast #009E73 then #C475FD, #4467A3, #BD8233 in canonical order,
+          identical in both themes; backgrounds #FAF8F1 / #1A1A17; chrome theme-correct.'
     design_excellence:
-      score: 12
+      score: 13
       max: 20
       items:
       - id: DE-01
@@ -115,23 +105,23 @@ review:
         score: 5
         max: 8
         passed: true
-        comment: 'Above baseline: per-fill label ink (white on the blue, dark on the
-          lighter fills), serif italic subtitle under a bold title, elevated legend
-          panels.'
+        comment: 'Above baseline: label ink chosen per region fill (white on blue,
+          dark on lighter fills), elevated legend panels, title/subtitle hierarchy.'
       - id: DE-02
         name: Visual Refinement
-        score: 3
+        score: 4
         max: 6
         passed: true
-        comment: Legends placed in the empty Pacific and Atlantic corners, Alaska/Hawaii
-          kept in their insets, a fixed 1.6 px gap between circles.
+        comment: Legends placed in the empty Pacific/Gulf corners, Alaska and Hawaii
+          in their insets, a fixed 1.6 px gap between circles, page-colored circle
+          outlines.
       - id: DE-03
         name: Data Storytelling
         score: 4
         max: 6
         passed: true
-        comment: 'Chosen focal point: bold outlines and value labels on the five most
-          populous states plus the ''37% of US population'' note.'
+        comment: 'Self-chosen focal point: bold outlines and value labels on the five
+          most populous states plus the ''37% of US population'' note.'
     spec_compliance:
       score: 15
       max: 15
@@ -141,31 +131,30 @@ review:
         score: 5
         max: 5
         passed: true
-        comment: Dorling cartogram over the real state outlines — the non-contiguous
+        comment: Dorling cartogram over the real state outlines, the non-contiguous
           form the Notes accept.
       - id: SC-02
         name: Required Features
         score: 4
         max: 4
         passed: true
-        comment: Reference outlines (C3), color by Census region with legend (C4),
-          abbreviations on states >= 4M legible on fill (C5), non-overlapping circles
-          near their true positions (C2), area proportional (C1).
+        comment: C1 area proportional, C2 non-overlapping circles near true centroids,
+          C3 reference outlines, C4 region color + both legends, C5 abbreviations
+          on major states legible on fill.
       - id: SC-03
         name: Data Mapping
         score: 3
         max: 3
         passed: true
-        comment: 'Size scale domain [0,40] -> range [0, 40*AREA_PER_M] with zero=True:
-          area proportional to population; circle displacement is the Dorling layout
-          the spec asks for.'
+        comment: Size scale domain [0,40] -> [0, 40*AREA_PER_M] with zero=True, so
+          area is proportional; displacement is the Dorling layout the spec asks for.
       - id: SC-04
         name: Title & Legend
         score: 3
         max: 3
         passed: true
         comment: Title 'US States by Population · cartogram-area-distortion · python
-          · altair · anyplot.ai'; both legends readable text.
+          · altair · anyplot.ai'; legend titles and entries are reader text.
     data_quality:
       score: 15
       max: 15
@@ -182,15 +171,15 @@ review:
         score: 5
         max: 5
         passed: true
-        comment: Real 2023 US state populations, neutral.
+        comment: Real 2023 US state population estimates, neutral.
       - id: DQ-03
         name: Appropriate Scale
         score: 4
         max: 4
         passed: true
         comment: 'Checked: CA 38.9, TX 30.5, FL 22.6, NY 19.6, PA 13.0 match 2023
-          estimates; top-5 share computes to 37.4% of the 333.5M total, matching the
-          note.'
+          estimates; the 50 values sum to 333.5M and the top-5 share computes to 37.4%,
+          matching the note.'
     code_quality:
       score: 10
       max: 10
@@ -207,7 +196,7 @@ review:
         score: 2
         max: 2
         passed: true
-        comment: Deterministic hardcoded data and deterministic relaxation.
+        comment: Hardcoded data and deterministic relaxation.
       - id: CQ-03
         name: Clean Imports
         score: 2
@@ -220,7 +209,7 @@ review:
         max: 2
         passed: true
         comment: Albers forward/inverse and the Dorling relaxation are layout math
-          that no available call computes; no fake UI.
+          no available call computes; no fake UI.
       - id: CQ-05
         name: Output & API
         score: 1
@@ -236,34 +225,31 @@ review:
         score: 4
         max: 5
         passed: true
-        comment: Idiomatic layered alt.layer with shared projection dict (albersUsa
-          scale/translate), alt.topo_feature, autosize fit on the layer, configure_*
-          at top level.
+        comment: Layered alt.layer sharing one albersUsa projection dict, alt.topo_feature
+          reference map, autosize fit, configure_* at top level.
       - id: LM-02
         name: Distinctive Features
         score: 3
         max: 5
         passed: true
-        comment: alt.condition with FieldOneOfPredicate for conditional stroke, resolve_scale(color='independent')
+        comment: alt.condition with FieldOneOfPredicate for the top-5 stroke, resolve_scale(color='independent')
           to reuse region for label ink, tooltips in the HTML.
   verdict: APPROVED
   model: claude-opus-5-5
   criteria_version: qc-bcd07be6ed.aqr-60cf7fd770.sg-461c4c05fa.lib-27200aa4e8
-  rendered_at: '2026-12-07T02:51:49Z'
+  rendered_at: '2026-12-07T02:59:31Z'
 impl_tags:
-  dependencies: []
+  dependencies:
+  - pillow
   techniques:
   - layer-composition
   - annotations
-  - custom-legend
+  - hover-tooltips
   - html-export
   patterns:
   - data-generation
-  - iteration-over-groups
-  dataprep:
-  - custom-projection
-  - force-layout
+  dataprep: []
   styling:
-  - publication-ready
+  - minimal-chrome
   - alpha-blending
   - edge-highlighting
