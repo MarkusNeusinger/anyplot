@@ -1001,7 +1001,7 @@ def selfcheck(
     entry = {
         "at": datetime.now(UTC).strftime("%Y-%m-%dT%H:%M:%SZ"),
         "attempt": attempt,
-        "code_sha256": code_sha256(source),
+        "code_sha256": code_sha256(source, language_of(library_of(source_path))),
         "static": record.status,
         "classes": binding,
         "advisory": advisory,

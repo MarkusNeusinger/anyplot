@@ -189,16 +189,18 @@ def code_sha256(text: str, language: str | None = None) -> str:
     return hashlib.sha256(body.strip().encode("utf-8")).hexdigest()
 
 
-def file_sha256(data: bytes | None) -> str | None:
+def file_sha256(data: bytes | None, language: str | None = None) -> str | None:
     """``code_sha256`` of a file's bytes, or None for no file and for bytes that are not UTF-8.
 
     Bytes, not text read in text mode: ``git show`` hands out bytes, and a
-    ``\\r\\n`` file must hash the same on both sides.
+    ``\\r\\n`` file must hash the same on both sides. ``language`` goes on to
+    ``code_sha256``: the scan reads Python files today, and a Julia file
+    needs its own header rule.
     """
     if data is None:
         return None
     try:
-        return code_sha256(data.decode("utf-8"))
+        return code_sha256(data.decode("utf-8"), language)
     except UnicodeDecodeError:
         return None
 

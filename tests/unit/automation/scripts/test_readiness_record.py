@@ -194,6 +194,8 @@ def test_the_file_hash_is_of_bytes():
     assert file_sha256(NEW) == code_sha256(NEW.decode())
     assert file_sha256(NEW.replace(b"\n", b"\r\n")) != file_sha256(NEW)
     assert file_sha256(None) is None and file_sha256(b"\xff\xfe not utf-8") is None
+    julia = b"# anyplot.ai\n# Quality: pending\nusing CairoMakie\n"
+    assert file_sha256(julia, "julia") == code_sha256(julia.decode(), "julia") != file_sha256(julia)
 
 
 @pytest.mark.parametrize(
