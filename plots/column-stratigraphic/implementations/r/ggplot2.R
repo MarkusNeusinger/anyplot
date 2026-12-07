@@ -25,6 +25,8 @@ IMPRINT_PALETTE <- c("#009E73", "#C475FD", "#4467A3", "#BD8233",
 
 # Fill-pattern symbols, assigned to the lithologies in order of first appearance.
 PATTERNS <- c("stipple", "laminae", "brick", "dash", "clast")
+P_STIPPLE <- PATTERNS[1]; P_LAMINAE <- PATTERNS[2]; P_BRICK <- PATTERNS[3]
+P_DASH <- PATTERNS[4]; P_CLAST <- PATTERNS[5]
 
 # Columns: set these to your table's column names
 TOP       <- "top"        # role: top
@@ -39,8 +41,8 @@ df <- tibble::tibble(
   !!BOTTOM    := c(26,  54,  86,  112, 150, 176, 214, 250),
   !!LITHOLOGY := c("Sandstone", "Shale", "Limestone", "Siltstone",
                    "Sandstone", "Conglomerate", "Shale", "Limestone"),
-  !!FORMATION := c("Belly River Fm", "Wapiabi Fm", "Greenhorn Fm", "Joli Fou Fm",
-                   "Viking Fm", "Cadomin Fm", "Nikanassin Fm", "Fernie Fm"),
+  !!FORMATION := c("Belly River Fm", "Wapiabi Fm", "Greenhorn Fm", "Viking Fm",
+                   "Joli Fou Fm", "Cadomin Fm", "Nikanassin Fm", "Fernie Fm"),
   !!AGE       := c("Campanian", "Santonian", "Cenomanian", "Albian",
                    "Albian", "Aptian", "Tithonian", "Toarcian")
 )
@@ -53,7 +55,7 @@ LITH_COLORS <- setNames(rep_len(IMPRINT_PALETTE, length(lith_levels)), lith_leve
 layer_pattern <- rep_len(PATTERNS, length(lith_levels))[as.integer(layers[[LITHOLOGY]])]
 
 # Sub-Cretaceous unconformity: the base of the conglomerate (Aptian over Tithonian).
-UNCONFORMITY <- layers[[BOTTOM]][match("clast", layer_pattern)]
+UNCONFORMITY <- layers[[BOTTOM]][match(P_CLAST, layer_pattern)]
 
 # --- Build the lithology patterns natively (line / dot / clast primitives) ---
 # ggplot2 has no native fill-texture geom, so each rock type's standard symbol
@@ -69,7 +71,7 @@ for (i in seq_len(nrow(layers))) {
     t <- layers[[TOP]][i]; b <- layers[[BOTTOM]][i]
     pat <- layer_pattern[i]
 
-    if (pat == "brick") {
+    if (pat == P_BRICK) {
         # Brick: full-width courses with staggered vertical joints.
         courses <- fit_seq(t + 7, b - 3, 9)
         seg_rows[[length(seg_rows) + 1]] <-
@@ -79,12 +81,12 @@ for (i in seq_len(nrow(layers))) {
             seg_rows[[length(seg_rows) + 1]] <-
                 tibble(x = xv, xend = xv, y = courses[j], yend = courses[j + 1])
         }
-    } else if (pat == "laminae") {
+    } else if (pat == P_LAMINAE) {
         # Continuous, closely spaced horizontal laminae.
         lines_y <- fit_seq(t + 4, b - 3, 4.5)
         seg_rows[[length(seg_rows) + 1]] <-
             tibble(x = 0.05, xend = 0.95, y = lines_y, yend = lines_y)
-    } else if (pat == "dash") {
+    } else if (pat == P_DASH) {
         # Broken (dashed) horizontal lines, staggered between rows.
         rows <- fit_seq(t + 4, b - 3, 5)
         for (j in seq_along(rows)) {
@@ -93,7 +95,7 @@ for (i in seq_len(nrow(layers))) {
             seg_rows[[length(seg_rows) + 1]] <-
                 tibble(x = xs, xend = xs + 0.14, y = rows[j], yend = rows[j])
         }
-    } else if (pat == "stipple") {
+    } else if (pat == P_STIPPLE) {
         # Stipple: regular dot grid, offset on alternate rows.
         rows <- fit_seq(t + 4, b - 3, 5.5)
         for (j in seq_along(rows)) {
@@ -101,7 +103,7 @@ for (i in seq_len(nrow(layers))) {
             xs <- seq(0.1 + xo, 0.93, by = 0.13)
             dot_rows[[length(dot_rows) + 1]] <- tibble(x = xs, y = rep(rows[j], length(xs)))
         }
-    } else if (pat == "clast" && b - t > 8) {
+    } else if (pat == P_CLAST && b - t > 8) {
         # Scattered clasts as open circles of varying size.
         n <- max(8L, round((b - t) * 0.7))
         clast_rows[[length(clast_rows) + 1]] <- tibble(
