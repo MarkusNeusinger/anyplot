@@ -1933,10 +1933,23 @@ def _check_interface(jsrc: _JuliaSource, shape: Shape) -> list[Finding]:
 # rule 4: literals below the Data block -------------------------------------------------------
 
 
-def _in_output_call(src: Source, node: Node) -> bool:
+def _is_save_call(src: Source, node: Node, modules: frozenset[str]) -> bool:
+    """A `save(...)` call, also through a module or the file's alias for it (`CM.save` after
+    `import CairoMakie as CM`)."""
+    if node.type != "call_expression":
+        return False
+    callee = jl_callee(src, node)
+    if callee is None:
+        return False
+    if callee in SAVE_NAMES:
+        return True
+    return "." in callee and base_name(callee) == "save" and callee.split(".", 1)[0] in modules
+
+
+def _in_output_call(src: Source, node: Node, modules: frozenset[str] = MAKIE_MODULES) -> bool:
     cur: Node | None = node
     while cur is not None:
-        if cur.type == "call_expression" and jl_callee(src, cur) in SAVE_NAMES:
+        if _is_save_call(src, cur, modules):
             return True
         cur = cur.parent
     return False
@@ -2799,13 +2812,14 @@ def _check_literals(
     )
     aliases = _literal_aliases(src, below) if sample is not None else {}
     coordinates = not _axes_hidden(jsrc)
+    modules = _makie_modules(jsrc)
     seen_coords: set[int] = set()
     seen_symbol_nodes: set[int] = set()
 
     for stmt in below:
         for visit in visits(stmt):
             node = visit.node
-            if _in_output_call(src, node):
+            if _in_output_call(src, node, modules):
                 continue
 
             if node.type == "field_expression" and sample is not None:

@@ -1129,10 +1129,24 @@ class TestOpenPaletteRangesAndExemptions:
         record = check_jl(jl_source(extra="struct Seg\n    width::Num\nend\n", block=block))
         assert any("`Num`" in f.observed for f in by_class(record, "interface"))
 
-    def test_a_string_inside_the_save_call_is_never_a_column_literal(self) -> None:
-        head = HEAD + 'const FILE = "chart.svg"  # role: extra\n'
-        record = check_jl(jl_source(extra='save("chart.svg", fig)\n', head=head))
+    @pytest.mark.parametrize(
+        ("alias", "call"),
+        [
+            ("", 'save("chart.svg", fig)\n'),
+            ("", 'CairoMakie.save("chart.svg", fig)\n'),
+            ("import CairoMakie as CM\n", 'CM.save("chart.svg", fig)\n'),
+            ("const MK = Makie\n", 'MK.save("chart.svg", fig)\n'),
+        ],
+    )
+    def test_a_string_inside_the_save_call_is_never_a_column_literal(self, alias: str, call: str) -> None:
+        head = alias + HEAD + 'const FILE = "chart.svg"  # role: extra\n'
+        record = check_jl(jl_source(extra=call, head=head))
         assert not by_class(record, "column-literal"), record.findings
+
+    def test_a_save_of_another_module_gets_no_output_exemption(self) -> None:
+        head = HEAD + 'const FILE = "chart.svg"  # role: extra\n'
+        record = check_jl(jl_source(extra='JSON3.save("chart.svg", fig)\n', head=head))
+        assert by_class(record, "column-literal")
 
     def test_a_style_keyword_value_equal_to_a_column_name_is_no_column_literal(self) -> None:
         head = HEAD + 'const WEIGHT = "bold"  # role: extra\n'
