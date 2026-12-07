@@ -19,33 +19,31 @@ IMPRINT_PALETTE <- c("#009E73", "#C475FD", "#4467A3", "#BD8233",
                      "#AE3030", "#2ABCCD", "#954477", "#99B314")
 
 # Columns: set these to your table's column names
-YEAR   <- "Year"                     # role: x
-SECTOR <- "Sector"                   # role: category
-ENERGY <- "Energy Consumption (TWh)" # role: y
+YEAR    <- "Year"                                                         # role: x
+SECTORS <- c("Industrial", "Transportation", "Residential", "Commercial", "Agriculture")  # role: y
+SECTOR  <- "Sector"                                                       # role: category
+ENERGY  <- "Energy Consumption (TWh)"                                     # role: extra
 
 # Data: replace this block with your own table, for example df <- read.csv("energy.csv", check.names = FALSE)
 set.seed(42)
 years     <- 2010:2024
-sectors   <- c("Industrial", "Transportation", "Residential", "Commercial", "Agriculture")
 base_twh  <- c(220, 150, 130, 90, 40)
 trend_twh <- c(-1.5, 2.2, 1.6, 1.1, 0.3)  # electrification shifts share toward transport/residential
 
-consumption <- vapply(seq_along(sectors), function(i) {
+consumption <- vapply(seq_along(SECTORS), function(i) {
   pmax(base_twh[i] + trend_twh[i] * (years - years[1]) + rnorm(length(years), 0, 4), 5)
 }, numeric(length(years)))
+colnames(consumption) <- SECTORS
 
-df <- tibble::tibble(
-  !!YEAR   := rep(years, times = length(sectors)),
-  !!SECTOR := rep(sectors, each = length(years)),
-  !!ENERGY := as.vector(consumption)
-)
+df <- tibble::tibble(!!YEAR := years, tibble::as_tibble(consumption))
 
 # Plot: reads only df and the constants above
-df[[SECTOR]] <- factor(df[[SECTOR]], levels = unique(df[[SECTOR]]))
+long <- tidyr::pivot_longer(df, cols = all_of(SECTORS), names_to = SECTOR, values_to = ENERGY)
+long[[SECTOR]] <- factor(long[[SECTOR]], levels = SECTORS)
 
-p <- ggplot(df, aes(x = .data[[YEAR]], y = .data[[ENERGY]], fill = .data[[SECTOR]])) +
+p <- ggplot(long, aes(x = .data[[YEAR]], y = .data[[ENERGY]], fill = .data[[SECTOR]])) +
   geom_area(position = position_stack(reverse = TRUE), color = PAGE_BG, linewidth = 0.3) +
-  scale_fill_manual(values = rep_len(IMPRINT_PALETTE, nlevels(df[[SECTOR]])), guide = guide_legend(reverse = TRUE)) +
+  scale_fill_manual(values = rep_len(IMPRINT_PALETTE, nlevels(long[[SECTOR]])), guide = guide_legend(reverse = TRUE)) +
   scale_x_continuous(breaks = breaks_width(2), expand = c(0, 0)) +
   scale_y_continuous(labels = label_number(),
                      expand = expansion(mult = c(0, 0.05))) +
