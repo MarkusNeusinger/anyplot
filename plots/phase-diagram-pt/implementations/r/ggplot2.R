@@ -5,7 +5,6 @@
 
 library(ggplot2)
 library(dplyr)
-library(tibble)
 library(ragg)
 
 # --- Theme tokens (Imprint palette, theme-adaptive chrome) ------------------
@@ -28,87 +27,82 @@ IMPRINT_PALETTE <- c(
   "#99B314"   # 8 — lime
 )
 
-# --- Data: CO2 phase diagram (physically realistic approximations) -----------
+# Columns: set these to your table's column names
+TEMPERATURE <- "Temperature (K)"  # role: temperature
+PRESSURE    <- "Pressure (atm)"   # role: pressure
+BOUNDARY    <- "Phase boundary"   # role: phase_boundary
+
+# Data: CO2 phase diagram; replace this block with your own table, for example df <- read.csv("boundaries.csv", check.names = FALSE)
 T_tp <- 216.55  # triple point temperature (K)
 P_tp <- 5.18    # triple point pressure (atm)
 T_c  <- 304.13  # critical point temperature (K)
-P_c  <- 72.8    # critical point pressure (atm)
 
-# Liquid-gas: Clausius-Clapeyron fit anchored at both triple and critical points
+# Liquid-gas: Clausius-Clapeyron fit anchored at the triple and critical points
 T_lg <- seq(T_tp, T_c, length.out = 100)
 P_lg <- exp(10.825 - 1988 / T_lg)
 
-# Solid-gas: sublimation curve, L_sub/R = 25200/8.314 ≈ 3030 K
+# Solid-gas: sublimation curve, L_sub/R = 25200/8.314 = 3030 K
 T_sg <- seq(140, T_tp, length.out = 100)
 P_sg <- P_tp * exp(-3030.3 * (1 / T_sg - 1 / T_tp))
 
-# Solid-liquid: near-vertical melting curve, dT/dP ≈ 0.015 K/atm for CO2
+# Solid-liquid: near-vertical melting curve, dT/dP = 0.015 K/atm for CO2
 P_sl <- seq(P_tp, 2000, length.out = 100)
 T_sl <- T_tp + 0.015 * (P_sl - P_tp)
 
-df_boundaries <- bind_rows(
-  tibble(temperature = T_lg, pressure = P_lg, boundary = "Liquid-Gas"),
-  tibble(temperature = T_sg, pressure = P_sg, boundary = "Solid-Gas"),
-  tibble(temperature = T_sl, pressure = P_sl,  boundary = "Solid-Liquid")
-)
-df_boundaries$boundary <- factor(
-  df_boundaries$boundary,
-  levels = c("Solid-Liquid", "Liquid-Gas", "Solid-Gas")
+df <- bind_rows(
+  tibble(!!TEMPERATURE := T_sl, !!PRESSURE := P_sl, !!BOUNDARY := "Solid-Liquid"),
+  tibble(!!TEMPERATURE := T_lg, !!PRESSURE := P_lg, !!BOUNDARY := "Liquid-Gas"),
+  tibble(!!TEMPERATURE := T_sg, !!PRESSURE := P_sg, !!BOUNDARY := "Solid-Gas")
 )
 
-df_special <- tibble(
-  temperature = c(T_tp, T_c),
-  pressure    = c(P_tp, P_c)
-)
-
-# --- Plot -------------------------------------------------------------------
+# Plot: reads only df and the constants above
 title_str <- "CO2 Phase Diagram · phase-diagram-pt · r · ggplot2 · anyplot.ai"
 
+df[[BOUNDARY]] <- factor(df[[BOUNDARY]], levels = unique(df[[BOUNDARY]]))
+# Triple point: where the first boundary starts (its lowest pressure);
+# critical point: the hottest end of any boundary
+df_special <- bind_rows(
+  df |> filter(.data[[BOUNDARY]] == levels(.data[[BOUNDARY]])[1]) |> slice_min(.data[[PRESSURE]], n = 1),
+  df |> slice_max(.data[[TEMPERATURE]], n = 1)
+)
+
 p <- ggplot() +
-  # Phase region fills (semi-transparent, drawn first so lines appear on top)
-  annotate("rect", xmin = 130, xmax = 219, ymin = 5,     ymax = 2000,
-           fill = IMPRINT_PALETTE[3], alpha = 0.05) +
-  annotate("rect", xmin = 215, xmax = 305, ymin = 5,     ymax = 75,
-           fill = IMPRINT_PALETTE[2], alpha = 0.05) +
-  annotate("rect", xmin = 140, xmax = 415, ymin = 0.001, ymax = 73,
-           fill = IMPRINT_PALETTE[1], alpha = 0.05) +
-  annotate("rect", xmin = 303, xmax = 415, ymin = 72,    ymax = 2000,
-           fill = IMPRINT_PALETTE[4], alpha = 0.05) +
   geom_line(
-    data = df_boundaries,
-    aes(x = temperature, y = pressure, color = boundary, linetype = boundary),
+    data = df,
+    aes(x = .data[[TEMPERATURE]], y = .data[[PRESSURE]],
+        color = .data[[BOUNDARY]], linetype = .data[[BOUNDARY]]),
     linewidth = 1.2
   ) +
   geom_point(
     data = df_special,
-    aes(x = temperature, y = pressure),
+    aes(x = .data[[TEMPERATURE]], y = .data[[PRESSURE]]),
     shape = 21, size = 4.5,
     fill = ELEVATED_BG, color = INK, stroke = 1.5
   ) +
-  # Phase region labels
-  annotate("text", x = 168, y = 80,   label = "SOLID",
+  # Phase region labels, each inside its own area
+  annotate("text", x = 170, y = 80,  label = "SOLID",
            color = INK_MUTED, size = 4.0, fontface = "bold") +
-  annotate("text", x = 268, y = 50,   label = "LIQUID",
+  annotate("text", x = 262, y = 300, label = "LIQUID",
            color = INK_MUTED, size = 4.0, fontface = "bold") +
   annotate("text", x = 300, y = 0.45, label = "GAS",
            color = INK_MUTED, size = 4.0, fontface = "bold") +
-  annotate("text", x = 370, y = 600,  label = "SUPERCRITICAL\nFLUID",
+  annotate("text", x = 370, y = 600, label = "SUPERCRITICAL\nFLUID",
            color = INK_MUTED, size = 3.5, fontface = "bold", lineheight = 0.9) +
-  # Special point annotations
-  annotate("text", x = 221, y = 12,
+  # Special point annotations, placed in open space beside their markers
+  annotate("text", x = df_special[[TEMPERATURE]][1] + 8, y = df_special[[PRESSURE]][1] * 0.3,
            label = "Triple Point\n(216.6 K, 5.2 atm)",
            color = INK_SOFT, size = 3.2, hjust = 0, lineheight = 0.9) +
-  annotate("text", x = 308, y = 120,
+  annotate("text", x = df_special[[TEMPERATURE]][2] + 8, y = df_special[[PRESSURE]][2],
            label = "Critical Point\n(304.1 K, 72.8 atm)",
            color = INK_SOFT, size = 3.2, hjust = 0, lineheight = 0.9) +
   scale_y_log10(
-    name   = "Pressure (atm)",
+    name   = PRESSURE,
     limits = c(0.001, 2000),
     breaks = c(0.001, 0.01, 0.1, 1, 10, 100, 1000),
     labels = c("0.001", "0.01", "0.1", "1", "10", "100", "1000")
   ) +
   scale_x_continuous(
-    name   = "Temperature (K)",
+    name   = TEMPERATURE,
     limits = c(130, 415),
     breaks = seq(150, 400, by = 50)
   ) +
@@ -118,7 +112,7 @@ p <- ggplot() +
       "Liquid-Gas"   = IMPRINT_PALETTE[2],
       "Solid-Gas"    = IMPRINT_PALETTE[3]
     ),
-    name = "Phase Boundary"
+    name = BOUNDARY
   ) +
   scale_linetype_manual(
     values = c(
@@ -126,7 +120,7 @@ p <- ggplot() +
       "Liquid-Gas"   = "solid",
       "Solid-Gas"    = "dashed"
     ),
-    name = "Phase Boundary"
+    name = BOUNDARY
   ) +
   labs(title = title_str) +
   theme_minimal(base_size = 8) +
