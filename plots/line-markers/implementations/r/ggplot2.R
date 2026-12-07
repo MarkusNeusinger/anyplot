@@ -20,8 +20,7 @@ IMPRINT_PALETTE <- c("#009E73", "#C475FD", "#4467A3", "#BD8233",
 
 # Columns: set these to your table's column names
 SHIFT    <- "Inspection Shift"    # role: x
-DIAMETER <- "Part Diameter (mm)"  # role: y
-LINE     <- "Production Line"     # role: series
+DIAMETER <- c("Line A", "Line B") # role: y
 
 # Data: replace this block with your own table, for example df <- read.csv("readings.csv", check.names = FALSE)
 # Quality-control inspection: diameter readings (mm) of a machined part,
@@ -34,16 +33,17 @@ line_b <- 25.02 + cumsum(rnorm(16, mean = 0, sd = 0.015)) +
   rnorm(16, mean = 0, sd = 0.01)
 
 df <- tibble(
-  !!SHIFT    := rep(shift, 2),
-  !!DIAMETER := c(line_a, line_b),
-  !!LINE     := rep(c("Line A", "Line B"), each = length(shift))
+  !!SHIFT       := shift,
+  !!DIAMETER[1] := line_a,
+  !!DIAMETER[2] := line_b
 )
 
 # Plot: reads only df and the constants above
-df[[LINE]] <- factor(df[[LINE]], levels = unique(df[[LINE]]))
+long <- tidyr::pivot_longer(df, cols = all_of(DIAMETER), names_to = "series", values_to = "diameter")
+long$series <- factor(long$series, levels = DIAMETER)
 
-p <- ggplot(df, aes(x = .data[[SHIFT]], y = .data[[DIAMETER]],
-                    color = .data[[LINE]], shape = .data[[LINE]])) +
+p <- ggplot(long, aes(x = .data[[SHIFT]], y = .data[["diameter"]],
+                      color = .data[["series"]], shape = .data[["series"]])) +
   geom_line(linewidth = 1.0) +
   geom_point(size = 3.4) +
   scale_color_manual(values = IMPRINT_PALETTE) +
@@ -52,9 +52,9 @@ p <- ggplot(df, aes(x = .data[[SHIFT]], y = .data[[DIAMETER]],
   labs(
     title = "line-markers · r · ggplot2 · anyplot.ai",
     x = SHIFT,
-    y = DIAMETER,
-    color = LINE,
-    shape = LINE
+    y = "Part Diameter (mm)",
+    color = "Production Line",
+    shape = "Production Line"
   ) +
   theme_minimal(base_size = 8) +
   theme(
