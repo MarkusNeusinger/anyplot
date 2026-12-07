@@ -2,9 +2,9 @@ library: ggplot2
 language: r
 specification_id: wireframe-3d-basic
 created: '2026-08-24T12:45:01Z'
-updated: '2026-12-07T00:29:31Z'
+updated: '2026-12-07T00:39:16Z'
 generated_by: claude-sonnet
-workflow_run: 47721567899
+workflow_run: 47722876168
 issue: 1015
 language_version: 4.6.1
 library_version: 4.0.3
@@ -12,37 +12,36 @@ preview_url_light: https://storage.googleapis.com/anyplot-images/plots/wireframe
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/wireframe-3d-basic/r/ggplot2/plot-dark.png
 preview_html_light: null
 preview_html_dark: null
-quality_score: 83
+quality_score: 84
 review:
   strengths:
-  - Axes laid along the two near floor edges with outward tick marks and a Z axis
-    at the side corner, so every tick and axis label clears the mesh
-  - Depth-faded edge alpha adds a depth cue without a second hue
-  - Z axis ticked with the same z_lift as the mesh, so heights read correctly off
-    it
-  - Brand green identical across themes; all chrome flips from theme tokens
-  - Spec's own ripple example on a 30x30 grid at elevation 30 / azimuth 45
+  - 'See-through mesh: unfilled quad outlines (geom_polygon fill = NA) let the back
+    half of the central basin and the far ring show through, as a wireframe should'
+  - Depth-faded edge alpha (0.55 near the back to 1.0 up front) gives a depth cue
+    within the single brand-green hue
+  - Axes laid along the two near floor edges with outward ticks and a Z axis at the
+    left corner, so every tick and axis label stays clear of the mesh
+  - Z ticks use the same z_lift as the mesh, so heights read correctly off the axis
+    (back corner about 0.8 = sin(8.49))
+  - 'Mesh #009E73 identical across themes; title, ticks and axis lines flip via INK
+    / INK_SOFT tokens'
   weaknesses:
-  - 'SC-02 (both): every mesh cell is filled with the page colour and painted back-to-front,
-    so nearer cells hide the lines behind them and the wireframe is not see-through
-    as the spec''s Description and its first characteristic bullet (open cells between
-    the lines) describe; the far half of the central basin behind the inner ring is
-    hidden in both renders → draw the cells unfilled (fill = NA) so the back lines
-    show through. Likely cause: geom_polygon(data = mesh, fill = PAGE_BG) painted
-    in draw_rank order.'
+  - 'Suggestion: the back two floor-outline edges now show through the see-through
+    mesh and cross the central basin; drawing only the two near floor edges that carry
+    the X and Y ticks would leave the centre to the mesh.'
   - 'Suggestion: the 3D scene occupies about the middle half of the landscape width;
     a square 2400x2400 canvas would give the mesh more pixels.'
   image_description: |-
     Light render (plot-light.png):
       Background: warm off-white #FAF8F1.
-      Chrome: centred dark-ink title; X axis along the front-left floor edge (-6..6) and Y axis along the front-right floor edge (6..-6), both with short outward tick marks and gray labels; vertical Z axis at the left corner with ticks -1/0/1 beside it; bold X/Y/Z labels. No label touches the mesh.
-      Data: single #009E73 wireframe of sin(sqrt(x^2+y^2)) on a 30x30 grid, central bump, ring trough and corner rises; far lines faded, near lines full strength; hidden lines removed by page-coloured cells.
+      Chrome: centred dark-ink title "wireframe-3d-basic · r · ggplot2 · anyplot.ai"; X axis along the front-left floor edge (-6..6) and Y axis along the front-right floor edge (6..-6) with short outward tick marks and gray labels; vertical Z axis at the left corner ticked -1/0/1; bold X/Y/Z letters. The floor outline's two back edges run behind the mesh and meet at the back corner in the middle of the basin. No text touches the mesh.
+      Data: single #009E73 see-through wireframe of sin(sqrt(x^2+y^2)) on a 30x30 grid: central bump, ring trough, corner rises (back corner tallest on screen). Lines in both grid directions; far lines faded, near lines full strength; back lines visible through the front cells, crossing into a dense lattice in the centre and along the front trough (permitted see-through crossing).
       Legibility verdict: PASS
 
     Dark render (plot-dark.png):
       Background: warm near-black #1A1A17.
-      Chrome: near-white title and axis letters, light-gray ticks and axis lines; no dark-on-dark text.
-      Data: same #009E73 mesh as light; only chrome flipped. Faded far lines still visible.
+      Chrome: near-white title and bold axis letters, light-gray tick labels, tick marks and axis/floor lines; no dark-on-dark text.
+      Data: same #009E73 mesh as the light render; only chrome flipped. Faded far lines (alpha 0.55) still visible on the dark surface.
       Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
@@ -54,35 +53,35 @@ review:
         score: 8
         max: 8
         passed: true
-        comment: Title 12 pt, tick labels 3.3 mm (~9.4 pt), bold X/Y/Z labels 3.6
-          mm; all readable in both themes
+        comment: Title 12 pt, tick labels 3.3 mm (~9.4 pt), bold X/Y/Z 3.6 mm; all
+          readable in both themes
       - id: VQ-02
         name: No Overlap
         score: 6
         max: 6
         passed: true
-        comment: Every tick label and axis label sits outside the mesh footprint;
-          no text collides with lines or other text
+        comment: Every tick label and axis letter sits outside the mesh footprint;
+          no text collisions
       - id: VQ-03
         name: Element Visibility
         score: 6
         max: 6
         passed: true
-        comment: '0.25 mm green mesh lines visible on both backgrounds; far lines
-          faded to alpha 0.55 stay visible, including on #1A1A17'
+        comment: '0.25 mm green lines visible on both backgrounds; faded far lines
+          (alpha 0.55) stay visible on #1A1A17'
       - id: VQ-04
         name: Color Accessibility
         score: 2
         max: 2
         passed: true
-        comment: Single green hue on warm neutrals; CVD-safe, good contrast
+        comment: Single green hue on warm neutrals; CVD-safe
       - id: VQ-05
         name: Layout & Canvas
         score: 4
         max: 4
         passed: true
-        comment: Scene fills the canvas height with the title; nothing clipped, margins
-          balanced left and right
+        comment: Scene fills the canvas height under the title; it could not be enlarged
+          and still fit; nothing clipped
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
@@ -94,8 +93,8 @@ review:
         score: 2
         max: 2
         passed: true
-        comment: 'Mesh in #009E73 in both renders, backgrounds #FAF8F1/#1A1A17, chrome
-          from INK/INK_SOFT tokens'
+        comment: 'Mesh #009E73 in both renders; backgrounds #FAF8F1 / #1A1A17; chrome
+          from INK / INK_SOFT'
     design_excellence:
       score: 10
       max: 20
@@ -105,24 +104,22 @@ review:
         score: 5
         max: 8
         passed: true
-        comment: Depth-faded edge alpha gives a depth cue within one hue (+1 over
-          default)
+        comment: Depth-faded edge alpha gives a depth cue within one hue (+1)
       - id: DE-02
         name: Visual Refinement
         score: 3
         max: 6
         passed: true
-        comment: Axes laid along the near floor edges and a side-corner Z axis, with
-          outward tick marks, so every label clears the mesh; back floor edges tucked
-          behind the mesh (+1)
+        comment: Axes along the near floor edges and a side-corner Z axis with outward
+          ticks, so every label clears the mesh (+1)
       - id: DE-03
         name: Data Storytelling
         score: 2
         max: 6
-        passed: false
+        passed: true
         comment: The ripple is displayed; no hierarchy chosen beyond the spec
     spec_compliance:
-      score: 14
+      score: 15
       max: 15
       items:
       - id: SC-01
@@ -134,25 +131,25 @@ review:
           carrying the X/Y ticks
       - id: SC-02
         name: Required Features
-        score: 3
+        score: 4
         max: 4
         passed: true
-        comment: Grid lines in x and y, elevation 30 / azimuth 45, all three axes
-          labeled and ticked clear of the mesh (C3); the cells are opaque page-coloured
-          fills, so the mesh is not see-through (defect line)
+        comment: Grid lines in both directions meeting at the grid points, open see-through
+          cells (C1), single line colour visible in both themes (C2), elevation 30
+          / azimuth 45 with all three axes labeled and ticked clear of the mesh (C3),
+          30x30 density (C4), single mesh with no extra layers (C6)
       - id: SC-03
         name: Data Mapping
         score: 3
         max: 3
         passed: true
-        comment: Vertices at their projected z; Z ticks use the same z_lift as the
-          mesh, so values can be read off the axis
+        comment: Vertices at their projected z; Z ticks share z_lift with the mesh
       - id: SC-04
         name: Title & Legend
         score: 3
         max: 3
         passed: true
-        comment: Title in the required format; single series needs no legend (N/A)
+        comment: Title in the required format; single series, legend N/A
     data_quality:
       score: 15
       max: 15
@@ -175,9 +172,8 @@ review:
         score: 4
         max: 4
         passed: true
-        comment: x, y in [-6, 6], 30x30 grid inside the 20-50 range; the back-left
-          corner (r = 8.49) reads at about 0.8 on the Z axis, matching sin(8.49) =
-          0.80
+        comment: x, y in [-6, 6], 30x30 grid inside 20-50; back corner reads ~0.8
+          on the Z axis = sin(8.49); centre at 0, ring peak at 1
     code_quality:
       score: 10
       max: 10
@@ -200,13 +196,14 @@ review:
         score: 2
         max: 2
         passed: true
-        comment: ggplot2 and ragg attached and used; tibble/stats called by namespace
+        comment: ggplot2 and ragg attached and used; tibble/stats by namespace
       - id: CQ-04
         name: Code Elegance
         score: 2
         max: 2
         passed: true
-        comment: Nested loop fills the quad table (lines 88-105); readable, appropriate
+        comment: Nested loop fills the quad table; appropriate complexity, no fake
+          UI
       - id: CQ-05
         name: Output & API
         score: 1
@@ -222,28 +219,30 @@ review:
         score: 3
         max: 5
         passed: true
-        comment: 'geom_polygon/geom_segment/geom_text with coord_fixed and theme_void:
-          the default use of ggplot2 for a scene it has no 3D grammar for'
+        comment: 'geom_polygon/geom_segment/geom_text on projected coordinates with
+          coord_fixed and theme_void: the default ggplot2 route for a scene it has
+          no 3D grammar for'
       - id: LM-02
         name: Distinctive Features
         score: 1
         max: 5
-        passed: false
+        passed: true
         comment: I() identity colours per polygon; nothing distinctive beyond that
   verdict: APPROVED
   model: claude-opus-5-5
   criteria_version: qc-bcd07be6ed.aqr-60cf7fd770.sg-461c4c05fa.lib-9011b9f6bb
-  rendered_at: '2026-12-07T00:25:33Z'
+  rendered_at: '2026-12-07T00:35:50Z'
 impl_tags:
-  dependencies: []
+  dependencies:
+  - ragg
   techniques:
   - 3d-projection
   - manual-ticks
-  - layer-composition
+  - annotations
   patterns:
   - data-generation
-  - matrix-construction
+  - iteration-over-groups
   dataprep: []
   styling:
-  - minimal-chrome
   - alpha-blending
+  - minimal-chrome

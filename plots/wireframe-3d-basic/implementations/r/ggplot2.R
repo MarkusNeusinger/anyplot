@@ -1,7 +1,7 @@
 #' anyplot.ai
 #' wireframe-3d-basic: Basic 3D Wireframe Plot
 #' Library: ggplot2 4.0.3 | R 4.6.1
-#' Quality: 83/100 | Updated: 2026-12-07
+#' Quality: 84/100 | Updated: 2026-12-07
 
 library(ggplot2)
 library(ragg)
@@ -69,13 +69,10 @@ ceil_z  <- z_range[2] + 0.3
 x_lim <- range(x_vals)
 y_lim <- range(y_vals)
 
-# --- Mesh quads with painter's-algorithm hidden-line removal ------------------
-# Each grid cell becomes a filled quad. Quads are drawn back-to-front (farthest
-# from the camera first) with an opaque page-background fill, so nearer quads
-# occlude the grid lines sitting behind them - the same trick base R's persp()
-# uses instead of a real z-buffer. This lets the mesh resolution sit inside the
-# spec's recommended 20x20-50x50 range without the interior crosshatching a
-# flat semi-transparent wireframe produces.
+# --- Mesh quads: see-through wireframe ----------------------------------------
+# Each grid cell becomes an unfilled quad outline, so lines behind the surface
+# show through, as a wireframe does. Quads are ordered back-to-front so nearer
+# lines are painted last.
 n_cells <- (nx - 1) * (ny - 1)
 mesh <- data.frame(
   quad_id = integer(n_cells * 4),
@@ -109,9 +106,8 @@ mesh <- mesh[seq_len(row - 1), ]
 quad_depth <- quad_depth[seq_len(n_cells)]
 
 # Farthest quad gets draw_rank 1 (painted first); nearest gets n_cells (painted
-# last, on top). The fill itself must stay fully opaque for the occlusion to
-# work - only the edge colour's alpha channel is faded with depth, as a subtle
-# depth cue (bolder edges up close, softer far away).
+# last, on top). The edge colour's alpha is faded with depth as a subtle depth
+# cue (bolder edges up close, softer far away).
 draw_rank      <- rank(quad_depth, ties.method = "first")
 mesh$draw_rank <- draw_rank[mesh$quad_id]
 fade           <- 0.55 + 0.45 * (mesh$draw_rank - 1) / (n_cells - 1)
@@ -183,7 +179,7 @@ p <- ggplot() +
   geom_segment(data = tick_marks, aes(x = px, y = py, xend = pxend, yend = pyend),
                color = INK_SOFT, linewidth = 0.4) +
   geom_polygon(data = mesh, aes(px, py, group = draw_rank, colour = I(edge_color)),
-               fill = PAGE_BG, linewidth = 0.25) +
+               fill = NA, linewidth = 0.25) +
   geom_text(data = ticks, aes(px, py, label = label),
             color = INK_SOFT, size = 3.3) +
   geom_text(data = z_ticks, aes(pxlab, py, label = label),
