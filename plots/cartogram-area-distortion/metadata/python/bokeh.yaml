@@ -2,172 +2,179 @@ library: bokeh
 language: python
 specification_id: cartogram-area-distortion
 created: '2026-03-13T21:19:32Z'
-updated: '2026-06-08T04:00:42Z'
+updated: '2026-12-07T02:51:55Z'
 generated_by: claude-sonnet
-workflow_run: 27114415496
+workflow_run: 47737682697
 issue: 4671
-language_version: 3.13.13
-library_version: 3.9.1
+language_version: 3.14.10
+library_version: 3.10.2
 preview_url_light: https://storage.googleapis.com/anyplot-images/plots/cartogram-area-distortion/python/bokeh/plot-light.png
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/cartogram-area-distortion/python/bokeh/plot-dark.png
 preview_html_light: https://storage.googleapis.com/anyplot-images/plots/cartogram-area-distortion/python/bokeh/plot-light.html
 preview_html_dark: https://storage.googleapis.com/anyplot-images/plots/cartogram-area-distortion/python/bokeh/plot-dark.html
-quality_score: 88
+quality_score: 84
 review:
   strengths:
-  - Excellent use of Bokeh's transform() with LinearColorMapper for data-driven fill
-    colors — distinctly idiomatic Bokeh pattern
-  - 'Multi-layer approach: reference dashed circles + population circles + focal emphasis
-    on top-5 states creates clear visual hierarchy'
-  - Subtitle annotation ('California (39M) dwarfs Wyoming (0.6M) by 65×') actively
-    tells the story rather than just displaying data
-  - Size legend with proportional circles and color bar together provide dual decoding
-    guidance for readers
-  - 'Both light and dark renders are theme-correct: background, text, grid, and colorbar
-    all flip properly without any dark-on-dark failures'
-  - Imprint sequential colormap (green → blue) correctly used for continuous population
-    encoding
-  - Deterministic hardcoded data with realistic US state population figures and geographic
-    coordinates
-  - 'Font sizes all explicitly set and well-proportioned: 50pt title, 42pt axis labels,
-    34pt tick labels, 30pt colorbar ticks'
+  - Circle area strictly proportional to population (diameter = k·√pop, legend circles
+    on the same scale), so CA visibly covers 65× Wyoming's area
+  - Imprint sequential ramp with the theme's marks stops, sampled into a LinearColorMapper
+    and applied via bokeh.transform — color reinforces size in both themes
+  - State abbreviations offset in screen units by each circle's own radius, so every
+    label sits directly under its circle, off the fill, at a constant gap
+  - Subtitle quantifies the key contrast and heavy strokes single out the five most
+    populous states
+  - Hover tooltips with state name and population in the HTML output
+  - 'Both renders theme-correct: all chrome flips, no dark-on-dark text'
   weaknesses:
-  - Implementation is a proportional symbol / Dorling-style cartogram (circles at
-    state centroids) rather than a true contiguous cartogram that distorts polygon
-    shapes — the spec explicitly describes contiguous cartograms that preserve adjacency
-    and rough region shape while rescaling
-  - Circle overlap in the dense Northeast US corridor (CT, RI, MA, NH, VT region)
-    is noticeable; while NJ/MA labels are correctly omitted, the circles themselves
-    still visually crowd
-  - State labels at 24pt are on the small side for the 3200×1800 canvas — at mobile
-    viewport widths (~400px scaled) they may become hard to read; consider 28-30pt
-  - Subtitle at 26pt is slightly small relative to the canvas scale; 28-30pt would
-    read better
+  - 'VQ-05 (both): the color-bar panel extends to the right canvas edge, so its right
+    border is lost, and its elevated box is about 4× wider than the 70 px bar → keep
+    the panel inside the canvas with a right margin of about 40 px and trim the padding.
+    Likely cause: ColorBar padding=80 with min_border_right=80 on a fixed 3200 px
+    figure.'
+  - 'SC-01 (both): circles sit at true state centroids with wide gaps, a proportional-symbol
+    map rather than the Dorling form the Notes accept, where circles gather so neighbors
+    stay close without overlapping → place circles by a Dorling-style relaxation starting
+    from the centroids. Likely cause: x=lon, y=lat used directly as circle positions.'
+  - 'SC-02 (both): the undistorted geography is shown only as uniform 32 px dashed
+    circles, hidden behind every circle above ~2M and carrying no geographic area,
+    though the key calls them ''geographic area'' → draw the original state outlines
+    (or a reference map inset). Likely cause: ref_size constant instead of state boundary
+    geometry.'
+  - 'SC-03 (both): AK and HI are plotted at invented coordinates (-124, 30) and (-118,
+    28) on axes labelled Latitude/Longitude, so the axes misstate their position →
+    place them in a separate inset frame or drop the geographic axes. Likely cause:
+    the AK/HI entries in the states dict.'
+  - 'Suggestion: a short note in the size legend that circle area, not diameter, scales
+    with population would help first-time readers.'
   image_description: |-
     Light render (plot-light.png):
-      Background: Warm off-white (#FAF8F1) — correct, not pure white
-      Chrome: Title "cartogram-area-distortion · python · bokeh · anyplot.ai" bold dark text, fills ~75% of width. Italic subtitle "Circle area ∝ population — California (39M) dwarfs Wyoming (0.6M) by 65×" in muted dark below title. Y-axis "Latitude (°N)" and X-axis "Longitude (°W)" in dark ink, clearly readable. Tick labels in INK_SOFT tone visible. Color bar on right with "Population (millions)" header and tick labels at 30pt. Size legend upper-left with "Population" header and three proportional circles labeled 5M/15M/30M.
-      Data: Circles sized by population (min=22, max=92 px diameter) colored green (#009E73) for small populations through blue (#4467A3) for large. Reference dashed outline circles (size=32, uniform) visible in INK_SOFT. Bold dark stroke on CA, TX, FL, NY, PA for focal emphasis. State abbreviation labels for states >6M population.
-      Legibility verdict: PASS — all text readable, no light-on-light failures
+      Background: warm off-white #FAF8F1 across canvas and plot; color-bar panel on the elevated #FFFDF6.
+      Chrome: bold dark title 'cartogram-area-distortion · python · bokeh · anyplot.ai' (~60% width), italic muted subtitle, Latitude (°N)/Longitude (°W) axis titles and ticks in dark ink, subtle grid, color bar 'Population (millions)' 5–35 on the right; size legend 5M/15M/30M plus a dashed-circle key upper left. All readable.
+      Data: 50 circles at state centroids, area ∝ population, imprint_seq marks ramp from #009E73 (small) through blue to #351E45 (CA); heavy ink strokes on CA, TX, FL, NY, PA; small dashed reference circles visible behind small states; bold abbreviations below the 14 states above 6M; AK and HI placed lower left.
+      Legibility verdict: PASS
 
     Dark render (plot-dark.png):
-      Background: Warm near-black (#1A1A17) — correct, not pure black
-      Chrome: Title in light (#F0EFE8) text, fully visible. Subtitle in light muted italic. Y-axis and X-axis labels in light INK. Tick labels in INK_SOFT light gray. Color bar title and tick labels in light colors. State labels in light INK_SOFT. Size legend header and labels in light text. No dark-on-dark failures observed.
-      Data: Circle fill colors are identical to light render — same green-to-blue imprint_seq colormap. Reference dashed circles and focal emphasis strokes use theme-adaptive INK/INK_SOFT values.
-      Legibility verdict: PASS — all text readable against dark background, no dark-on-dark failures detected
+      Background: warm near-black #1A1A17; color-bar panel on #242420.
+      Chrome: title, subtitle, axis titles, ticks, legend and color-bar text all in light ink; no dark-on-dark text.
+      Data: same layout; the continuous ramp uses the dark marks stops (olive #6F7E20 for small states, #009E73, up to lavender #CDD9FF for CA), so high values stand out brightest; focal strokes flip to light ink; labels light.
+      Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
-      score: 27
+      score: 29
       max: 30
       items:
       - id: VQ-01
         name: Text Legibility
-        score: 7
+        score: 8
         max: 8
         passed: true
-        comment: All sizes explicitly set (50pt title, 42pt axis labels, 34pt ticks);
-          state labels at 24pt and subtitle at 26pt are slightly small for 3200x1800
-          canvas
+        comment: All sizes set explicitly (50pt title, 42pt axis titles, 34pt ticks,
+          28pt bold state labels); every text element readable in both themes; labels
+          sit on the page, not on fills
       - id: VQ-02
         name: No Overlap
-        score: 5
+        score: 6
         max: 6
         passed: true
-        comment: Minor circle crowding in dense Northeast US corridor; label offsets
-          and skip-list mitigate text overlap well
+        comment: 'No text collisions: state labels sit below their circles via a radius-based
+          y_offset; NJ/MA labels skipped in the crowded Northeast'
       - id: VQ-03
         name: Element Visibility
-        score: 5
+        score: 6
         max: 6
         passed: true
-        comment: Circles visible across full size range; min_size=22 is adequate but
-          very small states are just barely prominent enough
+        comment: Circles from 0.6M to 39M all visible; legend circles match the data
+          marks in fill and ramp color in both themes
       - id: VQ-04
         name: Color Accessibility
         score: 2
         max: 2
         passed: true
-        comment: Imprint sequential palette is CVD-safe; green-to-blue transition
-          provides luminance contrast for colorblind readers
+        comment: Ramp varies in lightness as well as hue; size carries the same variable,
+          so color is never the sole signal
       - id: VQ-05
         name: Layout & Canvas
-        score: 4
+        score: 3
         max: 4
-        passed: true
-        comment: 3200x1800 canvas fully utilized; generous min_border settings; color
-          bar and size legend well-placed
+        passed: false
+        comment: Drawing uses the canvas, but the color-bar panel runs into the right
+          canvas edge (its right border is lost) and is far wider than its 70 px bar
+          (defect line)
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
         max: 2
         passed: true
-        comment: Longitude (°W) and Latitude (°N) — both descriptive with units
+        comment: Longitude (°W) / Latitude (°N) with units; color bar 'Population
+          (millions)'
       - id: VQ-07
         name: Palette Compliance
         score: 2
         max: 2
         passed: true
-        comment: 'Imprint sequential colormap (green #009E73 → blue #4467A3) used
-          for continuous data; background #FAF8F1 light / #1A1A17 dark; both renders
-          theme-correct'
+        comment: 'imprint_seq with the theme''s marks stops (light #009E73→#024582→#351E45,
+          dark #6F7E20→#009E73→#CDD9FF); backgrounds #FAF8F1 / #1A1A17'
     design_excellence:
-      score: 14
+      score: 12
       max: 20
       items:
       - id: DE-01
         name: Aesthetic Sophistication
-        score: 6
+        score: 5
         max: 8
-        passed: true
-        comment: Multi-layer approach with reference circles, focal emphasis on top-5
-          states, Imprint colormap, subtitle annotation — clearly above library defaults
+        passed: false
+        comment: 'Beyond baseline: a three-tier type hierarchy (bold title, italic
+          muted subtitle, bold ink state labels) and a composed upper-left size legend
+          aligned with the subtitle edge'
       - id: DE-02
         name: Visual Refinement
-        score: 4
+        score: 3
         max: 6
-        passed: true
-        comment: Grid at 12% alpha (very subtle), outline removed, generous margins
-          via min_border; color bar with ELEVATED_BG fill
+        passed: false
+        comment: Labels offset by each circle's own radius so they hug every mark
+          at equal distance; elevated color-bar panel; outline removed
       - id: DE-03
         name: Data Storytelling
         score: 4
         max: 6
-        passed: true
-        comment: Subtitle quantifies the key insight; bold strokes on top-5 states
-          create focal emphasis; size + color dual-encoding reinforces magnitude
+        passed: false
+        comment: 'Own focal choice: subtitle quantifies CA vs WY (65×) and the five
+          most populous states carry a heavy ink stroke'
     spec_compliance:
-      score: 13
+      score: 12
       max: 15
       items:
       - id: SC-01
         name: Plot Type
         score: 4
         max: 5
-        passed: true
-        comment: Proportional symbol / Dorling-style cartogram with circles sized
-          by population — area distortion correct conceptually but not a true contiguous
-          cartogram (polygon shape distortion)
+        passed: false
+        comment: 'Circles at true centroids with wide gaps: a proportional-symbol
+          map rather than a Dorling layout whose circles gather neighbors close (defect
+          line)'
       - id: SC-02
         name: Required Features
         score: 3
         max: 4
-        passed: true
-        comment: Reference circles, color scale, state labels, size legend, color
-          bar all present; true geographic contiguity not maintained
+        passed: false
+        comment: Color scale, size legend, color bar and abbreviations on major states
+          present; the undistorted geography is only uniform dashed circles hidden
+          behind most marks, not outlines or an inset (C3, defect line)
       - id: SC-03
         name: Data Mapping
-        score: 3
+        score: 2
         max: 3
-        passed: true
-        comment: Longitude x-axis, Latitude y-axis, population drives both size and
-          color — correct mapping
+        passed: false
+        comment: Circle area strictly proportional to population (diameter ∝ √pop);
+          AK and HI are plotted at invented coordinates (-124, 30) and (-118, 28)
+          on a latitude/longitude axis (defect line)
       - id: SC-04
         name: Title & Legend
         score: 3
         max: 3
         passed: true
-        comment: Title 'cartogram-area-distortion · python · bokeh · anyplot.ai' correct;
-          size legend + color bar provide dual legend
+        comment: Title in the mandated format; size legend, color bar and reference-circle
+          key all labelled for a reader
     data_quality:
       score: 15
       max: 15
@@ -177,22 +184,20 @@ review:
         score: 6
         max: 6
         passed: true
-        comment: All 50 US states represented; full size range from Wyoming (0.6M)
-          to California (39M) showcases full area distortion spectrum
+        comment: All 50 states, from 0.6M to 39M, show the full range of area distortion
       - id: DQ-02
         name: Realistic Context
         score: 5
         max: 5
         passed: true
-        comment: Real US state populations — real-world, widely understood, neutral
-          topic
+        comment: Real US state populations, neutral topic
       - id: DQ-03
         name: Appropriate Scale
         score: 4
         max: 4
         passed: true
-        comment: Population figures are approximately correct; geographic coordinates
-          are realistic
+        comment: 'Checked CA 39.0M, TX 30.5M, FL 22.6M, NY 19.7M, WY 0.6M: plausible
+          census-scale values'
     code_quality:
       score: 10
       max: 10
@@ -202,54 +207,55 @@ review:
         score: 3
         max: 3
         passed: true
-        comment: Imports → Data → Plot → Save; no functions or classes
+        comment: Reads top to bottom; ramp_color is a short helper above its first
+          use
       - id: CQ-02
         name: Reproducibility
         score: 2
         max: 2
         passed: true
-        comment: Fully deterministic hardcoded data, no randomness
+        comment: Fully deterministic hard-coded data
       - id: CQ-03
         name: Clean Imports
         score: 2
         max: 2
         passed: true
-        comment: All imports used; no unused dependencies
+        comment: All imports used
       - id: CQ-04
         name: Code Elegance
         score: 2
         max: 2
         passed: true
-        comment: Clean, readable code with appropriate complexity for multi-layer
-          visualization
+        comment: Appropriate complexity; the sRGB ramp sampler is a few lines
       - id: CQ-05
         name: Output & API
         score: 1
         max: 1
         passed: true
-        comment: Saves plot-{THEME}.html and plot-{THEME}.png via Selenium; current
-          Bokeh API
+        comment: Saves plot-{THEME}.html and plot-{THEME}.png; current Bokeh 3 API
     library_mastery:
-      score: 9
+      score: 6
       max: 10
       items:
       - id: LM-01
         name: Idiomatic Usage
-        score: 5
-        max: 5
-        passed: true
-        comment: Expert use of ColumnDataSource, transform() with LinearColorMapper,
-          ColorBar layout, Label add_layout, Range1d, hover tooltips — idiomatic Bokeh
-          throughout
-      - id: LM-02
-        name: Distinctive Features
         score: 4
         max: 5
-        passed: true
-        comment: 'Bokeh-specific: transform() for data-column fill colors, ColorBar
-          as layout element, HTML export + Selenium screenshot pattern, multiple ColumnDataSource
-          layers'
+        passed: false
+        comment: ColumnDataSource, transform() with LinearColorMapper, ColorBar as
+          a layout panel, Label with screen-unit y_offset tied to each glyph's pixel
+          size
+      - id: LM-02
+        name: Distinctive Features
+        score: 2
+        max: 5
+        passed: false
+        comment: Hover tooltips with state and population in the HTML; screen-unit
+          label offsets mixing data and pixel coordinates
   verdict: APPROVED
+  model: claude-opus-5-5
+  criteria_version: qc-bcd07be6ed.aqr-60cf7fd770.sg-461c4c05fa.lib-d1e55bc6e3
+  rendered_at: '2026-12-07T02:47:53Z'
 impl_tags:
   dependencies:
   - selenium
@@ -258,12 +264,12 @@ impl_tags:
   - annotations
   - hover-tooltips
   - html-export
+  - custom-legend
   patterns:
-  - columndatasource
+  - data-generation
   - iteration-over-groups
-  dataprep:
-  - normalization
+  dataprep: []
   styling:
-  - custom-colormap
   - alpha-blending
   - edge-highlighting
+  - publication-ready
