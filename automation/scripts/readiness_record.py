@@ -12,8 +12,8 @@ keys a decision on it:
 - The record must be the scanner's: its version, this pair, identifiers only.
 - It must be about this code: ``new_sha256`` is the code hash of the
   implementation at the PR head and ``prev_sha256`` that of the file on
-  ``origin/main`` (``code_sha256``: the source without its leading docstring
-  header, the rule of the adapt records). impl-review rewrites that header
+  ``origin/main`` (``code_sha256``: the source without its leading header, the
+  rule of the adapt records). impl-review rewrites that header
   when it stores a review, so a re-review of the same code still finds its
   record, and the validator never reads the header either.
 - The regression is recomputed from the two sides' refusal keys. The record's
@@ -159,16 +159,24 @@ def _side(value: Any) -> tuple[str, frozenset[str], bool] | None:
 
 
 def code_sha256(text: str) -> str:
-    """The SHA-256 of a source without its leading Python docstring or R ``#'`` header.
+    """SHA-256 of a source without its leading Python docstring, R ``#'``, or Julia ``# anyplot.ai`` header.
 
-    The rule of ``core.smoke_run.code_sha256`` and ``adapt_record.code_sha256``,
-    reimplemented because this file runs alone (a parity test holds the three
-    together). impl-review rewrites the header when it stores a review; the
-    code below it is what the validator scans.
+    Workflows rewrite ``Quality:`` and ``Updated:`` in the header; ``core.smoke_run``,
+    ``adapt_record.py``, and ``readiness_record.py`` keep byte-for-byte identical copies,
+    pinned by tests.
     """
     if text.startswith("#'"):
         pos = 0
         while text.startswith("#'", pos):
+            newline = text.find("\n", pos)
+            if newline == -1:
+                pos = len(text)
+                break
+            pos = newline + 1
+        body = text[pos:].lstrip()
+    elif text == "# anyplot.ai" or text.startswith(("# anyplot.ai\n", "# anyplot.ai\r\n")):
+        pos = 0
+        while text.startswith(("# ", "#\t", "#\n", "#\r\n"), pos) or text[pos:] in ("#", "#\r"):
             newline = text.find("\n", pos)
             if newline == -1:
                 pos = len(text)

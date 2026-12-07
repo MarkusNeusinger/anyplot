@@ -181,14 +181,24 @@ _main()
 
 
 def code_sha256(text: str) -> str:
-    """SHA-256 of a source without its leading Python docstring or R ``#'`` header.
+    """SHA-256 of a source without its leading Python docstring, R ``#'``, or Julia ``# anyplot.ai`` header.
 
-    Workflows rewrite ``Quality:`` and ``Updated:`` in the header; ``core.smoke_run``
-    and ``adapt_record.py`` keep byte-for-byte identical copies, pinned by a test.
+    Workflows rewrite ``Quality:`` and ``Updated:`` in the header; ``core.smoke_run``,
+    ``adapt_record.py``, and ``readiness_record.py`` keep byte-for-byte identical copies,
+    pinned by tests.
     """
     if text.startswith("#'"):
         pos = 0
         while text.startswith("#'", pos):
+            newline = text.find("\n", pos)
+            if newline == -1:
+                pos = len(text)
+                break
+            pos = newline + 1
+        body = text[pos:].lstrip()
+    elif text == "# anyplot.ai" or text.startswith(("# anyplot.ai\n", "# anyplot.ai\r\n")):
+        pos = 0
+        while text.startswith(("# ", "#\t", "#\n", "#\r\n"), pos) or text[pos:] in ("#", "#\r"):
             newline = text.find("\n", pos)
             if newline == -1:
                 pos = len(text)

@@ -9,6 +9,7 @@ section holds their statuses and their key grammar together.
 
 from __future__ import annotations
 
+import inspect
 import json
 from pathlib import Path
 from typing import Any
@@ -145,7 +146,13 @@ def test_the_reviews_header_commit_never_makes_a_record_stale():
 
 def test_the_hash_is_the_adapt_records_rule():
     """One rule in three files that cannot import each other; the header goes, every other byte counts."""
+    assert (
+        inspect.getsource(code_sha256)
+        == inspect.getsource(smoke_run.code_sha256)
+        == inspect.getsource(adapt_record.code_sha256)
+    )
     r_source = "#' anyplot.ai\n#' Quality: pending | Updated: 2026-12-05\nlibrary(ggplot2)\nx <- 1\n"
+    julia_source = "# anyplot.ai\n# Quality: pending | Updated: 2026-12-07\n# comment\nusing CairoMakie\nx = 1\n"
     samples = [
         NEW.decode(),
         PREV.decode(),
@@ -156,10 +163,19 @@ def test_the_hash_is_the_adapt_records_rule():
         r_source,
         r_source.replace("\n", "\r\n"),
         "#' only a header",
+        julia_source,
+        julia_source.replace("\n", "\r\n"),
+        "# anyplot.ai\n# only a header",
+        "# anyplot.ai",
+        "# anyplot.ai\n#= block =#\nx = 1\n",
+        "# missing anchor\nx = 1\n",
     ]
     for text in samples:
         assert code_sha256(text) == smoke_run.code_sha256(text) == adapt_record.code_sha256(text)
     assert code_sha256(r_source) == code_sha256(r_source.replace("pending", "91/100"))
+    assert code_sha256(julia_source) == code_sha256(
+        julia_source.replace("pending", "91/100").replace("# comment\n", "")
+    )
     assert code_sha256(NEW.decode()) == code_sha256(NEW.decode().replace("pending", "91/100"))
     assert code_sha256(NEW.decode()) != code_sha256(NEW.decode() + "x = 1\n")
 

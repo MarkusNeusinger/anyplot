@@ -1,4 +1,4 @@
-"""automation/scripts/adapt_record.py: impl-review's adapt records, one per side of a Python or R pair.
+"""automation/scripts/adapt_record.py: impl-review's adapt records, one per side of a Python, R, or Julia pair.
 
 The record format is the interface to the regen gate (`regen_gate.py adapt-route` and
 `decide --adapt-new/--adapt-prev`), so the tests pin the derived status table, the
@@ -19,7 +19,7 @@ from typing import Any
 import pytest
 
 from automation.scripts import adapt_record as ar
-from automation.scripts import regen_gate
+from automation.scripts import readiness_record, regen_gate
 from core import adaptability, smoke_run
 
 
@@ -153,9 +153,17 @@ class TestSharedCopies:
     def test_code_sha256_matches_core_smoke_run(self):
         """The staged smoke runs carry core.smoke_run's hash; a drift would make every one stale."""
         smoke_run = pytest.importorskip("core.smoke_run", reason="core.smoke_run arrives with PR 2 part B")
-        assert inspect.getsource(ar.code_sha256) == inspect.getsource(smoke_run.code_sha256)
+        assert (
+            inspect.getsource(ar.code_sha256)
+            == inspect.getsource(smoke_run.code_sha256)
+            == inspect.getsource(readiness_record.code_sha256)
+        )
         r_headed = "#' anyplot.ai\n#' bar-grouped: Grouped Bar Chart\n#' Quality: pending\n\nlibrary(ggplot2)\n"
         r_scored = r_headed.replace("Quality: pending", "Quality: 82/100 | Updated: 2026-12-05")
+        jl_headed = (
+            "# anyplot.ai\n# bar-grouped: Grouped Bar Chart\n# Quality: pending\n#\n#\tNote\n\nusing CairoMakie\n"
+        )
+        jl_scored = jl_headed.replace("Quality: pending\n#\n#\tNote", "Quality: 82/100 | Updated: 2026-12-07")
         for text in (
             SOURCE,
             UNCONVERTED.read_text(encoding="utf-8"),
@@ -164,10 +172,18 @@ class TestSharedCopies:
             "#' anyplot.ai\n#' Quality: pending",
             "# plain R comment\nx <- 1\n",
             "\n#' after blank line\nx <- 1\n",
+            jl_headed,
+            jl_scored,
+            jl_headed.replace("\n", "\r\n"),
+            "# anyplot.ai\n# Quality: pending",
+            "# anyplot.ai",
+            "# anyplot.ai\n#= block =#\nusing CairoMakie\n",
+            "# anyplot.ai\n#!/usr/bin/env julia\nusing CairoMakie\n",
+            "# bar-grouped: missing anchor\nusing CairoMakie\n",
             "x = 1\n",
             "",
         ):
-            assert ar.code_sha256(text) == smoke_run.code_sha256(text)
+            assert ar.code_sha256(text) == smoke_run.code_sha256(text) == readiness_record.code_sha256(text)
 
     def test_rule_order_is_the_checkers(self):
         assert ar.RULE_ORDER == adaptability.RULE_ORDER
