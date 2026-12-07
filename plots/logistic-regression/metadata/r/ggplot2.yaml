@@ -2,9 +2,9 @@ library: ggplot2
 language: r
 specification_id: logistic-regression
 created: '2026-05-18T08:44:33Z'
-updated: '2026-12-07T07:27:57Z'
+updated: '2026-12-07T07:35:31Z'
 generated_by: claude-sonnet
-workflow_run: 47770605752
+workflow_run: 47772141409
 issue: 3550
 language_version: 4.6.1
 library_version: 4.0.3
@@ -12,38 +12,36 @@ preview_url_light: https://storage.googleapis.com/anyplot-images/plots/logistic-
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/logistic-regression/r/ggplot2/plot-dark.png
 preview_html_light: null
 preview_html_dark: null
-quality_score: 83
+quality_score: 84
 review:
   strengths:
   - Confidence band computed on the link scale with predict(type = 'link', se.fit
-    = TRUE) and back-transformed with plogis, so it stays inside 0..1 and widens naturally
-    toward the sparse right tail
+    = TRUE) and back-transformed with plogis, so it stays inside 0..1 and widens toward
+    the sparse right tail
   - 'Curve and band drawn in neutral ink tokens (INK, INK_SOFT) keep the model visually
-    separate from the two Imprint class colors #009E73 and #C475FD in both themes'
-  - Points jittered along y only (rnorm sd 0.03 added to the 0/1 outcome), so every
-    observation keeps its exact x value
-  - 'Realistic medical predictor: serum CRP drawn log-normally (strictly positive,
-    right-skewed), labelled with its unit ''Serum CRP (mg/L)'''
-  - 'Idiomatic layered ggplot2: a data frame per geom, columns read through the .data[[...]]
-    pronoun, legend placed in the empty upper-left region with legend.position.inside'
+    separate from the class colors #009E73 and #C475FD in both themes'
+  - Points jittered along y only (rnorm sd 0.03 on the 0/1 outcome), so every observation
+    keeps its exact x value
+  - 'Realistic medical predictor: serum CRP drawn log-normally, labelled with its
+    unit ''Serum CRP (mg/L)'''
+  - Layered ggplot2 with a data frame per geom, columns through the .data[[...]] pronoun,
+    legend placed in the empty upper-left region with legend.position.inside
+  - The dashed 0.5 line carries a direct label 'Decision threshold (0.5)' in INK_SOFT
+    at its right end, clear of points and curve
   weaknesses:
-  - 'SC-04 (both): the dashed line at probability 0.5 has no key or direct label,
-    so a reader is not told it is the decision threshold → add a legend entry or a
-    short direct label such as ''Decision threshold (0.5)'' at its right end. Likely
-    cause: geom_hline() drawn without a mapped linetype or an annotate() label.'
   - 'Suggestion: a small annotation of the fitted coefficients or the accuracy, which
     the Notes allow, would add model context.'
   image_description: |-
     Light render (plot-light.png):
-      Background: warm off-white #FAF8F1; thin INK_SOFT L-shaped axis lines (left and bottom), faint 15% ink major grid and a very faint minor grid.
-      Chrome: title 'logistic-regression · r · ggplot2 · anyplot.ai' top-left in dark ink (~50% width); axis titles 'Serum CRP (mg/L)' and 'Probability' in dark ink; ticks 0/5/10/15 and 0.00-1.00 in soft dark grey; frameless inside legend 'Status' (No Disease / Disease) on an elevated #FFFDF6 box in the empty upper-left region. All readable.
-      Data: 150 points in two y-jittered rows near 0 (green #009E73, No Disease) and 1 (lavender #C475FD, Disease) at alpha 0.6, x from about 1.3 to 17 mg/L with a sparse right tail; near-black S-curve from ~0.05 through 0.5 near 5.2 mg/L to ~1.0; light grey translucent 95% band enclosing the curve, wider at the left end and in the steep part; dashed grey line at 0.5 across the full width, subordinate to the curve.
+      Background: warm off-white #FAF8F1; thin INK_SOFT axis lines left and bottom, faint major and very faint minor grid.
+      Chrome: title 'logistic-regression · r · ggplot2 · anyplot.ai' top-left in dark ink (~50% width); axis titles 'Serum CRP (mg/L)' and 'Probability' in dark ink; ticks 0/5/10/15 and 0.00-1.00 in soft grey; legend 'Status' (No Disease / Disease) on an elevated #FFFDF6 box in the empty upper-left region; 'Decision threshold (0.5)' label in soft grey above the right end of the dashed line. All readable.
+      Data: 150 points in two y-jittered rows near 0 (green #009E73, No Disease) and 1 (lavender #C475FD, Disease) at alpha 0.6, x about 1.3-17 mg/L with a sparse right tail; near-black S-curve from ~0.05 through 0.5 near 5.2 mg/L to ~1.0; translucent grey 95% band enclosing the curve; dashed grey line at 0.5 across the full width. First series is #009E73.
       Legibility verdict: PASS
 
     Dark render (plot-dark.png):
       Background: warm near-black #1A1A17; light-grey axis lines and faint grid.
-      Chrome: title, axis titles and ticks in light ink; frameless legend on #242420 with light text. No dark-on-dark text.
-      Data: point colors identical to the light render (#009E73, #C475FD); curve flips to light ink #F0EFE8, band to a translucent light grey, dashed line light grey; points and grid visible through the band.
+      Chrome: title, axis titles, ticks, legend text on #242420 and the threshold label all in light ink; no dark-on-dark text.
+      Data: point colors identical to the light render (#009E73, #C475FD); curve flips to light ink, band to translucent light grey, dashed line light grey; points and grid visible through the band.
       Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
@@ -55,36 +53,36 @@ review:
         score: 8
         max: 8
         passed: true
-        comment: Title 12 pt, axis titles 10 pt, ticks and legend text 8 pt, at the
-          style-guide references; all text readable in both themes.
+        comment: Title 12 pt, axis titles 10 pt, ticks and legend text 8 pt, threshold
+          label about 9 pt (size 3.2 mm); all readable in both themes.
       - id: VQ-02
         name: No Overlap
         score: 6
         max: 6
         passed: true
         comment: No text collisions; the inside legend sits in the empty region between
-          the two point rows, clear of points, curve and band.
+          the point rows, clear of points, curve and band.
       - id: VQ-03
         name: Element Visibility
         score: 6
         max: 6
         passed: true
-        comment: 150 points at size 2.5 with alpha 0.6, a prominent 1.2 linewidth
-          curve; legend glyphs visible and matching the marks in both themes.
+        comment: 150 points at size 2.5 with alpha 0.6; prominent 1.2 linewidth curve;
+          legend glyphs visible and matching the marks in both themes.
       - id: VQ-04
         name: Color Accessibility
         score: 2
         max: 2
         passed: true
-        comment: 'Green #009E73 against lavender #C475FD differ strongly in hue and
-          lightness; the curve is neutral ink; no red-green signal.'
+        comment: 'Green #009E73 against lavender #C475FD differ in hue and lightness;
+          curve in neutral ink; no red-green signal.'
       - id: VQ-05
         name: Layout & Canvas
         score: 4
         max: 4
         passed: true
-        comment: 3200x1800 canvas; the panel fills it with balanced margins; title
-          about half the width; nothing cut off.
+        comment: 3200x1800 canvas; panel fills it with balanced margins; title about
+          half the width; nothing cut off.
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
@@ -97,8 +95,8 @@ review:
         score: 2
         max: 2
         passed: true
-        comment: 'Classes use Imprint #009E73 and #C475FD in canonical order, identical
-          in both renders; backgrounds #FAF8F1 / #1A1A17; chrome theme-correct.'
+        comment: 'Imprint #009E73 and #C475FD in canonical order, identical in both
+          renders; backgrounds #FAF8F1 / #1A1A17; chrome theme-correct.'
     design_excellence:
       score: 10
       max: 20
@@ -108,9 +106,8 @@ review:
         score: 5
         max: 8
         passed: false
-        comment: 'Beyond the baseline: the model layer (curve and band) is drawn in
-          neutral ink tokens, so it reads as a structural layer separate from the
-          two class colors.'
+        comment: 'Beyond the baseline: the model layer (curve and band) drawn in neutral
+          ink tokens reads as a structural layer separate from the two class colors.'
       - id: DE-02
         name: Visual Refinement
         score: 3
@@ -124,9 +121,9 @@ review:
         max: 6
         passed: false
         comment: 'Default: the hierarchy (prominent curve, subordinate band and threshold)
-          is what the Notes and C3/C5 prescribe; no emphasis chosen beyond it.'
+          is what the Notes and the good-version bullets prescribe.'
     spec_compliance:
-      score: 14
+      score: 15
       max: 15
       items:
       - id: SC-01
@@ -140,27 +137,25 @@ review:
         score: 4
         max: 4
         passed: true
-        comment: 'Every Notes and good-version bullet met (C1-C5): y-only jitter,
-          two class colors, smooth solid prominent curve, semi-transparent 95% band
-          enclosing the curve, dashed 0.5 line across the whole range, alpha 0.6,
-          y axis ''Probability''. The optional coefficient annotation is not drawn
-          (allowed).'
+        comment: 'All Notes and good-version bullets met: y-only jitter, two class
+          colors, smooth solid prominent curve, semi-transparent 95% band enclosing
+          the curve, dashed 0.5 line across the whole range, alpha 0.6, y axis ''Probability''.
+          The optional coefficient annotation is not drawn (allowed).'
       - id: SC-03
         name: Data Mapping
         score: 3
         max: 3
         passed: true
-        comment: Points at their exact x values; curve and band computed from the
-          fitted glm; x axis from 0 for a concentration; y range -0.1..1.1 holds the
-          jitter.
+        comment: Points at their exact x values; curve and band from the fitted glm;
+          x axis from 0 for a concentration; y range -0.1..1.1 holds the jitter.
       - id: SC-04
         name: Title & Legend
-        score: 2
+        score: 3
         max: 3
-        passed: false
+        passed: true
         comment: Title in the mandated format; legend 'Status' with 'No Disease' /
-          'Disease'. The dashed 0.5 decision-threshold line has no key or direct label
-          (defect line).
+          'Disease'; the dashed 0.5 line is directly labelled 'Decision threshold
+          (0.5)' at its right end.
     data_quality:
       score: 15
       max: 15
@@ -184,8 +179,8 @@ review:
         score: 4
         max: 4
         passed: true
-        comment: CRP values positive (about 1.3-17 mg/L, log-normal), plausible for
-          the marker; probabilities and band inside 0..1. The spec has no Check values.
+        comment: CRP values positive (about 1.3-17 mg/L, log-normal), plausible; probabilities
+          and band inside 0..1. The spec has no Check values.
     code_quality:
       score: 10
       max: 10
@@ -232,9 +227,9 @@ review:
         score: 3
         max: 5
         passed: false
-        comment: 'Default: layered geoms with a data frame each, columns through the
-          .data[[...]] pronoun, scale_color_manual, theme_minimal + theme() — the
-          pattern the library prompt mandates.'
+        comment: 'Default: layered geoms with a data frame each, .data[[...]] pronoun,
+          scale_color_manual, theme_minimal + theme(), the pattern the library prompt
+          mandates.'
       - id: LM-02
         name: Distinctive Features
         score: 1
@@ -244,10 +239,11 @@ review:
   verdict: APPROVED
   model: claude-opus-5-5
   criteria_version: qc-bcd07be6ed.aqr-60cf7fd770.sg-461c4c05fa.lib-9011b9f6bb
-  rendered_at: '2026-12-07T07:24:50Z'
+  rendered_at: '2026-12-07T07:32:50Z'
 impl_tags:
   dependencies: []
   techniques:
+  - annotations
   - layer-composition
   patterns:
   - data-generation
@@ -255,4 +251,3 @@ impl_tags:
   - regression
   styling:
   - alpha-blending
-  - grid-styling

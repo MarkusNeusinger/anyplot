@@ -1,7 +1,7 @@
 #' anyplot.ai
 #' logistic-regression: Logistic Regression Curve Plot
 #' Library: ggplot2 4.0.3 | R 4.6.1
-#' Quality: 83/100 | Updated: 2026-12-07
+#' Quality: 84/100 | Updated: 2026-12-07
 
 library(ggplot2)
 library(ragg)
@@ -61,6 +61,8 @@ p <- ggplot() +
               fill = INK_SOFT, alpha = 0.18) +
   geom_hline(yintercept = 0.5, linetype = "dashed", color = INK_SOFT,
              linewidth = 0.5) +
+  annotate("text", x = max(curve$x), y = 0.5, label = "Decision threshold (0.5)",
+           hjust = 1, vjust = -0.6, color = INK_SOFT, size = 3.2) +
   geom_point(data = points_df, aes(x = x, y = y, color = status),
              size = 2.5, alpha = 0.6) +
   geom_line(data = curve, aes(x = x, y = .data[[PROB]]),
