@@ -1,4 +1,4 @@
-""" anyplot.ai
+"""anyplot.ai
 cartogram-area-distortion: Cartogram with Area Distortion by Data Value
 Library: altair 6.2.1 | Python 3.13.13
 Quality: 85/100 | Updated: 2026-06-08
@@ -14,6 +14,7 @@ _here = os.path.dirname(os.path.abspath(__file__))
 sys.path = [p for p in sys.path if p not in ("", _here)]
 
 import altair as alt
+import numpy as np
 import pandas as pd
 from PIL import Image
 
@@ -31,7 +32,8 @@ REF_STROKE = "#CCCAC0" if THEME == "light" else "#3A3A36"
 # Imprint palette — positions 1-4 for four US Census regions
 IMPRINT_PALETTE = ["#009E73", "#C475FD", "#4467A3", "#BD8233", "#AE3030", "#2ABCCD", "#954477", "#99B314"]
 region_order = ["Northeast", "Midwest", "South", "West"]
-region_colors = IMPRINT_PALETTE[:4]
+# Label ink per region fill: white on the blue, dark ink on the lighter fills (same in both themes)
+label_colors = ["#1A1A17", "#1A1A17", "#FFFFFF", "#1A1A17"]
 
 # Data - US states (2023 population estimates, millions) and geographic centroids
 states = pd.DataFrame(
@@ -90,8 +92,51 @@ states = pd.DataFrame(
 )
 
 states = states.sort_values("pop", ascending=False).reset_index(drop=True)
-states["rank"] = states.index + 1
 states["pop_label"] = states["pop"].apply(lambda x: f"{x:.1f}M")
+
+# Dorling layout: circle area is proportional to population (size = AREA_PER_M * pop, zero baseline).
+# Lower-48 centroids move in Albers equal-area space until no two circles overlap; Alaska and
+# Hawaii sit in their own insets and keep their centroids.
+SCALE, TRANSLATE = 760, [380, 205]
+AREA_PER_M = 60.0  # px^2 of circle area per million people
+GAP = 1.6  # px of clear space between circles
+PHI1, PHI2, PHI0 = np.radians(29.5), np.radians(45.5), np.radians(38.7)
+N_CONE = (np.sin(PHI1) + np.sin(PHI2)) / 2
+C_CONE = np.cos(PHI1) ** 2 + 2 * N_CONE * np.sin(PHI1)
+RHO0 = np.sqrt(C_CONE - 2 * N_CONE * np.sin(PHI0)) / N_CONE
+
+
+def albers(lon, lat):
+    rho = np.sqrt(C_CONE - 2 * N_CONE * np.sin(np.radians(lat))) / N_CONE
+    theta = N_CONE * np.radians(lon + 96)
+    return SCALE * rho * np.sin(theta), SCALE * (RHO0 - rho * np.cos(theta))
+
+
+def albers_inverse(x, y):
+    x, y = x / SCALE, y / SCALE
+    rho = np.sqrt(x**2 + (RHO0 - y) ** 2)
+    lat = np.degrees(np.arcsin((C_CONE - (rho * N_CONE) ** 2) / (2 * N_CONE)))
+    return np.degrees(np.arctan2(x, RHO0 - y) / N_CONE) - 96, lat
+
+
+radius = np.sqrt(AREA_PER_M * states["pop"].to_numpy() / np.pi)
+home = np.column_stack(albers(states["lon"].to_numpy(), states["lat"].to_numpy()))
+pos = home.copy()
+idx = np.flatnonzero(~states["state"].isin(["AK", "HI"]).to_numpy())
+for _ in range(800):
+    shift = 0.02 * (home[idx] - pos[idx])
+    for k, a in enumerate(idx):
+        d = pos[a] - pos[idx]
+        dist = np.hypot(d[:, 0], d[:, 1])
+        need = radius[a] + radius[idx] + GAP - dist
+        hit = (need > 0) & (idx != a)
+        if hit.any():
+            unit = d[hit] / np.maximum(dist[hit], 1e-6)[:, None]
+            share = (radius[idx][hit] ** 2 / (radius[a] ** 2 + radius[idx][hit] ** 2))[:, None]
+            shift[k] += (unit * need[hit][:, None] * share).sum(axis=0)
+    pos[idx] += shift
+states.loc[idx, "lon"], states.loc[idx, "lat"] = albers_inverse(pos[idx, 0], pos[idx, 1])
+
 top5 = states.head(5)
 labeled_states = states[states["pop"] >= 4.0].copy()
 
@@ -99,8 +144,9 @@ labeled_states = states[states["pop"] >= 4.0].copy()
 us_topo_url = "https://cdn.jsdelivr.net/npm/vega-datasets@2/data/us-10m.json"
 us_states_topo = alt.topo_feature(us_topo_url, "states")
 
+projection = {"type": "albersUsa", "scale": SCALE, "translate": TRANSLATE}
 background = (
-    alt.Chart(us_states_topo).mark_geoshape(fill=REF_FILL, stroke=REF_STROKE, strokeWidth=0.4).project(type="albersUsa")
+    alt.Chart(us_states_topo).mark_geoshape(fill=REF_FILL, stroke=REF_STROKE, strokeWidth=0.4).project(**projection)
 )
 
 # Dorling cartogram — single layer with alt.condition to highlight top-5 states
@@ -115,19 +161,21 @@ circles = (
         latitude="lat:Q",
         size=alt.Size(
             "pop:Q",
-            scale=alt.Scale(domain=[0.5, 40], range=[40, 1800]),
+            scale=alt.Scale(domain=[0, 40], range=[0, 40 * AREA_PER_M], zero=True),
             legend=alt.Legend(
-                title="Population (millions)",
+                title="Circle area = population (millions)",
                 titleFontSize=10,
                 labelFontSize=10,
                 orient="bottom-right",
                 offset=15,
-                values=[1, 5, 10, 20, 35],
+                values=[1, 5, 10, 20],
+                symbolFillColor=INK_MUTED,
+                symbolStrokeWidth=0,
             ),
         ),
         color=alt.Color(
             "region:N",
-            scale=alt.Scale(domain=region_order, range=region_colors),
+            scale=alt.Scale(domain=region_order, range=IMPRINT_PALETTE),
             legend=alt.Legend(
                 title="Region",
                 titleFontSize=10,
@@ -138,32 +186,42 @@ circles = (
                 offset=15,
             ),
         ),
-        opacity=alt.condition(is_top5, alt.value(0.90), alt.value(0.82)),
+        opacity=alt.value(0.92),
         stroke=alt.condition(is_top5, alt.value(INK), alt.value(PAGE_BG)),
-        strokeWidth=alt.condition(is_top5, alt.value(2.0), alt.value(1.2)),
+        strokeWidth=alt.condition(is_top5, alt.value(1.6), alt.value(0.8)),
         tooltip=[
             alt.Tooltip("name:N", title="State"),
             alt.Tooltip("pop:Q", title="Population (M)", format=".1f"),
             alt.Tooltip("region:N", title="Region"),
         ],
     )
-    .project(type="albersUsa")
+    .project(**projection)
 )
 
 # State abbreviation labels for states >= 4M population
 labels = (
     alt.Chart(labeled_states)
-    .mark_text(fontSize=11, fontWeight="bold", color="#FFFFFF")
-    .encode(longitude="lon:Q", latitude="lat:Q", text="state:N")
-    .project(type="albersUsa")
+    .mark_text(fontSize=10, fontWeight="bold")
+    .encode(
+        longitude="lon:Q",
+        latitude="lat:Q",
+        text="state:N",
+        color=alt.Color("region:N", scale=alt.Scale(domain=region_order, range=label_colors), legend=None),
+    )
+    .project(**projection)
 )
 
 # Population values below labels for top 5 states
 pop_labels = (
     alt.Chart(top5)
-    .mark_text(fontSize=10, color="#FFFFFF", dy=16, fontStyle="italic")
-    .encode(longitude="lon:Q", latitude="lat:Q", text="pop_label:N")
-    .project(type="albersUsa")
+    .mark_text(fontSize=9, dy=10, fontStyle="italic")
+    .encode(
+        longitude="lon:Q",
+        latitude="lat:Q",
+        text="pop_label:N",
+        color=alt.Color("region:N", scale=alt.Scale(domain=region_order, range=label_colors), legend=None),
+    )
+    .project(**projection)
 )
 
 # Annotation — key insight placed in lower map area
@@ -172,7 +230,7 @@ annotation = (
     alt.Chart(annotation_data)
     .mark_text(fontSize=9, fontStyle="italic", color=INK_MUTED, align="left")
     .encode(longitude="lon:Q", latitude="lat:Q", text="text:N")
-    .project(type="albersUsa")
+    .project(**projection)
 )
 
 # Title with scaled font size for the longer mandated title string
@@ -183,40 +241,38 @@ title_fontsize = max(11, round(16 * ratio))
 
 # Combine all layers
 chart = (
-    (background + circles + labels + pop_labels + annotation)
+    alt.layer(background, circles, labels, pop_labels, annotation)
     .properties(
-        width=620,
-        height=320,
+        width=800,
+        height=450,
+        padding=10,
+        autosize=alt.AutoSizeParams(type="fit", contains="padding"),
+        background=PAGE_BG,
         title=alt.Title(
             text=title_str,
-            subtitle="Dorling cartogram: circle area ∝ state population — bold outlines mark the 5 most populous states",
+            subtitle="Dorling cartogram: circle area ∝ state population, bold outlines mark the 5 most populous states",
             fontSize=title_fontsize,
-            subtitleFontSize=10,
+            subtitleFontSize=11,
             subtitleColor=INK_SOFT,
             anchor="middle",
         ),
     )
+    .resolve_scale(color="independent")
     .configure_view(strokeWidth=0, fill=PAGE_BG)
-    .configure(background=PAGE_BG)
-    .configure_legend(fillColor=ELEVATED_BG, strokeColor=INK_SOFT, labelColor=INK_SOFT, titleColor=INK)
+    .configure_legend(fillColor=ELEVATED_BG, strokeColor=INK_SOFT, labelColor=INK_SOFT, titleColor=INK, padding=6)
     .configure_title(color=INK)
 )
 
 # Save PNG
 chart.save(f"plot-{THEME}.png", scale_factor=4.0)
 
-# Pad to exact 3200×1800 target (vl-convert inner-view padding leaves canvas short)
 TW, TH = 3200, 1800
 _img = Image.open(f"plot-{THEME}.png").convert("RGB")
-_w, _h = _img.size
-if _w > TW or _h > TH:
-    raise SystemExit(
-        f"altair vl-convert produced {_w}×{_h}, exceeds target {TW}×{TH}. "
-        "Shrink chart width/height values and re-render."
-    )
-if _w < TW or _h < TH:
+if _img.size != (TW, TH):
+    _scale = min(1.0, TW / _img.width, TH / _img.height)
+    _img = _img.resize((round(_img.width * _scale), round(_img.height * _scale)), Image.LANCZOS)
     _canvas = Image.new("RGB", (TW, TH), PAGE_BG)
-    _canvas.paste(_img, ((TW - _w) // 2, (TH - _h) // 2))
+    _canvas.paste(_img, ((TW - _img.width) // 2, (TH - _img.height) // 2))
     _canvas.save(f"plot-{THEME}.png")
 
 # Save interactive HTML
