@@ -3402,7 +3402,7 @@ class TestAdaptRoute:
     @pytest.mark.parametrize(
         ("adapt", "why"),
         [
-            ({"language": "julia"}, "not_python"),
+            ({"language": "other"}, "not_python"),
             ({"language": "javascript"}, "not_python"),
             ({"new": None}, "no_record"),
             ({"prev": None}, "no_record"),
@@ -3412,6 +3412,7 @@ class TestAdaptRoute:
             ({"new": _adapt_record("new", "pass", spec="bar-basic")}, "record_invalid"),
             ({"prev": _adapt_record("prev", "fail", lib="seaborn")}, "record_invalid"),
             ({"new": _adapt_record("new", "pass", language="r")}, "record_invalid"),
+            ({"new": _adapt_record("new", "pass", language="julia")}, "record_invalid"),
             ({"new": {**_adapt_record("new", "pass"), "status": "maybe"}}, "record_invalid"),
             ({"new": _adapt_record("new", "pass", v=True)}, "record_invalid"),
             ({"prev": ["fail"]}, "record_invalid"),
@@ -3518,7 +3519,7 @@ class TestAdaptRoute:
         assert _why(_adapt_inp(adapt=_adapt(prev="pass", pair=None))) == "prev_passes"
         assert _why(_adapt_inp(adapt=_adapt(new="fail", pair=None))) == "new_fails"
         assert _why(_adapt_inp(adapt=_adapt(new="unknown", prev="pass"))) == "new_unknown"
-        assert _why(_adapt_inp(adapt=_adapt(language="julia", new=None))) == "not_python"
+        assert _why(_adapt_inp(adapt=_adapt(language="javascript", new=None))) == "not_python"
         assert _why(_adapt_inp(canvas_failed=True, prev_source=None)) == "no_sources"
         light = _pair(light=_identity(0.3, new_size=(3200, 1799)), dark=_identity(0.3))
         assert _why(_adapt_inp(adapt=_adapt(pair=light))) == "size_changed"
@@ -3565,7 +3566,7 @@ class TestAdaptRoute:
         static = adapt_assess(_adapt_inp(adapt=_adapt(prev="unknown", new="fail")), None)
         assert (static.regression, static.static_regression, static.why) == (True, True, "prev_unknown")
         for adapt in (
-            _adapt(prev="pass", new="fail", language="julia"),
+            _adapt(prev="pass", new="fail", language="javascript"),
             _adapt(prev="pass", new=_adapt_record("new", "fail", v=2)),
             _adapt(prev="pass", new=None),
             _adapt(prev="pass", new="unknown"),
@@ -3879,7 +3880,7 @@ class TestFormPath:
                 prev=_adapt_record("prev", "fail"),
                 pair=_DIFFERENT,
             ),
-            _adapt(language="julia", pair=_DIFFERENT),
+            _adapt(language="javascript", pair=_DIFFERENT),
         ],
         ids=["prev-other-spec", "new-other-lib", "status-not-derived", "not-python"],
     )
@@ -3990,7 +3991,7 @@ class TestChangeRequestPath:
             (_adapt(prev="pass", pair=None), "the render pair from impl-generate is missing"),
             (_adapt(prev="pass", new=None), "an adaptability record is missing"),
             (_adapt(prev=_adapt_record("prev", "pass", spec="scatter-basic")), "malformed or names another pair"),
-            (_adapt(prev="pass", language="julia"), "only Python and R implementations"),
+            (_adapt(prev="pass", language="javascript"), "only Python, R, and Julia implementations"),
         ],
         ids=[
             "identity-both",
@@ -4002,7 +4003,7 @@ class TestChangeRequestPath:
             "no-pair",
             "no-record",
             "foreign",
-            "julia",
+            "javascript",
         ],
     )
     def test_renders_not_shown_the_same_keep(self, adapt, why):
@@ -4190,7 +4191,7 @@ class TestAdaptRegression:
             {"prev": "fail", "new": "fail"},
             {"prev": "pass", "new": "unknown"},
             {"prev": "pass", "new": None},
-            {"prev": "pass", "new": "fail", "language": "julia"},
+            {"prev": "pass", "new": "fail", "language": "javascript"},
             {"prev": _adapt_record("prev", "pass", lib="seaborn"), "new": "fail"},
             {"prev": "unknown", "new": "unknown"},
             {"prev": "unknown", "new": "pass"},
@@ -4294,7 +4295,7 @@ class TestAdaptRecord:
             (_adapt(), False),  # adapt input without the flag: the route did not hold before the review
             (AdaptInput(route_held=True), True),
             (AdaptInput(), None),
-            (AdaptInput(language="julia"), None),
+            (AdaptInput(language="javascript"), None),
         ],
     )
     def test_route_pre_review(self, adapt, expected):
@@ -4319,7 +4320,7 @@ class TestAdaptRecord:
         assert record["adapt"]["why"] == "no_record" and validate_record(record) == []
 
     def test_not_python(self):
-        result = decide(_inp(adapt=AdaptInput(language="julia")))
+        result = decide(_inp(adapt=AdaptInput(language="javascript")))
         assert self._record(result, score=85, prev_stored=90)["adapt"]["why"] == "not_python"
 
     def test_a_size_change_records_a_null_fraction(self):
@@ -4404,7 +4405,7 @@ class TestAdaptSummary:
 
     def test_no_line_without_adapt_input(self):
         assert "Adapt route" not in render_summary(decide(_inp()), "90", 85)
-        assert "Adapt route" not in render_summary(decide(_inp(adapt=AdaptInput(language="julia"))), "90", 85)
+        assert "Adapt route" not in render_summary(decide(_inp(adapt=AdaptInput(language="javascript"))), "90", 85)
 
     def test_every_reason_has_a_text(self):
         for why in ADAPT_WHY:
@@ -4565,9 +4566,9 @@ class TestAdaptCli:
         assert record["adapt"]["why"] == "no_record" and record["adapt"]["route_pre_review"] is None
 
     def test_a_non_python_pair_records_not_python(self, tmp_path, monkeypatch, capsys):
-        (tmp_path / "prev.jl").write_text("x = 1\n", encoding="utf-8")
-        (tmp_path / "makie.jl").write_text("x = 2\n", encoding="utf-8")
-        extra = ["--prev-impl", str(tmp_path / "prev.jl"), "--new-impl", str(tmp_path / "makie.jl")]
+        (tmp_path / "prev.js").write_text("const x = 1;\n", encoding="utf-8")
+        (tmp_path / "d3.js").write_text("const x = 2;\n", encoding="utf-8")
+        extra = ["--prev-impl", str(tmp_path / "prev.js"), "--new-impl", str(tmp_path / "d3.js")]
         notice, outputs, record = self._decide(tmp_path, monkeypatch, capsys, extra, adapt=False)
         assert "adapt_" not in notice
         assert outputs["adapt_why"] == "not_python" and record["adapt"]["why"] == "not_python"
@@ -4977,8 +4978,8 @@ class TestRAdaptGate:
         assert (both_r_cr.verdict, both_r_cr.code) == (KEEP, "no_visible_improvement")
         assert "malformed or names another pair" in both_r_cr.reason
 
-        julia_rec = {**_r_adapt_record("new", "pass"), "language": "julia"}
-        assert adapt_record_problem(julia_rec, "new", ADAPT_SPEC, R_LIB) == "language is not one of python, r"
+        js_rec = {**_r_adapt_record("new", "pass"), "language": "javascript"}
+        assert adapt_record_problem(js_rec, "new", ADAPT_SPEC, R_LIB) == "language is not one of python, r, julia"
 
         # Without --new-impl (language=None), a mixed-language pair of otherwise valid records still fails closed.
         py_prev = {**_r_adapt_record("prev", "fail"), "language": "python"}
@@ -4999,8 +5000,8 @@ class TestRAdaptGate:
         assert (mixed_cr.verdict, mixed_cr.code) == (KEEP, "no_visible_improvement")
         assert "malformed or names another pair" in mixed_cr.reason
 
-    @pytest.mark.parametrize(("language", "library", "ext"), [("julia", "makie", "jl"), ("javascript", "d3", "js")])
-    def test_julia_and_javascript_records_stay_not_python(self, tmp_path, monkeypatch, capsys, language, library, ext):
+    @pytest.mark.parametrize(("language", "library", "ext"), [("javascript", "d3", "js")])
+    def test_javascript_records_stay_not_python(self, tmp_path, monkeypatch, capsys, language, library, ext):
         new_rec = {**_r_adapt_record("new", "pass"), "lib": library, "language": language}
         prev_rec = {**_r_adapt_record("prev", "fail"), "lib": library, "language": language}
         pair_rec = _r_pair(library=library)
@@ -5033,7 +5034,7 @@ class TestRAdaptGate:
             )
         )
         assert (cr_res.verdict, cr_res.code) == (KEEP, "no_visible_improvement")
-        assert "only Python and R implementations have the adaptability check" in cr_res.reason
+        assert "only Python, R, and Julia implementations have the adaptability check" in cr_res.reason
 
         sub = tmp_path / language
         sub.mkdir()
