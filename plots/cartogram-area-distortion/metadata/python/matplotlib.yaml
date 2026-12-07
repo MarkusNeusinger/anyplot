@@ -2,54 +2,62 @@ library: matplotlib
 language: python
 specification_id: cartogram-area-distortion
 created: '2026-03-13T21:20:26Z'
-updated: '2026-06-08T03:45:25Z'
+updated: '2026-12-07T02:48:45Z'
 generated_by: claude-sonnet
-workflow_run: 27114249625
+workflow_run: 47737354782
 issue: 4671
-language_version: 3.13.13
-library_version: 3.10.9
+language_version: 3.14.10
+library_version: 3.11.2
 preview_url_light: https://storage.googleapis.com/anyplot-images/plots/cartogram-area-distortion/python/matplotlib/plot-light.png
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/cartogram-area-distortion/python/matplotlib/plot-dark.png
 preview_html_light: null
 preview_html_dark: null
-quality_score: 91
+quality_score: 81
 review:
   strengths:
-  - Sophisticated Dorling cartogram using PatchCollection for efficient circle rendering
-    with collision avoidance algorithm
-  - 'Correct imprint_seq colormap applied to continuous GDP data; theme-adaptive backgrounds
-    (#FAF8F1 / #1A1A17) fully implemented'
-  - PathEffects.withStroke for state label legibility over variable-colored circles;
-    drop shadows on large circles
-  - 'All spec features present: size legend, colorbar, reference inset map, region
-    abbreviations, and three targeted annotations'
-  - Code is clean, sequential, seeded, and uses idiomatic matplotlib — fig.add_axes
-    for precise multi-panel layout, ScalarMappable for colorbar
+  - Dorling layout with radius = sqrt(value) and no minimum clamp, so circle area
+    is exactly proportional to GDP, built as one PatchCollection
+  - Size key drawn at the map's own data scale (units per inch taken from the axes),
+    so the $4,456B reference circle matches Germany
+  - Reference inset places every country as an equal dot at its true position in the
+    same colors, making the distortion readable
+  - Abbreviation font size scales with circle size and carries a page-colored patheffects
+    halo, legible on every fill in both themes
+  - Real 2023 European GDP data with GDP per capita as a contrasting secondary variable
+    (CH, IE, NO stand out as small rich economies)
   weaknesses:
-  - Dorling cartogram (floating circles) does not preserve contiguity/adjacency as
-    described in the spec — true contiguous cartograms maintain shared borders after
-    area scaling; a note clarifying the Dorling interpretation would help
-  - Northeast corridor (NY, NJ, CT, RI, MA, VT, NH, ME, DE, MD, PA) is visually crowded
-    — many small circles packed tightly, making individual state boundaries and positions
-    difficult to distinguish despite collision avoidance
-  - 'DE-01: Design sophistication is solid but not exceptional — could be elevated
-    with a subtle background lat-long graticule or faint US outline overlay to anchor
-    the floating circles geographically'
+  - 'VQ-07, VQ-03 (both): the circles are marks on the page but are colored with the
+    fields stops of imprint_seq; on dark the low end #404C02 leaves BG, HR, SI and
+    the unlabeled Latvia/Estonia circles barely visible against #1A1A17 → use SEQ_MARKS
+    (light (0,#009E73),(0.687,#024582),(1,#351E45); dark (0,#6F7E20),(0.21,#009E73),(1,#CDD9FF)),
+    which keeps 3:1 against the page. Likely cause: LinearSegmentedColormap.from_list(''imprint_seq'',
+    SEQ_FIELDS).'
+  - 'VQ-01 (both): the inset''s country codes are set at 5 pt, below the style guide''s
+    8 pt for secondary text, and read small beside the 8 pt inset title → 7-8 pt (+2
+    to +3 pt). Likely cause: inset_ax.text(..., fontsize=5).'
+  - 'VQ-02 (both): in the inset the FI label runs into the top frame and the BE label
+    sits on the NL dot → keep the codes inside the frame and clear of neighbouring
+    dots (wider ylim padding, smaller set of labelled codes). Likely cause: inset_ax.set_ylim(y0.min()-1.5,
+    y0.max()+1.5) with labels placed +0.7 above each dot.'
+  - 'CQ-04 (code): IMPRINT_PALETTE (line 28) is defined and never used → delete it.
+    Likely cause: leftover from the template.'
+  - 'Suggestion: the italic caption repeats what the size key and colorbar already
+    say and could be dropped.'
   image_description: |-
     Light render (plot-light.png):
-      Background: Warm off-white #FAF8F1 — correct. No pure white visible.
-      Chrome: Title "US States by Population · cartogram-area-distortion · python · matplotlib · anyplot.ai" rendered in dark ink at top, fully readable. Colorbar label "GDP per Capita (USD)" and tick labels ($40K–$80K) in INK_SOFT, readable. Population size legend header ("Population") and labels (1M, 10M, 30M) readable. Italic caption at bottom readable. Inset "Actual Geography" subtitle in INK_MUTED, legible. Annotation boxes (California 39.5M, New York $82K GDP/cap, Mississippi $38K) styled with ELEVATED_BG fill and INK_SOFT border — all readable.
-      Data: Circles colored with imprint_seq (green #009E73 → blue #4467A3). California is the largest circle (dark blue, high GDP + population). Florida is a large teal circle. Texas is mid-size teal. NE cluster circles are mostly blue (high GDP) and small (low population). State abbreviations rendered in bold INK with PAGE_BG stroke for contrast.
-      Legibility verdict: PASS — all title, annotation, label, and colorbar text clearly readable against warm off-white background.
+      Background: warm off-white #FAF8F1, no pure white; inset panel in the elevated #FFFDF6.
+      Chrome: title 'European Economies by GDP · cartogram-area-distortion · python · matplotlib · anyplot.ai' in dark ink at top, fully visible; bold 'Circle area = GDP' size key with $4,456B / $1,114B / $278B reference circles at top right; colorbar 'GDP per capita (thousand USD)' 20-100 at bottom right; inset 'Actual geography (equal dots)' at left; italic caption at the bottom. All readable; the inset's 5 pt country codes are small, FI touches the inset's top frame and BE sits on the NL dot.
+      Data: 27 Dorling circles, area proportional to GDP: DE largest, then UK, FR, IT, ES; colored by GDP per capita on the imprint_seq light fields ramp (pale mint -> #009E73 -> deep blue -> dark violet), so CH and IE are dark violet, NO deep blue, PL/RO/HU/GR pale mint. Bold abbreviations with page-colored halos, size scaled to the circle.
+      Legibility verdict: PASS
 
     Dark render (plot-dark.png):
-      Background: Warm near-black #1A1A17 — correct. No pure black visible.
-      Chrome: Title in near-white (#F0EFE8 INK token), fully readable against dark background. Colorbar ticks and label in INK_SOFT (#B8B7B0), readable. Population legend labels readable. Caption in INK_MUTED (#A8A79F), legible. Annotation boxes use ELEVATED_BG (#242420) with INK_SOFT border — good contrast against #1A1A17 background. No dark-on-dark failures observed.
-      Data: Circle colors (imprint_seq green→blue) are identical to the light render — only chrome elements flipped. State abbreviations rendered with PATH_BG (#1A1A17) stroke — the stroke merges with the background in dark mode, but the INK-colored text (#F0EFE8) is still legible above the darker circle fills.
-      Legibility verdict: PASS — no dark-on-dark failures; all text visible and readable against the warm near-black background.
+      Background: warm near-black #1A1A17; inset in #242420.
+      Chrome: title, size-key header and colorbar label in light ink, ticks and value labels in light soft ink; no dark-on-dark text anywhere.
+      Data: same layout; the continuous ramp correctly uses the dark stops (dark olive -> #009E73 -> pale blue), so CH and IE are pale blue. The low end (#404C02 olive) leaves BG, HR, SI and the unlabeled Latvia/Estonia circles faint against the page.
+      Legibility verdict: PASS (text); low-end circles faint
   criteria_checklist:
     visual_quality:
-      score: 28
+      score: 26
       max: 30
       items:
       - id: VQ-01
@@ -57,115 +65,106 @@ review:
         score: 7
         max: 8
         passed: true
-        comment: Title, colorbar, annotations, and captions all readable in both themes.
-          NE state labels are at minimum size (7pt) and slightly cramped but remain
-          legible.
+        comment: Title, legend, colorbar and map abbreviations readable in both themes;
+          the inset's country codes at 5 pt read small (defect line)
       - id: VQ-02
         name: No Overlap
         score: 5
         max: 6
         passed: true
-        comment: Collision avoidance works well for most states. NE corridor has acceptable
-          crowding — circles don't overlap but labels are tightly packed.
+        comment: Map circles and labels clear; in the inset the FI label runs into
+          the top frame and BE sits on the NL dot (defect line)
       - id: VQ-03
         name: Element Visibility
-        score: 6
+        score: 5
         max: 6
         passed: true
-        comment: All circles visible; minimum radius enforced for small states. Color
-          gradient clearly distinguishable. PathEffects prevent labels from blending
-          into circle fills.
+        comment: Circles sized well; the low end of the fields ramp leaves BG, HR,
+          SI and the unlabeled Baltic circles faint against the dark page (defect
+          line)
       - id: VQ-04
         name: Color Accessibility
         score: 2
         max: 2
         passed: true
-        comment: imprint_seq (green→blue) is CVD-safe. No red-green sole encoding.
+        comment: Sequential ramp varies in lightness and hue; no red-green signal
       - id: VQ-05
         name: Layout & Canvas
         score: 4
         max: 4
         passed: true
-        comment: 'Well-composed multi-panel layout: main cartogram, colorbar, size
-          legend, inset map. No text overflows canvas. Canvas gate passed (3200x1800).'
+        comment: Map, inset, size key and colorbar fill the 3200x1800 canvas in balance;
+          nothing overflows
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
         max: 2
         passed: true
-        comment: No traditional axes (appropriate for cartogram). Colorbar labeled
-          with units. Caption explains encodings. Title format correct.
+        comment: Colorbar titled with units; size key 'Circle area = GDP' with $B
+          values; no axes (N/A)
       - id: VQ-07
         name: Palette Compliance
-        score: 2
+        score: 1
         max: 2
         passed: true
-        comment: 'imprint_seq used for single-polarity continuous GDP data. Backgrounds
-          #FAF8F1 (light) and #1A1A17 (dark) correct. Data colors identical across
-          both renders.'
+        comment: Correct backgrounds and theme stops, but the circles are marks on
+          the page and take the fields stops instead of SEQ_MARKS (defect line)
     design_excellence:
-      score: 16
+      score: 10
       max: 20
       items:
       - id: DE-01
         name: Aesthetic Sophistication
-        score: 6
+        score: 5
         max: 8
         passed: true
-        comment: Drop shadows on large circles, PathEffects stroke on labels, styled
-          annotation boxes with arrows, inset reference map. Professional and polished
-          — above defaults.
+        comment: 'Abbreviation font size scales with circle size, bold size-key header
+          over muted value labels: a hierarchy beyond the baseline'
       - id: DE-02
         name: Visual Refinement
-        score: 5
+        score: 3
         max: 6
         passed: true
-        comment: All spines removed from main axes; no grid (correct for cartogram);
-          generous margins. Inset map has minimal subtle styling.
+        comment: Size key drawn at exactly the map's data scale, page-colored circle
+          rims and label halos; clean whitespace
       - id: DE-03
         name: Data Storytelling
-        score: 5
+        score: 2
         max: 6
-        passed: true
-        comment: California immediately draws eye as largest circle. Three annotations
-          highlight specific insights (CA size, NY wealth, MS poverty). Reference
-          inset provides geographic grounding.
+        passed: false
+        comment: Data shown clearly; no focal hierarchy chosen beyond the encodings
     spec_compliance:
-      score: 14
+      score: 15
       max: 15
       items:
       - id: SC-01
         name: Plot Type
-        score: 4
+        score: 5
         max: 5
         passed: true
-        comment: Dorling cartogram (proportional circles at approximate geographic
-          positions) is a valid cartogram variant. However spec explicitly mentions
-          contiguous cartograms preserving adjacency — circles don't maintain shared
-          borders.
+        comment: Dorling cartogram, a form the Notes accept
       - id: SC-02
         name: Required Features
         score: 4
         max: 4
         passed: true
-        comment: 'All spec features: area ∝ population, color scale for GDP, state
-          abbreviation labels, size legend, colorbar, reference map inset.'
+        comment: Area proportional to GDP (C1), circles near true position without
+          overlap (C2), reference inset (C3), colorbar plus size key (C4), abbreviations
+          on major regions (C5)
       - id: SC-03
         name: Data Mapping
         score: 3
         max: 3
         passed: true
-        comment: Circle area correctly proportional to population (sqrt scaling for
-          radius). Color correctly encodes GDP per capita. Geographic positions approximately
-          preserved.
+        comment: Radius = sqrt(value) with no minimum clamp, so area is exactly proportional;
+          layout displacement is the type's own (C6)
       - id: SC-04
         name: Title & Legend
         score: 3
         max: 3
         passed: true
-        comment: 'Title: ''US States by Population · cartogram-area-distortion · python
-          · matplotlib · anyplot.ai'' — correct format. Colorbar and size legend both
-          properly labeled.'
+        comment: Title format correct with descriptive prefix; colorbar and size key
+          both labeled
     data_quality:
       score: 15
       max: 15
@@ -175,25 +174,24 @@ review:
         score: 6
         max: 6
         passed: true
-        comment: 'Shows all dimensions: population (size), GDP per capita (color),
-          geographic layout, state identifiers, annotations for specific insights,
-          reference geography.'
+        comment: 27 countries spanning 41-4456 B USD; small, mid and large economies;
+          secondary variable with clear contrast
       - id: DQ-02
         name: Realistic Context
         score: 5
         max: 5
         passed: true
-        comment: Real US state population data (~2020 census) and plausible GDP per
-          capita estimates. Neutral economic visualization.
+        comment: Real European 2023 nominal GDP and GDP per capita, neutral economic
+          topic
       - id: DQ-03
         name: Appropriate Scale
         score: 4
         max: 4
         passed: true
-        comment: Population range 577K (WY) to 39.5M (CA) realistic. GDP range $38K–$82K
-          matches real US state variation.
+        comment: 'Checked DE 4456 B, UK 3340 B, FR 3031 B, CH/IE ~103 k per capita,
+          BG 16 k: plausible 2023 values'
     code_quality:
-      score: 10
+      score: 9
       max: 10
       items:
       - id: CQ-01
@@ -201,36 +199,33 @@ review:
         score: 3
         max: 3
         passed: true
-        comment: No functions or classes. Sequential top-to-bottom structure.
+        comment: Imports, theme, data, plot, save top to bottom; no functions
       - id: CQ-02
         name: Reproducibility
         score: 2
         max: 2
         passed: true
-        comment: np.random.seed(42) set.
+        comment: Fully deterministic, no randomness
       - id: CQ-03
         name: Clean Imports
         score: 2
         max: 2
         passed: true
-        comment: 'All imports used: mpatches, patheffects, plt, numpy, ScalarMappable,
-          PatchCollection, LinearSegmentedColormap, Normalize.'
+        comment: All imports used
       - id: CQ-04
         name: Code Elegance
-        score: 2
+        score: 1
         max: 2
         passed: true
-        comment: PatchCollection for batch circle rendering is the correct idiomatic
-          approach. Collision avoidance is complex but appropriate for the problem.
+        comment: IMPRINT_PALETTE defined and never used (defect line)
       - id: CQ-05
         name: Output & API
         score: 1
         max: 1
         passed: true
-        comment: Saves plot-{THEME}.png. No bbox_inches='tight'. Current matplotlib
-          API.
+        comment: Saves plot-{THEME}.png, current API
     library_mastery:
-      score: 8
+      score: 6
       max: 10
       items:
       - id: LM-01
@@ -238,33 +233,29 @@ review:
         score: 4
         max: 5
         passed: true
-        comment: PatchCollection for efficient batch rendering, fig.add_axes for multi-panel
-          layout, ScalarMappable for detached colorbar, FuncFormatter for tick formatting
-          — all idiomatic matplotlib patterns.
+        comment: PatchCollection of Circles, ScalarMappable colorbar on a dedicated
+          cax, fig.add_axes layout, legend scale derived from axes transforms
       - id: LM-02
         name: Distinctive Features
-        score: 4
+        score: 2
         max: 5
-        passed: true
-        comment: PathEffects.withStroke (stroke behind text), PatchCollection with
-          per-face colors, drop shadows via offset edge collections — features distinctive
-          to matplotlib not found in higher-level libraries.
+        passed: false
+        comment: patheffects.withStroke halos on labels
   verdict: APPROVED
+  model: claude-opus-5-5
+  criteria_version: qc-bcd07be6ed.aqr-60cf7fd770.sg-461c4c05fa.lib-9e27273498
+  rendered_at: '2026-12-07T02:44:49Z'
 impl_tags:
   dependencies: []
   techniques:
-  - annotations
   - colorbar
-  - patches
-  - inset-axes
+  - inset
+  - patheffects
   - custom-legend
   patterns:
+  - data-generation
   - iteration-over-groups
-  - explicit-figure
   dataprep:
-  - normalization
+  - collision-layout
   styling:
-  - custom-colormap
-  - alpha-blending
-  - edge-highlighting
-  - minimal-chrome
+  - publication-ready

@@ -1,18 +1,19 @@
 """ anyplot.ai
 cartogram-area-distortion: Cartogram with Area Distortion by Data Value
-Library: matplotlib 3.10.9 | Python 3.13.13
-Quality: 91/100 | Updated: 2026-06-08
+Library: matplotlib 3.11.2 | Python 3.14.10
+Quality: 81/100 | Updated: 2026-12-07
 """
 
 import os
 
-import matplotlib.patches as mpatches
 import matplotlib.patheffects as pe
 import matplotlib.pyplot as plt
 import numpy as np
+import pandas as pd
 from matplotlib.cm import ScalarMappable
 from matplotlib.collections import PatchCollection
 from matplotlib.colors import LinearSegmentedColormap, Normalize
+from matplotlib.patches import Circle
 
 
 # Theme tokens
@@ -23,354 +24,178 @@ INK = "#1A1A17" if THEME == "light" else "#F0EFE8"
 INK_SOFT = "#4A4A44" if THEME == "light" else "#B8B7B0"
 INK_MUTED = "#6B6A63" if THEME == "light" else "#A8A79F"
 
-# Imprint sequential colormap for GDP per capita (single-polarity continuous data)
-imprint_seq = LinearSegmentedColormap.from_list("imprint_seq", ["#009E73", "#4467A3"])
+# Imprint palette: all eight positions in canonical order
+IMPRINT_PALETTE = ["#009E73", "#C475FD", "#4467A3", "#BD8233", "#AE3030", "#2ABCCD", "#954477", "#99B314"]
 
-# Data — US states with approximate centroids, population (thousands), and GDP per capita
-np.random.seed(42)
-
-states = {
-    "WA": (-122.0, 47.5, 7615, 78000),
-    "OR": (-120.5, 44.0, 4218, 56000),
-    "CA": (-119.5, 37.0, 39538, 81000),
-    "NV": (-116.8, 39.0, 3104, 55000),
-    "ID": (-114.5, 44.5, 1839, 45000),
-    "MT": (-109.5, 47.0, 1084, 42000),
-    "WY": (-107.5, 43.0, 577, 65000),
-    "UT": (-111.5, 39.5, 3272, 54000),
-    "CO": (-105.5, 39.0, 5773, 70000),
-    "AZ": (-111.5, 34.5, 7279, 52000),
-    "NM": (-106.0, 34.5, 2117, 46000),
-    "ND": (-100.5, 47.5, 779, 63000),
-    "SD": (-100.0, 44.5, 887, 58000),
-    "NE": (-99.8, 41.5, 1962, 61000),
-    "KS": (-98.5, 38.5, 2937, 55000),
-    "OK": (-97.5, 35.5, 3959, 48000),
-    "TX": (-99.0, 31.5, 29145, 62000),
-    "MN": (-94.5, 46.0, 5640, 65000),
-    "IA": (-93.5, 42.0, 3190, 59000),
-    "MO": (-92.5, 38.5, 6154, 50000),
-    "AR": (-92.5, 35.0, 3012, 41000),
-    "LA": (-92.0, 31.0, 4657, 49000),
-    "WI": (-89.5, 44.5, 5822, 56000),
-    "IL": (-89.0, 40.0, 12812, 68000),
-    "MI": (-84.5, 44.0, 10077, 51000),
-    "IN": (-86.0, 40.0, 6733, 53000),
-    "OH": (-82.5, 40.5, 11799, 57000),
-    "KY": (-85.5, 37.8, 4506, 46000),
-    "TN": (-86.0, 35.8, 6911, 52000),
-    "MS": (-89.5, 32.5, 2961, 38000),
-    "AL": (-86.8, 32.8, 5024, 44000),
-    "GA": (-83.5, 33.0, 10712, 58000),
-    "FL": (-81.5, 28.5, 21538, 51000),
-    "SC": (-81.0, 34.0, 5119, 46000),
-    "NC": (-79.5, 35.5, 10439, 56000),
-    "VA": (-79.0, 37.5, 8631, 63000),
-    "WV": (-80.5, 38.8, 1794, 40000),
-    "PA": (-77.5, 41.0, 13002, 65000),
-    "NY": (-74.5, 43.0, 20201, 82000),
-    "NJ": (-74.5, 40.0, 9289, 72000),
-    "MD": (-76.5, 39.0, 6177, 62000),
-    "DE": (-75.5, 39.0, 990, 73000),
-    "CT": (-72.7, 41.6, 3606, 76000),
-    "RI": (-71.5, 41.7, 1098, 58000),
-    "MA": (-71.8, 42.3, 7029, 82000),
-    "VT": (-72.6, 44.0, 643, 52000),
-    "NH": (-71.5, 43.5, 1377, 60000),
-    "ME": (-69.0, 45.0, 1362, 46000),
-}
-
-names = list(states.keys())
-lons = np.array([states[s][0] for s in names])
-lats = np.array([states[s][1] for s in names])
-populations = np.array([states[s][2] for s in names])
-gdp_per_capita = np.array([states[s][3] for s in names])
-
-# Scale circle radii proportional to sqrt(population) for area proportionality
-max_pop = populations.max()
-radii = np.sqrt(populations / max_pop) * 2.8
-min_radius = 0.55
-radii = np.maximum(radii, min_radius)
-
-# Collision avoidance — more iterations and stronger push for dense NE corridor
-adjusted_lons = lons.copy()
-adjusted_lats = lats.copy()
-ne_states = {"NY", "NJ", "CT", "RI", "MA", "VT", "NH", "ME", "PA", "DE", "MD"}
-for _ in range(150):
-    for i in range(len(names)):
-        for j in range(i + 1, len(names)):
-            dx = adjusted_lons[j] - adjusted_lons[i]
-            dy = adjusted_lats[j] - adjusted_lats[i]
-            dist = np.sqrt(dx**2 + dy**2)
-            both_ne = names[i] in ne_states and names[j] in ne_states
-            spacing = 1.5 if both_ne else 1.25
-            min_dist = (radii[i] + radii[j]) * spacing
-            if dist < min_dist and dist > 0:
-                overlap = min_dist - dist
-                push = overlap / 2
-                nx, ny = dx / dist, dy / dist
-                strength = 0.55 if both_ne else 0.35
-                adjusted_lons[i] -= nx * push * strength
-                adjusted_lats[i] -= ny * push * strength
-                adjusted_lons[j] += nx * push * strength
-                adjusted_lats[j] += ny * push * strength
-
-# Plot
-fig = plt.figure(figsize=(8, 4.5), dpi=400, facecolor=PAGE_BG)
-ax = fig.add_axes([0.03, 0.08, 0.73, 0.83])
-ax.set_facecolor(PAGE_BG)
-norm = Normalize(vmin=gdp_per_capita.min(), vmax=gdp_per_capita.max())
-
-# Build circles as PatchCollection for efficient rendering (distinctive matplotlib feature)
-shadow_patches = []
-main_patches = []
-face_colors = []
-sort_idx = np.argsort(-populations)
-
-for i in sort_idx:
-    color = imprint_seq(norm(gdp_per_capita[i]))
-    if populations[i] > 8000:
-        shadow = mpatches.Circle((adjusted_lons[i] + 0.15, adjusted_lats[i] - 0.15), radii[i])
-        shadow_patches.append(shadow)
-    circle = mpatches.Circle((adjusted_lons[i], adjusted_lats[i]), radii[i])
-    main_patches.append(circle)
-    face_colors.append(color)
-
-if shadow_patches:
-    shadow_edgecolor = "#00000012" if THEME == "light" else "#FFFFFF08"
-    shadow_col = PatchCollection(
-        shadow_patches, facecolors="none", edgecolors=shadow_edgecolor, linewidths=4, zorder=1.8
-    )
-    ax.add_collection(shadow_col)
-
-main_col = PatchCollection(
-    main_patches, facecolors=face_colors, edgecolors=PAGE_BG, linewidths=1.2, alpha=0.94, zorder=2
+# Imprint sequential ramp for filled cells (fields stops, per theme)
+SEQ_FIELDS = (
+    [(0.0, "#66E2B2"), (0.369, "#009E73"), (0.803, "#024582"), (1.0, "#351E45")]
+    if THEME == "light"
+    else [(0.0, "#404C02"), (0.487, "#009E73"), (1.0, "#CDD9FF")]
 )
-ax.add_collection(main_col)
+imprint_seq = LinearSegmentedColormap.from_list("imprint_seq", SEQ_FIELDS)
 
-# State labels — lower threshold to include all notable states including tiny WY/VT
-for i in sort_idx:
-    if populations[i] > 560:
-        fontsize = 8 if populations[i] > 5000 else 7
+# Constants
+LABEL_SHARE = 0.012  # regions with a smaller share of the largest value stay unlabeled
+SPACING = 1.12  # gap between neighbouring circles, as a factor of their radii
+
+# Columns: set these to your table's column names
+COUNTRY = "Country"  # role: region
+LON = "Longitude"  # role: geometry
+LAT = "Latitude"  # role: geometry
+GDP = "GDP (billion USD)"  # role: value
+GDP_PC = "GDP per capita (thousand USD)"  # role: extra
+CODE = "Code"  # role: label
+
+# Data: replace this block with your own table, for example df = pd.read_csv("regions.csv")
+# European economies, 2023 nominal GDP and GDP per capita (rounded), country centroids
+df = pd.DataFrame(
+    [
+        ("Germany", "DE", 10.4, 51.1, 4456, 53.6),
+        ("United Kingdom", "UK", -2.0, 53.0, 3340, 49.0),
+        ("France", "FR", 2.5, 46.6, 3031, 44.4),
+        ("Italy", "IT", 12.5, 42.8, 2255, 38.3),
+        ("Spain", "ES", -3.7, 40.2, 1581, 33.0),
+        ("Netherlands", "NL", 5.3, 52.2, 1118, 62.4),
+        ("Switzerland", "CH", 8.2, 46.8, 905, 103.0),
+        ("Poland", "PL", 19.1, 52.1, 811, 22.1),
+        ("Belgium", "BE", 4.6, 50.6, 633, 54.0),
+        ("Sweden", "SE", 16.0, 62.0, 585, 55.4),
+        ("Ireland", "IE", -8.0, 53.3, 551, 103.0),
+        ("Austria", "AT", 14.5, 47.6, 516, 56.5),
+        ("Norway", "NO", 9.0, 61.0, 485, 88.2),
+        ("Denmark", "DK", 9.5, 56.0, 404, 68.0),
+        ("Romania", "RO", 25.0, 45.9, 351, 18.5),
+        ("Czechia", "CZ", 15.5, 49.8, 330, 30.8),
+        ("Finland", "FI", 26.0, 63.5, 300, 54.0),
+        ("Portugal", "PT", -8.0, 39.6, 288, 27.5),
+        ("Greece", "GR", 22.0, 39.5, 219, 21.0),
+        ("Hungary", "HU", 19.5, 47.1, 212, 22.0),
+        ("Slovakia", "SK", 19.7, 48.7, 127, 23.3),
+        ("Bulgaria", "BG", 25.2, 42.7, 103, 16.0),
+        ("Croatia", "HR", 16.0, 45.1, 82, 21.2),
+        ("Lithuania", "LT", 23.9, 55.3, 78, 27.7),
+        ("Slovenia", "SI", 14.8, 46.1, 68, 32.2),
+        ("Latvia", "LV", 24.9, 56.9, 43, 22.8),
+        ("Estonia", "EE", 25.5, 58.7, 41, 30.4),
+    ],
+    columns=[COUNTRY, CODE, LON, LAT, GDP, GDP_PC],
+)
+
+# Plot: reads only df and the constants above
+# Dorling layout: circle area proportional to GDP, centred near the true position
+# (longitude scaled by cos(latitude) so degrees are comparable on both axes)
+radii = np.sqrt(df[GDP].to_numpy() / df[GDP].max()) * 3.0
+x0 = df[LON].to_numpy() * np.cos(np.radians(df[LAT].mean()))
+y0 = df[LAT].to_numpy()
+x, y = x0.copy(), y0.copy()
+for _ in range(400):
+    for i in range(len(df)):
+        for j in range(i + 1, len(df)):
+            dx, dy = x[j] - x[i], y[j] - y[i]
+            dist = np.hypot(dx, dy)
+            gap = (radii[i] + radii[j]) * SPACING - dist
+            if gap > 0 and dist > 0:
+                x[i] -= dx / dist * gap / 2
+                y[i] -= dy / dist * gap / 2
+                x[j] += dx / dist * gap / 2
+                y[j] += dy / dist * gap / 2
+    # a light pull back to the true position keeps neighbours close
+    x += (x0 - x) * 0.01
+    y += (y0 - y) * 0.01
+
+norm = Normalize(vmin=df[GDP_PC].min(), vmax=df[GDP_PC].max())
+face_colors = imprint_seq(norm(df[GDP_PC].to_numpy()))
+
+fig = plt.figure(figsize=(8, 4.5), dpi=400, facecolor=PAGE_BG)
+ax = fig.add_axes([0.29, 0.04, 0.44, 0.86])
+ax.set_facecolor(PAGE_BG)
+circles = PatchCollection(
+    [Circle((px, py), r) for px, py, r in zip(x, y, radii, strict=True)],
+    facecolors=face_colors,
+    edgecolors=PAGE_BG,
+    linewidths=1.0,
+    zorder=2,
+)
+ax.add_collection(circles)
+
+# Abbreviations on every region that is large enough to carry one
+for i in range(len(df)):
+    if df[GDP].iloc[i] >= LABEL_SHARE * df[GDP].max():
+        fontsize = 5 + 4 * np.sqrt(df[GDP].iloc[i] / df[GDP].max())
         ax.text(
-            adjusted_lons[i],
-            adjusted_lats[i],
-            names[i],
+            x[i],
+            y[i],
+            df[CODE].iloc[i],
             ha="center",
             va="center",
             fontsize=fontsize,
             fontweight="bold",
             color=INK,
             zorder=4,
-            path_effects=[pe.withStroke(linewidth=2.5, foreground=PAGE_BG), pe.Normal()],
+            path_effects=[pe.withStroke(linewidth=2.2, foreground=PAGE_BG), pe.Normal()],
         )
 
-# Annotations with theme-adaptive styling
-ca_idx = names.index("CA")
-ax.annotate(
-    "California\n39.5M people",
-    fontsize=8,
-    xy=(adjusted_lons[ca_idx], adjusted_lats[ca_idx] - radii[ca_idx]),
-    xytext=(adjusted_lons[ca_idx] + 5, adjusted_lats[ca_idx] - 6.5),
-    arrowprops={"arrowstyle": "-|>", "color": INK_SOFT, "lw": 1.5, "connectionstyle": "arc3,rad=0.15"},
-    fontweight="bold",
-    color=INK,
-    ha="center",
-    zorder=5,
-    bbox={"boxstyle": "round,pad=0.35", "facecolor": ELEVATED_BG, "edgecolor": INK_SOFT, "alpha": 0.92},
-)
+ax.set_xlim(x.min() - radii[x.argmin()] - 0.8, x.max() + radii[x.argmax()] + 0.8)
+ax.set_ylim(y.min() - radii[y.argmin()] - 0.8, y.max() + radii[y.argmax()] + 0.8)
+ax.set_aspect("equal")
+ax.axis("off")
 
-ny_idx = names.index("NY")
-ax.annotate(
-    "New York\n$82K GDP/cap",
-    fontsize=8,
-    xy=(adjusted_lons[ny_idx], adjusted_lats[ny_idx] + radii[ny_idx]),
-    xytext=(adjusted_lons[ny_idx] - 12, adjusted_lats[ny_idx] + 5.5),
-    arrowprops={"arrowstyle": "-|>", "color": INK_SOFT, "lw": 1.5, "connectionstyle": "arc3,rad=-0.15"},
-    fontweight="bold",
-    color=INK,
-    ha="center",
-    zorder=5,
-    bbox={"boxstyle": "round,pad=0.35", "facecolor": ELEVATED_BG, "edgecolor": INK_SOFT, "alpha": 0.92},
-)
-
-ms_idx = names.index("MS")
-ax.annotate(
-    "Mississippi\n$38K GDP/cap (lowest)",
-    fontsize=7,
-    xy=(adjusted_lons[ms_idx], adjusted_lats[ms_idx]),
-    xytext=(adjusted_lons[ms_idx] - 11, adjusted_lats[ms_idx] + 4.5),
-    arrowprops={"arrowstyle": "-|>", "color": INK_MUTED, "lw": 1.2, "connectionstyle": "arc3,rad=0.1"},
-    fontweight="bold",
-    color=INK_SOFT,
-    ha="center",
-    zorder=5,
-    bbox={"boxstyle": "round,pad=0.35", "facecolor": ELEVATED_BG, "edgecolor": INK_SOFT, "alpha": 0.9},
-)
-
-# Colorbar with theme-adaptive styling
+# Colorbar for the secondary variable
 sm = ScalarMappable(cmap=imprint_seq, norm=norm)
 sm.set_array([])
-cbar_ax = fig.add_axes([0.79, 0.18, 0.018, 0.52])
+cbar_ax = fig.add_axes([0.80, 0.08, 0.016, 0.40])
 cbar = fig.colorbar(sm, cax=cbar_ax)
-cbar.set_label("GDP per Capita (USD)", fontsize=11, labelpad=12, color=INK)
+cbar.set_label(GDP_PC, fontsize=9, labelpad=10, color=INK)
 cbar.ax.tick_params(labelsize=9, length=0, pad=5, labelcolor=INK_SOFT)
-cbar.ax.yaxis.set_major_formatter(plt.FuncFormatter(lambda x, _: f"${x / 1000:.0f}K"))
-cbar.outline.set_linewidth(0.3)
 cbar.outline.set_edgecolor(INK_SOFT)
+cbar.outline.set_linewidth(0.4)
 
-# Size legend
-legend_x = -67.5
-legend_y_base = 28.0
-ax.text(
-    legend_x, legend_y_base + 11.5, "Population", fontsize=10, fontweight="bold", ha="center", va="center", color=INK
-)
-legend_pops = [30000, 10000, 1000]
-legend_labels = ["30M", "10M", "1M"]
-legend_radii = [np.sqrt(p / max_pop) * 2.8 for p in legend_pops]
-
-y_pos = legend_y_base
-for r, label in zip(legend_radii, legend_labels, strict=True):
-    circle_y = y_pos + r
-    legend_circle = mpatches.Circle(
-        (legend_x - 1.5, circle_y), r, facecolor=ELEVATED_BG, edgecolor=INK_SOFT, linewidth=0.8, zorder=2
+# Size legend: reference circles at the same scale as the map (equal data units per inch)
+legend_ax = fig.add_axes([0.765, 0.58, 0.225, 0.34])
+legend_ax.axis("off")
+units_per_inch = np.diff(ax.get_xlim())[0] / (ax.get_position().width * fig.get_figwidth())
+legend_w = legend_ax.get_position().width * fig.get_figwidth() * units_per_inch
+legend_h = legend_ax.get_position().height * fig.get_figheight() * units_per_inch
+legend_ax.set_xlim(0, legend_w)
+legend_ax.set_ylim(0, legend_h)
+legend_ax.text(0, legend_h, f"Circle area = {GDP.split(' (')[0]}", fontsize=9, fontweight="bold", color=INK, va="top")
+cx = 0.0
+for value in [df[GDP].max(), df[GDP].max() / 4, df[GDP].max() / 16]:  # full, quarter, sixteenth of the largest
+    r = np.sqrt(value / df[GDP].max()) * 3.0
+    legend_ax.add_patch(
+        Circle((cx + r, legend_h * 0.45), r, facecolor=ELEVATED_BG, edgecolor=INK_SOFT, linewidth=0.8, clip_on=False)
     )
-    ax.add_patch(legend_circle)
-    ax.text(legend_x + 1.8, circle_y, label, fontsize=9, va="center", ha="left", color=INK_SOFT)
-    y_pos += r * 2 + 1.0
+    legend_ax.text(
+        cx + r, legend_h * 0.45 - r - 0.3, f"${value:,.0f}B", fontsize=8, color=INK_SOFT, ha="center", va="top"
+    )
+    cx += 2 * r + 0.8
 
-# Reference map inset (bottom-left corner for geographic comparison)
-inset_ax = fig.add_axes([0.03, 0.08, 0.14, 0.22])
-us_lon = np.array(
-    [
-        -124,
-        -117,
-        -111,
-        -109,
-        -109,
-        -114,
-        -120,
-        -124,
-        -124,
-        -122,
-        -117,
-        -104,
-        -104,
-        -100,
-        -97,
-        -94,
-        -90,
-        -89,
-        -82,
-        -81,
-        -81,
-        -80,
-        -75,
-        -70,
-        -67,
-        -67,
-        -71,
-        -74,
-        -76,
-        -80,
-        -82,
-        -85,
-        -88,
-        -90,
-        -90,
-        -94,
-        -97,
-        -97,
-        -100,
-        -104,
-        -109,
-        -111,
-        -117,
-        -120,
-        -124,
-    ]
-)
-us_lat = np.array(
-    [
-        42,
-        37,
-        32,
-        32,
-        37,
-        42,
-        46,
-        46,
-        48,
-        49,
-        49,
-        49,
-        43,
-        43,
-        37,
-        33,
-        30,
-        30,
-        30,
-        25,
-        27,
-        32,
-        35,
-        42,
-        44,
-        47,
-        45,
-        41,
-        39,
-        39,
-        35,
-        30,
-        30,
-        29,
-        30,
-        29,
-        26,
-        37,
-        41,
-        41,
-        37,
-        32,
-        33,
-        39,
-        42,
-    ]
-)
-inset_ax.fill(us_lon, us_lat, color=ELEVATED_BG, edgecolor=INK_SOFT, linewidth=0.8, alpha=0.85)
-inset_ax.set_xlim(-128, -64)
-inset_ax.set_ylim(23, 52)
+# Reference inset: the same countries as equal dots at their true positions
+inset_ax = fig.add_axes([0.02, 0.10, 0.22, 0.52])
+inset_ax.set_facecolor(ELEVATED_BG)
+inset_ax.scatter(x0, y0, s=14, color=face_colors, edgecolors=INK_SOFT, linewidths=0.3, zorder=2)
+for i in range(len(df)):
+    if df[GDP].iloc[i] >= 0.05 * df[GDP].max():
+        inset_ax.text(x0[i], y0[i] + 0.7, df[CODE].iloc[i], fontsize=5, color=INK_SOFT, ha="center", va="bottom")
+inset_ax.set_xlim(x0.min() - 1.5, x0.max() + 1.5)
+inset_ax.set_ylim(y0.min() - 1.5, y0.max() + 1.5)
 inset_ax.set_aspect("equal")
-inset_ax.set_title("Actual Geography", fontsize=7, fontweight="bold", color=INK_MUTED, pad=3)
-for spine in inset_ax.spines.values():
-    spine.set_edgecolor(INK_SOFT)
-    spine.set_linewidth(0.4)
+inset_ax.set_title("Actual geography (equal dots)", fontsize=8, color=INK_MUTED, pad=4)
 inset_ax.set_xticks([])
 inset_ax.set_yticks([])
-inset_ax.patch.set_facecolor(PAGE_BG)
+for spine in inset_ax.spines.values():
+    spine.set_edgecolor(INK_SOFT)
+    spine.set_linewidth(0.5)
 
-# Main axes styling
-ax.set_xlim(-128, -63)
-ax.set_ylim(24, 51)
-ax.set_aspect("equal")
-for spine in ax.spines.values():
-    spine.set_visible(False)
-ax.set_xticks([])
-ax.set_yticks([])
-
-# Title — full format: {Descriptive} · {spec-id} · {language} · {library} · anyplot.ai
-title = "US States by Population · cartogram-area-distortion · python · matplotlib · anyplot.ai"
-n = len(title)
-title_fontsize = max(8, round(12 * 67 / n)) if n > 67 else 12
-fig.text(0.40, 0.965, title, fontsize=title_fontsize, fontweight="medium", ha="center", va="center", color=INK)
-
-# Caption
+# Title: {Descriptive} · {spec-id} · {language} · {library} · anyplot.ai
+title = "European Economies by GDP · cartogram-area-distortion · python · matplotlib · anyplot.ai"
+title_fontsize = max(8, round(12 * 67 / len(title))) if len(title) > 67 else 12
+fig.text(0.5, 0.96, title, fontsize=title_fontsize, fontweight="medium", ha="center", va="center", color=INK)
 fig.text(
-    0.40,
-    0.02,
-    "Circle area ∝ state population  |  Color encodes GDP per capita",
+    0.5,
+    0.015,
+    f"Circle area ∝ {GDP.split(' (')[0]}  |  Color encodes {GDP_PC.split(' (')[0]}",
     fontsize=8,
     ha="center",
     va="center",

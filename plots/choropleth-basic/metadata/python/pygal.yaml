@@ -12,52 +12,57 @@ preview_url_light: https://storage.googleapis.com/anyplot-images/plots/choroplet
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/choropleth-basic/python/pygal/plot-dark.png
 preview_html_light: https://storage.googleapis.com/anyplot-images/plots/choropleth-basic/python/pygal/plot-light.html
 preview_html_dark: https://storage.googleapis.com/anyplot-images/plots/choropleth-basic/python/pygal/plot-dark.html
-quality_score: 64
+quality_score: 61
 review:
   strengths:
+  - Real country outlines from pygal_maps_world's World chart, one series per class,
+    with native per-country tooltips
   - Correct theme surfaces and light/dark chrome in both renders
-  - Single-layer choropleth with class legend at the bottom, using pygal_maps_world's
-    World map with native tooltips
-  - Neutral economic indicator in sensible bins
   weaknesses:
   - 'VQ-05 (both): canvas is 4800x2700, not a canonical size → 3200x1800 (−1600 ×
     −900). Likely cause: World(width=4800, height=2700).'
-  - 'VQ-07 (both): regions use a viridis colormap (#440154 → #fde724) → steps of imprint_seq
-    #009E73 → #4467A3. Likely cause: the VIRIDIS_COLORS list.'
+  - 'VQ-07 (both): regions use a viridis colormap (#440154 → #fde724) → steps of the
+    imprint_seq fields ramp with each theme''s stops. Likely cause: the VIRIDIS_COLORS
+    list.'
   - 'VQ-01 (both): the title at about 28 px and the legend labels at about 16 px read
-    tiny on the 4800x2700 canvas → title about 66 px, legend about 44 px. Likely cause:
-    title_font_size=28, legend_font_size=16.'
-  - 'VQ-03, SC-02 (both): pygal shades each country by an inline fill-opacity within
-    its series, so the US and Canada in the same class show different yellows and
-    no fill matches its legend swatch (C2) → one flat fill per class. Likely cause:
-    pygal''s default per-value fill-opacity left in the SVG.'
-  - 'SC-02 (both): countries without data are drawn unfilled in the page color instead
-    of gray, so they read as background (C4) → a gray no-data fill. Likely cause:
-    the no_data option does not set the country fill.'
+    tiny on the canvas → title about 66 px, legend about 44 px on 3200x1800. Likely
+    cause: title_font_size=28, legend_font_size=16.'
+  - 'VQ-03, SC-02 (both): pygal shades each country by its own fill opacity within
+    its series, so the US and Canada in one class show different yellows and no fill
+    matches its legend swatch (C2) → one flat fill per class. Likely cause: pygal''s
+    per-value fill-opacity left in place (Style opacity not set to 1).'
+  - 'VQ-04 (dark): opacity blending leaves Colombia and Kenya near-black purple on
+    the #1A1A17 page, barely set off from it → fills that stand off the dark page.
+    Likely cause: the per-value fill-opacity over the #440154 class color.'
+  - 'SC-02 (both): countries without data are unfilled in the page color instead of
+    gray, so they read as background (C4) → a gray no-data fill. Likely cause: the
+    no_data option does not set the country fill.'
   - 'SC-04 (both): the title ''choropleth-basic · pygal · anyplot.ai'' lacks the language
     segment → ''choropleth-basic · python · pygal · anyplot.ai''. Likely cause: the
     title string.'
   - 'DQ-02 (code): real country names carry random GDP numbers from np.random.uniform
-    → real or close-to-real values per country. Likely cause: the gdp_data generation
-    loop.'
+    → real per-country values. Likely cause: the gdp_data generation loop.'
+  - 'DQ-03 (both): Norway is drawn in the $25k-$50k class although its GDP per capita
+    is far above $50k → the > $50k class. Likely cause: np.random.uniform(40, 85)
+    for high-income countries.'
   - 'Suggestion: a descriptive title prefix would state the mapped variable more prominently
     than the legend alone.'
   image_description: |-
     Light render (plot-light.png):
       Background: warm off-white #FAF8F1, correct.
-      Chrome: title 'choropleth-basic · pygal · anyplot.ai' in dark ink but very small at the top; four legend entries ('GDP < $10k' … 'GDP > $50k') in tiny dark text at the bottom.
-      Data: 34 countries shaded in viridis (purple, blue, green, yellow) with varying opacity inside each class, so countries in one class differ in shade (US pale yellow, Canada bright yellow); countries without data unfilled in page color with gray outlines.
+      Chrome: title 'choropleth-basic · pygal · anyplot.ai' in dark ink at the top, very small for the 4800x2700 canvas; four legend entries ('GDP < $10k' … 'GDP > $50k') in tiny dark text along the bottom edge.
+      Data: a world map with real country outlines; 34 countries shaded in viridis (purple, blue, green, yellow) with pygal's per-value fill opacity, so countries in one class differ in shade (US pale yellow, Canada bright yellow, Brazil pale green); all other countries unfilled in the page color with gray outlines.
       Legibility verdict: PASS, though the title and legend read tiny.
 
     Dark render (plot-dark.png):
       Background: warm near-black #1A1A17, correct.
       Chrome: title and legend in light text, readable but tiny; no dark-on-dark text.
-      Data: same viridis classes; the opacity blending against the dark page shifts shades (US olive, Colombia near-black purple); no-data countries unfilled with light outlines.
+      Data: same viridis classes; the opacity blending against the dark page shifts the shades (US olive, Brazil dark green) and leaves Colombia and Kenya near-black purple, barely set off from the page; no-data countries unfilled with light outlines.
       Legibility verdict: PASS, though the title and legend read tiny.
   verdict: APPROVED
   criteria_checklist:
     visual_quality:
-      score: 17
+      score: 16
       max: 30
       items:
       - id: VQ-01
@@ -65,7 +70,7 @@ review:
         score: 3
         max: 8
         passed: false
-        comment: Title and legend labels at about 16–28 px on a 4800x2700 canvas read
+        comment: Title about 28 px and legend about 16 px on a 4800x2700 canvas read
           tiny (defect line)
       - id: VQ-02
         name: No Overlap
@@ -78,14 +83,15 @@ review:
         score: 4
         max: 6
         passed: false
-        comment: Legend swatches do not match the per-country opacity-shaded fills
-          (defect line)
+        comment: Per-country opacity makes fills in one class differ and stray from
+          their legend swatch (defect line)
       - id: VQ-04
         name: Color Accessibility
-        score: 2
+        score: 1
         max: 2
-        passed: true
-        comment: Viridis is CVD-safe; no red-green signal
+        passed: false
+        comment: 'Dark render: Colombia and Kenya near-black on the dark page (defect
+          line)'
       - id: VQ-05
         name: Layout & Canvas
         score: 0
@@ -97,23 +103,24 @@ review:
         score: 2
         max: 2
         passed: true
-        comment: Legend entries name the variable with units (GDP, $)
+        comment: Legend entries name GDP with $ units
       - id: VQ-07
         name: Palette Compliance
         score: 0
         max: 2
         passed: false
-        comment: Viridis colormap instead of imprint_seq (defect line)
+        comment: Viridis instead of imprint_seq (defect line)
     design_excellence:
-      score: 8
+      score: 7
       max: 20
       items:
       - id: DE-01
         name: Aesthetic Sophistication
-        score: 4
+        score: 3
         max: 8
         passed: false
-        comment: Baseline, nothing beyond
+        comment: 'Falls short of the style-guide baseline: typography far below its
+          sizes'
       - id: DE-02
         name: Visual Refinement
         score: 2
@@ -135,14 +142,14 @@ review:
         score: 5
         max: 5
         passed: true
-        comment: Single-layer choropleth
+        comment: Single-layer choropleth with real country outlines
       - id: SC-02
         name: Required Features
         score: 2
         max: 4
         passed: false
-        comment: 'C4 missed: no-data countries are unfilled page color, not gray;
-          C2 legend swatches do not show the shades on the map (defect line)'
+        comment: 'C4 missed: no-data countries unfilled in the page color; C2 swatches
+          do not show the fills on the map (defect lines)'
       - id: SC-03
         name: Data Mapping
         score: 3
@@ -156,7 +163,7 @@ review:
         passed: false
         comment: Title lacks the 'python' segment (defect line)
     data_quality:
-      score: 13
+      score: 11
       max: 15
       items:
       - id: DQ-01
@@ -164,7 +171,7 @@ review:
         score: 6
         max: 6
         passed: true
-        comment: Four classes across continents
+        comment: Four classes across all continents, no-data countries present
       - id: DQ-02
         name: Realistic Context
         score: 3
@@ -173,10 +180,10 @@ review:
         comment: Real country names carry random GDP numbers (defect line)
       - id: DQ-03
         name: Appropriate Scale
-        score: 4
+        score: 2
         max: 4
-        passed: true
-        comment: GDP per capita 1–85k USD in sensible bins
+        passed: false
+        comment: 'Checked: Norway drawn in the $25k-$50k class (defect line)'
     code_quality:
       score: 10
       max: 10
@@ -210,25 +217,35 @@ review:
         score: 1
         max: 1
         passed: true
-        comment: Writes plot-{THEME}.png/html
+        comment: Writes plot-{THEME}.png and .html
     library_mastery:
-      score: 4
+      score: 5
       max: 10
       items:
       - id: LM-01
         name: Idiomatic Usage
         score: 3
         max: 5
-        passed: false
-        comment: World map with Style
+        passed: true
+        comment: World map with Style and one series per class
       - id: LM-02
         name: Distinctive Features
-        score: 1
+        score: 2
         max: 5
         passed: false
-        comment: Nothing beyond the mandated API
+        comment: pygal_maps_world World chart with native per-country tooltips
   model: claude-opus-5-5
-  criteria_version: qc-7035e69ce9.aqr-b7df133281.sg-90127758e8.lib-9afec7eaef
+  criteria_version: qc-bcd07be6ed.aqr-60cf7fd770.sg-461c4c05fa.lib-1cb5b1110b
+  last_kept:
+    pr: 19222
+    code: regression
+    note: '#19222 was kept because the review found it worse than the live version
+      here: Regions lost their real outlines and the map projection (C1): states are
+      equal circles on a tile grid instead of filled country polygons (the whole map,
+      both renders); State codes on the 4%-to-under-5% tiles are near-black on dark
+      teal-blue at about 2.5:1 (16 tiles (AK, WA, OR, TX, ...), light render); data
+      scenario replaced on a -basic spec (data and labels of both renders). Keep these
+      as the live version has them.'
 impl_tags:
   dependencies: []
   techniques:
