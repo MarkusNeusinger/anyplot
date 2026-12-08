@@ -1,7 +1,7 @@
 # anyplot.ai
 # spirometry-flow-volume: Spirometry Flow-Volume Loop
 # Library: makie 0.22.10 | Julia 1.11.9
-# Quality: 90/100 | Created: 2026-06-17
+# Quality: pending | Created: 2026-06-17
 
 using CairoMakie
 using Colors
