@@ -11,8 +11,9 @@
   Julia conversion can open the adapt route. Julia regenerations now convert
   their data code, as Python and R ones do; JavaScript keeps its own. The
   Makie library prompt says how a file keeps drawing with a missing cell and
-  with more groups than the palette has colours.
+  with more groups than the palette has colours (#19263).
 - **CI runs the Julia checks' tests with Julia in a job of its own.** "Run Julia
   Tests" sets up Julia and the committed Manifest and sets
   `ANYPLOT_REQUIRE_JULIA=1`, and it runs only when a change touches what those
-  tests exercise, so other pull requests pay nothing for Julia's start-up.
+  tests exercise, so other pull requests pay nothing for Julia's start-up
+  (#19263).
