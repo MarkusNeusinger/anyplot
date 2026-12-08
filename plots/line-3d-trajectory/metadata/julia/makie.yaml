@@ -2,138 +2,135 @@ library: makie
 language: julia
 specification_id: line-3d-trajectory
 created: '2026-09-10T00:17:28Z'
-updated: '2026-09-10T00:53:51Z'
+updated: '2026-12-08T21:17:42Z'
 generated_by: claude-sonnet
-workflow_run: 34420238522
+workflow_run: 48160914279
 issue: 3182
-language_version: 1.11.9
-library_version: 0.21.9
+language_version: 1.13.4
+library_version: 0.24.16
 preview_url_light: https://storage.googleapis.com/anyplot-images/plots/line-3d-trajectory/julia/makie/plot-light.png
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/line-3d-trajectory/julia/makie/plot-dark.png
 preview_html_light: null
 preview_html_dark: null
-quality_score: 89
+quality_score: 88
 review:
   strengths:
-  - 'Correct Imprint palette usage: first (main) trajectory colored via the imprint_seq
-    gradient starting at #009E73, diverged trajectory uses canonical palette position
-    2 (#C475FD)'
-  - 'Genuine data storytelling: two nearby initial conditions (Δx0 = 0.001) are integrated
-    and only the diverged tail of the perturbed run is drawn, avoiding a fully-overlapping
-    duplicate line while making the butterfly-effect fork the visual focal point'
-  - 'Full theme-adaptive chrome: panel backgrounds, spines, grid, tick/axis label
-    colors, and legend all correctly flip between the FAF8F1/1A1A17 tokens with data
-    colors held identical across renders'
-  - 'Physically correct data: classic Lorenz parameters (sigma=10, rho=28, beta=8/3)
-    with a deterministic custom RK4 integrator (no randomness needed, fully reproducible)'
-  - Colorbar encodes time progression as the spec explicitly suggests, with a clear
-    'Time' label
-  - Title and legend format are spec-compliant; legend text clearly explains the second
-    trajectory
+  - Uses the imprint_seq marks ramp with the theme's own stops (green→deep blue→violet
+    on light, olive→green→pale blue on dark), explained by a horizontal colorbar labelled
+    Time
+  - 'Butterfly-effect story: two Lorenz runs 0.001 apart, with only the diverged tail
+    of the perturbed run drawn as a dashed #C475FD line plus a fork marker, so the
+    fork is the focal point'
+  - Descriptive axis titles name the physical meaning of each Lorenz variable (convection
+    rate, horizontal and vertical temperature differences)
+  - 'Compact, centred layout: colorbar and legend stacked under the Axis3 cube with
+    tightened row gaps'
+  - 'Fully theme-adaptive Axis3 chrome (panels, spines, grid, ticks) on the #FAF8F1
+    / #1A1A17 tokens'
+  - Deterministic RK4 integration of the classic σ=10, ρ=28, β=8/3 system, held in
+    a DataFrame keyed by column constants
   weaknesses:
-  - 'VQ-05: Whitespace is imbalanced — the 3D axis box sits with a large empty margin
-    on the left while the colorbar hugs the right edge, and there is a large empty
-    gap between the bottom of the 3D plot and the legend row. Tightening colsize!/rowsize!
-    or centering the Axis3 within its column would balance margins better.'
-  - 'VQ-06: X/Y/Z axis labels are minimal single letters with no additional context
-    (acceptable convention for Lorenz phase-space coordinates, but a small caption
-    or axis label like ''X (state variable)'' would score higher).'
-  - 'CQ-01: The `integrate_lorenz` helper function deviates from the strict KISS ''Imports
-    -> Data -> Plot -> Save, no functions'' structure — justified here since RK4 integration
-    needs a loop, but a fully inlined version would score higher on this axis.'
-  - The inner spiral of the attractor (left wing) is visually dense with many overlapping
-    loops; a slightly thinner linewidth or lower alpha in that region could reduce
-    clutter without losing the shape.
+  - 'VQ-05 (both): the aspect=:data Axis3 cube spans only about x=600–1330 of 2000
+    px, the middle ~37% of the landscape canvas, leaving ~30% empty on each side →
+    let the 3D box use more of the width (about +40% width), for example the square
+    1200×1200 canvas or a less constraining aspect. Likely cause: aspect = :data on
+    a 1600×900 figure with the box height-limited.'
+  - 'Suggestion: the dark ramp starts at olive #6F7E20 while the start marker is brand
+    green, so the marker and the first segment differ slightly in hue; a start marker
+    coloured from the ramp''s low end would tie them together.'
   image_description: |-
     Light render (plot-light.png):
-      Background: Warm off-white, consistent with #FAF8F1 — not pure white.
-      Chrome: Title "line-3d-trajectory · julia · makie · anyplot.ai" is bold dark text, clearly readable, centered near the top. X/Y/Z axis labels and tick labels render in dark ink / soft grey, all legible. Grid lines on the 3D panels are subtle light grey, visible but not dominant. The horizontal legend below the plot ("Diverged path from a perturbed initial condition (Δx0 = 0.001)") is dark text on the light background, fully readable. Colorbar labeled "Time" on the right has readable ticks (0, 10, 20).
-      Data: Main Lorenz trajectory is drawn as a continuous line colored by a sequential gradient starting at #009E73 (brand green) at t=0 and transitioning toward blue as time progresses — a green filled circle marks the start point. The diverged trajectory (second nearby initial condition) is a dashed lavender/purple line (#C475FD-family), with a matching lavender dot marking the fork point. Both wings of the classic Lorenz "butterfly" attractor are visible, and the fork between the two trajectories is clearly visible as a color/style-distinct dashed overlay near the top-right lobe.
-      Legibility verdict: PASS — all text is clearly readable against the light background, no light-on-light issues.
+      Background: warm off-white #FAF8F1 across canvas and Axis3 panels.
+      Chrome: bold dark title 'line-3d-trajectory · julia · makie · anyplot.ai' centred at top; axis titles 'X (convection rate)', 'Y (horizontal temperature difference)', 'Z (vertical temperature deviation)' in dark ink, tick labels in soft ink, all readable; subtle grid; horizontal colorbar 'Time' (0, 10, 20) under the cube; one-line legend for the dashed diverged path below it.
+      Data: Lorenz butterfly as one continuous line on the imprint_seq light marks ramp, #009E73 at t=0 through deep blue #024582 to dark violet; green #009E73 start dot; dashed #C475FD diverged tail with a lavender fork dot.
+      Legibility verdict: PASS
 
     Dark render (plot-dark.png):
-      Background: Warm near-black, consistent with #1A1A17 — not pure black.
-      Chrome: Title, axis labels, and tick labels are rendered in light off-white/soft-grey tones, clearly legible against the dark background. Grid lines remain subtle (low-alpha light grey). Legend text below the plot is light-colored and fully readable on the dark background. Colorbar label and ticks are light-colored and legible.
-      Data: The main trajectory's color gradient (green -> blue) and the diverged trajectory's lavender dashed line are visually identical in hue to the light render — confirming data colors are held constant between themes. Both are clearly distinguishable against the dark panel background, with no color shifted or washed out.
-      Legibility verdict: PASS — no dark-on-dark failures observed; all title/axis/tick/legend text is clearly visible against the dark background.
+      Background: warm near-black #1A1A17.
+      Chrome: title, axis titles, ticks, colorbar and legend text in light ink, all readable; no dark-on-dark text; grid subtle.
+      Data: the time ramp uses the dark marks stops (olive #6F7E20 → #009E73 → pale blue #CDD9FF), as continuous ramps should flip; categorical colours (#009E73 start dot, #C475FD dashed tail and fork dot) identical to the light render.
+      Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
-      score: 25
+      score: 29
       max: 30
       items:
       - id: VQ-01
         name: Text Legibility
-        score: 7
+        score: 8
         max: 8
         passed: true
-        comment: All font sizes explicitly set; readable in both themes; title fits
-          comfortably without overflow
+        comment: All sizes set explicitly (title 22, labels 15, ticks 13 at px_per_unit
+          2); every text element reads clearly in both themes
       - id: VQ-02
         name: No Overlap
         score: 6
         max: 6
         passed: true
-        comment: No text overlaps; data-line self-crossing is inherent to the attractor
-          geometry, not a rendering defect
+        comment: No text collisions; line self-crossings and the dense inner spiral
+          are permitted by the spec (C6)
       - id: VQ-03
         name: Element Visibility
-        score: 5
+        score: 6
         max: 6
         passed: true
-        comment: Lines and start/fork markers are clearly visible; inner spiral is
-          visually dense with overlapping loops
+        comment: 2000 points drawn as a 2.5 px continuous line; start and fork markers
+          prominent; legend dash sample visible in both themes
       - id: VQ-04
         name: Color Accessibility
         score: 2
         max: 2
         passed: true
-        comment: Green/blue gradient vs. lavender dashed line gives strong non-red-green
-          contrast
+        comment: Sequential green-blue ramp vs lavender dashed line, separated by
+          hue, lightness and dash style; no red-green signal
       - id: VQ-05
         name: Layout & Canvas
-        score: 2
+        score: 3
         max: 4
         passed: true
-        comment: Plot fills most of the canvas but margins are imbalanced (large gap
-          left of axis box, gap before legend row)
+        comment: Plot, colorbar and legend stacked and centred, but the aspect=:data
+          cube fills only the middle ~37% of the landscape width (defect line)
       - id: VQ-06
         name: Axis Labels & Title
-        score: 1
+        score: 2
         max: 2
         passed: true
-        comment: X/Y/Z are minimal single-letter labels, standard for phase-space
-          coordinates but not descriptive
+        comment: Axis titles name the physical meaning of each Lorenz variable; colorbar
+          labelled Time
       - id: VQ-07
         name: Palette Compliance
         score: 2
         max: 2
         passed: true
-        comment: 'First series starts at #009E73, second series uses canonical palette
-          position 2; imprint_seq gradient for continuous time; theme-correct chrome
-          in both renders'
+        comment: 'imprint_seq marks stops per theme (light #009E73→#024582→#351E45,
+          dark #6F7E20→#009E73→#CDD9FF); second series #C475FD; correct page tokens'
     design_excellence:
-      score: 16
+      score: 13
       max: 20
       items:
       - id: DE-01
         name: Aesthetic Sophistication
-        score: 6
+        score: 5
         max: 8
         passed: true
-        comment: Thoughtful gradient + palette use, clearly above library defaults
+        comment: 'Beyond baseline: compact horizontal colorbar at 35% width stacked
+          with a one-line legend under the cube, consistent 22/15/13 type hierarchy,
+          mild perspectiveness'
       - id: DE-02
         name: Visual Refinement
-        score: 4
+        score: 3
         max: 6
         passed: true
-        comment: Subtle grid, theme-matched panels; whitespace not perfectly balanced
+        comment: Tightened row gaps (rowgap! 4) give a centred, balanced vertical
+          stack; whitespace is chosen rather than default
       - id: DE-03
         name: Data Storytelling
-        score: 6
+        score: 5
         max: 6
         passed: true
-        comment: Deliberate two-trajectory fork narrative (butterfly effect) with
-          clear focal point and explanatory legend
+        comment: 'Chosen focal point: only the diverged tail of the perturbed run
+          is drawn, with a fork marker and a start marker, so the butterfly-effect
+          fork reads at once'
     spec_compliance:
       score: 15
       max: 15
@@ -143,26 +140,28 @@ review:
         score: 5
         max: 5
         passed: true
-        comment: Correct 3D connected-line trajectory plot
+        comment: Correct 3D connected-line trajectory
       - id: SC-02
         name: Required Features
         score: 4
         max: 4
         passed: true
-        comment: Color gradient for time progression, multiple trajectories, alpha/linewidth
-          for overlap all present
+        comment: Smooth sequential line (C1), three labelled axes at an oblique view
+          (C2), time gradient with named colorbar (C3), second trajectory in its own
+          colour named in a legend (C4); strands traceable (C5)
       - id: SC-03
         name: Data Mapping
         score: 3
         max: 3
         passed: true
-        comment: X/Y/Z correctly mapped, full data range shown
+        comment: x/y/z mapped directly, automatic limits show all data, colour = time
+          in sequence order
       - id: SC-04
         name: Title & Legend
         score: 3
         max: 3
         passed: true
-        comment: Title format compliant; legend label matches the diverged-path data
+        comment: Title in the mandated format; legend and colorbar name both encodings
     data_quality:
       score: 15
       max: 15
@@ -172,83 +171,88 @@ review:
         score: 6
         max: 6
         passed: true
-        comment: Both attractor wings, forking behavior, and time progression all
+        comment: Both attractor wings, time progression and a multi-trajectory comparison
           shown
       - id: DQ-02
         name: Realistic Context
         score: 5
         max: 5
         passed: true
-        comment: Lorenz attractor is a real, neutral, well-known scientific system
+        comment: Lorenz convection system with physically named variables; neutral
       - id: DQ-03
         name: Appropriate Scale
         score: 4
         max: 4
         passed: true
-        comment: Classic textbook Lorenz parameters (sigma=10, rho=28, beta=8/3)
+        comment: Classic σ=10, ρ=28, β=8/3; z range 0–~48 and x/y ±20 match the known
+          attractor (no Check values in spec)
     code_quality:
-      score: 9
+      score: 10
       max: 10
       items:
       - id: CQ-01
         name: KISS Structure
-        score: 2
+        score: 3
         max: 3
         passed: true
-        comment: One helper function (RK4 integrator) deviates from strict no-functions
-          KISS structure, though justified
+        comment: Columns → Data → Plot → Save; lorenz and rk4_step are short math
+          helpers above first use
       - id: CQ-02
         name: Reproducibility
         score: 2
         max: 2
         passed: true
-        comment: Fully deterministic ODE integration, no randomness needed
+        comment: Deterministic ODE integration
       - id: CQ-03
         name: Clean Imports
         score: 2
         max: 2
         passed: true
-        comment: Only CairoMakie and Colors, both used
+        comment: CairoMakie, Colors, DataFrames all used
       - id: CQ-04
         name: Code Elegance
         score: 2
         max: 2
         passed: true
-        comment: Appropriate complexity for RK4 integration, no fake functionality
+        comment: Appropriate complexity; no fake UI
       - id: CQ-05
         name: Output & API
         score: 1
         max: 1
         passed: true
-        comment: Saves plot-$(THEME).png with correct px_per_unit
+        comment: save("plot-$(THEME).png") with px_per_unit=2, Makie 0.24 API
     library_mastery:
-      score: 9
+      score: 6
       max: 10
       items:
       - id: LM-01
         name: Idiomatic Usage
-        score: 5
-        max: 5
-        passed: true
-        comment: Axis3, lines!, scatter!, Colorbar, Legend and layout sizing used
-          idiomatically
-      - id: LM-02
-        name: Distinctive Features
         score: 4
         max: 5
         passed: true
-        comment: Axis3 elevation/azimuth control and GridLayout-based colorbar/legend
-          placement are Makie-distinctive
+        comment: Axis3 with per-axis theming, lines! with a numeric color vector +
+          colormap, Legend built from the plot handle, Colorbar in the GridLayout
+      - id: LM-02
+        name: Distinctive Features
+        score: 2
+        max: 5
+        passed: false
+        comment: Axis3 elevation/azimuth/perspectiveness and GridLayout rowgap!/Relative
+          sizing are Makie-specific
   verdict: APPROVED
+  model: claude-opus-5-5
+  criteria_version: qc-933b623afc.aqr-60cf7fd770.sg-461c4c05fa.lib-f40e3d5f80
+  rendered_at: '2026-12-08T21:14:22Z'
 impl_tags:
   dependencies: []
   techniques:
   - 3d-projection
   - colorbar
+  - layer-composition
   - custom-legend
   patterns:
   - data-generation
   dataprep: []
   styling:
   - custom-colormap
-  - alpha-blending
+  - grid-styling
