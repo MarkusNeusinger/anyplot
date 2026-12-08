@@ -1,7 +1,7 @@
 # anyplot.ai
 # line-3d-trajectory: 3D Line Plot for Trajectory Visualization
-# Library: makie 0.24 | Julia 1.11
-# Quality: pending | Created: 2026-09-10
+# Library: makie 0.24.16 | Julia 1.13.4
+# Quality: 88/100 | Updated: 2026-12-08
 
 using CairoMakie
 using Colors
