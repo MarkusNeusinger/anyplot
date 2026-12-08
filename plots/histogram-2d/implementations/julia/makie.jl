@@ -1,56 +1,72 @@
 # anyplot.ai
 # histogram-2d: 2D Histogram Heatmap
-# Library: makie 0.21.9 | Julia 1.11.9
-# Quality: 91/100 | Created: 2026-09-05
+# Library: makie 0.24.16 | Julia 1.13.4
+# Quality: 86/100 | Updated: 2026-12-08
 
 using CairoMakie
 using Colors
-using ColorSchemes
+using DataFrames
 using Random
 
-Random.seed!(42)
-
 # Theme tokens
-const THEME    = get(ENV, "ANYPLOT_THEME", "light")
-const PAGE_BG  = THEME == "light" ? colorant"#FAF8F1" : colorant"#1A1A17"
-const INK      = THEME == "light" ? colorant"#1A1A17" : colorant"#F0EFE8"
+const THEME = get(ENV, "ANYPLOT_THEME", "light")
+const PAGE_BG = THEME == "light" ? colorant"#FAF8F1" : colorant"#1A1A17"
+const INK = THEME == "light" ? colorant"#1A1A17" : colorant"#F0EFE8"
 const INK_SOFT = THEME == "light" ? colorant"#4A4A44" : colorant"#B8B7B0"
+
+# Imprint palette
 const IMPRINT_PALETTE = [
     colorant"#009E73", colorant"#C475FD", colorant"#4467A3", colorant"#BD8233",
     colorant"#AE3030", colorant"#2ABCCD", colorant"#954477", colorant"#99B314",
 ]
-const IMPRINT_SEQ = cgrad([colorant"#009E73", colorant"#4467A3"])
 
-# Data — correlated daily returns for two asset classes (%)
+# Imprint sequential ramp for filled cells (fields stops)
+const ANYPLOT_SEQ_FIELDS = THEME == "light" ?
+    cgrad([colorant"#66E2B2", colorant"#009E73", colorant"#024582", colorant"#351E45"], [0.0, 0.369, 0.803, 1.0]) :
+    cgrad([colorant"#404C02", colorant"#009E73", colorant"#CDD9FF"], [0.0, 0.487, 1.0])
+
+# Constants
+const N_BINS = 32  # bins per axis
+
+# Columns: set these to your table's column names
+const EQUITY = "Equity Daily Return (%)"  # role: x
+const BOND = "Bond Daily Return (%)"      # role: y
+
+# Data: replace this block with your own table, for example df = CSV.read("returns.csv", DataFrame)
+Random.seed!(42)
 n_points = 20_000
 correlation = 0.65
 z1 = randn(n_points)
 z2 = randn(n_points)
-equity_returns = z1 .* 1.4
-bond_returns = (correlation .* z1 .+ sqrt(1 - correlation^2) .* z2) .* 0.6 .+ 0.05
+df = DataFrame(
+    EQUITY => z1 .* 1.4,
+    BOND => (correlation .* z1 .+ sqrt(1 - correlation^2) .* z2) .* 0.6 .+ 0.05,
+)
 
-# 2D histogram binning (rectangular bins)
-n_bins = 32
-x_edges = range(minimum(equity_returns), maximum(equity_returns), length = n_bins + 1)
-y_edges = range(minimum(bond_returns), maximum(bond_returns), length = n_bins + 1)
-counts = zeros(Int, n_bins, n_bins)
-for i in eachindex(equity_returns)
-    xi = clamp(searchsortedlast(x_edges, equity_returns[i]), 1, n_bins)
-    yi = clamp(searchsortedlast(y_edges, bond_returns[i]), 1, n_bins)
+# Plot: reads only df and the constants above
+rows = dropmissing(df, [EQUITY, BOND])
+x = rows[!, EQUITY]
+y = rows[!, BOND]
+
+# Rectangular bins on a regular grid
+x_edges = range(minimum(x), maximum(x), length = N_BINS + 1)
+y_edges = range(minimum(y), maximum(y), length = N_BINS + 1)
+counts = zeros(Int, N_BINS, N_BINS)
+for i in eachindex(x)
+    xi = clamp(searchsortedlast(x_edges, x[i]), 1, N_BINS)
+    yi = clamp(searchsortedlast(y_edges, y[i]), 1, N_BINS)
     counts[xi, yi] += 1
 end
 x_centers = (x_edges[1:end-1] .+ x_edges[2:end]) ./ 2
 y_centers = (y_edges[1:end-1] .+ y_edges[2:end]) ./ 2
 
-# Empty bins render as page background instead of the colormap's low end,
-# so the density shape stands out instead of a solid-green rectangle
+# Empty bins render as page background instead of the colormap's low end
 counts_display = Float64.(counts)
 counts_display[counts_display .== 0] .= NaN
 
-# Plot — joint density heatmap with marginal histograms for univariate context
 title_str = "histogram-2d · julia · makie · anyplot.ai"
 
-fig = Figure(resolution = (1200, 1200), fontsize = 14, backgroundcolor = PAGE_BG)
+fig = Figure(size = (1200, 1200), fontsize = 14, backgroundcolor = PAGE_BG)
 
 Label(fig[1, 1:3], title_str; fontsize = 20, color = INK, font = :bold)
 
@@ -58,8 +74,8 @@ ax_top = Axis(fig[2, 1]; backgroundcolor = PAGE_BG)
 
 ax_main = Axis(
     fig[3, 1];
-    xlabel = "Equity Daily Return (%)",
-    ylabel = "Bond Daily Return (%)",
+    xlabel = EQUITY,
+    ylabel = BOND,
     xlabelcolor = INK,
     ylabelcolor = INK,
     xticklabelcolor = INK_SOFT,
@@ -84,18 +100,18 @@ ax_right = Axis(fig[3, 2]; backgroundcolor = PAGE_BG)
 linkxaxes!(ax_top, ax_main)
 linkyaxes!(ax_right, ax_main)
 
-hist!(ax_top, equity_returns; bins = x_edges, color = IMPRINT_PALETTE[1])
-# Log color scale reveals structure in the sparse outer lobes (counts span ~1 to 170+)
+hist!(ax_top, x; bins = x_edges, color = IMPRINT_PALETTE[1])
+# Log color scale reveals structure in the sparse outer lobes
 hm = heatmap!(
     ax_main,
     x_centers,
     y_centers,
     counts_display;
-    colormap = IMPRINT_SEQ,
+    colormap = ANYPLOT_SEQ_FIELDS,
     nan_color = PAGE_BG,
     colorscale = log10,
 )
-hist!(ax_right, bond_returns; bins = y_edges, direction = :x, color = IMPRINT_PALETTE[1])
+hist!(ax_right, y; bins = y_edges, direction = :x, color = IMPRINT_PALETTE[1])
 
 hidedecorations!(ax_top)
 hidespines!(ax_top)
@@ -105,7 +121,7 @@ hidespines!(ax_right)
 Colorbar(
     fig[3, 3],
     hm;
-    label = "Count",
+    label = "Count (log scale)",
     labelcolor = INK,
     ticklabelcolor = INK_SOFT,
     tickcolor = INK_SOFT,
