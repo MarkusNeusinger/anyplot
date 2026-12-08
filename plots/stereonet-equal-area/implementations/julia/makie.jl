@@ -172,10 +172,12 @@ end
 contour!(ax, grid, grid, density;
     levels = DENSITY_LEVELS, colormap = DENSITY_CMAP, linewidth = 2.2)
 
-# Mean great circle per feature type (representative plane)
+# One great circle per measured plane, coloured by feature type
 for (s, idx) in enumerate(set_rows)
-    xs, ys = great_circle(mean(rows[idx, DIP_DIRECTION]), mean(rows[idx, DIP]))
-    lines!(ax, xs, ys; color = set_color[s], linewidth = 3.4)
+    for k in idx
+        xs, ys = great_circle(rows[k, DIP_DIRECTION], rows[k, DIP])
+        lines!(ax, xs, ys; color = (set_color[s], 0.55), linewidth = 1.6)
+    end
 end
 
 # Poles to planes, colored by feature type (one labeled scatter per type)
@@ -212,7 +214,12 @@ end
 poly!(ax, Point2f[(-0.035, 1.155), (0.035, 1.155), (0.0, 1.235)];
     color = INK, strokewidth = 0)
 
-axislegend(ax, "Lower-hemisphere equal area";
+legend_items = Any[MarkerElement(color = set_color[s], marker = :circle, markersize = 15,
+                    strokecolor = PAGE_BG, strokewidth = 1.4) for s in eachindex(set_names)]
+push!(legend_items, LineElement(color = INK_SOFT, linewidth = 2.2))
+legend_labels = vcat(["$(set_names[s]) (pole + planes)" for s in eachindex(set_names)],
+                     ["Pole density contours (15–90 % of peak)"])
+axislegend(ax, legend_items, legend_labels, "Lower-hemisphere equal area";
     position        = :rb,
     backgroundcolor = ELEVATED_BG,
     labelcolor      = INK,
