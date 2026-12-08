@@ -5,9 +5,7 @@
 
 using CairoMakie
 using Colors
-using Random
-
-Random.seed!(42)
+using DataFrames
 
 # --- Theme tokens -----------------------------------------------------------
 const THEME    = get(ENV, "ANYPLOT_THEME", "light")
@@ -20,21 +18,30 @@ const IMPRINT_PALETTE = [
 ]
 const BRAND = IMPRINT_PALETTE[1]
 
-# --- Data ---------------------------------------------------------------
-# Annual base salary ranges by job title at a mid-size tech company (USD thousands),
-# sorted by midpoint so the chart reads as a low-to-high career ladder.
-job_titles = [
-    "Support Specialist", "QA Analyst", "Data Analyst", "Frontend Developer",
-    "Backend Developer", "DevOps Engineer", "Product Manager", "Data Scientist",
-    "Senior Engineer", "Engineering Manager", "Principal Engineer", "VP of Engineering",
-]
-min_salary = [42, 48, 55, 62, 68, 75, 82, 90, 105, 120, 145, 175]
-max_salary = [58, 66, 76, 85, 94, 102, 118, 130, 150, 175, 205, 260]
+# Columns: set these to your table's column names
+const JOB_TITLE = "Job Title"                     # role: category
+const MIN_SALARY = "Minimum Salary (USD thousands)"  # role: min_value
+const MAX_SALARY = "Maximum Salary (USD thousands)"  # role: max_value
 
-order = sortperm(min_salary .+ max_salary)
-job_titles = job_titles[order]
-min_salary = Float64.(min_salary[order])
-max_salary = Float64.(max_salary[order])
+# Data: annual base salary ranges by job title at a mid-size tech company
+# (USD thousands); replace this block with your own table, for example df = CSV.read("ranges.csv", DataFrame)
+df = DataFrame(
+    JOB_TITLE => [
+        "Support Specialist", "QA Analyst", "Data Analyst", "Frontend Developer",
+        "Backend Developer", "DevOps Engineer", "Product Manager", "Data Scientist",
+        "Senior Engineer", "Engineering Manager", "Principal Engineer", "VP of Engineering",
+    ],
+    MIN_SALARY => [42, 48, 55, 62, 68, 75, 82, 90, 105, 120, 145, 175],
+    MAX_SALARY => [58, 66, 76, 85, 94, 102, 118, 130, 150, 175, 205, 260],
+)
+
+# Plot: reads only df and the constants above
+# Sorted by midpoint so the chart reads as a low-to-high career ladder.
+rows = dropmissing(df, [JOB_TITLE, MIN_SALARY, MAX_SALARY])
+rows = rows[sortperm(rows[!, MIN_SALARY] .+ rows[!, MAX_SALARY]), :]
+job_titles = rows[!, JOB_TITLE]
+min_salary = Float64.(rows[!, MIN_SALARY])
+max_salary = Float64.(rows[!, MAX_SALARY])
 positions = 1:length(job_titles)
 
 spread = max_salary .- min_salary
@@ -47,7 +54,7 @@ titlesize = max(round(Int, 20 * ratio), 13)
 
 # --- Plot ---------------------------------------------------------------
 fig = Figure(
-    resolution      = (1600, 900),
+    size            = (1600, 900),
     fontsize        = 14,
     backgroundcolor = PAGE_BG,
 )
@@ -58,7 +65,7 @@ ax = Axis(
     titlesize          = titlesize,
     titlecolor         = INK,
     xlabel             = "Annual Base Salary (USD thousands)",
-    ylabel             = "Job Title",
+    ylabel             = JOB_TITLE,
     xlabelsize         = 14,
     ylabelsize         = 14,
     xlabelcolor        = INK,
