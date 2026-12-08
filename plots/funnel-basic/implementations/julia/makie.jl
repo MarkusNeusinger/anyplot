@@ -1,7 +1,7 @@
 # anyplot.ai
 # funnel-basic: Basic Funnel Chart
 # Library: makie 0.24.16 | Julia 1.13.4
-# Quality: 83/100 | Updated: 2026-12-08
+# Quality: 84/100 | Updated: 2026-12-08
 
 using CairoMakie
 using Colors
@@ -88,7 +88,7 @@ for i in 1:n
     )
 end
 
-xlims!(ax, -max_half_width - 0.3, max_half_width + 8.5)
+xlims!(ax, -max_half_width - 0.3, max_half_width + 5.5)
 ylims!(ax, -0.1, n + 0.1)
 
 # Save
