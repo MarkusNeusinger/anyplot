@@ -2,131 +2,104 @@ library: makie
 language: julia
 specification_id: count-basic
 created: '2026-08-11T06:57:03Z'
-updated: '2026-09-27T21:04:20Z'
+updated: '2026-12-08T23:12:56Z'
 generated_by: claude-sonnet
-workflow_run: 36349253180
+workflow_run: 48182914633
 issue: 2033
-language_version: 1.11.9
-library_version: 0.21.9
+language_version: 1.13.4
+library_version: 0.24.16
 preview_url_light: https://storage.googleapis.com/anyplot-images/plots/count-basic/julia/makie/plot-light.png
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/count-basic/julia/makie/plot-dark.png
 preview_html_light: null
 preview_html_dark: null
-quality_score: 82
+quality_score: 86
 review:
   strengths:
-  - 'Genuine count-plot semantics: builds a raw per-session device array with fill/reduce(vcat),
-    shuffles it, and tallies it into a Dict before plotting — the raw-data-to-frequency
-    distinction the spec''s Description rests on, rather than plotting pre-computed
-    values'
-  - 'Correct theme-adaptive chrome in both renders: PAGE_BG/INK/INK_SOFT flip cleanly,
-    the #009E73 bar color is identical between light and dark, top/right spines hidden,
-    x-grid off and y-grid at 12% ink — a chrome-only theme flip with no dark-on-dark
-    or light-on-light element'
-  - 'Restrained visual refinement: uniform bar width 0.62 with even gaps, 1.5 px page-colored
-    bar strokes for definition, and ylims! headroom that keeps both label tiers clear
-    of the top of the axis'
-  - Exact 3200x1800 canvas via the prescribed resolution=(1600,900) x px_per_unit=2
-    pair, mandated title suffix intact with a permitted descriptive prefix, and count/percentage
-    labels that are accurate to the tallies (46.9/33.5/13.9/3.9/1.8% of 2450)
+  - 'Genuine count-plot semantics: 2450 raw per-session rows drawn from device shares
+    with a seeded RNG, tallied with DataFrames groupby/combine(nrow) before plotting,
+    so the bars show unrounded counts (1130/828/340/104/48) that read as real tallies'
+  - Native barplot! bar_labels with label_size/label_color/label_offset for the count
+    tier instead of a hand-rolled text! loop; a single vectorised text! call adds
+    the percentage tier
+  - 'Deliberate two-tier label hierarchy: counts at 17 in INK, shares at 14 in INK_SOFT
+    in parentheses, both readable in both themes and clear of each other'
+  - 'Theme-correct chrome in both renders: PAGE_BG/INK/INK_SOFT flip cleanly, all
+    bars #009E73 identical in light and dark, top/right spines hidden, x-grid off,
+    y-grid at 12% ink'
+  - Exact 3200x1800 canvas via size=(1600,900) and px_per_unit=2, current API, descending-frequency
+    sort with a stable tie-break, axis labels read from the column constants
   weaknesses:
-  - 'VQ-01 (both): tick labels at 13 pt and the percentage annotations at 11 pt are
-    undersized for the 3200x1800 canvas — in the 400 px thumbnail the percentages
-    are unresolvable and the y-ticks only barely readable → about 16 pt for tick labels
-    (+3 pt) and about 13 pt for the percentage labels (+2 pt). Likely cause: xticklabelsize/yticklabelsize
-    = 13 on the Axis and fontsize = 11 on the percentage text! call.'
-  - 'DQ-02 (both): every tally is an exact round number (1150 / 820 / 340 / 95 / 45),
-    so the chart reads as pre-computed input rather than a count of raw observations
-    — the one thing this spec is about → draw the raw session array from the shares
-    with noise (e.g. a Poisson or multinomial draw around session_share) so the tallies
-    land on unrounded values. Likely cause: session_share is used verbatim as the
-    fill(device, n) repeat count.'
-  - 'LM-01, LM-02 (code): the count labels are drawn with a hand-rolled text! loop
-    although barplot! exposes bar_labels / label_offset / label_size / label_color
-    natively for exactly this, and no other Makie-specific API appears → use bar_labels
-    for the count tier and keep the manual text! only for the percentage tier. Likely
-    cause: the labelling loop was written without checking barplot!''s keyword set.'
-  - 'Suggestion: a restrained typographic emphasis on the leading category''s existing
-    count label would give the chart a focal point beyond bar height, without touching
-    bar color, width or position.'
-  - 'Suggestion: raising the title from 20 pt toward the style-guide default would
-    let the mandated title occupy more of the canvas width and better anchor the type
-    hierarchy.'
-  - 'Suggestion: the band of empty space above the tallest bar is wider than the two
-    label tiers need; a slightly tighter ylims! factor would balance the vertical
+  - 'Suggestion: the empty band above the tallest bar (ylims factor 1.2) is a little
+    deeper than the two label tiers need; a factor near 1.12 would balance the vertical
     whitespace.'
   image_description: |-
     Light render (plot-light.png):
-      Background: Warm off-white matching #FAF8F1 across both the figure and the axis surface — not pure white, not dark. Canvas is 3200x1800.
-      Chrome: Bold dark-ink title "Device Type Sessions · count-basic · julia · makie · anyplot.ai" centred at the top, fully inside the canvas (~36% of the width, no clipping). Dark-ink axis titles "Device Type" (bottom) and "Sessions" (rotated, left), visually balanced in size. Soft-grey tick labels: five category names (Mobile / Desktop / Tablet / Smart TV / Wearable) on x, whole-number 0 / 500 / 1000 on y. Left and bottom spines only, top/right hidden; a very subtle horizontal grid at 500 and 1000, x-grid off.
-      Data: Five vertical bars, all the identical brand green #009E73, uniform width with even gaps, each separated from the background by a thin page-colored stroke, rising from a zero baseline. Heights descend: Mobile 1150, Desktop 820, Tablet 340, Smart TV 95, Wearable 45. Above every bar sits a dark-ink count label with a smaller soft-grey percentage above it: (46.9%) 1150, (33.5%) 820, (13.9%) 340, (3.9%) 95, (1.8%) 45. All five count labels are set in the same regular weight. First (and only) series is #009E73 as required.
-      Legibility verdict: PASS at full size — title, axis titles, tick labels, count labels and percentage labels are all clearly readable dark-on-light with no light-on-light failure. Note: at the 400 px thumbnail the 11 pt percentage labels are no longer resolvable and the 13 pt tick labels are only barely so.
+      Background: Warm off-white #FAF8F1 across figure and axis, 3200x1800 landscape.
+      Chrome: Bold dark-ink title "Device Type Sessions · count-basic · julia · makie · anyplot.ai" centred at the top (~40% of the width, fully inside the canvas). Dark-ink axis titles "Device Type" and "Sessions", balanced in size; soft-grey tick labels Mobile / Desktop / Tablet / Smart TV / Wearable on x and 0 / 500 / 1000 on y. Left and bottom spines only, subtle horizontal grid at 500 and 1000, no x-grid.
+      Data: Five vertical #009E73 bars of equal width with even gaps from a zero baseline, sorted descending: Mobile 1130, Desktop 828, Tablet 340, Smart TV 104, Wearable 48. Above each bar a dark-ink count label and above it a smaller soft-grey share: (46.1%), (33.8%), (13.9%), (4.2%), (2.0%). No legend (single series).
+      Legibility verdict: PASS — all text dark on light and clearly readable; no overlap, nothing clipped.
 
     Dark render (plot-dark.png):
-      Background: Warm near-black matching #1A1A17 across figure and axis surface — not pure black, not light.
-      Chrome: Same title, now in light off-white ink and still fully inside the canvas. Axis titles "Device Type" / "Sessions" in the same light ink; tick labels in a lighter soft grey; spines and the 500/1000 grid lines flipped to their light-on-dark equivalents and still subtle but visible. No dark-on-dark anywhere — every piece of chrome is light ink on the near-black surface.
-      Data: Data colors are identical to the light render — all five bars are the same #009E73 brand green, confirming a chrome-only theme flip. Bar strokes flip to the dark page color so the bars stay cleanly separated. Count labels are light ink, percentage labels soft grey, both clearly readable.
-      Legibility verdict: PASS — no dark-on-dark or light-on-light failures; brand green #009E73 remains clearly distinguishable from the #1A1A17 surface, and all text is legible at full size. The same small-type caveat as the light render applies at thumbnail scale.
+      Background: Warm near-black #1A1A17 across figure and axis.
+      Chrome: Same title in light off-white ink; axis titles light ink, tick labels light grey; spines and grid flipped to subtle light-on-dark lines. No dark-on-dark element anywhere.
+      Data: Bars are the identical #009E73 as the light render — a chrome-only flip. Count labels in light ink, percentage labels in light grey, all clearly readable against the dark surface; the brand green stands out well.
+      Legibility verdict: PASS — no dark-on-dark or light-on-light failure.
   criteria_checklist:
     visual_quality:
-      score: 28
+      score: 30
       max: 30
       items:
       - id: VQ-01
         name: Text Legibility
-        score: 6
+        score: 8
         max: 8
-        passed: false
-        comment: All font sizes explicitly set and every element readable at full
-          size in both themes, but tick labels at 13 pt and percentage annotations
-          at 11 pt are undersized for a 3200x1800 canvas — the percentages disappear
-          at the 400 px thumbnail
+        passed: true
+        comment: Title 22, axis titles 18, ticks 16, counts 17, shares 14 — all above
+          the Makie reference sizes and readable in both themes
       - id: VQ-02
         name: No Overlap
         score: 6
         max: 6
         passed: true
-        comment: Count label (offset 6) and percentage label (offset 24) are cleanly
-          separated; no text touches a bar, another label, or the top spine in either
-          render
+        comment: Count and share tiers separated (offset 6 vs 30); no text touches
+          bars, spines or other text
       - id: VQ-03
         name: Element Visibility
         score: 6
         max: 6
         passed: true
-        comment: Five wide, solid bars with page-colored strokes; even the 45-session
-          Wearable bar is clearly visible above the baseline in both themes. Legend
-          correctly omitted for a single series
+        comment: Five wide solid bars; even the 48-session Wearable bar is clearly
+          visible; legend correctly omitted for one series
       - id: VQ-04
         name: Color Accessibility
         score: 2
         max: 2
         passed: true
-        comment: Single-hue chart, high contrast against both surfaces, no red-green
-          reliance, category identity carried by axis labels not color
+        comment: Single hue with high contrast on both surfaces; category identity
+          carried by axis labels
       - id: VQ-05
         name: Layout & Canvas
         score: 4
         max: 4
         passed: true
-        comment: Exact 3200x1800, nothing cut off or overflowing, balanced x/y axis
-          label sizes, ylims! headroom above the tallest bar
+        comment: 3200x1800, plot fills the canvas, balanced axis labels, nothing cut
+          off
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
         max: 2
         passed: true
-        comment: Descriptive 'Device Type' / 'Sessions' axis titles; 'Sessions' is
-          the natural unit for a count of log rows
+        comment: '''Device Type'' and ''Sessions'' — descriptive, the unit of a count
+          of log rows'
       - id: VQ-07
         name: Palette Compliance
         score: 2
         max: 2
         passed: true
-        comment: 'All bars #009E73 (Imprint position 1); backgrounds #FAF8F1 light
-          / #1A1A17 dark; data color identical across themes, only chrome flips'
+        comment: 'All bars #009E73 (Imprint position 1); backgrounds #FAF8F1 / #1A1A17;
+          data color identical across themes'
     design_excellence:
-      score: 11
+      score: 10
       max: 20
       items:
       - id: DE-01
@@ -134,25 +107,22 @@ review:
         score: 5
         max: 8
         passed: false
-        comment: Coherent theme-token system, a two-tier label hierarchy by size and
-          ink, and a descriptive title prefix, but the overall type scale stays conservative
-          and the layout is otherwise a default single-axis figure
+        comment: 'One step beyond the baseline: a two-tier label hierarchy by size
+          and ink (17 INK counts, 14 INK_SOFT parenthesised shares)'
       - id: DE-02
         name: Visual Refinement
-        score: 4
+        score: 3
         max: 6
         passed: false
-        comment: Top/right spines hidden, x-grid off, y-grid at 12% ink, even bar
-          gaps and page-colored strokes; whitespace above the bars is generous to
-          the point of being slightly loose
+        comment: 1.5 px page-colored bar strokes and headroom sized for the two label
+          tiers; otherwise style-guide spines and grid
       - id: DE-03
         name: Data Storytelling
         score: 2
         max: 6
         passed: false
-        comment: Descending sort and percentage-of-total labels give some context,
-          but the chart offers no focal emphasis at all — every label is styled identically
-          and the leading category is distinguished only by being tallest
+        comment: Descending sort and share labels are what the Notes offer; no further
+          hierarchy chosen
     spec_compliance:
       score: 15
       max: 15
@@ -162,36 +132,31 @@ review:
         score: 5
         max: 5
         passed: true
-        comment: Vertical count plot tallied from raw observations. Single categorical
-          variable, one color for all bars, no reference/mean line, band, callout,
-          second grouping variable, stacking, error bars or cumulative line — the
-          basic variant exactly
+        comment: Vertical count plot tallied from raw rows; one color, no reference
+          lines, highlights, callouts or stacking
       - id: SC-02
         name: Required Features
         score: 4
         max: 4
         passed: true
-        comment: 'All four Notes bullets met: sorted descending by frequency, count
-          labels above bars, percentage annotations, consistent width with adequate
-          spacing'
+        comment: Sorted descending (C2), count labels above bars and shares matching
+          each bar (C3), equal width with even gaps, one color (C4)
       - id: SC-03
         name: Data Mapping
         score: 3
         max: 3
         passed: true
-        comment: x = category, y = count, all five categories shown, zero baseline,
-          axis never truncated, marks sit exactly at their tallied values with no
-          jitter, nudge or declutter pass
+        comment: Zero baseline, untruncated count axis with whole-number ticks 0/500/1000,
+          bars at their tallied values
       - id: SC-04
         name: Title & Legend
         score: 3
         max: 3
         passed: true
-        comment: '''Device Type Sessions · count-basic · julia · makie · anyplot.ai''
-          — mandated suffix intact with the permitted descriptive prefix; legend correctly
-          omitted for a single series'
+        comment: Mandated suffix with permitted descriptive prefix; legend N/A for
+          a single series
     data_quality:
-      score: 14
+      score: 15
       max: 15
       items:
       - id: DQ-01
@@ -199,24 +164,22 @@ review:
         score: 6
         max: 6
         passed: true
-        comment: Zero baseline, whole-number ticks, five categories inside the spec's
-          3-20 range, one dominant category and a long tail of rare ones (a permission,
-          not a defect), plus both optional label tiers
+        comment: Five categories within 3-20, dominant head and rare tail, both optional
+          label tiers
       - id: DQ-02
         name: Realistic Context
-        score: 4
+        score: 5
         max: 5
-        passed: false
-        comment: Web-analytics device sessions are plausible and neutral, but every
-          tally is an exact round number (1150/820/340/95/45), which reads as pre-computed
-          input rather than a count of raw log rows
+        passed: true
+        comment: Web-analytics device sessions, neutral and plausible, with unrounded
+          tallies from a seeded draw
       - id: DQ-03
         name: Appropriate Scale
         score: 4
         max: 4
         passed: true
-        comment: 45-1150 sessions over 2450 total is a sensible magnitude for a web-analytics
-          window; the 0/500/1000 ticks are whole numbers
+        comment: 'Checked: counts sum to 2450; shares 46.1/33.8/13.9/4.2/2.0% match
+          counts/2450; tick values whole numbers'
     code_quality:
       score: 10
       max: 10
@@ -226,68 +189,66 @@ review:
         score: 3
         max: 3
         passed: true
-        comment: Flat top-level script, no functions or classes, clearly sectioned
-          into theme / data / plot / save
+        comment: Flat script in theme / columns / data / plot / save zones, no functions
       - id: CQ-02
         name: Reproducibility
         score: 2
         max: 2
         passed: true
-        comment: Random.seed!(42) before shuffle!; tallies are deterministic by construction
-          and the counts are distinct so the descending sort is stable
+        comment: Random.seed!(42) before the draw
       - id: CQ-03
         name: Clean Imports
         score: 2
         max: 2
         passed: true
-        comment: CairoMakie, Colors (colorant) and Random (seed!/shuffle!) are all
-          used; no unused package
+        comment: CairoMakie, Colors (colorant), DataFrames, Random all used
       - id: CQ-04
         name: Code Elegance
         score: 2
         max: 2
         passed: true
-        comment: No dead code, no fake UI, no simulated interactivity; the script
-          is proportionate to what it draws
+        comment: groupby/combine(nrow) for the tally, native bar_labels, one vectorised
+          text! call; no dead code
       - id: CQ-05
         name: Output & API
         score: 1
         max: 1
         passed: true
-        comment: save("plot-$(THEME).png", fig; px_per_unit = 2) — correct themed
-          filename and the canonical CairoMakie API, no bare plot.png and no display(fig)
+        comment: save("plot-$(THEME).png", fig; px_per_unit=2) with Figure(size=...),
+          current API
     library_mastery:
-      score: 4
+      score: 6
       max: 10
       items:
       - id: LM-01
         name: Idiomatic Usage
-        score: 3
+        score: 4
         max: 5
         passed: false
-        comment: Correct Figure/Axis keyword pattern, barplot!, hidespines!, ylims!,
-          custom xticks tuple and colorant literals — but the count labels are hand-rolled
-          with text! although barplot! exposes bar_labels/label_offset/label_size/label_color
-          natively
+        comment: Figure/Axis keyword pattern, hidespines!, ylims!, xticks tuple, and
+          barplot!'s native bar_labels with label_size/label_color/label_offset
       - id: LM-02
         name: Distinctive Features
-        score: 1
+        score: 2
         max: 5
         passed: false
-        comment: Nothing beyond the plain barplot!/text!/Axis combination plus strokewidth/strokecolor
-          bar edges — no Legend, Colorbar, GridLayout, rich-text markup or recipe
-          technique on show
+        comment: barplot!'s built-in bar_labels/label_offset machinery is a Makie-specific
+          recipe feature; nothing further
   verdict: APPROVED
-  model: claude-opus-5
-  criteria_version: qc-0af6a3cb51.aqr-5ae4f38ad1.sg-7006008fc6.lib-d4a232663e
-  rendered_at: '2026-09-27T20:57:19Z'
+  model: claude-opus-5-5
+  criteria_version: qc-933b623afc.aqr-60cf7fd770.sg-461c4c05fa.lib-f40e3d5f80
+  rendered_at: '2026-12-08T23:09:34Z'
 impl_tags:
-  dependencies: []
+  dependencies:
+  - dataframes
   techniques:
   - annotations
   - manual-ticks
   patterns:
   - data-generation
-  dataprep: []
+  - groupby-aggregation
+  dataprep:
+  - normalization
   styling:
   - edge-highlighting
+  - grid-styling
