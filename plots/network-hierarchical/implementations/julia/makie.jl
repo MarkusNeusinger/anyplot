@@ -1,7 +1,7 @@
 # anyplot.ai
 # network-hierarchical: Hierarchical Network Graph with Tree Layout
-# Library: makie 0.21.9 | Julia 1.11.9
-# Quality: pending | Created: 2026-09-02
+# Library: makie 0.24.16 | Julia 1.13.4
+# Quality: 86/100 | Updated: 2026-12-08
 
 using CairoMakie
 using Colors
