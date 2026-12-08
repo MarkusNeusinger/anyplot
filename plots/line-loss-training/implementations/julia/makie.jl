@@ -5,9 +5,8 @@
 
 using CairoMakie
 using Colors
+using DataFrames
 using Random
-
-Random.seed!(42)
 
 # --- Theme tokens -----------------------------------------------------------
 const THEME    = get(ENV, "ANYPLOT_THEME", "light")
@@ -20,32 +19,34 @@ const IMPRINT_PALETTE = [
 ]
 const ANYPLOT_AMBER = colorant"#DDCC77"  # warning / caution — early-stopping marker
 
-# --- Data ---------------------------------------------------------------
-# Synthetic training history: training loss decays smoothly, validation loss
-# decays alongside it until the model starts overfitting past epoch 45.
+# Columns: set these to your table's column names
+const EPOCH      = "Epoch"            # role: epoch
+const TRAIN_LOSS = "Training loss"    # role: train_loss
+const VAL_LOSS   = "Validation loss"  # role: val_loss
+
+# Data: replace this block with your own table, for example df = CSV.read("history.csv", DataFrame)
+Random.seed!(42)  # reproducible synthetic training history
 epochs = collect(1:80)
 n = length(epochs)
-
-train_loss_base = 2.0 .* exp.(-0.065 .* epochs) .+ 0.03
-train_loss = train_loss_base .* (1 .+ 0.04 .* randn(n))
-train_loss = clamp.(train_loss, 0.02, Inf)
-
+train_base = 2.0 .* exp.(-0.065 .* epochs) .+ 0.03
+train_loss = clamp.(train_base .* (1 .+ 0.04 .* randn(n)), 0.02, Inf)
 overfit_start = 45
-val_loss = zeros(n)
-for (i, e) in enumerate(epochs)
-    base = 2.2 * exp(-0.058 * e) + 0.16
-    if e > overfit_start
-        base += 0.0035 * (e - overfit_start)^1.3
-    end
-    val_loss[i] = clamp(base + 0.035 * randn(), 0.05, Inf)
-end
+val_loss = [
+    clamp(
+        2.2 * exp(-0.058 * e) + 0.16 + (e > overfit_start ? 0.0035 * (e - overfit_start)^1.3 : 0.0) + 0.035 * randn(),
+        0.05, Inf,
+    ) for e in epochs
+]
+df = DataFrame(EPOCH => epochs, TRAIN_LOSS => train_loss, VAL_LOSS => val_loss)
 
-best_epoch = epochs[argmin(val_loss)]
-best_val_loss = minimum(val_loss)
+# Plot: reads only df and the constants above
+val_curve = coalesce.(df[!, VAL_LOSS], NaN)
+best_idx = argmin(replace(val_curve, NaN => Inf))
+best_epoch = df[best_idx, EPOCH]
+best_val_loss = val_curve[best_idx]
 
-# --- Plot -----------------------------------------------------------------
 fig = Figure(
-    resolution      = (1600, 900),
+    size            = (1600, 900),
     fontsize        = 14,
     backgroundcolor = PAGE_BG,
 )
@@ -55,7 +56,7 @@ ax = Axis(
     title              = "line-loss-training · julia · makie · anyplot.ai",
     titlesize          = 20,
     titlecolor         = INK,
-    xlabel             = "Epoch",
+    xlabel             = EPOCH,
     ylabel             = "Cross-Entropy Loss (log scale)",
     xlabelsize         = 14,
     ylabelsize         = 14,
@@ -81,8 +82,8 @@ ax = Axis(
 
 vlines!(ax, [best_epoch]; color = ANYPLOT_AMBER, linewidth = 1.5, linestyle = :dash)
 
-lines!(ax, epochs, train_loss; color = IMPRINT_PALETTE[1], linewidth = 3.0, label = "Training loss")
-lines!(ax, epochs, val_loss; color = IMPRINT_PALETTE[2], linewidth = 3.0, label = "Validation loss")
+lines!(ax, df[!, EPOCH], coalesce.(df[!, TRAIN_LOSS], NaN); color = IMPRINT_PALETTE[1], linewidth = 3.0, label = TRAIN_LOSS)
+lines!(ax, df[!, EPOCH], val_curve; color = IMPRINT_PALETTE[2], linewidth = 3.0, label = VAL_LOSS)
 
 scatter!(ax, [best_epoch], [best_val_loss];
     color = ANYPLOT_AMBER, markersize = 18, strokewidth = 1.5, strokecolor = PAGE_BG,
