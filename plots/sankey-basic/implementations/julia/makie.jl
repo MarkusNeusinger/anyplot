@@ -1,7 +1,7 @@
 # anyplot.ai
 # sankey-basic: Basic Sankey Diagram
-# Library: makie 0.21.9 | Julia 1.11.9
-# Quality: pending | Created: 2026-07-25
+# Library: makie 0.24.16 | Julia 1.13.4
+# Quality: 82/100 | Updated: 2026-12-08
 
 using CairoMakie
 using Colors
