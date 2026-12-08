@@ -73,6 +73,7 @@ TYPED_SPEC = """# typed-table: Typed Table Fixture
 - `active` (categorical) - Boolean flag
 - `day` (temporal) - Calendar date
 - `stamp` (temporal) - Timestamp
+- `zoned` (temporal) - Timestamp with a time zone
 
 ## Notes
 
@@ -128,6 +129,7 @@ TYPED_MAKIE_PASSING = (
         using Colors
         using DataFrames
         using Dates
+        using TimeZones
         import PNGFiles
 
         const THEME = get(ENV, "ANYPLOT_THEME", "light")
@@ -143,6 +145,7 @@ TYPED_MAKIE_PASSING = (
         const ACTIVE = "Active"                  # role: active
         const DAY = "Day"                        # role: day
         const STAMP = "Stamp"                    # role: stamp
+        const ZONED = "Zoned"                    # role: zoned
         const NOTE = "ExtraNote"                 # role: extra
 
         # Data: replace this block with your own table
@@ -164,6 +167,7 @@ TYPED_MAKIE_PASSING = (
                     "2024-01-06T00:00:00",
                 ]
             ),
+            ZONED => ZonedDateTime.(DateTime(2024, 1, 1, 9) .+ Hour.(0:5), tz"Europe/Zurich"),
             NOTE => Union{Missing, String}["alpha", missing, "NA", "beta", "gamma", "delta"],
         )
 
@@ -176,6 +180,7 @@ TYPED_MAKIE_PASSING = (
         @assert Base.nonmissingtype(eltype(df[!, ACTIVE])) <: Bool
         @assert Base.nonmissingtype(eltype(df[!, DAY])) <: Date
         @assert Base.nonmissingtype(eltype(df[!, STAMP])) <: DateTime
+        @assert Base.nonmissingtype(eltype(df[!, ZONED])) <: DateTime
         @assert Base.nonmissingtype(eltype(df[!, NOTE])) <: AbstractString
         canvas = fill(PAGE_BG, 1800, 3200)
         PNGFiles.save("plot-$(THEME).png", canvas)
@@ -235,6 +240,22 @@ def _catalogue(
 
 def _result(smoke: SmokeRun, name: str) -> dict[str, object]:
     (found,) = [item for item in smoke.results if item["name"] == name]
+    return found
+
+
+def _processes_naming(path: Path) -> list[int]:
+    """The PIDs whose command line names `path`: a runner the harness failed to kill (a zombie has none)."""
+    needle = str(path).encode()
+    found: list[int] = []
+    for entry in Path("/proc").iterdir():
+        if not entry.name.isdigit():
+            continue
+        try:
+            cmdline = (entry / "cmdline").read_bytes()
+        except OSError:
+            continue
+        if needle in cmdline:
+            found.append(int(entry.name))
     return found
 
 
@@ -743,12 +764,12 @@ class TestProbeTypesAndProtocol:
 
         def _fake_execute_task(
             _self: Runner, theme: str, directory: Path, _script: Path, _timeout: float
-        ) -> jl_smoke._TaskOutcome:
+        ) -> jl_smoke.TaskOutcome:
             nonlocal calls
             calls += 1
             if theme == "light":
                 Image.new("RGB", (3200, 1800), (250, 248, 241)).save(directory / "plot-light.png")
-                return jl_smoke._TaskOutcome(has_result=True, ok=True, error=None, line=None, seconds=0.1, peak_mb=100)
+                return jl_smoke.TaskOutcome(has_result=True, ok=True, error=None, line=None, seconds=0.1, peak_mb=100)
             raise RunnerStartupError("worker crashed restarting for dark")
 
         monkeypatch.setattr(Runner, "execute_task", _fake_execute_task)
@@ -867,7 +888,8 @@ class TestRecordsSkipsAndSelfcheckWithoutJulia:
         record = pair(impl, impl, tmp_path / "pair", themes=themes)
         assert record["status"] == "error" and "nonempty subset" in str(record["new"])
 
-    def test_advisory_missing_nullable_failure_does_not_fail_smoke_run_record(self, tmp_path: Path) -> None:
+    def test_an_advisory_failure_is_listed_apart_from_the_failed_tables(self, tmp_path: Path) -> None:
+        """The record's lists; the status `run` derives from them is pinned in a real execution (case 5 below)."""
         impl = _catalogue(tmp_path, FAST_MAKIE_PASSING)
         smoke = SmokeRun(
             impl,
@@ -908,10 +930,10 @@ class TestRecordsSkipsAndSelfcheckWithoutJulia:
                 },
             ],
         )
-        smoke.status, smoke.why = ("fail", "perturbation_failed") if smoke.failed else ("pass", "-")
-        assert (smoke.status, smoke.why, smoke.exit_code()) == ("pass", "-", 0)
         assert smoke.failed == []
         assert smoke.advisory_failed == ["missing_nullable"]
+        record = smoke.to_dict()
+        assert (record["failed"], record["advisory_failed"]) == ([], ["missing_nullable"])
 
     def test_pair_rejects_non_julia_library_missing_julia_and_missing_project(self, tmp_path: Path) -> None:
         non_jl = pair(tmp_path / "matplotlib.py", tmp_path / "prev.py", tmp_path / "out", themes=LIGHT)
@@ -1093,6 +1115,7 @@ class TestExecutionWithJulia:
                 "active": "Active",
                 "day": "Day",
                 "stamp": "Stamp",
+                "zoned": "Zoned",
             },
             "error": None,
             "line": None,
@@ -1107,6 +1130,11 @@ class TestExecutionWithJulia:
         assert "import CSV, DataFrames, Dates, TimeZones\n" in kept_code
         assert 'CSV.read(\n        "data.csv",' in kept_code
         assert "Date.([" not in kept_code
+        # 09:00 to 14:00 in Zurich in winter is 08:00 to 13:00 UTC: the probe hands a zoned stamp over as UTC, as the
+        # chat's table does, so the local 14:00 of the last row never appears.
+        kept_csv = (kept_scripts[0].parent / "data.csv").read_text(encoding="utf-8")
+        assert all(f"2024-01-01T{hour:02d}:00:00+00:00" in kept_csv for hour in range(8, 14))
+        assert "2024-01-01T14:00:00" not in kept_csv
 
     @needs_julia
     def test_cairomakie_barplot_smoke_run_passes(self, tmp_path: Path) -> None:
@@ -1205,10 +1233,12 @@ class TestExecutionWithJulia:
 
     @needs_julia
     def test_hung_task_is_killed_on_timeout_and_later_tasks_still_run(self, tmp_path: Path) -> None:
+        # A busy loop never yields, so only the kill ends it: a runner the harness left alive would spin on.
         hang_on_single_group = FAST_MAKIE_PASSING.replace(
-            "canvas = fill(", "if length(unique(skipmissing(grps))) == 1\n    sleep(13.0)\nend\ncanvas = fill("
+            "canvas = fill(", "if length(unique(skipmissing(grps))) == 1\n    while true end\nend\ncanvas = fill("
         )
-        smoke = run(_catalogue(tmp_path, hang_on_single_group), themes=LIGHT, timeout=8.0)
+        keep = tmp_path / "keep"
+        smoke = run(_catalogue(tmp_path, hang_on_single_group), themes=LIGHT, timeout=8.0, keep=keep)
         assert (smoke.status, smoke.why, smoke.exit_code()) == ("fail", "perturbation_failed", 1)
         assert smoke.failed == ["single_group"]
         single = _result(smoke, "single_group")
@@ -1217,6 +1247,7 @@ class TestExecutionWithJulia:
         for later in ("fewer_rows", "more_rows", "scaled"):
             assert _result(smoke, later)["status"] == "pass"
             assert _result(smoke, later)["canvas"] == {"light": "3200x1800"}
+        assert _processes_naming(keep.resolve()) == []
 
     @needs_julia
     def test_dead_runner_is_charged_to_running_task_never_passes_and_later_tasks_still_run(
@@ -1224,11 +1255,22 @@ class TestExecutionWithJulia:
     ) -> None:
         # Write a valid PNG before calling exit(1), so a harness that ignored the missing result line
         # and checked only the PNG on disk would falsely mark `single_group` as passed.
-        exit_after_png = FAST_MAKIE_PASSING + "\nif length(unique(skipmissing(grps))) == 1\n    exit(1)\nend\n"
+        # The exit must not be reported as stderr noise: neither as the `ERROR:` line earlier renders left in the
+        # runner's shared stderr, nor as the plain warning the exiting render printed itself.
+        exit_after_png = (
+            FAST_MAKIE_PASSING
+            + "\nif length(unique(skipmissing(grps))) == 1\n"
+            + '    println(stderr, "Warning: a note before the exit")\n'
+            + "    exit(1)\nend\n"
+            + 'println(stderr, "ERROR: a message an earlier render left")\n'
+        )
         smoke = run(_catalogue(tmp_path, exit_after_png), themes=LIGHT)
         assert (smoke.status, smoke.why, smoke.exit_code()) == ("fail", "perturbation_failed", 1)
         assert smoke.failed == ["single_group"]
-        assert _result(smoke, "single_group")["status"] == "fail"
+        single = _result(smoke, "single_group")
+        assert single["status"] == "fail"
+        # The message names the exit, not a warning an earlier render left in the runner's stderr.
+        assert "runner exited with code 1 without a result line" in str(single["error"])
         for later in ("fewer_rows", "more_rows", "scaled"):
             assert _result(smoke, later)["status"] == "pass"
             assert _result(smoke, later)["canvas"] == {"light": "3200x1800"}
@@ -1368,6 +1410,18 @@ class TestExecutionWithJulia:
         assert smoke_adv.failed == []
         assert smoke_adv.advisory_failed == ["missing_nullable"]
         assert "no missing categories allowed" in str(_result(smoke_adv, "missing_nullable")["error"])
+
+    @needs_julia
+    def test_an_error_inside_a_helper_points_at_the_helper_not_its_call(self, tmp_path: Path) -> None:
+        """The runner reports the innermost frame in the file: the line that raised, which the repair loop needs."""
+        helper_fail = FAST_MAKIE_PASSING + '\nfunction check_rows(n)\n    error("helper says no")\nend\ncheck_rows(1)\n'
+        lines = helper_fail.splitlines()
+        raising = next(number for number, text in enumerate(lines, start=1) if 'error("helper says no")' in text)
+        calling = next(number for number, text in enumerate(lines, start=1) if text == "check_rows(1)")
+        smoke = run(_catalogue(tmp_path, helper_fail), themes=LIGHT)
+        renamed = _result(smoke, "renamed")
+        assert renamed["status"] == "fail" and "helper says no" in str(renamed["error"])
+        assert renamed["line"] == raising != calling
 
     @needs_julia
     @pytest.mark.parametrize(

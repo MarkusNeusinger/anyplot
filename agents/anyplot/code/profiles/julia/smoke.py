@@ -19,7 +19,10 @@ Because a fresh Julia process takes several seconds to load `CairoMakie`, `DataF
   constant through `perturbation.renames`, and evaluates each task in a fresh `Module()`
   inside `cd(dir)` after `Makie.set_theme!()`. A hung or dead runner is killed by process
   group, charged to the running task, and replaced by a fresh runner for the remaining
-  tasks. Exit 0 on pass or skipped, 1 on fail, 2 on `runner_error`.
+  tasks. Exit 0 on pass or skipped, 1 on fail, 2 on `runner_error`. A known limit of the
+  shared process: background work a task leaves running (`@async`, a `Timer`) is charged
+  to whichever later task it hangs or kills, where a fresh process per execution (Python,
+  R) would charge the task that started it; no catalogue file starts such work.
 * `pair --new NEW --prev PREV --out-dir DIR`: renders each Julia source unchanged in its
   own runner process (so the two sources never share Julia or Makie state) and compares the
   raw PNGs per theme with `core.render_identity`. Exit 0 identical, 1 different, 2 error.
@@ -257,6 +260,10 @@ function _main()
             err_msg, err_line = _extract_error(err, bt, target, target_real)
         end
         elapsed = (time_ns() - t0) / 1e9
+        # This task's output reaches the generation's files before its result line: a dead runner's message is read
+        # from what its own task wrote after that point, never from an earlier task's buffered lines.
+        flush(stdout)
+        flush(stderr)
         err_json = err_msg === nothing ? "null" : _json_escape(err_msg)
         line_json = err_line === nothing ? "null" : string(err_line)
         sec_json = string(round(elapsed; digits = 4))
@@ -716,8 +723,17 @@ class RunnerStartupError(Exception):
     """Raised when the Julia runner process itself cannot start and reach `ready`."""
 
 
+def _read_from(path: Path | None, offset: int) -> str:
+    """The text a runner's stderr file gained after `offset` bytes: what one task wrote, not the whole generation."""
+    if path is None or not path.is_file():
+        return ""
+    with path.open("rb") as handle:
+        handle.seek(offset)
+        return handle.read().decode("utf-8", errors="replace")
+
+
 @dataclass
-class _TaskOutcome:
+class TaskOutcome:
     """What the runner produced for one evaluated script."""
 
     has_result: bool
@@ -876,7 +892,7 @@ class Runner:
                 raise RunnerStartupError(f"Julia runner timed out starting after {limit:g} s")
             time.sleep(min(RESULT_POLL_SECONDS, max(0.0, deadline - time.monotonic())))
 
-    def execute_task(self, theme: str, directory: Path, script: Path, timeout: float) -> _TaskOutcome:
+    def execute_task(self, theme: str, directory: Path, script: Path, timeout: float) -> TaskOutcome:
         """Send one script evaluation to the runner and wait up to `timeout` seconds for its result line."""
         self._next_id += 1
         task_id = self._next_id
@@ -886,9 +902,16 @@ class Runner:
 
         wrote = False
         last_stderr = ""
+        stderr_offset = 0
         for _ in range(2):
             self._ensure_started(timeout)
             assert self._process is not None and self._process.stdin is not None
+            # The stderr file belongs to the whole runner generation; a dead runner's message must come from what
+            # this task wrote, not from an earlier task's warning or start-up noise.
+            stderr_path_now = self._stderr_path
+            stderr_offset = (
+                stderr_path_now.stat().st_size if stderr_path_now is not None and stderr_path_now.is_file() else 0
+            )
             try:
                 self._process.stdin.write(request)
                 self._process.stdin.flush()
@@ -906,7 +929,7 @@ class Runner:
                     break
         if not wrote:
             err_msg, err_line = julia_error(last_stderr, script)
-            return _TaskOutcome(
+            return TaskOutcome(
                 has_result=False,
                 ok=False,
                 error=err_msg or "runner closed stdin before accepting the task",
@@ -937,7 +960,7 @@ class Runner:
                     peak = used if peak is None else max(peak, used)
                     if self._memory_limit_mb and used > self._memory_limit_mb:
                         self.stop()
-                        return _TaskOutcome(
+                        return TaskOutcome(
                             has_result=False,
                             ok=False,
                             error=f"used more than {self._memory_limit_mb:,} MB of memory ({peak:,} MB measured)",
@@ -948,7 +971,7 @@ class Runner:
                 ok = bool(payload.get("ok"))
                 raw_err = payload.get("error")
                 raw_line_no = payload.get("line")
-                return _TaskOutcome(
+                return TaskOutcome(
                     has_result=True,
                     ok=ok,
                     error=_clip_error(str(raw_err)) if raw_err is not None else None,
@@ -965,7 +988,7 @@ class Runner:
                     peak = used if peak is None else max(peak, used)
                     if self._memory_limit_mb and used > self._memory_limit_mb:
                         self.stop()
-                        return _TaskOutcome(
+                        return TaskOutcome(
                             has_result=False,
                             ok=False,
                             error=f"used more than {self._memory_limit_mb:,} MB of memory ({peak:,} MB measured)",
@@ -986,7 +1009,7 @@ class Runner:
                         raw_err = payload.get("error")
                         raw_line_no = payload.get("line")
                         self.stop()
-                        return _TaskOutcome(
+                        return TaskOutcome(
                             has_result=True,
                             ok=ok,
                             error=_clip_error(str(raw_err)) if raw_err is not None else None,
@@ -994,14 +1017,13 @@ class Runner:
                             seconds=time.monotonic() - started,
                             peak_mb=peak,
                         )
-                stderr = (
-                    stderr_path.read_text(encoding="utf-8", errors="replace")
-                    if stderr_path is not None and stderr_path.is_file()
-                    else ""
-                )
+                stderr = _read_from(stderr_path, stderr_offset)
                 self.stop()
                 err_msg, err_line = julia_error(stderr, script)
-                return _TaskOutcome(
+                if "ERROR:" not in stderr:
+                    # No Julia error header: an exit(), a kill or a crash. Its last line would be some warning.
+                    err_msg = None
+                return TaskOutcome(
                     has_result=False,
                     ok=False,
                     error=err_msg or f"runner exited with code {returncode} without a result line",
@@ -1013,7 +1035,7 @@ class Runner:
             now = time.monotonic()
             if now >= deadline:
                 self.stop()
-                return _TaskOutcome(
+                return TaskOutcome(
                     has_result=False,
                     ok=False,
                     error=f"timed out after {timeout:g} s",

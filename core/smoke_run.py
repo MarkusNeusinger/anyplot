@@ -294,9 +294,6 @@ def kill_group(pid: int) -> None:
             pass
 
 
-_kill_group = kill_group
-
-
 def session_memory_mb(session: int, proc: Path = _PROC) -> int | None:
     """The proportional set size of every process in `session`, in MiB, or None where `/proc` cannot tell.
 
@@ -351,12 +348,12 @@ def execute(
                     if memory_limit_mb and used > memory_limit_mb:
                         stopped_at = memory_limit_mb
                 if stopped_at is not None or time.monotonic() >= deadline:
-                    _kill_group(process.pid)
+                    kill_group(process.pid)
                     process.wait()
                     returncode = None
                     break
         finally:
-            _kill_group(process.pid)
+            kill_group(process.pid)
     stderr = (cwd / STDERR_FILE).read_text(encoding="utf-8", errors="replace")
     return Execution(returncode, stderr, time.monotonic() - start, peak, stopped_at)
 
