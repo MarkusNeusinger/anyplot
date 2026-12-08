@@ -2,9 +2,9 @@ library: makie
 language: julia
 specification_id: line-3d-trajectory
 created: '2026-09-10T00:17:28Z'
-updated: '2026-12-08T21:17:42Z'
+updated: '2026-12-08T21:28:35Z'
 generated_by: claude-sonnet
-workflow_run: 48160914279
+workflow_run: 48163778870
 issue: 3182
 language_version: 1.13.4
 library_version: 0.24.16
@@ -12,47 +12,50 @@ preview_url_light: https://storage.googleapis.com/anyplot-images/plots/line-3d-t
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/line-3d-trajectory/julia/makie/plot-dark.png
 preview_html_light: null
 preview_html_dark: null
-quality_score: 88
+quality_score: 85
 review:
   strengths:
   - Uses the imprint_seq marks ramp with the theme's own stops (green→deep blue→violet
     on light, olive→green→pale blue on dark), explained by a horizontal colorbar labelled
     Time
-  - 'Butterfly-effect story: two Lorenz runs 0.001 apart, with only the diverged tail
-    of the perturbed run drawn as a dashed #C475FD line plus a fork marker, so the
-    fork is the focal point'
-  - Descriptive axis titles name the physical meaning of each Lorenz variable (convection
-    rate, horizontal and vertical temperature differences)
-  - 'Compact, centred layout: colorbar and legend stacked under the Axis3 cube with
-    tightened row gaps'
+  - 'Butterfly-effect scenario: two RK4-integrated Lorenz runs 0.001 apart, with only
+    the diverged tail of the perturbed run drawn as a dashed #C475FD line in its own
+    legend entry'
+  - Descriptive axis titles name the physical meaning of each Lorenz variable
+  - Square canvas lets the aspect=:data Axis3 cube fill the figure, with colorbar
+    and legend stacked compactly beneath it
   - 'Fully theme-adaptive Axis3 chrome (panels, spines, grid, ticks) on the #FAF8F1
     / #1A1A17 tokens'
-  - Deterministic RK4 integration of the classic σ=10, ρ=28, β=8/3 system, held in
-    a DataFrame keyed by column constants
   weaknesses:
-  - 'VQ-05 (both): the aspect=:data Axis3 cube spans only about x=600–1330 of 2000
-    px, the middle ~37% of the landscape canvas, leaving ~30% empty on each side →
-    let the 3D box use more of the width (about +40% width), for example the square
-    1200×1200 canvas or a less constraining aspect. Likely cause: aspect = :data on
-    a 1600×900 figure with the box height-limited.'
+  - 'SC-02 (both): the fast outer loops of both wings (top of the right wing near
+    z=40, outer left-wing loops) show visible straight segments and kinks instead
+    of a smooth curve, missing C1 → a smooth curve; integrate with a smaller step
+    (dt about 0.005, about 3× the points) or a longer run of rows. Likely cause: dt
+    = 0.014 with n_steps = 2000, so each segment spans up to ~3 units at peak speed.'
+  - 'SC-04 (both): the green start dot and the lavender fork dot have no key or direct
+    label, so a reader cannot tell what they mark → give each a legend entry ("Start",
+    "Fork, separation > 2"). Likely cause: the two scatter! calls are not passed to
+    Legend.'
+  - 'Suggestion: the perturbed run''s dashed tail mostly retraces strands of the main
+    run, so the divergence is hard to see; a later fork threshold or a longer run
+    would show the paths separating.'
   - 'Suggestion: the dark ramp starts at olive #6F7E20 while the start marker is brand
-    green, so the marker and the first segment differ slightly in hue; a start marker
-    coloured from the ramp''s low end would tie them together.'
+    green; colouring the start marker from the ramp''s low end would tie them together.'
   image_description: |-
     Light render (plot-light.png):
-      Background: warm off-white #FAF8F1 across canvas and Axis3 panels.
-      Chrome: bold dark title 'line-3d-trajectory · julia · makie · anyplot.ai' centred at top; axis titles 'X (convection rate)', 'Y (horizontal temperature difference)', 'Z (vertical temperature deviation)' in dark ink, tick labels in soft ink, all readable; subtle grid; horizontal colorbar 'Time' (0, 10, 20) under the cube; one-line legend for the dashed diverged path below it.
-      Data: Lorenz butterfly as one continuous line on the imprint_seq light marks ramp, #009E73 at t=0 through deep blue #024582 to dark violet; green #009E73 start dot; dashed #C475FD diverged tail with a lavender fork dot.
+      Background: warm off-white #FAF8F1 on canvas and Axis3 panels, square 2400x2400.
+      Chrome: bold dark title 'line-3d-trajectory · julia · makie · anyplot.ai' centred at top; axis titles 'X (convection rate)', 'Y (horizontal temperature difference)', 'Z (vertical temperature deviation)' in dark ink, soft-ink tick labels, subtle grid; horizontal 'Time' colorbar (0, 10, 20) and a one-line legend for the dashed diverged path under the cube. All readable.
+      Data: Lorenz butterfly as one continuous line on the imprint_seq light marks ramp (#009E73 at t=0 → deep blue → dark violet); dense inner spiral of the left wing; #009E73 start dot; dashed #C475FD diverged tail with a lavender fork dot. Fast outer loops show visible polygon corners.
       Legibility verdict: PASS
 
     Dark render (plot-dark.png):
       Background: warm near-black #1A1A17.
       Chrome: title, axis titles, ticks, colorbar and legend text in light ink, all readable; no dark-on-dark text; grid subtle.
-      Data: the time ramp uses the dark marks stops (olive #6F7E20 → #009E73 → pale blue #CDD9FF), as continuous ramps should flip; categorical colours (#009E73 start dot, #C475FD dashed tail and fork dot) identical to the light render.
+      Data: the time ramp uses the dark marks stops (olive #6F7E20 → #009E73 → pale blue #CDD9FF); categorical colours (#009E73 start dot, #C475FD dashed tail and fork dot) identical to the light render.
       Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
-      score: 29
+      score: 30
       max: 30
       items:
       - id: VQ-01
@@ -60,36 +63,36 @@ review:
         score: 8
         max: 8
         passed: true
-        comment: All sizes set explicitly (title 22, labels 15, ticks 13 at px_per_unit
-          2); every text element reads clearly in both themes
+        comment: Sizes set explicitly (title 22, labels 15, ticks 13 at px_per_unit
+          2); all text reads clearly in both themes
       - id: VQ-02
         name: No Overlap
         score: 6
         max: 6
         passed: true
-        comment: No text collisions; line self-crossings and the dense inner spiral
-          are permitted by the spec (C6)
+        comment: No text collisions; crossing strands and the tightly wound inner
+          spiral are permitted by the spec (C6)
       - id: VQ-03
         name: Element Visibility
         score: 6
         max: 6
         passed: true
-        comment: 2000 points drawn as a 2.5 px continuous line; start and fork markers
-          prominent; legend dash sample visible in both themes
+        comment: 2.5 px continuous line for 2000 points, prominent start and fork
+          markers, dash sample in the legend visible in both themes
       - id: VQ-04
         name: Color Accessibility
         score: 2
         max: 2
         passed: true
-        comment: Sequential green-blue ramp vs lavender dashed line, separated by
-          hue, lightness and dash style; no red-green signal
+        comment: Sequential ramp vs lavender dashed line, separated by hue, lightness
+          and dash; no red-green signal
       - id: VQ-05
         name: Layout & Canvas
-        score: 3
+        score: 4
         max: 4
         passed: true
-        comment: Plot, colorbar and legend stacked and centred, but the aspect=:data
-          cube fills only the middle ~37% of the landscape width (defect line)
+        comment: Square canvas; the aspect=:data cube, colorbar and legend fill the
+          canvas well
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
@@ -105,34 +108,33 @@ review:
         comment: 'imprint_seq marks stops per theme (light #009E73→#024582→#351E45,
           dark #6F7E20→#009E73→#CDD9FF); second series #C475FD; correct page tokens'
     design_excellence:
-      score: 13
+      score: 11
       max: 20
       items:
       - id: DE-01
         name: Aesthetic Sophistication
         score: 5
         max: 8
-        passed: true
-        comment: 'Beyond baseline: compact horizontal colorbar at 35% width stacked
-          with a one-line legend under the cube, consistent 22/15/13 type hierarchy,
-          mild perspectiveness'
+        passed: false
+        comment: 'Beyond baseline: compact 35%-width horizontal colorbar stacked over
+          a one-line legend, consistent 22/15/13 type hierarchy, tuned perspectiveness'
       - id: DE-02
         name: Visual Refinement
         score: 3
         max: 6
-        passed: true
-        comment: Tightened row gaps (rowgap! 4) give a centred, balanced vertical
-          stack; whitespace is chosen rather than default
+        passed: false
+        comment: Tightened row gaps (rowgap! 4) give a deliberate centred stack under
+          the cube
       - id: DE-03
         name: Data Storytelling
-        score: 5
+        score: 3
         max: 6
-        passed: true
+        passed: false
         comment: 'Chosen focal point: only the diverged tail of the perturbed run
-          is drawn, with a fork marker and a start marker, so the butterfly-effect
-          fork reads at once'
+          is drawn, with fork and start markers; the dashed tail largely retraces
+          strands of the main run, so the divergence itself reads weakly'
     spec_compliance:
-      score: 15
+      score: 13
       max: 15
       items:
       - id: SC-01
@@ -143,12 +145,12 @@ review:
         comment: Correct 3D connected-line trajectory
       - id: SC-02
         name: Required Features
-        score: 4
+        score: 3
         max: 4
-        passed: true
-        comment: Smooth sequential line (C1), three labelled axes at an oblique view
-          (C2), time gradient with named colorbar (C3), second trajectory in its own
-          colour named in a legend (C4); strands traceable (C5)
+        passed: false
+        comment: C2 oblique labelled axes, C3 time gradient with named colorbar, C4
+          second run in its own colour; C1 missed on the fast outer loops, which show
+          visible polygon corners (defect line)
       - id: SC-03
         name: Data Mapping
         score: 3
@@ -158,10 +160,11 @@ review:
           in sequence order
       - id: SC-04
         name: Title & Legend
-        score: 3
+        score: 2
         max: 3
-        passed: true
-        comment: Title in the mandated format; legend and colorbar name both encodings
+        passed: false
+        comment: Title in the mandated format; the green start dot and lavender fork
+          dot have no key (defect line)
     data_quality:
       score: 15
       max: 15
@@ -171,8 +174,7 @@ review:
         score: 6
         max: 6
         passed: true
-        comment: Both attractor wings, time progression and a multi-trajectory comparison
-          shown
+        comment: Both attractor wings, time progression and a two-trajectory comparison
       - id: DQ-02
         name: Realistic Context
         score: 5
@@ -184,8 +186,8 @@ review:
         score: 4
         max: 4
         passed: true
-        comment: Classic σ=10, ρ=28, β=8/3; z range 0–~48 and x/y ±20 match the known
-          attractor (no Check values in spec)
+        comment: Classic σ=10, ρ=28, β=8/3; z 0–~48 and x/y ±20 match the known attractor
+          (no Check values in the spec)
     code_quality:
       score: 10
       max: 10
@@ -229,30 +231,32 @@ review:
         name: Idiomatic Usage
         score: 4
         max: 5
-        passed: true
-        comment: Axis3 with per-axis theming, lines! with a numeric color vector +
-          colormap, Legend built from the plot handle, Colorbar in the GridLayout
+        passed: false
+        comment: Axis3 with per-axis theming, lines! with a numeric colour vector
+          + colormap, Legend built from the plot handle, Colorbar placed in the GridLayout
       - id: LM-02
         name: Distinctive Features
         score: 2
         max: 5
         passed: false
-        comment: Axis3 elevation/azimuth/perspectiveness and GridLayout rowgap!/Relative
-          sizing are Makie-specific
+        comment: Axis3 elevation/azimuth/perspectiveness and aspect=:data camera control,
+          GridLayout rowgap!/Relative sizing
   verdict: APPROVED
   model: claude-opus-5-5
   criteria_version: qc-933b623afc.aqr-60cf7fd770.sg-461c4c05fa.lib-f40e3d5f80
-  rendered_at: '2026-12-08T21:14:22Z'
+  rendered_at: '2026-12-08T21:25:24Z'
 impl_tags:
   dependencies: []
   techniques:
-  - 3d-projection
   - colorbar
-  - layer-composition
+  - 3d-projection
   - custom-legend
   patterns:
   - data-generation
-  dataprep: []
+  - explicit-figure
+  dataprep:
+  - time-series
   styling:
+  - publication-ready
   - custom-colormap
   - grid-styling

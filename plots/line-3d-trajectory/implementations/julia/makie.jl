@@ -1,7 +1,7 @@
 # anyplot.ai
 # line-3d-trajectory: 3D Line Plot for Trajectory Visualization
 # Library: makie 0.24.16 | Julia 1.13.4
-# Quality: 88/100 | Updated: 2026-12-08
+# Quality: 85/100 | Updated: 2026-12-08
 
 using CairoMakie
 using Colors
@@ -78,7 +78,7 @@ perturbation = df[1, X_PERT] - df[1, X]
 tail = fork_idx:n_rows
 
 fig = Figure(
-    size            = (1600, 900),
+    size            = (1200, 1200),
     fontsize        = 14,
     backgroundcolor = PAGE_BG,
 )
