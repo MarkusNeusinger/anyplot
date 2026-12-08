@@ -5,9 +5,8 @@
 
 using CairoMakie
 using Colors
+using DataFrames
 using Random
-
-Random.seed!(42)
 
 # Theme tokens
 const THEME       = get(ENV, "ANYPLOT_THEME", "light")
@@ -30,18 +29,25 @@ const IMPRINT_PALETTE = [
 # Theme-adaptive band alpha: higher in dark mode for contrast
 const BAND_ALPHA = THEME == "light" ? 0.25f0 : 0.35f0
 
-# Data — 60-day temperature forecast with widening 95% confidence interval
-n = 60
-days = Float64.(1:n)
+# Columns: set these to your table's column names
+const DAY    = "Forecast Day"          # role: x
+const LOWER  = "Lower 95% bound (°C)"  # role: y_lower
+const UPPER  = "Upper 95% bound (°C)"  # role: y_upper
+const CENTER = "Temperature (°C)"      # role: y_center
 
-y_center = 14.0 .+ 0.06 .* days .+ 3.0 .* sin.(2π .* days ./ 30)
+# Data: replace this block with your own table, for example df = CSV.read("forecast.csv", DataFrame)
+Random.seed!(42)
+days = Float64.(1:60)
+center = 14.0 .+ 0.06 .* days .+ 3.0 .* sin.(2π .* days ./ 30)
 sigma = 0.5 .+ 0.05 .* days
-y_lower = y_center .- 1.96 .* sigma
-y_upper = y_center .+ 1.96 .* sigma
+df = DataFrame(
+    DAY => days,
+    LOWER => center .- 1.96 .* sigma,
+    UPPER => center .+ 1.96 .* sigma,
+    CENTER => center,
+)
 
-hist_mean = 15.0
-
-# Plot
+# Plot: reads only df and the constants above
 fig = Figure(
     size            = (1600, 900),
     fontsize        = 14,
@@ -54,8 +60,8 @@ ax = Axis(
     titlesize          = 20,
     titlecolor         = INK,
     titlefont          = :bold,
-    xlabel             = "Forecast Day",
-    ylabel             = "Temperature (°C)",
+    xlabel             = DAY,
+    ylabel             = CENTER,
     xlabelsize         = 14,
     ylabelsize         = 14,
     xticklabelsize     = 12,
@@ -77,39 +83,22 @@ ax = Axis(
     yminorgridvisible  = false,
 )
 
-# Historical mean reference — hlines! is idiomatic Makie for horizontal reference
-hlines!(ax, [hist_mean];
-    color     = (IMPRINT_PALETTE[3], 0.65),
-    linewidth = 1.5,
-    linestyle = :dash)
-
 # 95% confidence interval band (semi-transparent Imprint brand green)
-band!(ax, days, y_lower, y_upper;
+x = Float64.(coalesce.(df[!, DAY], NaN))
+band!(ax, x, Float64.(coalesce.(df[!, LOWER], NaN)), Float64.(coalesce.(df[!, UPPER], NaN));
     color = (IMPRINT_PALETTE[1], BAND_ALPHA))
 
 # Central forecast line
-lines!(ax, days, y_center;
+lines!(ax, x, Float64.(coalesce.(df[!, CENTER], NaN));
     color     = IMPRINT_PALETTE[1],
     linewidth = 2.5)
-
-# Makie bracket! annotation: shows CI width at forecast horizon (day 60)
-bracket_x = Float64(n + 3)
-ci_label = "±$(round(1.96 * sigma[end], digits=1))°C"
-bracket!(ax, bracket_x, y_lower[end], bracket_x, y_upper[end];
-    text      = ci_label,
-    color     = INK_SOFT,
-    textcolor = INK_SOFT,
-    fontsize  = 11)
-
-xlims!(ax, 0, n + 16)
 
 # Legend
 axislegend(ax,
     [PolyElement(color = (IMPRINT_PALETTE[1], BAND_ALPHA), strokewidth = 0),
-     LineElement(color = IMPRINT_PALETTE[1], linewidth = 2.5),
-     LineElement(color = (IMPRINT_PALETTE[3], 0.65), linewidth = 1.5, linestyle = :dash)],
-    ["95% CI", "Forecast mean", "Historical mean ($(Int(hist_mean))°C)"],
-    position         = :lt,
+     LineElement(color = IMPRINT_PALETTE[1], linewidth = 2.5)],
+    ["95% CI", "Forecast mean"],
+    position         = :rb,
     backgroundcolor  = ELEVATED_BG,
     framecolor       = INK_SOFT,
     labelcolor       = INK_SOFT,
