@@ -8,8 +8,7 @@ using Colors
 using Random
 using Statistics
 using LinearAlgebra
-
-Random.seed!(42)
+using DataFrames
 
 # Theme tokens — Imprint palette data colors are theme-independent; chrome flips
 const THEME       = get(ENV, "ANYPLOT_THEME", "light")
@@ -31,7 +30,16 @@ const IMPRINT_PALETTE = [
 ]
 const ANYPLOT_AMBER = colorant"#DDCC77"
 
-# Data — synthetic metabolomics dataset: 18 spectral features, 5 true latent factors
+# Constants
+const THRESHOLDS = [90.0, 95.0]  # variance shares (%) that guide how many components to keep
+
+# Columns: set these to your table's column names
+const COMPONENT = "Number of Components"      # role: n_components
+const VARIANCE  = "Explained variance ratio"  # role: explained_variance_ratio
+
+# Data: replace this block with your own table, for example df = CSV.read("pca.csv", DataFrame)
+# Synthetic metabolomics dataset: 18 spectral features, 5 true latent factors
+Random.seed!(42)
 n_samples  = 200
 n_features = 18
 
@@ -42,22 +50,27 @@ X = latent * loadings .+ 0.4 .* randn(n_samples, n_features)
 # PCA via eigendecomposition of the sample covariance matrix
 X_c = X .- mean(X, dims=1)
 C   = (X_c' * X_c) ./ (n_samples - 1)
-eig_result = eigen(Symmetric(C))
-eigenvalues = reverse(max.(eig_result.values, 0.0))
+eigenvalues = reverse(max.(eigen(Symmetric(C)).values, 0.0))
 
-evr            = eigenvalues ./ sum(eigenvalues)
-cumulative_pct = cumsum(evr) .* 100
-individual_pct = evr .* 100
-n_comp         = length(eigenvalues)
-components     = collect(1:n_comp)
+df = DataFrame(
+    COMPONENT => collect(1:length(eigenvalues)),
+    VARIANCE  => eigenvalues ./ sum(eigenvalues),
+)
+
+# Plot: reads only df and the constants above
+components     = df[!, COMPONENT]
+n_comp         = length(components)
+individual_pct = coalesce.(df[!, VARIANCE], NaN) .* 100  # a missing value draws as a gap
+cumulative_pct = cumsum(individual_pct)
+cumulative_end = maximum(filter(!isnan, cumulative_pct))
+y_top          = 1.08 * cumulative_end
 
 # Elbow: component furthest from the diagonal connecting first and last point
-x_n = (components .- 1.0) ./ (n_comp - 1.0)
-y_n = (cumulative_pct .- cumulative_pct[1]) ./ (cumulative_pct[end] - cumulative_pct[1])
-elbow_idx = argmax(abs.(y_n .- x_n))
+x_n = (components .- components[1]) ./ (components[end] - components[1])
+y_n = (cumulative_pct .- cumulative_pct[1]) ./ (cumulative_end - cumulative_pct[1])
+elbow_idx = argmax(replace(abs.(y_n .- x_n), NaN => -Inf))
 
-idx_90 = something(findfirst(>=(90.0), cumulative_pct), n_comp)
-idx_95 = something(findfirst(>=(95.0), cumulative_pct), n_comp)
+threshold_idx = [something(findfirst(>=(t), cumulative_pct), n_comp) for t in THRESHOLDS]
 
 title_str = "line-pca-variance-cumulative · julia · makie · anyplot.ai"
 
@@ -94,7 +107,7 @@ ax1 = Axis(
     yminorgridvisible  = false,
     xminorgridvisible  = false,
     yticks             = 0:20:100,
-    limits             = (0.5, n_comp + 0.5, 0.0, 108.0),
+    limits             = (components[1] - 0.5, components[end] + 0.5, 0.0, y_top),
 )
 
 lines!(ax1, components, cumulative_pct;
@@ -102,28 +115,28 @@ lines!(ax1, components, cumulative_pct;
 scatter!(ax1, components, cumulative_pct;
     color = IMPRINT_PALETTE[1], markersize = 9, strokewidth = 0)
 
-hlines!(ax1, [90.0, 95.0];
+hlines!(ax1, THRESHOLDS;
     color = ANYPLOT_AMBER, linewidth = 1.5, linestyle = :dash)
-vlines!(ax1, Float64.([idx_90, idx_95]);
+vlines!(ax1, Float64.(components[threshold_idx]);
     color = ANYPLOT_AMBER, linewidth = 1.0, linestyle = :dot)
 
-hspan!(ax1, 90.0, 95.0; color = RGBAf(ANYPLOT_AMBER.r, ANYPLOT_AMBER.g, ANYPLOT_AMBER.b, 0.10))
+hspan!(ax1, minimum(THRESHOLDS), maximum(THRESHOLDS); color = RGBAf(ANYPLOT_AMBER.r, ANYPLOT_AMBER.g, ANYPLOT_AMBER.b, 0.10))
 
-text!(ax1, Float64(n_comp) - 0.3, 91.5;
-    text = "90%", color = INK_SOFT, fontsize = 15, align = (:right, :bottom))
-text!(ax1, Float64(n_comp) - 0.3, 96.5;
-    text = "95%", color = INK_SOFT, fontsize = 15, align = (:right, :bottom))
+for t in THRESHOLDS
+    text!(ax1, Float64(components[end]) - 0.3, t + 1.5;
+        text = "$(round(Int, t))%", color = INK_SOFT, fontsize = 15, align = (:right, :bottom))
+end
 
-scatter!(ax1, [Float64(elbow_idx)], [cumulative_pct[elbow_idx]];
+scatter!(ax1, [Float64(components[elbow_idx])], [cumulative_pct[elbow_idx]];
     color = IMPRINT_PALETTE[3], markersize = 14, strokewidth = 0)
-text!(ax1, Float64(elbow_idx) + 0.3, cumulative_pct[elbow_idx] - 3.0;
-    text = "PC$(elbow_idx) (elbow)", color = INK, fontsize = 15,
+text!(ax1, Float64(components[elbow_idx]) + 0.3, cumulative_pct[elbow_idx] - 3.0;
+    text = "PC$(components[elbow_idx]) (elbow)", color = INK, fontsize = 15,
     align = (:left, :top))
 
 # Bottom panel — individual explained variance bars
 ax2 = Axis(
     fig[2, 1];
-    xlabel             = "Number of Components",
+    xlabel             = COMPONENT,
     ylabel             = "Individual (%)",
     xlabelsize         = 14,
     ylabelsize         = 14,
@@ -144,14 +157,14 @@ ax2 = Axis(
     ygridcolor         = ink_grid,
     yminorgridvisible  = false,
     xminorgridvisible  = false,
-    xticks             = 1:3:n_comp,
-    limits             = (0.5, n_comp + 0.5, 0.0, nothing),
+    xticks             = components[1]:3:components[end],
+    limits             = (components[1] - 0.5, components[end] + 0.5, 0.0, nothing),
 )
 
 barplot!(ax2, components, individual_pct;
     color = IMPRINT_PALETTE[1], strokewidth = 0)
 
-vlines!(ax2, [Float64(elbow_idx)];
+vlines!(ax2, [Float64(components[elbow_idx])];
     color = IMPRINT_PALETTE[3], linewidth = 1.5, linestyle = :dash)
 
 linkxaxes!(ax1, ax2)
