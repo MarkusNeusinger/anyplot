@@ -5,10 +5,9 @@
 
 using CairoMakie
 using Colors
+using DataFrames
 using Dates
 using Random
-
-Random.seed!(42)
 
 # --- Theme tokens -----------------------------------------------------------
 const THEME       = get(ENV, "ANYPLOT_THEME", "light")
@@ -18,37 +17,51 @@ const INK_SOFT    = THEME == "light" ? colorant"#4A4A44" : colorant"#B8B7B0"
 const UP_COLOR    = colorant"#009E73"  # Imprint position 1 — bullish (close >= open)
 const DOWN_COLOR  = colorant"#AE3030"  # Imprint semantic anchor — bearish (close < open)
 
-# --- Data: 45 trading sessions of a fictional robotics stock (SLRA) ---------
+# Columns: set these to your table's column names
+const DATE  = "2024 Trading Sessions" # role: date
+const PRICE = "SLRA Share Price (USD)" # role: extra
+const OPEN  = "Open (USD)"           # role: open
+const HIGH  = "High (USD)"           # role: high
+const LOW   = "Low (USD)"            # role: low
+const CLOSE = "Close (USD)"          # role: close
+
+# Data: replace this block with your own table, for example df = CSV.read("prices.csv", DataFrame)
+Random.seed!(42)
 start_date = Date(2024, 3, 1)
-calendar_days = start_date:Day(1):(start_date + Day(90))
-trading_dates = filter(d -> dayofweek(d) <= 5, collect(calendar_days))[1:45]
-
-n_days = length(trading_dates)
-open_prices = zeros(n_days)
-high_prices = zeros(n_days)
-low_prices = zeros(n_days)
-close_prices = zeros(n_days)
-
+trading_dates = filter(d -> dayofweek(d) <= 5, collect(start_date:Day(1):(start_date + Day(90))))[1:45]
+n_sessions = length(trading_dates)
+opens = zeros(n_sessions)
+highs = zeros(n_sessions)
+lows = zeros(n_sessions)
+closes = zeros(n_sessions)
 price = 185.0
-for i in 1:n_days
+for i in 1:n_sessions
     # Sessions 20-27 simulate an earnings-reaction stretch with wider ranges
     vol_mult = (20 <= i <= 27) ? 2.6 : 1.0
-    open_prices[i] = price
-    close_prices[i] = max(price + randn() * 2.2 * vol_mult, 5.0)
-    high_prices[i] = max(open_prices[i], close_prices[i]) + abs(randn()) * 1.6 * vol_mult
-    low_prices[i] = min(open_prices[i], close_prices[i]) - abs(randn()) * 1.6 * vol_mult
-    global price = close_prices[i]
+    opens[i] = price
+    closes[i] = max(price + randn() * 2.2 * vol_mult, 5.0)
+    highs[i] = max(opens[i], closes[i]) + abs(randn()) * 1.6 * vol_mult
+    lows[i] = min(opens[i], closes[i]) - abs(randn()) * 1.6 * vol_mult
+    global price = closes[i]
 end
+df = DataFrame(DATE => trading_dates, OPEN => opens, HIGH => highs, LOW => lows, CLOSE => closes)
 
-bar_up = close_prices .>= open_prices
-bar_colors = [up ? UP_COLOR : DOWN_COLOR for up in bar_up]
+# Plot: reads only df and the constants above
+dates = df[!, DATE]
+n_days = length(dates)
+open_prices = coalesce.(df[!, OPEN], NaN)
+close_prices = coalesce.(df[!, CLOSE], NaN)
+high_prices = coalesce.(df[!, HIGH], NaN)
+low_prices = coalesce.(df[!, LOW], NaN)
+bar_colors = [c >= o ? UP_COLOR : DOWN_COLOR for (o, c) in zip(open_prices, close_prices)]
+peak_idx = argmax(replace(high_prices, NaN => -Inf))
+trough_idx = argmin(replace(low_prices, NaN => Inf))
+price_top = maximum(skipmissing(df[!, HIGH]))
+price_bottom = minimum(skipmissing(df[!, LOW]))
+price_pad = 0.18 * (price_top - price_bottom)
 
-peak_idx = argmax(high_prices)
-trough_idx = argmin(low_prices)
-
-# --- Plot ---------------------------------------------------------------
 fig = Figure(
-    resolution      = (1600, 900),
+    size            = (1600, 900),
     fontsize        = 14,
     backgroundcolor = PAGE_BG,
 )
@@ -58,8 +71,8 @@ ax = Axis(
     title              = "ohlc-bar · julia · makie · anyplot.ai",
     titlesize          = 25,
     titlecolor         = INK,
-    xlabel             = "2024 Trading Sessions",
-    ylabel             = "SLRA Share Price (USD)",
+    xlabel             = DATE,
+    ylabel             = PRICE,
     xlabelsize         = 14,
     ylabelsize         = 14,
     xlabelcolor        = INK,
@@ -107,11 +120,11 @@ text!(
     fontsize = 11, color = INK_SOFT,
 )
 
-tick_step = 5
+tick_step = max(1, round(Int, n_days / 9))
 tick_positions = collect(1:tick_step:n_days)
-ax.xticks = (Float32.(tick_positions), [Dates.format(trading_dates[i], "u dd") for i in tick_positions])
+ax.xticks = (Float32.(tick_positions), [Dates.format(dates[i], "u dd") for i in tick_positions])
 xlims!(ax, 0, n_days + 1)
-ylims!(ax, minimum(low_prices) - 6, maximum(high_prices) + 6)
+ylims!(ax, price_bottom - price_pad, price_top + price_pad)
 
 legend_elements = [
     LineElement(color = UP_COLOR, linewidth = 2.5),
