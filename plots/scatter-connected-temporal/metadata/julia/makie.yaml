@@ -2,56 +2,51 @@ library: makie
 language: julia
 specification_id: scatter-connected-temporal
 created: '2026-06-09T23:32:02Z'
-updated: '2026-10-08T03:42:02Z'
+updated: '2026-12-08T22:04:52Z'
 generated_by: claude-sonnet
-workflow_run: 37722930441
+workflow_run: 48169338291
 issue: 4675
-language_version: 1.11.9
-library_version: 0.21.9
+language_version: 1.13.4
+library_version: 0.24.16
 preview_url_light: https://storage.googleapis.com/anyplot-images/plots/scatter-connected-temporal/julia/makie/plot-light.png
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/scatter-connected-temporal/julia/makie/plot-dark.png
 preview_html_light: null
 preview_html_dark: null
-quality_score: 82
+quality_score: 86
 review:
   strengths:
-  - 'Two-stop imprint_seq gradient (cgrad #009E73 → #4467A3) on both the segments
-    and the markers, with a Trading day colorbar, makes the direction of time readable
-    across the whole path'
-  - Markers carry a page-colored stroke, so every observation stays distinguishable
+  - Path drawn as one lines! call colored per vertex, sharing color, colormap and
+    colorrange with scatter! and the Colorbar, so marks and key agree exactly
+  - 'imprint_seq marks stops of each theme: green to dark violet on the light page,
+    olive to pale blue on the dark page, so late sessions stand out in both renders'
+  - Key Day labels are each placed on the side of their point farthest from the path,
+    so all five read clear of segments and markers
+  - Markers carry a page-colored stroke, keeping every observation distinguishable
     where the path crosses itself
-  - Theme tokens (INK, INK_SOFT, PAGE_BG) reach every chrome element; both renders
-    read cleanly
-  - Colorbar placed as a Makie GridLayout cell (fig[1, 2]) with colgap! instead of
-    an inset legend
+  - Column constants and a df-based data block make the plot adaptable to a user's
+    table; current arrows2d! API
   weaknesses:
-  - 'VQ-02 (both): the ''Day 40'' label at (12.0 M, 101 USD) is crossed by a segment
-    of the late-session cluster that runs through the text, and ''Day 10'' sits on
-    the segment just beneath it → each key label clear of the path by at least 4 px.
-    Likely cause: every text! uses the same align=(:center, :bottom), offset=(0, 8),
-    regardless of where the neighbouring segments run.'
-  - 'CQ-04 (code): lines 77–83 draw the path as 39 separate lines! calls in a loop
-    to color it per segment → one `lines!(ax, volume, price; color = t_norm, colormap
-    = ANYPLOT_SEQ, linewidth = 2.5)`, which Makie colors per vertex. Likely cause:
-    per-segment loop instead of the per-vertex color attribute.'
-  - 'Suggestion: the start arrow (arrowsize 16) sits among the crossing early segments
-    next to the day-2 marker and is easy to miss; a larger arrowhead would make the
-    direction cue read faster.'
+  - 'Suggestion: Makie 0.24''s annotation! recipe can place the key Day labels with
+    automatic positioning and an optional connector, which would replace the hand-written
+    label-direction search (lines 50-75).'
+  - 'Suggestion: the start arrow sits among the crossing early segments, and in the
+    dark render its olive color recedes; a slightly longer arrow would make the direction
+    cue read faster.'
   image_description: |-
     Light render (plot-light.png):
       Background: warm off-white #FAF8F1, not pure white
-      Chrome: bold title 'Price vs Volume · scatter-connected-temporal · julia · makie · anyplot.ai' in dark ink; axis labels 'Trading Volume (million shares)' and 'Closing Price (USD)'; soft-ink tick labels; subtle grid; top/right spines removed; colorbar 'Trading day' 1–40 on the right; labels Day 1, 10, 20, 30, 40 in dark ink
-      Data: 40 markers joined by straight segments in time order, colored green #009E73 (day 1) to blue #4467A3 (day 40); tangled low-price band for days 1–20, run-up to ~100 USD, plateau at the top; small green arrow at the start; 'Day 40' label crossed by a segment
+      Chrome: bold title 'Price vs Volume · scatter-connected-temporal · julia · makie · anyplot.ai' (~76% of width) in dark ink; axis titles 'Trading volume (million shares)' and 'Closing price (USD)' in dark ink; soft-ink tick labels; subtle grid; top/right spines removed; slim colorbar 'Trading day' (ticks 10-40) on the right; all readable
+      Data: 40 markers with page-colored stroke joined by straight segments in time order, colored by the imprint_seq marks ramp: day 1 brand green #009E73 → deep blue → dark violet at day 40; tangled low-price band (days 1-20), run-up to ~100 USD, looping plateau at the top; green start arrow along the first segment; labels Day 1 (below-left), Day 10 (below-right), Day 20 (below-right), Day 30 (above-right), Day 40 (below) all clear of path and markers
       Legibility verdict: PASS
 
     Dark render (plot-dark.png):
       Background: warm near-black #1A1A17, not pure black
-      Chrome: title, axis labels, Day labels in light ink, tick labels in soft light grey; grid subtle; no dark-on-dark text
-      Data: identical green→blue gradient and positions as the light render; only chrome flipped
+      Chrome: title, axis titles, colorbar label and Day labels in light ink; tick labels soft light grey; grid subtle; no dark-on-dark text
+      Data: same marks and label positions; the continuous ramp uses the dark marks stops (olive #6F7E20 at day 1 → brand green → pale blue #CDD9FF at day 40), so late sessions are bright and early ones recede; olive start arrow still visible against the page
       Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
-      score: 29
+      score: 30
       max: 30
       items:
       - id: VQ-01
@@ -59,77 +54,77 @@ review:
         score: 8
         max: 8
         passed: true
-        comment: Font sizes set per the Makie prompt (title 19, labels 14, ticks 12,
-          Day labels 14); all text readable in both themes
+        comment: Explicit sizes (title ~18, axis titles 16, ticks 13, Day labels 15,
+          colorbar 13/15); all text readable in both themes
       - id: VQ-02
         name: No Overlap
-        score: 5
+        score: 6
         max: 6
-        passed: false
-        comment: The 'Day 40' label is crossed by a segment of the late-session cluster
-          and 'Day 10' grazes the segment under it (defect line)
+        passed: true
+        comment: Each Day label sits on the side of its point with the most room;
+          none touches the path, a marker or another label
       - id: VQ-03
         name: Element Visibility
         score: 6
         max: 6
         passed: true
-        comment: 40 points at markersize 14 with page-colored stroke stay visible
-          on the crossing segments; the green start end shows on both pages
+        comment: 40 markers at size 14 with a page-colored stroke stay visible on
+          crossing segments; the low end of the ramp shows on both pages
       - id: VQ-04
         name: Color Accessibility
         score: 2
         max: 2
         passed: true
-        comment: Imprint sequential green→blue gradient is CVD-safe; time is also
-          carried by the Day/year labels, so color is not the sole signal
+        comment: Sequential ramp changes in lightness and hue; time is also carried
+          by the Day labels and the start arrow
       - id: VQ-05
         name: Layout & Canvas
         score: 4
         max: 4
         passed: true
-        comment: Canvas gate passed (3200x1800); axis fills the canvas, colorbar sits
-          in the layout grid, nothing overflows
+        comment: Canvas gate passed (3200x1800); axis fills the canvas, colorbar in
+          its own layout column, nothing overflows
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
         max: 2
         passed: true
-        comment: '''Trading Volume (million shares)'' and ''Closing Price (USD)''
+        comment: '''Trading volume (million shares)'' and ''Closing price (USD)''
           with units'
       - id: VQ-07
         name: Palette Compliance
         score: 2
         max: 2
         passed: true
-        comment: 'Two-stop imprint_seq cgrad(#009E73 → #4467A3) for the continuous
-          time variable; backgrounds #FAF8F1 / #1A1A17; data colors identical across
-          themes'
+        comment: 'imprint_seq marks stops of each theme (light #009E73→#024582→#351E45,
+          dark #6F7E20→#009E73→#CDD9FF) on markers, path and colorbar; backgrounds
+          #FAF8F1 / #1A1A17'
     design_excellence:
-      score: 9
+      score: 10
       max: 20
       items:
       - id: DE-01
         name: Aesthetic Sophistication
         score: 4
         max: 8
-        passed: true
-        comment: The style-guide baseline (theme tokens, explicit sizes, Imprint gradient),
+        passed: false
+        comment: The style-guide baseline (theme tokens, explicit sizes, Imprint ramp),
           nothing beyond it
       - id: DE-02
         name: Visual Refinement
-        score: 3
+        score: 4
         max: 6
         passed: true
-        comment: 'Raised from default: markers carry a page-colored stroke that separates
-          them from crossing segments, and the colorbar is slimmed to 18 px with a
-          20 px gap'
+        comment: 'Raised: each key label is placed in the direction farthest from
+          the path (lines 57-75), markers carry a page-colored stroke against crossing
+          segments, colorbar slimmed to 18 px with a 20 px gap'
       - id: DE-03
         name: Data Storytelling
         score: 2
         max: 6
         passed: false
-        comment: Gradient, start arrow and labels follow the spec's Notes; no hierarchy
-          chosen beyond them
+        comment: Gradient, start arrow and Day labels follow the spec's Notes; no
+          hierarchy chosen beyond them
     spec_compliance:
       score: 15
       max: 15
@@ -145,17 +140,16 @@ review:
         score: 4
         max: 4
         passed: true
-        comment: Chronological straight segments (C1), start/end and decade/10-day
-          labels plus gradient and arrow (C2), markers visible at every point with
-          a green light end that shows on both pages (C4); C3 label clearance is scored
-          under VQ-02
+        comment: C1 straight chronological segments with a marker at every point;
+          C2 Day 1/10/20/30/40 labels plus gradient and start arrow; C3 labels clear
+          of path and markers; C4 markers visible, light end visible on both pages
       - id: SC-03
         name: Data Mapping
         score: 3
         max: 3
         passed: true
-        comment: Markers at exact (x, y); straight unsorted, unsmoothed segments;
-          axes show all data
+        comment: Markers at exact (x, y); path unsorted, unsmoothed; only the labels
+          are offset, not the marks; axes show all data
       - id: SC-04
         name: Title & Legend
         score: 3
@@ -172,24 +166,24 @@ review:
         score: 6
         max: 6
         passed: true
-        comment: Shows looping and doubling back in a low-price band (days 1–20),
-          a directional run-up (days 20–33) and a high plateau (days 33–40)
+        comment: Tangled low-price band (days 1-20), directional run-up (days 20-33),
+          looping plateau at the top (days 33-40)
       - id: DQ-02
         name: Realistic Context
         score: 5
         max: 5
         passed: true
-        comment: Daily closing price vs trading volume of a stock — plausible and
-          neutral
+        comment: 'Daily closing price vs trading volume of a stock: plausible and
+          neutral'
       - id: DQ-03
         name: Appropriate Scale
         score: 4
         max: 4
         passed: true
-        comment: 'Price 81–102 USD, volume 9.8–14.3 M shares over 40 sessions: sensible
-          for a mid-cap stock'
+        comment: No Check values in the spec; checked price 81-102 USD and volume
+          9.8-14.3 M shares over 40 sessions, sensible for a mid-cap stock
     code_quality:
-      score: 9
+      score: 10
       max: 10
       items:
       - id: CQ-01
@@ -197,7 +191,8 @@ review:
         score: 3
         max: 3
         passed: true
-        comment: Linear script, no functions
+        comment: Top to bottom; one short pure helper seg_dist (lines 51-55) above
+          its use; label placement loop at top level
       - id: CQ-02
         name: Reproducibility
         score: 2
@@ -209,57 +204,55 @@ review:
         score: 2
         max: 2
         passed: true
-        comment: CairoMakie, Colors, Random — all used
+        comment: CairoMakie, Colors, DataFrames, Random all used
       - id: CQ-04
         name: Code Elegance
-        score: 1
+        score: 2
         max: 2
-        passed: false
-        comment: Lines 77–83 loop 39 lines! calls to color the path per segment; one
-          lines! with per-vertex color replaces it (defect line)
+        passed: true
+        comment: Path drawn as one lines! with per-vertex color; label-direction search
+          is a layout computation with no equivalent call that computes it the same
+          way
       - id: CQ-05
         name: Output & API
         score: 1
         max: 1
         passed: true
-        comment: save("plot-$(THEME).png", fig; px_per_unit = 2) with Figure(size=…)
+        comment: save("plot-$(THEME).png", fig; px_per_unit = 2); current arrows2d!
+          API
     library_mastery:
-      score: 5
+      score: 6
       max: 10
       items:
       - id: LM-01
         name: Idiomatic Usage
-        score: 3
+        score: 4
         max: 5
         passed: true
-        comment: 'Default: Axis attributes and theme tokens as the library prompt
-          mandates; the per-segment lines! loop bypasses Makie''s per-vertex color
-          attribute'
+        comment: 'Raised: one lines! colored per vertex with color/colormap/colorrange
+          shared by scatter! and the Colorbar'
       - id: LM-02
         name: Distinctive Features
         score: 2
         max: 5
         passed: false
-        comment: 'Raised by one: Colorbar placed as a GridLayout cell (fig[1, 2])
-          with colgap!, and the arrows! primitive'
+        comment: 'Raised by one: Colorbar as a GridLayout cell (fig[1, 2]) with colgap!,
+          and the arrows2d! primitive'
   verdict: APPROVED
   model: claude-opus-5-5
-  criteria_version: qc-c9b8f090a9.aqr-19d1d793cc.sg-7006008fc6.lib-d4a232663e
-  rendered_at: '2026-10-08T03:38:22Z'
+  criteria_version: qc-933b623afc.aqr-60cf7fd770.sg-461c4c05fa.lib-f40e3d5f80
+  rendered_at: '2026-12-08T22:00:34Z'
 impl_tags:
   dependencies: []
   techniques:
   - colorbar
   - annotations
-  - gradient-encoding
-  - custom-colormap
-  - arrows
+  - layer-composition
   patterns:
   - data-generation
-  - iteration-over-groups
   dataprep:
-  - normalization
   - cumulative-sum
+  - normalization
   styling:
-  - publication-ready
-  - minimal-chrome
+  - custom-colormap
+  - edge-highlighting
