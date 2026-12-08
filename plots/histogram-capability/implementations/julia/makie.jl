@@ -5,10 +5,9 @@
 
 using CairoMakie
 using Colors
+using DataFrames
 using Random
 using Statistics
-
-Random.seed!(42)
 
 # Theme tokens
 const THEME       = get(ENV, "ANYPLOT_THEME", "light")
@@ -29,31 +28,52 @@ const IMPRINT_PALETTE = [
     colorant"#99B314",
 ]
 
-# Data — shaft diameter measurements (mm), slightly off-center process
-const N      = 200
-const LSL    = 9.95
-const USL    = 10.05
-const TARGET = 10.00
+# Constants
+const N_BINS = 20  # histogram bins
 
-measurements = randn(N) .* 0.015 .+ 10.012
+# Columns: set these to your table's column names
+const MEASUREMENT = "Shaft Diameter (mm)"  # role: measurement
+const LSL_COL     = "LSL"                  # role: lsl
+const USL_COL     = "USL"                  # role: usl
+const TARGET_COL  = "Target"               # role: target
+
+# Data: replace this block with your own table, for example df = CSV.read("shafts.csv", DataFrame)
+Random.seed!(42)
+n_obs = 200
+df = DataFrame(
+    MEASUREMENT => randn(n_obs) .* 0.015 .+ 10.012,
+    LSL_COL     => fill(9.95, n_obs),
+    USL_COL     => fill(10.05, n_obs),
+    TARGET_COL  => fill(10.00, n_obs),
+)
+
+# Plot: reads only df and the constants above
+rows         = dropmissing(df, [MEASUREMENT])
+measurements = rows[!, MEASUREMENT]
+lsl    = first(df[!, LSL_COL])
+usl    = first(df[!, USL_COL])
+target = first(df[!, TARGET_COL])
+n      = length(measurements)
 
 mu    = mean(measurements)
 sigma = std(measurements)
-cp    = (USL - LSL) / (6 * sigma)
-cpk   = min((USL - mu) / (3 * sigma), (mu - LSL) / (3 * sigma))
+cp    = (usl - lsl) / (6 * sigma)
+cpk   = min((usl - mu) / (3 * sigma), (mu - lsl) / (3 * sigma))
 
 # Normal distribution curve scaled to histogram counts
-n_bins           = 20
-approx_bin_width = (maximum(measurements) - minimum(measurements)) / n_bins
-x_curve          = range(LSL - 0.012, USL + 0.012, length = 400)
+span             = usl - lsl
+lo               = min(lsl, minimum(measurements))
+hi               = max(usl, maximum(measurements))
+pad              = 0.15 * (hi - lo)
+approx_bin_width = (maximum(measurements) - minimum(measurements)) / N_BINS
+x_curve          = range(lo - 0.12 * (hi - lo), hi + 0.12 * (hi - lo), length = 400)
 pdf_vals         = @. exp(-0.5 * ((x_curve - mu) / sigma)^2) / (sigma * sqrt(2π))
-pdf_scaled       = pdf_vals .* N .* approx_bin_width
+pdf_scaled       = pdf_vals .* n .* approx_bin_width
 
 y_ceil = maximum(pdf_scaled) * 1.4
 
-# Plot
 fig = Figure(
-    resolution      = (1600, 900),
+    size            = (1600, 900),
     fontsize        = 14,
     backgroundcolor = PAGE_BG,
 )
@@ -63,7 +83,7 @@ ax = Axis(
     title             = "histogram-capability · julia · makie · anyplot.ai",
     titlesize         = 20,
     titlecolor        = INK,
-    xlabel            = "Shaft Diameter (mm)",
+    xlabel            = MEASUREMENT,
     ylabel            = "Count",
     xlabelsize        = 14,
     ylabelsize        = 14,
@@ -87,11 +107,11 @@ ax = Axis(
 )
 
 # Shaded reject zones outside spec limits (vspan! — Makie-native region primitive)
-vspan!(ax, [LSL - 0.015, USL], [LSL, USL + 0.015]; color = (IMPRINT_PALETTE[5], 0.08f0))
+vspan!(ax, [lo - pad, usl], [lsl, hi + pad]; color = (IMPRINT_PALETTE[5], 0.08f0))
 
 # Histogram bars — first Imprint series (brand green)
 hist!(ax, measurements;
-    bins        = n_bins,
+    bins        = N_BINS,
     color       = IMPRINT_PALETTE[1],
     strokecolor = PAGE_BG,
     strokewidth = 1.0,
@@ -104,38 +124,38 @@ lines!(ax, collect(x_curve), pdf_scaled;
 )
 
 # Specification limit lines — matte red dashed (semantic: spec boundary / error)
-vlines!(ax, [LSL, USL];
+vlines!(ax, [lsl, usl];
     color     = IMPRINT_PALETTE[5],
     linewidth = 2.0,
     linestyle = :dash,
 )
 
 # Target (nominal) line — ochre dashed
-vlines!(ax, [TARGET];
+vlines!(ax, [target];
     color     = IMPRINT_PALETTE[4],
     linewidth = 2.0,
     linestyle = :dash,
 )
 
 ylims!(ax, 0, y_ceil)
-xlims!(ax, LSL - 0.015, USL + 0.015)
+xlims!(ax, lo - pad, hi + pad)
 
 # Limit and target labels
 label_y = y_ceil * 0.94
-text!(ax, LSL + 0.001, label_y;
-    text     = "LSL",
+text!(ax, lsl + 0.01 * span, label_y;
+    text     = LSL_COL,
     align    = (:left, :top),
     fontsize = 12,
     color    = IMPRINT_PALETTE[5],
 )
-text!(ax, TARGET + 0.001, label_y;
-    text     = "Target",
+text!(ax, target + 0.01 * span, label_y;
+    text     = TARGET_COL,
     align    = (:left, :top),
     fontsize = 12,
     color    = IMPRINT_PALETTE[4],
 )
-text!(ax, USL - 0.001, label_y;
-    text     = "USL",
+text!(ax, usl - 0.01 * span, label_y;
+    text     = USL_COL,
     align    = (:right, :top),
     fontsize = 12,
     color    = IMPRINT_PALETTE[5],
@@ -144,10 +164,10 @@ text!(ax, USL - 0.001, label_y;
 # Capability annotation — upper right, below limit labels
 cp_rounded  = round(cp,  digits = 2)
 cpk_rounded = round(cpk, digits = 2)
-text!(ax, USL - 0.003, y_ceil * 0.72;
+text!(ax, usl - 0.03 * span, y_ceil * 0.72;
     text     = "Cp  = $(cp_rounded)\nCpk = $(cpk_rounded)",
     align    = (:right, :top),
-    fontsize = 14,
+    fontsize = 16,
     color    = INK,
 )
 
