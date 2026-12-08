@@ -5,6 +5,7 @@
 
 using CairoMakie
 using Colors
+using DataFrames
 using RDatasets
 using Random
 using Statistics
@@ -24,20 +25,34 @@ IMPRINT_PALETTE = [
     colorant"#AE3030", colorant"#2ABCCD", colorant"#954477", colorant"#99B314",
 ]
 
-# --- Data -----------------------------------------------------------------
-iris = dataset("datasets", "iris")
+# --- Columns ----------------------------------------------------------------
+const VARIABLES = ["Sepal Length", "Sepal Width", "Petal Length", "Petal Width"]  # role: variable_
+const SPECIES   = "Species"  # role: group
 
-variables = [:SepalLength, :SepalWidth, :PetalLength, :PetalWidth]
-var_labels = ["Sepal Length", "Sepal Width", "Petal Length", "Petal Width"]
+# Data
+Random.seed!(42)
+iris = dataset("datasets", "iris")
+df = DataFrame(
+    VARIABLES[1] => iris.SepalLength,
+    VARIABLES[2] => iris.SepalWidth,
+    VARIABLES[3] => iris.PetalLength,
+    VARIABLES[4] => iris.PetalWidth,
+    SPECIES      => string.(iris.Species),
+)
+
+# Plot
+variables = VARIABLES
+var_labels = variables
 n_vars = length(variables)
 
-species_names = unique(iris.Species)
-species_colors = Dict(sp => IMPRINT_PALETTE[i] for (i, sp) in enumerate(species_names))
-point_colors = [species_colors[sp] for sp in iris.Species]
+rows = dropmissing(df, [variables; SPECIES])
+species_names = unique(rows[!, SPECIES])
+species_colors = Dict(sp => IMPRINT_PALETTE[mod1(i, length(IMPRINT_PALETTE))] for (i, sp) in enumerate(species_names))
+point_colors = [species_colors[sp] for sp in rows[!, SPECIES]]
 
 # Locate the most strongly correlated pair of variables to draw the eye
 # toward a focal insight, rather than treating every panel identically.
-cor_matrix = [cor(iris[!, variables[i]], iris[!, variables[j]]) for i in 1:n_vars, j in 1:n_vars]
+cor_matrix = [cor(rows[!, variables[i]], rows[!, variables[j]]) for i in 1:n_vars, j in 1:n_vars]
 best_row, best_col, best_r = 1, 2, 0.0
 for i in 1:n_vars, j in 1:n_vars
     if i != j && abs(cor_matrix[i, j]) > best_r
@@ -45,11 +60,10 @@ for i in 1:n_vars, j in 1:n_vars
     end
 end
 
-# --- Plot -------------------------------------------------------------------
 title_str = "scatter-matrix · julia · makie · anyplot.ai"
 
 fig = Figure(
-    resolution      = (1200, 1200),
+    size            = (1200, 1200),
     fontsize        = 14,
     backgroundcolor = PAGE_BG,
 )
@@ -105,7 +119,7 @@ for row in 1:n_vars, col in 1:n_vars
         ax.ylabelvisible      = false
         ax.yticksvisible      = false
         for sp in species_names
-            vals = iris[iris.Species .== sp, variables[row]]
+            vals = rows[rows[!, SPECIES] .== sp, variables[row]]
             density!(
                 ax, vals;
                 color       = (species_colors[sp], 0.35),
@@ -115,7 +129,7 @@ for row in 1:n_vars, col in 1:n_vars
         end
     else
         scatter!(
-            ax, iris[!, variables[col]], iris[!, variables[row]];
+            ax, rows[!, variables[col]], rows[!, variables[row]];
             color       = point_colors,
             alpha       = 0.6,
             markersize  = 7,
@@ -148,7 +162,7 @@ end
 legend_elements = [MarkerElement(color = species_colors[sp], marker = :circle, markersize = 14) for sp in species_names]
 Legend(
     fig[2:(n_vars + 1), n_vars + 1],
-    legend_elements, string.(species_names), "Species";
+    legend_elements, string.(species_names), SPECIES;
     labelcolor      = INK,
     titlecolor      = INK,
     backgroundcolor = ELEVATED_BG,
