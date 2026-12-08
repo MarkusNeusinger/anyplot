@@ -2,9 +2,9 @@ library: makie
 language: julia
 specification_id: network-hierarchical
 created: '2026-09-02T07:02:18Z'
-updated: '2026-12-08T21:57:34Z'
+updated: '2026-12-08T22:08:38Z'
 generated_by: claude-sonnet
-workflow_run: 48168913319
+workflow_run: 48171236989
 issue: 3343
 language_version: 1.13.4
 library_version: 0.24.16
@@ -15,39 +15,36 @@ preview_html_dark: null
 quality_score: 86
 review:
   strengths:
-  - 'Tree layout computed from the parent column: leaves in table order, every parent
-    centered over its children, so each level sits on its own row and every edge is
-    easy to trace in both renders'
-  - 'Level hierarchy reads three ways at once: vertical position, Imprint border color
-    starting at #009E73 for the root, and a border width that tapers from CEO to Manager
-    / IC'
-  - Edges end exactly at box borders and get thinner and more transparent at high-fan-out
-    parents, so they stay lighter than the nodes
-  - 'Theme tokens threaded through every element: elevated box fill, ink labels, soft-ink
-    edges; border colors identical across light and dark'
-  - Legend built from PolyElement entries that reproduce the node boxes exactly (fill,
-    border color, border width), with level names read from the data
+  - 'Tree layout computed from the parent column: leaves sit in table order and every
+    parent is centered over its children, so each level has its own row and every
+    edge is easy to trace in both renders'
+  - 'Hierarchy reads three ways at once: vertical position, an Imprint border color
+    by level starting with #009E73 for the root, and a border width that tapers from
+    CEO to Manager / IC'
+  - Edges end exactly at the box borders and get thinner and more transparent at parents
+    with many children, so they stay lighter than the nodes
+  - 'Theme tokens reach every element: elevated box fill, ink labels and soft-ink
+    edges, with border colors identical in light and dark'
+  - The legend is built from PolyElement entries that reproduce the node boxes (fill,
+    border color, border width), with the level names read from the data
+  - The leaf labels name real teams (Eng Web, Eng API, Sales EMEA, Sales Americas),
+    so the org chart reads as a believable company
   weaknesses:
-  - 'DQ-02 (both): the leaf labels Eng Mgr A, Eng Mgr B, Eng Mgr C, Eng Mgr D and
-    Sales Mgr A, Sales Mgr B, Sales Mgr C read as placeholders → name each by its
-    team (for example Eng Mgr Web, Eng Mgr Mobile, Eng Mgr API, Eng Mgr Data, Sales
-    Mgr EMEA, Sales Mgr Americas, Sales Mgr SMB). Likely cause: the job-title entries
-    in rows.'
+  - 'Suggestion: widen the boxes slightly so the longest labels (VP Engineering, Sales
+    Americas, Finance Analyst) have more horizontal padding inside their borders.'
   - 'Suggestion: leave an extra gap between subtrees in the leaf x positions so Dir.
-    SMB and Dir. HR do not sit closer than siblings in other subtrees.'
-  - 'Suggestion: widen the boxes slightly or shorten the box height so the longest
-    labels (VP Engineering, Finance Analyst) get more horizontal padding.'
+    SMB and Dir. HR do not sit closer together than siblings in other subtrees.'
   image_description: |-
     Light render (plot-light.png):
       Background: warm off-white #FAF8F1 across the whole canvas, not pure white.
-      Chrome: bold dark title "network-hierarchical · julia · makie · anyplot.ai" centered at the top; no axes, ticks or grid; a frameless "Level" key at the right edge with dark labels CEO, VP, Director, Manager / IC.
-      Data: 24 square nodes in four rows (1 CEO, 3 VPs, 8 Directors, 12 Manager / IC) with cream elevated fill and borders by level: #009E73 green for the CEO (thickest), lavender VPs, blue Directors, ochre leaves (thinnest). Soft gray straight edges without arrowheads run from each parent's bottom edge to its children's top edges. Centered dark node labels (CEO, VP Engineering, Dir. Enterprise, Finance Analyst, ...) sit inside their boxes. Dir. SMB and Dir. HR, from different subtrees, are the closest pair on the director row.
+      Chrome: bold dark title "network-hierarchical · julia · makie · anyplot.ai" centered at the top. No axes, ticks or grid. A frameless "Level" key at the right edge with dark labels CEO, VP, Director, Manager / IC.
+      Data: 24 square nodes in four rows (1 CEO, 3 VPs, 8 Directors, 12 Manager / IC). Each box has a cream elevated fill and a border colored by level: #009E73 green for the CEO (thickest), lavender for the VPs, blue for the Directors and ochre for the leaves (thinnest). Soft gray straight edges without arrowheads run from each parent's bottom edge to its children's top edges. Centered dark labels sit inside the boxes, with team names on the leaf row (Eng Web, Eng Mobile, Eng API, Eng Data, QA Lead, Sales EMEA, Sales Americas, Sales SMB, HR Manager, Finance Mgr, Finance Analyst, Logistics Mgr). The longest labels (VP Engineering, Sales Americas, Finance Analyst) fill their boxes nearly to the border but stay inside.
       Legibility verdict: PASS
 
     Dark render (plot-dark.png):
       Background: warm near-black #1A1A17, not pure black.
-      Chrome: title, legend title and legend labels in light ink, all clearly readable; no dark-on-dark text anywhere.
-      Data: identical layout; box fill switches to the dark elevated surface #242420, node labels to light ink, edges remain soft gray. Border colors (green, lavender, blue, ochre) and widths are identical to the light render.
+      Chrome: title, legend title and legend labels in light ink, all clearly readable. No dark-on-dark text anywhere.
+      Data: identical layout. The box fill switches to the dark elevated surface #242420, the node labels to light ink, and the edges stay soft gray and visible. Border colors (green, lavender, blue, ochre) and widths are identical to the light render.
       Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
@@ -60,23 +57,22 @@ review:
         max: 8
         passed: true
         comment: 'Explicit sizes (title 20, node labels 12, legend 13/14); every label
-          readable in both themes, dark ink on cream boxes in light, light ink on
+          readable in both themes: dark ink on cream boxes in light, light ink on
           #242420 boxes in dark'
       - id: VQ-02
         name: No Overlap
         score: 6
         max: 6
         passed: true
-        comment: No text collides with text, edges or box borders in either render;
-          the widest labels (VP Engineering, Finance Analyst) stay inside their boxes
+        comment: No text collides with other text, edges or box borders in either
+          render; the widest labels stay inside their boxes
       - id: VQ-03
         name: Element Visibility
         score: 6
         max: 6
         passed: true
         comment: 24 boxes with level-colored borders and thin translucent edges, all
-          clearly visible; legend swatches match the node boxes (fill, border color,
-          border width) in both themes
+          clearly visible; legend swatches match the node boxes in both themes
       - id: VQ-04
         name: Color Accessibility
         score: 2
@@ -89,8 +85,8 @@ review:
         score: 4
         max: 4
         passed: true
-        comment: Tree spans the canvas width and height with even margins; the legend
-          sits in its own column at the right; nothing cut off
+        comment: The tree spans the canvas width and height with even margins; the
+          legend sits in its own column at the right; nothing is cut off
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
@@ -103,10 +99,11 @@ review:
         score: 2
         max: 2
         passed: true
-        comment: 'Root level in #009E73, then lavender, blue, ochre in canonical Imprint
-          order; backgrounds #FAF8F1 / #1A1A17; border colors identical across themes'
+        comment: 'Root level in #009E73, then lavender, blue and ochre in canonical
+          Imprint order; backgrounds #FAF8F1 / #1A1A17; border colors identical across
+          themes'
     design_excellence:
-      score: 12
+      score: 11
       max: 20
       items:
       - id: DE-01
@@ -114,21 +111,18 @@ review:
         score: 5
         max: 8
         passed: true
-        comment: 'Beyond the baseline: elevated-surface box fill, a border width that
-          tapers with seniority (3.2 to 2.0) alongside the level color, a frameless
-          compact level key'
+        comment: 'Beyond the baseline: elevated-surface box fill and a border width
+          that tapers with seniority alongside the level color'
       - id: DE-02
         name: Visual Refinement
         score: 3
         max: 6
         passed: true
-        comment: Edges end at box borders and thin out with fan-out, and the frame
-          is fully stripped; the uniform leaf spacing leaves no gap between subtrees,
-          so Dir. SMB and Dir. HR sit closer than siblings Dir. Frontend and Dir.
-          Backend
+        comment: Edges end at the box borders and thin out with fan-out; the uniform
+          leaf spacing leaves no gap between subtrees
       - id: DE-03
         name: Data Storytelling
-        score: 4
+        score: 3
         max: 6
         passed: true
         comment: The green, thickest-bordered CEO box is a clear focal point, and
@@ -149,7 +143,7 @@ review:
         max: 4
         passed: true
         comment: Root at top with each level on its own row (C1); tree layout with
-          no axes or grid, children below parents and siblings contiguous (C2); straight
+          no axes or grid, children below parents and siblings grouped (C2); straight
           arrowless edges thinner and lighter than the nodes (C3); nodes spaced with
           labels on their own boxes (C4)
       - id: SC-03
@@ -164,11 +158,10 @@ review:
         score: 3
         max: 3
         passed: true
-        comment: Title matches `network-hierarchical · julia · makie · anyplot.ai`;
-          level key titled Level with readable entries CEO / VP / Director / Manager
-          / IC
+        comment: Title matches network-hierarchical · julia · makie · anyplot.ai;
+          level key titled Level with readable entries
     data_quality:
-      score: 14
+      score: 15
       max: 15
       items:
       - id: DQ-01
@@ -180,18 +173,18 @@ review:
           shows depth and branching'
       - id: DQ-02
         name: Realistic Context
-        score: 4
+        score: 5
         max: 5
         passed: true
-        comment: Plausible, neutral org chart, but the leaf labels Eng Mgr A–D and
-          Sales Mgr A–C read as placeholders (defect line)
+        comment: A realistic, neutral org chart; the leaf labels name real teams (Eng
+          Web, Eng API, Sales EMEA, Sales Americas)
       - id: DQ-03
         name: Appropriate Scale
         score: 4
         max: 4
         passed: true
-        comment: 24 nodes within the spec's 10-50 range; team sizes per director realistic;
-          no Check values in the Notes
+        comment: 24 nodes within the spec's 10-50 range; realistic team sizes per
+          director; the Notes carry no Check values
     code_quality:
       score: 10
       max: 10
@@ -208,7 +201,7 @@ review:
         score: 2
         max: 2
         passed: true
-        comment: Fully deterministic hand-authored data; layout from table order,
+        comment: Fully deterministic hand-authored data; layout follows table order,
           not Dict iteration
       - id: CQ-03
         name: Clean Imports
@@ -221,14 +214,13 @@ review:
         score: 2
         max: 2
         passed: true
-        comment: Layout algorithm is short and appropriate; no fake UI; no library
-          call replaces it (NetworkLayout is not installed)
+        comment: Short, appropriate layout algorithm; no fake UI
       - id: CQ-05
         name: Output & API
         score: 1
         max: 1
         passed: true
-        comment: Saves plot-$(THEME).png with Figure(size=...) and px_per_unit=2,
+        comment: Saves plot-$(THEME).png with Figure(size=(1600, 900)) and px_per_unit=2,
           current Makie 0.24 API
     library_mastery:
       score: 5
@@ -240,8 +232,8 @@ review:
         max: 5
         passed: true
         comment: poly!/lines!/text! with the data, a Legend built from PolyElement
-          entries, hidedecorations!/hidespines!, and a colsize!(Relative(0.87)) layout
-          ratio for the key column
+          entries, hidedecorations!/hidespines!, and colsize!(Relative(0.87)) for
+          the key column
       - id: LM-02
         name: Distinctive Features
         score: 1
@@ -252,17 +244,17 @@ review:
   verdict: APPROVED
   model: claude-opus-5-5
   criteria_version: qc-933b623afc.aqr-60cf7fd770.sg-461c4c05fa.lib-f40e3d5f80
-  rendered_at: '2026-12-08T21:53:55Z'
+  rendered_at: '2026-12-08T22:05:50Z'
 impl_tags:
   dependencies: []
   techniques:
   - custom-legend
-  - layer-composition
+  - manual-layout
   patterns:
+  - explicit-dataframe
   - iteration-over-groups
-  - explicit-figure
-  dataprep: []
+  dataprep:
+  - tree-layout
   styling:
-  - publication-ready
-  - alpha-blending
+  - theme-adaptive
   - minimal-chrome
