@@ -5,9 +5,8 @@
 
 using CairoMakie
 using Colors
+using DataFrames
 using Random
-
-Random.seed!(42)
 
 # Theme tokens
 const THEME       = get(ENV, "ANYPLOT_THEME", "light")
@@ -16,91 +15,81 @@ const ELEVATED_BG = THEME == "light" ? colorant"#FFFDF6" : colorant"#242420"
 const INK         = THEME == "light" ? colorant"#1A1A17" : colorant"#F0EFE8"
 const INK_SOFT    = THEME == "light" ? colorant"#4A4A44" : colorant"#B8B7B0"
 
-# Approved Imprint colormaps
-const ANYPLOT_SEQ = cgrad([colorant"#009E73", colorant"#4467A3"])
-const ANYPLOT_DIV = cgrad([colorant"#AE3030", PAGE_BG, colorant"#4467A3"])
+# Imprint continuous ramps (fields: colored cells that fill the plot)
+const IMPRINT_SEQ = THEME == "light" ?
+    cgrad([colorant"#66E2B2", colorant"#009E73", colorant"#024582", colorant"#351E45"], [0.0, 0.369, 0.803, 1.0]) :
+    cgrad([colorant"#404C02", colorant"#009E73", colorant"#CDD9FF"], [0.0, 0.487, 1.0])
+const IMPRINT_DIV = cgrad([colorant"#AE3030", PAGE_BG, colorant"#4467A3"])
 
-# Data: Actuarial loss development triangle
-# 10 accident years (2015-2024) x 10 development periods
-const N_YEARS    = 10
-const N_PERIODS  = 10
-const START_YEAR = 2015
+# Columns: set these to your table's column names
+const ACCIDENT_YEAR = "Accident year"                     # role: accident_year
+const DEV_PERIOD    = "Development period (years)"        # role: development_period
+const CUMULATIVE    = "Cumulative paid claims (USD thousand)"  # role: cumulative_amount
+const IS_PROJECTED  = "Projected"                          # role: is_projected
 
-# Ultimate losses per accident year (in $M)
-const ULTIMATE = [42.5, 48.2, 51.8, 55.3, 60.1, 63.7, 58.9, 67.4, 72.1, 78.5]
+# Data: replace this block with your own table, for example df = CSV.read("triangle.csv", DataFrame)
+Random.seed!(42)
+n_years = 10
+ultimate = [42.5, 48.2, 51.8, 55.3, 60.1, 63.7, 58.9, 67.4, 72.1, 78.5]  # USD million
+link_ratios = [3.421, 1.845, 1.412, 1.198, 1.087, 1.042, 1.018, 1.008, 1.003]
+share_paid = reverse(cumprod(1 ./ reverse(link_ratios)))
+share_paid = vcat(share_paid, 1.0)
+year_noise = 1.0 .+ randn(n_years) .* 0.06
+df = DataFrame(
+    ACCIDENT_YEAR => repeat(2015:2024; inner = n_years),
+    DEV_PERIOD => repeat(1:n_years; outer = n_years),
+    CUMULATIVE => [ultimate[y] * 1000 * share_paid[d] * year_noise[y] for y in 1:n_years for d in 1:n_years],
+    IS_PROJECTED => [d > n_years - y + 1 for y in 1:n_years for d in 1:n_years],
+)
 
-# Age-to-age link ratios (period 1→2, 2→3, ..., 9→10)
-const DEV_FACTORS = [3.421, 1.845, 1.412, 1.198, 1.087, 1.042, 1.018, 1.008, 1.003]
+# Plot: reads only df and the constants above
+years   = sort(unique(df[!, ACCIDENT_YEAR]))
+periods = sort(unique(df[!, DEV_PERIOD]))
+row_of  = Dict(y => i for (i, y) in enumerate(years))
+col_of  = Dict(p => j for (j, p) in enumerate(periods))
+rows    = [row_of[y] for y in df[!, ACCIDENT_YEAR]]
+cols    = [col_of[p] for p in df[!, DEV_PERIOD]]
+values  = Float64.(coalesce.(df[!, CUMULATIVE], NaN))
+proj    = Bool.(coalesce.(df[!, IS_PROJECTED], false))
 
-# Precompute percent-paid at each development period
-pct_at = fill(1.0, N_PERIODS)
-for k in (N_PERIODS - 1):-1:1
-    pct_at[k] = pct_at[k + 1] / DEV_FACTORS[k]
+grid = fill(NaN, length(years), length(periods))
+is_proj = fill(true, length(years), length(periods))
+for k in eachindex(values)
+    grid[rows[k], cols[k]] = values[k]
+    is_proj[rows[k], cols[k]] = proj[k]
+end
+observed = filter(!isnan, values[.!proj])
+projected = filter(!isnan, values[proj])
+lo_obs, hi_obs = isempty(observed) ? (0.0, 1.0) : extrema(observed)
+lo_prj, hi_prj = isempty(projected) ? (0.0, 1.0) : extrema(projected)
+span_obs = hi_obs > lo_obs ? hi_obs - lo_obs : 1.0
+span_prj = hi_prj > lo_prj ? hi_prj - lo_prj : 1.0
+
+# Weighted age-to-age factors: sum of column j+1 over sum of column j, observed pairs only
+factors = Float64[]
+for j in 1:(length(periods) - 1)
+    pair = [i for i in eachindex(years) if !is_proj[i, j + 1] && !isnan(grid[i, j + 1]) && !isnan(grid[i, j])]
+    push!(factors, isempty(pair) ? NaN : sum(grid[pair, j + 1]) / sum(grid[pair, j]))
 end
 
-# Build the triangle: cumulative amounts at each (year, period) cell
-# Year-specific noise only: link ratios then exactly equal DEV_FACTORS (all > 1)
-cum_amounts  = fill(NaN, N_YEARS, N_PERIODS)
-is_projected = fill(false, N_YEARS, N_PERIODS)
-yr_noise     = [1.0 + randn() * 0.06 for _ in 1:N_YEARS]
-
-for yr in 1:N_YEARS
-    max_dev = N_YEARS - yr + 1
-    for dev in 1:N_PERIODS
-        cum_amounts[yr, dev]  = ULTIMATE[yr] * pct_at[dev] * yr_noise[yr]
-        is_projected[yr, dev] = dev > max_dev
-    end
-end
-
-# Age-to-age factors as weighted average link ratios (sum col k+1 / sum col k)
-dev_factor_labels = String[]
-for col in 1:(N_PERIODS - 1)
-    num = 0.0
-    den = 0.0
-    for yr in 1:N_YEARS
-        if !is_projected[yr, col] && !is_projected[yr, col + 1]
-            num += cum_amounts[yr, col + 1]
-            den += cum_amounts[yr, col]
-        end
-    end
-    f = den > 0 ? num / den : NaN
-    push!(dev_factor_labels, isnan(f) ? "—" : string(round(f; digits=3)))
-end
-
-# Normalize for colormapping
-actual_vals = [cum_amounts[yr, dev]
-               for yr in 1:N_YEARS for dev in 1:N_PERIODS
-               if !is_projected[yr, dev] && !isnan(cum_amounts[yr, dev])]
-actual_max = maximum(actual_vals)
-actual_min = minimum(actual_vals)
-
-proj_vals = [cum_amounts[yr, dev]
-             for yr in 1:N_YEARS for dev in 1:N_PERIODS
-             if is_projected[yr, dev] && !isnan(cum_amounts[yr, dev])]
-proj_max = isempty(proj_vals) ? 1.0 : maximum(proj_vals)
-proj_min = isempty(proj_vals) ? 0.0 : minimum(proj_vals)
-
-# Plot
 fig = Figure(
     size            = (1200, 1200),
-    fontsize        = 13,
+    fontsize        = 14,
     backgroundcolor = PAGE_BG,
 )
 
-# Title
-Label(fig[0, 1],
+Label(fig[1, 1],
     "Loss Development Triangle · heatmap-loss-triangle · julia · makie · anyplot.ai";
-    fontsize  = 14,
+    fontsize  = 20,
     color     = INK,
     font      = :bold,
-    padding   = (0, 0, 12, 0),
+    padding   = (0, 0, 8, 0),
     tellwidth = false,
 )
 
 ax = Axis(
-    fig[1, 1];
+    fig[2, 1];
     backgroundcolor   = PAGE_BG,
-    titlecolor        = INK,
     xlabelcolor       = INK,
     ylabelcolor       = INK,
     xticklabelcolor   = INK_SOFT,
@@ -113,109 +102,100 @@ ax = Axis(
     rightspinevisible = false,
     xgridvisible      = false,
     ygridvisible      = false,
-    xlabel            = "Development Period (Years)",
-    ylabel            = "Accident Year",
-    xlabelsize        = 14,
-    ylabelsize        = 14,
-    xticklabelsize    = 12,
-    yticklabelsize    = 12,
-    xticks            = (1:N_PERIODS, string.(1:N_PERIODS)),
-    yticks            = (1:N_YEARS, string.(START_YEAR:(START_YEAR + N_YEARS - 1))),
+    xlabel            = DEV_PERIOD,
+    ylabel            = ACCIDENT_YEAR,
+    xlabelsize        = 16,
+    ylabelsize        = 16,
+    xticklabelsize    = 14,
+    yticklabelsize    = 14,
+    xticks            = (eachindex(periods), string.(periods)),
+    yticks            = (eachindex(years), string.(years)),
     yreversed         = true,
 )
 
-# Draw colored rectangles for each cell
-cell_width  = 0.92
-cell_height = 0.92
-
-for yr in 1:N_YEARS
-    for dev in 1:N_PERIODS
-        v = cum_amounts[yr, dev]
-        projected = is_projected[yr, dev]
-
-        isnan(v) && continue
-
-        # Determine fill color using approved Imprint colormaps
-        if projected
-            t = proj_max > proj_min ? (v - proj_min) / (proj_max - proj_min) : 0.5
-            fill_color = ANYPLOT_DIV[t * 0.45]  # red half only — avoids near-BG midpoint
-        else
-            t = actual_max > actual_min ? (v - actual_min) / (actual_max - actual_min) : 0.5
-            fill_color = ANYPLOT_SEQ[t]
-        end
-
-        poly!(ax,
-            Point2f[(dev - cell_width / 2, yr - cell_height / 2),
-                    (dev + cell_width / 2, yr - cell_height / 2),
-                    (dev + cell_width / 2, yr + cell_height / 2),
-                    (dev - cell_width / 2, yr + cell_height / 2)];
-            color       = fill_color,
-            strokecolor = PAGE_BG,
-            strokewidth = 1.5,
-        )
-
-        # Cell annotation: value in $K with luminance-adaptive text color
-        m = round(Int, v * 1000)
-        label_str = m >= 1000 ? string(div(m, 1000), ",", lpad(string(mod(m, 1000)), 3, "0")) : string(m)
-        lum = 0.299 * red(fill_color) + 0.587 * green(fill_color) + 0.114 * blue(fill_color)
-        txt_color = lum > 0.45 ? colorant"#1A1A17" : colorant"#F0EFE8"
-
-        text!(ax, dev, yr;
-            text     = label_str,
-            fontsize = 9,
-            color    = txt_color,
-            align    = (:center, :center),
-        )
-    end
+# One rectangle per cell: observed cells on the sequential ramp, projected cells on the red half of the diverging ramp
+half = 0.46
+for k in eachindex(values)
+    v = values[k]
+    isnan(v) && continue
+    t = proj[k] ? (v - lo_prj) / span_prj : (v - lo_obs) / span_obs
+    fill_color = proj[k] ? IMPRINT_DIV[t * 0.45] : IMPRINT_SEQ[t]
+    poly!(ax,
+        Point2f[(cols[k] - half, rows[k] - half), (cols[k] + half, rows[k] - half),
+                (cols[k] + half, rows[k] + half), (cols[k] - half, rows[k] + half)];
+        color       = fill_color,
+        strokecolor = PAGE_BG,
+        strokewidth = 1.5,
+    )
+    lum = 0.299 * red(fill_color) + 0.587 * green(fill_color) + 0.114 * blue(fill_color)
+    amount = round(Int, v)
+    label_str = replace(string(amount), r"(?<=\d)(?=(\d{3})+$)" => ",")
+    text!(ax, cols[k], rows[k];
+        text  = label_str,
+        fontsize = 12,
+        color = lum > 0.45 ? colorant"#1A1A17" : colorant"#F0EFE8",
+        align = (:center, :center),
+    )
 end
 
-# Diagonal separator line (observed vs projected boundary)
-diag_x = Float64[]
-diag_y = Float64[]
-for yr in 1:(N_YEARS + 1)
-    max_dev_for_yr = N_YEARS - yr + 2
-    push!(diag_x, max_dev_for_yr + 0.5)
-    push!(diag_y, yr - 0.5)
-    if yr <= N_YEARS
-        push!(diag_x, max_dev_for_yr + 0.5)
-        push!(diag_y, yr + 0.5)
-    end
+# Evaluation boundary: staircase between the last observed and first projected cell of every row
+last_obs = [maximum(cols[(rows .== i) .& .!proj]; init = 0) for i in eachindex(years)]
+step_x = Float64[]
+step_y = Float64[]
+for i in eachindex(years)
+    push!(step_x, last_obs[i] + 0.5, last_obs[i] + 0.5)
+    push!(step_y, i - 0.5, i + 0.5)
 end
-lines!(ax, diag_x, diag_y; color = INK, linewidth = 2.5)
+lines!(ax, step_x, step_y; color = INK, linewidth = 3)
 
-# Development factors row below the main grid
-Label(fig[2, 1],
-    "Age-to-Age Factors: " * join(dev_factor_labels, "  →  ");
-    fontsize  = 11,
-    color     = INK_SOFT,
-    tellwidth = false,
-    padding   = (0, 0, 4, 8),
+xlims!(ax, 0.5, length(periods) + 0.5)
+ylims!(ax, length(years) + 0.5, 0.5)
+
+# Factor row, aligned under the columns each factor links
+ax_f = Axis(
+    fig[3, 1];
+    backgroundcolor   = PAGE_BG,
+    ylabel            = "Age-to-age factor",
+    ylabelcolor       = INK_SOFT,
+    ylabelsize        = 14,
+    xticksvisible     = false,
+    xticklabelsvisible = false,
+    yticksvisible     = false,
+    yticklabelsvisible = false,
+    xgridvisible      = false,
+    ygridvisible      = false,
+    leftspinevisible  = false,
+    rightspinevisible = false,
+    topspinevisible   = false,
+    bottomspinevisible = false,
+)
+linkxaxes!(ax, ax_f)
+xlims!(ax_f, 0.5, length(periods) + 0.5)
+ylims!(ax_f, 0, 1)
+text!(ax_f, collect(1:length(factors)) .+ 0.5, fill(0.5, length(factors));
+    text     = [isnan(f) ? "—" : string(round(f; digits = 3)) for f in factors],
+    fontsize = 14,
+    color    = INK,
+    align    = (:center, :center),
 )
 
-# Legend: actual vs projected swatches
-Legend(fig[3, 1],
-    [PolyElement(color = ANYPLOT_SEQ[0.6], strokecolor = :transparent),
-     PolyElement(color = ANYPLOT_DIV[0.2], strokecolor = :transparent)],
-    ["Actual (observed)", "Projected (IBNR estimate)"];
+Legend(fig[4, 1],
+    [PolyElement(color = IMPRINT_SEQ[0.5], strokecolor = :transparent),
+     PolyElement(color = IMPRINT_DIV[0.2], strokecolor = :transparent),
+     LineElement(color = INK, linewidth = 3)],
+    ["Actual (observed)", "Projected (IBNR estimate)", "Latest evaluation diagonal"];
     orientation     = :horizontal,
-    framecolor      = ELEVATED_BG,
-    framevisible    = true,
+    framecolor      = INK_SOFT,
     backgroundcolor = ELEVATED_BG,
-    labelcolor      = INK_SOFT,
-    labelsize       = 12,
-    patchsize       = (18, 14),
+    labelcolor      = INK,
+    labelsize       = 14,
+    patchsize       = (24, 16),
     tellwidth       = false,
-    padding         = (8, 8, 6, 6),
+    padding         = (10, 10, 6, 6),
 )
 
-# Set axis limits
-xlims!(ax, 0.5, N_PERIODS + 0.5)
-ylims!(ax, 0.5, N_YEARS + 0.5)
+rowsize!(fig.layout, 2, Auto(1.0))
+rowsize!(fig.layout, 3, Fixed(40))
 
-# Layout
-rowsize!(fig.layout, 0, Auto(0.08))
-rowsize!(fig.layout, 1, Auto(1.0))
-rowsize!(fig.layout, 2, Auto(0.07))
-rowsize!(fig.layout, 3, Auto(0.07))
-
+# Save
 save("plot-$(THEME).png", fig; px_per_unit = 2)
