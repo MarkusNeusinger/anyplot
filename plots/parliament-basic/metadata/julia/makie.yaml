@@ -2,173 +2,188 @@ library: makie
 language: julia
 specification_id: parliament-basic
 created: '2026-09-02T04:48:39Z'
-updated: '2026-09-02T05:04:54Z'
+updated: '2026-12-08T23:19:43Z'
 generated_by: claude-sonnet
-workflow_run: 33591471120
+workflow_run: 48182549096
 issue: 2499
-language_version: 1.11.9
-library_version: 0.21.9
+language_version: 1.13.4
+library_version: 0.24.16
 preview_url_light: https://storage.googleapis.com/anyplot-images/plots/parliament-basic/julia/makie/plot-light.png
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/parliament-basic/julia/makie/plot-dark.png
 preview_html_light: null
 preview_html_dark: null
-quality_score: 87
+quality_score: 84
 review:
   strengths:
-  - 'Both previous-review weaknesses about missing majority-threshold emphasis and
-    CVD-floor color risk are directly fixed: a dashed threshold line + "Majority (176)"
-    label, and a 1px ink stroke on every seat marker'
-  - ★ largest callout on the plurality party in the legend adds a genuine focal point
-    without any fake-UI risk
-  - 'Correct Imprint palette usage retained: brand green first, canonical order, Independents
-    on the theme-adaptive muted anchor'
-  - Fully theme-adaptive chrome, identical data colors between light/dark renders,
-    exact 3200x1800 canvas, no clipping
-  - Cleaner imports after removing the vestigial Random/seed! that had no effect on
-    the hardcoded dataset
+  - Seats per arc are proportional to the arc's radius, so the 350 seats sit evenly
+    spaced across 9 concentric arcs and each party forms one contiguous block left
+    to right
+  - 'Party names follow the spec''s recipe (neutral noun plus group word) with no
+    ideological labels, and the Imprint palette is used in canonical order starting
+    at #009E73'
+  - 'Theme tokens reach every element: ink-colored seat outlines and legend glyphs,
+    INK title, INK_SOFT legend and majority label, readable in both renders'
+  - Legend built from MarkerElement entries that match the seat glyphs, placed in
+    the layout grid with colsize!(Relative(0.87)); DataAspect() keeps the arcs circular
+  - Majority threshold is computed (div(350,2)+1 = 176) and labeled, not typed in
   weaknesses:
-  - Design Excellence is still short of publication level — the majority line/annotation
-    use generic Makie primitives (lines!, text!) rather than a technique distinctive
-    to Makie; consider using the grid-layout system further (e.g. a small total-seats
-    readout box) for a stronger focal point
-  - Visual Refinement (DE-02) hasn't moved since the last review — grid/spine treatment
-    is correct but minimal; no additional polish was added this round
+  - 'SC-02 (both): the dashed majority line is drawn from the origin through the 176th
+    seat''s angle, so it runs through the centre seat of all 9 arcs and the seats
+    around it → the line clear of the seat marks, as the spec''s majority-threshold
+    bullet asks: a short radial tick outside the outer arc (from about outer_radius
+    + 0.5 to outer_radius + 1.0) with the label at its end, or a ray between two seats
+    that crosses no mark. Likely cause: lines!(ax, [0.0, line_len*cos(threshold_angle)],
+    [0.0, line_len*sin(threshold_angle)]) starting at radius 0.'
+  - 'Suggestion: a total-seats readout ("350 seats") under the arcs'' open centre
+    would use the empty space inside the inner arc.'
   image_description: |-
     Light render (plot-light.png):
-      Background: warm off-white, matches #FAF8F1, not pure white.
-      Chrome: bold dark title "parliament-basic · julia · makie · anyplot.ai" top-left of the plot column, clearly legible; legend at right lists all 7 parties with seat counts in soft dark-gray text, fully readable; new dashed "Majority (176)" line + label clearly visible.
-      Data: 9 concentric semicircular arcs of dots running left (Green Alliance, #009E73 brand green) through Progressive Union (lavender), Centrist Coalition (blue), Reform Party (ochre), Conservative Bloc (red), Liberty Party (cyan), to Independents (muted gray) at the far right. Each dot now has a thin dark stroke for definition. Legend flags "Progressive Union (84) ★ largest".
+      Background: warm off-white #FAF8F1, not pure white.
+      Chrome: bold near-black title "parliament-basic · julia · makie · anyplot.ai" centred over the plot column; frameless legend at the right in soft dark grey lists Harbor Alliance (68), Meadow Union (84), Granite Coalition (52), Lantern Party (45), Cedar Bloc (71), Willow Forum (20), Independents (10); a small grey "Majority (176)" label sits above a dashed vertical line at the top of the arcs. No axes or grid. All text readable.
+      Data: 350 dots of one size in 9 concentric semicircular arcs forming a half circle, each with a thin dark outline; party blocks run left to right in Imprint order: #009E73 green, #C475FD lavender, #4467A3 blue, #BD8233 ochre, #AE3030 red, #2ABCCD cyan, #954477 rose. Block boundaries are stepped. The dashed majority line runs from the centre bottom up through the centre seat of every arc.
       Legibility verdict: PASS
 
     Dark render (plot-dark.png):
-      Background: warm near-black, matches #1A1A17, not pure black.
-      Chrome: title and legend render in light off-white / light-gray text, clearly legible; no dark-on-dark issues found anywhere; majority line/label legible.
-      Data: identical dot colors, positions, stroke treatment, and annotations to the light render — only background/text chrome flipped, confirming theme-adaptive tokens threaded through correctly.
+      Background: warm near-black #1A1A17, not pure black.
+      Chrome: title in near-white, legend labels and majority label in light grey, all clearly readable; no dark-on-dark text anywhere. The dashed majority line is light grey.
+      Data: identical seat colors, positions and counts to the light render; the seat and legend outlines flip to the light ink, keeping every hue separated from the dark page.
       Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
-      score: 29
+      score: 30
       max: 30
       items:
       - id: VQ-01
         name: Text Legibility
-        score: 7
+        score: 8
         max: 8
         passed: true
-        comment: Explicit font sizes throughout (titlesize=20, labelsize=14, annotation
-          fontsize=12), fully readable in both themes, no overflow
+        comment: Explicit sizes (titlesize 20, legend labelsize 14, majority label
+          12); title, legend and label readable in both themes
       - id: VQ-02
         name: No Overlap
         score: 6
         max: 6
         passed: true
-        comment: No overlap between title, legend, majority label, and data dots
+        comment: No text collides with other text or with seats; the majority label
+          sits above the outer arc
       - id: VQ-03
         name: Element Visibility
         score: 6
         max: 6
         passed: true
-        comment: markersize=22 with consistent per-row spacing across all 9 arcs,
-          well-adapted to 350 total seats
+        comment: 350 seats at markersize 22 with a 1 px ink outline, evenly spaced;
+          legend glyphs match the seats in both themes
       - id: VQ-04
         name: Color Accessibility
         score: 2
         max: 2
         passed: true
-        comment: Added 1px ink stroke on every marker addresses the prior CVD-discrimination-floor
-          weakness for n=7 series
+        comment: Seven distinct Imprint hues plus ink outlines; neighbors distinguishable,
+          no red-green-only signal
       - id: VQ-05
         name: Layout & Canvas
         score: 4
         max: 4
         passed: true
-        comment: Canvas is exact 3200x1800, plot + legend well balanced, no cut-off
-          content
+        comment: 3200x1800; the half circle fills the plot column, the legend sits
+          with margin at the right, nothing cut off
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
         max: 2
         passed: true
-        comment: N/A axes correctly hidden; legend labels fully descriptive with seat
-          counts and largest-bloc callout
+        comment: N/A for axes (layout positions, hidden by design); legend text is
+          reader-facing
       - id: VQ-07
         name: Palette Compliance
         score: 2
         max: 2
         passed: true
-        comment: 'First series is #009E73, remaining parties follow canonical Imprint
-          order, Independents use the muted semantic anchor, theme-correct chrome
-          in both renders'
+        comment: 'Imprint positions 1-7 in canonical order starting with #009E73;
+          #FAF8F1 / #1A1A17 backgrounds; theme-correct chrome in both renders'
     design_excellence:
-      score: 14
+      score: 9
       max: 20
       items:
       - id: DE-01
         name: Aesthetic Sophistication
-        score: 5
+        score: 4
         max: 8
-        comment: Majority line + star annotation add polish beyond bare defaults,
-          but still short of publication-level composition
+        passed: true
+        comment: 'Style-guide baseline: theme tokens, Imprint palette, explicit sizes'
       - id: DE-02
         name: Visual Refinement
-        score: 4
+        score: 3
         max: 6
-        comment: Spines/decorations fully removed, generous whitespace, frameless
-          legend - unchanged from last review
+        passed: true
+        comment: Seats per arc proportional to the radius so the seat spacing is even
+          across all arcs; theme-adaptive ink outline on each seat and the matching
+          legend glyphs
       - id: DE-03
         name: Data Storytelling
-        score: 5
+        score: 2
         max: 6
-        comment: Majority-threshold line/label and star largest-bloc callout give
-          an immediate focal point instead of requiring manual counting
+        passed: true
+        comment: Data displayed; the majority line is the optional feature the Notes
+          allow, no hierarchy of its own beyond it
     spec_compliance:
-      score: 15
+      score: 14
       max: 15
       items:
       - id: SC-01
         name: Plot Type
         score: 5
         max: 5
-        comment: Correct semicircular parliament seat chart with concentric arcs
+        passed: true
+        comment: Semicircular parliament chart of one dot per seat in 9 concentric
+          arcs; no unasked layers
       - id: SC-02
         name: Required Features
-        score: 4
+        score: 3
         max: 4
-        comment: Individual seat dots, party colors, left-to-right arcs, legend with
-          names+counts, and the optional majority-threshold line all present
+        passed: false
+        comment: 'C1, C2, C3, C5 met; C4 missed: the dashed majority line runs through
+          the centre seat of every arc (defect line)'
       - id: SC-03
         name: Data Mapping
         score: 3
         max: 3
-        comment: Seat counts correctly map to dot counts per party and radial position
+        passed: true
+        comment: Seat counts per party equal the data (350 total), contiguous blocks
+          left to right; no axes needed
       - id: SC-04
         name: Title & Legend
         score: 3
         max: 3
-        comment: Title matches mandated format exactly; legend labels match party
-          names and seat counts
+        passed: true
+        comment: Title in the mandated format; legend lists every party with its seat
+          count; majority line labeled
     data_quality:
-      score: 12
+      score: 15
       max: 15
       items:
       - id: DQ-01
         name: Feature Coverage
-        score: 5
+        score: 6
         max: 6
-        comment: 7 parties spanning a wide range of seat counts (10-84) shows good
-          size variation
+        passed: true
+        comment: Seven parties from 10 to 84 seats, including small blocks; no single-party
+          majority
       - id: DQ-02
         name: Realistic Context
-        score: 3
+        score: 5
         max: 5
-        comment: Fictional, neutral party names avoid real-world political controversy,
-          consistent with other approved implementations of this spec
+        passed: true
+        comment: Invented names from a neutral noun plus a group word (Harbor Alliance,
+          Meadow Union, Cedar Bloc), no ideological labels, no real country
       - id: DQ-03
         name: Appropriate Scale
         score: 4
         max: 4
-        comment: Total of 350 seats is a realistic national-assembly size, matching
-          the spec's 50-700 guidance
+        passed: true
+        comment: 350 seats in the 50-700 range; majority computed as div(350,2)+1
+          = 176 and shown as 176
     code_quality:
       score: 10
       max: 10
@@ -177,53 +192,62 @@ review:
         name: KISS Structure
         score: 3
         max: 3
-        comment: No functions/classes, linear imports -> data -> layout -> plot ->
-          save
+        passed: true
+        comment: Linear imports, tokens, data, layout, plot, save; no functions
       - id: CQ-02
         name: Reproducibility
         score: 2
         max: 2
-        comment: Fully hardcoded/deterministic data; removing the vestigial Random/seed!
-          was correct since no randomness is exercised
+        passed: true
+        comment: Deterministic, hard-coded data
       - id: CQ-03
         name: Clean Imports
         score: 2
         max: 2
-        comment: Only CairoMakie and Colors remain, both used
+        passed: true
+        comment: CairoMakie, Colors (colorant) and DataFrames are all used
       - id: CQ-04
         name: Code Elegance
         score: 2
         max: 2
-        comment: Appropriate complexity for the row/angle geometry math, no fake functionality
+        passed: true
+        comment: Geometry kept compact, no fake UI
       - id: CQ-05
         name: Output & API
         score: 1
         max: 1
-        comment: Saves plot-$(THEME).png with px_per_unit=2, current Makie API
+        passed: true
+        comment: Saves plot-$(THEME).png with Figure(size=...) and px_per_unit=2
     library_mastery:
-      score: 7
+      score: 6
       max: 10
       items:
       - id: LM-01
         name: Idiomatic Usage
         score: 4
         max: 5
-        comment: Figure/Axis grid, colsize!, DataAspect(), hidedecorations!/hidespines!
-          all used idiomatically
+        passed: true
+        comment: DataAspect() for true circles, hidedecorations!/hidespines!, a vectorised
+          scatter! with per-seat colors, Legend in the layout grid with colsize!(Relative)
       - id: LM-02
         name: Distinctive Features
-        score: 3
+        score: 2
         max: 5
-        comment: colsize!, DataAspect(), and MarkerElement-based custom legend leverage
-          Makie's grid-layout system; majority line/annotation use generic lines!/text!
+        passed: true
+        comment: MarkerElement-built legend entries matching the seat glyphs; otherwise
+          generic lines!/text!
   verdict: APPROVED
+  model: claude-opus-5-5
+  criteria_version: qc-933b623afc.aqr-60cf7fd770.sg-461c4c05fa.lib-f40e3d5f80
+  rendered_at: '2026-12-08T23:16:04Z'
 impl_tags:
   dependencies: []
   techniques:
   - custom-legend
   - annotations
+  - layer-composition
   patterns:
-  - iteration-over-groups
+  - explicit-figure
   dataprep: []
   styling:
   - minimal-chrome
