@@ -1,7 +1,7 @@
 // anyplot.ai
 // bar-tornado-sensitivity: Tornado Diagram for Sensitivity Analysis
-// Library: echarts 5.5.1 | JavaScript 22.22.3
-// Quality: 90/100 | Created: 2026-06-02
+// Library: echarts 6.1.0 | JavaScript 22.23.5
+// Quality: 86/100 | Updated: 2026-12-08
 
 //# anyplot-orientation: landscape
 
@@ -136,7 +136,7 @@ chart.setOption({
         show: true,
         position: "insideLeft",
         color: "#ffffff",
-        fontSize: 11,
+        fontSize: 13,
         fontWeight: "bold",
         formatter: function (p) { return "$" + minByName[p.name].toFixed(1) + "M"; },
         overflow: "truncate",
@@ -162,7 +162,7 @@ chart.setOption({
         show: true,
         position: "right",
         color: t.inkSoft,
-        fontSize: 11,
+        fontSize: 13,
         fontWeight: "bold",
         formatter: function (p) { return "$" + maxByName[p.name].toFixed(1) + "M"; },
       },
