@@ -2,9 +2,9 @@ library: makie
 language: julia
 specification_id: heatmap-basic
 created: '2026-05-28T23:10:52Z'
-updated: '2026-11-27T17:36:22Z'
+updated: '2026-12-08T14:56:14Z'
 generated_by: claude-sonnet
-workflow_run: 46041423112
+workflow_run: 48085352656
 issue: 691
 language_version: 1.13.4
 library_version: 0.24.16
@@ -12,7 +12,7 @@ preview_url_light: https://storage.googleapis.com/anyplot-images/plots/heatmap-b
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/heatmap-basic/julia/makie/plot-dark.png
 preview_html_light: null
 preview_html_dark: null
-quality_score: 86
+quality_score: 87
 review:
   strengths:
   - Sequential Imprint field ramp chosen correctly for single-signed adoption data,
@@ -22,23 +22,25 @@ review:
   - Rows ordered by plan tier and columns by adoption, so a clear diagonal adoption
     frontier emerges
   - Thin page-colored separators tile the grid cleanly in both themes
-  - 'Data block follows the adaptable-code zones: column constants, DataFrame, plot
-    code reading df only'
+  - Colorbar(fig[1, 2], hm) linked to the heatmap plot object, with colgap! tuning
+    the gap
   weaknesses:
-  - 'Suggestion: colorbar ticks could include the ends of the 0–100 % scale (colorrange
-    = (0, 100)) so the scale reads as a full percentage range.'
-  - 'Suggestion: a slightly larger title would balance the 18 pt axis titles.'
+  - 'Suggestion: the per-cell boolean-mask lookup that builds the grid (lines 46–51)
+    could become a single DataFrames unstack(df, PLAN, FEATURE, ADOPTION; combine
+    = ...) call if it keeps the row/column order and the NaN for empty cells.'
+  - 'Suggestion: a colorrange of (0, 100) would let the colorbar read as the full
+    percentage scale.'
   image_description: |-
     Light render (plot-light.png):
       Background: warm off-white #FAF8F1, landscape 3200x1800.
-      Chrome: bold title 'heatmap-basic · julia · makie · anyplot.ai' at top center, axis titles 'Product feature' (x) and 'Subscription plan' (y), tick labels Dashboards…Audit log and Trial…Enterprise in dark INK_SOFT, colorbar on the right with ticks 25/50/75 and rotated label 'Adoption (% of accounts)'. All readable.
-      Data: 6x8 grid filled with the Imprint sequential field ramp (light mint #66E2B2 for low → #009E73 → #024582 → deep plum #351E45 for high), separated by 3 px page-colored lines. Values 2–98 printed in each cell: near-black on mint/green cells, near-white on blue/plum cells. A diagonal frontier runs from top-right (low) to bottom-left (high).
+      Chrome: bold title 'heatmap-basic · julia · makie · anyplot.ai' centered at top; axis titles 'Product feature' (x) and 'Subscription plan' (y) in dark INK; tick labels Dashboards…Audit log and Trial…Enterprise in INK_SOFT, horizontal with room; colorbar on the right with ticks 25/50/75 and rotated label 'Adoption (% of accounts)'. All text readable.
+      Data: 6x8 grid filled with the Imprint sequential field ramp (mint #66E2B2 low → #009E73 → #024582 → plum #351E45 high), cells separated by thin page-colored lines. Values 2–98 printed in every cell: near-black ink on mint/green cells, near-white ink on blue/plum cells. A diagonal adoption frontier runs from the low top-right to the high bottom-left. No categorical series.
       Legibility verdict: PASS
 
     Dark render (plot-dark.png):
       Background: warm near-black #1A1A17.
-      Chrome: title, axis titles in light INK, tick labels and colorbar ticks in light INK_SOFT; no dark-on-dark text.
-      Data: same grid with the dark-theme sequential stops (olive #404C02 low → #009E73 → pale lavender #CDD9FF high), as the continuous ramp should flip; separators in the page color. Cell numbers light on olive/green cells, dark on lavender/teal cells — all legible.
+      Chrome: title and axis titles in light INK, tick labels and colorbar ticks in light INK_SOFT; no dark-on-dark text anywhere.
+      Data: same grid and values with the dark-theme sequential field stops (olive #404C02 low → #009E73 → pale lavender #CDD9FF high), the continuous ramp flipping as it should; separators in the dark page color. Cell numbers light on olive/green cells and dark on teal/lavender cells, all legible.
       Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
@@ -65,7 +67,7 @@ review:
         score: 6
         max: 6
         passed: true
-        comment: 48 large cells, 3 px page-colored separators delineate every cell
+        comment: 48 large cells, thin page-colored separators delineate every cell
           in both themes
       - id: VQ-04
         name: Color Accessibility
@@ -79,7 +81,7 @@ review:
         score: 4
         max: 4
         passed: true
-        comment: Landscape 3200x1800 used fully; heatmap, colorbar and labels balanced,
+        comment: Landscape 3200x1800 used fully; grid, colorbar and labels balanced,
           nothing clipped
       - id: VQ-06
         name: Axis Labels & Title
@@ -93,32 +95,33 @@ review:
         score: 2
         max: 2
         passed: true
-        comment: 'ANYPLOT_SEQ_FIELDS with the theme''s stops for single-signed data;
-          backgrounds #FAF8F1 / #1A1A17'
+        comment: 'ANYPLOT_SEQ_FIELDS with each theme''s own stops for single-signed
+          data; backgrounds #FAF8F1 / #1A1A17'
     design_excellence:
-      score: 10
+      score: 11
       max: 20
       items:
       - id: DE-01
         name: Aesthetic Sophistication
         score: 4
         max: 8
-        passed: true
+        passed: false
         comment: Clean style-guide baseline typography; nothing decided beyond it
       - id: DE-02
         name: Visual Refinement
-        score: 3
+        score: 4
         max: 6
-        passed: true
-        comment: Page-colored 3 px separators, tick marks removed and a tuned colorbar
-          gap give a frameless tiled grid beyond the spine/grid rules
+        passed: false
+        comment: Page-colored separators, tick marks removed, all spines off and a
+          tuned colorbar gap (colgap! 16) give a frameless tiled grid beyond the spine/grid
+          rules
       - id: DE-03
         name: Data Storytelling
         score: 3
         max: 6
-        passed: true
-        comment: Columns ordered from most- to least-adopted and rows by tier, so
-          an adoption frontier staircase reads diagonally across the grid
+        passed: false
+        comment: The example data is built so plan tier and feature advancement form
+          a diagonal adoption frontier that becomes the focal pattern of the grid
     spec_compliance:
       score: 15
       max: 15
@@ -135,20 +138,21 @@ review:
         max: 4
         passed: true
         comment: Sequential colormap for single-signed data, in-cell values with contrast
-          switching, colorbar, logical order (C1, C2, C3, C5 all met)
+          switching, labelled colorbar, logical order (C1, C2, C3, C5 met)
       - id: SC-03
         name: Data Mapping
         score: 3
         max: 3
         passed: true
-        comment: Rows=plans, columns=features, color=adoption; colorbar ticks 25/50/75
-          readable
+        comment: Rows = plans, columns = features, color = adoption; every cell at
+          its row/column label; colorbar ticks 25/50/75 readable
       - id: SC-04
         name: Title & Legend
         score: 3
         max: 3
         passed: true
         comment: Title 'heatmap-basic · julia · makie · anyplot.ai'; colorbar labelled
+          with unit
     data_quality:
       score: 15
       max: 15
@@ -158,8 +162,8 @@ review:
         score: 6
         max: 6
         passed: true
-        comment: Full range from 2 % to 98 %, gradient plus saturated and near-empty
-          regions
+        comment: Full range 2–98 %, gradient plus saturated and near-empty regions,
+          so the colormap's whole span is exercised
       - id: DQ-02
         name: Realistic Context
         score: 5
@@ -172,8 +176,8 @@ review:
         score: 4
         max: 4
         passed: true
-        comment: Adoption percentages within 2–98 %, monotone in tier as expected;
-          no Check values in the spec
+        comment: 'Checked: adoption clamped to 2–98 % (line 37), rising with tier
+          as expected; no Check values in the spec'
     code_quality:
       score: 10
       max: 10
@@ -183,7 +187,8 @@ review:
         score: 3
         max: 3
         passed: true
-        comment: Flat Imports → Data → Plot → Save
+        comment: Flat Imports → Data → Plot → Save; the one-line lin() inside the
+          label loop is a short helper
       - id: CQ-02
         name: Reproducibility
         score: 2
@@ -195,19 +200,21 @@ review:
         score: 2
         max: 2
         passed: true
-        comment: All imports used (Colors red/green/blue, Printf, DataFrames)
+        comment: All imports used (Colors red/green/blue and colorant, Printf, DataFrames,
+          Random)
       - id: CQ-04
         name: Code Elegance
         score: 2
         max: 2
         passed: true
-        comment: Appropriate complexity
+        comment: Appropriate complexity; no fake UI; the per-cell lookup that builds
+          the grid (lines 46–51) is noted as a suggestion
       - id: CQ-05
         name: Output & API
         score: 1
         max: 1
         passed: true
-        comment: save("plot-$(THEME).png", fig; px_per_unit = 2)
+        comment: save("plot-$(THEME).png", fig; px_per_unit = 2), current API
     library_mastery:
       score: 6
       max: 10
@@ -216,9 +223,10 @@ review:
         name: Idiomatic Usage
         score: 4
         max: 5
-        passed: true
-        comment: heatmap! with Colorbar(fig[1,2], hm) linked to the plot, cgrad with
-          stop positions sampled via get(colormap, t) to drive per-cell text color
+        passed: false
+        comment: heatmap! with Colorbar(fig[1,2], hm) linked to the plot object, cgrad
+          with stop positions sampled via get(colormap, t) to drive per-cell text
+          color
       - id: LM-02
         name: Distinctive Features
         score: 2
@@ -228,8 +236,8 @@ review:
           colormap; colgap! layout tuning
   verdict: APPROVED
   model: claude-opus-5-5
-  criteria_version: qc-afd6306355.aqr-24218df306.sg-461c4c05fa.lib-d8fa00e2b0
-  rendered_at: '2026-11-27T17:32:42Z'
+  criteria_version: qc-933b623afc.aqr-60cf7fd770.sg-461c4c05fa.lib-f40e3d5f80
+  rendered_at: '2026-12-08T14:53:01Z'
 impl_tags:
   dependencies: []
   techniques:
@@ -237,6 +245,7 @@ impl_tags:
   - annotations
   patterns:
   - data-generation
+  - long-to-wide
   - matrix-construction
   dataprep: []
   styling:
