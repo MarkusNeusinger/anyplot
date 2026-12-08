@@ -2,9 +2,9 @@ library: makie
 language: julia
 specification_id: bubble-basic
 created: '2026-05-28T17:46:42Z'
-updated: '2026-12-08T21:45:05Z'
+updated: '2026-12-08T22:02:11Z'
 generated_by: claude-sonnet
-workflow_run: 48166827733
+workflow_run: 48168953243
 issue: 755
 language_version: 1.13.4
 library_version: 0.24.16
@@ -15,40 +15,43 @@ preview_html_dark: null
 quality_score: 82
 review:
   strengths:
-  - Bubble area is proportional to revenue via a sqrt-scaled diameter, and the size
-    legend reuses the same bubble_size() function, so the reference circles match
-    the data bubbles exactly
-  - Legend glyphs of both groups share the bubbles' 0.5 translucency and 40% ink outline,
-    so the key looks like the marks in both themes
-  - Theme tokens threaded through every chrome element; Imprint positions 1-3 identical
-    across renders, backgrounds exact
-  - 'Idiomatic Makie: vector markersize in scatter!, grouped Legend built from MarkerElement
-    arrays, colgap! to tie the legend to the axis'
+  - 'Bubbles are the single Imprint green #009E73 at alpha 0.5 with a 40% ink outline,
+    so overlapping films stay separable in both themes (C3)'
+  - The size legend reuses bubble_size() and the marks' fill, translucency and outline,
+    so the key matches the data bubbles exactly in both themes (C4)
+  - Theme tokens threaded through every chrome element; backgrounds exact and the
+    legend on the elevated surface
+  - 'Idiomatic Makie: vector markersize in scatter!, Legend from MarkerElement entries,
+    colgap! to tie the legend to the axis'
   - 'Clean, adaptable structure: column constants, a Data block ending in one DataFrame,
     plotting that reads only df'
   weaknesses:
-  - 'SC-01 (both): the bubbles are coloured by a ''Production Scale'' tier binned
-    from the x column (budget <50 / 50-150 / >150), a derived fourth variable the
-    -basic spec neither provides nor asks for, and it repeats what the x axis already
-    shows → one colour for all bubbles (#009E73) and drop the Production Scale legend
-    group. Likely cause: tier_idx / tier_color and tier_elems.'
+  - 'SC-02 (both): bubble diameter is 15 + 42·sqrt(min-max-normalised revenue), so
+    area is not proportional to revenue: $10M draws at 15 px and $372M at 57 px, an
+    area ratio of about 14× for a 37× value ratio, and $131M has about 48% of the
+    largest bubble''s area for 35% of its value (C1: twice the value, twice the area)
+    → diameter proportional to sqrt(revenue), e.g. 57·sqrt(v / rev_max), which still
+    keeps the $10M bubble at about 9 px. Likely cause: the +15 offset and the (v −
+    rev_min) normalisation in bubble_size().'
+  - 'CQ-04 (code): the comment above bubble_size() says bubble area is proportional
+    to revenue, while the function adds a 15 px offset to a min-max-normalised sqrt
+    → make the mapping match the comment (see the SC-02 line). Likely cause: the comment
+    describes the intended pure sqrt mapping, not the code.'
   - 'Suggestion: round the size-legend reference values ($10M, $131M, $251M, $372M)
     to readable steps such as $10M / $100M / $250M / $350M.'
-  - 'Suggestion: the tier swatch colour can be written as a (color, 0.5) tuple instead
-    of repeating IMPRINT_PALETTE[mod1(i, …)] three times inside RGBAf.'
   - 'Suggestion: an extra tick step on each axis (every 50 on x, every 1 on y) would
     make values easier to read off.'
   image_description: |-
     Light render (plot-light.png):
-      Background: warm off-white #FAF8F1 for figure, axis and plot area; legend panel on the slightly lighter elevated tone with a soft frame.
-      Chrome: bold dark title 'Film Portfolio Analysis · bubble-basic · julia · makie · anyplot.ai' at about 54% of the width; axis titles 'Production Budget (USD Millions)' and 'Critic Rating (out of 10)' and ticks 0/100/200, 4/6/8 in dark ink; subtle grid; top and right spines removed. All readable.
-      Data: 90 translucent bubbles with thin ink outlines: green #009E73 (Indie <$50M), lavender #C475FD (Studio $50-150M), blue #4467A3 (Blockbuster >$150M), sized by box office. Right-hand legend with 'Production Scale' (three translucent swatches) and 'Box Office Revenue' (four grey translucent circles $10M/$131M/$251M/$372M). No band or annotation.
+      Background: warm off-white #FAF8F1 for figure and plot area; legend panel on the elevated off-white with a soft ink frame.
+      Chrome: bold dark title 'Film Portfolio Analysis · bubble-basic · julia · makie · anyplot.ai' at about 54% of the width; axis titles 'Production Budget (USD Millions)' and 'Critic Rating (out of 10)', ticks 0/100/200 and 4/6/8 in dark ink; subtle grid; top and right spines removed. All readable.
+      Data: 90 translucent green #009E73 bubbles with thin ink outlines, sized by box office (15–57 px); size legend 'Box Office Revenue' with four green translucent reference bubbles $10M/$131M/$251M/$372M at the right.
       Legibility verdict: PASS
 
     Dark render (plot-dark.png):
       Background: warm near-black #1A1A17; legend panel on the dark elevated tone with a light frame.
       Chrome: title, axis titles, ticks and legend text in light ink, all readable; grid subtle; no dark-on-dark text.
-      Data: same three Imprint hues as the light render (alpha blending against the dark page makes them look deeper); outlines in light ink keep overlapping bubbles separable; brand green clearly visible. Legend identical in content.
+      Data: same #009E73 bubbles (alpha against the dark page makes them look deeper), light-ink outlines keep overlaps separable; legend bubbles match the marks; brand green clearly visible.
       Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
@@ -60,52 +63,48 @@ review:
         score: 8
         max: 8
         passed: true
-        comment: Font sizes set explicitly (title 29, axis titles 14, ticks 12, legend
-          16 at px_per_unit=2), at or above the makie prompt's references; all text
-          readable in both themes.
+        comment: Title 29, axis titles 14, ticks 12, legend 16 at px_per_unit=2, at
+          or above the makie prompt references; all text readable in both themes.
       - id: VQ-02
         name: No Overlap
         score: 6
         max: 6
         passed: true
-        comment: No text collides with text or bubbles; bubble overlap in the dense
-          indie and mid-budget clusters is permitted (C2) and handled with alpha 0.5
-          plus a thin ink outline.
+        comment: No text collides with text or bubbles; bubble overlap in dense clusters
+          is permitted (C2) and handled with alpha 0.5 and a thin ink outline.
       - id: VQ-03
         name: Element Visibility
         score: 6
         max: 6
         passed: true
-        comment: 90 bubbles at 15-57 px diameter suit the density; both legends' glyphs
-          share the bubbles' 0.5 translucency and 40% ink outline and are visible
-          on both backgrounds.
+        comment: 90 bubbles at 15–57 px suit the density; legend glyphs visible on
+          both backgrounds.
       - id: VQ-04
         name: Color Accessibility
         score: 2
         max: 2
         passed: true
-        comment: Green, lavender and blue are CVD-distinguishable; size carries the
-          main encoding, no red-green-only signal.
+        comment: Single green hue with ink outline; good contrast on both pages.
       - id: VQ-05
         name: Layout & Canvas
         score: 4
         max: 4
         passed: true
-        comment: Plot plus legend column fill the 3200x1800 canvas with balanced margins;
-          nothing cut off; canvas gate passed.
+        comment: Plot plus legend column fill the 3200x1800 canvas; nothing cut off;
+          canvas gate passed.
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
         max: 2
         passed: true
-        comment: Axis titles are descriptive with units (USD Millions, out of 10).
+        comment: Axis titles descriptive with units (USD Millions, out of 10).
       - id: VQ-07
         name: Palette Compliance
         score: 2
         max: 2
         passed: true
-        comment: 'Backgrounds #FAF8F1 / #1A1A17; tiers use Imprint positions 1-3 in
-          canonical order, identical in both renders; legend box on the elevated token.'
+        comment: 'Backgrounds #FAF8F1 / #1A1A17; all bubbles Imprint #009E73, identical
+          in both renders; legend on the elevated token.'
     design_excellence:
       score: 9
       max: 20
@@ -114,58 +113,56 @@ review:
         name: Aesthetic Sophistication
         score: 4
         max: 8
-        passed: true
-        comment: 'Style-guide baseline: clean typography with a bold title and theme
-          tokens; nothing decided beyond it.'
+        passed: false
+        comment: 'Style-guide baseline: bold title, theme tokens; nothing decided
+          beyond it.'
       - id: DE-02
         name: Visual Refinement
         score: 3
         max: 6
-        passed: true
-        comment: 'Beyond the spine and grid rules: a single titled two-group legend
-          panel on the elevated surface, tightened to the plot with colgap!, with
-          generous patch spacing that aligns both legend groups.'
+        passed: false
+        comment: 'Beyond spine and grid rules: legend panel on the elevated surface
+          tied to the plot with colgap!, patch size chosen to hold the largest reference
+          bubble with even spacing.'
       - id: DE-03
         name: Data Storytelling
         score: 2
         max: 6
-        passed: true
-        comment: Data displayed with no focal point beyond the spec; the tier color
-          is a derived channel the variant excludes and earns no credit.
+        passed: false
+        comment: Data displayed, no focal point beyond the spec.
     spec_compliance:
-      score: 13
+      score: 14
       max: 15
       items:
       - id: SC-01
         name: Plot Type
-        score: 3
+        score: 5
         max: 5
-        passed: false
-        comment: Correct bubble chart, but on a -basic spec the color channel is a
-          production-scale tier binned from the x column (budget), a derived variable
-          the spec neither provides nor asks for (defect line).
+        passed: true
+        comment: Bubble chart with x, y and size only, one colour for all bubbles
+          (C5).
       - id: SC-02
         name: Required Features
-        score: 4
+        score: 3
         max: 4
-        passed: true
-        comment: 'Area scaling (sqrt diameter), alpha 0.5 within 0.5-0.7, size legend,
-          visible minimum and non-overwhelming maximum: all present; C1, C3, C4 met.'
+        passed: false
+        comment: Alpha 0.5, thin outline, size legend drawn like the marks (C3, C4)
+          present, but area is not proportional to the size value because of the 15
+          px offset (C1, defect line).
       - id: SC-03
         name: Data Mapping
         score: 3
         max: 3
         passed: true
         comment: x=budget, y=rating, size=revenue; axes cover all data; bubbles at
-          their data values; the size legend uses the same bubble_size() mapping as
-          the data.
+          their data values.
       - id: SC-04
         name: Title & Legend
         score: 3
         max: 3
         passed: true
-        comment: Title follows '{Descriptive Title} · bubble-basic · julia · makie
-          · anyplot.ai'; both legend groups titled in reader text, entries with units.
+        comment: Title '{Descriptive} · bubble-basic · julia · makie · anyplot.ai';
+          legend titled in reader text with $ units.
     data_quality:
       score: 15
       max: 15
@@ -175,24 +172,23 @@ review:
         score: 6
         max: 6
         passed: true
-        comment: Shows the full spread of all three variables, small to large bubbles,
-          dense and sparse regions.
+        comment: Full spread of three variables, small to large bubbles, dense and
+          sparse regions.
       - id: DQ-02
         name: Realistic Context
         score: 5
         max: 5
         passed: true
-        comment: Film budget / critic rating / box office is a plausible, neutral
-          scenario with readable labels.
+        comment: 'Film budget / critic rating / box office: plausible, neutral.'
       - id: DQ-03
         name: Appropriate Scale
         score: 4
         max: 4
         passed: true
-        comment: Budget $5-250M, rating 2-9.6/10, revenue $10-372M are sensible film
-          values (read off axes and legend); spec carries no Check values.
+        comment: 'Checked: budget $5–250M, rating ~2–9.6/10, revenue $10–372M read
+          off axes and legend; sensible film values. No Check values in the spec.'
     code_quality:
-      score: 10
+      score: 9
       max: 10
       items:
       - id: CQ-01
@@ -200,8 +196,8 @@ review:
         score: 3
         max: 3
         passed: true
-        comment: Imports -> constants -> Data (ends in df) -> Plot -> Save; only a
-          one-line bubble_size helper above its first use.
+        comment: Imports → constants → Data → Plot → Save; only the one-line bubble_size
+          helper.
       - id: CQ-02
         name: Reproducibility
         score: 2
@@ -216,10 +212,11 @@ review:
         comment: CairoMakie, Colors, DataFrames, Random all used.
       - id: CQ-04
         name: Code Elegance
-        score: 2
+        score: 1
         max: 2
-        passed: true
-        comment: Appropriate complexity; no fake UI, no hand-rolled computation.
+        passed: false
+        comment: The comment above bubble_size() claims area proportional to revenue,
+          which the offset mapping contradicts (defect line).
       - id: CQ-05
         name: Output & API
         score: 1
@@ -234,32 +231,26 @@ review:
         name: Idiomatic Usage
         score: 4
         max: 5
-        passed: true
-        comment: 'Figure/Axis/scatter! with a vector markersize, a grouped Legend
-          from MarkerElement arrays and colgap! on the GridLayout: Makie''s high-level
-          layout idioms.'
+        passed: false
+        comment: scatter! with a vector markersize, a Legend built from MarkerElement
+          entries reusing the marks' mapping, colgap! on the GridLayout.
       - id: LM-02
         name: Distinctive Features
         score: 1
         max: 5
-        passed: true
-        comment: Nothing distinctive beyond what the makie prompt mandates; the grouped
-          multi-title Legend is the main showcase and its colour group serves the
-          excluded channel.
+        passed: false
+        comment: Nothing distinctive beyond what the makie prompt mandates.
   verdict: APPROVED
   model: claude-opus-5-5
   criteria_version: qc-933b623afc.aqr-60cf7fd770.sg-461c4c05fa.lib-f40e3d5f80
-  rendered_at: '2026-12-08T21:40:59Z'
+  rendered_at: '2026-12-08T21:58:47Z'
 impl_tags:
   dependencies: []
   techniques:
   - custom-legend
   patterns:
   - data-generation
-  dataprep:
-  - normalization
-  - binning
+  dataprep: []
   styling:
   - alpha-blending
   - edge-highlighting
-  - grid-styling
