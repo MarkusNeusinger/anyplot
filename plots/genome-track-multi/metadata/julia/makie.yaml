@@ -2,9 +2,9 @@ library: makie
 language: julia
 specification_id: genome-track-multi
 created: '2026-06-02T08:14:40Z'
-updated: '2026-12-03T03:08:32Z'
+updated: '2026-12-08T22:27:35Z'
 generated_by: claude-sonnet
-workflow_run: 47023793274
+workflow_run: 48174355877
 issue: 4422
 language_version: 1.13.4
 library_version: 0.24.16
@@ -12,7 +12,7 @@ preview_url_light: https://storage.googleapis.com/anyplot-images/plots/genome-tr
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/genome-track-multi/julia/makie/plot-dark.png
 preview_html_light: null
 preview_html_dark: null
-quality_score: 85
+quality_score: 86
 review:
   strengths:
   - Four tracks stacked over one axis linked with linkxaxes!, with Fixed/Relative
@@ -22,30 +22,26 @@ review:
     bold gene names with (+)/(−) for two genes on opposite strands
   - Coverage drawn with band! from a zero baseline plus an outline line; peaks line
     up with exons across tracks
-  - Alternating PAGE/ELEVATED track backgrounds separate tracks subtly in both themes;
-    all chrome uses theme tokens and both renders read cleanly
-  - Text at the library prompt's reference sizes and nothing clipped at any edge
   - Variant lollipops drawn with Makie's stem! recipe from a zero baseline
+  - Alternating page/elevated track backgrounds separate the tracks subtly in both
+    themes; all chrome uses theme tokens and both renders read cleanly
+  - Fictional locus labelled in genomics style (FBXO52–TMEM418), and the whole plot
+    reads one long-format DataFrame keyed by column constants
   weaknesses:
-  - 'DQ-02 (both): the locus and genes are labelled generically — title prefix ''Synthetic
-    Locus'' and gene names ''GENE-A (+)'' / ''GENE-B (−)'' read as placeholders →
-    plausible fictional gene symbols and a locus name in genomics style (e.g. a named
-    fictional gene pair), keeping the invented coordinates clearly fictional. Likely
-    cause: title_str and the two text! gene labels.'
-  - 'Suggestion: extend the coverage y ticks to [0, 25, 50, 75] so the upper third
-    of the peaks has a labelled value.'
+  - 'Suggestion: extend the coverage y ticks to 75 so the upper third of the peaks
+    has a labelled value.'
   - 'Suggestion: place the strand chevrons on the intron backbone rather than in a
     row above or below the gene.'
   image_description: |-
     Light render (plot-light.png):
-      Background: warm off-white #FAF8F1 for the Genes and Variants tracks, #FFFDF6 elevated bands behind Read Depth and Regulatory.
-      Chrome: bold title 'Synthetic Locus · genome-track-multi · julia · makie · anyplot.ai' centred at top; track labels Genes / Read Depth / Variants / Regulatory on the left, y ticks 0-25-50 and 0-50-100, x ticks 2000–10000 and 'chr7 position (bp)' fully inside the canvas; all dark text, readable.
-      Data: exons #009E73 (first series) with grey intron lines and grey strand triangles, labels 'GENE-A (+)' and 'GENE-B (−)'; coverage as a blue #4467A3 line over a 30% blue fill from 0 (baseline now exactly at the track floor); 13 red #AE3030 lollipops on grey stems (stem!); regulatory boxes Promoter (green), Enhancer (blue, x2), CTCF (ochre) with bold dark labels.
+      Background: warm off-white #FAF8F1 behind the Genes and Variants tracks, #FFFDF6 elevated bands behind Read Depth and Regulatory.
+      Chrome: bold title 'FBXO52–TMEM418 Locus · genome-track-multi · julia · makie · anyplot.ai' centred at the top; track labels Genes / Read Depth / Variants / Regulatory on the left; y ticks 0-25-50 and 0-50-100; x ticks 2000–10000 and 'chr7 position (bp)' fully inside the canvas; all dark text, readable.
+      Data: exons #009E73 (first series) with grey intron lines and grey strand triangles, labels 'FBXO52 (+)' and 'TMEM418 (−)'; coverage as a blue #4467A3 line over a 30% blue fill from 0; 13 red #AE3030 lollipops on grey stems; regulatory boxes Promoter (green), Enhancer (blue, x2), CTCF (ochre) with bold dark labels.
       Legibility verdict: PASS
 
     Dark render (plot-dark.png):
       Background: warm near-black #1A1A17 with #242420 elevated bands behind Read Depth and Regulatory.
-      Chrome: title, track labels, ticks and 'chr7 position (bp)' in light tokens; no dark-on-dark text; 'Quality score' caption muted grey and readable.
+      Chrome: title, track labels, ticks and 'chr7 position (bp)' in light tokens; no dark-on-dark text; the 'Quality score' caption is muted grey and readable.
       Data: exon green, coverage blue, variant red and regulatory green/blue/ochre identical to the light render; stems and introns light grey; box labels in light ink.
       Legibility verdict: PASS
   criteria_checklist:
@@ -58,9 +54,10 @@ review:
         score: 8
         max: 8
         passed: true
-        comment: Title 20, axis titles 14, ticks 12, gene and box labels 12–13 (the
-          library prompt's reference sizes); all readable in both themes, dark box
-          labels on light fills and light ones on dark fills.
+        comment: Title about 17 pt after the length-based shrink, axis titles 14,
+          ticks 12, gene and box labels 12–13 (the library prompt's reference sizes);
+          all readable in both themes, dark box labels on the light fills and light
+          ones on the dark fills.
       - id: VQ-02
         name: No Overlap
         score: 6
@@ -73,30 +70,30 @@ review:
         score: 6
         max: 6
         passed: true
-        comment: Exons, coverage line over a 30% fill, 9 px lollipop heads and 11
-          px strand triangles clearly visible in both themes.
+        comment: Exons, the coverage line over a 30% fill, 9 px lollipop heads and
+          11 px strand triangles clearly visible in both themes.
       - id: VQ-04
         name: Color Accessibility
         score: 2
         max: 2
         passed: true
-        comment: Green exons, blue coverage, red variant heads, green/blue/ochre regulatory
-          boxes are distinct hue families, each also told apart by track and direct
-          labels; no red-green-only signal.
+        comment: Green exons, blue coverage, red variant heads and green/blue/ochre
+          regulatory boxes are distinct hue families, each also told apart by its
+          track and direct labels; no red-green-only signal.
       - id: VQ-05
         name: Layout & Canvas
         score: 4
         max: 4
         passed: true
-        comment: Canvas gate passed (3200x1800); title row plus four tracks fill the
-          canvas; x-axis title fully inside.
+        comment: Canvas gate passed (3200x1800); the title row plus four tracks fill
+          the canvas; nothing cut off, the x-axis title fully inside.
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
         max: 2
         passed: true
         comment: '''chr7 position (bp)'' with unit; tracks labelled Genes, Read Depth,
-          Variants, Regulatory; variant scale named ''Quality score'' in-panel.'
+          Variants, Regulatory; the variant scale named ''Quality score'' in-panel.'
       - id: VQ-07
         name: Palette Compliance
         score: 2
@@ -106,7 +103,7 @@ review:
           regulatory Imprint 1/3/4; backgrounds #FAF8F1 / #1A1A17 with #FFFDF6 / #242420
           elevated bands; data colors identical across themes.'
     design_excellence:
-      score: 11
+      score: 10
       max: 20
       items:
       - id: DE-01
@@ -114,24 +111,25 @@ review:
         score: 5
         max: 8
         passed: false
-        comment: 'Beyond baseline: alternating PAGE/ELEVATED track bands, bold in-box
-          regulatory labels, bold gene names carrying the strand symbol, the variant
-          scale named by a muted in-panel caption instead of a second axis title.'
+        comment: 'Beyond the baseline: alternating page/elevated track bands, bold
+          in-box regulatory labels, bold gene names carrying the strand symbol, and
+          the variant scale named by a muted in-panel caption instead of a second
+          axis title.'
       - id: DE-02
         name: Visual Refinement
-        score: 4
+        score: 3
         max: 6
         passed: false
         comment: Grid kept only on the coverage track where values are read; x decorations
           stripped from the upper tracks while their tick marks remain as alignment
-          guides; tight rowgap of 4 and Fixed title row.
+          guides; tight rowgap of 4 under a fixed title row.
       - id: DE-03
         name: Data Storytelling
         score: 2
         max: 6
         passed: false
-        comment: Data displayed clearly; coverage peaks line up with exons by construction,
-          but no hierarchy or focal point chosen beyond the Notes.
+        comment: Data displayed clearly; coverage peaks line up with exons, but no
+          hierarchy or focal point chosen beyond the Notes.
     spec_compliance:
       score: 15
       max: 15
@@ -158,7 +156,8 @@ review:
         max: 3
         passed: true
         comment: linkxaxes! with identical limits on every track; features drawn from
-          start to end; coverage and variants from 0; no displacement; readable ticks.
+          start to end; coverage and variants rise from 0; no displacement; readable
+          ticks.
       - id: SC-04
         name: Title & Legend
         score: 3
@@ -167,7 +166,7 @@ review:
         comment: Title in the required format with a descriptive prefix; regulatory
           types named by direct labels, gene strands by (+)/(−); no legend needed.
     data_quality:
-      score: 13
+      score: 15
       max: 15
       items:
       - id: DQ-01
@@ -180,12 +179,12 @@ review:
           types.
       - id: DQ-02
         name: Realistic Context
-        score: 3
+        score: 5
         max: 5
-        passed: false
-        comment: 'Plausible genomics scenario (coverage, Phred-like qualities, regulatory
-          element types), but the locus and genes are labelled generically: ''Synthetic
-          Locus'', ''GENE-A'', ''GENE-B'' (defect line).'
+        passed: true
+        comment: 'Plausible genomics scenario at a fictional locus: genes named in
+          genomics style (FBXO52, TMEM418), Phred-like qualities, promoter/enhancer/CTCF
+          elements; neutral.'
       - id: DQ-03
         name: Appropriate Scale
         score: 4
@@ -202,8 +201,9 @@ review:
         score: 3
         max: 3
         passed: true
-        comment: Imports → tokens → data → figure → tracks → save, top to bottom;
-          no functions.
+        comment: Imports → tokens → column constants → Data block ending in df → plot
+          → save, top to bottom; the one-line track_rows/track_name helpers above
+          their first use cost nothing.
       - id: CQ-02
         name: Reproducibility
         score: 2
@@ -215,14 +215,15 @@ review:
         score: 2
         max: 2
         passed: true
-        comment: 'CairoMakie, Colors (colorant"…"), Random: all used.'
+        comment: 'CairoMakie, Colors (colorant"…"), DataFrames (DataFrame, dropmissing),
+          Random: all used.'
       - id: CQ-04
         name: Code Elegance
         score: 2
         max: 2
         passed: true
-        comment: stem! draws the lollipops; x range fixed once via limits + linkxaxes!;
-          no written-out algorithm.
+        comment: stem! draws the lollipops, band! the coverage; the gene loop replaces
+          per-gene copies; nothing written out that a call computes.
       - id: CQ-05
         name: Output & API
         score: 1
@@ -239,30 +240,33 @@ review:
         score: 4
         max: 5
         passed: false
-        comment: 'Idiomatic Makie: Figure grid with a Label row, linkxaxes!, rowsize!
-          Fixed/Relative, rowgap!, hidexdecorations!(ticks=false), band! for coverage,
-          stem! recipe for the lollipops.'
+        comment: 'Idiomatic Makie: a Figure grid with a Label row, linkxaxes!, rowsize!
+          Fixed/Relative, rowgap!, hidexdecorations!(ticks = false), band! for coverage,
+          the stem! recipe for the lollipops.'
       - id: LM-02
         name: Distinctive Features
         score: 2
         max: 5
         passed: false
-        comment: linkxaxes! plus Fixed/Relative rowsize! track heights are Makie GridLayout
-          features beyond the prompt's baseline; nothing further distinctive.
+        comment: linkxaxes! plus Fixed/Relative rowsize! track heights (GridLayout
+          features beyond the prompt's baseline) and text! in space = :relative for
+          the caption; nothing further distinctive.
   verdict: APPROVED
   model: claude-opus-5-5
-  criteria_version: qc-bcd07be6ed.aqr-60cf7fd770.sg-461c4c05fa.lib-d8fa00e2b0
-  rendered_at: '2026-12-03T03:05:34Z'
+  criteria_version: qc-933b623afc.aqr-60cf7fd770.sg-461c4c05fa.lib-f40e3d5f80
+  rendered_at: '2026-12-08T22:24:31Z'
 impl_tags:
   dependencies: []
   techniques:
   - subplots
-  - layer-composition
   - annotations
+  - layer-composition
+  - patches
   - manual-ticks
   patterns:
   - data-generation
   - iteration-over-groups
+  - explicit-figure
   dataprep: []
   styling:
   - alpha-blending
