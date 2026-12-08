@@ -1,13 +1,12 @@
 # anyplot.ai
 # campbell-basic: Campbell Diagram
-# Library: makie 0.22.10 | Julia 1.11.9
-# Quality: 81/100 | Created: 2026-05-28
+# Library: makie 0.24.16 | Julia 1.13.4
+# Quality: 83/100 | Updated: 2026-12-08
 
 using CairoMakie
 using Colors
+using DataFrames
 using Random
-
-Random.seed!(42)
 
 # Theme tokens
 const THEME       = get(ENV, "ANYPLOT_THEME", "light")
@@ -17,37 +16,49 @@ const INK         = THEME == "light" ? colorant"#1A1A17" : colorant"#F0EFE8"
 const INK_SOFT    = THEME == "light" ? colorant"#4A4A44" : colorant"#B8B7B0"
 const INK_MUTED   = THEME == "light" ? colorant"#6B6A63" : colorant"#A8A79F"
 
+# Imprint palette
 const IMPRINT_PALETTE = [
-    colorant"#009E73",   # 1 — brand green  (1st Bending)
-    colorant"#C475FD",   # 2 — lavender     (2nd Bending)
-    colorant"#4467A3",   # 3 — blue         (1st Torsional)
-    colorant"#BD8233",   # 4 — ochre        (Axial)
+    colorant"#009E73", colorant"#C475FD", colorant"#4467A3", colorant"#BD8233",
+    colorant"#AE3030", colorant"#2ABCCD", colorant"#954477", colorant"#99B314",
 ]
 const CRITICAL_COLOR = colorant"#AE3030"   # semantic: danger / resonance
 
-# Data — turbine rotor, 0–6000 RPM operating range
-speeds   = collect(range(0.0, 6000.0; length = 100))
-speed_eo = [0.0, 6000.0]
+# Columns: set these to your table's column names
+const SPEED = "Rotational Speed (RPM)"                                      # role: speed
+const MODES = ["1st Bending", "2nd Bending", "1st Torsional", "Axial"]      # role: frequency_mode_
+const ENGINE_ORDER = "Engine order"                                         # role: engine_order
 
-# Natural frequency curves (Hz) — gyroscopic variation with speed
-freq_1b = @.  50.0 + 25.0 * (speeds / 6000.0)   # 1st Bending:   50 → 75 Hz
-freq_2b = @. 120.0 + 25.0 * (speeds / 6000.0)   # 2nd Bending:  120 → 145 Hz
-freq_1t = @. 200.0 - 15.0 * (speeds / 6000.0)   # 1st Torsional: 200 → 185 Hz
-freq_ax = @. 310.0 +  8.0 * (speeds / 6000.0)   # Axial:         310 → 318 Hz
+# Data: turbine rotor, 0–6000 RPM; replace this block with your own table (speed, one frequency column per mode in Hz, the engine order multipliers in one column)
+Random.seed!(42)
+speeds = collect(range(0.0, 6000.0; length = 100))
+df = DataFrame(
+    [SPEED => speeds;
+     [MODES[i] => [50.0, 120.0, 200.0, 310.0][i] .+ [25.0, 25.0, -15.0, 8.0][i] .* (speeds ./ 6000.0) for i in eachindex(MODES)];
+     ENGINE_ORDER => [1; 2; 3; fill(missing, length(speeds) - 3)]]
+)
 
-# Engine order excitation lines (Hz = n × RPM / 60)
-eo_freq_1x = speed_eo ./ 60.0
-eo_freq_2x = 2.0 .* speed_eo ./ 60.0
-eo_freq_3x = 3.0 .* speed_eo ./ 60.0
+# Plot: reads only df and the constants above
+speed = df[!, SPEED]
+speed_max = maximum(skipmissing(speed))
+orders = collect(skipmissing(df[!, ENGINE_ORDER]))
+freq_max = maximum(skipmissing(reduce(vcat, [df[!, m] for m in MODES])))
 
-# Critical speed intersections (mode curve ∩ engine order line, analytically solved)
-# Mode 1 + 1×: 4000 RPM,  66.7 Hz  |  Mode 2 + 2×: 4114 RPM, 137.1 Hz
-# Mode 1 + 2×: 1714 RPM,  57.1 Hz  |  Mode 2 + 3×: 2618 RPM, 130.9 Hz
-# Mode 1 + 3×: 1091 RPM,  54.5 Hz  |  Mode 3 + 3×: 3810 RPM, 190.5 Hz
-crit_spd = [4000.0, 1714.3, 1090.9, 4114.3, 2618.2, 3809.5]
-crit_frq  = [66.67,  57.14,  54.55, 137.14, 130.91, 190.48]
+# Critical speeds: every point where an engine order line crosses a mode curve
+crit_spd = Float64[]
+crit_frq = Float64[]
+for m in MODES, n in orders
+    ok = .!ismissing.(df[!, m]) .& .!ismissing.(speed)
+    s, f = Float64.(speed[ok]), Float64.(df[ok, m])
+    gap = f .- n .* s ./ 60
+    for i in 1:(length(s) - 1)
+        if gap[i] * gap[i + 1] < 0 || (gap[i] == 0 && s[i] > 0)
+            t = gap[i] / (gap[i] - gap[i + 1])
+            push!(crit_spd, s[i] + t * (s[i + 1] - s[i]))
+            push!(crit_frq, f[i] + t * (f[i + 1] - f[i]))
+        end
+    end
+end
 
-# Figure
 fig = Figure(
     size            = (1600, 900),
     fontsize        = 14,
@@ -59,7 +70,7 @@ ax = Axis(
     title              = "campbell-basic · julia · makie · anyplot.ai",
     titlesize          = 20,
     titlecolor         = INK,
-    xlabel             = "Rotational Speed (RPM)",
+    xlabel             = SPEED,
     ylabel             = "Frequency (Hz)",
     xlabelcolor        = INK,
     ylabelcolor        = INK,
@@ -82,16 +93,11 @@ ax = Axis(
     xminorgridvisible  = false,
 )
 
-# Engine order excitation lines (dashed reference lines from origin)
-l_eo = lines!(ax, speed_eo, eo_freq_1x; color = INK_MUTED, linestyle = :dash, linewidth = 1.5)
-lines!(ax, speed_eo, eo_freq_2x; color = INK_MUTED, linestyle = :dash, linewidth = 1.5)
-lines!(ax, speed_eo, eo_freq_3x; color = INK_MUTED, linestyle = :dash, linewidth = 1.5)
+# Engine order excitation lines (dashed reference lines from the origin)
+eo_lines = [lines!(ax, [0.0, speed_max], n .* [0.0, speed_max] ./ 60; color = INK_MUTED, linestyle = :dash, linewidth = 1.5) for n in orders]
 
 # Natural frequency curves
-l_1b = lines!(ax, speeds, freq_1b; color = IMPRINT_PALETTE[1], linewidth = 2.5)
-l_2b = lines!(ax, speeds, freq_2b; color = IMPRINT_PALETTE[2], linewidth = 2.5)
-l_1t = lines!(ax, speeds, freq_1t; color = IMPRINT_PALETTE[3], linewidth = 2.5)
-l_ax = lines!(ax, speeds, freq_ax; color = IMPRINT_PALETTE[4], linewidth = 2.5)
+mode_lines = [lines!(ax, speed, coalesce.(df[!, m], NaN); color = IMPRINT_PALETTE[i], linewidth = 2.5) for (i, m) in enumerate(MODES)]
 
 # Critical speed intersection markers
 sc_crit = scatter!(ax, crit_spd, crit_frq;
@@ -101,19 +107,20 @@ sc_crit = scatter!(ax, crit_spd, crit_frq;
     strokewidth = 0,
 )
 
-xlims!(ax, 0.0, 6100.0)
-ylims!(ax, 0.0, 360.0)
+xlims!(ax, 0.0, speed_max * 1.017)
+ylims!(ax, 0.0, freq_max * 1.13)
 
 # Engine order labels (placed mid-plot to avoid overlap with mode curves)
-text!(ax, 2100.0, 1.0 * 2100.0 / 60.0 + 3.0; text = "1×", color = INK_MUTED, fontsize = 11, align = (:left, :bottom))
-text!(ax, 2100.0, 2.0 * 2100.0 / 60.0 + 3.0; text = "2×", color = INK_MUTED, fontsize = 11, align = (:left, :bottom))
-text!(ax, 2100.0, 3.0 * 2100.0 / 60.0 + 3.0; text = "3×", color = INK_MUTED, fontsize = 11, align = (:left, :bottom))
+label_x = speed_max * 0.35
+for n in orders
+    text!(ax, label_x, n * label_x / 60 + 3.0; text = "$(n)×", color = INK_MUTED, fontsize = 13, align = (:left, :bottom))
+end
 
 # Legend
 Legend(
     fig[1, 2],
-    [l_1b, l_2b, l_1t, l_ax, l_eo, sc_crit],
-    ["1st Bending", "2nd Bending", "1st Torsional", "Axial", "Engine Orders", "Critical Speed"],
+    [mode_lines; eo_lines[1]; sc_crit],
+    [MODES; "Engine Orders"; "Critical Speed"],
     backgroundcolor = ELEVATED_BG,
     framecolor      = INK_SOFT,
     framewidth      = 0.5,
