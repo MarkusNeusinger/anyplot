@@ -5,9 +5,8 @@
 
 using CairoMakie
 using Colors
+using DataFrames
 using Random
-
-Random.seed!(42)
 
 # --- Theme tokens -------------------------------------------------------
 THEME    = get(ENV, "ANYPLOT_THEME", "light")
@@ -15,12 +14,17 @@ PAGE_BG  = THEME == "light" ? colorant"#FAF8F1" : colorant"#1A1A17"
 INK      = THEME == "light" ? colorant"#1A1A17" : colorant"#F0EFE8"
 INK_SOFT = THEME == "light" ? colorant"#4A4A44" : colorant"#B8B7B0"
 
-IMPRINT_INCREASE = colorant"#009E73"  # brand green — gain (semantic exception: positive change)
-IMPRINT_DECREASE = colorant"#AE3030"  # matte red — loss (semantic exception: negative change)
+# Imprint palette: direction colors follow the semantic exception (gain / loss)
+IMPRINT_INCREASE = colorant"#009E73"  # brand green, positive change
+IMPRINT_DECREASE = colorant"#AE3030"  # matte red, negative change
 
-# --- Data ----------------------------------------------------------------
-# Customer satisfaction score (0-100) for 10 product lines, comparing the
-# 2023 and 2024 annual surveys.
+# Columns: set these to your table's column names
+const ENTITY = "Product line"           # role: entity
+const VALUE_START = "2023 survey score" # role: value_start
+const VALUE_END = "2024 survey score"   # role: value_end
+
+# Data: replace this block with your own table, for example df = CSV.read("scores.csv", DataFrame)
+Random.seed!(42)
 products = [
     "Cloud Storage", "Mobile App", "Analytics Suite", "Payment Gateway",
     "Support Chat", "API Platform", "Video Conferencing", "Data Backup",
@@ -30,53 +34,43 @@ n = length(products)
 score_2023 = round.(rand(n) .* 35 .+ 48, digits=1)
 change = round.(randn(n) .* 8, digits=1)
 score_2024 = round.(clamp.(score_2023 .+ change, 0, 100), digits=1)
+df = DataFrame(ENTITY => products, VALUE_START => score_2023, VALUE_END => score_2024)
+df = sort(df, VALUE_START; rev=true)
 
-order = sortperm(score_2023, rev=true)
-products, score_2023, score_2024 = products[order], score_2023[order], score_2024[order]
+# Plot: reads only df and the constants above
+entities = df[!, ENTITY]
+v_start = coalesce.(df[!, VALUE_START], NaN)
+v_end = coalesce.(df[!, VALUE_END], NaN)
+n_rows = length(entities)
 
-y_min, y_max = minimum(vcat(score_2023, score_2024)), maximum(vcat(score_2023, score_2024))
+all_values = collect(skipmissing(vcat(df[!, VALUE_START], df[!, VALUE_END])))
+y_min, y_max = minimum(all_values), maximum(all_values)
 y_pad = (y_max - y_min) * 0.12
 ylim_lo, ylim_hi = y_min - y_pad, y_max + y_pad * 2.2
 
-# Nudge label y-positions apart (independent of true marker/line position)
+# Nudge label y-positions apart (independent of the true marker/line position)
 # so entity names don't overlap when two scores land close together.
 min_gap = (ylim_hi - ylim_lo) * 0.052
-
-label_y_left = copy(score_2023)
-left_order = sortperm(label_y_left)
-for _ in 1:200
-    moved = false
-    for k in 1:(n - 1)
-        i, j = left_order[k], left_order[k + 1]
-        if label_y_left[j] - label_y_left[i] < min_gap
-            center = (label_y_left[i] + label_y_left[j]) / 2
-            label_y_left[i] = center - min_gap / 2
-            label_y_left[j] = center + min_gap / 2
-            moved = true
+label_y_left, label_y_right = copy(v_start), copy(v_end)
+for label_y in (label_y_left, label_y_right)
+    label_order = sortperm(label_y)
+    for _ in 1:200
+        moved = false
+        for k in 1:(n_rows - 1)
+            i, j = label_order[k], label_order[k + 1]
+            if label_y[j] - label_y[i] < min_gap
+                center = (label_y[i] + label_y[j]) / 2
+                label_y[i] = center - min_gap / 2
+                label_y[j] = center + min_gap / 2
+                moved = true
+            end
         end
+        moved || break
     end
-    moved || break
 end
 
-label_y_right = copy(score_2024)
-right_order = sortperm(label_y_right)
-for _ in 1:200
-    moved = false
-    for k in 1:(n - 1)
-        i, j = right_order[k], right_order[k + 1]
-        if label_y_right[j] - label_y_right[i] < min_gap
-            center = (label_y_right[i] + label_y_right[j]) / 2
-            label_y_right[i] = center - min_gap / 2
-            label_y_right[j] = center + min_gap / 2
-            moved = true
-        end
-    end
-    moved || break
-end
-
-# --- Plot ------------------------------------------------------------------
 fig = Figure(
-    resolution      = (1600, 900),
+    size            = (1600, 900),
     fontsize        = 14,
     backgroundcolor = PAGE_BG,
 )
@@ -101,32 +95,32 @@ ylims!(ax, ylim_lo, ylim_hi)
 # The two vertical reference axes, one per survey year
 vlines!(ax, [0, 1]; color=INK_SOFT, linewidth=1.5)
 
-for i in 1:n
-    rising = score_2024[i] >= score_2023[i]
+for i in 1:n_rows
+    rising = v_end[i] >= v_start[i]
     color = rising ? IMPRINT_INCREASE : IMPRINT_DECREASE
     label = rising ? "Increase" : "Decrease"
     arrow = rising ? "▲" : "▼"
 
-    lines!(ax, [0, 1], [score_2023[i], score_2024[i]];
+    lines!(ax, [0, 1], [v_start[i], v_end[i]];
            color=color, linewidth=2.8, label=label)
-    scatter!(ax, [0, 1], [score_2023[i], score_2024[i]];
+    scatter!(ax, [0, 1], [v_start[i], v_end[i]];
              color=color, markersize=13, strokewidth=1.5, strokecolor=PAGE_BG)
 
     # Leader stubs: connect a nudged label back to its true marker position
     # whenever the anti-collision loop moved it, so the label-to-line link
     # stays traceable even when several labels cluster in a dense band.
-    if abs(label_y_left[i] - score_2023[i]) > 1e-6
-        lines!(ax, [-0.05, 0], [label_y_left[i], score_2023[i]];
+    if abs(label_y_left[i] - v_start[i]) > 1e-6
+        lines!(ax, [-0.05, 0], [label_y_left[i], v_start[i]];
                color=INK_SOFT, linewidth=0.75, linestyle=:dot)
     end
-    if abs(label_y_right[i] - score_2024[i]) > 1e-6
-        lines!(ax, [1, 1.05], [score_2024[i], label_y_right[i]];
+    if abs(label_y_right[i] - v_end[i]) > 1e-6
+        lines!(ax, [1, 1.05], [v_end[i], label_y_right[i]];
                color=INK_SOFT, linewidth=0.75, linestyle=:dot)
     end
 
-    text!(ax, -0.05, label_y_left[i]; text="$(products[i])  $(score_2023[i])",
+    text!(ax, -0.05, label_y_left[i]; text="$(entities[i])  $(v_start[i])",
           align=(:right, :center), color=INK, fontsize=15)
-    text!(ax, 1.05, label_y_right[i]; text="$(arrow) $(score_2024[i])  $(products[i])",
+    text!(ax, 1.05, label_y_right[i]; text="$(arrow) $(v_end[i])  $(entities[i])",
           align=(:left, :center), color=INK, fontsize=15)
 end
 
