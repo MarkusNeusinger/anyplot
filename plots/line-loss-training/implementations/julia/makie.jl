@@ -1,7 +1,7 @@
 # anyplot.ai
 # line-loss-training: Training Loss Curve
 # Library: makie 0.24.16 | Julia 1.13.4
-# Quality: 82/100 | Updated: 2026-12-08
+# Quality: 83/100 | Updated: 2026-12-08
 
 using CairoMakie
 using Colors
@@ -45,6 +45,11 @@ best_idx = argmin(replace(val_curve, NaN => Inf))
 best_epoch = df[best_idx, EPOCH]
 best_val_loss = val_curve[best_idx]
 
+loss_values = filter(isfinite, vcat(val_curve, coalesce.(df[!, TRAIN_LOSS], NaN)))
+loss_lo, loss_hi = extrema(loss_values)
+round_ticks = [round(m * 10.0^k; sigdigits = 3) for k in -6:6 for m in (1, 2, 5)]
+loss_ticks = filter(t -> loss_lo * 0.9 <= t <= loss_hi * 1.1, round_ticks)
+
 fig = Figure(
     size            = (1600, 900),
     fontsize        = 14,
@@ -70,6 +75,7 @@ ax = Axis(
     ytickcolor         = INK_SOFT,
     backgroundcolor    = PAGE_BG,
     yscale             = log10,
+    yticks             = (loss_ticks, string.(loss_ticks)),
     topspinevisible    = false,
     rightspinevisible  = false,
     leftspinecolor     = INK_SOFT,

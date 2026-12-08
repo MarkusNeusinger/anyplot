@@ -2,141 +2,129 @@ library: makie
 language: julia
 specification_id: histogram-returns-distribution
 created: '2026-09-02T01:15:26Z'
-updated: '2026-09-02T01:31:32Z'
+updated: '2026-12-08T22:21:30Z'
 generated_by: claude-sonnet
-workflow_run: 33578219432
+workflow_run: 48172683133
 issue: 3751
-language_version: 1.11.9
-library_version: 0.21.9
+language_version: 1.13.4
+library_version: 0.24.16
 preview_url_light: https://storage.googleapis.com/anyplot-images/plots/histogram-returns-distribution/julia/makie/plot-light.png
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/histogram-returns-distribution/julia/makie/plot-dark.png
 preview_html_light: null
 preview_html_dark: null
-quality_score: 92
+quality_score: 84
 review:
   strengths:
-  - Title fontsize increased from 20 to 25 as requested — title now spans ~41% of
-    canvas width (up from ~33%), comfortably legible without overflowing or looking
-    squeezed.
-  - The stats callout box (poly! Rect2f) was reshaped from a 0.26-relative-height
-    box to 0.17, now hugging the four lines of Mean/Std Dev/Skewness/Excess Kurtosis
-    text tightly instead of leaving a large empty band below the text.
-  - Bin count reduced from 30 to 22 (still within the spec's 20-50 recommended range),
-    producing a slightly smoother silhouette while preserving the fat-tail/skew signal.
-  - Legend is now built declaratively via `Legend(fig[1, 2], ax; ...)`, auto-collecting
-    entries from the axis's own labeled plot objects instead of manual handle construction
-    — a genuinely idiomatic Makie pattern that directly addresses the prior review's
-    Library Mastery feedback.
-  - 'All spec-required features remain present and correct: normal-distribution overlay,
-    stats box, tail-region highlighting beyond 2σ with the amber semantic-warning
-    color, density normalization, and theme-correct chrome/data colors identical across
-    both renders.'
+  - 'All four characteristic properties present: contiguous equal-width bars on a
+    percentage-return axis, a normal curve fitted to the sample on the density scale,
+    amber tail bins beyond ±2σ with the boundary at the nearest bin edge, and a stats
+    box clear of bars and curve.'
+  - Stats callout is sized to its four lines and sits in the empty upper-left corner,
+    clear of the data.
+  - Legend built as a Makie layout block in fig[1, 2] from the axis's labeled plot
+    objects, and the stats panel uses space = :relative overlays.
+  - 'Theme tokens threaded through every element: chrome, the stats panel and the
+    normal curve flip cleanly while the data colors stay identical.'
+  - Data block and column constants make the file adaptable to a user's returns table
+    (adaptability check passes).
   weaknesses:
-  - Title still spans only ~41% of canvas width — improved from ~33% but still below
-    the 50-70% house-style proportion for this title format; a further bump toward
-    titlesize 28-30 would bring it fully on-brand without risking overflow.
-  - The distribution interior still shows a sharp spike-then-valley pattern immediately
-    left of the mode (density jumps from ~0.09 to ~0.42 then back to ~0.09 across
-    three adjacent bins) — largely sampling noise from n=252 at 22 bins, but it visually
-    competes with the fat-tail/skew message that is the plot's core purpose. Consider
-    16-18 bins for a smoother central silhouette, or accept as a fair tradeoff at
-    the current bin count.
-  - No direct annotation calls out the fat-tail / negative-skew insight (e.g. a callout
-    arrow or shaded 2σ band boundary) beyond the color-coded tail bins and stats box
-    — Data Storytelling is solid but not maximal.
+  - 'Suggestion: hist!(ax, returns; bins = edges, normalization = :pdf, color = per-bin
+    colors) could replace the hand-written binning loop and the two barplot! calls.'
   image_description: |-
     Light render (plot-light.png):
-      Background: Warm off-white, matches #FAF8F1 — not pure white, not dark.
-      Chrome: Title "histogram-returns-distribution · julia · makie · anyplot.ai" is dark ink, bold, centered above the axes, fully legible and now visibly larger/more prominent than the prior attempt (titlesize 25 vs 20), spanning roughly 41% of the canvas width. X-axis label "Daily Return (%)" and y-axis label "Density" are dark ink and clearly readable; tick labels are soft dark gray and legible. Gridlines are thin, subtle, 15%-alpha. A callout box (cream elevated background, thin gray border) in the upper-left shows Mean: -0.16%, Std Dev: 1.27%, Skewness: -0.90, Excess Kurtosis: 2.24 in bold dark text, now sized tightly around the four text lines with minimal wasted space. The unframed legend at the right lists "Daily returns (|z| ≤ 2σ)", "Tail events (|z| > 2σ)", and "Normal fit" in soft dark gray text — all legible, no overlap with plot content.
-      Data: Histogram bars are brand green (#009E73) for the bulk of the distribution (|z| ≤ 2σ) and amber/gold (#DDCC77) for the tail bins beyond ±2σ, correctly matching the Imprint brand-green-first rule and the amber semantic-warning anchor. A black dashed normal-fit curve overlays the histogram, clearly visible against both the bars and background.
-      Legibility verdict: PASS — all text is clearly readable against the light background; no light-on-light issues; no clipped text at any canvas edge.
+      Background: warm off-white #FAF8F1, not pure white.
+      Chrome: bold dark title 'histogram-returns-distribution · julia · makie · anyplot.ai' (~41 % of width), x label 'Return (%)', y label 'Density', soft-dark tick labels, subtle grid, top/right spines off; stats box (cream elevated fill, thin border) top-left with Mean -0.16%, Std Dev 1.27%, Skewness -0.90, Excess Kurtosis 2.24 in bold dark text, sized to its text; frameless legend at right (Daily returns (|z| ≤ 2σ), Tail events (|z| > 2σ), Normal fit). All readable.
+      Data: contiguous #009E73 bars across the bulk, amber #DDCC77 bars for the left tail (-5.2 to -2.7, isolated low bars) and the rightmost bin (2.3-2.7); black dashed normal curve peaking near 0.31 with bars rising above it around the mode.
+      Legibility verdict: PASS
 
     Dark render (plot-dark.png):
-      Background: Warm near-black, matches #1A1A17 — not pure black, not light.
-      Chrome: Title, axis labels, and tick labels have flipped to light off-white/gray tones and remain fully legible against the dark background at the same larger title size. Gridlines are thin, subtle, low-alpha light lines. The stats callout box has flipped to a dark elevated background (~#242420) with light bold text, fully readable and tightly sized around the text. Legend text is light gray, legible, unframed.
-      Data: Histogram bars are the identical brand green (#009E73) and amber (#DDCC77) as the light render — confirmed unchanged. The normal-fit curve has correctly flipped from black to white/light dashed (theme-adaptive INK token), remaining clearly visible against the dark bars and background.
-      Legibility verdict: PASS — no dark-on-dark failures observed; all text and data elements are clearly distinguishable from the near-black background.
+      Background: warm near-black #1A1A17, not pure black.
+      Chrome: title, axis labels and ticks flip to light ink and are readable; stats box flips to the dark elevated fill with light bold text; legend text light gray. No dark-on-dark text.
+      Data: identical green and amber bars as the light render; the normal curve flips to a light dashed line, clearly visible.
+      Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
-      score: 29
+      score: 30
       max: 30
       items:
       - id: VQ-01
         name: Text Legibility
-        score: 7
+        score: 8
         max: 8
         passed: true
-        comment: Title fontsize raised 20->25, now ~41% canvas width (up from ~33%),
-          fully legible in both themes; still shy of the 50-70% house-style proportion
-          so not full marks.
+        comment: 'Title 25, axis labels 14, ticks 12, legend 12 and stats text 16
+          bold: at or above the makie prompt''s references; INK/INK_SOFT tokens readable
+          in both themes'
       - id: VQ-02
         name: No Overlap
         score: 6
         max: 6
         passed: true
-        comment: No overlapping text or elements in either render; stats box and legend
-          both clear of data.
+        comment: No text collides with text or data; the stats box sits in the empty
+          upper-left region above the near-zero left-tail bars; the legend is in its
+          own layout column
       - id: VQ-03
         name: Element Visibility
         score: 6
         max: 6
         passed: true
-        comment: Bars sized appropriately for 252 points across 22 bins with gap=0;
-          normal-fit line at linewidth=3 clearly visible in both themes.
+        comment: Contiguous bars over 22 bins are clearly visible; dashed normal curve
+          at linewidth 3 reads over the bars in both themes; legend swatches match
+          the marks
       - id: VQ-04
         name: Color Accessibility
         score: 2
         max: 2
         passed: true
-        comment: Green/amber contrast is CVD-safe and not reliant on red-green alone.
+        comment: Green bulk vs amber tails differ in hue and lightness, CVD-safe;
+          the curve flips ink per theme
       - id: VQ-05
         name: Layout & Canvas
         score: 4
         max: 4
         passed: true
-        comment: Canvas gate passed at 3200x1800; stats box now proportioned to its
-          content; no cut-off content at any edge.
+        comment: 3200x1800, canvas gate passed; plot area fills the canvas, nothing
+          cut off, legend column compact
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
         max: 2
         passed: true
-        comment: X-axis has explicit unit (%); Density is a standard unitless statistical
-          term.
+        comment: Density on y; x labelled as percentage returns with the % unit
       - id: VQ-07
         name: Palette Compliance
         score: 2
         max: 2
         passed: true
-        comment: 'First series is #009E73; tail bars correctly use the amber semantic
-          anchor; backgrounds/chrome theme-correct; data colors identical across themes.'
+        comment: 'Bulk bars #009E73, tails the amber warning anchor #DDCC77 (semantic
+          role fits), backgrounds #FAF8F1 / #1A1A17, identical data colors across
+          themes'
     design_excellence:
-      score: 16
+      score: 9
       max: 20
       items:
       - id: DE-01
         name: Aesthetic Sophistication
-        score: 6
+        score: 4
         max: 8
         passed: true
-        comment: Improved via the tightened stats box and fewer bins, but a sharp
-          spike-then-valley artifact near the mode still slightly undercuts publication-level
-          polish.
+        comment: 'Style-guide baseline: tokens, explicit sizes, bold title; nothing
+          decided beyond it'
       - id: DE-02
         name: Visual Refinement
-        score: 6
+        score: 3
         max: 6
         passed: true
-        comment: Spines removed, subtle grid, frameless legend, and the previously-flagged
-          oversized stats box is now fixed to hug its text tightly.
+        comment: 'Stats box sized to its four lines and tucked into the empty upper-left
+          corner, frameless legend in a separate layout column: whitespace chosen
+          beyond the baseline'
       - id: DE-03
         name: Data Storytelling
-        score: 4
+        score: 2
         max: 6
-        passed: true
-        comment: Color-coded tail events plus the normal-fit overlay create real visual
-          hierarchy toward the spec's risk-analysis purpose, but no explicit annotation
-          calls out the fat-tail/skew insight directly.
+        passed: false
+        comment: Tail coloring and normal overlay are what the Notes prescribe; no
+          further hierarchy chosen
     spec_compliance:
       score: 15
       max: 15
@@ -146,51 +134,55 @@ review:
         score: 5
         max: 5
         passed: true
-        comment: Correct histogram with normal-distribution overlay.
+        comment: Histogram with fitted normal overlay, the requested plot type
       - id: SC-02
         name: Required Features
         score: 4
         max: 4
         passed: true
-        comment: Normal overlay, stats box (mean/std/skew/kurtosis), tail highlighting,
-          density normalization, appropriate bin count — all present.
+        comment: C1 contiguous equal-width bins on a % return axis; C2 normal fitted
+          to the sample mean and std on the density scale; C3 tail coloring at ±2σ,
+          boundary at the nearest bin edge (about -2.68 and +2.32 vs -2.70 / +2.38);
+          C4 stats box with mean, std, skewness, kurtosis clear of bars and curve
       - id: SC-03
         name: Data Mapping
         score: 3
         max: 3
         passed: true
-        comment: X = daily return (%), Y = density; full data range shown.
+        comment: x covers the full data range, y density from 0 with readable ticks;
+          bars sit at their bin positions
       - id: SC-04
         name: Title & Legend
         score: 3
         max: 3
         passed: true
-        comment: Title matches the mandated format exactly; legend labels match the
-          plotted series.
+        comment: Title matches the mandated format; legend entries are reader text
+          and match the marks
     data_quality:
-      score: 14
+      score: 15
       max: 15
       items:
       - id: DQ-01
         name: Feature Coverage
-        score: 5
+        score: 6
         max: 6
         passed: true
-        comment: Shows fat left tail, negative skew, and explicit tail events, though
-          the spike-valley interior bins slightly obscure the core unimodal shape.
+        comment: 'Shows a fat left tail with isolated extreme bars, a negative skew
+          and a peak above the normal curve: every aspect of the plot type'
       - id: DQ-02
         name: Realistic Context
         score: 5
         max: 5
         passed: true
-        comment: Neutral, plausible ETF/equity daily-returns scenario.
+        comment: One trading year of daily ETF returns, neutral and plausible
       - id: DQ-03
         name: Appropriate Scale
         score: 4
         max: 4
         passed: true
-        comment: Mean -0.16%, std 1.27%, skew -0.90, excess kurtosis 2.24 are all
-          realistic for daily equity returns.
+        comment: 'Checked: mean -0.16 %, std 1.27 %, skewness -0.90, excess kurtosis
+          2.24 computed from the series (lines 47-51 / 37-41), realistic for daily
+          equity returns; no Check values in the spec'
     code_quality:
       score: 10
       max: 10
@@ -200,64 +192,65 @@ review:
         score: 3
         max: 3
         passed: true
-        comment: No functions/classes; linear imports -> data -> plot -> save.
+        comment: Top to bottom Imports -> Data -> Plot -> Save; only the one-line
+          normal_pdf helper
       - id: CQ-02
         name: Reproducibility
         score: 2
         max: 2
         passed: true
-        comment: Random.seed!(42).
+        comment: Random.seed!(42)
       - id: CQ-03
         name: Clean Imports
         score: 2
         max: 2
         passed: true
-        comment: CairoMakie, Colors, Random, Statistics, Printf all used.
+        comment: Every import is used
       - id: CQ-04
         name: Code Elegance
         score: 2
         max: 2
         passed: true
-        comment: Manual binning justified by the per-bin tail coloring requirement;
-          no fake UI or interactivity.
+        comment: Manual binning is a short loop that feeds per-bin tail coloring;
+          no fake functionality
       - id: CQ-05
         name: Output & API
         score: 1
         max: 1
         passed: true
-        comment: Saves plot-$(THEME).png via px_per_unit=2, current CairoMakie API.
+        comment: Figure(size = ...) and save plot-$(THEME).png with px_per_unit =
+          2; current API
     library_mastery:
-      score: 8
+      score: 5
       max: 10
       items:
       - id: LM-01
         name: Idiomatic Usage
-        score: 4
+        score: 3
         max: 5
         passed: true
-        comment: Correct, idiomatic Axis/barplot!/lines!/Legend usage; manual binning
-          instead of hist!() remains a reasonable deviation given the tail-coloring
-          requirement.
+        comment: Correct barplot!/lines!/Legend usage; histogram binned by hand instead
+          of hist!(...; normalization = :pdf); default
       - id: LM-02
         name: Distinctive Features
-        score: 4
+        score: 2
         max: 5
-        passed: true
-        comment: Legend now built declaratively via Legend(fig[1,2], ax; ...), auto-collecting
-          entries from the axis's labeled plot objects — directly addresses the prior
-          review's feedback and is a genuinely Makie-idiomatic pattern (figure-position-as-layoutable-legend).
+        passed: false
+        comment: 'Legend placed as a layout block in fig[1, 2] collecting the axis''s
+          labeled plots, and space = :relative overlays: some Makie-specific features'
   verdict: APPROVED
+  model: claude-opus-5-5
+  criteria_version: qc-933b623afc.aqr-60cf7fd770.sg-461c4c05fa.lib-f40e3d5f80
+  rendered_at: '2026-12-08T22:17:56Z'
 impl_tags:
   dependencies: []
   techniques:
-  - annotations
   - layer-composition
+  - annotations
   patterns:
   - data-generation
   dataprep:
   - binning
+  - normalization
   styling:
-  - alpha-blending
-  - edge-highlighting
-  - grid-styling
-  - minimal-chrome
+  - publication-ready

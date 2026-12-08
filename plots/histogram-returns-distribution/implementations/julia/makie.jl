@@ -1,15 +1,15 @@
 # anyplot.ai
 # histogram-returns-distribution: Returns Distribution Histogram
-# Library: makie 0.21.9 | Julia 1.11.9
-# Quality: 92/100 | Created: 2026-09-02
+# Library: makie 0.24.16 | Julia 1.13.4
+# Quality: 84/100 | Updated: 2026-12-08
 
 using CairoMakie
+using DataFrames
+using Dates
 using Colors
 using Random
 using Statistics
 using Printf
-
-Random.seed!(42)
 
 # --- Theme tokens -------------------------------------------------------------
 const THEME       = get(ENV, "ANYPLOT_THEME", "light")
@@ -24,34 +24,44 @@ const IMPRINT_PALETTE = [
 const ANYPLOT_AMBER = colorant"#DDCC77"  # warning — tail events beyond 2 std dev
 const ANYPLOT_NEUTRAL = INK             # reference line — fitted normal curve
 
-# --- Data -----------------------------------------------------------------
+# Columns: set these to your table's column names
+const DATE = "Date"            # role: date
+const RETURNS = "Return (%)"   # role: returns
+
+# Data: replace this block with your own table, for example df = CSV.read("returns.csv", DataFrame)
 # One trading year of daily ETF returns (%). A minority of days carry a larger
 # negative shock, producing the fat left tail and mild negative skew typical
 # of real equity return series.
+Random.seed!(42)
 n_days = 252
 base_returns = 1.1 .* randn(n_days) .+ 0.05
 is_shock_day = rand(n_days) .< 0.07
 crash_shocks = -abs.(2.6 .* randn(n_days))
 daily_returns = ifelse.(is_shock_day, base_returns .+ crash_shocks, base_returns)
+trading_days = filter(d -> dayofweek(d) <= 5, Date(2025, 1, 1):Day(1):Date(2025, 12, 31))
+df = DataFrame(DATE => trading_days[1:n_days], RETURNS => daily_returns)
 
-mean_return = mean(daily_returns)
-std_return = std(daily_returns)
-z_scores = (daily_returns .- mean_return) ./ std_return
+# Plot: reads only df and the constants above
+returns =collect(skipmissing(df[!, RETURNS]))
+n_obs = length(returns)
+mean_return = mean(returns)
+std_return = std(returns)
+z_scores = (returns .- mean_return) ./ std_return
 skewness = mean(z_scores .^ 3)
 excess_kurtosis = mean(z_scores .^ 4) - 3
 
 # --- Histogram binning (manual, so tail bins can be recolored) ------------
 n_bins = 22
-lo, hi = minimum(daily_returns), maximum(daily_returns)
+lo, hi = minimum(returns), maximum(returns)
 edges = range(lo, hi; length = n_bins + 1)
 bin_width = step(edges)
 counts = zeros(Int, n_bins)
-for r in daily_returns
+for r in returns
     idx = clamp(Int(floor((r - lo) / bin_width)) + 1, 1, n_bins)
     counts[idx] += 1
 end
 bin_centers = [edges[i] + bin_width / 2 for i in 1:n_bins]
-densities = counts ./ (n_days * bin_width)  # density normalization
+densities = counts ./ (n_obs * bin_width)  # density normalization
 
 tail_threshold = 2 * std_return
 is_tail_bin = [abs(c - mean_return) > tail_threshold for c in bin_centers]
@@ -61,9 +71,8 @@ normal_xs = range(lo, hi; length = 200)
 normal_pdf(x) = exp(-0.5 * ((x - mean_return) / std_return)^2) / (std_return * sqrt(2π))
 normal_ys = normal_pdf.(normal_xs)
 
-# --- Plot -------------------------------------------------------------------
 fig = Figure(
-    resolution      = (1600, 900),
+    size            = (1600, 900),
     fontsize        = 14,
     backgroundcolor = PAGE_BG,
 )
@@ -73,7 +82,7 @@ ax = Axis(
     title              = "histogram-returns-distribution · julia · makie · anyplot.ai",
     titlesize          = 25,
     titlecolor         = INK,
-    xlabel             = "Daily Return (%)",
+    xlabel             = RETURNS,
     ylabel             = "Density",
     xlabelsize         = 14,
     ylabelsize         = 14,
@@ -124,14 +133,14 @@ stats_text = @sprintf(
     mean_return, std_return, skewness, excess_kurtosis,
 )
 poly!(
-    ax, Rect2f(0.02, 0.79, 0.34, 0.17);
+    ax, Rect2f(0.02, 0.84, 0.17, 0.13);
     color = (ELEVATED_BG, 0.92), strokecolor = INK_SOFT, strokewidth = 1,
     space = :relative,
 )
 text!(
-    ax, 0.045, 0.935;
+    ax, 0.03, 0.955;
     text = stats_text, space = :relative, align = (:left, :top),
-    color = INK, fontsize = 13, font = :bold,
+    color = INK, fontsize = 16, font = :bold,
 )
 
 # --- Save -------------------------------------------------------------------
