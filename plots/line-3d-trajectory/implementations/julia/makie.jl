@@ -1,147 +1,165 @@
 # anyplot.ai
 # line-3d-trajectory: 3D Line Plot for Trajectory Visualization
-# Library: makie 0.21.9 | Julia 1.11.9
-# Quality: 89/100 | Created: 2026-09-10
+# Library: makie 0.24.16 | Julia 1.13.4
+# Quality: 88/100 | Updated: 2026-12-08
 
 using CairoMakie
 using Colors
+using DataFrames
 
-# --- Theme tokens -----------------------------------------------------------
+# Theme tokens
 THEME       = get(ENV, "ANYPLOT_THEME", "light")
 PAGE_BG     = THEME == "light" ? colorant"#FAF8F1" : colorant"#1A1A17"
-ELEVATED_BG = THEME == "light" ? colorant"#FFFDF6" : colorant"#242420"
 INK         = THEME == "light" ? colorant"#1A1A17" : colorant"#F0EFE8"
 INK_SOFT    = THEME == "light" ? colorant"#4A4A44" : colorant"#B8B7B0"
 
+# Imprint palette (position 1 = brand green)
 IMPRINT_PALETTE = [
     colorant"#009E73", colorant"#C475FD", colorant"#4467A3", colorant"#BD8233",
     colorant"#AE3030", colorant"#2ABCCD", colorant"#954477", colorant"#99B314",
 ]
-ANYPLOT_SEQ = cgrad([colorant"#009E73", colorant"#4467A3"])  # sequential — time progression
+# Imprint sequential ramp for marks (lines coloured by time)
+ANYPLOT_SEQ_MARKS = THEME == "light" ?
+    cgrad([colorant"#009E73", colorant"#024582", colorant"#351E45"], [0.0, 0.687, 1.0]) :
+    cgrad([colorant"#6F7E20", colorant"#009E73", colorant"#CDD9FF"], [0.0, 0.21, 1.0])
 
-# --- Data: Lorenz attractor trajectory (classic chaotic system) ------------
-sigma, rho, beta = 10.0, 28.0, 8.0 / 3.0
-dt = 0.014
-n_steps = 2000
+# Constants: classic Lorenz system parameters and one Runge-Kutta 4 step
+SIGMA, RHO, BETA = 10.0, 28.0, 8.0 / 3.0
 
-function integrate_lorenz(x0, y0, z0, n_steps, dt, sigma, rho, beta)
-    xs, ys, zs = zeros(n_steps), zeros(n_steps), zeros(n_steps)
-    xs[1], ys[1], zs[1] = x0, y0, z0
+lorenz(x, y, z) = (SIGMA * (y - x), x * (RHO - z) - y, x * y - BETA * z)
 
-    for i in 1:(n_steps - 1)
-        xi, yi, zi = xs[i], ys[i], zs[i]
-
-        k1x, k1y, k1z = sigma * (yi - xi), xi * (rho - zi) - yi, xi * yi - beta * zi
-        xa, ya, za = xi + 0.5dt * k1x, yi + 0.5dt * k1y, zi + 0.5dt * k1z
-
-        k2x, k2y, k2z = sigma * (ya - xa), xa * (rho - za) - ya, xa * ya - beta * za
-        xb, yb, zb = xi + 0.5dt * k2x, yi + 0.5dt * k2y, zi + 0.5dt * k2z
-
-        k3x, k3y, k3z = sigma * (yb - xb), xb * (rho - zb) - yb, xb * yb - beta * zb
-        xc, yc, zc = xi + dt * k3x, yi + dt * k3y, zi + dt * k3z
-
-        k4x, k4y, k4z = sigma * (yc - xc), xc * (rho - zc) - yc, xc * yc - beta * zc
-
-        xs[i + 1] = xi + (dt / 6) * (k1x + 2k2x + 2k3x + k4x)
-        ys[i + 1] = yi + (dt / 6) * (k1y + 2k2y + 2k3y + k4y)
-        zs[i + 1] = zi + (dt / 6) * (k1z + 2k2z + 2k3z + k4z)
-    end
-
-    return xs, ys, zs
+function rk4_step(x, y, z, dt)
+    k1 = lorenz(x, y, z)
+    k2 = lorenz(x + 0.5dt * k1[1], y + 0.5dt * k1[2], z + 0.5dt * k1[3])
+    k3 = lorenz(x + 0.5dt * k2[1], y + 0.5dt * k2[2], z + 0.5dt * k2[3])
+    k4 = lorenz(x + dt * k3[1], y + dt * k3[2], z + dt * k3[3])
+    return (
+        x + dt / 6 * (k1[1] + 2k2[1] + 2k3[1] + k4[1]),
+        y + dt / 6 * (k1[2] + 2k2[2] + 2k3[2] + k4[2]),
+        z + dt / 6 * (k1[3] + 2k2[3] + 2k3[3] + k4[3]),
+    )
 end
 
-# Two nearby initial conditions illustrate chaotic sensitivity: the paths
-# stay close for most of the run, then fork apart once the perturbation has
-# grown enough to be visible — the hallmark "butterfly effect" of this system.
-traj_x, traj_y, traj_z = integrate_lorenz(0.1, 0.0, 0.0, n_steps, dt, sigma, rho, beta)
-traj2_x, traj2_y, traj2_z = integrate_lorenz(0.1 + 1.0e-3, 0.0, 0.0, n_steps, dt, sigma, rho, beta)
+# Columns: set these to your table's column names
+const TIME = "Time"                                  # role: color
+const X = "X (convection rate)"                      # role: x
+const Y = "Y (horizontal temperature difference)"    # role: y
+const Z = "Z (vertical temperature deviation)"       # role: z
+const X_PERT = "X, perturbed run"                    # role: extra
+const Y_PERT = "Y, perturbed run"                    # role: extra
+const Z_PERT = "Z, perturbed run"                    # role: extra
 
-separation = sqrt.((traj_x .- traj2_x) .^ 2 .+ (traj_y .- traj2_y) .^ 2 .+ (traj_z .- traj2_z) .^ 2)
-fork_idx = something(findfirst(d -> d > 2.0, separation), n_steps ÷ 2)
+# Data: replace this block with your own table, for example df = CSV.read("trajectory.csv", DataFrame)
+# Two Lorenz runs whose starting points differ by 0.001 in x: they stay together,
+# then fork apart (the butterfly effect).
+n_steps = 2000
+dt = 0.014
+state = (0.1, 0.0, 0.0)
+state_pert = (0.1 + 1.0e-3, 0.0, 0.0)
+path = Vector{NTuple{3, Float64}}(undef, n_steps)
+path_pert = Vector{NTuple{3, Float64}}(undef, n_steps)
+for i in 1:n_steps
+    path[i] = state
+    path_pert[i] = state_pert
+    global state = rk4_step(state..., dt)
+    global state_pert = rk4_step(state_pert..., dt)
+end
+df = DataFrame(
+    TIME => (0:(n_steps - 1)) .* dt,
+    X => first.(path), Y => getindex.(path, 2), Z => last.(path),
+    X_PERT => first.(path_pert), Y_PERT => getindex.(path_pert, 2), Z_PERT => last.(path_pert),
+)
 
-# --- Plot ---------------------------------------------------------------
+# Plot: reads only df and the constants above
+n_rows = nrow(df)
+separation = sqrt.((df[!, X] .- df[!, X_PERT]) .^ 2 .+ (df[!, Y] .- df[!, Y_PERT]) .^ 2 .+ (df[!, Z] .- df[!, Z_PERT]) .^ 2)
+fork_idx = something(findfirst(>(2.0), coalesce.(separation, 0.0)), max(1, n_rows ÷ 2))
+perturbation = df[1, X_PERT] - df[1, X]
+tail = fork_idx:n_rows
+
 fig = Figure(
     size            = (1600, 900),
     fontsize        = 14,
     backgroundcolor = PAGE_BG,
 )
 
+grid_color = RGBAf(INK.r, INK.g, INK.b, 0.15)
 ax = Axis3(
     fig[1, 1];
-    title              = "line-3d-trajectory · julia · makie · anyplot.ai",
-    titlesize          = 20,
-    titlecolor         = INK,
-    xlabel             = "X",
-    ylabel             = "Y",
-    zlabel             = "Z",
-    xlabelsize         = 14,
-    ylabelsize         = 14,
-    zlabelsize         = 14,
-    xlabelcolor        = INK,
-    ylabelcolor        = INK,
-    zlabelcolor        = INK,
-    xticklabelsize     = 12,
-    yticklabelsize     = 12,
-    zticklabelsize     = 12,
-    xticklabelcolor    = INK_SOFT,
-    yticklabelcolor    = INK_SOFT,
-    zticklabelcolor    = INK_SOFT,
-    xtickcolor         = INK_SOFT,
-    ytickcolor         = INK_SOFT,
-    ztickcolor         = INK_SOFT,
-    xgridcolor         = RGBAf(INK.r, INK.g, INK.b, 0.15),
-    ygridcolor         = RGBAf(INK.r, INK.g, INK.b, 0.15),
-    zgridcolor         = RGBAf(INK.r, INK.g, INK.b, 0.15),
-    xspinecolor_1      = INK_SOFT,
-    yspinecolor_1      = INK_SOFT,
-    zspinecolor_1      = INK_SOFT,
-    xspinecolor_2      = INK_SOFT,
-    yspinecolor_2      = INK_SOFT,
-    zspinecolor_2      = INK_SOFT,
-    xspinecolor_3      = INK_SOFT,
-    yspinecolor_3      = INK_SOFT,
-    zspinecolor_3      = INK_SOFT,
-    xypanelcolor       = PAGE_BG,
-    yzpanelcolor       = PAGE_BG,
-    xzpanelcolor       = PAGE_BG,
-    backgroundcolor    = PAGE_BG,
-    aspect             = :data,
-    elevation          = 0.22 * pi,
-    azimuth            = -0.32 * pi,
+    title           = "line-3d-trajectory · julia · makie · anyplot.ai",
+    titlesize       = 22,
+    titlecolor      = INK,
+    xlabel          = X,
+    ylabel          = Y,
+    zlabel          = Z,
+    xlabelsize      = 15,
+    ylabelsize      = 15,
+    zlabelsize      = 15,
+    xlabelcolor     = INK,
+    ylabelcolor     = INK,
+    zlabelcolor     = INK,
+    xticklabelsize  = 13,
+    yticklabelsize  = 13,
+    zticklabelsize  = 13,
+    xticklabelcolor = INK_SOFT,
+    yticklabelcolor = INK_SOFT,
+    zticklabelcolor = INK_SOFT,
+    xtickcolor      = INK_SOFT,
+    ytickcolor      = INK_SOFT,
+    ztickcolor      = INK_SOFT,
+    xgridcolor      = grid_color,
+    ygridcolor      = grid_color,
+    zgridcolor      = grid_color,
+    xspinecolor_1   = INK_SOFT,
+    yspinecolor_1   = INK_SOFT,
+    zspinecolor_1   = INK_SOFT,
+    xspinecolor_2   = INK_SOFT,
+    yspinecolor_2   = INK_SOFT,
+    zspinecolor_2   = INK_SOFT,
+    xspinecolor_3   = INK_SOFT,
+    yspinecolor_3   = INK_SOFT,
+    zspinecolor_3   = INK_SOFT,
+    xypanelcolor    = PAGE_BG,
+    yzpanelcolor    = PAGE_BG,
+    xzpanelcolor    = PAGE_BG,
+    backgroundcolor = PAGE_BG,
+    aspect          = :data,
+    perspectiveness = 0.4,
+    elevation       = 0.22 * pi,
+    azimuth         = -0.32 * pi,
 )
 
-lines!(ax, traj_x, traj_y, traj_z; color = 1:n_steps, colormap = ANYPLOT_SEQ, linewidth = 2.5, alpha = 0.9)
-scatter!(ax, [traj_x[1]], [traj_y[1]], [traj_z[1]]; color = IMPRINT_PALETTE[1], markersize = 16, strokewidth = 0)
+lines!(ax, coalesce.(df[!, X], NaN), coalesce.(df[!, Y], NaN), coalesce.(df[!, Z], NaN); color = coalesce.(df[!, TIME], NaN), colormap = ANYPLOT_SEQ_MARKS, linewidth = 2.5)
+scatter!(ax, [df[1, X]], [df[1, Y]], [df[1, Z]]; color = IMPRINT_PALETTE[1], markersize = 16, strokewidth = 0)
 
-# The perturbed run shares the same path as the main trajectory up to
-# `fork_idx`; only the diverged tail is drawn, so the fork itself is the
-# visible story rather than two fully overlapping lines. A dashed style
-# (on top of the distinct lavender color) keeps the diverged path readable
-# even where it briefly re-overlaps the main spiral.
-traj2_line = lines!(
-    ax, traj2_x[fork_idx:end], traj2_y[fork_idx:end], traj2_z[fork_idx:end];
-    color = IMPRINT_PALETTE[2], linewidth = 3.0, linestyle = :dash, alpha = 1.0,
+# Only the diverged tail of the perturbed run is drawn, so the fork is the focal point
+pert_line = lines!(
+    ax, coalesce.(df[tail, X_PERT], NaN), coalesce.(df[tail, Y_PERT], NaN), coalesce.(df[tail, Z_PERT], NaN);
+    color = IMPRINT_PALETTE[2], linewidth = 3.0, linestyle = :dash,
 )
-scatter!(ax, [traj2_x[fork_idx]], [traj2_y[fork_idx]], [traj2_z[fork_idx]]; color = IMPRINT_PALETTE[2], markersize = 14, strokewidth = 0)
+scatter!(ax, [df[fork_idx, X_PERT]], [df[fork_idx, Y_PERT]], [df[fork_idx, Z_PERT]]; color = IMPRINT_PALETTE[2], markersize = 14, strokewidth = 0)
 
 Colorbar(
-    fig[1, 2];
-    limits       = (0, n_steps * dt),
-    colormap     = ANYPLOT_SEQ,
-    label        = "Time",
-    labelsize    = 14,
-    labelcolor   = INK,
-    ticklabelsize = 12,
+    fig[2, 1];
+    vertical       = false,
+    flipaxis       = false,
+    width          = Relative(0.35),
+    limits         = extrema(skipmissing(df[!, TIME])),
+    colormap       = ANYPLOT_SEQ_MARKS,
+    label          = TIME,
+    labelsize      = 15,
+    labelcolor     = INK,
+    ticklabelsize  = 13,
     ticklabelcolor = INK_SOFT,
-    tickcolor    = INK_SOFT,
-    width        = 14,
+    tickcolor      = INK_SOFT,
 )
 
 Legend(
-    fig[2, 1:2],
-    [traj2_line],
-    ["Diverged path from a perturbed initial condition (Δx₀ = 0.001)"];
+    fig[3, 1],
+    [pert_line],
+    ["Diverged path from a perturbed initial condition (Δx₀ = $(round(perturbation; digits = 3)))"];
     orientation     = :horizontal,
+    labelsize       = 15,
     framevisible    = false,
     backgroundcolor = :transparent,
     labelcolor      = INK,
@@ -149,9 +167,8 @@ Legend(
     tellheight      = true,
 )
 
-colsize!(fig.layout, 1, Relative(0.95))
-rowsize!(fig.layout, 1, Auto(1.0))
-rowsize!(fig.layout, 2, Fixed(70))
+rowgap!(fig.layout, 1, 4)
+rowgap!(fig.layout, 2, 4)
 
-# --- Save -----------------------------------------------------------------
+# Save
 save("plot-$(THEME).png", fig; px_per_unit = 2)

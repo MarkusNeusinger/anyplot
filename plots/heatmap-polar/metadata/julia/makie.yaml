@@ -12,126 +12,109 @@ preview_url_light: https://storage.googleapis.com/anyplot-images/plots/heatmap-p
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/heatmap-polar/julia/makie/plot-dark.png
 preview_html_light: null
 preview_html_dark: null
-quality_score: 88
+quality_score: 80
 review:
   strengths:
-  - Widened day_scale spread (0.75-1.35 weekday, 0.55/0.45 weekend) now produces a
-    visible star-shaped blue/green boundary, so the 5 weekday rings read as genuinely
-    distinct bands instead of a uniform blob.
-  - 'Correct sequential Imprint colormap (#009E73 -> #4467A3) for single-polarity
-    avg-visits data, pixel-identical across light and dark themes.'
-  - Theme-invariant dark-ink/light-halo styling keeps the radial day labels legible
-    sitting directly on top of the data cells in both themes.
-  - 'Clean, idiomatic Makie implementation: PolarAxis + heatmap! + Colorbar tied to
-    the plot object, KISS structure, reproducible seed, current size= API.'
-  - 'Correct polar heatmap mapping: hour-of-day to angle (with readable 12am/6am/12pm/6pm
-    ticks), day-of-week to radius (Mon innermost, Sun outermost), all 168 cells represented.'
+  - Hour-of-day to angle with a clock-face orientation (12am top, clockwise) and 6-hour
+    ticks in cyclic order.
+  - Day labels with a built-in Makie tick-label stroke stay legible on the data cells
+    in both themes.
+  - Plausible, neutral website-traffic scenario with a continuous wrap across 12am.
   weaknesses:
-  - The cell-boundary overlay lines added this attempt (spoke_pts/ring_pts at color=(PAGE_BG,
-    0.4), linewidth=1) are nearly imperceptible in both renders -- the 7x24 grid still
-    reads as smoothly blended color regions rather than a legible cell grid. Try a
-    higher alpha (~0.7-0.8) or a slightly thicker linewidth (~1.2-1.5), or switch
-    the overlay color to the fixed ink tone (INK at low alpha) instead of PAGE_BG
-    so it reads as a border regardless of which cell color it crosses.
-  - The radial day-label column (Mon...Sun) still sits stacked directly along the
-    12am spoke, running straight through the visual core of the plot; the rtickangle=pi/8
-    offset is too subtle to visibly separate the labels from the busiest area -- consider
-    a larger offset (e.g. pi/4) or lightening the label track.
-  - Mon/Tue/Wed weekday rings are still fairly close in shade to one another even
-    with the widened day_scale -- the improvement mainly shows at the Fri (peak) and
-    weekend (trough) ends of the range.
+  - 'SC-02, LM-01 (both): heatmap! on the PolarAxis draws each cell as a straight-edged
+    quadrilateral, so the rings form a 24-sided polygon with smeared, irregular cell
+    boundaries instead of ring segments (C1) → draw each cell as a band! wedge with
+    angles along the arc, as the library prompt prescribes. Likely cause: heatmap!(ax,
+    theta_edges, r_edges, visits) on a PolarAxis.'
+  - 'VQ-07 (both): the cells use the retired two-stop ramp #009E73→#4467A3, identical
+    in both themes → the imprint_seq fields stops per theme (light #66E2B2/#009E73/#024582/#351E45
+    at 0/0.369/0.803/1, dark #404C02/#009E73/#CDD9FF at 0/0.487/1). Likely cause:
+    colormap=[colorant"#009E73", colorant"#4467A3"].'
+  - 'Suggestion: make the cell-boundary lines visible enough to read the 7x24 grid.'
   image_description: |-
     Light render (plot-light.png):
-      Background: Warm off-white, matches #FAF8F1 -- not pure white.
-      Chrome: Title "heatmap-polar · julia · makie · anyplot.ai" centered above the plot in dark ink; angular (hour) ticks at 12am/6am/12pm/6pm in soft dark gray; radial (day) tick labels Mon-Sun stacked along the 12am spoke, rendered light/white-filled with a thin dark accent, sitting on top of the data cells; colorbar on the right labeled "Avg. Hourly Visits" with tick values 20-100, label and ticks in dark ink/soft gray. All readable.
-      Data: Sequential green (#009E73, low) to blue (#4467A3, high) ramp. A large blue-ish central disk (Mon-Fri core hours) surrounded by a green outer band (lower-traffic Sat/Sun rings and off-peak hours). The blue/green boundary is now a visible jagged "star" shape -- it bulges outward around the Fri position (highest day_scale) and pulls inward at Sat/Sun (lowest), so weekday-to-weekday variation is discernible, though Mon/Tue/Wed remain close to one another in shade. Faint overlay gridlines meant to mark individual hour/day cell boundaries are present in the code but essentially invisible in the render -- cells still blend into smooth regions rather than a crisp grid.
+      Background: warm off-white #FAF8F1.
+      Chrome: regular-weight dark title 'heatmap-polar · julia · makie · anyplot.ai'; hour ticks 12am/6am/12pm/6pm in soft gray; dark spine circle; colorbar 'Avg. Hourly Visits' with ticks 20-100. All readable.
+      Data: two-stop green #009E73 to blue #4467A3 ramp. The heatmap is drawn as straight-edged quadrilaterals, so the disk is a 24-sided polygon with thin slivers against the spine circle, and cell boundaries look smeared and irregular rather than as ring segments. A bluer weekday-midday region in the lower half, greener night and weekend rings. Day labels Mon-Sun stacked up the 12am spoke, white with a dark edge, readable on the green cells.
       Legibility verdict: PASS
 
     Dark render (plot-dark.png):
-      Background: Warm near-black, matches #1A1A17 -- not pure black.
-      Chrome: Same layout with theme-flipped chrome -- title and hour-tick labels render in light ink, spines/gridlines lighten to match the dark surface, colorbar label/ticks in light ink/soft light gray. Radial day labels retain the same fixed dark-ink/light-halo styling as the light render (by design, since they sit on data, not page background) and stay legible.
-      Data: Heatmap cell colors (green-to-blue ramp) are pixel-identical to the light render -- confirmed no data-color drift between themes. Same star-shaped weekday/weekend boundary pattern visible. Same near-invisible cell-boundary overlay lines as in the light render.
-      Legibility verdict: PASS -- no dark-on-dark or light-on-light failures detected.
+      Background: warm near-black #1A1A17.
+      Chrome: title, ticks and colorbar text in light ink; light spine. No dark-on-dark text.
+      Data: identical cell colors to the light render (the same two-stop ramp in both themes), same polygonal cells, same white day labels.
+      Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
-      score: 27
+      score: 29
       max: 30
       items:
       - id: VQ-01
         name: Text Legibility
-        score: 7
+        score: 8
         max: 8
         passed: true
-        comment: Explicit font sizes throughout, readable in both themes; radial label
-          column still clusters near the plot core.
+        comment: Explicit sizes; title, hour ticks and colorbar readable in both themes;
+          white day labels with dark edge read well on the mid-green cells.
       - id: VQ-02
         name: No Overlap
         score: 6
         max: 6
         passed: true
-        comment: No overlapping text in either render.
+        comment: No overlapping text.
       - id: VQ-03
         name: Element Visibility
-        score: 4
+        score: 6
         max: 6
         passed: true
-        comment: Weekday-to-weekday shading is more distinguishable than attempt 1,
-          but the new cell-boundary overlay lines are nearly invisible, so individual
-          hour/day cells still blend into smooth regions instead of a legible grid.
+        comment: Cells visible as color regions in both themes.
       - id: VQ-04
         name: Color Accessibility
         score: 2
         max: 2
         passed: true
-        comment: CVD-safe green-to-blue ramp; dark-ink/light-halo labels legible over
-          both hues.
+        comment: Green-to-blue ramp, no red-green signal.
       - id: VQ-05
         name: Layout & Canvas
         score: 4
         max: 4
         passed: true
-        comment: Circular plot fills the square canvas with balanced margins; colorbar
-          close to plot; nothing cut off.
+        comment: Square canvas filled by the disk and colorbar; nothing cut off.
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
         max: 2
         passed: true
-        comment: Colorbar labeled with units-bearing description; descriptive day/hour
-          tick labels.
+        comment: Colorbar 'Avg. Hourly Visits'; reader-text ticks.
       - id: VQ-07
         name: Palette Compliance
-        score: 2
+        score: 1
         max: 2
-        passed: true
-        comment: 'imprint_seq (#009E73 -> #4467A3) correctly used for single-polarity
-          data, identical across themes; backgrounds and chrome theme-correct.'
+        passed: false
+        comment: 'Uses the retired two-stop ramp #009E73→#4467A3, identical in both
+          themes, instead of the imprint_seq fields stops per theme (defect line).'
     design_excellence:
-      score: 15
+      score: 8
       max: 20
       items:
       - id: DE-01
         name: Aesthetic Sophistication
-        score: 6
+        score: 4
         max: 8
         passed: true
-        comment: Theme-invariant label-on-data halo technique and custom green-to-blue
-          gradient show above-default thought.
+        comment: Style-guide baseline; plain regular-weight title, nothing beyond.
       - id: DE-02
         name: Visual Refinement
-        score: 4
+        score: 2
         max: 6
         passed: true
-        comment: Subtle grid, generous margins, but the attempted cell-boundary strokes
-          don't read visually, leaving cell edges mushy.
+        comment: Spine and grid rules met; borders barely visible; nothing beyond.
       - id: DE-03
         name: Data Storytelling
-        score: 5
+        score: 2
         max: 6
         passed: true
-        comment: Weekday-vs-weekend contrast plus a now-visible star-shaped weekday
-          gradient (peaking Fri, troughing Sat/Sun) gives a clearer hierarchy than
-          attempt 1.
+        comment: Weekday/weekend pattern present, but the narrow-lightness ramp sets
+          no focal point; default.
     spec_compliance:
       score: 14
       max: 15
@@ -141,55 +124,49 @@ review:
         score: 5
         max: 5
         passed: true
-        comment: Correct polar heatmap via PolarAxis + heatmap! with angular hour-of-day
-          and radial day-of-week bins.
+        comment: Polar heatmap.
       - id: SC-02
         name: Required Features
         score: 3
         max: 4
-        passed: true
-        comment: Angular wrap, radial ordering, colorbar, readable-interval ticks
-          all present; the spec's suggested cell borders were attempted in code but
-          are not visually effective.
+        passed: false
+        comment: 'C1 violated: heatmap! on PolarAxis draws each cell as a straight-edged
+          quadrilateral, so rings are 24-sided polygons with smeared, irregular cell
+          boundaries rather than ring segments (defect line). C2, C3 met.'
       - id: SC-03
         name: Data Mapping
         score: 3
         max: 3
         passed: true
-        comment: Hours to angle, days to radius (Mon innermost to Sun outermost),
-          all 168 cells represented.
+        comment: Hour to angle, day to ring; colorbar ticks readable.
       - id: SC-04
         name: Title & Legend
         score: 3
         max: 3
         passed: true
-        comment: Title matches required format; colorbar functions as legend with
-          correct label.
+        comment: Title format correct; colorbar labeled.
     data_quality:
-      score: 14
+      score: 15
       max: 15
       items:
       - id: DQ-01
         name: Feature Coverage
-        score: 5
+        score: 6
         max: 6
         passed: true
-        comment: Weekday rings are now visibly distinguishable via the widened day_scale
-          spread, a clear improvement over attempt 1's near-uniform weekday blob;
-          Mon/Tue/Wed remain somewhat close to each other.
+        comment: Cyclic wrap and weekday/weekend contrast shown.
       - id: DQ-02
         name: Realistic Context
         score: 5
         max: 5
         passed: true
-        comment: Realistic, neutral website-traffic-by-hour/day scenario.
+        comment: Plausible neutral website-traffic scenario.
       - id: DQ-03
         name: Appropriate Scale
         score: 4
         max: 4
         passed: true
-        comment: Visit-count magnitudes and weekday/weekend contrast are plausible
-          and internally consistent.
+        comment: Plausible visit counts; no Check values in the spec.
     code_quality:
       score: 10
       max: 10
@@ -199,50 +176,60 @@ review:
         score: 3
         max: 3
         passed: true
-        comment: Flat imports -> data -> plot -> save, no functions/classes.
+        comment: Flat Imports → Data → Plot → Save.
       - id: CQ-02
         name: Reproducibility
         score: 2
         max: 2
         passed: true
-        comment: Random.seed!(42) set before data generation.
+        comment: Random.seed!(42).
       - id: CQ-03
         name: Clean Imports
         score: 2
         max: 2
         passed: true
-        comment: CairoMakie, Colors, Random all actually used.
+        comment: All imports used.
       - id: CQ-04
         name: Code Elegance
         score: 2
         max: 2
         passed: true
-        comment: Clean, appropriately-scoped code, no fake functionality.
+        comment: Appropriate complexity.
       - id: CQ-05
         name: Output & API
         score: 1
         max: 1
         passed: true
-        comment: Saves plot-$(THEME).png via px_per_unit=2, current size= Figure API.
+        comment: plot-$(THEME).png, px_per_unit=2.
     library_mastery:
-      score: 8
+      score: 4
       max: 10
       items:
       - id: LM-01
         name: Idiomatic Usage
-        score: 4
+        score: 2
         max: 5
         passed: true
-        comment: Idiomatic PolarAxis, heatmap! with explicit bin edges, Colorbar tied
-          to the plot object.
+        comment: Calls heatmap! on a PolarAxis, which the library prompt forbids and
+          which renders the cells as chord-edged quads (defect line).
       - id: LM-02
         name: Distinctive Features
-        score: 4
+        score: 2
         max: 5
         passed: true
-        comment: PolarAxis heatmaps and built-in tick-label stroke/halo (rticklabelstrokewidth/rticklabelstrokecolor)
-          are genuinely Makie-distinctive.
+        comment: PolarAxis direction/theta_0 orientation and built-in tick-label stroke
+          halo.
   verdict: APPROVED
+  model: claude-opus-5-5
+  criteria_version: qc-933b623afc.aqr-60cf7fd770.sg-461c4c05fa.lib-f40e3d5f80
+  last_kept:
+    pr: 19282
+    code: regression
+    note: '#19282 was kept because the review found it worse than the live version
+      here: Day labels lost contrast in the light render: they now sit on pale-mint
+      low-value cells and render white, Sat and Sun at about 1.6:1, where the predecessor''s
+      white labels sat on mid-green cells (day l. Keep these as the live version has
+      them.'
 impl_tags:
   dependencies: []
   techniques:
