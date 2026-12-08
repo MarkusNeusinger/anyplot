@@ -1,7 +1,7 @@
 # anyplot.ai
 # waterfall-basic: Basic Waterfall Chart
 # Library: makie 0.24.16 | Julia 1.13.4
-# Quality: 82/100 | Updated: 2026-12-08
+# Quality: 84/100 | Updated: 2026-12-08
 
 using CairoMakie
 using Colors
@@ -104,43 +104,18 @@ for i in 1:(n - 1)
         color = INK_SOFT, linewidth = 1.8, linestyle = :dot)
 end
 
-# The largest single decrease gets a bolder, slightly larger label to call
-# out the focal point of the bridge.
-decrease_idxs = findall(i -> !is_total[i] && deltas[i] < 0, 1:n)
-biggest_idx = isempty(decrease_idxs) ? 0 : decrease_idxs[argmax(abs.(deltas[decrease_idxs]))]
-
 # Running total labels — above the bar for increases/totals, below for decreases
 label_offset = maximum(tops) * 0.035
 for i in 1:n
     label = @sprintf("\$%.2fM", running[i])
-    emphasize = i == biggest_idx
-    lbl_fontsize = emphasize ? 17 : 15
-    lbl_font = emphasize ? :bold : :regular
     if is_total[i] || deltas[i] >= 0
         text!(ax, i, tops[i] + label_offset; text = label,
-            align = (:center, :bottom), color = INK, fontsize = lbl_fontsize, font = lbl_font)
+            align = (:center, :bottom), color = INK, fontsize = 15)
     else
         text!(ax, i, bottoms[i] - label_offset; text = label,
-            align = (:center, :top), color = INK, fontsize = lbl_fontsize, font = lbl_font)
+            align = (:center, :top), color = INK, fontsize = 15)
     end
 end
-
-# Subtitle annotation summarizing the bridge's focal point, set in the axis's
-# relative-space headroom above the tallest bar — a Makie `rich()` touch that
-# mixes weight/color within a single text object to call out the two key figures.
-subtitle_rich = if biggest_idx == 0
-    rich("Net profit reaches ", rich(@sprintf("\$%.2fM", running[end]); color = BRAND, font = :bold))
-else
-    rich(
-        "Net profit reaches ",
-        rich(@sprintf("\$%.2fM", running[end]); color = BRAND, font = :bold),
-        " despite a ",
-        rich(@sprintf("\$%.2fM", abs(deltas[biggest_idx])); color = LOSS, font = :bold),
-        " $(replace(categories[biggest_idx], "\n" => " ")) pullback — the bridge's largest single decrease",
-    )
-end
-text!(ax, 0.5, 0.97; space = :relative, text = subtitle_rich,
-    align = (:center, :top), fontsize = 13, color = INK_SOFT)
 
 ylims!(ax, -maximum(tops) * 0.08, maximum(tops) * 1.18)
 
