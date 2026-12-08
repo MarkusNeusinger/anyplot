@@ -2,141 +2,124 @@ library: makie
 language: julia
 specification_id: line-loss-training
 created: '2026-09-05T07:34:32Z'
-updated: '2026-09-05T07:46:46Z'
+updated: '2026-12-08T22:19:36Z'
 generated_by: claude-sonnet
-workflow_run: 33952406072
+workflow_run: 48172356562
 issue: 2860
-language_version: 1.11.9
-library_version: 0.21.9
+language_version: 1.13.4
+library_version: 0.24.16
 preview_url_light: https://storage.googleapis.com/anyplot-images/plots/line-loss-training/julia/makie/plot-light.png
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/line-loss-training/julia/makie/plot-dark.png
 preview_html_light: null
 preview_html_dark: null
-quality_score: 92
+quality_score: 83
 review:
   strengths:
-  - 'Palette compliance fixed: validation loss now uses canonical Imprint position
-    2 (#C475FD lavender) instead of position 3, matching the mandated categorical
-    order'
-  - 'Training-loss noise model fixed: multiplicative noise proportional to the decaying
-    base value replaces the old additive noise, eliminating the unrealistic ~10x epoch-to-epoch
-    swings in the post-overfit tail'
-  - New text annotation ('Best val loss @ epoch 49') makes the early-stopping storytelling
-    explicit without requiring the reader to cross-reference the legend
-  - Correct dual-curve overfitting signature (training loss keeps decaying while validation
-    loss bottoms out around epoch 45-49 and then rises) — exactly the diagnostic pattern
-    the spec calls for
-  - Log-scale y-axis is the right call given the loss spans more than two orders of
-    magnitude, matching the spec's suggestion
-  - 'Theme chrome is fully correct in both renders: warm off-white/near-black backgrounds,
-    legible ink-colored text, subtle single-axis grid, no dark-on-dark or light-on-light
-    failures'
-  - Clean KISS script structure, explicit Random.seed!(42), correct save API (px_per_unit=2)
-    producing the exact 3200×1800 canvas
+  - Log-scale y axis with round labelled ticks 0.05, 0.1, 0.2, 0.5, 1.0, 2.0 keeps
+    the late-epoch gap between training (~0.04) and validation (~0.25-0.5) loss readable,
+    and every value can be read off
+  - Minimum validation loss is marked exactly at epoch 49 on the curve's lowest point
+    with an amber marker, dashed vline and a text label in free space
+  - 'Theme tokens threaded through every chrome element: correct #FAF8F1 / #1A1A17
+    surfaces, no dark-on-dark or light-on-light text'
+  - 'Adaptable structure: column constants with role comments, one Data block ending
+    in df, plot code reading df columns with coalesce(..., NaN) for gaps'
+  - Current Makie API (Figure(size=...)) and the exact 3200x1800 canvas
   weaknesses:
-  - 'LM-02: Still relies on generic Makie primitives (lines!, scatter!, vlines!, text!,
-    axislegend) that map ~1:1 to other libraries'' APIs — a Makie-distinctive touch
-    (e.g. band!/vspan-style shading of the post-overfit region, or a custom recipe)
-    would raise this further'
-  - Consider shading the post-overfitting region (epoch ~45-80) with a translucent
-    band in addition to the single dashed vline — would reinforce the divergence zone
-    visually and strengthen DE-01/DE-03
-  - Legend text size is inherited from the figure default rather than pinned explicitly
-    via axislegend(labelsize=...) — no legibility issue observed at this canvas size,
-    but worth setting explicitly for consistency
+  - 'Suggestion: the amber dashed vline (#DDCC77, 1.52:1 on the light page) is faint
+    at linewidth 1.5; a slightly heavier line would carry the stopping epoch better
+    in the light render.'
   image_description: |-
     Light render (plot-light.png):
-      Background: Warm off-white, matches #FAF8F1 — not pure white, not dark.
-      Chrome: Title "line-loss-training · julia · makie · anyplot.ai" in bold dark ink at top center; "Epoch" x-axis label and "Cross-Entropy Loss (log scale)" y-axis label in dark ink; tick labels in softer dark-gray ink; horizontal gridlines subtle and light; top/right spines removed, left/bottom spines soft gray. Legend top-right (Training loss, Validation loss, Early-stopping epoch), borderless, background matches page. All text clearly readable against the light background.
-      Data: First series (training loss) is Imprint brand green (#009E73); second series (validation loss) is Imprint position-2 lavender (#C475FD) — canonical order, correct. Amber (#DDCC77) dashed vertical line and a filled amber-with-page-colored-stroke marker highlight the early-stopping epoch (49), with a small text annotation "Best val loss @ epoch 49" placed clear of both curves and the marker. Y-axis uses a log scale (10^0.0, 10^-0.5, 10^-1.0 gridlines) appropriate for the multi-order-of-magnitude loss range.
+      Background: warm off-white #FAF8F1, not pure white.
+      Chrome: bold title "line-loss-training · julia · makie · anyplot.ai" top center; "Epoch" and "Cross-Entropy Loss (log scale)" axis titles in dark ink; tick labels in INK_SOFT (x: 0-80 by 20; y: 0.05, 0.1, 0.2, 0.5, 1.0, 2.0 as plain decimals); subtle horizontal gridlines at those six ticks, no x grid; top/right spines removed. Frameless legend top right (Training loss, Validation loss, Early-stopping epoch). Annotation "Best val loss @ epoch 49" in gray above-right of the minimum. All text readable.
+      Data: training loss #009E73 falling from ~1.9 to ~0.04; validation loss #C475FD falling to its minimum ~0.24 at epoch 49 then rising to ~0.52 by epoch 80; amber #DDCC77 dashed vline and amber dot at epoch 49 on the validation minimum (vline faint on the light page but visible).
       Legibility verdict: PASS
 
     Dark render (plot-dark.png):
-      Background: Warm near-black, matches #1A1A17 — not pure black, not light.
-      Chrome: Same title/axis labels/tick labels now rendered in light ink (title/axis labels near-white, tick labels a softer light gray), same subtle grid now light-on-dark at low opacity, legend still top-right, borderless. No dark-on-dark issues anywhere — every text element flips to a light tone that stays clearly legible against the near-black surface.
-      Data: Training-loss green, validation-loss lavender, and the amber early-stopping marker/line/annotation are pixel-identical in hue to the light render — confirms data colors stay constant across themes while only chrome flips.
+      Background: warm near-black #1A1A17, not pure black.
+      Chrome: title and axis titles in light ink, tick labels light gray, gridlines subtle light-on-dark, legend and annotation text light gray. No dark-on-dark text anywhere.
+      Data: green, lavender and amber identical to the light render; only the chrome flipped. Amber vline reads more clearly here.
       Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
-      score: 29
+      score: 30
       max: 30
       items:
       - id: VQ-01
         name: Text Legibility
-        score: 7
+        score: 8
         max: 8
         passed: true
-        comment: Title/axis/tick sizes explicitly set (20/14/12), well-proportioned
-          and readable in both themes; legend text relies on inherited figure fontsize
-          rather than an explicit legend-specific size
+        comment: 'Title 20, axis titles 14, ticks 12, annotation 13, legend at the
+          14 base: the library prompt''s sizes, readable in both themes'
       - id: VQ-02
         name: No Overlap
         score: 6
         max: 6
         passed: true
-        comment: Annotation text sits clear of both curves and the marker in both
-          themes; legend does not collide with data
+        comment: Annotation sits in free space above-right of the minimum; legend
+          in the empty top-right corner; no collisions
       - id: VQ-03
         name: Element Visibility
         score: 6
         max: 6
         passed: true
-        comment: linewidth=3.0 for 80-point lines is well-sized; early-stopping marker
-          (markersize=18, stroked) stands out clearly
+        comment: 80-point lines at linewidth 3; the 18 px early-stopping marker stands
+          out; legend glyphs match the marks in both themes
       - id: VQ-04
         name: Color Accessibility
         score: 2
         max: 2
         passed: true
-        comment: Green/lavender pair from the CVD-safe Imprint palette, amber marker
-          adds a third distinguishable hue; no red-green-only signal
+        comment: Green/lavender pair plus amber accent are CVD-distinct; the stopping
+          epoch is also named in text
       - id: VQ-05
         name: Layout & Canvas
         score: 4
         max: 4
         passed: true
-        comment: Saved PNG is exactly 3200x1800; title, axes, and legend all within
-          bounds with no overflow
+        comment: 3200x1800 canvas, plot area fills it, nothing cut off, balanced axis
+          labels
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
         max: 2
         passed: true
-        comment: '''Cross-Entropy Loss (log scale)'' names both the loss function
-          and the scale; title matches the mandated format'
+        comment: '''Cross-Entropy Loss (log scale)'' names the loss and the scale;
+          ''Epoch'''
       - id: VQ-07
         name: Palette Compliance
         score: 2
         max: 2
         passed: true
-        comment: 'Fixed from attempt 1: validation loss now uses canonical Imprint
-          position 2 (#C475FD lavender); training loss is position 1 (#009E73); backgrounds
-          theme-correct in both renders'
+        comment: 'Training #009E73, validation #C475FD in canonical order; amber semantic
+          anchor for the stopping marker; backgrounds #FAF8F1 / #1A1A17'
     design_excellence:
-      score: 16
+      score: 9
       max: 20
       items:
       - id: DE-01
         name: Aesthetic Sophistication
-        score: 6
+        score: 4
         max: 8
-        passed: true
-        comment: Semantic amber accent kept outside the categorical pool, dashed reference
-          line plus marker plus annotation form a deliberate three-part callout
+        passed: false
+        comment: The style-guide baseline, nothing decided beyond it
       - id: DE-02
         name: Visual Refinement
-        score: 5
+        score: 3
         max: 6
-        passed: true
-        comment: Top/right spines removed, single-axis subtle grid, generous whitespace,
-          borderless legend blended into page background
+        passed: false
+        comment: 'Beyond the baseline: x grid dropped so only the loss gridlines remain,
+          frameless legend on the page color, annotation placed in free space above
+          the validation minimum'
       - id: DE-03
         name: Data Storytelling
-        score: 5
+        score: 2
         max: 6
-        passed: true
-        comment: New text annotation makes the early-stopping / overfitting-onset
-          story explicit without forcing the reader to cross-reference the legend
+        passed: false
+        comment: The early-stopping marker is the Notes' optional feature; no further
+          hierarchy chosen
     spec_compliance:
       score: 15
       max: 15
@@ -146,28 +129,30 @@ review:
         score: 5
         max: 5
         passed: true
-        comment: Correct dual-line plot
+        comment: Two loss lines over a shared epoch axis
       - id: SC-02
         name: Required Features
         score: 4
         max: 4
         passed: true
-        comment: Distinct colors, clear legend, epoch range 1-80, plus both optional
-          features (early-stopping marker, log scale) implemented
+        comment: Distinct colors, legend, epochs 1-80 in view, loss-function y label,
+          log scale, minimum-val-loss marker at epoch 49 on the curve's lowest point
+          (C1-C5 met)
       - id: SC-03
         name: Data Mapping
         score: 3
         max: 3
         passed: true
-        comment: X=epoch, Y=loss; full data range shown on both axes
+        comment: Lines at their logged values; log y axis fitted to the data with
+          round labelled ticks 0.05, 0.1, 0.2, 0.5, 1.0, 2.0 through the whole range;
+          x from epoch 1 to 80
       - id: SC-04
         name: Title & Legend
         score: 3
         max: 3
         passed: true
-        comment: Title matches 'line-loss-training · julia · makie · anyplot.ai';
-          legend labels (Training loss, Validation loss, Early-stopping epoch) match
-          the data
+        comment: Mandated title; legend Training loss / Validation loss / Early-stopping
+          epoch
     data_quality:
       score: 15
       max: 15
@@ -177,22 +162,21 @@ review:
         score: 6
         max: 6
         passed: true
-        comment: Shows smooth decay, train/val divergence, overfitting onset, and
-          the optimal early-stopping point
+        comment: Steep early drop, train/val gap, validation minimum and overfitting
+          rise while training loss keeps falling
       - id: DQ-02
         name: Realistic Context
         score: 5
         max: 5
         passed: true
-        comment: Plausible, neutral neural-network training scenario
+        comment: Neutral 80-epoch cross-entropy training history
       - id: DQ-03
         name: Appropriate Scale
         score: 4
         max: 4
         passed: true
-        comment: 'Fixed from attempt 1: multiplicative noise proportional to the decaying
-          base value replaces additive noise, so the post-overfit training-loss tail
-          is smooth and visually plausible instead of swinging ~10x epoch-to-epoch'
+        comment: 'Losses from ~2 down to ~0.04 (train) and a validation floor ~0.24:
+          plausible cross-entropy values; no Check values in the spec'
     code_quality:
       score: 10
       max: 10
@@ -202,7 +186,8 @@ review:
         score: 3
         max: 3
         passed: true
-        comment: No functions/classes, flat top-to-bottom script
+        comment: 'Flat script: tokens, column constants, Data block ending in df,
+          Plot, Save'
       - id: CQ-02
         name: Reproducibility
         score: 2
@@ -214,47 +199,52 @@ review:
         score: 2
         max: 2
         passed: true
-        comment: CairoMakie, Colors, Random all used
+        comment: CairoMakie, Colors, DataFrames, Random all used
       - id: CQ-04
         name: Code Elegance
         score: 2
         max: 2
         passed: true
-        comment: Appropriate complexity, no fake UI/interactivity
+        comment: Appropriate complexity, no fake UI; the two-line 1-2-5 tick list
+          (lines 50-51) has no shorter Makie call
       - id: CQ-05
         name: Output & API
         score: 1
         max: 1
         passed: true
-        comment: save("plot-$(THEME).png", fig; px_per_unit=2), current CairoMakie
-          API
+        comment: Figure(size=...), save("plot-$(THEME).png"; px_per_unit=2)
     library_mastery:
-      score: 7
+      score: 4
       max: 10
       items:
       - id: LM-01
         name: Idiomatic Usage
-        score: 4
-        max: 5
-        passed: true
-        comment: Idiomatic Axis/lines!/scatter!/vlines!/text!/axislegend composition,
-          high-level API throughout
-      - id: LM-02
-        name: Distinctive Features
         score: 3
         max: 5
-        passed: true
-        comment: Combines vlines!+scatter!+text! for a composed annotation, but still
-          relies on primitives that map ~1:1 to other libraries' APIs — no Makie-distinctive
-          touch (e.g. band!, custom recipe)
+        passed: false
+        comment: Correct Axis/lines!/vlines!/scatter!/text!/axislegend usage; nothing
+          beyond the library prompt's patterns
+      - id: LM-02
+        name: Distinctive Features
+        score: 1
+        max: 5
+        passed: false
+        comment: Generic usage, nothing beyond what the library prompt mandates
   verdict: APPROVED
+  model: claude-opus-5-5
+  criteria_version: qc-933b623afc.aqr-60cf7fd770.sg-461c4c05fa.lib-f40e3d5f80
+  rendered_at: '2026-12-08T22:16:23Z'
 impl_tags:
   dependencies: []
   techniques:
   - annotations
+  - manual-ticks
+  - layer-composition
   patterns:
   - data-generation
+  - explicit-figure
   dataprep: []
   styling:
   - publication-ready
   - grid-styling
+  - edge-highlighting

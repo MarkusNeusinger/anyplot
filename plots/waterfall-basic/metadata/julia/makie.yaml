@@ -2,147 +2,153 @@ library: makie
 language: julia
 specification_id: waterfall-basic
 created: '2026-08-04T11:29:00Z'
-updated: '2026-08-04T11:51:05Z'
+updated: '2026-12-08T22:17:40Z'
 generated_by: claude-sonnet
-workflow_run: 30904486628
+workflow_run: 48173071236
 issue: 777
-language_version: 1.11.9
-library_version: 0.21.9
+language_version: 1.13.4
+library_version: 0.24.16
 preview_url_light: https://storage.googleapis.com/anyplot-images/plots/waterfall-basic/julia/makie/plot-light.png
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/waterfall-basic/julia/makie/plot-dark.png
 preview_html_light: null
 preview_html_dark: null
-quality_score: 93
+quality_score: 82
 review:
   strengths:
-  - Correct, fully-verified cumulative math (running totals match all displayed labels
-    exactly)
-  - Dotted connector lines and the bold/larger label on the largest single decrease
-    create real visual hierarchy and a clear narrative focal point
-  - rich() mixed-format subtitle is a Makie-idiomatic storytelling touch that ties
-    the headline numbers back into the chart
-  - Theme-adaptive total-bar color (INK) keeps start/end bars distinct from data bars
-    in both themes without introducing an off-palette color
-  - Canvas lands exactly on the 3200x1800 target with no clipping in either render
+  - barplot! with fillto draws the floating change bars and zero-based totals natively
+    from bottoms/tops
+  - Running-total labels placed above gains and totals and below losses, clear of
+    the dotted connectors in both themes
+  - Theme-adaptive neutral total bars stay distinct from the green/red change bars
+    on both surfaces
+  - 'Cumulative math correct: the Net Profit bar and labels read $14.85M, the sum
+    of all changes'
   weaknesses:
-  - Total bars (Starting Balance, Net Profit) are colored via the ink/chrome token
-    rather than a dedicated categorical tone; visually distinct and legible, but leans
-    on a chrome color for a data-encoding role
-  - Design Excellence is solid but still close to the documented style-guide skeleton;
-    a bit more customization (e.g. a distinct total-bar hue, subtle bar corner rounding)
-    would push DE-01 further
+  - 'SC-01 (both): the -basic variant carries two unasked additions, a rich-text callout
+    subtitle (''Net profit reaches $14.85M despite a $5.40M Operating Costs pullback
+    ...'') and a bold 17 pt highlighted label on the largest decrease, against C5
+    → remove the subtitle and set every running-total label at the same 15 pt regular
+    weight. Likely cause: the subtitle_rich text! call and the emphasize/biggest_idx
+    branch.'
+  - 'Suggestion: a change delta beside each floating bar (e.g. ''+8.5'') would let
+    readers read each step without subtracting running totals.'
   image_description: |-
     Light render (plot-light.png):
-      Background: Warm off-white, consistent with #FAF8F1
-      Chrome: Title "Quarterly Profit Bridge · waterfall-basic · julia · makie · anyplot.ai", rich-text subtitle, axis ticks/labels, legend (Increase/Decrease/Total) all in dark ink — all clearly readable
-      Data: First series (Increase) is Imprint #009E73 green; Decrease bars use semantic anchor #AE3030 red; Total bars (Starting Balance, Net Profit) are ink/near-black; dotted connector lines link cumulative levels between bars
+      Background: warm off-white, #FAF8F1
+      Chrome: bold title 'Quarterly Profit Bridge · waterfall-basic · julia · makie · anyplot.ai', rich-text subtitle in soft ink with green $14.85M and red $5.40M, y label 'Amount ($M)', two-line category ticks, horizontal legend top-left; all dark text, readable
+      Data: start/end totals near-black, increases #009E73, decreases #AE3030, dotted connectors at each running total, $ labels above gains/totals and below losses, $19.80M in bold
       Legibility verdict: PASS
 
     Dark render (plot-dark.png):
-      Background: Warm near-black, consistent with #1A1A17
-      Chrome: Same title/subtitle/axis/legend elements now rendered in light ink against the dark surface — no dark-on-dark issues; Total bars flip to warm off-white/cream
-      Data: Green (#009E73) and red (#AE3030) data bars are pixel-identical to the light render; only chrome (background, ink, total-bar color) adapts
+      Background: warm near-black, #1A1A17
+      Chrome: title, subtitle, ticks, axis label and legend in light ink; no dark-on-dark text
+      Data: green and red bars identical to the light render; total bars flip to off-white #F0EFE8; connectors light and visible
       Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
-      score: 29
+      score: 30
       max: 30
       items:
       - id: VQ-01
         name: Text Legibility
-        score: 7
+        score: 8
         max: 8
         passed: true
-        comment: All text explicitly sized and readable in both themes
+        comment: Title 20 pt, labels 14 pt, ticks 12 pt, value labels 15/17 pt; all
+          readable in both themes
       - id: VQ-02
         name: No Overlap
         score: 6
         max: 6
         passed: true
-        comment: No collisions between labels, connectors, subtitle, or legend
+        comment: No collisions between value labels, connectors, subtitle and legend
       - id: VQ-03
         name: Element Visibility
         score: 6
         max: 6
         passed: true
-        comment: 7 bars well-sized and separated for sparse dataset
+        comment: Seven wide bars and visible dotted connectors in both themes; legend
+          swatches match the bars
       - id: VQ-04
         name: Color Accessibility
         score: 2
         max: 2
         passed: true
-        comment: Green/red reinforced by legend and value labels, not sole signal
+        comment: Green/red reinforced by bar direction and labels; totals neutral
       - id: VQ-05
         name: Layout & Canvas
         score: 4
         max: 4
         passed: true
-        comment: Confirmed exact 3200x1800 canvas, no overflow
+        comment: 3200x1800, plot fills the canvas, nothing cut off
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
         max: 2
         passed: true
-        comment: Y-axis carries units, title matches mandated format
+        comment: '''Amount ($M)'' with unit; category ticks self-explanatory'
       - id: VQ-07
         name: Palette Compliance
         score: 2
         max: 2
         passed: true
-        comment: 'First series #009E73, semantic exception for loss, correct theme
-          backgrounds'
+        comment: 'Increase #009E73, decrease #AE3030 loss anchor, theme-adaptive neutral
+          totals, correct backgrounds'
     design_excellence:
-      score: 15
+      score: 9
       max: 20
       items:
       - id: DE-01
         name: Aesthetic Sophistication
-        score: 6
+        score: 4
         max: 8
-        passed: true
-        comment: Custom palette, theme-adaptive total color, rich() subtitle
+        passed: false
+        comment: 'Style-guide baseline: explicit sizes, Imprint colors, theme tokens'
       - id: DE-02
         name: Visual Refinement
-        score: 4
+        score: 3
         max: 6
-        passed: true
-        comment: Spines removed, subtle grid, generous whitespace
+        passed: false
+        comment: Labels placed above gains/totals and below losses so they sit off
+          the connectors; x grid and tick marks removed for a cleaner category axis
       - id: DE-03
         name: Data Storytelling
-        score: 5
+        score: 2
         max: 6
-        passed: true
-        comment: Connector lines and emphasized biggest-decrease label create a clear
-          focal point
+        passed: false
+        comment: 'Default: the focal subtitle and bold biggest-decrease label are
+          unasked additions on a -basic spec and earn no credit'
     spec_compliance:
-      score: 15
+      score: 13
       max: 15
       items:
       - id: SC-01
         name: Plot Type
-        score: 5
+        score: 3
         max: 5
-        passed: true
-        comment: Correct waterfall/bridge chart
+        passed: false
+        comment: Correct waterfall, but a rich-text callout subtitle and a bold highlighted
+          label on the largest decrease are unasked additions (C5)
       - id: SC-02
         name: Required Features
         score: 4
         max: 4
         passed: true
-        comment: Color coding, connector lines, total bars, running-total labels all
-          present
+        comment: Semantic colors, connectors, distinct totals, running-total labels
+          all present (C1-C4)
       - id: SC-03
         name: Data Mapping
         score: 3
         max: 3
         passed: true
-        comment: X=category, Y=cumulative amount, all 7 steps shown
+        comment: Floating bars at correct running totals; zero baseline for totals
       - id: SC-04
         name: Title & Legend
         score: 3
         max: 3
         passed: true
-        comment: Title format matches, legend labels match encoding
+        comment: Mandated title with descriptive prefix; Increase/Decrease/Total legend
+          matches
     data_quality:
       score: 15
       max: 15
@@ -152,19 +158,20 @@ review:
         score: 6
         max: 6
         passed: true
-        comment: Increases, decreases, totals, connectors, labels all shown
+        comment: Increases, decreases, start and end totals, connectors
       - id: DQ-02
         name: Realistic Context
         score: 5
         max: 5
         passed: true
-        comment: Plausible neutral quarterly profit-bridge scenario
+        comment: Plausible neutral quarterly profit bridge
       - id: DQ-03
         name: Appropriate Scale
         score: 4
         max: 4
         passed: true
-        comment: Sensible $M-range financial values
+        comment: 'Checked: 12.4+8.5+4.3-5.4-3.1-1.85 = 14.85, matching the Net Profit
+          bar and labels'
     code_quality:
       score: 10
       max: 10
@@ -174,7 +181,7 @@ review:
         score: 3
         max: 3
         passed: true
-        comment: Flat top-level script
+        comment: Flat top-to-bottom script
       - id: CQ-02
         name: Reproducibility
         score: 2
@@ -198,35 +205,38 @@ review:
         score: 1
         max: 1
         passed: true
-        comment: Saves plot-$(THEME).png with current API
+        comment: Saves plot-$(THEME).png; uses current Figure(size=...)
     library_mastery:
-      score: 9
+      score: 5
       max: 10
       items:
       - id: LM-01
         name: Idiomatic Usage
-        score: 5
-        max: 5
-        passed: true
-        comment: Idiomatic Axis/barplot!/lines!/text!/Legend composition
-      - id: LM-02
-        name: Distinctive Features
         score: 4
         max: 5
-        passed: true
-        comment: Uses rich() to mix weight/color inline for subtitle
+        passed: false
+        comment: barplot! with fillto for floating bars, Axis attributes, Legend with
+          PolyElement
+      - id: LM-02
+        name: Distinctive Features
+        score: 1
+        max: 5
+        passed: false
+        comment: 'Default: rich() is used only for the unasked callout subtitle, which
+          earns no credit'
   verdict: APPROVED
+  model: claude-opus-5-5
+  criteria_version: qc-933b623afc.aqr-60cf7fd770.sg-461c4c05fa.lib-f40e3d5f80
+  rendered_at: '2026-12-08T22:14:31Z'
 impl_tags:
   dependencies: []
   techniques:
-  - waterfall-connectors
-  - value-labels
-  - rich-text-annotation
-  - conditional-emphasis
+  - annotations
+  - custom-legend
   patterns:
-  - cumulative-calculation
-  - conditional-coloring
-  dataprep: []
+  - data-generation
+  - iteration-over-groups
+  dataprep:
+  - cumulative-sum
   styling:
   - publication-ready
-  - theme-adaptive-chrome
