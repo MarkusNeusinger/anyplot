@@ -1,7 +1,7 @@
 # anyplot.ai
 # heatmap-mandelbrot: Mandelbrot Set Fractal Visualization
 # Library: makie 0.24.16 | Julia 1.13.4
-# Quality: 86/100 | Updated: 2026-11-28
+# Quality: 86/100 | Updated: 2026-12-08
 
 using CairoMakie
 using Colors
@@ -20,17 +20,18 @@ const ANYPLOT_SEQ_FIELDS = THEME == "light" ?
 # Interior of the Mandelbrot set: near-black (canonical convention, never escapes)
 const INTERIOR_COLOR = colorant"#0A0A0A"
 
-# Mandelbrot parameters
-const X_MIN    = -2.5
-const X_MAX    =  1.0
-const Y_MIN    = -1.25
-const Y_MAX    =  1.25
-const MAX_ITER = 256
-const BAILOUT_SQ = 256.0^2   # large bailout radius keeps the smooth count free of arcs
-const TICK_COUNTS = [2, 4, 8, 16, 32, 64, 128, 256]
-const WIDTH    = 1600
-const HEIGHT   =  900
+# Data: the window of the complex plane and the iteration settings; replace with your own
+X_MIN    = -2.5
+X_MAX    =  1.0
+Y_MIN    = -1.25
+Y_MAX    =  1.25
+MAX_ITER = 256
+BAILOUT_SQ = 256.0^2   # large bailout radius keeps the smooth count free of arcs
+TICK_COUNTS = [2, 4, 8, 16, 32, 64, 128, 256]
+WIDTH    = 1600
+HEIGHT   = 900
 
+# Plot
 # Compute smooth escape count for each pixel
 xs = range(X_MIN, X_MAX; length = WIDTH)
 ys = range(Y_MIN, Y_MAX; length = HEIGHT)
