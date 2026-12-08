@@ -80,15 +80,15 @@ terrain_noise = gauss_smooth(terrain_noise, 3.0) .* 28.0
 # Key landmarks sit on the nearest sample; every other row has none
 landmark = Vector{Union{Missing, String}}(missing, n)
 for (d, name) in zip([18.0, 35.0, 45.0, 60.0],
-                     ["First Pass", "Summit Peak", "Col de Neige", "Grand Col"])
+                     ["Col du Loup", "Pointe Aiguille", "Col de Neige", "Brèche Rouge"])
     landmark[argmin(abs.(distance .- d))] = name
 end
 
 df = DataFrame(
     DISTANCE  => distance,
     ELEVATION => lerp_elev.(distance) .+ terrain_noise,
-    START_NAME => fill("Trailhead", n),
-    END_NAME   => fill("Trail End", n),
+    START_NAME => fill("Chalet Moraine", n),
+    END_NAME   => fill("Pont des Aigles", n),
     LANDMARK  => landmark,
 )
 
@@ -103,11 +103,11 @@ floor_elev = floor(e_min / 500) * 500          # fill baseline: round figure bel
 x_hi  = maximum(filter(!isnan, dist)) * 1.025
 
 # Label side and offset follow the profile: a landmark lower than both neighbouring landmarks
-# (a col) is labelled below the line, the highest point gets a taller connector
+# (a col) and the two end points (the line leaves the start upward and reaches the end downward) are labelled below the line, the highest point gets a taller connector
 lm_elev   = elev[lm]
 peak      = argmax(lm_elev)
 is_col    = [1 < k < length(lm) && lm_elev[k] < lm_elev[k-1] && lm_elev[k] < lm_elev[k+1] for k in eachindex(lm)]
-lm_offset = [is_col[k] ? -0.10 * span : (k == peak ? 0.088 : 0.078) * span for k in eachindex(lm)]
+lm_offset = [(is_col[k] || k == 1 || k == length(lm)) ? -0.10 * span : (k == peak ? 0.088 : 0.078) * span for k in eachindex(lm)]
 
 const TITLE = "area-elevation-profile · julia · makie · anyplot.ai"
 title_fontsize = 20  # 51 chars < 67 baseline — no scaling needed
@@ -179,7 +179,7 @@ for k in eachindex(lm)
              strokecolor = PAGE_BG, strokewidth = mstroke)
 
     # Label: name + elevation; 13 pt for mobile readability
-    text!(ax, d, el + off;
+    text!(ax, d + (k == 1 ? 0.01 : (k == length(lm) ? -0.01 : 0.0)) * x_hi, el + off;
           text     = "$(name)\n$(round(Int, el)) m",
           align    = (halign, off < 0 ? :top : :bottom),
           fontsize = 13,
@@ -192,9 +192,9 @@ Makie.update_state_before_display!(fig)
 plot_px = widths(ax.scene.viewport[])
 lim_w = ax.finallimits[].widths
 ve = (lim_w[1] * 1000 / plot_px[1]) / (lim_w[2] / plot_px[2])
-text!(ax, x_hi / 1.025, floor_elev + 0.015 * span;
+text!(ax, x_hi / 2, floor_elev + 0.015 * span;
       text     = "VE ≈ $(round(Int, ve))×",
-      align    = (:right, :bottom),
+      align    = (:center, :bottom),
       fontsize = 13,
       color    = INK_MUTED)
 
