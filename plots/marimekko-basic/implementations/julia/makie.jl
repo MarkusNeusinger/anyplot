@@ -1,7 +1,7 @@
 # anyplot.ai
 # marimekko-basic: Basic Marimekko Chart
 # Library: makie 0.24.16 | Julia 1.13.4
-# Quality: 83/100 | Updated: 2026-12-08
+# Quality: 84/100 | Updated: 2026-12-08
 
 using CairoMakie
 using Colors
@@ -41,10 +41,8 @@ n_x = length(x_categories)
 n_y = length(y_categories)
 
 # rows = y_categories (stack order, bottom to top), cols = x_categories
-values = [
-    sum(skipmissing(df[coalesce.((df[!, CHANNEL] .== x) .& (df[!, OBJECTIVE] .== y), false), SPEND]))
-    for y in y_categories, x in x_categories
-]
+wide = unstack(df, OBJECTIVE, CHANNEL, SPEND; combine = sum ∘ skipmissing)
+values = Float64.(coalesce.(Matrix(wide[!, x_categories]), 0))
 col_totals = vec(sum(values; dims = 1))
 grand_total = sum(col_totals)
 
