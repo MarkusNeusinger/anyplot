@@ -90,7 +90,7 @@ ax = Axis(
 hidedecorations!(ax)
 hidespines!(ax)
 xlims!(ax, -outer_radius - 1, outer_radius + 1)
-ylims!(ax, -0.5, outer_radius + 1)
+ylims!(ax, -0.5, outer_radius + 2.4)
 
 scatter!(
     ax, seat_x, seat_y;
@@ -99,10 +99,12 @@ scatter!(
 )
 
 # Majority-threshold indicator: dashed radial line + label
-line_len = outer_radius + 0.6
+tick_start = outer_radius + 0.8
+line_len   = outer_radius + 1.6
 lines!(
-    ax, [0.0, line_len * cos(threshold_angle)], [0.0, line_len * sin(threshold_angle)];
-    color = INK_SOFT, linewidth = 1.5, linestyle = :dash,
+    ax, [tick_start * cos(threshold_angle), line_len * cos(threshold_angle)],
+    [tick_start * sin(threshold_angle), line_len * sin(threshold_angle)];
+    color = INK_SOFT, linewidth = 2.0,
 )
 text!(
     ax, line_len * cos(threshold_angle), line_len * sin(threshold_angle);
