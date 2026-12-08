@@ -5,55 +5,68 @@
 
 using CairoMakie
 using Colors
+using DataFrames
 using Random
 
-Random.seed!(42)
-
-# --- Theme tokens -----------------------------------------------------------
+# Theme tokens
 const THEME    = get(ENV, "ANYPLOT_THEME", "light")
 const PAGE_BG  = THEME == "light" ? colorant"#FAF8F1" : colorant"#1A1A17"
 const INK      = THEME == "light" ? colorant"#1A1A17" : colorant"#F0EFE8"
 const INK_SOFT = THEME == "light" ? colorant"#4A4A44" : colorant"#B8B7B0"
 
-# Imprint sequential colormap — magnitude is single-polarity (speed >= 0)
-const IMPRINT_SEQ = [colorant"#009E73", colorant"#4467A3"]
+# Imprint sequential ramp for marks (colored arrows on the page)
+const ANYPLOT_SEQ_MARKS = THEME == "light" ?
+    cgrad([colorant"#009E73", colorant"#024582", colorant"#351E45"], [0.0, 0.687, 1.0]) :
+    cgrad([colorant"#6F7E20", colorant"#009E73", colorant"#CDD9FF"], [0.0, 0.21, 1.0])
 
-# --- Data: cyclonic vortex wind field ---------------------------------------
-# Rankine vortex: solid-body rotation inside the eyewall (speed rises with r),
-# then decays with 1/r outside it. v_max=33 m/s matches the Category-1
-# hurricane threshold, so the field genuinely mirrors a real cyclone's wind
-# profile rather than a gentle breeze.
-nx, ny = 20, 12
-xs = range(-8.0, 8.0; length = nx)
-ys = range(-4.5, 4.5; length = ny)
+# Columns: set these to your table's column names
+const X_KM = "X position (km)"        # role: x
+const Y_KM = "Y position (km)"        # role: y
+const U_MS = "Eastward wind (m/s)"    # role: u
+const V_MS = "Northward wind (m/s)"   # role: v
+const SPEED_LABEL = "Wind speed (m/s)"
 
-x = vec([xi for xi in xs, yi in ys])
-y = vec([yi for xi in xs, yi in ys])
-
-r = sqrt.(x .^ 2 .+ y .^ 2)
-theta = atan.(y, x)
+# Data: replace this block with your own table, for example df = CSV.read("wind.csv", DataFrame)
+# Rankine vortex: solid-body rotation inside the eyewall, 1/r decay outside it;
+# peak speed 33 m/s matches the Category-1 hurricane threshold.
+Random.seed!(42)
+xs = range(-8.0, 8.0; length = 20)
+ys = range(-4.5, 4.5; length = 12)
+gx = vec([xi for xi in xs, yi in ys])
+gy = vec([yi for xi in xs, yi in ys])
+r = sqrt.(gx .^ 2 .+ gy .^ 2)
+theta = atan.(gy, gx)
 core_radius = 3.0
 v_max = 33.0
-speed = ifelse.(r .<= core_radius, v_max .* r ./ core_radius, v_max .* core_radius ./ max.(r, 1e-6))
+speed_true = ifelse.(r .<= core_radius, v_max .* r ./ core_radius, v_max .* core_radius ./ max.(r, 1e-6))
+df = DataFrame(
+    X_KM => gx,
+    Y_KM => gy,
+    U_MS => -speed_true .* sin.(theta),
+    V_MS => speed_true .* cos.(theta),
+)
 
-# Floor the *displayed* arrow length (not the true speed) so the 1-2 grid
-# points nearest the calm core never shrink to invisible slivers; color still
-# maps to the true, unfloored speed.
-min_display_speed = 0.18 * v_max
-display_speed = max.(speed, min_display_speed)
-u = -display_speed .* sin.(theta)
-v = display_speed .* cos.(theta)
+# Plot: reads only df and the constants above
+rows = dropmissing(df, [X_KM, Y_KM, U_MS, V_MS])
+x = Float64.(rows[!, X_KM])
+y = Float64.(rows[!, Y_KM])
+u = Float64.(rows[!, U_MS])
+v = Float64.(rows[!, V_MS])
+speed = hypot.(u, v)
 
-# --- Plot ---------------------------------------------------------------
-fig = Figure(resolution = (1600, 900), fontsize = 14, backgroundcolor = PAGE_BG)
+# One length scale for the whole field: the longest arrow spans 85 % of the grid spacing
+spacing = minimum(diff(sort(unique(x))))
+lengthscale = 0.85 * spacing / maximum(speed)
+
+fig = Figure(size = (1600, 900), fontsize = 14, backgroundcolor = PAGE_BG)
 
 ax = Axis(
     fig[1, 1];
     title = "quiver-basic · julia · makie · anyplot.ai",
     titlesize = 20,
     titlecolor = INK,
-    xlabel = "X position (km)",
-    ylabel = "Y position (km)",
+    xlabel = X_KM,
+    ylabel = Y_KM,
     xlabelsize = 14,
     ylabelsize = 14,
     xlabelcolor = INK,
@@ -76,36 +89,25 @@ ax = Axis(
     aspect = DataAspect(),
 )
 
-# Subtle dashed ring at the eyewall radius -- the band of peak wind speed --
-# drawn beneath the arrows to sharpen the storytelling without competing
-# with the vector field itself.
-eyewall_theta = range(0, 2 * pi; length = 100)
-lines!(
-    ax,
-    core_radius .* cos.(eyewall_theta),
-    core_radius .* sin.(eyewall_theta);
-    color = RGBAf(INK_SOFT.r, INK_SOFT.g, INK_SOFT.b, 0.35),
-    linestyle = :dash,
-    linewidth = 1.2,
-)
-
-arrow_plot = arrows!(
+arrow_plot = arrows2d!(
     ax,
     x,
     y,
     u,
     v;
-    arrowsize = 14,
-    lengthscale = 0.025,
-    linewidth = 2.5,
+    lengthscale = lengthscale,
+    shaftwidth = 2.5,
+    tipwidth = 11,
+    tiplength = 11,
     color = speed,
-    colormap = IMPRINT_SEQ,
+    colormap = ANYPLOT_SEQ_MARKS,
+    colorrange = (0, maximum(speed)),
 )
 
 Colorbar(
     fig[1, 2],
     arrow_plot;
-    label = "Wind speed (m/s)",
+    label = SPEED_LABEL,
     labelcolor = INK,
     labelsize = 14,
     ticklabelsize = 13,
@@ -113,10 +115,10 @@ Colorbar(
     tickcolor = INK_SOFT,
 )
 
-xlims!(ax, -9, 9)
-ylims!(ax, -5.5, 5.5)
+xlims!(ax, minimum(x) - spacing, maximum(x) + spacing)
+ylims!(ax, minimum(y) - spacing, maximum(y) + spacing)
 
 colsize!(fig.layout, 1, Relative(0.88))
 
-# --- Save --------------------------------------------------------------
+# Save
 save("plot-$(THEME).png", fig; px_per_unit = 2)
