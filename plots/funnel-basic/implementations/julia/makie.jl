@@ -1,12 +1,13 @@
 # anyplot.ai
 # funnel-basic: Basic Funnel Chart
-# Library: makie 0.21.9 | Julia 1.11.9
-# Quality: 87/100 | Created: 2026-09-05
+# Library: makie 0.24.16 | Julia 1.13.4
+# Quality: 83/100 | Updated: 2026-12-08
 
 using CairoMakie
 using Colors
+using DataFrames
 
-# --- Theme tokens -----------------------------------------------------------
+# Theme tokens (Imprint palette)
 const THEME    = get(ENV, "ANYPLOT_THEME", "light")
 const PAGE_BG  = THEME == "light" ? colorant"#FAF8F1" : colorant"#1A1A17"
 const INK      = THEME == "light" ? colorant"#1A1A17" : colorant"#F0EFE8"
@@ -16,23 +17,31 @@ const IMPRINT_PALETTE = [
     colorant"#AE3030", colorant"#2ABCCD", colorant"#954477", colorant"#99B314",
 ]
 
-# --- Data: e-commerce checkout funnel ---------------------------------------
-stages = [
-    "Site Visitors", "Product Page Views", "Added to Cart",
-    "Started Checkout", "Entered Payment", "Completed Purchase",
-]
-values = [48000, 29500, 15200, 8900, 6100, 4750]
-value_display = ["48,000", "29,500", "15,200", "8,900", "6,100", "4,750"]
+# Columns: set these to your table's column names
+const STAGE = "Stage"            # role: stage
+const VISITORS = "Visitors"      # role: value
+
+# Data: replace this block with your own table, for example df = CSV.read("funnel.csv", DataFrame)
+df = DataFrame(
+    STAGE => [
+        "Site Visitors", "Product Page Views", "Added to Cart",
+        "Started Checkout", "Entered Payment", "Completed Purchase",
+    ],
+    VISITORS => [48000, 29500, 15200, 8900, 6100, 4750],
+)
+
+# Plot: reads only df and the constants above
+stages = df[!, STAGE]
+values = df[!, VISITORS]
 n = length(values)
 percentages = round.(Int, values ./ values[1] .* 100)
+value_display = [replace(string(v), r"(?<=\d)(?=(\d{3})+$)" => ",") for v in values]
 
 # Each trapezoid tapers from the boundary above it to the boundary below it,
-# so adjacent stages share an edge and the whole shape narrows continuously.
-# A sqrt scale (rather than linear) keeps the taper visible through the tail
-# of the funnel, where later stages would otherwise compress into a near-flat
-# strip once their values are small relative to the first stage.
-normalized = sqrt.(values ./ values[1])
+# so adjacent stages share an edge; the width at each stage's centre is its
+# value as a linear share of the first stage.
 max_half_width = 5.0
+normalized = values ./ values[1]
 boundaries = Vector{Float64}(undef, n + 1)
 boundaries[1] = normalized[1]
 for i in 2:n
@@ -41,9 +50,8 @@ end
 boundaries[n + 1] = normalized[n]
 half_widths = boundaries .* max_half_width
 
-# --- Plot ---------------------------------------------------------------
 fig = Figure(
-    size            = (1200, 1200),
+    size            = (1600, 900),
     fontsize        = 14,
     backgroundcolor = PAGE_BG,
 )
@@ -51,7 +59,7 @@ fig = Figure(
 ax = Axis(
     fig[1, 1];
     title           = "funnel-basic · julia · makie · anyplot.ai",
-    titlesize       = 20,
+    titlesize       = 28,
     titlecolor      = INK,
     backgroundcolor = PAGE_BG,
 )
@@ -61,30 +69,27 @@ hidespines!(ax)
 for i in 1:n
     y_top = n - (i - 1)
     y_bottom = n - i
-    top_hw = half_widths[i]
-    bottom_hw = half_widths[i + 1]
-
     points = Point2f[
-        (-top_hw, y_top), (top_hw, y_top),
-        (bottom_hw, y_bottom), (-bottom_hw, y_bottom),
+        (-half_widths[i], y_top), (half_widths[i], y_top),
+        (half_widths[i + 1], y_bottom), (-half_widths[i + 1], y_bottom),
     ]
-    poly!(ax, points; color = IMPRINT_PALETTE[i], strokecolor = PAGE_BG, strokewidth = 3)
+    poly!(ax, points; color = IMPRINT_PALETTE[mod1(i, length(IMPRINT_PALETTE))], strokecolor = PAGE_BG, strokewidth = 3)
 
     y_center = (y_top + y_bottom) / 2
     text!(
-        ax, max_half_width + 1.0, y_center + 0.16;
-        text = stages[i], color = INK, fontsize = 22,
+        ax, max_half_width + 0.8, y_center + 0.15;
+        text = stages[i], color = INK, fontsize = 26,
         align = (:left, :center), font = :bold,
     )
     text!(
-        ax, max_half_width + 1.0, y_center - 0.22;
+        ax, max_half_width + 0.8, y_center - 0.2;
         text = "$(value_display[i]) · $(percentages[i])%",
-        color = INK_SOFT, fontsize = 19, align = (:left, :center),
+        color = INK_SOFT, fontsize = 22, align = (:left, :center),
     )
 end
 
-xlims!(ax, -max_half_width - 0.5, max_half_width + 9.0)
-ylims!(ax, -0.5, n + 0.5)
+xlims!(ax, -max_half_width - 0.3, max_half_width + 8.5)
+ylims!(ax, -0.1, n + 0.1)
 
-# --- Save -----------------------------------------------------------------
+# Save
 save("plot-$(THEME).png", fig; px_per_unit = 2)

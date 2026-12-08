@@ -2,126 +2,121 @@ library: makie
 language: julia
 specification_id: area-elevation-profile
 created: '2026-06-10T06:06:38Z'
-updated: '2026-06-10T06:23:23Z'
+updated: '2026-12-08T22:54:00Z'
 generated_by: claude-sonnet
-workflow_run: 27256310300
+workflow_run: 48179152552
 issue: 4578
-language_version: 1.11.9
-library_version: 0.22.10
+language_version: 1.13.4
+library_version: 0.24.16
 preview_url_light: https://storage.googleapis.com/anyplot-images/plots/area-elevation-profile/julia/makie/plot-light.png
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/area-elevation-profile/julia/makie/plot-dark.png
 preview_html_light: null
 preview_html_dark: null
-quality_score: 90
+quality_score: 88
 review:
   strengths:
-  - 'Perfect spec compliance: filled silhouette, landmark annotations with connector
-    lines, VE note, and start/end labels all present'
-  - Both light and dark renders are fully theme-correct and readable; no dark-on-dark
-    failures detected
-  - Summit Peak receives intentional visual hierarchy via larger marker (size 13 vs
-    9) and taller connector, creating a clear focal point
-  - Idiomatic use of band!() for terrain silhouette — the correct Makie primitive
-    for this plot type
-  - Realistic alpine traverse scenario with plausible French/English mountain naming;
-    neutral geography context
+  - band! fills the terrain silhouette down to the plot floor and lines! draws the
+    profile, the idiomatic Makie pair for this plot type
+  - The vertical exaggeration is computed from the laid-out axis (update_state_before_display!,
+    ax.finallimits, scene.viewport), so the 'VE ≈ 14×' note stays correct for any
+    data or canvas
+  - 'Label placement follows the profile: the col and both end points are labelled
+    below the line inside the silhouette, peaks above, and the end labels are aligned
+    inward, so no label meets the line'
+  - The highest landmark (Pointe Aiguille) is the focal point with a larger dot and
+    a taller connector
+  - Fill alpha is tuned per theme (0.28 / 0.42) so the silhouette carries equal weight
+    on both backgrounds; landmark dots carry a page-colored halo; all chrome uses
+    theme tokens
   weaknesses:
-  - Helper functions lerp_elev and gauss_smooth break the flat KISS Imports→Data→Plot→Save
-    structure — consider inlining or using simpler parameterized noise without named
-    functions
-  - Trail End label at x=80 with right-alignment is tight against the right axis boundary
-    — extend x-axis limit from 82.0 to 84.0 to give the label more breathing room
+  - 'Suggestion: a hut or river-crossing landmark would bring the labelled points
+    to the 6-8 of the spec''s example.'
   image_description: |-
     Light render (plot-light.png):
-      Background: Warm off-white #FAF8F1 — correct, not pure white
-      Chrome: Title "area-elevation-profile · julia · makie · anyplot.ai" in dark ink, well-centered. Axis labels "Distance (km)" and "Elevation (m)" in dark INK, proportional at 14pt. Tick labels in INK_SOFT (dark-ish) at 12pt — all readable. Horizontal-only y-grid lines subtle. L-shaped spines (top/right removed).
-      Data: Semi-transparent brand-green (#009E73, ~28% alpha) filled area below the solid #009E73 profile line. Six landmark annotations (Trailhead 983m, First Pass 2753m, Summit Peak 3221m, Col de Neige 2597m, Grand Col 2888m, Trail End 1039m) with thin connector lines and INK_SOFT text. VE ≈ 15× note bottom-right in INK_MUTED. First (and only) series is #009E73.
+      Background: warm off-white #FAF8F1, not pure white
+      Chrome: title 'area-elevation-profile · julia · makie · anyplot.ai' in dark ink, centred; axis titles 'Distance (km)' and 'Elevation (m)' in INK; ticks 0-80 and 1000-3000 in INK_SOFT; subtle horizontal grid; left and bottom spines only. All readable.
+      Data: #009E73 profile line over a translucent green band filled to the plot floor (500 m); six labelled points: Chalet Moraine 983 m (start, labelled below inside the fill, left-aligned), Col du Loup 2753 m, Pointe Aiguille 3221 m (larger dot, taller connector), Col de Neige 2597 m (labelled below), Brèche Rouge 2888 m, Pont des Aigles 1039 m (end, labelled below inside the fill, right-aligned); thin connector lines meet the profile at each point; 'VE ≈ 14×' centred at the bottom in INK_MUTED. No label touches the line.
       Legibility verdict: PASS
 
     Dark render (plot-dark.png):
-      Background: Warm near-black #1A1A17 — correct, not pure black
-      Chrome: Title and axis labels in light #F0EFE8 (INK on dark). Tick labels in #B8B7B0 (INK_SOFT on dark). Connector lines in muted light tone. All text clearly readable against dark background. No dark-on-dark failures. Grid lines appear as subtle lighter-toned horizontal rules.
-      Data: Same #009E73 profile line; fill uses higher alpha (~42%) for a richer deep-green silhouette. Data colors identical to light render — only chrome has flipped. Brand green #009E73 clearly visible against the dark background.
+      Background: warm near-black #1A1A17, not pure black
+      Chrome: title and axis titles in light ink, ticks in light grey; no dark-on-dark text; grid subtle.
+      Data: same #009E73 line, fill at higher alpha giving a deep green silhouette; labels in INK_SOFT read clearly on the dark fill; layout identical to the light render; brand green clearly visible.
       Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
-      score: 29
+      score: 30
       max: 30
       items:
       - id: VQ-01
         name: Text Legibility
-        score: 7
+        score: 8
         max: 8
         passed: true
-        comment: All sizes explicitly set; proportions balanced. Trail End label at
-          x=80 sits close to the right axis boundary but fully visible.
+        comment: Title 20 pt, axis titles 14 pt, ticks 12 pt, labels 13 pt set explicitly;
+          readable in both themes, also on the fill
       - id: VQ-02
         name: No Overlap
         score: 6
         max: 6
         passed: true
-        comment: No overlap; Col de Neige floats cleanly below the terrain line; all
-          landmark labels clear.
+        comment: No text collides with the line or other text; start and end labels
+          sit below the line inside the silhouette
       - id: VQ-03
         name: Element Visibility
         score: 6
         max: 6
         passed: true
-        comment: Profile line (linewidth=2.5) and landmark markers (size 9–13) well-adapted
-          to 320-point density.
+        comment: 2.5 px line suits 320 samples; landmark dots haloed in the page color
       - id: VQ-04
         name: Color Accessibility
         score: 2
         max: 2
         passed: true
-        comment: Single-series Imprint green; CVD-safe; full contrast via INK/INK_SOFT
-          tokens.
+        comment: Single-hue Imprint green with ink labels; CVD-safe
       - id: VQ-05
         name: Layout & Canvas
         score: 4
         max: 4
         passed: true
-        comment: Canvas gate passed (3200x1800). Chart fills ~70% of canvas height
-          with generous margins.
+        comment: 3200x1800; the profile fills the axis, nothing cut off
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
         max: 2
         passed: true
-        comment: Distance (km) and Elevation (m) with correct units.
+        comment: Distance (km) and Elevation (m) with units
       - id: VQ-07
         name: Palette Compliance
         score: 2
         max: 2
         passed: true
-        comment: 'First series #009E73; backgrounds #FAF8F1 (light) / #1A1A17 (dark);
-          fully theme-adaptive chrome in both renders.'
+        comment: '#009E73 line and fill; #FAF8F1 / #1A1A17 backgrounds; chrome theme-correct'
     design_excellence:
-      score: 14
+      score: 13
       max: 20
       items:
       - id: DE-01
         name: Aesthetic Sophistication
-        score: 6
+        score: 5
         max: 8
-        passed: true
-        comment: 'Strong design: theme-differentiated fill alpha, Summit Peak emphasis,
-          clean L-shaped frame — clearly above library defaults.'
+        passed: false
+        comment: Fill alpha tuned per theme (0.28 / 0.42) for equal weight; page-colored
+          halo on landmark dots
       - id: DE-02
         name: Visual Refinement
         score: 4
         max: 6
-        passed: true
-        comment: Top/right spines removed; y-only grid; explicit spine colors; transparent
-          connector lines (0.5 alpha). Tick marks retained; minor spacing opportunities
-          remain.
+        passed: false
+        comment: 'Profile-aware label placement: col and end points labelled below
+          the line, peaks above, end labels aligned inward and offset off the spine'
       - id: DE-03
         name: Data Storytelling
         score: 4
         max: 6
-        passed: true
-        comment: 'Visual hierarchy guides viewer: Summit Peak as focal apex; Trailhead/Trail
-          End as journey endpoints; terrain texture adds realism.'
+        passed: false
+        comment: Highest landmark made the focal point with a larger marker and a
+          taller connector
     spec_compliance:
       score: 15
       max: 15
@@ -131,26 +126,27 @@ review:
         score: 5
         max: 5
         passed: true
-        comment: Correct filled elevation profile (band + line = terrain silhouette).
+        comment: Filled elevation profile (band + line)
       - id: SC-02
         name: Required Features
         score: 4
         max: 4
         passed: true
-        comment: Filled silhouette, start/end labels, landmark annotations with connector
-          lines, VE noted (VE ≈ 15×).
+        comment: Fill to the plot bottom (C1), units and VE note (C2), start/end names
+          with elevations at their own ends (C3), landmark marker lines meeting the
+          profile with labels (C4); slope coloring optional and not used
       - id: SC-03
         name: Data Mapping
         score: 3
         max: 3
         passed: true
-        comment: Distance on x, Elevation on y; full 0–80 km range visible.
+        comment: Distance on x, elevation on y; 0-80 km shown; marks at their values
       - id: SC-04
         name: Title & Legend
         score: 3
         max: 3
         passed: true
-        comment: Title matches required format. No legend (single series — correct).
+        comment: Mandated title; single series needs no legend (N/A)
     data_quality:
       score: 15
       max: 15
@@ -160,85 +156,88 @@ review:
         score: 6
         max: 6
         passed: true
-        comment: Multi-peak traverse with ascent, descent, col/saddles, terrain texture
-          — all elevation-profile aspects present.
+        comment: Climbs, descents, passes, a col and a summit with small-scale texture
       - id: DQ-02
         name: Realistic Context
         score: 5
         max: 5
         passed: true
-        comment: Fictional alpine route with plausible French/English mountain names;
-          neutral hiking/geography context.
+        comment: Plausible fictional alpine traverse with specific names (Chalet Moraine,
+          Col du Loup, Pointe Aiguille, Brèche Rouge, Pont des Aigles)
       - id: DQ-03
         name: Appropriate Scale
         score: 4
         max: 4
         passed: true
-        comment: 80 km traverse, 983–3221 m elevation range — realistic for an alpine
-          traverse.
+        comment: 983-3221 m over 80 km is realistic; VE checked against the render
+          (82 km over ~1890 px vs ~3200 m over ~1000 px ≈ 14×), computed from the
+          laid-out axis
     code_quality:
-      score: 9
+      score: 10
       max: 10
       items:
       - id: CQ-01
         name: KISS Structure
-        score: 2
+        score: 3
         max: 3
-        passed: false
-        comment: Two helper functions (lerp_elev, gauss_smooth) break the flat Imports→Data→Plot→Save
-          pattern.
+        passed: true
+        comment: Top to bottom; lerp_elev and gauss_smooth are math helpers inside
+          the Data block
       - id: CQ-02
         name: Reproducibility
         score: 2
         max: 2
         passed: true
-        comment: Random.seed!(42) set.
+        comment: Random.seed!(42)
       - id: CQ-03
         name: Clean Imports
         score: 2
         max: 2
         passed: true
-        comment: CairoMakie, Colors, Random — all three used.
+        comment: CairoMakie, Colors, DataFrames, Random all used
       - id: CQ-04
         name: Code Elegance
         score: 2
         max: 2
         passed: true
-        comment: Clean, well-commented code explaining design decisions. No fake UI.
+        comment: Appropriate complexity; no fake UI
       - id: CQ-05
         name: Output & API
         score: 1
         max: 1
         passed: true
-        comment: Saves as plot-$(THEME).png; uses current size= API.
+        comment: Saves plot-$(THEME).png with the current API
     library_mastery:
-      score: 8
+      score: 5
       max: 10
       items:
       - id: LM-01
         name: Idiomatic Usage
-        score: 5
-        max: 5
-        passed: true
-        comment: band!(), lines!(), scatter!(), text!() composited on a single Axis
-          — textbook idiomatic CairoMakie.
-      - id: LM-02
-        name: Distinctive Features
         score: 3
         max: 5
-        passed: true
-        comment: band!() for terrain silhouette is distinctively Makie; RGBAf() type-safe
-          alpha color construction leverages Makie's color system.
+        passed: false
+        comment: 'band!, lines!, scatter!, text! on one Axis: the mandated baseline'
+      - id: LM-02
+        name: Distinctive Features
+        score: 2
+        max: 5
+        passed: false
+        comment: Reads the laid-out axis (update_state_before_display!, ax.finallimits,
+          scene.viewport) to compute the true vertical exaggeration
   verdict: APPROVED
+  model: claude-opus-5-5
+  criteria_version: qc-933b623afc.aqr-60cf7fd770.sg-461c4c05fa.lib-f40e3d5f80
+  rendered_at: '2026-12-08T22:50:50Z'
 impl_tags:
   dependencies: []
   techniques:
   - annotations
   patterns:
   - data-generation
-  - iteration-over-groups
+  - explicit-figure
   dataprep:
   - interpolation
+  - rolling-window
   styling:
   - alpha-blending
-  - edge-highlighting
+  - publication-ready
