@@ -27,9 +27,9 @@ const TEMPERATURE = "Temperature (°C)"  # role: y
 # Hourly temperature readings over a single day (24 hourly samples).
 Random.seed!(42)
 hours = 0:23
-base_curve = 14 .+ 9 .* sin.((hours .- 6) .* (pi / 14))
+phase = 2pi .* (hours .- 4.5) ./ 24
+base_curve = 14 .- 8 .* cos.(phase) .- 1.0 .* sin.(2 .* phase)
 temperatures = base_curve .+ randn(length(hours)) .* 0.6
-temperatures[1:6] .-= 0.4 .* (6 .- (1:6))
 df = DataFrame(HOUR => collect(hours), TEMPERATURE => temperatures)
 
 # Plot
