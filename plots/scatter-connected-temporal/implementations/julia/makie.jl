@@ -1,7 +1,7 @@
 # anyplot.ai
 # scatter-connected-temporal: Connected Scatter Plot with Temporal Path
-# Library: makie 0.21.9 | Julia 1.11.9
-# Quality: pending | Updated: 2026-10-08
+# Library: makie 0.24.16 | Julia 1.13.4
+# Quality: 86/100 | Updated: 2026-12-08
 
 using CairoMakie
 using Colors
