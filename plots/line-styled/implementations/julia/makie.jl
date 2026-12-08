@@ -1,13 +1,13 @@
 # anyplot.ai
 # line-styled: Styled Line Plot
-# Library: makie 0.21.9 | Julia 1.11.9
-# Quality: 89/100 | Created: 2026-09-05
+# Library: makie 0.24.16 | Julia 1.13.4
+# Quality: 86/100 | Updated: 2026-12-08
 
 using CairoMakie
 using Colors
+using DataFrames
 using Random
-
-Random.seed!(42)
+using Statistics
 
 # --- Theme tokens (see prompts/default-style-guide.md "Theme-adaptive Chrome") ---
 const THEME    = get(ENV, "ANYPLOT_THEME", "light")
@@ -15,26 +15,38 @@ const PAGE_BG  = THEME == "light" ? colorant"#FAF8F1" : colorant"#1A1A17"
 const INK      = THEME == "light" ? colorant"#1A1A17" : colorant"#F0EFE8"
 const INK_SOFT = THEME == "light" ? colorant"#4A4A44" : colorant"#B8B7B0"
 
-# Imprint palette (position 1-4) — theme-independent
+# Imprint palette — theme-independent
 const IMPRINT_PALETTE = [
-    colorant"#009E73",  # 1 — brand green
-    colorant"#C475FD",  # 2 — lavender
-    colorant"#4467A3",  # 3 — blue
-    colorant"#BD8233",  # 4 — ochre
+    colorant"#009E73", colorant"#C475FD", colorant"#4467A3", colorant"#BD8233",
+    colorant"#AE3030", colorant"#2ABCCD", colorant"#954477", colorant"#99B314",
 ]
 
-# --- Data: hourly latency percentiles over a week of web traffic ------------
+# Columns: set these to your table's column names
+const HOUR = "Time (hours)"            # role: x
+const P50 = "p50"                      # role: y_
+const P90 = "p90"                      # role: y_
+const P99 = "p99"                      # role: y_
+const P999 = "p99.9"                   # role: y_
+
+# Data: replace this block with your own table, for example df = CSV.read("latency.csv", DataFrame)
+Random.seed!(42)
 hours = 0:167  # 7 days x 24h
 daily_cycle = sin.(2π .* mod.(hours, 24) ./ 24 .- π / 2)  # peaks around midday
+df = DataFrame(
+    HOUR => collect(hours),
+    P50 => 80.0 .+ 15.0 .* daily_cycle .+ randn(length(hours)) .* 4.0,
+    P90 => 180.0 .+ 35.0 .* daily_cycle .+ randn(length(hours)) .* 8.0,
+    P99 => 320.0 .+ 60.0 .* daily_cycle .+ randn(length(hours)) .* 15.0,
+    P999 => 480.0 .+ 90.0 .* daily_cycle .+ randn(length(hours)) .* 25.0,
+)
 
-p50 = 80.0 .+ 15.0 .* daily_cycle .+ randn(length(hours)) .* 4.0
-p90 = 180.0 .+ 35.0 .* daily_cycle .+ randn(length(hours)) .* 8.0
-p99 = 320.0 .+ 60.0 .* daily_cycle .+ randn(length(hours)) .* 15.0
-p999 = 480.0 .+ 90.0 .* daily_cycle .+ randn(length(hours)) .* 25.0
+# Plot: reads only df and the constants above
+series = names(df)[2:end]
+styles = [:solid, :dash, :dot, :dashdot]
+tail_ratio = round(Int, mean(skipmissing(df[!, series[end]])) / mean(skipmissing(df[!, series[1]])))
 
-# --- Plot ---------------------------------------------------------------
 fig = Figure(
-    resolution      = (1600, 900),
+    size            = (1600, 900),
     fontsize        = 14,
     backgroundcolor = PAGE_BG,
 )
@@ -42,19 +54,19 @@ fig = Figure(
 ax = Axis(
     fig[1, 1];
     title              = "API Latency Percentiles · line-styled · julia · makie · anyplot.ai",
-    titlesize          = 20,
+    titlesize          = 28,
     titlecolor         = INK,
-    subtitle           = "p99.9 tail latency runs ~6× the p50 baseline",
-    subtitlesize       = 15,
+    subtitle           = "$(series[end]) tail latency runs ~$(tail_ratio)× the $(series[1]) baseline",
+    subtitlesize       = 20,
     subtitlecolor      = INK_SOFT,
-    xlabel             = "Time (hours)",
+    xlabel             = HOUR,
     ylabel             = "Response Time (ms)",
-    xlabelsize         = 14,
-    ylabelsize         = 14,
+    xlabelsize         = 20,
+    ylabelsize         = 20,
     xlabelcolor        = INK,
     ylabelcolor        = INK,
-    xticklabelsize     = 12,
-    yticklabelsize     = 12,
+    xticklabelsize     = 16,
+    yticklabelsize     = 16,
     xticklabelcolor    = INK_SOFT,
     yticklabelcolor    = INK_SOFT,
     xtickcolor         = INK_SOFT,
@@ -66,19 +78,20 @@ ax = Axis(
     bottomspinecolor   = INK_SOFT,
     xgridvisible       = false,
     ygridcolor         = RGBAf(INK.r, INK.g, INK.b, 0.15),
+    xticks             = 0:24:maximum(skipmissing(df[!, HOUR])),
 )
 
-# Distinctive Makie touch: shade the p99-p99.9 tail spread as a translucent
-# band so the widening gap between the two most extreme percentiles reads at
-# a glance, without darkening the whole canvas.
-band!(ax, hours, p99, p999; color = (IMPRINT_PALETTE[4], 0.12))
+# Shade the spread between the two most extreme percentiles
+band!(ax, Float64.(df[!, HOUR]), Float64.(coalesce.(df[!, series[end-1]], NaN)), Float64.(coalesce.(df[!, series[end]], NaN));
+      color = (IMPRINT_PALETTE[4], 0.12))
 
-lines!(ax, hours, p50; color = IMPRINT_PALETTE[1], linestyle = :solid, linewidth = 2.75, label = "p50")
-lines!(ax, hours, p90; color = IMPRINT_PALETTE[2], linestyle = :dash, linewidth = 2.75, label = "p90")
-lines!(ax, hours, p99; color = IMPRINT_PALETTE[3], linestyle = :dot, linewidth = 2.75, label = "p99")
-lines!(ax, hours, p999; color = IMPRINT_PALETTE[4], linestyle = :dashdot, linewidth = 2.75, label = "p99.9")
+for (i, name) in enumerate(series)
+    lines!(ax, df[!, HOUR], coalesce.(df[!, name], NaN);
+           color = IMPRINT_PALETTE[i], linestyle = styles[i], linewidth = 3.5, label = name)
+end
 
-axislegend(ax; position = :rb, labelcolor = INK_SOFT, framevisible = false)
+Legend(fig[1, 2], ax; labelcolor = INK_SOFT, labelsize = 18, framevisible = false,
+       patchsize = (70, 20), valign = :top, backgroundcolor = PAGE_BG)
 
 # --- Save -----------------------------------------------------------------
 save("plot-$(THEME).png", fig; px_per_unit = 2)
