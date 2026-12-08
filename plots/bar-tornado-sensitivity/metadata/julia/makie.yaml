@@ -2,9 +2,9 @@ library: makie
 language: julia
 specification_id: bar-tornado-sensitivity
 created: '2026-06-02T23:24:22Z'
-updated: '2026-12-08T02:49:22Z'
+updated: '2026-12-08T03:03:30Z'
 generated_by: claude-sonnet
-workflow_run: 47972276749
+workflow_run: 47974051893
 issue: 4566
 language_version: 1.13.4
 library_version: 0.24.16
@@ -12,7 +12,7 @@ preview_url_light: https://storage.googleapis.com/anyplot-images/plots/bar-torna
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/bar-tornado-sensitivity/julia/makie/plot-dark.png
 preview_html_light: null
 preview_html_dark: null
-quality_score: 84
+quality_score: 85
 review:
   strengths:
   - barplot! with direction=:x and offset=BASE_NPV draws each tornado bar natively
@@ -21,31 +21,27 @@ review:
     (7M)
   - Colors applied by scenario, not by side, so low-input results above the base keep
     their color as the spec asks
+  - 'Non-semantic Imprint pair (#009E73 / #C475FD) for the two scenarios, so neither
+    side reads as good or bad'
   - Bar-end values at 14 px in theme ink, clear of bars and readable in both themes
-  - '''Base: $120M'' label in its own headroom row above the top bar'
   weaknesses:
-  - 'VQ-07 (both): Low Input Scenario is drawn in #AE3030, the Imprint bad/loss anchor,
-    but ''low input'' is not a bad outcome — on six of nine bars (Discount Rate, Operating
-    Costs, Tax Rate, …) the red segment is the NPV gain side → a non-semantic pair
-    such as #009E73 and position 2 #C475FD (or blue #4467A3). Likely cause: COLOR_LOW
-    = colorant"#AE3030".'
   - 'Suggestion: an x-tick step of 10 would let readers read bar ends off the axis
     as well as from the labels.'
   image_description: |-
     Light render (plot-light.png):
       Background: warm off-white #FAF8F1
-      Chrome: bold dark title "NPV Sensitivity Analysis · bar-tornado-sensitivity · julia · makie · anyplot.ai"; x-axis "Net Present Value (millions USD)" with ticks 100/125/150; parameter names in INK_SOFT on the y-axis; dashed dark base-case line at 120 with "Base: $120M" in its own row above the top bar; legend at right ("High Input Scenario" green, "Low Input Scenario" red). All readable.
-      Data: nine horizontal bars from base 120, sorted Discount Rate (87–155) at top to Inflation Rate (116–123) at bottom; first series green #009E73, low scenario red #AE3030; bar-end NPV values at 14 px in dark ink, clear of the bars.
+      Chrome: bold dark title 'NPV Sensitivity Analysis · bar-tornado-sensitivity · julia · makie · anyplot.ai'; x-axis 'Net Present Value (millions USD)' with ticks 100/125/150; parameter names in soft ink on the y-axis; dashed dark base-case line at 120 with 'Base: $120M' above the top bar; legend at right ('High Input Scenario' green, 'Low Input Scenario' lavender). All readable.
+      Data: nine horizontal bars from base 120, Discount Rate (87–155) at top to Inflation Rate (116–123) at bottom; high scenario #009E73, low scenario #C475FD, colored by scenario on whichever side; bar-end NPV values in dark ink, clear of the bars.
       Legibility verdict: PASS
 
     Dark render (plot-dark.png):
       Background: warm near-black #1A1A17
-      Chrome: light title, axis label, tick and parameter labels; dashed light base line; "Base: $120M" in light ink; legend text light. No dark-on-dark text.
-      Data: green and red identical to the light render, same geometry; bar-end values in light ink, readable.
+      Chrome: light title, axis label, ticks and parameter names; dashed light base line; 'Base: $120M' in light ink; light legend text. No dark-on-dark text.
+      Data: green and lavender identical to the light render, same geometry; bar-end values in light ink, readable.
       Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
-      score: 29
+      score: 30
       max: 30
       items:
       - id: VQ-01
@@ -53,34 +49,36 @@ review:
         score: 8
         max: 8
         passed: true
-        comment: All text explicitly sized (title scaled to length, ticks/labels/value
-          labels 14); value labels in INK, readable in both themes
+        comment: Title scaled to its length, ticks, axis label and bar-end values
+          at 14, legend at 13; all readable in both themes
       - id: VQ-02
         name: No Overlap
         score: 6
         max: 6
         passed: true
-        comment: 'No collisions: ''Base: $120M'' sits in its own row above the top
-          bar; value labels clear of bar tips'
+        comment: 'No collisions: ''Base: $120M'' sits in its own headroom row above
+          the top bar; bar-end values clear of the bar tips and the base line'
       - id: VQ-03
         name: Element Visibility
         score: 6
         max: 6
         passed: true
-        comment: Nine bars well sized; legend swatches visible in both themes
+        comment: Nine bars well sized for sparse data; legend swatches visible in
+          both themes and matching the bars
       - id: VQ-04
         name: Color Accessibility
         score: 2
         max: 2
         passed: true
-        comment: Green vs red differ in lightness and are backed by the legend and
-          per-bar value labels
+        comment: The two scenario colors differ in hue and lightness and are backed
+          by the legend and the bar-end values
       - id: VQ-05
         name: Layout & Canvas
         score: 4
         max: 4
         passed: true
-        comment: 3200x1800; plot fills the canvas, legend at right, nothing cut off
+        comment: 3200x1800; plot fills the canvas, legend in its own column at right,
+          nothing cut off
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
@@ -90,14 +88,12 @@ review:
           on the category axis'
       - id: VQ-07
         name: Palette Compliance
-        score: 1
+        score: 2
         max: 2
         passed: true
-        comment: 'Backgrounds #FAF8F1/#1A1A17 and chrome tokens correct; first series
-          #009E73. Low Input Scenario takes #AE3030, the bad/loss anchor, although
-          ''low input'' is not a bad outcome — for Discount Rate, Operating Costs,
-          Tax Rate, Capex Intensity, Working Capital and Inflation Rate the red segment
-          is the NPV upside (defect line)'
+        comment: 'Backgrounds #FAF8F1/#1A1A17 and chrome tokens correct; high scenario
+          #009E73 (position 1), low scenario #C475FD (position 2) — a non-semantic
+          Imprint pair, identical in both themes'
     design_excellence:
       score: 9
       max: 20
@@ -107,15 +103,16 @@ review:
         score: 4
         max: 8
         passed: true
-        comment: 'Style-guide baseline: tokens, bold title, Imprint colors; nothing
-          decided beyond it'
+        comment: 'Style-guide baseline: theme tokens, bold title, Imprint colors,
+          explicit sizes; nothing decided beyond it'
       - id: DE-02
         name: Visual Refinement
         score: 3
         max: 6
         passed: true
-        comment: Y-grid switched off and left spine removed for the categorical axis,
-          x-grid only at low alpha — a grid density chosen for a tornado
+        comment: 'Raised by one: y-grid and left spine switched off for the categorical
+          axis with only a low-alpha x-grid, and a headroom row reserved for the base-case
+          label — a grid density and spacing chosen for a tornado'
       - id: DE-03
         name: Data Storytelling
         score: 2
@@ -137,14 +134,16 @@ review:
         score: 4
         max: 4
         passed: true
-        comment: Base-case line, sorted widest at top, two scenario colors with legend,
-          names on y-axis, NPV on x-axis, optional bar-end values (C1–C4 met)
+        comment: Base-case line, sorted widest at top, two scenario colors applied
+          by scenario with legend, names on y-axis, NPV with units on x-axis, optional
+          bar-end values (C1–C4 met)
       - id: SC-03
         name: Data Mapping
         score: 3
         max: 3
         passed: true
-        comment: Bars span from base 120 to each scenario result; axis fitted to 77–165
+        comment: Bars span from base 120 to each scenario result via offset; x-axis
+          fitted to 77–165 (non-zero start permitted by C5)
       - id: SC-04
         name: Title & Legend
         score: 3
@@ -161,8 +160,8 @@ review:
         score: 6
         max: 6
         passed: true
-        comment: 9 parameters, ranges 7–68, unequal reach and low-above-base cases
-          shown
+        comment: 9 parameters with ranges 7–68M, unequal reach and low-above-base
+          cases both shown
       - id: DQ-02
         name: Realistic Context
         score: 5
@@ -175,7 +174,7 @@ review:
         max: 4
         passed: true
         comment: Base $120M, results 87–155M; directions plausible (higher discount
-          rate lowers NPV). No Check values in the spec
+          rate lowers NPV, higher revenue growth raises it). Spec has no Check values
     code_quality:
       score: 10
       max: 10
@@ -185,7 +184,7 @@ review:
         score: 3
         max: 3
         passed: true
-        comment: Linear script, no functions
+        comment: Linear script Imports → Data → Plot → Save, no functions
       - id: CQ-02
         name: Reproducibility
         score: 2
@@ -203,13 +202,13 @@ review:
         score: 2
         max: 2
         passed: true
-        comment: Appropriate complexity, no fake UI
+        comment: Appropriate complexity, no fake UI, no hand-rolled computation
       - id: CQ-05
         name: Output & API
         score: 1
         max: 1
         passed: true
-        comment: save('plot-$(THEME).png', fig; px_per_unit=2)
+        comment: save("plot-$(THEME).png", fig; px_per_unit = 2), current API
     library_mastery:
       score: 6
       max: 10
@@ -219,31 +218,29 @@ review:
         score: 4
         max: 5
         passed: true
-        comment: barplot! with direction=:x and offset=BASE_NPV draws the diverging
-          bars natively; vlines!, text!, Legend in its own grid cell
+        comment: 'Raised by one: barplot! with direction=:x and offset=BASE_NPV draws
+          the diverging bars natively from the base case; Legend placed in its own
+          GridLayout cell with PolyElement entries'
       - id: LM-02
         name: Distinctive Features
         score: 2
         max: 5
         passed: false
-        comment: barplot's offset attribute anchors bars at the base case without
-          manual geometry; PolyElement legend entries
+        comment: 'Raised by one: barplot''s offset attribute anchors bars at the base
+          case without manual geometry'
   verdict: APPROVED
   model: claude-opus-5-5
   criteria_version: qc-933b623afc.aqr-60cf7fd770.sg-461c4c05fa.lib-d8fa00e2b0
-  rendered_at: '2026-12-08T02:46:17Z'
+  rendered_at: '2026-12-08T03:00:45Z'
 impl_tags:
   dependencies: []
   techniques:
   - annotations
   - custom-legend
-  - reference-line
   - manual-ticks
+  - layer-composition
   patterns:
   - explicit-figure
-  - iteration-over-groups
-  dataprep:
-  - sorting
+  dataprep: []
   styling:
-  - minimal-chrome
   - grid-styling
