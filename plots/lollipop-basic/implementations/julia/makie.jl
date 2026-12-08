@@ -1,7 +1,7 @@
 # anyplot.ai
 # lollipop-basic: Basic Lollipop Chart
 # Library: makie 0.24.16 | Julia 1.13.4
-# Quality: 82/100 | Updated: 2026-12-08
+# Quality: 83/100 | Updated: 2026-12-08
 
 using CairoMakie
 using Colors
@@ -27,14 +27,14 @@ const IMPRINT_PALETTE = [
 
 # Columns: set these to your table's column names
 const COUNTRY = "Country"                  # role: category
-const SHARE = "Renewable Energy Share (%)" # role: value
+const SHARE = "Renewable Electricity Share (%)" # role: value
 
 # Data: replace this block with your own table, for example df = CSV.read("energy.csv", DataFrame)
 Random.seed!(42)
 df = DataFrame(
     COUNTRY => ["Norway", "Iceland", "Austria", "Sweden", "New Zealand",
                 "Germany", "UK", "Canada", "Australia", "USA"],
-    SHARE => [98.0, 85.0, 71.0, 65.0, 58.0, 46.0, 39.0, 32.0, 24.0, 18.0],
+    SHARE => [98.0, 100.0, 71.0, 65.0, 84.0, 46.0, 39.0, 67.0, 24.0, 18.0],
 )
 sort!(df, SHARE)  # ascending so values rise left-to-right
 
