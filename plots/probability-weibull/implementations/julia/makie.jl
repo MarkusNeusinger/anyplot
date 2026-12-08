@@ -1,7 +1,7 @@
 # anyplot.ai
 # probability-weibull: Weibull Probability Plot for Reliability Analysis
 # Library: makie 0.24.16 | Julia 1.13.4
-# Quality: 82/100 | Updated: 2026-12-08
+# Quality: 83/100 | Updated: 2026-12-08
 
 using CairoMakie
 using Colors
@@ -34,13 +34,14 @@ const IS_CENSORED     = "Censored"                 # role: is_censored
 
 # Data: replace this block with your own table, for example df = CSV.read("bearings.csv", DataFrame)
 # Bearing fatigue-life qualification test: true Weibull β = 2.5, η = 8500 h, n = 35.
-# Survivors are right-censored at the 9200 h inspection end time.
+# Units still running when they are withdrawn (staggered, up to the 9200 h end of test) are right-censored.
 Random.seed!(42)
 df = let
     lifetimes = 8500.0 .* (-log.(rand(35))) .^ (1.0 / 2.5)
+    withdrawal = 9200.0 .* (0.45 .+ 0.55 .* rand(35))
     DataFrame(
-        TIME_TO_FAILURE => min.(lifetimes, 9200.0),
-        IS_CENSORED => lifetimes .> 9200.0,
+        TIME_TO_FAILURE => min.(lifetimes, withdrawal),
+        IS_CENSORED => lifetimes .> withdrawal,
     )
 end
 
@@ -98,6 +99,9 @@ prob_pct    = [1.0, 5.0, 10.0, 20.0, 50.0, 63.2, 90.0, 99.0]
 y_tick_vals = log.(-log.(1.0 .- prob_pct ./ 100.0))
 y_tick_lbls = ["1%", "5%", "10%", "20%", "50%", "63.2%", "90%", "99%"]
 
+# Round hour values on the log time axis, kept inside the fitted range
+x_tick_vals = filter(v -> t_lo <= v <= t_hi, [500, 1000, 2000, 5000, 10000, 20000])
+
 # Grid color: INK at 15% opacity
 grid_col = RGBAf(INK.r, INK.g, INK.b, 0.15f0)
 
@@ -134,6 +138,7 @@ ax = Axis(
     xgridcolor        = grid_col,
     ygridcolor        = grid_col,
     yticks            = (y_tick_vals, y_tick_lbls),
+    xticks            = (x_tick_vals, string.(x_tick_vals)),
 )
 
 # 63.2% reference line — time axis spans the full x range
