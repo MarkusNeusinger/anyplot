@@ -2,157 +2,134 @@ library: makie
 language: julia
 specification_id: streamgraph-basic
 created: '2026-08-05T11:44:27Z'
-updated: '2026-08-05T12:00:22Z'
+updated: '2026-12-08T23:36:09Z'
 generated_by: claude-sonnet
-workflow_run: 31001782500
+workflow_run: 48186644861
 issue: 856
-language_version: 1.11.9
-library_version: 0.21.9
+language_version: 1.13.4
+library_version: 0.24.16
 preview_url_light: https://storage.googleapis.com/anyplot-images/plots/streamgraph-basic/julia/makie/plot-light.png
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/streamgraph-basic/julia/makie/plot-dark.png
 preview_html_light: null
 preview_html_dark: null
-quality_score: 84
+quality_score: 83
 review:
   strengths:
-  - 'Correct streamgraph construction: symmetric silhouette baseline (baseline = -totals/2)
-    centered on zero, with a hand-rolled Catmull-Rom spline giving genuinely organic,
-    flowing layer edges rather than sharp monthly knots'
-  - 'Imprint palette applied correctly: first series is #009E73 brand green, remaining
-    three series follow canonical positions 2-4 (lavender/blue/ochre), and data colors
-    are pixel-identical between plot-light.png and plot-dark.png'
-  - 'Theme-adaptive chrome works correctly: PAGE_BG, INK, INK_SOFT all flip appropriately
-    between #FAF8F1/#1A1A17 light/dark, title and tick labels stay legible in both
-    renders'
-  - 'Thoughtful design touch: thin background-colored strokes drawn between adjacent
-    bands sharpen the boundary where two saturated fills touch directly'
-  - 'Clean minimal chrome: top/right/left spines removed, no grid, generous whitespace,
-    legend has no frame box'
-  - Canvas is exactly 3200x1800 (landscape gate), no elements are clipped at the canvas
-    edge
-  - Realistic, neutral dataset (monthly streaming hours by music genre, 2024-2025)
-    with a clear underlying narrative (Pop dominant, Electronic growing, Rock declining)
+  - 'Correct streamgraph construction: a symmetric silhouette baseline (baseline =
+    -totals/2) centers the four stacked layers on the middle axis, and the layers
+    lie directly on each other with no gaps, so each layer''s thickness is its value'
+  - Smooth, flowing layer edges from a Catmull-Rom spline through the 24 monthly values
+    (12 steps per segment); the curves pass through the monthly values, so the smoothing
+    shapes only the path between time points
+  - Every layer is drawn with Makie's band! from computed lower and upper bounds,
+    and the legend is built from PolyElement swatches placed in its own layout cell
+    fig[1, 2], the idiomatic Makie layout pattern
+  - 'Imprint palette in canonical order (Pop #009E73, Hip-Hop #C475FD, Rock #4467A3,
+    Electronic #BD8233) with all eight positions listed; data colors are identical
+    in both renders and the chrome flips correctly through PAGE_BG / INK / INK_SOFT'
+  - Thin page-colored strokes between adjacent bands keep the layer boundaries crisp
+    in both themes, a refinement beyond the style-guide baseline
+  - Axis titles come from the column constants ('Month', 'Streaming hours (millions)'),
+    and month tick labels are formatted from the data with Dates.format, so the file
+    adapts to a user's table
+  - 'Realistic, neutral scenario: monthly streaming hours by music genre over 2024-2025,
+    with Pop dominant, Electronic growing and Rock declining'
   weaknesses:
-  - 'Both xlabel="Month" and ylabel="Streaming Hours (millions)" are set in the Axis()
-    constructor but do NOT render in the saved PNG in either theme — pixel inspection
-    of plot-light.png and plot-dark.png shows only background color in the left margin
-    (no rotated y-label text) and below the x tick labels (no "Month" text), confirmed
-    identically in both renders. Likely cause: yticksvisible=false + yticklabelsvisible=false
-    + leftspinevisible=false collapse the left protrusion to zero and take the ylabel
-    row with it, and something equivalent is happening on the x side. Fix: explicitly
-    set xlabelvisible=true and ylabelvisible=true on the Axis, re-render, and visually
-    confirm both label strings actually appear as pixels in the saved PNG margins
-    before resubmitting — do not rely on the kwargs being set as proof they render.'
-  - Because the y-axis has no working label and no ticks at all, a viewer cannot verify
-    the absolute scale ("Streaming Hours (millions)") from the chart itself — only
-    relative proportions are readable. This is compounded by, not independent of,
-    the ylabel rendering bug above.
-  - Title occupies only ~25% of the plot width at titlesize=30 — well under the 50-70%
-    guideline. Since the title text is shorter than the ~67-char reference (no descriptive
-    prefix used), some undersizing is expected, but there is room to raise titlesize
-    a few points for a bolder focal point given the ample surrounding whitespace.
-  - Bottom margin below the x tick labels is tight (~35px of the 1800px canvas height)
-    — not clipped, but with xlabel currently invisible there is unused reserved space
-    that isn't being used productively; fixing the xlabel rendering should also rebalance
-    this margin.
-  - Data storytelling is driven entirely by the raw shape of the stream — no direct
-    annotation or callout reinforces the Pop-dominance / Electronic-growth narrative
-    that the data already contains.
+  - 'Suggestion: the reshape loop at lines 60-66 that fills raw_values with findfirst
+    could be one unstack(df, MONTH, GENRE, HOURS) call from DataFrames.'
+  - 'Suggestion: a legend title from the GENRE constant would name the category the
+    swatches stand for.'
   image_description: |-
     Light render (plot-light.png):
-      Background: Warm off-white, consistent with #FAF8F1 — not pure white.
-      Chrome: Title "streamgraph-basic · julia · makie · anyplot.ai" is bold, dark ink, clearly legible, occupies roughly 25% of the plot width. X-axis tick labels (Jan 2024, Jul 2024, Jan 2025, Jul 2025, Dec 2025) are visible in soft ink-gray below a thin bottom spine. Legend at the right lists Pop/Hip-Hop/Rock/Electronic with matching color swatches, no frame box. Pixel inspection of the left margin and the strip below the x tick labels confirms NO x-axis label ("Month") or y-axis label ("Streaming Hours (millions)") text is actually rendered anywhere, despite both being set in the Axis() call — the axis has no visible label text and no y ticks at all.
-      Data: Four smoothly-flowing stacked bands with a symmetric (silhouette) baseline centered vertically. Bottom-to-top order: Pop (#009E73, brand green), Hip-Hop (lavender #C475FD), Rock (blue #4467A3), Electronic (ochre #BD8233) — matches canonical Imprint palette order 1-4. Thin background-colored strokes separate adjacent bands. Pop is the largest/most stable band, Electronic visibly grows over the two-year span, Rock visibly shrinks.
-      Legibility verdict: PASS for all text that IS rendered (title, tick labels, legend) — but FAIL for axis labels, which are absent entirely rather than illegible (a rendering-completeness bug, not a contrast/theme bug).
+      Background: Warm off-white, consistent with #FAF8F1, not pure white.
+      Chrome: Bold title "streamgraph-basic · julia · makie · anyplot.ai" in dark ink across roughly 47% of the width at the top center. X axis titled "Month" with tick labels Jan 2024, Jul 2024, Jan 2025, Jul 2025, Dec 2025 in soft ink below a thin bottom spine; rotated y-axis title "Streaming hours (millions)" on the left; no y ticks (permitted by the spec). Frameless legend at the right with Pop, Hip-Hop, Rock, Electronic swatches. All text readable.
+      Data: Four smooth stacked bands centered on a symmetric silhouette baseline, bottom to top Pop (#009E73), Hip-Hop (#C475FD), Rock (#4467A3), Electronic (#BD8233). Thin page-colored strokes separate adjacent bands. Electronic visibly grows, Rock shrinks, Pop stays the thickest layer.
+      Legibility verdict: PASS
 
     Dark render (plot-dark.png):
-      Background: Warm near-black, consistent with #1A1A17 — not pure black.
-      Chrome: Same title, now in light ink (#F0EFE8-equivalent), clearly legible against the dark surface. Tick labels in the lighter soft-ink tone are readable, no dark-on-dark issue. Legend swatches and text are legible with soft light-gray labels. Same pixel-level check confirms the x-axis label and y-axis label are equally absent here — this is a consistent code-level rendering bug, not a theme-specific contrast failure.
-      Data: Identical band colors and identical layer shapes to the light render — confirms data colors are held constant across themes as required; only chrome (background + text tones) flipped.
-      Legibility verdict: PASS for all rendered text (no dark-on-dark or light-on-light failures) — FAIL for axis labels for the same reason as the light render (missing, not illegible).
+      Background: Warm near-black, consistent with #1A1A17, not pure black.
+      Chrome: Title in light ink, axis titles in light ink, tick labels and legend labels in the lighter soft-ink tone; no dark-on-dark text anywhere. Bottom spine visible in soft ink.
+      Data: Identical band colors and shapes to the light render; only the background, text and the inter-band strokes (now page-dark) flipped. Brand green remains clearly visible.
+      Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
-      score: 26
+      score: 30
       max: 30
       items:
       - id: VQ-01
         name: Text Legibility
-        score: 7
+        score: 8
         max: 8
         passed: true
-        comment: Title, tick labels, and legend text are crisp and readable in both
-          themes; title width sits below the 50-70% guideline for its length. Axis
-          labels don't render at all (tracked separately under VQ-06).
+        comment: Font sizes set explicitly (title 36, axis titles 16, ticks 12, legend
+          13); all text readable in both themes
       - id: VQ-02
         name: No Overlap
         score: 6
         max: 6
         passed: true
-        comment: No collisions between text, legend, or data elements in either render
+        comment: No text collisions; layers touch by design without hiding each other
       - id: VQ-03
         name: Element Visibility
         score: 6
         max: 6
         passed: true
-        comment: Smooth bands are clearly distinguishable, appropriate density for
-          24 monthly points spline-interpolated
+        comment: Four broad bands clearly visible; legend swatches match the fills
+          in both themes
       - id: VQ-04
         name: Color Accessibility
         score: 2
         max: 2
         passed: true
-        comment: Green/lavender/blue/ochre categorical set is CVD-safe; no red-green
-          as sole signal
+        comment: Green/lavender/blue/ochre neighbours are distinct and CVD-safe; no
+          red-green signal
       - id: VQ-05
         name: Layout & Canvas
-        score: 3
+        score: 4
         max: 4
         passed: true
-        comment: Correct 3200x1800 canvas, nothing clipped at the border, but bottom
-          margin below x tick labels is tight (~35px) and the unrendered axis labels
-          leave the reserved space unused
+        comment: 3200x1800; the stream fills the plot area, legend sits close at the
+          right, margins balanced
       - id: VQ-06
         name: Axis Labels & Title
-        score: 0
+        score: 2
         max: 2
-        passed: false
-        comment: xlabel='Month' and ylabel='Streaming Hours (millions)' are both set
-          in code but confirmed absent from the rendered pixels in both plot-light.png
-          and plot-dark.png
+        passed: true
+        comment: '''Month'' and ''Streaming hours (millions)'' rendered in both themes,
+          with unit'
       - id: VQ-07
         name: Palette Compliance
         score: 2
         max: 2
         passed: true
-        comment: 'First series #009E73, canonical positions 1-4 for the 4 genres,
-          correct theme backgrounds, data colors identical across themes'
+        comment: 'Imprint positions 1-4 in canonical order, first series #009E73,
+          correct theme backgrounds'
     design_excellence:
-      score: 15
+      score: 9
       max: 20
       items:
       - id: DE-01
         name: Aesthetic Sophistication
-        score: 6
+        score: 4
         max: 8
         passed: true
-        comment: Hand-rolled Catmull-Rom spline for organic flow, inter-band background-colored
-          strokes to sharpen layer edges — real design intent beyond defaults
+        comment: Style-guide baseline; bold title hierarchy, nothing further beyond
+          it
       - id: DE-02
         name: Visual Refinement
-        score: 5
+        score: 3
         max: 6
         passed: true
-        comment: Spines removed (only a subtle bottom axis kept), no grid, generous
-          whitespace, frameless legend
+        comment: Page-colored strokes between adjacent bands sharpen layer boundaries
+          in both themes; half-year x ticks chosen for the 24-month span
       - id: DE-03
         name: Data Storytelling
-        score: 4
+        score: 2
         max: 6
         passed: true
-        comment: The stream shape itself narrates Pop's dominance, Electronic's growth,
-          and Rock's decline, but no annotation reinforces it
+        comment: Data displayed; no focal hierarchy chosen beyond the Notes
     spec_compliance:
-      score: 14
+      score: 15
       max: 15
       items:
       - id: SC-01
@@ -160,53 +137,51 @@ review:
         score: 5
         max: 5
         passed: true
-        comment: 'Correct streamgraph: symmetric silhouette baseline, smooth spline
-          curves'
+        comment: Streamgraph with symmetric silhouette baseline, no unasked layers
       - id: SC-02
         name: Required Features
         score: 4
         max: 4
         passed: true
-        comment: Smooth interpolation, centered baseline, distinct harmonious colors,
-          legend all present
+        comment: Smooth interpolation, centered baseline, distinct colors, legend;
+          C1-C5 all shown
       - id: SC-03
         name: Data Mapping
-        score: 2
+        score: 3
         max: 3
         passed: true
-        comment: X=time, Y=stacked genre values correctly encoded, but missing axis
-          labels mean a viewer can't confirm this from the axes alone
+        comment: Time on x, stacked thickness = value; spline passes through monthly
+          values with no visible overshoot
       - id: SC-04
         name: Title & Legend
         score: 3
         max: 3
         passed: true
-        comment: Title matches the mandated format exactly; legend labels match the
-          four genre categories
+        comment: Mandated title format; legend entries match the genres
     data_quality:
-      score: 13
+      score: 15
       max: 15
       items:
       - id: DQ-01
         name: Feature Coverage
-        score: 5
+        score: 6
         max: 6
         passed: true
-        comment: 24 months x 4 genres, within spec's 10-100 points / 3-8 categories
-          range, full streamgraph feature set shown
+        comment: 24 months x 4 genres showing growth, decline and seasonal swell of
+          layers
       - id: DQ-02
         name: Realistic Context
         score: 5
         max: 5
         passed: true
-        comment: Realistic, neutral music-streaming-hours-by-genre scenario
+        comment: Monthly music streaming hours by genre, neutral
       - id: DQ-03
         name: Appropriate Scale
-        score: 3
+        score: 4
         max: 4
         passed: true
-        comment: Streaming-hour magnitudes are plausible, but with no y ticks and
-          no working ylabel the absolute scale can't be verified visually
+        comment: Hundreds of millions of hours per genre per month plausible; spec
+          has no Check values
     code_quality:
       score: 10
       max: 10
@@ -216,62 +191,65 @@ review:
         score: 3
         max: 3
         passed: true
-        comment: No functions/classes, linear top-to-bottom script
+        comment: Top-level script, no functions
       - id: CQ-02
         name: Reproducibility
         score: 2
         max: 2
         passed: true
-        comment: Random.seed!(42) set
+        comment: Random.seed!(42) first in the Data block
       - id: CQ-03
         name: Clean Imports
         score: 2
         max: 2
         passed: true
-        comment: CairoMakie, Colors, Random all used
+        comment: CairoMakie, Colors, DataFrames, Dates, Random all used
       - id: CQ-04
         name: Code Elegance
         score: 2
         max: 2
         passed: true
-        comment: Appropriate complexity for a manual spline smoother, no fake UI
+        comment: Catmull-Rom written out because no spline package is loadable in
+          Julia CI; no fake UI
       - id: CQ-05
         name: Output & API
         score: 1
         max: 1
         passed: true
-        comment: Saves plot-$(THEME).png with px_per_unit=2, current API
+        comment: save("plot-$(THEME).png"; px_per_unit = 2), current size keyword
     library_mastery:
-      score: 6
+      score: 4
       max: 10
       items:
       - id: LM-01
         name: Idiomatic Usage
-        score: 4
+        score: 3
         max: 5
         passed: true
-        comment: Idiomatic band!, Axis/Figure/Legend usage, PolyElement-based custom
-          legend
+        comment: 'band!, Axis attributes and Legend with PolyElement in fig[1, 2]:
+          correct, standard usage'
       - id: LM-02
         name: Distinctive Features
-        score: 2
+        score: 1
         max: 5
-        passed: false
-        comment: Manual spline math is a nice touch but the implementation doesn't
-          lean on any Makie-specific recipe or distinctive feature beyond band!
+        passed: true
+        comment: Nothing beyond what the library prompt mandates
   verdict: APPROVED
+  model: claude-opus-5-5
+  criteria_version: qc-933b623afc.aqr-60cf7fd770.sg-461c4c05fa.lib-f40e3d5f80
+  rendered_at: '2026-12-08T23:32:32Z'
 impl_tags:
   dependencies: []
   techniques:
   - custom-legend
   - manual-ticks
+  - layer-composition
   patterns:
   - data-generation
   - iteration-over-groups
-  - matrix-construction
+  - long-to-wide
   dataprep:
   - interpolation
   - cumulative-sum
   styling:
   - minimal-chrome
-  - edge-highlighting
