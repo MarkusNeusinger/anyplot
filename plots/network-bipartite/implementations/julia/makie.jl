@@ -5,66 +5,74 @@
 
 using CairoMakie
 using Colors
+using DataFrames
 using Random
-
-Random.seed!(42)
 
 # --- Theme tokens ------------------------------------------------------------
 const THEME    = get(ENV, "ANYPLOT_THEME", "light")
 const PAGE_BG  = THEME == "light" ? colorant"#FAF8F1" : colorant"#1A1A17"
 const INK      = THEME == "light" ? colorant"#1A1A17" : colorant"#F0EFE8"
 const INK_SOFT = THEME == "light" ? colorant"#4A4A44" : colorant"#B8B7B0"
+
+# Imprint palette: all eight positions in canonical order
 const IMPRINT_PALETTE = [
     colorant"#009E73", colorant"#C475FD", colorant"#4467A3", colorant"#BD8233",
     colorant"#AE3030", colorant"#2ABCCD", colorant"#954477", colorant"#99B314",
 ]
-const GENE_COLOR    = IMPRINT_PALETTE[1]  # brand green — set A (always first series)
-const DISEASE_COLOR = IMPRINT_PALETTE[3]  # blue — set B
 
-# --- Data ---------------------------------------------------------------------
+# Columns: set these to your table's column names
+const SOURCE = "Gene"                 # role: source
+const TARGET = "Disease"              # role: target
+const WEIGHT = "Association strength" # role: weight
+
+# Data: replace this block with your own edge list, for example df = CSV.read("edges.csv", DataFrame)
+Random.seed!(42)
 genes = ["APOE", "TP53", "BRCA1", "BRCA2", "MTHFR", "CFTR", "HTT", "LRRK2",
          "PSEN1", "SOD1", "FMR1", "DMD", "HBB", "INS"]
 diseases = ["Alzheimer's Disease", "Breast Cancer", "Cystic Fibrosis",
             "Huntington's Disease", "Parkinson's Disease", "ALS",
             "Fragile X Syndrome", "Muscular Dystrophy", "Sickle Cell Anemia",
             "Type 1 Diabetes"]
-
-n_genes    = length(genes)
-n_diseases = length(diseases)
-
-edges = Tuple{Int,Int,Float64}[]
-for gi in 1:n_genes
+edge_gene    = String[]
+edge_disease = String[]
+edge_weight  = Float64[]
+for gene in genes
     n_links = rand(2:4)
-    targets = randperm(n_diseases)[1:n_links]
-    for di in targets
-        association_strength = 0.3 + 0.7 * rand()
-        push!(edges, (gi, di, association_strength))
+    for di in randperm(length(diseases))[1:n_links]
+        push!(edge_gene, gene)
+        push!(edge_disease, diseases[di])
+        push!(edge_weight, 0.3 + 0.7 * rand())
     end
 end
+df = DataFrame(SOURCE => edge_gene, TARGET => edge_disease, WEIGHT => edge_weight)
 
-gene_degree    = zeros(Int, n_genes)
-disease_degree = zeros(Int, n_diseases)
-for (gi, di, _) in edges
-    gene_degree[gi]    += 1
-    disease_degree[di] += 1
-end
+# Plot: reads only df and the constants above
+rows = dropmissing(df, [SOURCE, TARGET, WEIGHT])  # an edge with a missing cell is not drawn
+set_a = unique(rows[!, SOURCE])
+set_b = unique(rows[!, TARGET])
+n_a, n_b = length(set_a), length(set_b)
+idx_a = [findfirst(==(g), set_a) for g in rows[!, SOURCE]]
+idx_b = [findfirst(==(d), set_b) for d in rows[!, TARGET]]
 
-gene_x    = fill(0.0, n_genes)
-disease_x = fill(1.0, n_diseases)
-gene_y    = [(n_genes - 1) / 2 - (i - 1) for i in 1:n_genes]
-disease_y = [(n_diseases - 1) / 2 - (i - 1) for i in 1:n_diseases]
+degree_a = [count(==(i), idx_a) for i in 1:n_a]
+degree_b = [count(==(i), idx_b) for i in 1:n_b]
 
-weights = [w for (_, _, w) in edges]
+# Two columns, each centred vertically, first node on top
+x_a = fill(0.0, n_a)
+x_b = fill(1.0, n_b)
+y_a = [(n_a - 1) / 2 - (i - 1) for i in 1:n_a]
+y_b = [(n_b - 1) / 2 - (i - 1) for i in 1:n_b]
+
+weights = rows[!, WEIGHT]
 min_w, max_w = minimum(weights), maximum(weights)
 
-# --- Plot -----------------------------------------------------------------
 fig = Figure(
-    resolution      = (1600, 900),
+    size            = (1600, 900),
     backgroundcolor = PAGE_BG,
 )
 
 title_str = "network-bipartite · julia · makie · anyplot.ai"
-max_y = (max(n_genes, n_diseases) - 1) / 2 + 1.6
+max_y = (max(n_a, n_b) - 1) / 2 + 1.5
 
 ax = Axis(
     fig[1, 1];
@@ -85,7 +93,7 @@ ax = Axis(
     xautolimitmargin    = (0.0, 0.0),
     yautolimitmargin    = (0.0, 0.0),
 )
-xlims!(ax, -0.95, 1.85)
+xlims!(ax, minimum(x_a) - 0.5, maximum(x_b) + 0.8)
 ylims!(ax, -max_y, max_y)
 
 # Edges: one vectorized linesegments! call instead of a per-edge lines! loop —
@@ -93,39 +101,39 @@ ylims!(ax, -max_y, max_y)
 edge_points  = Point2f[]
 edge_colors  = RGBAf[]
 edge_widths  = Float64[]
-for (gi, di, w) in edges
+for (ia, ib, w) in zip(idx_a, idx_b, weights)
     norm_w     = (w - min_w) / (max_w - min_w)
     edge_alpha = 0.12 + 0.55 * norm_w
     edge_width = 0.8 + 2.6 * norm_w
     edge_color = RGBAf(INK.r, INK.g, INK.b, edge_alpha)
-    push!(edge_points, Point2f(gene_x[gi], gene_y[gi]), Point2f(disease_x[di], disease_y[di]))
+    push!(edge_points, Point2f(x_a[ia], y_a[ia]), Point2f(x_b[ib], y_b[ib]))
     push!(edge_colors, edge_color, edge_color)
     push!(edge_widths, edge_width, edge_width)
 end
 linesegments!(ax, edge_points; color = edge_colors, linewidth = edge_widths)
 
 # Node size encodes degree (number of connections) — highlights hub genes/diseases.
-gene_sizes    = 17 .+ 3.8 .* gene_degree
-disease_sizes = 17 .+ 3.8 .* disease_degree
+sizes_a = 18 .+ 4.0 .* degree_a
+sizes_b = 18 .+ 4.0 .* degree_b
 
-scatter!(ax, gene_x, gene_y;
-         color = GENE_COLOR, markersize = gene_sizes,
-         strokewidth = 1.5, strokecolor = PAGE_BG, label = "Genes")
-scatter!(ax, disease_x, disease_y;
-         color = DISEASE_COLOR, markersize = disease_sizes,
-         strokewidth = 1.5, strokecolor = PAGE_BG, label = "Diseases")
+scatter!(ax, x_a, y_a;
+         color = IMPRINT_PALETTE[1], markersize = sizes_a,
+         strokewidth = 1.5, strokecolor = PAGE_BG, label = SOURCE * "s")
+scatter!(ax, x_b, y_b;
+         color = IMPRINT_PALETTE[3], markersize = sizes_b,
+         strokewidth = 1.5, strokecolor = PAGE_BG, label = TARGET * "s")
 
-for i in 1:n_genes
-    text!(ax, gene_x[i] - 0.05, gene_y[i];
-          text = genes[i], align = (:right, :center), color = INK, fontsize = 17)
+for i in 1:n_a
+    text!(ax, x_a[i] - 0.05, y_a[i];
+          text = set_a[i], align = (:right, :center), color = INK, fontsize = 20)
 end
-for i in 1:n_diseases
-    text!(ax, disease_x[i] + 0.05, disease_y[i];
-          text = diseases[i], align = (:left, :center), color = INK, fontsize = 17)
+for i in 1:n_b
+    text!(ax, x_b[i] + 0.05, y_b[i];
+          text = set_b[i], align = (:left, :center), color = INK, fontsize = 20)
 end
 
 axislegend(ax; position = :ct, orientation = :horizontal,
-           framevisible = false, labelcolor = INK, labelsize = 16,
+           framevisible = false, labelcolor = INK, labelsize = 18,
            padding = (0, 0, 0, 0))
 
 # --- Save -----------------------------------------------------------------
