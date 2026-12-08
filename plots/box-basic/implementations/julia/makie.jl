@@ -1,7 +1,7 @@
 # anyplot.ai
 # box-basic: Basic Box Plot
 # Library: makie 0.24.16 | Julia 1.13.4
-# Quality: 82/100 | Updated: 2026-11-27
+# Quality: 82/100 | Updated: 2026-12-08
 
 using CairoMakie
 using Colors
@@ -36,8 +36,9 @@ df = DataFrame(
 )
 
 # Plot: reads only df and the constants above
-departments = unique(df[!, DEPARTMENT])
-group = [findfirst(==(d), departments) for d in df[!, DEPARTMENT]]
+rows = dropmissing(df, [DEPARTMENT, SALARY])
+departments = unique(rows[!, DEPARTMENT])
+group = [findfirst(==(d), departments) for d in rows[!, DEPARTMENT]]
 
 fig = Figure(
     size            = (1600, 900),
@@ -74,8 +75,8 @@ ax = Axis(
     xminorgridvisible  = false,
 )
 
-boxplot!(ax, group, df[!, SALARY];
-    color            = IMPRINT_PALETTE[group],
+boxplot!(ax, group, rows[!, SALARY];
+    color            = IMPRINT_PALETTE[mod1.(group, length(IMPRINT_PALETTE))],
     strokecolor      = INK_SOFT,
     strokewidth      = 1.5,
     mediancolor      = INK,
