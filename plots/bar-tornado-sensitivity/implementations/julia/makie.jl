@@ -16,9 +16,9 @@ const INK         = THEME == "light" ? colorant"#1A1A17" : colorant"#F0EFE8"
 const INK_SOFT    = THEME == "light" ? colorant"#4A4A44" : colorant"#B8B7B0"
 const INK_MUTED   = THEME == "light" ? colorant"#6B6A63" : colorant"#A8A79F"
 
-# Imprint palette — semantic: green = high/upside, red = low/downside
+# Imprint palette — scenario colors carry no good/bad meaning: low input is not a loss
 const COLOR_HIGH = colorant"#009E73"  # Imprint position 1
-const COLOR_LOW  = colorant"#AE3030"  # Imprint position 5 (semantic anchor: downside)
+const COLOR_LOW  = colorant"#C475FD"  # Imprint position 2
 
 # NPV sensitivity analysis — capital investment project, values in millions USD
 const BASE_NPV = 120.0
