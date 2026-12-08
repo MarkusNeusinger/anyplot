@@ -5,6 +5,8 @@
 
 using CairoMakie
 using Colors
+using DataFrames
+using Statistics
 
 # Theme tokens
 const THEME       = get(ENV, "ANYPLOT_THEME", "light")
@@ -13,6 +15,7 @@ const INK         = THEME == "light" ? colorant"#1A1A17" : colorant"#F0EFE8"
 const INK_SOFT    = THEME == "light" ? colorant"#4A4A44" : colorant"#B8B7B0"
 const INK_MUTED   = THEME == "light" ? colorant"#6B6A63" : colorant"#A8A79F"
 
+# Imprint palette
 const IMPRINT_PALETTE = [
     colorant"#009E73",
     colorant"#C475FD",
@@ -24,40 +27,84 @@ const IMPRINT_PALETTE = [
     colorant"#99B314",
 ]
 
-const COL_DECISION = IMPRINT_PALETTE[1]  # brand green — decision nodes
-const COL_CHANCE   = IMPRINT_PALETTE[2]  # violet       — chance nodes
-const COL_TERMINAL = IMPRINT_PALETTE[3]  # blue         — terminal nodes
+# Constants
+const NODE_MARKER = Dict(:decision => :rect, :chance => :circle, :terminal => :rtriangle)
+const NODE_COLOR  = Dict(:decision => IMPRINT_PALETTE[1], :chance => IMPRINT_PALETTE[2], :terminal => IMPRINT_PALETTE[3])
+const X_STEP      = 3.5   # horizontal distance between tree levels
+const LEAF_GAP    = 2.2   # vertical distance between neighbouring terminal nodes
 
-# Data: software company product-launch decision tree
-# Stage 1: Launch (D1) vs Abandon (T1)
-# Stage 2 (after strong market): Expand (D2→C2) vs Maintain (T4)
-# Rollback:
-#   EMV(C2)  = 0.65×1800 + 0.35×400  = 1310
-#   EMV(D2)  = max(1310, 750) = 1310  → Expand wins, Maintain pruned
-#   EMV(C1)  = 0.55×1310 + 0.45×(−200) = 631
-#   EMV(D1)  = max(631, 0) = 631      → Launch wins, Abandon pruned
+# Columns: set these to your table's column names
+const NODE_ID      = "Node ID"       # role: node_id
+const NODE_TYPE    = "Node type"     # role: node_type
+const PARENT_ID    = "Parent ID"     # role: parent_id
+const BRANCH_LABEL = "Branch label"  # role: branch_label
+const PROBABILITY  = "Probability"   # role: probability
+const PAYOFF       = "Payoff (USD thousand)"  # role: payoff
+const NODE_NAME    = "Node name"     # role: extra
 
-const node_ids    = ["D1",       "T1",       "C1",     "T5",      "D2",       "T4",       "C2",          "T2",      "T3"]
-const node_types  = [:decision,  :terminal,  :chance,  :terminal, :decision,  :terminal,  :chance,       :terminal, :terminal]
-const node_xs     = [0.0,        3.0,        3.0,      6.5,       6.5,        10.0,       10.0,          13.5,      13.5]
-const node_ys     = [1.5,       -1.5,        4.5,      2.5,       6.0,         4.0,        8.0,           9.0,       7.0]
-const node_emvs   = [631.0,      0.0,      631.0,    -200.0,   1310.0,       750.0,     1310.0,        1800.0,    400.0]
-const node_pruned = [false,      true,     false,     false,    false,        true,      false,         false,     false]
-const node_names  = ["Launch?",  "Abandon", "Market", "Weak",   "Scale Up?", "Maintain", "Competition", "Low Comp","High Comp"]
-
-const edge_froms  = ["D1",     "D1",              "C1",             "C1",               "D2",       "D2",    "C2",                "C2"]
-const edge_tos    = ["T1",     "C1",              "T5",             "D2",               "T4",       "C2",    "T2",                "T3"]
-const edge_labels = ["Abandon","Launch Product",  "Weak (p=0.45)",  "Strong (p=0.55)", "Maintain", "Expand","Low Comp (p=0.65)", "High Comp (p=0.35)"]
-const edge_pruned = [true,     false,             false,            false,              true,       false,   false,               false]
-
-const pos_lookup = Dict{String,Tuple{Float64,Float64}}(
-    node_ids[i] => (node_xs[i], node_ys[i]) for i in eachindex(node_ids)
+# Data: replace this block with your own table, for example df = CSV.read("tree.csv", DataFrame)
+# Software product-launch decision, two stages. Rows list parents before their
+# children and keep the terminal nodes in top-to-bottom order.
+df = DataFrame(
+    NODE_ID      => ["D1", "T1", "C1", "T5", "D2", "T4", "C2", "T2", "T3"],
+    NODE_TYPE    => ["decision", "terminal", "chance", "terminal", "decision", "terminal", "chance", "terminal", "terminal"],
+    PARENT_ID    => [missing, "D1", "D1", "C1", "C1", "D2", "D2", "C2", "C2"],
+    BRANCH_LABEL => [missing, "Abandon", "Launch Product", "Weak", "Strong", "Maintain", "Expand", "Low Comp", "High Comp"],
+    PROBABILITY  => [missing, missing, missing, 0.45, 0.55, missing, missing, 0.65, 0.35],
+    PAYOFF       => [missing, 0.0, missing, -200.0, missing, 750.0, missing, 1800.0, 400.0],
+    NODE_NAME    => ["Launch?", "Abandon", "Market", "Weak", "Scale Up?", "Maintain", "Competition", "Low Comp", "High Comp"],
 )
+
+# Plot: reads only df and the constants above
+n          = nrow(df)
+index_of   = Dict(id => i for (i, id) in enumerate(df[!, NODE_ID]))
+parent_idx = [get(index_of, coalesce(p, ""), 0) for p in df[!, PARENT_ID]]
+children   = [findall(==(i), parent_idx) for i in 1:n]
+
+# Node kind from the tree itself: no children is a terminal, children that carry
+# probabilities make a chance node, anything else is a decision node
+kind = [isempty(children[i]) ? :terminal :
+        any(!ismissing, df[children[i], PROBABILITY]) ? :chance : :decision for i in 1:n]
+
+# Tree layout: depth gives x, terminal nodes are spread evenly, parents sit at the mean of their children
+depth = zeros(Int, n)
+for i in 1:n
+    parent_idx[i] > 0 && (depth[i] = depth[parent_idx[i]] + 1)
+end
+xs     = depth .* X_STEP
+ys     = zeros(n)
+leaves = findall(isempty, children)
+ys[leaves] = (0:length(leaves)-1) .* LEAF_GAP
+for i in n:-1:1
+    isempty(children[i]) || (ys[i] = mean(ys[children[i]]))
+end
+
+# EMV rollback: chance nodes weigh their children, decision nodes take the best one
+emv = zeros(n)
+for i in n:-1:1
+    kids = children[i]
+    if isempty(kids)
+        emv[i] = coalesce(df[i, PAYOFF], NaN)
+    elseif kind[i] == :chance
+        emv[i] = sum(coalesce(df[k, PROBABILITY], 0.0) * emv[k] for k in kids)
+    else
+        emv[i] = maximum(filter(!isnan, emv[kids]); init = NaN)
+    end
+end
+
+# Pruned: every option of a decision node except the best one, with everything below it
+pruned = falses(n)
+for i in 1:n
+    p = parent_idx[i]
+    p == 0 && continue
+    sibling_emv = [isnan(e) ? -Inf : e for e in emv[children[p]]]
+    best = children[p][argmax(sibling_emv)]
+    pruned[i] = pruned[p] || (kind[p] == :decision && i != best)
+end
 
 # Title — scale fontsize linearly when title exceeds 67-char baseline
 title_str = "Product Launch Decision · tree-decision · julia · makie · anyplot.ai"
-n_chars   = length(title_str)
-title_sz  = max(13, round(Int, 20 * min(1.0, 67.0 / n_chars)))
+title_sz  = max(13, round(Int, 20 * min(1.0, 67.0 / length(title_str))))
 
 # Figure — landscape 3200×1800 px (size 1600×900 × px_per_unit 2)
 fig = Figure(
@@ -84,14 +131,16 @@ ax = Axis(
     yticklabelsvisible = false,
 )
 
-xlims!(ax, -1.5, 15.5)
-ylims!(ax, -3.0, 10.5)
+xlims!(ax, minimum(xs) - 1.5, maximum(xs) + 1.5)
+ylims!(ax, minimum(ys) - 1.5, maximum(ys) + 1.5)
 
 # Draw edges (rendered before nodes so markers sit on top)
-for i in eachindex(edge_froms)
-    x1, y1 = pos_lookup[edge_froms[i]]
-    x2, y2 = pos_lookup[edge_tos[i]]
-    is_pr  = edge_pruned[i]
+for i in 1:n
+    p = parent_idx[i]
+    p == 0 && continue
+    x1, y1 = xs[p], ys[p]
+    x2, y2 = xs[i], ys[i]
+    is_pr  = pruned[i]
     dx     = x2 - x1
     dy     = y2 - y1
     elen   = sqrt(dx^2 + dy^2)
@@ -116,67 +165,48 @@ for i in eachindex(edge_froms)
         end
     end
 
-    # Branch label offset perpendicular to edge (counter-clockwise normal)
-    # Pruned-edge labels use a larger offset to avoid collision with double-slash marks
-    mx     = (x1 + x2) / 2
-    my     = (y1 + y2) / 2
+    # Option name on decision branches, name plus probability on chance branches
+    label = kind[p] == :chance && !ismissing(df[i, PROBABILITY]) ?
+            "$(df[i, BRANCH_LABEL]) (p=$(round(df[i, PROBABILITY]; digits = 2)))" :
+            string(coalesce(df[i, BRANCH_LABEL], ""))
+
+    # Branch label offset perpendicular to edge; pruned edges use a larger offset
+    # to stay clear of the double-slash marks
     off    = is_pr ? 0.8 : 0.5
     nx_off = (-dy / elen) * off
     ny_off = (dx  / elen) * off
-    lc     = is_pr ? INK_MUTED : INK_SOFT
-    text!(ax, mx + nx_off, my + ny_off;
-          text = edge_labels[i], color = lc, fontsize = 12, align = (:center, :center))
+    text!(ax, (x1 + x2) / 2 + nx_off, (y1 + y2) / 2 + ny_off;
+          text = label, color = is_pr ? INK_MUTED : INK_SOFT, fontsize = 12, align = (:center, :center))
 end
 
 # Draw nodes
-for i in eachindex(node_ids)
-    x      = node_xs[i]
-    y      = node_ys[i]
-    ntype  = node_types[i]
-    emv    = node_emvs[i]
-    pruned = node_pruned[i]
-    name   = node_names[i]
+for i in 1:n
+    ntype = kind[i]
+    nc = pruned[i] ? RGBAf(INK_MUTED.r, INK_MUTED.g, INK_MUTED.b, 0.6f0) : NODE_COLOR[ntype]
 
-    nc = if pruned
-        RGBAf(INK_MUTED.r, INK_MUTED.g, INK_MUTED.b, 0.6f0)
-    elseif ntype == :decision
-        COL_DECISION
-    elseif ntype == :chance
-        COL_CHANCE
-    else
-        COL_TERMINAL
-    end
-
-    mk = ntype == :decision  ? :rect :
-         ntype == :chance    ? :circle :
-                               :rtriangle
-
-    scatter!(ax, [x], [y];
-             marker = mk, color = nc, markersize = 30,
+    scatter!(ax, [xs[i]], [ys[i]];
+             marker = NODE_MARKER[ntype], color = nc, markersize = 30,
              strokewidth = 1.5, strokecolor = PAGE_BG)
 
-    lc = pruned ? INK_MUTED : INK
+    lc = pruned[i] ? INK_MUTED : INK
 
     # Short node name above the marker
-    text!(ax, x, y + 0.62;
-          text = name, color = lc, fontsize = 12, align = (:center, :bottom))
+    text!(ax, xs[i], ys[i] + 0.62;
+          text = string(coalesce(df[i, NODE_NAME], "")), color = lc, fontsize = 12, align = (:center, :bottom))
 
     # EMV (decision/chance) or payoff (terminal) below the marker
-    emv_abs = abs(Int(round(emv)))
-    emv_str = if ntype == :terminal
-        emv >= 0 ? "\$$(emv_abs)K" : "-\$$(emv_abs)K"
-    else
-        emv >= 0 ? "EMV=\$$(emv_abs)K" : "EMV=-\$$(emv_abs)K"
-    end
-    text!(ax, x, y - 0.62;
+    value   = isnan(emv[i]) ? nothing : Int(round(emv[i]))
+    money   = isnothing(value) ? "n/a" : value >= 0 ? "\$$(value)K" : "-\$$(abs(value))K"
+    emv_str = ntype == :terminal ? money : "EMV=" * money
+    text!(ax, xs[i], ys[i] - 0.62;
           text = emv_str, color = lc, fontsize = 12, align = (:center, :top))
 end
 
 # Legend in bottom strip
 leg_elems = [
-    MarkerElement(marker = :rect,      color = COL_DECISION, strokewidth = 0, markersize = 14),
-    MarkerElement(marker = :circle,    color = COL_CHANCE,   strokewidth = 0, markersize = 14),
-    MarkerElement(marker = :rtriangle, color = COL_TERMINAL, strokewidth = 0, markersize = 14),
+    MarkerElement(marker = NODE_MARKER[:decision], color = NODE_COLOR[:decision], strokewidth = 0, markersize = 14),
+    MarkerElement(marker = NODE_MARKER[:chance],   color = NODE_COLOR[:chance],   strokewidth = 0, markersize = 14),
+    MarkerElement(marker = NODE_MARKER[:terminal], color = NODE_COLOR[:terminal], strokewidth = 0, markersize = 14),
     LineElement(color = RGBAf(INK_MUTED.r, INK_MUTED.g, INK_MUTED.b, 0.7f0), linewidth = 1.5, linestyle = :dash),
 ]
 leg_labels = ["Decision node", "Chance node", "Terminal node", "Pruned branch"]
