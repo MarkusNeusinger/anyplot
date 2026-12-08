@@ -1,7 +1,7 @@
 # anyplot.ai
 # area-elevation-profile: Terrain Elevation Profile Along Transect
 # Library: makie 0.22.10 | Julia 1.11.9
-# Quality: 90/100 | Created: 2026-06-10
+# Quality: pending | Created: 2026-06-10
 
 using CairoMakie
 using Colors
