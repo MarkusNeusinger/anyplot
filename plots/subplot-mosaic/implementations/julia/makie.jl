@@ -25,10 +25,10 @@ const IMPRINT_PALETTE = [
 const HOUR     = "Hour of day"            # role: x
 const POWER    = "Power (kW)"             # role: y
 const TEMP     = "Outdoor temp (°C)"      # role: z
-const HUMIDITY = "Humidity (%)"           # second panel variable
-const COST     = "Cumulative cost (USD)"  # running total of the draw
-const DEVICE   = "Device"                 # device names
-const DEVICE_KW = "Device draw (kW)"      # average draw per device, filled on the first rows only
+const HUMIDITY = "Humidity (%)"           # role: z
+const COST     = "Cumulative cost (USD)"  # role: y
+const DEVICE   = "Device"                 # role: x
+const DEVICE_KW = "Device draw (kW)"      # role: y
 
 # Data: replace this block with your own table, for example df = CSV.read("energy.csv", DataFrame)
 # Household energy dashboard, one day at 10-minute resolution.
@@ -44,7 +44,8 @@ humidity = 55 .+ 10 .* sin.(2π .* (time_hours .- 3) ./ 24) .+ randn(n_steps) .*
 electricity_rate = 0.18  # $/kWh
 
 device_names = ["HVAC", "Water Heater", "Appliances", "Lighting", "Electronics"]
-device_draw = [1.32, 0.58, 0.44, 0.21, 0.29]
+device_share = [0.46, 0.20, 0.16, 0.07, 0.11]  # shares of the day's mean draw, sum to 1
+device_draw = device_share .* mean(power_draw)
 pad(v, T) = vcat(convert(Vector{Union{Missing, T}}, v), fill(missing, n_steps - length(v)))
 df = DataFrame(
     HOUR => time_hours,
@@ -149,9 +150,9 @@ ax_period = Axis(
     title          = "Draw by Period",
     titlesize      = 13,
     ylabel         = POWER,
-    ylabelsize     = 12,
-    xticklabelsize = 11,
-    yticklabelsize = 11,
+    ylabelsize     = 14,
+    xticklabelsize = 12,
+    yticklabelsize = 12,
     xgridvisible   = false,
     ygridvisible   = false,
     chrome...,
@@ -163,10 +164,10 @@ ax_cost = Axis(
     titlesize      = 13,
     xlabel         = HOUR,
     ylabel         = COST,
-    xlabelsize     = 12,
-    ylabelsize     = 12,
-    xticklabelsize = 11,
-    yticklabelsize = 11,
+    xlabelsize     = 14,
+    ylabelsize     = 14,
+    xticklabelsize = 12,
+    yticklabelsize = 12,
     xgridvisible   = false,
     ygridvisible   = false,
     chrome...,
@@ -178,20 +179,21 @@ ax_humidity = Axis(
     titlesize      = 13,
     xlabel         = HUMIDITY,
     ylabel         = POWER,
-    xlabelsize     = 12,
-    ylabelsize     = 12,
-    xticklabelsize = 11,
-    yticklabelsize = 11,
+    xlabelsize     = 14,
+    ylabelsize     = 14,
+    xticklabelsize = 12,
+    yticklabelsize = 12,
     xgridvisible   = false,
     ygridvisible   = false,
     chrome...,
 )
 
-# A — wide overview: total draw with a band down to its daily floor
+# A — wide overview: total draw with a band down to zero
 band!(
-    ax_overview, hour, fill(minimum(rows[!, POWER]), nrow(df)), power;
+    ax_overview, hour, zeros(nrow(df)), power;
     color = (IMPRINT_PALETTE[1], 0.12),
 )
+ylims!(ax_overview, 0, maximum(rows[!, POWER]) * 1.08)
 lines!(ax_overview, hour, power; color = IMPRINT_PALETTE[1], linewidth = 2.5)
 
 # B — medium detail: categorical bar, canonical Imprint order
