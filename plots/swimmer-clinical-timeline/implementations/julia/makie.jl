@@ -141,10 +141,11 @@ end
 arrow_len = max_dur * 0.055
 for (i, row) in enumerate(eachrow(patients))
     row[PATIENT] in ongoing_ids || continue
-    arrows!(ax, [row[DURATION]], [Float64(i)], [arrow_len], [0.0];
-        color     = group_color(row[GROUP]),
-        arrowsize = 12,
-        linewidth = 2.5,
+    arrows2d!(ax, [row[DURATION]], [Float64(i)], [arrow_len], [0.0];
+        color       = group_color(row[GROUP]),
+        shaftwidth  = 2.5,
+        tipwidth    = 12,
+        tiplength   = 12,
     )
 end
 
@@ -159,11 +160,11 @@ for (ev, (c, mk, sz)) in EVENT_STYLES
         color       = c,
         marker      = mk,
         markersize  = sz,
-        strokewidth = 1.0,
-        strokecolor = PAGE_BG,
+        strokewidth = 1.2,
+        strokecolor = INK,
     )
     push!(legend_events, titlecase(replace(ev, "_" => " ")) =>
-        MarkerElement(color = c, marker = mk, markersize = 12, strokecolor = PAGE_BG, strokewidth = 1))
+        MarkerElement(color = c, marker = mk, markersize = 12, strokecolor = INK, strokewidth = 1.2))
 end
 
 # Landmark assessment line
