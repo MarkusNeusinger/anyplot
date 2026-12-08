@@ -19,8 +19,9 @@ from typing import Any
 import pytest
 import yaml
 
-from automation.scripts import regen_gate
+from automation.scripts import adapt_record, readiness_record, regen_gate
 from automation.scripts.render_hash import code_hash
+from core import smoke_run
 
 
 ROOT = Path(__file__).parent.parent.parent.parent
@@ -213,3 +214,52 @@ def test_a_scored_file_still_shows_a_change_of_its_code(tmp_path, language, file
     edited = edited.replace('save("plot.png", fig)', 'save("p.png", fig)').replace("ANYPLOT_TOKENS", "ANYPLOT_SIZE")
     assert edited != reviewed
     assert code_hash(edited.encode(), language) != code_hash(generated.encode(), language)
+
+
+# --- the adapt records' code_sha256 also survives this writer --------------------------------------
+#
+# A staged smoke run carries the code_sha256 of the file the generator left; the
+# record that impl-review builds after this step's commit compares it with the
+# committed file. Three copies hold the rule (core.smoke_run, adapt_record.py,
+# readiness_record.py), and each takes the file's language from its caller: a
+# generated R or Python file can open with the `# anyplot.ai` lines of a Julia
+# header, and only a Julia file may lose them.
+
+_SHA_COPIES = (smoke_run.code_sha256, adapt_record.code_sha256, readiness_record.code_sha256)
+HASH_HEADER = "# anyplot.ai\n# gauge-basic: Basic Gauge Chart\n# Library: x\n"
+SHA_SHAPES = [
+    pytest.param("python", "matplotlib.py", PY_HEADER + PY_CODE, id="python"),
+    pytest.param("python", "matplotlib.py", PY_CODE.lstrip("\n"), id="python-no-header"),
+    pytest.param("python", "matplotlib.py", HASH_HEADER + PY_CODE, id="python-hash-header"),
+    pytest.param("r", "ggplot2.R", R_HEADER + R_CODE, id="r"),
+    pytest.param("r", "ggplot2.R", R_CODE.lstrip("\n"), id="r-no-header"),
+    pytest.param("r", "ggplot2.R", HASH_HEADER + R_CODE, id="r-hash-header"),
+    pytest.param("julia", "makie.jl", JULIA_HEADER + JULIA_CODE, id="julia"),
+    pytest.param("julia", "makie.jl", JULIA_CODE.lstrip("\n"), id="julia-no-header"),
+    pytest.param("julia", "makie.jl", "#=\nnotes\n=#\n" + JULIA_HEADER + JULIA_CODE, id="julia-block-comment-first"),
+    pytest.param("julia", "makie.jl", JULIA_HEADER + "# a comment right below\n" + JULIA_CODE, id="julia-longer-block"),
+    pytest.param("julia", "makie.jl", HASH_HEADER.replace("# anyplot.ai\n", "") + JULIA_CODE, id="julia-no-anchor"),
+    pytest.param("julia", "makie.jl", '"""Notes."""\n' + JULIA_CODE.lstrip("\n"), id="julia-docstring-first"),
+]
+
+
+@pytest.mark.parametrize(("language", "filename", "generated"), SHA_SHAPES)
+def test_the_adapt_code_sha256_survives_the_reset_and_the_header_commit(tmp_path, language, filename, generated):
+    staged = {copy(generated, language) for copy in _SHA_COPIES}
+    assert len(staged) == 1  # the three copies agree
+    committed = regen_gate.reset_header_score(generated)
+    reviewed = _run(tmp_path / "first", language, filename, committed)
+    again = _run(tmp_path / "second", language, filename, reviewed.replace("93/100", "88/100"))
+    assert reviewed != committed
+    for copy in _SHA_COPIES:
+        assert {copy(committed, language), copy(reviewed, language), copy(again, language)} == staged
+
+
+@pytest.mark.parametrize(("language", "filename", "generated"), SHA_SHAPES)
+def test_the_adapt_code_sha256_still_sees_a_change_of_the_code(tmp_path, language, filename, generated):
+    reviewed = _run(tmp_path, language, filename, generated)
+    edited = reviewed.replace("x.plot()", "x.plot(1)").replace("ggsave('plot.png')", "ggsave('p.png')")
+    edited = edited.replace('save("plot.png", fig)', 'save("p.png", fig)')
+    assert edited != reviewed
+    for copy in _SHA_COPIES:
+        assert copy(edited, language) != copy(generated, language)

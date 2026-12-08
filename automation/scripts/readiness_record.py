@@ -12,8 +12,8 @@ keys a decision on it:
 - The record must be the scanner's: its version, this pair, identifiers only.
 - It must be about this code: ``new_sha256`` is the code hash of the
   implementation at the PR head and ``prev_sha256`` that of the file on
-  ``origin/main`` (``code_sha256``: the source without its leading docstring
-  header, the rule of the adapt records). impl-review rewrites that header
+  ``origin/main`` (``code_sha256``: the source without its leading header, the
+  rule of the adapt records). impl-review rewrites that header
   when it stores a review, so a re-review of the same code still finds its
   record, and the validator never reads the header either.
 - The regression is recomputed from the two sides' refusal keys. The record's
@@ -158,15 +158,20 @@ def _side(value: Any) -> tuple[str, frozenset[str], bool] | None:
     return status, frozenset(refusals) if status in REFUSED else frozenset(), spec_refused
 
 
-def code_sha256(text: str) -> str:
-    """The SHA-256 of a source without its leading Python docstring or R ``#'`` header.
+def code_sha256(text: str, language: str | None = None) -> str:
+    """SHA-256 of a source without the header block that impl-review's writer rewrites.
 
-    The rule of ``core.smoke_run.code_sha256`` and ``adapt_record.code_sha256``,
-    reimplemented because this file runs alone (a parity test holds the three
-    together). impl-review rewrites the header when it stores a review; the
-    code below it is what the validator scans.
+    Workflows rewrite ``Quality:`` and ``Updated:`` in the header. For ``language="julia"`` the header is
+    the leading run of ``#`` comment lines, which the writer replaces as a whole (its pattern, also in
+    ``render_hash.py``); every other source keeps the leading Python docstring or R ``#'`` rule. The
+    language comes from the caller, never from the text: a generated R or Python file can open with the
+    same ``# anyplot.ai`` lines as a Julia file and must keep its own rule. ``core.smoke_run``,
+    ``adapt_record.py``, and ``readiness_record.py`` keep byte-for-byte identical copies, pinned by tests.
     """
-    if text.startswith("#'"):
+    if language == "julia":
+        match = re.match(r"(?:#(?:[ \t][^\n]*|)\n)+", text)
+        body = text[match.end() :].lstrip() if match else text.lstrip()
+    elif text.startswith("#'"):
         pos = 0
         while text.startswith("#'", pos):
             newline = text.find("\n", pos)
@@ -184,16 +189,18 @@ def code_sha256(text: str) -> str:
     return hashlib.sha256(body.strip().encode("utf-8")).hexdigest()
 
 
-def file_sha256(data: bytes | None) -> str | None:
+def file_sha256(data: bytes | None, language: str | None = None) -> str | None:
     """``code_sha256`` of a file's bytes, or None for no file and for bytes that are not UTF-8.
 
     Bytes, not text read in text mode: ``git show`` hands out bytes, and a
-    ``\\r\\n`` file must hash the same on both sides.
+    ``\\r\\n`` file must hash the same on both sides. ``language`` goes on to
+    ``code_sha256``: the scan reads Python files today, and a Julia file
+    needs its own header rule.
     """
     if data is None:
         return None
     try:
-        return code_sha256(data.decode("utf-8"))
+        return code_sha256(data.decode("utf-8"), language)
     except UnicodeDecodeError:
         return None
 

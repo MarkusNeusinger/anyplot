@@ -3,8 +3,8 @@
 
 Standard library only. ``impl-review.yml`` "Adaptability check (record-only)"
 runs it from the copy it takes at its own ref (``$RUNNER_TEMP/regen-tools/``),
-once per side of a Python or R pair (the records it writes have the same form
-for both):
+once per side of a Python or R pair (a Julia pair once the workflows run the
+Julia checks; the records it writes have the same form for all three):
 
 - ``new``: the PR head's implementation. Always, for a checked library.
 - ``prev``: the predecessor from ``origin/main``. A regeneration only.
@@ -13,8 +13,8 @@ Each side combines two inputs into one JSON record
 (``docs/concepts/adaptable-code.md``, "The checks"):
 
 - ``static``: what the static checker (``adaptability_check.py check --out`` or
-  R's ``form.py check --out``) wrote, verbatim, plus its exit code. When the
-  checker exits 2 or writes nothing, it is ``{"status": "error", "exit": N}``.
+  R's or Julia's ``form.py check --out``) wrote, verbatim, plus its exit code.
+  When the checker exits 2 or writes nothing, it is ``{"status": "error", "exit": N}``.
 - ``smoke``: the perturbation smoke run impl-generate staged
   (``core.smoke_run run``, ``new-smoke.json`` or ``prev-smoke.json``), trimmed
   to its status, reason and failures. A missing or unreadable file is
@@ -57,9 +57,11 @@ does not follow from them. Everything else is diagnostics for the regen-pair
 artifact and the weekly review.
 
 ``code_sha256`` is byte for byte the function of ``core.smoke_run``: the
-SHA-256 of the source without its leading header (a Python docstring or a
-leading block of R ``#'`` lines), which the workflows rewrite (``Quality:``,
-``Updated:``). A unit test pins the two.
+SHA-256 of the source without its leading header (a Python docstring, a leading
+block of R ``#'`` lines, or for ``--language julia`` the leading run of ``#``
+comment lines), which the workflows rewrite (``Quality:``, ``Updated:``). The
+Julia rule follows the record's language, never the text. A unit test pins the
+three copies.
 
 Every value the notice prints is reduced to a token first: the smoke results
 come from the generation runner, where a model session had a shell.
@@ -112,13 +114,20 @@ MAX_RESULTS = 50
 NONE = "-"
 
 
-def code_sha256(text: str) -> str:
-    """SHA-256 of a source without its leading Python docstring or R ``#'`` header.
+def code_sha256(text: str, language: str | None = None) -> str:
+    """SHA-256 of a source without the header block that impl-review's writer rewrites.
 
-    Workflows rewrite ``Quality:`` and ``Updated:`` in the header; ``core.smoke_run``
-    and ``adapt_record.py`` keep byte-for-byte identical copies, pinned by a test.
+    Workflows rewrite ``Quality:`` and ``Updated:`` in the header. For ``language="julia"`` the header is
+    the leading run of ``#`` comment lines, which the writer replaces as a whole (its pattern, also in
+    ``render_hash.py``); every other source keeps the leading Python docstring or R ``#'`` rule. The
+    language comes from the caller, never from the text: a generated R or Python file can open with the
+    same ``# anyplot.ai`` lines as a Julia file and must keep its own rule. ``core.smoke_run``,
+    ``adapt_record.py``, and ``readiness_record.py`` keep byte-for-byte identical copies, pinned by tests.
     """
-    if text.startswith("#'"):
+    if language == "julia":
+        match = re.match(r"(?:#(?:[ \t][^\n]*|)\n)+", text)
+        body = text[match.end() :].lstrip() if match else text.lstrip()
+    elif text.startswith("#'"):
         pos = 0
         while text.startswith("#'", pos):
             newline = text.find("\n", pos)
@@ -289,7 +298,7 @@ def build_record(
             text = source.read_text(encoding="utf-8")
         except (OSError, UnicodeDecodeError) as exc:
             print(f"::warning::{source} is unreadable: {' '.join(str(exc).split())[:200]}")
-    source_sha = code_sha256(text) if text is not None else None
+    source_sha = code_sha256(text, language) if text is not None else None
     static_rec = static_block(static, static_exit)
     smoke_rec = smoke_block(smoke, source_sha)
     status, why = derive_status(str(static_rec["status"]), smoke_rec["status"], smoke_rec["why"])

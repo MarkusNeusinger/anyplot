@@ -9,6 +9,7 @@ section holds their statuses and their key grammar together.
 
 from __future__ import annotations
 
+import inspect
 import json
 from pathlib import Path
 from typing import Any
@@ -145,7 +146,13 @@ def test_the_reviews_header_commit_never_makes_a_record_stale():
 
 def test_the_hash_is_the_adapt_records_rule():
     """One rule in three files that cannot import each other; the header goes, every other byte counts."""
+    assert (
+        inspect.getsource(code_sha256)
+        == inspect.getsource(smoke_run.code_sha256)
+        == inspect.getsource(adapt_record.code_sha256)
+    )
     r_source = "#' anyplot.ai\n#' Quality: pending | Updated: 2026-12-05\nlibrary(ggplot2)\nx <- 1\n"
+    julia_source = "# anyplot.ai\n# Quality: pending | Updated: 2026-12-07\n# comment\nusing CairoMakie\nx = 1\n"
     samples = [
         NEW.decode(),
         PREV.decode(),
@@ -156,10 +163,28 @@ def test_the_hash_is_the_adapt_records_rule():
         r_source,
         r_source.replace("\n", "\r\n"),
         "#' only a header",
+        julia_source,
+        julia_source.replace("\n", "\r\n"),
+        "# anyplot.ai\n# only a header",
+        "# anyplot.ai",
+        "# anyplot.ai\n#",
+        "# anyplot.ai\r\n#\r",
+        "# anyplot.ai\n#= block =#\nx = 1\n",
+        "# missing anchor\nx = 1\n",
     ]
     for text in samples:
-        assert code_sha256(text) == smoke_run.code_sha256(text) == adapt_record.code_sha256(text)
+        for language in (None, "python", "r", "julia"):
+            assert (
+                code_sha256(text, language)
+                == smoke_run.code_sha256(text, language)
+                == adapt_record.code_sha256(text, language)
+            )
     assert code_sha256(r_source) == code_sha256(r_source.replace("pending", "91/100"))
+    assert code_sha256(julia_source, "julia") == code_sha256(
+        julia_source.replace("pending", "91/100").replace("# comment\n", ""), "julia"
+    )
+    # The Julia rule follows the caller's language, never the text: without it the same lines stay in the hash.
+    assert code_sha256(julia_source) != code_sha256(julia_source, "julia")
     assert code_sha256(NEW.decode()) == code_sha256(NEW.decode().replace("pending", "91/100"))
     assert code_sha256(NEW.decode()) != code_sha256(NEW.decode() + "x = 1\n")
 
@@ -169,6 +194,8 @@ def test_the_file_hash_is_of_bytes():
     assert file_sha256(NEW) == code_sha256(NEW.decode())
     assert file_sha256(NEW.replace(b"\n", b"\r\n")) != file_sha256(NEW)
     assert file_sha256(None) is None and file_sha256(b"\xff\xfe not utf-8") is None
+    julia = b"# anyplot.ai\n# Quality: pending\nusing CairoMakie\n"
+    assert file_sha256(julia, "julia") == code_sha256(julia.decode(), "julia") != file_sha256(julia)
 
 
 @pytest.mark.parametrize(

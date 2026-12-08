@@ -92,9 +92,10 @@ data scenario and the encodings stay unchanged and the line bound holds;
 then the tolerance and the criterion floor apply as to any merge, and the
 merge carries the code ``adapt_form``. The *adapt regression* -- a predecessor that passes
 and a new source that fails -- turns any merge into keep
-(``adapt_regression``). The gate reads Python and R records (``ADAPT_LANGUAGES``; other languages
-read as ``not_python``) from the files impl-review writes and the render pair
-impl-generate stages (``--adapt-new``, ``--adapt-prev``, ``--adapt-pair``)
+(``adapt_regression``). The gate reads Python, R, and Julia records (``ADAPT_LANGUAGES``; other
+languages read as ``not_python``; impl-review writes Julia records once the workflows run the
+Julia checks, and until then a Julia pair reads ``no_record``) from the files impl-review writes
+and the render pair impl-generate stages (``--adapt-new``, ``--adapt-prev``, ``--adapt-pair``)
 and never renders; without them the route and the regression are off, so
 every older caller decides as before.
 
@@ -987,7 +988,7 @@ ADAPT_SMOKE_STATUSES = ("pass", "fail", "skipped", "missing", "stale")
 # a unit test keeps the two equal).
 ADAPT_SMOKE_NOT_APPLICABLE = ("shape:generated", "shape:network")
 # The languages with a checker; any other reads as ``not_python``, never as a failure.
-ADAPT_LANGUAGES = ("python", "r")
+ADAPT_LANGUAGES = ("python", "r", "julia")
 PAIR_STATUSES = ("identical", "different", "error")
 ADAPT_THEMES = ("light", "dark")
 # The largest share of differing pixels per theme. It equals
@@ -1648,7 +1649,7 @@ def change_request_text(inp: GateInput, result: GateResult) -> str:
 
 # What each reason means, for the PR comment's one-line summary of the route.
 ADAPT_WHY_TEXT = {
-    "not_python": "only Python and R implementations have the adaptability check",
+    "not_python": "only Python, R, and Julia implementations have the adaptability check",
     "no_record": "an adaptability record is missing",
     "record_invalid": "an adaptability record is malformed or names another pair",
     "excluded": "the spec is excluded from the adaptability check",
