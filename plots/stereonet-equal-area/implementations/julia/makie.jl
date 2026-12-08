@@ -6,10 +6,9 @@
 using CairoMakie
 using Colors
 using ColorSchemes
+using DataFrames
 using Random
 using Statistics
-
-Random.seed!(42)
 
 # --- Theme tokens -----------------------------------------------------------
 const THEME       = get(ENV, "ANYPLOT_THEME", "light")
@@ -17,22 +16,28 @@ const PAGE_BG     = THEME == "light" ? colorant"#FAF8F1" : colorant"#1A1A17"
 const ELEVATED_BG = THEME == "light" ? colorant"#FFFDF6" : colorant"#242420"
 const INK         = THEME == "light" ? colorant"#1A1A17" : colorant"#F0EFE8"
 const INK_SOFT    = THEME == "light" ? colorant"#4A4A44" : colorant"#B8B7B0"
-const IMPRINT     = [
-    colorant"#009E73",  # 1 — bedding (anyplot brand green)
-    colorant"#C475FD",  # 2 — joint set 1 (lavender)
-    colorant"#4467A3",  # 3 — joint set 2 (blue)
+
+# Imprint palette: all eight positions, one per feature type in order
+const IMPRINT_PALETTE = [
+    colorant"#009E73", colorant"#C475FD", colorant"#4467A3", colorant"#BD8233",
+    colorant"#AE3030", colorant"#2ABCCD", colorant"#954477", colorant"#99B314",
 ]
+
 # Kamb density contours render as a single neutral ink-derived layer (varying
 # alpha by level) so the density encoding reads as distinct from the colored
-# feature poles rather than competing with the green/blue categorical hues.
+# feature poles rather than competing with the categorical hues.
 const DENSITY_CMAP = cgrad([
     RGBAf(INK_SOFT.r, INK_SOFT.g, INK_SOFT.b, 0.28f0),
     RGBAf(INK_SOFT.r, INK_SOFT.g, INK_SOFT.b, 0.92f0),
 ])
 
-# --- Equal-area projection (Schmidt net, lower hemisphere) ------------------
-# A downward unit vector (E, N, D) with D >= 0 maps onto the unit disk via the
-# Lambert azimuthal equal-area projection: plot_x = E / sqrt(1+D), etc.
+# Constants
+const DENSITY_LEVELS = [0.15, 0.30, 0.50, 0.70, 0.90]   # contour levels of the normalised density
+const KAMB_CONCENTRATION = 45.0                         # counting-cone concentration
+
+# Equal-area projection (Schmidt net, lower hemisphere): a downward unit vector
+# (E, N, D) with D >= 0 maps onto the unit disk via the Lambert azimuthal
+# equal-area projection: plot_x = E / sqrt(1+D), etc.
 proj_x(E, N, D) = E / sqrt(1 + D)
 proj_y(E, N, D) = N / sqrt(1 + D)
 
@@ -55,41 +60,55 @@ function great_circle(dip_dir, dip)
     return xs, ys
 end
 
-# --- Data: field measurements from a geological mapping campaign ------------
-# Three structural fabric elements, each clustered around a mean orientation.
-set_names = ["Bedding", "Joint set 1", "Joint set 2"]
-mean_dd   = [110.0, 262.0, 18.0]    # mean dip direction (deg)
-mean_dip  = [34.0, 80.0, 61.0]      # mean dip (deg)
-n_obs     = [18, 15, 16]
-dd_spread = [10.0, 9.0, 8.0]
-dip_spread = [5.0, 4.0, 5.0]
+# Columns: set these to your table's column names
+const STRIKE        = "Strike (°)"             # role: strike
+const DIP           = "Dip (°)"                # role: dip
+const DIP_DIRECTION = "Dip direction (°)"      # role: dip_direction
+const FEATURE_TYPE  = "Feature type"           # role: feature_type
 
-dip_dirs = [Float64[] for _ in set_names]
-dips     = [Float64[] for _ in set_names]
-for s in 1:length(set_names)
+# Data: replace this block with your own table, for example df = CSV.read("measurements.csv", DataFrame)
+# Field measurements from a geological mapping campaign: three structural
+# fabric elements, each clustered around a mean orientation.
+Random.seed!(42)
+feature_names = ["Bedding", "Joint set 1", "Joint set 2"]
+mean_dd       = [110.0, 262.0, 18.0]    # mean dip direction (deg)
+mean_dip      = [34.0, 80.0, 61.0]      # mean dip (deg)
+n_obs         = [18, 15, 16]
+dd_spread     = [10.0, 9.0, 8.0]
+dip_spread    = [5.0, 4.0, 5.0]
+
+feature = String[]
+dip_dir = Float64[]
+dip_val = Float64[]
+for s in eachindex(feature_names)
     for _ in 1:n_obs[s]
-        push!(dip_dirs[s], mod(mean_dd[s] + dd_spread[s] * randn(), 360.0))
-        push!(dips[s], clamp(mean_dip[s] + dip_spread[s] * randn(), 2.0, 88.0))
+        push!(feature, feature_names[s])
+        push!(dip_dir, mod(mean_dd[s] + dd_spread[s] * randn(), 360.0))
+        push!(dip_val, clamp(mean_dip[s] + dip_spread[s] * randn(), 2.0, 88.0))
     end
 end
+df = DataFrame(
+    STRIKE => mod.(dip_dir .- 90.0, 360.0),
+    DIP => dip_val,
+    DIP_DIRECTION => dip_dir,
+    FEATURE_TYPE => feature,
+)
+
+# Plot: reads only df and the constants above
+rows      = dropmissing(df, [DIP, DIP_DIRECTION, FEATURE_TYPE])   # a row without an orientation has no plane to draw
+set_names = unique(rows[!, FEATURE_TYPE])
+set_rows  = [findall(==(name), rows[!, FEATURE_TYPE]) for name in set_names]
+set_color = [IMPRINT_PALETTE[mod1(s, length(IMPRINT_PALETTE))] for s in eachindex(set_names)]
 
 # Poles to planes (normals): plunge = 90 - dip, trend = dip_dir + 180
-pole_xy  = [Tuple{Float64,Float64}[] for _ in set_names]
-pole_vec = NTuple{3,Float64}[]      # flat list of all pole vectors for density
-for s in 1:length(set_names)
-    for k in 1:n_obs[s]
-        v = line_vec(dip_dirs[s][k] + 180.0, 90.0 - dips[s][k])
-        push!(pole_xy[s], (proj_x(v...), proj_y(v...)))
-        push!(pole_vec, v)
-    end
-end
+pole_vec = [line_vec(rows[k, DIP_DIRECTION] + 180.0, 90.0 - rows[k, DIP]) for k in 1:nrow(rows)]
+pole_xy  = [(proj_x(v...), proj_y(v...)) for v in pole_vec]
 
-# --- Kamb-style density field over the projection disk ----------------------
-# Each grid node is back-projected to a downward unit vector; density is the
-# sum of a smoothing kernel over all poles (counts preferred orientations).
+# Kamb-style density field over the projection disk: each grid node is
+# back-projected to a downward unit vector; density is the sum of a smoothing
+# kernel over all poles (counts preferred orientations).
 ng   = 200
 grid = LinRange(-1.0, 1.0, ng)
-ksm  = 45.0                          # counting-cone concentration
 density = fill(NaN, ng, ng)
 for i in 1:ng, j in 1:ng
     gx, gy = grid[i], grid[j]
@@ -100,15 +119,13 @@ for i in 1:ng, j in 1:ng
     gE, gN, gD = gx * f, gy * f, D
     acc = 0.0
     for (pE, pN, pD) in pole_vec
-        acc += exp(ksm * (gE * pE + gN * pN + gD * pD - 1.0))
+        acc += exp(KAMB_CONCENTRATION * (gE * pE + gN * pN + gD * pD - 1.0))
     end
     density[i, j] = acc
 end
-dmax    = maximum(filter(!isnan, density))
-density ./= dmax
-levels  = [0.15, 0.30, 0.50, 0.70, 0.90]
+density ./= maximum(filter(!isnan, density))
 
-# --- Figure (square — the stereonet has no preferred horizontal axis) -------
+# Figure (square — the stereonet has no preferred horizontal axis)
 fig = Figure(size = (1200, 1200), fontsize = 14, backgroundcolor = PAGE_BG)
 
 ax = Axis(
@@ -153,20 +170,18 @@ end
 
 # Kamb density contours — highlight preferred pole orientations
 contour!(ax, grid, grid, density;
-    levels = levels, colormap = DENSITY_CMAP, linewidth = 2.2)
+    levels = DENSITY_LEVELS, colormap = DENSITY_CMAP, linewidth = 2.2)
 
-# Mean great circle per fabric element (representative plane)
-for s in 1:length(set_names)
-    xs, ys = great_circle(mean(dip_dirs[s]), mean(dips[s]))
-    lines!(ax, xs, ys; color = IMPRINT[s], linewidth = 3.4)
+# Mean great circle per feature type (representative plane)
+for (s, idx) in enumerate(set_rows)
+    xs, ys = great_circle(mean(rows[idx, DIP_DIRECTION]), mean(rows[idx, DIP]))
+    lines!(ax, xs, ys; color = set_color[s], linewidth = 3.4)
 end
 
-# Poles to planes, colored by fabric element (one labeled scatter per set)
-for s in 1:length(set_names)
-    px = [p[1] for p in pole_xy[s]]
-    py = [p[2] for p in pole_xy[s]]
-    scatter!(ax, px, py;
-        color = IMPRINT[s], markersize = 15, strokecolor = PAGE_BG,
+# Poles to planes, colored by feature type (one labeled scatter per type)
+for (s, idx) in enumerate(set_rows)
+    scatter!(ax, [pole_xy[k][1] for k in idx], [pole_xy[k][2] for k in idx];
+        color = set_color[s], markersize = 15, strokecolor = PAGE_BG,
         strokewidth = 1.4, label = set_names[s])
 end
 
@@ -212,5 +227,5 @@ axislegend(ax, "Lower-hemisphere equal area";
     rowgap          = 2,
 )
 
-# --- Save -------------------------------------------------------------------
+# Save
 save("plot-$(THEME).png", fig; px_per_unit = 2)
