@@ -951,7 +951,15 @@ class TestRecordsSkipsAndSelfcheckWithoutJulia:
 
         empty_proj = tmp_path / "empty_proj"
         empty_proj.mkdir()
-        no_proj = pair(tmp_path / "makie.jl", tmp_path / "prev.jl", tmp_path / "out3", themes=LIGHT, project=empty_proj)
+        # An existing executable stands in for Julia, so the project check is reached on a machine without Julia too.
+        no_proj = pair(
+            tmp_path / "makie.jl",
+            tmp_path / "prev.jl",
+            tmp_path / "out3",
+            themes=LIGHT,
+            julia=sys.executable,
+            project=empty_proj,
+        )
         assert (no_proj["status"], pair_exit_code(no_proj)) == ("error", 2)
         assert "no Project.toml" in str(no_proj["new"])
 
