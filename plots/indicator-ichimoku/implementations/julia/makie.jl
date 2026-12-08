@@ -81,9 +81,9 @@ xs       = Float64.(coalesce.(df[!, PERIOD], NaN))
 cloud_x  = xs .+ SHIFT                       # spans are drawn 26 periods ahead
 span_a   = Float64.(coalesce.(df[!, SPAN_A], NaN))
 span_b   = Float64.(coalesce.(df[!, SPAN_B], NaN))
-opens    = df[!, OPEN]
-closes   = df[!, CLOSE]
-trans_x  = xs[argmax(closes)]                # price peak: trend turns from up to down
+opens    = Float64.(coalesce.(df[!, OPEN], NaN))
+closes   = Float64.(coalesce.(df[!, CLOSE], NaN))
+trans_x  = xs[argmax(replace(closes, NaN => -Inf))]               # price peak: trend turns from up to down
 
 title_str = "indicator-ichimoku · julia · makie · anyplot.ai"
 title_sz  = Int(round(20 * min(1.0, 67 / length(title_str))))
@@ -172,6 +172,8 @@ legend_elems = [
     LineElement(color = IMPRINT_PALETTE[2], linewidth = 2.5),
     LineElement(color = IMPRINT_PALETTE[3], linewidth = 2.5),
     LineElement(color = IMPRINT_PALETTE[4], linewidth = 2.5, linestyle = :dot),
+    LineElement(color = IMPRINT_PALETTE[1], linewidth = 2.5, linestyle = :dash),
+    LineElement(color = IMPRINT_PALETTE[5], linewidth = 2.5, linestyle = :dash),
     PolyElement(color = (IMPRINT_PALETTE[1], 0.45)),
     PolyElement(color = (IMPRINT_PALETTE[5], 0.45)),
 ]
@@ -179,6 +181,8 @@ legend_labels = [
     "$TENKAN ($TENKAN_LEN)",
     "$KIJUN ($KIJUN_LEN)",
     "$CHIKOU (−$SHIFT)",
+    "$SPAN_A (+$SHIFT)",
+    "$SPAN_B (+$SHIFT)",
     "Kumo Bullish",
     "Kumo Bearish",
 ]

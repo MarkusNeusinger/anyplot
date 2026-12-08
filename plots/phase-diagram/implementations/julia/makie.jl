@@ -1,14 +1,12 @@
 # anyplot.ai
 # phase-diagram: Phase Diagram (State Space Plot)
-# Library: makie 0.21.9 | Julia 1.11.9
-# Quality: 91/100 | Created: 2026-09-05
+# Library: makie 0.24.16 | Julia 1.13.4
+# Quality: 86/100 | Updated: 2026-12-08
 
 using CairoMakie
 using Colors
-using ColorSchemes
+using DataFrames
 using Random
-
-Random.seed!(42)
 
 # --- Theme tokens ------------------------------------------------------------
 const THEME       = get(ENV, "ANYPLOT_THEME", "light")
@@ -17,11 +15,19 @@ const ELEVATED_BG = THEME == "light" ? colorant"#FFFDF6" : colorant"#242420"
 const INK         = THEME == "light" ? colorant"#1A1A17" : colorant"#F0EFE8"
 const INK_SOFT    = THEME == "light" ? colorant"#4A4A44" : colorant"#B8B7B0"
 
-# Continuous data (elapsed time) — sequential Imprint cmap, single polarity
-const ANYPLOT_SEQ = cgrad([colorant"#009E73", colorant"#4467A3"])
+# Continuous data (elapsed time on a line): Imprint sequential ramp, marks stops
+const ANYPLOT_SEQ_MARKS = THEME == "light" ?
+    cgrad([colorant"#009E73", colorant"#024582", colorant"#351E45"], [0.0, 0.687, 1.0]) :
+    cgrad([colorant"#6F7E20", colorant"#009E73", colorant"#CDD9FF"], [0.0, 0.21, 1.0])
 
-# --- Data: damped pendulum trajectory (RK4 integration) ----------------------
-# theta'' + damping * theta' + (gravity / arm_length) * sin(theta) = 0
+# Columns: set these to your table's column names
+const THETA = "Angular Displacement θ (rad)"        # role: x
+const OMEGA = "Angular Velocity dθ/dt (rad/s)"      # role: dx_dt
+const TIME  = "Time (s)"                            # role: t
+
+# Data: replace this block with your own table, for example df = CSV.read("trajectory.csv", DataFrame)
+Random.seed!(42)
+# Damped pendulum, RK4: theta'' + damping * theta' + (gravity / arm_length) * sin(theta) = 0
 gravity = 9.81
 arm_length = 1.0
 damping = 0.4
@@ -58,7 +64,9 @@ for i in 1:n_steps
     elapsed[i + 1] = elapsed[i] + dt
 end
 
-# --- Plot ---------------------------------------------------------------------
+df = DataFrame(THETA => theta, OMEGA => omega, TIME => elapsed)
+
+# Plot: reads only df and the constants above
 title_text = "Damped Pendulum · phase-diagram · julia · makie · anyplot.ai"
 
 fig = Figure(
@@ -72,8 +80,8 @@ ax = Axis(
     title             = title_text,
     titlesize         = 20,
     titlecolor        = INK,
-    xlabel            = "Angular Displacement θ (rad)",
-    ylabel            = "Angular Velocity dθ/dt (rad/s)",
+    xlabel            = THETA,
+    ylabel            = OMEGA,
     xlabelsize        = 14,
     ylabelsize        = 14,
     xlabelcolor       = INK,
@@ -95,7 +103,13 @@ ax = Axis(
     yminorgridvisible = false,
 )
 
-lines!(ax, theta, omega; color = elapsed, colormap = ANYPLOT_SEQ, linewidth = 3.5)
+time_values = collect(skipmissing(df[!, TIME]))
+time_range = (minimum(time_values), maximum(time_values))
+
+lines!(
+    ax, coalesce.(df[!, THETA], NaN), coalesce.(df[!, OMEGA], NaN);
+    color = coalesce.(df[!, TIME], NaN), colormap = ANYPLOT_SEQ_MARKS, colorrange = time_range, linewidth = 3.5,
+)
 
 scatter!(
     ax, [0.0], [0.0];
@@ -105,9 +119,9 @@ scatter!(
 
 Colorbar(
     fig[1, 2];
-    colormap       = ANYPLOT_SEQ,
-    limits         = (elapsed[1], elapsed[end]),
-    label          = "Time (s)",
+    colormap       = ANYPLOT_SEQ_MARKS,
+    limits         = time_range,
+    label          = TIME,
     labelcolor     = INK,
     labelsize      = 14,
     ticklabelsize  = 12,
