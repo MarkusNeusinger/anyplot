@@ -1,7 +1,7 @@
 # anyplot.ai
 # candlestick-volume: Stock Candlestick Chart with Volume
 # Library: makie 0.24.16 | Julia 1.13.4
-# Quality: 85/100 | Updated: 2026-12-08
+# Quality: 86/100 | Updated: 2026-12-08
 
 using CairoMakie
 using Colors
@@ -114,6 +114,7 @@ ax_price = Axis(
     ygridcolor          = grid_rgba,
     xminorgridvisible   = false,
     yminorgridvisible   = false,
+    xticks              = (x[tick_idx], Dates.format.(df[tick_idx, DATE], "u dd")),
 )
 
 ax_volume = Axis(
