@@ -1,7 +1,7 @@
 # anyplot.ai
 # heatmap-loss-triangle: Actuarial Loss Development Triangle
 # Library: makie 0.24.16 | Julia 1.13.4
-# Quality: 81/100 | Updated: 2026-12-08
+# Quality: 83/100 | Updated: 2026-12-08
 
 using CairoMakie
 using Colors
@@ -19,7 +19,7 @@ const INK_SOFT    = THEME == "light" ? colorant"#4A4A44" : colorant"#B8B7B0"
 const IMPRINT_SEQ = THEME == "light" ?
     cgrad([colorant"#66E2B2", colorant"#009E73", colorant"#024582", colorant"#351E45"], [0.0, 0.369, 0.803, 1.0]) :
     cgrad([colorant"#404C02", colorant"#009E73", colorant"#CDD9FF"], [0.0, 0.487, 1.0])
-const IMPRINT_DIV = cgrad([colorant"#AE3030", PAGE_BG, colorant"#4467A3"])
+const PROJECTED_SHARE = 0.55  # weight of the ramp color in a projected cell; the rest is the page
 
 # Columns: set these to your table's column names
 const ACCIDENT_YEAR = "Accident year"                     # role: accident_year
@@ -58,12 +58,9 @@ for k in eachindex(values)
     grid[rows[k], cols[k]] = values[k]
     is_proj[rows[k], cols[k]] = proj[k]
 end
-observed = filter(!isnan, values[.!proj])
-projected = filter(!isnan, values[proj])
-lo_obs, hi_obs = isempty(observed) ? (0.0, 1.0) : extrema(observed)
-lo_prj, hi_prj = isempty(projected) ? (0.0, 1.0) : extrema(projected)
-span_obs = hi_obs > lo_obs ? hi_obs - lo_obs : 1.0
-span_prj = hi_prj > lo_prj ? hi_prj - lo_prj : 1.0
+finite = filter(!isnan, values)
+lo, hi = isempty(finite) ? (0.0, 1.0) : extrema(finite)
+span = hi > lo ? hi - lo : 1.0
 
 # Weighted age-to-age factors: sum of column j+1 over sum of column j, observed pairs only
 factors = Float64[]
@@ -113,19 +110,20 @@ ax = Axis(
     yreversed         = true,
 )
 
-# One rectangle per cell: observed cells on the sequential ramp, projected cells on the red half of the diverging ramp
+# One rectangle per cell: one sequential scale for every amount; projected cells are the same
+# color tinted toward the page and outlined, so intensity always rises with the amount
 half = 0.46
 for k in eachindex(values)
     v = values[k]
     isnan(v) && continue
-    t = proj[k] ? (v - lo_prj) / span_prj : (v - lo_obs) / span_obs
-    fill_color = proj[k] ? IMPRINT_DIV[t * 0.45] : IMPRINT_SEQ[t]
+    ramp_color = RGB(IMPRINT_SEQ[(v - lo) / span])
+    fill_color = proj[k] ? weighted_color_mean(PROJECTED_SHARE, ramp_color, PAGE_BG) : ramp_color
     poly!(ax,
         Point2f[(cols[k] - half, rows[k] - half), (cols[k] + half, rows[k] - half),
                 (cols[k] + half, rows[k] + half), (cols[k] - half, rows[k] + half)];
         color       = fill_color,
-        strokecolor = PAGE_BG,
-        strokewidth = 1.5,
+        strokecolor = proj[k] ? INK_SOFT : PAGE_BG,
+        strokewidth = proj[k] ? 1.2 : 1.5,
     )
     lum = 0.299 * red(fill_color) + 0.587 * green(fill_color) + 0.114 * blue(fill_color)
     amount = round(Int, v)
@@ -181,7 +179,7 @@ text!(ax_f, collect(1:length(factors)) .+ 0.5, fill(0.5, length(factors));
 
 Legend(fig[4, 1],
     [PolyElement(color = IMPRINT_SEQ[0.5], strokecolor = :transparent),
-     PolyElement(color = IMPRINT_DIV[0.2], strokecolor = :transparent),
+     PolyElement(color = weighted_color_mean(PROJECTED_SHARE, RGB(IMPRINT_SEQ[0.5]), PAGE_BG), strokecolor = INK_SOFT, strokewidth = 1.2),
      LineElement(color = INK, linewidth = 3)],
     ["Actual (observed)", "Projected (IBNR estimate)", "Latest evaluation diagonal"];
     orientation     = :horizontal,
