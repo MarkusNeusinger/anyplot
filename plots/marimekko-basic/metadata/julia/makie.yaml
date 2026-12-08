@@ -2,9 +2,9 @@ library: makie
 language: julia
 specification_id: marimekko-basic
 created: '2026-07-24T14:44:49Z'
-updated: '2026-12-08T21:16:23Z'
+updated: '2026-12-08T21:26:42Z'
 generated_by: claude-sonnet
-workflow_run: 48160489735
+workflow_run: 48163496231
 issue: 1002
 language_version: 1.13.4
 library_version: 0.24.16
@@ -12,45 +12,35 @@ preview_url_light: https://storage.googleapis.com/anyplot-images/plots/marimekko
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/marimekko-basic/julia/makie/plot-dark.png
 preview_html_light: null
 preview_html_dark: null
-quality_score: 83
+quality_score: 84
 review:
   strengths:
-  - 'Correct marimekko construction: poly! Rect2f segments with bar widths proportional
-    to the channel totals ($450K … $50K) and segment heights equal to each objective''s
-    share, all bars at full 100% height'
-  - Per-fill text contrast chosen by palette position (white on green and blue, dark
-    ink on lavender), so every in-segment value label reads cleanly in both themes
-  - Page-colored 3 px segment strokes and a narrow inter-bar gap separate segments
-    and bars without adding ink, and the y-limit leaves headroom for the column-total
-    row
+  - 'Correct marimekko construction with poly! Rect2f segments: bar widths proportional
+    to channel totals ($450K … $50K), segment heights equal each objective''s share,
+    every bar at full 100% height'
+  - Cross-tab built in one DataFrames call, unstack(df, OBJECTIVE, CHANNEL, SPEND;
+    combine = sum ∘ skipmissing), with categories and stack order taken from the data
+  - Page-coloured 3 px segment strokes and a narrow inter-bar gap separate segments
+    and bars without extra ink; y headroom leaves room for the column-total row
   - 'Imprint palette in canonical order (Brand Awareness #009E73 first), identical
-    data colors in both renders, theme-correct chrome with no dark-on-dark text'
-  - Descriptive axis titles that explain the encoding ('Channel (bar width ∝ total
-    ad spend)', 'Share of Channel Spend') and custom tuple ticks centring each channel
-    name under its variable-width bar
-  - Linear, deterministic script that reads only a tidy DataFrame and column-name
-    constants, saved with the current Figure(size=…) API as plot-$(THEME).png
+    data colours in both renders, theme-correct chrome with no dark-on-dark text'
+  - Descriptive axis titles explaining the encoding and tuple ticks centring each
+    channel name under its variable-width bar
   weaknesses:
-  - 'CQ-04 (code): lines 44–47 build the objective × channel matrix with a hand-written
-    comprehension over boolean masks (coalesce, skipmissing, sum per cell) → DataFrames''
-    `unstack(df, OBJECTIVE, CHANNEL, SPEND; combine = sum)` followed by `Matrix` computes
-    the same table in one call. Likely cause: the matrix comprehension at lines 44–47.'
-  - 'Suggestion: the 4%-of-grand-total label threshold leaves the Display Performance
-    ($50K) and Search Brand Awareness ($40K) segments unlabeled although both have
+  - 'Suggestion: the 4%-of-grand-total label threshold leaves Display Performance
+    ($50K) and Search Brand Awareness ($40K) unlabeled although both segments have
     room for text; a threshold on the segment''s drawn area would label them.'
-  - 'Suggestion: the mandated title fills only about a third of the width; a slightly
-    larger title would balance the legend block.'
   image_description: |-
     Light render (plot-light.png):
-      Background: Warm off-white (#FAF8F1), not pure white.
-      Chrome: Bold dark title "marimekko-basic · julia · makie · anyplot.ai" centred at top (~37% of width), fully visible. Rotated y-axis title "Share of Channel Spend" and x-axis title "Channel (bar width ∝ total ad spend)" in dark ink; y ticks 0%–100% and channel names Social/Search/Video/Display/Audio centred under each bar in soft ink; subtle horizontal grid at 25% steps; only left and bottom spines. Unframed legend "Objective" right of the plot with three swatches. Column totals $450K/$360K/$310K/$140K/$50K above each bar.
-      Data: Five full-height bars with widths proportional to channel totals and page-colored gaps; segments bottom-to-top Brand Awareness #009E73, Performance #C475FD, Retention #4467A3. In-segment labels $150K/$220K/$80K, $260K/$60K, $190K/$90K, $70K — white on green/blue, dark on lavender. Small segments (Search Brand Awareness, Video/Display Retention, Display Performance, whole Audio bar) are unlabeled.
+      Background: Warm off-white #FAF8F1, not pure white.
+      Chrome: Bold dark title "marimekko-basic · julia · makie · anyplot.ai" centred at top (~37% of width). Dark-ink axis titles "Share of Channel Spend" (rotated) and "Channel (bar width ∝ total ad spend)"; soft-ink y ticks 0%-100% at 25% steps and channel names Social/Search/Video/Display/Audio centred under each variable-width bar; subtle horizontal grid; left and bottom spines only. Unframed legend "Objective" right of the plot with three swatches. Column totals $450K/$360K/$310K/$140K/$50K in soft ink above each bar.
+      Data: Five full-height bars, widths proportional to channel totals, separated by page-coloured gaps and 3 px strokes; segments bottom to top Brand Awareness #009E73, Performance #C475FD, Retention #4467A3. Value labels $150K/$220K/$80K, $260K/$60K, $190K/$90K, $70K: white on green and blue, dark ink on lavender. Small segments (Search Brand Awareness, Video and Display Retention, Display Performance, all of Audio) unlabeled.
       Legibility verdict: PASS
 
     Dark render (plot-dark.png):
-      Background: Warm near-black (#1A1A17), not pure black.
-      Chrome: Title, axis titles and legend text flip to light ink, tick labels and column totals to soft light gray; all readable, no dark-on-dark text. Grid lines subtle but visible; segment strokes and bar gaps take the dark page color.
-      Data: Segment colors identical to the light render (green, lavender, blue in the same order); in-segment labels keep their per-fill contrast colors and remain legible.
+      Background: Warm near-black #1A1A17, not pure black.
+      Chrome: Title, axis titles and legend text in light ink; tick labels and column totals in soft light grey; all readable, no dark-on-dark text. Grid subtle but visible; segment strokes and bar gaps take the dark page colour.
+      Data: Segment colours identical to the light render (green, lavender, blue in the same order); in-segment labels keep their per-fill contrast colours and stay legible.
       Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
@@ -62,68 +52,69 @@ review:
         score: 8
         max: 8
         passed: true
-        comment: All font sizes set explicitly (title 29, axis titles 14, ticks 12–13,
-          labels 13–15); every element readable in both themes; title proportion within
-          the mandated-title allowance
+        comment: All font sizes set explicitly (title 29, axis titles 14, ticks 12-13,
+          segment labels 15, totals 13); every text element readable in both themes;
+          mandated title at ~37% of width
       - id: VQ-02
         name: No Overlap
         score: 6
         max: 6
         passed: true
-        comment: No text collisions; value labels sit inside their segments, totals
-          clear above the bars
+        comment: 'No collisions: value labels centred inside their segments, column
+          totals clear above the bars, legend beside the plot'
       - id: VQ-03
         name: Element Visibility
         score: 6
         max: 6
         passed: true
-        comment: Segments, separators and legend swatches clearly visible in both
-          themes; legend swatches match the fills
+        comment: Segments, page-coloured separators and legend swatches clearly visible
+          in both themes; swatches match the fills
       - id: VQ-04
         name: Color Accessibility
         score: 2
         max: 2
         passed: true
-        comment: Imprint green/lavender/blue are CVD-distinguishable; per-fill label
-          contrast is adequate
+        comment: Imprint green/lavender/blue distinguishable under CVD; white text
+          on green/blue, dark ink on lavender keeps label contrast
       - id: VQ-05
         name: Layout & Canvas
         score: 4
         max: 4
         passed: true
-        comment: Plot area fills the canvas with the legend beside it; nothing overflows
-          or is clipped
+        comment: Plot area fills the landscape canvas with the legend to its right;
+          nothing overflows or is clipped
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
         max: 2
         passed: true
-        comment: Descriptive axis titles explaining both encodings
+        comment: Descriptive axis titles explaining both encodings ('Channel (bar
+          width ∝ total ad spend)', 'Share of Channel Spend')
       - id: VQ-07
         name: Palette Compliance
         score: 2
         max: 2
         passed: true
-        comment: 'First series #009E73, canonical Imprint order, #FAF8F1/#1A1A17 backgrounds,
-          identical data colors across themes'
+        comment: 'First series #009E73, canonical Imprint order, #FAF8F1 / #1A1A17
+          backgrounds, identical data colours in both renders'
     design_excellence:
       score: 10
       max: 20
       items:
       - id: DE-01
         name: Aesthetic Sophistication
-        score: 5
+        score: 4
         max: 8
-        passed: true
-        comment: 'One step above baseline: label text color chosen per fill for contrast
-          on each Imprint color'
+        passed: false
+        comment: 'Style-guide baseline: Imprint palette, theme tokens, explicit font
+          sizes; per-fill label colour is what VQ-01 requires, nothing beyond'
       - id: DE-02
         name: Visual Refinement
-        score: 3
+        score: 4
         max: 6
-        passed: true
-        comment: 'Above baseline: page-colored segment strokes and a tuned inter-bar
-          gap, x tick marks hidden under centred category names, y headroom reserved
+        passed: false
+        comment: 'Above baseline: page-coloured 3 px segment strokes with a tuned
+          inter-bar gap, x tick marks hidden under the centred names, y headroom reserved
           for the totals row'
       - id: DE-03
         name: Data Storytelling
@@ -141,23 +132,23 @@ review:
         score: 5
         max: 5
         passed: true
-        comment: Correct marimekko chart; two categorical dimensions only, no highlight,
-          reference line or third variable
+        comment: Correct marimekko; two categorical dimensions only, no reference
+          line, highlight or third variable
       - id: SC-02
         name: Required Features
         score: 4
         max: 4
         passed: true
-        comment: C1 widths ∝ totals, C2 full-height share segments, C3 consistent
-          colors with legend, C4 centred category names, C5 value labels on larger
-          segments — all present
+        comment: 'C1 widths ∝ totals, C2 full-height share segments, C3 consistent
+          colours + legend, C4 names centred under bars, C5 value labels on larger
+          segments: all present'
       - id: SC-03
         name: Data Mapping
         score: 3
         max: 3
         passed: true
-        comment: Widths and heights match the data (e.g. Search Performance 260/360
-          = 72%); y axis 0–100% with readable ticks
+        comment: Widths and heights match the data (Search Performance 260/360 = 72%);
+          0-100% axis with 25% ticks
       - id: SC-04
         name: Title & Legend
         score: 3
@@ -173,23 +164,24 @@ review:
         score: 6
         max: 6
         passed: true
-        comment: Shows widely different bar widths, varying segment mixes and boundaries
-          at different heights per bar
+        comment: Very different bar widths ($450K to $50K), varying mixes and boundary
+          heights per bar
       - id: DQ-02
         name: Realistic Context
         score: 5
         max: 5
         passed: true
-        comment: Neutral, plausible digital ad-spend by channel and objective
+        comment: Neutral, plausible ad spend by channel and campaign objective
       - id: DQ-03
         name: Appropriate Scale
         score: 4
         max: 4
         passed: true
-        comment: 'Checked: column totals 450/360/310/140/50 = row sums of the data,
-          shares consistent; values plausible in $K'
+        comment: 'Checked: column totals 450/360/310/140/50 equal the data sums; shares
+          (e.g. Video Brand Awareness 190/310 = 61%) match the render; values plausible
+          in $K'
     code_quality:
-      score: 9
+      score: 10
       max: 10
       items:
       - id: CQ-01
@@ -197,7 +189,7 @@ review:
         score: 3
         max: 3
         passed: true
-        comment: Reads top to bottom, Imports → Data → Plot → Save; no functions
+        comment: Imports → Data → Plot → Save top to bottom; no functions
       - id: CQ-02
         name: Reproducibility
         score: 2
@@ -209,21 +201,22 @@ review:
         score: 2
         max: 2
         passed: true
-        comment: CairoMakie, Colors (colorant) and DataFrames all used
+        comment: CairoMakie, Colors (colorant) and DataFrames (DataFrame, unstack)
+          all used
       - id: CQ-04
         name: Code Elegance
-        score: 1
+        score: 2
         max: 2
         passed: true
-        comment: Lines 44–47 hand-build the cross-tab that DataFrames' unstack computes
-          (defect line)
+        comment: Cross-tab built with DataFrames' unstack(...; combine = sum ∘ skipmissing)
+          in one call; no hand-rolled algorithm
       - id: CQ-05
         name: Output & API
         score: 1
         max: 1
         passed: true
-        comment: save("plot-$(THEME).png", fig; px_per_unit = 2), current Figure(size=…)
-          API
+        comment: save("plot-$(THEME).png", fig; px_per_unit = 2) with the current
+          Figure(size=…) API
     library_mastery:
       score: 4
       max: 10
@@ -232,9 +225,9 @@ review:
         name: Idiomatic Usage
         score: 3
         max: 5
-        passed: true
-        comment: 'Default: poly!/Rect2f, text! and Legend with PolyElement on an Axis
-          — sound Makie usage, nothing beyond'
+        passed: false
+        comment: 'Default: poly!/Rect2f, text!, Axis tuple ticks and Legend with PolyElement;
+          sound Makie usage, nothing beyond'
       - id: LM-02
         name: Distinctive Features
         score: 1
@@ -244,23 +237,22 @@ review:
   verdict: APPROVED
   model: claude-opus-5-5
   criteria_version: qc-933b623afc.aqr-60cf7fd770.sg-461c4c05fa.lib-f40e3d5f80
-  rendered_at: '2026-12-08T21:12:49Z'
+  rendered_at: '2026-12-08T21:23:35Z'
 impl_tags:
   dependencies: []
   techniques:
+  - manual-ticks
   - annotations
   - custom-legend
-  - manual-ticks
   - patches
   patterns:
-  - data-generation
+  - long-to-wide
   - iteration-over-groups
-  - matrix-construction
   - explicit-figure
   dataprep:
   - normalization
-  - long-to-wide
-  - groupby-aggregation
+  - cumulative-sum
   styling:
+  - edge-highlighting
+  - grid-styling
   - publication-ready
-  - minimal-chrome
