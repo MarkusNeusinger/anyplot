@@ -69,7 +69,7 @@ chart.setOption({
         name: "Time (s)",
         nameLocation: "middle",
         nameGap: 46,
-        nameTextStyle: { color: t.inkSoft, fontSize: 18 },
+        nameTextStyle: { color: t.inkSoft, fontSize: 16 },
         axisLabel: {
             color: t.inkSoft,
             fontSize: 14,
@@ -86,7 +86,7 @@ chart.setOption({
         name: "Amplitude",
         nameLocation: "middle",
         nameGap: 52,
-        nameTextStyle: { color: t.inkSoft, fontSize: 18 },
+        nameTextStyle: { color: t.inkSoft, fontSize: 16 },
         axisLabel: {
             color: t.inkSoft,
             fontSize: 14,
@@ -130,7 +130,7 @@ chart.setOption({
                     show: true,
                     position: "insideTop",
                     color: t.inkSoft,
-                    fontSize: 12
+                    fontSize: 14
                 },
                 itemStyle: {
                     color: `rgba(${wR},${wG},${wB},0.07)`,
