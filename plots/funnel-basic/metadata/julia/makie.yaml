@@ -2,9 +2,9 @@ library: makie
 language: julia
 specification_id: funnel-basic
 created: '2026-09-05T02:36:02Z'
-updated: '2026-12-08T22:52:46Z'
+updated: '2026-12-08T23:08:09Z'
 generated_by: claude-sonnet
-workflow_run: 48179515177
+workflow_run: 48181216124
 issue: 789
 language_version: 1.13.4
 library_version: 0.24.16
@@ -12,40 +12,35 @@ preview_url_light: https://storage.googleapis.com/anyplot-images/plots/funnel-ba
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/funnel-basic/julia/makie/plot-dark.png
 preview_html_light: null
 preview_html_dark: null
-quality_score: 83
+quality_score: 84
 review:
   strengths:
   - 'Clean single funnel of shared-edge trapezoids built with poly!, Imprint palette
     in canonical order starting with #009E73'
   - Two-tier direct labels (bold stage name, soft value · percentage) readable in
     both themes
-  - Theme tokens threaded through title, labels and separator strokes; data colors
+  - Theme tokens threaded through title, labels and separator strokes; data colours
     identical across themes
   - 'Adaptable structure: column constants, one # Data block binding df, plot code
     reading only df'
   weaknesses:
-  - 'VQ-05 (both): the label column ends near 75% of the canvas width, leaving the
-    right ~25% empty while the funnel is pressed against the left edge → shrink the
-    right limit so the funnel and labels span the width (about −3 data units on xlims).
-    Likely cause: xlims!(ax, …, max_half_width + 8.5) reserves far more room than
-    the labels need.'
   - 'Suggestion: placing each stage''s value inside its segment (where the fill allows)
     would tie numbers to shapes more directly.'
   image_description: |-
     Light render (plot-light.png):
       Background: warm off-white #FAF8F1, 3200x1800 landscape.
-      Chrome: title 'funnel-basic · julia · makie · anyplot.ai' bold dark at top; six bold dark stage names with soft-gray 'value · percentage' lines in a column right of the funnel; no axes. All readable.
-      Data: six trapezoids narrowing top to bottom with linear widths (last stage ~10% of top), colors #009E73, #C475FD, #4467A3, #BD8233, #AE3030, #2ABCCD, off-white separator strokes. First stage is #009E73.
+      Chrome: title 'funnel-basic · julia · makie · anyplot.ai' bold dark ink at top; six bold dark stage names with soft-grey 'value · percentage' lines in a column right of the funnel; no axes. All readable.
+      Data: six trapezoids narrowing top to bottom, widths a linear share of the first stage (last ~10%), colours #009E73, #C475FD, #4467A3, #BD8233, #AE3030, #2ABCCD with off-white separator strokes. First stage is #009E73. The funnel spans from ~3% to ~65% of the width and the label column ends near 86%, so the drawing fills the canvas.
       Legibility verdict: PASS
 
     Dark render (plot-dark.png):
       Background: warm near-black #1A1A17.
-      Chrome: title and stage names in light ink, value lines in light soft gray; separators now near-black. No dark-on-dark text.
-      Data: identical six segment colors and shapes to the light render; only chrome flips.
+      Chrome: title and stage names in light ink, value lines in light soft grey; separators near-black. No dark-on-dark text.
+      Data: identical six segment colours and shapes to the light render; only chrome flips.
       Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
-      score: 29
+      score: 30
       max: 30
       items:
       - id: VQ-01
@@ -53,35 +48,34 @@ review:
         score: 8
         max: 8
         passed: true
-        comment: Explicit sizes (title 28, stage names 26 bold, values 22); all text
-          clearly readable in both themes
+        comment: Explicit sizes (title 28, stage names 26 bold, values 22 at px_per_unit
+          2); all text readable in both themes
       - id: VQ-02
         name: No Overlap
         score: 6
         max: 6
         passed: true
-        comment: No text collisions; label column sits clear of the funnel
+        comment: No text collisions; the label column sits clear of the funnel
       - id: VQ-03
         name: Element Visibility
         score: 6
         max: 6
         passed: true
-        comment: Six solid segments with page-colored separator strokes, clearly visible
-          in both themes
+        comment: Six solid segments with page-coloured separator strokes, clearly
+          visible in both themes
       - id: VQ-04
         name: Color Accessibility
         score: 2
         max: 2
         passed: true
         comment: Distinct Imprint hues; stage identity also carried by position and
-          direct labels, no color-only signal
+          direct labels
       - id: VQ-05
         name: Layout & Canvas
-        score: 3
+        score: 4
         max: 4
-        passed: false
-        comment: Landscape canvas, funnel fills the height, but the right ~25% of
-          the canvas is empty beyond the label column (defect line)
+        passed: true
+        comment: Funnel and label column span the landscape canvas; nothing cut off
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
@@ -95,7 +89,7 @@ review:
         max: 2
         passed: true
         comment: 'First stage #009E73, canonical Imprint order; #FAF8F1 / #1A1A17
-          backgrounds; data colors identical across themes'
+          backgrounds; data colours identical across themes'
     design_excellence:
       score: 10
       max: 20
@@ -106,14 +100,14 @@ review:
         max: 8
         passed: true
         comment: Two-tier label hierarchy (bold ink stage name over a soft-ink value
-          line) chosen beyond the baseline
+          · percentage line) chosen beyond the baseline
       - id: DE-02
         name: Visual Refinement
         score: 3
         max: 6
         passed: true
-        comment: Page-colored separator strokes between segments adapt per theme;
-          decorations removed
+        comment: Page-coloured separator strokes between segments, adapting per theme;
+          all decorations removed for a clean funnel
       - id: DE-03
         name: Data Storytelling
         score: 2
@@ -135,15 +129,16 @@ review:
         score: 4
         max: 4
         passed: true
-        comment: 'All Notes and characteristic bullets met: order, distinct colors,
-          value+percentage labels, linear width'
+        comment: 'Notes and C1-C4 met: largest-to-smallest order, distinct colour
+          per stage, stage names, value + percentage labels, width a linear share
+          of the first stage'
       - id: SC-03
         name: Data Mapping
         score: 3
         max: 3
         passed: true
-        comment: Widths are a linear share of the first stage; taper between boundaries
-          is permitted by C5
+        comment: Widths at each stage's centre are value/first value; taper between
+          shared boundaries is permitted by C5
       - id: SC-04
         name: Title & Legend
         score: 3
@@ -159,7 +154,7 @@ review:
         score: 6
         max: 6
         passed: true
-        comment: Ordering, taper, distinct colors, value and percentage labels all
+        comment: Ordering, taper, distinct colours, value and percentage labels all
           shown
       - id: DQ-02
         name: Realistic Context
@@ -172,8 +167,8 @@ review:
         score: 4
         max: 4
         passed: true
-        comment: Realistic visitor counts; percentages checked against values (6,100/48,000
-          = 13%, 4,750/48,000 = 10%)
+        comment: Realistic visitor counts; percentages checked against values (29,500/48,000
+          = 61%, 6,100/48,000 = 13%, 4,750/48,000 = 10%)
     code_quality:
       score: 10
       max: 10
@@ -208,7 +203,7 @@ review:
         score: 1
         max: 1
         passed: true
-        comment: Saves plot-$(THEME).png at px_per_unit=2
+        comment: Saves plot-$(THEME).png at size (1600, 900), px_per_unit = 2
     library_mastery:
       score: 4
       max: 10
@@ -228,17 +223,16 @@ review:
   verdict: APPROVED
   model: claude-opus-5-5
   criteria_version: qc-933b623afc.aqr-60cf7fd770.sg-461c4c05fa.lib-f40e3d5f80
-  rendered_at: '2026-12-08T22:49:17Z'
+  rendered_at: '2026-12-08T23:05:40Z'
 impl_tags:
-  dependencies:
-  - dataframes
+  dependencies: []
   techniques:
-  - patches
   - annotations
+  - patches
   patterns:
+  - explicit-figure
   - iteration-over-groups
   dataprep:
   - normalization
   styling:
   - minimal-chrome
-  - edge-highlighting
