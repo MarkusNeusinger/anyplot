@@ -8,8 +8,7 @@ using Colors
 using Random
 using Statistics
 using Dates
-
-Random.seed!(42)
+using DataFrames
 
 # --- Theme tokens -------------------------------------------------------
 THEME    = get(ENV, "ANYPLOT_THEME", "light")
@@ -29,12 +28,22 @@ IMPRINT_PALETTE = [
     colorant"#99B314",  # 8 — lime
 ]
 
-# --- Data -----------------------------------------------------------------
-# Daily closing prices for a 120-trading-day window, with an engineered
-# volatility squeeze followed by a breakout to demonstrate band behavior.
-n_days = 120
-window = 20
+# Constants
+WINDOW = 20      # standard Bollinger period (days)
+NUM_STD = 2      # standard deviation multiple for the bands
 
+# Columns: set these to your table's column names
+const DATE = "Date"                # role: date
+const CLOSE = "Close price (USD)"  # role: close
+const SMA = "20-day SMA"           # role: sma
+const UPPER = "Upper band"         # role: upper_band
+const LOWER = "Lower band"         # role: lower_band
+
+# Data: replace this block with your own table, for example df = CSV.read("prices.csv", DataFrame)
+# Daily closes for 120 trading days with an engineered volatility squeeze
+# followed by a breakout. The bands stay NaN until a full window is available.
+Random.seed!(42)
+n_days = 120
 trading_dates = Date[]
 current_date = Date(2024, 1, 2)
 while length(trading_dates) < n_days
@@ -43,23 +52,31 @@ while length(trading_dates) < n_days
     end
     global current_date += Day(1)
 end
-
 calm_returns = randn(45) .* 2.2
 squeeze_returns = randn(35) .* 0.6
 breakout_returns = randn(n_days - 80) .* 2.8 .+ 0.9
-daily_returns = vcat(calm_returns, squeeze_returns, breakout_returns)
-close_price = 150.0 .+ cumsum(daily_returns)
+close_price = 150.0 .+ cumsum(vcat(calm_returns, squeeze_returns, breakout_returns))
+sma_values = [i < WINDOW ? NaN : mean(close_price[(i - WINDOW + 1):i]) for i in 1:n_days]
+std_values = [i < WINDOW ? NaN : std(close_price[(i - WINDOW + 1):i]) for i in 1:n_days]
+df = DataFrame(
+    DATE => trading_dates,
+    CLOSE => close_price,
+    SMA => sma_values,
+    UPPER => sma_values .+ NUM_STD .* std_values,
+    LOWER => sma_values .- NUM_STD .* std_values,
+)
 
-trading_day = 1:n_days
-band_range = window:n_days
-sma = [mean(close_price[(i - window + 1):i]) for i in band_range]
-band_std = [std(close_price[(i - window + 1):i]) for i in band_range]
-upper_band = sma .+ 2 .* band_std
-lower_band = sma .- 2 .* band_std
+# Plot: reads only df and the constants above
+trading_day = 1:nrow(df)
+band_range = findall(x -> !ismissing(x) && !isnan(x), df[!, SMA])
+band_width = coalesce.(df[band_range, UPPER] .- df[band_range, LOWER], NaN)
+close_values = coalesce.(df[!, CLOSE], NaN)
+upper_values = coalesce.(df[band_range, UPPER], NaN)
+lower_values = coalesce.(df[band_range, LOWER], NaN)
+sma_values_plot = coalesce.(df[band_range, SMA], NaN)
 
-# --- Plot -------------------------------------------------------------------
 fig = Figure(
-    resolution      = (1600, 900),
+    size            = (1600, 900),
     fontsize        = 14,
     backgroundcolor = PAGE_BG,
 )
@@ -92,8 +109,8 @@ ax_price = Axis(
 # envelope's visual width alone.
 ax_width = Axis(
     fig[2, 1];
-    xlabel            = "Date",
-    ylabel            = "Band width",
+    xlabel            = DATE,
+    ylabel            = "Band width (USD)",
     xlabelsize        = 14,
     ylabelsize        = 14,
     xlabelcolor       = INK,
@@ -116,28 +133,27 @@ ax_width = Axis(
 
 linkxaxes!(ax_price, ax_width)
 
-tick_positions = 1:15:n_days
-ax_width.xticks = (tick_positions, Dates.format.(trading_dates[tick_positions], "u d"))
+tick_positions = 1:15:nrow(df)
+ax_width.xticks = (tick_positions, Dates.format.(df[tick_positions, DATE], "u d"))
 
 band_plot = band!(
-    ax_price, band_range, lower_band, upper_band;
+    ax_price, band_range, lower_values, upper_values;
     color = (IMPRINT_PALETTE[2], 0.18),
 )
-lines!(ax_price, band_range, upper_band; color = IMPRINT_PALETTE[2], linewidth = 1.5)
-lines!(ax_price, band_range, lower_band; color = IMPRINT_PALETTE[2], linewidth = 1.5)
-sma_line = lines!(ax_price, band_range, sma; color = INK, linestyle = :dash, linewidth = 2)
+lines!(ax_price, band_range, upper_values; color = IMPRINT_PALETTE[2], linewidth = 1.5)
+lines!(ax_price, band_range, lower_values; color = IMPRINT_PALETTE[2], linewidth = 1.5)
+sma_line = lines!(ax_price, band_range, sma_values_plot; color = INK, linestyle = :dash, linewidth = 2)
 close_line = lines!(
-    ax_price, trading_day, close_price;
+    ax_price, trading_day, close_values;
     color = IMPRINT_PALETTE[1], linewidth = 3,
 )
 
-band_width = upper_band .- lower_band
 lines!(ax_width, band_range, band_width; color = IMPRINT_PALETTE[2], linewidth = 2)
 
 Legend(
     fig[1:2, 2],
     [close_line, sma_line, band_plot],
-    ["Close price", "20-day SMA", "Bands (±2σ)"];
+    ["Close price", "$(WINDOW)-day SMA", "Bands (±$(NUM_STD)σ)"];
     framevisible   = false,
     labelcolor     = INK,
     backgroundcolor = :transparent,
