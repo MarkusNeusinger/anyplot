@@ -5,6 +5,7 @@
 
 using CairoMakie
 using Colors
+using DataFrames
 
 # Theme tokens (see prompts/default-style-guide.md "Theme-adaptive Chrome")
 const THEME    = get(ENV, "ANYPLOT_THEME", "light")
@@ -18,23 +19,33 @@ const GRID     = RGBAf(INK.r, INK.g, INK.b, 0.15)
 const AGREE_COLOR    = colorant"#009E73"
 const DISAGREE_COLOR = colorant"#AE3030"
 
+# Columns: set these to your table's column names
+const POLICY   = "Policy"        # role: category
+const DISAGREE = "Disagree (%)"  # role: value_left
+const AGREE    = "Agree (%)"     # role: value_right
+
 # Data — employee survey on workplace policies, sorted most- to least-agreed
-policies = [
-    "Flexible Hours",
-    "Remote Work Days",
-    "Four-Day Workweek",
-    "Unlimited PTO Policy",
-    "Open Floor Plan",
-    "Annual Performance Reviews",
-    "Mandatory Team Retreats",
-    "Return-to-Office Mandate",
-    "Mandatory Overtime",
-]
-agree_pct    = [82, 74, 68, 61, 39, 33, 28, 22, 12]
-disagree_pct = [8, 15, 20, 24, 47, 52, 58, 68, 79]
-positions = 1:length(policies)
+df = DataFrame(
+    POLICY => [
+        "Flexible Hours",
+        "Remote Work Days",
+        "Four-Day Workweek",
+        "Unlimited PTO Policy",
+        "Open Floor Plan",
+        "Annual Performance Reviews",
+        "Mandatory Team Retreats",
+        "Return-to-Office Mandate",
+        "Mandatory Overtime",
+    ],
+    DISAGREE => [8, 15, 20, 24, 47, 52, 58, 68, 79],
+    AGREE    => [82, 74, 68, 61, 39, 33, 28, 22, 12],
+)
 
 # Plot
+policies = df[!, POLICY]
+positions = 1:length(policies)
+side_max = maximum(skipmissing(vcat(df[!, AGREE], df[!, DISAGREE])))
+tick_max = floor(Int, side_max / 20) * 20
 title_str = "Employee Policy Survey · pyramid-basic · julia · makie · anyplot.ai"
 title_fontsize = round(Int, 20 * min(1.0, 67 / length(title_str)))
 
@@ -54,7 +65,7 @@ ax = Axis(
     xlabelsize        = 14,
     xticklabelcolor   = INK_SOFT,
     xticklabelsize    = 12,
-    xticks            = (-80:20:80, [string(abs(v)) * "%" for v in -80:20:80]),
+    xticks            = (-tick_max:20:tick_max, [string(abs(v)) * "%" for v in -tick_max:20:tick_max]),
     yticks            = (positions, policies),
     yticklabelcolor   = INK_SOFT,
     yticklabelsize    = 12,
@@ -67,10 +78,10 @@ ax = Axis(
     xgridcolor         = GRID,
     ygridvisible       = false,
 )
-xlims!(ax, -95, 95)
+xlims!(ax, -side_max * 1.16, side_max * 1.16)
 
-barplot!(ax, positions, -disagree_pct; direction = :x, color = DISAGREE_COLOR, label = "Disagree")
-barplot!(ax, positions, agree_pct; direction = :x, color = AGREE_COLOR, label = "Agree")
+barplot!(ax, positions, -df[!, DISAGREE]; direction = :x, color = DISAGREE_COLOR, label = "Disagree")
+barplot!(ax, positions, df[!, AGREE]; direction = :x, color = AGREE_COLOR, label = "Agree")
 vlines!(ax, 0; color = INK_SOFT, linewidth = 1)
 
 Legend(fig[1, 2], ax; framevisible = false, labelcolor = INK)
