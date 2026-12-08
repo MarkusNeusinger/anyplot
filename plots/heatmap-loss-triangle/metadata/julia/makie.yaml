@@ -2,9 +2,9 @@ library: makie
 language: julia
 specification_id: heatmap-loss-triangle
 created: '2026-06-03T10:22:18Z'
-updated: '2026-12-08T22:34:33Z'
+updated: '2026-12-08T22:53:41Z'
 generated_by: claude-sonnet
-workflow_run: 48174738969
+workflow_run: 48178044183
 issue: 4581
 language_version: 1.13.4
 library_version: 0.24.16
@@ -12,46 +12,45 @@ preview_url_light: https://storage.googleapis.com/anyplot-images/plots/heatmap-l
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/heatmap-loss-triangle/julia/makie/plot-dark.png
 preview_html_light: null
 preview_html_dark: null
-quality_score: 81
+quality_score: 83
 review:
   strengths:
-  - Observed cells on imprint_seq with the theme's field stops and luminance-adaptive
-    cell text, readable in both themes
-  - Age-to-age factors set in a linked row under the triangle, each centred between
-    the two periods it links
-  - Staircase evaluation boundary in INK, with its own legend entry, visible in both
-    themes
-  - Factors computed from the observed pairs of the data frame rather than typed,
-    and they match the generator's link ratios
+  - One sequential imprint_seq scale for every amount, with projected cells tinted
+    toward the page and outlined, so intensity rises with the amount across both regions
+  - Luminance-adaptive cell text keeps every thousands-separated value readable over
+    both regions in both themes
+  - Age-to-age factors computed from observed pairs and set in a linkxaxes!-aligned
+    row centred between the periods they link
+  - Bold staircase along the latest evaluation diagonal in INK, with its own legend
+    entry, visible in both themes
   weaknesses:
-  - 'VQ-07, SC-02 (both): projected cells take the red half of imprint_div, a diverging
-    ramp, for one-polarity amounts, normalised on their own range so the largest projected
-    amount (77,036) is the palest in light and nearest the page in dark — intensity
-    runs against magnitude (C4) → keep intensity rising with the amount in the projected
-    region, e.g. the same imprint_seq scale as the observed cells with the region
-    told apart by hatching, alpha or outline. Likely cause: fill_color = IMPRINT_DIV[t
-    * 0.45] with t from lo_prj/span_prj.'
-  - 'VQ-03 (dark): the projected cells of 2023–2024 at periods 6–10 are drawn near
-    #1A1A17 and their edges barely separate from the page → cell fills clearly distinct
-    from the background. Likely cause: the IMPRINT_DIV midpoint is PAGE_BG, so t*0.45
-    near 1 approaches the page color.'
-  - 'Suggestion: a colorbar for the observed ramp would let readers read magnitude
-    off the scale as well as the cell numbers.'
+  - 'VQ-06 (both): the cell amounts carry no unit anywhere — ''Cumulative paid claims
+    (USD thousand)'' is defined but never drawn, so a reader cannot tell 41,573 is
+    USD thousand → name the amount and its unit on the chart (e.g. the factor/legend
+    band or a subtitle line). Likely cause: the CUMULATIVE constant is not used in
+    any label.'
+  - 'CQ-04 (code): lines 116–137 loop over 100 cells calling poly! and text! once
+    each → one poly!(ax, rects; color = fills, strokecolor = strokes, strokewidth
+    = widths) over a Rect2f vector and one text!(ax, cols, rows; text = labels, color
+    = text_colors). Likely cause: per-cell drawing loop.'
+  - 'Suggestion: the rotated ''Age-to-age factor'' label is taller than its 40 px
+    row and hangs down beside the legend; a horizontal row label would sit with the
+    factors.'
   image_description: |-
     Light render (plot-light.png):
       Background: warm off-white #FAF8F1.
-      Chrome: bold title 'Loss Development Triangle · heatmap-loss-triangle · julia · makie · anyplot.ai' (~85% width), axis titles 'Development period (years)' / 'Accident year' in INK, ticks 1–10 and 2015–2024 (2015 at top) in INK_SOFT, rotated 'Age-to-age factor' label beside a factor row (3.421 … 1.003) centred between period columns, horizontal legend (Actual, Projected, Latest evaluation diagonal) in an elevated box. All readable.
-      Data: 10×10 cells; observed upper-left triangle on imprint_seq field stops (mint #66E2B2 → green → navy → aubergine for the 58,785 peak), projected lower-right in red-to-pale-pink from the red half of imprint_div (palest for the largest amounts); thick INK staircase along the latest evaluation diagonal; every cell carries a thousands-separated value, dark or light text by fill luminance.
+      Chrome: bold title 'Loss Development Triangle · heatmap-loss-triangle · julia · makie · anyplot.ai' (~85% width), axis titles 'Development period (years)' / 'Accident year' in INK, ticks 1-10 and 2015-2024 (2015 at top) in INK_SOFT, rotated 'Age-to-age factor' label beside a factor row (3.421 ... 1.003) centred between the period columns, horizontal legend (Actual, Projected, Latest evaluation diagonal) in an elevated box. All readable.
+      Data: 10x10 cells on imprint_seq field stops — observed cells mint -> #009E73 green -> navy (58,785 darkest); projected cells the same ramp tinted toward the page (muted teal-grey -> slate -> mauve-grey for 77,036) with a thin INK_SOFT outline; thick INK staircase along the latest evaluation diagonal; every cell carries a thousands-separated value in dark or light text by fill luminance.
       Legibility verdict: PASS
 
     Dark render (plot-dark.png):
       Background: warm near-black #1A1A17.
       Chrome: title, axis titles, ticks, factor row and legend text in light INK/INK_SOFT; no dark-on-dark text.
-      Data: observed cells on the dark imprint_seq stops (olive #404C02 → green → pale periwinkle #CDD9FF), projected cells deep red fading toward the page for larger amounts — the 2023–2024 late-period cells sit close to the background; staircase drawn in light INK. Continuous ramps take their dark stops as required.
-      Legibility verdict: PASS (cell text readable; the faded projected cells are a visibility weakness, not a legibility failure)
+      Data: observed cells on the dark imprint_seq stops (olive #404C02 -> green -> pale cyan for the peak), projected cells the same ramp blended toward the page (dark green -> slate -> lavender-grey for the largest) with light INK_SOFT outlines, every projected cell clearly separated from the page; staircase in light INK. Continuous ramp uses its dark stops as required; no categorical colors.
+      Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
-      score: 28
+      score: 29
       max: 30
       items:
       - id: VQ-01
@@ -59,52 +58,51 @@ review:
         score: 8
         max: 8
         passed: true
-        comment: Title 20, axis labels 16, ticks 14, cell values 12, factors 14, legend
-          14 — all at or above the Makie reference; luminance-adaptive cell text readable
-          in both themes
+        comment: Title 20, axis titles 16, ticks 14, factors and legend 14, cell values
+          12 with luminance-adaptive dark/light text; all readable in both themes
       - id: VQ-02
         name: No Overlap
         score: 6
         max: 6
         passed: true
         comment: No text collisions; values centred in cells, factor row clear of
-          the x-axis title
+          the x-axis title, legend clear of everything
       - id: VQ-03
         name: Element Visibility
-        score: 5
+        score: 6
         max: 6
-        passed: false
-        comment: 'Dark render: the highest projected cells (2023–2024, periods 7–10)
-          fade to near #1A1A17 and their edges barely separate from the page (defect
-          line)'
+        passed: true
+        comment: All cells clearly separate from the page in both themes; projected
+          cells carry an INK_SOFT outline
       - id: VQ-04
         name: Color Accessibility
         score: 2
         max: 2
         passed: true
-        comment: Green/blue vs red split is also carried by the boundary line and
-          the legend; text contrast adaptive
+        comment: Actual vs projected is carried by tint, outline, the staircase line
+          and the legend, not hue alone; cell text contrast adaptive
       - id: VQ-05
         name: Layout & Canvas
         score: 4
         max: 4
         passed: true
-        comment: 2400×2400 square, grid fills the canvas, factor row and legend proportionate
+        comment: 2400x2400 square; the triangle fills the canvas, factor row and legend
+          proportionate
       - id: VQ-06
         name: Axis Labels & Title
-        score: 2
-        max: 2
-        passed: true
-        comment: '''Development period (years)'', ''Accident year'', units on the
-          amounts column'
-      - id: VQ-07
-        name: Palette Compliance
         score: 1
         max: 2
         passed: false
-        comment: Observed cells use imprint_seq with the theme's field stops; projected
-          cells use the red half of imprint_div for a single-polarity amount (defect
+        comment: Axis titles 'Development period (years)' and 'Accident year' are
+          fine, but the unit of the cell amounts (USD thousand) is shown nowhere (defect
           line)
+      - id: VQ-07
+        name: Palette Compliance
+        score: 2
+        max: 2
+        passed: true
+        comment: 'Every amount on imprint_seq with the theme''s field stops; projected
+          cells are the same ramp color tinted toward the page; backgrounds #FAF8F1/#1A1A17'
     design_excellence:
       score: 10
       max: 20
@@ -114,23 +112,25 @@ review:
         score: 5
         max: 8
         passed: false
-        comment: 'Clear hierarchy: bold title, ink axis titles, soft ticks, factor
-          row set as its own aligned band; luminance-adaptive cell text'
+        comment: 'Beyond the baseline: luminance-switched cell text, the factor row
+          set as its own aligned band under the axis, a bold-ink staircase that carries
+          the evaluation date'
       - id: DE-02
         name: Visual Refinement
         score: 3
         max: 6
         passed: false
-        comment: Page-coloured gutters between cells replace a grid; factors centred
-          between the period columns they link
+        comment: Page-colored gutters between the cells replace any grid; the factor
+          values sit centred between the columns they link
       - id: DE-03
         name: Data Storytelling
         score: 2
         max: 6
         passed: false
-        comment: Data displayed as the spec asks; no hierarchy chosen beyond the Notes
+        comment: Data displayed as the spec asks; the staircase and region styling
+          are what the Notes prescribe, no further focal point
     spec_compliance:
-      score: 14
+      score: 15
       max: 15
       items:
       - id: SC-01
@@ -138,27 +138,29 @@ review:
         score: 5
         max: 5
         passed: true
-        comment: Loss development triangle as a cell matrix
+        comment: Loss development triangle as a 10x10 cell matrix
       - id: SC-02
         name: Required Features
-        score: 3
+        score: 4
         max: 4
-        passed: false
-        comment: 'C1, C2, C3, C5 met; C4 partly missed: in the projected region color
-          intensity runs against magnitude (defect line)'
+        passed: true
+        comment: 'C1-C5 met: rows/columns labeled, distinct projected styling with
+          legend and boundary, thousands-separated values, intensity rising with the
+          amount in both regions, factors between the periods they link'
       - id: SC-03
         name: Data Mapping
         score: 3
         max: 3
         passed: true
-        comment: Every cell at its year/period; 2015 at top, observed upper-left
+        comment: Every cell at its year/period, 2015 at top, observed upper-left;
+          values annotated so no colorbar is needed to read them
       - id: SC-04
         name: Title & Legend
         score: 3
         max: 3
         passed: true
-        comment: Descriptive prefix + mandated title; legend names actual, projected
-          and the evaluation diagonal
+        comment: '''Loss Development Triangle · heatmap-loss-triangle · julia · makie
+          · anyplot.ai''; legend names actual, projected and the evaluation diagonal'
     data_quality:
       score: 15
       max: 15
@@ -168,24 +170,24 @@ review:
         score: 6
         max: 6
         passed: true
-        comment: Full 10×10 triangle, 55 observed + 45 projected, single observed
-          cell for 2024
+        comment: Full 10x10 triangle, 55 observed + 45 projected, single observed
+          cell for 2024, factors decaying 3.421 to 1.003
       - id: DQ-02
         name: Realistic Context
         score: 5
         max: 5
         passed: true
-        comment: Cumulative paid claims in USD thousand, plausible commercial-lines
-          book
+        comment: Cumulative paid claims of a plausible commercial book, USD thousand,
+          neutral
       - id: DQ-03
         name: Appropriate Scale
         score: 4
         max: 4
         passed: true
-        comment: 'Checked: 11,427/3,340 = 3.421 matches the factor row; factors computed
-          from observed pairs, decay 3.421→1.003'
+        comment: 'Checked: 11,427/3,340 = 3.421 and 21,082/11,427 = 1.845 match the
+          factor row; factors computed from observed pairs, not typed into the row'
     code_quality:
-      score: 10
+      score: 9
       max: 10
       items:
       - id: CQ-01
@@ -208,18 +210,21 @@ review:
         comment: CairoMakie, Colors, DataFrames, Random all used
       - id: CQ-04
         name: Code Elegance
-        score: 2
+        score: 1
         max: 2
-        passed: true
-        comment: Appropriate complexity; no fake UI
+        passed: false
+        comment: A per-cell loop issues 100 poly! and 100 text! calls where one vectorized
+          poly! over a Rect vector and one text! call take the same arrays (defect
+          line)
       - id: CQ-05
         name: Output & API
         score: 1
         max: 1
         passed: true
-        comment: save plot-$(THEME).png, px_per_unit=2, size=
+        comment: save("plot-$(THEME).png", fig; px_per_unit = 2), size= keyword, current
+          0.24 API
     library_mastery:
-      score: 4
+      score: 5
       max: 10
       items:
       - id: LM-01
@@ -227,18 +232,20 @@ review:
         score: 3
         max: 5
         passed: false
-        comment: Figure grid, Axis, poly!/text!/lines!, linkxaxes! for the factor
-          row; per-cell poly! instead of heatmap!
+        comment: Figure grid layout, Axis with yreversed, poly!/text!/lines!, Legend
+          with PolyElement/LineElement; per-cell plot calls instead of one vectorized
+          call keep it at the default
       - id: LM-02
         name: Distinctive Features
-        score: 1
+        score: 2
         max: 5
         passed: false
-        comment: Nothing beyond what the library prompt mandates
+        comment: linkxaxes! ties a chrome-less second Axis to the triangle so the
+          factor row aligns with the period columns
   verdict: APPROVED
   model: claude-opus-5-5
   criteria_version: qc-933b623afc.aqr-60cf7fd770.sg-461c4c05fa.lib-f40e3d5f80
-  rendered_at: '2026-12-08T22:30:55Z'
+  rendered_at: '2026-12-08T22:50:01Z'
 impl_tags:
   dependencies: []
   techniques:
@@ -246,13 +253,13 @@ impl_tags:
   - custom-legend
   - manual-ticks
   - patches
-  - layer-composition
   patterns:
   - data-generation
   - matrix-construction
+  - explicit-figure
   dataprep:
   - cumulative-sum
-  - normalization
   styling:
   - custom-colormap
-  - edge-highlighting
+  - minimal-chrome
+  - dark-theme
