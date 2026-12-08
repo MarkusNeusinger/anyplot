@@ -1412,6 +1412,13 @@ class TestExecutionWithJulia:
         assert "no missing categories allowed" in str(_result(smoke_adv, "missing_nullable")["error"])
 
     @needs_julia
+    def test_a_file_that_closes_stdout_still_delivers_its_result(self, tmp_path: Path) -> None:
+        """The result line has a stream of its own: closing the plot's stdout does not cost the task its result."""
+        closes_stdout = FAST_MAKIE_PASSING + "close(stdout)\n"
+        smoke = run(_catalogue(tmp_path, closes_stdout), themes=LIGHT)
+        assert (smoke.status, smoke.why, smoke.exit_code()) == ("pass", "-", 0), smoke.results
+
+    @needs_julia
     def test_an_error_inside_a_helper_points_at_the_helper_not_its_call(self, tmp_path: Path) -> None:
         """The runner reports the innermost frame in the file: the line that raised, which the repair loop needs."""
         helper_fail = FAST_MAKIE_PASSING + '\nfunction check_rows(n)\n    error("helper says no")\nend\ncheck_rows(1)\n'

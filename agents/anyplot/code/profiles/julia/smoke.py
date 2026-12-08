@@ -262,8 +262,15 @@ function _main()
         elapsed = (time_ns() - t0) / 1e9
         # This task's output reaches the generation's files before its result line: a dead runner's message is read
         # from what its own task wrote after that point, never from an earlier task's buffered lines.
-        flush(stdout)
-        flush(stderr)
+        # A task may have closed or redirected the streams; a failed flush must not cost the result line.
+        try
+            flush(stdout)
+        catch
+        end
+        try
+            flush(stderr)
+        catch
+        end
         err_json = err_msg === nothing ? "null" : _json_escape(err_msg)
         line_json = err_line === nothing ? "null" : string(err_line)
         sec_json = string(round(elapsed; digits = 4))
@@ -1017,12 +1024,17 @@ class Runner:
                             seconds=time.monotonic() - started,
                             peak_mb=peak,
                         )
+                self.stop()  # first: a straggler in the runner's session may still be writing to its stderr
                 stderr = _read_from(stderr_path, stderr_offset)
-                self.stop()
                 err_msg, err_line = julia_error(stderr, script)
-                if "ERROR:" not in stderr:
-                    # No Julia error header: an exit(), a kill or a crash. Its last line would be some warning.
-                    err_msg = None
+                if not re.search(r"^ERROR:", stderr, re.MULTILINE):
+                    # No Julia error header: an exit(), a kill or a crash. A crash names its signal or fatal error;
+                    # otherwise the last line, and any line it names, would come from a stray warning.
+                    crash = re.search(r"^(?:signal \(\d+\)|fatal:).*$", stderr, re.MULTILINE)
+                    err_msg = f"runner exited with code {returncode} without a result line" + (
+                        f": {crash.group(0).strip()}" if crash else ""
+                    )
+                    err_line = err_line if crash else None
                 return TaskOutcome(
                     has_result=False,
                     ok=False,
