@@ -5,37 +5,53 @@
 
 using CairoMakie
 using Colors
+using DataFrames
 using Random
 using Statistics
 
-Random.seed!(42)
-
-# --- Theme tokens -----------------------------------------------------------
+# Theme tokens
 const THEME    = get(ENV, "ANYPLOT_THEME", "light")
 const PAGE_BG  = THEME == "light" ? colorant"#FAF8F1" : colorant"#1A1A17"
 const INK      = THEME == "light" ? colorant"#1A1A17" : colorant"#F0EFE8"
 const INK_SOFT = THEME == "light" ? colorant"#4A4A44" : colorant"#B8B7B0"
+# Imprint palette
 const IMPRINT_PALETTE = [
     colorant"#009E73", colorant"#C475FD", colorant"#4467A3", colorant"#BD8233",
     colorant"#AE3030", colorant"#2ABCCD", colorant"#954477", colorant"#99B314",
 ]
 
-# --- Data: fatigue test coupons across 8 stress levels, 4 specimens each ---
+# Constants: structural-steel material properties (MPa) and the region split
+const ULTIMATE_STRENGTH = 600.0
+const YIELD_STRENGTH = 450.0
+const ENDURANCE_LIMIT = 250.0
+const LOW_CYCLE_BOUNDARY = 1.0e3   # conventional low-cycle / high-cycle split
+const STRESS_TICKS = [200, 250, 300, 400, 500, 600, 700]
+
+# Columns: set these to your table's column names
+const CYCLES = "Cycles to Failure, N"       # role: cycles
+const STRESS = "Stress Amplitude (MPa)"     # role: stress
+
+# Data: replace this block with your own table, for example df = CSV.read("fatigue.csv", DataFrame)
+Random.seed!(42)
 stress_levels = [550.0, 500.0, 450.0, 400.0, 350.0, 300.0, 275.0, 260.0]
 specimens_per_level = 4
 sigma_f_prime = 900.0   # Basquin fatigue strength coefficient (MPa)
 basquin_b = -0.09       # Basquin fatigue strength exponent
-
-stress = Float64[]
-cycles = Float64[]
+stress_col = Float64[]
+cycles_col = Float64[]
 for s in stress_levels
     mean_n = 0.5 * (s / sigma_f_prime)^(1 / basquin_b)
     for _ in 1:specimens_per_level
-        n_i = mean_n * 10^(0.09 * randn())
-        push!(stress, s)
-        push!(cycles, n_i)
+        push!(stress_col, s)
+        push!(cycles_col, mean_n * 10^(0.09 * randn()))
     end
 end
+df = DataFrame(CYCLES => cycles_col, STRESS => stress_col)
+
+# Plot: reads only df and the constants above
+rows = dropmissing(df, [CYCLES, STRESS])
+cycles = rows[!, CYCLES]
+stress = rows[!, STRESS]
 
 # Basquin power-law fit (least squares in log-log space)
 log_n = log10.(cycles)
@@ -43,25 +59,19 @@ log_s = log10.(stress)
 slope = sum((log_n .- mean(log_n)) .* (log_s .- mean(log_s))) / sum((log_n .- mean(log_n)) .^ 2)
 intercept = mean(log_s) - slope * mean(log_n)
 
-fit_cycles = exp10.(range(log10(50.0), log10(1.5e6); length = 200))
+# Axis limits from the data and the reference lines
+fit_crossing = exp10((log10(ENDURANCE_LIMIT) - intercept) / slope)
+xlim_lo = minimum(cycles) / 2
+xlim_hi = max(maximum(cycles), fit_crossing) * 1.9
+ylim_lo = min(minimum(stress), ENDURANCE_LIMIT) * 0.8
+ylim_hi = max(maximum(stress), ULTIMATE_STRENGTH) * 7 / 6
+
+fit_cycles = exp10.(range(log10(xlim_lo), log10(xlim_hi); length = 200))
 fit_stress = exp10.(intercept .+ slope .* log10.(fit_cycles))
 
-ultimate_strength = 600.0
-yield_strength = 450.0
-endurance_limit = 250.0
+# High-cycle / infinite-life split where the Basquin fit meets the endurance limit
+infinite_life_boundary = clamp(fit_crossing, LOW_CYCLE_BOUNDARY * 1.5, xlim_hi * 0.98)
 
-# Fatigue-region boundaries: low-cycle/high-cycle split at the conventional
-# 10^3-cycle mark; high-cycle/infinite-life split at the cycle count where the
-# Basquin fit crosses the endurance limit.
-xlim_lo, xlim_hi = 50.0, 1.5e6
-low_cycle_boundary = 1.0e3
-infinite_life_boundary = clamp(
-    exp10((log10(endurance_limit) - intercept) / slope),
-    low_cycle_boundary * 1.5,
-    xlim_hi * 0.98,
-)
-
-# --- Plot --------------------------------------------------------------------
 fig = Figure(
     size            = (1600, 900),
     fontsize        = 14,
@@ -73,8 +83,8 @@ ax = Axis(
     title             = "sn-curve-basic · julia · makie · anyplot.ai",
     titlesize         = 20,
     titlecolor        = INK,
-    xlabel            = "Cycles to Failure, N",
-    ylabel            = "Stress Amplitude (MPa)",
+    xlabel            = CYCLES,
+    ylabel            = STRESS,
     xlabelsize        = 14,
     ylabelsize        = 14,
     xlabelcolor       = INK,
@@ -87,7 +97,7 @@ ax = Axis(
     ytickcolor        = INK_SOFT,
     xscale            = log10,
     yscale            = log10,
-    yticks            = [200, 250, 300, 400, 500, 600, 700],
+    yticks            = STRESS_TICKS,
     ytickformat       = ys -> string.(round.(Int, ys)),
     backgroundcolor   = PAGE_BG,
     topspinevisible    = false,
@@ -101,31 +111,30 @@ ax = Axis(
 )
 
 xlims!(ax, xlim_lo, xlim_hi)
-ylims!(ax, 200.0, 700.0)
+ylims!(ax, ylim_lo, ylim_hi)
 
-# Fatigue-region demarcation: subtle dotted separators + bottom-edge labels,
-# called out per the spec's low-cycle / high-cycle / infinite-life regions.
-vlines!(ax, [low_cycle_boundary, infinite_life_boundary];
+# Fatigue regions: dotted separators with a plain label per region
+vlines!(ax, [LOW_CYCLE_BOUNDARY, infinite_life_boundary];
         color = RGBAf(INK_SOFT.r, INK_SOFT.g, INK_SOFT.b, 0.4),
         linestyle = :dot, linewidth = 1.5)
 
-region_label_y = 207.0
-mid_low  = exp10(0.5 * (log10(xlim_lo) + log10(low_cycle_boundary)))
-mid_high = exp10(0.5 * (log10(low_cycle_boundary) + log10(infinite_life_boundary)))
+region_label_y = ylim_lo * 1.035
+mid_low  = exp10(0.5 * (log10(xlim_lo) + log10(LOW_CYCLE_BOUNDARY)))
+mid_high = exp10(0.5 * (log10(LOW_CYCLE_BOUNDARY) + log10(infinite_life_boundary)))
 mid_inf  = exp10(0.5 * (log10(infinite_life_boundary) + log10(xlim_hi)))
-text!(ax, mid_low, region_label_y; text = "Low-Cycle", fontsize = 11,
+text!(ax, mid_low, region_label_y; text = "Low-Cycle", fontsize = 13,
       color = INK_SOFT, align = (:center, :bottom))
-text!(ax, mid_high, region_label_y; text = "High-Cycle", fontsize = 11,
+text!(ax, mid_high, region_label_y; text = "High-Cycle", fontsize = 13,
       color = INK_SOFT, align = (:center, :bottom))
-text!(ax, mid_inf, region_label_y; text = "Infinite Life", fontsize = 11,
+text!(ax, mid_inf, region_label_y; text = "Infinite Life", fontsize = 13,
       color = INK_SOFT, align = (:center, :bottom))
 
-hlines!(ax, [ultimate_strength]; color = IMPRINT_PALETTE[2], linestyle = :dash,
-        linewidth = 2.5, label = "Ultimate Strength")
-hlines!(ax, [yield_strength]; color = IMPRINT_PALETTE[3], linestyle = :dash,
-        linewidth = 2.5, label = "Yield Strength")
-hlines!(ax, [endurance_limit]; color = IMPRINT_PALETTE[4], linestyle = :dash,
-        linewidth = 2.5, label = "Endurance Limit")
+hlines!(ax, [ULTIMATE_STRENGTH]; color = IMPRINT_PALETTE[2], linestyle = :dash,
+        linewidth = 3, label = "Ultimate Strength")
+hlines!(ax, [YIELD_STRENGTH]; color = IMPRINT_PALETTE[3], linestyle = :dash,
+        linewidth = 3, label = "Yield Strength")
+hlines!(ax, [ENDURANCE_LIMIT]; color = IMPRINT_PALETTE[4], linestyle = :dash,
+        linewidth = 3, label = "Endurance Limit")
 
 lines!(ax, fit_cycles, fit_stress; color = INK_SOFT, linewidth = 3,
        label = "Basquin fit")
@@ -133,17 +142,8 @@ lines!(ax, fit_cycles, fit_stress; color = INK_SOFT, linewidth = 3,
 scatter!(ax, cycles, stress; color = IMPRINT_PALETTE[1], markersize = 16,
          strokewidth = 1.5, strokecolor = PAGE_BG, label = "Test specimens")
 
-# Annotate where the Basquin fit crosses the endurance limit — the point
-# beyond which infinite fatigue life is predicted.
-n_label = infinite_life_boundary >= 1e6 ?
-    string(round(infinite_life_boundary / 1e6; digits = 2), "M") :
-    string(round(Int, infinite_life_boundary / 1e3), "k")
-text!(ax, infinite_life_boundary * 0.97, endurance_limit * 1.1;
-      text = "fit crosses endurance limit\nN ≈ $(n_label)",
-      fontsize = 11, color = INK_SOFT, align = (:right, :bottom))
-
 axislegend(ax; position = :rt, labelcolor = INK_SOFT, framevisible = false,
            labelsize = 12)
 
-# --- Save --------------------------------------------------------------------
+# Save
 save("plot-$(THEME).png", fig; px_per_unit = 2)
