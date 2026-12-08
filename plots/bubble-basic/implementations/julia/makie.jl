@@ -47,12 +47,6 @@ rows = dropmissing(df, [BUDGET, RATING, REVENUE])
 rev_min, rev_max = extrema(skipmissing(rows[!, REVENUE]))
 bubble_size(v) = 15.0 + 42.0 * sqrt(clamp((v - rev_min) / (rev_max - rev_min), 0.0, 1.0))
 
-# Colour groups by production scale, cut from the budget column
-tier_names = ["Indie (<\$50M)", "Studio (\$50–150M)", "Blockbuster (>\$150M)"]
-tier_idx   = ifelse.(rows[!, BUDGET] .< 50.0, 1, ifelse.(rows[!, BUDGET] .< 150.0, 2, 3))
-tiers      = tier_names
-tier_color = IMPRINT_PALETTE[mod1.(tier_idx, length(IMPRINT_PALETTE))]
-
 title_str = "Film Portfolio Analysis · bubble-basic · julia · makie · anyplot.ai"
 
 fig = Figure(
@@ -88,30 +82,18 @@ ax = Axis(
 )
 
 scatter!(ax, rows[!, BUDGET], rows[!, RATING];
-    color       = tier_color,
+    color       = IMPRINT_PALETTE[1],
     markersize  = bubble_size.(rows[!, REVENUE]),
     alpha       = 0.5,
     strokewidth = 1.0,
     strokecolor = RGBAf(INK.r, INK.g, INK.b, 0.4),
 )
 
-# Tier legend: swatches share the bubbles' translucency and outline
-tier_elems = [
-    MarkerElement(
-        color       = RGBAf(IMPRINT_PALETTE[mod1(i, length(IMPRINT_PALETTE))].r, IMPRINT_PALETTE[mod1(i, length(IMPRINT_PALETTE))].g, IMPRINT_PALETTE[mod1(i, length(IMPRINT_PALETTE))].b, 0.5),
-        marker      = :circle,
-        markersize  = 26,
-        strokewidth = 1.0,
-        strokecolor = RGBAf(INK.r, INK.g, INK.b, 0.4),
-    )
-    for i in eachindex(tiers)
-]
-
 # Size legend: reference bubbles span the data's revenue range, drawn like the data marks
 ref_vals = round.(Int, range(rev_min, rev_max; length = 4))
 size_elems = [
     MarkerElement(
-        color       = RGBAf(INK_MUTED.r, INK_MUTED.g, INK_MUTED.b, 0.5),
+        color       = (IMPRINT_PALETTE[1], 0.5),
         marker      = :circle,
         markersize  = bubble_size(v),
         strokewidth = 1.0,
@@ -121,9 +103,9 @@ size_elems = [
 ]
 
 Legend(fig[1, 2],
-    [tier_elems, size_elems],
-    [tiers, "\$" .* string.(ref_vals) .* "M"],
-    ["Production Scale", "Box Office Revenue"];
+    size_elems,
+    "\$" .* string.(ref_vals) .* "M",
+    "Box Office Revenue";
     backgroundcolor = ELEVATED_BG,
     framecolor      = INK_SOFT,
     labelcolor      = INK_SOFT,
