@@ -2,141 +2,129 @@ library: makie
 language: julia
 specification_id: wordcloud-basic
 created: '2026-08-04T23:11:26Z'
-updated: '2026-08-04T23:31:10Z'
+updated: '2026-12-08T22:58:00Z'
 generated_by: claude-sonnet
-workflow_run: 30958755041
+workflow_run: 48178715225
 issue: 1012
-language_version: 1.11.9
-library_version: 0.21.9
+language_version: 1.13.4
+library_version: 0.24.16
 preview_url_light: https://storage.googleapis.com/anyplot-images/plots/wordcloud-basic/julia/makie/plot-light.png
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/wordcloud-basic/julia/makie/plot-dark.png
 preview_html_light: null
 preview_html_dark: null
-quality_score: 88
+quality_score: 89
 review:
   strengths:
-  - 'Color now encodes sentiment polarity (positive -> brand green #009E73, negative
-    -> matte red #AE3030, neutral -> muted gray) rather than repeating the frequency-rank
-    signal already shown by size -- this is the exact fix requested in Attempt 1 review
-    and correctly applies the style guide''s sentiment/polarity semantic exception'
-  - min_fs raised from 16 to 22, so the smallest-frequency tail words (manual, refund,
-    restart) stay legible at mobile thumbnail scale
-  - 'Theme-adaptive chrome is pixel-exact: #FAF8F1 light / #1A1A17 dark backgrounds,
-    INK/INK_MUTED tokens flip correctly, data colors (green/red) are byte-identical
-    across both renders'
-  - Genuinely Makie-distinctive collision-free placement built on real glyph metrics
-    (Makie.text_bb) rather than approximate character-count heuristics
-  - Realistic, neutral smart-thermostat support-ticket scenario with a well-rounded
-    frequency range (16-340) spanning both satisfaction and pain-point terms
-  - Title format exactly matches the mandated `wordcloud-basic · julia · makie · anyplot.ai`
-    pattern, fully legible, no clipping in either theme
-  - 'Fully deterministic/reproducible: hardcoded word/frequency arrays, no RNG dependency'
+  - Font size scales with sqrt(frequency) so glyph area tracks frequency, and the
+    range runs from 124 down to a still-readable 26
+  - Padding that grows with font size keeps a visible gap between every pair of words,
+    including the largest central ones
+  - 'Sentiment color via the style guide''s semantic exception (positive #009E73,
+    negative #AE3030, neutral muted ink) with a compact ''Sentiment'' legend keying
+    it'
+  - text! with markerspace=:data keeps glyph sizes in the same data units as the Makie.text_bb
+    measurements that drive the collision check
+  - 'Theme tokens flip cleanly: #FAF8F1 / #1A1A17 backgrounds, legible ink in both
+    renders, identical data colors'
+  - 'Adaptable data block: a DataFrame keyed by column constants, with sentiment levels
+    and colors taken from the data via unique()'
   weaknesses:
-  - 'Several of the largest, most central (highest-frequency) words touch with zero
-    visible gap despite the pad=6.0 collision buffer: ''savings'' and ''love'' run
-    directly together with no whitespace, as do ''love''/''app'', ''app''/''easy'',
-    and all three of ''notifications''/''setup''/''schedule'' -- verified by pixel-cropping
-    the renders. This is precisely the densest, most eye-catching part of the cloud,
-    so it undermines both No-Overlap legibility and the ''generous whitespace'' refinement
-    expectation. Fix: increase the pad buffer used in the collision check (e.g. scale
-    pad with fontsize, ~0.12-0.15x fontsize, rather than a fixed 6.0 units) so visually
-    distinct gaps appear between adjacent words, especially near the spiral''s origin
-    where the largest words are placed first.'
-  - No caption/legend documents the green=positive / red=negative / gray=neutral color
-    mapping -- a first-time viewer must infer the sentiment encoding purely from the
-    words' semantic content. A small unobtrusive legend or subtitle would make the
-    storytelling fully self-evident rather than relying on the reader's own judgment
-    of word connotation.
+  - 'Suggestion: a few rotated words could tighten the outline and fill the empty
+    corners around the cloud'
   image_description: |-
     Light render (plot-light.png):
-      Background: Warm off-white, consistent with #FAF8F1 -- not pure white.
-      Chrome: Title "wordcloud-basic · julia · makie · anyplot.ai" renders bold and dark, top-center, fully legible. No axes/spines/grid (correctly hidden for a word cloud).
-      Data: 44 lowercase support-ticket terms sized by sqrt(frequency); font sizes range ~22-108pt. Color encodes sentiment: positive terms (love, easy, savings, helpful, intuitive, reliable, recommend, sleek) render in brand green #009E73; negative/complaint terms (slow, laggy, bugs, confusing, glitch, freeze, restart, unresponsive, complicated, expensive, disappointed, refund) render in matte red #AE3030; neutral/functional terms render in muted gray. Pixel-level cropping confirms no glyph-on-glyph overlap, but several of the largest central words (savings/love, love/app, app/easy, notifications/setup/schedule) touch with zero visible gap, blurring word boundaries in the cloud's densest region.
-      Legibility verdict: PASS (all text readable; touching-word gap issue is a refinement/scanability concern, not an illegibility failure -- no glyphs are obscured or unreadable).
+      Background: warm off-white #FAF8F1, not pure white.
+      Chrome: bold dark title 'wordcloud-basic · julia · makie · anyplot.ai' top center; no axes or grid; a frameless horizontal legend at the bottom ('Sentiment' in bold, Neutral/Positive/Negative swatches) in dark ink. All readable.
+      Data: 44 lowercase terms sized by sqrt(frequency); 'app', 'easy', 'battery', 'love' largest in the center, tail words (manual, refund, disappointed) small but legible. Positive terms in brand green #009E73, negative in matte red #AE3030, neutral in muted gray ink. Every pair of words has a visible gap; nothing touches the canvas edge.
+      Legibility verdict: PASS
 
     Dark render (plot-dark.png):
-      Background: Warm near-black, consistent with #1A1A17 -- not pure black.
-      Chrome: Same title now in light ink, fully legible against the dark surface. No dark-on-dark text observed anywhere -- neutral words switch to a lighter warm-gray tone that remains clearly visible.
-      Data: Green (#009E73) and red (#AE3030) data colors are visually identical to the light render -- only the chrome (background, muted-gray tone) flips as expected. Same touching-word pattern as the light render (savings/love, notifications/setup/schedule) since word geometry is theme-independent.
-      Legibility verdict: PASS (no dark-on-dark failures; brand green and matte red both read clearly on the near-black surface).
+      Background: warm near-black #1A1A17, not pure black.
+      Chrome: title and legend text in light ink, fully readable; no dark-on-dark text. Neutral words switch to a light warm gray.
+      Data: identical layout; green and red word colors match the light render exactly; legend swatches visible on the dark page.
+      Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
-      score: 26
+      score: 30
       max: 30
       items:
       - id: VQ-01
         name: Text Legibility
-        score: 6
+        score: 8
         max: 8
         passed: true
-        comment: min_fs raised to 22, all sizes explicit and readable in both themes;
-          touching word boundaries in the densest cluster slightly blur legibility
+        comment: Explicit sizes (title 20, legend 16, words 26-124 in data units);
+          smallest words (manual, refund) clearly readable in both themes; no dark-on-dark
+          or light-on-light text
       - id: VQ-02
         name: No Overlap
-        score: 4
+        score: 6
         max: 6
         passed: true
-        comment: No glyph-on-glyph pixel overlap, but several of the largest words
-          (savings/love, love/app, app/easy, notifications/setup/schedule) touch with
-          zero gap
+        comment: Size-scaled padding (0.07*fontsize+2) leaves a visible gap between
+          every pair of words, including the large central cluster; legend sits below
+          the cloud
       - id: VQ-03
         name: Element Visibility
         score: 6
         max: 6
         passed: true
-        comment: Font sizing well adapted to word count/frequency density
+        comment: 44 words with a size range that keeps the tail legible; legend swatches
+          visible on both backgrounds and match the word colors
       - id: VQ-04
         name: Color Accessibility
         score: 2
         max: 2
         passed: true
-        comment: Green/red/gray scheme is CVD-safe and redundantly encoded with size,
-          not the sole signal
+        comment: Green vs matte red differ in lightness, neutral is muted ink; meaning
+          is also carried by the words and the legend
       - id: VQ-05
         name: Layout & Canvas
         score: 4
         max: 4
         passed: true
-        comment: Strong canvas utilization, no cut-off content, balanced margins
+        comment: Cloud spans most of the landscape canvas with balanced margins; legend
+          compact at the bottom; nothing cut off
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
         max: 2
         passed: true
-        comment: No axes needed; title correctly formatted
+        comment: N/A for axes (word cloud); title correctly formatted
       - id: VQ-07
         name: Palette Compliance
         score: 2
         max: 2
         passed: true
-        comment: 'Correct semantic-exception use of Imprint palette: green=positive,
-          matte red=negative, muted gray=neutral; theme chrome correct in both renders'
+        comment: 'Semantic exception: positive #009E73, negative #AE3030, neutral
+          muted ink; backgrounds #FAF8F1 / #1A1A17; data colors identical across themes'
     design_excellence:
-      score: 15
+      score: 13
       max: 20
       items:
       - id: DE-01
         name: Aesthetic Sophistication
-        score: 6
+        score: 5
         max: 8
         passed: true
-        comment: Meaningful, insight-driven color mapping (sentiment) clearly above
-          library defaults
+        comment: 'Color assignment decided for this chart: the neutral majority is
+          muted ink so green and red terms stand out; compact horizontal legend with
+          its title on the left'
       - id: DE-02
         name: Visual Refinement
         score: 4
         max: 6
         passed: true
-        comment: Spines/axes fully hidden, clean background, but whitespace is not
-          generous in the densest central cluster (zero-gap touching words)
+        comment: Padding scales with word size, so large words get proportionally
+          more air and the cloud reads evenly; frameless inline legend; no chrome
       - id: DE-03
         name: Data Storytelling
-        score: 5
+        score: 4
         max: 6
         passed: true
-        comment: Size=frequency + color=sentiment creates a genuine two-dimensional
-          story about what users love vs. what frustrates them; a small legend would
-          make the mapping fully explicit for a first-time viewer
+        comment: 'Muted neutral terms push praise (easy, love) and complaints (slow,
+          laggy) forward as focal points: what users like vs what frustrates them
+          is visible at a glance'
     spec_compliance:
       score: 15
       max: 15
@@ -146,25 +134,28 @@ review:
         score: 5
         max: 5
         passed: true
-        comment: Correct word cloud
+        comment: Correct basic word cloud; color by category is allowed by the Notes
       - id: SC-02
         name: Required Features
         score: 4
         max: 4
         passed: true
-        comment: Size-by-frequency, preprocessed lowercase words, no stop words
+        comment: C1 size by sqrt frequency down to small readable words; C2 layout-placed,
+          no axes, no touching words, none cut off; C3 lowercase preprocessed terms;
+          C4 color encodes sentiment with a legend; C5 no extra layers
       - id: SC-03
         name: Data Mapping
         score: 3
         max: 3
         passed: true
-        comment: Frequency correctly maps to font size via sqrt scaling
+        comment: Frequency maps to font size; positions are layout-placed (exempt)
       - id: SC-04
         name: Title & Legend
         score: 3
         max: 3
         passed: true
-        comment: Title format exact; no data-series legend needed for a word cloud
+        comment: Title exact; legend 'Sentiment' with Neutral/Positive/Negative keys
+          the color encoding
     data_quality:
       score: 15
       max: 15
@@ -174,20 +165,21 @@ review:
         score: 6
         max: 6
         passed: true
-        comment: Wide frequency range (16-340), positive/negative/neutral terms all
-          represented
+        comment: 44 terms over a 16-340 range show the full size hierarchy and all
+          three sentiment levels
       - id: DQ-02
         name: Realistic Context
         score: 5
         max: 5
         passed: true
-        comment: Plausible, neutral smart-thermostat support-ticket scenario
+        comment: Plausible, neutral smart-thermostat support-ticket terms
       - id: DQ-03
         name: Appropriate Scale
         score: 4
         max: 4
         passed: true
-        comment: Frequency values and proportions are sensible
+        comment: Mention counts plausible for a product's ticket corpus; no check
+          values in the spec
     code_quality:
       score: 10
       max: 10
@@ -197,34 +189,35 @@ review:
         score: 3
         max: 3
         passed: true
-        comment: Single essential overlap-check helper for placement logic, otherwise
-          linear Imports/Data/Plot/Save flow
+        comment: Imports -> tokens -> columns -> data -> plot -> save top to bottom;
+          only a one-line overlaps() helper
       - id: CQ-02
         name: Reproducibility
         score: 2
         max: 2
         passed: true
-        comment: Fully deterministic hardcoded data, no RNG
+        comment: Deterministic hard-coded data and deterministic spiral
       - id: CQ-03
         name: Clean Imports
         score: 2
         max: 2
         passed: true
-        comment: CairoMakie, Makie, Colors all used
+        comment: CairoMakie, Makie, Colors, DataFrames all used
       - id: CQ-04
         name: Code Elegance
         score: 2
         max: 2
         passed: true
-        comment: Appropriate complexity for spiral placement, no fake UI
+        comment: Spiral placement is written out because no available Julia package
+          lays out a word cloud; no fake UI
       - id: CQ-05
         name: Output & API
         score: 1
         max: 1
         passed: true
-        comment: Saves plot-$(THEME).png via current save() API
+        comment: Figure(size=...), save plot-$(THEME).png at px_per_unit=2
     library_mastery:
-      score: 7
+      score: 6
       max: 10
       items:
       - id: LM-01
@@ -232,23 +225,25 @@ review:
         score: 4
         max: 5
         passed: true
-        comment: Correct Axis/text!/hidedecorations!/hidespines! usage; manual placement
-          is appropriate since Makie has no wordcloud recipe
+        comment: text! per word with markerspace=:data so glyph sizes live in the
+          same data units as the Makie.text_bb measurements; DataAspect, hidedecorations!/hidespines!,
+          Legend with PolyElement
       - id: LM-02
         name: Distinctive Features
-        score: 3
+        score: 2
         max: 5
-        passed: true
-        comment: Genuinely Makie-specific use of Makie.text_bb for real glyph-metric
-          collision detection, though the overall spiral-search recipe is a fairly
-          generic wordcloud pattern
+        passed: false
+        comment: Makie.text_bb real glyph metrics drive the collision check
   verdict: APPROVED
+  model: claude-opus-5-5
+  criteria_version: qc-933b623afc.aqr-60cf7fd770.sg-461c4c05fa.lib-f40e3d5f80
+  rendered_at: '2026-12-08T22:54:28Z'
 impl_tags:
   dependencies: []
   techniques:
-  - spiral-placement
-  patterns:
-  - data-generation
+  - custom-legend
+  - annotations
+  patterns: []
   dataprep:
   - normalization
   styling:
