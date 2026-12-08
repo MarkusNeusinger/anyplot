@@ -4,10 +4,9 @@
 # Quality: 90/100 | Created: 2026-06-08
 
 using CairoMakie
+using DataFrames
 using Colors
 using Random
-
-Random.seed!(42)
 
 # Theme tokens (Imprint palette — see prompts/default-style-guide.md)
 const THEME       = get(ENV, "ANYPLOT_THEME", "light")
@@ -17,43 +16,69 @@ const INK         = THEME == "light" ? colorant"#1A1A17" : colorant"#F0EFE8"
 const INK_SOFT    = THEME == "light" ? colorant"#4A4A44" : colorant"#B8B7B0"
 const INK_MUTED   = THEME == "light" ? colorant"#6B6A63" : colorant"#A8A79F"
 const IMPRINT_PALETTE = [
-    colorant"#009E73",  # 1 — brand green (vaporization / liquid-gas boundary)
-    colorant"#C475FD",  # 2 — lavender    (melting / solid-liquid boundary)
-    colorant"#4467A3",  # 3 — blue        (sublimation / solid-gas boundary)
+    colorant"#009E73", colorant"#C475FD", colorant"#4467A3", colorant"#BD8233",
+    colorant"#AE3030", colorant"#2ABCCD", colorant"#954477", colorant"#99B314",
 ]
 
-# Water physical constants
-const T_tp = 273.16    # triple point temperature (K)
-const P_tp = 611.73    # triple point pressure (Pa)
-const T_c  = 647.1     # critical point temperature (K)
-const P_c  = 22.064e6  # critical point pressure (Pa)
-const R    = 8.314     # universal gas constant (J·mol⁻¹·K⁻¹)
+# Constants
+const R_GAS      = 8.314             # universal gas constant (J·mol⁻¹·K⁻¹)
 
-# Clausius-Clapeyron effective latent heats
-# L_lg fitted so the curve passes through both (T_tp, P_tp) and (T_c, P_c)
-const L_lg = 41210.0  # J/mol — vaporization
-const L_sg = 51300.0  # J/mol — sublimation
+# Columns: set these to your table's column names
+const TEMPERATURE    = "Temperature (K)"   # role: temperature
+const PRESSURE       = "Pressure (Pa)"     # role: pressure
+const PHASE_BOUNDARY = "Phase boundary"    # role: phase_boundary
 
-# Vaporization curve: triple point → critical point
-T_lg = range(T_tp, T_c; length = 200)
-P_lg = P_tp .* exp.(-L_lg / R .* (1.0 ./ T_lg .- 1.0 / T_tp))
+# Data: replace this block with your own table, for example df = CSV.read("water.csv", DataFrame)
+Random.seed!(42)
+# Water: triple point 273.16 K / 611.73 Pa, critical point 647.1 K / 22.064 MPa
+t_tp, p_tp = 273.16, 611.73
+t_c, p_c = 647.1, 22.064e6
+l_lg = R_GAS * log(p_c / p_tp) / (1 / t_tp - 1 / t_c)   # J/mol — effective vaporization heat, curve passes through both points
+l_sg = 51300.0   # J/mol — effective sublimation heat
+melt_slope = -13.5e6   # Pa/K — water's anomalous negative melting slope
+p_melt_top = 5.0e7     # Pa
 
-# Sublimation curve: low temperature → triple point
-T_sg = range(220.0, T_tp; length = 100)
-P_sg = P_tp .* exp.(-L_sg / R .* (1.0 ./ T_sg .- 1.0 / T_tp))
+t_lg = collect(range(t_tp, t_c; length = 200))
+t_sg = collect(range(220.0, t_tp; length = 100))
+t_sl = collect(range(t_tp + (p_melt_top - p_tp) / melt_slope, t_tp; length = 80))
+df = DataFrame(
+    TEMPERATURE => vcat(t_lg, t_sl, t_sg),
+    PRESSURE => vcat(
+        p_tp .* exp.(-l_lg / R_GAS .* (1.0 ./ t_lg .- 1.0 / t_tp)),
+        p_tp .+ melt_slope .* (t_sl .- t_tp),
+        p_tp .* exp.(-l_sg / R_GAS .* (1.0 ./ t_sg .- 1.0 / t_tp)),
+    ),
+    PHASE_BOUNDARY => vcat(
+        fill("Liquid–Gas", length(t_lg)),
+        fill("Solid–Liquid", length(t_sl)),
+        fill("Solid–Gas", length(t_sg)),
+    ),
+)
 
-# Melting curve: triple point → high pressure (water's anomalous negative slope)
-# dP/dT ≈ -13.5 MPa/K because liquid water is denser than ice (ΔV < 0)
-const melt_slope = -13.5e6    # Pa/K
-const P_melt_top = 5.0e7      # Pa — top of displayed y range
-T_sl_min = T_tp + (P_melt_top - P_tp) / melt_slope
-T_sl = range(T_sl_min, T_tp; length = 80)
-P_sl = P_tp .+ melt_slope .* (T_sl .- T_tp)
+# Plot: reads only df and the constants above
+# Rows with both values; a missing cell is skipped instead of failing the limits
+pts = dropmissing(df, [TEMPERATURE, PRESSURE])
+boundaries = unique(pts[!, PHASE_BOUNDARY])
+temp = pts[!, TEMPERATURE]
+pres = pts[!, PRESSURE]
 
-# Grid colour: theme-adaptive ink at 12 % opacity
-const GRID_COLOR = RGBAf(Float32(INK.r), Float32(INK.g), Float32(INK.b), 0.12f0)
+# The liquid-gas curve is the boundary that reaches the highest temperature (it ends at the
+# critical point); the triple point is where that curve starts
+reach = [maximum(pts[pts[!, PHASE_BOUNDARY] .== name, TEMPERATURE]) for name in boundaries]
+lg = pts[pts[!, PHASE_BOUNDARY] .== boundaries[argmax(reach)], :]
+tp_row = lg[argmin(lg[!, TEMPERATURE]), :]
+cp_row = lg[argmax(lg[!, TEMPERATURE]), :]
+t_triple, p_triple = tp_row[TEMPERATURE], tp_row[PRESSURE]
+t_crit, p_crit = cp_row[TEMPERATURE], cp_row[PRESSURE]
 
-# Figure
+x_lo, x_hi = minimum(temp), maximum(temp) * 1.05
+y_lo, y_hi = minimum(pres) / 2, maximum(pres) * 4
+decades = ceil(Int, log10(y_lo)):floor(Int, log10(y_hi))   # whole powers of ten for the log axis
+t_mid = t_triple + 0.45 * (t_crit - t_triple)
+
+GRID_COLOR = RGBAf(Float32(INK.r), Float32(INK.g), Float32(INK.b), 0.12f0)
+SC_FILL = RGBAf(Float32(INK_MUTED.r), Float32(INK_MUTED.g), Float32(INK_MUTED.b), 0.08f0)
+
 fig = Figure(
     size            = (1600, 900),
     fontsize        = 14,
@@ -65,8 +90,8 @@ ax = Axis(
     title              = "Water Phase Diagram · phase-diagram-pt · julia · makie · anyplot.ai",
     titlesize          = 20,
     titlecolor         = INK,
-    xlabel             = "Temperature (K)",
-    ylabel             = "Pressure (Pa)",
+    xlabel             = TEMPERATURE,
+    ylabel             = PRESSURE,
     xlabelcolor        = INK,
     ylabelcolor        = INK,
     xlabelsize         = 14,
@@ -83,71 +108,52 @@ ax = Axis(
     leftspinecolor     = INK_SOFT,
     bottomspinecolor   = INK_SOFT,
     yscale             = log10,
-    limits             = (220.0, 680.0, 1.0, 5.0e7),
+    yticks             = (10.0 .^ decades, [rich("10", rich(string(d); offset = (0.1, 0.4), fontsize = 9)) for d in decades]),
+    limits             = (x_lo, x_hi, y_lo, y_hi),
     xgridcolor         = GRID_COLOR,
     ygridcolor         = GRID_COLOR,
     xminorgridvisible  = false,
     yminorgridvisible  = false,
 )
 
-# Supercritical fluid region: subtle shaded polygon (behind curves)
-const SC_FILL = RGBAf(Float32(INK_MUTED.r), Float32(INK_MUTED.g), Float32(INK_MUTED.b), 0.08f0)
-poly!(ax, Point2f[(T_c, P_c), (680.0, P_c), (680.0, 5.0e7), (T_c, 5.0e7)];
+# Supercritical fluid region: subtle shaded polygon behind the curves
+poly!(ax, Point2f[(t_crit, p_crit), (x_hi, p_crit), (x_hi, y_hi), (t_crit, y_hi)];
     color = SC_FILL, strokewidth = 0)
 
-# Phase boundary lines
-lines!(ax, T_lg, P_lg; color = IMPRINT_PALETTE[1], linewidth = 3.0, label = "Liquid–Gas")
-lines!(ax, T_sl, P_sl; color = IMPRINT_PALETTE[2], linewidth = 3.0, label = "Solid–Liquid")
-lines!(ax, T_sg, P_sg; color = IMPRINT_PALETTE[3], linewidth = 3.0, label = "Solid–Gas")
+# Phase boundary curves, one colour per boundary
+for (i, name) in enumerate(boundaries)
+    rows = pts[pts[!, PHASE_BOUNDARY] .== name, :]
+    lines!(ax, rows[!, TEMPERATURE], rows[!, PRESSURE];
+        color = IMPRINT_PALETTE[mod1(i, length(IMPRINT_PALETTE))], linewidth = 3.0, label = name)
+end
 
-# Triple point and critical point markers
-scatter!(ax, [T_tp], [P_tp]; color = INK, markersize = 16, marker = :circle, strokewidth = 0)
-scatter!(ax, [T_c],  [P_c];  color = INK, markersize = 18, marker = :star5,  strokewidth = 0)
+# Triple point and critical point
+scatter!(ax, [t_triple], [p_triple]; color = INK, markersize = 16, marker = :circle, strokewidth = 0)
+scatter!(ax, [t_crit], [p_crit]; color = INK, markersize = 18, marker = :star5, strokewidth = 0)
 
-# Annotations: special points
-text!(ax, T_tp + 5.0, P_tp * 10.0;
-    text     = "Triple Point\n(273.16 K, 611.7 Pa)",
+text!(ax, t_triple + 5.0, p_triple * 0.4;
+    text     = "Triple Point\n($(round(t_triple; digits = 2)) K, $(round(p_triple; digits = 1)) Pa)",
     color    = INK,
-    fontsize = 13,
-    align    = (:left, :bottom),
+    fontsize = 15,
+    align    = (:left, :top),
 )
-text!(ax, T_c - 5.0, P_c * 0.38;
-    text     = "Critical Point\n(647.1 K, 22.1 MPa)",
+text!(ax, t_crit - 5.0, p_crit * 0.38;
+    text     = "Critical Point\n($(round(t_crit; digits = 1)) K, $(round(p_crit / 1e6; digits = 1)) MPa)",
     color    = INK,
-    fontsize = 13,
+    fontsize = 15,
     align    = (:right, :top),
 )
 
-# Phase region labels
-text!(ax, 248.0, 2.0e4;
-    text     = "SOLID",
-    color    = INK_MUTED,
-    fontsize = 16,
-    font     = :bold,
-    align    = (:center, :center),
-)
-text!(ax, 430.0, 8.0e6;
-    text     = "LIQUID",
-    color    = INK_MUTED,
-    fontsize = 16,
-    font     = :bold,
-    align    = (:center, :center),
-)
-text!(ax, 440.0, 1.5e3;
-    text     = "GAS",
-    color    = INK_MUTED,
-    fontsize = 16,
-    font     = :bold,
-    align    = (:center, :center),
-)
-text!(ax, 662.0, 3.2e7;
-    text     = "SUPER-\nCRITICAL\nFLUID",
-    color    = INK_MUTED,
-    fontsize = 13,
-    align    = (:center, :center),
-)
+# Phase region labels, placed inside their own areas
+text!(ax, x_lo + 0.06 * (x_hi - x_lo), sqrt(p_triple * y_hi) / 5;
+    text = "SOLID", color = INK_MUTED, fontsize = 16, font = :bold, align = (:center, :center))
+text!(ax, t_mid, p_crit * 0.4;
+    text = "LIQUID", color = INK_MUTED, fontsize = 16, font = :bold, align = (:center, :center))
+text!(ax, t_mid, p_triple * 2.5;
+    text = "GAS", color = INK_MUTED, fontsize = 16, font = :bold, align = (:center, :center))
+text!(ax, (t_crit + x_hi) / 2, sqrt(p_crit * y_hi);
+    text = "SUPER-\nCRITICAL\nFLUID", color = INK_MUTED, fontsize = 13, align = (:center, :center))
 
-# Legend
 axislegend(ax;
     position        = :rb,
     framevisible    = true,
