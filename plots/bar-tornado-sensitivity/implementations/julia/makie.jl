@@ -103,7 +103,7 @@ vlines!(ax, BASE_NPV; color = INK, linewidth = 2.0, linestyle = :dash)
 
 # Y-axis parameter labels and limits
 ax.yticks = (1:n, params)
-ylims!(ax, 0.3, Float64(n) + 0.7)
+ylims!(ax, 0.3, Float64(n) + 1.2)
 
 # X-axis limits with padding for bar-end labels
 x_pad = 10.0
@@ -113,10 +113,10 @@ xlims!(ax,
 )
 
 # Reference line annotation
-text!(ax, [Point2f(BASE_NPV + 2.0, n + 0.4)];
+text!(ax, [Point2f(BASE_NPV + 2.0, n + 0.85)];
     text     = ["Base: \$120M"],
     color    = INK,
-    fontsize = 11,
+    fontsize = 14,
     align    = (:left, :center),
 )
 
@@ -127,8 +127,8 @@ for i in 1:n
     align_l = xl > BASE_NPV ? :left : :right
     text!(ax, [Point2f(xl + xoff_l, Float64(i))];
         text     = ["$(round(Int, xl))"],
-        color    = COLOR_LOW,
-        fontsize = 11,
+        color    = INK,
+        fontsize = 14,
         align    = (align_l, :center),
     )
     xh = highs[i]
@@ -136,8 +136,8 @@ for i in 1:n
     align_h = xh > BASE_NPV ? :left : :right
     text!(ax, [Point2f(xh + xoff_h, Float64(i))];
         text     = ["$(round(Int, xh))"],
-        color    = COLOR_HIGH,
-        fontsize = 11,
+        color    = INK,
+        fontsize = 14,
         align    = (align_h, :center),
     )
 end
