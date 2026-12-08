@@ -2,9 +2,9 @@ library: makie
 language: julia
 specification_id: manhattan-gwas
 created: '2026-09-05T09:13:24Z'
-updated: '2026-12-08T22:36:40Z'
+updated: '2026-12-08T22:47:08Z'
 generated_by: claude-sonnet
-workflow_run: 48175942622
+workflow_run: 48178405853
 issue: 2925
 language_version: 1.13.4
 library_version: 0.24.16
@@ -16,48 +16,47 @@ quality_score: 87
 review:
   strengths:
   - Genome-wide threshold drawn as an amber dashed line that matches the amber highlight
-    of the variants above it, with a muted dotted suggestive line below it and both
-    keyed in the legend
-  - Only the strongest variant of each significant chromosome is labeled with its
-    SNP id, placed just above its peak in both themes
-  - markersize 3 / alpha 0.6 keeps the ~109k-variant band from clotting while stroked
-    amber hits stand out
-  - Theme tokens threaded through every chrome element; data colors identical in both
-    renders
-  - Plot code reads only df and column constants, with chromosome order, offsets and
-    centers derived from the data
+    of the variants above it, with a muted INK_MUTED dotted suggestive line below
+    it, both keyed in the legend
+  - Only the strongest variant of each chromosome with a genome-wide hit is labeled
+    with its SNP id, set just above its peak, giving five focal points in both themes
+  - markersize 3 / alpha 0.6 / strokewidth 0 keeps the ~109k-variant band from clotting
+    while the stroked size-8 amber hits stand out
+  - Theme tokens threaded through every chrome element; the green/blue alternation
+    and amber highlight are identical in both renders
+  - Plot code reads only df and the column constants; chromosome order, cumulative
+    offsets and centered tick positions are derived from the data
+  - 'Text sizes follow Makie''s reference: 12 px tick labels on both axes and 12 px
+    legend text, 14 px axis titles, 20 px title'
   weaknesses:
-  - 'VQ-01 (both): x-axis chromosome tick labels at 10 px and legend text at 11 px
-    sit below Makie''s 12 px tick/legend reference and read small beside the 12 px
-    y ticks → 12 px (+2 px ticks, +1 px legend). Likely cause: xticklabelsize = 10
-    and axislegend labelsize = 11.'
   - 'Suggestion: the SNP-id labels could take INK instead of INK_SOFT to sit one step
     above the tick labels in the hierarchy.'
+  - 'Suggestion: the legend labels could derive the threshold exponents from GENOME_WIDE_P
+    and SUGGESTIVE_P instead of typing them, so a changed constant updates the key.'
   image_description: |-
     Light render (plot-light.png):
       Background: warm off-white #FAF8F1, not pure white.
-      Chrome: bold dark title "manhattan-gwas · julia · makie · anyplot.ai" centred at top; "Chromosome" and "-log10(p-value)" axis titles in dark ink; y ticks 0/5/10/15 and chromosome labels 1-22, X centred under their regions in soft ink; subtle horizontal gridlines only; top-left frameless legend (significant SNP, suggestive, genome-wide significance) clear of all data. All readable; x tick labels are the smallest text.
-      Data: ~109k variants alternating #009E73 green / #4467A3 blue by chromosome, small and translucent; five peaks (chr 2, 6, 9, 17, X) rise above the amber dashed line at ~7.3, their significant variants drawn as larger amber #DDCC77 markers with a dark stroke; grey dotted suggestive line at 5; rs-id labels above each of the five peak tops.
+      Chrome: bold dark title "manhattan-gwas · julia · makie · anyplot.ai" centered at top; "Chromosome" and "-log10(p-value)" axis titles in dark ink; y ticks 0/5/10/15 and chromosome labels 1-22, X centered under their regions in soft ink, x and y tick labels now the same size; subtle horizontal gridlines only; top-left frameless legend (significant SNP, suggestive, genome-wide significance) clear of all data. All text readable.
+      Data: ~109k variants alternating #009E73 green / #4467A3 blue by chromosome, small and translucent; five peaks (chr 2, 6, 9, 17, X) rise above the amber dashed line at ~7.3, their significant variants drawn as larger amber #DDCC77 markers with a dark stroke; gray dotted suggestive line at 5; rs-id labels above each of the five peak tops. First series is #009E73.
       Legibility verdict: PASS
 
     Dark render (plot-dark.png):
       Background: warm near-black #1A1A17, not pure black.
-      Chrome: title, axis titles, tick labels and legend text flip to light ink and are fully readable; gridlines subtle; SNP-id labels light grey and readable. No dark-on-dark text.
+      Chrome: title, axis titles, tick labels and legend text flip to light ink and are fully readable; gridlines subtle; SNP-id labels light gray and readable. No dark-on-dark text.
       Data: green/blue alternation and amber highlight identical to the light render; amber markers carry a light stroke; amber dashed and light dotted threshold lines clearly visible.
       Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
-      score: 29
+      score: 30
       max: 30
       items:
       - id: VQ-01
         name: Text Legibility
-        score: 7
+        score: 8
         max: 8
-        passed: false
-        comment: Title, axis titles and y ticks readable in both themes; x tick labels
-          at 10 and legend text at 11 sit below Makie's 12 px tick/legend reference
-          and read small (defect line)
+        passed: true
+        comment: Title, axis titles, x and y tick labels (12 px) and legend text (12
+          px) readable in both themes at Makie's reference sizes
       - id: VQ-02
         name: No Overlap
         score: 6
@@ -101,31 +100,31 @@ review:
         comment: 'Imprint #009E73 first with #4467A3 alternating, amber semantic highlight,
           #FAF8F1 / #1A1A17 backgrounds, data colors identical across themes'
     design_excellence:
-      score: 12
+      score: 11
       max: 20
       items:
       - id: DE-01
         name: Aesthetic Sophistication
         score: 5
         max: 8
-        passed: false
-        comment: 'Beyond the baseline: the threshold line shares the amber of the
-          hits it defines, the suggestive line is muted INK_MUTED dotted, hits get
-          an ink stroke'
+        passed: true
+        comment: 'Beyond the baseline: the genome-wide line shares the amber of the
+          hits it defines, the suggestive line is a muted INK_MUTED dotted line, hits
+          get an ink stroke (+1)'
       - id: DE-02
         name: Visual Refinement
         score: 3
         max: 6
-        passed: false
+        passed: true
         comment: x grid switched off so only y-value gridlines remain, frameless legend,
-          headroom sized to clear the labeled peaks
+          headroom sized to clear the labeled peaks (+1)
       - id: DE-03
         name: Data Storytelling
-        score: 4
+        score: 3
         max: 6
-        passed: false
-        comment: Labels only the strongest variant per significant chromosome, giving
-          five focal points on top of the amber highlight
+        passed: true
+        comment: Labels only the strongest variant per significant chromosome, five
+          focal points on top of the amber highlight (+1)
     spec_compliance:
       score: 15
       max: 15
@@ -143,7 +142,7 @@ review:
         passed: true
         comment: Cumulative position, centered chromosome labels, alternating colors,
           dashed genome-wide line, suggestive line below it, reduced point size, highlighted
-          and labeled significant hits
+          and labeled significant hits (C1-C5 all shown)
       - id: SC-03
         name: Data Mapping
         score: 3
@@ -183,7 +182,7 @@ review:
         passed: true
         comment: 'Checked: genome-wide line at -log10(5e-8)=7.30 and suggestive at
           5.0 computed from constants and read off the axis; ~109k variants within
-          spec range; chromosome lengths match GRCh38 within 1 Mb'
+          the spec''s range'
     code_quality:
       score: 10
       max: 10
@@ -193,7 +192,8 @@ review:
         score: 3
         max: 3
         passed: true
-        comment: Imports -> tokens -> columns -> data -> plot -> save at top level
+        comment: Imports -> tokens -> columns -> data -> plot -> save at top level,
+          no functions
       - id: CQ-02
         name: Reproducibility
         score: 2
@@ -227,31 +227,31 @@ review:
         name: Idiomatic Usage
         score: 4
         max: 5
-        passed: false
+        passed: true
         comment: Idiomatic Axis keyword styling, hlines!, vectorised text! over Point2f,
-          ylims!, DataFrame column constants
+          ylims! (+1)
       - id: LM-02
         name: Distinctive Features
         score: 2
         max: 5
-        passed: false
+        passed: true
         comment: axislegend assembled from the label keywords of the scatter and hlines
-          plots with tuned patchsize; per-point color vector
+          plots with tuned patchsize (+1)
   verdict: APPROVED
   model: claude-opus-5-5
   criteria_version: qc-933b623afc.aqr-60cf7fd770.sg-461c4c05fa.lib-f40e3d5f80
-  rendered_at: '2026-12-08T22:32:53Z'
+  rendered_at: '2026-12-08T22:44:33Z'
 impl_tags:
   dependencies: []
   techniques:
   - annotations
-  - manual-ticks
+  - custom-legend
   - layer-composition
+  - manual-ticks
   patterns:
   - data-generation
-  - iteration-over-groups
   dataprep:
   - cumulative-sum
   styling:
   - alpha-blending
-  - publication-ready
+  - minimal-chrome

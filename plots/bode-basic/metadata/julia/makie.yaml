@@ -12,132 +12,128 @@ preview_url_light: https://storage.googleapis.com/anyplot-images/plots/bode-basi
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/bode-basic/julia/makie/plot-dark.png
 preview_html_light: null
 preview_html_dark: null
-quality_score: 89
+quality_score: 84
 review:
   strengths:
-  - Correct dual-panel Bode plot with magnitude (dB) on top and phase (degrees) on
-    bottom sharing a linked log-scale x-axis
-  - 'All spec requirements implemented: gain margin and phase margin annotated with
-    values, 0 dB and -180 degree reference lines, log-spaced 600-point frequency data
-    from 0.01 to 10000 Hz'
-  - 'Thoughtful color coding: blue (Imprint position 3) for gain margin, matte red
-    (Imprint position 5) for phase margin — semantic use of Imprint palette anchors'
-  - Minor x-grid (xminorgridvisible) is an excellent touch for log-scale Bode plots,
-    aiding frequency reading between decades
-  - axis_style named tuple spread for shared axis attributes is idiomatic and DRY
-  - Perfect spec, data, and code quality scores — deterministic transfer function
-    data, clean imports, correct save path pattern
-  - Both light and dark themes render correctly with no dark-on-dark failures
+  - 'Correct dual-panel Bode layout: magnitude on top, phase below, one log10 frequency
+    axis shared through linkxaxes! with decade ticks'
+  - Reference lines at 0 dB and −180° as INK_SOFT dashed lines across the full range,
+    distinct from the green curves in both themes
+  - 'Stability margins computed from the data (findfirst on the arrays) and colour-coded:
+    Imprint blue for GM, matte red for PM, each crossover line spanning both panels'
+  - Log-scale minor x grid at low alpha helps read frequencies between decades
+  - 'Physically correct example: crossover frequency 5.03 Hz, GM ≈ 21 dB and PM ≈
+    47° fall out of the transfer function'
   weaknesses:
-  - Annotation font size (13pt) is on the small side for the 3200x1800 canvas — at
-    mobile widths (400px) the GM and PM labels may be hard to read; consider raising
-    to 15pt
-  - rowgap!(fig.layout, 1, 10) sets the gap at index 1 (between title row 0 and magnitude
-    row 1), leaving the inter-panel gap at the Makie default — verify the gap between
-    magnitude and phase panels is not too large
-  - DE-01 Aesthetic Sophistication is at 5/8 — the color-coded margin annotations
-    show design intent but overall styling is clean-minimal without exceptional touches
-    like custom legend frames or typographic hierarchy
-  image_description: "Light render (plot-light.png):\n  Background: Warm off-white\
-    \ (#FAF8F1) — correct, not pure white.\n  Chrome: Title \"bode-basic · julia ·\
-    \ makie · anyplot.ai\" in dark INK (#1A1A17) at fontsize 20, centered above both\
-    \ panels and readable. Y-axis labels \"Magnitude (dB)\" and \"Phase (°)\" in INK;\
-    \ \"Frequency (Hz)\" x-axis label in INK. Tick labels in INK_SOFT (#4A4A44) —\
-    \ clearly visible. \n  Data: Green (#009E73) Bode magnitude curve rolls off smoothly\
-    \ from ~+20 dB to ~-230 dB across the log-scale frequency range. Blue dotted vertical\
-    \ line at phase crossover (~5 Hz) with \"GM ≈ 20.9 dB\" annotation in blue (#4467A3).\
-    \ Red dotted vertical line at gain crossover (~10 Hz) with \"PM ≈ 46.9°\" annotation\
-    \ in red (#AE3030). Dashed reference lines at 0 dB and -180°. Green (#009E73)\
-    \ phase curve rolls from ~-90° to ~-270°.\n  Legibility verdict: PASS — all text\
-    \ is readable against the warm off-white background.\n\nDark render (plot-dark.png):\n\
-    \  Background: Warm near-black (#1A1A17) — correct, not pure black.\n  Chrome:\
-    \ Title in light INK (#F0EFE8), clearly visible. Axis labels in INK (#F0EFE8).\
-    \ Tick labels in INK_SOFT (#B8B7B0) — visible against dark background. No dark-on-dark\
-    \ failure.\n  Data: Green curve (#009E73) identical to light render — same color,\
-    \ same shape. Blue and red dotted vertical lines with annotations identical to\
-    \ light render. Reference lines in INK_SOFT at 15% opacity subtle but visible.\n\
-    \  Legibility verdict: PASS — all chrome adapts correctly; data colors are identical\
-    \ to light render."
+  - 'SC-02 (both): the gain and phase margins are marked only by full-height dotted
+    crossover lines through both panels and a floating label beside each line; nothing
+    spans the gap from the magnitude curve to the 0 dB line at 5.0 Hz (−20.9 → 0 dB)
+    or from the phase curve to the −180 line at 1.25 Hz (−133° → −180°), as the spec''s
+    margin bullet asks → draw each margin as a segment (or bracket) between curve
+    and reference line at its crossover frequency, labelled beside it. Likely cause:
+    vlines! across the whole axis instead of a linesegments! from the curve value
+    to the reference value.'
+  - 'SC-03 (both): the magnitude axis is labelled only at −200, −100 and 0 dB across
+    a −210…+45 dB range, so the ~21 dB gain margin and the low-frequency gain cannot
+    be read off the axis → ticks every 50 dB or finer (e.g. −200:50:50). Likely cause:
+    default yticks on ax_mag.'
+  - 'Suggestion: an underdamped pole pair (as in the spec''s Data example) would add
+    a resonance peak and a steeper phase drop, a more characteristic Bode response.'
+  image_description: |-
+    Light render (plot-light.png):
+      Background: warm off-white #FAF8F1, both panels on the page colour.
+      Chrome: title 'bode-basic · julia · makie · anyplot.ai' in dark ink centred on top; y titles 'Magnitude (dB)' and 'Phase (°)', x title 'Frequency (Hz)'; tick labels 10^-2…10^4 and dB/degree values in INK_SOFT; top and right spines removed; subtle major grid plus fainter log minor x grid. All readable.
+      Data: #009E73 magnitude curve falling from ~+44 dB to ~−208 dB; #009E73 phase curve from −90° to ~−270°; dashed grey reference lines at 0 dB and −180°; red dotted line at the gain crossover (~1.25 Hz) and blue dotted line at the phase crossover (~5 Hz) through both panels; labels 'GM ≈ 20.9 dB' (blue, 13 pt, at ~10 Hz just under the 0 dB line) and 'PM ≈ 46.9°' (red, 13 pt, ending just left of the blue dotted line).
+      Legibility verdict: PASS
+
+    Dark render (plot-dark.png):
+      Background: warm near-black #1A1A17.
+      Chrome: title, axis titles and tick labels in light ink, clearly readable; no dark-on-dark text; reference lines light grey dashed; grid subtle but visible.
+      Data: green curves, blue and red crossover lines and labels identical in colour and position to the light render; brand green reads well.
+      Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
-      score: 29
+      score: 30
       max: 30
       items:
       - id: VQ-01
         name: Text Legibility
-        score: 7
+        score: 8
         max: 8
         passed: true
-        comment: All text readable in both themes; annotation text at 13pt is on the
-          small side for mobile widths
+        comment: All sizes set explicitly (title 20, axis titles 14, ticks 12, margin
+          labels 13) at the library prompt's reference; all text readable in both
+          themes
       - id: VQ-02
         name: No Overlap
         score: 6
         max: 6
         passed: true
-        comment: No overlapping text or data elements; annotations placed offset from
-          vertical lines
+        comment: 'No text collides: the PM label ends just left of the blue crossover
+          line, the GM label sits just under the 0 dB line without touching it'
       - id: VQ-03
         name: Element Visibility
         score: 6
         max: 6
         passed: true
-        comment: Lines at linewidth 2.5 clearly visible; reference lines at 1.2 readable
+        comment: Response curves at linewidth 2.5 for 600 points, dashed reference
+          lines and dotted crossover lines visible in both themes
       - id: VQ-04
         name: Color Accessibility
         score: 2
         max: 2
         passed: true
-        comment: CVD-safe Imprint palette; no red-green as sole discriminator (blue
-          vs red for margins)
+        comment: Blue (GM) against matte red (PM) differ in hue and lightness; no
+          red-green signal
       - id: VQ-05
         name: Layout & Canvas
         score: 4
         max: 4
         passed: true
-        comment: Correct 3200x1800 canvas; two equal panels with appropriate spacing;
-          title proportions fine
+        comment: 3200x1800 canvas; the two panels fill the width and height with balanced
+          margins; nothing cut off
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
         max: 2
         passed: true
-        comment: Magnitude (dB), Phase (°), Frequency (Hz) all descriptive with units;
-          title matches spec format
+        comment: 'Magnitude (dB), Phase (°), Frequency (Hz): descriptive with units'
       - id: VQ-07
         name: Palette Compliance
         score: 2
         max: 2
         passed: true
-        comment: 'First series #009E73; GM marker uses Imprint[3]=#4467A3; PM marker
-          uses Imprint[5]=#AE3030; backgrounds correct for both themes'
+        comment: 'Response curves #009E73; margin markers Imprint blue #4467A3 and
+          matte red #AE3030; backgrounds #FAF8F1 / #1A1A17; chrome flips correctly'
     design_excellence:
-      score: 13
+      score: 10
       max: 20
       items:
       - id: DE-01
         name: Aesthetic Sophistication
-        score: 5
+        score: 4
         max: 8
         passed: true
-        comment: 'Above default: semantic color coding for margins (blue GM / red
-          PM), clean Imprint palette, minimal design intent'
+        comment: Style-guide baseline (theme tokens, Imprint, explicit sizes); the
+          colour-matched margin labels are what the Notes ask for, nothing beyond
       - id: DE-02
         name: Visual Refinement
-        score: 4
+        score: 3
         max: 6
         passed: true
-        comment: Spines removed, subtle 15% opacity grid, minor x-grid at 7% opacity
-          for log-scale navigation, INK_SOFT for reference lines
+        comment: 'Raised by one: a log-scale minor x grid at 7 % alpha under the 15
+          % major grid, a grid density chosen for reading frequencies between decades;
+          tick labels hidden on the upper panel so the panels align on one axis'
       - id: DE-03
         name: Data Storytelling
-        score: 4
+        score: 3
         max: 6
         passed: true
-        comment: Clear focal point on stability margins; color-coded vertical lines
-          span both panels; annotated values guide reader
+        comment: 'Raised by one: each crossover line runs through both panels in its
+          margin''s colour, so the reader links the gain crossover on the magnitude
+          panel to the phase margin below and vice versa'
     spec_compliance:
-      score: 15
+      score: 13
       max: 15
       items:
       - id: SC-01
@@ -145,28 +141,33 @@ review:
         score: 5
         max: 5
         passed: true
-        comment: 'Correct dual-panel Bode plot: magnitude top, phase bottom'
+        comment: Standard dual-panel Bode plot of one system; only the reference lines
+          and margin markings the Notes ask for
       - id: SC-02
         name: Required Features
-        score: 4
+        score: 3
         max: 4
         passed: true
-        comment: GM and PM annotations; 0 dB and -180 reference lines; log scale;
-          grid lines; linked axes
+        comment: Dual panels, shared log axis, 0 dB and -180 reference lines, grid
+          and annotated margins are present; the margins are marked by full-height
+          crossover lines, not from the curve to the reference line (C4) - see defect
+          line
       - id: SC-03
         name: Data Mapping
-        score: 3
+        score: 2
         max: 3
         passed: true
-        comment: Frequency (Hz) log-scale x-axis; magnitude (dB) and phase (deg) correctly
-          mapped to separate y-axes
+        comment: Frequency on a log x axis, magnitude and phase on their own y axes,
+          all data visible; the magnitude axis carries labelled ticks only every 100
+          dB (-200, -100, 0) across a 250 dB range - see defect line
       - id: SC-04
         name: Title & Legend
         score: 3
         max: 3
         passed: true
-        comment: Title exactly bode-basic · julia · makie · anyplot.ai; no legend
-          needed (annotations serve the purpose)
+        comment: Title exactly bode-basic · julia · makie · anyplot.ai; single response
+          series needs no legend; the blue and red crossover lines are keyed by the
+          matching GM / PM labels
     data_quality:
       score: 15
       max: 15
@@ -176,22 +177,25 @@ review:
         score: 6
         max: 6
         passed: true
-        comment: Full Bode plot with both panels, stability margins in both panels,
-          reference lines, 600 log-spaced points
+        comment: Both crossovers occur in range, so both margins are finite and marked;
+          magnitude roll-off and phase running past -180 toward -270
       - id: DQ-02
         name: Realistic Context
         score: 5
         max: 5
         passed: true
-        comment: Physically meaningful Type-1 third-order open-loop system; realistic
-          stability margins (GM~21 dB, PM~47 deg)
+        comment: 'Type-1 third-order open-loop servo transfer function K/(s(τ₁s+1)(τ₂s+1)):
+          a real control-engineering scenario'
       - id: DQ-03
         name: Appropriate Scale
         score: 4
         max: 4
         passed: true
-        comment: 6-decade frequency range 0.01-10000 Hz; magnitude and phase ranges
-          appropriate for the system order
+        comment: 'Checked: phase crossover at ω = 1/√(τ₁τ₂) = 31.6 rad/s = 5.03 Hz,
+          where the blue line sits; |H| there = -20.8 dB, label GM ≈ 20.9 dB (sample
+          grid); gain crossover ω ≈ 7.86 rad/s ≈ 1.25 Hz with PM ≈ 47°, label 46.9°;
+          low-frequency gain 20·log10(10/0.0628) = 44 dB at 0.01 Hz, read ≈ 44 off
+          the axis'
     code_quality:
       score: 10
       max: 10
@@ -201,35 +205,35 @@ review:
         score: 3
         max: 3
         passed: true
-        comment: No functions or classes; clean procedural structure
+        comment: Imports → constants → data → plot → save at top level; no functions
       - id: CQ-02
         name: Reproducibility
         score: 2
         max: 2
         passed: true
-        comment: Fully deterministic transfer function computation; no random seed
-          needed
+        comment: Deterministic transfer-function evaluation
       - id: CQ-03
         name: Clean Imports
         score: 2
         max: 2
         passed: true
-        comment: Only CairoMakie (plotting) and Colors (colorant) — both used
+        comment: CairoMakie and Colors (colorant) both used
       - id: CQ-04
         name: Code Elegance
         score: 2
         max: 2
         passed: true
-        comment: axis_style named tuple spread is elegant; no fake UI; named constants
-          clean
+        comment: Margins found with findfirst on the computed arrays; shared axis_style
+          tuple; no fake UI
       - id: CQ-05
         name: Output & API
         score: 1
         max: 1
         passed: true
-        comment: Saves as plot-THEME.png via joinpath(@__DIR__, ...) with px_per_unit=2
+        comment: Saves plot-$(THEME).png with px_per_unit = 2; current API (size,
+          text!)
     library_mastery:
-      score: 7
+      score: 6
       max: 10
       items:
       - id: LM-01
@@ -237,16 +241,27 @@ review:
         score: 4
         max: 5
         passed: true
-        comment: linkxaxes!, Label(fig[0,1]) for figure title, axis_style tuple spread,
-          rowgap!, RGBAf for alpha colors — distinctly idiomatic
+        comment: 'Raised by one: linkxaxes! for the shared frequency axis, xscale
+          = log10, hlines!/vlines! for reference and crossover lines, a splatted axis_style
+          NamedTuple, the title as a Label in a prepended layout row with rowgap!'
       - id: LM-02
         name: Distinctive Features
-        score: 3
+        score: 2
         max: 5
-        passed: true
-        comment: xminorgridvisible + xminorgridcolor for log-scale navigation, Makie
-          grid layout system (fig[row,col]), linkxaxes!
+        passed: false
+        comment: 'Raised by one: Makie''s GridLayout (fig[row, col] stacking with
+          a Label row) combined with linkxaxes! for the stacked panels'
   verdict: APPROVED
+  model: claude-opus-5-5
+  criteria_version: qc-933b623afc.aqr-60cf7fd770.sg-461c4c05fa.lib-f40e3d5f80
+  last_kept:
+    pr: 19351
+    code: regression
+    note: '#19351 was kept because the review found it worse than the live version
+      here: The PM label is now crossed by the blue phase-crossover line through its
+      ''9'' (larger 16 pt label reaches the line); the predecessor''s label ended
+      clear of it (PM label in the phase panel, both renders. Keep these as the live
+      version has them.'
 impl_tags:
   dependencies: []
   techniques:
