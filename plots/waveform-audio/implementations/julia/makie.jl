@@ -104,8 +104,8 @@ hlines!(ax, [0.0]; color = INK_SOFT, linewidth = 1.2)
 # P-wave and S-wave arrival annotations
 vlines!(ax, [5.0]; color = RGBAf(INK.r, INK.g, INK.b, 0.35), linewidth = 1.0, linestyle = :dash)
 vlines!(ax, [10.0]; color = RGBAf(INK.r, INK.g, INK.b, 0.35), linewidth = 1.0, linestyle = :dash)
-text!(ax, 5.3, 0.95; text = "P-wave", fontsize = 11, color = INK_SOFT, align = (:left, :top))
-text!(ax, 10.3, 0.95; text = "S-wave", fontsize = 11, color = INK_SOFT, align = (:left, :top))
+text!(ax, 5.3, 0.95; text = "P-wave", fontsize = 13, color = INK_SOFT, align = (:left, :top))
+text!(ax, 10.3, 0.95; text = "S-wave", fontsize = 13, color = INK_SOFT, align = (:left, :top))
 
 # Save
 save("plot-$(THEME).png", fig; px_per_unit = 2)
