@@ -1,7 +1,7 @@
 # anyplot.ai
 # residual-plot: Residual Plot
 # Library: makie 0.24.16 | Julia 1.13.4
-# Quality: 87/100 | Updated: 2026-12-08
+# Quality: 89/100 | Updated: 2026-12-08
 
 using CairoMakie
 using Colors
@@ -96,8 +96,8 @@ ax = Axis(
     yminorgridvisible  = false,
 )
 
-hspan!(ax, -2 * resid_std, 2 * resid_std; color = RGBAf(MUTED.r, MUTED.g, MUTED.b, 0.10))
-hlines!(ax, [-2resid_std, 2resid_std]; color = MUTED, linewidth = 1.5, linestyle = :dot)
+hspan!(ax, -2 * resid_std, 2 * resid_std; color = RGBAf(MUTED.r, MUTED.g, MUTED.b, 0.10), label = "±2σ band")
+hlines!(ax, [-2resid_std, 2resid_std]; color = MUTED, linewidth = 1.5, linestyle = :dot, label = "±2σ limits")
 hlines!(ax, [0]; color = INK_SOFT, linewidth = 2.5, linestyle = :dash)
 
 scatter!(
