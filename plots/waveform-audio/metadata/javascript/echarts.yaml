@@ -12,37 +12,49 @@ preview_url_light: https://storage.googleapis.com/anyplot-images/plots/waveform-
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/waveform-audio/javascript/echarts/plot-dark.png
 preview_html_light: https://storage.googleapis.com/anyplot-images/plots/waveform-audio/javascript/echarts/plot-light.html
 preview_html_dark: https://storage.googleapis.com/anyplot-images/plots/waveform-audio/javascript/echarts/plot-dark.html
-quality_score: 92
+quality_score: 81
 review:
   strengths:
-  - Min/max envelope binning (300 bins from 5000 samples) correctly avoids aliasing
-    — spec explicitly required this for dense waveforms
-  - Gradient areaStyle with origin:0 creates an authentic DAW-like filled waveform
-    appearance; mirrored inverted gradient on lower envelope is a clever dual-series
-    approach
-  - Syllabic region annotations (markArea) with labels add genuine storytelling value
-    — viewer immediately understands the 3-syllable speech structure
-  - Fully deterministic data generation using a physically plausible speech model
-    (Gaussian envelopes + 175 Hz harmonic carrier)
-  - 'Perfect theme adaptation: both light and dark renders pass all legibility checks
-    with no dark-on-dark failures; all chrome tokens (t.ink, t.inkSoft, t.grid) correctly
-    applied'
+  - Min/max binning into upper and lower envelope series, as the spec's Notes ask,
+    each filled to origin:0 so the waveform is mirrored around the zero axis
+  - Vertical gradient areaStyle (62% alpha at the peaks fading to 5% at zero) keeps
+    the fill semi-transparent and gives a DAW-like look in both themes
+  - Zero reference via a silent markLine in inkSoft, visible through the densest fill
+    in both renders
+  - 'All chrome from ANYPLOT_TOKENS: correct backgrounds and readable text in light
+    and dark; series colour identical across themes'
+  - Deterministic speech-like signal (175 Hz fundamental with decaying harmonics under
+    three syllabic envelopes)
   weaknesses:
-  - Syllable region labels at markArea.label.fontSize=12 are slightly small on the
-    3200x1800 canvas — increase to 14-15 for better mobile readability
-  - Axis name labels at nameTextStyle.fontSize=18 are somewhat large relative to tick
-    labels at fontSize=14; reduce to 15-16 for better typographic balance
+  - 'SC-02, VQ-03 (both): the min/max envelope uses 300 bins of 16 samples, shorter
+    than one 175 Hz carrier cycle (~28.6 samples at 5 kHz), so many bins miss the
+    cycle''s peak and the outline drops into a comb of spikes between ~0.05 and the
+    true envelope (~0.63) instead of following the true peaks of every stretch (C5)
+    → bins at least one to two carrier cycles wide (or many more samples per bin)
+    so each bin''s max and min lie on the envelope. Likely cause: BINS = 300 with
+    N = 5000 (binSize = 16).'
+  - 'SC-03 (both): the waveform stops at about 0.96 s while the data and the x axis
+    run to 1.00 s; the last 200 of 5000 samples are dropped → cover all samples (+0.04
+    s). Likely cause: binSize = Math.floor(N / BINS) = 16 and 300 × 16 = 4800.'
+  - 'DQ-03 (code): 5000 samples over 1.0 s is a 5 kHz sample rate, not a common audio
+    rate as the spec''s Data asks → a common rate such as 8 kHz, 22.05 kHz or 44.1
+    kHz with the sample count inside 5000–50000. Likely cause: N = 5000 with duration
+    = 1.0.'
+  - 'Suggestion: region labels at 12 px could match the 14 px tick labels.'
+  - 'Suggestion: the envelope never drops below about 0.35 between the labeled syllables;
+    deeper gaps between the bursts would make the speech structure read from the waveform
+    itself.'
   image_description: |-
     Light render (plot-light.png):
-      Background: Warm off-white (~#FAF8F1) — correct theme surface
-      Chrome: Title "waveform-audio · javascript · echarts · anyplot.ai" in dark ink, centered. Y-axis label "Amplitude" and X-axis label "Time (s)" in dark-gray (t.inkSoft). Tick labels -1.0 to 1.0 on Y and 0 to 1.00 on X in same dark-gray. All readable.
-      Data: Waveform in brand green (#009E73). Gradient area fill — 62% alpha at envelope peak fading to 5% at zero axis on upper envelope, inverted on lower. Three syllabic regions highlighted with faint semi-transparent green rectangles and "Syllable 1/2/3" labels. Zero reference line visible.
+      Background: warm off-white, matches #FAF8F1.
+      Chrome: bold dark title 'waveform-audio · javascript · echarts · anyplot.ai' centered at top; 'Amplitude' (y) and 'Time (s)' (x) axis names at 18 px and tick labels (-1.0..1.0, 0..1.00) in inkSoft gray; subtle horizontal grid at ±0.5 and ±1; zero line in darker ink. 'Syllable 1/2/3' labels at the top of three faint green regions. All readable.
+      Data: #009E73 waveform drawn as upper and lower min/max envelopes with gradient fills toward zero; the outline is a spiky comb (bins shorter than one cycle) and ends at ~0.96 s.
       Legibility verdict: PASS
 
     Dark render (plot-dark.png):
-      Background: Warm near-black (~#1A1A17) — correct dark surface
-      Chrome: Title and all axis/tick labels render in light text (t.ink = #F0EFE8 and t.inkSoft = #B8B7B0). Syllable region labels render in light gray (t.inkSoft). Grid lines are subtle. No dark-on-dark failures detected.
-      Data: Waveform colors IDENTICAL to light render — brand green (#009E73) with same gradient fill. Syllabic region highlights are faint lighter-dark rectangles with legible light labels.
+      Background: warm near-black, matches #1A1A17.
+      Chrome: title in light ink, axis names, ticks and region labels in light gray; grid subtle; zero line light and visible; no dark-on-dark text.
+      Data: identical #009E73 waveform and gradient as in the light render; region tints darker green-gray.
       Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
@@ -51,82 +63,83 @@ review:
       items:
       - id: VQ-01
         name: Text Legibility
-        score: 7
+        score: 8
         max: 8
         passed: true
-        comment: 'All font sizes explicitly set (title 22, axis names 18, tick labels
-          14, syllable labels 12). Minor deduction: syllable region labels at fontSize
-          12 are slightly small on the canvas.'
+        comment: Font sizes explicit (title 22, axis names 18, ticks 14, region labels
+          12 CSS px), all at or above the JS references; every text element readable
+          in both themes
       - id: VQ-02
         name: No Overlap
         score: 6
         max: 6
         passed: true
-        comment: No overlapping text elements. Syllable labels sit cleanly inside
-          their respective regions.
+        comment: No text collides with text or data; region labels sit above the waveform
+          peaks
       - id: VQ-03
         name: Element Visibility
-        score: 6
+        score: 5
         max: 6
         passed: true
-        comment: 300-bin min/max envelope correctly represents 5000-sample waveform.
-          Gradient fill makes envelope shape immediately legible.
+        comment: The min/max envelope bins are shorter than one carrier cycle, so
+          the outline drops to a comb of spikes and the fill reads as slivers instead
+          of a solid band (defect line)
       - id: VQ-04
         name: Color Accessibility
         score: 2
         max: 2
         passed: true
-        comment: Single series in brand green with semi-transparent fill. Good contrast
-          on both surfaces. CVD-safe.
+        comment: Single green series on both surfaces, good contrast, no red-green
+          signal
       - id: VQ-05
         name: Layout & Canvas
         score: 4
         max: 4
         passed: true
-        comment: Landscape orientation appropriate. Good canvas utilization with balanced
-          margins. containLabel prevents overflow.
+        comment: Landscape canvas well used, plot area fills the frame with balanced
+          margins, nothing clipped
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
         max: 2
         passed: true
-        comment: Time (s) and Amplitude are descriptive. Normalized range self-explanatory
-          from tick labels.
+        comment: '''Time (s)'' with unit and ''Amplitude'' (normalized, ±1 ticks)
+          are descriptive'
       - id: VQ-07
         name: Palette Compliance
         score: 2
         max: 2
         passed: true
-        comment: 'First series is #009E73 (t.palette[0]). Background inherits correct
-          theme surface. All chrome tokens applied correctly in both renders.'
+        comment: 'Series is #009E73 (palette[0]); backgrounds #FAF8F1 / #1A1A17; chrome
+          from ink/inkSoft/grid tokens in both renders'
     design_excellence:
-      score: 14
+      score: 9
       max: 20
       items:
       - id: DE-01
         name: Aesthetic Sophistication
-        score: 6
+        score: 5
         max: 8
         passed: true
-        comment: Gradient fill with origin:0, mirrored lower envelope, semi-transparent
-          region shading — clearly above generic defaults. Strong design, not quite
-          publication-ready.
+        comment: 'Vertical gradient fill, densest at the peaks and fading toward zero,
+          mirrored on the lower half: a deliberate DAW-like styling decision beyond
+          the baseline'
       - id: DE-02
         name: Visual Refinement
-        score: 4
+        score: 2
         max: 6
-        passed: true
-        comment: Y-axis-only grid with t.grid color, no top/right spines, generous
-          whitespace, containLabel. Solid refinement.
+        passed: false
+        comment: 'Y-only subtle grid and axis lines: the style-guide baseline, nothing
+          beyond it'
       - id: DE-03
         name: Data Storytelling
-        score: 4
+        score: 2
         max: 6
-        passed: true
-        comment: Labeled syllabic regions create clear narrative about speech structure.
-          Zero reference and gradient emphasis reinforce story. Good visual hierarchy.
+        passed: false
+        comment: Data displayed; the syllable regions are an unrequested annotation
+          layer and earn no storytelling credit
     spec_compliance:
-      score: 15
+      score: 13
       max: 15
       items:
       - id: SC-01
@@ -134,31 +147,31 @@ review:
         score: 5
         max: 5
         passed: true
-        comment: Correct waveform with filled area mirrored around zero. Min/max envelope
-          rendering per spec.
+        comment: 'Correct chart type: filled waveform mirrored around zero'
       - id: SC-02
         name: Required Features
-        score: 4
+        score: 3
         max: 4
         passed: true
-        comment: 'All features present: filled area, semi-transparent fill, zero reference
-          line, time X-axis, amplitude Y-axis (-1 to +1), min/max envelope, synthetic
-          speech data.'
+        comment: 'Filled semi-transparent area, zero line, time and ±1 amplitude axes,
+          min/max binning present; C5 missed: the outline does not follow the true
+          peaks (defect line)'
       - id: SC-03
         name: Data Mapping
-        score: 3
+        score: 2
         max: 3
         passed: true
-        comment: Time on X, amplitude on Y. Full +-1 range displayed.
+        comment: Time on x and amplitude on y, ±1 range; the last 200 samples (0.96–1.00
+          s) are dropped by the binning (defect line)
       - id: SC-04
         name: Title & Legend
         score: 3
         max: 3
         passed: true
-        comment: Title is exactly waveform-audio · javascript · echarts · anyplot.ai.
-          No legend appropriate for single-series.
+        comment: Title exactly 'waveform-audio · javascript · echarts · anyplot.ai';
+          single series, no legend needed (N/A)
     data_quality:
-      score: 15
+      score: 14
       max: 15
       items:
       - id: DQ-01
@@ -166,22 +179,23 @@ review:
         score: 6
         max: 6
         passed: true
-        comment: Three distinct syllabic bursts, inter-syllable near-silence, varying
-          peak amplitudes, 175 Hz fundamental with 4 harmonics.
+        comment: 'Shows the plot type''s aspects: symmetric envelope, varying dynamics
+          over three bursts, zero baseline'
       - id: DQ-02
         name: Realistic Context
         score: 5
         max: 5
         passed: true
-        comment: Gaussian syllabic envelopes over voiced carrier is exactly how real
-          speech waveforms appear. Immediately recognizable to audio engineers.
+        comment: 'Speech-like signal: 175 Hz voiced fundamental with decaying harmonics
+          under syllabic envelopes; neutral and plausible'
       - id: DQ-03
         name: Appropriate Scale
-        score: 4
+        score: 3
         max: 4
         passed: true
-        comment: 5000 samples over 1 second, 175 Hz fundamental with realistic harmonic
-          decay weights, normalized amplitude +-1. Physically correct.
+        comment: Checked amplitude within ±1 (peaks ~0.63) and the sample count 5000
+          (inside the 5000–50000 range); the implied 5 kHz sample rate is not a common
+          audio rate (defect line)
     code_quality:
       score: 10
       max: 10
@@ -191,56 +205,59 @@ review:
         score: 3
         max: 3
         passed: true
-        comment: 'Clear linear flow: tokens -> data generation -> downsampling ->
-          init -> setOption. No functions or classes.'
+        comment: 'Linear top-to-bottom flow: tokens, data, binning, init, setOption;
+          no functions'
       - id: CQ-02
         name: Reproducibility
         score: 2
         max: 2
         passed: true
-        comment: 'Fully deterministic: pure mathematical formula, no random number
-          generation.'
+        comment: Deterministic closed-form signal, no randomness
       - id: CQ-03
         name: Clean Imports
         score: 2
         max: 2
         passed: true
-        comment: No imports; only window.ANYPLOT_TOKENS and window.echarts globals
-          used.
+        comment: No imports; only the harness globals
       - id: CQ-04
         name: Code Elegance
         score: 2
         max: 2
         passed: true
-        comment: Appropriately complex for the task. Min/max binning loop is clean
-          and necessary.
+        comment: Appropriate complexity; binning loop short and necessary
       - id: CQ-05
         name: Output & API
         score: 1
         max: 1
         passed: true
-        comment: ECharts is interactive library; harness generates both .png and .html.
-          animation:false set correctly.
+        comment: 'Mount-node contract respected (echarts.init on #container, animation:false);
+          harness writes PNG and HTML'
     library_mastery:
-      score: 9
+      score: 6
       max: 10
       items:
       - id: LM-01
         name: Idiomatic Usage
-        score: 5
-        max: 5
-        passed: true
-        comment: Uses areaStyle.origin:0, markLine with silent:true, markArea with
-          labels, gradient colorStops, symbol:none — all idiomatic ECharts patterns.
-      - id: LM-02
-        name: Distinctive Features
         score: 4
         max: 5
         passed: true
-        comment: 'markArea for time-region annotation, gradient areaStyle with origin:0,
-          mirrored dual-series envelope technique. Minor deduction: no tooltip/dataZoom
-          configuration.'
+        comment: 'Idiomatic ECharts: value axes, areaStyle with origin:0, markLine
+          for the zero reference, symbol:''none'''
+      - id: LM-02
+        name: Distinctive Features
+        score: 2
+        max: 5
+        passed: false
+        comment: ECharts linear-gradient colorStops in areaStyle; markArea is an unrequested
+          annotation and earns nothing
   verdict: APPROVED
+  model: claude-opus-5-5
+  criteria_version: qc-933b623afc.aqr-60cf7fd770.sg-461c4c05fa.lib-0a49a9de81
+  last_kept:
+    pr: 19258
+    code: no_visible_improvement
+    note: '#19258 was kept because the review saw no visible improvement over the
+      live version.'
 impl_tags:
   dependencies: []
   techniques:
