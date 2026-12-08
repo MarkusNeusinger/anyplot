@@ -6,68 +6,79 @@
 using CairoMakie
 using Makie
 using Colors
+using DataFrames
 
 # --- Theme tokens -----------------------------------------------------------
 const THEME     = get(ENV, "ANYPLOT_THEME", "light")
 const PAGE_BG   = THEME == "light" ? colorant"#FAF8F1" : colorant"#1A1A17"
 const INK       = THEME == "light" ? colorant"#1A1A17" : colorant"#F0EFE8"
+const INK_SOFT  = THEME == "light" ? colorant"#4A4A44" : colorant"#B8B7B0"
 const INK_MUTED = THEME == "light" ? colorant"#6B6A63" : colorant"#A8A79F"
+# Imprint palette
 const IMPRINT_PALETTE = [
     colorant"#009E73", colorant"#C475FD", colorant"#4467A3", colorant"#BD8233",
     colorant"#AE3030", colorant"#2ABCCD", colorant"#954477", colorant"#99B314",
 ]
 
-# --- Data: support-ticket term frequencies for a smart-thermostat app ------
-words = [
-    "app", "easy", "battery", "love", "setup", "temperature", "sync", "schedule",
-    "notifications", "intuitive", "energy", "savings", "reliable", "design",
-    "support", "helpful", "wifi", "remote", "control", "integration", "voice",
-    "assistant", "update", "features", "price", "interface", "compatibility",
-    "recommend", "sleek", "response", "connection", "slow", "laggy", "bugs",
-    "confusing", "glitch", "freeze", "restart", "unresponsive", "complicated",
-    "expensive", "manual", "disappointed", "refund",
-]
-frequencies = [
-    340, 290, 260, 245, 230, 210, 195, 180,
-    165, 155, 145, 138, 130, 122,
-    115, 108, 102, 96, 90, 85, 80,
-    75, 70, 66, 62, 58, 54,
-    50, 47, 44, 41, 38, 35, 33,
-    30, 28, 26, 24, 22, 20,
-    19, 18, 17, 16,
-]
+# Constants: sentiment semantics (style guide's semantic exception); other levels take muted ink
+const SENTIMENT_COLORS = Dict("Positive" => IMPRINT_PALETTE[1], "Negative" => IMPRINT_PALETTE[5])
 
-order = sortperm(frequencies; rev = true)
-words = words[order]
-frequencies = Float64.(frequencies[order])
+# Columns: set these to your table's column names
+const WORD = "Term"                 # role: word
+const FREQUENCY = "Mentions"        # role: frequency
+const SENTIMENT = "Sentiment"       # role: category
 
-# Font size scaled by sqrt(frequency) so glyph AREA tracks word frequency
-min_fs, max_fs = 22.0, 108.0
-scaled = sqrt.(frequencies)
-fontsizes = min_fs .+
-    (scaled .- minimum(scaled)) ./ (maximum(scaled) - minimum(scaled)) .* (max_fs - min_fs)
+# Data: support-ticket terms for a smart-thermostat app; replace with your own table
+df = DataFrame(
+    WORD => [
+        "app", "easy", "battery", "love", "setup", "temperature", "sync", "schedule",
+        "notifications", "intuitive", "energy", "savings", "reliable", "design",
+        "support", "helpful", "wifi", "remote", "control", "integration", "voice",
+        "assistant", "update", "features", "price", "interface", "compatibility",
+        "recommend", "sleek", "response", "connection", "slow", "laggy", "bugs",
+        "confusing", "glitch", "freeze", "restart", "unresponsive", "complicated",
+        "expensive", "manual", "disappointed", "refund",
+    ],
+    FREQUENCY => [
+        340, 290, 260, 245, 230, 210, 195, 180,
+        165, 155, 145, 138, 130, 122,
+        115, 108, 102, 96, 90, 85, 80,
+        75, 70, 66, 62, 58, 54,
+        50, 47, 44, 41, 38, 35, 33,
+        30, 28, 26, 24, 22, 20,
+        19, 18, 17, 16,
+    ],
+    SENTIMENT => [
+        "Neutral", "Positive", "Neutral", "Positive", "Neutral", "Neutral", "Neutral", "Neutral",
+        "Neutral", "Positive", "Neutral", "Positive", "Positive", "Neutral",
+        "Neutral", "Positive", "Neutral", "Neutral", "Neutral", "Neutral", "Neutral",
+        "Neutral", "Neutral", "Neutral", "Neutral", "Neutral", "Neutral",
+        "Positive", "Positive", "Neutral", "Neutral", "Negative", "Negative", "Negative",
+        "Negative", "Negative", "Negative", "Negative", "Negative", "Negative",
+        "Negative", "Neutral", "Negative", "Negative",
+    ],
+)
 
-# Color encodes sentiment polarity (not rank, which would just repeat the size
-# signal): satisfaction terms -> brand green, complaint terms -> matte red,
-# neutral/functional terms -> muted gray. This is the style guide's
-# sentiment/polarity semantic exception.
-positive_words = Set([
-    "easy", "love", "intuitive", "savings", "reliable", "helpful", "recommend", "sleek",
-])
-negative_words = Set([
-    "slow", "laggy", "bugs", "confusing", "glitch", "freeze", "restart",
-    "unresponsive", "complicated", "expensive", "disappointed", "refund",
-])
-colors = [
-    w in positive_words ? IMPRINT_PALETTE[1] :
-    w in negative_words ? IMPRINT_PALETTE[5] :
-    INK_MUTED
-    for w in words
-]
+# Plot: reads only df and the constants above
+rows = dropmissing(df, [WORD, FREQUENCY, SENTIMENT])
+rows = rows[sortperm(rows[!, FREQUENCY]; rev = true), :]
+words = String.(rows[!, WORD])
+freq = Float64.(rows[!, FREQUENCY])
 
-# --- Plot --------------------------------------------------------------------
+# Font size scaled by sqrt(frequency) so glyph area tracks word frequency
+min_fs, max_fs = 26.0, 124.0
+scaled = sqrt.(freq)
+span = max(maximum(scaled) - minimum(scaled), eps())
+fontsizes = min_fs .+ (scaled .- minimum(scaled)) ./ span .* (max_fs - min_fs)
+
+# Colour encodes sentiment (style guide's semantic exception): positive -> brand
+# green, negative -> matte red, anything else -> muted ink
+levels = unique(rows[!, SENTIMENT])
+level_colors = [get(SENTIMENT_COLORS, lv, INK_MUTED) for lv in levels]
+colors = [level_colors[findfirst(==(s), levels)] for s in rows[!, SENTIMENT]]
+
 fig = Figure(
-    resolution      = (1600, 900),
+    size            = (1600, 900),
     backgroundcolor = PAGE_BG,
 )
 
@@ -84,10 +95,9 @@ hidespines!(ax)
 xlims!(ax, -800, 800)
 ylims!(ax, -450, 450)
 
-# --- Word placement: Archimedean spiral search, no overlap ------------------
+# Word placement: Archimedean spiral search on real glyph metrics, no overlap
 font = Makie.defaultfont()
-pad = 6.0
-x_bound, y_bound = 760.0, 400.0
+x_bound, y_bound = 780.0, 430.0
 
 placed = Tuple{Float64,Float64,Float64,Float64}[]  # (cx, cy, halfwidth, halfheight)
 
@@ -98,6 +108,7 @@ overlaps(cx, cy, hw, hh) = any(
 
 for i in eachindex(words)
     wh = widths(Makie.text_bb(words[i], font, fontsizes[i]))
+    pad = 0.07 * fontsizes[i] + 2.0  # gap grows with the word, so big words stay apart
     hw, hh = wh[1] / 2 + pad, wh[2] / 2 + pad
 
     cx, cy = 0.0, 0.0
@@ -120,8 +131,25 @@ for i in eachindex(words)
 
     push!(placed, (cx, cy, hw, hh))
     text!(ax, cx, cy; text = words[i], fontsize = fontsizes[i],
-          color = colors[i], font = font, align = (:center, :center))
+          color = colors[i], font = font, markerspace = :data, align = (:center, :center))
 end
+
+Legend(
+    fig[2, 1],
+    [PolyElement(color = c) for c in level_colors],
+    string.(levels),
+    SENTIMENT;
+    orientation     = :horizontal,
+    titleposition   = :left,
+    labelsize       = 16,
+    titlesize       = 16,
+    labelcolor      = INK,
+    titlecolor      = INK,
+    framevisible    = false,
+    backgroundcolor = PAGE_BG,
+    tellwidth       = false,
+    tellheight      = true,
+)
 
 # --- Save -------------------------------------------------------------------
 save("plot-$(THEME).png", fig; px_per_unit = 2)
