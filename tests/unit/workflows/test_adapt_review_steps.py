@@ -429,8 +429,11 @@ class TestAdaptStepRuns:
         assert out["prev_status"] == "unknown"
 
     @staticmethod
-    def _stage_real_pair(pair, *, new_text: str, prev_text: str, library: str = LIB) -> None:
-        """The real gate, and a pair.json as `core.smoke_run pair` writes it for these two sources."""
+    def _stage_real_pair(
+        pair, *, new_text: str, prev_text: str, library: str = LIB, language: str | None = None
+    ) -> None:
+        """The real gate, and a pair.json as `core.smoke_run pair` writes it for these two sources, each hashed by
+        its language's rule (`language=None` is the rule of every language but Julia)."""
         shutil.copyfile(TOOLS / "regen_gate.py", pair.runner / "regen-tools" / "regen_gate.py")
         identity = {"old_size": [3200, 1800], "new_size": [3200, 1800], "differing": 0, "fraction": 0.0011}
         render = {"status": "ok", "size": [3200, 1800], "seconds": 2.0}
@@ -442,8 +445,8 @@ class TestAdaptStepRuns:
                 "tool": "core.smoke_run pair",
                 "library": library,
                 "themes": ["light", "dark"],
-                "new": {**side, "code_sha256": ar.code_sha256(new_text)},
-                "prev": {**side, "code_sha256": ar.code_sha256(prev_text)},
+                "new": {**side, "code_sha256": ar.code_sha256(new_text, language)},
+                "prev": {**side, "code_sha256": ar.code_sha256(prev_text, language)},
                 "identity": {
                     "light": {**identity, "bound": 0.005, "passed": True},
                     "dark": {**identity, "bound": 0.005, "passed": True},
@@ -473,17 +476,29 @@ R_IMPL = f"plots/{R_SPEC_ID}/implementations/r/{R_LIB}.R"
 R_SOURCE = PINNED_PLOTS / R_SPEC_ID / "implementations" / "r" / f"{R_LIB}.R"
 """The pinned catalogue's line-basic ggplot2 file: it passes the R form check."""
 PREPARE_R = "Prepare the R form check"
+FORM_TREE_PATHS = (
+    "agents/anyplot/code",
+    "agents/anyplot/schemas.py",
+    "agents/anyplot/language.py",
+    "core",
+    "tools/__init__.py",
+    "tools/tree_sitter_grammars.py",
+)
+"""What "Prepare the R form check" and "Prepare the Julia form check" each `git archive` into their tree."""
 
 
 @pytest.fixture(scope="module")
-def r_form_tree(tmp_path_factory: pytest.TempPathFactory) -> Path:
-    """The bare tree "Prepare the R form check" extracts, with its empty package files."""
-    tree = tmp_path_factory.mktemp("r-form-tree")
+def form_tree(tmp_path_factory: pytest.TempPathFactory) -> Path:
+    """The bare tree "Prepare the R form check" and "Prepare the Julia form check" extract, with its empty package
+    files: only these paths, so a module the form check needs beyond them fails here as it would in the step."""
+    tree = tmp_path_factory.mktemp("form-tree")
     ignore = shutil.ignore_patterns("__pycache__")
-    for rel in ("agents/anyplot/code", "core"):
-        shutil.copytree(REPO_ROOT / rel, tree / rel, ignore=ignore)
-    for rel in ("agents/anyplot/schemas.py", "agents/anyplot/language.py"):
-        shutil.copyfile(REPO_ROOT / rel, tree / rel)
+    for rel in FORM_TREE_PATHS:
+        if (REPO_ROOT / rel).is_dir():
+            shutil.copytree(REPO_ROOT / rel, tree / rel, ignore=ignore)
+        else:
+            (tree / rel).parent.mkdir(parents=True, exist_ok=True)
+            shutil.copyfile(REPO_ROOT / rel, tree / rel)
     (tree / "agents" / "__init__.py").write_text("", encoding="utf-8")
     (tree / "agents" / "anyplot" / "__init__.py").write_text("", encoding="utf-8")
     return tree
@@ -500,20 +515,25 @@ class RPair(Pair):
         prev = tmp_path / "prev.R"
         prev.write_text(re.sub(r" +# role:.*$", "", R_SOURCE.read_text(encoding="utf-8"), flags=re.M), "utf-8")
         super().__init__(tmp_path, impl=R_IMPL, spec=f"plots/{R_SPEC_ID}/specification.md", prev=prev, new=R_SOURCE)
-        form = self.runner / "r-form"
-        (form / "venv" / "bin").mkdir(parents=True)
-        python = form / "venv" / "bin" / "python"
-        python.write_text(f'#!/bin/sh\nexec "{sys.executable}" "$@"\n', encoding="utf-8")
-        python.chmod(0o755)
-        (form / "tree").symlink_to(tree)
-        (form / "cache" / "anyplot").mkdir(parents=True)
-        grammars = os.environ.get(treesitter.GRAMMARS_DIR_ENV) or str(treesitter.development_grammars_dir())
-        (form / "cache" / "anyplot" / "tree-sitter-grammars-1.25.0").symlink_to(grammars)
+        _form_layout(self.runner / "r-form", tree)
+
+
+def _form_layout(form: Path, tree: Path) -> None:
+    """What a prepare step leaves under `form`: this interpreter behind the venv's path, the bare tree, and the
+    grammars the tests load under the cache directory the fetcher writes."""
+    (form / "venv" / "bin").mkdir(parents=True)
+    python = form / "venv" / "bin" / "python"
+    python.write_text(f'#!/bin/sh\nexec "{sys.executable}" "$@"\n', encoding="utf-8")
+    python.chmod(0o755)
+    (form / "tree").symlink_to(tree)
+    (form / "cache" / "anyplot").mkdir(parents=True)
+    grammars = os.environ.get(treesitter.GRAMMARS_DIR_ENV) or str(treesitter.development_grammars_dir())
+    (form / "cache" / "anyplot" / "tree-sitter-grammars-1.25.0").symlink_to(grammars)
 
 
 @pytest.fixture
-def r_pair(tmp_path: Path, r_form_tree: Path) -> RPair:
-    return RPair(tmp_path, r_form_tree)
+def r_pair(tmp_path: Path, form_tree: Path) -> RPair:
+    return RPair(tmp_path, form_tree)
 
 
 class TestAdaptStepRunsR:
@@ -565,23 +585,141 @@ class TestAdaptStepRunsR:
         assert (out["route"], out["why"]) == ("true", "route"), result.stdout
 
 
-class TestPrepareRFormCheck:
-    def test_r_only_bounded_and_between_the_checkout_and_the_check(self):
-        step = _step("impl-review.yml", PREPARE_R)
-        assert step["if"] == "steps.lang.outputs.language == 'r'"
+JULIA_SPEC_ID, JULIA_LIB = "area-basic", "makie"
+JULIA_IMPL = f"plots/{JULIA_SPEC_ID}/implementations/julia/{JULIA_LIB}.jl"
+JULIA_SOURCE = PINNED_PLOTS / JULIA_SPEC_ID / "implementations" / "julia" / f"{JULIA_LIB}.jl"
+"""The pinned catalogue's area-basic Makie file: it passes the Julia form check."""
+PREPARE_JULIA = "Prepare the Julia form check"
+
+
+class JuliaPair(Pair):
+    """A Julia regeneration: the pinned area-basic Makie file over a copy without its role comments (it fails the
+    Julia form check), with "Prepare the Julia form check"'s layout under $RUNNER_TEMP/julia-form. The staged smoke
+    runs hash their source by the Julia rule, as the Julia smoke run writes them."""
+
+    defaults = {"SPEC_ID": JULIA_SPEC_ID, "LIBRARY": JULIA_LIB, "LANGUAGE": "julia", "EXT": ".jl"}
+
+    def __init__(self, tmp_path: Path, tree: Path) -> None:
+        prev = tmp_path / "prev.jl"
+        prev.write_text(re.sub(r" +# role:.*$", "", JULIA_SOURCE.read_text(encoding="utf-8"), flags=re.M), "utf-8")
+        spec = f"plots/{JULIA_SPEC_ID}/specification.md"
+        super().__init__(tmp_path, impl=JULIA_IMPL, spec=spec, prev=prev, new=JULIA_SOURCE)
+        _form_layout(self.runner / "julia-form", tree)
+
+    @staticmethod
+    def smoke(text: str, **overrides: Any) -> dict[str, Any]:
+        return {**Pair.smoke(text), "code_sha256": ar.code_sha256(text, "julia"), **overrides}
+
+
+@pytest.fixture
+def julia_pair(tmp_path: Path, form_tree: Path) -> JuliaPair:
+    return JuliaPair(tmp_path, form_tree)
+
+
+class TestAdaptStepRunsJulia:
+    def test_a_julia_conversion_inside_the_route_skips_the_review(self, julia_pair):
+        result, out, ordered = julia_pair.run()
+        _done(result, ordered)
+        assert out == {
+            "new_status": "pass",
+            "prev_status": "fail",
+            "route": "true",
+            "why": "route",
+            "review_skipped": "true",
+        }
+        new, prev = julia_pair.record("new"), julia_pair.record("prev")
+        assert new is not None and prev is not None
+        assert (new["language"], new["status"], new["static"]["status"], new["smoke"]["status"]) == (
+            "julia",
+            "pass",
+            "pass",
+            "pass",
+        )
+        assert (prev["language"], prev["status"], prev["static"]["status"]) == ("julia", "fail", "fail")
+        assert new["code_sha256"] == ar.code_sha256(julia_pair.new_text, "julia")
+        assert "side=new status=pass static=pass smoke=pass" in result.stdout
+        # Without its role comments the predecessor has no column constants.
+        assert re.search(r"side=prev status=fail static=fail smoke=skipped rules=\S*columns", result.stdout)
+
+    def test_adapt_route_gets_the_julia_paths(self, julia_pair):
+        julia_pair.run()
+        (call,) = julia_pair.route_calls()
+        assert call[call.index("--prev-impl") + 1] == str(julia_pair.tmp_file("anyplot-prev-impl.jl"))
+        assert call[call.index("--new-impl") + 1] == JULIA_IMPL
+        assert not (julia_pair.runner / "adapt" / "prev-src").exists()
+
+    def test_a_smoke_run_hashed_by_another_rule_is_stale(self, julia_pair):
+        """The record hashes a Julia source by the Julia rule: a smoke run hashed by the other languages' rule (the
+        file's `# anyplot.ai` header kept) checked other bytes, so it never counts."""
+        assert ar.code_sha256(julia_pair.new_text) != ar.code_sha256(julia_pair.new_text, "julia")
+        julia_pair.stage("new-smoke.json", Pair.smoke(julia_pair.new_text))
+        result, out, ordered = julia_pair.run(STUB_ROUTE="false", STUB_WHY="new_unknown")
+        _done(result, ordered)
+        new = julia_pair.record("new")
+        assert new is not None and (new["status"], new["why"]) == ("unknown", "smoke_stale")
+
+    def test_without_the_julia_interpreter_the_records_read_error(self, julia_pair):
+        """A failed "Prepare the Julia form check" leaves no venv: the static check cannot run, and no route opens."""
+        shutil.rmtree(julia_pair.runner / "julia-form")
+        TestAdaptStepRuns._stage_real_pair(
+            julia_pair,
+            new_text=julia_pair.new_text,
+            prev_text=julia_pair.prev_text,
+            library=JULIA_LIB,
+            language="julia",
+        )
+        result, out, ordered = julia_pair.run()
+        _done(result, ordered)
+        new = julia_pair.record("new")
+        assert new is not None
+        assert (new["status"], new["why"], new["static"]["status"]) == ("unknown", "static_error", "error")
+        assert (out["route"], out["review_skipped"]) == ("false", "false"), result.stdout
+
+    def test_the_real_gate_routes_this_julia_pair(self, julia_pair):
+        TestAdaptStepRuns._stage_real_pair(
+            julia_pair,
+            new_text=julia_pair.new_text,
+            prev_text=julia_pair.prev_text,
+            library=JULIA_LIB,
+            language="julia",
+        )
+        result, out, ordered = julia_pair.run()
+        _done(result, ordered)
+        assert (out["route"], out["why"]) == ("true", "route"), result.stdout
+
+
+FORM_CHECKS = [pytest.param(PREPARE_R, "r", "RF", id="r"), pytest.param(PREPARE_JULIA, "julia", "JF", id="julia")]
+
+
+class TestPrepareFormChecks:
+    @pytest.mark.parametrize(("name", "language", "var"), FORM_CHECKS)
+    def test_one_language_bounded_and_between_the_checkout_and_the_check(self, name, language, var):
+        step = _step("impl-review.yml", name)
+        assert step["if"] == f"steps.lang.outputs.language == '{language}'"
         assert step["continue-on-error"] is True
         assert step["timeout-minutes"] == 3
         names = [s.get("name") for s in _steps("impl-review.yml")]
-        assert names.index("Checkout PR code") < names.index(PREPARE_R) < names.index(ADAPT)
+        assert names.index("Checkout PR code") < names.index(name) < names.index(ADAPT)
         script = step["run"]
         assert 'git archive "$GITHUB_SHA"' in script and 'git show "$GITHUB_SHA:uv.lock"' in script
         assert "-P -m tools.tree_sitter_grammars" in script
+        # The tree holds exactly what the form_tree fixture copies.
+        (archived,) = re.findall(r'git archive "\$GITHUB_SHA" (.+?) \| tar', script.replace("\\\n", " "))
+        assert tuple(archived.split()) == FORM_TREE_PATHS
+        # The adapt step reads the interpreter from the directory this step writes.
+        assert f'{var}="$RUNNER_TEMP/{language}-form"' in script
         adapt = _step("impl-review.yml", ADAPT)["run"]
-        assert '"$RF/venv/bin/python" -P -m agents.anyplot.code.profiles.r.form check' in adapt
+        assert f'{var}="$RUNNER_TEMP/{language}-form"' in adapt
+        assert f'"${var}/venv/bin/python" -P -m agents.anyplot.code.profiles.{language}.form check' in adapt
 
-    def test_its_pins_are_the_agents_extras(self, tmp_path):
+    def test_julias_step_follows_rs(self):
+        names = [s.get("name") for s in _steps("impl-review.yml")]
+        assert names.index(PREPARE_JULIA) == names.index(PREPARE_R) + 1
+
+    @pytest.mark.parametrize(("name", "language", "var"), FORM_CHECKS)
+    def test_its_pins_are_the_agents_extras(self, tmp_path, name, language, var):
         """The awk program reads exactly the two tree-sitter pins from uv.lock, the versions the service runs."""
-        script = _step("impl-review.yml", PREPARE_R)["run"]
+        script = _step("impl-review.yml", name)["run"]
         (program,) = re.findall(r"awk '([^']+)'", script)
         result = subprocess.run(
             ["awk", program, str(REPO_ROOT / "uv.lock")], capture_output=True, text=True, check=True
@@ -606,12 +744,15 @@ class TestAdaptStepWiring:
         assert names.index("Download plot images from staging") < names.index(ADAPT)
         assert names.index(ADAPT) < names.index("Hide the previous review") < names.index("Run AI Quality Review")
 
-    def test_python_and_r_record_only_and_bounded(self):
+    def test_python_r_and_julia_record_only_and_bounded(self):
         step = _step("impl-review.yml", ADAPT)
         assert step["id"] == "adapt"
-        # Not after a render hash mismatch: the step could skip the review for the adapt route.
+        # Not after a render hash mismatch: the step could skip the review for the adapt route. JavaScript has no
+        # checker, so its files never reach the step.
+        assert "javascript" not in step["if"]
         assert step["if"] == (
-            "(steps.lang.outputs.language == 'python' || steps.lang.outputs.language == 'r')"
+            "(steps.lang.outputs.language == 'python' || steps.lang.outputs.language == 'r'"
+            " || steps.lang.outputs.language == 'julia')"
             " && steps.render_stop.outputs.stopped != 'true'"
         )
         assert step["env"]["EXT"] == "${{ steps.lang.outputs.ext }}"

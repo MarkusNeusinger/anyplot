@@ -349,6 +349,83 @@ jobs:
         flags: backend
         fail_ci_if_error: false
 
+  # The Julia checks' tests with Julia itself: the smoke run's execution tests
+  # render with Julia and skip without it, so they get a job of their own here,
+  # where ANYPLOT_REQUIRE_JULIA turns a missing Julia into a failure. Julia and
+  # its precompiled Makie take minutes on a cold cache, so the job runs only
+  # when a change touches what these tests exercise, not on every pull request.
+  test-julia:
+    name: Run Julia Tests
+    runs-on: ubuntu-latest
+    # A cold precompile of the Manifest takes about 8 minutes; a hang ends here instead of at the 6-hour default.
+    timeout-minutes: 30
+    permissions:
+      contents: read
+
+    steps:
+    - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
+      with:
+        fetch-depth: 0
+
+    - name: Check for Julia check changes
+      id: check
+      run: |
+        # Three dots: only the changes since the branch left its base, not what the base gained since.
+        if [[ "${{ github.event_name }}" == "pull_request" ]]; then
+          BASE_SHA="${{ github.event.pull_request.base.sha }}"
+          HEAD_SHA="${{ github.event.pull_request.head.sha }}"
+          CHANGED_FILES=$(git diff --name-only "$BASE_SHA...$HEAD_SHA" 2>/dev/null || echo "")
+        elif [[ "${{ github.event_name }}" == "merge_group" ]]; then
+          BASE_SHA="${{ github.event.merge_group.base_sha }}"
+          HEAD_SHA="${{ github.event.merge_group.head_sha }}"
+          CHANGED_FILES=$(git diff --name-only "$BASE_SHA...$HEAD_SHA" 2>/dev/null || echo "")
+        else
+          CHANGED_FILES=$(git diff --name-only HEAD~1 HEAD 2>/dev/null || echo "")
+        fi
+
+        # What the Julia tests exercise: the import closure of julia/form.py and julia/smoke.py in the pipeline's
+        # bare tree (the Julia profile, treesitter.py, the data layer, schemas.py, language.py and ten core
+        # modules), the grammar fetcher, the Julia project, its setup action, the tests, and this job.
+        JULIA_CHANGES=$(echo "$CHANGED_FILES" | grep -E '^(agents/anyplot/code/profiles/julia/|agents/anyplot/code/treesitter\.py|agents/anyplot/data/|agents/anyplot/(schemas|language)\.py|core/(adaptability|canvas|constants|library_names|palette|perturbation|render_identity|smoke_run|spec_roles|utils)\.py|tools/tree_sitter_grammars\.py|Project\.toml|Manifest\.toml|\.github/actions/setup-julia/|\.github/workflows/ci-tests\.yml|tests/unit/agents/code/test_profile_julia_)' || true)
+
+        if [[ "${{ github.event_name }}" == "workflow_dispatch" && "${{ inputs.force_run }}" == "true" ]]; then
+          echo "Manual trigger with force_run=true, will run the Julia tests"
+          echo "should_test=true" >> $GITHUB_OUTPUT
+        elif [[ -n "$JULIA_CHANGES" ]]; then
+          echo "Changes the Julia tests exercise:"
+          echo "$JULIA_CHANGES"
+          echo "should_test=true" >> $GITHUB_OUTPUT
+        else
+          echo "No change the Julia tests exercise; skipping them"
+          echo "should_test=false" >> $GITHUB_OUTPUT
+        fi
+
+    - name: Install uv
+      if: steps.check.outputs.should_test == 'true'
+      uses: astral-sh/setup-uv@1db35dd8eee11c5894872e0b383ae6c406cf738d  # v10.4.0
+
+    - name: Install dependencies
+      if: steps.check.outputs.should_test == 'true'
+      run: uv sync --extra test --extra agents
+
+    - name: Fetch the tree-sitter grammars
+      if: steps.check.outputs.should_test == 'true'
+      run: uv run --no-sync python -m tools.tree_sitter_grammars
+
+    # Julia and the committed Manifest, instantiated and precompiled as
+    # impl-generate gets them.
+    - name: Set up Julia
+      if: steps.check.outputs.should_test == 'true'
+      uses: ./.github/actions/setup-julia
+
+    - name: Run the Julia checks' tests
+      if: steps.check.outputs.should_test == 'true'
+      env:
+        ANYPLOT_REQUIRE_JULIA: "1"
+      run: |
+        uv run --no-sync pytest tests/unit/agents/code/test_profile_julia_form.py \
+          tests/unit/agents/code/test_profile_julia_smoke.py -v --tb=short --durations=10
+
   test-frontend:
     name: Run Frontend Tests
     runs-on: ubuntu-latest

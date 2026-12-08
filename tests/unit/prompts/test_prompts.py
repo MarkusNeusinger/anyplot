@@ -1365,7 +1365,7 @@ GENERATE_PROMPT = WORKFLOW_PROMPTS_DIR / "impl-generate-claude.md"
 REPAIR_PROMPT = WORKFLOW_PROMPTS_DIR / "impl-repair-claude.md"
 ALL_LIBRARY_PROMPTS = sorted(path.name for path in LIBRARY_PROMPTS_DIR.glob("*.md"))
 PYTHON_AMENDMENT = "For Python (`LANGUAGE=python`)"
-PYTHON_R_AMENDMENT = "For Python and R (`LANGUAGE=python` or `LANGUAGE=r`)"
+PYTHON_R_JULIA_AMENDMENT = "For Python, R and Julia (`LANGUAGE=python`, `r` or `julia`)"
 
 
 def _python_block_after(content: str, heading: str) -> str:
@@ -1381,7 +1381,8 @@ def _section(content: str, heading: str) -> str:
 class TestAdaptableCode:
     """PR 2 of docs/concepts/adaptable-code.md: one copy of the convention, the
     generator's examples in its six zones, one Data block idiom per library,
-    the Python self-check (Step 3c), and the Python-only regen amendments."""
+    the self-check of Step 3c, and the regen amendments for the languages it
+    checks (Python, R and Julia)."""
 
     def test_the_convention_names_the_six_zones_and_the_markers(self) -> None:
         content = ADAPTABLE_CODE.read_text()
@@ -1472,23 +1473,33 @@ class TestAdaptableCode:
 
     def test_step_3c_follows_3b_and_never_blocks(self) -> None:
         content = GENERATE_PROMPT.read_text()
-        start = content.index("### Step 3c: Adaptability self-check (Python and R)")
+        start = content.index("### Step 3c: Adaptability self-check (Python, R and Julia)")
         assert content.index("### Step 3b:") < start < content.index("## Step 4:")
         step = content[start : content.index("## Step 4:")]
         assert (
             "python -m core.smoke_run selfcheck plots/{SPEC_ID}/implementations/python/{LIBRARY}.py "
             "--log /tmp/anyplot-selfcheck.jsonl"
         ) in step
-        # R runs the same two checks through the launcher impl-generate's "Prepare the R checks" writes.
+        # R and Julia run the same two checks through the launchers impl-generate's "Prepare the R checks" and
+        # "Prepare the Julia checks" write.
         assert (
             "/tmp/anyplot-r-checks/r-check smoke selfcheck plots/{SPEC_ID}/implementations/r/{LIBRARY}.R "
             "--log /tmp/anyplot-selfcheck.jsonl"
         ) in step
         assert "/tmp/anyplot-r-checks/r-check smoke pair --new" in step
-        assert "Julia and JavaScript skip this step." in step
+        assert (
+            "/tmp/anyplot-julia-checks/julia-check smoke selfcheck plots/{SPEC_ID}/implementations/julia/{LIBRARY}.jl "
+            "--log /tmp/anyplot-selfcheck.jsonl"
+        ) in step
+        assert "/tmp/anyplot-julia-checks/julia-check smoke pair --new" in step
+        assert "> /tmp/anyplot-prev-src/{LIBRARY}.jl" in step
+        # JavaScript has no checker and stays out.
+        assert "**Python, R and Julia (`LANGUAGE=python`, `r` or `julia`) only; JavaScript skips this step.**" in step
+        assert "Julia and JavaScript skip" not in step
+        assert "implementations/javascript/" not in step
         # The base rules the generator reads first say the same.
         generator = (PROMPTS_DIR / "plot-generator.md").read_text()
-        assert "4. **For Python and R**, run the adaptability self-check" in generator
+        assert "4. **For Python, R and Julia**, run the adaptability self-check" in generator
         assert "10-minute timeout" in step
         assert "**At most three attempts in total,**" in step
         assert "Adaptability never blocks the implementation" in step
@@ -1504,7 +1515,8 @@ class TestAdaptableCode:
         ) in step
         # Each sentence that keeps a session from damaging a plot for a clean check, pinned on its own.
         for sentence in (
-            "One attempt runs both commands (for R, the one), and you fix what both report before you re-render.",
+            "One attempt runs both commands (for R and Julia, the one), and you fix what both report before you "
+            "re-render.",
             "Adaptability never blocks the implementation, and neither does readiness",
             "**Remove every refusal of the readiness check that you can remove without making the plot worse,** "
             "on a regeneration also the ones the previous file already had.",
@@ -1650,20 +1662,50 @@ class TestAdaptableCode:
             "7. ✅ If regenerating:",
         ],
     )
-    def test_the_five_regen_amendments_are_python_and_r_only(self, anchor: str) -> None:
-        """The same prompt serves every language; Julia and JavaScript keep today's regen mindset."""
+    def test_the_five_regen_amendments_are_python_r_and_julia_only(self, anchor: str) -> None:
+        """The same prompt serves every language; JavaScript, which has no checker, keeps today's regen mindset."""
         line = next(line for line in GENERATE_PROMPT.read_text().splitlines() if anchor in line)
-        assert PYTHON_R_AMENDMENT in line
+        assert PYTHON_R_JULIA_AMENDMENT in line
+        assert "javascript" not in line.lower()
 
-    def test_julia_and_javascript_keep_their_working_data_code(self) -> None:
+    def test_julia_converts_and_javascript_keeps_its_working_data_code(self) -> None:
         content = GENERATE_PROMPT.read_text()
         assert (
-            "- **Julia and JavaScript (`LANGUAGE=julia` or `LANGUAGE=javascript`):** the Data block convention "
-            "applies to new files. On a regeneration it is no reason to rewrite working data code"
+            "- **JavaScript (`LANGUAGE=javascript`):** the Data block convention applies to new files. On a "
+            "regeneration it is no reason to rewrite working data code"
         ) in content
+        assert "Julia and JavaScript (`LANGUAGE=julia`" not in content
         r_conversion = next(line for line in content.splitlines() if "**Converting an R file (`LANGUAGE=r`).**" in line)
         assert "/tmp/anyplot-r-checks/r-check form check plots/{SPEC_ID}/implementations/r/{LIBRARY}.R" in r_conversion
         assert "toward an identical picture" in r_conversion
+        # Julia converts as R does, with its own check at the path "Prepare the Julia checks" writes.
+        julia_conversion = next(
+            line for line in content.splitlines() if "**Converting a Julia file (`LANGUAGE=julia`).**" in line
+        )
+        assert (
+            "/tmp/anyplot-julia-checks/julia-check form check plots/{SPEC_ID}/implementations/julia/{LIBRARY}.jl"
+            in julia_conversion
+        )
+        assert "when it cannot run (exit 2, or no `julia-check` at that path), say so in the commit body" in (
+            julia_conversion
+        )
+        assert "The pure-conversion bound of 0.5 % per theme and the optional `pair` command" in julia_conversion
+        assert (
+            content.index("**Converting an R file")
+            < content.index("**Converting a Julia file")
+            < content.index("- **JavaScript (`LANGUAGE=javascript`):**")
+        )
+        # The convention says the same: Julia is checked and converted, JavaScript is not.
+        convention = ADAPTABLE_CODE.read_text()
+        assert "For Python, R and Julia, a static checker and a perturbation smoke run test it" in convention
+        assert "JavaScript follows the same convention without a checker yet." in convention
+        assert "so a Julia file is converted on a regeneration too" in convention
+        assert "No checker runs on JavaScript yet" in convention
+        assert "Julia and JavaScript follow the same convention without a checker" not in convention
+        # The Makie idioms the Julia conversion and Step 3c point at are in the library prompt's Data block section.
+        makie = _section((LIBRARY_PROMPTS_DIR / "makie.md").read_text(), "## Data block")
+        for idiom in ("dropmissing(df, [", "coalesce.(df[!, ", "mod1.("):
+            assert idiom in makie, idiom
 
     def test_repair_treats_checker_lines_as_real_defects(self) -> None:
         content = REPAIR_PROMPT.read_text()
@@ -1948,21 +1990,26 @@ class TestGeneratorSelfChecks:
             "    --regeneration {IS_REGENERATION}"
         )
         assert command in step
-        # The one exception the step names: a regeneration keeps its working data code in Julia and JavaScript,
-        # and in R the form check of Step 3c, not this line, says what the data code becomes.
+        # The one exception the step names: a regeneration keeps its working data code in JavaScript, and in R
+        # and Julia the form check of Step 3c, not this line, says what the data code becomes.
         exception = (
             "**On a regeneration, a `data-block` line is not fixed** (R, Julia and JavaScript): the check marks it "
-            "`(advisory on a regeneration)`. In Julia and JavaScript the working data code stays, as the "
-            "regeneration mindset above says; in R, the form check of Step 3c says what the data code must become."
+            "`(advisory on a regeneration)`. In JavaScript the working data code stays, as the regeneration "
+            "mindset above says; in R and Julia, the form check of Step 3c says what the data code must become."
         )
         assert exception in step
         assert step.count("data-block") == 1
-        # The final check says the same, so it never asks a Julia or JavaScript regeneration to convert its data code.
+        # The final check says the same, so it never asks a JavaScript regeneration to convert its data code, and
+        # it asks R and Julia for the same Step 3c line.
         final_check = next(line for line in content.splitlines() if line.startswith("9. ✅"))
         assert final_check.endswith(
             "for every language, the file follows the zones of `prompts/adaptable-code.md`, except that a "
-            "regeneration in Julia and JavaScript keeps its working data code"
+            "regeneration in JavaScript keeps its working data code"
         )
+        assert (
+            "for R and Julia (`LANGUAGE=r` or `julia`): Step 3c ran (at most three attempts) and the commit body "
+            "carries its `Adaptability self-check:` line"
+        ) in final_check
         for sentence in (
             "It exits 0 when nothing must be fixed, 1 when something must, and 2 when it cannot read the file.",
             "**Fix every line that is not marked `(advisory)`,** then run the check again.",

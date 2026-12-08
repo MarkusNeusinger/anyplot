@@ -1519,8 +1519,9 @@ def test_the_selfcheck_names_each_missing_part_of_the_data_block():
 
 
 def test_a_regeneration_reports_the_data_block_and_never_asks_to_fix_it():
-    """On a regeneration `data-block` turns advisory and every other rule stays. An R regeneration converts its
-    data code by the form check of Step 3c, so its line points there instead of saying the code stays."""
+    """On a regeneration `data-block` turns advisory and every other rule stays. An R or Julia regeneration
+    converts its data code by the form check of Step 3c, so its line points there instead of saying the code
+    stays; a JavaScript regeneration, which has no form check, keeps its working data code."""
     source = R.replace("p <- ggplot(df", R_NO_BLOCK + "p <- ggplot(df")
     kwargs = {"spec_id": SPEC, "language": "r", "library": "ggplot2", "shape": "table"}
     lines, code = selfcheck_lines(source, regeneration=True, **kwargs)
@@ -1534,12 +1535,22 @@ def test_a_regeneration_reports_the_data_block_and_never_asks_to_fix_it():
         "contract: pass (advisory: data-block)",
     ]
     assert "a regeneration keeps its working data code" not in "\n".join(lines)
-    # Julia and JavaScript keep their working data code on a regeneration.
+    # A Julia regeneration converts its data code as R's does; JavaScript keeps its working data code.
     julia, code = selfcheck_lines(
         JULIA, spec_id=SPEC, language="julia", library="makie", shape="table", regeneration=True
     )
-    assert code == 0
-    assert "; a regeneration keeps its working data code, so this is not fixed → prompts/library/makie.md" in julia[0]
+    assert (code, julia[-1]) == (0, "contract: pass (advisory: data-block)")
+    assert (
+        "; a regeneration converts its data code as the form check of Step 3c says, so fix it there "
+        "→ prompts/library/makie.md"
+    ) in julia[0]
+    assert "a regeneration keeps its working data code" not in "\n".join(julia)
+    javascript, code = selfcheck_lines(
+        JAVASCRIPT, spec_id=SPEC, language="javascript", library="d3", shape="table", regeneration=True
+    )
+    assert (code, javascript[-1]) == (0, "contract: pass (advisory: data-block)")
+    assert "; a regeneration keeps its working data code, so this is not fixed → prompts/library/d3.md" in javascript[0]
+    assert "converts its data code" not in "\n".join(javascript)
     # The other rules are fixed on a regeneration as before, and the palette stays advisory beside it.
     broken = source.replace('sprintf("plot-%s.png", THEME)', '"plot.png"').replace('"#009E73"', '"#F0D9B5"')
     lines, code = selfcheck_lines(broken, regeneration=True, **kwargs)

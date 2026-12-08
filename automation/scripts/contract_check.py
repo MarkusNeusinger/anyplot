@@ -187,6 +187,8 @@ ADVISORY = frozenset({"palette"})
 REGENERATION_ADVISORY = frozenset({"data-block"})
 REGENERATION_KEEPS = "a regeneration keeps its working data code, so this is not fixed"
 REGENERATION_CONVERTS = "a regeneration converts its data code as the form check of Step 3c says, so fix it there"
+CONVERTING_LANGUAGES = frozenset({"r", "julia"})
+"""The non-Python languages whose regenerations convert their data code: those with a form check in Step 3c."""
 LANGUAGES = ("python", "r", "julia", "javascript")
 
 # Python blue and yellow, then the variant-D palette. An alpha suffix (#RRGGBBAA) counts too.
@@ -1268,7 +1270,7 @@ def selfcheck_lines(
         what, path, quote = reason(key, library)
         if regeneration and key in REGENERATION_ADVISORY:
             gaps = "; ".join(details[key])
-            note = REGENERATION_CONVERTS if language == "r" else REGENERATION_KEEPS
+            note = REGENERATION_CONVERTS if language in CONVERTING_LANGUAGES else REGENERATION_KEEPS
             lines.append(f"{key} (advisory on a regeneration): {what}: {gaps}; {note} → {path}: “{quote}”")
         elif key in advisory_keys:
             listed = ", ".join(details.get(key, []))

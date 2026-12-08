@@ -737,9 +737,11 @@ class TestProbeTypesAndProtocol:
         with Runner(str(close_stdin_julia), project_dir, tmp_path / "retry-work") as runner:
             first = runner.execute_task("light", t_dir, script, 5.0)
             assert first.ok is True
-            # Force BrokenPipeError on write in `_process.stdin` both before and after restart.
-            assert runner._process is not None
-            runner._process.wait(timeout=5.0)
+            # The mock exits right after its first result. Whether the harness saw the result line or the exit
+            # first, the runner is still set or already stopped; either way the next write meets a closed stdin
+            # (the old generation's, or the restarted one's below), which is what this test forces.
+            if runner._process is not None:
+                runner._process.wait(timeout=5.0)
             orig_ensure = runner._ensure_started
 
             def _ensure_dead(timeout: float) -> None:
