@@ -12,135 +12,125 @@ preview_url_light: https://storage.googleapis.com/anyplot-images/plots/network-t
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/network-transport-static/julia/makie/plot-dark.png
 preview_html_light: null
 preview_html_dark: null
-quality_score: 81
+quality_score: 80
 review:
   strengths:
-  - Legend now sits inset directly adjacent to the network (next to Eastport/Hillcrest)
-    instead of floating isolated far to the right, which was the prior review's primary
-    blocking issue.
-  - Arrowheads were enlarged (arrowsize 15 -> 20), improving route-direction legibility
-    at both desktop and mobile scale.
-  - 'Excellent Spec Compliance: realistic express/regional/local route data, correctly
-    formatted edge labels ("EX 1 | 08:00 -> 08:14"), offset parallel lines that correctly
-    distinguish bidirectional route pairs, and a distinctive OBB-based label collision-avoidance
-    system that keeps 22 route labels and 12 station labels overlap-free.'
-  - Correct Imprint palette (brand green Express, lavender Regional, blue Local) in
-    canonical order, fully theme-adaptive chrome, and identical data colors between
-    the light and dark renders.
+  - Stations sit exactly at their given schematic coordinates, with offset parallel
+    lines for every bidirectional pair
+  - 'Route colors follow the Imprint order with #009E73 first, identical in both themes,
+    with theme-correct chrome'
+  - The Central hub is emphasised by an enlarged ring
+  - Makie.project and Makie.boundingbox measure real glyph extents on the scene
   weaknesses:
-  - 'The Legend''s declared title ("Route type") never renders in either theme --
-    pixel inspection of both plot-light.png and plot-dark.png confirms only the Express/Regional/Local
-    rows are drawn, with no title text above them despite `title = "Route type"` being
-    set on the Legend(...) call. This is a code correctness bug: verify the Makie
-    Legend API usage (titleposition/titlevisible, or whether `title` needs to be a
-    positional argument in this Makie version) and fix so the title actually displays,
-    or remove the dead config if the title is being intentionally dropped.'
-  - 'Whitespace is left-right imbalanced: the network diagram itself is well centered
-    within its axis, but the inset legend only adds content to the right margin, leaving
-    roughly 465px of empty canvas on the left vs. roughly 65px on the right (measured
-    on the 3200px-wide canvas) -- a noticeably lopsided composition. Consider nudging
-    the axis/network slightly left within the figure, or balancing the left margin
-    with a small unobtrusive element, so the empty space reads as intentional framing
-    rather than an accidental gap.'
-  - 'CQ-01 KISS Structure repeat violation: the implementation still introduces a
-    full OBB (oriented-bounding-box) geometry module -- a struct plus roughly a dozen
-    helper functions for overlap/segment/circle intersection testing -- well beyond
-    the simple Imports -> Data -> Plot -> Save shape expected for this catalog. The
-    output quality justifies some of this complexity, but it remains flagged from
-    the previous review as a structural concern.'
+  - 'VQ-05 (both): the legend stands at the far right edge, about 200 px right of
+    Eastport and apart from the network, leaving the composition lopsided (about 465
+    px empty on the left vs about 65 px on the right) → place it with the network,
+    e.g. in a row below it, centred. Likely cause: Legend in fig[1, 1] with halign
+    = :right.'
+  - 'SC-02 (both): C4 partly missed — on the Central–Northgate, Central–Riverside
+    and Westfield–Meadowvale pairs each label sits beside the opposite-direction line
+    (''RE 1'' beside the upward Central→Northgate line, ''RE 2'' beside the downward
+    Northgate→Central line; RE 3/RE 4 and LO 5/LO 6 likewise), and ''LO 5'' floats
+    about 80 px off its line → each label beside its own line. Likely cause: the collision
+    search flips the label side and grows the offset without scoring distance to its
+    own edge.'
+  - 'SC-02 (both): C3 partly missed — on every offset pair the arrowhead stops about
+    0.8 data units beside the destination ring instead of at its border → end each
+    tip at the destination ring''s border. Likely cause: x1, y1 = target + perpendicular
+    offset (line_off 0.80) − inset.'
+  - 'CQ-04 (code): each route draws its line with lines! and then a zero-length arrows!
+    (u = ux * 0.001) only for the head → one arrows2d!(ax, x0, y0, x1 - x0, y1 - y0;
+    ...) call per route. Likely cause: the lines!/arrows! pair in the edge loop.'
+  - 'CQ-05 (code): arrows! with arrowsize and linewidth is deprecated in Makie 0.24
+    → arrows2d! with tipwidth/tiplength/shaftwidth. Likely cause: arrows!(ax, [x1],
+    [y1], ...; arrowsize = 20, linewidth = 0).'
+  - 'Suggestion: a ''Route type'' legend title would name the color key.'
   image_description: |-
     Light render (plot-light.png):
-      Background: Warm off-white, consistent with #FAF8F1 -- not pure white.
-      Chrome: Title "Regional Rail Network · network-transport-static · julia · makie · anyplot.ai" in dark ink at top-center; 12 station labels in dark ink; rotated edge labels (route id + times) in a softer ink-gray; legend (Express/Regional/Local rows) in softer ink-gray, inset next to Eastport/Hillcrest with no frame. All chrome text is clearly legible against the light background. Note: the legend's configured "Route type" title does not actually render (verified by pixel scan) -- only the three colored rows are visible.
-      Data: Hollow-ring station markers (larger ring at Central hub); directed edges in three colors -- brand green (#009E73, Express), lavender (Regional), blue (Local) -- with visible arrowheads showing travel direction; bidirectional route pairs drawn as offset parallel lines. First categorical series is confirmed brand green.
+      Background: warm off-white, consistent with #FAF8F1, not pure white.
+      Chrome: title "Regional Rail Network · network-transport-static · julia · makie · anyplot.ai" in dark ink at the top; 12 station names in dark ink beside their rings; 22 rotated edge labels in soft ink; a three-row legend (Express / Regional / Local, no title) at the far right edge, about 200 px right of Eastport. No axes, no grid. All text readable.
+      Data: hollow rings for stations (larger ring at Central); directed edges with arrowheads, offset parallel pairs per station pair; Express #009E73, Regional #C475FD, Local #4467A3. On the vertical and Westfield–Meadowvale pairs each label sits beside the opposite-direction line (RE 1 beside the Central→Northgate line, RE 2 beside the Northgate→Central line). The network fills about two thirds of the canvas width.
       Legibility verdict: PASS
 
     Dark render (plot-dark.png):
-      Background: Warm near-black, consistent with #1A1A17 -- not pure black.
-      Chrome: Same title, station labels, and edge labels now rendered in light ink (title/station labels near-white, edge labels/legend entries in a lighter soft gray) -- fully readable against the dark background, no dark-on-dark text found. Same missing legend title as the light render.
-      Data: Same three edge colors (green/lavender/blue) as the light render, confirming data colors are identical between themes -- only chrome (background, text) flipped.
+      Background: warm near-black, consistent with #1A1A17, not pure black.
+      Chrome: title, station names in near-white, edge labels and legend entries in light soft gray; no dark-on-dark text.
+      Data: the same green / lavender / blue edge colors as the light render; only chrome flipped. Same label placement.
       Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
-      score: 26
+      score: 29
       max: 30
       items:
       - id: VQ-01
         name: Text Legibility
-        score: 7
+        score: 8
         max: 8
         passed: true
-        comment: All font sizes explicitly set, readable in both themes; title scales
-          down for the long descriptive-prefixed string; smallest rotated edge labels
-          are the only minor loss
+        comment: All font sizes set explicitly; every label readable in both themes
       - id: VQ-02
         name: No Overlap
         score: 6
         max: 6
         passed: true
-        comment: OBB-based collision search keeps every station and edge label clear
-          of overlaps in both renders
+        comment: Station and edge labels clear of each other, of the lines and of
+          the rings
       - id: VQ-03
         name: Element Visibility
-        score: 5
+        score: 6
         max: 6
         passed: true
-        comment: Node markers and lines well sized for 22 routes; arrowheads enlarged
-          from the previous attempt (15->20) and now read clearly
+        comment: Rings, lines and arrowheads read clearly; legend samples match the
+          edges
       - id: VQ-04
         name: Color Accessibility
         score: 2
         max: 2
         passed: true
-        comment: Green/lavender/blue are CVD-distinguishable, no red-green-only encoding
+        comment: Green, lavender and blue are CVD-distinguishable
       - id: VQ-05
         name: Layout & Canvas
-        score: 2
+        score: 3
         max: 4
         passed: true
-        comment: 'Legend no longer isolated (fixed from previous review), but whitespace
-          is still left-right imbalanced: ~465px empty margin on the left vs ~65px
-          on the right'
+        comment: The legend is stranded at the far right edge, away from the network,
+          leaving the composition lopsided (defect line)
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
         max: 2
         passed: true
-        comment: Axes intentionally hidden for the schematic network map; title is
-          descriptive
+        comment: N/A for axes (schematic network); descriptive title
       - id: VQ-07
         name: Palette Compliance
         score: 2
         max: 2
         passed: true
-        comment: Canonical Imprint order, brand green first, correct theme-adaptive
-          chrome and backgrounds in both renders
+        comment: 'Imprint order with #009E73 first; theme-correct backgrounds and
+          chrome'
     design_excellence:
-      score: 13
+      score: 9
       max: 20
       items:
       - id: DE-01
         name: Aesthetic Sophistication
-        score: 5
+        score: 4
         max: 8
         passed: true
-        comment: Clean metro-map aesthetic with color-coded route kinds, above a plain
-          default but not fully publication-level
+        comment: Clean schematic with hollow rings; the style-guide baseline
       - id: DE-02
         name: Visual Refinement
-        score: 4
+        score: 2
         max: 6
-        passed: true
-        comment: Spines/grid removed, diagram refined, legend now integrated near
-          the network; overall composition still slightly unbalanced left-to-right
-          and the legend title fails to render
+        passed: false
+        comment: Hand-placed station labels, but no refinement beyond the baseline;
+          legend placement unbalanced
       - id: DE-03
         name: Data Storytelling
-        score: 4
+        score: 3
         max: 6
         passed: true
-        comment: Enlarged Central hub and color-by-route-kind create visual hierarchy
-          guiding the reader
+        comment: Central drawn as an enlarged hub ring, a focal point beyond the Notes
     spec_compliance:
       score: 14
       max: 15
@@ -150,109 +140,118 @@ review:
         score: 5
         max: 5
         passed: true
-        comment: Correct directed static network diagram
+        comment: Directed static transport network at fixed coordinates
       - id: SC-02
         name: Required Features
-        score: 4
+        score: 3
         max: 4
-        passed: true
-        comment: Labeled nodes, directed arrows, route id + dep/arr time edge labels,
-          offset edges for multi-routes, color-coded route types
+        passed: false
+        comment: 'C4 partly missed: on several pairs each label sits beside the opposite-direction
+          line; C3 partly missed: arrowheads stop beside the destination ring (defect
+          lines)'
       - id: SC-03
         name: Data Mapping
         score: 3
         max: 3
         passed: true
-        comment: Stations placed at their provided x/y coordinates, no force-directed
-          layout used per spec
+        comment: Every station at its coordinates
       - id: SC-04
         name: Title & Legend
-        score: 2
+        score: 3
         max: 3
         passed: true
-        comment: Title format correct with descriptive prefix; legend color/label
-          rows match route kinds, but the legend's own configured title ("Route type")
-          never renders
+        comment: Mandated title with descriptive prefix; legend entries name the route
+          types
     data_quality:
-      score: 14
+      score: 15
       max: 15
       items:
       - id: DQ-01
         name: Feature Coverage
-        score: 5
+        score: 6
         max: 6
         passed: true
-        comment: 12 stations / 22 services within spec range, shows express/regional/local
-          kinds and bidirectional multi-edges
+        comment: 12 stations, 22 routes, three route types, bidirectional pairs, a
+          hub
       - id: DQ-02
         name: Realistic Context
         score: 5
         max: 5
         passed: true
-        comment: Neutral, realistic regional-rail scenario
+        comment: Plausible fictional regional rail network, neutral
       - id: DQ-03
         name: Appropriate Scale
         score: 4
         max: 4
         passed: true
-        comment: Departure/arrival times and connections are internally consistent
-          and plausible
+        comment: Checked the express connection chain and 12–20 min segment times;
+          consistent
     code_quality:
-      score: 6
+      score: 8
       max: 10
       items:
       - id: CQ-01
         name: KISS Structure
-        score: 0
+        score: 3
         max: 3
-        passed: false
-        comment: Still introduces an OBB struct and a dozen geometry helper functions
-          instead of the simple Imports -> Data -> Plot -> Save shape; unchanged from
-          the previous review
+        passed: true
+        comment: Imports → Data → Plot → Save; the OBB struct and helpers are pure
+          geometry helpers
       - id: CQ-02
         name: Reproducibility
         score: 2
         max: 2
         passed: true
-        comment: Fully deterministic hand-authored data, no unseeded randomness
+        comment: Deterministic hand-authored data
       - id: CQ-03
         name: Clean Imports
         score: 2
         max: 2
         passed: true
-        comment: Only CairoMakie and Colors, both used
+        comment: CairoMakie and Colors, both used
       - id: CQ-04
         name: Code Elegance
         score: 1
         max: 2
-        passed: true
-        comment: No fake functionality, but the collision-avoidance module is quite
-          elaborate for this catalog's expected complexity
+        passed: false
+        comment: lines! plus a zero-length arrows! per route to draw the head (defect
+          line)
       - id: CQ-05
         name: Output & API
-        score: 1
+        score: 0
         max: 1
-        passed: true
-        comment: Saves plot-$(THEME).png with px_per_unit=2, current API
+        passed: false
+        comment: Deprecated arrows! with arrowsize/linewidth (defect line)
     library_mastery:
-      score: 8
+      score: 5
       max: 10
       items:
       - id: LM-01
         name: Idiomatic Usage
-        score: 4
+        score: 3
         max: 5
         passed: true
-        comment: Idiomatic Figure/Axis/Legend/scatter!/lines!/arrows!/text! usage
-          with DataAspect
+        comment: Figure/Axis/Legend/text!/scatter! with DataAspect; the default
       - id: LM-02
         name: Distinctive Features
-        score: 4
+        score: 2
         max: 5
         passed: true
-        comment: Uses Makie.project/Makie.boundingbox introspection for pixel-accurate
-          label collision avoidance -- a distinctive, hard-to-replicate technique
+        comment: Makie.project and Makie.boundingbox measure real glyph extents
   verdict: APPROVED
+  model: claude-opus-5-5
+  criteria_version: qc-933b623afc.aqr-60cf7fd770.sg-461c4c05fa.lib-f40e3d5f80
+  last_kept:
+    pr: 19394
+    code: regression
+    note: '#19394 was kept because the review found it worse than the live version
+      here: Route labels moved away from their own edges: RE 2 now stands beside Westfield
+      about 230 px from its Central→Northgate line, RE 3 and RE 4 beside Harbor about
+      230–260 px from the Central–Riverside lin; The Northgate→Central arrowhead now
+      touches the ''C'' of the Central station label; before, the label stood clear
+      on the left (Central station label, both renders); The network is drawn smaller:
+      about 53 % of the canvas width instead of about 67 % (whole diagram, both renders).
+      Keep these as the live version has them.'
 impl_tags:
   dependencies: []
   techniques:
