@@ -2,125 +2,112 @@ library: makie
 language: julia
 specification_id: marimekko-basic
 created: '2026-07-24T14:44:49Z'
-updated: '2026-07-24T15:03:27Z'
+updated: '2026-12-08T21:16:23Z'
 generated_by: claude-sonnet
-workflow_run: 30101901790
+workflow_run: 48160489735
 issue: 1002
-language_version: 1.11.9
-library_version: 0.21.9
+language_version: 1.13.4
+library_version: 0.24.16
 preview_url_light: https://storage.googleapis.com/anyplot-images/plots/marimekko-basic/julia/makie/plot-light.png
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/marimekko-basic/julia/makie/plot-dark.png
 preview_html_light: null
 preview_html_dark: null
-quality_score: 86
+quality_score: 83
 review:
   strengths:
-  - 'Correct marimekko/mekko construction: bar widths proportional to column totals
-    and segment heights proportional to within-column share, with a small inter-bar
-    gap for separation'
-  - All font sizes explicitly set (title 29, axis labels 14, tick labels 12-13, data
-    labels 15/13) and legible at full resolution in both themes
-  - 'Smart label-density handling: a 4% grand-total threshold suppresses in-segment
-    value labels on segments too small to hold text (e.g. the whole Audio bar), avoiding
-    clutter/overlap without any manual per-case tuning'
-  - Descriptive axis labels that explain the mekko encoding directly ('Channel (bar
-    width ∝ total ad spend)', 'Share of Channel Spend') instead of generic X/Y
-  - Column-total annotations above each bar reinforce the 'width = total spend' story
-    and add a real, working layer of data storytelling
-  - 'Imprint palette correctly applied: first series is #009E73, positions 2-3 follow
-    canonical order, identical data colors across light/dark, theme-correct chrome
-    (background, spines, grid, legend) in both renders'
-  - 'Per-fill text contrast handled well: white text on the darker green/blue fills,
-    dark text on the lighter lavender fill'
-  - Clean KISS script structure with no functions/classes, correct save API (plot-$(THEME).png,
-    px_per_unit=2)
+  - 'Correct marimekko construction: poly! Rect2f segments with bar widths proportional
+    to the channel totals ($450K … $50K) and segment heights equal to each objective''s
+    share, all bars at full 100% height'
+  - Per-fill text contrast chosen by palette position (white on green and blue, dark
+    ink on lavender), so every in-segment value label reads cleanly in both themes
+  - Page-colored 3 px segment strokes and a narrow inter-bar gap separate segments
+    and bars without adding ink, and the y-limit leaves headroom for the column-total
+    row
+  - 'Imprint palette in canonical order (Brand Awareness #009E73 first), identical
+    data colors in both renders, theme-correct chrome with no dark-on-dark text'
+  - Descriptive axis titles that explain the encoding ('Channel (bar width ∝ total
+    ad spend)', 'Share of Channel Spend') and custom tuple ticks centring each channel
+    name under its variable-width bar
+  - Linear, deterministic script that reads only a tidy DataFrame and column-name
+    constants, saved with the current Figure(size=…) API as plot-$(THEME).png
   weaknesses:
-  - 'The ''focal segment'' emphasis (largest single cell, Search/Performance = $260K)
-    does not render at all: pixel inspection of both boundaries of that segment in
-    both plot-light.png and plot-dark.png shows the plain default stroke (PAGE_BG
-    color, ~3px width) rather than the intended bolder INK stroke (strokewidth=5)
-    — is_focal styling is dead in the final image, so the ''one clear focal point''
-    the code comments describe never reaches the viewer.'
-  - The '★ ' star prefix on the focal label is also missing from the render — the
-    segment shows plain '$260K' instead of '★ $260K' in both themes, suggesting CairoMakie's
-    default font drops the U+2605 glyph silently; avoid relying on that character
-    (try a plain '*', a triangle marker, or a separate annotation instead) and verify
-    a stroke-width difference actually shows up in the saved PNG before relying on
-    it for hierarchy.
-  - Because the focal treatment is invisible, the plot's visual hierarchy beyond the
-    inherent width/height encoding and the total-spend annotations is weaker than
-    intended — DE-03 storytelling credit is capped accordingly.
-  - Title sits noticeably smaller than the ~50-70% width guideline with a lot of unused
-    whitespace above/below the legend block; not a defect, but there is room to grow
-    the title or rebalance the legend's vertical position for a slightly more polished
-    composition.
+  - 'CQ-04 (code): lines 44–47 build the objective × channel matrix with a hand-written
+    comprehension over boolean masks (coalesce, skipmissing, sum per cell) → DataFrames''
+    `unstack(df, OBJECTIVE, CHANNEL, SPEND; combine = sum)` followed by `Matrix` computes
+    the same table in one call. Likely cause: the matrix comprehension at lines 44–47.'
+  - 'Suggestion: the 4%-of-grand-total label threshold leaves the Display Performance
+    ($50K) and Search Brand Awareness ($40K) segments unlabeled although both have
+    room for text; a threshold on the segment''s drawn area would label them.'
+  - 'Suggestion: the mandated title fills only about a third of the width; a slightly
+    larger title would balance the legend block.'
   image_description: |-
     Light render (plot-light.png):
-      Background: Warm off-white, matches #FAF8F1 (verified pixel value 250,248,241) — not pure white.
-      Chrome: Bold dark title "marimekko-basic · julia · makie · anyplot.ai" centered at top, fully visible with comfortable margin, no clipping. Y-axis label "Share of Channel Spend" (rotated) and X-axis label "Channel (bar width ∝ total ad spend)" both dark ink, clearly readable. Tick labels (0%-100% on Y, Social/Search/Video/Display/Audio on X) in a softer ink-gray, readable. Legend "Objective" with 3 swatches (Brand Awareness/Performance/Retention) sits to the right of the plot, unframed, fully inside the canvas with a balanced right margin.
-      Data: 5 variable-width stacked bars (widths ∝ column totals $450K/$360K/$310K/$140K/$50K). Segment colors bottom-to-top: brand green (#009E73, Brand Awareness), lavender (#C475FD, Performance), blue (#4467A3, Retention) — canonical Imprint order, first series is the brand green. In-segment dollar labels use white text on green/blue and dark text on lavender, both legible. Column-total labels sit above each bar. Segments below a size threshold (the entire Audio bar) correctly omit in-segment labels to avoid clutter.
-      Legibility verdict: PASS — all title/label/tick/legend/data text is readable against the light background.
+      Background: Warm off-white (#FAF8F1), not pure white.
+      Chrome: Bold dark title "marimekko-basic · julia · makie · anyplot.ai" centred at top (~37% of width), fully visible. Rotated y-axis title "Share of Channel Spend" and x-axis title "Channel (bar width ∝ total ad spend)" in dark ink; y ticks 0%–100% and channel names Social/Search/Video/Display/Audio centred under each bar in soft ink; subtle horizontal grid at 25% steps; only left and bottom spines. Unframed legend "Objective" right of the plot with three swatches. Column totals $450K/$360K/$310K/$140K/$50K above each bar.
+      Data: Five full-height bars with widths proportional to channel totals and page-colored gaps; segments bottom-to-top Brand Awareness #009E73, Performance #C475FD, Retention #4467A3. In-segment labels $150K/$220K/$80K, $260K/$60K, $190K/$90K, $70K — white on green/blue, dark on lavender. Small segments (Search Brand Awareness, Video/Display Retention, Display Performance, whole Audio bar) are unlabeled.
+      Legibility verdict: PASS
 
     Dark render (plot-dark.png):
-      Background: Warm near-black, matches #1A1A17 (verified pixel value 26,26,23) — not pure black.
-      Chrome: Title, axis labels, and legend flip to light ink (#F0EFE8-family) and remain fully readable; no dark-on-dark failures found in title, ticks, axis labels, or legend text. Grid, spines, and legend all read correctly on the dark surface.
-      Data: Same brand-green/lavender/blue sequence, pixel-identical to the light render (confirmed by direct pixel sampling) — only the chrome flipped as required. In-segment text contrast (white-on-fill / dark-on-fill) still works correctly against both fills.
-      Legibility verdict: PASS — no dark-on-dark or light-on-light failures in either render.
-
-    Note: Pixel-level inspection of the Search/Performance segment (the intended "largest segment" focal point, $260K) shows its border stroke is identical in color and width to every other (non-focal) segment boundary in BOTH renders, and its label reads "$260K" rather than the code's intended "★ $260K" — the focal-emphasis code path does not visibly execute despite being logically correct in the source (is_focal correctly resolves to this cell). Flagged as a weakness, not a legibility failure, since it doesn't harm readability.
+      Background: Warm near-black (#1A1A17), not pure black.
+      Chrome: Title, axis titles and legend text flip to light ink, tick labels and column totals to soft light gray; all readable, no dark-on-dark text. Grid lines subtle but visible; segment strokes and bar gaps take the dark page color.
+      Data: Segment colors identical to the light render (green, lavender, blue in the same order); in-segment labels keep their per-fill contrast colors and remain legible.
+      Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
-      score: 29
+      score: 30
       max: 30
       items:
       - id: VQ-01
         name: Text Legibility
-        score: 7
+        score: 8
         max: 8
         passed: true
-        comment: All font sizes explicitly set, readable in both themes; title comfortably
-          sized though below the 50-70% width band, no violation
+        comment: All font sizes set explicitly (title 29, axis titles 14, ticks 12–13,
+          labels 13–15); every element readable in both themes; title proportion within
+          the mandated-title allowance
       - id: VQ-02
         name: No Overlap
         score: 6
         max: 6
         passed: true
-        comment: No text/label collisions; label-density threshold avoids clutter
-          on narrow bars
+        comment: No text collisions; value labels sit inside their segments, totals
+          clear above the bars
       - id: VQ-03
         name: Element Visibility
         score: 6
         max: 6
         passed: true
-        comment: Segment sizing and labels well adapted to each bar's scale
+        comment: Segments, separators and legend swatches clearly visible in both
+          themes; legend swatches match the fills
       - id: VQ-04
         name: Color Accessibility
         score: 2
         max: 2
         passed: true
-        comment: Good contrast text-on-fill choices, CVD-safe Imprint palette
+        comment: Imprint green/lavender/blue are CVD-distinguishable; per-fill label
+          contrast is adequate
       - id: VQ-05
         name: Layout & Canvas
         score: 4
         max: 4
         passed: true
-        comment: Good canvas utilization, balanced margins, legend adjacent to plot,
-          nothing clipped
+        comment: Plot area fills the canvas with the legend beside it; nothing overflows
+          or is clipped
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
         max: 2
         passed: true
-        comment: Descriptive axis labels that explain the width/height encoding
+        comment: Descriptive axis titles explaining both encodings
       - id: VQ-07
         name: Palette Compliance
         score: 2
         max: 2
         passed: true
-        comment: 'First series #009E73, canonical order, theme-correct chrome in both
-          renders, identical data colors'
+        comment: 'First series #009E73, canonical Imprint order, #FAF8F1/#1A1A17 backgrounds,
+          identical data colors across themes'
     design_excellence:
-      score: 12
+      score: 10
       max: 20
       items:
       - id: DE-01
@@ -128,23 +115,23 @@ review:
         score: 5
         max: 8
         passed: true
-        comment: Thoughtful palette and per-fill text contrast, above default, but
-          intended focal-highlight technique fails to render
+        comment: 'One step above baseline: label text color chosen per fill for contrast
+          on each Imprint color'
       - id: DE-02
         name: Visual Refinement
-        score: 5
+        score: 3
         max: 6
         passed: true
-        comment: Spines removed, subtle y-grid only, legend unframed, clean segment
-          separators
+        comment: 'Above baseline: page-colored segment strokes and a tuned inter-bar
+          gap, x tick marks hidden under centred category names, y headroom reserved
+          for the totals row'
       - id: DE-03
         name: Data Storytelling
         score: 2
         max: 6
         passed: false
-        comment: Column-total annotations add some narrative, but the deliberate focal-point
-          emphasis (bolder stroke + star) does not actually render in either theme,
-          so no extra visual hierarchy beyond the base encoding is delivered
+        comment: 'Default: data displayed with its encodings; no hierarchy chosen
+          beyond the Notes'
     spec_compliance:
       score: 15
       max: 15
@@ -154,49 +141,53 @@ review:
         score: 5
         max: 5
         passed: true
-        comment: Correct marimekko chart with both width and height encoding
+        comment: Correct marimekko chart; two categorical dimensions only, no highlight,
+          reference line or third variable
       - id: SC-02
         name: Required Features
         score: 4
         max: 4
         passed: true
-        comment: Widths ∝ totals, heights ∝ share, legend, value labels on larger
-          segments, centered category ticks — all present
+        comment: C1 widths ∝ totals, C2 full-height share segments, C3 consistent
+          colors with legend, C4 centred category names, C5 value labels on larger
+          segments — all present
       - id: SC-03
         name: Data Mapping
         score: 3
         max: 3
         passed: true
-        comment: X=channel, Y=share, correctly mapped and visible
+        comment: Widths and heights match the data (e.g. Search Performance 260/360
+          = 72%); y axis 0–100% with readable ticks
       - id: SC-04
         name: Title & Legend
         score: 3
         max: 3
         passed: true
-        comment: Title format exact match, legend labels match data categories
+        comment: Title format exact; legend 'Objective' with readable entries
     data_quality:
-      score: 14
+      score: 15
       max: 15
       items:
       - id: DQ-01
         name: Feature Coverage
-        score: 5
+        score: 6
         max: 6
         passed: true
-        comment: Good variety of channel/objective mixes (performance-heavy Search
-          vs brand-heavy Video/Display/Audio)
+        comment: Shows widely different bar widths, varying segment mixes and boundaries
+          at different heights per bar
       - id: DQ-02
         name: Realistic Context
         score: 5
         max: 5
         passed: true
-        comment: Neutral, realistic digital ad-spend scenario
+        comment: Neutral, plausible digital ad-spend by channel and objective
       - id: DQ-03
         name: Appropriate Scale
         score: 4
         max: 4
         passed: true
-        comment: Plausible ad-spend figures and channel/objective proportions
+        comment: 'Checked: column totals 450/360/310/140/50 = row sums of the data,
+          shares consistent; values plausible in $K'
     code_quality:
       score: 9
       max: 10
@@ -206,64 +197,70 @@ review:
         score: 3
         max: 3
         passed: true
-        comment: No functions/classes, linear script
+        comment: Reads top to bottom, Imports → Data → Plot → Save; no functions
       - id: CQ-02
         name: Reproducibility
         score: 2
         max: 2
         passed: true
-        comment: Fully deterministic hardcoded data
+        comment: Hard-coded deterministic data
       - id: CQ-03
         name: Clean Imports
         score: 2
         max: 2
         passed: true
-        comment: Only CairoMakie and Colors, both used
+        comment: CairoMakie, Colors (colorant) and DataFrames all used
       - id: CQ-04
         name: Code Elegance
         score: 1
         max: 2
         passed: true
-        comment: Otherwise clean, but the is_focal branch is dead code visually —
-          doesn't render its intended effect
+        comment: Lines 44–47 hand-build the cross-tab that DataFrames' unstack computes
+          (defect line)
       - id: CQ-05
         name: Output & API
         score: 1
         max: 1
         passed: true
-        comment: Correct save call and file naming
+        comment: save("plot-$(THEME).png", fig; px_per_unit = 2), current Figure(size=…)
+          API
     library_mastery:
-      score: 7
+      score: 4
       max: 10
       items:
       - id: LM-01
         name: Idiomatic Usage
-        score: 4
-        max: 5
-        passed: true
-        comment: Manual poly!/text! composition is the correct idiomatic approach
-          since Makie has no native mekko recipe; good use of Axis kwargs and tuple-based
-          custom ticks
-      - id: LM-02
-        name: Distinctive Features
         score: 3
         max: 5
         passed: true
-        comment: GridPosition-based Legend placement and manual Rect2f/PolyElement
-          composition are reasonably Makie-specific
+        comment: 'Default: poly!/Rect2f, text! and Legend with PolyElement on an Axis
+          — sound Makie usage, nothing beyond'
+      - id: LM-02
+        name: Distinctive Features
+        score: 1
+        max: 5
+        passed: false
+        comment: 'Default: no distinctive Makie feature beyond what the prompt mandates'
   verdict: APPROVED
+  model: claude-opus-5-5
+  criteria_version: qc-933b623afc.aqr-60cf7fd770.sg-461c4c05fa.lib-f40e3d5f80
+  rendered_at: '2026-12-08T21:12:49Z'
 impl_tags:
   dependencies: []
   techniques:
   - annotations
-  - manual-ticks
   - custom-legend
+  - manual-ticks
+  - patches
   patterns:
-  - matrix-construction
-  - iteration-over-groups
   - data-generation
+  - iteration-over-groups
+  - matrix-construction
+  - explicit-figure
   dataprep:
-  - cumulative-sum
+  - normalization
+  - long-to-wide
+  - groupby-aggregation
   styling:
-  - edge-highlighting
   - publication-ready
+  - minimal-chrome
