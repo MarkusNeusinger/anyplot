@@ -1,7 +1,7 @@
 # anyplot.ai
 # chernoff-basic: Chernoff Faces for Multivariate Data
 # Library: makie 0.24.16 | Julia 1.13.4
-# Quality: 85/100 | Updated: 2026-12-08
+# Quality: 86/100 | Updated: 2026-12-08
 
 using CairoMakie
 using Colors
@@ -57,8 +57,8 @@ function Makie.plot!(cf::ChernoffFace)
     poly!(cf, face_pts; color = cf.facecolor, strokecolor = cf.outlinecolor,
           strokewidth = cf.outlinewidth)
 
-    eye_r  = 0.05 + 0.09 * cf.eye_size[]
-    eye_dx = rx * (0.30 + 0.24 * cf.eye_spacing[])
+    eye_r  = 0.05 + 0.07 * cf.eye_size[]
+    eye_dx = rx * (0.25 + 0.20 * cf.eye_spacing[])
     eye_y  = cy + ry * 0.15
     θ_eye  = range(0, 2π; length = 40)
 
@@ -70,9 +70,9 @@ function Makie.plot!(cf::ChernoffFace)
         poly!(cf, pupil_pts; color = cf.ink, strokewidth = 0)
     end
 
-    brow_half_len = rx * 0.32
-    brow_y = eye_y + eye_r * 1.9
-    brow_slope = (0.5 - cf.eyebrow_slant[]) * 0.32 * ry
+    brow_half_len = rx * 0.18
+    brow_y = eye_y + eye_r * 1.6
+    brow_slope = (0.5 - cf.eyebrow_slant[]) * 0.22 * ry
 
     for (side, mirror) in ((-1, 1), (1, -1))
         bx = cx + side * eye_dx
@@ -81,14 +81,14 @@ function Makie.plot!(cf::ChernoffFace)
                color = cf.ink_soft, linewidth = 4)
     end
 
-    nose_len = ry * (0.22 + 0.30 * cf.nose_length[])
+    nose_len = ry * (0.18 + 0.22 * cf.nose_length[])
     nose_top = cy + ry * 0.02
     lines!(cf, [Point2f(cx, nose_top), Point2f(cx, nose_top - nose_len)];
            color = cf.ink_soft, linewidth = 2.5)
 
     mouth_width = rx * (0.55 + 0.55 * cf.mouth_width[])
-    mouth_base_y = cy - ry * 0.42
-    mouth_a = (0.5 - cf.mouth_curve[]) * 0.9 * ry / max((mouth_width / 2)^2, 1e-6)
+    mouth_base_y = cy - ry * 0.50
+    mouth_a = (0.5 - cf.mouth_curve[]) * 0.5 * ry / max((mouth_width / 2)^2, 1e-6)
     mouth_xs = range(-mouth_width / 2, mouth_width / 2; length = 30)
     mouth_pts = [Point2f(cx + xv, mouth_base_y + mouth_a * xv^2) for xv in mouth_xs]
     lines!(cf, mouth_pts; color = cf.ink, linewidth = 3.5)

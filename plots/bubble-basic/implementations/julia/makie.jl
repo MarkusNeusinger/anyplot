@@ -1,13 +1,12 @@
 # anyplot.ai
 # bubble-basic: Basic Bubble Chart
-# Library: makie 0.21.9 | Julia 1.11.9
-# Quality: 93/100 | Updated: 2026-09-27
+# Library: makie 0.24.16 | Julia 1.13.4
+# Quality: 82/100 | Updated: 2026-12-08
 
 using CairoMakie
 using Colors
+using DataFrames
 using Random
-
-Random.seed!(42)
 
 # Theme tokens
 const THEME       = get(ENV, "ANYPLOT_THEME", "light")
@@ -16,44 +15,38 @@ const ELEVATED_BG = THEME == "light" ? colorant"#FFFDF6" : colorant"#242420"
 const INK         = THEME == "light" ? colorant"#1A1A17" : colorant"#F0EFE8"
 const INK_SOFT    = THEME == "light" ? colorant"#4A4A44" : colorant"#B8B7B0"
 const INK_MUTED   = THEME == "light" ? colorant"#6B6A63" : colorant"#A8A79F"
-const IMPRINT_PALETTE = [colorant"#009E73", colorant"#C475FD", colorant"#4467A3"]
 
-# Data — film portfolio with a visible narrative:
-#   production budget mildly correlates with critic rating, but box-office
-#   revenue peaks disproportionately for mid-to-high budget films (~$80-150M
-#   "franchise sweet spot") before diminishing returns set in on ultra-high
-#   budget tentpoles.
+# Imprint palette
+const IMPRINT_PALETTE = [
+    colorant"#009E73", colorant"#C475FD", colorant"#4467A3", colorant"#BD8233",
+    colorant"#AE3030", colorant"#2ABCCD", colorant"#954477", colorant"#99B314",
+]
+
+# Columns: set these to your table's column names
+const BUDGET  = "Production Budget (USD Millions)"  # role: x
+const RATING  = "Critic Rating (out of 10)"         # role: y
+const REVENUE = "Box Office Revenue (USD Millions)" # role: size
+
+# Data: replace this block with your own table, for example df = CSV.read("films.csv", DataFrame)
+Random.seed!(42)
 n           = 90
-budget_norm = rand(n) .^ 1.4                       # skewed toward low end — more indie
-                                                    # films than tentpoles, as in real slates
-budget      = 5.0 .+ 245.0 .* budget_norm          # $5M-$250M production budget
-
-# Rating rises mildly with budget (r ≈ 0.5): bigger productions afford more polish.
-# Slightly wider jitter than a plain 0.9 stddev spreads out the high-budget
-# cluster so blockbuster-tier bubbles don't stack as tightly.
-rating = clamp.(5.0 .+ 2.5 .* budget_norm .+ 1.15 .* randn(n), 1.5, 9.8)
-
-# Box office scales with budget but gets an ROI boost near the $80-150M zone
-sweet_spot = (budget .- 115.0) ./ 70.0
-box_office = clamp.(
+budget_norm = rand(n) .^ 1.4                 # more indie films than tentpoles
+budget      = 5.0 .+ 245.0 .* budget_norm
+rating      = clamp.(5.0 .+ 2.5 .* budget_norm .+ 1.15 .* randn(n), 1.5, 9.8)
+sweet_spot  = (budget .- 115.0) ./ 70.0
+box_office  = clamp.(
     0.8 .* budget .* (1.0 .+ 1.8 .* exp.(-0.5 .* sweet_spot .^ 2)) .+ 25.0 .* randn(n),
     10.0, 900.0,
 )
+df = DataFrame(BUDGET => budget, RATING => rating, REVENUE => box_office)
 
-# Scale marker sizes proportional to area (visual area ∝ data value). Floor
-# raised and range narrowed vs. earlier drafts so the smallest reference
-# bubble stays legible and dense clusters overlap less.
-s_min, s_max = extrema(box_office)
-s_norm       = (box_office .- s_min) ./ (s_max - s_min)
-marker_sizes = 15.0 .+ 42.0 .* sqrt.(s_norm)
+# Plot: reads only df and the constants above
+rows = dropmissing(df, [BUDGET, RATING, REVENUE])
 
-# Production scale — a distinct categorical variable (not derived from box
-# office) so color and size each carry their own signal instead of duplicating one.
-tier_idx    = ifelse.(budget .< 50.0, 1, ifelse.(budget .< 150.0, 2, 3))
-tier_names  = ["Indie (<\$50M)", "Studio (\$50–150M)", "Blockbuster (>\$150M)"]
-point_color = IMPRINT_PALETTE[tier_idx]
+# Marker diameter grows with sqrt(revenue), so bubble area is proportional to revenue
+rev_min, rev_max = extrema(skipmissing(rows[!, REVENUE]))
+bubble_size(v) = 15.0 + 42.0 * sqrt(clamp((v - rev_min) / (rev_max - rev_min), 0.0, 1.0))
 
-# Plot
 title_str = "Film Portfolio Analysis · bubble-basic · julia · makie · anyplot.ai"
 
 fig = Figure(
@@ -67,8 +60,8 @@ ax = Axis(
     title             = title_str,
     titlesize         = 29,
     titlecolor        = INK,
-    xlabel            = "Production Budget (USD Millions)",
-    ylabel            = "Critic Rating (out of 10)",
+    xlabel            = BUDGET,
+    ylabel            = RATING,
     xlabelsize        = 14,
     ylabelsize        = 14,
     xlabelcolor       = INK,
@@ -88,66 +81,31 @@ ax = Axis(
     ygridcolor        = RGBAf(INK.r, INK.g, INK.b, 0.15),
 )
 
-# Highlight the franchise sweet spot where box-office ROI peaks — makes the
-# DE-03 narrative explicit instead of leaving it implicit in the data alone.
-# Heavier band opacity + bold ink-colored text (vs. a previous low-contrast
-# gray) so the insight reads at a glance instead of blending into the grid.
-vspan!(ax, 80.0, 150.0; color = RGBAf(INK.r, INK.g, INK.b, 0.10))
-text!(ax, 115.0, 9.6;
-    text     = "franchise sweet spot",
-    align    = (:center, :bottom),
-    fontsize = 17,
-    font     = :bold,
-    color    = INK,
-)
-
-# Bubble area (sqrt-scaled) encodes box-office revenue; fill color encodes
-# production scale — two independent variables, each with its own legend
-# group below. Alpha raised to 0.5 (spec calls for 0.5-0.7 to handle
-# overlap) so individual bubbles read more solidly while dense low-budget
-# indie and mid-budget studio clusters stay distinguishable.
-scatter!(ax, budget, rating;
-    color       = point_color,
-    markersize  = marker_sizes,
+scatter!(ax, rows[!, BUDGET], rows[!, RATING];
+    color       = IMPRINT_PALETTE[1],
+    markersize  = bubble_size.(rows[!, REVENUE]),
     alpha       = 0.5,
     strokewidth = 1.0,
     strokecolor = RGBAf(INK.r, INK.g, INK.b, 0.4),
 )
 
-# Tier legend — fixed-size swatches, one per product tier
-tier_elems = [
-    MarkerElement(
-        color       = IMPRINT_PALETTE[i],
-        marker      = :circle,
-        markersize  = 18,
-        strokewidth = 1.0,
-        strokecolor = RGBAf(INK.r, INK.g, INK.b, 0.35),
-    )
-    for i in eachindex(IMPRINT_PALETTE)
-]
-
-# Size legend — neutral-colored reference bubbles show the area scale only.
-# Values chosen within the actual box_office range so no two clamp to the
-# same normalized size (this domain's revenue tops out well under $400M).
-ref_vals = [30, 110, 200, 300]
-ref_norm = clamp.((Float64.(ref_vals) .- s_min) ./ (s_max - s_min), 0.0, 1.0)
-ref_ms   = 15.0 .+ 45.0 .* sqrt.(ref_norm)
-
+# Size legend: reference bubbles span the data's revenue range, drawn like the data marks
+ref_vals = round.(Int, range(rev_min, rev_max; length = 4))
 size_elems = [
     MarkerElement(
-        color       = RGBAf(INK_MUTED.r, INK_MUTED.g, INK_MUTED.b, 0.65),
+        color       = (IMPRINT_PALETTE[1], 0.5),
         marker      = :circle,
-        markersize  = ref_ms[i],
+        markersize  = bubble_size(v),
         strokewidth = 1.0,
-        strokecolor = RGBAf(INK.r, INK.g, INK.b, 0.35),
+        strokecolor = RGBAf(INK.r, INK.g, INK.b, 0.4),
     )
-    for i in eachindex(ref_ms)
+    for v in ref_vals
 ]
 
 Legend(fig[1, 2],
-    [tier_elems, size_elems],
-    [tier_names, "\$" .* string.(ref_vals) .* "M"],
-    ["Production Scale", "Box Office Revenue"];
+    size_elems,
+    "\$" .* string.(ref_vals) .* "M",
+    "Box Office Revenue";
     backgroundcolor = ELEVATED_BG,
     framecolor      = INK_SOFT,
     labelcolor      = INK_SOFT,
@@ -156,8 +114,6 @@ Legend(fig[1, 2],
     labelsize       = 16,
 )
 
-# Tighten the gap between the plot panel and the legend column — a small,
-# layout-aware polish that Makie's GridLayout makes trivial.
 colgap!(fig.layout, 1, 18)
 
 # Save

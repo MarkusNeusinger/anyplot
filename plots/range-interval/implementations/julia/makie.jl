@@ -1,7 +1,7 @@
 # anyplot.ai
 # range-interval: Range Interval Chart
 # Library: makie 0.24.16 | Julia 1.13.4
-# Quality: 83/100 | Updated: 2026-12-08
+# Quality: 85/100 | Updated: 2026-12-08
 
 using CairoMakie
 using Colors
@@ -47,6 +47,11 @@ positions = 1:length(job_titles)
 spread = max_salary .- min_salary
 widest_idx = argmax(spread)
 
+# Ticks every 25 units so each bound can be read off the axis.
+tick_step = 25
+tick_start = floor(Int, minimum(min_salary) / tick_step) * tick_step
+max_salary_tick = ceil(Int, maximum(max_salary) / tick_step) * tick_step
+
 # --- Title (scales fontsize to length; 67 chars is the style-guide baseline) --
 title_text = "Salary Ranges by Job Title · range-interval · julia · makie · anyplot.ai"
 ratio = length(title_text) > 67 ? 67 / length(title_text) : 1.0
@@ -82,8 +87,9 @@ ax = Axis(
     rightspinevisible  = false,
     leftspinecolor     = INK_SOFT,
     bottomspinecolor   = INK_SOFT,
+    xticks             = tick_start:tick_step:max_salary_tick,
     xgridcolor         = RGBAf(INK.r, INK.g, INK.b, 0.15),
-    ygridvisible       = false,
+    ygridvisible      = false,
     xautolimitmargin   = (0.03, 0.22),
 )
 
@@ -95,7 +101,7 @@ rangebars!(
     ax, positions, min_salary, max_salary;
     direction = :x,
     color = (BRAND, 0.55),
-    whiskerwidth = 14,
+    whiskerwidth = 0,
     linewidth = 16,
 )
 
@@ -105,7 +111,7 @@ scatter!(ax, max_salary, positions; color = BRAND, markersize = 14, strokewidth 
 # Callout on the widest-range category to give readers an immediate takeaway
 # beyond the sort order alone.
 text!(
-    ax, max_salary[widest_idx] + 6, positions[widest_idx];
+    ax, max_salary[widest_idx] + 0.02 * maximum(max_salary), positions[widest_idx];
     text = "Widest range: \$$(round(Int, spread[widest_idx]))K spread",
     color = INK, fontsize = 12, align = (:left, :center),
 )
