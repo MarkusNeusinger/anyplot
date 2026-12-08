@@ -5,9 +5,8 @@
 
 using CairoMakie
 using Colors
+using DataFrames
 using Random
-
-Random.seed!(42)
 
 # Theme tokens
 const THEME       = get(ENV, "ANYPLOT_THEME", "light")
@@ -15,36 +14,52 @@ const PAGE_BG     = THEME == "light" ? colorant"#FAF8F1" : colorant"#1A1A17"
 const ELEVATED_BG = THEME == "light" ? colorant"#FFFDF6" : colorant"#242420"
 const INK         = THEME == "light" ? colorant"#1A1A17" : colorant"#F0EFE8"
 const INK_SOFT    = THEME == "light" ? colorant"#4A4A44" : colorant"#B8B7B0"
-const INK_MUTED   = THEME == "light" ? colorant"#6B6A63" : colorant"#A8A79F"
 
-# Audiogram follows standard audiological color conventions (semantic exception):
-# right ear → red (Imprint position 5), left ear → blue (Imprint position 3)
+# Imprint palette. Audiograms follow the clinical convention (semantic exception):
+# right ear → red (position 5), left ear → blue (position 3)
 const RIGHT_EAR_COLOR = colorant"#AE3030"
 const LEFT_EAR_COLOR  = colorant"#4467A3"
 
-# Pure-tone audiometry data — noise-induced high-frequency sensorineural notch
-const FREQUENCIES     = Float64[125, 250, 500, 1000, 2000, 4000, 8000]
-const THRESHOLD_RIGHT = Float64[10,  10,  15,  20,   35,   65,   50]
-const THRESHOLD_LEFT  = Float64[15,  15,  20,  25,   40,   70,   55]
+# Constants
+const Y_MIN = -10  # audiometric chart range, dB HL
+const Y_MAX = 120
 
-# Severity band fill alpha — dark mode reduced to prevent over-saturation
-band_alpha = THEME == "light" ? 0.12f0 : 0.14f0
+# Columns: set these to your table's column names
+const FREQUENCY = "Frequency (Hz)"        # role: frequency
+const RIGHT_EAR = "Right ear (dB HL)"     # role: threshold_right
+const LEFT_EAR  = "Left ear (dB HL)"      # role: threshold_left
 
-# Severity bands: (y_low, y_high, label, fill_color)
-# Colors derived from exact Imprint palette members:
-#   IP1 #009E73 (pos 1 — green), IP4 #BD8233 (pos 4 — ochre), IP5 #AE3030 (pos 5 — red)
+# Data: replace this block with your own table, for example df = CSV.read("audiogram.csv", DataFrame)
+# Pure-tone audiometry — noise-induced high-frequency sensorineural notch
+Random.seed!(42)
+df = DataFrame(
+    FREQUENCY => [125, 250, 500, 1000, 2000, 4000, 8000],
+    RIGHT_EAR => [10, 10, 15, 20, 35, 65, 50],
+    LEFT_EAR  => [15, 15, 20, 25, 40, 70, 55],
+)
+
+# Plot: reads only df and the constants above
+# Clinical severity bands: (from dB HL, to dB HL, label, Imprint colour)
+const BAND_ALPHA = 0.16f0
 bands = [
-    (-10.0,  25.0, "Normal",      RGBAf(0.000f0, 0.620f0, 0.451f0, band_alpha)),
-    ( 25.0,  40.0, "Mild",        RGBAf(0.741f0, 0.510f0, 0.200f0, band_alpha)),
-    ( 40.0,  55.0, "Moderate",    RGBAf(0.741f0, 0.510f0, 0.200f0, band_alpha * 1.4f0)),
-    ( 55.0,  70.0, "Mod. Severe", RGBAf(0.682f0, 0.188f0, 0.188f0, band_alpha)),
-    ( 70.0,  90.0, "Severe",      RGBAf(0.682f0, 0.188f0, 0.188f0, band_alpha * 1.5f0)),
-    ( 90.0, 120.0, "Profound",    RGBAf(0.682f0, 0.188f0, 0.188f0, band_alpha * 2.0f0)),
+    (Y_MIN,  25.0, "Normal",      colorant"#009E73"),
+    ( 25.0,  40.0, "Mild",        colorant"#99B314"),
+    ( 40.0,  55.0, "Moderate",    colorant"#BD8233"),
+    ( 55.0,  70.0, "Mod. Severe", colorant"#954477"),
+    ( 70.0,  90.0, "Severe",      colorant"#AE3030"),
+    ( 90.0, Y_MAX, "Profound",    colorant"#C475FD"),
 ]
 
-# Figure — square canvas (audiograms are conventionally square)
+freqs = Float64.(coalesce.(df[!, FREQUENCY], NaN))
+right = Float64.(coalesce.(df[!, RIGHT_EAR], NaN))
+left  = Float64.(coalesce.(df[!, LEFT_EAR], NaN))
+freq_min, freq_max = extrema(filter(!isnan, freqs))
+freq_labels = [f >= 1000 ? string(round(Int, f / 1000)) * "k" : string(round(Int, f)) for f in freqs]
+notch_i = argmax(replace(right, NaN => -Inf))
+
+# Square canvas (audiograms are conventionally square)
 fig = Figure(
-    resolution      = (1200, 1200),
+    size            = (1200, 1200),
     fontsize        = 14,
     backgroundcolor = PAGE_BG,
 )
@@ -54,7 +69,7 @@ ax = Axis(
     title             = "audiogram-clinical · julia · makie · anyplot.ai",
     titlesize         = 20,
     titlecolor        = INK,
-    xlabel            = "Frequency (Hz)",
+    xlabel            = FREQUENCY,
     ylabel            = "Hearing Level (dB HL)",
     xlabelsize        = 14,
     ylabelsize        = 14,
@@ -73,53 +88,48 @@ ax = Axis(
     bottomspinecolor  = INK_SOFT,
     xscale            = log10,
     yreversed         = true,
-    xticks            = ([125, 250, 500, 1000, 2000, 4000, 8000],
-                         ["125", "250", "500", "1k", "2k", "4k", "8k"]),
-    yticks            = collect(-10:10:120),
-    limits            = (90, 10000, -10, 120),
+    xticks            = (freqs, freq_labels),
+    yticks            = collect(Y_MIN:10:Y_MAX),
+    limits            = (freq_min * 0.72, freq_max * 1.25, Y_MIN, Y_MAX),
     xgridcolor        = RGBAf(INK.r, INK.g, INK.b, 0.15f0),
     ygridcolor        = RGBAf(INK.r, INK.g, INK.b, 0.15f0),
     xminorgridvisible = false,
     yminorgridvisible = false,
 )
 
-# Severity bands drawn below data; labels centered in each band at 1 kHz
+# Severity bands drawn below data; labels centred in each band
 for (y1, y2, label, band_color) in bands
-    hspan!(ax, y1, y2; color = band_color)
+    hspan!(ax, y1, y2; color = RGBAf(band_color.r, band_color.g, band_color.b, BAND_ALPHA))
     text!(ax, 1000.0, (y1 + y2) / 2;
           text     = label,
-          color    = INK_MUTED,
-          fontsize = 12,
+          color    = INK_SOFT,
+          fontsize = 13,
           align    = (:center, :center))
 end
+hlines!(ax, [b[1] for b in bands[2:end]]; color = RGBAf(INK.r, INK.g, INK.b, 0.25f0), linewidth = 1)
 
-# Focal-point emphasis on clinically significant 4 kHz sensorineural notch
-text!(ax, 4700.0, 56.0;
-      text     = "4 kHz notch",
+# Focal-point emphasis on the sensorineural notch at the highest right-ear threshold
+text!(ax, freqs[notch_i] * 1.175, right[notch_i] - 9;
+      text     = "$(round(Int, freqs[notch_i] / 1000)) kHz notch",
       color    = INK_SOFT,
-      fontsize = 10,
+      fontsize = 13,
       align    = (:left, :center))
 
 # Connecting lines (drawn first so markers sit on top)
-lines!(ax, FREQUENCIES, THRESHOLD_RIGHT;
-       color     = RIGHT_EAR_COLOR,
-       linewidth = 2.5)
-lines!(ax, FREQUENCIES, THRESHOLD_LEFT;
-       color     = LEFT_EAR_COLOR,
-       linewidth = 2.5,
-       linestyle = :dash)
+lines!(ax, freqs, right; color = RIGHT_EAR_COLOR, linewidth = 2.5)
+lines!(ax, freqs, left;  color = LEFT_EAR_COLOR,  linewidth = 2.5, linestyle = :dash)
 
 # Markers — right ear: filled circle (O), left ear: × cross (X)
-scatter!(ax, FREQUENCIES, THRESHOLD_RIGHT;
+scatter!(ax, freqs, right;
          color       = RIGHT_EAR_COLOR,
          marker      = :circle,
          markersize  = 16,
          strokewidth = 1.5,
          strokecolor = PAGE_BG)
-scatter!(ax, FREQUENCIES, THRESHOLD_LEFT;
-         color      = LEFT_EAR_COLOR,
-         marker     = :xcross,
-         markersize = 18,
+scatter!(ax, freqs, left;
+         color       = LEFT_EAR_COLOR,
+         marker      = :xcross,
+         markersize  = 18,
          strokewidth = 0)
 
 # Inset legend
