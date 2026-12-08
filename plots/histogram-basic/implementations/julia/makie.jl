@@ -19,7 +19,7 @@ const IMPRINT_PALETTE = [
 ]
 
 # Columns: set these to your table's column names
-const CUSTOMER_AGE = "Customer age (years)"  # role: value
+const CUSTOMER_AGE = "Customer age (years)"  # role: values
 
 # Data: replace this block with your own table, for example df = CSV.read("customers.csv", DataFrame)
 Random.seed!(42)
