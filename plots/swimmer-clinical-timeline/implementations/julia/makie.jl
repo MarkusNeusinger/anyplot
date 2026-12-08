@@ -1,7 +1,7 @@
 # anyplot.ai
 # swimmer-clinical-timeline: Swimmer Plot for Clinical Trial Timelines
 # Library: makie 0.24.16 | Julia 1.13.4
-# Quality: 85/100 | Updated: 2026-12-08
+# Quality: pending | Updated: 2026-12-08
 
 using CairoMakie
 using Colors
