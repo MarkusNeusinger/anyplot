@@ -1,13 +1,12 @@
 # anyplot.ai
 # line-basic: Basic Line Plot
-# Library: makie 0.21.9 | Julia 1.11.9
-# Quality: 92/100 | Created: 2026-08-24
+# Library: makie 0.24.16 | Julia 1.13.4
+# Quality: 83/100 | Updated: 2026-12-08
 
 using CairoMakie
 using Colors
+using DataFrames
 using Random
-
-Random.seed!(42)
 
 # --- Theme tokens -----------------------------------------------------------
 const THEME    = get(ENV, "ANYPLOT_THEME", "light")
@@ -20,14 +19,20 @@ const IMPRINT_PALETTE = [
 ]
 const BRAND = IMPRINT_PALETTE[1]
 
-# --- Data ---------------------------------------------------------------
-# Hourly temperature readings over a single day (24 hourly samples).
-hours = 0:23
-base_curve = 14 .+ 9 .* sin.((hours .- 6) .* (pi / 14))
-temperatures = base_curve .+ randn(length(hours)) .* 0.6
-temperatures[1:6] .-= 0.4 .* (6 .- (1:6))
+# Columns: set these to your table's column names
+const HOUR = "Hour of Day"           # role: x
+const TEMPERATURE = "Temperature (°C)"  # role: y
 
-# --- Plot -----------------------------------------------------------------
+# Data
+# Hourly temperature readings over a single day (24 hourly samples).
+Random.seed!(42)
+hours = 0:23
+phase = 2pi .* (hours .- 4.5) ./ 24
+base_curve = 14 .- 8 .* cos.(phase) .- 1.0 .* sin.(2 .* phase)
+temperatures = base_curve .+ randn(length(hours)) .* 0.6
+df = DataFrame(HOUR => collect(hours), TEMPERATURE => temperatures)
+
+# Plot
 fig = Figure(
     size            = (1600, 900),
     fontsize        = 14,
@@ -41,8 +46,8 @@ ax = Axis(
     title              = title_str,
     titlesize          = 20,
     titlecolor         = INK,
-    xlabel             = "Hour of Day",
-    ylabel             = "Temperature (°C)",
+    xlabel             = HOUR,
+    ylabel             = TEMPERATURE,
     xlabelsize         = 14,
     ylabelsize         = 14,
     xlabelcolor        = INK,
@@ -62,31 +67,18 @@ ax = Axis(
     xgridvisible       = false,
     xminorgridvisible  = false,
     yminorgridvisible  = false,
-    xticks             = (0:4:23, string.(0:4:23) .* ":00"),
+    xticks             = (df[1:4:end, HOUR], string.(df[1:4:end, HOUR]) .* ":00"),
 )
 
-# Shade the midday plateau to give the chart a focal point before drawing the line.
-vspan!(ax, 10.5, 15.5; color = RGBAf(BRAND, 0.08f0))
+x = df[!, HOUR]
+y = coalesce.(df[!, TEMPERATURE], NaN)
+lines!(ax, x, y; color = BRAND, linewidth = 3.5)
+scatter!(ax, x, y; color = BRAND, markersize = 10, strokewidth = 0)
 
-lines!(ax, hours, temperatures; color = BRAND, linewidth = 3.5)
-scatter!(ax, hours, temperatures; color = BRAND, markersize = 10, strokewidth = 0)
-
-# Highlight and label the daily peak.
-peak_idx = argmax(temperatures)
-peak_hour, peak_temp = hours[peak_idx], temperatures[peak_idx]
-scatter!(ax, [peak_hour], [peak_temp]; color = BRAND, markersize = 16, strokewidth = 2, strokecolor = INK)
-text!(
-    ax, peak_hour, peak_temp;
-    text     = "Peak: $(round(peak_temp, digits = 1))°C",
-    align    = (:center, :bottom),
-    offset   = (0, 12),
-    fontsize = 13,
-    color    = INK,
-    space    = :data,
-)
-
-xlims!(ax, -0.5, 23.5)
-ylims!(ax, minimum(temperatures) - 2, maximum(temperatures) + 3)
+y_lo, y_hi = extrema(skipmissing(df[!, TEMPERATURE]))
+y_pad = 0.1 * (y_hi - y_lo)
+xlims!(ax, minimum(x) - 0.5, maximum(x) + 0.5)
+ylims!(ax, y_lo - y_pad, y_hi + y_pad)
 
 # --- Save -------------------------------------------------------------------
 save("plot-$(THEME).png", fig; px_per_unit = 2)

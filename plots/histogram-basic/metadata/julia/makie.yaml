@@ -2,9 +2,9 @@ library: makie
 language: julia
 specification_id: histogram-basic
 created: '2026-05-28T07:44:36Z'
-updated: '2026-11-26T18:47:00Z'
+updated: '2026-12-08T14:51:29Z'
 generated_by: claude-sonnet
-workflow_run: 45877801175
+workflow_run: 48084903669
 issue: 654
 language_version: 1.13.4
 library_version: 0.24.16
@@ -15,7 +15,7 @@ preview_html_dark: null
 quality_score: 84
 review:
   strengths:
-  - Idiomatic hist! recipe with bins and PAGE_BG strokecolor keeps the 28 equal-width
+  - Idiomatic hist! recipe with bins = 28 and PAGE_BG strokecolor keeps the equal-width
     bins contiguous and distinguishable in both themes
   - Axis limits tuple (nothing, nothing, 0, nothing) pins the zero baseline while
     the top stays data-driven
@@ -23,22 +23,22 @@ review:
     and #1A1A17'
   - Bimodal customer-age data shows two modes, a valley and tails, a realistic neutral
     scenario
-  - 'Adaptable data block: column constant names the axis title with its unit, df
-    built from it'
+  - 'Adaptable data block: the column constant names the axis title with its unit,
+    and df is built from it'
   weaknesses:
-  - 'Suggestion: x ticks every 10 years (e.g. xticks = 20:10:70 derived from the data
-    range) would make bin positions easier to read off than the current 20/40/60.'
+  - 'Suggestion: x ticks every 10 years (for example xticks derived from the data
+    range in steps of 10) would make bin positions easier to read off than 20/40/60.'
   image_description: |-
     Light render (plot-light.png):
       Background: warm off-white #FAF8F1, not pure white
-      Chrome: bold title 'histogram-basic · julia · makie · anyplot.ai' in dark ink at top center (~30% width); axis titles 'Customer age (years)' and 'Count' in INK; ticks 20/40/60 and 0/10/20/30 in INK_SOFT; only faint horizontal grid; left and bottom spines only. All text readable.
-      Data: 28 contiguous #009E73 bars over ages 18-75 separated by thin page-colored edges; bimodal outline, tallest bar ~35 near age 26, valley ~3 near age 44, second mode ~16 near age 54, tail down to 2 near 74. Baseline at 0, no reference lines or annotations.
+      Chrome: bold title 'histogram-basic · julia · makie · anyplot.ai' in dark ink at top center (~30% width); axis titles 'Customer age (years)' and 'Count' in INK; ticks 20/40/60 and 0/10/20/30 in INK_SOFT; faint horizontal grid only; left and bottom spines only. All text readable.
+      Data: 28 contiguous #009E73 bars over ages 18-75 separated by thin page-colored edges; bimodal outline, tallest bar ~35 near age 26, valley ~3 near age 44, second mode ~16 near age 54, tail down to 2 near 74. Bars rise from 0; no reference lines or annotations.
       Legibility verdict: PASS
 
     Dark render (plot-dark.png):
       Background: warm near-black #1A1A17, not pure black
       Chrome: title and axis titles in light #F0EFE8, ticks in #B8B7B0, faint light grid; no dark-on-dark text.
-      Data: identical #009E73 bars and bin counts as the light render; bin separators now in the dark page color and still distinguishable.
+      Data: identical #009E73 bars and bin counts as the light render; bin separators in the dark page color, still distinguishable.
       Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
@@ -50,14 +50,14 @@ review:
         score: 8
         max: 8
         passed: true
-        comment: All sizes set explicitly (title 24, axis titles 20, ticks 17), above
-          the Makie reference 20/14/12; INK/INK_SOFT read clearly in both themes
+        comment: 'All sizes set explicitly (title 24, axis titles 20, ticks 17); INK/INK_SOFT
+          read clearly on #FAF8F1 and #1A1A17'
       - id: VQ-02
         name: No Overlap
         score: 6
         max: 6
         passed: true
-        comment: No text collisions; tick labels widely spaced
+        comment: No text collisions; ticks widely spaced; bars do not overlap
       - id: VQ-03
         name: Element Visibility
         score: 6
@@ -77,8 +77,8 @@ review:
         score: 4
         max: 4
         passed: true
-        comment: 3200x1800; bars fill the plot area with balanced margins; title ~30%
-          width, axis titles balanced; nothing cut off
+        comment: 3200x1800; bars fill the plot area with balanced margins; nothing
+          cut off
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
@@ -109,8 +109,8 @@ review:
         max: 6
         passed: true
         comment: 'Raised by one: x-grid switched off and only a faint y-grid kept,
-          a grid density chosen for a histogram where only counts are read off; bin
-          separators in the page color'
+          a grid density chosen for a histogram read by counts; bin separators in
+          the page color'
       - id: DE-03
         name: Data Storytelling
         score: 2
@@ -141,7 +141,7 @@ review:
         score: 3
         max: 3
         passed: true
-        comment: Ages on x, counts on y; y-axis from 0 via limits; round ticks 20/40/60
+        comment: Ages on x, counts on y; y-axis from 0 via limits; ticks 20/40/60
           and 0-30 span the data
       - id: SC-04
         name: Title & Legend
@@ -172,8 +172,8 @@ review:
         score: 4
         max: 4
         passed: true
-        comment: Ages 18-75, modes at ~28 and ~55, n=350 within the 50-1000 range;
-          no Check values in the spec
+        comment: Ages 18-75, modes near 28 and 55, n=350 within the 50-1000 range;
+          the spec has no Check values
     code_quality:
       score: 10
       max: 10
@@ -229,8 +229,8 @@ review:
         comment: Nothing distinctively Makie beyond what the library prompt mandates
   verdict: APPROVED
   model: claude-opus-5-5
-  criteria_version: qc-05363de124.aqr-9b09b6afa2.sg-52df7d232a.lib-d9c138255d
-  rendered_at: '2026-11-26T18:43:49Z'
+  criteria_version: qc-933b623afc.aqr-60cf7fd770.sg-461c4c05fa.lib-f40e3d5f80
+  rendered_at: '2026-12-08T14:48:19Z'
 impl_tags:
   dependencies: []
   techniques: []
