@@ -66,7 +66,7 @@ ax = Axis(
 )
 
 x = df[!, HOUR]
-y = df[!, CPU]
+y = coalesce.(df[!, CPU], NaN)
 
 # Area fill (semi-transparent)
 band!(ax, x, zeros(length(y)), y; color = (IMPRINT_PALETTE[1], 0.35))
@@ -74,7 +74,7 @@ band!(ax, x, zeros(length(y)), y; color = (IMPRINT_PALETTE[1], 0.35))
 # Line on top
 lines!(ax, x, y; color = IMPRINT_PALETTE[1], linewidth = 2.5)
 
-ylims!(ax, 0, maximum(skipmissing(y)) * 1.15)
+ylims!(ax, 0, maximum(skipmissing(df[!, CPU])) * 1.15)
 xlims!(ax, minimum(x), maximum(x))
 
 # Save
