@@ -23,7 +23,7 @@ const IMPRINT_PALETTE = [
 ]
 
 # Constants
-const AQL  = 0.02   # Acceptable Quality Level
+const AQL  = 0.01   # Acceptable Quality Level
 const LTPD = 0.08   # Lot Tolerance Percent Defective
 
 # Columns: set these to your table's column names
@@ -75,22 +75,15 @@ ax = Axis(
     ygridcolor        = RGBAf(INK.r, INK.g, INK.b, 0.15),
     xminorgridvisible = false,
     yminorgridvisible = false,
-    limits            = (0.0, maximum(skipmissing(df[!, FRACTION])) * 1.025, 0.0, 1.05),
+    limits            = (0.0, maximum(skipmissing(df[!, FRACTION])) * 1.025, 0.0, maximum(skipmissing(df[!, ACCEPT])) * 1.05),
 )
 x_max = maximum(skipmissing(df[!, FRACTION]))
-
-# Risk zone shading — drawn first so OC curves render on top
-hspan!(ax, 0.95, 1.05; color = RGBAf(0.0, 0.62, 0.45, 0.07))   # producer risk (1−α region), brand green tint
-hspan!(ax, 0.0,  0.05; color = RGBAf(0.68, 0.19, 0.19, 0.07))  # consumer risk (β region), matte red tint
+y_top = maximum(skipmissing(df[!, ACCEPT])) * 1.05
 
 # AQL and LTPD vertical reference lines
 ref_color = RGBAf(INK.r, INK.g, INK.b, 0.45)
 vlines!(ax, [AQL];  color = ref_color, linestyle = :dash, linewidth = 1.5)
 vlines!(ax, [LTPD]; color = ref_color, linestyle = :dash, linewidth = 1.5)
-
-# Producer risk (α) and consumer risk (β) horizontal reference lines
-hlines!(ax, [0.95]; color = RGBAf(INK.r, INK.g, INK.b, 0.30), linestyle = :dot, linewidth = 1.2)
-hlines!(ax, [0.05]; color = RGBAf(INK.r, INK.g, INK.b, 0.30), linestyle = :dot, linewidth = 1.2)
 
 # OC curves
 for (i, plan) in enumerate(unique(df[!, PLAN]))
@@ -101,14 +94,39 @@ for (i, plan) in enumerate(unique(df[!, PLAN]))
            label     = plan)
 end
 
-# AQL / LTPD labels sit offset from their lines, in the high-probability zone
-label_dx = 0.015 * x_max
-text!(ax, AQL + label_dx, 0.87;  text = "AQL = $(round(Int, AQL * 100))%",   color = INK_SOFT, fontsize = 12, align = (:left, :center))
-text!(ax, LTPD + label_dx, 0.87; text = "LTPD = $(round(Int, LTPD * 100))%", color = INK_SOFT, fontsize = 12, align = (:left, :center))
+# Acceptance probability of one plan at quality level q, read off its computed curve
+function curve_at(rows, q)
+    x = rows[!, FRACTION]
+    y = coalesce.(rows[!, ACCEPT], NaN)
+    j = clamp(searchsortedlast(x, q), 1, length(x) - 1)
+    return y[j] + (y[j + 1] - y[j]) * (q - x[j]) / (x[j + 1] - x[j])
+end
 
-# Risk threshold labels: 1−α in the producer zone, β in the consumer zone
-text!(ax, AQL + label_dx, 0.965; text = "1−α", color = INK_SOFT, fontsize = 12, align = (:left, :bottom))
-text!(ax, 0.95 * x_max, 0.065;  text = "β",   color = INK_SOFT, fontsize = 12, align = (:right, :bottom))
+# Where each plan's curve meets the AQL and LTPD lines
+plan_names = unique(df[!, PLAN])
+for (i, plan) in enumerate(plan_names)
+    rows = df[isequal.(df[!, PLAN], plan), :]
+    scatter!(ax, [AQL, LTPD], [curve_at(rows, AQL), curve_at(rows, LTPD)];
+             color = IMPRINT_PALETTE[mod1(i, length(IMPRINT_PALETTE))], strokecolor = PAGE_BG, strokewidth = 1.5, markersize = 11)
+end
+
+# Producer's risk α: the gap below certain acceptance at AQL, read off the last plan
+plan_a = plan_names[end]
+pa_aql = curve_at(df[isequal.(df[!, PLAN], plan_a), :], AQL)
+lines!(ax, [AQL, AQL], [pa_aql, 1.0]; color = IMPRINT_PALETTE[mod1(length(plan_names), length(IMPRINT_PALETTE))], linewidth = 5)
+label_dx = 0.015 * x_max
+text!(ax, AQL + label_dx, 1.0 + 0.4 * (y_top - 1.0); text = "α = $(round(100 * (1 - pa_aql); digits = 1))% ($(plan_a))",
+      color = INK_SOFT, fontsize = 12, align = (:left, :center))
+
+# Consumer's risk β: the curve's height at LTPD, read off the first plan
+plan_b = plan_names[1]
+pb_ltpd = curve_at(df[isequal.(df[!, PLAN], plan_b), :], LTPD)
+text!(ax, LTPD + label_dx, pb_ltpd + 0.07; text = "β = $(round(100 * pb_ltpd; digits = 1))% ($(plan_b))",
+      color = INK_SOFT, fontsize = 12, align = (:left, :center))
+
+# AQL / LTPD labels sit offset from their lines, clear of the curves
+text!(ax, AQL + label_dx, 0.5 * y_top;  text = "AQL = $(round(100 * AQL; digits = 1))%",   color = INK_SOFT, fontsize = 12, align = (:left, :center))
+text!(ax, LTPD + label_dx, 0.5 * y_top; text = "LTPD = $(round(100 * LTPD; digits = 1))%", color = INK_SOFT, fontsize = 12, align = (:left, :center))
 
 axislegend(ax;
            position        = :rt,
