@@ -15,4 +15,4 @@
   byte-identically to a fresh Julia process in `pair` and fail `run` in 20 to
   27 seconds on real adaptability defects (palette indexing past eight groups
   and unhandled `Missing` values). It ships as a library and CLI prior to
-  workflow integration.
+  workflow integration (#19251).
