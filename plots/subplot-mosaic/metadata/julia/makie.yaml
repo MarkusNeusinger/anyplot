@@ -2,9 +2,9 @@ library: makie
 language: julia
 specification_id: subplot-mosaic
 created: '2026-09-09T19:49:06Z'
-updated: '2026-12-08T21:33:26Z'
+updated: '2026-12-08T22:10:08Z'
 generated_by: claude-sonnet
-workflow_run: 48164331020
+workflow_run: 48169955104
 issue: 3002
 language_version: 1.13.4
 library_version: 0.24.16
@@ -12,129 +12,119 @@ preview_url_light: https://storage.googleapis.com/anyplot-images/plots/subplot-m
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/subplot-mosaic/julia/makie/plot-dark.png
 preview_html_light: null
 preview_html_dark: null
-quality_score: 84
+quality_score: 88
 review:
   strengths:
   - Genuine asymmetric mosaic (AAAAAA;BBBCCC;DDEEFF) built with native GridLayout
-    spans; the spanning panels' spines align flush with the panels below
+    spans; the spanning panels' spines sit flush with the panels below
   - Three-tier size hierarchy (rowsize! Relative 0.40/0.32/0.22) with a matching per-tier
-    type scale puts the day-long power curve first
+    title scale puts the day-long power curve first
   - One shared chrome NamedTuple splatted into all six Axis calls keeps both themes
     consistent; no dark-on-dark text anywhere
-  - Six different plot types (band+line, bar, scatter, bar, line, scatter) drawn from
-    one coherent household-energy day
+  - Six panels with five plot forms (area+line, bar, scatter, bar, line, scatter)
+    drawn from one coherent household-energy day whose numbers agree with each other
   - Axis labels come from the column constants, so every panel names its variable
     and unit
   weaknesses:
-  - 'VQ-01 (both): the three small bottom panels set tick labels to 11 and axis titles
-    to 12, below Makie''s references of 12 and 14, and they read small beside the
-    14-px ticks of the panels above → tick labels 12 (+1), axis titles 14 (+2). Likely
-    cause: xticklabelsize/yticklabelsize = 11 and xlabelsize/ylabelsize = 12 in ax_period,
-    ax_cost and ax_humidity.'
-  - 'SC-03 (both): the hero''s filled area runs down to the day''s minimum draw (≈0.9
-    kW) with the y-axis starting near 0.85 kW, so the filled height reads as power
-    but leaves out the base load → fill from 0 kW and start the y-axis at 0 (+0.9
-    kW of baseline), or keep the line without the fill. Likely cause: band! lower
-    bound fill(minimum(rows[!, POWER]), nrow(df)).'
-  - 'DQ-03 (both): the device averages (1.32 + 0.58 + 0.44 + 0.21 + 0.29 = 2.84 kW)
-    exceed the hero''s mean draw of ≈1.95 kW that the 8.4 USD/day cost implies → device
-    values that add up to the mean draw (about −0.9 kW in total). Likely cause: the
-    typed device_draw list.'
-  - 'Suggestion: sort the device bars by draw so Electronics (0.29 kW) does not sit
-    after the smaller Lighting bar.'
-  - 'Suggestion: a ''.'' gap cell in the layout would show the mosaic''s empty-cell
-    capability the Notes allow.'
+  - 'Suggestion: the Device and Period bar panels both start at Imprint green, so
+    HVAC and Night share a color across panels; a single color per bar panel would
+    avoid implying a link.'
+  - 'Suggestion: hour ticks every 6 h (0, 6, 12, 18, 24) on the hero and cost panels
+    would match how a day is read.'
   image_description: |-
     Light render (plot-light.png):
-      Background: warm off-white, #FAF8F1; not pure white.
-      Chrome: bold dark title 'subplot-mosaic · julia · makie · anyplot.ai' centered at the top with clear margin; six bold panel titles; dark axis titles and soft-dark tick labels, all readable; subtle grid on the hero and medium panels, none on the three small panels. Bottom-row ticks (11) and axis titles (12) are readable but small.
-      Data: hero shows a #009E73 line over a pale green band of 24 h power draw; device bars in canonical Imprint order (green, lavender, blue, ochre, red); cyan temperature-vs-draw scatter at alpha 0.7; period bars green/lavender/blue/ochre; rose cumulative-cost line; lime humidity scatter. First series is #009E73. Nothing touches the canvas edges.
+      Background: warm off-white #FAF8F1, not pure white.
+      Chrome: bold dark title 'subplot-mosaic · julia · makie · anyplot.ai' centered at top; six bold panel titles in a 17/15/13 scale; dark axis titles and soft-dark tick labels, all readable, bottom-row ticks now at the same size as upper panels; subtle grid on hero and medium panels, none on the small ones.
+      Data: hero shows a #009E73 line over a pale green area filled from 0 kW (y-axis 0-3.2); device bars in canonical Imprint order (green, lavender, blue, ochre, red) summing to ~1.93 kW; cyan temperature-vs-draw scatter at alpha 0.7; period bars green/lavender/blue/ochre; rose cumulative-cost line to ~8.4 USD; lime humidity scatter. First series #009E73.
       Legibility verdict: PASS
 
     Dark render (plot-dark.png):
-      Background: warm near-black, #1A1A17; not pure black.
-      Chrome: title, panel titles, axis titles and tick labels flip to light ink and stay fully readable; grid remains subtle; no dark-on-dark text.
-      Data: data colors identical to the light render (green hero line and band, same Imprint bar order, cyan, rose and lime series); brand green reads well.
+      Background: warm near-black #1A1A17, not pure black.
+      Chrome: title, panel titles, axis titles and tick labels flip to light ink and stay readable; grid subtle; no dark-on-dark text.
+      Data: categorical colors identical to the light render; the hero's green area becomes a dark translucent green and the line stays bright green.
       Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
-      score: 29
+      score: 30
       max: 30
       items:
       - id: VQ-01
         name: Text Legibility
-        score: 7
+        score: 8
         max: 8
         passed: true
-        comment: Upper panels readable in both themes; bottom-row tick labels (11)
-          and axis titles (12) sit below Makie's 12/14 references and read small (defect
-          line)
+        comment: All text explicitly sized; bottom-row ticks 12 and axis titles 14
+          match the Makie reference; readable in both themes
       - id: VQ-02
         name: No Overlap
         score: 6
         max: 6
         passed: true
-        comment: No text collisions; rotated device labels clear the cost panel below
+        comment: No text collisions; rotated device labels clear the bottom-row panel
+          titles
       - id: VQ-03
         name: Element Visibility
         score: 6
         max: 6
         passed: true
-        comment: Line 2.5 px, 144-point scatter at alpha 0.7, sparse humidity scatter
-          at 8 px; all marks visible
+        comment: Hero line 2.5 px, 144-point cyan scatter at alpha 0.7, 48-point humidity
+          scatter at 8 px, solid bars; all marks clear in both themes
       - id: VQ-04
         name: Color Accessibility
         score: 2
         max: 2
         passed: true
-        comment: Imprint colors, no red-green sole signal
+        comment: Imprint colors, each panel single-encoded on position; no red-green
+          sole signal
       - id: VQ-05
         name: Layout & Canvas
         score: 4
         max: 4
         passed: true
-        comment: 3200x1800; panels fill the canvas, margins clear on all four edges
+        comment: 3200x1800 landscape; the mosaic fills the canvas with even margins,
+          nothing cut off
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
         max: 2
         passed: true
-        comment: Every axis has a descriptive label with units (Power (kW), Cumulative
-          cost (USD), Outdoor temp (°C))
+        comment: Every axis labeled with variable and unit from the column constants
+          (Power (kW), Outdoor temp (°C), Cumulative cost (USD))
       - id: VQ-07
         name: Palette Compliance
         score: 2
         max: 2
         passed: true
-        comment: 'Hero series #009E73; categorical bars in canonical Imprint order;
-          #FAF8F1 / #1A1A17 backgrounds; data colors identical across themes'
+        comment: 'Hero series #009E73; bars in canonical Imprint order; #FAF8F1 /
+          #1A1A17 backgrounds; categorical colors identical across themes'
     design_excellence:
-      score: 11
+      score: 12
       max: 20
       items:
       - id: DE-01
         name: Aesthetic Sophistication
         score: 5
         max: 8
-        passed: false
-        comment: Three-tier type scale chosen per panel tier (titles 17/15/13), shared
-          chrome tuple
+        passed: true
+        comment: Three-tier type scale chosen per panel tier (panel titles 17/15/13)
+          under a 22 pt figure title, shared chrome tuple; modest beyond baseline
       - id: DE-02
         name: Visual Refinement
-        score: 3
+        score: 4
         max: 6
-        passed: false
-        comment: 'Grid density chosen per tier: hero y-grid only, small panels gridless;
-          spines of spanning panels aligned'
+        passed: true
+        comment: Grid density chosen per tier (hero y-grid only, medium panels light
+          grid, small panels gridless); spines of spanning panels flush; tuned row
+          proportions and gaps
       - id: DE-03
         name: Data Storytelling
         score: 3
         max: 6
-        passed: false
-        comment: All six panels derived from one day of household data so the supporting
-          views explain the hero curve
+        passed: true
+        comment: All six panels derived from one household day so the supporting views
+          (devices, temperature, period, cost, humidity) explain the hero curve
     spec_compliance:
-      score: 14
+      score: 15
       max: 15
       items:
       - id: SC-01
@@ -142,31 +132,31 @@ review:
         score: 5
         max: 5
         passed: true
-        comment: Asymmetric mosaic AAAAAA;BBBCCC;DDEEFF via GridLayout spans
+        comment: Asymmetric mosaic AAAAAA;BBBCCC;DDEEFF built with GridLayout spans
       - id: SC-02
         name: Required Features
         score: 4
         max: 4
         passed: true
         comment: Spanning panels, varying sizes, consistent gaps, size hierarchy,
-          different plot types per cell; C1-C4 shown, C5 not applicable (no empty
-          cell)
+          a different plot type per cell; C1-C4 shown, C5 not applicable (no empty
+          cell, allowed not required)
       - id: SC-03
         name: Data Mapping
-        score: 2
+        score: 3
         max: 3
-        passed: false
-        comment: Hero band filled to the day's minimum, not zero (defect line); other
-          panels map correctly
+        passed: true
+        comment: Hero area filled from 0 kW with the y-axis at 0; bars start at 0;
+          scatters and lines at their data values
       - id: SC-04
         name: Title & Legend
         score: 3
         max: 3
         passed: true
-        comment: Title format correct; no legend needed, bar categories labeled on
-          axes
+        comment: Title format correct; no legend needed, bar categories are labeled
+          on the axes
     data_quality:
-      score: 14
+      score: 15
       max: 15
       items:
       - id: DQ-01
@@ -174,22 +164,22 @@ review:
         score: 6
         max: 6
         passed: true
-        comment: Wide overview, two medium detail panels, three small metric panels
-          with line, bar, scatter
+        comment: Wide overview, two medium detail panels and three small metric panels
+          with line, area, bar and scatter; an empty cell is optional
       - id: DQ-02
         name: Realistic Context
         score: 5
         max: 5
         passed: true
-        comment: Household energy dashboard, neutral
+        comment: Household energy dashboard with real device names; neutral and plausible
       - id: DQ-03
         name: Appropriate Scale
-        score: 3
+        score: 4
         max: 4
         passed: true
         comment: 'Checked: power 0.9-3.0 kW, temp 9-27 °C, humidity 42-70 %, cost
-          8.4 USD/day at 0.18 USD/kWh (consistent with ~1.95 kW mean); device averages
-          sum to 2.84 kW, inconsistent with the mean draw (defect line)'
+          8.4 USD/day at 0.18 USD/kWh (consistent with the ~1.95 kW mean); device
+          bars 0.89+0.39+0.31+0.13+0.21 ≈ 1.93 kW match the mean draw'
     code_quality:
       score: 10
       max: 10
@@ -199,7 +189,8 @@ review:
         score: 3
         max: 3
         passed: true
-        comment: Linear script; only a one-line pad helper in the Data block
+        comment: Linear script Imports → Data → Plot → Save; only a one-line pad helper
+          in the Data block
       - id: CQ-02
         name: Reproducibility
         score: 2
@@ -211,19 +202,20 @@ review:
         score: 2
         max: 2
         passed: true
-        comment: CairoMakie, Colors, DataFrames, Random, Statistics.mean all used
+        comment: CairoMakie, Colors, DataFrames, Random and Statistics.mean all used
       - id: CQ-04
         name: Code Elegance
         score: 2
         max: 2
         passed: true
-        comment: Appropriate for a six-panel dashboard
+        comment: Proportionate for a six-panel dashboard; no dead code
       - id: CQ-05
         name: Output & API
         score: 1
         max: 1
         passed: true
-        comment: Figure(size=...), save plot-$(THEME).png with px_per_unit=2
+        comment: Figure(size=(1600,900)), save plot-$(THEME).png with px_per_unit=2;
+          current 0.24 API
     library_mastery:
       score: 6
       max: 10
@@ -233,30 +225,33 @@ review:
         score: 4
         max: 5
         passed: true
-        comment: GridLayout spans fig[r, a:b], rowsize!/Relative, colgap!/rowgap!,
-          spanning Label
+        comment: Native GridLayout spans fig[r, a:b], rowsize!/Relative, colgap!/rowgap!,
+          a spanning Label for the figure title, attribute NamedTuple splatted into
+          each Axis
       - id: LM-02
         name: Distinctive Features
         score: 2
         max: 5
         passed: false
-        comment: Native GridLayout spanning as Makie's mosaic equivalent, band! fill
+        comment: Makie's GridLayout spanning as the mosaic equivalent with Relative
+          row sizing; band! fill; nothing beyond that
   verdict: APPROVED
   model: claude-opus-5-5
   criteria_version: qc-933b623afc.aqr-60cf7fd770.sg-461c4c05fa.lib-f40e3d5f80
-  rendered_at: '2026-12-08T21:29:01Z'
+  rendered_at: '2026-12-08T22:07:03Z'
 impl_tags:
   dependencies: []
   techniques:
   - subplots
-  - layer-composition
   - manual-ticks
+  - layer-composition
   patterns:
   - data-generation
+  - explicit-figure
   dataprep:
   - cumulative-sum
-  - time-series
+  - groupby-aggregation
   styling:
   - alpha-blending
-  - grid-styling
   - edge-highlighting
+  - grid-styling
