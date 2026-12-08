@@ -1,7 +1,7 @@
 # anyplot.ai
 # bar-3d-categorical: 3D Bar Chart for Categorical Comparison
 # Library: makie 0.24.16 | Julia 1.13.4
-# Quality: 83/100 | Updated: 2026-12-08
+# Quality: 84/100 | Updated: 2026-12-08
 
 using CairoMakie
 using Colors
@@ -104,7 +104,7 @@ meshscatter!(
     colormap = ANYPLOT_SEQ_MARKS,
     colorrange = value_range,
     # Flat per-value colour: directional lighting on adjacent instanced faces creases tall bars
-    shading = NoShading,
+    shading = false,
 )
 
 Colorbar(
@@ -118,7 +118,8 @@ Colorbar(
     ticklabelcolor = INK_SOFT,
     tickcolor = INK_SOFT,
 )
-colsize!(fig.layout, 1, Relative(0.85))
+
+colsize!(fig.layout, 1, Aspect(1, 1.1))
 
 # Save
 save("plot-$(THEME).png", fig; px_per_unit = 2)

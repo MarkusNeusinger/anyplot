@@ -1,7 +1,7 @@
 # anyplot.ai
 # line-arrhenius: Arrhenius Plot for Reaction Kinetics
 # Library: makie 0.24.16 | Julia 1.13.4
-# Quality: 84/100 | Updated: 2026-12-08
+# Quality: 85/100 | Updated: 2026-12-08
 
 using CairoMakie
 using Colors
@@ -169,9 +169,10 @@ scatter!(ax, inv_T_scaled, ln_k;
 x_range = maximum(inv_T_scaled) - minimum(inv_T_scaled)
 y_range = maximum(ln_k) - minimum(ln_k)
 
-text!(ax, minimum(inv_T_scaled) + 0.03 * x_range, minimum(ln_k) + 0.08 * y_range;
-    text     = @sprintf("-Ea/R = %d K\nEa = %.1f kJ mol⁻¹\nR² = %.4f",
-                   round(Int, -slope * 1000.0), ea_kJmol, r_sq),
+x_note = x_bar + 0.04 * x_range
+text!(ax, x_note, slope * x_note + intercept + 0.04 * y_range;
+    text     = @sprintf("slope = -Ea/R = %d K\nEa = %.1f kJ mol⁻¹\nR² = %.4f",
+                   round(Int, slope * 1000.0), ea_kJmol, r_sq),
     color    = INK,
     fontsize = 15,
     align    = (:left, :bottom),
