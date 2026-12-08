@@ -32,6 +32,7 @@ const ANYPLOT_AMBER = colorant"#DDCC77"  # warning / caution semantic anchor
 const A2 = 0.577    # X-bar ±3σ factor
 const D4 = 2.115    # R-chart UCL factor
 const d2 = 2.326    # unbiasing constant (R-bar → σ estimate)
+const D3 = 0.0      # R-chart LCL factor (0 for subgroups of 6 or fewer)
 
 # Columns: set these to your table's column names
 const SAMPLE_ID       = "Sample Number"            # role: sample_id
@@ -43,6 +44,7 @@ const CENTER_LINE     = "X-bar center line (mm)"   # role: center_line
 const UPPER_WARNING   = "X-bar upper warning (mm)" # role: upper_warning
 const LOWER_WARNING   = "X-bar lower warning (mm)" # role: lower_warning
 const R_UCL           = "R UCL (mm)"               # role: extra
+const R_LCL           = "R LCL (mm)"               # role: extra
 const R_CENTER_LINE   = "R center line (mm)"       # role: extra
 const R_UPPER_WARNING = "R upper warning (mm)"     # role: extra
 
@@ -72,6 +74,7 @@ df = DataFrame(
     UPPER_WARNING   => fill(x_bar_bar + 2 * sigma_xbar, length(sample_means)),
     LOWER_WARNING   => fill(x_bar_bar - 2 * sigma_xbar, length(sample_means)),
     R_UCL           => fill(D4 * r_bar, length(sample_means)),
+    R_LCL           => fill(D3 * r_bar, length(sample_means)),
     R_CENTER_LINE   => fill(r_bar, length(sample_means)),
     R_UPPER_WARNING => fill(r_bar + (2 / 3) * (D4 * r_bar - r_bar), length(sample_means)),
 )
@@ -86,7 +89,7 @@ x_right       = x_last + 0.7    # x-position for right-edge limit labels
 # Limits are constant per column; read each once
 ucl_xbar, lcl_xbar, cl_xbar = df[1, UCL], df[1, LCL], df[1, CENTER_LINE]
 uwl_xbar, lwl_xbar          = df[1, UPPER_WARNING], df[1, LOWER_WARNING]
-ucl_r, cl_r, uwl_r          = df[1, R_UCL], df[1, R_CENTER_LINE], df[1, R_UPPER_WARNING]
+ucl_r, lcl_r, cl_r, uwl_r   = df[1, R_UCL], df[1, R_LCL], df[1, R_CENTER_LINE], df[1, R_UPPER_WARNING]
 
 # Out-of-control point indices
 ooc_xbar     = findall(m -> m > ucl_xbar || m < lcl_xbar, means)
@@ -164,6 +167,9 @@ ax_r = Axis(fig[3, 1];
 )
 
 linkxaxes!(ax_xbar, ax_r)
+# R axis: the LCL sits at its floor, with a little room so the dashed line stays visible
+r_top = maximum(filter(isfinite, ranges))
+ylims!(ax_r, lcl_r - 0.05 * (r_top - lcl_r), r_top * 1.08)
 xlims!(ax_xbar, x_first - 0.5, x_last + 4.0)
 xlims!(ax_r, x_first - 0.5, x_last + 4.0)
 
@@ -192,15 +198,15 @@ if !isempty(ooc_xbar)
 end
 # Right-edge limit labels
 text!(ax_xbar, x_right, ucl_xbar;
-    text="UCL", fontsize=11, color=IMPRINT_PALETTE[5], align=(:left, :center))
+    text="UCL", fontsize=13, color=IMPRINT_PALETTE[5], align=(:left, :center))
 text!(ax_xbar, x_right, cl_xbar;
-    text="X̄", fontsize=11, color=INK, align=(:left, :center))
+    text="X̄", fontsize=13, color=INK, align=(:left, :center))
 text!(ax_xbar, x_right, lcl_xbar;
-    text="LCL", fontsize=11, color=IMPRINT_PALETTE[5], align=(:left, :center))
+    text="LCL", fontsize=13, color=IMPRINT_PALETTE[5], align=(:left, :center))
 text!(ax_xbar, x_right, uwl_xbar;
-    text="UWL", fontsize=11, color=INK_SOFT, align=(:left, :center))
+    text="UWL", fontsize=13, color=INK_SOFT, align=(:left, :center))
 text!(ax_xbar, x_right, lwl_xbar;
-    text="LWL", fontsize=11, color=INK_SOFT, align=(:left, :center))
+    text="LWL", fontsize=13, color=INK_SOFT, align=(:left, :center))
 
 # --- R chart ---
 # Warning limit — amber dashed
@@ -208,6 +214,9 @@ lines!(ax_r, [x_first, x_last], [uwl_r, uwl_r];
     color=ANYPLOT_AMBER, linewidth=1.4, linestyle=:dash)
 # UCL — red dashed
 lines!(ax_r, [x_first, x_last], [ucl_r, ucl_r];
+    color=IMPRINT_PALETTE[5], linewidth=2.2, linestyle=:dash)
+# LCL — red dashed (sits at 0 for n = 5)
+lines!(ax_r, [x_first, x_last], [lcl_r, lcl_r];
     color=IMPRINT_PALETTE[5], linewidth=2.2, linestyle=:dash)
 # Center line (R̄) — solid ink
 lines!(ax_r, [x_first, x_last], [cl_r, cl_r];
@@ -223,11 +232,13 @@ if !isempty(ooc_r)
 end
 # Right-edge limit labels
 text!(ax_r, x_right, ucl_r;
-    text="UCL", fontsize=11, color=IMPRINT_PALETTE[5], align=(:left, :center))
+    text="UCL", fontsize=13, color=IMPRINT_PALETTE[5], align=(:left, :center))
 text!(ax_r, x_right, uwl_r;
-    text="UWL", fontsize=11, color=INK_SOFT, align=(:left, :center))
+    text="UWL", fontsize=13, color=INK_SOFT, align=(:left, :center))
 text!(ax_r, x_right, cl_r;
-    text="R̄", fontsize=11, color=INK, align=(:left, :center))
+    text="R̄", fontsize=13, color=INK, align=(:left, :center))
+text!(ax_r, x_right, lcl_r;
+    text="LCL", fontsize=13, color=IMPRINT_PALETTE[5], align=(:left, :center))
 
 rowgap!(fig.layout, 2, 16)
 
