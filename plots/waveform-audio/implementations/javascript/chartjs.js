@@ -84,6 +84,7 @@ new Chart(canvas, {
                 padding: { top: 10, bottom: 18 },
             },
             legend: { display: false },
+            decimation: { enabled: true, algorithm: "min-max" },
         },
         scales: {
             x: {
