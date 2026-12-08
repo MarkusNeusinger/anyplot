@@ -12,61 +12,47 @@ preview_url_light: https://storage.googleapis.com/anyplot-images/plots/parallel-
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/parallel-categories-basic/julia/makie/plot-dark.png
 preview_html_light: null
 preview_html_dark: null
-quality_score: 85
+quality_score: 78
 review:
   strengths:
-  - Faithful custom parallel-categories/Sankey construction built from Makie primitives,
-    using smoothstep-interpolated ribbon edges rather than naive straight-line segments
-    — a genuinely more polished result than a minimal implementation.
-  - Ribbon widths and node heights are mathematically proportional to observation
-    counts; channel/product/outcome totals correctly sum from the underlying combo
-    data.
-  - 'Correct Imprint palette (first series #009E73, canonical positions 2-3 for the
-    remaining channels) and fully correct theme-adaptive chrome (backgrounds, text,
-    node strokes) in both light and dark renders.'
-  - 'Attempt-1 feedback was concretely addressed: ribbon alpha reduced 0.55→0.45 and
-    ribbons are now drawn widest-first, which measurably lightens the previously muddy
-    blended patches in the dense crossing region.'
-  - Per-edge stacking orders (channel edge by product/outcome, product's incoming
-    edge by channel/outcome, product's outgoing edge by outcome/channel, outcome edge
-    by product/channel) now keep same-outcome ribbons contiguous at each product's
-    outgoing side — a direct, well-reasoned fix for the crossing-minimization gap
-    flagged last review.
-  - Realistic, neutral e-commerce customer-journey dataset with full 3x3x2 combinatorial
-    coverage and direct count labels on every node.
-  - Correct mandated title format and canonical landscape canvas size; both themes
-    fully readable with no clipping or text overlap.
+  - Ribbon widths and segment lengths are exact session counts; all totals are computed
+    from the data table and labeled on every segment
+  - Per-edge stacking orders keep same-outcome ribbons contiguous at each product's
+    outgoing edge, the crossing reduction the Notes suggest
+  - Coloring by the first dimension with the channel segments filled in the same Imprint
+    colors keys the ribbons without a separate legend
+  - 'Theme tokens threaded through every text, node fill and stroke: both renders
+    fully readable'
   weaknesses:
-  - The new per-edge stacking order mainly reorganizes ribbons where they meet each
-    node; the channel→product edge still crosses heavily because each of the three
-    channels feeds all three products, so visual crossing there is essentially unchanged
-    from attempt 1. Fully honoring the spec's 'order categories to minimize crossings'
-    note would need products ordered by aggregate channel dominance (or similar),
-    not just per-node local sorting.
-  - Ribbon color still encodes only the source channel, so purchase-bound vs. abandon-bound
-    ribbons in the product→outcome stage remain indistinguishable by hue — the viewer
-    must track vertical position alone to separate outcomes, which still reads as
-    clutter in the dense middle of the diagram.
-  - Code relies on five helper functions (node_tops, stack_positions, draw_ribbon!,
-    draw_node!, smoothstep) rather than a flatter imports→data→plot→save script —
-    understandable given the layout math this diagram needs, but a notable departure
-    from the project's KISS structure guideline.
-  - 'Library Mastery remains generic: the ribbon/node drawing is built entirely from
-    primitive poly!/band!/text! calls that could be replicated in most plotting libraries
-    with similar effort; no Makie-distinctive capability (e.g. GeometryBasics recipes,
-    Observables) is leveraged.'
+  - 'VQ-02 (both): the product labels ''Apparel (440)'' and ''Home Decor (370)'' sit
+    in the gap between product nodes, touching the bottom edge of the node above and
+    drawn over the ribbons entering the nodes → keep each label clear of nodes and
+    ribbons, e.g. place the middle axis''s labels beside the node (as on the outer
+    axes) or widen the node gap so the label fits above the node with clear space
+    (about +20 px). Likely cause: text!(ax, x, y_top + label_lift; align = (:center,
+    :bottom)) with gap = grand_total * 0.029 leaving no room.'
+  - 'CQ-01 (code): draw_node! (about 18 lines) holds each node''s rectangle and its
+    three-way label placement, a helper well past a few lines that hides part of the
+    drawing → draw the nodes and labels in a top-level loop over the dimensions. Likely
+    cause: the node drawing wrapped in a helper.'
+  - 'CQ-05 (code): Figure(resolution = (1600, 900)) uses the deprecated keyword of
+    the pinned Makie series → Figure(size = (1600, 900)). Likely cause: an older Makie
+    API.'
+  - 'Suggestion: color the outgoing product->outcome ribbons by outcome instead of
+    channel to make the purchase/abandon split easier to read (the Notes allow coloring
+    by the last dimension).'
   image_description: |-
     Light render (plot-light.png):
-      Background: Warm off-white, consistent with #FAF8F1 — not pure white, not dark.
-      Chrome: Title "parallel-categories-basic · julia · makie · anyplot.ai" in bold dark ink, clearly readable; dimension headers "Acquisition Channel", "Product Category", "Outcome" in dark ink above each column; node labels ("Organic Search (480)", "Electronics (570)", "Purchased (642)", etc.) all in dark ink, fully legible against the light background; node borders in soft dark-gray stroke.
-      Data: Three source-channel colors from the Imprint palette — green (#009E73, Organic Search), lavender/purple (#C475FD, Paid Ads), blue (#4467A3, Referral) — carried through both ribbon segments (channel→product and product→outcome) at ~45% opacity, with the widest ribbons drawn first so thinner ones stay visible on top. Product and Outcome nodes render as plain elevated-background boxes with a thin stroke. All text readable, colors match the Imprint categorical palette in canonical order.
-      Legibility verdict: PASS — no dark-on-light or light-on-light failures observed; some visual clutter remains from overlapping semi-transparent ribbons in the crossing region (reduced vs. attempt 1's higher alpha), but all text stays fully legible.
+      Background: warm off-white #FAF8F1, not pure white.
+      Chrome: bold title 'parallel-categories-basic · julia · makie · anyplot.ai' centered on top; headers 'Acquisition Channel', 'Product Category', 'Outcome' in dark ink; node labels with counts (Organic Search (480), Paid Ads (460), Referral (440); Electronics (570), Apparel (440), Home Decor (370); Purchased (642), Abandoned (738)) all readable. The 'Apparel (440)' and 'Home Decor (370)' labels sit in the narrow gap between product nodes, over ribbons and touching the node above.
+      Data: channel nodes filled #009E73 / #C475FD / #4467A3, product and outcome nodes in elevated off-white boxes with soft stroke; smooth ribbons at 45 % opacity in the channel color run channel -> product -> outcome, widths proportional to sessions.
+      Legibility verdict: PASS
 
     Dark render (plot-dark.png):
-      Background: Warm near-black, consistent with #1A1A17 — not pure black, not light.
-      Chrome: Title, dimension headers, and all node labels render in light ink (near-white), clearly legible against the dark background; no dark-on-dark text found anywhere. Node borders use a light soft-gray stroke, visible against the dark background.
-      Data: Same three channel colors (green/lavender/blue) as the light render — confirmed identical hues, only the surrounding chrome (background, text, node fill, strokes) flips to the dark tokens. Product/Outcome node boxes use the dark elevated background, subtly distinguishable from the page background.
-      Legibility verdict: PASS — all text is light-colored on the dark surface, no dark-on-dark failures; same ribbon-crossing clutter as the light render (same underlying geometry), but no legibility regression specific to the dark theme. Brand green #009E73 remains clearly visible on the dark surface.
+      Background: warm near-black #1A1A17, not pure black.
+      Chrome: title, headers and node labels in light ink, all readable; no dark-on-dark text. Node strokes light gray, product/outcome nodes in the dark elevated tone.
+      Data: identical channel colors to the light render (#009E73 green, #C475FD lavender, #4467A3 blue); translucent ribbons read darker on the dark surface but stay distinguishable; brand green clearly visible. Same label-in-gap placement at Apparel and Home Decor.
+      Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
       score: 28
@@ -74,79 +60,80 @@ review:
       items:
       - id: VQ-01
         name: Text Legibility
-        score: 7
+        score: 8
         max: 8
         passed: true
-        comment: Font sizes explicitly set (14/16/20pt), readable in both themes;
-          tight at mobile-thumbnail scale but consistent with catalog norms for text-dense
-          diagrams
+        comment: Explicit sizes (title 20, headers 16, node labels 14 at px_per_unit
+          2) match the library prompt's reference; all text readable in both themes
       - id: VQ-02
         name: No Overlap
+        score: 4
+        max: 6
+        passed: false
+        comment: The 'Apparel (440)' and 'Home Decor (370)' labels sit in the narrow
+          gap between product nodes, touching the bottom edge of the node above and
+          drawn over the ribbons that enter the nodes (defect line)
+      - id: VQ-03
+        name: Element Visibility
         score: 6
         max: 6
         passed: true
-        comment: No text-to-text or text-to-data overlap in either render
-      - id: VQ-03
-        name: Element Visibility
-        score: 5
-        max: 6
-        passed: true
-        comment: Lower ribbon alpha (0.45 vs. attempt 1's 0.55) plus widest-first
-          z-order visibly reduces the muddy blended patches from attempt 1, though
-          the dense crossing zone is still somewhat busy
+        comment: Ribbons at alpha 0.45 drawn widest-first; thin ribbons and all nodes
+          visible in both themes
       - id: VQ-04
         name: Color Accessibility
         score: 2
         max: 2
         passed: true
-        comment: CVD-safe Imprint hues, good contrast, no red-green reliance
+        comment: Imprint hues green/lavender/blue are CVD-distinguishable; no red-green
+          signal
       - id: VQ-05
         name: Layout & Canvas
         score: 4
         max: 4
         passed: true
-        comment: Plot fills a healthy majority of the canvas with balanced margins,
+        comment: Diagram with its labels fills the canvas sensibly, balanced margins,
           nothing cut off
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
         max: 2
         passed: true
-        comment: Descriptive dimension headers plus per-node counts
+        comment: Descriptive dimension headers (Acquisition Channel, Product Category,
+          Outcome) and counts per segment
       - id: VQ-07
         name: Palette Compliance
         score: 2
         max: 2
         passed: true
-        comment: 'First series #009E73, canonical order for channels 2-3, theme-correct
-          chrome in both renders'
+        comment: 'Channels in canonical Imprint order starting #009E73; backgrounds
+          #FAF8F1 / #1A1A17; chrome theme-correct; categorical colors identical across
+          themes'
     design_excellence:
-      score: 13
+      score: 8
       max: 20
       items:
       - id: DE-01
         name: Aesthetic Sophistication
-        score: 5
+        score: 4
         max: 8
         passed: false
-        comment: Custom smoothstep-interpolated ribbons and the widest-first draw
-          order show real effort above defaults, but crossing clutter keeps it short
-          of publication polish
+        comment: 'Style-guide baseline: theme tokens, Imprint palette, explicit sizes;
+          nothing decided beyond it'
       - id: DE-02
         name: Visual Refinement
-        score: 5
-        max: 6
-        passed: true
-        comment: No grid, no spines, generous whitespace; product/outcome nodes are
-          plain boxes with minimal visual distinction
-      - id: DE-03
-        name: Data Storytelling
-        score: 3
+        score: 2
         max: 6
         passed: false
-        comment: The reordered stacking keeps same-outcome ribbons locally contiguous,
-          but color still encodes only source channel, so the product→outcome narrative
-          (who abandons vs. purchases) is still hard to read at a glance
+        comment: No grid or spines (the style-guide baseline); smoothstep ribbons
+          are the plot type's form; faint seams between same-channel sub-ribbons remain
+      - id: DE-03
+        name: Data Storytelling
+        score: 2
+        max: 6
+        passed: false
+        comment: Data displayed with per-edge stacking the Notes suggest; no further
+          hierarchy chosen
     spec_compliance:
       score: 15
       max: 15
@@ -156,28 +143,30 @@ review:
         score: 5
         max: 5
         passed: true
-        comment: Correct parallel-categories/ribbon-flow chart type
+        comment: Correct parallel categories form with three axes and ribbons; no
+          unasked layers
       - id: SC-02
         name: Required Features
         score: 4
         max: 4
         passed: true
-        comment: Count-proportional ribbons, source-dimension coloring, multi-dimension
-          nodes, and an explicit crossing-reduction attempt all present
+        comment: 'Count-proportional ribbons, coloring by the first dimension, named
+          axes with labeled segments, crossing-reducing stacking at node edges: C1-C5
+          met'
       - id: SC-03
         name: Data Mapping
         score: 3
         max: 3
         passed: true
-        comment: Node/ribbon positions correctly reflect category totals and per-combo
-          counts
+        comment: Segment lengths and ribbon widths equal session counts; every combination
+          shown
       - id: SC-04
         name: Title & Legend
         score: 3
         max: 3
         passed: true
-        comment: Title format exact; direct node labeling replaces a traditional legend
-          appropriately
+        comment: Title format exact; colored channel segments key the ribbon color
+          (C3), no legend needed
     data_quality:
       score: 15
       max: 15
@@ -187,74 +176,85 @@ review:
         score: 6
         max: 6
         passed: true
-        comment: Full 3x3x2 combinatorial coverage with varied magnitudes
+        comment: Full 3x3x2 coverage with varied flow sizes; shows splits, merges
+          and crossings
       - id: DQ-02
         name: Realistic Context
         score: 5
         max: 5
         passed: true
-        comment: Neutral, comprehensible e-commerce customer-journey scenario
+        comment: Neutral e-commerce customer journey (channel -> product -> outcome)
       - id: DQ-03
         name: Appropriate Scale
         score: 4
         max: 4
         passed: true
-        comment: Session counts and totals are internally consistent and plausible
+        comment: 'Checked: channel totals 480/460/440, Electronics 570, Purchased
+          642, Abandoned 738 fall out of the 18 session counts and match the labels'
     code_quality:
       score: 8
       max: 10
       items:
       - id: CQ-01
         name: KISS Structure
-        score: 1
+        score: 2
         max: 3
         passed: false
-        comment: Five helper functions (node_tops, stack_positions, draw_ribbon!,
-          draw_node!, smoothstep) depart notably from imports->data->plot->save, though
-          arguably warranted by the layout math
+        comment: draw_node! (about 18 lines) holds each node's rectangle and its three-way
+          label placement, a helper well past a few lines that hides part of the drawing
+          (defect line); node_tops/stack_positions/draw_ribbon!/smoothstep are short
+          or layout helpers
       - id: CQ-02
         name: Reproducibility
         score: 2
         max: 2
         passed: true
-        comment: Fully deterministic hard-coded dataset, no RNG needed
+        comment: Deterministic hard-coded data
       - id: CQ-03
         name: Clean Imports
         score: 2
         max: 2
         passed: true
-        comment: Only CairoMakie and Colors, both used
+        comment: CairoMakie and Colors, both used
       - id: CQ-04
         name: Code Elegance
         score: 2
         max: 2
         passed: true
-        comment: Appropriate complexity for the diagram type, no fake UI
+        comment: Appropriate complexity; Makie has no parallel-categories recipe,
+          so the layout math is needed; no fake UI
       - id: CQ-05
         name: Output & API
-        score: 1
+        score: 0
         max: 1
-        passed: true
-        comment: Correct plot-$(THEME).png save with px_per_unit=2
+        passed: false
+        comment: Figure(resolution = ...) is the deprecated keyword in the pinned
+          Makie series (defect line); saves plot-$(THEME).png correctly
     library_mastery:
-      score: 6
+      score: 4
       max: 10
       items:
       - id: LM-01
         name: Idiomatic Usage
-        score: 4
-        max: 5
-        passed: true
-        comment: Correct Axis/Figure setup and proper use of hidespines!/hidexdecorations!/hideydecorations!,
-          band!, poly!, text!
-      - id: LM-02
-        name: Distinctive Features
-        score: 2
+        score: 3
         max: 5
         passed: false
-        comment: Ribbon/node drawing uses generic geometry primitives replicable in
-          most plotting libraries; no Makie-unique capability leveraged
+        comment: Figure/Axis setup, hidespines!/hide*decorations!, band!, poly!, text!
+          used correctly; nothing beyond the default
+      - id: LM-02
+        name: Distinctive Features
+        score: 1
+        max: 5
+        passed: false
+        comment: Nothing beyond what the library prompt mandates
   verdict: APPROVED
+  model: claude-opus-5-5
+  criteria_version: qc-933b623afc.aqr-60cf7fd770.sg-461c4c05fa.lib-f40e3d5f80
+  last_kept:
+    pr: 19379
+    code: no_visible_improvement
+    note: '#19379 was kept because the review saw no visible improvement over the
+      live version.'
 impl_tags:
   dependencies:
   - colors
