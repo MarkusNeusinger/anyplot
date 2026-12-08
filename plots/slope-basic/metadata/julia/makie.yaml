@@ -2,9 +2,9 @@ library: makie
 language: julia
 specification_id: slope-basic
 created: '2026-07-25T23:56:00Z'
-updated: '2026-12-08T23:23:14Z'
+updated: '2026-12-08T23:40:07Z'
 generated_by: claude-sonnet
-workflow_run: 48184800265
+workflow_run: 48186380108
 issue: 981
 language_version: 1.13.4
 library_version: 0.24.16
@@ -12,51 +12,45 @@ preview_url_light: https://storage.googleapis.com/anyplot-images/plots/slope-bas
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/slope-basic/julia/makie/plot-dark.png
 preview_html_light: null
 preview_html_dark: null
-quality_score: 83
+quality_score: 86
 review:
   strengths:
-  - 'Correct slopegraph: straight lines between two named time axes on one shared
-    scale, with entity name and value at both ends'
-  - 'Direction colours under the Imprint gain/loss semantic exception (#009E73 / #AE3030),
-    identical in both themes and backed by ▲/▼ glyphs for colour-blind readers'
-  - Labels shift along their axis only where ends crowd, and dotted leader stubs tie
-    them back to the true line ends, which stay at their values
+  - 'Correct slopegraph: one straight line per entity between two named time axes
+    on one shared value scale, with entity name and value at both ends of every line
+    (C1, C2, C3)'
+  - 'Direction colours under the Imprint gain/loss semantic exception (#009E73 increase,
+    #AE3030 decrease), identical in both themes and backed by ▲/▼ glyphs so direction
+    never relies on hue alone'
+  - Labels shift along their axis only where ends crowd, and dotted INK_SOFT leader
+    stubs tie them back to the true line ends, which stay at their values
+  - Each vertical axis line ends just below its bold survey-year header, so the headers
+    read cleanly
+  - Horizontal Legend(fig[2, 1], ax; merge=true, unique=true, orientation=:horizontal)
+    under the plot, built from the line labels, keeps the direction key close to the
+    data
   - Theme tokens threaded through title, subtitle, headers, labels, legend and marker
     strokes; both renders fully legible
-  - 'Idiomatic Makie legend: Legend(fig[1, 2], ax; merge=true, unique=true) built
-    from the line labels, sized with colsize!'
   - 'Adaptable data block: column constants, a DataFrame, coalesce/skipmissing for
     missing cells, limits from the data'
   weaknesses:
-  - 'VQ-05 (both): the legend floats alone at the right canvas edge, about 550 px
-    right of the longest right-hand label and centred in an otherwise empty column,
-    and an empty band about 240 px tall separates the survey headers from the first
-    line → place the legend next to the plot (for example in a row under the title
-    or right beside the right label column) and cut the top headroom to about one
-    y_pad. Likely cause: Legend(fig[1, 2]; valign=:center) with colsize! Fixed(105),
-    and ylim_hi = y_max + y_pad * 2.2.'
-  - 'VQ-02 (both): the two vertical axis lines run through the bold "2023 Survey"
-    / "2024 Survey" headers, striking the text between the year and "Survey" → end
-    each axis line below its header (a gap of about 10 px). Likely cause: vlines!(ax,
-    [0, 1]) spans the full axis height, past the headers placed at ylim_hi - y_pad
-    * 0.5.'
-  - 'Suggestion: the empty margin left of the left-hand labels could shrink with a
-    tighter xlims! so the two axes spread wider.'
+  - 'Suggestion: the empty margins left of the left-hand labels and right of the right-hand
+    labels could shrink with a tighter xlims! so the two axes spread wider and the
+    slopes read steeper.'
   image_description: |-
     Light render (plot-light.png):
       Background: warm off-white matching #FAF8F1, not pure white.
-      Chrome: bold dark title "slope-basic · julia · makie · anyplot.ai" with a soft-ink subtitle "Customer Satisfaction Score (0–100)"; bold soft-ink headers "2023 Survey" / "2024 Survey" atop two dark-grey vertical axis lines (the lines run through the header text); entity name + value labels in dark ink at both ends, right-hand values prefixed by ▲/▼; dotted leader stubs to shifted labels; small Decrease/Increase legend isolated at the far right edge. All readable.
-      Data: ten straight lines, seven matte red #AE3030 (decrease) and three brand green #009E73 (increase), circular end markers ringed in the page colour; lines cross, Payment Gateway is nearly flat.
+      Chrome: bold dark title "slope-basic · julia · makie · anyplot.ai" with a soft-ink subtitle "Customer Satisfaction Score (0–100)"; bold soft-ink headers "2023 Survey" / "2024 Survey" above two grey vertical axis lines that now end just below the headers; entity name + value labels in dark ink at both ends, the right-hand values prefixed by ▲/▼; dotted leader stubs to shifted labels; a horizontal Decrease/Increase legend centred under the plot. All text readable, nothing overlaps, nothing clipped.
+      Data: ten straight lines, seven matte red #AE3030 (decrease) and three brand green #009E73 (increase), round end markers ringed in the page colour; lines cross, Payment Gateway is nearly flat, Mobile App and Video Conferencing end close together.
       Legibility verdict: PASS
 
     Dark render (plot-dark.png):
       Background: warm near-black matching #1A1A17, not pure black.
-      Chrome: title, labels and legend text in light ink, headers and subtitle in light soft ink, axis lines light grey; no dark-on-dark text anywhere.
+      Chrome: title, entity labels, ▲/▼ glyphs and legend text in light ink; headers and subtitle in light soft ink; axis lines light grey; no dark-on-dark text anywhere.
       Data: the same #AE3030 and #009E73 lines and markers as the light render; only chrome flipped.
       Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
-      score: 27
+      score: 30
       max: 30
       items:
       - id: VQ-01
@@ -65,50 +59,49 @@ review:
         max: 8
         passed: true
         comment: All sizes explicit (title 20, subtitle 14, labels and headers 15,
-          legend 13); all text clearly readable in both themes; title ~45% of width
+          legend 14); all text clearly readable in both themes
       - id: VQ-02
         name: No Overlap
-        score: 5
+        score: 6
         max: 6
         passed: true
-        comment: Labels kept apart; the vertical axis lines strike through the survey-year
-          headers (defect line)
+        comment: Labels kept apart along their axes; the axis lines now stop below
+          the survey headers; no text collisions
       - id: VQ-03
         name: Element Visibility
         score: 6
         max: 6
         passed: true
-        comment: 10 entities with linewidth 2.8 and markersize 13 with page-coloured
+        comment: 10 entities at linewidth 2.8 and markersize 13 with a page-coloured
           stroke; legend line samples match the lines in both themes
       - id: VQ-04
         name: Color Accessibility
         score: 2
         max: 2
         passed: true
-        comment: Red/green direction colours are backed by ▲/▼ glyphs on every right-hand
-          label, so direction does not rely on hue alone
+        comment: Red/green direction colours backed by ▲/▼ glyphs on every right-hand
+          label
       - id: VQ-05
         name: Layout & Canvas
-        score: 2
+        score: 4
         max: 4
-        passed: false
-        comment: Legend isolated at the far right edge and an empty band above the
-          first line (defect line)
+        passed: true
+        comment: Legend sits in a row directly under the plot; headroom above the
+          first line reduced; the drawing fills the canvas, nothing cut off
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
         max: 2
         passed: true
-        comment: Time points named "2023 Survey"/"2024 Survey"; subtitle names the
-          measure and its scale (0–100)
+        comment: Time points named 2023 Survey / 2024 Survey; subtitle names the measure
+          and its 0–100 scale
       - id: VQ-07
         name: Palette Compliance
         score: 2
         max: 2
         passed: true
-        comment: '#009E73 for increase and #AE3030 for decrease under the gain/loss
-          semantic exception; identical across themes; #FAF8F1/#1A1A17 backgrounds
-          and theme-correct chrome'
+        comment: '#009E73 increase / #AE3030 decrease under the gain/loss semantic
+          exception; identical across themes; #FAF8F1 / #1A1A17 backgrounds'
     design_excellence:
       score: 11
       max: 20
@@ -118,22 +111,21 @@ review:
         score: 5
         max: 8
         passed: true
-        comment: 'Beyond baseline: a typographic hierarchy of bold soft-ink survey
-          headers, subtitle, entity name + value labels, and markers ringed in the
-          page colour'
+        comment: 'Beyond baseline: typographic hierarchy of bold soft-ink survey headers,
+          subtitle, name + value labels, markers ringed in the page colour'
       - id: DE-02
         name: Visual Refinement
         score: 3
         max: 6
-        passed: false
-        comment: 'Beyond baseline: dotted INK_SOFT leader stubs tie shifted labels
-          to their true line ends; no grid at all suits the labelled ends'
+        passed: true
+        comment: 'Beyond baseline: dotted leader stubs to shifted labels, axis lines
+          trimmed below the headers, no grid suits the labelled ends'
       - id: DE-03
         name: Data Storytelling
         score: 3
         max: 6
-        passed: false
-        comment: Entities sorted by the 2023 score so the left column reads as a ranking;
+        passed: true
+        comment: Entities sorted by 2023 score so the left column reads as a ranking;
           ▲/▼ glyphs give each 2024 value its direction at a glance
     spec_compliance:
       score: 15
@@ -144,8 +136,7 @@ review:
         score: 5
         max: 5
         passed: true
-        comment: 'Correct slopegraph: one straight line per entity between two vertical
-          time axes; no reference lines, highlights or callouts'
+        comment: Correct slopegraph; no reference lines, highlights or callouts (C5)
       - id: SC-02
         name: Required Features
         score: 4
@@ -158,15 +149,15 @@ review:
         score: 3
         max: 3
         passed: true
-        comment: Line ends sit at their values on one shared scale; only labels shift
+        comment: Line ends at their values on one shared scale; only labels shift
           along the axis with leader stubs, as C2 permits
       - id: SC-04
         name: Title & Legend
         score: 3
         max: 3
         passed: true
-        comment: Title is exactly slope-basic · julia · makie · anyplot.ai; legend
-          Decrease/Increase matches the colours
+        comment: Title exactly slope-basic · julia · makie · anyplot.ai; legend Decrease/Increase
+          matches the colours
     data_quality:
       score: 15
       max: 15
@@ -177,7 +168,7 @@ review:
         max: 6
         passed: true
         comment: Increases and decreases of varied size, crossing lines, a near-flat
-          line and close ends
+          line, close ends
       - id: DQ-02
         name: Realistic Context
         score: 5
@@ -190,8 +181,8 @@ review:
         score: 4
         max: 4
         passed: true
-        comment: Scores 52.9–76.1 on a 0–100 satisfaction scale; changes of a few
-          points are plausible year to year. No Check values in the spec
+        comment: Scores 52.9–76.1 on a 0–100 scale; year-to-year changes of a few
+          points plausible. No Check values in the spec
     code_quality:
       score: 10
       max: 10
@@ -207,7 +198,7 @@ review:
         score: 2
         max: 2
         passed: true
-        comment: Random.seed!(42) as the first line of the Data block
+        comment: Random.seed!(42) first in the Data block
       - id: CQ-03
         name: Clean Imports
         score: 2
@@ -219,8 +210,8 @@ review:
         score: 2
         max: 2
         passed: true
-        comment: One nudge loop applied to both label columns; nothing an available
-          call computes
+        comment: One nudge loop for both label columns; Makie has no label-repel call
+          it replaces
       - id: CQ-05
         name: Output & API
         score: 1
@@ -237,8 +228,8 @@ review:
         score: 4
         max: 5
         passed: true
-        comment: 'Above default: Legend(fig[1, 2], ax; merge=true, unique=true) built
-          from the plots'' labels, GridLayout colsize!, hidedecorations!/hidespines!'
+        comment: 'Above default: Legend(fig[2, 1], ax; merge=true, unique=true, orientation=:horizontal)
+          built from plot labels in a GridLayout row, hidedecorations!/hidespines!'
       - id: LM-02
         name: Distinctive Features
         score: 1
@@ -249,16 +240,15 @@ review:
   verdict: APPROVED
   model: claude-opus-5-5
   criteria_version: qc-933b623afc.aqr-60cf7fd770.sg-461c4c05fa.lib-f40e3d5f80
-  rendered_at: '2026-12-08T23:19:59Z'
+  rendered_at: '2026-12-08T23:37:09Z'
 impl_tags:
   dependencies: []
   techniques:
   - annotations
-  - layer-composition
   patterns:
   - data-generation
   - iteration-over-groups
   dataprep: []
   styling:
   - minimal-chrome
-  - edge-highlighting
+  - publication-ready
