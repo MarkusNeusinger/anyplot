@@ -1,7 +1,7 @@
 # anyplot.ai
 # depth-order-book: Order Book Depth Chart
 # Library: makie 0.24.16 | Julia 1.13.4
-# Quality: 83/100 | Updated: 2026-12-08
+# Quality: 84/100 | Updated: 2026-12-08
 
 using CairoMakie
 using Colors
@@ -128,9 +128,9 @@ end
 vlines!(ax, [mid_price]; color = (INK_MUTED, 0.65), linestyle = :dash, linewidth = 1.5)
 
 # Spread annotation
-text!(ax, mid_price, max_cum * 0.87;
+text!(ax, mid_price + max_offset * 0.02, max_cum * 0.87;
     text     = "Spread: \$$(round(Int, spread))",
-    align    = (:center, :center),
+    align    = (:left, :center),
     fontsize = 12,
     color    = INK_MUTED,
 )
@@ -148,7 +148,7 @@ Legend(
 colsize!(fig.layout, 2, Fixed(140))
 
 # Axis limits — symmetric x range around mid price, y from zero
-xlims!(ax, mid_price - max_offset * 1.394, mid_price + max_offset * 1.394)
+xlims!(ax, mid_price - max_offset * 1.05, mid_price + max_offset * 1.05)
 ylims!(ax, 0.0, max_cum * 1.1)
 
 save("plot-$(THEME).png", fig; px_per_unit = 2)

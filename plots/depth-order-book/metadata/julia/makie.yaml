@@ -2,9 +2,9 @@ library: makie
 language: julia
 specification_id: depth-order-book
 created: '2026-06-15T02:58:01Z'
-updated: '2026-12-08T23:07:22Z'
+updated: '2026-12-08T23:16:12Z'
 generated_by: claude-sonnet
-workflow_run: 48181032578
+workflow_run: 48183689568
 issue: 8657
 language_version: 1.13.4
 library_version: 0.24.16
@@ -12,7 +12,7 @@ preview_url_light: https://storage.googleapis.com/anyplot-images/plots/depth-ord
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/depth-order-book/julia/makie/plot-dark.png
 preview_html_light: null
 preview_html_dark: null
-quality_score: 83
+quality_score: 84
 review:
   strengths:
   - 'Correct depth chart: both sides accumulate from the best price outward as left-continuous
@@ -23,31 +23,25 @@ review:
   - Column constants and a data-driven plot block (sides, mid price and spread derived
     from df), so the file adapts to a user's order book
   weaknesses:
-  - 'VQ-02 (both): the dashed mid-price line runs vertically through the centre of
-    the ''Spread: $10'' annotation and crosses its letters → set the text beside the
-    line (left- or right-aligned with a few px offset) so no glyph is crossed. Likely
-    cause: text!(ax, mid_price, …; align = (:center, :center)) at the vlines! x position.'
-  - 'VQ-05 (both): the x axis spans about ±690 USD around the mid price while the
-    book spans ±495 USD, leaving roughly 28 % of the plot width as empty bands outside
-    the outermost levels → pad about 5 % beyond the outermost level (about −165 USD
-    per side). Likely cause: xlims! with max_offset * 1.394.'
   - 'Suggestion: draw the outlines with Makie''s stairs!(…; step = :post) instead
     of the hand-built xs/ys staircase.'
+  - 'Suggestion: annotate the mid price value next to the spread label, as the Notes
+    allow.'
   image_description: |-
     Light render (plot-light.png):
       Background: warm off-white #FAF8F1, correct.
-      Chrome: bold title 'depth-order-book · julia · makie · anyplot.ai' in dark ink; axis titles 'Price (USD)' and 'Cumulative Volume (BTC)' in INK; ticks 59500/60000/60500 and 0/50/100 in INK_SOFT; y-only grid faint; top/right spines off; framed legend in a right-hand column. All readable.
-      Data: green #009E73 bid staircase rising leftward from ~0 at 59,995 to ~107 BTC at 59,505, walls visible as tall steps near 59,885 and 59,725; red #AE3030 ask staircase rising rightward to ~112 BTC at 60,495, walls near 60,175 and 60,345; 0.25-alpha fills; narrow $10 spread gap; grey dashed mid-price line at 60,000 runs through the centred 'Spread: $10' label; wide empty x bands beyond ±495 USD.
+      Chrome: bold title 'depth-order-book · julia · makie · anyplot.ai' in dark ink; axis titles 'Price (USD)' and 'Cumulative Volume (BTC)'; ticks 59600-60400 every 200 and 0/50/100 in INK_SOFT; faint y-only grid; top/right spines off; framed legend 'Bids (Buy)' / 'Asks (Sell)' in a right-hand column. All readable.
+      Data: green #009E73 bid staircase rising leftward from ~0 at 59,995 to ~107 BTC at 59,505 with walls near 59,885 and 59,725; red #AE3030 ask staircase rising rightward to ~112 BTC at 60,495 with walls near 60,175 and 60,345; 0.25-alpha fills; narrow $10 gap at 60,000 with a grey dashed mid line; 'Spread: $10' sits just right of the line without crossing it; x range ends ~5 % beyond the outermost levels.
       Legibility verdict: PASS
 
     Dark render (plot-dark.png):
       Background: warm near-black #1A1A17, correct.
-      Chrome: title, axis titles and ticks in light ink, legend on #242420 with light labels; no dark-on-dark text.
-      Data: identical green and red as the light render; fills read as deep green and maroon, outlines crisp; dashed line and spread label visible.
+      Chrome: title, axis titles, ticks and annotation in light ink; legend on #242420 with light labels; no dark-on-dark text.
+      Data: identical green and red to the light render; fills read as deep green and maroon, outlines crisp; dashed line visible.
       Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
-      score: 28
+      score: 30
       max: 30
       items:
       - id: VQ-01
@@ -55,22 +49,22 @@ review:
         score: 8
         max: 8
         passed: true
-        comment: All sizes explicit at the Makie reference (title 20, labels 14, ticks
-          12, legend 13); every text readable in both themes
+        comment: Sizes explicit at the Makie reference (title 20, labels 14, ticks
+          12, legend 13, annotation 12); all text readable in both themes
       - id: VQ-02
         name: No Overlap
-        score: 5
+        score: 6
         max: 6
-        passed: false
-        comment: 'The dashed mid-price line runs through the centred ''Spread: $10''
-          annotation (defect line)'
+        passed: true
+        comment: 'No text collides; the ''Spread: $10'' label now sits left-aligned
+          beside the dashed mid line'
       - id: VQ-03
         name: Element Visibility
         score: 6
         max: 6
         passed: true
         comment: 2.5 px step outlines and 0.25-alpha fills clearly visible in both
-          themes; legend line samples match the marks
+          themes; legend line samples match the outlines
       - id: VQ-04
         name: Color Accessibility
         score: 2
@@ -80,11 +74,11 @@ review:
           legend
       - id: VQ-05
         name: Layout & Canvas
-        score: 3
+        score: 4
         max: 4
-        passed: false
-        comment: x range ±690 USD for a book spanning ±495 USD leaves wide empty bands
-          on both sides (defect line)
+        passed: true
+        comment: x range ±5 % beyond the outermost levels; the drawing fills the canvas,
+          nothing cut off
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
@@ -106,21 +100,21 @@ review:
         name: Aesthetic Sophistication
         score: 4
         max: 8
-        passed: false
+        passed: true
         comment: The style-guide baseline with a framed legend in its own column;
           nothing beyond it
       - id: DE-02
         name: Visual Refinement
         score: 3
         max: 6
-        passed: false
-        comment: 'Grid density chosen for this chart: x grid off, y-only grid at 12
-          % so the step edges read cleanly'
+        passed: true
+        comment: 'Grid density chosen for this chart: x grid off, only a 12 % y grid
+          so the step edges read cleanly'
       - id: DE-03
         name: Data Storytelling
         score: 3
         max: 6
-        passed: false
+        passed: true
         comment: Data designed with two support walls and two resistance walls that
           read as tall single steps, a focal structure beyond the Notes
     spec_compliance:
@@ -138,7 +132,7 @@ review:
         score: 4
         max: 4
         passed: true
-        comment: 'C1–C5 all met: outward accumulation, step curves, green/red translucent
+        comment: 'C1-C5 met: outward accumulation, step curves, green/red translucent
           fills with solid outlines, spread gap, y from zero and x centred on the
           mid price'
       - id: SC-03
@@ -146,7 +140,7 @@ review:
         score: 3
         max: 3
         passed: true
-        comment: Price on x, cumulative quantity on y; steps at their price levels;
+        comment: Price on x, cumulative quantity on y; every step at its price level;
           y from 0
       - id: SC-04
         name: Title & Legend
@@ -176,9 +170,9 @@ review:
         score: 4
         max: 4
         passed: true
-        comment: 'Checked: best bid 59,995 / best ask 60,005 → spread $10 annotated;
-          $10 tick; cumulative ends ~107 and ~112 BTC read off the axis, plausible
-          for 50 levels'
+        comment: 'Checked: best bid 59,995 / best ask 60,005 gives the annotated $10
+          spread, computed from the data; $10 tick; sides end near 107 and 112 BTC
+          read off the axis, plausible for 50 levels'
     code_quality:
       score: 10
       max: 10
@@ -189,7 +183,7 @@ review:
         max: 3
         passed: true
         comment: 'Top to bottom: imports, tokens, column constants, Data block, one
-          loop over sides drawing fills and outlines, save'
+          loop over sides drawing fill and outline, save'
       - id: CQ-02
         name: Reproducibility
         score: 2
@@ -207,7 +201,8 @@ review:
         score: 2
         max: 2
         passed: true
-        comment: One loop serves both sides; no fake UI
+        comment: One loop serves both sides; the vertex list feeds both the fill polygon
+          and the outline; no fake UI
       - id: CQ-05
         name: Output & API
         score: 1
@@ -215,31 +210,30 @@ review:
         passed: true
         comment: save("plot-$(THEME).png", fig; px_per_unit = 2)
     library_mastery:
-      score: 5
+      score: 4
       max: 10
       items:
       - id: LM-01
         name: Idiomatic Usage
         score: 3
         max: 5
-        passed: false
-        comment: 'poly!, lines!, vlines!, text!, Legend(fig[1,2], ax): high-level
-          API; the staircase is built by hand rather than with stairs!'
+        passed: true
+        comment: 'poly!, lines!, vlines!, text! and Legend(fig[1, 2], ax): high-level
+          API; default level'
       - id: LM-02
         name: Distinctive Features
-        score: 2
+        score: 1
         max: 5
-        passed: false
-        comment: GridLayout legend column fixed with colsize!(…, Fixed(140)) alongside
-          the axis
+        passed: true
+        comment: colsize!(…, Fixed(140)) legend column is standard GridLayout use;
+          nothing distinctive beyond the library prompt
   verdict: APPROVED
   model: claude-opus-5-5
   criteria_version: qc-933b623afc.aqr-60cf7fd770.sg-461c4c05fa.lib-f40e3d5f80
-  rendered_at: '2026-12-08T23:03:52Z'
+  rendered_at: '2026-12-08T23:13:27Z'
 impl_tags:
   dependencies: []
   techniques:
-  - layer-composition
   - annotations
   patterns:
   - data-generation
@@ -248,4 +242,4 @@ impl_tags:
   - cumulative-sum
   styling:
   - alpha-blending
-  - grid-styling
+  - publication-ready

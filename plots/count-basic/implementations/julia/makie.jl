@@ -1,41 +1,45 @@
 # anyplot.ai
 # count-basic: Basic Count Plot
-# Library: makie 0.21.9 | Julia 1.11.9
-# Quality: 82/100 | Updated: 2026-09-27
+# Library: makie 0.24.16 | Julia 1.13.4
+# Quality: 86/100 | Updated: 2026-12-08
 
 using CairoMakie
 using Colors
+using DataFrames
 using Random
 
-Random.seed!(42)
-
-# --- Theme tokens -----------------------------------------------------------
+# Theme tokens
 const THEME    = get(ENV, "ANYPLOT_THEME", "light")
 const PAGE_BG  = THEME == "light" ? colorant"#FAF8F1" : colorant"#1A1A17"
 const INK      = THEME == "light" ? colorant"#1A1A17" : colorant"#F0EFE8"
 const INK_SOFT = THEME == "light" ? colorant"#4A4A44" : colorant"#B8B7B0"
-const BRAND    = colorant"#009E73"  # Imprint palette position 1 — ALWAYS first series
+# Imprint palette, position 1 is the first (and here only) series
+const IMPRINT_PALETTE = [
+    colorant"#009E73", colorant"#C475FD", colorant"#4467A3", colorant"#BD8233",
+    colorant"#AE3030", colorant"#2ABCCD", colorant"#954477", colorant"#99B314",
+]
 
-# --- Data ---------------------------------------------------------------
-# Raw per-session device type from a web analytics log — count-basic tallies
-# occurrences from unaggregated observations rather than pre-computed values.
-device_types  = ["Desktop", "Mobile", "Tablet", "Smart TV", "Wearable"]
-session_share = [820, 1150, 340, 95, 45]  # underlying popularity per device
-raw_sessions = reduce(vcat, [fill(device, n) for (device, n) in zip(device_types, session_share)])
-shuffle!(raw_sessions)
+# Columns: set these to your table's column names
+const DEVICE = "Device Type"  # role: category
 
-session_counts = Dict{String,Int}()
-for device in raw_sessions
-    session_counts[device] = get(session_counts, device, 0) + 1
-end
+# Data: replace this block with your own table, for example df = CSV.read("sessions.csv", DataFrame)
+# One row per web session, so the plot counts raw observations instead of plotting totals.
+Random.seed!(42)
+device_types = ["Mobile", "Desktop", "Tablet", "Smart TV", "Wearable"]
+device_share = [0.47, 0.335, 0.14, 0.04, 0.015]
+n_sessions = 2450
+drawn = min.(searchsortedfirst.(Ref(cumsum(device_share)), rand(n_sessions)), length(device_types))
+df = DataFrame(DEVICE => device_types[drawn])
 
-# Sorted by frequency, descending
-sorted_devices = sort(collect(keys(session_counts)); by = d -> session_counts[d], rev = true)
-sorted_counts  = [session_counts[d] for d in sorted_devices]
+# Plot: reads only df and the constants above
+tally = combine(groupby(df, DEVICE), nrow => :n)
+sort!(tally, [:n, DEVICE]; rev = [true, false])
+categories = tally[!, DEVICE]
+counts = tally.n
+shares = round.(100 .* counts ./ sum(counts); digits = 1)
 
-# --- Plot -----------------------------------------------------------------
 fig = Figure(
-    resolution      = (1600, 900),
+    size            = (1600, 900),
     fontsize        = 14,
     backgroundcolor = PAGE_BG,
 )
@@ -43,16 +47,16 @@ fig = Figure(
 ax = Axis(
     fig[1, 1];
     title             = "Device Type Sessions · count-basic · julia · makie · anyplot.ai",
-    titlesize         = 20,
+    titlesize         = 22,
     titlecolor        = INK,
-    xlabel            = "Device Type",
+    xlabel            = DEVICE,
     ylabel            = "Sessions",
-    xlabelsize        = 16,
-    ylabelsize        = 16,
+    xlabelsize        = 18,
+    ylabelsize        = 18,
     xlabelcolor       = INK,
     ylabelcolor       = INK,
-    xticklabelsize    = 13,
-    yticklabelsize    = 13,
+    xticklabelsize    = 16,
+    yticklabelsize    = 16,
     xticklabelcolor   = INK_SOFT,
     yticklabelcolor   = INK_SOFT,
     xtickcolor        = INK_SOFT,
@@ -62,38 +66,29 @@ ax = Axis(
     bottomspinecolor  = INK_SOFT,
     xgridvisible      = false,
     ygridcolor        = RGBAf(INK.r, INK.g, INK.b, 0.12),
-    xticks            = (1:length(sorted_devices), sorted_devices),
+    xticks            = (1:length(categories), categories),
 )
 hidespines!(ax, :t, :r)
 
 barplot!(
-    ax, 1:length(sorted_devices), sorted_counts;
-    color = BRAND, width = 0.62,
+    ax, 1:length(categories), counts;
+    color = IMPRINT_PALETTE[1], width = 0.62,
     strokewidth = 1.5, strokecolor = PAGE_BG,
+    bar_labels = string.(counts),
+    label_size = 17, label_color = INK, label_offset = 6,
 )
 
-total_sessions = sum(sorted_counts)
-for (i, count) in enumerate(sorted_counts)
-    text!(
-        ax, i, count;
-        text = string(count),
-        align = (:center, :bottom),
-        offset = (0, 6),
-        fontsize = 14,
-        color = INK,
-    )
-    pct = round(100 * count / total_sessions; digits = 1)
-    text!(
-        ax, i, count;
-        text = "($(pct)%)",
-        align = (:center, :bottom),
-        offset = (0, 24),
-        fontsize = 11,
-        color = INK_SOFT,
-    )
-end
+# Share of all sessions, one tier above the count labels
+text!(
+    ax, 1:length(categories), counts;
+    text = ["($(s)%)" for s in shares],
+    align = (:center, :bottom),
+    offset = (0, 30),
+    fontsize = 14,
+    color = INK_SOFT,
+)
 
-ylims!(ax, 0, maximum(sorted_counts) * 1.2)
+ylims!(ax, 0, maximum(counts) * 1.2)
 
-# --- Save -------------------------------------------------------------------
+# Save
 save("plot-$(THEME).png", fig; px_per_unit = 2)
