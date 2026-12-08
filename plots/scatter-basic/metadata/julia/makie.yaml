@@ -2,126 +2,120 @@ library: makie
 language: julia
 specification_id: scatter-basic
 created: '2026-06-25T01:37:41Z'
-updated: '2026-06-25T01:54:12Z'
+updated: '2026-12-08T14:48:17Z'
 generated_by: claude-sonnet
-workflow_run: 28140918378
+workflow_run: 48084051126
 issue: 611
-language_version: 1.11.9
-library_version: 0.21.9
+language_version: 1.13.4
+library_version: 0.24.16
 preview_url_light: https://storage.googleapis.com/anyplot-images/plots/scatter-basic/julia/makie/plot-light.png
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/scatter-basic/julia/makie/plot-dark.png
 preview_html_light: null
 preview_html_dark: null
-quality_score: 88
+quality_score: 82
 review:
   strengths:
-  - Thorough theme adaptation — every chrome token (INK, INK_SOFT, PAGE_BG, grid alpha)
-    correctly flips between light/dark; data colours stay constant
-  - Regression line + r-value subtitle creates a self-contained analytical narrative
-    that immediately communicates the correlation
-  - Uses Makie compositional fig[0,1] layout slot for the subtitle — idiomatic and
-    elegant, no manual coordinate hacks
-  - Realistic domain-appropriate synthetic data with sensible anthropometric ranges
-    (height ~145-195 cm, weight ~53-85 kg)
-  - White marker strokes (strokewidth=1, strokecolor=PAGE_BG) provide clean point
-    separation even at alpha=0.7
+  - 'Every chrome element (title, axis labels, tick labels, spines, grid) is threaded
+    through the PAGE_BG / INK / INK_SOFT tokens, so both renders read cleanly with
+    identical #009E73 points'
+  - 'Faithful -basic variant: x and y only, one color, alpha 0.7 and a thin page-colored
+    outline so the dense centre reads darker without moving any point'
+  - 'Adaptable layout: column constants HEIGHT/WEIGHT feed the DataFrame, the axis
+    labels and the scatter! call, so a user''s table drops in unchanged'
+  - Realistic health-study data with a moderate positive correlation and natural scatter
   weaknesses:
-  - Subtitle Label(fig[0,1],...) sits very close to the canvas top edge with minimal
-    top padding — add rowgap!(fig.layout, 0, 8) or increase Figure top padding to
-    give ~10-15 px clearance
-  - Regression line has no confidence band; a shaded 95% CI band would elevate DE-03
-    storytelling score
-  - No Legend widget for the regression line — a Legend labelling the dashed line
-    as OLS fit would be more idiomatic Makie
+  - 'Suggestion: the y-axis shows only three labelled ticks (60, 70, 80); a 5 kg step
+    would make values easier to read off'
   image_description: |-
     Light render (plot-light.png):
-      Background: Warm off-white #FAF8F1 — correct, not pure white
-      Chrome: Title "scatter-basic · julia · makie · anyplot.ai" in bold dark ink, clearly visible. Subtitle "Pearson r = 0.67 — positive correlation (height predicts weight, n=150)" in INK_SOFT (#4A4A44), readable but very close to canvas top edge with minimal padding. Axis labels "Height (cm)" / "Weight (kg)" in dark ink at 14pt. Tick labels in INK_SOFT at 12pt — all readable.
-      Data: 150 scatter points in brand green #009E73 at alpha=0.7; dashed dark-grey regression line (INK_SOFT). First series correctly uses #009E73.
-      Legibility verdict: PASS — all text readable against light background; minor concern is subtitle proximity to canvas top edge (not clipped, just tight margins)
+      Background: warm off-white #FAF8F1, not pure white
+      Chrome: bold dark title 'scatter-basic · julia · makie · anyplot.ai' centred at the top; 'Height (cm)' and 'Weight (kg)' axis labels in dark ink; tick labels (150–190, 60–80) in #4A4A44; left and bottom spines only, subtle grid, no tick marks — all readable
+      Data: 150 points in #009E73 at alpha 0.7 with page-colored outlines, a positively correlated cloud from about (148 cm, 53 kg) to (193 cm, 83 kg); no lines or annotations
+      Legibility verdict: PASS
 
     Dark render (plot-dark.png):
-      Background: Warm near-black #1A1A17 — correct, not pure black
-      Chrome: Title in light cream (#F0EFE8), subtitle in #B8B7B0 — both clearly readable. Axis labels and tick labels flip to light tokens. No dark-on-dark failure detected anywhere. Grid lines are subtle off-white at 15% opacity.
-      Data: Scatter points remain the same #009E73 brand green — identical to light render. Regression line changes to dashed light-grey (INK_SOFT dark = #B8B7B0) and remains clearly visible. Data colours are confirmed identical between themes.
-      Legibility verdict: PASS — all text readable against dark background; no dark-on-dark issues
+      Background: warm near-black #1A1A17, not pure black
+      Chrome: title and axis labels in light #F0EFE8, tick labels in #B8B7B0, subtle light grid — no dark-on-dark text anywhere
+      Data: the same #009E73 points at the same positions as the light render; only chrome flipped
+      Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
-      score: 28
+      score: 30
       max: 30
       items:
       - id: VQ-01
         name: Text Legibility
-        score: 7
+        score: 8
         max: 8
         passed: true
-        comment: All text readable in both themes; subtitle sits very close to canvas
-          top edge with minimal headroom
+        comment: 'Title 23, axis labels 14, tick labels 12 (at or above the Makie
+          reference sizes); dark ink on #FAF8F1 and light ink on #1A1A17, all readable'
       - id: VQ-02
         name: No Overlap
         score: 6
         max: 6
         passed: true
-        comment: No text or element collisions; regression line and scatter coexist
-          cleanly
+        comment: No text collisions; point overlap in the dense centre is permitted
+          (C2) and handled with alpha 0.7 and a page-colored outline
       - id: VQ-03
         name: Element Visibility
         score: 6
         max: 6
         passed: true
-        comment: 150 points at markersize=12, alpha=0.7 appropriate for medium density;
-          dashed regression line distinct
+        comment: 150 points at markersize 12, alpha 0.7 — prominent and separable
+          for medium density
       - id: VQ-04
         name: Color Accessibility
         score: 2
         max: 2
         passed: true
-        comment: 'Brand green #009E73 is CVD-safe; no red-green as sole signal'
+        comment: Single brand-green series; no color-only signal
       - id: VQ-05
         name: Layout & Canvas
-        score: 3
+        score: 4
         max: 4
         passed: true
-        comment: Canvas gate passed (3200x1800); good proportions overall; minor deduction
-          for subtitle flush against canvas top with negligible padding
+        comment: Canvas gate passed (3200x1800); axis fills the canvas, title centred
+          at about 30 % width, nothing cut off
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
         max: 2
         passed: true
-        comment: Title in correct format; axis labels descriptive with units
+        comment: '''Height (cm)'' and ''Weight (kg)'' descriptive with units, set
+          from the column constants'
       - id: VQ-07
         name: Palette Compliance
         score: 2
         max: 2
         passed: true
-        comment: 'First series #009E73; backgrounds #FAF8F1 / #1A1A17; data colours
-          identical across themes; chrome correctly adapts'
+        comment: 'Points #009E73 in both renders; backgrounds #FAF8F1 / #1A1A17; chrome
+          flips via INK/INK_SOFT tokens'
     design_excellence:
-      score: 13
+      score: 8
       max: 20
       items:
       - id: DE-01
         name: Aesthetic Sophistication
-        score: 5
+        score: 4
         max: 8
         passed: true
-        comment: Professional polish; regression line adds analytical depth; thorough
-          theme adaptation; L-frame spines. Good but not exceptional.
+        comment: The style-guide baseline (tokens, spines, explicit sizes), nothing
+          beyond it
       - id: DE-02
         name: Visual Refinement
-        score: 4
+        score: 2
         max: 6
-        passed: true
-        comment: Top/right spines removed; grid at 15% opacity; tick marks hidden;
-          white marker strokes for visual separation
+        passed: false
+        comment: Spine and grid rules met (L-frame, 15 % grid, tick marks hidden);
+          nothing beyond
       - id: DE-03
         name: Data Storytelling
-        score: 4
+        score: 2
         max: 6
-        passed: true
-        comment: r-value subtitle + regression line guides viewer to correlation story;
-          real-world domain reinforces legibility of relationship
+        passed: false
+        comment: Data displayed cleanly; no hierarchy chosen beyond the Notes — appropriate
+          for a -basic spec
     spec_compliance:
       score: 15
       max: 15
@@ -131,26 +125,29 @@ review:
         score: 5
         max: 5
         passed: true
-        comment: Correct 2D scatter on Cartesian coordinate system
+        comment: Plain 2D scatter of x and y only — no extra channels, lines or annotations
+          (C5)
       - id: SC-02
         name: Required Features
         score: 4
         max: 4
         passed: true
-        comment: Transparency (alpha=0.7), axis labels, title, grid lines all present
+        comment: Alpha 0.7, axis labels, descriptive title, grid; C1, C3, C4, C5 all
+          shown
       - id: SC-03
         name: Data Mapping
         score: 3
         max: 3
         passed: true
-        comment: Height (cm) on X, Weight (kg) on Y; all 150 points displayed
+        comment: Height on x, weight on y; automatic limits fit all 150 points; marks
+          at their exact values
       - id: SC-04
         name: Title & Legend
         score: 3
         max: 3
         passed: true
-        comment: Title is exactly 'scatter-basic · julia · makie · anyplot.ai'; no
-          legend needed for single series
+        comment: Title 'scatter-basic · julia · makie · anyplot.ai'; legend N/A for
+          a single series
     data_quality:
       score: 15
       max: 15
@@ -160,22 +157,22 @@ review:
         score: 6
         max: 6
         passed: true
-        comment: Shows correlation, distribution, density, trend via scatter + regression;
-          r-value annotated
+        comment: Positive correlation, spread, dense centre and a few outlying points
+          all visible
       - id: DQ-02
         name: Realistic Context
         score: 5
         max: 5
         passed: true
-        comment: Adult health study (height vs weight) is realistic and neutral; no
-          controversial framing
+        comment: Adult height vs weight from a health study — a spec application,
+          neutral and plausible
       - id: DQ-03
         name: Appropriate Scale
         score: 4
         max: 4
         passed: true
-        comment: Height ~145-195 cm, Weight ~53-85 kg — realistic adult anthropometric
-          ranges
+        comment: 'Checked on the axes: height about 148–193 cm, weight about 53–83
+          kg; plausible adult ranges, correlation about 0.7 as the Data section asks'
     code_quality:
       score: 10
       max: 10
@@ -185,61 +182,59 @@ review:
         score: 3
         max: 3
         passed: true
-        comment: No functions or classes; linear top-to-bottom script
+        comment: Imports → theme → column constants → Data → Plot → Save, no functions
       - id: CQ-02
         name: Reproducibility
         score: 2
         max: 2
         passed: true
-        comment: Random.seed!(42) before any random calls
+        comment: Random.seed!(42) opens the Data block
       - id: CQ-03
         name: Clean Imports
         score: 2
         max: 2
         passed: true
-        comment: All four imports (CairoMakie, Colors, Random, Statistics) are actually
-          used
+        comment: CairoMakie, Colors, DataFrames, Random — all used
       - id: CQ-04
         name: Code Elegance
         score: 2
         max: 2
         passed: true
-        comment: Appropriate complexity; OLS computed inline without unnecessary abstraction;
-          no fake UI
+        comment: Appropriate complexity; no fake UI, nothing hand-rolled
       - id: CQ-05
         name: Output & API
         score: 1
         max: 1
         passed: true
-        comment: Saves as plot-$(THEME).png via save(..., px_per_unit=2)
+        comment: save("plot-$(THEME).png", fig; px_per_unit = 2); current API
     library_mastery:
-      score: 7
+      score: 4
       max: 10
       items:
       - id: LM-01
         name: Idiomatic Usage
-        score: 4
-        max: 5
-        passed: true
-        comment: Uses Makie !-mutating API; colorant string; RGBAf(); LinRange; save
-          with px_per_unit=2 — all idiomatic
-      - id: LM-02
-        name: Distinctive Features
         score: 3
         max: 5
         passed: true
-        comment: Label(fig[0,1],...) exploits Makie's unique compositional grid layout
-          for subtitle — distinctively Makie. Could go further with Legend widget,
-          Colorbar, or named Theme object.
+        comment: Figure/Axis/scatter! with keyword styling and df[!, COL] reads —
+          the library prompt's pattern, nothing beyond
+      - id: LM-02
+        name: Distinctive Features
+        score: 1
+        max: 5
+        passed: false
+        comment: Nothing beyond what the library prompt mandates
   verdict: APPROVED
+  model: claude-opus-5-5
+  criteria_version: qc-933b623afc.aqr-60cf7fd770.sg-461c4c05fa.lib-f40e3d5f80
+  rendered_at: '2026-12-08T14:44:38Z'
 impl_tags:
   dependencies: []
-  techniques:
-  - annotations
+  techniques: []
   patterns:
   - data-generation
-  dataprep:
-  - regression
+  dataprep: []
   styling:
   - alpha-blending
   - edge-highlighting
+  - grid-styling
