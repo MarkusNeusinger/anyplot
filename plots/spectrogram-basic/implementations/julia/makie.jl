@@ -82,6 +82,7 @@ ax = Axis(
     titlecolor = INK,
     xlabel = TIME,
     ylabel = "Frequency (Hz)",
+    yticks = 0:100:round(Int, maximum(freqs)),
     xlabelsize = 18,
     ylabelsize = 18,
     xlabelcolor = INK,
