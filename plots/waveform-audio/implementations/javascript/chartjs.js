@@ -108,7 +108,7 @@ new Chart(canvas, {
                 max: 1.0,
                 title: {
                     display: true,
-                    text: "Amplitude",
+                    text: "Normalized amplitude",
                     color: t.ink,
                     font: { size: 18 },
                 },
