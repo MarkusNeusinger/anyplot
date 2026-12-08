@@ -1,14 +1,13 @@
 # anyplot.ai
 # residual-plot: Residual Plot
-# Library: makie 0.21.9 | Julia 1.11.9
-# Quality: 94/100 | Created: 2026-09-05
+# Library: makie 0.24.16 | Julia 1.13.4
+# Quality: 87/100 | Updated: 2026-12-08
 
 using CairoMakie
 using Colors
+using DataFrames
 using Random
 using Statistics
-
-Random.seed!(42)
 
 # --- Theme tokens -----------------------------------------------------------
 const THEME    = get(ENV, "ANYPLOT_THEME", "light")
@@ -16,38 +15,40 @@ const PAGE_BG  = THEME == "light" ? colorant"#FAF8F1" : colorant"#1A1A17"
 const INK      = THEME == "light" ? colorant"#1A1A17" : colorant"#F0EFE8"
 const INK_SOFT = THEME == "light" ? colorant"#4A4A44" : colorant"#B8B7B0"
 const MUTED    = THEME == "light" ? colorant"#6B6A63" : colorant"#A8A79F"
+# Imprint palette
 const IMPRINT_PALETTE = [
     colorant"#009E73", colorant"#C475FD", colorant"#4467A3", colorant"#BD8233",
     colorant"#AE3030", colorant"#2ABCCD", colorant"#954477", colorant"#99B314",
 ]
 
-# --- Data ---------------------------------------------------------------
+# Columns: set these to your table's column names
+const Y_PRED = "Fitted Revenue (\$1000s)"    # role: y_pred
+const Y_TRUE = "Revenue (\$1000s)"           # role: y_true
+
+# Data: replace this block with your own table, for example df = CSV.read("residuals.csv", DataFrame)
 # Advertising spend ($1000s) predicting weekly revenue ($1000s). The true
 # relationship is linear but noise variance grows with spend, so a simple
-# OLS fit leaves heteroscedastic residuals — exactly what this plot is
-# meant to expose.
+# OLS fit leaves heteroscedastic residuals.
+Random.seed!(42)
 n = 300
 ad_spend = sort(rand(n) .* 190 .+ 10)
 noise_scale = 1.0 .+ 0.06 .* ad_spend
 revenue = 50 .+ 4.5 .* ad_spend .+ randn(n) .* noise_scale .* 3.5
+slope = sum((ad_spend .- mean(ad_spend)) .* (revenue .- mean(revenue))) / sum((ad_spend .- mean(ad_spend)) .^ 2)
+fitted = (mean(revenue) - slope * mean(ad_spend)) .+ slope .* ad_spend
+df = DataFrame(Y_PRED => fitted, Y_TRUE => revenue)
 
-spend_mean = mean(ad_spend)
-revenue_mean = mean(revenue)
-slope = sum((ad_spend .- spend_mean) .* (revenue .- revenue_mean)) / sum((ad_spend .- spend_mean) .^ 2)
-intercept = revenue_mean - slope * spend_mean
-fitted_revenue = intercept .+ slope .* ad_spend
-residuals = revenue .- fitted_revenue
-
+# Plot: reads only df and the constants above
+rows = dropmissing(df, [Y_PRED, Y_TRUE])
+fitted_revenue = rows[!, Y_PRED]
+residuals = rows[!, Y_TRUE] .- fitted_revenue
 resid_std = std(residuals)
 is_outlier = abs.(residuals) .> 2 * resid_std
 
-# Quantify the heteroscedasticity story: local spread in the narrow (low
-# fitted-revenue) and wide (high fitted-revenue) quartiles, called out
-# directly on the plot instead of leaving the funnel shape to speak for itself.
-lo_cut = quantile(fitted_revenue, 0.25)
-hi_cut = quantile(fitted_revenue, 0.75)
-lo_mask = fitted_revenue .< lo_cut
-hi_mask = fitted_revenue .> hi_cut
+# Local spread in the narrow (low fitted-revenue) and wide (high) quartiles,
+# called out on the plot to quantify the funnel shape.
+lo_mask = fitted_revenue .< quantile(fitted_revenue, 0.25)
+hi_mask = fitted_revenue .> quantile(fitted_revenue, 0.75)
 lo_sigma = std(residuals[lo_mask])
 hi_sigma = std(residuals[hi_mask])
 lo_anchor_x = quantile(fitted_revenue[lo_mask], 0.5)
@@ -58,9 +59,8 @@ hi_anchor_y = maximum(residuals[hi_mask])
 idx_max = argmax(residuals)
 idx_min = argmin(residuals)
 
-# --- Plot -----------------------------------------------------------------
 fig = Figure(
-    resolution      = (1600, 900),
+    size            = (1600, 900),
     fontsize        = 14,
     backgroundcolor = PAGE_BG,
 )
@@ -73,7 +73,7 @@ ax = Axis(
     subtitle           = "Residual spread widens with fitted revenue — a classic heteroscedasticity signature",
     subtitlesize       = 13,
     subtitlecolor      = INK_SOFT,
-    xlabel             = "Fitted Revenue (\$1000s)",
+    xlabel             = Y_PRED,
     ylabel             = "Residual (\$1000s)",
     xlabelsize         = 14,
     ylabelsize         = 14,
