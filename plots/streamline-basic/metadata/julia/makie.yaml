@@ -12,38 +12,42 @@ preview_url_light: https://storage.googleapis.com/anyplot-images/plots/streamlin
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/streamline-basic/julia/makie/plot-dark.png
 preview_html_light: null
 preview_html_dark: null
-quality_score: 91
+quality_score: 82
 review:
   strengths:
-  - The attempt-1 whitespace gap between axis and colorbar is fully resolved — the
-    figure now reads as one composed block
-  - Idiomatic, distinctive use of Makie's streamplot! with a function-based vector
-    field and range domain rather than precomputed grid arrays
-  - Colorbar directly linked to the streamlines plot object using the correct imprint_seq
-    colormap for single-polarity wind-speed data
-  - DataAspect() preserves the physically correct circular geometry of the vortex
-  - Fully deterministic analytic field; theme-adaptive chrome correctly implemented
-    and identical data colors across both renders
-  - Realistic, neutral meteorological scenario (cyclonic wind field with mild radial
-    inflow) with physically plausible speed values
+  - Idiomatic Makie streamplot! over an analytic velocity function and interval domain,
+    colored per point by speed with `color = p -> norm(p)`
+  - Colorbar linked directly to the streamplot object with a named unit, tied to the
+    square axis via colsize!(Aspect(1, 1.0))
+  - DataAspect() keeps the vortex circular
+  - Realistic, neutral, deterministic cyclonic wind field with plausible km and m/s
+    magnitudes
+  - Theme chrome correct in both renders
   weaknesses:
-  - Design excellence is solid but still short of publication-level polish — consider
-    varying streamline linewidth with local speed (thicker near the high-speed core,
-    thinner at the periphery) to sharpen the focal point further
-  - The single symmetric vortex is a valid canonical example, but slightly stronger
-    core-vs-outer visual contrast (e.g. a touch more arrow_size scaling by speed)
-    could reinforce the 'spiraling into a low-pressure center' narrative
+  - 'VQ-07 (both): speed is colored with the retired two-stop ramp cgrad([#009E73,
+    #4467A3]), the same in both themes → the Imprint sequential marks ramp with each
+    theme''s stops (light #009E73 → #024582 at 0.687 → #351E45; dark #6F7E20 → #009E73
+    at 0.21 → #CDD9FF). Likely cause: imprint_seq defined on line 29 with the old
+    stops.'
+  - 'VQ-05 (both): the square DataAspect axis sits on the 3200×1800 landscape canvas,
+    leaving roughly a fifth of the width empty on each side → use the 2400×2400 square
+    canvas (Figure size = (1200, 1200)). Likely cause: Figure(size = (1600, 900))
+    combined with aspect = DataAspect().'
+  - 'Suggestion: line width growing with speed (the Notes allow it) would reinforce
+    the fast ring around the core.'
+  - 'Suggestion: a smaller streamplot gridsize or a larger maxsteps would give longer
+    continuous streamlines with fewer arrowheads.'
   image_description: |-
     Light render (plot-light.png):
-      Background: warm off-white, consistent with #FAF8F1
-      Chrome: title, axis labels, and tick labels all readable in dark ink / soft gray-brown; colorbar now sits directly against the axis (attempt-1 gap resolved)
-      Data: green-to-blue-purple imprint_seq gradient encoding wind speed, first-series green at the core; cyclonic streamline pattern with directional arrows
+      Background: warm off-white, consistent with #FAF8F1.
+      Chrome: bold title "streamline-basic · julia · makie · anyplot.ai"; axis labels "Distance East of Center (km)" / "Distance North of Center (km)" in dark ink; soft-ink ticks; top/right spines removed, no grid; colorbar "Wind Speed (m/s)" hugging the square axis. All readable.
+      Data: short streamline arcs with arrowheads tracing a counter-clockwise spiral into the center, colored by speed from brand green #009E73 (slow core, outer field) to #4467A3 blue on the fast ring at r ≈ 20 km.
       Legibility verdict: PASS
 
     Dark render (plot-dark.png):
-      Background: warm near-black, consistent with #1A1A17
-      Chrome: title, axis labels, tick labels flip to light ink / soft light-gray; no dark-on-dark issues; colorbar again hugs the axis
-      Data: identical colors to the light render, confirming only chrome tokens flipped between themes
+      Background: warm near-black, consistent with #1A1A17.
+      Chrome: title, labels, ticks and colorbar text in light ink / soft light grey; no dark-on-dark text.
+      Data: identical geometry and identical green → blue colors as the light render (the ramp does not take dark-theme stops); the blue fast ring reads dimmer than the green outer field on the dark page.
       Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
@@ -52,69 +56,73 @@ review:
       items:
       - id: VQ-01
         name: Text Legibility
-        score: 7
+        score: 8
         max: 8
         passed: true
-        comment: All text readable in both themes
+        comment: Title 20, labels 14, ticks 12 (doubled by px_per_unit) — all readable
+          in both themes
       - id: VQ-02
         name: No Overlap
         score: 6
         max: 6
         passed: true
-        comment: No collisions between text/data
+        comment: No text collisions; streamlines never cross
       - id: VQ-03
         name: Element Visibility
-        score: 5
+        score: 6
         max: 6
         passed: true
-        comment: Streamline density and arrow size read well at gridsize=32
+        comment: Lines at 2.5 and arrowheads at 14 read clearly against both pages
       - id: VQ-04
         name: Color Accessibility
         score: 2
         max: 2
         passed: true
-        comment: imprint_seq gradient is CVD-safe, not sole red-green signal
+        comment: Sequential ramp varies in lightness; no red-green signal
       - id: VQ-05
         name: Layout & Canvas
-        score: 4
+        score: 3
         max: 4
-        passed: true
-        comment: 'Fixed: colsize!(Aspect(1,1.0)) + colgap!(16) closes the axis-colorbar
-          gap from attempt 1'
+        passed: false
+        comment: Square axis on the landscape canvas leaves about a fifth of the width
+          empty on each side (defect line)
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
         max: 2
         passed: true
-        comment: Descriptive axis labels with units (km, m/s)
+        comment: Descriptive axis labels with km and a colorbar label with m/s
       - id: VQ-07
         name: Palette Compliance
-        score: 2
+        score: 1
         max: 2
-        passed: true
-        comment: imprint_seq used for continuous data, correct theme-adaptive backgrounds
+        passed: false
+        comment: 'Earlier two-stop imprint_seq (#009E73 → #4467A3), the same in both
+          themes — partial (defect line)'
     design_excellence:
-      score: 15
+      score: 8
       max: 20
       items:
       - id: DE-01
         name: Aesthetic Sophistication
-        score: 6
+        score: 4
         max: 8
-        passed: true
-        comment: Balanced composed layout now; no speed-scaled linewidth yet
+        passed: false
+        comment: Complete style-guide baseline, nothing decided beyond it
       - id: DE-02
         name: Visual Refinement
-        score: 5
+        score: 2
         max: 6
-        passed: true
-        comment: Axis and colorbar read as one block; clean spines and grid
+        passed: false
+        comment: Spines and no grid per baseline; the colorbar tied to the axis is
+          a layout fix, not refinement beyond baseline
       - id: DE-03
         name: Data Storytelling
-        score: 4
+        score: 2
         max: 6
-        passed: true
-        comment: Color gradient toward vortex core gives a clear focal point
+        passed: false
+        comment: Speed color (allowed by the Notes) shows the fast ring; no hierarchy
+          chosen beyond it
     spec_compliance:
       score: 15
       max: 15
@@ -124,36 +132,36 @@ review:
         score: 5
         max: 5
         passed: true
-        comment: Correct streamline plot via streamplot!
+        comment: Correct streamline plot via streamplot!, no variant creep
       - id: SC-02
         name: Required Features
         score: 4
         max: 4
         passed: true
-        comment: Vector field, continuous curves, color-encoded magnitude, distributed
-          grid
+        comment: Smooth non-crossing curves, whole-domain seeding, sparse direction
+          arrows, speed color with named colorbar — all characteristic bullets met
       - id: SC-03
         name: Data Mapping
         score: 3
         max: 3
         passed: true
-        comment: X/Y correct, full field domain shown
+        comment: x/y correct, full -60..60 km domain, marks at their field values
       - id: SC-04
         name: Title & Legend
         score: 3
         max: 3
         passed: true
-        comment: Title matches required format, colorbar label clear
+        comment: Mandated title format; colorbar names the scalar
     data_quality:
-      score: 14
+      score: 15
       max: 15
       items:
       - id: DQ-01
         name: Feature Coverage
-        score: 5
+        score: 6
         max: 6
         passed: true
-        comment: Shows circulation, magnitude, and core structure
+        comment: Vortex core, fast ring and spiral inflow show the field structure
       - id: DQ-02
         name: Realistic Context
         score: 5
@@ -165,7 +173,8 @@ review:
         score: 4
         max: 4
         passed: true
-        comment: Sensible km / m-s-1 scale for a synoptic vortex
+        comment: Peak about 12 m/s at the 20 km core radius — plausible for a mesoscale
+          low
     code_quality:
       score: 10
       max: 10
@@ -175,48 +184,60 @@ review:
         score: 3
         max: 3
         passed: true
-        comment: Single small helper function, no classes
+        comment: Reads top to bottom; wind_velocity is the streamplot! callback with
+          no nesting
       - id: CQ-02
         name: Reproducibility
         score: 2
         max: 2
         passed: true
-        comment: Deterministic analytic field, no randomness needed
+        comment: Deterministic analytic field
       - id: CQ-03
         name: Clean Imports
         score: 2
         max: 2
         passed: true
-        comment: Only CairoMakie + LinearAlgebra (used for norm)
+        comment: All imports used
       - id: CQ-04
         name: Code Elegance
         score: 2
         max: 2
         passed: true
-        comment: No fake UI, appropriate complexity
+        comment: Appropriate complexity; no available interpolation call in the Julia
+          runtime
       - id: CQ-05
         name: Output & API
         score: 1
         max: 1
         passed: true
-        comment: Saves plot-$(THEME).png with px_per_unit=2, current size= API
+        comment: Saves plot-$(THEME).png with current size= API
     library_mastery:
-      score: 9
+      score: 6
       max: 10
       items:
       - id: LM-01
         name: Idiomatic Usage
-        score: 5
-        max: 5
-        passed: true
-        comment: Function-based streamplot! domain, high-level Colorbar linkage
-      - id: LM-02
-        name: Distinctive Features
         score: 4
         max: 5
-        passed: true
-        comment: Aspect-based layout sizing, streamplot! coloring by scalar function
+        passed: false
+        comment: 'Raised: streamplot! over a function with interval domain and per-point
+          color function, Colorbar linked to the plot object'
+      - id: LM-02
+        name: Distinctive Features
+        score: 2
+        max: 5
+        passed: false
+        comment: 'Raised: GridLayout colsize!(Aspect(1, 1.0)) ties column width to
+          row height — a Makie layout idiom'
   verdict: APPROVED
+  model: claude-opus-5-5
+  criteria_version: qc-933b623afc.aqr-60cf7fd770.sg-461c4c05fa.lib-f40e3d5f80
+  last_kept:
+    pr: 19361
+    code: criterion_below
+    note: '#19361 was kept because it scored below the live version''s re-score on
+      these criteria: CQ-01 2 < 3: Nested bilinear(g) inside wind_velocity (defect
+      line). Do not score lower than the live version on them.'
 impl_tags:
   dependencies: []
   techniques:

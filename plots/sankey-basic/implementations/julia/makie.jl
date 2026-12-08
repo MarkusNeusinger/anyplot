@@ -1,10 +1,11 @@
 # anyplot.ai
 # sankey-basic: Basic Sankey Diagram
-# Library: makie 0.21.9 | Julia 1.11.9
-# Quality: 87/100 | Created: 2026-07-25
+# Library: makie 0.24.16 | Julia 1.13.4
+# Quality: 82/100 | Updated: 2026-12-08
 
 using CairoMakie
 using Colors
+using DataFrames
 
 # --- Theme tokens ------------------------------------------------------------
 const THEME        = get(ENV, "ANYPLOT_THEME", "light")
@@ -17,22 +18,28 @@ const IMPRINT_PALETTE = [
     colorant"#AE3030", colorant"#2ABCCD", colorant"#954477", colorant"#99B314",
 ]
 
-# --- Data: national electricity supply routed to end-use sectors (GWh) ------
-sources = ["Coal", "Natural Gas", "Nuclear", "Wind", "Solar"]
-targets = ["Residential", "Commercial", "Industrial", "Transportation"]
+# Columns: set these to your table's column names
+const SOURCE = "Source"        # role: source
+const TARGET = "Target"        # role: target
+const VALUE = "Flow (GWh)"     # role: value
 
-flows = [
-    ("Coal", "Industrial", 45.0), ("Coal", "Commercial", 15.0),
-    ("Natural Gas", "Residential", 38.0), ("Natural Gas", "Commercial", 30.0),
-    ("Natural Gas", "Industrial", 25.0), ("Natural Gas", "Transportation", 22.0),
-    ("Nuclear", "Residential", 32.0), ("Nuclear", "Commercial", 18.0),
-    ("Nuclear", "Industrial", 10.0),
-    ("Wind", "Residential", 20.0), ("Wind", "Industrial", 12.0),
-    ("Solar", "Residential", 18.0), ("Solar", "Commercial", 10.0),
-    ("Solar", "Transportation", 8.0),
-]
+# Data: national electricity supply routed to end-use sectors, replace with your own table
+df = DataFrame(
+    SOURCE => ["Coal", "Coal", "Natural Gas", "Natural Gas", "Natural Gas", "Natural Gas",
+               "Nuclear", "Nuclear", "Nuclear", "Wind", "Wind", "Solar", "Solar", "Solar"],
+    TARGET => ["Industrial", "Commercial", "Residential", "Commercial", "Industrial", "Transportation",
+               "Residential", "Commercial", "Industrial", "Residential", "Industrial",
+               "Residential", "Commercial", "Transportation"],
+    VALUE => [45.0, 15.0, 38.0, 30.0, 25.0, 22.0, 32.0, 18.0, 10.0, 20.0, 12.0, 18.0, 10.0, 8.0],
+)
 
-source_color = Dict(name => IMPRINT_PALETTE[i] for (i, name) in enumerate(sources))
+# Plot: reads only df and the constants above
+rows = dropmissing(df, [SOURCE, TARGET, VALUE])
+flows = [(r[SOURCE], r[TARGET], r[VALUE]) for r in eachrow(rows)]
+sources = unique(rows[!, SOURCE])
+targets = unique(rows[!, TARGET])
+
+source_color = Dict(name => IMPRINT_PALETTE[mod1(i, length(IMPRINT_PALETTE))] for (i, name) in enumerate(sources))
 
 # --- Barycenter node ordering: minimizes ribbon crossings independently of the
 # palette-assignment order above (which stays fixed so Coal keeps the brand green).
@@ -95,7 +102,7 @@ end
 # --- Figure -------------------------------------------------------------------
 title_str = "sankey-basic · julia · makie · anyplot.ai"
 
-fig = Figure(resolution = (1600, 900), fontsize = 14, backgroundcolor = PAGE_BG)
+fig = Figure(size = (1600, 900), fontsize = 14, backgroundcolor = PAGE_BG)
 
 ax = Axis(
     fig[1, 1];
