@@ -78,7 +78,7 @@ perturbation = df[1, X_PERT] - df[1, X]
 tail = fork_idx:n_rows
 
 fig = Figure(
-    size            = (1600, 900),
+    size            = (1200, 1200),
     fontsize        = 14,
     backgroundcolor = PAGE_BG,
 )
