@@ -383,9 +383,10 @@ jobs:
           CHANGED_FILES=$(git diff --name-only HEAD~1 HEAD 2>/dev/null || echo "")
         fi
 
-        # What the Julia tests exercise: the Julia profile, the shared tree-sitter and data layers, the smoke-run
-        # core, the Julia project, its setup action, and this job.
-        JULIA_CHANGES=$(echo "$CHANGED_FILES" | grep -E '^(agents/anyplot/code/profiles/julia/|agents/anyplot/code/treesitter\.py|agents/anyplot/data/|core/(smoke_run|perturbation|canvas|render_identity|adaptability|spec_roles|utils)\.py|Project\.toml|Manifest\.toml|\.github/actions/setup-julia/|\.github/workflows/ci-tests\.yml|tests/unit/agents/code/test_profile_julia_)' || true)
+        # What the Julia tests exercise: the import closure of julia/form.py and julia/smoke.py in the pipeline's
+        # bare tree (the Julia profile, treesitter.py, the data layer, schemas.py, language.py and ten core
+        # modules), the grammar fetcher, the Julia project, its setup action, the tests, and this job.
+        JULIA_CHANGES=$(echo "$CHANGED_FILES" | grep -E '^(agents/anyplot/code/profiles/julia/|agents/anyplot/code/treesitter\.py|agents/anyplot/data/|agents/anyplot/(schemas|language)\.py|core/(adaptability|canvas|constants|library_names|palette|perturbation|render_identity|smoke_run|spec_roles|utils)\.py|tools/tree_sitter_grammars\.py|Project\.toml|Manifest\.toml|\.github/actions/setup-julia/|\.github/workflows/ci-tests\.yml|tests/unit/agents/code/test_profile_julia_)' || true)
 
         if [[ "${{ github.event_name }}" == "workflow_dispatch" && "${{ inputs.force_run }}" == "true" ]]; then
           echo "Manual trigger with force_run=true, will run the Julia tests"
