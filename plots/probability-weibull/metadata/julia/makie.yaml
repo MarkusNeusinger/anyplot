@@ -2,9 +2,9 @@ library: makie
 language: julia
 specification_id: probability-weibull
 created: '2026-06-07T23:21:11Z'
-updated: '2026-12-08T22:38:01Z'
+updated: '2026-12-08T22:47:46Z'
 generated_by: claude-sonnet
-workflow_run: 48176341746
+workflow_run: 48178664972
 issue: 4668
 language_version: 1.13.4
 library_version: 0.24.16
@@ -12,47 +12,42 @@ preview_url_light: https://storage.googleapis.com/anyplot-images/plots/probabili
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/probability-weibull/julia/makie/plot-dark.png
 preview_html_light: null
 preview_html_dark: null
-quality_score: 82
+quality_score: 83
 review:
   strengths:
-  - 'Correct Weibull paper: log10 time axis and an ln(-ln(1-F)) probability axis with
-    labelled percentage ticks including 63.2 %'
-  - Johnson-adjusted Bernard median ranks handle the suspensions correctly before
-    the fit
-  - Annotated β, η and B10 agree with the drawn line and the reference crossings
-  - Hollow ochre suspension marker vs filled green failures stays distinct in both
-    themes
-  - 'Clean theme-token chrome: both renders fully readable'
+  - 'Correct Weibull paper: log10 time axis with round hour ticks (1000, 2000, 5000,
+    10000) and an ln(-ln(1-F)) probability axis with labelled percentage ticks including
+    63.2%'
+  - Johnson-adjusted Bernard median ranks account for the suspensions before the least-squares
+    fit
+  - Annotated beta, eta and B10 agree with the drawn line and its crossings of the
+    63.2% and 10% levels
+  - Staggered withdrawal times give each suspension its own hollow ochre ring, distinct
+    from the filled green failures in both themes
+  - Theme tokens threaded through every chrome element; both renders fully readable
   weaknesses:
-  - 'VQ-02 (both): every unit still running at the 9200 h end of test is drawn at
-    the same time on the fitted line, so about ten suspensions collapse into one hollow
-    circle near 63 % and the reader sees one suspension where the data has about ten
-    → suspensions a reader can count, for example units withdrawn at staggered times
-    in the data generation so the hollow markers do not coincide. Likely cause: min.(lifetimes,
-    9200.0) gives every survivor the identical censoring time.'
-  - 'SC-03 (both): the log time axis is labelled only 10^3.0, 10^3.5 and 10^4.0, so
-    a failure time cannot be read off in hours (10^3.5 is about 3162 h) → round hour
-    values such as 1000, 2000, 5000, 10000. Likely cause: xscale = log10 with Makie''s
-    default exponent tick format; set xticks to round values with plain labels.'
+  - 'Suggestion: suspensions are drawn on the fitted line, which they have no plotting
+    position for, so they read as perfectly fitting data; rug ticks along the time
+    axis would show their times without implying a y value.'
+  - 'Suggestion: a thousands separator on the 10000 tick (10,000) would match the
+    hour scale''s readability.'
   - 'Suggestion: the legend text at labelsize 11 sits a step below the 12 px tick
     labels; 12 would match them.'
-  - 'Suggestion: the closed-form OLS slope and intercept could be written as least
-    squares with [ones(n) log_t_fail] \ y_fail.'
   image_description: |-
     Light render (plot-light.png):
       Background: warm off-white #FAF8F1, not pure white.
-      Chrome: title 'probability-weibull · julia · makie · anyplot.ai' bold dark ink, centred at top; axis titles 'Time to Failure (hours)' and 'Cumulative Failure Probability' in dark ink; y ticks 1 %, 5 %, 10 %, 20 %, 50 %, 63.2 %, 90 %, 99 %; x ticks only 10^3.0, 10^3.5, 10^4.0. Annotation upper left 'β = 1.89 / η = 9380 h / B10 = 2844 h' at a size matching the ticks. All text readable; grid subtle.
-      Data: ~24 filled #009E73 failure circles along a #4467A3 Weibull fit line (~800 h to ~14,000 h); one hollow ochre #BD8233 'Suspended' circle on the fit line at ~9,200 h (all survivors share this time, so they coincide); grey dashed 63.2 % line across the plot; B10 diamond on the fit at 10 % with a dashed drop line to the time axis and a 'B10' label. Legend bottom-right on elevated box: 63.2 % (η), Weibull fit, Failure, Suspended.
+      Chrome: bold dark title 'probability-weibull · julia · makie · anyplot.ai' centred at top; axis titles 'Time to Failure (hours)' and 'Cumulative Failure Probability' in dark ink; x ticks 1000, 2000, 5000, 10000 on the log axis; y ticks 1%, 5%, 10%, 20%, 50%, 63.2%, 90%, 99%. Annotation upper left 'β = 1.94 / η = 9007 h / B10 = 2816 h'. Grid subtle. All text readable.
+      Data: ~16 filled #009E73 failure circles scattered around a #4467A3 Weibull fit line (~850 h to ~13,000 h); ~19 hollow ochre #BD8233 suspension rings at staggered times between ~4,300 h and ~9,300 h, sitting on the fit line; grey dashed 63.2% line across the plot; B10 diamond on the fit at 10% with a dashed drop line to the time axis and a 'B10' label. Legend bottom-right on elevated box: 63.2% (η), Weibull fit, Failure, Suspended.
       Legibility verdict: PASS
 
     Dark render (plot-dark.png):
       Background: warm near-black #1A1A17, not pure black.
-      Chrome: title and axis titles in light ink, tick labels light grey, grid subtle; legend box #242420 with light text. No dark-on-dark text anywhere.
+      Chrome: title, axis titles and annotation in light ink, tick labels light grey, grid subtle; legend box #242420 with light text. No dark-on-dark text anywhere.
       Data: green, blue and ochre identical to the light render; references and B10 marker in light muted grey; brand green clearly visible.
       Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
-      score: 29
+      score: 30
       max: 30
       items:
       - id: VQ-01
@@ -61,51 +56,51 @@ review:
         max: 8
         passed: true
         comment: Title 20, axis labels 14, ticks 12, annotation 13, legend 11 all
-          set explicitly; readable in both themes
+          set explicitly; every text readable in both themes
       - id: VQ-02
         name: No Overlap
-        score: 5
+        score: 6
         max: 6
-        passed: false
-        comment: Suspensions stacked into one marker (defect line); text clear of
-          data
+        passed: true
+        comment: Text clear of data; staggered suspensions are separate hollow rings,
+          a few touching near 5100 h but still countable by their outlines
       - id: VQ-03
         name: Element Visibility
         score: 6
         max: 6
         passed: true
-        comment: 12 px markers suit ~24 failures; 2.5 px fit line; dashed references
+        comment: 12 px markers suit ~35 points; 2.5 px fit line; dashed references
           visible; legend glyphs match the marks in both themes
       - id: VQ-04
         name: Color Accessibility
         score: 2
         max: 2
         passed: true
-        comment: Green, blue and ochre separate by luminance and hue; censored is
-          hollow vs filled, not hue alone
+        comment: Green, blue and ochre separate in hue and luminance; censoring encoded
+          by hollow vs filled, not by hue alone
       - id: VQ-05
         name: Layout & Canvas
         score: 4
         max: 4
         passed: true
-        comment: Plot area fills the landscape canvas, balanced margins, legend tucked
-          bottom-right, nothing cut off
+        comment: Plot area fills the 3200x1800 canvas, legend tucked bottom-right,
+          nothing cut off
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
         max: 2
         passed: true
-        comment: '''Time to Failure (hours)'' with unit; probability axis titled and
-          its ticks carry %'
+        comment: '''Time to Failure (hours)'' with unit; ''Cumulative Failure Probability''
+          with % ticks'
       - id: VQ-07
         name: Palette Compliance
         score: 2
         max: 2
         passed: true
-        comment: 'Failures #009E73, fit #4467A3, suspensions #BD8233 from Imprint;
-          references in muted ink; #FAF8F1 / #1A1A17 backgrounds; chrome flips correctly'
+        comment: 'Failures #009E73, fit #4467A3, suspensions #BD8233 (Imprint); references
+          in muted ink; #FAF8F1 / #1A1A17 backgrounds; chrome flips correctly'
     design_excellence:
-      score: 10
+      score: 9
       max: 20
       items:
       - id: DE-01
@@ -113,23 +108,24 @@ review:
         score: 4
         max: 8
         passed: false
-        comment: 'Style-guide baseline: Imprint palette, theme tokens, explicit sizes;
-          nothing decided beyond it'
+        comment: Style-guide baseline (Imprint palette, theme tokens, explicit sizes);
+          nothing decided beyond it
       - id: DE-02
         name: Visual Refinement
         score: 2
         max: 6
         passed: false
-        comment: Spines removed, subtle grid; nothing beyond the baseline
+        comment: Top/right spines removed, subtle grid; nothing beyond the baseline
       - id: DE-03
         name: Data Storytelling
-        score: 4
+        score: 3
         max: 6
         passed: false
-        comment: B10 life drawn as a diamond with a drop line to the time axis gives
-          an engineering focal point beyond the Notes
+        comment: 'B10 life drawn as a diamond on the fit with a drop line to the time
+          axis and quoted in the annotation: a modest engineering focal point beyond
+          the Notes'
     spec_compliance:
-      score: 14
+      score: 15
       max: 15
       items:
       - id: SC-01
@@ -144,23 +140,23 @@ review:
         score: 4
         max: 4
         passed: true
-        comment: Log x, linearized y, fitted line with β and η annotated, Bernard
-          median ranks (Johnson-adjusted), hollow vs filled censored, 63.2 % reference
-          line all present
+        comment: Log x, linearized y, fit with beta and eta annotated, Bernard median
+          ranks (Johnson-adjusted), hollow vs filled censoring, 63.2% reference line;
+          C1-C5 all shown
       - id: SC-03
         name: Data Mapping
-        score: 2
+        score: 3
         max: 3
-        passed: false
-        comment: Log x ticks only 10^3.0/10^3.5/10^4.0, values not readable in hours
-          (defect line); marks at their values
+        passed: true
+        comment: Failures at their time and median rank; round hour ticks 1000/2000/5000/10000
+          readable on the log axis; probability axis at its conventional whole scale
       - id: SC-04
         name: Title & Legend
         score: 3
         max: 3
         passed: true
         comment: Title 'probability-weibull · julia · makie · anyplot.ai' correct;
-          legend explains reference, fit, failures and suspensions
+          legend keys reference line, fit, failures and suspensions
     data_quality:
       score: 15
       max: 15
@@ -170,23 +166,23 @@ review:
         score: 6
         max: 6
         passed: true
-        comment: Failures and right-censored suspensions both present; fit spans and
-          extends beyond data
+        comment: Failures and staggered right-censored suspensions, 35 units; fit
+          spans and extends beyond the data
       - id: DQ-02
         name: Realistic Context
         score: 5
         max: 5
         passed: true
-        comment: Bearing fatigue-life qualification test in hours — real, neutral
-          engineering scenario
+        comment: 'Bearing fatigue-life qualification test in hours with staggered
+          withdrawals: real, neutral engineering scenario'
       - id: DQ-03
         name: Appropriate Scale
         score: 4
         max: 4
         passed: true
-        comment: 'Checked: 63.2 % line crosses the fit near 9,400 h, matching annotated
-          η = 9380 h; B10 diamond sits at ~10^3.454 ≈ 2,844 h, matching the annotation;
-          β, η derived from the regression, not placed'
+        comment: 'Checked: 63.2% line crosses the fit near 9000 h, matching eta =
+          9007 h; B10 diamond at ~2810 h on the 10% line, matching B10 = 2816 h; beta/eta
+          computed by the regression (lines 81-86), not placed'
     code_quality:
       score: 10
       max: 10
@@ -215,8 +211,8 @@ review:
         score: 2
         max: 2
         passed: true
-        comment: Johnson ranks and closed-form OLS are short and need no other package;
-          nothing to remove
+        comment: Johnson ranks have no available call; closed-form OLS is a handful
+          of lines (suggestion level at most)
       - id: CQ-05
         name: Output & API
         score: 1
@@ -231,31 +227,28 @@ review:
         name: Idiomatic Usage
         score: 3
         max: 5
-        passed: false
-        comment: Correct high-level calls (Axis with xscale=log10, hlines!, lines!,
-          scatter!, text!, axislegend) but the default exponent ticks are left on
-          the log axis
+        passed: true
+        comment: 'Correct high-level calls: Axis(xscale = log10, tick tuples), hlines!,
+          lines!, scatter!, text!, axislegend; nothing beyond the default'
       - id: LM-02
         name: Distinctive Features
         score: 1
         max: 5
         passed: false
-        comment: Generic usage; nothing distinctive to Makie beyond what any library
-          offers
+        comment: Generic usage; nothing distinctive to Makie
   verdict: APPROVED
   model: claude-opus-5-5
   criteria_version: qc-933b623afc.aqr-60cf7fd770.sg-461c4c05fa.lib-f40e3d5f80
-  rendered_at: '2026-12-08T22:34:01Z'
+  rendered_at: '2026-12-08T22:44:11Z'
 impl_tags:
   dependencies: []
   techniques:
+  - manual-ticks
   - annotations
-  - custom-legend
-  - reference-lines
+  - layer-composition
   patterns:
   - data-generation
   dataprep:
   - regression
-  - median-ranks
   styling:
-  - publication-ready
+  - grid-styling
