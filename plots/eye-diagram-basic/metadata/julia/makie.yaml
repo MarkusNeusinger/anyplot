@@ -2,9 +2,9 @@ library: makie
 language: julia
 specification_id: eye-diagram-basic
 created: '2026-06-18T02:30:03Z'
-updated: '2026-12-08T23:31:51Z'
+updated: '2026-12-08T23:50:42Z'
 generated_by: claude-sonnet
-workflow_run: 48185179412
+workflow_run: 48187734511
 issue: 4561
 language_version: 1.13.4
 library_version: 0.24.16
@@ -12,39 +12,40 @@ preview_url_light: https://storage.googleapis.com/anyplot-images/plots/eye-diagr
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/eye-diagram-basic/julia/makie/plot-dark.png
 preview_html_light: null
 preview_html_dark: null
-quality_score: 84
+quality_score: 83
 review:
   strengths:
   - Density heatmap via heatmap! on a 300x200 count grid with nan_color = PAGE_BG,
     so the empty eyes show the page in both themes
-  - 'imprint_seq fields stops for each theme: light mint → green → navy → violet,
-    dark olive → green → pale blue, with the signal levels as the densest bands'
-  - Eye height (0.7 V) and eye width (0.82 UI) are measured from the traces and drawn
-    as capped brackets inside the left eye, with 13 pt INK labels
-  - Smooth sigmoid transitions with 3 % UI jitter and 5 % noise produce a realistic
-    crossing at 1 UI and partial eyes at the window edges
+  - imprint_seq fields stops for each theme (light mint → green → navy → violet, dark
+    olive → green → pale blue), with the signal levels as the densest bands
+  - Colorbar in log10 counts with ticks labelled as raw sample counts (1, 10), computed
+    from the data maximum
+  - Eye height (0.7 V) and eye width (0.82 UI) measured from the traces and drawn
+    as capped brackets inside the left eye with 13 pt INK labels
+  - Smooth sigmoid transitions with 3 % UI jitter and 5 % noise give a realistic crossing
+    at 1 UI and partial eyes at the window edges
   - Theme tokens threaded through every text, spine and tick element; all text readable
     in both renders
-  - Reproducible (Random.seed!(42)), linear structure with a named Data block and
-    column constants
   weaknesses:
-  - 'SC-03 (both): the colorbar is ticked 1.0-3.0 in ln(1 + count) units, so no color
-    can be read as a number of traces (3.0 is about 19 samples per bin) → ticks a
-    reader can read a count off, for example the heatmap on log10 counts with ticks
-    labelled 1, 10, 100, or a log-scaled colorbar over the raw counts. Likely cause:
-    density_log = log1p(count) fed straight to heatmap! and Colorbar.'
+  - 'SC-03 (both): the colorbar carries only two labelled ticks, 1 and 10, while its
+    range runs to about 30 samples per bin, so the top third of the ramp (the dense
+    cores of the 0 V and 1 V levels) has no tick to read a count off → round ticks
+    spanning the whole range, e.g. 1, 2, 5, 10, 20 (+3 ticks). Likely cause: count_ticks
+    = [10^k for k in 0:floor(Int, log10(maximum(density)))] stops at the last full
+    decade.'
   - 'Suggestion: drop the unused INK_MUTED token (line 17).'
   image_description: |-
     Light render (plot-light.png):
-      Background: warm off-white #FAF8F1, not pure white; the empty eye openings show the same page color.
-      Chrome: bold title "eye-diagram-basic · julia · makie · anyplot.ai" centered at top (~45 % of the width); "Time (UI)" and "Voltage (V)" axis titles and tick labels (0.0-2.0 in 0.5 steps, 0.0/0.5/1.0 V) in dark ink; top/right spines removed; colorbar on the right labelled "Trace density (log scale)" with ticks 1.0-3.0. All readable.
-      Data: 2D density heatmap of 500 overlaid NRZ traces in the imprint_seq fields ramp (pale mint sparse fringe → brand green #009E73 → deep navy/violet at the dense 0 V and 1 V levels). Two eye openings, a crossing at 1.0 UI and partial crossings at 0 and 2 UI. Capped black brackets inside the left eye mark eye height (vertical, 0.15-0.85 V) and eye width (horizontal at 0.5 V, 0.09-0.91 UI), labelled "Eye height: 0.7 V" and "Eye width: 0.82 UI" at 13 pt.
+      Background: warm off-white #FAF8F1, not pure white; the empty eye openings show the page color.
+      Chrome: bold title "eye-diagram-basic · julia · makie · anyplot.ai" centered at top (~38 % of the width); "Time (UI)" and "Voltage (V)" axis titles, ticks 0.0-2.0 in 0.5 steps and 0.0/0.5/1.0 V in dark ink; top/right spines removed; colorbar on the right labelled "Samples per bin (log scale)" with ticks 1 and 10. All readable.
+      Data: 2D density heatmap of 500 overlaid NRZ traces in the imprint_seq fields ramp (pale mint sparse fringe → brand green #009E73 → navy/violet at the dense 0 V and 1 V levels). Two eye openings, a crossing at 1.0 UI, partial crossings at 0 and 2 UI. Capped dark brackets inside the left eye mark eye height (0.15-0.85 V) and eye width (0.09-0.91 UI at 0.5 V), labelled "Eye height: 0.7 V" and "Eye width: 0.82 UI".
       Legibility verdict: PASS
 
     Dark render (plot-dark.png):
       Background: warm near-black #1A1A17, not pure black; empty eyes show the page color.
-      Chrome: title, axis titles, tick labels and colorbar label render in light ink (#F0EFE8 / #B8B7B0); no dark-on-dark text. Brackets and annotation labels are light.
-      Data: same density field with the dark fields stops of imprint_seq (dark olive sparse fringe → brand green → pale blue at the dense levels), as the continuous ramp flips per theme; the levels and crossing stand out from rare excursions. Same layout and annotation positions as light.
+      Chrome: title, axis titles, tick labels and colorbar label/ticks in light ink (#F0EFE8 / #B8B7B0); no dark-on-dark text. Brackets and annotation labels are light.
+      Data: same density field with the dark fields stops of imprint_seq (dark olive fringe → brand green → pale blue at the dense levels); the continuous ramp flips per theme as it should. Same layout and annotation positions as light.
       Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
@@ -56,15 +57,16 @@ review:
         score: 8
         max: 8
         passed: true
-        comment: All sizes explicit (title 29, axis titles 14, ticks 12, annotations
-          13, colorbar 14/12); every text element readable in both themes
+        comment: All sizes explicit (title 20 scaled for length, axis titles 14, ticks
+          12, annotations 13, colorbar 14/12); every text element readable in both
+          themes
       - id: VQ-02
         name: No Overlap
         score: 6
         max: 6
         passed: true
-        comment: Eye height/width labels sit in the empty eye opening, offset clear
-          of the brackets; no text collides with data or other text
+        comment: Eye height/width labels sit in the empty eye opening beside the brackets;
+          no text collides with data or other text
       - id: VQ-03
         name: Element Visibility
         score: 6
@@ -83,48 +85,48 @@ review:
         score: 4
         max: 4
         passed: true
-        comment: Canvas gate passed (3200x1800); plot fills the canvas, colorbar balanced,
+        comment: Canvas gate passed (3200x1800); plot and colorbar fill the canvas,
           nothing cut off
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
         max: 2
         passed: true
-        comment: Time (UI), Voltage (V), Trace density (log scale)
+        comment: Time (UI), Voltage (V), colorbar labelled with its unit and log scale
       - id: VQ-07
         name: Palette Compliance
         score: 2
         max: 2
         passed: true
         comment: 'imprint_seq fields stops of each theme (light #66E2B2→#009E73→#024582→#351E45,
-          dark #404C02→#009E73→#CDD9FF) on a heatmap field; backgrounds #FAF8F1 /
-          #1A1A17; chrome theme-correct'
+          dark #404C02→#009E73→#CDD9FF); backgrounds #FAF8F1 / #1A1A17; chrome theme-correct'
     design_excellence:
-      score: 11
+      score: 10
       max: 20
       items:
       - id: DE-01
         name: Aesthetic Sophistication
-        score: 5
+        score: 4
         max: 8
-        passed: true
-        comment: Engineering-style caliper brackets with end caps for the measurements,
-          drawn in INK at 90 % alpha; quiet chrome lets the density field lead
+        passed: false
+        comment: 'Style-guide baseline: theme tokens, quiet chrome, explicit sizes;
+          nothing decided beyond it'
       - id: DE-02
         name: Visual Refinement
         score: 3
         max: 6
-        passed: true
-        comment: Measurements placed inside the empty left eye with labels offset
-          beside the vertical bracket, ticks at 0.5 steps only; beyond that the style-guide
-          baseline
+        passed: false
+        comment: nan_color = PAGE_BG keeps empty eyes as clean page, and the capped
+          measurement brackets are placed inside the empty left eye with labels offset
+          beside the vertical bar; ticks only at 0.5 steps
       - id: DE-03
         name: Data Storytelling
         score: 3
         max: 6
-        passed: true
-        comment: Computed eye height and width give the viewer the two signal-quality
-          numbers as a focal point within the eye itself
+        passed: false
+        comment: Computed eye height and width (allowed by the Notes) placed inside
+          the left eye give the viewer the two signal-quality numbers as a focal point;
+          the right eye is left clean for comparison
     spec_compliance:
       score: 14
       max: 15
@@ -135,7 +137,7 @@ review:
         max: 5
         passed: true
         comment: Single density eye diagram with colorbar and the eye height/width
-          annotations the Notes allow; no reference lines, mask or extra panels
+          annotations the Notes allow; no mask, reference lines or extra panels
       - id: SC-02
         name: Required Features
         score: 4
@@ -148,8 +150,9 @@ review:
         score: 2
         max: 3
         passed: false
-        comment: Axes correct and fitted; colorbar ticks are ln(1+count) values 1.0-3.0
-          that no reader can turn into a trace count (defect line)
+        comment: Axes correct and fitted; colorbar now in log10 counts labelled 1
+          and 10, but its range runs to about 30 samples per bin with no tick above
+          10 (defect line)
       - id: SC-04
         name: Title & Legend
         score: 3
@@ -178,9 +181,9 @@ review:
         score: 4
         max: 4
         passed: true
-        comment: Levels at 0 and 1 V, noise sigma 0.05 V, jitter sigma 0.03 UI as
-          the Notes ask; eye height 0.7 V (1 - 2*3*0.05 = 0.70) and eye width 0.82
-          UI are computed from the traces, not typed
+        comment: 'Levels 0/1 V, noise sigma 0.05 V, jitter sigma 0.03 UI as the Notes
+          ask; eye height 0.7 V and width 0.82 UI computed from the traces, not typed
+          (no Check values: in the spec)'
     code_quality:
       score: 10
       max: 10
@@ -190,7 +193,7 @@ review:
         score: 3
         max: 3
         passed: true
-        comment: Linear Imports → tokens → Data → Plot → Save, no functions
+        comment: Linear Imports → tokens → Columns → Data → Plot → Save, no functions
       - id: CQ-02
         name: Reproducibility
         score: 2
@@ -208,8 +211,8 @@ review:
         score: 2
         max: 2
         passed: true
-        comment: The 2D binning loop has no available Makie/Statistics equivalent
-          producing a rectangular count grid; no fake UI
+        comment: 2D binning loop has no Makie call producing a rectangular count grid;
+          no fake UI
       - id: CQ-05
         name: Output & API
         score: 1
@@ -224,7 +227,7 @@ review:
         name: Idiomatic Usage
         score: 3
         max: 5
-        passed: true
+        passed: false
         comment: 'Figure/Axis/Colorbar layout, heatmap! with nan_color, lines!/text!
           in data coordinates: the default idiomatic level'
       - id: LM-02
@@ -236,13 +239,13 @@ review:
   verdict: APPROVED
   model: claude-opus-5-5
   criteria_version: qc-933b623afc.aqr-60cf7fd770.sg-461c4c05fa.lib-f40e3d5f80
-  rendered_at: '2026-12-08T23:27:52Z'
+  rendered_at: '2026-12-08T23:47:47Z'
 impl_tags:
   dependencies: []
   techniques:
   - colorbar
   - annotations
-  - heatmap-overlay
+  - heatmap-density
   patterns:
   - data-generation
   - iteration-over-groups
