@@ -1,7 +1,7 @@
 # anyplot.ai
 # bar-3d-categorical: 3D Bar Chart for Categorical Comparison
-# Library: makie 0.21.9 | Julia 1.11.9
-# Quality: pending | Created: 2026-09-04
+# Library: makie 0.24.16 | Julia 1.13.4
+# Quality: 83/100 | Updated: 2026-12-08
 
 using CairoMakie
 using Colors
