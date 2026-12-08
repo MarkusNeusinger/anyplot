@@ -5,9 +5,8 @@
 
 using CairoMakie
 using Colors
+using DataFrames
 using Random
-
-Random.seed!(42)
 
 # Theme tokens
 const THEME       = get(ENV, "ANYPLOT_THEME", "light")
@@ -16,7 +15,7 @@ const ELEVATED_BG = THEME == "light" ? colorant"#FFFDF6" : colorant"#242420"
 const INK         = THEME == "light" ? colorant"#1A1A17" : colorant"#F0EFE8"
 const INK_SOFT    = THEME == "light" ? colorant"#4A4A44" : colorant"#B8B7B0"
 
-# Imprint palette — 8 hues, hybrid-v3 sort order
+# Imprint palette — 8 hues
 const IMPRINT_PALETTE = [
     colorant"#009E73",  # 1 — brand green
     colorant"#C475FD",  # 2 — lavender
@@ -28,11 +27,27 @@ const IMPRINT_PALETTE = [
     colorant"#99B314",  # 8 — lime
 ]
 
-# Data: synthetic stock OHLC across 180 periods with two trend phases
-n     = 180
-shift = 26  # standard Ichimoku displacement parameter
+# Standard Ichimoku parameters
+const TENKAN_LEN = 9
+const KIJUN_LEN  = 26
+const SPAN_B_LEN = 52
+const SHIFT      = 26  # displacement of the spans (ahead) and the Chikou span (behind)
 
-# Price with uptrend then downtrend for visible cloud colour change
+# Columns: set these to your table's column names
+const PERIOD = "Period (days)"   # role: date
+const OPEN   = "Open"            # role: open
+const HIGH   = "High"            # role: high
+const LOW    = "Low"             # role: low
+const CLOSE  = "Close"           # role: close
+const TENKAN = "Tenkan-sen"      # role: tenkan_sen
+const KIJUN  = "Kijun-sen"       # role: kijun_sen
+const SPAN_A = "Senkou Span A"   # role: senkou_span_a
+const SPAN_B = "Senkou Span B"   # role: senkou_span_b
+const CHIKOU = "Chikou Span"     # role: chikou_span
+
+# Data: replace this block with your own table, for example df = CSV.read("prices.csv", DataFrame)
+Random.seed!(42)
+n          = 180
 phase_up   = cumsum(randn(120) .* 1.2 .+ 0.22)
 phase_down = cumsum(randn(60)  .* 1.2 .- 0.38)
 mid_prices = vcat(phase_up, phase_down) .+ 100.0
@@ -42,35 +57,40 @@ close_px = mid_prices .+ randn(n) .* 0.35
 high_px  = max.(open_px, close_px) .+ abs.(randn(n) .* 0.65)
 low_px   = min.(open_px, close_px) .- abs.(randn(n) .* 0.65)
 
-# Ichimoku components (standard 9/26/52 parameters)
-tenkan = [(maximum(high_px[max(1, i - 8):i]) + minimum(low_px[max(1, i - 8):i])) / 2
-          for i in 1:n]
-kijun  = [(maximum(high_px[max(1, i - 25):i]) + minimum(low_px[max(1, i - 25):i])) / 2
-          for i in 1:n]
+mid_range(len, i) = (maximum(high_px[max(1, i - len + 1):i]) + minimum(low_px[max(1, i - len + 1):i])) / 2
+tenkan_px = [mid_range(TENKAN_LEN, i) for i in 1:n]
+kijun_px  = [mid_range(KIJUN_LEN, i) for i in 1:n]
+span_b_px = [mid_range(SPAN_B_LEN, i) for i in 1:n]
+chikou_px = [i + SHIFT <= n ? close_px[i + SHIFT] : NaN for i in 1:n]
 
-span_a_raw = (tenkan .+ kijun) ./ 2
+df = DataFrame(
+    PERIOD => Float64.(1:n),
+    OPEN   => open_px,
+    HIGH   => high_px,
+    LOW    => low_px,
+    CLOSE  => close_px,
+    TENKAN => tenkan_px,
+    KIJUN  => kijun_px,
+    SPAN_A => (tenkan_px .+ kijun_px) ./ 2,
+    SPAN_B => span_b_px,
+    CHIKOU => chikou_px,
+)
 
-span_b_raw = [(maximum(high_px[max(1, i - 51):i]) + minimum(low_px[max(1, i - 51):i])) / 2
-              for i in 1:n]
+# Plot: reads only df and the constants above
+xs       = Float64.(coalesce.(df[!, PERIOD], NaN))
+cloud_x  = xs .+ SHIFT                       # spans are drawn 26 periods ahead
+span_a   = Float64.(coalesce.(df[!, SPAN_A], NaN))
+span_b   = Float64.(coalesce.(df[!, SPAN_B], NaN))
+opens    = df[!, OPEN]
+closes   = df[!, CLOSE]
+trans_x  = xs[argmax(closes)]                # price peak: trend turns from up to down
 
-# Cloud is plotted 26 periods ahead
-cloud_x = Float64.((shift + 1):(n + shift))
-span_a_cld = span_a_raw
-span_b_cld = span_b_raw
-
-# Chikou Span: current close shifted 26 periods into the past
-chikou_x = Float64.(1:(n - shift))
-chikou_y = close_px[(shift + 1):n]
-
-xs = Float64.(1:n)
-
-# ── Figure ──────────────────────────────────────────────────────────────────
 title_str = "indicator-ichimoku · julia · makie · anyplot.ai"
 title_sz  = Int(round(20 * min(1.0, 67 / length(title_str))))
 
 fig = Figure(
     size            = (1600, 900),
-    fontsize        = 13,
+    fontsize        = 14,
     backgroundcolor = PAGE_BG,
 )
 
@@ -79,14 +99,14 @@ ax = Axis(
     title             = title_str,
     titlesize         = title_sz,
     titlecolor        = INK,
-    xlabel            = "Period (days)",
+    xlabel            = PERIOD,
     ylabel            = "Price (USD)",
-    xlabelsize        = 13,
-    ylabelsize        = 13,
+    xlabelsize        = 14,
+    ylabelsize        = 14,
     xlabelcolor       = INK,
     ylabelcolor       = INK,
-    xticklabelsize    = 10,
-    yticklabelsize    = 10,
+    xticklabelsize    = 12,
+    yticklabelsize    = 12,
     xticklabelcolor   = INK_SOFT,
     yticklabelcolor   = INK_SOFT,
     xtickcolor        = INK_SOFT,
@@ -102,76 +122,63 @@ ax = Axis(
     ygridcolor        = RGBAf(INK.r, INK.g, INK.b, 0.12),
 )
 
-# ── Kumo (cloud) — drawn first so it sits behind price data ─────────────────
-# Bullish region: Span A > Span B → green fill
-bull        = span_a_cld .> span_b_cld
-sa_bull     = copy(span_a_cld); sa_bull[.!bull] .= NaN
-sb_bull     = copy(span_b_cld); sb_bull[.!bull] .= NaN
-band!(ax, cloud_x, sb_bull, sa_bull; color = (colorant"#009E73", 0.22))
+# Kumo (cloud) — drawn first so it sits behind the price data
+bull    = span_a .> span_b
+sa_bull = copy(span_a); sa_bull[.!bull] .= NaN
+sb_bull = copy(span_b); sb_bull[.!bull] .= NaN
+band!(ax, cloud_x, sb_bull, sa_bull; color = (IMPRINT_PALETTE[1], 0.22))
 
-# Bearish region: Span B > Span A → red fill
-bear        = span_b_cld .> span_a_cld
-# Price trend change at period 120 (bull → bear phase boundary in generated data)
-trans_x = 120.0
-sa_bear     = copy(span_a_cld); sa_bear[.!bear] .= NaN
-sb_bear     = copy(span_b_cld); sb_bear[.!bear] .= NaN
-band!(ax, cloud_x, sa_bear, sb_bear; color = (colorant"#AE3030", 0.22))
+bear    = span_b .> span_a
+sa_bear = copy(span_a); sa_bear[.!bear] .= NaN
+sb_bear = copy(span_b); sb_bear[.!bear] .= NaN
+band!(ax, cloud_x, sa_bear, sb_bear; color = (IMPRINT_PALETTE[5], 0.22))
 
 # Cloud boundary lines
-lines!(ax, cloud_x, span_a_cld; color = IMPRINT_PALETTE[1], linewidth = 1.0, linestyle = :dash)
-lines!(ax, cloud_x, span_b_cld; color = IMPRINT_PALETTE[5], linewidth = 1.0, linestyle = :dash)
+lines!(ax, cloud_x, span_a; color = IMPRINT_PALETTE[1], linewidth = 1.5, linestyle = :dash)
+lines!(ax, cloud_x, span_b; color = IMPRINT_PALETTE[5], linewidth = 1.5, linestyle = :dash)
 
-# ── Candlestick wicks ────────────────────────────────────────────────────────
-wick_xs = Float64[]
-wick_ys = Float64[]
-for i in 1:n
-    append!(wick_xs, [xs[i], xs[i]])
-    append!(wick_ys, [low_px[i], high_px[i]])
-end
+# Candlestick wicks
+wick_xs = repeat(xs; inner = 2)
+wick_ys = vec(permutedims(hcat(df[!, LOW], df[!, HIGH])))
 linesegments!(ax, wick_xs, wick_ys;
-    color     = RGBAf(INK.r, INK.g, INK.b, 0.55),
+    color     = RGBAf(INK.r, INK.g, INK.b, 0.40),
     linewidth = 0.7,
 )
 
-# ── Candlestick bodies ───────────────────────────────────────────────────────
-# Semantic colours: up=green (#009E73), down=red (#AE3030)
+# Candlestick bodies — semantic colours: up = green, down = red
 bw     = 0.55
 min_ht = 0.05
-up_idx = findall(close_px .>= open_px)
-dn_idx = findall(close_px .<  open_px)
+up_idx = findall(closes .>= opens)
+dn_idx = findall(closes .<  opens)
 
-up_rects = [Rect2f(xs[i] - bw / 2, min(open_px[i], close_px[i]),
-                   bw, max(min_ht, abs(close_px[i] - open_px[i]))) for i in up_idx]
-dn_rects = [Rect2f(xs[i] - bw / 2, min(open_px[i], close_px[i]),
-                   bw, max(min_ht, abs(close_px[i] - open_px[i]))) for i in dn_idx]
+body(i) = Rect2f(xs[i] - bw / 2, min(opens[i], closes[i]), bw, max(min_ht, abs(closes[i] - opens[i])))
+isempty(up_idx) || poly!(ax, body.(up_idx); color = (IMPRINT_PALETTE[1], 0.85))
+isempty(dn_idx) || poly!(ax, body.(dn_idx); color = (IMPRINT_PALETTE[5], 0.85))
 
-isempty(up_rects) || poly!(ax, up_rects; color = (IMPRINT_PALETTE[1], 0.85))
-isempty(dn_rects) || poly!(ax, dn_rects; color = (IMPRINT_PALETTE[5], 0.85))
+# Ichimoku indicator lines
+lines!(ax, xs, coalesce.(df[!, TENKAN], NaN); color = IMPRINT_PALETTE[2], linewidth = 1.8)
+lines!(ax, xs, coalesce.(df[!, KIJUN], NaN);  color = IMPRINT_PALETTE[3], linewidth = 1.8)
+lines!(ax, xs, coalesce.(df[!, CHIKOU], NaN); color = IMPRINT_PALETTE[4], linewidth = 1.8, linestyle = :dot)
 
-# ── Ichimoku indicator lines ─────────────────────────────────────────────────
-lines!(ax, xs, tenkan; color = IMPRINT_PALETTE[2], linewidth = 1.8)
-lines!(ax, xs, kijun;  color = IMPRINT_PALETTE[3], linewidth = 1.8)
-lines!(ax, chikou_x, chikou_y; color = IMPRINT_PALETTE[4], linewidth = 1.5, linestyle = :dot)
-
-# ── Data storytelling: mark trend reversal at period 120 ────────────────────
-y_hi = maximum(filter(isfinite, high_px))
-y_lo = minimum(filter(isfinite, low_px))
+# Trend reversal at the price peak
+y_hi = maximum(skipmissing(df[!, HIGH]))
+y_lo = minimum(skipmissing(df[!, LOW]))
 vlines!(ax, [trans_x]; color = RGBAf(INK.r, INK.g, INK.b, 0.25), linewidth = 1.2, linestyle = :dash)
-text!(ax, [trans_x + 1.5], [y_lo + (y_hi - y_lo) * 0.90];
-    text = ["Trend reversal"], color = INK_SOFT, fontsize = 9, align = (:left, :top))
+text!(ax, [trans_x + 1.5], [y_lo + (y_hi - y_lo) * 0.95];
+    text = ["Trend reversal"], color = INK_SOFT, fontsize = 12, align = (:left, :top))
 
-# ── Legend ───────────────────────────────────────────────────────────────────
+# Legend
 legend_elems = [
     LineElement(color = IMPRINT_PALETTE[2], linewidth = 2.5),
     LineElement(color = IMPRINT_PALETTE[3], linewidth = 2.5),
     LineElement(color = IMPRINT_PALETTE[4], linewidth = 2.5, linestyle = :dot),
-    PolyElement(color = (colorant"#009E73", 0.45)),
-    PolyElement(color = (colorant"#AE3030", 0.45)),
+    PolyElement(color = (IMPRINT_PALETTE[1], 0.45)),
+    PolyElement(color = (IMPRINT_PALETTE[5], 0.45)),
 ]
 legend_labels = [
-    "Tenkan-sen (9)",
-    "Kijun-sen (26)",
-    "Chikou Span (−26)",
+    "$TENKAN ($TENKAN_LEN)",
+    "$KIJUN ($KIJUN_LEN)",
+    "$CHIKOU (−$SHIFT)",
     "Kumo Bullish",
     "Kumo Bearish",
 ]
@@ -181,7 +188,7 @@ Legend(fig[1, 2], legend_elems, legend_labels;
     labelcolor      = INK,
     backgroundcolor = PAGE_BG,
     patchsize       = (28, 12),
-    labelsize       = 11,
+    labelsize       = 12,
 )
 
 colsize!(fig.layout, 1, Relative(0.82))
