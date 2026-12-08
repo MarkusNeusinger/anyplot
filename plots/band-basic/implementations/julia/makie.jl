@@ -1,7 +1,7 @@
 # anyplot.ai
 # band-basic: Basic Band Plot
-# Library: makie 0.22.10 | Julia 1.11.9
-# Quality: pending | Created: 2026-05-29
+# Library: makie 0.24.16 | Julia 1.13.4
+# Quality: 82/100 | Updated: 2026-12-08
 
 using CairoMakie
 using Colors
