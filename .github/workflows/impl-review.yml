@@ -512,6 +512,39 @@ jobs:
             rm -rf "$RF"
           fi
 
+      # The same interpreter for the Julia form check (Julia only): the
+      # checker reads Julia with tree-sitter and needs nothing else, so the
+      # same slim venv of the two pinned tree-sitter packages serves it, from
+      # its own directory until one cleanup merges the languages' steps. The
+      # Julia smoke run arrives staged from impl-generate; nothing here runs
+      # Julia. A failed step leaves no interpreter, and the Julia record reads
+      # `error`.
+      - name: Prepare the Julia form check
+        if: steps.lang.outputs.language == 'julia'
+        continue-on-error: true
+        timeout-minutes: 3
+        run: |
+          JF="$RUNNER_TEMP/julia-form"
+          rm -rf "$JF"; mkdir -p "$JF/tree"
+          mapfile -t PINS < <(git show "$GITHUB_SHA:uv.lock" \
+            | awk '/^name = "(tree-sitter|tree-sitter-language-pack)"$/ { gsub(/"/, "", $3); name = $3; getline; gsub(/"/, "", $3); print name "==" $3 }')
+          if [ "${#PINS[@]}" -ne 2 ] \
+             || ! git archive "$GITHUB_SHA" agents/anyplot/code agents/anyplot/schemas.py agents/anyplot/language.py \
+                    core tools/__init__.py tools/tree_sitter_grammars.py | tar -x -C "$JF/tree"; then
+            echo "::warning::the Julia form check could not copy its tree or pins from ${GITHUB_SHA}; Julia records read error"
+            rm -rf "$JF"
+            exit 0
+          fi
+          : > "$JF/tree/agents/__init__.py"; : > "$JF/tree/agents/anyplot/__init__.py"
+          cd "$RUNNER_TEMP"
+          if ! python3 -I -m venv "$JF/venv" \
+             || ! "$JF/venv/bin/python" -I -m pip install --isolated --only-binary :all: --quiet \
+                  --disable-pip-version-check "${PINS[@]}" \
+             || ! env XDG_CACHE_HOME="$JF/cache" PYTHONPATH="$JF/tree" "$JF/venv/bin/python" -P -m tools.tree_sitter_grammars; then
+            echo "::warning::the Julia form check's interpreter or grammars are not ready; Julia records read error"
+            rm -rf "$JF"
+          fi
+
       # Regen = the pair already has an implementation on main. Decided here
       # from origin/main, never from the PR's `regen` label (a lost label must
       # not route a regeneration into the repair loop and its cascading
@@ -1315,10 +1348,12 @@ jobs:
       # An R file gets the same step with the R form check
       # (agents/anyplot/code/profiles/r/form.py, same arguments and exit
       # codes) in place of the mirror, run by "Prepare the R form check"'s
-      # interpreter, and the R smoke runs impl-generate staged.
+      # interpreter, and the R smoke runs impl-generate staged; a Julia file
+      # the same with the Julia form check (profiles/julia/form.py) and
+      # "Prepare the Julia form check"'s interpreter.
       - name: Adaptability check (record-only)
         id: adapt
-        if: (steps.lang.outputs.language == 'python' || steps.lang.outputs.language == 'r') && steps.render_stop.outputs.stopped != 'true'
+        if: (steps.lang.outputs.language == 'python' || steps.lang.outputs.language == 'r' || steps.lang.outputs.language == 'julia') && steps.render_stop.outputs.stopped != 'true'
         continue-on-error: true
         timeout-minutes: 5
         env:
@@ -1339,13 +1374,17 @@ jobs:
           SPEC="plots/${SPEC_ID}/specification.md"
           NEW_REC=/tmp/anyplot-adapt-new.json
           PREV_REC=/tmp/anyplot-adapt-prev.json
-          # The static check: the checker mirror for Python, the R form check
-          # for R. Without its interpreter the R command fails to run, which
-          # the record reads as `error`.
+          # The static check: the checker mirror for Python, the R or Julia
+          # form check for R or Julia. Without its interpreter the R or Julia
+          # command fails to run, which the record reads as `error`.
           if [ "$LANGUAGE" = "r" ]; then
             RF="$RUNNER_TEMP/r-form"
             STATIC=(env PYTHONPATH="$RF/tree" TREE_SITTER_LANGUAGE_PACK_LIBS_DIR="$(echo "$RF"/cache/anyplot/tree-sitter-grammars-*)"
                     PYTHONDONTWRITEBYTECODE=1 "$RF/venv/bin/python" -P -m agents.anyplot.code.profiles.r.form check)
+          elif [ "$LANGUAGE" = "julia" ]; then
+            JF="$RUNNER_TEMP/julia-form"
+            STATIC=(env PYTHONPATH="$JF/tree" TREE_SITTER_LANGUAGE_PACK_LIBS_DIR="$(echo "$JF"/cache/anyplot/tree-sitter-grammars-*)"
+                    PYTHONDONTWRITEBYTECODE=1 "$JF/venv/bin/python" -P -m agents.anyplot.code.profiles.julia.form check)
           else
             STATIC=(python3 "$RUNNER_TEMP/regen-tools/adaptability_check.py" check)
           fi

@@ -150,6 +150,8 @@ OUTSIDE_THE_RULE = {
         "the agent chat's validator copy that the generator and the repair run for their readiness check, never read"
     ),
     "/tmp/anyplot-r-checks/r-check": "the launcher of the generator's R checks, which it runs, never reads",
+    "/tmp/anyplot-prev-src/{LIBRARY}.jl": "the same for a Julia file",
+    "/tmp/anyplot-julia-checks/julia-check": "the launcher of the generator's Julia checks, which it runs, never reads",
 }
 
 

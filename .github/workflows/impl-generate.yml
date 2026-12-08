@@ -976,6 +976,63 @@ jobs:
           chmod +x "$RC/r-check"
           echo "::notice::R checks: the form check and the smoke run of ${GITHUB_SHA} run as ${RC}/r-check"
 
+      # The Julia checks (Julia only), the same way: the form check and the
+      # smoke run of agents/anyplot/code/profiles/julia/, from a bare tree of
+      # this workflow's ref in a venv of the `r-checks` dependency group, whose
+      # packages (tree-sitter and the smoke run's pandas, numpy, pillow and
+      # pydantic) serve both languages until one cleanup merges the languages'
+      # steps. The tree also carries Project.toml and Manifest.toml of this
+      # ref: the smoke run's default Julia project is the tree's root, so its
+      # Julia resolves the packages "Setup Julia + Makie" instantiated. The
+      # launcher `julia-check form|smoke` is the session's Step 3c. A failed
+      # step leaves no launcher, as for R.
+      - name: Prepare the Julia checks
+        if: steps.inputs.outputs.language == 'julia'
+        continue-on-error: true
+        timeout-minutes: 5
+        env:
+          JC: /tmp/anyplot-julia-checks
+        run: |
+          rm -rf "$JC"; mkdir -p "$JC/tree" "$JC/project"
+          if ! git archive "$GITHUB_SHA" agents/anyplot/code agents/anyplot/data agents/anyplot/schemas.py \
+                 agents/anyplot/language.py core tools/__init__.py tools/tree_sitter_grammars.py \
+                 Project.toml Manifest.toml | tar -x -C "$JC/tree" \
+             || ! git show "$GITHUB_SHA:pyproject.toml" > "$JC/project/pyproject.toml" \
+             || ! git show "$GITHUB_SHA:uv.lock" > "$JC/project/uv.lock"; then
+            echo "::warning::the Julia checks could not copy their tree from ${GITHUB_SHA}; they do not run"
+            rm -rf "$JC"
+            exit 0
+          fi
+          : > "$JC/tree/agents/__init__.py"; : > "$JC/tree/agents/anyplot/__init__.py"
+          if ! UV_PROJECT_ENVIRONMENT="$JC/venv" uv sync --frozen --no-install-project --only-group r-checks \
+                 --project "$JC/project" --quiet \
+             || ! (cd "$JC" && env XDG_CACHE_HOME="$JC/cache" PYTHONPATH="$JC/tree" \
+                     "$JC/venv/bin/python" -P -m tools.tree_sitter_grammars); then
+            echo "::warning::the Julia checks' venv or grammars are not ready; they do not run"
+            rm -rf "$JC"
+            exit 0
+          fi
+          GRAMMARS=$(echo "$JC"/cache/anyplot/tree-sitter-grammars-*)
+          if [ ! -d "$GRAMMARS" ]; then
+            echo "::warning::the Julia checks found no grammar directory under ${JC}/cache; they do not run"
+            rm -rf "$JC"
+            exit 0
+          fi
+          cat > "$JC/julia-check" <<LAUNCHER
+          #!/bin/sh
+          # julia-check form|smoke ARGS: the Julia form check or the Julia smoke run of ${GITHUB_SHA}.
+          case "\$1" in
+            form) module=agents.anyplot.code.profiles.julia.form ;;
+            smoke) module=agents.anyplot.code.profiles.julia.smoke ;;
+            *) echo "usage: julia-check form|smoke ARGS" >&2; exit 2 ;;
+          esac
+          shift
+          export PYTHONPATH="$JC/tree" TREE_SITTER_LANGUAGE_PACK_LIBS_DIR="$GRAMMARS" PYTHONDONTWRITEBYTECODE=1
+          exec "$JC/venv/bin/python" -P -m "\$module" "\$@"
+          LAUNCHER
+          chmod +x "$JC/julia-check"
+          echo "::notice::Julia checks: the form check and the smoke run of ${GITHUB_SHA} run as ${JC}/julia-check"
+
       # The session's own readiness check (Python only): Step 3c of
       # impl-generate-claude.md runs `readiness_scan.py check` on the file it
       # wrote, so it sees every refusal of the agent chat's validator, with
@@ -1761,6 +1818,64 @@ jobs:
           fi
           rm -rf "$OUT/prev-src"
           echo "::notice::adapt_smoke_r spec=${SPEC_ID} lib=${LIBRARY} staged=$(cd "$OUT" && find . -type f | sed 's|^\./||' | sort | tr '\n' ' ')"
+
+      # The same for Julia, with the Julia smoke run (agents/anyplot/code/
+      # profiles/julia/smoke.py), which runs all tables of one file in one
+      # Julia process because a fresh one takes seconds to start; `pair` gives
+      # each side its own process. The tree, copied afresh from this
+      # workflow's ref, carries Project.toml and Manifest.toml, so Julia
+      # resolves the packages "Setup Julia + Makie" instantiated. The venv and
+      # the grammars come from "Prepare the Julia checks". Same posture as R:
+      # no OIDC request, Google Cloud authenticated only after it, no exit code
+      # gates, and without the prepared venv nothing runs and nothing is staged.
+      - name: Adaptability smoke run (Julia, record-only)
+        id: adapt_smoke_julia
+        if: steps.inputs.outputs.language == 'julia'
+        continue-on-error: true
+        timeout-minutes: 20
+        env:
+          SPEC_ID: ${{ steps.inputs.outputs.specification_id }}
+          LIBRARY: ${{ steps.inputs.outputs.library }}
+          JC: /tmp/anyplot-julia-checks
+        run: |
+          # This step runs model-written code: it gets no way to mint an OIDC
+          # token (the job has id-token for Claude and Google Cloud).
+          unset ACTIONS_ID_TOKEN_REQUEST_URL ACTIONS_ID_TOKEN_REQUEST_TOKEN
+          OUT="$RUNNER_TEMP/adapt"; TOOLS="$RUNNER_TEMP/julia-smoke-tools"
+          rm -rf "$OUT" "$TOOLS"; mkdir -p "$OUT/prev-src" "$TOOLS"
+          GRAMMARS=$(echo "$JC"/cache/anyplot/tree-sitter-grammars-*)
+          if [ ! -x "$JC/venv/bin/python" ] || [ ! -d "$GRAMMARS" ]; then
+            echo "::warning::adapt_smoke_julia has no prepared venv (see \"Prepare the Julia checks\"); no adaptability record is staged"
+            rm -rf "$OUT"
+            exit 0
+          fi
+          if ! git archive "$GITHUB_SHA" agents/anyplot/code agents/anyplot/data agents/anyplot/schemas.py \
+                 agents/anyplot/language.py core Project.toml Manifest.toml | tar -x -C "$TOOLS" \
+             || [ ! -f "$TOOLS/agents/anyplot/code/profiles/julia/smoke.py" ]; then
+            echo "::warning::adapt_smoke_julia could not copy the Julia smoke run from ${GITHUB_SHA}; no adaptability record is staged"
+            rm -rf "$OUT"
+            exit 0
+          fi
+          : > "$TOOLS/agents/__init__.py"; : > "$TOOLS/agents/anyplot/__init__.py"
+          RUN=(env PYTHONPATH="$TOOLS" TREE_SITTER_LANGUAGE_PACK_LIBS_DIR="$GRAMMARS" PYTHONDONTWRITEBYTECODE=1
+               "$JC/venv/bin/python" -P -m agents.anyplot.code.profiles.julia.smoke)
+          IMPL="plots/${SPEC_ID}/implementations/julia/${LIBRARY}.jl"
+          SPEC="plots/${SPEC_ID}/specification.md"
+          "${RUN[@]}" run "$IMPL" --spec "$SPEC" --spec-id "$SPEC_ID" --library "$LIBRARY" \
+            --out "$OUT/new-smoke.json" || true
+          if git cat-file -e "origin/main:${IMPL}" 2>/dev/null; then
+            git show "origin/main:${IMPL}" > "$OUT/prev-src/${LIBRARY}.jl"
+            "${RUN[@]}" pair --new "$IMPL" --prev "$OUT/prev-src/${LIBRARY}.jl" --library "$LIBRARY" \
+              --out-dir "$OUT" --out "$OUT/pair.json" || true
+            "${RUN[@]}" run "$OUT/prev-src/${LIBRARY}.jl" --spec "$SPEC" --spec-id "$SPEC_ID" --library "$LIBRARY" \
+              --skip-if-static-fails --out "$OUT/prev-smoke.json" || true
+          fi
+          # The generator's Step 3c attempt log, when it ran the self-check.
+          if [ -f /tmp/anyplot-selfcheck.jsonl ]; then
+            cp /tmp/anyplot-selfcheck.jsonl "$OUT/selfcheck.jsonl"
+          fi
+          rm -rf "$OUT/prev-src"
+          echo "::notice::adapt_smoke_julia spec=${SPEC_ID} lib=${LIBRARY} staged=$(cd "$OUT" && find . -type f | sed 's|^\./||' | sort | tr '\n' ' ')"
 
       # ========================================================================
       # Readiness scan (record-only, Python only)
