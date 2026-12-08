@@ -2,9 +2,9 @@ library: makie
 language: julia
 specification_id: parliament-basic
 created: '2026-09-02T04:48:39Z'
-updated: '2026-12-08T23:19:43Z'
+updated: '2026-12-08T23:41:43Z'
 generated_by: claude-sonnet
-workflow_run: 48182549096
+workflow_run: 48185791119
 issue: 2499
 language_version: 1.13.4
 library_version: 0.24.16
@@ -12,41 +12,38 @@ preview_url_light: https://storage.googleapis.com/anyplot-images/plots/parliamen
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/parliament-basic/julia/makie/plot-dark.png
 preview_html_light: null
 preview_html_dark: null
-quality_score: 84
+quality_score: 85
 review:
   strengths:
   - Seats per arc are proportional to the arc's radius, so the 350 seats sit evenly
-    spaced across 9 concentric arcs and each party forms one contiguous block left
-    to right
-  - 'Party names follow the spec''s recipe (neutral noun plus group word) with no
-    ideological labels, and the Imprint palette is used in canonical order starting
-    at #009E73'
-  - 'Theme tokens reach every element: ink-colored seat outlines and legend glyphs,
-    INK title, INK_SOFT legend and majority label, readable in both renders'
-  - Legend built from MarkerElement entries that match the seat glyphs, placed in
-    the layout grid with colsize!(Relative(0.87)); DataAspect() keeps the arcs circular
-  - Majority threshold is computed (div(350,2)+1 = 176) and labeled, not typed in
+    spaced across 9 concentric arcs and every party forms one contiguous block from
+    left to right
+  - The majority threshold is computed (div(350, 2) + 1 = 176) and marked by a short
+    radial tick above the outer arc with its label at the tick's end, clear of every
+    seat
+  - 'Theme tokens reach every element: INK seat and legend-glyph outlines, INK title,
+    INK_SOFT legend and majority label, readable in both renders'
+  - 'Idiomatic Makie: DataAspect() keeps the arcs circular, hidedecorations!/hidespines!
+    remove the layout axes, one vectorised scatter! with per-seat colors, and a Legend
+    of MarkerElement entries matching the seat glyphs placed in the layout grid with
+    colsize!(Relative(0.87))'
+  - 'Party names follow the spec''s recipe (neutral noun plus group word) and the
+    Imprint palette is used in canonical order starting at #009E73'
   weaknesses:
-  - 'SC-02 (both): the dashed majority line is drawn from the origin through the 176th
-    seat''s angle, so it runs through the centre seat of all 9 arcs and the seats
-    around it → the line clear of the seat marks, as the spec''s majority-threshold
-    bullet asks: a short radial tick outside the outer arc (from about outer_radius
-    + 0.5 to outer_radius + 1.0) with the label at its end, or a ray between two seats
-    that crosses no mark. Likely cause: lines!(ax, [0.0, line_len*cos(threshold_angle)],
-    [0.0, line_len*sin(threshold_angle)]) starting at radius 0.'
-  - 'Suggestion: a total-seats readout ("350 seats") under the arcs'' open centre
-    would use the empty space inside the inner arc.'
+  - 'Suggestion: the band between the title and the outer arc (title, majority label,
+    tick) is a little tall; ylims!(ax, -0.5, outer_radius + 2.0) would give the half
+    circle slightly more height.'
   image_description: |-
     Light render (plot-light.png):
       Background: warm off-white #FAF8F1, not pure white.
-      Chrome: bold near-black title "parliament-basic · julia · makie · anyplot.ai" centred over the plot column; frameless legend at the right in soft dark grey lists Harbor Alliance (68), Meadow Union (84), Granite Coalition (52), Lantern Party (45), Cedar Bloc (71), Willow Forum (20), Independents (10); a small grey "Majority (176)" label sits above a dashed vertical line at the top of the arcs. No axes or grid. All text readable.
-      Data: 350 dots of one size in 9 concentric semicircular arcs forming a half circle, each with a thin dark outline; party blocks run left to right in Imprint order: #009E73 green, #C475FD lavender, #4467A3 blue, #BD8233 ochre, #AE3030 red, #2ABCCD cyan, #954477 rose. Block boundaries are stepped. The dashed majority line runs from the centre bottom up through the centre seat of every arc.
+      Chrome: bold near-black title "parliament-basic · julia · makie · anyplot.ai" centred over the plot column; a small grey "Majority (176)" label sits at the top end of a short solid vertical tick above the outer arc's centre seat, with a clear gap to the seats; frameless legend at the right in soft dark grey lists Harbor Alliance (68), Meadow Union (84), Granite Coalition (52), Lantern Party (45), Cedar Bloc (71), Willow Forum (20), Independents (10). No axes or grid. All text readable.
+      Data: 350 dots of one size with a thin dark outline in 9 concentric semicircular arcs forming a half circle; party blocks run left to right in Imprint order: #009E73 green, #C475FD lavender, #4467A3 blue, #BD8233 ochre, #AE3030 red, #2ABCCD cyan, #954477 rose. Block boundaries are stepped. No line crosses any seat.
       Legibility verdict: PASS
 
     Dark render (plot-dark.png):
       Background: warm near-black #1A1A17, not pure black.
-      Chrome: title in near-white, legend labels and majority label in light grey, all clearly readable; no dark-on-dark text anywhere. The dashed majority line is light grey.
-      Data: identical seat colors, positions and counts to the light render; the seat and legend outlines flip to the light ink, keeping every hue separated from the dark page.
+      Chrome: title in near-white, legend labels, majority label and tick in light grey, all clearly readable; no dark-on-dark text anywhere.
+      Data: seat colors, positions and counts identical to the light render; seat and legend-glyph outlines flip to the light ink and keep every hue separated from the dark page.
       Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
@@ -65,8 +62,7 @@ review:
         score: 6
         max: 6
         passed: true
-        comment: No text collides with other text or with seats; the majority label
-          sits above the outer arc
+        comment: No text collides with other text or with seats
       - id: VQ-03
         name: Element Visibility
         score: 6
@@ -86,8 +82,8 @@ review:
         score: 4
         max: 4
         passed: true
-        comment: 3200x1800; the half circle fills the plot column, the legend sits
-          with margin at the right, nothing cut off
+        comment: 3200x1800; the half circle fills the plot column, legend at the right
+          with margin, nothing cut off
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
@@ -118,17 +114,16 @@ review:
         max: 6
         passed: true
         comment: Seats per arc proportional to the radius so the seat spacing is even
-          across all arcs; theme-adaptive ink outline on each seat and the matching
-          legend glyphs
+          across all arcs; theme-adaptive ink outline on every seat and legend glyph
       - id: DE-03
         name: Data Storytelling
         score: 2
         max: 6
-        passed: true
-        comment: Data displayed; the majority line is the optional feature the Notes
+        passed: false
+        comment: Data displayed; the majority marker is the optional feature the Notes
           allow, no hierarchy of its own beyond it
     spec_compliance:
-      score: 14
+      score: 15
       max: 15
       items:
       - id: SC-01
@@ -136,15 +131,15 @@ review:
         score: 5
         max: 5
         passed: true
-        comment: Semicircular parliament chart of one dot per seat in 9 concentric
-          arcs; no unasked layers
+        comment: Semicircular parliament chart, one dot per seat in 9 concentric arcs;
+          no unasked layers
       - id: SC-02
         name: Required Features
-        score: 3
+        score: 4
         max: 4
-        passed: false
-        comment: 'C1, C2, C3, C5 met; C4 missed: the dashed majority line runs through
-          the centre seat of every arc (defect line)'
+        passed: true
+        comment: 'C1-C5 met: the majority tick and label sit above the outer arc,
+          clear of every seat'
       - id: SC-03
         name: Data Mapping
         score: 3
@@ -158,7 +153,7 @@ review:
         max: 3
         passed: true
         comment: Title in the mandated format; legend lists every party with its seat
-          count; majority line labeled
+          count; majority marker labeled
     data_quality:
       score: 15
       max: 15
@@ -182,7 +177,7 @@ review:
         score: 4
         max: 4
         passed: true
-        comment: 350 seats in the 50-700 range; majority computed as div(350,2)+1
+        comment: 350 seats in the 50-700 range; checked majority computed as div(350,2)+1
           = 176 and shown as 176
     code_quality:
       score: 10
@@ -193,7 +188,7 @@ review:
         score: 3
         max: 3
         passed: true
-        comment: Linear imports, tokens, data, layout, plot, save; no functions
+        comment: 'Linear: imports, tokens, data, layout, plot, save; no functions'
       - id: CQ-02
         name: Reproducibility
         score: 2
@@ -211,7 +206,7 @@ review:
         score: 2
         max: 2
         passed: true
-        comment: Geometry kept compact, no fake UI
+        comment: Compact geometry, no fake UI
       - id: CQ-05
         name: Output & API
         score: 1
@@ -227,19 +222,19 @@ review:
         score: 4
         max: 5
         passed: true
-        comment: DataAspect() for true circles, hidedecorations!/hidespines!, a vectorised
+        comment: DataAspect() for true circles, hidedecorations!/hidespines!, vectorised
           scatter! with per-seat colors, Legend in the layout grid with colsize!(Relative)
       - id: LM-02
         name: Distinctive Features
         score: 2
         max: 5
-        passed: true
+        passed: false
         comment: MarkerElement-built legend entries matching the seat glyphs; otherwise
           generic lines!/text!
   verdict: APPROVED
   model: claude-opus-5-5
   criteria_version: qc-933b623afc.aqr-60cf7fd770.sg-461c4c05fa.lib-f40e3d5f80
-  rendered_at: '2026-12-08T23:16:04Z'
+  rendered_at: '2026-12-08T23:38:49Z'
 impl_tags:
   dependencies: []
   techniques:

@@ -1,13 +1,13 @@
 # anyplot.ai
 # streamgraph-basic: Basic Stream Graph
-# Library: makie 0.21.9 | Julia 1.11.9
-# Quality: 84/100 | Created: 2026-08-05
+# Library: makie 0.24.16 | Julia 1.13.4
+# Quality: 83/100 | Updated: 2026-12-08
 
 using CairoMakie
 using Colors
+using DataFrames
+using Dates
 using Random
-
-Random.seed!(42)
 
 # Theme tokens
 const THEME    = get(ENV, "ANYPLOT_THEME", "light")
@@ -20,24 +20,48 @@ const IMPRINT_PALETTE = [
     colorant"#C475FD",  # 2 — lavender
     colorant"#4467A3",  # 3 — blue
     colorant"#BD8233",  # 4 — ochre
+    colorant"#AE3030",  # 5 — matte red
+    colorant"#2ABCCD",  # 6 — cyan
+    colorant"#954477",  # 7 — rose
+    colorant"#99B314",  # 8 — lime
 ]
 
-# Data — monthly streaming hours (millions) by music genre, 2024-2025
-genres = ["Pop", "Hip-Hop", "Rock", "Electronic"]
-n_genres = length(genres)
-n_months = 24
+# Columns: set these to your table's column names
+const MONTH = "Month"                          # role: time
+const GENRE = "Genre"                          # role: category
+const HOURS = "Streaming hours (millions)"     # role: value
 
+# Data: replace this block with your own table, for example df = CSV.read("streaming.csv", DataFrame)
+Random.seed!(42)
+genres = ["Pop", "Hip-Hop", "Rock", "Electronic"]
+n_months = 24
 base_level = [420.0, 260.0, 340.0, 180.0]
 trend      = [3.5, 6.5, -4.0, 9.0]
 wave_amp   = [55.0, 35.0, 45.0, 65.0]
 wave_phase = [0.4, 2.1, 1.0, 3.4]
+months = [Date(2024, 1, 1) + Month(t - 1) for t in 1:n_months]
+hours = Float64[]
+for g in eachindex(genres), t in 1:n_months
+    seasonal = wave_amp[g] * sin(2π * t / 12 + wave_phase[g])
+    noise = randn() * base_level[g] * 0.05
+    push!(hours, max(0.0, base_level[g] + trend[g] * t + seasonal + noise))
+end
+df = DataFrame(
+    MONTH => repeat(months, length(genres)),
+    GENRE => repeat(genres; inner = n_months),
+    HOURS => hours,
+)
 
+# Plot: reads only df and the constants above
+genre_names = unique(df[!, GENRE])
+month_list = unique(df[!, MONTH])
+n_genres = length(genre_names)
+n_months = length(month_list)
 raw_values = zeros(Float64, n_months, n_genres)
-for g in 1:n_genres
-    for t in 1:n_months
-        seasonal = wave_amp[g] * sin(2π * t / 12 + wave_phase[g])
-        noise = randn() * base_level[g] * 0.05
-        raw_values[t, g] = max(0.0, base_level[g] + trend[g] * t + seasonal + noise)
+for (g, name) in enumerate(genre_names)
+    rows = df[coalesce.(df[!, GENRE] .== name, false), :]
+    for (m, v) in zip(rows[!, MONTH], rows[!, HOURS])
+        raw_values[findfirst(==(m), month_list), g] = coalesce(v, 0.0)
     end
 end
 
@@ -80,7 +104,6 @@ for g in 1:n_genres
     layer_upper[:, g] = baseline .+ cum[:, g]
 end
 
-# Plot
 fig = Figure(
     size            = (1600, 900),
     fontsize        = 14,
@@ -90,13 +113,13 @@ fig = Figure(
 ax = Axis(
     fig[1, 1];
     title              = "streamgraph-basic · julia · makie · anyplot.ai",
-    titlesize          = 30,
+    titlesize          = 36,
     titlecolor         = INK,
     titlefont          = :bold,
-    xlabel             = "Month",
+    xlabel             = MONTH,
     xlabelsize         = 16,
     xlabelcolor        = INK,
-    ylabel             = "Streaming Hours (millions)",
+    ylabel             = HOURS,
     ylabelsize         = 16,
     ylabelcolor        = INK,
     xticklabelsize     = 12,
@@ -125,21 +148,14 @@ for g in 1:(n_genres - 1)
     lines!(ax, x_smooth, layer_upper[:, g]; color = PAGE_BG, linewidth = 1.5)
 end
 
-month_names = ["Jan", "Feb", "Mar", "Apr", "May", "Jun",
-               "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"]
-xtick_positions = [1, 7, 13, 19, 24]
-xtick_labels = String[]
-for m in xtick_positions
-    month_idx = mod1(m, 12)
-    year = 2024 + div(m - 1, 12)
-    push!(xtick_labels, "$(month_names[month_idx]) $(year)")
-end
+xtick_positions = unique(vcat(1:6:n_months, n_months))
+xtick_labels = [Dates.format(month_list[i], "u yyyy") for i in xtick_positions]
 ax.xticks = (xtick_positions, xtick_labels)
-xlims!(ax, 1 - 0.8, n_months + 0.8)
+xlims!(ax, 0.2, n_months + 0.8)
 
 Legend(fig[1, 2],
     [PolyElement(color = IMPRINT_PALETTE[g]) for g in 1:n_genres],
-    genres;
+    genre_names;
     framevisible = false,
     labelcolor   = INK_SOFT,
     labelsize    = 13,
