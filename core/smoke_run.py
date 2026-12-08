@@ -288,7 +288,7 @@ def _session_entries(session: int, proc: Path = _PROC) -> list[Path]:
     return entries
 
 
-def _kill_group(pid: int) -> None:
+def kill_group(pid: int) -> None:
     """Kill the execution's process group, then any process of its session that left the group."""
     try:
         os.killpg(pid, signal.SIGKILL)
@@ -355,12 +355,12 @@ def execute(
                     if memory_limit_mb and used > memory_limit_mb:
                         stopped_at = memory_limit_mb
                 if stopped_at is not None or time.monotonic() >= deadline:
-                    _kill_group(process.pid)
+                    kill_group(process.pid)
                     process.wait()
                     returncode = None
                     break
         finally:
-            _kill_group(process.pid)
+            kill_group(process.pid)
     stderr = (cwd / STDERR_FILE).read_text(encoding="utf-8", errors="replace")
     return Execution(returncode, stderr, time.monotonic() - start, peak, stopped_at)
 
