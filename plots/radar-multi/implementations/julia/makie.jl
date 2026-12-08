@@ -5,6 +5,7 @@
 
 using CairoMakie
 using Colors
+using DataFrames
 
 # --- Theme tokens -------------------------------------------------------------
 const THEME    = get(ENV, "ANYPLOT_THEME", "light")
@@ -13,16 +14,21 @@ const INK      = THEME == "light" ? colorant"#1A1A17" : colorant"#F0EFE8"
 const INK_SOFT = THEME == "light" ? colorant"#4A4A44" : colorant"#B8B7B0"
 const INK_MUTED = THEME == "light" ? colorant"#6B6A63" : colorant"#A8A79F"
 
-# Imprint categorical palette — 8 hues, theme-independent, hybrid-v3 sort
+# Imprint palette — 8 hues, theme-independent
 const IMPRINT_PALETTE = [
     colorant"#009E73", colorant"#C475FD", colorant"#4467A3", colorant"#BD8233",
     colorant"#AE3030", colorant"#2ABCCD", colorant"#954477", colorant"#99B314",
 ]
 
-# --- Data: skill assessment across three roles ---------------------------------
-categories = ["Communication", "Technical Skill", "Leadership",
-              "Creativity", "Problem Solving", "Time Management"]
-series_names = ["Senior Engineer", "Team Lead", "New Hire"]
+# Columns: set these to your table's column names
+const SKILL = "Skill"          # role: category
+const ROLE = "Role"            # role: series
+const SCORE = "Score (0-100)"  # role: value
+
+# Data: replace this block with your own table, for example df = CSV.read("skills.csv", DataFrame)
+skills = ["Communication", "Technical Skill", "Leadership",
+          "Creativity", "Problem Solving", "Time Management"]
+roles = ["Senior Engineer", "Team Lead", "New Hire"]
 scores = [
     82.0 90.0 60.0   # Communication
     95.0 78.0 55.0   # Technical Skill
@@ -31,14 +37,22 @@ scores = [
     88.0 80.0 62.0   # Problem Solving
     75.0 85.0 58.0   # Time Management
 ]
+df = DataFrame(
+    SKILL => repeat(skills; outer = length(roles)),
+    ROLE => repeat(roles; inner = length(skills)),
+    SCORE => vec(scores),
+)
 
+# Plot: reads only df and the constants above
+categories = unique(df[!, SKILL])
+series_names = unique(df[!, ROLE])
 n_axes = length(categories)
 angles = [pi / 2 - 2pi * (i - 1) / n_axes for i in 1:n_axes]
-max_value = 100.0
-ring_values = 20:20:100
+max_value = ceil(maximum(skipmissing(df[!, SCORE])) / 20) * 20
+ring_values = range(max_value / 5, max_value; length = 5)
+extent = max_value * 1.4
 
-# --- Plot -----------------------------------------------------------------------
-fig = Figure(resolution = (1200, 1200), fontsize = 14, backgroundcolor = PAGE_BG)
+fig = Figure(size = (1200, 1200), fontsize = 14, backgroundcolor = PAGE_BG)
 
 ax = Axis(
     fig[1, 1];
@@ -50,7 +64,7 @@ ax = Axis(
 )
 hidedecorations!(ax)
 hidespines!(ax)
-limits!(ax, -140, 140, -140, 140)
+limits!(ax, -extent, extent, -extent, extent)
 
 # Concentric reference rings for value gridlines
 for ring in ring_values
@@ -67,29 +81,20 @@ for a in angles
            color = (INK_SOFT, 0.5), linewidth = 1.0)
 end
 
-# Radial value labels placed in the empty sector between the first two axes
-label_angle = (angles[1] + angles[2]) / 2
-for ring in ring_values[1:(end - 1)]
-    text!(ax, ring * cos(label_angle), ring * sin(label_angle);
-          text = string(Int(ring)), color = INK_MUTED, fontsize = 14,
-          align = (:center, :center))
-end
-
 # Category labels at the outer edge
 for (i, category) in enumerate(categories)
     a = angles[i]
-    label_x, label_y = 118 * cos(a), 118 * sin(a)
+    label_x, label_y = 1.18 * max_value * cos(a), 1.18 * max_value * sin(a)
     halign = cos(a) > 0.15 ? :left : (cos(a) < -0.15 ? :right : :center)
     valign = sin(a) > 0.15 ? :bottom : (sin(a) < -0.15 ? :top : :center)
     text!(ax, label_x, label_y; text = category, color = INK, fontsize = 17,
           align = (halign, valign))
 end
 
-# Series polygons — filled with transparency, outlined, and vertex-marked.
-# scatterlines! draws the stroke+marker vertices and connecting outline in a
-# single Makie recipe call (matplotlib needs two separate calls for this).
+# Series polygons — translucent fill, outline and vertex markers
 for (s, series) in enumerate(series_names)
-    values = scores[:, s]
+    rows = df[df[!, ROLE] .== series, :]
+    values = [coalesce(only(rows[rows[!, SKILL] .== c, SCORE]), 0.0) for c in categories]
     vertex_x = [values[i] * cos(angles[i]) for i in 1:n_axes]
     vertex_y = [values[i] * sin(angles[i]) for i in 1:n_axes]
     color = IMPRINT_PALETTE[s]
@@ -99,6 +104,15 @@ for (s, series) in enumerate(series_names)
     scatterlines!(ax, closed_x, closed_y; color = color, linewidth = 3,
                   markersize = 10, strokewidth = 1.5, strokecolor = PAGE_BG,
                   label = series)
+end
+
+# Radial value labels in the empty sector between the first two axes, drawn
+# after the series so the fills never tint them
+label_angle = (angles[1] + angles[2]) / 2
+for ring in ring_values[1:(end - 1)]
+    text!(ax, ring * cos(label_angle), ring * sin(label_angle);
+          text = string(round(Int, ring)), color = INK_MUTED, fontsize = 14,
+          align = (:center, :center))
 end
 
 axislegend(ax; position = :rb, framevisible = false, labelcolor = INK,
