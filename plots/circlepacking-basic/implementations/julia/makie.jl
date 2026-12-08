@@ -284,12 +284,34 @@ cat_positions = [
 text!(ax, cat_positions; text = [n.label for n in cat_nodes],
     align = (:center, :center), fontsize = 22, color = INK, font = :bold)
 
-sub_nodes = filter(
-    n -> n.depth == 2 && n.r >= 0.18 * category_r[n.category_idx], all_nodes,
-)
-sub_positions = [Point2f(n.abs_x, n.abs_y) for n in sub_nodes]
-text!(ax, sub_positions; text = [n.label for n in sub_nodes],
-    align = (:center, :center), fontsize = 15, color = INK)
+# Leaves that clear a size threshold carry their own name at their center; a
+# subcategory whose leaves are named sits just above its circle instead, so
+# the two labels never stack. A page-colored halo keeps every label readable
+# on its fill and clear of the outlines.
+leaf_nodes = filter(n -> n.depth == 3 && n.r >= 0.055 * root.r, all_nodes)
+leaf_label_xy = Set((n.abs_x, n.abs_y) for n in leaf_nodes)
+function has_named_leaf(sub)
+    any(c -> (c.abs_x, c.abs_y) in leaf_label_xy, sub.children)
+end
+sub_all = filter(n -> n.depth == 2 && n.r >= 0.18 * category_r[n.category_idx], all_nodes)
+sub_inside = filter(n -> !has_named_leaf(n), sub_all)
+sub_above = filter(has_named_leaf, sub_all)
+
+# Each label is drawn twice: first a stroke-only halo in the page color (a
+# stroke on a single call is painted over the glyphs), then the plain ink text.
+for (halo_color, halo_width, text_color) in
+    ((PAGE_BG, 4, PAGE_BG), (INK, 0, INK))
+    text!(ax, [Point2f(n.abs_x, n.abs_y) for n in leaf_nodes]; text = [n.label for n in leaf_nodes],
+        align = (:center, :center), fontsize = 13, color = text_color,
+        strokecolor = halo_color, strokewidth = halo_width)
+    text!(ax, [Point2f(n.abs_x, n.abs_y) for n in sub_inside]; text = [n.label for n in sub_inside],
+        align = (:center, :center), fontsize = 15, color = text_color,
+        strokecolor = halo_color, strokewidth = halo_width)
+    text!(ax, [Point2f(n.abs_x, n.abs_y + n.r + 0.025 * root.r) for n in sub_above];
+        text = [n.label for n in sub_above],
+        align = (:center, :bottom), fontsize = 15, color = text_color,
+        strokecolor = halo_color, strokewidth = halo_width)
+end
 
 # --- Save --------------------------------------------------------------------
 save("plot-$(THEME).png", fig; px_per_unit = 2)
