@@ -1,14 +1,13 @@
 # anyplot.ai
 # spc-xbar-r: Statistical Process Control Chart (X-bar/R)
-# Library: makie 0.22.10 | Julia 1.11.9
-# Quality: 88/100 | Created: 2026-06-20
+# Library: makie 0.24.16 | Julia 1.13.4
+# Quality: 83/100 | Updated: 2026-12-08
 
 using CairoMakie
 using Colors
+using DataFrames
 using Random
 using Statistics
-
-Random.seed!(42)
 
 # Theme tokens
 const THEME       = get(ENV, "ANYPLOT_THEME", "light")
@@ -29,47 +28,71 @@ const IMPRINT_PALETTE = [
 ]
 const ANYPLOT_AMBER = colorant"#DDCC77"  # warning / caution semantic anchor
 
-# SPC control chart constants for subgroup size n = 5
-const n_sub = 5
-const A2    = 0.577    # X-bar ±3σ factor
-const D4    = 2.115    # R-chart UCL factor
-const d2    = 2.326    # unbiasing constant (R-bar → σ estimate)
+# Constants: SPC control chart factors for subgroup size n = 5
+const A2 = 0.577    # X-bar ±3σ factor
+const D4 = 2.115    # R-chart UCL factor
+const d2 = 2.326    # unbiasing constant (R-bar → σ estimate)
 
-# Data: shaft diameter measurements (mm) — CNC machining, 30 subgroups × 5 parts
-const n_samples = 30
-measurements = 25.00 .+ 0.04 .* randn(n_samples, n_sub)
+# Columns: set these to your table's column names
+const SAMPLE_ID       = "Sample Number"            # role: sample_id
+const SAMPLE_MEAN     = "Sample Mean (mm)"         # role: sample_mean
+const SAMPLE_RANGE    = "Sample Range (mm)"        # role: sample_range
+const UCL             = "X-bar UCL (mm)"           # role: ucl
+const LCL             = "X-bar LCL (mm)"           # role: lcl
+const CENTER_LINE     = "X-bar center line (mm)"   # role: center_line
+const UPPER_WARNING   = "X-bar upper warning (mm)" # role: upper_warning
+const LOWER_WARNING   = "X-bar lower warning (mm)" # role: lower_warning
+const R_UCL           = "R UCL (mm)"               # role: extra
+const R_CENTER_LINE   = "R center line (mm)"       # role: extra
+const R_UPPER_WARNING = "R upper warning (mm)"     # role: extra
+
+# Data: replace this block with your own table, for example df = CSV.read("spc.csv", DataFrame)
+# Shaft diameter measurements (mm) — CNC machining, 30 subgroups × 5 parts
+Random.seed!(42)
+measurements = 25.00 .+ 0.04 .* randn(30, 5)
 
 # Inject known out-of-control signals at fixed positions
 measurements[8, :]  = [25.22, 25.24, 25.21, 25.23, 25.25]    # X-bar above UCL
 measurements[19, :] = [24.74, 24.76, 24.73, 24.78, 24.75]    # X-bar below LCL
 measurements[25, :] = [24.92, 25.28, 24.90, 25.24, 24.94]    # Wide range → R above UCL
 
-# Subgroup statistics
-sample_means  = [mean(measurements[i, :]) for i in 1:n_samples]
-sample_ranges = [maximum(measurements[i, :]) - minimum(measurements[i, :]) for i in 1:n_samples]
+sample_means  = vec(mean(measurements; dims = 2))
+sample_ranges = vec(maximum(measurements; dims = 2) .- minimum(measurements; dims = 2))
+x_bar_bar     = mean(sample_means)
+r_bar         = mean(sample_ranges)
+sigma_xbar    = r_bar / (d2 * sqrt(size(measurements, 2)))
 
-x_bar_bar = mean(sample_means)
-r_bar     = mean(sample_ranges)
+df = DataFrame(
+    SAMPLE_ID       => 1:size(measurements, 1),
+    SAMPLE_MEAN     => sample_means,
+    SAMPLE_RANGE    => sample_ranges,
+    UCL             => fill(x_bar_bar + A2 * r_bar, length(sample_means)),
+    LCL             => fill(x_bar_bar - A2 * r_bar, length(sample_means)),
+    CENTER_LINE     => fill(x_bar_bar, length(sample_means)),
+    UPPER_WARNING   => fill(x_bar_bar + 2 * sigma_xbar, length(sample_means)),
+    LOWER_WARNING   => fill(x_bar_bar - 2 * sigma_xbar, length(sample_means)),
+    R_UCL           => fill(D4 * r_bar, length(sample_means)),
+    R_CENTER_LINE   => fill(r_bar, length(sample_means)),
+    R_UPPER_WARNING => fill(r_bar + (2 / 3) * (D4 * r_bar - r_bar), length(sample_means)),
+)
 
-# X-bar control limits (±3σ) and warning limits (±2σ)
-ucl_xbar   = x_bar_bar + A2 * r_bar
-lcl_xbar   = x_bar_bar - A2 * r_bar
-sigma_xbar = r_bar / (d2 * sqrt(n_sub))
-uwl_xbar   = x_bar_bar + 2.0 * sigma_xbar
-lwl_xbar   = x_bar_bar - 2.0 * sigma_xbar
+# Plot: reads only df and the constants above
+xs            = Float64.(df[!, SAMPLE_ID])
+means         = coalesce.(df[!, SAMPLE_MEAN], NaN)
+ranges        = coalesce.(df[!, SAMPLE_RANGE], NaN)
+x_first, x_last = extrema(xs)
+x_right       = x_last + 0.7    # x-position for right-edge limit labels
 
-# R chart control limits (LCL=0 when D3=0 for n<7; only show UCL and warning)
-ucl_r = D4 * r_bar
-uwl_r = r_bar + (2.0 / 3.0) * (ucl_r - r_bar)
+# Limits are constant per column; read each once
+ucl_xbar, lcl_xbar, cl_xbar = df[1, UCL], df[1, LCL], df[1, CENTER_LINE]
+uwl_xbar, lwl_xbar          = df[1, UPPER_WARNING], df[1, LOWER_WARNING]
+ucl_r, cl_r, uwl_r          = df[1, R_UCL], df[1, R_CENTER_LINE], df[1, R_UPPER_WARNING]
 
 # Out-of-control point indices
-ooc_xbar     = findall(m -> m > ucl_xbar || m < lcl_xbar, sample_means)
-in_ctrl_xbar = findall(m -> lcl_xbar <= m <= ucl_xbar, sample_means)
-ooc_r        = findall(r -> r > ucl_r, sample_ranges)
-in_ctrl_r    = findall(r -> r <= ucl_r, sample_ranges)
-
-xs      = collect(1:n_samples)
-x_right = Float64(n_samples) + 0.7    # x-position for right-edge limit labels
+ooc_xbar     = findall(m -> m > ucl_xbar || m < lcl_xbar, means)
+in_ctrl_xbar = setdiff(eachindex(means), ooc_xbar)
+ooc_r        = findall(r -> r > ucl_r, ranges)
+in_ctrl_r    = setdiff(eachindex(ranges), ooc_r)
 
 # Title (length scaling: only shrink if > 67 chars)
 title_str = "Shaft Diameter QC · spc-xbar-r · julia · makie · anyplot.ai"
@@ -86,7 +109,7 @@ fig = Figure(
     backgroundcolor = PAGE_BG,
 )
 
-Label(fig[0, 1],
+Label(fig[1, 1],
     title_str;
     fontsize  = title_fs,
     color     = INK,
@@ -96,9 +119,9 @@ Label(fig[0, 1],
 )
 
 # X-bar Axis (top panel — x tick labels hidden; shared via linkxaxes!)
-ax_xbar = Axis(fig[1, 1];
+ax_xbar = Axis(fig[2, 1];
     backgroundcolor    = PAGE_BG,
-    ylabel             = "Sample Mean (mm)",
+    ylabel             = SAMPLE_MEAN,
     ylabelcolor        = INK,
     ylabelsize         = 14,
     xticklabelsvisible = false,
@@ -113,16 +136,16 @@ ax_xbar = Axis(fig[1, 1];
     ygridcolor         = grid_c,
     xminorgridvisible  = false,
     yminorgridvisible  = false,
-    xticks             = collect(5:5:n_samples),
+    xticks             = collect(5:5:Int(x_last)),
 )
 
 # R Axis (bottom panel — carries x-axis labels)
-ax_r = Axis(fig[2, 1];
+ax_r = Axis(fig[3, 1];
     backgroundcolor   = PAGE_BG,
-    xlabel            = "Sample Number",
+    xlabel            = SAMPLE_ID,
     xlabelcolor       = INK,
     xlabelsize        = 14,
-    ylabel            = "Sample Range (mm)",
+    ylabel            = SAMPLE_RANGE,
     ylabelcolor       = INK,
     ylabelsize        = 14,
     xticklabelcolor   = INK_SOFT,
@@ -137,69 +160,75 @@ ax_r = Axis(fig[2, 1];
     ygridcolor        = grid_c,
     xminorgridvisible = false,
     yminorgridvisible = false,
-    xticks            = collect(5:5:n_samples),
+    xticks            = collect(5:5:Int(x_last)),
 )
 
 linkxaxes!(ax_xbar, ax_r)
-xlims!(ax_xbar, 0.5, n_samples + 4.0)
-xlims!(ax_r, 0.5, n_samples + 4.0)
+xlims!(ax_xbar, x_first - 0.5, x_last + 4.0)
+xlims!(ax_r, x_first - 0.5, x_last + 4.0)
 
 # --- X-bar chart ---
 # Warning limits (±2σ) — amber dashed
-lines!(ax_xbar, [1.0, Float64(n_samples)], [uwl_xbar, uwl_xbar];
+lines!(ax_xbar, [x_first, x_last], [uwl_xbar, uwl_xbar];
     color=ANYPLOT_AMBER, linewidth=1.4, linestyle=:dash)
-lines!(ax_xbar, [1.0, Float64(n_samples)], [lwl_xbar, lwl_xbar];
+lines!(ax_xbar, [x_first, x_last], [lwl_xbar, lwl_xbar];
     color=ANYPLOT_AMBER, linewidth=1.4, linestyle=:dash)
 # Control limits (±3σ) — red dashed
-lines!(ax_xbar, [1.0, Float64(n_samples)], [ucl_xbar, ucl_xbar];
+lines!(ax_xbar, [x_first, x_last], [ucl_xbar, ucl_xbar];
     color=IMPRINT_PALETTE[5], linewidth=2.2, linestyle=:dash)
-lines!(ax_xbar, [1.0, Float64(n_samples)], [lcl_xbar, lcl_xbar];
+lines!(ax_xbar, [x_first, x_last], [lcl_xbar, lcl_xbar];
     color=IMPRINT_PALETTE[5], linewidth=2.2, linestyle=:dash)
 # Center line (X̄-bar) — solid ink
-lines!(ax_xbar, [1.0, Float64(n_samples)], [x_bar_bar, x_bar_bar];
+lines!(ax_xbar, [x_first, x_last], [cl_xbar, cl_xbar];
     color=INK, linewidth=1.8)
 # Data line and markers
-lines!(ax_xbar, xs, sample_means; color=IMPRINT_PALETTE[1], linewidth=2.2)
-scatter!(ax_xbar, in_ctrl_xbar, sample_means[in_ctrl_xbar];
+lines!(ax_xbar, xs, means; color=IMPRINT_PALETTE[1], linewidth=2.2)
+scatter!(ax_xbar, in_ctrl_xbar, means[in_ctrl_xbar];
     color=IMPRINT_PALETTE[1], markersize=10, strokewidth=0)
 if !isempty(ooc_xbar)
-    scatter!(ax_xbar, ooc_xbar, sample_means[ooc_xbar];
+    scatter!(ax_xbar, ooc_xbar, means[ooc_xbar];
         color=IMPRINT_PALETTE[5], markersize=14, marker=:diamond,
         strokewidth=1, strokecolor=PAGE_BG)
 end
 # Right-edge limit labels
 text!(ax_xbar, x_right, ucl_xbar;
     text="UCL", fontsize=11, color=IMPRINT_PALETTE[5], align=(:left, :center))
-text!(ax_xbar, x_right, x_bar_bar;
+text!(ax_xbar, x_right, cl_xbar;
     text="X̄", fontsize=11, color=INK, align=(:left, :center))
 text!(ax_xbar, x_right, lcl_xbar;
     text="LCL", fontsize=11, color=IMPRINT_PALETTE[5], align=(:left, :center))
+text!(ax_xbar, x_right, uwl_xbar;
+    text="UWL", fontsize=11, color=INK_SOFT, align=(:left, :center))
+text!(ax_xbar, x_right, lwl_xbar;
+    text="LWL", fontsize=11, color=INK_SOFT, align=(:left, :center))
 
 # --- R chart ---
 # Warning limit — amber dashed
-lines!(ax_r, [1.0, Float64(n_samples)], [uwl_r, uwl_r];
+lines!(ax_r, [x_first, x_last], [uwl_r, uwl_r];
     color=ANYPLOT_AMBER, linewidth=1.4, linestyle=:dash)
 # UCL — red dashed
-lines!(ax_r, [1.0, Float64(n_samples)], [ucl_r, ucl_r];
+lines!(ax_r, [x_first, x_last], [ucl_r, ucl_r];
     color=IMPRINT_PALETTE[5], linewidth=2.2, linestyle=:dash)
 # Center line (R̄) — solid ink
-lines!(ax_r, [1.0, Float64(n_samples)], [r_bar, r_bar];
+lines!(ax_r, [x_first, x_last], [cl_r, cl_r];
     color=INK, linewidth=1.8)
 # Data line and markers
-lines!(ax_r, xs, sample_ranges; color=IMPRINT_PALETTE[1], linewidth=2.2)
-scatter!(ax_r, in_ctrl_r, sample_ranges[in_ctrl_r];
+lines!(ax_r, xs, ranges; color=IMPRINT_PALETTE[1], linewidth=2.2)
+scatter!(ax_r, in_ctrl_r, ranges[in_ctrl_r];
     color=IMPRINT_PALETTE[1], markersize=10, strokewidth=0)
 if !isempty(ooc_r)
-    scatter!(ax_r, ooc_r, sample_ranges[ooc_r];
+    scatter!(ax_r, ooc_r, ranges[ooc_r];
         color=IMPRINT_PALETTE[5], markersize=14, marker=:diamond,
         strokewidth=1, strokecolor=PAGE_BG)
 end
 # Right-edge limit labels
 text!(ax_r, x_right, ucl_r;
     text="UCL", fontsize=11, color=IMPRINT_PALETTE[5], align=(:left, :center))
-text!(ax_r, x_right, r_bar;
+text!(ax_r, x_right, uwl_r;
+    text="UWL", fontsize=11, color=INK_SOFT, align=(:left, :center))
+text!(ax_r, x_right, cl_r;
     text="R̄", fontsize=11, color=INK, align=(:left, :center))
 
-rowgap!(fig.layout, 1, 16)
+rowgap!(fig.layout, 2, 16)
 
 save("plot-$(THEME).png", fig; px_per_unit=2)
