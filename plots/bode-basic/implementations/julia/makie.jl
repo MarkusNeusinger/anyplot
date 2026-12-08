@@ -5,6 +5,7 @@
 
 using CairoMakie
 using Colors
+using DataFrames
 
 # Theme tokens
 const THEME    = get(ENV, "ANYPLOT_THEME", "light")
@@ -12,7 +13,8 @@ const PAGE_BG  = THEME == "light" ? colorant"#FAF8F1" : colorant"#1A1A17"
 const INK      = THEME == "light" ? colorant"#1A1A17" : colorant"#F0EFE8"
 const INK_SOFT = THEME == "light" ? colorant"#4A4A44" : colorant"#B8B7B0"
 
-const IMPRINT = [
+# Imprint palette
+const IMPRINT_PALETTE = [
     colorant"#009E73",  # 1 — brand green (first series)
     colorant"#C475FD",  # 2 — lavender
     colorant"#4467A3",  # 3 — blue
@@ -23,31 +25,46 @@ const IMPRINT = [
     colorant"#99B314",  # 8 — lime
 ]
 
-# Data — open-loop transfer function: H(s) = K / (s(τ₁s+1)(τ₂s+1))
-# Type-1 third-order system; phase crosses -180° at ω_pc = 1/√(τ₁τ₂)
-const K_gain = 10.0
-const τ₁     = 0.1    # primary lag, s
-const τ₂     = 0.01   # secondary lag, s
+# Columns: set these to your table's column names
+const FREQUENCY = "Frequency (Hz)"  # role: frequency_hz
+const MAGNITUDE = "Magnitude (dB)"  # role: magnitude_db
+const PHASE     = "Phase (°)"       # role: phase_deg
 
-freq_hz = 10.0 .^ range(-2.0, 4.0; length = 600)  # 0.01–10000 Hz per spec
-ω = 2π .* freq_hz                                   # rad/s for transfer function
+# Data: replace this block with your own table, for example df = CSV.read("bode.csv", DataFrame)
+# Open-loop transfer function H(s) = K / (s(τ₁s+1)(τ₂s+1)), a type-1 third-order system
+K_gain = 10.0
+τ₁     = 0.1    # primary lag, s
+τ₂     = 0.01   # secondary lag, s
 
-magnitude_db = 20.0 .* log10.(
-    K_gain ./ (ω .* sqrt.(1.0 .+ (τ₁ .* ω).^2) .* sqrt.(1.0 .+ (τ₂ .* ω).^2))
+freq_hz = 10.0 .^ range(-2.0, 4.0; length = 600)
+ω = 2π .* freq_hz  # rad/s
+df = DataFrame(
+    FREQUENCY => freq_hz,
+    MAGNITUDE => 20.0 .* log10.(K_gain ./ (ω .* sqrt.(1.0 .+ (τ₁ .* ω) .^ 2) .* sqrt.(1.0 .+ (τ₂ .* ω) .^ 2))),
+    PHASE     => -90.0 .- rad2deg.(atan.(τ₁ .* ω)) .- rad2deg.(atan.(τ₂ .* ω)),
 )
-phase_deg = -90.0 .- rad2deg.(atan.(τ₁ .* ω)) .- rad2deg.(atan.(τ₂ .* ω))
+
+# Plot: reads only df and the constants above
+freq      = df[!, FREQUENCY]
+magnitude = coalesce.(df[!, MAGNITUDE], NaN)
+phase     = coalesce.(df[!, PHASE], NaN)
 
 # Stability margins
-pc_idx     = findfirst(phase_deg .<= -180.0)
-gc_idx     = findfirst(magnitude_db .<= 0.0)
-gm_db      = isnothing(pc_idx) ? Inf : -magnitude_db[pc_idx]
-pm_deg_val = isnothing(gc_idx) ? Inf : 180.0 + phase_deg[gc_idx]
+pc_idx     = findfirst(phase .<= -180.0)
+gc_idx     = findfirst(magnitude .<= 0.0)
+gm_db      = isnothing(pc_idx) ? Inf : -magnitude[pc_idx]
+pm_deg_val = isnothing(gc_idx) ? Inf : 180.0 + phase[gc_idx]
 
-# Figure
 fig = Figure(
     size            = (1600, 900),
     fontsize        = 14,
     backgroundcolor = PAGE_BG,
+)
+
+Label(fig[1, 1], "bode-basic · julia · makie · anyplot.ai";
+    fontsize  = 20,
+    color     = INK,
+    tellwidth = false,
 )
 
 axis_style = (
@@ -76,55 +93,46 @@ axis_style = (
     xminorgridcolor    = RGBAf(INK.r, INK.g, INK.b, 0.07f0),
 )
 
-ax_mag = Axis(fig[1, 1]; axis_style...,
-    ylabel             = "Magnitude (dB)",
+ax_mag = Axis(fig[2, 1]; axis_style...,
+    ylabel             = MAGNITUDE,
     xticklabelsvisible = false,
 )
 
-ax_phase = Axis(fig[2, 1]; axis_style...,
-    xlabel = "Frequency (Hz)",
-    ylabel = "Phase (°)",
+ax_phase = Axis(fig[3, 1]; axis_style...,
+    xlabel = FREQUENCY,
+    ylabel = PHASE,
 )
 
 linkxaxes!(ax_mag, ax_phase)
 
-# Magnitude plot
-lines!(ax_mag, freq_hz, magnitude_db; color = IMPRINT[1], linewidth = 2.5)
+# Magnitude panel
+lines!(ax_mag, freq, magnitude; color = IMPRINT_PALETTE[1], linewidth = 2.5)
 hlines!(ax_mag, [0.0]; color = INK_SOFT, linewidth = 1.2, linestyle = :dash)
 
-# Phase plot
-lines!(ax_phase, freq_hz, phase_deg; color = IMPRINT[1], linewidth = 2.5)
+# Phase panel
+lines!(ax_phase, freq, phase; color = IMPRINT_PALETTE[1], linewidth = 2.5)
 hlines!(ax_phase, [-180.0]; color = INK_SOFT, linewidth = 1.2, linestyle = :dash)
 
 # Gain margin — phase crossover frequency (blue)
 if !isnothing(pc_idx)
-    vlines!(ax_mag,   [freq_hz[pc_idx]]; color = IMPRINT[3], linewidth = 1.5, linestyle = :dot)
-    vlines!(ax_phase, [freq_hz[pc_idx]]; color = IMPRINT[3], linewidth = 1.5, linestyle = :dot)
-    text!(ax_mag, freq_hz[pc_idx] * 2.0, magnitude_db[pc_idx] / 2.0;
+    vlines!(ax_mag,   [freq[pc_idx]]; color = IMPRINT_PALETTE[3], linewidth = 1.5, linestyle = :dot)
+    vlines!(ax_phase, [freq[pc_idx]]; color = IMPRINT_PALETTE[3], linewidth = 1.5, linestyle = :dot)
+    text!(ax_mag, freq[pc_idx] * 2.0, -magnitude[pc_idx] / 2.0;
         text     = "GM ≈ $(round(gm_db; digits = 1)) dB",
-        color    = IMPRINT[3],
-        fontsize = 13,
+        color    = IMPRINT_PALETTE[3],
+        fontsize = 16,
     )
 end
 
 # Phase margin — gain crossover frequency (matte red)
 if !isnothing(gc_idx)
-    vlines!(ax_mag,   [freq_hz[gc_idx]]; color = IMPRINT[5], linewidth = 1.5, linestyle = :dot)
-    vlines!(ax_phase, [freq_hz[gc_idx]]; color = IMPRINT[5], linewidth = 1.5, linestyle = :dot)
-    text!(ax_phase, freq_hz[gc_idx] * 2.0, phase_deg[gc_idx] + 20.0;
+    vlines!(ax_mag,   [freq[gc_idx]]; color = IMPRINT_PALETTE[5], linewidth = 1.5, linestyle = :dot)
+    vlines!(ax_phase, [freq[gc_idx]]; color = IMPRINT_PALETTE[5], linewidth = 1.5, linestyle = :dot)
+    text!(ax_phase, freq[gc_idx] * 2.0, phase[gc_idx] + 20.0;
         text     = "PM ≈ $(round(pm_deg_val; digits = 1))°",
-        color    = IMPRINT[5],
-        fontsize = 13,
+        color    = IMPRINT_PALETTE[5],
+        fontsize = 16,
     )
 end
-
-# Figure-level title
-Label(fig[0, 1], "bode-basic · julia · makie · anyplot.ai";
-    fontsize  = 20,
-    color     = INK,
-    tellwidth = false,
-)
-
-rowgap!(fig.layout, 1, 10)
 
 save(joinpath(@__DIR__, "plot-$(THEME).png"), fig; px_per_unit = 2)
