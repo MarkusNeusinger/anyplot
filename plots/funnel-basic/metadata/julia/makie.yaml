@@ -2,136 +2,126 @@ library: makie
 language: julia
 specification_id: funnel-basic
 created: '2026-09-05T02:36:02Z'
-updated: '2026-09-05T02:53:10Z'
+updated: '2026-12-08T22:52:46Z'
 generated_by: claude-sonnet
-workflow_run: 33939227877
+workflow_run: 48179515177
 issue: 789
-language_version: 1.11.9
-library_version: 0.21.9
+language_version: 1.13.4
+library_version: 0.24.16
 preview_url_light: https://storage.googleapis.com/anyplot-images/plots/funnel-basic/julia/makie/plot-light.png
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/funnel-basic/julia/makie/plot-dark.png
 preview_html_light: null
 preview_html_dark: null
-quality_score: 87
+quality_score: 83
 review:
   strengths:
-  - Clean, correctly ordered trapezoidal funnel with the Imprint palette in canonical
-    order (brand green first)
-  - Value and percentage labels next to every stage satisfy the spec's labeling requirement
-    clearly and legibly
-  - 'Theme-adaptive chrome is correctly threaded through: both renders share identical
-    data colors and only chrome (background, text, stroke separators) flips'
-  - Custom poly!-based funnel construction (with hidedecorations!/hidespines!) is
-    idiomatic, minimal Makie code and demonstrates real library mastery beyond default
-    chart primitives
-  - Correct canvas size (2400x2400), correct save pattern, clean imports, no fake
-    interactivity
+  - 'Clean single funnel of shared-edge trapezoids built with poly!, Imprint palette
+    in canonical order starting with #009E73'
+  - Two-tier direct labels (bold stage name, soft value · percentage) readable in
+    both themes
+  - Theme tokens threaded through title, labels and separator strokes; data colors
+    identical across themes
+  - 'Adaptable structure: column constants, one # Data block binding df, plot code
+    reading only df'
   weaknesses:
-  - Segment width uses sqrt(value/value[1]) instead of a direct linear ratio, but
-    the spec explicitly requires 'the width of each segment should be proportional
-    to its value relative to the first stage'. This visually exaggerates lower-stage
-    widths — e.g. the final stage (4,750 / 48,000 = 9.9% of the first stage) renders
-    at ~32% of the max half-width — softening how dramatic the real drop-off looks.
-    Switch to a linear ratio (values ./ values[1]) for the half-widths, or apply a
-    much gentler compression than sqrt if some tail-visibility easing is still wanted.
-  - Large unused whitespace band across the bottom ~25-30% of the square canvas in
-    both renders — the funnel and its labels occupy roughly the top two-thirds of
-    the frame, leaving the canvas underused. Enlarge max_half_width / stage heights
-    or vertically re-center the layout so the funnel fills the square canvas more
-    fully.
+  - 'VQ-05 (both): the label column ends near 75% of the canvas width, leaving the
+    right ~25% empty while the funnel is pressed against the left edge → shrink the
+    right limit so the funnel and labels span the width (about −3 data units on xlims).
+    Likely cause: xlims!(ax, …, max_half_width + 8.5) reserves far more room than
+    the labels need.'
+  - 'Suggestion: placing each stage''s value inside its segment (where the fill allows)
+    would tie numbers to shapes more directly.'
   image_description: |-
     Light render (plot-light.png):
-      Background: Warm off-white, matches #FAF8F1 — not pure white, not dark.
-      Chrome: Title "funnel-basic · julia · makie · anyplot.ai" bold and dark, clearly readable at top center. Six stage labels (bold dark headings: "Site Visitors", "Product Page Views", "Added to Cart", "Started Checkout", "Entered Payment", "Completed Purchase") sit to the right of each funnel segment, each followed by a softer gray "value · percentage" line (e.g. "48,000 · 100%", "4,750 · 10%"). No axes/gridlines — appropriately hidden for a funnel chart.
-      Data: Six trapezoidal segments narrowing top to bottom, separated by thin off-white stroke lines. Colors follow the Imprint palette in canonical order: green (#009E73, first/largest stage), lavender, blue, ochre, matte red, cyan — all distinct and easy to tell apart.
-      Legibility verdict: PASS — all title, stage-name, and value/percentage text is clearly readable against the light background; no light-on-light issues.
+      Background: warm off-white #FAF8F1, 3200x1800 landscape.
+      Chrome: title 'funnel-basic · julia · makie · anyplot.ai' bold dark at top; six bold dark stage names with soft-gray 'value · percentage' lines in a column right of the funnel; no axes. All readable.
+      Data: six trapezoids narrowing top to bottom with linear widths (last stage ~10% of top), colors #009E73, #C475FD, #4467A3, #BD8233, #AE3030, #2ABCCD, off-white separator strokes. First stage is #009E73.
+      Legibility verdict: PASS
 
     Dark render (plot-dark.png):
-      Background: Warm near-black, matches #1A1A17 — not pure black, not light.
-      Chrome: Same title and stage-label layout, now in light/white text against the dark background. Stroke separators between segments are now dark (matching PAGE_BG), giving thin near-black dividing lines instead of off-white ones — correct theme-adaptive behavior.
-      Data: Same six-color sequence and same segment shapes as the light render — data colors are identical between the two themes; only chrome (background, text, separator strokes) has flipped.
-      Legibility verdict: PASS — title and all stage/value text render in light ink against the dark background with clear contrast; no dark-on-dark failures observed.
-
-    Both renders otherwise match apart from chrome color reversal, confirming correct theme-adaptive implementation. One shared, non-theme issue in both: the funnel + labels occupy roughly the top two-thirds of the square canvas, leaving a noticeable empty band at the bottom in both images.
+      Background: warm near-black #1A1A17.
+      Chrome: title and stage names in light ink, value lines in light soft gray; separators now near-black. No dark-on-dark text.
+      Data: identical six segment colors and shapes to the light render; only chrome flips.
+      Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
-      score: 27
+      score: 29
       max: 30
       items:
       - id: VQ-01
         name: Text Legibility
-        score: 7
+        score: 8
         max: 8
         passed: true
-        comment: Explicit font sizes throughout; all text reads clearly in both themes
+        comment: Explicit sizes (title 28, stage names 26 bold, values 22); all text
+          clearly readable in both themes
       - id: VQ-02
         name: No Overlap
         score: 6
         max: 6
         passed: true
-        comment: No collisions between labels, segments, or annotations
+        comment: No text collisions; label column sits clear of the funnel
       - id: VQ-03
         name: Element Visibility
         score: 6
         max: 6
         passed: true
-        comment: Segments and stroke separators clearly visible and well-sized for
-          6 stages
+        comment: Six solid segments with page-colored separator strokes, clearly visible
+          in both themes
       - id: VQ-04
         name: Color Accessibility
         score: 2
         max: 2
         passed: true
-        comment: Distinct Imprint hues with good contrast, no red-green-only encoding
+        comment: Distinct Imprint hues; stage identity also carried by position and
+          direct labels, no color-only signal
       - id: VQ-05
         name: Layout & Canvas
-        score: 2
+        score: 3
         max: 4
         passed: false
-        comment: Nothing cut off and canvas size correct, but funnel + labels leave
-          a large unused whitespace band across the bottom ~25-30% of the square canvas
-          in both renders
+        comment: Landscape canvas, funnel fills the height, but the right ~25% of
+          the canvas is empty beyond the label column (defect line)
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
         max: 2
         passed: true
-        comment: Title matches required format exactly; stage labels serve as descriptive
-          category labels
+        comment: Mandated title; stage names and value/percentage text serve as the
+          labels (no axes needed for a funnel)
       - id: VQ-07
         name: Palette Compliance
         score: 2
         max: 2
         passed: true
-        comment: 'First series is #009E73, canonical Imprint order, correct theme-adaptive
-          backgrounds'
+        comment: 'First stage #009E73, canonical Imprint order; #FAF8F1 / #1A1A17
+          backgrounds; data colors identical across themes'
     design_excellence:
-      score: 16
+      score: 10
       max: 20
       items:
       - id: DE-01
         name: Aesthetic Sophistication
-        score: 6
+        score: 5
         max: 8
         passed: true
-        comment: Polished color-block funnel with clean right-aligned label column;
-          undercut slightly by the unused bottom whitespace
+        comment: Two-tier label hierarchy (bold ink stage name over a soft-ink value
+          line) chosen beyond the baseline
       - id: DE-02
         name: Visual Refinement
-        score: 5
+        score: 3
         max: 6
         passed: true
-        comment: Spines/decorations removed, subtle stroke separators, generous label
-          whitespace; canvas usage below the funnel is not refined
+        comment: Page-colored separator strokes between segments adapt per theme;
+          decorations removed
       - id: DE-03
         name: Data Storytelling
-        score: 5
+        score: 2
         max: 6
-        passed: true
-        comment: Clear narrowing focal shape with value+percentage pairs guiding the
-          viewer through the conversion story
+        passed: false
+        comment: Data displayed, no hierarchy chosen beyond the Notes
     spec_compliance:
-      score: 13
+      score: 15
       max: 15
       items:
       - id: SC-01
@@ -139,40 +129,38 @@ review:
         score: 5
         max: 5
         passed: true
-        comment: Correct funnel chart with trapezoidal stage segments
+        comment: Correct single basic funnel, no unasked layers
       - id: SC-02
         name: Required Features
-        score: 3
+        score: 4
         max: 4
-        passed: false
-        comment: Ordering, distinct colors, and value/percentage labels present; the
-          'proportional width' requirement from the spec Notes is not met (see SC-03)
+        passed: true
+        comment: 'All Notes and characteristic bullets met: order, distinct colors,
+          value+percentage labels, linear width'
       - id: SC-03
         name: Data Mapping
-        score: 2
+        score: 3
         max: 3
-        passed: false
-        comment: Width uses sqrt(value/value[1]) rather than a linear ratio, distorting
-          the apparent magnitude of stage-to-stage drop-off versus the spec's explicit
-          proportionality requirement
+        passed: true
+        comment: Widths are a linear share of the first stage; taper between boundaries
+          is permitted by C5
       - id: SC-04
         name: Title & Legend
         score: 3
         max: 3
         passed: true
-        comment: Title format exact; inline stage labels function correctly as a legend
-          substitute for a funnel chart
+        comment: Title format exact; direct stage labels replace a legend
     data_quality:
-      score: 14
+      score: 15
       max: 15
       items:
       - id: DQ-01
         name: Feature Coverage
-        score: 5
+        score: 6
         max: 6
         passed: true
-        comment: Covers ordering, taper, distinct colors, and value/percentage labels;
-          proportionality distortion slightly undercuts full feature fidelity
+        comment: Ordering, taper, distinct colors, value and percentage labels all
+          shown
       - id: DQ-02
         name: Realistic Context
         score: 5
@@ -184,7 +172,8 @@ review:
         score: 4
         max: 4
         passed: true
-        comment: Realistic visitor counts and conversion rates for the domain
+        comment: Realistic visitor counts; percentages checked against values (6,100/48,000
+          = 13%, 4,750/48,000 = 10%)
     code_quality:
       score: 10
       max: 10
@@ -194,58 +183,62 @@ review:
         score: 3
         max: 3
         passed: true
-        comment: No functions/classes, flat script
+        comment: 'Column constants, one # Data block binding df, plot reads df; flat
+          top-down script'
       - id: CQ-02
         name: Reproducibility
         score: 2
         max: 2
         passed: true
-        comment: Fully deterministic hardcoded data, no randomness involved
+        comment: Deterministic hardcoded data
       - id: CQ-03
         name: Clean Imports
         score: 2
         max: 2
         passed: true
-        comment: Only CairoMakie and Colors, both used
+        comment: CairoMakie, Colors and DataFrames all used
       - id: CQ-04
         name: Code Elegance
         score: 2
         max: 2
         passed: true
-        comment: Appropriately complex geometry math, well-commented rationale, no
-          fake UI
+        comment: Appropriate complexity, no fake UI
       - id: CQ-05
         name: Output & API
         score: 1
         max: 1
         passed: true
-        comment: Saves plot-$(THEME).png with correct px_per_unit
+        comment: Saves plot-$(THEME).png at px_per_unit=2
     library_mastery:
-      score: 7
+      score: 4
       max: 10
       items:
       - id: LM-01
         name: Idiomatic Usage
-        score: 4
-        max: 5
-        passed: true
-        comment: Idiomatic poly!/text!/hidedecorations!/hidespines! usage
-      - id: LM-02
-        name: Distinctive Features
         score: 3
         max: 5
         passed: true
-        comment: Custom polygon-based funnel construction shows real flexibility beyond
-          built-in chart primitives
+        comment: poly!/text!/hidedecorations!/hidespines! at the default level
+      - id: LM-02
+        name: Distinctive Features
+        score: 1
+        max: 5
+        passed: false
+        comment: Nothing beyond what the library prompt mandates
   verdict: APPROVED
+  model: claude-opus-5-5
+  criteria_version: qc-933b623afc.aqr-60cf7fd770.sg-461c4c05fa.lib-f40e3d5f80
+  rendered_at: '2026-12-08T22:49:17Z'
 impl_tags:
-  dependencies: []
+  dependencies:
+  - dataframes
   techniques:
-  - annotations
   - patches
+  - annotations
   patterns:
   - iteration-over-groups
   dataprep:
   - normalization
   styling:
+  - minimal-chrome
   - edge-highlighting

@@ -108,7 +108,7 @@ ax = Axis(
     ylabelsize         = 14,
     xlabelcolor        = INK,
     ylabelcolor        = INK,
-    xticklabelsize     = 10,
+    xticklabelsize     = 12,
     yticklabelsize     = 12,
     xticklabelcolor    = INK_SOFT,
     yticklabelcolor    = INK_SOFT,
@@ -157,7 +157,7 @@ hlines!(
 
 axislegend(
     ax; position = :lt, backgroundcolor = ELEVATED_BG, framevisible = false,
-    labelcolor = INK, labelsize = 11, patchsize = (18, 4),
+    labelcolor = INK, labelsize = 12, patchsize = (18, 4),
 )
 
 # Save
