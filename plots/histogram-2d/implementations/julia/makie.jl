@@ -1,7 +1,7 @@
 # anyplot.ai
 # histogram-2d: 2D Histogram Heatmap
 # Library: makie 0.24.16 | Julia 1.13.4
-# Quality: 86/100 | Updated: 2026-12-08
+# Quality: 88/100 | Updated: 2026-12-08
 
 using CairoMakie
 using Colors
@@ -122,6 +122,7 @@ Colorbar(
     fig[3, 3],
     hm;
     label = "Count (log scale)",
+    ticks = ([1, 3, 10, 30, 100], ["1", "3", "10", "30", "100"]),
     labelcolor = INK,
     ticklabelcolor = INK_SOFT,
     tickcolor = INK_SOFT,
