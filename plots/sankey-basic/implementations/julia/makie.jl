@@ -21,7 +21,7 @@ const IMPRINT_PALETTE = [
 # Columns: set these to your table's column names
 const SOURCE = "Source"        # role: source
 const TARGET = "Target"        # role: target
-const VALUE = "Flow (GWh)"     # role: value
+const VALUE = "Flow (TWh)"     # role: value
 
 # Data: national electricity supply routed to end-use sectors, replace with your own table
 df = DataFrame(
@@ -45,12 +45,9 @@ source_color = Dict(name => IMPRINT_PALETTE[mod1(i, length(IMPRINT_PALETTE))] fo
 # palette-assignment order above (which stays fixed so Coal keeps the brand green).
 function barycenter_order(names, other_order, edges; as_source::Bool)
     rank = Dict(n => i for (i, n) in enumerate(other_order))
-    score(name) = begin
-        pairs = as_source ? [(t, v) for (s, t, v) in edges if s == name] :
-                             [(s, v) for (s, t, v) in edges if t == name]
-        sum(rank[p] * v for (p, v) in pairs) / sum(v for (_, v) in pairs)
-    end
-    return sort(names; by = score)
+    own, other = as_source ? (1, 2) : (2, 1)
+    return sort(names; by = name -> sum(rank[e[other]] * e[3] for e in edges if e[own] == name) /
+                                    sum(e[3] for e in edges if e[own] == name))
 end
 
 source_order = barycenter_order(sources, targets, flows; as_source = true)
