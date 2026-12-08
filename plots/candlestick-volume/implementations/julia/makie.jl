@@ -114,6 +114,7 @@ ax_price = Axis(
     ygridcolor          = grid_rgba,
     xminorgridvisible   = false,
     yminorgridvisible   = false,
+    xticks              = (x[tick_idx], Dates.format.(df[tick_idx, DATE], "u dd")),
 )
 
 ax_volume = Axis(
