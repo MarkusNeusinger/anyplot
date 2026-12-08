@@ -1,13 +1,12 @@
 # anyplot.ai
 # chernoff-basic: Chernoff Faces for Multivariate Data
-# Library: makie 0.21.9 | Julia 1.11.9
-# Quality: 96/100 | Created: 2026-09-02
+# Library: makie 0.24.16 | Julia 1.13.4
+# Quality: 85/100 | Updated: 2026-12-08
 
 using CairoMakie
 using Colors
+using DataFrames
 using Random
-
-Random.seed!(42)
 
 # --- Theme tokens -------------------------------------------------------------
 const THEME       = get(ENV, "ANYPLOT_THEME", "light")
@@ -15,8 +14,7 @@ const PAGE_BG      = THEME == "light" ? colorant"#FAF8F1" : colorant"#1A1A17"
 const ELEVATED_BG  = THEME == "light" ? colorant"#FFFDF6" : colorant"#242420"
 const INK          = THEME == "light" ? colorant"#1A1A17" : colorant"#F0EFE8"
 const INK_SOFT     = THEME == "light" ? colorant"#4A4A44" : colorant"#B8B7B0"
-const BRAND        = colorant"#009E73"  # Imprint palette position 1 -- ALWAYS first series
-const ANYPLOT_AMBER = colorant"#DDCC77" # warning / caution -- flags the outlier patient
+const BRAND        = colorant"#009E73"  # Imprint palette position 1
 
 # --- Chernoff face recipe -------------------------------------------------------
 # A custom Makie recipe: `chernoffface!` is a reusable, self-contained glyph
@@ -68,7 +66,7 @@ function Makie.plot!(cf::ChernoffFace)
         ex = cx + side * eye_dx
         eye_pts = [Point2f(ex + eye_r * cos(t), eye_y + eye_r * sin(t)) for t in θ_eye]
         poly!(cf, eye_pts; color = cf.facecolor, strokecolor = cf.ink, strokewidth = 2)
-        pupil_pts = [Point2f(ex + 0.4 * eye_r * cos(t), eye_y + 0.4 * eye_r * sin(t)) for t in θ_eye]
+        pupil_pts = [Point2f(ex + 0.5 * eye_r * cos(t), eye_y + 0.5 * eye_r * sin(t)) for t in θ_eye]
         poly!(cf, pupil_pts; color = cf.ink, strokewidth = 0)
     end
 
@@ -101,54 +99,56 @@ function Makie.plot!(cf::ChernoffFace)
     cf
 end
 
-# --- Data: patient vital-sign profiles -----------------------------------------
+# --- Columns: set these to your table's column names ---------------------------
+const PATIENT = "Patient"                       # role: observation_id
+const HEART_RATE = "Resting heart rate (bpm)"   # role: variable_
+const SYSTOLIC = "Systolic BP (mmHg)"           # role: variable_
+const CHOLESTEROL = "Cholesterol (mg/dL)"       # role: variable_
+const BMI = "BMI (kg/m²)"                       # role: variable_
+const GLUCOSE = "Blood glucose (mg/dL)"         # role: variable_
+const SLEEP = "Sleep (hours)"                   # role: variable_
+const RESP_RATE = "Respiratory rate (breaths/min)" # role: variable_
+const TEMPERATURE = "Body temperature (°F)"     # role: variable_
+
+# Min-max normalize a variable to [0, 1] before mapping it to a facial feature (a missing value sits at the midpoint)
+minmax(v) = coalesce.((v .- minimum(skipmissing(v))) ./ (maximum(skipmissing(v)) - minimum(skipmissing(v))), 0.5)
+
+# Data
+Random.seed!(42)
 n = 12
-patient_ids = [string("P", lpad(i, 2, '0')) for i in 1:n]
+df = DataFrame(
+    PATIENT     => [string("P", lpad(i, 2, '0')) for i in 1:n],
+    HEART_RATE  => clamp.(72 .+ 12 .* randn(n), 50, 110),
+    SYSTOLIC    => clamp.(122 .+ 14 .* randn(n), 95, 165),
+    CHOLESTEROL => clamp.(195 .+ 30 .* randn(n), 130, 280),
+    BMI         => clamp.(26 .+ 4 .* randn(n), 18, 38),
+    GLUCOSE     => clamp.(100 .+ 18 .* randn(n), 75, 160),
+    SLEEP       => clamp.(6.8 .+ 1.1 .* randn(n), 4.5, 9.0),
+    RESP_RATE   => clamp.(15 .+ 2.5 .* randn(n), 11, 22),
+    TEMPERATURE => clamp.(98.2 .+ 0.6 .* randn(n), 96.8, 100.4),
+)
 
-resting_heart_rate = clamp.(72 .+ 12 .* randn(n), 50, 110)     # bpm            -> eye size
-systolic_bp        = clamp.(122 .+ 14 .* randn(n), 95, 165)    # mmHg           -> face width
-cholesterol        = clamp.(195 .+ 30 .* randn(n), 130, 280)   # mg/dL          -> eyebrow slant
-bmi                = clamp.(26 .+ 4 .* randn(n), 18, 38)       # kg/m^2         -> face height
-blood_glucose      = clamp.(100 .+ 18 .* randn(n), 75, 160)    # mg/dL          -> mouth curvature
-sleep_hours        = clamp.(6.8 .+ 1.1 .* randn(n), 4.5, 9.0)  # hours          -> mouth width
-respiratory_rate   = clamp.(15 .+ 2.5 .* randn(n), 11, 22)     # breaths/minute -> nose length
-body_temperature   = clamp.(98.2 .+ 0.6 .* randn(n), 96.8, 100.4) # deg F       -> eye spacing
+# Plot
+n = nrow(df)
+features = [  # (facial feature, driving column)
+    ("Eye size", HEART_RATE), ("Face width", SYSTOLIC),
+    ("Eyebrow slant", CHOLESTEROL), ("Face height", BMI),
+    ("Mouth curvature", GLUCOSE), ("Mouth width", SLEEP),
+    ("Nose length", RESP_RATE), ("Eye spacing", TEMPERATURE),
+]
+norm = Dict(col => minmax(df[!, col]) for (_, col) in features)
 
-# Min-max normalize each variable to [0, 1] before mapping to a facial feature
-eye_size_n    = (resting_heart_rate .- minimum(resting_heart_rate)) ./ (maximum(resting_heart_rate) - minimum(resting_heart_rate))
-face_width_n  = (systolic_bp .- minimum(systolic_bp)) ./ (maximum(systolic_bp) - minimum(systolic_bp))
-eyebrow_n     = (cholesterol .- minimum(cholesterol)) ./ (maximum(cholesterol) - minimum(cholesterol))
-face_height_n = (bmi .- minimum(bmi)) ./ (maximum(bmi) - minimum(bmi))
-mouth_curve_n = (blood_glucose .- minimum(blood_glucose)) ./ (maximum(blood_glucose) - minimum(blood_glucose))
-mouth_width_n = (sleep_hours .- minimum(sleep_hours)) ./ (maximum(sleep_hours) - minimum(sleep_hours))
-nose_len_n    = (respiratory_rate .- minimum(respiratory_rate)) ./ (maximum(respiratory_rate) - minimum(respiratory_rate))
-eye_spacing_n = (body_temperature .- minimum(body_temperature)) ./ (maximum(body_temperature) - minimum(body_temperature))
-
-# Flag the most extreme combined profile -- largest total deviation from the
-# cohort midpoint (0.5) across all 8 normalized variables -- as a visual entry
-# point into the comparison.
-normalized = hcat(eye_size_n, face_width_n, eyebrow_n, face_height_n,
-                   mouth_curve_n, mouth_width_n, nose_len_n, eye_spacing_n)
-extremity = vec(sum((normalized .- 0.5) .^ 2; dims = 2))
-outlier_idx = argmax(extremity)
-
-# --- Grid layout: 4 columns x 3 rows -------------------------------------------
-ncols, nrows = 4, 3
+# Grid layout: 4 columns x 3 rows
+ncols = 4
+nrows = cld(n, ncols)
 spacing_x, spacing_y = 2.0, 2.6
-
-centers = Point2f[]
-for i in 1:n
-    row = div(i - 1, ncols)
-    col = mod(i - 1, ncols)
-    push!(centers, Point2f(col * spacing_x, -row * spacing_y))
-end
+centers = [Point2f(mod(i - 1, ncols) * spacing_x, -div(i - 1, ncols) * spacing_y) for i in 1:n]
 
 rx_max = 0.55 * 1.30
 ry_max = 0.68 * 1.30
 
-# --- Figure -------------------------------------------------------------------
 fig = Figure(
-    resolution      = (1200, 1200),
+    size            = (1200, 1200),
     fontsize        = 14,
     backgroundcolor = PAGE_BG,
 )
@@ -156,7 +156,7 @@ fig = Figure(
 ax = Axis(
     fig[1, 1];
     title             = "chernoff-basic · julia · makie · anyplot.ai",
-    titlesize         = 26,
+    titlesize         = 30,
     titlecolor        = INK,
     backgroundcolor   = PAGE_BG,
     aspect            = DataAspect(),
@@ -167,28 +167,36 @@ hidespines!(ax)
 xlims!(ax, -rx_max - 0.3, (ncols - 1) * spacing_x + rx_max + 0.3)
 ylims!(ax, -(nrows - 1) * spacing_y - ry_max - 0.55, ry_max + 0.3)
 
-# --- Draw one Chernoff face per patient via the custom recipe -------------------
 for i in 1:n
-    is_outlier = i == outlier_idx
     chernoffface!(ax, centers[i][1], centers[i][2];
-        face_width    = face_width_n[i],
-        face_height   = face_height_n[i],
-        eye_size      = eye_size_n[i],
-        eye_spacing   = eye_spacing_n[i],
-        eyebrow_slant = eyebrow_n[i],
-        nose_length   = nose_len_n[i],
-        mouth_curve   = mouth_curve_n[i],
-        mouth_width   = mouth_width_n[i],
+        face_width    = norm[SYSTOLIC][i],
+        face_height   = norm[BMI][i],
+        eye_size      = norm[HEART_RATE][i],
+        eye_spacing   = norm[TEMPERATURE][i],
+        eyebrow_slant = norm[CHOLESTEROL][i],
+        nose_length   = norm[RESP_RATE][i],
+        mouth_curve   = norm[GLUCOSE][i],
+        mouth_width   = norm[SLEEP][i],
         facecolor     = ELEVATED_BG,
-        outlinecolor  = is_outlier ? ANYPLOT_AMBER : BRAND,
-        outlinewidth  = is_outlier ? 5.0 : 3.0,
+        outlinecolor  = BRAND,
+        outlinewidth  = 3.0,
         ink           = INK,
         ink_soft      = INK_SOFT,
-        label         = patient_ids[i],
+        label         = df[i, PATIENT],
         labelcolor    = INK_SOFT,
-        labelsize     = 13,
+        labelsize     = 16,
     )
 end
+
+# Key: which variable drives which facial feature (two columns of four)
+key = GridLayout(fig[2, 1]; tellwidth = false)
+for (c, rng) in enumerate((1:4, 5:8))
+    Label(key[1, c], join(["$(features[k][1]) ← $(features[k][2])" for k in rng], "\n");
+          color = INK_SOFT, fontsize = 17, halign = :left, justification = :left,
+          tellwidth = true)
+end
+colgap!(key, 40)
+rowgap!(fig.layout, 6)
 
 # --- Save -----------------------------------------------------------------------
 save("plot-$(THEME).png", fig; px_per_unit = 2)
