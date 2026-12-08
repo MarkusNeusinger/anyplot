@@ -1,7 +1,7 @@
 # anyplot.ai
 # violin-basic: Basic Violin Plot
 # Library: makie 0.24.16 | Julia 1.13.4
-# Quality: 83/100 | Updated: 2026-11-27
+# Quality: 83/100 | Updated: 2026-12-08
 
 using CairoMakie
 using Colors
@@ -46,9 +46,10 @@ df = DataFrame(
 )
 
 # Plot: reads only df and the constants above
-categories = unique(df[!, MODE])
-x = [findfirst(==(m), categories) for m in df[!, MODE]]
-values = df[!, DURATION]
+rows = dropmissing(df, [MODE, DURATION])
+categories = unique(rows[!, MODE])
+x = [findfirst(==(m), categories) for m in rows[!, MODE]]
+values = rows[!, DURATION]
 
 fig = Figure(
     size            = (1600, 900),
@@ -87,7 +88,7 @@ ax = Axis(
 
 # One violin per category, one Imprint color each; tails end at the data range
 violin!(ax, x, values;
-    color       = [RGBAf(c, 0.75) for c in IMPRINT_PALETTE[x]],
+    color       = [RGBAf(c, 0.75) for c in IMPRINT_PALETTE[mod1.(x, length(IMPRINT_PALETTE))]],
     datalimits  = extrema,
     strokewidth = 1.0,
     strokecolor = INK_SOFT,

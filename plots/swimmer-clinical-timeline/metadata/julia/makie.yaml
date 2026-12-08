@@ -2,9 +2,9 @@ library: makie
 language: julia
 specification_id: swimmer-clinical-timeline
 created: '2026-06-08T06:19:41Z'
-updated: '2026-12-08T21:24:14Z'
+updated: '2026-12-08T21:36:54Z'
 generated_by: claude-sonnet
-workflow_run: 48162191396
+workflow_run: 48165023170
 issue: 4670
 language_version: 1.13.4
 library_version: 0.24.16
@@ -12,41 +12,42 @@ preview_url_light: https://storage.googleapis.com/anyplot-images/plots/swimmer-c
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/swimmer-clinical-timeline/julia/makie/plot-dark.png
 preview_html_light: null
 preview_html_dark: null
-quality_score: 85
+quality_score: 87
 review:
   strengths:
-  - Semantic event colors on Imprint positions 3-5 plus the amber anchor, with distinct
-    shapes per event type (triangle, star, down-triangle, cross)
-  - Page-colored marker strokes keep event markers separate from the bar fill
+  - Semantic event colors on Imprint positions 3–5 plus the amber anchor, each with
+    its own shape (triangle, star, down-triangle, cross)
+  - Ink-colored marker strokes keep event markers separate from both bar fills in
+    both themes
   - Mixed PolyElement/MarkerElement Makie legend that keys arms, all events and the
     ongoing arrow
+  - Ongoing patients drawn with the current arrows2d! API in their arm color
   - Data built as a long DataFrame keyed by role constants, so the plot reads only
     df
   weaknesses:
-  - 'VQ-03 (dark): partial-response triangles (#4467A3) with a #1A1A17 stroke sit
-    dim on the green Arm A bars and are hard to pick out → a stroke that separates
-    them from the fill in both themes (e.g. INK_SOFT or a lighter halo). Likely cause:
-    strokecolor = PAGE_BG on every scatter.'
-  - 'CQ-05 (code): arrows!(...; arrowsize, linewidth) is deprecated in Makie 0.24
-    → arrows2d!(ax, x, y, u, v; shaftwidth = 2.5, tipwidth = 12, tiplength = 12).
-    Likely cause: pre-0.24 arrow API.'
+  - 'SC-03 (both): the time axis carries only three labelled ticks (0, 20, 40 weeks)
+    over a 0–52 week range, so an event time can be read off only to about ±10 weeks
+    → ticks every 4 or 8 weeks (e.g. xticks = 0:8:56). Likely cause: Axis without
+    xticks, Makie''s default tick finder.'
   - 'Suggestion: draw the bars with barplot!(ax, 1:n, durations; direction = :x, color
     = ...) instead of one poly! per patient.'
+  - 'Suggestion: color the ''Ongoing at cutoff'' legend glyph like an arrow with a
+    short shaft so it reads as the bar-end arrows.'
   image_description: |-
     Light render (plot-light.png):
       Background: warm off-white #FAF8F1
-      Chrome: title 'swimmer-clinical-timeline · julia · makie · anyplot.ai' in dark ink, x-axis 'Time on Study (weeks)', patient IDs PT-0xx on the y axis at 12, legend 'Treatment & Events' on an elevated panel; all readable
-      Data: 25 horizontal bars sorted longest at top; Arm A in #009E73, Arm B in #C475FD (translucent with stroke); blue up-triangles, ochre stars, red down-triangles, amber crosses for events; arm-colored arrows on ongoing patients; dashed Wk 24 line with label
+      Chrome: title 'swimmer-clinical-timeline · julia · makie · anyplot.ai' in dark ink, x-axis 'Time on Study (weeks)' with ticks 0/20/40, patient IDs PT-0xx on the y axis, legend 'Treatment & Events' on an elevated panel at the right; all readable
+      Data: 25 horizontal bars sorted longest at top; Arm A in #009E73, Arm B in #C475FD (translucent with same-hue stroke); blue up-triangles, ochre stars, red down-triangles, amber crosses with a dark ink stroke; arm-colored arrows on 9 ongoing patients; dashed muted Wk 24 line with label
       Legibility verdict: PASS
 
     Dark render (plot-dark.png):
       Background: warm near-black #1A1A17
-      Chrome: title, axis title, ticks, legend and Wk 24 label in light ink; no dark-on-dark text
-      Data: same categorical colors as light; partial-response triangles with dark stroke read weakly on green bars
+      Chrome: title, axis title, ticks, legend text and Wk 24 label in light ink; no dark-on-dark text
+      Data: same categorical colors as light; markers now carry a light ink stroke and stand out clearly on the green and lavender bars
       Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
-      score: 29
+      score: 30
       max: 30
       items:
       - id: VQ-01
@@ -61,26 +62,28 @@ review:
         score: 6
         max: 6
         passed: true
-        comment: No text collisions; near-coincident markers are permitted (C6)
+        comment: No text collisions; near-coincident markers (PT-007, PT-014) are
+          permitted by C6
       - id: VQ-03
         name: Element Visibility
-        score: 5
+        score: 6
         max: 6
-        passed: false
-        comment: Partial-response triangles (#4467A3) with a page-colored stroke read
-          weakly on the green bars in the dark render (defect line)
+        passed: true
+        comment: Event markers at 14–16 px with an ink stroke stand off both bar fills
+          in both themes; legend glyphs carry the same stroke; ongoing arrows have
+          a solid shaft and head
       - id: VQ-04
         name: Color Accessibility
         score: 2
         max: 2
         passed: true
-        comment: Shape + color redundant encoding for every event type
+        comment: Every event type has its own shape as well as its own color
       - id: VQ-05
         name: Layout & Canvas
         score: 4
         max: 4
         passed: true
-        comment: Plot fills the canvas; legend beside the axis, balanced margins
+        comment: Axis fills the canvas; legend beside the axis, balanced margins
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
@@ -92,38 +95,37 @@ review:
         score: 2
         max: 2
         passed: true
-        comment: 'Arm A #009E73, Arm B #C475FD, events on Imprint 3-5 and the amber
-          anchor; correct backgrounds in both themes'
+        comment: 'Arm A #009E73, Arm B #C475FD; events on Imprint 3–5 and the amber
+          anchor; #FAF8F1 / #1A1A17 backgrounds, theme-correct chrome'
     design_excellence:
-      score: 12
+      score: 13
       max: 20
       items:
       - id: DE-01
         name: Aesthetic Sophistication
         score: 5
         max: 8
-        passed: true
+        passed: false
         comment: 'Beyond baseline: semantic event colors (responses blue/ochre, progression
-          on the red anchor, adverse events on the amber anchor) and translucent bars
-          with a same-hue stroke'
+          on the red anchor, adverse events on amber) and translucent bars with a
+          same-hue stroke'
       - id: DE-02
         name: Visual Refinement
         score: 4
         max: 6
-        passed: true
-        comment: 'Beyond baseline: page-colored halos keep markers off the bar fill,
-          x-only grid chosen for a horizontal timeline, legend grouped arms → events
-          → ongoing on an elevated panel'
+        passed: false
+        comment: 'Beyond baseline: x-only grid chosen for a horizontal timeline, legend
+          grouped arms → events → ongoing on an elevated panel, arrows matched to
+          their arm color'
       - id: DE-03
         name: Data Storytelling
-        score: 3
+        score: 4
         max: 6
-        passed: true
-        comment: 'Chosen focal reference: the Wk 24 landmark line lets the reader
-          see which patients stayed on study past the assessment; sorting plus arm
-          color shows the Arm A advantage'
+        passed: false
+        comment: 'Chosen focal reference: the Wk 24 landmark line shows who stayed
+          on study past the assessment; sorting plus arm color shows the Arm A advantage'
     spec_compliance:
-      score: 15
+      score: 14
       max: 15
       items:
       - id: SC-01
@@ -137,15 +139,15 @@ review:
         score: 4
         max: 4
         passed: true
-        comment: 'All Notes and C1-C5 met: sorted bars, distinct event markers, ongoing
+        comment: 'All Notes and C1–C5 met: sorted bars, distinct event markers, ongoing
           arrows with a legend entry, arm colors, patient IDs, time axis'
       - id: SC-03
         name: Data Mapping
-        score: 3
+        score: 2
         max: 3
-        passed: true
-        comment: Bars from 0 to duration, markers at event times; axis fitted to the
-          data and arrows
+        passed: false
+        comment: Bars from 0 to duration, markers at event times, axis fitted; but
+          only ticks at 0/20/40 weeks (defect line)
       - id: SC-04
         name: Title & Legend
         score: 3
@@ -175,9 +177,10 @@ review:
         max: 4
         passed: true
         comment: 'Checked in code: CR only for durations > 22 wk, PD at most 0.97
-          x duration, no PD for ongoing patients; durations 4-52 wk plausible'
+          × duration and never for ongoing patients; durations 4–52 wk plausible;
+          no spec check values'
     code_quality:
-      score: 9
+      score: 10
       max: 10
       items:
       - id: CQ-01
@@ -206,10 +209,10 @@ review:
         comment: Appropriate complexity
       - id: CQ-05
         name: Output & API
-        score: 0
+        score: 1
         max: 1
-        passed: false
-        comment: Uses arrows!, deprecated in Makie 0.24 (defect line)
+        passed: true
+        comment: Saves plot-$(THEME).png; arrows2d! is the current Makie 0.24 API
     library_mastery:
       score: 5
       max: 10
@@ -218,7 +221,7 @@ review:
         name: Idiomatic Usage
         score: 3
         max: 5
-        passed: true
+        passed: false
         comment: Correct Makie use, but bars are poly!(Rect2f) per patient in a loop
           rather than barplot!(...; direction = :x)
       - id: LM-02
@@ -226,23 +229,21 @@ review:
         score: 2
         max: 5
         passed: false
-        comment: Mixed PolyElement/MarkerElement legend and colsize!(Relative) layout
-          control
+        comment: Mixed PolyElement/MarkerElement Legend built from explicit elements
+          and colsize!(Relative) layout control
   verdict: APPROVED
   model: claude-opus-5-5
   criteria_version: qc-933b623afc.aqr-60cf7fd770.sg-461c4c05fa.lib-f40e3d5f80
-  rendered_at: '2026-12-08T21:20:48Z'
+  rendered_at: '2026-12-08T21:33:38Z'
 impl_tags:
   dependencies: []
   techniques:
   - custom-legend
-  - manual-ticks
   - annotations
-  - layer-composition
   patterns:
   - data-generation
   - iteration-over-groups
   dataprep: []
   styling:
   - alpha-blending
-  - edge-highlighting
+  - publication-ready
