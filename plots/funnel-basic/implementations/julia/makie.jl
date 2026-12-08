@@ -88,7 +88,7 @@ for i in 1:n
     )
 end
 
-xlims!(ax, -max_half_width - 0.3, max_half_width + 8.5)
+xlims!(ax, -max_half_width - 0.3, max_half_width + 5.5)
 ylims!(ax, -0.1, n + 0.1)
 
 # Save
