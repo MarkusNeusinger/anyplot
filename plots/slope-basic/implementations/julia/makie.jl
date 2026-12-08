@@ -46,7 +46,8 @@ n_rows = length(entities)
 all_values = collect(skipmissing(vcat(df[!, VALUE_START], df[!, VALUE_END])))
 y_min, y_max = minimum(all_values), maximum(all_values)
 y_pad = (y_max - y_min) * 0.12
-ylim_lo, ylim_hi = y_min - y_pad, y_max + y_pad * 2.2
+ylim_lo, ylim_hi = y_min - y_pad, y_max + y_pad * 1.8
+header_y = y_max + y_pad * 0.9
 
 # Nudge label y-positions apart (independent of the true marker/line position)
 # so entity names don't overlap when two scores land close together.
@@ -93,7 +94,9 @@ xlims!(ax, -0.85, 1.85)
 ylims!(ax, ylim_lo, ylim_hi)
 
 # The two vertical reference axes, one per survey year
-vlines!(ax, [0, 1]; color=INK_SOFT, linewidth=1.5)
+for x_axis in (0, 1)
+    lines!(ax, [x_axis, x_axis], [ylim_lo, header_y - y_pad * 0.2]; color=INK_SOFT, linewidth=1.5)
+end
 
 for i in 1:n_rows
     rising = v_end[i] >= v_start[i]
@@ -125,14 +128,13 @@ for i in 1:n_rows
 end
 
 # Survey-year headers atop each vertical axis
-text!(ax, 0, ylim_hi - y_pad * 0.5; text="2023 Survey", align=(:center, :bottom),
+text!(ax, 0, header_y; text="2023 Survey", align=(:center, :bottom),
       color=INK_SOFT, fontsize=15, font=:bold)
-text!(ax, 1, ylim_hi - y_pad * 0.5; text="2024 Survey", align=(:center, :bottom),
+text!(ax, 1, header_y; text="2024 Survey", align=(:center, :bottom),
       color=INK_SOFT, fontsize=15, font=:bold)
 
-Legend(fig[1, 2], ax; merge=true, unique=true, framevisible=false,
-       labelcolor=INK, labelsize=13, patchsize=(22, 3), tellheight=false, valign=:center)
-colsize!(fig.layout, 2, Fixed(105))
+Legend(fig[2, 1], ax; merge=true, unique=true, framevisible=false, orientation=:horizontal,
+       labelcolor=INK, labelsize=14, patchsize=(26, 3), tellwidth=false)
 
 # --- Save --------------------------------------------------------------
 save("plot-$(THEME).png", fig; px_per_unit=2)
