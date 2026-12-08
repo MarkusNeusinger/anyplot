@@ -5,15 +5,13 @@
 
 using CairoMakie
 using Colors
+using DataFrames
 using Random
 using Statistics
-
-Random.seed!(42)
 
 # --- Theme tokens ------------------------------------------------------------
 const THEME       = get(ENV, "ANYPLOT_THEME", "light")
 const PAGE_BG     = THEME == "light" ? colorant"#FAF8F1" : colorant"#1A1A17"
-const ELEVATED_BG = THEME == "light" ? colorant"#FFFDF6" : colorant"#242420"
 const INK         = THEME == "light" ? colorant"#1A1A17" : colorant"#F0EFE8"
 const INK_SOFT    = THEME == "light" ? colorant"#4A4A44" : colorant"#B8B7B0"
 const IMPRINT_PALETTE = [
@@ -49,24 +47,23 @@ function norm_quantile(p)
     end
 end
 
-# --- Data ----------------------------------------------------------------
+# Columns: set these to your table's column names
+const SAMPLE = "Reaction time (ms)"  # role: sample
+
+# Data: replace this block with your own table, for example df = CSV.read("sample.csv", DataFrame)
 # Reaction times (ms) from a simple cognitive task. Response-time data is
 # classically right-skewed, giving the Q-Q plot a clear upward curve away
 # from the reference line at the high end — a textbook normality check.
-n = 180
-z = randn(n)
-reaction_times_ms = 320.0 .+ 70.0 .* z .+ 18.0 .* z .^ 2
+Random.seed!(42)
+z = randn(180)
+df = DataFrame(SAMPLE => 320.0 .+ 70.0 .* z .+ 18.0 .* z .^ 2)
 
-sample_q = sort(reaction_times_ms)
-mu, sigma = mean(sample_q), std(sample_q)
-plot_pos = ((1:n) .- 0.5) ./ n
-theoretical_q = mu .+ sigma .* norm_quantile.(plot_pos)
-
+# Plot: reads only df and the constants above
+sample_q = sort(collect(skipmissing(df[!, SAMPLE])))
+plot_pos = ((1:length(sample_q)) .- 0.5) ./ length(sample_q)
+theoretical_q = mean(sample_q) .+ std(sample_q) .* norm_quantile.(plot_pos)
 lo = min(minimum(theoretical_q), minimum(sample_q))
 hi = max(maximum(theoretical_q), maximum(sample_q))
-residual_ms = sample_q .- theoretical_q
-
-# --- Plot ------------------------------------------------------------------
 title_str = "qq-basic · julia · makie · anyplot.ai"
 
 fig = Figure(size = (1600, 900), fontsize = 14, backgroundcolor = PAGE_BG)
@@ -101,46 +98,7 @@ ax = Axis(
 
 lines!(ax, [lo, hi], [lo, hi]; color = INK_SOFT, linewidth = 2.0, linestyle = :dash)
 scatter!(ax, theoretical_q, sample_q;
-    color = (IMPRINT_PALETTE[1], 0.85), markersize = 10, strokewidth = 1.0, strokecolor = PAGE_BG)
-
-# --- Residual inset: a Makie-native nested Axis sharing the same grid cell,
-# positioned in the corner farthest from the diagonal band, to show the
-# skew signature (sample - theoretical) as a companion diagnostic panel.
-ax_inset = Axis(
-    fig[1, 1];
-    width             = Relative(0.30),
-    height            = Relative(0.30),
-    halign            = 1.0,
-    valign            = 0.14,
-    title             = "Residuals",
-    titlesize         = 12,
-    titlecolor        = INK,
-    xlabel            = "Theoretical Q. (ms)",
-    ylabel            = "Residual (ms)",
-    xlabelsize        = 9,
-    ylabelsize        = 9,
-    xticklabelsize    = 8,
-    yticklabelsize    = 8,
-    xlabelcolor       = INK,
-    ylabelcolor       = INK,
-    xticklabelcolor   = INK_SOFT,
-    yticklabelcolor   = INK_SOFT,
-    xtickcolor        = INK_SOFT,
-    ytickcolor        = INK_SOFT,
-    backgroundcolor   = ELEVATED_BG,
-    topspinevisible   = false,
-    rightspinevisible = false,
-    leftspinecolor    = INK_SOFT,
-    bottomspinecolor  = INK_SOFT,
-    xgridcolor        = RGBAf(INK.r, INK.g, INK.b, 0.15),
-    ygridcolor        = RGBAf(INK.r, INK.g, INK.b, 0.15),
-    xminorgridvisible = false,
-    yminorgridvisible = false,
-)
-
-hlines!(ax_inset, [0.0]; color = INK_SOFT, linewidth = 1.5, linestyle = :dash)
-scatter!(ax_inset, theoretical_q, residual_ms;
-    color = (IMPRINT_PALETTE[1], 0.85), markersize = 6, strokewidth = 0.5, strokecolor = ELEVATED_BG)
+    color = (IMPRINT_PALETTE[1], 0.8), markersize = 9, strokewidth = 1.0, strokecolor = PAGE_BG)
 
 # --- Save --------------------------------------------------------------------
 save("plot-$(THEME).png", fig; px_per_unit = 2)
