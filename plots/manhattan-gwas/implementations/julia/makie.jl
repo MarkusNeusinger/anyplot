@@ -1,31 +1,40 @@
 # anyplot.ai
 # manhattan-gwas: Manhattan Plot for GWAS
-# Library: makie 0.21.9 | Julia 1.11.9
-# Quality: 88/100 | Created: 2026-09-05
+# Library: makie 0.24.16 | Julia 1.13.4
+# Quality: 87/100 | Updated: 2026-12-08
 
 using CairoMakie
 using Colors
+using DataFrames
 using Random
 
-Random.seed!(42)
-
 # Theme tokens (see prompts/default-style-guide.md "Theme-adaptive Chrome")
-THEME       = get(ENV, "ANYPLOT_THEME", "light")
-PAGE_BG     = THEME == "light" ? colorant"#FAF8F1" : colorant"#1A1A17"
-ELEVATED_BG = THEME == "light" ? colorant"#FFFDF6" : colorant"#242420"
-INK         = THEME == "light" ? colorant"#1A1A17" : colorant"#F0EFE8"
-INK_SOFT    = THEME == "light" ? colorant"#4A4A44" : colorant"#B8B7B0"
-INK_MUTED   = THEME == "light" ? colorant"#6B6A63" : colorant"#A8A79F"
+const THEME       = get(ENV, "ANYPLOT_THEME", "light")
+const PAGE_BG     = THEME == "light" ? colorant"#FAF8F1" : colorant"#1A1A17"
+const ELEVATED_BG = THEME == "light" ? colorant"#FFFDF6" : colorant"#242420"
+const INK         = THEME == "light" ? colorant"#1A1A17" : colorant"#F0EFE8"
+const INK_SOFT    = THEME == "light" ? colorant"#4A4A44" : colorant"#B8B7B0"
+const INK_MUTED   = THEME == "light" ? colorant"#6B6A63" : colorant"#A8A79F"
 
+# Imprint palette
 const IMPRINT_PALETTE = [
     colorant"#009E73", colorant"#C475FD", colorant"#4467A3", colorant"#BD8233",
     colorant"#AE3030", colorant"#2ABCCD", colorant"#954477", colorant"#99B314",
 ]
-CHR_COLOR_ODD  = IMPRINT_PALETTE[1]  # brand green
-CHR_COLOR_EVEN = IMPRINT_PALETTE[3]  # blue
-AMBER          = colorant"#DDCC77"   # significant-hit highlight
+const AMBER = colorant"#DDCC77"   # semantic anchor: significant-hit highlight
 
-# Data: simulated GWAS summary statistics across the 22 autosomes + chromosome X
+# Constants
+const GENOME_WIDE_P = 5e-8   # genome-wide significance
+const SUGGESTIVE_P  = 1e-5   # suggestive association
+
+# Columns: set these to your table's column names
+const CHROMOSOME = "Chromosome"   # role: chromosome
+const POSITION   = "Position"     # role: position
+const P_VALUE    = "P-value"      # role: p_value
+const SNP_ID     = "SNP ID"       # role: snp_id
+
+# Data: replace this block with your own table, for example df = CSV.read("gwas.csv", DataFrame)
+Random.seed!(42)
 chrom_names = vcat(string.(1:22), "X")
 chrom_lengths_mb = Float64[
     249, 243, 198, 191, 180, 171, 159, 145, 138, 134, 135, 133,
@@ -34,54 +43,56 @@ chrom_lengths_mb = Float64[
 snps_per_mb = 36.0
 peak_chroms = ("2", "6", "9", "17", "X")
 
-chrom_ids  = String[]
-positions  = Float64[]
-neglog10p  = Float64[]
-chrom_centers = Float64[]
-
-top_hit_pos    = Float64[]
-top_hit_p      = Float64[]
-top_hit_labels = String[]
-
-cumulative_offset = 0.0
+chrom_ids = String[]
+bp        = Int[]
+p_values  = Float64[]
 for (name, length_mb) in zip(chrom_names, chrom_lengths_mb)
     n_snps = round(Int, length_mb * snps_per_mb)
     local_pos = sort(rand(n_snps) .* length_mb)
-    baseline_p = -log10.(rand(n_snps))  # null distribution — mostly non-significant
-
+    neglog = -log10.(rand(n_snps))  # null distribution, mostly non-significant
     if name in peak_chroms
         peak_center = length_mb * rand()
         peak_width = length_mb * 0.015
-        peak_signal = 12.0 .* exp.(-((local_pos .- peak_center) .^ 2) ./ (2 * peak_width^2))
-        baseline_p = baseline_p .+ peak_signal .* (0.5 .+ 0.5 .* rand(n_snps))
-
-        top_idx = argmax(baseline_p)
-        push!(top_hit_pos, local_pos[top_idx] + cumulative_offset)
-        push!(top_hit_p, baseline_p[top_idx])
-        push!(top_hit_labels, "rs" * string(rand(1_000_000:99_999_999)))
+        signal = 12.0 .* exp.(-((local_pos .- peak_center) .^ 2) ./ (2 * peak_width^2))
+        neglog = neglog .+ signal .* (0.5 .+ 0.5 .* rand(n_snps))
     end
-
     append!(chrom_ids, fill(name, n_snps))
-    append!(positions, local_pos .+ cumulative_offset)
-    append!(neglog10p, baseline_p)
-    push!(chrom_centers, cumulative_offset + length_mb / 2)
+    append!(bp, round.(Int, local_pos .* 1e6))
+    append!(p_values, 10.0 .^ (-neglog))
+end
+df = DataFrame(
+    CHROMOSOME => chrom_ids,
+    POSITION => bp,
+    P_VALUE => p_values,
+    SNP_ID => ["rs" * string(10_000_000 + 7 * i) for i in eachindex(chrom_ids)],
+)
 
-    global cumulative_offset += length_mb
+# Plot: reads only df and the constants above
+chroms = unique(df[!, CHROMOSOME])
+group = [findfirst(==(c), chroms) for c in df[!, CHROMOSOME]]
+chrom_len = [maximum(df[group .== k, POSITION]) for k in eachindex(chroms)]
+offsets = cumsum(vcat(0, chrom_len[1:(end - 1)]))
+x = (df[!, POSITION] .+ offsets[group]) ./ 1e6        # cumulative position in Mb
+y = coalesce.(-log10.(df[!, P_VALUE]), NaN)   # a missing p-value draws as a gap
+chrom_centers = (offsets .+ chrom_len ./ 2) ./ 1e6
+point_colors = [isodd(k) ? IMPRINT_PALETTE[1] : IMPRINT_PALETTE[3] for k in group]
+
+genome_wide_threshold = -log10(GENOME_WIDE_P)   # ≈ 7.30
+suggestive_threshold  = -log10(SUGGESTIVE_P)    # 5.0
+significant = y .> genome_wide_threshold
+
+# Strongest variant of each chromosome that carries a genome-wide significant hit
+top_idx = Int[]
+for k in eachindex(chroms)
+    rows = findall(group .== k)
+    best = rows[argmax(replace(y[rows], NaN => -Inf))]
+    y[best] > genome_wide_threshold && push!(top_idx, best)
 end
 
-point_colors = [isodd(parse_index) ? CHR_COLOR_ODD : CHR_COLOR_EVEN
-                for parse_index in indexin(chrom_ids, chrom_names)]
-
-genome_wide_threshold = -log10(5e-8)   # ≈ 7.30 — genome-wide significance
-suggestive_threshold  = -log10(1e-5)   # 5.0 — suggestive association
-
-significant = neglog10p .> genome_wide_threshold
-
-# Plot — see default-style-guide.md "Visual Sizing Defaults" for the canvas + sizing values
 title_text = "manhattan-gwas · julia · makie · anyplot.ai"
 
 fig = Figure(
-    resolution      = (1600, 900),
+    size            = (1600, 900),
     fontsize        = 14,
     backgroundcolor = PAGE_BG,
 )
@@ -91,13 +102,13 @@ ax = Axis(
     title              = title_text,
     titlesize          = 20,
     titlecolor         = INK,
-    xlabel             = "Chromosome",
+    xlabel             = CHROMOSOME,
     ylabel             = "-log10(p-value)",
     xlabelsize         = 14,
     ylabelsize         = 14,
     xlabelcolor        = INK,
     ylabelcolor        = INK,
-    xticklabelsize     = 10,
+    xticklabelsize     = 12,
     yticklabelsize     = 12,
     xticklabelcolor    = INK_SOFT,
     yticklabelcolor    = INK_SOFT,
@@ -112,28 +123,26 @@ ax = Axis(
     ygridcolor         = RGBAf(INK.r, INK.g, INK.b, 0.12),
     yminorgridvisible  = false,
 )
-ax.xticks = (chrom_centers, chrom_names)
+ax.xticks = (chrom_centers, chroms)
 
 scatter!(
-    ax, positions, neglog10p;
+    ax, x, y;
     color = point_colors, markersize = 3, alpha = 0.6, strokewidth = 0,
 )
 scatter!(
-    ax, positions[significant], neglog10p[significant];
+    ax, x[significant], y[significant];
     color = AMBER, markersize = 8, strokewidth = 0.6, strokecolor = INK,
     label = "Genome-wide significant SNP",
 )
 
 text!(
-    ax, top_hit_pos, top_hit_p .+ 0.6;
-    text = top_hit_labels, color = INK_SOFT, fontsize = 11,
+    ax, Point2f.(x[top_idx], y[top_idx] .+ 0.35);
+    text = df[top_idx, SNP_ID], color = INK_SOFT, fontsize = 11,
     align = (:center, :bottom),
 )
 
-# Extra headroom above the tallest peak/label keeps the top-left legend box
-# (pixel-anchored) clear of the chromosome-2 peak, which otherwise sits
-# closest to the axis top among the labeled hits.
-ylims!(ax, -0.3, maximum(neglog10p) + 2.5)
+# Headroom above the tallest labeled peak keeps the top-left legend clear of it
+ylims!(ax, -0.3, maximum(filter(!isnan, y)) + 3.0)
 
 hlines!(
     ax, [suggestive_threshold];
@@ -148,7 +157,7 @@ hlines!(
 
 axislegend(
     ax; position = :lt, backgroundcolor = ELEVATED_BG, framevisible = false,
-    labelcolor = INK, labelsize = 11, patchsize = (18, 4),
+    labelcolor = INK, labelsize = 12, patchsize = (18, 4),
 )
 
 # Save

@@ -1,14 +1,13 @@
 # anyplot.ai
 # probability-weibull: Weibull Probability Plot for Reliability Analysis
-# Library: makie 0.22.10 | Julia 1.11.9
-# Quality: 91/100 | Created: 2026-06-07
+# Library: makie 0.24.16 | Julia 1.13.4
+# Quality: 83/100 | Updated: 2026-12-08
 
 using CairoMakie
 using Colors
+using DataFrames
 using Random
 using Statistics
-
-Random.seed!(42)
 
 # Theme tokens — Imprint palette
 const THEME       = get(ENV, "ANYPLOT_THEME", "light")
@@ -29,22 +28,28 @@ const IMPRINT_PALETTE = [
     colorant"#99B314",  # 8 — lime
 ]
 
-# Data: bearing fatigue-life qualification test (hours)
-# True Weibull: shape β = 2.5, characteristic life η = 8500 h
-n_total   = 35
-beta_true = 2.5
-eta_true  = 8500.0
+# Columns: set these to your table's column names
+const TIME_TO_FAILURE = "Time to Failure (hours)"  # role: time_to_failure
+const IS_CENSORED     = "Censored"                 # role: is_censored
 
-all_lifetimes  = eta_true .* (-log.(rand(n_total))).^(1.0 / beta_true)
-censor_time    = 9200.0   # inspection end time — survivors are right-censored here
+# Data: replace this block with your own table, for example df = CSV.read("bearings.csv", DataFrame)
+# Bearing fatigue-life qualification test: true Weibull β = 2.5, η = 8500 h, n = 35.
+# Units still running when they are withdrawn (staggered, up to the 9200 h end of test) are right-censored.
+Random.seed!(42)
+df = let
+    lifetimes = 8500.0 .* (-log.(rand(35))) .^ (1.0 / 2.5)
+    withdrawal = 9200.0 .* (0.45 .+ 0.55 .* rand(35))
+    DataFrame(
+        TIME_TO_FAILURE => min.(lifetimes, withdrawal),
+        IS_CENSORED => lifetimes .> withdrawal,
+    )
+end
 
-observed_times  = min.(all_lifetimes, censor_time)
-censored_mask   = all_lifetimes .> censor_time
-
-# Sort all observations by observed time
-order           = sortperm(observed_times)
-times_sorted    = observed_times[order]
-censored_sorted = censored_mask[order]
+# Plot: reads only df and the constants above
+sorted = sort(dropmissing(df, [TIME_TO_FAILURE, IS_CENSORED]), TIME_TO_FAILURE)
+n_total = nrow(sorted)
+times_sorted = sorted[!, TIME_TO_FAILURE]
+censored_sorted = sorted[!, IS_CENSORED]
 
 # Johnson's method: adjusted mean order number for each failure
 # accounting for right-censored suspensions
@@ -94,6 +99,9 @@ prob_pct    = [1.0, 5.0, 10.0, 20.0, 50.0, 63.2, 90.0, 99.0]
 y_tick_vals = log.(-log.(1.0 .- prob_pct ./ 100.0))
 y_tick_lbls = ["1%", "5%", "10%", "20%", "50%", "63.2%", "90%", "99%"]
 
+# Round hour values on the log time axis, kept inside the fitted range
+x_tick_vals = filter(v -> t_lo <= v <= t_hi, [500, 1000, 2000, 5000, 10000, 20000])
+
 # Grid color: INK at 15% opacity
 grid_col = RGBAf(INK.r, INK.g, INK.b, 0.15f0)
 
@@ -110,7 +118,7 @@ ax = Axis(
     title             = "probability-weibull · julia · makie · anyplot.ai",
     titlesize         = 20,
     titlecolor        = INK,
-    xlabel            = "Time to Failure (hours)",
+    xlabel            = TIME_TO_FAILURE,
     ylabel            = "Cumulative Failure Probability",
     xlabelsize        = 14,
     ylabelsize        = 14,
@@ -130,6 +138,7 @@ ax = Axis(
     xgridcolor        = grid_col,
     ygridcolor        = grid_col,
     yticks            = (y_tick_vals, y_tick_lbls),
+    xticks            = (x_tick_vals, string.(x_tick_vals)),
 )
 
 # 63.2% reference line — time axis spans the full x range
@@ -159,14 +168,14 @@ if length(cens_times) > 0
         strokewidth = 2.0,
         markersize  = 12,
         marker      = :circle,
-        label       = "Censored",
+        label       = "Suspended",
     )
 end
 
 # Parameter annotation (upper-left, away from dense data region)
 ann_x   = t_lo * 1.6
 ann_y   = y_tick_vals[end] - 0.10
-ann_txt = "β = $(round(beta_hat, digits=2))\nη = $(round(Int, eta_hat)) h\nB10 = $(round(Int, t_b10)) h"
+ann_txt = "β = $(round(beta_hat, digits=2))\nη = $(chopsuffix(string(round(eta_hat, digits=0)), ".0")) h\nB10 = $(chopsuffix(string(round(t_b10, digits=0)), ".0")) h"
 text!(ax, [ann_x], [ann_y];
     text    = [ann_txt],
     fontsize = 13,

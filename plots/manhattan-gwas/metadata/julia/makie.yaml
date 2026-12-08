@@ -2,134 +2,129 @@ library: makie
 language: julia
 specification_id: manhattan-gwas
 created: '2026-09-05T09:13:24Z'
-updated: '2026-09-05T09:30:14Z'
+updated: '2026-12-08T22:47:08Z'
 generated_by: claude-sonnet
-workflow_run: 33956863970
+workflow_run: 48178405853
 issue: 2925
-language_version: 1.11.9
-library_version: 0.21.9
+language_version: 1.13.4
+library_version: 0.24.16
 preview_url_light: https://storage.googleapis.com/anyplot-images/plots/manhattan-gwas/julia/makie/plot-light.png
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/manhattan-gwas/julia/makie/plot-dark.png
 preview_html_light: null
 preview_html_dark: null
-quality_score: 88
+quality_score: 87
 review:
   strengths:
-  - Genome-wide (~7.30) and suggestive (5.0) threshold lines rendered with distinct
-    dash styles and clear legend labels
-  - SNP density increased to ~109,000 variants (36 SNPs/Mb x 3029 Mb), now solidly
-    within the spec's 100,000-1,000,000+ typical GWAS range, fixing the prior attempt's
-    DQ-03 weakness
-  - Chromosome tick-label crowding at the right edge (18-22, X) from the previous
-    attempt is resolved -- labels are legible with clear spacing
-  - Theme-adaptive chrome is fully correct in both renders -- only chrome flips, data
-    colors are pixel-identical
-  - Significant SNPs are distinguished with a larger amber marker and ink stroke,
-    clearly visible against the denser baseline cloud
-  - Baseline marker size/alpha (markersize=3, alpha=0.6) is well-tuned for the increased
-    ~109k-point density, avoiding a solid overplotted blob
+  - Genome-wide threshold drawn as an amber dashed line that matches the amber highlight
+    of the variants above it, with a muted INK_MUTED dotted suggestive line below
+    it, both keyed in the legend
+  - Only the strongest variant of each chromosome with a genome-wide hit is labeled
+    with its SNP id, set just above its peak, giving five focal points in both themes
+  - markersize 3 / alpha 0.6 / strokewidth 0 keeps the ~109k-variant band from clotting
+    while the stroked size-8 amber hits stand out
+  - Theme tokens threaded through every chrome element; the green/blue alternation
+    and amber highlight are identical in both renders
+  - Plot code reads only df and the column constants; chromosome order, cumulative
+    offsets and centered tick positions are derived from the data
+  - 'Text sizes follow Makie''s reference: 12 px tick labels on both axes and 12 px
+    legend text, 14 px axis titles, 20 px title'
   weaknesses:
-  - 'The new `text!(ax, top_hit_pos, top_hit_p .+ 0.6; text = top_hit_labels, ...)`
-    call intended to label the top SNP per peak chromosome does not render any visible
-    text in either theme -- verified by cropping all 5 peak regions (chromosomes 2,
-    6, 9, 17, X) at 2x zoom in both plot-light.png and plot-dark.png; no label glyphs
-    appear above any peak. Likely a Makie API issue: passing separate x/y vectors
-    alongside a `text=` keyword may not be a valid vectorized-text signature for CairoMakie''s
-    Text recipe -- try `text!(ax, Point2f.(top_hit_pos, top_hit_p .+ 0.6); text =
-    top_hit_labels, ...)` instead, and visually confirm the labels actually appear
-    before resubmitting.'
-  - Because the labels don't render, the data-storytelling improvement requested last
-    review (calling out the strongest hit per peak) did not materialize -- the plot
-    still relies solely on the amber color/size encoding for hierarchy, unchanged
-    from the previous attempt
-  - The dead `top_hit_pos`/`top_hit_p`/`top_hit_labels` bookkeeping and non-functional
-    `text!` call add code complexity with no visible payoff -- fix or remove
+  - 'Suggestion: the SNP-id labels could take INK instead of INK_SOFT to sit one step
+    above the tick labels in the hierarchy.'
+  - 'Suggestion: the legend labels could derive the threshold exponents from GENOME_WIDE_P
+    and SUGGESTIVE_P instead of typing them, so a changed constant updates the key.'
   image_description: |-
     Light render (plot-light.png):
-      Background: warm off-white, consistent with #FAF8F1.
-      Chrome: Bold dark title "manhattan-gwas · julia · makie · anyplot.ai" clearly legible at top. "Chromosome" and "-log10(p-value)" axis titles and all chromosome/y-axis tick labels are readable in dark/soft-dark ink. Chromosome tick labels for 18-22 and X (previously cramped) now have clear spacing with no overlap. Top-left legend (cream box, frameless) lists "Genome-wide significant SNP", "Suggestive (p < 1x10^-5)", and "Genome-wide significance (p < 5x10^-8)" clearly.
-      Data: Baseline SNPs (~109,000 points) alternate green (#009E73) / blue by chromosome, rendered as a dense but non-saturated cloud at markersize=3/alpha=0.6. Amber (#DDCC77) markers highlight genome-wide-significant hits at chromosomes 2, 6, 9, 17, and X. Dotted gray suggestive line at y=5 and dashed amber threshold line at y~7.3 are both visible and legend-matched. No "rs..." SNP-ID text labels are visible above any of the 5 peaks despite the code attempting to add them via `text!` -- confirmed by zoomed crops of all 5 peak regions.
-      Legibility verdict: PASS (all rendered text is readable; the missing SNP-ID labels are a functional bug, not a legibility failure, since no text pixels are drawn at all)
+      Background: warm off-white #FAF8F1, not pure white.
+      Chrome: bold dark title "manhattan-gwas · julia · makie · anyplot.ai" centered at top; "Chromosome" and "-log10(p-value)" axis titles in dark ink; y ticks 0/5/10/15 and chromosome labels 1-22, X centered under their regions in soft ink, x and y tick labels now the same size; subtle horizontal gridlines only; top-left frameless legend (significant SNP, suggestive, genome-wide significance) clear of all data. All text readable.
+      Data: ~109k variants alternating #009E73 green / #4467A3 blue by chromosome, small and translucent; five peaks (chr 2, 6, 9, 17, X) rise above the amber dashed line at ~7.3, their significant variants drawn as larger amber #DDCC77 markers with a dark stroke; gray dotted suggestive line at 5; rs-id labels above each of the five peak tops. First series is #009E73.
+      Legibility verdict: PASS
 
     Dark render (plot-dark.png):
-      Background: warm near-black, consistent with #1A1A17.
-      Chrome: Title, axis titles, and tick labels flip to light/off-white and remain fully legible. Legend box flips to a dark elevated fill with light text, still readable. Grid lines are subtle light-on-dark.
-      Data: Colors are pixel-identical to the light render (green/blue chromosome alternation, amber highlight and threshold line) -- only chrome flipped. Same missing-SNP-label issue confirmed via zoomed crop of the chromosome-2 peak region: no "rs..." text visible anywhere above the topmost significant markers.
-      Legibility verdict: PASS (no dark-on-dark failures found; the missing labels are a rendering bug in the `text!` call, not a theme-contrast issue)
+      Background: warm near-black #1A1A17, not pure black.
+      Chrome: title, axis titles, tick labels and legend text flip to light ink and are fully readable; gridlines subtle; SNP-id labels light gray and readable. No dark-on-dark text.
+      Data: green/blue alternation and amber highlight identical to the light render; amber markers carry a light stroke; amber dashed and light dotted threshold lines clearly visible.
+      Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
-      score: 29
+      score: 30
       max: 30
       items:
       - id: VQ-01
         name: Text Legibility
-        score: 7
+        score: 8
         max: 8
         passed: true
-        comment: All font sizes explicit; readable in both themes; chromosome tick
-          crowding from attempt 1 resolved
+        comment: Title, axis titles, x and y tick labels (12 px) and legend text (12
+          px) readable in both themes at Makie's reference sizes
       - id: VQ-02
         name: No Overlap
         score: 6
         max: 6
         passed: true
-        comment: No overlapping text or elements anywhere
+        comment: No text collides with text or data; legend sits in the headroom above
+          all peaks, SNP labels clear of their markers
       - id: VQ-03
         name: Element Visibility
         score: 6
         max: 6
         passed: true
-        comment: Baseline markersize=3/alpha=0.6 well-adapted to the new ~109k-point
-          density; amber hits stand out
+        comment: markersize 3 / alpha 0.6 keeps the ~109k-point band from clotting;
+          amber hits at size 8 with ink stroke stand out; legend glyphs visible in
+          both themes
       - id: VQ-04
         name: Color Accessibility
         score: 2
         max: 2
         passed: true
-        comment: Good contrast, CVD-safe, amber highlight not reliant on red-green
+        comment: Green/blue alternation plus amber highlight, no red-green sole signal,
+          good contrast in both themes
       - id: VQ-05
         name: Layout & Canvas
         score: 4
         max: 4
         passed: true
-        comment: Good canvas utilization, balanced margins, nothing cut off
+        comment: Plot fills the canvas; headroom above the peaks holds legend and
+          labels; nothing cut off
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
         max: 2
         passed: true
-        comment: Descriptive axis titles
+        comment: '''Chromosome'' and ''-log10(p-value)'' are descriptive'
       - id: VQ-07
         name: Palette Compliance
         score: 2
         max: 2
         passed: true
-        comment: 'First series is Imprint #009E73, amber semantic anchor, theme-correct
-          both renders'
+        comment: 'Imprint #009E73 first with #4467A3 alternating, amber semantic highlight,
+          #FAF8F1 / #1A1A17 backgrounds, data colors identical across themes'
     design_excellence:
-      score: 14
+      score: 11
       max: 20
       items:
       - id: DE-01
         name: Aesthetic Sophistication
         score: 5
         max: 8
-        passed: false
-        comment: Thoughtful amber highlight + alternating hues, above default but
-          not publication-tier
+        passed: true
+        comment: 'Beyond the baseline: the genome-wide line shares the amber of the
+          hits it defines, the suggestive line is a muted INK_MUTED dotted line, hits
+          get an ink stroke (+1)'
       - id: DE-02
         name: Visual Refinement
-        score: 5
+        score: 3
         max: 6
         passed: true
-        comment: Spines removed, subtle grid, frameless legend, generous whitespace
+        comment: x grid switched off so only y-value gridlines remain, frameless legend,
+          headroom sized to clear the labeled peaks (+1)
       - id: DE-03
         name: Data Storytelling
-        score: 4
+        score: 3
         max: 6
-        passed: false
-        comment: Attempted top-hit labeling to sharpen storytelling but the text!
-          call does not render -- no improvement over attempt 1
+        passed: true
+        comment: Labels only the strongest variant per significant chromosome, five
+          focal points on top of the amber highlight (+1)
     spec_compliance:
       score: 15
       max: 15
@@ -139,28 +134,29 @@ review:
         score: 5
         max: 5
         passed: true
-        comment: Correct Manhattan scatter
+        comment: Correct Manhattan plot
       - id: SC-02
         name: Required Features
         score: 4
         max: 4
         passed: true
         comment: Cumulative position, centered chromosome labels, alternating colors,
-          both threshold lines, dense-data sizing, significant-hit highlighting all
-          present and working; optional snp_id labeling is attempted but non-functional,
-          not deducted since highlighting (the spec's OR alternative) works
+          dashed genome-wide line, suggestive line below it, reduced point size, highlighted
+          and labeled significant hits (C1-C5 all shown)
       - id: SC-03
         name: Data Mapping
         score: 3
         max: 3
         passed: true
-        comment: X/Y correctly assigned, all data visible
+        comment: Points at their base-pair positions and -log10 p, no jitter; axes
+          fitted with headroom for legend
       - id: SC-04
         name: Title & Legend
         score: 3
         max: 3
         passed: true
-        comment: Title format correct, legend labels match data
+        comment: Title format correct; legend keys the highlight and both threshold
+          lines
     data_quality:
       score: 15
       max: 15
@@ -170,23 +166,25 @@ review:
         score: 6
         max: 6
         passed: true
-        comment: Null distribution, 5 varied-height significant peaks, suggestive-only
-          bumps, differing chromosome lengths
+        comment: Null band, five peaks of different heights, columns at associated
+          loci, unequal chromosome widths
       - id: DQ-02
         name: Realistic Context
         score: 5
         max: 5
         passed: true
-        comment: Realistic, neutral GWAS scenario
+        comment: Simulated GWAS with GRCh38-like chromosome lengths and rs-style SNP
+          ids
       - id: DQ-03
         name: Appropriate Scale
         score: 4
         max: 4
         passed: true
-        comment: ~109,000 SNPs, now within the spec's 100k-1M+ typical range (fixed
-          from attempt 1's ~42,400)
+        comment: 'Checked: genome-wide line at -log10(5e-8)=7.30 and suggestive at
+          5.0 computed from constants and read off the axis; ~109k variants within
+          the spec''s range'
     code_quality:
-      score: 9
+      score: 10
       max: 10
       items:
       - id: CQ-01
@@ -194,7 +192,8 @@ review:
         score: 3
         max: 3
         passed: true
-        comment: Imports -> data -> plot -> save, no functions/classes
+        comment: Imports -> tokens -> columns -> data -> plot -> save at top level,
+          no functions
       - id: CQ-02
         name: Reproducibility
         score: 2
@@ -206,48 +205,53 @@ review:
         score: 2
         max: 2
         passed: true
-        comment: CairoMakie, Colors, Random all used
+        comment: CairoMakie, Colors, DataFrames, Random all used
       - id: CQ-04
         name: Code Elegance
-        score: 1
+        score: 2
         max: 2
-        passed: false
-        comment: Non-functional text! block ships dead code with no visible payoff
+        passed: true
+        comment: Appropriate complexity, no dead code
       - id: CQ-05
         name: Output & API
         score: 1
         max: 1
         passed: true
-        comment: Saves plot-$(THEME).png with px_per_unit=2, current API
+        comment: Saves plot-$(THEME).png with size=(1600,900), px_per_unit=2, current
+          API
     library_mastery:
       score: 6
       max: 10
       items:
       - id: LM-01
         name: Idiomatic Usage
-        score: 3
+        score: 4
         max: 5
-        passed: false
-        comment: Good Axis/hlines!/axislegend usage overall, but the vectorized text!
-          call is a demonstrated Makie API misuse
+        passed: true
+        comment: Idiomatic Axis keyword styling, hlines!, vectorised text! over Point2f,
+          ylims! (+1)
       - id: LM-02
         name: Distinctive Features
-        score: 3
+        score: 2
         max: 5
-        passed: false
-        comment: Per-point color vector, RGBAf-derived alpha gridcolor, layered hlines!+scatter!+axislegend
-          composition
+        passed: true
+        comment: axislegend assembled from the label keywords of the scatter and hlines
+          plots with tuned patchsize (+1)
   verdict: APPROVED
+  model: claude-opus-5-5
+  criteria_version: qc-933b623afc.aqr-60cf7fd770.sg-461c4c05fa.lib-f40e3d5f80
+  rendered_at: '2026-12-08T22:44:33Z'
 impl_tags:
   dependencies: []
   techniques:
+  - annotations
+  - custom-legend
+  - layer-composition
   - manual-ticks
   patterns:
   - data-generation
-  - iteration-over-groups
   dataprep:
   - cumulative-sum
   styling:
   - alpha-blending
-  - edge-highlighting
-  - grid-styling
+  - minimal-chrome
