@@ -5,9 +5,8 @@
 
 using CairoMakie
 using Colors
+using DataFrames
 using Random
-
-Random.seed!(42)
 
 # Theme tokens (Imprint palette, theme-adaptive chrome)
 const THEME       = get(ENV, "ANYPLOT_THEME", "light")
@@ -17,46 +16,92 @@ const INK         = THEME == "light" ? colorant"#1A1A17" : colorant"#F0EFE8"
 const INK_SOFT    = THEME == "light" ? colorant"#4A4A44" : colorant"#B8B7B0"
 const INK_MUTED   = THEME == "light" ? colorant"#6B6A63" : colorant"#A8A79F"
 
-# Imprint palette — home uses position 1 (brand green, first-series rule), away uses position 3
-const HOME_COLOR = colorant"#009E73"  # Imprint position 1 — Lakeside Wolves (home)
-const AWAY_COLOR = colorant"#4467A3"  # Imprint position 3 — Harbor Eagles (away); skip pos 2 (lavender) — blue reads as adversarial contrast to home green
+# Imprint palette, all eight positions in canonical order
+const IMPRINT_PALETTE = [
+    colorant"#009E73", colorant"#C475FD", colorant"#4467A3", colorant"#BD8233",
+    colorant"#AE3030", colorant"#2ABCCD", colorant"#954477", colorant"#99B314",
+]
+const HOME_COLOR = IMPRINT_PALETTE[1]  # position 1: brand green, first-series rule
+const AWAY_COLOR = IMPRINT_PALETTE[3]  # position 3: blue reads as the adversarial contrast to green
 
-# Data: NBA playoff game, 200 play-by-play win-probability snapshots over 48 minutes
-n_points   = 200
-game_time  = collect(range(0.0, 48.0, length=n_points))
-win_prob   = zeros(n_points)
-win_prob[1] = 0.52  # slight home-court advantage at tip-off
+# Constants
+const EVENT_COUNT  = 3   # scoring runs annotated on the line
+const EVENT_WINDOW = 12  # rows a scoring run is measured over (about three minutes here)
 
-for i in 2:n_points
-    t = (i - 1) / (n_points - 1)
-    # Q1: home builds early lead; Q2: home extends; Q3: Eagles surge; Q4: Wolves hold
-    if t < 0.25
-        drift = 0.0035
-    elseif t < 0.50
-        drift = 0.0010
-    elseif t < 0.75
-        drift = -0.0028
-    else
-        drift = 0.0018
-    end
-    win_prob[i] = clamp(win_prob[i-1] + drift + randn() * 0.020, 0.04, 0.96)
+# Columns: set these to your table's column names
+const GAME_TIME = "Game Time (minutes)"  # role: game_time
+const WIN_PROB  = "Win Probability"      # role: win_probability
+const PERIOD    = "Quarter"              # role: extra
+const HOME_TEAM = "Home team"            # role: extra
+const AWAY_TEAM = "Away team"            # role: extra
+const HOME_PTS  = "Home points"          # role: extra
+const AWAY_PTS  = "Away points"          # role: extra
+
+# Data: replace this block with your own table, for example df = CSV.read("game.csv", DataFrame)
+# NBA playoff game: 200 play-by-play snapshots over 48 minutes; the win probability follows the running score margin
+Random.seed!(17)
+n          = 200
+time       = collect(range(0.0, 48.0, length = n))
+period     = ["Q$(clamp(floor(Int, t / 12) + 1, 1, 4))" for t in time]
+home_share = Dict("Q1" => 0.58, "Q2" => 0.54, "Q3" => 0.36, "Q4" => 0.45)  # Wolves lead early, Eagles surge later
+home_pts   = zeros(Int, n)
+away_pts   = zeros(Int, n)
+for i in 2:n
+    scored = rand() < 0.46 ? rand([2, 2, 2, 3]) : 0
+    home   = rand() < home_share[period[i]]
+    home_pts[i] = home_pts[i-1] + (home ? scored : 0)
+    away_pts[i] = away_pts[i-1] + (home ? 0 : scored)
 end
+remaining = (48.0 .- time) ./ 48.0
+win_prob  = 1 ./ (1 .+ exp.(-(home_pts .- away_pts) ./ (12 .* sqrt.(remaining .+ 0.01))))
+df = DataFrame(
+    GAME_TIME => time,
+    WIN_PROB  => win_prob,
+    PERIOD    => period,
+    HOME_TEAM => fill("Lakeside Wolves", n),
+    AWAY_TEAM => fill("Harbor Eagles", n),
+    HOME_PTS  => home_pts,
+    AWAY_PTS  => away_pts,
+)
 
-# Quarter-boundary times (minute 12 = end of Q1, 24 = end of Q2, 36 = end of Q3)
-quarter_times  = [12.0, 24.0, 36.0]
-quarter_labels = ["Q2", "Q3", "Q4"]
+# Plot: reads only df and the constants above
+x       = Float64.(coalesce.(df[!, GAME_TIME], NaN))
+y       = coalesce.(df[!, WIN_PROB], NaN)
+home    = df[1, HOME_TEAM]
+away    = df[1, AWAY_TEAM]
+x_first = minimum(filter(!isnan, x))
+x_last  = maximum(filter(!isnan, x))
+span    = x_last - x_first
 
-# Key scoring events to annotate
-event_times  = [9.0, 26.5, 42.5]
-event_descs  = ["Wolves 10–0 run", "Eagles 14–2 surge", "Eagles complete comeback"]
-event_idx    = [round(Int, t / 48.0 * (n_points - 1)) + 1 for t in event_times]
-event_probs  = win_prob[event_idx]
+# Fill polygons split at the 50% line, with the exact crossing point inserted between two rows
+fill_x = Float64[]
+fill_y = Float64[]
+for i in eachindex(x)
+    if i > 1 && !isnan(y[i-1]) && !isnan(y[i]) && (y[i-1] - 0.5) * (y[i] - 0.5) < 0
+        frac = (0.5 - y[i-1]) / (y[i] - y[i-1])
+        push!(fill_x, x[i-1] + frac * (x[i] - x[i-1]))
+        push!(fill_y, 0.5)
+    end
+    push!(fill_x, x[i])
+    push!(fill_y, y[i])
+end
+home_upper = max.(fill_y, 0.5)  # home region: the line, floored at 50%
+away_lower = min.(fill_y, 0.5)  # away region: the line, capped at 50%
+baseline   = fill(0.5, length(fill_x))
 
-# Band fill split at the 50% line
-home_upper = max.(win_prob, 0.5)  # home region: wp → 0.5 floor when below
-away_lower = min.(win_prob, 0.5)  # away region: wp → 0.5 ceiling when above
+# Quarter boundaries: the first row of every period after the first
+period_names = collect(unique(skipmissing(df[!, PERIOD])))
+period_start = [findfirst(isequal(p), df[!, PERIOD]) for p in period_names]
 
-# Figure
+# Key scoring runs: the largest swings in win probability over EVENT_WINDOW rows, kept apart from each other
+swing  = [i > EVENT_WINDOW && !isnan(y[i]) && !isnan(y[i-EVENT_WINDOW]) ? y[i] - y[i-EVENT_WINDOW] : 0.0 for i in eachindex(y)]
+events = Int[]
+for i in sortperm(abs.(swing); rev = true)
+    length(events) == EVENT_COUNT && break
+    abs(swing[i]) > 0 && all(abs(i - e) > EVENT_WINDOW for e in events) && push!(events, i)
+end
+sort!(events)
+
 fig = Figure(
     size            = (1600, 900),
     fontsize        = 14,
@@ -69,8 +114,8 @@ ax = Axis(
     titlesize         = 20,
     titlecolor        = INK,
     titlefont         = :bold,
-    xlabel            = "Game Time (minutes)",
-    ylabel            = "Win Probability",
+    xlabel            = GAME_TIME,
+    ylabel            = WIN_PROB,
     xlabelsize        = 14,
     ylabelsize        = 14,
     xlabelcolor       = INK,
@@ -89,77 +134,71 @@ ax = Axis(
     xgridvisible      = false,
     ygridvisible      = true,
     ygridcolor        = RGBAf(INK.r, INK.g, INK.b, 0.12),
-    xticks            = ([0, 12, 24, 36, 48], ["0", "12", "24", "36", "48"]),
-    yticks            = ([0.0, 0.25, 0.50, 0.75, 1.0], ["0%", "25%", "50%", "75%", "100%"]),
+    xticks            = (filter(!isnan, [x[period_start]; x_last]), string.(round.(Int, filter(!isnan, [x[period_start]; x_last])))),
+    yticks            = (0.0:0.25:1.0, ["0%", "25%", "50%", "75%", "100%"]),
 )
 
-xlims!(ax, 0.0, 48.0)
+xlims!(ax, x_first, x_last)
 ylims!(ax, 0.0, 1.0)
 
-# Fill: home region above 50% (brand green)
-band!(ax, game_time, fill(0.5, n_points), home_upper;
-    color = (HOME_COLOR, 0.22))
+# Home region above 50% (brand green), away region below 50% (blue)
+band!(ax, fill_x, baseline, home_upper; color = (HOME_COLOR, 0.22))
+band!(ax, fill_x, away_lower, baseline; color = (AWAY_COLOR, 0.22))
 
-# Fill: away region below 50% (blue)
-band!(ax, game_time, away_lower, fill(0.5, n_points);
-    color = (AWAY_COLOR, 0.22))
-
-# 50% reference line (prominent separator, per spec)
-hlines!(ax, [0.5]; color = INK_SOFT, linewidth = 1.8)
+# 50% reference line
+hlines!(ax, [0.5]; color = INK_SOFT, linewidth = 2.4)
 
 # Win probability line
-lines!(ax, game_time, win_prob; color = INK, linewidth = 2.0)
+lines!(ax, x, y; color = INK, linewidth = 2.0)
 
-# Q1 label at far left
-text!(ax, 0.5, 0.975;
-    text     = "Q1",
-    fontsize = 12,
-    color    = INK_MUTED,
-    align    = (:left, :top))
-
-# Quarter dividers and labels (Q2, Q3, Q4 at minutes 12, 24, 36)
-for (t, lbl) in zip(quarter_times, quarter_labels)
-    vlines!(ax, [t]; color = (INK_SOFT, 0.45), linewidth = 1.0, linestyle = :dash)
-    text!(ax, t + 0.4, 0.975;
-        text     = lbl,
+# Quarter dividers and labels
+for (start, name) in zip(period_start, period_names)
+    start > 1 && vlines!(ax, [x[start]]; color = (INK_SOFT, 0.45), linewidth = 1.0, linestyle = :dash)
+    text!(ax, x[start] + 0.01 * span, 0.975;
+        text     = name,
         fontsize = 12,
         color    = INK_MUTED,
         align    = (:left, :top))
 end
 
-# Key event markers: dot on the line + annotation
-for (t, lbl, p) in zip(event_times, event_descs, event_probs)
-    scatter!(ax, [t], [p];
+# Key scoring runs: a dot on the line and a label that names the run
+for e in events
+    rows  = (e-EVENT_WINDOW+1):e
+    team  = swing[e] > 0 ? home : away
+    gain  = swing[e] > 0 ? df[e, HOME_PTS] - df[e-EVENT_WINDOW, HOME_PTS] : df[e, AWAY_PTS] - df[e-EVENT_WINDOW, AWAY_PTS]
+    loss  = swing[e] > 0 ? df[e, AWAY_PTS] - df[e-EVENT_WINDOW, AWAY_PTS] : df[e, HOME_PTS] - df[e-EVENT_WINDOW, HOME_PTS]
+    above = y[e] > 0.5
+    scatter!(ax, [x[e]], [y[e]];
         color       = INK,
         markersize  = 10,
         strokecolor = PAGE_BG,
         strokewidth = 1.5)
-    y_pos = p > 0.5 ? p + 0.07 : p - 0.07
-    y_pos = clamp(y_pos, 0.06, 0.90)
-    va    = p > 0.5 ? :bottom : :top
-    text!(ax, t, y_pos;
-        text     = lbl,
+    text!(ax, x[e], clamp(above ? y[e] + 0.04 : y[e] - 0.04, 0.05, 0.90);
+        text     = "$(last(split(team))) $(gain)–$(loss) run",
         fontsize = 12,
         color    = INK_MUTED,
-        align    = (:center, va))
+        align    = (:center, above ? :bottom : :top))
 end
 
 # Team labels in their respective probability regions
-text!(ax, 1.0, 0.88;
-    text     = "Lakeside Wolves (home)",
+text!(ax, x_first + 0.01 * span, 0.88;
+    text     = "$home (home)",
     fontsize = 13,
     color    = HOME_COLOR,
     align    = (:left, :center))
 
-text!(ax, 1.0, 0.12;
-    text     = "Harbor Eagles (away)",
+text!(ax, x_first + 0.01 * span, 0.12;
+    text     = "$away (away)",
     fontsize = 13,
     color    = AWAY_COLOR,
     align    = (:left, :center))
 
-# Final score annotation
-text!(ax, 47.5, 0.975;
-    text     = "Final: Eagles 104  ·  Wolves 98",
+# Final score, leading team first
+final_home = df[end, HOME_PTS]
+final_away = df[end, AWAY_PTS]
+leader     = final_home >= final_away ? (home, final_home, away, final_away) : (away, final_away, home, final_home)
+text!(ax, x_last - 0.01 * span, 0.975;
+    text     = "Final: $(last(split(leader[1]))) $(leader[2])  ·  $(last(split(leader[3]))) $(leader[4])",
     fontsize = 12,
     color    = INK_MUTED,
     align    = (:right, :top))
