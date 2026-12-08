@@ -2,119 +2,128 @@ library: makie
 language: julia
 specification_id: waveform-audio
 created: '2026-06-03T01:31:21Z'
-updated: '2026-06-03T01:49:44Z'
+updated: '2026-12-08T02:59:38Z'
 generated_by: claude-sonnet
-workflow_run: 26857805059
+workflow_run: 47973511693
 issue: 4563
-language_version: 1.11.9
-library_version: 0.22.10
+language_version: 1.13.4
+library_version: 0.24.16
 preview_url_light: https://storage.googleapis.com/anyplot-images/plots/waveform-audio/julia/makie/plot-light.png
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/waveform-audio/julia/makie/plot-dark.png
 preview_html_light: null
 preview_html_dark: null
-quality_score: 93
+quality_score: 87
 review:
   strengths:
-  - Min/max envelope with band!() is the correct Makie idiom for dense waveform visualization;
-    avoids aliasing while preserving visual density.
-  - Layered opacity system (noise floor 8% → outline 55% → fill 72%) creates professional
-    visual depth without clutter.
-  - Seismogram context delivers a complete, coherent data story with clearly annotated
-    P-wave and S-wave arrivals.
-  - 'Perfect spec compliance: all required waveform features present (filled band,
-    semi-transparent fill, zero-line, envelope rendering, synthetic data).'
-  - Full theme-adaptive chrome wiring — dark render reads cleanly with zero dark-on-dark
-    failures.
+  - Min/max envelope over 100-sample windows drawn with band! keeps every true peak
+    of the 30,000-sample signal without moiré or dropped peaks.
+  - Zero line drawn on top of the fill in INK_SOFT stays visible through the densest
+    S-wave stretch in both themes.
+  - 'Fully theme-adaptive chrome: no dark-on-dark or light-on-light text; the brand-green
+    data color is identical in both renders.'
+  - 'Grid chosen for the chart: y grid only at fixed full-scale amplitude levels,
+    x grid off so the arrival markers carry the time structure.'
+  - Clear seismogram story — noise floor, P-wave burst, dominant decaying S-wave —
+    with restrained secondary styling for arrival markers.
   weaknesses:
-  - P-wave and S-wave annotation labels (fontsize=11) are small at mobile scale (~400
-    px rendering); consider bumping to fontsize=12-13 for marginal readability gain.
-  - Noise-floor band at 8% opacity on dark background is nearly invisible — a minor
-    missed opportunity for consistent visual depth across themes.
+  - 'Suggestion: the ±2σ noise-floor band at 8 % alpha is almost invisible on the
+    dark surface; either strengthen it slightly or drop it.'
+  - 'Suggestion: the unused ELEVATED_BG constant could be removed.'
   image_description: |-
     Light render (plot-light.png):
-      Background: Warm off-white (#FAF8F1) — correct light surface
-      Chrome: Title "Earthquake Seismogram · waveform-audio · julia · makie · anyplot.ai" in dark ink (#1A1A17), clearly visible. Axis labels "Time (seconds)" and "Normalized Amplitude" in dark ink. Tick labels in secondary dark (#4A4A44). All readable.
-      Data: Brand green (#009E73) filled envelope at 0.72 opacity with faint outline strokes at 0.55 opacity. Noise floor band at 0.08 opacity. Dashed vertical arrival markers at 35% ink opacity. P-wave and S-wave text annotations in INK_SOFT.
+      Background: warm off-white #FAF8F1 across figure and axis.
+      Chrome: bold title 'Earthquake Seismogram · waveform-audio · julia · makie · anyplot.ai' in dark ink, axis titles 'Time (seconds)' and 'Normalized Amplitude' in dark ink, tick labels (0/10/20/30, -1.0..1.0) in soft dark grey; left and bottom spines only, subtle horizontal grid at the five amplitude ticks. All readable.
+      Data: brand green #009E73 min/max envelope fill (alpha 0.72) symmetric around zero: low noise floor 0-5 s, P-wave burst at 5 s peaking near 0.3, S-wave at 10 s peaking near +0.85/-0.8 and decaying to the noise floor by about 22 s. Dark-grey zero line on top, dashed grey arrival lines at 5 s and 10 s labelled 'P-wave' and 'S-wave' (size 13) near the top.
       Legibility verdict: PASS
 
     Dark render (plot-dark.png):
-      Background: Warm near-black (#1A1A17) — correct dark surface
-      Chrome: Title and axis labels in light near-white (#F0EFE8), clearly visible against dark background. Tick labels in secondary light (#B8B7B0). No dark-on-dark failure observed anywhere.
-      Data: Waveform fill color identical to light render — same brand green (#009E73) at same opacity levels. Data colors are theme-invariant as required.
+      Background: warm near-black #1A1A17.
+      Chrome: title and axis titles in light #F0EFE8, ticks and phase labels in #B8B7B0, light spines, faint grid. No dark-on-dark text anywhere.
+      Data: the same #009E73 envelope, identical to the light render; zero line in light grey clearly visible through the waveform; dashed arrival lines in light ink at low alpha.
       Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
-      score: 29
+      score: 30
       max: 30
       items:
       - id: VQ-01
         name: Text Legibility
-        score: 7
+        score: 8
         max: 8
         passed: true
-        comment: 'All font sizes explicitly set; both themes readable. Minor: annotation
-          fontsize=11 is compact at mobile scale.'
+        comment: All font sizes explicitly set (title 20, axis 14, ticks 12, phase
+          labels 13); everything readable in both themes.
       - id: VQ-02
         name: No Overlap
         score: 6
         max: 6
         passed: true
-        comment: No overlapping elements.
+        comment: No text collides with text or data; the P-wave and S-wave labels
+          sit in the empty band above the waveform.
       - id: VQ-03
         name: Element Visibility
         score: 6
         max: 6
         passed: true
-        comment: Min/max envelope with band!() ideal for dense 30k-sample waveform.
+        comment: The min/max envelope of 30,000 samples in 100-sample windows is clearly
+          visible at 0.72 alpha in both themes; zero line drawn on top stays visible
+          through the densest S-wave stretch.
       - id: VQ-04
         name: Color Accessibility
         score: 2
         max: 2
         passed: true
-        comment: Single series brand green; good contrast in both themes.
+        comment: Single series in brand green with good contrast on both surfaces;
+          no red-green signal.
       - id: VQ-05
         name: Layout & Canvas
         score: 4
         max: 4
         passed: true
-        comment: Canvas gate passed (3200x1800). Clean proportions, nothing clipped.
+        comment: Landscape 3200x1800 canvas well used; axis fills the frame, nothing
+          cut off, title fits with margin.
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
         max: 2
         passed: true
-        comment: Descriptive labels with units. Title follows optional prefix + mandatory
-          format.
+        comment: '''Time (seconds)'' with unit and ''Normalized Amplitude'' (unitless
+          by definition); title carries a descriptive prefix.'
       - id: VQ-07
         name: Palette Compliance
         score: 2
         max: 2
         passed: true
-        comment: Brand green first series; correct backgrounds; full chrome adaptation.
+        comment: 'Waveform in #009E73, backgrounds #FAF8F1/#1A1A17, all chrome from
+          INK/INK_SOFT tokens; data color identical in both themes.'
     design_excellence:
-      score: 15
+      score: 12
       max: 20
       items:
       - id: DE-01
         name: Aesthetic Sophistication
-        score: 6
+        score: 5
         max: 8
         passed: true
-        comment: Noise floor band, layered opacity system, arrival annotations — above
-          defaults.
+        comment: 'Beyond the baseline: a deliberate two-level text hierarchy (INK
+          for title and axis titles, INK_SOFT for ticks and phase labels) and arrival
+          markers at 35% ink so the secondary layer stays behind the green data.'
       - id: DE-02
         name: Visual Refinement
+        score: 3
+        max: 6
+        passed: true
+        comment: 'Grid density chosen for this chart: x grid off and y grid only at
+          the five fixed amplitude levels (-1, -0.5, 0, 0.5, 1), so the dashed arrival
+          lines carry the time structure without competing gridlines.'
+      - id: DE-03
+        name: Data Storytelling
         score: 4
         max: 6
         passed: true
-        comment: Spines removed, y-grid only, subtle annotation line opacity.
-      - id: DE-03
-        name: Data Storytelling
-        score: 5
-        max: 6
-        passed: true
-        comment: Strong narrative arc from silence to P-wave to S-wave decay; annotations
-          guide viewer.
+        comment: 'The implementation chose a seismogram story itself: quiet noise
+          floor, a small P-wave burst, then the dominant decaying S-wave, with the
+          two arrivals marked and labelled as focal points.'
     spec_compliance:
       score: 15
       max: 15
@@ -124,27 +133,30 @@ review:
         score: 5
         max: 5
         passed: true
-        comment: Correct waveform as filled area envelope, symmetric around zero.
+        comment: 'Correct waveform plot: filled min/max envelope symmetric around
+          zero.'
       - id: SC-02
         name: Required Features
         score: 4
         max: 4
         passed: true
-        comment: 'All features: filled band, semi-transparent fill, zero-line, envelope
-          rendering, synthetic data.'
+        comment: 'All Notes met: filled area, semi-transparent fill (alpha 0.72),
+          zero line, seconds on x, -1..+1 on y, min/max envelope, synthetic data.
+          All ''A good version shows'' bullets (C1-C5) visible.'
       - id: SC-03
         name: Data Mapping
         score: 3
         max: 3
         passed: true
-        comment: Time on X, normalized amplitude on Y, full range shown.
+        comment: Time on x, amplitude on y; x 0-30 s fitted to the data, y -1.1..1.1
+          shows full scale with ticks at -1, -0.5, 0, 0.5, 1; marks at their values.
       - id: SC-04
         name: Title & Legend
         score: 3
         max: 3
         passed: true
-        comment: Title follows descriptive prefix + mandatory spec-id · julia · makie
-          · anyplot.ai format.
+        comment: Title 'Earthquake Seismogram · waveform-audio · julia · makie · anyplot.ai'
+          is correct; single series, no legend needed (N/A).
     data_quality:
       score: 15
       max: 15
@@ -154,19 +166,22 @@ review:
         score: 6
         max: 6
         passed: true
-        comment: 'All waveform phases: noise floor, P-wave, S-wave, damped oscillation.'
+        comment: 'Shows noise floor, transients (P and S onsets), dense oscillation
+          and decay collapsing back to the zero line: all aspects of a waveform plot.'
       - id: DQ-02
         name: Realistic Context
         score: 5
         max: 5
         passed: true
-        comment: Earthquake seismogram — real-world neutral domain, plausible parameters.
+        comment: Earthquake seismogram is one of the spec's listed applications; neutral,
+          plausible.
       - id: DQ-03
         name: Appropriate Scale
         score: 4
         max: 4
         passed: true
-        comment: Normalized [-1, +1] amplitude; 30s at 1000 Hz; geophysically realistic.
+        comment: 30,000 samples (inside 5000-50000), amplitudes peak at about 0.85
+          inside full scale, plausible P/S separation; no 'Check values' in the spec.
     code_quality:
       score: 10
       max: 10
@@ -176,58 +191,65 @@ review:
         score: 3
         max: 3
         passed: true
-        comment: Flat linear script, no functions or classes.
+        comment: Flat top-to-bottom script, no functions.
       - id: CQ-02
         name: Reproducibility
         score: 2
         max: 2
         passed: true
-        comment: Random.seed!(42) set at top.
+        comment: Random.seed!(42).
       - id: CQ-03
         name: Clean Imports
         score: 2
         max: 2
         passed: true
-        comment: 'All four imports used: CairoMakie, Colors, Random, Statistics.'
+        comment: CairoMakie, Colors (colorant), Random, Statistics (mean) all used.
       - id: CQ-04
         name: Code Elegance
         score: 2
         max: 2
         passed: true
-        comment: Clean, no fake interactivity.
+        comment: Envelope via comprehension with minimum/maximum is concise; no fake
+          UI.
       - id: CQ-05
         name: Output & API
         score: 1
         max: 1
         passed: true
-        comment: Saves as plot-$(THEME).png; uses size= (Makie 0.22+ API); no HTML.
+        comment: Saves plot-$(THEME).png with px_per_unit=2 and size=; current API.
     library_mastery:
-      score: 9
+      score: 5
       max: 10
       items:
       - id: LM-01
         name: Idiomatic Usage
-        score: 5
-        max: 5
-        passed: true
-        comment: band!(), hlines!(), vlines!(), text!(), RGBAf() all used idiomatically.
-      - id: LM-02
-        name: Distinctive Features
         score: 4
         max: 5
         passed: true
-        comment: 'band!() is Makie-distinctive; layer composition showcases recipe
-          composability. Minor deduction: no advanced features like Observables or
-          custom recipes.'
+        comment: 'Idiomatic Makie recipes beyond what the library prompt mandates:
+          band! for the min/max envelope, axis-spanning hlines!/vlines!, (color, alpha)
+          tuples for transparency.'
+      - id: LM-02
+        name: Distinctive Features
+        score: 1
+        max: 5
+        passed: true
+        comment: Nothing beyond what the library prompt mandates; band! is a general
+          area recipe.
   verdict: APPROVED
+  model: claude-opus-5-5
+  criteria_version: qc-933b623afc.aqr-60cf7fd770.sg-461c4c05fa.lib-d8fa00e2b0
+  rendered_at: '2026-12-08T02:56:18Z'
 impl_tags:
   dependencies: []
   techniques:
   - annotations
   - manual-ticks
+  - layer-composition
   patterns:
   - data-generation
   dataprep:
-  - rolling-window
+  - binning
   styling:
   - alpha-blending
+  - grid-styling

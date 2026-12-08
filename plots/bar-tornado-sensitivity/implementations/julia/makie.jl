@@ -1,7 +1,7 @@
 # anyplot.ai
 # bar-tornado-sensitivity: Tornado Diagram for Sensitivity Analysis
-# Library: makie 0.22.10 | Julia 1.11.9
-# Quality: 90/100 | Created: 2026-06-02
+# Library: makie 0.24.16 | Julia 1.13.4
+# Quality: 85/100 | Updated: 2026-12-08
 
 using CairoMakie
 using Colors
@@ -16,9 +16,9 @@ const INK         = THEME == "light" ? colorant"#1A1A17" : colorant"#F0EFE8"
 const INK_SOFT    = THEME == "light" ? colorant"#4A4A44" : colorant"#B8B7B0"
 const INK_MUTED   = THEME == "light" ? colorant"#6B6A63" : colorant"#A8A79F"
 
-# Imprint palette — semantic: green = high/upside, red = low/downside
+# Imprint palette — scenario colors carry no good/bad meaning: low input is not a loss
 const COLOR_HIGH = colorant"#009E73"  # Imprint position 1
-const COLOR_LOW  = colorant"#AE3030"  # Imprint position 5 (semantic anchor: downside)
+const COLOR_LOW  = colorant"#C475FD"  # Imprint position 2
 
 # NPV sensitivity analysis — capital investment project, values in millions USD
 const BASE_NPV = 120.0
@@ -103,7 +103,7 @@ vlines!(ax, BASE_NPV; color = INK, linewidth = 2.0, linestyle = :dash)
 
 # Y-axis parameter labels and limits
 ax.yticks = (1:n, params)
-ylims!(ax, 0.3, Float64(n) + 0.7)
+ylims!(ax, 0.3, Float64(n) + 1.2)
 
 # X-axis limits with padding for bar-end labels
 x_pad = 10.0
@@ -113,10 +113,10 @@ xlims!(ax,
 )
 
 # Reference line annotation
-text!(ax, [Point2f(BASE_NPV + 2.0, n + 0.4)];
+text!(ax, [Point2f(BASE_NPV + 2.0, n + 0.85)];
     text     = ["Base: \$120M"],
     color    = INK,
-    fontsize = 11,
+    fontsize = 14,
     align    = (:left, :center),
 )
 
@@ -127,8 +127,8 @@ for i in 1:n
     align_l = xl > BASE_NPV ? :left : :right
     text!(ax, [Point2f(xl + xoff_l, Float64(i))];
         text     = ["$(round(Int, xl))"],
-        color    = COLOR_LOW,
-        fontsize = 11,
+        color    = INK,
+        fontsize = 14,
         align    = (align_l, :center),
     )
     xh = highs[i]
@@ -136,8 +136,8 @@ for i in 1:n
     align_h = xh > BASE_NPV ? :left : :right
     text!(ax, [Point2f(xh + xoff_h, Float64(i))];
         text     = ["$(round(Int, xh))"],
-        color    = COLOR_HIGH,
-        fontsize = 11,
+        color    = INK,
+        fontsize = 14,
         align    = (align_h, :center),
     )
 end
