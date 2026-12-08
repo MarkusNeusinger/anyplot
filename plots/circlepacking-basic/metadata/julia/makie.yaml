@@ -2,142 +2,142 @@ library: makie
 language: julia
 specification_id: circlepacking-basic
 created: '2026-09-02T15:36:20Z'
-updated: '2026-09-02T16:39:04Z'
+updated: '2026-12-08T21:51:43Z'
 generated_by: claude-sonnet
-workflow_run: 33648746263
+workflow_run: 48165967458
 issue: 2498
-language_version: 1.11.9
-library_version: 0.21.9
+language_version: 1.13.4
+library_version: 0.24.16
 preview_url_light: https://storage.googleapis.com/anyplot-images/plots/circlepacking-basic/julia/makie/plot-light.png
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/circlepacking-basic/julia/makie/plot-dark.png
 preview_html_light: null
 preview_html_dark: null
-quality_score: 79
+quality_score: 81
 review:
   strengths:
-  - Genuine greedy circle-packing algorithm from scratch (tangent-point placement,
-    bottom-up enclosing-radius sizing) with no NetworkLayout.jl workaround
-  - Leaf circle area (not radius) scales with node.value via r = sqrt(value), satisfying
-    the spec's area-encoding requirement
-  - Imprint palette applied in canonical order; both renders keep data colors identical
-    and flip only chrome tokens, no dark-on-dark/light-on-light failures
-  - Root circle drawn as a faint outlined container encompassing all children with
-    visible padding, matching the spec note
-  - Depth-based fill alpha (0.16/0.38/0.88) creates a clear, deliberate three-tier
-    visual hierarchy
-  - Canvas lands exactly on 2400x2400; title format matches the mandated convention
-    exactly
+  - Leaf radius = sqrt(value), so circle area encodes file size as the spec asks
+  - Every circle sits inside its parent with padding, the root encloses all four categories,
+    and siblings are packed tangent to each other
+  - Depth is shown by three alpha tiers of each branch's Imprint hue plus page-colored
+    outlines, distinguishable in both themes
+  - 'Two-tier typography: bold category names below their clusters, regular subcategory
+    names at the subcategory centers, all 14 qualifying subcategories labelled'
+  - Theme tokens thread through title, labels, root stroke and gutters; Imprint hues
+    identical in both renders
   weaknesses:
-  - 'CONFIRMED VIA INDEPENDENT RE-EXECUTION of the exact packing algorithm (same seed,
-    same code) that this is NOT a threshold problem: category_r ratios are Reports=0.438,
-    Spreadsheets=0.300, Presentations=0.414, Photos=0.346, Videos=0.563, Audio=0.198,
-    Design Files=0.188, Frontend=0.375, Backend=0.452, Scripts=0.289, Tests=0.329,
-    Cache=0.545, Logs=0.196, Config=0.097 (correctly excluded), Temp=0.360 -- 13 of
-    14 subcategory nodes clear the 0.18 threshold, yet only 7 actually render as text
-    in the saved PNG (Reports, Presentations, Photos, Videos, Audio, Design Files,
-    Cache). The other 6 that clear the threshold (Spreadsheets, Frontend, Backend,
-    Scripts, Tests, Logs, Temp) are silently missing in BOTH themes.'
-  - This is the exact same drop pattern (Documents 2/3, Media 4/4, Code 0/4, System
-    1/4) as attempt 2, meaning the attempt-2 fix (switching the per-node text!() loop
-    to a single vectorized text!(ax, positions; text=labels, ...) call) did not resolve
-    the underlying defect -- it produced an identical failure signature, so the root
-    cause is not the per-node-vs-vectorized call style.
-  - 'CQ-01: the implementation necessarily introduces a mutable struct (PackNode)
-    and five helper functions (tangent_points, pack_siblings, pack!, locate!, collect_nodes!)
-    to implement circle packing manually -- justified by the plot type but still a
-    real departure from the single flat-script ideal.'
+  - 'SC-02 (both): the largest leaves carry no label: the two Videos leaves and the
+    four Photos leaves are among the largest circles of the chart yet show no name
+    (C4) -> label leaves whose radius clears a size threshold, at their centers. Likely
+    cause: only depth-1 and depth-2 nodes are passed to text!.'
+  - 'VQ-01 (both): subcategory labels on the leaf fills have weak contrast: #1A1A17
+    ink on the #4467A3 Code leaves (Scripts, Tests, Backend, Frontend) in the light
+    render and #F0EFE8 ink on the ochre Cache leaves in the dark render read at about
+    3:1 -> at least 4.5:1, e.g. a page-colored text stroke (strokecolor = PAGE_BG,
+    strokewidth about 3). Likely cause: text! with color = INK and no halo over 0.88-alpha
+    leaf fills.'
+  - 'VQ-02 (both): subcategory labels cross the outlines between leaf circles (Spreadsheets,
+    Design Files, Tests, Logs), so strokes run through the letters -> text clear of
+    the gutter lines or separated by a halo. Likely cause: labels anchored at the
+    subcategory center, which lies on the tangent point of its leaves.'
+  - 'Suggestion: the stale comment at lines 272-275 about CairoMakie dropping glyphs
+    could be shortened to what the vectorized call does.'
   image_description: |-
     Light render (plot-light.png):
-      Background: warm off-white, matches #FAF8F1, not pure white.
-      Chrome: title "circlepacking-basic · julia · makie · anyplot.ai" bold dark ink, clearly readable; four bold category labels (Documents, Media, Code, System) below their clusters, all legible; a thin ink-soft stroke marks the faint root-container circle.
-      Data: Imprint palette in canonical order -- Documents=green (#009E73), Media=lavender, Code=blue, System=ochre -- with depth-based alpha (0.16/0.38/0.88) giving category/subcategory/leaf tiers. First series is confirmed brand green.
-      Subcategory labels: only 7 of the 13 subcategory circles that clear the 0.18x-category-radius labeling threshold actually show text -- Reports, Presentations, Photos, Videos, Audio, Design Files, Cache render; Spreadsheets, Frontend, Backend, Scripts, Tests, Logs, Temp are silently missing even though their circles are large enough and comparable in size to labeled peers (verified against independently recomputed packing ratios, not just visual estimate).
-      Legibility verdict: PASS for all text that is present; the missing-label defect is a content-completeness bug (scored under SC-02/DE-03/DQ-01/LM-01), not a contrast/theme failure.
+      Background: warm off-white #FAF8F1, not pure white.
+      Chrome: title 'circlepacking-basic · julia · makie · anyplot.ai' in bold dark ink at the top; thin INK_SOFT root circle; bold category labels Media, Documents, System, Code below their clusters; regular subcategory labels Videos, Photos, Design Files, Audio, Spreadsheets, Reports, Presentations, Logs, Cache, Temp, Scripts, Tests, Backend, Frontend. All readable; dark ink on the blue Code leaves has weak contrast.
+      Data: Documents #009E73 (first series), Media lavender, Code blue, System ochre; three alpha tiers per depth, white page-colored outlines; leaf areas proportional to MB.
+      Legibility verdict: PASS (weak contrast on blue leaves noted)
 
     Dark render (plot-dark.png):
-      Background: warm near-black, matches #1A1A17, not pure black.
-      Chrome: title, category labels, and root-circle stroke correctly flip to light ink (#F0EFE8) and remain fully readable -- no dark-on-dark failures.
-      Data: identical hues to the light render -- only chrome flipped, as required.
-      Subcategory labels: the exact same 7-of-13 rendered / 6-missing pattern as the light render (Spreadsheets, Frontend, Backend, Scripts, Tests, Logs, Temp missing in both themes) -- confirmed via pixel-level crop inspection of the System and Code clusters at 2x zoom.
-      Legibility verdict: PASS for all text that is present; same completeness defect as light render.
+      Background: warm near-black #1A1A17, not pure black.
+      Chrome: title, category and subcategory labels flip to light ink #F0EFE8, root circle light grey; no dark-on-dark text anywhere. Light ink on the ochre Cache leaves has weak contrast.
+      Data: same four hues as the light render; tiers composite darker over the dark page; outlines page-colored near-black.
+      Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
-      score: 29
+      score: 28
       max: 30
       items:
       - id: VQ-01
         name: Text Legibility
         score: 7
         max: 8
-        passed: true
-        comment: All rendered text is legible in both themes; missing-label content
-          gap scored under SC-02/DE-03/DQ-01/LM-01 instead
+        passed: false
+        comment: Title, bold category labels and subcategory labels readable in both
+          themes, but dark ink on the blue Code leaves (Scripts, Tests, Backend, Frontend)
+          in the light render and light ink on the ochre Cache leaves in the dark
+          render have weak contrast (defect line)
       - id: VQ-02
         name: No Overlap
-        score: 6
+        score: 5
         max: 6
-        passed: true
-        comment: No collisions between text, circles, or labels
+        passed: false
+        comment: Subcategory labels sit on the white/dark strokes between leaf circles
+          (Spreadsheets, Design Files, Tests, Logs); text crosses outlines (defect
+          line). Category labels are clear of all circles
       - id: VQ-03
         name: Element Visibility
         score: 6
         max: 6
         passed: true
-        comment: Circle sizes and depth-alpha tiers clearly distinguish hierarchy
-          levels
+        comment: Smooth 241-point circles, page-colored strokes separate every sibling,
+          leaves clearly visible in both themes
       - id: VQ-04
         name: Color Accessibility
         score: 2
         max: 2
         passed: true
-        comment: Imprint palette, CVD-safe, no red-green-only signal
+        comment: Imprint hues, separated by depth alpha and outline; no red-green
+          signal
       - id: VQ-05
         name: Layout & Canvas
         score: 4
         max: 4
         passed: true
-        comment: Canvas gate passed exactly at 2400x2400, no clipping or overflow
+        comment: 2400x2400 square, root circle fills the canvas below the title; empty
+          space inside the root is permitted by the spec
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
         max: 2
         passed: true
-        comment: No axes needed for this plot type; title descriptive
+        comment: 'N/A: no axes for a packing layout; title is the mandated one'
       - id: VQ-07
         name: Palette Compliance
         score: 2
         max: 2
         passed: true
-        comment: 'First series is #009E73, canonical order, correct theme-adaptive
-          backgrounds in both renders'
+        comment: 'Documents=#009E73, Media=#C475FD, Code=#4467A3, System=#BD8233 in
+          canonical order; #FAF8F1 / #1A1A17 backgrounds; hues identical in both renders'
     design_excellence:
-      score: 13
+      score: 10
       max: 20
       items:
       - id: DE-01
         name: Aesthetic Sophistication
-        score: 6
+        score: 5
         max: 8
-        passed: true
-        comment: Custom greedy tangent-circle packer and depth-based alpha layering
-          show real design intent
+        passed: false
+        comment: 'Typographic hierarchy chosen beyond the baseline: bold 22 pt category
+          names under their clusters against regular 15 pt subcategory names inside;
+          three alpha tiers (0.16/0.38/0.88) of one hue per branch'
       - id: DE-02
         name: Visual Refinement
-        score: 5
+        score: 3
         max: 6
-        passed: true
-        comment: Spines/decorations hidden, generous whitespace, subtle root-circle
-          stroke
+        passed: false
+        comment: Category labels positioned from the actual bottom of each child cluster
+          rather than a fixed offset, keeping them in the parent's empty band; page-colored
+          strokes as gutters
       - id: DE-03
         name: Data Storytelling
         score: 2
         max: 6
         passed: false
-        comment: 6 of 13 qualifying subcategory labels are missing, undercutting the
-          chart's core job of showing hierarchy to the viewer -- Code cluster shows
-          0/4 labels
+        comment: Data displayed with the Notes' labeling; no focal point chosen beyond
+          it
     spec_compliance:
-      score: 12
+      score: 14
       max: 15
       items:
       - id: SC-01
@@ -145,61 +145,64 @@ review:
         score: 5
         max: 5
         passed: true
-        comment: Correct circle-packing chart
+        comment: Correct nested circle-packing chart, no unasked encodings or layers
       - id: SC-02
         name: Required Features
-        score: 1
+        score: 3
         max: 4
         passed: false
-        comment: '"Display labels for larger circles" fails for the majority of circles
-          that pass their own labeling threshold -- same unresolved defect as attempt
-          2'
+        comment: Packing, nesting, depth/category colors, root padding and subcategory
+          labels present, but the largest leaves (Videos' two, Photos' four) carry
+          no label although they are among the largest circles (C4, defect line)
       - id: SC-03
         name: Data Mapping
         score: 3
         max: 3
         passed: true
-        comment: Leaf circle area (not radius) scales with value via r = sqrt(value)
+        comment: Leaf radius = sqrt(value), so area is proportional to MB; positions
+          come from the packing (layout-positioned type)
       - id: SC-04
         name: Title & Legend
         score: 3
         max: 3
         passed: true
-        comment: Title matches mandated convention exactly
+        comment: Title matches the mandated format; no legend needed as categories
+          are labelled directly
     data_quality:
-      score: 12
+      score: 15
       max: 15
       items:
       - id: DQ-01
         name: Feature Coverage
-        score: 3
+        score: 6
         max: 6
-        passed: false
-        comment: ~62 nodes across 4 levels is within spec range, but most are functionally
-          indistinguishable since their labels never render
+        passed: true
+        comment: 'Root, 4 categories, 15 subcategories, 45 leaves: 4 levels, 65 nodes,
+          varied branch sizes and depths shown'
       - id: DQ-02
         name: Realistic Context
         score: 5
         max: 5
         passed: true
-        comment: Disk-storage folder hierarchy, plausible and neutral
+        comment: 'Disk storage by folder: realistic and neutral, readable names'
       - id: DQ-03
         name: Appropriate Scale
         score: 4
         max: 4
         passed: true
-        comment: Sensible MB-scale values for file sizes
+        comment: Leaf sizes in MB plausible per folder type (videos 200-1400 MB, configs
+          0.5-6 MB); spec has no Check values
     code_quality:
-      score: 8
+      score: 10
       max: 10
       items:
       - id: CQ-01
         name: KISS Structure
-        score: 2
+        score: 3
         max: 3
-        passed: false
-        comment: Struct + 5 helper functions justified by the plot type but a real
-          departure from flat-script ideal
+        passed: true
+        comment: Packing helpers are pure layout code that CQ-04 allows writing out;
+          the drawing is top-level, Imports -> Data -> Plot -> Save
       - id: CQ-02
         name: Reproducibility
         score: 2
@@ -211,49 +214,55 @@ review:
         score: 2
         max: 2
         passed: true
-        comment: Only CairoMakie, Colors, Random used
+        comment: CairoMakie, Colors, DataFrames, Random all used
       - id: CQ-04
         name: Code Elegance
-        score: 1
+        score: 2
         max: 2
-        passed: false
-        comment: The explicitly-recommended vectorized text!() fix from attempt 2
-          review did not resolve the flagged correctness bug -- a real, still-open
-          correctness gap
+        passed: true
+        comment: No available call packs circles in the Julia runtime; written-out
+          packing is appropriate
       - id: CQ-05
         name: Output & API
         score: 1
         max: 1
         passed: true
-        comment: Saves plot-{THEME}.png via save() with px_per_unit=2
+        comment: save("plot-$(THEME).png", fig; px_per_unit = 2)
     library_mastery:
-      score: 5
+      score: 4
       max: 10
       items:
       - id: LM-01
         name: Idiomatic Usage
-        score: 2
-        max: 5
-        passed: false
-        comment: Correct use of poly!/text!/DataAspect()/hidedecorations!/hidespines!,
-          but the vectorized text!() call still silently drops most sub-labels across
-          two different call styles
-      - id: LM-02
-        name: Distinctive Features
         score: 3
         max: 5
-        passed: true
-        comment: Hand-rolled tangent-circle packing algorithm remains genuinely distinctive
-          engineering
-  verdict: REJECTED
+        passed: false
+        comment: 'poly!, vectorized text!, DataAspect, hidedecorations!/hidespines!:
+          standard usage, nothing beyond'
+      - id: LM-02
+        name: Distinctive Features
+        score: 1
+        max: 5
+        passed: false
+        comment: Nothing distinctive beyond what the library prompt mandates
+  verdict: APPROVED
+  model: claude-opus-5-5
+  criteria_version: qc-933b623afc.aqr-60cf7fd770.sg-461c4c05fa.lib-f40e3d5f80
+  rendered_at: '2026-12-08T21:47:52Z'
 impl_tags:
   dependencies: []
   techniques:
-  - annotations
+  - custom-layout
+  - nested-shapes
+  - direct-labels
   patterns:
   - data-generation
-  - iteration-over-groups
-  dataprep: []
+  - recursion
+  - hierarchy-tree
+  dataprep:
+  - hierarchical-aggregation
+  - circle-packing
   styling:
   - alpha-blending
+  - depth-shading
   - minimal-chrome
