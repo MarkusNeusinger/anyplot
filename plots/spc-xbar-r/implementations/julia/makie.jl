@@ -1,7 +1,7 @@
 # anyplot.ai
 # spc-xbar-r: Statistical Process Control Chart (X-bar/R)
 # Library: makie 0.24.16 | Julia 1.13.4
-# Quality: pending | Updated: 2026-12-08
+# Quality: 86/100 | Updated: 2026-12-08
 
 using CairoMakie
 using Colors
