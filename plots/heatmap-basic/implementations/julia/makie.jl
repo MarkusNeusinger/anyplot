@@ -21,8 +21,8 @@ const ANYPLOT_SEQ_FIELDS = THEME == "light" ?
     cgrad([colorant"#404C02", colorant"#009E73", colorant"#CDD9FF"], [0.0, 0.487, 1.0])
 
 # Columns: set these to your table's column names
-const PLAN     = "Subscription plan"         # role: row
-const FEATURE  = "Product feature"           # role: column
+const PLAN     = "Subscription plan"         # role: y
+const FEATURE  = "Product feature"           # role: x
 const ADOPTION = "Adoption (% of accounts)"  # role: value
 
 # Data: replace this block with your own table, for example df = CSV.read("adoption.csv", DataFrame)
@@ -43,8 +43,13 @@ df = DataFrame(
 row_names = unique(df[!, PLAN])
 col_names = unique(df[!, FEATURE])
 nr, nc    = length(row_names), length(col_names)
-grid      = permutedims(reshape(df[!, ADOPTION], nc, nr))   # rows = plans, columns = features
-vmin, vmax = extrema(df[!, ADOPTION])
+grid      = fill(NaN, nr, nc)                               # rows = plans, columns = features
+for r in 1:nr, c in 1:nc
+    cell = df[(df[!, PLAN] .== row_names[r]) .& (df[!, FEATURE] .== col_names[c]), ADOPTION]
+    vals = collect(skipmissing(cell))
+    isempty(vals) || (grid[r, c] = sum(vals) / length(vals))
+end
+vmin, vmax = extrema(filter(!isnan, grid))
 
 fig = Figure(
     size            = (1600, 900),
@@ -96,7 +101,8 @@ cell_labels = String[]
 label_color = RGBAf[]
 for r in 1:nr, c in 1:nc
     v   = grid[r, c]
-    bg  = get(ANYPLOT_SEQ_FIELDS, (v - vmin) / (vmax - vmin))
+    isnan(v) && continue
+    bg = get(ANYPLOT_SEQ_FIELDS, (v - vmin) / (vmax - vmin))
     lin(x) = x <= 0.04045 ? x / 12.92 : ((x + 0.055) / 1.055)^2.4
     lum = 0.2126 * lin(red(bg)) + 0.7152 * lin(green(bg)) + 0.0722 * lin(blue(bg))
     push!(positions, Point2f(c, r))
