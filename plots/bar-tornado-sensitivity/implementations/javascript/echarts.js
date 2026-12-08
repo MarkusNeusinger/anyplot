@@ -1,7 +1,7 @@
 // anyplot.ai
 // bar-tornado-sensitivity: Tornado Diagram for Sensitivity Analysis
 // Library: echarts 6.1.0 | JavaScript 22.23.5
-// Quality: 86/100 | Updated: 2026-12-08
+// Quality: pending | Updated: 2026-12-08
 
 //# anyplot-orientation: landscape
 
