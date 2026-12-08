@@ -5,9 +5,8 @@
 
 using CairoMakie
 using Colors
+using DataFrames
 using Random
-
-Random.seed!(42)
 
 # Theme tokens — Imprint palette (see prompts/default-style-guide.md)
 const THEME       = get(ENV, "ANYPLOT_THEME", "light")
@@ -27,36 +26,57 @@ const IMPRINT_PALETTE = [
     colorant"#99B314",  # 8 — lime
 ]
 
-# Transit model: smooth trapezoid with quadratic ingress/egress ramps
-# Parameters: center=0.0, depth=1.2%, t14=0.072 (total), t23=0.044 (flat bottom)
+# Constants
+const BASELINE = 1.0  # normalised out-of-transit flux
+
+# Columns: set these to your table's column names
+const TIME = "Orbital phase"        # role: time
+const PERIOD = "Orbital period (d)" # role: period
+const FLUX = "Relative flux"        # role: flux
+const FLUX_ERR = "Flux uncertainty" # role: flux_err
+const MODEL_FLUX = "Model flux"     # role: model_flux
+
+# Data: replace this block with your own table, for example df = CSV.read("lightcurve.csv", DataFrame)
+Random.seed!(42)
+# Smooth trapezoid with quadratic ingress/egress: depth 1.2 %, t14 = 0.072, t23 = 0.044
 function transit_model(phase)
     r = abs(phase)
     r >= 0.036 && return 1.0
     r <= 0.022 && return 0.988
-    frac = (r - 0.022) / 0.014   # 0 at 2nd contact, 1 at 1st contact
+    frac = (r - 0.022) / 0.014
     return 1.0 - 0.012 * (1.0 - frac)^2
 end
+n_obs = 1000
+phase = (rand(n_obs) .- 0.5) .* 0.5
+noise_sigma = 0.0018
+model = transit_model.(phase)
+df = DataFrame(
+    TIME => phase,
+    PERIOD => fill(3.5, n_obs),
+    FLUX => model .+ randn(n_obs) .* noise_sigma,
+    FLUX_ERR => fill(noise_sigma, n_obs) .* (0.75 .+ 0.5 .* rand(n_obs)),
+    MODEL_FLUX => model,
+)
 
-# Simulated phase-folded exoplanet photometry — 400 observations over phase -0.25 to 0.25
-n_obs        = 400
-phases_raw   = (rand(n_obs) .- 0.5) .* 0.5
-noise_sigma  = 0.0018
-flux_raw     = transit_model.(phases_raw) .+ randn(n_obs) .* noise_sigma
-flux_err_raw = fill(noise_sigma, n_obs) .* (0.75 .+ 0.5 .* rand(n_obs))
+# Plot: reads only df and the constants above
+rows = sort(dropmissing(df, [TIME, MODEL_FLUX]), TIME)
+phases_obs = coalesce.(rows[!, TIME], NaN)
+flux_obs = coalesce.(rows[!, FLUX], NaN)
+flux_err = coalesce.(rows[!, FLUX_ERR], NaN)
 
-sort_idx   = sortperm(phases_raw)
-phases_obs = phases_raw[sort_idx]
-flux_obs   = flux_raw[sort_idx]
-flux_err   = flux_err_raw[sort_idx]
-
-# Dense model curve for smooth overlay
-phases_curve = collect(range(-0.25, 0.25, length=500))
-model_curve  = transit_model.(phases_curve)
+# Contact points read off the model: in-transit samples are those below the baseline,
+# the flat bottom those at the model minimum
+model_vals = rows[!, MODEL_FLUX]
+depth = maximum(model_vals) - minimum(model_vals)
+in_transit = rows[!, TIME][model_vals .< maximum(model_vals) - 0.001 * depth]
+at_bottom = rows[!, TIME][model_vals .<= minimum(model_vals) + 0.001 * depth]
+contacts_14 = isempty(in_transit) ? Float64[] : collect(extrema(in_transit))
+contacts_23 = isempty(at_bottom) ? Float64[] : collect(extrema(at_bottom))
 
 # Semi-transparent colors for observations
 c1 = IMPRINT_PALETTE[1]
-obs_color     = RGBA(c1.r, c1.g, c1.b, 0.60)
-obs_err_color = RGBA(c1.r, c1.g, c1.b, 0.28)
+obs_color     = RGBA(c1.r, c1.g, c1.b, 0.80)
+obs_err_color = RGBA(c1.r, c1.g, c1.b, 0.35)
 
 # Figure — landscape 3200×1800 px (size × px_per_unit = 1600×2 = 3200)
 fig = Figure(
@@ -70,8 +90,8 @@ ax = Axis(
     title              = "Exoplanet Transit · lightcurve-transit · julia · makie · anyplot.ai",
     titlesize          = 20,
     titlecolor         = INK,
-    xlabel             = "Orbital Phase",
-    ylabel             = "Relative Flux",
+    xlabel             = TIME,
+    ylabel             = FLUX,
     xlabelsize         = 14,
     ylabelsize         = 14,
     xlabelcolor        = INK,
@@ -94,7 +114,7 @@ ax = Axis(
 )
 
 # Baseline flux=1.0 reference — marks the out-of-transit level
-hlines!(ax, [1.0];
+hlines!(ax, [BASELINE];
     color     = RGBAf(INK.r, INK.g, INK.b, 0.35),
     linewidth = 1.0,
     linestyle = :dash,
@@ -102,12 +122,12 @@ hlines!(ax, [1.0];
 
 # Transit contact-point markers: 1st/4th contact (ingress/egress boundaries)
 # and 2nd/3rd contact (flat-bottom edges)
-vlines!(ax, [-0.036, 0.036];
+vlines!(ax, contacts_14;
     color     = RGBAf(INK.r, INK.g, INK.b, 0.25),
     linewidth = 1.0,
     linestyle = :dash,
 )
-vlines!(ax, [-0.022, 0.022];
+vlines!(ax, contacts_23;
     color     = RGBAf(INK.r, INK.g, INK.b, 0.18),
     linewidth = 1.0,
     linestyle = :dot,
@@ -122,13 +142,13 @@ errorbars!(ax, phases_obs, flux_obs, flux_err;
 # Scattered photometric measurements — Imprint position 1 (brand green)
 scatter!(ax, phases_obs, flux_obs;
     color       = obs_color,
-    markersize  = 9,
+    markersize  = 7,
     strokewidth = 0,
     label       = "Photometry",
 )
 
 # Best-fit transit model overlay — Imprint position 2 (lavender)
-lines!(ax, phases_curve, model_curve;
+lines!(ax, rows[!, TIME], model_vals;
     color     = IMPRINT_PALETTE[2],
     linewidth = 4.0,
     label     = "Transit Model",
