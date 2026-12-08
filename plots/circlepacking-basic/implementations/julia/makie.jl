@@ -1,13 +1,12 @@
 # anyplot.ai
 # circlepacking-basic: Circle Packing Chart
-# Library: makie 0.21.9 | Julia 1.11.9
-# Quality: 79/100 | Created: 2026-09-02
+# Library: makie 0.24.16 | Julia 1.13.4
+# Quality: 81/100 | Updated: 2026-12-08
 
 using CairoMakie
 using Colors
+using DataFrames
 using Random
-
-Random.seed!(42)
 
 # --- Theme tokens -------------------------------------------------------------
 const THEME    = get(ENV, "ANYPLOT_THEME", "light")
@@ -19,54 +18,55 @@ const IMPRINT_PALETTE = [
     colorant"#C475FD",  # 2 — lavender
     colorant"#4467A3",  # 3 — blue
     colorant"#BD8233",  # 4 — ochre
+    colorant"#AE3030",  # 5 — matte red
+    colorant"#2ABCCD",  # 6 — cyan
+    colorant"#954477",  # 7 — rose
+    colorant"#99B314",  # 8 — lime
 ]
 
-# --- Data: disk storage broken down into folders and files --------------------
-struct LeafSpec
-    label::String
-    size_mb::Float64
-end
+# Columns: set these to your table's column names
+const ID = "id"          # role: id
+const PARENT = "parent"  # role: parent
+const LABEL = "label"    # role: label
+const VALUE = "value"    # role: value
 
-struct SubcatSpec
-    label::String
-    leaves::Vector{LeafSpec}
-end
-
-struct CategorySpec
-    label::String
-    subcats::Vector{SubcatSpec}
-end
-
-function random_leaves(names, lo, hi)
-    return [LeafSpec(n, lo + rand() * (hi - lo)) for n in names]
-end
-
-categories = [
-    CategorySpec("Documents", [
-        SubcatSpec("Reports", random_leaves(["Q1", "Q2", "Q3", "Q4"], 4.0, 60.0)),
-        SubcatSpec("Spreadsheets", random_leaves(["Budget", "Forecast", "Payroll"], 2.0, 40.0)),
-        SubcatSpec("Presentations", random_leaves(["Kickoff", "Roadmap"], 8.0, 90.0)),
-    ]),
-    CategorySpec("Media", [
-        SubcatSpec("Photos", random_leaves(["Trip", "Family", "Events", "Pets"], 20.0, 320.0)),
-        SubcatSpec("Videos", random_leaves(["Vacation", "Tutorial"], 200.0, 1400.0)),
-        SubcatSpec("Audio", random_leaves(["Podcasts", "Music", "Voice Memos"], 15.0, 260.0)),
-        SubcatSpec("Design Files", random_leaves(["Logos", "Mockups"], 10.0, 150.0)),
-    ]),
-    CategorySpec("Code", [
-        SubcatSpec("Frontend", random_leaves(["Components", "Styles", "Assets"], 3.0, 55.0)),
-        SubcatSpec("Backend", random_leaves(["API", "Services", "Migrations"], 3.0, 50.0)),
-        SubcatSpec("Scripts", random_leaves(["Automation", "CI"], 1.0, 20.0)),
-        SubcatSpec("Tests", random_leaves(["Unit", "Integration", "Fixtures"], 1.0, 30.0)),
-    ]),
-    CategorySpec("System", [
-        SubcatSpec("Cache", random_leaves(["Browser", "Build", "Package"], 10.0, 200.0)),
-        SubcatSpec("Logs", random_leaves(["App", "Access", "Crash"], 2.0, 45.0)),
-        SubcatSpec("Config", random_leaves(["User", "Network"], 0.5, 6.0)),
-        SubcatSpec("Temp", random_leaves(["Downloads", "Swap", "Recovery"], 5.0, 90.0)),
-    ]),
+# Data: disk storage as a node table (leaf value = size in MB); replace with your own table
+Random.seed!(42)
+spec = [
+    "Documents" => ["Reports" => (["Q1", "Q2", "Q3", "Q4"], 4.0, 60.0),
+                    "Spreadsheets" => (["Budget", "Forecast", "Payroll"], 2.0, 40.0),
+                    "Presentations" => (["Kickoff", "Roadmap"], 8.0, 90.0)],
+    "Media" => ["Photos" => (["Trip", "Family", "Events", "Pets"], 20.0, 320.0),
+                "Videos" => (["Vacation", "Tutorial"], 200.0, 1400.0),
+                "Audio" => (["Podcasts", "Music", "Voice Memos"], 15.0, 260.0),
+                "Design Files" => (["Logos", "Mockups"], 10.0, 150.0)],
+    "Code" => ["Frontend" => (["Components", "Styles", "Assets"], 3.0, 55.0),
+               "Backend" => (["API", "Services", "Migrations"], 3.0, 50.0),
+               "Scripts" => (["Automation", "CI"], 1.0, 20.0),
+               "Tests" => (["Unit", "Integration", "Fixtures"], 1.0, 30.0)],
+    "System" => ["Cache" => (["Browser", "Build", "Package"], 10.0, 200.0),
+                 "Logs" => (["App", "Access", "Crash"], 2.0, 45.0),
+                 "Config" => (["User", "Network"], 0.5, 6.0),
+                 "Temp" => (["Downloads", "Swap", "Recovery"], 5.0, 90.0)],
 ]
+nodes = Tuple{String,Union{Missing,String},String,Union{Missing,Float64}}[]
+for (cat, subs) in spec
+    push!(nodes, (cat, missing, cat, missing))
+    for (sub, (items, lo, hi)) in subs
+        push!(nodes, ("$cat/$sub", cat, sub, missing))
+        for item in items
+            push!(nodes, ("$cat/$sub/$item", "$cat/$sub", item, lo + rand() * (hi - lo)))
+        end
+    end
+end
+df = DataFrame(
+    ID => [n[1] for n in nodes],
+    PARENT => [n[2] for n in nodes],
+    LABEL => [n[3] for n in nodes],
+    VALUE => [n[4] for n in nodes],
+)
 
+# Plot: reads only df and the constants above
 # --- Hierarchy node + recursive circle packing ---------------------------------
 mutable struct PackNode
     label::String
@@ -165,6 +165,12 @@ function pack!(node::PackNode; padding_ratio = 0.10)
     bottoms = ys .+ radii
     cx = (minimum(lefts) + maximum(rights)) / 2
     cy = (minimum(tops) + maximum(bottoms)) / 2
+    for it in 1:400
+        far = argmax(hypot.(xs .- cx, ys .- cy) .+ radii)
+        step = 1 / (it + 1)
+        cx += (xs[far] - cx) * step * 0.5
+        cy += (ys[far] - cy) * step * 0.5
+    end
     xs .-= cx
     ys .-= cy
     enclosing_r = maximum(hypot.(xs, ys) .+ radii)
@@ -189,21 +195,25 @@ function collect_nodes!(node::PackNode, acc::Vector{PackNode})
     end
 end
 
-# --- Build the tree -------------------------------------------------------------
+# --- Build the tree from the node table ------------------------------------------
 root = PackNode("Storage", 0, 0)
-for (ci, cat) in enumerate(categories)
-    cat_node = PackNode(cat.label, 1, ci)
-    for sub in cat.subcats
-        sub_node = PackNode(sub.label, 2, ci)
-        for leaf in sub.leaves
-            leaf_node = PackNode(leaf.label, 3, ci)
-            leaf_node.value = leaf.size_mb
-            push!(sub_node.children, leaf_node)
-        end
-        push!(cat_node.children, sub_node)
-    end
-    push!(root.children, cat_node)
+by_id = Dict{String,PackNode}()
+for row in eachrow(df)
+    by_id[string(row[ID])] = PackNode(string(coalesce(row[LABEL], "")), 0, 0)
+    ismissing(row[VALUE]) || (by_id[string(row[ID])].value = row[VALUE])
 end
+for row in eachrow(df)
+    parent_id = ismissing(row[PARENT]) ? "" : string(row[PARENT])
+    parent = get(by_id, parent_id, root)
+    push!(parent.children, by_id[string(row[ID])])
+end
+function set_depth!(node, depth, cat_idx)
+    node.depth, node.category_idx = depth, cat_idx
+    for (i, c) in enumerate(node.children)
+        set_depth!(c, depth + 1, depth == 0 ? i : cat_idx)
+    end
+end
+set_depth!(root, 0, 0)
 
 pack!(root)
 root.rel_x, root.rel_y = 0.0, 0.0
@@ -237,16 +247,18 @@ ax = Axis(
 hidedecorations!(ax)
 hidespines!(ax)
 
+circle_shape(n) = Point2f[(n.abs_x + n.r * cos(t), n.abs_y + n.r * sin(t)) for t in range(0, 2pi; length = 241)]
+
 # Root: faint container circle showing the encompassing boundary.
-poly!(ax, Circle(Point2f(root.abs_x, root.abs_y), root.r);
+poly!(ax, circle_shape(root);
     color = (PAGE_BG, 0.0), strokecolor = INK_SOFT, strokewidth = 1.5)
 
 fill_alpha = Dict(1 => 0.16, 2 => 0.38, 3 => 0.88)
 for depth in 1:3
     for node in all_nodes
         node.depth == depth || continue
-        base = IMPRINT_PALETTE[node.category_idx]
-        poly!(ax, Circle(Point2f(node.abs_x, node.abs_y), node.r);
+        base = IMPRINT_PALETTE[mod1(node.category_idx, length(IMPRINT_PALETTE))]
+        poly!(ax, circle_shape(node);
             color = (base, fill_alpha[depth]), strokecolor = PAGE_BG, strokewidth = 2.0)
     end
 end
@@ -270,14 +282,14 @@ cat_positions = [
     n in cat_nodes
 ]
 text!(ax, cat_positions; text = [n.label for n in cat_nodes],
-    align = (:center, :center), fontsize = 20, color = INK, font = :bold)
+    align = (:center, :center), fontsize = 22, color = INK, font = :bold)
 
 sub_nodes = filter(
     n -> n.depth == 2 && n.r >= 0.18 * category_r[n.category_idx], all_nodes,
 )
 sub_positions = [Point2f(n.abs_x, n.abs_y) for n in sub_nodes]
 text!(ax, sub_positions; text = [n.label for n in sub_nodes],
-    align = (:center, :center), fontsize = 13, color = INK)
+    align = (:center, :center), fontsize = 15, color = INK)
 
 # --- Save --------------------------------------------------------------------
 save("plot-$(THEME).png", fig; px_per_unit = 2)
