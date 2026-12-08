@@ -5,10 +5,9 @@
 
 using CairoMakie
 using Colors
+using DataFrames
 using Random
 using Statistics
-
-Random.seed!(42)
 
 # --- Theme tokens -----------------------------------------------------------
 const THEME    = get(ENV, "ANYPLOT_THEME", "light")
@@ -20,23 +19,30 @@ const IMPRINT_PALETTE = [
     colorant"#AE3030", colorant"#2ABCCD", colorant"#954477", colorant"#99B314",
 ]
 
-# --- Data ---------------------------------------------------------------
+# Columns: set these to your table's column names
+const DOSE = "Caffeine Dose"            # role: category
+const REACTION = "Reaction Time (ms)"   # role: value
+
+# Data: replace this block with your own table, for example df = CSV.read("reaction.csv", DataFrame)
 # Reaction time (ms) across four caffeine-dose groups in a lab experiment
-groups = ["Placebo", "50mg", "100mg", "200mg"]
+Random.seed!(42)
+dose_levels = ["Placebo", "50mg", "100mg", "200mg"]
 group_means = [420.0, 390.0, 355.0, 345.0]
 group_sds = [55.0, 48.0, 42.0, 50.0]
 group_sizes = [90, 90, 90, 90]
 
-category = String[]
-value = Float64[]
-group_index = Int[]
-for (i, (g, mu, sigma, n)) in enumerate(zip(groups, group_means, group_sds, group_sizes))
-    append!(category, fill(g, n))
-    append!(value, mu .+ sigma .* randn(n))
-    append!(group_index, fill(i, n))
-end
+df = DataFrame(
+    DOSE => repeat(dose_levels; inner = 90),
+    REACTION => reduce(vcat, [mu .+ sigma .* randn(n) for (mu, sigma, n) in zip(group_means, group_sds, group_sizes)]),
+)
 
-# --- Plot -----------------------------------------------------------------
+# Plot: reads only df and the constants above
+rows = dropmissing(df, [DOSE, REACTION])
+groups = unique(rows[!, DOSE])
+group_index = [findfirst(==(g), groups) for g in rows[!, DOSE]]
+value = rows[!, REACTION]
+group_colors = IMPRINT_PALETTE[mod1.(1:length(groups), length(IMPRINT_PALETTE))]
+
 fig = Figure(
     size            = (1600, 900),
     fontsize        = 14,
@@ -48,8 +54,8 @@ ax = Axis(
     title              = "cat-box-strip · julia · makie · anyplot.ai",
     titlesize          = 20,
     titlecolor         = INK,
-    xlabel             = "Caffeine Dose",
-    ylabel             = "Reaction Time (ms)",
+    xlabel             = DOSE,
+    ylabel             = REACTION,
     xlabelsize         = 14,
     ylabelsize         = 14,
     xlabelcolor        = INK,
@@ -70,13 +76,15 @@ ax = Axis(
     ygridcolor          = RGBAf(INK.r, INK.g, INK.b, 0.15),
 )
 
-box_colors = [RGBAf(c.r, c.g, c.b, 0.35) for c in IMPRINT_PALETTE[1:length(groups)]]
+box_colors = [RGBAf(c.r, c.g, c.b, 0.35) for c in group_colors]
 
 boxplot!(
     ax, group_index, value;
     color = box_colors[group_index],
-    strokecolor = IMPRINT_PALETTE[1:length(groups)],
+    strokecolor = group_colors,
     strokewidth = 1.5,
+    mediancolor = INK,
+    whiskercolor = INK,
     width = 0.55,
     show_outliers = false,
     whiskerwidth = 0.4,
@@ -86,17 +94,11 @@ boxplot!(
 jitter = (rand(length(value)) .- 0.5) .* 0.28
 scatter!(
     ax, group_index .+ jitter, value;
-    color = IMPRINT_PALETTE[1:length(groups)][group_index],
+    color = group_colors[group_index],
     markersize = 9,
     strokewidth = 0,
     alpha = 0.45,
 )
-
-# Median-trend line: a subtle focal cue for the dose-response trend across groups
-group_medians = [median(value[group_index .== i]) for i in 1:length(groups)]
-trend_color = RGBAf(INK.r, INK.g, INK.b, 0.55)
-lines!(ax, 1:length(groups), group_medians; color = trend_color, linewidth = 2, linestyle = :dash)
-scatter!(ax, 1:length(groups), group_medians; color = trend_color, markersize = 11, marker = :diamond, strokewidth = 0)
 
 # --- Save -------------------------------------------------------------------
 save("plot-$(THEME).png", fig; px_per_unit = 2)
