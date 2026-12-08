@@ -807,8 +807,25 @@ class TestRecordsSkipsAndSelfcheckWithoutJulia:
         assert record["checker_version"] == JULIA_CHECKER_VERSION
         assert record["language"] == "julia"
         assert record["library"] == "makie"
-        assert record["code_sha256"] == code_sha256(FAST_MAKIE_PASSING)
+        assert record["code_sha256"] == code_sha256(FAST_MAKIE_PASSING, "julia")
         assert (smoke.status, smoke.why, smoke.exit_code()) == ("skipped", "shape:excluded", 0)
+
+    def test_the_record_hashes_by_the_julia_rule_so_a_header_rewrite_keeps_it_fresh(self, tmp_path: Path) -> None:
+        """adapt_record hashes a Julia file without its header; the smoke record must hash the same way."""
+        header = "# anyplot.ai\n# choropleth-basic: Choropleth\n# Quality: pending | Created: 2026-12-08\n"
+        scored = header.replace("pending", "88/100")
+        impl = _catalogue(tmp_path, header + FAST_MAKIE_PASSING, spec_id="choropleth-basic")
+        record = run(impl, themes=LIGHT).to_dict()
+        assert record["code_sha256"] == code_sha256(scored + FAST_MAKIE_PASSING, "julia")
+        assert record["code_sha256"] != code_sha256(header + FAST_MAKIE_PASSING)
+
+    @needs_julia
+    def test_the_pair_sides_hash_by_the_julia_rule(self, tmp_path: Path) -> None:
+        header = "# anyplot.ai\n# bar-grouped: Grouped Bar Chart\n# Quality: pending | Created: 2026-12-08\n"
+        source = _catalogue(tmp_path / "src", header + FAST_MAKIE_PASSING)
+        record = pair(source, source, tmp_path / "out", themes=LIGHT)
+        expected = code_sha256(header.replace("pending", "88/100") + FAST_MAKIE_PASSING, "julia")
+        assert record["new"]["code_sha256"] == record["prev"]["code_sha256"] == expected
 
     @pytest.mark.parametrize(
         ("spec_id", "why"), [("maze-circular", "shape:generated"), ("choropleth-basic", "shape:excluded")]

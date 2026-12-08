@@ -1388,7 +1388,7 @@ def _render_side(
     except (OSError, UnicodeDecodeError) as exc:
         side.error = f"cannot read {path}: {exc}"
         return side
-    side.code_sha256 = code_sha256(source)
+    side.code_sha256 = code_sha256(source, LANGUAGE)
     out.mkdir(parents=True, exist_ok=True)
 
     try:
@@ -1546,7 +1546,7 @@ def selfcheck(
     entry = {
         "at": datetime.now(UTC).strftime("%Y-%m-%dT%H:%M:%SZ"),
         "attempt": attempt,
-        "code_sha256": code_sha256(source),
+        "code_sha256": code_sha256(source, LANGUAGE),
         "static": record.status,
         "classes": binding,
         "advisory": advisory,
