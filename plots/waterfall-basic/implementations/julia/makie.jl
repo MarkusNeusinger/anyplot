@@ -5,6 +5,7 @@
 
 using CairoMakie
 using Colors
+using DataFrames
 using Printf
 
 # --- Theme tokens -------------------------------------------------------------
@@ -21,19 +22,27 @@ const BRAND   = IMPRINT_PALETTE[1]  # Imprint palette position 1 — increases
 const LOSS    = IMPRINT_PALETTE[5]  # Imprint semantic anchor for loss — decreases
 const NEUTRAL = INK                 # theme-adaptive neutral — start/end totals
 
-# --- Data: quarterly profit bridge, $ millions --------------------------------
-categories = ["Starting\nBalance", "Product\nSales", "Service\nRevenue",
-              "Operating\nCosts", "Marketing\nSpend", "Taxes", "Net\nProfit"]
-deltas   = [12.4, 8.5, 4.3, -5.4, -3.1, -1.85, 0.0]
-is_total = [true, false, false, false, false, false, true]
-n = length(categories)
+# Columns: set these to your table's column names
+const STEP   = "Step"           # role: category
+const AMOUNT = "Amount (\$M)"   # role: value
 
-running = zeros(Float64, n)
-running[1] = deltas[1]
-for i in 2:(n - 1)
-    running[i] = running[i - 1] + deltas[i]
-end
-running[n] = running[n - 1]
+# Data: replace this block with your own table, for example df = CSV.read("bridge.csv", DataFrame)
+# Quarterly profit bridge in $ millions; first row = start total, last row = end total.
+changes = [12.4, 8.5, 4.3, -5.4, -3.1, -1.85]
+df = DataFrame(
+    STEP => ["Starting\nBalance", "Product\nSales", "Service\nRevenue",
+             "Operating\nCosts", "Marketing\nSpend", "Taxes", "Net\nProfit"],
+    AMOUNT => [changes; sum(changes)],
+)
+
+# Plot: reads only df and the constants above
+categories = df[!, STEP]
+deltas = coalesce.(df[!, AMOUNT], 0.0)
+n = length(categories)
+is_total = [i == 1 || i == n for i in 1:n]
+
+running = cumsum(deltas)
+running[n] = running[n - 1]  # the end total is the running total after the last change
 
 bottoms = zeros(Float64, n)
 tops = zeros(Float64, n)
@@ -55,9 +64,8 @@ end
 title_str = "Quarterly Profit Bridge · waterfall-basic · julia · makie · anyplot.ai"
 title_fontsize = round(Int, 20 * min(1.0, 67 / length(title_str)))
 
-# --- Plot -----------------------------------------------------------------------
 fig = Figure(
-    resolution      = (1600, 900),
+    size            = (1600, 900),
     fontsize        = 14,
     backgroundcolor = PAGE_BG,
 )
@@ -67,7 +75,7 @@ ax = Axis(
     title              = title_str,
     titlesize          = title_fontsize,
     titlecolor         = INK,
-    ylabel             = "Amount (\$M)",
+    ylabel             = AMOUNT,
     ylabelsize         = 14,
     ylabelcolor        = INK,
     xticklabelcolor    = INK_SOFT,
@@ -99,8 +107,7 @@ end
 # The largest single decrease gets a bolder, slightly larger label to call
 # out the focal point of the bridge.
 decrease_idxs = findall(i -> !is_total[i] && deltas[i] < 0, 1:n)
-biggest_idx = decrease_idxs[argmax(abs.(deltas[decrease_idxs]))]
-biggest_label = replace(categories[biggest_idx], "\n" => " ")
+biggest_idx = isempty(decrease_idxs) ? 0 : decrease_idxs[argmax(abs.(deltas[decrease_idxs]))]
 
 # Running total labels — above the bar for increases/totals, below for decreases
 label_offset = maximum(tops) * 0.035
@@ -121,13 +128,17 @@ end
 # Subtitle annotation summarizing the bridge's focal point, set in the axis's
 # relative-space headroom above the tallest bar — a Makie `rich()` touch that
 # mixes weight/color within a single text object to call out the two key figures.
-subtitle_rich = rich(
-    "Net profit reaches ",
-    rich(@sprintf("\$%.2fM", running[end]); color = BRAND, font = :bold),
-    " despite a ",
-    rich(@sprintf("\$%.2fM", abs(deltas[biggest_idx])); color = LOSS, font = :bold),
-    " $biggest_label pullback — the bridge's largest single decrease",
-)
+subtitle_rich = if biggest_idx == 0
+    rich("Net profit reaches ", rich(@sprintf("\$%.2fM", running[end]); color = BRAND, font = :bold))
+else
+    rich(
+        "Net profit reaches ",
+        rich(@sprintf("\$%.2fM", running[end]); color = BRAND, font = :bold),
+        " despite a ",
+        rich(@sprintf("\$%.2fM", abs(deltas[biggest_idx])); color = LOSS, font = :bold),
+        " $(replace(categories[biggest_idx], "\n" => " ")) pullback — the bridge's largest single decrease",
+    )
+end
 text!(ax, 0.5, 0.97; space = :relative, text = subtitle_rich,
     align = (:center, :top), fontsize = 13, color = INK_SOFT)
 
