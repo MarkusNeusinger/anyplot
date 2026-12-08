@@ -1,7 +1,7 @@
 # anyplot.ai
 # radar-multi: Multi-Series Radar Chart
 # Library: makie 0.24.16 | Julia 1.13.4
-# Quality: 82/100 | Updated: 2026-12-08
+# Quality: 84/100 | Updated: 2026-12-08
 
 using CairoMakie
 using Colors
@@ -92,18 +92,21 @@ for (i, category) in enumerate(categories)
 end
 
 # Series polygons — translucent fill, outline and vertex markers
-for (s, series) in enumerate(series_names)
+vertices = map(series_names) do series
     rows = df[df[!, ROLE] .== series, :]
     values = [coalesce(only(rows[rows[!, SKILL] .== c, SCORE]), 0.0) for c in categories]
-    vertex_x = [values[i] * cos(angles[i]) for i in 1:n_axes]
-    vertex_y = [values[i] * sin(angles[i]) for i in 1:n_axes]
-    color = IMPRINT_PALETTE[s]
+    ([values[i] * cos(angles[i]) for i in 1:n_axes],
+     [values[i] * sin(angles[i]) for i in 1:n_axes])
+end
 
-    poly!(ax, Point2f.(vertex_x, vertex_y); color = (color, 0.22), strokewidth = 0)
-    closed_x, closed_y = vcat(vertex_x, vertex_x[1]), vcat(vertex_y, vertex_y[1])
-    scatterlines!(ax, closed_x, closed_y; color = color, linewidth = 3,
-                  markersize = 10, strokewidth = 1.5, strokecolor = PAGE_BG,
-                  label = series)
+# All fills first, so every outline stays in its own colour above them
+for (s, (vertex_x, vertex_y)) in enumerate(vertices)
+    poly!(ax, Point2f.(vertex_x, vertex_y); color = (IMPRINT_PALETTE[s], 0.22), strokewidth = 0)
+end
+for (s, (vertex_x, vertex_y)) in enumerate(vertices)
+    scatterlines!(ax, vcat(vertex_x, vertex_x[1]), vcat(vertex_y, vertex_y[1]);
+                  color = IMPRINT_PALETTE[s], linewidth = 3, markersize = 10,
+                  strokewidth = 1.5, strokecolor = PAGE_BG, label = series_names[s])
 end
 
 # Radial value labels in the empty sector between the first two axes, drawn
@@ -115,8 +118,8 @@ for ring in ring_values[1:(end - 1)]
           align = (:center, :center))
 end
 
-axislegend(ax; position = :rb, framevisible = false, labelcolor = INK,
-           labelsize = 14, backgroundcolor = (PAGE_BG, 0.0))
+Legend(fig[2, 1], ax; orientation = :horizontal, framevisible = false,
+       labelcolor = INK, labelsize = 17, tellwidth = false, tellheight = true)
 
 # --- Save -------------------------------------------------------------------
 save("plot-$(THEME).png", fig; px_per_unit = 2)
