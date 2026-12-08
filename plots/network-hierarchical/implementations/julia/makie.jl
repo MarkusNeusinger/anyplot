@@ -1,10 +1,11 @@
 # anyplot.ai
 # network-hierarchical: Hierarchical Network Graph with Tree Layout
-# Library: makie 0.21.9 | Julia 1.11.9
-# Quality: 89/100 | Created: 2026-09-02
+# Library: makie 0.24.16 | Julia 1.13.4
+# Quality: 86/100 | Updated: 2026-12-08
 
 using CairoMakie
 using Colors
+using DataFrames
 using Statistics
 
 # --- Theme tokens ------------------------------------------------------------
@@ -14,82 +15,98 @@ const ELEVATED_BG = THEME == "light" ? colorant"#FFFDF6" : colorant"#242420"
 const INK         = THEME == "light" ? colorant"#1A1A17" : colorant"#F0EFE8"
 const INK_SOFT    = THEME == "light" ? colorant"#4A4A44" : colorant"#B8B7B0"
 
-# Imprint palette — one hue per organizational level (level 0 = root)
+# Imprint palette: one position per organizational level (level 0 = root)
 const IMPRINT_PALETTE = [
-    colorant"#009E73",  # level 0 — CEO (brand green)
-    colorant"#C475FD",  # level 1 — VPs (lavender)
-    colorant"#4467A3",  # level 2 — Directors (blue)
-    colorant"#BD8233",  # level 3 — Managers / ICs (ochre)
+    colorant"#009E73", colorant"#C475FD", colorant"#4467A3", colorant"#BD8233",
+    colorant"#AE3030", colorant"#2ABCCD", colorant"#954477", colorant"#99B314",
 ]
 
-# --- Data: a 4-level organizational chart, 24 employees ----------------------
-nodes = [
-    (id = "ceo", label = "CEO", level = 0, parent = ""),
-    (id = "vp_eng", label = "VP Engineering", level = 1, parent = "ceo"),
-    (id = "vp_sales", label = "VP Sales", level = 1, parent = "ceo"),
-    (id = "vp_ops", label = "VP Operations", level = 1, parent = "ceo"),
-    (id = "dir_fe", label = "Dir. Frontend", level = 2, parent = "vp_eng"),
-    (id = "dir_be", label = "Dir. Backend", level = 2, parent = "vp_eng"),
-    (id = "dir_qa", label = "Dir. QA", level = 2, parent = "vp_eng"),
-    (id = "dir_ent", label = "Dir. Enterprise", level = 2, parent = "vp_sales"),
-    (id = "dir_smb", label = "Dir. SMB", level = 2, parent = "vp_sales"),
-    (id = "dir_hr", label = "Dir. HR", level = 2, parent = "vp_ops"),
-    (id = "dir_fin", label = "Dir. Finance", level = 2, parent = "vp_ops"),
-    (id = "dir_log", label = "Dir. Logistics", level = 2, parent = "vp_ops"),
-    (id = "mgr_fe_a", label = "Eng Mgr A", level = 3, parent = "dir_fe"),
-    (id = "mgr_fe_b", label = "Eng Mgr B", level = 3, parent = "dir_fe"),
-    (id = "mgr_be_a", label = "Eng Mgr C", level = 3, parent = "dir_be"),
-    (id = "mgr_be_b", label = "Eng Mgr D", level = 3, parent = "dir_be"),
-    (id = "lead_qa", label = "QA Lead", level = 3, parent = "dir_qa"),
-    (id = "mgr_sales_a", label = "Sales Mgr A", level = 3, parent = "dir_ent"),
-    (id = "mgr_sales_b", label = "Sales Mgr B", level = 3, parent = "dir_ent"),
-    (id = "mgr_sales_c", label = "Sales Mgr C", level = 3, parent = "dir_smb"),
-    (id = "mgr_hr", label = "HR Manager", level = 3, parent = "dir_hr"),
-    (id = "mgr_fin", label = "Finance Mgr", level = 3, parent = "dir_fin"),
-    (id = "analyst_fin", label = "Finance Analyst", level = 3, parent = "dir_fin"),
-    (id = "mgr_log", label = "Logistics Mgr", level = 3, parent = "dir_log"),
-]
+# Columns: set these to your table's column names
+const NODE   = "Employee ID"   # role: node
+const PARENT = "Reports to"    # role: parent
+const LABEL  = "Job title"     # role: label
+const LEVEL  = "Level"         # role: level
+const BAND   = "Level name"    # role: extra
 
-children = Dict(n.id => String[] for n in nodes)
-for n in nodes
-    n.parent != "" && push!(children[n.parent], n.id)
+# Data: replace this block with your own table, for example df = CSV.read("org.csv", DataFrame)
+rows = [
+    ("ceo", "", "CEO", 0, "CEO"),
+    ("vp_eng", "ceo", "VP Engineering", 1, "VP"),
+    ("vp_sales", "ceo", "VP Sales", 1, "VP"),
+    ("vp_ops", "ceo", "VP Operations", 1, "VP"),
+    ("dir_fe", "vp_eng", "Dir. Frontend", 2, "Director"),
+    ("dir_be", "vp_eng", "Dir. Backend", 2, "Director"),
+    ("dir_qa", "vp_eng", "Dir. QA", 2, "Director"),
+    ("dir_ent", "vp_sales", "Dir. Enterprise", 2, "Director"),
+    ("dir_smb", "vp_sales", "Dir. SMB", 2, "Director"),
+    ("dir_hr", "vp_ops", "Dir. HR", 2, "Director"),
+    ("dir_fin", "vp_ops", "Dir. Finance", 2, "Director"),
+    ("dir_log", "vp_ops", "Dir. Logistics", 2, "Director"),
+    ("mgr_fe_a", "dir_fe", "Eng Web", 3, "Manager / IC"),
+    ("mgr_fe_b", "dir_fe", "Eng Mobile", 3, "Manager / IC"),
+    ("mgr_be_a", "dir_be", "Eng API", 3, "Manager / IC"),
+    ("mgr_be_b", "dir_be", "Eng Data", 3, "Manager / IC"),
+    ("lead_qa", "dir_qa", "QA Lead", 3, "Manager / IC"),
+    ("mgr_sales_a", "dir_ent", "Sales EMEA", 3, "Manager / IC"),
+    ("mgr_sales_b", "dir_ent", "Sales Americas", 3, "Manager / IC"),
+    ("mgr_sales_c", "dir_smb", "Sales SMB", 3, "Manager / IC"),
+    ("mgr_hr", "dir_hr", "HR Manager", 3, "Manager / IC"),
+    ("mgr_fin", "dir_fin", "Finance Mgr", 3, "Manager / IC"),
+    ("analyst_fin", "dir_fin", "Finance Analyst", 3, "Manager / IC"),
+    ("mgr_log", "dir_log", "Logistics Mgr", 3, "Manager / IC"),
+]
+df = DataFrame(
+    NODE => [r[1] for r in rows],
+    PARENT => [r[2] for r in rows],
+    LABEL => [r[3] for r in rows],
+    LEVEL => [r[4] for r in rows],
+    BAND => [r[5] for r in rows],
+)
+
+# Plot: reads only df and the constants above
+ids = string.(df[!, NODE])
+# Levels become dense depths 0, 1, 2, ... in order, so any numeric level column works
+level_values = sort(unique(skipmissing(df[!, LEVEL])))
+levels = [ismissing(l) ? 0 : findfirst(==(l), level_values) - 1 for l in df[!, LEVEL]]
+# A missing or unknown parent makes the row a root
+parents = [ismissing(p) || !(string(p) in ids) ? "" : string(p) for p in df[!, PARENT]]
+children = Dict(id => String[] for id in ids)
+for (id, parent) in zip(ids, parents)
+    parent != "" && push!(children[parent], id)
 end
 
-# --- Tree layout: leaves get sequential x, parents average their children ----
+# Tree layout: leaves get sequential x in table order, parents average their children
 const LEAF_SPACING  = 1.0
 const LEVEL_SPACING = 1.6
-
-x_pos = Dict{String,Float64}()
-leaf_nodes = [n for n in nodes if n.level == 3]
-for (i, n) in enumerate(leaf_nodes)
-    x_pos[n.id] = i * LEAF_SPACING
-end
-for lvl in (2, 1, 0)
-    for n in nodes
-        n.level == lvl && (x_pos[n.id] = mean(x_pos[k] for k in children[n.id]))
-    end
-end
-y_pos = Dict(n.id => -n.level * LEVEL_SPACING for n in nodes)
-
 const BOX_W = 0.87 * LEAF_SPACING
 const BOX_H = 0.42 * LEVEL_SPACING
 
-# Level-coded emphasis: thicker borders at senior levels reinforce the
-# hierarchy beyond color alone (CEO thickest, Manager/IC thinnest)
-const STROKE_WIDTHS = [3.2, 2.8, 2.4, 2.0]
+x_pos = Dict{String,Float64}()
+leaves = [id for id in ids if isempty(children[id])]
+for (i, id) in enumerate(leaves)
+    x_pos[id] = i * LEAF_SPACING
+end
+for lvl in sort(unique(levels); rev = true)
+    for (id, l) in zip(ids, levels)
+        l == lvl && !isempty(children[id]) && (x_pos[id] = mean(x_pos[k] for k in children[id]))
+    end
+end
+y_pos = Dict(id => -l * LEVEL_SPACING for (id, l) in zip(ids, levels))
+level_of = Dict(zip(ids, levels))
+
+# Thicker borders at senior levels reinforce the hierarchy beyond colour alone
+stroke_width(level) = max(3.2 - 0.4 * level, 1.2)
 
 # --- Figure --------------------------------------------------------------
-title_str = "network-hierarchical · julia · makie · anyplot.ai"
-
 fig = Figure(
-    resolution      = (1600, 900),
+    size            = (1600, 900),
     fontsize        = 14,
     backgroundcolor = PAGE_BG,
 )
 
 ax = Axis(
     fig[1, 1];
-    title           = title_str,
+    title           = "network-hierarchical · julia · makie · anyplot.ai",
     titlesize       = 20,
     titlecolor      = INK,
     backgroundcolor = PAGE_BG,
@@ -97,52 +114,44 @@ ax = Axis(
 hidedecorations!(ax)
 hidespines!(ax)
 
-# Edges — straight lines from parent box bottom to child box top, drawn first.
-# Thinner + more transparent where a parent has many children, so dense
-# fan-outs (e.g. a VP with 3 directors) read less cluttered than single-child
-# edges.
-for n in nodes
-    n.parent == "" && continue
-    px, py = x_pos[n.parent], y_pos[n.parent]
-    cx, cy = x_pos[n.id], y_pos[n.id]
-    nsiblings  = length(children[n.parent])
+# Edges: straight lines from parent box bottom to child box top, drawn first.
+# Thinner and more transparent where a parent has many children.
+for (id, parent) in zip(ids, parents)
+    parent == "" && continue
+    nsiblings  = length(children[parent])
     edge_alpha = clamp(0.6 - 0.04 * (nsiblings - 1), 0.35, 0.6)
     edge_width = clamp(1.8 - 0.15 * (nsiblings - 1), 1.1, 1.8)
     lines!(
-        ax, [px, cx], [py - BOX_H / 2, cy + BOX_H / 2];
+        ax, [x_pos[parent], x_pos[id]], [y_pos[parent] - BOX_H / 2, y_pos[id] + BOX_H / 2];
         color = (INK_SOFT, edge_alpha), linewidth = edge_width,
     )
 end
 
-# Nodes — box per employee, border colored by organizational level, with
-# stroke width tapering from CEO (thickest) to Manager/IC (thinnest)
-for n in nodes
-    x, y = x_pos[n.id], y_pos[n.id]
+# Nodes: one box per row, border coloured by level
+for (id, label) in zip(ids, coalesce.(df[!, LABEL], ""))
+    x, y, lvl = x_pos[id], y_pos[id], level_of[id]
     poly!(
         ax, Rect2f(x - BOX_W / 2, y - BOX_H / 2, BOX_W, BOX_H);
         color       = ELEVATED_BG,
-        strokecolor = IMPRINT_PALETTE[n.level + 1],
-        strokewidth = STROKE_WIDTHS[n.level + 1],
+        strokecolor = IMPRINT_PALETTE[mod1(lvl + 1, length(IMPRINT_PALETTE))],
+        strokewidth = stroke_width(lvl),
     )
-    text!(
-        ax, x, y; text = n.label,
-        color = INK, fontsize = 12,
-        align = (:center, :center),
-    )
+    text!(ax, x, y; text = string(label), color = INK, fontsize = 12, align = (:center, :center))
 end
 
-xs, ys = collect(values(x_pos)), collect(values(y_pos))
+xs, ys = values(x_pos), values(y_pos)
 xlims!(ax, minimum(xs) - BOX_W / 2 - 0.6, maximum(xs) + BOX_W / 2 + 0.6)
 ylims!(ax, minimum(ys) - BOX_H / 2 - 0.2, maximum(ys) + BOX_H / 2 + 0.35)
 
-# Legend — organizational level key
-level_labels = ["CEO", "VP", "Director", "Manager / IC"]
+# Legend: organizational level key, one entry per level in level order
+level_ids = sort(unique(levels))
+level_names = [string(coalesce(df[findfirst(==(l), levels), BAND], "")) for l in level_ids]
 legend_elems = [
-    PolyElement(color = ELEVATED_BG, strokecolor = IMPRINT_PALETTE[i], strokewidth = STROKE_WIDTHS[i])
-    for i in 1:4
+    PolyElement(color = ELEVATED_BG, strokecolor = IMPRINT_PALETTE[mod1(l + 1, length(IMPRINT_PALETTE))], strokewidth = stroke_width(l))
+    for l in level_ids
 ]
 Legend(
-    fig[1, 2], legend_elems, level_labels, "Level";
+    fig[1, 2], legend_elems, level_names, LEVEL;
     framevisible = false,
     labelcolor   = INK,
     titlecolor   = INK,
