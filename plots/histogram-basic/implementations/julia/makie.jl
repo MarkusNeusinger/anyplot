@@ -1,7 +1,7 @@
 # anyplot.ai
 # histogram-basic: Basic Histogram
 # Library: makie 0.24.16 | Julia 1.13.4
-# Quality: 84/100 | Updated: 2026-11-26
+# Quality: 84/100 | Updated: 2026-12-08
 
 using CairoMakie
 using Colors
@@ -19,7 +19,7 @@ const IMPRINT_PALETTE = [
 ]
 
 # Columns: set these to your table's column names
-const CUSTOMER_AGE = "Customer age (years)"  # role: value
+const CUSTOMER_AGE = "Customer age (years)"  # role: values
 
 # Data: replace this block with your own table, for example df = CSV.read("customers.csv", DataFrame)
 Random.seed!(42)

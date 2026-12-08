@@ -1,10 +1,11 @@
 # anyplot.ai
 # bar-grouped: Grouped Bar Chart
-# Library: makie 0.21.9 | Julia 1.11.9
-# Quality: 94/100 | Created: 2026-08-05
+# Library: makie 0.24.16 | Julia 1.13.4
+# Quality: 85/100 | Updated: 2026-12-08
 
 using CairoMakie
 using Colors
+using DataFrames
 
 # --- Theme tokens -------------------------------------------------------
 const THEME    = get(ENV, "ANYPLOT_THEME", "light")
@@ -17,31 +18,37 @@ const IMPRINT_PALETTE = [
     colorant"#AE3030", colorant"#2ABCCD", colorant"#954477", colorant"#99B314",
 ]
 
-# --- Data -----------------------------------------------------------------
-# Quarterly hardware/software/services revenue ($M) across five regions.
-categories = ["N. America", "Europe", "Asia-Pacific", "Latin America", "MEA"]
-groups     = ["Hardware", "Software", "Services"]
+# Columns: set these to your table's column names
+const REGION       = "Region"          # role: category
+const PRODUCT_LINE = "Product Line"    # role: group
+const REVENUE      = "Revenue (\$M)"   # role: value
 
-# rows = categories, cols = groups
+# Data: replace this block with your own table, for example df = CSV.read("revenue.csv", DataFrame)
+# Quarterly hardware/software/services revenue ($M) across five regions.
 # Asia-Pacific breaks the otherwise-monotonic Hardware > Software > Services
 # ranking (Software leads there), keeping the comparison less predictable.
-revenue = [
-    42.0 28.0 15.0
-    35.0 31.0 18.0
-    20.0 29.0 12.0
-    18.0 14.0  9.0
-    12.0  9.0  6.0
-]
+df = DataFrame(
+    REGION       => repeat(["N. America", "Europe", "Asia-Pacific", "Latin America", "MEA"]; inner = 3),
+    PRODUCT_LINE => repeat(["Hardware", "Software", "Services"]; outer = 5),
+    REVENUE      => [42.0, 28.0, 15.0,
+                     35.0, 31.0, 18.0,
+                     20.0, 29.0, 12.0,
+                     18.0, 14.0,  9.0,
+                     12.0,  9.0,  6.0],
+)
 
-n_cat = length(categories)
-n_grp = length(groups)
+# Plot: reads only df and the constants above
+categories = unique(df[!, REGION])
+groups     = unique(df[!, PRODUCT_LINE])
+n_cat      = length(categories)
+n_grp      = length(groups)
 
-x      = repeat(1:n_cat, inner = n_grp)
-dodge  = repeat(1:n_grp, outer = n_cat)
-height = vec(permutedims(revenue))
-colors = IMPRINT_PALETTE[repeat(1:n_grp, outer = n_cat)]
+x      = [findfirst(==(r), categories) for r in df[!, REGION]]
+dodge  = [findfirst(==(g), groups) for g in df[!, PRODUCT_LINE]]
+height = coalesce.(df[!, REVENUE], NaN)
+colors = IMPRINT_PALETTE[dodge]
+top    = maximum(skipmissing(df[!, REVENUE]))
 
-# --- Plot -------------------------------------------------------------------
 fig = Figure(
     size            = (1600, 900),
     fontsize        = 14,
@@ -53,8 +60,8 @@ ax = Axis(
     title             = "bar-grouped · julia · makie · anyplot.ai",
     titlesize         = 20,
     titlecolor        = INK,
-    xlabel            = "Region",
-    ylabel            = "Revenue (\$M)",
+    xlabel            = REGION,
+    ylabel            = REVENUE,
     xlabelsize        = 14,
     ylabelsize        = 14,
     xlabelcolor       = INK,
@@ -87,13 +94,14 @@ barplot!(
 ax.xticks = (1:n_cat, categories)
 
 # --- Data storytelling: per-region totals, leading region called out -------
-totals      = vec(sum(revenue, dims = 2))
-max_per_cat = vec(maximum(revenue, dims = 2))
+rows_of     = [findall(==(c), df[!, REGION]) for c in categories]
+totals      = [sum(skipmissing(df[r, REVENUE])) for r in rows_of]
+max_per_cat = [maximum(skipmissing(df[r, REVENUE])) for r in rows_of]
 top_idx     = argmax(totals)
 
 for i in 1:n_cat
     text!(
-        ax, Point2f(i, max_per_cat[i] + 1.5);
+        ax, Point2f(i, max_per_cat[i] + top * 0.0357);
         text     = "\$$(round(Int, totals[i]))M",
         align    = (:center, :bottom),
         fontsize = 12,
@@ -102,7 +110,7 @@ for i in 1:n_cat
 end
 
 text!(
-    ax, Point2f(top_idx, max_per_cat[top_idx] + 5.5);
+    ax, Point2f(top_idx, max_per_cat[top_idx] + top * 0.131);
     text     = "▲ leading region",
     align    = (:center, :bottom),
     fontsize = 12,
@@ -112,14 +120,14 @@ text!(
 
 # Set explicitly *after* every plot element (bars + text) has been added, so
 # no later autolimits recompute can shrink the headroom the labels need.
-ylims!(ax, 0, maximum(revenue) + 10)
+ylims!(ax, 0, top * 1.238)
 
 legend_elements = [
     PolyElement(color = IMPRINT_PALETTE[i], strokecolor = INK, strokewidth = 1)
     for i in 1:n_grp
 ]
 Legend(
-    fig[1, 2], legend_elements, groups, "Product Line";
+    fig[1, 2], legend_elements, groups, PRODUCT_LINE;
     labelcolor      = INK_SOFT,
     titlecolor      = INK,
     framevisible    = false,
