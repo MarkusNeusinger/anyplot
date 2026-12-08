@@ -1,13 +1,13 @@
 # anyplot.ai
 # depth-order-book: Order Book Depth Chart
-# Library: makie 0.22.10 | Julia 1.11.9
-# Quality: 90/100 | Created: 2026-06-15
+# Library: makie 0.24.16 | Julia 1.13.4
+# Quality: 84/100 | Updated: 2026-12-08
 
 using CairoMakie
 using Colors
+using DataFrames
 using Random
-
-Random.seed!(42)
+using Statistics
 
 # Theme tokens
 const THEME       = get(ENV, "ANYPLOT_THEME", "light")
@@ -18,74 +18,47 @@ const INK_SOFT    = THEME == "light" ? colorant"#4A4A44" : colorant"#B8B7B0"
 const INK_MUTED   = THEME == "light" ? colorant"#6B6A63" : colorant"#A8A79F"
 
 # Imprint palette — position 1 (brand green) for bids; position 5 (matte red) for asks
-const BID_COLOR = colorant"#009E73"
-const ASK_COLOR = colorant"#AE3030"
+const IMPRINT_PALETTE = [
+    colorant"#009E73", colorant"#C475FD", colorant"#4467A3", colorant"#BD8233",
+    colorant"#AE3030", colorant"#2ABCCD", colorant"#954477", colorant"#99B314",
+]
 
-# Data — BTC/USD order book snapshot near $60,000
-const MID_PRICE = 60_000.0
-const SPREAD    = 10.0
-const N_LEVELS  = 50
-const TICK      = 10.0
+# Columns: set these to your table's column names
+const PRICE    = "Price (USD)"             # role: price
+const QUANTITY = "Quantity (BTC)"          # role: quantity
+const SIDE     = "Side"                    # role: side
 
-best_bid = MID_PRICE - SPREAD / 2
-best_ask = MID_PRICE + SPREAD / 2
+# Semantic colours and legend labels for the two sides of the book
+const SIDE_COLOR = Dict("bid" => IMPRINT_PALETTE[1], "ask" => IMPRINT_PALETTE[5])
+const SIDE_LABEL = Dict("bid" => "Bids (Buy)", "ask" => "Asks (Sell)")
 
-bid_prices = [best_bid - (i - 1) * TICK for i in 1:N_LEVELS]
-ask_prices = [best_ask + (i - 1) * TICK for i in 1:N_LEVELS]
-
-# Quantities — thin near mid price, thicker away from it, with realistic variation
-bid_qtys = max.(0.05, 0.8 .+ collect(0:N_LEVELS-1) .* 0.04 .+ randn(N_LEVELS) .* 0.25)
-ask_qtys = max.(0.05, 0.9 .+ collect(0:N_LEVELS-1) .* 0.04 .+ randn(N_LEVELS) .* 0.25)
+# Data: replace this block with your own order book, for example df = CSV.read("book.csv", DataFrame)
+Random.seed!(42)
+n_levels = 50
+tick = 10.0
+best_bid = 59_995.0
+best_ask = 60_005.0
+bid_qty = max.(0.05, 0.8 .+ collect(0:n_levels-1) .* 0.04 .+ randn(n_levels) .* 0.25)
+ask_qty = max.(0.05, 0.9 .+ collect(0:n_levels-1) .* 0.04 .+ randn(n_levels) .* 0.25)
 
 # Large resting limit orders acting as support / resistance walls
-bid_qtys[12] += 6.5
-bid_qtys[28] += 9.0
-ask_qtys[18] += 7.5
-ask_qtys[35] += 8.5
+bid_qty[12] += 6.5
+bid_qty[28] += 9.0
+ask_qty[18] += 7.5
+ask_qty[35] += 8.5
 
-# Cumulative volumes from best price outward
-bid_cum = cumsum(bid_qtys)
-ask_cum = cumsum(ask_qtys)
+df = DataFrame(
+    PRICE => vcat([best_bid - (i - 1) * tick for i in 1:n_levels], [best_ask + (i - 1) * tick for i in 1:n_levels]),
+    QUANTITY => vcat(bid_qty, ask_qty),
+    SIDE => vcat(fill("bid", n_levels), fill("ask", n_levels)),
+)
 
-# Build staircase for bids (prices descend: best → worst)
-bid_xs = Float64[bid_prices[1]]
-bid_ys = Float64[0.0]
-for i in 1:N_LEVELS
-    push!(bid_xs, bid_prices[i])
-    push!(bid_ys, bid_cum[i])
-    if i < N_LEVELS
-        push!(bid_xs, bid_prices[i + 1])
-        push!(bid_ys, bid_cum[i])
-    end
-end
+# Plot: reads only df and the constants above
+book = dropmissing(df, [PRICE, QUANTITY, SIDE])
+sides = unique(book[!, SIDE])
+mid_price = median(book[!, PRICE])                      # the book is centred on the mid price
+spread = 2 * minimum(abs.(book[!, PRICE] .- mid_price))  # gap between best bid and best ask
 
-# Build staircase for asks (prices ascend: best → worst)
-ask_xs = Float64[ask_prices[1]]
-ask_ys = Float64[0.0]
-for i in 1:N_LEVELS
-    push!(ask_xs, ask_prices[i])
-    push!(ask_ys, ask_cum[i])
-    if i < N_LEVELS
-        push!(ask_xs, ask_prices[i + 1])
-        push!(ask_ys, ask_cum[i])
-    end
-end
-
-# Polygon for bid fill — close staircase back to x-axis
-bid_poly = [Point2f(x, y) for (x, y) in zip(
-    vcat(bid_xs, [bid_xs[end], bid_xs[1]]),
-    vcat(bid_ys, [0.0, 0.0]),
-)]
-
-# Polygon for ask fill
-ask_poly = [Point2f(x, y) for (x, y) in zip(
-    vcat(ask_xs, [ask_xs[end], ask_xs[1]]),
-    vcat(ask_ys, [0.0, 0.0]),
-)]
-
-max_cum = max(maximum(bid_cum), maximum(ask_cum))
-
-# Figure
 fig = Figure(
     size            = (1600, 900),
     fontsize        = 14,
@@ -97,7 +70,7 @@ ax = Axis(
     title              = "depth-order-book · julia · makie · anyplot.ai",
     titlesize          = 20,
     titlecolor         = INK,
-    xlabel             = "Price (USD)",
+    xlabel             = PRICE,
     ylabel             = "Cumulative Volume (BTC)",
     xlabelsize         = 14,
     ylabelsize         = 14,
@@ -120,21 +93,44 @@ ax = Axis(
     xminorgridvisible  = false,
 )
 
-# Semi-transparent fill areas
-poly!(ax, bid_poly; color = (BID_COLOR, 0.25), strokewidth = 0)
-poly!(ax, ask_poly; color = (ASK_COLOR, 0.25), strokewidth = 0)
+max_cum = 0.0
+max_offset = 0.0
+for (k, side) in enumerate(sides)
+    rows = book[book[!, SIDE] .== side, :]
+    order = sortperm(abs.(rows[!, PRICE] .- mid_price))   # best price first, then outward
+    prices = rows[!, PRICE][order]
+    cum = cumsum(rows[!, QUANTITY][order])
+    n = length(prices)
+    side_color = get(SIDE_COLOR, side, IMPRINT_PALETTE[mod1(k, length(IMPRINT_PALETTE))])
 
-# Staircase outlines (labeled for legend)
-lines!(ax, bid_xs, bid_ys; color = BID_COLOR, linewidth = 2.5, label = "Bids (Buy)")
-lines!(ax, ask_xs, ask_ys; color = ASK_COLOR, linewidth = 2.5, label = "Asks (Sell)")
+    # Staircase from the best price outward
+    xs = Float64[prices[1]]
+    ys = Float64[0.0]
+    for i in 1:n
+        push!(xs, prices[i])
+        push!(ys, cum[i])
+        if i < n
+            push!(xs, prices[i + 1])
+            push!(ys, cum[i])
+        end
+    end
+
+    # Fill polygon closes the staircase back onto the x-axis
+    poly_pts = [Point2f(x, y) for (x, y) in zip(vcat(xs, [xs[end], xs[1]]), vcat(ys, [0.0, 0.0]))]
+    poly!(ax, poly_pts; color = (side_color, 0.25), strokewidth = 0)
+    lines!(ax, xs, ys; color = side_color, linewidth = 2.5, label = get(SIDE_LABEL, side, side))
+
+    global max_cum = max(max_cum, maximum(cum))
+    global max_offset = max(max_offset, maximum(abs.(prices .- mid_price)))
+end
 
 # Dashed vertical line at mid price
-vlines!(ax, [MID_PRICE]; color = (INK_MUTED, 0.65), linestyle = :dash, linewidth = 1.5)
+vlines!(ax, [mid_price]; color = (INK_MUTED, 0.65), linestyle = :dash, linewidth = 1.5)
 
 # Spread annotation
-text!(ax, MID_PRICE, max_cum * 0.87;
-    text     = "Spread: \$$(Int(SPREAD))",
-    align    = (:center, :center),
+text!(ax, mid_price + max_offset * 0.02, max_cum * 0.87;
+    text     = "Spread: \$$(round(Int, spread))",
+    align    = (:left, :center),
     fontsize = 12,
     color    = INK_MUTED,
 )
@@ -151,9 +147,8 @@ Legend(
 )
 colsize!(fig.layout, 2, Fixed(140))
 
-# Axis limits — symmetric x range around mid price
-x_half = (N_LEVELS - 1) * TICK + 200.0
-xlims!(ax, MID_PRICE - x_half, MID_PRICE + x_half)
+# Axis limits — symmetric x range around mid price, y from zero
+xlims!(ax, mid_price - max_offset * 1.05, mid_price + max_offset * 1.05)
 ylims!(ax, 0.0, max_cum * 1.1)
 
 save("plot-$(THEME).png", fig; px_per_unit = 2)

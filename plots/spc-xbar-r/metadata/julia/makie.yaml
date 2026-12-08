@@ -2,103 +2,99 @@ library: makie
 language: julia
 specification_id: spc-xbar-r
 created: '2026-06-20T13:12:49Z'
-updated: '2026-06-20T13:31:00Z'
+updated: '2026-12-08T23:15:27Z'
 generated_by: claude-sonnet
-workflow_run: 27871934917
+workflow_run: 48183206685
 issue: 4551
-language_version: 1.11.9
-library_version: 0.22.10
+language_version: 1.13.4
+library_version: 0.24.16
 preview_url_light: https://storage.googleapis.com/anyplot-images/plots/spc-xbar-r/julia/makie/plot-light.png
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/spc-xbar-r/julia/makie/plot-dark.png
 preview_html_light: null
 preview_html_dark: null
-quality_score: 88
+quality_score: 86
 review:
   strengths:
-  - Full SPC implementation with correct statistical foundations (A2, D4, d2 constants)
-    — all required features present and working
-  - 'Excellent semantic color mapping: green data line, red control limits/OOC points,
-    amber warning limits, INK neutral center line — each color earns its role'
-  - 'Clean Makie idioms: linkxaxes!, figure-level title via Label(fig[0, 1], ...),
-    rowgap! — shows deep Makie familiarity'
-  - 'Theme-adaptive chrome is correct throughout: no dark-on-dark failures, all text
-    readable in both renders'
-  - OOC points use redundant encoding (diamond shape + red color + larger size + white
-    stroke) — strong accessibility
+  - 'Library-native drawing: lines!/scatter! take the sample means and ranges from
+    the DataFrame, and linkxaxes! ties the two stacked Axis panels to one shared sample
+    axis'
+  - 'Out-of-control points get redundant encoding: matte red #AE3030, a diamond marker
+    and a larger size with a page-colored stroke, so the signals at samples 8, 19,
+    25 (X-bar) and 25 (R) stand out in both themes'
+  - Every limit line in both panels is directly labeled at the right edge in its role
+    color, including the R chart's LCL at 0 on the axis floor
+  - Limits computed from the sample data with the standard n=5 constants (A2, D3,
+    D4, d2); table-shaped data block with column constants keeps the file adaptable
   weaknesses:
-  - 'Warning limit lines (amber dashed) are unlabeled — no UWL/LWL right-edge labels
-    in either panel; readers must infer their meaning from color and dashing pattern
-    alone. Fix: add text! labels at x_right for uwl_xbar, lwl_xbar, and uwl_r using
-    ANYPLOT_AMBER at fontsize=11'
-  - Design Excellence is functional rather than sophisticated — add shaded Band regions
-    between UCL and UWL to visually communicate warning zones and lift DE-03 storytelling
+  - 'Suggestion: the R chart''s center label renders as a plain "R" because the combining
+    overbar is lost in the default font; rich text or a font with combining macrons
+    would keep "R̄" unambiguous.'
   image_description: |-
     Light render (plot-light.png):
-      Background: warm off-white #FAF8F1 — correct
-      Chrome: title "Shaft Diameter QC · spc-xbar-r · julia · makie · anyplot.ai" in bold dark ink, clearly readable; Y-axis labels "Sample Mean (mm)" and "Sample Range (mm)" in dark INK; X-axis label "Sample Number" in dark INK; tick labels in INK_SOFT gray; right-edge limit labels UCL/X̄/LCL/R̄ readable in red/black colors
-      Data: green #009E73 line and circle markers for in-control points; red #AE3030 diamond markers (markersize=14) for OOC points at samples 8, 19, 25 (X-bar) and sample 25 (R); amber #DDCC77 dashed warning limit lines; red #AE3030 dashed UCL/LCL lines; solid black center lines
-      Legibility verdict: PASS — all text readable against light background; no light-on-light issues
+      Background: warm off-white #FAF8F1.
+      Chrome: bold centered title "Shaft Diameter QC · spc-xbar-r · julia · makie · anyplot.ai" (~33% width); y titles "Sample Mean (mm)" and "Sample Range (mm)", x title "Sample Number" under the R panel; INK_SOFT tick labels; top/right spines removed; subtle grid. Right-edge labels at fontsize 13: UCL/LCL in red, UWL/LWL in soft ink, X̄ and R in ink.
+      Data: two stacked panels on a linked x-axis 1-30. Green #009E73 line with round markers; red diamonds at samples 8, 19, 25 (X-bar) and 25 (R). Red dashed UCL/LCL in both panels (R LCL at 0 on the axis floor), thinner amber dashed warning limits, solid dark center lines.
+      Legibility verdict: PASS
 
     Dark render (plot-dark.png):
-      Background: warm near-black #1A1A17 — correct
-      Chrome: title and axis labels in near-white #F0EFE8; tick labels in #B8B7B0 (INK_SOFT dark); center lines flip to near-white; right-edge labels UCL/LCL in red (readable), X̄/R̄ in near-white; no dark-on-dark failures detected
-      Data: green #009E73 line and markers identical to light render; red #AE3030 diamonds for OOC points; amber #DDCC77 warning limit lines visible against dark surface; red #AE3030 dashed UCL/LCL lines visible
-      Legibility verdict: PASS — all text readable against dark background; data colors identical to light render
+      Background: warm near-black #1A1A17.
+      Chrome: title and axis titles in near-white ink, tick labels light gray, center lines flip to near-white; all right-edge labels readable; no dark-on-dark text.
+      Data: green line and markers, red diamonds, red and amber dashed limits identical to the light render; only chrome flips.
+      Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
-      score: 29
+      score: 30
       max: 30
       items:
       - id: VQ-01
         name: Text Legibility
-        score: 7
+        score: 8
         max: 8
         passed: true
-        comment: All font sizes explicitly set and readable in both themes; right-edge
-          limit labels at fontsize=11 are slightly small; warning limit lines (amber)
-          are unlabeled
+        comment: All text readable in both themes; right-edge labels now at fontsize
+          13, above the 12 px tick reference
       - id: VQ-02
         name: No Overlap
         score: 6
         max: 6
         passed: true
-        comment: No text or element collisions in either panel or either theme
+        comment: UCL/UWL and LWL/LCL right-edge labels sit close but clear; no text
+          collisions
       - id: VQ-03
         name: Element Visibility
         score: 6
         max: 6
         passed: true
-        comment: 30 samples at markersize=10/14 well-adapted to density; lines at
-          2.2pt clear
+        comment: 30 samples with 10 px markers, 14 px out-of-control diamonds and
+          2.2 px lines suit the density
       - id: VQ-04
         name: Color Accessibility
         score: 2
         max: 2
         passed: true
-        comment: OOC points use redundant encoding (diamond shape + red color + larger
-          size); CVD-safe Imprint palette
+        comment: Signals carry shape, size and color; no red-green sole signal
       - id: VQ-05
         name: Layout & Canvas
         score: 4
         max: 4
         passed: true
-        comment: Canvas gate passed 3200x1800; two-panel layout fills canvas well
-          with good rowgap
+        comment: Canvas gate passed; two panels fill the 3200x1800 canvas with a reserved
+          right margin for the limit labels
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
         max: 2
         passed: true
-        comment: Sample Mean (mm), Sample Range (mm), Sample Number — all descriptive
-          with units
+        comment: 'Sample Mean (mm), Sample Range (mm), Sample Number: descriptive
+          with units'
       - id: VQ-07
         name: Palette Compliance
         score: 2
         max: 2
         passed: true
-        comment: 'Data line #009E73; OOC/limits #AE3030 semantic; warning limits #DDCC77
-          amber anchor; center line INK neutral; correct backgrounds; data colors
-          identical across themes'
+        comment: '#009E73 data, matte red #AE3030 for control limits and signals,
+          amber anchor #DDCC77 for the warning role, ink center lines; #FAF8F1 / #1A1A17
+          backgrounds'
     design_excellence:
       score: 11
       max: 20
@@ -108,24 +104,22 @@ review:
         score: 5
         max: 8
         passed: true
-        comment: Well-configured with intentional semantic color mapping; professional
-          two-panel SPC layout; above defaults but not FiveThirtyEight-level
+        comment: Role-colored direct labels in place of a legend and tiered line weights
+          (limits 2.2, center 1.8, warnings 1.4) set a hierarchy beyond the baseline
       - id: DE-02
         name: Visual Refinement
-        score: 3
+        score: 4
         max: 6
-        passed: false
-        comment: Top/right spines removed, grid at 12% alpha, INK_SOFT tick labels;
-          warning limits lack identifying labels; limited padding/margin finesse beyond
-          rowgap
+        passed: true
+        comment: Top panel x ticks and labels hidden for the shared axis, labels aligned
+          in a reserved right margin, row gap tuned
       - id: DE-03
         name: Data Storytelling
-        score: 3
+        score: 2
         max: 6
         passed: false
-        comment: OOC red diamonds create clear focal points; extreme spike at sample
-          8 draws the eye; amber warning zones add interpretive layers but no annotations
-          or shaded zones explain the process excursions
+        comment: Out-of-control highlighting is what the Notes require; no hierarchy
+          chosen beyond it
     spec_compliance:
       score: 15
       max: 15
@@ -135,31 +129,27 @@ review:
         score: 5
         max: 5
         passed: true
-        comment: X-bar chart (top) + R chart (bottom) stacked vertically with shared
-          x-axis
+        comment: X-bar chart over R chart, stacked on one shared sample axis
       - id: SC-02
         name: Required Features
         score: 4
         max: 4
         passed: true
-        comment: Center line solid, UCL/LCL dashed and labeled, warning limits ±2sigma
-          (amber dashed), OOC highlighted (red diamonds), 3 OOC in X-bar + 1 in R;
-          standard constants A2=0.577, D4=2.115, d2=2.326 for n=5
+        comment: 'C1-C5 met: both panels carry solid center lines and dashed, labeled
+          UCL and LCL (R LCL at 0 on the axis floor)'
       - id: SC-03
         name: Data Mapping
         score: 3
         max: 3
         passed: true
-        comment: Sample_id on x-axis (1-30), sample means on top y-axis (mm), sample
-          ranges on bottom y-axis (mm)
+        comment: Every point at its sample number and value; axes show all data
       - id: SC-04
         name: Title & Legend
         score: 3
         max: 3
         passed: true
-        comment: Shaft Diameter QC · spc-xbar-r · julia · makie · anyplot.ai matches
-          optional descriptive-prefix format; in-context right-edge labels replace
-          formal legend
+        comment: Title format with descriptive prefix; every line role directly labeled,
+          no legend needed
     data_quality:
       score: 15
       max: 15
@@ -169,22 +159,22 @@ review:
         score: 6
         max: 6
         passed: true
-        comment: Both X-bar and R charts demonstrated; in-control and OOC points shown;
-          warning limits and control limits present; center lines for both subcharts
+        comment: Signals above the UCL, below the LCL and on the R chart; warning
+          limits shown
       - id: DQ-02
         name: Realistic Context
         score: 5
         max: 5
         passed: true
-        comment: Shaft diameter measurements from CNC machining (25mm nominal, ±0.04mm
-          sigma) is a textbook SPC scenario; neutral manufacturing context
+        comment: CNC shaft diameter, 25 mm nominal, subgroups of 5
       - id: DQ-03
         name: Appropriate Scale
         score: 4
         max: 4
         passed: true
-        comment: 30 subgroups of n=5 within the 20-50 spec range; values ~25mm with
-          ranges ~0.05-0.35mm realistic for precision machining
+        comment: Checked A2=0.577, D4=2.115, D3=0, d2=2.326 for n=5 and limits computed
+          from the data; sample 25 mean ~25.056 just above the UCL ~25.052 is correctly
+          flagged
     code_quality:
       score: 10
       max: 10
@@ -194,8 +184,7 @@ review:
         score: 3
         max: 3
         passed: true
-        comment: 'Flat script: constants -> data generation -> statistics -> figure
-          + axes -> per-panel drawing -> save'
+        comment: 'Flat script: constants, data, plot, save; no functions'
       - id: CQ-02
         name: Reproducibility
         score: 2
@@ -207,48 +196,51 @@ review:
         score: 2
         max: 2
         passed: true
-        comment: CairoMakie, Colors, Random, Statistics — all used
+        comment: CairoMakie, Colors, DataFrames, Random, Statistics all used
       - id: CQ-04
         name: Code Elegance
         score: 2
         max: 2
         passed: true
-        comment: No fake UI, appropriate complexity; conditional scatter for OOC points
-          is clean Julia idiom
+        comment: No fake UI, appropriate complexity
       - id: CQ-05
         name: Output & API
         score: 1
         max: 1
         passed: true
-        comment: save("plot-$(THEME).png", fig; px_per_unit=2); modern size= parameter
+        comment: save("plot-$(THEME).png", fig; px_per_unit=2), size= keyword
     library_mastery:
-      score: 8
+      score: 5
       max: 10
       items:
       - id: LM-01
         name: Idiomatic Usage
-        score: 5
+        score: 4
         max: 5
         passed: true
-        comment: linkxaxes!, xlims!, rowgap!, Label(fig[0,1],...) for figure-level
-          title, RGBAf for grid color — all correct Makie idioms
+        comment: GridLayout rows fig[1..3,1] with a Label title row, linkxaxes!, rowgap!,
+          lines!/scatter!/text! on Axis
       - id: LM-02
         name: Distinctive Features
-        score: 3
+        score: 1
         max: 5
-        passed: true
-        comment: Multi-panel grid layout, linkxaxes! for synchronized axes, text!
-          with :left alignment for right-edge labels are Makie-specific; could further
-          leverage Band for shaded limit zones or Legend element for warning lines
+        passed: false
+        comment: Nothing beyond what the library prompt mandates
   verdict: APPROVED
+  model: claude-opus-5-5
+  criteria_version: qc-933b623afc.aqr-60cf7fd770.sg-461c4c05fa.lib-f40e3d5f80
+  rendered_at: '2026-12-08T23:12:27Z'
 impl_tags:
   dependencies: []
   techniques:
   - subplots
+  - shared-axes
   - annotations
-  - manual-ticks
+  - reference-lines
   patterns:
   - data-generation
-  dataprep: []
+  dataprep:
+  - statistical-summary
   styling:
-  - edge-highlighting
+  - publication-ready
+  - minimal-chrome
