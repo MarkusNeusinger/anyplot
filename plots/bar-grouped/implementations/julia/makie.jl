@@ -80,6 +80,7 @@ ax = Axis(
     xgridvisible      = false,
     ygridcolor        = RGBAf(INK.r, INK.g, INK.b, 0.15),
     yminorgridvisible = false,
+    yticks            = 0:10:(10 * ceil(Int, top / 10)),
 )
 
 barplot!(

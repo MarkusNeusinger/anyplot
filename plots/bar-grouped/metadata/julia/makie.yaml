@@ -2,9 +2,9 @@ library: makie
 language: julia
 specification_id: bar-grouped
 created: '2026-08-05T01:26:24Z'
-updated: '2026-12-08T14:54:05Z'
+updated: '2026-12-08T15:05:33Z'
 generated_by: claude-sonnet
-workflow_run: 48084473959
+workflow_run: 48087194510
 issue: 1822
 language_version: 1.13.4
 library_version: 0.24.16
@@ -19,16 +19,12 @@ review:
     wider gap between clusters than within
   - Imprint palette in canonical order, identical across themes, with theme-token
     chrome readable in both renders
+  - Explicit y ticks every 10 from zero, so each bar's value can be read off the axis
   - Categories ordered by total and data chosen so Asia-Pacific breaks the Hardware
     lead
-  - Legend placed in Makie's GridLayout at fig[1,2] with ink-stroked PolyElement swatches
   - Data block driven by column constants and a DataFrame, so the plot code reads
     only df
   weaknesses:
-  - 'SC-03 (both): the y axis shows only three ticks (0, 20, 40) over a 0–52 range,
-    so bar values such as 28 or 31 cannot be read off the axis → ticks every 10 (0,
-    10, … 50), +3 ticks. Likely cause: Makie''s default automatic yticks; set yticks
-    = 0:10:50 (or a WilkinsonTicks with more k).'
   - 'Suggestion: name the cluster labels as totals (e.g. ''Total $85M'') so they are
     not read as the tallest bar''s value.'
   - 'Suggestion: the ''▲ leading region'' note repeats what the descending order and
@@ -36,13 +32,13 @@ review:
   image_description: |-
     Light render (plot-light.png):
       Background: warm off-white, matches #FAF8F1, not pure white.
-      Chrome: bold dark-ink title "bar-grouped · julia · makie · anyplot.ai" centered on top; axis titles "Region" and "Revenue ($M)" in dark ink; tick labels in soft grey (y ticks 0, 20, 40 only); subtle y-only grid; top/right spines removed; unframed "Product Line" legend at right with ink-stroked swatches.
-      Data: five regions ordered by total (N. America, Europe, Asia-Pacific, Latin America, MEA), each a cluster of three dodged bars from a shared zero baseline: Hardware #009E73, Software #C475FD, Services #4467A3. Asia-Pacific swaps rank (Software leads). Soft-grey cluster totals ($85M, $84M, $61M, $41M, $27M) above each cluster and a bold "▲ leading region" note above N. America.
+      Chrome: bold dark-ink title "bar-grouped · julia · makie · anyplot.ai" centered on top; axis titles "Region" and "Revenue ($M)" in dark ink; soft-grey tick labels with y ticks 0, 10, 20, 30, 40, 50; subtle y-only grid at every tick; top/right spines removed; unframed "Product Line" legend at right with ink-stroked swatches. All text readable.
+      Data: five regions ordered by total (N. America, Europe, Asia-Pacific, Latin America, MEA), each a cluster of three dodged bars from a shared zero baseline: Hardware #009E73 (first series), Software #C475FD, Services #4467A3. Asia-Pacific swaps rank (Software leads). Soft-grey cluster totals ($85M, $84M, $61M, $41M, $27M) above each cluster and a bold "▲ leading region" note above N. America.
       Legibility verdict: PASS
 
     Dark render (plot-dark.png):
       Background: warm near-black, matches #1A1A17, not pure black.
-      Chrome: same layout; title, axis titles and legend title in light ink, tick labels and legend labels in light soft grey; grid subtle; no dark-on-dark text anywhere.
+      Chrome: same layout; title, axis titles and legend title in light ink, tick and legend labels in light soft grey; grid subtle but visible; no dark-on-dark text anywhere.
       Data: bar colors identical to the light render (#009E73 / #C475FD / #4467A3); totals and the leading-region note flip to light text at identical positions.
       Legibility verdict: PASS
   criteria_checklist:
@@ -55,35 +51,37 @@ review:
         score: 8
         max: 8
         passed: true
-        comment: All font sizes explicit and at the makie prompt's values (title 20,
-          labels 14, ticks 12–13 at px_per_unit 2); readable in both themes
+        comment: All sizes explicit at the makie prompt's values (title 20, labels
+          14, ticks 12–13, annotations 12 at px_per_unit 2); every text readable in
+          both themes
       - id: VQ-02
         name: No Overlap
         score: 6
         max: 6
         passed: true
-        comment: No text collisions; totals and the note sit clear of bars and each
-          other
+        comment: 'No collisions: cluster totals and the note sit clear of bars and
+          of each other'
       - id: VQ-03
         name: Element Visibility
         score: 6
         max: 6
         passed: true
-        comment: Wide bars, clear within- and between-cluster gaps; legend swatches
-          visible in both themes
+        comment: Wide bars with clear within- and between-cluster gaps; legend swatches
+          with ink stroke visible in both themes
       - id: VQ-04
         name: Color Accessibility
         score: 2
         max: 2
         passed: true
-        comment: Green, lavender and blue are CVD-distinct; position in the cluster
+        comment: Green, lavender and blue are CVD-distinct; position within the cluster
           is a redundant cue
       - id: VQ-05
         name: Layout & Canvas
         score: 4
         max: 4
         passed: true
-        comment: Plot fills the 3200x1800 canvas; legend adjacent; nothing cut off
+        comment: Plot fills the 3200x1800 canvas with the legend adjacent; nothing
+          cut off
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
@@ -95,8 +93,8 @@ review:
         score: 2
         max: 2
         passed: true
-        comment: 'Imprint positions 1–3 in canonical order, #FAF8F1 / #1A1A17 backgrounds,
-          theme tokens for chrome'
+        comment: 'Imprint positions 1–3 in canonical order, identical across themes;
+          #FAF8F1 / #1A1A17 backgrounds; chrome from theme tokens'
     design_excellence:
       score: 10
       max: 20
@@ -106,24 +104,25 @@ review:
         score: 4
         max: 8
         passed: true
-        comment: The style-guide baseline; the bold note and grey totals are an unrequested
-          annotation layer and earn no credit
+        comment: The style-guide baseline (bold title, soft-ink ticks, unframed legend);
+          nothing decided beyond it
       - id: DE-02
         name: Visual Refinement
         score: 3
         max: 6
         passed: true
-        comment: 'Beyond baseline: gap/dodge_gap tuned so clusters separate clearly,
-          ink-stroked legend swatches, legend spaced by colgap!'
+        comment: 'Beyond baseline: gap = 0.25 and dodge_gap = 0.03 tuned so clusters
+          separate clearly, ink-stroked legend swatches, legend spaced by colgap!'
       - id: DE-03
         name: Data Storytelling
         score: 3
         max: 6
         passed: true
-        comment: Data chosen so Asia-Pacific breaks the Hardware lead, a rank swap
-          the eye catches; the callout layer itself earns no credit
+        comment: Per-region totals above each cluster make the descending order by
+          total readable, and the data has Asia-Pacific break the Hardware lead; a
+          modest focal point
     spec_compliance:
-      score: 14
+      score: 15
       max: 15
       items:
       - id: SC-01
@@ -138,15 +137,15 @@ review:
         max: 4
         passed: true
         comment: Distinct colors with legend, consistent widths, wider gap between
-          clusters (C2), categories ordered by total (C4), shared zero baseline (C1)
+          clusters (C2), categories ordered by total (C4), shared zero baseline (C1),
+          same color per group in every cluster (C3)
       - id: SC-03
         name: Data Mapping
-        score: 2
+        score: 3
         max: 3
-        passed: false
-        comment: Region on x, revenue on y from zero, every bar at its value; but
-          the y axis carries only three ticks (0, 20, 40) over a 0–52 range, so values
-          such as 28 or 31 cannot be read off (defect line)
+        passed: true
+        comment: Region on x, revenue on y from zero, every bar at its value; y ticks
+          every 10 from 0 to 50 so values read off the axis
       - id: SC-04
         name: Title & Legend
         score: 3
@@ -174,8 +173,9 @@ review:
         score: 4
         max: 4
         passed: true
-        comment: 'Checked: totals 85/84/61/41/27 are computed by sum() from the data
-          (42+28+15=85 etc.), revenues of $6–42M plausible'
+        comment: 'Checked: totals 85/84/61/41/27 come from sum() over the data (42+28+15=85,
+          35+31+18=84, 20+29+12=61, 18+14+9=41, 12+9+6=27) and match the render; revenues
+          of $6–42M plausible'
     code_quality:
       score: 10
       max: 10
@@ -198,7 +198,7 @@ review:
         score: 2
         max: 2
         passed: true
-        comment: All imports used
+        comment: CairoMakie, Colors and DataFrames all used
       - id: CQ-04
         name: Code Elegance
         score: 2
@@ -212,7 +212,7 @@ review:
         passed: true
         comment: save("plot-$(THEME).png", fig; px_per_unit = 2), current API
     library_mastery:
-      score: 6
+      score: 5
       max: 10
       items:
       - id: LM-01
@@ -221,30 +221,26 @@ review:
         max: 5
         passed: true
         comment: barplot! with dodge, dodge_gap and gap — Makie's native grouped-bar
-          recipe instead of manual offsets
+          recipe, tuned beyond the prompt's example
       - id: LM-02
         name: Distinctive Features
-        score: 2
+        score: 1
         max: 5
         passed: true
-        comment: Makie GridLayout placement of Legend at fig[1,2] with PolyElement
-          entries and colgap!
+        comment: Legend at fig[1,2] with PolyElement entries follows the library prompt's
+          example; nothing distinctive beyond it
   verdict: APPROVED
   model: claude-opus-5-5
   criteria_version: qc-933b623afc.aqr-60cf7fd770.sg-461c4c05fa.lib-f40e3d5f80
-  rendered_at: '2026-12-08T14:50:40Z'
+  rendered_at: '2026-12-08T15:02:19Z'
 impl_tags:
   dependencies: []
   techniques:
   - annotations
-  - custom-legend
   - manual-ticks
+  - custom-legend
   patterns:
-  - data-generation
-  - iteration-over-groups
-  - explicit-figure
-  dataprep:
   - groupby-aggregation
+  dataprep: []
   styling:
-  - minimal-chrome
   - grid-styling
