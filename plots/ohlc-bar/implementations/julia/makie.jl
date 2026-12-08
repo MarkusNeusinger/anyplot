@@ -77,7 +77,7 @@ ax = Axis(
     ylabelsize         = 14,
     xlabelcolor        = INK,
     ylabelcolor        = INK,
-    xticklabelsize     = 11,
+    xticklabelsize     = 12,
     yticklabelsize     = 12,
     xticklabelcolor    = INK_SOFT,
     yticklabelcolor    = INK_SOFT,
@@ -112,12 +112,12 @@ linesegments!(ax, close_points; color = tick_colors, linewidth = 2.5)
 text!(
     ax, xs[peak_idx], high_prices[peak_idx];
     text = "Swing high", align = (:center, :bottom), offset = (0, 6),
-    fontsize = 11, color = INK_SOFT,
+    fontsize = 12, color = INK_SOFT,
 )
 text!(
     ax, xs[trough_idx], low_prices[trough_idx];
     text = "Swing low", align = (:center, :top), offset = (0, -6),
-    fontsize = 11, color = INK_SOFT,
+    fontsize = 12, color = INK_SOFT,
 )
 
 tick_step = max(1, round(Int, n_days / 9))
