@@ -122,6 +122,7 @@ Colorbar(
     fig[3, 3],
     hm;
     label = "Count (log scale)",
+    ticks = ([1, 3, 10, 30, 100], ["1", "3", "10", "30", "100"]),
     labelcolor = INK,
     ticklabelcolor = INK_SOFT,
     tickcolor = INK_SOFT,
