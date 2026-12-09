@@ -1,10 +1,11 @@
 # anyplot.ai
 # histogram-stepwise: Step Histogram
 # Library: makie 0.21.9 | Julia 1.11.9
-# Quality: 94/100 | Created: 2026-09-05
+# Quality: pending | Created: 2026-09-05
 
 using CairoMakie
 using Colors
+using DataFrames
 using Random
 using Statistics
 
@@ -24,28 +25,37 @@ const IMPRINT_PALETTE = [
     colorant"#2ABCCD", colorant"#954477", colorant"#99B314",
 ]
 
-# --- Data ---------------------------------------------------------------
-# One-way commute times (minutes) for two travel modes — overlaid step
-# histograms let the shapes be compared without one distribution occluding
-# the other, which is exactly what stepwise outlines are for.
+# Columns: set these to your table's column names
+const MODE = "Travel mode"                 # role: group
+const COMMUTE = ["Commute time (minutes)"]   # role: values
+
+# Data
+# One-way commute times for two travel modes in long format. Overlaid step
+# outlines let the shapes be compared without one distribution occluding the other.
+Random.seed!(42)
 n = 900
 cyclist_commutes = max.(28.0 .+ 6.0 .* randn(n), 3.0)
+# Roughly a quarter of driver trips hit heavy traffic and run longer,
+# giving the distribution a secondary mode beyond a plain bell curve.
+driver_base     = 36.0 .+ 7.0 .* randn(n)
+congestion_hit  = rand(n) .< 0.28
+driver_commutes = max.(driver_base .+ congestion_hit .* (16.0 .+ 8.0 .* rand(n)), 3.0)
+df = DataFrame(
+    MODE => repeat(["Cyclists", "Drivers"]; inner = n),
+    COMMUTE[1] => vcat(cyclist_commutes, driver_commutes),
+)
 
-# Drivers show a right-skewed secondary mode: roughly a quarter of trips hit
-# heavy traffic and run noticeably longer, giving the distribution real shape
-# beyond a plain bell curve.
-driver_base       = 36.0 .+ 7.0 .* randn(n)
-congestion_hit    = rand(n) .< 0.28
-driver_commutes   = max.(driver_base .+ congestion_hit .* (16.0 .+ 8.0 .* rand(n)), 3.0)
-
-cyclist_median = median(cyclist_commutes)
-driver_median  = median(driver_commutes)
-
-# --- Plot -----------------------------------------------------------------
+# Plot
 title_str = "histogram-stepwise · julia · makie · anyplot.ai"
 
+rows = dropmissing(df, [MODE, COMMUTE[1]])
+modes = unique(rows[!, MODE])
+values = rows[!, COMMUTE[1]]
+# Shared bin edges across modes so the step heights compare as counts
+edges = range(minimum(values), maximum(values); length = 31)
+
 fig = Figure(
-    resolution      = (1600, 900),
+    size            = (1600, 900),
     fontsize        = 14,
     backgroundcolor = PAGE_BG,
 )
@@ -55,8 +65,8 @@ ax = Axis(
     title              = title_str,
     titlesize          = 23,
     titlecolor         = INK,
-    xlabel             = "Commute Time (minutes)",
-    ylabel             = "Number of Commuters",
+    xlabel             = COMMUTE[1],
+    ylabel             = "Number of commuters",
     xlabelsize         = 14,
     ylabelsize         = 14,
     xlabelcolor        = INK,
@@ -75,17 +85,14 @@ ax = Axis(
     ygridcolor         = RGBAf(INK.r, INK.g, INK.b, 0.12),
 )
 
-stephist!(ax, cyclist_commutes; bins = 30, color = IMPRINT_PALETTE[1],
-          linewidth = 3.0, label = "Cyclists")
-stephist!(ax, driver_commutes; bins = 30, color = IMPRINT_PALETTE[2],
-          linewidth = 4.0, label = "Drivers")
-
-# Dashed median markers give each distribution a focal point and make the
-# ~10-minute commute-time gap between modes visible at a glance.
-vlines!(ax, [cyclist_median]; color = (IMPRINT_PALETTE[1], 0.5), linewidth = 2,
-        linestyle = :dash)
-vlines!(ax, [driver_median]; color = (IMPRINT_PALETTE[2], 0.5), linewidth = 2,
-        linestyle = :dash)
+for (i, mode) in enumerate(modes)
+    v = rows[rows[!, MODE] .== mode, COMMUTE[1]]
+    stephist!(ax, v; bins = edges, color = IMPRINT_PALETTE[i],
+              linewidth = 3.0 + (i - 1), label = mode)
+    # Dashed median marker gives each distribution a focal point
+    vlines!(ax, [median(v)]; color = (IMPRINT_PALETTE[i], 0.5), linewidth = 2,
+            linestyle = :dash)
+end
 
 axislegend(ax; position = :rt, framevisible = false, labelcolor = INK_SOFT)
 
