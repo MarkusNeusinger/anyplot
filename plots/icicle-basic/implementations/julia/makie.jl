@@ -5,11 +5,18 @@
 
 using CairoMakie
 using Colors
+using DataFrames
 
 # Theme tokens -----------------------------------------------------------------
 const THEME    = get(ENV, "ANYPLOT_THEME", "light")
 const PAGE_BG  = THEME == "light" ? colorant"#FAF8F1" : colorant"#1A1A17"
 const INK      = THEME == "light" ? colorant"#1A1A17" : colorant"#F0EFE8"
+
+# Imprint palette: all eight positions, one per top-level branch in order
+const IMPRINT_PALETTE = [
+    colorant"#009E73", colorant"#C475FD", colorant"#4467A3", colorant"#BD8233",
+    colorant"#AE3030", colorant"#2ABCCD", colorant"#954477", colorant"#99B314",
+]
 
 # Root band and the "other" leaf strip are data-bearing fills (they encode a
 # value, not chrome), so -- unlike the usual theme-adaptive neutral/muted
@@ -17,12 +24,55 @@ const INK      = THEME == "light" ? colorant"#1A1A17" : colorant"#F0EFE8"
 const FIXED_NEUTRAL = colorant"#726F64"
 const FIXED_MUTED   = colorant"#B0AA98"
 
-const IMPRINT_PALETTE = [
-    colorant"#009E73", colorant"#C475FD", colorant"#4467A3", colorant"#BD8233",
-]
+# Columns: set these to your table's column names
+const NAME   = "Name"         # role: name
+const PARENT = "Parent"       # role: parent
+const VALUE  = "Size (KB)"    # role: value
 
-# Icicle layout helpers -- recursive tree partition (data-layout only; the
-# plot itself stays top-level, top-down below, mirroring the treemap recipe).
+# Data: replace this block with your own table, for example df = CSV.read("tree.csv", DataFrame)
+# Source-tree file sizes (KB) for a small web app repository. Folders carry 0;
+# their size is the sum of their contents, computed below the block.
+df = DataFrame(
+    NAME => [
+        "project", "src", "components", "Button.jsx", "Modal.jsx", "Table.jsx",
+        "utils", "format.js", "validate.js", "hooks", "useAuth.js", "styles", "theme.css",
+        "docs", "guides", "setup.md", "deploy.md", "api", "reference.md",
+        "tests", "unit", "button.test.js", "utils.test.js", "integration", "flow.test.js",
+        "assets", "images", "logo.png", "banner.png", "fonts", "inter.woff2", "config.json",
+    ],
+    PARENT => [
+        "", "project", "src", "components", "components", "components",
+        "src", "utils", "utils", "src", "hooks", "src", "styles",
+        "project", "docs", "guides", "guides", "docs", "api",
+        "project", "tests", "unit", "unit", "tests", "integration",
+        "project", "assets", "images", "images", "assets", "fonts", "project",
+    ],
+    VALUE => [
+        0.0, 0.0, 0.0, 12.0, 18.0, 25.0,
+        0.0, 8.0, 10.0, 0.0, 14.0, 0.0, 6.0,
+        0.0, 0.0, 15.0, 20.0, 0.0, 30.0,
+        0.0, 0.0, 9.0, 7.0, 0.0, 22.0,
+        0.0, 0.0, 45.0, 60.0, 0.0, 35.0, 5.0,
+    ],
+)
+
+# Plot -----------------------------------------------------------------------
+children  = Dict{String,Vector{String}}()
+raw_value = Dict{String,Float64}()
+root      = ""
+known     = Set(String.(skipmissing(df[!, NAME])))
+for row in eachrow(df)
+    ismissing(row[NAME]) && continue
+    raw_value[row[NAME]] = coalesce(row[VALUE], 0.0)
+    # the root is the node whose parent is empty, missing or not a node
+    if ismissing(row[PARENT]) || !(row[PARENT] in known)
+        isempty(root) && global root = row[NAME]
+    else
+        push!(get!(children, row[PARENT], String[]), row[NAME])
+    end
+end
+
+# Icicle layout helpers -- recursive tree partition (data-layout only).
 function subtree_value(name, children, raw_value)
     kids = get(children, name, String[])
     isempty(kids) ? raw_value[name] : sum(subtree_value(k, children, raw_value) for k in kids)
@@ -42,8 +92,7 @@ end
 # Leaves with no children stretch down to the bottom row (no children to
 # fill the space below them) -- the classic icicle-chart visual convention.
 # `branch` is threaded down from the root's direct children so each rect
-# already knows which top-level folder it belongs to (no separate parent
-# lookup needed later for coloring).
+# already knows which top-level folder it belongs to.
 function layout_icicle!(rects, name, x0, x1, level, max_depth, children, raw_value, branch)
     kids = get(children, name, String[])
     row_span = isempty(kids) ? (max_depth - level + 1) : 1
@@ -71,54 +120,6 @@ function tint_lightness(base::RGB, frac::Float64)
     convert(RGB, LCHab(l, lch.c, lch.h))
 end
 
-# Data ---------------------------------------------------------------------
-# Source-tree file sizes (KB) for a small web app repository. Folder sizes
-# are the sum of their contents, computed below rather than hard-coded.
-tree = [
-    ("project", "", 0.0),
-    ("src", "project", 0.0),
-    ("components", "src", 0.0),
-    ("Button.jsx", "components", 12.0),
-    ("Modal.jsx", "components", 18.0),
-    ("Table.jsx", "components", 25.0),
-    ("utils", "src", 0.0),
-    ("format.js", "utils", 8.0),
-    ("validate.js", "utils", 10.0),
-    ("hooks", "src", 0.0),
-    ("useAuth.js", "hooks", 14.0),
-    ("styles", "src", 0.0),
-    ("theme.css", "styles", 6.0),
-    ("docs", "project", 0.0),
-    ("guides", "docs", 0.0),
-    ("setup.md", "guides", 15.0),
-    ("deploy.md", "guides", 20.0),
-    ("api", "docs", 0.0),
-    ("reference.md", "api", 30.0),
-    ("tests", "project", 0.0),
-    ("unit", "tests", 0.0),
-    ("button.test.js", "unit", 9.0),
-    ("utils.test.js", "unit", 7.0),
-    ("integration", "tests", 0.0),
-    ("flow.test.js", "integration", 22.0),
-    ("assets", "project", 0.0),
-    ("images", "assets", 0.0),
-    ("logo.png", "images", 45.0),
-    ("banner.png", "images", 60.0),
-    ("fonts", "assets", 0.0),
-    ("inter.woff2", "fonts", 35.0),
-    ("config.json", "project", 5.0),
-]
-
-children  = Dict{String,Vector{String}}()
-raw_value = Dict{String,Float64}()
-for (name, parent, value) in tree
-    raw_value[name] = value
-    if !isempty(parent)
-        push!(get!(children, parent, String[]), name)
-    end
-end
-
-root = "project"
 leaf_lvls = Int[]
 leaf_levels!(leaf_lvls, root, 0, children)
 max_depth = maximum(leaf_lvls)
@@ -127,17 +128,16 @@ total_kb  = subtree_value(root, children, raw_value)
 rects = NamedTuple[]
 layout_icicle!(rects, root, 0.0, total_kb, 0, max_depth, children, raw_value, "")
 
-# Branch color: the four top-level folders each own a hue; the lone
-# root-level file (no folder of its own) reads as "other" via the muted
-# anchor. Deeper nodes within a branch lighten toward a shared ceiling so
-# depth reads as a lightness ramp without spending extra hues.
-branch_color = Dict(
-    "src"         => IMPRINT_PALETTE[1],
-    "docs"        => IMPRINT_PALETTE[2],
-    "tests"       => IMPRINT_PALETTE[3],
-    "assets"      => IMPRINT_PALETTE[4],
-    "config.json" => FIXED_MUTED,
-)
+# Branch color: each top-level folder owns a palette position; a root-level
+# file (no folder of its own) reads as "other" via the muted anchor. Deeper
+# nodes within a branch lighten toward a shared ceiling so depth reads as a
+# lightness ramp without spending extra hues.
+top_level    = children[root]
+folders      = [k for k in top_level if haskey(children, k)]
+branch_color = Dict{String,RGB}(k => IMPRINT_PALETTE[i] for (i, k) in enumerate(folders))
+for k in top_level
+    haskey(branch_color, k) || (branch_color[k] = FIXED_MUTED)
+end
 
 rect_colors = Vector{RGB}(undef, length(rects))
 for (i, r) in enumerate(rects)
@@ -157,8 +157,7 @@ title_size = length(title_text) > 67 ?
     max(round(Int, title_default * 67 / length(title_text)), 14) :
     title_default
 
-# Plot -----------------------------------------------------------------------
-fig = Figure(resolution = (1600, 900), backgroundcolor = PAGE_BG)
+fig = Figure(size = (1600, 900), backgroundcolor = PAGE_BG)
 
 ax = Axis(
     fig[1, 1];
