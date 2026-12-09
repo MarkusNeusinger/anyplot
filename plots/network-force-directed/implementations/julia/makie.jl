@@ -1,13 +1,12 @@
 # anyplot.ai
 # network-force-directed: Force-Directed Graph
-# Library: makie 0.21.9 | Julia 1.11.9
-# Quality: 90/100 | Created: 2026-07-01
+# Library: makie 0.24.16 | Julia 1.13.4
+# Quality: 82/100 | Updated: 2026-12-09
 
 using CairoMakie
 using Colors
+using DataFrames
 using Random
-
-Random.seed!(42)
 
 # Theme tokens
 const THEME       = get(ENV, "ANYPLOT_THEME", "light")
@@ -27,19 +26,26 @@ const IMPRINT_PALETTE = [
     colorant"#99B314",
 ]
 
-# Data: academic research collaboration network (4 departments, 32 researchers)
-n_nodes    = 32
-dept_names = ["Machine Learning", "Networks", "Databases", "Systems"]
-node_dept  = vcat([fill(d, 8) for d in 1:4]...)
+# Columns: set these to your table's column names
+const SOURCE       = "source"         # role: source
+const TARGET       = "target"         # role: target
+const SOURCE_GROUP = "source_group"   # role: source_group
+const TARGET_GROUP = "target_group"   # role: target_group
 
-edges = Tuple{Int,Int}[]
+# Data: academic research collaboration network (4 departments, 32 researchers),
+# one row per edge. Replace this block with your own table, for example df = CSV.read("edges.csv", DataFrame)
+Random.seed!(42)
+dept_names  = ["Machine Learning", "Networks", "Databases", "Systems"]
+node_dept   = vcat([fill(d, 8) for d in 1:4]...)
+person(i)   = "R" * lpad(i, 2, '0')
+edge_pairs  = Tuple{Int,Int}[]
 
 # Dense within-department edges
 for d in 1:4
     members = findall(==(d), node_dept)
     for i in members, j in members
         if i < j && rand() < 0.65
-            push!(edges, (i, j))
+            push!(edge_pairs, (i, j))
         end
     end
 end
@@ -49,11 +55,32 @@ for (d1, d2) in [(1, 2), (2, 3), (3, 4), (1, 3), (1, 4), (2, 4)]
     m1 = findall(==(d1), node_dept)
     m2 = findall(==(d2), node_dept)
     for _ in 1:2
-        push!(edges, (rand(m1), rand(m2)))
+        push!(edge_pairs, (rand(m1), rand(m2)))
     end
 end
 
-unique!(edges)
+unique!(edge_pairs)
+
+df = DataFrame(
+    SOURCE       => [person(u) for (u, v) in edge_pairs],
+    TARGET       => [person(v) for (u, v) in edge_pairs],
+    SOURCE_GROUP => [dept_names[node_dept[u]] for (u, v) in edge_pairs],
+    TARGET_GROUP => [dept_names[node_dept[v]] for (u, v) in edge_pairs],
+)
+
+# Plot: reads only df and the constants above
+df = dropmissing(df, [SOURCE, TARGET, SOURCE_GROUP, TARGET_GROUP])
+nodes     = sort(unique(vcat(df[!, SOURCE], df[!, TARGET])))
+n_nodes   = length(nodes)
+node_idx  = Dict(name => i for (i, name) in enumerate(nodes))
+groups    = unique(vcat(df[!, SOURCE_GROUP], df[!, TARGET_GROUP]))
+group_of  = Dict{String,String}()
+for r in eachrow(df)
+    group_of[r[SOURCE]] = r[SOURCE_GROUP]
+    group_of[r[TARGET]] = r[TARGET_GROUP]
+end
+node_dept = [findfirst(==(group_of[name]), groups) for name in nodes]
+edges     = [(node_idx[s], node_idx[t]) for (s, t) in zip(df[!, SOURCE], df[!, TARGET])]
 
 degree = zeros(Int, n_nodes)
 for (u, v) in edges
@@ -111,7 +138,7 @@ end
 pos_x = 0.05 .+ 0.90 .* (pos_x .- minimum(pos_x)) ./ (maximum(pos_x) - minimum(pos_x))
 pos_y = 0.05 .+ 0.90 .* (pos_y .- minimum(pos_y)) ./ (maximum(pos_y) - minimum(pos_y))
 
-node_colors = [IMPRINT_PALETTE[d] for d in node_dept]
+node_colors = [IMPRINT_PALETTE[mod1(d, length(IMPRINT_PALETTE))] for d in node_dept]
 node_sizes  = 12.0 .+ degree .* 2.5
 
 # Title — 51 chars, below the 67-char baseline so no scaling needed
@@ -155,22 +182,22 @@ end
 scatter!(ax, pos_x, pos_y;
          color       = node_colors,
          markersize  = node_sizes,
-         strokewidth = 1.5,
+         strokewidth = 2.0,
          strokecolor = PAGE_BG)
 
 # Legend
 legend_elems = [
     MarkerElement(
-        color       = IMPRINT_PALETTE[i],
+        color       = IMPRINT_PALETTE[mod1(i, length(IMPRINT_PALETTE))],
         marker      = :circle,
         markersize  = 16,
         strokewidth = 0,
     )
-    for i in 1:4
+    for i in eachindex(groups)
 ]
 
 Legend(
-    fig[1, 2], legend_elems, dept_names;
+    fig[1, 2], legend_elems, groups;
     title        = "Department",
     titlesize    = 13,
     titlecolor   = INK,
@@ -185,7 +212,7 @@ colsize!(fig.layout, 1, Relative(0.82))
 
 # Annotation: explain the node-size encoding
 text!(ax, 0.01, 0.01; text = "Node size ∝ degree (connections)",
-      fontsize = 10, color = INK_SOFT, align = (:left, :bottom))
+      fontsize = 12, color = INK_SOFT, align = (:left, :bottom))
 
 # Save
 save("plot-$(THEME).png", fig; px_per_unit = 2)
