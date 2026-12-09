@@ -1,10 +1,11 @@
 # anyplot.ai
 # bar-stacked: Stacked Bar Chart
-# Library: makie 0.21.9 | Julia 1.11.9
-# Quality: 89/100 | Created: 2026-09-02
+# Library: makie 0.24.16 | Julia 1.13.4
+# Quality: 87/100 | Updated: 2026-12-09
 
 using CairoMakie
 using Colors
+using DataFrames
 
 # --- Theme tokens ------------------------------------------------------------
 const THEME    = get(ENV, "ANYPLOT_THEME", "light")
@@ -12,41 +13,48 @@ const PAGE_BG  = THEME == "light" ? colorant"#FAF8F1" : colorant"#1A1A17"
 const INK      = THEME == "light" ? colorant"#1A1A17" : colorant"#F0EFE8"
 const INK_SOFT = THEME == "light" ? colorant"#4A4A44" : colorant"#B8B7B0"
 
-# Imprint categorical palette — 8 hues, theme-independent, hybrid-v3 sort
+# Imprint categorical palette — 8 hues, theme-independent
 const IMPRINT_PALETTE = [
     colorant"#009E73",  # 1 — brand green (ALWAYS first series)
     colorant"#C475FD",  # 2 — lavender
     colorant"#4467A3",  # 3 — blue
     colorant"#BD8233",  # 4 — ochre
+    colorant"#AE3030",  # 5 — matte red
+    colorant"#2ABCCD",  # 6 — cyan
+    colorant"#954477",  # 7 — rose
+    colorant"#99B314",  # 8 — lime
 ]
 
-# --- Data ---------------------------------------------------------------------
+# Columns: set these to your table's column names
+const MONTH = "Month"                          # role: category
+const SOURCE = "Energy Source"                 # role: component
+const GENERATION = "Electricity Generation (GWh)"  # role: value
+
+# Data
 # Monthly grid-generation mix (GWh): fossil sources receding, renewables rising.
-months = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug"]
-n_months = length(months)
-
-solar       = [6.0, 8.0, 10.0, 12.0, 15.0, 17.0, 19.0, 20.0]
-wind        = [10.0, 11.0, 13.0, 15.0, 17.0, 19.0, 21.0, 22.0]
-natural_gas = [30.0, 29.0, 28.0, 28.0, 27.0, 27.0, 26.0, 26.0]
-coal        = [42.0, 38.0, 34.0, 30.0, 28.0, 26.0, 25.0, 24.0]
-totals = coal .+ natural_gas .+ wind .+ solar
-
-# Legend/color order (canonical Imprint 1→4): solar, wind, natural gas, coal.
-solar_color, wind_color, gas_color, coal_color = IMPRINT_PALETTE
-
-# Visual stack order (bottom → top): coal, natural gas, wind, solar — legacy
-# baseload at the bottom, emerging renewables on top.
-x_idx  = repeat(1:n_months, outer = 4)
-stack  = vcat(fill(1, n_months), fill(2, n_months), fill(3, n_months), fill(4, n_months))
-values = vcat(coal, natural_gas, wind, solar)
-colors = vcat(
-    fill(coal_color, n_months),
-    fill(gas_color, n_months),
-    fill(wind_color, n_months),
-    fill(solar_color, n_months),
+# Rows run bottom → top of each stack: legacy baseload first, renewables last.
+df = DataFrame(
+    MONTH => repeat(["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug"], 4),
+    SOURCE => repeat(["Coal", "Natural Gas", "Wind", "Solar"]; inner = 8),
+    GENERATION => [
+        42.0, 38.0, 34.0, 30.0, 28.0, 26.0, 25.0, 24.0,
+        30.0, 29.0, 28.0, 28.0, 27.0, 27.0, 26.0, 26.0,
+        10.0, 11.0, 13.0, 15.0, 17.0, 19.0, 21.0, 22.0,
+        6.0, 8.0, 10.0, 12.0, 15.0, 17.0, 19.0, 20.0,
+    ],
 )
 
-# --- Plot ----------------------------------------------------------------------
+# Plot
+months = unique(df[!, MONTH])
+sources = unique(df[!, SOURCE])
+n_sources = length(sources)
+x_idx = [findfirst(==(m), months) for m in df[!, MONTH]]
+stack = [findfirst(==(s), sources) for s in df[!, SOURCE]]
+# The last (top) source takes palette position 1, the one below it position 2, ...
+palette_pos = n_sources + 1 .- stack
+values = coalesce.(df[!, GENERATION], 0.0)
+totals = [sum(values[x_idx .== i]) for i in eachindex(months)]
+
 fig = Figure(
     size            = (1600, 900),
     fontsize        = 14,
@@ -58,8 +66,8 @@ ax = Axis(
     title              = "bar-stacked · julia · makie · anyplot.ai",
     titlesize          = 20,
     titlecolor         = INK,
-    xlabel             = "Month",
-    ylabel             = "Electricity Generation (GWh)",
+    xlabel             = MONTH,
+    ylabel             = GENERATION,
     xlabelsize         = 14,
     ylabelsize         = 14,
     xlabelcolor        = INK,
@@ -78,16 +86,16 @@ ax = Axis(
     xgridvisible       = false,
     ygridcolor         = RGBAf(INK.r, INK.g, INK.b, 0.15),
 )
-ax.xticks = (1:n_months, months)
+ax.xticks = (eachindex(months), months)
 
 barplot!(
     ax, x_idx, values;
-    stack = stack, color = colors, width = 0.72,
+    stack = stack, color = IMPRINT_PALETTE[palette_pos], width = 0.72,
     strokewidth = 1.25, strokecolor = PAGE_BG,
 )
 
 text!(
-    ax, 1:n_months, totals;
+    ax, eachindex(months), totals;
     text  = [string(round(Int, t)) for t in totals],
     align = (:center, :bottom),
     offset = (0, 6),
@@ -100,9 +108,9 @@ text!(
 
 ylims!(ax, 0, maximum(totals) * 1.18)
 
-elements = [PolyElement(color = c) for c in IMPRINT_PALETTE]
+elements = [PolyElement(color = IMPRINT_PALETTE[n_sources + 1 - i]) for i in n_sources:-1:1]
 Legend(
-    fig[1, 2], elements, ["Solar", "Wind", "Natural Gas", "Coal"], "Energy Source";
+    fig[1, 2], elements, reverse(sources), SOURCE;
     framevisible = false,
     labelcolor   = INK,
     labelsize    = 13,

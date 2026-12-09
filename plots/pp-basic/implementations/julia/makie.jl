@@ -1,7 +1,7 @@
 # anyplot.ai
 # pp-basic: Probability-Probability (P-P) Plot
 # Library: makie 0.24.16 | Julia 1.13.4
-# Quality: 82/100 | Updated: 2026-12-09
+# Quality: 84/100 | Updated: 2026-12-09
 
 using CairoMakie
 using Colors
@@ -95,6 +95,8 @@ ax = Axis(
     yminorgridvisible = false,
     aspect            = AxisAspect(1),
     limits            = (0.0, 1.0, 0.0, 1.0),
+    xticks            = 0.0:0.1:1.0,
+    yticks            = 0.0:0.1:1.0,
 )
 
 # Faint 95% KS envelope around the diagonal
