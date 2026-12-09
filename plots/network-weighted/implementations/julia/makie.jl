@@ -5,10 +5,9 @@
 
 using CairoMakie
 using Colors
+using DataFrames
 using Random
 using Statistics
-
-Random.seed!(42)
 
 # --- Theme tokens -----------------------------------------------------------
 const THEME       = get(ENV, "ANYPLOT_THEME", "light")
@@ -17,43 +16,80 @@ const ELEVATED_BG = THEME == "light" ? colorant"#FFFDF6" : colorant"#242420"
 const INK         = THEME == "light" ? colorant"#1A1A17" : colorant"#F0EFE8"
 const INK_SOFT    = THEME == "light" ? colorant"#4A4A44" : colorant"#B8B7B0"
 
+# Imprint palette
 const IMPRINT_PALETTE = [
-    colorant"#009E73",  # 1 — Americas
-    colorant"#C475FD",  # 2 — Europe
-    colorant"#4467A3",  # 3 — Asia
+    colorant"#009E73", colorant"#C475FD", colorant"#4467A3", colorant"#BD8233",
+    colorant"#AE3030", colorant"#2ABCCD", colorant"#954477", colorant"#99B314",
 ]
 
-# --- Data: bilateral trade network, annual volume in billions USD ----------
-countries = [
-    "USA", "China", "Germany", "Japan", "UK", "France",
-    "India", "Brazil", "South Korea", "Canada", "Mexico", "Netherlands",
-]
-region = [1, 3, 2, 3, 2, 2, 3, 1, 3, 1, 1, 2]
-region_names = ["Americas", "Europe", "Asia"]
+# Columns: set these to your table's column names
+const SOURCE = "source"                  # role: source
+const TARGET = "target"                  # role: target
+const WEIGHT = "Trade volume (B USD)"    # role: weight
+const SOURCE_GROUP = "source_region"     # role: source_group
+const TARGET_GROUP = "target_region"     # role: target_group
+
+# Data: replace this block with your own table, for example df = CSV.read("edges.csv", DataFrame)
+# Bilateral trade network, one row per edge, annual volume in billions USD
+Random.seed!(42)
+df = DataFrame(
+    SOURCE => [
+        "USA", "USA", "USA", "USA", "Germany", "India", "Brazil", "South Korea",
+        "USA", "USA", "China", "China", "China", "Germany", "Germany", "France",
+        "UK", "Japan", "India", "Brazil", "Mexico", "Canada", "Netherlands", "South Korea",
+    ],
+    TARGET => [
+        "China", "Germany", "Japan", "UK", "France", "China", "USA", "China",
+        "Canada", "Mexico", "Netherlands", "Germany", "Japan", "Netherlands", "UK", "UK",
+        "Netherlands", "South Korea", "USA", "China", "China", "China", "France", "USA",
+    ],
+    WEIGHT => [
+        575, 200, 240, 175, 220, 110, 80, 285,
+        520, 460, 155, 265, 330, 185, 165, 140,
+        120, 130, 95, 90, 65, 75, 90, 105,
+    ],
+    SOURCE_GROUP => [
+        "Americas", "Americas", "Americas", "Americas", "Europe", "Asia", "Americas", "Asia",
+        "Americas", "Americas", "Asia", "Asia", "Asia", "Europe", "Europe", "Europe",
+        "Europe", "Asia", "Asia", "Americas", "Americas", "Americas", "Europe", "Asia",
+    ],
+    TARGET_GROUP => [
+        "Asia", "Europe", "Asia", "Europe", "Europe", "Asia", "Americas", "Asia",
+        "Americas", "Americas", "Europe", "Europe", "Asia", "Europe", "Europe", "Europe",
+        "Europe", "Asia", "Americas", "Asia", "Asia", "Asia", "Europe", "Americas",
+    ],
+)
+
+# Plot: reads only df and the constants above
+edges_df = dropmissing(df, [SOURCE, TARGET, WEIGHT, SOURCE_GROUP, TARGET_GROUP])
+src = String.(edges_df[!, SOURCE])
+dst = String.(edges_df[!, TARGET])
+weights = Float64.(edges_df[!, WEIGHT])
+
+# Nodes and their regions, in order of first appearance (source, then target, row by row)
+countries = unique(vec(permutedims(hcat(src, dst))))
 n = length(countries)
+node_index = Dict(c => i for (i, c) in enumerate(countries))
+edges = [(node_index[src[i]], node_index[dst[i]], weights[i]) for i in eachindex(weights)]
 
-# (source, target, weight) — weight is annual trade volume in $B, scaled to
-# realistic bilateral-trade magnitudes while preserving the relative ranking
-# (China/Canada/Mexico as USA's top partners)
-edges = [
-    (1, 2, 575), (1, 10, 520), (1, 11, 460), (1, 3, 200), (1, 4, 240), (1, 5, 175),
-    (2, 3, 265), (2, 4, 330), (2, 9, 285), (2, 12, 155),
-    (3, 6, 220), (3, 12, 185), (3, 5, 165),
-    (6, 5, 140), (5, 12, 120), (4, 9, 130),
-    (7, 2, 110), (7, 1, 95),
-    (8, 1, 80), (8, 2, 90),
-    (11, 2, 65), (10, 2, 75),
-    (12, 6, 90), (9, 1, 105),
-]
-weights = [w for (_, _, w) in edges]
+node_region = fill("", n)
+for i in eachindex(src)
+    node_region[node_index[src[i]]] = String(edges_df[i, SOURCE_GROUP])
+    node_region[node_index[dst[i]]] = String(edges_df[i, TARGET_GROUP])
+end
+region_names = unique(node_region)
+region = [findfirst(==(r), region_names) for r in node_region]
+
 min_weight, max_weight = extrema(weights)
 mean_weight = mean(weights)
+weight_span = max(max_weight - min_weight, eps())
 
-weighted_degree = zeros(Int, n)
+weighted_degree = zeros(n)
 for (a, b, w) in edges
     weighted_degree[a] += w
     weighted_degree[b] += w
 end
+degree_span = max(maximum(weighted_degree) - minimum(weighted_degree), eps())
 
 # --- Force-directed layout, weight-scaled attraction (hand-rolled
 #     Fruchterman-Reingold — no NetworkLayout.jl, which is not installed
@@ -98,14 +134,13 @@ for iter in 0:299
     end
 end
 
-pos_x = 0.06 .+ 0.88 .* (pos_x .- minimum(pos_x)) ./ (maximum(pos_x) - minimum(pos_x))
-pos_y = 0.10 .+ 0.82 .* (pos_y .- minimum(pos_y)) ./ (maximum(pos_y) - minimum(pos_y))
+pos_x = 0.06 .+ 0.88 .* (pos_x .- minimum(pos_x)) ./ max(maximum(pos_x) - minimum(pos_x), eps())
+pos_y = 0.10 .+ 0.82 .* (pos_y .- minimum(pos_y)) ./ max(maximum(pos_y) - minimum(pos_y), eps())
 
-node_colors = [IMPRINT_PALETTE[region[i]] for i in 1:n]
-node_sizes  = 20.0 .+ 40.0 .* (weighted_degree .- minimum(weighted_degree)) ./
-              (maximum(weighted_degree) - minimum(weighted_degree))
+node_colors = [IMPRINT_PALETTE[mod1(region[i], length(IMPRINT_PALETTE))] for i in 1:n]
+node_sizes  = 20.0 .+ 40.0 .* (weighted_degree .- minimum(weighted_degree)) ./ degree_span
 
-# --- Plot ---------------------------------------------------------------
+# --- Figure -------------------------------------------------------------
 title_text = "Global Trade Network · network-weighted · julia · makie · anyplot.ai"
 title_size = length(title_text) > 67 ? round(Int, 20 * 67 / length(title_text)) : 20
 
@@ -155,7 +190,7 @@ for (idx, (a, b, w)) in enumerate(edges)
     mid = Point2f(mx + perp_x * 0.028 * curve_sign, my + perp_y * 0.028 * curve_sign)
     edge_mid[idx] = mid
 
-    width = 1.4 + (w - min_weight) / (max_weight - min_weight) * (9.0 - 1.4)
+    width = 1.4 + (w - min_weight) / weight_span * (9.0 - 1.4)
     edge_points[4idx - 3] = p1
     edge_points[4idx - 2] = mid
     edge_points[4idx - 1] = mid
@@ -169,7 +204,7 @@ linesegments!(ax, edge_points; color = (INK_SOFT, 0.4), linewidth = edge_widths)
 
 # Highlight the single strongest trade corridor as a sharper storytelling focal point
 top_a, top_b, top_w = edges[top_idx]
-top_width = 1.4 + (top_w - min_weight) / (max_weight - min_weight) * (9.0 - 1.4)
+top_width = 1.4 + (top_w - min_weight) / weight_span * (9.0 - 1.4)
 lines!(
     ax,
     [Point2f(pos_x[top_a], pos_y[top_a]), edge_mid[top_idx], Point2f(pos_x[top_b], pos_y[top_b])];
@@ -178,7 +213,7 @@ lines!(
 )
 text!(
     ax, [edge_mid[top_idx][1]], [edge_mid[top_idx][2]];
-    text     = ["Top corridor: \$$(top_w)B"],
+    text     = ["Top corridor: \$$(round(Int, top_w))B"],
     fontsize = 12,
     font     = :bold,
     color    = IMPRINT_PALETTE[1],
@@ -206,12 +241,12 @@ text!(
 
 # Legend — region color + trade-volume line-width scale
 region_elems = [
-    MarkerElement(color = IMPRINT_PALETTE[i], marker = :circle, markersize = 16, strokewidth = 0)
-    for i in 1:3
+    MarkerElement(color = IMPRINT_PALETTE[mod1(i, length(IMPRINT_PALETTE))], marker = :circle, markersize = 16, strokewidth = 0)
+    for i in eachindex(region_names)
 ]
-weight_samples = [90, 300, 550]
+weight_samples = round.(Int, range(min_weight, max_weight; length = 3))
 weight_elems = [
-    LineElement(color = INK_SOFT, linewidth = 1.4 + (w - min_weight) / (max_weight - min_weight) * (9.0 - 1.4))
+    LineElement(color = INK_SOFT, linewidth = 1.4 + (w - min_weight) / weight_span * (9.0 - 1.4))
     for w in weight_samples
 ]
 weight_labels = ["\$$(w)B" for w in weight_samples]
