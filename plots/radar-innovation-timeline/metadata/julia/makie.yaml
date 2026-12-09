@@ -2,109 +2,101 @@ library: makie
 language: julia
 specification_id: radar-innovation-timeline
 created: '2026-05-29T07:58:14Z'
-updated: '2026-05-29T08:24:56Z'
+updated: '2026-12-09T07:38:36Z'
 generated_by: claude-sonnet
-workflow_run: 26624789481
+workflow_run: 48250650676
 issue: 4301
-language_version: 1.11.9
-library_version: 0.22.10
+language_version: 1.13.4
+library_version: 0.24.16
 preview_url_light: https://storage.googleapis.com/anyplot-images/plots/radar-innovation-timeline/julia/makie/plot-light.png
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/radar-innovation-timeline/julia/makie/plot-dark.png
 preview_html_light: null
 preview_html_dark: null
-quality_score: 79
+quality_score: 87
 review:
   strengths:
-  - Palette-tinted quadrant wedges over neutral ring bands, sector headers colored
-    in their series hue.
-  - Full Imprint and theme-token compliance; both renders readable with identical
-    data colors.
-  - Realistic technology-radar content with plausible horizon assignments.
-  - Makie layout grid places the title Label and a horizontal MarkerElement legend
-    in their own figure rows.
+  - Three-quarter radar with the open bottom quarter holding the ring names, framed
+    by faint dotted continuations of the ring outlines
+  - Item labels at 14 sit beside their markers on the outward side and stay clear
+    of each other, ring names and sector headers in both themes
+  - Bold sector headers in their series hue plus palette-tinted wedges over alternating
+    neutral ring bands; full Imprint and theme-token compliance
+  - Vectorized scatter!/text! with per-element align and pixel offsets; Makie layout
+    rows for the title Label and a horizontal MarkerElement legend
+  - Realistic technology-radar content with plausible horizon assignments
   weaknesses:
-  - 'SC-02 (both): the radar is a full 360-degree circle with no open part for the
-    legend or title, where the Notes ask for a half-circle or three-quarter layout
-    (C1) → a 180- or 270-degree layout. Likely cause: the sector span covers 2π.'
-  - 'VQ-02, SC-02 (both): the ring names Adopt, Trial, Assess and Hold run diagonally
-    through the DevEx quadrant; ''Adopt'' sits about 10 px above the DevEx Adopt marker
-    and reads as its label, ''Trial'' crowds ''Dev Containers'' (C5) → place the ring
-    names outside the data cells. Likely cause: ring labels positioned along a data-sector
-    angle.'
-  - 'VQ-01 (both): item labels at fontsize 10, below the 12 px Makie tick reference,
-    read small beside the 14 px sector headers → 11-12 px (+1 to +2). Likely cause:
-    text! fontsize = 10.'
-  - 'Suggestion: draw all markers with one scatter! call and all item labels with
-    one text! call over vectors.'
-  - 'Suggestion: a subtle emphasis on the long-horizon Hold items could give the radar
-    a focal point.'
+  - 'Suggestion: the faint Cloud & Infra / AI & ML sector divider runs through the
+    ''Kubernetes'' label; nudging that item''s angle fraction would keep the text
+    on a clean background.'
+  - 'Suggestion: the legend repeats the colored sector headers; it could sit inside
+    the open quarter to tighten the layout.'
   image_description: |-
     Light render (plot-light.png):
       Background: warm off-white #FAF8F1, correct.
-      Chrome: title in dark ink at the top; sector headers Cloud & Infra, AI & ML, Security, DevEx in their hues at the four diagonal corners outside a full circle; ring names Adopt, Trial, Assess, Hold in small muted text running diagonally through the DevEx quadrant; item labels small in soft ink; horizontal legend at the bottom. All readable, item labels small.
-      Data: full 360-degree radar with four 90-degree quadrants tinted in palette hues over neutral ring bands; 24 markers, AI & ML #009E73 first, then #C475FD, #4467A3, #BD8233. 'Adopt' sits directly above the DevEx Adopt marker.
+      Chrome: dark title at top; bold sector headers Cloud & Infra, AI & ML, Security, DevEx in their series hues outside the outer ring; ring names Adopt/Trial/Assess/Hold in soft ink in the open bottom quarter between faint dotted ring continuations; item labels in dark ink at 14; horizontal legend at the bottom. All readable.
+      Data: three-quarter radar (open quarter at the bottom), four equal 67.5-degree sectors tinted in palette hues over alternating neutral ring bands; 24 markers with page-colored outline, AI & ML #009E73 first, then #C475FD, #4467A3, #BD8233; every item in its own ring/sector cell.
       Legibility verdict: PASS
 
     Dark render (plot-dark.png):
       Background: warm near-black #1A1A17, correct.
-      Chrome: title, ring names, item labels and legend in light tokens; no dark-on-dark text.
-      Data: categorical colors identical to the light render; quadrant tints subtle on the dark surface.
+      Chrome: title, item labels, ring names and legend in light tokens; sector headers in their hues (Security blue darkest but readable); no dark-on-dark text.
+      Data: categorical colors identical to the light render; tints and ring bands subtle on the dark surface.
       Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
-      score: 27
+      score: 30
       max: 30
       items:
       - id: VQ-01
         name: Text Legibility
-        score: 7
+        score: 8
         max: 8
-        passed: false
-        comment: Item labels at fontsize 10, below the 12 px Makie tick reference,
-          read small; ring labels similarly small (defect line).
+        passed: true
+        comment: Item labels 14, ring names 15, bold sector headers 18, legend 15,
+          title 22 on the 1200 px figure at px_per_unit 2; all readable in both themes
       - id: VQ-02
         name: No Overlap
-        score: 4
+        score: 6
         max: 6
-        passed: false
-        comment: Ring names Adopt/Trial/Assess/Hold run diagonally through the DevEx
-          sector; 'Adopt' sits right above the DevEx Adopt marker and reads as its
-          label, 'Trial' crowds 'Dev Containers' (defect line).
+        passed: true
+        comment: Item labels sit beside their markers and stay clear of each other,
+          the ring names (in the open quarter) and the sector headers
       - id: VQ-03
         name: Element Visibility
         score: 6
         max: 6
         passed: true
-        comment: 24 markers at 13 px with a page-colored outline, clearly visible
-          on all tinted cells; legend glyphs match.
+        comment: 24 markers at 15 px with a page-colored outline stand out on every
+          tinted cell; legend glyphs match the markers in both themes
       - id: VQ-04
         name: Color Accessibility
         score: 2
         max: 2
         passed: true
-        comment: Four Imprint hues, CVD-safe; color is backed by sector position.
+        comment: Four Imprint hues, CVD-safe; color is backed by sector position and
+          colored headers
       - id: VQ-05
         name: Layout & Canvas
         score: 4
         max: 4
         passed: true
-        comment: Full circle fills the square canvas well; nothing clipped.
+        comment: Three-quarter radar with headers, ring names and legend uses the
+          square canvas; nothing clipped
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
         max: 2
         passed: true
-        comment: No Cartesian axes; ring names and sector headers serve as the axes
-          and read as text for a reader.
+        comment: No Cartesian axes; ring names and sector headers are readable text
       - id: VQ-07
         name: Palette Compliance
         score: 2
         max: 2
         passed: true
         comment: '#009E73 first, canonical Imprint order, #FAF8F1 / #1A1A17 backgrounds,
-          theme tokens for all chrome; data colors identical across renders.'
+          theme tokens on all chrome; data colors identical across renders'
     design_excellence:
-      score: 9
+      score: 11
       max: 20
       items:
       - id: DE-01
@@ -112,24 +104,25 @@ review:
         score: 5
         max: 8
         passed: true
-        comment: 'Beyond baseline: palette-tinted quadrant wedges over neutral ring
-          bands, sector headers colored in their series hue.'
+        comment: 'Beyond baseline: bold sector headers in their series hue, palette-tinted
+          wedges layered over alternating neutral ring bands'
       - id: DE-02
         name: Visual Refinement
-        score: 2
+        score: 4
         max: 6
         passed: true
-        comment: 'Default: ring labels crammed into a data sector; refinement stops
-          at the baseline.'
+        comment: Ring outlines continue as faint dotted arcs through the open quarter
+          so the ring names sit between them; labels flip side by hemisphere; page-colored
+          marker strokes
       - id: DE-03
         name: Data Storytelling
         score: 2
         max: 6
-        passed: true
+        passed: false
         comment: 'Default: the data is displayed with no focal point chosen beyond
-          the Notes.'
+          the Notes'
     spec_compliance:
-      score: 13
+      score: 15
       max: 15
       items:
       - id: SC-01
@@ -137,29 +130,30 @@ review:
         score: 5
         max: 5
         passed: true
-        comment: Innovation radar with rings, sectors and labeled items.
+        comment: Innovation radar with time-horizon rings, equal sectors and labeled
+          items
       - id: SC-02
         name: Required Features
-        score: 2
+        score: 4
         max: 4
-        passed: false
-        comment: 'C1 missed: a full 360-degree circle instead of the half or three-quarter
-          layout the Notes ask for; C5 partly missed: ring names placed among DevEx
-          items (defect lines).'
+        passed: true
+        comment: 'C1 three-quarter layout with open quarter, C2 labeled rings Adopt
+          innermost with subtle fills, C3 equal sectors with outer headers and legend,
+          C4 items in their cells, C5 names beside markers kept apart: all shown'
       - id: SC-03
         name: Data Mapping
         score: 3
         max: 3
         passed: true
-        comment: Every item inside its own ring/sector cell; positions inside a cell
-          are layout.
+        comment: Every item inside its own ring/sector cell at the given angle fraction;
+          no displacement
       - id: SC-04
         name: Title & Legend
         score: 3
         max: 3
         passed: true
         comment: Title 'radar-innovation-timeline · julia · makie · anyplot.ai' correct;
-          legend maps the four sector colors.
+          legend maps the four sector colors
     data_quality:
       score: 15
       max: 15
@@ -169,22 +163,21 @@ review:
         score: 6
         max: 6
         passed: true
-        comment: All four rings and four sectors populated, 24 items, Adopt through
-          Hold.
+        comment: Four rings and four sectors, 24 items, filled and sparse cells
       - id: DQ-02
         name: Realistic Context
         score: 5
         max: 5
         passed: true
         comment: Recognizable technology radar (LLM APIs, eBPF, Sigstore, Post-Quantum,
-          Backstage) with plausible horizons; neutral.
+          Backstage); neutral
       - id: DQ-03
         name: Appropriate Scale
         score: 4
         max: 4
         passed: true
-        comment: 24 items across 4 rings x 4 sectors, inside the spec's 15-40 range;
-          no Check values in the Notes.
+        comment: 24 items inside the 15-40 range across 4 rings x 4 sectors; no Check
+          values in the Notes
     code_quality:
       score: 10
       max: 10
@@ -194,74 +187,66 @@ review:
         score: 3
         max: 3
         passed: true
-        comment: Top-to-bottom constants -> data -> layers -> save; one short pol2cart
-          helper, which costs nothing.
+        comment: Columns -> Data -> Plot -> Save top to bottom; one short pol2cart
+          helper costs nothing
       - id: CQ-02
         name: Reproducibility
         score: 2
         max: 2
         passed: true
-        comment: Fully deterministic data, seed set.
+        comment: Deterministic data, seed set as the library prompt asks
       - id: CQ-03
         name: Clean Imports
         score: 2
         max: 2
         passed: true
-        comment: CairoMakie, Colors, Random all used.
+        comment: CairoMakie, Colors, DataFrames, Random all used
       - id: CQ-04
         name: Code Elegance
         score: 2
         max: 2
         passed: true
-        comment: Appropriate complexity; no fake UI, no hand-written algorithm an
-          available call computes.
+        comment: One vectorized scatter! and text! call; no fake UI
       - id: CQ-05
         name: Output & API
         score: 1
         max: 1
         passed: true
-        comment: Saves plot-$(THEME).png with px_per_unit = 2; current API.
+        comment: Saves plot-$(THEME).png with px_per_unit = 2
     library_mastery:
-      score: 5
+      score: 6
       max: 10
       items:
       - id: LM-01
         name: Idiomatic Usage
-        score: 3
+        score: 4
         max: 5
         passed: true
-        comment: 'Default: poly!, lines!, scatter!, text!, DataAspect, hidedecorations!
-          — standard usage.'
+        comment: Vectorized scatter!/text! with per-element align and pixel-space
+          offset vectors, poly! cells, DataAspect, figure layout rows
       - id: LM-02
         name: Distinctive Features
         score: 2
         max: 5
-        passed: true
-        comment: Makie layout grid places Label and a horizontal Legend of MarkerElements
-          in their own figure rows.
+        passed: false
+        comment: Makie layout grid puts a Label title and a horizontal MarkerElement
+          Legend in their own figure rows
   verdict: APPROVED
   model: claude-opus-5-5
-  criteria_version: qc-afd6306355.aqr-24218df306.sg-461c4c05fa.lib-d8fa00e2b0
-  last_kept:
-    pr: 14900
-    code: regression
-    note: '#14900 was kept because the review found it worse than the live version
-      here: DevEx item names now sit beside neighbouring markers: ''Dev Containers''
-      next to the OpenTelemetry marker, ''AI Code Assist'' about 3 px from the DORA
-      Metrics marker while its own marker is far away (DevE. Keep these as the live
-      version has them.'
+  criteria_version: qc-933b623afc.aqr-60cf7fd770.sg-461c4c05fa.lib-f40e3d5f80
+  rendered_at: '2026-12-09T07:35:17Z'
 impl_tags:
-  dependencies: []
+  dependencies:
+  - dataframes
   techniques:
   - polar-projection
-  - custom-legend
   - annotations
-  - patches
+  - custom-legend
+  - layer-composition
   patterns:
   - data-generation
-  - iteration-over-groups
+  - explicit-figure
   dataprep: []
   styling:
-  - minimal-chrome
   - alpha-blending
-  - edge-highlighting
+  - publication-ready
