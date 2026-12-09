@@ -1,14 +1,13 @@
 # anyplot.ai
 # ice-basic: Individual Conditional Expectation (ICE) Plot
-# Library: makie 0.21.9 | Julia 1.11.9
-# Quality: 93/100 | Created: 2026-08-17
+# Library: makie 0.24.16 | Julia 1.13.4
+# Quality: 77/100 | Updated: 2026-12-09
 
 using CairoMakie
 using Colors
+using DataFrames
 using Random
 using Statistics
-
-Random.seed!(42)
 
 # --- Theme tokens -----------------------------------------------------------
 const THEME    = get(ENV, "ANYPLOT_THEME", "light")
@@ -21,21 +20,23 @@ const IMPRINT_PALETTE = [
 ]
 const BRAND          = IMPRINT_PALETTE[1]  # ALWAYS first series
 const ANYPLOT_NEUTRAL = INK                # baseline / reference line
-const ANYPLOT_MUTED   = THEME == "light" ? colorant"#6B6A63" : colorant"#A8A79F"  # confidence-band fill
 const RESPONDER_COLOR     = BRAND                 # responders — primary story, brand green
 const NONRESPONDER_COLOR  = IMPRINT_PALETTE[3]    # non-responders — blue, CVD-safe contrast to green
 
-# --- Data ---------------------------------------------------------------
-# ICE curves from a gradient-boosted risk model: predicted relapse-risk
-# score as a function of drug dosage, one curve per simulated patient.
+# Columns
+const DOSAGE      = "Drug Dosage (mg)"             # role: feature_value
+const RISK        = "Predicted Relapse Risk (%)"   # role: prediction
+const PATIENT     = "Patient"                      # role: observation_id
+
+# Data
+# ICE curves from a gradient-boosted risk model: predicted relapse-risk score
+# as a function of drug dosage, one curve per simulated patient. ~65% respond
+# to dosage (risk falls with dose); the rest show little response.
+Random.seed!(42)
 n_patients  = 80
 n_grid      = 60
-dosage_grid = range(0, 100; length = n_grid)
-
-# ~65% of patients respond to dosage (risk falls with increasing dose);
-# the remainder show little to no response — the subgroup split an ICE
-# plot is designed to reveal that a partial-dependence average would hide.
-responder = rand(n_patients) .< 0.65
+dosage_grid = collect(range(0, 100; length = n_grid))
+responder   = rand(n_patients) .< 0.65
 
 risk_curves = Matrix{Float64}(undef, n_grid, n_patients)
 for i in 1:n_patients
@@ -51,22 +52,15 @@ for i in 1:n_patients
     end
 end
 
-pdp_curve = vec(mean(risk_curves; dims = 2))
+df = DataFrame(
+    PATIENT   => repeat(1:n_patients; inner = n_grid),
+    DOSAGE    => repeat(dosage_grid; outer = n_patients),
+    RISK      => vec(risk_curves),
+)
 
-# Interquartile spread at each grid point, to anchor the eye against the
-# dense haze of 80 overlapping semi-transparent lines.
-band_lo = [quantile(risk_curves[j, :], 0.25) for j in 1:n_grid]
-band_hi = [quantile(risk_curves[j, :], 0.75) for j in 1:n_grid]
-
-first_responder    = findfirst(responder)
-first_nonresponder = findfirst(!, responder)
-
-# Observed dosages actually recorded per patient, for the x-axis rug.
-observed_dosage = clamp.(45 .+ randn(n_patients) .* 22, 0, 100)
-
-# --- Plot -----------------------------------------------------------------
+# Plot
 fig = Figure(
-    resolution      = (1600, 900),
+    size            = (1600, 900),
     fontsize        = 14,
     backgroundcolor = PAGE_BG,
 )
@@ -74,10 +68,10 @@ fig = Figure(
 ax = Axis(
     fig[1, 1];
     title              = "ice-basic · julia · makie · anyplot.ai",
-    titlesize          = 20,
+    titlesize          = 26,
     titlecolor         = INK,
-    xlabel             = "Drug Dosage (mg)",
-    ylabel             = "Predicted Relapse Risk (%)",
+    xlabel             = DOSAGE,
+    ylabel             = RISK,
     xlabelsize         = 14,
     ylabelsize         = 14,
     xlabelcolor        = INK,
@@ -99,48 +93,34 @@ ax = Axis(
     yminorgridvisible  = false,
 )
 
-band!(
-    ax, dosage_grid, band_lo, band_hi;
-    color = (ANYPLOT_MUTED, 0.15),
-    label = "Interquartile spread (25th–75th pct)",
-)
+patients = unique(df[!, PATIENT])
 
-for i in 1:n_patients
-    group_color = responder[i] ? RESPONDER_COLOR : NONRESPONDER_COLOR
-    label = if i == first_responder
-        "Responders (ICE)"
-    elseif i == first_nonresponder
-        "Non-responders (ICE)"
-    else
-        nothing
-    end
+# A patient responds when predicted risk falls across the dosage range.
+for p in patients
+    rows = sort(df[df[!, PATIENT] .== p, :], DOSAGE)
+    risk = coalesce.(rows[!, RISK], NaN)
+    drop = last(filter(!isnan, risk)) - first(filter(!isnan, risk))
     lines!(
-        ax, dosage_grid, risk_curves[:, i];
-        color     = (group_color, 0.16),
+        ax, rows[!, DOSAGE], risk;
+        color     = (drop < -8 ? RESPONDER_COLOR : NONRESPONDER_COLOR, 0.28),
         linewidth = 1.3,
-        label     = label,
     )
 end
 
+pdp = combine(groupby(df, DOSAGE), RISK => (v -> mean(skipmissing(v))) => RISK)
 lines!(
-    ax, dosage_grid, pdp_curve;
+    ax, pdp[!, DOSAGE], pdp[!, RISK];
     color     = ANYPLOT_NEUTRAL,
     linewidth = 5,
     label     = "Population average (PDP)",
 )
 
-# Rug plot: distribution of the dosages actually observed in the cohort.
-vlines!(
-    ax, observed_dosage;
-    ymin      = 0.0,
-    ymax      = 0.035,
-    color     = INK_SOFT,
-    linewidth = 1.3,
-    alpha     = 0.5,
-)
-
 axislegend(
-    ax;
+    ax,
+    [LineElement(color = RESPONDER_COLOR, linewidth = 3),
+     LineElement(color = NONRESPONDER_COLOR, linewidth = 3),
+     LineElement(color = ANYPLOT_NEUTRAL, linewidth = 5)],
+    ["Responders (ICE)", "Non-responders (ICE)", "Population average (PDP)"];
     position        = :rt,
     backgroundcolor = THEME == "light" ? colorant"#FFFDF6" : colorant"#242420",
     labelcolor      = INK_SOFT,
