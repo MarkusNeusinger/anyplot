@@ -1,51 +1,63 @@
 # anyplot.ai
 # spiral-timeseries: Spiral Time Series Chart
-# Library: makie 0.21.9 | Julia 1.11.9
-# Quality: 78/100 | Created: 2026-09-09
+# Library: makie 0.24.16 | Julia 1.13.4
+# Quality: 83/100 | Updated: 2026-12-09
 
 using CairoMakie
 using Colors
+using DataFrames
+using Dates
 using Random
 using Statistics
 
-Random.seed!(42)
-
-# --- Theme tokens -----------------------------------------------------------
+# Theme tokens
 const THEME = get(ENV, "ANYPLOT_THEME", "light")
 const PAGE_BG = THEME == "light" ? colorant"#FAF8F1" : colorant"#1A1A17"
 const INK = THEME == "light" ? colorant"#1A1A17" : colorant"#F0EFE8"
 const INK_SOFT = THEME == "light" ? colorant"#4A4A44" : colorant"#B8B7B0"
-const IMPRINT_SEQ = cgrad([colorant"#009E73", colorant"#4467A3"])
 
-# --- Data: daily retail sales over 4 years, one revolution per year --------
-n_years = 4
-days_per_year = 365
-n_days = n_years * days_per_year
+# Imprint continuous ramp for marks (colored lines on the page), stops per theme
+const ANYPLOT_SEQ_MARKS = THEME == "light" ?
+    cgrad([colorant"#009E73", colorant"#024582", colorant"#351E45"], [0.0, 0.687, 1.0]) :
+    cgrad([colorant"#6F7E20", colorant"#009E73", colorant"#CDD9FF"], [0.0, 0.21, 1.0])
 
-day_index = 0:(n_days-1)
-day_of_year = mod.(day_index, days_per_year)
+# Constants
+const R_INNER = 0.35        # radius of the spiral's first point
+const R_PER_CYCLE = 0.155   # radial spacing between revolutions (Archimedean)
 
-trend = 1.0 .+ 0.05 .* (day_index ./ days_per_year)
-weekly_pattern = 0.10 .* sin.(2π .* day_index ./ 7)
-holiday_peak = 0.65 .* exp.(-((day_of_year .- 350) .^ 2) ./ (2 * 16^2))
-back_to_school = 0.20 .* exp.(-((day_of_year .- 240) .^ 2) ./ (2 * 20^2))
-noise = 3.0 .* randn(n_days)
+# Columns: set these to your table's column names
+const DATE = "Date"                           # role: date
+const SALES = "Daily sales (USD thousands)"   # role: value
+const CYCLE_PERIOD = "Cycle period"           # role: cycle_period
 
-daily_sales = 40.0 .* trend .* (1.0 .+ holiday_peak .+ back_to_school .+ weekly_pattern) .+ noise
-daily_sales = max.(daily_sales, 5.0)
+# Data: replace this block with your own table, for example df = CSV.read("sales.csv", DataFrame)
+Random.seed!(42)
+dates = collect(Date(2021, 1, 1):Day(1):Date(2024, 12, 31))
+n_days = length(dates)
+t_year = (year.(dates) .- 2021) .+ (dayofyear.(dates) .- 1) ./ daysinyear.(dates)
+doy = dayofyear.(dates)
+trend = 1.0 .+ 0.05 .* t_year
+weekly_pattern = 0.10 .* sin.(2π .* (0:(n_days-1)) ./ 7)
+holiday_peak = 0.65 .* exp.(-((doy .- 350) .^ 2) ./ (2 * 16^2))
+back_to_school = 0.20 .* exp.(-((doy .- 240) .^ 2) ./ (2 * 20^2))
+sales = 40.0 .* trend .* (1.0 .+ holiday_peak .+ back_to_school .+ weekly_pattern) .+ 3.0 .* randn(n_days)
+df = DataFrame(DATE => dates, SALES => max.(sales, 5.0), CYCLE_PERIOD => fill("year", n_days))
 
-# --- Spiral geometry (Archimedean: constant radial spacing per revolution) -
-theta = 2π .* day_index ./ days_per_year        # continuously increasing angle
-r_inner = 0.35
-r_growth_per_cycle = 0.62 / n_years
-radius = r_inner .+ r_growth_per_cycle .* (theta ./ 2π)
-
-phi = theta .+ π / 2                            # rotate so each cycle starts at the top
+# Plot: reads only df and the constants above
+first_year = year(minimum(df[!, DATE]))
+n_cycles = year(maximum(df[!, DATE])) - first_year + 1
+cycle_pos = (year.(df[!, DATE]) .- first_year) .+
+            (dayofyear.(df[!, DATE]) .- 1) ./ daysinyear.(df[!, DATE])
+theta = 2π .* cycle_pos
+radius = R_INNER .+ R_PER_CYCLE .* cycle_pos
+phi = theta .+ π / 2                      # each cycle starts at the top
 x = radius .* cos.(phi)
 y = radius .* sin.(phi)
+values = coalesce.(df[!, SALES], NaN)
+r_outer = maximum(radius) + 0.05
+lim = r_outer + 0.17
 
-# --- Figure -------------------------------------------------------------------
-fig = Figure(resolution=(1200, 1200), fontsize=14, backgroundcolor=PAGE_BG)
+fig = Figure(size=(1200, 1200), fontsize=14, backgroundcolor=PAGE_BG)
 
 ax = Axis(
     fig[1, 1];
@@ -57,43 +69,51 @@ ax = Axis(
 )
 hidedecorations!(ax)
 hidespines!(ax)
+limits!(ax, -lim, lim, -lim, lim)
 
-# Radial grid lines mark month boundaries within each yearly cycle
-r_outer = maximum(radius) + 0.05
-month_days = round.(Int, range(0, days_per_year, length=13))[1:12]
-for d in month_days
-    ang = 2π * d / days_per_year + π / 2
+# Radial grid lines at month boundaries, each labeled around the rim
+for m in 1:12
+    ref = Date(2023, m, 1)
+    ang = 2π * (dayofyear(ref) - 1) / 365 + π / 2
     lines!(
         ax,
-        [r_inner * cos(ang), r_outer * cos(ang)],
-        [r_inner * sin(ang), r_outer * sin(ang)];
+        [R_INNER * cos(ang), r_outer * cos(ang)],
+        [R_INNER * sin(ang), r_outer * sin(ang)];
         color=(INK_SOFT, 0.25),
         linewidth=1,
     )
+    mid = 2π * (dayofyear(ref) - 1 + daysinmonth(ref) / 2) / 365 + π / 2
+    text!(
+        ax,
+        (r_outer + 0.09) * cos(mid),
+        (r_outer + 0.09) * sin(mid);
+        text=monthabbr(m),
+        color=INK_SOFT,
+        fontsize=14,
+        align=(:center, :center),
+    )
 end
 
-# Spiral line — color encodes daily sales magnitude. The range is clamped to
-# the 5th-95th percentile (rather than full min/max) so day-to-day variation
-# stays visible instead of being washed out by the single yearly holiday spike.
-color_range = (quantile(daily_sales, 0.05), quantile(daily_sales, 0.95))
+# Spiral line: color encodes daily sales. The range is clamped to the 5th-95th
+# percentile so day-to-day variation stays visible next to the yearly spike.
+color_range = (quantile(filter(!isnan, values), 0.05), quantile(filter(!isnan, values), 0.95))
 lines!(
     ax, x, y;
-    color=daily_sales,
-    colormap=IMPRINT_SEQ,
+    color=values,
+    colormap=ANYPLOT_SEQ_MARKS,
     colorrange=color_range,
     linewidth=3.5,
 )
 
-# Label the start of each yearly cycle for orientation
-for cycle in 0:(n_years-1)
-    label_radius = r_inner + r_growth_per_cycle * cycle - 0.05
+# Label the start of each yearly cycle
+for cycle in 0:(n_cycles-1)
     text!(
         ax,
         0.0,
-        label_radius;
-        text="Year $(cycle + 1)",
-        color=INK_SOFT,
-        fontsize=13,
+        R_INNER + R_PER_CYCLE * cycle - 0.045;
+        text=string(first_year + cycle),
+        color=INK,
+        fontsize=14,
         align=(:center, :center),
     )
 end
@@ -101,12 +121,12 @@ end
 Colorbar(
     fig[1, 2],
     limits=color_range,
-    colormap=IMPRINT_SEQ,
-    label="Daily sales (USD thousands)",
+    colormap=ANYPLOT_SEQ_MARKS,
+    label=SALES,
     labelcolor=INK,
     ticklabelcolor=INK_SOFT,
     width=18,
 )
 
-# --- Save -------------------------------------------------------------------
+# Save
 save("plot-$(THEME).png", fig; px_per_unit=2)
