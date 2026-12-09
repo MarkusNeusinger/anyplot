@@ -5,9 +5,9 @@
 
 using CairoMakie
 using Colors
+using DataFrames
+using Dates
 using Random
-
-Random.seed!(42)
 
 # Theme tokens
 const THEME       = get(ENV, "ANYPLOT_THEME", "light")
@@ -16,40 +16,54 @@ const ELEVATED_BG = THEME == "light" ? colorant"#FFFDF6" : colorant"#242420"
 const INK         = THEME == "light" ? colorant"#1A1A17" : colorant"#F0EFE8"
 const INK_SOFT    = THEME == "light" ? colorant"#4A4A44" : colorant"#B8B7B0"
 
-const IMPRINT = [
-    colorant"#009E73",  # 1 — brand green  (NVDA)
-    colorant"#C475FD",  # 2 — purple       (AAPL)
-    colorant"#AE3030",  # 3 — red          (AMZN)
-    colorant"#4467A3",  # 4 — sky blue     (SPY)
+const IMPRINT_PALETTE = [
+    colorant"#009E73", colorant"#C475FD", colorant"#4467A3", colorant"#BD8233",
+    colorant"#AE3030", colorant"#2ABCCD", colorant"#954477", colorant"#99B314",
 ]
 
-# Data: 252 trading days (~1 year) for 4 assets, normalized to 100
-const N_DAYS  = 252
-const TICKERS = ["NVDA", "AAPL", "AMZN", "SPY"]
+# Constants
+const BASE = 100.0  # common starting value of every series
 
-# (daily drift, daily volatility) — geometric Brownian motion
-const GBM_PARAMS = [
-    (0.0018, 0.038),   # NVDA: high-growth tech, elevated vol
-    (0.0007, 0.019),   # AAPL: steady large-cap
-    (0.0005, 0.023),   # AMZN: moderate growth, higher vol
-    (0.0003, 0.012),   # SPY:  broad-market benchmark
+# Columns: set these to your table's column names
+const DATE   = "Date"                      # role: date
+const SYMBOL = "Symbol"                    # role: symbol
+const PRICE  = "Rebased performance (start = 100)"  # role: price
+
+# Data: replace this block with your own table, for example df = CSV.read("prices.csv", DataFrame)
+Random.seed!(42)
+n_days = 252
+weekdays = filter(d -> dayofweek(d) <= 5, Date(2024, 1, 1):Day(1):Date(2024, 12, 31))[1:n_days]
+
+# (daily drift, daily volatility) per symbol — geometric Brownian motion
+gbm_params = [
+    ("NVDA", 0.0018, 0.038),   # elevated volatility
+    ("AAPL", 0.0007, 0.019),   # steady large-cap
+    ("AMZN", 0.0005, 0.023),   # moderate growth, higher volatility
+    ("SPY",  0.0003, 0.012),   # broad-market benchmark
 ]
-
-prices = Matrix{Float64}(undef, N_DAYS, 4)
-for (j, (μ, σ)) in enumerate(GBM_PARAMS)
-    p = fill(100.0, N_DAYS)
-    for i in 2:N_DAYS
+dates = Date[]
+symbols = String[]
+prices = Float64[]
+for (sym, μ, σ) in gbm_params
+    p = fill(BASE, n_days)
+    for i in 2:n_days
         p[i] = p[i-1] * (1.0 + μ + σ * randn())
     end
-    prices[:, j] = p
+    append!(dates, weekdays)
+    append!(symbols, fill(sym, n_days))
+    append!(prices, p ./ p[1] .* BASE)
 end
+df = DataFrame(DATE => dates, SYMBOL => symbols, PRICE => prices)
 
-days = 1:N_DAYS
-
-# Approximate month tick positions (≈21 trading days per month, 2024)
-month_ticks  = [1, 22, 43, 64, 85, 106, 127, 148, 169, 190, 211, 232]
-month_labels = ["Jan", "Feb", "Mar", "Apr", "May", "Jun",
-                "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"]
+# Plot: reads only df and the constants above
+tickers = unique(skipmissing(df[!, SYMBOL]))
+first_date = minimum(skipmissing(df[!, DATE]))
+x_of(d) = Dates.value.(d .- first_date)
+all_dates = sort(unique(skipmissing(df[!, DATE])))
+month_starts = [findfirst(d -> month(d) == m && year(d) == y, all_dates) for (y, m) in unique(zip(year.(all_dates), month.(all_dates)))]
+month_ticks = x_of(all_dates[month_starts])
+month_labels = [Dates.monthabbr(all_dates[i]) for i in month_starts]
+x_max = maximum(x_of(all_dates))
 
 # Semi-transparent colors for grid and reference line
 ink_r = Float32(red(INK))
@@ -70,8 +84,8 @@ ax = Axis(
     title              = "line-stock-comparison · julia · makie · anyplot.ai",
     titlesize          = 20,
     titlecolor         = INK,
-    xlabel             = "2024 (Daily Close)",
-    ylabel             = "Rebased Performance (Start = 100)",
+    xlabel             = "Date (calendar days, labelled by month)",
+    ylabel             = PRICE,
     xlabelcolor        = INK,
     ylabelcolor        = INK,
     xlabelsize         = 14,
@@ -95,24 +109,27 @@ ax = Axis(
 )
 
 # Horizontal reference line at 100 (common starting point)
-hlines!(ax, [100.0]; color = ref_col, linewidth = 1.2, linestyle = :dash)
+hlines!(ax, [BASE]; color = ref_col, linewidth = 1.2, linestyle = :dash)
 
 # Stock series lines
-for j in 1:4
-    lines!(ax, days, prices[:, j];
-        color     = IMPRINT[j],
+for (j, sym) in enumerate(tickers)
+    in_group = coalesce.(df[!, SYMBOL] .== sym, false)
+    rows = df[in_group, :]
+    lines!(ax, x_of(rows[!, DATE]), coalesce.(rows[!, PRICE], NaN);
+        color     = IMPRINT_PALETTE[mod1(j, length(IMPRINT_PALETTE))],
         linewidth = 2.5,
-        label     = TICKERS[j],
+        label     = sym,
     )
 end
 
 # End-of-series value labels (final rebased performance)
-xlims!(ax, 1, N_DAYS + 25)
-for j in 1:4
-    final_val = prices[end, j]
-    text!(ax, N_DAYS + 3, final_val;
+xlims!(ax, 0, x_max * 1.08)
+for (j, sym) in enumerate(tickers)
+    in_group = coalesce.(df[!, SYMBOL] .== sym, false)
+    final_val = last(collect(skipmissing(df[in_group, PRICE])))
+    text!(ax, x_max * 1.01, final_val;
         text     = string(round(Int, final_val)),
-        color    = IMPRINT[j],
+        color    = IMPRINT_PALETTE[mod1(j, length(IMPRINT_PALETTE))],
         fontsize = 13,
         align    = (:left, :center),
     )
