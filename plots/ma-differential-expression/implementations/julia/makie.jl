@@ -5,9 +5,8 @@
 
 using CairoMakie
 using Colors
+using DataFrames
 using Random
-
-Random.seed!(42)
 
 # Theme tokens
 const THEME       = get(ENV, "ANYPLOT_THEME", "light")
@@ -22,7 +21,13 @@ const BRAND_GREEN = colorant"#009E73"  # position 1 — up-regulated (gain)
 const MATTE_RED   = colorant"#AE3030"  # semantic anchor — down-regulated (loss)
 const OCHRE       = colorant"#BD8233"  # position 4 — LOESS trend line
 
-# Data — simulated RNA-seq differential expression (~15 000 genes)
+# Columns: set these to your table's column names
+const MEAN_EXPR = "Mean log₂ Expression"   # role: mean_expression
+const LFC       = "log₂ Fold Change"       # role: log_fold_change
+const SIGNIFICANT = "Significant"          # role: significant
+
+# Data: simulated RNA-seq differential expression (~15 000 genes), replace with your own table
+Random.seed!(42)
 n_genes = 15_000
 
 # A-values: mean log2 expression (funnel-shaped distribution typical of RNA-seq)
@@ -51,19 +56,27 @@ lfc = clamp.(lfc, -7.5, 7.5)
 significant = falses(n_genes)
 significant[de_idx] .= true
 
-not_sig  = .!significant
-sig_up   = significant .& (lfc .>  0.0)
-sig_down = significant .& (lfc .<= 0.0)
+df = DataFrame(MEAN_EXPR => mean_expr, LFC => lfc, SIGNIFICANT => significant)
 
-# Gaussian kernel smoothing — LOESS approximation (inline, no function)
+# Plot: reads only df and the constants above
+rows = dropmissing(df, [MEAN_EXPR, LFC, SIGNIFICANT])
+a_vals = rows[!, MEAN_EXPR]
+m_vals = rows[!, LFC]
+is_sig = rows[!, SIGNIFICANT]
+
+not_sig  = .!is_sig
+sig_up   = is_sig .& (m_vals .>  0.0)
+sig_down = is_sig .& (m_vals .<= 0.0)
+
+# Gaussian kernel smoothing — LOESS approximation, bandwidth a tenth of the expression range
 n_eval   = 120
-bw       = 1.5
-x_eval   = collect(range(minimum(mean_expr), maximum(mean_expr), length=n_eval))
+bw       = (maximum(a_vals) - minimum(a_vals)) / 9.6
+x_eval   = collect(range(minimum(a_vals), maximum(a_vals), length=n_eval))
 y_smooth = zeros(n_eval)
 for i in eachindex(x_eval)
-    w       = exp.(-((mean_expr .- x_eval[i]) ./ bw) .^ 2)
+    w       = exp.(-((a_vals .- x_eval[i]) ./ bw) .^ 2)
     wsum    = sum(w)
-    y_smooth[i] = wsum > 1e-10 ? sum(w .* lfc) / wsum : 0.0
+    y_smooth[i] = wsum > 1e-10 ? sum(w .* m_vals) / wsum : 0.0
 end
 
 # Figure
@@ -78,8 +91,8 @@ ax = Axis(
     title              = "ma-differential-expression · julia · makie · anyplot.ai",
     titlesize          = 20,
     titlecolor         = INK,
-    xlabel             = "Mean log₂ Expression",
-    ylabel             = "log₂ Fold Change",
+    xlabel             = MEAN_EXPR,
+    ylabel             = LFC,
     xlabelsize         = 14,
     ylabelsize         = 14,
     xlabelcolor        = INK,
@@ -102,14 +115,14 @@ ax = Axis(
 )
 
 # Layer 1: non-significant genes (large cloud, semi-transparent)
-scatter!(ax, mean_expr[not_sig], lfc[not_sig];
+scatter!(ax, a_vals[not_sig], m_vals[not_sig];
     color       = (INK_MUTED, 0.18),
     markersize  = 4,
     strokewidth = 0,
 )
 
 # Layer 2: significantly up-regulated genes (brand green — gain)
-scatter!(ax, mean_expr[sig_up], lfc[sig_up];
+scatter!(ax, a_vals[sig_up], m_vals[sig_up];
     color       = (BRAND_GREEN, 0.65),
     markersize  = 9,
     strokewidth = 0.5,
@@ -117,7 +130,7 @@ scatter!(ax, mean_expr[sig_up], lfc[sig_up];
 )
 
 # Layer 3: significantly down-regulated genes (matte red — loss)
-scatter!(ax, mean_expr[sig_down], lfc[sig_down];
+scatter!(ax, a_vals[sig_down], m_vals[sig_down];
     color       = (MATTE_RED, 0.65),
     markersize  = 9,
     strokewidth = 0.5,
