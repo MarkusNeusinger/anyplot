@@ -1,7 +1,7 @@
 # anyplot.ai
 # wordcloud-basic: Basic Word Cloud
 # Library: makie 0.24.16 | Julia 1.13.4
-# Quality: 89/100 | Updated: 2026-12-08
+# Quality: 87/100 | Updated: 2026-12-09
 
 using CairoMakie
 using Makie
@@ -26,7 +26,7 @@ const SENTIMENT_COLORS = Dict("Positive" => IMPRINT_PALETTE[1], "Negative" => IM
 # Columns: set these to your table's column names
 const WORD = "Term"                 # role: word
 const FREQUENCY = "Mentions"        # role: frequency
-const SENTIMENT = "Sentiment"       # role: category
+const SENTIMENT = "Sentiment"       # optional colour column, not a spec role
 
 # Data: support-ticket terms for a smart-thermostat app; replace with your own table
 df = DataFrame(
@@ -60,7 +60,8 @@ df = DataFrame(
 )
 
 # Plot: reads only df and the constants above
-rows = dropmissing(df, [WORD, FREQUENCY, SENTIMENT])
+has_sentiment = SENTIMENT in names(df)
+rows = dropmissing(df, has_sentiment ? [WORD, FREQUENCY, SENTIMENT] : [WORD, FREQUENCY])
 rows = rows[sortperm(rows[!, FREQUENCY]; rev = true), :]
 words = String.(rows[!, WORD])
 freq = Float64.(rows[!, FREQUENCY])
@@ -73,9 +74,10 @@ fontsizes = min_fs .+ (scaled .- minimum(scaled)) ./ span .* (max_fs - min_fs)
 
 # Colour encodes sentiment (style guide's semantic exception): positive -> brand
 # green, negative -> matte red, anything else -> muted ink
-levels = unique(rows[!, SENTIMENT])
+sentiments = has_sentiment ? string.(rows[!, SENTIMENT]) : fill("Neutral", nrow(rows))
+levels = unique(sentiments)
 level_colors = [get(SENTIMENT_COLORS, lv, INK_MUTED) for lv in levels]
-colors = [level_colors[findfirst(==(s), levels)] for s in rows[!, SENTIMENT]]
+colors = [level_colors[findfirst(==(s), levels)] for s in sentiments]
 
 fig = Figure(
     size            = (1600, 900),
