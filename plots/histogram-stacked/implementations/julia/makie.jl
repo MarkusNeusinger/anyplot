@@ -103,7 +103,7 @@ ax = Axis(
 
 barplot!(ax, x_flat, height_flat;
          stack = stack_flat, color = color_flat,
-         width = bin_width * 0.95, strokewidth = 1.5, strokecolor = PAGE_BG)
+         width = bin_width, gap = 0, strokewidth = 1, strokecolor = PAGE_BG)
 
 # Callout on the busiest bin — a layered `text!` annotation gives the eye a
 # focal point instead of leaving the composition shift to be inferred.
