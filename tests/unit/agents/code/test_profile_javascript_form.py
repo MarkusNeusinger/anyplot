@@ -803,6 +803,30 @@ class TestMustFailIdioms:
         assert record.status == "fail"
         assert by_class(record, "df-comparison")
 
+    def test_subscript_lookup_tracks_container_values_not_index_keys(self) -> None:
+        pattern_dispatch = textwrap.dedent("""\
+            const PATTERNS = ["stipple", "dash", "brick"];
+            const patternByLine: Record<string, string> = {};
+            data.forEach((d, idx) => {
+              patternByLine[String(d[PRODUCT_LINE])] = PATTERNS[idx % PATTERNS.length];
+            });
+            const isStipple = patternByLine[String(data[0][PRODUCT_LINE])] === "stipple";
+        """)
+        clean = check_js(muix_source(extra=pattern_dispatch))
+        assert clean.status == "pass", clean.findings
+        assert by_class(clean, "df-comparison") == []
+
+        tainted_store = textwrap.dedent("""\
+            const byKey: Record<string, string | number> = {};
+            for (const d of data) {
+              byKey[String(d[QUARTER])] = d[SALES];
+            }
+            const hit = byKey["k"] === 245;
+        """)
+        failed = check_js(muix_source(extra=tainted_store))
+        assert failed.status == "fail"
+        assert by_class(failed, "df-comparison")
+
     def test_palette_literal_slice_and_destructuring_fail(self) -> None:
         sliced = check_js(muix_source(extra="const colors = t.palette.slice(0, 3);\n"))
         assert sliced.status == "fail"

@@ -2444,32 +2444,30 @@ def _expr_touches_data(jsrc: _JsSource, expr: Node, flow: _PlotDataFlow) -> bool
             alt is not None and _expr_touches_data(jsrc, alt, flow)
         )
     if node.type == "subscript_expression":
-        obj = js_object(node)
-        if obj is not None and js_unwrap(obj).type == "identifier":
-            ob = jsrc.resolve(js_unwrap(obj))
-            plot_line = jsrc.block[1] if jsrc.block else 0
-            if (
-                ob is not None
-                and ob.scope.id == src.root.id
-                and first_line(ob.node) < plot_line
-                and ob.node.id not in flow.derived_bindings
-            ):
-                return False
-    if node.type in ("member_expression", "subscript_expression"):
         prop = js_property(src, node)
         obj = js_object(node)
-        if prop is not None and obj is not None and not _expr_is_record(jsrc, obj, flow):
+        if obj is not None:
+            if prop in ("length", "size") and not _expr_is_record(jsrc, obj, flow):
+                return False
+            return _expr_touches_data(jsrc, obj, flow)
+    if node.type == "member_expression":
+        prop = js_property(src, node)
+        obj = js_object(node)
+        if obj is not None and prop is not None and not _expr_is_record(jsrc, obj, flow):
             if prop in ("length", "size"):
                 return False
             if prop not in flow.data_properties and not _expr_is_record_array(jsrc, obj, flow):
                 return False
     if node.type == "call_expression":
         fn = node.child_by_field_name("function")
+        args = js_arguments(node)
         if fn is not None and js_unwrap(fn).type in ("member_expression", "subscript_expression"):
             fn_u = js_unwrap(fn)
             prop = js_property(src, fn_u)
             obj = js_object(fn_u)
-            if prop in ("filter", "find", "findLast", "slice") and obj is not None:
+            if prop in ("filter", "find", "findLast", "slice", "get") and obj is not None:
+                return _expr_touches_data(jsrc, obj, flow)
+            if prop == "at" and len(args) == 1 and obj is not None:
                 return _expr_touches_data(jsrc, obj, flow)
 
     if node.type in ("identifier", "shorthand_property_identifier"):
@@ -2573,7 +2571,11 @@ def _build_plot_data_flow(jsrc: _JsSource, below: Sequence[Node], shape: Shape) 
                     left = node.child_by_field_name("left")
                     right = node.child_by_field_name("right")
                     if left is not None and right is not None and _expr_touches_data(jsrc, right, flow):
-                        for pat in js_pattern_names(src, left):
+                        targets = list(js_pattern_names(src, left))
+                        root_target = _root_target_identifier(left)
+                        if root_target is not None:
+                            targets.append(root_target)
+                        for pat in targets:
                             b = jsrc.resolve(pat)
                             if b is not None and b.node.id not in flow.derived_bindings:
                                 flow.derived_bindings.add(b.node.id)
@@ -2647,6 +2649,15 @@ def _build_plot_data_flow(jsrc: _JsSource, below: Sequence[Node], shape: Shape) 
                                 flow.d3_has_record_data = True
                                 changed = True
                         if obj is not None:
+                            if (
+                                prop in ("push", "unshift") and any(_expr_touches_data(jsrc, a, flow) for a in args)
+                            ) or (prop == "set" and len(args) >= 2 and _expr_touches_data(jsrc, args[1], flow)):
+                                root_obj = _root_target_identifier(obj)
+                                if root_obj is not None:
+                                    ob = jsrc.resolve(root_obj)
+                                    if ob is not None and ob.node.id not in flow.derived_bindings:
+                                        flow.derived_bindings.add(ob.node.id)
+                                        changed = True
                             is_rec_arr = _expr_is_record_array(jsrc, obj, flow)
                             touches = is_rec_arr or _expr_touches_data(jsrc, obj, flow)
                             if prop in _RECORD_CALLBACK_FIRST:
