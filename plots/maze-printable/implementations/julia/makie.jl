@@ -1,7 +1,7 @@
 # anyplot.ai
 # maze-printable: Printable Maze Puzzle
 # Library: makie 0.24.16 | Julia 1.13.4
-# Quality: 85/100 | Updated: 2026-12-09
+# Quality: 86/100 | Updated: 2026-12-09
 
 using CairoMakie
 using Colors
@@ -13,6 +13,7 @@ THEME    = get(ENV, "ANYPLOT_THEME", "light")
 PAGE_BG  = THEME == "light" ? colorant"#FAF8F1" : colorant"#1A1A17"
 INK      = THEME == "light" ? colorant"#1A1A17" : colorant"#F0EFE8"
 INK_SOFT = THEME == "light" ? colorant"#4A4A44" : colorant"#B8B7B0"
+MARK_TEXT = colorant"#FFFFFF"  # letters on the S/G discs: light in both themes, since the disc fills do not flip
 IMPRINT_PALETTE = [
     colorant"#009E73", colorant"#C475FD", colorant"#4467A3", colorant"#BD8233",
     colorant"#AE3030", colorant"#2ABCCD", colorant"#954477", colorant"#99B314",
@@ -147,10 +148,10 @@ poly!(ax, frame_pts; color=(PAGE_BG, 0.0), strokecolor=INK_SOFT, strokewidth=3)
 # exception in the Imprint palette), so both markers borrow from that
 # association instead of the plain 1→N categorical order.
 scatter!(ax, [start_point]; color=IMPRINT_PALETTE[1], markersize=36, strokewidth=0)
-text!(ax, start_point; text="S", color=PAGE_BG, fontsize=20, align=(:center, :center))
+text!(ax, start_point; text="S", color=MARK_TEXT, fontsize=22, font=:bold, align=(:center, :center))
 
 scatter!(ax, [goal_point]; color=IMPRINT_PALETTE[5], markersize=36, strokewidth=0)
-text!(ax, goal_point; text="G", color=PAGE_BG, fontsize=20, align=(:center, :center))
+text!(ax, goal_point; text="G", color=MARK_TEXT, fontsize=22, font=:bold, align=(:center, :center))
 
 # --- Save ------------------------------------------------------------------
 save("plot-$(THEME).png", fig; px_per_unit=2)
