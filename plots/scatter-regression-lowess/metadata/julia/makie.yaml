@@ -2,12 +2,12 @@ library: makie
 language: julia
 specification_id: scatter-regression-lowess
 created: '2026-09-09T06:56:52Z'
-updated: '2026-09-09T07:24:17Z'
+updated: '2026-12-09T06:59:52Z'
 generated_by: claude-sonnet
-workflow_run: 34321012506
+workflow_run: 48247054612
 issue: 2855
-language_version: 1.11.9
-library_version: 0.21.9
+language_version: 1.13.4
+library_version: 0.24.16
 preview_url_light: https://storage.googleapis.com/anyplot-images/plots/scatter-regression-lowess/julia/makie/plot-light.png
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/scatter-regression-lowess/julia/makie/plot-dark.png
 preview_html_light: null
@@ -15,131 +15,114 @@ preview_html_dark: null
 quality_score: 86
 review:
   strengths:
-  - LOWESS math is implemented correctly by hand (tricube-weighted local linear regression)
-    and produces a smooth, non-oscillating curve that tracks the photosynthesis light-response
-    saturation curve faithfully
-  - 'Realistic, neutral, domain-plausible data: a plant physiology light-response
-    curve (PAR vs. net CO2 assimilation) with correct units and physiologically sensible
-    magnitudes'
-  - 'Theme-adaptive chrome is correctly threaded through every element (background,
-    ink, soft ink, spines, grid) and both renders are legible with identical data
-    colors (#009E73 scatter, #4467A3 curve)'
-  - 'Clean idiomatic Makie structure: explicit Axis kwargs, spines/gridlines styled
-    per the style guide, canvas exactly 3200x1800, no functions/classes, single seeded
-    RNG'
+  - Correct hand-written LOWESS (tricube-weighted local linear fit, frac 0.35) that
+    follows the steep rise, the plateau and the late decline smoothly without wiggling
+  - Pointwise 95% band derived from the fit's own linear weights widens visibly at
+    the sparse ends of the light range and stays semi-transparent so the points inside
+    remain visible
+  - Plot objects carry label= and a bare axislegend(ax) collects scatter, band and
+    line, so the legend always matches the marks
+  - Theme tokens threaded through every chrome element; both renders legible with
+    identical Imprint data colors
+  - 'Adaptable layout: column-name constants with role comments and a Data block that
+    binds df, read only through dropmissing/sort in the Plot block'
   weaknesses:
-  - 'The 95% CI confidence band is computed and passed to band!(), and a third legend
-    entry (''95% CI'' via PolyElement) is built for it, but neither renders: pixel-sampling
-    the saved PNG along the flat middle of the curve (e.g. x=1800) shows the exact
-    background color #FAF8F1 immediately above/below the line with zero blue tint
-    at any offset, and the rendered legend box only ever shows 2 rows (''Observations'',
-    ''LOWESS fit'') -- the ''95% CI'' swatch+label never appears at all. Either the
-    band_lo/band_hi values collapse to near-zero width (check the SE formula -- effective_n
-    = sw^2/sum(w.^2) with k=70 of 200 points likely overestimates effective sample
-    size, making the band too thin to see) or band!() is being drawn in a z-order/units
-    combination that makes it invisible; the legend truncation to 2 of 3 entries needs
-    separate debugging (verify legend_elements/legend_labels stay length-3 and that
-    axislegend isn''t silently dropping the PolyElement row). Fix by either making
-    the band visibly wide enough to read (e.g. verify SE isn''t near-zero, or swap
-    to a less optimistic effective-N estimate) and confirming all 3 legend rows render,
-    or removing the band/legend entry entirely since it is optional per the spec and
-    currently ships as dead code that promises a feature it doesn''t deliver.'
-  - 'Design Excellence is solid but not exceptional: the confidence band would have
-    been the main visual-storytelling differentiator (showing where the LOWESS fit
-    is less certain, e.g. at the sparse tails of the light-intensity range) and its
-    absence flattens the visual hierarchy back to a fairly standard scatter+line composition.'
+  - 'Suggestion: label the fit curve directly at its right end instead of the legend
+    row to shorten the eye path.'
   image_description: |-
     Light render (plot-light.png):
-      Background: Warm off-white, consistent with #FAF8F1 -- not pure white, not dark.
-      Chrome: Title "scatter-regression-lowess · julia · makie · anyplot.ai" in bold dark ink at top center, ~35% of plot width, fully visible with no clipping. X-axis label "Light Intensity (μmol photons m⁻² s⁻¹)" and y-axis label "Net Photosynthesis (μmol CO₂ m⁻² s⁻¹)" both in dark ink, similarly sized and balanced. Tick labels in a softer gray-ink tone, clearly legible. Grid lines are faint horizontal/vertical off-black at low alpha, subtle but visible. Top and right spines removed; left/bottom spines in soft ink.
-      Data: ~200 semi-transparent teal-green (#009E73) scatter points showing a saturating light-response curve (steep rise from ~0 to ~700 μmol, then a broad plateau, slight late decline), overlaid with a solid blue-gray (#4467A3) LOWESS line that tracks the shape smoothly with no visible oscillation. A 95% CI band was computed and given a legend entry in code, but pixel-sampling shows no blue tint anywhere around the line and the legend only shows 2 rows ("Observations", "LOWESS fit") -- the confidence band does not actually render (see weaknesses).
-      Legibility verdict: PASS (all rendered chrome and data are readable; the only issue is a non-rendering optional feature, not a legibility failure).
+      Background: warm off-white #FAF8F1, not pure white.
+      Chrome: bold dark title "scatter-regression-lowess · julia · makie · anyplot.ai" at top center (~30% width); axis titles "Light Intensity (μmol photons m⁻² s⁻¹)" and "Net Photosynthesis (μmol CO₂ m⁻² s⁻¹)" in dark ink, balanced; soft-gray tick labels; faint grid; top and right spines off; frameless legend top-left with three rows (Observations, 95% confidence band, LOWESS fit).
+      Data: 200 translucent #009E73 points with thin page-colored outlines tracing a saturating light-response curve; solid #4467A3 LOWESS line on top, smooth through rise, plateau and gentle decline, from x≈0 to x≈2000; semi-transparent blue band around it, widest at both ends, with points inside still visible.
+      Legibility verdict: PASS
 
     Dark render (plot-dark.png):
-      Background: Warm near-black, consistent with #1A1A17 -- not pure black, not light.
-      Chrome: Same title, axis labels, and tick labels now in light ink (#F0EFE8) / soft light-gray, both clearly legible against the dark surface. Grid lines remain faint and visible without dominating. No dark-on-dark text anywhere.
-      Data: Same #009E73 scatter and #4467A3 LOWESS line as the light render -- data colors are identical between themes, only chrome flipped, per the Imprint palette rule. Same missing-band issue as the light render (no visible band, legend still only 2 rows).
-      Legibility verdict: PASS (fully readable in dark mode; same non-rendering-band caveat as above, not a legibility defect).
+      Background: warm near-black #1A1A17, not pure black.
+      Chrome: title, axis titles and legend labels in light ink, tick labels in soft light gray, all clearly readable; grid faint but visible; no dark-on-dark text.
+      Data: same #009E73 points and #4467A3 curve as the light render; band in the same blue at the same alpha, reading as a muted navy band with the points inside visible.
+      Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
-      score: 29
+      score: 30
       max: 30
       items:
       - id: VQ-01
         name: Text Legibility
-        score: 7
+        score: 8
         max: 8
         passed: true
-        comment: All titles/labels/ticks readable in both themes with explicit font
-          sizes; no light-on-light or dark-on-dark issues
+        comment: Title 20, axis labels 14, ticks 12 (Makie prompt sizes, x2 on save);
+          all text readable in both themes
       - id: VQ-02
         name: No Overlap
         score: 6
         max: 6
         passed: true
-        comment: No text/data collisions in either render
+        comment: No text collisions; legend sits in the empty top-left corner clear
+          of the data
       - id: VQ-03
         name: Element Visibility
         score: 6
         max: 6
         passed: true
-        comment: Markersize 9 with alpha 0.55 and 200 points is well-chosen density;
-          LOWESS line at width 3 is clearly distinct
+        comment: 200 points at markersize 10, alpha 0.7 with page-colored outline;
+          LOWESS line width 3; all three legend glyphs (dot, band swatch, line) visible
+          in both themes
       - id: VQ-04
         name: Color Accessibility
         score: 2
         max: 2
         passed: true
-        comment: Green/blue combination has good contrast and is CVD-safe; not a red-green
-          pairing
+        comment: Green points vs blue curve/band; no red-green signal, good contrast
+          in both themes
       - id: VQ-05
         name: Layout & Canvas
         score: 4
         max: 4
         passed: true
-        comment: Canvas exactly 3200x1800; title ~35% width, well within bounds; no
-          overflow or cutoff
+        comment: Axes fill the 3200x1800 canvas; balanced margins, nothing cut off
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
         max: 2
         passed: true
-        comment: Both axis labels descriptive with correct units
+        comment: Light Intensity (μmol photons m⁻² s⁻¹) and Net Photosynthesis (μmol
+          CO₂ m⁻² s⁻¹), descriptive with units
       - id: VQ-07
         name: Palette Compliance
         score: 2
         max: 2
         passed: true
-        comment: 'First series #009E73, curve #4467A3 (Imprint position 3); backgrounds
-          match theme tokens exactly in both renders'
+        comment: 'Points #009E73 (Imprint 1), curve and band #4467A3 (Imprint 3);
+          backgrounds #FAF8F1/#1A1A17; data colors identical across themes'
     design_excellence:
-      score: 13
+      score: 10
       max: 20
       items:
       - id: DE-01
         name: Aesthetic Sophistication
         score: 5
         max: 8
-        passed: true
-        comment: Custom Imprint palette and alpha-blended scatter show polish, but
-          the CI band -- the intended sophistication differentiator -- doesn't actually
-          render
+        passed: false
+        comment: 'Above baseline: page-colored marker outlines separate overlapping
+          points, band and curve share one hue at two strengths so the fit reads as
+          one unit against the green cloud'
       - id: DE-02
         name: Visual Refinement
-        score: 4
+        score: 3
         max: 6
-        passed: true
-        comment: Spines removed, subtle themed grid, generous whitespace, elevated
-          legend background
+        passed: false
+        comment: Frameless legend on the elevated surface tucked into the empty top-left
+          corner; tick and spine ink softened against label ink
       - id: DE-03
         name: Data Storytelling
-        score: 4
+        score: 2
         max: 6
-        passed: true
-        comment: Saturation curve shape reads clearly as the light-response plateau;
-          would be stronger with a working uncertainty band at the sparse tails
+        passed: false
+        comment: Data displayed with the curve on top as the Notes ask; no hierarchy
+          chosen beyond the Notes
     spec_compliance:
-      score: 14
+      score: 15
       max: 15
       items:
       - id: SC-01
@@ -147,28 +130,29 @@ review:
         score: 5
         max: 5
         passed: true
-        comment: Scatter + LOWESS regression curve, correct
+        comment: Scatter with LOWESS curve and the optional confidence band
       - id: SC-02
         name: Required Features
-        score: 3
+        score: 4
         max: 4
         passed: true
-        comment: Distinct solid contrasting curve, frac=0.35 bandwidth, alpha=0.55
-          points all match spec; optional CI band is present in code but non-functional
-          in the render
+        comment: Solid contrasting curve, frac 0.35, alpha 0.7, axis labels, title
+          naming lowess, optional band semi-transparent with points visible inside
+          (C1-C4 met)
       - id: SC-03
         name: Data Mapping
         score: 3
         max: 3
         passed: true
-        comment: X=light intensity, Y=net photosynthesis, correct and complete axes
+        comment: Points at their exact values; curve spans the x range from the first
+          to the last point, no extrapolation
       - id: SC-04
         name: Title & Legend
         score: 3
         max: 3
         passed: true
-        comment: Title matches mandated format exactly; legend labels match rendered
-          series (Observations, LOWESS fit)
+        comment: Mandated title format; legend Observations / 95% confidence band
+          / LOWESS fit keys every encoding
     data_quality:
       score: 15
       max: 15
@@ -178,23 +162,23 @@ review:
         score: 6
         max: 6
         passed: true
-        comment: Scatter, smooth non-oscillating LOWESS fit, and (attempted) CI band
-          all present
+        comment: Steep rise, saturation plateau and slight photoinhibition decline
+          show LOWESS adapting to changing curvature; band widens at the sparse ends
       - id: DQ-02
         name: Realistic Context
         score: 5
         max: 5
         passed: true
-        comment: Plant physiology light-response curve is realistic and neutral
+        comment: Plant light-response curve, neutral and plausible
       - id: DQ-03
         name: Appropriate Scale
         score: 4
         max: 4
         passed: true
-        comment: PAR 0-2000 μmol and net photosynthesis 0-13.5 μmol CO2 are physiologically
-          sensible
+        comment: PAR 0-2000 and net assimilation ~1-13.5 μmol CO₂ m⁻² s⁻¹ are physiologically
+          sensible; spec has no Check values
     code_quality:
-      score: 9
+      score: 10
       max: 10
       items:
       - id: CQ-01
@@ -202,7 +186,7 @@ review:
         score: 3
         max: 3
         passed: true
-        comment: No functions/classes, flat script
+        comment: 'Flat script: constants, Data, Plot, Save; no functions'
       - id: CQ-02
         name: Reproducibility
         score: 2
@@ -214,47 +198,51 @@ review:
         score: 2
         max: 2
         passed: true
-        comment: CairoMakie, Colors, Random all used
+        comment: CairoMakie, Colors, DataFrames, Random all used
       - id: CQ-04
         name: Code Elegance
-        score: 1
+        score: 2
         max: 2
-        passed: false
-        comment: The band!/legend code for the CI is dead weight -- it computes and
-          wires up a feature that never appears in the output
+        passed: true
+        comment: 'Written-out LOWESS is fine: Loess is not loadable in the Julia runtime;
+          compact linear-weights form gives fit and band in one loop'
       - id: CQ-05
         name: Output & API
         score: 1
         max: 1
         passed: true
-        comment: save(plot-$(THEME).png, px_per_unit=2), current Makie API
+        comment: Figure(size=...), save plot-$(THEME).png with px_per_unit=2
     library_mastery:
       score: 6
       max: 10
       items:
       - id: LM-01
         name: Idiomatic Usage
-        score: 3
+        score: 4
         max: 5
-        passed: true
-        comment: Axis kwargs and theme tokens used idiomatically, but band! usage
-          does not achieve the intended visual result
+        passed: false
+        comment: Plot objects carry label= and a bare axislegend(ax) collects them,
+          including the band!, instead of proxy elements
       - id: LM-02
         name: Distinctive Features
-        score: 3
+        score: 2
         max: 5
-        passed: true
-        comment: Attempted band! + custom MarkerElement/LineElement/PolyElement legend
-          construction is a distinctive Makie technique, though currently broken
+        passed: false
+        comment: band! recipe with automatic legend swatch; beyond the prompt baseline
+          but not a showcase
   verdict: APPROVED
+  model: claude-opus-5-5
+  criteria_version: qc-933b623afc.aqr-60cf7fd770.sg-461c4c05fa.lib-f40e3d5f80
+  rendered_at: '2026-12-09T06:56:28Z'
 impl_tags:
   dependencies: []
   techniques:
-  - custom-legend
+  - layer-composition
   patterns:
   - data-generation
   dataprep:
   - regression
   styling:
   - alpha-blending
+  - edge-highlighting
   - grid-styling
