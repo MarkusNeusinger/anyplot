@@ -12,52 +12,44 @@ preview_url_light: https://storage.googleapis.com/anyplot-images/plots/root-locu
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/root-locus-basic/julia/makie/plot-dark.png
 preview_html_light: null
 preview_html_dark: null
-quality_score: 88
+quality_score: 84
 review:
   strengths:
-  - 'Perfect spec compliance — all required features implemented: open-loop pole markers,
-    locus branches with direction arrows, imaginary-axis crossings annotated at exact
-    K value, damping-ratio lines, and natural-frequency arcs'
-  - 'Mathematically rigorous: eigenvalue computation via companion matrix correctly
-    tracks all three branches through the full K range including the breakaway point
-    and jω crossings'
-  - Full theme adaptability — every chrome token (titlecolor, xlabelcolor, ylabelcolor,
-    xticklabelcolor, yticklabelcolor, xtickcolor, ytickcolor, grid, spine, legend
-    background) is threaded through INK / INK_SOFT / PAGE_BG / ELEVATED_BG; dark render
-    shows no dark-on-dark failures
-  - 'Imprint palette used correctly — first branch is brand green #009E73; jω crossings
-    use semantic IMPRINT[5] matte-red appropriately as a stability-boundary marker;
-    all three branch colors are identical across both themes'
-  - DataAspect() correctly applied for equal axis scaling, preserving the geometric
-    relationships of the complex plane that are central to root-locus interpretation
-  - 'Strong data storytelling: rotated triangle markers showing increasing-K direction,
-    annotated jω crossings with exact gain value, imaginary-axis reference line, and
-    labelled damping-ratio / natural-frequency overlay all guide the viewer through
-    the control-theory narrative'
+  - Branches computed as companion-matrix eigenvalues and tracked by nearest-neighbour
+    matching through breakaway and crossing
+  - DataAspect() with a square axis box that fills the square canvas keeps the s-plane
+    geometry true
+  - Per-marker rotation= on scatter! turns triangles into tangent-aligned direction
+    arrows
+  - Every chrome element threaded through the theme tokens; no dark-on-dark text
   weaknesses:
-  - Helper function `companion_roots` is defined at script level — minor KISS (CQ-01)
-    violation; the eigvals call could be inlined with a one-liner lambda or closure
-    inside the loop to avoid defining a named function
-  - Damping-ratio labels (ζ=0.3, ζ=0.5, ζ=0.7) are rendered at fontsize=13 (26 source-px
-    after px_per_unit=2); they are readable at full 2400×2400 resolution but sit close
-    to the lower-legibility threshold when scaled to mobile thumbnail widths (~400
-    px) — consider raising to fontsize=14 or 15
-  - 'Upper-right corner is slightly crowded: the jω crossings annotation at (0.2,
-    ~3.2) and the axislegend at :rt position leave little breathing room; the annotation
-    text could be shifted slightly further left (e.g. x=0.3 → x=-0.3 to move it left
-    of the crossing) to open the corner'
+  - 'VQ-02 (both): the ''±j2.83 (K = 48)'' label starts on the lavender branch, its
+    ± glyph drawn over the line → place the label clear of the branch (e.g. right-aligned
+    left of the crossing). Likely cause: text!(ax, 0.2, jw_y + 0.38; align = (:left,
+    :center)).'
+  - 'SC-03 (both): around the breakaway at s≈−0.85 the 0.17-wide gain step jumps from
+    ≈−1.05 (purple) and ≈−0.7 (green) straight to ≈−0.85±0.15j, so the real-axis segment
+    between them is missing and the branches leave the axis on diagonal chords instead
+    of at 90° → sample the gain densely near the breakaway (e.g. a logarithmic or
+    refined K grid) so the curve passes through the breakaway point. Likely cause:
+    GAINS = range(0.0002, 200.0; length = 1200).'
+  - 'VQ-06 (both): axis titles ''Real Axis'' and ''Imaginary Axis'' name no unit for
+    the s-plane → ''Real axis σ (rad/s)'' and ''Imaginary axis jω (rad/s)''. Likely
+    cause: the REAL and IMAGINARY column constants.'
+  - 'Suggestion: compute the crossing from the branches instead of hard-coding √8
+    and K = 48.'
   image_description: |-
     Light render (plot-light.png):
-      Background: Warm off-white #FAF8F1 — correct Imprint light surface, no pure white
-      Chrome: Title "root-locus-basic · julia · makie · anyplot.ai" clearly dark (#1A1A17) against light bg; "Real Axis" and "Imaginary Axis" labels in dark ink; tick labels in INK_SOFT (#4A4A44); all readable
-      Data: Three locus branches — brand green (#009E73) from s=0, lavender (#C475FD) from s=−2, blue (#4467A3) from s=−4; rotated triangle direction arrows at ~40% along each branch; open-loop poles as dark × markers at s=0, −2, −4 on real axis; red diamond jω crossings at ±j2.83 with annotation "±j2.83 / (K = 48)"; dashed damping-ratio lines for ζ=0.3/0.5/0.7 with INK_SOFT labels; dotted natural-frequency semicircles for ωn=2,4,6; thin vertical imaginary-axis reference line; legend box in upper-right with ELEVATED_BG fill
-      Legibility verdict: PASS — all text clearly readable against the warm off-white background
+      Background: warm off-white #FAF8F1
+      Chrome: title in dark ink; 'Real Axis' / 'Imaginary Axis'; ticks −9…3 step 3 (x) and −6…6 step 2 (y) in INK_SOFT; square axis box fills the canvas; framed legend top right; all readable
+      Data: green branch from s=0 downward through −2.83j, lavender from s=−2 upward through +2.83j, blue from s=−4 to ≈−8.1, triangle arrows on each; black × poles at 0, −2, −4; red diamonds at ±j2.83; label '±j2.83 (K = 48)' to the right of the upper crossing, its ± glyph sitting on the lavender branch; dashed ζ rays and dotted ωn semicircles behind the locus; chord kinks at the breakaway near −0.85
+      Legibility verdict: PASS
 
     Dark render (plot-dark.png):
-      Background: Warm near-black #1A1A17 — correct Imprint dark surface, no pure black
-      Chrome: Title, axis labels, and tick labels all render in light ink (#F0EFE8 / #B8B7B0) against the dark background; open-loop pole markers flip to white × (INK = #F0EFE8 in dark theme); legend text is light; no dark-on-dark failures observed
-      Data: Branch colors identical to light render — green, lavender, and blue branches unchanged; red jω crossings unchanged; direction arrows unchanged; all data elements clearly distinguishable against dark surface; brand green #009E73 remains fully visible
-      Legibility verdict: PASS — all chrome correctly adapts to dark theme; data colors are theme-invariant as required
+      Background: warm near-black #1A1A17
+      Chrome: light title, labels and ticks; legend on #242420 with light text; no dark-on-dark
+      Data: colors identical to the light render, × poles in light ink; the same label/branch contact at the upper crossing
+      Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
       score: 28
@@ -65,60 +57,55 @@ review:
       items:
       - id: VQ-01
         name: Text Legibility
-        score: 7
+        score: 8
         max: 8
         passed: true
-        comment: Title, axis labels, tick labels all clearly readable in both themes.
-          Damping-ratio labels (fontsize=13, 26 source-px) are readable at full resolution
-          but borderline at mobile thumbnail scale — minor deduction.
+        comment: Title 20, labels 14, ticks 12, ζ and crossing labels 13 (×2 px_per_unit);
+          all text readable in both themes
       - id: VQ-02
         name: No Overlap
         score: 5
         max: 6
-        passed: true
-        comment: No hard overlaps. Slight crowding in the upper-right corner where
-          the jω annotation and the :rt legend box share space, but no pixels actually
-          overlap.
+        passed: false
+        comment: '''±j2.83'' label starts on the purple branch: the ± glyph sits on
+          the line — defect line'
       - id: VQ-03
         name: Element Visibility
         score: 6
         max: 6
         passed: true
-        comment: 'All elements clearly visible: locus branches at linewidth=2.5, ×
-          markers at markersize=24, diamond crossings at markersize=16, triangle arrows
-          at markersize=15.'
+        comment: 'Branches at 2.5 px, × poles at 24, crossing diamonds at 16, arrow
+          triangles at 15: all clear in both themes; legend glyphs match the marks'
       - id: VQ-04
         name: Color Accessibility
         score: 2
         max: 2
         passed: true
-        comment: Imprint palette positions 1–3 are CVD-safe; red IMPRINT[5] used semantically
-          for stability boundary, not as sole distinguishing signal (branches are
-          already separated spatially).
+        comment: Branches separated spatially and by Imprint hue; red diamond is not
+          the sole signal
       - id: VQ-05
         name: Layout & Canvas
         score: 4
         max: 4
         passed: true
-        comment: Square 2400×2400 canvas gate passed. DataAspect() correct for complex
-          plane. Good margins. Nothing clipped. Title spans ~55% of width at fontsize=20.
+        comment: Square axis box fills the square canvas; nothing clipped
       - id: VQ-06
         name: Axis Labels & Title
-        score: 2
+        score: 1
         max: 2
-        passed: true
-        comment: 'Title format correct: ''root-locus-basic · julia · makie · anyplot.ai''.
-          Axis labels ''Real Axis'' and ''Imaginary Axis'' are descriptive and domain-appropriate.'
+        passed: false
+        comment: '''Real Axis'' / ''Imaginary Axis'' carry no unit (s-plane in rad/s)
+          — defect line'
       - id: VQ-07
         name: Palette Compliance
         score: 2
         max: 2
         passed: true
-        comment: 'First branch = #009E73 (brand green). IMPRINT[1:3] used in canonical
-          order for branches. IMPRINT[5] used semantically for jω crossings. PAGE_BG
-          correct in both themes. Data colors identical across themes.'
+        comment: 'Branch 1 = #009E73, then #C475FD, #4467A3 in canonical order; IMPRINT[5]
+          for crossings; #FAF8F1 / #1A1A17 surfaces; identical data colors across
+          themes'
     design_excellence:
-      score: 14
+      score: 11
       max: 20
       items:
       - id: DE-01
@@ -126,30 +113,25 @@ review:
         score: 5
         max: 8
         passed: true
-        comment: 'Above default (4→5): multiple intentional educational layers (damping
-          lines, frequency arcs, direction arrows, annotated crossings) demonstrate
-          domain-appropriate design thinking. Not exceptional visual flair but clearly
-          professional and purposeful.'
+        comment: 'Beyond baseline: an opacity hierarchy (grid 12 %, ωn arcs 15 % dotted,
+          ζ rays 22 % dashed, locus at full ink) keeps the s-plane grid clearly behind
+          the locus'
       - id: DE-02
         name: Visual Refinement
-        score: 4
+        score: 3
         max: 6
         passed: true
-        comment: 'Above default (2→4): top/right spines removed; grid at 12% opacity;
-          reference lines at 15–22% opacity with carefully chosen linestyles (:dot
-          for arcs, :dash for ζ-lines); legend frame at 0.5 linewidth. Concrete refinements
-          throughout.'
+        comment: ζ labels set along their rays, legend on the elevated surface with
+          a 0.5 px frame
       - id: DE-03
         name: Data Storytelling
-        score: 5
+        score: 3
         max: 6
         passed: true
-        comment: 'Above default (2→5): direction arrows on each branch communicate
-          sense of increasing K; jω crossings annotated with exact gain value (K=48);
-          imaginary axis reference line marks stability boundary; ζ and ωn overlays
-          guide control-design interpretation. Strong domain-narrative.'
+        comment: The K = 48 value printed at the crossing makes the stability boundary
+          the focal point, beyond the Notes' marking
     spec_compliance:
-      score: 15
+      score: 14
       max: 15
       items:
       - id: SC-01
@@ -157,32 +139,31 @@ review:
         score: 5
         max: 5
         passed: true
-        comment: Correct root locus plot for G(s)=K/(s(s+2)(s+4)) via companion matrix
-          eigenvalue tracking.
+        comment: Standard root locus of one system; the thin imaginary-axis line is
+          the axis the spec asks to keep in view, not an added reference
       - id: SC-02
         name: Required Features
         score: 4
         max: 4
         passed: true
-        comment: Open-loop poles with × markers; locus branches as continuous curves;
-          direction arrows for increasing K; imaginary-axis crossings prominently
-          marked; damping-ratio lines; natural-frequency arcs; equal axis scaling.
-          No finite zeros (correctly omitted for this transfer function).
+        comment: × poles (no finite zeros), continuous branches with direction arrows,
+          real-axis segments, crossings marked, ζ rays and ωn circles, equal scaling
       - id: SC-03
         name: Data Mapping
-        score: 3
+        score: 2
         max: 3
-        passed: true
-        comment: Real part → X axis; imaginary part → Y axis. Axis limits [-9,3]×[-6,6]
-          encompass all locus branches.
+        passed: false
+        comment: Re→x, Im→y; around the breakaway (s≈−0.85) the coarse gain step draws
+          chords from ≈−1.05 and ≈−0.7 straight to ±0.15j, so the real-axis segment
+          between them is missing and the kinks show values the locus does not have
+          — defect line
       - id: SC-04
         name: Title & Legend
         score: 3
         max: 3
         passed: true
-        comment: 'Title: ''root-locus-basic · julia · makie · anyplot.ai'' exactly
-          matches required format. Legend entries correctly identify branches, poles,
-          and crossings.'
+        comment: Title matches the format; legend names the three branches, the poles
+          and the crossings
     data_quality:
       score: 15
       max: 15
@@ -192,67 +173,57 @@ review:
         score: 6
         max: 6
         passed: true
-        comment: 'Shows all aspects: three branches, breakaway point behavior, complex-conjugate
-          pair migration, jω axis crossing, asymptotic behavior, real-axis segment,
-          and control-design reference overlays.'
+        comment: Shows breakaway, complex pair, asymptotic departure, real-axis branch
+          and the jω crossing
       - id: DQ-02
         name: Realistic Context
         score: 5
         max: 5
         passed: true
-        comment: G(s)=K/(s(s+2)(s+4)) is a canonical third-order textbook control
-          system with physically realistic poles at 0, −2, −4. Stability boundary
-          at K=48 is mathematically exact.
+        comment: G(s)=K/(s(s+2)(s+4)), a canonical third-order control plant
       - id: DQ-03
         name: Appropriate Scale
         score: 4
         max: 4
         passed: true
-        comment: K range [0.0002, 200] covers from near-zero to well past the stability
-          boundary (K=48). 1200 points per branch provides smooth curves.
+        comment: 'Checked: crossing at ±j2.83 with K = 48 (exact √8, 48 for this plant);
+          poles at 0, −2, −4; K up to 200 pushes the real branch to ≈−8.1'
     code_quality:
-      score: 9
+      score: 10
       max: 10
       items:
       - id: CQ-01
         name: KISS Structure
-        score: 2
+        score: 3
         max: 3
         passed: true
-        comment: One named function `companion_roots` defined — minor KISS violation.
-          The function is mathematically motivated (wraps eigvals call into a clean
-          interface) but could be inlined.
+        comment: Top-to-bottom; the short companion_roots helper costs nothing
       - id: CQ-02
         name: Reproducibility
         score: 2
         max: 2
         passed: true
-        comment: Fully deterministic — no randomness used. Eigenvalue computation
-          from fixed polynomial coefficients is reproducible without a seed.
+        comment: Deterministic eigenvalue computation
       - id: CQ-03
         name: Clean Imports
         score: 2
         max: 2
         passed: true
-        comment: CairoMakie (plotting), Colors (colorant""), LinearAlgebra (eigvals)
-          — all three imports are actively used.
+        comment: All imports used
       - id: CQ-04
         name: Code Elegance
         score: 2
         max: 2
         passed: true
-        comment: Clean, well-commented structure. No fake UI. Branch-tracking via
-          nearest-neighbor assignment is appropriate for continuity. Proper use of
-          clamp for arrow index.
+        comment: No fake UI, no hand-roll of an available call
       - id: CQ-05
         name: Output & API
         score: 1
         max: 1
         passed: true
-        comment: Saves as plot-$(THEME).png using joinpath(@__DIR__, ...) — correct
-          and more robust than a bare relative path.
+        comment: Saves plot-$(THEME).png with current API
     library_mastery:
-      score: 7
+      score: 6
       max: 10
       items:
       - id: LM-01
@@ -260,19 +231,26 @@ review:
         score: 4
         max: 5
         passed: true
-        comment: 'All Makie primitives used correctly: Figure/Axis layout, lines!,
-          scatter!, text!, vlines!, axislegend. Theme tokens applied following the
-          canonical Makie chrome pattern from the library guide.'
+        comment: Figure/Axis layout, DataAspect(), axislegend with themed frame, lines!/scatter!/text!/vlines!
+          on the data
       - id: LM-02
         name: Distinctive Features
-        score: 3
+        score: 2
         max: 5
         passed: true
-        comment: DataAspect() for equal-axis constraint; rotation= on scatter! markers
-          for direction arrows (Makie-specific); axislegend with backgroundcolor/framecolor;
-          RGBAf for alpha-controlled reference colors — several genuinely Makie-specific
-          features used appropriately.
+        comment: Per-marker rotation= on scatter! turns triangles into direction arrows
+          along the tangent
   verdict: APPROVED
+  model: claude-opus-5-5
+  criteria_version: qc-933b623afc.aqr-60cf7fd770.sg-461c4c05fa.lib-f40e3d5f80
+  last_kept:
+    pr: 19470
+    code: regression
+    note: '#19470 was kept because the review found it worse than the live version
+      here: Axis box no longer fills the square canvas: data-derived limits with equal
+      scaling leave blank bands above the title and below the x label, and the y axis
+      drops to three ticks (whole layout, both rend. Keep these as the live version
+      has them.'
 impl_tags:
   dependencies: []
   techniques:
