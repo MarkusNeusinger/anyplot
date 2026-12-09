@@ -12,47 +12,45 @@ preview_url_light: https://storage.googleapis.com/anyplot-images/plots/frontier-
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/frontier-efficient/julia/makie/plot-dark.png
 preview_html_light: null
 preview_html_dark: null
-quality_score: 79
+quality_score: 80
 review:
   strengths:
   - Closed-form frontier, tangency portfolio and capital market line from the covariance
     matrix; the min-variance point sits at the frontier's leftmost end
-  - Min-variance and tangency portfolios marked with distinct shapes (diamond, star)
-    and listed in an axislegend
+  - Min-variance and tangency portfolios marked with distinct shapes and collected
+    in an axislegend
+  - Round 2-pp ticks on both axes make returns and risks easy to read off
   - Theme tokens threaded through Axis, Colorbar and axislegend; both renders legible
-  - Neutral, plausible 6-asset universe with a single-factor correlation model
   weaknesses:
   - 'VQ-07 (both): the Sharpe-ratio scatter uses a two-stop #009E73 -> #4467A3 gradient,
-    the same in both themes → the imprint_seq marks ramp with the theme''s stops (light
+    the same in both themes → the Imprint marks ramp with the theme''s stops (light
     #009E73 / 0.687 #024582 / #351E45; dark #6F7E20 / 0.21 #009E73 / #CDD9FF). Likely
     cause: ANYPLOT_SEQ = cgrad([#009E73, #4467A3]).'
   - 'VQ-02 (both): the ''Tangency 5.8% / 6.2%'' callout is printed over scatter markers
-    around 6.5-7.2% risk and 6% return → place it in the empty region above-left of
+    around 6.5–7.2% risk and 6% return → place it in the empty region above-left of
     the star. Likely cause: text! align (:left, :bottom) with offset (10, 10).'
   - 'VQ-03 (both): the tangency star in #4467A3 matches the high end of the scatter
-    colormap and blends into the blue high-Sharpe points beside it → a palette color
-    absent from the ramp, such as #BD8233. Likely cause: IMPRINT_PALETTE[3] for the
-    star.'
+    colormap and blends into the blue points beside it → a palette color absent from
+    the ramp, such as #BD8233. Likely cause: IMPRINT_PALETTE[3] for the star.'
   - 'DQ-01 (both): the capital market line lies under the green frontier from about
-    3% to 14.5% risk (only its two ends show), so the tangency star does not read
-    as the one point where the CML touches the frontier (C5) → a frontier that visibly
-    bends away below the CML on both sides of the star. Likely cause: the ''Cash''
-    asset at 1% volatility and a 2% return equal to risk_free_rate makes the unconstrained
-    frontier almost the CML itself; give cash a return below the risk-free rate or
-    a higher volatility, or drop it.'
+    3% to 14.5% risk, so it does not lie above the frontier away from the tangency
+    and the star does not read as the one touch point → a frontier that visibly bends
+    away below the CML on both sides of the star. Likely cause: the ''Cash'' asset
+    at 1% volatility with a return equal to the 2% risk-free rate makes the unconstrained
+    frontier almost the CML; drop it or change its figures.'
   - 'Suggestion: label the callout values as ''return / risk'' so ''5.8% / 6.2%''
     reads without the axis.'
   image_description: |-
     Light render (plot-light.png):
       Background: warm off-white #FAF8F1.
-      Chrome: bold dark title 'frontier-efficient · julia · makie · anyplot.ai'; dark axis labels 'Risk (Annualized Std. Dev.)' and 'Expected Return (Annualized)'; soft-gray percent ticks every 2%; subtle grid; framed legend lower right; colorbar 'Sharpe ratio' on the right.
-      Data: 400 portfolios colored on a two-stop green -> steel-blue gradient; thick #009E73 frontier; dashed dark CML from 2% that hides under the frontier for most of its length; lavender diamond at the min-variance point (2.1% / 1.0%); steel-blue star at the tangency (5.8% / 6.2%) blending into nearby blue points; small gray callouts, the 'Tangency' one printed over scatter markers.
+      Chrome: bold dark title 'frontier-efficient · julia · makie · anyplot.ai'; dark axis labels 'Risk (Annualized Std. Dev.)' and 'Expected Return (Annualized)'; soft-gray integer percent ticks every 2% on both axes; subtle grid; framed legend lower right; colorbar 'Sharpe ratio' on the right.
+      Data: 400 portfolios on a two-stop green to steel-blue gradient; thick #009E73 frontier from the lavender min-variance diamond (1.0% risk / 2.1% return) to about 14.5% risk; dashed dark CML from 2% that runs hidden under the frontier from about 3% to 14.5% risk; steel-blue star at the tangency (6.2% / 5.8%) that blends into the blue points beside it; small gray callouts, the 'Tangency 5.8% / 6.2%' one printed over scatter markers.
       Legibility verdict: PASS
 
     Dark render (plot-dark.png):
       Background: warm near-black #1A1A17.
-      Chrome: light title, axis labels and ticks; subtle grid; dark elevated legend with light text; colorbar label light. No dark-on-dark text.
-      Data: same gradient as the light render (it does not take dark stops); frontier green, lavender diamond and blue star identical; the star blends into the blue points; CML dashed in light gray.
+      Chrome: light title, axis labels and ticks; subtle grid; dark elevated legend with light text; light colorbar label. No dark-on-dark text.
+      Data: the same two-stop gradient as the light render (no dark stops); frontier, diamond and star identical; CML dashed in light gray.
       Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
@@ -64,51 +62,45 @@ review:
         score: 8
         max: 8
         passed: true
-        comment: Title 20, labels 14, ticks 12; callouts at 11 in INK_SOFT still readable
-          in both themes
+        comment: Title 20, labels 14, ticks 12, callouts 11; readable in both themes
       - id: VQ-02
         name: No Overlap
         score: 5
         max: 6
         passed: false
-        comment: The 'Tangency' callout text sits on scatter markers around 6.5-7.2%
-          risk / 6% return (defect line)
+        comment: Tangency callout printed over scatter markers (defect line)
       - id: VQ-03
         name: Element Visibility
         score: 5
         max: 6
         passed: false
-        comment: 'The tangency star in #4467A3 matches the high end of the scatter
-          ramp and blends into the blue high-Sharpe points next to it (defect line)'
+        comment: 'Tangency star in #4467A3 blends into the blue high-Sharpe points
+          (defect line)'
       - id: VQ-04
         name: Color Accessibility
         score: 2
         max: 2
         passed: true
-        comment: Sequential ramp varies in lightness; key points differ in shape (diamond,
-          star) as well as color
+        comment: Ramp varies in lightness; key points differ by shape
       - id: VQ-05
         name: Layout & Canvas
         score: 4
         max: 4
         passed: true
-        comment: Landscape 3200x1800, plot fills the canvas with the colorbar column;
-          nothing cut off
+        comment: Axis and colorbar fill the canvas; nothing cut off
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
         max: 2
         passed: true
-        comment: Descriptive axis labels with units (annualized std. dev., annualized
-          return), percent ticks
+        comment: Descriptive labels with percent ticks
       - id: VQ-07
         name: Palette Compliance
         score: 1
         max: 2
         passed: false
-        comment: 'Scatter uses a two-stop #009E73 -> #4467A3 gradient, identical in
-          both themes, instead of the imprint_seq marks ramp (defect line); frontier
-          and backgrounds correct'
+        comment: 'Two-stop #009E73 to #4467A3 gradient, same in both themes, instead
+          of the Imprint marks ramp (defect line)'
     design_excellence:
       score: 9
       max: 20
@@ -118,21 +110,19 @@ review:
         score: 4
         max: 8
         passed: true
-        comment: Style-guide baseline; small callouts with values
+        comment: Style-guide baseline; the star's color clashes with the ramp
       - id: DE-02
         name: Visual Refinement
         score: 2
         max: 6
-        passed: false
-        comment: Spine and grid rules met; callout placement collides with the cloud,
-          nothing beyond baseline
+        passed: true
+        comment: Spine and grid rules met; callout placement collides with the cloud
       - id: DE-03
         name: Data Storytelling
         score: 3
         max: 6
         passed: true
-        comment: Labelled key portfolios give anchor points; color carries Sharpe
-          as the Notes allow
+        comment: Return/risk callouts on the two key portfolios give focal anchors
     spec_compliance:
       score: 15
       max: 15
@@ -142,56 +132,51 @@ review:
         score: 5
         max: 5
         passed: true
-        comment: 'Correct efficient frontier: scatter cloud plus frontier curve'
+        comment: Scatter cloud, frontier curve, key points, CML
       - id: SC-02
         name: Required Features
         score: 4
         max: 4
         passed: true
-        comment: Risk on x, return on y; thick green frontier; scatter of random portfolios;
-          min-variance and max-Sharpe marked and told apart; optional CML drawn; colorbar
-          explains the Sharpe coloring
+        comment: Risk on x, return on y; thick green frontier; scatter with colorbar;
+          both key points marked; CML drawn (its coincidence with the frontier is
+          a data issue, DQ-01)
       - id: SC-03
         name: Data Mapping
         score: 3
         max: 3
         passed: true
-        comment: Marks at their data values, axes fitted to the data with readable
-          percent ticks
+        comment: Marks at their values; round 2-pp ticks on both axes
       - id: SC-04
         name: Title & Legend
         score: 3
         max: 3
         passed: true
-        comment: Title in mandated format; legend entries and colorbar label read
-          as text
+        comment: Mandated title; legend and colorbar labels read as text
     data_quality:
-      score: 14
+      score: 13
       max: 15
       items:
       - id: DQ-01
         name: Feature Coverage
-        score: 5
+        score: 4
         max: 6
         passed: false
-        comment: The capital market line runs hidden under the frontier from about
-          3% to 14.5% risk, so the tangency does not read as a single touch point
-          (defect line)
+        comment: CML coincides with the frontier from about 3% to 14.5% risk, so it
+          does not lie above the frontier away from the tangency (defect line)
       - id: DQ-02
         name: Realistic Context
         score: 5
         max: 5
         passed: true
-        comment: Neutral 6-asset allocation universe (equities, bonds, real estate,
-          commodities, cash) with plausible figures
+        comment: Neutral 6-asset allocation universe with plausible figures
       - id: DQ-03
         name: Appropriate Scale
         score: 4
         max: 4
         passed: true
-        comment: 'Checked: tangency weights cov_inv*(mu-rf) normalised (lines 74-77),
-          CML through 2% at zero risk and the 5.8%/6.2% tangency, min variance 2.1%/1.0%;
-          realistic asset figures'
+        comment: 'Checked: tangency Sigma^-1(mu-rf) normalised at 5.8%/6.2%, min variance
+          2.1%/1.0% at the frontier''s leftmost point, CML through 2% at zero risk'
     code_quality:
       score: 10
       max: 10
@@ -201,8 +186,7 @@ review:
         score: 3
         max: 3
         passed: true
-        comment: Imports, theme, data, frontier math, plot, save top to bottom; a
-          loop for the simulated portfolios, no functions
+        comment: Top to bottom; a top-level loop for the portfolios, one-line helpers
       - id: CQ-02
         name: Reproducibility
         score: 2
@@ -214,13 +198,13 @@ review:
         score: 2
         max: 2
         passed: true
-        comment: CairoMakie, Colors, Random, LinearAlgebra all used
+        comment: All imports used
       - id: CQ-04
         name: Code Elegance
         score: 2
         max: 2
         passed: true
-        comment: Closed-form MPT math, fixed 2-pp tick steps; no over-engineering
+        comment: Closed-form MPT math, explicit round tick steps
       - id: CQ-05
         name: Output & API
         score: 1
@@ -228,32 +212,32 @@ review:
         passed: true
         comment: save("plot-$(THEME).png", fig; px_per_unit = 2)
     library_mastery:
-      score: 4
+      score: 6
       max: 10
       items:
       - id: LM-01
         name: Idiomatic Usage
-        score: 3
+        score: 4
         max: 5
         passed: true
-        comment: 'Axis with tickformat, scatter!/lines!/text!, Colorbar, axislegend,
-          colsize! layout: the mandated patterns, nothing beyond'
+        comment: Axis attributes with function tickformat, axislegend from label=
+          kwargs, Colorbar layout cell
       - id: LM-02
         name: Distinctive Features
-        score: 1
+        score: 2
         max: 5
-        passed: false
-        comment: Nothing beyond what the library prompt mandates
+        passed: true
+        comment: colsize! Relative layout sizing and axislegend auto-collection
   verdict: APPROVED
   model: claude-opus-5-5
   criteria_version: qc-933b623afc.aqr-60cf7fd770.sg-461c4c05fa.lib-f40e3d5f80
   last_kept:
-    pr: 19617
-    code: criterion_below
-    note: '#19617 was kept because it scored below the live version''s re-score on
-      these criteria: CQ-04 1 < 2: nice_step (lines 105-114) writes out the tick selection
-      that Makie''s default ticks compute (defect line). Do not score lower than the
-      live version on them.'
+    pr: 19795
+    code: regression
+    note: '#19795 was kept because the review found it worse than the live version
+      here: Y-axis ticks went from explicit 2-pp steps (2%–12%) to Makie auto ticks
+      at 5.0%/10.0%/15.0%, so returns inside the cloud are harder to read off (y axis,
+      both renders). Keep these as the live version has them.'
 impl_tags:
   dependencies: []
   techniques:
