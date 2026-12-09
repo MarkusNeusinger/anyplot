@@ -145,15 +145,15 @@ ax = Axis(
 )
 
 # Background rows: alternate white/black key shading
-row_pitches = collect(pitch_min:pitch_max)
+row_pitches = collect(max(pitch_min, 0):min(pitch_max, 127))  # keyboard rows exist for MIDI 0-127 only
 poly!(ax, [Rect2f(0.0f0, p - 0.5f0, total_beats, 1.0f0) for p in row_pitches];
     color = [mod(p, 12) in BLACK_KEYS ? BLACK_KEY_BG : WHITE_KEY_BG for p in row_pitches],
 )
 
 # Vertical beat grid lines, stronger at measure boundaries
-beats = 0:Int(total_beats)
-measure_beats = [b for b in beats if mod(b, BEATS_PER_MEASURE) == 0]
-beat_lines = [b for b in beats if mod(b, BEATS_PER_MEASURE) != 0]
+measure_step  = max(1, cld(n_measures, 32))  # keeps a very long piece to at most 32 measure lines
+measure_beats = collect(0:(measure_step * BEATS_PER_MEASURE):Int(total_beats))
+beat_lines    = measure_step == 1 ? [b for b in 0:Int(total_beats) if mod(b, BEATS_PER_MEASURE) != 0] : Int[]
 vlines!(ax, Float32.(beat_lines); color = RGBAf(INK.r, INK.g, INK.b, 0.18f0), linewidth = 0.7f0)
 vlines!(ax, Float32.(measure_beats); color = RGBAf(INK.r, INK.g, INK.b, 0.40f0), linewidth = 1.8f0)
 
@@ -169,14 +169,14 @@ poly!(ax, note_rects;
 )
 
 # Y-axis ticks: note names for white-key pitches only (avoids crowding)
-white_pitches = [p for p in pitch_min:pitch_max if !(mod(p, 12) in BLACK_KEYS)]
+white_pitches = [p for p in row_pitches if !(mod(p, 12) in BLACK_KEYS)]
 ax.yticks = (white_pitches, [string(NOTE_NAMES[mod(p, 12) + 1], div(p, 12) - 1) for p in white_pitches])
 
 # X-axis ticks: every measure boundary
-ax.xticks = (0:BEATS_PER_MEASURE:Int(total_beats), string.(0:BEATS_PER_MEASURE:Int(total_beats)))
+ax.xticks = (measure_beats, string.(measure_beats))
 
 # Measure number labels at the top of each measure
-for m in 1:n_measures
+for m in 1:measure_step:n_measures
     text!(ax, (m - 1) * Float32(BEATS_PER_MEASURE) + 0.12f0, Float32(pitch_max) + 0.3f0;
         text     = "Meas. $m",
         fontsize = 13,
