@@ -5,9 +5,7 @@
 
 using CairoMakie
 using Colors
-using Random
-
-Random.seed!(42)
+using DataFrames
 
 const THEME       = get(ENV, "ANYPLOT_THEME", "light")
 const PAGE_BG     = THEME == "light" ? colorant"#FAF8F1" : colorant"#1A1A17"
@@ -27,21 +25,34 @@ const IMPRINT_PALETTE = [
     colorant"#99B314",  # 8 — lime
 ]
 
-# Data: Department satisfaction scores (scale 1–10) before and after a wellness program
-departments_raw = ["Engineering", "Marketing", "Finance", "Operations", "Sales",
-                   "HR", "Legal", "Product", "Customer Success", "R&D"]
-before_raw = [5.8, 6.2, 5.1, 6.5, 7.2, 6.8, 5.5, 6.0, 7.0, 5.3]
-after_raw  = [7.9, 7.8, 7.2, 8.1, 8.5, 8.2, 7.4, 7.8, 8.8, 7.1]
+# Columns: set these to your table's column names
+const DEPARTMENT = "Department"                  # role: category
+const PRE_SCORE  = "Pre-Program"                 # role: start_value
+const POST_SCORE = "Post-Program"                # role: end_value
+const SCORE_LABEL = "Satisfaction Score (1–10)"  # role: extra
 
-# Sort ascending by improvement — largest gain lands at top (y = n)
-order         = sortperm(after_raw .- before_raw)
-departments   = departments_raw[order]
-before_scores = before_raw[order]
-after_scores  = after_raw[order]
+# Data: replace this block with your own table, for example df = CSV.read("scores.csv", DataFrame)
+df = DataFrame(
+    DEPARTMENT => ["Engineering", "Marketing", "Finance", "Operations", "Sales",
+                   "HR", "Legal", "Product", "Customer Success", "R&D"],
+    PRE_SCORE  => [5.8, 6.2, 5.1, 6.5, 7.2, 6.8, 5.5, 6.0, 7.0, 5.3],
+    POST_SCORE => [7.9, 7.8, 7.2, 8.1, 8.5, 8.2, 7.4, 7.8, 8.8, 7.1],
+)
+
+# Plot: reads only df and the constants above
+# Sort ascending by improvement — largest gain lands at top
+rows          = dropmissing(df, [DEPARTMENT, PRE_SCORE, POST_SCORE])
+order         = sortperm(rows[!, POST_SCORE] .- rows[!, PRE_SCORE])
+departments   = rows[!, DEPARTMENT][order]
+before_scores = rows[!, PRE_SCORE][order]
+after_scores  = rows[!, POST_SCORE][order]
 improvements  = after_scores .- before_scores
 
 n     = length(departments)
 y_pos = Float64.(1:n)
+
+x_lo = minimum(before_scores) - 0.9
+x_hi = maximum(after_scores) + 1.2
 
 # Segment endpoints: pairs [before, after] per category for linesegments!
 seg_x = reduce(vcat, [[before_scores[i], after_scores[i]] for i in 1:n])
@@ -60,10 +71,10 @@ ax = Axis(
     title              = title_str,
     titlesize          = 20,
     titlecolor         = INK,
-    xlabel             = "Satisfaction Score (1–10)",
+    xlabel             = SCORE_LABEL,
     xlabelcolor        = INK,
     xlabelsize         = 14,
-    ylabel             = "Department",
+    ylabel             = DEPARTMENT,
     ylabelcolor        = INK,
     ylabelsize         = 14,
     xticklabelcolor    = INK_SOFT,
@@ -79,6 +90,7 @@ ax = Axis(
     leftspinecolor     = INK_SOFT,
     bottomspinecolor   = INK_SOFT,
     yticks             = (y_pos, departments),
+    xticks             = ceil(Int, x_lo):floor(Int, x_hi),
     xgridvisible       = true,
     ygridvisible       = false,
     xgridcolor         = RGBAf(INK.r, INK.g, INK.b, 0.12),
@@ -94,24 +106,22 @@ sc1 = scatter!(ax, before_scores, y_pos;
     color       = IMPRINT_PALETTE[1],
     markersize  = 18,
     strokewidth = 0,
-    label       = "Pre-Program",
+    label       = PRE_SCORE,
 )
 sc2 = scatter!(ax, after_scores, y_pos;
     color       = IMPRINT_PALETTE[2],
     markersize  = 18,
     strokewidth = 0,
-    label       = "Post-Program",
+    label       = POST_SCORE,
 )
 
-# Gain delta labels centred above each segment — standout gains (≥ 2.0 pts) are darker/larger
+# Gain delta labels centred above each segment
 for i in 1:n
-    mid_x       = (before_scores[i] + after_scores[i]) / 2
-    delta       = round(improvements[i]; digits = 1)
-    is_standout = improvements[i] >= 2.0
-    text!(ax, mid_x, y_pos[i] + 0.40;
-        text     = "+$(delta)",
-        color    = is_standout ? INK_SOFT : INK_MUTED,
-        fontsize = is_standout ? 11 : 9,
+    mid_x = (before_scores[i] + after_scores[i]) / 2
+    text!(ax, mid_x, y_pos[i] + 0.22;
+        text     = "+$(round(improvements[i]; digits = 1))",
+        color    = INK_SOFT,
+        fontsize = 13,
         align    = (:center, :bottom),
     )
 end
@@ -125,7 +135,7 @@ axislegend(ax;
     framewidth      = 1,
 )
 
-xlims!(ax, 4.2, 10.0)
-ylims!(ax, 0.5, Float64(n) + 0.8)
+xlims!(ax, x_lo, x_hi)
+ylims!(ax, 0.5, n + 0.8)
 
 save("plot-$(THEME).png", fig; px_per_unit = 2)
