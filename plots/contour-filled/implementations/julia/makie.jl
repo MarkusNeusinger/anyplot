@@ -46,7 +46,13 @@ grid = fill(NaN, length(xs), length(ys))
 grid[CartesianIndex.(indexin(rows[!, LON], xs), indexin(rows[!, LAT], ys))] .= coalesce.(rows[!, PRESSURE], NaN)
 
 z_max = maximum(abs, skipmissing(df[!, PRESSURE]))
-levels = range(-z_max, z_max, length = 14)
+# Round, evenly stepped levels centred on 0 (about 12 bands): a nice step from the data's
+# magnitude, a band edge every step and a labelled tick every second step
+raw_step = z_max / 6
+step_unit = 10.0^floor(log10(raw_step))
+level_step = step_unit * argmin(m -> abs(m - raw_step / step_unit), [1.0, 1.5, 2.0, 3.0, 5.0, 10.0])
+z_lim = max(round(z_max / (2 * level_step)) * 2 * level_step, 2 * level_step)
+levels = -z_lim:level_step:z_lim
 
 fig = Figure(
     size            = (1600, 900),
@@ -98,6 +104,7 @@ contour!(
 Colorbar(
     fig[1, 2], cf;
     label          = PRESSURE,
+    ticks          = -z_lim:(2 * level_step):z_lim,
     labelsize      = 14,
     labelcolor     = INK,
     ticklabelsize  = 12,
