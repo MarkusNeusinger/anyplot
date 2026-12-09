@@ -2,137 +2,122 @@ library: makie
 language: julia
 specification_id: line-confidence
 created: '2026-09-05T07:10:49Z'
-updated: '2026-09-05T07:23:41Z'
+updated: '2026-12-09T03:36:14Z'
 generated_by: claude-sonnet
-workflow_run: 33951414780
+workflow_run: 48220025795
 issue: 2007
-language_version: 1.11.9
-library_version: 0.21.9
+language_version: 1.13.4
+library_version: 0.24.16
 preview_url_light: https://storage.googleapis.com/anyplot-images/plots/line-confidence/julia/makie/plot-light.png
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/line-confidence/julia/makie/plot-dark.png
 preview_html_light: null
 preview_html_dark: null
-quality_score: 86
+quality_score: 82
 review:
   strengths:
-  - 'Reproducibility fixed: the seeded RNG (`Random.seed!(42)`) is now actually consumed
-    via `noise = randn(...) .* 15`, and the previously-unused `using Random` import
-    is now justified.'
-  - 'Legend order fixed: `axislegend` is now called with explicit `[line_plot, band_plot]`
-    handles and `["Predicted DAU", "95% prediction interval"]` labels, so the trend
-    line reads first regardless of plotting order.'
-  - Theme-adaptive chrome remains fully threaded through — background, title, axis
-    labels, tick labels, spines, and legend box all flip correctly between the exact
-    `#FAF8F1` light and `#1A1A17` dark tokens, with no dark-on-dark or light-on-light
-    failures.
-  - Confidence band still uses brand green at alpha 0.25 (within spec's 0.2-0.4 range)
-    with the first series correctly at Imprint position 1 (`#009E73`) in both themes,
-    and data colors are identical across themes.
-  - 'Realistic, neutral synthetic data: a saturating DAU-growth curve with a prediction
-    interval that widens over the forecast horizon, now with added seeded noise for
-    realism.'
+  - 'Theme tokens threaded through every chrome element: backgrounds #FAF8F1/#1A1A17,
+    title, labels, ticks, spines and the elevated legend box all flip correctly, no
+    dark-on-dark text'
+  - 'Band and line share #009E73, the band at alpha 0.25, so the band reads as the
+    line''s own uncertainty and gridlines stay visible through it'
+  - Legend built from explicit plot handles lists 'Predicted DAU' first and names
+    the band as a '95% prediction interval'
+  - Grid limited to subtle horizontal lines, as the style guide asks for line charts
+  - 'Adaptable structure: column constants with role comments, one DataFrame Data
+    block, and plot code that reads df by the constants'
   weaknesses:
-  - 'UNRESOLVED from attempt 1: vertical (X-axis) gridlines are still rendered at
-    every x-tick position (0, 10, 20, 30, 40, 50, 60) in BOTH plot-light.png and plot-dark.png,
-    spanning the full height of the plot area, even though the code now sets `xgridvisible
-    = false` and `xminorgridvisible = false` on the Axis. The code change did not
-    produce the requested Y-axis-only grid (style guide: ''Y-axis grid only for bar/line
-    charts''). Verified by cropping both PNGs around x=20 and across the top margin
-    — the line is a full-height gridline, not a tick mark or spine. The repair attempt
-    should investigate why `xgridvisible = false` is not suppressing the vertical
-    grid (check for a theme-level default being applied after Axis construction, a
-    stale/incorrect CairoMakie call, or explicitly force it post-construction with
-    `ax.xgridvisible = false`) rather than re-applying the same kwarg that already
-    appears in the source but is not taking visual effect.'
-  - Design excellence is still generic beyond the theme handling — no additional visual
-    hierarchy, callout, or emphasis (e.g., annotating the current/final predicted
-    value, or highlighting a milestone) to elevate DE-01/DE-03 beyond a competent
-    baseline.
+  - 'Suggestion: a direct label at the line''s end (for example the final predicted
+    value) could give the chart a focal point without a legend look-up.'
   image_description: |-
     Light render (plot-light.png):
-      Background: warm off-white matching #FAF8F1 (not pure white).
-      Chrome: Title "line-confidence · julia · makie · anyplot.ai" is bold dark ink, clearly visible top-center. Axis labels ("Days Since Launch", "Daily Active Users") and tick labels render in dark/soft-dark ink — all legible. Top/right spines removed; left/bottom spines in soft ink. Legend sits top-left in an off-white elevated box, listing "95% prediction interval" (green swatch) then "Predicted DAU" (green line) — correct reading order this attempt. NOTE: horizontal (Y) gridlines are subtle and correctly present, but vertical (X) gridlines are ALSO still visible at every x-tick (0/10/20/30/40/50/60), which contradicts the `xgridvisible = false` setting in the source and the style guide's Y-axis-only rule for line charts (confirmed via pixel crop).
-      Data: brand-green (#009E73) solid trend line with a semi-transparent brand-green band (~alpha 0.25) showing the widening prediction interval over time.
-      Legibility verdict: PASS (all text readable; grid issue is a design-quality deduction, not a legibility failure)
+      Background: warm off-white #FAF8F1, not pure white.
+      Chrome: bold dark title 'line-confidence · julia · makie · anyplot.ai' top center; axis titles 'Days Since Launch' and 'Daily Active Users' in dark ink; tick labels in soft dark ink; top/right spines removed; subtle horizontal gridlines only. Legend top-left in an elevated off-white box: 'Predicted DAU' (green line) then '95% prediction interval' (light green swatch). All readable.
+      Data: #009E73 line, 3 px, with mild short-term noise along a saturating growth curve from about 5,240 to 9,030 over days 1-60; a light green alpha-0.25 band widening from about ±65 to ±390 encloses it.
+      Legibility verdict: PASS
 
     Dark render (plot-dark.png):
-      Background: warm near-black matching #1A1A17 (not pure black).
-      Chrome: Title, axis labels, and tick labels render in light ink, clearly legible against the dark background — no dark-on-dark failures. Legend uses the dark elevated surface (#242420) with light text. Same unresolved vertical gridline issue as the light render, confirmed via pixel crop of the top margin.
-      Data: colors (line + band) are identical to the light render — confirming only chrome flipped.
-      Legibility verdict: PASS (all text readable; grid issue is a design-quality deduction, not a legibility failure)
+      Background: warm near-black #1A1A17, not pure black.
+      Chrome: title, axis titles and tick labels in light ink, clearly readable; no dark-on-dark text. Legend box on the dark elevated surface with light text. Grid subtle horizontal lines only.
+      Data: line and band identical #009E73 to the light render (the band reads darker only because it is translucent over the dark page).
+      Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
-      score: 29
+      score: 30
       max: 30
       items:
       - id: VQ-01
         name: Text Legibility
-        score: 7
+        score: 8
         max: 8
         passed: true
-        comment: All text readable in both themes at full size
+        comment: Explicit sizes (title 20, labels 14, ticks 12 at px_per_unit 2);
+          all text readable in both themes
       - id: VQ-02
         name: No Overlap
         score: 6
         max: 6
         passed: true
-        comment: No collisions between legend, text, or data
+        comment: No text collisions; legend in the top-left empty corner clear of
+          the band
       - id: VQ-03
         name: Element Visibility
         score: 6
         max: 6
         passed: true
-        comment: Line and band clearly visible and distinguishable from background
-          in both themes
+        comment: 3 px line and 0.25-alpha band clearly visible in both themes; legend
+          glyphs match the marks
       - id: VQ-04
         name: Color Accessibility
         score: 2
         max: 2
         passed: true
-        comment: Single-hue green scheme, no red-green reliance, adequate contrast
+        comment: Single-hue green line and band, no red-green signal, good contrast
       - id: VQ-05
         name: Layout & Canvas
         score: 4
         max: 4
         passed: true
-        comment: Canvas gate passed (3200x1800); good proportions, nothing clipped
+        comment: Canvas gate passed (3200x1800); the axis fills the canvas, nothing
+          clipped
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
         max: 2
         passed: true
-        comment: Descriptive axis labels and correctly formatted title
+        comment: '''Days Since Launch'' and ''Daily Active Users'' are descriptive;
+          count axis needs no unit'
       - id: VQ-07
         name: Palette Compliance
         score: 2
         max: 2
         passed: true
-        comment: 'First series #009E73, correct backgrounds in both themes, data colors
-          identical across themes'
+        comment: 'Line #009E73, band the same hue at alpha 0.25; backgrounds #FAF8F1
+          / #1A1A17; chrome theme-correct'
     design_excellence:
-      score: 11
+      score: 8
       max: 20
       items:
       - id: DE-01
         name: Aesthetic Sophistication
-        score: 5
+        score: 4
         max: 8
         passed: false
-        comment: Clean and consistent, but not highly distinctive
+        comment: Style-guide baseline (theme tokens, Imprint, explicit sizes); nothing
+          beyond it
       - id: DE-02
         name: Visual Refinement
-        score: 3
+        score: 2
         max: 6
         passed: false
-        comment: Vertical gridlines still rendered despite xgridvisible=false in source
-          — fix from attempt 1 did not take visual effect
+        comment: 'Top/right spines removed, subtle Y-only grid: the baseline, nothing
+          beyond'
       - id: DE-03
         name: Data Storytelling
-        score: 3
+        score: 2
         max: 6
         passed: false
-        comment: Line+band clearly shows trend and uncertainty, but no additional
-          emphasis or callout
+        comment: Data displayed with line over band; no hierarchy chosen beyond the
+          Notes
     spec_compliance:
       score: 15
       max: 15
@@ -142,26 +127,30 @@ review:
         score: 5
         max: 5
         passed: true
-        comment: Correct line + confidence band chart
+        comment: Correct line + confidence band chart, no unasked additions
       - id: SC-02
         name: Required Features
         score: 4
         max: 4
         passed: true
-        comment: Solid trend line, semi-transparent band, legend for both
+        comment: Solid prominent line on top of the band (C1), band from lower to
+          upper enclosing the line (C2), semi-transparent band with gridlines visible
+          through it (C3), legend names both and says '95% prediction interval' (C4),
+          band in a lighter tone of the line color (C5); grid present
       - id: SC-03
         name: Data Mapping
         score: 3
         max: 3
         passed: true
-        comment: X/Y mapping correct, all data shown
+        comment: x = day, y = predicted with band = lower/upper; all 60 points shown;
+          automatic axes fitted to the data
       - id: SC-04
         name: Title & Legend
         score: 3
         max: 3
         passed: true
-        comment: Title format correct; legend labels match data and are in correct
-          reading order
+        comment: Title 'line-confidence · julia · makie · anyplot.ai' correct; legend
+          entries readable and match the marks
     data_quality:
       score: 15
       max: 15
@@ -171,19 +160,20 @@ review:
         score: 6
         max: 6
         passed: true
-        comment: Shows central line, widening band, full forecast horizon
+        comment: Central line, widening band and short-term noise all shown
       - id: DQ-02
         name: Realistic Context
         score: 5
         max: 5
         passed: true
-        comment: Plausible, neutral DAU-forecast scenario
+        comment: Plausible, neutral DAU forecast after a product launch
       - id: DQ-03
         name: Appropriate Scale
         score: 4
         max: 4
         passed: true
-        comment: Sensible DAU magnitude and interval widths
+        comment: Sensible DAU magnitudes (5k to 9k) and interval widths that grow
+          from about ±65 to ±390; the spec has no Check values
     code_quality:
       score: 10
       max: 10
@@ -193,19 +183,20 @@ review:
         score: 3
         max: 3
         passed: true
-        comment: No unnecessary functions/classes
+        comment: 'Reads top to bottom: column constants, Data block, Plot, Save; no
+          functions'
       - id: CQ-02
         name: Reproducibility
         score: 2
         max: 2
         passed: true
-        comment: Seed now genuinely consumed via randn noise
+        comment: Random.seed!(42)
       - id: CQ-03
         name: Clean Imports
         score: 2
         max: 2
         passed: true
-        comment: using Random now justified by actual randn() call
+        comment: CairoMakie, Colors, DataFrames and Random all used
       - id: CQ-04
         name: Code Elegance
         score: 2
@@ -217,31 +208,38 @@ review:
         score: 1
         max: 1
         passed: true
-        comment: Saves plot-{THEME}.png via current CairoMakie API
+        comment: Saves plot-$(THEME).png; uses size, the current Figure keyword
     library_mastery:
-      score: 6
+      score: 4
       max: 10
       items:
       - id: LM-01
         name: Idiomatic Usage
-        score: 4
-        max: 5
-        passed: true
-        comment: Idiomatic band!/lines!/axislegend usage with theme tokens
-      - id: LM-02
-        name: Distinctive Features
-        score: 2
+        score: 3
         max: 5
         passed: false
-        comment: Only uses band! recipe; no other Makie-distinctive techniques
+        comment: Idiomatic band!/lines!/axislegend with plot handles; nothing beyond
+          the defaults
+      - id: LM-02
+        name: Distinctive Features
+        score: 1
+        max: 5
+        passed: false
+        comment: band! is the expected recipe; nothing distinctive beyond what the
+          spec requires
   verdict: APPROVED
+  model: claude-opus-5-5
+  criteria_version: qc-933b623afc.aqr-60cf7fd770.sg-461c4c05fa.lib-f40e3d5f80
+  rendered_at: '2026-12-09T03:33:12Z'
 impl_tags:
   dependencies: []
   techniques:
-  - custom-legend
   - layer-composition
+  - custom-legend
   patterns:
   - data-generation
+  - explicit-figure
   dataprep: []
   styling:
   - alpha-blending
+  - grid-styling

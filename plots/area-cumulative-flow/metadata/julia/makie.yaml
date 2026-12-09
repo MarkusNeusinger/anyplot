@@ -2,56 +2,45 @@ library: makie
 language: julia
 specification_id: area-cumulative-flow
 created: '2026-08-19T21:59:01Z'
-updated: '2026-08-19T22:23:07Z'
+updated: '2026-12-09T03:38:08Z'
 generated_by: claude-sonnet
-workflow_run: 32305314011
+workflow_run: 48220894049
 issue: 5239
-language_version: 1.11.9
-library_version: 0.21.9
+language_version: 1.13.4
+library_version: 0.24.16
 preview_url_light: https://storage.googleapis.com/anyplot-images/plots/area-cumulative-flow/julia/makie/plot-light.png
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/area-cumulative-flow/julia/makie/plot-dark.png
 preview_html_light: null
 preview_html_dark: null
-quality_score: 95
+quality_score: 85
 review:
   strengths:
-  - 'Full Imprint palette + theme compliance in both renders: first series #009E73,
-    canonical order for the remaining four stages, identical data colors across light/dark,
-    theme-correct chrome (backgrounds, text, grid, legend box) in both'
-  - 'Repair round directly resolved every Attempt 1 weakness: titlesize raised 20→24
-    for stronger hierarchy, a 5-day centered moving average (smooth_curve) removed
-    the daily-noise jaggedness from band edges, and a vspan!+text! callout now gives
-    the bottleneck window an explicit, immediately visible label'
-  - 'Correct CFD semantics: stages stacked earliest-on-top/latest-on-bottom per spec,
-    cumulative counts monotonically non-decreasing, and the time-varying Analysis→Development
-    dwell realistically shows WIP piling up upstream during a capacity crunch — exactly
-    how a downstream bottleneck manifests on a single-column-per-stage CFD'
-  - 'Clean, idiomatic Makie code: band! for stacked areas, page-background separator
-    strokes between bands for crisp boundaries, an axis-derived Legend, and colsize!/grid
-    layout — all explicit and theme-token-driven'
-  - All font sizes explicitly set, fully legible at full resolution in both themes,
-    no overlap, no clipping, legend sits close to the plot
+  - 'Correct CFD semantics: five stages stacked Backlog on top to Done at the bottom
+    from a zero baseline, monotone non-crossing boundaries, bands that tile without
+    gaps'
+  - 'Full Imprint and theme compliance: #009E73 first, canonical order, identical
+    band colors in both renders, theme-token chrome'
+  - 'Idiomatic Makie: band! with explicit lower/upper curves, an axis-derived Legend
+    in its own grid cell and colsize! layout; current Figure(size=...) API'
+  - Page-colored separator strokes keep the band boundaries crisp in both themes
+  - Data block ends in one tidy DataFrame with column constants, and the plot reads
+    only df, so the file adapts to a user's table
   weaknesses:
-  - smooth_curve is a defined function, which strictly violates the KISS Imports→Data→Plot→Save
-    (no functions/classes) structure — could be inlined as a broadcasted comprehension
-    instead
-  - DE-01 aesthetic sophistication is strong but not yet top-tier publication-ready
-    — a deeper typographic or fill-treatment pass would push it further
-  - 'LM-02: vspan!+text! annotation is a nice touch but not deeply Makie-unique (axvspan/text
-    equivalents exist in most static libraries); band! plus the grid-based Figure/colsize!
-    layout is the more genuinely distinctive part of this implementation'
+  - 'Suggestion: the shaded ''Development bottleneck window'' is an annotation layer
+    the spec does not ask for; the widening Analysis band already carries that signal
+    on its own.'
   image_description: |-
     Light render (plot-light.png):
-      Background: Warm off-white, matches #FAF8F1 — not pure white.
-      Chrome: Bold dark title "area-cumulative-flow · julia · makie · anyplot.ai" centered at top (titlesize=24, clearly more prominent than Attempt 1's 20pt). "Date" x-axis label and "Cumulative Items" y-axis label both legible in dark ink; tick labels legible in softer dark gray. Subtle horizontal-only gridlines at 100/200/300, top/right spines removed, L-shaped frame. A light grey vspan shades the "Development bottleneck window" behind the bands with a centered caption in soft ink — fully legible, no overlap with data or legend.
-      Data: Five smoothly-edged stacked bands top-to-bottom — green Backlog (#009E73), lavender Analysis (#C475FD), blue Development (#4467A3), ochre Testing (#BD8233), matte red Done (#AE3030, widest, reaching the zero baseline) — separated by thin off-white boundary strokes. The Analysis band visibly widens through the shaded crunch window as items queue up waiting for Development capacity, then narrows again toward the end — a realistic depiction of a downstream Development bottleneck on a single-column-per-stage CFD. Legend titled "Stage" sits immediately right of the plot, frameless, all five labels matching the band order.
-      Legibility verdict: PASS — all text readable, no light-on-light issues, no clipping at any canvas edge.
+      Background: warm off-white #FAF8F1, not pure white.
+      Chrome: bold dark title 'area-cumulative-flow · julia · makie · anyplot.ai' centered on top; 'Date' and 'Cumulative Items' axis titles in dark ink; soft-gray tick labels (Mar 03 ... May 17, 0/100/200/300); subtle horizontal grid; left and bottom spines only; frameless legend 'Stage' right of the axis. A light-gray shaded window (about Apr 10 to May 04) with the caption 'Development bottleneck window' sits behind the bands. All readable.
+      Data: five stacked bands, top to bottom Backlog #009E73, Analysis #C475FD, Development #4467A3, Testing #BD8233, Done #AE3030 from zero; thin off-white strokes between bands. The Analysis band swells from early April to early May, then narrows as Development catches up.
+      Legibility verdict: PASS
 
     Dark render (plot-dark.png):
-      Background: Warm near-black, matches #1A1A17 — not pure black.
-      Chrome: Same title, axis labels, and tick labels now render in light/off-white ink (INK / INK_SOFT tokens), clearly legible. Legend uses the dark elevated-background token (#242420) with light label text. The bottleneck-window vspan renders as a barely-lighter charcoal overlay (INK-tinted, alpha 0.06) with the caption still readable in soft light-grey.
-      Data: Band colors and stacking order are pixel-identical to the light render — only chrome (background, text, grid, legend box, vspan tint) flips, confirming data colors stay fixed across themes. Same Analysis-band widening/narrowing pattern visible in the same date range.
-      Legibility verdict: PASS — all text readable, no dark-on-dark failures, no clipping at any canvas edge.
+      Background: warm near-black #1A1A17, not pure black.
+      Chrome: title, axis titles, tick labels and legend text in light ink; grid subtle; shaded window a barely-lighter charcoal with a readable soft-gray caption. No dark-on-dark text.
+      Data: band colors identical to the light render; separator strokes now near-black (page color). Same widening/narrowing pattern.
+      Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
       score: 30
@@ -62,75 +51,77 @@ review:
         score: 8
         max: 8
         passed: true
-        comment: All sizes explicit (titlesize=24, labelsize=14, ticklabelsize=12);
-          readable in both themes; title now well-proportioned after the Attempt 1
-          size bump
+        comment: Title 24, axis labels 14, ticks 12, legend at the 14 base, all set
+          explicitly; readable in both themes
       - id: VQ-02
         name: No Overlap
         score: 6
         max: 6
         passed: true
-        comment: Legend, annotation caption, and axis text all fully clear of each
-          other and the data
+        comment: No text collides with text or data; the window caption sits in empty
+          space above the stack
       - id: VQ-03
         name: Element Visibility
         score: 6
         max: 6
         passed: true
-        comment: Five smoothed bands clearly distinguishable, aided by separator strokes
+        comment: Five bands clearly visible, thin page-colored strokes separate them;
+          legend swatches match the band fills in both themes
       - id: VQ-04
         name: Color Accessibility
         score: 2
         max: 2
         passed: true
-        comment: CVD-safe Imprint palette + white boundary strokes avoid hue-only
-          distinction
+        comment: Imprint hues plus separator strokes; no red-green as sole signal
+          (green and red bands are never adjacent)
       - id: VQ-05
         name: Layout & Canvas
         score: 4
         max: 4
         passed: true
-        comment: Plot fills the large majority of the 3200x1800 canvas, balanced margins,
-          legend close to plot
+        comment: Plot fills the 3200x1800 canvas with balanced margins; legend sits
+          right next to the axis; nothing cut off
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
         max: 2
         passed: true
-        comment: '"Date" / "Cumulative Items" both descriptive'
+        comment: '''Date'' and ''Cumulative Items'' are descriptive; counts are unitless
+          items'
       - id: VQ-07
         name: Palette Compliance
         score: 2
         max: 2
         passed: true
-        comment: 'First series #009E73, canonical order, theme-correct chrome in both
-          renders, data colors identical across themes'
+        comment: 'Backlog #009E73 first, then Imprint positions 2-5 in canonical order;
+          backgrounds #FAF8F1 / #1A1A17; data colors identical across themes'
     design_excellence:
-      score: 17
+      score: 10
       max: 20
       items:
       - id: DE-01
         name: Aesthetic Sophistication
-        score: 6
+        score: 4
         max: 8
         passed: true
-        comment: Thoughtful palette application, refined title hierarchy, deliberate
-          annotation layer — clearly above library defaults, though short of top-tier
-          publication polish
+        comment: 'Style-guide baseline: clean typography and Imprint palette, nothing
+          beyond it'
       - id: DE-02
         name: Visual Refinement
-        score: 5
+        score: 3
         max: 6
         passed: true
-        comment: Moving-average smoothing removed the Attempt 1 jaggedness; spines
-          removed, grid subtle, legend frameless
+        comment: Page-colored 1.5 px separator strokes between the bands, a frameless
+          legend placed tight against the axis, and only horizontal grid lines chosen
+          for a stacked area
       - id: DE-03
         name: Data Storytelling
-        score: 6
+        score: 3
         max: 6
         passed: true
-        comment: The vspan!+text! callout on the bottleneck window makes the core
-          CFD insight immediately visible, resolving the Attempt 1 "too subtle" feedback
+        comment: The data scenario itself is built around a mid-range Development
+          crunch whose upstream queue swells and then drains, giving the chart a clear
+          focal shape
     spec_compliance:
       score: 15
       max: 15
@@ -146,21 +137,23 @@ review:
         score: 4
         max: 4
         passed: true
-        comment: Correct stacking order, monotonic counts, distinguishable stage colors,
-          legend, reasonable date-tick intervals
+        comment: Earliest stage on top, Done at the bottom from zero (C1); monotone,
+          non-crossing boundaries (C2); bands tile without gaps (C3); one color per
+          stage, named in the legend (C4); date ticks every 15 days
       - id: SC-03
         name: Data Mapping
         score: 3
         max: 3
         passed: true
-        comment: X=date, Y=cumulative items, all data visible within axis bounds
+        comment: X=date, Y=cumulative count from zero; 5-day moving average is linear
+          and does not overshoot; ticks readable
       - id: SC-04
         name: Title & Legend
         score: 3
         max: 3
         passed: true
-        comment: Title format exactly matches spec-id · julia · makie · anyplot.ai;
-          legend labels match stage names
+        comment: Title matches '{spec-id} · julia · makie · anyplot.ai'; legend 'Stage'
+          lists all five stages in stack order
     data_quality:
       score: 15
       max: 15
@@ -170,31 +163,31 @@ review:
         score: 6
         max: 6
         passed: true
-        comment: Both widening and narrowing WIP shown via the time-varying Analysis-to-Development
-          dwell
+        comment: Shows widening (Analysis queue mid-range), narrowing (drain at the
+          end), a near-flat start and thin bands
       - id: DQ-02
         name: Realistic Context
         score: 5
         max: 5
         passed: true
-        comment: Neutral, realistic Kanban software-delivery scenario
+        comment: Neutral, plausible 90-day Kanban software-delivery board
       - id: DQ-03
         name: Appropriate Scale
         score: 4
         max: 4
         passed: true
-        comment: Plausible arrival rates, dwell times, and total volume over 90 days
+        comment: '2-6 arrivals per day, ~350 items over 90 days, dwell of 3-21 days:
+          sensible for a team board. No Check values in the Notes'
     code_quality:
-      score: 9
+      score: 10
       max: 10
       items:
       - id: CQ-01
         name: KISS Structure
-        score: 2
+        score: 3
         max: 3
         passed: true
-        comment: smooth_curve is a defined function, which strictly violates the no-functions
-          KISS convention, even though it is small and well-commented
+        comment: Top to bottom; one one-line smooth_curve helper above its first use
       - id: CQ-02
         name: Reproducibility
         score: 2
@@ -206,44 +199,47 @@ review:
         score: 2
         max: 2
         passed: true
-        comment: CairoMakie, Colors, Random, Dates — all used
+        comment: CairoMakie, Colors, Random, Dates, DataFrames, Statistics (mean)
+          all used
       - id: CQ-04
         name: Code Elegance
         score: 2
         max: 2
         passed: true
-        comment: Appropriate complexity, no fake functionality
+        comment: Appropriate complexity, no fake UI
       - id: CQ-05
         name: Output & API
         score: 1
         max: 1
         passed: true
-        comment: Saves plot-$(THEME).png via current save() API
+        comment: save("plot-$(THEME).png", fig; px_per_unit = 2) with Figure(size=...),
+          current API
     library_mastery:
-      score: 9
+      score: 5
       max: 10
       items:
       - id: LM-01
         name: Idiomatic Usage
-        score: 5
-        max: 5
-        passed: true
-        comment: band!, vspan!, text!, axis-derived Legend, grid-based Figure layout
-          with colsize! — comprehensive idiomatic usage
-      - id: LM-02
-        name: Distinctive Features
         score: 4
         max: 5
         passed: true
-        comment: band! stacking plus Makie's declarative grid layout is genuinely
-          distinctive; the vspan!/text! callout technique itself has close equivalents
-          in other static libraries
+        comment: band! with explicit lower/upper curves, axis-derived Legend(fig[1,2],
+          ax, ...), colsize! with Relative on the GridLayout
+      - id: LM-02
+        name: Distinctive Features
+        score: 1
+        max: 5
+        passed: false
+        comment: Nothing beyond what the library prompt mandates; the vspan!/text!
+          layer is not credited
   verdict: APPROVED
+  model: claude-opus-5-5
+  criteria_version: qc-933b623afc.aqr-60cf7fd770.sg-461c4c05fa.lib-f40e3d5f80
+  rendered_at: '2026-12-09T03:34:59Z'
 impl_tags:
   dependencies: []
   techniques:
   - annotations
-  - manual-ticks
   - layer-composition
   patterns:
   - data-generation
@@ -251,7 +247,6 @@ impl_tags:
   dataprep:
   - cumulative-sum
   - rolling-window
-  - time-series
   styling:
-  - alpha-blending
-  - grid-styling
+  - publication-ready
+  - edge-highlighting
