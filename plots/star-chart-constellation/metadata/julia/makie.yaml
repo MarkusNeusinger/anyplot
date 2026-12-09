@@ -2,140 +2,138 @@ library: makie
 language: julia
 specification_id: star-chart-constellation
 created: '2026-06-17T00:16:15Z'
-updated: '2026-06-17T00:33:05Z'
-generated_by: claude-opus
-workflow_run: 27656518304
+updated: '2026-12-09T00:59:31Z'
+generated_by: claude-sonnet
+workflow_run: 48197995123
 issue: 4560
-language_version: 1.11.9
-library_version: 0.22.10
+language_version: 1.13.4
+library_version: 0.24.16
 preview_url_light: https://storage.googleapis.com/anyplot-images/plots/star-chart-constellation/julia/makie/plot-light.png
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/star-chart-constellation/julia/makie/plot-dark.png
 preview_html_light: null
 preview_html_dark: null
-quality_score: 89
+quality_score: 82
 review:
   strengths:
-  - Sophisticated, hand-rolled stereographic projection centred on the winter sky
-    — bright stars use real catalog coordinates (Sirius at mag -1.46, Betelgeuse,
-    Rigel, etc.), giving a genuinely accurate and recognisable sky map.
-  - 'Magnitude-to-size mapping is correct and inverted (brighter = larger via magsize),
-    and the faint background star field uses alpha keyed to magnitude, creating a
-    clean visual hierarchy: green constellation stars pop against the muted field.'
-  - 'Both themes render correctly — warm off-white #FAF8F1 (light) and warm near-black
-    #1A1A17 (dark); the dark render in particular reads as a convincing night sky.
-    Data colours (brand green #009E73) are identical across themes, only chrome flips.'
-  - 'Idiomatic CairoMakie: NaN-gap polylines for the coordinate grid and constellation
-    edges, DataAspect() for an undistorted circular sky boundary, hidedecorations!/hidespines!
-    for minimal chrome, per-point markersize arrays. Square 2400x2400 canvas hits
-    the canonical target exactly.'
-  - 'Thoughtful details: constellation labels are offset away from the brightest star
-    of each group, RA/Dec ticks carry units (h, °), and a magnitude legend (mag 0/2/4)
-    is parked in the empty corner outside the sky circle.'
+  - Accurate stereographic projection with real catalog positions and magnitudes (Sirius
+    -1.46, Betelgeuse, Rigel); RA grows to the left with north at the top, so the
+    winter sky reads unmirrored
+  - Magnitude inverted to marker size, with field stars additionally faded by magnitude,
+    so the 20 constellation figures stand out from ~200 background stars
+  - 'Idiomatic Makie: every stick figure and the full RA/Dec grid each drawn as one
+    NaN-separated lines! call, DataAspect keeps the sky disc circular'
+  - 'Both themes correct: #FAF8F1 / #1A1A17 surfaces, ink tokens on all text, accent
+    identical across renders'
   weaknesses:
-  - Only 14 named constellations are drawn, below the spec's stated range of 20-30
-    constellations. The chart is clean and readable, but adding ~6-10 more bright
-    constellations (e.g. Cas, And, Cep, Cet) would better satisfy the spec coverage
-    target.
-  - RA/Dec tick labels are rendered at fontsize 15 on the 2400px square canvas, which
-    reads small relative to the constellation labels (fontsize 22) — legible at full
-    size but borderline when scaled to ~400px mobile width. Consider bumping tick
-    labels to ~18.
-  - The 'Ori' constellation label sits very close to / lightly crowds one of its bright
-    green stars near the chart centre — not a true overlap, but the label-offset heuristic
-    could push it a touch further for breathing room.
-  - Optional ecliptic line and Milky Way band from the spec notes are omitted (both
-    explicitly optional, so not a hard miss, but they would enrich the celestial-map
-    storytelling).
+  - 'SC-02 (dark): the constellation stars are drawn in #009E73 green on the dark
+    sky, where the spec asks for white or pale-yellow stars → draw the named stars
+    in the pale INK token (or a pale yellow) in the dark theme and keep the accent
+    on the stick lines. Likely cause: scatter! for the named stars uses color = IMPRINT_PALETTE[1]
+    in both themes.'
+  - 'SC-02 (both): constellation names are pushed 13 % of the sky radius off their
+    centroid and then stepped down, so ''Hya'' sits beside the CMi stars and ''Cam''
+    floats well above its figure → place each name at (or within a few percent of)
+    its group''s centroid. Likely cause: off = 0.13 * RBND and the step-down loop
+    in the label block.'
+  - 'VQ-02 (both): the names ''Gem'', ''Lyn'' and ''CMa'' sit on their own stick lines
+    or stars, and the RA tick ''5h'' sits on the Cam stick line with ''7h'' crowding
+    a Lyn star → no text on lines or stars (about 6 px clearance). Likely cause: label
+    offsets chosen without checking line segments; the RA tick parallel ra_par runs
+    through the Lyn/Cam figures.'
+  - 'Suggestion: the optional ecliptic as a faint dashed curve would add orientation
+    across Tau, Gem and Cnc.'
   image_description: |-
     Light render (plot-light.png):
-      Background: warm off-white (#FAF8F1), correct light surface — not pure white, not dark.
-      Chrome: title "star-chart-constellation · julia · makie · anyplot.ai" in dark ink at top, fully visible and readable. Constellation name labels (Ori, Tau, Gem, CMa, CMi, Aur, Per, Eri, Lep, Col, Mon, Cnc, Lyn, Hya) in bold dark text, all readable. RA ticks (4h,5h,6h,8h) and Dec ticks (-30°,0°,+30°) in soft gray, small but legible. Magnitude legend top-left ("Star magnitude", mag 0/2/4) readable. Circular sky boundary and subtle coordinate grid visible.
-      Data: constellation bright stars and stick-figure lines in brand green #009E73 (first series); faint background star field in muted gray dots sized/alpha'd by magnitude. First series is #009E73. PASS.
-      Legibility verdict: PASS (RA/Dec ticks are on the small side but readable).
+      Background: warm off-white #FAF8F1 page with a grey circular sky boundary; no dark disc (printed-atlas style).
+      Chrome: title 'star-chart-constellation · julia · makie · anyplot.ai' in dark ink at top; bold dark constellation names (Ori, Tau, Gem, CMa, CMi, Aur, Per, Eri, Lep, Col, Mon, Cnc, Lyn, Hya, Pup, Cet, Ari, Pyx, Cae, Cam); soft-ink RA ticks 3h-8h along an upper parallel and Dec ticks +30°, 0°, -30° along the central meridian; magnitude legend (mag 0/2/4) top-left. All readable.
+      Data: constellation stars and translucent stick lines in #009E73; ~200 grey field stars sized and faded by magnitude; faint RA/Dec grid running to the boundary. Text collisions: Gem, Lyn, CMa names on their own lines/stars, '5h' on the Cam line.
+      Legibility verdict: PASS
 
     Dark render (plot-dark.png):
-      Background: warm near-black (#1A1A17), correct dark surface — not pure black, reads as a night sky.
-      Chrome: title and constellation labels in light ink (#F0EFE8), all clearly readable against the dark background — no dark-on-dark failures. Tick labels and legend text in soft light gray, readable. Grid and boundary subtle but visible.
-      Data: constellation stars and lines identical brand green #009E73 as the light render; background field stars now light/gray dots. Only chrome flipped between themes — data colours identical. PASS.
-      Legibility verdict: PASS (no dark-on-dark; brand green visible on the dark surface).
+      Background: warm near-black #1A1A17.
+      Chrome: title, names, ticks and legend in light ink tokens, all readable; no dark-on-dark.
+      Data: same #009E73 constellation stars and lines as the light render (lines read darker green at alpha 0.55); field stars pale grey. Constellation stars stay green rather than white/pale yellow.
+      Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
-      score: 27
+      score: 28
       max: 30
       items:
       - id: VQ-01
         name: Text Legibility
-        score: 6
+        score: 8
         max: 8
         passed: true
-        comment: Title/labels readable in both themes; RA/Dec ticks at fontsize 15
-          read small on the 2400px canvas and borderline at mobile scale.
+        comment: Title 25, constellation names 22 bold, tick and legend text 18 —
+          all above the 12 pt reference and readable in both themes
       - id: VQ-02
         name: No Overlap
-        score: 5
+        score: 4
         max: 6
         passed: true
-        comment: Clean overall; 'Ori' label lightly crowds a central bright star but
-          no true collision.
+        comment: Gem, Lyn and CMa names sit on their own stick lines/stars; the 5h
+          tick label sits on the Cam stick line (defect line)
       - id: VQ-03
         name: Element Visibility
         score: 6
         max: 6
         passed: true
-        comment: Magnitude-keyed marker sizes and alpha'd background field give clear
-          hierarchy.
+        comment: Magnitude-scaled stars, bright ones prominent, faint ones tiny but
+          visible; legend glyphs visible in both themes
       - id: VQ-04
         name: Color Accessibility
         score: 2
         max: 2
         passed: true
-        comment: Brand green reads well and CVD-safe on both surfaces.
+        comment: Green on off-white and near-black, grey field stars; no red-green
+          signal
       - id: VQ-05
         name: Layout & Canvas
         score: 4
         max: 4
         passed: true
-        comment: Canonical 2400x2400 square; circle centred, legend in corner, nothing
-          clipped.
+        comment: Square 2400x2400, sky disc fills the canvas, legend parked in the
+          empty corner, nothing clipped
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
         max: 2
         passed: true
-        comment: RA/Dec ticks carry units (h, °); descriptive title.
+        comment: No axes; RA/Dec ticks carry units (h, °), legend titled 'Star magnitude'
       - id: VQ-07
         name: Palette Compliance
         score: 2
         max: 2
         passed: true
-        comment: 'First series #009E73; backgrounds #FAF8F1/#1A1A17; both themes correct.'
+        comment: 'First series #009E73, backgrounds #FAF8F1 / #1A1A17, chrome flips
+          correctly'
     design_excellence:
-      score: 16
+      score: 11
       max: 20
       items:
       - id: DE-01
         name: Aesthetic Sophistication
-        score: 7
+        score: 5
         max: 8
         passed: true
-        comment: Hand-rolled stereographic projection, custom grid, magnitude sizing,
-          label-offset logic — well beyond defaults.
+        comment: 'Clear typographic hierarchy: bold ink constellation names over soft-ink
+          coordinate ticks, a heavier sky-boundary ring framing a hairline grid'
       - id: DE-02
         name: Visual Refinement
-        score: 5
+        score: 3
         max: 6
         passed: true
-        comment: Decorations/spines hidden, subtle grid, circular boundary, generous
-          whitespace.
+        comment: Grid now runs to the sky boundary on every meridian and parallel;
+          magnitude legend placed in the free corner outside the disc
       - id: DE-03
         name: Data Storytelling
-        score: 4
+        score: 3
         max: 6
         passed: true
-        comment: Clear focal points (green constellations vs faint field); could add
-          ecliptic/Milky Way for richer narrative.
+        comment: 'Chose a focal split: constellation stars and figures in accent,
+          the field stars receding in alpha keyed to magnitude'
     spec_compliance:
-      score: 14
+      score: 13
       max: 15
       items:
       - id: SC-01
@@ -143,116 +141,125 @@ review:
         score: 5
         max: 5
         passed: true
-        comment: Star chart with stereographic projection and constellation stick
-          figures — correct.
+        comment: Stereographic star chart with circular boundary and stick figures
       - id: SC-02
         name: Required Features
-        score: 3
+        score: 2
         max: 4
         passed: true
-        comment: Projection, stick figures, magnitude sizing, grid, labels, RA/Dec
-          ticks, legend, background field all present; 14 constellations is below
-          the spec's 20-30 range.
+        comment: 'Missed: white/pale-yellow stars in the dark theme (constellation
+          stars are green); names pushed off their centroid (defect lines). Met: projection,
+          size by magnitude, thin semi-transparent lines, labeled RA/Dec grid'
       - id: SC-03
         name: Data Mapping
         score: 3
         max: 3
         passed: true
-        comment: RA/Dec -> projected x/y correct; magnitude -> inverted marker size.
+        comment: RA/Dec projected correctly, RA grows to the left with north up, stars
+          at their values; magnitude inverted to size
       - id: SC-04
         name: Title & Legend
         score: 3
         max: 3
         passed: true
-        comment: Title format exact; magnitude legend present and labeled.
+        comment: Title format exact; magnitude legend matches the marks
     data_quality:
-      score: 14
+      score: 15
       max: 15
       items:
       - id: DQ-01
         name: Feature Coverage
-        score: 5
+        score: 6
         max: 6
         passed: true
-        comment: All plot-type features shown; constellation count slightly low.
+        comment: 20 constellations, ~290 stars, mag -1.46 to 6.5, grid, labels, field
+          stars — all aspects shown
       - id: DQ-02
         name: Realistic Context
         score: 5
         max: 5
         passed: true
-        comment: Real catalog coordinates and magnitudes (Sirius -1.46, Betelgeuse,
-          Rigel); neutral and plausible.
+        comment: Real catalog positions and magnitudes for the winter-sky constellations;
+          neutral
       - id: DQ-03
         name: Appropriate Scale
         score: 4
         max: 4
         passed: true
-        comment: Magnitudes -1.46..6.5, RA/Dec ranges sensible.
+        comment: Checked Sirius (6.75h, -16.7°, -1.46), Betelgeuse (5.92h, +7.4°,
+          0.42), Rigel (5.24h, -8.2°, 0.18) in code against their real values; no
+          Check values line in the spec
     code_quality:
-      score: 9
+      score: 10
       max: 10
       items:
       - id: CQ-01
         name: KISS Structure
-        score: 2
+        score: 3
         max: 3
         passed: true
-        comment: Defines small pure math helpers (project/angdist/magsize) — justified
-          for projection but technically functions.
+        comment: Imports → constants → Data block → Plot → Save; only small math helpers
+          (project, angdist, magsize, gridline!)
       - id: CQ-02
         name: Reproducibility
         score: 2
         max: 2
         passed: true
-        comment: Random.seed!(42).
+        comment: Random.seed!(42)
       - id: CQ-03
         name: Clean Imports
         score: 2
         max: 2
         passed: true
-        comment: CairoMakie, Colors, Random, Statistics all used.
+        comment: CairoMakie, Colors, DataFrames, Random, Statistics all used
       - id: CQ-04
         name: Code Elegance
         score: 2
         max: 2
         passed: true
-        comment: Clean, well-commented, no fake UI.
+        comment: Appropriate complexity, no fake UI
       - id: CQ-05
         name: Output & API
         score: 1
         max: 1
         passed: true
-        comment: Saves plot-$(THEME).png with px_per_unit=2.
-    library_features:
-      score: 9
+        comment: save("plot-$(THEME).png") with px_per_unit = 2
+    library_mastery:
+      score: 5
       max: 10
       items:
       - id: LM-01
         name: Idiomatic Usage
-        score: 5
-        max: 5
-        passed: true
-        comment: Figure/Axis, scatter!/lines!/text!, hidedecorations!, DataAspect,
-          limits! — idiomatic CairoMakie.
-      - id: LM-02
-        name: Distinctive Features
         score: 4
         max: 5
         passed: true
-        comment: NaN-gap polylines, DataAspect circular boundary, RGBAf alpha, per-point
-          markersize arrays.
+        comment: NaN-separated polylines for the grid and every stick figure in one
+          lines! call, vectorized markersize/RGBA colour arrays, DataAspect for a
+          true circle
+      - id: LM-02
+        name: Distinctive Features
+        score: 1
+        max: 5
+        passed: false
+        comment: Nothing beyond what the library prompt mandates
   verdict: APPROVED
+  model: claude-opus-5-5
+  criteria_version: qc-933b623afc.aqr-60cf7fd770.sg-461c4c05fa.lib-f40e3d5f80
+  rendered_at: '2026-12-09T00:55:48Z'
 impl_tags:
   dependencies: []
   techniques:
   - annotations
   - custom-legend
   - manual-ticks
+  - layer-composition
   patterns:
   - data-generation
   - iteration-over-groups
+  - matrix-construction
   dataprep: []
   styling:
-  - minimal-chrome
+  - publication-ready
   - alpha-blending
-  - edge-highlighting
+  - minimal-chrome
+  - grid-styling

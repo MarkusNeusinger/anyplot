@@ -2,9 +2,9 @@ library: makie
 language: julia
 specification_id: pp-basic
 created: '2026-06-09T22:31:16Z'
-updated: '2026-12-09T00:45:41Z'
+updated: '2026-12-09T01:02:24Z'
 generated_by: claude-sonnet
-workflow_run: 48196015876
+workflow_run: 48199059580
 issue: 4587
 language_version: 1.13.4
 library_version: 0.24.16
@@ -12,36 +12,32 @@ preview_url_light: https://storage.googleapis.com/anyplot-images/plots/pp-basic/
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/pp-basic/julia/makie/plot-dark.png
 preview_html_light: null
 preview_html_dark: null
-quality_score: 82
+quality_score: 84
 review:
   strengths:
   - 'Spec-exact P-P construction: Hazen plotting positions (i − 0.5)/n against the
     fitted normal CDF, every point at its computed value'
-  - Square unit-square axis via AxisAspect(1) and limits (0,1,0,1), so the diagonal
-    keeps its 45° meaning
-  - Faint 95% KS envelope drawn with band! from the ink token, readable but behind
-    the points in both themes, as the Notes allow
+  - Square unit-square axis via AxisAspect(1) and limits (0,1,0,1), with ticks every
+    0.1 so probabilities read off both axes
+  - Faint 95% KS envelope drawn with band! from the ink token, behind the points in
+    both themes, as the Notes allow
   - 'Clean theme threading: PAGE_BG/INK/INK_SOFT drive every chrome element; data
     color identical across renders'
-  - Column constants and a Data block ending in df keep the script adaptable to a
-    user's table; the x-axis title names the reference distribution from the data
+  - Column constants and a Data block ending in df keep the script adaptable; the
+    x-axis title names the reference distribution from the data
   weaknesses:
-  - 'SC-03 (both): each axis carries only three ticks (0.0, 0.5, 1.0), too coarse
-    to read a cumulative probability off the axis → ticks every 0.1 or 0.2 (+3 to
-    +8 ticks per axis). Likely cause: default Axis ticks with limits (0,1); set xticks/yticks
-    = 0:0.2:1.'
   - 'Suggestion: the S-shaped departure could be read more easily with slightly smaller
     markers on the steep runs near x≈0.2 and x≈0.3.'
   image_description: |-
     Light render (plot-light.png):
-      Background: warm off-white #FAF8F1 across the canvas, not pure white
-      Chrome: title 'pp-basic · julia · makie · anyplot.ai' bold dark ink at top; axis titles 'Theoretical cumulative probability (normal)' and 'Empirical cumulative probability' in dark ink; ticks 0.0/0.5/1.0 in INK_SOFT; left/bottom spines only; subtle grid at 0.5
-      Data: 200 green #009E73 points with thin page-colored outlines tracing an S-shaped path above the diagonal in the middle and below near the top; dark dashed 45° diagonal corner to corner; faint grey KS envelope (±0.096) around the diagonal
+      Background: warm off-white #FAF8F1 across the square 2400x2400 canvas, not pure white
+      Chrome: bold dark title 'pp-basic · julia · makie · anyplot.ai' at top; axis titles 'Theoretical cumulative probability (normal)' and 'Empirical cumulative probability' in dark ink; ticks 0.0-1.0 every 0.1 on both axes in INK_SOFT; left/bottom spines only; subtle grid at every tick
+      Data: 200 #009E73 points with thin page-colored outlines tracing an S-shaped path above the diagonal in the middle, below it near 0.9; dark dashed 45-degree diagonal corner to corner; faint warm-grey KS envelope (±0.096) around the diagonal
       Legibility verdict: PASS
 
     Dark render (plot-dark.png):
       Background: warm near-black #1A1A17, not pure black
-      Chrome: title, axis titles in light #F0EFE8, ticks in light grey #B8B7B0; no dark-on-dark text; grid subtle
+      Chrome: title and axis titles in light #F0EFE8, ticks in light grey #B8B7B0; no dark-on-dark text; grid subtle but visible
       Data: identical #009E73 points to the light render; diagonal light dashed; envelope a slightly lighter warm grey band, still faint behind the points
       Legibility verdict: PASS
   criteria_checklist:
@@ -54,35 +50,34 @@ review:
         score: 8
         max: 8
         passed: true
-        comment: Title 24, axis titles 18, ticks 15 (×2 px_per_unit) explicitly set;
-          all text readable in both themes, title spans ~32% of the width with room
-          to spare
+        comment: Title 24, axis titles 18, ticks 15 (x2 px_per_unit) set explicitly;
+          all text readable in both themes
       - id: VQ-02
         name: No Overlap
         score: 6
         max: 6
         passed: true
-        comment: No text collisions; adjacent points along the S path stay separable
+        comment: No text collisions; adjacent points on the steep runs stay separable
           by their page-colored outline
       - id: VQ-03
         name: Element Visibility
         score: 6
         max: 6
         passed: true
-        comment: 200 points at markersize 11 are clearly visible; dashed diagonal
-          and the faint KS envelope visible in both themes
+        comment: 200 points at markersize 11 clearly visible; dashed diagonal and
+          faint KS envelope visible in both themes
       - id: VQ-04
         name: Color Accessibility
         score: 2
         max: 2
         passed: true
-        comment: Single green series against neutral chrome; no red-green signal
+        comment: Single green series on neutral chrome; no red-green signal
       - id: VQ-05
         name: Layout & Canvas
         score: 4
         max: 4
         passed: true
-        comment: Square 2400×2400 canvas; the unit-square axis fills it with balanced
+        comment: Square 2400x2400 canvas; the unit-square axis fills it with balanced
           margins; nothing overflows
       - id: VQ-06
         name: Axis Labels & Title
@@ -96,8 +91,8 @@ review:
         score: 2
         max: 2
         passed: true
-        comment: 'Points in #009E73; backgrounds #FAF8F1 / #1A1A17; chrome tokens
-          flip, data color identical in both renders'
+        comment: 'Points #009E73; backgrounds #FAF8F1 / #1A1A17; chrome flips, data
+          color identical in both renders'
     design_excellence:
       score: 9
       max: 20
@@ -115,8 +110,8 @@ review:
         max: 6
         passed: true
         comment: 'Beyond spine/grid rules: markers outlined in the page color so touching
-          points on the steep runs stay separable, and the envelope tinted from the
-          ink token so it reads as a neutral backdrop in both themes'
+          points stay separable, envelope tinted from the ink token so it reads as
+          a neutral backdrop in both themes'
       - id: DE-03
         name: Data Storytelling
         score: 2
@@ -125,7 +120,7 @@ review:
         comment: Data displayed with the envelope the Notes allow; no hierarchy chosen
           beyond the Notes
     spec_compliance:
-      score: 14
+      score: 15
       max: 15
       items:
       - id: SC-01
@@ -133,23 +128,23 @@ review:
         score: 5
         max: 5
         passed: true
-        comment: 'Correct P-P plot: one sample against one normal distribution, diagonal
-          plus the allowed faint envelope, no further layers'
+        comment: 'Correct P-P plot: one sample against one normal, diagonal plus the
+          allowed faint envelope, no further layers'
       - id: SC-02
         name: Required Features
         score: 4
         max: 4
         passed: true
-        comment: 'All Notes bullets met: 0-1 axes, 45° diagonal, square aspect (AxisAspect(1)),
+        comment: 'All Notes bullets met: 0-1 axes, 45-degree diagonal, square aspect,
           sorted data with Hazen positions, fitted normal CDF, optional faint envelope;
-          C1-C4 all shown'
+          C1-C4 shown'
       - id: SC-03
         name: Data Mapping
-        score: 2
+        score: 3
         max: 3
         passed: true
         comment: Theoretical CDF on x, empirical on y, both 0-1, points at computed
-          values; but only three ticks (0.0, 0.5, 1.0) per axis (defect line)
+          values; ticks every 0.1 make probabilities readable off both axes
       - id: SC-04
         name: Title & Legend
         score: 3
@@ -167,22 +162,22 @@ review:
         max: 6
         passed: true
         comment: 'Shows the plot type fully: S-shaped departure of a right-skewed
-          sample, ends closing on the corners, envelope context'
+          sample, ends closing on the corners'
       - id: DQ-02
         name: Realistic Context
         score: 5
         max: 5
         passed: true
-        comment: 'Coating thickness in µm from a process with occasional positive
-          boosts: plausible, neutral manufacturing QC context'
+        comment: 'Coating thickness in µm with occasional positive boosts: plausible,
+          neutral manufacturing QC context'
       - id: DQ-03
         name: Appropriate Scale
         score: 4
         max: 4
         passed: true
-        comment: 'Mean ~50 µm, sd 8 µm, 15% boosts of ~20 µm: sensible; checked envelope
-          half-width 1.36/√200 ≈ 0.096 against the band edges at x=0 (≈0.096 on the
-          y axis); no Check values in the spec'
+        comment: 'Mean ~50 µm, sd 8 µm, 15% boosts ~20 µm: sensible; checked envelope
+          half-width 1.36/sqrt(200) ≈ 0.096 against the band edge at x=0 (≈0.1 on
+          the y axis); no Check values in the spec'
     code_quality:
       score: 10
       max: 10
@@ -210,8 +205,8 @@ review:
         score: 2
         max: 2
         passed: true
-        comment: Normal CDF via A&S 26.2.17 is written out because no installed Julia
-          package provides it (no Distributions/SpecialFunctions); appropriate complexity
+        comment: Normal CDF via A&S 26.2.17 is written out because no installed package
+          (no Distributions/SpecialFunctions in Project.toml) provides it
       - id: CQ-05
         name: Output & API
         score: 1
@@ -219,35 +214,37 @@ review:
         passed: true
         comment: save("plot-$(THEME).png", fig; px_per_unit = 2); current size= API
     library_mastery:
-      score: 4
+      score: 5
       max: 10
       items:
       - id: LM-01
         name: Idiomatic Usage
-        score: 3
+        score: 4
         max: 5
         passed: true
-        comment: Idiomatic Axis/scatter!/lines!/band! with AxisAspect and limits;
-          nothing beyond the library prompt's patterns
+        comment: Idiomatic Axis/scatter!/lines!/band! with AxisAspect(1) and limits
+          so the unit square stays square, band! for the envelope rather than polygons
       - id: LM-02
         name: Distinctive Features
         score: 1
         max: 5
         passed: false
-        comment: band! and AxisAspect are standard Makie; no distinctive feature beyond
-          the mandated ones
+        comment: band! and AxisAspect are standard Makie; nothing distinctive beyond
+          the mandated patterns
   verdict: APPROVED
   model: claude-opus-5-5
   criteria_version: qc-933b623afc.aqr-60cf7fd770.sg-461c4c05fa.lib-f40e3d5f80
-  rendered_at: '2026-12-09T00:41:59Z'
+  rendered_at: '2026-12-09T00:59:36Z'
 impl_tags:
   dependencies: []
   techniques:
-  - layer-composition
+  - reference-line
+  - confidence-band
   patterns:
   - data-generation
   dataprep:
+  - cdf
   - normalization
   styling:
-  - edge-highlighting
-  - alpha-blending
+  - publication-ready
+  - minimal-chrome
