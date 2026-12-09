@@ -1,13 +1,12 @@
 # anyplot.ai
 # network-basic: Basic Network Graph
-# Library: makie 0.21.9 | Julia 1.11.9
+# Library: makie 0.24 | Julia 1.11
 # Quality: 95/100 | Created: 2026-07-24
 
 using CairoMakie
 using Colors
+using DataFrames
 using Random
-
-Random.seed!(42)
 
 # --- Theme tokens -----------------------------------------------------------
 const THEME       = get(ENV, "ANYPLOT_THEME", "light")
@@ -16,43 +15,71 @@ const ELEVATED_BG = THEME == "light" ? colorant"#FFFDF6" : colorant"#242420"
 const INK         = THEME == "light" ? colorant"#1A1A17" : colorant"#F0EFE8"
 const INK_SOFT    = THEME == "light" ? colorant"#4A4A44" : colorant"#B8B7B0"
 
-# Imprint categorical palette (first 4 positions — module layers)
+# Imprint palette
 const IMPRINT_PALETTE = [
-    colorant"#009E73",  # 1 — Core
-    colorant"#C475FD",  # 2 — Data
-    colorant"#4467A3",  # 3 — API
-    colorant"#BD8233",  # 4 — UI
+    colorant"#009E73", colorant"#C475FD", colorant"#4467A3", colorant"#BD8233",
+    colorant"#AE3030", colorant"#2ABCCD", colorant"#954477", colorant"#99B314",
 ]
-const LAYER_NAMES = ["Core", "Data", "API", "UI"]
 
-# --- Data: software module dependency graph ---------------------------------
-module_names = [
-    "Auth", "Config", "Logger", "Cache", "EventBus",
-    "UserRepo", "OrderRepo", "PaymentRepo", "Schema", "Migrations",
-    "UserAPI", "OrderAPI", "PaymentAPI", "SearchAPI", "NotifyAPI", "Gateway",
-    "Dashboard", "Checkout", "Profile", "Admin", "Reports", "MobileApp",
-]
-layer = [
-    1, 1, 1, 1, 1,
-    2, 2, 2, 2, 2,
-    3, 3, 3, 3, 3, 3,
-    4, 4, 4, 4, 4, 4,
-]
-n = length(module_names)
+# Columns: set these to your table's column names
+const SOURCE = "source"                  # role: source
+const TARGET = "target"                  # role: target
+const WEIGHT = "weight"                  # role: weight
+const SOURCE_GROUP = "source_group"      # role: source_group
+const TARGET_GROUP = "target_group"      # role: target_group
 
-# Third element is coupling strength: 1=light, 2=normal, 3=critical dependency
-edges = [
+# Data: replace this block with your own edge table, for example df = CSV.read("edges.csv", DataFrame)
+# Software module dependencies: "source depends on target"; weight 1 = light, 2 = normal, 3 = critical
+Random.seed!(42)
+layers = Dict(
+    "Core" => ["Auth", "Config", "Logger", "Cache", "EventBus"],
+    "Data" => ["UserRepo", "OrderRepo", "PaymentRepo", "Schema", "Migrations"],
+    "API"  => ["UserAPI", "OrderAPI", "PaymentAPI", "SearchAPI", "NotifyAPI", "Gateway"],
+    "UI"   => ["Dashboard", "Checkout", "Profile", "Admin", "Reports", "MobileApp"],
+)
+layer_of = Dict(m => l for (l, ms) in layers for m in ms)
+links = [
     # Core internals
-    (1, 2, 2), (1, 3, 2), (2, 4, 1), (1, 5, 2),
+    ("Auth", "Config", 2), ("Auth", "Logger", 2), ("Config", "Cache", 1), ("Auth", "EventBus", 2),
     # Data depends on Core
-    (6, 1, 3), (6, 4, 1), (7, 1, 2), (8, 1, 3), (9, 4, 1), (10, 9, 2),
+    ("UserRepo", "Auth", 3), ("UserRepo", "Cache", 1), ("OrderRepo", "Auth", 2),
+    ("PaymentRepo", "Auth", 3), ("Schema", "Cache", 1), ("Migrations", "Schema", 2),
     # API depends on Data + Core
-    (11, 6, 3), (11, 1, 2), (12, 7, 3), (13, 8, 3), (14, 6, 2), (14, 7, 1), (15, 5, 2),
-    (16, 11, 2), (16, 12, 2), (16, 13, 2),
+    ("UserAPI", "UserRepo", 3), ("UserAPI", "Auth", 2), ("OrderAPI", "OrderRepo", 3),
+    ("PaymentAPI", "PaymentRepo", 3), ("SearchAPI", "UserRepo", 2), ("SearchAPI", "OrderRepo", 1),
+    ("NotifyAPI", "EventBus", 2), ("Gateway", "UserAPI", 2), ("Gateway", "OrderAPI", 2),
+    ("Gateway", "PaymentAPI", 2),
     # UI depends on API
-    (17, 16, 3), (17, 11, 1), (18, 12, 3), (18, 13, 3), (19, 11, 2),
-    (20, 16, 2), (21, 14, 1), (21, 12, 2), (22, 16, 2),
+    ("Dashboard", "Gateway", 3), ("Dashboard", "UserAPI", 1), ("Checkout", "OrderAPI", 3),
+    ("Checkout", "PaymentAPI", 3), ("Profile", "UserAPI", 2), ("Admin", "Gateway", 2),
+    ("Reports", "SearchAPI", 1), ("Reports", "OrderAPI", 2), ("MobileApp", "Gateway", 2),
 ]
+df = DataFrame(
+    SOURCE => [l[1] for l in links],
+    TARGET => [l[2] for l in links],
+    WEIGHT => [l[3] for l in links],
+    SOURCE_GROUP => [layer_of[l[1]] for l in links],
+    TARGET_GROUP => [layer_of[l[2]] for l in links],
+)
+
+# Plot: reads only df and the constants above
+# --- Nodes, groups and degrees derived from df --------------------------------
+module_names = unique(vec(permutedims(hcat(df[!, SOURCE], df[!, TARGET]))))
+n = length(module_names)
+node_index = Dict(name => i for (i, name) in enumerate(module_names))
+group_of = Dict{String, String}()
+for r in eachrow(df)
+    group_of[r[SOURCE]] = r[SOURCE_GROUP]
+    group_of[r[TARGET]] = r[TARGET_GROUP]
+end
+group_names = unique([group_of[m] for m in module_names])
+group = [findfirst(==(group_of[m]), group_names) for m in module_names]
+
+edge_src = [node_index[s] for s in df[!, SOURCE]]
+edge_dst = [node_index[t] for t in df[!, TARGET]]
+edge_weight = df[!, WEIGHT]
+max_weight = maximum(edge_weight)
+edges = collect(zip(edge_src, edge_dst, edge_weight))
 
 degrees = zeros(Int, n)
 for (a, b, _) in edges
@@ -102,11 +129,11 @@ pos_min = vec(minimum(positions; dims = 1))
 pos_max = vec(maximum(positions; dims = 1))
 positions = (positions .- pos_min') ./ (pos_max' .- pos_min') .* 0.86 .+ 0.07
 
-# --- Plot ---------------------------------------------------------------
+# --- Figure ---------------------------------------------------------------
 title_text = "Software Module Dependencies · network-basic · julia · makie · anyplot.ai"
 
 fig = Figure(
-    resolution      = (1600, 900),
+    size            = (1600, 900),
     fontsize        = 14,
     backgroundcolor = PAGE_BG,
 )
@@ -114,7 +141,7 @@ fig = Figure(
 ax = Axis(
     fig[1, 1];
     title            = title_text,
-    titlesize        = 18,
+    titlesize        = 20,
     titlecolor       = INK,
     backgroundcolor  = PAGE_BG,
 )
@@ -123,12 +150,10 @@ hidespines!(ax)
 xlims!(ax, -0.05, 1.05)
 ylims!(ax, -0.11, 1.05)
 
-node_colors = [IMPRINT_PALETTE[layer[i]] for i in 1:n]
+node_colors = IMPRINT_PALETTE[group]
 node_sizes = [26.0 + degrees[i] * 5.0 for i in 1:n]
 
 # Edges drawn per-segment so linewidth/alpha can be keyed to coupling strength
-# (weight 1=light, 2=normal, 3=critical) — a Makie-distinctive per-edge encoding
-# rather than a single batched style for every dependency.
 edge_points = Vector{Point2f}(undef, 2 * length(edges))
 edge_widths = Vector{Float32}(undef, 2 * length(edges))
 edge_colors = Vector{RGBAf}(undef, 2 * length(edges))
@@ -145,7 +170,7 @@ end
 linesegments!(ax, edge_points; color = edge_colors, linewidth = edge_widths)
 
 # Small arrowhead per edge, pulled back from the target node's rim, so the
-# undirected line segments above read as directed "depends on" relationships.
+# line segments above read as directed "depends on" relationships.
 px_per_data_unit = 1150.0
 arrow_positions = Vector{Point2f}(undef, length(edges))
 arrow_rotations = Vector{Float32}(undef, length(edges))
@@ -175,41 +200,26 @@ scatter!(
     strokewidth = 2.5,
 )
 
-# Emphasize the top hub module(s) with an outer ring beyond size alone, giving
-# the layout a clear architectural-bottleneck focal point.
-max_degree = maximum(degrees)
-hub_indices = findall(==(max_degree), degrees)
-length(hub_indices) > 2 && (hub_indices = hub_indices[1:2])
-scatter!(
-    ax, positions[hub_indices, 1], positions[hub_indices, 2];
-    marker      = :circle,
-    markersize  = [node_sizes[i] + 16.0 for i in hub_indices],
-    color       = :transparent,
-    strokecolor = INK,
-    strokewidth = 2.2,
-)
-
-hub_set = Set(hub_indices)
-label_offsets = [(0.0f0, -(node_sizes[i] / 2 + (i in hub_set ? 8.0 : 0.0) + 9)) for i in 1:n]
+label_offsets = [(0.0f0, -(node_sizes[i] / 2 + 9)) for i in 1:n]
 text!(
     ax, positions[:, 1], positions[:, 2];
     text      = module_names,
     align     = (:center, :top),
-    fontsize  = 12,
+    fontsize  = 14,
     color     = INK,
     offset    = label_offsets,
 )
 
-for (i, name) in enumerate(LAYER_NAMES)
+for (i, name) in enumerate(group_names)
     scatter!(ax, [NaN], [NaN]; color = IMPRINT_PALETTE[i], markersize = 20, label = name)
 end
 axislegend(ax, "Layer"; position = :lt, backgroundcolor = ELEVATED_BG, labelcolor = INK_SOFT, titlecolor = INK)
 
 text!(
     ax, 0.5, -0.065;
-    text     = "Edge width/opacity ∝ coupling strength · arrows point toward the depended-upon module",
+    text     = "Node size ∝ degree · edge width/opacity ∝ coupling strength (1–$(max_weight)) · arrows point toward the depended-upon module",
     align    = (:center, :top),
-    fontsize = 11,
+    fontsize = 12,
     color    = INK_SOFT,
 )
 
