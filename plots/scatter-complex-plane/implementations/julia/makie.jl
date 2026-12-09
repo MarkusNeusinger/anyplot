@@ -27,8 +27,8 @@ const IMPRINT_PALETTE = [
 
 # Columns
 const NAME     = "Name"                # role: label
-const RE_PART  = "Real part Re(z)"     # role: x
-const IM_PART  = "Imaginary part Im(z)" # role: y
+const RE_PART  = "Real part Re(z)"     # role: real
+const IM_PART  = "Imaginary part Im(z)" # role: imaginary
 const KIND     = "Kind of number"      # role: group
 
 # Data: sixth roots of unity, two operands a and b, and their sum and product
@@ -44,11 +44,12 @@ df = DataFrame(
 )
 
 # Plot
-kinds   = unique(df[!, KIND])
-group   = [findfirst(==(k), kinds) for k in df[!, KIND]]
-markers = [:circle, :diamond, :rect][group]
-re_vals = df[!, RE_PART]
-im_vals = df[!, IM_PART]
+rows    = dropmissing(df, [RE_PART, IM_PART, KIND])
+kinds   = unique(rows[!, KIND])
+group   = [findfirst(==(k), kinds) for k in rows[!, KIND]]
+markers = [:circle, :diamond, :rect][mod1.(group, 3)]
+re_vals = rows[!, RE_PART]
+im_vals = rows[!, IM_PART]
 span    = maximum(abs.(vcat(re_vals, im_vals))) * 1.4
 theta   = range(0, 2π; length = 300)
 
@@ -74,8 +75,12 @@ ax = Axis(
     backgroundcolor    = PAGE_BG,
     topspinevisible    = false,
     rightspinevisible  = false,
-    leftspinecolor     = INK_SOFT,
-    bottomspinecolor   = INK_SOFT,
+    leftspinevisible   = false,
+    bottomspinevisible = false,
+    xticklabelsvisible = false,
+    yticklabelsvisible = false,
+    xticksvisible      = false,
+    yticksvisible      = false,
     xgridcolor         = (INK_SOFT, 0.12),
     ygridcolor         = (INK_SOFT, 0.12),
     xminorgridvisible  = false,
@@ -87,13 +92,25 @@ limits!(ax, -span, span, -span, span)
 # Unit circle, dashed reference
 lines!(ax, cos.(theta), sin.(theta); linestyle = :dash, color = (INK_SOFT, 0.8), linewidth = 2)
 
-# Real and imaginary axes through the origin
-hlines!(ax, [0.0]; color = (INK_SOFT, 0.5), linewidth = 1)
-vlines!(ax, [0.0]; color = (INK_SOFT, 0.5), linewidth = 1)
+# Real and imaginary axes through the origin, with tick marks and tick labels
+hlines!(ax, [0.0]; color = INK_SOFT, linewidth = 1.5)
+vlines!(ax, [0.0]; color = INK_SOFT, linewidth = 1.5)
+tick_vals = filter(!=(0), Makie.get_tickvalues(LinearTicks(5), -span, span))
+tick_len  = 0.035 * span
+for t in tick_vals
+    lines!(ax, [t, t], [-tick_len, tick_len]; color = INK_SOFT, linewidth = 1.5)
+    lines!(ax, [-tick_len, tick_len], [t, t]; color = INK_SOFT, linewidth = 1.5)
+    side = t > 0 ? 1 : -1
+    tick_text = replace(isinteger(t) ? string(Int(t)) : string(t), "-" => "−")
+    text!(ax, t + side * 0.03 * span, -1.2 * tick_len; text = tick_text,
+        fontsize = 14, color = INK_SOFT, align = (side > 0 ? :left : :right, :top))
+    text!(ax, -1.2 * tick_len, t + side * 0.03 * span; text = tick_text,
+        fontsize = 14, color = INK_SOFT, align = (:right, side > 0 ? :bottom : :top))
+end
 
 # One arrow per point, from the origin to its head
-arrows2d!(ax, zeros(nrow(df)), zeros(nrow(df)), re_vals, im_vals;
-    color     = IMPRINT_PALETTE[group],
+arrows2d!(ax, zeros(nrow(rows)), zeros(nrow(rows)), re_vals, im_vals;
+    color     = IMPRINT_PALETTE[mod1.(group, length(IMPRINT_PALETTE))],
     shaftwidth = 2.5,
     tipwidth  = 14,
     tiplength = 16,
@@ -103,7 +120,7 @@ arrows2d!(ax, zeros(nrow(df)), zeros(nrow(df)), re_vals, im_vals;
 for (i, kind) in enumerate(kinds)
     idx = findall(==(i), group)
     scatter!(ax, re_vals[idx], im_vals[idx];
-        color       = IMPRINT_PALETTE[i],
+        color       = IMPRINT_PALETTE[mod1(i, length(IMPRINT_PALETTE))],
         marker      = markers[idx[1]],
         markersize  = 16,
         strokewidth = 1.5,
@@ -113,7 +130,7 @@ for (i, kind) in enumerate(kinds)
 end
 
 # Name and rectangular form a+bi, placed outward along each point's direction
-for (name, x, y) in zip(df[!, NAME], re_vals, im_vals)
+for (name, x, y) in zip(rows[!, NAME], re_vals, im_vals)
     r    = hypot(x, y)
     sign = y >= 0 ? "+" : "−"
     form = string(replace(string(round(x; digits = 2)), "-" => "−"), sign, round(abs(y); digits = 2), "i")
