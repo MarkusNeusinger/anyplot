@@ -1,10 +1,11 @@
 # anyplot.ai
 # smith-chart-basic: Smith Chart for RF/Impedance
-# Library: makie 0.21.9 | Julia 1.11.9
-# Quality: 90/100 | Created: 2026-09-02
+# Library: makie 0.24.16 | Julia 1.13.4
+# Quality: 84/100 | Updated: 2026-12-09
 
 using CairoMakie
 using Colors
+using DataFrames
 
 # Theme tokens — Imprint palette, theme-adaptive chrome
 const THEME    = get(ENV, "ANYPLOT_THEME", "light")
@@ -14,34 +15,41 @@ const INK_SOFT = THEME == "light" ? colorant"#4A4A44" : colorant"#B8B7B0"
 const BRAND    = colorant"#009E73"  # Imprint palette position 1 — always first series
 const GRID     = RGBAf(INK.r, INK.g, INK.b, 0.35)
 
-# Data — antenna feed impedance across a parallel-RLC resonance (S11 sweep, 1-6 GHz)
-const z0          = 50.0       # reference impedance, ohms
-const resistance  = 75.0       # radiation resistance, ohms
-const inductance  = 2.0e-9     # feed inductance, H
-const capacitance = 1.034e-12  # feed capacitance, F — tuned for resonance near 3.5 GHz
+# Constants
+const Z0 = 50.0  # reference impedance, ohms
 
-const n_points      = 40
-const frequency_hz  = collect(range(1.0e9, 6.0e9, length = n_points))
-const frequency_ghz = frequency_hz ./ 1.0e9
-const omega         = 2π .* frequency_hz
+# Columns: set these to your table's column names
+const FREQUENCY = "Frequency (Hz)"    # role: frequency
+const Z_REAL    = "Resistance (ohm)"  # role: z_real
+const Z_IMAG    = "Reactance (ohm)"   # role: z_imag
 
-const admittance = (1 / resistance) .+ (im .* omega .* capacitance) .+
-                   (1 ./ (im .* omega .* inductance))
-const impedance = 1 ./ admittance
-const z_real    = real.(impedance)
-const z_imag    = imag.(impedance)
+# Data: antenna feed impedance across a parallel-RLC resonance (S11 sweep, 1-6 GHz);
+# replace this block with your own table, for example df = CSV.read("s11.csv", DataFrame)
+frequency_hz = collect(range(1.0e9, 6.0e9, length = 40))
+omega        = 2π .* frequency_hz
+# 75 ohm radiation resistance, 2 nH feed inductance, 1.034 pF feed capacitance (resonance near 3.5 GHz)
+admittance = (1 / 75.0) .+ (im .* omega .* 1.034e-12) .+ (1 ./ (im .* omega .* 2.0e-9))
+impedance  = 1 ./ admittance
+df = DataFrame(
+    FREQUENCY => frequency_hz,
+    Z_REAL => real.(impedance),
+    Z_IMAG => imag.(impedance),
+)
 
-const z_norm   = (z_real .+ im .* z_imag) ./ z0
-const gamma    = (z_norm .- 1) ./ (z_norm .+ 1)
-const gamma_re = real.(gamma)
-const gamma_im = imag.(gamma)
+# Plot: reads only df and the constants above
+z_norm        = (df[!, Z_REAL] .+ im .* df[!, Z_IMAG]) ./ Z0
+gamma         = (z_norm .- 1) ./ (z_norm .+ 1)
+gamma_re      = real.(gamma)
+gamma_im      = imag.(gamma)
+frequency_ghz = df[!, FREQUENCY] ./ 1.0e9
+n_points      = nrow(df)
 
 # Smith chart grid geometry
-const n_circle  = 300
-const theta     = range(0.0, 2π, length = n_circle)
-const r_values  = [0.2, 0.5, 1.0, 2.0, 5.0]  # constant-resistance circles
-const x_values  = [0.2, 0.5, 1.0, 2.0, 5.0]  # constant-reactance arcs (±)
-const n_arc     = 2000
+n_circle = 300
+theta    = range(0.0, 2π, length = n_circle)
+r_values = [0.2, 0.5, 1.0, 2.0, 5.0]  # constant-resistance circles
+x_values = [0.2, 0.5, 1.0, 2.0, 5.0]  # constant-reactance arcs (±)
+n_arc    = 2000
 
 # Title — fontsize scales down for titles longer than the 67-char baseline
 title_str  = "Antenna S11 Sweep · smith-chart-basic · julia · makie · anyplot.ai"
@@ -131,12 +139,17 @@ for i in label_idx
     gx, gy       = gamma_re[i], gamma_im[i]
     r_i          = hypot(gx, gy)
     dir_x, dir_y = r_i > 1.0e-6 ? (gx / r_i, gy / r_i) : (1.0, 0.0)
-    lx, ly       = gx + 0.10 * dir_x, gy + 0.10 * dir_y
+    # Near the |Γ| = 1 boundary the label sits just outside the circle, anchored
+    # on its inner corner so the boundary line never runs through the text
+    near_edge    = r_i + 0.10 > 0.85
+    lx, ly       = near_edge ? (1.04 * dir_x, 1.04 * dir_y) : (gx + 0.10 * dir_x, gy + 0.10 * dir_y)
+    label_align  = near_edge ?
+        (dir_x < 0 ? :right : :left, dir_y < 0 ? :top : :bottom) : (:center, :center)
 
     scatter!(ax, [gx], [gy];
         color = BRAND, markersize = 16, strokewidth = 1.5, strokecolor = PAGE_BG)
     text!(ax, lx, ly; text = "$(round(frequency_ghz[i], digits = 1)) GHz",
-        color = INK, fontsize = 15, align = (:center, :center))
+        color = INK, fontsize = 15, align = label_align)
 end
 
 # Save

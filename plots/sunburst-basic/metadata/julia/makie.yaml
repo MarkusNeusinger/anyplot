@@ -2,63 +2,50 @@ library: makie
 language: julia
 specification_id: sunburst-basic
 created: '2026-07-26T04:27:27Z'
-updated: '2026-07-26T04:46:15Z'
+updated: '2026-12-09T05:00:04Z'
 generated_by: claude-sonnet
-workflow_run: 30187634050
+workflow_run: 48230414424
 issue: 821
-language_version: 1.11.9
-library_version: 0.21.9
+language_version: 1.13.4
+library_version: 0.24.16
 preview_url_light: https://storage.googleapis.com/anyplot-images/plots/sunburst-basic/julia/makie/plot-light.png
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/sunburst-basic/julia/makie/plot-dark.png
 preview_html_light: null
 preview_html_dark: null
-quality_score: 93
+quality_score: 83
 review:
   strengths:
-  - 'Full 3-level hierarchy now exercised for the Source Code branch (grandchild ring:
-    Parser/Renderer/Optimizer, REST/GraphQL, Components/Hooks/Styles, Helpers/Validators),
-    directly addressing Attempt 1 feedback about only 2 levels being shown'
-  - Stroke width reduced from 3 to 1.5, giving noticeably more refined wedge separation
-    and addressing the prior 'thicker than ideal' critique
-  - Center TOTAL rollup (1770 MB) uses the donut hole as a natural focal point, plus
-    a star marker on the single largest second-level segment (Core Engine, 420 MB)
-    - gives the chart an explicit insight anchor, addressing prior data-storytelling
-    feedback
-  - Legend is built via Makie's GridLayout (fig[1,1] shared between Axis and Legend
-    with tellwidth=false/tellheight=false) instead of a separate legend column - a
-    Makie-idiomatic composition technique that partially addresses the prior Library
-    Mastery feedback
-  - Data colors (branch base hues plus HSL-lightness child/grandchild tints) are pixel-identical
-    between light and dark renders; only chrome (background, title, legend text, stroke
-    color) flips - confirmed via close crops of both themes
-  - Canvas lands exactly on 2400x2400 (no canvas-gate failure file present); generous
-    whitespace margins on all four edges with no clipping
-  - Realistic, neutral, on-spec dataset (repository storage breakdown by directory
-    in MB) matches one of the specification's own example applications
+  - Three concentric rings with page-colored 1.5 px separators, every child inside
+    its parent's angular span, angles proportional to MB values
+  - Children and grandchildren take HSL-lightness shades of their branch's Imprint
+    hue, keeping each branch identifiable in both themes
+  - Radial labels flip on the lower half so none reads upside down, with per-ring
+    angle thresholds that drop labels on thin segments instead of crowding
+  - Data now lives in a tidy DataFrame keyed by column constants, with branches, children
+    and totals derived from it rather than typed lists
+  - Legend overlaid in the Axis's own GridLayout cell (tellwidth/tellheight = false)
+    lists each branch with its total
   weaknesses:
-  - Grandchild-ring labels are now 10pt - the smallest text tier in the plot and one
-    step smaller than the already-borderline 12pt child labels flagged in Attempt
-    1; watch legibility at ~400px mobile width
-  - Legend only shows branch-level totals; the smallest leaf/grandchild segments below
-    the label-angle threshold (e.g. 'Fonts', unlabeled Documentation children) remain
-    entirely unlabeled with no fallback value callout
-  - 'Library Mastery remains the weakest category: aside from the GridLayout-based
-    legend overlay, the sunburst is still built from generic poly! polygons plus manual
-    trigonometry, a technique easily replicated in matplotlib or any other plotting
-    library'
-  - The star focal-point marker sits directly against the 'Core Engine' label text
-    without a visual gap, reading more like a subscript than a clearly separated annotation
+  - 'VQ-01 (both): the labels ''Source Code'', ''Documentation'' and ''Images'' are
+    drawn in off-white #FAF8F1 on mid-tone fills (#009E73, #BD8233, #6E8CC2) at about
+    3.1-3.2:1, where the dark ink #1A1A17 would reach about 5:1 → pick the ink with
+    the higher WCAG contrast against each fill (at least 4.5:1). Likely cause: ink_on()
+    thresholds gamma-encoded luma at 0.55 instead of comparing relative-luminance
+    contrast.'
+  - 'Suggestion: the Source Code children use fully saturated mint shades (lightness
+    raised at saturation 1.0) that read neon beside the muted Imprint branches; easing
+    saturation as lightness rises would keep the branch calmer.'
   image_description: |-
     Light render (plot-light.png):
-      Background: Warm off-white, matches #FAF8F1 - not pure white.
-      Chrome: Bold dark title "sunburst-basic · julia · makie · anyplot.ai" top-left, fully visible, no clipping. Legend top-right lists the 4 branches with color swatches and MB totals (Source Code 950 MB, Test Suite 285 MB, Assets 395 MB, Documentation 140 MB) in dark-gray text on transparent background. Center donut hole shows "TOTAL" / "1770 MB" in dark ink. All chrome text reads clearly against the light background.
-      Data: 3 concentric rings (branch -> child -> grandchild, grandchild ring present only for Source Code's children) plus a donut hole. First branch (Source Code) is Imprint brand green #009E73, followed by lavender (Test Suite), blue (Assets), and ochre (Documentation) - matching canonical Imprint order. Children and grandchildren use HSL-lightness tints of their parent's hue, per-wedge label ink auto-switches dark/light based on wedge luminance; every sampled label (branch, child, grandchild) is legible against its fill. A star marks the single largest second-level segment (Core Engine, 420 MB).
+      Background: warm off-white #FAF8F1, not pure white.
+      Chrome: bold dark title 'sunburst-basic · julia · makie · anyplot.ai' centered at the top; inset legend top-right with four swatches and dark-gray labels (Source Code · 950 MB, Test Suite · 285 MB, Assets · 395 MB, Documentation · 140 MB). No axes or grid. All chrome readable.
+      Data: donut hole plus three rings: branches (Source Code #009E73, Test Suite #C475FD, Assets #4467A3, Documentation #BD8233), their children in lighter shades of the branch hue, and a grandchild ring on Source Code only (Parser, Renderer, Optimizer, REST, GraphQL, Components, Hooks, Styles, Helpers, Validators). Off-white separators between all segments. Radial labels inside segments; Fixtures, Fonts, User Guides and Tutorials are thin and unlabeled. 'Source Code', 'Documentation' and 'Images' use off-white text on mid-tone fills, readable but at lower contrast.
       Legibility verdict: PASS
 
     Dark render (plot-dark.png):
-      Background: Warm near-black, matches #1A1A17 - not pure black.
-      Chrome: Title renders in light/off-white text, clearly legible. Legend swatches identical in color/position to the light render, legend text now light-gray (INK_SOFT dark-theme token). Center "TOTAL" / "1770 MB" text renders in light ink, clearly visible against the near-black hole.
-      Data: Wedge colors and layout are pixel-identical to the light render (branch hues + child/grandchild tints unchanged) - confirms only chrome flipped, not data colors. Wedge stroke color also flips to near-black, giving the same clean separation as the light render's off-white strokes. No dark-on-dark failures observed anywhere - all text (title, legend, in-wedge labels, center total) stays readable against the dark background.
+      Background: warm near-black #1A1A17, not pure black.
+      Chrome: title in light ink, legend labels light gray; no dark-on-dark text anywhere.
+      Data: segment colors identical to the light render; only the separators flip to near-black and the hole to the dark page. In-segment labels unchanged and readable.
       Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
@@ -70,77 +57,75 @@ review:
         score: 7
         max: 8
         passed: true
-        comment: All font sizes explicit and scale sensibly with hierarchy depth (title
-          20pt, branch 15pt, child 12-13pt, grandchild 10pt); 10pt grandchild labels
-          are the new smallest tier and the first to strain at mobile widths
+        comment: Font sizes set explicitly (title 20, branch 15, child 12, grandchild
+          11, legend 12) and readable in both themes; major labels on mid-tone fills
+          use the lower-contrast off-white ink (defect line)
       - id: VQ-02
         name: No Overlap
         score: 6
         max: 6
         passed: true
-        comment: No overlap between labels, legend, or center text at any ring level,
-          confirmed via close crops
+        comment: No label collides with another label, a separator or the legend;
+          small segments drop their labels instead of crowding
       - id: VQ-03
         name: Element Visibility
         score: 6
         max: 6
         passed: true
-        comment: Wedges well-sized for their data; below-threshold small wedges correctly
-          omit labels instead of overlapping
+        comment: All segments visible with page-colored separators in both themes;
+          legend swatches match the branch fills
       - id: VQ-04
         name: Color Accessibility
         score: 2
         max: 2
         passed: true
-        comment: Luminance-adaptive label ink maximizes contrast beyond palette alone
+        comment: Branches differ in hue and lightness (green, lavender, blue, ochre);
+          no red-green-only signal
       - id: VQ-05
         name: Layout & Canvas
         score: 4
         max: 4
         passed: true
-        comment: Exact 2400x2400 canvas (gate passed), donut uses ~85-90% of canvas,
-          balanced margins on all edges, no clipping
+        comment: Square 2400x2400 canvas; the sunburst fills most of it with balanced
+          margins, legend tucked top-right, nothing cut off
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
         max: 2
         passed: true
-        comment: N/A axis for radial chart; title descriptive and format-correct
+        comment: N/A for axes (radial layout has none); title in the mandated format
       - id: VQ-07
         name: Palette Compliance
         score: 2
         max: 2
         passed: true
-        comment: 'First branch is #009E73, canonical Imprint order for remaining branches,
-          child/grandchild HSL tints preserve branch identity per spec''s own instruction,
-          theme chrome correct in both renders'
+        comment: 'Branches in canonical Imprint order starting at #009E73; children
+          are shades of their branch hue as the spec asks; backgrounds #FAF8F1 / #1A1A17'
     design_excellence:
-      score: 18
+      score: 10
       max: 20
       items:
       - id: DE-01
         name: Aesthetic Sophistication
-        score: 7
+        score: 5
         max: 8
         passed: true
-        comment: 3rd hierarchy ring, inset legend, center rollup, and focal-point
-          marker together read as a meaningfully more polished composition than Attempt
-          1
+        comment: Three-tier label size hierarchy by ring depth and per-segment ink
+          chosen against the fill; legend carries branch totals in MB
       - id: DE-02
         name: Visual Refinement
-        score: 6
+        score: 3
         max: 6
         passed: true
-        comment: Stroke width reduced from 3 to 1.5 resolving the prior thickness
-          critique; spines/decorations hidden, generous whitespace
+        comment: Radial labels flip below the horizon so none reads upside down, and
+          per-ring angle thresholds keep labels inside their segments; 1.5 px page-colored
+          separators
       - id: DE-03
         name: Data Storytelling
-        score: 5
+        score: 2
         max: 6
-        passed: true
-        comment: Star marker on the largest segment plus center TOTAL rollup create
-          a clear focal point and hierarchy narrative; star sits flush against its
-          label rather than clearly separated
+        passed: false
+        comment: Data displayed; no hierarchy chosen beyond the Notes
     spec_compliance:
       score: 15
       max: 15
@@ -150,26 +135,28 @@ review:
         score: 5
         max: 5
         passed: true
-        comment: Correct sunburst chart
+        comment: Correct sunburst; no unasked highlight, callout or extra encoding
       - id: SC-02
         name: Required Features
         score: 4
         max: 4
         passed: true
-        comment: Proportional angles, branch-consistent color, clear ring separation,
-          children spans exactly encompass parent span
+        comment: Proportional angles, branch-consistent shades, visible ring separation,
+          children inside their parent's span, major segments labeled (C1-C4)
       - id: SC-03
         name: Data Mapping
         score: 3
         max: 3
         passed: true
-        comment: Angular spans correctly proportional to value at every ring level
+        comment: Angles computed from values at every ring; children's spans sum to
+          their parent's span
       - id: SC-04
         name: Title & Legend
         score: 3
         max: 3
         passed: true
-        comment: Title format correct; legend labels match branch names and totals
+        comment: Title 'sunburst-basic · julia · makie · anyplot.ai'; legend names
+          the four branches with readable totals
     data_quality:
       score: 15
       max: 15
@@ -179,21 +166,23 @@ review:
         score: 6
         max: 6
         passed: true
-        comment: Now exercises the full 3-level hierarchy (grandchild ring added for
-          Source Code's children) in addition to varied branch/child value distributions
+        comment: Three levels on Source Code, two on the other branches, values ranging
+          15-320 MB show varied angles and thin outer segments
       - id: DQ-02
         name: Realistic Context
         score: 5
         max: 5
         passed: true
-        comment: Repository storage breakdown by directory matches the spec's own
-          example application
+        comment: Repository storage by directory (MB), one of the spec's own applications;
+          neutral
       - id: DQ-03
         name: Appropriate Scale
         score: 4
         max: 4
         passed: true
-        comment: Values and proportions are realistic for a codebase storage breakdown
+        comment: 'Checked: branch totals 950/285/395/140 MB sum to 1770 MB and the
+          Source Code wedge spans about 193 degrees (950/1770); sizes plausible for
+          a repo'
     code_quality:
       score: 10
       max: 10
@@ -203,63 +192,65 @@ review:
         score: 3
         max: 3
         passed: true
-        comment: No functions/classes; nested loops over branches/children/grandchildren
-          are the natural structure for this data shape
+        comment: 'Top to bottom: imports, tokens, columns, DataFrame, plot, save;
+          two short helpers (sector, ink_on) above first use'
       - id: CQ-02
         name: Reproducibility
         score: 2
         max: 2
         passed: true
-        comment: Fully deterministic hardcoded data
+        comment: Deterministic hard-coded data
       - id: CQ-03
         name: Clean Imports
         score: 2
         max: 2
         passed: true
-        comment: Only CairoMakie and Colors imported, both used
+        comment: Every import used
       - id: CQ-04
         name: Code Elegance
         score: 2
         max: 2
         passed: true
-        comment: Appropriate complexity for manual radial geometry, no fake functionality
+        comment: Appropriate complexity; no fake UI
       - id: CQ-05
         name: Output & API
         score: 1
         max: 1
         passed: true
-        comment: Saves plot-$(THEME).png with px_per_unit=2, current API
+        comment: Saves plot-$(THEME).png with px_per_unit=2 on the 1200x1200 figure
     library_mastery:
-      score: 6
+      score: 4
       max: 10
       items:
       - id: LM-01
         name: Idiomatic Usage
-        score: 4
+        score: 3
         max: 5
         passed: true
-        comment: poly!-based custom radial geometry is the correct approach given
-          no native Makie sunburst primitive; remains manual/low-level rather than
-          a high-level chart call
+        comment: poly! sectors, text!, Legend with PolyElement overlaid in the same
+          GridLayout cell; idiomatic but default level
       - id: LM-02
         name: Distinctive Features
-        score: 2
+        score: 1
         max: 5
         passed: false
-        comment: GridLayout-based legend overlay (shared fig[1,1] cell with tellwidth/tellheight=false)
-          is a modest Makie-specific touch, but the core sunburst geometry is still
-          generic polygons + trigonometry easily replicated elsewhere
+        comment: Nothing beyond what the library prompt mandates
   verdict: APPROVED
+  model: claude-opus-5-5
+  criteria_version: qc-933b623afc.aqr-60cf7fd770.sg-461c4c05fa.lib-f40e3d5f80
+  rendered_at: '2026-12-09T04:56:19Z'
 impl_tags:
   dependencies: []
   techniques:
-  - patches
-  - annotations
   - custom-legend
+  - annotations
+  - patches
   patterns:
-  - data-generation
   - iteration-over-groups
-  dataprep: []
+  - explicit-figure
+  dataprep:
+  - groupby-aggregation
+  - cumulative-sum
   styling:
   - minimal-chrome
-  - publication-ready
+  - edge-highlighting
