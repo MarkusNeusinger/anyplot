@@ -1,7 +1,7 @@
 # anyplot.ai
 # parallel-basic: Basic Parallel Coordinates Plot
 # Library: makie 0.24.16 | Julia 1.13.4
-# Quality: 83/100 | Updated: 2026-12-09
+# Quality: 85/100 | Updated: 2026-12-09
 
 using CairoMakie
 using Colors
@@ -47,6 +47,8 @@ tier_params = [
     (600.0, 80.0, 4.0, 0.3, 15.0, 3.0, 175.0, 12.0, 128.0, 20.0, 48.0, 8.0),
     (1100.0, 120.0, 4.5, 0.25, 12.0, 2.5, 200.0, 10.0, 256.0, 32.0, 108.0, 15.0),
 ]
+# Storage ships in fixed capacities (GB); each price tier offers two of them
+storage_tiers = Dict("Budget" => [64, 128], "Mid-range" => [128, 256], "Premium" => [256, 512])
 price = Float64[]
 rating = Float64[]
 battery = Float64[]
@@ -59,7 +61,7 @@ for (t, (p_mu, p_sd, r_mu, r_sd, b_mu, b_sd, w_mu, w_sd, s_mu, s_sd, c_mu, c_sd)
     append!(rating, clamp.(r_mu .+ r_sd .* randn(n_per_tier), 1.0, 5.0))
     append!(battery, clamp.(b_mu .+ b_sd .* randn(n_per_tier), 4.0, 40.0))
     append!(weight, clamp.(w_mu .+ w_sd .* randn(n_per_tier), 60.0, 400.0))
-    append!(storage, clamp.(s_mu .+ s_sd .* randn(n_per_tier), 16.0, 512.0))
+    append!(storage, Float64.(rand(storage_tiers[t], n_per_tier)))
     append!(camera, clamp.(c_mu .+ c_sd .* randn(n_per_tier), 5.0, 200.0))
     append!(tier, fill(t, n_per_tier))
 end
