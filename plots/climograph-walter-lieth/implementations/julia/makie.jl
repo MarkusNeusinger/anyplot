@@ -1,10 +1,11 @@
 # anyplot.ai
 # climograph-walter-lieth: Walter-Lieth Climate Diagram
-# Library: makie 0.22.10 | Julia 1.11.9
-# Quality: 90/100 | Created: 2026-06-15
+# Library: makie 0.24.16 | Julia 1.13.4
+# Quality: 86/100 | Updated: 2026-12-08
 
 using CairoMakie
 using Colors
+using DataFrames
 using Statistics
 
 const THEME       = get(ENV, "ANYPLOT_THEME", "light")
@@ -12,31 +13,61 @@ const PAGE_BG     = THEME == "light" ? colorant"#FAF8F1" : colorant"#1A1A17"
 const ELEVATED_BG = THEME == "light" ? colorant"#FFFDF6" : colorant"#242420"
 const INK         = THEME == "light" ? colorant"#1A1A17" : colorant"#F0EFE8"
 const INK_SOFT    = THEME == "light" ? colorant"#4A4A44" : colorant"#B8B7B0"
-const INK_MUTED   = THEME == "light" ? colorant"#6B6A63" : colorant"#A8A79F"
 
-# Temperature->red, precipitation->blue: universal climate diagram convention
-# (semantic exception to Imprint palette ordinal ordering)
+# Imprint palette. Temperature -> red, precipitation -> blue: the universal
+# climate diagram convention (semantic exception to the Imprint ordering).
 const TEMP_COL   = colorant"#AE3030"  # Imprint matte red
 const PRECIP_COL = colorant"#4467A3"  # Imprint blue
 
-# Station: fictional Anatolian-style semi-arid continental climate
-# 1991-2020 climate normals; one frost month, clear summer arid period
-const STATION  = "Anatolian Station"
-const ELEV     = 894
-const MLBLS    = ["J","F","M","A","M","J","J","A","S","O","N","D"]
-const TEMP_ARR = Float64[-0.5, 1.2, 6.5, 12.0, 17.0, 21.0, 25.0, 25.0, 20.5, 14.0, 7.5, 2.0]
-const PREC_ARR = Float64[38.0, 34.0, 40.0, 46.0, 52.0, 30.0, 14.0, 10.0, 18.0, 26.0, 34.0, 40.0]
-const ANN_T    = round(mean(TEMP_ARR); digits=1)
-const ANN_P    = Int(round(sum(PREC_ARR)))
+# Columns: set these to your table's column names
+const MONTH   = "Month"                  # role: month
+const TEMP    = "Mean temperature (°C)"  # role: temperature
+const PREC    = "Precipitation (mm)"     # role: precipitation
+const STATION = "Station"                # role: station_name
+const ELEV    = "Elevation (m)"          # role: elevation
 
-const xs      = collect(1.0:12.0)
-const prec_sc = PREC_ARR ./ 2.0  # Walter-Lieth 1:2 scaling (10 degC = 20 mm)
+# Data: replace this block with your own table, for example df = CSV.read("station.csv", DataFrame)
+# Fictional Anatolian-style semi-arid continental station, 1991-2020 normals
+df = DataFrame(
+    STATION => fill("Anatolian Station", 12),
+    ELEV  => fill(894, 12),
+    MONTH => ["J", "F", "M", "A", "M", "J", "J", "A", "S", "O", "N", "D"],
+    TEMP  => [-0.5, 1.2, 6.5, 12.0, 17.0, 21.0, 25.0, 25.0, 20.5, 14.0, 7.5, 2.0],
+    PREC  => [38.0, 34.0, 40.0, 46.0, 52.0, 30.0, 14.0, 10.0, 18.0, 26.0, 34.0, 40.0],
+)
 
-# Y limits: buffer below -10 for the frost indicator band
-const Y_BOT   = -13.0
-const Y_TOP   = 35.0
-const FRO_BOT = -13.0
-const FRO_TOP = -11.0
+# Plot: reads only df and the constants above
+temp = coalesce.(df[!, TEMP], NaN)
+prec = coalesce.(df[!, PREC], NaN)
+xs = collect(1.0:nrow(df))
+prec_sc = prec ./ 2.0  # Walter-Lieth 1:2 scaling (10 °C = 20 mm)
+
+ann_t = round(mean(skipmissing(df[!, TEMP])); digits = 1)
+ann_p = Int(round(sum(skipmissing(df[!, PREC]))))
+
+# Fill polygons need a vertex at every crossing of the two curves
+xf = Float64[]
+tf = Float64[]
+pf = Float64[]
+for i in eachindex(xs)
+    push!(xf, xs[i]); push!(tf, temp[i]); push!(pf, prec_sc[i])
+    if i < length(xs)
+        d0 = temp[i] - prec_sc[i]
+        d1 = temp[i + 1] - prec_sc[i + 1]
+        if d0 * d1 < 0
+            f = d0 / (d0 - d1)
+            push!(xf, xs[i] + f)
+            push!(tf, temp[i] + f * (temp[i + 1] - temp[i]))
+            push!(pf, prec_sc[i] + f * (prec_sc[i + 1] - prec_sc[i]))
+        end
+    end
+end
+
+# Limits from the data: room above for the header, a frost band below the zero line
+y_top   = ceil(max(maximum(filter(!isnan, temp)), maximum(filter(!isnan, prec_sc))) + 8)
+fro_top = min(0.0, minimum(filter(!isnan, temp))) - 1.0
+fro_bot = fro_top - 2.0
+y_bot   = fro_bot
 
 fig = Figure(
     size            = (1600, 900),
@@ -44,19 +75,19 @@ fig = Figure(
     backgroundcolor = PAGE_BG,
 )
 
-# Left axis: temperature (degrees C)
+# Left axis: temperature (°C)
 ax = Axis(
     fig[1, 1];
     title             = "climograph-walter-lieth · julia · makie · anyplot.ai",
-    titlesize         = 18,
+    titlesize         = 20,
     titlecolor        = INK,
     backgroundcolor   = PAGE_BG,
-    ylabel            = "Temperature (°C)",
-    ylabelsize        = 15,
+    ylabel            = TEMP,
+    ylabelsize        = 16,
     ylabelcolor       = INK,
     xlabelcolor       = INK,
-    xticklabelsize    = 13,
-    yticklabelsize    = 13,
+    xticklabelsize    = 14,
+    yticklabelsize    = 14,
     xticklabelcolor   = INK_SOFT,
     yticklabelcolor   = INK_SOFT,
     xtickcolor        = INK_SOFT,
@@ -67,13 +98,13 @@ ax = Axis(
     rightspinevisible = false,
     xgridvisible      = false,
     ygridvisible      = false,
-    xticks            = (collect(1:12), MLBLS),
-    yticks            = collect(-10:10:30),
+    xticks            = (1:nrow(df), df[!, MONTH]),
+    yticks            = collect(0:10:floor(Int, y_top)),
 )
-ylims!(ax, Y_BOT, Y_TOP)
+ylims!(ax, y_bot, y_top)
+xlims!(ax, 0.5, nrow(df) + 0.5)
 
-# Right axis: precipitation (mm), scaled 2:1 against the temperature axis
-# ylims are set so that 10 degC on the left = 20 mm on the right
+# Right axis: precipitation (mm), 2:1 against the temperature axis
 ax_r = Axis(
     fig[1, 1];
     yaxisposition      = :right,
@@ -89,80 +120,76 @@ ax_r = Axis(
     xlabelvisible      = false,
     xgridvisible       = false,
     ygridvisible       = false,
-    ylabel             = "Precipitation (mm)",
-    ylabelsize         = 15,
+    ylabel             = PREC,
+    ylabelsize         = 16,
     ylabelcolor        = INK,
-    yticklabelsize     = 13,
-    yticks             = ([0.0, 20.0, 40.0, 60.0], ["0", "20", "40", "60"]),
+    yticklabelsize     = 14,
+    yticks             = collect(0:20:floor(Int, y_top * 2)),
 )
-ylims!(ax_r, Y_BOT * 2, Y_TOP * 2)
-
+ylims!(ax_r, y_bot * 2, y_top * 2)
 linkxaxes!(ax, ax_r)
-xlims!(ax, 0.5, 12.5)
 
-# Humid fill (blue): months where precipitation curve exceeds temperature curve
-band!(ax, xs, TEMP_ARR, max.(TEMP_ARR, prec_sc); color = (PRECIP_COL, 0.40))
+# Humid fill: precipitation curve above the temperature curve
+band!(ax, xf, tf, max.(tf, pf); color = (PRECIP_COL, 0.45))
 
-# Arid fill (red): months where temperature curve exceeds precipitation curve
-band!(ax, xs, min.(TEMP_ARR, prec_sc), TEMP_ARR; color = (TEMP_COL, 0.30))
+# Arid fill: temperature curve above the precipitation curve
+band!(ax, xf, min.(tf, pf), tf; color = (TEMP_COL, 0.35))
 
-# Temperature line (on left axis)
-lines!(ax, xs, TEMP_ARR; color = TEMP_COL, linewidth = 2.5)
+lines!(ax, xs, temp; color = TEMP_COL, linewidth = 3)
+lines!(ax_r, xs, prec; color = PRECIP_COL, linewidth = 3)
 
-# Precipitation line (on right axis, raw mm values)
-lines!(ax_r, xs, PREC_ARR; color = PRECIP_COL, linewidth = 2.5)
-
-# Dashed 0 degC reference line
+# Dashed 0 °C reference line
 hlines!(ax, [0.0]; color = (INK_SOFT, 0.5), linewidth = 1.0, linestyle = :dash)
 
-# Frost indicator blocks for months with mean T < 0 degC
-for (i, t) in enumerate(TEMP_ARR)
+# Frost indicator blocks for months with mean T < 0 °C
+for (i, t) in enumerate(temp)
     if t < 0.0
         poly!(ax,
-            [Point2f(i - 0.5, FRO_BOT), Point2f(i + 0.5, FRO_BOT),
-             Point2f(i + 0.5, FRO_TOP), Point2f(i - 0.5, FRO_TOP)];
+            [Point2f(i - 0.5, fro_bot), Point2f(i + 0.5, fro_bot),
+             Point2f(i + 0.5, fro_top), Point2f(i - 0.5, fro_top)];
             color = PRECIP_COL, strokewidth = 0)
     end
 end
 
-# Station metadata header (data coordinates on left axis)
-text!(ax, 1.0, 34.0;
-    text     = "$(STATION)  ($(ELEV) m a.s.l.)",
-    fontsize = 16,
+# Station header
+text!(ax, xs[1] - 0.2, y_top - 1;
+    text     = "$(first(df[!, STATION]))  ($(first(df[!, ELEV])) m a.s.l.)",
+    fontsize = 18,
     color    = INK,
     align    = (:left, :top),
 )
-text!(ax, 1.0, 29.5;
-    text     = "Mean T = $(ANN_T) °C  ·  Annual P = $(ANN_P) mm  (1991–2020)",
-    fontsize = 13,
+text!(ax, xs[1] - 0.2, y_top - 5.5;
+    text     = "Mean T = $(ann_t) °C  ·  Annual P = $(ann_p) mm  (1991–2020)",
+    fontsize = 14,
     color    = INK_SOFT,
     align    = (:left, :top),
 )
 
 # Legend
-leg_elems = [
-    LineElement(color = TEMP_COL, linewidth = 2.5),
-    LineElement(color = PRECIP_COL, linewidth = 2.5),
-    PolyElement(color = (TEMP_COL, 0.30), strokecolor = :transparent),
-    PolyElement(color = (PRECIP_COL, 0.40), strokecolor = :transparent),
-    PolyElement(color = PRECIP_COL, strokecolor = :transparent),
-]
-leg_labels = [
-    "Mean temperature",
-    "Precipitation",
-    "Arid period (T > P/2)",
-    "Humid period (P/2 > T)",
-    "Frost month (mean T < 0 °C)",
-]
-Legend(fig[1, 2], leg_elems, leg_labels;
-    framecolor        = (INK_SOFT, 0.3),
-    backgroundcolor   = ELEVATED_BG,
-    labelcolor   = INK,
-    framevisible = true,
-    framewidth   = 1,
-    patchsize    = (22, 12),
-    rowgap       = 6,
-    padding      = (10, 10, 10, 10),
+Legend(fig[1, 2],
+    [
+        LineElement(color = TEMP_COL, linewidth = 3),
+        LineElement(color = PRECIP_COL, linewidth = 3),
+        PolyElement(color = (TEMP_COL, 0.35), strokecolor = :transparent),
+        PolyElement(color = (PRECIP_COL, 0.45), strokecolor = :transparent),
+        PolyElement(color = PRECIP_COL, strokecolor = :transparent),
+    ],
+    [
+        "Mean temperature",
+        "Precipitation",
+        "Arid period (T > P/2)",
+        "Humid period (P/2 > T)",
+        "Frost month (mean T < 0 °C)",
+    ];
+    framecolor      = (INK_SOFT, 0.3),
+    backgroundcolor = ELEVATED_BG,
+    labelcolor      = INK,
+    labelsize       = 14,
+    framevisible    = true,
+    framewidth      = 1,
+    patchsize       = (22, 12),
+    rowgap          = 6,
+    padding         = (10, 10, 10, 10),
 )
 
 colsize!(fig.layout, 1, Relative(0.82))

@@ -1,7 +1,7 @@
 # anyplot.ai
 # roc-curve: ROC Curve with AUC
 # Library: makie 0.24.16 | Julia 1.13.4
-# Quality: 85/100 | Updated: 2026-12-08
+# Quality: 87/100 | Updated: 2026-12-08
 
 using CairoMakie
 using Colors
@@ -20,7 +20,7 @@ IMPRINT_PALETTE = [
 ]
 
 # Columns: set these to your table's column names
-const MODEL = "Model"                  # label: one curve per model
+const MODEL = "Model"                  # role: group
 const FPR = "False Positive Rate"      # role: fpr
 const TPR = "True Positive Rate"       # role: tpr
 const AUC = "AUC"                      # role: auc
@@ -30,7 +30,7 @@ Random.seed!(42)
 n_healthy = 300
 n_disease = 300
 # (model name, score spread, shift of the diseased group): two diagnostic biomarkers
-biomarkers = [("Biomarker A", 1.0, 2.2), ("Biomarker B", 1.2, 1.2)]
+biomarkers = [("Serum protein panel", 1.0, 2.2), ("Rapid antigen test", 1.2, 1.2)]
 model_col, fpr_col, tpr_col, auc_col = String[], Float64[], Float64[], Float64[]
 for (name, spread, shift) in biomarkers
     scores_healthy = randn(n_healthy) .* spread
@@ -91,10 +91,6 @@ ax = Axis(
 )
 
 curves = [rows[rows[!, MODEL] .== m, :] for m in models]
-
-# Shade the area between the first model's curve and the diagonal to
-# visualize its AUC advantage over random guessing
-band!(ax, curves[1][!, FPR], curves[1][!, FPR], curves[1][!, TPR]; color = (color_of(1), 0.09))
 
 lines!(
     ax, [0.0, 1.0], [0.0, 1.0];

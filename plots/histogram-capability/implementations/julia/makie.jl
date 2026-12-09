@@ -1,7 +1,7 @@
 # anyplot.ai
 # histogram-capability: Process Capability Plot with Specification Limits
 # Library: makie 0.24.16 | Julia 1.13.4
-# Quality: 85/100 | Updated: 2026-12-08
+# Quality: 86/100 | Updated: 2026-12-08
 
 using CairoMakie
 using Colors
@@ -100,6 +100,8 @@ ax = Axis(
     rightspinevisible = false,
     leftspinecolor    = INK_SOFT,
     bottomspinecolor  = INK_SOFT,
+    xticks            = LinearTicks(14),
+    yticks            = LinearTicks(8),
     xgridvisible      = false,
     ygridcolor        = RGBAf(INK.r, INK.g, INK.b, 0.12f0),
     yminorgridvisible = false,
