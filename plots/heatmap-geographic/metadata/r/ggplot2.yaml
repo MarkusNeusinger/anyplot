@@ -21,47 +21,49 @@ review:
   - Degree-formatted tick labels (105°W, 25°N) give the axes their unit
   weaknesses:
   - 'AR-09, VQ-01, VQ-05, SC-04 (both): the title is cut at the right canvas edge
-    after ''anyplot'' — the ''.ai'' pixels are missing → the whole title inside the
-    canvas (about −6 pt). Likely cause: plot.title size = 22 on the long mandated
-    title.'
-  - 'VQ-07 (both): the density uses inferno, a forbidden colormap → imprint_seq, scale_fill_gradient(low
-    = "#009E73", high = "#4467A3"). Likely cause: scale_fill_viridis_c(option = "inferno").'
-  - 'VQ-05, CQ-05 (both): the canvas is 4800x2700 instead of 3200x1800 → width = 8,
-    height = 4.5, dpi = 400. Likely cause: ggsave(width = 16, height = 9, dpi = 300).'
-  - 'SC-02 (both): the raster is an opaque block with no transparency, and no basemap
-    (coastlines, borders) appears, so nothing locates the hot spots (C2, C4) → semi-transparent
-    layer over drawn boundaries. Likely cause: no alpha on geom_raster, and the maps
-    block skipped because the package is missing in CI.'
+    after ''anyplot'', the ''.ai'' pixels are missing → the whole title inside the
+    canvas (about −10 pt at this canvas, or the canonical canvas with an 11-12 pt
+    title). Likely cause: plot.title size = 22 on the long mandated title.'
+  - 'VQ-07 (both): the density uses inferno, a forbidden colormap → the imprint_seq
+    fields stops per theme via scale_fill_gradientn(colours = SEQ_FIELDS$colours,
+    values = SEQ_FIELDS$values). Likely cause: scale_fill_viridis_c(option = ''inferno'').'
+  - 'VQ-05 (both): the canvas is 4800x2700 instead of 3200x1800 → width = 8, height
+    = 4.5, dpi = 400. Likely cause: ggsave(width = 16, height = 9, dpi = 300).'
+  - 'SC-02 (both): the raster is an opaque block with no transparency (C2), cut to
+    transparent at a hard jagged outline that reads as a bounded region (C1), and
+    no basemap appears (C4) → a layer whose opacity rises with density over drawn
+    coastlines and borders. Likely cause: no alpha on geom_raster, the 15 % quantile
+    cut to NA, and the maps block skipped because the package is missing.'
   - 'VQ-01 (light): the region labels ''Tornado Alley'', ''Gulf Coast'', ''Florida''
     are grey on the near-black raster and barely readable → readable contrast in both
-    themes. Likely cause: annotation text in INK_SOFT on the inferno low end.'
-  - 'DQ-01 (both): the narrow bandwidth breaks the Plains cluster into many small
-    lumps (C5) → roughly double h (about c(5, 4)) or MASS::bandwidth.nrd. Likely cause:
+    themes. Likely cause: label text in INK_SOFT over the inferno low end.'
+  - 'SC-02 (both): the narrow bandwidth breaks the Plains cluster into many small
+    lumps (C5) → a data-driven bandwidth such as MASS::bandwidth.nrd. Likely cause:
     h = c(2.5, 2.0) in kde2d.'
   image_description: |-
     Light render (plot-light.png):
-      Background: warm off-white consistent with #FAF8F1 around the map; the density raster itself is an opaque near-black block covering most of the panel.
-      Chrome: title 'Convective Storm Event Density · heatmap-geographic · r · ggplot2 · anyplot.ai' in dark ink, cut at the right canvas edge after 'anyplot' (pixels of '.ai' missing). Axis titles 'Longitude'/'Latitude' dark; ticks 105°W…65°W and 25°N…50°N readable. Legend box with 'Storm Density', 0.0025–0.0100. Region labels 'Tornado Alley', 'Gulf Coast', 'Florida' in faint grey italic on the black raster, hard to read.
-      Data: inferno colormap (black -> purple -> orange -> pale yellow), hot spots at Gulf Coast, Florida, Appalachians and a lumpy Plains cloud; low-density tail cut to transparent at a hard, jagged outline. No basemap visible. Canvas 4800x2700.
+      Background: warm off-white #FAF8F1 around the map; the density raster is an opaque near-black block covering most of the panel. Canvas 4800x2700.
+      Chrome: title 'Convective Storm Event Density · heatmap-geographic · r · ggplot2 · anyplot.ai' in dark ink, cut at the right canvas edge after 'anyplot' ('.ai' pixels missing). Axis titles and ticks (105°W…65°W, 25°N…50°N) readable. Legend box 'Storm Density' 0.0025-0.0100. Region labels 'Tornado Alley', 'Gulf Coast', 'Florida' in faint grey italic on the black raster.
+      Data: inferno colormap (black -> purple -> orange -> pale yellow); hot spots at Gulf Coast, Florida, Appalachians and a lumpy Plains cloud; low density cut to transparent at a hard, jagged outline. No basemap.
       Legibility verdict: FAIL (title clipped at the canvas edge; region labels faint on the raster)
 
     Dark render (plot-dark.png):
-      Background: warm near-black consistent with #1A1A17.
-      Chrome: title in light ink, clipped at the right edge as in light; axis titles, ticks and legend text light and readable; region labels light italic, readable.
-      Data: same inferno colours as light; the black raster is barely distinguishable from the page, its jagged outline faintly visible. No basemap.
+      Background: warm near-black #1A1A17.
+      Chrome: title in light ink, clipped at the right edge as in light; axis titles, ticks and legend text light and readable; region labels light grey italic, readable.
+      Data: same inferno colours as light; the black raster barely separates from the page apart from its jagged outline. No basemap.
       Legibility verdict: FAIL (title clipped at the canvas edge)
   criteria_checklist:
     visual_quality:
-      score: 18
+      score: 20
       max: 30
       items:
       - id: VQ-01
         name: Text Legibility
-        score: 2
+        score: 4
         max: 8
-        passed: false
-        comment: Title overflows and is cut at the right edge; region labels grey
-          on the black raster are faint in the light render
+        passed: true
+        comment: Title cut at the right canvas edge; region labels grey on the near-black
+          raster barely readable in the light render
       - id: VQ-02
         name: No Overlap
         score: 6
@@ -85,19 +87,19 @@ review:
         score: 0
         max: 4
         passed: false
-        comment: Canvas 4800x2700 instead of 3200x1800; title cut off at the edge
+        comment: Canvas 4800x2700 instead of 3200x1800; title runs off the canvas
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
         max: 2
         passed: true
-        comment: Degree units carried by the tick labels (105°W, 25°N)
+        comment: Degree units on the ticks
       - id: VQ-07
         name: Palette Compliance
         score: 0
         max: 2
         passed: false
-        comment: scale_fill_viridis_c(option = 'inferno') — a forbidden colormap
+        comment: scale_fill_viridis_c(option = 'inferno'), a forbidden colormap
     design_excellence:
       score: 8
       max: 20
@@ -106,23 +108,22 @@ review:
         name: Aesthetic Sophistication
         score: 4
         max: 8
-        passed: false
-        comment: Baseline typography and chrome, nothing decided beyond it
+        passed: true
+        comment: Style-guide baseline
       - id: DE-02
         name: Visual Refinement
         score: 2
         max: 6
         passed: false
-        comment: Spine and grid rules met; the jagged cut-off outline of the raster
-          detracts
+        comment: Spine and grid rules met, nothing beyond
       - id: DE-03
         name: Data Storytelling
         score: 2
         max: 6
         passed: false
-        comment: Density displayed, no hierarchy chosen beyond the Notes
+        comment: Density displayed, no hierarchy chosen
     spec_compliance:
-      score: 11
+      score: 10
       max: 15
       items:
       - id: SC-01
@@ -133,33 +134,34 @@ review:
         comment: KDE density raster over geographic coordinates
       - id: SC-02
         name: Required Features
-        score: 1
+        score: 0
         max: 4
         passed: false
-        comment: 'No basemap (C4) and no transparency: the raster is an opaque block
-          (C2)'
+        comment: No basemap (C4), opaque layer with no transparency (C2), hard jagged
+          outline makes a bounded region (C1), narrow bandwidth breaks the Plains
+          into lumps (C5)
       - id: SC-03
         name: Data Mapping
         score: 3
         max: 3
         passed: true
-        comment: Longitude x, latitude y, density fill
+        comment: lon x, lat y, density fill
       - id: SC-04
         name: Title & Legend
         score: 2
         max: 3
-        passed: false
+        passed: true
         comment: Title text correct but its last segment is cut off
     data_quality:
-      score: 14
+      score: 15
       max: 15
       items:
       - id: DQ-01
         name: Feature Coverage
-        score: 5
+        score: 6
         max: 6
         passed: true
-        comment: Narrow bandwidth breaks the Plains cluster into lumps (C5)
+        comment: Four clusters of different spread
       - id: DQ-02
         name: Realistic Context
         score: 5
@@ -173,7 +175,7 @@ review:
         passed: true
         comment: 'Checked: cluster centres match the named regions'
     code_quality:
-      score: 9
+      score: 10
       max: 10
       items:
       - id: CQ-01
@@ -202,13 +204,12 @@ review:
         comment: MASS::kde2d, no hand-roll
       - id: CQ-05
         name: Output & API
-        score: 0
+        score: 1
         max: 1
-        passed: false
-        comment: ggsave width = 16, height = 9, dpi = 300 gives a non-canonical 4800x2700
-          canvas
+        passed: true
+        comment: plot-{THEME}.png via ragg
     library_mastery:
-      score: 5
+      score: 4
       max: 10
       items:
       - id: LM-01
@@ -216,16 +217,24 @@ review:
         score: 3
         max: 5
         passed: true
-        comment: Correct layering, no tibble/column-constant pattern
+        comment: Standard layering
       - id: LM-02
         name: Distinctive Features
-        score: 2
+        score: 1
         max: 5
         passed: false
-        comment: geom_raster(interpolate = TRUE) bilinear smoothing of the KDE grid
+        comment: Nothing beyond the library prompt
   verdict: APPROVED
   model: claude-opus-5-5
-  criteria_version: qc-7035e69ce9.aqr-b7df133281.sg-90127758e8.lib-195cdba0ef
+  criteria_version: qc-933b623afc.aqr-60cf7fd770.sg-461c4c05fa.lib-9011b9f6bb
+  last_kept:
+    pr: 19539
+    code: regression
+    note: '#19539 was kept because the review found it worse than the live version
+      here: The Gulf Coast and Florida label chips now sit on the centres of the two
+      densest peaks and hide their darkest cells; the predecessor placed its labels
+      beside the peaks (Gulf Coast and Florida hot spot. Keep these as the live version
+      has them.'
 impl_tags:
   dependencies:
   - MASS

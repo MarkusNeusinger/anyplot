@@ -1,7 +1,7 @@
 # anyplot.ai
 # scatter-constellation-diagram: Digital Modulation Constellation Diagram
 # Library: makie 0.24.16 | Julia 1.13.4
-# Quality: 82/100 | Updated: 2026-12-09
+# Quality: 84/100 | Updated: 2026-12-09
 
 using CairoMakie
 using Colors
@@ -103,6 +103,8 @@ ax = Axis(
     ygridvisible       = false,
     xminorgridvisible  = false,
     yminorgridvisible  = false,
+    xticks             = levels_i,
+    yticks             = levels_q,
     aspect             = DataAspect(),
     limits             = (-lim, lim, -lim, lim),
 )
