@@ -70,7 +70,7 @@ staff_len    = 0.055 * span
 full_len     = staff_len * 0.5
 half_len     = full_len * 0.5
 tick_spacing = staff_len * 0.2
-barb_offset  = 3π / 4  # feathers sit on the left of the staff, back toward the station
+barb_offset  = -3π / 4  # Northern Hemisphere: feathers on the left of the wind-from direction, pointing back toward the station
 
 staff_points   = Point2f[]
 barb_points    = Point2f[]
