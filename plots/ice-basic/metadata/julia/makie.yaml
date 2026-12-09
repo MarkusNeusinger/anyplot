@@ -2,173 +2,161 @@ library: makie
 language: julia
 specification_id: ice-basic
 created: '2026-08-17T23:00:24Z'
-updated: '2026-08-17T23:31:57Z'
+updated: '2026-12-09T01:06:02Z'
 generated_by: claude-sonnet
-workflow_run: 32078058280
+workflow_run: 48200693015
 issue: 5238
-language_version: 1.11.9
-library_version: 0.21.9
+language_version: 1.13.4
+library_version: 0.24.16
 preview_url_light: https://storage.googleapis.com/anyplot-images/plots/ice-basic/julia/makie/plot-light.png
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/ice-basic/julia/makie/plot-dark.png
 preview_html_light: null
 preview_html_dark: null
-quality_score: 93
+quality_score: 80
 review:
   strengths:
-  - Pipeline artifact mismatch from the prior attempt (55/100, stale PNGs) is fully
-    resolved — both rendered images now correctly show the responder/non-responder
-    color split, the interquartile band ribbon, and the y-axis-only grid that exist
-    in the source, verified against the current makie.jl.
-  - 'Theme-adaptive chrome is correct in both renders: warm off-white (#FAF8F1) /
-    near-black (#1A1A17) backgrounds, no dark-on-dark or light-on-light text, spines/grid/legend/PDP
-    line all flip correctly while brand green stays identical between themes.'
-  - 'Strong data storytelling: 80 thin, low-alpha (0.16) ICE lines color-coded by
-    responder status (brand green vs. Imprint blue #4467A3, a CVD-safe pairing) reveal
-    the subgroup split, an IQR band anchors the eye against the dense haze, and a
-    bold opaque PDP line gives a clear focal point — this directly fulfills the spec''s
-    low-alpha/PDP-overlay/second-feature-coloring notes.'
-  - Rug plot (vlines!) along the x-axis implements the spec's optional observed-dosage-distribution
-    suggestion.
-  - 'Clean, idiomatic Makie code: band!()/lines!()/vlines!()/axislegend() at the high-level
-    API, KISS flat structure, Random.seed!(42), only used imports (CairoMakie/Colors/Random/Statistics),
-    correct plot-$(THEME).png + px_per_unit=2 save pattern.'
+  - Bold opaque PDP line in the theme ink token (near-black on light, near-white on
+    dark) is drawn on top of 80 semi-transparent ICE lines and stands out clearly
+    in both themes.
+  - The legend is built from LineElement entries, so its keys show opaque colors for
+    the semi-transparent lines, and its framed backing in the elevated surface tone
+    keeps every line off the legend text.
+  - 'Theme-adaptive chrome is correct: #FAF8F1 / #1A1A17 backgrounds, INK/INK_SOFT
+    text, subtle y-only grid, top/right spines off; the green and lavender hues are
+    identical in both renders and the dark render uses a higher line alpha so both
+    groups stay visible.'
+  - LinearTicks(7)/LinearTicks(8) give readable 20 mg and 10 % tick steps, and the
+    PDP is computed from the DataFrame with combine(groupby(...)), keeping the plot
+    driven by the column constants.
   weaknesses:
-  - Title 'ice-basic · julia · makie · anyplot.ai' at titlesize=20 occupies only ~20-25%
-    of the plot width, well under the 50-70% guideline for a short mandated title
-    — increase titlesize modestly (e.g. to 24-26) to give it more visual presence
-    relative to the 3200px canvas.
-  - With 80 overlapping semi-transparent lines plus the IQR band, the responder mass
-    in the lower/middle region reads as a dense solid haze where individual curves
-    are hard to trace — acceptable for an ICE plot's intent but slightly reduces per-line
-    Element Visibility; consider dropping line alpha slightly further (e.g. 0.12)
-    or thinning linewidth marginally to let the band show through more.
-  - Non-responder color uses IMPRINT_PALETTE[3] (#4467A3, blue) rather than the canonical
-    second slot IMPRINT_PALETTE[2] (#C475FD, lavender) — the code comments the choice
-    as an intentional CVD-safe contrast decision, which is reasonable, but it is a
-    minor deviation from strict canonical palette ordering worth noting for consistency
-    across the catalog.
+  - 'SC-01 (both): the ICE lines are colored by a responder class computed from each
+    line''s own predictions (drop < -8 over the dosage range), a derived variable
+    rather than a second feature of the observations as the Notes allow → color the
+    lines by a second feature column of the data (for example a patient attribute
+    held in df) or draw them in one color. Likely cause: color = drop < -8 ? RESPONDER_COLOR
+    : NONRESPONDER_COLOR in the lines! loop.'
+  - 'Suggestion: the rug of observed dosages the Notes allow would show where the
+    grid is backed by data.'
   image_description: |-
     Light render (plot-light.png):
-      Background: Warm off-white, consistent with #FAF8F1 — not pure white, not dark.
-      Chrome: Bold dark title "ice-basic · julia · makie · anyplot.ai" top-left-of-center, readable but visually small relative to the 3200px canvas width (~20-25%); dark x-axis label "Drug Dosage (mg)" and y-axis label "Predicted Relapse Risk (%)" both clearly visible with units; softer dark-gray tick labels (0/50/100 on x, 25/50/75 on y) all legible; subtle horizontal-only gridlines at ~15% opacity (xgridvisible correctly disabled); top/right spines removed, left/bottom spines kept as a soft L-frame; frameless legend box top-right with a solid backing tint, listing four entries in order: "Interquartile spread (25th–75th pct)" (light gray swatch), "Responders (ICE)" (thin green line), "Non-responders (ICE)" (thin blue line), "Population average (PDP)" (bold black line) — all four legend labels are crisp and non-overlapping.
-      Data: ~80 thin, semi-transparent lines split by color — brand-green (#009E73) responder lines trending down from ~55% to ~35-45% risk as dosage increases, and Imprint-blue (#4467A3) non-responder lines staying flat/high around 60-90% risk, visually separated as distinct sub-bands; a light gray IQR ribbon (25th-75th pct) sits behind the lines anchoring the eye; a bold black PDP line traces the smooth population-average decline through the middle; a rug of short vertical tick marks along the bottom shows the distribution of observed dosages, denser in the mid-range. No color overlap issues, no text overlapping data or legend.
-      Legibility verdict: PASS — all title/axis/tick/legend text is clearly readable against the light background, no dark text collisions, no overlap with data.
+      Background: warm off-white #FAF8F1, 3200x1800.
+      Chrome: bold dark title 'ice-basic · julia · makie · anyplot.ai' centered (~53 % of width); axis titles 'Drug Dosage (mg)' and 'Predicted Relapse Risk (%)' in dark ink; soft-gray ticks every 20 mg (0-100) and every 10 % (10-80); subtle y-only grid; top/right spines off; framed legend top right on an elevated #FFFDF6 backing with three entries (green line, lavender line, bold black line), no line crosses its text.
+      Data: 80 smooth semi-transparent ICE lines: #009E73 responders falling from ~45-75 % to ~10-55 %, #C475FD non-responders roughly flat at ~40-80 %; bold opaque black PDP declining from ~55 % to ~46 %, on top of all lines.
+      Legibility verdict: PASS
 
     Dark render (plot-dark.png):
-      Background: Warm near-black, consistent with #1A1A17 — not pure black, not light.
-      Chrome: Identical layout to the light render but title/axis labels near-white, tick labels/legend text a lighter soft gray, gridlines still subtle at ~15% opacity, legend background switches to the darker elevated tone. Same four legend entries, all legible against the dark background.
-      Data: The same brand-green (#009E73) and Imprint-blue (#4467A3) ICE lines — identical hues and density to the light render, only the chrome around them changed; the PDP line switches to near-white (theme-adaptive INK token) instead of black, remaining the bold focal curve; the IQR band renders as a slightly lighter charcoal fill against the near-black background, still visible; rug ticks render in lighter tick-gray, still visible at the bottom.
-      Legibility verdict: PASS — no dark-on-dark failures anywhere; all title/axis/tick/legend text is clearly visible against the dark background, and data colors (green, blue, band) are confirmed identical in hue to the light render — only chrome flipped as required.
+      Background: warm near-black #1A1A17.
+      Chrome: title and axis titles near-white, ticks light gray, grid subtle, legend on an elevated #242420 backing with light-gray text; no dark-on-dark text.
+      Data: same green and lavender hues as the light render (slightly higher alpha), both groups clearly visible; PDP flips to near-white and stands out strongly.
+      Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
-      score: 28
+      score: 30
       max: 30
       items:
       - id: VQ-01
         name: Text Legibility
-        score: 7
+        score: 8
         max: 8
         passed: true
-        comment: Explicit font sizes throughout, all readable in both themes, no overflow/clipping;
-          title occupies only ~20-25% of plot width vs the 50-70% guideline for a
-          short title.
+        comment: Explicit sizes (title 26, labels 14, ticks 12 at px_per_unit 2);
+          all text readable in both themes.
       - id: VQ-02
         name: No Overlap
         score: 6
         max: 6
         passed: true
-        comment: No text overlaps other text, data, or the legend box in either theme.
+        comment: Framed legend with an elevated backing; no line crosses legend text;
+          no text collisions.
       - id: VQ-03
         name: Element Visibility
-        score: 5
+        score: 6
         max: 6
         passed: true
-        comment: Low alpha (0.16) correctly used for 80 individual lines per spec
-          notes; dense overlap in the responder mass still reads as a haze in places.
+        comment: Lines visible in both themes (alpha 0.28 light / 0.38 dark); legend
+          glyphs opaque; PDP prominent.
       - id: VQ-04
         name: Color Accessibility
         score: 2
         max: 2
         passed: true
-        comment: Green/blue responder split is CVD-safe, not red-green, adequate contrast
-          on both backgrounds.
+        comment: Green vs lavender is CVD-safe; PDP in ink contrasts in both themes.
       - id: VQ-05
         name: Layout & Canvas
         score: 4
         max: 4
         passed: true
-        comment: Canvas gate passed (3200x1800), no cut-off elements, good overall
-          proportions.
+        comment: 3200x1800; plot fills the canvas, nothing cut off.
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
         max: 2
         passed: true
-        comment: 'Descriptive axis labels with units: ''Drug Dosage (mg)'', ''Predicted
-          Relapse Risk (%)''.'
+        comment: '''Drug Dosage (mg)'' and ''Predicted Relapse Risk (%)'' with units.'
       - id: VQ-07
         name: Palette Compliance
         score: 2
         max: 2
         passed: true
-        comment: 'First series #009E73, backgrounds #FAF8F1/#1A1A17 correct, both
-          renders theme-correct, data colors identical between themes.'
+        comment: '#009E73 first, #C475FD second; backgrounds #FAF8F1 / #1A1A17; categorical
+          hues identical across themes.'
     design_excellence:
-      score: 16
+      score: 8
       max: 20
       items:
       - id: DE-01
         name: Aesthetic Sophistication
-        score: 6
+        score: 4
         max: 8
-        passed: true
-        comment: Semantic color choice for responder/non-responder split, IQR band
-          anchor, intentional visual hierarchy above generic defaults.
+        passed: false
+        comment: The style-guide baseline (theme tokens, bold title, soft ticks),
+          nothing beyond it.
       - id: DE-02
         name: Visual Refinement
-        score: 5
+        score: 2
         max: 6
-        passed: true
-        comment: Top/right spines removed, y-axis-only subtle grid, generous whitespace,
-          frameless legend.
+        passed: false
+        comment: Spine and grid rules met (top/right off, subtle y-only grid), nothing
+          beyond.
       - id: DE-03
         name: Data Storytelling
-        score: 5
+        score: 2
         max: 6
-        passed: true
-        comment: Bold PDP line as clear focal point against translucent haze; color
-          split reveals the exact subgroup-heterogeneity story an ICE plot exists
-          to show.
+        passed: false
+        comment: The responder split is a derived channel (variant creep) and earns
+          no credit; no hierarchy chosen beyond the Notes.
     spec_compliance:
-      score: 15
+      score: 13
       max: 15
       items:
       - id: SC-01
         name: Plot Type
-        score: 5
+        score: 3
         max: 5
-        passed: true
-        comment: 'Correct ICE plot: one line per observation plus PDP overlay.'
+        passed: false
+        comment: Correct ICE plot with PDP overlay, but lines are colored by a class
+          derived from their own predictions, not by a second feature (defect line).
       - id: SC-02
         name: Required Features
         score: 4
         max: 4
         passed: true
-        comment: Low-alpha individual lines, bold PDP overlay, rug plot, second-feature
-          color-coding — all spec notes implemented except optional c-ICE centering.
+        comment: Low-alpha individual lines (C1), bold opaque PDP on top in both themes
+          (C2), legend for the colors (C4), no further layers.
       - id: SC-03
         name: Data Mapping
         score: 3
         max: 3
         passed: true
-        comment: X = dosage, Y = predicted risk, full data range shown on both axes.
+        comment: X/Y correct, full range shown, ticks every 20 mg and 10 % readable;
+          marks at their values.
       - id: SC-04
         name: Title & Legend
         score: 3
         max: 3
         passed: true
-        comment: Title matches 'ice-basic · julia · makie · anyplot.ai' exactly; legend
-          labels match the four plotted series.
+        comment: Title 'ice-basic · julia · makie · anyplot.ai' correct; legend entries
+          match the marks.
     data_quality:
       score: 15
       max: 15
@@ -178,21 +166,22 @@ review:
         score: 6
         max: 6
         passed: true
-        comment: Individual ICE lines, PDP average, IQR band, rug plot, and second-feature
-          (responder) color-coding — nearly every spec note covered.
+        comment: Heterogeneous effects (falling vs flat curves), crossing lines and
+          a PDP averaging them all visible.
       - id: DQ-02
         name: Realistic Context
         score: 5
         max: 5
         passed: true
-        comment: Plausible, neutral clinical dosage-response scenario, not controversial.
+        comment: Neutral clinical dosage scenario; smooth per-patient curves as a
+          fitted model would give.
       - id: DQ-03
         name: Appropriate Scale
         score: 4
         max: 4
         passed: true
-        comment: n=80 patients (spec range 50-200), 60 grid points (spec range 50-100),
-          dosage 0-100mg and risk 0-100% both plausible.
+        comment: 80 patients x 60 grid points (inside 50-200 / 50-100); dosage 0-100
+          mg, risk ~10-81 %; checked against the code.
     code_quality:
       score: 10
       max: 10
@@ -202,61 +191,63 @@ review:
         score: 3
         max: 3
         passed: true
-        comment: No functions/classes, flat linear script.
+        comment: Flat top-to-bottom script, no functions.
       - id: CQ-02
         name: Reproducibility
         score: 2
         max: 2
         passed: true
-        comment: Random.seed!(42) set.
+        comment: Random.seed!(42).
       - id: CQ-03
         name: Clean Imports
         score: 2
         max: 2
         passed: true
-        comment: Only CairoMakie/Colors/Random/Statistics, all used.
+        comment: CairoMakie, Colors, DataFrames, Random, Statistics all used.
       - id: CQ-04
         name: Code Elegance
         score: 2
         max: 2
         passed: true
-        comment: Appropriate complexity for the ICE+PDP+band+rug composition, no fake
-          UI.
+        comment: PDP via combine(groupby(...)); appropriate complexity, no fake UI.
       - id: CQ-05
         name: Output & API
         score: 1
         max: 1
         passed: true
-        comment: save("plot-$(THEME).png", fig; px_per_unit=2), current CairoMakie
+        comment: save("plot-$(THEME).png"; px_per_unit = 2), Figure(size = ...) current
           API.
     library_mastery:
-      score: 9
+      score: 4
       max: 10
       items:
       - id: LM-01
         name: Idiomatic Usage
-        score: 5
+        score: 3
         max: 5
-        passed: true
-        comment: band!()/lines!()/vlines!()/axislegend() used idiomatically at the
-          high-level API with proper Axis theming kwargs.
+        passed: false
+        comment: lines! per observation, axislegend with LineElement, LinearTicks;
+          standard high-level API, nothing beyond.
       - id: LM-02
         name: Distinctive Features
-        score: 4
+        score: 1
         max: 5
-        passed: true
-        comment: band!() IQR ribbon and vlines! rug plot are distinctive beyond a
-          basic line/scatter usage.
+        passed: false
+        comment: Nothing beyond what the library prompt mandates.
   verdict: APPROVED
+  model: claude-opus-5-5
+  criteria_version: qc-933b623afc.aqr-60cf7fd770.sg-461c4c05fa.lib-f40e3d5f80
+  rendered_at: '2026-12-09T01:02:35Z'
 impl_tags:
   dependencies: []
   techniques:
+  - custom-legend
   - layer-composition
   patterns:
   - data-generation
   - iteration-over-groups
-  - matrix-construction
-  dataprep: []
+  dataprep:
+  - groupby-aggregation
   styling:
   - alpha-blending
-  - grid-styling
+  - minimal-chrome

@@ -1,91 +1,107 @@
 # anyplot.ai
 # gantt-dependencies: Gantt Chart with Dependencies
-# Library: makie 0.22.10 | Julia 1.11.9
-# Quality: 84/100 | Created: 2026-06-02
+# Library: makie 0.24.16 | Julia 1.13.4
+# Quality: 87/100 | Updated: 2026-12-09
 
 using CairoMakie
 using Colors
-using Random
-
-Random.seed!(42)
+using DataFrames
 
 # Theme tokens
 const THEME       = get(ENV, "ANYPLOT_THEME", "light")
 const PAGE_BG     = THEME == "light" ? colorant"#FAF8F1" : colorant"#1A1A17"
-const ELEVATED_BG = THEME == "light" ? colorant"#FFFDF6" : colorant"#242420"
 const INK         = THEME == "light" ? colorant"#1A1A17" : colorant"#F0EFE8"
 const INK_SOFT    = THEME == "light" ? colorant"#4A4A44" : colorant"#B8B7B0"
 const INK_MUTED   = THEME == "light" ? colorant"#6B6A63" : colorant"#A8A79F"
-const AMBER       = colorant"#DDCC77"  # critical-path highlight
+const AMBER       = colorant"#DDCC77"  # critical-path highlight (style guide anchor)
 
-# Imprint palette — positions 1,2,3,4,6 for 5 neutral phases
-# (slot 5 matte red is a semantic anchor for bad/loss/error; skipped here)
-const PHASE_COLORS = [
-    colorant"#009E73",
-    colorant"#C475FD",
-    colorant"#4467A3",
-    colorant"#BD8233",
-    colorant"#2ABCCD",
+# Imprint palette: all eight positions in canonical order
+const IMPRINT_PALETTE = [
+    colorant"#009E73", colorant"#C475FD", colorant"#4467A3", colorant"#BD8233",
+    colorant"#AE3030", colorant"#2ABCCD", colorant"#954477", colorant"#99B314",
 ]
-const PHASE_NAMES = ["Foundation", "Structure", "Systems", "Finishing", "Completion"]
+# Phases skip position 5 (matte red is the semantic anchor for bad / loss / error)
+const PHASE_PALETTE = [c for (i, c) in enumerate(IMPRINT_PALETTE) if i != 5]
 
-# Home construction project: 80-day schedule with 5 phases and 14 tasks
-# Y rows: group header rows use UPPERCASE, task rows use two-space indent
-const TASK_LABELS = [
-    "FOUNDATION",
-    "  Site Preparation",
-    "  Excavation",
-    "  Foundation Pour",
-    "STRUCTURE",
-    "  Framing",
-    "  Roofing",
-    "  Exterior Walls",
-    "SYSTEMS",
-    "  Plumbing",
-    "  Electrical",
-    "  HVAC",
-    "FINISHING",
-    "  Insulation",
-    "  Drywall",
-    "  Painting",
-    "COMPLETION",
-    "  Flooring",
-    "  Final Inspection",
-]
+# Columns: set these to your table's column names
+const TASK       = "Task"                # role: task
+const START      = "Start (project day)" # role: start
+const FINISH     = "End (project day)"   # role: end
+const PHASE      = "Phase"               # role: group
+const DEPENDS_ON = "Depends on"          # role: depends_on
 
-const TASK_STARTS = [0,  0,  6, 12, 18, 18, 26, 26, 34, 34, 34, 44, 52, 52, 57, 64, 71, 71, 77]
-const TASK_ENDS   = [17, 5, 11, 17, 33, 25, 32, 33, 51, 42, 43, 51, 70, 56, 63, 70, 80, 76, 80]
-const IS_GROUP    = [true, false, false, false, true, false, false, false,
-                     true, false, false, false, true, false, false, false,
-                     true, false, false]
-const PHASE_IDX   = [1, 1, 1, 1, 2, 2, 2, 2, 3, 3, 3, 3, 4, 4, 4, 4, 5, 5, 5]
+# Data: replace this block with your own table, for example df = CSV.read("schedule.csv", DataFrame)
+# Home construction: 14 tasks in 5 phases; finish-to-start links named by task, separated by ";"
+df = DataFrame(
+    TASK => ["Site Preparation", "Excavation", "Foundation Pour",
+             "Framing", "Roofing", "Exterior Walls",
+             "Plumbing", "Electrical", "HVAC",
+             "Insulation", "Drywall", "Painting",
+             "Flooring", "Final Inspection"],
+    START => [0, 6, 12, 18, 26, 26, 34, 34, 44, 52, 57, 64, 71, 77],
+    FINISH => [5, 11, 17, 25, 32, 33, 42, 43, 51, 56, 63, 70, 76, 80],
+    PHASE => ["Foundation", "Foundation", "Foundation",
+              "Structure", "Structure", "Structure",
+              "Systems", "Systems", "Systems",
+              "Finishing", "Finishing", "Finishing",
+              "Completion", "Completion"],
+    DEPENDS_ON => ["", "Site Preparation", "Excavation",
+                   "Foundation Pour", "Framing", "Framing",
+                   "Exterior Walls", "Roofing;Exterior Walls", "Plumbing;Electrical",
+                   "HVAC", "Insulation", "Drywall",
+                   "Painting", "Flooring"],
+)
 
-# Dependencies: (predecessor_row, successor_row) — finish-to-start
-const DEPS = [
-    (2, 3),   # Site Preparation → Excavation
-    (3, 4),   # Excavation → Foundation Pour
-    (4, 6),   # Foundation Pour → Framing
-    (6, 7),   # Framing → Roofing
-    (6, 8),   # Framing → Exterior Walls
-    (7, 11),  # Roofing → Electrical
-    (8, 10),  # Exterior Walls → Plumbing
-    (8, 11),  # Exterior Walls → Electrical
-    (10, 12), # Plumbing → HVAC
-    (11, 12), # Electrical → HVAC
-    (12, 14), # HVAC → Insulation
-    (14, 15), # Insulation → Drywall
-    (15, 16), # Drywall → Painting
-    (16, 18), # Painting → Flooring
-    (18, 19), # Flooring → Final Inspection
-]
+# Plot: reads only df and the constants above
+phases = unique(df[!, PHASE])
 
-# Critical path: longest dependency chain (any delay delays project finish)
-const CRITICAL_DEPS = Set([(2, 3), (3, 4), (4, 6), (6, 7), (7, 11),
-                            (11, 12), (12, 14), (14, 15), (15, 16), (16, 18), (18, 19)])
+# Row layout: a header row per phase, then its tasks (row 1 at the top)
+row_label = String[]
+row_start = Float64[]
+row_end   = Float64[]
+row_group = Bool[]
+row_phase = Int[]
+row_of    = Dict{String, Int}()
+for (p, name) in enumerate(phases)
+    members = findall(==(name), df[!, PHASE])
+    push!(row_label, uppercase(name))
+    push!(row_start, minimum(df[members, START]))
+    push!(row_end, maximum(df[members, FINISH]))
+    push!(row_group, true)
+    push!(row_phase, p)
+    for i in members
+        push!(row_label, "  " * df[i, TASK])
+        push!(row_start, df[i, START])
+        push!(row_end, df[i, FINISH])
+        push!(row_group, false)
+        push!(row_phase, p)
+        row_of[df[i, TASK]] = length(row_label)
+    end
+end
+n_rows = length(row_label)
 
-n_rows = length(TASK_LABELS)
+# Finish-to-start links (predecessor row, successor row)
+deps = Tuple{Int, Int}[]
+for i in 1:nrow(df)
+    for pred in split(coalesce(df[i, DEPENDS_ON], ""), ";"; keepempty = false)
+        haskey(row_of, strip(pred)) && push!(deps, (row_of[strip(pred)], row_of[df[i, TASK]]))
+    end
+end
 
-# Figure — landscape 3200×1800 px (size 1600×900 × px_per_unit 2)
+# Critical path: walk back from the last-finishing task along the predecessor that finishes latest
+critical = Set{Tuple{Int, Int}}()
+cur = Ref(row_of[df[argmax(df[!, FINISH]), TASK]])
+while true
+    preds = [d[1] for d in deps if d[2] == cur[]]
+    isempty(preds) && break
+    driver = preds[argmax(row_end[preds])]
+    push!(critical, (driver, cur[]))
+    cur[] = driver
+end
+
+x_lo = minimum(df[!, START]) - 2.0
+x_hi = maximum(df[!, FINISH]) + 3.0
+
 fig = Figure(
     size            = (1600, 900),
     fontsize        = 14,
@@ -115,78 +131,70 @@ ax = Axis(
     ygridvisible       = false,
     xminorgridvisible  = false,
     yminorgridvisible  = false,
-    yticks             = (collect(1:n_rows), TASK_LABELS),
-    xticks             = 0:10:80,
+    yticks             = (collect(1:n_rows), row_label),
+    xticks             = LinearTicks(9),
 )
 
-xlims!(ax, -2.0, 83.0)
-ylims!(ax, Float64(n_rows) + 0.7, 0.3)  # inverted: row 1 at top, row 19 at bottom
+xlims!(ax, x_lo, x_hi)
+ylims!(ax, n_rows + 0.7, 0.3)  # inverted: row 1 at the top
 
-# Phase background bands — very light tint to group rows by phase
-for g in 1:5
-    rows_g = filter(i -> PHASE_IDX[i] == g, 1:n_rows)
-    y_lo = Float64(minimum(rows_g)) - 0.5
-    y_hi = Float64(maximum(rows_g)) + 0.5
-    col  = PHASE_COLORS[g]
-    poly!(ax, Rect2f(-2.0, y_lo, 85.0, y_hi - y_lo);
+# Phase background bands: a very light tint binds each phase's rows
+for p in eachindex(phases)
+    rows_p = findall(==(p), row_phase)
+    col = PHASE_PALETTE[p]
+    poly!(ax, Rect2f(x_lo, minimum(rows_p) - 0.5, x_hi - x_lo, length(rows_p));
           color = RGBAf(col.r, col.g, col.b, 0.06f0), strokewidth = 0)
 end
 
-# Task and group header bars
+# Task bars and phase summary bars
 bar_h   = 0.50
 group_h = 0.26
-
 for i in 1:n_rows
-    y   = Float64(i)
-    x0  = Float64(TASK_STARTS[i])
-    w   = Float64(TASK_ENDS[i] - TASK_STARTS[i])
-    col = PHASE_COLORS[PHASE_IDX[i]]
-    if IS_GROUP[i]
-        # Group aggregate bar: thicker stroke + diamond end-caps (classic Gantt summary bar)
-        poly!(ax, Rect2f(x0, y - group_h / 2, w, group_h);
+    col = PHASE_PALETTE[row_phase[i]]
+    w   = row_end[i] - row_start[i]
+    if row_group[i]
+        # Summary bar: translucent fill, outline, diamond end-caps
+        poly!(ax, Rect2f(row_start[i], i - group_h / 2, w, group_h);
               color       = RGBAf(col.r, col.g, col.b, 0.35f0),
               strokecolor = col,
               strokewidth = 2.0)
-        scatter!(ax, [x0, x0 + w], [y, y];
+        scatter!(ax, [row_start[i], row_end[i]], [i, i];
                  marker = :diamond, markersize = 11,
                  color = col, strokewidth = 0)
     else
-        poly!(ax, Rect2f(x0, y - bar_h / 2, w, bar_h);
+        poly!(ax, Rect2f(row_start[i], i - bar_h / 2, w, bar_h);
               color       = RGBAf(col.r, col.g, col.b, 0.85f0),
               strokewidth = 0)
     end
 end
 
-# Dependency connectors: L-shaped path from right edge of predecessor to left edge of successor
-# Critical-path connectors drawn in amber; off-path connectors in INK_MUTED
-for dep in DEPS
-    r1, r2  = dep
-    x1      = Float64(TASK_ENDS[r1])
-    y1      = Float64(r1)
-    x2      = Float64(TASK_STARTS[r2])
-    y2      = Float64(r2)
-    x_bend  = x1 + 0.8
-    is_crit = dep in CRITICAL_DEPS
-    line_col  = is_crit ? AMBER     : INK_MUTED
-    line_w    = is_crit ? 1.8f0     : 1.2f0
-    arrow_col = is_crit ? AMBER     : INK_MUTED
-    lines!(ax, [x1, x_bend, x_bend, x2], [y1, y1, y2, y2];
-           color = line_col, linewidth = line_w)
-    scatter!(ax, [x2], [y2];
-             marker = :rtriangle, markersize = 11,
-             color = arrow_col, strokewidth = 0)
+# Dependency connectors: off-path links first, so the critical path is drawn on top.
+# The vertical leg bends just past the right end of every bar it descends across.
+for crit in (false, true)
+    for dep in deps
+        (dep in critical) == crit || continue
+        r1, r2 = dep
+        x1 = row_end[r1]
+        x2 = row_start[r2]
+        crossed = [row_end[r] for r in (min(r1, r2) + 1):(max(r1, r2) - 1)
+                   if row_end[r] > x1 && row_start[r] < x2]
+        x_bend = isempty(crossed) ? x1 + 0.5 : min(maximum(crossed) + 0.3, x2 - 0.2)
+        line_col = crit ? AMBER : INK_MUTED
+        lines!(ax, [x1, x_bend, x_bend, x2], [r1, r1, r2, r2];
+               color = line_col, linewidth = crit ? 1.8f0 : 1.2f0)
+        scatter!(ax, [x2], [r2];
+                 marker = :rtriangle, markersize = 11,
+                 color = line_col, strokewidth = 0)
+    end
 end
 
-# Phase legend + critical path indicator
-phase_elements  = [PolyElement(color = PHASE_COLORS[i], strokewidth = 0) for i in 1:5]
-crit_element    = LineElement(color = AMBER, linewidth = 2.0)
-all_elements    = vcat(phase_elements, [crit_element])
-all_labels      = vcat(PHASE_NAMES,   ["Critical Path"])
-
+# Legend: phases plus the two link styles
+phase_elements = [PolyElement(color = PHASE_PALETTE[p], strokewidth = 0) for p in eachindex(phases)]
+link_elements  = [LineElement(color = AMBER, linewidth = 2.0), LineElement(color = INK_MUTED, linewidth = 2.0)]
 Legend(
     fig[2, 1],
-    all_elements,
-    all_labels;
+    vcat(phase_elements, link_elements),
+    vcat(phases, ["Critical path", "Other link"]);
     orientation  = :horizontal,
     framevisible = false,
     labelcolor   = INK_SOFT,
