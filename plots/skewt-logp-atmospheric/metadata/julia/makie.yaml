@@ -2,9 +2,9 @@ library: makie
 language: julia
 specification_id: skewt-logp-atmospheric
 created: '2026-05-22T21:51:33Z'
-updated: '2026-11-16T19:43:59Z'
+updated: '2026-12-09T06:10:41Z'
 generated_by: claude-sonnet
-workflow_run: 43939805656
+workflow_run: 48239986216
 issue: 3802
 language_version: 1.13.4
 library_version: 0.24.16
@@ -12,132 +12,83 @@ preview_url_light: https://storage.googleapis.com/anyplot-images/plots/skewt-log
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/skewt-logp-atmospheric/julia/makie/plot-dark.png
 preview_html_light: null
 preview_html_dark: null
-quality_score: 62
+quality_score: 85
 review:
   strengths:
-  - Dry adiabats, moist adiabats (numerically integrated pseudo-adiabats) and mixing-ratio
-    lines are all computed from thermodynamic relations, each family with its own
-    line style (dashed, dash-dot, dotted) and kept lighter than the profiles
-  - Temperature (#009E73, solid, 3.5 px) and dewpoint (#C475FD, dashed, 3.5 px) are
-    the two most prominent lines in both themes, with the dewpoint left of the temperature
-    at every level
-  - 'Theme chrome flips correctly: page, ink, tick, spine and legend tokens adapt,
-    and the data colors are identical in both renders'
-  - Realistic 20-level tropical convective sounding from 1000 to 100 hPa
+  - 'Correct Skew-T geometry: log pressure with the surface at the bottom and isotherms
+    rising to the right at the 45° skew, with temperature ticks placed where each
+    isotherm meets the bottom edge'
+  - Dry adiabats, numerically integrated pseudo-adiabats and mixing-ratio lines computed
+    from thermodynamic relations, each family in its own Imprint hue and line style
+    and lighter than the profiles
+  - 'Temperature (solid #009E73) and dewpoint (dashed #C475FD) are the two most prominent
+    lines in both themes, with dewpoint left of temperature at every level'
+  - Lifted surface parcel with a Bolton LCL and CAPE fill bounded by the same drawn
+    parcel path
+  - Theme chrome flips correctly; data colors identical in both renders
   weaknesses:
-  - 'SC-01, SC-02, SC-03 (both): the pressure axis runs from 1000 hPa at the top edge
-    to 100 hPa at the bottom, so the whole diagram is mirrored vertically: the surface
-    sits at the top, the isobars spread apart downward instead of upward, the isotherms
-    run from upper left to lower right instead of rising to the right, and the bottom-edge
-    temperature ticks (-40° to 40°) sit on the 100 hPa edge, where every isotherm
-    is offset by +45 °C from its label → 1000 hPa on the bottom edge and 100 hPa on
-    the top, so the isotherms rise to the right and the bottom ticks hold along the
-    surface. Likely cause: the y orientation produced by `yreversed = true` together
-    with `ylims!(ax, y_p(100) - 0.02, y_p(1000) + 0.02)` on y = log10(P); after the
-    fix, check in the render that 1000 hPa lands at the bottom.'
-  - 'DQ-03 (both): the CAPE fill does not follow the lifted-parcel trace it belongs
-    to: at 200 hPa the fill''s right edge lies about 15 °C (skewed units) to the right
-    of the drawn parcel line, and the fill continues to 100 hPa although the drawn
-    parcel crosses to the cold side of the environment near 130 hPa → the fill bounded
-    by the same parcel path that is drawn (0 °C offset), ending where the parcel becomes
-    colder than the environment. Likely cause: `parcel_Ts_obs` comes from `lifted_parcel_temps`
-    over the 20 coarse P_OBS levels (one Euler step per 50–100 hPa), while the drawn
-    trace uses the 300-level P_FINE path.'
-  - 'VQ-01 (both): the mixing-ratio labels "2", "8", "12", "20" are drawn in the line
-    color at 40–48 % alpha and almost vanish on the dark background, and the isotherm
-    labels along the 1000 hPa edge, which act as the temperature scale, are at 10
-    px, below the 12 px tick-label reference → opaque INK_SOFT (or an opaque family
-    color) for the mixing-ratio labels and 12 px for both label sets (+2 px). Likely
-    cause: `color = mix_col` and `fontsize = 10` in the two `text!` loops.'
-  - 'VQ-02 (both): the "12" mixing-ratio label at 600 hPa is crossed by the lifted-parcel
-    trace and the CAPE edge, and the "LCL" label sits on the temperature line near
-    925 hPa → both labels clear of the profile lines by a few px. Likely cause: the
-    label positions at the line end (`x_top, y_top`) and at `lcl_x + 1.5`.'
-  - 'VQ-03 (both): the legend line samples for Dry adiabat, Moist adiabat and Mixing
-    ratio are 0.7–0.8 px lines at 22–48 % alpha and are barely visible, the Mixing
-    ratio sample is effectively invisible on the dark background, and the mixing-ratio
-    lines themselves nearly disappear in the dark render → legend samples at least
-    2 px wide and opaque enough to match the families, and mixing-ratio lines at about
-    0.6 alpha in dark (+0.2). Likely cause: `axislegend` inherits `linewidth = 0.7/0.8`
-    and the low-alpha colors; the `RGBAf(0.0f0, 0.75f0, 0.55f0, 0.40f0)` dark mixing
-    color.'
-  - 'VQ-05 (both): the x range runs to 88 while every profile and every bottom tick
-    label stops at 40, so the right third of the plot area holds only reference lines
-    → an x range of about -47 to 50 (-38 units). Likely cause: `xlims!(ax, -47.0,
-    88.0)`.'
-  - 'VQ-07 (both): the three reference-line families use hand-written colors outside
-    the Imprint palette: the dry adiabats in RGBAf(0.84, 0.37, 0.0) ≈ #D65E00 and
-    the moist adiabats in RGBAf(0.0, 0.447, 0.698) ≈ #0072B2 (legacy Okabe-Ito hues),
-    and the mixing-ratio lines in a near copy of brand green, which already belongs
-    to the temperature series → Imprint members not used by the data series (for example
-    #4467A3, #2ABCCD, #954477) at low alpha, or tints of the neutral anchor. Likely
-    cause: the `dry_col`, `moist_col` and `mix_col` RGBAf literals.'
-  - 'CQ-01 (code): lines 62–79 wrap single expressions in the helper functions `isotherm_line`,
-    `dry_adiabat_line` and `mixing_ratio_line`, each called from one loop → inline
-    the expression into its loop and keep functions only where an integration loop
-    is reused. Likely cause: function-per-family structure.'
-  - 'CQ-04 (code): lines 214–219, 229–234 and 247–252 duplicate each `lines!` call
-    in an if/else only to pass or omit `label` → one call with `label = i == 1 ? "Dry
-    adiabat" : nothing` (Makie''s default label is `nothing`), about 12 lines removed.
-    Likely cause: the `isnothing(lbl)` branches.'
+  - 'VQ-03 (dark): the dotted #954477 mixing-ratio lines (1.5 px at 0.75 alpha) and
+    their legend sample nearly vanish against #1A1A17, the faintest of the three reference
+    families → a more visible treatment for that family in dark (for example linewidth
+    2.0 px, or a lighter Imprint member such as #99B314 for the mixing-ratio family).
+    Likely cause: `mixing_col` uses the low-luminance rose at the shared `ref_alpha`
+    with `linestyle = :dot`.'
   - 'Suggestion: wind barbs in a column along the right edge, which the Notes allow,
-    would use the space the narrowed x range leaves free.'
+    would use the free space between 30° and 50°.'
   image_description: |-
     Light render (plot-light.png):
       Background: warm off-white, matches #FAF8F1.
-      Chrome: bold title "skewt-logp-atmospheric · julia · makie · anyplot.ai" in dark ink, about 30 % of the width; "Pressure (hPa)" and "Temperature (°C)" axis titles and the tick labels in dark INK_SOFT, all readable. Left and bottom spines only, faint isobars instead of a grid. The pressure ticks run 1000, 925, 850 at the TOP to 100 at the BOTTOM, so the diagram is upside down: the gaps between pressure ticks widen downward, the gray isotherms run from upper left to lower right, and isotherm labels -40° to 60° sit along the 1000 hPa line at the top. The bottom ticks -40° to 40° stop at x = 40 while the axis runs to 88. Legend top-right on an elevated box: Dry adiabat, Moist adiabat, Mixing ratio (line samples barely visible), CAPE, Lifted parcel, Temperature, Dewpoint.
-      Data: temperature as a solid #009E73 line with small dots, dewpoint as a dashed #C475FD line to its left at every level; a dash-dot-dot ochre (#BD8233) lifted-parcel trace with an LCL diamond and label near 925 hPa; a matte-red (#AE3030, 0.45 alpha) CAPE fill between the temperature and a coarser parcel path, extending to 100 hPa and visibly right of the drawn parcel trace. Faint orange dashed dry adiabats, blue dash-dot moist adiabats, green dotted mixing-ratio lines with small labels 2, 8, 12, 20 at 600 hPa; "12" is crossed by the parcel line. The right third of the plot holds only reference lines.
-      Legibility verdict: PASS (all chrome readable; the mixing-ratio labels are faint)
+      Chrome: bold title "skewt-logp-atmospheric · julia · makie · anyplot.ai" in dark ink, about 30 % of the width; "Pressure (hPa)" and "Temperature (°C)" axis titles and tick labels (1000, 925, 850, 700, 500, 400, 300, 200, 100 on the left; -40° to 50° along the bottom) readable. Left and bottom spines, faint horizontal isobars at the standard levels. Legend top-right on an elevated box: Dry adiabat, Moist adiabat, Mixing ratio (g/kg), CAPE, Lifted parcel, Temperature, Dewpoint.
+      Data: pressure log-scaled with 1000 hPa at the bottom and isobars spreading toward the top; gray isotherms rising to the right at about 45°. Blue dashed dry adiabats, cyan dash-dot moist adiabats, rose dotted mixing-ratio lines (labels 2, 4, 8, 12, 20 at 600 hPa in INK_SOFT). Temperature solid #009E73 with level dots, dewpoint dashed #C475FD to its left at every level; ochre dash-dot-dot lifted parcel from the surface with an LCL diamond near 920 hPa and an 'LCL' label to the right; translucent red CAPE fill between the temperature and parcel up to about 140 hPa.
+      Legibility verdict: PASS
 
     Dark render (plot-dark.png):
       Background: warm near-black, matches #1A1A17.
-      Chrome: title, axis titles and tick labels in light ink, all readable; no dark-on-dark chrome. Legend box dark elevated with light labels; the Dry adiabat, Moist adiabat and Mixing ratio samples are nearly invisible.
-      Data: the temperature, dewpoint, parcel and CAPE colors are identical to the light render (the CAPE fill reads as a dark red block). The reference families are very faint; the mixing-ratio lines and their labels "2", "8", "12", "20" almost vanish on the dark background. Same upside-down orientation as the light render.
-      Legibility verdict: PASS for the chrome; the mixing-ratio labels are close to unreadable
+      Chrome: title, axis titles, tick labels, mixing-ratio labels and legend text in light ink, all readable; no dark-on-dark text. Legend box dark elevated with a light frame.
+      Data: temperature, dewpoint, parcel, CAPE and reference-family colors identical to the light render (CAPE reads as dark red). Dry and moist adiabats visible; the dotted rose mixing-ratio lines and their legend sample are faint.
+      Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
-      score: 21
+      score: 29
       max: 30
       items:
       - id: VQ-01
         name: Text Legibility
-        score: 6
+        score: 8
         max: 8
-        passed: false
-        comment: Title, axis titles, ticks and legend at the Makie reference sizes
-          and readable in both themes; mixing-ratio labels nearly vanish in dark and
-          the isotherm scale labels sit at 10 px, below the 12 px reference (defect
-          line)
+        passed: true
+        comment: Title 20, axis titles 14, ticks, legend, mixing-ratio and LCL labels
+          12 (Makie reference sizes); mixing-ratio labels in opaque INK_SOFT; all
+          readable in both themes
       - id: VQ-02
         name: No Overlap
-        score: 4
+        score: 6
         max: 6
-        passed: false
-        comment: The "12" mixing-ratio label is crossed by the parcel trace and the
-          CAPE edge; "LCL" sits on the temperature line (defect line). Crossing reference
-          lines are permitted by the spec
+        passed: true
+        comment: 'No text collides: mixing-ratio labels sit above their line ends
+          at 600 hPa, LCL label offset to the right of the diamond, legend on an opaque
+          box. Crossing reference lines are permitted (C6)'
       - id: VQ-03
         name: Element Visibility
-        score: 4
+        score: 5
         max: 6
         passed: false
-        comment: Profiles prominent; legend samples of the three reference families
-          barely visible, the mixing-ratio sample and lines nearly invisible in dark
-          (defect line)
+        comment: Profiles prominent at 3.5 px with level dots; the dotted rose mixing-ratio
+          lines and their legend sample are faint on the dark background (defect line)
       - id: VQ-04
         name: Color Accessibility
         score: 2
         max: 2
         passed: true
-        comment: Temperature and dewpoint differ in hue and in line style (solid vs
-          dashed); CVD-safe
+        comment: Temperature and dewpoint differ in hue and line style (solid vs dashed);
+          reference families differ by line style as well as hue
       - id: VQ-05
         name: Layout & Canvas
-        score: 2
+        score: 4
         max: 4
-        passed: false
-        comment: 3200x1800 canvas, no clipping; the x range runs to 88 so the right
-          third of the plot area is empty of data (defect line)
+        passed: true
+        comment: 3200x1800, no clipping; x range -48 to 52 fitted to the profiles
+          plus room for the LCL label and the legend
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
@@ -146,72 +97,75 @@ review:
         comment: Temperature (°C) and Pressure (hPa), with units
       - id: VQ-07
         name: Palette Compliance
-        score: 1
+        score: 2
         max: 2
-        passed: false
-        comment: 'Temperature #009E73, dewpoint #C475FD, backgrounds and chrome theme-correct;
-          the reference families use non-Imprint hand-written hexes (≈#D65E00, ≈#0072B2,
-          near-brand green) (defect line)'
+        passed: true
+        comment: 'Temperature #009E73, dewpoint #C475FD, parcel #BD8233, CAPE #AE3030,
+          reference families #4467A3/#2ABCCD/#954477 — all Imprint; backgrounds #FAF8F1/#1A1A17'
     design_excellence:
-      score: 8
+      score: 12
       max: 20
       items:
       - id: DE-01
         name: Aesthetic Sophistication
-        score: 4
+        score: 5
         max: 8
         passed: true
-        comment: 'Style-guide baseline: Imprint series colors, theme tokens, explicit
-          sizes; nothing beyond it'
+        comment: 'Above the baseline: theme-dependent reference alpha (0.60 light
+          / 0.75 dark), isotherms in neutral INK_SOFT so the Imprint hues stay with
+          the thermodynamic families, clear weight hierarchy profiles > parcel > references'
       - id: DE-02
         name: Visual Refinement
-        score: 2
+        score: 3
         max: 6
         passed: true
-        comment: Spine and grid rules met (isobars replace the grid); nothing beyond
+        comment: Isobars at the standard levels serve as the grid, temperature ticks
+          placed where each isotherm meets the bottom edge, LCL label placed off the
+          profile
       - id: DE-03
         name: Data Storytelling
-        score: 2
+        score: 4
         max: 6
         passed: true
-        comment: The CAPE fill is the chosen focal point, but it misstates the buoyant
-          layer (DQ-03), so it raises nothing
+        comment: The surface-parcel path, LCL marker and CAPE shading (bounded exactly
+          by the drawn parcel) make the instability the focal point beyond what the
+          Notes require
     spec_compliance:
-      score: 8
+      score: 15
       max: 15
       items:
       - id: SC-01
         name: Plot Type
-        score: 3
+        score: 5
         max: 5
-        passed: false
-        comment: Skew-T elements present, but the diagram is mirrored vertically (surface
-          at the top), a related but different form (defect line)
+        passed: true
+        comment: Correct Skew-T log-P diagram
       - id: SC-02
         name: Required Features
-        score: 1
+        score: 4
         max: 4
-        passed: false
-        comment: 'Missed: Notes bullet 1 (1000 hPa at bottom) and C1 (surface at bottom,
-          isobars spreading upward), C2 (isotherms rising to the right); present:
-          dry and moist adiabats, mixing-ratio lines, solid temperature and dashed
-          dewpoint, C3, C4 (defect line)'
+        passed: true
+        comment: 'All Notes bullets met: log, inverted pressure axis (C1); 45° isotherms
+          rising to the right (C2); dry adiabats, moist adiabats, mixing-ratio lines
+          told apart by color and line style (C3); solid temperature and dashed dewpoint,
+          dewpoint left of temperature (C4). Wind barbs are optional and not drawn'
       - id: SC-03
         name: Data Mapping
-        score: 1
+        score: 3
         max: 3
-        passed: false
-        comment: Pressure axis direction inverted; the bottom temperature ticks sit
-          on the 100 hPa edge where they are 45 °C off (defect line)
+        passed: true
+        comment: 1000 hPa at the bottom, 100 hPa at the top; bottom-edge ticks positioned
+          at skew_x(t, p_bot) so they hold along the bottom edge; marks at their data
+          values
       - id: SC-04
         name: Title & Legend
         score: 3
         max: 3
         passed: true
         comment: Title skewt-logp-atmospheric · julia · makie · anyplot.ai; legend
-          labels readable and match the layers
+          entries readable text, including 'Mixing ratio (g/kg)'
     data_quality:
-      score: 13
+      score: 15
       max: 15
       items:
       - id: DQ-01
@@ -219,59 +173,59 @@ review:
         score: 6
         max: 6
         passed: true
-        comment: 20 levels from 1000 to 100 hPa, dewpoint left of temperature at every
-          level, moist low levels drying aloft, all three reference families
+        comment: 20 levels 1000–100 hPa, moist boundary layer drying aloft, tropopause
+          inversion near 200–150 hPa, all reference families
       - id: DQ-02
         name: Realistic Context
         score: 5
         max: 5
         passed: true
         comment: Plausible tropical convective sounding (28.4 °C surface, -72.6 °C
-          at 100 hPa)
+          at 100 hPa), neutral
       - id: DQ-03
         name: Appropriate Scale
-        score: 2
+        score: 4
         max: 4
-        passed: false
-        comment: 'Checked: profile values and lapse rates plausible, dewpoint ≤ temperature
-          everywhere; the CAPE fill extends beyond the drawn parcel and up to 100
-          hPa where the parcel is colder than the environment (defect line)'
+        passed: true
+        comment: 'Checked: dewpoint ≤ temperature at every level, lapse rates plausible,
+          LCL from Bolton (1980) near 920 hPa, CAPE fill bounded by the drawn parcel
+          and ending where the parcel turns colder than the environment near 140 hPa.
+          No Check values in the spec'
     code_quality:
-      score: 8
+      score: 10
       max: 10
       items:
       - id: CQ-01
         name: KISS Structure
-        score: 2
+        score: 3
         max: 3
-        passed: false
-        comment: Integration helpers are justified, but three one-expression wrapper
-          functions (lines 62–79) (defect line)
+        passed: true
+        comment: 'Top to bottom: constants, short helpers (moist_lapse, moist_path,
+          lerp_at) above first use, data, plot, save'
       - id: CQ-02
         name: Reproducibility
         score: 2
         max: 2
         passed: true
-        comment: Hard-coded sounding, seed set
+        comment: Hard-coded sounding, fully deterministic
       - id: CQ-03
         name: Clean Imports
         score: 2
         max: 2
         passed: true
-        comment: CairoMakie, Colors, Random all used
+        comment: CairoMakie, Colors, DataFrames all used
       - id: CQ-04
         name: Code Elegance
-        score: 1
+        score: 2
         max: 2
-        passed: false
-        comment: Three duplicated if/else lines! blocks only to toggle label (lines
-          214–219, 229–234, 247–252) (defect line)
+        passed: true
+        comment: One lines! call per family with a label ternary; no dead code
       - id: CQ-05
         name: Output & API
         score: 1
         max: 1
         passed: true
-        comment: save("plot-$(THEME).png", fig; px_per_unit = 2), size= keyword
+        comment: save("plot-$(THEME).png", fig; px_per_unit = 2), size keyword
     library_mastery:
       score: 4
       max: 10
@@ -281,8 +235,8 @@ review:
         score: 3
         max: 5
         passed: true
-        comment: Correct lines!/poly!/hlines!/text!/axislegend usage; nothing beyond
-          the recommended pattern
+        comment: Standard lines!/poly!/scatter!/hlines!/text!/axislegend with tuple
+          ticks; the library-prompt pattern, nothing beyond
       - id: LM-02
         name: Distinctive Features
         score: 1
@@ -292,8 +246,8 @@ review:
           library prompt mandates
   verdict: APPROVED
   model: claude-opus-5-5
-  criteria_version: qc-7035e69ce9.aqr-beb4cae6a8.sg-90127758e8.lib-6a80b7f705
-  rendered_at: '2026-11-16T19:38:02Z'
+  criteria_version: qc-933b623afc.aqr-60cf7fd770.sg-461c4c05fa.lib-f40e3d5f80
+  rendered_at: '2026-12-09T06:06:36Z'
 impl_tags:
   dependencies: []
   techniques:
@@ -301,8 +255,10 @@ impl_tags:
   - annotations
   - layer-composition
   patterns:
-  - explicit-figure
+  - data-generation
   - iteration-over-groups
-  dataprep: []
+  dataprep:
+  - interpolation
   styling:
   - alpha-blending
+  - publication-ready

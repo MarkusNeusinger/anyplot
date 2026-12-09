@@ -2,126 +2,123 @@ library: makie
 language: julia
 specification_id: heatmap-chromagram
 created: '2026-06-24T13:30:45Z'
-updated: '2026-06-24T13:46:46Z'
+updated: '2026-12-09T06:06:29Z'
 generated_by: claude-sonnet
-workflow_run: 28101706915
+workflow_run: 48239705235
 issue: 4564
-language_version: 1.11.9
-library_version: 0.22.10
+language_version: 1.13.4
+library_version: 0.24.16
 preview_url_light: https://storage.googleapis.com/anyplot-images/plots/heatmap-chromagram/julia/makie/plot-light.png
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/heatmap-chromagram/julia/makie/plot-dark.png
 preview_html_light: null
 preview_html_dark: null
-quality_score: 88
+quality_score: 84
 review:
   strengths:
-  - Correct Imprint sequential colormap (green→blue) applied to single-polarity continuous
-    energy data — palette compliance is perfect
-  - Full theme-adaptive chrome with all tokens (INK, INK_SOFT, PAGE_BG) wired through
-    to every axis element including colorbar ticks and labels
-  - Chord annotations (labels + dashed boundaries) add genuine domain storytelling
-    — the harmonic progression is immediately readable from the visualization
-  - 'Musically accurate data: circular pitch-class distance decay creates realistic
-    energy profiles for adjacent pitch classes'
-  - Modern `size=` API (correct for CairoMakie 0.22), Random.seed!(42) for reproducibility,
-    clean flat script
+  - Exact imprint_seq fields stops per theme via cgrad with stop positions, so low
+    energy recedes into the page and chord tones stand out in both renders
+  - Chord names are computed from the energies (three strongest classes matched to
+    a triad) and boundaries are derived from the frames, not hard-coded
+  - 'Musically correct synthetic data: chord tones of C, G, Am and F are right, with
+    leakage decaying by circular pitch distance'
+  - Tidy DataFrame with column constants; the plot reads only df, so the code adapts
+    to a user's table
   weaknesses:
-  - Chord annotation labels (C, G, Am, F) at fontsize=14 are visually small relative
-    to the 2400 px canvas — increasing to fontsize=16–18 would improve readability
-    without crowding the top margin
-  - ELEVATED_BG token is defined but never used; minor code cleanliness issue
-  - Design Excellence is solid but conservative — a subtle per-chord background tint
-    or shaded region behind the chord labels would further enhance visual hierarchy
-    and storytelling without disrupting the heatmap
+  - 'Suggestion: colorbar ticks at the ends (0 and 1.0) would let the full energy
+    range be read off directly.'
+  - 'Suggestion: the 0.15-row page-colored strip below the C row (ylims from 0.35)
+    could close by starting the y-limits at 0.5.'
   image_description: |-
     Light render (plot-light.png):
-      Background: Warm off-white (#FAF8F1) — correct theme surface
-      Chrome: Title "heatmap-chromagram · julia · makie · anyplot.ai" in dark bold ink — readable. Y-axis label "Pitch Class" and X-axis label "Time (seconds)" in dark ink — readable. Tick labels (C/C#/.../B pitch names; 0/5/10 time values) in dark gray INK_SOFT — readable. Colorbar "Energy" label and 0.25/0.50/0.75 tick labels in dark gray — readable.
-      Data: Imprint sequential colormap (brand green #009E73 for low energy → blue #4467A3 for high energy). Chord tones appear as blue patches against the green field. Dashed vertical boundary lines at 3, 6, 9 s visible. Small "C", "G", "Am", "F" text labels above top row.
+      Background: warm off-white #FAF8F1.
+      Chrome: title "heatmap-chromagram · julia · makie · anyplot.ai" bold in dark ink; axis labels "Time (seconds)" and "Pitch Class" in INK; tick labels C..B and 0/5/10 in INK_SOFT; colorbar "Energy" with ticks 0.25/0.50/0.75; chord names C, G, Am, F above the heatmap between dashed INK_SOFT boundaries at the chord changes — all readable.
+      Data: 120 × 12 heatmap in the imprint_seq light fields ramp, pale mint (low) → brand green → deep blue → dark violet (high). Chord tones form dark blue/violet bands (C/E/G, D/G/B, C/E/A, C/F/A); non-chord classes recede into pale mint. Continuous ramp, no categorical series.
       Legibility verdict: PASS
 
     Dark render (plot-dark.png):
-      Background: Warm near-black (#1A1A17) — correct dark theme surface
-      Chrome: Title in near-white (#F0EFE8) — readable. Axis labels in near-white — readable. Tick labels in light gray (INK_SOFT #B8B7B0) — readable against dark background. Colorbar tick labels in light gray — readable. No dark-on-dark failure detected.
-      Data: Heatmap colors identical to light render — same brand-green/blue imprint_seq gradient. Chord boundary dashes visible in light gray. Chord annotations visible.
+      Background: warm near-black #1A1A17.
+      Chrome: title, axis labels and chord names in near-white; ticks and dashed boundaries in light grey; no dark-on-dark text.
+      Data: the same cells in the imprint_seq dark fields ramp, dark olive (low) → brand green → pale blue (high); chord bands bright, background classes dark olive. Ramp correctly takes the dark-theme stops.
       Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
-      score: 29
+      score: 30
       max: 30
       items:
       - id: VQ-01
         name: Text Legibility
-        score: 7
+        score: 8
         max: 8
         passed: true
-        comment: All main labels readable in both themes; font sizes explicitly set;
-          chord annotation labels at fontsize=14 are small but visible; minor mobile-scale
-          deduction
+        comment: Title 22, axis labels 18, ticks 16, chord labels 18, colorbar ticks
+          15, all set explicitly; readable in both themes, INK/INK_SOFT on the page
       - id: VQ-02
         name: No Overlap
         score: 6
         max: 6
         passed: true
-        comment: No text or element collisions
+        comment: No text collisions; chord labels sit in their own band above the
+          B row
       - id: VQ-03
         name: Element Visibility
         score: 6
         max: 6
         passed: true
-        comment: Heatmap contrast clear; dashed chord-boundary lines visible; colorbar
-          gradient well-rendered
+        comment: 120 frame columns × 12 rows tile the axis; chord-tone bands stand
+          out clearly in both themes
       - id: VQ-04
         name: Color Accessibility
         score: 2
         max: 2
         passed: true
-        comment: imprint_seq (green→blue) is CVD-safe; no red-green sole signal
+        comment: Ramp changes monotonically in lightness and hue; no red-green signal
       - id: VQ-05
         name: Layout & Canvas
         score: 4
         max: 4
         passed: true
-        comment: Square 2400×2400 px correct for heatmap; good colorbar gap; nothing
-          clipped
+        comment: 2400×2400 canvas (gate passed), heatmap fills the canvas, colorbar
+          beside it, nothing clipped
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
         max: 2
         passed: true
-        comment: Time (seconds), Pitch Class, Energy — all descriptive with units
+        comment: Time (seconds), Pitch Class, Energy
       - id: VQ-07
         name: Palette Compliance
         score: 2
         max: 2
         passed: true
-        comment: 'imprint_seq (brand green→blue) for single-polarity continuous data;
-          backgrounds #FAF8F1/#1A1A17 correct; data colors identical across themes'
+        comment: 'imprint_seq fields stops per theme exactly as the style guide lists
+          (light mint→green→blue→violet, dark olive→green→pale blue); backgrounds
+          #FAF8F1 / #1A1A17; chrome theme-correct'
     design_excellence:
-      score: 12
+      score: 10
       max: 20
       items:
       - id: DE-01
         name: Aesthetic Sophistication
-        score: 5
+        score: 4
         max: 8
         passed: true
-        comment: 'Above default: Imprint sequential colormap, removed spines, chord
-          annotations; intentional musical structure in data'
+        comment: The style-guide baseline (Imprint ramp, theme tokens, explicit sizes),
+          nothing decided beyond it
       - id: DE-02
         name: Visual Refinement
         score: 3
         max: 6
         passed: true
-        comment: Top/right spines removed; grid off (appropriate for heatmap); subtle
-          colorbar width; colgap for breathing room
+        comment: 'Beyond baseline: a dedicated label band above the heatmap via the
+          y-limits, keeping chord names off the cells; narrow colorbar with a tuned
+          column gap'
       - id: DE-03
         name: Data Storytelling
-        score: 4
+        score: 3
         max: 6
         passed: true
-        comment: Chord labels + dashed boundaries create musical narrative; I-V-vi-IV
-          progression recognisable; harmonic content readable from heatmap
+        comment: Chord names derived from the energies and dashed change boundaries
+          segment the progression so the I-V-vi-IV structure reads at once
     spec_compliance:
       score: 15
       max: 15
@@ -131,27 +128,29 @@ review:
         score: 5
         max: 5
         passed: true
-        comment: Correct heatmap chromagram
+        comment: Chromagram heatmap, time × pitch class
       - id: SC-02
         name: Required Features
         score: 4
         max: 4
         passed: true
-        comment: All 12 pitch classes labelled; sequential colormap; colorbar included;
-          time axis in seconds; fine-grained chord transitions
+        comment: C1 all 12 classes C→B; C2 frames tile the time axis with sharp chord
+          boundaries; C3 sequential ramp + Energy colorbar; C4 chord bands; time in
+          seconds
       - id: SC-03
         name: Data Mapping
         score: 3
         max: 3
         passed: true
-        comment: X=time (s), Y=pitch class, color=energy; all data visible
+        comment: X = time, Y = pitch class, color = energy; colorbar ticks 0.25/0.50/0.75
+          readable
       - id: SC-04
         name: Title & Legend
         score: 3
         max: 3
         passed: true
-        comment: heatmap-chromagram · julia · makie · anyplot.ai — correct canonical
-          format
+        comment: heatmap-chromagram · julia · makie · anyplot.ai; colorbar labelled
+          Energy
     data_quality:
       score: 15
       max: 15
@@ -161,22 +160,21 @@ review:
         score: 6
         max: 6
         passed: true
-        comment: 120 time frames, 12 pitch classes, 4 chord regions, realistic energy
-          decay using circular pitch-class distance
+        comment: Four chords with shared and changing tones, leakage to neighbouring
+          classes
       - id: DQ-02
         name: Realistic Context
         score: 5
         max: 5
         passed: true
-        comment: I-V-vi-IV in C major is a real-world progression; energy values musically
-          plausible and neutral
+        comment: I-V-vi-IV in C major at 10 fps, neutral
       - id: DQ-03
         name: Appropriate Scale
         score: 4
         max: 4
         passed: true
-        comment: 12 seconds at 10 fps (120 frames); energy 0–1 normalized; sensible
-          domain values
+        comment: 'Checked chord tones: C = C,E,G; G = D,G,B; Am = A,C,E; F = F,A,C
+          — all correct; energy 0–1'
     code_quality:
       score: 10
       max: 10
@@ -186,7 +184,8 @@ review:
         score: 3
         max: 3
         passed: true
-        comment: Flat script, no functions or classes
+        comment: Top to bottom; chord_name is a short pure helper above its first
+          use, draws nothing
       - id: CQ-02
         name: Reproducibility
         score: 2
@@ -198,39 +197,41 @@ review:
         score: 2
         max: 2
         passed: true
-        comment: CairoMakie, Colors, Random — all actively used
+        comment: CairoMakie, Colors, DataFrames, Random all used
       - id: CQ-04
         name: Code Elegance
         score: 2
         max: 2
         passed: true
-        comment: Clean structure, no fake interactivity
+        comment: No dead code, no fake UI
       - id: CQ-05
         name: Output & API
         score: 1
         max: 1
         passed: true
-        comment: Saves plot-$(THEME).png; uses modern size= API correct for Makie
-          0.22
+        comment: save("plot-$(THEME).png") with px_per_unit = 2
     library_mastery:
-      score: 7
+      score: 4
       max: 10
       items:
       - id: LM-01
         name: Idiomatic Usage
-        score: 4
-        max: 5
-        passed: true
-        comment: heatmap!, vlines!, text!, Colorbar in figure grid, colgap!, ax.yticks,
-          ylims!, cgrad() — all canonical Makie idioms; above default
-      - id: LM-02
-        name: Distinctive Features
         score: 3
         max: 5
         passed: true
-        comment: Makie figure-layout grid for Colorbar placement is distinctively
-          Makie; cgrad() is Makie-native; colgap! is a Makie layout-system call
+        comment: 'Default: heatmap!(x, y, matrix) and Colorbar(fig[1, 2], hm), the
+          calls every Makie chromagram would use'
+      - id: LM-02
+        name: Distinctive Features
+        score: 1
+        max: 5
+        passed: true
+        comment: 'Default: colorbar is asked for by the Notes; vlines!/text! annotations
+          are a small extra'
   verdict: APPROVED
+  model: claude-opus-5-5
+  criteria_version: qc-933b623afc.aqr-60cf7fd770.sg-461c4c05fa.lib-f40e3d5f80
+  rendered_at: '2026-12-09T06:02:31Z'
 impl_tags:
   dependencies: []
   techniques:
