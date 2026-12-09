@@ -5,6 +5,7 @@
 
 using CairoMakie
 using Colors
+using DataFrames
 using Random
 using Statistics
 
@@ -24,16 +25,27 @@ const IMPRINT_PALETTE = [
 ]
 const BRAND = IMPRINT_PALETTE[1]
 
-# --- Data -----------------------------------------------------------------
+# Columns: set these to your table's column names
+const Y_TRUE = "Actual outcome (0/1)"     # role: y_true
+const Y_PROB = ["Predicted probability"]  # role: y_prob
+
+# Data: replace this block with your own table, for example df = CSV.read("scores.csv", DataFrame)
 # Diagnostic screening classifier: a hidden risk score drives the true outcome,
 # but the reported probabilities are overconfident (pushed toward 0 and 1).
-n = 4000
-risk_score = randn(n)
+Random.seed!(42)
+n_samples = 4000
+risk_score = randn(n_samples)
 true_prob = 1.0 ./ (1.0 .+ exp.(-1.1 .* risk_score))
-y_true = Float64.(rand(n) .< true_prob)
-
+outcome = Float64.(rand(n_samples) .< true_prob)
 logit_true = log.(true_prob ./ (1.0 .- true_prob))
-y_prob = clamp.(1.0 ./ (1.0 .+ exp.(-1.9 .* logit_true .+ 0.15 .* randn(n))), 0.001, 0.999)
+predicted = clamp.(1.0 ./ (1.0 .+ exp.(-1.9 .* logit_true .+ 0.15 .* randn(n_samples))), 0.001, 0.999)
+df = DataFrame(Y_TRUE => outcome, Y_PROB[1] => predicted)
+
+# Plot: reads only df and the constants above
+rows = dropmissing(df, [Y_TRUE, Y_PROB[1]])
+y_true = rows[!, Y_TRUE]
+y_prob = rows[!, Y_PROB[1]]
+n = length(y_prob)
 
 n_bins = 10
 edges = range(0.0, 1.0; length = n_bins + 1)
@@ -57,7 +69,6 @@ fp = frac_pos[valid]
 brier_score = mean((y_prob .- y_true) .^ 2)
 ece = sum(bin_count[valid] ./ n .* abs.(fp .- mp))
 
-# --- Plot -------------------------------------------------------------------
 fig = Figure(
     size            = (1600, 900),
     fontsize        = 16,
@@ -106,7 +117,7 @@ hidexdecorations!(ax_cal; label = true, ticklabels = true, ticks = false, grid =
 
 ax_hist = Axis(
     fig[2, 1];
-    xlabel            = "Predicted probability",
+    xlabel            = Y_PROB[1],
     ylabel            = "Count",
     xlabelcolor       = INK,
     ylabelcolor       = INK,
