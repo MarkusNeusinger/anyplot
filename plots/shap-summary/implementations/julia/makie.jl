@@ -44,11 +44,19 @@ n_samples = 220
 # correlation (a high feature value can push the prediction up OR down).
 effect_scale = [0.95, 0.85, 0.78, 0.42, 0.38, 0.34, 0.24, 0.20, 0.16, 0.12]
 direction    = [1, -1, 1, 1, -1, 1, -1, -1, 1, -1]
+# Feature kinds: continuous, 3-level contract, or binary flag. Monthly Charges
+# acts non-linearly (both low and high values push the prediction up).
+n_levels  = [3, 0, 0, 0, 0, 0, 0, 2, 2, 2]   # 0 = continuous
+quadratic = [false, false, true, false, false, false, false, false, false, false]
 
 feature_values_raw = randn(n_samples, length(feature_names_raw))
+for j in eachindex(feature_names_raw)
+    n_levels[j] > 0 && (feature_values_raw[:, j] = Float64.(rand(0:(n_levels[j] - 1), n_samples)))
+end
 shap_values_raw = similar(feature_values_raw)
 for j in eachindex(feature_names_raw)
-    signal = direction[j] .* feature_values_raw[:, j] .* effect_scale[j]
+    z = (feature_values_raw[:, j] .- mean(feature_values_raw[:, j])) ./ std(feature_values_raw[:, j])
+    signal = quadratic[j] ? effect_scale[j] .* (clamp.(z, -1.8, 1.8) .^ 2 .- 1) : direction[j] .* z .* effect_scale[j]
     noise = randn(n_samples) .* effect_scale[j] .* 0.35
     shap_values_raw[:, j] = signal .+ noise
 end
@@ -128,6 +136,7 @@ ax = Axis(
     xgridcolor = RGBAf(INK.r, INK.g, INK.b, 0.15),
     ygridvisible = false,
     yticks = (1:n_features, reverse(ranked)),
+    xticks = (-ceil(Int, max_abs_shap)):0.5:ceil(Int, max_abs_shap),
 )
 xlims!(ax, -max_abs_shap, max_abs_shap)
 ylims!(ax, 0.3, n_features + 0.7)
