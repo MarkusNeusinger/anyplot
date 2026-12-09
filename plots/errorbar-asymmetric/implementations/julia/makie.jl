@@ -1,7 +1,7 @@
 # anyplot.ai
 # errorbar-asymmetric: Asymmetric Error Bars Plot
 # Library: makie 0.24.16 | Julia 1.13.4
-# Quality: 85/100 | Updated: 2026-12-09
+# Quality: 87/100 | Updated: 2026-12-09
 
 using CairoMakie
 using Colors
@@ -47,8 +47,8 @@ y = df[!, MEDIAN]
 error_lower = df[!, ERR_LOWER]
 error_upper = df[!, ERR_UPPER]
 
-# Station with the widest asymmetric spread gets a callout accent below.
-widest = argmax(error_upper .- error_lower)
+# Station with the widest full interval (lower arm + upper arm) gets a callout accent below.
+widest = argmax(error_lower .+ error_upper)
 
 fig = Figure(
     size            = (1600, 900),

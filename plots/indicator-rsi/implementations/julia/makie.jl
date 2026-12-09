@@ -1,15 +1,14 @@
 # anyplot.ai
 # indicator-rsi: RSI Technical Indicator Chart
-# Library: makie 0.21.9 | Julia 1.11.9
-# Quality: 93/100 | Created: 2026-09-05
+# Library: makie 0.24.16 | Julia 1.13.4
+# Quality: 88/100 | Updated: 2026-12-09
 
 using CairoMakie
 using Colors
+using DataFrames
 using Dates
 using Random
 using Statistics
-
-Random.seed!(42)
 
 # Theme tokens (see prompts/default-style-guide.md "Theme-adaptive Chrome")
 const THEME     = get(ENV, "ANYPLOT_THEME", "light")
@@ -27,7 +26,20 @@ const RSI_COLOR        = IMPRINT_PALETTE[1]  # brand green
 const OVERBOUGHT_COLOR = IMPRINT_PALETTE[5]  # matte red — semantic: reversal risk
 const OVERSOLD_COLOR   = IMPRINT_PALETTE[3]  # blue — semantic: cool / opportunity
 
-# Data — simulated daily closing prices over trading days (weekends skipped)
+# Constants: the RSI scale and its conventional levels
+const PERIOD      = 14
+const SCALE_MIN   = 0
+const SCALE_MAX   = 100
+const OVERBOUGHT  = 70
+const OVERSOLD    = 30
+const CENTERLINE  = 50
+
+# Columns: set these to your table's column names
+const DATE = "Trading Date"                   # role: date
+const RSI  = "RSI (14-period)"                # role: rsi
+
+# Data: replace this block with your own table, for example df = CSV.read("rsi.csv", DataFrame)
+Random.seed!(42)
 n_days = 141
 start_date = Date(2024, 3, 1)
 all_days = collect(start_date:Day(1):(start_date + Day(260)))
@@ -44,28 +56,33 @@ for i in 2:n_days
 end
 
 changes = diff(prices)
-period = 14
 gains = max.(changes, 0.0)
 losses = max.(-changes, 0.0)
 
-# Wilder's smoothing for the 14-period RSI
+# Wilder's smoothing for the RSI
 avg_gain = zeros(length(gains))
 avg_loss = zeros(length(gains))
-avg_gain[period] = mean(gains[1:period])
-avg_loss[period] = mean(losses[1:period])
-for i in (period + 1):length(gains)
-    avg_gain[i] = (avg_gain[i - 1] * (period - 1) + gains[i]) / period
-    avg_loss[i] = (avg_loss[i - 1] * (period - 1) + losses[i]) / period
+avg_gain[PERIOD] = mean(gains[1:PERIOD])
+avg_loss[PERIOD] = mean(losses[1:PERIOD])
+for i in (PERIOD + 1):length(gains)
+    avg_gain[i] = (avg_gain[i - 1] * (PERIOD - 1) + gains[i]) / PERIOD
+    avg_loss[i] = (avg_loss[i - 1] * (PERIOD - 1) + losses[i]) / PERIOD
 end
-rs = avg_gain ./ avg_loss
-rsi_full = 100.0 .- 100.0 ./ (1.0 .+ rs)
-rsi_values = rsi_full[(period + 1):end]
-rsi_dates = trading_days[(period + 2):end]
-x = 1:length(rsi_values)
+rsi_full = 100.0 .- 100.0 ./ (1.0 .+ avg_gain ./ avg_loss)
 
-# Plot
+df = DataFrame(
+    DATE => trading_days[(PERIOD + 2):end],
+    RSI => rsi_full[(PERIOD + 1):end],
+)
+
+# Plot: reads only df and the constants above
+dates = df[!, DATE]
+rsi_values = coalesce.(df[!, RSI], NaN)
+x = 1:nrow(df)
+tick_idx = 1:20:nrow(df)
+
 fig = Figure(
-    resolution      = (1600, 900),
+    size            = (1600, 900),
     fontsize        = 14,
     backgroundcolor = PAGE_BG,
 )
@@ -75,8 +92,8 @@ ax = Axis(
     title             = "indicator-rsi · julia · makie · anyplot.ai",
     titlesize         = 20,
     titlecolor        = INK,
-    xlabel            = "Trading Date",
-    ylabel            = "RSI (14-period)",
+    xlabel            = DATE,
+    ylabel            = RSI,
     xlabelsize        = 14,
     ylabelsize        = 14,
     xlabelcolor       = INK,
@@ -94,25 +111,26 @@ ax = Axis(
     bottomspinecolor  = INK_SOFT,
     ygridcolor        = RGBAf(INK.r, INK.g, INK.b, 0.15),
     xgridvisible      = false,
-    xticks            = (x[1:20:end], Dates.format.(rsi_dates[1:20:end], "u d")),
+    xticks            = (collect(x[tick_idx]), Dates.format.(dates[tick_idx], "u d")),
     xticklabelrotation = pi / 6,
-    yticks            = ([0, 30, 50, 70, 100], ["0", "30", "50", "70", "100"]),
+    yticks            = ([SCALE_MIN, OVERSOLD, CENTERLINE, OVERBOUGHT, SCALE_MAX],
+                         string.([SCALE_MIN, OVERSOLD, CENTERLINE, OVERBOUGHT, SCALE_MAX])),
 )
 
-ylims!(ax, 0, 100)
+ylims!(ax, SCALE_MIN, SCALE_MAX)
 
 # Overbought / oversold reference zones
-hspan!(ax, 70, 100; color = RGBAf(OVERBOUGHT_COLOR.r, OVERBOUGHT_COLOR.g, OVERBOUGHT_COLOR.b, 0.12))
-hspan!(ax, 0, 30; color = RGBAf(OVERSOLD_COLOR.r, OVERSOLD_COLOR.g, OVERSOLD_COLOR.b, 0.12))
+hspan!(ax, OVERBOUGHT, SCALE_MAX; color = RGBAf(OVERBOUGHT_COLOR.r, OVERBOUGHT_COLOR.g, OVERBOUGHT_COLOR.b, 0.12))
+hspan!(ax, SCALE_MIN, OVERSOLD; color = RGBAf(OVERSOLD_COLOR.r, OVERSOLD_COLOR.g, OVERSOLD_COLOR.b, 0.12))
 
 # Threshold and centerline references
-hlines!(ax, [70, 30]; color = INK_SOFT, linestyle = :dash, linewidth = 1.5)
-hlines!(ax, [50]; color = INK_MUTED, linestyle = :dot, linewidth = 1.2)
+hlines!(ax, [OVERBOUGHT, OVERSOLD]; color = INK_SOFT, linestyle = :dash, linewidth = 1.5)
+hlines!(ax, [CENTERLINE]; color = INK_MUTED, linestyle = :dot, linewidth = 1.2)
 
 # Alpha-blended fill from the centerline to the RSI line, reinforcing
 # distance-from-neutral at a glance (band! fills between two curves).
 band!(
-    ax, x, min.(rsi_values, 50.0), max.(rsi_values, 50.0);
+    ax, x, min.(rsi_values, CENTERLINE), max.(rsi_values, CENTERLINE);
     color = RGBAf(RSI_COLOR.r, RSI_COLOR.g, RSI_COLOR.b, 0.15),
 )
 
@@ -125,8 +143,8 @@ early_window = 1:max(1, round(Int, length(x) * 0.2))
 ob_idx = early_window[argmin(rsi_values[early_window])]
 os_idx = early_window[argmax(rsi_values[early_window])]
 
-text!(ax, x[ob_idx], 96; text = "Overbought", color = INK_SOFT, fontsize = 12, align = (:left, :top))
-text!(ax, x[os_idx], 4; text = "Oversold", color = INK_SOFT, fontsize = 12, align = (:left, :bottom))
+text!(ax, x[ob_idx], SCALE_MAX - 4; text = "Overbought", color = INK_SOFT, fontsize = 12, align = (:left, :top))
+text!(ax, x[os_idx], SCALE_MIN + 4; text = "Oversold", color = INK_SOFT, fontsize = 12, align = (:left, :bottom))
 
 # Save
 save("plot-$(THEME).png", fig; px_per_unit = 2)
