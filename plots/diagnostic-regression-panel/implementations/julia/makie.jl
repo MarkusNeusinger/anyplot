@@ -1,7 +1,7 @@
 # anyplot.ai
 # diagnostic-regression-panel: Regression Diagnostic Panel (Four-Plot Display)
 # Library: makie 0.24.16 | Julia 1.13.4
-# Quality: 80/100 | Updated: 2026-12-09
+# Quality: pending | Updated: 2026-12-09
 
 using CairoMakie
 using Colors
