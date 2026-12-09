@@ -1,7 +1,7 @@
 # anyplot.ai
 # energy-level-atomic: Atomic Energy Level Diagram
 # Library: makie 0.24.16 | Julia 1.13.4
-# Quality: 86/100 | Updated: 2026-11-28
+# Quality: 85/100 | Updated: 2026-12-09
 
 using CairoMakie
 using Colors
@@ -31,30 +31,42 @@ const RYDBERG_EV = 13.6
 const HC_EV_NM   = 1240.0
 
 # Columns: set these to your table's column names
-const UPPER_LEVEL = "Upper level n"     # role: from
-const LOWER_LEVEL = "Lower level n"     # role: to
-const SERIES      = "Spectral series"   # role: group
+const LEVEL         = "Level"            # role: level
+const ENERGY        = "Energy (eV)"      # role: energy
+const TRANSITION_TO = "Transition to"    # role: transition_to
+const WAVELENGTH    = "Wavelength (nm)"  # role: wavelength
 
-# Data: replace this block with your own table, for example df = CSV.read("transitions.csv", DataFrame)
-n_levels = 6
+# Data: replace this block with your own table, for example df = CSV.read("levels.csv", DataFrame)
+# One row per level, repeated once per transition that starts at it
+emissions = [(2, 1), (3, 1), (4, 1), (3, 2), (4, 2), (5, 2), (4, 3), (5, 3)]  # (from n, to n)
+rows = [(n, lo) for n in 1:6 for lo in (any(t -> t[1] == n, emissions) ? [t[2] for t in emissions if t[1] == n] : [0])]
 df = DataFrame(
-    UPPER_LEVEL => [2, 3, 4, 3, 4, 5, 4, 5],
-    LOWER_LEVEL => [1, 1, 1, 2, 2, 2, 3, 3],
-    SERIES => ["Lyman (UV)", "Lyman (UV)", "Lyman (UV)",
-               "Balmer (visible)", "Balmer (visible)", "Balmer (visible)",
-               "Paschen (IR)", "Paschen (IR)"],
+    LEVEL => ["n = $n" for (n, lo) in rows],
+    ENERGY => [-RYDBERG_EV / n^2 for (n, lo) in rows],
+    TRANSITION_TO => [lo == 0 ? missing : "n = $lo" for (n, lo) in rows],
+    WAVELENGTH => [lo == 0 ? missing : HC_EV_NM / (RYDBERG_EV * (1 / lo^2 - 1 / n^2)) for (n, lo) in rows],
 )
 
 # Plot: reads only df and the constants above
-levels      = 1:n_levels
-energies    = [-RYDBERG_EV / n^2 for n in levels]
-# Display position grows with n, so the converging upper levels stay readable
-level_y     = Float64.(levels)
+level_names  = unique(df[!, LEVEL])
+n_levels     = length(level_names)
+energies     = [first(skipmissing(df[df[!, LEVEL] .== name, ENERGY])) for name in level_names]
+# Display position grows with the level, so the converging upper levels stay readable
+level_y      = Float64.(1:n_levels)
+level_pos    = Dict(name => level_y[i] for (i, name) in enumerate(level_names))
 ionization_y = n_levels + 0.9
-series      = unique(df[!, SERIES])
-ytick_pos   = [level_y; ionization_y]
+ytick_pos    = [level_y; ionization_y]
 ytick_labels = [@sprintf("%.2f", e) for e in energies]
 push!(ytick_labels, "0")
+
+# Transitions ordered by the level they end on, longest wavelength first; the
+# spectral region comes from the wavelength
+trans = dropmissing(df, [TRANSITION_TO, WAVELENGTH])
+trans = trans[[haskey(level_pos, t) for t in trans[!, TRANSITION_TO]], :]
+trans = sort(trans, [TRANSITION_TO, order(WAVELENGTH, rev = true)])
+region(w) = w < 400 ? "Lyman (UV)" : w < 750 ? "Balmer (visible)" : "Paschen (IR)"
+trans_series = region.(trans[!, WAVELENGTH])
+series       = unique(trans_series)
 
 # Schematic horizontal layout: arrows of one series sit together
 x_line_start = 0.06
@@ -62,7 +74,7 @@ x_line_end   = 0.90
 x_label      = 0.92
 arrow_dx     = 0.085
 arrow_x      = [x_line_start + 0.05 + arrow_dx * (i - 1) + 0.04 * (findfirst(==(s), series) - 1)
-                for (i, s) in enumerate(df[!, SERIES])]
+                for (i, s) in enumerate(trans_series)]
 
 fig = Figure(
     size            = (1600, 900),
@@ -75,7 +87,7 @@ ax = Axis(
     title               = "energy-level-atomic · julia · makie · anyplot.ai",
     titlesize           = 22,
     titlecolor          = INK,
-    ylabel              = "Energy (eV)",
+    ylabel              = ENERGY,
     ylabelcolor         = INK,
     ylabelsize          = 18,
     yticklabelcolor     = INK_SOFT,
@@ -94,10 +106,10 @@ ax = Axis(
 )
 
 # Energy level lines with quantum-number labels
-for n in levels
+for (n, name) in enumerate(level_names)
     lines!(ax, [x_line_start, x_line_end], [level_y[n], level_y[n]];
            color = INK_SOFT, linewidth = 2.6)
-    text!(ax, x_label, level_y[n]; text = "n = $n", color = INK,
+    text!(ax, x_label, level_y[n]; text = name, color = INK,
           fontsize = 16, align = (:left, :center))
 end
 
@@ -108,15 +120,13 @@ text!(ax, x_label, ionization_y; text = "n = ∞ (ionized)", color = INK_MUTED,
       fontsize = 16, align = (:left, :center))
 
 # Emission arrows, colored by spectral series, with wavelength labels
-for i in 1:nrow(df)
-    hi, lo = df[i, UPPER_LEVEL], df[i, LOWER_LEVEL]
-    color = IMPRINT_PALETTE[findfirst(==(df[i, SERIES]), series)]
-    y_from, y_to = level_y[hi], level_y[lo]
+for i in 1:nrow(trans)
+    color = IMPRINT_PALETTE[findfirst(==(trans_series[i]), series)]
+    y_from, y_to = level_pos[trans[i, LEVEL]], level_pos[trans[i, TRANSITION_TO]]
     arrows2d!(ax, [arrow_x[i]], [y_from], [0.0], [y_to - y_from];
               color = color, shaftwidth = 3.2, tipwidth = 15, tiplength = 16)
-    wavelength = HC_EV_NM / (RYDBERG_EV * (1 / lo^2 - 1 / hi^2))
     text!(ax, arrow_x[i] + 0.02, (y_from + y_to) / 2 + 0.2;
-          text = @sprintf("%d nm", round(Int, wavelength)),
+          text = @sprintf("%d nm", round(Int, trans[i, WAVELENGTH])),
           color = color, fontsize = 15, align = (:left, :center))
 end
 

@@ -1,14 +1,13 @@
 # anyplot.ai
 # boxen-basic: Basic Boxen Plot (Letter-Value Plot)
-# Library: makie 0.21.9 | Julia 1.11.9
-# Quality: 85/100 | Created: 2026-09-01
+# Library: makie 0.24.16 | Julia 1.13.4
+# Quality: 85/100 | Updated: 2026-12-09
 
 using CairoMakie
 using Colors
+using DataFrames
 using Random
 using Statistics
-
-Random.seed!(42)
 
 # --- Theme tokens -----------------------------------------------------------
 const THEME    = get(ENV, "ANYPLOT_THEME", "light")
@@ -17,19 +16,8 @@ const INK      = THEME == "light" ? colorant"#1A1A17" : colorant"#F0EFE8"
 const INK_SOFT = THEME == "light" ? colorant"#4A4A44" : colorant"#B8B7B0"
 const IMPRINT_PALETTE = [
     colorant"#009E73", colorant"#C475FD", colorant"#4467A3", colorant"#BD8233",
+    colorant"#AE3030", colorant"#2ABCCD", colorant"#954477", colorant"#99B314",
 ]
-
-# --- Data --------------------------------------------------------------------
-# Response-time distributions (ms) across server endpoints, right-skewed
-# (log-normal) as is typical for latency data at high request volumes.
-# Traffic volume varies sharply by endpoint (25k req for the public gateway
-# down to 1.5k for the low-traffic payment path) so letter-value depth below
-# actually spans its full range instead of clamping at the ceiling.
-endpoints = ["API Gateway", "Auth Service", "Payment Service", "Search Service"]
-n_points  = [25000, 8000, 1500, 12000]
-mu        = [3.9, 4.3, 4.6, 4.1]
-sigma     = [0.35, 0.45, 0.55, 0.40]
-response_times = [exp.(randn(n_points[j]) .* sigma[j] .+ mu[j]) for j in eachindex(endpoints)]
 
 # --- Letter values (Tukey) ---------------------------------------------------
 # Level i covers the central probability mass [2^-(i+1), 1 - 2^-(i+1)]:
@@ -50,7 +38,33 @@ function letter_values(values, k)
     lo, hi
 end
 
-# --- Plot ---------------------------------------------------------------------
+# Columns: set these to your table's column names
+const ENDPOINT      = "Endpoint"             # role: category
+const RESPONSE_TIME = "Response Time (ms)"  # role: value
+
+# Data
+# Replace this block with your own table, for example df = CSV.read("latency.csv", DataFrame)
+# Response-time distributions (ms) across server endpoints, right-skewed
+# (log-normal) as is typical for latency data at high request volumes.
+# Traffic volume varies sharply by endpoint (25k req for the public gateway
+# down to 1.5k for the low-traffic payment path) so letter-value depth below
+# actually spans its full range instead of clamping at the ceiling.
+Random.seed!(42)
+sample_endpoints = ["API Gateway", "Auth Service", "Payment Service", "Search Service"]
+n_points         = [25000, 8000, 1500, 12000]
+mu               = [3.9, 4.3, 4.6, 4.1]
+sigma            = [0.35, 0.45, 0.55, 0.40]
+sample_times     = [exp.(randn(n_points[j]) .* sigma[j] .+ mu[j]) for j in eachindex(sample_endpoints)]
+df = DataFrame(
+    ENDPOINT      => reduce(vcat, [fill(sample_endpoints[j], n_points[j]) for j in eachindex(sample_endpoints)]),
+    RESPONSE_TIME => reduce(vcat, sample_times),
+)
+
+# Plot
+rows      = dropmissing(df, [ENDPOINT, RESPONSE_TIME])
+endpoints = unique(rows[!, ENDPOINT])
+n_points  = [count(==(name), rows[!, ENDPOINT]) for name in endpoints]
+
 fig = Figure(
     size            = (1600, 900),
     fontsize        = 14,
@@ -62,8 +76,8 @@ ax = Axis(
     title              = "boxen-basic · julia · makie · anyplot.ai",
     titlesize          = 20,
     titlecolor         = INK,
-    xlabel             = "Endpoint",
-    ylabel             = "Response Time (ms)",
+    xlabel             = ENDPOINT,
+    ylabel             = RESPONSE_TIME,
     xlabelsize         = 14,
     ylabelsize         = 14,
     xlabelcolor        = INK,
@@ -86,11 +100,11 @@ ax = Axis(
 
 base_half_width = 0.34
 shrink          = 0.78
-outlier_alpha   = 0.35
+outlier_alpha   = 0.55
 
 for (j, name) in enumerate(endpoints)
-    values = response_times[j]
-    color  = IMPRINT_PALETTE[j]
+    values = rows[rows[!, ENDPOINT] .== name, RESPONSE_TIME]
+    color  = IMPRINT_PALETTE[mod1(j, length(IMPRINT_PALETTE))]
     k      = letter_value_depth(length(values))
     lo, hi = letter_values(values, k)
 

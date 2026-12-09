@@ -2,60 +2,53 @@ library: makie
 language: julia
 specification_id: hive-basic
 created: '2026-09-05T05:30:59Z'
-updated: '2026-09-05T05:42:40Z'
+updated: '2026-12-09T11:32:07Z'
 generated_by: claude-sonnet
-workflow_run: 33946809455
+workflow_run: 48290682774
 issue: 1879
-language_version: 1.11.9
-library_version: 0.21.9
+language_version: 1.13.4
+library_version: 0.24.16
 preview_url_light: https://storage.googleapis.com/anyplot-images/plots/hive-basic/julia/makie/plot-light.png
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/hive-basic/julia/makie/plot-dark.png
 preview_html_light: null
 preview_html_dark: null
-quality_score: 82
+quality_score: 85
 review:
   strengths:
+  - Nodes placed at their weighted degree on one shared scale for all three axes,
+    so equal values share a radius and gaps show real differences; the caption names
+    the property
   - 'Imprint palette in canonical order (Core #009E73, Utility #C475FD, Interface
     #4467A3) with theme tokens threaded through title, labels, legend and caption;
     both themes fully readable'
-  - Edge weight (the optional Data field) mapped to both width and opacity, with edges
+  - Edge weight (the optional Data field) mapped to width and opacity, with edges
     drawn weakest first so strong dependencies sit on top
   - Nodes outlined in the page color so they stay crisp over the translucent Bezier
     edges
-  - Square 2400x2400 canvas with DataAspect() suits the three-fold radial symmetry
-  - Flat, reproducible script that computes each node's degree from the generated
-    edges and lays the axes out deterministically
+  - Axis limits fitted to the drawn shape, so the hive fills the square canvas
+  - Flat, reproducible script that builds an edge table, derives nodes, groups and
+    weighted degree from it, and lays the axes out deterministically
   weaknesses:
-  - 'VQ-05 (both): the axis limits are symmetric around the origin while the three-axis
-    shape reaches only half an axis length downward, so an empty band of about a fifth
-    of the canvas sits below the Utility/Interface labels with the caption isolated
-    near the bottom edge → fit the vertical limits to the drawn shape (top label to
-    caption) so the hive fills the canvas. Likely cause: limits!(ax, -1.2, 1.2, -1.2,
-    1.2).'
-  - 'SC-03 (both): node radii are evenly spaced by degree rank (range(MIN_R, MAX_R,
-    length = n)), so nodes with equal degree sit at different distances and the gaps
-    do not reflect degree differences, while the caption states ''position ∝ degree''
-    → place each node at a radius scaled from its degree value on one shared scale.
-    Likely cause: radii = range(MIN_R, MAX_R, length = length(ranked)).'
+  - 'Suggestion: the caption says ''distance from center ∝ weighted degree'' while
+    the radius is a min-max mapping offset from the center; ''increases with'' would
+    state it exactly.'
   - 'Suggestion: a short note of the edge-width encoding (thicker = stronger dependency)
     beside the caption would explain the weight channel.'
-  - 'Suggestion: the legend repeats the axis-tip labels; the color key could be dropped
-    in favor of the tip labels alone.'
   image_description: |-
     Light render (plot-light.png):
-      Background: warm off-white, #FAF8F1, not pure white.
-      Chrome: bold dark title "hive-basic · julia · makie · anyplot.ai" centered at top (~30% width); legend top-left (Core/Utility/Interface with colored dots, dark text); axis-tip labels "Core", "Utility", "Interface" in dark ink; caption "position ∝ degree (center = low, tip = high)" in soft ink near the bottom. All readable. Empty band between the triangle's base labels and the caption.
-      Data: three radial axes from a common center (up, lower-left, lower-right) as thin grey lines; 12 Core nodes in #009E73, 12 Utility nodes in lavender #C475FD, 12 Interface nodes in blue #4467A3, each with a page-colored outline; quadratic Bezier edges in translucent grey, width and opacity scaled by weight, bowing toward the center. First series is brand green.
+      Background: warm off-white #FAF8F1, not pure white.
+      Chrome: bold dark title "hive-basic · julia · makie · anyplot.ai" centered at top (~28% width); legend top-left (Core/Utility/Interface, colored dots, dark text); axis-tip labels Core (top), Utility (lower left), Interface (lower right) in dark ink; caption "distance from center ∝ weighted degree (sum of edge strength)" in soft ink below the shape. All readable; the shape fills the canvas from the Core label down to the caption.
+      Data: three thin grey axes from a common center; 12 Core nodes in #009E73, 12 Utility in #C475FD, 12 Interface in #4467A3, each with a page-colored outline, placed at their weighted degree on a shared scale (several near-tied nodes touch, one Utility node far out at the axis end); quadratic Bezier edges in translucent grey, width and opacity scaled by weight, weakest first. First series is brand green.
       Legibility verdict: PASS
 
     Dark render (plot-dark.png):
-      Background: warm near-black, #1A1A17, not pure black.
-      Chrome: title, legend labels, axis-tip labels in light ink; caption in light soft ink; no dark-on-dark text.
+      Background: warm near-black #1A1A17, not pure black.
+      Chrome: title, legend labels and axis-tip labels in light ink; caption in light soft ink; no dark-on-dark text.
       Data: node colors identical to the light render (green, lavender, blue); node outlines flip to the dark page color; edges in the light soft-ink tone, translucent. Brand green clearly visible.
       Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
-      score: 28
+      score: 30
       max: 30
       items:
       - id: VQ-01
@@ -63,44 +56,43 @@ review:
         score: 8
         max: 8
         passed: true
-        comment: Title 20, axis-tip labels 16, legend 14 and caption 13 set explicitly;
-          all readable in both themes
+        comment: Title 20, axis-tip labels 16, legend 14 and caption 13 set explicitly,
+          at the makie prompt's sizes; all readable in both themes
       - id: VQ-02
         name: No Overlap
         score: 6
         max: 6
         passed: true
-        comment: No text collides with text or data; edge crossings near the center
-          are permitted by the spec
+        comment: No text collides with text or data; tied nodes overlapping on an
+          axis and edges bunching are permitted by the spec
       - id: VQ-03
         name: Element Visibility
         score: 6
         max: 6
         passed: true
-        comment: Nodes at markersize 16 with a page-colored outline stand out; edges
-          thin and translucent; legend dots match the nodes in both themes
+        comment: Nodes at markersize 16 with a page-colored outline stand out over
+          thin translucent edges; legend dots match the nodes in both themes
       - id: VQ-04
         name: Color Accessibility
         score: 2
         max: 2
         passed: true
-        comment: Green, lavender and blue are distinct and do not rely on a red-green
-          contrast
+        comment: Green, lavender and blue are distinct; no red-green contrast carries
+          meaning
       - id: VQ-05
         name: Layout & Canvas
-        score: 2
+        score: 4
         max: 4
-        passed: false
-        comment: Symmetric limits around the origin leave an empty band across the
-          bottom of the canvas below the triangle, with the caption isolated in it
-          (defect line)
+        passed: true
+        comment: Limits fitted to the drawn shape from the Core label to the caption;
+          the hive fills the square canvas
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
         max: 2
         passed: true
-        comment: Mandated title; each axis labeled with its group; caption names the
-          radial property
+        comment: Mandated title; each axis labeled with its group at its tip; caption
+          names the radial property
       - id: VQ-07
         name: Palette Compliance
         score: 2
@@ -118,14 +110,14 @@ review:
         max: 8
         passed: false
         comment: 'Beyond baseline: edges in a muted ink tone with weight-scaled width
-          and opacity so the colored nodes carry the hierarchy'
+          and opacity, so the colored nodes carry the hierarchy'
       - id: DE-02
         name: Visual Refinement
         score: 3
         max: 6
         passed: false
         comment: Nodes outlined in the page color so they sit cleanly on top of the
-          edge lines; no chrome beyond the structure
+          edges; no chrome beyond the structure
       - id: DE-03
         name: Data Storytelling
         score: 3
@@ -134,7 +126,7 @@ review:
         comment: Edges drawn weakest first and strongest last, so the strong dependencies
           read on top of the faint ones
     spec_compliance:
-      score: 14
+      score: 15
       max: 15
       items:
       - id: SC-01
@@ -142,22 +134,22 @@ review:
         score: 5
         max: 5
         passed: true
-        comment: A hive plot with three radial axes and Bezier edges; no unasked layers
+        comment: A hive plot with three radial axes and curved edges; no unasked layers
       - id: SC-02
         name: Required Features
         score: 4
         max: 4
         passed: true
         comment: 3 labeled axes from a common center, nodes on their group axis, caption
-          naming degree, curved translucent edges, edge width by weight - all present
+          naming the property, curved translucent edges, edge width by weight - all
+          present
       - id: SC-03
         name: Data Mapping
-        score: 2
+        score: 3
         max: 3
-        passed: false
-        comment: 'Nodes are evenly spaced by degree rank, not placed at their degree
-          value: tied degrees get different radii and the caption''s ''position ∝
-          degree'' is not what is drawn (defect line)'
+        passed: true
+        comment: Each node sits at its weighted degree on one shared linear scale
+          for all axes; equal values share a radius
       - id: SC-04
         name: Title & Legend
         score: 3
@@ -173,8 +165,8 @@ review:
         score: 6
         max: 6
         passed: true
-        comment: 'Shows all aspects: axes, degree-ordered nodes, cross-axis edges,
-          weighted edges'
+        comment: 'Shows all aspects: axes, nodes placed by a degree property, cross-axis
+          edges, weighted edges'
       - id: DQ-02
         name: Realistic Context
         score: 5
@@ -187,8 +179,8 @@ review:
         score: 4
         max: 4
         passed: true
-        comment: 36 modules in 12 per axis (within the 20-100 range), 1-5 dependency
-          strength; no Check values in the spec
+        comment: 36 modules, 12 per axis (inside the 20-100 range), dependency strength
+          1-5; the spec has no Check values
     code_quality:
       score: 10
       max: 10
@@ -246,21 +238,19 @@ review:
   verdict: APPROVED
   model: claude-opus-5-5
   criteria_version: qc-933b623afc.aqr-60cf7fd770.sg-461c4c05fa.lib-f40e3d5f80
-  last_kept:
-    pr: 19612
-    code: no_visible_improvement
-    note: '#19612 was kept because the review saw no visible improvement over the
-      live version.'
+  rendered_at: '2026-12-09T11:28:47Z'
 impl_tags:
   dependencies: []
   techniques:
   - bezier-curves
   - annotations
+  - layer-composition
   patterns:
   - data-generation
   - iteration-over-groups
-  dataprep: []
+  dataprep:
+  - normalization
   styling:
-  - minimal-chrome
   - alpha-blending
+  - minimal-chrome
   - edge-highlighting
