@@ -2,146 +2,136 @@ library: makie
 language: julia
 specification_id: circos-basic
 created: '2026-09-04T22:27:42Z'
-updated: '2026-09-04T22:46:06Z'
+updated: '2026-12-09T02:16:42Z'
 generated_by: claude-sonnet
-workflow_run: 33924583800
+workflow_run: 48210469546
 issue: 3005
-language_version: 1.11.9
-library_version: 0.21.9
+language_version: 1.13.4
+library_version: 0.24.16
 preview_url_light: https://storage.googleapis.com/anyplot-images/plots/circos-basic/julia/makie/plot-light.png
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/circos-basic/julia/makie/plot-dark.png
 preview_html_light: null
 preview_html_dark: null
-quality_score: 94
+quality_score: 88
 review:
   strengths:
-  - 'Addresses the prior review''s library-mastery weakness directly: ribbons are
-    now drawn through a custom Makie.@recipe (CircosChord) with Makie.plot!, @extract,
-    and a reactive lift pipeline — a distinctly Makie-idiomatic extension mechanism,
-    not a generic poly!/text! call'
-  - 'Ribbon overlap muddiness from attempt 1 is measurably reduced: draw order is
-    now grouped by source-module hue family (heavier flows drawn first within each
-    family) and ribbon alpha was lowered from 0.5 to 0.4, keeping the center readable
-    instead of criss-crossing unrelated hues'
-  - Canvas utilization improved from the 'conservative margins' weakness — the ring
-    now fills a clearly larger share of the 2400x2400 square with balanced whitespace
-    above the title and below the footnote
-  - 'Correct Imprint palette in canonical order with the first module (Frontend) in
-    brand green #009E73, identical data colors across both themes, and fully theme-correct
-    chrome (title, 8 module labels, footnote) with no dark-on-dark or light-on-light
-    failures'
-  - Direct per-segment text labels double as redundant encoding beyond hue, correctly
-    compensating for 8 categorical colors sitting below the CVD discrimination floor
-  - Realistic, neutral backend service-call-volume dataset with meaningful variation
-    in edge weight and node degree, giving Database/API clear hub roles versus lighter-weight
-    Frontend/Analytics — degree track adds a second data layer as the spec suggests
+  - Ribbons are a genuine Makie.@recipe (CircosChord) with positional arguments, a
+    Makie.plot! method and a reactive lift pipeline that hands the computed ribbon
+    outline to poly! — Makie's own plot-type extension mechanism
+  - Outer ring arcs sized by each module's total call volume, separated by 3° gaps
+    with page-colored strokes, and ribbon feet subdivided per edge so every ribbon
+    is anchored on exactly the two segments it connects with a width proportional
+    to its value
+  - 'One Imprint hue per module in canonical order (Frontend = #009E73), used consistently
+    for the ring, the inner degree track and the source-tinted ribbons; data colors
+    identical in both themes, chrome fully theme-adaptive through INK/INK_SOFT/PAGE_BG'
+  - Inner degree track sits as a separate ring between the segment ring and the ribbon
+    anchor radius, aligned with each segment's angular span and explained by the soft-ink
+    caption
+  - Data now lives in a DataFrame with column constants (SOURCE, TARGET, VALUE, TRACK)
+    between the Data and Plot markers, so the plot block reads only df and the constants
+  - Neutral, plausible backend service call-volume scenario with clear hub structure
+    (API, Database)
   weaknesses:
-  - A faint muddy blended patch is still visible near the circle's center where 3+
-    ribbon hues cross (e.g. ochre/red/lavender in the lower-middle) — a small residual
-    of the attempt-1 issue, now reduced but not eliminated; consider grouping draw
-    order by destination as well as source, or a slightly lower alpha still
-  - Only one concentric data track (degree) is used; the spec allows up to 3 — a second
-    track (e.g. total call volume per module, or an error-rate proxy) would deepen
-    data storytelling and push DQ-01 to full marks
-  - Title renders at roughly 45% of plot width at titlesize=20, under the 50-70% guideline
-    band for a title this length (~64 chars with descriptive prefix) — a modest fontsize
-    bump would improve proportional balance without risking overflow
+  - 'VQ-05 (both): the eight bold segment labels at fontsize 22 read larger than the
+    20-px title, inverting the style guide''s ''title largest'' hierarchy → segment
+    labels at about 16–18 (−4 to −6) or the title kept the largest text. Likely cause:
+    text!(...; fontsize = 22, font = :bold) for the module labels.'
+  - 'Suggestion: a second inner track (e.g. total call volume per module) would use
+    more of the spec''s 1–3 track range.'
+  - 'Suggestion: ordering the segments by hub role or by flow could shorten the long
+    Analytics→API ribbon that crosses the whole circle.'
   image_description: |-
     Light render (plot-light.png):
-      Background: Warm off-white, consistent with #FAF8F1 — not pure white, not dark.
-      Chrome: Bold dark title "Service Call Volume · circos-basic · julia · makie · anyplot.ai" centered near the top, clearly readable against the light background. Eight bold module labels (Frontend, Analytics, Logging, Database, Queue, Cache, Auth, API) sit just outside the ring, anchored per quadrant (left/right/center alignment based on angular position), all in dark ink and fully legible with no overlap between labels or with the ring. A muted gray footnote below the circle ("Ribbon width ∝ call volume · inner bar ∝ number of linked modules") is smaller but still legible.
-      Data: Eight colored ring segments in Imprint canonical order (Frontend=brand green #009E73, API=lavender, Auth=blue, Cache=ochre, Queue=matte red, Database=cyan, Logging=rose, Analytics=lime), separated by small gaps with a thin page-background stroke between segments. Just inside the ring, an inner bar track varies in radial height per module, encoding node degree (number of distinct links). Semi-transparent ribbons (drawn via a custom Makie recipe, grouped by source-module hue and alpha=0.4) connect module arcs with width proportional to call volume; ribbons converge near the center with a modest, but not severe, color-blended patch where several hues cross.
-      Legibility verdict: PASS — all title, module-label, and footnote text is clearly readable against the light background; no light-on-light issues detected.
+      Background: warm off-white consistent with #FAF8F1, not pure white.
+      Chrome: bold dark title "Service Call Volume · circos-basic · julia · makie · anyplot.ai" centered at the top (~47% of the width); eight bold dark module labels (Frontend, Logging, Analytics, Database, Queue, Cache, Auth, API) just outside the ring, quadrant-anchored, none overlapping; soft-gray caption "Ribbon width ∝ call volume · inner bar ∝ linked modules" at the bottom. All readable.
+      Data: outer ring of eight arcs in canonical Imprint order starting at the top with Frontend in #009E73 (then API lavender, Auth blue, Cache ochre, Queue red, Database cyan, Analytics rose, Logging lime), separated by gaps; arc length follows total call volume (Database and API largest). Inside, a translucent degree-track ring of radial bars per module, then 16 translucent source-tinted ribbons (alpha 0.4) anchored at both segments with value-proportional widths; ribbons cross and blend mildly in the center.
+      Legibility verdict: PASS
 
     Dark render (plot-dark.png):
-      Background: Warm near-black, consistent with #1A1A17 — not pure black, not light.
-      Chrome: Same title and eight module labels now rendered in light ink, fully legible against the dark background. The footnote uses the lighter secondary ink tone and remains clearly readable, matching the theme-adaptive INK/INK_SOFT tokens.
-      Data: All ring segments, degree-track bars, and ribbons use identical hues to the light render — verified the brand-green Frontend segment and the full palette order are unchanged; only the chrome (background, text color) has flipped between renders, as required.
-      Legibility verdict: PASS — no dark-on-dark failures observed; all text elements (title, module labels, footnote) are clearly distinguishable from the near-black background.
+      Background: warm near-black consistent with #1A1A17, not pure black.
+      Chrome: title, module labels in light ink (#F0EFE8) and caption in soft light gray — all clearly readable, no dark-on-dark text.
+      Data: ring, track and ribbon hues identical to the light render (Frontend still #009E73); translucent ribbons and track bars read darker against the dark page as expected for alpha blending, but remain distinguishable.
+      Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
-      score: 28
+      score: 29
       max: 30
       items:
       - id: VQ-01
         name: Text Legibility
-        score: 7
+        score: 8
         max: 8
         passed: true
-        comment: All font sizes explicit (computed titlesize, fontsize=22 module labels,
-          fontsize=16 footnote); readable in both themes; title renders at only ~45%
-          of plot width, slightly under the 50-70% guideline band for its length
+        comment: All sizes explicit (title 20, labels 22 bold, caption 16); everything
+          readable in both themes
       - id: VQ-02
         name: No Overlap
         score: 6
         max: 6
         passed: true
-        comment: No text overlaps other text or data elements; quadrant-anchored module
-          labels are well spaced
+        comment: No text collisions; quadrant-anchored labels clear of the ring; ribbon
+          overlap is the permitted blending
       - id: VQ-03
         name: Element Visibility
-        score: 5
+        score: 6
         max: 6
         passed: true
-        comment: Ribbons and degree track sized appropriately for 16 edges; residual
-          central overlap creates minor clutter
+        comment: 16 ribbons, track bars and ring arcs all clearly visible in both
+          themes
       - id: VQ-04
         name: Color Accessibility
         score: 2
         max: 2
         passed: true
-        comment: Direct per-segment text labels provide redundant encoding beyond
-          hue for all 8 series
+        comment: Every segment carries a direct text label, so hue is not the sole
+          signal
       - id: VQ-05
         name: Layout & Canvas
-        score: 4
+        score: 3
         max: 4
         passed: true
-        comment: Ring now fills a clearly larger share of the 2400x2400 canvas than
-          attempt 1; balanced margins above title and below footnote, nothing cut
-          off
+        comment: Circle uses the square canvas well, nothing cut off; segment labels
+          (22 bold) larger than the 20-px title (defect line)
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
         max: 2
         passed: true
-        comment: No axes needed for a circos plot; title and module labels are fully
-          descriptive
+        comment: N/A axes; descriptive title prefix and caption naming both encodings
       - id: VQ-07
         name: Palette Compliance
         score: 2
         max: 2
         passed: true
-        comment: 'First series (Frontend) is brand green #009E73, canonical Imprint
-          order, backgrounds theme-correct, data colors identical across both themes'
+        comment: 'Canonical Imprint order, first segment #009E73, theme-correct backgrounds,
+          data colors identical across themes'
     design_excellence:
-      score: 17
+      score: 12
       max: 20
       items:
       - id: DE-01
         name: Aesthetic Sophistication
-        score: 7
+        score: 5
         max: 8
         passed: true
-        comment: Fully custom circos geometry delivered through a proper Makie recipe
-          (segment gaps, Bezier-style ribbon curves, hue-grouped draw order, quadrant-anchored
-          labels) — well beyond a configured default
+        comment: Bold quadrant-anchored labels over a soft-ink caption, page-colored
+          strokes between ring arcs — a deliberate typographic and spacing hierarchy
+          beyond the baseline
       - id: DE-02
         name: Visual Refinement
-        score: 5
+        score: 4
         max: 6
         passed: true
-        comment: Spines/decorations hidden, thin page-background strokes separate
-          ring segments, generous whitespace, lower ribbon alpha (0.4) and hue-grouped
-          draw order reduce the attempt-1 muddiness; a faint blended patch remains
-          at the very center
+        comment: Ribbons drawn grouped by source hue with heavier flows first so thin
+          flows stay on top; clean radial separation of ring, track and ribbon zone
       - id: DE-03
         name: Data Storytelling
-        score: 5
+        score: 3
         max: 6
         passed: true
-        comment: Ribbon width plus the degree track together highlight hub modules
-          (API, Database) at a glance; footnote clarifies the dual encoding
+        comment: Arc length sized by total flow makes API and Database read as hubs
+          at a glance, reinforced by the degree track
     spec_compliance:
       score: 15
       max: 15
@@ -151,52 +141,50 @@ review:
         score: 5
         max: 5
         passed: true
-        comment: Correct circos plot with segments, gaps, and ribbons
+        comment: Correct circos plot; no unasked layers
       - id: SC-02
         name: Required Features
         score: 4
         max: 4
         passed: true
-        comment: Segment gaps, value-proportional ribbon width, distinct per-segment
-          colors, and an inner concentric degree track are all present
+        comment: Gaps, value-proportional ribbons anchored on both segments, distinct
+          segment colors, one inner track explained by the caption
       - id: SC-03
         name: Data Mapping
         score: 3
         max: 3
         passed: true
-        comment: source/target/value correctly mapped to ribbons; segment size mapped
-          to total call volume touching each module
+        comment: Ribbon feet widths follow edge values; arcs follow segment totals;
+          no displacement
       - id: SC-04
         name: Title & Legend
         score: 3
         max: 3
         passed: true
-        comment: Title matches the mandated format with a descriptive prefix; module
-          labels substitute for a legend appropriately
+        comment: Mandated title format with descriptive prefix; direct segment labels
+          serve as the key
     data_quality:
-      score: 14
+      score: 15
       max: 15
       items:
       - id: DQ-01
         name: Feature Coverage
-        score: 5
+        score: 6
         max: 6
         passed: true
-        comment: Varying edge weights and node degree produce a clear hub-and-spoke
-          structure; only 1 of the spec's allowed 1-3 concentric data tracks is used
+        comment: Varied weights, hub structure, one track within the 1-3 range
       - id: DQ-02
         name: Realistic Context
         score: 5
         max: 5
         passed: true
-        comment: Neutral, comprehensible backend service call-volume scenario
+        comment: Neutral backend service call-volume scenario with real module names
       - id: DQ-03
         name: Appropriate Scale
         score: 4
         max: 4
         passed: true
-        comment: Call volumes (8-60k/day) and module relationships (Database/API as
-          hubs) are plausible for the domain
+        comment: 8-60k calls/day per link, plausible; no Check values in the spec
     code_quality:
       score: 10
       max: 10
@@ -206,64 +194,66 @@ review:
         score: 3
         max: 3
         passed: true
-        comment: Straight-line imports -> data -> geometry -> plot -> save; the @recipe/Makie.plot!
-          block is Makie's own plot-type extension mechanism defining the chord mark
-          itself, not an unrelated helper abstraction
+        comment: Top to bottom; the @recipe/Makie.plot! method is the library's extension
+          mechanism, its inner curve is a pure math step
       - id: CQ-02
         name: Reproducibility
         score: 2
         max: 2
         passed: true
-        comment: Random.seed!(42) set
+        comment: Random.seed!(42)
       - id: CQ-03
         name: Clean Imports
         score: 2
         max: 2
         passed: true
-        comment: Only CairoMakie, Makie, Colors, Random imported, all used
+        comment: All imports used
       - id: CQ-04
         name: Code Elegance
         score: 2
         max: 2
         passed: true
-        comment: Complexity is appropriate for a circos layout; no fake functionality
+        comment: Appropriate complexity for a hand-laid circos geometry; no fake UI
       - id: CQ-05
         name: Output & API
         score: 1
         max: 1
         passed: true
-        comment: Saves plot-$(THEME).png with px_per_unit=2, current API
+        comment: save("plot-$(THEME).png", fig; px_per_unit = 2)
     library_mastery:
-      score: 10
+      score: 7
       max: 10
       items:
       - id: LM-01
         name: Idiomatic Usage
-        score: 5
+        score: 4
         max: 5
         passed: true
-        comment: Expert use of Figure/Axis, DataAspect, hidespines!/hidedecorations!,
-          colorant string macro, and the recipe's @extract/lift reactive pipeline
+        comment: Figure/Axis with DataAspect, hidespines!/hidedecorations!, limits!,
+          colorant macros, @extract and lift inside the recipe
       - id: LM-02
         name: Distinctive Features
-        score: 5
+        score: 3
         max: 5
         passed: true
-        comment: Defines a genuine Makie.@recipe (CircosChord) with its own Makie.plot!
-          implementation — the plot-type extension mechanism unique to Makie, directly
-          resolving attempt 1's distinctiveness gap
+        comment: Defines its own Makie plot type via @recipe (circoschord!) — Makie's
+          distinctive recipe system
   verdict: APPROVED
+  model: claude-opus-5-5
+  criteria_version: qc-933b623afc.aqr-60cf7fd770.sg-461c4c05fa.lib-f40e3d5f80
+  rendered_at: '2026-12-09T02:13:12Z'
 impl_tags:
   dependencies: []
   techniques:
   - bezier-curves
   - patches
+  - layer-composition
   - annotations
   patterns:
   - data-generation
   - iteration-over-groups
-  dataprep:
-  - cumulative-sum
+  - explicit-figure
+  dataprep: []
   styling:
   - alpha-blending
-  - publication-ready
+  - minimal-chrome
