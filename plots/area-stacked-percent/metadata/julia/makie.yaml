@@ -2,58 +2,48 @@ library: makie
 language: julia
 specification_id: area-stacked-percent
 created: '2026-09-02T11:51:04Z'
-updated: '2026-09-02T11:55:39Z'
+updated: '2026-12-09T02:39:11Z'
 generated_by: claude-sonnet
-workflow_run: 33626346398
+workflow_run: 48213541148
 issue: 2647
-language_version: 1.11.9
-library_version: 0.21.9
+language_version: 1.13.4
+library_version: 0.24.16
 preview_url_light: https://storage.googleapis.com/anyplot-images/plots/area-stacked-percent/julia/makie/plot-light.png
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/area-stacked-percent/julia/makie/plot-dark.png
 preview_html_light: null
 preview_html_dark: null
-quality_score: 93
+quality_score: 84
 review:
   strengths:
-  - 'Perfect Imprint palette compliance: first series (Subscription) is #009E73 and
-    the remaining four categories follow the canonical order (lavender, blue, ochre,
-    matte red) exactly, identical between light and dark renders'
-  - 'Full theme-adaptive chrome: background, title, axis labels, tick labels, and
-    legend all flip correctly between #FAF8F1/#1A1A17 and their ink tokens, with no
-    dark-on-dark or light-on-light failures'
-  - Correct 100%-stacked-area technique via band!() with cumulative percentage bounds,
-    plus thin PAGE_BG-colored separator lines between bands for a clean, professional
-    look
-  - 'Clear data storytelling: the mix visibly shifts from License/Hardware dominance
-    in 2021 to Subscription/Support dominance by 2024, an insight readable at a glance
-    without annotations'
-  - Y-axis tick labels formatted as percentages (0%-100%), spines reduced to L-shape,
-    subtle single-axis grid, legend cleanly docked next to the plot via GridLayout
-    colsize! rather than floating
-  - Realistic, neutral business scenario (SaaS vendor revenue mix) with plausible
-    per-category trends and correct 100% normalization
+  - 'Imprint palette in canonical order with Subscription on #009E73, identical across
+    themes; all chrome threaded through PAGE_BG/INK/INK_SOFT tokens'
+  - Correct 100% stacking with band! between cumulative shares; stack fills 0-100%
+    with a flat top in every quarter
+  - Thin page-colored separator lines between the bands keep neighboring layers crisp
+    in both themes
+  - Legend docked in its own GridLayout column via colsize!(Relative(0.85)), frameless
+    and on the page background
+  - Realistic, neutral revenue-mix scenario whose license-to-subscription shift reads
+    at a glance
   weaknesses:
-  - Title occupies only ~30-35% of the plot width at titlesize=22 — comfortably readable
-    and not a violation, but there is headroom to grow it slightly for stronger visual
-    hierarchy on very large displays
-  - Legend title 'Product Line' is a reasonable generic label; tying it more directly
-    to the 'category' semantics from the spec is an optional polish item, not a compliance
-    gap
-  - No callout/annotation marks the Subscription-overtakes-License crossover point
-    — not required by the spec, but would push the storytelling even further in a
-    future iteration
+  - 'Suggestion: build the quarter x product table with DataFrames.unstack(df, QUARTER,
+    PRODUCT, REVENUE) instead of the filter loop (lines 58-62), which also keeps quarter
+    alignment when rows arrive unsorted.'
+  - 'Suggestion: a user table with a missing Revenue cell stops at line 60 (the advisory
+    missing_nullable smoke case); coalesce on the full column before the per-product
+    split.'
   image_description: |-
     Light render (plot-light.png):
-      Background: Warm off-white, matches #FAF8F1, not pure white.
-      Chrome: Bold dark title "area-stacked-percent · julia · makie · anyplot.ai" centered above the plot, fully visible with margin above and below. "Quarter" (x-axis) and "Share of Revenue" (y-axis) labels in dark ink, both readable and similarly sized. Tick labels (quarter labels rotated ~30°, percentage y-ticks 0%-100%) rendered in a softer gray-brown ink, clearly legible. Legend "Product Line" sits to the right of the plot with 5 swatches and labels, frameless, background matches page.
-      Data: Five stacked bands from bottom to top — Subscription (#009E73 brand green), Support (lavender), Services (blue), Hardware (ochre), License (matte red) — separated by thin light-colored dividing lines. Bands sum to 100% at every quarter. Subscription grows from ~17% to ~46% while License shrinks from ~33% to ~11%, a clear compositional shift over time.
-      Legibility verdict: PASS — all text is clearly readable against the light background, no light-on-light issues.
+      Background: warm off-white #FAF8F1, not pure white.
+      Chrome: bold dark title 'area-stacked-percent · julia · makie · anyplot.ai' centered (~60% of width); 'Quarter' and 'Share of Revenue' axis labels in dark ink; tick labels in INK_SOFT gray (Q1 2021 ... Q3 2024 every other quarter, rotated 30°; 0%-100% in 20% steps); legend 'Product Line' at right, frameless.
+      Data: five stacked bands bottom to top Subscription (#009E73), Support (#C475FD), Services (#4467A3), Hardware (#BD8233), License (#AE3030), split by thin light separator lines; top edge flat at 100%. Subscription grows from ~16% to ~46%, License shrinks from ~33% to ~11%.
+      Legibility verdict: PASS
 
     Dark render (plot-dark.png):
-      Background: Warm near-black, matches #1A1A17, not pure black.
-      Chrome: Same title, now in light/white text, fully visible. Axis labels and tick labels rendered in light ink tones (primary text near-white, secondary tick/legend text a lighter gray), both clearly legible against the dark background. Legend renders identically in position and styling, text now light-colored, background matching the dark page.
-      Data: Identical five-band color sequence and identical proportions/trend as the light render — Subscription still #009E73 at the bottom, License still matte red at the top, confirming data colors are unchanged between themes. No dark-on-dark text found anywhere (title, axis labels, tick labels, and legend text are all light and readable).
-      Legibility verdict: PASS — all text is clearly readable against the dark background, no dark-on-dark failures.
+      Background: warm near-black #1A1A17, not pure black.
+      Chrome: title and axis labels in light ink, tick and legend labels in light gray; all readable, no dark-on-dark text. Separator lines now dark (page color).
+      Data: identical band colors, order and proportions to the light render; #009E73 clearly visible.
+      Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
       score: 30
@@ -64,80 +54,74 @@ review:
         score: 8
         max: 8
         passed: true
-        comment: All font sizes explicitly set (titlesize=22, xlabelsize/ylabelsize=16,
-          tick/legend sizes=13); readable at full size and would remain legible scaled
-          down; no overflow or clipping in either theme
+        comment: All sizes set explicitly (title 22, axis labels 16, ticks 13, legend
+          13/14); every element readable at full size in both themes
       - id: VQ-02
         name: No Overlap
         score: 6
         max: 6
         passed: true
-        comment: No overlapping text; rotated quarter labels are well spaced (every
-          other quarter shown), legend clear of the plot
+        comment: No text collisions; every other quarter labelled at 30° rotation,
+          legend docked beside the axis
       - id: VQ-03
         name: Element Visibility
         score: 6
         max: 6
         passed: true
-        comment: Filled bands with subtle PAGE_BG separator lines are clearly visible
-          and appropriately styled for a stacked-area chart; no markers needed
+        comment: Five solid bands with thin page-colored separators, clearly visible
+          in both themes; legend swatches match the bands
       - id: VQ-04
         name: Color Accessibility
         score: 2
         max: 2
         passed: true
-        comment: Non-adjacent hue families (green/purple/blue/ochre/red) give good
-          contrast between neighboring bands; no red-green adjacency, CVD-safe per
-          Imprint ordering
+        comment: Neighboring bands differ in hue and lightness; no red-green pair
+          as the sole signal
       - id: VQ-05
         name: Layout & Canvas
         score: 4
         max: 4
         passed: true
-        comment: Plot area fills roughly 70-80% of the canvas with balanced margins;
-          legend docked directly beside the plot via colsize! rather than floating;
+        comment: 3200x1800; axis fills the canvas with the legend in its own column,
           nothing cut off
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
         max: 2
         passed: true
-        comment: '''Quarter'' and ''Share of Revenue'' are descriptive, and the y-axis
-          ticks carry the percentage unit directly (0%-100%)'
+        comment: '''Quarter'' and ''Share of Revenue'' with % on the ticks'
       - id: VQ-07
         name: Palette Compliance
         score: 2
         max: 2
         passed: true
-        comment: 'First series is #009E73; remaining 4 series follow canonical Imprint
-          order exactly; backgrounds and all chrome are theme-correct in both renders;
-          data colors identical across themes'
+        comment: 'Subscription is #009E73, the rest follow canonical Imprint order;
+          #FAF8F1 / #1A1A17 backgrounds; data colors identical across themes'
     design_excellence:
-      score: 16
+      score: 9
       max: 20
       items:
       - id: DE-01
         name: Aesthetic Sophistication
-        score: 6
+        score: 4
         max: 8
         passed: true
-        comment: Thoughtful theme-token system, Imprint palette, and PAGE_BG separator
-          strokes between bands — clearly above a configured default
+        comment: The style-guide baseline (theme tokens, Imprint, explicit sizes),
+          nothing beyond it
       - id: DE-02
         name: Visual Refinement
-        score: 5
+        score: 3
         max: 6
         passed: true
-        comment: Top/right spines removed, single subtle y-axis grid at low alpha,
-          frameless legend, generous whitespace
+        comment: Thin page-colored separator lines between bands (lines! in PAGE_BG)
+          crisply split the layers beyond the spine/grid rules
       - id: DE-03
         name: Data Storytelling
-        score: 5
+        score: 2
         max: 6
         passed: true
-        comment: The revenue-mix reversal (License/Hardware shrinking, Subscription/Support
-          growing) is immediately visible through color-area proportions alone, without
-          needing annotations
+        comment: Data displayed clearly; no hierarchy or focal point chosen beyond
+          the Notes
     spec_compliance:
       score: 15
       max: 15
@@ -147,28 +131,29 @@ review:
         score: 5
         max: 5
         passed: true
-        comment: Correct 100% stacked area chart via cumulative band!() layers
+        comment: 100% stacked area via cumulative band! layers
       - id: SC-02
         name: Required Features
         score: 4
         max: 4
         passed: true
-        comment: Total always sums to 100% (ylims 0-100, cum_share normalized), percentage
-          formatting, temporal x-axis, multi-category stacking all present
+        comment: 'C1-C4 all met: layers start where the one below ends, stack fills
+          0-100% with a flat top, percentage axis 0-100%, constant order and color
+          with a legend'
       - id: SC-03
         name: Data Mapping
         score: 3
         max: 3
         passed: true
-        comment: X = quarter/time, Y = percentage share; all 16 quarters represented
-          across the axis
+        comment: x = quarter, y = share; ylims 0-100 with zero baseline, xlims fitted
+          to the 16 quarters
       - id: SC-04
         name: Title & Legend
         score: 3
         max: 3
         passed: true
-        comment: Title matches '{spec-id} · julia · makie · anyplot.ai' exactly; legend
-          labels match the 5 product-line categories
+        comment: Title 'area-stacked-percent · julia · makie · anyplot.ai'; legend
+          'Product Line' with readable category names
     data_quality:
       score: 15
       max: 15
@@ -178,22 +163,22 @@ review:
         score: 6
         max: 6
         passed: true
-        comment: Shows both rising (Subscription, Support) and falling (License, Hardware)
-          trends plus a roughly flat one (Services), covering the range of composition
-          shifts a 100%-stacked chart should demonstrate
+        comment: Rising (Subscription), falling (License, Hardware) and steady (Support,
+          Services) shares show composition change over time
       - id: DQ-02
         name: Realistic Context
         score: 5
         max: 5
         passed: true
-        comment: Neutral, comprehensible SaaS-vendor revenue-mix scenario
+        comment: Neutral software-vendor revenue mix shifting from licenses to subscriptions
       - id: DQ-03
         name: Appropriate Scale
         score: 4
         max: 4
         passed: true
-        comment: Proportions are plausible and consistent with a real subscription-transition
-          narrative; values always sum to 100%
+        comment: Shares normalized per quarter (percentages = table ./ sum .* 100);
+          top edge sits at 100% in every quarter in the render; 16 quarters x 5 categories
+          within the spec's range
     code_quality:
       score: 10
       max: 10
@@ -203,62 +188,66 @@ review:
         score: 3
         max: 3
         passed: true
-        comment: Imports -> Data -> Plot -> Save; only small inline lambdas for label
-          formatting, no classes or heavyweight functions
+        comment: Imports -> tokens -> Data -> Plot -> Save, top to bottom, no functions
+          holding the plot
       - id: CQ-02
         name: Reproducibility
         score: 2
         max: 2
         passed: true
-        comment: Random.seed!(42) set before data generation
+        comment: Random.seed!(42)
       - id: CQ-03
         name: Clean Imports
         score: 2
         max: 2
         passed: true
-        comment: CairoMakie, Colors, Random all used; nothing extraneous
+        comment: Every imported package is used
       - id: CQ-04
         name: Code Elegance
         score: 2
         max: 2
         passed: true
-        comment: Clean, appropriately concise, no fake functionality
+        comment: Appropriate complexity, no fake functionality
       - id: CQ-05
         name: Output & API
         score: 1
         max: 1
         passed: true
-        comment: Saves as plot-$(THEME).png with px_per_unit=2, correct naming
+        comment: Saves plot-$(THEME).png with Figure(size = ...), current API
     library_mastery:
-      score: 7
+      score: 5
       max: 10
       items:
       - id: LM-01
         name: Idiomatic Usage
-        score: 4
-        max: 4
-        passed: true
-        comment: band!() is the correct Makie idiom for stacked-area fills; full theme-token
-          Axis/Legend configuration is idiomatic Makie style
-      - id: LM-02
-        name: Distinctive Features
         score: 3
         max: 5
         passed: true
-        comment: Uses Makie's GridLayout (fig[1,2] + colsize!(Relative(...))) for
-          legend placement, a compositing approach distinctive to Makie's Figure grammar
+        comment: 'band! with cumulative bounds and Axis attribute configuration: the
+          expected Makie route, nothing beyond it'
+      - id: LM-02
+        name: Distinctive Features
+        score: 2
+        max: 5
+        passed: true
+        comment: 'Makie GridLayout: legend in fig[1, 2] sized with colsize!(fig.layout,
+          1, Relative(0.85)), plus an ytickformat function'
   verdict: APPROVED
+  model: claude-opus-5-5
+  criteria_version: qc-933b623afc.aqr-60cf7fd770.sg-461c4c05fa.lib-f40e3d5f80
+  rendered_at: '2026-12-09T02:36:22Z'
 impl_tags:
   dependencies: []
   techniques:
   - manual-ticks
-  - custom-legend
+  - layer-composition
   patterns:
   - data-generation
   - iteration-over-groups
+  - matrix-construction
   dataprep:
-  - cumulative-sum
   - normalization
+  - cumulative-sum
   styling:
+  - edge-highlighting
   - grid-styling
-  - publication-ready
