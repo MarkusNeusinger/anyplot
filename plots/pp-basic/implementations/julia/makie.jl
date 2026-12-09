@@ -95,6 +95,8 @@ ax = Axis(
     yminorgridvisible = false,
     aspect            = AxisAspect(1),
     limits            = (0.0, 1.0, 0.0, 1.0),
+    xticks            = 0.0:0.1:1.0,
+    yticks            = 0.0:0.1:1.0,
 )
 
 # Faint 95% KS envelope around the diagonal
