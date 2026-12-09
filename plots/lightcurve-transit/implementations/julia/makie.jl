@@ -5,9 +5,8 @@
 
 using CairoMakie
 using Colors
+using DataFrames
 using Random
-
-Random.seed!(42)
 
 # Theme tokens — Imprint palette (see prompts/default-style-guide.md)
 const THEME       = get(ENV, "ANYPLOT_THEME", "light")
@@ -28,29 +27,54 @@ const IMPRINT_PALETTE = [
 ]
 
 # Transit model: smooth trapezoid with quadratic ingress/egress ramps
-# Parameters: center=0.0, depth=1.2%, t14=0.072 (total), t23=0.044 (flat bottom)
+# (depth 1.2 %, total duration 0.072 phase, flat bottom 0.044 phase)
+const BASELINE    = 1.0
+const DEPTH       = 0.012
+const HALF_T14    = 0.036   # 1st/4th contact (ingress/egress boundaries)
+const HALF_T23    = 0.022   # 2nd/3rd contact (flat-bottom edges)
+const NOISE_SIGMA = 0.0018
+
 function transit_model(phase)
     r = abs(phase)
-    r >= 0.036 && return 1.0
-    r <= 0.022 && return 0.988
-    frac = (r - 0.022) / 0.014   # 0 at 2nd contact, 1 at 1st contact
-    return 1.0 - 0.012 * (1.0 - frac)^2
+    r >= HALF_T14 && return BASELINE
+    r <= HALF_T23 && return BASELINE - DEPTH
+    frac = (r - HALF_T23) / (HALF_T14 - HALF_T23)   # 0 at 2nd contact, 1 at 1st contact
+    return BASELINE - DEPTH * (1.0 - frac)^2
 end
 
-# Simulated phase-folded exoplanet photometry — 400 observations over phase -0.25 to 0.25
+# Columns: set these to your table's column names
+const TIME = "Time (days)"           # role: time
+const PERIOD = "Period (days)"       # role: period
+const FLUX = "Relative Flux"         # role: flux
+const FLUX_ERR = "Flux Error"        # role: flux_err
+const MODEL_FLUX = "Model Flux"      # role: model_flux
+
+# Data: replace this block with your own table, for example df = CSV.read("transit.csv", DataFrame)
+Random.seed!(42)
 n_obs        = 400
 phases_raw   = (rand(n_obs) .- 0.5) .* 0.5
-noise_sigma  = 0.0018
-flux_raw     = transit_model.(phases_raw) .+ randn(n_obs) .* noise_sigma
-flux_err_raw = fill(noise_sigma, n_obs) .* (0.75 .+ 0.5 .* rand(n_obs))
+flux_raw     = transit_model.(phases_raw) .+ randn(n_obs) .* NOISE_SIGMA
+flux_err_raw = fill(NOISE_SIGMA, n_obs) .* (0.75 .+ 0.5 .* rand(n_obs))
+orbital_period = 3.5
+df = sort(
+    DataFrame(
+        TIME => phases_raw .* orbital_period,
+        PERIOD => fill(orbital_period, n_obs),
+        FLUX => flux_raw,
+        FLUX_ERR => flux_err_raw,
+        MODEL_FLUX => transit_model.(phases_raw),
+    ),
+    TIME,
+)
 
-sort_idx   = sortperm(phases_raw)
-phases_obs = phases_raw[sort_idx]
-flux_obs   = flux_raw[sort_idx]
-flux_err   = flux_err_raw[sort_idx]
+# Plot: reads only df and the constants above
+# Phase folding: time modulo the period, centred on the transit at phase 0
+phases_obs = mod.(df[!, TIME] ./ df[!, PERIOD] .+ 0.5, 1.0) .- 0.5
+flux_obs   = df[!, FLUX]
+flux_err   = df[!, FLUX_ERR]
 
-# Dense model curve for smooth overlay
-phases_curve = collect(range(-0.25, 0.25, length=500))
+# Dense model curve for a smooth overlay (the model column holds its values at the observed phases)
+phases_curve = collect(range(minimum(skipmissing(phases_obs)), maximum(skipmissing(phases_obs)), length=500))
 model_curve  = transit_model.(phases_curve)
 
 # Semi-transparent colors for observations
@@ -71,7 +95,7 @@ ax = Axis(
     titlesize          = 20,
     titlecolor         = INK,
     xlabel             = "Orbital Phase",
-    ylabel             = "Relative Flux",
+    ylabel             = FLUX,
     xlabelsize         = 14,
     ylabelsize         = 14,
     xlabelcolor        = INK,
@@ -94,7 +118,7 @@ ax = Axis(
 )
 
 # Baseline flux=1.0 reference — marks the out-of-transit level
-hlines!(ax, [1.0];
+hlines!(ax, [BASELINE];
     color     = RGBAf(INK.r, INK.g, INK.b, 0.35),
     linewidth = 1.0,
     linestyle = :dash,
@@ -102,12 +126,12 @@ hlines!(ax, [1.0];
 
 # Transit contact-point markers: 1st/4th contact (ingress/egress boundaries)
 # and 2nd/3rd contact (flat-bottom edges)
-vlines!(ax, [-0.036, 0.036];
+vlines!(ax, [-HALF_T14, HALF_T14];
     color     = RGBAf(INK.r, INK.g, INK.b, 0.25),
     linewidth = 1.0,
     linestyle = :dash,
 )
-vlines!(ax, [-0.022, 0.022];
+vlines!(ax, [-HALF_T23, HALF_T23];
     color     = RGBAf(INK.r, INK.g, INK.b, 0.18),
     linewidth = 1.0,
     linestyle = :dot,
