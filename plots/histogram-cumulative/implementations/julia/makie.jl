@@ -1,7 +1,7 @@
 # anyplot.ai
 # histogram-cumulative: Cumulative Histogram
 # Library: makie 0.24.16 | Julia 1.13.4
-# Quality: 87/100 | Updated: 2026-12-09
+# Quality: 88/100 | Updated: 2026-12-09
 
 using CairoMakie
 using Colors
@@ -22,7 +22,6 @@ const IMPRINT_PALETTE = [
 
 # Constants
 const N_BINS     = 28    # bins of the cumulative histogram
-const TAIL_CLIP  = 0.99  # the axis ends at this quantile; the tail is counted in the last bin
 const MEDIAN_P   = 0.5   # the percentile the reference guide marks
 
 # Columns: set these to your table's column names
@@ -38,11 +37,11 @@ df = DataFrame(DELIVERY => exp.(0.45 .* randn(1400) .+ log(28.0)))
 # Bin the values and accumulate them. Rows with a missing value are dropped.
 delivery_hours = collect(skipmissing(df[!, DELIVERY]))
 n_orders = length(delivery_hours)
-edges = range(0.0, quantile(delivery_hours, TAIL_CLIP), length = N_BINS + 1)
+edges = range(0.0, maximum(delivery_hours), length = N_BINS + 1)
 counts = zeros(Int, N_BINS)
 for t in delivery_hours
-    # Values past the clipped edge fall into the last bin, so the tail is
-    # still counted while the axis stays focused on the bulk of it.
+    # The last edge is the maximum, so only that value itself sits on the
+    # edge; clamp keeps it in the last bin.
     idx = clamp(searchsortedlast(edges, t), 1, N_BINS)
     counts[idx] += 1
 end
