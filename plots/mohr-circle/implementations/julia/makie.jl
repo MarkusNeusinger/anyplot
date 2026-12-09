@@ -27,30 +27,29 @@ const IMPRINT_PALETTE = [
     colorant"#99B314",  # 8 — lime
 ]
 
-# Stress state: steel plate under combined biaxial loading and shear (MPa)
-# Pythagorean triple (3-4-5) gives clean radius = 50 MPa
-const sigma_x = 80.0
-const sigma_y = 20.0
-const tau_xy  = 40.0
+# Data: replace these three values with your own stress state (MPa)
+Random.seed!(42)
+sigma_x = 80.0  # normal stress in the x-direction
+sigma_y = 20.0  # normal stress in the y-direction
+tau_xy  = 40.0  # shear stress on the xy-plane (3-4-5 triple gives radius 50)
 
-# Mohr's circle geometry
-const center_c    = (sigma_x + sigma_y) / 2.0
-const radius      = sqrt(((sigma_x - sigma_y) / 2.0)^2 + tau_xy^2)
-const sigma1      = center_c + radius
-const sigma2      = center_c - radius
-const tau_max     = radius
-const two_theta_p = atan(tau_xy, sigma_x - center_c)
+# Plot: derives everything from the stress state above
+center_c    = (sigma_x + sigma_y) / 2.0
+radius      = sqrt(((sigma_x - sigma_y) / 2.0)^2 + tau_xy^2)
+sigma1      = center_c + radius
+sigma2      = center_c - radius
+tau_max     = radius
+two_theta_p = atan(tau_xy, sigma_x - center_c)
 
 # Circle (parametric, 360 points)
-const n_pts    = 360
-const angles   = LinRange(0.0, 2π, n_pts)
-const circle_x = center_c .+ radius .* cos.(angles)
-const circle_y = radius .* sin.(angles)
+angles   = LinRange(0.0, 2π, 360)
+circle_x = center_c .+ radius .* cos.(angles)
+circle_y = radius .* sin.(angles)
 
 # Title
-const title_str = "mohr-circle · julia · makie · anyplot.ai"
-const n_title   = length(title_str)
-const title_sz  = round(Int, 20 * (n_title > 67 ? 67.0 / n_title : 1.0))
+title_str = "mohr-circle · julia · makie · anyplot.ai"
+n_title   = length(title_str)
+title_sz  = round(Int, 20 * (n_title > 67 ? 67.0 / n_title : 1.0))
 
 # Figure — square canvas (2400×2400 via px_per_unit=2) for true circle aspect ratio
 fig = Figure(
@@ -89,7 +88,7 @@ ax = Axis(
 )
 
 # Axis limits — equal ranges so DataAspect() fills the square canvas
-const pad = 30.0
+pad = radius * 0.6
 xlims!(ax, sigma2 - pad, sigma1 + pad)
 ylims!(ax, -(tau_max + pad), tau_max + pad)
 
@@ -107,10 +106,10 @@ lines!(ax, [sigma_x, sigma_y], [tau_xy, -tau_xy];
     color = (INK_MUTED, 0.55), linewidth = 1.4, linestyle = :dash)
 
 # Arc showing the principal-plane angle 2θp (measured at center C)
-const arc_r    = radius * 0.30
-const arc_angs = LinRange(0.0, two_theta_p, 50)
-const arc_x    = center_c .+ arc_r .* cos.(arc_angs)
-const arc_y    = arc_r .* sin.(arc_angs)
+arc_r    = radius * 0.30
+arc_angs = LinRange(0.0, two_theta_p, 50)
+arc_x    = center_c .+ arc_r .* cos.(arc_angs)
+arc_y    = arc_r .* sin.(arc_angs)
 lines!(ax, arc_x, arc_y; color = IMPRINT_PALETTE[4], linewidth = 2.2)
 
 # Center point C
@@ -137,8 +136,8 @@ scatter!(ax, [center_c, center_c], [tau_max, -tau_max];
     strokewidth = 1.5, strokecolor = PAGE_BG)
 
 # Annotations
-const nudge = 3.0
-const voff  = radius * 0.07
+nudge = radius * 0.06
+voff  = radius * 0.07
 
 text!(ax, sigma1 + nudge, -voff;
     text     = "σ₁ = $(round(Int, sigma1)) MPa",
@@ -177,7 +176,7 @@ text!(ax, center_c, voff;
     align    = (:center, :bottom))
 
 # 2θp arc label
-const mid_arc = two_theta_p / 2.0
+mid_arc = two_theta_p / 2.0
 text!(ax, center_c + arc_r * 1.45 * cos(mid_arc), arc_r * 1.45 * sin(mid_arc);
     text     = "2θₚ ≈ $(round(rad2deg(two_theta_p), digits=1))°",
     color    = IMPRINT_PALETTE[4],
