@@ -2,49 +2,44 @@ library: makie
 language: julia
 specification_id: line-growth-percentile
 created: '2026-06-20T09:34:02Z'
-updated: '2026-06-20T09:51:38Z'
+updated: '2026-12-09T10:42:27Z'
 generated_by: claude-sonnet
-workflow_run: 27866992012
+workflow_run: 48281926519
 issue: 4555
-language_version: 1.11.9
-library_version: 0.22.10
+language_version: 1.13.4
+library_version: 0.24.16
 preview_url_light: https://storage.googleapis.com/anyplot-images/plots/line-growth-percentile/julia/makie/plot-light.png
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/line-growth-percentile/julia/makie/plot-dark.png
 preview_html_light: null
 preview_html_dark: null
-quality_score: 85
+quality_score: 87
 review:
   strengths:
-  - Graduated band opacity, outer bands strongest, inner lightest, in Imprint blue
-    for a boys chart
-  - Percentile labels P3–P97 aligned in a reserved right-margin column beside each
-    curve end, P50 set apart in INK
-  - Patient trajectory as scatterlines! in brand green, clearly contrasting with the
-    blue bands in both themes
-  - 'Full theme-token chrome: no dark-on-dark text in the dark render'
+  - Percentile curves come out of a smooth closed-form median and SD model (P50 3.3
+    kg at birth to 14.3 kg at 36 months, as in WHO boys), so all seven curves are
+    smooth, stacked in order and never cross
+  - Band opacity depends on the theme (light 0.42/0.24/0.10, dark 0.55/0.30/0.12),
+    so the graduated steps from the extremes to the median show in both renders
+  - Percentile labels P3–P97 sit in a right-margin column beside each curve end, P50
+    set apart in INK at a larger size
+  - 'Patient trajectory drawn with scatterlines! in brand green #009E73, which contrasts
+    clearly with the Imprint-blue bands in both themes'
+  - 'Idiomatic Makie: band! ribbons, lines!, scatterlines!, text! in data coordinates,
+    axislegend and the Axis subtitle attribute, with every chrome element taken from
+    theme tokens'
   weaknesses:
-  - 'SC-02 (both): the percentile curves are not smooth — visible kinks around 25,
-    29 and 32–34 months, strongest on P97 and P3, because the P50 table alternates
-    0.1 and 0.2 kg steps (C1 asks for smooth lines) → monotone, evenly curving reference
-    values. Likely cause: the hand-typed p50 vector (e.g. 13.5, 13.6, 13.8, 13.9,
-    14.1).'
-  - 'SC-02 (dark): the inner bands P25–P75 (alpha 0.16) and P10–P25 / P75–P90 (alpha
-    0.23) are barely distinguishable from each other and from the #1A1A17 page, so
-    the graduated steps C2 asks for read only through the boundary lines → wider alpha
-    spread between steps in the dark theme (e.g. 0.12 / 0.28 / 0.48). Likely cause:
-    band_alpha tuned for the light page only.'
   - 'Suggestion: a 15 px subtitle would set it further apart from the 13 px tick labels.'
   image_description: |-
     Light render (plot-light.png):
-      Background: warm off-white #FAF8F1.
-      Chrome: title 'line-growth-percentile · julia · makie · anyplot.ai' bold dark ink; subtitle (13 px) 'Boys weight-for-age — WHO reference (0–36 months)' in INK_SOFT; 'Age (months)' and 'Weight (kg)' axis labels; ticks 0–36 every 6 months and 2–20 kg; P3–P97 labels in a right-margin column, P50 darker. All readable.
-      Data: six graduated blue (#4467A3) bands, outer strongest; thin percentile lines; thicker blue P50; patient as green #009E73 connected markers at 12 visits tracking near P75. Legend upper-left with median and patient entries.
+      Background: warm off-white #FAF8F1, 3200x1800 landscape.
+      Chrome: bold dark title 'line-growth-percentile · julia · makie · anyplot.ai', INK_SOFT subtitle 'Boys weight-for-age — WHO reference (0–36 months)', axis labels 'Age (months)' and 'Weight (kg)', x ticks 0–36 every 6, y ticks 2–18; y-grid only; top and right spines removed; P3–P97 labels in a right-margin column, P50 darker. All text readable.
+      Data: six Imprint-blue (#4467A3) bands, darkest at the extremes and lightest around the median; smooth thin percentile lines; thicker P50 line; patient as 12 green #009E73 connected markers near P75. Frameless legend in the empty upper left.
       Legibility verdict: PASS
 
     Dark render (plot-dark.png):
       Background: warm near-black #1A1A17.
-      Chrome: title, axis labels, ticks, subtitle and percentile labels all light (INK / INK_SOFT); no dark-on-dark text.
-      Data: identical blue and green as light; outer bands read as lighter blue, inner bands nearly merge with the page so the steps rely on the boundary lines. Patient green and P50 remain clearly visible.
+      Chrome: title, subtitle, axis labels, ticks and percentile labels all in light INK / INK_SOFT; no dark-on-dark text.
+      Data: the blue and green are the same as in the light render. Outer bands read as a clear mid-blue, middle bands dimmer and inner bands faint, so the three steps stay distinguishable. The patient line and the P50 line stand out clearly.
       Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
@@ -57,48 +52,48 @@ review:
         max: 8
         passed: true
         comment: Title 20, axis labels 16, ticks 13, subtitle 13, percentile labels
-          13/14 — all at or above Makie's reference sizes and readable in both themes
+          13/14; all readable in both themes
       - id: VQ-02
         name: No Overlap
         score: 6
         max: 6
         passed: true
-        comment: No text collisions; percentile labels clear of each other on the
-          right margin, legend in the empty upper-left
+        comment: No text collisions; percentile labels spaced on the right margin,
+          legend in the empty upper left
       - id: VQ-03
         name: Element Visibility
         score: 6
         max: 6
         passed: true
-        comment: Patient markers 12 px with 2.5 px line, median 2.5 px; all marks
-          clearly visible in both themes; legend glyphs match marks
+        comment: Patient markers 12 px with a 2.5 px line, median 2.5 px; legend glyphs
+          match the marks in both themes
       - id: VQ-04
         name: Color Accessibility
         score: 2
         max: 2
         passed: true
-        comment: Green patient against blue bands, distinct in lightness and hue;
-          no red-green signal
+        comment: Green patient against blue bands differs in hue and lightness; no
+          red-green signal
       - id: VQ-05
         name: Layout & Canvas
         score: 4
         max: 4
         passed: true
-        comment: Landscape 3200x1800 used well; right margin reserved for percentile
-          labels; nothing clipped
+        comment: 3200x1800 used well, a right margin reserved for the labels, nothing
+          clipped
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
         max: 2
         passed: true
-        comment: '''Age (months)'' and ''Weight (kg)'' with units; mandated title'
+        comment: '''Age (months)'' and ''Weight (kg)'' with units'
       - id: VQ-07
         name: Palette Compliance
         score: 2
         max: 2
         passed: true
-        comment: 'Patient in #009E73, bands in Imprint blue #4467A3 (semantic boys
-          convention); #FAF8F1 / #1A1A17 backgrounds; chrome flips correctly'
+        comment: 'Patient #009E73, bands Imprint blue #4467A3 (boys convention), #FAF8F1
+          / #1A1A17 backgrounds, chrome flips'
     design_excellence:
       score: 11
       max: 20
@@ -107,25 +102,25 @@ review:
         name: Aesthetic Sophistication
         score: 5
         max: 8
-        passed: true
-        comment: 'Above baseline: subtitle in INK_SOFT under the title, P50 margin
-          label set apart in INK at a larger size than the other percentile labels'
+        passed: false
+        comment: 'Above baseline: an INK_SOFT subtitle under the title, and the P50
+          margin label set apart in INK at a larger size'
       - id: DE-02
         name: Visual Refinement
         score: 3
         max: 6
-        passed: true
-        comment: 'Above baseline: x-range extended so the percentile labels sit in
-          their own margin column aligned at one x, y-grid only, frameless legend'
+        passed: false
+        comment: 'Above baseline: x-range extended so the labels sit in their own
+          aligned margin column, frameless legend'
       - id: DE-03
         name: Data Storytelling
         score: 3
         max: 6
-        passed: true
-        comment: Median label and line weight set the median apart beyond what the
-          Notes require; patient line reads first
+        passed: false
+        comment: Median weight and label set the median apart beyond the Notes; the
+          green patient line reads first
     spec_compliance:
-      score: 13
+      score: 15
       max: 15
       items:
       - id: SC-01
@@ -133,29 +128,29 @@ review:
         score: 5
         max: 5
         passed: true
-        comment: Growth chart with percentile bands and patient overlay — correct
-          type
+        comment: Growth chart with percentile bands and a patient overlay
       - id: SC-02
         name: Required Features
-        score: 2
+        score: 4
         max: 4
-        passed: false
-        comment: Bands, P50 emphasis, right-margin labels, contrasting patient line
-          all present; C1 smoothness and C2 dark-theme band steps fall short (defect
-          lines)
+        passed: true
+        comment: 'All Notes and C1–C5 met: smooth ordered curves, graduated bands
+          distinguishable in both themes, P50 emphasized, right-margin labels, contrasting
+          patient overlay'
       - id: SC-03
         name: Data Mapping
         score: 3
         max: 3
         passed: true
-        comment: Age on x, weight on y, marks at their values, axes cover all data
+        comment: Age on x, weight on y, marks at their values, all data inside the
+          axes
       - id: SC-04
         name: Title & Legend
         score: 3
         max: 3
         passed: true
         comment: Mandated title; legend entries 'WHO P50 median' and 'Patient (boy,
-          age 0–36 mo)' readable
+          age 0–36 mo)'
     data_quality:
       score: 15
       max: 15
@@ -165,20 +160,20 @@ review:
         score: 6
         max: 6
         passed: true
-        comment: All seven percentile curves, six bands, 12 irregular patient visits
+        comment: Seven percentile curves, six bands, 12 irregular patient visits
       - id: DQ-02
         name: Realistic Context
         score: 5
         max: 5
         passed: true
-        comment: WHO boys weight-for-age 0–36 months, neutral clinical context
+        comment: WHO boys weight-for-age, 0–36 months, a neutral clinical context
       - id: DQ-03
         name: Appropriate Scale
         score: 4
         max: 4
         passed: true
         comment: Median 3.3 kg at birth to 14.3 kg at 36 months matches WHO boys;
-          no Check values in the Notes
+          the Notes carry no Check values
     code_quality:
       score: 10
       max: 10
@@ -188,13 +183,13 @@ review:
         score: 3
         max: 3
         passed: true
-        comment: Linear top-to-bottom script, no functions
+        comment: Linear script; only a short col() helper
       - id: CQ-02
         name: Reproducibility
         score: 2
         max: 2
         passed: true
-        comment: Fully deterministic data
+        comment: Deterministic data
       - id: CQ-03
         name: Clean Imports
         score: 2
@@ -206,13 +201,13 @@ review:
         score: 2
         max: 2
         passed: true
-        comment: Appropriate complexity, loops over bands and curves
+        comment: Appropriate complexity
       - id: CQ-05
         name: Output & API
         score: 1
         max: 1
         passed: true
-        comment: Saves plot-$(THEME).png at px_per_unit=2 with size=
+        comment: Saves plot-$(THEME).png at px_per_unit=2
     library_mastery:
       score: 6
       max: 10
@@ -221,32 +216,32 @@ review:
         name: Idiomatic Usage
         score: 4
         max: 5
-        passed: true
-        comment: band!, lines!, scatterlines!, axislegend, text! in data coordinates
-          — idiomatic Makie
+        passed: false
+        comment: 'band!, lines!, scatterlines!, text! in data coordinates and axislegend:
+          idiomatic Makie'
       - id: LM-02
         name: Distinctive Features
         score: 2
         max: 5
-        passed: true
-        comment: band! ribbon primitive and scatterlines! combined geom, Axis subtitle
-          attribute
+        passed: false
+        comment: The band! ribbon primitive, the scatterlines! combined plot and the
+          Axis subtitle attribute
   verdict: APPROVED
   model: claude-opus-5-5
   criteria_version: qc-933b623afc.aqr-60cf7fd770.sg-461c4c05fa.lib-f40e3d5f80
-  last_kept:
-    pr: 19426
-    code: no_visible_improvement
-    note: '#19426 was kept because the review saw no visible improvement over the
-      live version.'
+  rendered_at: '2026-12-09T10:39:34Z'
 impl_tags:
-  dependencies: []
+  dependencies:
+  - dataframes
   techniques:
   - annotations
+  - layer-composition
   - manual-ticks
   patterns:
   - data-generation
   - iteration-over-groups
+  - columnar-data
   dataprep: []
   styling:
   - alpha-blending
+  - minimal-chrome
