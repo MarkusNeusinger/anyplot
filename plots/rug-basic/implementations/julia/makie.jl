@@ -82,12 +82,7 @@ hist!(ax_hist, commute_minutes;
 
 # Rug ticks — one short vertical segment per observation, thin and light so
 # density variation stays legible even where observations overlap heavily
-rug_segments = Vector{Point2f}(undef, 2 * length(commute_minutes))
-for (i, v) in enumerate(commute_minutes)
-    rug_segments[2i - 1] = Point2f(v, 0.15)
-    rug_segments[2i]     = Point2f(v, 0.85)
-end
-linesegments!(ax_rug, rug_segments; color = (BRAND, 0.45), linewidth = 1.5)
+vlines!(ax_rug, commute_minutes; ymin = 0.15, ymax = 0.85, color = (BRAND, 0.45), linewidth = 1.5)
 
 linkxaxes!(ax_hist, ax_rug)
 ylims!(ax_rug, 0, 1)
