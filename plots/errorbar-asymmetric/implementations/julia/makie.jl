@@ -47,8 +47,8 @@ y = df[!, MEDIAN]
 error_lower = df[!, ERR_LOWER]
 error_upper = df[!, ERR_UPPER]
 
-# Station with the widest asymmetric spread gets a callout accent below.
-widest = argmax(error_upper .- error_lower)
+# Station with the widest full interval (lower arm + upper arm) gets a callout accent below.
+widest = argmax(error_lower .+ error_upper)
 
 fig = Figure(
     size            = (1600, 900),
