@@ -66,7 +66,7 @@ end
 
 # Columns: set these to your table's column names
 const FITTED = "Fitted Values (% relief)"          # role: fitted
-const RESIDUALS = "Residuals"                       # role: residuals
+const RESIDUALS = "Residuals (% relief)"            # role: residuals
 const STD_RESIDUALS = "Standardized Residuals"      # role: std_residuals
 const LEVERAGE = "Leverage"                         # role: leverage
 const COOKS_D = "Cook's distance"                   # role: cooks_d
@@ -208,11 +208,11 @@ h_grid = range(lev_max * 0.015, lev_max, length = 200)
 hlines!(ax4, [0.0]; color = INK_SOFT, linewidth = 1.0, linestyle = :dash)
 for cooks_level in (0.5, 1.0)
     r_curve = sqrt.(cooks_level .* p .* (1 .- h_grid) ./ h_grid)
-    lines!(ax4, h_grid, r_curve; color = AMBER, linewidth = 1.8, linestyle = :dot)
-    lines!(ax4, h_grid, -r_curve; color = AMBER, linewidth = 1.8, linestyle = :dot)
-    # label sits below the curve's right end, clear of the dotted line it names
-    text!(ax4, h_grid[end], r_curve[end]; text = "D=$(cooks_level)", fontsize = 10,
-        color = AMBER, align = (:right, :top), offset = (-4, -6))
+    lines!(ax4, h_grid, r_curve; color = AMBER, linewidth = 3.0, linestyle = :dot)
+    lines!(ax4, h_grid, -r_curve; color = AMBER, linewidth = 3.0, linestyle = :dot)
+    # label sits below the curve's right end, in ink color for contrast on both pages
+    text!(ax4, h_grid[end], r_curve[end]; text = "D=$(cooks_level)", fontsize = 12,
+        color = INK, align = (:right, :top), offset = (-4, -6))
 end
 scatter!(ax4, leverage, std_residuals;
     color = point_color, markersize = 13, strokewidth = 0.8, strokecolor = PAGE_BG)
@@ -225,6 +225,16 @@ for (k, i) in enumerate(top_idx)
 end
 xlims!(ax4, 0.0, lev_max)
 ylims!(ax4, -resid_max, resid_max)
+
+# Key for the smoother, the flagged points and the Cook's distance contours
+Legend(fig[4, 1:2],
+    [LineElement(color = IMPRINT_PALETTE[4], linewidth = 2.8),
+     MarkerElement(marker = :circle, color = :transparent, strokecolor = IMPRINT_PALETTE[5],
+        strokewidth = 1.6, markersize = 17),
+     LineElement(color = AMBER, linewidth = 3.0, linestyle = :dot)],
+    ["LOWESS smoother", "Top 3 by Cook's distance", "Cook's distance contour (D = 0.5, 1.0)"];
+    orientation = :horizontal, labelsize = 12, labelcolor = INK,
+    framecolor = INK_SOFT, backgroundcolor = ELEVATED_BG, padding = (10, 10, 6, 6), tellheight = true)
 
 rowgap!(fig.layout, 18)
 colgap!(fig.layout, 18)
