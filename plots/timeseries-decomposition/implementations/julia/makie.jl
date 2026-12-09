@@ -1,13 +1,14 @@
 # anyplot.ai
 # timeseries-decomposition: Time Series Decomposition Plot
-# Library: makie 0.21.9 | Julia 1.11.9
-# Quality: 88/100 | Created: 2026-09-09
+# Library: makie 0.24.16 | Julia 1.13.4
+# Quality: 85/100 | Updated: 2026-12-09
 
 using CairoMakie
 using Colors
 using Random
 using Statistics
 using Dates
+using DataFrames
 
 Random.seed!(42)
 
@@ -25,20 +26,28 @@ IMPRINT_PALETTE = [
     colorant"#4467A3",  # 3 — blue (Seasonal)
 ]
 
-# --- Data: monthly retail sales over 9 years -----------------------------
-n_years  = 9
-n_months = n_years * 12
-period   = 12
-dates    = [Date(2019, 1, 1) + Month(i) for i in 0:(n_months - 1)]
-xs       = collect(1:n_months)
+# Columns: set these to your table's column names
+const DATE  = "Date"                    # role: date
+const SALES = "Sales (thousand USD)"    # role: value
+const PERIOD = 12                       # seasonal period, in rows (monthly data, yearly cycle)
 
-trend_true    = 240.0 .+ 3.4 .* xs
-seasonal_true = 42.0 .* sin.(2π .* xs ./ period) .+ 14.0 .* sin.(4π .* xs ./ period)
-noise         = 11.0 .* randn(n_months)
-sales         = trend_true .+ seasonal_true .+ noise
+# Data: replace this block with your own table, for example df = CSV.read("sales.csv", DataFrame)
+Random.seed!(42)
+n_months = 9 * 12
+t        = collect(1:n_months)
+df = DataFrame(
+    DATE  => [Date(2019, 1, 1) + Month(i) for i in 0:(n_months - 1)],
+    SALES => 240.0 .+ 3.4 .* t .+ 42.0 .* sin.(2π .* t ./ PERIOD) .+ 14.0 .* sin.(4π .* t ./ PERIOD) .+ 11.0 .* randn(n_months),
+)
 
+# Plot: reads only df and the constants above
 # --- Decomposition: classical additive, centered 2xN moving average -------
-half  = period ÷ 2
+dates    = df[!, DATE]
+sales    = coalesce.(df[!, SALES], NaN)
+n_months = length(sales)
+xs       = collect(1:n_months)
+period   = PERIOD
+half     = period ÷ 2
 trend = fill(NaN, n_months)
 for i in (half + 1):(n_months - half)
     window   = sales[(i - half):(i + half)]
@@ -48,8 +57,8 @@ end
 detrended    = sales .- trend
 seasonal_avg = zeros(period)
 for m in 1:period
-    vals = [detrended[i] for i in 1:n_months if !isnan(detrended[i]) && ((i - 1) % period + 1) == m]
-    seasonal_avg[m] = mean(vals)
+    vals = Float64[detrended[i] for i in 1:n_months if !isnan(detrended[i]) && ((i - 1) % period + 1) == m]
+    seasonal_avg[m] = isempty(vals) ? 0.0 : mean(vals)
 end
 seasonal_avg .-= mean(seasonal_avg)
 seasonal = [seasonal_avg[(i - 1) % period + 1] for i in 1:n_months]
@@ -62,16 +71,16 @@ title_fontsize = length(title_text) > 67 ? round(Int, 23 * 67 / length(title_tex
 
 # --- Figure -----------------------------------------------------------------
 fig = Figure(
-    resolution      = (1600, 900),
+    size            = (1600, 900),
     fontsize        = 14,
     backgroundcolor = PAGE_BG,
 )
 
 Label(fig[0, 0:1], title_text; fontsize = title_fontsize, color = INK, font = :bold)
-Label(fig[1:4, 0], "Sales (thousand USD)"; rotation = pi / 2, color = INK_SOFT,
+Label(fig[1:4, 0], SALES; rotation = pi / 2, color = INK_SOFT,
       fontsize = 13, tellheight = false)
 
-year_ticks  = collect(1:12:n_months)
+year_ticks  = findall(d -> month(d) == 1, dates)
 year_labels = string.(year.(dates[year_ticks]))
 grid_light  = RGBAf(INK.r, INK.g, INK.b, 0.12)
 
@@ -108,7 +117,7 @@ ax_seasonal = Axis(
 ax_residual = Axis(
     fig[4, 1];
     title = "Residual", titlealign = :left, titlesize = 16, titlecolor = INK,
-    xlabel = "Date", xlabelcolor = INK,
+    xlabel = DATE, xlabelcolor = INK,
     backgroundcolor = PAGE_BG,
     yticklabelcolor = INK_SOFT, xticklabelcolor = INK_SOFT,
     topspinevisible = false, rightspinevisible = false,
