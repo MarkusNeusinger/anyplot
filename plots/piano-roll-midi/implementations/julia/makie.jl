@@ -90,7 +90,7 @@ notes_raw = [
     (48, 12.0, 4.0,  58),  # C3
     (52, 12.0, 4.0,  54),  # E3
     (55, 12.0, 4.0,  54),  # G3
-    (60, 12.0, 4.0,  50),  # C4
+    (60, 12.0, 2.5,  50),  # C4 (released as the final melody C4 enters)
 ]
 df = DataFrame(
     PITCH    => [n[1] for n in notes_raw],
