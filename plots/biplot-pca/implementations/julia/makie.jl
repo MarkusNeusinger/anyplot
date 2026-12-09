@@ -123,11 +123,18 @@ for (i, name) in enumerate(FEATURES)
         j != i && hypot(arrow_xy[i, 1] - arrow_xy[j, 1], arrow_xy[i, 2] - arrow_xy[j, 2]) < 0.25 * score_radius &&
         arrow_xy[j, 2] > arrow_xy[i, 2] for j in eachindex(FEATURES)
     ]
+    close_below = [
+        j != i && hypot(arrow_xy[i, 1] - arrow_xy[j, 1], arrow_xy[i, 2] - arrow_xy[j, 2]) < 0.25 * score_radius &&
+        arrow_xy[j, 2] < arrow_xy[i, 2] for j in eachindex(FEATURES)
+    ]
     any(close_above) && (up = false)
+    any(close_below) && (up = true)
+    # The upper of two close tips lifts its label higher, clear of the score points at the cloud's edge
+    lift = any(close_below) ? 24 : 8
     text!(ax, arrow_xy[i, 1], arrow_xy[i, 2]; text = name,
         color = INK, fontsize = 15,
         align = (right ? :left : :right, up ? :bottom : :top),
-        offset = ((right ? 1 : -1) * 10, (up ? 1 : -1) * 8))
+        offset = ((right ? 1 : -1) * 10, (up ? lift : -8)))
 end
 
 # Legend below the axis, so the square axis can use the full canvas width

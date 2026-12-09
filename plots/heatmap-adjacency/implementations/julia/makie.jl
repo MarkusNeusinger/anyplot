@@ -1,7 +1,7 @@
 # anyplot.ai
 # heatmap-adjacency: Network Adjacency Matrix Heatmap
 # Library: makie 0.24.16 | Julia 1.13.4
-# Quality: 87/100 | Updated: 2026-12-08
+# Quality: 88/100 | Updated: 2026-12-09
 
 using CairoMakie
 using Colors
@@ -134,8 +134,11 @@ hm = heatmap!(
     nan_color  = PAGE_BG,
 )
 
-vlines!(ax, boundaries; color = INK_SOFT, linewidth = 1.5)
-hlines!(ax, boundaries; color = INK_SOFT, linewidth = 1.5)
+# A single group has no boundary, and an empty line plot cannot be saved
+if !isempty(boundaries)
+    vlines!(ax, boundaries; color = INK_SOFT, linewidth = 1.5)
+    hlines!(ax, boundaries; color = INK_SOFT, linewidth = 1.5)
+end
 
 Colorbar(
     fig[1, 2], hm;

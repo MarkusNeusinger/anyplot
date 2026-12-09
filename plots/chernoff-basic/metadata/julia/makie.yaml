@@ -2,9 +2,9 @@ library: makie
 language: julia
 specification_id: chernoff-basic
 created: '2026-09-02T14:58:28Z'
-updated: '2026-12-08T21:49:59Z'
+updated: '2026-12-09T11:57:24Z'
 generated_by: claude-sonnet
-workflow_run: 48168039387
+workflow_run: 48294421662
 issue: 3003
 language_version: 1.13.4
 library_version: 0.24.16
@@ -20,25 +20,26 @@ review:
   - Key below the grid names which variable (with its unit) drives each of the eight
     facial features, so the faces can be decoded
   - All eight variables are min-max normalized to [0, 1] through one helper, and every
-    feature stays inside the face outline and clear of its neighbours at both ends
-    of its range
+    feature stays recognizable inside the face outline at both ends of its range
   - 'Theme tokens threaded through every stroke and label: identical brand-green outlines,
     ink/ink-soft features flipping correctly, no dark-on-dark text'
   - Clinically plausible patient vital-sign scenario with physiologically sound ranges
   weaknesses:
   - 'Suggestion: a small labeled example face beside the text key would let readers
-    decode features faster.'
+    decode the features faster.'
+  - 'Suggestion: one ordered vector of pairs ("Eye size" => VARIABLES[1], …) would
+    replace the features Dict plus the separate feature_order list (lines 126-133).'
   image_description: |-
     Light render (plot-light.png):
       Background: warm off-white #FAF8F1, not pure white.
       Chrome: bold dark title "chernoff-basic · julia · makie · anyplot.ai" centered at the top (~47% of the width); patient labels P01-P12 in soft dark gray under each face; a two-column key at the bottom ("Eye size ← Resting heart rate (bpm)" … "Eye spacing ← Body temperature (°F)") in soft dark gray. All readable.
-      Data: 12 Chernoff faces in a 4x3 grid, brand-green #009E73 outlines on an elevated off-white fill; eyes, pupils and mouth in dark ink, brows and nose in soft ink. Face width/height, eye size/spacing, brow slant, nose length and mouth curve/width vary visibly (P04 tall and frowning, P05 small with large eyes, P10 wide, P08 worried brows). Every brow, eye, nose and mouth stays inside its outline and clear of its neighbours.
+      Data: 12 Chernoff faces in a 4x3 grid, brand-green #009E73 outlines on the elevated off-white fill; eyes, pupils and mouth in dark ink, brows and nose in soft ink. Face width/height, eye size/spacing, brow slant, nose length and mouth curve/width vary visibly (P04 tall and frowning, P05 small with large eyes, P10 wide, P08 worried brows). Every feature stays inside its outline.
       Legibility verdict: PASS
 
     Dark render (plot-dark.png):
       Background: warm near-black #1A1A17, not pure black.
       Chrome: title in near-white, patient labels and key in light gray, all readable; no dark-on-dark text.
-      Data: identical #009E73 outlines as the light render; face fill flips to the dark elevated tone and feature strokes to light ink, all clearly visible.
+      Data: identical #009E73 outlines as the light render; face fill flips to the dark elevated tone #242420 and feature strokes to light ink, all clearly visible.
       Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
@@ -50,15 +51,15 @@ review:
         score: 8
         max: 8
         passed: true
-        comment: Title (30), patient labels (16) and the key (17) are explicitly sized
-          and readable in both themes
+        comment: Title (30), patient labels (16) and the two-column key (17) are explicitly
+          sized and readable in both themes
       - id: VQ-02
         name: No Overlap
         score: 6
         max: 6
         passed: true
-        comment: No text collides with text or faces; labels sit clear below each
-          face
+        comment: No text collides with text or faces; every label sits clear below
+          its face, the key clear of the bottom row
       - id: VQ-03
         name: Element Visibility
         score: 6
@@ -71,7 +72,7 @@ review:
         score: 2
         max: 2
         passed: true
-        comment: Single brand-green outline plus ink strokes; nothing relies on hue
+        comment: One brand-green outline plus ink strokes; nothing relies on hue
       - id: VQ-05
         name: Layout & Canvas
         score: 4
@@ -91,7 +92,7 @@ review:
         score: 2
         max: 2
         passed: true
-        comment: '#009E73 outlines, #FAF8F1 / #1A1A17 backgrounds, elevated face-fill
+        comment: '#009E73 outlines, #FAF8F1 / #1A1A17 backgrounds, elevated face fill
           token, identical outline color in both renders'
     design_excellence:
       score: 9
@@ -102,21 +103,21 @@ review:
         score: 5
         max: 8
         passed: true
-        comment: 'Deliberate stroke hierarchy beyond the baseline: brand outline,
-          INK eyes and mouth, lighter INK_SOFT brows and nose, faces on the elevated
+        comment: 'A stroke hierarchy beyond the baseline: brand outline, INK eyes,
+          pupils and mouth, lighter INK_SOFT brows and nose, faces on the elevated
           surface token'
       - id: DE-02
         name: Visual Refinement
         score: 2
         max: 6
-        passed: false
-        comment: Style-guide baseline (no axes, no grid); nothing beyond it
+        passed: true
+        comment: The style-guide baseline (no axes, no grid); nothing beyond it
       - id: DE-03
         name: Data Storytelling
         score: 2
         max: 6
-        passed: false
-        comment: Faces displayed with their key; no hierarchy chosen beyond the Notes
+        passed: true
+        comment: Faces shown with their key; no hierarchy chosen beyond the Notes
     spec_compliance:
       score: 15
       max: 15
@@ -133,21 +134,21 @@ review:
         max: 4
         passed: true
         comment: Normalization, grid, labels and key present (C1, C2, C4); every feature
-          stays inside the outline and clear of its neighbours (C3)
+          stays recognizable inside the outline (C3); no excluded layer (C5)
       - id: SC-03
         name: Data Mapping
         score: 3
         max: 3
         passed: true
-        comment: Each patient's eight normalized variables drive the eight features;
-          grid positions are layout only
+        comment: Each patient's eight min-max normalized variables drive the eight
+          features; grid position is layout only
       - id: SC-04
         name: Title & Legend
         score: 3
         max: 3
         passed: true
-        comment: Title format correct; the key decodes every feature; single color
-          needs no legend
+        comment: Title format correct; the key decodes every feature; one color needs
+          no legend
     data_quality:
       score: 15
       max: 15
@@ -157,7 +158,7 @@ review:
         score: 6
         max: 6
         passed: true
-        comment: Wide visible variation of all eight features across 12 faces
+        comment: All eight features vary visibly across the 12 faces
       - id: DQ-02
         name: Realistic Context
         score: 5
@@ -201,8 +202,7 @@ review:
         score: 2
         max: 2
         passed: true
-        comment: Appropriate complexity, no fake UI, one normalization helper replaces
-          repeated lines
+        comment: Appropriate complexity, no fake UI, one normalization helper
       - id: CQ-05
         name: Output & API
         score: 1
@@ -217,31 +217,30 @@ review:
         name: Idiomatic Usage
         score: 4
         max: 5
-        passed: true
+        passed: false
         comment: Makie recipe system, DataAspect, hidedecorations!/hidespines!, GridLayout
           + Label for the key
       - id: LM-02
         name: Distinctive Features
         score: 3
         max: 5
-        passed: true
+        passed: false
         comment: Custom @recipe ChernoffFace with attribute-driven sub-plots, a Makie-specific
           extension mechanism
   verdict: APPROVED
   model: claude-opus-5-5
   criteria_version: qc-933b623afc.aqr-60cf7fd770.sg-461c4c05fa.lib-f40e3d5f80
-  rendered_at: '2026-12-08T21:46:31Z'
+  rendered_at: '2026-12-09T11:54:19Z'
 impl_tags:
   dependencies: []
   techniques:
   - patches
-  - annotations
   - custom-legend
+  - layer-composition
   patterns:
   - data-generation
-  - iteration-over-groups
+  - explicit-figure
   dataprep:
   - normalization
   styling:
   - minimal-chrome
-  - edge-highlighting
