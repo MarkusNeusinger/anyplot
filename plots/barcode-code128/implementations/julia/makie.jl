@@ -1,7 +1,7 @@
 # anyplot.ai
 # barcode-code128: Code 128 Barcode
-# Library: makie 0.21.9 | Julia 1.11.9
-# Quality: 92/100 | Created: 2026-09-01
+# Library: makie 0.24.16 | Julia 1.13.4
+# Quality: 86/100 | Updated: 2026-12-09
 
 using CairoMakie
 using Colors
@@ -23,19 +23,7 @@ const LABEL_INK = colorant"#1A1A17"
 # Imprint brand accent — a data-palette color, so it stays fixed across themes.
 const ACCENT = colorant"#009E73"
 
-# --- Data: Code 128 Subset B encoding -----------------------------------------
-# Laboratory specimen tracking label.
-content = "SPEC-88451-QC"
-
-# Subset B covers ASCII 32 (space) through 127 (DEL) as symbol values 0-95,
-# i.e. symbol value = character code point - 32. This spans every printable
-# character, so subset B alone can encode the full label without switching.
-values = [Int(c) - 32 for c in content]
-
-start_value = 104  # Start Code B
-checksum = mod(start_value + sum(v * i for (i, v) in enumerate(values)), 103)
-codewords = vcat([start_value], values, [checksum], [106])  # 106 = Stop
-
+# Constants: Code 128 symbology, true for any content
 # Bar/space module-width patterns (ISO/IEC 15417) for symbol values 0-105 —
 # 6 widths each, alternating bar/space starting with a bar. Index 106 is the
 # unique 13-module Stop pattern (7 widths, also starting with a bar).
@@ -64,6 +52,20 @@ const CODE128_WIDTHS = [
     [2,1,1,2,3,2],
     [2,3,3,1,1,1,2],
 ]
+
+# Data
+# Laboratory specimen tracking label: the text to encode.
+content = "SPEC-88451-QC"
+
+# Plot: everything below is derived from `content`
+# Subset B covers ASCII 32 (space) through 127 (DEL) as symbol values 0-95,
+# i.e. symbol value = character code point - 32. This spans every printable
+# character, so subset B alone can encode the full label without switching.
+values = [Int(c) - 32 for c in content]
+
+start_value = 104  # Start Code B
+checksum = mod(start_value + sum(v * i for (i, v) in enumerate(values)), 103)
+codewords = vcat([start_value], values, [checksum], [106])  # 106 = Stop
 
 # --- Geometry ------------------------------------------------------------------
 module_width  = 6    # design px per module
@@ -95,7 +97,7 @@ card_width  = 2 * half_block + 2 * card_pad_x
 card_y      = 267.5
 card_height = 400.0
 
-# --- Plot ------------------------------------------------------------------
+# Figure and marks
 fig = Figure(size = (1600, 900), backgroundcolor = PAGE_BG)
 
 ax = Axis(fig[1, 1]; backgroundcolor = PAGE_BG, aspect = DataAspect())
