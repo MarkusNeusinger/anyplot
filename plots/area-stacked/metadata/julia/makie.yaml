@@ -2,9 +2,9 @@ library: makie
 language: julia
 specification_id: area-stacked
 created: '2026-08-17T13:07:46Z'
-updated: '2026-12-08T22:53:35Z'
+updated: '2026-12-09T12:07:27Z'
 generated_by: claude-sonnet
-workflow_run: 48179123957
+workflow_run: 48296641539
 issue: 2022
 language_version: 1.13.4
 library_version: 0.24.16
@@ -16,33 +16,33 @@ quality_score: 82
 review:
   strengths:
   - True stacked layers built from cumulative sums with a zero baseline, largest series
-    (Electronics) at the bottom, and uniform fills in both themes
+    (Electronics) at the bottom, uniform fills in both themes
   - Each layer's top edge drawn as a full-color 2.5 px line, keeping neighbouring
     layers distinct in both themes
   - 'Imprint palette in canonical order with #009E73 first; theme tokens thread through
     every chrome element'
-  - Data block keyed by column constants with categories and dates taken from the
-    data, so the file adapts to a user's table
   - 'Axis limits derived from the data: x fitted to the first and last month, y from
     0 to 1.15 x the highest total'
+  - Wide-format table with one column per series (SERIES constants) plus a titled
+    legend ('Product category') via axislegend's title argument
   weaknesses:
-  - 'Suggestion: the 150 gridline runs through the ''Apparel'' legend entry; a framed
-    legend or slightly lower headroom factor would keep it clear.'
   - 'Suggestion: list the legend from top to bottom in stack order (Sporting Goods
     first) so it mirrors the layers.'
-  - 'Suggestion: band!(ax, x, lower, upper) is Makie''s native stacked-layer call
-    where it renders without seams.'
+  - 'Suggestion: the 150 gridline runs faintly behind a legend entry; a slightly lower
+    headroom factor or a page-colored legend background would keep it clear.'
+  - 'Suggestion: band!(ax, x, lower, upper) is Makie''s native call for a filled layer
+    between two curves.'
   image_description: |-
     Light render (plot-light.png):
       Background: warm off-white #FAF8F1, not pure white.
-      Chrome: bold title 'area-stacked · julia · makie · anyplot.ai' centred at top (~36 % of width); 'Revenue (USD thousands)' y title and 'Month' x title in dark ink; y ticks 0/50/100/150, x ticks Jan 2024 ... Oct 2025 every three months rotated 30 degrees; top and right spines removed, faint y grid only. Frameless legend top-left (Electronics, Home Goods, Apparel, Sporting Goods); the 150 gridline passes faintly behind the 'Apparel' entry, still readable.
-      Data: four stacked layers from zero: Electronics #009E73 (bottom, ~43-75), Home Goods #C475FD, Apparel #4467A3, Sporting Goods #BD8233 (top), total ~100-143; fills uniform at 0.85 alpha with a matching edge line per layer; x range fitted to the 24 months.
+      Chrome: bold title 'area-stacked · julia · makie · anyplot.ai' centred at top; 'Revenue (USD thousands)' y title and 'Month' x title in dark ink; y ticks 0/50/100/150, x ticks Jan 2024 ... Oct 2025 every three months rotated 30 degrees; top and right spines removed, faint y grid only. Frameless legend top-left titled 'Product category' (Electronics, Home Goods, Apparel, Sporting Goods); the 150 gridline passes faintly behind 'Home Goods', still readable.
+      Data: four stacked layers from zero: Electronics #009E73 (bottom, ~43-75), Home Goods #C475FD, Apparel #4467A3, Sporting Goods #BD8233 (top), total ~100-143; uniform 0.85-alpha fills with a matching edge line per layer; x range fitted to the 24 months.
       Legibility verdict: PASS
 
     Dark render (plot-dark.png):
       Background: warm near-black #1A1A17, not pure black.
-      Chrome: title and axis titles in light ink, ticks and legend labels in light grey; no dark-on-dark text; grid subtle.
-      Data: identical categorical colors and layer order as the light render (fills blend darker against the dark page at 0.85 alpha, legend swatches match); brand green clearly visible.
+      Chrome: title, axis titles and legend title in light ink, ticks and legend labels in light grey; no dark-on-dark text; grid subtle.
+      Data: identical categorical colors and layer order as the light render (fills blend darker on the dark page at 0.85 alpha, legend swatches match); brand green clearly visible.
       Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
@@ -55,22 +55,21 @@ review:
         max: 8
         passed: true
         comment: All sizes set explicitly (title 32, axis titles 18, ticks 14, legend
-          16), all above the Makie references; readable in both themes; title spans
-          about 36 % of the width
+          16), above the Makie references; readable in both themes
       - id: VQ-02
         name: No Overlap
         score: 6
         max: 6
         passed: true
         comment: No text collides with text or data; the legend sits in headroom above
-          the stack
+          the stack (the faint 150 gridline behind one entry leaves it readable)
       - id: VQ-03
         name: Element Visibility
         score: 6
         max: 6
         passed: true
-        comment: Four filled layers at 0.85 alpha with a 2.5 px edge line in each
-          series color; uniform fills, legend swatches match
+        comment: Four filled layers at 0.85 alpha, each with a 2.5 px edge line in
+          its color; legend swatches match the fills in both themes
       - id: VQ-04
         name: Color Accessibility
         score: 2
@@ -83,8 +82,8 @@ review:
         score: 4
         max: 4
         passed: true
-        comment: Plot area reaches the canvas sides; x limits fit the first and last
-          month, no empty band
+        comment: Plot area uses the canvas; x limits fit the first and last month;
+          nothing cut off
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
@@ -106,7 +105,7 @@ review:
         name: Aesthetic Sophistication
         score: 4
         max: 8
-        passed: true
+        passed: false
         comment: The style-guide baseline (Imprint palette, theme tokens, explicit
           sizes); nothing decided beyond it
       - id: DE-02
@@ -114,8 +113,7 @@ review:
         score: 2
         max: 6
         passed: false
-        comment: Spines and grid per the style guide; the frameless legend in headroom
-          is offset by the 150 gridline running through the 'Apparel' entry
+        comment: Spines and grid per the style guide; nothing refined beyond them
       - id: DE-03
         name: Data Storytelling
         score: 2
@@ -131,7 +129,7 @@ review:
         score: 5
         max: 5
         passed: true
-        comment: True stacked area chart
+        comment: True stacked area chart, no unasked additions
       - id: SC-02
         name: Required Features
         score: 4
@@ -145,15 +143,14 @@ review:
         max: 3
         passed: true
         comment: Months on x, cumulative revenue on y from 0 past the highest total
-          (~143); x limits fit the data; round ticks 0/50/100/150 and quarterly month
-          labels
+          (~143); x fitted to the data; ticks 0/50/100/150 and quarterly month labels
       - id: SC-04
         name: Title & Legend
         score: 3
         max: 3
         passed: true
-        comment: Title 'area-stacked · julia · makie · anyplot.ai'; legend names the
-          four categories
+        comment: Title 'area-stacked · julia · makie · anyplot.ai'; legend titled
+          'Product category' and names the four categories
     data_quality:
       score: 15
       max: 15
@@ -170,14 +167,16 @@ review:
         score: 5
         max: 5
         passed: true
-        comment: 'Monthly retail revenue by product category: neutral business scenario'
+        comment: 'Monthly retail revenue by product category: neutral business scenario
+          with real category names'
       - id: DQ-03
         name: Appropriate Scale
         score: 4
         max: 4
         passed: true
-        comment: 'Checked: per-category values 10-75 k USD and totals 100-145 k USD
-          read off the axis match the data code; plausible for a mid-size retailer'
+        comment: 'Checked: per-category values ~10-75 k USD and totals ~100-145 k
+          USD read off the axis match the data code; plausible for a mid-size retailer
+          (no Check values in the spec)'
     code_quality:
       score: 10
       max: 10
@@ -211,7 +210,7 @@ review:
         score: 1
         max: 1
         passed: true
-        comment: save("plot-$(THEME).png") with Figure(size=...) and px_per_unit=2
+        comment: save("plot-$(THEME).png") with Figure(size=(1600,900)) and px_per_unit=2
     library_mastery:
       score: 4
       max: 10
@@ -220,32 +219,32 @@ review:
         name: Idiomatic Usage
         score: 3
         max: 5
-        passed: true
+        passed: false
         comment: Correct Makie usage (poly!, lines!, axislegend with PolyElement);
-          stacking built as polygons rather than band!, nothing beyond the default
+          nothing beyond the default
       - id: LM-02
         name: Distinctive Features
         score: 1
         max: 5
-        passed: true
+        passed: false
         comment: Generic usage
   verdict: APPROVED
   model: claude-opus-5-5
   criteria_version: qc-933b623afc.aqr-60cf7fd770.sg-461c4c05fa.lib-f40e3d5f80
-  rendered_at: '2026-12-08T22:49:38Z'
+  rendered_at: '2026-12-09T12:04:11Z'
 impl_tags:
   dependencies: []
   techniques:
+  - layer-composition
   - custom-legend
   - manual-ticks
-  - layer-composition
   patterns:
   - data-generation
   - iteration-over-groups
+  - explicit-figure
   dataprep:
   - cumulative-sum
   - time-series
   styling:
   - alpha-blending
   - edge-highlighting
-  - grid-styling
