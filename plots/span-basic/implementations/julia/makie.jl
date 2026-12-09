@@ -5,9 +5,8 @@
 
 using CairoMakie
 using Colors
+using DataFrames
 using Random
-
-Random.seed!(42)
 
 # --- Theme tokens -----------------------------------------------------------
 const THEME    = get(ENV, "ANYPLOT_THEME", "light")
@@ -22,22 +21,38 @@ const ANYPLOT_AMBER = colorant"#DDCC77"  # warning / caution — outside the cat
 const ANYPLOT_MUTED = THEME == "light" ? colorant"#6B6A63" : colorant"#A8A79F"
 const ANYPLOT_ALERT = colorant"#AE3030"  # bad / breach — semantic-red anchor
 
-# --- Data ---------------------------------------------------------------
-# Daily API response latency (ms) over a 90-day monitoring window, with two
-# operational events overlaid: an incident-driven spike and a planned
-# maintenance bump.
-days = 1:90
+# Semantic colour per span, in table order: incident, maintenance, SLA breach
+const SPAN_COLORS = [ANYPLOT_AMBER, ANYPLOT_MUTED, ANYPLOT_ALERT]
+const SPAN_ALPHAS = [0.25, 0.25, 0.2]
+const HORIZONTAL = "horizontal"  # a span direction of the spec; any other value is vertical
+
+# Columns: set these to your table's column names
+const START     = "Start"        # role: start
+const END       = "End"          # role: end
+const DIRECTION = "Direction"    # role: direction
+const EVENT     = "Event"        # role: extra
+const DAY       = "Day of Monitoring Window"  # role: extra
+const LATENCY   = "API Response Latency (ms)" # role: extra
+
+# Data: replace this block with your own span table, for example df = CSV.read("spans.csv", DataFrame)
+# Daily API latency over a 90-day window, with an incident spike, a planned
+# maintenance bump and an SLA threshold, described as three span regions.
+Random.seed!(42)
+days = collect(1:90)
 latency = fill(120.0, 90) .+ randn(90) .* 8.0
+latency[35:41] .+= 55.0 .+ randn(7) .* 5.0
+latency[65:70] .+= 18.0 .+ randn(6) .* 3.0
+pad_rows = fill(missing, 87)  # span columns are filled for the three span rows only
+df = DataFrame(
+    DAY => days,
+    LATENCY => latency,
+    EVENT => [["Incident: Database Failover", "Scheduled Maintenance", "SLA Threshold (>160ms)"]; pad_rows],
+    START => [[34.5, 64.5, 160.0]; pad_rows],
+    END => [[41.5, 70.5, 200.0]; pad_rows],
+    DIRECTION => [["vertical", "vertical", HORIZONTAL]; pad_rows],
+)
 
-incident_days = 35:41
-latency[incident_days] .+= 55.0 .+ randn(length(incident_days)) .* 5.0
-
-maintenance_days = 65:70
-latency[maintenance_days] .+= 18.0 .+ randn(length(maintenance_days)) .* 3.0
-
-sla_threshold = 160.0  # ms — response times above this breach the SLA
-
-# --- Plot -----------------------------------------------------------------
+# Plot: reads only df and the constants above
 fig = Figure(
     size            = (1600, 900),
     fontsize        = 14,
@@ -49,8 +64,8 @@ ax = Axis(
     title              = "span-basic · julia · makie · anyplot.ai",
     titlesize          = 20,
     titlecolor         = INK,
-    xlabel             = "Day of Monitoring Window",
-    ylabel             = "API Response Latency (ms)",
+    xlabel             = DAY,
+    ylabel             = LATENCY,
     xlabelsize         = 14,
     ylabelsize         = 14,
     xlabelcolor        = INK,
@@ -70,22 +85,27 @@ ax = Axis(
     ygridcolor         = RGBAf(INK.r, INK.g, INK.b, 0.15),
 )
 
-vspan!(ax, 34.5, 41.5; color = (ANYPLOT_AMBER, 0.25), label = "Incident: Database Failover")
-vspan!(ax, 64.5, 70.5; color = (ANYPLOT_MUTED, 0.2), label = "Scheduled Maintenance")
-hspan!(ax, sla_threshold, 200; color = (ANYPLOT_ALERT, 0.09), label = "SLA Threshold (>160ms)")
+# Each span row is one region; a thin dashed edge in its hue marks the boundaries
+spans = dropmissing(df, [EVENT, START, END, DIRECTION])
+for (i, row) in enumerate(eachrow(spans))
+    c = SPAN_COLORS[mod1(i, length(SPAN_COLORS))]
+    fill_c = (c, SPAN_ALPHAS[mod1(i, length(SPAN_ALPHAS))])
+    if row[DIRECTION] == HORIZONTAL
+        hspan!(ax, row[START], row[END]; color = fill_c, label = row[EVENT])
+        hlines!(ax, [row[START]]; color = c, linewidth = 1.5, linestyle = :dash)
+    else
+        vspan!(ax, row[START], row[END]; color = fill_c, label = row[EVENT])
+        vlines!(ax, [row[START], row[END]]; color = c, linewidth = 1.5, linestyle = :dash)
+    end
+end
 
-# Thin edge strokes give each span a crisper boundary against the grid,
-# without adding duplicate legend entries.
-vlines!(ax, [34.5, 41.5]; color = ANYPLOT_AMBER, linewidth = 1.5, linestyle = :dash)
-vlines!(ax, [64.5, 70.5]; color = ANYPLOT_MUTED, linewidth = 1.5, linestyle = :dash)
-hlines!(ax, [sla_threshold]; color = ANYPLOT_ALERT, linewidth = 1.5, linestyle = :dash)
+lines!(ax, df[!, DAY], coalesce.(df[!, LATENCY], NaN); color = IMPRINT_PALETTE[1], linewidth = 3, label = "Response Latency")
 
-lines!(ax, days, latency; color = IMPRINT_PALETTE[1], linewidth = 3, label = "Response Latency")
-
-# Fix y-limits to the data's natural range; the SLA hspan's upper bound (200)
-# is intentionally past the visible area so the "breach zone" reads as
-# extending to the top of the chart, without dragging the autolimits along.
-ylims!(ax, 95, 195)
+# Limits follow the series, so a span's far bound (the SLA zone) reaching past
+# the data does not stretch the axis; the zone still runs to the top edge.
+lo, hi = extrema(skipmissing(df[!, LATENCY]))
+pad = hi - lo
+ylims!(ax, lo - 0.1 * pad, hi + 0.2 * pad)
 
 axislegend(
     ax;
