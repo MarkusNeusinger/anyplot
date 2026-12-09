@@ -97,6 +97,8 @@ ax = Axis(
     ygridcolor         = RGBAf(INK.r, INK.g, INK.b, 0.15),
     xminorgridvisible  = false,
     yminorgridvisible  = false,
+    xticks             = 0:0.2:1,
+    yticks             = 0:0.2:1,
 )
 xlims!(ax, -0.02, 1.02)
 ylims!(ax, 0.0, 1.05)
