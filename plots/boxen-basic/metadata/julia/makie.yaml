@@ -12,126 +12,119 @@ preview_url_light: https://storage.googleapis.com/anyplot-images/plots/boxen-bas
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/boxen-basic/julia/makie/plot-dark.png
 preview_html_light: null
 preview_html_dark: null
-quality_score: 89
+quality_score: 85
 review:
   strengths:
-  - Implements the real Tukey letter-value math (letter_value_depth, letter_values
-    via quantile()) rather than approximating a boxen plot with a stock boxplot primitive
-  - Sample sizes are varied per endpoint (1.5k-25k), which genuinely drives different
-    letter-value depths (4-8 levels) across categories, visually demonstrating the
-    depth-scales-with-n property the spec calls for
-  - 'Correct Imprint palette usage: brand green as the first series, canonical multi-series
-    order, theme-correct FAF8F1/1A1A17 backgrounds identical data colors across both
-    renders'
-  - 'Clean chrome: top/right spines removed, single subtle horizontal grid, median
-    line drawn across the fourths box, well-jittered low-alpha outlier scatter beyond
-    the deepest letter value'
-  - Caption below the plot explains the letter-value technique in plain language for
-    viewers unfamiliar with the method
+  - Real Tukey letter-value computation with Statistics.quantile, depth scaled to
+    sample size, so the categories show 4 to 8 levels
+  - 'Imprint order with #009E73 first, theme-correct chrome in both renders, and level
+    fills that step each hue toward the page color'
+  - Page-colored outlines keep the nested levels crisp, and the median line flips
+    with INK so it reads on the boxes in both themes
+  - 'Idiomatic Makie GridLayout: Legend of PolyElements in its own column, caption
+    Label spanning both columns, colsize!/rowsize! sizing'
   weaknesses:
-  - The 'Quantile Depth' legend always samples the green ramp (weighted_color_mean
-    against IMPRINT_PALETTE[1], the API Gateway color) regardless of which series
-    it is meant to explain, so for Auth Service (purple), Payment Service (blue),
-    and Search Service (ochre) the legend swatches don't match the hue those boxes
-    actually shade toward. A viewer can't map a legend swatch directly onto three
-    of the four series without inferring the shade-not-hue convention themselves.
-    Either build a small per-series depth key or add an explicit caption clause stating
-    the ramp is shown in a reference hue and depth is conveyed by shade only.
-  - In the densest categories (Auth Service, Payment Service at 8k-12k points), the
-    outlier scatter at markersize=5/alpha=0.35 reads as a blurred vertical streak
-    rather than discrete points — slightly more horizontal jitter spread or a lower
-    alpha would separate them further.
-  - letter_value_depth and letter_values are standalone helper functions, which pushes
-    past the strict KISS/no-functions convention; justified here by the nontrivial
-    Tukey letter-value math Makie doesn't provide natively, but worth a passing note.
+  - 'VQ-03 (both): outlier dots at alpha 0.35 and markersize 5 (10 px) read faint
+    for the sparse upper tails, most of all blue Payment Service and purple Auth Service
+    on the dark #1A1A17 page → alpha about 0.5 to 0.6 (+0.15 to +0.25) for these 30
+    to 100 sparse points per tail. Likely cause: outlier_alpha = 0.35.'
+  - 'Suggestion: a caption clause could say the legend ramp is shown in the first
+    hue and every endpoint steps through the same levels in its own hue.'
+  - 'Suggestion: the letter_values loop could take the vector form quantile(values,
+    ps) for both tails in one call.'
+  - 'Suggestion: most boxes sit in the bottom third because one Payment Service outlier
+    reaches about 830 ms; a log value axis would give the boxes more height.'
   image_description: |-
     Light render (plot-light.png):
-      Background: Warm off-white, matches #FAF8F1, not pure white.
-      Chrome: Title "boxen-basic · julia · makie · anyplot.ai" in bold dark ink at top center; axis titles "Endpoint" (x) and "Response Time (ms)" (y) in dark ink; tick labels in a softer grey-ink; single horizontal grid at alpha ~0.15; top/right spines removed, left/bottom spines in soft ink. Legend "Quantile Depth" at right lists Fourths through 512ths with green swatches darkening toward the deepest level. Caption sentence below the plot in soft ink.
-      Data: Four endpoints (API Gateway, Auth Service, Payment Service, Search Service) each rendered as tapering nested boxen (widest = fourths, narrowest = deepest letter value), first series (API Gateway) is anyplot brand green #009E73, followed by lavender/purple, blue, and ochre in canonical Imprint order. A black median line crosses each fourths box. Faint jittered outlier dots extend above/below the deepest box, tinted to match each series color at low alpha.
-      Legibility verdict: PASS — all title, axis, tick, and legend text is clearly readable against the light background; no light-on-light issues.
+      Background: warm off-white #FAF8F1, not pure white.
+      Chrome: bold title 'boxen-basic · julia · makie · anyplot.ai' at top center; axis titles 'Endpoint' and 'Response Time (ms)' in dark ink; tick labels in soft grey ink; faint horizontal grid only; top/right spines off. Legend 'Quantile Depth' at right with eight green swatches Fourths to 512ths, palest at the deepest level. Caption under the axis in soft ink. All readable.
+      Data: four letter-value stacks: API Gateway #009E73 (8 levels), Auth Service #C475FD, Payment Service #4467A3 (4 levels, tallest tails to about 275 ms), Search Service #BD8233; deeper levels narrower and paler; near-black median line across each fourths box; faint jittered outlier dots above and below, one Payment Service outlier near 830 ms.
+      Legibility verdict: PASS
 
     Dark render (plot-dark.png):
-      Background: Warm near-black, matches #1A1A17, not pure black.
-      Chrome: Same layout as the light render with all ink flipped to light tones — title and axis labels in near-white, tick labels in a lighter soft-grey, grid line still faint but visible against the dark surface, spines in the same soft tone. Legend and caption text both rendered in light ink, fully legible.
-      Data: Identical box positions, tapering, and outlier scatter as the light render. Series colors are pixel-identical to the light render (green, lavender, blue, ochre) — only the chrome (background/ink/grid) flipped, confirming correct theme-adaptive implementation. Median line switches to a light stroke so it still reads against the now-colored boxes.
-      Legibility verdict: PASS — no dark-on-dark failures; every text element (title, axis labels, ticks, legend, caption) is clearly visible against the near-black background.
+      Background: warm near-black #1A1A17, not pure black.
+      Chrome: title, axis titles and legend text in light ink, tick labels and caption in light grey; grid faint but visible; no dark-on-dark text.
+      Data: same categorical hues and geometry as light; deeper levels now step toward the dark page so they darken; median lines light. Outlier dots at alpha 0.35 are faint for the sparse upper tails, blue and purple most of all.
+      Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
-      score: 28
+      score: 29
       max: 30
       items:
       - id: VQ-01
         name: Text Legibility
-        score: 7
+        score: 8
         max: 8
         passed: true
-        comment: All text readable in both themes with explicit font sizes; legend
-          text is on the small side at 12pt but legible
+        comment: Sizes set per the Makie prompt (title 20, axis titles 14, ticks 12,
+          legend 12/13, caption 12); all text readable in both themes
       - id: VQ-02
         name: No Overlap
         score: 6
         max: 6
         passed: true
-        comment: No collisions between text, legend, caption, or data elements
+        comment: No text collisions; outlier dots overlap only where dense, which
+          the spec permits
       - id: VQ-03
         name: Element Visibility
         score: 5
         max: 6
         passed: true
-        comment: Outlier markers adapted with low alpha for density, but densest categories
-          still read as a blurred streak
+        comment: Outlier dots at alpha 0.35 and 10 px read faint for the sparse upper
+          tails, most of all blue and purple on the dark page (defect line)
       - id: VQ-04
         name: Color Accessibility
         score: 2
         max: 2
         passed: true
-        comment: Four distinguishable hues, not red-green reliant, good contrast on
-          both backgrounds
+        comment: Four well-separated hues; levels also separated by lightness and
+          page-colored outlines
       - id: VQ-05
         name: Layout & Canvas
         score: 4
         max: 4
         passed: true
-        comment: Title well within width bounds, balanced axis labels, nothing overflowing
-          or clipped
+        comment: Axes fill the canvas; legend sits next to the plot; caption under
+          the axis; nothing clipped
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
         max: 2
         passed: true
-        comment: Descriptive axis labels with units (ms)
+        comment: '''Endpoint'' and ''Response Time (ms)'''
       - id: VQ-07
         name: Palette Compliance
         score: 2
         max: 2
         passed: true
-        comment: 'First series is #009E73, canonical multi-series order, correct theme-adaptive
-          backgrounds, identical data colors across renders'
+        comment: 'First series #009E73, then #C475FD, #4467A3, #BD8233 in canonical
+          Imprint order; backgrounds #FAF8F1 / #1A1A17; level steps mix each hue toward
+          the page'
     design_excellence:
-      score: 15
+      score: 10
       max: 20
       items:
       - id: DE-01
         name: Aesthetic Sophistication
-        score: 6
+        score: 4
         max: 8
         passed: true
-        comment: Genuine custom letter-value math with gradient shading, but the legend's
-          single-hue ramp undercuts the polish slightly
+        comment: The style-guide baseline; nothing decided beyond it
       - id: DE-02
         name: Visual Refinement
-        score: 5
+        score: 3
         max: 6
         passed: true
-        comment: Spines removed, grid subtle single-axis, generous whitespace
+        comment: 'Beyond the baseline: page-colored 1 px outlines separate the nested
+          levels cleanly, x-grid dropped for the categorical axis, legend column sized
+          with colsize!'
       - id: DE-03
         name: Data Storytelling
-        score: 4
+        score: 3
         max: 6
         passed: true
-        comment: Clear per-endpoint hierarchy and explanatory caption, but legend
-          hue mismatch with 3 of 4 series muddies the depth story
+        comment: Sample sizes chosen per endpoint (1.5k to 25k) so the number of letter-value
+          levels visibly grows with n, and Payment Service's heavy tail stands out
     spec_compliance:
       score: 15
       max: 15
@@ -141,27 +134,28 @@ review:
         score: 5
         max: 5
         passed: true
-        comment: Correct letter-value/boxen plot
+        comment: Letter-value plot; no whiskers, strips, means or callouts
       - id: SC-02
         name: Required Features
         score: 4
         max: 4
         passed: true
-        comment: Nested tapering boxes, shading by depth, outliers as points, legend
-          and axis labels all present
+        comment: Nested boxes, narrowing with depth, shading per level, outliers as
+          points, axis labels and a quantile-level legend all present
       - id: SC-03
         name: Data Mapping
         score: 3
         max: 3
         passed: true
-        comment: X = endpoint category, Y = response time, all data represented
+        comment: Box edges at the computed quantiles; outlier jitter only along the
+          categorical axis (exempt); y axis covers all data
       - id: SC-04
         name: Title & Legend
         score: 3
         max: 3
         passed: true
-        comment: Title matches mandated format exactly; legend labels match letter-value
-          depth names
+        comment: Title correct; legend names Fourths through 512ths and its swatches
+          match the green series
     data_quality:
       score: 15
       max: 15
@@ -171,31 +165,32 @@ review:
         score: 6
         max: 6
         passed: true
-        comment: Shows nesting, tapering, shading, and outliers together
+        comment: Different spreads, skews, depths (4 to 8 levels) and outliers on
+          both sides
       - id: DQ-02
         name: Realistic Context
         score: 5
         max: 5
         passed: true
-        comment: Plausible, neutral server-latency scenario
+        comment: Server response times per named endpoint, neutral
       - id: DQ-03
         name: Appropriate Scale
         score: 4
         max: 4
         passed: true
-        comment: 1.5k-25k points per category within spec's 1000-100000+ range, sensible
-          ms values
+        comment: 'Checked: API Gateway median exp(3.9) about 49 ms and Payment Service
+          exp(4.6) about 100 ms, read off the render; log-normal latency is realistic'
     code_quality:
-      score: 9
+      score: 10
       max: 10
       items:
       - id: CQ-01
         name: KISS Structure
-        score: 2
+        score: 3
         max: 3
         passed: true
-        comment: Two small helper functions for the Tukey letter-value math, justified
-          but non-trivial
+        comment: Top to bottom; letter_value_depth (one line) and letter_values (pure
+          quantile math) are short helpers above their use
       - id: CQ-02
         name: Reproducibility
         score: 2
@@ -207,21 +202,21 @@ review:
         score: 2
         max: 2
         passed: true
-        comment: CairoMakie, Colors, Random, Statistics all used
+        comment: All imports used
       - id: CQ-04
         name: Code Elegance
         score: 2
         max: 2
         passed: true
-        comment: Appropriate complexity, no fake UI
+        comment: Appropriate complexity; quantiles from Statistics.quantile
       - id: CQ-05
         name: Output & API
         score: 1
         max: 1
         passed: true
-        comment: save("plot-$(THEME).png", fig; px_per_unit=2), current Makie API
+        comment: save("plot-$(THEME).png", fig; px_per_unit = 2)
     library_mastery:
-      score: 7
+      score: 6
       max: 10
       items:
       - id: LM-01
@@ -229,16 +224,28 @@ review:
         score: 4
         max: 5
         passed: true
-        comment: Idiomatic Figure/Axis/poly!/lines!/scatter!/Legend composition since
-          Makie has no native boxen primitive
+        comment: 'Beyond the mandated setup: GridLayout composition with Legend in
+          fig[1, 2], a Label spanning fig[2, 1:2], colsize!/rowsize! with Relative/Auto
+          sizing'
       - id: LM-02
         name: Distinctive Features
-        score: 3
+        score: 2
         max: 5
-        passed: true
-        comment: Custom Legend with PolyElement, RGBAf alpha grid, Colors.jl weighted_color_mean
-          shading ramp
+        passed: false
+        comment: PolyElement legend entries built to match the poly! level fills
   verdict: APPROVED
+  model: claude-opus-5-5
+  criteria_version: qc-933b623afc.aqr-60cf7fd770.sg-461c4c05fa.lib-f40e3d5f80
+  last_kept:
+    pr: 19657
+    code: regression
+    note: '#19657 was kept because the review found it worse than the live version
+      here: Outlier dots lowered from alpha 0.35 to 0.25 and read fainter; the sparse
+      upper outliers are harder to see (outlier points above Auth Service and Payment
+      Service, dark render most of all, both renders; New caption sentence claims
+      each endpoint ''darkens'' through the levels, which contradicts the light render
+      where deeper levels get paler (caption under the axis, light render). Keep these
+      as the live version has them.'
 impl_tags:
   dependencies: []
   techniques:

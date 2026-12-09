@@ -1,13 +1,12 @@
 # anyplot.ai
 # pictogram-basic: Pictogram Chart (Isotype Visualization)
 # Library: makie 0.24.16 | Julia 1.13.4
-# Quality: 81/100 | Updated: 2026-12-09
+# Quality: 83/100 | Updated: 2026-12-09
 
 using CairoMakie
 using Colors
 using DataFrames
 using Random
-using Makie.GeometryBasics: Polygon
 
 # Theme tokens — Imprint palette, theme-adaptive chrome
 const THEME    = get(ENV, "ANYPLOT_THEME", "light")
@@ -40,13 +39,13 @@ n_cats     = length(categories)
 max_icons  = ceil(Int, maximum(skipmissing(values)) / UNIT_SIZE)
 
 icon_r = 0.5    # icon radius in data units
-x_gap  = 1.2    # horizontal spacing between icon centres
+x_gap  = 1.55   # horizontal spacing between icon centres
 y_gap  = 1.2    # vertical spacing between category rows
 
 # First category at the top
 y_positions = [(n_cats - i + 1) * y_gap for i in 1:n_cats]
-legend_y    = y_positions[end] - 1.5 * y_gap
-label_x     = (max_icons + 0.5) * x_gap + icon_r
+legend_y    = y_positions[end] - 1.3 * y_gap
+label_x     = (max_icons + 0.5) * x_gap + icon_r * 0.5
 
 fig = Figure(
     size            = (1600, 900),
@@ -75,14 +74,9 @@ ax = Axis(
     ygridvisible       = false,
 )
 
-# 60-gon circle approximation, so icons stay round under DataAspect
-θ_circle = range(0, 2π, length = 61)[1:60]
-circle(x, y) = Point2f.(x .+ icon_r .* cos.(θ_circle), y .+ icon_r .* sin.(θ_circle))
-
-# Collect every icon first, then draw each kind in one call
-full_icons = Polygon[]
-ghosts     = Polygon[]
-sectors    = Polygon[]
+# Collect the full and ghost icons first, then draw each kind in one call
+full_icons = Circle[]
+ghosts     = Circle[]
 
 for i in 1:n_cats
     val      = values[i]
@@ -91,16 +85,19 @@ for i in 1:n_cats
     fraction = val / UNIT_SIZE - n_full
 
     for j in 1:n_full
-        push!(full_icons, Polygon(circle(j * x_gap, y_pos)))
+        push!(full_icons, Circle(Point2f(j * x_gap, y_pos), icon_r))
     end
 
     # Partial icon: ghost circle plus a pie sector filled clockwise from 12 o'clock
     if fraction > 0.02
         x_pos = (n_full + 1) * x_gap
-        push!(ghosts, Polygon(circle(x_pos, y_pos)))
-        θ_arc = range(π / 2, π / 2 - 2π * fraction, length = 60)
-        push!(sectors, Polygon(Point2f.(vcat(x_pos, x_pos .+ icon_r .* cos.(θ_arc), x_pos),
-                                        vcat(y_pos, y_pos .+ icon_r .* sin.(θ_arc), y_pos))))
+        push!(ghosts, Circle(Point2f(x_pos, y_pos), icon_r))
+        pie!(ax, x_pos, y_pos, [fraction, 1 - fraction];
+            offset      = π / 2 - 2π * fraction,
+            radius      = icon_r,
+            color       = [IMPRINT_PALETTE[1], RGBAf(0, 0, 0, 0)],
+            strokewidth = 0,
+        )
     end
 
     # Value label at the end of the row
@@ -114,10 +111,9 @@ end
 
 poly!(ax, full_icons; color = IMPRINT_PALETTE[1], strokewidth = 0)
 poly!(ax, ghosts; color = (IMPRINT_PALETTE[1], 0.25), strokecolor = IMPRINT_PALETTE[1], strokewidth = 2.0)
-poly!(ax, sectors; color = IMPRINT_PALETTE[1], strokewidth = 0)
 
 # Unit legend, drawn with the same icon as the rows
-poly!(ax, circle(x_gap, legend_y); color = IMPRINT_PALETTE[1], strokewidth = 0)
+poly!(ax, Circle(Point2f(x_gap, legend_y), icon_r); color = IMPRINT_PALETTE[1], strokewidth = 0)
 text!(ax, x_gap + icon_r + 0.4 * x_gap, legend_y;
     text     = "= $(UNIT_SIZE) million tonnes",
     fontsize = 18,
@@ -126,7 +122,7 @@ text!(ax, x_gap + icon_r + 0.4 * x_gap, legend_y;
 )
 
 # Axis limits from the layout
-xlims!(ax, 0.5 * x_gap, label_x + 2.2 * x_gap)
+xlims!(ax, 0.5 * x_gap, label_x + 1.6 * x_gap)
 ylims!(ax, legend_y - 0.8 * y_gap, y_positions[1] + 0.8 * y_gap)
 
 # Save
