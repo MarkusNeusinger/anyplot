@@ -69,62 +69,40 @@ valid    = .!isnan.(residual)
 title_text     = "Monthly Retail Sales · timeseries-decomposition · julia · makie · anyplot.ai"
 title_fontsize = length(title_text) > 67 ? round(Int, 23 * 67 / length(title_text)) : 23
 
-# --- Figure -----------------------------------------------------------------
+year_ticks  = findall(d -> month(d) == 1, dates)
+year_labels = string.(year.(dates[year_ticks]))
+grid_light  = RGBAf(INK.r, INK.g, INK.b, 0.12)
+
+# Shared Axis chrome, set once for all four panels
+set_theme!(Theme(
+    Axis = (
+        titlealign = :left, titlesize = 16, titlecolor = INK,
+        backgroundcolor = PAGE_BG,
+        yticklabelcolor = INK_SOFT, xticklabelcolor = INK_SOFT,
+        xlabelcolor = INK,
+        topspinevisible = false, rightspinevisible = false,
+        leftspinecolor = INK_SOFT, bottomspinecolor = INK_SOFT,
+        xgridcolor = grid_light, ygridcolor = grid_light,
+        xticks = (year_ticks, year_labels),
+        xticklabelsvisible = false, xticksvisible = false,
+    ),
+))
+
 fig = Figure(
     size            = (1600, 900),
     fontsize        = 14,
     backgroundcolor = PAGE_BG,
 )
 
-Label(fig[0, 0:1], title_text; fontsize = title_fontsize, color = INK, font = :bold)
-Label(fig[1:4, 0], SALES; rotation = pi / 2, color = INK_SOFT,
+Label(fig[1, 1:2], title_text; fontsize = title_fontsize, color = INK, font = :bold)
+Label(fig[2:5, 1], SALES; rotation = pi / 2, color = INK_SOFT,
       fontsize = 13, tellheight = false)
 
-year_ticks  = findall(d -> month(d) == 1, dates)
-year_labels = string.(year.(dates[year_ticks]))
-grid_light  = RGBAf(INK.r, INK.g, INK.b, 0.12)
-
-ax_original = Axis(
-    fig[1, 1];
-    title = "Original", titlealign = :left, titlesize = 16, titlecolor = INK,
-    backgroundcolor = PAGE_BG,
-    yticklabelcolor = INK_SOFT, xticklabelcolor = INK_SOFT,
-    topspinevisible = false, rightspinevisible = false,
-    leftspinecolor = INK_SOFT, bottomspinecolor = INK_SOFT,
-    xgridcolor = grid_light, ygridcolor = grid_light,
-    xticks = (year_ticks, year_labels), xticklabelsvisible = false, xticksvisible = false,
-)
-ax_trend = Axis(
-    fig[2, 1];
-    title = "Trend", titlealign = :left, titlesize = 16, titlecolor = INK,
-    backgroundcolor = PAGE_BG,
-    yticklabelcolor = INK_SOFT, xticklabelcolor = INK_SOFT,
-    topspinevisible = false, rightspinevisible = false,
-    leftspinecolor = INK_SOFT, bottomspinecolor = INK_SOFT,
-    xgridcolor = grid_light, ygridcolor = grid_light,
-    xticks = (year_ticks, year_labels), xticklabelsvisible = false, xticksvisible = false,
-)
-ax_seasonal = Axis(
-    fig[3, 1];
-    title = "Seasonal", titlealign = :left, titlesize = 16, titlecolor = INK,
-    backgroundcolor = PAGE_BG,
-    yticklabelcolor = INK_SOFT, xticklabelcolor = INK_SOFT,
-    topspinevisible = false, rightspinevisible = false,
-    leftspinecolor = INK_SOFT, bottomspinecolor = INK_SOFT,
-    xgridcolor = grid_light, ygridcolor = grid_light,
-    xticks = (year_ticks, year_labels), xticklabelsvisible = false, xticksvisible = false,
-)
-ax_residual = Axis(
-    fig[4, 1];
-    title = "Residual", titlealign = :left, titlesize = 16, titlecolor = INK,
-    xlabel = DATE, xlabelcolor = INK,
-    backgroundcolor = PAGE_BG,
-    yticklabelcolor = INK_SOFT, xticklabelcolor = INK_SOFT,
-    topspinevisible = false, rightspinevisible = false,
-    leftspinecolor = INK_SOFT, bottomspinecolor = INK_SOFT,
-    xgridcolor = grid_light, ygridcolor = grid_light,
-    xticks = (year_ticks, year_labels), xticklabelsvisible = true, xticksvisible = true,
-)
+ax_original = Axis(fig[2, 2]; title = "Original")
+ax_trend    = Axis(fig[3, 2]; title = "Trend")
+ax_seasonal = Axis(fig[4, 2]; title = "Seasonal")
+ax_residual = Axis(fig[5, 2]; title = "Residual", xlabel = DATE,
+                   xticklabelsvisible = true, xticksvisible = true)
 
 lines!(ax_original, xs, sales; color = IMPRINT_PALETTE[1], linewidth = 2.5)
 lines!(ax_trend, xs, trend; color = IMPRINT_PALETTE[2], linewidth = 2.5)
