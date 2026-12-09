@@ -1,11 +1,10 @@
 # anyplot.ai
 # contour-basic: Basic Contour Plot
 # Library: makie 0.24.16 | Julia 1.13.4
-# Quality: 82/100 | Updated: 2026-12-09
+# Quality: 83/100 | Updated: 2026-12-09
 
 using CairoMakie
 using Colors
-using ColorSchemes
 using DataFrames
 
 # Theme tokens
@@ -79,6 +78,8 @@ ax = Axis(
     rightspinevisible  = false,
     leftspinecolor     = INK_SOFT,
     bottomspinecolor   = INK_SOFT,
+    xticks             = LinearTicks(11),
+    yticks             = LinearTicks(11),
     xgridvisible       = false,
     ygridvisible       = false,
 )

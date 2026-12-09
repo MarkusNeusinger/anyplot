@@ -1,7 +1,7 @@
 # anyplot.ai
 # histogram-overlapping: Overlapping Histograms
 # Library: makie 0.24.16 | Julia 1.13.4
-# Quality: 84/100 | Updated: 2026-12-09
+# Quality: 85/100 | Updated: 2026-12-09
 
 using CairoMakie
 using Colors
@@ -112,6 +112,10 @@ for (i, g) in enumerate(groups)
     vals = rows[rows[!, CONDITION] .== g, RESPONSE_TIME]
     density!(ax2, vals; color = :transparent, strokecolor = IMPRINT_PALETTE[i], strokewidth = 2)
 end
+
+# Bars rise from zero: both y axes start at 0 so the baseline sits on the spine.
+ylims!(ax; low = 0)
+ylims!(ax2; low = 0)
 
 axislegend(ax, CONDITION; position = :rt, labelsize = 12, titlesize = 12, labelcolor = INK_SOFT,
            titlecolor = INK, framevisible = false, backgroundcolor = :transparent)
