@@ -151,7 +151,7 @@ text!(ax, label_x, base_capacity_mw - 12;
     align = (:right, :top), fontsize = 12, color = IMPRINT_PALETTE[1])
 
 # Total energy annotation (area under curve)
-text!(ax, n * 0.50, load_max * 0.44;
+text!(ax, (intermediate_end + n) / 2, load_max * 0.36;
     text = "Total annual energy: $(round(Int, total_energy_gwh)) GWh",
     align = (:center, :center), fontsize = 13, color = INK_SOFT)
 
