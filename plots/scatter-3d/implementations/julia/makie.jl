@@ -5,9 +5,8 @@
 
 using CairoMakie
 using Colors
+using DataFrames
 using Random
-
-Random.seed!(42)
 
 # --- Theme tokens ------------------------------------------------------------
 const THEME       = get(ENV, "ANYPLOT_THEME", "light")
@@ -22,12 +21,17 @@ const IMPRINT_PALETTE = [
     colorant"#AE3030", colorant"#2ABCCD", colorant"#954477", colorant"#99B314",
 ]
 
-# --- Data ----------------------------------------------------------------------
-# Sensor readings from a machine feature space (vibration, temperature,
-# pressure), forming three clusters by operating mode. Idle and Normal
-# deliberately overlap in vibration/temperature (the third axis, pressure,
-# is what actually separates them) so the 3D view carries information a
-# single 2D projection would not.
+# --- Columns -----------------------------------------------------------------
+const VIBRATION   = "Vibration (mm/s)"    # role: x
+const TEMPERATURE = "Temperature (°C)"    # role: y
+const PRESSURE    = "Pressure (bar)"      # role: z
+const MODE        = "Operating mode"      # role: color
+
+# Data
+# Sensor readings from a machine feature space, forming three clusters by
+# operating mode. Idle and Normal overlap in vibration/temperature; pressure
+# is what separates them.
+Random.seed!(42)
 n_per_mode = 60
 modes = ["Idle", "Normal", "Stress"]
 centers = [(1.0, 55.0, 1.2), (1.5, 58.0, 3.0), (6.5, 92.0, 4.6)]
@@ -36,19 +40,26 @@ spreads = [(0.4, 3.5, 0.2), (0.45, 3.5, 0.3), (0.7, 5.0, 0.4)]
 vibration = Float64[]
 temperature = Float64[]
 pressure = Float64[]
-mode_idx = Int[]
+mode_names = String[]
 
 for (i, (cx, cy, cz)) in enumerate(centers)
     sx, sy, sz = spreads[i]
     append!(vibration, cx .+ sx .* randn(n_per_mode))
     append!(temperature, cy .+ sy .* randn(n_per_mode))
     append!(pressure, cz .+ sz .* randn(n_per_mode))
-    append!(mode_idx, fill(i, n_per_mode))
+    append!(mode_names, fill(modes[i], n_per_mode))
 end
 
-# --- Plot ------------------------------------------------------------------
+df = DataFrame(
+    VIBRATION => vibration,
+    TEMPERATURE => temperature,
+    PRESSURE => pressure,
+    MODE => mode_names,
+)
+
+# Plot
 fig = Figure(
-    resolution      = (1600, 900),
+    size            = (1600, 900),
     fontsize        = 14,
     backgroundcolor = PAGE_BG,
 )
@@ -58,9 +69,9 @@ ax = Axis3(
     title             = "scatter-3d · julia · makie · anyplot.ai",
     titlesize         = 20,
     titlecolor        = INK,
-    xlabel            = "Vibration (mm/s)",
-    ylabel            = "Temperature (°C)",
-    zlabel            = "Pressure (bar)",
+    xlabel            = VIBRATION,
+    ylabel            = TEMPERATURE,
+    zlabel            = PRESSURE,
     xlabelsize        = 14,
     ylabelsize        = 14,
     zlabelsize        = 14,
@@ -82,28 +93,31 @@ ax = Axis3(
     xgridcolor        = GRID,
     ygridcolor        = GRID,
     zgridcolor        = GRID,
-    xypanelcolor      = ELEVATED_BG,
+    xypanelvisible    = false,
     xzpanelcolor      = ELEVATED_BG,
     yzpanelcolor      = ELEVATED_BG,
     backgroundcolor   = PAGE_BG,
     azimuth           = 1.275 * pi,
     elevation         = 0.15 * pi,
-    aspect            = (1, 1, 1),
+    aspect            = (1.4, 1.2, 1),
 )
 
-for (i, name) in enumerate(modes)
-    sel = mode_idx .== i
+groups = unique(skipmissing(df[!, MODE]))
+for (i, name) in enumerate(groups)
+    rows = df[coalesce.(df[!, MODE] .== name, false), :]
     scatter!(
-        ax, vibration[sel], temperature[sel], pressure[sel];
+        ax, rows[!, VIBRATION], rows[!, TEMPERATURE], rows[!, PRESSURE];
         color = (IMPRINT_PALETTE[i], 0.85), markersize = 14,
         strokewidth = 0.5, strokecolor = PAGE_BG, label = name,
     )
 end
 
-axislegend(
-    ax; position = :lt, framevisible = false, labelcolor = INK,
-    labelsize = 12, backgroundcolor = :transparent,
+Legend(
+    fig[1, 2], ax, MODE; framevisible = false, labelcolor = INK,
+    labelsize = 12, titlecolor = INK, titlesize = 14, valign = :center,
 )
+
+colgap!(fig.layout, 1, 0)
 
 # --- Save --------------------------------------------------------------------
 save("plot-$(THEME).png", fig; px_per_unit = 2)
