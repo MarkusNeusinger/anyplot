@@ -1,10 +1,11 @@
 # anyplot.ai
 # contour-3d: 3D Contour Plot
-# Library: makie 0.21.9 | Julia 1.11.9
-# Quality: 82/100 | Created: 2026-09-10
+# Library: makie 0.24 | Julia
+# Quality: pending | Created: 2026-09-10
 
 using CairoMakie
 using Colors
+using DataFrames
 
 # --- Theme tokens -----------------------------------------------------------
 const THEME    = get(ENV, "ANYPLOT_THEME", "light")
@@ -12,43 +13,56 @@ const PAGE_BG  = THEME == "light" ? colorant"#FAF8F1" : colorant"#1A1A17"
 const INK      = THEME == "light" ? colorant"#1A1A17" : colorant"#F0EFE8"
 const INK_SOFT = THEME == "light" ? colorant"#4A4A44" : colorant"#B8B7B0"
 
-# Imprint sequential colormap — brand green to blue (default-style-guide.md
-# "Continuous Data"). Elevation above sea level is single-polarity, so the
-# diverging cmap is not appropriate here.
-const IMPRINT_SEQ = cgrad([colorant"#009E73", colorant"#4467A3"])
+# Imprint sequential ramp for fields (a colored surface), theme-specific stops.
+const ANYPLOT_SEQ_FIELDS = THEME == "light" ?
+    cgrad([colorant"#66E2B2", colorant"#009E73", colorant"#024582", colorant"#351E45"], [0.0, 0.369, 0.803, 1.0]) :
+    cgrad([colorant"#404C02", colorant"#009E73", colorant"#CDD9FF"], [0.0, 0.487, 1.0])
 
-# --- Data ---------------------------------------------------------------
-# Synthetic mountain-range terrain survey: three peaks of different heights
-# plus a gentle ripple for surface texture. Deterministic, no RNG needed.
-easting = range(-5, 5, length=45)
-northing = range(-5, 5, length=45)
+# Columns: set these to your table's column names
+const EASTING   = "Easting (km)"    # role: x
+const NORTHING  = "Northing (km)"   # role: y
+const ELEVATION = "Elevation (m)"   # role: z
 
-elevation(e, n) =
+# Data: replace this block with your own grid table, for example df = CSV.read("terrain.csv", DataFrame)
+# Synthetic mountain-range survey: three peaks plus a gentle ripple, no RNG.
+grid = range(-5, 5, length = 45)
+terrain(e, n) =
     100 +
     1200 * exp(-((e - 1.5)^2) / 4 - ((n - 1.0)^2) / 3) +
     900 * exp(-((e + 2.0)^2) / 3 - ((n + 1.5)^2) / 2.5) +
     600 * exp(-((e - 0.5)^2) / 2 - ((n - 2.5)^2) / 2) +
     35 * sin(e) * cos(n)
+df = DataFrame(
+    EASTING => repeat(grid; outer = length(grid)),
+    NORTHING => repeat(grid; inner = length(grid)),
+)
+df[!, ELEVATION] = terrain.(df[!, EASTING], df[!, NORTHING])
 
-z = [elevation(e, n) for e in easting, n in northing]
-
-# --- Plot -----------------------------------------------------------------
-title_str = "contour-3d · julia · makie · anyplot.ai"
+# Plot: reads only df and the constants above
+rows = dropmissing(df, [EASTING, NORTHING])
+easting = Float64.(sort(unique(rows[!, EASTING])))
+northing = Float64.(sort(unique(rows[!, NORTHING])))
+z = fill(NaN, length(easting), length(northing))
+for row in eachrow(rows)
+    z[searchsortedfirst(easting, row[EASTING]), searchsortedfirst(northing, row[NORTHING])] =
+        coalesce(row[ELEVATION], NaN)
+end
+levels = range(extrema(filter(!isnan, z))...; length = 8)[2:(end - 1)]
 
 fig = Figure(
-    resolution      = (1600, 900),
+    size            = (1600, 900),
     fontsize        = 14,
     backgroundcolor = PAGE_BG,
 )
 
 ax = Axis3(
     fig[1, 1];
-    title              = title_str,
+    title              = "contour-3d · julia · makie · anyplot.ai",
     titlesize          = 20,
     titlecolor         = INK,
-    xlabel             = "Easting (km)",
-    ylabel             = "Northing (km)",
-    zlabel             = "Elevation (m)",
+    xlabel             = EASTING,
+    ylabel             = NORTHING,
+    zlabel             = ELEVATION,
     xlabelsize         = 14,
     ylabelsize         = 14,
     zlabelsize         = 14,
@@ -86,17 +100,16 @@ ax = Axis3(
     protrusions        = (60, 60, 10, 60),
 )
 
-# Shaded surface preserving the terrain's 3D geometry
-surf = surface!(ax, easting, northing, z; colormap = IMPRINT_SEQ, shading = NoShading)
+surf = surface!(ax, easting, northing, z; colormap = ANYPLOT_SEQ_FIELDS, shading = false)
 
-# Isolines traced directly on the surface at their true elevation. Fewer,
-# more widely spaced levels avoid two rings crowding into a near-solid disc
-# on the shorter secondary peak.
-contour3d!(ax, easting, northing, z; levels = 6, color = INK, linewidth = 1.5)
+# Level curves at their true heights; a wider page-colored line under the ink
+# line keeps the rings visible against both ends of the ramp.
+contour3d!(ax, easting, northing, z; levels = levels, color = PAGE_BG, linewidth = 4)
+contour3d!(ax, easting, northing, z; levels = levels, color = INK, linewidth = 1.6)
 
 Colorbar(
     fig[1, 2], surf;
-    label = "Elevation (m)", width = 22,
+    label = ELEVATION, width = 22,
     labelcolor = INK, ticklabelcolor = INK_SOFT, tickcolor = INK_SOFT,
     leftspinecolor = INK_SOFT, rightspinecolor = INK_SOFT,
     topspinecolor = INK_SOFT, bottomspinecolor = INK_SOFT,
