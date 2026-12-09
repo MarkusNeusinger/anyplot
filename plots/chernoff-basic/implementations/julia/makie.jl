@@ -1,7 +1,7 @@
 # anyplot.ai
 # chernoff-basic: Chernoff Faces for Multivariate Data
 # Library: makie 0.24.16 | Julia 1.13.4
-# Quality: 86/100 | Updated: 2026-12-08
+# Quality: 86/100 | Updated: 2026-12-09
 
 using CairoMakie
 using Colors
@@ -101,14 +101,10 @@ end
 
 # --- Columns: set these to your table's column names ---------------------------
 const PATIENT = "Patient"                       # role: observation_id
-const HEART_RATE = "Resting heart rate (bpm)"   # role: variable_
-const SYSTOLIC = "Systolic BP (mmHg)"           # role: variable_
-const CHOLESTEROL = "Cholesterol (mg/dL)"       # role: variable_
-const BMI = "BMI (kg/m²)"                       # role: variable_
-const GLUCOSE = "Blood glucose (mg/dL)"         # role: variable_
-const SLEEP = "Sleep (hours)"                   # role: variable_
-const RESP_RATE = "Respiratory rate (breaths/min)" # role: variable_
-const TEMPERATURE = "Body temperature (°F)"     # role: variable_
+const VARIABLES = [                             # role: variable_
+    "Resting heart rate (bpm)", "Systolic BP (mmHg)", "Cholesterol (mg/dL)", "BMI (kg/m²)",
+    "Blood glucose (mg/dL)", "Sleep (hours)", "Respiratory rate (breaths/min)", "Body temperature (°F)",
+]
 
 # Min-max normalize a variable to [0, 1] before mapping it to a facial feature (a missing value sits at the midpoint)
 minmax(v) = coalesce.((v .- minimum(skipmissing(v))) ./ (maximum(skipmissing(v)) - minimum(skipmissing(v))), 0.5)
@@ -116,27 +112,26 @@ minmax(v) = coalesce.((v .- minimum(skipmissing(v))) ./ (maximum(skipmissing(v))
 # Data
 Random.seed!(42)
 n = 12
+spread = [  # (mean, sd, lowest, highest) per variable, in the order of VARIABLES
+    (72, 12, 50, 110), (122, 14, 95, 165), (195, 30, 130, 280), (26, 4, 18, 38),
+    (100, 18, 75, 160), (6.8, 1.1, 4.5, 9.0), (15, 2.5, 11, 22), (98.2, 0.6, 96.8, 100.4),
+]
 df = DataFrame(
-    PATIENT     => [string("P", lpad(i, 2, '0')) for i in 1:n],
-    HEART_RATE  => clamp.(72 .+ 12 .* randn(n), 50, 110),
-    SYSTOLIC    => clamp.(122 .+ 14 .* randn(n), 95, 165),
-    CHOLESTEROL => clamp.(195 .+ 30 .* randn(n), 130, 280),
-    BMI         => clamp.(26 .+ 4 .* randn(n), 18, 38),
-    GLUCOSE     => clamp.(100 .+ 18 .* randn(n), 75, 160),
-    SLEEP       => clamp.(6.8 .+ 1.1 .* randn(n), 4.5, 9.0),
-    RESP_RATE   => clamp.(15 .+ 2.5 .* randn(n), 11, 22),
-    TEMPERATURE => clamp.(98.2 .+ 0.6 .* randn(n), 96.8, 100.4),
+    PATIENT => [string("P", lpad(i, 2, '0')) for i in 1:n],
+    [col => clamp.(mu .+ sd .* randn(n), lo, hi) for (col, (mu, sd, lo, hi)) in zip(VARIABLES, spread)]...,
 )
 
 # Plot
 n = nrow(df)
-features = [  # (facial feature, driving column)
-    ("Eye size", HEART_RATE), ("Face width", SYSTOLIC),
-    ("Eyebrow slant", CHOLESTEROL), ("Face height", BMI),
-    ("Mouth curvature", GLUCOSE), ("Mouth width", SLEEP),
-    ("Nose length", RESP_RATE), ("Eye spacing", TEMPERATURE),
-]
-norm = Dict(col => minmax(df[!, col]) for (_, col) in features)
+features = Dict(  # facial feature => driving column
+    "Eye size" => VARIABLES[1], "Face width" => VARIABLES[2],
+    "Eyebrow slant" => VARIABLES[3], "Face height" => VARIABLES[4],
+    "Mouth curvature" => VARIABLES[5], "Mouth width" => VARIABLES[6],
+    "Nose length" => VARIABLES[7], "Eye spacing" => VARIABLES[8],
+)
+feature_order = ["Eye size", "Face width", "Eyebrow slant", "Face height",
+                 "Mouth curvature", "Mouth width", "Nose length", "Eye spacing"]
+norm = Dict(f => minmax(df[!, features[f]]) for f in feature_order)
 
 # Grid layout: 4 columns x 3 rows
 ncols = 4
@@ -169,14 +164,14 @@ ylims!(ax, -(nrows - 1) * spacing_y - ry_max - 0.55, ry_max + 0.3)
 
 for i in 1:n
     chernoffface!(ax, centers[i][1], centers[i][2];
-        face_width    = norm[SYSTOLIC][i],
-        face_height   = norm[BMI][i],
-        eye_size      = norm[HEART_RATE][i],
-        eye_spacing   = norm[TEMPERATURE][i],
-        eyebrow_slant = norm[CHOLESTEROL][i],
-        nose_length   = norm[RESP_RATE][i],
-        mouth_curve   = norm[GLUCOSE][i],
-        mouth_width   = norm[SLEEP][i],
+        face_width    = norm["Face width"][i],
+        face_height   = norm["Face height"][i],
+        eye_size      = norm["Eye size"][i],
+        eye_spacing   = norm["Eye spacing"][i],
+        eyebrow_slant = norm["Eyebrow slant"][i],
+        nose_length   = norm["Nose length"][i],
+        mouth_curve   = norm["Mouth curvature"][i],
+        mouth_width   = norm["Mouth width"][i],
         facecolor     = ELEVATED_BG,
         outlinecolor  = BRAND,
         outlinewidth  = 3.0,
@@ -191,7 +186,7 @@ end
 # Key: which variable drives which facial feature (two columns of four)
 key = GridLayout(fig[2, 1]; tellwidth = false)
 for (c, rng) in enumerate((1:4, 5:8))
-    Label(key[1, c], join(["$(features[k][1]) ← $(features[k][2])" for k in rng], "\n");
+    Label(key[1, c], join(["$(feature_order[k]) ← $(features[feature_order[k]])" for k in rng], "\n");
           color = INK_SOFT, fontsize = 17, halign = :left, justification = :left,
           tellwidth = true)
 end
