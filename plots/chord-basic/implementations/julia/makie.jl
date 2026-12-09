@@ -107,7 +107,7 @@ ax = Axis(
 )
 hidespines!(ax)
 hidedecorations!(ax)
-limits!(ax, -1.5, 1.5, -1.5, 1.5)
+limits!(ax, -1.34, 1.34, -1.34, 1.34)
 
 # One ribbon per directed flow, tinted by its source. Largest flows are drawn
 # first so the thin tail flows stay readable on top, keeping the core legible.
@@ -148,7 +148,7 @@ for i in 1:n
 end
 
 # Footnote: clarify the encoding without faking interactivity.
-text!(ax, 0.0, -1.28;
+text!(ax, 0.0, -1.33;
     text = "Arc width ∝ total flow · each ribbon is one direction, tinted by its source region",
     align = (:center, :bottom), color = INK_SOFT, fontsize = 17)
 
