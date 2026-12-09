@@ -1,13 +1,12 @@
 # anyplot.ai
 # bar-permutation-importance: Permutation Feature Importance Plot
-# Library: makie 0.21.9 | Julia 1.11.9
-# Quality: 81/100 | Created: 2026-08-26
+# Library: makie 0.24.16 | Julia 1.13.4
+# Quality: 82/100 | Updated: 2026-12-09
 
 using CairoMakie
 using Colors
+using DataFrames
 using Random
-
-Random.seed!(42)
 
 # --- Theme tokens -----------------------------------------------------------
 const THEME    = get(ENV, "ANYPLOT_THEME", "light")
@@ -15,10 +14,18 @@ const PAGE_BG  = THEME == "light" ? colorant"#FAF8F1" : colorant"#1A1A17"
 const INK      = THEME == "light" ? colorant"#1A1A17" : colorant"#F0EFE8"
 const INK_SOFT = THEME == "light" ? colorant"#4A4A44" : colorant"#B8B7B0"
 
-# Imprint sequential colormap — single-polarity continuous data
-const ANYPLOT_SEQ = cgrad([colorant"#009E73", colorant"#4467A3"])
+# Imprint sequential marks ramp (bars sit on the page), stops per theme
+const ANYPLOT_SEQ_MARKS = THEME == "light" ?
+    cgrad([colorant"#009E73", colorant"#024582", colorant"#351E45"], [0.0, 0.687, 1.0]) :
+    cgrad([colorant"#6F7E20", colorant"#009E73", colorant"#CDD9FF"], [0.0, 0.21, 1.0])
 
-# --- Data: permutation importance for a churn-prediction gradient-boosting model
+# Columns: set these to your table's column names
+const FEATURE = "feature"                  # role: feature
+const IMPORTANCE = "importance_mean"       # role: importance_mean
+const IMPORTANCE_STD = "importance_std"    # role: importance_std
+
+# Data: permutation importance for a churn-prediction gradient-boosting model
+Random.seed!(42)
 features = [
     "monthly_charges", "tenure_months", "contract_type", "total_charges",
     "num_support_tickets", "internet_service", "payment_method",
@@ -30,11 +37,21 @@ importance_mean = [
     0.029, 0.021, 0.014, 0.009, 0.005, 0.002, -0.004,
 ]
 importance_std = 0.10 .* abs.(importance_mean) .+ 0.004 .* rand(length(features))
+df = DataFrame(
+    FEATURE => features,
+    IMPORTANCE => importance_mean,
+    IMPORTANCE_STD => importance_std,
+)
 
-n = length(features)
+# Plot: reads only df and the constants above
+rows = sort(dropmissing(df, [FEATURE, IMPORTANCE, IMPORTANCE_STD]), IMPORTANCE; rev = true)
+names = rows[!, FEATURE]
+means = rows[!, IMPORTANCE]
+stds = rows[!, IMPORTANCE_STD]
+n = length(names)
 y_positions = collect(n:-1:1)  # highest importance at the top
+limits = extrema(means)
 
-# --- Plot ---------------------------------------------------------------
 fig = Figure(
     size            = (1600, 900),
     fontsize        = 14,
@@ -62,22 +79,30 @@ ax = Axis(
     bottomspinecolor   = INK_SOFT,
     xgridcolor         = RGBAf(INK.r, INK.g, INK.b, 0.15),
     ygridvisible       = false,
-    yticks             = (1:n, reverse(features)),
+    yticks             = (y_positions, names),
 )
 
 vlines!(ax, 0; color = INK_SOFT, linewidth = 1.5, linestyle = :dash)
 
 barplot!(
-    ax, y_positions, importance_mean;
+    ax, y_positions, means;
     direction = :x,
-    color = importance_mean,
-    colormap = ANYPLOT_SEQ,
-    colorrange = (minimum(importance_mean), maximum(importance_mean)),
+    color = means,
+    colormap = ANYPLOT_SEQ_MARKS,
+    colorrange = limits,
     strokewidth = 0,
 )
 
+# Page-coloured underlay keeps the whisker readable where it crosses a bar of any shade
 errorbars!(
-    ax, importance_mean, y_positions, importance_std;
+    ax, means, y_positions, stds;
+    direction = :x,
+    color = PAGE_BG,
+    whiskerwidth = 10,
+    linewidth = 4.5,
+)
+errorbars!(
+    ax, means, y_positions, stds;
     direction = :x,
     color = INK_SOFT,
     whiskerwidth = 8,
@@ -86,8 +111,8 @@ errorbars!(
 
 Colorbar(
     fig[1, 2];
-    limits = (minimum(importance_mean), maximum(importance_mean)),
-    colormap = ANYPLOT_SEQ,
+    limits = limits,
+    colormap = ANYPLOT_SEQ_MARKS,
     label = "Importance",
     labelcolor = INK,
     labelsize = 12,
