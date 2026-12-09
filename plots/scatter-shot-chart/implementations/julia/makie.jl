@@ -36,6 +36,7 @@ const CORNER_X      = 22.0    # corner three-point lines
 const RIM_R         = 0.75
 const BACKBOARD_Y   = -1.25
 const BACKBOARD_HALF = 3.0
+const CORNER_Y      = sqrt(THREE_R^2 - CORNER_X^2)   # where the corner lines meet the arc
 
 # Columns: set these to your table's column names
 const SHOT_X    = "x (ft from basket)"   # role: x
@@ -71,11 +72,17 @@ x_three = clamp.(r_three .* cos.(θ_three), -24.5, 24.5)
 y_three = max.(r_three .* sin.(θ_three), -4.5)
 made_three = rand(n_three) .< 0.34
 
+x_all = vcat(x_paint, x_mid, x_three)
+y_all = vcat(y_paint, y_mid, y_three)
+
+# Shot type follows from the position: beyond the arc, or in the corner strip
+is_three = (hypot.(x_all, y_all) .>= THREE_R) .| ((abs.(x_all) .>= CORNER_X) .& (y_all .<= CORNER_Y))
+
 df = DataFrame(
-    SHOT_X    => vcat(x_paint, x_mid, x_three),
-    SHOT_Y    => vcat(y_paint, y_mid, y_three),
+    SHOT_X    => x_all,
+    SHOT_Y    => y_all,
     SHOT_MADE => vcat(made_paint, made_mid, made_three),
-    SHOT_TYPE => vcat(fill("2-pointer", n_paint + length(x_mid)), fill("3-pointer", n_three)),
+    SHOT_TYPE => ifelse.(is_three, "3-pointer", "2-pointer"),
 )
 
 # Plot: reads only df and the constants above
@@ -129,12 +136,11 @@ lines!(ax, FT_RADIUS .* cos.(θ_ft_bot), FT_LINE_Y .+ FT_RADIUS .* sin.(θ_ft_bo
 lines!(ax, RESTRICTED_R .* cos.(θ_rest), RESTRICTED_R .* sin.(θ_rest); color = lc, linewidth = lw)
 
 # Three-point line: arc plus corner straight lines
-y_corner = sqrt(THREE_R^2 - CORNER_X^2)
-θ_3start = atan(y_corner, CORNER_X)
+θ_3start = atan(CORNER_Y, CORNER_X)
 θ_3arc   = range(θ_3start, π - θ_3start, length = 200)
 lines!(ax, THREE_R .* cos.(θ_3arc), THREE_R .* sin.(θ_3arc); color = lc, linewidth = lw)
-lines!(ax, [CORNER_X, CORNER_X], [BASELINE_Y, y_corner]; color = lc, linewidth = lw)
-lines!(ax, [-CORNER_X, -CORNER_X], [BASELINE_Y, y_corner]; color = lc, linewidth = lw)
+lines!(ax, [CORNER_X, CORNER_X], [BASELINE_Y, CORNER_Y]; color = lc, linewidth = lw)
+lines!(ax, [-CORNER_X, -CORNER_X], [BASELINE_Y, CORNER_Y]; color = lc, linewidth = lw)
 
 # Basket rim and backboard
 θ_rim = range(0.0, 2π, length = 80)
