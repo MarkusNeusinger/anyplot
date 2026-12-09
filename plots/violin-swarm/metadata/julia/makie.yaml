@@ -12,126 +12,121 @@ preview_url_light: https://storage.googleapis.com/anyplot-images/plots/violin-sw
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/violin-swarm/julia/makie/plot-dark.png
 preview_html_light: null
 preview_html_dark: null
-quality_score: 85
+quality_score: 81
 review:
   strengths:
-  - Custom beeswarm algorithm ties point offsets to local KDE density (same bandwidth
-    logic as the violin), so swarm points stay inside the violin outline and cluster
-    where density is actually highest.
-  - New dashed group-median trend line gives the plot a clear focal point/story (the
-    inverted-U dose-response), directly addressing the prior round's DE-03 weakness.
-  - show_median is now used as a genuine native Makie violin feature rather than a
-    manual overlay, partially addressing the prior LM-02 weakness.
-  - Theme-adaptive chrome is fully correct in both renders; Imprint palette in canonical
-    order starting with brand green.
-  - Realistic, neutral caffeine-dose/reaction-time scenario with a plausible inverted-U
-    pattern.
+  - Native violin! per group with show_median and mediancolor draws the median from
+    Makie's own violin recipe
+  - Beeswarm offsets are scaled by a KDE of each group, so the swarm widens and narrows
+    with the violin body and stays inside the outline
+  - Theme tokens thread through every chrome element; both renders are fully readable
+    with identical Imprint violin colors
+  - Imprint palette in canonical order with theme-correct chrome in both renders
   weaknesses:
-  - Title renders at only ~24% of the plot width -- noticeably smaller than the ~50-70%
-    target for a title this length; increase titlesize for stronger hierarchy.
-  - Two swarm points still visibly merge into a single blob just below the median
-    in the 0 mg violin -- tighten the beeswarm step size or add basic pairwise collision
-    resolution in the densest bins.
-  - 'CQ-01: two helper functions still break KISS structure (unresolved from the prior
-    round; algorithmically necessary but still scored down).'
-  - 'LM-02: swarm placement remains a generic, library-agnostic offset algorithm --
-    no Makie-specific technique for the beeswarm layout itself.'
-  - Sample size is fixed at 50 across every group; varying it per category would better
-    exercise DQ-01 Feature Coverage.
+  - 'VQ-03 (both): 50 swarm points per group drawn at markersize 6 (about 12 px on
+    the 3200 px canvas) read small inside the violins → markersize 8-9 (+2 to +3).
+    Likely cause: scatter! markersize = 6.'
+  - 'SC-02 (both): violin tails trail roughly 60-90 ms past the outermost trials (0
+    mg needle reaches ~250 ms while the lowest trial is ~330 ms; 300 mg reaches ~170
+    ms against ~265 ms) → end each violin near its data range. Likely cause: violin!
+    without datalimits = extrema.'
+  - 'CQ-05 (code): Figure(resolution = (1600, 900)) uses the deprecated keyword, which
+    warns on every run → size = (1600, 900). Likely cause: the old resolution keyword.'
+  - 'Suggestion: a slightly wider swarm step would spread the long single-file columns
+    in each violin''s center.'
   image_description: |-
     Light render (plot-light.png):
-      Background: Warm off-white, consistent with #FAF8F1 -- not pure white.
-      Chrome: Title "violin-swarm · julia · makie · anyplot.ai" in bold dark ink, centered, fully visible with no clipping. X-axis label "Caffeine Dose" and Y-axis label "Reaction Time (ms)" in dark ink, both legible. Tick labels (0 mg/100 mg/200 mg/300 mg on x; 200/400/600 on y) render in a softer dark gray, clearly readable. Subtle horizontal gridlines at y=200/400/600. Top and right spines removed; left/bottom spines in a soft neutral tone.
-      Data: Four violins in Imprint order -- #009E73 (0 mg), #C475FD (100 mg), #4467A3 (200 mg), #BD8233 (300 mg) -- each at ~0.4 alpha with a solid stroke outline in the same hue, plus a solid ink median line and a new dashed ink-soft trend line connecting the four group medians. Individual reaction-time trials are overlaid as small ink-filled, light-stroked dots that stack in a beeswarm pattern within each violin's boundary.
-      Legibility verdict: PASS -- all text is clearly readable against the light background.
+      Background: Warm off-white, #FAF8F1, not pure white.
+      Chrome: Bold title 'violin-swarm · julia · makie · anyplot.ai' centered at top (~24% of plot width, smaller text sizes 20/14/12), x label 'Caffeine Dose', y label 'Reaction Time (ms)' in dark ink; tick labels 0/100/200/300 mg and 200/400/600 in soft gray; subtle horizontal grid; top/right spines off. All readable.
+      Data: Four violins, #009E73 (0 mg), #C475FD (100 mg), #4467A3 (200 mg), #BD8233 (300 mg) at alpha 0.4 with same-hue outlines and long thin tails; dark ink median line per violin; a dashed soft-ink line joins the medians (inverted-U trend). 50 small ink dots per group sit as a swarm, mostly a central column widening in dense bins, inside the outlines.
+      Legibility verdict: PASS
 
     Dark render (plot-dark.png):
-      Background: Warm near-black, consistent with #1A1A17 -- not pure black.
-      Chrome: Title and axis labels render in light ink (near-white), fully visible with no clipping. Tick labels render in a lighter soft gray, clearly legible against the dark background -- no dark-on-dark failures observed. Gridlines are subtle and visible. Spines match the light-render treatment (top/right hidden, left/bottom in a muted light tone).
-      Data: The four violin fill/stroke colors are pixel-identical to the light render (#009E73, #C475FD, #4467A3, #BD8233) -- only the chrome flipped. Swarm points are white-filled with dark strokes (inverted from the light render) so they remain visible against every violin hue on the dark background.
-      Legibility verdict: PASS -- all text is clearly readable against the dark background, no dark-on-dark issues.
-
-    Both renders pass the theme-readability checklist. Canvas dimensions confirmed at 3200x1800 (landscape target) for both PNGs -- no canvas gate warning was present.
-
-    Residual issue noted in both renders: two swarm points in the 0 mg violin merge into a single overlapping blob just below the median line; title text measures ~24% of plot width (left spine to right spine), below the ~50-70% proportional target.
+      Background: Warm near-black, #1A1A17, not pure black.
+      Chrome: Title, axis labels in light ink, ticks in light soft gray, subtle grid; no dark-on-dark text.
+      Data: Same four Imprint hues as the light render (only the translucent blend changes against the dark page); median lines and swarm dots flip to light ink with dark stroke and read clearly; dashed median line visible.
+      Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
-      score: 26
+      score: 29
       max: 30
       items:
       - id: VQ-01
         name: Text Legibility
-        score: 6
+        score: 8
         max: 8
         passed: true
-        comment: All text readable in both themes, but title reads at only ~24% of
-          plot width -- under the ~50-70% target; bump titlesize for stronger hierarchy
+        comment: Title 20, axis labels 14, ticks 12 (Makie px), at the style-guide
+          reference and readable in both themes
       - id: VQ-02
         name: No Overlap
-        score: 5
+        score: 6
         max: 6
         passed: true
-        comment: Nearly all swarm points cleanly separated, but two points merge into
-          a blob in the 0 mg violin below the median
+        comment: No text collisions; swarm points in the densest bins pack edge to
+          edge, which the spec permits
       - id: VQ-03
         name: Element Visibility
         score: 5
         max: 6
-        passed: true
-        comment: 'Improved from prior attempt (N_BINS 30->40, markersize 7->6): densest
-          columns mostly show gaps now, though a couple of points still touch'
+        passed: false
+        comment: Swarm points at markersize 6 (about 12 px on a 3200 px canvas) read
+          small for only 50 points per group (defect line)
       - id: VQ-04
         name: Color Accessibility
         score: 2
         max: 2
         passed: true
-        comment: Ink/white swarm points with contrasting stroke read clearly against
-          every translucent violin hue in both themes
+        comment: Ink-colored points with page-colored stroke contrast with every translucent
+          violin hue; no red-green signal
       - id: VQ-05
         name: Layout & Canvas
         score: 4
         max: 4
         passed: true
-        comment: Canvas exactly 3200x1800, balanced margins, nothing clipped
+        comment: Landscape 3200x1800, plot fills the canvas, balanced margins, nothing
+          clipped
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
         max: 2
         passed: true
-        comment: Caffeine Dose and Reaction Time (ms) are descriptive with units
+        comment: '''Caffeine Dose'' and ''Reaction Time (ms)'' are descriptive with
+          units'
       - id: VQ-07
         name: Palette Compliance
         score: 2
         max: 2
         passed: true
-        comment: 'First series #009E73, canonical Imprint order, theme-correct chrome
-          in both renders'
+        comment: 'Imprint positions 1-4 in canonical order starting with #009E73;
+          #FAF8F1 / #1A1A17 backgrounds; categorical colors identical across themes'
     design_excellence:
-      score: 16
+      score: 9
       max: 20
       items:
       - id: DE-01
         name: Aesthetic Sophistication
-        score: 6
+        score: 4
         max: 8
-        passed: true
-        comment: Translucent fill + stroke outline, native median lines, and new dashed
-          trend line add real polish over a plain default
+        passed: false
+        comment: Style-guide baseline (translucent fill + same-hue stroke, theme tokens);
+          nothing beyond it
       - id: DE-02
         name: Visual Refinement
-        score: 5
+        score: 2
         max: 6
-        passed: true
-        comment: Spines removed, subtle single-axis grid, generous whitespace
+        passed: false
+        comment: Spines and grid rules met (y-grid only, top/right spines off); nothing
+          beyond
       - id: DE-03
         name: Data Storytelling
-        score: 5
+        score: 3
         max: 6
-        passed: true
-        comment: New dashed group-median trend line now explicitly sharpens the inverted-U
-          dose-response story
+        passed: false
+        comment: Dashed line through the group medians gives the dose-response trend
+          a focal point, a hierarchy chosen beyond the Notes
     spec_compliance:
-      score: 15
+      score: 14
       max: 15
       items:
       - id: SC-01
@@ -139,68 +134,69 @@ review:
         score: 5
         max: 5
         passed: true
-        comment: Violin + swarm overlay both present
+        comment: Violins with overlaid swarm, the requested type
       - id: SC-02
         name: Required Features
-        score: 4
+        score: 3
         max: 4
-        passed: true
-        comment: Alpha ~0.4 violins, swarm centered and bounded within violin shape,
-          contrasting point color
+        passed: false
+        comment: Violin tails trail far past the outermost trials, missing the C5
+          property (defect line); other Notes bullets met
       - id: SC-03
         name: Data Mapping
         score: 3
         max: 3
         passed: true
-        comment: Category on x, value on y, all data visible
+        comment: Dose on x, reaction time on y; points at their values, sideways offsets
+          are swarm layout (exempt); axis not forced to zero
       - id: SC-04
         name: Title & Legend
         score: 3
         max: 3
         passed: true
-        comment: Title format is an exact match; no legend needed since categories
-          are on the x-axis
+        comment: Title matches the mandated format; categories labelled on the x-axis,
+          no legend needed (N/A)
     data_quality:
-      score: 14
+      score: 15
       max: 15
       items:
       - id: DQ-01
         name: Feature Coverage
-        score: 5
+        score: 6
         max: 6
         passed: true
-        comment: Distributions vary in spread/skew/location across groups, but sample
-          size is fixed at 50/group
+        comment: Four groups differing in location, spread, skew (right tail) and
+          shape, 50 trials each
       - id: DQ-02
         name: Realistic Context
         score: 5
         max: 5
         passed: true
-        comment: Neutral, comprehensible caffeine-dose/reaction-time scenario
+        comment: Neutral, plausible caffeine dose vs reaction time scenario
       - id: DQ-03
         name: Appropriate Scale
         score: 4
         max: 4
         passed: true
-        comment: Reaction-time values and inverted-U dose-response pattern are scientifically
-          plausible
+        comment: Reaction times ~260-650 ms with an inverted-U dose response, plausible
+          for simple RT tasks; no Check values in the spec
     code_quality:
-      score: 8
+      score: 9
       max: 10
       items:
       - id: CQ-01
         name: KISS Structure
-        score: 1
+        score: 3
         max: 3
-        passed: false
-        comment: Two helper functions (kde_density, beeswarm_offsets) still break
-          KISS structure; algorithmically justified but scored down
+        passed: true
+        comment: Top to bottom; kde_density and beeswarm_offsets are pure layout/math
+          helpers above first use, not drawing
       - id: CQ-02
         name: Reproducibility
         score: 2
         max: 2
         passed: true
-        comment: Random.seed!(42) set
+        comment: Random.seed!(42)
       - id: CQ-03
         name: Clean Imports
         score: 2
@@ -212,32 +208,42 @@ review:
         score: 2
         max: 2
         passed: true
-        comment: Appropriate complexity for the algorithmic requirement, no fake functionality
+        comment: Beeswarm layout has no available Makie call (no swarm recipe installed);
+          appropriate complexity
       - id: CQ-05
         name: Output & API
-        score: 1
+        score: 0
         max: 1
-        passed: true
-        comment: Saves plot-$(THEME).png with px_per_unit=2, current API
+        passed: false
+        comment: Saves plot-$(THEME).png, but Figure uses the deprecated resolution
+          keyword (defect line)
     library_mastery:
-      score: 6
+      score: 5
       max: 10
       items:
       - id: LM-01
         name: Idiomatic Usage
         score: 4
         max: 5
-        passed: true
-        comment: Native violin!/scatter!/lines! usage, per-category loop, show_median
-          as a built-in violin feature
+        passed: false
+        comment: Native violin! with show_median/mediancolor per group, scatter!,
+          lines!; idiomatic Axis attributes
       - id: LM-02
         name: Distinctive Features
-        score: 2
+        score: 1
         max: 5
         passed: false
-        comment: show_median adds a genuine native touch, but the swarm layout itself
-          remains a fully manual/generic offset algorithm
+        comment: Nothing distinctive beyond the default
   verdict: APPROVED
+  model: claude-opus-5-5
+  criteria_version: qc-933b623afc.aqr-60cf7fd770.sg-461c4c05fa.lib-f40e3d5f80
+  last_kept:
+    pr: 19499
+    code: regression
+    note: '#19499 was kept because the review found it worse than the live version
+      here: Swarm points shrank from markersize 6 to 5, so the already small dots
+      read as pinpricks (swarm points in all four violins, both renders). Keep these
+      as the live version has them.'
 impl_tags:
   dependencies: []
   techniques:

@@ -2,12 +2,12 @@ library: makie
 language: julia
 specification_id: donut-basic
 created: '2026-06-25T06:05:18Z'
-updated: '2026-06-25T06:32:25Z'
+updated: '2026-12-09T02:23:21Z'
 generated_by: claude-sonnet
-workflow_run: 28149987390
+workflow_run: 48211526892
 issue: 733
-language_version: 1.11.9
-library_version: 0.21.9
+language_version: 1.13.4
+library_version: 0.24.16
 preview_url_light: https://storage.googleapis.com/anyplot-images/plots/donut-basic/julia/makie/plot-light.png
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/donut-basic/julia/makie/plot-dark.png
 preview_html_light: null
@@ -15,102 +15,90 @@ preview_html_dark: null
 quality_score: 87
 review:
   strengths:
-  - Correct Imprint palette positions 1-6 in canonical order with brand green (#009E73)
-    as the first series for Software
-  - 'Full theme-adaptive chrome: PAGE_BG, INK, INK_SOFT tokens correctly flip between
-    light (#FAF8F1) and dark (#1A1A17) renders'
-  - 'All spec requirements met: hollow center with $4.8M total annotation, percentage
-    labels on segments with threshold filtering for small slices, thick ring width
-    (0.50 inner radius)'
-  - Dominant segment (Software 34%) correctly emphasized with bold + larger percentage
-    label for visual hierarchy
-  - 'Clean CairoMakie idioms: hidespines!/hidedecorations!, theme-adaptive strokecolor=PAGE_BG
-    for segment dividers, frame-free legend with PolyElement swatches'
-  - Realistic and neutral R&D budget allocation dataset with plausible department
-    breakdown
+  - Ring drawn by Makie's pie! recipe with inner_radius, page-colored strokes and
+    rotate! to start clockwise at 12 o'clock
+  - 'Every segment labelled: white labels mid-ring, the 6% Support slice outside with
+    a thin INK_SOFT leader line'
+  - Center total computed from the data in a two-level hierarchy (24 pt INK value
+    over 13 pt INK_SOFT caption)
+  - 'Imprint palette in canonical order with Software on #009E73; chrome threaded
+    through PAGE_BG/INK/INK_SOFT so both themes read cleanly'
+  - Ring fills the square canvas, with a horizontal legend row beneath it
   weaknesses:
-  - Title fontsize (16pt → 32px effective on 2400×2400 canvas) is at the lower end;
-    consider increasing to 18–20pt for better visual authority on the square canvas
-  - The smallest segment (Support, 6%) is unlabeled due to the threshold filter —
-    consider adding a small callout line or reducing the threshold to 0.05 to include
-    it, otherwise the segment appears mysterious in the ring
-  - Percentage labels use hardcoded pure-white `RGBf(1.0, 1.0, 1.0)` rather than a
-    theme token — works here because all Imprint palette colors are dark enough, but
-    consider using a luminance-adaptive approach for robustness
-  - Moderate vertical whitespace above and below the donut in the square canvas —
-    axis limits of ±1.35 with outer radius 1.0 leave 26% padding; could tighten to
-    ±1.25 to better fill the canvas
+  - 'Suggestion: the gap between "$4.8M" and "Total Budget" (about 0.26 data units)
+    reads as two separate items; set the caption closer under the value.'
+  - 'Suggestion: a legend title naming the column (Department) would make the key
+    self-explanatory.'
   image_description: |-
     Light render (plot-light.png):
-      Background: Warm off-white (#FAF8F1) — correct; not pure white.
-      Chrome: Title "R&D Budget Allocation · donut-basic · julia · makie · anyplot.ai" in dark ink, clearly readable. No axis tick labels (decorations hidden, appropriate for donut). Legend on right with dark label text, no frame — readable.
-      Data: Six annular segments in Imprint palette canonical order: brand green (#009E73) Software 34%, lavender (#C475FD) Hardware 19%, blue (#4467A3) Research 21%, ochre (#BD8233) Testing 10%, matte red (#AE3030) Design 10%, cyan (#2ABCCD) Support (no label, < 7% threshold). White segment dividers (strokecolor=PAGE_BG) provide clean separation. Center shows "$4.8M" (large, dark ink) and "Total Budget" (smaller, soft ink). Percentage labels in white on colored segments are all readable. Dominant segment (Software) uses bold+larger "34%" label.
-      Legibility verdict: PASS — all text elements are clearly readable against the warm off-white surface.
+      Background: warm off-white #FAF8F1, not pure white.
+      Chrome: bold dark title "R&D Budget Allocation · donut-basic · julia · makie · anyplot.ai" centered at the top (~50% of width); frameless horizontal legend below the ring (Software, Hardware, Research, Testing, Design, Support) in dark ink. No axes or grid. All text readable.
+      Data: large thick six-segment ring filling most of the canvas, clockwise from 12 o'clock: Software #009E73 34% (bold, larger), Hardware lavender 19%, Research blue 21%, Testing ochre 10%, Design matte red 10%, Support cyan 6% labelled outside the ring above a short INK_SOFT leader line. Page-colored dividers. Hollow center shows "$4.8M" (INK, 24 pt) over "Total Budget" (INK_SOFT, 13 pt). First series is #009E73.
+      Legibility verdict: PASS
 
     Dark render (plot-dark.png):
-      Background: Warm near-black (#1A1A17) — correct; not pure black.
-      Chrome: Title in light near-white (#F0EFE8 INK token), clearly readable. Legend with light text and dark elevated background (#242420) — readable. No axis tick labels.
-      Data: Data colors IDENTICAL to light render — brand green, lavender, blue, ochre, matte red, cyan segments unchanged. White percentage labels still readable on the colored Imprint palette segments. Center "$4.8M" in INK (#F0EFE8) — clearly visible against the dark inner hole. "Total Budget" in INK_SOFT (#B8B7B0) — legible against the dark background. Segment dividers use dark PAGE_BG color creating clean gaps.
-      Legibility verdict: PASS — no dark-on-dark failures. All text elements adapt correctly to the dark surface via theme tokens.
+      Background: warm near-black #1A1A17, not pure black.
+      Chrome: title, legend labels, the outside "6%" and "$4.8M" in light ink; "Total Budget" and the leader line in soft grey; no dark-on-dark text.
+      Data: segment colors identical to the light render; dividers now in the dark page color; white segment labels unchanged.
+      Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
-      score: 27
+      score: 30
       max: 30
       items:
       - id: VQ-01
         name: Text Legibility
-        score: 7
+        score: 8
         max: 8
         passed: true
-        comment: All font sizes explicitly set (titlesize=16, segment labels 16-20pt,
-          center 24/13pt, legend 14pt). Readable in both themes. Title fontsize at
-          the lower end for 2400×2400 canvas — slight deduction.
+        comment: All sizes set explicitly (title 20, segment labels 16/20 bold, center
+          24/13, legend 16); every text readable in both themes; white labels legible
+          on every filled segment.
       - id: VQ-02
         name: No Overlap
         score: 6
         max: 6
         passed: true
-        comment: No overlapping elements. Segment labels, center text, and legend
-          are all well-separated.
+        comment: 'No collisions: inner labels sit mid-ring, the outside 6% label sits
+          clear above its leader line, center text clear of the ring, legend in its
+          own row.'
       - id: VQ-03
         name: Element Visibility
-        score: 5
+        score: 6
         max: 6
         passed: true
-        comment: All segments clearly visible with Imprint palette colors. Support
-          (6%) has no label by design but is still a visible segment. Legend compensates.
+        comment: All six segments visible including the 6% Support sliver; legend
+          swatches match the segment fills in both themes.
       - id: VQ-04
         name: Color Accessibility
         score: 2
         max: 2
         passed: true
-        comment: Imprint palette is CVD-optimized. White text on colored segments
-          provides adequate contrast. No red-green-only signal.
+        comment: Imprint palette with page-colored dividers between neighbours; no
+          red-green-only signal.
       - id: VQ-05
         name: Layout & Canvas
-        score: 3
+        score: 4
         max: 4
         passed: true
-        comment: Square canvas correct for donut chart. Axis limits ±1.35 with outer
-          radius 1.0 leave moderate whitespace margins. Overall layout is balanced
-          but not perfectly tight.
+        comment: Ring fills most of the square canvas with the horizontal legend below;
+          nothing cut off.
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
         max: 2
         passed: true
-        comment: No axis labels (correctly omitted for donut). Title includes descriptive
-          prefix + required spec-id/library/lang format.
+        comment: N/A for axes (none on a donut); descriptive title prefix 'R&D Budget
+          Allocation'.
       - id: VQ-07
         name: Palette Compliance
         score: 2
         max: 2
         passed: true
-        comment: 'First series (#009E73 brand green for Software) correct. Canonical
-          Imprint palette positions 1-6. Light bg #FAF8F1, dark bg #1A1A17. Chrome
-          fully theme-adaptive.'
+        comment: 'Software on #009E73, positions 1-6 in canonical Imprint order; backgrounds
+          #FAF8F1 / #1A1A17; chrome flips correctly.'
     design_excellence:
-      score: 13
+      score: 11
       max: 20
       items:
       - id: DE-01
@@ -118,24 +106,22 @@ review:
         score: 5
         max: 8
         passed: true
-        comment: Above default. Custom polygon donut implementation, center budget
-          annotation, size+weight variation on dominant segment. Polished but not
-          publication-ready level.
+        comment: 'Two-level center typography: total at 24 pt INK over a 13 pt INK_SOFT
+          caption.'
       - id: DE-02
         name: Visual Refinement
-        score: 4
+        score: 3
         max: 6
         passed: true
-        comment: 'Good refinement: all decorations hidden, frame-free legend, theme-adaptive
-          segment dividers (strokecolor=PAGE_BG). Above the library-defaults baseline.'
+        comment: 3 px page-colored dividers between segments, a thin INK_SOFT leader
+          line for the narrow slice, frameless horizontal legend sized to the ring.
       - id: DE-03
         name: Data Storytelling
-        score: 4
+        score: 3
         max: 6
         passed: true
-        comment: 'Good storytelling: percentage labels guide the viewer, dominant
-          segment emphasized with bold+larger text, center annotation provides key
-          takeaway. Clear focal point.'
+        comment: The dominant Software share is set bold and larger (20 pt vs 16 pt),
+          giving the ring a focal point beyond the Notes.
     spec_compliance:
       score: 15
       max: 15
@@ -145,30 +131,29 @@ review:
         score: 5
         max: 5
         passed: true
-        comment: Correct donut chart with hollow center, implemented via custom annular
-          polygon segments.
+        comment: Correct single-ring donut; no second ring, exploded segment or reference
+          layer.
       - id: SC-02
         name: Required Features
         score: 4
         max: 4
         passed: true
-        comment: 'All spec features present: center key metric, percentage labels
-          with threshold filtering, consistent segment ordering, thick ring width
-          (inner=0.50).'
+        comment: Center metric, percentage label on every segment (the 6% slice outside
+          with a leader line), thick ring and consistent clockwise order all present.
       - id: SC-03
         name: Data Mapping
         score: 3
         max: 3
         passed: true
-        comment: 6 categories correctly mapped to proportional ring segments. Angles
-          computed from cumsum of proportions.
+        comment: Arcs proportional to the values, clockwise from 12 o'clock, closing
+          the full ring.
       - id: SC-04
         name: Title & Legend
         score: 3
         max: 3
         passed: true
-        comment: 'Title: ''R&D Budget Allocation · donut-basic · julia · makie · anyplot.ai''
-          — compliant with optional prefix format. Legend labels match category names.'
+        comment: Title 'R&D Budget Allocation · donut-basic · julia · makie · anyplot.ai'
+          compliant; legend names every segment.
     data_quality:
       score: 15
       max: 15
@@ -178,22 +163,21 @@ review:
         score: 6
         max: 6
         passed: true
-        comment: 'Shows all donut chart aspects: annular segments, hollow center with
-          annotation, percentage labels, segment ordering, legend, small-slice handling.'
+        comment: Shows a dominant segment, mid segments and a thin sliver with an
+          outside label around a hollow center with total.
       - id: DQ-02
         name: Realistic Context
         score: 5
         max: 5
         passed: true
-        comment: R&D budget allocation by department — real, neutral business scenario.
-          Six named departments with plausible distribution.
+        comment: 'R&D budget by department: neutral and plausible.'
       - id: DQ-03
         name: Appropriate Scale
         score: 4
         max: 4
         passed: true
-        comment: $4.8M total R&D budget with Software (34%) as largest category is
-          factually plausible for a mid-sized tech company.
+        comment: Checked labels 34/19/21/10/10/6 against 1.632/0.912/1.008/0.48/0.48/0.288
+          of 4.8; total $4.8M computed from the data.
     code_quality:
       score: 10
       max: 10
@@ -203,37 +187,35 @@ review:
         score: 3
         max: 3
         passed: true
-        comment: 'Linear structure: imports → theme tokens → data → geometry computation
-          → figure → segments loop → labels → save.'
+        comment: Imports → tokens → column constants → Data → Plot → Save, top to
+          bottom, no functions.
       - id: CQ-02
         name: Reproducibility
         score: 2
         max: 2
         passed: true
-        comment: Random.seed!(42) set. Data is deterministic but seed is still good
-          practice.
+        comment: Deterministic data (Random.seed!(42)).
       - id: CQ-03
         name: Clean Imports
         score: 2
         max: 2
         passed: true
-        comment: CairoMakie, Colors, Random — all three are used. No unused imports.
+        comment: CairoMakie, Colors, DataFrames, Random all used.
       - id: CQ-04
         name: Code Elegance
         score: 2
         max: 2
         passed: true
-        comment: Clean, readable Julia. Appropriate use of const for data arrays.
-          No over-engineering or fake UI.
+        comment: Ring drawn by pie!(...; inner_radius); manual angles only for label
+          positions.
       - id: CQ-05
         name: Output & API
         score: 1
         max: 1
         passed: true
-        comment: Saves as plot-$(THEME).png with px_per_unit=2. No bare plot.png.
-          Current CairoMakie API.
+        comment: Saves plot-$(THEME).png at px_per_unit=2; current API.
     library_mastery:
-      score: 7
+      score: 6
       max: 10
       items:
       - id: LM-01
@@ -241,29 +223,29 @@ review:
         score: 4
         max: 5
         passed: true
-        comment: Proper Figure/Axis layout system, hidespines!/hidedecorations!, colsize!
-          with Relative(), Legend with PolyElement. Above the defaults baseline.
+        comment: pie! recipe with inner_radius/radius/strokecolor, Figure/Axis/Legend
+          layout with PolyElement and rowsize!/Relative.
       - id: LM-02
         name: Distinctive Features
-        score: 3
+        score: 2
         max: 5
         passed: true
-        comment: Custom annular segment rendering via poly!() from first principles
-          — distinctively leverages Makie's low-level geometry primitives. Not trivially
-          replicable in other libraries.
+        comment: rotate!(ring, π/2) on the pie plot object to start the ring at 12
+          o'clock, a Makie transformation on the plot.
   verdict: APPROVED
+  model: claude-opus-5-5
+  criteria_version: qc-933b623afc.aqr-60cf7fd770.sg-461c4c05fa.lib-f40e3d5f80
+  rendered_at: '2026-12-09T02:20:05Z'
 impl_tags:
-  dependencies:
-  - colors
+  dependencies: []
   techniques:
   - annotations
   - custom-legend
-  - patches
   patterns:
   - data-generation
   - iteration-over-groups
   dataprep:
-  - cumulative-sum
+  - normalization
   styling:
+  - publication-ready
   - minimal-chrome
-  - edge-highlighting
