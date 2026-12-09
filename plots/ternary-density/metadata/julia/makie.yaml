@@ -2,122 +2,138 @@ library: makie
 language: julia
 specification_id: ternary-density
 created: '2026-09-02T07:39:16Z'
-updated: '2026-09-02T07:43:05Z'
+updated: '2026-12-09T00:49:39Z'
 generated_by: claude-sonnet
-workflow_run: 33602620679
+workflow_run: 48196671611
 issue: 3696
-language_version: 1.11.9
-library_version: 0.21.9
+language_version: 1.13.4
+library_version: 0.24.16
 preview_url_light: https://storage.googleapis.com/anyplot-images/plots/ternary-density/julia/makie/plot-light.png
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/ternary-density/julia/makie/plot-dark.png
 preview_html_light: null
 preview_html_dark: null
-quality_score: 91
+quality_score: 86
 review:
   strengths:
-  - Custom vector masking (poly! fills over the bounding-box corners) produces crisp
-    diagonal triangle edges instead of the staircase artifact a rectilinear heatmap
-    grid would leave.
-  - Bimodal KDE correctly reflects the two synthetic facies (sand-rich and clay-rich
-    clusters) baked into the data generation, giving the plot a clear visual story.
-  - 'Theme-adaptive chrome is fully correct: background, ink, grid alpha, and contour-line
-    color all flip between light/dark while the Imprint sequential colormap stays
-    pixel-identical.'
-  - Explicit bin edges (avoiding half-cell heatmap overhang) and explicit xlims!/ylims!
-    (avoiding vertex-label clipping) show careful attention to Makie's specific rendering
-    quirks.
+  - 'Theme-correct imprint_seq fields ramp in both renders: pale mint to dark violet
+    on light, dark olive to pale blue on dark, so the peaks read as the darkest/brightest
+    cells'
+  - Square 2400x2400 canvas matches the equilateral drawing; the triangle fills the
+    width and the horizontal colorbar docks beneath it
+  - Vector poly! masks over the bounding-box corners give crisp diagonal triangle
+    edges instead of heatmap staircases
+  - Contour lines in INK at 0.6 alpha follow the same density grid, closed around
+    both peaks and ending at the edges, readable in both themes
+  - Sediment facies data (two Dirichlet-like modes via normalised gamma draws) gives
+    a realistic bimodal composition story
   weaknesses:
-  - Triangle occupies only ~45% of the landscape canvas width, leaving large empty
-    margins on both sides — tightening the column sizing or axis fraction would better
-    use the 1600x900 canvas.
-  - Contour lines are unlabeled (no density values on the lines themselves); a viewer
-    must rely solely on the colorbar to map contour levels to values.
+  - 'SC-02 (light): the ternary grid (INK at alpha 0.3) disappears over the densest
+    dark-violet/navy region around the sand peak, so C4 ''grid still visible where
+    density is high'' fails there; also a faint hairline of density color traces the
+    heatmap bounding box outside the triangle (both renders) → grid lines that keep
+    contrast on the dark end of the light ramp (e.g. a lighter or two-tone line),
+    and the masks extended a pixel past the box. Likely cause: GRID_RGBA from INK
+    only; poly! masks end exactly at the heatmap edges.'
+  - 'SC-03 (both): the 20 % ternary grid carries no percentage labels on any side,
+    so a composition cannot be read off the plot → label 20/40/60/80 % along each
+    edge in INK_SOFT at tick size. Likely cause: hidedecorations! with no ternary
+    tick text.'
+  - 'Suggestion: label the contour levels (or note their share of the peak density)
+    so the four lines map to the colorbar without guessing.'
   image_description: |-
     Light render (plot-light.png):
-      Background: Warm off-white, matches #FAF8F1 target.
-      Chrome: Title, vertex labels (Sand/Silt/Clay), and colorbar label/ticks all rendered in dark ink, clearly visible. Grid lines beneath the density layer are subtle but visible.
-      Data: Green-to-blue Imprint sequential colormap (#009E73 -> #4467A3) shows two density modes (sand-rich, clay-rich), matching the two-facies data generation. Dark contour lines trace key density levels.
+      Background: warm off-white #FAF8F1, square 2400x2400.
+      Chrome: bold title 'Sediment Composition · ternary-density · julia · makie · anyplot.ai' at top, large dark vertex labels Clay (top), Sand (bottom-left), Silt (bottom-right); horizontal colorbar under the triangle with ticks 2/4/6 and label 'Relative density (low to high)'. All readable.
+      Data: imprint_seq fields ramp, pale mint (low) through #009E73 to navy and dark violet at the sand-rich peak; a second smaller peak near clay ~60%; black contours at four levels; grid lines visible over most of the field but lost over the dark violet peak; faint hairline of the bounding box outside the triangle.
       Legibility verdict: PASS
 
     Dark render (plot-dark.png):
-      Background: Warm near-black, matches #1A1A17 target.
-      Chrome: Title, vertex labels, and colorbar label/ticks switch to light ink and remain fully legible. No dark-on-dark failures. Contour lines switch to light color for visibility.
-      Data: Heatmap colors and spatial pattern are pixel-identical to the light render, confirming only chrome flipped between themes.
+      Background: warm near-black #1A1A17.
+      Chrome: title, vertex labels and colorbar text in light ink, all readable; no dark-on-dark.
+      Data: dark fields stops, dark olive (low) through #009E73 to pale blue at the peaks; white contours; light grid lines visible across the whole triangle including the peaks.
       Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
-      score: 28
+      score: 30
       max: 30
       items:
       - id: VQ-01
         name: Text Legibility
-        score: 7
+        score: 8
         max: 8
         passed: true
-        comment: All text legible in both themes; colorbar tick labels slightly small
-          relative to canvas scale
+        comment: All sizes set explicitly (title 24, vertex labels 26, colorbar label
+          22, ticks 18 at px_per_unit 2); readable in both themes
       - id: VQ-02
         name: No Overlap
         score: 6
         max: 6
         passed: true
-        comment: No collisions; explicit xlims/ylims prevent vertex-label clipping
+        comment: No text collisions; vertex labels clear of the triangle and the colorbar
       - id: VQ-03
         name: Element Visibility
         score: 6
         max: 6
         passed: true
-        comment: Heatmap + contour combo is clear and well-differentiated
+        comment: Contours at 1.6 px read well on the field in both themes; triangle
+          outline crisp
       - id: VQ-04
         name: Color Accessibility
         score: 2
         max: 2
         passed: true
-        comment: Single-hue sequential progression, CVD-safe, good contrast
+        comment: Fields ramp spans a wide lightness range, peaks distinguishable without
+          hue
       - id: VQ-05
         name: Layout & Canvas
-        score: 3
+        score: 4
         max: 4
         passed: true
-        comment: Triangle only fills ~45% of canvas width, large empty margins
+        comment: Square canvas for a square drawing; triangle fills the width, colorbar
+          docked under it
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
         max: 2
         passed: true
-        comment: Vertex labels and colorbar label are descriptive
+        comment: Vertex names and a descriptive colorbar label (relative density is
+          unitless)
       - id: VQ-07
         name: Palette Compliance
         score: 2
         max: 2
         passed: true
-        comment: Correct imprint_seq continuous colormap; both renders theme-correct
+        comment: 'imprint_seq fields stops of each theme (light #66E2B2→#351E45, dark
+          #404C02→#CDD9FF); backgrounds #FAF8F1 / #1A1A17'
     design_excellence:
-      score: 14
+      score: 12
       max: 20
       items:
       - id: DE-01
         name: Aesthetic Sophistication
-        score: 6
+        score: 5
         max: 8
-        passed: true
-        comment: Custom vector masking for crisp triangle corners is genuinely polished
+        passed: false
+        comment: 'Beyond baseline: square canvas chosen for the triangle, oversized
+          vertex names as the type hierarchy, horizontal colorbar at 70% width centred
+          under the drawing'
       - id: DE-02
         name: Visual Refinement
         score: 4
         max: 6
-        passed: true
-        comment: Spines/decorations hidden, soft ink outline, subtle grid; docked
-          for underused canvas whitespace
+        passed: false
+        comment: Vector masks give crisp diagonal edges instead of heatmap staircases;
+          bin edges set to avoid half-cell overhang; translucent grid laid over the
+          field
       - id: DE-03
         name: Data Storytelling
-        score: 4
+        score: 3
         max: 6
-        passed: true
-        comment: Two clear density hotspots create a legible narrative; contour lines
-          lack numeric labels
+        passed: false
+        comment: Two facies with unequal peak heights and a connecting low ridge give
+          a clear focal contrast between the sandy and clayey modes
     spec_compliance:
-      score: 15
+      score: 13
       max: 15
       items:
       - id: SC-01
@@ -125,27 +141,29 @@ review:
         score: 5
         max: 5
         passed: true
-        comment: Correct ternary density plot
+        comment: Ternary KDE density surface
       - id: SC-02
         name: Required Features
-        score: 4
+        score: 3
         max: 4
-        passed: true
-        comment: KDE heatmap, grid beneath density, labeled vertices, contour lines,
-          auto bandwidth — all present
+        passed: false
+        comment: 'C4 partly missed: grid lines vanish over the densest (dark violet)
+          region in the light render; hairline of density color along the bounding
+          box (defect line)'
       - id: SC-03
         name: Data Mapping
-        score: 3
+        score: 2
         max: 3
-        passed: true
-        comment: Correct barycentric-to-Cartesian transform; all three components
-          represented
+        passed: false
+        comment: Barycentric transform correct, but the 20% ternary grid carries no
+          percentage labels, so compositions cannot be read off (defect line)
       - id: SC-04
         name: Title & Legend
         score: 3
         max: 3
         passed: true
-        comment: Title matches required format; colorbar labeled correctly
+        comment: Title 'Sediment Composition · ternary-density · julia · makie · anyplot.ai';
+          colorbar states low to high
     data_quality:
       score: 15
       max: 15
@@ -155,19 +173,21 @@ review:
         score: 6
         max: 6
         passed: true
-        comment: KDE, contour, grid, vertex labels — full spec feature coverage
+        comment: Two separated modes, a bridge ridge and large low-density areas
       - id: DQ-02
         name: Realistic Context
         score: 5
         max: 5
         passed: true
-        comment: Sand/silt/clay sediment composition is realistic and neutral
+        comment: Sand/silt/clay sediment facies, neutral geoscience
       - id: DQ-03
         name: Appropriate Scale
         score: 4
         max: 4
         passed: true
-        comment: n=2400 within spec range; proportions sum to 1 as required
+        comment: 'Checked: gamma draws normalised to sum 1 (lines 34-38), divided
+          by totals (46-47); density normalised by n·2πh² so the colorbar values are
+          a true density; no check values in spec'
     code_quality:
       score: 10
       max: 10
@@ -177,7 +197,7 @@ review:
         score: 3
         max: 3
         passed: true
-        comment: No functions/classes, linear script
+        comment: Top to bottom, no functions
       - id: CQ-02
         name: Reproducibility
         score: 2
@@ -189,47 +209,55 @@ review:
         score: 2
         max: 2
         passed: true
-        comment: All imports used
+        comment: All five imports used
       - id: CQ-04
         name: Code Elegance
         score: 2
         max: 2
         passed: true
-        comment: Appropriate complexity, no fake UI
+        comment: 'Written-out 2-D KDE is allowed: KernelDensity is not loadable in
+          Julia here'
       - id: CQ-05
         name: Output & API
         score: 1
         max: 1
         passed: true
-        comment: Saves plot-$(THEME).png with px_per_unit=2, current API
+        comment: save("plot-$(THEME).png") with px_per_unit=2
     library_mastery:
-      score: 9
+      score: 6
       max: 10
       items:
       - id: LM-01
         name: Idiomatic Usage
-        score: 5
-        max: 5
-        passed: true
-        comment: DataAspect and composed primitives used idiomatically
-      - id: LM-02
-        name: Distinctive Features
         score: 4
         max: 5
-        passed: true
-        comment: Vector-masking trick to avoid heatmap staircase artifacts is distinctive
+        passed: false
+        comment: heatmap! with explicit edge ranges, contour! on the same grid, DataAspect,
+          Colorbar bound to the heatmap
+      - id: LM-02
+        name: Distinctive Features
+        score: 2
+        max: 5
+        passed: false
+        comment: 'Makie GridLayout control: Colorbar in fig[2,1] with Relative(0.7)
+          width and rowsize! Auto(0.12); cgrad with stop positions'
   verdict: APPROVED
+  model: claude-opus-5-5
+  criteria_version: qc-933b623afc.aqr-60cf7fd770.sg-461c4c05fa.lib-f40e3d5f80
+  rendered_at: '2026-12-09T00:45:58Z'
 impl_tags:
   dependencies: []
   techniques:
   - colorbar
   - layer-composition
+  - annotations
+  - custom-projection
   patterns:
   - data-generation
-  - matrix-construction
+  - explicit-figure
   dataprep:
   - kde
+  - normalization
   styling:
-  - custom-colormap
+  - publication-ready
   - alpha-blending
-  - minimal-chrome
