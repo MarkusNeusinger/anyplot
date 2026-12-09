@@ -25,11 +25,11 @@ const C_TSB_POS = colorant"#009E73"  # green (semantic: fresh / positive form)
 const C_TSB_NEG = colorant"#AE3030"  # pos 5, matte red    — fatigued / negative form
 
 # Columns: set these to your table's column names
-const DATE = "Date"                     # role: x
-const TSS  = "Daily TSS"                # role: value
-const CTL  = "CTL (fitness)"            # role: value
-const ATL  = "ATL (fatigue)"            # role: value
-const TSB  = "TSB (form)"               # role: value
+const DATE = "Date"                     # role: date
+const TSS  = "Daily TSS"                # role: tss
+const CTL  = "CTL (fitness)"            # role: ctl
+const ATL  = "ATL (fatigue)"            # role: atl
+const TSB  = "TSB (form)"               # role: tsb
 
 # Data: 180-day cycling season (Jan–Jun 2026) — base build, peak, taper
 # replace this block with your own table, for example df = CSV.read("season.csv", DataFrame)
