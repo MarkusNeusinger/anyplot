@@ -20,7 +20,6 @@ IMPRINT_PALETTE = [
 ]
 
 # Columns: set these to your table's column names
-const MODEL = "Model"                  # role: group
 const FPR = "False Positive Rate"      # role: fpr
 const TPR = "True Positive Rate"       # role: tpr
 const AUC = "AUC"                      # role: auc
@@ -46,9 +45,10 @@ for (name, spread, shift) in biomarkers
     append!(tpr_col, tpr)
     append!(auc_col, fill(auc, length(fpr)))
 end
-df = DataFrame(MODEL => model_col, FPR => fpr_col, TPR => tpr_col, AUC => auc_col)
+df = DataFrame("Model" => model_col, FPR => fpr_col, TPR => tpr_col, AUC => auc_col)
 
 # Plot: reads only df and the constants above
+MODEL = first(names(df))  # the curve-name column leads the table
 rows = dropmissing(df, [MODEL, FPR, TPR])
 models = unique(rows[!, MODEL])
 color_of(i) = IMPRINT_PALETTE[mod1(i, length(IMPRINT_PALETTE))]
