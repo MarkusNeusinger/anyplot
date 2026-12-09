@@ -111,7 +111,7 @@ title       = "Service Call Volume · circos-basic · julia · makie · anyplot.
 title_ratio = length(title) > 67 ? 67 / length(title) : 1.0
 titlesize   = max(14, round(Int, 20 * title_ratio))
 
-fig =Figure(size = (1200, 1200), backgroundcolor = PAGE_BG)
+fig = Figure(size = (1200, 1200), backgroundcolor = PAGE_BG)
 
 ax = Axis(
     fig[1, 1];
@@ -165,7 +165,7 @@ for i in 1:n
     ha = abs(cx) < 0.35 ? :center : (cx > 0 ? :left : :right)
     va = abs(cy) < 0.35 ? :center : (cy > 0 ? :bottom : :top)
     text!(ax, 1.06 * cx, 1.06 * cy;
-        text = modules[i], align = (ha, va), color = INK, fontsize = 22, font = :bold)
+        text = modules[i], align = (ha, va), color = INK, fontsize = 18, font = :bold)
 end
 
 # Footnote: clarify the encoding without faking interactivity.
