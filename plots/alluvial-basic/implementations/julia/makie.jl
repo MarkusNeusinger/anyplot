@@ -1,10 +1,11 @@
 # anyplot.ai
 # alluvial-basic: Basic Alluvial Diagram
-# Library: makie 0.21.9 | Julia 1.11.9
-# Quality: 81/100 | Created: 2026-09-02
+# Library: makie 0.24.16 | Julia 1.13.4
+# Quality: 83/100 | Updated: 2026-12-09
 
 using CairoMakie
 using Colors
+using DataFrames
 
 # --- Theme tokens -------------------------------------------------------------
 const THEME     = get(ENV, "ANYPLOT_THEME", "light")
@@ -16,35 +17,69 @@ const IMPRINT_PALETTE = [
     colorant"#009E73",  # 1 — brand green
     colorant"#C475FD",  # 2 — lavender
     colorant"#4467A3",  # 3 — blue
+    colorant"#BD8233",  # 4 — ochre
+    colorant"#AE3030",  # 5 — matte red
+    colorant"#2ABCCD",  # 6 — cyan
+    colorant"#954477",  # 7 — rose
+    colorant"#99B314",  # 8 — lime
 ]
 
-# --- Data: academic track transitions across four semesters -------------------
-# Undecided is mapped to the theme-adaptive "muted" semantic anchor rather than
-# a categorical slot — it literally represents a neutral / uncommitted state.
-categories      = ["STEM", "Business", "Humanities", "Undecided"]
-category_colors = [IMPRINT_PALETTE[1], IMPRINT_PALETTE[2], IMPRINT_PALETTE[3], INK_MUTED]
-time_labels     = ["Semester 1", "Semester 2", "Semester 3", "Semester 4"]
+# Columns: set these to your table's column names
+const FROM_STAGE = "From semester"  # role: time_point
+const TO_STAGE   = "To semester"    # role: next stage of the flow
+const FROM_TRACK = "From track"     # role: category
+const TO_TRACK   = "To track"       # role: next category of the flow
+const FLOW       = "Students"       # role: flow
 
-nt   = length(time_labels)
-ncat = length(categories)
-
-# values[t, k] — enrolled students in category k at time point t
-values = Float64[
-    140 100  80 60
-    145 110  95 30
-    145 113  95 27
-    146 112  98 24
-]
-
-# flows[t][i, j] — students moving from category i (at time t) to category j (at time t+1)
-flows = [
+# Data: academic track transitions across four semesters. Replace this block with
+# your own table, one row per band, for example df = CSV.read("flows.csv", DataFrame)
+stage_names = ["Semester 1", "Semester 2", "Semester 3", "Semester 4"]
+track_names = ["STEM", "Business", "Humanities", "Undecided"]
+# moves[t][i, j]: students moving from track i (stage t) to track j (stage t+1)
+moves = [
     Float64[110 15 10  5; 10 70 15  5;  5 10 60  5; 20 15 10 15],
     Float64[120 15  5  5; 10 80 15  5;  5 10 70 10; 10  8  5  7],
     Float64[130 10  3  2;  8 90 10  5;  3  7 80  5;  5  5  5 12],
 ]
+rows = [(stage_names[t], stage_names[t + 1], track_names[i], track_names[j], moves[t][i, j])
+        for t in eachindex(moves) for i in axes(moves[t], 1) for j in axes(moves[t], 2) if moves[t][i, j] > 0]
+df = DataFrame(
+    FROM_STAGE => [r[1] for r in rows],
+    TO_STAGE   => [r[2] for r in rows],
+    FROM_TRACK => [r[3] for r in rows],
+    TO_TRACK   => [r[4] for r in rows],
+    FLOW       => [r[5] for r in rows],
+)
 
-# --- Layout: stack each column's categories top-to-bottom with a fixed gap ---
-gap = 6.0
+# Plot: reads only df and the constants above
+# Stages, tracks and block sizes all come from df. A block is as tall as the
+# flow leaving it (or, in the last column, the flow entering it).
+flow_rows   = filter(r -> isfinite(r[FLOW]), dropmissing(df))
+time_labels = unique(vcat(flow_rows[!, FROM_STAGE], flow_rows[!, TO_STAGE]))
+categories  = unique(vcat(flow_rows[!, FROM_TRACK], flow_rows[!, TO_TRACK]))
+nt   = length(time_labels)
+ncat = length(categories)
+
+# Imprint palette in order; the last (neutral, "Undecided"-style) track takes the muted anchor
+category_colors = [k == ncat ? INK_MUTED : IMPRINT_PALETTE[mod1(k, length(IMPRINT_PALETTE))] for k in 1:ncat]
+
+flows = [zeros(Float64, ncat, ncat) for _ in 1:(nt - 1)]
+for r in eachrow(flow_rows)
+    t = findfirst(==(r[FROM_STAGE]), time_labels)
+    i = findfirst(==(r[FROM_TRACK]), categories)
+    j = findfirst(==(r[TO_TRACK]), categories)
+    flows[t][i, j] += r[FLOW]
+end
+
+# values[t, k]: students in track k at stage t
+values = zeros(Float64, nt, ncat)
+for t in 1:(nt - 1)
+    values[t, :] = vec(sum(flows[t]; dims = 2))
+end
+values[nt, :] = vec(sum(flows[nt - 1]; dims = 1))
+
+# Stack each column's categories top-to-bottom with a fixed gap
+gap = 0.016 * maximum(sum(values; dims = 2))
 node_top = zeros(Float64, nt, ncat)
 node_bot = zeros(Float64, nt, ncat)
 for t in 1:nt
@@ -59,9 +94,8 @@ end
 node_halfwidth = 0.06
 npts = 40
 
-# --- Plot -----------------------------------------------------------------
 fig = Figure(
-    resolution      = (1600, 900),
+    size            = (1600, 900),
     fontsize        = 14,
     backgroundcolor = PAGE_BG,
     figure_padding  = (130, 130, 10, 10),
@@ -129,17 +163,18 @@ for t in 1:nt, k in 1:ncat
     poly!(ax, corners; color = category_colors[k], strokecolor = PAGE_BG, strokewidth = 2)
 end
 
-# Category labels at the first and last column, with enrollment counts
-for k in 1:ncat
-    y_first = (node_top[1, k] + node_bot[1, k]) / 2
-    text!(ax, 1 - node_halfwidth - 0.04, y_first;
-          text = "$(categories[k]) ($(Int(values[1, k])))",
-          align = (:right, :center), color = INK, fontsize = 14)
-
-    y_last = (node_top[nt, k] + node_bot[nt, k]) / 2
-    text!(ax, nt + node_halfwidth + 0.04, y_last;
-          text = "$(categories[k]) ($(Int(values[nt, k])))",
-          align = (:left, :center), color = INK, fontsize = 14)
+# Category labels with counts at every block: left of the first column, right of
+# all others. A page-colored halo keeps labels that sit over bands readable.
+for t in 1:nt, k in 1:ncat
+    y_mid = (node_top[t, k] + node_bot[t, k]) / 2
+    first_col = t == 1
+    x_label = first_col ? t - node_halfwidth - 0.04 : t + node_halfwidth + 0.04
+    label = "$(categories[k]) ($(round(Int, values[t, k])))"
+    label_align = (first_col ? :right : :left, :center)
+    # Makie draws a text stroke over its fill, so the halo is its own layer beneath the label
+    text!(ax, x_label, y_mid; text = label, align = label_align, color = PAGE_BG,
+          fontsize = 14, strokecolor = PAGE_BG, strokewidth = 4)
+    text!(ax, x_label, y_mid; text = label, align = label_align, color = INK, fontsize = 14)
 end
 
 xlims!(ax, 1 - 0.9, nt + 0.9)

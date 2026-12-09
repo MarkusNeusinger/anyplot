@@ -2,56 +2,49 @@ library: makie
 language: julia
 specification_id: root-locus-basic
 created: '2026-06-18T00:21:44Z'
-updated: '2026-06-18T00:41:17Z'
+updated: '2026-12-09T14:51:22Z'
 generated_by: claude-sonnet
-workflow_run: 27727507614
+workflow_run: 48326193916
 issue: 4414
-language_version: 1.11.9
-library_version: 0.22.10
+language_version: 1.13.4
+library_version: 0.24.16
 preview_url_light: https://storage.googleapis.com/anyplot-images/plots/root-locus-basic/julia/makie/plot-light.png
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/root-locus-basic/julia/makie/plot-dark.png
 preview_html_light: null
 preview_html_dark: null
-quality_score: 84
+quality_score: 87
 review:
   strengths:
   - Branches computed as companion-matrix eigenvalues and tracked by nearest-neighbour
-    matching
-  - DataAspect() with a square axis box that fills the square canvas keeps the s-plane
-    geometry true
+    matching, with a dense gain bundle around the breakaway so the branches leave
+    the real axis at 90°
+  - jω crossings and their gain interpolated from the branch data rather than typed
+    in
+  - DataAspect() with a square data window that fills the square canvas keeps the
+    s-plane geometry and the ωn circles true
   - Per-marker rotation= on scatter! turns triangles into tangent-aligned direction
-    arrows, set mid-branch clear of the markers
+    arrows
   - Every chrome element threaded through the theme tokens; no dark-on-dark text
   weaknesses:
-  - 'VQ-02 (both): the ''±j2.83 (K = 48)'' label starts on the lavender branch, its
-    ± glyph drawn over the line → place the label clear of the branch, for example
-    right-aligned left of the crossing. Likely cause: text!(ax, 0.2, jw_y + 0.38;
-    align = (:left, :center)).'
-  - 'SC-03 (both): around the breakaway at s≈−0.85 the 0.17-wide gain step jumps from
-    ≈−1.05 (lavender) and ≈−0.7 (green) straight to ≈−0.85±0.15j, so the real-axis
-    piece between them is missing and the branches leave the axis on diagonal chords
-    instead of at 90° → sample the gain densely near the breakaway so the curve passes
-    through it. Likely cause: K_range = range(0.0002, 200.0; length = 1200).'
-  - 'VQ-06 (both): axis titles ''Real Axis'' and ''Imaginary Axis'' name no unit for
-    the s-plane → ''Real axis σ (rad/s)'' and ''Imaginary axis jω (rad/s)''. Likely
-    cause: the xlabel and ylabel strings.'
-  - 'Suggestion: compute the crossing from the branches instead of typing √8 and K
-    = 48.'
+  - 'Suggestion: the legend entry ''jω crossings (K=48)'' repeats the K value the
+    crossing label already prints; one of the two could carry it.'
+  - 'Suggestion: the empty strip left of −8 could be trimmed by deriving x_lo from
+    the blue branch''s end with a smaller margin.'
   image_description: |-
     Light render (plot-light.png):
       Background: warm off-white #FAF8F1, square 2400×2400 canvas
-      Chrome: bold title in dark ink; axis titles 'Real Axis' / 'Imaginary Axis'; ticks −9…3 step 3 (x) and −6…6 step 2 (y) in INK_SOFT; left/bottom spines; framed legend top right; all readable
-      Data: green branch from s=0 down through −j2.83, lavender from s=−2 up through +j2.83, blue from s=−4 to ≈−8.1, each with a triangle arrow mid-branch; black × poles at 0, −2, −4; red diamonds at ±j2.83; label '±j2.83 (K = 48)' right of the upper crossing with its ± glyph on the lavender branch; dashed ζ rays and dotted ωn semicircles behind the locus; diagonal chord kinks at the breakaway near −0.85
+      Chrome: bold title 'root-locus-basic · julia · makie · anyplot.ai' in dark ink; axis titles 'Real axis σ (rad/s)' / 'Imaginary axis jω (rad/s)'; ticks −10…2 step 2 (x) and −6…6 step 2 (y) in INK_SOFT; left/bottom spines; framed legend lower left; all readable
+      Data: green branch from s=0 left to the breakaway near −0.85 then down through −j2.83 into the RHP; lavender from s=−2 right to the breakaway then up through +j2.83; blue from s=−4 left to ≈−8.1; each with a tangent triangle arrow; black × poles at 0, −2, −4; red diamonds at ±j2.83; label '±j2.83 (K = 48)' right of the upper crossing, clear of the branch; dashed ζ=0.3/0.5/0.7 rays and dotted ωn=2/4/6 semicircles behind the locus; the branches meet the real axis at the breakaway at 90°
       Legibility verdict: PASS
 
     Dark render (plot-dark.png):
       Background: warm near-black #1A1A17
       Chrome: light title, labels and ticks; legend on #242420 with light text; no dark-on-dark
-      Data: colors identical to the light render, × poles in light ink; same label/branch contact at the upper crossing
+      Data: branch and crossing colors identical to the light render, × poles in light ink; grid rays and arcs subtle but visible
       Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
-      score: 28
+      score: 30
       max: 30
       items:
       - id: VQ-01
@@ -63,47 +56,45 @@ review:
           13 (×2 px_per_unit); all text readable in both themes
       - id: VQ-02
         name: No Overlap
-        score: 5
+        score: 6
         max: 6
-        passed: false
-        comment: 'The ''±j2.83 (K = 48)'' label starts on the lavender branch: its
-          ± glyph is drawn over the line (defect line)'
+        passed: true
+        comment: Crossing label '±j2.83 (K = 48)' now sits clear of the lavender branch;
+          ζ labels clear of the locus; legend in the empty lower-left corner
       - id: VQ-03
         name: Element Visibility
         score: 6
         max: 6
         passed: true
-        comment: Branches 2.5 px, × poles 24, crossing diamonds 16, direction triangles
-          15 set mid-branch clear of every marker; legend glyphs match the marks
+        comment: Branches 2.5 px, × poles 24, crossing diamonds 16 with page-colored
+          outline, direction triangles 15; legend glyphs match the marks in both themes
       - id: VQ-04
         name: Color Accessibility
         score: 2
         max: 2
         passed: true
-        comment: Branches separated spatially and by Imprint hue; red crossing diamonds
-          also differ by shape
+        comment: Branches separated spatially and by Imprint hue; crossings also differ
+          by shape (diamond)
       - id: VQ-05
         name: Layout & Canvas
         score: 4
         max: 4
         passed: true
-        comment: Square axis box fills the square canvas with DataAspect; legend in
-          the empty right-half-plane corner; nothing clipped
+        comment: Square data window with DataAspect fills the 2400×2400 canvas; nothing
+          clipped
       - id: VQ-06
         name: Axis Labels & Title
-        score: 1
+        score: 2
         max: 2
-        passed: false
-        comment: '''Real Axis'' / ''Imaginary Axis'' name no unit for the s-plane
-          (defect line)'
+        passed: true
+        comment: '''Real axis σ (rad/s)'' and ''Imaginary axis jω (rad/s)'' with units'
       - id: VQ-07
         name: Palette Compliance
         score: 2
         max: 2
         passed: true
         comment: 'Branch 1 = #009E73, then #C475FD, #4467A3 in canonical order; crossings
-          in IMPRINT[5]; #FAF8F1 / #1A1A17 surfaces; data colors identical across
-          themes'
+          IMPRINT[5]; #FAF8F1 / #1A1A17 surfaces; data colors identical across themes'
     design_excellence:
       score: 11
       max: 20
@@ -112,26 +103,26 @@ review:
         name: Aesthetic Sophistication
         score: 5
         max: 8
-        passed: false
+        passed: true
         comment: 'Beyond baseline: an opacity hierarchy (grid 12 %, ωn arcs 15 % dotted,
-          ζ rays 22 % dashed, locus at full ink) keeps the s-plane grid behind the
+          ζ rays 22 % dashed, locus at full color) keeps the s-plane grid behind the
           locus'
       - id: DE-02
         name: Visual Refinement
         score: 3
         max: 6
-        passed: false
+        passed: true
         comment: ζ labels set along their rays, legend on the elevated surface with
-          a 0.5 px frame; the crossing label placed on the branch holds it back
+          a 0.5 px frame in the empty corner, crossing label placed clear of the branch
       - id: DE-03
         name: Data Storytelling
         score: 3
         max: 6
-        passed: false
-        comment: Printing K = 48 at the crossing makes the stability boundary the
-          focal point, beyond the Notes' marking
+        passed: true
+        comment: Printing ±j2.83 and K = 48 at the crossing makes the stability boundary
+          the focal point, beyond the Notes' marking
     spec_compliance:
-      score: 14
+      score: 15
       max: 15
       items:
       - id: SC-01
@@ -147,15 +138,15 @@ review:
         max: 4
         passed: true
         comment: × poles (no finite zeros), continuous branches with direction arrows,
-          real-axis segments, jω crossings marked, ζ rays and ωn circles, equal scaling
+          real-axis segments [−2,0] and (−∞,−4], jω crossings marked, ζ rays and ωn
+          circles, equal scaling
       - id: SC-03
         name: Data Mapping
-        score: 2
+        score: 3
         max: 3
-        passed: false
-        comment: Re→x, Im→y; around the breakaway (s≈−0.85) the coarse gain step draws
-          chords from ≈−1.05 and ≈−0.7 to ≈−0.85±0.15j, missing the real-axis piece
-          between them (defect line)
+        passed: true
+        comment: Re→x, Im→y; dense gain sampling around the breakaway makes the branches
+          meet on the real axis and leave it at 90°; axes fitted to the locus
       - id: SC-04
         name: Title & Legend
         score: 3
@@ -173,7 +164,7 @@ review:
         max: 6
         passed: true
         comment: Shows breakaway, complex pair, asymptotic departure into the RHP,
-          real-axis branch to −∞ and the jω crossing
+          real-axis branch toward −∞ and the jω crossing
       - id: DQ-02
         name: Realistic Context
         score: 5
@@ -186,7 +177,7 @@ review:
         max: 4
         passed: true
         comment: 'Checked: crossing at ±j2.83 with K = 48 (√8 and 48 for this plant),
-          breakaway near −0.85, poles at 0, −2, −4'
+          computed from the branches; breakaway at −0.845; poles at 0, −2, −4'
     code_quality:
       score: 10
       max: 10
@@ -196,8 +187,8 @@ review:
         score: 3
         max: 3
         passed: true
-        comment: Imports → theme → columns → Data → Plot → Save; the short companion_roots
-          helper sits in the Data block
+        comment: Imports → theme → columns → Data → Plot → Save; companion_roots and
+          pole_name are short helpers in the Data block
       - id: CQ-02
         name: Reproducibility
         score: 2
@@ -209,13 +200,14 @@ review:
         score: 2
         max: 2
         passed: true
-        comment: CairoMakie, Colors, LinearAlgebra all used
+        comment: CairoMakie, Colors, DataFrames, LinearAlgebra all used
       - id: CQ-04
         name: Code Elegance
         score: 2
         max: 2
         passed: true
-        comment: No fake UI; eigvals for the roots
+        comment: No fake UI; eigvals for the roots; crossings interpolated from the
+          branches
       - id: CQ-05
         name: Output & API
         score: 1
@@ -230,7 +222,7 @@ review:
         name: Idiomatic Usage
         score: 4
         max: 5
-        passed: false
+        passed: true
         comment: Figure/Axis layout, DataAspect(), axislegend with themed frame, lines!/scatter!/text!/vlines!
           on the data
       - id: LM-02
@@ -243,23 +235,20 @@ review:
   verdict: APPROVED
   model: claude-opus-5-5
   criteria_version: qc-933b623afc.aqr-60cf7fd770.sg-461c4c05fa.lib-f40e3d5f80
-  last_kept:
-    pr: 19765
-    code: regression
-    note: '#19765 was kept because the review found it worse than the live version
-      here: Direction arrows moved from mid-branch to K≈1: the blue and green triangles
-      now sit pressed against the × pole markers at −4 and 0, and the complex branches
-      carry no arrow (real axis next to the poles. Keep these as the live version
-      has them.'
+  rendered_at: '2026-12-09T14:48:09Z'
 impl_tags:
   dependencies: []
   techniques:
   - annotations
-  - custom-legend
+  - layer-composition
   patterns:
+  - data-generation
   - iteration-over-groups
+  - explicit-figure
+  dataprep:
   - matrix-construction
-  dataprep: []
+  - interpolation
   styling:
-  - alpha-blending
-  - edge-highlighting
+  - publication-ready
+  - minimal-chrome
+  - grid-styling
