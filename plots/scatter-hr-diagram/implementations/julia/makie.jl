@@ -1,13 +1,12 @@
 # anyplot.ai
 # scatter-hr-diagram: Hertzsprung-Russell Diagram
 # Library: makie 0.24.16 | Julia 1.13.4
-# Quality: 86/100 | Updated: 2026-12-04
+# Quality: 85/100 | Updated: 2026-12-09
 
 using CairoMakie
 using Colors
+using DataFrames
 using Random
-
-Random.seed!(42)
 
 # Theme tokens
 const THEME       = get(ENV, "ANYPLOT_THEME", "light")
@@ -52,11 +51,23 @@ function spectral_type(T::Float64)
     return "O"
 end
 
-# Data — synthetic stellar populations for HR diagram
-MS_SLOPE = 7.5   # log-log slope of the main sequence: ~4e-3 L☉ at 2,800 K to ~4e5 L☉ at 32,000 K
+# Constants
+const SUN_TEMP = 5778.0  # K, the Sun (G2V) reference point
+const SUN_LUM  = 1.0     # L☉, by definition
+const MS_SLOPE = 7.5  # log-log slope of the main sequence: ~4e-3 L☉ at 2,800 K to ~4e5 L☉ at 32,000 K
+
+# Columns: set these to your table's column names
+const TEMPERATURE   = "Surface Temperature (K)"  # role: temperature
+const LUMINOSITY    = "Luminosity (L☉)"          # role: luminosity
+const SPECTRAL_TYPE = "Spectral type"            # role: spectral_type
+const STAR_NAME     = "Star name"                # role: star_name
+const REGION        = "Region"                   # role: region
+
+# Data: synthetic stellar populations for the HR diagram; replace this block with your own table
+Random.seed!(42)
 n_ms = 200
 ms_temp = exp.(range(log(2800.0), log(32000.0), length=n_ms) .+ randn(n_ms) .* 0.05)
-ms_lum  = (ms_temp ./ 5778.0) .^ MS_SLOPE .* exp.(randn(n_ms) .* 0.35)
+ms_lum  = (ms_temp ./ SUN_TEMP) .^ MS_SLOPE .* exp.(randn(n_ms) .* 0.35)
 
 n_rg = 45
 rg_temp = exp.(log(3900.0) .+ randn(n_rg) .* 0.16)
@@ -70,10 +81,20 @@ n_wd = 28
 wd_temp = exp.(range(log(9000.0), log(55000.0), length=n_wd) .+ randn(n_wd) .* 0.12)
 wd_lum  = exp.(range(log(0.0001), log(0.008), length=n_wd) .+ randn(n_wd) .* 0.30)
 
-# Merge all populations; assign spectral types by temperature
-all_temp  = vcat(ms_temp, rg_temp, sg_temp, wd_temp)
-all_lum   = vcat(ms_lum,  rg_lum,  sg_lum,  wd_lum)
-all_stype = spectral_type.(all_temp)
+# Merge all populations; spectral types come from temperature
+all_temp = vcat(ms_temp, rg_temp, sg_temp, wd_temp)
+df = DataFrame(
+    TEMPERATURE => all_temp,
+    LUMINOSITY => vcat(ms_lum, rg_lum, sg_lum, wd_lum),
+    SPECTRAL_TYPE => spectral_type.(all_temp),
+    STAR_NAME => fill("", length(all_temp)),
+    REGION => vcat(
+        fill("Main Sequence", n_ms), fill("Red Giants", n_rg),
+        fill("Supergiants", n_sg), fill("White Dwarfs", n_wd),
+    ),
+)
+
+# Plot: reads only df and the constants above
 
 # Figure
 fig = Figure(
@@ -87,8 +108,8 @@ ax = Axis(
     title              = "scatter-hr-diagram · julia · makie · anyplot.ai",
     titlesize          = 20,
     titlecolor         = INK,
-    xlabel             = "Surface Temperature (K)",
-    ylabel             = "Luminosity (L☉)",
+    xlabel             = TEMPERATURE,
+    ylabel             = LUMINOSITY,
     xlabelsize         = 14,
     ylabelsize         = 14,
     xlabelcolor        = INK,
@@ -115,16 +136,16 @@ ax = Axis(
 )
 
 # Faint main-sequence reference spine highlights the diagonal trend
-ms_T_spine = collect(range(2800.0, 32000.0, length=120))
-ms_L_spine = (ms_T_spine ./ 5778.0) .^ MS_SLOPE
+ms_T_spine = collect(range(minimum(skipmissing(df[!, TEMPERATURE])), 32000.0, length=120))
+ms_L_spine = (ms_T_spine ./ SUN_TEMP) .^ MS_SLOPE
 lines!(ax, ms_T_spine, ms_L_spine;
     color = (INK_SOFT, 0.30), linewidth = 1.5, linestyle = :dash)
 
 # Scatter by spectral type, hot to cool
 for stype in SPECTRAL_ORDER
-    idx = findall(==(stype), all_stype)
-    isempty(idx) && continue
-    scatter!(ax, all_temp[idx], all_lum[idx];
+    rows = dropmissing(df[df[!, SPECTRAL_TYPE] .== stype, :], [TEMPERATURE, LUMINOSITY])
+    isempty(rows) && continue
+    scatter!(ax, rows[!, TEMPERATURE], rows[!, LUMINOSITY];
         color       = (SPECTRAL_COLORS[stype], 0.85),
         markersize  = 8,
         strokewidth = 0,
@@ -132,7 +153,7 @@ for stype in SPECTRAL_ORDER
 end
 
 # Sun reference — G2V, brand-green star5 marker (amber is the G-type color)
-scatter!(ax, [5778.0], [1.0];
+scatter!(ax, [SUN_TEMP], [SUN_LUM];
     color       = IMPRINT_PALETTE[1],
     markersize  = 22,
     marker      = :star5,
@@ -151,7 +172,7 @@ text!(ax, 30000.0, 0.00003;
     text = "White Dwarfs",  fontsize = 12, color = INK_SOFT, align = (:center, :center))
 
 # Room right of the cool end keeps the legend clear of the M-type stars
-xlims!(ax, maximum(all_temp) * 1.15, minimum(all_temp) / 1.7)
+xlims!(ax, maximum(skipmissing(df[!, TEMPERATURE])) * 1.15, minimum(skipmissing(df[!, TEMPERATURE])) / 1.7)
 ylims!(ax, 3e-6, 3e6)
 
 # Legend
