@@ -1,7 +1,7 @@
 # anyplot.ai
 # andrews-curves: Andrews Curves for Multivariate Data
-# Library: makie 0.21.9 | Julia 1.11.9
-# Quality: 82/100 | Created: 2026-09-02
+# Library: makie 0.24.16 | Julia 1.13.4
+# Quality: 83/100 | Updated: 2026-12-09
 
 using CairoMakie
 using RDatasets
@@ -9,59 +9,48 @@ using DataFrames
 using Statistics
 using Random
 
-Random.seed!(42)
+# Theme tokens
+const THEME = get(ENV, "ANYPLOT_THEME", "light")
+const PAGE_BG = THEME == "light" ? colorant"#FAF8F1" : colorant"#1A1A17"
+const ELEVATED_BG = THEME == "light" ? colorant"#FFFDF6" : colorant"#242420"
+const INK = THEME == "light" ? colorant"#1A1A17" : colorant"#F0EFE8"
+const INK_SOFT = THEME == "light" ? colorant"#4A4A44" : colorant"#B8B7B0"
 
-# --- Theme tokens -------------------------------------------------------
-THEME = get(ENV, "ANYPLOT_THEME", "light")
-PAGE_BG = THEME == "light" ? colorant"#FAF8F1" : colorant"#1A1A17"
-ELEVATED_BG = THEME == "light" ? colorant"#FFFDF6" : colorant"#242420"
-INK = THEME == "light" ? colorant"#1A1A17" : colorant"#F0EFE8"
-INK_SOFT = THEME == "light" ? colorant"#4A4A44" : colorant"#B8B7B0"
-
-IMPRINT_PALETTE = [
-    colorant"#009E73",  # 1 — 4-cylinder
-    colorant"#C475FD",  # 2 — 6-cylinder
-    colorant"#4467A3",  # 3 — 8-cylinder
+# Imprint palette: all eight positions in canonical order
+const IMPRINT_PALETTE = [
+    colorant"#009E73", colorant"#C475FD", colorant"#4467A3", colorant"#BD8233",
+    colorant"#AE3030", colorant"#2ABCCD", colorant"#954477", colorant"#99B314",
 ]
 
-# --- Data -----------------------------------------------------------------
-# Motor Trend car specs: five performance/weight measurements per car,
-# grouped by cylinder count to reveal how engine class separates in shape.
+# Columns: set these to your table's column names
+const VARIABLES = ["MPG", "Disp", "HP", "WT", "QSec"]  # role: variable_
+const CYLINDERS = "Cyl"                                # role: category
+
+# Data: replace this block with your own table, for example df = CSV.read("cars.csv", DataFrame)
+Random.seed!(42)
 cars = RDatasets.dataset("datasets", "mtcars")
-features = [:MPG, :Disp, :HP, :WT, :QSec]
-X = Matrix{Float64}(cars[:, features])
+df = DataFrame(vcat([CYLINDERS => cars[!, CYLINDERS]], [v => cars[!, v] for v in VARIABLES]))
 
+# Plot: reads only df and the constants above
 # Normalize each variable to unit scale so no single measurement dominates
-means = mean(X; dims = 1)
-stds = std(X; dims = 1)
-X_scaled = (X .- means) ./ stds
+# (rows with a missing cell cannot form a curve and are left out)
+rows = dropmissing(df, VARIABLES)
+X = Matrix{Float64}(rows[:, VARIABLES])
+X_scaled = (X .- mean(X; dims = 1)) ./ std(X; dims = 1)
 
-cylinder_groups = [4, 6, 8]
-group_labels = ["4-cylinder", "6-cylinder", "8-cylinder"]
-group_idx = [findfirst(==(c), cylinder_groups) for c in cars.Cyl]
-
-# --- Andrews curve transform ------------------------------------------------
-# f(t) = x1/sqrt(2) + x2*sin(t) + x3*cos(t) + x4*sin(2t) + x5*cos(2t) + ...
+# Andrews transform: f(t) = x1/sqrt(2) + x2*sin(t) + x3*cos(t) + x4*sin(2t) + x5*cos(2t) + ...
 t = collect(range(-pi, pi; length = 200))
-n_features = length(features)
-basis = zeros(length(t), n_features)
+basis = zeros(length(t), length(VARIABLES))
 basis[:, 1] .= 1 / sqrt(2)
-for j in 2:n_features
-    m = j - 1
-    freq = ceil(Int, m / 2)
-    basis[:, j] = isodd(m) ? sin.(freq .* t) : cos.(freq .* t)
+for j in 2:length(VARIABLES)
+    freq = ceil(Int, (j - 1) / 2)
+    basis[:, j] = isodd(j - 1) ? sin.(freq .* t) : cos.(freq .* t)
 end
-curves = X_scaled * basis'  # (n_cars, length(t))
+curves = X_scaled * basis'  # (n_rows, length(t))
 
-# Outlier detection: the car whose normalized feature vector sits farthest
-# from the group centroid produces the most visually distinct curve.
-distances = vec(sqrt.(sum(X_scaled .^ 2; dims = 2)))
-outlier_idx = argmax(distances)
-outlier_model = cars.Model[outlier_idx]
-outlier_t = t[argmax(abs.(curves[outlier_idx, :]))]
-outlier_y = curves[outlier_idx, argmax(abs.(curves[outlier_idx, :]))]
+groups = sort(unique(rows[!, CYLINDERS]))
+group_idx = [findfirst(==(g), groups) for g in rows[!, CYLINDERS]]
 
-# --- Plot -------------------------------------------------------------------
 fig = Figure(size = (1600, 900), fontsize = 14, backgroundcolor = PAGE_BG)
 
 ax = Axis(
@@ -97,7 +86,6 @@ ax = Axis(
 )
 
 for i in 1:size(curves, 1)
-    i == outlier_idx && continue
     lines!(
         ax, t, curves[i, :];
         color = IMPRINT_PALETTE[group_idx[i]],
@@ -106,34 +94,9 @@ for i in 1:size(curves, 1)
     )
 end
 
-# Draw the outlier last with a soft ink halo underneath so it reads as a
-# distinct focal curve against the dense overlapping cluster.
-lines!(ax, t, curves[outlier_idx, :]; color = (INK, 0.5), linewidth = 6.0)
-lines!(
-    ax, t, curves[outlier_idx, :];
-    color = IMPRINT_PALETTE[group_idx[outlier_idx]],
-    linewidth = 3.0,
-    alpha = 1.0,
-)
-scatter!(
-    ax, [outlier_t], [outlier_y];
-    color = IMPRINT_PALETTE[group_idx[outlier_idx]],
-    strokecolor = INK,
-    strokewidth = 1.5,
-    markersize = 14,
-)
-text!(
-    ax, outlier_t, outlier_y;
-    text = "Outlier: $(outlier_model)",
-    color = INK,
-    fontsize = 13,
-    align = (:left, :bottom),
-    offset = (8, 8),
-)
-
-# Legend proxies — one representative line per cylinder class
-for (idx, label) in enumerate(group_labels)
-    lines!(ax, [NaN], [NaN]; color = IMPRINT_PALETTE[idx], linewidth = 4, label = label)
+# Legend proxies — one representative line per group
+for (idx, g) in enumerate(groups)
+    lines!(ax, [NaN], [NaN]; color = IMPRINT_PALETTE[idx], linewidth = 4, label = "$(g)-cylinder")
 end
 axislegend(
     ax, "Cylinders";
@@ -144,5 +107,5 @@ axislegend(
     titlecolor = INK_SOFT,
 )
 
-# --- Save -------------------------------------------------------------------
+# Save
 save("plot-$(THEME).png", fig; px_per_unit = 2)

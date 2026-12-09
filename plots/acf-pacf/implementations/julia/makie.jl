@@ -1,10 +1,11 @@
 # anyplot.ai
 # acf-pacf: Autocorrelation and Partial Autocorrelation (ACF/PACF) Plot
-# Library: makie 0.22.10 | Julia 1.11.9
-# Quality: 81/100 | Created: 2026-06-10
+# Library: makie 0.24.16 | Julia 1.13.4
+# Quality: 83/100 | Updated: 2026-12-09
 
 using CairoMakie
 using Colors
+using DataFrames
 using Random
 using Statistics
 
@@ -20,9 +21,14 @@ const IMPRINT_PALETTE = [
     colorant"#AE3030", colorant"#2ABCCD", colorant"#954477", colorant"#99B314",
 ]
 
-# Data: AR(2) time series — monthly economic indicator
+# Columns: set these to your table's column names
+const MONTH = "Month"                                       # role: timestamp
+const UNEMPLOYMENT = "Unemployment-rate deviation (pp)"     # role: value
+
+# Data: replace this block with your own table, for example df = CSV.read("series.csv", DataFrame)
+# Monthly deviation of the unemployment rate from its trend, simulated as AR(2):
 # x[t] = 0.7*x[t-1] + 0.2*x[t-2] + noise  (φ₁=0.7, φ₂=0.2)
-# PACF cuts off at lag 2; ACF decays as a mixture of exponentials
+Random.seed!(42)
 n_obs = 300
 series = zeros(n_obs)
 series[1] = randn()
@@ -30,12 +36,17 @@ series[2] = 0.7 * series[1] + randn()
 for t in 3:n_obs
     series[t] = 0.7 * series[t-1] + 0.2 * series[t-2] + randn()
 end
+df = DataFrame(MONTH => 1:n_obs, UNEMPLOYMENT => series)
+
+# Plot: reads only df and the constants above
+values = Float64.(collect(skipmissing(df[!, UNEMPLOYMENT])))
+n = length(values)
 
 # ACF (lags 0 through max_lag)
-max_lag = 35
-s_mean = mean(series)
-s_var  = sum((v - s_mean)^2 for v in series) / n_obs
-acf_vals = [sum((series[i] - s_mean) * (series[i-k] - s_mean) for i in (k+1):n_obs) / (n_obs * s_var)
+max_lag = min(35, n - 1)
+s_mean = mean(values)
+s_var  = sum((v - s_mean)^2 for v in values) / n
+acf_vals = [sum((values[i] - s_mean) * (values[i-k] - s_mean) for i in (k+1):n) / (n * s_var)
             for k in 0:max_lag]
 
 # PACF via Levinson-Durbin recursion
@@ -57,24 +68,15 @@ for k in 2:max_lag
     pacf_vals[k] = phi[k, k]
 end
 
-conf_bound = 1.96 / sqrt(n_obs)
+conf_bound = 1.96 / sqrt(n)
 acf_lags   = Float64.(0:max_lag)
+pacf_lags  = Float64.(1:max_lag)
+GREEN      = IMPRINT_PALETTE[1]
 
-# Build linesegments! data for ACF: interleaved [x_base, x_tip, ...] pairs per segment
-acf_seg_x = vcat([[lag, lag] for lag in acf_lags]...)
-acf_seg_y = vcat([[0.0, v]   for v   in acf_vals]...)
-
-# PACF: split lags into significant (|r| > conf_bound) vs. within-bound for visual hierarchy
-pacf_sig_idx = findall(v -> abs(v) > conf_bound, pacf_vals)
-pacf_ns_idx  = findall(v -> abs(v) <= conf_bound, pacf_vals)
-
-# Muted variant for non-significant PACF lags (same hue, lower opacity)
-GREEN_FULL  = IMPRINT_PALETTE[1]
-GREEN_MUTED = RGBAf(GREEN_FULL.r, GREEN_FULL.g, GREEN_FULL.b, 0.38f0)
-
-function make_segs(idx, vals)
-    xs = vcat([[Float64(i), Float64(i)] for i in idx]...)
-    ys = vcat([[0.0, vals[i]] for i in idx]...)
+# Stems as interleaved base/tip points, one segment per lag
+function stem_segments(lags, vals)
+    xs = vcat([[l, l] for l in lags]...)
+    ys = vcat([[0.0, v] for v in vals]...)
     xs, ys
 end
 
@@ -88,7 +90,7 @@ fig = Figure(
 # ACF axis (top)
 ax_acf = Axis(
     fig[1, 1];
-    title             = "AR(2) Process · acf-pacf · julia · makie · anyplot.ai",
+    title             = "Monthly Unemployment Deviation · acf-pacf · julia · makie · anyplot.ai",
     titlesize         = 20,
     titlecolor        = INK,
     ylabel            = "ACF",
@@ -140,30 +142,24 @@ ax_acf.xticklabelsvisible = false
 ax_acf.xlabelvisible      = false
 
 # ACF stems, tips, and reference lines
-linesegments!(ax_acf, acf_seg_x, acf_seg_y;
-    color = GREEN_FULL, linewidth = 2.0)
-scatter!(ax_acf, acf_lags, acf_vals;
-    color = GREEN_FULL, markersize = 8, strokewidth = 0)
+acf_sx, acf_sy = stem_segments(acf_lags, acf_vals)
+linesegments!(ax_acf, acf_sx, acf_sy; color = GREEN, linewidth = 2.0)
+scatter!(ax_acf, acf_lags, acf_vals; color = GREEN, markersize = 8, strokewidth = 0)
 hlines!(ax_acf, [0.0]; color = INK_SOFT, linewidth = 1.0)
 hlines!(ax_acf, [conf_bound, -conf_bound];
-    color = INK_SOFT, linestyle = :dash, linewidth = 1.5)
+    color = INK_SOFT, linestyle = :dash, linewidth = 1.5, label = "95% confidence bounds (±1.96/√n)")
 
-# PACF: within-bound lags (muted) drawn first, then significant lags on top
-if !isempty(pacf_ns_idx)
-    ns_sx, ns_sy = make_segs(pacf_ns_idx, pacf_vals)
-    linesegments!(ax_pacf, ns_sx, ns_sy; color = GREEN_MUTED, linewidth = 1.5)
-    scatter!(ax_pacf, Float64.(pacf_ns_idx), pacf_vals[pacf_ns_idx];
-        color = GREEN_MUTED, markersize = 7, strokewidth = 0)
-end
-if !isempty(pacf_sig_idx)
-    sig_sx, sig_sy = make_segs(pacf_sig_idx, pacf_vals)
-    linesegments!(ax_pacf, sig_sx, sig_sy; color = GREEN_FULL, linewidth = 2.5)
-    scatter!(ax_pacf, Float64.(pacf_sig_idx), pacf_vals[pacf_sig_idx];
-        color = GREEN_FULL, markersize = 9, strokewidth = 0)
-end
+# PACF stems, tips, and reference lines (every stem in full green)
+pacf_sx, pacf_sy = stem_segments(pacf_lags, pacf_vals)
+linesegments!(ax_pacf, pacf_sx, pacf_sy; color = GREEN, linewidth = 2.0)
+scatter!(ax_pacf, pacf_lags, pacf_vals; color = GREEN, markersize = 8, strokewidth = 0)
 hlines!(ax_pacf, [0.0]; color = INK_SOFT, linewidth = 1.0)
 hlines!(ax_pacf, [conf_bound, -conf_bound];
-    color = INK_SOFT, linestyle = :dash, linewidth = 1.5)
+    color = INK_SOFT, linestyle = :dash, linewidth = 1.5, label = "95% confidence bounds (±1.96/√n)")
+
+for ax in (ax_acf, ax_pacf)
+    axislegend(ax; position = :rt, framevisible = false, labelcolor = INK, labelsize = 13)
+end
 
 rowgap!(fig.layout, 1, 20)
 
