@@ -173,10 +173,11 @@ ax = Axis(
 limits!(ax, 0, 1, 0, 1)
 
 # Draw edges
+edge_pts = Point2f[]
 for (u, v) in edges
-    lines!(ax, [pos_x[u], pos_x[v]], [pos_y[u], pos_y[v]];
-           color = (INK_SOFT, 0.25), linewidth = 1.0)
+    push!(edge_pts, Point2f(pos_x[u], pos_y[u]), Point2f(pos_x[v], pos_y[v]))
 end
+linesegments!(ax, edge_pts; color = (INK_SOFT, 0.25), linewidth = 1.0)
 
 # Draw nodes (size scales with degree)
 scatter!(ax, pos_x, pos_y;
@@ -184,6 +185,15 @@ scatter!(ax, pos_x, pos_y;
          markersize  = node_sizes,
          strokewidth = 2.0,
          strokecolor = PAGE_BG)
+
+# Label the highest-degree node of each department
+hubs = [argmax(ifelse.(node_dept .== g, degree, -1)) for g in eachindex(groups)]
+text!(ax, pos_x[hubs], pos_y[hubs];
+      text     = nodes[hubs],
+      fontsize = 14,
+      color    = INK,
+      align    = (:center, :bottom),
+      offset   = [(0.0f0, node_sizes[h] / 2 + 4) for h in hubs])
 
 # Legend
 legend_elems = [
