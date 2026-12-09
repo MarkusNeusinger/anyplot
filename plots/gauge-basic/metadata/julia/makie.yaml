@@ -2,117 +2,103 @@ library: makie
 language: julia
 specification_id: gauge-basic
 created: '2026-06-30T21:56:55Z'
-updated: '2026-06-30T22:03:10Z'
+updated: '2026-12-09T00:08:26Z'
 generated_by: claude-sonnet
-workflow_run: 28477424225
+workflow_run: 48191556681
 issue: 857
-language_version: 1.11.9
-library_version: 0.21.9
+language_version: 1.13.4
+library_version: 0.24.16
 preview_url_light: https://storage.googleapis.com/anyplot-images/plots/gauge-basic/julia/makie/plot-light.png
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/gauge-basic/julia/makie/plot-dark.png
 preview_html_light: null
 preview_html_dark: null
-quality_score: 90
+quality_score: 86
 review:
   strengths:
-  - 'Correct Imprint palette semantic mapping: ZONE_RED=#AE3030, ZONE_AMBER=#DDCC77,
-    ZONE_GREEN=#009E73 — all from Imprint anchors, not custom hexes'
-  - 'Full theme-adaptive chrome: PAGE_BG, INK, INK_SOFT, INK_MUTED all flip correctly;
-    needle uses INK so it reads black on light and white on dark'
-  - Proper 2400×2400 square canvas (size=(1200,1200) × px_per_unit=2) — correct for
-    symmetric gauge geometry
-  - All spines and grid hidden — minimal-chrome style perfectly suited to a gauge
-    chart
-  - 'Strong value display hierarchy: fontsize=100 for ''78%'' creates an unmissable
-    focal point'
-  - 'Idiomatic CairoMakie: poly! for arc sectors, native Legend with PolyElement,
-    DataAspect() for circle geometry, rowsize! for layout control'
-  - 'Correct SC-04 title format: ''gauge-basic · julia · makie · anyplot.ai'''
-  - Clean flat-script code with no functions/classes — KISS structure throughout
+  - Zones drawn with poly! ring sectors in a loop over the threshold bounds, so they
+    change exactly at 40 and 70 in Imprint red/amber/green, identical in both themes
+  - Needle and pivot in the INK token flip from near-black to near-white and stay
+    visible against the dial in both themes
+  - Native Makie Legend with PolyElement swatches whose labels carry each zone's range,
+    placed in its own fixed-height layout row
+  - 'Clear type hierarchy: 100 px value centered below the pivot, metric name in secondary
+    ink, frameless legend'
+  - Title in the primary-text token, scale ticks and labels in the secondary token,
+    as the style guide assigns
   weaknesses:
-  - 'Title uses INK_SOFT (#4A4A44 light / #B8B7B0 dark) rather than the primary INK
-    token — style guide assigns primary text role to titles; consider changing titlecolor
-    = INK_SOFT to titlecolor = INK'
-  - Noticeable dead space in the lower ~20% of the square canvas between 'Customer
-    Satisfaction Score' label (y=-0.52) and the legend row — could tighten limits!(ax,
-    -1.52, 1.52, -0.78, 1.38) by raising the lower y-bound to around -0.70, or shift
-    the rowsize allocation to reduce the gap
-  - Scale tick labels at 0 and 100 (extreme left and right ends of the arc) are positioned
-    very close to the horizontal midline; visually they appear slightly crowded against
-    the axis boundary — minor VQ-02 concern
+  - 'Suggestion: the empty band between the metric name and the legend could be tightened
+    so the dial grows a little on the square canvas.'
+  - 'Suggestion: minor ticks between the 20-step labels would give the dial a finer
+    scale.'
   image_description: |-
     Light render (plot-light.png):
-      Background: Warm off-white #FAF8F1 — correctly not pure white, consistent with Imprint surface token.
-      Chrome: Title "gauge-basic · julia · makie · anyplot.ai" is visible in medium gray (INK_SOFT). Scale labels (0, 20, 40, 60, 80, 100) appear in INK_SOFT gray with short radial tick marks outside the arc. "Customer Satisfaction Score" label in INK_SOFT below the value. Legend at bottom with INK_SOFT text, no frame.
-      Data: Semi-circular gauge arc divided into three zones: matte red (#AE3030) for 0-40, amber (#DDCC77) for 40-70, brand green (#009E73) for 70-100. Needle in near-black INK pointing to ~78 (in the green zone). Large "78%" value text in INK at fontsize=100, very prominent. Center pivot dot in INK.
-      Legibility verdict: PASS — all text is clearly readable against the warm off-white background.
+      Background: warm off-white #FAF8F1, not pure white.
+      Chrome: bold title 'gauge-basic · julia · makie · anyplot.ai' in near-black INK; scale labels 0-100 in steps of 20 with short radial ticks outside the arc in INK_SOFT; 'Customer Satisfaction Score' in INK_SOFT; frameless legend 'Poor (0–40)', 'Acceptable (40–70)', 'Good (70–100)' at the bottom. All readable.
+      Data: semi-circular ring with red #AE3030 (0-40), amber #DDCC77 (40-70) and green #009E73 (70-100) sectors; black needle from a pivot dot to 78 in the green zone; large '78%' centered below the pivot.
+      Legibility verdict: PASS
 
     Dark render (plot-dark.png):
-      Background: Warm near-black #1A1A17 — correctly not pure black, consistent with Imprint dark surface token.
-      Chrome: Title in light gray (INK_SOFT = #B8B7B0). Scale labels in light gray. "Customer Satisfaction Score" label in INK_SOFT. Legend text in light gray. All chrome elements correctly adapt to dark theme.
-      Data: Zone colors are IDENTICAL to light render — red, amber, green arcs unchanged. Needle is now white/light (INK = #F0EFE8 in dark theme), clearly visible against the dark interior of the gauge. "78%" value text in light #F0EFE8, large and clearly readable. Center pivot dot also in INK (white).
-      Legibility verdict: PASS — no dark-on-dark failures. All text is legible. Brand green #009E73 remains visible in the green zone against the dark arc background.
+      Background: warm near-black #1A1A17, not pure black.
+      Chrome: title in light #F0EFE8; scale labels, ticks, metric name and legend text in light gray #B8B7B0. No dark-on-dark text.
+      Data: zone colors identical to the light render; needle, pivot and '78%' flip to near-white and read clearly; brand green visible.
+      Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
-      score: 28
+      score: 30
       max: 30
       items:
       - id: VQ-01
         name: Text Legibility
-        score: 7
+        score: 8
         max: 8
         passed: true
-        comment: 'All text readable at full size in both themes. Slight deduction:
-          titlecolor uses INK_SOFT instead of primary INK token, making title slightly
-          less assertive than style guide recommends.'
+        comment: Explicit sizes (title 22, ticks 18, legend 20, value 100); every
+          text readable in both themes
       - id: VQ-02
         name: No Overlap
         score: 6
         max: 6
         passed: true
-        comment: No overlapping elements. Scale labels, value text, metric name, and
-          legend are all well-separated.
+        comment: No text collides with text or marks; scale labels sit clear outside
+          the arc
       - id: VQ-03
         name: Element Visibility
         score: 6
         max: 6
         passed: true
-        comment: All three color zones clearly visible and distinct. Needle adapts
-          between black (light) and white (dark). Large value text is highly prominent.
+        comment: Zones, needle (INK, flips with theme) and pivot clearly visible;
+          legend swatches match the zones
       - id: VQ-04
         name: Color Accessibility
         score: 2
         max: 2
         passed: true
-        comment: Red/amber/green zones use semantic Imprint anchors. Legend text labels
-          ('Poor', 'Acceptable', 'Good') provide CVD-safe redundant encoding beyond
-          color alone.
+        comment: Red/green zones are backed by position, the amber middle zone and
+          the named legend entries
       - id: VQ-05
         name: Layout & Canvas
-        score: 3
+        score: 4
         max: 4
         passed: true
-        comment: 'Correct 2400×2400 square canvas. Layout works well overall. Minor
-          deduction: notable dead space (~20% of canvas height) between ''Customer
-          Satisfaction Score'' label and the legend row.'
+        comment: Square 2400x2400 canvas; the dial with its scale labels spans about
+          80% of the width; nothing cut off
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
         max: 2
         passed: true
-        comment: Correct title format. No traditional axis labels needed for gauge.
-          Scale ticks (0–100) provide range context. 'Customer Satisfaction Score'
-          serves as descriptive metric name.
+        comment: N/A for axes; scale labels and the metric name 'Customer Satisfaction
+          Score' give the context
       - id: VQ-07
         name: Palette Compliance
         score: 2
         max: 2
         passed: true
-        comment: 'PAGE_BG correctly set to #FAF8F1 (light) / #1A1A17 (dark). Zone
-          colors use Imprint semantic anchors: #AE3030 (matte red), #DDCC77 (amber),
-          #009E73 (brand green). Data colors identical across both themes.'
+        comment: 'Backgrounds #FAF8F1 / #1A1A17; zones use Imprint anchors #AE3030
+          / #DDCC77 / #009E73, identical in both themes; title INK, ticks/legend INK_SOFT
+          as the style guide assigns'
     design_excellence:
-      score: 13
+      score: 10
       max: 20
       items:
       - id: DE-01
@@ -120,27 +106,22 @@ review:
         score: 5
         max: 8
         passed: true
-        comment: Above default (4). Semantic color zone mapping, clear typography
-          hierarchy (large value → smaller label → legend), and correct Imprint usage
-          show intentional design thought. Not exceptional — gauge chart is inherently
-          simple — but well-executed.
+        comment: 'Raised one: a deliberate three-level type hierarchy (100 px value
+          in INK, metric name in INK_SOFT, ranged zone legend) beyond the baseline'
       - id: DE-02
         name: Visual Refinement
-        score: 4
+        score: 3
         max: 6
         passed: true
-        comment: Above default (2). All four spines hidden, no grid (correct for gauge),
-          legend has no frame, whitespace is generous. Minimal-chrome approach well
-          applied.
+        comment: 'Raised one: tick marks set outside the ring with a gap and the needle
+          stopping inside the ring keep the dial uncluttered'
       - id: DE-03
         name: Data Storytelling
-        score: 4
+        score: 2
         max: 6
-        passed: true
-        comment: 'Above default (2). Clear visual hierarchy: gauge arc → needle position
-          → large ''78%'' value → metric name → legend. Color zones immediately communicate
-          performance quality. The needle pointing into the green zone with ''78%''
-          below tells a complete story.'
+        passed: false
+        comment: 'Default: the focal value is what the Notes prescribe; no further
+          hierarchy chosen'
     spec_compliance:
       score: 15
       max: 15
@@ -150,29 +131,28 @@ review:
         score: 5
         max: 5
         passed: true
-        comment: Correct semi-circular gauge/speedometer chart as specified.
+        comment: Semi-circular gauge with needle, no unasked layers
       - id: SC-02
         name: Required Features
         score: 4
         max: 4
         passed: true
-        comment: 'All required features present: value display, min/max range (0-100),
-          color zones with thresholds, needle indicator, prominent value label.'
+        comment: Semi-circle (C1), needle at the value (C2), red/amber/green zones
+          at 40/70 (C3), prominent centered value below (C4), single value (C5)
       - id: SC-03
         name: Data Mapping
         score: 3
         max: 3
         passed: true
-        comment: Current value 78 correctly positioned in the green zone. Thresholds
-          at 40/70 (spec gives 30/70 as an example — 40/70 is a valid choice for CSAT
-          context).
+        comment: Needle at 78 lies between the 70 boundary and the 80 tick; zone boundaries
+          at 40 and 70 match the scale
       - id: SC-04
         name: Title & Legend
         score: 3
         max: 3
         passed: true
-        comment: Title is 'gauge-basic · julia · makie · anyplot.ai' exactly as required.
-          Legend labels clearly describe zone ranges.
+        comment: Title 'gauge-basic · julia · makie · anyplot.ai'; legend entries
+          name each zone with its range
     data_quality:
       score: 15
       max: 15
@@ -182,24 +162,20 @@ review:
         score: 6
         max: 6
         passed: true
-        comment: 'Shows all core gauge features: semi-circular arc, three color zones,
-          scale ticks with labels, needle indicator, center pivot, prominent value
-          display, metric name, and zone legend.'
+        comment: Min/max, two thresholds, three zones, value in the top zone
       - id: DQ-02
         name: Realistic Context
         score: 5
         max: 5
         passed: true
-        comment: Customer Satisfaction Score (CSAT) at 78% is a realistic, neutral,
-          real-world business metric. Good/Acceptable/Poor zone boundaries are industry-standard.
+        comment: Customer satisfaction score of 78 on 0-100, neutral business KPI
       - id: DQ-03
         name: Appropriate Scale
         score: 4
         max: 4
         passed: true
-        comment: 0-100% range is appropriate for a CSAT score. Threshold boundaries
-          at 40 and 70 are sensible. Value of 78 falls meaningfully in the 'Good'
-          zone.
+        comment: 0-100 scale with thresholds 40/70 plausible for CSAT; no Check values
+          in the spec
     code_quality:
       score: 10
       max: 10
@@ -209,68 +185,62 @@ review:
         score: 3
         max: 3
         passed: true
-        comment: Flat script with no functions or classes. Clean linear flow with
-          clear comment sections.
+        comment: Top to bottom; short helpers cell, to_angle and fmt above their first
+          use
       - id: CQ-02
         name: Reproducibility
         score: 2
         max: 2
         passed: true
-        comment: Data is fully deterministic (hardcoded single value). No random elements,
-          so no seed needed.
+        comment: Deterministic values
       - id: CQ-03
         name: Clean Imports
         score: 2
         max: 2
         passed: true
-        comment: Only CairoMakie and Colors are imported; both are actively used (CairoMakie
-          for plotting, Colors for colorant"..." literals).
+        comment: All imports used
       - id: CQ-04
         name: Code Elegance
         score: 2
         max: 2
         passed: true
-        comment: Well-named constants (ZONE_RED, ZONE_AMBER, ZONE_GREEN). Clean arc
-          geometry computation. No fake UI elements.
+        comment: Appropriate complexity; no fake UI
       - id: CQ-05
         name: Output & API
         score: 1
         max: 1
         passed: true
-        comment: Saves as plot-$(THEME).png with px_per_unit=2. Current CairoMakie
-          0.22 API used correctly.
+        comment: save("plot-$(THEME).png", fig; px_per_unit = 2), current API
     library_mastery:
-      score: 9
+      score: 6
       max: 10
       items:
       - id: LM-01
         name: Idiomatic Usage
-        score: 5
-        max: 5
-        passed: true
-        comment: 'Very idiomatic CairoMakie: poly! for arc sectors, lines! for needle
-          and ticks, scatter! for pivot dot, text! for labels, native Legend with
-          PolyElement for swatches, DataAspect() for circle preservation, rowsize!
-          with Fixed() for layout control, limits! for bounds.'
-      - id: LM-02
-        name: Distinctive Features
         score: 4
         max: 5
         passed: true
-        comment: 'Demonstrates Makie''s low-level drawing primitives (poly! with Point2f
-          vertices), native layout system (rowsize!, fig.layout), and PolyElement
-          in Legend — features unique to Makie''s grammar. Minor deduction: no use
-          of Makie''s Observable/reactive system (not required for static, but LM-02
-          rewards distinctiveness).'
+        comment: 'Raised one: native Legend fed with PolyElement entries, rowsize!(…,
+          Fixed(60)) in the figure layout, DataAspect() for the circle'
+      - id: LM-02
+        name: Distinctive Features
+        score: 2
+        max: 5
+        passed: false
+        comment: 'Raised one: Makie''s GridLayout row sizing with a separate Legend
+          block in fig[2, 1]'
   verdict: APPROVED
+  model: claude-opus-5-5
+  criteria_version: qc-933b623afc.aqr-60cf7fd770.sg-461c4c05fa.lib-f40e3d5f80
+  rendered_at: '2026-12-09T00:05:22Z'
 impl_tags:
   dependencies: []
   techniques:
-  - annotations
   - patches
-  - manual-ticks
+  - annotations
   - custom-legend
   patterns:
+  - explicit-figure
   - iteration-over-groups
   dataprep: []
   styling:
