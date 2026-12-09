@@ -2,138 +2,129 @@ library: makie
 language: julia
 specification_id: smith-chart-basic
 created: '2026-09-02T06:10:13Z'
-updated: '2026-09-02T06:14:38Z'
+updated: '2026-12-09T04:58:38Z'
 generated_by: claude-sonnet
-workflow_run: 33596588397
+workflow_run: 48231527827
 issue: 3792
-language_version: 1.11.9
-library_version: 0.21.9
+language_version: 1.13.4
+library_version: 0.24.16
 preview_url_light: https://storage.googleapis.com/anyplot-images/plots/smith-chart-basic/julia/makie/plot-light.png
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/smith-chart-basic/julia/makie/plot-dark.png
 preview_html_light: null
 preview_html_dark: null
-quality_score: 90
+quality_score: 84
 review:
   strengths:
-  - Correct, complete Smith chart construction from first principles — constant-resistance
-    circles, constant-reactance arcs trimmed to the unit disk, chart boundary, and
-    matched-condition point — mathematically accurate impedance-to-reflection-coefficient
-    mapping
-  - 'Full theme-adaptive chrome: identical brand-green (#009E73) locus in both renders,
-    correct #FAF8F1/#1A1A17 backgrounds, all chrome text legible in both themes'
-  - Correct 2400x2400 square canvas — the right orientation choice for a circular
-    diagram with no preferred horizontal axis
-  - Realistic RF engineering scenario (parallel-RLC antenna feed impedance across
-    a 1-6 GHz sweep) with plausible resistance/reactance values and a sensible 50
-    ohm reference impedance
-  - 'Clean, idiomatic Makie code: DataAspect() for true circular geometry, fully deterministic
-    data (no RNG needed), minimal-chrome Axis (no ticks/spines/gridlines from Axis
-    itself), single-file dual-theme pattern'
-  - Visual hierarchy via marker size — larger, outlined markers at the three labeled
-    frequency points vs. small trajectory dots along the rest of the curve
+  - 'Smith grid built correctly: constant-resistance circles all touching Γ=1 and
+    reactance arcs trimmed to the unit disc inside a true circle (DataAspect)'
+  - 'Correct impedance mapping: Z/Z0 normalization then Γ=(z-1)/(z+1); the resonance
+    point sits on the real axis and the matched center is marked'
+  - 'Theme-adaptive chrome: identical #009E73 locus, correct #FAF8F1 / #1A1A17 surfaces,
+    grid derived from INK so it stays traceable but behind the locus in both renders'
+  - Line-weight hierarchy (boundary > grid < locus) and page-colored marker outlines
+    keep the locus readable where it crosses grid lines
   weaknesses:
-  - Grid circles/arcs carry no printed r/x values (0.2, 0.5, 1, 2, 5) as conventional
-    Smith charts do — a viewer without an external reference cannot read quantitative
-    resistance/reactance directly off the grid; small numeric labels where each circle/arc
-    crosses the horizontal axis would fix this
-  - Only 3 of 40 frequency points are labeled (start, mid, end) — acceptable under
-    the spec's 'key points' wording, but an additional label near the curve's steepest
-    bend (~2.5 GHz) would better convey the sweep trajectory
-  - Reactance arcs converge into a visually dense cluster near |Gamma| approx 1 (right
-    edge) — inherent to Smith-chart geometry and not a bug, but a slightly thinner
-    linewidth for the higher-|x| arcs there would reduce visual noise
-  - No VSWR (constant reflection-coefficient magnitude) circle included — listed as
-    optional in the spec, but would have added a useful extra layer of RF context
+  - 'VQ-02 (both): the x=+0.2 reactance arc runs through the lower half of the ''3.4
+    GHz'' label, crossing ''GHz'' → the label clear of every grid line by a few px.
+    Likely cause: the fixed 0.10 radial offset from the resonance point puts the label
+    centre on the arc; offset it perpendicular to the arc or anchor it below the real
+    axis.'
+  - 'Suggestion: print the normalized r and x values (0.2, 0.5, 1, 2, 5) on their
+    circles and arcs, as conventional Smith charts do.'
+  - 'Suggestion: an optional VSWR circle, which the Notes allow, would add matching
+    context.'
   image_description: |-
     Light render (plot-light.png):
-      Background: Warm off-white, consistent with #FAF8F1 — not pure white, not dark.
-      Chrome: Title "Antenna S11 Sweep · smith-chart-basic · julia · makie · anyplot.ai" in dark ink, clearly legible, ~60% of plot width. No axis ticks/labels (intentionally omitted — standard for Smith charts, whose grid itself is the coordinate system). Constant-resistance circles and constant-reactance arcs rendered in a subtle mid-gray, visible but not dominant. Frequency labels "1.0 GHz", "3.4 GHz", "6.0 GHz" in dark ink, all readable against the light background.
-      Data: Single brand-green (#009E73) impedance locus with small trajectory dots and three larger labeled markers with light-background strokes. Matched-condition point (Z=Z0) marked with a small gray dot at chart center.
-      Legibility verdict: PASS — all text and grid elements clearly readable, no light-on-light issues.
+      Background: warm off-white #FAF8F1, not pure white.
+      Chrome: bold title 'Antenna S11 Sweep · smith-chart-basic · julia · makie · anyplot.ai' in dark ink, about half the width; no Cartesian axes. Unit-circle boundary in dark grey; resistance circles and reactance arcs in translucent grey converging at the right end of the real axis. Labels '1.0 GHz' (outside the boundary, upper left), '3.4 GHz' (right of the resonance point, the x=+0.2 arc crossing its lower half) and '6.0 GHz' (below-left of the end point) in dark ink.
+      Data: one #009E73 locus of 40 dotted points from upper left (1 GHz) through the real axis right of center (3.4 GHz) to lower left (6 GHz); larger outlined markers at the three labelled points; small grey dot at the matched center.
+      Legibility verdict: PASS
 
     Dark render (plot-dark.png):
-      Background: Warm near-black, consistent with #1A1A17 — not pure black, not light.
-      Chrome: Title rendered in light/off-white ink, clearly legible against the dark background. Grid circles/arcs in a lighter gray tone that remains visible without overpowering the data curve. Frequency labels "1.0 GHz", "3.4 GHz", "6.0 GHz" in light ink, all clearly readable — no dark-on-dark failures observed.
-      Data: Impedance locus is the identical brand-green (#009E73) as the light render — confirmed unchanged between themes, only chrome (background, grid gray value, text ink, marker stroke color) flipped.
-      Legibility verdict: PASS — all text and grid elements clearly readable, no dark-on-dark issues.
+      Background: warm near-black #1A1A17, not pure black.
+      Chrome: title and frequency labels in light ink, clearly readable; boundary in light grey, grid in translucent light grey, visible but behind the locus. No dark-on-dark text.
+      Data: locus and markers in the same #009E73 as the light render; marker outlines flip to the page color; center dot light grey.
+      Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
-      score: 28
+      score: 29
       max: 30
       items:
       - id: VQ-01
         name: Text Legibility
-        score: 7
+        score: 8
         max: 8
         passed: true
-        comment: Title and frequency labels clearly readable in both themes at full
-          and reduced scale
+        comment: 'Title 20 pt and frequency labels 15 pt set explicitly; dark ink
+          on #FAF8F1, light ink on #1A1A17, all text readable in both renders'
       - id: VQ-02
         name: No Overlap
         score: 5
         max: 6
-        passed: true
-        comment: No text/data collisions; '3.4 GHz' label sits close to the center-axis
-          grid intersection but does not overlap it
+        passed: false
+        comment: The x=+0.2 reactance arc runs through the bottom of '3.4 GHz' (defect
+          line); the 1.0 GHz label now sits clear outside the boundary
       - id: VQ-03
         name: Element Visibility
         score: 6
         max: 6
         passed: true
-        comment: Marker sizing well-chosen for 40-point sweep; larger markers highlight
-          the three labeled key points
+        comment: 40-point locus with 9 px dots and 16 px key markers; page-colored
+          outlines separate them from the grid in both themes
       - id: VQ-04
         name: Color Accessibility
         score: 2
         max: 2
         passed: true
-        comment: Single brand-green data color reads well on both light and dark chrome,
-          no red-green reliance
+        comment: Single green series on a neutral grid; no red-green signal
       - id: VQ-05
         name: Layout & Canvas
         score: 4
         max: 4
         passed: true
-        comment: Square 2400x2400 canvas is the correct choice; nothing clipped or
-          overflowing
+        comment: Square 2400x2400 canvas for a circular chart; disc centred with even
+          margins, nothing cut off
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
         max: 2
         passed: true
-        comment: Title format matches spec exactly; traditional x/y axis labels correctly
-          omitted for this chart type
+        comment: No Cartesian axes (permitted by the spec); descriptive title, labels
+          carry GHz units
       - id: VQ-07
         name: Palette Compliance
         score: 2
         max: 2
         passed: true
-        comment: 'Backgrounds #FAF8F1/#1A1A17 correct, data color is Imprint position
-          1 (#009E73), identical across themes'
+        comment: 'Locus #009E73 identical in both themes; backgrounds #FAF8F1 / #1A1A17;
+          grid derived from INK at alpha 0.35'
     design_excellence:
-      score: 15
+      score: 11
       max: 20
       items:
       - id: DE-01
         name: Aesthetic Sophistication
         score: 5
         max: 8
-        comment: Real design effort in the custom-built grid geometry, but missing
-          conventional numeric r/x labels keeps it short of reference-quality polish
+        passed: false
+        comment: 'A deliberate line-weight hierarchy: boundary in INK_SOFT at 2.2
+          px above a translucent 1.4 px grid, locus heaviest at 2.75 px'
       - id: DE-02
         name: Visual Refinement
-        score: 5
+        score: 3
         max: 6
-        comment: Spines and ticks fully hidden, grid subtle, generous whitespace inside
-          the unit disk
+        passed: false
+        comment: Page-colored outlines lift markers off grid crossings; edge-aware
+          label anchoring places the near-boundary label outside the disc
       - id: DE-03
         name: Data Storytelling
-        score: 5
+        score: 3
         max: 6
-        comment: Marker-size hierarchy and frequency labels clearly narrate the sweep
-          trajectory across the resonance
+        passed: false
+        comment: Larger outlined markers at the three labelled frequencies give the
+          sweep a start-resonance-end reading
     spec_compliance:
-      score: 14
+      score: 15
       max: 15
       items:
       - id: SC-01
@@ -141,50 +132,53 @@ review:
         score: 5
         max: 5
         passed: true
-        comment: Unmistakably a Smith chart
+        comment: Standard Smith impedance chart with one locus and a matched-center
+          mark; no admittance grid, no extra layers
       - id: SC-02
         name: Required Features
-        score: 3
+        score: 4
         max: 4
         passed: true
-        comment: Grid, locus, and frequency labels all present; missing standard numeric
-          r/x grid labels
+        comment: 'Grid of r and x circles converging at Γ=1, normalized locus, frequency
+          labels, matched-center mark: every Notes bullet and C1-C5 met'
       - id: SC-03
         name: Data Mapping
         score: 3
         max: 3
         passed: true
-        comment: Correct Z/Z0 normalization and Gamma=(z-1)/(z+1) mapping
+        comment: Z/Z0 then Γ=(z-1)/(z+1); marks at their values, the 3.4 GHz point
+          near Γ=0.2 on the real axis (z≈1.5 at resonance)
       - id: SC-04
         name: Title & Legend
         score: 3
         max: 3
         passed: true
-        comment: Title matches required format; no legend needed for single series
+        comment: Title 'Antenna S11 Sweep · smith-chart-basic · julia · makie · anyplot.ai';
+          single series, legend N/A
     data_quality:
-      score: 14
+      score: 15
       max: 15
       items:
       - id: DQ-01
         name: Feature Coverage
-        score: 5
+        score: 6
         max: 6
-        comment: Covers boundary, R-circles, X-arcs, matched point, locus; lacks numeric
-          grid labels and optional VSWR circle
+        passed: true
+        comment: Locus sweeps from the inductive upper half through resonance to the
+          capacitive lower half
       - id: DQ-02
         name: Realistic Context
         score: 5
         max: 5
         passed: true
-        comment: Plausible antenna feed impedance sweep across a parallel-RLC resonance,
-          neutral subject matter
+        comment: Antenna feed parallel-RLC across 1-6 GHz against a 50 ohm reference
       - id: DQ-03
         name: Appropriate Scale
         score: 4
         max: 4
         passed: true
-        comment: Standard 50 ohm reference, resistance/reactance values in a realistic
-          RF range
+        comment: 75 ohm, 2 nH, 1.034 pF give resonance at 1/(2π√LC)≈3.5 GHz and z=1.5
+          there, matching the render; no Check values in the spec
     code_quality:
       score: 10
       max: 10
@@ -194,59 +188,64 @@ review:
         score: 3
         max: 3
         passed: true
-        comment: Flat top-level script, no functions/classes
+        comment: 'Flat script: constants, Data block ending in df, Plot, Save; no
+          functions'
       - id: CQ-02
         name: Reproducibility
         score: 2
         max: 2
         passed: true
-        comment: Fully deterministic — no randomness used at all
+        comment: Fully deterministic, no randomness
       - id: CQ-03
         name: Clean Imports
         score: 2
         max: 2
         passed: true
-        comment: Only CairoMakie and Colors, both used
+        comment: CairoMakie, Colors, DataFrames all used
       - id: CQ-04
         name: Code Elegance
         score: 2
         max: 2
         passed: true
-        comment: No fake UI/interactivity; arc-trimming logic is well-structured
+        comment: No fake UI; the arc trimming is compact and no Makie call computes
+          it
       - id: CQ-05
         name: Output & API
         score: 1
         max: 1
         passed: true
-        comment: save("plot-$(THEME).png", fig; px_per_unit=2) — correct current API
+        comment: save("plot-$(THEME).png", fig; px_per_unit = 2)
     library_mastery:
-      score: 9
+      score: 4
       max: 10
       items:
       - id: LM-01
         name: Idiomatic Usage
-        score: 5
+        score: 3
         max: 5
-        passed: true
-        comment: DataAspect() for circular geometry, correct theme-token threading
-          through Axis/Figure
+        passed: false
+        comment: lines!/scatter!/text! on an Axis with DataAspect(); the default idiom,
+          nothing beyond
       - id: LM-02
         name: Distinctive Features
-        score: 4
+        score: 1
         max: 5
-        comment: Custom geometric construction of the full Smith chart grid from scratch
-          via lines! is genuinely distinctive; falls just short of full marks for
-          the missing numeric grid labeling
+        passed: false
+        comment: Nothing beyond what the library prompt mandates
   verdict: APPROVED
+  model: claude-opus-5-5
+  criteria_version: qc-933b623afc.aqr-60cf7fd770.sg-461c4c05fa.lib-f40e3d5f80
+  rendered_at: '2026-12-09T04:55:29Z'
 impl_tags:
   dependencies: []
   techniques:
   - annotations
+  - layer-composition
   patterns:
   - data-generation
-  - iteration-over-groups
   dataprep:
   - normalization
   styling:
   - minimal-chrome
+  - edge-highlighting
   - alpha-blending

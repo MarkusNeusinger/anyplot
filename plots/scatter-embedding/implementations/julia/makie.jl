@@ -1,10 +1,11 @@
 # anyplot.ai
 # scatter-embedding: t-SNE and UMAP Embedding Visualization
-# Library: makie 0.21.9 | Julia 1.11.9
-# Quality: 94/100 | Created: 2026-08-11
+# Library: makie 0.24.16 | Julia 1.13.4
+# Quality: 88/100 | Updated: 2026-12-09
 
 using CairoMakie
 using Colors
+using DataFrames
 using Random
 using Statistics
 
@@ -28,12 +29,17 @@ const IMPRINT_PALETTE = [
     colorant"#99B314",  # 8 — lime
 ]
 
-# Data — synthetic UMAP projection of a single-cell RNA-seq immune atlas,
+# Columns: set these to your table's column names
+const X_COL = "UMAP 1"          # role: x
+const Y_COL = "UMAP 2"          # role: y
+const LABEL_COL = "Cell type"   # role: label
+
+# Data: replace this block with your own table, for example df = CSV.read("embedding.csv", DataFrame)
+# Synthetic UMAP projection of a single-cell RNA-seq immune atlas,
 # 8 organic (anisotropic, unequal-density) clusters mimicking real embeddings
+Random.seed!(42)
 cell_types = ["T cells", "B cells", "NK cells", "Monocytes",
               "Dendritic cells", "Erythrocytes", "Platelets", "Neutrophils"]
-n_clusters = length(cell_types)
-
 centers = [(-6.5, 3.8), (-1.8, 5.6), (3.2, 6.0), (6.6, 1.8),
            (4.8, -3.4), (0.2, -5.6), (-4.2, -4.4), (-7.2, -0.6)]
 spreads  = [1.3, 1.1, 0.9, 1.4, 1.0, 1.2, 0.75, 1.5]
@@ -42,8 +48,8 @@ sizes    = [165, 140, 90, 130, 100, 110, 70, 120]  # 500-5000 pt range, high den
 
 xs = Float64[]
 ys = Float64[]
-group_idx = Int[]
-for i in 1:n_clusters
+labels = String[]
+for i in eachindex(cell_types)
     cx, cy = centers[i]
     s = spreads[i]
     θ = rotation[i]
@@ -51,8 +57,16 @@ for i in 1:n_clusters
     dy = 0.6s .* randn(sizes[i])
     append!(xs, cx .+ dx .* cos(θ) .- dy .* sin(θ))
     append!(ys, cy .+ dx .* sin(θ) .+ dy .* cos(θ))
-    append!(group_idx, fill(i, sizes[i]))
+    append!(labels, fill(cell_types[i], sizes[i]))
 end
+df = DataFrame(X_COL => xs, Y_COL => ys, LABEL_COL => labels)
+
+# Plot: reads only df and the constants above
+rows = dropmissing(df, [X_COL, Y_COL, LABEL_COL])
+groups = unique(rows[!, LABEL_COL])
+group_idx = [findfirst(==(g), groups) for g in rows[!, LABEL_COL]]
+counts = [count(==(i), group_idx) for i in eachindex(groups)]
+largest = argmax(counts)
 
 # --- Figure ------------------------------------------------------------------
 fig = Figure(
@@ -69,8 +83,8 @@ ax = Axis(
     subtitle           = "UMAP (n_neighbors = 15, min_dist = 0.1)",
     subtitlesize       = 14,
     subtitlecolor      = INK_SOFT,
-    xlabel             = "UMAP 1",
-    ylabel             = "UMAP 2",
+    xlabel             = X_COL,
+    ylabel             = Y_COL,
     xlabelsize         = 14,
     ylabelsize         = 14,
     xlabelcolor        = INK,
@@ -92,26 +106,25 @@ ax = Axis(
 hidespines!(ax)
 
 # --- Points, one scatter! call per cluster for a clean discrete legend -------
-# T cells is the largest population (165 of 925 cells, ~18%); a modest bump
-# in marker size/opacity gives it visual priority over the other 7 clusters.
-largest = argmax(sizes)
-for i in 1:n_clusters
+# The largest population gets a modest bump in marker size/opacity so it takes
+# visual priority over the other clusters.
+for i in eachindex(groups)
     mask = group_idx .== i
     emphasized = i == largest
-    scatter!(ax, xs[mask], ys[mask];
-        color       = (IMPRINT_PALETTE[i], emphasized ? 0.8 : 0.65),
+    scatter!(ax, rows[mask, X_COL], rows[mask, Y_COL];
+        color       = (IMPRINT_PALETTE[mod1(i, length(IMPRINT_PALETTE))], emphasized ? 0.8 : 0.65),
         markersize  = emphasized ? 11 : 9,
         strokewidth = 0,
-        label       = cell_types[i],
+        label       = groups[i],
     )
 end
 
 # --- Centroid labels — direct per-cluster labeling. 8 series exceeds safe
 # --- color-only discrimination, so labels add a redundant, non-color cue. ---
-for i in 1:n_clusters
-    cx, cy = mean(xs[group_idx .== i]), mean(ys[group_idx .== i])
+for i in eachindex(groups)
+    cx, cy = mean(rows[group_idx .== i, X_COL]), mean(rows[group_idx .== i, Y_COL])
     text!(ax, cx, cy;
-        text     = cell_types[i],
+        text     = groups[i],
         color    = INK,
         fontsize = i == largest ? 17 : 15,
         font     = :bold,
@@ -136,7 +149,7 @@ Legend(
 # --- naturally as a plot column). --------------------------------------------
 Label(
     fig[2, 1:2],
-    "T cells form the largest population in this atlas — 165 of 925 profiled cells (~18%).",
+    "$(groups[largest]) form the largest population in this atlas — $(counts[largest]) of $(sum(counts)) profiled cells (~$(round(Int, 100 * counts[largest] / sum(counts)))%).",
     fontsize  = 12,
     color     = INK_SOFT,
     halign    = :left,
