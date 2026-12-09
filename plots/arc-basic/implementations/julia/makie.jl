@@ -1,7 +1,7 @@
 # anyplot.ai
 # arc-basic: Basic Arc Diagram
 # Library: makie 0.24.16 | Julia 1.13.4
-# Quality: 87/100 | Updated: 2026-12-02
+# Quality: pending | Updated: 2026-12-02
 
 using CairoMakie
 using Colors
