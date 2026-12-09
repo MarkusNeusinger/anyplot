@@ -2,154 +2,161 @@ library: makie
 language: julia
 specification_id: precision-recall
 created: '2026-09-05T12:17:38Z'
-updated: '2026-09-05T12:30:34Z'
+updated: '2026-12-09T05:19:04Z'
 generated_by: claude-sonnet
-workflow_run: 33965421447
+workflow_run: 48233846807
 issue: 2274
-language_version: 1.11.9
-library_version: 0.21.9
+language_version: 1.13.4
+library_version: 0.24.16
 preview_url_light: https://storage.googleapis.com/anyplot-images/plots/precision-recall/julia/makie/plot-light.png
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/precision-recall/julia/makie/plot-dark.png
 preview_html_light: null
 preview_html_dark: null
-quality_score: 93
+quality_score: 87
 review:
   strengths:
-  - Iso-F1 reference contours (0.2/0.4/0.6/0.8) add genuine domain context beyond
-    the base spec ask
-  - Best-F1 halo marker creates a clear, actionable focal point that anchors the data
-    storytelling
-  - Filled Average-Precision area under a properly stepped (stairs!, step=:post) curve
-    follows PR-curve convention accurately
-  - 'Theme-adaptive chrome correctly threaded through both renders; first series is
-    Imprint #009E73 in both'
-  - 'Idiomatic Makie usage: grid-based Figure layout, stairs!/band!/hlines! recipes,
-    auto-populated Legend(fig[1,2], ax)'
+  - Stepped precision-recall curve drawn with Makie's native stairs!(step = :post)
+    recipe through every computed threshold point, never smoothed
+  - Each iso-F1 contour is labelled directly with its F1 value and drawn as a faint
+    dotted line behind the curve, subordinate to the data
+  - Best-F1 operating point marked with a page-filled halo ring in brand green gives
+    the chart a focal point beyond the spec's Notes, with its F1 value in the legend
+  - Light band! fill under the curve visually ties the shaded area to the AP value
+    named in the legend
+  - 'Theme tokens threaded through every chrome element; both renders are fully legible
+    and the curve stays #009E73 in both'
+  - 'Idiomatic Makie layout: Figure/Axis grid with Legend(fig[1, 2], ax) collected
+    from labelled plots; current size keyword'
   weaknesses:
-  - Title occupies only ~33% of plot width at titlesize=20 — not a defect (no overflow/clipping),
-    but a slightly larger fontsize would give it a stronger typographic anchor for
-    such a short spec-id
-  - 'Library Mastery ceiling: stairs!/band!/hlines! are solid but fairly portable
-    concepts (step plot, fill-between, hline exist elsewhere) — a more Makie-distinctive
-    touch (e.g. a custom Theme object, Observables-driven element) would push LM-02
-    higher'
-  - Iso-F1 contour values (0.2/0.4/0.6/0.8) are only labeled in aggregate in the legend
-    — direct in-plot labels on the contour lines themselves would sharpen the reference
-    utility further
+  - 'SC-03 (both): both axes carry labelled ticks only at 0.0, 0.5 and 1.0, so a precision
+    or recall value can only be read off to about ±0.25 → ticks every 0.1 or 0.2 across
+    0–1. Likely cause: Makie''s default tick locator on the Axis; set xticks = 0:0.2:1
+    and yticks = 0:0.2:1.'
+  - 'Suggestion: placing the F1 labels where each contour leaves the plot''s upper
+    edge instead of all at recall 0.8 would keep the F1 = 0.6 label further from the
+    curve.'
+  - 'Suggestion: a more Makie-specific touch (for example a Theme object applied with
+    set_theme!) would show more of the library.'
   image_description: |-
     Light render (plot-light.png):
-      Background: Warm off-white, consistent with #FAF8F1 — not pure white.
-      Chrome: Title "precision-recall · julia · makie · anyplot.ai" in bold dark ink, clearly visible. "Recall"/"Precision" axis labels and 0.0/0.5/1.0 tick labels in dark/soft-dark ink, all legible. Subtle grid lines at the 0.5 marks only. Frameless legend at right listing Iso-F1, Precision-recall (AP), Baseline, and Best F1 — all readable against the cream background.
-      Data: Stepped green (#009E73) precision-recall curve with a light green fill under the curve, dotted soft-ink iso-F1 reference contours, a dashed baseline line, and a green-stroked halo marker (cutout fill) at the best-F1 operating point. First (and only) data series is confirmed Imprint brand green.
-      Legibility verdict: PASS — no light-on-light text anywhere.
+      Background: warm off-white #FAF8F1, not pure white.
+      Chrome: bold dark title "precision-recall · julia · makie · anyplot.ai" centred at top; "Recall"/"Precision" axis titles in dark ink; ticks 0.0/0.5/1.0 in soft ink; subtle grid at the 0.5 ticks; top/right spines removed; frameless legend at right (Iso-F1 contours, Precision-recall (AP = 0.65), Baseline (fraud rate = 5.8%), Best F1 = 0.63). All readable.
+      Data: stepped #009E73 precision-recall curve (3 px) with a 10 % green fill below, four faint dotted iso-F1 contours each labelled "F1 = 0.2/0.4/0.6/0.8" at recall 0.8, dashed soft-ink baseline at ≈0.058, hollow green halo marker at the best-F1 point (recall ≈0.66, precision ≈0.61).
+      Legibility verdict: PASS
 
     Dark render (plot-dark.png):
-      Background: Warm near-black, consistent with #1A1A17 — not pure black.
-      Chrome: Title, axis labels, and tick labels flip to light ink (white/off-white) and remain fully readable. Grid lines and legend frame remain subtle. Legend text renders in light ink against the dark surface.
-      Data: Precision-recall curve, fill, iso-F1 dotted contours, dashed baseline, and best-F1 halo marker are pixel-identical in color to the light render — only the chrome (background, text) flipped, confirming theme-adaptive tokens were threaded correctly.
-      Legibility verdict: PASS — no dark-on-dark failures; no black text on the near-black surface.
+      Background: warm near-black #1A1A17, not pure black.
+      Chrome: title and axis titles in light ink, tick labels and F1 labels in light soft ink, legend text light; grid subtle. No dark-on-dark text.
+      Data: curve, fill, marker in the same #009E73 as the light render; dotted contours and dashed baseline flip to the light soft ink and remain visible.
+      Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
-      score: 29
+      score: 30
       max: 30
       items:
       - id: VQ-01
         name: Text Legibility
-        score: 7
+        score: 8
         max: 8
         passed: true
-        comment: All sizes explicitly set (titlesize=20, labelsize=14, ticklabelsize=12),
-          readable in both themes; title occupies only ~33% of width (below typical
-          50-70% aim) though not overflowing
+        comment: All sizes set (title 20, labels 14, ticks 12, F1 labels 12); readable
+          in both themes
       - id: VQ-02
         name: No Overlap
         score: 6
         max: 6
         passed: true
-        comment: No collisions between legend, data, or text
+        comment: No text collides with the curve, contours or legend
       - id: VQ-03
         name: Element Visibility
         score: 6
         max: 6
         passed: true
-        comment: 3.0-linewidth stepped curve and 16px halo marker are clearly visible
-          against both surfaces
+        comment: 3 px stepped curve, 16 px halo marker, dashed baseline all clearly
+          visible in both themes
       - id: VQ-04
         name: Color Accessibility
         score: 2
         max: 2
         passed: true
-        comment: Distinguishing via linestyle (solid/dotted/dashed) as well as color,
-          not hue-only
+        comment: Elements told apart by line style (solid/dotted/dashed) as well as
+          color
       - id: VQ-05
         name: Layout & Canvas
         score: 4
         max: 4
         passed: true
-        comment: Plot area fills ~80% of the 3200x1800 canvas, legend sits close to
-          the plot, no cut-off content
+        comment: Plot fills the canvas, legend sits in a balanced right margin, nothing
+          cut off
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
         max: 2
         passed: true
-        comment: '''Recall''/''Precision'' are the standard, complete domain terms
-          for unitless ratio metrics'
+        comment: Recall / Precision are the standard terms for unitless ratios
       - id: VQ-07
         name: Palette Compliance
         score: 2
         max: 2
         passed: true
-        comment: 'First series is Imprint #009E73 identically in both renders; backgrounds
-          correct #FAF8F1/#1A1A17; chrome theme-correct in both'
+        comment: 'Curve #009E73 in both renders; backgrounds #FAF8F1/#1A1A17; chrome
+          theme-correct'
     design_excellence:
-      score: 16
+      score: 12
       max: 20
       items:
       - id: DE-01
         name: Aesthetic Sophistication
-        score: 6
+        score: 5
         max: 8
-        comment: Fill-under-curve, iso-F1 contours, and halo marker are clearly above
-          a configured default, though short of full publication-grade polish
+        passed: false
+        comment: AP fill under the curve and a page-filled halo marker add a considered
+          hierarchy beyond the baseline
       - id: DE-02
         name: Visual Refinement
-        score: 5
+        score: 3
         max: 6
-        comment: Top/right spines removed, subtle grid, frameless legend, generous
-          whitespace
+        passed: false
+        comment: Faint, directly labelled contours, frameless legend and whitespace
+          chosen for this chart
       - id: DE-03
         name: Data Storytelling
-        score: 5
+        score: 4
         max: 6
-        comment: Best-F1 halo marker + baseline + AP fill create a clear focal point
-          and comparison frame
+        passed: false
+        comment: Best-F1 operating point chosen as the focal point, beyond what the
+          Notes ask
     spec_compliance:
-      score: 15
+      score: 14
       max: 15
       items:
       - id: SC-01
         name: Plot Type
         score: 5
         max: 5
-        comment: Correct stepped precision-recall curve
+        passed: true
+        comment: Stepped precision-recall curve
       - id: SC-02
         name: Required Features
         score: 4
         max: 4
-        comment: AP in legend, baseline reference, stepped line, iso-F1 curves all
-          present
+        passed: true
+        comment: AP in legend, horizontal baseline, stepped line, iso-F1 contours
+          each labelled with its F1 value (C1–C4)
       - id: SC-03
         name: Data Mapping
-        score: 3
+        score: 2
         max: 3
-        comment: Recall on X, Precision on Y, full 0-1 range shown
+        passed: false
+        comment: Recall on x, precision on y, full range; ticks only at 0/0.5/1 make
+          values hard to read off (defect line)
       - id: SC-04
         name: Title & Legend
         score: 3
         max: 3
-        comment: Title matches mandated format exactly; legend labels are descriptive
-          and match the data
+        passed: true
+        comment: Mandated title; legend names curve with AP, baseline, contours and
+          best-F1 marker
     data_quality:
       score: 15
       max: 15
@@ -158,19 +165,23 @@ review:
         name: Feature Coverage
         score: 6
         max: 6
-        comment: Realistic jagged curve shape, meaningful best-F1 point, convergence
-          toward baseline at recall=1
+        passed: true
+        comment: Sawtooth at low recall, fall toward the baseline at high recall,
+          AP and baseline shown
       - id: DQ-02
         name: Realistic Context
         score: 5
         max: 5
-        comment: Fraud-detection scenario, neutral and plausible
+        passed: true
+        comment: Fraud detection on 2000 transactions, neutral and plausible
       - id: DQ-03
         name: Appropriate Scale
         score: 4
         max: 4
-        comment: 6% fraud rate is realistic for fraud-detection domain; AP/F1 values
-          consistent with the plotted curve
+        passed: true
+        comment: 'Checked: baseline line sits at ~0.058 matching the 5.8 % label;
+          AP 0.65 consistent with the area under the step curve; best-F1 marker on
+          the curve'
     code_quality:
       score: 10
       max: 10
@@ -179,54 +190,67 @@ review:
         name: KISS Structure
         score: 3
         max: 3
-        comment: No functions/classes, linear imports->data->plot->save
+        passed: true
+        comment: Top to bottom, no functions
       - id: CQ-02
         name: Reproducibility
         score: 2
         max: 2
+        passed: true
         comment: Random.seed!(42)
       - id: CQ-03
         name: Clean Imports
         score: 2
         max: 2
-        comment: CairoMakie, Colors, Random all used
+        passed: true
+        comment: All imports used
       - id: CQ-04
         name: Code Elegance
         score: 2
         max: 2
-        comment: Clean, appropriately complex, no fake functionality
+        passed: true
+        comment: Appropriate complexity, no fake functionality
       - id: CQ-05
         name: Output & API
         score: 1
         max: 1
-        comment: save("plot-$(THEME).png", fig; px_per_unit=2), current stairs!/band!
-          API
+        passed: true
+        comment: save("plot-$(THEME).png"), current size keyword
     library_mastery:
-      score: 8
+      score: 6
       max: 10
       items:
       - id: LM-01
         name: Idiomatic Usage
-        score: 5
+        score: 4
         max: 5
-        comment: Figure/Axis grid layout with Legend(fig[1,2], ax) auto-populated
-          from labeled series is textbook idiomatic Makie
+        passed: false
+        comment: Figure/Axis grid layout, Legend(fig[1, 2], ax) auto-collected from
+          labelled stairs!/hlines!/scatter!/lines!
       - id: LM-02
         name: Distinctive Features
-        score: 3
+        score: 2
         max: 5
-        comment: Uses Makie-specific stairs!/band! recipes and the grid-based layout
-          system, but these concepts are portable to other libraries with different
-          names
+        passed: false
+        comment: stairs! with step = :post and band! recipes used for the step curve
+          and AP area
   verdict: APPROVED
+  model: claude-opus-5-5
+  criteria_version: qc-933b623afc.aqr-60cf7fd770.sg-461c4c05fa.lib-f40e3d5f80
+  rendered_at: '2026-12-09T05:15:57Z'
 impl_tags:
-  dependencies: []
+  dependencies:
+  - dataframes
   techniques:
-  - layer-composition
+  - annotations
+  - legend-outside
+  - reference-line
+  - fill-between
+  - step-line
   patterns:
   - data-generation
   dataprep:
   - cumulative-sum
   styling:
   - alpha-blending
-  - grid-styling
+  - minimal-chrome
