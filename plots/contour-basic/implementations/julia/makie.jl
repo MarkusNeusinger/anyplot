@@ -5,7 +5,6 @@
 
 using CairoMakie
 using Colors
-using ColorSchemes
 using DataFrames
 
 # Theme tokens
@@ -79,6 +78,8 @@ ax = Axis(
     rightspinevisible  = false,
     leftspinecolor     = INK_SOFT,
     bottomspinecolor   = INK_SOFT,
+    xticks             = LinearTicks(11),
+    yticks             = LinearTicks(11),
     xgridvisible       = false,
     ygridvisible       = false,
 )
