@@ -1,47 +1,53 @@
 # anyplot.ai
 # gain-curve: Cumulative Gains Chart
-# Library: makie 0.21.9 | Julia 1.11.9
-# Quality: 93/100 | Created: 2026-09-05
+# Library: makie 0.24.16 | Julia 1.13.4
+# Quality: 83/100 | Updated: 2026-12-09
 
 using CairoMakie
 using Colors
+using DataFrames
 using Random
 
-Random.seed!(42)
-
 # --- Theme tokens -------------------------------------------------------
-THEME    = get(ENV, "ANYPLOT_THEME", "light")
-PAGE_BG  = THEME == "light" ? colorant"#FAF8F1" : colorant"#1A1A17"
-INK      = THEME == "light" ? colorant"#1A1A17" : colorant"#F0EFE8"
-INK_SOFT = THEME == "light" ? colorant"#4A4A44" : colorant"#B8B7B0"
-INK_MUTED = THEME == "light" ? colorant"#6B6A63" : colorant"#A8A79F"
-ELEVATED_BG = THEME == "light" ? colorant"#FFFDF6" : colorant"#242420"
-BRAND    = colorant"#009E73"  # Imprint palette position 1 — model curve
+const THEME = get(ENV, "ANYPLOT_THEME", "light")
+const PAGE_BG = THEME == "light" ? colorant"#FAF8F1" : colorant"#1A1A17"
+const INK = THEME == "light" ? colorant"#1A1A17" : colorant"#F0EFE8"
+const INK_SOFT = THEME == "light" ? colorant"#4A4A44" : colorant"#B8B7B0"
+const INK_MUTED = THEME == "light" ? colorant"#6B6A63" : colorant"#A8A79F"
+const ELEVATED_BG = THEME == "light" ? colorant"#FFFDF6" : colorant"#242420"
+const BRAND = colorant"#009E73"  # Imprint palette position 1 — model curve
 
-# --- Data: credit scoring model for loan default detection ---------------
+# Columns: set these to your table's column names
+const Y_TRUE = "Actual default"           # role: y_true
+const Y_SCORE = "Predicted risk score"    # role: y_score
+
+# Data: credit scoring model for loan default detection; replace with your own
+# table, for example df = CSV.read("scores.csv", DataFrame)
+Random.seed!(42)
 n_applicants = 5000
 default_rate = 0.12
-y_true = rand(n_applicants) .< default_rate
+actual = rand(n_applicants) .< default_rate
 
 # Risk score correlates with the true default label but is imperfect,
 # mirroring a realistic model (AUC well above random, short of perfect).
-latent = ifelse.(y_true, randn(n_applicants) .+ 1.8, randn(n_applicants))
-y_score = 1 ./ (1 .+ exp.(-latent))
+latent = ifelse.(actual, randn(n_applicants) .+ 1.8, randn(n_applicants))
+df = DataFrame(Y_TRUE => Int.(actual), Y_SCORE => 1 ./ (1 .+ exp.(-latent)))
 
-order = sortperm(y_score; rev = true)
-y_true_sorted = y_true[order]
+# Plot: reads only df and the constants above
+order = sortperm(df[!, Y_SCORE]; rev = true)
+y_true_sorted = df[!, Y_TRUE][order]
 
 total_positives = sum(y_true_sorted)
-pct_population = vcat(0.0, (1:n_applicants) ./ n_applicants .* 100)
+n_rows = nrow(df)
+pct_population = vcat(0.0, (1:n_rows) ./ n_rows .* 100)
 pct_captured = vcat(0.0, cumsum(y_true_sorted) ./ total_positives .* 100)
 
-positive_rate_pct = total_positives / n_applicants * 100
+positive_rate_pct = total_positives / n_rows * 100
 perfect_x = [0.0, positive_rate_pct, 100.0]
 perfect_y = [0.0, 100.0, 100.0]
 
-# --- Plot -----------------------------------------------------------------
 fig = Figure(
-    resolution = (1600, 900),
+    size = (1600, 900),
     fontsize = 14,
     backgroundcolor = PAGE_BG,
 )
@@ -72,6 +78,8 @@ ax = Axis(
     ygridcolor = RGBAf(INK.r, INK.g, INK.b, 0.15),
     yminorgridvisible = false,
     limits = (0, 100, 0, 100),
+    xticks = 0:10:100,
+    yticks = 0:10:100,
 )
 
 lines!(ax, perfect_x, perfect_y;
