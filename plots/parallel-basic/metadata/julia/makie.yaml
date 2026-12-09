@@ -2,9 +2,9 @@ library: makie
 language: julia
 specification_id: parallel-basic
 created: '2026-07-24T11:04:56Z'
-updated: '2026-12-09T02:21:33Z'
+updated: '2026-12-09T02:30:47Z'
 generated_by: claude-sonnet
-workflow_run: 48211087996
+workflow_run: 48212572309
 issue: 820
 language_version: 1.13.4
 library_version: 0.24.16
@@ -12,7 +12,7 @@ preview_url_light: https://storage.googleapis.com/anyplot-images/plots/parallel-
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/parallel-basic/julia/makie/plot-dark.png
 preview_html_light: null
 preview_html_dark: null
-quality_score: 83
+quality_score: 85
 review:
   strengths:
   - Correlation-grouped axis order (Price, Rating, Storage, Camera together, then
@@ -25,23 +25,21 @@ review:
   - Min-max normalization brings all six variables to one scale so lines spread along
     every axis
   weaknesses:
-  - 'DQ-03 (both): storage is drawn from a continuous normal, so the Storage axis
-    reads 331.0 GB at the top and lines land between real tiers → draw storage from
-    the real tiers (64/128/256/512 GB) per price tier. Likely cause: the storage line
-    s_mu .+ s_sd .* randn(...) in the Data block.'
   - 'Suggestion: Makie''s series! could draw each tier''s polylines in one call instead
     of a per-row lines! loop.'
+  - 'Suggestion: the range labels could drop the trailing ''.0'' on integer-valued
+    axes (Storage 64/512, Rating 5.0) for a cleaner read.'
   image_description: |-
     Light render (plot-light.png):
       Background: warm off-white #FAF8F1.
-      Chrome: bold dark title 'parallel-basic · julia · makie · anyplot.ai' at top center; six axis names with units (Price ($), Rating (1-5), Storage (GB), Camera (MP), Weight (g), Battery (hrs)) along the bottom in dark grey; muted-grey min/max labels (e.g. 1444.2 / 194.3) above and below each axis in clean space, the axis lines stop at the data range; frameless 'Tier' legend at the right. All readable.
-      Data: 60 straight polylines at alpha 0.38 — Budget #009E73 (first), Mid-range #C475FD, Premium #4467A3; tiers separate on the first four axes and cross on Camera→Weight and Weight→Battery.
+      Chrome: bold dark title 'parallel-basic · julia · makie · anyplot.ai' at top center; six axis names with units (Price ($), Rating (1-5), Storage (GB), Camera (MP), Weight (g), Battery (hrs)) along the bottom in dark grey; muted-grey min/max labels (1301.1/194.3, 5.0/2.9, 512.0/64.0, 126.2/5.0, 216.3/158.3, 24.8/9.3) above and below each axis in clean space; frameless 'Tier' legend at the right. All readable.
+      Data: 60 straight polylines at alpha 0.38 — Budget #009E73 (first), Mid-range #C475FD, Premium #4467A3. On the Storage axis the lines now converge on four capacity points (64, 128, 256, 512 GB), Budget at 64/128, Mid-range at 128/256, Premium at 256/512; tiers separate on the first four axes and tangle on Camera→Weight and Weight→Battery.
       Legibility verdict: PASS
 
     Dark render (plot-dark.png):
       Background: warm near-black #1A1A17.
       Chrome: title in near-white, axis names and range labels in light greys, axis lines light grey, legend text light; no dark-on-dark text.
-      Data: same three categorical colors as the light render; brand green clearly visible.
+      Data: same three categorical colors as the light render; brand green clearly visible; lines dimmer at alpha 0.38 but every bundle and single line still distinguishable.
       Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
@@ -53,15 +51,15 @@ review:
         score: 8
         max: 8
         passed: true
-        comment: All sizes explicitly set (title 20, axis names 13, range labels 12,
-          legend 12/13); readable in both themes
+        comment: All sizes set explicitly (title 20, axis names 13, range labels 12,
+          legend 12/13); every label readable in both themes
       - id: VQ-02
         name: No Overlap
         score: 6
         max: 6
         passed: true
-        comment: No text collides with other text or data; min/max labels sit clear
-          beyond the axis-line ends
+        comment: No text collides with text or lines; min/max labels sit beyond the
+          axis-line ends
       - id: VQ-03
         name: Element Visibility
         score: 6
@@ -80,7 +78,8 @@ review:
         score: 4
         max: 4
         passed: true
-        comment: Axes span the canvas with the legend at the right; nothing cut off
+        comment: Six axes span the canvas with the legend at the right; nothing cut
+          off
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
@@ -95,7 +94,7 @@ review:
         comment: 'Budget #009E73 first, then #C475FD, #4467A3; backgrounds #FAF8F1
           / #1A1A17; categorical colors identical across themes'
     design_excellence:
-      score: 10
+      score: 11
       max: 20
       items:
       - id: DE-01
@@ -108,12 +107,12 @@ review:
           normalized axes their units without competing with the lines'
       - id: DE-02
         name: Visual Refinement
-        score: 3
+        score: 4
         max: 6
         passed: true
         comment: Axis lines stop at the data range so the min/max labels sit in clean
-          space above and below them; the vertical axes double as the only grid, a
-          density chosen for this chart
+          space above and below; the vertical axes double as the only grid, a density
+          chosen for this chart
       - id: DE-03
         name: Data Storytelling
         score: 2
@@ -154,7 +153,7 @@ review:
         comment: Title 'parallel-basic · julia · makie · anyplot.ai'; legend 'Tier'
           with Budget / Mid-range / Premium
     data_quality:
-      score: 14
+      score: 15
       max: 15
       items:
       - id: DQ-01
@@ -162,7 +161,7 @@ review:
         score: 6
         max: 6
         passed: true
-        comment: Clusters, crossings between opposing axes (Camera→Weight, Weight→Battery)
+        comment: Tier clusters, crossings between opposing axes (Camera→Weight, Weight→Battery)
           and stray lines all shown
       - id: DQ-02
         name: Realistic Context
@@ -172,13 +171,12 @@ review:
         comment: Smartphone specs across three price tiers — real, neutral
       - id: DQ-03
         name: Appropriate Scale
-        score: 3
+        score: 4
         max: 4
         passed: true
-        comment: Price 194–1444 $, rating 2.9–4.8, weight 141–221 g, battery 8–25
-          h, camera 6–138 MP plausible; storage drawn as a continuous normal reads
-          331 GB and similar non-tier values (defect line). No Check values in the
-          Notes
+        comment: Price 194–1301 $, rating 2.9–5.0, storage in real capacities 64/128/256/512
+          GB, camera 5–126 MP, weight 158–216 g, battery 9–25 h — all plausible. No
+          Check values in the Notes
     code_quality:
       score: 10
       max: 10
@@ -233,19 +231,19 @@ review:
   verdict: APPROVED
   model: claude-opus-5-5
   criteria_version: qc-933b623afc.aqr-60cf7fd770.sg-461c4c05fa.lib-f40e3d5f80
-  rendered_at: '2026-12-09T02:18:23Z'
+  rendered_at: '2026-12-09T02:27:48Z'
 impl_tags:
-  dependencies:
-  - dataframes
+  dependencies: []
   techniques:
+  - manual-ticks
   - custom-legend
   - annotations
-  - manual-layout
   patterns:
   - data-generation
   - iteration-over-groups
+  - explicit-figure
   dataprep:
   - normalization
   styling:
-  - minimal-chrome
   - alpha-blending
+  - minimal-chrome
