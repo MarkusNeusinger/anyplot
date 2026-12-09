@@ -2,117 +2,119 @@ library: makie
 language: julia
 specification_id: timeline-basic
 created: '2026-09-09T20:17:57Z'
-updated: '2026-09-09T20:36:06Z'
+updated: '2026-12-09T03:59:12Z'
 generated_by: claude-sonnet
-workflow_run: 34398838977
+workflow_run: 48223772646
 issue: 2443
-language_version: 1.11.9
-library_version: 0.21.9
+language_version: 1.13.4
+library_version: 0.24.16
 preview_url_light: https://storage.googleapis.com/anyplot-images/plots/timeline-basic/julia/makie/plot-light.png
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/timeline-basic/julia/makie/plot-dark.png
 preview_html_light: null
 preview_html_dark: null
-quality_score: 88
+quality_score: 84
 review:
   strengths:
-  - Clean, custom-built horizontal timeline with alternating above/below stems that
-    fully avoids label overlap across 10 events
-  - 'Both themes are fully theme-correct: identical data colors, correctly flipped
-    chrome, no legibility failures in either render'
-  - Realistic, well-paced software-project-milestone dataset with sensible phase ordering
-    and cadence
-  - Idiomatic use of Makie's figure-grid layout for the category legend (rowsize!
-    on fig.layout) rather than a generic overlay legend
+  - Horizontal timeline with markers at their true day offsets and labels alternating
+    above/below on colored stems, so all 10 labels stay clear of each other
+  - Imprint slots 1–5 in canonical order, identical across themes, with chrome correctly
+    flipped in both renders
+  - Category legend composed into the figure's GridLayout row via Legend + MarkerElement
+    and rowsize!, an idiomatic Makie layout
+  - Columns read through constants from a DataFrame, so the plot code adapts to a
+    user's table
   weaknesses:
-  - 'Palette for the 5 categories skips canonical position 5 (#AE3030) and jumps to
-    position 6 (#2ABCCD) for the last category ("Launch") without a clear semantic
-    justification — use IMPRINT_PALETTE[1:5] in canonical order (through #AE3030)
-    unless a category has a strong semantic color association that justifies reassignment'
-  - Design Excellence is solid but not exceptional — consider a stronger focal point
-    (e.g., emphasizing the "General Availability" launch milestone) for a clearer
-    story beyond simple chronology
+  - 'Suggestion: the category is the color role, so the library prompt asks for IMPRINT_PALETTE[group]
+    failing loudly at a ninth category instead of repeating the palette with mod1.'
+  - 'Suggestion: the bottom spine at the lane limit draws a second horizontal line
+    far below the baseline; hiding it and keeping only the year caption would tighten
+    the layout.'
   image_description: |-
     Light render (plot-light.png):
-      Background: Warm off-white, consistent with #FAF8F1 — not pure white, not dark.
-      Chrome: Bold centered title "timeline-basic · julia · makie · anyplot.ai" in dark ink; horizontal baseline; event labels (name + date) alternating above/below stems; "2024" caption below baseline; horizontal category legend at bottom. All clearly readable against the light background.
-      Data: 10 milestone markers/stems colored by category — Planning=#009E73 (green, first series correct), Design=#C475FD (lavender), Build=#4467A3 (blue), Testing=#BD8233 (ochre), Launch=#2ABCCD (cyan).
+      Background: warm off-white #FAF8F1.
+      Chrome: bold centered title 'timeline-basic · julia · makie · anyplot.ai', dark gray baseline, a bottom spine with the '2024' caption, horizontal legend (Planning, Design, Build, Testing, Launch) at the bottom; all dark text, clearly readable.
+      Data: 10 circular markers on the baseline with stems alternating up/down to two-line labels (name + 'Mon d'); Planning #009E73 (first series), Design #C475FD, Build #4467A3, Testing #BD8233, Launch #AE3030.
       Legibility verdict: PASS
 
     Dark render (plot-dark.png):
-      Background: Warm near-black, consistent with #1A1A17 — not pure black, not light.
-      Chrome: Same title/labels/legend now in light ink against the dark surface; baseline rendered in a light muted tone. No dark-on-dark failures — all text (title, event labels, dates, "2024" caption, legend) is clearly legible.
-      Data: Identical category colors to the light render (green/lavender/blue/ochre/cyan) — only chrome flipped, confirming theme-adaptive tokens were threaded through correctly.
+      Background: warm near-black #1A1A17.
+      Chrome: title, event labels, dates, '2024' caption and legend in light ink; baseline light gray; no dark-on-dark text.
+      Data: category colors identical to the light render; markers keep a page-colored stroke ring.
       Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
-      score: 28
+      score: 30
       max: 30
       items:
       - id: VQ-01
         name: Text Legibility
-        score: 7
+        score: 8
         max: 8
         passed: true
-        comment: All font sizes explicitly set, readable in both themes
+        comment: Title 27, event labels 13, legend 12 explicitly set; all readable
+          in both themes
       - id: VQ-02
         name: No Overlap
         score: 6
         max: 6
         passed: true
-        comment: Alternating label placement avoids all collisions
+        comment: Alternating above/below labels; no text collisions
       - id: VQ-03
         name: Element Visibility
         score: 6
         max: 6
         passed: true
-        comment: Markers/stems well-sized for 10 sparse events
+        comment: 10 sparse events with 20 px markers and 2 px stems; legend glyphs
+          visible in both themes
       - id: VQ-04
         name: Color Accessibility
         score: 2
         max: 2
         passed: true
-        comment: Good hue separation, no red-green-only signal
+        comment: Distinct hues, every color also named by its label and legend
       - id: VQ-05
         name: Layout & Canvas
         score: 4
         max: 4
         passed: true
-        comment: Balanced use of canvas, nothing clipped
+        comment: Timeline spans the canvas width; nothing clipped
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
         max: 2
         passed: true
-        comment: Year caption plus per-event dates give clear temporal context
+        comment: Year caption plus per-event 'Mon d' dates give the time context
       - id: VQ-07
         name: Palette Compliance
-        score: 1
+        score: 2
         max: 2
-        passed: false
-        comment: Skips canonical position 5 (#AE3030), jumps to position 6 for 5th
-          category without semantic reason
+        passed: true
+        comment: 'Imprint slots 1–5 in canonical order: Planning #009E73, Design #C475FD,
+          Build #4467A3, Testing #BD8233, Launch #AE3030; backgrounds #FAF8F1 / #1A1A17'
     design_excellence:
-      score: 14
+      score: 9
       max: 20
       items:
       - id: DE-01
         name: Aesthetic Sophistication
-        score: 5
+        score: 4
         max: 8
         passed: true
-        comment: Custom-built timeline with thoughtful coloring, above default polish
+        comment: 'Style-guide baseline: theme tokens, explicit sizes; nothing beyond
+          it'
       - id: DE-02
         name: Visual Refinement
-        score: 5
+        score: 3
         max: 6
         passed: true
-        comment: Spines hidden, no grid, generous whitespace, stroke-highlighted markers
+        comment: Markers carry a page-colored stroke ring that separates them cleanly
+          from the baseline and stems, and stems take the category color
       - id: DE-03
         name: Data Storytelling
-        score: 4
+        score: 2
         max: 6
         passed: true
-        comment: Alternating stems and category color create clear visual hierarchy
+        comment: Chronology displayed; no hierarchy chosen beyond the Notes
     spec_compliance:
       score: 15
       max: 15
@@ -122,48 +124,50 @@ review:
         score: 5
         max: 5
         passed: true
-        comment: Correct horizontal event timeline
+        comment: Horizontal event timeline, no unasked layers
       - id: SC-02
         name: Required Features
         score: 4
         max: 4
         passed: true
-        comment: Dates, event names, category color-coding, alternating positions,
-          date formatting all present
+        comment: C1 markers at dates, C2 alternating connected labels, C3 month-day
+          dates, C4 category legend, C5 no extra layers — all met
       - id: SC-03
         name: Data Mapping
         score: 3
         max: 3
         passed: true
-        comment: Chronological day-offset mapping correct, all events visible
+        comment: x = day offset from first date, so spacing is time; markers at their
+          dates
       - id: SC-04
         name: Title & Legend
         score: 3
         max: 3
         passed: true
-        comment: Title format exact, legend labels match categories
+        comment: Mandated title; legend names all five categories
     data_quality:
-      score: 14
+      score: 15
       max: 15
       items:
       - id: DQ-01
         name: Feature Coverage
-        score: 5
+        score: 6
         max: 6
         passed: true
-        comment: 10 milestones across 5 categories, but fairly uniform event weight
+        comment: 10 events, 5 categories, uneven spacing shown
       - id: DQ-02
         name: Realistic Context
         score: 5
         max: 5
         passed: true
-        comment: Realistic, neutral software-project scenario
+        comment: Neutral, plausible software-project milestones
       - id: DQ-03
         name: Appropriate Scale
         score: 4
         max: 4
         passed: true
-        comment: Sensible milestone cadence and phase ordering
+        comment: One-year 2024 project cadence; dates on labels match marker positions
+          (checked Jan 15 → Nov 25)
     code_quality:
       score: 10
       max: 10
@@ -173,13 +177,13 @@ review:
         score: 3
         max: 3
         passed: true
-        comment: Flat imports/data/plot/save structure
+        comment: Flat Imports → Data → Plot → Save
       - id: CQ-02
         name: Reproducibility
         score: 2
         max: 2
         passed: true
-        comment: Random.seed!(42) set
+        comment: Deterministic data
       - id: CQ-03
         name: Clean Imports
         score: 2
@@ -191,40 +195,44 @@ review:
         score: 2
         max: 2
         passed: true
-        comment: Clean, no fake UI
+        comment: Appropriate complexity, no fake UI
       - id: CQ-05
         name: Output & API
         score: 1
         max: 1
         passed: true
-        comment: Current save API, correct filenames
+        comment: Saves plot-$(THEME).png at 3200×1800 with current Figure(size=...)
+          API
     library_mastery:
-      score: 7
+      score: 5
       max: 10
       items:
       - id: LM-01
         name: Idiomatic Usage
-        score: 4
-        max: 5
-        passed: true
-        comment: Good use of Axis, hidespines!, hideydecorations!, Legend with MarkerElement
-      - id: LM-02
-        name: Distinctive Features
         score: 3
         max: 5
         passed: true
-        comment: Legend composed into figure grid layout with rowsize! — distinctive
-          to Makie
+        comment: Axis kwargs, hlines!, lines!, text! with align, scatter!; default
+      - id: LM-02
+        name: Distinctive Features
+        score: 2
+        max: 5
+        passed: true
+        comment: Legend built from MarkerElement and placed in the figure's GridLayout
+          row with rowsize!(…, Relative(0.08)) — Makie's layout system
   verdict: APPROVED
+  model: claude-opus-5-5
+  criteria_version: qc-933b623afc.aqr-60cf7fd770.sg-461c4c05fa.lib-f40e3d5f80
+  rendered_at: '2026-12-09T03:56:08Z'
 impl_tags:
   dependencies: []
   techniques:
   - annotations
   - custom-legend
+  - layer-composition
   patterns:
-  - data-generation
+  - explicit-figure
   dataprep:
   - time-series
   styling:
   - minimal-chrome
-  - edge-highlighting
