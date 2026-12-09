@@ -16,42 +16,39 @@ quality_score: 82
 review:
   strengths:
   - Idiomatic Makie streamplot! over an analytic velocity function and interval domain,
-    colored per point by speed with `color = p -> norm(p)`
-  - Colorbar linked directly to the streamplot object with a named unit, tied to the
-    square axis via colsize!(Aspect(1, 1.0))
+    colored per point by speed with color = p -> norm(p)
+  - Colorbar linked to the streamplot object with a named unit, kept flush with the
+    square axis via colsize!(fig.layout, 1, Aspect(1, 1.0))
   - DataAspect() keeps the vortex circular
   - Realistic, neutral, deterministic cyclonic wind field with plausible km and m/s
     magnitudes
   - Theme chrome correct in both renders
   weaknesses:
   - 'VQ-07 (both): speed is colored with the retired two-stop ramp cgrad([#009E73,
-    #4467A3]), the same in both themes → the Imprint sequential marks ramp with each
+    #4467A3]), identical in both themes → the Imprint sequential marks ramp with each
     theme''s stops (light #009E73 → #024582 at 0.687 → #351E45; dark #6F7E20 → #009E73
-    at 0.21 → #CDD9FF). Likely cause: imprint_seq defined on line 29 with the old
+    at 0.21 → #CDD9FF). Likely cause: imprint_seq on line 29 defined with the old
     stops.'
   - 'VQ-05 (both): the square DataAspect axis sits on the 3200×1800 landscape canvas,
-    leaving roughly a fifth of the width empty on each side → use the 2400×2400 square
-    canvas (Figure size = (1200, 1200)). Likely cause: Figure(size = (1600, 900))
-    combined with aspect = DataAspect().'
+    leaving roughly a fifth of the width empty on each side → the 2400×2400 square
+    canvas. Likely cause: Figure(size = (1600, 900)) combined with aspect = DataAspect().'
   - 'Suggestion: line width growing with speed (the Notes allow it) would reinforce
     the fast ring around the core.'
-  - 'Suggestion: a smaller streamplot gridsize or a larger maxsteps would give longer
-    continuous streamlines with fewer arrowheads.'
   image_description: |-
     Light render (plot-light.png):
-      Background: warm off-white, consistent with #FAF8F1.
-      Chrome: bold title "streamline-basic · julia · makie · anyplot.ai"; axis labels "Distance East of Center (km)" / "Distance North of Center (km)" in dark ink; soft-ink ticks; top/right spines removed, no grid; colorbar "Wind Speed (m/s)" hugging the square axis. All readable.
-      Data: short streamline arcs with arrowheads tracing a counter-clockwise spiral into the center, colored by speed from brand green #009E73 (slow core, outer field) to #4467A3 blue on the fast ring at r ≈ 20 km.
+      Background: warm off-white, consistent with #FAF8F1, on a 3200x1800 landscape canvas.
+      Chrome: bold title "streamline-basic · julia · makie · anyplot.ai"; axis labels "Distance East of Center (km)" / "Distance North of Center (km)" in dark ink; soft-ink ticks; top/right spines removed, no grid; colorbar "Wind Speed (m/s)" flush with the square axis. The square axis is centered with roughly a fifth of the width empty on each side. All text readable.
+      Data: short streamline arcs with arrowheads tracing a counter-clockwise spiral into the center, colored by speed from #009E73 (slow core and outer field) to #4467A3 blue on the fast ring at r ≈ 20 km.
       Legibility verdict: PASS
 
     Dark render (plot-dark.png):
       Background: warm near-black, consistent with #1A1A17.
       Chrome: title, labels, ticks and colorbar text in light ink / soft light grey; no dark-on-dark text.
-      Data: identical geometry and identical green → blue colors as the light render (the ramp does not take dark-theme stops); the blue fast ring reads dimmer than the green outer field on the dark page.
+      Data: identical geometry and identical green -> blue colors as the light render: the ramp takes no dark-theme stops, and the blue fast ring reads dimmer than the green outer field on the dark page.
       Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
-      score: 28
+      score: 27
       max: 30
       items:
       - id: VQ-01
@@ -59,7 +56,7 @@ review:
         score: 8
         max: 8
         passed: true
-        comment: Title 20, labels 14, ticks 12 (doubled by px_per_unit) — all readable
+        comment: Title 20, labels 14, ticks 12 (doubled by px_per_unit); readable
           in both themes
       - id: VQ-02
         name: No Overlap
@@ -72,16 +69,16 @@ review:
         score: 6
         max: 6
         passed: true
-        comment: Lines at 2.5 and arrowheads at 14 read clearly against both pages
+        comment: Lines at 2.5 and arrowheads at 14 read clearly on both pages
       - id: VQ-04
         name: Color Accessibility
         score: 2
         max: 2
         passed: true
-        comment: Sequential ramp varies in lightness; no red-green signal
+        comment: Ramp varies in lightness; no red-green signal
       - id: VQ-05
         name: Layout & Canvas
-        score: 3
+        score: 2
         max: 4
         passed: false
         comment: Square axis on the landscape canvas leaves about a fifth of the width
@@ -91,14 +88,14 @@ review:
         score: 2
         max: 2
         passed: true
-        comment: Descriptive axis labels with km and a colorbar label with m/s
+        comment: Descriptive axis labels with km, colorbar label with m/s
       - id: VQ-07
         name: Palette Compliance
         score: 1
         max: 2
         passed: false
-        comment: 'Earlier two-stop imprint_seq (#009E73 → #4467A3), the same in both
-          themes — partial (defect line)'
+        comment: 'Retired two-stop ramp #009E73 -> #4467A3, the same in both themes
+          (defect line)'
     design_excellence:
       score: 8
       max: 20
@@ -108,21 +105,20 @@ review:
         score: 4
         max: 8
         passed: false
-        comment: Complete style-guide baseline, nothing decided beyond it
+        comment: The style-guide baseline, nothing beyond it
       - id: DE-02
         name: Visual Refinement
         score: 2
         max: 6
         passed: false
-        comment: Spines and no grid per baseline; the colorbar tied to the axis is
-          a layout fix, not refinement beyond baseline
+        comment: Spine and grid rules met; the colorbar tied to the axis is a layout
+          fix, not refinement beyond the baseline
       - id: DE-03
         name: Data Storytelling
         score: 2
         max: 6
         passed: false
-        comment: Speed color (allowed by the Notes) shows the fast ring; no hierarchy
-          chosen beyond it
+        comment: Speed color shows the fast ring; no hierarchy chosen beyond the Notes
     spec_compliance:
       score: 15
       max: 15
@@ -132,26 +128,26 @@ review:
         score: 5
         max: 5
         passed: true
-        comment: Correct streamline plot via streamplot!, no variant creep
+        comment: Streamline plot via streamplot!, no variant creep
       - id: SC-02
         name: Required Features
         score: 4
         max: 4
         passed: true
-        comment: Smooth non-crossing curves, whole-domain seeding, sparse direction
-          arrows, speed color with named colorbar — all characteristic bullets met
+        comment: Smooth non-crossing curves, whole-domain seeding, arrows with the
+          field, speed color with a named colorbar
       - id: SC-03
         name: Data Mapping
         score: 3
         max: 3
         passed: true
-        comment: x/y correct, full -60..60 km domain, marks at their field values
+        comment: x/y correct, full domain, marks at their field values
       - id: SC-04
         name: Title & Legend
         score: 3
         max: 3
         passed: true
-        comment: Mandated title format; colorbar names the scalar
+        comment: Mandated title; colorbar names the scalar
     data_quality:
       score: 15
       max: 15
@@ -161,7 +157,7 @@ review:
         score: 6
         max: 6
         passed: true
-        comment: Vortex core, fast ring and spiral inflow show the field structure
+        comment: Vortex core, fast ring and spiral inflow
       - id: DQ-02
         name: Realistic Context
         score: 5
@@ -173,8 +169,7 @@ review:
         score: 4
         max: 4
         passed: true
-        comment: Peak about 12 m/s at the 20 km core radius — plausible for a mesoscale
-          low
+        comment: Peak about 12 m/s at the 20 km core radius, read off the colorbar
     code_quality:
       score: 10
       max: 10
@@ -184,8 +179,7 @@ review:
         score: 3
         max: 3
         passed: true
-        comment: Reads top to bottom; wind_velocity is the streamplot! callback with
-          no nesting
+        comment: Top to bottom; wind_velocity is the streamplot! field function
       - id: CQ-02
         name: Reproducibility
         score: 2
@@ -203,41 +197,42 @@ review:
         score: 2
         max: 2
         passed: true
-        comment: Appropriate complexity; no available interpolation call in the Julia
-          runtime
+        comment: Appropriate complexity
       - id: CQ-05
         name: Output & API
         score: 1
         max: 1
         passed: true
-        comment: Saves plot-$(THEME).png with current size= API
+        comment: Saves plot-$(THEME).png
     library_mastery:
-      score: 6
+      score: 7
       max: 10
       items:
       - id: LM-01
         name: Idiomatic Usage
         score: 4
         max: 5
-        passed: false
-        comment: 'Raised: streamplot! over a function with interval domain and per-point
-          color function, Colorbar linked to the plot object'
+        passed: true
+        comment: 'Raised: streamplot! over an analytic function on an interval domain,
+          per-point color function, Colorbar linked to the plot object'
       - id: LM-02
         name: Distinctive Features
-        score: 2
+        score: 3
         max: 5
         passed: false
-        comment: 'Raised: GridLayout colsize!(Aspect(1, 1.0)) ties column width to
-          row height — a Makie layout idiom'
+        comment: 'Raised: function-valued streamplot field with IntervalSets domain,
+          and GridLayout colsize!(Aspect(1, 1.0)) tying the column width to the row
+          height'
   verdict: APPROVED
   model: claude-opus-5-5
   criteria_version: qc-933b623afc.aqr-60cf7fd770.sg-461c4c05fa.lib-f40e3d5f80
   last_kept:
-    pr: 19361
+    pr: 19750
     code: criterion_below
-    note: '#19361 was kept because it scored below the live version''s re-score on
-      these criteria: CQ-01 2 < 3: Nested bilinear(g) inside wind_velocity (defect
-      line). Do not score lower than the live version on them.'
+    note: '#19750 was kept because it scored below the live version''s re-score on
+      these criteria: LM-02 2 < 3: Raised one: Makie''s function-valued streamplot
+      field and color function with IntervalSets domains. Do not score lower than
+      the live version on them.'
 impl_tags:
   dependencies: []
   techniques:
