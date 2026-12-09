@@ -1,4 +1,4 @@
-""" anyplot.ai
+"""anyplot.ai
 heatmap-geographic: Geographic Heatmap for Spatial Density
 Library: altair 6.3.0 | Python 3.14.10
 Quality: 81/100 | Updated: 2026-12-09
@@ -31,14 +31,14 @@ SEQ_FIELDS = (
 )
 
 # Constants
-SMOOTHING = 0.45  # kernel bandwidth as a share of the mean city spread (a larger share merges neighbouring cities)
-CELL_DEG = 0.25  # edge of one density cell in degrees
+BANDWIDTH = 0.6  # kernel bandwidth in degrees, near the spread of one city so neighbouring cities stay apart
+CELL_DEG = 0.2  # edge of one density cell in degrees
 CUTOFF = 0.03  # cells below this share of the peak density stay uncolored so the basemap shows
 
 # Columns: set these to your table's column names
 LATITUDE = "Latitude (°N)"  # role: latitude
 LONGITUDE = "Longitude (°E)"  # role: longitude
-WEIGHT = "Activity weight"  # role: value
+WEIGHT = "Bike-share trips per station"  # role: value
 
 # Data: replace this block with your own table, for example df = pd.read_csv("events.csv")
 rng = np.random.default_rng(42)
@@ -92,9 +92,8 @@ lon_edges = np.arange(df[LONGITUDE].min() - pad, df[LONGITUDE].max() + pad, CELL
 lat_edges = np.arange(df[LATITUDE].min() - pad, df[LATITUDE].max() + pad, CELL_DEG)
 lon_mid = lon_edges + CELL_DEG / 2
 lat_mid = lat_edges + CELL_DEG / 2
-bandwidth = SMOOTHING * np.sqrt(df[LATITUDE].var())
-lon_w = np.exp(-0.5 * ((lon_mid[:, None] - df[LONGITUDE].to_numpy()[None, :]) / bandwidth) ** 2)
-lat_w = np.exp(-0.5 * ((lat_mid[:, None] - df[LATITUDE].to_numpy()[None, :]) / bandwidth) ** 2)
+lon_w = np.exp(-0.5 * ((lon_mid[:, None] - df[LONGITUDE].to_numpy()[None, :]) / BANDWIDTH) ** 2)
+lat_w = np.exp(-0.5 * ((lat_mid[:, None] - df[LATITUDE].to_numpy()[None, :]) / BANDWIDTH) ** 2)
 density = (lat_w * df[WEIGHT].to_numpy()[None, :]) @ lon_w.T
 density = density / density.max()
 
@@ -138,7 +137,10 @@ density_layer = (
             legend=alt.Legend(orient="right", gradientLength=220, gradientThickness=16, format=".1f"),
         ),
         opacity=alt.Opacity(
-            DENSITY.translate(ESCAPE), type="quantitative", scale=alt.Scale(range=[0.35, 0.85]), legend=None
+            DENSITY.translate(ESCAPE),
+            type="quantitative",
+            scale=alt.Scale(domain=[CUTOFF, 1], range=[0, 0.85], clamp=True),
+            legend=None,
         ),
         tooltip=[
             alt.Tooltip("lat0:Q", format=".2f", title=LATITUDE),
@@ -158,7 +160,9 @@ chart = (
         height=450,
         padding=10,
         autosize=alt.AutoSizeParams(type="fit", contains="padding"),
-        title=alt.Title("European Activity Density · heatmap-geographic · python · altair · anyplot.ai", fontSize=14),
+        title=alt.Title(
+            "European Bike-Share Trip Density · heatmap-geographic · python · altair · anyplot.ai", fontSize=14
+        ),
     )
     .configure_view(fill=PAGE_BG, strokeWidth=0)
     .configure_title(color=INK, anchor="middle")
