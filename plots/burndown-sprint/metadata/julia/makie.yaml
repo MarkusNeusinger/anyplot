@@ -2,131 +2,133 @@ library: makie
 language: julia
 specification_id: burndown-sprint
 created: '2026-06-14T22:54:31Z'
-updated: '2026-06-14T23:01:40Z'
+updated: '2026-12-09T05:28:19Z'
 generated_by: claude-sonnet
-workflow_run: 27514430267
+workflow_run: 48234138277
 issue: 8654
-language_version: 1.11.9
-library_version: 0.22.10
+language_version: 1.13.4
+library_version: 0.24.16
 preview_url_light: https://storage.googleapis.com/anyplot-images/plots/burndown-sprint/julia/makie/plot-light.png
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/burndown-sprint/julia/makie/plot-dark.png
 preview_html_light: null
 preview_html_dark: null
-quality_score: 90
+quality_score: 84
 review:
   strengths:
-  - Comprehensive spec coverage — all five required burndown chart elements (step
-    series, ideal line, weekend shading, scope change marker, annotation) implemented
-    correctly
-  - 'Excellent semantic color assignment: #009E73 brand green for actual series, INK_SOFT
-    neutral for reference guideline, #AE3030 matte red for scope change event'
-  - 'Fully correct theme adaptation: both light (#FAF8F1) and dark (#1A1A17) renders
-    pass all chrome checks with no dark-on-dark failures'
-  - Idiomatic CairoMakie usage with vspan! (weekend band) and vlines! (scope marker)
-    — primitives distinctive to the Makie ecosystem
+  - Actual series drawn with Makie's stairs!(step=:post) recipe straight from the
+    DataFrame columns, so steps change exactly at their day values
+  - Weekday tick labels with the weekend band lined up on the flat Fri-Mon segment
+    explain the stall at a glance
+  - Positions of the ideal line, weekend bands, scope markers and limits all derive
+    from df, so the chart adapts to another sprint table
+  - 'Clean theme threading: both renders pass every chrome check, data colors identical
+    across themes'
   weaknesses:
-  - X-axis tick label fontsize=11 is at the lower legibility bound for mobile — bump
-    to xticklabelsize=12 to match Y-axis tick labels
-  - Step function is constructed manually (doubling x-values) rather than using stairs!
-    or StepPost connection type — minor idiomaticity point
-  - A subtle area fill under the actual burndown line (alpha ~0.08) would reinforce
-    the 'remaining work' metaphor and elevate visual sophistication
+  - 'SC-02 (both): the ahead/behind reading (C5) rests only on the dashed ideal line;
+    the Fri-Thu stretch where Actual runs up to ~17 points above Ideal is neither
+    colored nor labelled as behind schedule → make it obvious through color or annotation,
+    e.g. a band! between the ideal line and the actual steps filled #AE3030 where
+    actual > ideal and #009E73 where below, at low alpha, or a ''Behind schedule''
+    text in that gap. Likely cause: only stairs!/lines! are drawn, with no fill or
+    label for the gap.'
+  - 'Suggestion: an end-of-sprint label on the last step (e.g. ''Done · day 11'')
+    would give the chart a closing focal point.'
   image_description: |-
     Light render (plot-light.png):
-      Background: Warm off-white #FAF8F1 — correct theme surface
-      Chrome: Bold dark-ink title "Sprint Burndown · burndown-sprint · julia · makie · anyplot.ai" at ~70-75% plot width. X-axis label "Sprint Day" and Y-axis label "Story Points Remaining" in dark ink, both readable. Weekday tick labels (Mon–Fri x2 weeks) and numeric Y-ticks in INK_SOFT — all legible.
-      Data: Actual burndown in brand green #009E73 as step chart (primary focal point). Ideal burndown as dashed INK_SOFT gray diagonal. Light gray weekend band (12% opacity) spanning Sat–Sun with "Weekend" label. Matte-red dotted vertical scope change marker at Fri with "+8 pts" annotation.
-      Legibility verdict: PASS — all text clearly readable against the warm off-white surface
+      Background: warm off-white #FAF8F1
+      Chrome: bold dark title 'Sprint Burndown · burndown-sprint · julia · makie · anyplot.ai'; axis labels 'Sprint Day' / 'Story Points Remaining' in dark ink; weekday ticks Mon..Fri x2 and y ticks 0-40 in INK_SOFT; legend box top-right (Ideal dashed, Actual solid green) - all readable
+      Data: actual remaining as a #009E73 step line from 40 down to 0, spike to 36 then 32 on the first Fri; ideal as dark-gray dashed diagonal 40 -> 0; light gray weekend band over Sat-Sun with 'Weekend' caption; dotted matte-red vertical at Fri with '+8 pts' label
+      Legibility verdict: PASS
 
     Dark render (plot-dark.png):
-      Background: Warm near-black #1A1A17 — correct dark surface
-      Chrome: Title, axis labels, and tick labels all in light ink (#F0EFE8 / #B8B7B0) — clearly readable against dark background. No dark-on-dark failures detected. Legend box uses elevated dark background #242420.
-      Data: Actual burndown step chart retains identical #009E73 brand green — data color unchanged from light render. Ideal line becomes white-ish dashed (INK_SOFT dark = #B8B7B0). Red scope change marker and "+8 pts" annotation still visible and legible. Weekend band appears as slightly elevated dark panel.
-      Legibility verdict: PASS — all text clearly readable against the warm near-black surface; no chrome adaptation failures
+      Background: warm near-black #1A1A17
+      Chrome: title, axis labels and ticks in light ink, legend on #242420 with light labels; no dark-on-dark text
+      Data: actual step line identical #009E73; ideal dashed in light gray; weekend band a slightly lighter panel; red scope marker and '+8 pts' label visible
+      Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
-      score: 29
+      score: 30
       max: 30
       items:
       - id: VQ-01
         name: Text Legibility
-        score: 7
+        score: 8
         max: 8
         passed: true
-        comment: 'All font sizes explicitly set and readable in both themes. Minor:
-          xticklabelsize=11 is at lower mobile legibility bound.'
+        comment: Title 20, axis labels 14, ticks 12, legend 12, annotations 11-12
+          (all explicit); every text readable in both themes
       - id: VQ-02
         name: No Overlap
         score: 6
         max: 6
         passed: true
-        comment: No overlapping elements in either render. Annotation and weekend
-          label occupy clear space.
+        comment: 'No collisions: ''+8 pts'' and ''Weekend'' labels sit in clear space,
+          legend top-right over empty area'
       - id: VQ-03
         name: Element Visibility
         score: 6
         max: 6
         passed: true
-        comment: Step chart (linewidth=3.0) and ideal line (linewidth=2.0) well-sized.
-          Weekend band and scope marker appropriately subtle.
+        comment: Actual stairs at 3 px and dashed ideal at 2 px read clearly; weekend
+          band and dotted scope marker subtle but visible in both themes; legend line
+          samples match the marks
       - id: VQ-04
         name: Color Accessibility
         score: 2
         max: 2
         passed: true
-        comment: Actual vs ideal distinguished by color AND linestyle (solid green
-          vs dashed gray) — full redundant encoding, CVD-safe.
+        comment: Actual vs ideal differ by color and line style (solid green vs dashed
+          gray); CVD-safe
       - id: VQ-05
         name: Layout & Canvas
         score: 4
         max: 4
         passed: true
-        comment: 3200x1800 confirmed, generous margins, no clipping, title within
-          expected 70-80% width range.
+        comment: 3200x1800, plot fills the canvas, nothing cut off; title ~36% of
+          width, no overflow
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
         max: 2
         passed: true
-        comment: Sprint Day and Story Points Remaining are descriptive with clear
-          domain meaning.
+        comment: '''Sprint Day'' and ''Story Points Remaining'' are descriptive with
+          the unit (story points)'
       - id: VQ-07
         name: Palette Compliance
         score: 2
         max: 2
         passed: true
-        comment: 'First series #009E73 correct; INK_SOFT for reference line; #AE3030
-          for scope change (semantic red); backgrounds #FAF8F1/#1A1A17; data colors
-          identical in both renders.'
+        comment: 'Actual in #009E73; ideal in INK_SOFT; scope marker in #AE3030 (Imprint
+          risk anchor); backgrounds #FAF8F1 / #1A1A17; data colors identical across
+          themes'
     design_excellence:
-      score: 14
+      score: 10
       max: 20
       items:
       - id: DE-01
         name: Aesthetic Sophistication
-        score: 6
+        score: 5
         max: 8
         passed: true
-        comment: Intentional color hierarchy, L-shaped frame, custom legend with elevated
-          background, layered visual context. Clearly above defaults, approaching
-          publication quality.
+        comment: 'Beyond baseline: weekday tick labels instead of day numbers, elevated-surface
+          legend box, in-band ''Weekend'' caption in INK_MUTED'
       - id: DE-02
         name: Visual Refinement
-        score: 4
+        score: 3
         max: 6
         passed: true
-        comment: Top/right spines removed, Y-axis-only grid at 15% opacity, weekend
-          band at 12% opacity, generous whitespace.
+        comment: 'Beyond baseline: x grid dropped (weekday ticks carry the timeline),
+          y-only grid at 15 %, weekend caption aligned inside its band, headroom reserved
+          for it'
       - id: DE-03
         name: Data Storytelling
-        score: 4
+        score: 2
         max: 6
-        passed: true
-        comment: Clear visual hierarchy guides viewer through step chart, ideal reference,
-          scope change event. Upward jump + red annotation immediately signals the
-          key story.
+        passed: false
+        comment: 'Default: the scope-change marker and annotation are what the Notes
+          prescribe; no hierarchy chosen beyond them'
     spec_compliance:
-      score: 15
+      score: 14
       max: 15
       items:
       - id: SC-01
@@ -134,27 +136,28 @@ review:
         score: 5
         max: 5
         passed: true
-        comment: Correct step-function burndown chart.
+        comment: Correct step burndown chart with ideal guideline
       - id: SC-02
         name: Required Features
-        score: 4
+        score: 3
         max: 4
-        passed: true
-        comment: 'All features present: step series, dashed ideal line, weekend shading,
-          scope change marker, +8 pts annotation, legend, Y from 0.'
+        passed: false
+        comment: 'Missing the C5 property: the ahead/behind reading is not made obvious
+          through color or annotation (defect line)'
       - id: SC-03
         name: Data Mapping
         score: 3
         max: 3
         passed: true
-        comment: X=sprint day, Y=story points remaining, all data visible.
+        comment: X = calendar day, Y = remaining points, steps change at their day
+          values, all data visible, 0 on the axis
       - id: SC-04
         name: Title & Legend
         score: 3
         max: 3
         passed: true
-        comment: Title matches descriptive-prefix format. Legend labels Ideal and
-          Actual correctly describe the series.
+        comment: Title 'Sprint Burndown · burndown-sprint · julia · makie · anyplot.ai'
+          matches the format; legend 'Ideal' / 'Actual'
     data_quality:
       score: 15
       max: 15
@@ -164,22 +167,22 @@ review:
         score: 6
         max: 6
         passed: true
-        comment: 'Shows all burndown features: step actual, diagonal ideal, flat weekend
-          segments, upward scope change jump, completion at day 11.'
+        comment: Shows the steps, a weekend flat segment, the +8 scope jump, a crossing
+          above the ideal and completion to 0
       - id: DQ-02
         name: Realistic Context
         score: 5
         max: 5
         passed: true
-        comment: Standard 10-working-day sprint, 40 story points, +8 scope addition
-          on day 4 — very realistic neutral agile scenario.
+        comment: Neutral, realistic 2-week sprint with 40 story points and a +8 scope
+          addition
       - id: DQ-03
         name: Appropriate Scale
         score: 4
         max: 4
         passed: true
-        comment: Values consistent with real-world agile practice; team burns to 0
-          on final day.
+        comment: 40 points over 10 working days, +8 on day 4 (Fri) per the spec example;
+          ideal runs 40 -> 0 from Mon to the final Fri
     code_quality:
       score: 10
       max: 10
@@ -189,35 +192,34 @@ review:
         score: 3
         max: 3
         passed: true
-        comment: 'Linear script: tokens -> data -> step construction -> figure ->
-          geoms -> save. No functions or classes.'
+        comment: Top to bottom, no functions
       - id: CQ-02
         name: Reproducibility
         score: 2
         max: 2
         passed: true
-        comment: Random.seed!(42) set.
+        comment: Deterministic hard-coded data
       - id: CQ-03
         name: Clean Imports
         score: 2
         max: 2
         passed: true
-        comment: CairoMakie, Colors, Random — all three actively used.
+        comment: CairoMakie, Colors, DataFrames all used
       - id: CQ-04
         name: Code Elegance
         score: 2
         max: 2
         passed: true
-        comment: Clean, appropriate complexity, no fake UI.
+        comment: Clean; stairs! does the step construction, positions derived from
+          df
       - id: CQ-05
         name: Output & API
         score: 1
         max: 1
         passed: true
-        comment: Saves as plot-$(THEME).png with px_per_unit=2. Uses current Makie
-          API (size= parameter).
+        comment: Saves plot-$(THEME).png at px_per_unit=2 with size=(1600,900)
     library_mastery:
-      score: 7
+      score: 5
       max: 10
       items:
       - id: LM-01
@@ -225,27 +227,28 @@ review:
         score: 4
         max: 5
         passed: true
-        comment: 'Proper Figure/Axis pattern, bang-functions (lines!, vspan!, vlines!,
-          text!, axislegend), RGBAf for alpha colors, colorant strings. Minor: manual
-          step construction vs stairs!.'
+        comment: 'Above default: stairs!(step=:post) recipe for the step series, DataFrame
+          keyed by column constants, vspan!/vlines! for bands and markers'
       - id: LM-02
         name: Distinctive Features
-        score: 3
+        score: 1
         max: 5
-        passed: true
-        comment: 'Uses distinctively Makie-specific primitives: vspan! for weekend
-          band, vlines! for scope marker, axislegend with custom frame/background.'
+        passed: false
+        comment: 'Default: vspan!/vlines!/axislegend are standard primitives every
+          library has an equivalent of'
   verdict: APPROVED
+  model: claude-opus-5-5
+  criteria_version: qc-933b623afc.aqr-60cf7fd770.sg-461c4c05fa.lib-f40e3d5f80
+  rendered_at: '2026-12-09T05:25:12Z'
 impl_tags:
-  dependencies:
-  - colors
+  dependencies: []
   techniques:
   - annotations
   - manual-ticks
+  - layer-composition
   patterns:
-  - data-generation
-  - iteration-over-groups
+  - explicit-figure
   dataprep: []
   styling:
-  - alpha-blending
   - grid-styling
+  - alpha-blending

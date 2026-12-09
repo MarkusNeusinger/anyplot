@@ -12,129 +12,109 @@ preview_url_light: https://storage.googleapis.com/anyplot-images/plots/bar-heart
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/bar-heart-rate-zones/julia/makie/plot-dark.png
 preview_html_light: null
 preview_html_dark: null
-quality_score: 88
+quality_score: 85
 review:
   strengths:
-  - Semantic zone colors correctly mapped to closest Imprint palette members (Z1→muted-grey,
-    Z2→Imprint blue, Z3→Imprint green, Z4→Imprint ochre, Z5→Imprint red) with clear
-    semantic-exception rationale in code comments
-  - 'Strong data storytelling: Z2 Endurance bar highlighted with bold label in its
-    zone color, callout annotation contextualising the session as a Z2-heavy base
-    ride'
-  - 'Full spec compliance: all 5 zones in fixed Z1→Z5 order, duration labels above
-    each bar, HR boundary legend below, and conventional per-zone colors all present'
-  - 'Idiomatic Makie composable layout: Legend in fig[2,1] with PolyElement patches,
-    rowsize!/rowgap! for compact but separate legend row'
-  - 'Complete theme adaptation: all chrome tokens (INK, INK_SOFT, INK_MUTED, PAGE_BG,
-    ygridcolor alpha) correctly flipped; Z1 muted-grey also flips for readability
-    on dark surface'
+  - Conventional zone colors mapped onto the nearest Imprint hues, Z1 on the theme-adaptive
+    muted grey
+  - Fixed Z1-Z5 order from a zero baseline with a readable 'X min' label on every
+    bar and zone names on two-line ticks
+  - Clean flat script with explicit font sizes and complete theme-token chrome
   weaknesses:
-  - Legend row is very compact at 8% of figure height (144px rendered), making the
-    10pt zone-boundary text (20px at px_per_unit=2) barely legible at full resolution;
-    consider increasing rowsize to Relative(0.12–0.14) or labelsize to 11–12
-  - Callout annotation ('Base endurance ride · Z2-heavy · 53% of session') uses INK_MUTED
-    color at fontsize=11 — too faint against both backgrounds to communicate its storytelling
-    intent reliably; increase to INK_SOFT and fontsize=12
-  - Percentage labels (second line of 'X min\n53%') are at fontsize=12 (24px rendered),
-    one size smaller than the 'X min' line at fontsize=13 — minor but the two-line
-    label hierarchy is slightly hard to parse at thumbnail scale
+  - 'Suggestion: give the dominant Z2 bar a focal treatment (e.g. its label bold in
+    the zone color) so the session''s intensity profile reads at once'
+  - 'Suggestion: draw the optional %HRmax boundary ranges on the zone tick labels
+    so readers can see where each zone starts'
+  - 'Suggestion: move the column names into constants above a single DataFrame Data
+    block so the file adapts to a user''s table'
   image_description: |-
     Light render (plot-light.png):
-      Background: Warm off-white #FAF8F1 — correct Imprint surface, no pure-white.
-      Chrome: Title "90-Min Endurance Ride · bar-heart-rate-zones · julia · makie · anyplot.ai" in bold dark ink, clearly readable. Y-axis label "Time (minutes)" and x-axis label "Heart Rate Zone" in dark INK, readable. Tick labels in INK_SOFT grey — all clearly legible against the cream background. Y-axis gridlines are a barely-there horizontal rule at 40 and 20 — very subtle, correct.
-      Data: Five vertical bars — Z1 dark grey (INK_MUTED #6B6A63), Z2 Imprint blue (#4467A3), Z3 Imprint green (#009E73), Z4 Imprint ochre (#BD8233), Z5 Imprint matte red (#AE3030). Duration labels ("10 min", "48 min", "20 min", "10 min", "2 min") with percentage second lines above each bar; Z2 label rendered in zone blue bold for emphasis. Bottom legend strip (very compact at 8% height) shows zone color patches and HR boundary ranges — present but small.
-      Legibility verdict: PASS — all primary text elements readable. Minor: legend text at 10pt and callout annotation at fontsize=11 in INK_MUTED are borderline at thumbnail scale.
+      Background: warm off-white #FAF8F1, no pure white.
+      Chrome: bold title '90-Min Endurance Ride · bar-heart-rate-zones · julia · makie · anyplot.ai' in dark ink; 'Time (minutes)' and 'Heart Rate Zone' axis titles; y ticks 0, 20, 40 and two-line zone ticks in INK_SOFT; subtle horizontal grid; top/right spines off.
+      Data: five bars Z1 muted grey, Z2 blue #4467A3, Z3 green #009E73, Z4 ochre #BD8233, Z5 matte red #AE3030; plain duration labels '10 min', '48 min', '20 min', '10 min', '2 min' above the bars. No legend and no annotation.
+      Legibility verdict: PASS
 
     Dark render (plot-dark.png):
-      Background: Near-black #1A1A17 — correct Imprint dark surface, no pure black.
-      Chrome: Title, axis labels, tick labels all switch to near-white/light-grey tones (INK = #F0EFE8, INK_SOFT = #B8B7B0). All clearly readable against the dark background. No dark-on-dark failure observed. Y-axis gridlines remain barely-there horizontal strokes — correct.
-      Data: Bar colors are identical to the light render — Z2 Imprint blue, Z3 Imprint green, Z4 ochre, Z5 matte red. Z1 bar now appears in INK_MUTED dark-mode value (#A8A79F, a lighter silver-grey), which is appropriate since this is a theme-adaptive semantic anchor, not a fixed Imprint palette slot. Duration labels above bars appear in near-white INK, Z2 label remains in zone blue. Bottom legend strip visible with light-colored text against the dark background.
-      Legibility verdict: PASS — no dark-on-dark failures; all data colors visible and identical to light render. Same minor concern about legend and callout annotation text size.
+      Background: warm near-black #1A1A17.
+      Chrome: title, axis titles and labels in light ink, ticks in light INK_SOFT; all readable, no dark-on-dark.
+      Data: Z2-Z5 identical to light; Z1 in the lighter dark-theme muted grey, clearly visible.
+      Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
-      score: 28
+      score: 30
       max: 30
       items:
       - id: VQ-01
         name: Text Legibility
-        score: 7
+        score: 8
         max: 8
         passed: true
-        comment: 'All primary labels (title, axes, tick labels, bar labels) clearly
-          readable in both themes. Minor: legend labels at labelsize=10 (20px rendered)
-          and callout annotation at fontsize=11 in INK_MUTED are borderline; not a
-          failure but leave room for improvement.'
+        comment: Sizes set explicitly (title, axis titles 14, ticks 12, bar labels
+          12-13); all text readable in both themes
       - id: VQ-02
         name: No Overlap
         score: 6
         max: 6
         passed: true
-        comment: No overlapping elements detected across either render. Bar labels
-          well-spaced above bar tops with 1.2-unit gap.
+        comment: No collisions; duration labels sit clear above the bars
       - id: VQ-03
         name: Element Visibility
         score: 6
         max: 6
         passed: true
-        comment: All 5 bars clearly visible, including the small Z5 bar (2 min). Zone
-          colors strongly distinct. Bar width 0.65 provides good visual weight.
+        comment: Five wide bars clearly visible, including the 2-min Z5 bar
       - id: VQ-04
         name: Color Accessibility
         score: 2
         max: 2
         passed: true
-        comment: Semantic zone colors drawn from Imprint palette — CVD-safe. No red-green
-          pair used as sole signal (Z3 green and Z5 red are separated by Z4).
+        comment: Zones also named on the ticks; green Z3 and red Z5 not adjacent
       - id: VQ-05
         name: Layout & Canvas
-        score: 3
+        score: 4
         max: 4
         passed: true
-        comment: Canvas 3200x1800 correct (gate passed). Title at ~65% of width. Legend
-          row at Relative(0.08) is very compact — 144px rendered — but present. Axis
-          labels balanced. No overflow or clipping.
+        comment: 3200x1800; the axes fill the canvas with balanced margins
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
         max: 2
         passed: true
-        comment: Y-axis 'Time (minutes)' and x-axis 'Heart Rate Zone' are descriptive
-          with units. Title format correct with optional descriptive prefix.
+        comment: '''Time (minutes)'' with unit, ''Heart Rate Zone'' descriptive'
       - id: VQ-07
         name: Palette Compliance
         score: 2
         max: 2
         passed: true
-        comment: 'Correct semantic exception: zone colors mapped to nearest Imprint
-          palette members (Z1→muted, Z2→blue, Z3→green #009E73, Z4→ochre, Z5→red).
-          Backgrounds #FAF8F1/#1A1A17 correct. Chrome correctly flips between themes.'
+        comment: 'Semantic zone exception: Z1 theme-adaptive muted grey, Z2 Imprint
+          blue #4467A3, Z3 #009E73, Z4 ochre #BD8233, Z5 matte red #AE3030 (nearest
+          Imprint hues); fixed colors identical in both themes; backgrounds #FAF8F1
+          / #1A1A17; chrome flips correctly'
     design_excellence:
-      score: 13
+      score: 9
       max: 20
       items:
       - id: DE-01
         name: Aesthetic Sophistication
-        score: 5
+        score: 4
         max: 8
         passed: true
-        comment: Thoughtful semantic color mapping with explicit rationale. Dual-information
-          bar labels (minutes + percentage). Z2 Endurance highlighted in bold zone
-          color. Callout annotation adds fitness context narrative.
+        comment: The style-guide baseline with two-line zone ticks; no typographic
+          hierarchy beyond it in the render
       - id: DE-02
         name: Visual Refinement
-        score: 4
+        score: 3
         max: 6
         passed: true
-        comment: Top/right spines removed. X-grid disabled, Y-grid at 15% opacity
-          only. Frameless legend. Theme-adaptive muted colors for non-data chrome.
+        comment: 'Beyond baseline: x-grid off for the categorical axis, sparse y-grid,
+          labels placed just above the bars'
       - id: DE-03
         name: Data Storytelling
-        score: 4
+        score: 2
         max: 6
-        passed: true
-        comment: Z2 bar is the clear visual focal point (tallest + bold colored label).
-          Callout 'Z2-heavy · 53% of session' reinforces the endurance ride narrative.
-          Percentage labels tell the training-distribution story at a glance.
+        passed: false
+        comment: 'Default: all duration labels share one style; no focal point in
+          the render'
     spec_compliance:
       score: 15
       max: 15
@@ -144,29 +124,28 @@ review:
         score: 5
         max: 5
         passed: true
-        comment: Correct vertical bar chart with one bar per zone.
+        comment: Vertical bar chart, one bar per zone
       - id: SC-02
         name: Required Features
         score: 4
         max: 4
         passed: true
-        comment: All zones Z1-Z5 present in fixed order. Duration labels above each
-          bar. Conventional zone colors applied. HR boundary legend included.
+        comment: Fixed Z1-Z5 order, conventional zone colors, duration label on every
+          bar, zone names on the ticks (optional HR ranges not drawn)
       - id: SC-03
         name: Data Mapping
         score: 3
         max: 3
         passed: true
-        comment: X-axis = zones Z1-Z5, Y-axis = time in minutes. All 5 zones shown
-          with correct durations (total 90 min).
+        comment: Zones on x, minutes on y from a zero baseline; ticks at 0, 20, 40
+          with every bar labelled
       - id: SC-04
         name: Title & Legend
         score: 3
         max: 3
         passed: true
-        comment: Title '90-Min Endurance Ride · bar-heart-rate-zones · julia · makie
-          · anyplot.ai' matches required format. Legend labels match spec zone names
-          with HR boundaries.
+        comment: Title correct with a descriptive prefix; no legend needed because
+          colors repeat the tick names
     data_quality:
       score: 15
       max: 15
@@ -176,22 +155,19 @@ review:
         score: 6
         max: 6
         passed: true
-        comment: All 5 zones shown, duration labels, zone names, HR boundaries in
-          legend, percentage breakdown, training context annotation.
+        comment: Five zones with a dominant zone and a near-empty Z5
       - id: DQ-02
         name: Realistic Context
         score: 5
         max: 5
         passed: true
-        comment: 90-minute endurance ride with Z2-heavy distribution (53%) is a textbook
-          base training session. Values 10+48+20+10+2=90 are internally consistent.
+        comment: A Z2-heavy 90-minute base ride - a real, neutral training scenario
       - id: DQ-03
         name: Appropriate Scale
         score: 4
         max: 4
         passed: true
-        comment: Y-axis range 0-67 min provides comfortable headroom above the 48-min
-          maximum. Zone durations are plausible for an endurance bike ride.
+        comment: 'Checked: 10+48+20+10+2 = 90 min matches the title'
     code_quality:
       score: 10
       max: 10
@@ -201,35 +177,34 @@ review:
         score: 3
         max: 3
         passed: true
-        comment: Flat script, no functions or classes. Clean top-to-bottom flow.
+        comment: 'Flat notebook order: imports, theme tokens, column constants, Data
+          block, Plot, save'
       - id: CQ-02
         name: Reproducibility
         score: 2
         max: 2
         passed: true
-        comment: 'Fully deterministic: all data hardcoded as constants, no randomness
-          needed.'
+        comment: Deterministic hard-coded data
       - id: CQ-03
         name: Clean Imports
         score: 2
         max: 2
         passed: true
-        comment: Only CairoMakie and Colors imported, both actively used.
+        comment: CairoMakie and Colors, both used
       - id: CQ-04
         name: Code Elegance
         score: 2
         max: 2
         passed: true
-        comment: Appropriate complexity. Loop over zones for bar labels is clean.
-          No fake UI.
+        comment: Appropriate complexity, no fake UI
       - id: CQ-05
         name: Output & API
         score: 1
         max: 1
         passed: true
-        comment: Saves as plot-$(THEME).png with px_per_unit=2. Correct.
+        comment: save('plot-$(THEME).png', fig; px_per_unit = 2), current API
     library_mastery:
-      score: 7
+      score: 6
       max: 10
       items:
       - id: LM-01
@@ -237,17 +212,22 @@ review:
         score: 4
         max: 5
         passed: true
-        comment: barplot!, text!, Legend, Figure[row,col] layout — all idiomatic Makie
-          primitives. RGBAf for transparent grid color is the correct Makie idiom.
+        comment: barplot! with per-bar colors, text! labels, Legend in a GridLayout
+          cell sized with rowsize!(Relative)
       - id: LM-02
         name: Distinctive Features
-        score: 3
+        score: 2
         max: 5
-        passed: true
-        comment: PolyElement for custom legend patches, composable layout with fig[2,1],
-          rowsize!(Relative) and rowgap! — features that showcase Makie's layout grammar.
-          Could push further with e.g. Axis decorations or Makie Observable patterns.
+        passed: false
+        comment: PolyElement legend entries and Relative row sizing
   verdict: APPROVED
+  model: claude-opus-5-5
+  criteria_version: qc-933b623afc.aqr-60cf7fd770.sg-461c4c05fa.lib-f40e3d5f80
+  last_kept:
+    pr: 19636
+    code: no_defect_improvement
+    note: '#19636 was kept because none of its visible changes fixed a defect the
+      review named or a property the spec asks for.'
 impl_tags:
   dependencies:
   - colors
