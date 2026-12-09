@@ -2,51 +2,45 @@ library: makie
 language: julia
 specification_id: acf-pacf
 created: '2026-06-10T02:02:27Z'
-updated: '2026-06-10T02:25:19Z'
+updated: '2026-12-09T11:28:08Z'
 generated_by: claude-sonnet
-workflow_run: 27247698933
+workflow_run: 48289149187
 issue: 4663
-language_version: 1.11.9
-library_version: 0.22.10
+language_version: 1.13.4
+library_version: 0.24.16
 preview_url_light: https://storage.googleapis.com/anyplot-images/plots/acf-pacf/julia/makie/plot-light.png
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/acf-pacf/julia/makie/plot-dark.png
 preview_html_light: null
 preview_html_dark: null
-quality_score: 81
+quality_score: 83
 review:
   strengths:
   - 'All four characteristic properties met: ACF over PACF on one linked lag axis
     (linkxaxes!), thin stems from zero with tip markers, symmetric dashed ±1.96/√n
-    bounds, ACF from lag 0 and PACF from lag 1'
-  - 'Every stem drawn in full #009E73 and clearly visible on both pages'
+    bounds across all lags, ACF from lag 0 and PACF from lag 1'
+  - The confidence bounds are keyed with axislegend in both panels, placed in empty
+    top-right space
   - Chrome fully theme-adaptive through INK / INK_SOFT tokens; both renders read cleanly
-  - 'Shared-axis polish: the upper panel''s x tick labels are removed and the row
-    gap tightened so the two panels read as one lag scale'
+  - 'Concrete, neutral scenario: monthly unemployment-rate deviation, named once in
+    the column constants and in the title'
+  - 'Shared-axis polish: upper panel''s x tick labels removed and row gap tightened
+    so the panels read as one lag scale'
   weaknesses:
-  - 'SC-04 (both): the dashed ±1.96/√n lines in both panels have no legend entry or
-    direct label, so nothing says they are the 95% confidence bounds → a short direct
-    label such as "95% CI" at the right end of the upper dashed line, or a legend
-    entry. Likely cause: hlines! without a label and no axislegend/text!.'
-  - 'DQ-02 (both): the series is a simulated AR(2) whose only visible context is the
-    title prefix "AR(2) Process" (the comment calls it a monthly economic indicator)
-    → name a concrete monthly measure in the data (for example monthly unemployment-rate
-    deviations). Likely cause: the scenario lives only in a code comment.'
   - 'Suggestion: Makie''s stem! recipe draws stem lines and tip markers from a baseline
-    in one call and would replace the interleaved segment arrays.'
-  - 'Suggestion: with this seed the lag-2 PACF (≈0.07) stays inside the bounds, so
-    the render shows a cutoff after lag 1; a seed or φ2 where lag 2 clears the bound
-    would show the AR(2) signature the title names.'
+    in one call and would replace stem_segments plus the linesegments!/scatter! pairs.'
+  - 'Suggestion: Random.seed!(42) is called twice (lines 12 and 31); the one at the
+    top of the Data block is enough.'
   image_description: |-
     Light render (plot-light.png):
       Background: warm off-white #FAF8F1, 3200x1800 landscape canvas.
-      Chrome: bold title "AR(2) Process · acf-pacf · julia · makie · anyplot.ai" in dark ink; "ACF", "PACF" and "Lag" in dark ink; tick labels in #4A4A44; top and right spines removed, subtle horizontal grid only; upper panel's x tick labels hidden so both panels share the 0-35 lag scale. All text readable.
-      Data: top panel, 36 #009E73 stems with round tips from lag 0 (1.0) decaying slowly to about 0.15 at lag 35, all above the dashed upper bound at about +0.113; lower dashed bound at about -0.113; solid zero line. Bottom panel, 35 PACF stems from lag 1, all drawn in the same full #009E73 with equal width and tip size: lag 1 about 0.88, lags 5, 10 and 32 just above the upper bound, lags 20 and 29 touching the lower bound, the rest short. First series is #009E73.
+      Chrome: bold title "Monthly Unemployment Deviation · acf-pacf · julia · makie · anyplot.ai" in dark ink; "ACF", "PACF", "Lag" in dark ink; tick labels in #4A4A44; top/right spines removed, subtle y grid only; upper panel's x tick labels hidden so both panels share the 0-35 lag scale; a frameless legend "95% confidence bounds (±1.96/√n)" at the top right of each panel. All text readable.
+      Data: top panel, 36 #009E73 stems with round tips from lag 0 (1.0) decaying slowly to about 0.15 at lag 35, all above the dashed upper bound at about +0.113; dashed lower bound at about -0.113; solid zero line. Bottom panel, 35 PACF stems from lag 1: lag 1 about 0.88, lags 5, 10 and 32 just above the upper bound, lags 20 and 29 touching the lower bound, the rest short. First series is #009E73.
       Legibility verdict: PASS
 
     Dark render (plot-dark.png):
       Background: warm near-black #1A1A17.
-      Chrome: title and axis labels in light ink #F0EFE8, tick labels in #B8B7B0, dashed bounds and zero line in light grey, faint grid; no dark-on-dark text.
-      Data: the same #009E73 stems and tips as the light render, every stem clearly visible on the dark page.
+      Chrome: title, axis labels and legend text in light ink #F0EFE8, tick labels in #B8B7B0, dashed bounds and zero line in light grey, faint grid; no dark-on-dark text.
+      Data: identical #009E73 stems and tips as the light render, all clearly visible on the dark page.
       Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
@@ -58,33 +52,33 @@ review:
         score: 8
         max: 8
         passed: true
-        comment: All sizes set explicitly at the Makie reference (titlesize 20, labels
-          14, ticks 12); readable in both themes
+        comment: Sizes set at the Makie reference (title 20, labels 14, ticks 12,
+          legend 13); readable in both themes
       - id: VQ-02
         name: No Overlap
         score: 6
         max: 6
         passed: true
-        comment: No text collisions; stems cleanly spaced
+        comment: No text collisions; legends sit in empty top-right space above short
+          stems
       - id: VQ-03
         name: Element Visibility
         score: 6
         max: 6
         passed: true
-        comment: Every stem and tip clearly visible in both themes at 2.0 px stems
-          and 8 px tips
+        comment: Every stem and 8 px tip clearly visible in both themes
       - id: VQ-04
         name: Color Accessibility
         score: 2
         max: 2
         passed: true
-        comment: Single hue, strong contrast on both pages
+        comment: Single hue against neutral bounds; strong contrast on both pages
       - id: VQ-05
         name: Layout & Canvas
         score: 4
         max: 4
         passed: true
-        comment: Two panels span the canvas with balanced margins
+        comment: Two panels fill the 3200x1800 canvas with balanced margins
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
@@ -96,8 +90,8 @@ review:
         score: 2
         max: 2
         passed: true
-        comment: 'Imprint #009E73 identical across themes; correct backgrounds and
-          chrome'
+        comment: 'Imprint #009E73 identical across themes; #FAF8F1 / #1A1A17 backgrounds
+          and theme-correct chrome'
     design_excellence:
       score: 9
       max: 20
@@ -121,10 +115,9 @@ review:
         score: 2
         max: 6
         passed: true
-        comment: 'Data displayed without a chosen hierarchy: all PACF stems drawn
-          alike'
+        comment: 'Data displayed without a chosen hierarchy: all stems drawn alike'
     spec_compliance:
-      score: 14
+      score: 15
       max: 15
       items:
       - id: SC-01
@@ -138,24 +131,25 @@ review:
         score: 4
         max: 4
         passed: true
-        comment: Shared lag axis, stems from zero, dashed ±1.96/√n bounds, ACF from
-          lag 0 and PACF from lag 1, Lag/ACF/PACF labels, 35 lags
+        comment: Shared lag axis (C1), thin stems from zero (C2), dashed symmetric
+          bounds across all lags (C3), ACF from lag 0 and PACF from lag 1 with room
+          below the lower bound (C4), 35 lags
       - id: SC-03
         name: Data Mapping
         score: 3
         max: 3
         passed: true
-        comment: Stems at their lags ending at computed values; room below the lower
-          bound
+        comment: Stems at their lags ending at computed values; y axes include the
+          lower bound
       - id: SC-04
         name: Title & Legend
-        score: 2
+        score: 3
         max: 3
-        passed: false
-        comment: Title format correct; the dashed confidence lines have no key or
-          direct label (defect line)
+        passed: true
+        comment: Title format correct with a descriptive prefix; axislegend keys the
+          dashed lines as '95% confidence bounds (±1.96/√n)' in both panels
     data_quality:
-      score: 14
+      score: 15
       max: 15
       items:
       - id: DQ-01
@@ -163,21 +157,21 @@ review:
         score: 6
         max: 6
         passed: true
-        comment: Slow ACF decay, PACF cutoff, negative PACF values, stems inside and
-          outside the bounds
+        comment: Slow ACF decay, sharp PACF cutoff, negative PACF values, stems inside
+          and just outside the bounds
       - id: DQ-02
         name: Realistic Context
-        score: 4
+        score: 5
         max: 5
-        passed: false
-        comment: A simulated AR(2) whose only context is the title 'AR(2) Process'
-          reads generic (defect line)
+        passed: true
+        comment: Named monthly unemployment-rate deviation from trend, in the title
+          and the column constant; a plausible, neutral economic series
       - id: DQ-03
         name: Appropriate Scale
         score: 4
         max: 4
         passed: true
-        comment: 'Checked: dashed bounds at ±0.113 = 1.96/√300 (line 60); ACF lag
+        comment: 'Checked: bounds at ±0.113 = 1.96/√300 (computed from n); ACF lag
           0 = 1.0; ACF lag 1 ≈ 0.88 against φ1/(1−φ2) = 0.875'
     code_quality:
       score: 10
@@ -188,8 +182,8 @@ review:
         score: 3
         max: 3
         passed: true
-        comment: Top to bottom; make_segs (lines 75-79) is a short top-level helper
-          above its first use, which costs nothing
+        comment: Top to bottom; stem_segments (lines 76-80) is a short top-level helper
+          above its first use, used for both panels
       - id: CQ-02
         name: Reproducibility
         score: 2
@@ -201,14 +195,14 @@ review:
         score: 2
         max: 2
         passed: true
-        comment: CairoMakie, Colors, Random, Statistics all used
+        comment: All imports used
       - id: CQ-04
         name: Code Elegance
         score: 2
         max: 2
         passed: true
-        comment: Written-out ACF and Durbin-Levinson PACF are allowed in Julia; no
-          dead code
+        comment: Written-out ACF and Durbin-Levinson PACF are allowed in Julia (no
+          StatsBase); no fake UI
       - id: CQ-05
         name: Output & API
         score: 1
@@ -224,8 +218,8 @@ review:
         score: 3
         max: 5
         passed: true
-        comment: Correct Makie usage, but stems hand-built from interleaved segments
-          instead of the stem! recipe
+        comment: linkxaxes!, hlines!, linesegments!/scatter!, axislegend used correctly;
+          stems hand-built from interleaved segments instead of the stem! recipe
       - id: LM-02
         name: Distinctive Features
         score: 1
@@ -235,21 +229,15 @@ review:
   verdict: APPROVED
   model: claude-opus-5-5
   criteria_version: qc-933b623afc.aqr-60cf7fd770.sg-461c4c05fa.lib-f40e3d5f80
-  last_kept:
-    pr: 19574
-    code: regression
-    note: '#19574 was kept because the review found it worse than the live version
-      here: PACF stems inside the confidence bounds are now drawn at alpha 0.38 and
-      thinner; on the dark page the short ones near zero almost vanish, where the
-      predecessor drew every stem in full #009E73 (PACF pa. Keep these as the live
-      version has them.'
+  rendered_at: '2026-12-09T11:24:44Z'
 impl_tags:
   dependencies: []
   techniques:
   - subplots
   patterns:
   - data-generation
+  - explicit-figure
   dataprep:
   - time-series
   styling:
-  - alpha-blending
+  - grid-styling
