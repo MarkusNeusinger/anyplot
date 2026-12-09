@@ -2,42 +2,42 @@ library: makie
 language: julia
 specification_id: heatmap-stripes-climate
 created: '2026-06-02T06:10:55Z'
-updated: '2026-06-02T06:36:24Z'
+updated: '2026-12-09T03:18:07Z'
 generated_by: claude-sonnet
-workflow_run: 26801533518
+workflow_run: 48218888539
 issue: 4423
-language_version: 1.11.9
-library_version: 0.22.10
+language_version: 1.13.4
+library_version: 0.24.16
 preview_url_light: https://storage.googleapis.com/anyplot-images/plots/heatmap-stripes-climate/julia/makie/plot-light.png
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/heatmap-stripes-climate/julia/makie/plot-dark.png
 preview_html_light: null
 preview_html_dark: null
-quality_score: 84
+quality_score: 82
 review:
   strengths:
-  - Imprint diverging ramp with the page color as midpoint in the rendered output,
-    so near-zero years read as part of the page in both themes
-  - Symmetric colorrange (-max_abs, max_abs) centres the diverging map on zero so
-    equal warm and cool anomalies get equal intensity
+  - 'Imprint diverging fields ramp (#4467A3 -> page color -> #AE3030), so near-zero
+    years read as part of the page in both themes'
+  - Symmetric colorrange (-max_abs, max_abs) centres the map on zero so equal warm
+    and cool anomalies get equal intensity
   - A single n x 1 heatmap! gives equal-width, gapless stripes in chronological order
   - Simulated anomalies interleave cool and warm years (volcanic-style dips) within
     the quadratic trend, so the stripes read as observed data
-  - 'Makie GridLayout composition: the title as a Label row under the axis, sized
-    with rowsize! Relative(0.88)'
+  - Column constants and a DataFrame Data block make the plot code read only df, so
+    it adapts to a user's table
   weaknesses:
   - 'Suggestion: a slightly taller stripe band (smaller top and bottom margins) would
     bring the band closer to edge-to-edge on the 16:9 canvas.'
   image_description: |-
     Light render (plot-light.png):
-      Background: warm off-white #FAF8F1 (sampled), correct.
-      Chrome: no axes, ticks, labels or grid (per spec). Title "heatmap-stripes-climate · julia · makie · anyplot.ai" centred below the band in dark ink, about 27 % of the width; readable.
-      Data: 174 equal-width, gapless vertical stripes filling a 3136x1496 px band: steel blues early, page-tinted near-zero years mid-century, salmon to matte red recently, cool years interleaved.
+      Background: warm off-white #FAF8F1 (sampled 250,248,241), correct.
+      Chrome: no axes, ticks, labels or grid (per spec). Title "heatmap-stripes-climate · julia · makie · anyplot.ai" centred below the band in dark ink, about 36 % of the width; readable.
+      Data: 174 equal-width, gapless vertical stripes filling a band about 2.1:1: steel blues early, page-tinted near-zero years mid-century, salmon to matte red recently, cool years interleaved. Continuous data, so no #009E73 series applies.
       Legibility verdict: PASS
 
     Dark render (plot-dark.png):
-      Background: warm near-black #1A1A17 (sampled), correct.
+      Background: warm near-black #1A1A17 (sampled 26,26,23), correct.
       Chrome: title in light ink, readable; no dark-on-dark text.
-      Data: same stripes; near-zero years take the dark page color, cold years muted blues, recent years matte reds. Pole colors identical to the light render.
+      Data: same stripes; near-zero years take the dark page color (dark fields midpoint), cold years muted blues, recent years matte reds; pole colors identical to the light render.
       Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
@@ -49,34 +49,35 @@ review:
         score: 8
         max: 8
         passed: true
-        comment: The only text is the mandated title at about the Makie titlesize
-          reference, dark ink on light and light ink on dark; readable in both renders.
+        comment: The only text is the mandated title, explicitly sized (fontsize 26),
+          dark ink on light and light ink on dark; readable in both renders.
       - id: VQ-02
         name: No Overlap
         score: 6
         max: 6
         passed: true
-        comment: No text near the stripes; nothing overlaps.
+        comment: The title sits in its own layout row below the band; nothing overlaps.
       - id: VQ-03
         name: Element Visibility
         score: 6
         max: 6
         passed: true
-        comment: All 174 stripes are distinct equal-width bands; near-zero years blend
-          toward the page as the fields ramp intends.
+        comment: All 174 stripes are distinct, equal-width bands; near-zero years
+          blend toward the page as the fields ramp intends.
       - id: VQ-04
         name: Color Accessibility
         score: 2
         max: 2
         passed: true
-        comment: Blue-to-red diverging encoding, no red-green signal; CVD-safe.
+        comment: Blue-to-red diverging encoding with lightness steps; no red-green
+          signal, CVD-safe.
       - id: VQ-05
         name: Layout & Canvas
         score: 4
         max: 4
         passed: true
-        comment: The stripe band spans the canvas edge to edge with thin even margins;
-          title row below; nothing cut off.
+        comment: The stripe band spans the canvas edge to edge with thin even margins
+          (about 2.1:1); title row below; nothing cut off.
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
@@ -89,9 +90,9 @@ review:
         score: 2
         max: 2
         passed: true
-        comment: 'The production renders show the imprint_div fields ramp: #4467A3
-          -> page color -> #AE3030, near-zero years at the page color in both themes;
-          backgrounds #FAF8F1 / #1A1A17.'
+        comment: 'imprint_div fields ramp as rendered: #4467A3 -> page color -> #AE3030,
+          near-zero years at the page color in both themes; backgrounds #FAF8F1 /
+          #1A1A17.'
     design_excellence:
       score: 8
       max: 20
@@ -101,8 +102,8 @@ review:
         score: 4
         max: 8
         passed: true
-        comment: Style-guide baseline (theme tokens, Imprint ramp, explicit title
-          size); nothing decided beyond it.
+        comment: Style-guide baseline (theme tokens, Imprint fields ramp, explicit
+          title size); nothing decided beyond it.
       - id: DE-02
         name: Visual Refinement
         score: 2
@@ -133,8 +134,8 @@ review:
         max: 4
         passed: true
         comment: No axes/ticks/labels/grid; diverging map centred at 0 with symmetric
-          colorrange (max_abs); equal-width gapless stripes; band ~2.1:1, wider than
-          tall (16:9 edge to edge permitted). C1-C4 all shown.
+          colorrange; equal-width gapless stripes; band wider than tall. C1-C4 all
+          shown.
       - id: SC-03
         name: Data Mapping
         score: 3
@@ -148,7 +149,7 @@ review:
         max: 3
         passed: true
         comment: Title 'heatmap-stripes-climate · julia · makie · anyplot.ai' is exact;
-          no legend or color bar, permitted by the spec.
+          no legend or color bar, permitted by the spec (C5).
     data_quality:
       score: 15
       max: 15
@@ -165,16 +166,16 @@ review:
         score: 5
         max: 5
         passed: true
-        comment: Simulated global temperature anomalies 1850-2023 against a 1961-1990-style
-          baseline; neutral scientific context.
+        comment: Simulated global temperature anomalies 1850-2023; neutral scientific
+          context.
       - id: DQ-03
         name: Appropriate Scale
         score: 4
         max: 4
         passed: true
-        comment: Anomalies run about -0.6 to +0.8 °C with a quadratic warming trend
-          and volcanic-style dips; plausible for HadCRUT-like global data. No Check
-          values in the Notes.
+        comment: Anomalies run about -0.7 to +0.9 °C with a quadratic warming trend
+          and volcanic-style dips; plausible for HadCRUT-like data. No Check values
+          in the Notes.
     code_quality:
       score: 10
       max: 10
@@ -184,7 +185,8 @@ review:
         score: 3
         max: 3
         passed: true
-        comment: 'Flat script: imports -> tokens -> data -> figure -> save; no functions.'
+        comment: 'Flat script: imports -> theme tokens -> column constants -> Data
+          block binding df -> plot -> save; no functions.'
       - id: CQ-02
         name: Reproducibility
         score: 2
@@ -196,7 +198,8 @@ review:
         score: 2
         max: 2
         passed: true
-        comment: CairoMakie, Colors (colorant macro), Random - all used.
+        comment: CairoMakie, Colors (colorant macro), DataFrames (df), Random (seed)
+          - all used.
       - id: CQ-04
         name: Code Elegance
         score: 2
@@ -210,39 +213,32 @@ review:
         passed: true
         comment: save("plot-$(THEME).png", fig; px_per_unit = 2); current API.
     library_mastery:
-      score: 6
+      score: 4
       max: 10
       items:
       - id: LM-01
         name: Idiomatic Usage
-        score: 4
+        score: 3
         max: 5
         passed: true
         comment: heatmap! with colormap/colorrange, cgrad, hidedecorations!/hidespines!,
-          xlims!/ylims! - idiomatic Makie, plus a Label in its own GridLayout row
-          in place of an axis title.
+          xlims!/ylims! - the patterns the library prompt shows; nothing beyond.
       - id: LM-02
         name: Distinctive Features
-        score: 2
+        score: 1
         max: 5
         passed: false
-        comment: 'Makie GridLayout composition: Label placed in fig[2,1] with rowsize!(...,
-          Relative(0.88)) to proportion the stripe band against the title row.'
+        comment: Nothing distinctive beyond what the library prompt mandates.
   verdict: APPROVED
   model: claude-opus-5-5
-  criteria_version: qc-5ab8f49b1a.aqr-60cf7fd770.sg-461c4c05fa.lib-d8fa00e2b0
-  last_kept:
-    pr: 16344
-    code: no_visible_improvement
-    note: '#16344 was kept because the review saw no visible improvement over the
-      live version.'
+  criteria_version: qc-933b623afc.aqr-60cf7fd770.sg-461c4c05fa.lib-f40e3d5f80
+  rendered_at: '2026-12-09T03:15:05Z'
 impl_tags:
   dependencies: []
   techniques: []
   patterns:
   - data-generation
-  dataprep:
-  - normalization
+  dataprep: []
   styling:
   - minimal-chrome
   - custom-colormap
