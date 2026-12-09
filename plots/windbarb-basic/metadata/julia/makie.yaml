@@ -2,167 +2,131 @@ library: makie
 language: julia
 specification_id: windbarb-basic
 created: '2026-09-02T10:29:06Z'
-updated: '2026-09-02T10:57:35Z'
+updated: '2026-12-09T06:57:24Z'
 generated_by: claude-sonnet
-workflow_run: 33619040962
+workflow_run: 48246720325
 issue: 3694
-language_version: 1.11.9
-library_version: 0.21.9
+language_version: 1.13.4
+library_version: 0.24.16
 preview_url_light: https://storage.googleapis.com/anyplot-images/plots/windbarb-basic/julia/makie/plot-light.png
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/windbarb-basic/julia/makie/plot-dark.png
 preview_html_light: null
 preview_html_dark: null
-quality_score: 90
+quality_score: 83
 review:
   strengths:
-  - 'Render pipeline issue from the previous review is resolved: plot-light.png/plot-dark.png
-    now match current HEAD — the dashed reference ring + crosshair at the vortex center
-    are visible in both renders, and axis labels correctly read ''Distance east/north
-    of vortex center (km)''.'
-  - 'Full wind-barb vocabulary confirmed via pixel-level crop: half barbs, full barbs,
-    a filled triangular pennant at the gale-force station, and an open calm-circle
-    marker without a staff all render correctly and match standard meteorological
-    notation.'
-  - Data is a physically coherent Rankine-vortex wind field with a guaranteed calm
-    eye and a guaranteed gale-force station, producing a genuinely readable cyclonic
-    (counterclockwise) swirl rather than random noise; the new reference ring + crosshair
-    now explicitly call out the vortex center instead of requiring the viewer to infer
-    it from barb orientation alone.
-  - 'Theme-adaptive chrome is correctly threaded through Axis kwargs (titlecolor,
-    xlabelcolor/ylabelcolor, tick label/tick colors, spine colors); backgrounds correctly
-    flip between #FAF8F1 and #1A1A17 while the brand-green #009E73 barbs stay pixel-identical
-    between renders.'
-  - 'Idiomatic, efficient Makie usage: all staffs/ticks batched into single linesegments!
-    calls and pennants into one poly! call, each paired with a matching per-primitive
-    RGBAf color array for speed-keyed alpha — a genuinely Makie-native technique.'
-  - 'Clean KISS structure: explicit Random.seed!(42), only used imports (CairoMakie,
-    Colors, Random), no fake interactive elements, canonical save("plot-$(THEME).png",
-    fig; px_per_unit=2) call, and the saved canvas measures exactly 3200x1800.'
+  - 'Complete standard notation in both renders: half barbs, full barbs, a filled
+    pennant at the 55 kt station clearly separated from its half barb, and an open
+    calm circle without a staff'
+  - DataAspect() keeps x and y scales equal, so every barb direction is drawn at its
+    true angle
+  - 'Efficient Makie idiom: all staffs and feathers batched into two linesegments!
+    calls and all pennants into one poly! over a vector of polygons'
+  - Physically coherent Rankine-vortex wind field gives a readable cyclonic swirl
+    with a calm eye and a gale ring, with no excluded overlay
+  - 'Theme tokens threaded through every Axis color attribute; the barbs stay #009E73
+    in both renders'
   weaknesses:
-  - At the gale-force station, the half-barb tick and the filled pennant triangle
-    geometrically overlap (the half-tick's origin point sits inside the pennant's
-    footprint given the current tick_spacing/full_len/half_len ratios), producing
-    a slightly cluttered 'notched arrowhead' look under close inspection rather than
-    the clean sequential staff-then-pennant-then-tick spacing of standard notation.
-    Minor at full-image scale but worth a small geometry tweak (e.g. increase tick_spacing
-    slightly or shorten half_len) for a future revision.
-  - Aesthetic Sophistication is still constrained by the single-hue (brand green only)
-    palette across all ~48 stations; the per-station speed-keyed alpha gradient is
-    a nice touch but is subtle enough that it barely reads as an intensity cue at
-    a glance — a slightly wider alpha range or a secondary visual cue (e.g. staff
-    length keyed to speed) would sharpen the storytelling further.
-  - No annotation labels the vortex center itself (e.g. a small 'vortex center' text
-    near the crosshair) — the ring and crosshair mark it visually, but a reader unfamiliar
-    with the convention must infer what the dashed circle and cross represent from
-    context alone.
+  - 'SC-02 (both): every feather and pennant points away from the vortex''s low (e.g.
+    a station whose staff points northwest carries feathers on its southwest side),
+    the Southern-Hemisphere side, while the Notes ask for the Northern-Hemisphere
+    side, where feathers point toward low pressure (a westerly''s feathers point north)
+    → put them on the clockwise side of the staff direction. Likely cause: barb_offset
+    = 3π/4 is added to the heading; subtract it (heading - 3π/4) instead.'
+  - 'Suggestion: a compact key decoding the notation (5 / 10 / 50 kt), which the spec
+    allows, would help readers new to barbs.'
   image_description: |-
     Light render (plot-light.png):
-      Background: Warm off-white, consistent with #FAF8F1 — not pure white, not dark.
-      Chrome: Title "windbarb-basic · julia · makie · anyplot.ai" in bold dark ink, centered, clearly legible, occupying ~35-40% of plot width (well within bounds, no overflow). Axis labels read "Distance east of vortex center (km)" / "Distance north of vortex center (km)" in matching dark ink — confirming this render reflects current HEAD (previous review's stale render still said "low-pressure center"). Tick labels (0, 5, 10 on x; 0.0, 2.5, 5.0 on y) in softer gray, all fully visible, nothing clipped. Only left/bottom spines present, no grid lines.
-      Data: ~48 stations render in brand green #009E73 — staffs, feathers (half and full barbs), one filled triangular pennant at the gale-force station (confirmed via pixel crop), and one open calm-circle marker with no staff near the vortex center. A dashed reference ring plus a crosshair (+) mark is now clearly visible centered inside the barb field, directly calling out the vortex center — this is new versus the previous (stale) review and matches the current .jl source. Barb orientation forms a clear cyclonic (counterclockwise) swirl around the marked center. Speed-keyed alpha is present (stations vary subtly in opacity) but is a subtle effect at full-image scale.
-      Legibility verdict: PASS — all text is clearly readable against the light background; no light-on-light issues.
+      Background: warm off-white #FAF8F1, not pure white.
+      Chrome: bold dark title 'windbarb-basic · julia · makie · anyplot.ai' centered (~25% of width); axis labels 'Distance east/north of vortex center (km)' in dark ink; ticks 0/5/10 and 0.0/2.5/5.0 in soft gray; only left and bottom spines, no grid. All readable.
+      Data: 47 barbs on a jittered 8x6 grid in #009E73, forming a counterclockwise swirl around (5, 3); feather counts range from one half barb to five; one filled pennant plus half barb at ~(4, 1.3) (55 kt), clearly separated; one open calm circle near (4.5, 3.6) with no staff. Equal aspect: angles true. No ring, crosshair or other overlay.
+      Legibility verdict: PASS
 
     Dark render (plot-dark.png):
-      Background: Warm near-black, consistent with #1A1A17 — not pure black, not light.
-      Chrome: Same title and the corrected "vortex center" axis-label wording, now in light ink; tick labels in lighter gray — all clearly legible against the dark surface, no dark-on-dark failures.
-      Data: Barb geometry, the filled pennant, the calm-circle marker, and the dashed reference ring + crosshair all render in the identical brand green #009E73 / INK_SOFT gray as the light render — confirmed pixel-identical data colors between themes, only chrome (background, text, ring/crosshair ink) flipped correctly.
-      Legibility verdict: PASS — all text is clearly readable against the dark background; no dark-on-dark failures.
-
-    Cross-check: cropping a 600x500px region around the gale-force station (near the reference ring, both themes) confirms the filled pennant triangle and an overlapping half-barb tick — the full barb vocabulary (half, full, pennant, calm) is genuinely present, though the half-tick geometrically overlaps the pennant's interior at that one station (minor, noted in weaknesses).
+      Background: warm near-black #1A1A17, not pure black.
+      Chrome: title and axis labels in light ink, ticks in light gray, spines light; no dark-on-dark text.
+      Data: identical #009E73 barbs, pennant and calm circle at identical positions; only chrome flipped.
+      Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
-      score: 28
+      score: 30
       max: 30
       items:
       - id: VQ-01
         name: Text Legibility
-        score: 7
+        score: 8
         max: 8
         passed: true
-        comment: Explicit titlesize=20/xlabelsize=14/ylabelsize=14/xticklabelsize=12/yticklabelsize=12;
-          readable in both themes; title occupies ~35-40% of width, comfortably within
-          bounds.
+        comment: Explicit sizes per the library prompt (title 20, labels 14, ticks
+          12 at px_per_unit 2); all text readable in both themes
       - id: VQ-02
         name: No Overlap
-        score: 5
+        score: 6
         max: 6
         passed: true
-        comment: Jittered grid keeps all ~48 barbs, ticks, and labels clear of one
-          another; minor exception is a geometric overlap between the half-barb tick
-          and the pennant triangle at the single gale-force station (confirmed via
-          pixel crop), a small clutter artifact rather than a text/data collision.
+        comment: No text collisions; all 47 barbs stand clear of each other; the pennant
+          and the following half barb are separated by a visible gap
       - id: VQ-03
         name: Element Visibility
         score: 6
         max: 6
         passed: true
-        comment: linewidth=2.2 and calm-circle markersize=18 are well-scaled for this
-          sparse (~48-point) dataset; per-station speed-keyed alpha adds a subtle
-          intensity cue without harming visibility.
+        comment: Staffs and feathers at linewidth 2.2 are crisp in both themes; even
+          the 5-feather stations stay countable; calm circle markersize 18 is clear
       - id: VQ-04
         name: Color Accessibility
         score: 2
         max: 2
         passed: true
-        comment: Single brand-green hue against theme-adaptive backgrounds gives strong
-          contrast in both themes; no red-green reliance.
+        comment: Single green hue with strong contrast on both surfaces; no color-only
+          signal
       - id: VQ-05
         name: Layout & Canvas
         score: 4
         max: 4
         passed: true
-        comment: Canvas measures exactly 3200x1800 (canvas gate passed, no gate-failure
-          file present). Plot area fills the canvas with balanced margins, nothing
-          cut off in either render.
+        comment: Equal-aspect axis fills the landscape canvas comfortably; nothing
+          cut off (canvas gate passed)
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
         max: 2
         passed: true
-        comment: Both axis labels descriptive with units (km) and now correctly read
-          'vortex center' (confirmed fresh render matches current source); title matches
-          the mandated format exactly.
+        comment: '''Distance east/north of vortex center (km)'' — descriptive with
+          units'
       - id: VQ-07
         name: Palette Compliance
         score: 2
         max: 2
         passed: true
-        comment: 'First (only) series is #009E73 in both renders; backgrounds correctly
-          #FAF8F1/#1A1A17; chrome theme-correct in both.'
+        comment: 'All marks #009E73; backgrounds #FAF8F1 / #1A1A17; chrome flips correctly'
     design_excellence:
-      score: 13
+      score: 9
       max: 20
       items:
       - id: DE-01
         name: Aesthetic Sophistication
-        score: 5
+        score: 4
         max: 8
         passed: true
-        comment: Dashed reference ring + crosshair at the vortex center and per-station
-          speed-keyed alpha (now visually confirmed in a fresh render) lift this above
-          a generic default, but the plot remains a single-hue field without further
-          palette or hierarchy work.
+        comment: The style-guide baseline (theme tokens, explicit sizes, one hue),
+          nothing beyond it
       - id: DE-02
         name: Visual Refinement
-        score: 4
+        score: 2
         max: 6
         passed: true
-        comment: Top/right spines removed, no grid clutter, generous whitespace, and
-          the new subtle dashed ring/crosshair are a genuine refinement now visible
-          in the render.
+        comment: Spines and grid rules met; nothing beyond
       - id: DE-03
         name: Data Storytelling
-        score: 4
+        score: 3
         max: 6
         passed: true
-        comment: Rankine-vortex data produces a genuine visible cyclonic swirl with
-          a guaranteed calm eye and gale extremity; the newly-visible reference ring
-          + crosshair now explicitly anchor the vortex center instead of leaving it
-          to inference, a real improvement over the prior (stale) render — though
-          no text label names the center, so a first-time reader must still infer
-          the ring's meaning from context.
+        comment: 'The Rankine-vortex data itself builds a focal point: a calm eye
+          with an open circle, a pennant-bearing gale station on the peak-wind ring
+          and speeds decaying outward, readable without any callout'
     spec_compliance:
-      score: 15
+      score: 14
       max: 15
       items:
       - id: SC-01
@@ -170,30 +134,31 @@ review:
         score: 5
         max: 5
         passed: true
-        comment: 'Genuine wind-barb notation: staff + feathers + pennant + calm circle,
-          matching the spec exactly.'
+        comment: 'Genuine wind-barb plot: staff, half/full barbs, a filled pennant
+          and a calm circle; no unasked layers or encodings'
       - id: SC-02
         name: Required Features
-        score: 4
+        score: 3
         max: 4
-        passed: true
-        comment: Half barb, full barb, one filled pennant (verified via pixel crop),
-          and calm-circle all present and guaranteed by construction (eye_index /
-          gale_index).
+        passed: false
+        comment: Staff points upwind, standard 5/10/50 kt notation on one side, calm
+          circle without staff, spacing clear — but the feathers sit on the Southern-Hemisphere
+          side (pointing away from the low), not the Northern-Hemisphere side the
+          Notes ask for (defect line)
       - id: SC-03
         name: Data Mapping
         score: 3
         max: 3
         passed: true
-        comment: x/y station coordinates and u/v wind components correctly drive barb
-          position, heading, and feather count.
+        comment: Staffs anchored at each station's x/y; DataAspect keeps the barb
+          angles true; axes cover all stations
       - id: SC-04
         name: Title & Legend
         score: 3
         max: 3
         passed: true
-        comment: Title matches the mandated 'windbarb-basic · julia · makie · anyplot.ai'
-          format exactly; single-series plot correctly omits a redundant legend.
+        comment: Title matches the mandated format; single series, no legend needed
+          (N/A)
     data_quality:
       score: 15
       max: 15
@@ -203,24 +168,23 @@ review:
         score: 6
         max: 6
         passed: true
-        comment: All barb-notation classes (half, full, pennant, calm) are present
-          by explicit construction, not left to chance.
+        comment: Half barbs, full barbs, a pennant (55 kt) and a calm station are
+          all present by construction
       - id: DQ-02
         name: Realistic Context
         score: 5
         max: 5
         passed: true
-        comment: Neutral, physically coherent meteorological scenario — surface wind
-          observations around a vortex.
+        comment: 'Neutral meteorological scenario: surface stations around a cyclonic
+          vortex'
       - id: DQ-03
         name: Appropriate Scale
         score: 4
         max: 4
         passed: true
-        comment: Fresh render confirms the axis labels and framing now correctly describe
-          a mesocyclone-scale vortex ('vortex center', ~10km x 6km domain, 1.6km circulation
-          radius) rather than the stale render's 'low-pressure center' wording, which
-          read as an inconsistent scale for a synoptic low.
+        comment: Speeds 0–55 kt and a km-scale grid are plausible; the gale station
+          reads 55 kt = pennant + half barb in the render, matching the code; no Check
+          values in the spec
     code_quality:
       score: 10
       max: 10
@@ -230,63 +194,61 @@ review:
         score: 3
         max: 3
         passed: true
-        comment: Imports -> data -> geometry -> plot -> save, no functions/classes.
+        comment: Imports → data → barb geometry → plot → save, top to bottom; no functions
       - id: CQ-02
         name: Reproducibility
         score: 2
         max: 2
         passed: true
-        comment: Random.seed!(42) set at top.
+        comment: Random.seed!(42)
       - id: CQ-03
         name: Clean Imports
         score: 2
         max: 2
         passed: true
-        comment: CairoMakie, Colors, Random all used.
+        comment: CairoMakie, Colors (colorant), DataFrames, Random all used
       - id: CQ-04
         name: Code Elegance
         score: 2
         max: 2
         passed: true
-        comment: Appropriately complex for custom barb geometry; no over-engineering
-          or fake UI.
+        comment: Barb geometry is necessary (Makie has no barb recipe); no dead code
       - id: CQ-05
         name: Output & API
         score: 1
         max: 1
         passed: true
-        comment: save("plot-$(THEME).png", fig; px_per_unit=2) matches the required
-          naming convention; canvas gate confirms 3200x1800 output.
+        comment: save("plot-$(THEME).png", fig; px_per_unit = 2) with Figure(size=…)
     library_mastery:
-      score: 9
+      score: 5
       max: 10
       items:
       - id: LM-01
         name: Idiomatic Usage
-        score: 5
-        max: 5
-        passed: true
-        comment: Batches all staffs/ticks into single linesegments! calls and pennants
-          into one poly! call, each with a matching per-primitive RGBAf color array
-          — idiomatic, efficient Makie usage.
-      - id: LM-02
-        name: Distinctive Features
         score: 4
         max: 5
         passed: true
-        comment: Per-station speed-keyed alpha via RGBAf color arrays passed directly
-          to linesegments!/poly! is a genuinely Makie-native technique (native per-vertex/per-primitive
-          color attributes), a real improvement though not yet at custom-@recipe level.
+        comment: All staffs and feathers batched into two linesegments! calls and
+          every pennant into one poly! over a vector of polygons; DataAspect() for
+          true angles
+      - id: LM-02
+        name: Distinctive Features
+        score: 1
+        max: 5
+        passed: true
+        comment: Nothing beyond what the library prompt mandates
   verdict: APPROVED
+  model: claude-opus-5-5
+  criteria_version: qc-933b623afc.aqr-60cf7fd770.sg-461c4c05fa.lib-f40e3d5f80
+  rendered_at: '2026-12-09T06:53:16Z'
 impl_tags:
   dependencies: []
   techniques:
-  - vector-field
-  - annotations
+  - patches
+  - layer-composition
   patterns:
   - data-generation
   - explicit-figure
   dataprep: []
   styling:
-  - publication-ready
-  - alpha-blending
+  - minimal-chrome
