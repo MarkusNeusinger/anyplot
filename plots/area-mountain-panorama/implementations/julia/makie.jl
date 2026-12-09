@@ -5,23 +5,35 @@
 
 using CairoMakie
 using Colors
+using DataFrames
 using Random
 
-Random.seed!(42)
-
+# Theme tokens
 const THEME    = get(ENV, "ANYPLOT_THEME", "light")
 const PAGE_BG  = THEME == "light" ? colorant"#FAF8F1" : colorant"#1A1A17"
 const INK      = THEME == "light" ? colorant"#1A1A17" : colorant"#F0EFE8"
 const INK_SOFT = THEME == "light" ? colorant"#4A4A44" : colorant"#B8B7B0"
-const SKY_BG   = THEME == "light" ? colorant"#B8D8EF" : colorant"#0D1825"
-# Dark-theme silhouette lifted to #5A6E8C: ~3.4:1 against the night sky
-const MTN_FILL = THEME == "light" ? colorant"#262623" : colorant"#5A6E8C"
+# Dark theme: near-black silhouette against a lifted dusk-blue sky (about 3.5:1)
+const SKY_BG   = THEME == "light" ? colorant"#B8D8EF" : colorant"#4A6A96"
+const MTN_FILL = THEME == "light" ? colorant"#262623" : colorant"#0B0F14"
 const BRAND    = colorant"#009E73"  # Imprint palette position 1
 
-# Peaks: (position, elevation_m, name, left_flank, right_flank)
-# Order is the real clockwise sweep seen from Gornergrat (SE → S → W → N → E);
-# horizontal spacing is schematic, compressing the empty stretches of the 360° view
-const PEAKS = [
+# Constants
+const ANCHOR = "Matterhorn"  # summit the panorama emphasizes
+# Label heights above the highest summit; peaks cycle through three staggered levels
+const LABEL_OFFSETS = [156.0, 376.0, 596.0]
+const LABEL_LEVEL_PATTERN = [2, 3, 1, 2, 1, 3, 2, 1, 3, 1, 2, 3, 1, 2, 3, 1]
+
+# Columns: set these to your table's column names
+const ANGLE = "Viewing angle (schematic, clockwise from SE)"  # role: angle_deg
+const ELEVATION = "Elevation (m)"                              # role: elevation_m
+const PEAK = "Summit"                                          # role: peak
+
+# Data: replace this block with your own table, for example df = CSV.read("skyline.csv", DataFrame)
+Random.seed!(42)
+# Summits: (position, elevation_m, name, left_flank, right_flank), in the real clockwise
+# sweep seen from Gornergrat (SE → S → W → N → E); horizontal spacing is schematic
+summits = [
     (  4.0, 4634.0, "Monte Rosa",      9.0, 10.0),
     ( 16.0, 4527.0, "Liskamm",         8.0,  8.0),
     ( 26.0, 4223.0, "Castor",          6.0,  5.0),
@@ -39,11 +51,9 @@ const PEAKS = [
     (181.0, 4199.0, "Rimpfischhorn",   6.0,  5.0),
     (190.0, 4190.0, "Strahlhorn",      5.0,  8.0),
 ]
-const ANCHOR = "Matterhorn"
-
 # Unnamed sub-peaks and cols; the anchor horn is the steepest, narrowest summit,
 # isolated by deep notches on both sides, with a Hörnli shoulder on its right flank
-const SUBPEAKS = [
+subpeaks = [
     ( 53.0, 3880.0, 4.0, 5.0),
     ( 60.0, 3350.0, 4.0, 5.0),
     ( 75.0, 3800.0, 1.0, 3.0),
@@ -51,62 +61,56 @@ const SUBPEAKS = [
     ( 90.0, 3720.0, 5.0, 6.0),
     (141.0, 3700.0, 5.0, 5.0),
 ]
-
-# Staggered label heights — three levels, set so no leader line crosses a neighbor's label
-const LVL_A, LVL_B, LVL_C = 4790.0, 5010.0, 5230.0
-const LABEL_YS = [
-    LVL_B,  # Monte Rosa
-    LVL_C,  # Liskamm
-    LVL_A,  # Castor
-    LVL_B,  # Pollux
-    LVL_A,  # Breithorn
-    LVL_C,  # Matterhorn
-    LVL_B,  # Dent Blanche
-    LVL_A,  # Ober Gabelhorn
-    LVL_C,  # Zinalrothorn
-    LVL_A,  # Weisshorn
-    LVL_B,  # Dom
-    LVL_C,  # Täschhorn
-    LVL_A,  # Alphubel
-    LVL_B,  # Allalinhorn
-    LVL_C,  # Rimpfischhorn
-    LVL_A,  # Strahlhorn
-]
-
-const BASELINE = 2780.0
-const N        = 1600
-
-angles = collect(LinRange(-6.0, 197.0, N))
+valley_floor = 2780.0
+n_samples = 1600
+angle = collect(LinRange(-6.0, 197.0, n_samples))
 
 # Ridgeline = max over asymmetric tent functions (sharp apex, linear flanks)
-tents = vcat([(pa, pe, lw, rw) for (pa, pe, _, lw, rw) in PEAKS], SUBPEAKS)
-ridgeline = [maximum(
-                 a - pa <= -lw || a - pa >= rw ? BASELINE :
-                 a < pa ? BASELINE + (pe - BASELINE) * (a - pa + lw) / lw :
-                          pe - (pe - BASELINE) * (a - pa) / rw
+tents = vcat([(pa, pe, lw, rw) for (pa, pe, _, lw, rw) in summits], subpeaks)
+elevation = [maximum(
+                 a - pa <= -lw || a - pa >= rw ? valley_floor :
+                 a < pa ? valley_floor + (pe - valley_floor) * (a - pa + lw) / lw :
+                          pe - (pe - valley_floor) * (a - pa) / rw
                  for (pa, pe, lw, rw) in tents)
-             for a in angles]
+             for a in angle]
 
 # Irregular rocky jaggedness, damped near summits to preserve sharp apexes
-jitter = 30.0 .* (rand(N) .- 0.5)
-for (pa, pe, pname, lw, rw) in PEAKS
-    for i in eachindex(angles)
-        d = abs(angles[i] - pa)
+jitter = 30.0 .* (rand(n_samples) .- 0.5)
+for (pa, _, _, _, _) in summits
+    for i in eachindex(angle)
+        d = abs(angle[i] - pa)
         d < 3.0 && (jitter[i] *= d / 3.0)
     end
 end
-ridgeline .+= jitter
+elevation .+= jitter
 
-# Restore exact summit elevations after jitter
-for (pa, pe, pname, lw, rw) in PEAKS
-    ridgeline[argmin(abs.(angles .- pa))] = pe
+# Restore exact summit elevations after jitter, and name the apex sample
+peak = fill("", n_samples)
+for (pa, pe, name, _, _) in summits
+    apex = argmin(abs.(angle .- pa))
+    elevation[apex] = pe
+    peak[apex] = name
 end
-ridgeline = max.(ridgeline, BASELINE)
+elevation = max.(elevation, valley_floor)
+
+df = DataFrame(ANGLE => angle, ELEVATION => elevation, PEAK => peak)
+
+# Plot: reads only df and the constants above
+rows = dropmissing(df, [ANGLE, ELEVATION])
+x_lo, x_hi = extrema(rows[!, ANGLE])
+y_min, y_max = extrema(rows[!, ELEVATION])
+span = y_max - y_min
+y_lo = y_min - 0.18 * span   # lower bound leaves the ridgeline in the upper portion
+y_hi = y_max + 0.44 * span   # headroom for the staggered label rows
 
 # Silhouette polygon: ridgeline + closed base
-sil_pts = [Point2f(a, r) for (a, r) in zip(angles, ridgeline)]
-push!(sil_pts, Point2f(Float32(angles[end]), 2400.0f0))
-push!(sil_pts, Point2f(Float32(angles[1]),   2400.0f0))
+sil_pts = [Point2f(a, e) for (a, e) in zip(rows[!, ANGLE], rows[!, ELEVATION])]
+push!(sil_pts, Point2f(x_hi, y_lo))
+push!(sil_pts, Point2f(x_lo, y_lo))
+
+summit_rows = filter(row -> !ismissing(row[PEAK]) && row[PEAK] != "", rows)
+label_levels = [y_max + LABEL_OFFSETS[LABEL_LEVEL_PATTERN[mod1(i, length(LABEL_LEVEL_PATTERN))]]
+                for i in 1:nrow(summit_rows)]
 
 # Composite Makie theme — consolidates all chrome into one reusable Theme object
 const ANYPLOT_MAKIE_THEME = Theme(
@@ -141,7 +145,7 @@ with_theme(ANYPLOT_MAKIE_THEME) do
         title          = title_str,
         titlesize      = title_sz,
         xlabel         = "Clockwise sweep from Gornergrat:  SE  →  S  →  W  →  N  →  E",
-        ylabel         = "Elevation (m)",
+        ylabel         = ELEVATION,
         xlabelsize     = 14,
         ylabelsize     = 14,
         yticklabelsize = 14,
@@ -155,25 +159,32 @@ with_theme(ANYPLOT_MAKIE_THEME) do
           fontsize = 13, color = INK_SOFT, tellwidth = false)
     rowgap!(fig.layout, 1, 2)
 
-    xlims!(ax, -6.0, 197.0)
-    ylims!(ax, 2450.0, 5450.0)
+    xlims!(ax, x_lo, x_hi)
+    ylims!(ax, y_lo, y_hi)
 
     # Mountain silhouette fill
     poly!(ax, sil_pts; color = MTN_FILL, strokewidth = 0)
 
-    # Peak markers and staggered labels with leader lines; the anchor summit gets
+    # Summit markers and staggered labels with leader lines; the anchor summit gets
     # a larger marker, a brand-green leader and a bold, larger label
-    for (i, (pa, pe, name, lw, rw)) in enumerate(PEAKS)
-        is_anchor = name == ANCHOR
-        lh = LABEL_YS[i]
-        lines!(ax, [pa, pa], [pe + 40.0, lh - 40.0];
-               color = is_anchor ? BRAND : INK_SOFT, linewidth = is_anchor ? 2.0 : 1.0)
-        scatter!(ax, [pa], [pe]; color = BRAND, markersize = is_anchor ? 18 : 9,
-                 strokewidth = is_anchor ? 2.0 : 0.0, strokecolor = PAGE_BG)
-        text!(ax, pa, lh; text = "$(name)\n$(Int(pe)) m", color = INK,
-              fontsize = is_anchor ? 18 : 15, font = is_anchor ? :bold : :regular,
-              align = (:center, :bottom))
-    end
+    pa = summit_rows[!, ANGLE]
+    pe = summit_rows[!, ELEVATION]
+    is_anchor = summit_rows[!, PEAK] .== ANCHOR
+    # one NaN-separated segment per summit: a single draw call however many summits
+    leader_x = vec(permutedims(hcat(pa, pa, fill(NaN, length(pa)))))
+    leader_y = vec(permutedims(hcat(pe .+ 40.0, label_levels .- 40.0, fill(NaN, length(pa)))))
+    lines!(ax, leader_x[.!repeat(is_anchor, inner = 3)], leader_y[.!repeat(is_anchor, inner = 3)];
+           color = INK_SOFT, linewidth = 1.0)
+    lines!(ax, leader_x[repeat(is_anchor, inner = 3)], leader_y[repeat(is_anchor, inner = 3)];
+           color = BRAND, linewidth = 2.0)
+    scatter!(ax, pa[.!is_anchor], pe[.!is_anchor]; color = BRAND, markersize = 9)
+    scatter!(ax, pa[is_anchor], pe[is_anchor]; color = BRAND, markersize = 18,
+             strokewidth = 2.0, strokecolor = PAGE_BG)
+    labels = ["$(n)\n$(round(Int, e)) m" for (n, e) in zip(summit_rows[!, PEAK], pe)]
+    text!(ax, pa[.!is_anchor], label_levels[.!is_anchor]; text = labels[.!is_anchor], color = INK,
+          fontsize = 15, align = (:center, :bottom))
+    text!(ax, pa[is_anchor], label_levels[is_anchor]; text = labels[is_anchor], color = INK,
+          fontsize = 18, font = :bold, align = (:center, :bottom))
 
     save("plot-$(THEME).png", fig; px_per_unit = 2)
 end
