@@ -2,9 +2,9 @@ library: makie
 language: julia
 specification_id: histogram-stacked
 created: '2026-09-05T04:43:52Z'
-updated: '2026-12-09T00:52:09Z'
+updated: '2026-12-09T01:11:14Z'
 generated_by: claude-sonnet
-workflow_run: 48197051597
+workflow_run: 48200008233
 issue: 2601
 language_version: 1.13.4
 library_version: 0.24.16
@@ -12,13 +12,14 @@ preview_url_light: https://storage.googleapis.com/anyplot-images/plots/histogram
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/histogram-stacked/julia/makie/plot-dark.png
 preview_html_light: null
 preview_html_dark: null
-quality_score: 86
+quality_score: 88
 review:
   strengths:
   - Native barplot!(stack=...) with a shared bin grid draws the stacked histogram
-    directly from the counts
+    directly from the counts, now with contiguous bars (width = bin_width, gap = 0)
   - 'Imprint palette in canonical order (#009E73, #C475FD, #4467A3), identical in
-    both themes, with page-colored segment outlines that flip with the theme'
+    both themes, with page-colored outlines that flip with the theme and separate
+    touching segments and bins'
   - Theme tokens threaded through title, subtitle, labels, ticks, spines, grid and
     legend; no dark-on-dark or light-on-light text
   - Legend placed in its own GridLayout column via Legend(fig[1, 2], PolyElement...),
@@ -26,10 +27,6 @@ review:
   - 'Adaptable structure: column constants with roles, one Data block ending in df,
     dropmissing before counting, groups from unique()'
   weaknesses:
-  - 'SC-02 (both): the bars are not contiguous — barplot! width = 0.95 x bin_width
-    leaves a page-colored gap of about 5 % of the bin width between neighboring bins,
-    against C2''s contiguous bars → width = bin_width (gap 0). Likely cause: width
-    = bin_width * 0.95 in barplot!.'
   - 'Suggestion: ordering the segments by size within each bin, as the Notes suggest,
     would make the Downtown-to-Airport shift easier to read.'
   - 'Suggestion: the ''▲'' glyph in the peak callout points up at nothing; plain text
@@ -38,13 +35,13 @@ review:
     Light render (plot-light.png):
       Background: warm off-white #FAF8F1, not pure white.
       Chrome: bold dark title 'histogram-stacked · julia · makie · anyplot.ai' centered on top, INK_SOFT subtitle 'Peak volume at 6.8 min (163 customers) — Downtown leads this bin'; dark axis titles 'Wait Time (minutes)' and 'Number of Customers'; grey tick labels 0-20 and 0-150; subtle horizontal grid only; top/right spines removed; frameless 'Location' legend in its own column on the right. All readable.
-      Data: 22 stacked bars from about 0.2 to 20 min, Downtown #009E73 at the bottom, Uptown #C475FD in the middle, Airport #4467A3 on top, segments separated by thin page-colored outlines; small gaps between neighboring bars; bold '▲ Downtown leads' label above the tallest bar (163).
+      Data: 22 contiguous stacked bars from about 0.2 to 20 min, Downtown #009E73 at the bottom, Uptown #C475FD in the middle, Airport #4467A3 on top; neighboring bins touch, separated only by thin page-colored outlines; bold '▲ Downtown leads' label above the tallest bar (163).
       Legibility verdict: PASS
 
     Dark render (plot-dark.png):
       Background: warm near-black #1A1A17, not pure black.
       Chrome: light title and axis titles, light-grey subtitle, ticks and legend text, faint grid; no dark-on-dark text anywhere.
-      Data: bar colors identical to the light render (green, lavender, blue); segment outlines now near-black; callout in light ink.
+      Data: bar colors identical to the light render (green, lavender, blue); bars contiguous, segment and bin outlines now near-black; callout in light ink.
       Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
@@ -57,7 +54,7 @@ review:
         max: 8
         passed: true
         comment: All sizes set explicitly (title 20, subtitle 14, labels 14, ticks
-          12, legend default 14); readable in both themes
+          12, legend 14); readable in both themes
       - id: VQ-02
         name: No Overlap
         score: 6
@@ -69,8 +66,8 @@ review:
         score: 6
         max: 6
         passed: true
-        comment: 22 bins clearly visible; thin tail segments still visible; legend
-          swatches match the bar fills in both themes
+        comment: 22 bins clearly visible; thin tail segments visible (permitted by
+          C5); legend swatches match the fills in both themes
       - id: VQ-04
         name: Color Accessibility
         score: 2
@@ -83,14 +80,14 @@ review:
         score: 4
         max: 4
         passed: true
-        comment: Plot fills the 3200x1800 canvas with balanced margins; legend sits
-          in its own column; nothing clipped
+        comment: 3200x1800, plot fills the canvas with balanced margins; legend in
+          its own column; nothing clipped
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
         max: 2
         passed: true
-        comment: '''Wait Time (minutes)'' and ''Number of Customers'' are descriptive
+        comment: '''Wait Time (minutes)'' and ''Number of Customers'' descriptive
           with units'
       - id: VQ-07
         name: Palette Compliance
@@ -100,7 +97,7 @@ review:
         comment: 'Imprint positions 1-3 in canonical order, first series #009E73;
           #FAF8F1 / #1A1A17 backgrounds; data colors identical across themes'
     design_excellence:
-      score: 11
+      score: 12
       max: 20
       items:
       - id: DE-01
@@ -115,18 +112,19 @@ review:
         score: 3
         max: 6
         passed: false
-        comment: Page-colored 1.5 px segment outlines that flip with the theme, and
-          the x grid switched off for a histogram (y grid only)
+        comment: Page-colored 1 px segment and bin outlines that flip with the theme
+          separate touching bars, and the x grid is switched off for a histogram (y
+          grid only)
       - id: DE-03
         name: Data Storytelling
-        score: 3
+        score: 4
         max: 6
         passed: false
-        comment: 'The implementation chose a focal point itself: the subtitle names
-          the peak bin and its leading location; otherwise the composition shift is
-          left to the reader'
+        comment: 'Focal point chosen by the implementation: subtitle and bold callout
+          name the peak bin and its leading location; the Downtown-to-Airport shift
+          is left to the reader'
     spec_compliance:
-      score: 14
+      score: 15
       max: 15
       items:
       - id: SC-01
@@ -137,19 +135,19 @@ review:
         comment: Correct stacked histogram via barplot!(stack=...)
       - id: SC-02
         name: Required Features
-        score: 3
+        score: 4
         max: 4
-        passed: false
-        comment: 'Shared bin edges, distinct colors, legend, totals = combined frequency,
-          one stack order (C1, C3, C4 met); C2 missed: bars are not contiguous (width
-          = 0.95 x bin width leaves gaps between bins)'
+        passed: true
+        comment: 'Shared bin edges, contiguous bars (width = bin_width, gap = 0),
+          distinct colors, legend, totals = combined frequency, one stack order: C1-C4
+          all met'
       - id: SC-03
         name: Data Mapping
         score: 3
         max: 3
         passed: true
         comment: x = bin centers of shared edges, y from 0, ylims to 1.18 x the tallest
-          total; ticks readable
+          total; readable ticks
       - id: SC-04
         name: Title & Legend
         score: 3
@@ -165,8 +163,8 @@ review:
         score: 6
         max: 6
         passed: true
-        comment: Shows composition shifting across bins (Downtown dominates short
-          waits, Airport the tail), thin and missing segments, and the combined total
+        comment: Composition shifts across bins (Downtown dominates short waits, Airport
+          the tail), thin and missing segments, combined totals
       - id: DQ-02
         name: Realistic Context
         score: 5
@@ -179,8 +177,8 @@ review:
         score: 4
         max: 4
         passed: true
-        comment: Waits 0-20 min and 1400 customers are sensible; no Check values in
-          the spec
+        comment: Waits 0-20 min, 1400 customers are sensible; the spec has no Check
+          values
     code_quality:
       score: 10
       max: 10
@@ -208,8 +206,8 @@ review:
         score: 2
         max: 2
         passed: true
-        comment: Binning loop is short and needed because Makie's hist! has no stacking;
-          no fake UI
+        comment: Short binning loop is needed because hist! has no stacking; no fake
+          UI
       - id: CQ-05
         name: Output & API
         score: 1
@@ -226,7 +224,7 @@ review:
         max: 5
         passed: false
         comment: barplot! with the stack= keyword, a Legend of PolyElement handles
-          placed in its own GridLayout cell fig[1, 2], Axis subtitle attribute
+          in its own GridLayout cell fig[1, 2], Axis subtitle attribute
       - id: LM-02
         name: Distinctive Features
         score: 2
@@ -237,7 +235,7 @@ review:
   verdict: APPROVED
   model: claude-opus-5-5
   criteria_version: qc-933b623afc.aqr-60cf7fd770.sg-461c4c05fa.lib-f40e3d5f80
-  rendered_at: '2026-12-09T00:48:56Z'
+  rendered_at: '2026-12-09T01:08:25Z'
 impl_tags:
   dependencies: []
   techniques:
@@ -246,9 +244,9 @@ impl_tags:
   - layer-composition
   patterns:
   - data-generation
-  - iteration-over-groups
+  - matrix-construction
   dataprep:
   - binning
   styling:
-  - minimal-chrome
   - edge-highlighting
+  - grid-styling

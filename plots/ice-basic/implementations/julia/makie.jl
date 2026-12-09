@@ -1,7 +1,7 @@
 # anyplot.ai
 # ice-basic: Individual Conditional Expectation (ICE) Plot
 # Library: makie 0.24.16 | Julia 1.13.4
-# Quality: 77/100 | Updated: 2026-12-09
+# Quality: 80/100 | Updated: 2026-12-09
 
 using CairoMakie
 using Colors
@@ -21,7 +21,8 @@ const IMPRINT_PALETTE = [
 const BRAND          = IMPRINT_PALETTE[1]  # ALWAYS first series
 const ANYPLOT_NEUTRAL = INK                # baseline / reference line
 const RESPONDER_COLOR     = BRAND                 # responders — primary story, brand green
-const NONRESPONDER_COLOR  = IMPRINT_PALETTE[3]    # non-responders — blue, CVD-safe contrast to green
+const NONRESPONDER_COLOR  = IMPRINT_PALETTE[2]    # non-responders — Imprint position 2, lavender
+const ICE_ALPHA           = THEME == "light" ? 0.28 : 0.38  # a little more opacity keeps the lines visible on the dark page
 
 # Columns
 const DOSAGE      = "Drug Dosage (mg)"             # role: feature_value
@@ -41,14 +42,16 @@ responder   = rand(n_patients) .< 0.65
 risk_curves = Matrix{Float64}(undef, n_grid, n_patients)
 for i in 1:n_patients
     baseline = 55 + randn() * 8
+    # Smooth patient-specific wiggle instead of per-point noise
+    wiggle = (1.2 + rand()) .* sin.(2π .* (1.5 .+ rand()) .* dosage_grid ./ 100 .+ 2π * rand())
     if responder[i]
         slope     = -0.34 + randn() * 0.07
         curvature = 0.0014 + randn() * 0.0004
         risk_curves[:, i] = baseline .+ slope .* dosage_grid .+
-                            curvature .* dosage_grid .^ 2 .+ randn(n_grid) .* 1.4
+                            curvature .* dosage_grid .^ 2 .+ wiggle
     else
         slope = 0.04 + randn() * 0.05
-        risk_curves[:, i] = baseline .+ slope .* dosage_grid .+ randn(n_grid) .* 1.4
+        risk_curves[:, i] = baseline .+ slope .* dosage_grid .+ wiggle
     end
 end
 
@@ -87,6 +90,8 @@ ax = Axis(
     rightspinevisible  = false,
     leftspinecolor     = INK_SOFT,
     bottomspinecolor   = INK_SOFT,
+    xticks             = LinearTicks(7),
+    yticks             = LinearTicks(8),
     xgridvisible       = false,
     ygridcolor         = RGBAf(INK.r, INK.g, INK.b, 0.15),
     xminorgridvisible  = false,
@@ -102,7 +107,7 @@ for p in patients
     drop = last(filter(!isnan, risk)) - first(filter(!isnan, risk))
     lines!(
         ax, rows[!, DOSAGE], risk;
-        color     = (drop < -8 ? RESPONDER_COLOR : NONRESPONDER_COLOR, 0.28),
+        color     = (drop < -8 ? RESPONDER_COLOR : NONRESPONDER_COLOR, ICE_ALPHA),
         linewidth = 1.3,
     )
 end
@@ -124,7 +129,9 @@ axislegend(
     position        = :rt,
     backgroundcolor = THEME == "light" ? colorant"#FFFDF6" : colorant"#242420",
     labelcolor      = INK_SOFT,
-    framevisible    = false,
+    framevisible    = true,
+    framecolor      = INK_SOFT,
+    framewidth      = 1,
 )
 
 # --- Save -------------------------------------------------------------------
