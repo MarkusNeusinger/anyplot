@@ -5,9 +5,9 @@
 
 using CairoMakie
 using Colors
+using DataFrames
 using Random
 
-Random.seed!(42)
 
 # --- Theme tokens -------------------------------------------------------------
 const THEME    = get(ENV, "ANYPLOT_THEME", "light")
@@ -16,20 +16,32 @@ const INK      = THEME == "light" ? colorant"#1A1A17" : colorant"#F0EFE8"
 const INK_SOFT = THEME == "light" ? colorant"#4A4A44" : colorant"#B8B7B0"
 const BRAND    = colorant"#009E73"  # Imprint palette position 1 — entry/goal accent
 
-# --- Maze parameters -----------------------------------------------------------
-# 8 rings keeps the puzzle within the spec's recommended 5-10 range. Sector count
-# doubles every 3 rings from the hub outward (3 -> 6 -> 12) so cell width stays
-# roughly consistent from the cramped center to the roomier rim, instead of a
-# fixed sector count leaving the innermost rings a dense cluster of narrow wedges.
-rings        = 8
-ring_sectors = [3, 3, 3, 6, 6, 6, 12, 12]   # ring 1 = innermost (hub side)
-difficulty   = "medium"
-entry_sector = 1                    # sector (on the outer ring) hosting the opening
-hub_radius   = 1.0
-ring_width   = 1.0
-n_arc        = 12                   # points per drawn arc segment
+# --- Constants ----------------------------------------------------------------
+# Sector count doubles every 3 rings from the hub outward (3 -> 6 -> 12) so cell
+# width stays roughly consistent from the cramped center to the roomier rim,
+# instead of a fixed sector count leaving the innermost rings narrow wedges.
+const HUB_SECTORS   = 3
+const RINGS_PER_TIER = 3
+const ENTRY_SECTOR  = 1             # sector (on the outer ring) hosting the opening
+const HUB_RADIUS    = 1.0
+const RING_WIDTH    = 1.0
+const N_ARC         = 12            # points per drawn arc segment
 
-radii = [hub_radius + i * ring_width for i in 0:rings]  # radii[1] = hub boundary
+# Columns: set these to your table's column names
+const RINGS      = "Rings"          # role: rings
+const DIFFICULTY = "Difficulty"     # role: difficulty
+const SEED       = "Seed"           # role: seed
+
+# Data: replace this block with your own table, for example df = CSV.read("maze.csv", DataFrame)
+Random.seed!(42)
+df = DataFrame(RINGS => [8], DIFFICULTY => ["medium"], SEED => [42])
+
+# Plot: reads only df and the constants above
+rings        = df[1, RINGS]
+difficulty   = df[1, DIFFICULTY]
+ring_sectors = [HUB_SECTORS * 2^((i - 1) ÷ RINGS_PER_TIER) for i in 1:rings]  # ring 1 = innermost
+
+radii = [HUB_RADIUS + i * RING_WIDTH for i in 0:rings]  # radii[1] = hub boundary
 dθ    = [2π / ring_sectors[i] for i in 1:rings]          # sector angle, per ring
 
 # Node ids: 1 = center hub, then each ring's sectors packed consecutively.
@@ -99,7 +111,7 @@ end
 wall_pts = Point2f[]
 for e in walls
     if e.shape == :arc
-        for θ in range(e.p2, e.p3; length = n_arc)
+        for θ in range(e.p2, e.p3; length = N_ARC)
             push!(wall_pts, polar(e.p1, θ))
         end
     else
@@ -112,8 +124,8 @@ end
 outer_r       = radii[end]
 outer_sectors = ring_sectors[rings]
 for s in 1:outer_sectors
-    if s != entry_sector
-        for θ in range((s - 1) * dθ[rings], s * dθ[rings]; length = n_arc)
+    if s != ENTRY_SECTOR
+        for θ in range((s - 1) * dθ[rings], s * dθ[rings]; length = N_ARC)
             push!(wall_pts, polar(outer_r, θ))
         end
         push!(wall_pts, Point2f(NaN, NaN))
@@ -146,16 +158,16 @@ hidespines!(ax)
 lines!(ax, wall_pts; color = INK, linewidth = 4.5)
 
 # --- Goal marker at the center --------------------------------------------------
-poly!(ax, Circle(Point2f(0, 0), hub_radius * 0.82); color = (BRAND, 0.12), strokewidth = 0)
+poly!(ax, Circle(Point2f(0, 0), HUB_RADIUS * 0.82); color = (BRAND, 0.12), strokewidth = 0)
 scatter!(ax, [Point2f(0, 0)]; marker = :star5, markersize = 30, color = BRAND, strokewidth = 0)
-text!(ax, 0.0, -hub_radius * 0.55; text = "GOAL", align = (:center, :center), color = INK, fontsize = 14)
+text!(ax, 0.0, -HUB_RADIUS * 0.55; text = "GOAL", align = (:center, :center), color = INK, fontsize = 14)
 
 # --- Entry marker on the outer boundary ----------------------------------------
-entry_angle = (entry_sector - 0.5) * dθ[rings]
+entry_angle = (ENTRY_SECTOR - 0.5) * dθ[rings]
 r_tail, r_tip = outer_r + 1.0, outer_r + 0.15
 x0, y0 = r_tail * cos(entry_angle), r_tail * sin(entry_angle)
 x1, y1 = r_tip * cos(entry_angle), r_tip * sin(entry_angle)
-arrows!(ax, [x0], [y0], [x1 - x0], [y1 - y0]; color = BRAND, linewidth = 4.5, arrowsize = 22)
+arrows2d!(ax, [x0], [y0], [x1 - x0], [y1 - y0]; color = BRAND, shaftwidth = 4.5, tipwidth = 18, tiplength = 18)
 label_x, label_y = (outer_r + 1.55) * cos(entry_angle), (outer_r + 1.55) * sin(entry_angle)
 text!(ax, label_x, label_y; text = "START", align = (:center, :center), color = INK, fontsize = 14)
 
