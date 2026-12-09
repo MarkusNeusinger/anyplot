@@ -78,6 +78,8 @@ ax = Axis(
     ygridcolor = RGBAf(INK.r, INK.g, INK.b, 0.15),
     yminorgridvisible = false,
     limits = (0, 100, 0, 100),
+    xticks = 0:10:100,
+    yticks = 0:10:100,
 )
 
 lines!(ax, perfect_x, perfect_y;
