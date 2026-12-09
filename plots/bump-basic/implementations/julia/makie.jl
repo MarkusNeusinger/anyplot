@@ -1,7 +1,7 @@
 # anyplot.ai
 # bump-basic: Basic Bump Chart
 # Library: makie 0.24.16 | Julia 1.13.4
-# Quality: 86/100 | Updated: 2026-11-27
+# Quality: 85/100 | Updated: 2026-12-09
 
 using CairoMakie
 using Colors
@@ -25,14 +25,16 @@ const IMPRINT_PALETTE = [
     colorant"#BD8233",
     colorant"#AE3030",
     colorant"#2ABCCD",
+    colorant"#954477",
+    colorant"#99B314",
 ]
 
 Random.seed!(42)
 
 # Columns: set these to your table's column names
-const COMPANY = "Company"   # role: group
-const QUARTER = "Quarter"   # role: category
-const RANK = "Rank"         # role: value
+const COMPANY = "Company"   # role: entity
+const QUARTER = "Quarter"   # role: period
+const RANK = "Rank"         # role: rank
 
 # Data: tech startup investor-ranking competition, Q1 2023 to Q2 2024
 quarter_labels = ["Q1'23", "Q2'23", "Q3'23", "Q4'23", "Q1'24", "Q2'24"]
@@ -55,6 +57,7 @@ df = DataFrame(
 companies = unique(df[!, COMPANY])
 quarters = unique(df[!, QUARTER])
 n_companies = length(companies)
+line_colors = IMPRINT_PALETTE[mod1.(1:n_companies, length(IMPRINT_PALETTE))]
 
 fig = Figure(
     size            = (1600, 900),
@@ -98,16 +101,16 @@ ax = Axis(
 for (i, company) in enumerate(companies)
     rows = df[df[!, COMPANY] .== company, :]
     x = [findfirst(==(q), quarters) for q in rows[!, QUARTER]]
-    lines!(ax, x, rows[!, RANK]; color = IMPRINT_PALETTE[i], linewidth = 3.5)
+    lines!(ax, x, rows[!, RANK]; color = line_colors[i], linewidth = 3.5)
     scatter!(ax, x, rows[!, RANK];
-        color       = IMPRINT_PALETTE[i],
+        color       = line_colors[i],
         markersize  = 16,
         strokecolor = PAGE_BG,
         strokewidth = 2,
     )
 end
 
-legend_elements = [LineElement(color = IMPRINT_PALETTE[i], linewidth = 3.5) for i in 1:n_companies]
+legend_elements = [LineElement(color = line_colors[i], linewidth = 3.5) for i in 1:n_companies]
 Legend(
     fig[1, 2],
     legend_elements,

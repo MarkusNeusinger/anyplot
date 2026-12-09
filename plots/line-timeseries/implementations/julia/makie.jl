@@ -1,47 +1,52 @@
 # anyplot.ai
 # line-timeseries: Time Series Line Plot
-# Library: makie 0.21.9 | Julia 1.11.9
-# Quality: 85/100 | Created: 2026-09-05
+# Library: makie 0.24.16 | Julia 1.13.4
+# Quality: 82/100 | Updated: 2026-12-09
 
 using CairoMakie
 using Colors
+using DataFrames
 using Dates
 using Random
 
+# Theme tokens
+const THEME    = get(ENV, "ANYPLOT_THEME", "light")
+const PAGE_BG  = THEME == "light" ? colorant"#FAF8F1" : colorant"#1A1A17"
+const INK      = THEME == "light" ? colorant"#1A1A17" : colorant"#F0EFE8"
+const INK_SOFT = THEME == "light" ? colorant"#4A4A44" : colorant"#B8B7B0"
+# Imprint palette
+const IMPRINT_PALETTE = [
+    colorant"#009E73", colorant"#C475FD", colorant"#4467A3", colorant"#BD8233",
+    colorant"#AE3030", colorant"#2ABCCD", colorant"#954477", colorant"#99B314",
+]
+
+# Columns: set these to your table's column names
+const DATE = "Date"                    # role: date
+const TEMPERATURE = "Temperature (°C)" # role: value
+
+# Data: replace this block with your own table, for example df = CSV.read("temperature.csv", DataFrame)
 Random.seed!(42)
-
-# --- Theme tokens ------------------------------------------------------------
-THEME    = get(ENV, "ANYPLOT_THEME", "light")
-PAGE_BG  = THEME == "light" ? colorant"#FAF8F1" : colorant"#1A1A17"
-INK      = THEME == "light" ? colorant"#1A1A17" : colorant"#F0EFE8"
-INK_SOFT = THEME == "light" ? colorant"#4A4A44" : colorant"#B8B7B0"
-BRAND    = colorant"#009E73"  # Imprint palette position 1 — always first series
-
-# --- Data ----------------------------------------------------------------------
-# Daily average temperature readings across a full year, in degrees Celsius.
-start_date = Date(2024, 1, 1)
 n_days = 365
-dates = start_date .+ Day.(0:(n_days - 1))
-day_offset = Float64.(Dates.value.(dates .- start_date))
+dates = Date(2024, 1, 1) .+ Day.(0:(n_days - 1))
+day_index = Float64.(0:(n_days - 1))
+df = DataFrame(
+    DATE => dates,
+    TEMPERATURE => 14.0 .+ 11.0 .* sin.(2π .* day_index ./ 365 .- (π / 2)) .+ randn(n_days) .* 2.2,
+)
 
-seasonal_cycle = 14.0 .+ 11.0 .* sin.(2π .* day_offset ./ 365 .- (π / 2))
-daily_noise = randn(n_days) .* 2.2
-temperature_c = seasonal_cycle .+ daily_noise
+# Plot: reads only df and the constants above
+x_days = Float64.(Dates.value.(df[!, DATE] .- minimum(df[!, DATE])))
+y_values = coalesce.(df[!, TEMPERATURE], NaN)
+y_valid = collect(skipmissing(df[!, TEMPERATURE]))
 
-# Smart tick locator: one tick per month, labeled with the abbreviated month name.
-month_starts = unique(Date.(year.(dates), month.(dates), 1))
-tick_positions = Float64.(Dates.value.(month_starts .- start_date))
+# One tick per month start, labeled with the abbreviated month name
+month_starts = unique(firstdayofmonth.(df[!, DATE]))
+tick_positions = Float64.(Dates.value.(month_starts .- minimum(df[!, DATE])))
 tick_labels = Dates.format.(month_starts, "u")
 
-# --- Plot ------------------------------------------------------------------------
-title_str = "Average Daily Temperature (2024) · line-timeseries · julia · makie · anyplot.ai"
+title_str = "Average Daily Temperature ($(year(minimum(df[!, DATE])))) · line-timeseries · julia · makie · anyplot.ai"
 n_chars = length(title_str)
 title_fontsize = n_chars > 67 ? max(14, round(Int, 26 * 67 / n_chars)) : 26
-
-peak_idx = argmax(temperature_c)
-peak_x = day_offset[peak_idx]
-peak_y = temperature_c[peak_idx]
-peak_label = "Peak: $(round(peak_y, digits=1))°C ($(Dates.format(dates[peak_idx], "u d")))"
 
 fig = Figure(
     size            = (1600, 900),
@@ -55,7 +60,7 @@ ax = Axis(
     titlesize         = title_fontsize,
     titlecolor        = INK,
     xlabel            = "Month",
-    ylabel            = "Temperature (°C)",
+    ylabel            = TEMPERATURE,
     xlabelsize        = 14,
     ylabelsize        = 14,
     xlabelcolor       = INK,
@@ -80,19 +85,9 @@ ax = Axis(
     yminorgridvisible = false,
 )
 
-lines!(ax, day_offset, temperature_c; color = BRAND, linewidth = 2.5)
-ylims!(ax, minimum(temperature_c) - 3, peak_y + 5)
+lines!(ax, x_days, y_values; color = IMPRINT_PALETTE[1], linewidth = 2.5)
+ylims!(ax, minimum(y_valid) - 2, maximum(y_valid) + 2)
+xlims!(ax, minimum(x_days), maximum(x_days))
 
-# Focal point: highlight the seasonal peak for a touch of data storytelling.
-scatter!(ax, [peak_x], [peak_y]; color = BRAND, markersize = 14, strokewidth = 2, strokecolor = PAGE_BG)
-text!(
-    ax, peak_x, peak_y;
-    text   = peak_label,
-    color  = INK,
-    fontsize = 13,
-    align  = (:center, :bottom),
-    offset = (0, 8),
-)
-
-# --- Save --------------------------------------------------------------------
+# Save
 save("plot-$(THEME).png", fig; px_per_unit = 2)

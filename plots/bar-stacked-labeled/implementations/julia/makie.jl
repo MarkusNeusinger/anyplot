@@ -1,10 +1,11 @@
 # anyplot.ai
 # bar-stacked-labeled: Stacked Bar Chart with Total Labels
-# Library: makie 0.21.9 | Julia 1.11.9
-# Quality: 90/100 | Created: 2026-08-26
+# Library: makie 0.24.16 | Julia 1.13.4
+# Quality: 85/100 | Updated: 2026-12-09
 
 using CairoMakie
 using Colors
+using DataFrames
 
 # --- Theme tokens -----------------------------------------------------------
 const THEME    = get(ENV, "ANYPLOT_THEME", "light")
@@ -17,28 +18,30 @@ const IMPRINT_PALETTE = [
     colorant"#AE3030", colorant"#2ABCCD", colorant"#954477", colorant"#99B314",
 ]
 
-# --- Data -------------------------------------------------------------------
+# Columns
+const QUARTER   = "Quarter"          # role: category
+const COMPONENT = "Product line"     # role: component
+const REVENUE   = "Revenue (\$M)"    # role: value
+
+# Data
 # Quarterly SaaS revenue split by product line ($M, illustrative).
-quarters      = ["Q1", "Q2", "Q3", "Q4"]
-product_lines = ["Subscriptions", "Services", "Hardware", "Support"]
+df = DataFrame(
+    QUARTER   => repeat(["Q1", "Q2", "Q3", "Q4"]; inner = 4),
+    COMPONENT => repeat(["Subscriptions", "Services", "Hardware", "Support"]; outer = 4),
+    REVENUE   => [5.2, 2.1, 0.9, 0.5,
+                  5.8, 2.3, 0.8, 0.5,
+                  6.5, 2.6, 0.9, 0.6,
+                  7.3, 3.0, 0.9, 0.7],
+)
 
-revenue = [
-    5.2 2.1 0.9 0.5
-    5.8 2.3 0.8 0.5
-    6.5 2.6 0.9 0.6
-    7.3 3.0 0.9 0.7
-]
+# Plot
+quarters      = unique(df[!, QUARTER])
+product_lines = unique(df[!, COMPONENT])
+x      = [findfirst(==(q), quarters) for q in df[!, QUARTER]]
+stack  = [findfirst(==(l), product_lines) for l in df[!, COMPONENT]]
+height = df[!, REVENUE]
+totals = [sum(skipmissing(height[x .== i])) for i in eachindex(quarters)]
 
-n_quarter = length(quarters)
-n_product = length(product_lines)
-
-x      = repeat(1:n_quarter, inner = n_product)
-stack  = repeat(1:n_product, outer = n_quarter)
-height = vec(permutedims(revenue))
-
-totals = vec(sum(revenue, dims = 2))
-
-# --- Plot ---------------------------------------------------------------
 fig = Figure(
     size            = (1600, 900),
     fontsize        = 14,
@@ -48,10 +51,10 @@ fig = Figure(
 ax = Axis(
     fig[1, 1];
     title             = "bar-stacked-labeled · julia · makie · anyplot.ai",
-    titlesize         = 20,
+    titlesize         = 27,
     titlecolor        = INK,
-    xlabel            = "Quarter",
-    ylabel            = "Revenue (\$M)",
+    xlabel            = QUARTER,
+    ylabel            = REVENUE,
     xlabelsize        = 14,
     ylabelsize        = 14,
     xlabelcolor       = INK,
@@ -77,12 +80,12 @@ barplot!(
     ax, x, height;
     stack       = stack,
     color       = stack,
-    colormap    = IMPRINT_PALETTE[1:n_product],
+    colormap    = IMPRINT_PALETTE[1:length(product_lines)],
     width       = 0.6,
     strokewidth = 0,
 )
 
-ax.xticks = (1:n_quarter, quarters)
+ax.xticks = (1:length(quarters), quarters)
 
 # --- Total labels: genuinely bold and larger than any other text, directly
 # above the tallest segment of each stack. `rich()` mixes weight/size within
@@ -102,7 +105,7 @@ for (i, total) in enumerate(totals)
 end
 
 Legend(
-    fig[1, 2], [PolyElement(color = c) for c in IMPRINT_PALETTE[1:n_product]], product_lines;
+    fig[1, 2], [PolyElement(color = c) for c in IMPRINT_PALETTE[1:length(product_lines)]], product_lines;
     labelcolor      = INK_SOFT,
     labelsize       = 13,
     framevisible    = false,
