@@ -2,58 +2,43 @@ library: makie
 language: julia
 specification_id: step-basic
 created: '2026-07-25T15:56:47Z'
-updated: '2026-07-25T16:14:02Z'
+updated: '2026-12-09T05:23:08Z'
 generated_by: claude-sonnet
-workflow_run: 30164261024
+workflow_run: 48233566003
 issue: 956
-language_version: 1.11.9
-library_version: 0.21.9
+language_version: 1.13.4
+library_version: 0.24.16
 preview_url_light: https://storage.googleapis.com/anyplot-images/plots/step-basic/julia/makie/plot-light.png
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/step-basic/julia/makie/plot-dark.png
 preview_html_light: null
 preview_html_dark: null
-quality_score: 92
+quality_score: 85
 review:
   strengths:
-  - Correct 'post' step style matching the spec's semantics ('value applies from current
-    point until next'), explained in a clear code comment
-  - Distinctive band!() area fill under the step curve gives the data visual weight,
-    a Makie-idiomatic compositional technique
-  - Peak staffing level highlighted with a larger marker, creating a subtle focal
-    point without extra chrome
-  - Both themes correctly implement the Imprint palette and theme-adaptive chrome;
-    all text legible in both light and dark renders
-  - Realistic, neutral retail-staffing scenario with sensible values across a full
-    day cycle, including both increasing and decreasing steps
-  - Clean KISS structure, explicit font sizes throughout, correct plot-$(THEME).png
-    output naming
+  - Native stairs!() recipe with step = :post draws the step geometry directly, matching
+    the scenario where each staffing level holds until the next change
+  - 'Clean basic variant: one step line with markers at the change points and a full
+    grid, nothing the spec excludes'
+  - 'Theme tokens threaded through every chrome element; text readable in both renders
+    and #009E73 identical in both'
+  - Clock-formatted HH:00 x ticks and data-derived axis limits
+  - 'Adaptable structure: column constants, one DataFrame Data block, missing values
+    coalesced to NaN for the connected marks'
   weaknesses:
-  - Data storytelling relies only on a subtle marker-size difference (16 vs 24) to
-    flag the daily peak — an explicit annotation would make the focal point unmistakable
-  - band!() + stairs!() is a nice combination but not deeply distinctive to Makie;
-    a more library-unique feature would raise Library Mastery further
-  - Grid is limited to horizontal lines at major ticks only — fine per spec, but gridlines
-    at each step boundary would make value-tracing marginally easier
+  - 'Suggestion: x ticks already read as clock times, so the axis label could drop
+    ''(hour)'' or the ticks could show bare hours, avoiding the double unit cue.'
   image_description: |-
     Light render (plot-light.png):
-      Background: Warm off-white, consistent with #FAF8F1 — not pure white.
-      Chrome: Title "Checkout Lanes Open · step-basic · julia · makie · anyplot.ai" in dark ink,
-        clearly visible; xlabel "Time of Day" and ylabel "Open Checkout Lanes" dark and legible;
-        tick labels (HH:00 time format on x, 0/5/10 on y) in a slightly softer dark tone, easily
-        readable; subtle light-gray horizontal gridlines at y=5 and y=10; top/right spines removed.
-      Data: Single green (#009E73) step series drawn with stairs!() using 'post' step style, a
-        translucent green band!() fill under the stairs, circular markers at each of the 10 data
-        points, and one enlarged marker highlighting the 18:00 peak (12 lanes open).
-      Legibility verdict: PASS — no light-on-light text, everything readable.
+      Background: warm off-white, #FAF8F1 (sampled 250,248,241), not pure white.
+      Chrome: bold title 'Checkout Lanes Open · step-basic · julia · makie · anyplot.ai' in dark ink at the top centre; x label 'Time of Day (hour)', y label 'Open Checkout Lanes' in dark ink; tick labels 06:00-24:00 and 0/5/10 in soft dark grey; subtle grey grid in both directions, vertical lines on every data hour; top and right spines removed. All readable.
+      Data: one #009E73 post-style step line (linewidth 3) rising 2 -> 4 -> 7 -> 9, dipping to 8, up to 10 and a 12-lane peak 18:00-20:00, then down 8 -> 4 -> 0 at 24:00; 12 px green markers with a page-colored stroke on each of the 10 data points.
+      Legibility verdict: PASS
 
     Dark render (plot-dark.png):
-      Background: Warm near-black, consistent with #1A1A17 — not pure black.
-      Chrome: Same title, xlabel, and ylabel now rendered in light/off-white ink, fully legible
-        against the dark surface; tick labels in a softer light-gray tone, readable; gridlines
-        subtle but visible; spines and layout identical to the light render otherwise.
-      Data: Same #009E73 green for the stairs, band fill, markers, and peak highlight — identical
-        to the light render; no hue shift.
-      Legibility verdict: PASS — no dark-on-dark text, no unreadable elements.
+      Background: warm near-black, #1A1A17, not pure black.
+      Chrome: title, axis labels in light ink; tick labels in light grey; grid faint but visible; no dark-on-dark text.
+      Data: same #009E73 line and markers as the light render, identical geometry; marker stroke now the dark page color.
+      Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
       score: 30
@@ -64,71 +49,72 @@ review:
         score: 8
         max: 8
         passed: true
-        comment: All font sizes explicitly set; readable in both themes, title fits
-          without overflow
+        comment: Title 20, axis labels 14, ticks 12 set explicitly; all text readable
+          in both themes
       - id: VQ-02
         name: No Overlap
         score: 6
         max: 6
         passed: true
-        comment: No overlapping text or data elements
+        comment: No text collisions; markers sit cleanly on the step corners
       - id: VQ-03
         name: Element Visibility
         score: 6
         max: 6
         passed: true
-        comment: Markers well-sized for 10 sparse points; peak marker enlarged appropriately
+        comment: Line width 3 and 12 px markers with page-colored stroke are clearly
+          visible for 10 sparse points
       - id: VQ-04
         name: Color Accessibility
         score: 2
         max: 2
         passed: true
-        comment: Single-hue series, strong contrast against both surfaces, no red-green
-          reliance
+        comment: Single green series with strong contrast on both surfaces; no red-green
+          signal
       - id: VQ-05
         name: Layout & Canvas
         score: 4
         max: 4
         passed: true
-        comment: Balanced margins, good canvas utilization, nothing cut off
+        comment: Plot area fills the landscape canvas with balanced margins; nothing
+          cut off
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
         max: 2
         passed: true
-        comment: Descriptive labels ('Time of Day', 'Open Checkout Lanes')
+        comment: '''Time of Day (hour)'' and ''Open Checkout Lanes'' are descriptive
+          reader text'
       - id: VQ-07
         name: Palette Compliance
         score: 2
         max: 2
         passed: true
-        comment: 'First series is #009E73, backgrounds are theme-correct #FAF8F1/#1A1A17,
-          chrome flips correctly'
+        comment: 'Series in #009E73; backgrounds #FAF8F1 / #1A1A17; chrome flips correctly'
     design_excellence:
-      score: 15
+      score: 10
       max: 20
       items:
       - id: DE-01
         name: Aesthetic Sophistication
-        score: 6
+        score: 5
         max: 8
         passed: true
-        comment: Custom band fill, peak emphasis, and time-formatted ticks read as
-          thoughtful, above library defaults
+        comment: 'Above baseline: x ticks formatted as HH:00 clock times instead of
+          bare hour numbers'
       - id: DE-02
         name: Visual Refinement
-        score: 5
+        score: 3
         max: 6
         passed: true
-        comment: Spines removed, minimal grid, generous whitespace, stroked markers
-          for separation from the fill
+        comment: 'Above baseline: markers stroked in the page color so they separate
+          from the line; vertical grid aligned to every step boundary'
       - id: DE-03
         name: Data Storytelling
-        score: 4
+        score: 2
         max: 6
         passed: true
-        comment: Peak highlighted via marker-size contrast provides a focal point,
-          though it is subtle without an annotation
+        comment: Data displayed cleanly, no hierarchy chosen beyond the Notes (default)
     spec_compliance:
       score: 15
       max: 15
@@ -138,28 +124,29 @@ review:
         score: 5
         max: 5
         passed: true
-        comment: Correct step/stair plot
+        comment: Correct single-series step plot; no fill, highlights or reference
+          lines
       - id: SC-02
         name: Required Features
         score: 4
         max: 4
         passed: true
-        comment: Correct 'post' step style with rationale, markers at data points,
-          gridlines to trace values
+        comment: post step style matching the scenario, markers at the change points,
+          grid lines to trace values; C1-C4 all shown
       - id: SC-03
         name: Data Mapping
         score: 3
         max: 3
         passed: true
-        comment: x=time of day, y=open lanes, full data range visible within axis
-          limits
+        comment: x = time, y = lanes; limits derived from the data with 5% padding;
+          every flat segment at its exact value
       - id: SC-04
         name: Title & Legend
         score: 3
         max: 3
         passed: true
-        comment: Title matches '{Descriptive Title} · step-basic · julia · makie ·
-          anyplot.ai'; single series, no legend needed
+        comment: Title 'Checkout Lanes Open · step-basic · julia · makie · anyplot.ai'
+          matches the format; single series, legend N/A
     data_quality:
       score: 15
       max: 15
@@ -169,21 +156,21 @@ review:
         score: 6
         max: 6
         passed: true
-        comment: Shows both increasing and decreasing steps of varying magnitude across
-          a full day
+        comment: Rises and falls of varied height and a drop to zero show all aspects
+          of a step plot
       - id: DQ-02
         name: Realistic Context
         score: 5
         max: 5
         passed: true
-        comment: Neutral, comprehensible retail checkout-lane staffing scenario
+        comment: Neutral, plausible retail checkout-lane staffing scenario
       - id: DQ-03
         name: Appropriate Scale
         score: 4
         max: 4
         passed: true
-        comment: Lane counts (0-12) and daily pattern (low overnight, peak evening)
-          are realistic for a retail store
+        comment: 0-12 lanes over 06:00-24:00 is a sensible range for a store; no Check
+          values in the spec
     code_quality:
       score: 10
       max: 10
@@ -193,33 +180,33 @@ review:
         score: 3
         max: 3
         passed: true
-        comment: Imports -> data -> plot -> save, no functions/classes
+        comment: Imports -> theme -> columns -> data -> plot -> save, no functions
       - id: CQ-02
         name: Reproducibility
         score: 2
         max: 2
         passed: true
-        comment: Fully deterministic hardcoded data, no randomness involved
+        comment: Deterministic hardcoded data
       - id: CQ-03
         name: Clean Imports
         score: 2
         max: 2
         passed: true
-        comment: CairoMakie and Colors both used (colorant"#..." requires Colors)
+        comment: CairoMakie, Colors and DataFrames all used
       - id: CQ-04
         name: Code Elegance
         score: 2
         max: 2
         passed: true
-        comment: Appropriate complexity, no fake functionality
+        comment: Appropriate complexity; native stairs! does the step geometry
       - id: CQ-05
         name: Output & API
         score: 1
         max: 1
         passed: true
-        comment: Saves plot-$(THEME).png via px_per_unit=2, current API
+        comment: Saves plot-$(THEME).png with px_per_unit = 2; current API
     library_mastery:
-      score: 7
+      score: 5
       max: 10
       items:
       - id: LM-01
@@ -227,24 +214,28 @@ review:
         score: 4
         max: 5
         passed: true
-        comment: stairs!() with step=:post, band!() and scatter!() composed idiomatically
+        comment: Native stairs! recipe with step = :post rather than a hand-expanded
+          step path; Axis tuple xticks for clock labels
       - id: LM-02
         name: Distinctive Features
-        score: 3
+        score: 1
         max: 5
         passed: true
-        comment: band!() area fill under a step curve is a Makie-flavored technique,
-          though replicable elsewhere with more effort
+        comment: Nothing beyond what the library prompt mandates (default)
   verdict: APPROVED
+  model: claude-opus-5-5
+  criteria_version: qc-933b623afc.aqr-60cf7fd770.sg-461c4c05fa.lib-f40e3d5f80
+  rendered_at: '2026-12-09T05:19:45Z'
 impl_tags:
   dependencies: []
   techniques:
-  - layer-composition
   - manual-ticks
+  - layer-composition
   patterns:
   - data-generation
+  - explicit-figure
   dataprep: []
   styling:
-  - alpha-blending
+  - minimal-chrome
   - edge-highlighting
-  - publication-ready
+  - grid-styling
