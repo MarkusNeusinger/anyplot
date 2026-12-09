@@ -1,7 +1,7 @@
 # anyplot.ai
 # horizon-basic: Horizon Chart
 # Library: makie 0.24.16 | Julia 1.13.4
-# Quality: 86/100 | Updated: 2026-12-09
+# Quality: 85/100 | Updated: 2026-12-09
 
 using CairoMakie
 using Colors
@@ -19,7 +19,7 @@ const IMPRINT_PALETTE = [
     colorant"#009E73", colorant"#C475FD", colorant"#4467A3", colorant"#BD8233",
     colorant"#AE3030", colorant"#2ABCCD", colorant"#954477", colorant"#99B314",
 ]
-const POS_COLOR = IMPRINT_PALETTE[1]  # brand green: above-baseline deviation
+const POS_COLOR = IMPRINT_PALETTE[3]  # Imprint blue: above-baseline deviation, apart from the red under color-vision deficiency
 const NEG_COLOR = IMPRINT_PALETTE[5]  # matte red: below-baseline deviation
 
 # Constants
