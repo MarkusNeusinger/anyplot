@@ -2,9 +2,9 @@ library: makie
 language: julia
 specification_id: scatter-constellation-diagram
 created: '2026-06-18T03:35:23Z'
-updated: '2026-12-09T02:30:25Z'
+updated: '2026-12-09T02:54:17Z'
 generated_by: claude-sonnet
-workflow_run: 48212334324
+workflow_run: 48215578918
 issue: 4562
 language_version: 1.13.4
 library_version: 0.24.16
@@ -12,28 +12,23 @@ preview_url_light: https://storage.googleapis.com/anyplot-images/plots/scatter-c
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/scatter-constellation-diagram/julia/makie/plot-dark.png
 preview_html_light: null
 preview_html_dark: null
-quality_score: 82
+quality_score: 84
 review:
   strengths:
   - DataAspect() on a square 2400x2400 canvas keeps the 16-QAM grid geometrically
-    true, and the limits are derived symmetrically from the data (lim = max|I,Q| x
-    1.2), centred on the origin
-  - Decision boundaries are computed midway between neighbouring ideal levels from
-    the data, not typed, and drawn as subtle dashed INK lines at 30% alpha that stay
-    subordinate to the symbols
-  - EVM is computed from the received vs ideal columns (8.1%, consistent with noise_std
-    0.18 against an RMS amplitude of sqrt(10)) and printed with @sprintf in a clear
-    corner
-  - Legend as its own layout row (fig[2, 1], horizontal, tellheight) keeps the plot
-    area free and carries the symbol count
-  - 'Theme tokens threaded through every chrome element: both renders are fully readable,
-    data colors identical'
+    true, with symmetric limits derived from the data and centred on the origin
+  - Ticks set to the sorted unique ideal levels (±1, ±3), so each column and row of
+    constellation points sits on a labelled tick and every ideal point can be read
+    off the axes
+  - Decision boundaries computed midway between neighbouring ideal levels and drawn
+    as subtle dashed lines at 30% alpha, subordinate to the symbols
+  - EVM computed from received vs ideal columns (8.1%) and printed with @sprintf in
+    a clear corner
+  - Legend in its own layout row (fig[2, 1], tellheight) keeps the plot area free
+    and carries the symbol count
+  - Theme tokens threaded through every chrome element; both renders fully readable
+    with identical data colors
   weaknesses:
-  - 'SC-03 (both): the axes carry only three labelled ticks (-2.5, 0.0, 2.5) on a
-    range of about +/-4.4, so the constellation levels +/-1 and +/-3 cannot be read
-    off an axis → ticks at the ideal levels or every 1 unit (e.g. -4:1:4 or the sorted
-    unique ideal levels). Likely cause: Axis without xticks/yticks, Makie''s automatic
-    tick spacing of 2.5.'
   - 'Suggestion: set strokecolor of the ideal crosses to PAGE_BG instead of the default
     black, so the outline separates the crosses from the clouds in the dark render
     as well as in the light one.'
@@ -42,14 +37,14 @@ review:
   image_description: |-
     Light render (plot-light.png):
       Background: warm off-white #FAF8F1, square 2400x2400 canvas.
-      Chrome: bold dark title "scatter-constellation-diagram · julia · makie · anyplot.ai" (~60% width); axis titles "In-Phase (I)" and "Quadrature (Q)" in dark ink; tick labels -2.5/0.0/2.5 in soft ink; top/right spines removed, no grid; "EVM = 8.1%" in the top-left corner clear of the clouds; horizontal legend below the axis on an elevated box ("Received symbols (n = 1200)", "Ideal 16-QAM points"). All readable.
-      Data: 16 clouds of received symbols in brand green #009E73 at alpha 0.5, size 7, each around a matte-red #AE3030 xcross (size 20, black outline) on the ±1, ±3 grid; dashed decision lines at ±2 and 0 in both directions, subtle. Equal aspect, symmetric limits about ±4.4.
+      Chrome: bold dark title "scatter-constellation-diagram · julia · makie · anyplot.ai" (~60% width); axis titles "In-Phase (I)" and "Quadrature (Q)" in dark ink; tick labels -3 / -1 / 1 / 3 in soft ink on both axes, aligned with the columns and rows of ideal points; top/right spines removed, no grid; "EVM = 8.1%" in the top-left corner clear of the clouds; horizontal legend below the axis on an elevated box ("Received symbols (n = 1200)", "Ideal 16-QAM points"). All text readable.
+      Data: 16 clouds of received symbols in brand green #009E73 at alpha 0.5, size 7, each around a matte-red #AE3030 xcross (size 20, black outline) on the ±1, ±3 grid; dashed decision boundaries at 0 and ±2 in both directions, subtle. Equal aspect, symmetric limits about ±4.5.
       Legibility verdict: PASS
 
     Dark render (plot-dark.png):
       Background: warm near-black #1A1A17.
-      Chrome: title, axis titles in light ink #F0EFE8, ticks and EVM in #B8B7B0, legend box on #242420 with light text; no dark-on-dark text anywhere.
-      Data: identical green symbols and red crosses to the light render; the green dots read darker on the dark surface but are clearly visible; the crosses' black outline blends into the background, the red still stands out. Dashed boundaries visible but subordinate.
+      Chrome: title and axis titles in light ink #F0EFE8, tick labels, EVM label and legend text in soft light ink #B8B7B0, legend box on #242420; no dark-on-dark text anywhere.
+      Data: identical green symbols and red crosses to the light render; the green dots read darker on the dark surface but stay clearly visible; the crosses' black outline blends into the background while the red cross itself stays recognizable at every ideal point. Dashed boundaries visible but subordinate.
       Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
@@ -61,34 +56,37 @@ review:
         score: 8
         max: 8
         passed: true
-        comment: All sizes set (title 28, labels 16, ticks 13, EVM 18, legend 14);
-          readable in both themes
+        comment: All sizes set explicitly (title 28, labels 16, ticks 13, EVM 18,
+          legend 14 — all at or above the makie prompt's references); every text readable
+          in both themes
       - id: VQ-02
         name: No Overlap
         score: 6
         max: 6
         passed: true
-        comment: No text collisions; EVM label and legend clear of data
+        comment: No text collisions; EVM label in the empty top-left corner, legend
+          in its own layout row
       - id: VQ-03
         name: Element Visibility
         score: 6
         max: 6
         passed: true
-        comment: 1200 symbols at size 7, alpha 0.5 visible in both themes; crosses
-          prominent; legend glyphs match
+        comment: 1200 symbols at size 7, alpha 0.5, visible in both themes; ideal
+          crosses at size 20 stand out; legend glyphs match the marks
       - id: VQ-04
         name: Color Accessibility
         score: 2
         max: 2
         passed: true
-        comment: Green vs red separated also by size and shape (dot vs cross)
+        comment: Green dots vs red crosses also differ in shape and size, so color
+          is not the sole signal
       - id: VQ-05
         name: Layout & Canvas
         score: 4
         max: 4
         passed: true
-        comment: Square canvas for equal aspect, plot fills it, legend in its own
-          row; canvas gate passed
+        comment: Square 2400x2400 canvas for the equal-aspect plot, axis fills it,
+          margins hold title, ticks and legend only
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
@@ -100,33 +98,37 @@ review:
         score: 2
         max: 2
         passed: true
-        comment: 'First series #009E73, ideal reference in matte red (spec asks for
-          red crosses); correct backgrounds both themes'
+        comment: 'Received symbols in #009E73, ideal reference in Imprint matte red
+          (spec asks for red markers); #FAF8F1 / #1A1A17 backgrounds, theme-correct
+          chrome'
     design_excellence:
-      score: 8
+      score: 9
       max: 20
       items:
       - id: DE-01
         name: Aesthetic Sophistication
         score: 4
         max: 8
-        passed: true
+        passed: false
         comment: 'Style-guide baseline: clean typography and theme tokens, nothing
           decided beyond it'
       - id: DE-02
         name: Visual Refinement
-        score: 2
+        score: 3
         max: 6
         passed: false
-        comment: Spine and grid rules met; dashed boundaries are the spec's
+        comment: Ticks placed exactly at the constellation levels (±1, ±3) with no
+          grid, so the dashed decision boundaries are the only rules and each tick
+          sits on a column/row of ideal points — a tick layout chosen for this chart
       - id: DE-03
         name: Data Storytelling
         score: 2
         max: 6
         passed: false
-        comment: Hierarchy crosses-over-clouds and EVM label come from the Notes
+        comment: Crosses-over-clouds hierarchy and EVM label come from the Notes;
+          nothing chosen beyond them
     spec_compliance:
-      score: 14
+      score: 15
       max: 15
       items:
       - id: SC-01
@@ -141,20 +143,23 @@ review:
         max: 4
         passed: true
         comment: 'All Notes and C1-C5 met: large crosses, semi-transparent dots, dashed
-          midway boundaries, DataAspect, symmetric limits, axis labels, EVM label'
+          midway boundaries, DataAspect, symmetric limits, axis labels, EVM label
+          clear of the clouds'
       - id: SC-03
         name: Data Mapping
-        score: 2
+        score: 3
         max: 3
         passed: true
-        comment: Marks at their values; only three ticks (±2.5, 0) on ±4.4, constellation
-          levels ±1/±3 not readable off the axis (defect line)
+        comment: Marks at their own values, no jitter or snapping; symmetric limits
+          cover all data; ticks at the ideal levels ±1, ±3 let a reader read every
+          constellation point off the axes
       - id: SC-04
         name: Title & Legend
         score: 3
         max: 3
         passed: true
-        comment: Mandated title; legend entries readable and accurate
+        comment: Mandated title; legend entries name both marks and carry the symbol
+          count
     data_quality:
       score: 15
       max: 15
@@ -164,7 +169,7 @@ review:
         score: 6
         max: 6
         passed: true
-        comment: All 16 points with Gaussian clouds, boundaries and EVM
+        comment: All 16 points with Gaussian clouds, decision boundaries and EVM
       - id: DQ-02
         name: Realistic Context
         score: 5
@@ -176,8 +181,9 @@ review:
         score: 4
         max: 4
         passed: true
-        comment: 'Checked: ideal grid ±1/±3 on the axis, 1200 symbols (500-2000),
-          EVM 8.1% = 0.18*sqrt(2)/sqrt(10) matches the visible spread'
+        comment: 'Checked: ideal grid at ±1/±3 on the axes, 1200 symbols (within 500-2000),
+          EVM 8.1% computed from the data = 0.18·√2/√10 ≈ 8.05%, consistent with the
+          visible spread'
     code_quality:
       score: 10
       max: 10
@@ -199,19 +205,20 @@ review:
         score: 2
         max: 2
         passed: true
-        comment: All six packages used
+        comment: All six packages used (colorant, DataFrame, @sprintf, randn, mean)
       - id: CQ-04
         name: Code Elegance
         score: 2
         max: 2
         passed: true
-        comment: Appropriate complexity; boundaries and limits derived concisely
+        comment: Appropriate complexity; boundaries, limits and ticks derived from
+          the data concisely
       - id: CQ-05
         name: Output & API
         score: 1
         max: 1
         passed: true
-        comment: save plot-$(THEME).png, px_per_unit 2
+        comment: save plot-$(THEME).png with px_per_unit 2
     library_mastery:
       score: 5
       max: 10
@@ -221,27 +228,26 @@ review:
         score: 4
         max: 5
         passed: true
-        comment: DataAspect(), inline Axis attributes, scatter!/hlines!/vlines! composition,
-          Legend placed in the layout grid with tellheight
+        comment: DataAspect(), scatter!/hlines!/vlines! composition, Legend placed
+          in the layout grid (fig[2, 1], tellheight) from the plot objects
       - id: LM-02
         name: Distinctive Features
         score: 1
         max: 5
         passed: false
-        comment: Core primitives only, nothing beyond what the prompt mandates
+        comment: Core primitives only, nothing beyond what the library prompt mandates
   verdict: APPROVED
   model: claude-opus-5-5
   criteria_version: qc-933b623afc.aqr-60cf7fd770.sg-461c4c05fa.lib-f40e3d5f80
-  rendered_at: '2026-12-09T02:27:20Z'
+  rendered_at: '2026-12-09T02:51:00Z'
 impl_tags:
   dependencies: []
   techniques:
   - annotations
+  - custom-legend
   - layer-composition
   patterns:
   - data-generation
-  - explicit-figure
   dataprep: []
   styling:
   - alpha-blending
-  - minimal-chrome
