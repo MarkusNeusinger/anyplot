@@ -1,12 +1,14 @@
 # anyplot.ai
 # area-cumulative-flow: Cumulative Flow Diagram for Workflow Analytics
-# Library: makie 0.21.9 | Julia 1.11.9
-# Quality: 95/100 | Created: 2026-08-19
+# Library: makie 0.24.16 | Julia 1.13.4
+# Quality: 85/100 | Updated: 2026-12-09
 
 using CairoMakie
 using Colors
 using Random
 using Dates
+using DataFrames
+using Statistics
 
 Random.seed!(42)
 
@@ -24,61 +26,53 @@ const IMPRINT_PALETTE = [
     colorant"#4467A3",  # 3 — blue
     colorant"#BD8233",  # 4 — ochre
     colorant"#AE3030",  # 5 — matte red
+    colorant"#2ABCCD",  # 6 — cyan
+    colorant"#954477",  # 7 — rose
+    colorant"#99B314",  # 8 — lime
 ]
 
-# Data — 90-day Kanban board with a Backlog -> Analysis -> Development ->
-# Testing -> Done pipeline. Each stage's cumulative curve is the arrival
-# curve re-sampled at a dwell-time offset, so the vertical gap between two
-# adjacent curves is exactly the WIP for the stage in between. Development
-# carries a time-varying dwell that bulges mid-range (a hiring crunch) and
-# drains by the end — the widening/narrowing bottleneck signal a CFD is
-# meant to surface.
+# Columns: set these to your table's column names
+const DATE  = "Date"            # role: date
+const STAGE = "Stage"           # role: stage
+const COUNT = "Cumulative Items" # role: count
+
+# Data: replace this block with your own table, for example df = CSV.read("flow.csv", DataFrame).
+# 90-day Kanban board, Backlog -> Analysis -> Development -> Testing -> Done.
+# Each stage's cumulative curve is the arrival curve re-sampled at a dwell
+# offset, so the gap between adjacent curves is the WIP of the stage between.
+# Development has a time-varying dwell that bulges mid-range (a hiring
+# crunch) and drains by the end.
+Random.seed!(42)
 n_days = 90
-start_date = Date(2024, 3, 3)
-dates = start_date .+ Day.(0:(n_days - 1))
-day_index = 1:n_days
 t = collect(1:n_days)
-
-daily_arrivals = rand(2:6, n_days)
-backlog_cum = cumsum(daily_arrivals)
-
-dwell_backlog = 4
-analysis_cum = backlog_cum[clamp.(t .- dwell_backlog, 1, n_days)]
-
+backlog_cum = cumsum(rand(2:6, n_days))
+analysis_cum = backlog_cum[clamp.(t .- 4, 1, n_days)]
 crunch = clamp.(1 .- abs.(t .- 50) ./ 25, 0.0, 1.0)
-dwell_development = round.(Int, 5 .+ 16 .* crunch)
-development_cum = analysis_cum[clamp.(t .- dwell_development, 1, n_days)]
+development_cum = analysis_cum[clamp.(t .- round.(Int, 5 .+ 16 .* crunch), 1, n_days)]
+testing_cum = development_cum[clamp.(t .- 4, 1, n_days)]
+done_cum = testing_cum[clamp.(t .- 3, 1, n_days)]
+df = DataFrame(
+    DATE => repeat(Date(2024, 3, 3) .+ Day.(0:(n_days - 1)), 5),
+    STAGE => repeat(["Backlog", "Analysis", "Development", "Testing", "Done"]; inner = n_days),
+    COUNT => vcat(backlog_cum, analysis_cum, development_cum, testing_cum, done_cum),
+)
 
-dwell_testing = 4
-testing_cum = development_cum[clamp.(t .- dwell_testing, 1, n_days)]
+# Plot: reads only df and the constants above
+stages = unique(df[!, STAGE])
+n_stage = length(stages)
+dates = df[df[!, STAGE] .== stages[1], DATE]
+day_index = 1:length(dates)
 
-dwell_done = 3
-done_cum = testing_cum[clamp.(t .- dwell_done, 1, n_days)]
+# A 5-day centered moving average softens day-to-day arrival noise. It is
+# linear, so it keeps each curve non-decreasing and the curves ordered.
+smooth_curve(x, half) = [mean(x[max(1, i - half):min(length(x), i + half)]) for i in eachindex(x)]
 
-zero_cum = zeros(Int, n_days)
+curves = [smooth_curve(coalesce.(df[df[!, STAGE] .== s, COUNT], NaN), 2) for s in stages]
+stage_lowers = [curves[2:end]; [zeros(length(dates))]]
+top = maximum(maximum.(curves))
 
-# A short centered moving average softens the day-to-day arrival noise into
-# a smoother band silhouette. Averaging is linear, so it preserves both the
-# non-decreasing property of each curve and the ordering between adjacent
-# curves (their pointwise-non-negative difference stays non-negative once
-# averaged) — the CFD's monotonicity and stacking guarantees survive intact.
-function smooth_curve(x::AbstractVector{<:Real}, window::Int)
-    n = length(x)
-    half = window ÷ 2
-    return [sum(x[max(1, i - half):min(n, i + half)]) /
-            (min(n, i + half) - max(1, i - half) + 1) for i in 1:n]
-end
-
-backlog_smooth     = smooth_curve(backlog_cum, 5)
-analysis_smooth    = smooth_curve(analysis_cum, 5)
-development_smooth = smooth_curve(development_cum, 5)
-testing_smooth     = smooth_curve(testing_cum, 5)
-done_smooth        = smooth_curve(done_cum, 5)
-zero_smooth        = Float64.(zero_cum)
-
-# Plot
 fig = Figure(
-    resolution      = (1600, 900),
+    size            = (1600, 900),
     fontsize        = 14,
     backgroundcolor = PAGE_BG,
 )
@@ -88,8 +82,8 @@ ax = Axis(
     title              = "area-cumulative-flow · julia · makie · anyplot.ai",
     titlesize          = 24,
     titlecolor         = INK,
-    xlabel             = "Date",
-    ylabel             = "Cumulative Items",
+    xlabel             = DATE,
+    ylabel             = COUNT,
     xlabelsize         = 14,
     ylabelsize         = 14,
     xlabelcolor        = INK,
@@ -109,45 +103,39 @@ ax = Axis(
     ygridcolor         = RGBAf(INK.r, INK.g, INK.b, 0.15),
 )
 
-# Makie-distinctive touch: shade + label the "hiring crunch" window behind
-# the bands so the Development bottleneck reads at a glance, not just from
-# band thickness. Drawn first so the stacked bands sit on top of it.
-crunch_lo, crunch_hi = t[findfirst(>(0), crunch)], t[findlast(>(0), crunch)]
-vspan!(ax, crunch_lo, crunch_hi; color = RGBAf(INK.r, INK.g, INK.b, 0.06))
-text!(ax, t[argmax(crunch)], maximum(backlog_smooth) * 0.97;
-      text = "Development bottleneck window", align = (:center, :top),
+# Shade and label the window where the widest band (the queue waiting for the
+# next stage) is above 60% of its peak; drawn first so the bands sit on top.
+thickness = curves .- stage_lowers
+wide = argmax(maximum.(thickness[1:max(1, n_stage - 1)]))
+in_window = findall(>(0.6 * maximum(thickness[wide])), thickness[wide])
+vspan!(ax, first(in_window), last(in_window); color = RGBAf(INK.r, INK.g, INK.b, 0.06))
+text!(ax, mean(extrema(in_window)), top * 0.97;
+      text = "$(stages[min(wide + 1, n_stage)]) bottleneck window", align = (:center, :top),
       color = INK_SOFT, fontsize = 13)
 
-# Bands stacked with the earliest stage on top (per spec: Backlog above,
-# Done below), drawn from the smoothed cumulative curves — the vertical
-# thickness of each band is already the WIP for that stage since counts
-# are monotonically non-decreasing downstream.
-stage_lowers = (analysis_smooth, development_smooth, testing_smooth, done_smooth, zero_smooth)
-stage_uppers = (backlog_smooth, analysis_smooth, development_smooth, testing_smooth, done_smooth)
-stage_labels = ("Backlog", "Analysis", "Development", "Testing", "Done")
-
-for i in 1:5
-    band!(ax, day_index, stage_lowers[i], stage_uppers[i];
-          color = IMPRINT_PALETTE[i], label = stage_labels[i])
+# Bands stacked earliest stage on top, latest at the bottom
+for i in 1:n_stage
+    band!(ax, day_index, stage_lowers[i], curves[i];
+          color = IMPRINT_PALETTE[mod1(i, length(IMPRINT_PALETTE))], label = stages[i])
 end
 
 # Thin page-background strokes crisp up the boundaries between bands
-for curve in (backlog_smooth, analysis_smooth, development_smooth, testing_smooth, done_smooth)
+for curve in curves
     lines!(ax, day_index, curve; color = PAGE_BG, linewidth = 1.5)
 end
 
-xlims!(ax, 1, n_days)
-ylims!(ax, 0, maximum(backlog_smooth) * 1.05)
+xlims!(ax, 1, length(dates))
+ylims!(ax, 0, top * 1.05)
 
-tick_idx = 1:15:n_days
+tick_idx = 1:15:length(dates)
 ax.xticks = (Float64.(collect(tick_idx)), Dates.format.(dates[tick_idx], "u dd"))
 
 Legend(
-    fig[1, 2], ax, "Stage";
-    framevisible  = false,
+    fig[1, 2], ax, STAGE;
+    framevisible    = false,
     backgroundcolor = ELEV_BG,
-    labelcolor    = INK_SOFT,
-    titlecolor    = INK,
+    labelcolor      = INK_SOFT,
+    titlecolor      = INK,
 )
 colsize!(fig.layout, 1, Relative(0.84))
 
