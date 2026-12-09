@@ -1,14 +1,13 @@
 # anyplot.ai
 # heatmap-calendar: Basic Calendar Heatmap
-# Library: makie 0.21.9 | Julia 1.11.9
-# Quality: 89/100 | Created: 2026-07-24
+# Library: makie 0.24.16 | Julia 1.13.4
+# Quality: 84/100 | Updated: 2026-12-09
 
 using CairoMakie
 using Colors
+using DataFrames
 using Dates
 using Random
-
-Random.seed!(42)
 
 # --- Theme tokens -----------------------------------------------------------
 const THEME       = get(ENV, "ANYPLOT_THEME", "light")
@@ -16,28 +15,37 @@ const PAGE_BG     = THEME == "light" ? colorant"#FAF8F1" : colorant"#1A1A17"
 const INK         = THEME == "light" ? colorant"#1A1A17" : colorant"#F0EFE8"
 const INK_SOFT    = THEME == "light" ? colorant"#4A4A44" : colorant"#B8B7B0"
 
-# Imprint sequential colormap (single-polarity) — brand green → blue.
+# Imprint sequential ramp for fields (cells that fill the plot), per theme.
 # Daily commit counts are single-polarity magnitude, so imprint_seq applies.
-const IMPRINT_SEQ = cgrad([colorant"#009E73", colorant"#4467A3"])
-# Faint neutral for calendar cells outside the data range (missing days).
+const IMPRINT_SEQ = THEME == "light" ?
+    cgrad([colorant"#66E2B2", colorant"#009E73", colorant"#024582", colorant"#351E45"], [0.0, 0.369, 0.803, 1.0]) :
+    cgrad([colorant"#404C02", colorant"#009E73", colorant"#CDD9FF"], [0.0, 0.487, 1.0])
+# Faint neutral for calendar cells without data.
 const EMPTY_CELL  = RGBAf(INK.r, INK.g, INK.b, 0.06)
 
-# --- Data -------------------------------------------------------------------
-# GitHub-style contribution graph: one year of daily commit counts.
-start_date = Date(2025, 1, 1)
-end_date   = Date(2025, 12, 31)
-all_dates  = start_date:Day(1):end_date
+# Columns: set these to your table's column names
+const DATE    = "Date"           # role: date
+const COMMITS = "Daily commits"  # role: value
 
-commits_by_date = Dict{Date,Int}()
-for d in all_dates
+# Data: replace this block with your own table, for example df = CSV.read("commits.csv", DataFrame)
+Random.seed!(42)
+dates   = collect(Date(2025, 1, 1):Day(1):Date(2025, 12, 31))
+commits = Int[]
+for d in dates
     weekday_base = dayofweek(d) <= 5 ? 6.0 : 0.5             # weekdays busy, weekends quiet
     yearly_trend = 10.0 * (dayofyear(d) / 365)               # activity grows over the year
     seasonal     = 5.0 * sin(2π * (dayofyear(d) - 80) / 365) # spring/autumn peaks
     count        = round(Int, max(0.0, weekday_base + yearly_trend + seasonal + randn() * 2.5))
     rand() < 0.08 && (count = 0)                             # occasional rest day
-    commits_by_date[d] = count
+    push!(commits, count)
 end
-vmax = maximum(values(commits_by_date))
+df = DataFrame(DATE => dates, COMMITS => commits)
+
+# Plot: reads only df and the constants above
+start_date = minimum(df[!, DATE])
+end_date   = maximum(df[!, DATE])
+vmax       = maximum(skipmissing(df[!, COMMITS]))
+value_of   = Dict(zip(df[!, DATE], df[!, COMMITS]))
 
 # Calendar grid geometry: columns = weeks, rows = weekdays (Mon..Sun).
 first_monday = start_date - Day(dayofweek(start_date) - 1)
@@ -49,23 +57,19 @@ pad = 0.09
 for week in 0:(n_weeks - 1), row in 1:7
     day = first_monday + Day(week * 7 + (row - 1))
     push!(cell_rects, Rect2f(week - 0.5 + pad, row - 0.5 + pad, 1 - 2pad, 1 - 2pad))
-    if start_date <= day <= end_date
-        push!(cell_colors, RGBAf(get(IMPRINT_SEQ, commits_by_date[day] / vmax)))
-    else
+    value = get(value_of, day, missing)
+    if ismissing(value)
         push!(cell_colors, EMPTY_CELL)
+    else
+        push!(cell_colors, RGBAf(get(IMPRINT_SEQ, value / vmax)))
     end
 end
 
-# Month labels centered over each month's mid-point week (shown along the top).
-month_positions = Float64[]
-month_labels    = String[]
-for m in 1:12
-    mid = Date(2025, m, 15)
-    push!(month_positions, div((mid - first_monday).value, 7))
-    push!(month_labels, monthabbr(mid))
-end
+# Month labels sit at the week holding each month's first day (shown along the top).
+months          = unique(firstdayofmonth.(df[!, DATE]))
+month_positions = [div((max(m, start_date) - first_monday).value, 7) for m in months]
+month_labels    = [monthabbr(m) for m in months]
 
-# --- Plot -------------------------------------------------------------------
 fig = Figure(
     size            = (1600, 900),
     fontsize        = 16,
@@ -111,7 +115,7 @@ Colorbar(
     limits         = (0, vmax),
     vertical       = false,
     flipaxis       = false,
-    label          = "Daily commits",
+    label          = COMMITS,
     labelcolor     = INK,
     labelsize      = 18,
     ticklabelcolor = INK_SOFT,

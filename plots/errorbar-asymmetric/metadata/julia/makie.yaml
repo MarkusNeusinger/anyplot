@@ -2,146 +2,127 @@ library: makie
 language: julia
 specification_id: errorbar-asymmetric
 created: '2026-09-05T01:15:04Z'
-updated: '2026-09-05T01:49:16Z'
+updated: '2026-12-09T03:10:37Z'
 generated_by: claude-sonnet
-workflow_run: 33935353228
+workflow_run: 48216758325
 issue: 2781
-language_version: 1.11.9
-library_version: 0.21.9
+language_version: 1.13.4
+library_version: 0.24.16
 preview_url_light: https://storage.googleapis.com/anyplot-images/plots/errorbar-asymmetric/julia/makie/plot-light.png
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/errorbar-asymmetric/julia/makie/plot-dark.png
 preview_html_light: null
 preview_html_dark: null
-quality_score: 91
+quality_score: 87
 review:
   strengths:
-  - 'Critical bug from the previous attempt is fixed: the amber "widest spread" callout
-    marker and its numeric text annotation now render correctly in both themes (a
-    separate scatter! call avoids the earlier per-point Colorant-vector issue), confirmed
-    by direct visual inspection of both PNGs.'
-  - Clean asymmetric error bars with visible T-shaped caps (whiskerwidth=18), correct
-    Imprint brand-green (#009E73) first-series color, and theme-adaptive marker strokes
-    (strokewidth=1.4, strokecolor=PAGE_BG) for definition against the background.
-  - 'Genuine data storytelling: the amber-highlighted station plus its numeric annotation
-    ("widest spread: +6.7 / −5.5 μg/m³") creates a clear focal point and directly
-    explains what the asymmetric bounds represent, beyond the subtitle alone.'
-  - Realistic, neutral PM2.5 air-quality dataset where a log-normal back-transform
-    produces genuinely varying asymmetric uncertainty per station (8.6–34.2 μg/m³),
-    with fully theme-correct chrome and no dark-on-dark/light-on-light failures in
-    either render.
+  - errorbars! draws each station's separate lower and upper arm from its own vector,
+    with whiskerwidth caps clearly marking both ends in both themes
+  - Page-colored stroke rings separate every marker from its bar, so the central value
+    reads clearly against the line
+  - The subtitle states what the bounds are (10th–90th percentile, log-normal back-transform),
+    meeting the Notes without a legend for a single series
+  - 'Fully theme-correct chrome: title, labels, ticks, spines and grid flip with ANYPLOT_THEME
+    while the Imprint green stays identical'
+  - The amber accent and callout sit on Riverside, the station whose full interval
+    is genuinely the widest, so the focal claim matches the bars
   weaknesses:
-  - 'LM-02 is still fairly generic: the errorbars! + scatter! + text! combination,
-    while now fully functional, doesn''t showcase a truly Makie-distinctive capability
-    (e.g. custom recipes, GridLayout composition) — it could be replicated closely
-    in matplotlib or ggplot2.'
-  - Rotated station-name tick labels and the small annotation text become fairly compressed
-    at mobile/thumbnail scale (~400px) — legible at full size, but a slightly larger
-    tick/annotation fontsize would hold up better when scaled down.
-  - DE-01 aesthetic polish is solid but not exceptional — a single accent color plus
-    a subtitle is a modest, not maximal, application of visual hierarchy.
+  - 'Suggestion: the amber #DDCC77 highlight is pale on the light page; an ink-colored
+    outline instead of the page-colored stroke would give it more definition.'
+  - 'Suggestion: a slightly larger callout text would balance it against the 14 pt
+    axis titles.'
   image_description: |-
     Light render (plot-light.png):
-      Background: Warm off-white, consistent with #FAF8F1 (not pure white, not dark).
-      Chrome: Bold dark title "errorbar-asymmetric · julia · makie · anyplot.ai" and a muted-gray
-        subtitle "Bars mark the 10th–90th percentile range (log-normal back-transform)", both
-        clearly readable. Axis labels "Monitoring Station" (x) and "PM2.5 Concentration (μg/m³)"
-        (y) are dark ink with units. Rotated station tick labels (Riverside → Northfield) are
-        readable. Top/right spines removed, subtle horizontal gridlines only.
-      Data: Eight stations, each a brand-green (#009E73) filled circle with a thin theme-adaptive
-        stroke, connected to a visibly asymmetric error bar with T-shaped caps (upper whisker
-        consistently longer than the lower one, per the log-normal back-transform). The Lakeview
-        station's marker is enlarged and colored amber (#DDCC77, the documented semantic-anchor
-        color, not a second categorical series), with a text annotation above it reading
-        "widest spread: +6.7 / −5.5 μg/m³" — this callout is now clearly visible (it was missing
-        entirely in the prior attempt).
-      Legibility verdict: PASS — no light-on-light text; all chrome and the callout are readable.
+      Background: warm off-white #FAF8F1, not pure white.
+      Chrome: bold dark title 'errorbar-asymmetric · julia · makie · anyplot.ai', muted subtitle 'Bars mark the 10th–90th percentile range (log-normal back-transform)', axis titles 'Monitoring Station' and 'PM2.5 Concentration (μg/m³)', station ticks Riverside→Northfield rotated about 22°, y ticks 0–40; top/right spines off, faint horizontal grid only. All readable.
+      Data: eight #009E73 circles with a page-colored stroke on green error bars with T caps, the upper arm longer than the lower at every station, medians falling 34.2→8.6 μg/m³; Riverside drawn larger in amber #DDCC77 with a muted callout 'widest spread: +6.7 / −5.6 μg/m³' just above its upper cap at about 41.
+      Legibility verdict: PASS
 
     Dark render (plot-dark.png):
-      Background: Warm near-black, consistent with #1A1A17 (not pure black, not light).
-      Chrome: Title, subtitle, and axis/tick labels correctly flip to light ink — no dark-on-dark
-        failures anywhere. Spines and gridlines flip to the same light-ink-at-low-alpha treatment.
-      Data: Identical brand-green (#009E73) markers and error bars as the light render — only
-        chrome changed. The amber (#DDCC77) highlighted marker on Lakeview and its annotation
-        text render correctly here too, confirming the callout fix holds in both themes.
-      Legibility verdict: PASS — no dark-on-dark text; the callout is visible and readable.
-
-    Both renders confirmed via direct image inspection; data colors (brand green, amber accent)
-    are identical between the two renders, and only background/text/grid chrome flips.
+      Background: warm near-black #1A1A17, not pure black.
+      Chrome: title, subtitle, axis titles and ticks flip to light ink; spines and grid lighten; no dark-on-dark text.
+      Data: identical #009E73 markers and bars and the same amber Riverside accent; the callout text is light gray and readable.
+      Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
-      score: 29
+      score: 30
       max: 30
       items:
       - id: VQ-01
         name: Text Legibility
-        score: 7
+        score: 8
         max: 8
         passed: true
-        comment: All text readable in both themes at full size; rotated tick labels
-          and the small annotation compress somewhat at ~400px thumbnail scale
+        comment: Title 20, axis titles 14, ticks 12, subtitle 13, callout 12 at px_per_unit
+          2, the library reference sizes; every text readable in both themes (INK
+          / INK_SOFT / INK_MUTED flip)
       - id: VQ-02
         name: No Overlap
         score: 6
         max: 6
         passed: true
-        comment: No collisions between text, data, or the callout annotation
+        comment: 'No collisions: the callout sits above its station''s upper cap,
+          rotated station ticks stay clear of each other'
       - id: VQ-03
         name: Element Visibility
         score: 6
         max: 6
         passed: true
-        comment: Markers and error bars clearly visible for this sparse (8-point)
-          dataset
+        comment: 8 sparse points at markersize 20 with 2.5 px bars and 18 px caps,
+          clearly visible in both themes
       - id: VQ-04
         name: Color Accessibility
         score: 2
         max: 2
         passed: true
-        comment: High-contrast green/amber, no red-green reliance
+        comment: Single green series with one amber accent; no red-green signal, the
+          accent is also larger in size
       - id: VQ-05
         name: Layout & Canvas
         score: 4
         max: 4
         passed: true
-        comment: Correct 3200x1800 canvas, no cutoff or overflow, canvas gate passed
+        comment: 3200x1800, canvas gate passed; the axis fills the canvas, nothing
+          cut off, balanced axis labels
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
         max: 2
         passed: true
-        comment: Descriptive axis labels with units (μg/m³)
+        comment: '''Monitoring Station'' and ''PM2.5 Concentration (μg/m³)'' with
+          units'
       - id: VQ-07
         name: Palette Compliance
         score: 2
         max: 2
         passed: true
-        comment: 'First series #009E73; amber used only as documented semantic-anchor
-          accent; backgrounds correct in both themes'
+        comment: 'First series #009E73; amber #DDCC77 is the semantic accent, not
+          a series; backgrounds #FAF8F1 / #1A1A17; both renders theme-correct'
     design_excellence:
-      score: 16
+      score: 12
       max: 20
       items:
       - id: DE-01
         name: Aesthetic Sophistication
-        score: 6
+        score: 5
         max: 8
-        passed: true
-        comment: Intentional amber accent + annotation now actually renders, improving
-          over the prior generic-default look
+        passed: false
+        comment: 'Beyond baseline: a muted subtitle tier under the title carries the
+          bound definition, a three-level text hierarchy (title, subtitle, callout)'
       - id: DE-02
         name: Visual Refinement
-        score: 5
+        score: 3
         max: 6
-        passed: true
-        comment: Spines removed, subtle grid, generous whitespace, theme-adaptive
-          marker stroke added per prior feedback
+        passed: false
+        comment: 'Beyond baseline: page-colored stroke rings separate each marker
+          from its bar; the x-grid is dropped for the categorical axis'
       - id: DE-03
         name: Data Storytelling
-        score: 5
+        score: 4
         max: 6
-        passed: true
-        comment: Amber highlight + numeric callout on the widest-spread station now
-          creates a genuine, working focal point
+        passed: false
+        comment: Amber focal point plus a numeric callout on Riverside, the station
+          with the widest full 10th–90th interval (+6.7 / −5.6 μg/m³), a hierarchy
+          the Notes do not prescribe
     spec_compliance:
       score: 15
       max: 15
@@ -151,25 +132,29 @@ review:
         score: 5
         max: 5
         passed: true
-        comment: Correct asymmetric error bar plot
+        comment: Asymmetric error bar plot with separate lower and upper arms; spec
+          is not -basic
       - id: SC-02
         name: Required Features
         score: 4
         max: 4
         passed: true
-        comment: Visible caps, subtitle + annotation explaining the percentile bounds
+        comment: Caps on every bar (C2), subtitle states the 10th–90th percentile
+          bounds (C3), one marker per point at its value (C1); C4 N/A (single series)
       - id: SC-03
         name: Data Mapping
         score: 3
         max: 3
         passed: true
-        comment: x/y correct, all 8 stations shown
+        comment: Marks at their values; y from 0 spans every bar; readable ticks every
+          10 μg/m³
       - id: SC-04
         name: Title & Legend
         score: 3
         max: 3
         passed: true
-        comment: Mandated title format; no legend needed for single series
+        comment: Mandated title format; single series, legend N/A, the bounds are
+          explained in the subtitle
     data_quality:
       score: 15
       max: 15
@@ -179,20 +164,23 @@ review:
         score: 6
         max: 6
         passed: true
-        comment: Asymmetric errors, caps, and explanatory annotation all present
+        comment: Upper arm longer than the lower one at every station, in ratios that
+          differ from station to station
       - id: DQ-02
         name: Realistic Context
         score: 5
         max: 5
         passed: true
-        comment: Plausible, neutral PM2.5 air-quality monitoring scenario
+        comment: Neutral PM2.5 monitoring-station medians with log-normal uncertainty
       - id: DQ-03
         name: Appropriate Scale
         score: 4
         max: 4
         passed: true
-        comment: Realistic PM2.5 concentrations (8.6–34.2 μg/m³) with domain-appropriate
-          log-normal asymmetry
+        comment: 'Checked the y-range against the data code: medians 8.6–34.2 μg/m³
+          with log-normal bands, plausible PM2.5; the callout ranks by full interval
+          width (error_lower + error_upper) and names Riverside (12.3 μg/m³), which
+          is the tallest bar in the render'
     code_quality:
       score: 10
       max: 10
@@ -202,7 +190,8 @@ review:
         score: 3
         max: 3
         passed: true
-        comment: No functions/classes, flat top-to-bottom script
+        comment: Flat top-to-bottom script (tokens, columns, data, plot, save), no
+          functions
       - id: CQ-02
         name: Reproducibility
         score: 2
@@ -214,45 +203,52 @@ review:
         score: 2
         max: 2
         passed: true
-        comment: Only CairoMakie, Colors, Random, all used
+        comment: CairoMakie, Colors, DataFrames, Random all used
       - id: CQ-04
         name: Code Elegance
         score: 2
         max: 2
         passed: true
-        comment: No dead code this time — the previously non-functional callout path
-          is now functional and verified rendering
+        comment: Appropriate complexity, no fake UI, nothing hand-written that a call
+          computes
       - id: CQ-05
         name: Output & API
         score: 1
         max: 1
         passed: true
-        comment: Saves plot-$(THEME).png with px_per_unit=2
+        comment: save("plot-$(THEME).png", fig; px_per_unit = 2), current Makie 0.24
+          API
     library_mastery:
-      score: 6
+      score: 5
       max: 10
       items:
       - id: LM-01
         name: Idiomatic Usage
         score: 4
         max: 5
-        passed: true
-        comment: Idiomatic errorbars!/scatter! usage with full theme-token wiring
-          through Axis kwargs
+        passed: false
+        comment: errorbars!(x, y, low, high) with separate lower and upper vectors
+          and whiskerwidth caps, plus Axis' native subtitle attribute for the bound
+          definition
       - id: LM-02
         name: Distinctive Features
-        score: 2
+        score: 1
         max: 5
         passed: false
-        comment: Functional now, but the technique (separate scatter! + text!) is
-          not strongly Makie-distinctive; easily replicated in other libraries
+        comment: Nothing beyond what the library prompt mandates
   verdict: APPROVED
+  model: claude-opus-5-5
+  criteria_version: qc-933b623afc.aqr-60cf7fd770.sg-461c4c05fa.lib-f40e3d5f80
+  rendered_at: '2026-12-09T03:07:36Z'
 impl_tags:
   dependencies: []
   techniques:
   - annotations
+  - manual-ticks
+  - layer-composition
   patterns:
   - data-generation
   dataprep: []
   styling:
   - edge-highlighting
+  - grid-styling
