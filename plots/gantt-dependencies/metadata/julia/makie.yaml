@@ -2,56 +2,51 @@ library: makie
 language: julia
 specification_id: gantt-dependencies
 created: '2026-06-02T14:04:59Z'
-updated: '2026-06-02T14:31:11Z'
+updated: '2026-12-09T00:57:36Z'
 generated_by: claude-sonnet
-workflow_run: 26823719242
+workflow_run: 48198351033
 issue: 3830
-language_version: 1.11.9
-library_version: 0.22.10
+language_version: 1.13.4
+library_version: 0.24.16
 preview_url_light: https://storage.googleapis.com/anyplot-images/plots/gantt-dependencies/julia/makie/plot-light.png
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/gantt-dependencies/julia/makie/plot-dark.png
 preview_html_light: null
 preview_html_dark: null
-quality_score: 84
+quality_score: 87
 review:
   strengths:
-  - L-shaped finish-to-start connectors leave each predecessor's right edge and end
-    in an arrowhead at the successor's left edge, and every successor starts after
-    its predecessor ends
+  - Connectors bend just past the right end of every bar they descend across, so each
+    L-shaped finish-to-start link runs through gaps and stays traceable from the predecessor's
+    end to its arrowhead
+  - Critical path is derived from the dates (walking back along the latest-finishing
+    predecessor) and highlighted in amber over muted grey off-path links, with both
+    link styles keyed in the legend
   - Group summary rows (translucent bar, outline, diamond end-caps, UPPERCASE label)
     span exactly each phase's earliest start to latest end and sit above their tasks
-  - 'Fully theme-adaptive chrome: title, ticks, spines, grid and legend text flip
-    cleanly; Imprint phase colors identical in both renders'
-  - Subtle 6% phase tint bands bind each group's rows without competing with the bars
+  - Fully theme-adaptive chrome; Imprint phase colors identical in both renders, with
+    subtle 6% phase tint bands binding each group
+  - Data block driven by column constants and a DataFrame; dependencies parsed from
+    the ';'-separated depends_on column
   weaknesses:
-  - 'SC-02 (both): two connectors run through task bars instead of around them (C3)
-    — the amber Roofing→Electrical vertical at day 32.8 cuts through the Exterior
-    Walls bar (26–33), and the Plumbing→HVAC vertical at day 42.8 cuts through the
-    Electrical bar (34–43) → bend each connector past the right end of every bar it
-    descends across (e.g. x_bend = max(predecessor end, ends of the rows it crosses)
-    + 0.5). Likely cause: x_bend = x1 + 0.8 on line 168 ignores bars in intermediate
-    rows.'
-  - 'DQ-03 (both): the highlighted critical path routes Framing→Roofing→Electrical,
-    but Roofing ends day 32 and Exterior Walls ends day 33, so Exterior Walls is the
-    driving predecessor of Electrical (day 34) and Roofing has 1 day of slack → mark
-    (6, 8) and (8, 11) critical instead of (6, 7) and (7, 11). Likely cause: the hand-typed
-    CRITICAL_DEPS set on line 83 instead of deriving it from the dates.'
-  - 'Suggestion: the two-space indent in task labels has no visible effect because
-    Makie right-aligns y tick labels; a left-aligned label column (yticklabelalign
-    = (:left, :center) with a pad) would make the intended indentation show.'
-  - 'Suggestion: y tick labels at 14 instead of the reference 12 would give the 19
-    row names a little more presence beside the 14-size axis title.'
+  - 'Suggestion: the three verticals entering Plumbing and Electrical sit 0.2 days
+    apart (33.3 and 33.5), so the grey Roofing→Electrical link runs right beside the
+    amber one; a slightly wider stagger between bends would separate them.'
+  - 'Suggestion: the two-space indent on task labels has no visible effect because
+    Makie right-aligns y tick labels; yticklabelalign = (:left, :center) with a pad
+    would make it show.'
+  - 'Suggestion: drawing the task bars with one rangebars! call (direction = :x) instead
+    of a poly!(Rect2f) loop would use Makie''s interval recipe.'
   image_description: |-
     Light render (plot-light.png):
-      Background: warm off-white #FAF8F1, with faint 6% tint bands per phase (green, lavender, blue-grey, ochre, cyan)
-      Chrome: bold title 'Home Construction · gantt-dependencies · julia · makie · anyplot.ai' (~40% width) in dark ink; 19 y tick labels (UPPERCASE group headers and task names, size 12) in INK_SOFT; x ticks 0-80 every 10 days; 'Project Day' x label; horizontal frameless legend below (5 phases + Critical Path). All readable.
-      Data: phase colors #009E73, #C475FD, #4467A3, #BD8233, #2ABCCD (first = brand green); solid task bars, thinner translucent group bars with diamond end-caps; L-shaped connectors with right-pointing triangle arrowheads, amber #DDCC77 for the critical path, grey for off-path links. Amber Roofing→Electrical vertical passes through the Exterior Walls bar; grey Plumbing→HVAC vertical passes through the Electrical bar.
+      Background: warm off-white #FAF8F1 with faint 6% phase tint bands (green, lavender, blue-grey, ochre, cyan)
+      Chrome: bold title 'Home Construction · gantt-dependencies · julia · makie · anyplot.ai' in dark ink; 19 row labels (UPPERCASE group headers, task names) in INK_SOFT; x ticks 0-80 every 10; 'Project Day' axis title; frameless horizontal legend below (5 phases, Critical path, Other link). All readable.
+      Data: phase colors #009E73, #C475FD, #4467A3, #BD8233, #2ABCCD (first = brand green); solid task bars, thinner translucent summary bars with diamond caps; L-shaped connectors with triangle arrowheads, amber for the critical path (Site Prep → ... → Exterior Walls → Electrical → HVAC → ... → Final Inspection), grey for Framing→Roofing, Roofing→Electrical, Exterior Walls→Plumbing, Plumbing→HVAC. Verticals bend past Exterior Walls (day 33.3) and Electrical (day 43.3) instead of crossing them.
       Legibility verdict: PASS
 
     Dark render (plot-dark.png):
       Background: warm near-black #1A1A17 with dark phase tint bands
-      Chrome: title, ticks, axis label and legend text in light tokens (#F0EFE8 / #B8B7B0); no dark-on-dark text; grid subtle.
-      Data: identical phase colors and amber as the light render; off-path connectors light grey and visible; group outlines and diamonds visible.
+      Chrome: title, ticks, axis title and legend text in light tokens; no dark-on-dark text; grid subtle.
+      Data: phase colors and amber identical to the light render; grey off-path links lighten to the dark muted token and stay visible; summary outlines and diamonds visible.
       Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
@@ -63,52 +58,52 @@ review:
         score: 8
         max: 8
         passed: true
-        comment: Title 20, axis label 14, y ticks 12, x ticks 12 — all at or above
-          Makie's reference sizes and readable in both themes
+        comment: 'Title 20, axis label 14, tick labels 12, legend 14 (figure fontsize):
+          all set explicitly at the library prompt''s reference sizes; readable in
+          both themes'
       - id: VQ-02
         name: No Overlap
         score: 6
         max: 6
         passed: true
-        comment: No text collides with text or data; tick labels, legend and title
-          all clear
+        comment: No text collides with text, data or the legend
       - id: VQ-03
         name: Element Visibility
         score: 6
         max: 6
         passed: true
-        comment: Task bars, group summary bars with diamond caps, connectors and arrowheads
-          visible in both themes
+        comment: Task bars, summary bars with diamond caps, connectors and arrowheads
+          visible in both themes; legend swatches and line samples match the marks
       - id: VQ-04
         name: Color Accessibility
         score: 2
         max: 2
         passed: true
-        comment: Imprint hues plus the amber anchor are CVD-distinct; phase identity
-          also carried by row position and labels
+        comment: Imprint hues plus the amber anchor are CVD-distinct; phase also carried
+          by row position and labels
       - id: VQ-05
         name: Layout & Canvas
         score: 4
         max: 4
         passed: true
-        comment: 3200x1800, canvas gate passed; plot fills the canvas, legend row
-          below, nothing cut off
+        comment: 3200x1800, canvas gate passed; chart fills the canvas with the legend
+          row directly below; nothing cut off
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
         max: 2
         passed: true
-        comment: '''Project Day'' x-axis; task names as y ticks; descriptive title
-          prefix'
+        comment: '''Project Day'' axis title names the unit; task names as row labels'
       - id: VQ-07
         name: Palette Compliance
         score: 2
         max: 2
         passed: true
-        comment: 'First phase #009E73, Imprint positions 1,2,3,4,6; amber anchor for
-          the critical path; #FAF8F1/#1A1A17 backgrounds, chrome theme-adaptive'
+        comment: 'Phases #009E73, #C475FD, #4467A3, #BD8233, #2ABCCD (Imprint order,
+          red anchor skipped); amber anchor for the critical path; #FAF8F1/#1A1A17
+          backgrounds, chrome theme-adaptive'
     design_excellence:
-      score: 12
+      score: 13
       max: 20
       items:
       - id: DE-01
@@ -117,26 +112,25 @@ review:
         max: 8
         passed: false
         comment: 'Beyond baseline: classic summary bars (translucent fill, outline,
-          diamond end-caps) set group rows apart from solid task bars; UPPERCASE group
-          labels'
+          diamond end-caps) and UPPERCASE header labels set the group rows apart from
+          the solid task bars'
       - id: DE-02
         name: Visual Refinement
-        score: 3
+        score: 4
         max: 6
         passed: false
-        comment: 'Beyond baseline: 6% phase tint bands that bind each group, x-only
-          grid at 10-day spacing chosen for the 80-day span, frameless horizontal
-          legend row'
+        comment: 'Beyond baseline: 6% phase tint bands bind each group''s rows, x-only
+          grid at 10-day spacing for the 80-day span, frameless horizontal legend
+          row'
       - id: DE-03
         name: Data Storytelling
         score: 4
         max: 6
         passed: false
-        comment: Critical-path chain in amber against muted off-path links gives a
-          focal path through the schedule (though its route is mis-identified, see
-          DQ-03)
+        comment: Critical-path chain in amber over muted grey off-path links gives
+          the schedule a focal path the implementation chose itself
     spec_compliance:
-      score: 14
+      score: 15
       max: 15
       items:
       - id: SC-01
@@ -144,31 +138,31 @@ review:
         score: 5
         max: 5
         passed: true
-        comment: Gantt chart with dependency arrows and group summary rows
+        comment: Gantt chart with dependency connectors and group summary rows
       - id: SC-02
         name: Required Features
-        score: 3
+        score: 4
         max: 4
-        passed: false
-        comment: 'C1, C2, C4 met; C3 missed in part: two connectors run through task
-          bars where a bend past them was possible (defect line); C5 not applicable
-          (FS only)'
+        passed: true
+        comment: 'C1, C2, C3, C4 met: every connector bends past the right end of
+          the bars it descends across (Roofing→Electrical at day 33.3 clears Exterior
+          Walls, Plumbing→HVAC at 43.3 clears Electrical); C5 not applicable (FS only)'
       - id: SC-03
         name: Data Mapping
         score: 3
         max: 3
         passed: true
-        comment: Bars at their dates, x from -2 to 83 shows all data, readable 10-day
-          ticks
+        comment: Bars at their dates; x from -2 to 83 shows all data with readable
+          10-day ticks
       - id: SC-04
         name: Title & Legend
         score: 3
         max: 3
         passed: true
-        comment: Title format correct with descriptive prefix; legend keys phases
-          and the critical-path line
+        comment: Title format correct with descriptive prefix; legend keys the phases
+          and the link colors
     data_quality:
-      score: 14
+      score: 15
       max: 15
       items:
       - id: DQ-01
@@ -176,8 +170,9 @@ review:
         score: 6
         max: 6
         passed: true
-        comment: Groups, aggregate bars, sequential and parallel tasks, fan-out and
-          fan-in links
+        comment: Groups with aggregate bars, sequential and parallel tasks, fan-out
+          (Framing) and fan-in (Electrical, HVAC) links; only FS links, which the
+          spec allows
       - id: DQ-02
         name: Realistic Context
         score: 5
@@ -186,14 +181,13 @@ review:
         comment: Neutral home-construction schedule with plausible tasks and durations
       - id: DQ-03
         name: Appropriate Scale
-        score: 3
+        score: 4
         max: 4
-        passed: false
-        comment: 'Checked every FS link (successor starts after predecessor end) and
-          every group span (0-17, 18-33, 34-51, 52-70, 71-80): all correct. The highlighted
-          critical path is wrong: it routes Framing→Roofing→Electrical, but Exterior
-          Walls (ends day 33) not Roofing (ends 32) drives Electrical''s day-34 start
-          (defect line)'
+        passed: true
+        comment: 'Checked every FS link (each successor starts at or after its predecessor''s
+          end), every group span (0-17, 18-33, 34-51, 52-70, 71-80), and the critical
+          path computed from the dates: Exterior Walls (ends 33) drives Electrical,
+          Electrical (ends 43) drives HVAC — correct'
     code_quality:
       score: 10
       max: 10
@@ -203,25 +197,27 @@ review:
         score: 3
         max: 3
         passed: true
-        comment: 'Flat script: constants, data, plot, save; no functions'
+        comment: 'Flat script: imports, tokens, column constants, data, plot, save;
+          no functions'
       - id: CQ-02
         name: Reproducibility
         score: 2
         max: 2
         passed: true
-        comment: Deterministic data, Random.seed!(42)
+        comment: Deterministic data
       - id: CQ-03
         name: Clean Imports
         score: 2
         max: 2
         passed: true
-        comment: CairoMakie, Colors, Random all used
+        comment: CairoMakie, Colors (colorant), DataFrames all used
       - id: CQ-04
         name: Code Elegance
         score: 2
         max: 2
         passed: true
-        comment: Appropriate complexity; no fake UI
+        comment: Appropriate complexity; critical path derived from the dates in a
+          short loop; no fake UI
       - id: CQ-05
         name: Output & API
         score: 1
@@ -237,33 +233,29 @@ review:
         score: 3
         max: 5
         passed: false
-        comment: Axis/Figure/poly!/lines!/scatter!/Legend used conventionally; bars
-          built from a poly!(Rect2f) loop rather than one barplot!/rangebars! call
-          — default
+        comment: Figure/Axis/poly!/lines!/scatter!/Legend used correctly; bars drawn
+          as a poly!(Rect2f) loop rather than one rangebars! or barplot! call — default
       - id: LM-02
         name: Distinctive Features
         score: 1
         max: 5
         passed: false
         comment: PolyElement/LineElement legend handles and named markers are the
-          library prompt's baseline; nothing beyond
+          library prompt's baseline; nothing beyond — default
   verdict: APPROVED
   model: claude-opus-5-5
-  criteria_version: qc-933b623afc.aqr-60cf7fd770.sg-461c4c05fa.lib-d8fa00e2b0
-  last_kept:
-    pr: 19253
-    code: no_visible_improvement
-    note: '#19253 was kept because the review saw no visible improvement over the
-      live version.'
+  criteria_version: qc-933b623afc.aqr-60cf7fd770.sg-461c4c05fa.lib-f40e3d5f80
+  rendered_at: '2026-12-09T00:53:55Z'
 impl_tags:
   dependencies: []
   techniques:
+  - annotations
   - custom-legend
-  - manual-ticks
-  - patches
+  - layer-composition
   patterns:
-  - data-generation
   - iteration-over-groups
+  - explicit-figure
   dataprep: []
   styling:
   - alpha-blending
+  - minimal-chrome
