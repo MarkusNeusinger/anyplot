@@ -12,182 +12,164 @@ preview_url_light: https://storage.googleapis.com/anyplot-images/plots/crossword
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/crossword-basic/julia/makie/plot-dark.png
 preview_html_light: null
 preview_html_dark: null
-quality_score: 85
+quality_score: 79
 review:
   strengths:
-  - Symmetric black-cell placement is guaranteed programmatically by seeding only
-    the upper half and mirroring each seed, rather than hand-verifying a hardcoded
-    180-degree-symmetric matrix.
-  - Word-start numbering correctly derives from across/down adjacency checks (left-to-right,
-    top-to-bottom scan) instead of a hardcoded numbers dict.
-  - Double-ruled outer border (heavier ink rule plus a thin inset accent drawn entirely
-    in the margin) gives the grid a refined 'matted' printed-puzzle-book feel.
-  - Data-encoding colors (black blocked cells, white entry cells) are intentionally
-    held constant across light/dark themes per style-guide convention, with clear
-    code comments explaining the rationale.
-  - Subtitle row ('15 x 15 grid - 43 across - 37 down') adds a small data-storytelling
-    touch beyond the bare grid, using an explicit fixed row height so the DataAspect-constrained
-    grid above doesn't squeeze it away.
-  - Clean, minimal imports (CairoMakie, Colors only); no randomness needed since the
-    layout is deterministically hand-crafted, satisfying reproducibility without an
-    explicit seed.
+  - 'Symmetry is guaranteed by construction: only the upper-half seeds are typed and
+    each is mirrored through the centre'
+  - Clue numbers are derived from across/down adjacency in a reading-order scan, never
+    hard-coded
+  - Blocking and entry cells are drawn by one vectorised poly! over Rect2f cells with
+    a per-cell color vector, and DataAspect() keeps the cells square
+  - Double-ruled matted border (heavy ink rule plus thin margin accent) gives the
+    grid a printed puzzle-book finish
+  - Data-encoding cell colors stay fixed across themes while title, border and caption
+    chrome flip correctly
   weaknesses:
-  - 'In the dark render, blocked (black) cells use the exact same hex color as the
-    page background (#1A1A17), so they read as ''gaps''/voids in the grid rather than
-    solid black squares -- only the thin INK_SOFT grid lines delineate their boundaries.
-    Consider a very slightly distinct shade for blocked cells in dark mode (e.g. a
-    hair lighter or darker than #1A1A17) so they remain visually distinct filled cells
-    rather than blending into the surrounding chrome.'
-  - Clue numbers (fontsize=19, bold) are legible but modestly sized relative to the
-    generous cell size on the 2400x2400 canvas; a slightly larger size would give
-    them a bit more presence, especially at mobile scaling.
-  - Data storytelling beyond the subtitle is minimal (inherent to the crossword-grid
-    genre) -- an optional touch like subtly differentiating across-only vs. down-only
-    start cells could add a bit more visual hierarchy, though this is not required
-    by the spec.
+  - 'VQ-01 (dark): clue numbers render in INK_SOFT #B8B7B0 on the fixed #FFFDF6 entry
+    cells, about 1.9:1 contrast, faint against the cell → a number color that keeps
+    at least 4.5:1 on the cell in both themes (for example the fixed #4A4A44 used
+    in light). Likely cause: text! color = INK_SOFT, a page-chrome token applied to
+    text that sits on a theme-invariant cell.'
+  - 'VQ-03 (dark): grid lines (#B8B7B0) and the outer frame (INK #F0EFE8) fade against
+    the cream entry cells, so the cell separation and the grid edge read weakly →
+    grid-line and frame colors with clear contrast on the cream cells in both themes
+    (a fixed dark ink). Likely cause: linesegments!/lines! color = INK_SOFT / INK,
+    page-chrome tokens drawn on top of the theme-invariant cells.'
+  - 'SC-01 (both): the subtitle ''15 × 15 grid · 43 across · 37 down'' is an annotation
+    the -basic variant does not ask for → remove the Label row. Likely cause: Label(fig[2,
+    1], ...) with rowsize!(fig.layout, 2, Fixed(60)).'
+  - 'CQ-04 (code): lines 86-89 call linesegments! 32 times in a loop to draw grid
+    lines that the cell poly! already draws as cell outlines → set strokecolor and
+    strokewidth = 1.5 on the poly! call and delete the loop. Likely cause: poly!(...;
+    strokewidth = 0).'
+  - 'CQ-05 (code): Figure(resolution = (1200, 1200)) uses the deprecated keyword →
+    Figure(size = (1200, 1200)). Likely cause: the resolution keyword on line 60.'
+  - 'Suggestion: the seed pattern leaves two-letter entries (across 39 and 42 in row
+    8); traditional newspaper grids keep every entry at three letters or more.'
+  - 'Suggestion: blocked cells in the dark render share the page color #1A1A17; a
+    fixed blocked-cell shade still darker than the entry cells would keep them reading
+    as filled squares rather than gaps.'
   image_description: |-
     Light render (plot-light.png):
-      Background: Warm off-white, consistent with #FAF8F1 -- not pure white, not dark.
-      Chrome: Title "crossword-basic · julia · makie · anyplot.ai" in bold dark text at top, clearly
-        readable. Subtitle caption "15 × 15 grid · 43 across · 37 down" below the grid in muted
-        gray, clearly readable. Grid frame drawn as a heavier dark ink rule with a thin inset
-        accent line just outside it (double-ruled "matted" border).
-      Data: 15x15 grid of square cells. White/cream entry cells and solid black blocking cells
-        arranged in a symmetric pattern (180-degree rotational symmetry confirmed by inspection).
-        Bold gray numbers sit in the top-left corner of every cell that starts an across and/or
-        down entry (1 through 73, matching the "43 across · 37 down" caption). Thin gray grid
-        lines separate every cell, including between adjacent black cells.
-      Legibility verdict: PASS -- all text (title, subtitle, clue numbers) is clearly readable
-        against the light background; no light-on-light issues.
+      Background: warm off-white #FAF8F1 page, not pure white.
+      Chrome: bold dark title 'crossword-basic · julia · makie · anyplot.ai' at top (~53% width); heavy dark frame with thin grey inset accent rule around the grid; small grey caption '15 × 15 grid · 43 across · 37 down' at the bottom. All readable.
+      Data: 15x15 grid of square cells, cream #FFFDF6 entry cells and solid #1A1A17 blocking cells in a 180-degree symmetric pattern; dark-grey grid lines; bold grey numbers 1-73 in the top-left corners of word-start cells, rising in reading order. No categorical series (monochrome grid by spec).
+      Legibility verdict: PASS
 
     Dark render (plot-dark.png):
-      Background: Warm near-black, consistent with #1A1A17 -- not pure black, not light.
-      Chrome: Title now rendered in light/off-white text, clearly readable against the dark
-        background. Subtitle caption also flips to light gray and stays readable. Grid frame and
-        inset accent line render in light ink, clearly visible around the puzzle.
-      Data: Entry cells remain the same fixed off-white fill as the light render (by design, since
-        the black/white cell pattern is the plot's data and must stay theme-invariant). Clue
-        numbers remain the same soft-gray color sitting on the (still light) entry cells, so they
-        stay legible. Blocked cells are filled with the same fixed dark hex value used in the light
-        render, which happens to equal the dark theme's page background color -- so blocked cells
-        read as voids/gaps rather than distinct solid squares, though the thin light-colored grid
-        lines still trace every cell boundary (including blocked ones), so the grid structure and
-        symmetry remain fully legible on close inspection.
-      Legibility verdict: PASS -- no dark-on-dark text failures; all title/subtitle/number text
-        sits on light-toned surfaces (dark chrome background or white entry cells), never on the
-        black cells themselves. The blocked-cell/background color coincidence is a minor visual
-        design smell (noted in weaknesses) but not a text-legibility failure.
-
-    Data colors are confirmed identical between the two renders (black/white cell fill, numbers'
-    relative tone) -- only the chrome (title, subtitle, border, grid-line color) flips between
-    themes, matching the Imprint theme-adaptation convention.
+      Background: warm near-black #1A1A17, not pure black.
+      Chrome: title and caption flip to light text and read well; the frame and accent rule flip to light ink. The light frame merges with the cream entry cells, so the grid edge reads as a cream border.
+      Data: cell colors identical to the light render (cream entry, #1A1A17 blocking cells, which match the page color). Grid lines and clue numbers flip to #B8B7B0, light grey on the cream cells: still legible but faint (about 1.9:1). No dark-on-dark text.
+      Legibility verdict: PASS (numbers and grid lines low-contrast, see weaknesses)
   criteria_checklist:
     visual_quality:
-      score: 28
+      score: 27
       max: 30
       items:
       - id: VQ-01
         name: Text Legibility
-        score: 7
+        score: 6
         max: 8
-        passed: true
-        comment: Title, subtitle, and clue numbers all readable in both themes; numbers
-          are modestly sized (fontsize=19) but bold and clear.
+        passed: false
+        comment: 'Title and light-theme numbers read well; in the dark render the
+          clue numbers are #B8B7B0 on the #FFFDF6 entry cells, about 1.9:1, legible
+          but faint (defect line)'
       - id: VQ-02
         name: No Overlap
         score: 6
         max: 6
         passed: true
-        comment: No collisions between numbers, grid lines, title, or subtitle.
+        comment: No text collides with other text or with cells; numbers sit clear
+          of grid lines
       - id: VQ-03
         name: Element Visibility
         score: 5
         max: 6
-        passed: true
-        comment: Entry cells and numbers clearly visible; blocked cells in dark mode
-          match the page background color, reducing their fill's visual distinctness
-          (grid lines still delineate them).
+        passed: false
+        comment: 'Light render fine; in the dark render the #B8B7B0 grid lines and
+          the #F0EFE8 outer frame fade against the cream entry cells (defect line)'
       - id: VQ-04
         name: Color Accessibility
         score: 2
         max: 2
         passed: true
-        comment: Monochrome black/white encoding, no red-green reliance, high contrast.
+        comment: Monochrome black/cream encoding, no hue reliance
       - id: VQ-05
         name: Layout & Canvas
         score: 4
         max: 4
         passed: true
-        comment: Square 2400x2400 canvas, title well-proportioned, no clipping or
-          overflow, grid fills the frame cleanly with generous margins.
+        comment: 2400x2400 canvas, grid fills it with a balanced margin, nothing clipped
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
         max: 2
         passed: true
-        comment: Title matches the mandated format; axis decorations correctly hidden
-          for a grid diagram; subtitle adds descriptive context.
+        comment: Mandated title; no axes needed for a grid (N/A for axis labels)
       - id: VQ-07
         name: Palette Compliance
         score: 2
         max: 2
         passed: true
-        comment: 'Backgrounds correctly #FAF8F1/#1A1A17; monochrome data encoding
-          is a justified domain exception (spec explicitly requires a monochrome print-ready
-          design) rather than a categorical series.'
+        comment: 'Backgrounds #FAF8F1 / #1A1A17 correct; monochrome cells follow the
+          spec''s print convention; chrome flips correctly'
     design_excellence:
-      score: 11
+      score: 10
       max: 20
       items:
       - id: DE-01
         name: Aesthetic Sophistication
         score: 5
         max: 8
-        comment: Double-ruled border and deliberate numbering/typography choices show
-          intentional polish beyond generic defaults.
+        passed: false
+        comment: 'Beyond baseline: double-ruled matted border (heavy ink rule plus
+          thin inset accent) and bold corner numerals give a printed puzzle-book look'
       - id: DE-02
         name: Visual Refinement
-        score: 4
+        score: 3
         max: 6
-        comment: Spines/decorations hidden, subtle grid lines, generous whitespace,
-          refined border treatment.
+        passed: false
+        comment: 'Beyond baseline: the accent rule sits entirely in the margin, numbers
+          inset consistently at 0.09/0.08 of a cell, generous even whitespace'
       - id: DE-03
         name: Data Storytelling
         score: 2
         max: 6
-        comment: Subtitle adds a small narrative touch (across/down counts), but storytelling
-          is inherently limited for a grid-diagram genre.
+        passed: false
+        comment: Default; the across/down count subtitle is an unasked addition and
+          earns no credit
     spec_compliance:
-      score: 15
+      score: 14
       max: 15
       items:
       - id: SC-01
         name: Plot Type
-        score: 5
+        score: 4
         max: 5
-        passed: true
-        comment: Correctly implements a crossword puzzle grid.
+        passed: false
+        comment: Correct crossword grid, but the '15 × 15 grid · 43 across · 37 down'
+          subtitle is an annotation the -basic variant does not ask for (defect line)
       - id: SC-02
         name: Required Features
         score: 4
         max: 4
         passed: true
-        comment: White entry cells, black blocking cells, numbered word starts, 180-degree
-          rotational symmetry, uniform grid lines, 1:1 cell aspect -- all present.
+        comment: White entry cells, black blocking cells, top-left numbers on every
+          word start in reading order, 180-degree symmetry, uniform grid lines, square
+          cells, one connected white area (C1-C4 met)
       - id: SC-03
         name: Data Mapping
         score: 3
         max: 3
         passed: true
-        comment: Full 15x15 grid rendered with all blocked/entry cells and numbers
-          mapped correctly.
+        comment: All 225 cells at their grid positions; numbering derived from adjacency
       - id: SC-04
         name: Title & Legend
         score: 3
         max: 3
         passed: true
-        comment: Title exactly matches 'crossword-basic · julia · makie · anyplot.ai';
-          no legend needed for a monochrome grid.
+        comment: Title matches the mandated format; no legend needed (N/A)
     data_quality:
       score: 15
       max: 15
@@ -197,23 +179,23 @@ review:
         score: 6
         max: 6
         passed: true
-        comment: Shows blocked cells, entry cells, symmetric pattern, and full word-start
-          numbering -- all aspects of the plot type.
+        comment: Shows blocked cells, entry cells, symmetry and full numbering
       - id: DQ-02
         name: Realistic Context
         score: 5
         max: 5
         passed: true
-        comment: Standard 15x15 newspaper-style crossword layout, neutral and realistic;
-          matches the spec's own data description (no letter content required).
+        comment: Neutral newspaper-style 15x15 grid
       - id: DQ-03
         name: Appropriate Scale
         score: 4
         max: 4
         passed: true
-        comment: 15x15 is exactly within the spec's stated typical size range.
+        comment: 15x15 within the spec's 10-15 range; checked symmetry by construction
+          (seed mirroring) and numbering 1-73 rising in reading order; no Check values
+          in the Notes
     code_quality:
-      score: 10
+      score: 8
       max: 10
       items:
       - id: CQ-01
@@ -221,50 +203,59 @@ review:
         score: 3
         max: 3
         passed: true
-        comment: No functions or classes, flat top-level script.
+        comment: Flat top-level script, no functions or classes
       - id: CQ-02
         name: Reproducibility
         score: 2
         max: 2
         passed: true
-        comment: Fully deterministic hand-crafted grid; no randomness used, so no
-          seed needed.
+        comment: Deterministic hand-seeded layout
       - id: CQ-03
         name: Clean Imports
         score: 2
         max: 2
         passed: true
-        comment: Only CairoMakie and Colors, both used.
+        comment: CairoMakie and Colors, both used
       - id: CQ-04
         name: Code Elegance
-        score: 2
+        score: 1
         max: 2
-        passed: true
-        comment: Appropriate complexity, clear comments explaining non-obvious design
-          decisions, no fake UI.
+        passed: false
+        comment: The 32 separate linesegments! calls in a loop (grid lines) replace
+          what the poly! call's strokecolor/strokewidth already draws (defect line)
       - id: CQ-05
         name: Output & API
-        score: 1
+        score: 0
         max: 1
-        passed: true
-        comment: Saves plot-$(THEME).png with px_per_unit=2 per convention.
+        passed: false
+        comment: Saves plot-$(THEME).png but uses the deprecated Figure(resolution=...)
+          keyword (defect line)
     library_mastery:
-      score: 6
+      score: 5
       max: 10
       items:
       - id: LM-01
         name: Idiomatic Usage
         score: 4
         max: 5
-        comment: Good use of poly!, linesegments!, lines!, text!, Label, hidedecorations!/hidespines!,
-          and DataAspect.
+        passed: false
+        comment: 'Raised one: one vectorised poly! over a Rect2f vector with a per-cell
+          color vector, DataAspect() for square cells, hidedecorations!/hidespines!'
       - id: LM-02
         name: Distinctive Features
-        score: 2
+        score: 1
         max: 5
-        comment: Uses a second Figure row (Label with fixed rowsize) for the subtitle
-          -- a Makie-specific layout technique, but not a highly distinctive one.
+        passed: false
+        comment: Default; the Label row with rowsize! Fixed serves the unasked subtitle
+          and earns no credit
   verdict: APPROVED
+  model: claude-opus-5-5
+  criteria_version: qc-933b623afc.aqr-60cf7fd770.sg-461c4c05fa.lib-f40e3d5f80
+  last_kept:
+    pr: 19703
+    code: no_visible_improvement
+    note: '#19703 was kept because the review saw no visible improvement over the
+      live version.'
 impl_tags:
   dependencies: []
   techniques:
