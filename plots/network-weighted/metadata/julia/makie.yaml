@@ -12,50 +12,46 @@ preview_url_light: https://storage.googleapis.com/anyplot-images/plots/network-w
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/network-weighted/julia/makie/plot-dark.png
 preview_html_light: null
 preview_html_dark: null
-quality_score: 94
+quality_score: 86
 review:
   strengths:
-  - Trade-volume magnitudes now match real-world bilateral trade figures (USA-China
-    at $575B) while preserving the realistic partner ranking — directly addresses
-    the Attempt 1 Data Quality feedback
-  - 'Explicit visual focal point: the strongest trade corridor (USA-China) is highlighted
-    with a bolder brand-green line plus a "Top corridor: $575B" annotation, giving
-    the chart a clear data-storytelling anchor'
-  - Curved (bowed) edges via a batched linesegments! call reduce line overlap at busy
-    hub nodes while staying a single efficient draw call
-  - Node size encodes weighted degree and color encodes region, in addition to the
-    required edge-thickness weight encoding — goes beyond the spec minimum
-  - Purpose-built two-group Legend (Region colors + Trade-volume line-width samples)
-    explains both encodings clearly
-  - Theme-adaptive chrome is fully correct in both renders — identical data colors,
-    correctly flipped backgrounds/text, no clipping at any edge
-  - Hand-rolled, weight-scaled Fruchterman-Reingold layout is a legitimate, well-documented
-    workaround for NetworkLayout.jl being unavailable in CI, per the makie library
-    rules
-  - Clean KISS script structure, explicit reproducible seed, only used imports, no
-    fake functionality
+  - Edge width maps linearly from 1.4 px to 9 px by trade volume in a single batched
+    linesegments! call with a per-segment linewidth vector
+  - Grouped Legend from MarkerElement and LineElement explains both region colors
+    and the trade-volume width scale ($90B/$300B/$550B)
+  - Node size encodes weighted degree and color encodes region, both named in the
+    legend
+  - Weight-scaled force-directed layout pulls heavy partners (USA-Canada, USA-Mexico,
+    USA-China) close together
+  - Strongest corridor highlighted in brand green with its value as a deliberate focal
+    point
+  - Theme tokens threaded through every chrome element; categorical colors identical
+    across themes
   weaknesses:
-  - Several edges to/through the USA-China hub area still run close together (the
-    curve offset is subtle at 0.028 of normalized space) — individual weights in that
-    busy junction are still somewhat harder to isolate than the rest of the graph;
-    a slightly larger curvature or increased spring repulsion near hubs would help
-  - Canvas whitespace is still a little uneven (upper-left near India and the far-right
-    legend column are sparser than the central cluster) — minor, but a touch more
-    spread in the force-directed layout bounds would balance it further
+  - 'VQ-02 (both): the ''Top corridor: $575B'' annotation is crossed by the USA-Japan
+    edge near ''corridor'' → text free of edge lines (a page-colored text stroke or
+    a label position off the edge paths). Likely cause: text! at edge_mid[top_idx]
+    with offset (0, 6) placed where the USA-Japan edge passes.'
+  - 'SC-02 (both): the light Brazil-China edge runs straight through the USA node,
+    so it reads as a Brazil-USA-China path and violates C5 (edges kept apart where
+    possible) → route it clear of non-endpoint nodes. Likely cause: the bowed midpoint
+    offset of 0.028 is too small for an edge whose straight line crosses the USA hub.'
+  - 'Suggestion: smooth Bézier-style curves instead of two straight segments would
+    remove the visible kinks at the bowed midpoints.'
+  - 'Suggestion: the legend column on the right leaves the upper and lower right quarter
+    empty; a slightly wider layout span would balance the canvas.'
   image_description: |-
     Light render (plot-light.png):
-      Background: Warm off-white, consistent with #FAF8F1 — not pure white.
-      Chrome: Bold dark title "Global Trade Network · network-weighted · julia · makie · anyplot.ai" centered at top with generous margin. Twelve country labels in dark ink below their nodes, all clearly legible. A framed legend on the right (warm elevated-white fill) lists "Region" (3 color swatches) and "Trade volume" (3 line-width samples: $90B/$300B/$550B).
-      Data: Nodes colored by region — green (#009E73, Americas: USA, Canada, Mexico, Brazil), lavender (Europe: Germany, UK, Netherlands, France), blue (Asia: China, Japan, South Korea, India). USA and China render as the largest nodes (highest weighted degree). Gray, alpha-blended curved edges vary from thin (~$65-95B) to thick (~$520-575B). The single strongest corridor, USA-China ($575B), is highlighted with a bolder brand-green line and a "Top corridor: $575B" text annotation placed just above the line, not overlapping it.
-      Legibility verdict: PASS — all text (title, country labels, legend text, annotation) is clearly readable against the light background; no light-on-light issues.
+      Background: warm off-white, consistent with #FAF8F1.
+      Chrome: bold dark title 'Global Trade Network · network-weighted · julia · makie · anyplot.ai'; 12 country labels in dark ink; framed legend with 'Region' (Americas green, Europe lavender, Asia blue) and 'Trade volume' samples $90B/$300B/$550B. No axes or grid.
+      Data: nodes colored by region, Americas in #009E73; USA and China largest. Grey alpha edges bowed through a midpoint, widths by weight; USA-China in brand green with a 'Top corridor: $575B' label, crossed by the USA-Japan edge. The Brazil-China edge passes through the USA node.
+      Legibility verdict: PASS
 
     Dark render (plot-dark.png):
-      Background: Warm near-black, consistent with #1A1A17 — not pure black.
-      Chrome: Title, country labels, and legend text flip to light/off-white and remain fully legible. The legend box flips to the dark elevated surface (#242420-consistent).
-      Data: Node region colors, edge grays, edge widths, and the green top-corridor highlight are visually identical to the light render — only the chrome (background, text, legend fill) has flipped, confirming theme-adaptive tokens are correctly threaded through every chrome element.
-      Legibility verdict: PASS — no dark-on-dark failures found; all text remains high-contrast against the near-black background, including the brand-green annotation text.
-
-    Both renders were inspected in full, including the busy USA-China hub region, the legend, the title, and all four canvas corners — no clipping (AR-09) or fake-interactivity (AR-08) issues found in either render.
+      Background: warm near-black, consistent with #1A1A17.
+      Chrome: title, labels and legend text in light ink, all readable; legend on the dark elevated surface. No dark-on-dark text.
+      Data: node colors, edge widths and the green corridor identical to the light render.
+      Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
       score: 29
@@ -66,77 +62,77 @@ review:
         score: 8
         max: 8
         passed: true
-        comment: Explicit sizes throughout; node-label fontsize bumped to 13 per Attempt
-          1 feedback; all text readable in both themes
+        comment: Explicit sizes (title 20, node labels 13, legend 12-13); every text
+          element readable in both themes
       - id: VQ-02
         name: No Overlap
         score: 5
         max: 6
-        passed: true
-        comment: No text-on-text overlap; a few curved edges still run close together
-          at the busy USA-China hub
+        passed: false
+        comment: 'The ''Top corridor: $575B'' annotation is crossed by the USA-Japan
+          edge (defect line)'
       - id: VQ-03
         name: Element Visibility
         score: 6
         max: 6
         passed: true
-        comment: Node/edge sizing scales clearly with weighted degree and trade volume;
-          highlighted top corridor is unmistakable
+        comment: Thinnest edge (1.4 px) visible in both themes, thickest (9 px) does
+          not bury nodes; node sizes and legend glyphs visible
       - id: VQ-04
         name: Color Accessibility
         score: 2
         max: 2
         passed: true
-        comment: CVD-safe region hues, no red-green pairing, background-matched node
-          strokes
+        comment: Green/lavender/blue regions are CVD-distinguishable; no red-green
+          signal
       - id: VQ-05
         name: Layout & Canvas
         score: 4
         max: 4
         passed: true
-        comment: Canvas dimension gate passed; nothing cut off; good proportional
-          coverage
+        comment: Network fills the canvas with the legend in its own column; nothing
+          cut off; canvas gate passed
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
         max: 2
         passed: true
-        comment: No traditional axes needed for a spatial network layout; title +
-          legend fully descriptive
+        comment: N/A — spatial network layout has no axes; title and legend titles
+          are descriptive with units ($B)
       - id: VQ-07
         name: Palette Compliance
         score: 2
         max: 2
         passed: true
-        comment: 'First series is #009E73, canonical Imprint order for regions, identical
-          data colors across themes, correct theme backgrounds'
+        comment: 'Americas #009E73 first, Imprint order (Europe lavender, Asia blue);
+          backgrounds correct; data colors identical across themes'
     design_excellence:
-      score: 17
+      score: 12
       max: 20
       items:
       - id: DE-01
         name: Aesthetic Sophistication
-        score: 7
+        score: 5
         max: 8
-        passed: true
-        comment: Custom force-directed layout, weight & degree encoding, curved edges,
-          highlighted focal corridor
+        passed: false
+        comment: 'Page-colored node outlines separate nodes from edges, bold mandated
+          title over a quiet grey edge layer: a step above the baseline'
       - id: DE-02
         name: Visual Refinement
-        score: 5
+        score: 3
         max: 6
-        passed: true
-        comment: No spines/grid, generous whitespace, subtle legend frame; distribution
-          slightly denser in the center-right
+        passed: false
+        comment: Bowed edges via perpendicular midpoints and alpha 0.4 edges keep
+          the junctions readable; generous whitespace
       - id: DE-03
         name: Data Storytelling
-        score: 5
+        score: 4
         max: 6
-        passed: true
-        comment: Explicit top-corridor highlight + annotation now gives a clear focal
-          point, directly addressing Attempt 1 feedback
+        passed: false
+        comment: 'Self-chosen focal point: the strongest corridor in brand green with
+          its value, beyond what the Notes prescribe'
     spec_compliance:
-      score: 15
+      score: 14
       max: 15
       items:
       - id: SC-01
@@ -144,28 +140,28 @@ review:
         score: 5
         max: 5
         passed: true
-        comment: Correct weighted network graph with edge-thickness weight encoding
+        comment: Weighted network graph with edge thickness encoding weight
       - id: SC-02
         name: Required Features
-        score: 4
+        score: 3
         max: 4
-        passed: true
-        comment: Weight-to-thickness mapping, legend for the weight scale, weighted-degree
-          node sizing, force-directed layout, and edge curving to reduce overlap all
-          present
+        passed: false
+        comment: 'C1-C4 met; C5 partly missed: the Brazil-China edge runs straight
+          through the USA node (defect line)'
       - id: SC-03
         name: Data Mapping
         score: 3
         max: 3
         passed: true
-        comment: All 12 nodes / 24 edges visible and correctly connected
+        comment: All 12 nodes / 24 edges drawn with their weights; layout-positioned
+          type
       - id: SC-04
         name: Title & Legend
         score: 3
         max: 3
         passed: true
-        comment: Title matches the mandated format with a descriptive prefix; legend
-          labels match the data
+        comment: Title matches format with descriptive prefix; legend groups 'Region'
+          and 'Trade volume' with $B labels ($90B/$300B/$550B)
     data_quality:
       score: 15
       max: 15
@@ -175,20 +171,21 @@ review:
         score: 6
         max: 6
         passed: true
-        comment: Wide range of edge weights and node degrees across 3 regions
+        comment: 'Weights from $65B to $575B, hubs and single-link periphery, three
+          regions: all aspects shown'
       - id: DQ-02
         name: Realistic Context
         score: 5
         max: 5
         passed: true
-        comment: Real countries, neutral business scenario (bilateral trade)
+        comment: Real countries, neutral bilateral-trade scenario
       - id: DQ-03
         name: Appropriate Scale
         score: 4
         max: 4
         passed: true
-        comment: Trade-volume figures now scaled to realistic real-world magnitudes
-          (e.g. USA-China $575B), fixing the Attempt 1 weakness
+        comment: Plausible bilateral trade magnitudes (USA-China $575B, USA-Canada
+          $520B); no Check values in the spec
     code_quality:
       score: 10
       max: 10
@@ -198,51 +195,61 @@ review:
         score: 3
         max: 3
         passed: true
-        comment: No functions/classes, linear top-down script
+        comment: Linear Imports -> Data -> Plot -> Save; no functions
       - id: CQ-02
         name: Reproducibility
         score: 2
         max: 2
         passed: true
-        comment: Random.seed!(42)
+        comment: Random.seed!(42) drives the layout
       - id: CQ-03
         name: Clean Imports
         score: 2
         max: 2
         passed: true
-        comment: CairoMakie, Colors, Random, Statistics — all used
+        comment: CairoMakie, Colors, Random, Statistics all used
       - id: CQ-04
         name: Code Elegance
         score: 2
         max: 2
         passed: true
-        comment: Hand-rolled force-directed layout is justified given NetworkLayout.jl
-          is unavailable in CI; no fake functionality
+        comment: 'Hand-rolled Fruchterman-Reingold is justified: NetworkLayout.jl
+          is not installed (library prompt)'
       - id: CQ-05
         name: Output & API
         score: 1
         max: 1
         passed: true
-        comment: Saves as plot-$(THEME).png
+        comment: save("plot-$(THEME).png", fig; px_per_unit = 2)
     library_mastery:
-      score: 8
+      score: 6
       max: 10
       items:
       - id: LM-01
         name: Idiomatic Usage
         score: 4
         max: 5
-        passed: true
-        comment: Correct, idiomatic high-level API usage (Axis, Legend, linesegments!,
-          scatter!, text!)
+        passed: false
+        comment: Batched linesegments! with a per-segment linewidth vector, scatter!/text!
+          with vector offsets, a grouped Legend
       - id: LM-02
         name: Distinctive Features
-        score: 4
+        score: 2
         max: 5
-        passed: true
-        comment: Batched linesegments! with per-segment linewidth vector and curvature,
-          custom multi-group Legend from MarkerElement/LineElement
+        passed: false
+        comment: Multi-group Legend built from MarkerElement and LineElement width
+          samples
   verdict: APPROVED
+  model: claude-opus-5-5
+  criteria_version: qc-933b623afc.aqr-60cf7fd770.sg-461c4c05fa.lib-f40e3d5f80
+  last_kept:
+    pr: 19408
+    code: regression
+    note: '#19408 was kept because the review found it worse than the live version
+      here: The ''Top corridor: $575B'' annotation is now also touched by the India-China
+      edge at its right end, in addition to the USA-Japan crossing it already had
+      (top-corridor label between USA and China, both. Keep these as the live version
+      has them.'
 impl_tags:
   dependencies: []
   techniques:
