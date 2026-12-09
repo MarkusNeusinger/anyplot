@@ -1,13 +1,12 @@
 # anyplot.ai
 # ks-test-comparison: Kolmogorov-Smirnov Plot for Distribution Comparison
 # Library: makie 0.22.10 | Julia 1.11.9
-# Quality: 83/100 | Created: 2026-05-29
+# Quality: pending | Created: 2026-05-29
 
 using CairoMakie
 using Colors
+using DataFrames
 using Random
-
-Random.seed!(42)
 
 # Theme tokens
 const THEME       = get(ENV, "ANYPLOT_THEME", "light")
@@ -27,59 +26,43 @@ const IMPRINT_PALETTE = [
     colorant"#99B314",
 ]
 
-# Data — credit scoring: Good vs Bad customer score distributions
-n_good = 400
-n_bad  = 400
-good_scores = randn(n_good) .* 60.0 .+ 620.0
-bad_scores  = randn(n_bad)  .* 70.0 .+ 490.0
+# Columns: set these to your table's column names
+const GOOD = "Good Customers"   # role: sample1
+const BAD  = "Bad Customers"    # role: sample2
+const SCORE_LABEL = "Credit Score"
 
-sorted_good = sort(good_scores)
-sorted_bad  = sort(bad_scores)
+# Data: credit scoring, Good vs Bad customer score distributions
+Random.seed!(42)
+n_sample = 400
+df = DataFrame(
+    GOOD => randn(n_sample) .* 60.0 .+ 620.0,
+    BAD  => randn(n_sample) .* 70.0 .+ 490.0,
+)
 
-# KS statistic (inline — two-sample D and its x-location)
-all_pts = sort(unique(vcat(sorted_good, sorted_bad)))
-diffs   = abs.(searchsortedlast.(Ref(sorted_good), all_pts) ./ n_good .-
-               searchsortedlast.(Ref(sorted_bad),  all_pts) ./ n_bad)
-ks_idx  = argmax(diffs)
-ks_d    = diffs[ks_idx]
+# Plot: reads only df and the constants above
+sorted_a = sort(collect(skipmissing(df[!, GOOD])))
+sorted_b = sort(collect(skipmissing(df[!, BAD])))
+n_a, n_b = length(sorted_a), length(sorted_b)
+
+# KS statistic (two-sample D and its x-location)
+all_pts = sort(unique(vcat(sorted_a, sorted_b)))
+cdf_a   = searchsortedlast.(Ref(sorted_a), all_pts) ./ n_a
+cdf_b   = searchsortedlast.(Ref(sorted_b), all_pts) ./ n_b
+ks_idx  = argmax(abs.(cdf_a .- cdf_b))
+ks_d    = abs(cdf_a[ks_idx] - cdf_b[ks_idx])
 ks_x    = all_pts[ks_idx]
+y_lo    = min(cdf_a[ks_idx], cdf_b[ks_idx])
+y_hi    = max(cdf_a[ks_idx], cdf_b[ks_idx])
 
-# KS p-value (asymptotic Kolmogorov distribution, inline)
-n_eff = sqrt((n_good * n_bad) / (n_good + n_bad))
+# KS p-value (asymptotic Kolmogorov distribution)
+n_eff = sqrt((n_a * n_b) / (n_a + n_b))
 z     = ks_d * (n_eff + 0.12 + 0.11 / n_eff)
 ks_p  = max(0.0, min(1.0, 2.0 * sum((-1)^(k - 1) * exp(-2.0 * k^2 * z^2) for k in 1:100)))
-
-# CDF values at the KS point for the gap segment
-cdf_good_at_ks = searchsortedlast(sorted_good, ks_x) / n_good
-cdf_bad_at_ks  = searchsortedlast(sorted_bad,  ks_x) / n_bad
-y_lo = min(cdf_good_at_ks, cdf_bad_at_ks)
-y_hi = max(cdf_good_at_ks, cdf_bad_at_ks)
-
-# ECDF step function coordinates
-function ecdf_step(sv)
-    n  = length(sv)
-    xs = vcat(sv[1] - 5.0,
-              vec(permutedims(hcat(sv, sv))),
-              sv[end] + 5.0)
-    ys = vcat(0.0,
-              vec(permutedims(hcat((0:n-1) ./ n, (1:n) ./ n))),
-              1.0)
-    return xs, ys
-end
-
-xs_good, ys_good = ecdf_step(sorted_good)
-xs_bad,  ys_bad  = ecdf_step(sorted_bad)
-
-# Dense x grid for band fill (evaluates both ECDFs at every data point)
-x_fill      = sort(unique(vcat(sorted_good, sorted_bad)))
-y_good_fill = [searchsortedlast(sorted_good, x) / n_good for x in x_fill]
-y_bad_fill  = [searchsortedlast(sorted_bad,  x) / n_bad  for x in x_fill]
 
 # Title
 title_str  = "ks-test-comparison · julia · makie · anyplot.ai"
 title_size = max(14, round(Int, 20 * min(1.0, 67.0 / length(title_str))))
 
-# Plot
 fig = Figure(
     size            = (1600, 900),
     fontsize        = 14,
@@ -91,7 +74,7 @@ ax = Axis(
     title             = title_str,
     titlesize         = title_size,
     titlecolor        = INK,
-    xlabel            = "Credit Score",
+    xlabel            = SCORE_LABEL,
     ylabel            = "Cumulative Proportion",
     xlabelsize        = 14,
     ylabelsize        = 14,
@@ -113,18 +96,17 @@ ax = Axis(
     xminorgridvisible = false,
     yminorgridvisible = false,
     limits            = (nothing, nothing, -0.02, 1.05),
+    yticks            = 0:0.25:1,
 )
 
 # Shaded fill between ECDF curves (narrates the divergence region)
 ks_red = IMPRINT_PALETTE[5]
-band!(ax, x_fill, min.(y_good_fill, y_bad_fill), max.(y_good_fill, y_bad_fill);
+band!(ax, all_pts, min.(cdf_a, cdf_b), max.(cdf_a, cdf_b);
     color = RGBAf(ks_red.r, ks_red.g, ks_red.b, 0.12))
 
 # ECDFs
-lines!(ax, xs_good, ys_good;
-    color = IMPRINT_PALETTE[1], linewidth = 2.5, label = "Good Customers")
-lines!(ax, xs_bad, ys_bad;
-    color = IMPRINT_PALETTE[2], linewidth = 2.5, label = "Bad Customers")
+ecdfplot!(ax, sorted_a; color = IMPRINT_PALETTE[1], linewidth = 2.5, label = GOOD)
+ecdfplot!(ax, sorted_b; color = IMPRINT_PALETTE[2], linewidth = 2.5, label = BAD)
 
 # KS statistic: dashed vertical marker + filled gap segment
 vlines!(ax, [ks_x]; color = IMPRINT_PALETTE[5], linewidth = 1.2, linestyle = :dash)
@@ -135,7 +117,7 @@ lines!(ax, [ks_x, ks_x], [y_lo, y_hi];
 ks_p_str = ks_p < 0.001 ? "p < 0.001" : "p = $(round(ks_p; digits = 3))"
 text!(ax,
     "D = $(round(ks_d; digits = 3))\n$(ks_p_str)";
-    position = Point2f(ks_x + 8.0, (y_lo + y_hi) / 2.0),
+    position = Point2f(ks_x + 0.012 * (maximum(all_pts) - minimum(all_pts)), (y_lo + y_hi) / 2.0),
     align    = (:left, :center),
     color    = INK,
     fontsize = 16,
