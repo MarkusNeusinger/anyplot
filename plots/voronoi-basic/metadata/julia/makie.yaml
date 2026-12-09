@@ -2,9 +2,9 @@ library: makie
 language: julia
 specification_id: voronoi-basic
 created: '2026-09-02T10:25:13Z'
-updated: '2026-12-09T07:19:53Z'
+updated: '2026-12-09T07:30:08Z'
 generated_by: claude-sonnet
-workflow_run: 48249337984
+workflow_run: 48251244311
 issue: 3415
 language_version: 1.13.4
 library_version: 0.24.16
@@ -12,40 +12,37 @@ preview_url_light: https://storage.googleapis.com/anyplot-images/plots/voronoi-b
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/voronoi-basic/julia/makie/plot-dark.png
 preview_html_light: null
 preview_html_dark: null
-quality_score: 83
+quality_score: 85
 review:
   strengths:
   - Native voronoiplot! with clip = Rect2f(...) tiles the bounding box exactly, no
     unbounded regions
-  - Neighbour-aware greedy colouring from the Imprint palette guarantees adjacent
-    cells differ in fill, while ink strokes keep boundaries visible in both themes
+  - Neighbour-aware greedy colouring from the Imprint palette makes adjacent cells
+    differ in fill, while ink strokes keep boundaries visible in both themes
   - Seeds drawn at their exact coordinates as ink dots with a page-colored halo, standing
     out from every fill in light and dark
+  - Easting (km) / Northing (km) axis titles give the partition a map-coordinate setting
   - 'Adaptable structure: column constants, a DataFrame Data block, limits derived
     from the data'
   - All font sizes explicit and theme tokens threaded through title, labels, ticks,
     spines and strokes
   weaknesses:
-  - 'DQ-02 (both): the axis titles ''X Position (km)'' / ''Y Position (km)'' and the
-    unnamed seeds read as an abstract coordinate grid with no domain → name the setting,
-    e.g. ''Easting (km)'' / ''Northing (km)'' for retail sites or cell towers across
-    a city. Likely cause: the X_POS / Y_POS column constants.'
   - 'Suggestion: the greedy colouring hands one central cell the fifth color, matte
-    red #AE3030, so it reads like a highlighted cell; a fixed 4-color pass (or a different
-    ordering) would keep the fills calmer.'
+    red #AE3030, so it reads like a highlighted cell; a different ordering that stays
+    within four colors would keep the fills calmer.'
   - 'Suggestion: the 4 % padding leaves a visible band between the spines and the
-    clipped cell box; aligning limits with the box would tighten the frame.'
+    clipped cell box; aligning the limits with the box would tighten the frame.'
   image_description: |-
     Light render (plot-light.png):
       Background: warm off-white consistent with #FAF8F1, not pure white.
-      Chrome: bold ink title "voronoi-basic · julia · makie · anyplot.ai" centred at the top (about a third of the width); "X Position (km)" / "Y Position (km)" axis titles in ink; tick labels 0, 5, 10 and 0.0, 2.5, 5.0 in soft ink; left/bottom spines only, no grid. All readable.
-      Data: 26 Voronoi cells clipped to a rectangular box, filled with Imprint categorical colors (#009E73 green, #C475FD lavender, #4467A3 blue, #BD8233 ochre, one #AE3030 red cell) so neighbouring cells always differ; thin ink cell strokes; each seed an ink dot with a page-colored halo at its exact position.
+      Chrome: bold ink title "voronoi-basic · julia · makie · anyplot.ai" centred at the top (about a third of the width); "Easting (km)" / "Northing (km)" axis titles in ink; tick labels 0, 5, 10 and 0.0, 2.5, 5.0 in soft ink; left/bottom spines only, no grid. All readable, nothing clipped.
+      Data: 26 Voronoi cells clipped to a rectangular box, filled with Imprint categorical colors (#009E73 green, #C475FD lavender, #4467A3 blue, #BD8233 ochre, one #AE3030 red cell) so neighbouring cells always differ; 2 px ink cell strokes; each seed an ink dot with a page-colored halo at its exact position.
       Legibility verdict: PASS
 
     Dark render (plot-dark.png):
       Background: warm near-black consistent with #1A1A17, not pure black.
       Chrome: title and axis titles in light ink, ticks in light soft ink, spines light; no dark-on-dark text anywhere.
-      Data: cell fills identical to the light render (same categorical colors per cell); cell strokes flip to light ink and seeds to light-ink dots with a dark halo, still clearly visible on every fill.
+      Data: cell fills identical to the light render (same categorical color per cell); cell strokes flip to light ink and seeds to light-ink dots with a dark halo, still clearly visible on every fill.
       Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
@@ -57,9 +54,8 @@ review:
         score: 8
         max: 8
         passed: true
-        comment: All sizes explicit (title 28, axis titles 22, ticks 18); ink title/labels
-          and soft-ink ticks read cleanly in both themes; title spans about a third
-          of the width
+        comment: All sizes explicit (title 28, axis titles 22, ticks 18 at px_per_unit
+          2); ink title/labels and soft-ink ticks read cleanly in both themes
       - id: VQ-02
         name: No Overlap
         score: 6
@@ -85,14 +81,14 @@ review:
         score: 4
         max: 4
         passed: true
-        comment: The DataAspect drawing fills the landscape canvas width and height;
-          balanced margins
+        comment: DataAspect drawing fills the landscape canvas; balanced margins,
+          nothing cut off
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
         max: 2
         passed: true
-        comment: X Position (km) / Y Position (km), with units
+        comment: Easting (km) / Northing (km), descriptive with units
       - id: VQ-07
         name: Palette Compliance
         score: 2
@@ -150,7 +146,8 @@ review:
         score: 3
         max: 3
         passed: true
-        comment: Limits derived from the data with small padding; readable round ticks
+        comment: Limits derived from the data with small padding; readable round ticks;
+          seeds at their data values
       - id: SC-04
         name: Title & Legend
         score: 3
@@ -159,7 +156,7 @@ review:
         comment: Title format correct; fill colors only separate neighbours and carry
           no meaning, so no key is needed (N/A)
     data_quality:
-      score: 14
+      score: 15
       max: 15
       items:
       - id: DQ-01
@@ -171,18 +168,19 @@ review:
           border cells
       - id: DQ-02
         name: Realistic Context
-        score: 4
+        score: 5
         max: 5
-        passed: false
-        comment: Plausible km-scale spatial layout, but the axis titles name no domain
-          (defect line)
+        passed: true
+        comment: Easting/Northing (km) axis titles name a map-coordinate setting for
+          the 26 sites (cell towers across a city district per the scenario); plausible
+          and neutral
       - id: DQ-03
         name: Appropriate Scale
         score: 4
         max: 4
         passed: true
-        comment: 26 seeds in a 12 x 6.5 km area is within the 10-50 range; no check
-          values in the spec; checked visually that edges lie midway between neighbouring
+        comment: 26 seeds in a 12 x 6.5 km area is within the 10-50 range; the spec
+          has no Check values; checked visually that edges lie midway between neighbouring
           seeds
     code_quality:
       score: 10
@@ -211,16 +209,16 @@ review:
         score: 2
         max: 2
         passed: true
-        comment: Neighbour sampling + greedy colouring (lines 44-58) serves C4; no
-          available Julia call computes cell adjacency
+        comment: Neighbour sampling + greedy colouring serves C4; no loadable Julia
+          call computes cell adjacency
       - id: CQ-05
         name: Output & API
         score: 1
         max: 1
         passed: true
-        comment: Figure(size=...), save plot-$(THEME).png
+        comment: Figure(size=(1600,900)), save plot-$(THEME).png with px_per_unit=2
     library_mastery:
-      score: 6
+      score: 7
       max: 10
       items:
       - id: LM-01
@@ -229,24 +227,26 @@ review:
         max: 5
         passed: true
         comment: voronoiplot! recipe fed straight from the DataFrame columns, DataAspect(),
-          limits! from data, separate scatter! layer for the seeds with show_generators=false
+          limits! from data, a separate scatter! layer for the seeds with show_generators=false
       - id: LM-02
         name: Distinctive Features
-        score: 2
+        score: 3
         max: 5
         passed: true
-        comment: Makie's native voronoiplot! clip with a Rect2f geometry primitive
-          and per-cell color vector
+        comment: Makie's native voronoiplot! with clip given as a Rect2f geometry
+          primitive and a per-cell color vector
   verdict: APPROVED
   model: claude-opus-5-5
   criteria_version: qc-933b623afc.aqr-60cf7fd770.sg-461c4c05fa.lib-f40e3d5f80
-  rendered_at: '2026-12-09T07:15:40Z'
+  rendered_at: '2026-12-09T07:26:57Z'
 impl_tags:
   dependencies: []
   techniques:
   - layer-composition
   patterns:
   - data-generation
+  - explicit-figure
   dataprep: []
   styling:
+  - minimal-chrome
   - edge-highlighting
