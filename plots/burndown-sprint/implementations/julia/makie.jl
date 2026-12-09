@@ -5,9 +5,7 @@
 
 using CairoMakie
 using Colors
-using Random
-
-Random.seed!(42)
+using DataFrames
 
 # Theme tokens (Imprint palette — see prompts/default-style-guide.md)
 const THEME       = get(ENV, "ANYPLOT_THEME", "light")
@@ -27,37 +25,47 @@ const IMPRINT_PALETTE = [
     colorant"#99B314",  # 8 lime
 ]
 
-# Sprint data: 10 working days (Mon-Fri × 2 weeks), 40 initial story points.
-# Calendar days: 0=Mon 1=Tue 2=Wed 3=Thu 4=Fri 5=Sat 6=Sun 7=Mon … 11=Fri
-# Scope change (+8 pts) added on day 4 (Friday, week 1) — visible as upward jump.
-days_raw      = [0,  1,  2,  3,  4,  4,  7,  8,  9, 10, 11]
-remaining_raw = [40, 36, 32, 28, 36, 32, 26, 19, 13,  7,  0]
+# Constants
+const WEEKDAYS    = ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"]  # day 0 of the sprint is a Monday
+const WEEKEND_START = 5                                                # index of Sat in WEEKDAYS (0-based)
 
-# Build step-function from sprint data (pre-step: each value holds until the next x)
-step_x = Float64[]
-step_y = Float64[]
-for i in eachindex(days_raw)
-    push!(step_x, Float64(days_raw[i]))
-    push!(step_y, Float64(remaining_raw[i]))
-    if i < length(days_raw)
-        push!(step_x, Float64(days_raw[i + 1]))
-        push!(step_y, Float64(remaining_raw[i]))
-    end
-end
+# Columns: set these to your table's column names
+const DAY          = "Sprint Day"                  # role: day
+const REMAINING    = "Story Points Remaining"      # role: remaining
+const SCOPE_CHANGE = "Scope change (story points)" # role: scope_change
 
-# Ideal burndown: straight diagonal from (0, 40) to (11, 0)
-ideal_x = [0.0, 11.0]
-ideal_y  = [40.0, 0.0]
+# Data: replace this block with your own table, for example df = CSV.read("sprint.csv", DataFrame)
+# 10 working days (Mon-Fri x 2 weeks), 40 story points, +8 scope added on day 4 (Fri, week 1).
+# Calendar days: 0=Mon ... 4=Fri 5=Sat 6=Sun 7=Mon ... 11=Fri
+df = DataFrame(
+    DAY          => [0,  1,  2,  3,  4,  4,  7,  8,  9, 10, 11],
+    REMAINING    => [40, 36, 32, 28, 36, 32, 26, 19, 13,  7,  0],
+    SCOPE_CHANGE => [0,  0,  0,  0,  8,  0,  0,  0,  0,  0,  0],
+)
+
+# Plot: reads only df and the constants above
+days      = coalesce.(df[!, DAY], NaN)
+remaining = coalesce.(df[!, REMAINING], NaN)
+first_day = minimum(skipmissing(df[!, DAY]))
+last_day  = maximum(skipmissing(df[!, DAY]))
+calendar  = floor(Int, first_day):ceil(Int, last_day)  # whole calendar days for ticks and weekends
+top       = maximum(skipmissing(df[!, REMAINING]))
+
+# Ideal burndown: straight line from the total scope at the start to zero on the last day
+ideal_x = [first_day, last_day]
+ideal_y = [first(remaining), 0.0]
+
+# Weekend bands: each Saturday-Sunday pair inside the sprint
+weekend_starts = [d for d in calendar if mod(d, 7) == WEEKEND_START]
+
+# Scope changes: the rows where the total scope shifts
+scope_rows = findall(x -> !ismissing(x) && x != 0, df[!, SCOPE_CHANGE])
 
 # Title — includes descriptive prefix so "burndown-sprint" reads unambiguously
 title_str = "Sprint Burndown · burndown-sprint · julia · makie · anyplot.ai"
 n_chars   = length(title_str)
 ratio     = n_chars > 67 ? 67.0 / n_chars : 1.0
 title_fs  = max(14, round(Int, 20 * ratio))
-
-# X-axis tick labels — weekday names for the 12 calendar days (0–11)
-day_labels = ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun",
-              "Mon", "Tue", "Wed", "Thu", "Fri"]
 
 fig = Figure(
     size            = (1600, 900),
@@ -70,11 +78,11 @@ ax = Axis(
     title             = title_str,
     titlesize         = title_fs,
     titlecolor        = INK,
-    xlabel            = "Sprint Day",
-    ylabel            = "Story Points Remaining",
+    xlabel            = DAY,
+    ylabel            = REMAINING,
     xlabelsize        = 14,
     ylabelsize        = 14,
-    xticklabelsize    = 11,
+    xticklabelsize    = 12,
     yticklabelsize    = 12,
     xlabelcolor       = INK,
     ylabelcolor       = INK,
@@ -91,11 +99,13 @@ ax = Axis(
     ygridcolor        = RGBAf(Float32(INK.r), Float32(INK.g), Float32(INK.b), 0.15f0),
     yminorgridvisible = false,
     xminorgridvisible = false,
-    xticks            = (0:11, day_labels),
+    xticks            = (collect(calendar), [WEEKDAYS[mod1(d + 1, 7)] for d in calendar]),
 )
 
-# Weekend band — calendar days 5 (Sat) and 6 (Sun)
-vspan!(ax, 4.5, 6.5; color = (INK_MUTED, 0.12))
+# Weekend bands (Sat + Sun), clipped to the sprint
+for s in weekend_starts
+    vspan!(ax, s - 0.5, min(s + 1.5, last_day + 0.5); color = (INK_MUTED, 0.12))
+end
 
 # Ideal burndown reference (dashed, muted — below ideal means ahead of schedule)
 lines!(ax, ideal_x, ideal_y;
@@ -105,33 +115,36 @@ lines!(ax, ideal_x, ideal_y;
     label     = "Ideal")
 
 # Actual burndown step chart (Imprint brand green — first categorical series)
-lines!(ax, step_x, step_y;
+stairs!(ax, days, remaining;
+    step      = :post,
     color     = IMPRINT_PALETTE[1],
     linewidth = 3.0,
     label     = "Actual")
 
-# Scope change marker — dotted vertical at day 4 (matte red semantic anchor)
-vlines!(ax, [4.0];
-    color     = (IMPRINT_PALETTE[5], 0.75),
-    linewidth = 1.8,
-    linestyle = :dot)
-
-# Scope change annotation
-text!(ax, 4.15, 38.5;
-    text     = "+8 pts",
-    color    = IMPRINT_PALETTE[5],
-    fontsize = 12,
-    align    = (:left, :center))
+# Scope change marker — dotted vertical at each day the total scope shifts (matte red semantic anchor)
+for r in scope_rows
+    vlines!(ax, [days[r]];
+        color     = (IMPRINT_PALETTE[5], 0.75),
+        linewidth = 1.8,
+        linestyle = :dot)
+    text!(ax, days[r] + 0.15, remaining[r] + 0.0625 * top;
+        text     = "$(df[r, SCOPE_CHANGE] > 0 ? "+" : "")$(df[r, SCOPE_CHANGE]) pts",
+        color    = IMPRINT_PALETTE[5],
+        fontsize = 12,
+        align    = (:left, :center))
+end
 
 # Weekend label
-text!(ax, 5.5, 43.5;
-    text     = "Weekend",
-    color    = INK_MUTED,
-    fontsize = 11,
-    align    = (:center, :center))
+for s in weekend_starts
+    text!(ax, s + 0.5, 1.0875 * top;
+        text     = "Weekend",
+        color    = INK_MUTED,
+        fontsize = 11,
+        align    = (:center, :center))
+end
 
-xlims!(ax, -0.5, 11.8)
-ylims!(ax, -2.0, 47.0)
+xlims!(ax, first_day - 0.5, last_day + 0.8)
+ylims!(ax, -0.05 * top, 1.175 * top)
 
 # Legend — top-right, below/ahead of schedule reading clear from colors
 axislegend(ax;
