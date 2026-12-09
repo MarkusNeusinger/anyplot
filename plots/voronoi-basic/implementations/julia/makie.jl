@@ -21,10 +21,11 @@ const IMPRINT_PALETTE = [
 ]
 
 # Columns: set these to your table's column names
-const X_POS = "X Position (km)"  # role: x
-const Y_POS = "Y Position (km)"  # role: y
+const X_POS = "Easting (km)"   # role: x
+const Y_POS = "Northing (km)"  # role: y
 
 # Data: replace this block with your own table, for example df = CSV.read("seeds.csv", DataFrame)
+# Scenario: 26 cell-tower sites scattered across a 12 x 6.5 km city district
 Random.seed!(42)
 n_seeds = 26
 df = DataFrame(
