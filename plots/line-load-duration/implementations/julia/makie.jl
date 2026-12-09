@@ -1,7 +1,7 @@
 # anyplot.ai
 # line-load-duration: Load Duration Curve for Energy Systems
 # Library: makie 0.24.16 | Julia 1.13.4
-# Quality: 86/100 | Updated: 2026-12-09
+# Quality: 85/100 | Updated: 2026-12-09
 
 using CairoMakie
 using Colors
@@ -151,7 +151,7 @@ text!(ax, label_x, base_capacity_mw - 12;
     align = (:right, :top), fontsize = 12, color = IMPRINT_PALETTE[1])
 
 # Total energy annotation (area under curve)
-text!(ax, n * 0.50, load_max * 0.44;
+text!(ax, (intermediate_end + n) / 2, load_max * 0.36;
     text = "Total annual energy: $(round(Int, total_energy_gwh)) GWh",
     align = (:center, :center), fontsize = 13, color = INK_SOFT)
 
