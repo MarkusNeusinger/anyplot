@@ -1,7 +1,7 @@
 # anyplot.ai
 # heatmap-calendar: Basic Calendar Heatmap
 # Library: makie 0.24.16 | Julia 1.13.4
-# Quality: 83/100 | Updated: 2026-12-09
+# Quality: 84/100 | Updated: 2026-12-09
 
 using CairoMakie
 using Colors
@@ -65,9 +65,9 @@ for week in 0:(n_weeks - 1), row in 1:7
     end
 end
 
-# Month labels centered over each month's mid-point week (shown along the top).
+# Month labels sit at the week holding each month's first day (shown along the top).
 months          = unique(firstdayofmonth.(df[!, DATE]))
-month_positions = [div((m + Day(14) - first_monday).value, 7) for m in months]
+month_positions = [div((max(m, start_date) - first_monday).value, 7) for m in months]
 month_labels    = [monthabbr(m) for m in months]
 
 fig = Figure(

@@ -1,34 +1,52 @@
 # anyplot.ai
 # wireframe-3d-basic: Basic 3D Wireframe Plot
-# Library: makie 0.21.9 | Julia 1.11.9
-# Quality: 85/100 | Created: 2026-08-04
+# Library: makie 0.24.16 | Julia 1.13.4
+# Quality: 82/100 | Updated: 2026-12-09
 
 using CairoMakie
 using Colors
+using DataFrames
 
 # --- Theme tokens -----------------------------------------------------------
 const THEME    = get(ENV, "ANYPLOT_THEME", "light")
 const PAGE_BG  = THEME == "light" ? colorant"#FAF8F1" : colorant"#1A1A17"
 const INK      = THEME == "light" ? colorant"#1A1A17" : colorant"#F0EFE8"
 const INK_SOFT = THEME == "light" ? colorant"#4A4A44" : colorant"#B8B7B0"
-const ANYPLOT_SEQ = cgrad([colorant"#009E73", colorant"#4467A3"])  # sequential, height-encoded
+# Imprint sequential ramp for colored lines (marks stops), per theme
+const IMPRINT_SEQ = THEME == "light" ?
+    cgrad([colorant"#009E73", colorant"#024582", colorant"#351E45"], [0.0, 0.687, 1.0]) :
+    cgrad([colorant"#6F7E20", colorant"#009E73", colorant"#CDD9FF"], [0.0, 0.21, 1.0])
 
-# --- Data ---------------------------------------------------------------
-# Ripple function z = sin(0.55 * r) / (r + 1) evaluated on a 20x20 grid.
-# The damped oscillation (~1.1 periods across the domain, vs. ~2.2 previously)
-# and coarser grid keep the mesh see-through instead of cluttered near the peak.
-grid_points = range(-10, 10; length = 20)
-x = collect(grid_points)
-y = collect(grid_points)
-radius = [sqrt(xi^2 + yi^2) for xi in x, yi in y]
-z = sin.(0.55 .* radius) ./ (radius .+ 1)
+# --- Columns ----------------------------------------------------------------
+const X_COL = "X"  # role: x
+const Y_COL = "Y"  # role: y
+const Z_COL = "Z"  # role: z
 
-# --- Plot -----------------------------------------------------------------
+# Data
+# Damped ripple z = sin(0.55 r) / (r + 1) on a 20 x 20 grid, one row per grid point
+grid_points = collect(range(-10, 10; length = 20))
+df = DataFrame(
+    X_COL => repeat(grid_points; outer = length(grid_points)),
+    Y_COL => repeat(grid_points; inner = length(grid_points)),
+)
+radius = hypot.(df[!, X_COL], df[!, Y_COL])
+df[!, Z_COL] = sin.(0.55 .* radius) ./ (radius .+ 1)
+
+# Plot
+xs = sort(unique(skipmissing(df[!, X_COL])))
+ys = sort(unique(skipmissing(df[!, Y_COL])))
+z = fill(NaN, length(xs), length(ys))  # z[i, j] at (xs[i], ys[j]); gaps stay NaN
+for row in eachrow(df)
+    (ismissing(row[X_COL]) || ismissing(row[Y_COL]) || ismissing(row[Z_COL])) && continue
+    z[searchsortedfirst(xs, row[X_COL]), searchsortedfirst(ys, row[Y_COL])] = row[Z_COL]
+end
+zlimits = extrema(filter(!isnan, z))
+
 title_text = "wireframe-3d-basic · julia · makie · anyplot.ai"
 title_fontsize = round(Int, 20 * min(1.0, 67 / length(title_text)))
 
 fig = Figure(
-    resolution      = (1600, 900),
+    size            = (1600, 900),
     fontsize        = 14,
     backgroundcolor = PAGE_BG,
 )
@@ -38,12 +56,12 @@ ax = Axis3(
     title             = title_text,
     titlesize         = title_fontsize,
     titlecolor        = INK,
-    xlabel            = "X",
-    ylabel            = "Y",
-    zlabel            = "Z",
-    xlabelsize        = 14,
-    ylabelsize        = 14,
-    zlabelsize        = 14,
+    xlabel            = X_COL,
+    ylabel            = Y_COL,
+    zlabel            = Z_COL,
+    xlabelsize        = 16,
+    ylabelsize        = 16,
+    zlabelsize        = 16,
     xticklabelsize    = 12,
     yticklabelsize    = 12,
     zticklabelsize    = 12,
@@ -73,23 +91,30 @@ ax = Axis3(
     aspect            = (1, 1, 0.6),
 )
 
-# Height-based line coloring (brand green -> blue via ANYPLOT_SEQ) so each
-# wireframe segment is colored by the endpoints' z-height, giving the mesh a
-# depth cue instead of a single flat line color.
-grid_m, grid_n = size(z)
-line_faces = Makie.decompose(
-    Makie.LineFace{Makie.GLIndex}, Makie.Tesselation(Makie.Rect2(0, 0, 1, 1), (grid_m, grid_n))
-)
-z_per_vertex = vec(z)
-segment_colors = Float64[]
-for face in line_faces
-    push!(segment_colors, z_per_vertex[face[1]])
-    push!(segment_colors, z_per_vertex[face[2]])
+# Mesh lines in both directions; each vertex colored by its z value
+for j in eachindex(ys)
+    lines!(ax, xs, fill(ys[j], length(xs)), z[:, j];
+        color = z[:, j], colormap = IMPRINT_SEQ, colorrange = zlimits, linewidth = 1.6)
+end
+for i in eachindex(xs)
+    lines!(ax, fill(xs[i], length(ys)), ys, z[i, :];
+        color = z[i, :], colormap = IMPRINT_SEQ, colorrange = zlimits, linewidth = 1.6)
 end
 
-wireframe!(
-    ax, x, y, z;
-    color = segment_colors, colormap = ANYPLOT_SEQ, colorrange = extrema(z), linewidth = 1.3,
+Colorbar(
+    fig[1, 2];
+    colormap          = IMPRINT_SEQ,
+    limits            = zlimits,
+    label             = Z_COL,
+    labelsize         = 16,
+    labelcolor        = INK,
+    ticklabelsize     = 12,
+    ticklabelcolor    = INK_SOFT,
+    tickcolor         = INK_SOFT,
+    topspinecolor    = INK_SOFT,
+    bottomspinecolor  = INK_SOFT,
+    leftspinecolor    = INK_SOFT,
+    rightspinecolor   = INK_SOFT,
 )
 
 # --- Save -------------------------------------------------------------------
