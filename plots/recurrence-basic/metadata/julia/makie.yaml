@@ -15,23 +15,23 @@ preview_html_dark: null
 quality_score: 82
 review:
   strengths:
-  - Time-delay (Takens) embedding of the scalar Lorenz x-series with named constants
-    EMBED_DIM and EMBED_DELAY, as the Notes suggest, before the Euclidean distances
-  - Threshold derived from a target recurrence rate (RECURRENCE_RATE = 0.10), giving
-    a matrix where diagonal lines, blocks and empty bands are distinct (C3)
-  - 'Single clean recurrence matrix: no callouts, reference lines or side panels,
-    as the -basic variant asks (C5)'
-  - 'cgrad([PAGE_BG, #009E73]) makes non-recurrent cells blend into the theme surface,
+  - Time-delay (Takens) embedding of the scalar Lorenz x-series with named EMBED_DIM
+    and EMBED_DELAY constants before the Euclidean distances, as the Notes suggest
+  - Threshold derived from a target recurrence rate (10 %), giving a matrix where
+    diagonal lines, block widenings and empty bands are distinct (C3)
+  - Single clean recurrence matrix with no callouts, reference lines or side panels,
+    as the -basic variant asks (C5)
+  - 'cgrad([PAGE_BG, #009E73]) lets non-recurrent cells blend into the theme surface,
     so the same code is theme-correct in both renders'
-  - DataAspect() on a square canvas keeps both time axes at equal scale (C1)
+  - DataAspect() on the square canvas keeps both time axes at equal scale (C1)
   weaknesses:
-  - 'Suggestion: a thin 1-2 px INK_SOFT frame on all four sides of the matrix would
-    close the square where the green cells meet the top and right page edge.'
+  - 'Suggestion: a thin INK_SOFT frame on the top and right edges would close the
+    square where green cells meet the page.'
   image_description: |-
     Light render (plot-light.png):
-      Background: warm off-white #FAF8F1 on the canvas and the axis area, 2400x2400 square.
+      Background: warm off-white #FAF8F1 on canvas and axis area, 2400x2400 square.
       Chrome: bold title 'recurrence-basic · julia · makie · anyplot.ai' in dark ink centred above; 'Time Index' axis titles on x and y; tick labels 100-400 in dark grey; left and bottom spines in INK_SOFT, no grid. All readable.
-      Data: binary recurrence matrix, recurrent cells in #009E73, 484x484 cells. Full-length main diagonal with blob-like widenings, parallel off-diagonal lines and comma-shaped patches mirrored across the diagonal; wide empty bands.
+      Data: binary recurrence matrix, recurrent cells in #009E73 at 484x484 cells; full-length main diagonal with blob-like widenings near 90, 220, 300 and 430, parallel off-diagonal lines and comma-shaped patches mirrored across the diagonal, wide empty bands.
       Legibility verdict: PASS
 
     Dark render (plot-dark.png):
@@ -49,8 +49,8 @@ review:
         score: 8
         max: 8
         passed: true
-        comment: Title 20, axis labels 14, ticks 12 (doubled by px_per_unit=2); all
-          readable in both themes
+        comment: Title 20, axis titles 14, ticks 12 pt (doubled by px_per_unit=2),
+          all explicitly set; readable in both themes
       - id: VQ-02
         name: No Overlap
         score: 6
@@ -62,14 +62,14 @@ review:
         score: 6
         max: 6
         passed: true
-        comment: Recurrent cells as solid brand-green blocks at 484x484 resolution,
-          clearly visible on both surfaces
+        comment: 'Recurrent cells as solid #009E73 blocks at 484x484 resolution, clearly
+          visible on both surfaces'
       - id: VQ-04
         name: Color Accessibility
         score: 2
         max: 2
         passed: true
-        comment: Single green tone against the page; no red-green contrast as signal
+        comment: Single green tone against the page; no red-green signal
       - id: VQ-05
         name: Layout & Canvas
         score: 4
@@ -82,14 +82,14 @@ review:
         score: 2
         max: 2
         passed: true
-        comment: Both axes 'Time Index', as the Notes ask
+        comment: Both axes 'Time Index', as the Notes ask; mandated title
       - id: VQ-07
         name: Palette Compliance
         score: 2
         max: 2
         passed: true
-        comment: 'Recurrent = #009E73 (Imprint position 1); backgrounds #FAF8F1 /
-          #1A1A17; theme-correct chrome'
+        comment: 'Recurrent cells #009E73 (Imprint position 1); backgrounds #FAF8F1
+          / #1A1A17; theme-correct chrome'
     design_excellence:
       score: 8
       max: 20
@@ -123,22 +123,22 @@ review:
         max: 5
         passed: true
         comment: Binary thresholded recurrence plot as a single matrix; no unasked
-          layers
+          layers (C5)
       - id: SC-02
         name: Required Features
         score: 4
         max: 4
         passed: true
         comment: Takens delay embedding (dim 3, delay 8), Euclidean distance, binary
-          threshold, DataAspect square, axes as time indices, main diagonal filled
-          along its whole length and mirrored (C1-C3 met)
+          threshold, DataAspect square, time-index axes, full main diagonal mirrored
+          (C1-C3)
       - id: SC-03
         name: Data Mapping
         score: 3
         max: 3
         passed: true
-        comment: Heatmap cells at their (i, j) time indices on both axes; axes span
-          the 484 embedded states; ticks every 100 readable
+        comment: Heatmap cells at their (i, j) time indices; axes span the 484 embedded
+          states; ticks every 100 readable
       - id: SC-04
         name: Title & Legend
         score: 3
@@ -155,8 +155,8 @@ review:
         score: 6
         max: 6
         passed: true
-        comment: Shows main diagonal, parallel diagonal lines (determinism), blob-like
-          block structures and empty bands of the Lorenz dynamics
+        comment: Shows the main diagonal, parallel diagonal lines (determinism), block
+          widenings and empty bands of the Lorenz dynamics
       - id: DQ-02
         name: Realistic Context
         score: 5
@@ -169,7 +169,8 @@ review:
         max: 4
         passed: true
         comment: 500 steps after a 1500-step transient (inside 200-1000); epsilon
-          set at a 10 % recurrence rate gives neither a full nor an empty matrix
+          at a 10 % recurrence rate gives neither a full nor an empty matrix; no Check
+          values in the Notes
     code_quality:
       score: 10
       max: 10
@@ -179,8 +180,8 @@ review:
         score: 3
         max: 3
         passed: true
-        comment: 'Reads top to bottom: imports, tokens, constants, Data, Plot, Save;
-          no functions'
+        comment: 'Reads top to bottom: imports, tokens, constants, columns, Data,
+          Plot, Save; no functions'
       - id: CQ-02
         name: Reproducibility
         score: 2
@@ -198,14 +199,14 @@ review:
         score: 2
         max: 2
         passed: true
-        comment: Pairwise distance loop is a short written-out computation; nothing
-          available (no Distances.jl) replaces it
+        comment: The pairwise distance loop is short, and no loadable Julia package
+          (no Distances.jl) provides it
       - id: CQ-05
         name: Output & API
         score: 1
         max: 1
         passed: true
-        comment: Saves plot-$(THEME).png; current Makie API
+        comment: Saves plot-$(THEME).png; current Makie 0.24 API
     library_mastery:
       score: 4
       max: 10
@@ -227,6 +228,11 @@ review:
   model: claude-opus-5-5
   criteria_version: qc-933b623afc.aqr-60cf7fd770.sg-461c4c05fa.lib-f40e3d5f80
   rendered_at: '2026-12-09T04:24:18Z'
+  last_kept:
+    pr: 19821
+    code: no_visible_improvement
+    note: '#19821 was kept because the review saw no visible improvement over the
+      live version.'
 impl_tags:
   dependencies: []
   techniques: []
