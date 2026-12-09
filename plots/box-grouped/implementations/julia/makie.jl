@@ -1,7 +1,7 @@
 # anyplot.ai
 # box-grouped: Grouped Box Plot
 # Library: makie 0.24.16 | Julia 1.13.4
-# Quality: 86/100 | Updated: 2026-12-09
+# Quality: 87/100 | Updated: 2026-12-09
 
 using CairoMakie
 using Colors
@@ -86,8 +86,11 @@ ax = Axis(
     title             = "box-grouped · julia · makie · anyplot.ai",
     titlesize         = 20,
     titlecolor        = INK,
+    xlabel            = DEPARTMENT,
     ylabel            = SCORE,
+    xlabelsize        = 14,
     ylabelsize        = 14,
+    xlabelcolor       = INK,
     ylabelcolor       = INK,
     xticks            = (1:length(cats), cats),
     xticklabelsize    = 12,
