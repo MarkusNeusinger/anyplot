@@ -54,7 +54,7 @@ ax = PolarAxis(
     fig[1, 1];
     theta_0 = pi / 2,                  # January at the top
     direction = 1,                     # months advance counter-clockwise
-    title = "polar-line · julia · makie · anyplot.ai",
+    title = "Monthly Rainfall by Climate Zone · polar-line · julia · makie · anyplot.ai",
     titlesize = 20,
     titlecolor = INK,
     backgroundcolor = PAGE_BG,

@@ -2,136 +2,132 @@ library: makie
 language: julia
 specification_id: donut-nested
 created: '2026-08-18T07:05:55Z'
-updated: '2026-08-18T07:10:34Z'
+updated: '2026-12-09T06:11:12Z'
 generated_by: claude-sonnet
-workflow_run: 32109018685
+workflow_run: 48239126510
 issue: 2015
-language_version: 1.11.9
-library_version: 0.21.9
+language_version: 1.13.4
+library_version: 0.24.16
 preview_url_light: https://storage.googleapis.com/anyplot-images/plots/donut-nested/julia/makie/plot-light.png
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/donut-nested/julia/makie/plot-dark.png
 preview_html_light: null
 preview_html_dark: null
-quality_score: 95
+quality_score: 85
 review:
   strengths:
-  - Same-hue, varying-lightness color families for each department's child segments
-    — directly implements the spec's core styling note and makes parent-child membership
-    legible at a glance without a legend lookup
-  - Outer-ring boundaries are computed from the exact same cumulative math as the
-    inner ring, so child wedges align precisely under their parent wedge with no drift
-  - Per-wedge text color is chosen from each wedge's own HSL lightness (not from the
-    theme), guaranteeing readable contrast on every segment regardless of how light
-    or dark that hue-family variant is
-  - Threshold-based split between direct in-wedge labels (>=6% share) and a compact
-    legend for smaller slices keeps the chart uncluttered while still labeling everything
-  - Center 'Total $1365K' callout adds a genuinely useful summary value that a plain
-    nested donut would lack
-  - Theme-adaptive chrome (background, ink, stroke colors) is correctly wired to ANYPLOT_THEME,
-    while all Imprint data colors stay pixel-identical between light and dark renders
-  - First categorical series (Engineering) correctly uses Imprint position 1 (#009E73
-    brand green), with the remaining departments following canonical palette order
+  - Both rings are native pie! calls with inner_radius and a shared offset, so child
+    wedges sit exactly inside their parent's arc
+  - One Imprint hue per department with HSL lightness steps for its children makes
+    the parent-child grouping readable without a lookup
+  - Wedge label ink is picked from each wedge's own lightness, so labels stay readable
+    on pale and deep fills in both themes
+  - Share threshold splits direct labels (>= 6 %) from a compact legend for the thin
+    slices
+  - Chrome is threaded through theme tokens while data colors stay identical between
+    light and dark
   weaknesses:
-  - '`using Random; Random.seed!(42)` is inert — all data is hardcoded literals with
-    no `rand()`/`randn()` call anywhere in the script, so the seed has no effect.
-    Harmless but dead code; either use it for a data value or drop the import.'
-  - The bottom legend groups child segments by color swatch only ('Tooling', 'Travel',
-    'Utilities', ...) without restating which department each belongs to — a reader
-    has to mentally match hue families back to the inner-ring labels rather than reading
-    it directly off the legend.
+  - 'SC-02, SC-04 (both): Content and Travel, the two lightest Sales & Marketing children,
+    are both #D8A5FE: adjacent outer wedges and their legend swatches are identical,
+    so C3 (lightest child distinguishable from its neighbors) fails and the legend
+    cannot tell the two apart → give every child a distinct lightness inside the clamp,
+    e.g. spread the shifts between the base lightness and 0.82 (or 0.18) instead of
+    a fixed −0.16…+0.24. Likely cause: clamp(hsl.l + t, 0.18, 0.82) with shifts up
+    to +0.24 on the lavender base #C475FD (L = 0.73), so the last two steps both clamp
+    to 0.82.'
+  - 'Suggestion: the empty band between the donut and the legend could be tightened
+    so the legend sits closer to the ring it explains.'
   image_description: |-
     Light render (plot-light.png):
-      Background: Warm off-white, matches #FAF8F1 — not pure white.
-      Chrome: Title "donut-nested · julia · makie · anyplot.ai" is bold dark ink, clearly visible at top. Inner-ring department labels (Engineering, Sales & Marketing, Operations, Customer Support) and outer-ring category labels (Salaries, Cloud Infra, Advertising, Events, Facilities, Staffing) are set in either white or near-black text depending on the wedge's own lightness, and all are legible. The center "Total / $1365K" callout is dark text on the off-white hole, clearly readable. The bottom legend ("Smaller expense categories": Tooling, Content, Travel, Logistics, Utilities, Software, Training) uses dark labels on the off-white background, all legible.
-      Data: Four hue families (brand green for Engineering, lavender/purple for Sales & Marketing, blue for Operations, ochre/brown for Customer Support), each spanning a lightness gradient from the inner department wedge to its outer child wedges. First series (Engineering) is Imprint brand green #009E73.
-      Legibility verdict: PASS — no light-on-light or illegible text found anywhere in the render.
+      Background: warm off-white #FAF8F1, not pure white.
+      Chrome: bold dark title 'donut-nested · julia · makie · anyplot.ai' at top; center 'Total $1365K' in dark ink; legend 'Smaller expense categories' with seven entries in INK_SOFT below the donut; all readable.
+      Data: inner ring of four departments (Engineering #009E73, Sales & Marketing #C475FD, Operations #4467A3, Customer Support #BD8233) with ring gap; outer ring of 13 categories in lightness steps of the parent hue, aligned to parent boundaries. Content and Travel render in the same pale lavender. First series is #009E73.
+      Legibility verdict: PASS
 
     Dark render (plot-dark.png):
-      Background: Warm near-black, matches #1A1A17 — not pure black.
-      Chrome: Title renders in light/off-white ink, clearly visible against the dark background. All inner- and outer-ring wedge labels keep the same per-wedge light/dark text logic as the light render and remain legible (e.g. white text on the dark-green Salaries wedge, near-black text on the pale lavender Events wedge). Center "Total / $1365K" callout is light text on the near-black hole, clearly readable. Bottom legend text is light gray/off-white on the dark background, legible throughout.
-      Data: Colors are pixel-identical to the light render — same four hue families and lightness gradients (verified by direct visual comparison of every wedge and legend swatch). Only the chrome (background, stroke color between wedges, ink tokens) flips between themes.
-      Legibility verdict: PASS — no dark-on-dark failures; every label, tick, and legend entry is clearly readable against the near-black surface.
+      Background: warm near-black #1A1A17, not pure black.
+      Chrome: title, center total and legend text flip to light ink; no dark-on-dark text. Wedge labels keep their fill-dependent ink.
+      Data: wedge colors identical to the light render; strokes and ring gap take the dark page color.
+      Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
-      score: 29
+      score: 30
       max: 30
       items:
       - id: VQ-01
         name: Text Legibility
-        score: 7
+        score: 8
         max: 8
         passed: true
-        comment: All labels, legend text, and title readable in both themes via per-wedge
-          adaptive text color; direct-labeled wedges near the 6% threshold are legible
-          but slightly tight.
+        comment: Title 20 pt, wedge labels 13-14 pt bold, legend 12 pt (x2 on save);
+          every wedge label takes light or dark ink from its own fill, readable in
+          both themes.
       - id: VQ-02
         name: No Overlap
         score: 6
         max: 6
         passed: true
-        comment: No text collides with other text, data, or the legend box in either
-          render.
+        comment: No text collides with text, wedges or the legend in either render.
       - id: VQ-03
         name: Element Visibility
         score: 6
         max: 6
         passed: true
-        comment: Ring segments are cleanly separated with stroke width, all wedges
-          clearly distinguishable.
+        comment: All 13 outer and 4 inner wedges visible, separated by page-colored
+          strokes; legend swatches visible on both backgrounds.
       - id: VQ-04
         name: Color Accessibility
         score: 2
         max: 2
         passed: true
-        comment: Inherits CVD-safe Imprint palette base hues; no red-green-only signal.
+        comment: Hue families differ in hue and lightness; no red-green-only signal.
       - id: VQ-05
         name: Layout & Canvas
         score: 4
         max: 4
         passed: true
-        comment: 2400x2400 canvas confirmed, nothing cut off, legend and title comfortably
-          within bounds.
+        comment: 2400x2400 square canvas; donut fills most of it, legend inside the
+          frame, nothing cut off.
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
         max: 2
         passed: true
-        comment: Mandated title format used; center total callout serves as a descriptive
-          summary value.
+        comment: N/A for axes (ring layout); mandated title present.
       - id: VQ-07
         name: Palette Compliance
         score: 2
         max: 2
         passed: true
-        comment: 'First series is #009E73, canonical Imprint order for departments,
-          backgrounds correct per theme, data colors identical across renders.'
+        comment: 'Engineering = #009E73, departments in canonical Imprint order, children
+          are lightness steps of their parent''s Imprint hue; backgrounds #FAF8F1
+          / #1A1A17; data colors identical across themes.'
     design_excellence:
-      score: 17
+      score: 11
       max: 20
       items:
       - id: DE-01
         name: Aesthetic Sophistication
-        score: 7
+        score: 5
         max: 8
-        passed: true
-        comment: Hue-family + lightness-gradient palette construction is genuinely
-          sophisticated and directly serves the hierarchy.
+        passed: false
+        comment: Hue-family lightness ramps built in HSL plus fill-aware label ink
+          and a bold center total go a step beyond the baseline.
       - id: DE-02
         name: Visual Refinement
-        score: 5
+        score: 3
         max: 6
-        passed: true
-        comment: hidedecorations!/hidespines!, frameless legend, background-matched
-          ring strokes for separation.
+        passed: false
+        comment: Page-colored wedge strokes and ring gap read cleanly, frameless legend;
+          the band of empty space between donut and legend is left as is.
       - id: DE-03
         name: Data Storytelling
-        score: 5
+        score: 3
         max: 6
-        passed: true
-        comment: Center total, percentage labels, and label/legend split guide the
-          reader from whole to parts clearly.
+        passed: false
+        comment: Center total and percentage labels lead from whole to department
+          to category.
     spec_compliance:
-      score: 15
+      score: 13
       max: 15
       items:
       - id: SC-01
@@ -139,27 +135,29 @@ review:
         score: 5
         max: 5
         passed: true
-        comment: Correct nested donut with two concentric rings.
+        comment: 'Correct nested donut: parent ring inside, child ring outside, empty
+          center.'
       - id: SC-02
         name: Required Features
-        score: 4
+        score: 3
         max: 4
-        passed: true
-        comment: Hue-family colors, boundary alignment, labels+legend split, ring
-          spacing all present per spec notes.
+        passed: false
+        comment: 'C1, C2, C4, C5 met; C3 missed: Content and Travel render in the
+          same color (defect line).'
       - id: SC-03
         name: Data Mapping
         score: 3
         max: 3
         passed: true
-        comment: 'Verified: department totals sum correctly to grand total, percentages
-          match.'
+        comment: Wedge angles proportional to values, children aligned to parent boundaries;
+          percentages match data.
       - id: SC-04
         name: Title & Legend
-        score: 3
+        score: 2
         max: 3
-        passed: true
-        comment: Title matches mandated format; legend labels match data labels.
+        passed: false
+        comment: Title in mandated format; legend entries Content and Travel carry
+          identical swatches so the two wedges cannot be told apart (defect line).
     data_quality:
       score: 15
       max: 15
@@ -169,20 +167,21 @@ review:
         score: 6
         max: 6
         passed: true
-        comment: Shows parent/child hierarchy, alignment, labels, legend, and aggregate
-          total.
+        comment: Two levels, 4 parents with 3-4 children, labeled large and legend-named
+          small segments, uneven shares.
       - id: DQ-02
         name: Realistic Context
         score: 5
         max: 5
         passed: true
-        comment: IT department budget breakdown — plausible and neutral.
+        comment: 'Departmental budget by expense category: plausible and neutral.'
       - id: DQ-03
         name: Appropriate Scale
         score: 4
         max: 4
         passed: true
-        comment: Values ($25K-$420K) are sensible for a corporate departmental budget.
+        comment: 'Values $25K-$420K, total $1365K; checked shares: Engineering 660/1365
+          = 48 %, Salaries 420/1365 = 31 %, matching the labels.'
     code_quality:
       score: 10
       max: 10
@@ -192,62 +191,66 @@ review:
         score: 3
         max: 3
         passed: true
-        comment: No functions/classes, flat top-to-bottom script.
+        comment: Flat top-to-bottom script, no functions.
       - id: CQ-02
         name: Reproducibility
         score: 2
         max: 2
         passed: true
-        comment: Fully deterministic hardcoded data plus seed.
+        comment: Hard-coded data, deterministic.
       - id: CQ-03
         name: Clean Imports
         score: 2
         max: 2
         passed: true
-        comment: CairoMakie, Colors, Random all used (Random only for the inert seed
-          call — see weaknesses).
+        comment: CairoMakie, Colors and DataFrames all used.
       - id: CQ-04
         name: Code Elegance
         score: 2
         max: 2
         passed: true
-        comment: No fake UI/interactivity, appropriate complexity for the hierarchy
-          math.
+        comment: Appropriate complexity; no fake UI.
       - id: CQ-05
         name: Output & API
         score: 1
         max: 1
         passed: true
-        comment: Saves plot-$(THEME).png via current save() API with px_per_unit=2.
+        comment: save("plot-$(THEME).png", fig; px_per_unit = 2), current Figure(size=...)
+          API.
     library_mastery:
-      score: 9
+      score: 6
       max: 10
       items:
       - id: LM-01
         name: Idiomatic Usage
-        score: 5
-        max: 5
-        passed: true
-        comment: Native pie! recipe with inner_radius for donut rings, Axis + DataAspect,
-          Legend layout row — idiomatic Makie.
-      - id: LM-02
-        name: Distinctive Features
         score: 4
         max: 5
-        passed: true
-        comment: PolyElement custom legend and Colors.jl HSL manipulation are distinctive;
-          could push further into Makie-specific layout tricks.
+        passed: false
+        comment: Native pie! with inner_radius and offset for both rings, DataAspect
+          axis, hidedecorations!/hidespines!, Legend in its own layout row with rowsize!
+          Relative.
+      - id: LM-02
+        name: Distinctive Features
+        score: 2
+        max: 5
+        passed: false
+        comment: PolyElement-built legend and Colors.jl HSL ramps; nothing more Makie-specific.
   verdict: APPROVED
+  model: claude-opus-5-5
+  criteria_version: qc-933b623afc.aqr-60cf7fd770.sg-461c4c05fa.lib-f40e3d5f80
+  rendered_at: '2026-12-09T06:07:45Z'
 impl_tags:
   dependencies: []
   techniques:
   - annotations
   - custom-legend
+  - layer-composition
   patterns:
-  - data-generation
+  - explicit-figure
   - iteration-over-groups
   dataprep:
   - cumulative-sum
+  - groupby-aggregation
   styling:
+  - minimal-chrome
   - edge-highlighting
-  - publication-ready
