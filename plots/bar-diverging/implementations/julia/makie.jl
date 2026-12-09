@@ -75,8 +75,10 @@ barplot!(
 )
 vlines!(ax, [0.0]; color = INK, linewidth = 1.5)
 
-span = maximum(abs.(skipmissing(df[!, VALUE]))) * 1.25
+tick_step = 20
+span = ceil(maximum(abs.(skipmissing(df[!, VALUE]))) * 1.25 / tick_step) * tick_step
 xlims!(ax, -span, span)
+ax.xticks = -span:tick_step:span
 
 # --- Save -------------------------------------------------------------------
 save("plot-$(THEME).png", fig; px_per_unit = 2)
