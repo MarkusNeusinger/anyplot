@@ -12,136 +12,106 @@ preview_url_light: https://storage.googleapis.com/anyplot-images/plots/curve-pow
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/curve-power-duration/julia/makie/plot-dark.png
 preview_html_light: null
 preview_html_dark: null
-quality_score: 90
+quality_score: 82
 review:
   strengths:
-  - 'Full spec compliance: log-x axis, empirical MMP curve, CP model overlay, reference
-    duration markers, and CP asymptote all correctly implemented'
-  - 'Excellent Imprint palette usage: brand green #009E73 as first series (empirical),
-    Imprint blue #4467A3 for CP model — identical across both themes'
-  - Both themes work correctly — warm off-white (#FAF8F1) light background and near-black
-    (#1A1A17) dark background with all chrome tokens properly flipped
-  - Idiomatic Makie band! primitives used for W' reserve zone and MMP area fill, adding
-    analytical depth without visual clutter
-  - Human-readable custom log-scale tick labels (1s, 5s, 30s, 1min, 5min, 20min, 1h,
-    5h) via ax.xticks, clearly communicating the duration spectrum
-  - CP asymptote annotation with value and reference duration labels provide excellent
-    data storytelling for sports-science readability
-  - Scientifically accurate CP model with Y_MAX clipping (model only shown where P
-    ≤ 1250W) and neuromuscular cap at short durations
-  - Clean code with no functions/classes, reproducible seed (42), all imports used,
-    and correct canvas size (1600×900 × px_per_unit=2 = 3200×1800)
+  - Human-readable log-duration ticks via ax.xticks on an xscale=log10 axis
+  - Primary green empirical curve with stroked markers and a clearly secondary dashed
+    blue CP model
+  - Labeled CP asymptote and four labeled reference durations
+  - Theme tokens threaded through all chrome; both renders readable
   weaknesses:
-  - Tertiary annotation text (CP label, reference duration labels) at fontsize=12
-    becomes borderline small at mobile scale (~400px viewport from 3200px source);
-    consider fontsize=13-14 for these annotations
-  - W' reserve band fill (8% opacity) is nearly invisible in both renders — intentional
-    as a subtle depth cue but could be slightly more prominent (12-15% opacity) to
-    communicate the W' concept more clearly
-  - 'DE-03 (data storytelling): the reference labels at the top (''5 s'', ''1 min'',
-    ''5 min'', ''20 min (FTP)'') are small and could benefit from slight size increase
-    or a brief annotation pointing to the FTP/CP significance'
-  - 'LM-02: only uses standard Makie primitives (band!, vlines!, hlines!, axislegend);
-    could leverage Makie''s more distinctive features such as Colorbar, Interactive-style
-    annotations, or more complex layout compositions to better showcase the library'
+  - 'VQ-01 (both): the reference-duration labels and the CP = 280 W label render visibly
+    smaller than the 12 px tick labels → at least the 12 px tick size, 14 px for annotations.
+    Likely cause: annotation text! fontsize below the axis tick size.'
+  - 'VQ-02 (both): each dashed reference line runs through its own label at the top
+    → stop the vertical markers below the labels (vlines! ymax ≈ 0.92) or anchor the
+    labels beside the line. Likely cause: full-height vlines! under centered text!
+    labels.'
+  - 'Suggestion: annotate the power values at the four reference durations, which
+    the Notes allow.'
   image_description: |-
     Light render (plot-light.png):
-      Background: Warm off-white #FAF8F1 — correct anyplot light surface, no pure white.
-      Chrome: Title "curve-power-duration · julia · makie · anyplot.ai" bold and clearly legible in dark ink. Y-axis label "Power (W)" and X-axis label "Duration" visible in dark ink at readable size. Tick labels (250, 500, 750, 1000, 1250 on Y; 1s, 5s, 30s, 1min, 5min, 20min, 1h, 5h on X) visible in INK_SOFT gray. Reference labels ("5 s", "1 min", "5 min", "20 min (FTP)") at top of vertical markers readable though small. CP annotation "CP = 280 W" legible near the asymptote.
-      Data: Empirical MMP curve solid brand green #009E73 line with circular markers (strokecolor=PAGE_BG for definition), starting ~1100W at 1s and decaying to ~280W at 5h. CP model dashed blue #4467A3 line starting from ~30s (clipped at Y_MAX=1250W) smoothly converging to the 280W asymptote. Dotted horizontal CP asymptote line at 280W in muted gray. Subtle 8%-opacity green area fill under empirical curve, subtle blue fill for W' reserve zone. Four dashed gray vertical reference lines. Legend in upper right with frame showing both series labels.
-      Legibility verdict: PASS — all text readable against light background; no light-on-light failures.
+      Background: warm off-white #FAF8F1.
+      Chrome: bold title, Power (W) and Duration labels in dark ink, log-duration ticks 1 s … 5 h in INK_SOFT, y-only subtle grid. Small reference labels 5 s, 1 min, 5 min, 20 min (FTP) at the top of dashed vertical markers, each crossed by its line; small CP = 280 W label above a dotted asymptote. Legend top right on a light frame.
+      Data: solid #009E73 empirical curve with stroked markers from ~1100 W at 1 s to ~280 W at 5 h; dashed #4467A3 CP model from ~22 s converging to 280 W. No fills.
+      Legibility verdict: PASS
 
     Dark render (plot-dark.png):
-      Background: Warm near-black #1A1A17 — correct anyplot dark surface.
-      Chrome: Title clearly visible in light cream text. Axis labels and tick labels rendered in light INK_SOFT color (#B8B7B0) against dark background. Reference labels and CP annotation remain legible. Legend frame shows elevated dark background (#242420).
-      Data: Data colors are IDENTICAL to light render — green #009E73 for empirical curve and blue #4467A3 for CP model; only chrome (text, background, grid, legend frame) flipped. No dark-on-dark failures observed. Brand green #009E73 highly visible on dark surface.
-      Legibility verdict: PASS — all text readable against dark background; no dark-on-dark failures detected.
+      Background: warm near-black #1A1A17.
+      Chrome: all text in light ink, legend on #242420; no dark-on-dark.
+      Data: identical green and blue series as the light render.
+      Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
-      score: 29
+      score: 28
       max: 30
       items:
       - id: VQ-01
         name: Text Legibility
         score: 7
         max: 8
-        passed: true
-        comment: Title, axis labels, and tick labels all clearly readable in both
-          themes. Tertiary annotation text (fontsize=12) is slightly small at mobile
-          scale but acceptable.
+        passed: false
+        comment: Reference-duration and CP labels render visibly smaller than the
+          12 px tick labels (defect line)
       - id: VQ-02
         name: No Overlap
-        score: 6
+        score: 5
         max: 6
-        passed: true
-        comment: No text overlaps with data or other text elements. Reference labels
-          well-spaced on log scale. Legend does not overlap data or labels.
+        passed: false
+        comment: Dashed reference lines run through their own labels (defect line)
       - id: VQ-03
         name: Element Visibility
         score: 6
         max: 6
         passed: true
-        comment: Empirical curve (linewidth=3, markersize=8) and CP model (linewidth=2.5,
-          dashed) both clearly visible. CP asymptote dotted line visible. Band fills
-          at 8% opacity are intentionally subtle.
+        comment: Curve, markers and dashed model visible
       - id: VQ-04
         name: Color Accessibility
         score: 2
         max: 2
         passed: true
-        comment: Green and blue series are perceptually distinct and CVD-safe. No
-          red-green as sole signal.
+        comment: Green vs blue, solid vs dashed
       - id: VQ-05
         name: Layout & Canvas
         score: 4
         max: 4
         passed: true
-        comment: Canvas 3200x1800 (gate passed). Title ~55% plot width — appropriate.
-          Axis labels balanced. No overflow or clipping detected. Generous margins.
+        comment: Canvas used well
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
         max: 2
         passed: true
-        comment: Title in correct format. Y-axis 'Power (W)' with units. X-axis 'Duration'
-          with custom human-readable log-scale tick labels.
+        comment: Power (W), Duration with readable ticks
       - id: VQ-07
         name: Palette Compliance
         score: 2
         max: 2
         passed: true
-        comment: 'First series #009E73 (brand green) for empirical curve. CP model
-          uses Imprint position 3 (#4467A3 blue). Backgrounds #FAF8F1 light / #1A1A17
-          dark. Both themes correct.'
+        comment: Imprint green and blue, correct backgrounds
     design_excellence:
-      score: 13
+      score: 9
       max: 20
       items:
       - id: DE-01
         name: Aesthetic Sophistication
-        score: 5
+        score: 4
         max: 8
-        passed: true
-        comment: 'Above default (4). Thoughtful layering: area fills under MMP and
-          W'' reserve, markers with PAGE_BG stroke, CP asymptote with label, and legend
-          with elevated frame. Clean, professional sports-science style.'
+        passed: false
+        comment: Style-guide baseline
       - id: DE-02
         name: Visual Refinement
-        score: 4
+        score: 3
         max: 6
-        passed: true
-        comment: Above default (2). Top/right spines removed, y-only grid at 12% opacity,
-          PAGE_BG marker stroke for definition, INK_MUTED for CP asymptote. Well-polished
-          chrome.
+        passed: false
+        comment: Marker strokes, y-only grid, muted dotted CP line
       - id: DE-03
         name: Data Storytelling
-        score: 4
+        score: 2
         max: 6
-        passed: true
-        comment: Above default (2). Reference vertical lines at physiologically meaningful
-          durations (5s, 1min, 5min, 20min FTP), CP asymptote annotation, and W' reserve
-          band all aid the sports-science narrative. Clear visual hierarchy between
-          empirical data and model fit.
+        passed: false
+        comment: Spec-required annotations only
     spec_compliance:
       score: 15
       max: 15
@@ -151,32 +121,25 @@ review:
         score: 5
         max: 5
         passed: true
-        comment: Correct power-duration curve with log-x axis showing mean-maximal
-          power vs duration. Characteristic monotonic decay shape.
+        comment: Correct plot type
       - id: SC-02
         name: Required Features
         score: 4
         max: 4
         passed: true
-        comment: Log x-axis, empirical MMP curve, CP model overlay (dashed), reference
-          markers at 5s/1min/5min/20min with labels, CP asymptote line with value
-          annotation — all implemented.
+        comment: C1–C5 present
       - id: SC-03
         name: Data Mapping
         score: 3
         max: 3
         passed: true
-        comment: X-axis log-scale from 1s to 18000s (5h). Y-axis power 200-1250W.
-          Empirical data 45 log-spaced points, monotonically non-increasing. CP model
-          smoothly approaches asymptote.
+        comment: Fitted axes, marks at values
       - id: SC-04
         name: Title & Legend
         score: 3
         max: 3
         passed: true
-        comment: 'Title ''curve-power-duration · julia · makie · anyplot.ai'' — correct
-          format. Legend labels ''CP model: P = CP + W\''prime/t'' and ''Mean-maximal
-          power (empirical)'' are accurate and informative.'
+        comment: Title and legend correct
     data_quality:
       score: 15
       max: 15
@@ -186,25 +149,19 @@ review:
         score: 6
         max: 6
         passed: true
-        comment: 'All aspects covered: empirical MMP curve with scatter, CP model
-          line, CP asymptote, W'' reserve zone, reference durations. Comprehensive
-          power-duration analysis.'
+        comment: Full curve shape
       - id: DQ-02
         name: Realistic Context
         score: 5
         max: 5
         passed: true
-        comment: Well-trained cyclist with CP=280W, W'=20000J, P_max~1100W — realistic
-          values. Correct CP model P(t)=CP+W'/t with neuromuscular cap at short durations.
-          Scientifically accurate.
+        comment: Plausible cyclist
       - id: DQ-03
         name: Appropriate Scale
         score: 4
         max: 4
         passed: true
-        comment: Duration 1s-18000s (5h) covers full performance spectrum. Power 200-1250W
-          appropriate for well-trained club cyclist. 45 log-spaced points appropriate
-          density.
+        comment: CP 280 W, peak ~1100 W checked
     code_quality:
       score: 10
       max: 10
@@ -214,56 +171,58 @@ review:
         score: 3
         max: 3
         passed: true
-        comment: 'No functions or classes. Clean linear script: constants, data generation,
-          figure setup, plot layers, save.'
+        comment: Linear script
       - id: CQ-02
         name: Reproducibility
         score: 2
         max: 2
         passed: true
-        comment: Random.seed!(42) set. Data generation is deterministic.
+        comment: Seeded
       - id: CQ-03
         name: Clean Imports
         score: 2
         max: 2
         passed: true
-        comment: using CairoMakie, Colors, Random — all three are used. No unused
-          imports.
+        comment: Imports used
       - id: CQ-04
         name: Code Elegance
         score: 2
         max: 2
         passed: true
-        comment: No fake UI or interactivity. Uses Makie band! primitive appropriately.
-          Well-organized constant definitions with comments.
+        comment: Appropriate
       - id: CQ-05
         name: Output & API
         score: 1
         max: 1
         passed: true
-        comment: Saves as plot-$(THEME).png. Uses size= parameter (current Makie 0.22.x
-          API). px_per_unit=2 correct.
+        comment: plot-$(THEME).png
     library_mastery:
-      score: 8
+      score: 5
       max: 10
       items:
       - id: LM-01
         name: Idiomatic Usage
-        score: 5
+        score: 4
         max: 5
-        passed: true
-        comment: band!, vlines!, hlines!, axislegend all used idiomatically. xscale=log10,
-          custom ax.xticks, xlims!/ylims! — idiomatic Makie API throughout. Uses size=
-          (newer API over resolution=).
+        passed: false
+        comment: vlines!/hlines!, axislegend, xscale=log10, ax.xticks
       - id: LM-02
         name: Distinctive Features
-        score: 3
+        score: 1
         max: 5
-        passed: true
-        comment: band! for both W' reserve zone and MMP area fill is distinctively
-          Makie. xscale=log10 built-in. Spine visibility controls (topspinevisible,
-          rightspinevisible). Could go further with more distinctive Makie-only features.
+        passed: false
+        comment: Nothing beyond the mandated idioms shows in the renders
   verdict: APPROVED
+  model: claude-opus-5-5
+  criteria_version: qc-933b623afc.aqr-60cf7fd770.sg-461c4c05fa.lib-f40e3d5f80
+  last_kept:
+    pr: 19449
+    code: regression
+    note: '#19449 was kept because the review found it worse than the live version
+      here: Area under the empirical curve filled down to the 190 W axis floor, a
+      truncated baseline (SC-03) (green fill under the curve, both renders); W′ reserve
+      shading added without a legend entry or label (SC-04) (blue-grey band and legend,
+      both renders). Keep these as the live version has them.'
 impl_tags:
   dependencies: []
   techniques:

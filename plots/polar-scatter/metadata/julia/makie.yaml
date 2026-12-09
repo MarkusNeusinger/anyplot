@@ -2,131 +2,127 @@ library: makie
 language: julia
 specification_id: polar-scatter
 created: '2026-09-05T11:39:23Z'
-updated: '2026-09-05T12:18:05Z'
+updated: '2026-12-09T01:12:52Z'
 generated_by: claude-sonnet
-workflow_run: 33963551268
+workflow_run: 48200954912
 issue: 2023
-language_version: 1.11.9
-library_version: 0.21.9
+language_version: 1.13.4
+library_version: 0.24.16
 preview_url_light: https://storage.googleapis.com/anyplot-images/plots/polar-scatter/julia/makie/plot-light.png
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/polar-scatter/julia/makie/plot-dark.png
 preview_html_light: null
 preview_html_dark: null
-quality_score: 80
+quality_score: 86
 review:
   strengths:
-  - Idiomatic, correctly-configured PolarAxis (N-up, clockwise, compass tick labels,
-    unit-formatted radial ticks) that reads immediately as a wind rose
-  - 'Theme-adaptive chrome is fully correct in both renders — identical data colors,
-    correct #FAF8F1/#1A1A17 backgrounds, all text legible on both surfaces (pixel-verified)'
-  - Realistic, well-scaled wind-observation dataset with a genuine directional cluster
-    and per-period variation in spread/speed
-  - Clean, reproducible, KISS-structured single-file script using the current (non-deprecated)
-    Makie API
+  - Idiomatic PolarAxis set up as a compass (theta_0 = -pi/2, direction = -1, N/NE/...
+    tick labels) with unit-formatted radial ticks via an rtickformat function
+  - Square canvas suits the circular axis; the disc fills the canvas with a single-row
+    inline-titled legend beneath it
+  - Radius limit derived from the data (0 to 14 m/s past the 12.4 m/s maximum), so
+    every marker sits inside the rim
+  - Markers sized for ~120 points with alpha 0.8 and a page-colored outline keep the
+    dense S/SW cluster readable in both themes
+  - Correct theme-adaptive chrome and Imprint colors, identical across both renders
+  - Clean, reproducible script with column constants and a DataFrame data block
   weaknesses:
-  - 'Confirmed by pixel scan of both PNGs: the dashed ''prevailing direction'' spoke
-    (lines!) and its ''prevailing'' text! label never appear in plot-light.png or
-    plot-dark.png — searching both images for the INK color used by that code returns
-    zero pixels outside the title text. The 12-14 m/s outer ring exists only to host
-    this invisible annotation. Either fix the rendering (verify point order / consider
-    space=:data or space=:transformed on text!, confirm lines! isn''t being clipped
-    by an implicit PolarAxis limit) or remove the dead code and tighten rlimits back
-    to the data extent.'
-  - Marker size (9px) is on the small side for a 3200x1800 canvas with only ~120 points;
-    per the style guide's data-density heuristic, bumping to ~14px would improve visibility
-    without hurting the alpha-blended overlap look.
-  - Code comment claims rtickangle = pi/4 places radial labels 'near NE,' but they
-    render along the N (top) axis in both PNGs — harmless here (no overlap with the
-    SW cluster either way) but suggests the angle convention wasn't checked against
-    the actual output.
+  - 'Suggestion: color the categories with IMPRINT_PALETTE[i] instead of IMPRINT_PALETTE[mod1(i,
+    ...)], so a ninth time-of-day category fails loudly as the style guide''s palette
+    rule asks rather than reusing the first color.'
+  - 'Suggestion: the ''0 m/s'' label at the centre adds little; starting the labelled
+    radial ticks at 4 m/s would leave the pole clean.'
   image_description: |-
     Light render (plot-light.png):
-      Background: Warm off-white, consistent with #FAF8F1 (not pure white).
-      Chrome: Title "polar-scatter · julia · makie · anyplot.ai" in dark ink at top; 8 compass tick labels (N, NE, E, SE, S, SW, W, NW) around the rim; radial gridlines/labels (0/5/10/15 m/s) stacked near the top of the circle; borderless legend box to the right listing Morning/Afternoon/Evening/Night. All chrome text is dark-on-cream and clearly readable.
-      Data: ~120 points colored by time-of-day (Morning = #009E73 brand green, Afternoon = lavender, Evening = blue, Night = ochre), clustered toward the SW/S sector with increasing spread through the day. A dashed "prevailing direction" spoke and "prevailing" text label are present in the source code but were confirmed (via a full pixel scan for the INK color) to be completely absent from the rendered PNG.
+      Background: warm off-white #FAF8F1 on a square 2400x2400 canvas.
+      Chrome: bold dark title 'polar-scatter · julia · makie · anyplot.ai' at top; compass labels N/NE/E/SE/S/SW/W/NW in dark ink around the rim; radial labels 0/4/8/12 m/s in soft grey along the N spoke; subtle grey rings and spokes; dark spine circle; horizontal legend below the disc with bold title 'Time of day' and four entries. All text readable.
+      Data: ~120 markers (15 px, alpha 0.8, page-colored outline) - Morning #009E73, Afternoon lavender #C475FD, Evening blue #4467A3, Night ochre #BD8233 - clustered S/SW with wider, faster spread later in the day; every marker inside the 14 m/s rim.
       Legibility verdict: PASS
 
     Dark render (plot-dark.png):
-      Background: Warm near-black, consistent with #1A1A17 (not pure black).
-      Chrome: Same layout as light render with all chrome flipped to light ink (title, compass labels, radial tick labels, legend text) against the dark background. No dark-on-dark failures found.
-      Data: Confirmed identical to light render — same 4 category colors (#009E73, lavender, blue, ochre) at the same positions; only chrome flipped. The prevailing-direction annotation is likewise confirmed absent from this render (pixel scan for the dark-theme INK color found no matches outside the title text).
+      Background: warm near-black #1A1A17.
+      Chrome: title, compass labels and legend title in light ink, radial labels and legend entries in light grey, light spine and faint grey grid. No dark-on-dark text.
+      Data: same four categorical colors at the same positions as the light render; only chrome flipped; markers clearly visible on the dark surface.
       Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
-      score: 26
+      score: 30
       max: 30
       items:
       - id: VQ-01
         name: Text Legibility
-        score: 7
+        score: 8
         max: 8
         passed: true
-        comment: All font sizes explicitly set; readable in both themes; no overflow.
+        comment: 'Title 24, compass labels 18, radial labels 16, legend 18 on the
+          1200x1200 figure: all above the Makie reference sizes and readable in both
+          themes.'
       - id: VQ-02
         name: No Overlap
         score: 6
         max: 6
         passed: true
-        comment: No text/text or text/data collisions.
+        comment: No text collides with text or markers; marker overlap in the S/SW
+          cluster stays readable (permitted by C6).
       - id: VQ-03
         name: Element Visibility
-        score: 4
+        score: 6
         max: 6
         passed: true
-        comment: Markers use the CairoMakie default size (9px) on a 3200x1800 canvas;
-          a little small for ~120 points.
+        comment: Markers at 15 px (2x px_per_unit) with alpha 0.8 and a page-colored
+          outline suit ~120 points; legend glyphs match the marks in both themes.
       - id: VQ-04
         name: Color Accessibility
         score: 2
         max: 2
         passed: true
-        comment: 4 well-separated Imprint hues, theme-adaptive marker stroke, no red-green-only
-          encoding.
+        comment: Four well-separated Imprint hues; no red-green-only signal.
       - id: VQ-05
         name: Layout & Canvas
-        score: 3
+        score: 4
         max: 4
         passed: true
-        comment: Good canvas usage; outer 12-14 m/s ring is now empty padding since
-          its intended annotation doesn't render.
+        comment: Square 2400x2400 canvas fits the circular axis; the disc fills the
+          canvas with the legend in one row beneath; nothing cut off.
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
         max: 2
         passed: true
-        comment: Radial ticks carry units (m/s), angular ticks are compass points.
+        comment: Radial ticks carry m/s units, angular ticks are compass points; legend
+          titled 'Time of day'.
       - id: VQ-07
         name: Palette Compliance
         score: 2
         max: 2
         passed: true
-        comment: 'First series is #009E73; canonical Imprint order for positions 2-4;
-          theme-correct chrome in both renders.'
+        comment: 'Morning = #009E73, then lavender, blue, ochre in canonical Imprint
+          order; #FAF8F1 / #1A1A17 backgrounds; identical data colors in both renders.'
     design_excellence:
       score: 10
       max: 20
       items:
       - id: DE-01
         name: Aesthetic Sophistication
-        score: 4
+        score: 5
         max: 8
-        passed: false
-        comment: Well-configured PolarAxis, but the intended sophistication move (focal-point
-          annotation) fails to render.
+        passed: true
+        comment: 'Beyond baseline: two-tier ink hierarchy (compass labels in INK,
+          radial value labels in INK_SOFT) and a bold inline legend title set against
+          INK_SOFT entries.'
       - id: DE-02
         name: Visual Refinement
-        score: 4
+        score: 3
         max: 6
-        passed: false
-        comment: Subtle grid, frameless legend, theme-adaptive tokens; spine ring
-          reads a touch bold.
+        passed: true
+        comment: 'Beyond baseline: a single-row horizontal legend with its title on
+          the left, centred under the disc, leaving the polar area uncluttered.'
       - id: DE-03
         name: Data Storytelling
         score: 2
         max: 6
         passed: false
-        comment: Intended visual hierarchy (mean-direction spoke + label) never reaches
-          either PNG; default score applies.
+        comment: Data displayed clearly; no focal point or hierarchy chosen beyond
+          the Notes (default).
     spec_compliance:
       score: 15
       max: 15
@@ -136,51 +132,54 @@ review:
         score: 5
         max: 5
         passed: true
-        comment: Genuine PolarAxis scatter, theta=direction, radius=speed.
+        comment: 'Genuine polar scatter on PolarAxis: theta = bearing, radius = speed.'
       - id: SC-02
         name: Required Features
         score: 4
         max: 4
         passed: true
-        comment: Radial gridlines, angular ticks at 45 degrees, category coloring,
-          radius starts at 0, title+legend present.
+        comment: Radial gridlines every 4 m/s, angular ticks every 45 deg as compass
+          points, category colors with a legend, radius from 0; C1-C5 all met.
       - id: SC-03
         name: Data Mapping
         score: 3
         max: 3
         passed: true
-        comment: Bearing to theta, speed to radius, correctly and consistently.
+        comment: Bearing to theta (N up, clockwise), speed to radius; rlimits from
+          0 to a data-derived 14 m/s past the 12.4 m/s maximum; no displacement.
       - id: SC-04
         name: Title & Legend
         score: 3
         max: 3
         passed: true
-        comment: Title matches mandated format; legend labels match data categories.
+        comment: Title matches 'polar-scatter · julia · makie · anyplot.ai'; legend
+          'Time of day' with Morning/Afternoon/Evening/Night.
     data_quality:
-      score: 14
+      score: 15
       max: 15
       items:
       - id: DQ-01
         name: Feature Coverage
-        score: 5
+        score: 6
         max: 6
         passed: true
-        comment: Shows angular spread, radius variation, category coloring, directional
-          cluster with growing dispersion/speed.
+        comment: Shows a prevailing-direction cluster, sparse sectors, far outliers
+          and interleaving categories with growing spread through the day.
       - id: DQ-02
         name: Realistic Context
         score: 5
         max: 5
         passed: true
-        comment: Plausible, neutral meteorological scenario.
+        comment: Plausible, neutral wind-observation scenario.
       - id: DQ-03
         name: Appropriate Scale
         score: 4
         max: 4
         passed: true
-        comment: Wind speeds and bearings are physically realistic.
+        comment: Speeds 1-12.4 m/s and bearings 0-360 deg are realistic for surface
+          wind; no Check values in the Notes.
     code_quality:
-      score: 9
+      score: 10
       max: 10
       items:
       - id: CQ-01
@@ -188,7 +187,8 @@ review:
         score: 3
         max: 3
         passed: true
-        comment: Single flat script, no functions/classes.
+        comment: Flat Imports -> constants -> Data -> Plot -> Save; the loop sits
+          in the Data block.
       - id: CQ-02
         name: Reproducibility
         score: 2
@@ -200,47 +200,47 @@ review:
         score: 2
         max: 2
         passed: true
-        comment: CairoMakie, Colors, Random all used.
+        comment: CairoMakie, Colors, DataFrames, Random all used.
       - id: CQ-04
         name: Code Elegance
-        score: 1
+        score: 2
         max: 2
         passed: true
-        comment: Ships dead code (non-rendering lines!/text! annotation) that adds
-          complexity without visual effect.
+        comment: Appropriate complexity; no dead code, no hand-rolled computation.
       - id: CQ-05
         name: Output & API
         score: 1
         max: 1
         passed: true
-        comment: Saves plot-$(THEME).png; uses current Figure(size=...) API, not deprecated
-          resolution=.
+        comment: Saves plot-$(THEME).png with Figure(size=...) and px_per_unit=2.
     library_mastery:
       score: 6
       max: 10
       items:
       - id: LM-01
         name: Idiomatic Usage
-        score: 3
+        score: 4
         max: 5
         passed: true
-        comment: Correct PolarAxis/Legend/colsize! usage, but broken lines!/text!
-          calls indicate coordinate handling on PolarAxis wasn't verified against
-          the render.
+        comment: Idiomatic PolarAxis configuration (theta_0 = -pi/2 with direction
+          = -1 for a compass, rlimits, rticks) and a Legend built from the scatter
+          plots.
       - id: LM-02
         name: Distinctive Features
-        score: 3
+        score: 2
         max: 5
-        passed: false
-        comment: Uses Makie-specific PolarAxis machinery (function rtickformat, direction,
-          theta_0, colsize! layout split).
+        passed: true
+        comment: 'Makie-specific: a function passed as rtickformat for unit labels
+          and Legend titleposition = :left for an inline title.'
   verdict: APPROVED
+  model: claude-opus-5-5
+  criteria_version: qc-933b623afc.aqr-60cf7fd770.sg-461c4c05fa.lib-f40e3d5f80
+  rendered_at: '2026-12-09T01:08:58Z'
 impl_tags:
   dependencies: []
   techniques:
   - polar-projection
-  - custom-legend
-  - annotations
+  - manual-ticks
   patterns:
   - data-generation
   - iteration-over-groups
