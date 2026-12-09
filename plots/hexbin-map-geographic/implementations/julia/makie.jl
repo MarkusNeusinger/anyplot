@@ -1,7 +1,7 @@
 # anyplot.ai
 # hexbin-map-geographic: Hexagonal Binning Map
 # Library: makie 0.24.16 | Julia 1.13.4
-# Quality: 84/100 | Updated: 2026-11-27
+# Quality: 84/100 | Updated: 2026-12-09
 
 using CairoMakie
 using Colors
@@ -31,8 +31,8 @@ const ANYPLOT_SEQ_FIELDS = THEME == "light" ?
     cgrad([colorant"#404C02", colorant"#009E73", colorant"#CDD9FF"], [0.0, 0.487, 1.0])
 
 # Columns
-const LON = "Longitude"  # role: x
-const LAT = "Latitude"   # role: y
+const LON = "Longitude"  # role: lon
+const LAT = "Latitude"   # role: lat
 
 # Map extent
 const LON_LO, LON_HI = -122.515, -122.360
@@ -143,7 +143,8 @@ poly!(ax, bay_pts; color = WATER_FILL, strokecolor = COAST_LINE, strokewidth = 1
 poly!(ax, pac_pts; color = WATER_FILL, strokecolor = COAST_LINE, strokewidth = 1.2)
 
 # Hexagonal density map overlaid on the base map
-hb = hexbin!(ax, df[!, LON], df[!, LAT];
+rows = dropmissing(df, [LON, LAT])
+hb = hexbin!(ax, rows[!, LON], rows[!, LAT];
     cellsize    = 0.009,
     colormap    = ANYPLOT_SEQ_FIELDS,
     alpha       = 0.82,
