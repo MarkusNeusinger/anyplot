@@ -1,7 +1,7 @@
 #' anyplot.ai
 #' heatmap-geographic: Geographic Heatmap for Spatial Density
 #' Library: ggplot2 | R
-#' Quality: 0/100 | Updated: 2026-12-09
+#' Quality: pending | Updated: 2026-12-09
 
 library(ggplot2)
 library(ragg)
