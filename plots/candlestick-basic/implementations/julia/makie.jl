@@ -7,9 +7,8 @@ using CairoMakie
 using Makie
 using Colors
 using Random
+using DataFrames
 using Dates
-
-Random.seed!(42)
 
 const THEME       = get(ENV, "ANYPLOT_THEME", "light")
 const PAGE_BG     = THEME == "light" ? colorant"#FAF8F1" : colorant"#1A1A17"
@@ -21,17 +20,24 @@ const INK_SOFT    = THEME == "light" ? colorant"#4A4A44" : colorant"#B8B7B0"
 const BULL_COLOR = colorant"#009E73"  # Imprint position 1 — bullish / price up
 const BEAR_COLOR = colorant"#AE3030"  # Imprint position 5, semantic anchor: loss/down
 
-# Data: 40 trading days of tech stock OHLC
-n = 40
-start_price = 182.50
+# Columns: set these to your table's column names
+const DATE  = "Date"          # role: date
+const OPEN  = "Open (USD)"    # role: open
+const HIGH  = "High (USD)"    # role: high
+const LOW   = "Low (USD)"     # role: low
+const CLOSE = "Close (USD)"   # role: close
 
+# Data: 40 trading days of tech stock OHLC; replace this block with your own table,
+# for example df = CSV.read("prices.csv", DataFrame)
+Random.seed!(42)
+n = 40
 opens  = zeros(n)
 closes = zeros(n)
 highs  = zeros(n)
 lows   = zeros(n)
 
-opens[1]  = start_price
-closes[1] = start_price * (1.0 + 0.015 * randn())
+opens[1]  = 182.50
+closes[1] = opens[1] * (1.0 + 0.015 * randn())
 highs[1]  = max(opens[1], closes[1]) * (1.0 + 0.007 * abs(randn()))
 lows[1]   = min(opens[1], closes[1]) * (1.0 - 0.007 * abs(randn()))
 
@@ -42,17 +48,27 @@ for i in 2:n
     lows[i]   = min(opens[i], closes[i]) * (1.0 - 0.008 * abs(randn()))
 end
 
-is_bull     = closes .>= opens
-body_colors = [is_bull[i] ? BULL_COLOR : BEAR_COLOR for i in 1:n]
-
-# Date labels for x-axis ticks
-start_date    = Date(2024, 6, 3)
 trading_dates = filter(x -> dayofweek(x) <= 5,
-    [start_date + Day(k) for k in 0:80])[1:n]
+    [Date(2024, 6, 3) + Day(k) for k in 0:80])[1:n]
 
-tick_idx    = [1, 10, 20, 30, n]
-tick_labels = [string(Dates.monthabbr(Dates.month(trading_dates[i])), " ",
-               Dates.day(trading_dates[i])) for i in tick_idx]
+df = DataFrame(
+    DATE  => trading_dates,
+    OPEN  => opens,
+    HIGH  => highs,
+    LOW   => lows,
+    CLOSE => closes,
+)
+
+# Plot: reads only df and the constants above
+ohlc = dropmissing(df, [DATE, OPEN, HIGH, LOW, CLOSE])
+rows = nrow(ohlc)
+xs   = collect(1:rows)
+is_bull     = ohlc[!, CLOSE] .>= ohlc[!, OPEN]
+body_colors = [b ? BULL_COLOR : BEAR_COLOR for b in is_bull]
+
+tick_idx    = unique(clamp.([1, 10, 20, 30, rows], 1, rows))
+tick_labels = [string(Dates.monthabbr(Dates.month(ohlc[i, DATE])), " ", Dates.day(ohlc[i, DATE]))
+               for i in tick_idx]
 
 # Figure
 fig = Figure(
@@ -94,12 +110,10 @@ ax = Axis(
     xminorgridvisible = false,
 )
 
-xlims!(ax, 0.5, n + 0.5)
-
-xs = collect(1:n)
+xlims!(ax, 0.5, rows + 0.5)
 
 # Wicks: thin vertical lines spanning low to high
-rangebars!(ax, xs, lows, highs;
+rangebars!(ax, xs, ohlc[!, LOW], ohlc[!, HIGH];
     color        = body_colors,
     linewidth    = 1.5,
     whiskerwidth = 0,
@@ -107,9 +121,9 @@ rangebars!(ax, xs, lows, highs;
 
 # Bodies: filled rectangles with thin CVD-friendly outline for deuteranopia robustness
 half_w       = 0.32
-body_bottoms = [min(opens[i], closes[i]) for i in 1:n]
-body_heights = [max(abs(closes[i] - opens[i]), 0.05) for i in 1:n]
-body_rects   = [Rect2f(i - half_w, body_bottoms[i], 2 * half_w, body_heights[i]) for i in 1:n]
+body_bottoms = min.(ohlc[!, OPEN], ohlc[!, CLOSE])
+body_heights = max.(abs.(ohlc[!, CLOSE] .- ohlc[!, OPEN]), 0.05)
+body_rects   = [Rect2f(i - half_w, body_bottoms[i], 2 * half_w, body_heights[i]) for i in xs]
 poly!(ax, body_rects;
     color       = body_colors,
     strokewidth = 0.5,
