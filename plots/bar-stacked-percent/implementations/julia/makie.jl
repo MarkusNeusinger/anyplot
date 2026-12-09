@@ -1,7 +1,7 @@
 # anyplot.ai
 # bar-stacked-percent: 100% Stacked Bar Chart
 # Library: makie 0.24.16 | Julia 1.13.4
-# Quality: 86/100 | Updated: 2026-12-09
+# Quality: 88/100 | Updated: 2026-12-09
 
 using CairoMakie
 using Colors
@@ -155,9 +155,9 @@ leader      = argmax(share[end, :])
 incumbent   = argmax(share[1, :])
 crossover_x = leader == incumbent ? nothing : findfirst(share[:, leader] .> share[:, incumbent])
 if crossover_x !== nothing
-    lines!(ax, [crossover_x, crossover_x], [whole, whole * 1.04]; color = INK_SOFT, linewidth = 1.5)
+    lines!(ax, [crossover_x, crossover_x], [whole, whole * 1.025]; color = INK_SOFT, linewidth = 1.5)
     text!(
-        ax, Point2f(crossover_x, whole * 1.06);
+        ax, Point2f(crossover_x, whole * 1.035);
         text     = "$(sources[leader]) overtake $(sources[incumbent])",
         align    = (:center, :bottom),
         fontsize = 13,
@@ -174,7 +174,7 @@ Legend(
 )
 
 # Fix the y-range last so no later plot/legend call can reset it via autolimits.
-ylims!(ax, 0, whole * 1.24)
+ylims!(ax, 0, whole * 1.12)
 
 # --- Save -------------------------------------------------------------------
 save("plot-$(THEME).png", fig; px_per_unit = 2)
