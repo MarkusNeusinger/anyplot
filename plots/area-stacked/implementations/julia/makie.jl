@@ -1,7 +1,7 @@
 # anyplot.ai
 # area-stacked: Stacked Area Chart
 # Library: makie 0.24.16 | Julia 1.13.4
-# Quality: 82/100 | Updated: 2026-12-08
+# Quality: 82/100 | Updated: 2026-12-09
 
 using CairoMakie
 using Colors
@@ -21,9 +21,10 @@ const IMPRINT_PALETTE = [
 ]
 
 # Columns: set these to your table's column names ---------------------------
-const MONTH    = "Month"                  # role: x
-const CATEGORY = "Product category"       # role: category
-const REVENUE  = "Revenue (USD thousands)" # role: y
+const MONTH  = "Month"                                                  # role: x
+const SERIES = ["Electronics", "Home Goods", "Apparel", "Sporting Goods"] # role: y
+const CATEGORY = "Product category"                                     # role: category
+const REVENUE = "Revenue (USD thousands)"                               # axis title
 
 # Data: replace this block with your own table, for example df = CSV.read("revenue.csv", DataFrame)
 # Monthly revenue ($ thousands) by product category, two years — largest series first
@@ -37,9 +38,11 @@ apparel     = 18 .+ 0.15 .* t .+ 5 .* sin.(t ./ 6 .+ 2) .+ randn(n_months) .* 2
 sporting    = 10 .+ 0.25 .* t .+ 2 .* sin.(t ./ 5) .+ randn(n_months) .* 1.5
 
 df = DataFrame(
-    MONTH    => repeat(Date(2024, 1, 1) .+ Month.(0:n_months-1), 4),
-    CATEGORY => repeat(["Electronics", "Home Goods", "Apparel", "Sporting Goods"]; inner = n_months),
-    REVENUE  => vcat(max.(electronics, 5), max.(home_goods, 4), max.(apparel, 3), max.(sporting, 2)),
+    MONTH => Date(2024, 1, 1) .+ Month.(0:n_months-1),
+    SERIES[1] => max.(electronics, 5),
+    SERIES[2] => max.(home_goods, 4),
+    SERIES[3] => max.(apparel, 3),
+    SERIES[4] => max.(sporting, 2),
 )
 
 # Plot: reads only df and the constants above
@@ -50,9 +53,10 @@ fig = Figure(
 )
 
 # Months become positions 1..n; every third month gets a tick label
-dates  = sort(collect(skipmissing(unique(df[!, MONTH]))))
-x      = 1:length(dates)
-groups = collect(skipmissing(unique(df[!, CATEGORY])))
+order   = sortperm(df[!, MONTH])
+dates   = df[order, MONTH]
+x       = 1:length(dates)
+groups  = SERIES
 tick_at = 1:3:length(dates)
 
 ax = Axis(
@@ -87,8 +91,7 @@ ax = Axis(
 lower = zeros(length(dates))
 tops = Vector{Vector{Float64}}()
 for (i, g) in enumerate(groups)
-    in_group = coalesce.(df[!, CATEGORY] .== g, false)
-    layer = [sum(skipmissing(df[in_group .& coalesce.(df[!, MONTH] .== d, false), REVENUE])) for d in dates]
+    layer = coalesce.(df[order, g], 0.0)
     upper = lower .+ layer
     poly!(ax, Point2f.(vcat(x, reverse(x)), vcat(upper, reverse(lower)));
           color = (IMPRINT_PALETTE[i], 0.85), strokewidth = 0)
@@ -103,8 +106,8 @@ ylims!(ax, 0, maximum(skipmissing(lower)) * 1.15)
 xlims!(ax, first(x), last(x))
 
 legend_elements = [PolyElement(color = (IMPRINT_PALETTE[i], 0.85)) for i in eachindex(groups)]
-axislegend(ax, legend_elements, groups; position = :lt, labelcolor = INK_SOFT,
-           labelsize = 16, framevisible = false)
+axislegend(ax, legend_elements, groups, CATEGORY; position = :lt, labelcolor = INK_SOFT,
+           labelsize = 16, titlesize = 16, titlecolor = INK, framevisible = false)
 
 # Save
 save("plot-$(THEME).png", fig; px_per_unit = 2)
