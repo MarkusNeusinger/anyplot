@@ -5,6 +5,7 @@
 
 using CairoMakie
 using Colors
+using DataFrames
 
 # --- Theme tokens -------------------------------------------------------------
 const THEME    = get(ENV, "ANYPLOT_THEME", "light")
@@ -12,35 +13,50 @@ const PAGE_BG  = THEME == "light" ? colorant"#FAF8F1" : colorant"#1A1A17"
 const INK      = THEME == "light" ? colorant"#1A1A17" : colorant"#F0EFE8"
 const INK_SOFT = THEME == "light" ? colorant"#4A4A44" : colorant"#B8B7B0"
 
-# Imprint palette — semantic exception applies: retained/churned is a
-# good/bad pair the legend labels explicitly, so green/red replace the
-# ordinal 1st/2nd slots (see default-style-guide.md "Semantic exception").
-const RETAINED_COLOR = colorant"#009E73"  # good outcome — brand green
-const CHURNED_COLOR  = colorant"#AE3030"  # bad outcome — matte red anchor
-const CHURNED_HATCH  = RGB(0.6 * CHURNED_COLOR.r, 0.6 * CHURNED_COLOR.g, 0.6 * CHURNED_COLOR.b)
+# Imprint palette. Retained/churned is a good/bad pair the legend labels
+# explicitly, so the semantic exception applies: the first fill category takes
+# green (position 1) and the second the matte red anchor (position 5).
+const IMPRINT_PALETTE = [
+    colorant"#009E73", colorant"#C475FD", colorant"#4467A3", colorant"#BD8233",
+    colorant"#AE3030", colorant"#2ABCCD", colorant"#954477", colorant"#99B314",
+]
+const FILL_ORDER = [1, 5, 2, 3, 4, 6, 7, 8]
 
-# Churned segments carry a diagonal hatch on top of the red fill — a
-# CairoMakie-native `Pattern` texture, not achievable as a plain `color=`
-# in most static libraries — so the bad-outcome/good-outcome distinction
-# survives red-green color-vision deficiency, not just hue.
-const CHURNED_FILL = Makie.Pattern('/', linecolor = CHURNED_HATCH, background_color = CHURNED_COLOR,
-                                    width = 2, tilesize = (14, 14))
+# Columns: set these to your table's column names
+const TIER   = "Subscription tier"  # role: x_category
+const STATUS = "Customer status"    # role: fill_category
+const COUNT  = "Customers"          # role: count
 
-# --- Data -----------------------------------------------------------------
+# Data: replace this block with your own table, for example df = CSV.read("churn.csv", DataFrame)
 # Customer churn by subscription tier: bar width = tier size (marginal
 # count), segment heights = conditional retained/churned proportions.
-tiers            = ["Basic", "Standard", "Premium", "Enterprise"]
-retained_counts  = [420, 650, 540, 310]
-churned_counts   = [380, 250, 110, 40]
-tier_totals      = retained_counts .+ churned_counts
-retained_frac    = retained_counts ./ tier_totals
+df = DataFrame(
+    TIER   => repeat(["Basic", "Standard", "Premium", "Enterprise"]; outer = 2),
+    STATUS => repeat(["Retained", "Churned"]; inner = 4),
+    COUNT  => [420, 650, 540, 310, 380, 250, 110, 40],
+)
 
+# Plot: reads only df and the constants above
+tiers  = unique(df[!, TIER])
+groups = unique(df[!, STATUS])
+counts = [sum(skipmissing(df[isequal.(df[!, TIER], t) .& isequal.(df[!, STATUS], g), COUNT])) for t in tiers, g in groups]
+tier_totals = vec(sum(counts; dims = 2))
+fracs   = counts ./ tier_totals
 edges   = vcat(0, cumsum(tier_totals))
 lefts   = edges[1:end-1]
 rights  = edges[2:end]
 centers = (lefts .+ rights) ./ 2
+group_colors = IMPRINT_PALETTE[FILL_ORDER[1:length(groups)]]
 
-# --- Plot -------------------------------------------------------------------
+# Every fill category after the first carries a diagonal hatch on top of its
+# fill, so the good/bad distinction survives red-green color-vision deficiency.
+fills = [
+    i == 1 ? group_colors[i] :
+    Makie.Pattern('/'; linecolor = RGB(0.6 * group_colors[i].r, 0.6 * group_colors[i].g, 0.6 * group_colors[i].b),
+                  backgroundcolor = group_colors[i], width = 2, tilesize = (14, 14))
+    for i in eachindex(groups)
+]
+
 fig = Figure(
     size            = (1600, 900),
     fontsize        = 14,
@@ -52,8 +68,8 @@ ax = Axis(
     title              = "SaaS Subscription Churn · bar-spine · julia · makie · anyplot.ai",
     titlesize          = 20,
     titlecolor         = INK,
-    xlabel             = "Subscription Tier  (bar width ∝ customer count)",
-    ylabel             = "Share of Customers",
+    xlabel             = "$TIER  (bar width ∝ $(lowercase(COUNT)))",
+    ylabel             = "Share of $COUNT",
     xlabelsize         = 14,
     ylabelsize         = 14,
     xlabelcolor        = INK,
@@ -71,32 +87,29 @@ ax = Axis(
     bottomspinecolor   = INK_SOFT,
     xgridvisible       = false,
     ygridcolor         = RGBAf(INK.r, INK.g, INK.b, 0.15),
-    xticks             = (centers, tiers),
+    xticks             = (centers, string.(tiers)),
     yticks             = (0:0.25:1, ["0%", "25%", "50%", "75%", "100%"]),
 )
 xlims!(ax, 0, edges[end])
 ylims!(ax, 0, 1)
 
 for i in eachindex(tiers)
-    left, right, split = lefts[i], rights[i], retained_frac[i]
-
-    poly!(ax, Rect2f(left, 0, right - left, split);
-          color = RETAINED_COLOR, strokecolor = PAGE_BG, strokewidth = 3)
-    poly!(ax, Rect2f(left, split, right - left, 1 - split);
-          color = CHURNED_FILL, strokecolor = PAGE_BG, strokewidth = 3)
-
-    text!(ax, (left + right) / 2, split / 2;
-          text = "$(round(Int, split * 100))%", align = (:center, :center),
-          color = :white, fontsize = 15)
-    text!(ax, (left + right) / 2, split + (1 - split) / 2;
-          text = "$(round(Int, (1 - split) * 100))%", align = (:center, :center),
-          color = :white, fontsize = 15)
+    bottom = 0.0
+    for j in eachindex(groups)
+        h = fracs[i, j]
+        poly!(ax, Rect2f(lefts[i], bottom, rights[i] - lefts[i], h);
+              color = fills[j], strokecolor = PAGE_BG, strokewidth = 3)
+        text!(ax, centers[i], bottom + h / 2;
+              text = "$(round(Int, h * 100))%", align = (:center, :center),
+              color = :white, fontsize = 15)
+        bottom += h
+    end
 end
 
 Legend(
     fig[1, 2],
-    [PolyElement(color = RETAINED_COLOR), PolyElement(color = CHURNED_FILL)],
-    ["Retained", "Churned"];
+    [PolyElement(color = fills[j]) for j in eachindex(groups)],
+    string.(groups);
     labelcolor = INK_SOFT,
     framevisible = false,
 )
