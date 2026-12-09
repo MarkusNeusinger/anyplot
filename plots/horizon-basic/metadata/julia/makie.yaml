@@ -2,148 +2,131 @@ library: makie
 language: julia
 specification_id: horizon-basic
 created: '2026-08-20T05:41:56Z'
-updated: '2026-08-20T05:58:10Z'
+updated: '2026-12-09T05:59:45Z'
 generated_by: claude-sonnet
-workflow_run: 32335921361
+workflow_run: 48238831384
 issue: 1877
-language_version: 1.11.9
-library_version: 0.21.9
+language_version: 1.13.4
+library_version: 0.24.16
 preview_url_light: https://storage.googleapis.com/anyplot-images/plots/horizon-basic/julia/makie/plot-light.png
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/horizon-basic/julia/makie/plot-dark.png
 preview_html_light: null
 preview_html_dark: null
-quality_score: 91
+quality_score: 86
 review:
   strengths:
-  - 'Repair fully resolved all three attempt-1 weaknesses: an explicit legend (Above
-    baseline / Below baseline), the band-scale magnitude stated in the subtitle ("folded
-    into 3 bands of ≈4.88pp each"), and an explicit anomaly callout footnote for db-primary'
-  - 'Genuine data storytelling: bold y-axis label plus footnote jointly anchor the
-    chart''s story on db-primary''s peak deviation (14.65pp above baseline at 12.7h)
-    — the viewer has an immediate focal point'
-  - Idiomatic Makie GridLayout small-multiples (fig[row, 1] per server) with band!-based
-    horizon folding and hideydecorations!/hidexdecorations! to keep a single shared
-    x-axis on the bottom row only
-  - band_height is computed once globally across all ten servers (not per-series),
-    so band magnitude is directly comparable server-to-server — the correct way to
-    interpret a horizon chart
-  - 'Correct Imprint semantic-exception palette (brand green #009E73 = above baseline,
-    matte red #AE3030 = below baseline), fully theme-correct chrome in both renders,
-    canvas lands exactly on 3200×1800'
-  - 'Clean, reproducible, KISS code: Random.seed!(42), only used imports, no fake
-    interactivity'
+  - 'Idiomatic Makie GridLayout small multiples: one Axis per server in fig[2+i,1],
+    title and subtitle Labels spanning both columns with tellwidth=false, and a Legend
+    spanning all rows in its own column'
+  - One global band_height and alpha ramp for every row, so a color means the same
+    magnitude and sign across all ten servers
+  - Subtitle states the data-derived band width (≈4.88pp) and the reading rule, keying
+    the intensity steps
+  - Rows fill the full canvas width with a single shared time axis on the bottom row;
+    theme-correct chrome in both renders
+  - 'Adaptable structure: column constants, a DataFrame Data block, limits derived
+    from the data, coalesce for missing values'
   weaknesses:
-  - 'Layout is right-heavy: measured pixel bounding box shows the row content (labels
-    + bands) spans only x=681–2080 of the 3200px canvas width (~65%), leaving ~30-35%
-    of the canvas on the right essentially empty apart from the legend — whitespace
-    is concentrated on one side rather than balanced. Widen the Axis/band columns
-    (e.g. via colsize!) or resize the Figure so the plot fills more of the canvas
-    width.'
-  - Positive/negative deviation is still distinguished by hue alone (green vs red)
-    since both polarities fold onto the same baseline rectangle — a residual CVD risk
-    even with the new legend, since the legend clarifies the global meaning but doesn't
-    help per-pixel disambiguation. A subtle secondary cue (thin edge stroke, or slightly
-    different band texture) would help if another repair round happens.
-  - With 10 stacked rows at style-guide font sizes, row labels will be quite small
-    once the PNG is scaled to ~400px mobile width — an inherent tension for dense
-    horizon charts, acceptable here but worth monitoring.
+  - 'VQ-04 (both): above and below baseline are told apart by green #009E73 vs red
+    #AE3030 hue alone, the red-green pair a deuteranope confuses most in the pale
+    0.35-alpha band → a CVD-safe pair, such as Imprint blue #4467A3 for above baseline
+    against #AE3030 below, as the spec''s Notes suggest. Likely cause: POS_COLOR =
+    IMPRINT_PALETTE[1].'
+  - 'Suggestion: a compact three-step swatch strip beside the legend would key the
+    band intensities directly instead of only in the subtitle.'
   image_description: |-
     Light render (plot-light.png):
-      Background: warm off-white, matches #FAF8F1 exactly as required (not pure white).
-      Chrome: bold dark title "horizon-basic · julia · makie · anyplot.ai" top-left, lighter gray subtitle below it stating the folding technique and per-band magnitude ("CPU load deviation from 24h baseline, folded into 3 bands of ≈4.88pp each per server — darker fill marks larger deviation"). A 2-entry legend ("Above baseline" green swatch, "Below baseline" red swatch) sits top-right. Ten left-aligned server-name row labels (api-gateway ... load-balancer, db-primary in bold as the highlighted anomaly) with a single shared "Time (hours)" x-axis (ticks 0/3/6/.../24) on the bottom row only. A footnote below the chart calls out db-primary's largest deviation. All chrome text is dark ink on the cream background.
-      Data: pale-to-saturated green bands for above-baseline deviation (brightest = #009E73) and pale-to-saturated matte-red bands for below-baseline deviation (brightest = #AE3030), 3 alpha-graduated bands per polarity per row, mirrored around a thin zero baseline.
-      Legibility verdict: PASS — all title/subtitle/labels/ticks/legend/footnote text is clearly readable against the light background; no light-on-light issues.
+      Background: warm off-white #FAF8F1, not pure white.
+      Chrome: bold dark title "horizon-basic · julia · makie · anyplot.ai" top-left, grey subtitle "CPU load deviation from 24h baseline, folded into 3 bands of ≈4.88pp each per server — darker fill marks larger deviation". Ten horizontal server-name row labels (api-gateway … load-balancer) at the left, one shared "Time (hours)" axis with ticks 0–24 every 3 h on the bottom row only. Legend top-right beside the rows: green "Above baseline", red "Below baseline". All text dark ink, clearly readable.
+      Data: ten compact horizon rows spanning the full width; above-baseline deviation in three alpha steps of #009E73, below-baseline in three steps of #AE3030, darker = larger; web-frontend and db-primary reach the darkest green band mid-day, search-index and payments-svc reach the darkest red band. First series color is #009E73.
+      Legibility verdict: PASS
 
     Dark render (plot-dark.png):
-      Background: warm near-black, matches #1A1A17 exactly as required (not pure black).
-      Chrome: identical layout to the light render — title, subtitle, legend, row labels, x-axis, and footnote all present in the same positions, now rendered in light ink (title/labels light off-white, subtitle/ticks/footnote in the lighter secondary gray token). No dark-on-dark failures observed anywhere; every text element is clearly legible against the near-black surface.
-      Data: band colors are confirmed pixel-identical to the light render — the same green/red hues and alpha progression per band; only the background and text tokens flipped, as required.
-      Legibility verdict: PASS — full legibility confirmed in both themes, data colors identical across themes.
+      Background: warm near-black #1A1A17, not pure black.
+      Chrome: same layout; title, row labels and legend text in light ink, subtitle and ticks in light grey; no dark-on-dark text anywhere.
+      Data: identical green/red hues and alpha steps as the light render (the pale steps read as dark green/maroon on the dark page, all three steps distinguishable); only the chrome flipped.
+      Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
-      score: 26
+      score: 29
       max: 30
       items:
       - id: VQ-01
         name: Text Legibility
-        score: 7
+        score: 8
         max: 8
         passed: true
-        comment: 'All font sizes explicitly set (title 22, subtitle/labels 13, xlabel
-          14, xticklabel 12, legend 12); well-proportioned, readable in both themes
-          at full resolution. Minor concern: 10 stacked rows will be quite small when
-          scaled to ~400px mobile width.'
+        comment: All sizes set explicitly (title 22, subtitle/row labels/legend 14,
+          xlabel 15, ticks 13); every text element readable in both themes, title
+          well within the width
       - id: VQ-02
         name: No Overlap
         score: 6
         max: 6
         passed: true
-        comment: No overlapping text or data elements in either render
+        comment: No text collides with text or bands; legend sits in its own column
+          right of the rows
       - id: VQ-03
         name: Element Visibility
         score: 6
         max: 6
         passed: true
-        comment: 3 alpha-graduated bands per polarity are clearly visible and appropriately
-          scaled to the 145-point series density
+        comment: Three alpha steps (0.35/0.675/1.0) per polarity visible and distinct
+          in both themes; legend swatches match the full-intensity fills
       - id: VQ-04
         name: Color Accessibility
         score: 1
         max: 2
         passed: false
-        comment: Above/below baseline is distinguished by hue alone (green vs red)
-          since both polarities fold onto the same baseline rectangle — a residual
-          CVD risk despite the new legend
+        comment: Sign is encoded by green vs red hue alone (defect line)
       - id: VQ-05
         name: Layout & Canvas
-        score: 2
+        score: 4
         max: 4
-        passed: false
-        comment: 'Measured: row content spans only ~65% of canvas width (x=681-2080
-          of 3200px); ~30-35% of the canvas on the right is empty apart from the legend
-          — unbalanced whitespace concentrated on one side'
+        passed: true
+        comment: Rows span the full width from the row labels to the legend column;
+          margins hold title, labels and legend only
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
         max: 2
         passed: true
-        comment: '"Time (hours)" has units; server-name row labels are self-descriptive
-          categorical identifiers'
+        comment: '''Time (hours)'' with unit; deviation unit (pp) stated in the subtitle;
+          row labels are readable server names'
       - id: VQ-07
         name: Palette Compliance
         score: 2
         max: 2
         passed: true
-        comment: Imprint positions 1 (#009E73) and 5 (#AE3030) used correctly as the
-          positive/negative semantic exception; backgrounds and chrome are theme-correct
-          in both renders
+        comment: 'Imprint #009E73 above / #AE3030 below baseline, identical across
+          themes; #FAF8F1 / #1A1A17 backgrounds with theme-correct ink'
     design_excellence:
-      score: 16
+      score: 11
       max: 20
       items:
       - id: DE-01
         name: Aesthetic Sophistication
-        score: 6
+        score: 5
         max: 8
         passed: true
-        comment: Custom compact GridLayout, alpha-graduated fold palette, deliberate
-          typographic hierarchy (title/subtitle/footnote) — clearly above a configured
-          default
+        comment: Bold left-aligned title over a soft subtitle that states the data-derived
+          band width (≈4.88pp) and the reading rule — a typographic hierarchy decided
+          for this chart
       - id: DE-02
         name: Visual Refinement
-        score: 4
+        score: 3
         max: 6
         passed: true
-        comment: Spines/grid removed, generous vertical whitespace, but horizontal
-          margins are unbalanced (see VQ-05)
+        comment: Tight 4px row gaps, horizontal row labels, a single shared time axis
+          on the bottom row only and the legend aligned to the top of the rows
       - id: DE-03
         name: Data Storytelling
-        score: 6
+        score: 3
         max: 6
         passed: true
-        comment: Bold peak-series row label plus explicit footnote ("db-primary shows
-          the largest deviation... 14.65pp above baseline at 12.7h") give the chart
-          a clear, immediate focal point
+        comment: Data chosen so sustained-high rows (web-frontend, db-primary) contrast
+          with a sustained-low row (search-index) and quiet rows, letting the dark
+          bands draw the eye without any added layer
     spec_compliance:
       score: 15
       max: 15
@@ -153,29 +136,30 @@ review:
         score: 5
         max: 5
         passed: true
-        comment: 'Correct horizon chart: folded bands with mirrored positive/negative
-          coloring'
+        comment: Horizon chart with folded bands, no overlay, reference line, highlight
+          or callout
       - id: SC-02
         name: Required Features
         score: 4
         max: 4
         passed: true
-        comment: 3 bands, mirrored pos/neg color, alpha increasing with magnitude,
-          meaningful zero baseline, globally consistent band scale across series
+        comment: C1 one labeled row per series on a shared axis; C2 3 equal bands,
+          darker = larger; C3 negatives folded into the same row in red; C4 one global
+          band_height and alpha ramp for all rows
       - id: SC-03
         name: Data Mapping
         score: 3
         max: 3
         passed: true
-        comment: x=time (hours), y=folded deviation magnitude via color; all 10 series
-          and 145 points visible
+        comment: Time limits from the data (0-24 h), y fitted to one band height;
+          ticks every 3 h
       - id: SC-04
         name: Title & Legend
         score: 3
         max: 3
         passed: true
-        comment: Title exactly matches the mandated format; legend labels ("Above
-          baseline"/"Below baseline") match the data semantics
+        comment: Mandated title exact; legend keys both hues, the subtitle keys the
+          intensity steps
     data_quality:
       score: 15
       max: 15
@@ -185,23 +169,23 @@ review:
         score: 6
         max: 6
         passed: true
-        comment: 'Wide variety across servers: sustained above-baseline (web-frontend,
-          db-primary), sustained below (search-index), mixed/alternating (api-gateway,
-          cache-redis)'
+        comment: Positive and negative deviations, all three bands reached in both
+          polarities, quiet and busy rows
       - id: DQ-02
         name: Realistic Context
         score: 5
         max: 5
         passed: true
-        comment: Server CPU-load-deviation dashboard scenario — realistic, neutral,
-          technology domain
+        comment: Ten named servers' CPU-load deviation over 24 h — a real monitoring
+          dashboard use
       - id: DQ-03
         name: Appropriate Scale
         score: 4
         max: 4
         passed: true
-        comment: Deviations up to ~14.65pp from baseline are plausible for CPU load
-          percentage points
+        comment: 'Checked: deviations up to ~14.6 pp (3 × 4.88) are plausible CPU-load
+          swings; band width in the subtitle is computed from the data (line 59),
+          145 points = 10-min sampling over 24 h'
     code_quality:
       score: 10
       max: 10
@@ -211,7 +195,8 @@ review:
         score: 3
         max: 3
         passed: true
-        comment: Imports → data → plot → save, no functions/classes
+        comment: Imports → tokens → columns → Data → Plot → Save at top level, no
+          functions
       - id: CQ-02
         name: Reproducibility
         score: 2
@@ -223,50 +208,53 @@ review:
         score: 2
         max: 2
         passed: true
-        comment: CairoMakie, Colors, Random — all used
+        comment: CairoMakie, Colors, DataFrames, Random all used
       - id: CQ-04
         name: Code Elegance
         score: 2
         max: 2
         passed: true
-        comment: Appropriate complexity for a 10-series horizon chart, no fake functionality
+        comment: Compact clamp-based folding loop, no fake UI
       - id: CQ-05
         name: Output & API
         score: 1
         max: 1
         passed: true
-        comment: save("plot-$(THEME).png", fig; px_per_unit=2), current API
+        comment: Figure(size=...), save("plot-$(THEME).png"; px_per_unit=2)
     library_mastery:
-      score: 9
+      score: 6
       max: 10
       items:
       - id: LM-01
         name: Idiomatic Usage
-        score: 5
-        max: 5
-        passed: true
-        comment: Idiomatic GridLayout small-multiples (fig[row, 1]), hideydecorations!/hidexdecorations!
-          for shared axis
-      - id: LM-02
-        name: Distinctive Features
         score: 4
         max: 5
         passed: true
-        comment: band! folding combined with Makie's grid-layout figure composition
-          to build the horizon-chart technique — distinctive to Makie's layout grammar
+        comment: GridLayout small multiples (fig[2+i,1]) with Label and Legend spanning
+          cells (fig[1,1:2], fig[3:12,2]), tellwidth/tellheight control, hideydecorations!(label=false)/hidexdecorations!
+      - id: LM-02
+        name: Distinctive Features
+        score: 2
+        max: 5
+        passed: true
+        comment: Makie's layout grammar (cell spans, tellwidth=false header, rowgap!/colgap!)
+          composes the panel; band! itself is generic
   verdict: APPROVED
+  model: claude-opus-5-5
+  criteria_version: qc-933b623afc.aqr-60cf7fd770.sg-461c4c05fa.lib-f40e3d5f80
+  rendered_at: '2026-12-09T05:56:03Z'
 impl_tags:
   dependencies: []
   techniques:
   - subplots
   - custom-legend
-  - annotations
   - layer-composition
   patterns:
   - data-generation
   - iteration-over-groups
   dataprep:
   - cumulative-sum
+  - normalization
   styling:
   - alpha-blending
   - minimal-chrome
