@@ -139,12 +139,17 @@ for i in label_idx
     gx, gy       = gamma_re[i], gamma_im[i]
     r_i          = hypot(gx, gy)
     dir_x, dir_y = r_i > 1.0e-6 ? (gx / r_i, gy / r_i) : (1.0, 0.0)
-    lx, ly       = gx + 0.10 * dir_x, gy + 0.10 * dir_y
+    # Near the |Γ| = 1 boundary the label sits just outside the circle, anchored
+    # on its inner corner so the boundary line never runs through the text
+    near_edge    = r_i + 0.10 > 0.85
+    lx, ly       = near_edge ? (1.04 * dir_x, 1.04 * dir_y) : (gx + 0.10 * dir_x, gy + 0.10 * dir_y)
+    label_align  = near_edge ?
+        (dir_x < 0 ? :right : :left, dir_y < 0 ? :top : :bottom) : (:center, :center)
 
     scatter!(ax, [gx], [gy];
         color = BRAND, markersize = 16, strokewidth = 1.5, strokecolor = PAGE_BG)
     text!(ax, lx, ly; text = "$(round(frequency_ghz[i], digits = 1)) GHz",
-        color = INK, fontsize = 15, align = (:center, :center))
+        color = INK, fontsize = 15, align = label_align)
 end
 
 # Save
