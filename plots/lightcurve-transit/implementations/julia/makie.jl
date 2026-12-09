@@ -5,9 +5,8 @@
 
 using CairoMakie
 using Colors
+using DataFrames
 using Random
-
-Random.seed!(42)
 
 # Theme tokens — Imprint palette (see prompts/default-style-guide.md)
 const THEME       = get(ENV, "ANYPLOT_THEME", "light")
@@ -27,8 +26,18 @@ const IMPRINT_PALETTE = [
     colorant"#99B314",  # 8 — lime
 ]
 
+# Columns: set these to your table's column names
+const TIME = "Time (days)"           # role: time
+const PERIOD = "Orbital period (days)"  # role: period
+const FLUX = "Relative Flux"         # role: flux
+const FLUX_ERR = "Flux uncertainty"  # role: flux_err
+const MODEL = "Transit model flux"   # role: model_flux
+const PHASE_LABEL = "Orbital Phase"  # axis title of the folded time
+
+# Data: replace this block with your own table, for example df = CSV.read("lightcurve.csv", DataFrame)
+Random.seed!(42)
 # Transit model: smooth trapezoid with quadratic ingress/egress ramps
-# Parameters: center=0.0, depth=1.2%, t14=0.072 (total), t23=0.044 (flat bottom)
+# (center 0.0, depth 1.2 %, total duration 0.072, flat bottom 0.044)
 function transit_model(phase)
     r = abs(phase)
     r >= 0.036 && return 1.0
@@ -36,22 +45,43 @@ function transit_model(phase)
     frac = (r - 0.022) / 0.014   # 0 at 2nd contact, 1 at 1st contact
     return 1.0 - 0.012 * (1.0 - frac)^2
 end
+n_obs = 400
+period = 3.5
+noise_sigma = 0.0018
+phase_raw = (rand(n_obs) .- 0.5) .* 0.5
+model_raw = transit_model.(phase_raw)
+flux_raw = model_raw .+ randn(n_obs) .* noise_sigma
+err_raw = fill(noise_sigma, n_obs) .* (0.75 .+ 0.5 .* rand(n_obs))
+cycle = rand(0:9, n_obs)   # which transit event each measurement belongs to
+# Dense model grid: rows without a measurement, so the model curve stays smooth
+grid = collect(range(-0.25, 0.25, length = 500))
+df = DataFrame(
+    TIME => vcat((cycle .+ phase_raw) .* period, grid .* period),
+    PERIOD => fill(period, n_obs + length(grid)),
+    FLUX => vcat(flux_raw, fill(missing, length(grid))),
+    FLUX_ERR => vcat(err_raw, fill(missing, length(grid))),
+    MODEL => vcat(model_raw, transit_model.(grid)),
+)
 
-# Simulated phase-folded exoplanet photometry — 400 observations over phase -0.25 to 0.25
-n_obs        = 400
-phases_raw   = (rand(n_obs) .- 0.5) .* 0.5
-noise_sigma  = 0.0018
-flux_raw     = transit_model.(phases_raw) .+ randn(n_obs) .* noise_sigma
-flux_err_raw = fill(noise_sigma, n_obs) .* (0.75 .+ 0.5 .* rand(n_obs))
+# Plot: reads only df and the constants above
+# Phase folding: time modulo period, centered on the transit at phase 0
+phase_all = coalesce.(mod.(df[!, TIME] ./ df[!, PERIOD] .+ 0.5, 1.0) .- 0.5, NaN)
+order = sortperm(phase_all)
+phases = phase_all[order]
+flux = coalesce.(df[!, FLUX], NaN)[order]
+flux_err = coalesce.(df[!, FLUX_ERR], NaN)[order]
+model_flux = coalesce.(df[!, MODEL], NaN)[order]
+measured = isfinite.(flux)   # rows with a measurement; the others only carry the model
 
-sort_idx   = sortperm(phases_raw)
-phases_obs = phases_raw[sort_idx]
-flux_obs   = flux_raw[sort_idx]
-flux_err   = flux_err_raw[sort_idx]
-
-# Dense model curve for smooth overlay
-phases_curve = collect(range(-0.25, 0.25, length=500))
-model_curve  = transit_model.(phases_curve)
+# Reference levels derived from the model column: baseline, and the contact points
+# (first/last phase below the baseline = 1st/4th contact; first/last phase at the
+# minimum = 2nd/3rd contact)
+baseline = maximum(filter(isfinite, model_flux))
+floor_flux = minimum(filter(isfinite, model_flux))
+in_transit = phases[model_flux .< baseline]
+in_bottom = phases[model_flux .<= floor_flux]
+contact_outer = isempty(in_transit) ? Float64[] : collect(extrema(in_transit))
+contact_inner = isempty(in_bottom) ? Float64[] : collect(extrema(in_bottom))
 
 # Semi-transparent colors for observations
 c1 = IMPRINT_PALETTE[1]
@@ -70,8 +100,8 @@ ax = Axis(
     title              = "Exoplanet Transit · lightcurve-transit · julia · makie · anyplot.ai",
     titlesize          = 20,
     titlecolor         = INK,
-    xlabel             = "Orbital Phase",
-    ylabel             = "Relative Flux",
+    xlabel             = PHASE_LABEL,
+    ylabel             = FLUX,
     xlabelsize         = 14,
     ylabelsize         = 14,
     xlabelcolor        = INK,
@@ -94,7 +124,7 @@ ax = Axis(
 )
 
 # Baseline flux=1.0 reference — marks the out-of-transit level
-hlines!(ax, [1.0];
+hlines!(ax, [baseline];
     color     = RGBAf(INK.r, INK.g, INK.b, 0.35),
     linewidth = 1.0,
     linestyle = :dash,
@@ -102,25 +132,25 @@ hlines!(ax, [1.0];
 
 # Transit contact-point markers: 1st/4th contact (ingress/egress boundaries)
 # and 2nd/3rd contact (flat-bottom edges)
-vlines!(ax, [-0.036, 0.036];
+vlines!(ax, contact_outer;
     color     = RGBAf(INK.r, INK.g, INK.b, 0.25),
     linewidth = 1.0,
     linestyle = :dash,
 )
-vlines!(ax, [-0.022, 0.022];
+vlines!(ax, contact_inner;
     color     = RGBAf(INK.r, INK.g, INK.b, 0.18),
     linewidth = 1.0,
     linestyle = :dot,
 )
 
 # Error bars rendered first so scatter points sit on top
-errorbars!(ax, phases_obs, flux_obs, flux_err;
+errorbars!(ax, phases[measured], flux[measured], flux_err[measured];
     color        = obs_err_color,
     whiskerwidth = 5,
 )
 
 # Scattered photometric measurements — Imprint position 1 (brand green)
-scatter!(ax, phases_obs, flux_obs;
+scatter!(ax, phases[measured], flux[measured];
     color       = obs_color,
     markersize  = 9,
     strokewidth = 0,
@@ -128,7 +158,7 @@ scatter!(ax, phases_obs, flux_obs;
 )
 
 # Best-fit transit model overlay — Imprint position 2 (lavender)
-lines!(ax, phases_curve, model_curve;
+lines!(ax, phases, model_flux;
     color     = IMPRINT_PALETTE[2],
     linewidth = 4.0,
     label     = "Transit Model",
