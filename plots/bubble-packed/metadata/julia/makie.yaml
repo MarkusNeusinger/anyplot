@@ -2,9 +2,9 @@ library: makie
 language: julia
 specification_id: bubble-packed
 created: '2026-05-29T23:13:38Z'
-updated: '2026-11-27T22:49:35Z'
+updated: '2026-12-09T00:11:38Z'
 generated_by: claude-sonnet
-workflow_run: 46077695497
+workflow_run: 48190868498
 issue: 992
 language_version: 1.13.4
 library_version: 0.24.16
@@ -12,60 +12,46 @@ preview_url_light: https://storage.googleapis.com/anyplot-images/plots/bubble-pa
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/bubble-packed/julia/makie/plot-dark.png
 preview_html_light: null
 preview_html_dark: null
-quality_score: 83
+quality_score: 86
 review:
   strengths:
   - Circle area proportional to population via sqrt radius scaling, with real 2023
     figures spanning 46M to 1.43B
-  - 'Label ink matched to the fill: dark text on lavender and ochre, white on green
-    and blue, readable in both themes'
+  - 'Label ink chosen from the fill''s luminance: dark text on lavender and ochre,
+    white on green and blue, readable in both themes'
   - Name size follows the circle radius with a fit-to-width cap, so every name fits
-    its circle
+    its circle and small circles stay unlabelled
   - Name-over-value annotation on India, China and USA gives an immediate focal point
-  - DataAspect() keeps circles round; frameless PolyElement legend below the cluster;
-    theme tokens thread through title, outlines and legend
+  - 'Idiomatic Makie: poly! with Circle geometry, DataAspect() keeps circles round,
+    frameless PolyElement legend whose swatches carry the circles'' alpha'
   weaknesses:
-  - 'VQ-01 (both): the USA population value "339M" is drawn at 11 pt, below the 12
-    pt tick-label reference, and reads small inside the second-largest labelled circle
-    → 12 pt minimum (+1 pt). Likely cause: clamp(round(Int, fs * 0.8), 11, 22) on
-    the value text.'
-  - 'VQ-03 (both): most visible in the dark render, the legend swatches are opaque
-    while the circles are filled at alpha 0.88, so the marks blend toward the page
-    and no longer match their keys (dark render: lavender circles read near #AE6EE3
-    against the #C475FD swatch, ochre circles darker than the ochre swatch) → draw
-    the swatches with the same (color, 0.88) fill or fill the circles opaque. Likely
-    cause: poly! color = (circle_colors[i], 0.88) against PolyElement(color = c).'
-  - 'CQ-04 (code): each bubble is built as a hand-written 60-point polygon (lines
-    145-151, θ_pts and the Point2f comprehension) where Makie''s geometry primitive
-    draws the same circle → poly!(ax, Circle(Point2f(positions_x[i], positions_y[i]),
-    r); ...). Likely cause: the manual θ_pts sampling.'
   - 'Suggestion: a stronger center attraction in the packing loop would pull China
-    closer into the cluster and close the gaps left of Indonesia.'
+    closer into the cluster and shrink the empty lower-right area.'
   image_description: |-
     Light render (plot-light.png):
       Background: warm off-white #FAF8F1, correct.
-      Chrome: bold title 'World Population 2023 · bubble-packed · julia · makie · anyplot.ai' in dark ink, about 56% of width; no axes, ticks or grid; frameless horizontal legend (Africa, Americas, Asia, Europe) under the cluster in dark ink. All readable.
-      Data: 30 circles in one cluster; India and China (blue, Asia) are the giants with names at about 30 pt and 1.43B / 1.41B below; USA (lavender) with 339M at 11 pt; 21 circles labelled, 9 small ones unlabelled. Africa #009E73, Americas #C475FD, Asia #4467A3, Europe #BD8233 at alpha 0.88 with dark-grey outlines. Dark ink on lavender/ochre (USA, Brazil, Mexico, Russia, Germany), white on blue/green.
+      Chrome: bold title 'World Population 2023 · bubble-packed · julia · makie · anyplot.ai' in dark ink, about 56% of the width; no axes, ticks or grid; frameless horizontal legend (Africa, Americas, Asia, Europe) under the cluster in dark ink. All readable.
+      Data: 30 circles in one cluster; India and China (blue, Asia) are the giants with names at about 30 px and 1.43B / 1.41B below; USA (lavender) with 339M at 12 px; 21 circles labelled, 9 small ones unlabelled. Africa #009E73, Americas #C475FD, Asia #4467A3, Europe #BD8233 at alpha 0.88 with dark-grey outlines; legend swatches carry the same alpha and match the circles. Dark ink on lavender/ochre, white on blue/green.
       Legibility verdict: PASS
 
     Dark render (plot-dark.png):
       Background: warm near-black #1A1A17, correct.
       Chrome: title and legend labels in light ink, clearly readable; no dark-on-dark text.
-      Data: identical layout and hues; outlines flip to light grey; the alpha-0.88 fills blend toward the dark page and read darker than the opaque legend swatches. Dark labels on lavender/ochre and white on blue/green stay readable.
+      Data: identical layout and hues; outlines flip to light grey; the alpha-0.88 fills read slightly darker on the dark page and the legend swatches now darken identically. Dark labels on lavender/ochre and white on blue/green stay readable.
       Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
-      score: 28
+      score: 30
       max: 30
       items:
       - id: VQ-01
         name: Text Legibility
-        score: 7
+        score: 8
         max: 8
-        passed: false
-        comment: Font sizes set; dark ink on lavender/ochre and white on blue/green
-          read clearly in both themes; names floored at 12 pt; only the USA value
-          '339M' at 11 pt sits below the reference (defect line)
+        passed: true
+        comment: Font sizes set; names floored at 12 px, the USA value '339M' now
+          at 12 px; dark ink on lavender/ochre and white on blue/green read clearly
+          in both themes
       - id: VQ-02
         name: No Overlap
         score: 6
@@ -75,31 +61,32 @@ review:
           every label sits inside its own circle
       - id: VQ-03
         name: Element Visibility
-        score: 5
+        score: 6
         max: 6
-        passed: false
-        comment: All 30 circles visible with outlines in both themes, but the opaque
-          legend swatches do not match the alpha-0.88 circle fills (defect line)
+        passed: true
+        comment: All 30 circles visible with outlines in both themes; legend swatches
+          use the same alpha-0.88 fill as the circles and match them
       - id: VQ-04
         name: Color Accessibility
         score: 2
         max: 2
         passed: true
-        comment: Four Imprint hues, distinct in lightness and hue; labels also identify
-          the largest circles
+        comment: Four Imprint hues distinct in lightness and hue; the largest circles
+          are also named
       - id: VQ-05
         name: Layout & Canvas
         score: 4
         max: 4
         passed: true
-        comment: Square 2400x2400 canvas, cluster fills the area; empty lower-right
-          corner is permitted by the spec
+        comment: Square 2400x2400 canvas; the cluster fills it; the empty lower-right
+          corner is permitted by the spec (C6)
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
         max: 2
         passed: true
-        comment: N/A for axes (packed layout, no axes); descriptive title prefix
+        comment: N/A for axes (packed layout, no axes by spec); descriptive title
+          prefix
       - id: VQ-07
         name: Palette Compliance
         score: 2
@@ -124,14 +111,14 @@ review:
         max: 6
         passed: true
         comment: 'Raised by one: frameless horizontal legend tucked under the cluster
-          with a tuned rowgap, consistent theme-token outlines'
+          with a tuned rowgap, theme-token outlines on every circle'
       - id: DE-03
         name: Data Storytelling
         score: 3
         max: 6
         passed: true
         comment: 'Raised by one: name-over-value annotation only on the three giants
-          (India, China, USA) gives a focal point and scale anchor'
+          (India, China, USA) gives a focal point and a scale anchor'
     spec_compliance:
       score: 15
       max: 15
@@ -148,15 +135,15 @@ review:
         max: 4
         passed: true
         comment: Area scaling (C1), compact non-crossing packing (C2), color by continent
-          with legend (C3), labels only in circles large enough (C5); grouping (C4)
-          not used, optional
+          with legend (C3), labels only in circles large enough (C5); grouping clusters
+          (C4) optional and not used
       - id: SC-03
         name: Data Mapping
         score: 3
         max: 3
         passed: true
-        comment: Radius = sqrt(value) so area is proportional; positions from packing
-          (layout-positioned type, exempt)
+        comment: Radius = sqrt(value) so area is proportional; positions come from
+          the packing (layout-positioned type)
       - id: SC-04
         name: Title & Legend
         score: 3
@@ -180,7 +167,7 @@ review:
         score: 5
         max: 5
         passed: true
-        comment: 'Top-30 countries by 2023 population: real, neutral'
+        comment: 'Top-30 countries by 2023 population: real and neutral'
       - id: DQ-03
         name: Appropriate Scale
         score: 4
@@ -189,7 +176,7 @@ review:
         comment: 'Checked India 1429M, China 1412M, USA 339M, Nigeria 224M against
           2023 UN estimates: plausible. No Check values in the spec'
     code_quality:
-      score: 9
+      score: 10
       max: 10
       items:
       - id: CQ-01
@@ -209,14 +196,15 @@ review:
         score: 2
         max: 2
         passed: true
-        comment: CairoMakie, Colors, Random all used
+        comment: CairoMakie, Colors (colorant, red/green/blue), DataFrames, Random
+          all used
       - id: CQ-04
         name: Code Elegance
-        score: 1
+        score: 2
         max: 2
-        passed: false
-        comment: Hand-built 60-point polygon where Circle(Point2f, r) draws the circle
-          (defect line); the packing loop itself is needed
+        passed: true
+        comment: Circles drawn with the Circle primitive; the packing loop is needed
+          (no packing call available in the installed Makie stack)
       - id: CQ-05
         name: Output & API
         score: 1
@@ -232,18 +220,18 @@ review:
         score: 4
         max: 5
         passed: true
-        comment: 'Raised by one: DataAspect() keeps circles round in data space, PolyElement
-          legend entries, rowgap! layout tuning'
+        comment: 'Raised by one: DataAspect() keeps circles round, poly! with Circle
+          geometry, PolyElement legend entries, rowgap! layout tuning'
       - id: LM-02
         name: Distinctive Features
         score: 1
         max: 5
-        passed: true
+        passed: false
         comment: 'Default: nothing beyond the mandated Makie API'
   verdict: APPROVED
   model: claude-opus-5-5
-  criteria_version: qc-afd6306355.aqr-24218df306.sg-461c4c05fa.lib-d8fa00e2b0
-  rendered_at: '2026-11-27T22:46:31Z'
+  criteria_version: qc-933b623afc.aqr-60cf7fd770.sg-461c4c05fa.lib-f40e3d5f80
+  rendered_at: '2026-12-09T00:08:24Z'
 impl_tags:
   dependencies: []
   techniques:

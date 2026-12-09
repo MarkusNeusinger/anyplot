@@ -2,9 +2,9 @@ library: makie
 language: julia
 specification_id: network-bipartite
 created: '2026-09-05T09:57:44Z'
-updated: '2026-12-08T23:55:23Z'
+updated: '2026-12-09T00:09:31Z'
 generated_by: claude-sonnet
-workflow_run: 48189828869
+workflow_run: 48191412890
 issue: 5247
 language_version: 1.13.4
 library_version: 0.24.16
@@ -12,45 +12,43 @@ preview_url_light: https://storage.googleapis.com/anyplot-images/plots/network-b
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/network-bipartite/julia/makie/plot-dark.png
 preview_html_light: null
 preview_html_dark: null
-quality_score: 81
+quality_score: 85
 review:
   strengths:
-  - 'Clean bipartite layout: genes and diseases in two parallel columns spread across
-    the landscape canvas, labels on the outer side of each column clear of the edges'
+  - 'Clean bipartite layout: 14 genes and 10 diseases in two parallel columns spread
+    across the landscape canvas, labels on the outer side of each column clear of
+    the edges'
+  - The data now carries the documented gene-disease pairs (APOE, PSEN1, MTHFR ->
+    Alzheimer's; BRCA1/2, TP53 -> Breast Cancer; CFTR -> Cystic Fibrosis; HBB -> Sickle
+    Cell Anemia ...) as the strong edges, so the heavy dark lines read first and match
+    known biology
   - One vectorized linesegments! call with per-segment color and linewidth vectors
-    encodes association strength by both width and opacity
-  - Node size grows with degree and every node carries a page-colored halo that separates
-    it from the edges converging on it
-  - 'Theme handling is correct: Imprint set colors identical in both renders, chrome
-    and edge ink flip with the theme'
+    encodes association strength by both width and opacity, and the legend keys it
+    with two LineElement samples (Weak / Strong association)
+  - Node size grows with degree and every node carries a page-colored stroke halo
+    that separates it from the edges converging on it
+  - 'Theme handling is correct: Imprint set colors #009E73 / #4467A3 identical in
+    both renders; title, labels, legend and edge ink flip with the theme'
   weaknesses:
-  - 'SC-04 (both): edge width (0.8-3.4 px) and opacity (0.12-0.67) encode association
-    strength, but the legend names only Genes and Diseases, so nothing tells the reader
-    what a thick dark edge means → a key for the weight encoding (e.g. two or three
-    line samples labelled with low/high association strength in the legend). Likely
-    cause: axislegend built only from the two scatter! labels.'
-  - 'DQ-02 (both): real gene symbols are linked to diseases at random, so the plot
-    contradicts well-known associations: CFTR has no edge to Cystic Fibrosis, HBB
-    none to Sickle Cell Anemia, APOE none to Alzheimer''s Disease, HTT barely any
-    to Huntington''s Disease → include the known gene-disease pairs as edges (or switch
-    to fictional gene identifiers). Likely cause: randperm over the disease list for
-    each gene in the Data block.'
-  - 'CQ-04 (code): lines 126-133 call text! once per node inside two for loops → one
-    vectorized call per set, text!(ax, x_a .- 0.05, y_a; text = set_a, align = (:right,
-    :center), ...). Likely cause: per-label loop.'
-  - 'Suggestion: the legend dots are much smaller than the nodes; a larger legend
-    markersize would tie them more visibly to the columns.'
+  - 'DQ-02 (both): the secondary links are drawn at random, so several weak edges
+    pair real genes with unrelated diseases (e.g. CFTR -> Huntington''s Disease, the
+    horizontal faint line across the middle; HBB -> Type 1 Diabetes) → draw secondary
+    links only among plausible related conditions, or from a curated list. Likely
+    cause: randperm over `others` in the Data block (lines 51-59).'
+  - 'Suggestion: the ''Weak association'' legend sample uses alpha 0.25 while the
+    faintest edge is drawn at alpha 0.12; matching the sample to the faintest edge
+    would make the key exact.'
   image_description: |-
     Light render (plot-light.png):
       Background: warm off-white #FAF8F1, not pure white.
-      Chrome: bold title "network-bipartite · julia · makie · anyplot.ai" centered at top in dark ink, frameless horizontal legend (Genes green dot, Diseases blue dot) below it; no axes, ticks or grid. 14 gene labels right-aligned left of the left column, 10 disease labels right of the right column, all dark and readable.
-      Data: gene nodes #009E73 in a left column spanning nearly the full height, disease nodes #4467A3 in a right column centred vertically; nodes sized by degree (HTT, SOD1, DMD, Cystic Fibrosis, Fragile X larger); ~40 straight dark-ink edges with width and opacity by association strength, faintest still visible.
+      Chrome: bold title "network-bipartite · julia · makie · anyplot.ai" centered at top in dark ink; below it a frameless horizontal legend: Genes (green dot), Diseases (blue dot), Weak association (thin faint line), Strong association (thick dark line). No axes, ticks or grid. 14 gene labels right-aligned left of the left column, 10 disease labels left-aligned right of the right column, all dark and readable.
+      Data: gene nodes #009E73 in a left column spanning nearly the full height, disease nodes #4467A3 in a right column centred vertically; node size by degree (Breast Cancer, Sickle Cell Anemia, Type 1 Diabetes, TP53, MTHFR, FMR1 larger). ~38 straight dark-ink edges; the documented pairs (APOE/MTHFR/PSEN1 -> Alzheimer's, BRCA1/BRCA2/TP53 -> Breast Cancer, CFTR -> Cystic Fibrosis, HTT -> Huntington's, HBB -> Sickle Cell Anemia, INS -> Type 1 Diabetes ...) are thick and dark, random secondary links thin and faint but visible.
       Legibility verdict: PASS
 
     Dark render (plot-dark.png):
       Background: warm near-black #1A1A17, not pure black.
-      Chrome: title, legend and all 24 node labels in light ink, fully readable; no dark-on-dark text.
-      Data: node colors identical to the light render (green genes, blue diseases); edges flip to light ink with the same width/opacity encoding, faintest edges still visible.
+      Chrome: title, legend labels and all 24 node labels in light ink, fully readable; no dark-on-dark text.
+      Data: node colors identical to the light render (green genes, blue diseases); edges flip to light ink with the same width/opacity encoding; the faintest edges remain visible as thin grey lines.
       Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
@@ -62,22 +60,22 @@ review:
         score: 8
         max: 8
         passed: true
-        comment: Title 20, node labels explicitly sized, legend labels explicit; all
-          text readable in both themes
+        comment: Title 20, node labels 20, legend labels 18, explicitly set; all text
+          readable in both themes
       - id: VQ-02
         name: No Overlap
         score: 6
         max: 6
         passed: true
-        comment: No text collides with text or nodes; labels sit on the outer side
-          of each column, clear of the edges
+        comment: No text collides with text, nodes or edges; labels sit on the outer
+          side of each column
       - id: VQ-03
         name: Element Visibility
         score: 6
         max: 6
         passed: true
-        comment: Nodes 26-34 px with page-colored halo; faintest edges (alpha 0.12)
-          still visible in both themes
+        comment: Nodes 22-38 px with page-colored halo; faintest edges (alpha 0.12)
+          visible in both themes; legend glyphs visible and matching
       - id: VQ-04
         name: Color Accessibility
         score: 2
@@ -90,48 +88,47 @@ review:
         score: 4
         max: 4
         passed: true
-        comment: Columns spread across the width with labels near the edges, title
-          and legend at the top; balanced margins
+        comment: Columns spread across the width, title and legend at top, balanced
+          margins
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
         max: 2
         passed: true
-        comment: N/A for axes (network layout, no axes per spec); title correct
+        comment: N/A for axes (network layout without axes per spec); title correct
       - id: VQ-07
         name: Palette Compliance
         score: 2
         max: 2
         passed: true
-        comment: 'Set A #009E73, set B #4467A3 (Imprint order positions 1 and 3 kept
-          identical in both themes); backgrounds #FAF8F1 / #1A1A17; chrome flips correctly'
+        comment: 'Set A #009E73, set B #4467A3, identical in both themes; backgrounds
+          #FAF8F1 / #1A1A17'
     design_excellence:
-      score: 9
+      score: 10
       max: 20
       items:
       - id: DE-01
         name: Aesthetic Sophistication
         score: 4
         max: 8
-        passed: true
-        comment: 'Style-guide baseline: clean typography, nothing beyond it'
+        passed: false
+        comment: Style-guide baseline typography, nothing beyond it
       - id: DE-02
         name: Visual Refinement
         score: 3
         max: 6
-        passed: true
+        passed: false
         comment: 'Beyond baseline: page-colored stroke halo on every node separates
-          nodes from the edges converging on them; frameless horizontal legend tucked
-          under the title'
+          nodes from converging edges; frameless one-row legend tucked under the title'
       - id: DE-03
         name: Data Storytelling
-        score: 2
+        score: 3
         max: 6
         passed: false
-        comment: Data displayed with the encodings the Notes ask for; no hierarchy
-          chosen beyond them
+        comment: Two-tier weights put the documented gene-disease pairs on thick dark
+          edges, so they read first above the faint secondary links
     spec_compliance:
-      score: 14
+      score: 15
       max: 15
       items:
       - id: SC-01
@@ -145,9 +142,8 @@ review:
         score: 4
         max: 4
         passed: true
-        comment: Columns separated, color by set, size by degree, edge width+opacity
-          by weight, labels on outer sides, straight edges - all Notes and good-version
-          bullets met
+        comment: 'Columns separated, color by set, size by degree, edge width+opacity
+          by weight, labels on outer sides, straight edges: all Notes and C1-C5 met'
       - id: SC-03
         name: Data Mapping
         score: 3
@@ -157,13 +153,13 @@ review:
           type
       - id: SC-04
         name: Title & Legend
-        score: 2
+        score: 3
         max: 3
         passed: true
-        comment: Title correct; legend names the two sets but the edge width/opacity
-          weight encoding has no key (defect line)
+        comment: Title correct; legend names both sets and keys the weight encoding
+          with weak/strong line samples
     data_quality:
-      score: 13
+      score: 14
       max: 15
       items:
       - id: DQ-01
@@ -171,24 +167,23 @@ review:
         score: 6
         max: 6
         passed: true
-        comment: Shows hubs, single-link-heavy nodes, weight variation, crossings
+        comment: Hubs, single-link-heavy nodes, weight variation, crossings all shown
       - id: DQ-02
         name: Realistic Context
-        score: 3
+        score: 4
         max: 5
-        passed: true
-        comment: Real gene symbols linked at random contradict known biology (CFTR
-          not linked to Cystic Fibrosis, HBB not to Sickle Cell Anemia, APOE not to
-          Alzheimer's) (defect line)
+        passed: false
+        comment: Documented pairs present, but random secondary links pair genes with
+          unrelated diseases (defect line)
       - id: DQ-03
         name: Appropriate Scale
         score: 4
         max: 4
         passed: true
-        comment: '14 genes / 10 diseases, ~40 edges, weights 0.3-1.0: inside the spec''s
-          ranges; no Check values in the Notes'
+        comment: 14 genes / 10 diseases, ~38 edges, weights 0.3-1.0, inside the spec
+          ranges; no Check values in the Notes
     code_quality:
-      score: 9
+      score: 10
       max: 10
       items:
       - id: CQ-01
@@ -211,17 +206,17 @@ review:
         comment: All imports used
       - id: CQ-04
         name: Code Elegance
-        score: 1
+        score: 2
         max: 2
         passed: true
-        comment: Per-label text! loops where one vectorized text! call per set does
-          the same (defect line); lines 126-133
+        comment: Vectorized text! per set and one linesegments! call
       - id: CQ-05
         name: Output & API
         score: 1
         max: 1
         passed: true
-        comment: Figure(size=...), save plot-$(THEME).png, current API
+        comment: Figure(size=(1600,900)), save plot-$(THEME).png at px_per_unit=2,
+          current API
     library_mastery:
       score: 6
       max: 10
@@ -230,29 +225,34 @@ review:
         name: Idiomatic Usage
         score: 4
         max: 5
-        passed: true
+        passed: false
         comment: 'Beyond defaults: one vectorized linesegments! with per-segment color
-          and linewidth vectors, axislegend from scatter labels, text! align tuples'
+          and linewidth vectors, vectorized text! with align tuples'
       - id: LM-02
         name: Distinctive Features
         score: 2
         max: 5
         passed: false
-        comment: Per-segment linewidth/color vectors on a single linesegments! plot
-          object is a Makie-specific idiom
+        comment: Per-segment attribute vectors on a single plot object and a custom
+          legend from MarkerElement/LineElement are Makie-specific idioms
   verdict: APPROVED
   model: claude-opus-5-5
   criteria_version: qc-933b623afc.aqr-60cf7fd770.sg-461c4c05fa.lib-f40e3d5f80
-  rendered_at: '2026-12-08T23:51:53Z'
+  rendered_at: '2026-12-09T00:06:12Z'
 impl_tags:
-  dependencies: []
+  dependencies:
+  - dataframes
   techniques:
-  - annotations
-  - layer-composition
+  - custom-legend
+  - network-layout
+  - manual-layout
   patterns:
   - data-generation
+  - column-config
   dataprep:
+  - degree-calculation
   - normalization
   styling:
   - alpha-blending
+  - edge-highlighting
   - minimal-chrome

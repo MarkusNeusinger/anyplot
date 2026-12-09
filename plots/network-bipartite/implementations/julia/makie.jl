@@ -1,7 +1,7 @@
 # anyplot.ai
 # network-bipartite: Bipartite Network Graph
 # Library: makie 0.24.16 | Julia 1.13.4
-# Quality: 81/100 | Updated: 2026-12-08
+# Quality: 85/100 | Updated: 2026-12-09
 
 using CairoMakie
 using Colors
@@ -33,15 +33,28 @@ diseases = ["Alzheimer's Disease", "Breast Cancer", "Cystic Fibrosis",
             "Huntington's Disease", "Parkinson's Disease", "ALS",
             "Fragile X Syndrome", "Muscular Dystrophy", "Sickle Cell Anemia",
             "Type 1 Diabetes"]
+# Well-documented gene-disease associations come first and carry the strong weights;
+# every gene then gets one or two weaker secondary links drawn at random.
+known = ["APOE" => "Alzheimer's Disease", "TP53" => "Breast Cancer", "BRCA1" => "Breast Cancer",
+         "BRCA2" => "Breast Cancer", "MTHFR" => "Alzheimer's Disease", "CFTR" => "Cystic Fibrosis",
+         "HTT" => "Huntington's Disease", "LRRK2" => "Parkinson's Disease",
+         "PSEN1" => "Alzheimer's Disease", "SOD1" => "ALS", "FMR1" => "Fragile X Syndrome",
+         "DMD" => "Muscular Dystrophy", "HBB" => "Sickle Cell Anemia", "INS" => "Type 1 Diabetes"]
 edge_gene    = String[]
 edge_disease = String[]
 edge_weight  = Float64[]
+for (gene, disease) in known
+    push!(edge_gene, gene)
+    push!(edge_disease, disease)
+    push!(edge_weight, 0.7 + 0.3 * rand())
+end
 for gene in genes
-    n_links = rand(2:4)
-    for di in randperm(length(diseases))[1:n_links]
+    linked = [d for (g, d) in zip(edge_gene, edge_disease) if g == gene]
+    others = [d for d in diseases if !(d in linked)]
+    for di in randperm(length(others))[1:rand(1:3)]
         push!(edge_gene, gene)
-        push!(edge_disease, diseases[di])
-        push!(edge_weight, 0.3 + 0.7 * rand())
+        push!(edge_disease, others[di])
+        push!(edge_weight, 0.3 + 0.35 * rand())
     end
 end
 df = DataFrame(SOURCE => edge_gene, TARGET => edge_disease, WEIGHT => edge_weight)
@@ -123,16 +136,18 @@ scatter!(ax, x_b, y_b;
          color = IMPRINT_PALETTE[3], markersize = sizes_b,
          strokewidth = 1.5, strokecolor = PAGE_BG, label = TARGET * "s")
 
-for i in 1:n_a
-    text!(ax, x_a[i] - 0.05, y_a[i];
-          text = set_a[i], align = (:right, :center), color = INK, fontsize = 20)
-end
-for i in 1:n_b
-    text!(ax, x_b[i] + 0.05, y_b[i];
-          text = set_b[i], align = (:left, :center), color = INK, fontsize = 20)
-end
+text!(ax, x_a .- 0.05, y_a; text = set_a, align = (:right, :center), color = INK, fontsize = 20)
+text!(ax, x_b .+ 0.05, y_b; text = set_b, align = (:left, :center), color = INK, fontsize = 20)
 
-axislegend(ax; position = :ct, orientation = :horizontal,
+# Legend: the two sets plus a key for the width/opacity weight encoding
+legend_elements = [
+    MarkerElement(marker = :circle, color = IMPRINT_PALETTE[1], markersize = 20, strokewidth = 0),
+    MarkerElement(marker = :circle, color = IMPRINT_PALETTE[3], markersize = 20, strokewidth = 0),
+    LineElement(color = RGBAf(INK.r, INK.g, INK.b, 0.25), linewidth = 0.8),
+    LineElement(color = RGBAf(INK.r, INK.g, INK.b, 0.67), linewidth = 3.4),
+]
+legend_labels = [SOURCE * "s", TARGET * "s", "Weak association", "Strong association"]
+axislegend(ax, legend_elements, legend_labels; position = :ct, orientation = :horizontal,
            framevisible = false, labelcolor = INK, labelsize = 18,
            padding = (0, 0, 0, 0))
 
