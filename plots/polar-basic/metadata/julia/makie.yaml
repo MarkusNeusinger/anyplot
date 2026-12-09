@@ -12,126 +12,111 @@ preview_url_light: https://storage.googleapis.com/anyplot-images/plots/polar-bas
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/polar-basic/julia/makie/plot-dark.png
 preview_html_light: null
 preview_html_dark: null
-quality_score: 90
+quality_score: 83
 review:
   strengths:
-  - 'Correct theme-adaptive chrome: background, ink, ink_soft, and grid colors are
-    pixel-exact (#FAF8F1 light / #1A1A17 dark) and fully readable in both themes.'
-  - 'Imprint palette compliance: first (only) series is exactly #009E73, identical
-    across both renders.'
-  - Thoughtful clock-face orientation (theta_0 = -pi/2, direction = -1) matching the
-    real-world time-of-day convention, with a deliberate rtickangle offset to avoid
-    radial-tick/data clash.
-  - 'Clean layered composition: translucent band fill + line + white-stroked markers
-    gives visual depth without clutter.'
-  - Realistic, well-scaled household energy consumption data with a clear bimodal
-    morning/evening pattern and plausible noise.
-  - Idiomatic, KISS-structured Makie code using PolarAxis, band!, lines!, scatter!
-    with explicit reproducibility (Random.seed!(42)).
+  - 'Theme-correct chrome in both renders: #FAF8F1 / #1A1A17 backgrounds, INK/INK_SOFT
+    text, low-alpha grid; single series in Imprint #009E73'
+  - Native Makie PolarAxis with a clock-face orientation (theta_0 = -π/2, direction
+    = -1) that puts midnight at the top
+  - Radial tick labels with kWh units via an rtickformat closure, placed on a spoke
+    in an empty sector clear of the data
+  - Every hour drawn at its own angle and radius with a closed loop; plausible bimodal
+    household-consumption data, seeded
   weaknesses:
-  - Title occupies only ~27% of the canvas width, notably below the ~50-70% guideline
-    for a custom-length title — a slightly larger titlesize (e.g. 24) would improve
-    visual balance without risking overflow.
-  - The outer polar spine (full circle frame) stays fully visible at default weight;
-    softening it further or trimming tick marks would push Visual Refinement higher.
-  - No direct annotation calls out the morning/evening peaks — the story relies entirely
-    on the bimodal silhouette, which reads clearly but a small peak label would strengthen
-    the storytelling.
-  - Single-series only (the spec's optional 'category' field is unused) — a second
-    labeled series (e.g. weekday vs weekend) would round out feature coverage for
-    a 'basic' polar chart.
-  - PolarAxis usage is solid but generic beyond the tick/orientation customization
-    — leaning further into distinctive PolarAxis features (e.g. rlimits, a reference
-    band) would raise Library Mastery.
+  - 'DE-01 (both): the title is set in regular weight, below the style guide''s bold-or-medium
+    title weight, so it does not lead the hierarchy → bold title (titlefont = :bold).
+    Likely cause: PolarAxis title left at a regular font.'
+  - 'Suggestion: a thinner or softer outer spine would sit back behind the data.'
   image_description: |-
     Light render (plot-light.png):
-      Background: Warm off-white, pixel-sampled at RGB(250,248,241) — exact match for #FAF8F1.
-      Chrome: Title "polar-basic · julia · makie · anyplot.ai" in dark ink at top, clearly visible. Angular hour labels (00:00, 03:00, 06:00, 09:00, 12:00, 15:00, 18:00, 21:00) sit outside the outer spine in medium-gray ink, all legible with generous margin to the canvas edge (checked all four edges via pixel crop — no clipping). Radial labels ("0.0 kWh" through "3.0 kWh") sit along a spoke offset from 00:00, also legible and non-overlapping with data or angular labels. Grid lines (radial rings + angular spokes) are subtle, low-contrast.
-      Data: Single green (#009E73) series — translucent band fill, solid line, and white-stroked circular markers — tracing a 24-hour bimodal curve with a small morning bump (~06:00-09:00) and a larger evening peak (~18:00-21:00), consistent with a household energy-consumption story.
-      Legibility verdict: PASS — all text is clearly readable against the light background, no dark-on-light or overlap issues found.
+      Background: warm off-white #FAF8F1.
+      Chrome: regular-weight dark title 'polar-basic · julia · makie · anyplot.ai' (~27% width); angular labels 00:00–21:00 every 3 h, 00:00 at top, clockwise, outside a heavy dark outer spine; radial labels 0.0/1.0/2.0/3.0 kWh along a spoke in the empty 00:00–03:00 sector; subtle grey rings and spokes. All readable.
+      Data: single #009E73 closed line with 24 white-stroked markers over a translucent green area fill from the center; bimodal morning/evening profile.
+      Legibility verdict: PASS
 
     Dark render (plot-dark.png):
-      Background: Warm near-black, pixel-sampled at RGB(26,26,23) — exact match for #1A1A17.
-      Chrome: Same title and axis label content, now rendered in light ink/gray tones, fully legible against the dark surface. Grid lines and spine flip to a light, low-opacity tone. No dark-on-dark text found anywhere (checked title, angular labels, radial labels, all edges).
-      Data: Identical green (#009E73) band/line/markers as the light render — data colors unchanged between themes, only chrome flipped, confirming theme-adaptive token usage.
-      Legibility verdict: PASS — all text is clearly readable against the dark background, no dark-on-dark failures.
+      Background: warm near-black #1A1A17.
+      Chrome: light title and soft light tick labels, light grey spine, subtle grid; no dark-on-dark text.
+      Data: identical #009E73 line, markers and translucent fill (dark-stroked markers).
+      Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
-      score: 29
+      score: 30
       max: 30
       items:
       - id: VQ-01
         name: Text Legibility
-        score: 7
+        score: 8
         max: 8
         passed: true
-        comment: All sizes explicit (titlesize=20, thetaticklabelsize=14, rticklabelsize=12),
-          readable in both themes; title proportion is conservative (~27% of canvas
-          width) relative to guideline
+        comment: Explicit sizes (title 20, theta ticks 14, r ticks 12) at the Makie
+          reference sizes; all text readable in both themes
       - id: VQ-02
         name: No Overlap
         score: 6
         max: 6
         passed: true
-        comment: No overlap between title, angular labels, radial labels, or data
-          — verified via pixel crops
+        comment: Radial tick labels on a spoke in the empty 00:00–03:00 sector, clear
+          of all data; no collisions
       - id: VQ-03
         name: Element Visibility
         score: 6
         max: 6
         passed: true
-        comment: 24-point sparse series with markersize=16, linewidth=3 — well-adapted
-          to data density
+        comment: 24 sparse points at markersize 16 with a page-colored stroke, a 3
+          px line and a translucent fill, clearly visible in both themes
       - id: VQ-04
         name: Color Accessibility
         score: 2
         max: 2
         passed: true
-        comment: White-stroked markers provide definition; single-hue series avoids
-          any red-green ambiguity
+        comment: Single green series on neutral chrome; no red-green signal
       - id: VQ-05
         name: Layout & Canvas
         score: 4
         max: 4
         passed: true
-        comment: Polar chart fills ~90% of the square canvas with balanced margins
-          on all sides; nothing cut off
+        comment: Square 2400x2400 canvas; the polar disc fills it with balanced margins;
+          nothing cut off
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
         max: 2
         passed: true
-        comment: Radial ticks carry explicit 'kWh' units; angular ticks use HH:MM
-          time labels
+        comment: Radial ticks carry kWh units, angular ticks are HH:00 hours of day
       - id: VQ-07
         name: Palette Compliance
         score: 2
         max: 2
         passed: true
-        comment: 'First series is exactly #009E73 in both renders; backgrounds pixel-match
-          #FAF8F1/#1A1A17; chrome fully theme-correct'
+        comment: 'Single series #009E73 in both renders; backgrounds #FAF8F1 / #1A1A17;
+          chrome theme-correct'
     design_excellence:
-      score: 13
+      score: 7
       max: 20
       items:
       - id: DE-01
         name: Aesthetic Sophistication
-        score: 5
+        score: 3
         max: 8
-        comment: Clock-face orientation, custom unit-formatted radial ticks, and offset
-          tick angle show clear design thought beyond library defaults
+        passed: false
+        comment: Title set in regular weight, against the style guide's bold-or-medium
+          title rule (defect line)
       - id: DE-02
         name: Visual Refinement
-        score: 4
+        score: 2
         max: 6
-        comment: Subtle low-alpha grid, soft translucent band fill, generous whitespace;
-          spine/frame remains at default weight
+        passed: false
+        comment: Low-alpha grid; heavy default-weight outer spine; radial labels in
+          an empty sector — default
       - id: DE-03
         name: Data Storytelling
-        score: 4
+        score: 2
         max: 6
-        comment: Bimodal morning/evening shape is immediately visible and tells a
-          clear story without needing annotations
+        passed: false
+        comment: Data displayed as a filled closed loop; no hierarchy chosen beyond
+          the spec
     spec_compliance:
       score: 15
       max: 15
@@ -141,50 +126,54 @@ review:
         score: 5
         max: 5
         passed: true
-        comment: Genuine PolarAxis-based polar chart
+        comment: Genuine polar line + point chart with a translucent area fill of
+          the same radius; no unasked layers
       - id: SC-02
         name: Required Features
         score: 4
         max: 4
         passed: true
-        comment: Angular labels at standard intervals, radial gridlines visible but
-          subtle, radial scale doesn't compress data near center
+        comment: Radial gridlines visible but subtle, angular labels at regular 3-hour
+          intervals, start at top for time-based data, radial scale from 0 spreads
+          the data
       - id: SC-03
         name: Data Mapping
         score: 3
         max: 3
         passed: true
-        comment: theta = hour-of-day angle, radius = consumption; full 24h cycle visible
-          via closed loop
+        comment: Each hour at its angle (h/24·2π, clockwise from top) and its kWh
+          radius; the closing segment wraps 23:00 to 00:00; no displacement
       - id: SC-04
         name: Title & Legend
         score: 3
         max: 3
         passed: true
-        comment: Title exactly 'polar-basic · julia · makie · anyplot.ai'; single-series
-          legend correctly omitted
+        comment: Title exactly 'polar-basic · julia · makie · anyplot.ai'; single
+          series, legend N/A
     data_quality:
-      score: 14
+      score: 15
       max: 15
       items:
       - id: DQ-01
         name: Feature Coverage
-        score: 5
+        score: 6
         max: 6
-        comment: Full 24h bimodal cycle with realistic noise; optional 'category'
-          dimension from spec left unused
+        passed: true
+        comment: Full 24-hour cycle with a bimodal profile showing the angular pattern
+          a polar chart reveals
       - id: DQ-02
         name: Realistic Context
         score: 5
         max: 5
         passed: true
-        comment: Hourly household energy consumption — real, neutral, comprehensible
+        comment: Hourly household energy consumption — real, neutral context
       - id: DQ-03
         name: Appropriate Scale
         score: 4
         max: 4
         passed: true
-        comment: 0.8-2.9 kWh range is plausible for hourly household consumption
+        comment: 0.9–2.9 kWh per hour is plausible for a household; the spec has no
+          Check values
     code_quality:
       score: 10
       max: 10
@@ -194,7 +183,8 @@ review:
         score: 3
         max: 3
         passed: true
-        comment: Linear imports -> data -> plot -> save, no functions/classes
+        comment: Imports → theme tokens → columns → Data → Plot → Save, top to bottom,
+          no functions
       - id: CQ-02
         name: Reproducibility
         score: 2
@@ -206,36 +196,48 @@ review:
         score: 2
         max: 2
         passed: true
-        comment: CairoMakie, Colors, Random — all used
+        comment: CairoMakie, Colors, Random all used
       - id: CQ-04
         name: Code Elegance
         score: 2
         max: 2
         passed: true
-        comment: Clean, appropriately complex, no fake functionality
+        comment: Appropriate complexity, no fake functionality
       - id: CQ-05
         name: Output & API
         score: 1
         max: 1
         passed: true
-        comment: save("plot-$(THEME).png", fig; px_per_unit=2) — correct current API
+        comment: save("plot-$(THEME).png", fig; px_per_unit = 2)
     library_mastery:
-      score: 9
+      score: 6
       max: 10
       items:
       - id: LM-01
         name: Idiomatic Usage
-        score: 5
-        max: 5
-        passed: true
-        comment: PolarAxis, band!, lines!, scatter! used exactly as the library recommends
-      - id: LM-02
-        name: Distinctive Features
         score: 4
         max: 5
-        comment: theta_0/direction clock convention, closure-based rtickformat, and
-          rtickangle offset are meaningfully PolarAxis-specific
+        passed: false
+        comment: Native PolarAxis with theta_0 / direction, rtickformat closure, band!
+          + lines! + scatter! on it
+      - id: LM-02
+        name: Distinctive Features
+        score: 2
+        max: 5
+        passed: false
+        comment: PolarAxis clock-face orientation (theta_0 = -π/2, direction = -1)
+          and rtickangle are Makie-specific polar features
   verdict: APPROVED
+  model: claude-opus-5-5
+  criteria_version: qc-933b623afc.aqr-60cf7fd770.sg-461c4c05fa.lib-f40e3d5f80
+  last_kept:
+    pr: 19723
+    code: regression
+    note: '#19723 was kept because the review found it worse than the live version
+      here: Radial tick labels moved from an empty sector (00:00–03:00) into the morning
+      data region between 06:00 and 09:00, so ''1.6 kWh'' now sits right beside the
+      08:00 marker; still no overlap (radial tick lab. Keep these as the live version
+      has them.'
 impl_tags:
   dependencies: []
   techniques:
