@@ -65,9 +65,9 @@ for week in 0:(n_weeks - 1), row in 1:7
     end
 end
 
-# Month labels centered over each month's mid-point week (shown along the top).
+# Month labels sit at the week holding each month's first day (shown along the top).
 months          = unique(firstdayofmonth.(df[!, DATE]))
-month_positions = [div((m + Day(14) - first_monday).value, 7) for m in months]
+month_positions = [div((max(m, start_date) - first_monday).value, 7) for m in months]
 month_labels    = [monthabbr(m) for m in months]
 
 fig = Figure(
