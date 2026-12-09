@@ -1,7 +1,7 @@
 # anyplot.ai
 # acf-pacf: Autocorrelation and Partial Autocorrelation (ACF/PACF) Plot
-# Library: makie 0.22.10 | Julia 1.11.9
-# Quality: pending | Created: 2026-06-10
+# Library: makie 0.24.16 | Julia 1.13.4
+# Quality: 83/100 | Updated: 2026-12-09
 
 using CairoMakie
 using Colors
