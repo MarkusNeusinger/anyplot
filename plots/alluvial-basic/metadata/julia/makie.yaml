@@ -15,34 +15,33 @@ preview_html_dark: null
 quality_score: 81
 review:
   strengths:
-  - 'Flow conservation holds exactly: each column''s block heights equal the summed
-    flows entering and leaving it'
-  - Theme tokens threaded through every chrome element; both renders read cleanly,
-    Undecided on the muted anchor fits its neutral role
-  - Blocks outlined in the page color and drawn above 0.55-alpha bands, so stacks
-    separate cleanly and crossings stay readable in both themes
+  - 'Flow conservation holds exactly: each column''s block totals equal the summed
+    flows entering and leaving it (e.g. Semester 2: 145/110/95/30)'
+  - Theme tokens threaded through every chrome element; Undecided on the theme-adaptive
+    muted anchor fits its neutral role and reads in both themes
+  - Blocks outlined in the page color and drawn above 0.55-alpha cosine-eased bands,
+    with sub-segments ordered by destination so siblings never cross
   weaknesses:
   - 'SC-02 (both): category names appear only beside the Semester 1 and Semester 4
     blocks; the Semester 2 and Semester 3 blocks carry no label, so the spec''s ''categories
     named by labels at their blocks in every column'' (C4) is missed → a name label
-    at every block of every column (the middle columns can put it inside or beside
-    the block). Likely cause: the label loop draws text! only for the first and last
-    column.'
+    at every block of every column. Likely cause: the label loop draws text! only
+    for the first and last column.'
   - 'CQ-05 (code): the figure is sized with the deprecated Figure(resolution = (1600,
-    900)) keyword, which prints a deprecation warning → Figure(size = (1600, 900)).
-    Likely cause: the Figure call''s resolution keyword.'
+    900)) keyword → Figure(size = (1600, 900)). Likely cause: the Figure call''s resolution
+    keyword.'
   - 'Suggestion: an explicit labelsize on the Legend would let the legend match the
     16 px semester headers.'
   image_description: |-
     Light render (plot-light.png):
       Background: warm off-white #FAF8F1.
-      Chrome: bold dark title 'alluvial-basic · julia · makie · anyplot.ai', Semester 1–4 column headers under a thin bottom spine, 'Name (count)' labels left of Semester 1 and right of Semester 4, horizontal 'Track' legend below; all dark ink and readable.
-      Data: four stacked block columns — STEM #009E73, Business lavender #C475FD, Humanities blue #4467A3, Undecided muted grey; cosine-eased translucent bands in the source color.
+      Chrome: bold dark title 'alluvial-basic · julia · makie · anyplot.ai', Semester 1–4 column headers under a thin bottom spine, 'Name (count)' labels only left of the Semester 1 blocks and right of the Semester 4 blocks, horizontal 'Track' legend below at the base font size; all dark ink and readable.
+      Data: four stacked block columns — STEM #009E73 first, Business lavender #C475FD, Humanities blue #4467A3, Undecided muted grey; 0.55-alpha cosine-eased bands in the source color, widths equal to flows. Semester 2 and 3 blocks carry no labels.
       Legibility verdict: PASS
 
     Dark render (plot-dark.png):
       Background: warm near-black #1A1A17.
-      Chrome: same title, headers, labels and legend in light ink; no dark-on-dark text.
+      Chrome: same title, headers, first/last-column labels and legend in light ink; no dark-on-dark text.
       Data: categorical colors identical to the light render; the muted Undecided anchor takes its lighter dark-theme value; bands blend darker on the dark page but stay distinguishable.
       Legibility verdict: PASS
   criteria_checklist:
@@ -55,48 +54,48 @@ review:
         score: 8
         max: 8
         passed: true
-        comment: Title 20, node labels 14, semester headers 16, legend 16 (legend
-          at the figure's base 14); all readable in both themes
+        comment: Title 20, node labels 14, headers 16, legend 16; all readable in
+          both themes
       - id: VQ-02
         name: No Overlap
         score: 6
         max: 6
         passed: true
-        comment: No text collisions; crossing bands are permitted by the spec (C6)
+        comment: No text collisions; crossing bands are permitted (C6)
       - id: VQ-03
         name: Element Visibility
         score: 6
         max: 6
         passed: true
-        comment: Blocks opaque, 0.55-alpha bands stay distinguishable in both themes;
-          thin rare-flow bands are permitted
+        comment: Opaque blocks, 0.55-alpha bands distinguishable in both themes; thin
+          rare bands are permitted (C6)
       - id: VQ-04
         name: Color Accessibility
         score: 2
         max: 2
         passed: true
-        comment: Green/lavender/blue/muted grey separate by lightness too; no red-green
+        comment: Green/lavender/blue/grey separate by lightness too; no red-green
           signal
       - id: VQ-05
         name: Layout & Canvas
         score: 4
         max: 4
         passed: true
-        comment: Diagram fills the canvas with labels and legend; nothing cut off
+        comment: Diagram fills the 3200x1800 canvas with labels and legend; nothing
+          cut off
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
         max: 2
         passed: true
-        comment: Semester column headers name every time point; value axis unlabeled
-          by design of the form
+        comment: Semester headers name every time point; legend titled 'Track'
       - id: VQ-07
         name: Palette Compliance
         score: 2
         max: 2
         passed: true
         comment: 'STEM #009E73 first, canonical Imprint order, Undecided on the muted
-          anchor for the neutral state; #FAF8F1/#1A1A17 backgrounds'
+          anchor; #FAF8F1/#1A1A17 backgrounds'
     design_excellence:
       score: 9
       max: 20
@@ -112,8 +111,8 @@ review:
         score: 3
         max: 6
         passed: true
-        comment: Blocks outlined in the page color so stacked blocks separate cleanly,
-          bands drawn beneath the blocks with a consistent gap
+        comment: Blocks outlined in the page color above the bands, sub-segments ordered
+          so sibling bands never cross
       - id: DE-03
         name: Data Storytelling
         score: 2
@@ -166,15 +165,15 @@ review:
         score: 5
         max: 5
         passed: true
-        comment: Neutral academic-track scenario with real track names
+        comment: Neutral academic-track scenario
       - id: DQ-03
         name: Appropriate Scale
         score: 4
         max: 4
         passed: true
-        comment: 'Checked conservation: column sums of each flow matrix equal the
-          next column''s totals (e.g. Semester 2: 145/110/95/30); no Check values
-          in the spec'
+        comment: 'Checked conservation: row sums of each move matrix equal the column''s
+          counts and column sums equal the next column''s counts (e.g. Semester 2:
+          145/110/95/30); no Check values in the spec'
     code_quality:
       score: 9
       max: 10
@@ -196,7 +195,7 @@ review:
         score: 2
         max: 2
         passed: true
-        comment: All imports used
+        comment: CairoMakie and Colors both used
       - id: CQ-04
         name: Code Elegance
         score: 2
@@ -208,7 +207,7 @@ review:
         score: 0
         max: 1
         passed: false
-        comment: Uses the deprecated Figure(resolution=...) keyword (defect line)
+        comment: Uses the deprecated Figure(resolution = ...) keyword (defect line)
     library_mastery:
       score: 4
       max: 10
@@ -218,8 +217,8 @@ review:
         score: 3
         max: 5
         passed: true
-        comment: Figure/Axis/poly!/text!/Legend with PolyElement — standard usage,
-          nothing beyond
+        comment: Figure/Axis/poly!/text!/Legend with PolyElement — correct, nothing
+          beyond
       - id: LM-02
         name: Distinctive Features
         score: 1
@@ -230,10 +229,12 @@ review:
   model: claude-opus-5-5
   criteria_version: qc-933b623afc.aqr-60cf7fd770.sg-461c4c05fa.lib-f40e3d5f80
   last_kept:
-    pr: 19677
-    code: no_visible_improvement
-    note: '#19677 was kept because the review saw no visible improvement over the
-      live version.'
+    pr: 19804
+    code: criterion_below
+    note: '#19804 was kept because it scored below the live version''s re-score on
+      these criteria: VQ-02 5 < 6: Middle-column labels sit on bands; crossing bands
+      run through three of them (defect line). Do not score lower than the live version
+      on them.'
 impl_tags:
   dependencies: []
   techniques:
