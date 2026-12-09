@@ -2,54 +2,53 @@ library: makie
 language: julia
 specification_id: line-training-load-pmc
 created: '2026-06-13T21:04:56Z'
-updated: '2026-06-13T21:11:18Z'
+updated: '2026-12-09T05:44:02Z'
 generated_by: claude-sonnet
-workflow_run: 27478627758
+workflow_run: 48236780096
 issue: 8646
-language_version: 1.11.9
-library_version: 0.22.10
+language_version: 1.13.4
+library_version: 0.24.16
 preview_url_light: https://storage.googleapis.com/anyplot-images/plots/line-training-load-pmc/julia/makie/plot-light.png
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/line-training-load-pmc/julia/makie/plot-dark.png
 preview_html_light: null
 preview_html_dark: null
-quality_score: 93
+quality_score: 87
 review:
   strengths:
-  - Two-panel PMC layout with linkxaxes! for shared x-axis is the correct Makie-idiomatic
-    approach for this chart type
-  - Correct TrainingPeaks-standard EWMA formula implementation with realistic 180-day
-    cycling season (base→build→peak→taper periodization)
-  - 'Semantic-aware Imprint palette: brand green for CTL/fitness and TSB+ fresh form,
-    lavender for ATL fatigue, blue for daily TSS bars, matte red for TSB- fatigued
-    form'
-  - Two-toned TSB fill (green positive, red negative) with zero reference line cleanly
-    separates fresh from fatigued states
-  - All font sizes explicitly set with full theme-adaptive chrome — both light and
-    dark renders are fully readable with no dark-on-dark or light-on-light failures
-  - Custom legend with LineElement and PolyElement correctly represents each series
-    type (line vs. fill area)
+  - Two stacked panels sharing one date axis through linkxaxes!, with rowsize!(Relative(0.63/0.37))
+    giving the load panel the larger share and TSB its own labeled axis ('Form / TSB'),
+    so form is never read against the load scale
+  - 'Clear layer hierarchy: thick brand-green CTL line, dashed lavender ATL line,
+    and daily TSS as faint 20 % alpha blue bars behind them that read as raw input
+    without dominating'
+  - Two-toned TSB band! fill (green fresh / matte-red fatigued per the Imprint semantic
+    exception) with a thin ink outline and a dotted zero reference, recognizable in
+    both themes
+  - TrainingPeaks-standard EWMA (42-day CTL, 7-day ATL, TSB from previous-day values)
+    over a realistic base-build-peak-taper cycling season
+  - 'Full theme-token chrome: every title, label, tick and legend text explicitly
+    sized and colored from INK/INK_SOFT, readable on both #FAF8F1 and #1A1A17'
+  - Custom Legend with LineElement/PolyElement entries matching each mark type, and
+    the data layer follows the adaptable DataFrame/column-constant structure with
+    coalesce.(…, NaN) for gaps
   weaknesses:
-  - 'DE-01: Publication-ready PMC charts typically mark key season phases (Base /
-    Build / Peak / Taper) with vertical span annotations or phase labels — adding
-    these would push the storytelling closer to FiveThirtyEight-level polish'
-  - 'DE-02: The row gap between the two panels (6px) is quite tight; increasing to
-    ~12-16px would give the chart more breathing room and make the panel boundary
-    clearer'
-  - TSB negative fill at 0.22 alpha on dark background (#1A1A17) is noticeably darker/less
-    visible than on the light background — consider slightly higher alpha (0.28-0.32)
-    for the dark theme to maintain visual parity
+  - 'Suggestion: the legend''s ''TSB– – Fatigued / Negative Form'' entry reads awkwardly
+    with two consecutive dashes; ''TSB < 0 – Fatigued'' would read cleaner.'
+  - 'Suggestion: on the dark render the 20 % alpha blue TSS bars are quite faint against
+    #1A1A17; a slightly higher alpha in dark mode would keep them as legible as in
+    the light render.'
   image_description: |-
     Light render (plot-light.png):
-      Background: Warm off-white #FAF8F1 — correct Imprint light surface
-      Chrome: Title "line-training-load-pmc · julia · makie · anyplot.ai" at titlesize=20 spans ~55% of canvas width, fully readable in dark ink. Y-axis labels "Training Load (TSS units)" (top panel) and "Form / TSB" (bottom panel) visible in dark INK. Month tick labels (Jan–Jun) and numeric tick labels in INK_SOFT. Legend on right side with ELEVATED_BG frame, all five legend entries readable.
-      Data: Top panel — CTL line in brand green #009E73 (thick, smooth, rising), ATL dashed line in lavender #C475FD (more volatile), semi-transparent blue TSS bars at 20% alpha for background context. Bottom panel — green TSB+ fill (positive form in taper at end), pink/salmon TSB- fill (dominant through base/build phases), subtle dotted zero reference line.
-      Legibility verdict: PASS — all text clearly readable against warm off-white background. No light-on-light issues.
+      Background: warm off-white #FAF8F1 on figure and both axes.
+      Chrome: title "line-training-load-pmc · julia · makie · anyplot.ai" bold, centered over the top panel (~28 % of width); y labels "Training Load (TSS units)" (top) and "Form / TSB" (bottom), x label "Date (Jan–Jun 2026, daily)", month ticks Jan–Jun, numeric ticks 0/50/100 and −25/0/25 — all dark ink, readable. Right-hand framed legend with five entries on an elevated off-white box.
+      Data: top panel — faint blue (#4467A3, 20 % alpha) daily TSS bars up to ~140, thick brand-green #009E73 CTL line rising from ~2 to ~67 then easing in the June taper, dashed lavender #C475FD ATL line spikier and above CTL through the build, dropping below in taper. Bottom panel — TSB band filled matte-red below zero through Jan–May with two brief green bumps (late Mar, late Apr) and a green positive block in June up to ~+26, thin ink outline, dotted zero line. A ~14 px gap separates the panels.
+      Legibility verdict: PASS
 
     Dark render (plot-dark.png):
-      Background: Near-black #1A1A17 — correct Imprint dark surface
-      Chrome: Title readable in light cream text. Y-axis labels and tick labels appear in light grey (INK_SOFT #B8B7B0). Legend entries in light text on elevated dark background (#242420 frame). X-axis month labels and numeric ticks visible.
-      Data: CTL green line identical to light render (#009E73), ATL lavender line identical. TSS bars appear as navy-dark semi-transparent bars against dark background (less pronounced than light mode but still visible). TSB- fill appears as dark maroon (at 22% alpha on dark background, slightly less saturated than light render but still distinguishable via the TSB outline trace). TSB+ fill clearly visible green at season end.
-      Legibility verdict: PASS — no dark-on-dark text failures. All axis labels, tick labels, title, and legend text are light-colored against the dark background. Brand green #009E73 is clearly visible in both CTL line and TSB+ fill area.
+      Background: warm near-black #1A1A17 on figure and both axes.
+      Chrome: title, axis labels, ticks and legend text light (#F0EFE8 / #B8B7B0), all readable; legend box on #242420 with a soft frame. No dark-on-dark text.
+      Data: CTL green, ATL lavender and TSS blue identical hues to the light render; TSS bars faint navy but visible; TSB negative fill dark maroon (30 % alpha) and positive fill dark green, both recognizable, light outline trace and dotted zero line visible. Brand green clearly visible.
+      Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
       score: 30
@@ -60,85 +59,76 @@ review:
         score: 8
         max: 8
         passed: true
-        comment: All font sizes explicitly set (titlesize=20, ylabelsize=14, xlabelsize=14,
-          xticklabelsize=12, yticklabelsize=12, legend labelsize=12). Both renders
-          fully readable. Title fits at ~55% canvas width.
+        comment: Title 20, labels 14, ticks and legend 12 (makie references); all
+          text readable in both themes
       - id: VQ-02
         name: No Overlap
         score: 6
         max: 6
         passed: true
-        comment: No overlapping elements. Two-panel layout cleanly separates series.
-          Month tick labels well-spaced. Legend does not overlap data.
+        comment: No text collisions; legend outside the plotting area; bars sit behind
+          lines by design
       - id: VQ-03
         name: Element Visibility
         score: 6
         max: 6
         passed: true
-        comment: CTL line (linewidth=3.0) prominent. ATL dashed line (linewidth=2.5)
-          clearly visible. TSS bars at 0.20 alpha serve as intentional background
-          context — readable in both themes. TSB fills visible with outline trace.
+        comment: CTL 3 px solid, ATL 2.5 px dashed, TSS bars faint but visible, TSB
+          fills and outline visible in both themes
       - id: VQ-04
         name: Color Accessibility
         score: 2
         max: 2
         passed: true
-        comment: CTL green vs. ATL lavender are perceptually distinct under CVD. TSB
-          uses green/red with shape encoding (fill direction + outline) as redundant
-          cue. No red-green as sole signal.
+        comment: Green/lavender/blue distinct under CVD; TSB sign also carried by
+          position above/below zero, not color alone
       - id: VQ-05
         name: Layout & Canvas
         score: 4
         max: 4
         passed: true
-        comment: Two panels fill ~78% of canvas (63% top / 37% bottom proportions).
-          Legend column at 22% is appropriate for 5-entry legend. rowsize! and colsize!
-          give balanced proportions.
+        comment: Panels fill the canvas, 63/37 split, 14 px row gap, legend column
+          sized to its entries; nothing cut off
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
         max: 2
         passed: true
-        comment: 'Y-labels include units: ''Training Load (TSS units)'' and ''Form
-          / TSB''. X-label: ''Date (Jan–Jun 2026, daily)''. Title in correct anyplot
-          format.'
+        comment: '''Training Load (TSS units)'', ''Form / TSB'', ''Date (Jan–Jun 2026,
+          daily)'''
       - id: VQ-07
         name: Palette Compliance
         score: 2
         max: 2
         passed: true
-        comment: 'CTL=#009E73 (Imprint pos 1), ATL=#C475FD (pos 2), TSS=#4467A3 (pos
-          3), TSB+=#009E73 (semantic: fresh=green), TSB-=#AE3030 (pos 5, semantic:
-          fatigued=red). Light bg=#FAF8F1, dark bg=#1A1A17. Both renders theme-correct.'
+        comment: 'CTL #009E73 first, ATL #C475FD, TSS #4467A3; TSB fresh/fatigued
+          uses green and #AE3030 per the semantic exception; correct backgrounds in
+          both themes'
     design_excellence:
-      score: 14
+      score: 11
       max: 20
       items:
       - id: DE-01
         name: Aesthetic Sophistication
-        score: 6
+        score: 5
         max: 8
         passed: true
-        comment: 'Strong design: Imprint palette with semantic color assignments,
-          two-panel PMC layout, semi-transparent bar layers, and two-toned TSB fill
-          demonstrate intentional visual hierarchy — clearly above library defaults.'
+        comment: Weighted line hierarchy (thick solid CTL vs dashed ATL vs 20 % bars)
+          and an elevated legend box beyond the baseline
       - id: DE-02
         name: Visual Refinement
-        score: 4
+        score: 3
         max: 6
         passed: true
-        comment: Top and right spines removed on both panels. Grid at 12% opacity.
-          Row gap between panels is tight (6px). Legend frame at 0.5 width is subtle.
-          Good refinement but tight inter-panel gap leaves some room for improvement.
+        comment: Proportional 63/37 panel split, y grid dropped on the TSB panel,
+          month-start ticks chosen for this chart
       - id: DE-03
         name: Data Storytelling
-        score: 4
+        score: 3
         max: 6
         passed: true
-        comment: 'The base→build→peak→taper season arc is readable: CTL rises through
-          build/peak, ATL peaks before taper, TSB goes positive during taper. Color
-          semantic choices guide interpretation. No explicit phase labels or event
-          markers (would elevate to 6).'
+        comment: CTL is the focal thick green line with raw TSS receding behind it;
+          taper turn to positive form stands out in the lower panel
     spec_compliance:
       score: 15
       max: 15
@@ -148,30 +138,30 @@ review:
         score: 5
         max: 5
         passed: true
-        comment: Correct PMC chart with CTL/ATL lines on primary panel and TSB filled
-          area on secondary panel — exactly the specified chart type.
+        comment: Performance Management Chart with CTL/ATL lines, TSB band and daily
+          TSS bars
       - id: SC-02
         name: Required Features
         score: 4
         max: 4
         passed: true
-        comment: CTL smooth line, ATL dashed line, TSB two-toned fill, TSS bars, zero
-          reference line, shared x-axis with linked panels, clear legend — all spec
-          features present.
+        comment: 'All Notes and C1–C5 met: smoother lagging CTL, two-toned TSB with
+          zero line, light TSS bars, legend for all series, separately labeled TSB
+          axis'
       - id: SC-03
         name: Data Mapping
         score: 3
         max: 3
         passed: true
-        comment: Dates on x-axis (mapped to months), Training Load (TSS units) on
-          top y-axis, Form/TSB on bottom y-axis. All 180 daily points visible.
+        comment: Daily values at their dates on a shared linked axis; bars from zero;
+          symmetric TSB limits
       - id: SC-04
         name: Title & Legend
         score: 3
         max: 3
         passed: true
-        comment: 'Title: ''line-training-load-pmc · julia · makie · anyplot.ai'' —
-          correct format. Legend labels: CTL/ATL/TSS/TSB+/TSB- all match spec terminology.'
+        comment: Mandated title; legend names Fitness (CTL), Fatigue (ATL), TSS daily
+          load and both TSB states
     data_quality:
       score: 15
       max: 15
@@ -181,25 +171,22 @@ review:
         score: 6
         max: 6
         passed: true
-        comment: 'Shows all PMC features: rising CTL, volatile ATL, TSB sign changes,
-          raw TSS variability, taper (CTL drops, TSB goes positive), season periodization
-          with recovery weeks.'
+        comment: Rising CTL, spiky ATL, rest-day lows, recovery weeks, taper with
+          positive TSB
       - id: DQ-02
         name: Realistic Context
         score: 5
         max: 5
         passed: true
-        comment: '180-day cycling season (Jan–Jun 2026) with realistic periodization:
-          base (week 1-8), build (3-hard+1-recovery blocks), peak (race-prep), taper.
-          Neutral endurance athlete scenario.'
+        comment: 180-day cycling season with base/build/peak/taper periodization;
+          neutral
       - id: DQ-03
         name: Appropriate Scale
         score: 4
         max: 4
         passed: true
-        comment: TSS 0-150 realistic for cyclist. CTL reaching ~65 appropriate for
-          trained amateur. TSB range -30 to +25 is realistic. EWMA time constants
-          (42-day CTL, 7-day ATL) match TrainingPeaks standard.
+        comment: 'Checked: TSS 0–~140, CTL peaks ~67, TSB −32…+26, EWMA time constants
+          42/7 days, TSB from previous-day CTL−ATL; no Check values in the spec'
     code_quality:
       score: 10
       max: 10
@@ -209,63 +196,68 @@ review:
         score: 3
         max: 3
         passed: true
-        comment: Clean Imports→Data→Plot→Save flow. No functions or classes. Well-sectioned
-          with comments marking each step.
+        comment: Imports → Data → Plot → Save, no functions
       - id: CQ-02
         name: Reproducibility
         score: 2
         max: 2
         passed: true
-        comment: Random.seed!(42) set at top.
+        comment: Random.seed!(42)
       - id: CQ-03
         name: Clean Imports
         score: 2
         max: 2
         passed: true
-        comment: CairoMakie, Colors, Random — all three are used.
+        comment: All imports used
       - id: CQ-04
         name: Code Elegance
         score: 2
         max: 2
         passed: true
-        comment: Clean idiomatic Julia. EWMA loop is appropriately concise. No over-engineering,
-          no fake UI. Appropriate complexity for a multi-panel chart.
+        comment: Appropriate complexity, no fake UI
       - id: CQ-05
         name: Output & API
         score: 1
         max: 1
         passed: true
-        comment: Saves as plot-$(THEME).png with px_per_unit=2. No deprecated API.
+        comment: save("plot-$(THEME).png", fig; px_per_unit = 2)
     library_mastery:
-      score: 9
+      score: 6
       max: 10
       items:
       - id: LM-01
         name: Idiomatic Usage
-        score: 5
-        max: 5
-        passed: true
-        comment: Expertly uses Makie's Figure/Axis grid layout, rowsize!/colsize!,
-          rowgap!, linkxaxes!, band!, hlines!, barplot!, Legend with custom elements.
-          All recommended Makie patterns.
-      - id: LM-02
-        name: Distinctive Features
         score: 4
         max: 5
         passed: true
-        comment: linkxaxes! for panel synchronization, band! for fill-between, rowsize!(fig.layout,
-          Relative(...)) for proportional panels, and custom Legend with LineElement/PolyElement
-          are Makie-distinctive features not easily replicated in matplotlib/plotly.
+        comment: Figure grid layout, rowsize!/colsize!/rowgap!, linkxaxes!, band!,
+          hlines!, barplot!, Legend with LineElement/PolyElement
+      - id: LM-02
+        name: Distinctive Features
+        score: 2
+        max: 5
+        passed: false
+        comment: linkxaxes! panel synchronization and Relative GridLayout sizing are
+          Makie-native
   verdict: APPROVED
+  model: claude-opus-5-5
+  criteria_version: qc-933b623afc.aqr-60cf7fd770.sg-461c4c05fa.lib-f40e3d5f80
+  rendered_at: '2026-12-09T05:41:08Z'
 impl_tags:
   dependencies: []
   techniques:
   - subplots
+  - shared-axes
+  - fill-between
   - custom-legend
-  - manual-ticks
+  - reference-line
   patterns:
   - data-generation
+  - dataframe-input
   dataprep:
-  - rolling-window
+  - ewma
+  - time-series
   styling:
   - alpha-blending
+  - publication-ready
+  - theme-adaptive
