@@ -2,101 +2,106 @@ library: makie
 language: julia
 specification_id: network-force-directed
 created: '2026-07-01T01:43:50Z'
-updated: '2026-07-01T07:54:04Z'
+updated: '2026-12-09T06:46:14Z'
 generated_by: claude-sonnet
-workflow_run: 28487209068
+workflow_run: 48244869687
 issue: 990
-language_version: 1.11.9
-library_version: 0.21.9
+language_version: 1.13.4
+library_version: 0.24.16
 preview_url_light: https://storage.googleapis.com/anyplot-images/plots/network-force-directed/julia/makie/plot-light.png
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/network-force-directed/julia/makie/plot-dark.png
 preview_html_light: null
 preview_html_dark: null
-quality_score: 90
+quality_score: 82
 review:
   strengths:
-  - 'Perfect theme compliance in both renders: all chrome tokens (INK, INK_SOFT, ELEVATED_BG,
-    PAGE_BG) correctly applied to every Makie color parameter'
-  - Clean Fruchterman-Reingold implementation from scratch, correctly working around
-    the CI-unavailable NetworkLayout.jl
-  - Dual data encoding (color → department, size → degree) adds meaningful information
-    density without clutter
-  - 'Edge opacity (0.25) well-calibrated: connectivity readable without competing
-    with nodes'
-  - 'Perfect palette compliance: Imprint positions 1–4 in canonical order, #009E73
-    first, identical data colors across both themes'
+  - 'Theme tokens threaded through every chrome element: title, legend text, legend
+    card and frame, caption and node outlines flip correctly between #FAF8F1 and #1A1A17'
+  - Fruchterman-Reingold layout with a cooling schedule and fixed seed produces four
+    clearly separated department communities joined by a few visible bridges
+  - Edges at 1 px and 0.25 alpha stay thinner and lighter than the nodes, so the structure
+    reads without a hairball
+  - Node size by degree, explained by a caption, singles out the hub researchers;
+    color by department with a matching legend
+  - Data arrives as an edge table with column-name constants, so the plot block reads
+    only df
   weaknesses:
-  - Footer annotation 'Node size ∝ degree (connections)' at fontsize=10 is small;
-    increasing to fontsize=12 would improve mobile-width readability without disrupting
-    layout
-  - Node strokewidth=1.5 is adequate but 2.0 would improve definition in denser cluster
-    areas (Machine Learning green cluster)
+  - 'SC-02 (both): no node carries a label, not even the degree hubs (the spec''s
+    Data says each node is labeled with its name; C5 asks for labels on hubs or key
+    nodes) → label the hubs, e.g. the top-degree node of each department, with text!
+    in INK at about 11 pt offset from the marker. Likely cause: no text! call over
+    the node names.'
+  - 'CQ-04 (code): lines 176–179 call lines! once per edge (about 100 plot objects)
+    → one linesegments!(ax, pts; color, linewidth) over a vector of Point2f pairs.
+    Likely cause: per-edge loop.'
+  - 'Suggestion: the Legend''s title = "Department" keyword does not render; passing
+    the title positionally (Legend(fig[1, 2], elems, groups, "Department")) would
+    name the color encoding.'
   image_description: |-
     Light render (plot-light.png):
-      Background: Warm off-white #FAF8F1 — correct
-      Chrome: Title "network-force-directed · julia · makie · anyplot.ai" in dark INK (#1A1A17), clearly readable. Legend "Department" title and 4 department labels in INK/INK_SOFT. Footer annotation "Node size ∝ degree (connections)" in small INK_SOFT text at lower-left.
-      Data: 32 nodes in 4 Imprint palette colors — Machine Learning (#009E73 green), Networks (#C475FD lavender), Databases (#4467A3 blue), Systems (#BD8233 ochre). Edges as light gray at 0.25 alpha. Nodes sized 12–27pt by degree. Node stroke in PAGE_BG color.
-      Legibility verdict: PASS — all text readable; footer annotation small but all pixels visible
+      Background: warm off-white #FAF8F1, correct.
+      Chrome: bold title "network-force-directed · julia · makie · anyplot.ai" centred at the top in dark INK; no axes, ticks or grid; legend card at right (elevated #FFFDF6, soft frame) with four department entries in INK; caption "Node size ∝ degree (connections)" bottom-left in INK_SOFT at 12 pt. All readable.
+      Data: 32 nodes in four communities: Machine Learning #009E73 (bottom), Networks #C475FD (right), Databases #4467A3 (upper left, two peripheral nodes toward the centre), Systems #BD8233 (top centre); node size grows with degree, the largest the green hub; thin gray edges at low alpha, a few long cross-department bridges. Page-colored outlines on the nodes.
+      Legibility verdict: PASS
 
     Dark render (plot-dark.png):
-      Background: Warm near-black #1A1A17 — correct
-      Chrome: Title in light INK (#F0EFE8), clearly readable against dark background. Legend text readable in light colors. Footer annotation in INK_SOFT (#B8B7B0). No dark-on-dark failures detected.
-      Data: Colors identical to light render — same green, lavender, blue, ochre. Edge lines visible as slightly lighter than background. Node strokes use dark PAGE_BG creating clean separation.
-      Legibility verdict: PASS — all text readable in both themes; no dark-on-dark failures
+      Background: warm near-black #1A1A17, correct.
+      Chrome: title, legend labels and caption in light INK/INK_SOFT, clearly readable; legend card #242420 with a soft frame. No dark-on-dark text.
+      Data: identical node colors and positions to the light render; edges a lighter gray at low alpha, visible but subdued; node outlines in the dark page color.
+      Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
-      score: 28
+      score: 30
       max: 30
       items:
       - id: VQ-01
         name: Text Legibility
-        score: 7
+        score: 8
         max: 8
         passed: true
-        comment: Title and legend readable in both themes. Footer annotation fontsize=10
-          is small but all pixels visible; marginally tight at mobile width.
+        comment: Title 22, legend labels 12, caption 12 (at the tick-label reference);
+          all readable in both themes
       - id: VQ-02
         name: No Overlap
-        score: 5
+        score: 6
         max: 6
         passed: true
-        comment: No text overlaps data. Machine Learning cluster has moderately close
-          nodes but no actual overlap visible.
+        comment: No text collisions; caption and legend sit clear of the nodes
       - id: VQ-03
         name: Element Visibility
         score: 6
         max: 6
         passed: true
-        comment: Node sizing 12–27pt appropriate for 32 nodes. Edge opacity 0.25 well-calibrated.
+        comment: 32 nodes at 12-30 px with page-colored outlines; edges at 1 px and
+          0.25 alpha; legend swatches match the nodes in both themes
       - id: VQ-04
         name: Color Accessibility
         score: 2
         max: 2
         passed: true
-        comment: 4 departments use Imprint positions 1–4; CVD-safe at n=4.
+        comment: Imprint 1-4 for four departments, distinct under CVD
       - id: VQ-05
         name: Layout & Canvas
         score: 4
         max: 4
         passed: true
-        comment: Canvas gate passed (3200x1800). Title ~65% canvas width. colsize!
-          82% gives good proportion.
+        comment: Canvas gate passed (3200x1800); the network fills the axis, legend
+          right at 18% column
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
         max: 2
         passed: true
-        comment: No axis labels appropriate for network graph. Title exact format
-          correct.
+        comment: N/A for axes (positions come from the layout); title correct
       - id: VQ-07
         name: Palette Compliance
         score: 2
         max: 2
         passed: true
-        comment: 'First series = #009E73. Imprint 1–4 canonical order. Correct backgrounds
-          both themes.'
+        comment: '#009E73 first, Imprint canonical order, #FAF8F1/#1A1A17 backgrounds,
+          identical data colors across themes'
     design_excellence:
-      score: 13
+      score: 11
       max: 20
       items:
       - id: DE-01
@@ -104,25 +109,24 @@ review:
         score: 5
         max: 8
         passed: true
-        comment: Node-size encoding adds second data dimension. Edges at 0.25 alpha
-          avoid clutter. Node strokes for definition. Above default but not artistically
-          ambitious.
+        comment: Page-colored node halos separate overlapping hubs; legend on an elevated
+          card with a soft frame
       - id: DE-02
         name: Visual Refinement
-        score: 4
+        score: 3
         max: 6
         passed: true
-        comment: All spines removed, no grid, low-alpha edges, node stroke for separation.
-          Well above default.
+        comment: Edge alpha tuned so bridges stay traceable under the nodes; caption
+          tucked in the empty corner
       - id: DE-03
         name: Data Storytelling
-        score: 4
+        score: 3
         max: 6
         passed: true
-        comment: Force-directed layout naturally clusters departments. Node size adds
-          second dimension. Footer annotation explains encoding.
+        comment: Degree-scaled nodes make the ML hub the focal point and expose the
+          bridging researchers
     spec_compliance:
-      score: 15
+      score: 13
       max: 15
       items:
       - id: SC-01
@@ -130,27 +134,27 @@ review:
         score: 5
         max: 5
         passed: true
-        comment: Correct force-directed graph with Fruchterman-Reingold physics simulation.
+        comment: Fruchterman-Reingold force-directed graph
       - id: SC-02
         name: Required Features
-        score: 4
+        score: 2
         max: 4
-        passed: true
-        comment: Node size by degree, edges, 300 iterations with cooling, community
-          structure visible.
+        passed: false
+        comment: 'C5 missed: no node carries its name, not even the hubs (defect line);
+          C1, C3, C4, C6 met'
       - id: SC-03
         name: Data Mapping
         score: 3
         max: 3
         passed: true
-        comment: Node positions by FR layout, color by department, edges = collaboration.
+        comment: Layout-positioned type; every edge joins its two nodes
       - id: SC-04
         name: Title & Legend
         score: 3
         max: 3
         passed: true
-        comment: 'Title: ''network-force-directed · julia · makie · anyplot.ai''.
-          Legend labels match departments.'
+        comment: Title format correct; legend entries name the departments; caption
+          names the size encoding
     data_quality:
       score: 15
       max: 15
@@ -160,23 +164,22 @@ review:
         score: 6
         max: 6
         passed: true
-        comment: Shows within-department density, cross-department bridges, and node
-          degree encoding.
+        comment: Communities, bridges, hubs and peripheral nodes all visible
       - id: DQ-02
         name: Realistic Context
         score: 5
         max: 5
         passed: true
-        comment: Academic CS collaboration network with realistic departments and
-          connectivity. Neutral.
+        comment: Research collaboration across four CS departments; neutral
       - id: DQ-03
         name: Appropriate Scale
         score: 4
         max: 4
         passed: true
-        comment: 32 nodes within 20–200 spec range. Connectivity density realistic.
+        comment: 32 nodes inside the 20-200 range; ~65% within-department density
+          with sparse bridges; no Check values in the spec
     code_quality:
-      score: 10
+      score: 9
       max: 10
       items:
       - id: CQ-01
@@ -184,52 +187,52 @@ review:
         score: 3
         max: 3
         passed: true
-        comment: Flat script, no functions or classes.
+        comment: Flat script; person() is a one-line helper in the Data block
       - id: CQ-02
         name: Reproducibility
         score: 2
         max: 2
         passed: true
-        comment: Random.seed!(42).
+        comment: Random.seed!(42)
       - id: CQ-03
         name: Clean Imports
         score: 2
         max: 2
         passed: true
-        comment: CairoMakie, Colors, Random — all used, none extraneous.
+        comment: CairoMakie, Colors, DataFrames, Random all used
       - id: CQ-04
         name: Code Elegance
-        score: 2
+        score: 1
         max: 2
-        passed: true
-        comment: FR algorithm cleanly implemented. No fake UI.
+        passed: false
+        comment: One lines! call per edge where one linesegments! call does it (defect
+          line); hand-written FR is required since NetworkLayout.jl is unavailable
       - id: CQ-05
         name: Output & API
         score: 1
         max: 1
         passed: true
-        comment: Saves plot-$(THEME).png with px_per_unit=2. Uses Makie 0.21.9 API
-          (size= not deprecated resolution=).
+        comment: save plot-$(THEME).png, px_per_unit = 2, size= keyword
     library_mastery:
-      score: 9
+      score: 4
       max: 10
       items:
       - id: LM-01
         name: Idiomatic Usage
-        score: 5
+        score: 3
         max: 5
         passed: true
-        comment: 'Textbook CairoMakie: Figure/GridLayout, fig[1,1]+fig[1,2], colsize!,
-          MarkerElement, limits!, colorant"", RGBAf, all chrome params in Axis constructor.'
+        comment: 'Default: Figure/Axis/Legend layout with colsize!'
       - id: LM-02
         name: Distinctive Features
-        score: 4
+        score: 1
         max: 5
-        passed: true
-        comment: 'GridLayout with colsize!, Legend with MarkerElement, colorant"+RGBAf
-          integration. Minor deduction: FR algorithm is a NetworkLayout.jl workaround,
-          not native Makie.'
+        passed: false
+        comment: Nothing beyond what the library prompt mandates
   verdict: APPROVED
+  model: claude-opus-5-5
+  criteria_version: qc-933b623afc.aqr-60cf7fd770.sg-461c4c05fa.lib-f40e3d5f80
+  rendered_at: '2026-12-09T06:42:58Z'
 impl_tags:
   dependencies: []
   techniques:
@@ -238,10 +241,8 @@ impl_tags:
   patterns:
   - data-generation
   - iteration-over-groups
-  - matrix-construction
   dataprep:
-  - normalization
+  - network-layout
   styling:
-  - minimal-chrome
   - alpha-blending
-  - edge-highlighting
+  - minimal-chrome

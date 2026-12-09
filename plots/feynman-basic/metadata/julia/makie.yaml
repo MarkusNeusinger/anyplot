@@ -2,9 +2,9 @@ library: makie
 language: julia
 specification_id: feynman-basic
 created: '2026-06-03T06:19:47Z'
-updated: '2026-12-01T15:27:30Z'
+updated: '2026-12-09T06:51:04Z'
 generated_by: claude-sonnet
-workflow_run: 46676327710
+workflow_run: 48245181638
 issue: 4667
 language_version: 1.13.4
 library_version: 0.24.16
@@ -12,14 +12,14 @@ preview_url_light: https://storage.googleapis.com/anyplot-images/plots/feynman-b
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/feynman-basic/julia/makie/plot-dark.png
 preview_html_light: null
 preview_html_dark: null
-quality_score: 86
+quality_score: 87
 review:
   strengths:
   - 'Draws the spec''s gg -> H -> gamma gamma example as one diagram: two gluons into
     a top-quark triangle, a dashed Higgs to a second triangle, two photons out, all
     four line types together'
   - Gluons are drawn as a trochoid coil whose turns cross themselves, so they read
-    as curly, looped lines that are clearly distinct from the wavy photons
+    as curly, looped lines clearly distinct from the wavy photons
   - Fermion arrows run around each closed top-quark loop in one direction, unbroken
     through every vertex
   - Four propagator plot types built with Makie's @recipe system and reused for both
@@ -35,7 +35,7 @@ review:
     Light render (plot-light.png):
       Background: warm off-white #FAF8F1 across the whole 3200x1800 canvas.
       Chrome: title 'feynman-basic · julia · makie · anyplot.ai' centred at the top in dark ink; 'time' arrow and label in muted grey at bottom left; key labels Fermion/Photon/Gluon/Scalar in their line colors. No data axes, ticks or grid (permitted). All text readable.
-      Data: two lavender (#C475FD) gluon lines drawn as looped coils enter from the left corners into a green (#009E73) top-quark triangle with arrowheads running clockwise; an ochre (#BD8233) short-dashed Higgs line labelled H joins it to a mirrored second triangle; two blue (#4467A3) wavy photon lines (gamma) leave to the right corners. Six near-black vertex dots; every line labelled (g, g, t x6, H, gamma, gamma). First series is #009E73.
+      Data: two lavender (#C475FD) gluon lines drawn as looped coils enter from the left corners into a green (#009E73) top-quark triangle with arrowheads running clockwise; an ochre (#BD8233) dashed Higgs line labelled H joins it to a mirrored second triangle; two blue (#4467A3) wavy photon lines (gamma) leave to the right corners. Six near-black vertex dots; every line labelled (g, g, t x6, H, gamma, gamma). First series is #009E73.
       Legibility verdict: PASS
 
     Dark render (plot-dark.png):
@@ -53,14 +53,14 @@ review:
         score: 8
         max: 8
         passed: true
-        comment: Title at the library prompt's titlesize 20, particle labels 28-30,
-          key and time labels 20; all readable in both themes
+        comment: Title at the library prompt's size 20, particle labels 28-30, key
+          and time labels 20; all readable in both themes
       - id: VQ-02
         name: No Overlap
         score: 6
         max: 6
         passed: true
-        comment: No text collides with lines, loops, dots or other text in either
+        comment: No text collides with lines, coils, dots or other text in either
           render
       - id: VQ-03
         name: Element Visibility
@@ -68,7 +68,7 @@ review:
         max: 6
         passed: true
         comment: Lines at 2.5, large filled arrowheads, vertex dots at markersize
-          14; the key samples match the propagators, including the looped gluon
+          14; key samples match the propagators, including the looped gluon
       - id: VQ-04
         name: Color Accessibility
         score: 2
@@ -95,8 +95,8 @@ review:
         max: 2
         passed: true
         comment: 'Fermion #009E73, gluon #C475FD, photon #4467A3, scalar #BD8233 from
-          the Imprint palette; #FAF8F1 / #1A1A17 backgrounds; theme-adaptive chrome
-          and vertex dots'
+          Imprint; #FAF8F1 / #1A1A17 backgrounds; theme-adaptive chrome and vertex
+          dots'
     design_excellence:
       score: 10
       max: 20
@@ -106,15 +106,15 @@ review:
         score: 5
         max: 8
         passed: false
-        comment: Each particle label is set in its propagator's color and above the
-          key size, so labels read as part of the lines they name
+        comment: Each particle label and key label is set in its propagator's color,
+          so labels read as part of the lines they name
       - id: DE-02
         name: Visual Refinement
         score: 3
         max: 6
         passed: false
-        comment: Time arrow and line-style key share one baseline under the diagram,
-          with no separate legend box
+        comment: Time arrow and line-style key share one baseline under the diagram
+          with no legend box
       - id: DE-03
         name: Data Storytelling
         score: 2
@@ -138,7 +138,7 @@ review:
         score: 4
         max: 4
         passed: true
-        comment: 'C1-C5 met: solid arrowed fermions, wavy photons, looped coil gluons,
+        comment: 'C1-C5 met: arrowed solid fermions, wavy photons, looped gluons,
           dashed Higgs; arrows one way round each loop; dots at all six vertices;
           all 11 lines labelled; time labelled'
       - id: SC-03
@@ -146,8 +146,8 @@ review:
         score: 3
         max: 3
         passed: true
-        comment: Lines meet exactly at the six vertex dots; the topology matches the
-          spec's example
+        comment: Lines meet exactly at the six vertex dots; topology matches the spec's
+          example
       - id: SC-04
         name: Title & Legend
         score: 3
@@ -165,7 +165,7 @@ review:
         max: 6
         passed: true
         comment: All four line types in one diagram, two closed fermion loops with
-          arrows running one way around each
+          arrows running one way round each
       - id: DQ-02
         name: Realistic Context
         score: 5
@@ -178,8 +178,8 @@ review:
         score: 4
         max: 4
         passed: true
-        comment: 'Checked: top-quark loops at both the ggH and H-gamma-gamma vertices,
-          6 vertices and 11 lines as the spec''s example states'
+        comment: 'Checked: top-quark loops at the ggH and H-gamma-gamma ends, 6 vertices
+          and 11 lines as the spec''s example states'
     code_quality:
       score: 10
       max: 10
@@ -190,7 +190,7 @@ review:
         max: 3
         passed: true
         comment: The four Makie.plot! recipe methods are a library mechanism; arrowhead
-          is a short helper; the rest reads top to bottom
+          and point are short helpers; the rest reads top to bottom
       - id: CQ-02
         name: Reproducibility
         score: 2
@@ -202,7 +202,7 @@ review:
         score: 2
         max: 2
         passed: true
-        comment: CairoMakie and Colors (colorant) are both used
+        comment: CairoMakie, Colors and DataFrames are all used
       - id: CQ-04
         name: Code Elegance
         score: 2
@@ -218,7 +218,7 @@ review:
         comment: save("plot-$(THEME).png", fig; px_per_unit = 2); current Makie 0.24
           API
     library_mastery:
-      score: 6
+      score: 7
       max: 10
       items:
       - id: LM-01
@@ -230,7 +230,7 @@ review:
           the recipes read their arguments once with [] instead of lifting them
       - id: LM-02
         name: Distinctive Features
-        score: 3
+        score: 4
         max: 5
         passed: false
         comment: Defines four propagator plot types with Makie's @recipe system, called
@@ -238,15 +238,15 @@ review:
           key
   verdict: APPROVED
   model: claude-opus-5-5
-  criteria_version: qc-5ab8f49b1a.aqr-60cf7fd770.sg-461c4c05fa.lib-d8fa00e2b0
-  rendered_at: '2026-12-01T15:23:47Z'
+  criteria_version: qc-933b623afc.aqr-60cf7fd770.sg-461c4c05fa.lib-f40e3d5f80
+  rendered_at: '2026-12-09T06:48:12Z'
 impl_tags:
   dependencies: []
   techniques:
   - annotations
   - custom-legend
   - layer-composition
-  - bezier-curves
+  - patches
   patterns:
   - iteration-over-groups
   - explicit-figure
