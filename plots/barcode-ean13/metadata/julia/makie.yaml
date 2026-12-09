@@ -2,9 +2,9 @@ library: makie
 language: julia
 specification_id: barcode-ean13
 created: '2026-09-01T18:38:53Z'
-updated: '2026-12-09T07:21:30Z'
+updated: '2026-12-09T07:34:19Z'
 generated_by: claude-sonnet
-workflow_run: 48249648975
+workflow_run: 48251487586
 issue: 3808
 language_version: 1.13.4
 library_version: 0.24.16
@@ -16,37 +16,37 @@ quality_score: 81
 review:
   strengths:
   - 'Correct EAN-13 construction: L/G parity keyed by the leading digit, R codes on
-    the right, check digit recomputed so a 12-digit input works too, and the three
-    guard patterns drawn 5 modules longer than the data bars'
-  - Bars, digits and caption text use fixed print colors on a fixed light label tile,
-    so the symbol keeps full contrast in both themes while the title and subtitle
-    follow the theme tokens
-  - 'Human-readable line is placed per spec: leading digit left of the start guard,
-    six digits centered under each half'
-  - 'Clean chrome for a plot with no data axes: ticks, spines and grid all switched
-    off on the Axis'
+    the right, check digit recomputed so a 12-digit input works too'
+  - Guard patterns drawn 5 modules longer than the data bars, reaching down between
+    the digit groups
+  - Bars, digits and captions use fixed print ink on a fixed light label card, so
+    the symbol keeps full contrast in both themes while title and subtitle follow
+    the theme tokens
+  - 'Human-readable line placed per spec: leading 4 left of the start guard, six digits
+    centered under each half'
+  - Consecutive modules merged into one rectangle per bar, so wide bars render as
+    solid sharp-edged blocks
   weaknesses:
-  - 'VQ-03 (both): faint hairline seams show inside every bar wider than one module
-    (e.g. the 3- and 4-module bars of the left group and the right group''s ''9''),
-    so the bars are not the solid bars the spec''s C5 bullet asks for → one solid
-    rectangle per run of consecutive 1-modules (0 seams). Likely cause: the per-module
-    `bars` comprehension (lines 75-76) feeding one `poly!(ax, Rect2f(bx, -bh, 1.0,
-    bh))` per module (lines 123-125), whose anti-aliased edges do not merge.'
-  - 'Suggestion: pass all bar rectangles to a single `poly!(ax, rects)` call instead
-    of one call per bar.'
-  - 'Suggestion: the segment captions sit far below their colored underlines; tighter
-    spacing would tie each word to its segment.'
+  - 'VQ-07 (both): the ''Check'' segment underline is matte red #AE3030, the semantic
+    anchor for bad/loss/error, though its label names no such meaning; four abstract
+    segments take positions 1-4 → ochre #BD8233 (position 4). Likely cause: IMPRINT_PALETTE[5]
+    in the segments list.'
+  - 'Suggestion: the segment captions sit far below their colored underlines and a
+    wide empty band separates the digits from the underlines; tighter vertical spacing
+    would tie each word to its segment.'
+  - 'Suggestion: the code comment names GS1 prefix ''400'' while the Country underline
+    spans only two digits; spanning three would match it.'
   image_description: |-
     Light render (plot-light.png):
-      Background: warm off-white #FAF8F1 page with a near-identical cream label tile (#FBF9F2) behind the symbol.
-      Chrome: bold dark title 'barcode-ean13 · julia · makie · anyplot.ai' and a muted gray 16 pt subtitle 'EAN-13 · 4006381333931 · Germany · retail product identification', both clear. No axes, ticks or grid.
-      Data: near-black bars with blank quiet zones left and right; start, center and end guards drawn longer than the data bars; digits 4 | 0 0 6 3 8 1 | 3 3 3 9 3 1 below, the 4 left of the start guard. Four colored underlines (green #009E73 Country, lavender Manufacturer, blue Product, red Check) with gray captions. Faint hairline seams visible inside the multi-module bars.
+      Background: warm off-white #FAF8F1 with a near-identical cream label card behind the symbol.
+      Chrome: bold dark title 'barcode-ean13 · julia · makie · anyplot.ai' and muted subtitle 'EAN-13 · 4006381333931 · Germany · retail product identification', both clear. No axes, ticks or grid.
+      Data: near-black bars with blank quiet zones; start, center and end guards longer than data bars; digits 4 | 0 0 6 3 8 1 | 3 3 3 9 3 1 below, 4 left of the start guard. Four colored underlines (green #009E73 Country, lavender Manufacturer, blue Product, red Check) with gray captions. Wide bars are solid single blocks without seams.
       Legibility verdict: PASS
 
     Dark render (plot-dark.png):
-      Background: warm near-black #1A1A17 page; the cream label tile stays light behind the symbol (permitted by the spec).
-      Chrome: title and subtitle flip to light ink and are fully readable; no dark-on-dark text anywhere. Digits and captions on the tile keep their dark print ink.
-      Data: bars, guards, digits and the four segment colors are identical to the light render; the same hairline seams inside wide bars.
+      Background: warm near-black #1A1A17 page; the cream label card stays light behind the symbol (permitted by the spec).
+      Chrome: title and subtitle in light ink, fully readable; no dark-on-dark text. Digits and captions on the card keep dark print ink.
+      Data: bars, guards, digits and the four segment colors identical to the light render. Wide bars are solid single blocks without seams.
       Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
@@ -58,8 +58,8 @@ review:
         score: 8
         max: 8
         passed: true
-        comment: All sizes set explicitly (title 20, subtitle 16, digits 24, captions
-          15); every text readable in both themes, at or above the tick-label reference
+        comment: All sizes set (title 20, subtitle 16, digits 24, captions 15); every
+          text readable in both themes
       - id: VQ-02
         name: No Overlap
         score: 6
@@ -68,37 +68,39 @@ review:
         comment: No text collides with text or bars in either render
       - id: VQ-03
         name: Element Visibility
-        score: 5
+        score: 6
         max: 6
-        passed: false
-        comment: Hairline seams visible inside multi-module bars because each module
-          is its own rect (lines 75-76 and 123-125) (defect line)
+        passed: true
+        comment: Each run of modules is one solid rectangle; bars solid and sharp
+          in both themes
       - id: VQ-04
         name: Color Accessibility
         score: 2
         max: 2
         passed: true
-        comment: Black on cream at maximal contrast; segment colors CVD-safe and labelled
+        comment: Near-black on cream at full contrast; segment colors are labelled,
+          not the sole signal
       - id: VQ-05
         name: Layout & Canvas
         score: 4
         max: 4
         passed: true
-        comment: Symbol and card fill the canvas; nothing clipped; quiet zones intact
+        comment: Symbol and label card fill the canvas; nothing clipped; quiet zones
+          intact
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
         max: 2
         passed: true
-        comment: N/A for axes (none by design); descriptive subtitle names the code
-          and context
+        comment: N/A for axes (none by design); subtitle names the code and context
       - id: VQ-07
         name: Palette Compliance
-        score: 2
+        score: 1
         max: 2
-        passed: true
-        comment: 'Page #FAF8F1 / #1A1A17; first segment #009E73, Imprint order with
-          red for the check digit; light tile in dark theme permitted by the spec'
+        passed: false
+        comment: 'Pages #FAF8F1 / #1A1A17 correct, first segment #009E73, positions
+          1-3 in order; but ''Check'' takes matte red #AE3030 though its label names
+          no bad/loss/error (defect line)'
     design_excellence:
       score: 8
       max: 20
@@ -108,22 +110,22 @@ review:
         score: 4
         max: 8
         passed: false
-        comment: 'Style-guide baseline: bold title, muted subtitle, fixed label-card
-          concept that the spec already permits; nothing beyond'
+        comment: 'Style-guide baseline: bold title, muted subtitle, fixed print-ink
+          label card the spec permits; nothing beyond'
       - id: DE-02
         name: Visual Refinement
         score: 2
         max: 6
         passed: false
-        comment: Spines, ticks and grid removed as the plot type expects; nothing
-          beyond the baseline
+        comment: Ticks, spines and grid off as the plot type expects; large empty
+          band between digits and underlines; nothing beyond baseline
       - id: DE-03
         name: Data Storytelling
         score: 2
         max: 6
         passed: false
-        comment: 'Default: the structure underlines are an annotation layer and earn
-          no storytelling credit'
+        comment: 'Default: the structure underlines are an annotation layer the spec
+          does not ask for and earn no credit'
     spec_compliance:
       score: 15
       max: 15
@@ -139,22 +141,22 @@ review:
         score: 4
         max: 4
         passed: true
-        comment: Quiet zones of 9 modules, start/center/end guards, 1-4 module widths,
-          digits below with the leading 4 outside the left guard; C1-C5 all shown
+        comment: 9-module quiet zones, start/center/end guards, 1-4 module widths,
+          digits below with leading 4 outside the left guard; C1-C5 shown
       - id: SC-03
         name: Data Mapping
         score: 3
         max: 3
         passed: true
-        comment: Each module at its construction position; guards longer than data
+        comment: Every module at its construction position; guards longer than data
           bars
       - id: SC-04
         name: Title & Legend
         score: 3
         max: 3
         passed: true
-        comment: Title is exactly 'barcode-ean13 · julia · makie · anyplot.ai'; segment
-          captions are plain words
+        comment: Title exactly 'barcode-ean13 · julia · makie · anyplot.ai'; captions
+          plain words
     data_quality:
       score: 15
       max: 15
@@ -164,8 +166,8 @@ review:
         score: 6
         max: 6
         passed: true
-        comment: Shows guards, parity-encoded left group, R-coded right group, quiet
-          zones and the human-readable line
+        comment: Guards, parity-encoded left group, R-coded right group, quiet zones,
+          human-readable line
       - id: DQ-02
         name: Realistic Context
         score: 5
@@ -177,8 +179,9 @@ review:
         score: 4
         max: 4
         passed: true
-        comment: 'Checked: check digit recomputed (odd 20 + 3x23 = 89 -> 1) matches
-          the printed 1; leading 4 selects parity LGLLGG'
+        comment: 'Checked: check digit computed (odd 20 + 3x23 = 89 -> 1) matches
+          printed 1; leading 4 selects LGLLGG; first two left digits'' modules (0
+          L 0001101, 0 G 0100111) verified in the render'
     code_quality:
       score: 10
       max: 10
@@ -188,14 +191,13 @@ review:
         score: 3
         max: 3
         passed: true
-        comment: 'Flat top-level script: constants, a marked Data block, Plot, Save;
-          no functions or classes'
+        comment: 'Flat top-level script: constants, Data block, Plot, Save; no functions'
       - id: CQ-02
         name: Reproducibility
         score: 2
         max: 2
         passed: true
-        comment: Fully deterministic, no randomness
+        comment: Deterministic, no randomness
       - id: CQ-03
         name: Clean Imports
         score: 2
@@ -223,8 +225,7 @@ review:
         score: 3
         max: 5
         passed: false
-        comment: 'Default: Axis with poly!/text! and Rect2f; one poly! call per module
-          rather than a single vector-of-rects call'
+        comment: 'Default: Axis with poly!/text! and Rect2f; one poly! call per bar'
       - id: LM-02
         name: Distinctive Features
         score: 1
@@ -235,15 +236,14 @@ review:
   verdict: APPROVED
   model: claude-opus-5-5
   criteria_version: qc-933b623afc.aqr-60cf7fd770.sg-461c4c05fa.lib-f40e3d5f80
-  rendered_at: '2026-12-09T07:18:05Z'
+  rendered_at: '2026-12-09T07:31:07Z'
 impl_tags:
   dependencies: []
   techniques:
   - annotations
   - patches
   - layer-composition
-  patterns:
-  - iteration-over-groups
+  patterns: []
   dataprep: []
   styling:
   - minimal-chrome
