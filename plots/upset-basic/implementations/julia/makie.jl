@@ -25,18 +25,14 @@ const IMPRINT_SEQ_MARKS = THEME == "light" ?
 
 # Columns: set these to your table's column names
 const GENE = "Gene"  # role: element
-const SET_1 = "RNA-seq"  # role: set_1
-const SET_2 = "ChIP-seq"  # role: set_2
-const SET_3 = "ATAC-seq"  # role: set_3
-const SET_4 = "Proteomics"  # role: set_4
-const SET_5 = "Methylation"  # role: set_5
+const SETS = ["RNA-seq", "ChIP-seq", "ATAC-seq", "Proteomics", "Methylation"]  # role: set_
 
 # Data: replace this block with your own table, for example df = CSV.read("sets.csv", DataFrame)
 Random.seed!(42)
 # Differential-expression gene sets across sequencing experiments. Most genes are
 # assay-specific hits, while a "pan-omics" subset of broadly-active genes shows up
 # across most assays, which yields genuine degree-4 and degree-5 intersections.
-sets_raw = [SET_1, SET_2, SET_3, SET_4, SET_5]
+sets_raw = SETS
 membership_probs = [0.34, 0.27, 0.21, 0.16, 0.11]
 n_genes = 3000
 hub_frac = 0.10
