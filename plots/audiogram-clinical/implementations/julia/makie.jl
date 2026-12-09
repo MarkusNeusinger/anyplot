@@ -104,7 +104,7 @@ end
 text!(ax, 4000.0, 76.0;
       text     = "4 kHz notch",
       color    = INK_SOFT,
-      fontsize = 10,
+      fontsize = 13,
       align    = (:center, :center))
 
 # Connecting lines (drawn first so markers sit on top)
