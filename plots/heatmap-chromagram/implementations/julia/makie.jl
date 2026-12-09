@@ -1,60 +1,82 @@
 # anyplot.ai
 # heatmap-chromagram: Music Chromagram (Pitch Class Distribution over Time)
-# Library: makie 0.22.10 | Julia 1.11.9
-# Quality: 88/100 | Created: 2026-06-24
+# Library: makie 0.24.16 | Julia 1.13.4
+# Quality: 84/100 | Updated: 2026-12-09
 
 using CairoMakie
 using Colors
+using DataFrames
 using Random
 
-Random.seed!(42)
-
 # Theme tokens
-const THEME       = get(ENV, "ANYPLOT_THEME", "light")
-const PAGE_BG     = THEME == "light" ? colorant"#FAF8F1" : colorant"#1A1A17"
-const ELEVATED_BG = THEME == "light" ? colorant"#FFFDF6" : colorant"#242420"
-const INK         = THEME == "light" ? colorant"#1A1A17" : colorant"#F0EFE8"
-const INK_SOFT    = THEME == "light" ? colorant"#4A4A44" : colorant"#B8B7B0"
+const THEME    = get(ENV, "ANYPLOT_THEME", "light")
+const PAGE_BG  = THEME == "light" ? colorant"#FAF8F1" : colorant"#1A1A17"
+const INK      = THEME == "light" ? colorant"#1A1A17" : colorant"#F0EFE8"
+const INK_SOFT = THEME == "light" ? colorant"#4A4A44" : colorant"#B8B7B0"
 
-# Imprint sequential colormap for energy (single-polarity continuous data)
-const ANYPLOT_SEQ = cgrad([colorant"#009E73", colorant"#4467A3"])
+# Imprint sequential ramp (fields: coloured cells fill the plot), stops per theme
+const ANYPLOT_SEQ_FIELDS = THEME == "light" ?
+    cgrad([colorant"#66E2B2", colorant"#009E73", colorant"#024582", colorant"#351E45"], [0.0, 0.369, 0.803, 1.0]) :
+    cgrad([colorant"#404C02", colorant"#009E73", colorant"#CDD9FF"], [0.0, 0.487, 1.0])
 
-# Data: chromagram of a I-V-vi-IV progression in C major
-const PITCH_NAMES = ["C", "C#", "D", "D#", "E", "F", "F#", "G", "G#", "A", "A#", "B"]
-const N_PITCH     = 12
-const N_FRAMES    = 120  # 12 seconds at 10 fps
+# Columns: set these to your table's column names
+const TIME_S      = "Time (seconds)"  # role: time
+const PITCH_CLASS = "Pitch Class"     # role: pitch_class
+const ENERGY      = "Energy"          # role: energy
 
-time_seconds = collect(range(0.0, 12.0, length=N_FRAMES))
+# Data: chromagram of a I-V-vi-IV progression in C major; replace with your own long table
+Random.seed!(42)
+pitch_names = ["C", "C#", "D", "D#", "E", "F", "F#", "G", "G#", "A", "A#", "B"]
+n_pitch = length(pitch_names)
+n_frames = 120  # 12 seconds at 10 fps
+frame_times = collect(range(0.0, 12.0, length = n_frames))
+# Chord tones as pitch indices: C major, G major, A minor, F major
+chords = [("C", [1, 5, 8]), ("G", [3, 8, 12]), ("Am", [1, 5, 10]), ("F", [1, 6, 10])]
+frames_per_chord = n_frames ÷ length(chords)
 
-# Chord tones (1-based pitch indices)
-# C major: C(1), E(5), G(8) | G major: D(3), G(8), B(12)
-# A minor: C(1), E(5), A(10) | F major: C(1), F(6), A(10)
-const CHORD_TONES = [
-    [1, 5, 8],
-    [3, 8, 12],
-    [1, 5, 10],
-    [1, 6, 10],
-]
-
-frames_per_chord = N_FRAMES ÷ 4
-
-# Build chromagram matrix: chroma[frame, pitch_class]
-chroma = zeros(N_FRAMES, N_PITCH)
-
-for f in 1:N_FRAMES
-    chord_idx = min(4, div(f - 1, frames_per_chord) + 1)
-    tones = CHORD_TONES[chord_idx]
-    for p in 1:N_PITCH
+times = Float64[]
+pitches = String[]
+energies = Float64[]
+for f in 1:n_frames
+    _, tones = chords[min(length(chords), div(f - 1, frames_per_chord) + 1)]
+    for p in 1:n_pitch
         if p in tones
-            chroma[f, p] = 0.60 + 0.40 * rand()
+            energy = 0.60 + 0.40 * rand()
         else
-            circ_dist = minimum(min(abs(p - t), 12 - abs(p - t)) for t in tones)
-            chroma[f, p] = 0.20 * exp(-0.9 * circ_dist) + 0.06 * rand()
+            circ_dist = minimum(min(abs(p - t), n_pitch - abs(p - t)) for t in tones)
+            energy = 0.20 * exp(-0.9 * circ_dist) + 0.06 * rand()
         end
+        push!(times, frame_times[f])
+        push!(pitches, pitch_names[p])
+        push!(energies, energy)
     end
 end
+df = DataFrame(TIME_S => times, PITCH_CLASS => pitches, ENERGY => energies)
 
-# Plot
+# Plot: reads only df and the constants above
+pitch_order = unique(df[!, PITCH_CLASS])
+frame_axis = sort(unique(df[!, TIME_S]))
+n_rows = length(pitch_order)
+energy_grid = fill(NaN, length(frame_axis), n_rows)
+for r in eachrow(dropmissing(df, [TIME_S, PITCH_CLASS]))
+    energy_grid[searchsortedfirst(frame_axis, r[TIME_S]), findfirst(==(r[PITCH_CLASS]), pitch_order)] = coalesce(r[ENERGY], NaN)
+end
+
+# Chords are read from the energies: the three strongest pitch classes of a frame name its chord
+function chord_name(frame)
+    tones = sort(sortperm(replace(frame, NaN => -Inf); rev = true)[1:min(3, n_rows)])
+    for root in 1:n_rows, (third, suffix) in ((4, ""), (3, "m"))
+        triad = sort(mod1.([root, root + third, root + 7], n_rows))
+        triad == tones && return pitch_order[root] * suffix
+    end
+    return ""
+end
+frame_chord = [chord_name(energy_grid[i, :]) for i in eachindex(frame_axis)]
+change = [i for i in 2:length(frame_axis) if frame_chord[i] != frame_chord[i - 1]]
+boundaries = [(frame_axis[i] + frame_axis[i - 1]) / 2 for i in change]
+seg_start = vcat(1, change)
+seg_end = vcat(change .- 1, length(frame_axis))
+
 fig = Figure(
     size            = (1200, 1200),
     fontsize        = 14,
@@ -64,14 +86,14 @@ fig = Figure(
 ax = Axis(
     fig[1, 1];
     title              = "heatmap-chromagram · julia · makie · anyplot.ai",
-    titlesize          = 20,
+    titlesize          = 22,
     titlecolor         = INK,
-    xlabel             = "Time (seconds)",
-    ylabel             = "Pitch Class",
-    xlabelsize         = 16,
-    ylabelsize         = 16,
-    xticklabelsize     = 14,
-    yticklabelsize     = 14,
+    xlabel             = TIME_S,
+    ylabel             = PITCH_CLASS,
+    xlabelsize         = 18,
+    ylabelsize         = 18,
+    xticklabelsize     = 16,
+    yticklabelsize     = 16,
     xlabelcolor        = INK,
     ylabelcolor        = INK,
     xticklabelcolor    = INK_SOFT,
@@ -87,24 +109,24 @@ ax = Axis(
     ygridvisible       = false,
 )
 
-hm = heatmap!(ax, time_seconds, collect(1:N_PITCH), chroma; colormap = ANYPLOT_SEQ)
+hm = heatmap!(ax, frame_axis, collect(1:n_rows), energy_grid; colormap = ANYPLOT_SEQ_FIELDS)
 
-ax.yticks = (collect(1:N_PITCH), PITCH_NAMES)
+ax.yticks = (collect(1:length(pitch_order)), pitch_order)
 
 # Chord boundary markers and region labels
-vlines!(ax, [3.0, 6.0, 9.0]; color = INK_SOFT, linewidth = 1.5, linestyle = :dash)
+isempty(boundaries) || vlines!(ax, boundaries; color = INK_SOFT, linewidth = 1.5, linestyle = :dash)
 
-for (xc, label) in zip([1.5, 4.5, 7.5, 10.5], ["C", "G", "Am", "F"])
-    text!(ax, xc, 12.7; text = label, color = INK, fontsize = 14, align = (:center, :bottom))
+for (i0, i1) in zip(seg_start, seg_end)
+    isempty(frame_chord[i0]) || text!(ax, (frame_axis[i0] + frame_axis[i1]) / 2, n_rows + 0.7; text = frame_chord[i0], color = INK, fontsize = 18, align = (:center, :bottom))
 end
 
-ylims!(ax, 0.35, 13.6)
+ylims!(ax, 0.35, length(pitch_order) + 1.6)
 
-cb = Colorbar(
+Colorbar(
     fig[1, 2], hm;
-    label          = "Energy",
-    labelsize      = 16,
-    ticklabelsize  = 13,
+    label          = ENERGY,
+    labelsize      = 18,
+    ticklabelsize  = 15,
     labelcolor     = INK,
     ticklabelcolor = INK_SOFT,
     tickcolor      = INK_SOFT,
