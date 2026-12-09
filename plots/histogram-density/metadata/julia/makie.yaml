@@ -2,117 +2,101 @@ library: makie
 language: julia
 specification_id: histogram-density
 created: '2026-09-05T04:36:12Z'
-updated: '2026-09-05T05:08:03Z'
+updated: '2026-12-09T04:36:27Z'
 generated_by: claude-sonnet
-workflow_run: 33944808280
+workflow_run: 48227829177
 issue: 2442
-language_version: 1.11.9
-library_version: 0.21.9
+language_version: 1.13.4
+library_version: 0.24.16
 preview_url_light: https://storage.googleapis.com/anyplot-images/plots/histogram-density/julia/makie/plot-light.png
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/histogram-density/julia/makie/plot-dark.png
 preview_html_light: null
 preview_html_dark: null
-quality_score: 70
+quality_score: 86
 review:
   strengths:
-  - 'First categorical series is exact Imprint brand green #009E73 (rgb(0,158,115)
-    confirmed by pixel sampling) in both themes'
-  - Correct canvas (3200x1800), correct mandated title format, theme-adaptive chrome
-    (INK/INK_SOFT) verified to swap correctly with warm off-white/near-black backgrounds
-  - Clean L-shaped spine removal, subtle y-axis-only grid at low opacity, frameless
-    legend placed without overlapping data
-  - Realistic, neutral manufacturing QC context (cereal box net weight around a 500
-    g nominal fill) with a properly area-normalized density histogram
-  - Reproducible via Random.seed!(42); histogram + normal-fit PDF overlay (the one
-    pair of layers that does render) directly satisfies the spec's 'consider a theoretical
-    PDF overlay' note
+  - Native hist!(normalization = :pdf) produces true density bars whose areas sum
+    to 1, with page-coloured separators keeping the 20 contiguous bins legible
+  - Normal-fit PDF in Imprint purple over the green bars on the same density scale,
+    identified in the legend
+  - 'Theme tokens thread through every chrome element: both renders are fully legible,
+    with identical data colours'
+  - Axis labels with units ('Net Weight (g)', 'Density (per g)') and a plausible cereal-box
+    QC scenario
+  - Clean top-to-bottom script with column constant and a single Data block that reads
+    df, seeded for reproducibility
   weaknesses:
-  - 'Three of the five coded plot layers never appear in either PNG: the density!()
-    KDE stroke (IMPRINT_PALETTE[3] blue, strokewidth=4, dashed), the vlines!() nominal-fill
-    reference line at x=500 (INK, dashed), and the dotted callout line + ''Out-of-spec
-    box'' text!() annotation. Confirmed by pixel sampling: zero pixels of color (68,103,163)
-    anywhere in either 3200x1800 render, and no INK-colored vertical line crossing
-    the bars at the x=500 column in either theme. The legend also only shows 2 of
-    the 4 labeled series (''Observed boxes'', ''Normal fit'') — ''Smoothed density
-    (KDE)'' and ''Nominal fill (500 g)'' are missing from the legend too, meaning
-    the plot objects are not being registered/drawn at all, not just rendered too
-    faintly.'
-  - Because those three layers are invisible, the intended data storytelling (comparing
-    KDE vs parametric fit, flagging the nominal fill target, calling out the out-of-spec
-    box) never reaches the viewer — the shipped chart is just a histogram + one fit
-    line, weaker than what the code implies.
-  - 'Repair guidance: don''t just retune colors/alpha — first verify each of density!(),
-    vlines!(), lines!()+text!() actually draws in isolation on a minimal script with
-    this Makie/CairoMakie version. Likely suspects: the color=:transparent fill trick
-    on density!() suppressing the stroke too (try a low-alpha solid fill instead of
-    :transparent), or the vlines!()/annotation calls being added after some limits-locking
-    step. Confirm via axislegend showing all 4 entries and via direct pixel inspection
-    before resubmitting.'
+  - 'Suggestion: the ''Nominal fill'' legend glyph shows one dash and a stray dot;
+    a longer legend patchsize would show the dash pattern clearly.'
+  - 'Suggestion: putting the fitted μ and σ in the ''Normal fit'' legend label would
+    let the reader compare the fit to the 500 g target at a glance.'
   image_description: |-
     Light render (plot-light.png):
-      Background: Warm off-white, matches #FAF8F1 (page surface), not pure white.
-      Chrome: Title "Cereal Box Net Weight · histogram-density · julia · makie · anyplot.ai" in dark ink, clearly legible; x-axis "Net Weight (g)" and y-axis "Density" labels in dark ink, legible; tick labels in soft grey ink, legible; subtle horizontal gridlines only; L-shaped spine (bottom + left only); legend box top-right, frameless, with two entries ("Observed boxes", "Normal fit") in soft grey text.
-      Data: Green (#009E73) histogram bars with a light bg-colored stroke between bars, bell-shaped distribution centered near 500 g with one isolated outlier bar far to the right (~540 g); a lavender/purple smoothed curve ("Normal fit") overlaid on top of the bars, peaking near the histogram mode. No other overlay is visible — pixel sampling confirms there is no dashed line at x=500 (nominal fill), no blue KDE stroke anywhere in the image, and no annotation text/dotted leader line near the outlier bar, even though the code defines all three.
-      Legibility verdict: PASS (everything that is actually drawn is clearly readable; the missing layers are a rendering-completeness bug, not a legibility bug).
+      Background: warm off-white #FAF8F1, not pure white.
+      Chrome: bold title 'Cereal Box Net Weight · histogram-density · julia · makie · anyplot.ai' in dark ink; x label 'Net Weight (g)', y label 'Density (per g)'; ticks 460-540 and 0.00-0.03 in soft grey; subtle horizontal grid only; left and bottom spines; frameless legend top-left (Observed boxes, Normal fit, Nominal fill). All readable.
+      Data: 20 contiguous green #009E73 density bars (page-coloured separators) from about 457 to 555 g, peak about 0.029; purple #C475FD normal-fit curve over the bars; dashed dark-ink vertical line at 500 g; dotted leader and bold 'Heaviest box: 554 g' label at the far right tail bar.
+      Legibility verdict: PASS
 
     Dark render (plot-dark.png):
-      Background: Warm near-black, matches #1A1A17, not pure black.
-      Chrome: Same title/axis/tick text now in light ink (#F0EFE8) / soft light grey (#B8B7B0), fully legible against the dark background — no dark-on-dark failures observed. Spines and grid flip to light-on-dark equivalents correctly.
-      Data: Histogram bars and the normal-fit curve use the identical data colors as the light render (green #009E73, purple fit line) — confirmed unchanged. As in the light render, the KDE stroke, nominal-fill reference line, and outlier annotation are absent from the pixels (verified by the same sampling: no blue-family pixels anywhere, no light-ink vertical line crossing the bars at x=500 beyond the title-text rows).
-      Legibility verdict: PASS for what is drawn; same missing-layers defect carries over identically to the dark theme, confirming it's a code/rendering bug rather than a theme-specific contrast problem.
+      Background: warm near-black #1A1A17, not pure black.
+      Chrome: title, axis labels and ticks in light ink / soft light grey, grid faint light; no dark-on-dark text. Legend text light grey.
+      Data: identical green bars and purple fit as in the light render; the nominal-fill line and callout flip to light ink; bar separators flip to the dark page colour.
+      Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
-      score: 25
+      score: 30
       max: 30
       items:
       - id: VQ-01
         name: Text Legibility
-        score: 7
+        score: 8
         max: 8
         passed: true
-        comment: All rendered text (title, axis labels, ticks, legend) is legible
-          in both themes with correctly themed ink colors
+        comment: Title 20, axis titles 16, ticks 14, legend 16, callout 16 bold; all
+          readable in both themes with INK/INK_SOFT tokens
       - id: VQ-02
         name: No Overlap
         score: 6
         max: 6
         passed: true
-        comment: No text/data collisions in either render
+        comment: No text collisions; the legend sits in the empty top-left, the callout
+          label clears the bars and the fit curve
       - id: VQ-03
         name: Element Visibility
-        score: 2
+        score: 6
         max: 6
-        passed: false
-        comment: The KDE density stroke, nominal-fill vline, and outlier annotation
-          are entirely invisible (0 matching pixels found in either render) despite
-          being coded and labeled
+        passed: true
+        comment: Bars, 4 px fit line, 3 px dashed reference line and dotted leader
+          all clearly visible; legend glyphs match their marks in both themes
       - id: VQ-04
         name: Color Accessibility
         score: 2
         max: 2
         passed: true
-        comment: Green vs purple contrast is adequate; not relying on red/green alone
+        comment: Green bars, purple fit and ink dashed line separate by hue and line
+          style; no red-green sole signal
       - id: VQ-05
         name: Layout & Canvas
         score: 4
         max: 4
         passed: true
-        comment: Correct 3200x1800 canvas, good margins, no overflow/clipping
+        comment: Correct 3200x1800 canvas (gate passed); drawing fills the canvas,
+          nothing cut off
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
         max: 2
         passed: true
-        comment: Descriptive axis labels with units (g); mandated title format used
+        comment: '''Net Weight (g)'' and ''Density (per g)'': descriptive with units'
       - id: VQ-07
         name: Palette Compliance
         score: 2
         max: 2
         passed: true
-        comment: 'First series confirmed exact Imprint green #009E73; backgrounds
-          theme-correct in both renders'
+        comment: 'Bars #009E73, fit in Imprint position 2 #C475FD, identical in both
+          renders; backgrounds #FAF8F1 / #1A1A17'
     design_excellence:
-      score: 11
+      score: 10
       max: 20
       items:
       - id: DE-01
@@ -120,23 +104,23 @@ review:
         score: 4
         max: 8
         passed: false
-        comment: Default-level polish for what actually renders; the intended layered
-          sophistication (KDE, reference line, callout) never reaches the viewer
+        comment: The complete style-guide baseline (Imprint palette, theme tokens,
+          explicit sizes); nothing decided beyond it
       - id: DE-02
         name: Visual Refinement
-        score: 4
+        score: 3
         max: 6
-        passed: true
-        comment: L-shaped spines, subtle single-axis grid, frameless legend — genuinely
-          refined for the visible elements
+        passed: false
+        comment: Page-coloured bar separators (strokecolor = PAGE_BG) keep the bins
+          contiguous yet legible, and the frameless legend is placed in the empty
+          upper-left corner
       - id: DE-03
         name: Data Storytelling
         score: 3
         max: 6
         passed: false
-        comment: Histogram + fit line gives some narrative, but the planned focal
-          point (out-of-spec callout) and reference target (nominal fill line) are
-          missing from the visual story
+        comment: The heaviest-box callout gives the chart a focal point the implementation
+          chose itself, drawing the eye to the far right tail
     spec_compliance:
       score: 15
       max: 15
@@ -146,52 +130,56 @@ review:
         score: 5
         max: 5
         passed: true
-        comment: Correct density histogram (normalization=:pdf)
+        comment: Correct density histogram via hist!(normalization = :pdf)
       - id: SC-02
         name: Required Features
         score: 4
         max: 4
         passed: true
-        comment: Area-normalized density on y-axis; PDF overlay satisfies the spec's
-          optional reference-line note
+        comment: C1 contiguous bars from zero on a density axis; C2 areas sum to 1;
+          C3 normal PDF over the bars in a contrasting purple, in the legend; C4 20
+          bins for 450 values show the tails
       - id: SC-03
         name: Data Mapping
         score: 3
         max: 3
         passed: true
-        comment: X = net weight, Y = density; axes cover full data range
+        comment: X = net weight, Y = density; y axis from 0; fit curve on the same
+          density scale
       - id: SC-04
         name: Title & Legend
         score: 3
         max: 3
         passed: true
-        comment: Title format correct; legend entries accurately match what is actually
-          visible on the chart
+        comment: Title 'Cereal Box Net Weight · histogram-density · julia · makie
+          · anyplot.ai'; legend entries name every series
     data_quality:
-      score: 13
+      score: 15
       max: 15
       items:
       - id: DQ-01
         name: Feature Coverage
-        score: 4
+        score: 6
         max: 6
-        passed: false
-        comment: Intended coverage (histogram + KDE + parametric fit + reference target
-          + outlier callout) is ambitious, but 3 of those never render
+        passed: true
+        comment: Shows the bell shape, both tails and an extreme value, with a fit
+          to compare against
       - id: DQ-02
         name: Realistic Context
         score: 5
         max: 5
         passed: true
-        comment: Cereal box fill-weight QC scenario is plausible and neutral
+        comment: 'Cereal box net weights around a 500 g nominal fill: plausible, neutral
+          QC context'
       - id: DQ-03
         name: Appropriate Scale
         score: 4
         max: 4
         passed: true
-        comment: Realistic weight range and spread around a 500 g nominal fill
+        comment: Mean 500 g, sd 15 g, densities around 0.03 per g are consistent with
+          the 15 g spread; no Check values in the spec
     code_quality:
-      score: 8
+      score: 10
       max: 10
       items:
       - id: CQ-01
@@ -199,7 +187,8 @@ review:
         score: 3
         max: 3
         passed: true
-        comment: No functions/classes, linear script
+        comment: Imports -> theme -> constants -> Data -> Plot -> Save, all at the
+          top level
       - id: CQ-02
         name: Reproducibility
         score: 2
@@ -211,22 +200,20 @@ review:
         score: 2
         max: 2
         passed: true
-        comment: All imports used
+        comment: CairoMakie, Colors, DataFrames, Random, Statistics all used
       - id: CQ-04
         name: Code Elegance
-        score: 0
+        score: 2
         max: 2
-        passed: false
-        comment: Ships 3 plotting calls (density!, vlines!, annotation lines!+text!)
-          that are dead weight — labeled for the legend and clearly intended to be
-          visible, but produce zero rendered pixels; this is effectively non-functional
-          code shipped as if it worked
+        passed: true
+        comment: Appropriate complexity; normal PDF written as a one-line formula
+          (no Distributions in the allowed set)
       - id: CQ-05
         name: Output & API
         score: 1
         max: 1
         passed: true
-        comment: Correct plot-$(THEME).png save pattern with px_per_unit=2
+        comment: save('plot-$(THEME).png'; px_per_unit = 2), Figure(size = ...)
     library_mastery:
       score: 6
       max: 10
@@ -235,18 +222,20 @@ review:
         name: Idiomatic Usage
         score: 4
         max: 5
-        passed: true
-        comment: Good idiomatic composition attempt (hist!, band!, lines!, density!,
-          vlines!, axislegend) even though part of it silently fails
+        passed: false
+        comment: Idiomatic hist! with normalization = :pdf, lines!, vlines!, text!,
+          axislegend with label keywords
       - id: LM-02
         name: Distinctive Features
         score: 2
         max: 5
         passed: false
-        comment: Layered-geom approach is a good idea for showcasing Makie's compositional
-          API, but the distinctive parts (KDE overlay, reference line, callout) don't
-          actually show up
-  verdict: REJECTED
+        comment: Makie's histogram recipe normalises to a PDF itself (normalization
+          = :pdf) and axislegend collects labels from the plot calls
+  verdict: APPROVED
+  model: claude-opus-5-5
+  criteria_version: qc-933b623afc.aqr-60cf7fd770.sg-461c4c05fa.lib-f40e3d5f80
+  rendered_at: '2026-12-09T04:32:33Z'
 impl_tags:
   dependencies: []
   techniques:
@@ -255,8 +244,9 @@ impl_tags:
   patterns:
   - data-generation
   dataprep:
-  - kde
   - binning
+  - normalization
   styling:
-  - alpha-blending
+  - publication-ready
   - edge-highlighting
+  - grid-styling
