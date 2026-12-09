@@ -1,13 +1,12 @@
 # anyplot.ai
 # precision-recall: Precision-Recall Curve
-# Library: makie 0.21.9 | Julia 1.11.9
-# Quality: 93/100 | Created: 2026-09-05
+# Library: makie 0.24.16 | Julia 1.13.4
+# Quality: 88/100 | Updated: 2026-12-09
 
 using CairoMakie
 using Colors
+using DataFrames
 using Random
-
-Random.seed!(42)
 
 # --- Theme tokens -----------------------------------------------------------
 const THEME    = get(ENV, "ANYPLOT_THEME", "light")
@@ -19,27 +18,34 @@ const IMPRINT_PALETTE = [
     colorant"#AE3030", colorant"#2ABCCD", colorant"#954477", colorant"#99B314",
 ]
 
-# --- Data ---------------------------------------------------------------
-# Fraud-detection scenario: rare positive class (fraudulent transactions)
-# scored by a classifier's predicted probability.
+# Constants
+const F1_LEVELS = (0.2, 0.4, 0.6, 0.8)  # iso-F1 reference contours
+
+# Columns: set these to your table's column names
+const Y_TRUE   = "Fraudulent transaction"       # role: y_true
+const Y_SCORES = ["Predicted fraud risk"]       # role: y_scores
+
+# Data: replace this block with your own table, for example df = CSV.read("scores.csv", DataFrame)
+Random.seed!(42)
+# Fraud-detection scenario: rare positive class scored by a classifier's probability.
 n_transactions = 2000
-positive_rate = 0.06
-is_fraud = Int.(rand(n_transactions) .< positive_rate)
-
-# Simulated classifier scores: fraud cases carry a stronger latent signal,
-# on top of noise that creates realistic overlap with legitimate cases.
+is_fraud = Int.(rand(n_transactions) .< 0.06)
+# Fraud cases carry a stronger latent signal, on top of noise that overlaps legitimate cases.
 latent_signal = 2.6 .* is_fraud .+ 1.2 .* randn(n_transactions)
-risk_score = 1 ./ (1 .+ exp.(-latent_signal))
+df = DataFrame(
+    Y_TRUE => is_fraud,
+    Y_SCORES[1] => 1 ./ (1 .+ exp.(-latent_signal)),
+)
 
-# --- Precision / recall at every threshold (descending score order) --------
-order = sortperm(risk_score; rev = true)
-sorted_labels = is_fraud[order]
+# Plot: reads only df and the constants above
+# Precision / recall at every threshold (descending score order)
+labels = df[!, Y_TRUE]
+order = sortperm(df[!, Y_SCORES[1]]; rev = true)
+sorted_labels = labels[order]
 
-n_positives = sum(is_fraud)
+n_positives = sum(labels)
 true_positives = cumsum(sorted_labels)
-predicted_positives = collect(1:n_transactions)
-
-precision = true_positives ./ predicted_positives
+precision = true_positives ./ (1:length(labels))
 recall = true_positives ./ n_positives
 
 # Prepend the (recall=0, precision=1) anchor point (standard PR-curve convention)
@@ -50,19 +56,17 @@ average_precision = sum(
     (recall_curve[i] - recall_curve[i - 1]) * precision_curve[i]
     for i in 2:length(recall_curve)
 )
-baseline = n_positives / n_transactions
+baseline = n_positives / length(labels)
 
-# Operating point that maximizes F1 = 2PR/(P+R) — the single most useful
-# threshold for a practitioner, highlighted as a focal point on the curve.
+# Operating point that maximizes F1 = 2PR/(P+R), highlighted as the focal point.
 f1_scores = [p + r > 0 ? 2 * p * r / (p + r) : 0.0 for (p, r) in zip(precision, recall)]
 best_idx = argmax(f1_scores)
 best_f1 = f1_scores[best_idx]
 best_recall = recall[best_idx]
 best_precision = precision[best_idx]
 
-# --- Plot ---------------------------------------------------------------
 fig = Figure(
-    resolution      = (1600, 900),
+    size            = (1600, 900),
     fontsize        = 14,
     backgroundcolor = PAGE_BG,
 )
@@ -93,14 +97,15 @@ ax = Axis(
     ygridcolor         = RGBAf(INK.r, INK.g, INK.b, 0.15),
     xminorgridvisible  = false,
     yminorgridvisible  = false,
+    xticks             = 0:0.2:1,
+    yticks             = 0:0.2:1,
 )
 xlims!(ax, -0.02, 1.02)
 ylims!(ax, 0.0, 1.05)
 
-# Iso-F1 reference contours (spec Notes: "consider showing iso-F1 curves"),
-# drawn first as light background context so the data curve stays on top.
-f1_levels = (0.2, 0.4, 0.6, 0.8)
-for (i, f1) in enumerate(f1_levels)
+# Iso-F1 reference contours (spec Notes), drawn first as faint context,
+# each labeled with its F1 value near the right end.
+for (i, f1) in enumerate(F1_LEVELS)
     r_min = f1 / (2 - f1)
     r_grid = collect(range(r_min, 1.0; length = 100))
     p_grid = f1 .* r_grid ./ (2 .* r_grid .- f1)
@@ -109,7 +114,16 @@ for (i, f1) in enumerate(f1_levels)
         color = (INK_SOFT, 0.35),
         linestyle = :dot,
         linewidth = 1.0,
-        label = i == 1 ? "Iso-F1 (0.2 / 0.4 / 0.6 / 0.8)" : nothing,
+        label = i == 1 ? "Iso-F1 contours" : nothing,
+    )
+    r_label = 0.8
+    text!(
+        ax, r_label, f1 * r_label / (2 * r_label - f1);
+        text = "F1 = $(f1)",
+        color = INK_SOFT,
+        fontsize = 12,
+        align = (:center, :bottom),
+        offset = (0, 4),
     )
 end
 
@@ -134,8 +148,7 @@ hlines!(
     label = "Baseline (fraud rate = $(round(100 * baseline, digits = 1))%)",
 )
 
-# Best-F1 operating point — a halo marker in brand green keeps the data
-# storytelling anchored on the single most actionable threshold.
+# Best-F1 operating point: a halo marker anchors the most actionable threshold.
 scatter!(
     ax, [best_recall], [best_precision];
     color = PAGE_BG,

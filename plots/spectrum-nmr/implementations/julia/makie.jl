@@ -1,13 +1,12 @@
 # anyplot.ai
 # spectrum-nmr: NMR Spectrum (Nuclear Magnetic Resonance)
-# Library: makie 0.22.10 | Julia 1.11.9
-# Quality: 88/100 | Created: 2026-06-03
+# Library: makie 0.24.16 | Julia 1.13.4
+# Quality: 86/100 | Updated: 2026-12-09
 
 using CairoMakie
 using Colors
+using DataFrames
 using Random
-
-Random.seed!(42)
 
 # Theme tokens
 const THEME       = get(ENV, "ANYPLOT_THEME", "light")
@@ -21,37 +20,48 @@ const IMPRINT_PALETTE = [
     colorant"#AE3030", colorant"#2ABCCD", colorant"#954477", colorant"#99B314",
 ]
 
-# Data: synthetic 1H NMR spectrum of ethanol (CH3CH2OH) at 300 MHz
+# Constants
+const PEAK_LABELS = [   # (ppm, label) of the signals to annotate
+    (1.18, "1.18 ppm\nCH₃ (t)"),
+    (2.61, "2.61 ppm\nOH (s)"),
+    (3.69, "3.69 ppm\nCH₂ (q)"),
+]
+const TMS_PPM = 0.0
+
+# Columns: set these to your table's column names
+const CHEMICAL_SHIFT = "Chemical Shift (ppm)"   # role: chemical_shift
+const INTENSITY      = "Intensity (a.u.)"       # role: intensity
+
+# Data: synthetic 1H NMR spectrum of ethanol (CH3CH2OH) at 300 MHz; replace with your own table, for example df = CSV.read("spectrum.csv", DataFrame)
+Random.seed!(42)
 lorentz(x, x0, w, h) = h * (w / 2)^2 / ((x - x0)^2 + (w / 2)^2)
 
-n_pts    = 5000
-ppm_min  = -0.5
-ppm_max  = 5.5
-ppm_vals = collect(range(ppm_min, ppm_max, length = n_pts))
+ppm_vals = collect(range(-0.5, 5.5, length = 5000))
+J  = 7.0 / 300.0   # coupling constant in ppm at 300 MHz
+pw = 0.008         # Lorentzian width of the sharp peaks (ppm)
 
-J  = 7.0 / 300.0   # coupling constant in ppm at 300 MHz spectrometer
-pw = 0.008          # Lorentzian half-width for sharp peaks (ppm)
+signal = lorentz.(ppm_vals, TMS_PPM, 0.006, 0.25)                # TMS singlet
+signal .+= lorentz.(ppm_vals, 1.18 - J, pw, 1.0)                 # CH3 triplet, 1:2:1
+signal .+= lorentz.(ppm_vals, 1.18,     pw, 2.0)
+signal .+= lorentz.(ppm_vals, 1.18 + J, pw, 1.0)
+signal .+= lorentz.(ppm_vals, 2.61, 0.018, 1.5)                  # OH singlet, broadened by exchange
+signal .+= lorentz.(ppm_vals, 3.69 - 1.5 * J, pw, 1.0)           # CH2 quartet, 1:3:3:1
+signal .+= lorentz.(ppm_vals, 3.69 - 0.5 * J, pw, 3.0)
+signal .+= lorentz.(ppm_vals, 3.69 + 0.5 * J, pw, 3.0)
+signal .+= lorentz.(ppm_vals, 3.69 + 1.5 * J, pw, 1.0)
+signal .+= 0.015 .* randn(length(ppm_vals))                      # baseline noise
+signal .= max.(signal, 0.0)
 
-# TMS reference at 0.0 ppm (singlet)
-intensity = lorentz.(ppm_vals, 0.0, 0.006, 0.25)
+df = DataFrame(CHEMICAL_SHIFT => ppm_vals, INTENSITY => signal)
 
-# CH3 triplet at 1.18 ppm — 1:2:1 relative heights
-intensity .+= lorentz.(ppm_vals, 1.18 - J,  pw, 1.0)
-intensity .+= lorentz.(ppm_vals, 1.18,      pw, 2.0)
-intensity .+= lorentz.(ppm_vals, 1.18 + J,  pw, 1.0)
+# Plot: reads only df and the constants above
+shift = coalesce.(df[!, CHEMICAL_SHIFT], NaN)
+inten = coalesce.(df[!, INTENSITY], NaN)
+top   = maximum(skipmissing(df[!, INTENSITY]))
+lo, hi = extrema(skipmissing(df[!, CHEMICAL_SHIFT]))
 
-# OH singlet at 2.61 ppm — broader due to hydrogen-bonding exchange
-intensity .+= lorentz.(ppm_vals, 2.61, 0.018, 1.5)
-
-# CH2 quartet at 3.69 ppm — 1:3:3:1 relative heights
-intensity .+= lorentz.(ppm_vals, 3.69 - 1.5 * J, pw, 1.0)
-intensity .+= lorentz.(ppm_vals, 3.69 - 0.5 * J, pw, 3.0)
-intensity .+= lorentz.(ppm_vals, 3.69 + 0.5 * J, pw, 3.0)
-intensity .+= lorentz.(ppm_vals, 3.69 + 1.5 * J, pw, 1.0)
-
-# Baseline noise (low SNR — realistic clean spectrum)
-intensity .+= 0.015 .* randn(n_pts)
-intensity .= max.(intensity, 0.0)
+# Highest point of the trace within 0.1 ppm of a position
+peak_top(ppm) = maximum(filter(!isnan, inten[abs.(shift .- ppm) .< 0.1]); init = 0.0)
 
 # Title
 title_str      = "Ethanol ¹H NMR · spectrum-nmr · julia · makie · anyplot.ai"
@@ -70,8 +80,8 @@ ax = Axis(
     title              = title_str,
     titlesize          = Float32(title_fontsize),
     titlecolor         = INK,
-    xlabel             = "Chemical Shift (ppm)",
-    ylabel             = "Intensity (a.u.)",
+    xlabel             = CHEMICAL_SHIFT,
+    ylabel             = INTENSITY,
     xlabelcolor        = INK,
     ylabelcolor        = INK,
     xlabelsize         = 14,
@@ -90,35 +100,25 @@ ax = Axis(
     xgridvisible       = false,
     ygridvisible       = false,
     xreversed          = true,
-    limits             = (ppm_min, ppm_max, -0.1, 3.8),
+    limits             = (lo, hi, -0.03 * top, 1.2 * top),
 )
 
 # Shaded area under spectrum trace (filled before the line to stay behind it)
-band!(ax, ppm_vals, zeros(n_pts), intensity; color = (IMPRINT_PALETTE[1], 0.15))
+band!(ax, shift, zeros(length(shift)), inten; color = (IMPRINT_PALETTE[1], 0.15))
 
 # NMR spectrum trace
-lines!(ax, ppm_vals, intensity; color = IMPRINT_PALETTE[1], linewidth = 1.5)
+lines!(ax, shift, inten; color = IMPRINT_PALETTE[1], linewidth = 1.5)
 
 # Peak assignment labels
-text!(ax, 1.18, 2.2;
-    text     = "1.18 ppm\nCH₃ (t)",
-    align    = (:center, :bottom),
-    color    = INK_SOFT,
-    fontsize = 13,
-)
-text!(ax, 2.61, 1.65;
-    text     = "2.61 ppm\nOH (s)",
-    align    = (:center, :bottom),
-    color    = INK_SOFT,
-    fontsize = 13,
-)
-text!(ax, 3.69, 3.15;
-    text     = "3.69 ppm\nCH₂ (q)",
-    align    = (:center, :bottom),
-    color    = INK_SOFT,
-    fontsize = 13,
-)
-text!(ax, 0.0, 0.4;
+for (ppm, label) in PEAK_LABELS
+    text!(ax, ppm, peak_top(ppm) + 0.04 * top;
+        text     = label,
+        align    = (:center, :bottom),
+        color    = INK_SOFT,
+        fontsize = 13,
+    )
+end
+text!(ax, TMS_PPM, peak_top(TMS_PPM) + 0.04 * top;
     text     = "TMS",
     align    = (:center, :bottom),
     color    = INK_MUTED,
