@@ -2,55 +2,48 @@ library: makie
 language: julia
 specification_id: contour-filled
 created: '2026-09-04T23:31:06Z'
-updated: '2026-09-04T23:36:03Z'
+updated: '2026-12-09T06:22:08Z'
 generated_by: claude-sonnet
-workflow_run: 33929260714
+workflow_run: 48241808640
 issue: 2500
-language_version: 1.11.9
-library_version: 0.21.9
+language_version: 1.13.4
+library_version: 0.24.16
 preview_url_light: https://storage.googleapis.com/anyplot-images/plots/contour-filled/julia/makie/plot-light.png
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/contour-filled/julia/makie/plot-dark.png
 preview_html_light: null
 preview_html_dark: null
-quality_score: 91
+quality_score: 83
 review:
   strengths:
-  - Correct use of the theme-adaptive imprint_div diverging colormap (matte red ↔
-    theme-adaptive midpoint ↔ blue) for the signed pressure-anomaly data — polarity
-    choice matches the data's diverging nature
-  - Layers contourf! (filled bands) with a subtle contour! isoline overlay for precise
-    level identification, exactly matching the spec's suggestion, plus a linked Colorbar
-    with extendlow/extendhigh triangle markers
-  - All chrome (title, axis labels, tick labels, spines, colorbar) correctly threads
-    theme tokens through both renders — fully legible in both light and dark with
-    no dark-on-dark or light-on-light failures
-  - Realistic, neutral synthetic dataset (sea-level pressure anomaly with asymmetric
-    ridge/trough magnitudes plus background wave perturbation) avoids a too-symmetric,
-    generic-looking field
-  - Clean KISS script structure with explicit font sizes throughout and a deterministic
-    (non-random) data generator
+  - Theme tokens reach every chrome element, including xtickcolor/ytickcolor, so tick
+    marks, spines, labels and colorbar read on both pages
+  - imprint_div fields ramp with the page-colored midpoint, centered on zero for the
+    signed pressure anomaly
+  - contourf! bands with a thin INK isoline overlay at alpha 0.35 that follows the
+    band boundaries in both themes
+  - Colorbar fed the contourf! plot object, so levels and colormap stay in sync, with
+    extend triangles
+  - Column constants and a long-table Data block with the grid rebuilt from it, so
+    the file takes a user's table
   weaknesses:
-  - Title occupies only ~25-30% of the plot width — noticeably narrower than the 50-70%
-    guideline for a short, unprefixed mandated title; consider a slightly larger titlesize
-    or an optional descriptive prefix to better use the top margin
-  - 'Design Excellence is solid but not exceptional: the diverging palette and layout
-    follow the mandated style guide closely without an additional distinctive layout
-    or annotation touch (e.g. labeling the ridge/trough centers) that would push it
-    into publication-tier territory'
-  - contourf!/contour!/Colorbar is a fairly generic pattern that would look nearly
-    identical translated to matplotlib or plotly — a more Makie-distinctive layout
-    or recipe feature would raise Library Mastery further
+  - 'SC-03 (both): the color bar labels only -5, 0 and 5 hPa while its 13 band edges
+    sit at non-round steps of about 1.4 hPa (±9.1 hPa span), so a band''s value cannot
+    be read off → round levels such as -9:1.5:9 with a labelled tick every 3 hPa.
+    Likely cause: levels = range(-z_max, z_max, length = 14) with z_max taken from
+    the data.'
+  - 'Suggestion: a descriptive title prefix such as ''Sea-Level Pressure Anomaly ·
+    '' would give the short mandated title more presence.'
   image_description: |-
     Light render (plot-light.png):
-      Background: Warm off-white (#FAF8F1), matches the required light-theme surface.
-      Chrome: Title "contour-filled · julia · makie · anyplot.ai" in bold dark ink, clearly legible. X-axis label "Longitude offset (°)" and Y-axis label "Latitude offset (°)" both dark and readable. Tick labels on both axes and the colorbar are a softer gray-ink tone, clearly legible against the light background. Colorbar label "Pressure anomaly (hPa)" is legible with clear extend-triangle markers at both ends.
-      Data: Two well-separated features — a red trough (cool matte-red center) on the left/west side and a blue ridge (cool blue center) on the right/east side, connected by a pale near-neutral band where the anomaly crosses zero. First/primary hue direction uses the Imprint diverging colormap (matte red ↔ neutral ↔ blue), consistent with the diverging polarity of a signed pressure anomaly. Thin subtle isolines overlay the filled bands for precise level identification.
+      Background: warm off-white #FAF8F1 (sampled 250,248,241).
+      Chrome: bold dark title 'contour-filled · julia · makie · anyplot.ai', axis titles 'Longitude offset (°)' / 'Latitude offset (°)' in INK, tick labels and tick marks in INK_SOFT, left/bottom spines only, no grid; colorbar on the right labelled 'Pressure anomaly (hPa)' with ticks -5/0/5 and extend triangles. All readable.
+      Data: 13 filled bands of the imprint_div fields ramp: a red closed trough centred near (-2.6, -1.0) with a small darkest core, a blue closed ridge near (2.2, 1.4), and the band around zero in the page color filling the rest of the grid; thin dark isolines at alpha 0.35 trace every band edge. Smooth curves throughout.
       Legibility verdict: PASS
 
     Dark render (plot-dark.png):
-      Background: Warm near-black (#1A1A17), matches the required dark-theme surface.
-      Chrome: Title, axis labels, and tick labels have all flipped to light ink tones and remain clearly legible against the dark background — no dark-on-dark text found anywhere (title, axis labels, tick labels, colorbar label/ticks all confirmed light-colored). Spines and grid are theme-adaptive (soft ink at low opacity).
-      Data: Same red trough and blue ridge, in the identical matte-red / blue hues as the light render — only the near-zero midpoint band has shifted to align with the dark background, exactly as expected for a theme-adaptive diverging midpoint. Contour data colors are visually identical to the light render.
+      Background: warm near-black #1A1A17 (sampled 26,26,23).
+      Chrome: title, axis titles in light INK; tick labels, tick marks and spines in INK_SOFT #B8B7B0 (tick marks sampled 184,183,176), colorbar label and ticks light. No dark-on-dark text.
+      Data: same band geometry; the poles #AE3030 / #4467A3 are the same as in light, the ramp's midpoint flips to the dark page as the fields ramp prescribes, so low-magnitude bands are dark-tinted red/blue. Isolines render light grey and remain visible.
       Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
@@ -62,78 +55,75 @@ review:
         score: 8
         max: 8
         passed: true
-        comment: All font sizes explicitly set (titlesize=20, xlabelsize/ylabelsize=14,
-          tick sizes=12, colorbar label=14/tick=12); fully readable in both themes,
-          no clipping
+        comment: Explicit sizes per the Makie prompt (title 20, labels 14, ticks 12,
+          colorbar 14/12); every label readable in both themes
       - id: VQ-02
         name: No Overlap
         score: 6
         max: 6
         passed: true
-        comment: No overlapping text or data elements in either render
+        comment: No text collisions; colorbar label clear of its ticks
       - id: VQ-03
         name: Element Visibility
         score: 6
         max: 6
         passed: true
-        comment: 14 filled levels with subtle overlaid isolines are clearly distinguishable;
-          grid resolution (90x70) avoids jagged boundaries
+        comment: 13 bands distinguishable; ink isolines at alpha 0.35 visible on both
+          pages without dominating the fills
       - id: VQ-04
         name: Color Accessibility
         score: 2
         max: 2
         passed: true
-        comment: Diverging Imprint colormap gives adequate contrast between bands;
-          no red-green-only signal
+        comment: Red-blue diverging ramp, CVD-safe, lightness carries the magnitude
       - id: VQ-05
         name: Layout & Canvas
         score: 4
         max: 4
         passed: true
-        comment: Plot area fills ~80%+ of the canvas with colorbar close by via colsize!;
-          balanced margins, nothing cut off
+        comment: 3200x1800, plot area fills the canvas, colorbar tight beside it via
+          colsize!, nothing cut off
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
         max: 2
         passed: true
-        comment: Longitude offset (°) / Latitude offset (°) — descriptive with units
+        comment: 'Longitude/Latitude offset (°), Pressure anomaly (hPa): descriptive
+          with units'
       - id: VQ-07
         name: Palette Compliance
         score: 2
         max: 2
         passed: true
-        comment: 'imprint_div built from #AE3030 / theme-adaptive midpoint / #4467A3,
-          correct diverging polarity; backgrounds correctly #FAF8F1 / #1A1A17; data
-          colors identical across themes'
+        comment: 'imprint_div fields ramp #AE3030 / page / #4467A3 centered on 0;
+          backgrounds #FAF8F1 / #1A1A17; spines, ticks and tick marks all from theme
+          tokens'
     design_excellence:
-      score: 14
+      score: 8
       max: 20
       items:
       - id: DE-01
         name: Aesthetic Sophistication
-        score: 6
+        score: 4
         max: 8
         passed: true
-        comment: Thoughtful diverging colormap application with layered isolines and
-          extend-triangle colorbar — clearly above a configured default, short of
-          full publication-tier polish
+        comment: The style-guide baseline, nothing beyond it
       - id: DE-02
         name: Visual Refinement
-        score: 4
+        score: 2
         max: 6
-        passed: true
-        comment: Grid off, top/right spines removed, generous whitespace, subtle low-alpha
-          isoline overlay — good but standard refinement level
+        passed: false
+        comment: 'Grid off, top/right spines removed: the spine and grid rules met,
+          nothing beyond'
       - id: DE-03
         name: Data Storytelling
-        score: 4
+        score: 2
         max: 6
-        passed: true
-        comment: Color-intensity concentric bands make the two anomaly centers immediately
-          visible as focal points, though no explicit labeling/annotation of the ridge/trough
+        passed: false
+        comment: Field displayed; the two anomaly centers come from the data, no hierarchy
+          chosen beyond the Notes
     spec_compliance:
-      score: 15
+      score: 14
       max: 15
       items:
       - id: SC-01
@@ -141,27 +131,28 @@ review:
         score: 5
         max: 5
         passed: true
-        comment: Correct filled contour plot via contourf!
+        comment: Filled contour via contourf!
       - id: SC-02
         name: Required Features
         score: 4
         max: 4
         passed: true
-        comment: Colorbar present, isolines overlaid, 14 levels (within 10-20), grid
-          resolution sufficient for smooth boundaries
+        comment: Colorbar, isoline overlay along band boundaries, 13 evenly stepped
+          bands, smooth boundaries on a 90x70 grid, diverging ramp centered on 0 (C1-C5
+          met)
       - id: SC-03
         name: Data Mapping
-        score: 3
+        score: 2
         max: 3
-        passed: true
-        comment: lon on x, lat on y, z as color, full data range shown
+        passed: false
+        comment: Axes correct, full grid shown; colorbar carries only -5/0/5 while
+          band edges sit at non-round ~1.4 hPa steps (defect line)
       - id: SC-04
         name: Title & Legend
         score: 3
         max: 3
         passed: true
-        comment: Title matches mandated format exactly; colorbar label matches the
-          data description
+        comment: Mandated title exact; colorbar names the quantity
     data_quality:
       score: 15
       max: 15
@@ -171,22 +162,21 @@ review:
         score: 6
         max: 6
         passed: true
-        comment: Asymmetric ridge/trough magnitudes plus background wave perturbation
-          avoid an overly symmetric, generic field
+        comment: Peak, basin, a broad flat region and steep gradients between them,
+          asymmetric magnitudes
       - id: DQ-02
         name: Realistic Context
         score: 5
         max: 5
         passed: true
-        comment: Sea-level pressure anomaly framing is a real, neutral, comprehensible
-          meteorological scenario
+        comment: Sea-level pressure anomaly over a regional grid, neutral
       - id: DQ-03
         name: Appropriate Scale
         score: 4
         max: 4
         passed: true
-        comment: Anomaly magnitudes (-7.5 to 9.0 hPa) and spatial extent (±6°/±4°)
-          are realistic for a regional pressure system
+        comment: About -8 to +9 hPa over ±6°/±4°, plausible for a synoptic anomaly;
+          spec has no Check values
     code_quality:
       score: 10
       max: 10
@@ -196,33 +186,34 @@ review:
         score: 3
         max: 3
         passed: true
-        comment: Straightforward top-down script, no functions/classes
+        comment: Top-level script, column constants and a marked Data block, no functions
       - id: CQ-02
         name: Reproducibility
         score: 2
         max: 2
         passed: true
-        comment: Deterministic closed-form data, no RNG needed
+        comment: Deterministic closed-form field
       - id: CQ-03
         name: Clean Imports
         score: 2
         max: 2
         passed: true
-        comment: Only CairoMakie and Colors, both used
+        comment: CairoMakie, Colors, DataFrames all used
       - id: CQ-04
         name: Code Elegance
         score: 2
         max: 2
         passed: true
-        comment: Appropriate complexity, no fake functionality
+        comment: Grid rebuild from the long table is what the table contract needs;
+          no fake functionality
       - id: CQ-05
         name: Output & API
         score: 1
         max: 1
         passed: true
-        comment: Saves plot-$(THEME).png with px_per_unit=2, current Makie API
+        comment: Figure(size=...), saves plot-$(THEME).png at px_per_unit=2
     library_mastery:
-      score: 7
+      score: 6
       max: 10
       items:
       - id: LM-01
@@ -230,16 +221,20 @@ review:
         score: 4
         max: 5
         passed: true
-        comment: Correct high-level contourf!/contour!/Colorbar/colsize! usage
+        comment: Colorbar fed the contourf! plot object so levels and colormap are
+          shared, with extendlow/extendhigh
       - id: LM-02
         name: Distinctive Features
-        score: 3
+        score: 2
         max: 5
-        passed: true
-        comment: Colorbar auto-linked to the plot handle (cf) and colsize! relative
-          layout are Makie-idiomatic, but the overall filled-contour+isoline+colorbar
-          pattern is broadly portable to other libraries
+        passed: false
+        comment: GridLayout colsize!(fig.layout, 1, Relative(0.85)) to size the plot
+          column against the colorbar; otherwise a portable contourf+contour+colorbar
+          pattern
   verdict: APPROVED
+  model: claude-opus-5-5
+  criteria_version: qc-933b623afc.aqr-60cf7fd770.sg-461c4c05fa.lib-f40e3d5f80
+  rendered_at: '2026-12-09T06:18:02Z'
 impl_tags:
   dependencies: []
   techniques:
@@ -247,7 +242,10 @@ impl_tags:
   - layer-composition
   patterns:
   - data-generation
+  - long-to-wide
   - matrix-construction
   dataprep: []
   styling:
   - custom-colormap
+  - alpha-blending
+  - minimal-chrome
