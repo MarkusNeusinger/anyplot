@@ -5,82 +5,79 @@
 
 using CairoMakie
 using Colors
+using DataFrames
 using Random
-
-Random.seed!(42)
 
 const THEME       = get(ENV, "ANYPLOT_THEME", "light")
 const PAGE_BG     = THEME == "light" ? colorant"#FAF8F1" : colorant"#1A1A17"
 const ELEVATED_BG = THEME == "light" ? colorant"#FFFDF6" : colorant"#242420"
 const INK         = THEME == "light" ? colorant"#1A1A17" : colorant"#F0EFE8"
 const INK_SOFT    = THEME == "light" ? colorant"#4A4A44" : colorant"#B8B7B0"
-const INK_MUTED   = THEME == "light" ? colorant"#6B6A63" : colorant"#A8A79F"
 
-# Risk colormap: Imprint green (Low) → amber (caution) → matte red (Critical)
-const RISK_CMAP = cgrad(
-    [colorant"#009E73", colorant"#DDCC77", colorant"#AE3030"],
-    [0.0, 0.16, 1.0],
-)
-
-# 5×5 risk score matrix (likelihood × impact)
-risk_matrix = Float64[i * j for i in 1:5, j in 1:5]
-
-likelihood_labels = ["Rare", "Unlikely", "Possible", "Likely", "Almost\nCertain"]
-impact_labels     = ["Negligible", "Minor", "Moderate", "Major", "Catastrophic"]
-
-# Risk register: (name, likelihood 1–5, impact 1–5, category)
-risks = [
-    ("Data Breach",    2, 5, "Technical"),
-    ("Budget Overrun", 4, 4, "Financial"),
-    ("Scope Creep",    4, 3, "Operational"),
-    ("Vendor Failure", 2, 4, "Financial"),
-    ("System Outage",  3, 5, "Technical"),
-    ("Staff Turnover", 4, 2, "Operational"),
-    ("Compliance",     1, 5, "Regulatory"),
-    ("HW Fault",       3, 3, "Technical"),
-    ("Market Shift",   3, 4, "Financial"),
-    ("Cyber Attack",   5, 5, "Technical"),
-    ("Proc. Delay",    5, 3, "Operational"),
-    ("Reg. Change",    2, 3, "Regulatory"),
+# Imprint palette: all eight positions in canonical order
+const IMPRINT_PALETTE = [
+    colorant"#009E73", colorant"#C475FD", colorant"#4467A3", colorant"#BD8233",
+    colorant"#AE3030", colorant"#2ABCCD", colorant"#954477", colorant"#99B314",
 ]
+const ANYPLOT_AMBER = colorant"#DDCC77"  # caution, outside the categorical pool
 
-risk_names = [r[1] for r in risks]
-risk_lk    = [r[2] for r in risks]   # likelihood (x-axis)
-risk_imp   = [r[3] for r in risks]   # impact (y-axis)
-risk_cats  = [r[4] for r in risks]   # category for shape encoding
+# Constants
+# Risk colormap (Imprint): green (Low) → amber (caution) → matte red (Critical)
+const RISK_CMAP = cgrad([IMPRINT_PALETTE[1], ANYPLOT_AMBER, IMPRINT_PALETTE[5]], [0.0, 0.16, 1.0])
 
-# Secondary CVD cue: distinct marker shape per risk category
-cat_markers = Dict(
-    "Technical"   => :circle,
-    "Financial"   => :diamond,
-    "Operational" => :utriangle,
-    "Regulatory"  => :rect,
+# Ordered rating scales, lowest to highest
+const LIKELIHOOD_LABELS = ["Rare", "Unlikely", "Possible", "Likely", "Almost\nCertain"]
+const IMPACT_LABELS     = ["Negligible", "Minor", "Moderate", "Major", "Catastrophic"]
+
+# Risk zones of the ISO 31000 convention: label and score range
+const ZONES = [("Low", 1, 4), ("Medium", 5, 9), ("High", 10, 16), ("Critical", 20, 25)]
+
+# Secondary colour-vision cue: one marker shape per category, in order of appearance
+const CATEGORY_MARKERS = [:circle, :diamond, :utriangle, :rect]
+
+# Columns: set these to your table's column names
+const RISK       = "Risk"                  # role: risk_name
+const LIKELIHOOD = "Likelihood"            # role: likelihood
+const IMPACT     = "Consequence / Impact"  # role: impact
+const CATEGORY   = "Category"              # role: category
+
+# Data: replace this block with your own table, for example df = CSV.read("risks.csv", DataFrame)
+Random.seed!(42)
+df = DataFrame(
+    RISK       => ["Data Breach", "Budget Overrun", "Scope Creep", "Vendor Failure", "System Outage", "Staff Turnover",
+                   "Compliance", "HW Fault", "Market Shift", "Cyber Attack", "Proc. Delay", "Reg. Change"],
+    LIKELIHOOD => [2, 4, 4, 2, 3, 4, 1, 3, 3, 5, 5, 2],
+    IMPACT     => [5, 4, 3, 4, 5, 2, 5, 3, 4, 5, 3, 3],
+    CATEGORY   => ["Technical", "Financial", "Operational", "Financial", "Technical", "Operational",
+                   "Regulatory", "Technical", "Financial", "Technical", "Operational", "Regulatory"],
 )
 
-# Jitter: deterministically offset risk items that share the same grid cell
-function apply_jitter(xs, ys)
-    cell_items = Dict{Tuple{Int,Int}, Vector{Int}}()
-    for i in eachindex(xs)
-        key = (xs[i], ys[i])
-        push!(get!(cell_items, key, Int[]), i)
+# Plot: reads only df and the constants above
+n_lk  = length(LIKELIHOOD_LABELS)
+n_imp = length(IMPACT_LABELS)
+risk_matrix = Float64[i * j for i in 1:n_lk, j in 1:n_imp]  # score = likelihood × impact
+
+# Jitter: items that share a cell sit on a small circle around the cell centre
+risk_x = float.(df[!, LIKELIHOOD])
+risk_y = float.(df[!, IMPACT])
+for cell in unique(zip(df[!, LIKELIHOOD], df[!, IMPACT]))
+    idxs = findall(i -> isequal((df[i, LIKELIHOOD], df[i, IMPACT]), cell), 1:nrow(df))
+    length(idxs) == 1 && continue
+    for (k, i) in enumerate(idxs)
+        θ = 2π * (k - 1) / length(idxs) - π / 2
+        risk_x[i] += 0.2 * cos(θ)
+        risk_y[i] += 0.2 * sin(θ)
     end
-    xj = float.(copy(xs))
-    yj = float.(copy(ys))
-    for (_, idxs) in cell_items
-        n = length(idxs)
-        n == 1 && continue
-        for (k, i) in enumerate(idxs)
-            θ = 2π * (k - 1) / n - π / 2
-            xj[i] += 0.2 * cos(θ)
-            yj[i] += 0.2 * sin(θ)
-        end
-    end
-    return xj, yj
 end
 
-risk_x, risk_y = apply_jitter(risk_lk, risk_imp)
+categories = unique(df[!, CATEGORY])
 
-# ── Figure ───────────────────────────────────────────────────────────────────
+# Colorbar ticks at the middle of each zone's score range
+zone_ticks = (
+    [(lo + hi) / 2 for (_, lo, hi) in ZONES],
+    ["$name ($(lo)–$(hi))" for (name, lo, hi) in ZONES],
+)
+
 fig = Figure(
     size            = (1200, 1200),
     fontsize        = 14,
@@ -92,8 +89,8 @@ ax = Axis(
     title              = "heatmap-risk-matrix · julia · makie · anyplot.ai",
     titlesize          = 22,
     titlecolor         = INK,
-    xlabel             = "Likelihood",
-    ylabel             = "Consequence / Impact",
+    xlabel             = LIKELIHOOD,
+    ylabel             = IMPACT,
     xlabelsize         = 16,
     ylabelsize         = 16,
     xlabelcolor        = INK,
@@ -115,24 +112,24 @@ ax = Axis(
     rightspinecolor    = INK_SOFT,
     xgridvisible       = false,
     ygridvisible       = false,
-    xticks             = (1:5, likelihood_labels),
-    yticks             = (1:5, impact_labels),
+    xticks             = (1:n_lk, LIKELIHOOD_LABELS),
+    yticks             = (1:n_imp, IMPACT_LABELS),
 )
 
 # Background heatmap
-hm = heatmap!(ax, 1:5, 1:5, risk_matrix;
+hm = heatmap!(ax, 1:n_lk, 1:n_imp, risk_matrix;
     colormap   = RISK_CMAP,
-    colorrange = (1.0, 25.0),
+    colorrange = (minimum(risk_matrix), maximum(risk_matrix)),
 )
 
 # Cell grid lines
-for k in 0.5:1.0:5.5
+for k in 0.5:1.0:(max(n_lk, n_imp) + 0.5)
     hlines!(ax, k; color = (INK_SOFT, 0.6), linewidth = 1.2)
     vlines!(ax, k; color = (INK_SOFT, 0.6), linewidth = 1.2)
 end
 
-# Risk score annotation in each cell — Makie text! with sub-cell alignment control
-for lk in 1:5, imp in 1:5
+# Risk score annotation in each cell
+for lk in 1:n_lk, imp in 1:n_imp
     text!(ax, lk - 0.4, imp + 0.38;
           text     = string(lk * imp),
           align    = (:left, :top),
@@ -141,12 +138,12 @@ for lk in 1:5, imp in 1:5
     )
 end
 
-# Category-shaped markers — label attribute feeds the Makie Legend below
-for cat in unique(risk_cats)
-    idxs = findall(==(cat), risk_cats)
+# Category-shaped markers, the label attribute feeds the Legend below
+for (c, cat) in enumerate(categories)
+    idxs = findall(==(cat), df[!, CATEGORY])
     scatter!(ax, risk_x[idxs], risk_y[idxs];
         color       = ELEVATED_BG,
-        marker      = cat_markers[cat],
+        marker      = CATEGORY_MARKERS[mod1(c, length(CATEGORY_MARKERS))],
         markersize  = 20,
         strokecolor = INK,
         strokewidth = 1.8,
@@ -154,37 +151,32 @@ for cat in unique(risk_cats)
     )
 end
 
-# Risk item labels — increased fontsize for desktop and mobile readability
-for i in eachindex(risk_names)
+# Risk item labels
+for i in 1:nrow(df)
     text!(ax, risk_x[i], risk_y[i] + 0.22;
-          text     = risk_names[i],
+          text     = df[i, RISK],
           align    = (:center, :bottom),
           fontsize = 11,
           color    = INK,
     )
 end
 
-xlims!(ax, 0.5, 5.5)
-ylims!(ax, 0.5, 5.5)
+xlims!(ax, 0.5, n_lk + 0.5)
+ylims!(ax, 0.5, n_imp + 0.5)
 
 # Colorbar with zone labels at zone midpoints
 Colorbar(fig[1, 2], hm;
-    label          = "Risk Score  (Likelihood × Impact)",
+    label          = "Risk Score  ($(LIKELIHOOD) × Impact)",
     labelsize      = 14,
     labelcolor     = INK,
     ticklabelsize  = 11,
     ticklabelcolor = INK_SOFT,
     tickcolor      = INK_SOFT,
-    ticks          = (
-        [2.5, 7.0, 13.0, 22.5],
-        ["Low (1–4)", "Medium (5–9)", "High (10–16)", "Critical (20–25)"],
-    ),
+    ticks          = zone_ticks,
     width          = 22,
 )
 
-# Makie composable layout: category Legend in a dedicated row below the heatmap.
-# Legend(position, ax) extracts labeled scatter! plots — a layout feature
-# not available in matplotlib's Figure/Axes model.
+# Category legend in a dedicated row below the heatmap
 Legend(fig[2, 1:2], ax;
     orientation  = :horizontal,
     tellwidth    = false,
