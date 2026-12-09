@@ -2,130 +2,126 @@ library: makie
 language: julia
 specification_id: nyquist-basic
 created: '2026-06-17T22:41:05Z'
-updated: '2026-06-17T23:05:28Z'
+updated: '2026-12-09T11:31:26Z'
 generated_by: claude-sonnet
-workflow_run: 27723659864
+workflow_run: 48289928179
 issue: 4412
-language_version: 1.11.9
-library_version: 0.22.10
+language_version: 1.13.4
+library_version: 0.24.16
 preview_url_light: https://storage.googleapis.com/anyplot-images/plots/nyquist-basic/julia/makie/plot-light.png
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/nyquist-basic/julia/makie/plot-dark.png
 preview_html_light: null
 preview_html_dark: null
-quality_score: 75
+quality_score: 87
 review:
   strengths:
-  - 'All required Nyquist elements present: critical point xcross, circular unit circle,
-    phase-crossover label, arrows, Real/Imaginary labels, 1:1 aspect'
-  - Theme-adaptive chrome complete; both renders readable
+  - Square, data-derived plot window (VIEW_SHARE of points nearest the origin) fills
+    the square canvas with a true 1:1 plane via DataAspect()
+  - Frequency labels at both crossovers computed from the data and colored like their
+    markers; phase margin read at the gain crossover as the Notes allow
+  - Large ink-colored arrow heads from one vectorised arrows2d! call read clearly
+    on the green curve in both themes
   - Key points told apart by Imprint color and marker shape (circle, diamond, xcross)
-  - Phase crossover computed from the data and matching the exact √2 rad/s, Re = -1/3
+    with elevated-surface halos
+  - Theme-adaptive chrome complete; every text element readable on both backgrounds
   weaknesses:
-  - 'VQ-05 (both): the axis is a narrow portrait strip (x range about 3.7, y range
-    about 7 with DataAspect) centered in the square canvas, leaving empty bands of
-    roughly a quarter of the width on each side → limits whose x and y spans are about
-    equal so the axis fills the canvas. Likely cause: xlims!(ax, -2.2, 1.5) with ylims!(ax,
-    -4.0, 2.0).'
-  - 'VQ-01 (both): on-plot annotations and legend text at 11, below the Makie reference
-    of 12 → 12-13 (+1 to +2). Likely cause: fontsize = 11 on text! and labelsize =
-    11 on axislegend.'
-  - 'VQ-03 (both): the direction arrows are tiny heads in the curve color and are
-    barely visible on the curve → larger heads in a contrasting ink color. Likely
-    cause: arrows!(...; arrowsize = 10, arrowcolor = INK_SOFT) with a 0.07 shaft.'
-  - 'SC-02 (both): the gain crossover frequency is not annotated beside its diamond
-    on the curve, only in the legend → a frequency label at the gain-crossover point.
-    Likely cause: the gain-crossover text! shows only PM, and the render shows no
-    label there.'
-  - 'CQ-05 (code): arrows! is deprecated in Makie 0.24 → arrows2d!. Likely cause:
-    the arrows!(ax, ...) call in the direction-arrow loop.'
-  - 'Suggestion: the phase margin could be read at the gain crossover in its label,
-    as the Notes allow.'
+  - 'Suggestion: give the critical-point xcross a theme-token stroke (INK or PAGE_BG)
+    instead of Makie''s default black, which reads heavy in the light legend and merges
+    into the dark background.'
   image_description: |-
     Light render (plot-light.png):
       Background: warm off-white #FAF8F1.
-      Chrome: title 'nyquist-basic · julia · makie · anyplot.ai' bold dark ink; 'Real' and 'Imaginary' axis labels and ticks (-2, -1, 0, 1; -2, 0, 2) readable; subtle grid; top/right spines removed. Legend top right on an elevated panel with five entries at small size.
-      Data: solid #009E73 Nyquist curve entering from the bottom (Re ≈ -1.4), crossing the unit circle at a cyan diamond and the real axis at an ochre circle (label 'ω = √2 rad/s'), ending at the origin; red xcross at (-1, 0) with label '(-1, 0)'; dashed muted-blue unit circle. Three small green arrow heads on the curve, barely distinguishable. The axis is a narrow portrait strip in the middle of the square canvas, with wide empty bands left and right.
+      Chrome: bold dark-ink title 'nyquist-basic · julia · makie · anyplot.ai'; 'Real' / 'Imaginary' axis labels and ticks (-2..2, -3..1) in dark ink, readable; subtle grid; faint axes through the origin; top/right spines removed. Legend top left on an elevated #FFFDF6 panel: Unit circle, G(jω) = 1 / [s(s+1)(0.5s+1)], Phase crossover, Gain crossover, Critical point (-1, 0).
+      Data: solid #009E73 curve entering at the bottom near Re -1.35, crossing the dashed muted-blue (#4467A3) unit circle at a cyan diamond labelled 'ω = 0.75 rad/s, PM ≈ 33°', crossing the real axis at an ochre circle at Re ≈ -0.33 labelled 'ω = 1.41 rad/s', ending at the origin. Red xcross at (-1, 0) labelled '(-1, 0)'. Three large dark-ink arrow heads point along increasing frequency. Square window fills the square canvas.
       Legibility verdict: PASS
 
     Dark render (plot-dark.png):
       Background: warm near-black #1A1A17.
-      Chrome: title, labels, ticks and legend text in light ink; legend on #242420; no dark-on-dark text.
-      Data: identical colors to the light render; unit circle dark slate but visible; brand green curve clearly visible; arrows again tiny.
+      Chrome: title, axis labels, ticks and legend text in light ink; legend on #242420; no dark-on-dark text.
+      Data: curve, unit circle, crossover and critical-point colors identical to the light render; unit circle dimmer but visible; arrow heads flip to light ink and read clearly; critical point keeps a black stroke but its red cross is distinct.
       Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
-      score: 25
+      score: 30
       max: 30
       items:
       - id: VQ-01
         name: Text Legibility
-        score: 7
+        score: 8
         max: 8
         passed: true
-        comment: Annotation and legend text at 11, below the Makie tick reference
-          of 12 (defect line)
+        comment: Title 20, axis labels 16, ticks 14, annotations and legend 13; all
+          readable in both themes
       - id: VQ-02
         name: No Overlap
         score: 6
         max: 6
         passed: true
-        comment: No collisions
+        comment: Crossover and critical-point labels sit clear of the curve, the unit
+          circle and the legend
       - id: VQ-03
         name: Element Visibility
-        score: 4
+        score: 6
         max: 6
         passed: true
-        comment: Direction arrows are tiny green heads that disappear into the curve
-          (defect line)
+        comment: 3.5 px curve, large ink arrow heads, 18-24 px key-point markers;
+          legend glyphs match the marks
       - id: VQ-04
         name: Color Accessibility
         score: 2
         max: 2
         passed: true
-        comment: Distinct shapes and colors for key points
+        comment: Key points told apart by shape (circle, diamond, xcross) as well
+          as color
       - id: VQ-05
         name: Layout & Canvas
-        score: 2
+        score: 4
         max: 4
         passed: true
-        comment: Narrow portrait axis in a square canvas leaves wide empty bands left
-          and right (defect line)
+        comment: Square window derived from the data fills the square canvas
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
         max: 2
         passed: true
-        comment: Real / Imaginary
+        comment: Real / Imaginary, as the Notes ask (dimensionless complex plane)
       - id: VQ-07
         name: Palette Compliance
         score: 2
         max: 2
         passed: true
-        comment: 'Curve #009E73, Imprint marker colors, correct backgrounds'
+        comment: 'Curve #009E73, Imprint positions for circle, crossovers and critical
+          point; #FAF8F1 / #1A1A17 backgrounds'
     design_excellence:
-      score: 8
+      score: 11
       max: 20
       items:
       - id: DE-01
         name: Aesthetic Sophistication
-        score: 4
+        score: 5
         max: 8
         passed: true
-        comment: Style-guide baseline
+        comment: Each frequency label takes the color of the marker it names, tying
+          annotation and point together; ink-colored arrow heads stand off the green
+          curve
       - id: DE-02
         name: Visual Refinement
-        score: 2
+        score: 3
         max: 6
-        passed: false
-        comment: Spine and grid rules met, nothing beyond
+        passed: true
+        comment: Key-point markers carry an elevated-surface halo stroke that lifts
+          them off the curve and circle; labels placed by pixel offsets on the side
+          away from the curve
       - id: DE-03
         name: Data Storytelling
-        score: 2
+        score: 3
         max: 6
-        passed: false
-        comment: Data displayed, no hierarchy beyond the Notes
+        passed: true
+        comment: Plot window framed on the 75 % of points nearest the origin, so the
+          eye lands on how the curve passes (-1, 0) rather than the unbounded low-frequency
+          branch
     spec_compliance:
-      score: 14
+      score: 15
       max: 15
       items:
       - id: SC-01
@@ -133,26 +129,29 @@ review:
         score: 5
         max: 5
         passed: true
-        comment: Nyquist plot, no excluded layers in the render
+        comment: Nyquist plot; only the elements the Notes ask for plus axes through
+          the origin, which the spec allows
       - id: SC-02
         name: Required Features
-        score: 3
+        score: 4
         max: 4
         passed: true
-        comment: Gain crossover frequency is not annotated at its point, only in the
-          legend (defect line)
+        comment: Critical point marker, unit circle, frequency labels at both crossovers
+          (PM allowed), direction arrows, 1:1 aspect, Real/Imaginary labels
       - id: SC-03
         name: Data Mapping
         score: 3
         max: 3
         passed: true
-        comment: Correct mapping
+        comment: Real on x, imaginary on y; labels at their points; low-frequency
+          exit is permitted by the spec
       - id: SC-04
         name: Title & Legend
         score: 3
         max: 3
         passed: true
-        comment: Title format correct, legend matches marks
+        comment: Title 'nyquist-basic · julia · makie · anyplot.ai'; legend entries
+          match every mark
     data_quality:
       score: 15
       max: 15
@@ -162,21 +161,24 @@ review:
         score: 6
         max: 6
         passed: true
-        comment: Both crossovers and low-frequency branch shown
+        comment: Gain and phase crossover, approach to the critical point, high-frequency
+          end at the origin all visible
       - id: DQ-02
         name: Realistic Context
         score: 5
         max: 5
         passed: true
-        comment: Textbook loop transfer function
+        comment: Textbook type-1 third-order loop G(s) = 1/[s(s+1)(0.5s+1)]
       - id: DQ-03
         name: Appropriate Scale
         score: 4
         max: 4
         passed: true
-        comment: 'Checked: phase crossover at √2 rad/s, Re = -1/3'
+        comment: 'Checked: phase crossover at 1.41 rad/s (exact √2) at Re ≈ -1/3 on
+          the axis; gain crossover 0.75 rad/s with PM ≈ 33° (analytic 32.6°); all
+          computed from the data'
     code_quality:
-      score: 9
+      score: 10
       max: 10
       items:
       - id: CQ-01
@@ -184,72 +186,61 @@ review:
         score: 3
         max: 3
         passed: true
-        comment: Top to bottom
+        comment: Top to bottom, no functions
       - id: CQ-02
         name: Reproducibility
         score: 2
         max: 2
         passed: true
-        comment: Deterministic
+        comment: Deterministic transfer-function evaluation, seed set
       - id: CQ-03
         name: Clean Imports
         score: 2
         max: 2
         passed: true
-        comment: All used
+        comment: CairoMakie, Colors, DataFrames, Random all used
       - id: CQ-04
         name: Code Elegance
         score: 2
         max: 2
         passed: true
-        comment: Appropriate
+        comment: Crossovers, window and arrow positions derived in a few vectorised
+          lines
       - id: CQ-05
         name: Output & API
-        score: 0
+        score: 1
         max: 1
-        passed: false
-        comment: Uses arrows!, deprecated in Makie 0.24 (defect line)
+        passed: true
+        comment: arrows2d! (current 0.24 API), saves plot-$(THEME).png
     library_mastery:
-      score: 4
+      score: 6
       max: 10
       items:
       - id: LM-01
         name: Idiomatic Usage
-        score: 3
+        score: 4
         max: 5
         passed: true
-        comment: Default
+        comment: DataAspect() for the 1:1 plane, axislegend built from plot labels,
+          vectorised arrows2d! in one call
       - id: LM-02
         name: Distinctive Features
-        score: 1
+        score: 2
         max: 5
-        passed: false
-        comment: Default
+        passed: true
+        comment: text! with screen-space pixel offsets anchored at data coordinates,
+          keeping label gaps constant whatever the data window
   verdict: APPROVED
   model: claude-opus-5-5
   criteria_version: qc-933b623afc.aqr-60cf7fd770.sg-461c4c05fa.lib-f40e3d5f80
-  last_kept:
-    pr: 19609
-    code: regression
-    note: '#19609 was kept because the review found it worse than the live version
-      here: A dotted gain-margin reference segment from the phase crossover to (-1,
-      0) with a ''GM = 3.1'' label was added, a reference line the basic variant excludes
-      (real axis between Re -1 and -0.33, both rende; The curve is now colored by
-      log10(frequency) with a colorbar, an encoding the spec does not ask for; the
-      legend''s solid green curve swatch no longer matches the teal/blue curve (curve,
-      legend and colo; The ''(-1, 0)'' label now sits on the unit circle, which runs
-      through its text (below the critical point, both renders); and 1 more. Keep
-      these as the live version has them.'
+  rendered_at: '2026-12-09T11:27:25Z'
 impl_tags:
   dependencies: []
   techniques:
-  - colorbar
   - annotations
+  - layer-composition
   patterns:
   - data-generation
-  - iteration-over-groups
   dataprep: []
   styling:
-  - custom-colormap
-  - alpha-blending
-  - edge-highlighting
+  - publication-ready
