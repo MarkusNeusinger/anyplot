@@ -2,139 +2,125 @@ library: makie
 language: julia
 specification_id: line-stress-strain
 created: '2026-08-24T21:13:42Z'
-updated: '2026-08-24T21:34:42Z'
+updated: '2026-12-09T01:22:37Z'
 generated_by: claude-sonnet
-workflow_run: 32777015920
+workflow_run: 48201793296
 issue: 4413
-language_version: 1.11.9
-library_version: 0.21.9
+language_version: 1.13.4
+library_version: 0.24.16
 preview_url_light: https://storage.googleapis.com/anyplot-images/plots/line-stress-strain/julia/makie/plot-light.png
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/line-stress-strain/julia/makie/plot-dark.png
 preview_html_light: null
 preview_html_dark: null
-quality_score: 94
+quality_score: 89
 review:
   strengths:
-  - The elastic-modulus slope, flagged as imperceptible in attempt 1 (near-vertical
-    line against the y-axis at this MPa/strain scale), is now genuinely visible via
-    a dedicated 'Elastic region (zoomed)' inset placed in the axis's empty bottom-right
-    quadrant — the modulus reads as an actual slope, not just a text annotation
-  - The yield-point annotation cluster near the origin, flagged as crowded in attempt
-    1, is now resolved with vertical leader lines dropping from each marker to open
-    space below the curve before placing label text — no overlap between the offset-line
-    label, yield-point label, and the Luders plateau serration
-  - 'Physically accurate mild-steel stress-strain curve: elastic rise, serrated Luders
-    (yield) plateau, strain-hardening curvature, and necking softening all present
-    with plausible MPa/strain values consistent with real mild steel'
-  - 'Correct theme-adaptive chrome: data colors (brand green curve, amber yield marker,
-    blue UTS marker, red xcross fracture marker) are pixel-identical between light
-    and dark renders; only background/text/grid chrome flips'
-  - Direct point labeling (Yield point, UTS, Fracture) replaces a legend; markers
-    differ by both color AND shape (amber circle, blue circle, red xcross) for CVD
-    accessibility beyond hue alone
-  - 0.2% offset construction line correctly implemented per the standard ASTM yield-determination
-    method, parallel to the true elastic slope, and mirrored inside the inset for
-    consistency
+  - Elastic-region inset (Axis in the same GridPosition with Relative sizing) turns
+    the near-vertical modulus into a readable slope, with the offset line, yield marker
+    and 'E ≈ 200 GPa' repeated at scale
+  - 'Key points derived from the curve itself: yield interpolated where the curve
+    crosses the 0.2% offset line, UTS by argmax, fracture as the last sample, E from
+    the elastic slope'
+  - vspan! bands separate loading from necking, with muted region labels against ink
+    point labels
+  - Critical points differ by color and marker shape with page-colored halos; data
+    colors identical in both themes
   weaknesses:
-  - 'Aesthetic sophistication (DE-01) is strong but stops short of full publication-ready:
-    the palette usage is correct but relatively conservative (Imprint palette + amber
-    accent only), without further custom refinement beyond spec defaults'
-  - In the main panel the elastic segment itself is still a near-vertical line against
-    the y-axis (physically correct, but the modulus story now lives almost entirely
-    in the inset rather than the main curve) — acceptable given the inset fix, but
-    a broken-axis treatment on the main panel could tell the story even more directly
-  - Annotation fontsize (13-14pt at the 3200x1800 canvas) is on the smaller side for
-    the amount of text used; still readable but leaves little margin when the PNG
-    is scaled down for mobile/thumbnail previews
+  - 'Suggestion: the ''Elastic'' region label sits over the Lüders plateau rather
+    than above the near-vertical elastic rise; anchoring it at the rise would tie
+    it to its region.'
+  - 'Suggestion: the yield-point leader drops through the dashed offset line in the
+    narrow elastic strip; a leader that leaves sideways would read more cleanly.'
   image_description: |-
     Light render (plot-light.png):
-      Background: Warm off-white (#FAF8F1), not pure white — correct light-theme surface.
-      Chrome: Title "Mild Steel Tensile Test · line-stress-strain · julia · makie · anyplot.ai" in bold dark ink, clearly visible near the top. Axis labels "Engineering Strain" / "Engineering Stress (MPa)" and tick labels are dark/soft-gray, all fully legible. Horizontal gridlines at 200/400 MPa are subtle, not dominant. Region-band labels ("Elastic", "Plastic (strain hardening)", "Necking") sit in muted gray, readable against the tinted bands. The new bottom-right inset ("Elastic region (zoomed)") has its own light-themed spines/ticks/title, fully legible at smaller scale.
-      Data: Green stress-strain curve (#009E73) rises near-vertically through the elastic region, shows a serrated Luders plateau at yield (amber circle marker with leader line to "Yield point (0.2% offset)"), curves through strain hardening to a rounded peak (blue circle marker, "UTS" label), then descends through necking to a red xcross "Fracture" marker. The dashed 0.2% offset construction line is visible near the origin with its own leader-labeled line. The inset repeats the elastic segment and offset line at zoomed scale with an "E ≈ 200 GPa" text annotation, making the modulus slope genuinely visible instead of just described.
-      Legibility verdict: PASS — no light-on-light issues, no overlapping text, leader lines keep the origin-area annotations clear of each other.
+      Background: warm off-white #FAF8F1 with a faint green band over elastic+plastic and a faint red band over necking.
+      Chrome: bold title 'Mild Steel Tensile Test · line-stress-strain · julia · makie · anyplot.ai', axis titles 'Engineering Strain' / 'Engineering Stress (MPa)', y ticks 0-500 every 100 MPa, subtle y gridlines; muted region labels 'Elastic', 'Plastic (strain hardening)', 'Necking'; ink labels 'UTS', 'Fracture', 'Yield point (0.2% offset)', '0.2% offset construction line'. Inset 'Elastic region (zoomed)' at bottom right with 12 px ticks and axis titles. All readable.
+      Data: #009E73 curve rising near-vertically, serrated Lüders plateau at ~250 MPa with amber yield marker, hardening to a blue UTS marker at 420 MPa, necking down to a red xcross at ~330 MPa; dashed offset line, dotted box linking to the inset; inset shows slope, offset line, yield dot and 'E ≈ 200 GPa' clear of all lines.
+      Legibility verdict: PASS
 
     Dark render (plot-dark.png):
-      Background: Warm near-black (#1A1A17), not pure black — correct dark-theme surface.
-      Chrome: Title, axis labels, tick labels, and region labels flip to light ink/off-white and remain fully legible — no dark-on-dark failures. Region-band tints flip to darker green/red variants appropriate for the surface. The inset panel also flips its spines/ticks/title to light-on-dark and stays legible at its smaller scale.
-      Data: The green curve, amber yield marker, blue UTS marker, and red xcross fracture marker are visually identical in hue and position to the light render — confirms only chrome (not data color) changed between themes. The 0.2% offset dashed line and inset contents mirror the light render correctly.
-      Legibility verdict: PASS — all text and data elements read clearly against the dark surface; the amber and blue markers retain good contrast on the near-black background.
+      Background: warm near-black #1A1A17 with dark green/red band tints.
+      Chrome: title, axis titles, ticks, region and point labels in light ink; inset spines, ticks and titles light; no dark-on-dark text.
+      Data: curve and amber/blue/red markers identical to the light render; offset line light-dashed.
+      Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
-      score: 29
+      score: 30
       max: 30
       items:
       - id: VQ-01
         name: Text Legibility
-        score: 7
+        score: 8
         max: 8
         passed: true
-        comment: All sizes explicitly set, readable in both themes; annotation text
-          on the smaller side leaves little margin for mobile scaling
+        comment: All sizes explicitly set; inset ticks and axis titles now 12 px;
+          readable in both themes
       - id: VQ-02
         name: No Overlap
         score: 6
         max: 6
         passed: true
-        comment: Leader lines fully resolved the attempt-1 origin-cluster crowding;
-          no overlapping text observed
+        comment: No text collisions; 'E ≈ 200 GPa' sits in the empty area right of
+          the offset line
       - id: VQ-03
         name: Element Visibility
         score: 6
         max: 6
         passed: true
-        comment: Line width and marker sizes well adapted to the ~210-point dataset
+        comment: 3.5 px curve and 22-24 px critical-point markers with page-colored
+          halos clearly visible for ~210 samples
       - id: VQ-04
         name: Color Accessibility
         score: 2
         max: 2
         passed: true
-        comment: Critical-point markers differ by both color and shape, CVD-safe
+        comment: Critical points differ by color and shape (circles vs xcross) and
+          are directly labelled; CVD-safe
       - id: VQ-05
         name: Layout & Canvas
         score: 4
         max: 4
         passed: true
-        comment: Plot fills the canvas well, inset placed in otherwise-empty bottom-right
-          quadrant, no cut-off
+        comment: Landscape canvas well used; inset fills the empty lower-right area
+          under the necking curve; nothing cut off
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
         max: 2
         passed: true
-        comment: Descriptive labels with units where applicable (MPa)
+        comment: '''Engineering Strain'' and ''Engineering Stress (MPa)'' with units'
       - id: VQ-07
         name: Palette Compliance
         score: 2
         max: 2
         passed: true
-        comment: 'First series #009E73, semantic anchors used correctly (amber caution,
-          red for fracture), theme-correct chrome in both renders'
+        comment: 'Curve #009E73; UTS #4467A3, fracture #AE3030, yield amber; backgrounds
+          #FAF8F1 / #1A1A17, chrome theme-correct in both renders'
     design_excellence:
-      score: 16
+      score: 12
       max: 20
       items:
       - id: DE-01
         name: Aesthetic Sophistication
-        score: 6
+        score: 5
         max: 8
-        passed: true
-        comment: Region shading, semantic markers, and the new inset show thoughtful,
-          above-default design; stops short of full publication polish
+        passed: false
+        comment: Muted region labels against ink point labels and a titled inset give
+          a typographic hierarchy beyond the baseline
       - id: DE-02
         name: Visual Refinement
-        score: 5
+        score: 3
         max: 6
-        passed: true
-        comment: Spines removed, subtle grid, and the attempt-1 crowding issue is
-          now resolved with leader lines
+        passed: false
+        comment: Dotted box tying the elastic corner to the inset and y-only grid;
+          the yield and offset leaders crowd the narrow elastic strip
       - id: DE-03
         name: Data Storytelling
-        score: 5
+        score: 4
         max: 6
-        passed: true
-        comment: Region labels, critical-point call-outs, and the elastic-region inset
-          now make the modulus slope genuinely visible — the key attempt-1 gap is
-          fixed
+        passed: false
+        comment: The elastic-region inset turns the near-vertical modulus into a readable
+          slope, and the red-tinted necking band foreshadows fracture
     spec_compliance:
       score: 15
       max: 15
@@ -144,27 +130,28 @@ review:
         score: 5
         max: 5
         passed: true
-        comment: Correct engineering stress-strain curve
+        comment: Engineering stress-strain line chart
       - id: SC-02
         name: Required Features
         score: 4
         max: 4
         passed: true
-        comment: Region labels, critical points, elastic modulus (now with visible
-          slope via inset), 0.2% offset line all present
+        comment: Region labels, yield (0.2% offset), UTS, fracture, offset line and
+          E annotation all present; C1-C5 met
       - id: SC-03
         name: Data Mapping
         score: 3
         max: 3
         passed: true
-        comment: Strain on X, stress on Y, full range shown
+        comment: Strain on x, stress on y, full range; y ticks every 100 MPa let yield
+          and UTS be read off
       - id: SC-04
         name: Title & Legend
         score: 3
         max: 3
         passed: true
-        comment: Title matches mandated format with descriptive prefix; no legend
-          needed given direct point labeling
+        comment: Title in the mandated format with a descriptive prefix; single series,
+          directly labelled points, no legend needed (N/A)
     data_quality:
       score: 15
       max: 15
@@ -174,21 +161,21 @@ review:
         score: 6
         max: 6
         passed: true
-        comment: Elastic, yield plateau with realistic serration, strain hardening,
-          necking, and fracture all shown
+        comment: Elastic rise, serrated Lüders plateau, strain hardening, necking
+          and fracture all shown
       - id: DQ-02
         name: Realistic Context
         score: 5
         max: 5
         passed: true
-        comment: Neutral mild-steel tensile-test scenario
+        comment: Neutral mild-steel tensile test
       - id: DQ-03
         name: Appropriate Scale
         score: 4
         max: 4
         passed: true
-        comment: E=200GPa, yield=250MPa, UTS=420MPa, fracture strain=0.28 — realistic
-          mild-steel values
+        comment: 'Checked: E computed from the curve = 200 GPa, yield ≈ 250 MPa, UTS
+          420 MPa at 0.18, fracture 330 MPa at 0.28 — realistic mild steel'
     code_quality:
       score: 10
       max: 10
@@ -198,7 +185,8 @@ review:
         score: 3
         max: 3
         passed: true
-        comment: No functions/classes, linear imports -> data -> plot -> save
+        comment: Imports -> column constants -> let-built Data block -> plot -> save;
+          no functions
       - id: CQ-02
         name: Reproducibility
         score: 2
@@ -210,46 +198,54 @@ review:
         score: 2
         max: 2
         passed: true
-        comment: CairoMakie, Colors, Random all used
+        comment: CairoMakie, Colors, DataFrames, Random all used
       - id: CQ-04
         name: Code Elegance
         score: 2
         max: 2
         passed: true
-        comment: Appropriate complexity for the annotation-heavy plot, no fake functionality
+        comment: Appropriate complexity for an annotation-heavy plot; key points derived
+          from the curve; no fake UI
       - id: CQ-05
         name: Output & API
         score: 1
         max: 1
         passed: true
-        comment: save("plot-$(THEME).png", fig; px_per_unit=2), current API
+        comment: save("plot-$(THEME).png", fig; px_per_unit=2)
     library_mastery:
-      score: 9
+      score: 7
       max: 10
       items:
       - id: LM-01
         name: Idiomatic Usage
-        score: 5
-        max: 5
-        passed: true
-        comment: Idiomatic use of Axis, lines!, scatter!, text!, vspan!, and nested
-          inset Axis via fig[1,1] with Relative sizing/halign/valign
-      - id: LM-02
-        name: Distinctive Features
         score: 4
         max: 5
-        passed: true
-        comment: vspan! region shading, marker=:xcross, strokewidth/strokecolor halos,
-          overlapping-GridPosition inset axis
+        passed: false
+        comment: Axis keyword styling, lines!/scatter!/text!, vspan! bands, xlims!/ylims!
+      - id: LM-02
+        name: Distinctive Features
+        score: 3
+        max: 5
+        passed: false
+        comment: Inset Axis in the same GridPosition with Relative width/height and
+          halign/valign, plus vspan! region shading
   verdict: APPROVED
+  model: claude-opus-5-5
+  criteria_version: qc-933b623afc.aqr-60cf7fd770.sg-461c4c05fa.lib-f40e3d5f80
+  rendered_at: '2026-12-09T01:19:54Z'
 impl_tags:
-  dependencies: []
+  dependencies:
+  - dataframes
   techniques:
   - annotations
-  - inset-axes
+  - inset
+  - reference-lines
+  - region-shading
   patterns:
   - data-generation
-  dataprep: []
+  - dataframe-input
+  dataprep:
+  - interpolation
   styling:
+  - publication-ready
   - alpha-blending
-  - edge-highlighting
