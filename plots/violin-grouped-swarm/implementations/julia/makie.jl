@@ -5,9 +5,8 @@
 
 using CairoMakie
 using Colors
+using DataFrames
 using Random
-
-Random.seed!(42)
 
 # --- Theme tokens -----------------------------------------------------------
 const THEME    = get(ENV, "ANYPLOT_THEME", "light")
@@ -19,8 +18,13 @@ const IMPRINT_PALETTE = [
     colorant"#AE3030", colorant"#2ABCCD", colorant"#954477", colorant"#99B314",
 ]
 
-# --- Data ---------------------------------------------------------------
-# Response times (ms) for 3 task types, split by 2 expertise levels.
+# Columns: set these to your table's column names
+const TASK_TYPE = "Task Type"               # role: category
+const EXPERTISE = "Expertise Level"         # role: group
+const RESPONSE_TIME = "Response Time (ms)" # role: value
+
+# Data: replace this block with your own table, for example df = CSV.read("times.csv", DataFrame)
+Random.seed!(42)
 task_types = ["Search", "Compute", "Render"]
 expertise_levels = ["Junior", "Senior"]
 n_per_group = 40
@@ -29,30 +33,36 @@ log_median = Dict("Search" => 4.2, "Compute" => 4.6, "Render" => 5.0)
 log_spread = Dict("Search" => 0.28, "Compute" => 0.3, "Render" => 0.33)
 expertise_shift = Dict("Junior" => 0.25, "Senior" => -0.15)
 
-task_idx = Int[]
-expertise_idx = Int[]
-response_time = Float64[]
-
-for (ti, task) in enumerate(task_types), (ei, level) in enumerate(expertise_levels)
-    times = exp.(log_median[task] .+ expertise_shift[level] .+ log_spread[task] .* randn(n_per_group))
-    append!(task_idx, fill(ti, n_per_group))
-    append!(expertise_idx, fill(ei, n_per_group))
-    append!(response_time, times)
+tasks = String[]
+levels = String[]
+times = Float64[]
+for task in task_types, level in expertise_levels
+    append!(tasks, fill(task, n_per_group))
+    append!(levels, fill(level, n_per_group))
+    append!(times, exp.(log_median[task] .+ expertise_shift[level] .+ log_spread[task] .* randn(n_per_group)))
 end
+df = DataFrame(TASK_TYPE => tasks, EXPERTISE => levels, RESPONSE_TIME => times)
 
-point_color = [IMPRINT_PALETTE[i] for i in expertise_idx]
+# Plot: reads only df and the constants above
+rows = dropmissing(df, [TASK_TYPE, EXPERTISE, RESPONSE_TIME])
+categories = unique(rows[!, TASK_TYPE])
+groups = unique(rows[!, EXPERTISE])
+task_idx = [findfirst(==(t), categories) for t in rows[!, TASK_TYPE]]
+group_idx = [findfirst(==(g), groups) for g in rows[!, EXPERTISE]]
+response_time = Float64.(rows[!, RESPONSE_TIME])
+point_color = [IMPRINT_PALETTE[i] for i in group_idx]
 
 # --- Dodge geometry (mirrors Makie's internal violin dodge math, so swarm
 # points line up with their violin's footprint) ------------------------------
 const GAP = 0.2
 const DODGE_GAP = 0.05
-const N_DODGE = length(expertise_levels)
+n_dodge = length(groups)
 
 scale_width(dodge_gap, n_dodge) = (1 - (n_dodge - 1) * dodge_gap) / n_dodge
 shift_dodge(i, dodge_width, dodge_gap) = (dodge_width - 1) / 2 + (i - 1) * (dodge_width + dodge_gap)
 
-violin_slot_width = (1 - GAP) * scale_width(DODGE_GAP, N_DODGE)
-slot_center(task, expertise) = task + (1 - GAP) * shift_dodge(expertise, scale_width(DODGE_GAP, N_DODGE), DODGE_GAP)
+violin_slot_width = (1 - GAP) * scale_width(DODGE_GAP, n_dodge)
+slot_center(task, group) = task + (1 - GAP) * shift_dodge(group, scale_width(DODGE_GAP, n_dodge), DODGE_GAP)
 
 # --- Beeswarm layout: bin observations by value, spread symmetrically
 # around the violin's dodge slot so overlapping points fan out sideways. ----
@@ -75,17 +85,17 @@ end
 
 swarm_x = zeros(length(response_time))
 max_swarm_offset = violin_slot_width / 2 * 0.85
-for ti in eachindex(task_types), ei in eachindex(expertise_levels)
-    mask = (task_idx .== ti) .& (expertise_idx .== ei)
+for ti in eachindex(categories), gi in eachindex(groups)
+    mask = (task_idx .== ti) .& (group_idx .== gi)
+    any(mask) || continue
     offsets = beeswarm_offsets(response_time[mask], 16, 0.018, max_swarm_offset)
-    swarm_x[mask] .= slot_center(ti, ei) .+ offsets
+    swarm_x[mask] .= slot_center(ti, gi) .+ offsets
 end
 
-# --- Plot -----------------------------------------------------------------
 title_str = "violin-grouped-swarm · julia · makie · anyplot.ai"
 
 fig = Figure(
-    resolution      = (1600, 900),
+    size            = (1600, 900),
     fontsize        = 14,
     backgroundcolor = PAGE_BG,
 )
@@ -95,8 +105,8 @@ ax = Axis(
     title              = title_str,
     titlesize          = 20,
     titlecolor         = INK,
-    xlabel             = "Task Type",
-    ylabel             = "Response Time (ms)",
+    xlabel             = TASK_TYPE,
+    ylabel             = RESPONSE_TIME,
     xlabelsize         = 14,
     ylabelsize         = 14,
     xlabelcolor        = INK,
@@ -114,13 +124,13 @@ ax = Axis(
     bottomspinecolor   = INK_SOFT,
     xgridvisible       = false,
     ygridcolor         = RGBAf(INK.r, INK.g, INK.b, 0.15),
-    xticks             = (1:length(task_types), task_types),
-    limits             = (0.5, length(task_types) + 0.5, nothing, nothing),
+    xticks             = (1:length(categories), categories),
+    limits             = (0.5, length(categories) + 0.5, nothing, nothing),
 )
 
 violin!(
     ax, task_idx, response_time;
-    dodge = expertise_idx, n_dodge = N_DODGE, gap = GAP, dodge_gap = DODGE_GAP,
+    dodge = group_idx, n_dodge = n_dodge, gap = GAP, dodge_gap = DODGE_GAP,
     color = [RGBAf(c.r, c.g, c.b, 0.5) for c in point_color],
     strokecolor = INK_SOFT, strokewidth = 1, datalimits = (0, Inf),
 )
@@ -131,20 +141,21 @@ scatter!(
 )
 
 # --- Focal annotation: call out the group with the widest spread -----------
-focal_task  = findfirst(==("Render"), task_types)
-focal_level = findfirst(==("Junior"), expertise_levels)
-focal_mask  = (task_idx .== focal_task) .& (expertise_idx .== focal_level)
-focal_x     = slot_center(focal_task, focal_level)
-focal_y     = maximum(response_time[focal_mask])
+spreads = [
+    (maximum(response_time[m]) - minimum(response_time[m]), ti, gi) for ti in eachindex(categories),
+    gi in eachindex(groups) for m in [(task_idx .== ti) .& (group_idx .== gi)] if any(m)
+]
+_, focal_task, focal_level = maximum(spreads)
+focal_mask = (task_idx .== focal_task) .& (group_idx .== focal_level)
 text!(
-    ax, focal_x, focal_y;
+    ax, slot_center(focal_task, focal_level), maximum(response_time[focal_mask]);
     text = "Widest spread", align = (:left, :bottom), offset = (10, 2),
     color = INK_SOFT, fontsize = 11, font = :italic,
 )
 
-legend_elements = [MarkerElement(color = IMPRINT_PALETTE[i], marker = :circle, markersize = 14) for i in eachindex(expertise_levels)]
+legend_elements = [MarkerElement(color = IMPRINT_PALETTE[i], marker = :circle, markersize = 14) for i in eachindex(groups)]
 Legend(
-    fig[1, 2], legend_elements, expertise_levels, "Expertise Level";
+    fig[1, 2], legend_elements, groups, EXPERTISE;
     labelcolor = INK_SOFT, titlecolor = INK, framevisible = false,
     labelsize = 12, titlesize = 14,
 )
