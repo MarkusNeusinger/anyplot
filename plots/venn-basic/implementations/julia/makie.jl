@@ -50,11 +50,36 @@ exclusive = Dict(
 )
 total = sum(values(exclusive))
 
-# Circle geometry: area proportional to the set size (radius ~ sqrt), centers on a triangle
+# Circle geometry: area proportional to the set size (radius ~ sqrt)
 set_sizes = [lookup([j == i for j in 1:n_sets]) for i in 1:n_sets]
 radii = 1.6 .* sqrt.(set_sizes ./ maximum(set_sizes))
-centers = [Point2f(-0.65, 0.55), Point2f(0.65, 0.55), Point2f(0.0, -0.55)] .* (radii ./ 1.6)
-centers[1] = Point2f(-0.65, 0.55)
+area_per_element = pi * radii[1]^2 / set_sizes[1]
+
+# Area of the lens shared by two circles whose centers are d apart
+function lens_area(r1, r2, d)
+    d >= r1 + r2 && return 0.0
+    d <= abs(r1 - r2) && return pi * min(r1, r2)^2
+    return r1^2 * acos((d^2 + r1^2 - r2^2) / (2d * r1)) +
+           r2^2 * acos((d^2 + r2^2 - r1^2) / (2d * r2)) -
+           sqrt((-d + r1 + r2) * (d + r1 - r2) * (d - r1 + r2) * (d + r1 + r2)) / 2
+end
+
+# Center distance per pair: bisection until the lens area matches the pairwise intersection size
+function pair_distance(i, j)
+    target = area_per_element * lookup([k in (i, j) for k in 1:n_sets])
+    lo, hi = abs(radii[i] - radii[j]), radii[i] + radii[j]
+    for _ in 1:60
+        mid_d = (lo + hi) / 2
+        lens_area(radii[i], radii[j], mid_d) > target ? (lo = mid_d) : (hi = mid_d)
+    end
+    return (lo + hi) / 2
+end
+
+d_ab, d_ac, d_bc = pair_distance(1, 2), pair_distance(1, 3), pair_distance(2, 3)
+cx = (d_ac^2 - d_bc^2 + d_ab^2) / (2 * d_ab)
+cy = -sqrt(max(d_ac^2 - cx^2, 0.0))
+centers = [Point2f(0, 0), Point2f(d_ab, 0), Point2f(cx, cy)]
+centers = centers .- sum(centers) / n_sets
 
 # Region label spot: centroid of the grid points that fall in exactly that region
 gx = range(minimum(c[1] - r for (c, r) in zip(centers, radii)),
