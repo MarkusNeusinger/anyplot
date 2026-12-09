@@ -34,7 +34,7 @@ daily_returns = 0.0004 .+ 0.013 .* randn(n)
 price = 180.0 .* cumprod(1.0 .+ daily_returns)
 sma(values, w) = [i < w ? NaN : mean(values[(i - w + 1):i]) for i in eachindex(values)]
 df = DataFrame(
-    DATE       => Date(2024, 1, 2) .+ Day.(0:(n - 1)),
+    DATE       => first(filter(d -> dayofweek(d) <= 5, Date(2024, 1, 2) .+ Day.(0:(2 * n))), n),
     CLOSE      => price,
     SMA_SHORT  => sma(price, 20),
     SMA_MEDIUM => sma(price, 50),
@@ -50,7 +50,7 @@ sma_medium  = coalesce.(df[!, SMA_MEDIUM], NaN)
 sma_long    = coalesce.(df[!, SMA_LONG], NaN)
 n_rows      = length(x)
 
-# Golden-cross / death-cross detection (short vs. medium SMA), from the first
+# Crossover detection (SMA 20 vs. SMA 50), from the first
 # row where both are defined.
 diff_ma = sma_short .- sma_medium
 first_valid = findfirst(!isnan, diff_ma)
@@ -113,14 +113,14 @@ lines!(ax, x, sma_short; color = IMPRINT_PALETTE[2], linewidth = 2.0, label = SM
 lines!(ax, x, sma_medium; color = IMPRINT_PALETTE[3], linewidth = 2.0, label = SMA_MEDIUM)
 lines!(ax, x, sma_long; color = IMPRINT_PALETTE[4], linewidth = 2.5, label = SMA_LONG)
 
-# Golden-cross / death-cross callouts: scatter! + text! + dotted leader line.
+# Crossover callouts: scatter! + text! + dotted leader line.
 # The label sits clear of every series' local extremum, so it never lands on a line.
 margin = 0.05 * (maximum(close_price) - minimum(close_price))
 for (i, kind) in featured_crossovers
     is_golden    = kind == :golden
     marker_color = is_golden ? IMPRINT_PALETTE[1] : IMPRINT_PALETTE[5]
     marker_glyph = is_golden ? :utriangle : :dtriangle
-    label_text   = is_golden ? "Golden Cross" : "Death Cross"
+    label_text   = is_golden ? "SMA 20 crosses above SMA 50" : "SMA 20 crosses below SMA 50"
 
     window = max(1, i - 15):min(n_rows, i + 15)
     local_values = vcat(close_price[window], filter(!isnan, sma_short[window]),
