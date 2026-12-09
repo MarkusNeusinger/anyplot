@@ -5,9 +5,9 @@
 
 using CairoMakie
 using Colors
+using DataFrames
 using Random
-
-Random.seed!(42)
+using Statistics
 
 # Theme tokens
 const THEME       = get(ENV, "ANYPLOT_THEME", "light")
@@ -28,36 +28,54 @@ const IMPRINT_PALETTE = [
     colorant"#99B314",  # 8 — lime
 ]
 
-# Critical power parameters — well-trained cyclist
-const CP      = 280.0    # W  — aerobic asymptote (critical power)
-const W_PRIME = 20_000.0 # J  — anaerobic work capacity (W′)
-const P_MAX   = 1_100.0  # W  — neuromuscular peak at 1 s
+# Constants
+const REF_DURATIONS = [5.0, 60.0, 300.0, 1_200.0]  # s — sprint, 1 min, 5 min, FTP proxy
+const REF_LABELS    = ["5 s", "1 min", "5 min", "20 min (FTP)"]
+const TICK_VALUES   = [1.0, 5.0, 30.0, 60.0, 300.0, 1_200.0, 3_600.0, 18_000.0]
+const TICK_LABELS   = ["1 s", "5 s", "30 s", "1 min", "5 min", "20 min", "1 h", "5 h"]
 
-# Empirical mean-maximal power: 45 log-spaced efforts from 1 s to 5 h
-const n_emp   = 45
-const dur_emp = exp.(range(log(1.0), log(18_000.0); length = n_emp))
+# Columns: set these to your table's column names
+const DURATION    = "Duration"                 # role: duration_s
+const POWER       = "Power (W)"                # role: power_w
+const MODEL_POWER = "Critical power model (W)" # role: model_power_w
 
-# At short durations the neuromuscular cap (P_MAX) limits power below the CP model;
-# from ~32 s onwards the CP model governs. Use min() to model this crossover.
-base_emp        = [min(P_MAX * t^(-0.05), CP + W_PRIME / t) for t in dur_emp]
-scatter_weights = [exp(-((log(t) - log(300.0))^2) / (2.0 * log(8.0)^2)) for t in dur_emp]
-empirical_mmp   = base_emp .+ abs.(randn(n_emp)) .* 12.0 .* scatter_weights
+# Data: replace this block with your own table, for example df = CSV.read("mmp.csv", DataFrame)
+Random.seed!(42)
+cp      = 280.0     # W — aerobic asymptote (critical power) of a well-trained cyclist
+w_prime = 20_000.0  # J — anaerobic work capacity (W′)
+p_max   = 1_100.0   # W — neuromuscular peak at 1 s
+n_emp   = 45
+dur     = exp.(range(log(1.0), log(18_000.0); length = n_emp))
+model   = [cp + w_prime / t for t in dur]
+# At short durations the neuromuscular cap limits power below the CP model
+base    = [min(p_max * t^(-0.05), m) for (t, m) in zip(dur, model)]
+weights = [exp(-((log(t) - log(300.0))^2) / (2.0 * log(8.0)^2)) for t in dur]
+df = DataFrame(
+    DURATION    => dur,
+    POWER       => base .+ abs.(randn(n_emp)) .* 12.0 .* weights,
+    MODEL_POWER => model,
+)
 
-# CP model line — dense curve (300 points) for smooth rendering
-const n_model     = 300
-const dur_model   = exp.(range(log(1.0), log(18_000.0); length = n_model))
-const model_power = [CP + W_PRIME / t for t in dur_model]
+# Plot: reads only df and the constants above
+dur_emp   = coalesce.(df[!, DURATION], NaN)
+power_emp = coalesce.(df[!, POWER], NaN)
 
-# Display range — clip the model's off-chart divergence at very short durations
-const Y_MIN = 200.0
-const Y_MAX = 1_250.0
-model_mask = model_power .<= Y_MAX
+# Recover CP and W′ from the model column: P = CP + W′ · (1/t) is linear in 1/t
+rows    = dropmissing(df, [DURATION, MODEL_POWER])
+inv_t   = 1 ./ rows[!, DURATION]
+w_fit   = sum((inv_t .- mean(inv_t)) .* (rows[!, MODEL_POWER] .- mean(rows[!, MODEL_POWER]))) /
+          sum((inv_t .- mean(inv_t)) .^ 2)
+cp_fit  = mean(rows[!, MODEL_POWER]) - w_fit * mean(inv_t)
+
+# Dense model curve, clipped where it leaves the display range
+x_min, x_max = extrema(skipmissing(df[!, DURATION]))
+y_min = floor(0.7 * cp_fit; digits = -1)
+y_max = ceil(1.14 * maximum(skipmissing(df[!, POWER])); digits = -1)
+dur_model = exp.(range(log(x_min), log(x_max); length = 300))
+model_all = cp_fit .+ w_fit ./ dur_model
+model_mask = model_all .<= y_max
 mt = dur_model[model_mask]
-mp = model_power[model_mask]
-
-# Reference durations specified in the spec
-const ref_dur    = [5.0, 60.0, 300.0, 1_200.0]
-const ref_labels = ["5 s", "1 min", "5 min", "20 min (FTP)"]
+mp = model_all[model_mask]
 
 fig = Figure(
     size            = (1600, 900),
@@ -70,8 +88,8 @@ ax = Axis(
     title             = "curve-power-duration · julia · makie · anyplot.ai",
     titlesize         = 20,
     titlecolor        = INK,
-    xlabel            = "Duration",
-    ylabel            = "Power (W)",
+    xlabel            = DURATION,
+    ylabel            = POWER,
     xlabelsize        = 14,
     ylabelsize        = 14,
     xlabelcolor       = INK,
@@ -95,21 +113,21 @@ ax = Axis(
     yminorgridvisible = false,
 )
 
-xlims!(ax, 1.0, 18_000.0)
-ylims!(ax, Y_MIN, Y_MAX)
+xlims!(ax, x_min, x_max)
+ylims!(ax, y_min, y_max)
 
 # Reference duration vertical lines (drawn first so data layers render on top)
-for dur in ref_dur
-    vlines!(ax, [dur]; color = (INK_SOFT, 0.45), linewidth = 1.0, linestyle = :dash)
+for d in REF_DURATIONS
+    vlines!(ax, [d]; color = (INK_SOFT, 0.45), linewidth = 1.0, linestyle = :dash)
 end
 
 # W′ reserve zone — band! fill between CP asymptote and model line (Makie-native primitive)
-band!(ax, mt, fill(CP, length(mt)), mp;
-    color = (IMPRINT_PALETTE[3], 0.08),
+band!(ax, mt, fill(cp_fit, length(mt)), mp;
+    color = (IMPRINT_PALETTE[3], 0.14),
 )
 
 # Area fill under MMP curve — band! adds depth and makes the primary data the focal point
-band!(ax, dur_emp, fill(Y_MIN, n_emp), empirical_mmp;
+band!(ax, dur_emp, fill(y_min, length(dur_emp)), power_emp;
     color = (IMPRINT_PALETTE[1], 0.08),
 )
 
@@ -122,12 +140,12 @@ lines!(ax, mt, mp;
 )
 
 # Empirical MMP curve (solid, Imprint position 1 — brand green)
-lines!(ax, dur_emp, empirical_mmp;
+lines!(ax, dur_emp, power_emp;
     color     = IMPRINT_PALETTE[1],
     linewidth = 3.0,
     label     = "Mean-maximal power (empirical)",
 )
-scatter!(ax, dur_emp, empirical_mmp;
+scatter!(ax, dur_emp, power_emp;
     color       = IMPRINT_PALETTE[1],
     markersize  = 8,
     strokewidth = 1,
@@ -135,31 +153,28 @@ scatter!(ax, dur_emp, empirical_mmp;
 )
 
 # CP asymptote horizontal line (dotted, muted)
-hlines!(ax, [CP]; color = (INK_MUTED, 0.85), linewidth = 1.5, linestyle = :dot)
+hlines!(ax, [cp_fit]; color = (INK_MUTED, 0.85), linewidth = 1.5, linestyle = :dot)
 
 # CP asymptote label
-text!(ax, 150.0, CP + 14;
-    text     = "CP = $(Int(CP)) W",
+text!(ax, 0.5 * sqrt(x_min * x_max), cp_fit + 0.015 * (y_max - y_min);
+    text     = "CP = $(round(Int, cp_fit)) W",
     color    = INK_MUTED,
-    fontsize = 12,
+    fontsize = 14,
     align    = (:left, :bottom),
 )
 
 # Reference duration labels at the top of each vertical marker
-for (dur, lbl) in zip(ref_dur, ref_labels)
-    text!(ax, dur, Y_MAX - 30;
+for (d, lbl) in zip(REF_DURATIONS, REF_LABELS)
+    text!(ax, d, y_max - 0.025 * (y_max - y_min);
         text     = lbl,
         color    = INK_SOFT,
-        fontsize = 12,
+        fontsize = 14,
         align    = (:center, :top),
     )
 end
 
 # Human-readable x-axis tick labels (log scale, data-space positions)
-ax.xticks = (
-    [1.0, 5.0, 30.0, 60.0, 300.0, 1_200.0, 3_600.0, 18_000.0],
-    ["1 s", "5 s", "30 s", "1 min", "5 min", "20 min", "1 h", "5 h"],
-)
+ax.xticks = (TICK_VALUES, TICK_LABELS)
 
 axislegend(ax;
     position        = :rt,
