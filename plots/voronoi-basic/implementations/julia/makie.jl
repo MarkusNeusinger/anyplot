@@ -1,7 +1,7 @@
 # anyplot.ai
 # voronoi-basic: Voronoi Diagram for Spatial Partitioning
 # Library: makie 0.24.16 | Julia 1.13.4
-# Quality: 83/100 | Updated: 2026-12-09
+# Quality: 85/100 | Updated: 2026-12-09
 
 using CairoMakie
 using Colors
@@ -21,10 +21,11 @@ const IMPRINT_PALETTE = [
 ]
 
 # Columns: set these to your table's column names
-const X_POS = "X Position (km)"  # role: x
-const Y_POS = "Y Position (km)"  # role: y
+const X_POS = "Easting (km)"   # role: x
+const Y_POS = "Northing (km)"  # role: y
 
 # Data: replace this block with your own table, for example df = CSV.read("seeds.csv", DataFrame)
+# Scenario: 26 cell-tower sites scattered across a 12 x 6.5 km city district
 Random.seed!(42)
 n_seeds = 26
 df = DataFrame(
