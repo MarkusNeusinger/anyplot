@@ -2,50 +2,55 @@ library: makie
 language: julia
 specification_id: gauge-activity-rings
 created: '2026-06-14T20:50:15Z'
-updated: '2026-06-14T21:12:01Z'
+updated: '2026-12-09T03:47:33Z'
 generated_by: claude-sonnet
-workflow_run: 27511323812
+workflow_run: 48222336692
 issue: 8648
-language_version: 1.11.9
-library_version: 0.22.10
+language_version: 1.13.4
+library_version: 0.24.16
 preview_url_light: https://storage.googleapis.com/anyplot-images/plots/gauge-activity-rings/julia/makie/plot-light.png
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/gauge-activity-rings/julia/makie/plot-dark.png
 preview_html_light: null
 preview_html_dark: null
-quality_score: 89
+quality_score: 81
 review:
   strengths:
-  - 'Perfect Imprint palette compliance: outer ring green (#009E73), middle lavender
-    (#C475FD), inner blue (#4467A3) in canonical order 1-3; both themes render with
-    correct chrome adaptation'
-  - 'All required spec features present: rounded end caps, faint background tracks,
-    center summary text (76% COMPLETE), clockwise sweep from 12 oclock, outer-to-inner
-    progression'
-  - Realistic fitness tracker data (Move/Exercise/Stand) with accurate units and authentic
-    proportions; clean deterministic code with no over-engineering
-  - 'Strong visual hierarchy: center focal 76% COMPLETE text gives immediate insight
-    before the viewer reads the rings'
+  - 'Imprint palette in canonical order (#009E73, #C475FD, #4467A3) with theme-correct
+    chrome; data colors identical across both renders'
+  - Faint full-circle tracks in each ring's own color with per-theme opacity, so the
+    remaining progress reads on both surfaces
+  - 'Clear typographic hierarchy: 60 px headline percentage over a muted COMPLETE
+    caption inside the innermost ring'
+  - Arcs start at 12 o'clock and sweep clockwise exactly by value/goal, rings concentric
+    with equal stroke widths on an equal-aspect axis
   weaknesses:
-  - Bottom legend color dots (markersize=22, effective 44px) are half the visual weight
-    of ring strokes (LW=46, effective 92px) — increase legend markersize to ~36-42
-    for visual balance
-  - 'LM-02 limited: arc implemented via generic parametric math (x=r*cos(theta), y=r*sin(theta))
-    with scatter cap workaround; consider using Makie native arc!() or poly!() wedge
-    approach for a more distinctively CairoMakie implementation'
-  - Background tracks at 12% opacity in light mode are at the low end of perceptibility
-    — 15-18% would improve remaining-progress readability without adding visual noise
+  - 'SC-02, CQ-04 (both): the rounded end caps are malformed — the scatter! cap dots
+    (markersize 46 → ~64 px) are narrower than the 92 px stroke, so every arc end
+    shows square butt corners with a small round bump, most visibly at the Move end
+    near 8 o''clock and the Stand end at 9 o''clock → caps as wide as the stroke,
+    drawn by the line itself. Likely cause: lines!(...) without linecap = :round,
+    with scatter!(...; markersize = LW) as a stand-in that does not match the line
+    width.'
+  - 'VQ-05 (both): about 400 px of empty page between the title and the top of the
+    outer ring while the legend fills the bottom, so the rings use ~63 % of the width
+    → shift the limits so the empty band above shrinks and the rings grow by ~10-15
+    %. Likely cause: symmetric limits ±(max radius + 0.42) although only the bottom
+    holds content.'
+  - 'Suggestion: tighten the legend strip — the color dot sits ~80 px left of its
+    labels and between two lines spaced far apart; a dot beside the name row would
+    read faster.'
   image_description: |-
     Light render (plot-light.png):
-      Background: Warm off-white (#FAF8F1) — correct light theme surface
-      Chrome: Title "gauge-activity-rings · julia · makie · anyplot.ai" in dark ink, clearly readable. Center "76%" bold large text in dark ink, "COMPLETE" in muted gray below it. Bottom legend: metric names in dark ink, value/goal labels in soft gray — all readable.
-      Data: Three concentric rings — outer green (#009E73) at ~70% sweep, middle lavender (#C475FD) at ~83%, inner blue (#4467A3) at ~75%. Faint background tracks at 12% opacity per ring. Rounded dot end caps at arc start and end.
-      Legibility verdict: PASS — all text elements readable against warm off-white background. No light-on-light failures.
+      Background: warm off-white, matches #FAF8F1
+      Chrome: bold title "gauge-activity-rings · julia · makie · anyplot.ai" in dark ink at top; center "76%" in large dark ink with muted gray "COMPLETE" below; bottom legend with names "Move (kcal)", "Exercise (min)", "Stand (hr)" in ink and "420 / 600", "25 / 30", "9 / 12" in soft gray. All readable.
+      Data: three concentric thick rings — outer #009E73 at ~70 % sweep, middle #C475FD at ~83 %, inner #4467A3 at ~75 %, each starting at 12 o'clock and sweeping clockwise over a pale same-hue track. Arc ends show square butt corners with a narrower round dot on them instead of true rounded caps. Large empty band between title and outer ring.
+      Legibility verdict: PASS
 
     Dark render (plot-dark.png):
-      Background: Warm near-black (#1A1A17) — correct dark theme surface
-      Chrome: Title and legend text are light cream/white, clearly readable against near-black. Center "76%" is light-colored, "COMPLETE" is muted light gray — both legible. No dark-on-dark failures.
-      Data: Ring colors are identical to light render — green, lavender, blue at same sweep fractions. Background tracks at 22% opacity produce subtly darker rings against near-black. Brand green #009E73 clearly visible.
-      Legibility verdict: PASS — all text readable against near-black background. Chrome correctly adapted for dark theme.
+      Background: warm near-black, matches #1A1A17
+      Chrome: title, "76%" and legend names in light cream, "COMPLETE" and value lines in light gray — all readable, no dark-on-dark.
+      Data: identical green / lavender / blue arcs and sweeps as the light render; tracks render as dark tinted rings (higher alpha) and remain visible. Same malformed end caps.
+      Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
       score: 29
@@ -53,87 +58,80 @@ review:
       items:
       - id: VQ-01
         name: Text Legibility
-        score: 7
+        score: 8
         max: 8
         passed: true
-        comment: 'All font sizes explicitly set (titlesize=20, center 76% at 60, COMPLETE
-          at 18, legend at 16/13). Readable in both themes. Minor: legend dots (markersize=22)
-          disproportionately small relative to ring stroke width (LW=46).'
+        comment: All sizes set explicitly (title 20, center 60/18, legend 16/13 figure
+          px); every text element readable in both themes
       - id: VQ-02
         name: No Overlap
         score: 6
         max: 6
         passed: true
-        comment: No text-on-text or text-on-data collision. Legend strip, center text,
-          and title occupy cleanly separated zones.
+        comment: Title, rings, center headline and legend strip sit in separate zones;
+          no collisions
       - id: VQ-03
         name: Element Visibility
         score: 6
         max: 6
         passed: true
-        comment: Ring strokes at LW=46 (92px effective) are prominent. Background
-          tracks at 12% (light) and 22% (dark) opacity visible. End cap dots match
-          ring widths.
+        comment: 92 px output strokes are prominent; tracks visible in both themes;
+          legend dots visible in both
       - id: VQ-04
         name: Color Accessibility
         score: 2
         max: 2
         passed: true
-        comment: Imprint palette positions 1-3 (green/lavender/blue) are colorblind-safe
-          with good hue separation.
+        comment: Imprint positions 1-3 (green, lavender, blue) separate well by hue
+          and lightness; no red-green signal
       - id: VQ-05
         name: Layout & Canvas
-        score: 4
+        score: 3
         max: 4
-        passed: true
-        comment: Square 2400x2400 canvas correct for circular chart. Rings fill ~65%
-          of vertical space, legend below cleanly positioned. Balanced margins.
+        passed: false
+        comment: Square 2400x2400 canvas, nothing clipped, but a ~400 px empty band
+          sits between title and outer ring while the limits stay symmetric (defect
+          line)
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
         max: 2
         passed: true
-        comment: No traditional axes for radial chart; metric names and units in legend
-          adequately describe data.
+        comment: N/A for axes (no axes by design); legend names carry the units
       - id: VQ-07
         name: Palette Compliance
         score: 2
         max: 2
         passed: true
-        comment: 'First series #009E73 ✓. Positions 2 and 3 (#C475FD, #4467A3) canonical
-          Imprint order ✓. Backgrounds #FAF8F1 light / #1A1A17 dark ✓. Data colors
-          identical across renders ✓.'
+        comment: '#009E73 first, then #C475FD, #4467A3 in canonical order; #FAF8F1
+          / #1A1A17 backgrounds; data colors identical across themes'
     design_excellence:
-      score: 14
+      score: 10
       max: 20
       items:
       - id: DE-01
         name: Aesthetic Sophistication
-        score: 6
+        score: 5
         max: 8
         passed: true
-        comment: Strong design above defaults. Concentric rings with background tracks,
-          clean center summary, structured bottom legend strip. Resembles polished
-          fitness dashboard. Not quite FiveThirtyEight level but genuinely above a
-          configured library default.
+        comment: 'Typographic hierarchy beyond the baseline: 60 px headline over a
+          muted 18 px caption, two-level legend (ink name over INK_SOFT value)'
       - id: DE-02
         name: Visual Refinement
-        score: 4
+        score: 3
         max: 6
         passed: true
-        comment: 'All spines removed, no grid, generous whitespace, clean legend zone.
-          Deduction: legend dot size (markersize=22) doesn''t match visual weight
-          of ring strokes (LW=46).'
+        comment: Track opacity tuned per theme (0.22 dark vs lighter in light) so
+          the remaining progress reads on both surfaces; legend strip spacing is loose
       - id: DE-03
         name: Data Storytelling
-        score: 4
+        score: 2
         max: 6
-        passed: true
-        comment: 'Visual hierarchy clear: center 76% COMPLETE is immediate focal takeaway,
-          outer-to-inner ring progression shows primary-to-secondary metrics. Different
-          completion levels create natural variety.'
+        passed: false
+        comment: Center headline is the optional summary the Notes offer; no further
+          hierarchy chosen
     spec_compliance:
-      score: 15
+      score: 14
       max: 15
       items:
       - id: SC-01
@@ -141,30 +139,31 @@ review:
         score: 5
         max: 5
         passed: true
-        comment: 'Correct activity rings chart: concentric partial arcs, clockwise
-          sweep from 12 o''clock, rounded end caps, faint background tracks, 3 rings.'
+        comment: 'Correct activity-rings chart: concentric partial arcs from 12 o''clock,
+          clockwise'
       - id: SC-02
         name: Required Features
-        score: 4
+        score: 3
         max: 4
-        passed: true
-        comment: Rounded end caps ✓, faint background tracks ✓, center label area
-          (76% COMPLETE) ✓, per-ring legend ✓, outer-to-inner ordering ✓, equal stroke
-          widths ✓, square aspect ratio ✓.
+        passed: false
+        comment: 'Tracks, clockwise sweep from the top, outer-to-inner order, equal
+          widths and legend present; C1''s rounded end caps are malformed: the cap
+          dots are narrower than the stroke so each arc end shows square butt corners
+          with a small bump (defect line)'
       - id: SC-03
         name: Data Mapping
         score: 3
         max: 3
         passed: true
-        comment: Move=420/600 (70%), Exercise=25/30 (83%), Stand=9/12 (75%) correctly
-          mapped to arc sweeps.
+        comment: Move 70 %, Exercise 83 %, Stand 75 % sweeps match value/goal; equal
+          aspect keeps rings circular
       - id: SC-04
         name: Title & Legend
         score: 3
         max: 3
         passed: true
-        comment: Title is 'gauge-activity-rings · julia · makie · anyplot.ai' ✓. Legend
-          identifies each ring by color, name, and current/goal value with units.
+        comment: Title in the mandated format; legend maps each color to its metric
+          name
     data_quality:
       score: 15
       max: 15
@@ -174,25 +173,23 @@ review:
         score: 6
         max: 6
         passed: true
-        comment: Three rings with distinct completion levels and distinct units, background
-          tracks, center summary, per-ring legend all demonstrate the full feature
-          set.
+        comment: Three rings of distinct completion with tracks, center summary and
+          legend; the over-goal case is conditional and the chosen data has none
       - id: DQ-02
         name: Realistic Context
         score: 5
         max: 5
         passed: true
-        comment: Daily fitness tracker scenario (Move/Exercise/Stand) is a real-world
-          use case. Values are authentic fitness tracker territory.
+        comment: Daily Move/Exercise/Stand fitness summary, neutral and realistic
       - id: DQ-03
         name: Appropriate Scale
         score: 4
         max: 4
         passed: true
-        comment: 420/600 kcal move goal, 25/30 min exercise, 9/12 hr stand — all factually
-          plausible and internally consistent.
+        comment: 420/600 kcal, 25/30 min, 9/12 hr are plausible daily goals; no Check
+          values in the spec
     code_quality:
-      score: 10
+      score: 9
       max: 10
       items:
       - id: CQ-01
@@ -200,62 +197,63 @@ review:
         score: 3
         max: 3
         passed: true
-        comment: 'Linear: imports → tokens → data → figure → ring loop → center text
-          → legend → save.'
+        comment: 'Reads top to bottom: imports, tokens, data, figure, ring loop, center
+          text, legend, save; no functions'
       - id: CQ-02
         name: Reproducibility
         score: 2
         max: 2
         passed: true
-        comment: Fully deterministic hardcoded data; no random seed needed.
+        comment: Deterministic hardcoded data
       - id: CQ-03
         name: Clean Imports
         score: 2
         max: 2
         passed: true
-        comment: CairoMakie (rendering), Colors (colorant""), Statistics (mean())
-          — all three are used.
+        comment: All imports used
       - id: CQ-04
         name: Code Elegance
-        score: 2
+        score: 1
         max: 2
-        passed: true
-        comment: Clean zip() loop over rings, well-named constants, no over-engineering.
+        passed: false
+        comment: Hand-placed scatter! end caps stand in for lines!(...; linecap =
+          :round) and draw the caps wrong (defect line)
       - id: CQ-05
         name: Output & API
         score: 1
         max: 1
         passed: true
-        comment: Saves as plot-$(THEME).png with px_per_unit=2 ✓.
+        comment: Saves plot-$(THEME).png with px_per_unit = 2
     library_mastery:
-      score: 6
+      score: 4
       max: 10
       items:
       - id: LM-01
         name: Idiomatic Usage
-        score: 4
+        score: 3
         max: 5
         passed: true
-        comment: Uses lines!() for parametric arcs, scatter!() for end caps, text!()
-          for annotations, DataAspect() for circular geometry, limits!() for coordinate
-          control. All idiomatic CairoMakie patterns.
+        comment: lines!, scatter!, text!, DataAspect(), limits!, (color, alpha) tuples
+          are standard Makie; default
       - id: LM-02
         name: Distinctive Features
-        score: 2
+        score: 1
         max: 5
         passed: false
-        comment: Parametric arc approach (x=r*cos(theta), y=r*sin(theta)) with scatter
-          dot end caps is valid but generic — same algorithm works in matplotlib or
-          R. DataAspect() is Makie-specific but minimal. Consider arc!() or poly!()
-          wedge geometry for more distinctively Makie implementation.
+        comment: Nothing beyond what the library prompt mandates
   verdict: APPROVED
+  model: claude-opus-5-5
+  criteria_version: qc-933b623afc.aqr-60cf7fd770.sg-461c4c05fa.lib-f40e3d5f80
+  rendered_at: '2026-12-09T03:44:11Z'
 impl_tags:
   dependencies: []
   techniques:
   - annotations
   - custom-legend
+  - layer-composition
   patterns:
   - iteration-over-groups
+  - explicit-figure
   dataprep: []
   styling:
   - minimal-chrome
