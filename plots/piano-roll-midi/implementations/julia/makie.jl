@@ -1,7 +1,7 @@
 # anyplot.ai
 # piano-roll-midi: MIDI Piano Roll Visualization
 # Library: makie 0.24.16 | Julia 1.13.4
-# Quality: 86/100 | Updated: 2026-12-09
+# Quality: 87/100 | Updated: 2026-12-09
 
 using CairoMakie
 using Colors
@@ -90,7 +90,7 @@ notes_raw = [
     (48, 12.0, 4.0,  58),  # C3
     (52, 12.0, 4.0,  54),  # E3
     (55, 12.0, 4.0,  54),  # G3
-    (60, 12.0, 4.0,  50),  # C4
+    (60, 12.0, 2.5,  50),  # C4 (released as the final melody C4 enters)
 ]
 df = DataFrame(
     PITCH    => [n[1] for n in notes_raw],
