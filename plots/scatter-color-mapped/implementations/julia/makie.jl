@@ -1,37 +1,39 @@
 # anyplot.ai
 # scatter-color-mapped: Color-Mapped Scatter Plot
-# Library: makie 0.21.9 | Julia 1.11.9
-# Quality: 92/100 | Created: 2026-09-05
+# Library: makie 0.24.16 | Julia 1.13.4
+# Quality: 83/100 | Updated: 2026-12-09
 
 using CairoMakie
 using Colors
+using DataFrames
 using Random
-
-Random.seed!(42)
 
 # --- Theme tokens -----------------------------------------------------------
 const THEME       = get(ENV, "ANYPLOT_THEME", "light")
 const PAGE_BG     = THEME == "light" ? colorant"#FAF8F1" : colorant"#1A1A17"
 const INK         = THEME == "light" ? colorant"#1A1A17" : colorant"#F0EFE8"
 const INK_SOFT    = THEME == "light" ? colorant"#4A4A44" : colorant"#B8B7B0"
-const IMPRINT_SEQ = cgrad([colorant"#009E73", colorant"#4467A3"])
 
-# --- Data ---------------------------------------------------------------
+# Imprint palette continuous ramp for colored marks (theme-specific stops)
+const IMPRINT_SEQ = THEME == "light" ?
+    cgrad([colorant"#009E73", colorant"#024582", colorant"#351E45"], [0.0, 0.687, 1.0]) :
+    cgrad([colorant"#6F7E20", colorant"#009E73", colorant"#CDD9FF"], [0.0, 0.21, 1.0])
+
+# Columns
+const EASTING       = "Easting (m)"                  # role: x
+const NORTHING      = "Northing (m)"                 # role: y
+const CONCENTRATION = "Mineral Concentration (ppm)"  # role: color
+
+# Data
+Random.seed!(42)
 n = 250
-easting = rand(n) .* 120                                             # meters east of survey origin
-northing = rand(n) .* 80                                              # meters north of survey origin
-trend(e, no) = 40.0 + 25.0 * (e / 120) + 10.0 * sin(no / 12)          # deterministic spatial gradient
-concentration = trend.(easting, northing) .+ 15.0 .* randn(n)
-concentration = clamp.(concentration, 5.0, 100.0)
-color_range = (5.0, 100.0)
+easting = rand(n) .* 120                                  # meters east of survey origin
+northing = rand(n) .* 80                                  # meters north of survey origin
+trend = 40.0 .+ 25.0 .* (easting ./ 120) .+ 10.0 .* sin.(northing ./ 12)
+concentration = clamp.(trend .+ 15.0 .* randn(n), 5.0, 100.0)
+df = DataFrame(EASTING => easting, NORTHING => northing, CONCENTRATION => concentration)
 
-# Smooth backdrop of the underlying spatial trend (noise-free) so the
-# eastward concentration gradient reads at a glance, not only via the colorbar.
-trend_xs = range(0.0, 120.0; length = 60)
-trend_ys = range(0.0, 80.0; length = 40)
-trend_zs = [trend(e, no) for e in trend_xs, no in trend_ys]
-
-# --- Plot -----------------------------------------------------------------
+# Plot
 fig = Figure(
     size            = (1600, 900),
     fontsize        = 14,
@@ -43,8 +45,8 @@ ax = Axis(
     title             = "scatter-color-mapped · julia · makie · anyplot.ai",
     titlesize         = 20,
     titlecolor        = INK,
-    xlabel            = "Easting (m)",
-    ylabel            = "Northing (m)",
+    xlabel            = EASTING,
+    ylabel            = NORTHING,
     xlabelsize        = 14,
     ylabelsize        = 14,
     xlabelcolor       = INK,
@@ -64,18 +66,11 @@ ax = Axis(
     ygridcolor        = RGBAf(INK.r, INK.g, INK.b, 0.15),
 )
 
-heatmap!(
-    ax, trend_xs, trend_ys, trend_zs;
-    colormap   = IMPRINT_SEQ,
-    colorrange = extrema(trend_zs),
-    alpha      = 0.18,
-)
-
 sc = scatter!(
-    ax, easting, northing;
-    color       = concentration,
+    ax, df[!, EASTING], df[!, NORTHING];
+    color       = coalesce.(df[!, CONCENTRATION], NaN),
     colormap    = IMPRINT_SEQ,
-    colorrange  = color_range,
+    colorrange  = extrema(skipmissing(df[!, CONCENTRATION])),
     markersize  = 16,
     alpha       = 0.85,
     strokewidth = 0.75,
@@ -84,7 +79,7 @@ sc = scatter!(
 
 Colorbar(
     fig[1, 2], sc;
-    label          = "Mineral Concentration (ppm)",
+    label          = CONCENTRATION,
     labelsize      = 14,
     labelcolor     = INK,
     ticklabelsize  = 12,

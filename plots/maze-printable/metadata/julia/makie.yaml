@@ -2,9 +2,9 @@ library: makie
 language: julia
 specification_id: maze-printable
 created: '2026-09-05T09:30:03Z'
-updated: '2026-12-09T04:05:25Z'
+updated: '2026-12-09T04:19:30Z'
 generated_by: claude-sonnet
-workflow_run: 48224879937
+workflow_run: 48225933376
 issue: 3232
 language_version: 1.13.4
 library_version: 0.24.16
@@ -12,7 +12,7 @@ preview_url_light: https://storage.googleapis.com/anyplot-images/plots/maze-prin
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/maze-printable/julia/makie/plot-dark.png
 preview_html_light: null
 preview_html_dark: null
-quality_score: 85
+quality_score: 86
 review:
   strengths:
   - One batched linesegments! call draws every wall from the per-cell wall table,
@@ -24,38 +24,34 @@ review:
   - Theme tokens thread through all chrome; walls invert cleanly while the S/G colors
     stay identical
   weaknesses:
-  - 'VQ-01 (dark): the S and G letters are drawn in the page color #1A1A17 on the
-    #009E73 and #AE3030 discs, so the dark ''G'' on red has roughly 2.7:1 contrast
-    and reads faintly → light letters (#FAF8F1-like) on both discs in both themes,
-    about 5:1 or more. Likely cause: text!(...; color=PAGE_BG) flips with the theme
-    while the disc fills do not.'
   - 'Suggestion: an entrance and exit gap in the outer boundary next to S and G would
     make the start and goal read as doors on a printed sheet.'
+  - 'Suggestion: a square linecap or joined polylines for the walls would remove the
+    small notches and seams visible at wall corners and cell joints.'
   image_description: |-
     Light render (plot-light.png):
-      Background: warm off-white #FAF8F1 page; a rounded soft-gray print frame encloses a 25x25 maze.
-      Chrome: title "maze-printable · julia · makie · anyplot.ai" bold, dark, centered at the top, about a third of the width; no axes, ticks or grid. All readable.
-      Data: near-black walls of one consistent thickness on the cell edges, closed outer boundary; green #009E73 disc with off-white "S" in the top-left cell on a faint green tint, matte-red disc with off-white "G" in the bottom-right cell on a faint red tint.
+      Background: warm off-white #FAF8F1 page; a rounded soft-gray print frame encloses a 25x25 maze with an even margin.
+      Chrome: title 'maze-printable · julia · makie · anyplot.ai' bold, dark, centered at the top; no axes, ticks or grid. All readable.
+      Data: near-black walls of one consistent thickness on the cell edges, closed outer boundary; green #009E73 disc with a bold white 'S' in the top-left cell on a faint green tint, matte-red #AE3030 disc with a bold white 'G' in the bottom-right cell on a faint red tint.
       Legibility verdict: PASS
 
     Dark render (plot-dark.png):
       Background: warm near-black #1A1A17; the frame is a light gray stroke.
       Chrome: title in off-white, readable; no dark-on-dark chrome.
-      Data: walls flip to off-white with strong contrast; S/G disc colors identical to the light render. The letters flip to near-black: "S" on green is legible, "G" on red has weak contrast and reads faintly.
-      Legibility verdict: PASS (with the weak G-letter contrast noted under VQ-01)
+      Data: walls flip to off-white with strong contrast; S/G disc colors identical to the light render. The bold white letters stay white and read clearly on both discs.
+      Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
-      score: 29
+      score: 30
       max: 30
       items:
       - id: VQ-01
         name: Text Legibility
-        score: 7
+        score: 8
         max: 8
         passed: true
-        comment: 'Title (20) and S/G letters (20) explicitly sized; in the dark render
-          the near-black ''G'' on the #AE3030 goal disc (and ''S'' on green) has weak
-          contrast (defect line)'
+        comment: Title (20) and S/G letters (22, bold) explicitly sized; white letters
+          read clearly on the green and red discs in both themes
       - id: VQ-02
         name: No Overlap
         score: 6
@@ -75,7 +71,7 @@ review:
         max: 2
         passed: true
         comment: Start and goal differ by letter as well as color; walls in strong
-          contrast
+          contrast with passages
       - id: VQ-05
         name: Layout & Canvas
         score: 4
@@ -94,8 +90,8 @@ review:
         score: 2
         max: 2
         passed: true
-        comment: 'Start #009E73, goal matte red as the semantic go/stop exception;
-          #FAF8F1 / #1A1A17 backgrounds, chrome flips correctly'
+        comment: 'Start #009E73, goal #AE3030 as the semantic go/stop exception; #FAF8F1
+          / #1A1A17 backgrounds, chrome flips correctly'
     design_excellence:
       score: 11
       max: 20
@@ -112,8 +108,8 @@ review:
         score: 3
         max: 6
         passed: true
-        comment: Even margin between frame and maze, decorations fully removed, frame
-          stroke lighter than the walls so it does not read as a wall
+        comment: Even margin between frame and maze; frame stroke lighter and thinner
+          than the walls so it does not read as a wall
       - id: DE-03
         name: Data Storytelling
         score: 3
@@ -161,7 +157,7 @@ review:
         score: 6
         max: 6
         passed: true
-        comment: Full 25x25 maze with long corridors and many dead ends
+        comment: Full 25x25 maze with long winding corridors and many dead ends
       - id: DQ-02
         name: Realistic Context
         score: 5
@@ -219,8 +215,8 @@ review:
         score: 4
         max: 5
         passed: true
-        comment: One batched linesegments! call for all walls, DataAspect(), hidedecorations!/hidespines!,
-          limits!
+        comment: One batched linesegments! call for all walls from a flat Point2f
+          vector, DataAspect(), hidedecorations!/hidespines!, limits!
       - id: LM-02
         name: Distinctive Features
         score: 1
@@ -230,15 +226,13 @@ review:
   verdict: APPROVED
   model: claude-opus-5-5
   criteria_version: qc-933b623afc.aqr-60cf7fd770.sg-461c4c05fa.lib-f40e3d5f80
-  rendered_at: '2026-12-09T04:02:15Z'
+  rendered_at: '2026-12-09T04:16:37Z'
 impl_tags:
   dependencies: []
   techniques:
   - annotations
-  - patches
   patterns:
   - data-generation
-  - iteration-over-groups
   dataprep: []
   styling:
   - minimal-chrome

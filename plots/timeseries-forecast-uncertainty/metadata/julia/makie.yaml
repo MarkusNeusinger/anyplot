@@ -2,12 +2,12 @@ library: makie
 language: julia
 specification_id: timeseries-forecast-uncertainty
 created: '2026-09-02T07:35:53Z'
-updated: '2026-09-02T07:49:24Z'
+updated: '2026-12-09T04:14:28Z'
 generated_by: claude-sonnet
-workflow_run: 33604018591
+workflow_run: 48225460603
 issue: 3188
-language_version: 1.11.9
-library_version: 0.21.9
+language_version: 1.13.4
+library_version: 0.24.16
 preview_url_light: https://storage.googleapis.com/anyplot-images/plots/timeseries-forecast-uncertainty/julia/makie/plot-light.png
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/timeseries-forecast-uncertainty/julia/makie/plot-dark.png
 preview_html_light: null
@@ -15,121 +15,119 @@ preview_html_dark: null
 quality_score: 85
 review:
   strengths:
-  - Nested 80%/95% confidence bands with thin edge-stroke lines that clearly distinguish
-    the band boundaries from each other, on top of the semi-transparent fills
-  - Vertical dotted marker plus a 'Forecast start' text callout gives a clean, unambiguous
-    historical/forecast transition point
-  - Uncertainty spread grows realistically with the forecast horizon (spread_80/spread_95
-    scale with horizon), which is the core storytelling requirement of this spec
-  - 'Both renders are theme-correct: warm off-white/near-black backgrounds, all chrome
-    (title, ticks, grid, legend) readable in both themes, data colors identical across
-    themes'
-  - Clean, flat, single-script implementation using idiomatic Makie primitives (band!,
-    lines!, vlines!, text!, axislegend) with the current `size` API rather than the
-    deprecated `resolution` kwarg
-  - Title matches the mandated format exactly and canvas lands precisely on 3200×1800
-    (landscape)
+  - Nested 80%/95% bands drawn with band! between their own lower and upper bounds,
+    the narrower 80% band at alpha 0.38 inside the wider 95% band at alpha 0.20, both
+    semi-transparent so the dashed forecast line and the grid stay visible in both
+    themes
+  - The forecast picks up exactly at the last historical observation (bands collapse
+    to that point), and a dotted INK_SOFT vlines! marker with a small 'Forecast start'
+    label sits at the transition date
+  - Thin edge strokes (dashed for the 95% bounds, solid for the 80% bounds) keep the
+    two band boundaries apart even where the fills are pale, notably on the dark background
+  - 'Historical series in brand green #009E73 and the forecast family in the second
+    Imprint slot #C475FD, identical across both renders; only the chrome flips between
+    #FAF8F1 and #1A1A17'
+  - axislegend collects the band patches and the solid/dashed line samples automatically
+    from the labelled band!/lines! calls, so the legend glyphs match the marks exactly
+  - Flat top-to-bottom script with column constants and a DataFrame Data block; seeded,
+    all imports used, current Figure(size=...) API, saves plot-$(THEME).png at px_per_unit
+    = 2
   weaknesses:
-  - 'Forecast line and both confidence bands use IMPRINT_PALETTE[3] (blue, #4467A3)
-    instead of the canonical second series slot IMPRINT_PALETTE[2] (lavender, #C475FD).
-    Blue-for-forecast isn''t a strong enough widely-shared real-world association
-    (unlike blood→red or sky→blue) to justify skipping the ordinal palette order —
-    switch the forecast line and both band!/lines! calls to IMPRINT_PALETTE[2].'
-  - X-axis label reads 'Month' but the tick labels actually show formatted calendar
-    dates (yyyy-mm) spanning three-plus years — 'Date' would describe the axis more
-    accurately.
-  - 'Design polish is solid but not exceptional: the spine/grid treatment is mostly
-    baseline theme compliance rather than distinctive refinement beyond the nice band
-    edge-stroke touch.'
+  - 'Suggestion: the ''Forecast start'' label at fontsize 11 could match the 12 pt
+    tick labels so it reads as part of the same chrome tier.'
+  - 'Suggestion: a forecast continuation that follows the trend and season smoothly
+    (as a fitted model would) instead of the noisy simulated series would read more
+    like a real model output.'
   image_description: |-
     Light render (plot-light.png):
-      Background: Warm off-white, consistent with #FAF8F1 — not pure white, not dark.
-      Chrome: Title "timeseries-forecast-uncertainty · julia · makie · anyplot.ai" in bold dark ink, clearly visible; "Month" x-axis label and "Sales (units)" y-axis label in dark ink; rotated x tick labels (yyyy-mm dates from 2023-01 to 2026-06) and y tick labels (900-1600) in a softer dark gray; horizontal/vertical gridlines are faint but visible; top/right spines removed; legend (top-left, no frame) lists "95% interval", "80% interval", "Historical", "Forecast" in soft dark text.
-      Data: Solid green (#009E73) historical line from 2023-01 through late 2025, a vertical dotted marker with a "Forecast start" callout at the transition, then a dashed blue forecast line with two nested semi-transparent blue bands (darker/narrower 80% band inside a lighter/wider 95% band) that widen progressively toward the end of the 6-month horizon.
-      Legibility verdict: PASS — all text is dark-on-light and clearly readable, no light-on-light issues.
+      Background: Warm off-white matching #FAF8F1, not pure white.
+      Chrome: Bold dark title "timeseries-forecast-uncertainty · julia · makie · anyplot.ai" centred at about 35 % of the width; "Date" x-axis title and "Sales (units)" y-axis title in dark ink; rotated yyyy-mm tick labels every 6 months (2023-01 to 2026-01) and y ticks 1000-1600 in soft dark grey; faint grid; top and right spines removed; frameless legend top-left (95% interval, 80% interval, Historical, Forecast) in soft dark text. All text readable.
+      Data: Solid green #009E73 historical line Jan 2023 to Dec 2025 with trend and seasonality (about 920-1480 units); dotted vertical marker at the last observation with a small 'Forecast start' label at the top; dashed lavender #C475FD forecast line over 6 months; nested lavender bands (pale 95 % with dashed edges, darker 80 % with solid edges) widening with the horizon to about 1350-1750 at the end.
+      Legibility verdict: PASS
 
     Dark render (plot-dark.png):
-      Background: Warm near-black, consistent with #1A1A17 — not pure black, not light.
-      Chrome: Same title now in light/white text, clearly visible; axis labels in light ink; tick labels in a lighter gray-white tone, all legible against the dark background; gridlines remain faint but visible; legend text renders in light gray, readable against the dark panel.
-      Data: Historical line is the identical brand green (#009E73), forecast line and bands use the identical blue (#4467A3) at the same alpha levels as the light render — only the chrome (background, text, grid) flipped, confirming the data-color-consistency requirement.
-      Legibility verdict: PASS — no dark-on-dark failures observed; every title/axis/tick/legend element is clearly visible against the dark panel, and the brand green remains vivid on the dark surface.
+      Background: Warm near-black matching #1A1A17, not pure black.
+      Chrome: Title, axis titles in light ink, tick labels and legend text in light grey, grid faint but visible, spines light grey; no dark-on-dark text anywhere.
+      Data: Historical green and forecast lavender identical to the light render; the 95 % band reads as a muted dark violet and the 80 % band as a clearly lighter violet, still told apart, with their edge strokes visible; the dashed forecast line stays visible through the 80 % fill.
+      Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
-      score: 27
+      score: 30
       max: 30
       items:
       - id: VQ-01
         name: Text Legibility
-        score: 7
+        score: 8
         max: 8
         passed: true
-        comment: All titles/labels/ticks readable and appropriately sized in both
-          themes.
+        comment: Explicit sizes (title 20, labels 14, ticks 12, legend 12) at the
+          library references; all text readable in both themes
       - id: VQ-02
         name: No Overlap
         score: 6
         max: 6
         passed: true
-        comment: No collisions between legend, annotation, ticks, or data.
+        comment: Legend sits in empty upper-left space; the forecast-start label clears
+          the bands; no collisions
       - id: VQ-03
         name: Element Visibility
         score: 6
         max: 6
         passed: true
-        comment: Line widths (3px main, 1px band edges) and band alpha are well chosen
-          for ~42 points.
+        comment: 3 px lines for 42 monthly points, bands at alpha 0.20/0.38 with edge
+          strokes; legend glyphs match the marks in both themes
       - id: VQ-04
         name: Color Accessibility
         score: 2
         max: 2
         passed: true
-        comment: Green/blue combination has good contrast; no red-green as sole signal.
+        comment: Green versus a purple-family forecast plus solid/dashed styles; no
+          red-green signal
       - id: VQ-05
         name: Layout & Canvas
         score: 4
         max: 4
         passed: true
-        comment: Title ~55-60% width, balanced margins, nothing clipped or overflowing.
+        comment: 3200x1800, the axis fills the canvas, balanced margins, nothing cut
+          off
       - id: VQ-06
         name: Axis Labels & Title
-        score: 1
+        score: 2
         max: 2
-        passed: false
-        comment: X-axis labeled 'Month' but ticks show full calendar dates (yyyy-mm)
-          across years — 'Date' would be more accurate.
+        passed: true
+        comment: '''Date'' and ''Sales (units)'' are descriptive, units given'
       - id: VQ-07
         name: Palette Compliance
-        score: 1
+        score: 2
         max: 2
-        passed: false
-        comment: First series correctly IMPRINT_PALETTE[1]; forecast/bands use IMPRINT_PALETTE[3]
-          (blue) instead of the canonical second slot IMPRINT_PALETTE[2] (lavender)
-          without a strong enough semantic justification.
+        passed: true
+        comment: 'History #009E73 (slot 1), forecast and bands #C475FD (slot 2); backgrounds
+          correct in both themes'
     design_excellence:
-      score: 12
+      score: 10
       max: 20
       items:
       - id: DE-01
         name: Aesthetic Sophistication
-        score: 5
+        score: 4
         max: 8
-        passed: true
-        comment: Nested bands with distinct edge-stroke lines and a forecast-start
-          annotation show above-default polish.
+        passed: false
+        comment: Clean style-guide baseline typography and hierarchy, nothing decided
+          beyond it
       - id: DE-02
         name: Visual Refinement
         score: 3
         max: 6
-        passed: true
-        comment: Standard theme-compliant spine/grid treatment plus the band edge-stroke
-          touch; not deeply distinctive.
+        passed: false
+        comment: Band edges styled per level (dashed 95 %, solid 80 %) so the two
+          bounds read apart; frameless legend in the empty corner
       - id: DE-03
         name: Data Storytelling
-        score: 4
+        score: 3
         max: 6
-        passed: true
-        comment: Vertical marker + annotation + widening bands create a clear focal
-          point and narrative of growing uncertainty.
+        passed: false
+        comment: A labelled transition marker focuses the eye on the forecast start,
+          beyond the bare vertical line the Notes ask for
     spec_compliance:
       score: 15
       max: 15
@@ -139,28 +137,28 @@ review:
         score: 5
         max: 5
         passed: true
-        comment: Correct time series forecast plot with uncertainty bands.
+        comment: Time series with forecast and nested uncertainty bands
       - id: SC-02
         name: Required Features
         score: 4
         max: 4
         passed: true
-        comment: Solid historical line, dashed forecast, vertical forecast-start marker,
-          nested 80/95% bands with alpha 0.20/0.38, clear legend — all present.
+        comment: Solid history, dashed forecast, vertical start marker, nested 80/95
+          bands darker inside lighter, alpha 0.20-0.38, legend for all four; C1-C5
+          met
       - id: SC-03
         name: Data Mapping
         score: 3
         max: 3
         passed: true
-        comment: X = time (date-labeled), Y = sales units; full historical+forecast
-          range shown.
+        comment: Months on x with yyyy-mm ticks, sales on y, all data shown; forecast
+          starts at the last observation
       - id: SC-04
         name: Title & Legend
         score: 3
         max: 3
         passed: true
-        comment: Title matches the mandated format exactly; legend labels are clear
-          and accurate.
+        comment: Mandated title format; legend names history, forecast and each interval
     data_quality:
       score: 15
       max: 15
@@ -170,22 +168,19 @@ review:
         score: 6
         max: 6
         passed: true
-        comment: 'All plot-type aspects present: historical, forecast, dual bands,
-          transition marker.'
+        comment: Trend, seasonality, horizon-widening intervals, transition
       - id: DQ-02
         name: Realistic Context
         score: 5
         max: 5
         passed: true
-        comment: Neutral monthly sales data with trend + seasonality + noise reads
-          as plausible.
+        comment: Monthly product sales, 3 years history plus 6-month forecast, neutral
       - id: DQ-03
         name: Appropriate Scale
         score: 4
         max: 4
         passed: true
-        comment: Sensible unit scale (~900-1700) with realistically growing uncertainty
-          over the horizon.
+        comment: About 900-1750 units, bands 80-200 wide; no Check values in the spec
     code_quality:
       score: 10
       max: 10
@@ -195,55 +190,57 @@ review:
         score: 3
         max: 3
         passed: true
-        comment: Single flat script, no functions/classes.
+        comment: Flat script, no functions
       - id: CQ-02
         name: Reproducibility
         score: 2
         max: 2
         passed: true
-        comment: Random.seed!(42) set.
+        comment: Random.seed!(42)
       - id: CQ-03
         name: Clean Imports
         score: 2
         max: 2
         passed: true
-        comment: CairoMakie, Colors, Random, Dates — all used.
+        comment: All imports used
       - id: CQ-04
         name: Code Elegance
         score: 2
         max: 2
         passed: true
-        comment: Appropriate complexity, no fake UI.
+        comment: Appropriate complexity, no fake UI
       - id: CQ-05
         name: Output & API
         score: 1
         max: 1
         passed: true
-        comment: Saves plot-$(THEME).png with px_per_unit=2; uses current `size` API
-          instead of deprecated `resolution`.
+        comment: plot-$(THEME).png, current size API
     library_mastery:
-      score: 6
+      score: 5
       max: 10
       items:
       - id: LM-01
         name: Idiomatic Usage
         score: 4
         max: 5
-        passed: true
-        comment: Idiomatic band!/lines!/vlines!/text!/axislegend usage.
+        passed: false
+        comment: band!/lines!/vlines!/text! with labels that axislegend picks up automatically,
+          xticks as a (positions, labels) tuple
       - id: LM-02
         name: Distinctive Features
-        score: 2
+        score: 1
         max: 5
         passed: false
-        comment: Layered band + edge-stroke technique is a nice touch but not a rare/library-unique
-          feature.
+        comment: Nothing beyond what the library prompt mandates
   verdict: APPROVED
+  model: claude-opus-5-5
+  criteria_version: qc-933b623afc.aqr-60cf7fd770.sg-461c4c05fa.lib-f40e3d5f80
+  rendered_at: '2026-12-09T04:11:22Z'
 impl_tags:
-  dependencies: []
+  dependencies:
+  - dataframes
   techniques:
   - annotations
-  - manual-ticks
   - layer-composition
   patterns:
   - data-generation

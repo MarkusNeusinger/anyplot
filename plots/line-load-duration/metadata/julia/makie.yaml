@@ -2,9 +2,9 @@ library: makie
 language: julia
 specification_id: line-load-duration
 created: '2026-06-10T04:59:32Z'
-updated: '2026-12-09T04:12:36Z'
+updated: '2026-12-09T04:21:59Z'
 generated_by: claude-sonnet
-workflow_run: 48225176154
+workflow_run: 48226865822
 issue: 4586
 language_version: 1.13.4
 library_version: 0.24.16
@@ -12,42 +12,40 @@ preview_url_light: https://storage.googleapis.com/anyplot-images/plots/line-load
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/line-load-duration/julia/makie/plot-dark.png
 preview_html_light: null
 preview_html_dark: null
-quality_score: 86
+quality_score: 85
 review:
   strengths:
-  - 'Semantic Imprint assignment carries the story without a legend: matte red for
-    the peak sliver, ochre for intermediate, brand green for base, with matching dashed
-    capacity tiers and bold direct region labels'
   - 'Native Makie primitives do the work: band! fills the three regions under the
-    sorted curve, hlines! draws all three tiers with a vector of colors in one call,
+    sorted curve, one hlines! call draws all three tiers with a vector of colors,
     vlines! marks the region boundaries'
   - Capacity tier labels sit right-aligned near the edge and clear of the curve in
     both renders; the base label is placed below its line where the curve drops toward
     it
   - 'Fully theme-adaptive chrome (INK/INK_SOFT tokens, #FAF8F1/#1A1A17 surfaces);
-    the stronger fill alpha keeps the three regions distinct on the dark surface'
+    fill alphas keep the three regions distinct on the dark surface'
   - Load axis starts at zero and the duration axis spans 0-8760 h, so the area reads
-    as the 4683 GWh annotated energy
+    as the annotated 4683 GWh
+  - The total-energy annotation sits wholly inside the base region, clear of every
+    line
   weaknesses:
-  - 'VQ-02 (both): the ''Total annual energy: 4683 GWh'' annotation is centered at
-    x = 4380 h, exactly on the dotted intermediate/base boundary line, which runs
-    through the text between ''energy:'' and ''4683'' → place it wholly inside one
-    region (e.g. centered around 6500 h in the base region) so no line crosses it.
-    Likely cause: text! x = n * 0.50 coincides with intermediate_end = n ÷ 2.'
-  - 'Suggestion: the peak region label sits above the curve on the page background
-    while the other two sit on the page as well; anchoring all three just under the
-    curve inside their fills would tie labels to regions more tightly.'
+  - 'VQ-07 (both): the three ordered load regions take categorical Imprint slots 5,
+    4 and 1 (matte red #AE3030, ochre #BD8233, green #009E73), and red is the bad/loss
+    anchor although ''Peak / Intermediate / Base'' names no bad-good pole → ordered
+    steps of one Imprint ramp in peak-to-base order, or the canonical slots 1-3. Likely
+    cause: IMPRINT_PALETTE[5]/[4]/[1] in the band!, hlines! and text! calls.'
+  - 'Suggestion: anchoring the three region labels just under the curve inside their
+    fills would tie each label more tightly to its region.'
   image_description: |-
     Light render (plot-light.png):
       Background: warm off-white #FAF8F1, correct.
-      Chrome: title "line-load-duration · julia · makie · anyplot.ai" bold dark INK, centered; axis titles "Duration (hours per year)" and "Load (MW)" in INK; tick labels (0-8000 h, 0-800 MW) in INK_SOFT; top/right spines off, subtle y-only grid. All readable.
-      Data: brand-green #009E73 monotonically decreasing curve from ~770 MW to a ~380 MW floor over 8760 h; area under it filled in three bands — matte red (peak, 0-876 h), ochre (intermediate, 876-4380 h), green (base, 4380-8760 h) — split by dotted vertical separators; dashed tier lines at 630 (red), 534 (ochre), 400 MW (green) with right-aligned labels "Peak cap. 630 MW", "Interm. cap. 534 MW" above their lines and "Base cap. 400 MW" below its line, all clear of the curve; bold region labels "Peak Load", "Intermediate Load", "Base Load" near the top; "Total annual energy: 4683 GWh" in INK_SOFT mid-plot, crossed by the dotted 4380 h separator.
+      Chrome: bold INK title 'line-load-duration · julia · makie · anyplot.ai' centered; axis titles 'Duration (hours per year)' and 'Load (MW)' in INK; ticks 0-8000 h and 0-800 MW in INK_SOFT; top/right spines off, subtle y-only grid. All readable.
+      Data: brand-green #009E73 monotonically decreasing curve from ~770 MW to a ~380 MW floor over 8760 h; area filled in matte red (peak, 0-876 h), ochre (intermediate, 876-4380 h) and green (base, 4380-8760 h), split by dotted separators; dashed tier lines at 630, 534 and 400 MW with right-aligned labels clear of the curve; bold region labels near the top; 'Total annual energy: 4683 GWh' in INK_SOFT centered inside the base region, no line crossing it.
       Legibility verdict: PASS
 
     Dark render (plot-dark.png):
       Background: warm near-black #1A1A17, correct.
-      Chrome: title and axis titles in light #F0EFE8, tick labels in INK_SOFT #B8B7B0; no dark-on-dark text.
-      Data: identical categorical colors to the light render (green curve, red/ochre/green fills and tier lines); fills read as dark maroon, brown and deep green, still clearly distinct from each other; red labels readable though lower contrast; same energy annotation crossed by the separator.
+      Chrome: title and axis titles light #F0EFE8, ticks INK_SOFT #B8B7B0; no dark-on-dark text.
+      Data: same categorical colors as the light render; fills read as maroon, brown and deep green, still distinct; red labels readable at lower contrast; energy annotation clear inside the base fill.
       Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
@@ -59,52 +57,53 @@ review:
         score: 8
         max: 8
         passed: true
-        comment: Explicit sizes per Makie reference (title 20, labels 14, ticks 12,
-          annotations 12-13); readable in both themes
+        comment: Explicit sizes per the Makie reference (title 20, axis titles 14,
+          ticks 12, annotations 12-13); all text readable in both themes
       - id: VQ-02
         name: No Overlap
-        score: 5
+        score: 6
         max: 6
-        passed: false
-        comment: Dotted 4380 h separator runs through the total-energy annotation
-          (defect line); tier labels clear of the curve
+        passed: true
+        comment: No text collides with other text, lines or the curve; the energy
+          annotation sits wholly inside the base region
       - id: VQ-03
         name: Element Visibility
         score: 6
         max: 6
         passed: true
-        comment: 8760-point curve at linewidth 2.5 is crisp; fills, tier lines and
-          separators all visible in both themes
+        comment: 8760-point curve at linewidth 2.5 is crisp; fills, dashed tiers and
+          dotted separators visible in both themes
       - id: VQ-04
         name: Color Accessibility
         score: 2
         max: 2
         passed: true
-        comment: Red/ochre/green regions also separated by position and direct labels;
-          color is never the sole signal
+        comment: Regions separated by position, boundaries and direct labels as well
+          as color; red-green is never the sole signal
       - id: VQ-05
         name: Layout & Canvas
         score: 4
         max: 4
         passed: true
-        comment: Axis fills the landscape canvas with balanced margins; nothing cut
-          off
+        comment: Axis fills the 3200x1800 landscape canvas with balanced margins;
+          nothing cut off
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
         max: 2
         passed: true
-        comment: '''Duration (hours per year)'' and ''Load (MW)'' — descriptive with
-          units'
+        comment: '''Duration (hours per year)'' and ''Load (MW)'' are descriptive
+          with units'
       - id: VQ-07
         name: Palette Compliance
-        score: 2
+        score: 1
         max: 2
-        passed: true
-        comment: 'Curve #009E73; Imprint red/ochre/green semantically for peak/intermediate/base;
-          correct backgrounds; theme-adaptive chrome'
+        passed: false
+        comment: 'Curve #009E73 and correct #FAF8F1/#1A1A17 surfaces, but the three
+          ordered regions take red/ochre/green categorical slots (5, 4, 1) with no
+          pass/fail meaning in their labels (defect line)'
     design_excellence:
-      score: 11
+      score: 10
       max: 20
       items:
       - id: DE-01
@@ -112,22 +111,22 @@ review:
         score: 5
         max: 8
         passed: true
-        comment: 'Above baseline: semantic red→ochre→green progression shared by fills,
-          tier lines and bold region labels gives a coherent typographic/color hierarchy'
+        comment: 'Above baseline: one red-ochre-green progression shared by fills,
+          tier lines and bold region labels gives a coherent color and type hierarchy'
       - id: DE-02
         name: Visual Refinement
         score: 3
         max: 6
         passed: true
-        comment: 'Above baseline: dotted region separators, right-aligned tier labels
-          grouped at the edge, y-only grid'
+        comment: 'Above baseline: dotted region separators and the tier labels grouped
+          right-aligned at the edge, x grid dropped for this chart'
       - id: DE-03
         name: Data Storytelling
-        score: 3
+        score: 2
         max: 6
-        passed: true
-        comment: The color progression from scarce peak (red) to always-on base (green)
-          guides the reading beyond the Notes' plain request for labels
+        passed: false
+        comment: Data displayed with the regions and annotations the Notes prescribe;
+          no focal point chosen beyond them
     spec_compliance:
       score: 15
       max: 15
@@ -143,21 +142,22 @@ review:
         score: 4
         max: 4
         passed: true
-        comment: 'All Notes and C1-C5 present: monotonic curve, three filled regions,
-          dashed labelled tiers, direct region labels, total energy with unit'
+        comment: 'All Notes bullets and C1-C5 present: monotonic curve, three filled
+          regions, dashed labelled tiers, direct region labels, total energy with
+          unit'
       - id: SC-03
         name: Data Mapping
         score: 3
         max: 3
         passed: true
-        comment: x = rank hour 0-8760, y from 0; marks at their values
+        comment: x = ranked hour 0-8760, y from zero; marks at their values
       - id: SC-04
         name: Title & Legend
         score: 3
         max: 3
         passed: true
         comment: Title exactly 'line-load-duration · julia · makie · anyplot.ai';
-          no legend needed — regions and tiers labelled directly
+          regions and tiers labelled directly, no legend needed
     data_quality:
       score: 15
       max: 15
@@ -167,8 +167,8 @@ review:
         score: 6
         max: 6
         passed: true
-        comment: Shows steep left spike, long middle slope, floor at right, three
-          tiers and total energy
+        comment: Shows the left spike, long sloping middle and right floor, three
+          tiers and the total energy
       - id: DQ-02
         name: Realistic Context
         score: 5
@@ -180,9 +180,9 @@ review:
         score: 4
         max: 4
         passed: true
-        comment: 'Checked: 8760 h axis; 4683 GWh = sum of hourly MW / 1000, consistent
-          with ~535 MW mean × 8760 h; base ~380-400 MW per spec; peak ~770 MW is lower
-          than the example''s ~1200 MW but plausible (example, not a check value)'
+        comment: 'No Check values in the spec. Checked: duration axis 0-8760 h; 4683
+          GWh = sum of hourly MW / 1000, consistent with a ~535 MW mean over 8760
+          h; tiers at the 10 % and 50 % quantiles match the region boundaries'
     code_quality:
       score: 10
       max: 10
@@ -210,13 +210,13 @@ review:
         score: 2
         max: 2
         passed: true
-        comment: Appropriate complexity; band!/hlines! do the work
+        comment: Appropriate complexity; band!/hlines!/vlines! do the work
       - id: CQ-05
         name: Output & API
         score: 1
         max: 1
         passed: true
-        comment: save('plot-$(THEME).png', px_per_unit=2)
+        comment: save("plot-$(THEME).png"; px_per_unit = 2), current Makie 0.24 API
     library_mastery:
       score: 6
       max: 10
@@ -226,29 +226,26 @@ review:
         score: 4
         max: 5
         passed: true
-        comment: 'Above default: band! for region fills under the curve, vector colors
-          in one hlines! call, keyword Axis configuration'
+        comment: 'Above default: band! for the region fills under the curve, one hlines!
+          call with a vector of colors, keyword Axis configuration'
       - id: LM-02
         name: Distinctive Features
         score: 2
         max: 5
-        passed: true
-        comment: 'Above default: band! with RGBAf alpha fills and hlines!/vlines!
-          axis-spanning primitives'
+        passed: false
+        comment: 'Above default: axis-spanning hlines!/vlines! primitives and RGBAf
+          alpha band fills'
   verdict: APPROVED
   model: claude-opus-5-5
   criteria_version: qc-933b623afc.aqr-60cf7fd770.sg-461c4c05fa.lib-f40e3d5f80
-  rendered_at: '2026-12-09T04:09:29Z'
+  rendered_at: '2026-12-09T04:19:09Z'
 impl_tags:
-  dependencies:
-  - dataframes
+  dependencies: []
   techniques:
   - annotations
   - layer-composition
   patterns:
   - data-generation
-  dataprep:
-  - sorting
+  dataprep: []
   styling:
   - alpha-blending
-  - publication-ready
