@@ -2,9 +2,9 @@ library: makie
 language: julia
 specification_id: heatmap-adjacency
 created: '2026-09-05T03:13:33Z'
-updated: '2026-12-08T22:22:50Z'
+updated: '2026-12-09T12:02:11Z'
 generated_by: claude-sonnet
-workflow_run: 48173523656
+workflow_run: 48295552665
 issue: 5240
 language_version: 1.13.4
 library_version: 0.24.16
@@ -12,7 +12,7 @@ preview_url_light: https://storage.googleapis.com/anyplot-images/plots/heatmap-a
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/heatmap-adjacency/julia/makie/plot-dark.png
 preview_html_light: null
 preview_html_dark: null
-quality_score: 87
+quality_score: 88
 review:
   strengths:
   - Edge weights on the imprint_seq fields stops of each theme (mint to violet on
@@ -20,8 +20,8 @@ review:
     through heatmap!'s nan_color, so no absent edge reads as a weak one
   - Nodes ordered by team (derived from the data with unique) with separator lines,
     making the four dense diagonal blocks immediately visible
-  - 'Adaptable structure: column constants, an edge-list DataFrame, and plot code
-    that reads only df, with axis and colorbar labels from the constants'
+  - Both triangles filled from a bidirectional edge list, so the matrix mirrors across
+    its diagonal
   - Theme-adaptive chrome throughout, and a title/subtitle hierarchy giving node count
     and ordering
   - Per-node minor ticks show the 30-node resolution under the four team labels
@@ -32,15 +32,15 @@ review:
     the team ordering.'
   image_description: |-
     Light render (plot-light.png):
-      Background: warm off-white #FAF8F1, not pure white.
-      Chrome: bold dark title 'heatmap-adjacency · julia · makie · anyplot.ai' with a soft-grey subtitle '30 nodes, ordered by team'; axis titles Target (x) and Source (y) in dark ink; team tick labels Engineering, Design, Marketing, Sales at block centers in soft grey with unlabeled per-node minor ticks; four-sided spine and grey team separator lines; colorbar 'Collaboration strength' with ticks 0.25/0.50/0.75. All readable.
-      Data: 30x30 symmetric matrix on the imprint_seq light fields ramp — weak cross-team edges pale mint/green, strong within-team edges deep blue to dark violet. Absent edges and the empty diagonal are page-colored and clearly distinct from the palest mint. Four dense diagonal blocks.
+      Background: warm off-white #FAF8F1 (measured), not pure white.
+      Chrome: bold dark title 'heatmap-adjacency · julia · makie · anyplot.ai' with soft-grey subtitle '30 nodes, ordered by team'; axis titles Target (x) and Source (y) in dark ink; team tick labels Engineering, Design, Marketing, Sales at block centers with unlabeled per-node minor ticks; four-sided spine and grey team separator lines; colorbar 'Collaboration strength' with ticks 0.25/0.50/0.75. All readable.
+      Data: 30x30 symmetric matrix on the imprint_seq light fields ramp: weak cross-team edges pale mint/green, strong within-team edges deep blue to dark violet. Absent edges and the empty diagonal are page-colored and clearly distinct from the palest mint. Four dense diagonal blocks.
       Legibility verdict: PASS
 
     Dark render (plot-dark.png):
-      Background: warm near-black #1A1A17, not pure black.
+      Background: warm near-black #1A1A17 (measured), not pure black.
       Chrome: same layout in light ink (near-white title and axis titles, light-grey subtitle, ticks, separators and colorbar text). No dark-on-dark text.
-      Data: the continuous ramp takes the dark fields stops — weak edges dark olive/green, strong edges teal to pale blue — so strong within-team edges stand out from the page; weak olive cells remain visibly distinct from the near-black absent-edge background. No categorical colors involved.
+      Data: continuous ramp on the dark fields stops: weak edges dark olive/green, strong edges teal to pale blue; weak olive cells remain distinct from the near-black absent-edge background. No categorical colors involved.
       Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
@@ -52,21 +52,22 @@ review:
         score: 8
         max: 8
         passed: true
-        comment: Explicit sizes (title 24, subtitle 15, labels 16, ticks 14) at or
-          above the Makie reference; all text readable in both themes
+        comment: Explicit sizes (title 24, subtitle 15, axis titles 16, ticks 14);
+          all text readable in both themes
       - id: VQ-02
         name: No Overlap
         score: 6
         max: 6
         passed: true
-        comment: No text collisions; team tick labels sit clear of each other
+        comment: No text collisions; team tick labels sit clear of each other and
+          of the colorbar
       - id: VQ-03
         name: Element Visibility
         score: 6
         max: 6
         passed: true
         comment: 30x30 cells large and distinct; weak cross-team cells (pale mint
-          on light, dark olive on dark) remain visible against the page
+          on light, dark olive on dark) visible against the page
       - id: VQ-04
         name: Color Accessibility
         score: 2
@@ -78,25 +79,25 @@ review:
         score: 4
         max: 4
         passed: true
-        comment: Canvas gate passed (2400x2400); square matrix fills the canvas, colorbar
-          beside it, nothing cut off
+        comment: Canvas gate passed (2400x2400); square matrix fills the canvas with
+          the colorbar beside it; nothing cut off
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
         max: 2
         passed: true
-        comment: Source/Target axis titles and colorbar label read from the column
-          constants; subtitle gives node count and ordering
+        comment: Source/Target axis titles and 'Collaboration strength' colorbar label
+          are reader text; subtitle gives node count and ordering
       - id: VQ-07
         name: Palette Compliance
         score: 2
         max: 2
         passed: true
-        comment: 'imprint_seq fields stops of each theme (mint->green->blue->violet
-          light; olive->green->pale blue dark); backgrounds #FAF8F1/#1A1A17; chrome
+        comment: 'imprint_seq fields stops per theme (mint->green->blue->violet light;
+          olive->green->pale blue dark); backgrounds #FAF8F1/#1A1A17 measured; chrome
           theme-correct'
     design_excellence:
-      score: 11
+      score: 12
       max: 20
       items:
       - id: DE-01
@@ -104,22 +105,22 @@ review:
         score: 5
         max: 8
         passed: true
-        comment: Title/subtitle hierarchy with INK_SOFT subtitle beyond the baseline;
-          otherwise style-guide typography
+        comment: Title/subtitle hierarchy with an INK_SOFT subtitle stating node count
+          and ordering, beyond the baseline
       - id: DE-02
         name: Visual Refinement
-        score: 3
+        score: 4
         max: 6
         passed: true
         comment: Grid replaced by team separator lines and inward per-node minor ticks
-          that show node density without labels
+          that show node resolution without label clutter
       - id: DE-03
         name: Data Storytelling
         score: 3
         max: 6
         passed: true
-        comment: Block separators frame the dense within-team diagonal blocks against
-          sparse cross-team cells; no further focal choice
+        comment: Separators frame the dense within-team diagonal blocks against sparse
+          cross-team cells; no further focal choice
     spec_compliance:
       score: 15
       max: 15
@@ -135,22 +136,22 @@ review:
         score: 4
         max: 4
         passed: true
-        comment: C1 same order rows/cols, C2 ordered by team with diagonal blocks,
+        comment: C1 same order on rows/cols, C2 ordered by team with diagonal blocks,
           C3 weight ramp + colorbar + page-colored absent edges, C4 symmetric, C5
-          group labels at block centers
+          group labels at block centers; dendrogram optional
       - id: SC-03
         name: Data Mapping
         score: 3
         max: 3
         passed: true
-        comment: Cells at source row/target column; colorrange from data extrema with
-          round ticks 0.25/0.50/0.75
+        comment: Cells at source row/target column (yreversed); colorrange from data
+          extrema with readable ticks 0.25/0.50/0.75
       - id: SC-04
         name: Title & Legend
         score: 3
         max: 3
         passed: true
-        comment: Mandated title format; colorbar labelled 'Collaboration strength'
+        comment: Mandated title format; colorbar labelled from the weight column
     data_quality:
       score: 15
       max: 15
@@ -161,21 +162,21 @@ review:
         max: 6
         passed: true
         comment: Weighted undirected network with clear communities, sparse inter-group
-          edges, empty diagonal (permitted); optional dendrogram not required
+          edges, empty diagonal (permitted)
       - id: DQ-02
         name: Realistic Context
         score: 5
         max: 5
         passed: true
-        comment: Cross-team collaboration among 30 employees in four real-sounding
-          teams; neutral
+        comment: Cross-team collaboration among 30 employees in Engineering/Design/Sales/Marketing;
+          neutral
       - id: DQ-03
         name: Appropriate Scale
         score: 4
         max: 4
         passed: true
         comment: Weights 0.55-1.0 within teams, 0.05-0.35 across; 30 nodes within
-          the 20-200 range; no Check values in the spec
+          20-200; spec has no Check values
     code_quality:
       score: 10
       max: 10
@@ -192,7 +193,7 @@ review:
         score: 2
         max: 2
         passed: true
-        comment: Random.seed!(42)
+        comment: Random.seed!(42); node order sorted, not Dict-iteration order
       - id: CQ-03
         name: Clean Imports
         score: 2
@@ -226,22 +227,25 @@ review:
         name: Distinctive Features
         score: 2
         max: 5
-        passed: false
-        comment: nan_color for absent edges and per-node minor ticks are Makie touches;
-          nothing more distinctive
+        passed: true
+        comment: nan_color for absent edges and inward per-node minor ticks are Makie
+          touches; nothing more distinctive
   verdict: APPROVED
   model: claude-opus-5-5
   criteria_version: qc-933b623afc.aqr-60cf7fd770.sg-461c4c05fa.lib-f40e3d5f80
-  rendered_at: '2026-12-08T22:19:03Z'
+  rendered_at: '2026-12-09T11:59:15Z'
 impl_tags:
   dependencies: []
   techniques:
   - colorbar
+  - custom-colormap
   - manual-ticks
-  - layer-composition
   patterns:
   - data-generation
   - matrix-construction
-  dataprep: []
+  - explicit-figure
+  dataprep:
+  - long-to-wide
   styling:
-  - custom-colormap
+  - publication-ready
+  - minimal-chrome
