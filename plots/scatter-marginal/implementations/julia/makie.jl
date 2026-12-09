@@ -1,13 +1,12 @@
 # anyplot.ai
 # scatter-marginal: Scatter Plot with Marginal Distributions
-# Library: makie 0.21.9 | Julia 1.11.9
-# Quality: 90/100 | Created: 2026-09-09
+# Library: makie 0.24.16 | Julia 1.13.4
+# Quality: 84/100 | Updated: 2026-12-09
 
 using CairoMakie
 using Colors
+using DataFrames
 using Random
-
-Random.seed!(42)
 
 # --- Theme tokens ------------------------------------------------------------
 const THEME    = get(ENV, "ANYPLOT_THEME", "light")
@@ -21,26 +20,32 @@ const IMPRINT_PALETTE = [
 ]
 const BRAND = IMPRINT_PALETTE[1]
 
-# --- Data ---------------------------------------------------------------------
+# Columns: set these to your table's column names
+const DIAMETER = "Trunk Diameter (cm)"  # role: x
+const HEIGHT   = "Tree Height (m)"      # role: y
+
+# Data: replace this block with your own table, for example df = CSV.read("trees.csv", DataFrame)
 # Forestry measurements: trunk diameter (right-skewed, small trees are common,
 # large ones rarer) and the resulting tree height, correlated with diameter.
+Random.seed!(42)
 n = 400
-trunk_diameter_cm = 28.0 .* exp.(0.28 .* randn(n))
-tree_height_m = 4.5 .+ 0.55 .* trunk_diameter_cm .+ 2.2 .* randn(n)
+diameter = 28.0 .* exp.(0.28 .* randn(n))
+df = DataFrame(DIAMETER => diameter, HEIGHT => 4.5 .+ 0.55 .* diameter .+ 2.2 .* randn(n))
 
-# --- Plot ----------------------------------------------------------------------
+# Plot: reads only df and the constants above
+rows = dropmissing(df, [DIAMETER, HEIGHT])
 title_str = "scatter-marginal · julia · makie · anyplot.ai"
 
 fig = Figure(
-    resolution      = (1600, 900),
+    size            = (1600, 900),
     fontsize        = 14,
     backgroundcolor = PAGE_BG,
 )
 
 main_ax = Axis(
     fig[3, 1];
-    xlabel            = "Trunk Diameter (cm)",
-    ylabel            = "Tree Height (m)",
+    xlabel            = DIAMETER,
+    ylabel            = HEIGHT,
     xlabelcolor       = INK,
     ylabelcolor       = INK,
     xticklabelcolor   = INK_SOFT,
@@ -87,12 +92,12 @@ rowgap!(fig.layout, 8)
 colgap!(fig.layout, 8)
 
 scatter!(
-    main_ax, trunk_diameter_cm, tree_height_m;
+    main_ax, rows[!, DIAMETER], rows[!, HEIGHT];
     color = (BRAND, 0.55), markersize = 8, strokewidth = 0,
 )
 
-hist!(top_ax, trunk_diameter_cm; bins = 30, color = (BRAND, 0.35), strokewidth = 0)
-hist!(right_ax, tree_height_m; bins = 30, direction = :x, color = (BRAND, 0.35), strokewidth = 0)
+hist!(top_ax, rows[!, DIAMETER]; bins = 30, color = (BRAND, 0.35), strokewidth = 0)
+hist!(right_ax, rows[!, HEIGHT]; bins = 30, direction = :x, color = (BRAND, 0.35), strokewidth = 0)
 
 hidedecorations!(top_ax)
 hidedecorations!(right_ax)
