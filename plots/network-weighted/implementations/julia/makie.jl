@@ -210,17 +210,37 @@ lines!(
     color     = (IMPRINT_PALETTE[1], 0.85),
     linewidth = edge_width(weights[top_idx]) + 1.5,
 )
+
+# Corridor label: the free spot nearest the corridor's midpoint, where a label
+# box (approximate screen pixels) stays clear of every edge segment and node.
+LABEL_HALF_W, LABEL_HALF_H = 62.0, 11.0
+segments_px = [(to_px(edge_points[i]...), to_px(edge_points[i + 1]...)) for e in 1:n_edges for i in (4 * e - 3, 4 * e - 1)]
+segment_widths = [edge_width(weights[e]) for e in 1:n_edges for _ in 1:2]
+node_px = [to_px(pos_x[i], pos_y[i]) for i in 1:n]
+mid_px = to_px(edge_mid[top_idx]...)
+function label_is_free(c)
+    box = [(c[1] + sx * LABEL_HALF_W * f, c[2] + sy * LABEL_HALF_H * g) for sx in (-1, 1), sy in (-1, 1), f in (0.0, 0.5, 1.0), g in (0.0, 1.0)]
+    return all(box) do p
+        all(eachindex(segments_px)) do s
+            seg_dist(p, segments_px[s]...) > segment_widths[s] / 2 + 8
+        end && all(i -> hypot(p[1] - node_px[i][1], p[2] - node_px[i][2]) > node_sizes[i] / 2 + 8, 1:n)
+    end
+end
+candidates = [to_px(cx, cy) for cx in 0.04:0.005:0.96 for cy in 0.04:0.005:0.96]
+free_spots = filter(label_is_free, candidates)
+label_px = isempty(free_spots) ? mid_px : free_spots[argmin([hypot(c[1] - mid_px[1], c[2] - mid_px[2]) for c in free_spots])]
+label_pos = Point2f(label_px[1] / AX_W, label_px[2] / AX_H)
+lines!(ax, [edge_mid[top_idx], label_pos]; color = (IMPRINT_PALETTE[1], 0.85), linewidth = 1.5)
 for halo in (true, false)
     text!(
-        ax, [edge_mid[top_idx][1]], [edge_mid[top_idx][2]];
+        ax, [label_pos[1]], [label_pos[2]];
         text        = ["Top corridor: \$$(round(Int, weights[top_idx]))B"],
         fontsize    = 12,
         font        = :bold,
         color       = halo ? PAGE_BG : IMPRINT_PALETTE[1],
         strokewidth = halo ? 4 : 0,
         strokecolor = PAGE_BG,
-        align       = (:center, :bottom),
-        offset      = (0.0f0, 10.0f0),
+        align       = (:center, :center),
     )
 end
 
