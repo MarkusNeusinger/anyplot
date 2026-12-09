@@ -1,7 +1,7 @@
 # anyplot.ai
 # network-basic: Basic Network Graph
 # Library: makie 0.24.16 | Julia 1.13.4
-# Quality: 78/100 | Updated: 2026-12-09
+# Quality: 84/100 | Updated: 2026-12-09
 
 using CairoMakie
 using Colors
@@ -169,29 +169,6 @@ for (idx, (a, b, w)) in enumerate(edges)
 end
 linesegments!(ax, edge_points; color = edge_colors, linewidth = edge_widths)
 
-# Small arrowhead per edge, pulled back from the target node's rim, so the
-# line segments above read as directed "depends on" relationships.
-px_per_data_unit = 1150.0
-arrow_positions = Vector{Point2f}(undef, length(edges))
-arrow_rotations = Vector{Float32}(undef, length(edges))
-for (idx, (a, b, _)) in enumerate(edges)
-    pa, pb = positions[a, :], positions[b, :]
-    dvec = pb .- pa
-    dist = max(hypot(dvec[1], dvec[2]), 1e-6)
-    dir = dvec ./ dist
-    pullback = node_sizes[b] / 2 / px_per_data_unit + 0.012
-    arrow_positions[idx] = Point2f((pb .- dir .* pullback)...)
-    arrow_rotations[idx] = atan(dir[2], dir[1]) - Float32(pi / 2)
-end
-scatter!(
-    ax, arrow_positions;
-    marker      = :utriangle,
-    markersize  = 10,
-    rotation    = arrow_rotations,
-    color       = RGBAf(INK_SOFT.r, INK_SOFT.g, INK_SOFT.b, 0.7),
-    strokewidth = 0,
-)
-
 scatter!(
     ax, positions[:, 1], positions[:, 2];
     color       = node_colors,
@@ -200,14 +177,41 @@ scatter!(
     strokewidth = 2.5,
 )
 
-label_offsets = [(0.0f0, -(node_sizes[i] / 2 + 9)) for i in 1:n]
+# Each label sits on the side of its node that points furthest from the node's
+# edges (distances in approximate screen pixels)
+candidate_angles = range(0, 2π; length = 9)[1:8]
+label_offsets = Vector{Tuple{Float32, Float32}}(undef, n)
+label_aligns = Vector{Tuple{Symbol, Symbol}}(undef, n)
+for i in 1:n
+    gap = node_sizes[i] / 2 + 6
+    half_width = 0.0048 * length(module_names[i]) / 2
+    clearance = Float64[]
+    for c in candidate_angles
+        cdx, cdy = cos(c), sin(c)
+        # estimated label centre in data units, then its distance to every edge segment
+        cx = positions[i, 1] + cdx * gap / 1450 + (cdx > 0.3 ? half_width : cdx < -0.3 ? -half_width : 0.0)
+        cy = positions[i, 2] + cdy * (gap + 7) / 730
+        nearest = Inf
+        for (a, b, _) in edges
+            ax_, ay_ = positions[a, 1], positions[a, 2]
+            ex, ey = positions[b, 1] - ax_, positions[b, 2] - ay_
+            t = clamp(((cx - ax_) * ex + (cy - ay_) * ey) / (ex^2 + ey^2), 0, 1)
+            nearest = min(nearest, hypot((cx - ax_ - t * ex) * 1450, (cy - ay_ - t * ey) * 730))
+        end
+        push!(clearance, nearest)
+    end
+    best = candidate_angles[argmax(clearance)]
+    dx, dy = cos(best), sin(best)
+    label_offsets[i] = (Float32(dx * gap), Float32(dy * gap))
+    label_aligns[i] = (dx > 0.3 ? :left : dx < -0.3 ? :right : :center, dy > 0.3 ? :bottom : dy < -0.3 ? :top : :center)
+end
 text!(
     ax, positions[:, 1], positions[:, 2];
-    text      = module_names,
-    align     = (:center, :top),
-    fontsize  = 14,
-    color     = INK,
-    offset    = label_offsets,
+    text        = module_names,
+    align       = label_aligns,
+    fontsize    = 14,
+    color       = INK,
+    offset      = label_offsets,
 )
 
 for (i, name) in enumerate(group_names)
@@ -217,7 +221,7 @@ axislegend(ax, "Layer"; position = :lt, backgroundcolor = ELEVATED_BG, labelcolo
 
 text!(
     ax, 0.5, -0.065;
-    text     = "Node size ∝ degree · edge width/opacity ∝ coupling strength (1–$(max_weight)) · arrows point toward the depended-upon module",
+    text     = "Node size ∝ degree · edge width/opacity ∝ coupling strength (1–$(max_weight))",
     align    = (:center, :top),
     fontsize = 12,
     color    = INK_SOFT,

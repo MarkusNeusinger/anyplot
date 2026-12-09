@@ -16,10 +16,10 @@ INK         = THEME == "light" ? colorant"#1A1A17" : colorant"#F0EFE8"
 INK_SOFT    = THEME == "light" ? colorant"#4A4A44" : colorant"#B8B7B0"
 GRID        = RGBAf(red(INK), green(INK), blue(INK), 0.15)
 
-IMPRINT_PALETTE = [
-    colorant"#009E73", colorant"#C475FD", colorant"#4467A3", colorant"#BD8233",
-    colorant"#AE3030", colorant"#2ABCCD", colorant"#954477", colorant"#99B314",
-]
+# Ordered speed bins take discrete steps of the Imprint sequential marks ramp.
+ANYPLOT_SEQ_MARKS = THEME == "light" ?
+    cgrad([colorant"#009E73", colorant"#024582", colorant"#351E45"], [0.0, 0.687, 1.0]) :
+    cgrad([colorant"#6F7E20", colorant"#009E73", colorant"#CDD9FF"], [0.0, 0.21, 1.0])
 
 # --- Geometry helpers -----------------------------------------------------------
 # North at top, angles increasing clockwise (meteorological convention).
@@ -75,6 +75,7 @@ dir_bin = [Int(mod(round(d / sector_width), n_dirs)) + 1 for d in rows[!, DIRECT
 speed_edges = [5.0, 10.0, 15.0]
 speed_labels = ["0-5 m/s", "5-10 m/s", "10-15 m/s", "15+ m/s"]
 n_speed = length(speed_labels)
+speed_colors = [get(ANYPLOT_SEQ_MARKS, (s - 1) / max(n_speed - 1, 1)) for s in 1:n_speed]
 speed_bin = [something(findfirst(>(s), speed_edges), n_speed) for s in rows[!, SPEED]]
 
 freq = zeros(Float64, n_dirs, n_speed)
@@ -134,7 +135,7 @@ for d in 1:n_dirs
         if freq[d, s] > 0
             poly!(
                 ax, wedge_points(center, half_width, r0, r1),
-                color = IMPRINT_PALETTE[s],
+                color = speed_colors[s],
                 strokecolor = PAGE_BG, strokewidth = 1.5,
             )
         end
@@ -174,7 +175,7 @@ limits!(ax, -r_axis_max * 1.28, r_axis_max * 1.28, -r_axis_max * 1.28, r_axis_ma
 # with the least wedge data, putting otherwise-empty space to use.
 Legend(
     fig[1, 1],
-    [PolyElement(color = IMPRINT_PALETTE[s]) for s in 1:n_speed],
+    [PolyElement(color = speed_colors[s]) for s in 1:n_speed],
     speed_labels,
     SPEED;
     tellwidth = false, tellheight = false, halign = :right, valign = :top,
