@@ -2,57 +2,55 @@ library: makie
 language: julia
 specification_id: heatmap-polar
 created: '2026-09-05T03:45:48Z'
-updated: '2026-09-05T04:04:04Z'
+updated: '2026-12-09T14:59:31Z'
 generated_by: claude-sonnet
-workflow_run: 33942099720
+workflow_run: 48328039788
 issue: 5244
-language_version: 1.11.9
-library_version: 0.21.9
+language_version: 1.13.4
+library_version: 0.24.16
 preview_url_light: https://storage.googleapis.com/anyplot-images/plots/heatmap-polar/julia/makie/plot-light.png
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/heatmap-polar/julia/makie/plot-dark.png
 preview_html_light: null
 preview_html_dark: null
-quality_score: 78
+quality_score: 85
 review:
   strengths:
-  - Hour of day maps to angle as a clock face (12am at the top, clockwise) with 6-hour
-    ticks in cyclic order.
-  - Day labels with Makie's built-in tick-label stroke stay legible on the data cells
-    in both themes.
-  - Plausible, neutral website-traffic scenario whose pattern wraps continuously across
-    12am.
+  - Each cell is a band! wedge with its angles along the arc, so the 7×24 grid reads
+    as true ring segments of equal angular width that tile each ring, Mon innermost,
+    the way the library prompt prescribes for a PolarAxis.
+  - imprint_seq field stops per theme (light mint→green→blue→plum, dark olive→green→pale
+    blue), with a Colorbar given the same colormap and explicit limits, so the weekday-midday
+    peak stands out by lightness in both themes.
+  - 'Hour of day as a clock face (theta_0 = -π/2, direction = -1: 12am at top, clockwise)
+    with tick positions and am/pm labels derived from the data at 6-hour intervals.'
+  - Thin page-colored spoke and ring borders at 0.4 alpha separate the cells and stay
+    subordinate to the cell colors in both themes.
+  - The day labels sit on a π/8 ray through the low-traffic night sector, where the
+    cells are light in the light theme and dark in the dark theme, so INK labels read
+    without a halo.
+  - Plausible, neutral website-traffic scenario whose circular hour distance keeps
+    the pattern continuous across the 11pm/12am wrap; the Data block ends in a tidy
+    df with column constants above it.
   weaknesses:
-  - 'SC-02 (both): heatmap! on the PolarAxis draws each cell as a straight-edged quadrilateral,
-    so the rings form a 24-sided polygon with smeared, irregular cell boundaries instead
-    of equal ring segments (C1, C4) → draw each cell as a band! wedge with angles
-    along the arc. Likely cause: heatmap!(ax, theta_edges, r_edges, visits) on a PolarAxis.'
-  - 'VQ-07 (both): the cells use the retired two-stop ramp #009E73→#4467A3, identical
-    in both themes → the imprint_seq fields stops per theme (light #66E2B2/#009E73/#024582/#351E45
-    at 0/0.369/0.803/1, dark #404C02/#009E73/#CDD9FF at 0/0.487/1). Likely cause:
-    colormap=[colorant"#009E73", colorant"#4467A3"].'
-  - 'VQ-04 (both): green and blue ends of the ramp sit at similar lightness, so low
-    and high visit counts are hard to tell apart and the ramp fails in greyscale →
-    a ramp with a wide lightness range (the imprint_seq fields stops). Likely cause:
-    the two-stop colormap.'
-  - 'LM-01 (code): heatmap! is called on a PolarAxis, which the library prompt forbids
-    for CairoMakie → band! wedges per cell with a Colorbar given an explicit colormap
-    and limits. Likely cause: hm = heatmap!(ax, ...) at lines 79-82.'
-  - 'Suggestion: make the cell-boundary lines visible enough to read the 7x24 grid.'
+  - 'Suggestion: set rlimits = (0, n_d) on the PolarAxis so the empty band between
+    the outermost ring and the spine circle closes and the disk fills its frame.'
+  - 'Suggestion: a slightly heavier weight on the day labels would make the ring labels
+    read as a second axis next to the hour ticks.'
   image_description: |-
     Light render (plot-light.png):
-      Background: warm off-white #FAF8F1.
-      Chrome: regular-weight dark title 'heatmap-polar · julia · makie · anyplot.ai'; hour ticks 12am/6am/12pm/6pm in soft grey; dark spine circle; colorbar 'Avg. Hourly Visits' with ticks 20-100. All readable.
-      Data: a two-stop #009E73 green to #4467A3 blue ramp at similar lightness. The cells are drawn as straight-edged quadrilaterals, so the disk is a 24-sided polygon with slivers against the spine circle and the cell boundaries look smeared and irregular rather than ring segments. Bluer weekday-midday region in the lower half, greener night and weekend cells. Day labels Mon-Sun stacked up the 12am spoke in white with a dark stroke.
+      Background: warm off-white #FAF8F1 across the canvas and polar axis.
+      Chrome: bold dark title 'heatmap-polar · julia · makie · anyplot.ai' centered above the disk; hour ticks 12am (top), 6am (right), 12pm (bottom), 6pm (left) in soft grey; dark thin spine circle with a small empty band between it and the outermost ring; colorbar on the right labelled 'Avg. Hourly Visits' with ticks 25-125. Day labels Mon (innermost) to Sun (outermost) in dark ink along a ray just clockwise of 12am, on light-mint night cells. All readable.
+      Data: 7 concentric rings × 24 equal ring segments drawn as true arcs, the imprint_seq fields ramp for the light theme: light mint for low traffic, #009E73 green in the middle, deep blue to plum for the highest weekday-midday cells (darkest plum cell at about 12pm on Fri). Weekend rings (Sat, Sun, outermost) stay light mint all day. Thin page-colored borders between cells.
       Legibility verdict: PASS
 
     Dark render (plot-dark.png):
       Background: warm near-black #1A1A17.
-      Chrome: title, ticks and colorbar text in light ink; light spine. No dark-on-dark text.
-      Data: cell colors identical to the light render (the same two-stop ramp in both themes, no theme stops), same polygonal cells, same white day labels.
+      Chrome: title, hour ticks, colorbar label and ticks in light ink; light thin spine. Day labels in light ink on dark olive/green night cells. No dark-on-dark text.
+      Data: same ring-segment geometry; the ramp uses the dark-theme imprint_seq field stops: dark olive for low traffic, #009E73 green in the middle, pale blue for the highest weekday-midday cells, so the peak is the lightest region. Cell borders in the page color, subtle. Continuous ramp flips per theme as required.
       Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
-      score: 28
+      score: 30
       max: 30
       items:
       - id: VQ-01
@@ -60,47 +58,47 @@ review:
         score: 8
         max: 8
         passed: true
-        comment: Explicit sizes; all text readable in both themes
+        comment: Explicit sizes (title 22, ticks 15/17, colorbar 17/13); all text
+          readable in both themes, day labels on light cells in light and dark cells
+          in dark
       - id: VQ-02
         name: No Overlap
         score: 6
         max: 6
         passed: true
-        comment: No overlapping text
+        comment: No text collisions; day labels sit inside their rings
       - id: VQ-03
         name: Element Visibility
         score: 6
         max: 6
         passed: true
-        comment: Cells visible as color regions
+        comment: 168 cells clearly visible; borders subtle
       - id: VQ-04
         name: Color Accessibility
-        score: 1
+        score: 2
         max: 2
-        passed: false
-        comment: Green and blue ends at similar lightness give little value contrast
-          (defect line)
+        passed: true
+        comment: Ramp spans a wide lightness range; reads in greyscale
       - id: VQ-05
         name: Layout & Canvas
         score: 4
         max: 4
         passed: true
-        comment: Square canvas used well; nothing cut off
+        comment: Square canvas filled by the disk and colorbar; nothing cut off
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
         max: 2
         passed: true
-        comment: Colorbar labelled; reader-text ticks
+        comment: Colorbar 'Avg. Hourly Visits'; reader-text hour and day ticks
       - id: VQ-07
         name: Palette Compliance
-        score: 1
+        score: 2
         max: 2
-        passed: false
-        comment: Retired two-stop ramp, identical in both themes, instead of imprint_seq
-          fields stops (defect line)
+        passed: true
+        comment: imprint_seq fields stops per theme; correct backgrounds
     design_excellence:
-      score: 8
+      score: 9
       max: 20
       items:
       - id: DE-01
@@ -108,21 +106,22 @@ review:
         score: 4
         max: 8
         passed: true
-        comment: Style-guide baseline
+        comment: The style-guide baseline, nothing beyond it
       - id: DE-02
         name: Visual Refinement
-        score: 2
+        score: 3
         max: 6
         passed: true
-        comment: Spine and grid rules met, nothing beyond
+        comment: Day labels placed on a pi/8 ray through the quiet night sector so
+          they never sit on peak cells
       - id: DE-03
         name: Data Storytelling
         score: 2
         max: 6
         passed: true
-        comment: Data displayed, no focal point chosen
+        comment: Data displayed, no hierarchy chosen beyond the Notes
     spec_compliance:
-      score: 13
+      score: 15
       max: 15
       items:
       - id: SC-01
@@ -130,20 +129,20 @@ review:
         score: 5
         max: 5
         passed: true
-        comment: Polar heatmap
+        comment: Polar heatmap with ring segments
       - id: SC-02
         name: Required Features
-        score: 2
+        score: 4
         max: 4
-        passed: false
-        comment: 'C1 and C4 missed: cells are straight-edged quads with irregular
-          boundaries, not ring segments of equal width (defect line); C2, C3 met'
+        passed: true
+        comment: C1 ring segments, Mon innermost, labelled; C2 closed wrap, 6-hour
+          labels; C3 sequential + colorbar; C4 equal widths, subordinate borders
       - id: SC-03
         name: Data Mapping
         score: 3
         max: 3
         passed: true
-        comment: Hour to angle, day to ring
+        comment: Hour to angle, day to ring; colorbar limits = data range
       - id: SC-04
         name: Title & Legend
         score: 3
@@ -159,19 +158,19 @@ review:
         score: 6
         max: 6
         passed: true
-        comment: Cyclic wrap and weekday/weekend contrast
+        comment: Cyclic continuity across 12am, weekday/weekend contrast, midday peaks
       - id: DQ-02
         name: Realistic Context
         score: 5
         max: 5
         passed: true
-        comment: Neutral website traffic
+        comment: Neutral website traffic by hour and weekday
       - id: DQ-03
         name: Appropriate Scale
         score: 4
         max: 4
         passed: true
-        comment: Plausible counts; no Check values
+        comment: Plausible 0-125 hourly visits; no Check values in the spec
     code_quality:
       score: 10
       max: 10
@@ -181,7 +180,7 @@ review:
         score: 3
         max: 3
         passed: true
-        comment: Flat structure
+        comment: Top-down; short circ/pattern helpers live in the Data block
       - id: CQ-02
         name: Reproducibility
         score: 2
@@ -193,13 +192,14 @@ review:
         score: 2
         max: 2
         passed: true
-        comment: All imports used
+        comment: CairoMakie, Colors, DataFrames, Random all used
       - id: CQ-04
         name: Code Elegance
         score: 2
         max: 2
         passed: true
-        comment: Appropriate complexity
+        comment: Per-cell band! loop is the prescribed route; NaN-separated border
+          lines
       - id: CQ-05
         name: Output & API
         score: 1
@@ -207,41 +207,37 @@ review:
         passed: true
         comment: plot-$(THEME).png
     library_mastery:
-      score: 4
+      score: 6
       max: 10
       items:
       - id: LM-01
         name: Idiomatic Usage
-        score: 2
+        score: 4
         max: 5
-        passed: false
-        comment: PolarAxis clock orientation is idiomatic, but heatmap! on a PolarAxis
-          is what the library prompt forbids (defect line)
+        passed: true
+        comment: band! wedges per the library prompt plus PolarAxis theta_0/direction
+          clock orientation and data-derived thetaticks/rticks
       - id: LM-02
         name: Distinctive Features
         score: 2
         max: 5
         passed: true
-        comment: PolarAxis rtickangle and built-in tick-label stroke halo
+        comment: PolarAxis rtickangle to place the ring labels and NaN-separated lines!
+          for the cell borders
   verdict: APPROVED
   model: claude-opus-5-5
   criteria_version: qc-933b623afc.aqr-60cf7fd770.sg-461c4c05fa.lib-f40e3d5f80
-  last_kept:
-    pr: 19742
-    code: criterion_below
-    note: '#19742 was kept because it scored below the live version''s re-score on
-      these criteria: CQ-03 1 < 2: ColorSchemes imported but unused (defect line).
-      Do not score lower than the live version on them.'
+  rendered_at: '2026-12-09T14:56:05Z'
 impl_tags:
-  dependencies: []
+  dependencies:
+  - dataframes
   techniques:
   - polar-projection
   - colorbar
-  - manual-ticks
   patterns:
   - data-generation
-  - matrix-construction
+  - iteration-over-groups
   dataprep: []
   styling:
   - custom-colormap
-  - alpha-blending
+  - grid-styling
