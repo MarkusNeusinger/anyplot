@@ -19,28 +19,27 @@ review:
     within its span in two alternating tiers, and the last one flips left of its rule,
     so none touches the line, another label or the axes edge'
   - Vectorized vlines! and scatter! with a per-event color vector, and a composite
-    Legend of LineElement/MarkerElement co-located in the free top-left corner of
-    the axes
+    Legend of LineElement/MarkerElement overlaid in the free top-left corner of the
+    axes
   - 'Event types coded by sentiment: matte red for negative events, Imprint blue for
     positive ones, both distinct from the green price line'
-  - 'Adaptable data block: column constants, one DataFrame, event types and colors
-    derived from the data; theme tokens threaded through every chrome element'
+  - Theme tokens threaded through every chrome element; both renders read cleanly
   weaknesses:
   - 'Suggestion: the red/blue assignment follows the alphabetical order of the event
-    types, so a user''s types that do not sort ''Negative'' first would put red on
-    a non-negative type; mapping red to the type that names a negative event would
+    types, so a user''s types that do not sort a negative type first would put red
+    on a non-negative type; mapping red to the type that names a negative event would
     keep the semantics with other data.'
   image_description: |-
     Light render (plot-light.png):
       Background: warm off-white #FAF8F1.
       Chrome: bold mandated title 'line-annotated-events · julia · makie · anyplot.ai', axis titles 'Date (2024)' and 'Share Price (USD)', soft-ink month and price ticks, subtle grid, top and right spines removed, framed elevated legend top-left (Share price, Negative event, Positive event). All readable.
-      Data: green #009E73 daily share-price line across 2024 (about 147-174 USD); five dashed vertical event rules with haloed dots on the line: blue #4467A3 for Q4 Earnings Beat (mid Jan), Product Launch (mid Jul), Q3 Earnings Beat (mid Oct); matte red #AE3030 for Q1 Earnings Miss (mid Apr) and Analyst Downgrade (mid Dec). Labels in two alternating tiers above the line, to the right of their rule; Analyst Downgrade right-aligned to the left of its rule, inside the axes. No label touches the line or another label. x-limits fitted to Jan 1 - Dec 31.
+      Data: green #009E73 daily share-price line across 2024 (about 147-174 USD); five dashed vertical event rules with haloed dots on the line: blue #4467A3 for Q4 Earnings Beat (mid Jan), Product Launch (mid Jul), Q3 Earnings Beat (mid Oct); matte red #AE3030 for Q1 Earnings Miss (mid Apr) and Analyst Downgrade (mid Dec). Labels in two alternating tiers above the line, right of their rule; Analyst Downgrade right-aligned left of its rule, inside the axes. No label touches the line or another label.
       Legibility verdict: PASS
 
     Dark render (plot-dark.png):
       Background: warm near-black #1A1A17.
-      Chrome: title, axis titles, ticks, event labels and legend text in light ink; legend on dark elevated background; grid subtle; no dark-on-dark text.
-      Data: green line, blue and red rules and dots identical to the light render; the dashed rules read a little dimmer on dark but remain clearly visible. Layout identical.
+      Chrome: title, axis titles, ticks, event labels and legend text in light ink; legend on the dark elevated background; grid subtle; no dark-on-dark text.
+      Data: green line, blue and red rules and dots identical to the light render; dashed rules slightly dimmer on dark but clearly visible. Layout identical.
       Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
@@ -53,14 +52,14 @@ review:
         max: 8
         passed: true
         comment: Title 20, axis titles 14, ticks and event labels 12 (x2 on save),
-          all set explicitly; readable in both themes
+          all set explicitly at the library baseline; readable in both themes
       - id: VQ-02
         name: No Overlap
         score: 6
         max: 6
         passed: true
         comment: Every event label sits above the price line within its span; no label
-          touches the line or another label
+          touches the line, a rule of another event or another label
       - id: VQ-03
         name: Element Visibility
         score: 6
@@ -73,29 +72,29 @@ review:
         score: 2
         max: 2
         passed: true
-        comment: Red vs blue event types are CVD-distinct; blue and red rules above
-          5:1 on the light page
+        comment: Red vs blue event types are CVD-distinct and both distinct from the
+          green line
       - id: VQ-05
         name: Layout & Canvas
         score: 4
         max: 4
         passed: true
-        comment: x-limits fitted to the data, labels kept inside the axes (last label
-          flipped left of its rule), legend in the free top-left corner
+        comment: Canvas gate passed; x-limits fitted to the data, headroom used by
+          the labels, last label flipped left of its rule, legend in the free top-left
+          corner
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
         max: 2
         passed: true
-        comment: '''Date (2024)'' and ''Share Price (USD)'' from the column constants'
+        comment: '''Date (2024)'' and ''Share Price (USD)'''
       - id: VQ-07
         name: Palette Compliance
         score: 2
         max: 2
         passed: true
-        comment: 'Line #009E73, negative events matte red #AE3030 (semantic), positive
-          events Imprint blue #4467A3 so they stay distinct from the green line; backgrounds
-          correct in both themes'
+        comment: 'Line #009E73; negative events matte red #AE3030 (semantic), positive
+          events Imprint blue #4467A3; backgrounds #FAF8F1 / #1A1A17'
     design_excellence:
       score: 11
       max: 20
@@ -106,22 +105,21 @@ review:
         max: 8
         passed: false
         comment: Elevated inset legend in the empty corner, page-colored halo on event
-          dots, quiet INK_SOFT chrome against INK labels
+          dots, INK labels against quieter INK_SOFT ticks
       - id: DE-02
         name: Visual Refinement
         score: 3
         max: 6
         passed: false
-        comment: 'Labels placed from the data: lifted above the local maximum of the
-          line within the label span and flipped at the right edge; tight x-limits
-          remove the dead side margins'
+        comment: Labels lifted above the local maximum of the line within their span,
+          flipped at the right edge; tight x-limits remove dead margins
       - id: DE-03
         name: Data Storytelling
         score: 3
         max: 6
         passed: false
-        comment: Event-type coding (negative red, positive blue) lets the reader read
-          each event's sentiment before its label
+        comment: Sentiment coding (negative red, positive blue) lets the reader read
+          each event's direction before its label
     spec_compliance:
       score: 15
       max: 15
@@ -137,9 +135,9 @@ review:
         score: 4
         max: 4
         passed: true
-        comment: 'C1-C5 met: one line, dashed rule per event, distinct color, label
-          beside each rule clear of the line, alternating two-tier heights, legend
-          for the two event types'
+        comment: 'C1-C5 met: one line, dashed rule per event in a distinct color,
+          label beside each rule clear of the line, alternating two-tier heights,
+          legend for the two event types'
       - id: SC-03
         name: Data Mapping
         score: 3
@@ -161,8 +159,8 @@ review:
         score: 6
         max: 6
         passed: true
-        comment: Trend, 90-day seasonality, noise and five unevenly spaced events,
-          two types
+        comment: Trend, 90-day cycle, noise and five unevenly spaced events of two
+          types
       - id: DQ-02
         name: Realistic Context
         score: 5
@@ -174,8 +172,9 @@ review:
         score: 4
         max: 4
         passed: true
-        comment: Prices 147-174 USD over 2024, plausible daily moves; no Check values
-          in the spec; event rows land on their dates (day 18 = 18 Jan etc.)
+        comment: Prices about 147-174 USD over 2024 with plausible daily moves; no
+          Check values in the spec; checked that event rows land on their dates (day
+          18 = 18 Jan, 109 = 18 Apr)
     code_quality:
       score: 10
       max: 10
@@ -210,7 +209,8 @@ review:
         score: 1
         max: 1
         passed: true
-        comment: Figure(size = ...), saves plot-$(THEME).png
+        comment: Figure(size = (1600, 900)), saves plot-$(THEME).png with px_per_unit
+          = 2
     library_mastery:
       score: 5
       max: 10
@@ -220,8 +220,8 @@ review:
         score: 4
         max: 5
         passed: false
-        comment: Vectorized vlines! with a per-event color vector, Legend built from
-          LineElement/MarkerElement co-located in fig[1, 1], text! with align tuples
+        comment: Vectorized vlines! with a per-event color vector, Legend from LineElement/MarkerElement
+          overlaid in fig[1, 1] with tellwidth/tellheight off, text! with align tuples
       - id: LM-02
         name: Distinctive Features
         score: 1
@@ -232,6 +232,11 @@ review:
   model: claude-opus-5-5
   criteria_version: qc-933b623afc.aqr-60cf7fd770.sg-461c4c05fa.lib-f40e3d5f80
   rendered_at: '2026-12-09T11:01:02Z'
+  last_kept:
+    pr: 19853
+    code: no_visible_improvement
+    note: '#19853 was kept because the review saw no visible improvement over the
+      live version.'
 impl_tags:
   dependencies: []
   techniques:

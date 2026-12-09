@@ -12,7 +12,7 @@ preview_url_light: https://storage.googleapis.com/anyplot-images/plots/line-mult
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/line-multi/julia/makie/plot-dark.png
 preview_html_light: null
 preview_html_dark: null
-quality_score: 85
+quality_score: 86
 review:
   strengths:
   - 'series! draws all four lines from one matrix with labels, and axislegend picks
@@ -35,13 +35,13 @@ review:
     Light render (plot-light.png):
       Background: warm off-white #FAF8F1, not pure white
       Chrome: bold dark centred title 'line-multi · julia · makie · anyplot.ai'; dark axis titles 'Month' and 'Revenue Index (base = 100)'; soft gray ticks (x 0-30, y 88-144); subtle y-only grid; framed legend at top left on #FFFDF6. All readable.
-      Data: four lines: Core Platform #009E73 (first series), Mobile App #C475FD drawn heavier with a lavender 'Mobile App +44%' end label, Analytics Suite #4467A3, and API Services #BD8233. All start at 100, cross early and diverge. The legend sample for Mobile App has the base 2.5 px width.
+      Data: four lines: Core Platform #009E73 (first series), Mobile App #C475FD drawn heavier with a lavender 'Mobile App +44%' end label, Analytics Suite #4467A3, API Services #BD8233. All start at 100, cross early and diverge. The Mobile App legend sample has the base 2.5 px width.
       Legibility verdict: PASS
 
     Dark render (plot-dark.png):
       Background: warm near-black #1A1A17, not pure black
       Chrome: title and axis titles in light ink, light gray ticks, legend box #242420 with light labels and frame, subtle grid. No dark-on-dark text.
-      Data: the line colors and the headline treatment are the same as in the light render; only the chrome flips. Brand green is clearly visible.
+      Data: line colors and the headline treatment are identical to the light render; only chrome flips. Brand green clearly visible.
       Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
@@ -53,66 +53,74 @@ review:
         score: 8
         max: 8
         passed: true
-        comment: All sizes are set explicitly and readable in both themes
+        comment: Title 20, axis titles 14, ticks 12, legend 12 set explicitly; all
+          readable in both themes
       - id: VQ-02
         name: No Overlap
         score: 6
         max: 6
         passed: true
-        comment: The legend sits in empty space, and the end label is clear
+        comment: Legend sits in empty upper-left space; the end label is clear of
+          every line
       - id: VQ-03
         name: Element Visibility
         score: 6
         max: 6
         passed: true
-        comment: Line widths suit 4 x 36 points; legend samples are visible in both
-          themes
+        comment: 2.5 px lines suit 4 x 36 points; headline overlaid at 4.5 px; legend
+          samples visible in both themes
       - id: VQ-04
         name: Color Accessibility
         score: 2
         max: 2
         passed: true
-        comment: CVD-distinguishable hues
+        comment: Green, lavender, blue and ochre differ in hue and lightness; no red-green
+          pair
       - id: VQ-05
         name: Layout & Canvas
         score: 4
         max: 4
         passed: true
-        comment: 3200x1800; nothing cut off
+        comment: 3200x1800; the axes fill the canvas, nothing cut off
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
         max: 2
         passed: true
-        comment: Descriptive labels, with the index base
+        comment: Month and 'Revenue Index (base = 100)' read as text with the index
+          base
       - id: VQ-07
         name: Palette Compliance
         score: 2
         max: 2
         passed: true
-        comment: Imprint 1-4 in canonical order; correct backgrounds
+        comment: 'Imprint 1-4 in canonical order, brand green first; #FAF8F1 / #1A1A17
+          backgrounds; colors identical across themes'
     design_excellence:
-      score: 11
+      score: 12
       max: 20
       items:
       - id: DE-01
         name: Aesthetic Sophistication
-        score: 4
+        score: 5
         max: 8
         passed: true
-        comment: The style-guide baseline
+        comment: Colored end label in the series' own hue and a heavier headline line
+          give a type and weight hierarchy beyond the baseline
       - id: DE-02
         name: Visual Refinement
         score: 3
         max: 6
         passed: true
-        comment: A y-only grid with LinearTicks(9), chosen for this chart
+        comment: y-only grid with LinearTicks(9) chosen for a long month axis; legend
+          on the elevated surface
       - id: DE-03
         name: Data Storytelling
         score: 4
         max: 6
         passed: true
-        comment: The argmax series is drawn bolder and labelled with its % change
+        comment: 'The series with the largest % change is picked from the data, drawn
+          heavier and labelled with its change: a focal point'
     spec_compliance:
       score: 15
       max: 15
@@ -122,25 +130,26 @@ review:
         score: 5
         max: 5
         passed: true
-        comment: Multi-line on shared axes
+        comment: Multi-line chart on one shared pair of axes
       - id: SC-02
         name: Required Features
         score: 4
         max: 4
         passed: true
-        comment: C1-C3 and C5 met
+        comment: Distinct colors, a legend naming every series, 4 series (C1-C3, C5);
+          line styles and markers are optional
       - id: SC-03
         name: Data Mapping
         score: 3
         max: 3
         passed: true
-        comment: Values in x order, axes fitted
+        comment: Each series joins its values in month order; axes fitted to the data
       - id: SC-04
         name: Title & Legend
         score: 3
         max: 3
         passed: true
-        comment: Mandated title; readable legend names
+        comment: Mandated title; legend names every product line
     data_quality:
       score: 15
       max: 15
@@ -150,19 +159,20 @@ review:
         score: 6
         max: 6
         passed: true
-        comment: Crossings, divergence, differing volatility
+        comment: Lines start together, cross, diverge, and differ in volatility
       - id: DQ-02
         name: Realistic Context
         score: 5
         max: 5
         passed: true
-        comment: Software product-line revenue index
+        comment: Software product-line revenue index, plausible and neutral
       - id: DQ-03
         name: Appropriate Scale
         score: 4
         max: 4
         passed: true
-        comment: Base 100, range about 87-145 (no Check values)
+        comment: Base 100 with a range of about 87-145 over 36 months; no Check values
+          in the spec
     code_quality:
       score: 9
       max: 10
@@ -206,21 +216,21 @@ review:
         score: 4
         max: 5
         passed: true
-        comment: series! takes the whole series matrix with labels, and axislegend
-          collects them
+        comment: series! takes the whole series matrix with labels and colors, and
+          axislegend collects them
       - id: LM-02
         name: Distinctive Features
         score: 1
         max: 5
-        passed: true
+        passed: false
         comment: Nothing beyond what the library prompt mandates
   verdict: APPROVED
   model: claude-opus-5-5
   criteria_version: qc-933b623afc.aqr-60cf7fd770.sg-461c4c05fa.lib-f40e3d5f80
   last_kept:
-    pr: 19783
+    pr: 19848
     code: no_defect_improvement
-    note: '#19783 was kept because none of its visible changes fixed a defect the
+    note: '#19848 was kept because none of its visible changes fixed a defect the
       review named or a property the spec asks for.'
 impl_tags:
   dependencies: []

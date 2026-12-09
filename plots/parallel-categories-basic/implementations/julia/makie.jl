@@ -20,23 +20,21 @@ const IMPRINT_PALETTE = [
 ]
 
 # Columns: set these to your table's column names
-const CHANNEL = "Acquisition Channel"   # role: dimension_
-const PRODUCT = "Product Category"      # role: dimension_
-const OUTCOME = "Outcome"               # role: dimension_
+const DIMENSIONS = ["Acquisition Channel", "Product Category", "Outcome"]  # role: dimension_
 const SESSIONS = "Sessions"             # role: count
 
 # Data: replace this block with your own table, for example df = CSV.read("journeys.csv", DataFrame)
 df = DataFrame(
-    CHANNEL => repeat(["Organic Search", "Paid Ads", "Referral"]; inner = 6),
-    PRODUCT => repeat(["Electronics", "Apparel", "Home Decor"]; inner = 2, outer = 3),
-    OUTCOME => repeat(["Purchased", "Abandoned"]; outer = 9),
+    DIMENSIONS[1] => repeat(["Organic Search", "Paid Ads", "Referral"]; inner = 6),
+    DIMENSIONS[2] => repeat(["Electronics", "Apparel", "Home Decor"]; inner = 2, outer = 3),
+    DIMENSIONS[3] => repeat(["Purchased", "Abandoned"]; outer = 9),
     SESSIONS => [58, 142, 46, 104, 39, 91,
                  102, 78, 61, 89, 34, 96,
                  151, 39, 88, 52, 63, 47],
 )
 
 # Plot: reads only df and the constants above
-dims = [CHANNEL, PRODUCT, OUTCOME]
+dims = DIMENSIONS
 cats = [unique(df[!, d]) for d in dims]
 idx = [[findfirst(==(v), cats[k]) for v in df[!, dims[k]]] for k in 1:3]
 counts = df[!, SESSIONS]

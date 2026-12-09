@@ -2,9 +2,9 @@ library: makie
 language: julia
 specification_id: recurrence-basic
 created: '2026-06-10T03:01:46Z'
-updated: '2026-12-09T04:27:26Z'
+updated: '2026-12-09T15:36:56Z'
 generated_by: claude-sonnet
-workflow_run: 48226955110
+workflow_run: 48334097099
 issue: 4592
 language_version: 1.13.4
 library_version: 0.24.16
@@ -49,8 +49,8 @@ review:
         score: 8
         max: 8
         passed: true
-        comment: Title 20, axis titles 14, ticks 12 pt (doubled by px_per_unit=2),
-          all explicitly set; readable in both themes
+        comment: Title 20, axis titles 14, ticks 12 pt, explicitly set and doubled
+          by px_per_unit=2; readable in both themes
       - id: VQ-02
         name: No Overlap
         score: 6
@@ -98,7 +98,7 @@ review:
         name: Aesthetic Sophistication
         score: 4
         max: 8
-        passed: true
+        passed: false
         comment: 'Style-guide baseline: theme tokens, explicit sizes; nothing beyond
           it'
       - id: DE-02
@@ -155,8 +155,8 @@ review:
         score: 6
         max: 6
         passed: true
-        comment: Shows the main diagonal, parallel diagonal lines (determinism), block
-          widenings and empty bands of the Lorenz dynamics
+        comment: Main diagonal, parallel diagonal lines (determinism), block widenings
+          and empty bands of the Lorenz dynamics
       - id: DQ-02
         name: Realistic Context
         score: 5
@@ -199,8 +199,8 @@ review:
         score: 2
         max: 2
         passed: true
-        comment: The pairwise distance loop is short, and no loadable Julia package
-          (no Distances.jl) provides it
+        comment: Short pairwise distance loop, no loadable package (no Distances.jl)
+          provides it; threshold via partialsort
       - id: CQ-05
         name: Output & API
         score: 1
@@ -215,7 +215,7 @@ review:
         name: Idiomatic Usage
         score: 3
         max: 5
-        passed: true
+        passed: false
         comment: 'heatmap! on an Axis with DataAspect and a cgrad colormap: standard
           Makie, default credit'
       - id: LM-02
@@ -227,18 +227,12 @@ review:
   verdict: APPROVED
   model: claude-opus-5-5
   criteria_version: qc-933b623afc.aqr-60cf7fd770.sg-461c4c05fa.lib-f40e3d5f80
-  rendered_at: '2026-12-09T04:24:18Z'
-  last_kept:
-    pr: 19821
-    code: no_visible_improvement
-    note: '#19821 was kept because the review saw no visible improvement over the
-      live version.'
+  rendered_at: '2026-12-09T15:33:57Z'
 impl_tags:
   dependencies: []
   techniques: []
   patterns:
   - data-generation
   - matrix-construction
-  - explicit-figure
   dataprep: []
   styling: []
