@@ -42,10 +42,8 @@ totals = combine(groupby(df, REGION), REVENUE => (v -> sum(skipmissing(v))) => :
 regions = totals[sortperm(totals.total; rev = true), REGION]
 n_regions = length(regions)
 
-# Discrete Makie colormap from the Imprint palette: a series is colored by
-# mapping its integer index through it (colorrange = (1, n_series))
+# One Imprint palette color per series, in order
 series_colors = IMPRINT_PALETTE[mod1.(1:n_series, length(IMPRINT_PALETTE))]
-series_cmap = cgrad(series_colors; categorical = true)
 
 # Category band centers (top-to-bottom = first-to-last region) with a
 # small side-by-side offset per series inside each band
@@ -87,35 +85,25 @@ xlims!(ax, 0, maximum(skipmissing(df[!, REVENUE])) * 1.15)
 ylims!(ax, 0.3, n_regions + 0.7)
 
 for j in 1:n_series
+    labeled = false
     for i in 1:n_regions
         row = df[(df[!, REGION] .== regions[i]) .& (df[!, PRODUCT_LINE] .== product_lines[j]), :]
         isempty(row) && continue
         value = row[1, REVENUE]
         ismissing(value) && continue
         y = category_y[i] + offsets[j]
-        lines!(
-            ax, [0.0, value], [y, y];
-            color = j, colormap = series_cmap, colorrange = (1, n_series),
-            linewidth = 3,
-        )
+        lines!(ax, [0.0, value], [y, y]; color = series_colors[j], linewidth = 3)
+        # Only the first lollipop of a series carries the legend label
         scatter!(
             ax, [value], [y];
-            color = [j], colormap = series_cmap, colorrange = (1, n_series),
+            color = series_colors[j], label = labeled ? nothing : product_lines[j],
             markersize = 26, strokewidth = 1.5, strokecolor = PAGE_BG,
         )
+        labeled = true
     end
 end
 
-# Manual legend: colormap-mapped marks expose no per-series solid color for
-# axislegend to sample, so the swatches use the same Imprint palette slots
-legend_elements = [
-    MarkerElement(; color = series_colors[j], marker = :circle, markersize = 20)
-    for j in 1:n_series
-]
-axislegend(
-    ax, legend_elements, product_lines;
-    position = :rb, framevisible = false, labelcolor = INK_SOFT, labelsize = 16,
-)
+axislegend(ax; position = :rb, framevisible = false, labelcolor = INK_SOFT, labelsize = 16)
 
 # --- Save -------------------------------------------------------------------
 save("plot-$(THEME).png", fig; px_per_unit = 2)
