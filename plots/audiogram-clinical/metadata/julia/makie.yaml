@@ -2,9 +2,9 @@ library: makie
 language: julia
 specification_id: audiogram-clinical
 created: '2026-06-15T00:07:27Z'
-updated: '2026-12-09T10:31:35Z'
+updated: '2026-12-09T10:40:40Z'
 generated_by: claude-sonnet
-workflow_run: 48279975989
+workflow_run: 48282252860
 issue: 8655
 language_version: 1.13.4
 library_version: 0.24.16
@@ -12,47 +12,49 @@ preview_url_light: https://storage.googleapis.com/anyplot-images/plots/audiogram
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/audiogram-clinical/julia/makie/plot-dark.png
 preview_html_light: null
 preview_html_dark: null
-quality_score: 85
+quality_score: 86
 review:
   strengths:
-  - 'Clinical conventions intact through native axis attributes: yreversed=true, xscale=log10
-    and octave xticks with kHz shorthand'
-  - Six severity bands labelled at 13 pt in INK_SOFT and distinguishable in both themes,
-    running green through ochre to red as loss grows
-  - Composite MarkerElement+LineElement legend entries match the O/X marks and the
-    solid/dashed lines in both themes
-  - Ears told apart by shape and line style as well as color
+  - 'Clinical conventions intact through native Axis attributes: yreversed=true, xscale=log10
+    and tuple xticks with kHz shorthand (125 … 8k) evenly spaced on the log axis'
+  - Six severity bands drawn with hspan! across the full width, labelled at 13 pt
+    in INK_SOFT and distinguishable in both themes, running from green through ochre
+    to red as the loss grows
+  - Composite MarkerElement+LineElement legend entries reproduce the O/X markers and
+    the solid/dashed line per ear, matching the marks in both themes
+  - Ears told apart by shape (O/X) and line style (solid/dashed) as well as color,
+    so the reading never depends on red versus blue alone
+  - All text sits at or above the makie library prompt sizes (title 20, labels 14,
+    ticks 12, band and notch labels 13) and reads cleanly in both themes
   weaknesses:
-  - 'VQ-01 (both): the ''4 kHz notch'' label at 10 pt reads small beside the 12 pt
-    ticks and 13 pt band labels → 12-13 pt (+2 to +3 pt). Likely cause: text! fontsize=10
-    for the notch label.'
-  - 'Suggestion: drop the duplicate Random.seed!(42) on line 11; the Data block already
-    sets it.'
+  - 'Suggestion: drop the duplicate Random.seed!(42) on line 11 (and the seed altogether,
+    since the data is literal); the Data block already sets it.'
+  - 'Suggestion: the band labels could sit at the left edge of each band instead of
+    centred at 1 kHz, keeping them clear of the curves for other audiograms.'
   image_description: |-
     Light render (plot-light.png):
-      Background: warm off-white #FAF8F1 page and plot area
-      Chrome: bold title 'audiogram-clinical · julia · makie · anyplot.ai', axis titles 'Frequency (Hz)' and 'Hearing Level (dB HL)' in dark ink, ticks 125..8k and -10..120 in INK_SOFT; band labels Normal, Mild, Moderate, Mod. Severe, Severe, Profound centred at 1 kHz at 13 pt; small '4 kHz notch' label below the 4 kHz cross; all readable
-      Data: right ear red #AE3030 solid line with page-outlined circles, left ear blue #4467A3 dashed line with crosses; bands pale green, beige, light ochre, pale pink, pink, deeper rose; inset legend bottom right on an elevated surface
+      Background: warm off-white #FAF8F1 page and plot area, square 2400x2400 canvas
+      Chrome: bold title 'audiogram-clinical · julia · makie · anyplot.ai' in dark ink; axis titles 'Frequency (Hz)' and 'Hearing Level (dB HL)' in INK; ticks 125, 250, 500, 1k, 2k, 4k, 8k and -10..120 every 10 dB in INK_SOFT; subtle grid; band labels Normal, Mild, Moderate, Mod. Severe, Severe, Profound centred at 1 kHz; '4 kHz notch' label at 13 pt below the 4 kHz cross; all readable
+      Data: right ear red #AE3030 solid line with page-outlined filled circles, left ear blue #4467A3 dashed line with crosses; thresholds slope from 10-15 dB HL to a 65/70 dB notch at 4 kHz and recover to 50/55 at 8 kHz; bands pale green, beige, light ochre, pale pink, pink, deeper rose; inset legend bottom right on an elevated surface
       Legibility verdict: PASS
 
     Dark render (plot-dark.png):
       Background: warm near-black #1A1A17
-      Chrome: title and axis titles in light ink, ticks and band labels light grey, readable on every band; no dark-on-dark text
-      Data: ear colors identical to the light render; bands dark green, dark olive, brown-ochre, dark maroon, deeper red, and a visibly brighter red for Profound, all distinguishable
+      Chrome: title and axis titles in light ink, ticks, band labels and the 13 pt notch label in light grey, readable on every band; no dark-on-dark text
+      Data: ear colors and markers identical to the light render (circles outlined in the dark page color); bands dark green, dark olive, brown-ochre, dark maroon, deeper red and a brighter red for Profound, all distinguishable; legend on the dark elevated surface with light text
       Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
-      score: 29
+      score: 30
       max: 30
       items:
       - id: VQ-01
         name: Text Legibility
-        score: 7
+        score: 8
         max: 8
-        passed: false
-        comment: Title, axis titles, ticks and the 13 pt INK_SOFT band labels read
-          well in both themes; the 10 pt '4 kHz notch' label reads small beside them
-          (defect line)
+        passed: true
+        comment: Title, axis titles, ticks, the 13 pt band labels and the 13 pt notch
+          label read well in both themes
       - id: VQ-02
         name: No Overlap
         score: 6
@@ -110,14 +112,14 @@ review:
         max: 6
         passed: false
         comment: Elevated-surface inset legend placed in the empty profound band,
-          keeping the data area clear
+          keeping the data area clear; band labels centred in their bands
       - id: DE-03
         name: Data Storytelling
         score: 3
         max: 6
         passed: false
-        comment: A small '4 kHz notch' label marks the clinically significant dip
-          the data shows, a focal point the Notes do not prescribe
+        comment: A '4 kHz notch' label marks the clinically significant dip the data
+          shows, a focal point the Notes do not prescribe
     spec_compliance:
       score: 15
       max: 15
@@ -133,9 +135,9 @@ review:
         score: 4
         max: 4
         passed: true
-        comment: Inverted y, log x with octave ticks and kHz shorthand, O/X symbols,
-          per-ear lines, six labelled bands distinguishable in both themes (C4 met),
-          legend, square plot
+        comment: Inverted y, log x with octave ticks and kHz shorthand (C1), O/X symbols
+          with legend (C2), per-ear lines with dashed left (C3), six labelled bands
+          distinguishable in both themes (C4), square plot with clear grid (C5)
       - id: SC-03
         name: Data Mapping
         score: 3
@@ -183,14 +185,14 @@ review:
         score: 3
         max: 3
         passed: true
-        comment: Imports, theme tokens, column constants, Data block, Plot, Save;
-          top to bottom
+        comment: Imports, theme tokens, column constants, Data, Plot, Save; top to
+          bottom (the advisory literal-coordinate lines are no CQ-01 deduction)
       - id: CQ-02
         name: Reproducibility
         score: 2
         max: 2
         passed: true
-        comment: Deterministic data (seed set)
+        comment: Deterministic literal data
       - id: CQ-03
         name: Clean Imports
         score: 2
@@ -202,13 +204,13 @@ review:
         score: 2
         max: 2
         passed: true
-        comment: Appropriate complexity
+        comment: Appropriate complexity, no fake UI
       - id: CQ-05
         name: Output & API
         score: 1
         max: 1
         passed: true
-        comment: Figure(size=...), saves plot-$(THEME).png
+        comment: Figure(size=...), saves plot-$(THEME).png with px_per_unit=2
     library_mastery:
       score: 6
       max: 10
@@ -230,18 +232,19 @@ review:
   verdict: APPROVED
   model: claude-opus-5-5
   criteria_version: qc-933b623afc.aqr-60cf7fd770.sg-461c4c05fa.lib-f40e3d5f80
-  rendered_at: '2026-12-09T10:27:40Z'
+  rendered_at: '2026-12-09T10:37:39Z'
 impl_tags:
   dependencies: []
   techniques:
-  - manual-ticks
   - annotations
   - custom-legend
+  - manual-ticks
   - layer-composition
   patterns:
   - explicit-figure
+  - iteration-over-groups
   dataprep: []
   styling:
   - alpha-blending
-  - edge-highlighting
   - grid-styling
+  - minimal-chrome

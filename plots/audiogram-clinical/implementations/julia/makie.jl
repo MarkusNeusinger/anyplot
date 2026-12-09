@@ -1,7 +1,7 @@
 # anyplot.ai
 # audiogram-clinical: Clinical Audiogram
 # Library: makie 0.24.16 | Julia 1.13.4
-# Quality: 85/100 | Updated: 2026-12-09
+# Quality: 86/100 | Updated: 2026-12-09
 
 using CairoMakie
 using Colors
@@ -104,7 +104,7 @@ end
 text!(ax, 4000.0, 76.0;
       text     = "4 kHz notch",
       color    = INK_SOFT,
-      fontsize = 10,
+      fontsize = 13,
       align    = (:center, :center))
 
 # Connecting lines (drawn first so markers sit on top)
