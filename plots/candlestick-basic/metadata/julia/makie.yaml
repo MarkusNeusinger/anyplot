@@ -2,9 +2,9 @@ library: makie
 language: julia
 specification_id: candlestick-basic
 created: '2026-05-30T05:50:20Z'
-updated: '2026-11-27T23:40:00Z'
+updated: '2026-12-09T07:14:16Z'
 generated_by: claude-sonnet
-workflow_run: 46082522756
+workflow_run: 48247683406
 issue: 812
 language_version: 1.13.4
 library_version: 0.24.16
@@ -18,30 +18,32 @@ review:
   - 'Semantic Imprint pairing: brand green #009E73 for rising days and the red loss
     anchor #AE3030 for falling days, identical in both renders and in the finance
     convention the Notes name'
-  - 'Candle anatomy built from native Makie primitives: rangebars! with whiskerwidth
-    = 0 draws the wicks at 1.5 px, poly! with Rect2f bodies at 0.64 of the period
-    width keeps every candle distinct and its wick clearly thinner'
+  - 'Candle anatomy from native Makie primitives: rangebars! with whiskerwidth = 0
+    draws 1.5 px wicks, poly! with Rect2f bodies at 0.64 of the period width keeps
+    every candle distinct and its wick clearly thinner'
   - 'Complete theme threading: PAGE_BG, INK and INK_SOFT reach title, labels, ticks,
     spines, grid and legend, so both renders read cleanly'
-  - Y-only grid at 15 % ink with the x grid and tick marks off suits a price-reading
-    chart, and a thin 30 % ink outline on the bodies separates touching colors
-  - Legend built from PolyElement entries that match the bodies' fill and outline,
-    placed in its own layout column with colsize! Relative(0.87)
+  - Y-only grid at 15 % ink with x grid and tick marks off suits a price-reading chart;
+    a thin 30 % ink outline on the bodies separates colors
+  - Legend built from PolyElement entries matching the bodies' fill and outline, placed
+    in its own layout column with colsize! Relative(0.87)
   - 'Strictly the basic variant: bodies, wicks and the subtle grid only, with no overlay'
+  - 'Adaptable structure: column constants with role comments above one Data block
+    that ends in a DataFrame, and plot code that reads only df[!, COL] after dropmissing'
   weaknesses:
   - 'Suggestion: ticks on each Monday (Jun 3, 10, 17, …) would give the date axis
     an even weekly rhythm instead of the 9/10-trading-day steps.'
   image_description: |-
     Light render (plot-light.png):
       Background: warm off-white #FAF8F1 across figure and axis, not pure white.
-      Chrome: bold title "candlestick-basic · julia · makie · anyplot.ai" centered at about 25 % of the width; axis titles "Price (USD)" and "Date (2024)" in dark ink; tick labels 170–185 and Jun 3, Jun 14, Jun 28, Jul 12, Jul 26 in INK_SOFT, all readable; left and bottom spines only, no tick marks; faint horizontal grid at each 5 USD. Frameless legend at right: "Bullish (↑)" green swatch, "Bearish (↓)" red swatch.
-      Data: 40 candles, bullish in #009E73, bearish in #AE3030, thin same-colored wicks through the body centers, bodies separated by clear gaps. Price falls from about 187 to 168 by early July and recovers to about 180. No overlay lines.
+      Chrome: bold title "candlestick-basic · julia · makie · anyplot.ai" centered; axis titles "Price (USD)" and "Date (2024)" in dark ink; tick labels 170-185 and Jun 3, Jun 14, Jun 28, Jul 12, Jul 26 in INK_SOFT, all readable; left and bottom spines only, no tick marks; faint horizontal grid every 5 USD. Frameless legend at right: "Bullish (↑)" green swatch, "Bearish (↓)" red swatch.
+      Data: 40 candles, bullish in #009E73 (first series), bearish in #AE3030, thin same-colored wicks through the body centers, bodies separated by clear gaps. Price falls from about 187 to about 168 by early July and recovers to about 180. No overlay lines.
       Legibility verdict: PASS
 
     Dark render (plot-dark.png):
       Background: warm near-black #1A1A17, not pure black.
-      Chrome: title, axis titles and legend labels in light ink #F0EFE8, tick labels in #B8B7B0, spines light, grid subtle but visible; no dark-on-dark text anywhere.
-      Data: identical green #009E73 and red #AE3030 candles to the light render; only chrome flipped. Both colors stand out clearly on the dark surface.
+      Chrome: title, axis titles and legend labels in light ink #F0EFE8, tick labels in #B8B7B0, light spines, grid subtle but visible; no dark-on-dark text anywhere.
+      Data: identical green #009E73 and red #AE3030 candles to the light render; only chrome flipped. Both colors stand out on the dark surface.
       Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
@@ -53,27 +55,28 @@ review:
         score: 8
         max: 8
         passed: true
-        comment: Title 20, axis titles 14, both tick label sets 12 — the Makie reference
-          sizes; readable in both themes
+        comment: Title 20, axis titles 14, tick labels 12 (Makie reference sizes);
+          readable in both themes
       - id: VQ-02
         name: No Overlap
         score: 6
         max: 6
         passed: true
-        comment: No text collisions; candles separated
+        comment: No text collisions; candles separated by clear gaps
       - id: VQ-03
         name: Element Visibility
         score: 6
         max: 6
         passed: true
         comment: 40 bodies and 1.5 px wicks clearly visible; legend swatches match
-          the bodies in both themes
+          bodies in both themes
       - id: VQ-04
         name: Color Accessibility
         score: 2
         max: 2
         passed: true
-        comment: Green/red with thin ink outline; strong contrast on both surfaces
+        comment: Green/red paired with a thin ink outline and strong luminance contrast
+          on both surfaces
       - id: VQ-05
         name: Layout & Canvas
         score: 4
@@ -92,7 +95,8 @@ review:
         score: 2
         max: 2
         passed: true
-        comment: 'Rising #009E73, falling #AE3030 red loss anchor; backgrounds #FAF8F1/#1A1A17'
+        comment: 'Rising #009E73, falling #AE3030 red loss anchor; backgrounds #FAF8F1
+          / #1A1A17'
     design_excellence:
       score: 9
       max: 20
@@ -108,8 +112,8 @@ review:
         score: 3
         max: 6
         passed: true
-        comment: Y-only grid chosen for price reading, x grid off, thin 30 % ink body
-          outlines, frameless legend in its own column
+        comment: Y-only grid chosen for price reading with x grid and tick marks off,
+          thin 30 % ink body outlines, frameless legend in its own column
       - id: DE-03
         name: Data Storytelling
         score: 2
@@ -126,27 +130,27 @@ review:
         score: 5
         max: 5
         passed: true
-        comment: 'Candlestick, basic variant: bodies, wicks, subtle grid only'
+        comment: 'Candlestick, basic variant: bodies, wicks and subtle grid only'
       - id: SC-02
         name: Required Features
         score: 4
         max: 4
         passed: true
         comment: Green/red up/down, wicks thinner than bodies, date-formatted axis,
-          subtle grid; C1–C5 all met
+          subtle grid; C1-C5 met
       - id: SC-03
         name: Data Mapping
         score: 3
         max: 3
         passed: true
-        comment: Candles at their index dates and OHLC values; price axis 167–188
-          not forced to zero
+        comment: Candles at their trading-day index and OHLC values; price axis about
+          167-188, not forced to zero
       - id: SC-04
         name: Title & Legend
         score: 3
         max: 3
         passed: true
-        comment: Mandated title; legend Bullish (↑) / Bearish (↓) keys the two colors
+        comment: Mandated title; legend Bullish (↑) / Bearish (↓) keys both colors
     data_quality:
       score: 15
       max: 15
@@ -156,21 +160,21 @@ review:
         score: 6
         max: 6
         passed: true
-        comment: Rising and falling runs, long and short bodies, varied wicks, a doji-like
-          small body
+        comment: Rising and falling runs, long and short bodies, varied wicks, near-doji
+          small bodies
       - id: DQ-02
         name: Realistic Context
         score: 5
         max: 5
         passed: true
-        comment: Daily tech-stock prices around 170–187 USD over 40 trading days,
+        comment: Daily tech-stock prices around 170-187 USD over 40 trading days,
           weekends skipped
       - id: DQ-03
         name: Appropriate Scale
         score: 4
         max: 4
         passed: true
-        comment: Daily moves of about 2 %, intraday ranges under 1 %; no Check values
+        comment: Daily moves about 2 %, intraday ranges under 1 %; no Check values
           in the Notes
     code_quality:
       score: 10
@@ -181,7 +185,8 @@ review:
         score: 3
         max: 3
         passed: true
-        comment: Imports → data → plot → save, no functions
+        comment: Imports -> column constants -> Data block ending in df -> Plot ->
+          Save, no functions
       - id: CQ-02
         name: Reproducibility
         score: 2
@@ -199,7 +204,7 @@ review:
         score: 2
         max: 2
         passed: true
-        comment: Comprehensions and native primitives, no hand-rolled computation
+        comment: Broadcasts and native primitives, no hand-rolled computation
       - id: CQ-05
         name: Output & API
         score: 1
@@ -222,17 +227,18 @@ review:
         score: 2
         max: 5
         passed: false
-        comment: PolyElement legend composition matching the poly! stroke, colsize!
-          Relative layout control
+        comment: PolyElement legend entries matching the poly! stroke, colsize! Relative
+          layout control
   verdict: APPROVED
   model: claude-opus-5-5
-  criteria_version: qc-afd6306355.aqr-24218df306.sg-461c4c05fa.lib-d8fa00e2b0
-  rendered_at: '2026-11-27T23:36:54Z'
+  criteria_version: qc-933b623afc.aqr-60cf7fd770.sg-461c4c05fa.lib-f40e3d5f80
+  rendered_at: '2026-12-09T07:11:30Z'
 impl_tags:
   dependencies: []
   techniques:
   - custom-legend
   - manual-ticks
+  - layer-composition
   patterns:
   - data-generation
   - explicit-figure
