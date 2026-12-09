@@ -12,115 +12,113 @@ preview_url_light: https://storage.googleapis.com/anyplot-images/plots/andrews-c
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/andrews-curves/julia/makie/plot-dark.png
 preview_html_light: null
 preview_html_dark: null
-quality_score: 81
+quality_score: 82
 review:
   strengths:
-  - Correct, textbook Andrews-curve Fourier transform with proper per-feature z-score
-    normalization before the expansion
-  - Real, neutral mtcars dataset with genuine multi-feature (5-dimension) coverage
-    and visible cluster separation by cylinder class
-  - Theme-adaptive chrome implemented correctly and completely — both renders pass
-    the light/dark readability check with zero dark-on-dark or light-on-light failures,
-    and data colors are pixel-identical across themes
-  - 'Correct canonical Imprint palette order with first series #009E73'
+  - 'Correct Andrews transform: z-score normalisation, then a 5-term Fourier basis
+    over -π…π applied with one matrix product, giving smooth curves at their computed
+    values'
+  - Real, neutral mtcars data with three cylinder classes that form clear bundles
+    at ±π
+  - Theme tokens threaded through all chrome; both renders read cleanly
+  - π-labelled ticks at quarter periods and Imprint group colours at alpha 0.4 with
+    a titled legend
   weaknesses:
-  - 'Outlier highlight doesn''t render: the code draws an ink halo (lines!(...; color=(INK,
-    0.5), linewidth=6.0)), a full-opacity outlier line, a stroked scatter marker,
-    and a text!(...; text="Outlier: $(outlier_model)", ...) annotation intended as
-    the plot''s focal point — but pixel analysis of both plot-light.png and plot-dark.png
-    finds zero ink-colored pixels anywhere in the plot data area (outside title/axis-label/legend
-    bands). Verify the text! call lands within the final axis limits (draw before
-    axislegend''s layout pass, or set limits! explicitly), confirm the (INK, 0.5)
-    alpha-tuple color syntax renders in this CairoMakie version, and check the scatter
-    strokewidth=1.5 ring survives downsampling.'
-  - With all three groups' curves at alpha=0.4 crossing near the center, the middle
-    of the plot is visually dense — consider a lower alpha or thinner linewidth for
-    non-highlighted curves so the (once-fixed) outlier stands out more
+  - 'CQ-04 (code): lines 106-128 draw an ink halo, an opaque outlier line, a scatter
+    marker and an ''Outlier: <model>'' text label, none of which appears in either
+    render → remove the block, or make it render. Likely cause: the annotation code
+    and the saved renders are out of step.'
+  - 'Suggestion: name a focal observation, such as the curve most distant from the
+    centroid, so the reader has a starting point.'
   image_description: |-
     Light render (plot-light.png):
-      Background: Warm off-white, consistent with #FAF8F1 — not pure white.
-      Chrome: Title "andrews-curves · julia · makie · anyplot.ai" bold and dark, fully legible. Axis labels "t (radians)" and "f(t)" dark and legible. Tick labels (-π, -π/2, 0, π/2, π on x; -4..4 on y) legible in softer ink tone. Legend box top-right ("Cylinders") with 3 entries, readable.
-      Data: ~32 overlapping Andrews-curve traces at alpha≈0.4 in three Imprint colors — green (#009E73, 4-cylinder), lavender (#C475FD, 6-cylinder), blue (#4467A3, 8-cylinder). Pixel analysis found no visible ink-colored halo, scatter marker stroke, or "Outlier: <model>" text label anywhere in the plot area — the code's outlier-highlight block does not render.
-      Legibility verdict: PASS (all chrome text readable; no light-on-light issues)
+      Background: warm off-white, consistent with #FAF8F1.
+      Chrome: bold title "andrews-curves · julia · makie · anyplot.ai"; x label "t (radians)", y label "f(t)", ticks -π..π and -4..4; top/right spines removed, subtle grid; framed legend top right "Cylinders" with 4-, 6-, 8-cylinder. All text dark and readable.
+      Data: 32 smooth Andrews curves at alpha 0.4 in #009E73 (4-cyl), #C475FD (6-cyl), #4467A3 (8-cyl); no curve is highlighted and no annotation is visible. Groups separate at ±π and around ±π/2.
+      Legibility verdict: PASS
 
     Dark render (plot-dark.png):
-      Background: Warm near-black, consistent with #1A1A17 — not pure black.
-      Chrome: Title, axis labels, and tick labels flip to light ink tones (F0EFE8 / B8B7B0) and remain fully legible. Legend box and text flip correctly too.
-      Data: Same three curve colors as light render — confirmed pixel-identical (only chrome flips). Same pixel-level check confirms the outlier halo/marker/text annotation is not visible here either.
-      Legibility verdict: PASS (no dark-on-dark failures found)
+      Background: warm near-black, consistent with #1A1A17.
+      Chrome: title, labels, ticks and legend in light ink, all readable; no dark-on-dark text.
+      Data: identical categorical colours to the light render; no highlight or label visible. Green #009E73 visible.
+      Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
-      score: 28
+      score: 30
       max: 30
       items:
       - id: VQ-01
         name: Text Legibility
-        score: 7
+        score: 8
         max: 8
         passed: true
-        comment: All font sizes explicit, readable in both themes
+        comment: Explicit sizes (title 20, labels 14, ticks 12, ×2 on save); readable
+          in both themes
       - id: VQ-02
         name: No Overlap
         score: 6
         max: 6
         passed: true
-        comment: No text collisions
+        comment: No text collisions; curve overlap is permitted by the spec
       - id: VQ-03
         name: Element Visibility
-        score: 5
+        score: 6
         max: 6
         passed: true
-        comment: Alpha=0.4 reasonable for ~32 curves, dense center crossing
+        comment: Linewidth 3 at alpha 0.4 suits 32 curves; legend line samples visible
+          in both themes
       - id: VQ-04
         name: Color Accessibility
         score: 2
         max: 2
         passed: true
-        comment: Three well-separated hues, no red-green-only encoding
+        comment: Green, lilac and blue are well separated; no red-green-only signal
       - id: VQ-05
         name: Layout & Canvas
         score: 4
         max: 4
         passed: true
-        comment: Plot fills canvas well, balanced margins
+        comment: 3200x1800; drawing fills the canvas, balanced margins, nothing cut
+          off
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
         max: 2
         passed: true
-        comment: t (radians) has units, f(t) is standard notation
+        comment: t (radians) with unit; f(t) is the standard name for a unitless value
+          (C6)
       - id: VQ-07
         name: Palette Compliance
         score: 2
         max: 2
         passed: true
-        comment: 'Canonical Imprint order, first series #009E73, theme-correct chrome'
+        comment: 'Imprint order starting #009E73; theme-correct backgrounds and chrome'
     design_excellence:
-      score: 11
+      score: 9
       max: 20
       items:
       - id: DE-01
         name: Aesthetic Sophistication
-        score: 5
+        score: 4
         max: 8
-        passed: false
-        comment: Thoughtful palette but attempted focal-point technique fails to render
+        passed: true
+        comment: The style-guide baseline; nothing beyond it
       - id: DE-02
         name: Visual Refinement
-        score: 4
+        score: 3
         max: 6
-        passed: false
-        comment: Spines removed, subtle grid, generous whitespace; dense center not
-          mitigated
+        passed: true
+        comment: π-fraction ticks at quarter periods chosen for this chart; legend
+          on the elevated surface with a soft frame
       - id: DE-03
         name: Data Storytelling
         score: 2
         max: 6
         passed: false
-        comment: Outlier halo/scatter/text annotation intended as focal point does
-          not render in either theme
+        comment: 'Data displayed, no hierarchy visible: the intended outlier highlight
+          does not render'
     spec_compliance:
-      score: 14
+      score: 15
       max: 15
       items:
       - id: SC-01
@@ -131,45 +129,47 @@ review:
         comment: Correct Andrews-curve Fourier transform
       - id: SC-02
         name: Required Features
-        score: 3
+        score: 4
         max: 4
         passed: true
-        comment: Category coloring and alpha present; outlier annotation feature not
-          visually delivered
+        comment: 'C1-C5 all met: smooth dense curves, -π..π, normalisation, alpha
+          0.4, category colours with legend'
       - id: SC-03
         name: Data Mapping
         score: 3
         max: 3
         passed: true
-        comment: t on x, f(t) on y, all data visible
+        comment: t on x, f(t) on y, every curve at its computed values, axis covers
+          all data
       - id: SC-04
         name: Title & Legend
         score: 3
         max: 3
         passed: true
-        comment: Title format correct, legend labels match groups
+        comment: Mandated title format; legend 'Cylinders' with readable entries
     data_quality:
-      score: 14
+      score: 15
       max: 15
       items:
       - id: DQ-01
         name: Feature Coverage
-        score: 5
+        score: 6
         max: 6
         passed: true
-        comment: 5 real features, 32 cars, 3 groups, cluster separation visible
+        comment: Bundling, group separation and a straying curve all visible
       - id: DQ-02
         name: Realistic Context
         score: 5
         max: 5
         passed: true
-        comment: Real, neutral mtcars automotive dataset
+        comment: Real, neutral mtcars data
       - id: DQ-03
         name: Appropriate Scale
         score: 4
         max: 4
         passed: true
-        comment: Correct per-feature z-score normalization before transform
+        comment: Checked z-score (mean/std per column) before the basis; f(t) range
+          about -5..4 is plausible for 5 standardised variables
     code_quality:
       score: 9
       max: 10
@@ -179,48 +179,57 @@ review:
         score: 3
         max: 3
         passed: true
-        comment: Linear imports -> data -> transform -> plot -> save
+        comment: Imports -> data -> transform -> plot -> save, no functions
       - id: CQ-02
         name: Reproducibility
         score: 2
         max: 2
         passed: true
-        comment: Random.seed!(42) set
+        comment: Real dataset, Random.seed!(42)
       - id: CQ-03
         name: Clean Imports
         score: 2
         max: 2
         passed: true
-        comment: All imports actually used
+        comment: All imports used
       - id: CQ-04
         name: Code Elegance
         score: 1
         max: 2
         passed: false
-        comment: Outlier annotation block produces no visible effect in saved PNG
+        comment: Lines 106-128 (ink halo, opaque outlier line, scatter marker, text
+          label) have no visible effect in either render
       - id: CQ-05
         name: Output & API
         score: 1
         max: 1
         passed: true
-        comment: Correct save call, current CairoMakie API
+        comment: save plot-$(THEME).png at px_per_unit 2, current API
     library_mastery:
-      score: 5
+      score: 4
       max: 10
       items:
       - id: LM-01
         name: Idiomatic Usage
-        score: 4
+        score: 3
         max: 5
         passed: true
-        comment: Correct high-level Axis/lines!/scatter!/text!/axislegend usage
+        comment: Standard Axis/lines!/text!/axislegend usage; NaN legend proxies instead
+          of labelled lines
       - id: LM-02
         name: Distinctive Features
         score: 1
         max: 5
         passed: false
-        comment: Generic usage, nothing Makie-distinctive
+        comment: Nothing beyond what the library prompt mandates
   verdict: APPROVED
+  model: claude-opus-5-5
+  criteria_version: qc-933b623afc.aqr-60cf7fd770.sg-461c4c05fa.lib-f40e3d5f80
+  last_kept:
+    pr: 19598
+    code: no_visible_improvement
+    note: '#19598 was kept because the review saw no visible improvement over the
+      live version.'
 impl_tags:
   dependencies: []
   techniques:
