@@ -1,7 +1,7 @@
 # anyplot.ai
 # nyquist-basic: Nyquist Plot for Control Systems
-# Library: makie 0.24.9 | Julia 1.11.9
-# Quality: pending | Created: 2026-06-17
+# Library: makie 0.24.16 | Julia 1.13.4
+# Quality: 87/100 | Updated: 2026-12-09
 
 using CairoMakie
 using Colors
