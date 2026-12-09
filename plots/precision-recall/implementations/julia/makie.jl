@@ -1,7 +1,7 @@
 # anyplot.ai
 # precision-recall: Precision-Recall Curve
 # Library: makie 0.24.16 | Julia 1.13.4
-# Quality: 87/100 | Updated: 2026-12-09
+# Quality: pending | Updated: 2026-12-09
 
 using CairoMakie
 using Colors
