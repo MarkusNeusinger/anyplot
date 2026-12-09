@@ -76,39 +76,9 @@ cx, cy = mean(rd_spend), mean(revenue_growth)
 x_range = maximum(rd_spend) - minimum(rd_spend)
 y_range = maximum(revenue_growth) - minimum(revenue_growth)
 
-# Precompute each label's offset position (and alignment) once so the same
-# values drive both the axis-limit padding below and the draw loop later —
-# a label landing outside the axis's auto-computed data range would
-# otherwise get silently clipped by the axis viewport.
-label_dx    = [(rd_spend[i] >= cx ? 1 : -1) * 0.08 * x_range for i in labeled_idx]
-label_dy    = [(revenue_growth[i] >= cy ? 1 : -1) * 0.11 * y_range for i in labeled_idx]
-
-# Two highlighted points can sit close together in data space and fall on
-# the same side of the centroid on both axes, sending their label anchors
-# in the same direction by a near-identical amount -- close enough for one
-# anchor to land on top of the other (or on top of the marker cluster
-# itself) and read as a missing label. Detect any such close, same-
-# quadrant pair and push the later point's offset out farther so its
-# anchor clears the first instead of coinciding with it.
-for k in eachindex(labeled_idx), j in 1:(k - 1)
-    same_quadrant = sign(label_dx[j]) == sign(label_dx[k]) && sign(label_dy[j]) == sign(label_dy[k])
-    i_j, i_k = labeled_idx[j], labeled_idx[k]
-    nearby = hypot((rd_spend[i_j] - rd_spend[i_k]) / x_range, (revenue_growth[i_j] - revenue_growth[i_k]) / y_range) < 0.15
-    if same_quadrant && nearby
-        label_dx[k] *= 1.8
-        label_dy[k] *= 1.8
-    end
-end
-
-label_x     = [rd_spend[labeled_idx[k]] + label_dx[k] for k in eachindex(labeled_idx)]
-label_y     = [revenue_growth[labeled_idx[k]] + label_dy[k] for k in eachindex(labeled_idx)]
-
-# Pad well beyond the label anchors themselves (not just the data range) to
-# leave room for the rendered text glyphs and the connector lines.
-x_pad = 0.12 * x_range
-y_pad = 0.12 * y_range
-x_lo, x_hi = min(minimum(rd_spend), minimum(label_x)) - x_pad, max(maximum(rd_spend), maximum(label_x)) + x_pad
-y_lo, y_hi = min(minimum(revenue_growth), minimum(label_y)) - y_pad, max(maximum(revenue_growth), maximum(label_y)) + y_pad
+# Axis limits padded from the data so the offset labels have room
+x_lo, x_hi = minimum(rd_spend) - 0.15 * x_range, maximum(rd_spend) + 0.2 * x_range
+y_lo, y_hi = minimum(revenue_growth) - 0.2 * y_range, maximum(revenue_growth) + 0.2 * y_range
 
 fig = Figure(
     size            = (1600, 900),
@@ -153,24 +123,19 @@ scatter!(ax, rd_spend[unlabeled_idx], revenue_growth[unlabeled_idx];
 scatter!(ax, rd_spend[labeled_idx], revenue_growth[labeled_idx];
     color = BRAND, alpha = 1.0, markersize = 24, strokewidth = 2, strokecolor = INK)
 
-# Explicit limits, padded to fit every label anchor computed above, so an
-# offset label can never fall outside the axis viewport and get clipped.
+# Explicit limits so an offset label can never fall outside the axis viewport.
 xlims!(ax, x_lo, x_hi)
 ylims!(ax, y_lo, y_hi)
 
-# Push each label away from the data centroid so it lands in open space,
-# with a thin connector line back to its point.
-for k in eachindex(labeled_idx)
-    i = labeled_idx[k]
-    lx, ly = label_x[k], label_y[k]
-    halign = label_dx[k] >= 0 ? :left : :right
-    valign = label_dy[k] >= 0 ? :bottom : :top
-
-    lines!(ax, [rd_spend[i], lx], [revenue_growth[i], ly];
-        color = INK_SOFT, linewidth = 1, alpha = 0.6)
-    text!(ax, lx, ly; text = company_names[i], align = (halign, valign),
-        fontsize = 13, color = INK_SOFT)
-end
+# annotation! draws each label with a leader line to its data point. The
+# offsets are in pixels and point away from the data centroid; the markers stay
+# at their data values.
+label_dx = [rd_spend[i] >= cx ? 70 : -70 for i in labeled_idx]
+label_dy = [revenue_growth[i] >= cy ? 55 : -55 for i in labeled_idx]
+annotation!(ax, label_dx, label_dy, rd_spend[labeled_idx], revenue_growth[labeled_idx];
+    text = company_names[labeled_idx], fontsize = 13, textcolor = INK_SOFT,
+    color = (INK_SOFT, 0.6), style = Ann.Styles.Line(),
+    labelspace = :relative_pixel)
 
 # --- Save -------------------------------------------------------------------
 save("plot-$(THEME).png", fig; px_per_unit = 2)
