@@ -1,14 +1,13 @@
 # anyplot.ai
 # violin-split: Split Violin Plot
-# Library: makie 0.21.9 | Julia 1.11.9
-# Quality: 95/100 | Created: 2026-09-09
+# Library: makie 0.24.16 | Julia 1.13.4
+# Quality: 84/100 | Updated: 2026-12-09
 
 using CairoMakie
 using Colors
+using DataFrames
 using Random
 using Statistics
-
-Random.seed!(42)
 
 # --- Theme tokens -----------------------------------------------------------
 THEME    = get(ENV, "ANYPLOT_THEME", "light")
@@ -22,54 +21,58 @@ IMPRINT_PALETTE = [
     colorant"#AE3030", colorant"#2ABCCD", colorant"#954477", colorant"#99B314",
 ]
 
-# --- Data ---------------------------------------------------------------
+# Columns: set these to your table's column names
+const CROP = "Crop"                     # role: category
+const REGIME = "Water regime"           # role: split_group
+const YIELD = "Yield (tons per hectare)"  # role: value
+
+# Data: replace this block with your own table, for example df = CSV.read("yields.csv", DataFrame)
+Random.seed!(42)
 # Crop yields under two irrigation regimes, compared across four crop types.
 crops = ["Wheat", "Corn", "Soybean", "Rice"]
 n_per_group = 220
-
 irrigated_mean = [4.3, 6.1, 3.2, 6.6]
 irrigated_std = [0.55, 0.75, 0.45, 0.85]
 rainfed_mean = [2.7, 4.0, 2.2, 3.9]
 rainfed_std = [0.70, 0.90, 0.55, 1.00]
 
-x_irrigated = Int[]
-y_irrigated = Float64[]
-x_rainfed = Int[]
-y_rainfed = Float64[]
+crop_col = String[]
+regime_col = String[]
+yield_col = Float64[]
+for i in eachindex(crops)
+    append!(crop_col, fill(crops[i], n_per_group))
+    append!(regime_col, fill("Irrigated", n_per_group))
+    append!(yield_col, irrigated_mean[i] .+ irrigated_std[i] .* randn(n_per_group))
 
-for i in 1:length(crops)
-    append!(x_irrigated, fill(i, n_per_group))
-    append!(y_irrigated, irrigated_mean[i] .+ irrigated_std[i] .* randn(n_per_group))
-
-    append!(x_rainfed, fill(i, n_per_group))
+    append!(crop_col, fill(crops[i], n_per_group))
+    append!(regime_col, fill("Rain-fed", n_per_group))
     if crops[i] == "Rice"
-        # Rain-fed rice is drought-sensitive: yield clusters into a low mode in
-        # dry years and a high mode in favorable-rainfall years, unlike the
-        # single-mode variability of the other crop/regime combinations.
+        # Rain-fed rice is drought-sensitive: a low mode in dry years and a high
+        # mode in favorable-rainfall years.
         n_drought = round(Int, 0.35 * n_per_group)
         n_favorable = n_per_group - n_drought
-        append!(
-            y_rainfed,
-            vcat(
-                2.3 .+ 0.35 .* randn(n_drought),
-                4.6 .+ 0.55 .* randn(n_favorable),
-            ),
-        )
+        append!(yield_col, vcat(2.3 .+ 0.35 .* randn(n_drought), 4.6 .+ 0.55 .* randn(n_favorable)))
     else
-        append!(y_rainfed, rainfed_mean[i] .+ rainfed_std[i] .* randn(n_per_group))
+        append!(yield_col, rainfed_mean[i] .+ rainfed_std[i] .* randn(n_per_group))
     end
 end
+df = DataFrame(CROP => crop_col, REGIME => regime_col, YIELD => yield_col)
 
-# Median yield per crop/regime drives the callout below (computed from the
-# generated samples so it matches whatever the violins actually show).
-irrigated_medians = [median(y_irrigated[x_irrigated .== i]) for i in 1:length(crops)]
-rainfed_medians = [median(y_rainfed[x_rainfed .== i]) for i in 1:length(crops)]
-gains = irrigated_medians .- rainfed_medians
+# Plot: reads only df and the constants above
+rows = dropmissing(df, [CROP, REGIME, YIELD])
+crop_names = unique(rows[!, CROP])
+regimes = unique(rows[!, REGIME])
+sides = [:left, :right]
+x = [findfirst(==(c), crop_names) for c in rows[!, CROP]]
+group = [findfirst(==(r), regimes) for r in rows[!, REGIME]]
+
+# Median per crop and regime drives the callout (computed from the data shown).
+medians = [median(rows[(x .== i) .& (group .== g), YIELD]) for i in eachindex(crop_names), g in eachindex(regimes)]
+gains = medians[:, 1] .- medians[:, 2]
 gain_idx = argmax(gains)
 
-# --- Plot -----------------------------------------------------------------
 fig = Figure(
-    resolution      = (1600, 900),
+    size            = (1600, 900),
     fontsize        = 14,
     backgroundcolor = PAGE_BG,
 )
@@ -79,8 +82,8 @@ ax = Axis(
     title             = "violin-split · julia · makie · anyplot.ai",
     titlesize         = 28,
     titlecolor        = INK,
-    xlabel            = "Crop",
-    ylabel            = "Yield (tons per hectare)",
+    xlabel            = CROP,
+    ylabel            = YIELD,
     xlabelsize        = 16,
     ylabelsize        = 16,
     xlabelcolor       = INK,
@@ -98,42 +101,32 @@ ax = Axis(
     bottomspinecolor   = INK_SOFT,
     xgridvisible       = false,
     ygridcolor         = RGBAf(INK.r, INK.g, INK.b, 0.15),
-    xticks             = (1:length(crops), crops),
+    xticks             = (eachindex(crop_names), crop_names),
 )
 
-violin!(
-    ax, x_irrigated, y_irrigated;
-    side = :left,
-    color = (IMPRINT_PALETTE[1], 0.85),
-    strokewidth = 1.5,
-    strokecolor = IMPRINT_PALETTE[1],
-    width = 0.85,
-    show_median = true,
-    mediancolor = INK,
-    datalimits = (0, Inf), # yield cannot be negative; trim the KDE tail at zero
-)
+for g in eachindex(regimes)
+    sel = group .== g
+    violin!(
+        ax, x[sel], rows[sel, YIELD];
+        side = sides[g],
+        color = (IMPRINT_PALETTE[g], 0.85),
+        strokewidth = 1.5,
+        strokecolor = IMPRINT_PALETTE[g],
+        width = 0.85,
+        show_median = true,
+        mediancolor = INK,
+        datalimits = extrema, # end each half's KDE tail at its own data range
+    )
+end
 
-violin!(
-    ax, x_rainfed, y_rainfed;
-    side = :right,
-    color = (IMPRINT_PALETTE[2], 0.85),
-    strokewidth = 1.5,
-    strokecolor = IMPRINT_PALETTE[2],
-    width = 0.85,
-    show_median = true,
-    mediancolor = INK,
-    datalimits = (0, Inf), # yield cannot be negative; trim the KDE tail at zero
-)
-
-# Storytelling callout: bracket the crop with the largest irrigated-vs-rain-fed
-# median gain, offset (in screen space, toward whichever neighboring gap has
-# room) so it reads next to the violins without clipping against the axis edge.
-callout_side = gain_idx <= length(crops) / 2 ? 1 : -1
+# Storytelling callout: bracket the crop with the largest median gain, offset
+# toward whichever neighboring gap has room so it does not clip at the axis edge.
+callout_side = gain_idx <= length(crop_names) / 2 ? 1 : -1
 bracket!(
     ax,
-    gain_idx, irrigated_medians[gain_idx],
-    gain_idx, rainfed_medians[gain_idx];
-    text = "Largest irrigation gain: +$(round(gains[gain_idx], digits = 1)) t/ha ($(crops[gain_idx]))",
+    gain_idx, medians[gain_idx, 1],
+    gain_idx, medians[gain_idx, 2];
+    text = "Largest irrigation gain: +$(round(gains[gain_idx], digits = 1)) t/ha ($(crop_names[gain_idx]))",
     offset = callout_side * 70,
     width = 12,
     orientation = :up,
@@ -146,11 +139,11 @@ bracket!(
 )
 
 legend_elements = [
-    PolyElement(color = (IMPRINT_PALETTE[1], 0.85), strokecolor = IMPRINT_PALETTE[1], strokewidth = 1.5),
-    PolyElement(color = (IMPRINT_PALETTE[2], 0.85), strokecolor = IMPRINT_PALETTE[2], strokewidth = 1.5),
+    PolyElement(color = (IMPRINT_PALETTE[g], 0.85), strokecolor = IMPRINT_PALETTE[g], strokewidth = 1.5)
+    for g in eachindex(regimes)
 ]
 Legend(
-    fig[1, 1], legend_elements, ["Irrigated", "Rain-fed"];
+    fig[1, 1], legend_elements, regimes;
     tellwidth = false, tellheight = false,
     halign = :left, valign = :top,
     framevisible = false, labelcolor = INK, labelsize = 14,

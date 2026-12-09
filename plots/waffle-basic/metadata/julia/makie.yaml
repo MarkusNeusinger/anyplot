@@ -2,70 +2,45 @@ library: makie
 language: julia
 specification_id: waffle-basic
 created: '2026-09-09T22:13:46Z'
-updated: '2026-09-09T22:28:07Z'
+updated: '2026-12-09T00:11:34Z'
 generated_by: claude-sonnet
-workflow_run: 34410130151
+workflow_run: 48192557465
 issue: 998
-language_version: 1.11.9
-library_version: 0.21.9
+language_version: 1.13.4
+library_version: 0.24.16
 preview_url_light: https://storage.googleapis.com/anyplot-images/plots/waffle-basic/julia/makie/plot-light.png
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/waffle-basic/julia/makie/plot-dark.png
 preview_html_light: null
 preview_html_dark: null
-quality_score: 85
+quality_score: 83
 review:
   strengths:
-  - Correct 10x10 = 100-square waffle grid with squares assigned to categories in
-    exact proportion to their percentages (32+22+18+16+12 = 100)
-  - 'Imprint palette used correctly: Housing is brand green #009E73 (first series),
-    remaining categories follow the canonical order (lavender, blue, ochre, matte
-    red)'
-  - 'Both renders are theme-correct: warm off-white (#FAF8F1) / warm near-black (#1A1A17)
-    backgrounds, ink text flips appropriately, data colors are pixel-identical between
-    light and dark'
-  - Clean horizontal legend below the grid with category + percentage labels ("Housing
-    (32%)", etc.), no frame, centered
-  - Square grid built from first-principles Rect2 polygons with DataAspect() and a
-    small inter-square gap (square_gap = 0.12) rather than a bar-chart hack — an idiomatic,
-    low-level use of Makie's poly! for a technique that doesn't have a built-in Makie
-    recipe
-  - Canvas lands exactly on the 2400x2400 square target with no gate failure
-  - Deterministic script (hardcoded category/percentage data, no randomness needed)
-    and clean imports (only CairoMakie + Colors, both used)
+  - Largest-remainder rounding turns any shares into whole squares that fill the 10x10
+    grid exactly, with contiguous row-major blocks per category
+  - Imprint palette in canonical order with Housing in brand green; squares separated
+    by page-colored gaps that flip with the theme, data colors identical in both renders
+  - One vectorized poly! call over a Vector{Rect2} with per-square colors, DataAspect
+    for true squares, and a Fixed GridLayout that sizes title, grid and legend bands
+  - Horizontal frameless legend naming each category with its percentage, swatches
+    matching the square fills in both themes
   weaknesses:
-  - The subtitle Label at fig[2,1] ("Housing leads the budget at 32%") never actually
-    renders — the allocated 40pt row between the title and the grid is completely
-    blank in both plot-light.png and plot-dark.png. The intended data-storytelling
-    callout is invisible; only an unexplained gap remains. Verify the Label call actually
-    draws (e.g. check tellwidth/tellheight interaction with the Fixed() row size,
-    or whether it's being clipped) and either fix the rendering or remove the dead
-    code and reclaim the vertical space for the grid/legend.
-  - The focal-square 'anchor' highlight described in the code comment (squares_focal
-    drawn with strokewidth=5, strokecolor=INK to visually call out the largest category)
-    is not visible in either render — the Housing squares have the same thin background-colored
-    gap stroke as every other square. The poly! call for squares_focal is not producing
-    a distinguishable outline; either the stroke needs to be more prominent to survive
-    antialiasing at this square size, or the second poly! call isn't overdrawing as
-    intended.
-  - Because neither the subtitle nor the focal outline render, the chart currently
-    has no explicit visual hierarchy or focal point beyond the implicit grid ordering
-    — Design Excellence (data storytelling) suffers even though the code clearly intended
-    one.
+  - 'Suggestion: a descriptive title prefix such as "Household Budget Allocation ·
+    " would name the scenario at a glance.'
   image_description: |-
     Light render (plot-light.png):
-      Background: Warm off-white, consistent with #FAF8F1 — not pure white, not dark.
-      Chrome: Bold dark title "waffle-basic · julia · makie · anyplot.ai" centered at top, clearly readable dark-on-light. Below the title there is a blank band where a subtitle ("Housing leads the budget at 32%") was intended but does not actually render — no text is visible there, just empty background. The horizontal legend below the grid (5 swatches + "Category (XX%)" labels) is fully readable in dark ink.
-      Data: 10x10 grid of gapped squares. First 32 squares (top-left, reading row-major) are brand green (#009E73, Housing), followed by 22 lavender (#C475FD, Food), 18 blue (#4467A3, Transportation), 16 ochre (#BD8233, Savings), and 12 matte red (#AE3030, Entertainment) — matches the legend and sums to 100. No visible thicker outline on the Housing squares despite the code intending one.
-      Legibility verdict: PASS for the title and legend; the intended subtitle text is simply absent (not a legibility failure, but a rendering failure — nothing to misread, nothing there).
+      Background: Warm off-white #FAF8F1 across the whole 2400x2400 canvas.
+      Chrome: Bold dark title "waffle-basic · julia · makie · anyplot.ai" centered at top (~56% of the width); no axes; one-row horizontal legend below the grid in dark ink: Housing (32%), Food (22%), Transportation (18%), Savings (16%), Entertainment (12%). All readable.
+      Data: 10x10 grid of equal squares with even page-colored gaps, filled row by row from the top left: 32 green #009E73 (Housing), 22 lavender, 18 blue, 16 ochre, 12 matte red. Counts match the legend; no highlight or callout.
+      Legibility verdict: PASS
 
     Dark render (plot-dark.png):
-      Background: Warm near-black, consistent with #1A1A17 — not pure black, not light.
-      Chrome: Same title now in light ink, clearly readable light-on-dark. Same blank band where the subtitle should be — confirmed missing in this theme too, so it's a rendering bug rather than a light-theme-only glitch. Legend text renders in light ink, fully readable against the dark background.
-      Data: Identical square-for-square color assignment and grid layout as the light render — data colors (green/lavender/blue/ochre/red) are pixel-identical between themes, only the chrome (background, title/legend ink color) flipped, as required. No dark-on-dark or light-on-light failures found; no focal-square outline visible here either.
-      Legibility verdict: PASS — all rendered text (title, legend) is legible; no dark-on-dark issue. The missing subtitle/outline is a functional bug, not a theme-contrast bug.
+      Background: Warm near-black #1A1A17.
+      Chrome: Same title and legend in light ink, clearly readable; no dark-on-dark text. Gaps between squares take the dark page color.
+      Data: Square-for-square identical colors and layout to the light render; brand green reads well on the dark surface.
+      Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
-      score: 28
+      score: 30
       max: 30
       items:
       - id: VQ-01
@@ -73,72 +48,73 @@ review:
         score: 8
         max: 8
         passed: true
-        comment: Title and legend text are explicitly sized and clearly readable in
-          both themes; no dark-on-dark or light-on-light issues
+        comment: 'Title 38 pt bold and legend labels 18 pt set explicitly; all text
+          readable in both themes (dark ink on #FAF8F1, light ink on #1A1A17)'
       - id: VQ-02
         name: No Overlap
         score: 6
         max: 6
         passed: true
-        comment: No collisions between title, grid, and legend
+        comment: No text collisions; the five legend entries sit on one row with even
+          gaps
       - id: VQ-03
         name: Element Visibility
         score: 6
         max: 6
         passed: true
-        comment: Squares are large, evenly gapped, and clearly distinguishable
+        comment: 100 large squares with even page-colored gaps; legend swatches match
+          the square fills and are visible on both backgrounds
       - id: VQ-04
         name: Color Accessibility
         score: 2
         max: 2
         passed: true
-        comment: Distinct hues with adequate contrast; no red-green-only encoding
+        comment: Five distinct Imprint hues with strong lightness differences; blocks
+          are contiguous so position also separates categories
       - id: VQ-05
         name: Layout & Canvas
-        score: 3
+        score: 4
         max: 4
         passed: true
-        comment: Correct 2400x2400 canvas, nothing clipped, but the un-rendered subtitle
-          leaves an unexplained blank band between title and grid
+        comment: 2400x2400 square canvas; grid fills most of the canvas with balanced
+          title and legend bands; nothing cut off
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
         max: 2
         passed: true
-        comment: Title matches the mandated format; no axes needed for a waffle grid
+        comment: N/A for axes (a waffle has none); mandated title present
       - id: VQ-07
         name: Palette Compliance
         score: 2
         max: 2
         passed: true
-        comment: 'First series is #009E73, remaining series follow canonical Imprint
-          order, backgrounds match spec in both themes'
+        comment: 'Housing is #009E73, the rest follow canonical Imprint order; backgrounds
+          #FAF8F1 / #1A1A17; data colors identical across themes'
     design_excellence:
-      score: 10
+      score: 8
       max: 20
       items:
       - id: DE-01
         name: Aesthetic Sophistication
         score: 4
         max: 8
-        passed: false
-        comment: Clean grid + legend, but intended polish (subtitle callout, focal
-          outline) doesn't actually render, so what ships is closer to a plain default
-          grid
+        passed: true
+        comment: 'The style-guide baseline: Imprint palette, theme tokens, explicit
+          font sizes; nothing decided beyond it'
       - id: DE-02
         name: Visual Refinement
-        score: 4
+        score: 2
         max: 6
-        passed: true
-        comment: Gapped squares, hidden spines/decorations on the axis, generous whitespace
+        passed: false
+        comment: Hidden decorations, page-colored gaps; baseline, nothing beyond it
       - id: DE-03
         name: Data Storytelling
         score: 2
         max: 6
         passed: false
-        comment: Code clearly intends a focal-point narrative (subtitle callout +
-          outlined largest category) but neither renders, so there is no visible hierarchy
-          beyond grid order
+        comment: Data displayed in descending share order; no hierarchy chosen beyond
+          the Notes
     spec_compliance:
       score: 15
       max: 15
@@ -148,27 +124,29 @@ review:
         score: 5
         max: 5
         passed: true
-        comment: Correct waffle/square-pie chart
+        comment: Single 10x10 waffle grid; no highlight, callout or other layer C5
+          excludes
       - id: SC-02
         name: Required Features
         score: 4
         max: 4
         passed: true
-        comment: 10x10 grid, distinct colors per category, legend with percentages,
-          whole-square rounding
+        comment: '10x10 grid, whole-square rounding (largest remainder), contiguous
+          row-major blocks, distinct colors, legend with percentages: all Notes and
+          C1-C5 met'
       - id: SC-03
         name: Data Mapping
         score: 3
         max: 3
         passed: true
-        comment: Each square = 1%, category-to-square counts match percentages exactly
+        comment: Square counts equal the shares; position is layout, no axes
       - id: SC-04
         name: Title & Legend
         score: 3
         max: 3
         passed: true
-        comment: Title matches mandated format; legend labels match categories and
-          percentages
+        comment: Title waffle-basic · julia · makie · anyplot.ai; legend names each
+          category with its percentage
     data_quality:
       score: 15
       max: 15
@@ -178,21 +156,23 @@ review:
         score: 6
         max: 6
         passed: true
-        comment: Grid, legend, percentages, and 100-square total all present
+        comment: Five categories of clearly different size, blocks ending mid-row,
+          grid exactly filled
       - id: DQ-02
         name: Realistic Context
         score: 5
         max: 5
         passed: true
-        comment: Household budget allocation across 5 categories — plausible and neutral
+        comment: 'Household budget allocation: real, neutral scenario'
       - id: DQ-03
         name: Appropriate Scale
         score: 4
         max: 4
         passed: true
-        comment: Percentages sum to exactly 100 with sensible individual values
+        comment: 'Checked: shares sum to 100; render counts Housing 32, Food 22, Transportation
+          18, Savings 16, Entertainment 12 match the legend and the data (lines 33-35)'
     code_quality:
-      score: 9
+      score: 10
       max: 10
       items:
       - id: CQ-01
@@ -200,60 +180,63 @@ review:
         score: 3
         max: 3
         passed: true
-        comment: No unnecessary functions/classes, flat script
+        comment: 'Flat script: imports, theme tokens, column constants, Data, Plot,
+          Save'
       - id: CQ-02
         name: Reproducibility
         score: 2
         max: 2
         passed: true
-        comment: Fully deterministic hardcoded data, no randomness needed
+        comment: Deterministic hardcoded data
       - id: CQ-03
         name: Clean Imports
         score: 2
         max: 2
         passed: true
-        comment: Only CairoMakie and Colors, both used
+        comment: CairoMakie, Colors (colorant) and DataFrames all used
       - id: CQ-04
         name: Code Elegance
-        score: 1
+        score: 2
         max: 2
-        passed: false
-        comment: Contains two non-functional code paths (subtitle Label, focal poly!
-          stroke) that don't produce the intended visual output
+        passed: true
+        comment: Compact largest-remainder rounding and a single comprehension for
+          the squares; no dead code
       - id: CQ-05
         name: Output & API
         score: 1
         max: 1
         passed: true
-        comment: Saves plot-$(THEME).png via current save() API
+        comment: save("plot-$(THEME).png", fig; px_per_unit = 2)
     library_mastery:
-      score: 8
+      score: 5
       max: 10
       items:
       - id: LM-01
         name: Idiomatic Usage
-        score: 5
+        score: 4
         max: 5
         passed: true
-        comment: Figure/GridLayout with Fixed() row sizing, Axis + DataAspect, Legend
-          with PolyElement handles — all idiomatic Makie
+        comment: One vectorized poly! over a Vector{Rect2} with per-element colors,
+          GridLayout with Fixed row/column sizes and DataAspect to lock square cells
       - id: LM-02
         name: Distinctive Features
-        score: 3
+        score: 1
         max: 5
         passed: false
-        comment: Hand-built Rect2 polygon grid via poly! is a genuinely Makie-specific
-          technique (no built-in waffle recipe), though the stroke/highlight feature
-          doesn't land
+        comment: Nothing beyond what the library prompt mandates
   verdict: APPROVED
+  model: claude-opus-5-5
+  criteria_version: qc-933b623afc.aqr-60cf7fd770.sg-461c4c05fa.lib-f40e3d5f80
+  rendered_at: '2026-12-09T00:08:07Z'
 impl_tags:
   dependencies: []
   techniques:
   - custom-legend
   - patches
   patterns:
-  - matrix-construction
-  dataprep: []
+  - explicit-figure
+  dataprep:
+  - normalization
   styling:
   - minimal-chrome
   - edge-highlighting
