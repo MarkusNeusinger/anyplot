@@ -115,6 +115,7 @@ ax = Axis(
     ylabelcolor = INK,
     xticklabelsize = 13,
     yticklabelsize = 13,
+    yticks = 0:100:500,
     xticklabelcolor = INK_SOFT,
     yticklabelcolor = INK_SOFT,
     xtickcolor = INK_SOFT,
@@ -191,21 +192,21 @@ text!(ax, fracture_strain, fracture_stress - uts_stress * 0.062; text="Fracture"
 inset_ax = Axis(
     fig[1, 1];
     width = Relative(0.30),
-    height = Relative(0.36),
+    height = Relative(0.34),
     halign = 0.97,
-    valign = 0.07,
+    valign = 0.16,
     backgroundcolor = PAGE_BG,
     title = "Elastic region (zoomed)",
     titlesize = 12,
     titlecolor = INK_SOFT,
     xlabel = "Strain",
     ylabel = "Stress (MPa)",
-    xlabelsize = 10,
-    ylabelsize = 10,
+    xlabelsize = 12,
+    ylabelsize = 12,
     xlabelcolor = INK_SOFT,
     ylabelcolor = INK_SOFT,
-    xticklabelsize = 9,
-    yticklabelsize = 9,
+    xticklabelsize = 12,
+    yticklabelsize = 12,
     xticklabelcolor = INK_SOFT,
     yticklabelcolor = INK_SOFT,
     xtickcolor = INK_SOFT,
@@ -225,8 +226,8 @@ lines!(inset_ax, strain[zoom_mask], stress[zoom_mask]; color=BRAND, linewidth=2.
 lines!(inset_ax, offset_line_strain, offset_line_stress; color=INK_SOFT, linewidth=1.5, linestyle=:dash)
 scatter!(inset_ax, [yield_point_strain], [yield_point_stress];
          color=ANYPLOT_AMBER, markersize=14, strokewidth=1.5, strokecolor=PAGE_BG)
-text!(inset_ax, zoom_x_max * 0.08, zoom_y_max * 0.62; text="E ≈ $(round(Int, elastic_modulus / 1000)) GPa",
-      color=INK, fontsize=11, align=(:left, :center))
+text!(inset_ax, zoom_x_max * 0.6, zoom_y_max * 0.3; text="E ≈ $(round(Int, elastic_modulus / 1000)) GPa",
+      color=INK, fontsize=12, align=(:left, :center))
 
 xlims!(inset_ax, 0, zoom_x_max)
 ylims!(inset_ax, 0, zoom_y_max)
