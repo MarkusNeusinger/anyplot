@@ -2,9 +2,9 @@ library: makie
 language: julia
 specification_id: alluvial-opinion-flow
 created: '2026-08-24T21:56:58Z'
-updated: '2026-12-09T03:18:05Z'
+updated: '2026-12-09T03:31:02Z'
 generated_by: claude-sonnet
-workflow_run: 48216549792
+workflow_run: 48219978469
 issue: 4430
 language_version: 1.13.4
 library_version: 0.24.16
@@ -12,45 +12,42 @@ preview_url_light: https://storage.googleapis.com/anyplot-images/plots/alluvial-
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/alluvial-opinion-flow/julia/makie/plot-dark.png
 preview_html_light: null
 preview_html_dark: null
-quality_score: 84
+quality_score: 85
 review:
   strengths:
+  - Likert levels colored as ordered steps of the imprint_div marks ramp with the
+    semantic poles (red disagree, grey neutral, green agree), so the drift toward
+    Strongly Disagree reads as a move toward one pole
   - 'Net flows highlighted as the Notes ask: the two largest net drifts per transition
     get an ink outline and a bold ''net +N'' label on a page-colored chip, computed
     from the transition matrices'
-  - Stable respondents (alpha 0.80) are clearly set apart from changers (0.30) in
-    both themes, and a one-line reading guide keys opacity and outline
-  - Count labels in full ink above every node and category labels on both outer columns
-    read cleanly in both themes
-  - 'Adaptable layout: column constants above a Data block ending in one DataFrame,
-    everything below derived from df'
-  - Every wave sums to exactly 1000 respondents and the drift toward Strongly Disagree
-    (110→151) gives the polarization a visible direction
+  - Stable respondents (alpha 0.80) clearly set apart from changers (0.30) in both
+    themes, with a one-line reading guide keying opacity and outline
+  - Count labels above every node and category names on both outer columns read cleanly
+    in both themes
+  - Every wave sums to exactly 1000 respondents; the layout derives everything from
+    df below one Data block
   weaknesses:
-  - 'VQ-07 (both): the five ordered Likert levels are drawn in the categorical Imprint
-    order (#009E73, #C475FD, #4467A3, #BD8233, #AE3030), which presents them as unrelated
-    groups → ordered steps of the imprint_div marks ramp, Strongly Disagree #AE3030
-    through the grey midpoint (#6B6A63 light / #686762 dark) for Neutral to Strongly
-    Agree #009E73, per the style guide''s Ordered Categories. Likely cause: colors
-    = IMPRINT_PALETTE[c] by position instead of steps of ANYPLOT_DIV_MARKS with the
-    green pole substituted.'
   - 'Suggestion: align the reading-guide caption with the left edge of the category
     labels instead of the canvas edge.'
+  - 'Suggestion: on the dark render the faded changer ribbons of Disagree and Strongly
+    Disagree blend toward one dull red; a slightly higher CHANGER_ALPHA would keep
+    the two poles'' changers apart.'
   image_description: |-
     Light render (plot-light.png):
       Background: warm off-white #FAF8F1, no pure white.
-      Chrome: title "Political Opinion Survey · alluvial-opinion-flow · julia · makie · anyplot.ai" in dark ink, centered, ~70 % of the width; bold wave headers Q1–Q4 2025; count labels (230 … 151) in dark ink above every node; category names on the left and right outer columns; INK_SOFT caption at the bottom left explaining solid/faded/outlined ribbons. All readable, nothing clipped.
-      Data: four columns of five stacked nodes in canonical Imprint order (Strongly Agree #009E73, Agree lavender, Neutral blue, Disagree ochre, Strongly Disagree red); smoothstep ribbons, stable ribbons near-opaque and level, changer ribbons faded; six outlined net ribbons with 'net +8/+9/+6' labels on cream chips.
+      Chrome: title 'Political Opinion Survey · alluvial-opinion-flow · julia · makie · anyplot.ai' in dark ink, centered, ~36 % of the width; bold wave headers Q1-Q4 2025; dark count labels above every node; category names on both outer columns; INK_SOFT caption bottom left. All readable, nothing clipped.
+      Data: four columns of five stacked nodes colored as ordered steps of a red-grey-green diverging ramp (Strongly Agree #009E73, Agree a muted green-teal, Neutral grey, Disagree a muted brick red, Strongly Disagree #AE3030); smoothstep ribbons, stable ribbons near-opaque and level, changers faded; six outlined net ribbons with 'net +8/+9/+6' labels on cream chips.
       Legibility verdict: PASS
 
     Dark render (plot-dark.png):
       Background: warm near-black #1A1A17, no pure black.
-      Chrome: title, headers, counts and category names in light ink, caption in light grey; net labels light on dark chips; no dark-on-dark text.
-      Data: node colors identical to the light render; ribbons blend darker against the page but stable vs changer stays clear; net ribbons outlined in light grey.
+      Chrome: title, headers, counts and category names in light ink, caption in light grey, net labels light on dark chips; no dark-on-dark text.
+      Data: green and red poles identical to the light render; the grey midpoint uses the dark stop #686762, so the intermediate steps shift slightly as the ordered-category rule allows; faded changers are darker against the page but stable vs changer stays clear; net ribbons outlined in light grey.
       Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
-      score: 29
+      score: 30
       max: 30
       items:
       - id: VQ-01
@@ -58,53 +55,53 @@ review:
         score: 8
         max: 8
         passed: true
-        comment: All sizes set explicitly (title 17 shrunk for the long title, headers
-          17 bold, category labels 16, count labels 15, net labels 14 bold, caption
-          14); all text readable in both themes
+        comment: All sizes set explicitly (title 17 scaled for the long title, wave
+          headers 17 bold, category labels 16, counts 15, net labels 14 bold, caption
+          14); every text reads cleanly in both themes
       - id: VQ-02
         name: No Overlap
         score: 6
         max: 6
         passed: true
         comment: No text collisions; net labels sit on page-colored chips over the
-          ribbons and read cleanly
+          ribbons
       - id: VQ-03
         name: Element Visibility
         score: 6
         max: 6
         passed: true
-        comment: Ribbon widths read well; hair-thin rare flows are permitted by the
-          spec; nodes solid
+        comment: Nodes solid, ribbon widths read well; hair-thin rare flows are permitted
+          by the spec (C6)
       - id: VQ-04
         name: Color Accessibility
         score: 2
         max: 2
         passed: true
-        comment: Categories also carried by stacked position and direct labels on
-          both outer columns
+        comment: Order is carried by stacked position and direct labels on both outer
+          columns, so red vs green is never the sole signal
       - id: VQ-05
         name: Layout & Canvas
         score: 4
         max: 4
         passed: true
-        comment: Drawing fills the canvas, balanced margins, caption tucked under
-          the plot, nothing clipped
+        comment: Drawing fills the 3200x1800 canvas with balanced margins; nothing
+          clipped
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
         max: 2
         passed: true
-        comment: No axes by design; wave headers, category labels and a caption naming
-          'Respondents' act as axis text
+        comment: No axes by design; wave headers, category names and a caption naming
+          respondents serve as axis text
       - id: VQ-07
         name: Palette Compliance
-        score: 1
+        score: 2
         max: 2
-        passed: false
-        comment: Ordered Likert levels (Strongly Agree … Strongly Disagree) drawn
-          in the canonical categorical Imprint order (green, lavender, blue, ochre,
-          red) instead of ordered steps of one ramp (defect line); backgrounds and
-          chrome theme-correct in both renders, poles not inverted
+        passed: true
+        comment: 'Likert levels in ordered steps of the imprint_div marks ramp with
+          the semantic red/green poles: Strongly Disagree #AE3030, grey midpoint for
+          Neutral (#6B6A63 light / #686762 dark), Strongly Agree #009E73; backgrounds
+          and chrome theme-correct'
     design_excellence:
       score: 11
       max: 20
@@ -115,15 +112,16 @@ review:
         max: 8
         passed: false
         comment: 'Typographic hierarchy decided for this chart: bold wave headers
-          above full-ink count labels, bold net labels on page-colored chips, a tertiary
+          over full-ink counts, bold net labels on page-colored chips, a tertiary
           INK_SOFT reading guide'
       - id: DE-02
         name: Visual Refinement
         score: 4
         max: 6
         passed: false
-        comment: Smoothstep ribbons, gap reserved above each node for its count, category
-          names only on the outer columns, net labels on chips keyed to the page color
+        comment: Smoothstep ribbons, a gap reserved above each node for its count,
+          category names only on the outer columns, net-label chips keyed to the page
+          color
       - id: DE-03
         name: Data Storytelling
         score: 2
@@ -146,9 +144,9 @@ review:
         score: 4
         max: 4
         passed: true
-        comment: Consistent colors, proportional widths, count labels per node, stable
-          (0.80) vs changer (0.30) opacity, outlined and labelled net flows (top 2
-          per transition), chronological headers — every Notes and C1–C5 bullet met
+        comment: Consistent colors, proportional widths, counts per node, stable (0.80)
+          vs changer (0.30) opacity, outlined and labelled net flows, chronological
+          headers; every Notes bullet and C1-C5 met
       - id: SC-03
         name: Data Mapping
         score: 3
@@ -162,7 +160,7 @@ review:
         max: 3
         passed: true
         comment: Title in mandated format with descriptive prefix; categories directly
-          labelled; the caption keys opacity and outline
+          labelled; caption keys opacity and outline
     data_quality:
       score: 15
       max: 15
@@ -172,22 +170,22 @@ review:
         score: 6
         max: 6
         passed: true
-        comment: Stability, neighbour drift, rare large jumps and growing Strongly
-          Disagree (110→151) all shown
+        comment: Stability, neighbour drift, rare large jumps and the growing Strongly
+          Disagree block (110 to 151) all shown
       - id: DQ-02
         name: Realistic Context
         score: 5
         max: 5
         passed: true
-        comment: Neutral opinion survey with no real party or politician, the spec's
-          own example
+        comment: Neutral opinion survey, no real party or politician; the spec's own
+          example
       - id: DQ-03
         name: Appropriate Scale
         score: 4
         max: 4
         passed: true
-        comment: 'Checked: every wave totals 1000 (Q2 208+256+222+180+134, Q4 191+242+226+190+151);
-          net labels computed from the transition matrices, not placed'
+        comment: 'Checked: every wave totals 1000 (Q2 208+256+222+180+134, Q3 190+254+232+182+142,
+          Q4 191+242+226+190+151); net labels computed from the transition matrices'
     code_quality:
       score: 10
       max: 10
@@ -197,8 +195,8 @@ review:
         score: 3
         max: 3
         passed: true
-        comment: 'Flat script: imports, column constants, Data block ending in df,
-          plot, save'
+        comment: 'Flat script: imports, theme tokens, column constants, Data block
+          ending in df, plot, save'
       - id: CQ-02
         name: Reproducibility
         score: 2
@@ -216,13 +214,14 @@ review:
         score: 2
         max: 2
         passed: true
-        comment: Appropriate complexity for a hand-laid alluvial; no fake UI
+        comment: Appropriate complexity for a hand-laid alluvial (Makie has no alluvial
+          call); no fake UI
       - id: CQ-05
         name: Output & API
         score: 1
         max: 1
         passed: true
-        comment: save("plot-$(THEME).png"; px_per_unit = 2)
+        comment: save("plot-$(THEME).png", fig; px_per_unit = 2)
     library_mastery:
       score: 4
       max: 10
@@ -232,8 +231,8 @@ review:
         score: 3
         max: 5
         passed: false
-        comment: band!, poly!, lines!, text! with data coordinates — correct, nothing
-          beyond
+        comment: 'band!, poly!, lines!, text! with data coordinates: correct, nothing
+          beyond'
       - id: LM-02
         name: Distinctive Features
         score: 1
@@ -243,18 +242,20 @@ review:
   verdict: APPROVED
   model: claude-opus-5-5
   criteria_version: qc-933b623afc.aqr-60cf7fd770.sg-461c4c05fa.lib-f40e3d5f80
-  rendered_at: '2026-12-09T03:14:22Z'
+  rendered_at: '2026-12-09T03:28:05Z'
 impl_tags:
   dependencies: []
   techniques:
   - annotations
+  - patches
   - layer-composition
   patterns:
   - data-generation
   - matrix-construction
   - iteration-over-groups
-  dataprep: []
+  dataprep:
+  - normalization
   styling:
-  - minimal-chrome
   - alpha-blending
   - edge-highlighting
+  - minimal-chrome

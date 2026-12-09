@@ -1,7 +1,7 @@
 # anyplot.ai
 # alluvial-opinion-flow: Opinion Flow Diagram
 # Library: makie 0.24.16 | Julia 1.13.4
-# Quality: 84/100 | Updated: 2026-12-09
+# Quality: 85/100 | Updated: 2026-12-09
 
 using CairoMakie
 using Colors
@@ -14,17 +14,9 @@ PAGE_BG  = THEME == "light" ? colorant"#FAF8F1" : colorant"#1A1A17"
 INK      = THEME == "light" ? colorant"#1A1A17" : colorant"#F0EFE8"
 INK_SOFT = THEME == "light" ? colorant"#4A4A44" : colorant"#B8B7B0"
 
-# Imprint palette — canonical order, position 1 always brand green
-IMPRINT_PALETTE = [
-    colorant"#009E73",  # 1 — brand green
-    colorant"#C475FD",  # 2 — lavender
-    colorant"#4467A3",  # 3 — blue
-    colorant"#BD8233",  # 4 — ochre
-    colorant"#AE3030",  # 5 — matte red
-    colorant"#2ABCCD",  # 6 — cyan
-    colorant"#954477",  # 7 — rose
-    colorant"#99B314",  # 8 — lime
-]
+# Imprint palette — ordered categories (Likert levels) take steps of the imprint_div
+# marks ramp: matte red pole (disagree), grey midpoint (neutral), brand green pole (agree).
+ANYPLOT_LIKERT = cgrad([colorant"#AE3030", THEME == "light" ? colorant"#6B6A63" : colorant"#686762", colorant"#009E73"])
 
 # Constants
 STABLE_ALPHA  = 0.80  # opacity of respondents who stay in their category
@@ -91,7 +83,8 @@ waves = vcat(unique(df[!, WAVE]), unique(df[!, NEXT_WAVE])[end])
 cats  = unique(vcat(df[!, SOURCE], df[!, TARGET]))
 n_wave = length(waves)
 n_cat  = length(cats)
-colors = [IMPRINT_PALETTE[mod1(c, length(IMPRINT_PALETTE))] for c in 1:n_cat]
+# cats run from most to least agreeing, so the first one sits on the green pole
+colors = [ANYPLOT_LIKERT[(n_cat - c) / max(n_cat - 1, 1)] for c in 1:n_cat]
 
 # Transition matrices per wave step, and respondent totals per category and wave
 flow_counts = [zeros(n_cat, n_cat) for _ in 1:(n_wave - 1)]
