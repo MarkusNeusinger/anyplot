@@ -126,12 +126,7 @@ ylims!(ax, 0, 14)
 ylims!(ax2, -0.1 * dph_max, 1.1 * dph_max)
 
 # Rapid transition zone highlight (±2 mL around equivalence point)
-poly!(
-    ax,
-    [Point2f(eq_volume - zone, 0), Point2f(eq_volume + zone, 0), Point2f(eq_volume + zone, 14), Point2f(eq_volume - zone, 14)];
-    color       = (IMPRINT_PALETTE[6], 0.15),
-    strokewidth = 0,
-)
+vspan!(ax, eq_volume - zone, eq_volume + zone; color = (IMPRINT_PALETTE[6], 0.15))
 
 # pH=7 reference line — marks neutral point at strong acid/base equivalence
 hlines!(ax, [7.0];
