@@ -5,16 +5,20 @@
 
 using CairoMakie
 using Colors
+using DataFrames
 
 # Theme tokens
-const THEME       = get(ENV, "ANYPLOT_THEME", "light")
-const PAGE_BG     = THEME == "light" ? colorant"#FAF8F1" : colorant"#1A1A17"
-const ELEVATED_BG = THEME == "light" ? colorant"#FFFDF6" : colorant"#242420"
-const INK         = THEME == "light" ? colorant"#1A1A17" : colorant"#F0EFE8"
-const INK_SOFT    = THEME == "light" ? colorant"#4A4A44" : colorant"#B8B7B0"
+const THEME    = get(ENV, "ANYPLOT_THEME", "light")
+const PAGE_BG  = THEME == "light" ? colorant"#FAF8F1" : colorant"#1A1A17"
+const INK      = THEME == "light" ? colorant"#1A1A17" : colorant"#F0EFE8"
+const INK_SOFT = THEME == "light" ? colorant"#4A4A44" : colorant"#B8B7B0"
 
-# Data — a classic partially-filled Sudoku puzzle
-const puzzle = [
+# Columns: set these to your table's column names
+const GRID = "Grid"  # role: grid
+
+# Data: replace this block with your own table, for example df = CSV.read("puzzle.csv", DataFrame)
+# A classic partially-filled puzzle, one row of nine digits per table row; 0 marks an empty cell.
+puzzle = [
     5 3 0 0 7 0 0 0 0;
     6 0 0 1 9 5 0 0 0;
     0 9 8 0 0 0 0 6 0;
@@ -25,8 +29,13 @@ const puzzle = [
     0 0 0 4 1 9 0 0 5;
     0 0 0 0 8 0 0 7 9
 ]
+df = DataFrame(GRID => [puzzle[r, :] for r in 1:size(puzzle, 1)])
 
-# Figure — square canvas (2400×2400 after px_per_unit=2)
+# Plot: reads only df and the constants above
+grid = permutedims(reduce(hcat, [coalesce.(row, 0) for row in df[!, GRID]]))
+n = max(size(grid)...)
+box = isqrt(n)
+
 fig = Figure(
     size            = (1200, 1200),
     fontsize        = 14,
@@ -52,41 +61,32 @@ ax = Axis(
     yticklabelsvisible = false,
 )
 
-# Elevated background for given (clue) cells — poly! highlights filled cells
-for row in 1:9, col in 1:9
-    if puzzle[row, col] != 0
-        poly!(ax, Rect2f(col - 1, 9 - row, 1.0, 1.0); color = ELEVATED_BG, strokewidth = 0)
-    end
-end
-
-# Thin cell dividers (positions 1,2,4,5,7,8 — skip box boundaries at 0,3,6,9)
+# Thin cell dividers (every line that is not a box boundary)
+thin_at = [k for k in 1:(n - 1) if k % box != 0]
 thin_segs = vcat(
-    [Point2f(x, j) for x in [1, 2, 4, 5, 7, 8] for j in [0, 9]],
-    [Point2f(j, y) for y in [1, 2, 4, 5, 7, 8] for j in [0, 9]],
+    [Point2f(x, j) for x in thin_at for j in (0, n)],
+    [Point2f(j, y) for y in thin_at for j in (0, n)],
 )
 linesegments!(ax, thin_segs; color = INK_SOFT, linewidth = 1.0)
 
-# Thick box boundaries including outer border (positions 0,3,6,9)
+# Thick box boundaries including the outer border
+thick_at = 0:box:n
 thick_segs = vcat(
-    [Point2f(x, j) for x in [0, 3, 6, 9] for j in [0, 9]],
-    [Point2f(j, y) for y in [0, 3, 6, 9] for j in [0, 9]],
+    [Point2f(x, j) for x in thick_at for j in (0, n)],
+    [Point2f(j, y) for y in thick_at for j in (0, n)],
 )
 linesegments!(ax, thick_segs; color = INK, linewidth = 3.5)
 
-# Numbers — row 1 at top (y center = 8.5), row 9 at bottom (y center = 0.5)
-for row in 1:9, col in 1:9
-    val = puzzle[row, col]
-    if val != 0
-        text!(ax, string(val);
-              position = Point2f(col - 0.5, 9.5 - row),
-              fontsize = 33,
-              color    = INK,
-              align    = (:center, :center),
-        )
-    end
-end
+# Given numbers, centered in their cells; row 1 at the top
+givens = [(r, c) for r in axes(grid, 1) for c in axes(grid, 2) if grid[r, c] != 0]
+text!(ax, [Point2f(c - 0.5, n + 0.5 - r) for (r, c) in givens];
+      text     = [string(grid[r, c]) for (r, c) in givens],
+      fontsize = 33,
+      color    = INK,
+      align    = (:center, :center),
+)
 
-limits!(ax, -0.15, 9.15, -0.15, 9.15)
+limits!(ax, -0.15, n + 0.15, -0.15, n + 0.15)
 
 # Save
 save("plot-$(THEME).png", fig; px_per_unit = 2)
