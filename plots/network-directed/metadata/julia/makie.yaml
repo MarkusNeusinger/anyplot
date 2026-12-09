@@ -2,9 +2,9 @@ library: makie
 language: julia
 specification_id: network-directed
 created: '2026-09-05T10:02:52Z'
-updated: '2026-12-09T01:29:49Z'
+updated: '2026-12-09T01:43:11Z'
 generated_by: claude-sonnet
-workflow_run: 48203309011
+workflow_run: 48205485566
 issue: 2858
 language_version: 1.13.4
 library_version: 0.24.16
@@ -16,35 +16,36 @@ quality_score: 85
 review:
   strengths:
   - Layered hierarchical layout (longest-chain layers plus barycenter crossing reduction)
-    reads the dependency flow top to bottom, from applications to the shared logging
+    reads the dependency flow top to bottom, from the applications to the shared logging
     sink
   - Node labels sit beside their nodes, clear of every edge and arrowhead, in both
     themes
   - Edges that would cut through an unrelated node are bent around it, so every arrow
     reads from its true source to its true target
   - 'Group colors follow the Imprint order from #009E73 and stay identical across
-    themes; chrome flips cleanly with theme tokens'
-  - Column constants and a marked Data block make the file adaptable to a user's edge
-    table
+    themes; chrome flips cleanly through the theme tokens'
+  - Native arrows2d! arrows with one consistent filled style, and two Legends composed
+    in a nested GridLayout
   weaknesses:
-  - 'SC-04 (both): node size varies with in-degree (26 px for leaves up to 68 px for
-    ''logging'') but no key says what size means → give the size a key (a size legend
-    for in-degree) or draw all nodes at one size. Likely cause: marker_size(n) = 26
-    + 6 * indegree[n] with only a group-color Legend.'
-  - 'Suggestion: the arrowheads stop a few pixels short of each target''s border;
-    a node_radius closer to the marker radius would seat them on it.'
+  - 'SC-02 (both): the arrowheads end visibly short of their target nodes (about 25-40
+    px of empty gap at ''logging'' and the middle tier) instead of at the node border,
+    as the spec''s first characteristic bullet asks → tips touching the marker edge
+    (gap about 0 px). Likely cause: node_radius(n) = 0.06 + 0.0065 * marker_size(n)
+    overestimates the marker radius in data units.'
+  - 'Suggestion: align the ''Group'' and ''Incoming edges (node size)'' legend titles
+    on one baseline so the two keys read as one row.'
   - 'Suggestion: the two label-placement comments above the label loop contradict
     each other (''below'' vs ''beside''); keep the one that matches the code.'
   image_description: |-
     Light render (plot-light.png):
-      Background: warm off-white #FAF8F1.
-      Chrome: bold dark title "network-directed · julia · makie · anyplot.ai" at top; node labels in dark ink to the right of each node; two-row group legend (Applications, Services, Infrastructure/utilities, Data format, Core) at the bottom. All text readable, nothing clipped.
-      Data: 12 nodes in five hierarchical layers, colored by group with Applications in #009E73, then lavender, blue, ochre, red; node size grows with in-degree (logging largest). 19 translucent gray edges with filled arrowheads ending near each target's border; cli->logging is routed as a dog-leg around the right side, cache->logging bends around json.
+      Background: warm off-white #FAF8F1, no axes or grid.
+      Chrome: bold dark title "network-directed · julia · makie · anyplot.ai" centered at the top; dark node labels to the right of each node; bottom row holds a two-row "Group" legend (Applications, Services, Infrastructure/utilities, Data format, Core) and an "Incoming edges (node size)" key with gray circles for 0, 3 and 6. All text readable, nothing clipped.
+      Data: 12 nodes in five hierarchical tiers colored by group (Applications #009E73, Services lavender, Infrastructure blue, Data format ochre, Core red); node size grows with in-degree, 'logging' largest. 19 translucent gray edges with filled arrowheads that stop a visible gap short of their targets; cli->logging runs as a dog-leg around the right side, cache->logging bends around crypto's line.
       Legibility verdict: PASS
 
     Dark render (plot-dark.png):
       Background: warm near-black #1A1A17.
-      Chrome: same title, labels and legend in light ink; no dark-on-dark text anywhere.
+      Chrome: same title, labels and both legends in light ink; size-key circles in light gray; no dark-on-dark text anywhere.
       Data: node colors identical to the light render; edges a lighter translucent gray, still clearly visible; same layout and routing.
       Legibility verdict: PASS
   criteria_checklist:
@@ -57,49 +58,49 @@ review:
         score: 8
         max: 8
         passed: true
-        comment: Title 20 pt, node labels 13 pt and legend 14 pt (x2 on save), all
-          readable in both themes
+        comment: Title 20 pt, node labels 13 pt and legend 14 pt (x2 on save); all
+          text readable in both themes
       - id: VQ-02
         name: No Overlap
         score: 6
         max: 6
         passed: true
-        comment: Labels sit to the right of their nodes, clear of every edge and arrowhead;
+        comment: Labels sit to the right of their nodes, clear of edges and arrowheads;
           no text collisions
       - id: VQ-03
         name: Element Visibility
         score: 6
         max: 6
         passed: true
-        comment: Nodes 26-68 px markers on a sparse 12-node graph, arrowheads and
-          shafts visible in both themes; legend dots match node colors
+        comment: Sparse 12-node graph with 26-68 px markers; shafts and filled arrowheads
+          visible in both themes; legend dots match node colors
       - id: VQ-04
         name: Color Accessibility
         score: 2
         max: 2
         passed: true
-        comment: Imprint group colors with distinct lightness; labels name every node,
+        comment: Imprint group colors of distinct lightness; every node is labeled,
           so color is never the sole signal
       - id: VQ-05
         name: Layout & Canvas
         score: 4
         max: 4
         passed: true
-        comment: The layered graph fills the square canvas with the legend tucked
-          beneath; nothing cut off
+        comment: The layered graph fills the square canvas with the legend beneath;
+          nothing cut off
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
         max: 2
         passed: true
-        comment: 'N/A: a network has no axes; the legend names the groups'
+        comment: 'N/A: a network has no axes'
       - id: VQ-07
         name: Palette Compliance
         score: 2
         max: 2
         passed: true
-        comment: 'First group #009E73, Imprint positions in canonical order, identical
-          in both themes; #FAF8F1 / #1A1A17 backgrounds'
+        comment: 'Groups take Imprint positions 1-5 in order from #009E73, identical
+          across themes; #FAF8F1 / #1A1A17 backgrounds'
     design_excellence:
       score: 11
       max: 20
@@ -109,22 +110,22 @@ review:
         score: 5
         max: 8
         passed: false
-        comment: 'Layered hierarchy read top to bottom, group colors following the
-          tiers and a legend ordered by the hierarchy: one step beyond the baseline'
+        comment: 'Top-down layering with group colors that follow the tiers and a
+          legend ordered by the hierarchy: one step beyond the baseline'
       - id: DE-02
         name: Visual Refinement
         score: 3
         max: 6
         passed: false
-        comment: Labels placed beside nodes where no edge enters, and edges that would
-          pass through a third node are bent around it
+        comment: Labels placed beside nodes where no edge enters; edges that would
+          cut through a third node are bent around it
       - id: DE-03
         name: Data Storytelling
         score: 3
         max: 6
         passed: false
-        comment: In-degree drives node size, so the shared 'logging' sink becomes
-          the focal point the dependency story converges on
+        comment: In-degree drives node size, so the shared 'logging' sink is the focal
+          point the dependency story converges on
     spec_compliance:
       score: 14
       max: 15
@@ -134,28 +135,29 @@ review:
         score: 5
         max: 5
         passed: true
-        comment: Directed network graph with arrowheads on every edge
+        comment: Directed network graph with an arrowhead on every edge
       - id: SC-02
         name: Required Features
-        score: 4
+        score: 3
         max: 4
-        passed: true
-        comment: Arrowheads at each target border, consistent filled style, hierarchical
-          layout without axes, every node labeled and clear of edges
+        passed: false
+        comment: Hierarchical layout without axes, consistent filled arrow style,
+          every node labeled; but the arrowheads end visibly short of the target borders
+          (defect line)
       - id: SC-03
         name: Data Mapping
         score: 3
         max: 3
         passed: true
-        comment: Every edge runs from its source to its target; no edge passes through
-          an unrelated node
+        comment: Every edge runs from its source to its target; layout-positioned
+          type, so positions carry no data
       - id: SC-04
         name: Title & Legend
-        score: 2
+        score: 3
         max: 3
-        passed: false
-        comment: Title format correct and group legend matches the node colors, but
-          node size (in-degree) has no key (defect line)
+        passed: true
+        comment: Title format correct; group legend matches node colors and a size
+          key labels node size as incoming edges
     data_quality:
       score: 15
       max: 15
@@ -166,7 +168,8 @@ review:
         max: 6
         passed: true
         comment: Five layers, fan-in and fan-out, varying in-degree, a long-range
-          edge; optional weight unused and no bidirectional pair, neither a deduction
+          edge; optional weight unused and no bidirectional pair in the data, neither
+          a deduction
       - id: DQ-02
         name: Realistic Context
         score: 5
@@ -179,8 +182,8 @@ review:
         score: 4
         max: 4
         passed: true
-        comment: 12 nodes and 19 edges, inside the spec's 10-50 node range; the graph
-          is a DAG so layering is valid. No Check values in the spec
+        comment: 12 nodes and 19 edges inside the spec's 10-50 range; the graph is
+          a DAG, so the layering is valid. No Check values in the spec
     code_quality:
       score: 10
       max: 10
@@ -190,8 +193,8 @@ review:
         score: 3
         max: 3
         passed: true
-        comment: Top to bottom; pull_in, draw_arrow! and the layout helpers are short
-          and sit above their first use
+        comment: Top to bottom; pull_in, draw_arrow! (one small step repeated per
+          edge) and blocker are short helpers above their first use
       - id: CQ-02
         name: Reproducibility
         score: 2
@@ -203,7 +206,7 @@ review:
         score: 2
         max: 2
         passed: true
-        comment: CairoMakie, Colors (colorant), DataFrames, Random all used
+        comment: CairoMakie, Colors, DataFrames, Random all used
       - id: CQ-04
         name: Code Elegance
         score: 2
@@ -226,8 +229,8 @@ review:
         score: 4
         max: 5
         passed: false
-        comment: scatter!, text!, lines! on one Axis with DataAspect() and hidedecorations!/hidespines!;
-          a custom Legend built from MarkerElement entries
+        comment: arrows2d!, scatter! and text! on one Axis with DataAspect() and hidedecorations!/hidespines!;
+          a nested GridLayout composing two Legends built from MarkerElement entries
       - id: LM-02
         name: Distinctive Features
         score: 1
@@ -237,19 +240,18 @@ review:
   verdict: APPROVED
   model: claude-opus-5-5
   criteria_version: qc-933b623afc.aqr-60cf7fd770.sg-461c4c05fa.lib-f40e3d5f80
-  rendered_at: '2026-12-09T01:26:12Z'
+  rendered_at: '2026-12-09T01:39:54Z'
 impl_tags:
-  dependencies:
-  - dataframes
+  dependencies: []
   techniques:
-  - annotations
+  - layer-composition
   - custom-legend
-  - manual-layout
+  - annotations
   patterns:
+  - data-generation
   - iteration-over-groups
-  - columns-as-constants
-  dataprep:
-  - topological-sort
+  - explicit-figure
+  dataprep: []
   styling:
   - alpha-blending
   - minimal-chrome

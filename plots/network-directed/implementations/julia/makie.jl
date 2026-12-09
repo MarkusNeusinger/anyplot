@@ -137,7 +137,8 @@ for (li, ns) in enumerate(layer_nodes)
     end
 end
 
-marker_size(n) = 26.0f0 + 6.0f0 * indegree[n]
+marker_size_for(d) = 26.0f0 + 6.0f0 * d
+marker_size(n) = marker_size_for(indegree[n])
 node_radius(n) = 0.06 + 0.0065 * marker_size(n)  # data-space clearance so arrows stop at the node edge
 node_color(n) = IMPRINT_PALETTE[group_index[node_group[n]]]
 
@@ -225,10 +226,20 @@ for n in nodes
 end
 
 legend_elements = [MarkerElement(color=IMPRINT_PALETTE[i], marker=:circle, markersize=14) for i in eachindex(groups)]
-Legend(fig[2, 1], legend_elements, groups;
-    orientation=:horizontal, framevisible=false, labelcolor=INK, nbanks=2)
+
+# Size key: node size encodes the number of incoming edges (min, middle and max of the data)
+degrees = collect(values(indegree))
+size_levels = sort(unique([minimum(degrees), round(Int, (minimum(degrees) + maximum(degrees)) / 2), maximum(degrees)]))
+size_elements = [MarkerElement(color=INK_SOFT, marker=:circle, markersize=marker_size_for(d)) for d in size_levels]
+
+legend_grid = fig[2, 1] = GridLayout()
+Legend(legend_grid[1, 1], legend_elements, groups, "Group";
+    orientation=:horizontal, framevisible=false, labelcolor=INK, titlecolor=INK, nbanks=2)
+Legend(legend_grid[1, 2], size_elements, string.(size_levels), "Incoming edges (node size)";
+    orientation=:horizontal, framevisible=false, labelcolor=INK, titlecolor=INK,
+    patchsize=(marker_size_for(maximum(size_levels)), marker_size_for(maximum(size_levels))),
+    patchlabelgap=6, colgap=18, titlegap=10)
 rowgap!(fig.layout, 0)
-rowsize!(fig.layout, 2, Auto(0.05))
 
 # Save
 save("plot-$(THEME).png", fig; px_per_unit=2)
