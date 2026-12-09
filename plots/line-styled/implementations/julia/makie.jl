@@ -1,7 +1,7 @@
 # anyplot.ai
 # line-styled: Styled Line Plot
 # Library: makie 0.24.16 | Julia 1.13.4
-# Quality: 86/100 | Updated: 2026-12-08
+# Quality: 85/100 | Updated: 2026-12-09
 
 using CairoMakie
 using Colors
@@ -23,10 +23,7 @@ const IMPRINT_PALETTE = [
 
 # Columns: set these to your table's column names
 const HOUR = "Time (hours)"            # role: x
-const P50 = "p50"                      # role: y_
-const P90 = "p90"                      # role: y_
-const P99 = "p99"                      # role: y_
-const P999 = "p99.9"                   # role: y_
+const SERIES = ["p50", "p90", "p99", "p99.9"]  # role: y_
 
 # Data: replace this block with your own table, for example df = CSV.read("latency.csv", DataFrame)
 Random.seed!(42)
@@ -34,14 +31,14 @@ hours = 0:167  # 7 days x 24h
 daily_cycle = sin.(2π .* mod.(hours, 24) ./ 24 .- π / 2)  # peaks around midday
 df = DataFrame(
     HOUR => collect(hours),
-    P50 => 80.0 .+ 15.0 .* daily_cycle .+ randn(length(hours)) .* 4.0,
-    P90 => 180.0 .+ 35.0 .* daily_cycle .+ randn(length(hours)) .* 8.0,
-    P99 => 320.0 .+ 60.0 .* daily_cycle .+ randn(length(hours)) .* 15.0,
-    P999 => 480.0 .+ 90.0 .* daily_cycle .+ randn(length(hours)) .* 25.0,
+    SERIES[1] => 80.0 .+ 15.0 .* daily_cycle .+ randn(length(hours)) .* 4.0,
+    SERIES[2] => 180.0 .+ 35.0 .* daily_cycle .+ randn(length(hours)) .* 8.0,
+    SERIES[3] => 320.0 .+ 60.0 .* daily_cycle .+ randn(length(hours)) .* 15.0,
+    SERIES[4] => 480.0 .+ 90.0 .* daily_cycle .+ randn(length(hours)) .* 25.0,
 )
 
 # Plot: reads only df and the constants above
-series = names(df)[2:end]
+series = SERIES
 styles = [:solid, :dash, :dot, :dashdot]
 tail_ratio = round(Int, mean(skipmissing(df[!, series[end]])) / mean(skipmissing(df[!, series[1]])))
 
@@ -82,7 +79,7 @@ ax = Axis(
 )
 
 # Shade the spread between the two most extreme percentiles
-band!(ax, Float64.(df[!, HOUR]), Float64.(coalesce.(df[!, series[end-1]], NaN)), Float64.(coalesce.(df[!, series[end]], NaN));
+band!(ax, Float64.(coalesce.(df[!, HOUR], NaN)),Float64.(coalesce.(df[!, series[end-1]], NaN)), Float64.(coalesce.(df[!, series[end]], NaN));
       color = (IMPRINT_PALETTE[4], 0.12))
 
 for (i, name) in enumerate(series)
