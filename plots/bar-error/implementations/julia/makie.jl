@@ -19,6 +19,7 @@ BRAND    = colorant"#009E73"  # Imprint palette position 1 — ALWAYS first seri
 # Columns: set these to your table's column names
 const CATALYST = "Catalyst"            # role: category
 const YIELD    = "Reaction Yield (%)"  # role: value
+const ERROR    = "Deviation from catalyst mean (pts)"  # role: error
 
 # Data: 30 simulated runs per catalyst. Yield is bounded by a 100% ceiling, so
 # the upside spread compresses relative to the downside the closer the mean
@@ -38,15 +39,17 @@ runs = [
 df = DataFrame(
     CATALYST => repeat(catalysts; inner = n_runs),
     YIELD => vcat(runs...),
+    ERROR => vcat([r .- mean(r) for r in runs]...),
 )
 
 # Plot: reads only df and the constants above
 cats = unique(df[!, CATALYST])
 x = 1:length(cats)
 run_vals = [collect(skipmissing(df[df[!, CATALYST] .== c, YIELD])) for c in cats]
+dev_vals = [collect(skipmissing(df[df[!, CATALYST] .== c, ERROR])) for c in cats]
 mean_yield = mean.(run_vals)
-lower_err  = mean_yield .- quantile.(run_vals, 0.16)
-upper_err  = quantile.(run_vals, 0.84) .- mean_yield
+lower_err  = -quantile.(dev_vals, 0.16)
+upper_err  = quantile.(dev_vals, 0.84)
 best = argmax(mean_yield)
 runner_up = partialsortperm(mean_yield, min(2, length(cats)), rev = true)
 n_per = round(Int, nrow(df) / length(cats))
