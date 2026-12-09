@@ -1,7 +1,7 @@
 # anyplot.ai
 # bar-spine: Spine Plot for Two-Variable Proportions
-# Library: makie 0.21.9 | Julia 1.11.9
-# Quality: pending | Updated: 2026-09-27
+# Library: makie 0.24.16 | Julia 1.13.4
+# Quality: 86/100 | Updated: 2026-12-09
 
 using CairoMakie
 using Colors
