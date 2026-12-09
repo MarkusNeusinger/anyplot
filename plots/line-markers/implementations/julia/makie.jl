@@ -21,7 +21,7 @@ const MARKERS = [:circle, :utriangle, :rect, :diamond, :dtriangle, :star4, :pent
 
 # Columns: set these to your table's column names
 const HOUR = "Inspection Hour"  # role: x
-const YIELD = "Yield (%)"       # role: y
+const YIELD_PCT = "Yield (%)"   # role: y
 const LINE = "Production line"  # role: series
 
 # Data: replace this block with your own table, for example df = CSV.read("yield.csv", DataFrame)
@@ -33,7 +33,7 @@ line_b = 96.8 .+ cumsum(randn(length(hours)) .* 0.6)
 df = DataFrame(
     HOUR => repeat(collect(hours), 2),
     LINE => repeat(["Line A", "Line B"]; inner = length(hours)),
-    YIELD => vcat(line_a, line_b),
+    YIELD_PCT => vcat(line_a, line_b),
 )
 
 # Plot: reads only df and the constants above
@@ -49,7 +49,7 @@ ax = Axis(
     titlesize          = 20,
     titlecolor         = INK,
     xlabel             = HOUR,
-    ylabel             = YIELD,
+    ylabel             = YIELD_PCT,
     xlabelsize         = 14,
     ylabelsize         = 14,
     xlabelcolor        = INK,
@@ -72,8 +72,8 @@ ax = Axis(
 
 lines_names = unique(df[!, LINE])
 for (i, name) in enumerate(lines_names)
-    rows = df[df[!, LINE] .== name, :]
-    scatterlines!(ax, rows[!, HOUR], coalesce.(rows[!, YIELD], NaN);
+    rows = df[coalesce.(df[!, LINE] .== name, false), :]
+    scatterlines!(ax, rows[!, HOUR], coalesce.(rows[!, YIELD_PCT], NaN);
                   color = IMPRINT_PALETTE[mod1(i, length(IMPRINT_PALETTE))], linewidth = 3,
                   marker = MARKERS[mod1(i, length(MARKERS))], markersize = i == 1 ? 16 : 18,
                   strokewidth = 1.5, strokecolor = PAGE_BG, label = name)
