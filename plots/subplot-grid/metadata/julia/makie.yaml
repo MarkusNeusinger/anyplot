@@ -12,113 +12,118 @@ preview_url_light: https://storage.googleapis.com/anyplot-images/plots/subplot-g
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/subplot-grid/julia/makie/plot-dark.png
 preview_html_light: null
 preview_html_dark: null
-quality_score: 94
+quality_score: 87
 review:
   strengths:
-  - linkxaxes! between Price Trend and Trading Volume creates a genuine shared-axis
-    dashboard comparison, directly satisfying the spec's shared-vs-independent-axes
-    requirement
-  - Per-panel grid strategy (y-only grid for the line/bar/histogram panels, both-axes
-    grid for the scatter panel) follows the style guide's grid guidance exactly
-  - Focal-point storytelling via the peak-price marker (white stroke) and the highlighted
-    volume-spike bar, without resorting to text annotations
-  - Theme-adaptive chrome is fully correct in both renders — no dark-on-dark or light-on-light
-    failures, and the Imprint data colors are pixel-identical between light and dark
-  - 'Idiomatic CairoMakie: Figure/Axis grid layout, band! fill under the price line,
-    Label spanning fig[0, 1:2] for the figure-level title, colgap!/rowgap! for spacing
-    control'
+  - linkxaxes! ties Price Trend and Trading Volume to one trading-day scale while
+    the histogram and scatter keep independent axes, showing both axis modes the spec
+    asks for
+  - Per-panel grid density (y-only for line, bar and histogram, both axes on the scatter)
+    and hidden inner tick labels on the linked panel keep the grid clean
+  - Peak-price marker and full-opacity spike-day bar give the linked pair focal points
+    without text callouts
+  - Theme tokens threaded through a splatted chrome NamedTuple; both renders theme-correct
+    with identical Imprint data colors
+  - 'Idiomatic Makie layout: Label spanning fig[0, 1:2], colgap!/rowgap!, band! under
+    the price line'
   weaknesses:
-  - Volume vs. Return scatter markers use ochre (#BD8233) with strokewidth=0 — one
-    of the five Imprint hues that fall below WCAG 3:1 contrast on the cream background;
-    a thin ink-colored stroke (strokewidth≈1, strokecolor=INK) would tighten accessibility
-    margin per the style guide's optional-outline guidance
-  - Subplot title sizes (15pt) sit close to the tick-label weight in the type hierarchy
-    — a touch more differentiation between panel titles and tick labels would sharpen
-    the hierarchy, though current sizes are fully legible
+  - 'CQ-05 (code): the Figure is sized with the deprecated resolution = (1600, 900)
+    keyword → size = (1600, 900). Likely cause: the Figure constructor''s resolution
+    keyword.'
+  - 'Suggestion: panel titles at 15 pt sit only 1 pt above the 14 pt axis labels;
+    a slightly larger or bolder panel title would sharpen the hierarchy.'
+  - 'Suggestion: volume tick labels in scientific notation (1.5×10⁶) could read as
+    1.5M via a tickformat for a dashboard audience.'
   image_description: |-
     Light render (plot-light.png):
-      Background: Warm off-white, matches #FAF8F1 target exactly (not pure white).
-      Chrome: Title "subplot-grid · julia · makie · anyplot.ai" in bold dark ink, fully legible. Each of the four panel titles (Price Trend, Return Distribution, Trading Volume, Volume vs. Return) is dark and crisp. Axis labels (Price (USD), Daily Return (%), Trading Days, Trading Day, Volume (shares)) are dark ink; tick labels are softer gray-brown, all readable. Subtle y-only grid on the line/bar/hist panels, both-axes grid on the scatter panel.
-      Data: First series (price line + band fill + peak marker) is Imprint green #009E73. Histogram is lavender, volume bars are blue (spike day full-opacity, rest at ~60% alpha), scatter points are ochre. Colors read clearly against the light surface.
+      Background: warm off-white #FAF8F1 across the figure and all four axes.
+      Chrome: bold title 'subplot-grid · julia · makie · anyplot.ai' centered on top; panel titles Price Trend, Return Distribution, Trading Volume, Volume vs. Return in dark ink; axis titles dark, tick labels soft gray, all readable. Faint grid, left/bottom spines only.
+      Data: green #009E73 price line with a pale green band and a peak marker; lavender histogram with page-colored bar outlines; blue volume bars at 60 % alpha with the spike day at full opacity; ochre scatter of volume against return. 2x2 grid with even gaps, price and volume sharing the trading-day axis.
       Legibility verdict: PASS
 
     Dark render (plot-dark.png):
-      Background: Warm near-black, matches #1A1A17 target exactly (not pure black).
-      Chrome: Title and panel titles render in light ink (#F0EFE8), fully legible against the dark surface — no dark-on-dark failures anywhere. Tick labels use the softer light-gray secondary-text token and remain clearly readable. Grid lines are faint and non-competing.
-      Data: Price line/band/marker, histogram, volume bars, and scatter markers are pixel-identical in hue to the light render — only the chrome (background, text, grid, spines) flipped, as required.
+      Background: warm near-black #1A1A17.
+      Chrome: title, panel titles and axis titles in light ink, tick labels in light gray (volume ticks written 1.50×10⁶); no dark-on-dark text. Grid faint but visible.
+      Data: same green, lavender, blue and ochre as the light render; only chrome flipped (band fill reads as a dark green tint).
       Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
-      score: 29
+      score: 30
       max: 30
       items:
       - id: VQ-01
         name: Text Legibility
-        score: 7
+        score: 8
         max: 8
         passed: true
-        comment: All text readable in both themes; explicit font sizes throughout
+        comment: Explicit sizes (22 pt title, 15 pt panel titles, 14 pt labels); all
+          text readable in both themes
       - id: VQ-02
         name: No Overlap
         score: 6
         max: 6
         passed: true
-        comment: No collisions between text, data, or panels
+        comment: No text collisions; panels well separated
       - id: VQ-03
         name: Element Visibility
         score: 6
         max: 6
         passed: true
-        comment: Marker/line/bar sizes well matched to each panel's density
+        comment: Line, bars, histogram and 10 px scatter markers sized for each panel's
+          density
       - id: VQ-04
         name: Color Accessibility
         score: 2
         max: 2
         passed: true
-        comment: No red-green-only signal; scatter ochre could use a stroke for extra
-          contrast margin (see weaknesses)
+        comment: Distinct hues per panel, no red-green signal; ochre markers read
+          on both surfaces
       - id: VQ-05
         name: Layout & Canvas
         score: 4
         max: 4
         passed: true
-        comment: 3200x1800 canvas confirmed, no overflow or cramping, generous colgap/rowgap
+        comment: 3200x1800 canvas well filled, balanced 2x2 grid with even gaps, nothing
+          cut off
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
         max: 2
         passed: true
-        comment: All axes descriptive with units
+        comment: 'Descriptive axis titles with units: Price (USD), Volume (shares),
+          Daily Return (%), Trading Days'
       - id: VQ-07
         name: Palette Compliance
         score: 2
         max: 2
         passed: true
-        comment: 'First series #009E73, backgrounds correct in both themes, data colors
-          identical across themes'
+        comment: 'First series #009E73, Imprint positions 2-4 for the other panels,
+          #FAF8F1 / #1A1A17 backgrounds, data colors identical across themes'
     design_excellence:
-      score: 16
+      score: 11
       max: 20
       items:
       - id: DE-01
         name: Aesthetic Sophistication
-        score: 6
+        score: 5
         max: 8
         passed: true
-        comment: Band fill, focal-point highlighting, per-panel color assignment
+        comment: Coherent one-hue-per-panel scheme and a soft band fill under the
+          price line lift it above the baseline
       - id: DE-02
         name: Visual Refinement
-        score: 5
+        score: 3
         max: 6
         passed: true
-        comment: Spines removed, per-plot-type grid strategy, generous whitespace
+        comment: Grid density chosen per panel (y-only for line/bar/histogram, both
+          axes on the scatter), inner x tick labels hidden on the linked price panel
       - id: DE-03
         name: Data Storytelling
-        score: 5
+        score: 3
         max: 6
         passed: true
-        comment: Peak marker and spike-day emphasis guide the viewer without text
-          clutter
+        comment: Peak-price marker with page-colored stroke and full-opacity spike-day
+          bar give the linked pair focal points
     spec_compliance:
       score: 15
       max: 15
@@ -128,26 +133,27 @@ review:
         score: 5
         max: 5
         passed: true
-        comment: 2x2 subplot grid, four distinct plot types
+        comment: 2x2 subplot grid with four distinct plot types
       - id: SC-02
         name: Required Features
         score: 4
         max: 4
         passed: true
-        comment: Shared axes (linkxaxes!) and independent axes both demonstrated
+        comment: Shared x axis (price/volume) and independent axes both shown, consistent
+          spacing, a title per subplot; C1-C4 met, C5 N/A (no per-subplot legend needed)
       - id: SC-03
         name: Data Mapping
         score: 3
         max: 3
         passed: true
-        comment: X/Y mappings correct across all four panels
+        comment: Marks at their data values; bars from zero; axes fitted to the data
       - id: SC-04
         name: Title & Legend
         score: 3
         max: 3
         passed: true
-        comment: Title matches mandated format exactly; no legend needed given self-labeled
-          panels
+        comment: Mandated title format exact; no legend needed (N/A) as every panel
+          is self-titled single-series
     data_quality:
       score: 15
       max: 15
@@ -157,21 +163,22 @@ review:
         score: 6
         max: 6
         passed: true
-        comment: Price, volume, return distribution, and their relationship all covered
+        comment: Line, bar, histogram and scatter cells, shared and independent axes
       - id: DQ-02
         name: Realistic Context
         score: 5
         max: 5
         passed: true
-        comment: Plausible financial dashboard, neutral (no real tickers)
+        comment: Plausible financial dashboard for an unnamed security, neutral
       - id: DQ-03
         name: Appropriate Scale
         score: 4
         max: 4
         passed: true
-        comment: Price, volume, and return ranges all realistic
+        comment: 'Price 135-175 USD, returns about ±3 % with one 5 % day, volume 0.2-1.9
+          M shares: all sensible'
     code_quality:
-      score: 10
+      score: 9
       max: 10
       items:
       - id: CQ-01
@@ -179,7 +186,7 @@ review:
         score: 3
         max: 3
         passed: true
-        comment: Flat top-to-bottom script, no functions/classes
+        comment: Flat top-to-bottom script, no functions
       - id: CQ-02
         name: Reproducibility
         score: 2
@@ -197,31 +204,40 @@ review:
         score: 2
         max: 2
         passed: true
-        comment: No fake UI, appropriate complexity
+        comment: Appropriate complexity, no fake UI
       - id: CQ-05
         name: Output & API
-        score: 1
+        score: 0
         max: 1
-        passed: true
-        comment: save("plot-$(THEME).png", fig; px_per_unit=2), current CairoMakie
-          API
+        passed: false
+        comment: Figure uses the deprecated resolution keyword instead of size (defect
+          line)
     library_mastery:
-      score: 9
+      score: 7
       max: 10
       items:
       - id: LM-01
         name: Idiomatic Usage
-        score: 5
-        max: 5
-        passed: true
-        comment: Figure/Axis grid layout, chrome NamedTuple splat reuse across axes
-      - id: LM-02
-        name: Distinctive Features
         score: 4
         max: 5
         passed: true
-        comment: linkxaxes!, band!, Label spanning columns, colgap!/rowgap!
+        comment: Figure/GridLayout positioning, chrome NamedTuple splatted into each
+          Axis, colgap!/rowgap!
+      - id: LM-02
+        name: Distinctive Features
+        score: 3
+        max: 5
+        passed: true
+        comment: linkxaxes! for the shared axis, band! fill, a Label spanning fig[0,
+          1:2] for the figure title
   verdict: APPROVED
+  model: claude-opus-5-5
+  criteria_version: qc-933b623afc.aqr-60cf7fd770.sg-461c4c05fa.lib-f40e3d5f80
+  last_kept:
+    pr: 19526
+    code: no_visible_improvement
+    note: '#19526 was kept because the review saw no visible improvement over the
+      live version.'
 impl_tags:
   dependencies: []
   techniques:
