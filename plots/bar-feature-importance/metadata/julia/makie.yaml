@@ -2,68 +2,60 @@ library: makie
 language: julia
 specification_id: bar-feature-importance
 created: '2026-09-02T12:38:47Z'
-updated: '2026-09-02T12:52:56Z'
+updated: '2026-12-09T02:47:46Z'
 generated_by: claude-sonnet
-workflow_run: 33629984668
+workflow_run: 48214752531
 issue: 2276
-language_version: 1.11.9
-library_version: 0.21.9
+language_version: 1.13.4
+library_version: 0.24.16
 preview_url_light: https://storage.googleapis.com/anyplot-images/plots/bar-feature-importance/julia/makie/plot-light.png
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/bar-feature-importance/julia/makie/plot-dark.png
 preview_html_light: null
 preview_html_dark: null
-quality_score: 94
+quality_score: 86
 review:
   strengths:
-  - 'All four review-1 weaknesses are directly and correctly addressed: a Colorbar
-    now explains the green-to-blue importance gradient, titlesize increased 20→24
-    for stronger typographic hierarchy, a bolder stroke callout highlights the #1
-    driver (Contract Type), and xlims! now tightens the x-axis to just above the longest
-    error bar for better canvas utilization'
-  - Correct horizontal bar chart sorted so the highest importance (Contract Type,
-    18.4%) sits at the top, exactly matching the spec's sort direction
-  - 'All spec features present: std-dev error bars, a sequential color gradient mapped
-    to importance with an explanatory Colorbar, and precise percentage value labels
-    at the end of each bar'
-  - 'Theme-adaptive chrome is fully correct in both renders — no dark-on-dark or light-on-light
-    failures, and the imprint_seq gradient (#009E73 → #4467A3) is pixel-identical
-    between light and dark'
-  - 'Idiomatic Makie layout usage: Colorbar placed via fig[1,2] with colsize!(fig.layout,
-    2, Fixed(90)) for a properly proportioned side panel, direction=:x barplot! with
-    vectorized color/colorrange mapping, and the errorbars! recipe'
-  - Realistic, neutral churn-model feature set with a plausible decreasing-importance
-    distribution normalized to sum to 1 and std dev scaled sensibly to each bar's
-    magnitude
-  - 'Clean, idiomatic single-file KISS script: explicit Random.seed!(42), no unused
-    imports, current size= API'
+  - Horizontal barplot! (direction = :x) sorted ascending so Contract Type (18.4%)
+    sits at the top, every bar rising from a zero baseline with its full feature name
+    beside it
+  - 'Bars colored by importance through ANYPLOT_SEQ_MARKS with the theme''s own stops
+    (light: #009E73 → #024582 → #351E45; dark: #6F7E20 → #009E73 → #CDD9FF), so color
+    and length tell the same ranking and the weakest olive/green bars stay distinct
+    from the page in both themes'
+  - Error whiskers drawn as two layered errorbars! calls, a page-colored under-stroke
+    beneath an INK stroke, so they stay visible on every step of the gradient, from
+    the deep purple top bar to the pale lavender one in dark mode
+  - Value labels placed past each whisker cap, never colliding with an error bar,
+    with percentage formatting shared by the x axis, the labels and the Colorbar (xtickformat
+    / tickformat)
+  - 'Idiomatic Makie layout: Colorbar in fig[1, 2] with colsize!(fig.layout, 2, Fixed(90)),
+    colorrange shared with the bars, xlims! derived from the data'
+  - 'Adaptable top-down script: column constants above a single DataFrame Data block,
+    plot code reading only df, dropmissing/coalesce for user tables, Random.seed!(42)'
+  - 'Theme-adaptive chrome fully correct: INK / INK_SOFT text, spines and ticks readable
+    on #FAF8F1 and #1A1A17, subtle x-only grid'
   weaknesses:
-  - Error-bar whisker caps (whiskerwidth=8, linewidth=1.5) remain on the thin side
-    relative to the 3200x1800 canvas — a slightly bolder whiskerwidth (~10-12) would
-    improve at-a-glance visibility
-  - The Colorbar label duplicates the x-axis label text ('Relative Importance') verbatim
-    — a shorter label like 'Importance' on the colorbar would reduce redundancy without
-    losing clarity
-  - Design is still fundamentally a sorted-bar-plus-gradient layout; beyond the single
-    stroke callout on the top bar there is no additional annotation (e.g. a short
-    note on what drives the top feature) that would push data storytelling into 'excellent'
-    territory
+  - 'Suggestion: the 6 px page-colored under-stroke reads as a light double line running
+    through the bars; a narrower halo (linewidth about 4) would keep the whiskers
+    visible with less visual noise.'
+  - 'Suggestion: the x axis runs to about 24% while the longest label ends near 22.5%;
+    a factor of about 1.10 instead of 1.15 in xlims! would give the bars a little
+    more width.'
   image_description: |-
     Light render (plot-light.png):
-      Background: Warm off-white, consistent with #FAF8F1 - not pure white.
-      Chrome: Title "bar-feature-importance · julia · makie · anyplot.ai" in dark ink at titlesize=24, fully visible, comfortably proportioned (~65-70% of plot width). X-axis label "Relative Importance" with percentage tick labels (0%, 5%, 10%, 15%, 20%). 14 feature-name tick labels on the Y-axis ("Contract Type" down to "Partner"), all in dark/soft-dark ink. Subtle vertical gridlines only, top/right spines removed. All text clearly readable against the light background.
-      Data: 14 horizontal bars sorted ascending bottom-to-top by importance (highest, "Contract Type" at 18.4%, at the top), colored with a continuous green-to-blue gradient (imprint_seq, #009E73 -> #4467A3) that shifts toward blue as importance increases. The top bar carries a bold dark stroke outline as a callout. Each bar has a std-dev error whisker and a percentage value label placed past the whisker cap. A Colorbar to the right of the plot explains the gradient with "%"-formatted ticks and a "Relative Importance" label. First series/lowest-importance bars render near brand green #009E73.
+      Background: Warm off-white consistent with #FAF8F1, not pure white.
+      Chrome: Bold title "bar-feature-importance · julia · makie · anyplot.ai" centred at the top (~35% of canvas width over the axis), x-axis title "Relative importance" with 0%–20% ticks every 5%, 14 feature names on the y axis (Contract Type … Partner) in INK_SOFT, right-hand Colorbar labelled "Importance" with 5%/10%/15% ticks. Top/right spines removed, faint vertical grid only. All text readable.
+      Data: 14 horizontal bars sorted highest at top, colored by importance with the light marks stops of imprint_seq: brand green #009E73 for Partner (1.6%) through teal and blue #024582 to deep purple #351E45 for Contract Type (18.4%), which also carries a thin dark outline. Each bar has a black std-dev whisker with a light page-colored halo, visible on both the dark and the green bars, and a percentage value label right of the whisker cap.
       Legibility verdict: PASS
 
     Dark render (plot-dark.png):
-      Background: Warm near-black, consistent with #1A1A17 - not pure black.
-      Chrome: Same title, axis label, and tick labels now rendered in light ink / soft light grey, fully legible against the dark surface. Gridlines are faint light lines. Colorbar ticks and label are light-colored.
-      Data: Bar colors are pixel-identical to the light render - the same green-to-blue gradient across the same sorted bars and the same bold-stroke callout on the top bar (rendered as a light/white outline for contrast on dark), confirming the data-color layer is theme-independent. Error whiskers and value labels are light-colored for contrast against the dark surface.
-      Legibility verdict: PASS - no dark-on-dark failures; every title, label, tick, and annotation is clearly readable, and the gradient's green end still reads well against the dark background.
-
-    Both renders confirm theme-adaptive chrome is correctly implemented while the imprint_seq data-color gradient and the new Colorbar/callout additions stay visually constant across themes.
+      Background: Warm near-black consistent with #1A1A17, not pure black.
+      Chrome: Title, axis title, ticks, feature names and Colorbar label/ticks all in light ink (#F0EFE8 / #B8B7B0); grid faint light lines. No dark-on-dark text anywhere.
+      Data: Same bars and ordering; the continuous ramp takes the dark marks stops (olive #6F7E20 for Partner, brand green #009E73 around 5%, pale lavender #CDD9FF for Contract Type, outlined in light ink). Whiskers are light ink with a dark halo, visible on the pale top bars and the olive bottom bars alike; value labels light ink, clear of the whiskers.
+      Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
-      score: 29
+      score: 30
       max: 30
       items:
       - id: VQ-01
@@ -71,74 +63,73 @@ review:
         score: 8
         max: 8
         passed: true
-        comment: Explicit sizes throughout; titlesize raised 20->24 fixes the under-filled
-          title from review 1, now ~65-70% of plot width, readable in both themes
+        comment: All sizes explicit (title 24, x label 16, ticks 13/14, value labels
+          14, colorbar label 14), at or above the Makie references; readable in both
+          themes
       - id: VQ-02
         name: No Overlap
         score: 6
         max: 6
         passed: true
-        comment: No collisions between labels, whiskers, ticks, colorbar, or title
+        comment: Value labels sit past the whisker caps; no text collisions
       - id: VQ-03
         name: Element Visibility
-        score: 5
+        score: 6
         max: 6
         passed: true
-        comment: Bars and whiskers visible and appropriately sized for 14 categories;
-          whisker caps still a touch thin
+        comment: Bars well sized for 14 features; haloed whiskers visible on every
+          gradient step in both themes
       - id: VQ-04
         name: Color Accessibility
         score: 2
         max: 2
         passed: true
-        comment: imprint_seq gradient is CVD-safe with good contrast on both surfaces;
-          length + color are redundant encodings
+        comment: Monotone-lightness ramp, length and color redundant, no red-green
+          signal
       - id: VQ-05
         name: Layout & Canvas
         score: 4
         max: 4
         passed: true
-        comment: Tightened xlims! (max*1.15) fixes prior right-side whitespace; plot
-          + colorbar fill a large majority of the canvas with balanced margins
+        comment: Axis and colorbar fill the landscape canvas with balanced margins
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
         max: 2
         passed: true
-        comment: '"Relative Importance" with % ticks; Y feature names are self-explanatory'
+        comment: '''Relative importance'' with % tick units; feature names readable'
       - id: VQ-07
         name: Palette Compliance
         score: 2
         max: 2
         passed: true
-        comment: 'Correct imprint_seq gradient (#009E73 -> #4467A3), identical across
-          themes, theme-correct chrome/backgrounds'
+        comment: imprint_seq marks ramp with each theme's stops; theme-correct backgrounds
+          and chrome
     design_excellence:
-      score: 16
+      score: 10
       max: 20
       items:
       - id: DE-01
         name: Aesthetic Sophistication
-        score: 6
+        score: 4
         max: 8
         passed: true
-        comment: New Colorbar makes the continuous magnitude-based coloring explicit
-          and thoughtful, clearly above a well-configured default, though not yet
-          at FiveThirtyEight-level polish
+        comment: The style-guide baseline, cleanly executed; nothing decided clearly
+          beyond it
       - id: DE-02
         name: Visual Refinement
-        score: 5
+        score: 3
         max: 6
         passed: true
-        comment: Spines trimmed, grid subtle, whitespace now well-balanced after the
-          x-axis tightening; still slight room around the colorbar column
+        comment: 'Beyond baseline: one percent format shared by axis, labels and colorbar;
+          colorbar column width fixed to the plot; xlims fitted to the whiskers'
       - id: DE-03
         name: Data Storytelling
-        score: 5
+        score: 3
         max: 6
         passed: true
-        comment: 'Sort order + gradient + bold-stroke callout on the #1 driver (Contract
-          Type) create a clear, immediate focal point that review 1 was missing'
+        comment: 'Self-chosen focal point: ink outline on the top driver, on top of
+          the required sort and gradient'
     spec_compliance:
       score: 15
       max: 15
@@ -148,27 +139,28 @@ review:
         score: 5
         max: 5
         passed: true
-        comment: Correct horizontal bar chart
+        comment: Horizontal feature-importance bar chart
       - id: SC-02
         name: Required Features
         score: 4
         max: 4
         passed: true
-        comment: Sorting, color gradient with colorbar, error bars, and value annotations
-          all present
+        comment: 'C1–C5 met: zero baseline, sorted highest at top, sequential gradient,
+          value labels clear of whiskers, whiskers centered on bar ends and visible
+          on every fill'
       - id: SC-03
         name: Data Mapping
         score: 3
         max: 3
         passed: true
-        comment: Features on Y, importance on X, all 14 features visible
+        comment: Features on y, importance on x from 0; round 5% ticks; colorbar ticks
+          5/10/15%
       - id: SC-04
         name: Title & Legend
         score: 3
         max: 3
         passed: true
-        comment: Title matches the mandated format exactly; colorbar legend now explains
-          the gradient
+        comment: Mandated title format; Colorbar keys the gradient
     data_quality:
       score: 15
       max: 15
@@ -178,22 +170,21 @@ review:
         score: 6
         max: 6
         passed: true
-        comment: Shows sorting, gradient coloring, error bars, and annotations - all
-          spec-noted aspects covered
+        comment: Dominant features, long tail, per-feature std error bars
       - id: DQ-02
         name: Realistic Context
         score: 5
         max: 5
         passed: true
-        comment: Plausible, neutral customer-churn random-forest feature-importance
-          scenario
+        comment: Telco churn random-forest features (Contract Type, Tenure, Monthly
+          Charges …), neutral and real
       - id: DQ-03
         name: Appropriate Scale
         score: 4
         max: 4
         passed: true
-        comment: Importances normalized to sum to 1 with a realistic decreasing long-tail
-          distribution; std dev scaled sensibly
+        comment: 'Checked: raw importances sum to 1.000, labels 18.4% … 1.6% match
+          bar ends on the axis; std 12–22% of each share. No Check values in the spec'
     code_quality:
       score: 10
       max: 10
@@ -203,63 +194,65 @@ review:
         score: 3
         max: 3
         passed: true
-        comment: Linear imports -> theme tokens -> data -> plot -> save
+        comment: Constants → Data → Plot → Save, top to bottom, no functions beyond
+          a formatter lambda
       - id: CQ-02
         name: Reproducibility
         score: 2
         max: 2
         passed: true
-        comment: Random.seed!(42) set before any random draws
+        comment: Random.seed!(42)
       - id: CQ-03
         name: Clean Imports
         score: 2
         max: 2
         passed: true
-        comment: CairoMakie, Colors, Random all used
+        comment: CairoMakie, Colors, DataFrames, Random all used
       - id: CQ-04
         name: Code Elegance
         score: 2
         max: 2
         passed: true
-        comment: Appropriate complexity, no fake UI or interactivity
+        comment: Appropriate complexity; no fake UI
       - id: CQ-05
         name: Output & API
         score: 1
         max: 1
         passed: true
-        comment: Saves plot-$(THEME).png with px_per_unit=2; current size= API
+        comment: save("plot-$(THEME).png"; px_per_unit = 2), size= API
     library_mastery:
-      score: 9
+      score: 6
       max: 10
       items:
       - id: LM-01
         name: Idiomatic Usage
-        score: 5
-        max: 5
-        passed: true
-        comment: Correct high-level Figure/Axis/barplot!/errorbars!/text! usage now
-          paired with an idiomatic Colorbar + colsize! layout, resolving review 1's
-          missing-colorbar critique
-      - id: LM-02
-        name: Distinctive Features
         score: 4
         max: 5
         passed: true
-        comment: Vectorized color=/colormap=/colorrange= mapping on barplot!, the
-          errorbars! recipe, and explicit fig.layout column sizing for the Colorbar
-          go beyond generic usage
+        comment: barplot! with direction = :x and value-mapped color/colorrange, Colorbar
+          sharing the range in the GridLayout with colsize! Fixed, DataFrames dropmissing/sort
+      - id: LM-02
+        name: Distinctive Features
+        score: 2
+        max: 5
+        passed: true
+        comment: Layered errorbars! recipe calls as a halo and function-valued xtickformat/tickformat
   verdict: APPROVED
+  model: claude-opus-5-5
+  criteria_version: qc-933b623afc.aqr-60cf7fd770.sg-461c4c05fa.lib-f40e3d5f80
+  rendered_at: '2026-12-09T02:43:59Z'
 impl_tags:
   dependencies: []
   techniques:
   - colorbar
   - annotations
+  - layer-composition
   - manual-ticks
   patterns:
   - data-generation
-  - explicit-figure
   dataprep:
   - normalization
   styling:
   - custom-colormap
   - edge-highlighting
+  - grid-styling
