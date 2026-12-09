@@ -180,7 +180,7 @@ poly!(ax, [Rect2f(n.x0, n.depth, n.w, bar_height) for n in nodes];
 
 # Function-name labels, only where the bar is wide enough to fit the text.
 for n in nodes
-    if n.w >= length(n.name) * 0.0058 + 0.012
+    if n.w >= length(n.name) * 0.0042 + 0.0075
         text!(ax, n.x0 + 0.005, n.depth + bar_height / 2;
             text     = n.name,
             align    = (:left, :center),
