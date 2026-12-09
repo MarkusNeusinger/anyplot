@@ -12,13 +12,13 @@ preview_url_light: https://storage.googleapis.com/anyplot-images/plots/arc-basic
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/arc-basic/julia/makie/plot-dark.png
 preview_html_light: null
 preview_html_dark: null
-quality_score: 87
+quality_score: 86
 review:
   strengths:
   - 'Correct arc diagram: 12 nodes on one baseline, every edge an arc above it with
     height proportional to node distance (h = 0.55 r)'
-  - Weight doubly encoded by arc width and opacity, and edge type by Imprint positions
-    1 and 2, keyed in a legend with weight ranges
+  - Weight encoded by arc width and opacity, and edge type by Imprint positions 1
+    and 2, keyed in a legend with weight ranges
   - All arcs, including the weight-1 cross-group bridges, stay traceable to both end
     nodes in both themes
   - Theme tokens threaded through title, labels, baseline, node strokes and legend;
@@ -27,22 +27,25 @@ review:
     with colsize!
   - Flat, deterministic, readable script with only used imports
   weaknesses:
-  - 'Suggestion: center the title on the whole figure (Label in fig[0, :]) rather
-    than over the axis column, so it does not sit visibly left of the canvas center.'
+  - 'DQ-02 (both): the twelve researchers are named Alice, Bob, Carol … Leo, one alphabetical
+    placeholder name per letter A–L, which reads as a generic example rather than
+    a real team → varied, plausible researcher names (e.g. surnames or full names).
+    Likely cause: the node name list in the Data block.'
+  - 'Suggestion: center the title over the whole figure (a Label in fig[0, :]) instead
+    of the axis column, so it does not sit left of the canvas center.'
   - 'Suggestion: the legend''s ''Connection type'' title is set but does not show
-    in the render; pass it positionally (Legend(fig[1, 2], elements, labels, "Connection
-    type")) if a title is wanted.'
+    in the render; pass it positionally if a legend title is wanted.'
   image_description: |-
     Light render (plot-light.png):
       Background: Warm off-white #FAF8F1, not pure white.
-      Chrome: Bold dark title 'arc-basic · julia · makie · anyplot.ai' at the top, centered over the plot column (slightly left of canvas center). No value axes or grid. Node labels Alice..Leo in INK_SOFT below a thin dark baseline, evenly spaced and readable. Legend at the right middle: thick green line 'Within-group (weight 3–5)', thin lavender line 'Cross-group (weight 1–2)', green dot 'Researcher'; dark text, readable.
-      Data: 12 green #009E73 node dots with a page-colored ring; 12 within-group arcs in green (thicker, more opaque for weight 4-5) forming three clusters of four; 5 lavender #C475FD cross-group arcs, including the tall Alice-Leo and Carol-Kim spans and the short Hank-Iris bridge. Arc heights grow with node distance.
+      Chrome: Bold dark title 'arc-basic · julia · makie · anyplot.ai' at the top, centered over the plot column. No value axes or grid. Node labels Alice..Leo in INK_SOFT below a thin dark baseline, evenly spaced and readable. Legend at the right middle: thick green line 'Within-group (weight 3–5)', thin lavender line 'Cross-group (weight 1–2)', green dot 'Researcher'; dark text, readable.
+      Data: 12 green #009E73 node dots with a page-colored ring; 12 within-group green arcs (thicker, more opaque for weight 4-5) in three clusters of four; 5 lavender #C475FD cross-group arcs, including the tall Alice-Leo and Carol-Kim spans and the short Hank-Iris bridge. Arc heights grow with node distance.
       Legibility verdict: PASS
 
     Dark render (plot-dark.png):
       Background: Warm near-black #1A1A17, not pure black.
       Chrome: Title in light ink, node labels and legend text in light INK_SOFT, light baseline; no dark-on-dark text anywhere.
-      Data: Same #009E73 green and #C475FD lavender arcs and nodes as the light render (lavender reads slightly deeper through its alpha on the dark surface); weight-1 lavender arcs remain clearly traceable end to end.
+      Data: Same #009E73 green and #C475FD lavender arcs and nodes as the light render (lavender reads deeper through its alpha on the dark surface); weight-1 lavender arcs remain traceable end to end.
       Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
@@ -54,8 +57,8 @@ review:
         score: 8
         max: 8
         passed: true
-        comment: 'Explicit sizes: title 24, node labels 16, legend labels 15 (all
-          at or above the Makie reference of 20/12); every text readable on both backgrounds.'
+        comment: 'Explicit sizes: title 24, node labels 16, legend labels 15; every
+          text readable on both backgrounds (INK title, INK_SOFT labels).'
       - id: VQ-02
         name: No Overlap
         score: 6
@@ -68,37 +71,38 @@ review:
         score: 6
         max: 6
         passed: true
-        comment: '17 arcs at alpha 0.58-0.90 and 1.9-4.0 px; even the weight-1 lavender
-          arcs are clearly traceable on #1A1A17; node dots 16 px with a page-colored
-          ring.'
+        comment: 17 arcs at alpha 0.58-0.90 and 1.9-4.0 px; the weight-1 lavender
+          arcs stay traceable end to end in both themes; 16 px node dots with a page-colored
+          ring; legend glyphs match the marks.
       - id: VQ-04
         name: Color Accessibility
         score: 2
         max: 2
         passed: true
-        comment: 'Green #009E73 vs lavender #C475FD differ in hue and lightness, and
-          weight is doubly encoded by width; CVD-safe.'
+        comment: 'Green #009E73 vs lavender #C475FD differ in hue and lightness; weight
+          also carried by width; CVD-safe.'
       - id: VQ-05
         name: Layout & Canvas
         score: 4
         max: 4
         passed: true
-        comment: Arcs span the full axis width and the tallest arc reaches near the
-          title; little dead space below the labels; legend sits in its own column.
+        comment: Arcs span the axis width, the tallest arc reaches toward the title,
+          the legend sits in its own column; nothing cut off. Empty space beside the
+          tallest arcs is permitted by the spec.
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
         max: 2
         passed: true
-        comment: N/A for axis titles (positional layout, no value axes); mandated
-          title present.
+        comment: N/A for axis titles (positional layout, no value axes, as C1 asks);
+          mandated title present.
       - id: VQ-07
         name: Palette Compliance
         score: 2
         max: 2
         passed: true
-        comment: 'Within-group arcs and nodes #009E73 (position 1), cross-group arcs
-          #C475FD (position 2), identical in both renders; backgrounds #FAF8F1 / #1A1A17;
+        comment: 'Within-group arcs and nodes #009E73 (Imprint 1), cross-group arcs
+          #C475FD (Imprint 2), identical in both renders; backgrounds #FAF8F1 / #1A1A17;
           chrome flips correctly.'
     design_excellence:
       score: 11
@@ -109,15 +113,15 @@ review:
         score: 5
         max: 8
         passed: true
-        comment: 'Above default: a deliberate weight hierarchy (alpha and width both
-          scale with weight) that makes heavy within-group ties read first and the
-          few cross-group bridges read as thin lavender threads.'
+        comment: 'Above default: opacity and width both scale with weight, so heavy
+          within-group ties read first and the cross-group bridges read as light threads;
+          clear INK title vs INK_SOFT label hierarchy.'
       - id: DE-02
         name: Visual Refinement
         score: 3
         max: 6
         passed: true
-        comment: 'Above default: node dots carry a page-colored stroke that separates
+        comment: 'Above default: node dots carry a page-colored stroke separating
           them from converging arc ends; baseline extends half a step past the end
           nodes.'
       - id: DE-03
@@ -125,9 +129,9 @@ review:
         score: 3
         max: 6
         passed: true
-        comment: 'Above default: the green/lavender split by connection type lets
-          three within-group clusters emerge, with the cross-group bridges standing
-          out as the long-range story.'
+        comment: 'Above default: the weight-driven alpha makes the three teams'' clusters
+          emerge as the dominant structure, with the long cross-group bridges as the
+          secondary story.'
     spec_compliance:
       score: 15
       max: 15
@@ -138,22 +142,23 @@ review:
         max: 5
         passed: true
         comment: 'Correct arc diagram: one row of nodes, every edge an arc above the
-          line, no excluded layers.'
+          line; color by type and width by weight are allowed by Data/Notes; no excluded
+          layers.'
       - id: SC-02
         name: Required Features
         score: 4
         max: 4
         passed: true
         comment: Height grows with node distance (h = 0.55 r), semi-transparent arcs,
-          readable labels at each node, color by type and width by weight as the Notes
-          allow; all C1-C5 met.
+          readable labels at each node, node order of first appearance; C1-C5 all
+          met.
       - id: SC-03
         name: Data Mapping
         score: 3
         max: 3
         passed: true
         comment: Nodes at their sequence positions, all 17 edges drawn between the
-          correct endpoints; no value axes.
+          correct endpoints; no displacement.
       - id: SC-04
         name: Title & Legend
         score: 3
@@ -162,7 +167,7 @@ review:
         comment: Title 'arc-basic · julia · makie · anyplot.ai' correct; legend keys
           both connection types with their weight ranges and the node marker.
     data_quality:
-      score: 15
+      score: 14
       max: 15
       items:
       - id: DQ-01
@@ -174,11 +179,11 @@ review:
           and two connection types are all shown.
       - id: DQ-02
         name: Realistic Context
-        score: 5
+        score: 4
         max: 5
         passed: true
-        comment: 'Research co-authorship network of 12 researchers in three teams:
-          neutral and plausible.'
+        comment: Research co-authorship network is neutral and plausible, but the
+          researchers are the alphabetical placeholder names Alice..Leo (defect line).
       - id: DQ-03
         name: Appropriate Scale
         score: 4
@@ -220,7 +225,8 @@ review:
         score: 1
         max: 1
         passed: true
-        comment: Saves plot-$(THEME).png with px_per_unit = 2 and size = (1600, 900).
+        comment: Saves plot-$(THEME).png with px_per_unit = 2 at size (1600, 900)
+          -> 3200x1800.
     library_mastery:
       score: 6
       max: 10
@@ -238,11 +244,16 @@ review:
         max: 5
         passed: false
         comment: Typed LineElement/MarkerElement legend entries and the (color, alpha)
-          tuple syntax are Makie-specific.
+          tuple syntax are Makie-specific; nothing more distinctive.
   verdict: APPROVED
   model: claude-opus-5-5
-  criteria_version: qc-5ab8f49b1a.aqr-60cf7fd770.sg-461c4c05fa.lib-d8fa00e2b0
+  criteria_version: qc-933b623afc.aqr-60cf7fd770.sg-461c4c05fa.lib-f40e3d5f80
   rendered_at: '2026-12-02T02:53:17Z'
+  last_kept:
+    pr: 19641
+    code: no_visible_improvement
+    note: '#19641 was kept because the review saw no visible improvement over the
+      live version.'
 impl_tags:
   dependencies: []
   techniques:
