@@ -5,6 +5,7 @@
 
 using CairoMakie
 using Colors
+using DataFrames
 using RDatasets
 using Statistics
 using LinearAlgebra
@@ -12,28 +13,41 @@ using LinearAlgebra
 # --- Theme tokens ------------------------------------------------------------
 const THEME       = get(ENV, "ANYPLOT_THEME", "light")
 const PAGE_BG     = THEME == "light" ? colorant"#FAF8F1" : colorant"#1A1A17"
+const ELEVATED_BG = THEME == "light" ? colorant"#FFFDF6" : colorant"#242420"
 const INK         = THEME == "light" ? colorant"#1A1A17" : colorant"#F0EFE8"
 const INK_SOFT    = THEME == "light" ? colorant"#4A4A44" : colorant"#B8B7B0"
+
+# Imprint palette
 const IMPRINT_PALETTE = [
     colorant"#009E73", colorant"#C475FD", colorant"#4467A3", colorant"#BD8233",
     colorant"#AE3030", colorant"#2ABCCD", colorant"#954477", colorant"#99B314",
 ]
 
-# --- Data ---------------------------------------------------------------------
+# Columns: set these to your table's column names
+const FEATURES = ["Sepal Length", "Sepal Width", "Petal Length", "Petal Width"]  # role: feature_
+const SPECIES = "Species"                                                          # role: labels
+
+# Data: replace this block with your own table, for example df = CSV.read("measurements.csv", DataFrame)
 iris = RDatasets.dataset("datasets", "iris")
-feature_names = ["Sepal Length", "Sepal Width", "Petal Length", "Petal Width"]
-features = Matrix(iris[:, [:SepalLength, :SepalWidth, :PetalLength, :PetalWidth]])
-species = String.(iris.Species)
+df = DataFrame(
+    FEATURES[1] => iris.SepalLength,
+    FEATURES[2] => iris.SepalWidth,
+    FEATURES[3] => iris.PetalLength,
+    FEATURES[4] => iris.PetalWidth,
+    SPECIES => String.(iris.Species),
+)
+
+# Plot: reads only df and the constants above
+rows = dropmissing(df, [FEATURES; SPECIES])
+features = Matrix{Float64}(rows[!, FEATURES])
+species = rows[!, SPECIES]
 groups = unique(species)
 
 # Standardize so PCA decomposes the correlation matrix, not the covariance matrix
-feature_means = mean(features; dims = 1)
-feature_stds = std(features; dims = 1)
-standardized = (features .- feature_means) ./ feature_stds
+standardized = (features .- mean(features; dims = 1)) ./ std(features; dims = 1)
 
 # Eigen-decompose the correlation matrix, sorted by descending eigenvalue
-correlation = Symmetric(cor(standardized))
-eigen_result = eigen(correlation)
+eigen_result = eigen(Symmetric(cor(standardized)))
 order = sortperm(eigen_result.values; rev = true)
 eigenvalues = eigen_result.values[order]
 eigenvectors = eigen_result.vectors[:, order]
@@ -48,9 +62,8 @@ loading_radius = maximum(sqrt.(loadings[:, 1] .^ 2 .+ loadings[:, 2] .^ 2))
 arrow_scale = 0.85 * score_radius / loading_radius
 arrow_xy = loadings .* arrow_scale
 
-# --- Plot -----------------------------------------------------------------
 fig = Figure(
-    resolution      = (1200, 1200),
+    size            = (1200, 1200),
     fontsize        = 14,
     backgroundcolor = PAGE_BG,
     figure_padding  = (10, 10, 10, 10),
@@ -74,6 +87,8 @@ ax = Axis(
     yticklabelcolor    = INK_SOFT,
     xticklabelsize     = 12,
     yticklabelsize     = 12,
+    xtickcolor         = INK_SOFT,
+    ytickcolor         = INK_SOFT,
     backgroundcolor    = PAGE_BG,
     topspinevisible    = false,
     rightspinevisible  = false,
@@ -94,20 +109,18 @@ lines!(ax, cos.(circle_theta) .* arrow_scale, sin.(circle_theta) .* arrow_scale;
 hlines!(ax, [0]; color = RGBAf(INK.r, INK.g, INK.b, 0.3), linewidth = 1)
 vlines!(ax, [0]; color = RGBAf(INK.r, INK.g, INK.b, 0.3), linewidth = 1)
 
-# Subtle per-group 1.5σ density ellipses give the species separation a
-# deliberate focal point instead of relying on point color alone
+# Per-group 1.5σ ellipses, drawn under the points
 ellipse_theta = range(0, 2π; length = 100)
 for (i, group) in enumerate(groups)
-    mask = species .== group
-    group_scores = scores[mask, :]
+    group_scores = scores[species .== group, :]
     center = vec(mean(group_scores; dims = 1))
     group_evals, group_evecs = eigen(Symmetric(cov(group_scores)))
-    group_order = sortperm(group_evals; rev = true)
-    radii = 1.5 .* sqrt.(max.(group_evals[group_order], 0))
+    radii = 1.5 .* sqrt.(max.(group_evals, 0))
     circle_pts = radii .* permutedims(hcat(cos.(ellipse_theta), sin.(ellipse_theta)))
-    ellipse_pts = group_evecs[:, group_order] * circle_pts
+    ellipse_pts = group_evecs * circle_pts
+    c = IMPRINT_PALETTE[i]
     poly!(ax, Point2f.(ellipse_pts[1, :] .+ center[1], ellipse_pts[2, :] .+ center[2]);
-        color = (IMPRINT_PALETTE[i], 0.10), strokecolor = (IMPRINT_PALETTE[i], 0.35), strokewidth = 1)
+        color = RGBAf(c.r, c.g, c.b, 0.12), strokecolor = RGBAf(c.r, c.g, c.b, 0.55), strokewidth = 1.5)
 end
 
 for (i, group) in enumerate(groups)
@@ -116,18 +129,18 @@ for (i, group) in enumerate(groups)
         color = IMPRINT_PALETTE[i], markersize = 12, strokewidth = 0, label = group)
 end
 
-# Heavier line weight for the dominant loadings makes the strongest drivers
-# of variance the clear focal point rather than four uniform arrows
+# Heavier shaft for the dominant loadings
 loading_magnitude = sqrt.(arrow_xy[:, 1] .^ 2 .+ arrow_xy[:, 2] .^ 2)
-arrow_linewidth = 1.8 .+ 1.8 .* (loading_magnitude ./ maximum(loading_magnitude))
+arrow_width = 2.0 .+ 2.0 .* (loading_magnitude ./ maximum(loading_magnitude))
 
-arrows!(ax, zeros(length(feature_names)), zeros(length(feature_names)),
-    arrow_xy[:, 1], arrow_xy[:, 2];
-    color = INK, linewidth = arrow_linewidth, arrowsize = 18)
+for i in eachindex(FEATURES)
+    arrows2d!(ax, [0.0], [0.0], [arrow_xy[i, 1]], [arrow_xy[i, 2]];
+        color = INK, shaftwidth = arrow_width[i], tipwidth = 14, tiplength = 16)
+end
 
 # Nudge labels apart vertically when their arrow tips sit too close to read
-label_offset = zeros(length(feature_names), 2)
-for i in 1:length(feature_names), j in (i + 1):length(feature_names)
+label_offset = zeros(length(FEATURES), 2)
+for i in 1:length(FEATURES), j in (i + 1):length(FEATURES)
     tip_distance = hypot(arrow_xy[i, 1] - arrow_xy[j, 1], arrow_xy[i, 2] - arrow_xy[j, 2])
     if tip_distance < 0.4
         label_offset[i, 2] += 0.35
@@ -135,13 +148,10 @@ for i in 1:length(feature_names), j in (i + 1):length(feature_names)
     end
 end
 
-# Anchor each label on whichever horizontal side has more clearance from the
-# score cloud, so the text itself never runs into a nearby point cluster
-# (a fixed left-anchor would run "Sepal Width" straight into the setosa
-# points sitting just beyond its arrow tip)
-text_halfwidth = [0.025 * length(name) for name in feature_names]
-h_align = Vector{Symbol}(undef, length(feature_names))
-for i in 1:length(feature_names)
+# Anchor each label on the horizontal side with more clearance from the score cloud
+text_halfwidth = [0.025 * length(name) for name in FEATURES]
+h_align = Vector{Symbol}(undef, length(FEATURES))
+for i in 1:length(FEATURES)
     tip = arrow_xy[i, :] .+ label_offset[i, :]
     right_center = tip .+ [text_halfwidth[i], 0]
     left_center = tip .- [text_halfwidth[i], 0]
@@ -150,13 +160,14 @@ for i in 1:length(feature_names)
     h_align[i] = dist_right >= dist_left ? :left : :right
 end
 
-for (i, name) in enumerate(feature_names)
+for (i, name) in enumerate(FEATURES)
     text!(ax, arrow_xy[i, 1] + label_offset[i, 1], arrow_xy[i, 2] + label_offset[i, 2]; text = name,
         color = INK, fontsize = 13, align = (h_align[i], :bottom))
 end
 
-Legend(fig[1, 2], ax, "Species";
-    framevisible = false, labelcolor = INK, titlecolor = INK)
+Legend(fig[1, 2], ax, SPECIES;
+    framevisible = false, labelcolor = INK, titlecolor = INK, backgroundcolor = PAGE_BG,
+    tellheight = false, valign = :center)
 colsize!(fig.layout, 2, Relative(0.15))
 colgap!(fig.layout, 1, 8)
 
