@@ -2,56 +2,48 @@ library: makie
 language: julia
 specification_id: box-horizontal
 created: '2026-09-02T13:26:09Z'
-updated: '2026-09-02T13:40:13Z'
+updated: '2026-12-09T07:04:53Z'
 generated_by: claude-sonnet
-workflow_run: 33635160547
+workflow_run: 48247362400
 issue: 2548
-language_version: 1.11.9
-library_version: 0.21.9
+language_version: 1.13.4
+library_version: 0.24.16
 preview_url_light: https://storage.googleapis.com/anyplot-images/plots/box-horizontal/julia/makie/plot-light.png
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/box-horizontal/julia/makie/plot-dark.png
 preview_html_light: null
 preview_html_dark: null
-quality_score: 91
+quality_score: 83
 review:
   strengths:
-  - Categories sorted bottom-to-top by ascending median salary, exactly matching the
-    spec's suggestion to sort by median for easier comparison
-  - Right-of-whisker median-value annotations (139, 125, 120, 101, 82, 68) add a precise
-    numeric anchor to the visual ranking without ever colliding with box, whisker,
-    or outlier geometry — genuinely improves data storytelling over attempt 1
-  - Box width increased from 0.6 to 0.78, fixing the previously flagged overly generous
-    vertical whitespace between rows while keeping labels and outliers uncluttered
-  - 'Correct theme-adaptive chrome: PAGE_BG/INK/INK_SOFT tokens threaded through Figure,
-    Axis, spines, gridlines, boxplot strokes/whiskers, and the new annotation text;
-    data color (#009E73) identical between light and dark renders'
-  - 'Idiomatic Makie usage: native boxplot! recipe with orientation=:horizontal, explicit
-    strokecolor/mediancolor/whiskercolor/outliercolor separation, custom (positions,
-    labels) yticks tuple for the sorted category mapping'
-  - Canvas exactly 3200x1800 (landscape gate passed), clean single-file script with
-    no functions/classes, Random.seed!(42) for reproducibility, only used imports
-    (CairoMakie, Colors, Random, Statistics)
+  - Native boxplot! recipe with orientation=:horizontal computes quartiles, 1.5*IQR
+    whiskers and outliers from the raw salaries
+  - Categories sorted by median through an idiomatic (positions, labels) yticks tuple,
+    so long job titles read horizontally beside their boxes
+  - Theme tokens (PAGE_BG, INK, INK_SOFT) threaded through figure, axis, spines, grid,
+    box strokes, medians and whiskers; median line visible against the green fill
+    in both themes
+  - 'Adaptable structure: column constants with roles, one Data block ending in df,
+    dropmissing before the summarising mark, categories from unique()'
   weaknesses:
-  - Library Mastery is still capped by a lack of Makie-distinctive features — the
-    implementation relies on the standard boxplot! recipe, styling kwargs, and a generic
-    text! annotation, none of which showcase something unique to Makie's grammar (e.g.
-    combining recipes, Layoutable-driven small multiples, or a custom Makie theme
-    object)
-  - Aesthetic sophistication is clean and professional but stays within a fairly conventional
-    box-plot form — there is limited visual differentiation beyond the median-value
-    annotation trick, which is a relatively common technique across libraries
+  - 'Suggestion: the right-hand median value column has no header, so a reader must
+    infer that the numbers are medians; a small ''Median'' heading or dropping the
+    column would remove the guess.'
+  - 'Suggestion: Random.seed!(42) is called twice (lines 12 and 30); keep only the
+    one at the top of the Data block.'
+  - 'Suggestion: a Makie-distinctive touch (for example a theme object via with_theme)
+    would show more of the library.'
   image_description: |-
     Light render (plot-light.png):
-      Background: Warm off-white, consistent with #FAF8F1 — not pure white, not dark.
-      Chrome: Bold dark title "box-horizontal · julia · makie · anyplot.ai" centered at top, clearly readable. X-axis label "Annual Salary (thousand USD)" and rotated y-axis label "Job Title" both dark ink, readable. Y tick labels are the six full job-title strings (e.g. "Senior Data Platform Engineer"), rendered horizontally in soft dark gray, fully legible with no truncation or overlap. X tick labels (75/100/125/150/175) in the same soft gray. Subtle vertical gridlines only (y-grid disabled), top/right spines removed.
-      Data: Six horizontal boxes in brand green (#009E73) with dark strokes, dark median lines, gray whiskers, and green outlier dots with dark strokes near "Senior Data Platform Engineer" (one) and "UX Research Coordinator" (two). Categories are ordered bottom-to-top by ascending median salary. New in this attempt: soft-gray numeric median-value labels (139, 125, 120, 101, 82, 68) sit just past each row's whisker tip, right-aligned and vertically centered on the row, with no collision against boxes, whiskers, or outlier markers.
-      Legibility verdict: PASS — all text, including the new value annotations, is clearly readable against the light background, no light-on-light issues.
+      Background: warm off-white #FAF8F1, not pure white.
+      Chrome: bold dark title 'box-horizontal · julia · makie · anyplot.ai' centered on top; x label 'Annual Salary (thousand USD)' and rotated y label 'Job Title' in dark ink; six full job titles as y tick labels and 75-175 x ticks in soft gray; subtle vertical grid only; top and right spines removed. All readable.
+      Data: six horizontal #009E73 boxes (alpha 0.75) with dark strokes and dark median lines, gray whiskers, green outlier dots with dark outline (one at Senior Data Platform Engineer, two at UX Research Coordinator); rows sorted bottom-to-top by median (68 to 139); a gray column of median values at the right edge.
+      Legibility verdict: PASS
 
     Dark render (plot-dark.png):
-      Background: Warm near-black, consistent with #1A1A17 — not pure black, not light.
-      Chrome: Same title now in light/white text, clearly readable. Axis labels and tick labels rendered in light gray, clearly visible against the dark background. Gridlines remain subtle vertical lines. Spines and layout identical to the light render.
-      Data: Same six green boxes with the same #009E73 fill (data colors confirmed identical to the light render), now with light-gray strokes/whiskers and light median lines for contrast against the dark background. Outlier dots remain the same brand green with light-toned strokes. The median-value annotations are rendered in the same light-gray ink-soft tone as the tick labels, clearly legible against the near-black surface.
-      Legibility verdict: PASS — no dark-on-dark failures; all title, axis, tick, and annotation text remains clearly legible against the near-black surface.
+      Background: warm near-black #1A1A17, not pure black.
+      Chrome: title, axis labels and ticks in light ink/soft gray, clearly readable; grid subtle; no dark-on-dark text.
+      Data: identical #009E73 box fill and outlier color as the light render; box strokes, medians and whiskers flip to light ink so the median stays visible against the fill; median value column in light gray.
+      Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
       score: 30
@@ -62,73 +54,73 @@ review:
         score: 8
         max: 8
         passed: true
-        comment: All text explicitly sized and readable in both themes, including
-          the new median-value annotations; no dark-on-dark or light-on-light issues
+        comment: Font sizes set explicitly at the library prompt's values (title 20,
+          labels 14, ticks 12); all text readable in both themes
       - id: VQ-02
         name: No Overlap
         score: 6
         max: 6
         passed: true
-        comment: No collisions between labels, boxes, whiskers, outlier markers, or
-          the new value annotations
+        comment: No text collisions; median labels sit in their own column right of
+          every whisker and outlier
       - id: VQ-03
         name: Element Visibility
         score: 6
         max: 6
         passed: true
-        comment: Boxes, medians, whiskers, and outlier markers all clearly visible
-          and appropriately sized for sparse (15 pts/group) data
+        comment: Boxes, ink medians, whiskers and 10 px outliers with ink outline
+          clearly visible for 15 points per group
       - id: VQ-04
         name: Color Accessibility
         score: 2
         max: 2
         passed: true
-        comment: Single hue with dark/light strokes for contrast; no red-green reliance
+        comment: Single green hue with ink strokes; no red-green signal
       - id: VQ-05
         name: Layout & Canvas
         score: 4
         max: 4
         passed: true
-        comment: 'Fixed from attempt 1: box width increased 0.6 to 0.78, rows now
-          use canvas height more densely; canvas exact 3200x1800, nothing clipped'
+        comment: Landscape 3200x1800, plot fills the canvas, nothing clipped, balanced
+          axis labels
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
         max: 2
         passed: true
-        comment: Descriptive axis labels with units (thousand USD)
+        comment: Descriptive labels with unit (thousand USD)
       - id: VQ-07
         name: Palette Compliance
         score: 2
         max: 2
         passed: true
-        comment: 'First series is #009E73; backgrounds correct in both themes; data
-          color identical across themes'
+        comment: '#009E73 for the single series; #FAF8F1 / #1A1A17 backgrounds; same
+          data color in both renders'
     design_excellence:
-      score: 15
+      score: 9
       max: 20
       items:
       - id: DE-01
         name: Aesthetic Sophistication
-        score: 6
+        score: 4
         max: 8
-        passed: true
-        comment: Clean, consistent theming plus the new value-annotation detail lifts
-          polish above attempt 1; standard box-plot form still limits ceiling
+        passed: false
+        comment: 'Style-guide baseline: theme tokens, explicit sizes, alpha fill with
+          ink stroke; nothing beyond it'
       - id: DE-02
         name: Visual Refinement
-        score: 4
+        score: 3
         max: 6
-        passed: true
-        comment: Top/right spines removed, single-axis subtle grid, generous but no
-          longer excessive whitespace
+        passed: false
+        comment: x-only grid chosen for a horizontal value axis (y grid off since
+          categories need none), generous row spacing at width 0.78
       - id: DE-03
         name: Data Storytelling
-        score: 5
+        score: 2
         max: 6
-        passed: true
-        comment: Median-sorted ordering plus explicit median-value labels give a clear,
-          precise ascending narrative that guides comparison
+        passed: false
+        comment: Median sort is what the Notes suggest; the median value column is
+          an unrequested addition and earns no credit
     spec_compliance:
       score: 15
       max: 15
@@ -138,25 +130,27 @@ review:
         score: 5
         max: 5
         passed: true
-        comment: Correct horizontal box plot via boxplot!(orientation=:horizontal)
+        comment: Horizontal box plot via boxplot!(orientation=:horizontal)
       - id: SC-02
         name: Required Features
         score: 4
         max: 4
         passed: true
-        comment: Median, quartile box, whiskers, and outliers all present
+        comment: Median, IQR box, 1.5*IQR whiskers, outliers, median sort; C1-C4 all
+          shown
       - id: SC-03
         name: Data Mapping
         score: 3
         max: 3
         passed: true
-        comment: Categories on y-axis, values on x-axis, per spec
+        comment: Categories on y, salaries on x, shared value axis not forced to zero,
+          marks at their values
       - id: SC-04
         name: Title & Legend
         score: 3
         max: 3
         passed: true
-        comment: Title matches mandated format; no legend needed for single series
+        comment: Title in mandated format; single series needs no legend (N/A)
     data_quality:
       score: 15
       max: 15
@@ -166,20 +160,21 @@ review:
         score: 6
         max: 6
         passed: true
-        comment: All box-plot statistical elements shown, with genuine outliers from
-          the generated distributions
+        comment: Different spreads, off-center medians and genuine outliers on two
+          groups show every box-plot element
       - id: DQ-02
         name: Realistic Context
         score: 5
         max: 5
         passed: true
-        comment: Job-title salary distributions are plausible and neutral
+        comment: 'Salary ranges by job title: plausible and neutral'
       - id: DQ-03
         name: Appropriate Scale
         score: 4
         max: 4
         passed: true
-        comment: Salary ranges (~65k-155k) are sensible for the given roles
+        comment: About 55-175 thousand USD fits the roles; no Check values in the
+          Notes
     code_quality:
       score: 10
       max: 10
@@ -189,7 +184,8 @@ review:
         score: 3
         max: 3
         passed: true
-        comment: No functions/classes, flat script
+        comment: Flat script, Imports -> column constants -> Data -> Plot -> Save,
+          no functions
       - id: CQ-02
         name: Reproducibility
         score: 2
@@ -201,48 +197,52 @@ review:
         score: 2
         max: 2
         passed: true
-        comment: CairoMakie, Colors, Random, Statistics all used
+        comment: CairoMakie, Colors, DataFrames, Random, Statistics all used
       - id: CQ-04
         name: Code Elegance
         score: 2
         max: 2
         passed: true
-        comment: Appropriate complexity, no fake UI
+        comment: Appropriate complexity; dropmissing and unique() keep it adaptable
       - id: CQ-05
         name: Output & API
         score: 1
         max: 1
         passed: true
-        comment: save("plot-$(THEME).png", fig; px_per_unit=2), current CairoMakie
-          API
+        comment: save("plot-$(THEME).png"), Figure(size=...) current API
     library_mastery:
-      score: 6
+      score: 4
       max: 10
       items:
       - id: LM-01
         name: Idiomatic Usage
-        score: 4
-        max: 5
-        passed: true
-        comment: Proper use of the boxplot! recipe, orientation kwarg, and custom
-          (positions, labels) yticks tuple
-      - id: LM-02
-        name: Distinctive Features
-        score: 2
+        score: 3
         max: 5
         passed: false
-        comment: Still no Makie-specific feature beyond standard styling kwargs, (color,
-          alpha) tuple syntax, and a generic text! annotation
+        comment: Native boxplot! recipe computes quartiles, whiskers and outliers;
+          idiomatic (positions, labels) yticks tuple; nothing beyond the default
+      - id: LM-02
+        name: Distinctive Features
+        score: 1
+        max: 5
+        passed: false
+        comment: No Makie-distinctive feature beyond styling kwargs
   verdict: APPROVED
+  model: claude-opus-5-5
+  criteria_version: qc-933b623afc.aqr-60cf7fd770.sg-461c4c05fa.lib-f40e3d5f80
+  rendered_at: '2026-12-09T07:01:56Z'
 impl_tags:
-  dependencies: []
+  dependencies:
+  - dataframes
   techniques:
-  - manual-ticks
   - annotations
+  - custom-ticks
   patterns:
   - data-generation
-  - iteration-over-groups
-  dataprep: []
+  - dataframe-input
+  dataprep:
+  - sorting
+  - quartiles
   styling:
   - alpha-blending
-  - edge-highlighting
+  - minimal-chrome

@@ -1,10 +1,11 @@
 # anyplot.ai
 # box-horizontal: Horizontal Box Plot
-# Library: makie 0.21.9 | Julia 1.11.9
-# Quality: 91/100 | Created: 2026-09-02
+# Library: makie 0.24.16 | Julia 1.13.4
+# Quality: 83/100 | Updated: 2026-12-09
 
 using CairoMakie
 using Colors
+using DataFrames
 using Random
 using Statistics
 
@@ -21,7 +22,12 @@ const IMPRINT_PALETTE = [
 ]
 const BRAND = IMPRINT_PALETTE[1]
 
-# --- Data -----------------------------------------------------------------
+# Columns: set these to your table's column names
+const JOB_TITLE = "Job Title"                    # role: categories
+const SALARY = "Annual Salary (thousand USD)"    # role: values
+
+# Data: replace this block with your own table, for example df = CSV.read("salaries.csv", DataFrame)
+Random.seed!(42)
 job_titles = [
     "Senior Data Platform Engineer",
     "Machine Learning Researcher",
@@ -34,23 +40,26 @@ n_per_group = 15
 means = [128.0, 142.0, 96.0, 118.0, 68.0, 82.0]  # thousand USD
 stds  = [14.0, 18.0, 11.0, 13.0, 9.0, 10.0]
 
-salaries = Float64[]
-group_idx = Int[]
-for (i, (m, s)) in enumerate(zip(means, stds))
-    append!(salaries, m .+ s .* randn(n_per_group))
-    append!(group_idx, fill(i, n_per_group))
-end
+df = DataFrame(
+    JOB_TITLE => repeat(job_titles; inner = n_per_group),
+    SALARY => reduce(vcat, [m .+ s .* randn(n_per_group) for (m, s) in zip(means, stds)]),
+)
+
+# Plot: reads only df and the constants above
+rows = dropmissing(df, [JOB_TITLE, SALARY])
+titles = unique(rows[!, JOB_TITLE])
+group = [findfirst(==(t), titles) for t in rows[!, JOB_TITLE]]
+salaries = rows[!, SALARY]
 
 # Sort categories by median salary for easier comparison
-medians = [median(salaries[group_idx .== i]) for i in eachindex(job_titles)]
+medians = [median(salaries[group .== i]) for i in eachindex(titles)]
 sort_order = sortperm(medians)
-sorted_titles = job_titles[sort_order]
+sorted_titles = titles[sort_order]
 rank_of = Dict(sort_order[rank] => rank for rank in eachindex(sort_order))
-plot_positions = [rank_of[g] for g in group_idx]
+plot_positions = [rank_of[g] for g in group]
 
-# --- Plot -------------------------------------------------------------------
 fig = Figure(
-    resolution      = (1600, 900),
+    size            = (1600, 900),
     fontsize        = 14,
     backgroundcolor = PAGE_BG,
 )
@@ -60,8 +69,8 @@ ax = Axis(
     title              = "box-horizontal · julia · makie · anyplot.ai",
     titlesize          = 20,
     titlecolor         = INK,
-    xlabel             = "Annual Salary (thousand USD)",
-    ylabel             = "Job Title",
+    xlabel             = SALARY,
+    ylabel             = JOB_TITLE,
     xlabelsize         = 14,
     ylabelsize         = 14,
     xlabelcolor        = INK,
