@@ -1,31 +1,42 @@
 # anyplot.ai
 # mosaic-categorical: Mosaic Plot for Categorical Association Analysis
-# Library: makie 0.21.9 | Julia 1.11.9
-# Quality: 87/100 | Created: 2026-09-02
+# Library: makie 0.24.16 | Julia 1.13.4
+# Quality: 85/100 | Updated: 2026-12-09
 
 using CairoMakie
 using Colors
+using DataFrames
 using Random
 
-Random.seed!(42)
-
-# --- Theme tokens -----------------------------------------------------------
+# Theme tokens
 const THEME    = get(ENV, "ANYPLOT_THEME", "light")
 const PAGE_BG  = THEME == "light" ? colorant"#FAF8F1" : colorant"#1A1A17"
 const INK      = THEME == "light" ? colorant"#1A1A17" : colorant"#F0EFE8"
 const INK_SOFT = THEME == "light" ? colorant"#4A4A44" : colorant"#B8B7B0"
+
+# Imprint palette: all eight positions in canonical order
 const IMPRINT_PALETTE = [
     colorant"#009E73", colorant"#C475FD", colorant"#4467A3", colorant"#BD8233",
     colorant"#AE3030", colorant"#2ABCCD", colorant"#954477", colorant"#99B314",
 ]
-# Per-segment label ink chosen for contrast against each fixed data color
-# (green/lavender read best with dark text, blue reads best with light text).
-const CELL_LABEL_INK = [colorant"#1A1A17", colorant"#1A1A17", colorant"#FFFFFF"]
 
-# --- Data ---------------------------------------------------------------------
-# Employee satisfaction survey cross-tabulated by department and satisfaction level.
+# Ordered satisfaction levels take steps of one ramp: matte red (bad pole), the
+# theme's grey midpoint, brand green (good pole), per the style guide's
+# "Ordered Categories".
+const LEVEL_RAMP = cgrad([colorant"#AE3030", THEME == "light" ? colorant"#6B6A63" : colorant"#686762", colorant"#009E73"])
+
+# Constants
+const GAP = 0.02  # white space between tiles, as a share of the mosaic's side
+
+# Columns: set these to your table's column names
+const DEPARTMENT   = "Department"          # role: category_1
+const SATISFACTION = "Satisfaction level"  # role: category_2
+const RESPONDENTS  = "Respondents"         # role: frequency
+
+# Data: replace this block with your own table, for example df = CSV.read("survey.csv", DataFrame)
+Random.seed!(42)
 departments = ["Engineering", "Sales", "Support", "Marketing"]
-satisfaction_levels = ["Low", "Medium", "High"]
+levels = ["Low", "Medium", "High"]
 department_sizes = [220, 180, 150, 130]
 satisfaction_shares = [
     0.10 0.35 0.55
@@ -33,37 +44,46 @@ satisfaction_shares = [
     0.35 0.40 0.25
     0.15 0.40 0.45
 ]
-
-n_rows = length(departments)
-n_cols = length(satisfaction_levels)
-counts = zeros(Int, n_rows, n_cols)
-for i in 1:n_rows, j in 1:n_cols
-    counts[i, j] = round(Int, department_sizes[i] * satisfaction_shares[i, j] * (0.9 + 0.2 * rand()))
+cell_departments = String[]
+cell_levels = String[]
+cell_counts = Int[]
+for i in eachindex(departments), j in eachindex(levels)
+    push!(cell_departments, departments[i])
+    push!(cell_levels, levels[j])
+    push!(cell_counts, round(Int, department_sizes[i] * satisfaction_shares[i, j] * (0.9 + 0.2 * rand())))
 end
+df = DataFrame(DEPARTMENT => cell_departments, SATISFACTION => cell_levels, RESPONDENTS => cell_counts)
 
+# Plot: reads only df and the constants above
+rows = dropmissing(df, [DEPARTMENT, SATISFACTION, RESPONDENTS])
+departments = unique(rows[!, DEPARTMENT])
+levels = unique(rows[!, SATISFACTION])
+n_rows = length(departments)
+n_cols = length(levels)
+counts = zeros(Float64, n_rows, n_cols)
+for r in eachrow(rows)
+    counts[findfirst(==(r[DEPARTMENT]), departments), findfirst(==(r[SATISFACTION]), levels)] += r[RESPONDENTS]
+end
 row_totals = vec(sum(counts; dims = 2))
 total = sum(counts)
 
-# Most notable cell: the department with the highest conditional share of
-# "Low" satisfaction, called out below with a bolder tile outline.
-low_col = findfirst(==("Low"), satisfaction_levels)
-notable_row = argmax(satisfaction_shares[:, low_col])
+# Level colors: steps of the ramp in the data's order (a single level takes the good pole)
+level_colors = [get(LEVEL_RAMP, n_cols == 1 ? 1.0 : (j - 1) / (n_cols - 1)) for j in 1:n_cols]
 
-# --- Mosaic geometry ------------------------------------------------------------
-# Column widths encode marginal proportions of department; segment heights within
-# each column encode the conditional proportion of satisfaction level.
-gap_x = 0.02
-gap_y = 0.02
-usable_width = 1.0 - gap_x * (n_rows - 1)
-usable_height = 1.0 - gap_y * (n_cols - 1)
+# Most notable cell: the department with the highest conditional share of the
+# first (lowest) level, called out with a bolder tile outline.
+notable_row = argmax(counts[:, 1] ./ row_totals)
+
+# Mosaic geometry: column widths encode the marginal proportion of department,
+# segment heights within a column the conditional proportion of level.
+usable_width = 1.0 - GAP * (n_rows - 1)
+usable_height = 1.0 - GAP * (n_cols - 1)
 column_widths = row_totals ./ total .* usable_width
-
 x_starts = zeros(n_rows)
 for i in 2:n_rows
-    x_starts[i] = x_starts[i - 1] + column_widths[i - 1] + gap_x
+    x_starts[i] = x_starts[i - 1] + column_widths[i - 1] + GAP
 end
 
-# --- Plot -----------------------------------------------------------------------
 fig = Figure(
     size            = (1200, 1200),
     fontsize        = 14,
@@ -73,18 +93,20 @@ fig = Figure(
 ax = Axis(
     fig[1, 1];
     title              = "mosaic-categorical · julia · makie · anyplot.ai",
-    titlesize          = 20,
+    titlesize          = 26,
     titlecolor         = INK,
-    xlabel             = "Department",
-    ylabel             = "Satisfaction share",
+    xlabel             = DEPARTMENT,
+    ylabel             = "Share of department",
     xlabelcolor        = INK,
     ylabelcolor        = INK,
-    xlabelsize         = 14,
-    ylabelsize         = 14,
+    xlabelsize         = 18,
+    ylabelsize         = 18,
     xticklabelcolor    = INK_SOFT,
     yticklabelcolor    = INK_SOFT,
-    xticklabelsize     = 12,
-    yticklabelsize     = 12,
+    xticklabelsize     = 15,
+    yticklabelsize     = 15,
+    xtickcolor         = INK_SOFT,
+    ytickcolor         = INK_SOFT,
     backgroundcolor    = PAGE_BG,
     topspinevisible    = false,
     rightspinevisible  = false,
@@ -98,22 +120,25 @@ for i in 1:n_rows
     y_start = 0.0
     for j in 1:n_cols
         height = counts[i, j] / row_totals[i] * usable_height
-        rect = Rect2f(x_starts[i], y_start, column_widths[i], height)
-        is_notable = i == notable_row && j == low_col
-        stroke_color = is_notable ? INK : PAGE_BG
-        stroke_width = is_notable ? 3.5 : 2
-        poly!(ax, rect; color = IMPRINT_PALETTE[j], strokecolor = stroke_color, strokewidth = stroke_width)
+        is_notable = i == notable_row && j == 1
+        poly!(
+            ax, Rect2f(x_starts[i], y_start, column_widths[i], height);
+            color = level_colors[j],
+            strokecolor = is_notable ? INK : PAGE_BG,
+            strokewidth = is_notable ? 4 : 2,
+        )
 
         if height > 0.05
             pct = round(Int, counts[i, j] / total * 100)
+            label_ink = Gray(level_colors[j]).val > 0.45 ? colorant"#1A1A17" : colorant"#FFFFFF"
             text!(
                 ax, x_starts[i] + column_widths[i] / 2, y_start + height / 2;
-                text = "$(pct)%", color = CELL_LABEL_INK[j], fontsize = 11,
+                text = "$(pct)%", color = label_ink, fontsize = 15, font = :bold,
                 align = (:center, :center),
             )
         end
 
-        y_start += height + gap_y
+        y_start += height + GAP
     end
 end
 
@@ -122,12 +147,12 @@ ax.yticks = (0:0.25:1, ["0%", "25%", "50%", "75%", "100%"])
 xlims!(ax, -0.02, 1.02)
 ylims!(ax, -0.02, 1.02)
 
-legend_elements = [PolyElement(color = IMPRINT_PALETTE[j]) for j in 1:n_cols]
 Legend(
-    fig[1, 2], legend_elements, satisfaction_levels, "Satisfaction level";
+    fig[1, 2], [PolyElement(color = c) for c in level_colors], levels, SATISFACTION;
     framevisible = false, labelcolor = INK, titlecolor = INK, tellheight = false,
+    labelsize = 16, titlesize = 17,
 )
 colsize!(fig.layout, 1, Relative(0.82))
 
-# --- Save -------------------------------------------------------------------
+# Save
 save("plot-$(THEME).png", fig; px_per_unit = 2)

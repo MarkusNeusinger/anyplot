@@ -12,117 +12,118 @@ preview_url_light: https://storage.googleapis.com/anyplot-images/plots/line-mult
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/line-multi/julia/makie/plot-dark.png
 preview_html_light: null
 preview_html_dark: null
-quality_score: 93
+quality_score: 86
 review:
   strengths:
-  - 'Both Attempt 1 weaknesses directly fixed: LinearTicks(9) gives dense reference
-    gridlines across the full data range, and the headline series (largest % change
-    via argmax) is bolded with an endpoint callout for a clear focal point'
-  - Switched from a manual per-series color loop to Makie's idiomatic series! primitive
-    - cleaner code and better Library Mastery
-  - 'Imprint palette in exact canonical order, first series brand green #009E73, identical
-    across both themes'
-  - Theme-adaptive chrome (PAGE_BG, INK, INK_SOFT) correctly threaded through - both
-    renders fully legible, no dark-on-dark or light-on-light failures
-  - Canvas exactly 3200x1800; reproducible (Random.seed!(42)); clean KISS script with
-    only used imports
+  - 'series! draws all four lines from one matrix with labels, and axislegend picks
+    the entries up automatically: idiomatic Makie'
+  - The series with the largest % change is chosen from the data and given a heavier
+    line and an endpoint % callout, so the chart has a focal point
+  - Imprint positions 1-4 in canonical order with brand green first; chrome tokens
+    threaded through, so both themes are fully legible
+  - Y-only grid with LinearTicks(9) gives reference lines across the full 87-145 range
+    without cluttering the month axis
+  - 'Revenue matrix filled directly inside the seeded random-walk loop: short, direct
+    data code'
   weaknesses:
-  - Callout text ("Mobile App +44%", fontsize 13) is noticeably smaller than tick
-    labels (12) and axis labels (14) sitting next to a much larger title (20) - a
-    slightly larger callout (14-15pt) would read more confidently as an intentional
-    annotation
-  - Data storytelling relies on a single emphasis technique - the declining Analytics
-    Suite series (from ~104 peak to ~87 trough) is an equally interesting story left
-    unaddressed; a second, lighter-weight annotation would deepen the narrative
-  - Library Mastery is solid but not yet distinctive - consider a genuinely Makie-unique
-    feature (custom Legend with GridLayout positioning, or Makie.Cycled color cycling)
-    in a future revision
+  - 'CQ-05 (code): Figure(resolution = (1600, 900)) uses the deprecated keyword, which
+    warns on every run → Figure(size = (1600, 900)). Likely cause: the Figure constructor''s
+    resolution keyword.'
+  - 'Suggestion: the Mobile App legend sample is drawn at the base 2.5 px width while
+    its line is 4.5 px; a legend entry matching the headline weight would tie the
+    two together.'
+  - 'Suggestion: varied line styles (solid, dashed, dotted) per series, as the Notes
+    allow, would add a second channel besides color.'
   image_description: |-
     Light render (plot-light.png):
-      Background: Warm off-white (#FAF8F1), not pure white
-      Chrome: Bold dark-ink title centered at top; dark-ink axis labels; softer gray tick labels; legend box (top-left, elevated cream fill #FFFDF6, thin gray frame) lists all 4 series; y-axis gridlines now dense (88/96/104/112/120/128/136/144, via LinearTicks(9)), spanning the full data range including the Analytics Suite trough (~87) - fixes Attempt 1's sparse-tick weakness. All chrome readable.
-      Data: Four lines - Core Platform (green #009E73), Mobile App (lavender #C475FD, bolded/thickened with "Mobile App +44%" endpoint callout), Analytics Suite (blue #4467A3), API Services (ochre #BD8233). First series is the brand green as required.
+      Background: warm off-white #FAF8F1, not pure white
+      Chrome: bold dark title 'line-multi · julia · makie · anyplot.ai' centred; dark axis titles 'Month' and 'Revenue Index (base = 100)'; soft gray ticks (x 0-30, y 88-144 step 8); subtle y-only grid; framed legend top-left on #FFFDF6. All readable.
+      Data: four lines - Core Platform #009E73 (first series), Mobile App #C475FD drawn heavier with a lavender 'Mobile App +44%' callout at its end, Analytics Suite #4467A3, API Services #BD8233; all start at 100, cross early and diverge.
       Legibility verdict: PASS
 
     Dark render (plot-dark.png):
-      Background: Warm near-black (#1A1A17), not pure black
-      Chrome: Title/axis labels flip to light ink (#F0EFE8); tick labels to lighter gray (#B8B7B0); legend uses dark elevated fill (#242420) with light gray text/frame. No dark-on-dark failures anywhere.
-      Data: Confirmed identical line colors and headline bold+callout treatment to the light render - only chrome flipped between themes.
+      Background: warm near-black #1A1A17, not pure black
+      Chrome: title and axis titles in light ink, ticks light gray, legend box #242420 with light labels and frame, grid subtle. No dark-on-dark text.
+      Data: line colors and the headline treatment identical to the light render; only chrome flipped. Brand green clearly visible.
       Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
-      score: 29
+      score: 30
       max: 30
       items:
       - id: VQ-01
         name: Text Legibility
-        score: 7
+        score: 8
         max: 8
         passed: true
-        comment: Font sizes explicit, legible in both themes; callout text a touch
-          small relative to other chrome
+        comment: Title 20, labels 14, ticks 12, legend 12, callout 13 set explicitly;
+          all readable in both themes
       - id: VQ-02
         name: No Overlap
         score: 6
         max: 6
         passed: true
-        comment: Legend and callout both sit in clear space, no collisions
+        comment: Legend sits in empty top-left space; callout clear above the Mobile
+          App endpoint
       - id: VQ-03
         name: Element Visibility
         score: 6
         max: 6
         passed: true
-        comment: Base linewidth 2.5 + 4.5 headline appropriate for 4 series over 36
-          points
+        comment: 2.5 px lines (4.5 px headline) suit 4 series x 36 points; legend
+          line samples visible in both themes
       - id: VQ-04
         name: Color Accessibility
         score: 2
         max: 2
         passed: true
-        comment: CVD-safe Imprint hues, no red-green-only encoding
+        comment: Green, lavender, blue, ochre are CVD-distinguishable; no red-green
+          sole signal
       - id: VQ-05
         name: Layout & Canvas
         score: 4
         max: 4
         passed: true
-        comment: Canvas exact 3200x1800; LinearTicks(9) now covers full data range,
-          fixing Attempt 1 weakness
+        comment: 3200x1800, plot fills the canvas, nothing cut off
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
         max: 2
         passed: true
-        comment: Descriptive labels with units, exact mandated title
+        comment: Month and revenue index with its base; mandated title
       - id: VQ-07
         name: Palette Compliance
         score: 2
         max: 2
         passed: true
-        comment: Canonical Imprint order, first series brand green, both renders theme-correct
+        comment: 'Imprint positions 1-4 in canonical order, first series #009E73;
+          #FAF8F1 / #1A1A17 backgrounds, chrome flips correctly'
     design_excellence:
-      score: 16
+      score: 11
       max: 20
       items:
       - id: DE-01
         name: Aesthetic Sophistication
-        score: 6
+        score: 4
         max: 8
         passed: true
-        comment: Custom palette + theme tokens plus deliberate headline emphasis creates
-          real hierarchy
+        comment: 'The style-guide baseline: theme tokens, explicit sizes, elevated
+          legend box; nothing beyond it'
       - id: DE-02
         name: Visual Refinement
-        score: 5
+        score: 3
         max: 6
         passed: true
-        comment: Spines removed, subtle full-range grid, generous whitespace, styled
-          legend
+        comment: Y-only grid chosen for a value-reading line chart (x grid turned
+          off), dense LinearTicks(9) y references
       - id: DE-03
         name: Data Storytelling
-        score: 5
+        score: 4
         max: 6
         passed: true
-        comment: Bolded headline series + endpoint callout gives a clear focal point
+        comment: 'Series with the largest % change is picked from the data (argmax),
+          drawn bolder and labelled with its +44% endpoint change: a focal point the
+          Notes do not prescribe'
     spec_compliance:
       score: 15
       max: 15
@@ -132,25 +133,28 @@ review:
         score: 5
         max: 5
         passed: true
-        comment: Correct multi-line comparison plot
+        comment: Multi-line comparison on shared axes
       - id: SC-02
         name: Required Features
         score: 4
         max: 4
         passed: true
-        comment: Distinct colors + legend present
+        comment: Distinct colors per line, legend naming every series, manageable
+          4 series (C1-C3, C5 met; styles/markers optional)
       - id: SC-03
         name: Data Mapping
         score: 3
         max: 3
         passed: true
-        comment: X=Month, Y=Revenue Index, all data visible
+        comment: Month on x, index on y, lines in x order at their values; axes fitted
+          to the data
       - id: SC-04
         name: Title & Legend
         score: 3
         max: 3
         passed: true
-        comment: Exact mandated title format, descriptive legend labels
+        comment: Mandated title; legend entries are readable product-line names matching
+          line colors
     data_quality:
       score: 15
       max: 15
@@ -160,22 +164,23 @@ review:
         score: 6
         max: 6
         passed: true
-        comment: 4 series, 36 months, divergence/crossovers, highlighted headline
-          trend
+        comment: Crossings, divergence, differing volatility and levels across 36
+          months
       - id: DQ-02
         name: Realistic Context
         score: 5
         max: 5
         passed: true
-        comment: Indexed product-line revenue is plausible and neutral
+        comment: 'Indexed revenue of four software product lines: plausible and neutral'
       - id: DQ-03
         name: Appropriate Scale
         score: 4
         max: 4
         passed: true
-        comment: Random-walk index values ~87-148 sensible for base-100 index
+        comment: Index starts at 100 for every series and ranges ~87-145 over three
+          years; sensible for base-100 revenue (no Check values in the spec)
     code_quality:
-      score: 10
+      score: 9
       max: 10
       items:
       - id: CQ-01
@@ -183,7 +188,8 @@ review:
         score: 3
         max: 3
         passed: true
-        comment: No functions/classes, flat script
+        comment: 'Flat script: imports, tokens, columns, Data block, plot, save; no
+          functions'
       - id: CQ-02
         name: Reproducibility
         score: 2
@@ -195,37 +201,45 @@ review:
         score: 2
         max: 2
         passed: true
-        comment: CairoMakie, Colors, Random all used
+        comment: CairoMakie, Colors, DataFrames, Random all used
       - id: CQ-04
         name: Code Elegance
         score: 2
         max: 2
         passed: true
-        comment: Appropriate complexity, no fake UI
+        comment: Matrix filled directly in the data loop; appropriate complexity
       - id: CQ-05
         name: Output & API
-        score: 1
+        score: 0
         max: 1
-        passed: true
-        comment: save("plot-$(THEME).png", fig; px_per_unit=2)
+        passed: false
+        comment: Figure(resolution = ...) uses the deprecated keyword (defect line)
     library_mastery:
-      score: 8
+      score: 6
       max: 10
       items:
       - id: LM-01
         name: Idiomatic Usage
-        score: 5
+        score: 4
         max: 5
         passed: true
-        comment: series! is the idiomatic Makie multi-line primitive, correctly used
+        comment: series! takes the whole series matrix with labels, and axislegend
+          collects them; LinearTicks for tick density
       - id: LM-02
         name: Distinctive Features
-        score: 3
+        score: 2
         max: 5
-        passed: false
-        comment: series! + lines! overlay + text! callout is solid but not highly
-          distinctive
+        passed: true
+        comment: series! matrix recipe with automatic legend entries is Makie-specific;
+          nothing further
   verdict: APPROVED
+  model: claude-opus-5-5
+  criteria_version: qc-933b623afc.aqr-60cf7fd770.sg-461c4c05fa.lib-f40e3d5f80
+  last_kept:
+    pr: 19522
+    code: no_visible_improvement
+    note: '#19522 was kept because the review saw no visible improvement over the
+      live version.'
 impl_tags:
   dependencies: []
   techniques:
