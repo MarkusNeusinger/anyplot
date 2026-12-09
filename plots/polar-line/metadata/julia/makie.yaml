@@ -2,9 +2,9 @@ library: makie
 language: julia
 specification_id: polar-line
 created: '2026-09-05T11:31:06Z'
-updated: '2026-12-09T05:53:12Z'
+updated: '2026-12-09T06:10:21Z'
 generated_by: claude-sonnet
-workflow_run: 48237657426
+workflow_run: 48239565325
 issue: 2692
 language_version: 1.13.4
 library_version: 0.24.16
@@ -19,40 +19,37 @@ review:
     map the month names, rtickformat appends mm units and rtickangle moves the radius
     labels off the January spoke.'
   - 'Radial limits derived from the data: rmax rounds the largest value up to the
-    next 50 mm step, and rticks stop one step short of the outer spine, so no tick
-    label sits on the spine or at the crowded centre.'
+    next 50 mm step and the r-ticks stop one step short of the outer spine, so no
+    tick label sits on the spine or at the crowded centre.'
   - Each series is a closed loop of straight segments in theta order with markers
     exactly at the twelve monthly values; no smoothing past the points.
   - 'Imprint palette in canonical order (#009E73, #C475FD, #4467A3), identical in
-    both renders, with theme-token chrome; exact #FAF8F1 / #1A1A17 backgrounds.'
-  - 'Adaptable data block: column constants with role comments, a DataFrame keyed
-    by them, series and legend entries read from ZONES, missing cells coalesced to
-    NaN gaps.'
+    both renders, with theme-token chrome and exact #FAF8F1 / #1A1A17 backgrounds.'
+  - Descriptive title prefix 'Monthly Rainfall by Climate Zone' names the radial measure,
+    completing the mm tick units.
   weaknesses:
-  - 'VQ-06 (both): the radius quantity is never named; tick labels read only ''50
-    mm'' … ''200 mm'', so a reader cannot tell the radius is monthly rainfall except
-    from the ''peak wet season'' callout → name the measure on the chart, e.g. in
-    a descriptive title prefix ''Monthly Rainfall by Climate Zone · '' or a legend
-    title. Likely cause: no axis/legend title carries the value column''s meaning.'
+  - 'Suggestion: the unrequested ''peak wet season'' callout sits on the Tropical
+    May-June segment (the line runs behind ''wet''); dropping it, or placing it outside
+    the outer ring, would leave the line clean.'
   - 'Suggestion: months advance counter-clockwise (direction = 1); clockwise is the
-    reading convention for calendar-style polar charts.'
+    usual reading order for calendar-style polar charts.'
   - 'Suggestion: a legend title (''Climate zone'') would name what the three colours
     distinguish.'
   image_description: |-
     Light render (plot-light.png):
       Background: Warm off-white #FAF8F1, uniform, square 2400x2400.
-      Chrome: Bold title "polar-line · julia · makie · anyplot.ai" in dark ink, centered. Twelve month labels (Jan at top, advancing counter-clockwise) in soft dark gray around the circle, all fully inside the canvas. Radius labels 50/100/150/200 mm along a spoke just left of Jan, each in a gap between rings; no label at the centre and none on the outer spine (outer ring at 250 mm is unlabeled). Concentric rings and 12 radial spokes are light gray, subtle but visible; the outer spine is darker. Legend is a horizontal row below the circle: Tropical / Temperate / Arid with line swatches.
-      Data: Three closed loops with small dots at each month — Tropical #009E73 outermost (~115–235 mm, peak in June) with a pale green 20 % fill to the centre, Temperate #C475FD (~55–140 mm, peak in January), Arid #4467A3 small loop near the centre (~5–40 mm). Bold dark "peak wet season" text sits just above the June vertex of the Tropical line, clear of the outer ring.
+      Chrome: Bold dark title 'Monthly Rainfall by Climate Zone · polar-line · julia · makie · anyplot.ai' centred, about 55 % of the width. Twelve month labels (Jan at the top, counter-clockwise) in soft dark grey, all inside the canvas. Radius labels 50/100/150/200 mm on a spoke just left of Jan; none at the centre or on the 250 mm outer spine. Concentric rings and 12 spokes light grey, subtle but visible; outer spine darker. Horizontal legend row below the circle: Tropical / Temperate / Arid with line swatches. All text readable.
+      Data: Three closed loops with dots at each month: Tropical #009E73 outermost (~115-235 mm, peak June) with a pale 20 % green fill to the centre, Temperate #C475FD (~55-140 mm, peak January, crossing Tropical near Jan), Arid #4467A3 small loop near the centre (~5-40 mm). Bold 'peak wet season' text above the June vertex, on the May-June segment.
       Legibility verdict: PASS
 
     Dark render (plot-dark.png):
       Background: Warm near-black #1A1A17, uniform.
-      Chrome: Title in light ink, month and radius labels in light soft gray, all readable; grid rings/spokes are faint but visible, outer spine light gray. No dark-on-dark text anywhere; legend labels light on dark.
-      Data: Same three colours as the light render (green, lavender, blue), identical; the Tropical fill reads as a dark teal tint and does not hide the Temperate and Arid lines on top. The blue Arid loop is darker but still clearly distinguishable from the background. "peak wet season" callout in light ink at the same position.
+      Chrome: Title in light ink, month and radius labels in light soft grey, all readable; grid rings/spokes faint but visible; outer spine light grey. No dark-on-dark text anywhere; legend labels light on dark.
+      Data: Same green, lavender and blue as the light render, identical; the Tropical fill reads as a dark teal tint and does not hide the Temperate and Arid loops. Callout in light ink at the same place.
       Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
-      score: 29
+      score: 30
       max: 30
       items:
       - id: VQ-01
@@ -61,49 +58,50 @@ review:
         max: 8
         passed: true
         comment: Explicit sizes (title 20, theta ticks 14, r ticks 12, legend 16);
-          all text readable in both themes
+          every label readable in both themes
       - id: VQ-02
         name: No Overlap
         score: 6
         max: 6
         passed: true
-        comment: No text collisions; radius labels sit in ring gaps, callout clear
-          of the outer ring and the marks
+        comment: No text collides with other text; the unrequested callout touching
+          the Tropical line is a suggestion, not a VQ-02 deduction (8a)
       - id: VQ-03
         name: Element Visibility
         score: 6
         max: 6
         passed: true
-        comment: 3.5 px lines and 9 px dots suit 12 points per series; Arid loop visible
-          in both themes; legend swatches match
+        comment: 3.5 px lines and 9 px dots suit 12 points per series; small Arid
+          loop visible in both themes; legend line swatches match the lines
       - id: VQ-04
         name: Color Accessibility
         score: 2
         max: 2
         passed: true
-        comment: Green/lavender/blue, CVD-distinct, no red-green signal
+        comment: Green / lavender / blue are CVD-distinct; no red-green signal
       - id: VQ-05
         name: Layout & Canvas
         score: 4
         max: 4
         passed: true
-        comment: Circle fills the square canvas, centered; legend row below; nothing
-          clipped
+        comment: Circle fills the square canvas and is centred; legend row below;
+          nothing clipped
       - id: VQ-06
         name: Axis Labels & Title
-        score: 1
+        score: 2
         max: 2
         passed: true
-        comment: Radius carries mm units but the quantity (monthly rainfall) is never
-          named (defect line)
+        comment: Title names the measure ('Monthly Rainfall by Climate Zone') and
+          the radius labels carry mm units
       - id: VQ-07
         name: Palette Compliance
         score: 2
         max: 2
         passed: true
-        comment: 'First series #009E73, canonical Imprint order, correct theme backgrounds'
+        comment: 'First series #009E73, then #C475FD and #4467A3 in canonical Imprint
+          order, identical in both renders; backgrounds #FAF8F1 / #1A1A17'
     design_excellence:
-      score: 11
+      score: 10
       max: 20
       items:
       - id: DE-01
@@ -111,23 +109,24 @@ review:
         score: 4
         max: 8
         passed: true
-        comment: The style-guide baseline with a bold title and a bold callout; nothing
-          further
+        comment: 'Style-guide baseline: theme tokens, bold title, soft-ink tick labels;
+          no typographic decision beyond it'
       - id: DE-02
         name: Visual Refinement
         score: 3
         max: 6
         passed: true
-        comment: 'Beyond baseline: outer ring a whole step above the data with ticks
-          kept off the spine and centre, rtickangle moving labels off the Jan spoke,
-          legend as a slim row keeping the circle centered'
+        comment: 'Above default: outer ring a whole 50 mm step above the data with
+          r-ticks kept off the centre and the spine, rtickangle moving the radius
+          labels off the January spoke, legend as a slim row keeping the circle centred'
       - id: DE-03
         name: Data Storytelling
-        score: 4
+        score: 3
         max: 6
         passed: true
-        comment: 'Chosen focal point: translucent fill on the Tropical loop plus a
-          ''peak wet season'' callout at its computed argmax'
+        comment: 'Above default: the 20 % fill on the Tropical loop makes the first
+          series the focal point against two unfilled loops (the unrequested callout
+          earns no credit)'
     spec_compliance:
       score: 15
       max: 15
@@ -137,27 +136,29 @@ review:
         score: 5
         max: 5
         passed: true
-        comment: Polar line plot with closed loops
+        comment: 'Polar line plot: closed loops of straight segments on a PolarAxis'
       - id: SC-02
         name: Required Features
         score: 4
         max: 4
         passed: true
-        comment: Lines in theta order, multiple coloured series with legend, concentric
-          + radial grid, angle and radius labels (C1–C4 met)
+        comment: 'C1 lines in theta order, C2 markers on the line at the values, C3
+          concentric + radial grid with month and mm labels, C4 three coloured series
+          named in a legend on shared scales: all met'
       - id: SC-03
         name: Data Mapping
         score: 3
         max: 3
         passed: true
         comment: Straight segments between points, markers at data values, radius
-          from 0 to a data-derived limit
+          from 0 to a data-derived 250 mm limit; month and 50 mm ticks readable
       - id: SC-04
         name: Title & Legend
         score: 3
         max: 3
         passed: true
-        comment: Title in the mandated format; legend names the three zones
+        comment: Legend names Tropical / Temperate / Arid; single-glyph line swatches
+          match the lines
     data_quality:
       score: 15
       max: 15
@@ -168,20 +169,20 @@ review:
         max: 6
         passed: true
         comment: Full 12-month cycle, three series at distinct magnitudes, crossing
-          loops
+          loops (Tropical and Temperate cross near Jan)
       - id: DQ-02
         name: Realistic Context
         score: 5
         max: 5
         passed: true
-        comment: Monthly rainfall by climate zone — neutral and plausible
+        comment: 'Monthly rainfall by climate zone: neutral and plausible'
       - id: DQ-03
         name: Appropriate Scale
         score: 4
         max: 4
         passed: true
-        comment: 'Tropical 115–235 mm, temperate 55–140 mm, arid 5–40 mm per month:
-          realistic; no Check values in the spec'
+        comment: 'Tropical ~115-235 mm, temperate ~55-140 mm, arid ~5-40 mm per month:
+          realistic; the spec carries no Check values'
     code_quality:
       score: 10
       max: 10
@@ -191,7 +192,8 @@ review:
         score: 3
         max: 3
         passed: true
-        comment: Top-to-bottom script, no functions
+        comment: Top-to-bottom script, no functions beyond the rtickformat lambda
+          passed to the API
       - id: CQ-02
         name: Reproducibility
         score: 2
@@ -215,7 +217,7 @@ review:
         score: 1
         max: 1
         passed: true
-        comment: Saves plot-$(THEME).png at px_per_unit = 2
+        comment: Saves plot-$(THEME).png at px_per_unit = 2; current PolarAxis API
     library_mastery:
       score: 6
       max: 10
@@ -225,19 +227,19 @@ review:
         score: 4
         max: 5
         passed: true
-        comment: PolarAxis with thetaticks/rlimits/rticks/rtickformat, band! and lines!
-          in polar coordinates
+        comment: 'Above default: PolarAxis with thetaticks, rlimits, rticks and rtickformat,
+          band!/lines!/scatter! directly in polar coordinates'
       - id: LM-02
         name: Distinctive Features
         score: 2
         max: 5
-        passed: false
-        comment: PolarAxis-specific theta_0, direction and rtickangle; Legend with
-          LineElement
+        passed: true
+        comment: 'Above default: PolarAxis-specific theta_0 and direction to place
+          January at the top, rtickangle to rotate the radius label spoke'
   verdict: APPROVED
   model: claude-opus-5-5
   criteria_version: qc-933b623afc.aqr-60cf7fd770.sg-461c4c05fa.lib-f40e3d5f80
-  rendered_at: '2026-12-09T05:49:50Z'
+  rendered_at: '2026-12-09T06:07:17Z'
 impl_tags:
   dependencies: []
   techniques:
@@ -248,7 +250,6 @@ impl_tags:
   patterns:
   - data-generation
   - iteration-over-groups
-  - explicit-figure
   dataprep: []
   styling:
   - alpha-blending
