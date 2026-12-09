@@ -2,9 +2,9 @@ library: makie
 language: julia
 specification_id: line-stock-comparison
 created: '2026-05-23T10:13:18Z'
-updated: '2026-11-26T13:49:54Z'
+updated: '2026-12-09T02:51:26Z'
 generated_by: claude-sonnet
-workflow_run: 45831135413
+workflow_run: 48215057681
 issue: 3748
 language_version: 1.13.4
 library_version: 0.24.16
@@ -12,54 +12,39 @@ preview_url_light: https://storage.googleapis.com/anyplot-images/plots/line-stoc
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/line-stock-comparison/julia/makie/plot-dark.png
 preview_html_light: null
 preview_html_dark: null
-quality_score: 81
+quality_score: 85
 review:
   strengths:
-  - All four series rebased to 100 on the first date with a subordinate dashed reference
+  - All four series rebased to 100 on the first date, with a subordinate dashed reference
     line at 100 that reads in both themes
+  - 'Canonical Imprint order (#009E73, #C475FD, #4467A3, #BD8233), so no stock sits
+    on the red loss anchor; colors identical across themes'
   - Final rebased values typeset as direct labels in each series' color beside the
-    line ends, at 13 (above the 12 tick size)
-  - Horizontal-only grid at 15% ink and x grid off — a grid density chosen for reading
-    values vertically
-  - Full theme adaptation through PAGE_BG/INK/INK_SOFT tokens; categorical colors
-    identical across light and dark
-  - Reproducible GBM data with Random.seed!(42), explicit font sizes at the Makie
-    reference values
+    line ends
+  - Horizontal-only grid at 15% ink with the x grid off, a grid density chosen for
+    reading values vertically
+  - 'Data block follows the library prompt''s zones: DATE/SYMBOL/PRICE column constants,
+    a DataFrame df, and symbols derived from the data'
   weaknesses:
-  - 'VQ-07 (both): the third series AMZN is drawn in matte red #AE3030 (the loss anchor)
-    and the fourth SPY in blue #4467A3, skipping the canonical Imprint order → positions
-    1–4 in order: #009E73, #C475FD, #4467A3, #BD8233 (AMZN to blue, SPY to ochre).
-    Likely cause: the hand-ordered IMPRINT constant (entries 3 and 4).'
-  - 'DQ-03 (both): the x-axis title asserts ''2024 (Daily Close)'' for real tickers,
-    yet the invented paths make NVDA (commented ''high-growth tech'') the only loser
-    at 96 and AAPL the leader at 217, relations that contradict that year → drop the
-    year claim from the x title (e.g. ''Trading days, one year'') or pick seeds/drifts
-    whose ranking matches the comments. Likely cause: xlabel string and GBM_PARAMS/seed
-    outcome.'
-  - 'CQ-01 (code): the data block does not follow the library prompt''s zones — no
-    column constants (date, symbol, price), no DataFrame df, a typed TICKERS list
-    and a typed series count in `for j in 1:4` → build df with DATE/SYMBOL/PRICE constants
-    and derive symbols and n from `unique(df[!, SYMBOL])`. Likely cause: data generated
-    straight into a Matrix.'
-  - 'Suggestion: use real Date values on a date axis (Makie 0.24 handles Dates) instead
-    of a day index with hand-placed month ticks.'
-  - 'Suggestion: a thinner or muted line for the SPY benchmark would separate the
-    benchmark from the individual stocks.'
+  - 'Suggestion: pass the Date values straight to lines! and let Makie 0.24''s date
+    axis place the ticks, instead of calendar-day offsets with hand-built month ticks.'
+  - 'Suggestion: the symbol is the spec''s color role, so IMPRINT_PALETTE[j] (failing
+    loudly at a ninth symbol, as the library prompt asks) would replace mod1 wrapping.'
   image_description: |-
     Light render (plot-light.png):
       Background: warm off-white #FAF8F1, not pure white.
-      Chrome: bold title "line-stock-comparison · julia · makie · anyplot.ai" centered in dark ink; axis titles "2024 (Daily Close)" and "Rebased Performance (Start = 100)" in dark ink; month ticks Jan–Dec and y ticks 50/100/150/200 in INK_SOFT; horizontal grid only, subtle; dashed reference line at 100; top and right spines off. Frameless legend at the right (NVDA, AAPL, AMZN, SPY).
-      Data: NVDA #009E73 (first series), AAPL #C475FD, AMZN #AE3030, SPY #4467A3, 252 daily points each, linewidth 2.5; all start at 100. End labels in series colors: 217 (AAPL), 206 (AMZN), 120 (SPY), 96 (NVDA).
+      Chrome: bold title 'line-stock-comparison · julia · makie · anyplot.ai' centered in dark ink; axis titles 'Date (calendar days, labelled by month)' and 'Rebased performance (start = 100)' in dark ink; month ticks Jan-Dec and y ticks 50/100/150/200 in INK_SOFT; horizontal grid only, subtle; dashed reference line at 100; top and right spines off; frameless legend at the right (NVDA, AAPL, AMZN, SPY).
+      Data: NVDA #009E73 (first series), AAPL #C475FD, AMZN #4467A3, SPY #BD8233; 252 daily points each at linewidth 2.5, all starting at 100. End labels in series colors: 217 (AAPL), 206 (AMZN), 120 (SPY), 96 (NVDA).
       Legibility verdict: PASS
 
     Dark render (plot-dark.png):
       Background: warm near-black #1A1A17, not pure black.
-      Chrome: title, axis titles in light ink; tick labels in light INK_SOFT; legend labels light; grid subtle but visible; dashed 100 line visible. No dark-on-dark text.
-      Data: identical line colors to the light render (green, lavender, red, blue); brand green clearly visible; end labels readable in their colors.
+      Chrome: title and axis titles in light ink, tick labels in light INK_SOFT, legend labels light; grid subtle but visible; dashed 100 line visible. No dark-on-dark text.
+      Data: line colors identical to the light render (green, lavender, blue, ochre); brand green clearly visible; end labels readable in their colors.
       Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
-      score: 29
+      score: 30
       max: 30
       items:
       - id: VQ-01
@@ -67,50 +52,51 @@ review:
         score: 8
         max: 8
         passed: true
-        comment: Makie reference sizes met (title 20, axis labels 14, ticks 12, legend
-          12); end-of-series labels at 13; all text readable in both themes
+        comment: Font sizes set explicitly at the Makie reference values (title 20,
+          axis titles 14, ticks 12, legend 12, end labels 13); all text readable in
+          both themes
       - id: VQ-02
         name: No Overlap
         score: 6
         max: 6
         passed: true
-        comment: No text collisions; end labels well separated (217/206/120/96); line
-          crossings near the start are permitted by the spec
+        comment: No text collisions; end labels 217/206/120/96 well separated; line
+          crossings near the start are permitted by the spec (C6)
       - id: VQ-03
         name: Element Visibility
         score: 6
         max: 6
         passed: true
-        comment: linewidth 2.5 for 252-point daily series; legend line samples match
-          the series in both themes
+        comment: linewidth 2.5 for 252 daily points per series; legend line samples
+          match the series in both themes
       - id: VQ-04
         name: Color Accessibility
         score: 2
         max: 2
         passed: true
-        comment: Four hues of distinct lightness, legend plus colored direct end labels;
-          color is not the sole signal
+        comment: Four hues of distinct lightness, plus legend and colored direct end
+          labels; color is not the sole signal
       - id: VQ-05
         name: Layout & Canvas
         score: 4
         max: 4
         passed: true
-        comment: 3200x1800 (gate passed); plot fills the canvas, legend column compact,
-          nothing cut off
+        comment: 3200x1800 canvas (gate passed); plot fills the canvas, compact external
+          legend column, nothing cut off
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
         max: 2
         passed: true
-        comment: y 'Rebased Performance (Start = 100)', x '2024 (Daily Close)' — descriptive
+        comment: 'y ''Rebased performance (start = 100)'', x ''Date (calendar days,
+          labelled by month)'': descriptive, no raw identifiers'
       - id: VQ-07
         name: Palette Compliance
-        score: 1
+        score: 2
         max: 2
-        passed: false
-        comment: 'First series #009E73 and correct theme chrome, but series 3 takes
-          matte red #AE3030 and series 4 blue, skipping the canonical order (blue,
-          ochre) and putting AMZN on the loss anchor (defect line)'
+        passed: true
+        comment: 'First series #009E73, then #C475FD, #4467A3, #BD8233 in canonical
+          Imprint order; #FAF8F1 / #1A1A17 backgrounds, chrome theme-correct'
     design_excellence:
       score: 11
       max: 20
@@ -120,23 +106,23 @@ review:
         score: 5
         max: 8
         passed: true
-        comment: 'Beyond baseline: final values typeset as direct labels in each series''
-          color beside the line ends, frameless legend column'
+        comment: 'Beyond the baseline: final rebased values typeset as direct labels
+          in each series'' color beside the line ends, frameless legend column'
       - id: DE-02
         name: Visual Refinement
         score: 3
         max: 6
         passed: true
-        comment: 'Grid density chosen for the chart: horizontal grid only (values
-          are read vertically), x grid off, reference line dashed at 40% ink so it
-          stays behind the series; right x-limit extended to make room for end labels'
+        comment: 'Grid chosen for this chart: horizontal grid only (values are read
+          vertically), x grid off; right x-limit extended to make room for the end
+          labels; dashed reference at 40% ink stays behind the series'
       - id: DE-03
         name: Data Storytelling
         score: 3
         max: 6
         passed: true
         comment: End-of-series values make the final return the focal point and rank
-          the winners vs. the benchmark at a glance
+          the stocks against the SPY benchmark at a glance
     spec_compliance:
       score: 15
       max: 15
@@ -146,31 +132,32 @@ review:
         score: 5
         max: 5
         passed: true
-        comment: Multi-line rebased comparison chart
+        comment: Multi-line rebased stock comparison chart
       - id: SC-02
         name: Required Features
         score: 4
         max: 4
         passed: true
-        comment: C1 all series start at 100; C2 y axis named as rebased index, not
-          forced to zero; C3 distinct colors + legend; C4 subordinate dashed line
-          at 100 visible in both themes; C5 not drawn (conditional); grid present
+        comment: C1 all series start at 100 on the first date; C2 y axis named as
+          rebased index, not forced to zero; C3 distinct colors and a legend; C4 subordinate
+          dashed line at 100 visible in both themes; C5 not drawn (optional); grid
+          present
       - id: SC-03
         name: Data Mapping
         score: 3
         max: 3
         passed: true
-        comment: x trading days with month ticks, y rebased value; axes fitted to
-          data (~50–217)
+        comment: x by date with month ticks, y rebased value; axes fitted to the data
+          (about 50-217), no zero forced
       - id: SC-04
         name: Title & Legend
         score: 3
         max: 3
         passed: true
         comment: Title 'line-stock-comparison · julia · makie · anyplot.ai'; legend
-          NVDA/AAPL/AMZN/SPY; reference line is self-explanatory via the y-axis title
+          NVDA/AAPL/AMZN/SPY matches the lines
     data_quality:
-      score: 13
+      score: 15
       max: 15
       items:
       - id: DQ-01
@@ -178,36 +165,34 @@ review:
         score: 6
         max: 6
         passed: true
-        comment: Two outperformers, a benchmark, an underperformer ending below 100;
-          widening spread over time
+        comment: Two outperformers, a benchmark, and an underperformer ending below
+          100; spread widens over time
       - id: DQ-02
         name: Realistic Context
         score: 5
         max: 5
         passed: true
-        comment: Stock tickers vs SPY benchmark, neutral finance scenario as the spec
-          suggests
+        comment: Stock tickers against the SPY benchmark, the neutral finance scenario
+          the spec's own example names
       - id: DQ-03
         name: Appropriate Scale
-        score: 2
+        score: 4
         max: 4
-        passed: false
-        comment: 'Checked: all series start at 100 (computation p[1]=100), final values
-          217/206/120/96 off the end labels. The x title asserts 2024 daily closes
-          of real tickers, yet NVDA (commented ''high-growth'') ends as the only loser
-          at 96 and AAPL doubles (defect line)'
+        passed: true
+        comment: 'Checked: every series starts at 100 (p ./ p[1] .* BASE), final values
+          217/206/120/96 read off the end labels; the axis makes no claim about a
+          real year'
     code_quality:
-      score: 9
+      score: 10
       max: 10
       items:
       - id: CQ-01
         name: KISS Structure
-        score: 2
+        score: 3
         max: 3
-        passed: false
-        comment: 'No functions, but the data block does not follow the library prompt''s
-          zones: no column constants or DataFrame df, typed ticker list and a typed
-          series count 1:4 (defect line)'
+        passed: true
+        comment: 'Reads top to bottom: imports, theme tokens, column constants, Data,
+          Plot, Save; no entry-point function'
       - id: CQ-02
         name: Reproducibility
         score: 2
@@ -219,7 +204,8 @@ review:
         score: 2
         max: 2
         passed: true
-        comment: CairoMakie, Colors (colorant, red/green/blue), Random — all used
+        comment: 'CairoMakie, Colors (colorant, red/green/blue), DataFrames, Dates,
+          Random: all used'
       - id: CQ-04
         name: Code Elegance
         score: 2
@@ -231,7 +217,7 @@ review:
         score: 1
         max: 1
         passed: true
-        comment: save("plot-$(THEME).png", fig; px_per_unit = 2)
+        comment: save("plot-$(THEME).png", fig; px_per_unit = 2), current Makie API
     library_mastery:
       score: 4
       max: 10
@@ -241,28 +227,31 @@ review:
         score: 3
         max: 5
         passed: true
-        comment: Correct Axis kwargs, hlines!, lines!, text!, Legend; nothing beyond
-          the library prompt's patterns
+        comment: Correct Axis keywords, hlines!, lines! with label, text!, Legend(fig[1,
+          2], ax); the library prompt's patterns, nothing beyond them
       - id: LM-02
         name: Distinctive Features
         score: 1
         max: 5
         passed: false
-        comment: Legend in fig[1, 2] is the library prompt's own pattern; nothing
-          Makie-specific beyond it
+        comment: Legend in fig[1, 2] fed from the axis labels is the library prompt's
+          own pattern; nothing Makie-specific beyond it
   verdict: APPROVED
   model: claude-opus-5-5
-  criteria_version: qc-05363de124.aqr-9b09b6afa2.sg-52df7d232a.lib-d9c138255d
-  rendered_at: '2026-11-26T13:45:59Z'
+  criteria_version: qc-933b623afc.aqr-60cf7fd770.sg-461c4c05fa.lib-f40e3d5f80
+  rendered_at: '2026-12-09T02:47:58Z'
 impl_tags:
   dependencies: []
   techniques:
   - annotations
   - manual-ticks
+  - layer-composition
   patterns:
   - data-generation
   - iteration-over-groups
   dataprep:
   - normalization
+  - time-series
   styling:
   - grid-styling
+  - publication-ready
