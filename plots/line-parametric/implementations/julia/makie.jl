@@ -1,10 +1,11 @@
 # anyplot.ai
 # line-parametric: Parametric Curve Plot
-# Library: makie 0.22.10 | Julia 1.11.9
-# Quality: 90/100 | Created: 2026-06-20
+# Library: makie 0.24.16 | Julia 1.13.4
+# Quality: 87/100 | Updated: 2026-12-09
 
 using CairoMakie
 using Colors
+using DataFrames
 
 # Theme tokens
 const THEME       = get(ENV, "ANYPLOT_THEME", "light")
@@ -13,23 +14,33 @@ const ELEVATED_BG = THEME == "light" ? colorant"#FFFDF6" : colorant"#242420"
 const INK         = THEME == "light" ? colorant"#1A1A17" : colorant"#F0EFE8"
 const INK_SOFT    = THEME == "light" ? colorant"#4A4A44" : colorant"#B8B7B0"
 
-# Imprint sequential colormap — brand green → blue, encodes direction of t
-const ANYPLOT_SEQ = cgrad([colorant"#009E73", colorant"#4467A3"])
+# Imprint continuous ramp for colored lines (marks stops) — encodes direction of t
+const ANYPLOT_SEQ_MARKS = THEME == "light" ?
+    cgrad([colorant"#009E73", colorant"#024582", colorant"#351E45"], [0.0, 0.687, 1.0]) :
+    cgrad([colorant"#6F7E20", colorant"#009E73", colorant"#CDD9FF"], [0.0, 0.21, 1.0])
 
-# Parametric data — 1000 pts each for smooth rendering near self-intersections
+# Columns: set these to your table's column names
+const PARAM = "t"            # role: t
+const X_COORD = "x(t)"       # role: x
+const Y_COORD = "y(t)"       # role: y
+
+# Data: replace this block with your own table, for example df = CSV.read("curves.csv", DataFrame)
 n = 1000
+t_liss = collect(range(0.0, 2π; length = n))
+t_spiral = collect(range(0.0, 4π; length = n))
+df = DataFrame(
+    PARAM => vcat(t_liss, t_spiral),
+    X_COORD => vcat(sin.(3 .* t_liss), t_spiral .* cos.(t_spiral)),
+    Y_COORD => vcat(sin.(2 .* t_liss), t_spiral .* sin.(t_spiral)),
+)
 
-t_liss = LinRange(0.0, 2π, n)
-x_liss = sin.(3 .* t_liss)
-y_liss = sin.(2 .* t_liss)
+# Plot
+# Each curve is one run of rising t; t restarting marks the next curve
+all_t = coalesce.(df[!, PARAM], NaN)
+curve_id = 1 .+ cumsum(vcat(false, diff(all_t) .< 0))
+curves = unique(curve_id)
+curve_titles = ["Lissajous Figure · sin(3t), sin(2t)", "Archimedean Spiral · t·cos(t), t·sin(t)"]
 
-t_spiral = LinRange(0.0, 4π, n)
-x_spiral = t_spiral .* cos.(t_spiral)
-y_spiral = t_spiral .* sin.(t_spiral)
-
-t_norm = collect(LinRange(0.0f0, 1.0f0, n))
-
-# Figure — landscape 3200 × 1800 via size × px_per_unit
 fig = Figure(
     size            = (1600, 900),
     fontsize        = 14,
@@ -37,9 +48,9 @@ fig = Figure(
 )
 
 Label(
-    fig[0, 1:3],
+    fig[1, 1:(length(curves) + 1)],
     "line-parametric · julia · makie · anyplot.ai";
-    fontsize = 20,
+    fontsize = 24,
     color    = INK,
     font     = :bold,
     padding  = (0, 0, 12, 0),
@@ -48,112 +59,81 @@ Label(
 grid_color  = RGBAf(INK.r, INK.g, INK.b, 0.12f0)
 spine_color = RGBAf(INK_SOFT.r, INK_SOFT.g, INK_SOFT.b, 0.35f0)
 
-# Left panel — Lissajous figure
-ax1 = Axis(
-    fig[1, 1];
-    title              = "Lissajous Figure · sin(3t), sin(2t)",
-    titlesize          = 18,
-    titlecolor         = INK,
-    xlabel             = "x = sin(3t)",
-    ylabel             = "y = sin(2t)",
-    xlabelsize         = 13,
-    ylabelsize         = 13,
-    xlabelcolor        = INK,
-    ylabelcolor        = INK,
-    xticklabelsize     = 11,
-    yticklabelsize     = 11,
-    xticklabelcolor    = INK_SOFT,
-    yticklabelcolor    = INK_SOFT,
-    xtickcolor         = INK_SOFT,
-    ytickcolor         = INK_SOFT,
-    backgroundcolor    = PAGE_BG,
-    topspinevisible    = false,
-    rightspinevisible  = false,
-    leftspinecolor     = spine_color,
-    bottomspinecolor   = spine_color,
-    xgridcolor         = grid_color,
-    ygridcolor         = grid_color,
-    aspect             = DataAspect(),
-)
+for (i, curve) in enumerate(curves)
+    rows = dropmissing(df[curve_id .== curve, :], [PARAM, X_COORD, Y_COORD])
+    t = rows[!, PARAM]
+    x = rows[!, X_COORD]
+    y = rows[!, Y_COORD]
+    t_norm = (t .- minimum(t)) ./ max(maximum(t) - minimum(t), eps())
 
-lines!(ax1, x_liss, y_liss;
-    color     = t_norm,
-    colormap  = ANYPLOT_SEQ,
-    linewidth = 2.5)
+    ax = Axis(
+        fig[2, i];
+        title             = get(curve_titles, i, "Curve $(i)"),
+        titlesize         = 18,
+        titlecolor        = INK,
+        titlefont         = :regular,
+        xlabel            = X_COORD,
+        ylabel            = Y_COORD,
+        xlabelsize        = 15,
+        ylabelsize        = 15,
+        xlabelcolor       = INK,
+        ylabelcolor       = INK,
+        xticklabelsize    = 12,
+        yticklabelsize    = 12,
+        xticklabelcolor   = INK_SOFT,
+        yticklabelcolor   = INK_SOFT,
+        xtickcolor        = INK_SOFT,
+        ytickcolor        = INK_SOFT,
+        backgroundcolor   = PAGE_BG,
+        topspinevisible   = false,
+        rightspinevisible = false,
+        leftspinecolor    = spine_color,
+        bottomspinecolor  = spine_color,
+        xgridcolor        = grid_color,
+        ygridcolor        = grid_color,
+        aspect            = DataAspect(),
+    )
 
-# Closed curve: start = end = (0, 0) — mark with a single origin circle
-scatter!(ax1, [x_liss[1]], [y_liss[1]];
-    marker      = :circle,
-    markersize  = 14,
-    color       = ANYPLOT_SEQ[0.0],
-    strokecolor = INK,
-    strokewidth = 1.5)
+    lines!(ax, x, y; color = t_norm, colormap = ANYPLOT_SEQ_MARKS, linewidth = 2.5)
 
-# Right panel — Archimedean spiral
-ax2 = Axis(
-    fig[1, 2];
-    title              = "Archimedean Spiral · t·cos(t), t·sin(t)",
-    titlesize          = 18,
-    titlecolor         = INK,
-    xlabel             = "x = t·cos(t)",
-    ylabel             = "y = t·sin(t)",
-    xlabelsize         = 13,
-    ylabelsize         = 13,
-    xlabelcolor        = INK,
-    ylabelcolor        = INK,
-    xticklabelsize     = 11,
-    yticklabelsize     = 11,
-    xticklabelcolor    = INK_SOFT,
-    yticklabelcolor    = INK_SOFT,
-    xtickcolor         = INK_SOFT,
-    ytickcolor         = INK_SOFT,
-    backgroundcolor    = PAGE_BG,
-    topspinevisible    = false,
-    rightspinevisible  = false,
-    leftspinecolor     = spine_color,
-    bottomspinecolor   = spine_color,
-    xgridcolor         = grid_color,
-    ygridcolor         = grid_color,
-    aspect             = DataAspect(),
-)
+    # Start marker on the true first point
+    scatter!(ax, [x[1]], [y[1]];
+        marker      = :circle,
+        markersize  = 14,
+        color       = ANYPLOT_SEQ_MARKS[0.0],
+        strokecolor = INK,
+        strokewidth = 1.5)
 
-lines!(ax2, x_spiral, y_spiral;
-    color     = t_norm,
-    colormap  = ANYPLOT_SEQ,
-    linewidth = 2.5)
-
-# Start at origin, end at outermost point
-scatter!(ax2, [x_spiral[1]], [y_spiral[1]];
-    marker      = :circle,
-    markersize  = 14,
-    color       = ANYPLOT_SEQ[0.0],
-    strokecolor = INK,
-    strokewidth = 1.5)
-
-scatter!(ax2, [x_spiral[end]], [y_spiral[end]];
-    marker      = :diamond,
-    markersize  = 14,
-    color       = ANYPLOT_SEQ[1.0],
-    strokecolor = INK,
-    strokewidth = 1.5)
-
-# Mid-curve directional label near spiral midpoint (t ≈ 2π: x ≈ 6.28, y ≈ 0)
-text!(ax2, 5.0, 1.8; text = "t = 2π →", color = INK_SOFT, fontsize = 11, font = :italic, align = (:left, :bottom))
+    # An open curve also gets an end marker and a mid-curve direction label;
+    # a closed curve ends where it starts, so its single marker stands for both.
+    if hypot(x[end] - x[1], y[end] - y[1]) > 1e-6
+        scatter!(ax, [x[end]], [y[end]];
+            marker      = :diamond,
+            markersize  = 14,
+            color       = ANYPLOT_SEQ_MARKS[1.0],
+            strokecolor = INK,
+            strokewidth = 1.5)
+        mid = length(t) ÷ 2
+        mid_label = replace("t = $(round(t[mid] / π; digits = 1))π →", ".0π" => "π")
+        text!(ax, x[mid], y[mid]; text = mid_label, color = INK_SOFT, fontsize = 13,
+            font = :italic, align = (:left, :bottom), offset = (8, 6))
+    end
+end
 
 # Colorbar — shared direction legend for both panels
 Colorbar(
-    fig[1, 3];
-    colormap       = ANYPLOT_SEQ,
+    fig[2, length(curves) + 1];
+    colormap       = ANYPLOT_SEQ_MARKS,
     limits         = (0.0, 1.0),
     label          = "direction of t →",
+    labelsize      = 15,
+    ticklabelsize  = 13,
     labelcolor     = INK,
     ticklabelcolor = INK_SOFT,
     tickcolor      = INK_SOFT,
     ticks          = ([0.0, 1.0], ["start", "end"]),
 )
 
-colgap!(fig.layout, 1, 20)
-colgap!(fig.layout, 2, 12)
-rowgap!(fig.layout, 1, 12)
+colgap!(fig.layout, 20)
 
 save("plot-$(THEME).png", fig; px_per_unit = 2)
