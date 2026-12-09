@@ -5,10 +5,9 @@
 
 using CairoMakie
 using Colors
+using DataFrames
 using Random
 using Statistics
-
-Random.seed!(42)
 
 # Theme tokens
 const THEME     = get(ENV, "ANYPLOT_THEME", "light")
@@ -20,22 +19,34 @@ const IMPRINT_PALETTE = [
     colorant"#AE3030", colorant"#2ABCCD", colorant"#954477", colorant"#99B314",
 ]
 
-# Data: AR(2) time series — monthly economic indicator
-# x[t] = 0.7*x[t-1] + 0.2*x[t-2] + noise  (φ₁=0.7, φ₂=0.2)
-# PACF cuts off at lag 2; ACF decays as a mixture of exponentials
+# Constants
+const MAX_LAG = 35  # lags shown, capped by the series length
+
+# Columns: set these to your table's column names
+const VALUE = "Monthly indicator value"  # role: value
+
+# Data: replace this block with your own table, for example df = CSV.read("series.csv", DataFrame)
+# AR(2) time series: x[t] = 0.7*x[t-1] + 0.2*x[t-2] + noise, so the PACF cuts off at lag 2
+Random.seed!(42)
 n_obs = 300
-series = zeros(n_obs)
-series[1] = randn()
-series[2] = 0.7 * series[1] + randn()
+ar2 = zeros(n_obs)
+ar2[1] = randn()
+ar2[2] = 0.7 * ar2[1] + randn()
 for t in 3:n_obs
-    series[t] = 0.7 * series[t-1] + 0.2 * series[t-2] + randn()
+    ar2[t] = 0.7 * ar2[t-1] + 0.2 * ar2[t-2] + randn()
 end
+df = DataFrame(VALUE => ar2)
+
+# Plot: reads only df and the constants above
+series  = Float64.(coalesce.(df[!, VALUE], NaN))
+series  = series[.!isnan.(series)]
+n       = length(series)
+max_lag = min(MAX_LAG, n - 2)
 
 # ACF (lags 0 through max_lag)
-max_lag = 35
-s_mean = mean(series)
-s_var  = sum((v - s_mean)^2 for v in series) / n_obs
-acf_vals = [sum((series[i] - s_mean) * (series[i-k] - s_mean) for i in (k+1):n_obs) / (n_obs * s_var)
+s_mean   = mean(series)
+s_var    = sum((v - s_mean)^2 for v in series) / n
+acf_vals = [sum((series[i] - s_mean) * (series[i-k] - s_mean) for i in (k+1):n) / (n * s_var)
             for k in 0:max_lag]
 
 # PACF via Levinson-Durbin recursion
@@ -57,26 +68,21 @@ for k in 2:max_lag
     pacf_vals[k] = phi[k, k]
 end
 
-conf_bound = 1.96 / sqrt(n_obs)
+conf_bound = 1.96 / sqrt(n)
 acf_lags   = Float64.(0:max_lag)
+pacf_lags  = Float64.(1:max_lag)
 
-# Build linesegments! data for ACF: interleaved [x_base, x_tip, ...] pairs per segment
-acf_seg_x = vcat([[lag, lag] for lag in acf_lags]...)
-acf_seg_y = vcat([[0.0, v]   for v   in acf_vals]...)
+# Stems as interleaved (base, tip) points per lag
+acf_seg_x  = vcat([[lag, lag] for lag in acf_lags]...)
+acf_seg_y  = vcat([[0.0, v] for v in acf_vals]...)
+pacf_seg_x = vcat([[lag, lag] for lag in pacf_lags]...)
+pacf_seg_y = vcat([[0.0, v] for v in pacf_vals]...)
 
-# PACF: split lags into significant (|r| > conf_bound) vs. within-bound for visual hierarchy
-pacf_sig_idx = findall(v -> abs(v) > conf_bound, pacf_vals)
-pacf_ns_idx  = findall(v -> abs(v) <= conf_bound, pacf_vals)
-
-# Muted variant for non-significant PACF lags (same hue, lower opacity)
+# PACF: lags beyond the confidence bound in full green, the rest muted (same hue, lower opacity)
 GREEN_FULL  = IMPRINT_PALETTE[1]
 GREEN_MUTED = RGBAf(GREEN_FULL.r, GREEN_FULL.g, GREEN_FULL.b, 0.38f0)
-
-function make_segs(idx, vals)
-    xs = vcat([[Float64(i), Float64(i)] for i in idx]...)
-    ys = vcat([[0.0, vals[i]] for i in idx]...)
-    xs, ys
-end
+pacf_sig    = abs.(pacf_vals) .> conf_bound
+pacf_colors = [sig ? GREEN_FULL : GREEN_MUTED for sig in pacf_sig]
 
 # Figure
 fig = Figure(
@@ -148,19 +154,11 @@ hlines!(ax_acf, [0.0]; color = INK_SOFT, linewidth = 1.0)
 hlines!(ax_acf, [conf_bound, -conf_bound];
     color = INK_SOFT, linestyle = :dash, linewidth = 1.5)
 
-# PACF: within-bound lags (muted) drawn first, then significant lags on top
-if !isempty(pacf_ns_idx)
-    ns_sx, ns_sy = make_segs(pacf_ns_idx, pacf_vals)
-    linesegments!(ax_pacf, ns_sx, ns_sy; color = GREEN_MUTED, linewidth = 1.5)
-    scatter!(ax_pacf, Float64.(pacf_ns_idx), pacf_vals[pacf_ns_idx];
-        color = GREEN_MUTED, markersize = 7, strokewidth = 0)
-end
-if !isempty(pacf_sig_idx)
-    sig_sx, sig_sy = make_segs(pacf_sig_idx, pacf_vals)
-    linesegments!(ax_pacf, sig_sx, sig_sy; color = GREEN_FULL, linewidth = 2.5)
-    scatter!(ax_pacf, Float64.(pacf_sig_idx), pacf_vals[pacf_sig_idx];
-        color = GREEN_FULL, markersize = 9, strokewidth = 0)
-end
+# PACF stems and tips, one colour and width per lag
+linesegments!(ax_pacf, pacf_seg_x, pacf_seg_y;
+    color = repeat(pacf_colors; inner = 2), linewidth = repeat([sig ? 2.5 : 1.5 for sig in pacf_sig]; inner = 2))
+scatter!(ax_pacf, pacf_lags, pacf_vals;
+    color = pacf_colors, markersize = [sig ? 9 : 7 for sig in pacf_sig], strokewidth = 0)
 hlines!(ax_pacf, [0.0]; color = INK_SOFT, linewidth = 1.0)
 hlines!(ax_pacf, [conf_bound, -conf_bound];
     color = INK_SOFT, linestyle = :dash, linewidth = 1.5)
