@@ -139,19 +139,20 @@ scatter!(ax, [Float64(max_dd_idx)], [max_dd_val];
     color = PAGE_BG, markersize = 16,
     strokewidth = 2.5, strokecolor = DRAW_RED)
 
-# Leader line from the trough to the annotation
+# Annotation: max drawdown percentage, duration and recovery time, connected to the trough
 ann_x = min(Float64(max_dd_idx) + 30, Float64(n_days) - 160)
 ann_y = max_dd_val * 0.55
-lines!(ax, [Float64(max_dd_idx), ann_x], [max_dd_val, ann_y];
-    color = INK_SOFT, linewidth = 1.5, linestyle = :dot)
-
-# Annotation: max drawdown percentage, duration and recovery time
 stats_text = "Max DD: $(round(max_dd_val, digits=1))%\nDuration: $(max_dd_duration) days\nRecovery: $(recovery_label)"
-text!(ax, ann_x, ann_y;
+annotation!(ax, ann_x, ann_y, Float64(max_dd_idx), max_dd_val;
     text = stats_text,
     align = (:left, :center),
-    color = INK,
+    labelspace = :data,
+    color = INK_SOFT,
+    textcolor = INK,
     fontsize = 13,
+    style = Ann.Styles.Line(),
+    path = Ann.Paths.Line(),
+    linewidth = 1.5,
 )
 
 # Key for the recovery markers
