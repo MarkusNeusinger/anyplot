@@ -2,133 +2,128 @@ library: makie
 language: julia
 specification_id: barcode-ean13
 created: '2026-09-01T18:38:53Z'
-updated: '2026-09-01T18:45:19Z'
+updated: '2026-12-09T07:21:30Z'
 generated_by: claude-sonnet
-workflow_run: 33543154442
+workflow_run: 48249648975
 issue: 3808
-language_version: 1.11.9
-library_version: 0.21.9
+language_version: 1.13.4
+library_version: 0.24.16
 preview_url_light: https://storage.googleapis.com/anyplot-images/plots/barcode-ean13/julia/makie/plot-light.png
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/barcode-ean13/julia/makie/plot-dark.png
 preview_html_light: null
 preview_html_dark: null
-quality_score: 90
+quality_score: 81
 review:
   strengths:
-  - 'Technically correct EAN-13 encoding: proper L/G/R parity tables keyed by leading
-    digit, a recomputed and verified check digit, and correctly structured start/center/end
-    guard patterns with quiet zones ≥ 9 modules per spec.'
-  - 'Clever ''printed label'' design: the barcode ink, card backdrop, and digit/segment-caption
-    text are intentionally fixed colors in both themes (a real barcode can''t invert
-    without breaking scannability), while the title/subtitle stay theme-adaptive —
-    both are correctly readable in light and dark.'
-  - Color-coded structural segments (Country / Manufacturer / Product / Check) in
-    canonical Imprint order, with the semantic-red anchor correctly reserved for the
-    check digit, turn an otherwise opaque barcode into a small educational diagram
-    — the segment boundaries line up almost exactly with the spec's digit-grouping
-    description.
-  - Clean, minimal chrome (no ticks, no grid, no spines) appropriate for a barcode
-    that has no real axes; typographic hierarchy (bold title, muted subtitle) is well
-    judged.
+  - 'Correct EAN-13 construction: L/G parity keyed by the leading digit, R codes on
+    the right, check digit recomputed so a 12-digit input works too, and the three
+    guard patterns drawn 5 modules longer than the data bars'
+  - Bars, digits and caption text use fixed print colors on a fixed light label tile,
+    so the symbol keeps full contrast in both themes while the title and subtitle
+    follow the theme tokens
+  - 'Human-readable line is placed per spec: leading digit left of the start guard,
+    six digits centered under each half'
+  - 'Clean chrome for a plot with no data axes: ticks, spines and grid all switched
+    off on the Axis'
   weaknesses:
-  - Noticeable unused cream margin (~15-17% of canvas height) below the 'Country/Manufacturer/Product/Check'
-    captions in both renders — tightening the y-limits or growing the card slightly
-    would use the 3200×1800 canvas more fully.
-  - Subtitle (13pt) reads small next to the very large 24pt digit labels; at ~400px
-    mobile width it may feel thin — consider nudging it up 1-2pt.
-  - Library mastery leans on generic primitives (poly!/text!/Rect2f) rather than a
-    more distinctive Makie feature (e.g. a custom @recipe) — reasonable since no barcode
-    recipe exists, but worth exploring for a future revision.
+  - 'VQ-03 (both): faint hairline seams show inside every bar wider than one module
+    (e.g. the 3- and 4-module bars of the left group and the right group''s ''9''),
+    so the bars are not the solid bars the spec''s C5 bullet asks for → one solid
+    rectangle per run of consecutive 1-modules (0 seams). Likely cause: the per-module
+    `bars` comprehension (lines 75-76) feeding one `poly!(ax, Rect2f(bx, -bh, 1.0,
+    bh))` per module (lines 123-125), whose anti-aliased edges do not merge.'
+  - 'Suggestion: pass all bar rectangles to a single `poly!(ax, rects)` call instead
+    of one call per bar.'
+  - 'Suggestion: the segment captions sit far below their colored underlines; tighter
+    spacing would tie each word to its segment.'
   image_description: |-
     Light render (plot-light.png):
-      Background: Warm off-white page background matching #FAF8F1, holding a near-identical (slightly warmer/lighter, ~#FBF9F2) "label card" rectangle behind the barcode that reads as a single seamless surface in this theme.
-      Chrome: Bold dark title "barcode-ean13 · julia · makie · anyplot.ai" and a muted gray subtitle "EAN-13 · 4006381333931 · Germany · retail product identification" both sit clearly on the page background. Below the barcode, black human-readable digits (4 0 0 6 3 8 1 [gap] 3 3 3 9 3 1) are crisp against the card. Four colored underline segments (green/lavender/blue/red) are labeled "Country", "Manufacturer", "Product", "Check" in muted gray text, all legible.
-      Data: Black bars of varying width/height (guard bars run deeper than data bars) form a well-structured EAN-13 barcode; first colored segment is Imprint brand green (#009E73), consistent with palette rules.
-      Legibility verdict: PASS — every text element (title, subtitle, digits, segment captions) is clearly readable against the light surfaces; no light-on-light issues.
+      Background: warm off-white #FAF8F1 page with a near-identical cream label tile (#FBF9F2) behind the symbol.
+      Chrome: bold dark title 'barcode-ean13 · julia · makie · anyplot.ai' and a muted gray 16 pt subtitle 'EAN-13 · 4006381333931 · Germany · retail product identification', both clear. No axes, ticks or grid.
+      Data: near-black bars with blank quiet zones left and right; start, center and end guards drawn longer than the data bars; digits 4 | 0 0 6 3 8 1 | 3 3 3 9 3 1 below, the 4 left of the start guard. Four colored underlines (green #009E73 Country, lavender Manufacturer, blue Product, red Check) with gray captions. Faint hairline seams visible inside the multi-module bars.
+      Legibility verdict: PASS
 
     Dark render (plot-dark.png):
-      Background: Warm near-black page background matching #1A1A17. The label card behind the barcode is intentionally still the fixed light cream (~#FBF9F2) — a deliberate design choice (comment in the code) treating the barcode+card as a "photographed printed label" that does not invert with theme, similar to why the barcode ink itself stays black.
-      Chrome: Title and subtitle correctly flip to light text (white/light-gray) against the dark page background and are fully readable. Inside the card, the black digits and muted-gray segment captions render exactly as in the light version since the card itself did not change color — still fully legible, no dark-on-dark anywhere.
-      Data: Bar shapes and the four colored segment underlines (green/lavender/blue/red) are pixel-identical in hue to the light render — only the surrounding page chrome (title/subtitle color, page background) flipped, per the theme-adaptive-chrome rule.
-      Legibility verdict: PASS — all text is readable in both the dark page chrome and on the fixed light card; the fixed-card choice is well-reasoned and does not create any accessibility problem in either theme.
+      Background: warm near-black #1A1A17 page; the cream label tile stays light behind the symbol (permitted by the spec).
+      Chrome: title and subtitle flip to light ink and are fully readable; no dark-on-dark text anywhere. Digits and captions on the tile keep their dark print ink.
+      Data: bars, guards, digits and the four segment colors are identical to the light render; the same hairline seams inside wide bars.
+      Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
-      score: 28
+      score: 29
       max: 30
       items:
       - id: VQ-01
         name: Text Legibility
-        score: 7
+        score: 8
         max: 8
         passed: true
-        comment: Title/subtitle/digits/captions all readable in both themes; subtitle
-          a touch small relative to the large digit labels.
+        comment: All sizes set explicitly (title 20, subtitle 16, digits 24, captions
+          15); every text readable in both themes, at or above the tick-label reference
       - id: VQ-02
         name: No Overlap
         score: 6
         max: 6
         passed: true
-        comment: No text/data collisions in either render.
+        comment: No text collides with text or bars in either render
       - id: VQ-03
         name: Element Visibility
-        score: 6
+        score: 5
         max: 6
-        passed: true
-        comment: Bars and guard patterns clearly distinguishable, appropriately sized
-          for a single-barcode chart.
+        passed: false
+        comment: Hairline seams visible inside multi-module bars because each module
+          is its own rect (lines 75-76 and 123-125) (defect line)
       - id: VQ-04
         name: Color Accessibility
         score: 2
         max: 2
         passed: true
-        comment: Imprint palette used correctly; semantic red reserved for check digit;
-          CVD-safe segment colors.
+        comment: Black on cream at maximal contrast; segment colors CVD-safe and labelled
       - id: VQ-05
         name: Layout & Canvas
-        score: 3
+        score: 4
         max: 4
         passed: true
-        comment: Nothing cut off, generous margins, but noticeable unused cream space
-          below the segment captions.
+        comment: Symbol and card fill the canvas; nothing clipped; quiet zones intact
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
         max: 2
         passed: true
-        comment: Descriptive title + subtitle carrying the code, country, and use
-          case.
+        comment: N/A for axes (none by design); descriptive subtitle names the code
+          and context
       - id: VQ-07
         name: Palette Compliance
         score: 2
         max: 2
         passed: true
-        comment: 'First series is #009E73; canonical order elsewhere; both surfaces
-          correctly themed.'
+        comment: 'Page #FAF8F1 / #1A1A17; first segment #009E73, Imprint order with
+          red for the check digit; light tile in dark theme permitted by the spec'
     design_excellence:
-      score: 16
+      score: 8
       max: 20
       items:
       - id: DE-01
         name: Aesthetic Sophistication
-        score: 6
+        score: 4
         max: 8
-        passed: true
-        comment: Thoughtful 'printed label card' concept with reasoned fixed-color
-          chrome for the barcode itself.
+        passed: false
+        comment: 'Style-guide baseline: bold title, muted subtitle, fixed label-card
+          concept that the spec already permits; nothing beyond'
       - id: DE-02
         name: Visual Refinement
-        score: 5
+        score: 2
         max: 6
-        passed: true
-        comment: Spines/grid/ticks removed, generous whitespace; slight vertical imbalance
-          keeps it from a perfect score.
+        passed: false
+        comment: Spines, ticks and grid removed as the plot type expects; nothing
+          beyond the baseline
       - id: DE-03
         name: Data Storytelling
-        score: 5
+        score: 2
         max: 6
-        passed: true
-        comment: Color-coded structural segments turn the barcode into a small teaching
-          diagram of its own anatomy.
+        passed: false
+        comment: 'Default: the structure underlines are an annotation layer and earn
+          no storytelling credit'
     spec_compliance:
       score: 15
       max: 15
@@ -138,29 +133,28 @@ review:
         score: 5
         max: 5
         passed: true
-        comment: Correct EAN-13 linear barcode.
+        comment: Correct EAN-13 linear barcode
       - id: SC-02
         name: Required Features
         score: 4
         max: 4
         passed: true
-        comment: Quiet zones (9 modules), start/center/end guards, correct bar-width
-          ratios, human-readable digits with the leading digit outside the guard —
-          all present.
+        comment: Quiet zones of 9 modules, start/center/end guards, 1-4 module widths,
+          digits below with the leading 4 outside the left guard; C1-C5 all shown
       - id: SC-03
         name: Data Mapping
         score: 3
         max: 3
         passed: true
-        comment: Digit-to-segment grouping matches the spec's country/manufacturer/product/check
-          description.
+        comment: Each module at its construction position; guards longer than data
+          bars
       - id: SC-04
         name: Title & Legend
         score: 3
         max: 3
         passed: true
-        comment: Title matches the mandated format exactly; segment captions act as
-          a matching legend.
+        comment: Title is exactly 'barcode-ean13 · julia · makie · anyplot.ai'; segment
+          captions are plain words
     data_quality:
       score: 15
       max: 15
@@ -170,22 +164,21 @@ review:
         score: 6
         max: 6
         passed: true
-        comment: Covers guards, quiet zones, digit encoding, and structural breakdown
-          — comprehensive.
+        comment: Shows guards, parity-encoded left group, R-coded right group, quiet
+          zones and the human-readable line
       - id: DQ-02
         name: Realistic Context
         score: 5
         max: 5
         passed: true
-        comment: Valid German GS1 prefix, checksum recomputed and verified correct,
-          neutral product context.
+        comment: Real-format German GS1 example 4006381333931, neutral retail context
       - id: DQ-03
         name: Appropriate Scale
         score: 4
         max: 4
         passed: true
-        comment: A single realistic 13-digit barcode is the right scale for this plot
-          type.
+        comment: 'Checked: check digit recomputed (odd 20 + 3x23 = 89 -> 1) matches
+          the printed 1; leading 4 selects parity LGLLGG'
     code_quality:
       score: 10
       max: 10
@@ -195,58 +188,62 @@ review:
         score: 3
         max: 3
         passed: true
-        comment: Flat top-level script, no functions/classes.
+        comment: 'Flat top-level script: constants, a marked Data block, Plot, Save;
+          no functions or classes'
       - id: CQ-02
         name: Reproducibility
         score: 2
         max: 2
         passed: true
-        comment: Fully deterministic (no randomness involved).
+        comment: Fully deterministic, no randomness
       - id: CQ-03
         name: Clean Imports
         score: 2
         max: 2
         passed: true
-        comment: Only CairoMakie + Colors, both used.
+        comment: CairoMakie and Colors, both used
       - id: CQ-04
         name: Code Elegance
         score: 2
         max: 2
         passed: true
-        comment: Well-commented, no fake UI/interactivity.
+        comment: Appropriate complexity, no fake UI
       - id: CQ-05
         name: Output & API
         score: 1
         max: 1
         passed: true
-        comment: Saves plot-$(THEME).png with px_per_unit=2 as required.
+        comment: Saves plot-$(THEME).png with px_per_unit = 2
     library_mastery:
-      score: 6
+      score: 4
       max: 10
       items:
       - id: LM-01
         name: Idiomatic Usage
-        score: 4
-        max: 5
-        passed: true
-        comment: Appropriate low-level poly!/text!/Rect2f composition for a plot type
-          with no built-in Makie recipe.
-      - id: LM-02
-        name: Distinctive Features
-        score: 2
+        score: 3
         max: 5
         passed: false
-        comment: Relies on generic primitives rather than a more distinctive Makie
-          capability (e.g. a custom recipe).
+        comment: 'Default: Axis with poly!/text! and Rect2f; one poly! call per module
+          rather than a single vector-of-rects call'
+      - id: LM-02
+        name: Distinctive Features
+        score: 1
+        max: 5
+        passed: false
+        comment: 'Default: no distinctive Makie feature beyond what the library prompt
+          mandates'
   verdict: APPROVED
+  model: claude-opus-5-5
+  criteria_version: qc-933b623afc.aqr-60cf7fd770.sg-461c4c05fa.lib-f40e3d5f80
+  rendered_at: '2026-12-09T07:18:05Z'
 impl_tags:
   dependencies: []
   techniques:
   - annotations
   - patches
+  - layer-composition
   patterns:
   - iteration-over-groups
   dataprep: []
   styling:
   - minimal-chrome
-  - publication-ready
