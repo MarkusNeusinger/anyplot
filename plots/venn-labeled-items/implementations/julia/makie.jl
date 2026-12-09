@@ -56,22 +56,6 @@ circles = [CIRCLE_A, CIRCLE_B, CIRCLE_C]
 subtitle_str = "Going viral is easy. Actually working is hard. Surviving is rarer still."
 title_str = "Tech Taxonomy · venn-labeled-items · julia · makie · anyplot.ai"
 
-# Greedy word wrap so a long category name stays beside its circle
-function wrap_label(s, width)
-    lines = String[]
-    current = ""
-    for word in split(s)
-        if !isempty(current) && length(current) + 1 + length(word) > width
-            push!(lines, current)
-            current = String(word)
-        else
-            current = isempty(current) ? String(word) : current * " " * word
-        end
-    end
-    push!(lines, current)
-    return join(lines, "\n")
-end
-
 member = [Tuple(coalesce(df[i, c], false) for c in circles) for i in 1:nrow(df)]
 zone_keys = unique(member)
 
@@ -90,33 +74,32 @@ ax = Axis(
     aspect          = DataAspect(),
 )
 
-xlims!(ax, -0.20, 1.20)
-ylims!(ax, -0.05, 1.05)
+xlims!(ax, -0.08, 1.08)
+ylims!(ax, -0.02, 1.10)
 hidexdecorations!(ax)
 hideydecorations!(ax)
 hidespines!(ax)
 
 # Three Venn circles: semi-transparent fill + coloured outline
-θ = range(0, 2π, length = 201)
 for (i, (cx, cy)) in enumerate(CENTERS)
-    poly!(ax, Point2f.(cx .+ RADIUS .* cos.(θ), cy .+ RADIUS .* sin.(θ));
+    poly!(ax, decompose(Point2f, Makie.GeometryBasics.Tesselation(Circle(Point2f(cx, cy), RADIUS), 200));
           color = (IMPRINT_PALETTE[i], 0.18), strokecolor = (IMPRINT_PALETTE[i], 0.90), strokewidth = 2.5)
 end
 
 # Category labels outside each circle, on its outer side
 (ax_x, ax_y), (bx, by), (cx, cy) = CENTERS
 text!(ax, ax_x, ax_y + RADIUS + 0.05;
-      text = wrap_label(CIRCLE_A, 14), color = IMPRINT_PALETTE[1],
-      align = (:center, :bottom), fontsize = 18)
+      text = CIRCLE_A, color = IMPRINT_PALETTE[1],
+      align = (:center, :bottom), fontsize = 18, word_wrap_width = 190)
 text!(ax, bx - RADIUS * 0.80 - 0.07, by + 0.07;
-      text = wrap_label(CIRCLE_B, 10), color = IMPRINT_PALETTE[2],
-      align = (:right, :center), fontsize = 18)
+      text = CIRCLE_B, color = IMPRINT_PALETTE[2],
+      align = (:right, :center), fontsize = 18, word_wrap_width = 120)
 text!(ax, cx + RADIUS * 0.80 + 0.07, cy + 0.07;
-      text = wrap_label(CIRCLE_C, 10), color = IMPRINT_PALETTE[3],
-      align = (:left, :center), fontsize = 18)
+      text = CIRCLE_C, color = IMPRINT_PALETTE[3],
+      align = (:left, :center), fontsize = 18, word_wrap_width = 120)
 
 # Editorial subtitle below the title
-text!(ax, 0.50, 0.98;
+text!(ax, 0.50, 1.06;
       text = subtitle_str, color = INK_SOFT,
       align = (:center, :center), fontsize = 14)
 
