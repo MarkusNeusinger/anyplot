@@ -1,7 +1,7 @@
 # anyplot.ai
 # logistic-regression: Logistic Regression Curve Plot
 # Library: makie 0.24.16 | Julia 1.13.4
-# Quality: 81/100 | Updated: 2026-12-09
+# Quality: 82/100 | Updated: 2026-12-09
 
 using CairoMakie
 using Colors
@@ -88,7 +88,8 @@ ax = Axis(
     ylabel            = PROBABILITY,
     xlabelsize        = 16,
     ylabelsize        = 16,
-    xlabelcolor       = INK,
+    yticks            = 0:0.2:1,
+    xlabelcolor      = INK,
     ylabelcolor       = INK,
     xticklabelsize    = 13,
     yticklabelsize    = 13,

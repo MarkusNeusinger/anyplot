@@ -12,111 +12,115 @@ preview_url_light: https://storage.googleapis.com/anyplot-images/plots/spectrum-
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/spectrum-basic/julia/makie/plot-dark.png
 preview_html_light: null
 preview_html_dark: null
-quality_score: 86
+quality_score: 83
 review:
   strengths:
-  - Log-scale frequency axis correctly avoids compressing low-frequency detail, per
-    the spec's explicit note
-  - Peak markers + text annotations for shaft/gear-mesh/bearing-fault harmonics turn
-    a raw noisy spectrum into a guided, story-driven read matching the vibration-analysis
-    application from the spec
-  - Theme-adaptive chrome (INK/INK_SOFT tokens) threaded correctly through title,
-    axis labels, ticks, and spines; both renders legible with identical data color
-  - Canvas lands exactly at the canonical 3200x1800 landscape target
+  - Log-scale frequency axis with the dB amplitude range showing the three narrow
+    peaks and the noise floor together
+  - Peak labels name both the frequency and the machine component (shaft, gear mesh,
+    bearing fault), giving a guided vibration-analysis read
+  - Markers and labels sit on the actual peak bin found near each target frequency
+  - Theme tokens threaded through title, labels, ticks, spines and grid; identical
+    data color in both renders
   weaknesses:
-  - Single-color presentation throughout - no secondary accent (e.g. a noise-floor
-    threshold line) to further deepen the data story
-  - Only basic Makie primitives used (lines!, scatter!, text!) - nothing distinctive
-    to Makie; consider vlines! harmonic guide lines to raise Library Mastery
-  - 'Minor KISS deviation: the nearest_peak_index helper function could be inlined
-    as a vectorized top-level expression instead of a function block'
+  - 'SC-03 (both): the amplitude axis carries ticks only at -25, -50 and -75 dB while
+    the data runs from about -90 to -6 dB, so the three peak levels and the deepest
+    floor dips cannot be read off the axis → round ticks through the whole range,
+    e.g. every 20 dB from 0 to -80. Likely cause: Makie''s default y tick choice on
+    the unpadded data range.'
+  - 'CQ-05 (code): Figure(resolution = (1600, 900)) uses the keyword deprecated in
+    Makie 0.21 → Figure(size = (1600, 900)). Likely cause: the Figure constructor
+    keyword.'
   image_description: |-
     Light render (plot-light.png):
-      Background: Warm off-white, consistent with #FAF8F1.
-      Chrome: Title "spectrum-basic · julia · makie · anyplot.ai" in bold dark text; "Frequency (Hz)" / "Amplitude (dB)" axis labels and tick labels in dark/soft-dark tones; subtle horizontal-only gridlines. All readable.
-      Data: Single green (#009E73) spectrum line with dense noise floor; three highlighted peaks (42 Hz shaft, 126 Hz gear mesh, 310 Hz bearing fault) with matching green markers and dark text labels.
+      Background: warm off-white #FAF8F1.
+      Chrome: bold dark title 'spectrum-basic · julia · makie · anyplot.ai', 'Frequency (Hz)' log axis (10^0..10^3) and 'Amplitude (dB)' with ticks only at -25, -50, -75; horizontal-only grid, top/right spines removed. All readable.
+      Data: one #009E73 line over 1023 bins, floor around -60 dB, three peaks marked with green dots labelled '42 Hz · shaft', '126 Hz · gear mesh', '310 Hz · bearing fault'; the peaks sit above the top tick.
       Legibility verdict: PASS
 
     Dark render (plot-dark.png):
-      Background: Warm near-black, consistent with #1A1A17.
-      Chrome: Title and axis labels/ticks flipped to light/off-white tones; gridlines faint light gray, distinguishable from black background. No dark-on-dark issues found.
-      Data: Same green (#009E73) line and peak markers/labels as light render - confirmed unchanged.
+      Background: warm near-black #1A1A17.
+      Chrome: light title, labels and ticks, faint grid; no dark-on-dark text.
+      Data: identical #009E73 line and markers, light peak labels.
       Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
-      score: 29
+      score: 30
       max: 30
       items:
       - id: VQ-01
         name: Text Legibility
-        score: 7
+        score: 8
         max: 8
         passed: true
-        comment: All text readable in both themes at sensible sizes
+        comment: Title 20, axis labels 14, ticks 12 explicitly set; all text readable
+          in both themes
       - id: VQ-02
         name: No Overlap
         score: 6
         max: 6
         passed: true
-        comment: Peak labels staggered vertically with descending amplitudes, no collisions
+        comment: Peak labels sit above their markers with no collisions
       - id: VQ-03
         name: Element Visibility
         score: 6
         max: 6
         passed: true
-        comment: Thin line for dense noisy spectrum, larger stroked markers for sparse
-          highlighted peaks
+        comment: 2.5 px line carries the 1023 dense bins; stroked peak markers stand
+          out
       - id: VQ-04
         name: Color Accessibility
         score: 2
         max: 2
         passed: true
-        comment: High-contrast single green on both warm-neutral backgrounds
+        comment: Single Imprint green with strong contrast on both surfaces
       - id: VQ-05
         name: Layout & Canvas
         score: 4
         max: 4
         passed: true
-        comment: Canvas exactly 3200x1800, nothing clipped or overflowing
+        comment: 3200x1800 canvas, the axes fill it, nothing clipped
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
         max: 2
         passed: true
-        comment: Descriptive axis labels with units
+        comment: Frequency (Hz) and Amplitude (dB) with units
       - id: VQ-07
         name: Palette Compliance
         score: 2
         max: 2
         passed: true
-        comment: 'First series is Imprint #009E73, correct theme backgrounds, identical
-          data color across themes'
+        comment: '#009E73 line and markers in both renders, #FAF8F1 / #1A1A17 backgrounds,
+          theme chrome correct'
     design_excellence:
-      score: 13
+      score: 10
       max: 20
       items:
       - id: DE-01
         name: Aesthetic Sophistication
-        score: 5
+        score: 4
         max: 8
-        passed: true
-        comment: Clean single-accent presentation with intentional peak highlighting,
-          visually simple overall
+        passed: false
+        comment: 'Style-guide baseline: clean single-accent typography, nothing beyond
+          it'
       - id: DE-02
         name: Visual Refinement
         score: 3
         max: 6
-        passed: true
-        comment: Spines removed, horizontal-only subtle grid, generous whitespace
+        passed: false
+        comment: Horizontal-only grid chosen for the log-x spectrum, page-colored
+          marker outlines separate peaks from the line, computed headroom for the
+          top label
       - id: DE-03
         name: Data Storytelling
-        score: 5
+        score: 3
         max: 6
-        passed: true
-        comment: Marker + label annotations on named harmonics give an explicit guided
-          read
+        passed: false
+        comment: Peak labels name the machine component (shaft, gear mesh, bearing
+          fault), tying each tone to its physical source
     spec_compliance:
-      score: 15
+      score: 14
       max: 15
       items:
       - id: SC-01
@@ -124,26 +128,29 @@ review:
         score: 5
         max: 5
         passed: true
-        comment: Correct frequency-domain line plot with log-scale axis
+        comment: Line spectrum on a log frequency axis, single spectrum, only the
+          peak annotations the Notes allow
       - id: SC-02
         name: Required Features
         score: 4
         max: 4
         passed: true
-        comment: Log frequency axis, dB scale, and annotated peaks all present
+        comment: Log x axis, dB amplitude, units, peaks above the floor and annotated
+          at their frequencies (C1-C5 met)
       - id: SC-03
         name: Data Mapping
-        score: 3
+        score: 2
         max: 3
-        passed: true
-        comment: X=frequency, Y=amplitude dB, full band shown
+        passed: false
+        comment: 'Y ticks only at -25/-50/-75: the three peaks (-6 to -18 dB) and
+          the floor dips below -75 lie outside the labelled range'
       - id: SC-04
         name: Title & Legend
         score: 3
         max: 3
         passed: true
-        comment: Title exactly matches mandated pattern; per-peak labels substitute
-          for legend
+        comment: Title matches the mandated format; single series needs no legend
+          (N/A)
     data_quality:
       score: 15
       max: 15
@@ -153,30 +160,32 @@ review:
         score: 6
         max: 6
         passed: true
-        comment: Full spectrum shape, noise floor, and three harmonic/fault tones
-          shown
+        comment: Noise floor, three dominant tones and their dB separation from the
+          floor all shown
       - id: DQ-02
         name: Realistic Context
         score: 5
         max: 5
         passed: true
-        comment: Plausible, neutral rotating-machine vibration signal
+        comment: Plausible, neutral rotating-machine vibration signal (shaft, gear-mesh,
+          bearing tones)
       - id: DQ-03
         name: Appropriate Scale
         score: 4
         max: 4
         passed: true
-        comment: Sensible frequencies and dB magnitudes for vibration analysis
+        comment: 1 Hz resolution up to 1024 Hz, peaks at -6/-12/-18 dB matching 1.0/0.5/0.25
+          amplitudes over a ~-60 dB floor; no Check values in Notes
     code_quality:
       score: 9
       max: 10
       items:
       - id: CQ-01
         name: KISS Structure
-        score: 2
+        score: 3
         max: 3
         passed: true
-        comment: Mostly flat script but defines one small helper function
+        comment: Flat script with a short helper above its first use
       - id: CQ-02
         name: Reproducibility
         score: 2
@@ -188,19 +197,20 @@ review:
         score: 2
         max: 2
         passed: true
-        comment: All imports used
+        comment: CairoMakie, Colors, DataFrames, Random all used
       - id: CQ-04
         name: Code Elegance
         score: 2
         max: 2
         passed: true
-        comment: No fake UI; reasonable vectorized DFT workaround
+        comment: Matrix DFT because FFTW is unavailable; peak selection is a short
+          loop; no fake UI
       - id: CQ-05
         name: Output & API
-        score: 1
+        score: 0
         max: 1
-        passed: true
-        comment: Saves plot-$(THEME).png via current CairoMakie API
+        passed: false
+        comment: Figure(resolution=...) is deprecated in Makie 0.21 (size=...)
     library_mastery:
       score: 5
       max: 10
@@ -210,15 +220,25 @@ review:
         score: 4
         max: 5
         passed: true
-        comment: Idiomatic Axis/lines!/scatter!/text! usage, xscale = log10 native
-          pattern
+        comment: Axis with xscale=log10, lines!/scatter!/text! with align and pixel
+          offset
       - id: LM-02
         name: Distinctive Features
         score: 1
         max: 5
         passed: false
-        comment: Only basic Makie primitives, nothing library-distinctive
+        comment: Only standard Makie primitives, nothing distinctive
   verdict: APPROVED
+  model: claude-opus-5-5
+  criteria_version: qc-933b623afc.aqr-60cf7fd770.sg-461c4c05fa.lib-f40e3d5f80
+  last_kept:
+    pr: 19540
+    code: regression
+    note: '#19540 was kept because the review found it worse than the live version
+      here: Peak labels lost the component names (shaft, gear mesh, bearing fault)
+      and now give only the frequency, so the read of which machine part each tone
+      belongs to is gone (the three peak labels, both rend. Keep these as the live
+      version has them.'
 impl_tags:
   dependencies: []
   techniques:
