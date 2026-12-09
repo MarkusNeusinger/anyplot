@@ -5,10 +5,9 @@
 
 using CairoMakie
 using Colors
+using DataFrames
 using Random
 using LinearAlgebra
-
-Random.seed!(42)
 
 # --- Theme tokens -----------------------------------------------------------
 const THEME    = get(ENV, "ANYPLOT_THEME", "light")
@@ -16,82 +15,103 @@ const PAGE_BG  = THEME == "light" ? colorant"#FAF8F1" : colorant"#1A1A17"
 const INK      = THEME == "light" ? colorant"#1A1A17" : colorant"#F0EFE8"
 const INK_SOFT = THEME == "light" ? colorant"#4A4A44" : colorant"#B8B7B0"
 const ELEVATED_BG = THEME == "light" ? colorant"#FFFDF6" : colorant"#242420"
+# Imprint palette
 const IMPRINT_PALETTE = [
     colorant"#009E73", colorant"#C475FD", colorant"#4467A3", colorant"#BD8233",
     colorant"#AE3030", colorant"#2ABCCD", colorant"#954477", colorant"#99B314",
 ]
 const BRAND = IMPRINT_PALETTE[1]
-const ANYPLOT_SEQ = cgrad([colorant"#009E73", colorant"#4467A3"])
+# Imprint sequential ramp for colored marks (style guide, "Continuous Data")
+const ANYPLOT_SEQ_MARKS = THEME == "light" ?
+    cgrad([colorant"#009E73", colorant"#024582", colorant"#351E45"], [0.0, 0.687, 1.0]) :
+    cgrad([colorant"#6F7E20", colorant"#009E73", colorant"#CDD9FF"], [0.0, 0.21, 1.0])
 
-# --- Asset universe (6-asset allocation, annualized figures) ---------------
-assets = ["US Equities", "Intl Equities", "Corp Bonds", "Real Estate", "Commodities", "Cash"]
-n_assets = length(assets)
+# Columns: set these to your table's column names
+const RISK = "Risk (Annualized Std. Dev.)"          # role: risk
+const RETURN = "Expected Return (Annualized)"       # role: return
+const RISK_FREE = 0.02                              # annualized risk-free rate, sets the Sharpe ratio
 
-expected_return = [0.10, 0.085, 0.04, 0.075, 0.055, 0.02]
-volatility       = [0.18, 0.20, 0.06, 0.16, 0.22, 0.01]
-risk_free_rate   = 0.02
-
-# Single-factor correlation model: rho_ij = beta_i * beta_j (i != j), 1 on
-# the diagonal. Guarantees a valid positive-definite correlation matrix as
-# long as every |beta| < 1.
+# Data: replace this block with your own table, for example df = CSV.read("portfolios.csv", DataFrame)
+# One row per portfolio: risk, return and one weight column per asset (named after the asset)
+Random.seed!(42)
+asset_names = ["US Equities", "Intl Equities", "Corp Bonds", "Real Estate", "Commodities", "Cash"]
+sample_return = [0.10, 0.085, 0.04, 0.075, 0.055, 0.02]
+sample_volatility = [0.18, 0.20, 0.06, 0.16, 0.22, 0.01]
+# Single-factor correlation model: rho_ij = beta_i * beta_j (i != j), 1 on the diagonal
 market_beta = [0.75, 0.70, -0.10, 0.60, 0.35, 0.0]
-correlation = market_beta * market_beta' + Diagonal(1 .- market_beta .^ 2)
-covariance = Diagonal(volatility) * correlation * Diagonal(volatility)
+sample_correlation = market_beta * market_beta' + Diagonal(1 .- market_beta .^ 2)
+sample_covariance = Diagonal(sample_volatility) * sample_correlation * Diagonal(sample_volatility)
 
-# --- Random simulated portfolios (long-only, weights sum to 1) --------------
-n_portfolios = 400
-sim_risk = zeros(n_portfolios)
-sim_return = zeros(n_portfolios)
-sim_sharpe = zeros(n_portfolios)
+# 400 long-only portfolios, weights uniform on the simplex
+weights = [(raw = -log.(rand(length(asset_names))); raw ./ sum(raw)) for _ in 1:400]
+df = hcat(
+    DataFrame(
+        RISK => [sqrt(w' * sample_covariance * w) for w in weights],
+        RETURN => [dot(w, sample_return) for w in weights],
+    ),
+    DataFrame(reduce(hcat, weights)', asset_names),
+)
 
-for i in 1:n_portfolios
-    raw = -log.(rand(n_assets))          # exponential draws
-    w = raw ./ sum(raw)                  # uniform on the simplex
-    port_return = dot(w, expected_return)
-    port_var = w' * covariance * w
-    port_risk = sqrt(port_var)
-    sim_return[i] = port_return
-    sim_risk[i] = port_risk
-    sim_sharpe[i] = (port_return - risk_free_rate) / port_risk
+# Plot: the asset model behind the portfolios is recovered from df by least squares
+# (return is linear in the weights, risk^2 is quadratic in them), then the
+# efficient frontier follows in closed form (unconstrained mean-variance)
+rows = dropmissing(df)
+weight_cols = setdiff(names(rows), [RISK, RETURN])
+W = Matrix{Float64}(rows[!, weight_cols])
+n_assets = length(weight_cols)
+expected_return = W \ rows[!, RETURN]
+pairs = [(i, j) for i in 1:n_assets for j in i:n_assets]
+design = hcat([(i == j ? 1.0 : 2.0) .* W[:, i] .* W[:, j] for (i, j) in pairs]...)
+theta = design \ (rows[!, RISK] .^ 2)
+covariance = zeros(n_assets, n_assets)
+for (t, (i, j)) in enumerate(pairs)
+    covariance[i, j] = theta[t]
+    covariance[j, i] = theta[t]
 end
+eig = eigen(Symmetric(covariance))
+covariance = eig.vectors * Diagonal(max.(eig.values, 1e-8)) * eig.vectors'
 
-# --- Analytic efficient frontier (unconstrained mean-variance, closed form) -
 cov_inv = inv(covariance)
 ones_vec = ones(n_assets)
 A = ones_vec' * cov_inv * ones_vec
 B = ones_vec' * cov_inv * expected_return
 C = expected_return' * cov_inv * expected_return
-D = A * C - B^2
+D = max(A * C - B^2, 1e-12)
 
 min_var_return = B / A
 min_var_risk = sqrt(1 / A)
 
-frontier_return = range(min_var_return, maximum(expected_return) * 1.08; length = 200)
-frontier_variance = (A .* frontier_return .^ 2 .- 2 .* B .* frontier_return .+ C) ./ D
-frontier_risk = sqrt.(frontier_variance)
+frontier_return = collect(range(min_var_return, maximum(expected_return) * 1.08; length = 200))
+frontier_risk = sqrt.(max.((A .* frontier_return .^ 2 .- 2 .* B .* frontier_return .+ C) ./ D, 0.0))
 
 # Tangency (maximum Sharpe ratio) portfolio
-tangency_raw = cov_inv * (expected_return .- risk_free_rate)
+tangency_raw = cov_inv * (expected_return .- RISK_FREE)
 tangency_weights = tangency_raw ./ sum(tangency_raw)
 tangency_return = dot(tangency_weights, expected_return)
 tangency_risk = sqrt(tangency_weights' * covariance * tangency_weights)
 
+# Sharpe ratio of every simulated portfolio, drawn as color
+sharpe = (df[!, RETURN] .- RISK_FREE) ./ df[!, RISK]
+sharpe_range = extrema(skipmissing(sharpe))
+
 # Capital market line: from the risk-free rate through the tangency portfolio
-max_risk_axis = max(maximum(sim_risk), maximum(frontier_risk)) * 1.05
+max_risk_axis = max(maximum(skipmissing(df[!, RISK])), maximum(frontier_risk)) * 1.05
 cml_risk = [0.0, max_risk_axis]
-cml_return = risk_free_rate .+ (tangency_return - risk_free_rate) / tangency_risk .* cml_risk
+cml_return = RISK_FREE .+ (tangency_return - RISK_FREE) / tangency_risk .* cml_risk
 
-# --- Plot --------------------------------------------------------------------
 pct_format(values) = [string(round(Int, v * 100), "%") for v in values]
+callout(v) = string(round(v * 100, digits = 1), "%")
 
-# Explicit round-number tick steps (2 pp) so labels land on clean integers
-# instead of rounding arbitrary auto-ticks to the nearest percent.
-xtick_step = 0.02
-ytick_step = 0.02
-xtick_vals = 0:xtick_step:(ceil(max_risk_axis / xtick_step) * xtick_step)
-ytick_lo = floor(min_var_return / ytick_step) * ytick_step
-ytick_hi = ceil(maximum(frontier_return) / ytick_step) * ytick_step
-ytick_vals = ytick_lo:ytick_step:ytick_hi
+# Round-number tick step (1, 2 or 5 x 10^k) from the data range, shown as whole percent
+function nice_step(span)
+    raw = span / 8
+    mag = 10.0^floor(log10(raw))
+    return mag * first(m for m in (1, 2, 5, 10) if m * mag >= raw)
+end
+xstep = nice_step(max_risk_axis)
+ystep = nice_step(maximum(frontier_return) - min_var_return)
+xtick_vals = 0:xstep:max_risk_axis
+ytick_vals = (floor(min_var_return / ystep) * ystep):ystep:(ceil(maximum(frontier_return) / ystep) * ystep)
 
 fig = Figure(
     size            = (1600, 900),
@@ -104,8 +124,8 @@ ax = Axis(
     title              = "frontier-efficient · julia · makie · anyplot.ai",
     titlesize          = 20,
     titlecolor         = INK,
-    xlabel             = "Risk (Annualized Std. Dev.)",
-    ylabel             = "Expected Return (Annualized)",
+    xlabel             = RISK,
+    ylabel             = RETURN,
     xlabelsize         = 14,
     ylabelsize         = 14,
     xlabelcolor        = INK,
@@ -133,14 +153,14 @@ ax = Axis(
 xlims!(ax, 0, max_risk_axis)
 
 scatter!(
-    ax, sim_risk, sim_return;
-    color = sim_sharpe, colormap = ANYPLOT_SEQ,
-    colorrange = (minimum(sim_sharpe), maximum(sim_sharpe)),
-    markersize = 11, alpha = 0.6, strokewidth = 0,
+    ax, df[!, RISK], df[!, RETURN];
+    color = coalesce.(sharpe, NaN), colormap = ANYPLOT_SEQ_MARKS,
+    colorrange = sharpe_range,
+    markersize = 9, alpha = 0.55, strokewidth = 0,
 )
 
 lines!(ax, cml_risk, cml_return; color = INK_SOFT, linewidth = 2, linestyle = :dash, label = "Capital market line")
-lines!(ax, frontier_risk, collect(frontier_return); color = BRAND, linewidth = 4.5, label = "Efficient frontier")
+lines!(ax, frontier_risk, frontier_return; color = BRAND, linewidth = 4.5, label = "Efficient frontier")
 
 scatter!(
     ax, [min_var_risk], [min_var_return];
@@ -149,27 +169,26 @@ scatter!(
 )
 scatter!(
     ax, [tangency_risk], [tangency_return];
-    color = IMPRINT_PALETTE[3], marker = :star5, markersize = 26,
+    color = IMPRINT_PALETTE[4], marker = :star5, markersize = 26,
     strokewidth = 1.5, strokecolor = PAGE_BG, label = "Max Sharpe (tangency) portfolio",
 )
 
-# Small callouts so the two key portfolios' return/risk are legible at a glance
-callout(v) = string(round(v * 100, digits = 1), "%")
+# Callouts sit in empty regions clear of the frontier and the capital market line
 text!(
     ax, min_var_risk, min_var_return;
-    text = "Min variance\n$(callout(min_var_return)) / $(callout(min_var_risk))",
-    color = INK_SOFT, fontsize = 11, align = (:left, :top), offset = (10, -10),
+    text = "Min variance\n$(callout(min_var_return)) return / $(callout(min_var_risk)) risk",
+    color = INK, fontsize = 12, align = (:left, :center), offset = (20, -4),
 )
 text!(
     ax, tangency_risk, tangency_return;
-    text = "Tangency\n$(callout(tangency_return)) / $(callout(tangency_risk))",
-    color = INK_SOFT, fontsize = 11, align = (:left, :bottom), offset = (10, 10),
+    text = "Max Sharpe\n$(callout(tangency_return)) return / $(callout(tangency_risk)) risk",
+    color = INK, fontsize = 12, align = (:right, :bottom), offset = (-18, 14),
 )
 
 Colorbar(
     fig[1, 2];
-    limits = (minimum(sim_sharpe), maximum(sim_sharpe)),
-    colormap = ANYPLOT_SEQ,
+    limits = sharpe_range,
+    colormap = ANYPLOT_SEQ_MARKS,
     label = "Sharpe ratio",
     labelcolor = INK,
     ticklabelcolor = INK_SOFT,
@@ -185,5 +204,5 @@ axislegend(
 
 colsize!(fig.layout, 1, Relative(0.92))
 
-# --- Save ---------------------------------------------------------------------
+# Save
 save("plot-$(THEME).png", fig; px_per_unit = 2)
