@@ -155,9 +155,9 @@ leader      = argmax(share[end, :])
 incumbent   = argmax(share[1, :])
 crossover_x = leader == incumbent ? nothing : findfirst(share[:, leader] .> share[:, incumbent])
 if crossover_x !== nothing
-    lines!(ax, [crossover_x, crossover_x], [whole, whole * 1.04]; color = INK_SOFT, linewidth = 1.5)
+    lines!(ax, [crossover_x, crossover_x], [whole, whole * 1.025]; color = INK_SOFT, linewidth = 1.5)
     text!(
-        ax, Point2f(crossover_x, whole * 1.06);
+        ax, Point2f(crossover_x, whole * 1.035);
         text     = "$(sources[leader]) overtake $(sources[incumbent])",
         align    = (:center, :bottom),
         fontsize = 13,
@@ -174,7 +174,7 @@ Legend(
 )
 
 # Fix the y-range last so no later plot/legend call can reset it via autolimits.
-ylims!(ax, 0, whole * 1.24)
+ylims!(ax, 0, whole * 1.12)
 
 # --- Save -------------------------------------------------------------------
 save("plot-$(THEME).png", fig; px_per_unit = 2)
