@@ -2,12 +2,12 @@ library: makie
 language: julia
 specification_id: heatmap-periodic-table
 created: '2026-06-15T05:21:11Z'
-updated: '2026-06-15T05:37:44Z'
+updated: '2026-12-09T05:12:54Z'
 generated_by: claude-sonnet
-workflow_run: 27525005829
+workflow_run: 48232665685
 issue: 8659
-language_version: 1.11.9
-library_version: 0.22.10
+language_version: 1.13.4
+library_version: 0.24.16
 preview_url_light: https://storage.googleapis.com/anyplot-images/plots/heatmap-periodic-table/julia/makie/plot-light.png
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/heatmap-periodic-table/julia/makie/plot-dark.png
 preview_html_light: null
@@ -15,100 +15,97 @@ preview_html_dark: null
 quality_score: 88
 review:
   strengths:
-  - Luminance-adaptive tile text (dark/light based on tile luminance) ensures readability
-    across the full color gradient
-  - Correct canonical periodic table layout with proper f-block offset at rows 8.5/9.5
-    and asterisk pointer tiles at group 3
-  - 'Imprint sequential colormap (#009E73 to #4467A3) correctly applied for single-polarity
-    continuous data'
-  - Theme chrome adapts perfectly in both renders — no dark-on-dark or light-on-light
-    failures
-  - Subtitle explicitly calls out the key periodic trend insight (F highest at 3.98,
-    Fr lowest at 0.70)
-  - Uses poly! + text! primitive composition for tile rendering rather than repurposing
-    heatmap! — appropriate for this non-uniform grid
-  - Factually correct Pauling electronegativity data for all 118 elements including
-    missing-value handling as gray tiles
+  - Canonical 18 × 7 layout with the lanthanides and actinides as two detached rows
+    below a clear gap, group-3 pointer tiles marked with an asterisk, and square tiles
+    fixed by DataAspect() so only color encodes the property
+  - 'Imprint sequential fields ramp with the theme''s own stops (ANYPLOT_SEQ_FIELDS
+    via cgrad with stop positions): pale mint → dark violet on light, dark olive →
+    pale blue on dark, so fluorine stands out in both themes'
+  - Tile text switches between dark and light ink from the WCAG relative luminance
+    of each tile color, so every symbol and atomic number reads on its fill in both
+    renders
+  - 'Clear typographic hierarchy on each tile: bold 22 pt symbol, 11 pt atomic number
+    in the top-left corner'
+  - Elements without a value are grey, outlined tiles with muted text at their place,
+    clearly apart from the ramp in both themes
+  - Data block is a DataFrame keyed by column constants with missing values, and the
+    plot reads only df, so the subtitle's extremes and the color limits are computed,
+    not typed
+  - Makie Colorbar as a layout element with Relative(0.7) height and a label naming
+    the property and its scale
   weaknesses:
-  - Atomic number font size (7.5pt, 15px in output) becomes effectively invisible
-    (~2px) when the 3200px image is scaled to mobile width (~400px) — increase to
-    9.0pt
-  - Colorbar width (18 units) is narrow relative to canvas; increase to 24-28 units
-    for better proportional balance
-  - Two small helper functions (tile_color, text_color_for) used rather than inline
-    logic — minor KISS deviation from the CQ-01 ideal
+  - 'Suggestion: the 118 tiles and 236 labels are drawn by one poly! and two text!
+    calls per element inside a loop; a single poly! over a vector of Rect2f with a
+    color vector and one text! call per label kind would be shorter.'
+  - 'Suggestion: format the subtitle''s values with the same precision as the data
+    (0.70 rather than 0.7).'
   image_description: |-
     Light render (plot-light.png):
-      Background: Warm off-white #FAF8F1 — correct theme surface
-      Chrome: Title "heatmap-periodic-table · julia · makie · anyplot.ai" in dark ink clearly readable. Subtitle in dark secondary ink readable. Colorbar label "Pauling Electronegativity" and tick labels (1, 2, 3) in dark ink readable.
-      Data: Green-to-blue gradient (Imprint SEQ #009E73 → #4467A3) across 118 element tiles. Low-EN alkali metals in deep teal-green; halogens (F, Cl, Br) in blue. Missing-value elements (noble gases, period-7 transactinides) in light gray tiles. F-block rows at bottom with Ln/An labels.
-      Tile text: Element symbols (fontsize=9) clearly readable. Atomic numbers (fontsize=7.5) visible at full resolution but small. Luminance-adaptive text (dark on light tiles, light on dark tiles) throughout.
-      Legibility verdict: PASS (minor: atomic numbers marginal at mobile scale)
+      Background: warm off-white #FAF8F1 across canvas and axis.
+      Chrome: bold title "heatmap-periodic-table · julia · makie · anyplot.ai" in dark ink at the top centre, a soft-grey subtitle "3.98 at F is the highest, 0.7 at Fr the lowest; grey tiles have no value", a vertical colorbar on the right labelled "Electronegativity (Pauling scale)" with ticks 1, 2, 3 in dark grey. No spines, ticks or grid. All readable.
+      Data: 118 equal square tiles in the canonical layout; groups 1–18 across, periods 1–7 down, lanthanides and actinides as two detached rows below a gap, labelled "* Ln" and "* An", with asterisk pointer tiles at group 3 of periods 6 and 7. Tiles follow the Imprint sequential fields ramp: pale mint for the alkali metals through brand green #009E73 in the transition metals to deep blue (N, O, Cl) and dark violet at F. Symbols in bold 22 pt with the atomic number top-left; dark ink on the light tiles, light ink on the blue and violet ones. Missing-value elements (noble gases, Pm, Eu, Tb, Yb, Lr, 104–118) are light-grey outlined tiles with muted grey text.
+      Legibility verdict: PASS
 
     Dark render (plot-dark.png):
-      Background: Warm near-black #1A1A17 — correct dark theme surface
-      Chrome: Title flipped to light near-white color, clearly readable against dark background. Subtitle and colorbar labels in appropriate light-colored ink. No dark-on-dark failures detected.
-      Data: Colors are IDENTICAL to light render — green-to-blue gradient unchanged. Missing-value gray tiles render in dark charcoal matching the dark theme. Brand green #009E73 clearly visible on low-EN tiles.
-      Tile text: Luminance-adaptive text continues to work correctly in dark theme. Element symbols and atomic numbers readable on their respective tiles.
+      Background: warm near-black #1A1A17.
+      Chrome: title in near-white, subtitle in light grey, colorbar label and ticks in light ink; no dark-on-dark text anywhere.
+      Data: same layout; the continuous ramp uses the dark fields stops, dark olive (Fr, Cs, K) through brand green #009E73 to pale blue at F, so the high values are bright. Tile text switches to dark ink on the bright teal and pale-blue tiles (C, N, O, F, Cl, Br, Kr, Au) and light ink elsewhere. Missing tiles are charcoal #383834 with a light outline and muted text, set apart from the olive low end by hue and outline. Brand green clearly visible.
       Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
-      score: 28
+      score: 30
       max: 30
       items:
       - id: VQ-01
         name: Text Legibility
-        score: 6
+        score: 8
         max: 8
         passed: true
-        comment: All font sizes explicitly set. Atomic number labels (7.5pt) are small
-          at mobile scale (~400px). Element symbols (9pt), colorbar label (12pt),
-          title (20pt) all readable in both themes.
+        comment: 'All sizes explicit: title 26, subtitle 15, symbols 22 bold, atomic
+          numbers 11, colorbar 18/15; luminance-switched tile ink reads on every fill
+          in both themes'
       - id: VQ-02
         name: No Overlap
         score: 6
         max: 6
         passed: true
-        comment: Clean tile layout with 0.10-unit gaps. No text overlaps between tiles,
-          colorbar, or annotations.
+        comment: No text collisions; labels sit inside their tiles, series labels
+          clear of the f-block rows
       - id: VQ-03
         name: Element Visibility
         score: 6
         max: 6
         passed: true
-        comment: All 118 element tiles clearly visible. Color gradient distinct. Gray
-          tiles for missing values differentiated.
+        comment: All 118 tiles visible with even gaps; missing tiles outlined
       - id: VQ-04
         name: Color Accessibility
         score: 2
         max: 2
         passed: true
-        comment: Luminance-adaptive tile text ensures contrast at every gradient point.
-          CVD-safe Imprint sequential palette.
+        comment: Lightness-ordered sequential ramp, CVD-safe; tile text contrast chosen
+          by WCAG luminance
       - id: VQ-05
         name: Layout & Canvas
         score: 4
         max: 4
         passed: true
-        comment: Periodic table fills canvas proportionally. Colorbar properly positioned.
-          F-block rows well-separated. No overflow or clipping.
+        comment: Table fills the width at square tile aspect, colorbar balanced, nothing
+          clipped; canvas gate passed
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
         max: 2
         passed: true
-        comment: Colorbar labeled 'Pauling Electronegativity'. Subtitle states min/max
-          values and positions. No generic axis labels.
+        comment: Colorbar label names the property and its scale; no axes needed
       - id: VQ-07
         name: Palette Compliance
         score: 2
         max: 2
         passed: true
-        comment: 'ANYPLOT_SEQ = cgrad([#009E73, #4467A3]) — correct Imprint sequential
-          colormap. Background tokens correct. Chrome properly theme-adaptive in both
-          renders. Data colors identical across themes.'
+        comment: imprint_seq fields stops per theme; correct backgrounds; chrome flips
+          correctly
     design_excellence:
-      score: 14
+      score: 12
       max: 20
       items:
       - id: DE-01
@@ -116,25 +113,23 @@ review:
         score: 5
         max: 8
         passed: true
-        comment: 'Strong design above defaults: luminance-adaptive tile text, all
-          axes/spines/ticks removed, correct Imprint SEQ colormap. Not quite FiveThirtyEight-level
-          — lacks a distinctive typographic or compositional flourish.'
+        comment: 'Raised: bold symbol against small corner number gives a clear per-tile
+          hierarchy; subtitle in soft ink under a heavier title'
       - id: DE-02
         name: Visual Refinement
-        score: 5
-        max: 6
-        passed: true
-        comment: 'All spines removed, no grid lines, no tick marks. Clean tile gap
-          sizing. Subtitle for context. Minor deduction: colorbar (width=18) is narrow;
-          slightly wider would improve proportional balance.'
-      - id: DE-03
-        name: Data Storytelling
         score: 4
         max: 6
         passed: true
-        comment: Subtitle explicitly calls out key insight. Color gradient makes electronegativity
-          trend immediately visible. Could go further by annotating key elements (F,
-          H, Fr) with their values.
+        comment: 'Raised: outlined grey missing tiles, a deliberate gap before the
+          f-block rows, colorbar height tuned to the table (Relative(0.7)), square
+          tiles via DataAspect'
+      - id: DE-03
+        name: Data Storytelling
+        score: 3
+        max: 6
+        passed: true
+        comment: 'Raised: subtitle computed from the data names the extremes (F, Fr)
+          and the meaning of grey tiles, guiding the eye to the top-right'
     spec_compliance:
       score: 15
       max: 15
@@ -144,30 +139,29 @@ review:
         score: 5
         max: 5
         passed: true
-        comment: Correct periodic table heatmap in canonical 18x7 layout with detached
-          f-block rows.
+        comment: Periodic table heatmap in canonical layout
       - id: SC-02
         name: Required Features
         score: 4
         max: 4
         passed: true
-        comment: Element symbol and atomic number per tile, colorbar labeled, missing-value
-          elements as gray tiles, f-block pointer tiles with asterisks, luminance-adaptive
-          tile text.
+        comment: 'C1–C5 met: canonical layout with detached f-block rows and group-3
+          gap, equal square tiles, prominent symbol + corner number with luminance-switched
+          ink, sequential ramp with labelled colorbar, greyed missing tiles'
       - id: SC-03
         name: Data Mapping
         score: 3
         max: 3
         passed: true
-        comment: Groups 1-18 on x, periods 1-7 (flipped, period 1 at top). F-block
-          at display rows 8.5/9.5. Colormap correctly maps EN range [0.70, 3.98].
+        comment: Every element at its group and period; color limits span the known
+          values 0.70–3.98; colorbar ticks readable
       - id: SC-04
         name: Title & Legend
         score: 3
         max: 3
         passed: true
-        comment: Title exactly 'heatmap-periodic-table · julia · makie · anyplot.ai'.
-          Colorbar labeled with property name.
+        comment: Title in the mandated format; colorbar label 'Electronegativity (Pauling
+          scale)'
     data_quality:
       score: 15
       max: 15
@@ -177,64 +171,58 @@ review:
         score: 6
         max: 6
         passed: true
-        comment: All 118 elements included. Both known EN values and missing values
-          shown. Main table and f-block rows fully rendered. Full EN variation range
-          covered.
+        comment: All 118 elements, known and missing values, main body and both f-block
+          rows, full trend range
       - id: DQ-02
         name: Realistic Context
         score: 5
         max: 5
         passed: true
-        comment: Pauling electronegativity — real, well-known chemical property. Neutral
-          scientific topic.
+        comment: Pauling electronegativity, neutral real science
       - id: DQ-03
         name: Appropriate Scale
         score: 4
         max: 4
         passed: true
-        comment: EN values range 0.70 (Fr) to 3.98 (F) — factually correct Pauling
-          electronegativity values.
+        comment: Checked F 3.98, Fr 0.70, Cs 0.79, O 3.44, Au 2.54 against Pauling
+          values; the spec has no Check values
     code_quality:
-      score: 9
+      score: 10
       max: 10
       items:
       - id: CQ-01
         name: KISS Structure
-        score: 2
+        score: 3
         max: 3
         passed: true
-        comment: Overall Imports->Constants->Helpers->Plot->Save structure. Two small
-          helper functions (tile_color, text_color_for) used — minor KISS deviation
-          but pragmatic.
+        comment: Imports → tokens → columns → Data → Plot → Save top to bottom; relative_luminance
+          is a short helper above its first use
       - id: CQ-02
         name: Reproducibility
         score: 2
         max: 2
         passed: true
-        comment: All data hardcoded as constants. No randomness. Fully deterministic.
+        comment: Deterministic tabulated data
       - id: CQ-03
         name: Clean Imports
         score: 2
         max: 2
         passed: true
-        comment: Only CairoMakie and Colors imported; both used (Colors for colorant
-          literals and color channel accessors).
+        comment: CairoMakie, Colors, DataFrames all used
       - id: CQ-04
         name: Code Elegance
         score: 2
         max: 2
         passed: true
-        comment: Clean iteration over ELEMENTS tuple. No over-engineering. No fake
-          UI. Helper functions appropriate for complexity.
+        comment: Appropriate complexity, no fake UI
       - id: CQ-05
         name: Output & API
         score: 1
         max: 1
         passed: true
-        comment: Saves as plot-$(THEME).png. Uses 'size' parameter (correct for Makie
-          0.22.x). Canvas gate passed.
+        comment: save("plot-$(THEME).png", px_per_unit = 2), current Makie API
     library_mastery:
-      score: 7
+      score: 6
       max: 10
       items:
       - id: LM-01
@@ -242,29 +230,29 @@ review:
         score: 4
         max: 5
         passed: true
-        comment: 'Good Makie idiom: poly! for rectangular tiles, text! for labels,
-          Colorbar as layout element, colsize! for layout control, Figure+Axis with
-          explicit token assignments.'
+        comment: 'Raised: Figure/Axis/Colorbar layout grid, DataAspect() for square
+          tiles, cgrad with stop positions, Rect2f poly! tiles'
       - id: LM-02
         name: Distinctive Features
-        score: 3
+        score: 2
         max: 5
-        passed: true
-        comment: Custom non-standard visualization (periodic table) built from poly!
-          + text! primitives rather than standard heatmap!. Colorbar layout widget
-          and colsize! ratio control are Makie-specific.
+        passed: false
+        comment: 'Raised: Axis subtitle attribute and Relative() sizing of the Colorbar
+          in Makie''s layout system'
   verdict: APPROVED
+  model: claude-opus-5-5
+  criteria_version: qc-933b623afc.aqr-60cf7fd770.sg-461c4c05fa.lib-f40e3d5f80
+  rendered_at: '2026-12-09T05:08:53Z'
 impl_tags:
-  dependencies:
-  - colors
+  dependencies: []
   techniques:
   - colorbar
   - annotations
-  - patches
   patterns:
   - iteration-over-groups
   dataprep:
   - normalization
   styling:
-  - custom-colormap
   - minimal-chrome
+  - custom-colormap
+  - edge-highlighting
