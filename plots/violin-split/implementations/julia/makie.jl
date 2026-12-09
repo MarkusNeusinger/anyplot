@@ -1,7 +1,7 @@
 # anyplot.ai
 # violin-split: Split Violin Plot
 # Library: makie 0.24.16 | Julia 1.13.4
-# Quality: 83/100 | Updated: 2026-12-09
+# Quality: 84/100 | Updated: 2026-12-09
 
 using CairoMakie
 using Colors
@@ -115,7 +115,7 @@ for g in eachindex(regimes)
         width = 0.85,
         show_median = true,
         mediancolor = INK,
-        datalimits = (0, Inf), # yield cannot be negative; trim the KDE tail at zero
+        datalimits = extrema, # end each half's KDE tail at its own data range
     )
 end
 
