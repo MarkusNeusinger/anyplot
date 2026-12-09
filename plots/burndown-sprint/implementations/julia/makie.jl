@@ -6,6 +6,7 @@
 using CairoMakie
 using Colors
 using DataFrames
+using Statistics
 
 # Theme tokens (Imprint palette — see prompts/default-style-guide.md)
 const THEME       = get(ENV, "ANYPLOT_THEME", "light")
@@ -54,6 +55,12 @@ top       = maximum(skipmissing(df[!, REMAINING]))
 # Ideal burndown: straight line from the total scope at the start to zero on the last day
 ideal_x = [first_day, last_day]
 ideal_y = [first(remaining), 0.0]
+
+# Schedule gap: actual (step, value held until the next row) against the ideal line on a fine grid
+grid_x   = collect(range(first_day, last_day; length = 1101))
+actual_g = [remaining[findlast(<=(x), days)] for x in grid_x]
+ideal_g  = [ideal_y[1] * (1 - (x - first_day) / (last_day - first_day)) for x in grid_x]
+behind   = actual_g .> ideal_g
 
 # Weekend bands: each Saturday-Sunday pair inside the sprint
 weekend_starts = [d for d in calendar if mod(d, 7) == WEEKEND_START]
@@ -105,6 +112,21 @@ ax = Axis(
 # Weekend bands (Sat + Sun), clipped to the sprint
 for s in weekend_starts
     vspan!(ax, s - 0.5, min(s + 1.5, last_day + 0.5); color = (INK_MUTED, 0.12))
+end
+
+gap_alpha = THEME == "light" ? 0.28 : 0.5
+# Schedule gap fill: red above the ideal line (behind), green below it (ahead)
+band!(ax, grid_x, ideal_g, max.(actual_g, ideal_g);
+    color = (IMPRINT_PALETTE[5], gap_alpha), label = "Behind schedule")
+band!(ax, grid_x, min.(actual_g, ideal_g), ideal_g;
+    color = (IMPRINT_PALETTE[1], gap_alpha), label = "Ahead of schedule")
+
+if any(behind)
+    text!(ax, mean(grid_x[behind]), mean((actual_g[behind] .+ ideal_g[behind]) ./ 2);
+        text     = "Behind schedule",
+        color    = INK,
+        fontsize = 12,
+        align    = (:center, :center))
 end
 
 # Ideal burndown reference (dashed, muted — below ideal means ahead of schedule)
