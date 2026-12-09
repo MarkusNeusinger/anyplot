@@ -1,10 +1,11 @@
 # anyplot.ai
 # audiogram-clinical: Clinical Audiogram
-# Library: makie 0.22.10 | Julia 1.11.9
-# Quality: 82/100 | Created: 2026-06-15
+# Library: makie 0.24.16 | Julia 1.13.4
+# Quality: 86/100 | Updated: 2026-12-09
 
 using CairoMakie
 using Colors
+using DataFrames
 using Random
 
 Random.seed!(42)
@@ -15,36 +16,42 @@ const PAGE_BG     = THEME == "light" ? colorant"#FAF8F1" : colorant"#1A1A17"
 const ELEVATED_BG = THEME == "light" ? colorant"#FFFDF6" : colorant"#242420"
 const INK         = THEME == "light" ? colorant"#1A1A17" : colorant"#F0EFE8"
 const INK_SOFT    = THEME == "light" ? colorant"#4A4A44" : colorant"#B8B7B0"
-const INK_MUTED   = THEME == "light" ? colorant"#6B6A63" : colorant"#A8A79F"
 
 # Audiogram follows standard audiological color conventions (semantic exception):
 # right ear → red (Imprint position 5), left ear → blue (Imprint position 3)
 const RIGHT_EAR_COLOR = colorant"#AE3030"
 const LEFT_EAR_COLOR  = colorant"#4467A3"
 
-# Pure-tone audiometry data — noise-induced high-frequency sensorineural notch
-const FREQUENCIES     = Float64[125, 250, 500, 1000, 2000, 4000, 8000]
-const THRESHOLD_RIGHT = Float64[10,  10,  15,  20,   35,   65,   50]
-const THRESHOLD_LEFT  = Float64[15,  15,  20,  25,   40,   70,   55]
+# Columns
+const FREQUENCY       = "Frequency (Hz)"     # role: frequency
+const THRESHOLD_RIGHT = "Right ear (dB HL)"  # role: threshold_right
+const THRESHOLD_LEFT  = "Left ear (dB HL)"   # role: threshold_left
 
-# Severity band fill alpha — dark mode reduced to prevent over-saturation
-band_alpha = THEME == "light" ? 0.12f0 : 0.14f0
+# Data
+Random.seed!(42)
+# Pure-tone audiometry, noise-induced high-frequency sensorineural notch
+df = DataFrame(
+    FREQUENCY       => Float64[125, 250, 500, 1000, 2000, 4000, 8000],
+    THRESHOLD_RIGHT => Float64[10,  10,  15,  20,   35,   65,   50],
+    THRESHOLD_LEFT  => Float64[15,  15,  20,  25,   40,   70,   55],
+)
 
-# Severity bands: (y_low, y_high, label, fill_color)
-# Colors derived from exact Imprint palette members:
-#   IP1 #009E73 (pos 1 — green), IP4 #BD8233 (pos 4 — ochre), IP5 #AE3030 (pos 5 — red)
+# Plot
+# Severity band fill alpha, reduced in dark mode to prevent over-saturation
+band_alpha = THEME == "light" ? 0.10f0 : 0.12f0
+
+# Severity bands: (y_low, y_high, label, fill_color), ordered ramp green -> ochre -> red
 bands = [
     (-10.0,  25.0, "Normal",      RGBAf(0.000f0, 0.620f0, 0.451f0, band_alpha)),
     ( 25.0,  40.0, "Mild",        RGBAf(0.741f0, 0.510f0, 0.200f0, band_alpha)),
-    ( 40.0,  55.0, "Moderate",    RGBAf(0.741f0, 0.510f0, 0.200f0, band_alpha * 1.4f0)),
+    ( 40.0,  55.0, "Moderate",    RGBAf(0.741f0, 0.510f0, 0.200f0, band_alpha * 1.6f0)),
     ( 55.0,  70.0, "Mod. Severe", RGBAf(0.682f0, 0.188f0, 0.188f0, band_alpha)),
-    ( 70.0,  90.0, "Severe",      RGBAf(0.682f0, 0.188f0, 0.188f0, band_alpha * 1.5f0)),
-    ( 90.0, 120.0, "Profound",    RGBAf(0.682f0, 0.188f0, 0.188f0, band_alpha * 2.0f0)),
+    ( 70.0,  90.0, "Severe",      RGBAf(0.682f0, 0.188f0, 0.188f0, band_alpha * 2.2f0)),
+    ( 90.0, 120.0, "Profound",    RGBAf(0.682f0, 0.188f0, 0.188f0, band_alpha * 3.6f0)),
 ]
-
 # Figure — square canvas (audiograms are conventionally square)
 fig = Figure(
-    resolution      = (1200, 1200),
+    size            = (1200, 1200),
     fontsize        = 14,
     backgroundcolor = PAGE_BG,
 )
@@ -54,7 +61,7 @@ ax = Axis(
     title             = "audiogram-clinical · julia · makie · anyplot.ai",
     titlesize         = 20,
     titlecolor        = INK,
-    xlabel            = "Frequency (Hz)",
+    xlabel            = FREQUENCY,
     ylabel            = "Hearing Level (dB HL)",
     xlabelsize        = 14,
     ylabelsize        = 14,
@@ -88,35 +95,35 @@ for (y1, y2, label, band_color) in bands
     hspan!(ax, y1, y2; color = band_color)
     text!(ax, 1000.0, (y1 + y2) / 2;
           text     = label,
-          color    = INK_MUTED,
-          fontsize = 12,
+          color    = INK_SOFT,
+          fontsize = 13,
           align    = (:center, :center))
 end
 
 # Focal-point emphasis on clinically significant 4 kHz sensorineural notch
-text!(ax, 4700.0, 56.0;
+text!(ax, 4000.0, 76.0;
       text     = "4 kHz notch",
       color    = INK_SOFT,
-      fontsize = 10,
-      align    = (:left, :center))
+      fontsize = 13,
+      align    = (:center, :center))
 
 # Connecting lines (drawn first so markers sit on top)
-lines!(ax, FREQUENCIES, THRESHOLD_RIGHT;
+lines!(ax, df[!, FREQUENCY], df[!, THRESHOLD_RIGHT];
        color     = RIGHT_EAR_COLOR,
        linewidth = 2.5)
-lines!(ax, FREQUENCIES, THRESHOLD_LEFT;
+lines!(ax, df[!, FREQUENCY], df[!, THRESHOLD_LEFT];
        color     = LEFT_EAR_COLOR,
        linewidth = 2.5,
        linestyle = :dash)
 
 # Markers — right ear: filled circle (O), left ear: × cross (X)
-scatter!(ax, FREQUENCIES, THRESHOLD_RIGHT;
+scatter!(ax, df[!, FREQUENCY], df[!, THRESHOLD_RIGHT];
          color       = RIGHT_EAR_COLOR,
          marker      = :circle,
          markersize  = 16,
          strokewidth = 1.5,
          strokecolor = PAGE_BG)
-scatter!(ax, FREQUENCIES, THRESHOLD_LEFT;
+scatter!(ax, df[!, FREQUENCY], df[!, THRESHOLD_LEFT];
          color      = LEFT_EAR_COLOR,
          marker     = :xcross,
          markersize = 18,
