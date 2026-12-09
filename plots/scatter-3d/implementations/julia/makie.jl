@@ -113,11 +113,11 @@ for (i, name) in enumerate(groups)
 end
 
 Legend(
-    fig[1, 2], ax, MODE; framevisible = false, labelcolor = INK,
-    labelsize = 12, titlecolor = INK, titlesize = 14, valign = :center,
+    fig[1, 1], ax, MODE; framevisible = false, labelcolor = INK,
+    labelsize = 12, titlecolor = INK, titlesize = 14,
+    tellwidth = false, tellheight = false, halign = :right, valign = :center,
+    margin = (0, 175, 0, 0),
 )
-
-colgap!(fig.layout, 1, 0)
 
 # --- Save --------------------------------------------------------------------
 save("plot-$(THEME).png", fig; px_per_unit = 2)
