@@ -1,15 +1,14 @@
 # anyplot.ai
 # line-filled: Filled Line Plot
-# Library: makie 0.21.9 | Julia 1.11.9
-# Quality: 89/100 | Created: 2026-09-05
+# Library: makie 0.24.16 | Julia 1.13.4
+# Quality: 83/100 | Updated: 2026-12-09
 
 using CairoMakie
 using Colors
+using DataFrames
 using Random
 
-Random.seed!(42)
-
-# --- Theme tokens -----------------------------------------------------------
+# Theme tokens
 const THEME    = get(ENV, "ANYPLOT_THEME", "light")
 const PAGE_BG  = THEME == "light" ? colorant"#FAF8F1" : colorant"#1A1A17"
 const INK      = THEME == "light" ? colorant"#1A1A17" : colorant"#F0EFE8"
@@ -18,18 +17,22 @@ const IMPRINT_PALETTE = [
     colorant"#009E73", colorant"#C475FD", colorant"#4467A3", colorant"#BD8233",
     colorant"#AE3030", colorant"#2ABCCD", colorant"#954477", colorant"#99B314",
 ]
-const BRAND = IMPRINT_PALETTE[1]
 
-# --- Data ---------------------------------------------------------------
+# Columns: set these to your table's column names
+const DAY = "Day Since Launch"                      # role: x
+const USERS = "Daily Active Users (thousands)"      # role: y
+
+# Data: replace this block with your own table, for example df = CSV.read("users.csv", DataFrame)
+Random.seed!(42)
 days = 0:119
 trend = 40.0 .+ 0.6 .* days
 seasonal = 8.0 .* sin.(2π .* days ./ 30)
 noise = 5.0 .* randn(length(days))
-daily_active_users = max.(trend .+ seasonal .+ noise, 2.0)
+df = DataFrame(DAY => collect(days), USERS => max.(trend .+ seasonal .+ noise, 2.0))
 
-# --- Plot -----------------------------------------------------------------
+# Plot: reads only df and the constants above
 fig = Figure(
-    resolution      = (1600, 900),
+    size            = (1600, 900),
     fontsize        = 14,
     backgroundcolor = PAGE_BG,
 )
@@ -39,8 +42,8 @@ ax = Axis(
     title              = "line-filled · julia · makie · anyplot.ai",
     titlesize          = 20,
     titlecolor         = INK,
-    xlabel             = "Day Since Launch",
-    ylabel             = "Daily Active Users (thousands)",
+    xlabel             = DAY,
+    ylabel             = USERS,
     xlabelsize         = 14,
     ylabelsize         = 14,
     xlabelcolor        = INK,
@@ -61,24 +64,22 @@ ax = Axis(
     yminorgridvisible  = false,
 )
 
-y_top = maximum(daily_active_users) * 1.18
+x = df[!, DAY]
+y = coalesce.(df[!, USERS], NaN)
+y_fill = Float64.(coalesce.(df[!, USERS], 0.0))
 
-band!(ax, days, zeros(length(days)), daily_active_users; color = (BRAND, 0.35))
-lines!(ax, days, daily_active_users; color = BRAND, linewidth = 2.0)
-ylims!(ax, 0, y_top)
+band!(ax, x, zeros(length(x)), y_fill; color = (IMPRINT_PALETTE[1], 0.35))
+lines!(ax, x, y; color = IMPRINT_PALETTE[1], linewidth = 2.0)
+ylims!(ax, 0, maximum(skipmissing(df[!, USERS])) * 1.18)
 
-# Callout marking the peak day, giving the chart a storytelling focal point.
-# Drawn last so it sits on top of the fill and line (Makie/Cairo painter's
-# order = plot-call order).
-peak_idx = argmax(daily_active_users)
-peak_day = days[peak_idx]
-peak_value = daily_active_users[peak_idx]
-scatter!(ax, [peak_day], [peak_value]; color = BRAND, markersize = 18,
+# Callout marking the peak day, drawn last so it sits on top of fill and line
+peak_idx = argmax(y_fill)
+scatter!(ax, [x[peak_idx]], [y_fill[peak_idx]]; color = IMPRINT_PALETTE[1], markersize = 18,
     strokewidth = 2.5, strokecolor = PAGE_BG)
-text!(ax, peak_day, peak_value;
-    text = "Peak: $(round(Int, peak_value))k DAU",
+text!(ax, x[peak_idx], y_fill[peak_idx];
+    text = "Peak: $(round(Int, y_fill[peak_idx]))k DAU",
     align = (:right, :bottom), offset = (-14, 12),
     color = INK, fontsize = 15)
 
-# --- Save -------------------------------------------------------------------
+# Save
 save("plot-$(THEME).png", fig; px_per_unit = 2)
