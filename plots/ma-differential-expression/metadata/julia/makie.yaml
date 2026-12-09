@@ -2,107 +2,106 @@ library: makie
 language: julia
 specification_id: ma-differential-expression
 created: '2026-06-21T01:17:50Z'
-updated: '2026-06-21T01:39:30Z'
+updated: '2026-12-09T01:10:59Z'
 generated_by: claude-sonnet
-workflow_run: 27889249042
+workflow_run: 48201288953
 issue: 4420
-language_version: 1.11.9
-library_version: 0.22.10
+language_version: 1.13.4
+library_version: 0.24.16
 preview_url_light: https://storage.googleapis.com/anyplot-images/plots/ma-differential-expression/julia/makie/plot-light.png
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/ma-differential-expression/julia/makie/plot-dark.png
 preview_html_light: null
 preview_html_dark: null
-quality_score: 88
+quality_score: 87
 review:
   strengths:
-  - 'Full spec compliance: all five required features (significant highlighting, M=0
-    reference, ±1 thresholds, LOESS curve, transparency) correctly implemented'
-  - 'Excellent semantic color mapping: brand green for up-regulated, matte red for
-    down-regulated, muted gray for non-significant — aligns with both Imprint palette
-    rules and biological convention'
-  - Biologically realistic data simulation with expression-variance funnel, normalization
-    bias artifact, and realistic DE gene rate (~10%)
-  - 'Complete theme-adaptive chrome: all tokens (INK, INK_SOFT, INK_MUTED, PAGE_BG,
-    ELEVATED_BG) applied throughout — both renders pass legibility checks'
-  - Clean CairoMakie code with idiomatic primitives, no helper functions, and proper
-    layout control via colsize!
+  - 'Every required MA-plot feature is present: gray non-significant cloud, colored
+    significant genes on top, solid M=0 line and dashed ±1 thresholds across the full
+    range, and a smoothed trend'
+  - 'Visual weight hierarchy: size-4, alpha-0.18 gray points read as density while
+    size-9 outlined colored points stay visible above them'
+  - 'Semantic Imprint colors: brand green for up-regulated, matte red loss anchor
+    for down-regulated, ochre trend; identical in both themes with theme-correct chrome'
+  - Realistic simulated RNA-seq data with expression-dependent variance funnel and
+    a low-expression bias that the trend line reveals
+  - 'Idiomatic Makie: layered scatter!/hlines!/lines!, a Legend from MarkerElement/LineElement
+    in its own grid cell sized with colsize!'
   weaknesses:
-  - Design excellence ceiling limited by absence of any callout annotation for top
-    DE genes (spec marks gene labeling as optional, but even 3–5 labeled outliers
-    would elevate storytelling significantly)
-  - Semi-transparent significant genes (alpha=0.65) produce slightly different visual
-    weights between light and dark renders due to alpha compositing — could be reduced
-    by using fully opaque fill + matching stroke instead
-  - DE-02 could be higher with more intentional whitespace tuning (legend is tightly
-    packed against the right edge) and a slightly softer grid opacity
+  - 'Suggestion: label a handful of the top up- and down-regulated genes by name,
+    as the Notes allow, to give the reader concrete anchors.'
+  - 'Suggestion: the smoother is a Gaussian-kernel (Nadaraya-Watson) average labelled
+    ''LOESS trend''; a local-linear fit via X \ y per evaluation point would match
+    the LOESS name more closely.'
   image_description: |-
     Light render (plot-light.png):
-      Background: Warm off-white (#FAF8F1) — correct, not pure white
-      Chrome: Title "ma-differential-expression · julia · makie · anyplot.ai" in dark ink — readable. X-axis "Mean log₂ Expression", Y-axis "log₂ Fold Change" in dark INK — readable. Tick labels in INK_SOFT — readable. Spines (left/bottom) in INK_SOFT. No dark-on-light issues.
-      Data: Non-significant genes as gray cloud (INK_MUTED, alpha=0.18). Up-regulated significant genes in brand green #009E73 (alpha=0.65). Down-regulated in matte red #AE3030 (alpha=0.65). Ochre LOESS trend line. Solid reference at M=0, dashed at M=±1. Legend with elevated warm background (#FFFDF6).
+      Background: warm off-white #FAF8F1, not pure white.
+      Chrome: bold title 'ma-differential-expression · julia · makie · anyplot.ai' centered in dark ink; x label 'Mean log₂ Expression', y label 'log₂ Fold Change' in dark ink; tick labels (0/5/10/15, -5/0/5) in soft gray; left and bottom spines only; faint horizontal grid at -5/0/5; legend with an elevated cream panel and thin frame on the right.
+      Data: ~15,000 faint gray points form a funnel band around 0, widest at low expression; up-regulated genes in #009E73 above +1, down-regulated in #AE3030 below -1, both with thin outlines; solid dark line at 0, dashed lines at ±1 across the full width; ochre smoothing curve slightly above 0 at low expression, rising gently near A≈13.
       Legibility verdict: PASS
 
     Dark render (plot-dark.png):
-      Background: Warm near-black (#1A1A17) — correct, not pure black
-      Chrome: Title and all axis labels appear in light cream tones (INK token = #F0EFE8 in dark) — readable. Tick labels in INK_SOFT (#B8B7B0) — readable. No dark-on-dark text failures.
-      Data: Green up-regulated and red/salmon down-regulated genes maintain their identity. Due to alpha=0.65 compositing over dark background, matte red appears slightly more salmon than on light render — expected alpha-blending behavior, underlying hex is unchanged. LOESS ochre line and reference lines remain visible. Legend readable on elevated dark background (#242420).
+      Background: warm near-black #1A1A17, not pure black.
+      Chrome: title, axis labels in light cream; tick labels in light soft gray; spines light gray; grid subtle; legend panel #242420 with light text. No dark-on-dark text.
+      Data: green and red point colors identical to the light render (outlines lighter for the theme); gray cloud reads as light-gray density; zero line light gray, dashed ±1 lines visible; ochre trend visible.
       Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
-      score: 29
+      score: 30
       max: 30
       items:
       - id: VQ-01
         name: Text Legibility
-        score: 7
+        score: 8
         max: 8
         passed: true
-        comment: 'All font sizes explicitly set; title, axis labels, tick labels readable
-          in both themes. Minor: axis label size could be slightly more prominent.'
+        comment: Title 20, labels 14, ticks 12 (Makie units at px_per_unit 2) set
+          explicitly; all text readable in both themes
       - id: VQ-02
         name: No Overlap
         score: 6
         max: 6
         passed: true
-        comment: No collisions between text, legend, or data elements.
+        comment: No text collisions; legend sits in its own column outside the data;
+          point overlap in the central band is expected by the spec
       - id: VQ-03
         name: Element Visibility
         score: 6
         max: 6
         passed: true
-        comment: Dense scatter (15,000 points) handled well. Non-sig alpha=0.18 markersize=4;
-          significant alpha=0.65 markersize=9. LOESS and reference lines clearly visible.
+        comment: 15,000 gray points at size 4 / alpha 0.18 read as density; significant
+          points at size 9 with a thin outline stay on top; legend glyphs visible
+          in both themes
       - id: VQ-04
         name: Color Accessibility
         score: 2
         max: 2
         passed: true
-        comment: Semantic green/red is the genomics convention and aligns with Imprint
-          semantic anchors. Non-significant gray provides separation.
+        comment: Up/down also separated by position above/below zero, so red-green
+          is not the sole signal; gray vs colored contrast strong
       - id: VQ-05
         name: Layout & Canvas
         score: 4
         max: 4
         passed: true
-        comment: Canvas gate passed (3200x1800). Title ~60% plot width. Legend column
-          properly constrained. No overflow.
+        comment: Canvas gate passed (3200x1800); plot area fills the canvas with a
+          compact right legend; title ~30% of width, no overflow
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
         max: 2
         passed: true
-        comment: Descriptive labels with proper log2 notation. Title matches spec
-          format exactly.
+        comment: '''Mean log₂ Expression'' and ''log₂ Fold Change'' are descriptive
+          with log₂ units'
       - id: VQ-07
         name: Palette Compliance
         score: 2
         max: 2
         passed: true
-        comment: 'Up-regulated = brand green #009E73; down-regulated = matte red #AE3030
-          (semantic anchor); LOESS = ochre #BD8233; non-sig = INK_MUTED; backgrounds
-          #FAF8F1/#1A1A17.'
+        comment: 'Up = #009E73, down = #AE3030 (loss anchor), LOESS = #BD8233, non-significant
+          in INK_MUTED; backgrounds #FAF8F1 / #1A1A17; data colors identical across
+          themes'
     design_excellence:
-      score: 12
+      score: 11
       max: 20
       items:
       - id: DE-01
@@ -110,24 +109,23 @@ review:
         score: 5
         max: 8
         passed: true
-        comment: Deliberate semantic color mapping, proper visual layering, clean
-          palette use. Lacks exceptional polish (no top gene annotations, no bias
-          explanation callout).
+        comment: 'Deliberate visual weight hierarchy beyond the baseline: tiny faint
+          gray cloud vs larger outlined colored points, ochre trend distinct from
+          the ink reference lines, elevated legend panel'
       - id: DE-02
         name: Visual Refinement
         score: 3
         max: 6
         passed: true
-        comment: Top/right spines removed; x-grid off, y-grid subtle; semi-transparent
-          markers appropriate to density. Solid refinement above defaults.
+        comment: Vertical grid dropped and only the horizontal grid kept, which fits
+          a chart read along M; reference lines weighted 1.5 solid vs 0.9 dashed
       - id: DE-03
         name: Data Storytelling
-        score: 4
+        score: 3
         max: 6
         passed: true
-        comment: Clear visual hierarchy with three-layer composition. LOESS curve
-          reveals expression-dependent bias. Reference lines frame thresholds. Effective
-          diagnostic storytelling.
+        comment: Splitting significant genes into up (green) and down (red) gives
+          the eye two clear focal masses on either side of the threshold band
     spec_compliance:
       score: 15
       max: 15
@@ -137,30 +135,29 @@ review:
         score: 5
         max: 5
         passed: true
-        comment: Correct MA plot with mean log2 expression on x-axis and log2 fold
-          change on y-axis.
+        comment: Correct MA scatter plot
       - id: SC-02
         name: Required Features
         score: 4
         max: 4
         passed: true
-        comment: Significant gene highlighting, M=0 solid reference, M=±1 dashed thresholds,
-          LOESS curve, transparency — all present.
+        comment: 'Significant highlighted vs gray, solid M=0 line, dashed ±1 lines
+          across the full range, smoothing curve, transparency: every Notes and ''A
+          good version shows'' bullet met; gene labels optional and not drawn'
       - id: SC-03
         name: Data Mapping
         score: 3
         max: 3
         passed: true
-        comment: A values on x, M values on y. All data within clamp range displayed
-          correctly.
+        comment: A on x, M on y; all points at their values, no jitter; axes fitted
+          to the data
       - id: SC-04
         name: Title & Legend
         score: 3
         max: 3
         passed: true
-        comment: 'Title: ''ma-differential-expression · julia · makie · anyplot.ai''.
-          Legend labels: Not significant, Up-regulated (adj. p < 0.05), Down-regulated
-          (adj. p < 0.05), LOESS trend.'
+        comment: Title matches the mandated format; legend entries are reader text
+          and key all four encodings
     data_quality:
       score: 15
       max: 15
@@ -170,22 +167,21 @@ review:
         score: 6
         max: 6
         passed: true
-        comment: 'Demonstrates all MA plot aspects: expression-variance funnel, non-sig
-          cloud, up/down clusters, normalization bias, trend line.'
+        comment: Funnel-shaped variance, low-expression bias the trend picks up, up
+          and down DE genes, dense band around zero
       - id: DQ-02
         name: Realistic Context
         score: 5
         max: 5
         passed: true
-        comment: 'Biologically realistic RNA-seq simulation: 15,000 genes, ~10% DE
-          rate, funnel-shaped LFC variance, normalization artifact at low expression.'
+        comment: Simulated RNA-seq differential expression, neutral and plausible
       - id: DQ-03
         name: Appropriate Scale
         score: 4
         max: 4
         passed: true
-        comment: A-values 0–14.5 (realistic log2 expression); M-values clamped to
-          ±7.5 (reasonable LFC range for DE analysis).
+        comment: 'No check values in the spec; checked: mean log2 expression 0–14.5
+          and LFC within ±7.5 (lines 34–54), ~10 % DE genes, plausible for RNA-seq'
     code_quality:
       score: 10
       max: 10
@@ -195,35 +191,34 @@ review:
         score: 3
         max: 3
         passed: true
-        comment: No functions or classes. Linear, readable script.
+        comment: Top to bottom, no functions
       - id: CQ-02
         name: Reproducibility
         score: 2
         max: 2
         passed: true
-        comment: Random.seed!(42) present.
+        comment: Random.seed!(42)
       - id: CQ-03
         name: Clean Imports
         score: 2
         max: 2
         passed: true
-        comment: CairoMakie, Colors, Random — all used.
+        comment: CairoMakie, Colors, DataFrames, Random all used
       - id: CQ-04
         name: Code Elegance
         score: 2
         max: 2
         passed: true
-        comment: Appropriate complexity. No fake UI elements. Inline Gaussian kernel
-          smoothing without helper functions.
+        comment: Short Gaussian-kernel smoother written out; Loess is not loadable
+          in the Julia environment, so no deduction
       - id: CQ-05
         name: Output & API
         score: 1
         max: 1
         passed: true
-        comment: save('plot-$(THEME).png', fig; px_per_unit=2). Uses modern Makie
-          size= API correctly.
+        comment: save("plot-$(THEME).png") with current Makie API
     library_mastery:
-      score: 7
+      score: 6
       max: 10
       items:
       - id: LM-01
@@ -231,26 +226,30 @@ review:
         score: 4
         max: 5
         passed: true
-        comment: 'Idiomatic CairoMakie: scatter!, hlines!, lines!, colsize! layout
-          control, Figure/Axis composition.'
+        comment: 'Idiomatic Makie: layered scatter!/hlines!/lines! on one Axis, Legend
+          placed in fig[1, 2] with the layout sized by colsize!(…, Relative(0.78))'
       - id: LM-02
         name: Distinctive Features
-        score: 3
+        score: 2
         max: 5
-        passed: true
-        comment: Custom legend with MarkerElement/LineElement; colsize!(fig.layout,
-          1, Relative(0.78)) demonstrates Makie layout grammar. Could use Band or
-          Density primitives for more distinctiveness.
+        passed: false
+        comment: Makie legend built from MarkerElement/LineElement so the legend glyphs
+          show opaque swatches independent of the faint plotted alpha
   verdict: APPROVED
+  model: claude-opus-5-5
+  criteria_version: qc-933b623afc.aqr-60cf7fd770.sg-461c4c05fa.lib-f40e3d5f80
+  rendered_at: '2026-12-09T01:07:59Z'
 impl_tags:
-  dependencies:
-  - colors
+  dependencies: []
   techniques:
+  - layer-composition
   - custom-legend
   patterns:
   - data-generation
+  - explicit-figure
   dataprep:
-  - kde
+  - regression
   styling:
   - alpha-blending
   - edge-highlighting
+  - grid-styling
