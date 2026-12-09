@@ -2,46 +2,47 @@ library: makie
 language: julia
 specification_id: heatmap-annotated
 created: '2026-08-05T09:45:31Z'
-updated: '2026-08-05T10:07:25Z'
+updated: '2026-12-09T10:05:11Z'
 generated_by: claude-sonnet
-workflow_run: 30994196211
+workflow_run: 48275355543
 issue: 1824
-language_version: 1.11.9
-library_version: 0.21.9
+language_version: 1.13.4
+library_version: 0.24.16
 preview_url_light: https://storage.googleapis.com/anyplot-images/plots/heatmap-annotated/julia/makie/plot-light.png
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/heatmap-annotated/julia/makie/plot-dark.png
 preview_html_light: null
 preview_html_dark: null
-quality_score: 81
+quality_score: 83
 review:
   strengths:
-  - Per-cell text color picked from the sampled fill's luminance keeps every value
-    legible at both poles and the midpoint in both themes
-  - imprint_div fields ramp with the theme's page-colored midpoint, colorrange (−1,
-    1) centered on 0 and a labelled Colorbar wired to the heatmap
-  - Square 2400x2400 canvas with DataAspect() square cells suits the symmetric matrix
-  - Plausible, neutral weather-variable correlation matrix computed with cor()
+  - Per-cell text color picked from the luminance of the sampled fill (ANYPLOT_DIV[t])
+    keeps every value legible at both poles and at the page-colored midpoint, in both
+    themes
+  - imprint_div fields ramp with the theme's page-colored midpoint, colorrange symmetric
+    around 0 taken from the data, and a Colorbar wired to the heatmap plot object
+  - 'Idiomatic Makie composition: Axis with DataAspect() square cells and yreversed
+    matrix orientation, heatmap!, text! and Colorbar(fig[1, 2], hm), current Figure(size
+    = ...) API'
+  - Long-form DataFrame keyed by column constants feeds the plot, so the chart adapts
+    to another matrix; the row and column order comes from the data
+  - Plausible, neutral weather-variable correlation matrix computed with cor(), with
+    positive, negative and near-zero links
   weaknesses:
-  - 'CQ-04 (code): the diagonal NaN masking with nan_color (lines 83–96) and the poly!
-    outline loop for |r| >= 0.5 (lines 122–130) change nothing in either render —
-    the diagonal stays solid blue and no cell shows an outline → remove the dead code,
-    or draw what it intends with a call that renders. Likely cause: code kept after
-    its effect was lost.'
-  - 'CQ-05 (code): Figure(resolution = (1200, 1200)) on line 55 uses the deprecated
-    keyword → Figure(size = (1200, 1200)). Likely cause: an older Makie API.'
-  - 'Suggestion: thin page-colored gutters between cells would keep neighbouring near-zero
-    cells apart.'
+  - 'Suggestion: a single vectorized text!(ax, col_idx, row_idx; text = ..., color
+    = ...) call could replace the per-cell text! loop (lines 102–112).'
+  - 'Suggestion: the Colorbar runs from above the title to below the last row; matching
+    its height to the heatmap would align it with the cells.'
   image_description: |-
     Light render (plot-light.png):
-      Background: warm off-white #FAF8F1.
-      Chrome: bold title 'heatmap-annotated · julia · makie · anyplot.ai' on top; variable names as y tick labels and 45°-rotated x tick labels in soft dark ink; colorbar −1.0 to 1.0 titled 'Correlation'. All text readable, nothing clipped.
-      Data: 8x8 correlation matrix in the Imprint diverging fields ramp (#AE3030 → page → #4467A3); cells abut with no gutter; diagonal solid blue with light text; other values in dark text, all in the same regular weight; no cell is emphasised.
+      Background: warm off-white #FAF8F1, square 2400x2400 canvas.
+      Chrome: bold title 'heatmap-annotated · julia · makie · anyplot.ai' centered above the matrix; variable names as y tick labels and 45°-rotated x tick labels in soft dark ink; vertical colorbar at the right, −1.0 to 1.0 in 0.5 steps, titled 'Correlation'. All text readable, nothing clipped.
+      Data: 8x8 weather-variable correlation matrix in the Imprint diverging fields ramp (#AE3030 → page color → #4467A3); diagonal solid blue with light 1.00 labels; off-diagonal values in two decimals, dark text on the light fills; near-zero cells sit close to the page by design. No categorical series.
       Legibility verdict: PASS
 
     Dark render (plot-dark.png):
-      Background: warm near-black #1A1A17; near-zero cells recede into the page by the ramp's design.
-      Chrome: title, tick labels and colorbar in light ink — readable, no dark-on-dark text.
-      Data: same ramp with the dark midpoint, poles identical to light; all values in light ink and readable on every fill.
+      Background: warm near-black #1A1A17.
+      Chrome: title, tick labels and colorbar labels in light ink — all readable, no dark-on-dark text.
+      Data: the same ramp with the dark page-colored midpoint; poles identical to the light render; every value in light ink and readable on every fill, near-zero cells receding into the page as the fields ramp intends.
       Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
@@ -53,22 +54,22 @@ review:
         score: 8
         max: 8
         passed: true
-        comment: Explicit sizes (title 20, ticks 13, cell values 16, colorbar 14/12);
-          per-cell dark/light value ink reads on every fill in both themes
+        comment: Explicit sizes (title 20, ticks 13, values 16, colorbar 14/12); per-cell
+          dark/light value ink reads on every fill in both themes
       - id: VQ-02
         name: No Overlap
         score: 6
         max: 6
         passed: true
-        comment: 45° x-tick rotation keeps long names apart; values centered in cells,
+        comment: 45° x-tick rotation keeps long names apart; values centered in cells;
           nothing collides
       - id: VQ-03
         name: Element Visibility
         score: 6
         max: 6
         passed: true
-        comment: Every cell visible; near-zero cells sit close to the page by the
-          fields ramp's design and stay readable by their numbers
+        comment: Every cell visible; near-zero cells close to the page by the fields
+          ramp's design, readable by their numbers
       - id: VQ-04
         name: Color Accessibility
         score: 2
@@ -80,8 +81,8 @@ review:
         score: 4
         max: 4
         passed: true
-        comment: 2400x2400 square suits the symmetric 8x8 matrix; DataAspect square
-          cells fill the canvas with title, labels and colorbar
+        comment: 2400x2400 square suits the symmetric 8x8 matrix; square cells fill
+          the canvas with title, labels and colorbar
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
@@ -94,7 +95,7 @@ review:
         score: 2
         max: 2
         passed: true
-        comment: 'imprint_div fields ramp #AE3030 → page color → #4467A3 with the
+        comment: 'imprint_div fields ramp #AE3030 → page color → #4467A3 with each
           theme''s midpoint, centered on 0; #FAF8F1 / #1A1A17 backgrounds'
     design_excellence:
       score: 8
@@ -105,22 +106,20 @@ review:
         score: 4
         max: 8
         passed: false
-        comment: 'Style-guide baseline: explicit sizes and theme tokens; every value
-          in the same weight, nothing beyond'
+        comment: 'Style-guide baseline: explicit sizes and theme tokens; nothing beyond
+          it'
       - id: DE-02
         name: Visual Refinement
         score: 2
         max: 6
         passed: false
-        comment: Spines and grid removed per style guide; cells abut with no gutter
-          or other refinement
+        comment: Spines and grid removed per the style guide; no further refinement
       - id: DE-03
         name: Data Storytelling
         score: 2
         max: 6
         passed: false
-        comment: Data displayed; no visible hierarchy — the strong-correlation outline
-          in the code does not appear in either render
+        comment: Data displayed; no hierarchy or focal point chosen beyond the Notes
     spec_compliance:
       score: 15
       max: 15
@@ -136,16 +135,16 @@ review:
         score: 4
         max: 4
         passed: true
-        comment: C1 cells at row/column with labels, C2 2-decimal values in every
-          cell, C3 dark/light text switching by fill luminance, C4 diverging map centered
-          on 0 with colorbar — all present
+        comment: C1 cells at row/column with labels, C2 two-decimal values in every
+          cell, C3 dark/light text switching with fill luminance, C4 diverging map
+          centered on 0 with colorbar — all present
       - id: SC-03
         name: Data Mapping
         score: 3
         max: 3
         passed: true
-        comment: Full 8x8 matrix, yreversed, colorrange (−1, 1), colorbar ticks at
-          0.5 steps
+        comment: Full 8x8 matrix in yreversed matrix orientation; colorrange (−1,
+          1); colorbar ticks every 0.5
       - id: SC-04
         name: Title & Legend
         score: 3
@@ -162,24 +161,24 @@ review:
         score: 6
         max: 6
         passed: true
-        comment: Positive, negative and near-zero correlations, a uniform diagonal
-          and mirrored halves — the full range of an annotated correlation matrix
+        comment: Positive, negative and near-zero correlations, uniform diagonal and
+          mirrored halves
       - id: DQ-02
         name: Realistic Context
         score: 5
         max: 5
         passed: true
-        comment: Eight weather variables with physically plausible links (humidity–visibility
-          negative, cloud cover–solar radiation negative)
+        comment: Eight weather variables with physically plausible links (humidity–visibility,
+          cloud cover–solar radiation negative)
       - id: DQ-03
         name: Appropriate Scale
         score: 4
         max: 4
         passed: true
-        comment: 'Checked: cor() output bounded in [−1, 1], diagonal 1.00, symmetric
+        comment: 'Checked: cor() output in [−1, 1], diagonal 1.00, matrix symmetric
           in the render'
     code_quality:
-      score: 8
+      score: 10
       max: 10
       items:
       - id: CQ-01
@@ -187,7 +186,7 @@ review:
         score: 3
         max: 3
         passed: true
-        comment: Flat top-to-bottom script; no functions
+        comment: Flat top-to-bottom script, no functions
       - id: CQ-02
         name: Reproducibility
         score: 2
@@ -199,59 +198,53 @@ review:
         score: 2
         max: 2
         passed: true
-        comment: CairoMakie, Colors, Random, Statistics, Printf all used
+        comment: All imports used (DataFrames for the long-form table, Printf for
+          @sprintf)
       - id: CQ-04
         name: Code Elegance
-        score: 1
+        score: 2
         max: 2
-        passed: false
-        comment: Diagonal NaN masking + nan_color (lines 83–96) and the poly! outline
-          loop (lines 122–130) have no visible effect in either render (defect line)
+        passed: true
+        comment: 'Lean: one heatmap!, one text! per cell, one Colorbar; no dead code'
       - id: CQ-05
         name: Output & API
-        score: 0
+        score: 1
         max: 1
-        passed: false
-        comment: Figure(resolution = ...) on line 55 is the deprecated keyword; Makie
-          0.24 takes size (defect line)
+        passed: true
+        comment: Saves plot-$(THEME).png with px_per_unit = 2; Figure(size = ...)
+          current API
     library_mastery:
       score: 5
       max: 10
       items:
       - id: LM-01
         name: Idiomatic Usage
-        score: 3
+        score: 4
         max: 5
         passed: false
-        comment: Idiomatic Axis + heatmap! + Colorbar composition, but the deprecated
-          resolution keyword
+        comment: Axis with DataAspect() and yreversed, heatmap! with colorrange, Colorbar(fig[1,
+          2], hm) linked to the plot object, current size API
       - id: LM-02
         name: Distinctive Features
-        score: 2
+        score: 1
         max: 5
         passed: false
-        comment: Samples the cgrad directly (ANYPLOT_DIV[t]) to recover each cell's
-          fill for the text-contrast decision
+        comment: Samples the cgrad directly (ANYPLOT_DIV[t]) for the text-contrast
+          decision; otherwise generic usage
   verdict: APPROVED
   model: claude-opus-5-5
   criteria_version: qc-933b623afc.aqr-60cf7fd770.sg-461c4c05fa.lib-f40e3d5f80
-  last_kept:
-    pr: 19279
-    code: no_defect_improvement
-    note: '#19279 was kept because none of its visible changes fixed a defect the
-      review named or a property the spec asks for.'
+  rendered_at: '2026-12-09T10:01:11Z'
 impl_tags:
   dependencies: []
   techniques:
-  - annotations
   - colorbar
-  - manual-ticks
+  - annotations
   patterns:
   - data-generation
   - matrix-construction
+  - iteration-over-groups
   dataprep:
   - correlation-matrix
   styling:
-  - custom-colormap
-  - minimal-chrome
-  - alpha-blending
+  - publication-ready
