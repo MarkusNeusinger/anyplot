@@ -2,129 +2,125 @@ library: makie
 language: julia
 specification_id: spectrogram-mel
 created: '2026-06-03T18:22:38Z'
-updated: '2026-06-03T18:38:35Z'
+updated: '2026-12-09T07:13:19Z'
 generated_by: claude-sonnet
-workflow_run: 26903688267
+workflow_run: 48248643593
 issue: 4672
-language_version: 1.11.9
-library_version: 0.22.10
+language_version: 1.13.4
+library_version: 0.24.16
 preview_url_light: https://storage.googleapis.com/anyplot-images/plots/spectrogram-mel/julia/makie/plot-light.png
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/spectrogram-mel/julia/makie/plot-dark.png
 preview_html_light: null
 preview_html_dark: null
-quality_score: 88
+quality_score: 84
 review:
   strengths:
-  - Correct imprint_seq colormap (green→blue) used for continuous heatmap data
-  - Proper mel-scale frequency axis with perceptually meaningful Hz tick labels (50–8k)
-  - Full theme-adaptive chrome with all INK/INK_SOFT tokens correctly wired to title,
-    labels, spines, and colorbar
-  - Synthesized C major scale with ADSR envelope and harmonic overtones — realistic
-    and domain-appropriate audio
-  - WilkinsonTicks for clean colorbar tick selection, highclip/lowclip for colormap
-    clamping (idiomatic Makie)
-  - Correct canvas 3200×1800 (size=(1600,900) + px_per_unit=2)
-  - dB normalization with peak at 0 dB and -80 dB floor — matches spec requirements
-    exactly
+  - 'Computes the mel-spectrogram from a synthesized waveform end to end: Hann-windowed
+    STFT (n_fft=2048, hop=512), a 128-band triangular mel filterbank with edges evenly
+    spaced in mel, then power in dB with the peak at 0 dB and an 80 dB floor, matching
+    the spec''s typical parameters'
+  - Uses the Imprint imprint_seq fields ramp with the theme's own stops (mint to deep
+    purple on light, olive to lavender on dark), so the -80 dB floor recedes and the
+    harmonics stand out in both renders
+  - heatmap! with frame-center times and band indices tiles contiguous cells, and
+    the Colorbar is linked to the heatmap with a 'Power (dB)' label and WilkinsonTicks
+  - The y axis puts Hz labels (50 to 8k) at mel band positions, so the axis is visibly
+    mel-warped, and its label states 'Hz, mel scale'
+  - The harmonic series of each note of the C major scale appears as distinct rows
+    with visible onset transients at the note boundaries, giving a clear dynamic range
+  - All chrome uses the INK/INK_SOFT theme tokens and text is legible in both themes;
+    top and right spines are hidden and the grid is off over the field
   weaknesses:
-  - All 4 spines are shown (topspinecolor and rightspinecolor set) — for heatmaps
-    this is acceptable but style guide preference is to remove top/right spines; remove
-    topspinevisible and rightspinevisible or set them to false for cleaner look
-  - 'DE-01: Design is functional and polished but not highly sophisticated — no annotation
-    layer or focal-point emphasis to guide the viewer through the musical pattern'
-  - 'DE-02: Minor — the four-spine frame is borderline for a heatmap but acceptable;
-    no further visual refinement applied beyond the clean colormap and disabled grid'
+  - 'Suggestion: set the x limits to the signal''s full duration (0 to 4 s) so the
+    time axis carries tick labels at both ends instead of only 1, 2 and 3.'
+  - 'Suggestion: the fundamental band reaches 0 dB while the field sits at a uniform
+    -80 dB floor; a slightly lower floor (for example 70 dB of range) would use more
+    of the ramp for the upper harmonics.'
   image_description: |-
     Light render (plot-light.png):
-      Background: Warm off-white (#FAF8F1) — correct for light theme, not pure white
-      Chrome: Title "C Major Scale · spectrogram-mel · julia · makie · anyplot.ai" rendered in dark #1A1A17 text; axis labels "Time (s)" and "Frequency (Hz)" in dark ink; tick labels (0–4s on x, 50/100/200/500/1k/2k/4k/8k Hz on y) in INK_SOFT dark grey; colorbar label "Power (dB)" and ticks visible; all text clearly readable
-      Data: imprint_seq gradient (green #009E73 at low power → blue #4467A3 at high power); 8 distinct temporal bands corresponding to 8 notes of C major scale; lower frequency bands (100–1k Hz) show strong green energy, higher bands dominated by blue noise floor; colorbar range -80 to 0 dB
-      Legibility verdict: PASS — all title, label, and tick text is clearly readable against the warm off-white surface
+      Background: warm off-white #FAF8F1 around the axes and colorbar; the heatmap fills the whole axes area.
+      Chrome: title "C Major Scale · spectrogram-mel · julia · makie · anyplot.ai" in bold dark ink, centred, about 35% of the width; axis labels "Time (s)" and "Frequency (Hz, mel scale)" in dark ink; tick labels 1/2/3 on x and 50, 100, 200, 500, 1k, 2k, 4k, 8k on y in INK_SOFT; colorbar "Power (dB)" with ticks -80 to 0 at the right. Only the left and bottom spines are drawn. All text readable.
+      Data: imprint_seq fields ramp with light stops: the -80 dB floor is pale mint (#66E2B2), mid levels green #009E73 and blue, the loudest cells deep purple. Eight notes of a C major scale up and back down appear as stepped harmonic stacks: the fundamental is a deep purple row stepping from about 260 Hz up to 440 Hz and back, with overtones as thinner green and blue rows up to about 4-6 kHz, crowding toward the top as expected on a mel axis. Note onsets show as faint vertical smears at the boundaries.
+      Legibility verdict: PASS
 
     Dark render (plot-dark.png):
-      Background: Warm near-black (#1A1A17) — correct for dark theme, not pure black
-      Chrome: Title in light #F0EFE8 text clearly readable; axis labels in same light color; tick labels in INK_SOFT light grey (#B8B7B0); colorbar label and ticks in light tokens — all readable
-      Data: Same imprint_seq colormap (green → blue) — data colors identical to light render; same spectral pattern with 8 note bands; no dark-on-dark failure observed; brand green #009E73 clearly visible against dark background
-      Legibility verdict: PASS — all chrome adapts correctly; no dark-on-dark failures
+      Background: warm near-black #1A1A17 around the axes; the field fills the axes.
+      Chrome: title, axis labels and colorbar label in light ink #F0EFE8; tick labels in light grey INK_SOFT; spines light grey. No dark-on-dark text anywhere.
+      Data: same data with the dark fields stops of imprint_seq: the floor is dark olive (#404C02), harmonics run through brand green #009E73 to pale lavender (#CDD9FF) for the loudest fundamental rows. The ramp flips by design as a continuous ramp; brand green is clearly visible. Same stepped melody structure as the light render.
+      Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
-      score: 29
+      score: 30
       max: 30
       items:
       - id: VQ-01
         name: Text Legibility
-        score: 7
+        score: 8
         max: 8
         passed: true
-        comment: All font sizes explicitly set; title, axis labels, and tick labels
-          readable in both themes; colorbar tick labels slightly small but acceptable
+        comment: Font sizes set at the Makie reference (title 20, labels 14, ticks
+          12); all text readable in both themes
       - id: VQ-02
         name: No Overlap
         score: 6
         max: 6
         passed: true
-        comment: No overlapping text or data elements; colorbar well-separated from
-          heatmap
+        comment: No text collisions; the 50 and 100 Hz ticks sit close but apart
       - id: VQ-03
         name: Element Visibility
         score: 6
         max: 6
         passed: true
-        comment: Heatmap gradient clearly distinguishable; spectral bands visible
-          across both themes
+        comment: Harmonic rows clearly visible against the floor in both themes
       - id: VQ-04
         name: Color Accessibility
         score: 2
         max: 2
         passed: true
-        comment: imprint_seq (green-blue) is CVD-safe; no red-green sole signal
+        comment: Ramp changes in lightness as well as hue; no red-green signal
       - id: VQ-05
         name: Layout & Canvas
         score: 4
         max: 4
         passed: true
-        comment: Canvas gate passed (3200x1800); title ~60% width; colorbar well-proportioned;
-          generous margins
+        comment: 3200x1800; heatmap and colorbar fill the canvas with balanced margins
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
         max: 2
         passed: true
-        comment: Time (s) and Frequency (Hz) descriptive with units; title format
-          correct with descriptive prefix
+        comment: Time (s), Frequency (Hz, mel scale), Power (dB)
       - id: VQ-07
         name: Palette Compliance
         score: 2
         max: 2
         passed: true
-        comment: 'imprint_seq (green→blue) used for continuous heatmap; backgrounds
-          #FAF8F1 (light) / #1A1A17 (dark); both renders theme-correct'
+        comment: 'imprint_seq with the theme''s fields stops; backgrounds #FAF8F1
+          / #1A1A17'
     design_excellence:
-      score: 12
+      score: 8
       max: 20
       items:
       - id: DE-01
         name: Aesthetic Sophistication
-        score: 5
+        score: 4
         max: 8
         passed: true
-        comment: Professional look with Imprint sequential colormap and clean layout;
-          ADSR synthesis adds musical realism; above default but no standout focal-point
-          design
+        comment: 'Style-guide baseline: theme tokens, explicit sizes, Imprint ramp;
+          nothing beyond'
       - id: DE-02
         name: Visual Refinement
-        score: 3
+        score: 2
         max: 6
-        passed: true
-        comment: Grid disabled (correct for heatmap); 4-spine frame acceptable for
-          enclosed heatmap; colorbar width optimized at 28pt
+        passed: false
+        comment: Top/right spines hidden, no grid over the field; the baseline
       - id: DE-03
         name: Data Storytelling
-        score: 4
+        score: 2
         max: 6
-        passed: true
-        comment: 8 distinct temporal note bands visible; mel-scale gives perceptually
-          meaningful frequency axis; musical context adds narrative above default
+        passed: false
+        comment: The melody the spec's example names is displayed; no hierarchy chosen
+          beyond it
     spec_compliance:
       score: 15
       max: 15
@@ -134,28 +130,27 @@ review:
         score: 5
         max: 5
         passed: true
-        comment: Correct mel-spectrogram with frequency warped to mel scale
+        comment: Mel-spectrogram heatmap
       - id: SC-02
         name: Required Features
         score: 4
         max: 4
         passed: true
-        comment: Sequential colormap, dB scale, colorbar in dB, mel-scale y-axis with
-          Hz labels, time x-axis — all present
+        comment: dB scale, sequential ramp, dB colorbar, time in s, mel y axis with
+          Hz labels (C1-C4 all shown)
       - id: SC-03
         name: Data Mapping
         score: 3
         max: 3
         passed: true
-        comment: X=time(s), Y=mel-scaled frequency with Hz labels, color=power(dB)
-          — all correct
+        comment: Cells at frame-center times and band indices; Hz ticks at the matching
+          mel band
       - id: SC-04
         name: Title & Legend
         score: 3
         max: 3
         passed: true
-        comment: Title 'C Major Scale · spectrogram-mel · julia · makie · anyplot.ai'
-          correct format; colorbar serves as legend
+        comment: Title format correct with descriptive prefix; colorbar keys the color
     data_quality:
       score: 15
       max: 15
@@ -165,22 +160,21 @@ review:
         score: 6
         max: 6
         passed: true
-        comment: Mel filterbank, harmonic overtones, ADSR envelope, dB normalization
-          — covers all mel-spectrogram aspects
+        comment: Harmonic stacks, note onsets, mel compression toward the top and
+          a quiet floor all shown
       - id: DQ-02
         name: Realistic Context
         score: 5
         max: 5
         passed: true
-        comment: Synthesized C major scale is realistic and musically neutral; appropriate
-          audio ML context
+        comment: Synthesized C major scale with overtones and ADSR envelopes; neutral
       - id: DQ-03
         name: Appropriate Scale
         score: 4
         max: 4
         passed: true
-        comment: 22050 Hz, 128 mel bands, 4 seconds, -80 to 0 dB range — all standard
-          parameters
+        comment: 22050 Hz, 4 s, n_fft 2048, hop 512, 128 mels, 0 to -80 dB; fundamentals
+          read at about 260-440 Hz on the axis, matching C4-A4
     code_quality:
       score: 10
       max: 10
@@ -190,34 +184,34 @@ review:
         score: 3
         max: 3
         passed: true
-        comment: No functions or classes; sequential script structure
+        comment: 'Top to bottom: constants, Data block, STFT, filterbank, plot, save;
+          only one-line mel helpers'
       - id: CQ-02
         name: Reproducibility
         score: 2
         max: 2
         passed: true
-        comment: Random.seed!(42) present
+        comment: Random.seed!(42)
       - id: CQ-03
         name: Clean Imports
         score: 2
         max: 2
         passed: true
-        comment: Only CairoMakie, Colors, Random — all actually used
+        comment: CairoMakie, Colors, DataFrames, Random all used
       - id: CQ-04
         name: Code Elegance
         score: 2
         max: 2
         passed: true
-        comment: Clean implementation, no fake UI, appropriate complexity for mel-spectrogram
-          synthesis
+        comment: FFTW is not loadable, so the written-out DFT and filterbank are allowed
       - id: CQ-05
         name: Output & API
         score: 1
         max: 1
         passed: true
-        comment: Saves as plot-$(THEME).png with px_per_unit=2
+        comment: save plot-$(THEME).png with px_per_unit=2
     library_mastery:
-      score: 7
+      score: 6
       max: 10
       items:
       - id: LM-01
@@ -225,27 +219,30 @@ review:
         score: 4
         max: 5
         passed: true
-        comment: heatmap!, Colorbar, Axis used idiomatically; WilkinsonTicks for auto
-          tick selection; cgrad for colormap
+        comment: heatmap! with coordinate vectors, Colorbar linked to the plot object,
+          tuple yticks
       - id: LM-02
         name: Distinctive Features
-        score: 3
+        score: 2
         max: 5
-        passed: true
-        comment: WilkinsonTicks (Makie-specific), highclip/lowclip colormap clamping,
-          cgrad gradient, colorant literal syntax — good Makie-specific usage above
-          default
+        passed: false
+        comment: WilkinsonTicks for the colorbar; cgrad with stop positions is mandated
   verdict: APPROVED
+  model: claude-opus-5-5
+  criteria_version: qc-933b623afc.aqr-60cf7fd770.sg-461c4c05fa.lib-f40e3d5f80
+  rendered_at: '2026-12-09T07:09:41Z'
 impl_tags:
   dependencies: []
   techniques:
   - colorbar
-  - manual-ticks
+  - custom-colormap
+  - custom-ticks
   patterns:
   - data-generation
   - matrix-construction
-  - iteration-over-groups
   dataprep:
+  - fft
+  - log-transform
   - normalization
   styling:
-  - custom-colormap
+  - publication-ready

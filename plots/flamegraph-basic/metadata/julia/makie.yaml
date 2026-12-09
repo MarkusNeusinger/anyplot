@@ -2,9 +2,9 @@ library: makie
 language: julia
 specification_id: flamegraph-basic
 created: '2026-06-08T20:48:13Z'
-updated: '2026-12-09T06:57:19Z'
+updated: '2026-12-09T07:15:05Z'
 generated_by: claude-sonnet
-workflow_run: 48245797233
+workflow_run: 48248034799
 issue: 4665
 language_version: 1.13.4
 library_version: 0.24.16
@@ -16,43 +16,36 @@ quality_score: 83
 review:
   strengths:
   - 'Library draws the data: one vectorized poly! call takes the whole Vector of Rect2f
-    frames with a matching color vector, so every flame bar is a Makie mark at its
+    frames with a matching colour vector, so every flame bar is a Makie mark at its
     data position (lines 175-179).'
   - 'Warm Imprint subset (amber #DDCC77, ochre #BD8233, matte red #AE3030) applied
-    as the spec''s flame aesthetic, cycled by depth and sibling rank so siblings never
-    share a fill, with a hairline page-colour stroke separating any equal neighbours
-    in both themes.'
+    as the spec''s flame aesthetic, cycled by depth and sibling rank, with a page-coloured
+    hairline separating equal neighbours in both themes.'
   - In-bar label ink follows the fill (dark on amber and ochre, light on matte red),
     so every printed function name reads on its bar in both renders.
-  - 'Theme tokens (PAGE_BG, INK, INK_SOFT) threaded through one set_theme! block:
-    chrome flips cleanly between light and dark with no element left behind; y ticks,
-    left spine and grids removed so the depth rows carry the chart.'
+  - Every frame wide enough for its name now carries it, from main up to the top-row
+    leaf hash, and no label spills past its bar.
+  - 'Theme tokens threaded through one set_theme! block: chrome flips cleanly between
+    light and dark; y-axis chrome and grids removed so the depth rows carry the chart.'
   - 'Clean basic variant: one profile, no hot-path highlight or callout, x ticks as
     0-100 % of CPU samples that read as share, not time.'
-  - Top-down script with column constants and a marked Data block; current Figure(size=...)
-    API and plot-$(THEME).png output.
   weaknesses:
-  - 'SC-02 (both): bars wide enough for their name stay unlabeled: mark_phase (depth
-    2, 0-7 %, about 210 px wide), parse_request (depth 2, 81-87.5 %), send_response
-    (depth 2, 87.5-95 %), epoll_wait (depth 2, 95-100 %) and the 3-5 % wide top-row
-    leaves (hash, lock, alloc) carry no name, though a 12 pt glyph is about 13 px,
-    about 0.0042 of the axis width → label every frame whose text fits (the threshold
-    overestimates glyph width by about 40 %). Likely cause: the `n.w >= length(n.name)
-    * 0.0058 + 0.012` test at line 183; use about 0.0043 per character plus the 0.005
-    inset, or measure the text with Makie''s text boundingbox.'
+  - 'Suggestion: test the label fit against the measured text width (Makie''s text
+    boundingbox) instead of the per-character estimate at line 183, so near-fits are
+    decided exactly.'
   - 'Suggestion: draw the labels with one vectorized text! call (positions plus a
-    text vector and a color vector) instead of a text! per frame in a loop.'
+    text vector and a colour vector) instead of a text! per frame in a loop.'
   image_description: |-
     Light render (plot-light.png):
       Background: warm off-white #FAF8F1, not pure white.
-      Chrome: bold title "CPU Profile of a Web Request Handler · flamegraph-basic · julia · makie · anyplot.ai" in dark ink, about 40 % of the width; x-axis title "Proportion of CPU samples" and rotated y-axis title "Stack depth (caller → callee)" in dark ink; x tick labels 0 %-100 % in soft grey; only the bottom spine drawn, no grid, no y ticks. All text readable.
-      Data: eight depth rows of flush rectangles from "main" (full width, ochre) at the bottom up to short leaf callees at the top; fills cycle amber #DDCC77, ochre #BD8233 and matte red #AE3030 with thin page-coloured separators. Brand green is not used: the spec's warm flame palette is the documented semantic exception. In-bar labels (main, runtime.gc, server.handle_request, app.route, walk_heap, product_handler, user_handler, db.query, recommend, db.execute, model.predict, db.fetch_rows, matmul) are dark on amber/ochre and light on red, all legible; several wide-enough frames (mark_phase, parse_request, send_response, epoll_wait, top-row leaves) carry no label. No highlight or callout.
+      Chrome: bold title "CPU Profile of a Web Request Handler · flamegraph-basic · julia · makie · anyplot.ai" in dark ink at about 40 % of the width; x-axis title "Proportion of CPU samples" and rotated y-axis title "Stack depth (caller → callee)" in dark ink; x tick labels 0 %-100 % in soft grey; only the bottom spine, no grid, no y ticks. All text readable.
+      Data: eight depth rows of flush rectangles from "main" (full width, ochre) at the bottom up to short leaf callees at the top; fills cycle amber #DDCC77, ochre #BD8233 and matte red #AE3030 with thin page-coloured separators. Brand green is not used: the spec's warm flame palette is the documented semantic exception. In-bar labels: main, runtime.gc, server.handle_request, mark_phase, app.route, parse_request, send_response, epoll_wait, walk_heap, auth.verify, product_handler, user_handler, write_body, db.query (x2), recommend, db.execute (x2), model.predict, db.fetch_rows (x2), matmul, db.parse_result, hash; dark on amber and ochre, light on red; each ends inside its bar. No highlight or callout.
       Legibility verdict: PASS
 
     Dark render (plot-dark.png):
       Background: warm near-black #1A1A17, not pure black.
-      Chrome: title, axis titles in light ink, tick labels in light soft grey, bottom spine visible; no dark-on-dark text anywhere.
-      Data: identical geometry and identical amber/ochre/red fills to the light render; separators now in the dark page colour, still distinguishing equal neighbours. In-bar label inks unchanged (they follow the fill), readable on every labelled bar.
+      Chrome: title and axis titles in light ink, tick labels in light soft grey, bottom spine visible; no dark-on-dark text anywhere.
+      Data: identical geometry and identical amber/ochre/red fills to the light render; separators in the dark page colour, still distinguishing equal neighbours. In-bar label inks follow the fill, unchanged, readable on every labelled bar.
       Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
@@ -64,34 +57,35 @@ review:
         score: 8
         max: 8
         passed: true
-        comment: All sizes set explicitly (title adaptive 16, axis titles 14, ticks
-          and in-bar labels 12); label ink follows the fill; readable in both themes.
+        comment: All sizes set explicitly (title 16 pt from the adaptive rule, axis
+          titles 14, ticks and in-bar labels 12); label ink follows the fill; readable
+          in both themes.
       - id: VQ-02
         name: No Overlap
         score: 6
         max: 6
         passed: true
-        comment: No text collisions; every in-bar label stays within its bar.
+        comment: No text collisions; every in-bar label ends inside its own bar.
       - id: VQ-03
         name: Element Visibility
         score: 6
         max: 6
         passed: true
-        comment: Even the narrowest frames remain visible as slivers; page-coloured
+        comment: Even the narrowest frames stay visible as slivers; a page-coloured
           hairline separates equal neighbours.
       - id: VQ-04
         name: Color Accessibility
         score: 2
         max: 2
         passed: true
-        comment: Amber/ochre/red differ strongly in luminance; colour carries no meaning,
-          so no CVD risk.
+        comment: Amber, ochre and matte red differ strongly in lightness; colour carries
+          no meaning, so no CVD risk.
       - id: VQ-05
         name: Layout & Canvas
         score: 4
         max: 4
         passed: true
-        comment: 3200x1800; drawing fills the canvas, bars flush with the axis limits,
+        comment: 3200x1800; the bars fill the plot area flush to the axis limits,
           nothing cut off.
       - id: VQ-06
         name: Axis Labels & Title
@@ -105,35 +99,37 @@ review:
         score: 2
         max: 2
         passed: true
-        comment: Imprint warm subset under the spec's flame-palette semantic exception;
-          correct page colours in both themes; fills identical across themes.
+        comment: 'Imprint warm subset (#DDCC77, #BD8233, #AE3030) under the spec''s
+          flame-palette semantic exception; #FAF8F1 / #1A1A17 pages; fills identical
+          across themes.'
     design_excellence:
-      score: 10
+      score: 9
       max: 20
       items:
       - id: DE-01
         name: Aesthetic Sophistication
-        score: 5
+        score: 4
         max: 8
         passed: true
-        comment: 'Above baseline: per-fill label ink and a consistent left inset for
-          in-bar names, colour cycled by depth and sibling rank so siblings never
-          share a fill.'
+        comment: 'Style-guide baseline: explicit sizes, theme tokens and a warm Imprint
+          subset; nothing beyond it.'
       - id: DE-02
         name: Visual Refinement
         score: 3
         max: 6
         passed: true
-        comment: 'Above baseline: all y-axis chrome removed for the depth rows, bars
-          run flush to the axis limits with no padding, page-coloured hairline separators.'
+        comment: 'Above baseline: y-axis chrome (spine, ticks, labels) dropped because
+          the rows are ordinal depths, and the bars run flush to the axis limits with
+          no padding.'
       - id: DE-03
         name: Data Storytelling
         score: 2
         max: 6
-        passed: true
-        comment: Data displayed cleanly; no hierarchy chosen beyond the spec.
+        passed: false
+        comment: Data displayed cleanly; no hierarchy chosen beyond the spec, correctly
+          so on a -basic variant.
     spec_compliance:
-      score: 14
+      score: 15
       max: 15
       items:
       - id: SC-01
@@ -141,29 +137,33 @@ review:
         score: 5
         max: 5
         passed: true
-        comment: 'Correct basic flame graph: one profile, no highlight or callout.'
+        comment: 'Correct basic flame graph: a single profile, no highlight, hot path
+          or callout.'
       - id: SC-02
         name: Required Features
-        score: 3
+        score: 4
         max: 4
-        passed: false
-        comment: 'Root at bottom, callees within callers, widths proportional, flush
-          siblings, warm palette met; C4 partly missed: several frames wide enough
-          for their name are unlabeled (defect line).'
+        passed: true
+        comment: Root at the bottom, callees within callers, proportional widths,
+          flush siblings and the warm palette are met; every frame wide enough for
+          its name (mark_phase, parse_request, send_response, epoll_wait, auth.verify,
+          write_body, db.parse_result, hash) is labelled, light ink on red and dark
+          ink on amber and ochre.
       - id: SC-03
         name: Data Mapping
         score: 3
         max: 3
         passed: true
-        comment: x 0-100 % of samples with readable ticks, every frame at its computed
-          share; depth rows 0..max.
+        comment: x runs 0-100 % of samples with readable ticks, every frame at its
+          computed share, callees within their callers; depth rows 0..max.
       - id: SC-04
         name: Title & Legend
         score: 3
         max: 3
         passed: true
-        comment: Descriptive prefix plus mandated title; no legend needed (fill colour
-          is decorative, names labelled in bars).
+        comment: Descriptive prefix plus the mandated 'flamegraph-basic · julia ·
+          makie · anyplot.ai'; no legend needed (fill is decorative, names are in
+          the bars).
     data_quality:
       score: 15
       max: 15
@@ -187,8 +187,8 @@ review:
         score: 4
         max: 4
         passed: true
-        comment: Sample counts 3-86 per stack plausible for one profiling snapshot;
-          no Check values in the spec.
+        comment: Sample counts of 3-86 per stack are plausible for one profiling snapshot;
+          the spec has no Check values.
     code_quality:
       score: 10
       max: 10
@@ -198,7 +198,8 @@ review:
         score: 3
         max: 3
         passed: true
-        comment: Top to bottom with no functions; iterative layout loop at top level.
+        comment: Reads top to bottom with no functions; the layout is an iterative
+          loop at top level.
       - id: CQ-02
         name: Reproducibility
         score: 2
@@ -210,7 +211,7 @@ review:
         score: 2
         max: 2
         passed: true
-        comment: CairoMakie, Colors, DataFrames, Random all used.
+        comment: CairoMakie, Colors, DataFrames and Random are all used.
       - id: CQ-04
         name: Code Elegance
         score: 2
@@ -233,18 +234,18 @@ review:
         score: 3
         max: 5
         passed: true
-        comment: 'Theme block, Axis kwargs and one vectorized poly! over Rect2f: the
-          expected idioms, nothing beyond.'
+        comment: 'Theme block, Axis kwargs and one vectorized poly! over a Vector
+          of Rect2f: the expected idioms, nothing beyond.'
       - id: LM-02
         name: Distinctive Features
         score: 1
         max: 5
-        passed: true
+        passed: false
         comment: No Makie-distinctive feature beyond what the library prompt mandates.
   verdict: APPROVED
   model: claude-opus-5-5
   criteria_version: qc-933b623afc.aqr-60cf7fd770.sg-461c4c05fa.lib-f40e3d5f80
-  rendered_at: '2026-12-09T06:53:32Z'
+  rendered_at: '2026-12-09T07:12:01Z'
 impl_tags:
   dependencies: []
   techniques:
@@ -254,10 +255,7 @@ impl_tags:
   patterns:
   - data-generation
   - iteration-over-groups
-  - explicit-figure
   dataprep:
-  - groupby-aggregation
-  - normalization
+  - hierarchical-aggregation
   styling:
-  - minimal-chrome
   - edge-highlighting
