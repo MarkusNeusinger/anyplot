@@ -1,52 +1,78 @@
 # anyplot.ai
 # network-directed: Directed Network Graph
-# Library: makie 0.21.9 | Julia 1.11.9
-# Quality: 91/100 | Created: 2026-09-05
+# Library: makie 0.24.16 | Julia 1.13.4
+# Quality: 85/100 | Updated: 2026-12-09
 
 using CairoMakie
 using Colors
+using DataFrames
 using Random
 
-Random.seed!(42)
+# Theme tokens
+const THEME      = get(ENV, "ANYPLOT_THEME", "light")
+const PAGE_BG    = THEME == "light" ? colorant"#FAF8F1" : colorant"#1A1A17"
+const INK        = THEME == "light" ? colorant"#1A1A17" : colorant"#F0EFE8"
+const INK_SOFT   = THEME == "light" ? colorant"#4A4A44" : colorant"#B8B7B0"
+const EDGE_COLOR = RGBAf(INK_SOFT.r, INK_SOFT.g, INK_SOFT.b, 0.55)
 
-# --- Theme tokens ------------------------------------------------------------
-THEME      = get(ENV, "ANYPLOT_THEME", "light")
-PAGE_BG    = THEME == "light" ? colorant"#FAF8F1" : colorant"#1A1A17"
-INK        = THEME == "light" ? colorant"#1A1A17" : colorant"#F0EFE8"
-INK_SOFT   = THEME == "light" ? colorant"#4A4A44" : colorant"#B8B7B0"
-EDGE_COLOR = RGBAf(INK_SOFT.r, INK_SOFT.g, INK_SOFT.b, 0.55)
-IMPRINT_PALETTE = [
+# Imprint palette: all eight positions, one per group in order
+const IMPRINT_PALETTE = [
     colorant"#009E73", colorant"#C475FD", colorant"#4467A3", colorant"#BD8233",
     colorant"#AE3030", colorant"#2ABCCD", colorant"#954477", colorant"#99B314",
 ]
 
-# --- Data: a software package dependency graph --------------------------------
-# Arrows point from a consumer to what it depends on / imports, exactly the
-# "import direction" application called out in the specification.
-nodes = [
-    "webapp", "cli",
-    "api-client", "auth", "renderer",
-    "http", "config", "crypto", "cache", "svg-utils",
-    "json",
-    "logging",
-]
+# Constants
+const MIN_DOGLEG_SPAN = 3  # an edge crossing at least this many layers is routed around the middle tiers
 
-edges = [
-    ("webapp", "api-client"), ("webapp", "auth"), ("webapp", "renderer"),
-    ("cli", "api-client"), ("cli", "auth"), ("cli", "logging"),
-    ("api-client", "http"), ("api-client", "config"),
-    ("auth", "crypto"), ("auth", "config"), ("auth", "cache"),
-    ("renderer", "svg-utils"), ("renderer", "config"),
-    ("http", "logging"), ("crypto", "logging"), ("cache", "logging"),
-    ("svg-utils", "json"), ("config", "logging"), ("json", "logging"),
-]
+const NODE_CLEARANCE = 0.5  # an edge passing closer than this to a third node is bent around it
 
-# --- Hierarchical layout ------------------------------------------------------
-# NetworkLayout.jl is not part of this catalog's Julia environment, so the
-# layer assignment is computed directly: each node's layer is the length of
-# the longest dependency chain reaching it, found by relaxing edges to a
-# fixpoint (a tiny Bellman-Ford variant — the dependency graph is a DAG, so
-# this always converges). Nodes with no incoming edges anchor layer 0.
+# Columns: set these to your table's column names
+const SOURCE = "source"                # role: source
+const TARGET = "target"                # role: target
+const SOURCE_GROUP = "source_group"    # role: source_group
+const TARGET_GROUP = "target_group"    # role: target_group
+
+# Data: replace this block with your own table, for example df = CSV.read("edges.csv", DataFrame)
+# Arrows point from a consumer to what it depends on (the import direction).
+Random.seed!(42)
+edge_rows = [
+    ("webapp", "Applications", "api-client", "Services"),
+    ("webapp", "Applications", "auth", "Services"),
+    ("webapp", "Applications", "renderer", "Services"),
+    ("cli", "Applications", "api-client", "Services"),
+    ("cli", "Applications", "auth", "Services"),
+    ("cli", "Applications", "logging", "Core"),
+    ("api-client", "Services", "http", "Infrastructure/utilities"),
+    ("api-client", "Services", "config", "Infrastructure/utilities"),
+    ("auth", "Services", "crypto", "Infrastructure/utilities"),
+    ("auth", "Services", "config", "Infrastructure/utilities"),
+    ("auth", "Services", "cache", "Infrastructure/utilities"),
+    ("renderer", "Services", "svg-utils", "Infrastructure/utilities"),
+    ("renderer", "Services", "config", "Infrastructure/utilities"),
+    ("http", "Infrastructure/utilities", "logging", "Core"),
+    ("crypto", "Infrastructure/utilities", "logging", "Core"),
+    ("cache", "Infrastructure/utilities", "logging", "Core"),
+    ("svg-utils", "Infrastructure/utilities", "json", "Data format"),
+    ("config", "Infrastructure/utilities", "logging", "Core"),
+    ("json", "Data format", "logging", "Core"),
+]
+df = DataFrame(
+    SOURCE => [r[1] for r in edge_rows],
+    SOURCE_GROUP => [r[2] for r in edge_rows],
+    TARGET => [r[3] for r in edge_rows],
+    TARGET_GROUP => [r[4] for r in edge_rows],
+)
+
+# Plot: reads only df and the constants above
+edges = collect(zip(df[!, SOURCE], df[!, TARGET]))
+nodes = unique(vcat(df[!, SOURCE], df[!, TARGET]))
+node_group = Dict{String,String}()
+for (n, g) in zip(vcat(df[!, SOURCE], df[!, TARGET]), vcat(df[!, SOURCE_GROUP], df[!, TARGET_GROUP]))
+    node_group[n] = g
+end
+
+# Layer of a node = length of the longest dependency chain reaching it,
+# found by relaxing edges to a fixpoint (the graph is a DAG, so this converges).
 layer = Dict(n => 0 for n in nodes)
 changed = true
 while changed
@@ -70,10 +96,12 @@ for (_, dst) in edges
     indegree[dst] += 1
 end
 
-# Barycenter crossing-minimization: repeatedly reorder each layer by the mean
-# position of its neighbors, alternating downward/upward sweeps (Sugiyama-style).
-# This is what pulls "auth"/"renderer" and their fan-out into straighter columns
-# instead of the crossing tangle the review flagged.
+# Groups in layer order, so legend order follows the hierarchy
+groups = unique([node_group[n] for ns in layer_nodes for n in ns])
+group_index = Dict(g => i for (i, g) in enumerate(groups))
+
+# Barycenter crossing minimization: reorder each layer by the mean position of
+# its neighbours, alternating downward and upward sweeps (Sugiyama style).
 neighbors = Dict(n => String[] for n in nodes)
 for (src, dst) in edges
     push!(neighbors[src], dst)
@@ -110,12 +138,9 @@ for (li, ns) in enumerate(layer_nodes)
 end
 
 marker_size(n) = 26.0f0 + 6.0f0 * indegree[n]
-node_radius(n) = 0.16 + 0.006 * marker_size(n)  # data-space clearance so arrows stop at the node edge
+node_radius(n) = 0.06 + 0.0065 * marker_size(n)  # data-space clearance so arrows stop at the node edge
+node_color(n) = IMPRINT_PALETTE[group_index[node_group[n]]]
 
-tier_labels = ["Applications", "Services", "Infrastructure/utilities", "Data format", "Core"]
-node_color(n) = IMPRINT_PALETTE[min(layer[n] + 1, length(IMPRINT_PALETTE))]
-
-# --- Plot ----------------------------------------------------------------------
 fig = Figure(
     size=(1200, 1200),
     fontsize=14,
@@ -132,10 +157,14 @@ ax = Axis(
 )
 hidedecorations!(ax)
 hidespines!(ax)
-limits!(ax, -5.2, 5.2, -1.0, 10.2)
 
-# Move `from` toward `to` by clearance `r` (data units) — keeps arrow shafts
-# and heads from disappearing under the node markers they connect.
+all_x = [p[1] for p in values(pos)]
+all_y = [p[2] for p in values(pos)]
+x_reach = maximum(all_x) + 0.6 * node_spacing   # the dog-leg runs just outside the widest layer
+limits!(ax, -(x_reach + 0.2), x_reach + 0.2, minimum(all_y) - 1.0, maximum(all_y) + 0.6)
+
+# Move `from` toward `to` by clearance `r` (data units) so arrow shafts and
+# heads are not hidden under the node markers they connect.
 function pull_in(from::Point2f, to::Point2f, r)
     d = to - from
     u = d / hypot(d[1], d[2])
@@ -148,21 +177,37 @@ function draw_arrow!(ax, src::String, dst::String; waypoint::Union{Point2f,Nothi
     else
         tail = waypoint
         start = pull_in(pos[src], waypoint, node_radius(src))
-        lines!(ax, [start, waypoint]; color=EDGE_COLOR, linewidth=2.0)
+        lines!(ax, [start, waypoint]; color=EDGE_COLOR, linewidth=2.5)
     end
     head = pull_in(pos[dst], tail, node_radius(dst))
-    arrows!(ax, [tail], [head - tail]; color=EDGE_COLOR, linewidth=2.0, arrowsize=15)
+    arrows2d!(ax, [tail], [head - tail]; color=EDGE_COLOR, shaftwidth=2.5, tipwidth=14, tiplength=14)
 end
 
-# The one long-range dependency (cli → logging) is routed around the middle
-# tiers with a dog-leg instead of a straight line, so it doesn't cut through
-# unrelated nodes — the "curved edges to avoid overlap" case from the spec.
-skip_edge = ("cli", "logging")
-waypoint = Point2f(5.0, 4.8)
+# The edge that spans the most layers (when it spans at least MIN_DOGLEG_SPAN)
+# is routed around the middle tiers with a dog-leg instead of cutting through them.
+spans = [layer[d] - layer[s] for (s, d) in edges]
+skip_edge = maximum(spans) >= MIN_DOGLEG_SPAN ? edges[argmax(spans)] : nothing
+
+# An edge whose straight line passes through a node that is not one of its ends
+# is bent around that node instead (distance from the node to the segment).
+function blocker(src, dst)
+    a, b = pos[src], pos[dst]
+    for n in nodes
+        n in (src, dst) && continue
+        d = b - a
+        t = clamp(((pos[n] - a)[1] * d[1] + (pos[n] - a)[2] * d[2]) / (d[1]^2 + d[2]^2), 0, 1)
+        hypot((pos[n] - (a + t * d))...) < NODE_CLEARANCE && return n
+    end
+    return nothing
+end
 
 for (src, dst) in edges
     if (src, dst) == skip_edge
-        draw_arrow!(ax, src, dst; waypoint=waypoint)
+        draw_arrow!(ax, src, dst; waypoint=Point2f(x_reach, 0.75 * pos[src][2] + 0.25 * pos[dst][2]))
+    elseif (b = blocker(src, dst)) !== nothing
+        side = sign((pos[b][1] - (pos[src][1] + pos[dst][1]) / 2) + 1e-6)
+        mid = (pos[src] + pos[dst]) / 2
+        draw_arrow!(ax, src, dst; waypoint=Point2f(pos[b][1] - side * 1.4, mid[2]))
     else
         draw_arrow!(ax, src, dst)
     end
@@ -172,18 +217,18 @@ for n in nodes
     scatter!(ax, [pos[n]]; color=node_color(n), markersize=marker_size(n), strokewidth=0)
 end
 
-# Labels sit below each node rather than inside it — several ids ("api-client",
-# "svg-utils") are wider than even the largest marker and would get clipped.
+# Labels sit below each node: several ids are wider than even the largest marker.
 for n in nodes
-    label_pos = pos[n] - Point2f(0, node_radius(n) + 0.16)
-    text!(ax, label_pos; text=n, color=INK, fontsize=13, align=(:center, :top))
+    # Labels sit beside their node: arrows leave below and arrive from above.
+    label_pos = pos[n] + Point2f(node_radius(n) + 0.12, 0)
+    text!(ax, label_pos; text=n, color=INK, fontsize=13, align=(:left, :center))
 end
 
-legend_elements = [MarkerElement(color=IMPRINT_PALETTE[i], marker=:circle, markersize=14) for i in 1:n_layers]
-Legend(fig[2, 1], legend_elements, tier_labels[1:n_layers];
+legend_elements = [MarkerElement(color=IMPRINT_PALETTE[i], marker=:circle, markersize=14) for i in eachindex(groups)]
+Legend(fig[2, 1], legend_elements, groups;
     orientation=:horizontal, framevisible=false, labelcolor=INK, nbanks=2)
 rowgap!(fig.layout, 0)
 rowsize!(fig.layout, 2, Auto(0.05))
 
-# --- Save ------------------------------------------------------------------
+# Save
 save("plot-$(THEME).png", fig; px_per_unit=2)
