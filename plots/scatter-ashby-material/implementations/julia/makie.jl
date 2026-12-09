@@ -5,61 +5,86 @@
 
 using CairoMakie
 using Colors
+using DataFrames
 using Random
-
-Random.seed!(42)
+using Statistics
 
 # --- Theme tokens -----------------------------------------------------------
-const THEME       = get(ENV, "ANYPLOT_THEME", "light")
-const PAGE_BG     = THEME == "light" ? colorant"#FAF8F1" : colorant"#1A1A17"
-const INK         = THEME == "light" ? colorant"#1A1A17" : colorant"#F0EFE8"
-const INK_SOFT    = THEME == "light" ? colorant"#4A4A44" : colorant"#B8B7B0"
-const INK_MUTED   = THEME == "light" ? colorant"#6B6A63" : colorant"#A8A79F"
+const THEME     = get(ENV, "ANYPLOT_THEME", "light")
+const PAGE_BG   = THEME == "light" ? colorant"#FAF8F1" : colorant"#1A1A17"
+const INK       = THEME == "light" ? colorant"#1A1A17" : colorant"#F0EFE8"
+const INK_SOFT  = THEME == "light" ? colorant"#4A4A44" : colorant"#B8B7B0"
+const INK_MUTED = THEME == "light" ? colorant"#6B6A63" : colorant"#A8A79F"
 
+# Imprint palette
 const IMPRINT_PALETTE = [
-    colorant"#009E73",  # 1 — brand green (Metals)
-    colorant"#C475FD",  # 2 — lavender (Polymers)
-    colorant"#4467A3",  # 3 — blue (Ceramics)
-    colorant"#BD8233",  # 4 — ochre (Composites)
-    colorant"#AE3030",  # 5 — matte red (Elastomers)
-    colorant"#2ABCCD",  # 6 — cyan (Foams)
-    colorant"#954477",  # 7 — rose (Natural Mat.)
+    colorant"#009E73",  # 1 — brand green
+    colorant"#C475FD",  # 2 — lavender
+    colorant"#4467A3",  # 3 — blue
+    colorant"#BD8233",  # 4 — ochre
+    colorant"#AE3030",  # 5 — matte red
+    colorant"#2ABCCD",  # 6 — cyan
+    colorant"#954477",  # 7 — rose
+    colorant"#99B314",  # 8 — lime
 ]
 
-# --- Data -------------------------------------------------------------------
-# Classic density (kg/m³) vs Young's modulus (GPa) Ashby chart
-# Ellipse centroid and radii defined in log10 space for accurate log-log shape
-const family_names = ["Metals", "Polymers", "Ceramics", "Composites", "Elastomers", "Foams", "Natural Mat."]
-const fam_cx = Float64[3.65,  3.08,  3.42,  3.20,  3.05,  1.80,  2.55]
-const fam_cy = Float64[2.10,  0.30,  2.40,  1.85, -1.80, -1.50,  0.90]
-const fam_rx = Float64[0.48,  0.18,  0.25,  0.16,  0.12,  0.45,  0.35]
-const fam_ry = Float64[0.42,  0.55,  0.45,  0.78,  0.65,  0.80,  0.50]
-const fam_n  = Int[25, 20, 20, 15, 15, 15, 15]
-const n_fam  = length(family_names)
+# Columns: set these to your table's column names
+const MATERIAL = "Material"              # role: material
+const FAMILY   = "Material family"       # role: family
+const DENSITY  = "Density (kg/m³)"       # role: property_x
+const MODULUS  = "Young's Modulus (GPa)" # role: property_y
 
-# Scatter points — generated with Gaussian noise in log space, returned in data space
-all_xs = Vector{Vector{Float64}}(undef, n_fam)
-all_ys = Vector{Vector{Float64}}(undef, n_fam)
-for i in 1:n_fam
-    all_xs[i] = 10.0 .^ (fam_cx[i] .+ randn(fam_n[i]) .* (fam_rx[i] * 0.55))
-    all_ys[i] = 10.0 .^ (fam_cy[i] .+ randn(fam_n[i]) .* (fam_ry[i] * 0.55))
+# Data: replace this block with your own table, for example df = CSV.read("materials.csv", DataFrame)
+Random.seed!(42)
+families = ["Metals", "Polymers", "Ceramics", "Composites", "Elastomers", "Foams", "Natural Mat."]
+# log10 centre and spread of density / modulus, and the number of materials per family
+cx = [3.65, 3.08, 3.42, 3.20, 3.05, 1.80, 2.55]
+cy = [2.10, 0.30, 2.40, 1.85, -1.80, -1.50, 0.90]
+sx = [0.26, 0.10, 0.14, 0.09, 0.07, 0.25, 0.19]
+sy = [0.23, 0.30, 0.25, 0.43, 0.36, 0.44, 0.28]
+counts = [25, 20, 20, 15, 15, 15, 15]
+fam_col = reduce(vcat, [fill(families[i], counts[i]) for i in eachindex(families)])
+mat_col = reduce(vcat, [["$(families[i]) $j" for j in 1:counts[i]] for i in eachindex(families)])
+dens = reduce(vcat, [10.0 .^ (cx[i] .+ sx[i] .* clamp.(randn(counts[i]), -2, 2)) for i in eachindex(families)])
+modl = reduce(vcat, [10.0 .^ (cy[i] .+ sy[i] .* clamp.(randn(counts[i]), -2, 2)) for i in eachindex(families)])
+df = DataFrame(MATERIAL => mat_col, FAMILY => fam_col, DENSITY => dens, MODULUS => modl)
+
+# Plot: reads only df and the constants above
+rows = dropmissing(df, [FAMILY, DENSITY, MODULUS])
+fams = unique(rows[!, FAMILY])
+θ_pts = LinRange(0.0, 2π, 81)
+
+# One axis-aligned ellipse per family in log-log space, scaled to enclose all its points
+ellipses = map(fams) do f
+    sub = rows[rows[!, FAMILY] .== f, :]
+    lx, ly = log10.(sub[!, DENSITY]), log10.(sub[!, MODULUS])
+    mx, my = mean(lx), mean(ly)
+    sdx = length(lx) > 1 ? max(std(lx), 0.04) : 0.04
+    sdy = length(ly) > 1 ? max(std(ly), 0.04) : 0.04
+    k = max(maximum(sqrt.(((lx .- mx) ./ sdx) .^ 2 .+ ((ly .- my) ./ sdy) .^ 2)), 1.0) * 1.1
+    (mx = mx, my = my, rx = k * sdx, ry = k * sdy)
 end
 
-# Ellipse angle parameter (closed polygon for poly!)
-const θ_pts = LinRange(0.0, 2π, 81)
+xlo = minimum(e.mx - e.rx for e in ellipses) - 0.15
+xhi = maximum(e.mx + e.rx for e in ellipses) + 0.15
+ylo = minimum(e.my - e.ry for e in ellipses) - 0.2
+yhi = maximum(e.my + e.ry for e in ellipses) + 0.35
 
-# Performance index guide lines (straight lines in log-log = data-space curves)
-const ρ_range  = 10.0 .^ LinRange(log10(8.0), log10(26000.0), 300)
-const E_guide1 = 1.0e-3 .* ρ_range           # E/ρ = C  (slope 1, lightweight ties)
-const E_guide2 = 1.1e-6 .* ρ_range .^ 2     # E^½/ρ = C (slope 2, lightweight plates)
+# Performance index guide lines: straight lines on log-log axes through the mean index of the data
+lρ = log10.(rows[!, DENSITY])
+lE = log10.(rows[!, MODULUS])
+c1 = mean(lE .- lρ)                # E/ρ = c, slope 1
+c2 = mean(0.5 .* lE .- lρ)         # E^½/ρ = c, slope 2
+ρ_line = 10.0 .^ LinRange(xlo, xhi, 200)
+E_line1 = 10.0 .^ (c1 .+ log10.(ρ_line))
+E_line2 = 10.0 .^ (2 .* c2 .+ 2 .* log10.(ρ_line))
 
-# --- Plot -------------------------------------------------------------------
-const title_str  = "Stiffness vs Weight · scatter-ashby-material · julia · makie · anyplot.ai"
-const title_size = max(13, round(Int, 20 * 67 / length(title_str)))
+title_str  = "Stiffness vs Weight · scatter-ashby-material · julia · makie · anyplot.ai"
+title_size = max(13, round(Int, 20 * 67 / length(title_str)))
 
 fig = Figure(
     size            = (1600, 900),
-    fontsize        = 13,
+    fontsize        = 14,
     backgroundcolor = PAGE_BG,
 )
 
@@ -68,12 +93,12 @@ ax = Axis(
     title              = title_str,
     titlesize          = title_size,
     titlecolor         = INK,
-    xlabel             = "Density  (kg/m³)",
-    ylabel             = "Young's Modulus  (GPa)",
-    xlabelsize         = 14,
-    ylabelsize         = 14,
-    xticklabelsize     = 11,
-    yticklabelsize     = 11,
+    xlabel             = DENSITY,
+    ylabel             = MODULUS,
+    xlabelsize         = 16,
+    ylabelsize         = 16,
+    xticklabelsize     = 13,
+    yticklabelsize     = 13,
     xlabelcolor        = INK,
     ylabelcolor        = INK,
     xticklabelcolor    = INK_SOFT,
@@ -85,69 +110,53 @@ ax = Axis(
     rightspinevisible  = false,
     leftspinecolor     = INK_SOFT,
     bottomspinecolor   = INK_SOFT,
-    xgridcolor         = RGBAf(Float32(red(INK)), Float32(green(INK)), Float32(blue(INK)), 0.12f0),
-    ygridcolor         = RGBAf(Float32(red(INK)), Float32(green(INK)), Float32(blue(INK)), 0.12f0),
+    xgridcolor         = RGBAf(INK.r, INK.g, INK.b, 0.12),
+    ygridcolor         = RGBAf(INK.r, INK.g, INK.b, 0.12),
     xminorgridvisible  = false,
     yminorgridvisible  = false,
     xscale             = log10,
     yscale             = log10,
 )
 
-xlims!(ax, 8.0, 26000.0)
-ylims!(ax, 2.0e-4, 1500.0)
+xlims!(ax, 10.0^xlo, 10.0^xhi)
+ylims!(ax, 10.0^ylo, 10.0^yhi)
 
-# Performance index guide lines with labels
-lines!(ax, ρ_range, E_guide1;
-    color     = INK_MUTED,
-    linewidth = 1.2,
-    linestyle = :dash,
-)
-lines!(ax, ρ_range, E_guide2;
-    color     = INK_MUTED,
-    linewidth = 1.2,
-    linestyle = :dash,
-)
-text!(ax, 23500.0, 24.0;
-    text     = "E/ρ = c",
-    fontsize = 9,
-    color    = INK_MUTED,
-    align    = (:right, :bottom),
-)
-text!(ax, 22000.0, 560.0;
-    text     = "E^½/ρ = c",
-    fontsize = 9,
-    color    = INK_MUTED,
-    align    = (:right, :bottom),
-)
+# Guide lines sit behind the regions and are lighter than them
+lines!(ax, ρ_line, E_line1; color = INK_MUTED, linewidth = 1.2, linestyle = :dash)
+lines!(ax, ρ_line, E_line2; color = INK_MUTED, linewidth = 1.2, linestyle = :dash)
+# Labels on the lines, near the right and upper ends of the visible chart
+x1 = xhi - 0.1
+text!(ax, 10.0^x1, 10.0^(c1 + x1); text = "E/ρ = c", fontsize = 12, color = INK_MUTED, align = (:right, :bottom))
+y2 = yhi - 0.35
+x2 = (y2 / 2 - c2) / 1.0
+text!(ax, 10.0^x2, 10.0^y2; text = "E^½/ρ = c", fontsize = 12, color = INK_MUTED, align = (:right, :bottom))
 
-# Material family regions, scatter points, and labels
-for i in 1:n_fam
-    clr = IMPRINT_PALETTE[i]
+for (i, f) in enumerate(fams)
+    clr = IMPRINT_PALETTE[mod1(i, length(IMPRINT_PALETTE))]
+    e = ellipses[i]
+    sub = rows[rows[!, FAMILY] .== f, :]
 
-    # Ellipse polygon — defined in log space, converted to data space so Makie's
-    # log10 axis transformation renders it as an ellipse in log-log view
-    ell = [Point2f(10.0^(fam_cx[i] + fam_rx[i] * cos(a)),
-                   10.0^(fam_cy[i] + fam_ry[i] * sin(a))) for a in θ_pts]
+    ell = [Point2f(10.0^(e.mx + e.rx * cos(a)), 10.0^(e.my + e.ry * sin(a))) for a in θ_pts]
     poly!(ax, ell;
-        color       = RGBAf(Float32(red(clr)), Float32(green(clr)), Float32(blue(clr)), 0.30f0),
-        strokecolor = RGBAf(Float32(red(clr)), Float32(green(clr)), Float32(blue(clr)), 0.72f0),
-        strokewidth = 1.5,
+        color       = RGBAf(clr.r, clr.g, clr.b, 0.45),
+        strokecolor = RGBAf(clr.r, clr.g, clr.b, 0.90),
+        strokewidth = 1.8,
     )
 
-    # Individual material data points
-    scatter!(ax, all_xs[i], all_ys[i];
+    scatter!(ax, sub[!, DENSITY], sub[!, MODULUS];
         color       = clr,
         markersize  = 12,
         strokecolor = PAGE_BG,
         strokewidth = 0.8,
     )
 
-    # Family label offset above ellipse centroid to avoid scatter-point overlap
-    text!(ax, 10.0^fam_cx[i], 10.0^(fam_cy[i] + fam_ry[i] * 0.55);
-        text     = family_names[i],
-        fontsize = 11,
+    # Label on the upper-right edge of its ellipse, clear of the points and of neighbouring labels
+    text!(ax, 10.0^(e.mx + 0.5 * e.rx), 10.0^(e.my + 0.87 * e.ry);
+        text     = f,
+        fontsize = 14,
         color    = INK,
         align    = (:center, :bottom),
+        offset   = (0, 4),
     )
 end
 
