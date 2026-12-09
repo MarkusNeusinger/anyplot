@@ -5,6 +5,7 @@
 
 using CairoMakie
 using Colors
+using DataFrames
 
 # Theme tokens — Imprint palette
 const THEME    = get(ENV, "ANYPLOT_THEME", "light")
@@ -13,85 +14,92 @@ const INK      = THEME == "light" ? colorant"#1A1A17" : colorant"#F0EFE8"
 const INK_SOFT = THEME == "light" ? colorant"#4A4A44" : colorant"#B8B7B0"
 
 const IMPRINT_PALETTE = [
-    colorant"#009E73",  # 1 — brand green
-    colorant"#C475FD",  # 2 — lavender
-    colorant"#4467A3",  # 3 — blue
+    colorant"#009E73", colorant"#C475FD", colorant"#4467A3", colorant"#BD8233",
+    colorant"#AE3030", colorant"#2ABCCD", colorant"#954477", colorant"#99B314",
 ]
-const KIND_COLOR = Dict(
-    :express  => IMPRINT_PALETTE[1],
-    :regional => IMPRINT_PALETTE[2],
-    :local    => IMPRINT_PALETTE[3],
+
+# Columns: set these to your table's column names
+const SOURCE = "source"                  # role: source
+const TARGET = "target"                  # role: target
+const ROUTE_ID = "route_id"              # role: route_id
+const DEPARTURE = "departure_time"       # role: departure_time
+const ARRIVAL = "arrival_time"           # role: arrival_time
+const SOURCE_X = "source_x"              # role: source_x
+const SOURCE_Y = "source_y"              # role: source_y
+const TARGET_X = "target_x"              # role: target_x
+const TARGET_Y = "target_y"              # role: target_y
+const ROUTE_TYPE = "route_type"          # role: route_type
+
+# Data: replace this block with your own table, for example df = CSV.read("routes.csv", DataFrame)
+# Regional rail network, 12 stations and 22 services. Station coordinates are a
+# hand-placed schematic (fixed, never a layout algorithm); every line segment
+# runs in both directions, so each pair is drawn as two offset parallel edges.
+stations = Dict(
+    "Central" => (0.0, 0.0), "Westfield" => (-5.0, 0.0), "Westbrook" => (-11.0, 0.0),
+    "Harbor" => (5.0, 0.0), "Eastport" => (11.0, 0.0), "Northgate" => (0.0, 4.0),
+    "Highlands" => (0.0, 7.5), "Riverside" => (0.0, -4.0), "Lakeside" => (0.0, -7.5),
+    "Hillcrest" => (7.5, 3.2), "Southgate" => (6.5, -6.0), "Meadowvale" => (-7.5, -3.2),
+)
+services = [
+    ("Westbrook", "Westfield", "EX 1", "08:00", "08:14", "express"),
+    ("Westfield", "Westbrook", "EX 2", "08:20", "08:34", "express"),
+    ("Westfield", "Central", "EX 3", "08:14", "08:26", "express"),
+    ("Central", "Westfield", "EX 4", "08:34", "08:46", "express"),
+    ("Central", "Harbor", "EX 5", "08:26", "08:38", "express"),
+    ("Harbor", "Central", "EX 6", "08:46", "08:58", "express"),
+    ("Harbor", "Eastport", "EX 7", "08:38", "08:52", "express"),
+    ("Eastport", "Harbor", "EX 8", "08:58", "09:12", "express"),
+    ("Northgate", "Central", "RE 1", "08:05", "08:20", "regional"),
+    ("Central", "Northgate", "RE 2", "08:25", "08:40", "regional"),
+    ("Central", "Riverside", "RE 3", "08:10", "08:25", "regional"),
+    ("Riverside", "Central", "RE 4", "08:30", "08:45", "regional"),
+    ("Highlands", "Northgate", "RE 5", "07:45", "08:05", "regional"),
+    ("Northgate", "Highlands", "RE 6", "08:40", "09:00", "regional"),
+    ("Riverside", "Lakeside", "RE 7", "08:45", "09:05", "regional"),
+    ("Lakeside", "Riverside", "RE 8", "07:40", "08:00", "regional"),
+    ("Harbor", "Hillcrest", "LO 1", "08:40", "08:55", "local"),
+    ("Hillcrest", "Harbor", "LO 2", "09:00", "09:15", "local"),
+    ("Riverside", "Southgate", "LO 3", "08:48", "09:02", "local"),
+    ("Southgate", "Riverside", "LO 4", "07:50", "08:04", "local"),
+    ("Westfield", "Meadowvale", "LO 5", "08:16", "08:30", "local"),
+    ("Meadowvale", "Westfield", "LO 6", "08:50", "09:04", "local"),
+]
+df = DataFrame(
+    SOURCE => [s[1] for s in services],
+    TARGET => [s[2] for s in services],
+    ROUTE_ID => [s[3] for s in services],
+    DEPARTURE => [s[4] for s in services],
+    ARRIVAL => [s[5] for s in services],
+    SOURCE_X => [stations[s[1]][1] for s in services],
+    SOURCE_Y => [stations[s[1]][2] for s in services],
+    TARGET_X => [stations[s[2]][1] for s in services],
+    TARGET_Y => [stations[s[2]][2] for s in services],
+    ROUTE_TYPE => [s[6] for s in services],
 )
 
-# Data — regional rail network: 12 stations, 22 timetabled services.
-# Layout is a hand-placed schematic (x, y are fixed coordinates, not a
-# force-directed layout): one express trunk (Westbrook–Eastport), one
-# regional line crossing it at Central (Highlands–Lakeside), and three local
-# spurs branching off single interchanges — so no station carries more than
-# 4 lines and every junction's spokes sit well apart in angle. r is the
-# node's inset radius in data units (edges stop at the node boundary, not
-# its center) and ms is the marker's on-screen point size.
-const stations = [
-    (id = :central,    label = "Central",    x = 0.0,   y = 0.0,  r = 1.00, ldx = -0.95, ldy = 0.95,  halign = :right,  valign = :bottom, ms = 54),
-    (id = :westfield,  label = "Westfield",  x = -5.0,  y = 0.0,  r = 0.65, ldx = 0.0,   ldy = 1.05,  halign = :center, valign = :bottom, ms = 36),
-    (id = :westbrook,  label = "Westbrook",  x = -11.0, y = 0.0,  r = 0.65, ldx = 0.0,   ldy = 1.05,  halign = :center, valign = :bottom, ms = 36),
-    (id = :harbor,     label = "Harbor",     x = 5.0,   y = 0.0,  r = 0.65, ldx = 0.0,   ldy = -1.05, halign = :center, valign = :top,    ms = 36),
-    (id = :eastport,   label = "Eastport",   x = 11.0,  y = 0.0,  r = 0.65, ldx = 0.0,   ldy = 1.05,  halign = :center, valign = :bottom, ms = 36),
-    (id = :northgate,  label = "Northgate",  x = 0.0,   y = 4.0,  r = 0.65, ldx = 1.05,  ldy = 0.0,   halign = :left,   valign = :center, ms = 36),
-    (id = :highlands,  label = "Highlands",  x = 0.0,   y = 7.5,  r = 0.65, ldx = 1.05,  ldy = 0.0,   halign = :left,   valign = :center, ms = 36),
-    (id = :riverside,  label = "Riverside",  x = 0.0,   y = -4.0, r = 0.65, ldx = -1.05, ldy = 0.0,   halign = :right,  valign = :center, ms = 36),
-    (id = :lakeside,   label = "Lakeside",   x = 0.0,   y = -7.5, r = 0.65, ldx = 1.05,  ldy = 0.0,   halign = :left,   valign = :center, ms = 36),
-    (id = :hillcrest,  label = "Hillcrest",  x = 7.5,   y = 3.2,  r = 0.65, ldx = 1.00,  ldy = 0.70,  halign = :left,   valign = :bottom, ms = 36),
-    (id = :southgate,  label = "Southgate",  x = 3.5,   y = -6.5, r = 0.65, ldx = 1.00,  ldy = -0.70, halign = :left,   valign = :top,    ms = 36),
-    (id = :meadowvale, label = "Meadowvale", x = -7.5,  y = -3.2, r = 0.65, ldx = -1.00, ldy = -0.70, halign = :right,  valign = :top,    ms = 36),
-]
+# Plot: reads only df and the constants above
+# Stations, route types and their order come from df; a route with a missing cell cannot be drawn
+rows = dropmissing(df, [SOURCE, TARGET, SOURCE_X, SOURCE_Y, TARGET_X, TARGET_Y, ROUTE_ID, DEPARTURE, ARRIVAL, ROUTE_TYPE])
+names_all = unique(vcat(rows[!, SOURCE], rows[!, TARGET]))
+station_xy = Dict{String, Tuple{Float64, Float64}}()
+for row in eachrow(rows)
+    station_xy[row[SOURCE]] = (row[SOURCE_X], row[SOURCE_Y])
+    station_xy[row[TARGET]] = (row[TARGET_X], row[TARGET_Y])
+end
+route_types = unique(rows[!, ROUTE_TYPE])
+type_color = Dict(t => IMPRINT_PALETTE[mod1(i, length(IMPRINT_PALETTE))] for (i, t) in enumerate(route_types))
+neighbours = Dict(n => unique(vcat(rows[rows[!, SOURCE] .== n, TARGET], rows[rows[!, TARGET] .== n, SOURCE])) for n in names_all)
+max_degree = maximum(length(v) for v in values(neighbours))
 
-# Directed services: (source, target, route_id, departure, arrival, kind).
-# Every line segment (trunk, regional, and each local spur) runs in both
-# directions — the resulting pairs get an offset (parallel) pair of lines
-# per the spec's "curved or offset edges" guidance for multi-edges.
-const routes = [
-    (source = :westbrook,  target = :westfield,  route_id = "EX 1", dep = "08:00", arr = "08:14", kind = :express),
-    (source = :westfield,  target = :westbrook,  route_id = "EX 2", dep = "08:20", arr = "08:34", kind = :express),
-    (source = :westfield,  target = :central,    route_id = "EX 3", dep = "08:14", arr = "08:26", kind = :express),
-    (source = :central,    target = :westfield,  route_id = "EX 4", dep = "08:34", arr = "08:46", kind = :express),
-    (source = :central,    target = :harbor,     route_id = "EX 5", dep = "08:26", arr = "08:38", kind = :express),
-    (source = :harbor,     target = :central,    route_id = "EX 6", dep = "08:46", arr = "08:58", kind = :express),
-    (source = :harbor,     target = :eastport,   route_id = "EX 7", dep = "08:38", arr = "08:52", kind = :express),
-    (source = :eastport,   target = :harbor,     route_id = "EX 8", dep = "08:58", arr = "09:12", kind = :express),
-    (source = :northgate,  target = :central,    route_id = "RE 1", dep = "08:05", arr = "08:20", kind = :regional),
-    (source = :central,    target = :northgate,  route_id = "RE 2", dep = "08:25", arr = "08:40", kind = :regional),
-    (source = :central,    target = :riverside,  route_id = "RE 3", dep = "08:10", arr = "08:25", kind = :regional),
-    (source = :riverside,  target = :central,    route_id = "RE 4", dep = "08:30", arr = "08:45", kind = :regional),
-    (source = :highlands,  target = :northgate,  route_id = "RE 5", dep = "07:45", arr = "08:05", kind = :regional),
-    (source = :northgate,  target = :highlands,  route_id = "RE 6", dep = "08:40", arr = "09:00", kind = :regional),
-    (source = :riverside,  target = :lakeside,   route_id = "RE 7", dep = "08:45", arr = "09:05", kind = :regional),
-    (source = :lakeside,   target = :riverside,  route_id = "RE 8", dep = "07:40", arr = "08:00", kind = :regional),
-    (source = :harbor,     target = :hillcrest,  route_id = "LO 1", dep = "08:40", arr = "08:55", kind = :local),
-    (source = :hillcrest,  target = :harbor,     route_id = "LO 2", dep = "09:00", arr = "09:15", kind = :local),
-    (source = :riverside,  target = :southgate,  route_id = "LO 3", dep = "08:48", arr = "09:02", kind = :local),
-    (source = :southgate,  target = :riverside,  route_id = "LO 4", dep = "07:50", arr = "08:04", kind = :local),
-    (source = :westfield,  target = :meadowvale, route_id = "LO 5", dep = "08:16", arr = "08:30", kind = :local),
-    (source = :meadowvale, target = :westfield,  route_id = "LO 6", dep = "08:50", arr = "09:04", kind = :local),
-]
+xs_all = [station_xy[n][1] for n in names_all]
+ys_all = [station_xy[n][2] for n in names_all]
+XMIN, XMAX = minimum(xs_all) - 2.8, maximum(xs_all) + 2.8
+YMIN, YMAX = minimum(ys_all) - 1.8, maximum(ys_all) + 1.8
 
-const pos       = Dict(s.id => (s.x, s.y) for s in stations)
-const inset     = Dict(s.id => s.r for s in stations)
-const pair_seen = Set((r.source, r.target) for r in routes)
-const degree    = Dict(s.id => length(Set(r.target for r in routes if r.source == s.id)) for s in stations)
-
-# Title — mandated token plus a short descriptive prefix; fontsize scales
-# down when the full string runs past the ~67-char baseline.
 title_str  = "Regional Rail Network · network-transport-static · julia · makie · anyplot.ai"
 title_size = round(Int, max(14, 20 * min(1.0, 67 / length(title_str))))
 
-# Figure
-fig = Figure(
-    size            = (1600, 900),
-    fontsize        = 14,
-    backgroundcolor = PAGE_BG,
-)
-
+fig = Figure(size = (1600, 900), fontsize = 14, backgroundcolor = PAGE_BG)
 Label(fig[0, 1], title_str; fontsize = title_size, color = INK, halign = :center)
 rowsize!(fig.layout, 0, Fixed(70))
 
@@ -110,55 +118,28 @@ ax = Axis(
     xticklabelsvisible = false,
     yticklabelsvisible = false,
 )
-const XMIN, XMAX = -12.3, 12.3
-const YMIN, YMAX = -8.8, 8.8
 xlims!(ax, XMIN, XMAX)
 ylims!(ax, YMIN, YMAX)
-
-# Single-column layout: DataAspect makes the network narrower than the full
-# figure width (24.6:17.6 data aspect vs. the wider figure cell), so the
-# axis letterboxes with empty margin on both sides automatically. The
-# legend is inset into that existing right-hand margin below, right next to
-# Eastport, instead of claiming a separate column that stranded it far from
-# the diagram.
-#
-# Explicit Relative(1.0) below is required even for this single column/row —
-# Makie's default Auto sizing collapses the cell to a tiny fraction of the
-# figure when the Axis has `aspect = DataAspect()`, instead of expanding to
-# fill the available space.
+# Makie's default Auto sizing collapses a DataAspect cell, so it is explicit.
 colsize!(fig.layout, 1, Relative(1.0))
 rowsize!(fig.layout, 1, Relative(1.0))
 
-# --- Label collision avoidance ----------------------------------------------
-# Every edge label is rotated to align with its edge, so its footprint is a
-# rotated rectangle (an oriented bounding box, OBB); station labels are
-# axis-aligned rectangles anchored by (halign, valign) rather than centered.
-# `PX_PER_UNIT` and every label's (w, h) come from real Makie glyph
-# measurements (`Makie.project` / `Makie.boundingbox`) on this exact axis,
-# not an estimated font-metrics guess — an earlier CHAR_W/LINE_H guess ran
-# ~30-40% too large, which made the collision search reject valid candidates
-# and fall back to extreme offsets instead of a nearby clear slot.
+# Real glyph extents, measured on this exact axis, drive the label placement.
 Makie.update_state_before_display!(fig)
-let p0 = Makie.project(ax.scene, Point2f(0.0, 0.0)),
-    p1 = Makie.project(ax.scene, Point2f(1.0, 0.0)),
-    p2 = Makie.project(ax.scene, Point2f(0.0, 1.0))
-    global PX_PER_UNIT = (abs(p1[1] - p0[1]) + abs(p0[2] - p2[2])) / 2
-end
+p0 = Makie.project(ax.scene, Point2f(0.0, 0.0))
+p1 = Makie.project(ax.scene, Point2f(1.0, 0.0))
+p2 = Makie.project(ax.scene, Point2f(0.0, 1.0))
+PX_PER_UNIT = (abs(p1[1] - p0[1]) + abs(p0[2] - p2[2])) / 2
 
 function measure_wh(txt, fontsize)
     tmp = text!(ax, 0.0, 0.0; text = txt, fontsize = fontsize, align = (:center, :center), rotation = 0.0)
     Makie.update_state_before_display!(fig)
-    bb = Makie.boundingbox(tmp)
+    bb = Makie.boundingbox(tmp, :pixel)
     delete!(ax, tmp)
     return bb.widths[1] / PX_PER_UNIT, bb.widths[2] / PX_PER_UNIT
 end
 
-function anchor_center_offset(halign, valign, w, h)
-    cx = halign == :left ? w / 2 : halign == :right ? -w / 2 : 0.0
-    cy = valign == :bottom ? h / 2 : valign == :top ? -h / 2 : 0.0
-    return cx, cy
-end
-
+# Oriented bounding boxes: rotated edge labels and axis-aligned station labels
 struct OBB
     cx::Float64
     cy::Float64
@@ -179,14 +160,14 @@ function obb_corners(o::OBB)
     ]
 end
 
-project(corners, axis) = (minimum(c -> c[1] * axis[1] + c[2] * axis[2], corners),
-                           maximum(c -> c[1] * axis[1] + c[2] * axis[2], corners))
+proj_range(corners, axis) = (minimum(c -> c[1] * axis[1] + c[2] * axis[2], corners),
+                             maximum(c -> c[1] * axis[1] + c[2] * axis[2], corners))
 
 function obb_overlap(a::OBB, b::OBB; margin = 0.0)
     ca, cb = obb_corners(a), obb_corners(b)
     for axis in (obb_axes(a)..., obb_axes(b)...)
-        amin, amax = project(ca, axis)
-        bmin, bmax = project(cb, axis)
+        amin, amax = proj_range(ca, axis)
+        bmin, bmax = proj_range(cb, axis)
         (amax + margin < bmin || bmax + margin < amin) && return false
     end
     return true
@@ -232,114 +213,82 @@ function obb_in_bounds(o::OBB, xmin, xmax, ymin, ymax)
     return all(c -> xmin <= c[1] <= xmax && ymin <= c[2] <= ymax, obb_corners(o))
 end
 
-# Candidate (lt, offset-multiplier, side) triples for one edge label, tried
-# distance-tier by distance-tier: every (endpoint, side) combination at the
-# current offset is tried before the offset grows, so a label prefers a
-# nearby clear slot (a flipped side, or the other endpoint) over a distant
-# one on its preferred side — the search used to exhaust one side's offsets
-# first, which cleared collisions but could fling a label several units from
-# its own edge with nothing else in that empty space to relate it back.
-candidate_list(lt_base, dirsign) = [
-    (lt, m, side)
-    for m in (1.0, 1.3, 1.6, 1.9, 2.2, 2.5, 2.8, 3.1, 3.4, 3.7, 4.0, 4.5, 5.0)
-    for lt in (lt_base, 1 - lt_base, 0.5, 0.15, 0.85, 0.05, 0.95)
-    for side in (dirsign, -dirsign)
-]
+# Station rings (hollow, so crossing edges stay visible); the hub is larger.
+ring_ms = Dict(n => length(neighbours[n]) == max_degree ? 54 : 36 for n in names_all)
+ring_r = Dict(n => (ring_ms[n] / 2 + 1.25) / PX_PER_UNIT for n in names_all)
 
-# Station-label boxes are placed first — they're fixed, so every edge label
-# must steer around them rather than the other way round. Node markers
-# (`scatter!` circles, sized in screen px like the labels) are a second
-# fixed obstacle class — an edge label landing on top of a station ring is
-# just as unreadable as landing on the station's text.
-placed_boxes = OBB[]
-for s in stations
-    w, h = measure_wh(s.label, 15)
-    cxoff, cyoff = anchor_center_offset(s.halign, s.valign, w, h)
-    ax_, ay_ = s.x + s.ldx, s.y + s.ldy
-    push!(placed_boxes, OBB(ax_ + cxoff, ay_ + cyoff, w / 2, h / 2, 0.0))
+# Station labels sit in the free direction: the one farthest from every route
+# leaving the station, tried in 16 directions around the ring.
+label_boxes = OBB[]
+label_spec = Dict{String, NamedTuple}()
+for n in names_all
+    x, y = station_xy[n]
+    spokes = [atan(station_xy[m][2] - y, station_xy[m][1] - x) for m in neighbours[n]]
+    gap(t, a) = abs(mod(t - a + pi, 2pi) - pi)
+    cands = [2pi * k / 16 for k in 0:15]
+    best_t = argmax(t -> minimum(gap(t, a) for a in spokes) + 0.02 * sin(t), cands)
+    halign = cos(best_t) > 0.35 ? :left : cos(best_t) < -0.35 ? :right : :center
+    valign = sin(best_t) > 0.35 ? :bottom : sin(best_t) < -0.35 ? :top : :center
+    d = ring_r[n] + 0.12
+    lx, ly = x + d * cos(best_t), y + d * sin(best_t)
+    w, h = measure_wh(n, 15)
+    cx = halign == :left ? w / 2 : halign == :right ? -w / 2 : 0.0
+    cy = valign == :bottom ? h / 2 : valign == :top ? -h / 2 : 0.0
+    push!(label_boxes, OBB(lx + cx, ly + cy, w / 2, h / 2, 0.0))
+    label_spec[n] = (x = lx, y = ly, halign = halign, valign = valign)
 end
+placed_boxes = copy(label_boxes)
+node_circles = [(station_xy[n][1], station_xy[n][2], ring_r[n]) for n in names_all]
 
-node_circles = [(s.x, s.y, (s.ms / 2) / PX_PER_UNIT) for s in stations]
+# Edges: each direction of a pair is an offset parallel line that runs from the
+# source ring to the destination ring and ends in an arrowhead on the ring.
+LINE_OFF = 0.30
+n_routes = nrow(rows)
+x0s, y0s, x1s, y1s = zeros(n_routes), zeros(n_routes), zeros(n_routes), zeros(n_routes)
+for (i, row) in enumerate(eachrow(rows))
+    sx, sy = station_xy[row[SOURCE]]
+    tx, ty = station_xy[row[TARGET]]
+    dist = hypot(tx - sx, ty - sy)
+    ux, uy = (tx - sx) / dist, (ty - sy) / dist
+    has_pair = any(rows[!, SOURCE] .== row[TARGET] .&& rows[!, TARGET] .== row[SOURCE])
+    off = has_pair ? LINE_OFF : 0.0
+    # right-hand side of the travel direction, so the two directions separate
+    ox, oy = uy * off, -ux * off
+    rs, rt = ring_r[row[SOURCE]], ring_r[row[TARGET]]
+    ds = sqrt(max(rs^2 - off^2, 0.0))
+    dt = sqrt(max(rt^2 - off^2, 0.0))
+    x0s[i], y0s[i] = sx + ox + ux * ds, sy + oy + uy * ds
+    x1s[i], y1s[i] = tx + ox - ux * dt, ty + oy - uy * dt
+end
+edge_colors = [type_color[t] for t in rows[!, ROUTE_TYPE]]
+arrows2d!(ax, x0s, y0s, x1s, y1s; argmode = :endpoint, color = edge_colors,
+          shaftwidth = 2.4, tipwidth = 11, tiplength = 12)
 
-# Edges — offset parallel lines distinguish each bidirectional pair; every
-# edge ends with a direction arrowhead. Line/arrow geometry is drawn
-# immediately; labels are placed in a second pass once every line segment is
-# known, so a label can be checked against *all* edges, not just earlier ones.
-route_geom = NamedTuple[]
-for r in routes
-    sx, sy = pos[r.source]
-    tx, ty = pos[r.target]
-    dx, dy = tx - sx, ty - sy
-    dist   = sqrt(dx^2 + dy^2)
-    ux, uy = dx / dist, dy / dist
-
-    # The offset side must be anchored to the *pair* (station A, station B),
-    # not to this route's own direction — a reverse route's (ux, uy) already
-    # points the opposite way, so using its own perpendicular here would flip
-    # sign together with dirsign and cancel out, landing both directions on
-    # the same line. Anchor px/py to the alphabetically-smaller-first vector
-    # instead, which is identical for both directions of a pair.
-    forward       = string(r.source) < string(r.target)
-    dirsign       = forward ? 1.0 : -1.0
-    canon_ux, canon_uy = forward ? (ux, uy) : (-ux, -uy)
-    canon_px, canon_py = -canon_uy, canon_ux
-    has_pair = (r.target, r.source) in pair_seen
-    line_off = has_pair ? 0.80 * dirsign : 0.0
-    ox, oy   = canon_px * line_off, canon_py * line_off
-
-    r_src, r_tgt = inset[r.source], inset[r.target]
-    x0, y0 = sx + ox + ux * r_src, sy + oy + uy * r_src
-    x1, y1 = tx + ox - ux * r_tgt, ty + oy - uy * r_tgt
-
-    col = KIND_COLOR[r.kind]
-    lines!(ax, [x0, x1], [y0, y1]; color = col, linewidth = 2.4)
-    arrows!(ax, [x1], [y1], [ux * 0.001], [uy * 0.001];
-            arrowsize = 20, color = col, linewidth = 0)
-
-    ang = atan(dy, dx)
-    if ang > pi / 2
-        ang -= pi
-    elseif ang < -pi / 2
-        ang += pi
-    end
-
-    txt  = "$(r.route_id) | $(r.dep) → $(r.arr)"
+# Edge labels follow their own line, on its outer side (away from the opposite
+# direction), at the first position that clears stations, rings and lines.
+line_segments = [((x0s[i], y0s[i]), (x1s[i], y1s[i])) for i in 1:n_routes]
+for (i, row) in enumerate(eachrow(rows))
+    sx, sy = station_xy[row[SOURCE]]
+    tx, ty = station_xy[row[TARGET]]
+    ux, uy = (tx - sx) / hypot(tx - sx, ty - sy), (ty - sy) / hypot(tx - sx, ty - sy)
+    ang = atan(uy, ux)
+    ang > pi / 2 && (ang -= pi)
+    ang < -pi / 2 && (ang += pi)
+    nx, ny = uy, -ux  # outer side: the same side the line was offset to
+    txt = "$(row[ROUTE_ID])\n$(row[DEPARTURE]) → $(row[ARRIVAL])"
     w, h = measure_wh(txt, 13)
-
-    push!(route_geom, (r = r, x0 = x0, y0 = y0, x1 = x1, y1 = y1,
-                        canon_px = canon_px, canon_py = canon_py,
-                        dirsign = dirsign, line_off = line_off, ang = ang,
-                        txt = txt, w = w, h = h))
-end
-
-line_segments = [((g.x0, g.y0), (g.x1, g.y1)) for g in route_geom]
-
-# Label sits near whichever endpoint has fewer other lines converging on it,
-# not at the midpoint — a busy interchange has every spoke close together,
-# but a quiet terminus has open space for the route/time text. From that
-# starting point, walk `candidate_list` until a position clears every
-# station label, every previously-placed edge label, and every edge line.
-for g in route_geom
-    r = g.r
-    lt_base = degree[r.target] <= degree[r.source] ? 0.70 : 0.30
-
-    # Track the LEAST-colliding candidate seen so far, not just the last one
-    # tried — if every candidate collides with something, falling back to
-    # the final (most extreme) candidate regardless of its own score can
-    # fling a label onto an unrelated station far down the list, which is
-    # worse than a mild overlap near the original slot. Out-of-bounds
-    # candidates are penalized rather than excluded outright, so a position
-    # is always chosen even in a pathological case.
-    best       = nothing
-    best_score = typemax(Int)
-    for (lt, mult, side) in candidate_list(lt_base, g.dirsign)
-        label_off = (abs(g.line_off) + 0.75) * mult
-        mx = g.x0 * (1 - lt) + g.x1 * lt + g.canon_px * label_off * side
-        my = g.y0 * (1 - lt) + g.y1 * lt + g.canon_py * label_off * side
-        cand = OBB(mx, my, g.w / 2, g.h / 2, g.ang)
-        score = count(b -> obb_overlap(cand, b; margin = 0.08), placed_boxes) +
-                count(seg -> seg_obb_overlap(seg[1], seg[2], cand; margin = 0.08), line_segments) +
-                count(c -> circle_obb_overlap(c[1], c[2], c[3], cand; margin = 0.08), node_circles) +
+    k_src = length(neighbours[row[SOURCE]])
+    k_tgt = length(neighbours[row[TARGET]])
+    lt_base = k_tgt <= k_src ? 0.68 : 0.32
+    best, best_score = nothing, typemax(Int)
+    for m in (0.0, 0.25, 0.5, 0.9, 1.4), lt in (lt_base, 1 - lt_base, 0.5, 0.42, 0.58, 0.35, 0.65, 0.28, 0.72, 0.22, 0.78)
+        d = LINE_OFF + h / 2 + 0.10 + m
+        mx = x0s[i] * (1 - lt) + x1s[i] * lt + nx * (d - LINE_OFF)
+        my = y0s[i] * (1 - lt) + y1s[i] * lt + ny * (d - LINE_OFF)
+        cand = OBB(mx, my, w / 2, h / 2, ang)
+        score = count(b -> obb_overlap(cand, b; margin = 0.06), placed_boxes) +
+                count(s -> seg_obb_overlap(s[1], s[2], cand; margin = 0.04), line_segments) +
+                count(c -> circle_obb_overlap(c[1], c[2], c[3], cand; margin = 0.06), node_circles) +
                 (obb_in_bounds(cand, XMIN, XMAX, YMIN, YMAX) ? 0 : 1000)
         if score < best_score
             best, best_score = cand, score
@@ -347,42 +296,22 @@ for g in route_geom
         best_score == 0 && break
     end
     push!(placed_boxes, best)
-
-    text!(ax, best.cx, best.cy;
-          text = g.txt, fontsize = 13, color = INK_SOFT,
-          align = (:center, :center), rotation = g.ang)
+    text!(ax, best.cx, best.cy; text = txt, fontsize = 13, color = INK_SOFT,
+          align = (:center, :center), rotation = ang)
 end
 
-# Nodes — hollow rings so crossing edges stay visible through the station
-# marker; Central is enlarged as the interchange hub (size, not text, carries
-# the emphasis).
-for s in stations
-    scatter!(ax, [s.x], [s.y];
-             markersize = s.ms, color = PAGE_BG, strokecolor = INK, strokewidth = 2.5)
-    text!(ax, s.x + s.ldx, s.y + s.ldy;
-          text = s.label, fontsize = 15, color = INK, align = (s.halign, s.valign))
+for n in names_all
+    x, y = station_xy[n]
+    scatter!(ax, [x], [y]; markersize = ring_ms[n], color = PAGE_BG, strokecolor = INK, strokewidth = 2.5)
+    ls = label_spec[n]
+    text!(ax, ls.x, ls.y; text = n, fontsize = 15, color = INK, align = (ls.halign, ls.valign))
 end
 
-# Legend — route type color key, inset into the axis's own letterboxed
-# right margin (next to Eastport) rather than a separate stranded column.
-leg_elements = [LineElement(color = KIND_COLOR[k], linewidth = 3.5) for k in (:express, :regional, :local)]
-Legend(
-    fig[1, 1],
-    leg_elements,
-    ["Express", "Regional", "Local"];
-    title           = "Route type",
-    titlesize       = 14,
-    labelsize       = 13,
-    titlecolor      = INK,
-    labelcolor      = INK_SOFT,
-    framevisible    = false,
-    backgroundcolor = :transparent,
-    tellwidth       = false,
-    tellheight      = false,
-    halign          = :right,
-    valign          = :center,
-    patchsize       = (26, 10),
-    margin          = (10, 10, 10, 10),
-)
+# Legend: route-type color key in the empty top-right corner of the network
+leg_elements = [LineElement(color = type_color[t], linewidth = 3.5) for t in route_types]
+leg_labels = [uppercasefirst(t) for t in route_types]
+axislegend(ax, leg_elements, leg_labels, "Route type";
+           position = :rt, titlesize = 14, labelsize = 13, titlecolor = INK, labelcolor = INK_SOFT,
+           framevisible = false, patchsize = (26, 10), margin = (10, 10, 10, 10))
 
 save("plot-$(THEME).png", fig; px_per_unit = 2)
