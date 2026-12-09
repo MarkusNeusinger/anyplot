@@ -5,6 +5,7 @@
 
 using CairoMakie
 using Colors
+using DataFrames
 
 # --- Theme tokens -------------------------------------------------------------
 const THEME    = get(ENV, "ANYPLOT_THEME", "light")
@@ -19,45 +20,59 @@ const INK_SOFT = THEME == "light" ? colorant"#4A4A44" : colorant"#B8B7B0"
 const CELL_BLOCKED = colorant"#1A1A17"
 const CELL_ENTRY   = colorant"#FFFDF6"
 
-# --- Data ----------------------------------------------------------------------
+# Columns: set these to your table's column names
+const ROW     = "Row"      # role: grid
+const COL     = "Column"   # role: grid
+const BLOCKED = "Blocked"  # role: grid
+
+# Data: replace this block with your own table, for example df = CSV.read("grid.csv", DataFrame)
 # 15x15 grid; blocking cells carry traditional 180-degree rotational symmetry.
 # Seeding only the upper half and mirroring each seed guarantees the symmetry
 # by construction rather than by manually checking a hand-typed matrix.
-const N = 15
-
+size_n = 15
 seed_blocks = [
     (1, 4), (1, 11), (2, 4), (2, 11), (3, 4), (3, 8), (3, 11),
     (4, 1), (4, 2), (4, 7), (5, 5), (5, 10), (6, 3), (6, 6),
     (7, 7), (8, 1), (8, 4),
 ]
-
-blocked = falses(N, N)
+blocked_grid = falses(size_n, size_n)
 for (r, c) in seed_blocks
-    blocked[r, c] = true
-    blocked[N + 1 - r, N + 1 - c] = true
+    blocked_grid[r, c] = true
+    blocked_grid[size_n + 1 - r, size_n + 1 - c] = true
+end
+df = DataFrame(
+    ROW => [r for r in 1:size_n for c in 1:size_n],
+    COL => [c for r in 1:size_n for c in 1:size_n],
+    BLOCKED => [blocked_grid[r, c] for r in 1:size_n for c in 1:size_n],
+)
+
+# Plot: reads only df and the constants above
+N = max(maximum(df[!, ROW]), maximum(df[!, COL]))
+blocked = falses(N, N)
+for (r, c, b) in zip(df[!, ROW], df[!, COL], df[!, BLOCKED])
+    blocked[r, c] = coalesce(b, false)
 end
 
 # Word-start numbering: a cell is numbered when it opens an across and/or a
 # down entry, scanning left-to-right then top-to-bottom (standard convention).
 numbers = zeros(Int, N, N)
-counter = Ref(1)
-n_across = Ref(0)
-n_down = Ref(0)
+counter = 1
+n_across = 0
+n_down = 0
 for r in 1:N, c in 1:N
     blocked[r, c] && continue
     starts_across = (c == 1 || blocked[r, c - 1]) && (c < N && !blocked[r, c + 1])
     starts_down = (r == 1 || blocked[r - 1, c]) && (r < N && !blocked[r + 1, c])
-    starts_across && (n_across[] += 1)
-    starts_down && (n_down[] += 1)
+    starts_across && (global n_across += 1)
+    starts_down && (global n_down += 1)
     if starts_across || starts_down
-        numbers[r, c] = counter[]
-        counter[] += 1
+        numbers[r, c] = counter
+        global counter += 1
     end
 end
 
-# --- Plot ------------------------------------------------------------------
 fig = Figure(
-    resolution = (1200, 1200),
+    size = (1200, 1200),
     fontsize = 14,
     backgroundcolor = PAGE_BG,
 )
@@ -114,12 +129,10 @@ lines!(
 # bolded so they stay legible on a 2400x2400 canvas at mobile widths.
 for r in 1:N, c in 1:N
     numbers[r, c] == 0 && continue
-    x = c - 1
-    y = N - r
     text!(
         ax,
-        x + 0.09,
-        y + 1 - 0.08;
+        c - 1 + 0.09,
+        N - r + 1 - 0.08;
         text = string(numbers[r, c]),
         fontsize = 19,
         font = :bold,
@@ -128,13 +141,13 @@ for r in 1:N, c in 1:N
     )
 end
 
-# Subtitle: across/down entry counts add a touch of data storytelling below
-# the grid via a second Figure row (Label), beyond the plain grid alone. The
-# row needs an explicit fixed height — otherwise the DataAspect()-constrained
-# Axis above claims the whole figure and squeezes this row to invisibility.
+# Subtitle: across/down entry counts below the grid via a second Figure row
+# (Label). The row needs an explicit fixed height — otherwise the
+# DataAspect()-constrained Axis above claims the whole figure and squeezes
+# this row to invisibility.
 Label(
     fig[2, 1],
-    "$(N) × $(N) grid · $(n_across[]) across · $(n_down[]) down";
+    "$(N) × $(N) grid · $(n_across) across · $(n_down) down";
     fontsize = 15,
     color = INK_SOFT,
     tellwidth = false,
