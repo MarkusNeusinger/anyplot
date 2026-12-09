@@ -2,69 +2,49 @@ library: makie
 language: julia
 specification_id: scatter-pitch-events
 created: '2026-06-21T06:12:58Z'
-updated: '2026-06-21T06:32:57Z'
+updated: '2026-12-09T11:18:49Z'
 generated_by: claude-sonnet
-workflow_run: 27895369557
+workflow_run: 48287980184
 issue: 4417
-language_version: 1.11.9
-library_version: 0.22.10
+language_version: 1.13.4
+library_version: 0.24.16
 preview_url_light: https://storage.googleapis.com/anyplot-images/plots/scatter-pitch-events/julia/makie/plot-light.png
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/scatter-pitch-events/julia/makie/plot-dark.png
 preview_html_light: null
 preview_html_dark: null
-quality_score: 79
+quality_score: 87
 review:
   strengths:
-  - 'Complete FIFA pitch: penalty and goal areas, center circle, penalty arcs, corner
-    arcs curving inward and goal posts, all at true dimensions'
-  - DataAspect() keeps the 105:68 ratio so the center circle stays round
-  - Distinct shape and color per event type with a clear size hierarchy (shots largest)
-  - Outcome encoded by per-marker opacity, consistent across all event types
-  - Theme tokens thread through pitch lines, fill, legend and text; categorical colors
-    identical in both renders
-  - MarkerElement legend with per-type counts
+  - 'Complete FIFA pitch at true dimensions: penalty and goal areas, center circle,
+    penalty arcs, corner arcs curving inward, goal posts and halfway line'
+  - DataAspect() keeps the 105:68 ratio so the center circle is round and the whole
+    pitch is in view
+  - Distinct shape and Imprint color per event type in canonical order, with a size
+    hierarchy that puts shots forward
+  - Every pass and shot gets a directional arrow from one vectorized arrows2d! call
+    per type, with per-arrow opacity for the outcome
+  - 'Realistic data: 8-30 m passes, shots aimed at the goal mouth, defensive actions
+    concentrated in the own half'
+  - Theme tokens thread through pitch lines, fill, legend and caption; categorical
+    colors identical in both renders
   weaknesses:
-  - 'VQ-03 (both): unsuccessful pass arrows are drawn at about 10 % opacity (0.30
-    marker alpha x 0.35 arrow factor) and their shafts and heads nearly vanish on
-    the pitch → at least ~30 % opacity so the direction stays readable. Likely cause:
-    arr_no = 0.35 multiplied onto a_no = 0.30.'
-  - 'VQ-07 (both): shots take matte red #AE3030, the bad/loss anchor, although ''Shot''
-    implies no red; the semantic exception does not apply → canonical order: pass
-    #009E73, shot #C475FD, tackle #4467A3, interception #BD8233. Likely cause: SHOT_COLOR
-    = IMPRINT_PALETTE[5].'
-  - 'SC-02 (both): only every third pass carries an arrow (about 37 of 110), while
-    the Notes and C5 ask for directional arrows for passes → one arrow per pass with
-    an end position. Likely cause: step = 3 for pass.'
-  - 'DQ-02 (both): shot arrows end 1–10 m ahead of the shot, many in the middle of
-    the box and several heading wide of the goal → shot end points on or near the
-    goal mouth (x = 105, y ≈ 30.3–37.7). Likely cause: shot end = start + 0.7 * random
-    dx/dy.'
-  - 'DQ-03 (both): passes travel about 4 m on average (dx sd 6 x 0.6), far shorter
-    than typical 10–25 m match passes → pass lengths of roughly 8–30 m. Likely cause:
-    pass_dx/pass_dy scaled by 0.6.'
-  - 'CQ-04 (code): arrows! is called once per arrow in two for-loops (lines 231–240,
-    250–258), and the Legend''s title keywords have no effect on the render → one
-    vectorized arrow call per event type with per-arrow colors, and drop the dead
-    keywords. Likely cause: per-arrow styling written as loops.'
-  - 'CQ-05 (code): uses the deprecated arrows! with arrowsize/linewidth → arrows2d!
-    with tipwidth/tiplength/shaftwidth (Makie 0.24). Likely cause: an older Makie
-    API.'
+  - 'Suggestion: drawing the penalty spots would complete the set of pitch markings.'
   - 'Suggestion: a frameless legend would sit lighter beside the pitch outline.'
   image_description: |-
     Light render (plot-light.png):
-      Background: warm off-white #FAF8F1 page; pale green pitch with dark grey markings (penalty and goal areas, center circle, penalty arcs, corner arcs, goal posts, halfway line).
-      Chrome: bold title 'scatter-pitch-events · julia · makie · anyplot.ai' centered on top; framed legend at right (Pass n=110, Shot n=22, Tackle n=48, Interception n=40); small footnote 'Filled = successful · Faded = unsuccessful'. All text readable; no zone labels or dividers.
-      Data: green circles (#009E73) passes, red stars (#AE3030) shots near the right box, blue triangles (#4467A3) tackles, ochre diamonds (#BD8233) interceptions; faded markers for unsuccessful events; arrows on every shot and every third pass, unsuccessful pass arrows very thin and faint.
+      Background: warm off-white #FAF8F1 page; pale green pitch with dark grey markings (penalty and goal areas, center circle with spot, penalty arcs, corner arcs curving inward, goal posts outside both goal lines, halfway line).
+      Chrome: bold title 'scatter-pitch-events · julia · makie · anyplot.ai' centered on top; framed elevated legend at the right (Pass n=110, Shot n=22, Tackle n=48, Interception n=40); muted caption under the pitch 'Filled = successful · Faded = unsuccessful · Arrows run from event to end position'. All text dark and readable.
+      Data: green #009E73 circles with arrows for passes, lavender #C475FD stars with arrows fanning into the right goal mouth, blue #4467A3 triangles for tackles, ochre #BD8233 diamonds for interceptions; unsuccessful events faded but visible; arrowheads visible.
       Legibility verdict: PASS
 
     Dark render (plot-dark.png):
       Background: warm near-black #1A1A17 page; dark green pitch with cream markings.
-      Chrome: title, legend (dark elevated box, light text) and footnote in light ink; no dark-on-dark text.
-      Data: categorical colors identical to the light render; unsuccessful markers dim but outlined; unsuccessful pass arrows nearly invisible.
+      Chrome: title, legend labels (on a #242420 box) and caption in light ink; no dark-on-dark text.
+      Data: categorical colors identical to the light render; faded unsuccessful markers and arrows still visible on the dark pitch.
       Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
-      score: 28
+      score: 30
       max: 30
       items:
       - id: VQ-01
@@ -72,49 +52,51 @@ review:
         score: 8
         max: 8
         passed: true
-        comment: Title (20), legend labels (12), zone labels (11) and the outcome
-          note (12) are all readable in both themes.
+        comment: Title 20, legend 13 and outcome note 12 set explicitly; all text
+          readable in both themes
       - id: VQ-02
         name: No Overlap
         score: 6
         max: 6
         passed: true
-        comment: No text collides with markers; marker crowding is permitted by the
-          spec.
+        comment: No text collides with marks or other text; marker and arrow crowding
+          is permitted by the spec
       - id: VQ-03
         name: Element Visibility
-        score: 5
+        score: 6
         max: 6
-        passed: false
-        comment: Markers well sized; unsuccessful pass arrows at linewidth 0.5 and
-          low alpha are near-invisible (defect line).
+        passed: true
+        comment: Markers sized per type (10-20 px) for 220 events; unsuccessful arrows
+          at 0.4 alpha stay visible; arrowheads readable; legend glyphs match the
+          marks
       - id: VQ-04
         name: Color Accessibility
         score: 2
         max: 2
         passed: true
-        comment: Shape redundancy (circle/star/triangle/diamond) backs up color; no
-          red-green-only signal.
+        comment: Four distinct shapes back up the four colors; no red-green-only signal
       - id: VQ-05
         name: Layout & Canvas
         score: 4
         max: 4
         passed: true
-        comment: DataAspect pitch fills the canvas width with the legend at the right;
-          nothing clipped.
+        comment: DataAspect pitch spans the canvas height and most of its width; legend
+          sits close at the right; nothing clipped
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
         max: 2
         passed: true
-        comment: Title in the mandated format; axis labels omitted as the spec permits.
+        comment: 'N/A: axis ticks and labels are left out as the spec permits; title
+          in the mandated format'
       - id: VQ-07
         name: Palette Compliance
-        score: 1
+        score: 2
         max: 2
-        passed: false
-        comment: 'Backgrounds and theme flip correct, pass = #009E73; shot takes matte
-          red #AE3030 without a red-implying label (defect line).'
+        passed: true
+        comment: 'Imprint canonical order: Pass #009E73, Shot #C475FD, Tackle #4467A3,
+          Interception #BD8233; #FAF8F1 / #1A1A17 backgrounds; categorical colors
+          identical across themes'
     design_excellence:
       score: 11
       max: 20
@@ -124,24 +106,24 @@ review:
         score: 5
         max: 8
         passed: true
-        comment: Marker-size hierarchy and calibrated pitch-line weight go beyond
-          the baseline.
+        comment: Deliberate marker-size hierarchy (shots largest), markers outlined
+          in the pitch-line tone, per-type counts in the legend
       - id: DE-02
         name: Visual Refinement
         score: 3
         max: 6
         passed: true
-        comment: Spines, ticks and grid removed for an open pitch; calibrated line
-          opacity.
+        comment: Pitch-line opacity tuned per theme so markings recede behind the
+          events; the outcome key sits as a quiet caption under the pitch
       - id: DE-03
         name: Data Storytelling
         score: 3
         max: 6
         passed: true
-        comment: Shots are largest and most vivid, giving the attacking area some
-          focus; no further hierarchy.
+        comment: Lavender shot stars and their fan into the goal mouth form a clear
+          focal point against the green pass network
     spec_compliance:
-      score: 14
+      score: 15
       max: 15
       items:
       - id: SC-01
@@ -149,30 +131,31 @@ review:
         score: 5
         max: 5
         passed: true
-        comment: Correct pitch event map.
+        comment: Correct soccer pitch event map
       - id: SC-02
         name: Required Features
-        score: 3
+        score: 4
         max: 4
-        passed: false
-        comment: All pitch markings, shapes, outcome opacity and aspect present; arrows
-          on only every third pass (C5, defect line).
+        passed: true
+        comment: 'All markings (penalty and goal areas, center circle, halfway line,
+          corner arcs, goal posts, penalty arcs), distinct shapes and colors, opacity
+          outcome, arrows on every pass and shot, 105:68 aspect: C1-C5 met'
       - id: SC-03
         name: Data Mapping
         score: 3
         max: 3
         passed: true
-        comment: Markers sit at their coordinates; arrows point from start to end
-          position.
+        comment: Markers at their coordinates; arrows run from start to end position;
+          whole pitch in view
       - id: SC-04
         name: Title & Legend
         score: 3
         max: 3
         passed: true
         comment: Title correct; legend names each event type with counts; outcome
-          key in the footnote.
+          and arrow key in the caption
     data_quality:
-      score: 13
+      score: 15
       max: 15
       items:
       - id: DQ-01
@@ -180,23 +163,23 @@ review:
         score: 6
         max: 6
         passed: true
-        comment: All four event types, both outcomes, arrows for passes and shots.
+        comment: All four event types, both outcomes, pass and shot arrows
       - id: DQ-02
         name: Realistic Context
-        score: 4
+        score: 5
         max: 5
-        passed: false
-        comment: Plausible match distribution, but shot trajectories stop inside the
-          box instead of heading at the goal (defect line).
+        passed: true
+        comment: 'Plausible match segment: passes 8-30 m, shots from the attacking
+          third aimed at the goal mouth, defensive actions in the own half'
       - id: DQ-03
         name: Appropriate Scale
-        score: 3
+        score: 4
         max: 4
-        passed: false
-        comment: 220 events, FIFA dimensions correct; pass lengths ~4 m are too short
-          (defect line).
+        passed: true
+        comment: FIFA 105 x 68 m, penalty area 16.5 x 40.32 m, goal area 5.5 x 18.32
+          m, 9.15 m circle and arcs, 7.32 m goal checked in code and render
     code_quality:
-      score: 8
+      score: 10
       max: 10
       items:
       - id: CQ-01
@@ -204,73 +187,65 @@ review:
         score: 3
         max: 3
         passed: true
-        comment: Flat script; no functions.
+        comment: Flat top-to-bottom script; one one-line helper in the Data block
       - id: CQ-02
         name: Reproducibility
         score: 2
         max: 2
         passed: true
-        comment: Random.seed!(42).
+        comment: Random.seed!(42)
       - id: CQ-03
         name: Clean Imports
         score: 2
         max: 2
         passed: true
-        comment: CairoMakie, Colors, Random all used.
+        comment: CairoMakie, Colors, DataFrames, Random all used
       - id: CQ-04
         name: Code Elegance
-        score: 1
+        score: 2
         max: 2
-        passed: false
-        comment: Legend title kwargs have no effect on the render, and arrows! is
-          called once per arrow in two loops instead of one vectorized call (defect
-          line).
+        passed: true
+        comment: One vectorized arrows2d! and one scatter! per event type with per-mark
+          colors; marking rectangles from one loop
       - id: CQ-05
         name: Output & API
-        score: 0
+        score: 1
         max: 1
-        passed: false
-        comment: 'Uses deprecated arrows! with arrowsize/linewidth (Makie 0.24: arrows2d!)
-          (defect line).'
+        passed: true
+        comment: Saves plot-$(THEME).png; current arrows2d! API
     library_mastery:
-      score: 5
+      score: 6
       max: 10
       items:
       - id: LM-01
         name: Idiomatic Usage
-        score: 3
+        score: 4
         max: 5
         passed: true
-        comment: Idiomatic primitives and DataAspect, but per-arrow arrows! loops
-          on a deprecated recipe.
+        comment: Vectorized arrows2d! with per-arrow RGBA, DataAspect, Legend placed
+          in the figure grid with colsize!
       - id: LM-02
         name: Distinctive Features
         score: 2
         max: 5
         passed: false
-        comment: DataAspect and MarkerElement custom legend are Makie-specific idioms;
-          nothing more distinctive.
+        comment: MarkerElement custom legend and DataAspect layout are Makie-specific;
+          nothing more distinctive
   verdict: APPROVED
   model: claude-opus-5-5
   criteria_version: qc-933b623afc.aqr-60cf7fd770.sg-461c4c05fa.lib-f40e3d5f80
-  last_kept:
-    pr: 19563
-    code: regression
-    note: '#19563 was kept because the review found it worse than the live version
-      here: New zone labels along the top touchline collide with data: a pass marker
-      sits on ''Midfield'' (top edge of the pitch, both renders). Keep these as the
-      live version has them.'
+  rendered_at: '2026-12-09T11:14:23Z'
 impl_tags:
   dependencies: []
   techniques:
-  - annotations
   - custom-legend
-  - patches
-  - arrows
+  - layer-composition
+  - annotations
   patterns:
   - data-generation
   - iteration-over-groups
   dataprep: []
   styling:
-  - alpha-blending
   - minimal-chrome
+  - alpha-blending
+  - edge-highlighting
