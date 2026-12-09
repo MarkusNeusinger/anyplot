@@ -5,6 +5,7 @@
 
 using CairoMakie
 using Colors
+using DataFrames
 using Random
 
 const THEME    = get(ENV, "ANYPLOT_THEME", "light")
@@ -18,39 +19,37 @@ const INK_SOFT = THEME == "light" ? colorant"#4A4A44" : colorant"#B8B7B0"
 const DM_BG  = colorant"#FFFDF6"
 const DM_INK = colorant"#1A1A17"
 
-# --- Data ---------------------------------------------------------------
+# Constants
+const QUIET = 3  # ISO/IEC 16022 quiet zone, in modules (spec asks for >= 1)
+
+# Columns: set these to your table's column names
+const CONTENT = "Content"  # role: content
+const SIZE    = "Size"     # role: size
+
+# Data: replace this block with your own table, for example df = CSV.read("codes.csv", DataFrame)
 # Pharmaceutical serialization code, one of the spec's listed applications.
-content = "RX-88451-2024-A7"
-n       = 20  # modules per side, including the finder + clock-track border
-quiet   = 3   # ISO/IEC 16022 quiet zone, in modules (spec asks for >= 1)
-m       = n + 2 * quiet
+df = DataFrame(CONTENT => ["RX-88451-2024-A7"], SIZE => ["20x20"])
 
+# Plot: reads only df and the constants above
+# Full ECC200 Reed-Solomon codeword placement is out of scope, so the data
+# region is representative seeded random fill.
 Random.seed!(42)
-z = zeros(Bool, m, m)
-for x in 1:n, y in 1:n
-    gx, gy = quiet + x, quiet + y
-    z[gx, gy] =
-        if x == 1
-            true         # left column: solid L-shaped finder pattern
-        elseif y == 1
-            true         # bottom row: solid L-shaped finder pattern
-        elseif y == n
-            isodd(x)     # top row: alternating clock (timing) track
-        elseif x == n
-            isodd(y)     # right column: alternating clock (timing) track
-        else
-            rand(Bool)   # data region: representative module fill — full
-                          # ECC200 Reed-Solomon codeword placement is out of
-                          # scope for this static illustration
-        end
+content = df[1, CONTENT]
+n = parse(Int, first(split(df[1, SIZE], "x")))  # modules per side, incl. finder + clock border
+m = n + 2 * QUIET
+cols = repeat(1:n; inner = n)
+rows = repeat(1:n; outer = n)
+dark = map(cols, rows) do x, y
+    if x == 1 || y == 1
+        true         # left column + bottom row: solid L-shaped finder pattern
+    elseif y == n
+        isodd(x)     # top row: alternating clock (timing) track
+    elseif x == n
+        isodd(y)     # right column: alternating clock (timing) track
+    else
+        rand(Bool)   # data region
+    end
 end
-
-# --- Plot -----------------------------------------------------------------
-# Structural-region accent colors: annotation chrome that teaches the
-# ISO/IEC 16022 layout, kept fixed across themes like other categorical
-# data colors (only page/ink chrome flips with THEME).
-const FINDER_COLOR = colorant"#009E73"  # Imprint palette 1 — L-shaped finder pattern
-const CLOCK_COLOR  = colorant"#4467A3"  # Imprint palette 3 — alternating clock track
 
 title_str      = "Pharmaceutical Serialization · datamatrix-basic · julia · makie · anyplot.ai"
 title_fontsize = max(13, round(Int, 20 * min(1.0, 67 / length(title_str))))
@@ -68,8 +67,8 @@ ax = Axis(
     title              = title_str,
     titlesize          = title_fontsize,
     titlecolor         = INK,
-    xlabel             = "Encodes \"$content\" · $(n)×$(n) modules + quiet zone · finder pattern (green) + clock track (blue) per ISO/IEC 16022",
-    xlabelsize         = 15,
+    xlabel             = "Encodes \"$content\" · $(n)×$(n) modules + quiet zone · ISO/IEC 16022",
+    xlabelsize         = 16,
     xlabelcolor        = INK_SOFT,
     topspinevisible    = false,
     rightspinevisible  = false,
@@ -83,44 +82,11 @@ ax = Axis(
     ygridvisible       = false,
 )
 
-# Per-module rectangles via `poly!` (rather than `heatmap!`) give crisp,
-# individually stroked cell borders — a distinctive Makie layered-plotting
-# feature — and let us overlay colored structure annotations on top.
+# One filled square per dark module; the light modules and the quiet zone are
+# the card colour of the axis background.
 cell(x0, y0) = Point2f[(x0, y0), (x0 + 1, y0), (x0 + 1, y0 + 1), (x0, y0 + 1)]
-cells  = vec([cell(x - 1, y - 1) for x in 1:m, y in 1:m])
-fills  = vec([z[x, y] ? DM_INK : DM_BG for x in 1:m, y in 1:m])
-poly!(ax, cells; color = fills, strokecolor = DM_BG, strokewidth = 1.0)
-
-# Highlight the L-shaped finder pattern (left column + bottom row) and the
-# alternating clock track (top row + right column) with colored outlines,
-# so the ISO/IEC 16022 structure reads directly from the image instead of
-# relying solely on the caption text.
-finder_outline = Point2f[
-    (quiet, quiet + n), (quiet, quiet), (quiet + n, quiet),
-    (quiet + n, quiet + 1), (quiet + 1, quiet + 1), (quiet + 1, quiet + n),
-    (quiet, quiet + n),
-]
-clock_outline = Point2f[
-    (quiet, quiet + n), (quiet + n, quiet + n), (quiet + n, quiet),
-    (quiet + n - 1, quiet), (quiet + n - 1, quiet + n - 1), (quiet, quiet + n - 1),
-    (quiet, quiet + n),
-]
-lines!(ax, finder_outline; color = FINDER_COLOR, linewidth = 3)
-lines!(ax, clock_outline; color = CLOCK_COLOR, linewidth = 3)
-
-text!(ax, "FINDER";
-    position  = Point2f(quiet - 1.5, quiet + n / 2),
-    rotation  = pi / 2,
-    align     = (:center, :center),
-    color     = FINDER_COLOR,
-    fontsize  = 11,
-)
-text!(ax, "CLOCK TRACK";
-    position  = Point2f(quiet + n / 2, quiet + n + 1.5),
-    align     = (:center, :center),
-    color     = CLOCK_COLOR,
-    fontsize  = 11,
-)
+cells = [cell(QUIET + x - 1, QUIET + y - 1) for (x, y) in zip(cols[dark], rows[dark])]
+poly!(ax, cells; color = DM_INK, strokecolor = DM_INK, strokewidth = 0.5)
 
 limits!(ax, 0, m, 0, m)
 
