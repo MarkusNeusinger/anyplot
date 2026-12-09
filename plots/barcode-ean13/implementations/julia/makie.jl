@@ -72,8 +72,25 @@ pattern = START_GUARD * join(left_patterns) * CENTER_GUARD * join(right_patterns
 guard_modules = vcat(1:length(START_GUARD),
                      (length(START_GUARD) + 43):(length(START_GUARD) + 42 + length(CENTER_GUARD)),
                      (length(pattern) - length(END_GUARD) + 1):length(pattern))
-bars = [(Float64(QUIET + k - 1), k in guard_modules ? GUARD_H : BAR_H)
-        for (k, bit) in enumerate(pattern) if bit == '1']
+module_h = [pattern[k] == '1' ? (k in guard_modules ? GUARD_H : BAR_H) : 0.0
+            for k in eachindex(pattern)]
+# One rectangle per run of consecutive modules of the same height, so wide bars
+# are single solid shapes (x start, width, height)
+bars = Tuple{Float64,Float64,Float64}[]
+let k = 1
+    while k <= length(module_h)
+        if module_h[k] > 0
+            j = k
+            while j < length(module_h) && module_h[j + 1] == module_h[k]
+                j += 1
+            end
+            push!(bars, (Float64(QUIET + k - 1), Float64(j - k + 1), module_h[k]))
+            k = j + 1
+        else
+            k += 1
+        end
+    end
+end
 total_width = length(pattern) + 2 * QUIET
 
 left_start  = QUIET + length(START_GUARD)
@@ -120,8 +137,8 @@ poly!(ax, Rect2f(0.0, paper_bottom, total_width, paper_top - paper_bottom);
       color = LABEL_BG, strokewidth = 0)
 
 # Bars: guard patterns (start, center, end) run deeper than data bars
-for (bx, bh) in bars
-    poly!(ax, Rect2f(bx, -bh, 1.0, bh); color = BAR_INK, strokewidth = 0)
+for (bx, bw, bh) in bars
+    poly!(ax, Rect2f(bx, -bh, bw, bh); color = BAR_INK, strokewidth = 0)
 end
 
 # Human-readable digits — the leading digit sits left of the start guard
