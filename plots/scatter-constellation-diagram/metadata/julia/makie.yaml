@@ -2,126 +2,131 @@ library: makie
 language: julia
 specification_id: scatter-constellation-diagram
 created: '2026-06-18T03:35:23Z'
-updated: '2026-06-18T03:52:21Z'
+updated: '2026-12-09T02:30:25Z'
 generated_by: claude-sonnet
-workflow_run: 27734425985
+workflow_run: 48212334324
 issue: 4562
-language_version: 1.11.9
-library_version: 0.22.10
+language_version: 1.13.4
+library_version: 0.24.16
 preview_url_light: https://storage.googleapis.com/anyplot-images/plots/scatter-constellation-diagram/julia/makie/plot-light.png
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/scatter-constellation-diagram/julia/makie/plot-dark.png
 preview_html_light: null
 preview_html_dark: null
-quality_score: 88
+quality_score: 82
 review:
   strengths:
-  - 'Full spec compliance: all 7 required features present and correctly implemented'
-  - Semantic Imprint palette usage -- brand green for received symbols, matte red
-    for ideal reference points -- with redundant encoding (size + shape + color)
-  - DataAspect() enforces the required equal-aspect constraint cleanly
-  - EVM computed from first principles and displayed with @sprintf formatting
-  - Clean theme-adaptive chrome with correct tokens throughout both renders
-  - Decision boundary loop is concise and well-parameterised
+  - DataAspect() on a square 2400x2400 canvas keeps the 16-QAM grid geometrically
+    true, and the limits are derived symmetrically from the data (lim = max|I,Q| x
+    1.2), centred on the origin
+  - Decision boundaries are computed midway between neighbouring ideal levels from
+    the data, not typed, and drawn as subtle dashed INK lines at 30% alpha that stay
+    subordinate to the symbols
+  - EVM is computed from the received vs ideal columns (8.1%, consistent with noise_std
+    0.18 against an RMS amplitude of sqrt(10)) and printed with @sprintf in a clear
+    corner
+  - Legend as its own layout row (fig[2, 1], horizontal, tellheight) keeps the plot
+    area free and carries the symbol count
+  - 'Theme tokens threaded through every chrome element: both renders are fully readable,
+    data colors identical'
   weaknesses:
-  - Received symbol markersize=6 is on the small side for a 2400x2400 canvas; bumping
-    to 7-8 would improve cluster visibility without causing overplotting
-  - 'Design Excellence has room to grow: boundary lines could use a slightly stronger
-    dash pattern or colour tint to feel more intentional; EVM annotation could use
-    a slightly larger font for visual hierarchy'
+  - 'SC-03 (both): the axes carry only three labelled ticks (-2.5, 0.0, 2.5) on a
+    range of about +/-4.4, so the constellation levels +/-1 and +/-3 cannot be read
+    off an axis → ticks at the ideal levels or every 1 unit (e.g. -4:1:4 or the sorted
+    unique ideal levels). Likely cause: Axis without xticks/yticks, Makie''s automatic
+    tick spacing of 2.5.'
+  - 'Suggestion: set strokecolor of the ideal crosses to PAGE_BG instead of the default
+    black, so the outline separates the crosses from the clouds in the dark render
+    as well as in the light one.'
+  - 'Suggestion: the EVM label could carry the SNR it corresponds to (about 22 dB)
+    for engineers reading the diagnostic.'
   image_description: |-
     Light render (plot-light.png):
-      Background: warm off-white #FAF8F1 -- correct
-      Chrome: title "scatter-constellation-diagram · julia · makie · anyplot.ai" in dark ink, clearly readable; axis labels "In-Phase (I)" and "Quadrature (Q)" readable; tick labels at 13pt visible; EVM = 8.1% annotation visible in top-left
-      Data: 16 clusters of received symbols in Imprint brand green #009E73 (alpha ~0.35, markersize=6); 16 ideal reference points as red crosses (#AE3030, xcross, markersize=20); dashed decision boundaries at x/y = -2,0,2 in subtle 20% alpha ink
+      Background: warm off-white #FAF8F1, square 2400x2400 canvas.
+      Chrome: bold dark title "scatter-constellation-diagram · julia · makie · anyplot.ai" (~60% width); axis titles "In-Phase (I)" and "Quadrature (Q)" in dark ink; tick labels -2.5/0.0/2.5 in soft ink; top/right spines removed, no grid; "EVM = 8.1%" in the top-left corner clear of the clouds; horizontal legend below the axis on an elevated box ("Received symbols (n = 1200)", "Ideal 16-QAM points"). All readable.
+      Data: 16 clouds of received symbols in brand green #009E73 at alpha 0.5, size 7, each around a matte-red #AE3030 xcross (size 20, black outline) on the ±1, ±3 grid; dashed decision lines at ±2 and 0 in both directions, subtle. Equal aspect, symmetric limits about ±4.4.
       Legibility verdict: PASS
 
     Dark render (plot-dark.png):
-      Background: warm near-black #1A1A17 -- correct
-      Chrome: title, axis labels, tick labels all in light-coloured text (#F0EFE8 / #B8B7B0) against dark surface; no dark-on-dark failures; legend background uses elevated dark token #242420
-      Data: data colors identical to light render -- green received symbols and red ideal crosses unchanged; decision boundaries subtly visible against dark background
+      Background: warm near-black #1A1A17.
+      Chrome: title, axis titles in light ink #F0EFE8, ticks and EVM in #B8B7B0, legend box on #242420 with light text; no dark-on-dark text anywhere.
+      Data: identical green symbols and red crosses to the light render; the green dots read darker on the dark surface but are clearly visible; the crosses' black outline blends into the background, the red still stands out. Dashed boundaries visible but subordinate.
       Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
-      score: 28
+      score: 30
       max: 30
       items:
       - id: VQ-01
         name: Text Legibility
-        score: 7
+        score: 8
         max: 8
         passed: true
-        comment: 'All font sizes explicitly set. Title at 28pt, axis labels 16pt,
-          tick labels 13pt, EVM annotation 15pt, legend 14pt. Well-proportioned. Minor:
-          received symbol markersize=6 is small.'
+        comment: All sizes set (title 28, labels 16, ticks 13, EVM 18, legend 14);
+          readable in both themes
       - id: VQ-02
         name: No Overlap
         score: 6
         max: 6
         passed: true
-        comment: No text or element collisions. EVM annotation positioned clear of
-          data.
+        comment: No text collisions; EVM label and legend clear of data
       - id: VQ-03
         name: Element Visibility
-        score: 5
+        score: 6
         max: 6
         passed: true
-        comment: Ideal points prominent at markersize=20. Received clusters visible
-          but markersize=6 is on the small side.
+        comment: 1200 symbols at size 7, alpha 0.5 visible in both themes; crosses
+          prominent; legend glyphs match
       - id: VQ-04
         name: Color Accessibility
         score: 2
         max: 2
         passed: true
-        comment: CVD-safe Imprint palette. Redundant encoding via marker shape and
-          size.
+        comment: Green vs red separated also by size and shape (dot vs cross)
       - id: VQ-05
         name: Layout & Canvas
         score: 4
         max: 4
         passed: true
-        comment: Square canvas for equal-aspect. Plot fills canvas well. Legend in
-          dedicated grid row.
+        comment: Square canvas for equal aspect, plot fills it, legend in its own
+          row; canvas gate passed
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
         max: 2
         passed: true
-        comment: In-Phase (I) and Quadrature (Q) with unit notation. Correct title
-          format.
+        comment: In-Phase (I) / Quadrature (Q) as the spec asks
       - id: VQ-07
         name: Palette Compliance
         score: 2
         max: 2
         passed: true
-        comment: 'First series #009E73, ideal points #AE3030 (semantic matte-red for
-          reference). Backgrounds #FAF8F1/#1A1A17. Chrome correct both themes.'
+        comment: 'First series #009E73, ideal reference in matte red (spec asks for
+          red crosses); correct backgrounds both themes'
     design_excellence:
-      score: 13
+      score: 8
       max: 20
       items:
       - id: DE-01
         name: Aesthetic Sophistication
-        score: 5
+        score: 4
         max: 8
         passed: true
-        comment: Above default. Semantic colour assignment, semi-transparent density
-          encoding, clean typography hierarchy.
+        comment: 'Style-guide baseline: clean typography and theme tokens, nothing
+          decided beyond it'
       - id: DE-02
         name: Visual Refinement
-        score: 4
+        score: 2
         max: 6
-        passed: true
-        comment: Top/right spines removed. No cartesian grid (dashed decision boundaries
-          replace it). Subtle boundary alpha. Generous whitespace.
+        passed: false
+        comment: Spine and grid rules met; dashed boundaries are the spec's
       - id: DE-03
         name: Data Storytelling
-        score: 4
+        score: 2
         max: 6
-        passed: true
-        comment: 'Clear visual hierarchy: large red crosses vs small green clouds
-          communicates signal fidelity. EVM annotation quantifies the story.'
+        passed: false
+        comment: Hierarchy crosses-over-clouds and EVM label come from the Notes
     spec_compliance:
-      score: 15
+      score: 14
       max: 15
       items:
       - id: SC-01
@@ -129,27 +134,27 @@ review:
         score: 5
         max: 5
         passed: true
-        comment: I/Q scatter constellation diagram, 16-QAM, dual-layer structure.
+        comment: 16-QAM I/Q constellation scatter with ideal reference points
       - id: SC-02
         name: Required Features
         score: 4
         max: 4
         passed: true
-        comment: 'All 7 spec features present: ideal crosses, received dots, dashed
-          boundaries, DataAspect, EVM annotation, correct axes, symmetric limits.'
+        comment: 'All Notes and C1-C5 met: large crosses, semi-transparent dots, dashed
+          midway boundaries, DataAspect, symmetric limits, axis labels, EVM label'
       - id: SC-03
         name: Data Mapping
-        score: 3
+        score: 2
         max: 3
         passed: true
-        comment: I on X, Q on Y. Ideal grid at +/-1, +/-3. Received symbols correctly
-          scattered.
+        comment: Marks at their values; only three ticks (±2.5, 0) on ±4.4, constellation
+          levels ±1/±3 not readable off the axis (defect line)
       - id: SC-04
         name: Title & Legend
         score: 3
         max: 3
         passed: true
-        comment: Title format correct. Legend labels descriptive and accurate.
+        comment: Mandated title; legend entries readable and accurate
     data_quality:
       score: 15
       max: 15
@@ -159,20 +164,20 @@ review:
         score: 6
         max: 6
         passed: true
-        comment: All 16 QAM positions, noise spread, EVM metric, decision boundaries.
+        comment: All 16 points with Gaussian clouds, boundaries and EVM
       - id: DQ-02
         name: Realistic Context
         score: 5
         max: 5
         passed: true
-        comment: 16-QAM wireless/SDR engineering domain, realistic 20dB SNR, EVM 8.1%.
+        comment: 16-QAM receiver diagnostic, neutral engineering context
       - id: DQ-03
         name: Appropriate Scale
         score: 4
         max: 4
         passed: true
-        comment: '1200 symbols (spec: 500-2000), noise_std=0.18, symmetric +/-4.5
-          limits. Physically accurate.'
+        comment: 'Checked: ideal grid ±1/±3 on the axis, 1200 symbols (500-2000),
+          EVM 8.1% = 0.18*sqrt(2)/sqrt(10) matches the visible spread'
     code_quality:
       score: 10
       max: 10
@@ -182,33 +187,33 @@ review:
         score: 3
         max: 3
         passed: true
-        comment: Linear structure, no functions or classes.
+        comment: Linear Imports -> Columns -> Data -> Plot -> Save, no functions
       - id: CQ-02
         name: Reproducibility
         score: 2
         max: 2
         passed: true
-        comment: Random.seed!(42) at top.
+        comment: Random.seed!(42)
       - id: CQ-03
         name: Clean Imports
         score: 2
         max: 2
         passed: true
-        comment: 'All 5 imports used: CairoMakie, Colors, Printf, Random, Statistics.'
+        comment: All six packages used
       - id: CQ-04
         name: Code Elegance
         score: 2
         max: 2
         passed: true
-        comment: Idiomatic Julia/Makie. RGBAf, @sprintf, DataAspect. Appropriate complexity.
+        comment: Appropriate complexity; boundaries and limits derived concisely
       - id: CQ-05
         name: Output & API
         score: 1
         max: 1
         passed: true
-        comment: save(plot-$(THEME).png, px_per_unit=2). Current API.
+        comment: save plot-$(THEME).png, px_per_unit 2
     library_mastery:
-      score: 7
+      score: 5
       max: 10
       items:
       - id: LM-01
@@ -216,23 +221,27 @@ review:
         score: 4
         max: 5
         passed: true
-        comment: 'Strong idioms: Axis inline kwargs, scatter!/hlines!/vlines! compositing,
-          DataAspect(), Legend as grid element, RGBAf().'
+        comment: DataAspect(), inline Axis attributes, scatter!/hlines!/vlines! composition,
+          Legend placed in the layout grid with tellheight
       - id: LM-02
         name: Distinctive Features
-        score: 3
+        score: 1
         max: 5
-        passed: true
-        comment: DataAspect, RGBAf, hlines!/vlines! loop, Legend as grid component.
-          Makie-idiomatic but core primitives rather than distinctive advanced features.
+        passed: false
+        comment: Core primitives only, nothing beyond what the prompt mandates
   verdict: APPROVED
+  model: claude-opus-5-5
+  criteria_version: qc-933b623afc.aqr-60cf7fd770.sg-461c4c05fa.lib-f40e3d5f80
+  rendered_at: '2026-12-09T02:27:20Z'
 impl_tags:
   dependencies: []
   techniques:
   - annotations
-  - custom-legend
+  - layer-composition
   patterns:
   - data-generation
+  - explicit-figure
   dataprep: []
   styling:
   - alpha-blending
+  - minimal-chrome
