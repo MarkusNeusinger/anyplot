@@ -1,7 +1,7 @@
 # anyplot.ai
 # precision-recall: Precision-Recall Curve
 # Library: makie 0.24.16 | Julia 1.13.4
-# Quality: 87/100 | Updated: 2026-12-09
+# Quality: 88/100 | Updated: 2026-12-09
 
 using CairoMakie
 using Colors
@@ -97,6 +97,8 @@ ax = Axis(
     ygridcolor         = RGBAf(INK.r, INK.g, INK.b, 0.15),
     xminorgridvisible  = false,
     yminorgridvisible  = false,
+    xticks             = 0:0.2:1,
+    yticks             = 0:0.2:1,
 )
 xlims!(ax, -0.02, 1.02)
 ylims!(ax, 0.0, 1.05)
