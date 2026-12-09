@@ -43,7 +43,8 @@ df = DataFrame(
 )
 
 # Plot: reads only df and the constants above
-kinds = unique(df[!, KIND])
+link_kind = KIND in names(df) ? string.(df[!, KIND]) : fill("Connection", nrow(df))  # optional column
+kinds = unique(link_kind)
 nodes = unique(vcat(permutedims(hcat(df[!, SOURCE], df[!, TARGET]))...))
 n_nodes = length(nodes)
 node_x = Float64.(0:(n_nodes - 1))
@@ -76,7 +77,7 @@ ax = Axis(
 )
 
 # Arcs — color by link type; weight encodes opacity and linewidth
-for row in eachrow(df)
+for (row, kind) in zip(eachrow(df), link_kind)
     xi, xj = pos[row[SOURCE]], pos[row[TARGET]]
     r = abs(xj - xi) / 2.0
     h = r * ARC_HEIGHT_RATIO
@@ -87,7 +88,7 @@ for row in eachrow(df)
 
     alpha = 0.5 + 0.4 * (row[WEIGHT] / max_weight)
     lw    = 1.5 + 2.5 * (row[WEIGHT] / max_weight)
-    col   = IMPRINT_PALETTE[mod1(findfirst(isequal(row[KIND]), kinds), length(IMPRINT_PALETTE))]
+    col   = IMPRINT_PALETTE[mod1(findfirst(isequal(kind), kinds), length(IMPRINT_PALETTE))]
 
     lines!(ax, arc_x, arc_y; color = (col, alpha), linewidth = lw)
 end
@@ -121,7 +122,7 @@ leg_elements = Any[
 push!(leg_elements, [MarkerElement(color = IMPRINT_PALETTE[1], marker = :circle, markersize = 14,
                                    strokewidth = 1.5, strokecolor = PAGE_BG)])
 leg_labels = String[
-    let w = extrema(df[df[!, KIND] .== k, WEIGHT])
+    let w = extrema(df[link_kind .== k, WEIGHT])
         "$k (weight $(w[1])–$(w[2]))"
     end
     for k in kinds
