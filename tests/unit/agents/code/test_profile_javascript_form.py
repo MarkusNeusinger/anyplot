@@ -811,6 +811,8 @@ class TestMustFailIdioms:
               patternByLine[String(d[PRODUCT_LINE])] = PATTERNS[idx % PATTERNS.length];
             });
             const isStipple = patternByLine[String(data[0][PRODUCT_LINE])] === "stipple";
+            const nIn = (Number(data[0][SALES]) > 100 ? 1 : 0) + (Number(data[1][SALES]) > 100 ? 1 : 0);
+            const bothAbove = nIn === 2;
         """)
         clean = check_js(muix_source(extra=pattern_dispatch))
         assert clean.status == "pass", clean.findings

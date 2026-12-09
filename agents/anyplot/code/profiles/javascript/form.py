@@ -2437,11 +2437,30 @@ def _expr_touches_data(jsrc: _JsSource, expr: Node, flow: _PlotDataFlow) -> bool
         op = node.child_by_field_name("operator")
         if op is not None and src.text(op) == "typeof":
             return False
+        arg = node.child_by_field_name("argument")
+        return arg is not None and _expr_touches_data(jsrc, arg, flow)
+    if node.type == "binary_expression":
+        left = node.child_by_field_name("left")
+        right = node.child_by_field_name("right")
+        return (left is not None and _expr_touches_data(jsrc, left, flow)) or (
+            right is not None and _expr_touches_data(jsrc, right, flow)
+        )
     if node.type == "ternary_expression":
         cons = node.child_by_field_name("consequence")
         alt = node.child_by_field_name("alternative")
         return (cons is not None and _expr_touches_data(jsrc, cons, flow)) or (
             alt is not None and _expr_touches_data(jsrc, alt, flow)
+        )
+    if node.type == "array":
+        return any(
+            _expr_touches_data(jsrc, js_named(it)[0] if it.type == "spread_element" and js_named(it) else it, flow)
+            for it in js_named(node)
+        )
+    if node.type == "template_string":
+        return any(
+            _expr_touches_data(jsrc, js_named(ch)[0], flow)
+            for ch in node.children
+            if ch.type == "template_substitution" and js_named(ch)
         )
     if node.type == "subscript_expression":
         prop = js_property(src, node)
