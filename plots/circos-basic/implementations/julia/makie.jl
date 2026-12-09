@@ -6,6 +6,7 @@
 using CairoMakie
 using Makie
 using Colors
+using DataFrames
 using Random
 
 # --- Theme tokens (see prompts/default-style-guide.md "Theme-adaptive Chrome") ---
@@ -20,10 +21,14 @@ const IMPRINT_PALETTE = [
     colorant"#AE3030", colorant"#2ABCCD", colorant"#954477", colorant"#99B314",
 ]
 
-# --- Data: request volume between backend service modules over one day ---
-Random.seed!(42)
-modules = ["Frontend", "API", "Auth", "Cache", "Queue", "Database", "Logging", "Analytics"]
+# Columns: set these to your table's column names
+const SOURCE = "Source module"          # role: source
+const TARGET = "Target module"          # role: target
+const VALUE = "Call volume (thousands/day)" # role: value
+const TRACK = "Linked modules"          # role: track_data
 
+# Data: request volume between backend service modules over one day
+Random.seed!(42)
 edges = [
     ("Frontend", "API"), ("Frontend", "Auth"), ("API", "Auth"), ("API", "Database"),
     ("API", "Cache"), ("API", "Queue"), ("Auth", "Database"), ("Auth", "Cache"),
@@ -31,19 +36,28 @@ edges = [
     ("Database", "Logging"), ("Analytics", "Database"), ("Analytics", "API"),
     ("Analytics", "Logging"), ("Cache", "Logging"),
 ]
-weight = rand(8:60, length(edges))  # thousands of calls / day
+df = DataFrame(
+    SOURCE => first.(edges),
+    TARGET => last.(edges),
+    VALUE => rand(8:60, length(edges)),
+)
 
+# Plot: reads only df and the constants above
 # --- Geometry: one arc per module, sized by total call volume touching it ---
+modules      = unique(vcat(df[!, SOURCE], df[!, TARGET]))
 n            = length(modules)
 idx          = Dict(m => i for (i, m) in enumerate(modules))
+src          = [idx[m] for m in df[!, SOURCE]]
+dst          = [idx[m] for m in df[!, TARGET]]
+weight       = df[!, VALUE]
 gap          = deg2rad(3.0)
 degree       = zeros(Int, n)                 # number of distinct links per module (track data)
 mod_total    = zeros(Float64, n)              # sum of call volume touching each module
-for (k, (s, t)) in enumerate(edges)
-    mod_total[idx[s]] += weight[k]
-    mod_total[idx[t]] += weight[k]
-    degree[idx[s]]    += 1
-    degree[idx[t]]    += 1
+for k in eachindex(weight)
+    mod_total[src[k]] += weight[k]
+    mod_total[dst[k]] += weight[k]
+    degree[src[k]]    += 1
+    degree[dst[k]]    += 1
 end
 
 available = 2π - n * gap
@@ -55,8 +69,8 @@ arc_stop  = arc_start .+ span
 # Sub-divide each module's arc into one foot per edge touching it (in edge order).
 foot = Dict{Tuple{Int, Int}, Tuple{Float64, Float64}}()  # (edge_index, module_index) -> (a0, a1)
 sub_cursor = copy(arc_start)
-for (k, (s, t)) in enumerate(edges)
-    si, ti = idx[s], idx[t]
+for k in eachindex(weight)
+    si, ti = src[k], dst[k]
     w = weight[k] * per_unit
     foot[(k, si)] = (sub_cursor[si], sub_cursor[si] + w)
     sub_cursor[si] += w
@@ -76,8 +90,8 @@ on_ring = (t, rad) -> Point2f(rad * cos(t), rad * sin(t))
 # Custom Makie recipe (Makie.@recipe): a circos chord is its own plot type,
 # not a bare poly! call — it owns its point-generation pipeline behind
 # `circoschord!`, in the same spirit as Makie's built-in recipes (e.g. band!).
-@recipe(CircosChord) do scene
-    Theme(a0 = 0.0, a1 = 0.0, b0 = 0.0, b1 = 0.0, radius = 0.6, color = :gray)
+@recipe(CircosChord, a0, a1, b0, b1) do scene
+    Theme(radius = 0.6, color = :gray)
 end
 
 function Makie.plot!(chord::CircosChord)
@@ -97,8 +111,7 @@ title       = "Service Call Volume · circos-basic · julia · makie · anyplot.
 title_ratio = length(title) > 67 ? 67 / length(title) : 1.0
 titlesize   = max(14, round(Int, 20 * title_ratio))
 
-# --- Plot ---
-fig = Figure(size = (1200, 1200), backgroundcolor = PAGE_BG)
+fig =Figure(size = (1200, 1200), backgroundcolor = PAGE_BG)
 
 ax = Axis(
     fig[1, 1];
@@ -117,13 +130,12 @@ limits!(ax, -1.55, 1.55, -1.5, 1.2)
 # module (hue family) so overlapping regions blend within a family rather
 # than criss-crossing many unrelated hues; heavier flows within a family
 # drawn first so thin flows stay visible on top.
-order = sort(1:length(edges); by = k -> (idx[edges[k][1]], -weight[k]))
+order = sort(eachindex(weight); by = k -> (src[k], -weight[k]))
 for k in order
-    s, t   = edges[k]
-    si, ti = idx[s], idx[t]
+    si, ti = src[k], dst[k]
     a0, a1 = foot[(k, si)]
     b0, b1 = foot[(k, ti)]
-    circoschord!(ax; a0 = a0, a1 = a1, b0 = b0, b1 = b1, radius = r_ribbon,
+    circoschord!(ax, a0, a1, b0, b1; radius = r_ribbon,
         color = (IMPRINT_PALETTE[si], 0.4))
 end
 
@@ -158,7 +170,7 @@ end
 
 # Footnote: clarify the encoding without faking interactivity.
 text!(ax, 0.0, -1.42;
-    text = "Ribbon width ∝ call volume · inner bar ∝ number of linked modules",
+    text = "Ribbon width ∝ $(lowercase(first(split(VALUE, " (")))) · inner bar ∝ $(lowercase(TRACK))",
     align = (:center, :bottom), color = INK_SOFT, fontsize = 16)
 
 # --- Save ---
