@@ -1,14 +1,12 @@
 # anyplot.ai
 # bar-diverging-likert: Likert Scale Diverging Bar Chart
 # Library: makie 0.24.16 | Julia 1.13.4
-# Quality: 86/100 | Updated: 2026-12-09
+# Quality: 87/100 | Updated: 2026-12-09
 
 using CairoMakie
 using Colors
 using DataFrames
 using Random
-
-Random.seed!(42)
 
 # Theme tokens
 const THEME       = get(ENV, "ANYPLOT_THEME", "light")
@@ -16,7 +14,6 @@ const PAGE_BG     = THEME == "light" ? colorant"#FAF8F1" : colorant"#1A1A17"
 const ELEVATED_BG = THEME == "light" ? colorant"#FFFDF6" : colorant"#242420"
 const INK         = THEME == "light" ? colorant"#1A1A17" : colorant"#F0EFE8"
 const INK_SOFT    = THEME == "light" ? colorant"#4A4A44" : colorant"#B8B7B0"
-const INK_MUTED   = THEME == "light" ? colorant"#6B6A63" : colorant"#A8A79F"
 
 # Imprint ordered categories — Likert steps of one diverging ramp (marks stops):
 # matte red pole (disagree) -> grey midpoint (neutral) -> brand green pole (agree)
@@ -53,7 +50,6 @@ df = DataFrame(
 
 # Plot: reads only df and the constants above
 levels = [STRONGLY_DISAGREE, DISAGREE, NEUTRAL, AGREE, STRONGLY_AGREE]
-level_cols = [COL_SD, COL_D, COL_N, COL_A, COL_SA]
 share(col) = Float64.(coalesce.(df[!, col], 0.0))
 
 # Sort ascending by net agreement (SA + A - SD - D): most negative at the bottom
