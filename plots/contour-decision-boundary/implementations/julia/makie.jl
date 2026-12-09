@@ -44,8 +44,8 @@ n_classes = length(class_names)
 k = 9
 pad_x = 0.06 * (maximum(petal_length) - minimum(petal_length))
 pad_y = 0.06 * (maximum(petal_width) - minimum(petal_width))
-xs = range(minimum(petal_length) - pad_x, maximum(petal_length) + pad_x; length = 150)
-ys = range(minimum(petal_width) - pad_y, maximum(petal_width) + pad_y; length = 150)
+xs = range(minimum(petal_length) - pad_x, maximum(petal_length) + pad_x; length = 360)
+ys = range(minimum(petal_width) - pad_y, maximum(petal_width) + pad_y; length = 360)
 
 region = Matrix{Int}(undef, length(xs), length(ys))
 for (i, gx) in enumerate(xs), (j, gy) in enumerate(ys)
@@ -64,29 +64,6 @@ for p in eachindex(species_idx)
     nearest = partialsortperm(dist_sq, 1:k)
     votes = [count(==(c), species_idx[nearest]) for c in 1:n_classes]
     correctly_classified[p] = argmax(votes) == species_idx[p]
-end
-
-# Deterministic jitter for exact-duplicate (petal_length, petal_width) pairs so
-# that overlapping hit/miss markers don't collapse into a single confusing
-# glyph. Classification above uses the true coordinates; only the plotted
-# marker positions are nudged.
-plot_x = copy(petal_length)
-plot_y = copy(petal_width)
-duplicate_groups = Dict{Tuple{Float64,Float64},Vector{Int}}()
-for (i, key) in enumerate(zip(petal_length, petal_width))
-    push!(get!(duplicate_groups, key, Int[]), i)
-end
-jitter_rx = 0.018 * (maximum(petal_length) - minimum(petal_length))
-jitter_ry = 0.018 * (maximum(petal_width) - minimum(petal_width))
-for idxs in values(duplicate_groups)
-    n_dup = length(idxs)
-    if n_dup > 1
-        for (rank, i) in enumerate(idxs)
-            angle = 2π * (rank - 1) / n_dup
-            plot_x[i] += jitter_rx * cos(angle)
-            plot_y[i] += jitter_ry * sin(angle)
-        end
-    end
 end
 
 # --- Plot ---------------------------------------------------------------------
@@ -117,6 +94,7 @@ ax = Axis(
     xgridvisible = false,
     ygridvisible = false,
 )
+limits!(ax, extrema(xs)..., extrema(ys)...)
 
 region_f = Float64.(region)
 
@@ -142,13 +120,13 @@ for c in 1:n_classes
     hit = in_class .& correctly_classified
     miss = in_class .& .!correctly_classified
     scatter!(
-        ax, plot_x[hit], plot_y[hit];
-        color = class_colors[c], markersize = 16, marker = :circle,
+        ax, petal_length[hit], petal_width[hit];
+        color = (class_colors[c], 0.8), markersize = 16, marker = :circle,
         strokewidth = 1.5, strokecolor = PAGE_BG, label = class_names[c],
     )
     scatter!(
-        ax, plot_x[miss], plot_y[miss];
-        color = class_colors[c], markersize = 20, marker = :xcross,
+        ax, petal_length[miss], petal_width[miss];
+        color = (class_colors[c], 0.8), markersize = 20, marker = :xcross,
         strokewidth = 2, strokecolor = INK,
     )
 end
