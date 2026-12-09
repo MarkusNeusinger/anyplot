@@ -2,133 +2,125 @@ library: makie
 language: julia
 specification_id: bland-altman-basic
 created: '2026-08-11T11:03:26Z'
-updated: '2026-08-11T11:17:30Z'
+updated: '2026-12-09T05:16:12Z'
 generated_by: claude-sonnet
-workflow_run: 31484690176
+workflow_run: 48232972311
 issue: 2032
-language_version: 1.11.9
-library_version: 0.21.9
+language_version: 1.13.4
+library_version: 0.24.16
 preview_url_light: https://storage.googleapis.com/anyplot-images/plots/bland-altman-basic/julia/makie/plot-light.png
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/bland-altman-basic/julia/makie/plot-dark.png
 preview_html_light: null
 preview_html_dark: null
-quality_score: 91
+quality_score: 83
 review:
   strengths:
-  - Shaded limits-of-agreement band (band!) gives the acceptable-range region distinct
-    visual weight and is a genuinely distinctive Makie feature added over attempt
-    1
-  - Reference lines now use the theme-adaptive neutral INK token instead of the semantic-red
-    palette slot, fixing the attempt-1 VQ-07 finding
-  - Explicit LinearTicks(7) on both axes produces much denser, more readable gridlines
-    than Makie's prior auto-tick default, fixing the attempt-1 VQ-01 finding
-  - Correct Bland-Altman statistics (bias, +/-1.96 SD limits of agreement) computed
-    via Statistics.mean/std and rendered with idiomatic hlines!/band!
-  - Both renders are pixel-consistent for data color and correctly flip chrome (title,
-    labels, ticks, spines, grid) between light and dark themes
-  - Moderate alpha (0.65) plus a subtle marker stroke satisfies the spec's 'reveal
-    overlapping observations' requirement without muddying the point cloud
-  - Realistic, neutral domain data (automated cuff vs. mercury reference sphygmomanometer,
-    90 subjects) at an appropriate mmHg scale
-  - No AR-08 / AR-09 issues found in either render; canvas is exactly 3200x1800
+  - Value labels for bias and both limits of agreement sit in a reserved strip right
+    of the data (xlims! extended by x_label_room), so every label is attributable
+    to its line and clear of all points in both renders
+  - 'Statistics computed from the data: bias = mean(diff), limits = bias ± 1.96·std(diff);
+    labels read 4.1, 14.0 and −5.7 and match their lines'
+  - 'Basic variant respected: only the bias line, the two dashed limit lines and their
+    value labels — no tinted zone, trend line or callouts'
+  - 'Theme tokens threaded through every chrome element; Imprint green #009E73 points
+    identical in both renders, reference lines flip between INK tones'
+  - 'Adaptable structure: column constants with role comments, one # Data block ending
+    in df, dropmissing before the statistics'
+  - 'Idiomatic Makie: hlines! for axis-spanning reference lines, text! with pixel
+    offsets anchored in data coordinates, LinearTicks on both axes'
   weaknesses:
-  - The '+1.96 SD = 14.0' annotation is anchored at x_max with align=(:right,:bottom);
-    since x_max is the actual rightmost data point's mean value, that same point sits
-    directly under/behind the leading 'S' of 'SD' in both renders — a real (if minor)
-    marker/text overlap, not just proximity
-  - The 'Bias = 4.1' annotation likewise sits immediately above a data point that
-    touches the bias line at x_max, leaving very little breathing room between marker
-    and label
-  - Design is competent and now has one distinctive touch (the shaded band) but remains
-    a fairly conventional Bland-Altman layout beyond that — a marginal density strip
-    for the difference distribution or similar would push Design Excellence further
+  - 'Suggestion: the x ticks start at 120 while the leftmost pairs sit near 107; a
+    tick near the data''s left edge (e.g. via LinearTicks with more candidates) would
+    let the reader read the lowest means directly.'
   image_description: |-
     Light render (plot-light.png):
-      Background: Warm off-white, consistent with #FAF8F1 — not pure white, not dark.
-      Chrome: Bold dark title "bland-altman-basic · julia · makie · anyplot.ai" centered at top; dark-ink axis labels "Mean of Two Devices (mmHg)" / "Difference: New − Reference (mmHg)"; softer-ink tick labels on both axes with denser LinearTicks(7) gridlines (105/120/135/150/165/180 on x, -5/0/5/10/15/20 on y); only left+bottom spines visible; faint gridlines; a light shaded band spans the limits-of-agreement region.
-      Data: 90 semi-transparent brand-green (#009E73) scatter points (alpha 0.65, thin light-colored stroke); a solid neutral-ink bias line labeled "Bias = 4.1"; two dashed neutral-ink limit-of-agreement lines labeled "+1.96 SD = 14.0" and "−1.96 SD = -5.7".
-      Legibility verdict: PASS overall — all title/axis/tick text is clearly readable against the light background. One localized issue: the rightmost data point (at x_max, where both annotations are anchored) sits directly under/behind the "+1.96 SD = 14.0" text and touches the "Bias = 4.1" line/label — a real but minor marker/text overlap, not a legibility failure of the surrounding chrome.
+      Background: warm off-white consistent with #FAF8F1, not pure white.
+      Chrome: bold dark title "bland-altman-basic · julia · makie · anyplot.ai" centred at the top (~45 % of width); dark axis titles "Mean of Two Devices (mmHg)" and "Difference: New − Reference (mmHg)"; softer-ink tick labels (x 120–195, y −5–20); left and bottom spines only; faint grid.
+      Data: 90 brand-green #009E73 points at alpha 0.65 with a thin page-coloured stroke; solid dark bias line at 4.1 and dashed dark lines at 14.0 and −5.7, labelled "Bias = 4.1", "+1.96 SD = 14.0", "−1.96 SD = -5.7" in a strip right of the data, no overlap with any point. A few points outside the limits (expected). No band between the limits.
+      Legibility verdict: PASS
 
     Dark render (plot-dark.png):
-      Background: Warm near-black, consistent with #1A1A17 — not pure black, not light.
-      Chrome: Identical layout with chrome flipped to light ink (title/axis labels in light off-white, ticks in a lighter gray) and light-toned spines/gridlines; same shaded LOA band, now visible as a slightly lighter rectangle against the near-black surface.
-      Data: Scatter points, bias/LOA line positions, brand-green color, and annotation placement are pixel-consistent with the light render; only chrome changed, confirming theme-adaptive tokens were threaded through correctly.
-      Legibility verdict: PASS overall — no dark-on-dark failures, all chrome text reads clearly against the dark background. Same localized marker/annotation overlap near x_max as in the light render (data-layer issue, not a theme-adaptation failure).
+      Background: warm near-black consistent with #1A1A17, not pure black.
+      Chrome: title and axis titles in light off-white, tick labels in light grey, grid subtle; no dark-on-dark text.
+      Data: point colour #009E73 identical to the light render; bias and limit lines and their labels flip to light ink and remain clearly visible; same positions as light.
+      Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
-      score: 27
+      score: 30
       max: 30
       items:
       - id: VQ-01
         name: Text Legibility
-        score: 7
+        score: 8
         max: 8
         passed: true
-        comment: Readable in both themes; explicit LinearTicks(7) on both axes now
-          gives dense, well-spaced gridlines (fixes attempt-1 finding)
+        comment: Title 20, axis titles 14, ticks 12, labels 13 — the Makie style-guide
+          sizes; readable in both themes
       - id: VQ-02
         name: No Overlap
-        score: 4
+        score: 6
         max: 6
-        passed: false
-        comment: Rightmost data point (at x_max) sits directly under the '+1.96 SD
-          = 14.0' text and touches the 'Bias = 4.1' line/label in both renders — real
-          marker/text overlap, not severe enough for 0
+        passed: true
+        comment: Value labels sit in a reserved strip right of the data; no text touches
+          a point or another text
       - id: VQ-03
         name: Element Visibility
         score: 6
         max: 6
         passed: true
-        comment: markersize=14, alpha=0.65 appropriate for 90 points
+        comment: markersize 14 at alpha 0.65 suits 90 points; all three reference
+          lines visible in both themes
       - id: VQ-04
         name: Color Accessibility
         score: 2
         max: 2
         passed: true
-        comment: Good contrast in both themes; no red-green-only signal
+        comment: Single green series against neutral ink lines; no red-green signal
       - id: VQ-05
         name: Layout & Canvas
         score: 4
         max: 4
         passed: true
-        comment: Exact 3200x1800 canvas, no cutoff, canvas gate passed
+        comment: 3200×1800, canvas gate passed; plot fills the canvas, nothing cut
+          off
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
         max: 2
         passed: true
-        comment: Descriptive with mmHg units
+        comment: Descriptive axis titles with mmHg units
       - id: VQ-07
         name: Palette Compliance
         score: 2
         max: 2
         passed: true
-        comment: 'First series #009E73; reference lines/band now use theme-adaptive
-          neutral INK token instead of semantic red (fixes attempt-1 finding); both
-          renders theme-correct'
+        comment: 'First series #009E73; backgrounds #FAF8F1 / #1A1A17; both renders
+          theme-correct'
     design_excellence:
-      score: 15
+      score: 9
       max: 20
       items:
       - id: DE-01
         name: Aesthetic Sophistication
-        score: 6
+        score: 4
         max: 8
-        comment: Shaded LOA band and careful right-aligned annotations lift this above
-          a default scatter, but the overall layout is still a fairly conventional
-          Bland-Altman plot
+        passed: true
+        comment: The style-guide baseline, nothing beyond it
       - id: DE-02
         name: Visual Refinement
-        score: 4
+        score: 3
         max: 6
-        comment: Spines removed, subtle grid, generous whitespace, marker stroke for
-          definition, band adds tonal refinement
+        passed: true
+        comment: A label strip reserved right of the data (x_label_room) keeps all
+          three value labels clear of the points — a label-placement decision beyond
+          the baseline
       - id: DE-03
         name: Data Storytelling
-        score: 5
+        score: 2
         max: 6
-        comment: Shaded band plus labeled bias/LOA lines give a clear, immediately
-          legible focal point for the agreement region
+        passed: false
+        comment: Data and the required lines displayed, no hierarchy chosen beyond
+          the Notes
     spec_compliance:
       score: 15
       max: 15
@@ -138,26 +130,28 @@ review:
         score: 5
         max: 5
         passed: true
-        comment: Correct Bland-Altman difference plot
+        comment: 'Bland-Altman difference plot, basic variant: no tinted zone, trend
+          or extra lines'
       - id: SC-02
         name: Required Features
         score: 4
         max: 4
         passed: true
-        comment: Bias line, dashed +/-1.96 SD lines, annotations, moderate transparency,
-          plus shaded LOA band
+        comment: Mean on x, difference on y, solid bias line, dashed ±1.96 SD lines,
+          annotated values, alpha 0.65 — all Notes and C1–C5 met
       - id: SC-03
         name: Data Mapping
         score: 3
         max: 3
         passed: true
-        comment: X = mean of pair, Y = new - reference
+        comment: x = (m1+m2)/2, y = m1−m2, no jitter; the right strip past the data
+          holds the value labels
       - id: SC-04
         name: Title & Legend
         score: 3
         max: 3
         passed: true
-        comment: Correct title format; legend correctly omitted for single series
+        comment: Mandated title format; legend N/A for a single series
     data_quality:
       score: 15
       max: 15
@@ -167,20 +161,21 @@ review:
         score: 6
         max: 6
         passed: true
-        comment: Shows full pair set, bias, and both LOA bounds
+        comment: 90 pairs, a bias away from zero, a few points outside the limits
       - id: DQ-02
         name: Realistic Context
         score: 5
         max: 5
         passed: true
-        comment: Automated cuff vs. mercury reference, 90 subjects, neutral medical-device-validation
-          framing
+        comment: Automated cuff vs. mercury reference sphygmomanometer on 90 subjects
+          — neutral medical-device validation
       - id: DQ-03
         name: Appropriate Scale
         score: 4
         max: 4
         passed: true
-        comment: Realistic systolic BP range (~105-190 mmHg) and mmHg differences
+        comment: Systolic means 107–184 mmHg; bias 4.1 matches the simulated +4 offset;
+          limits 14.0 / −5.7 follow bias ± 1.96·SD computed in code
     code_quality:
       score: 10
       max: 10
@@ -190,7 +185,7 @@ review:
         score: 3
         max: 3
         passed: true
-        comment: No functions/classes, flat script
+        comment: Flat top-to-bottom script, no functions
       - id: CQ-02
         name: Reproducibility
         score: 2
@@ -202,13 +197,13 @@ review:
         score: 2
         max: 2
         passed: true
-        comment: Only CairoMakie, Colors, Random, Statistics used
+        comment: CairoMakie, Colors, DataFrames, Random, Statistics all used
       - id: CQ-04
         name: Code Elegance
         score: 2
         max: 2
         passed: true
-        comment: No fake UI, clean idiomatic flow
+        comment: Statistics.mean/std, hlines!, no hand-rolled algorithm
       - id: CQ-05
         name: Output & API
         score: 1
@@ -216,33 +211,36 @@ review:
         passed: true
         comment: save("plot-$(THEME).png", fig; px_per_unit = 2)
     library_mastery:
-      score: 9
+      score: 4
       max: 10
       items:
       - id: LM-01
         name: Idiomatic Usage
-        score: 5
+        score: 3
         max: 5
         passed: true
-        comment: Idiomatic Axis/scatter!/hlines!/band!/text!/LinearTicks usage
+        comment: Standard Axis/scatter!/hlines!/text! usage, nothing beyond the library
+          prompt
       - id: LM-02
         name: Distinctive Features
-        score: 4
+        score: 1
         max: 5
-        passed: true
-        comment: Shaded band! region for the LOA band is a distinctive Makie-specific
-          touch added over attempt 1, addressing that finding directly
+        passed: false
+        comment: Nothing beyond what the library prompt mandates
   verdict: APPROVED
+  model: claude-opus-5-5
+  criteria_version: qc-933b623afc.aqr-60cf7fd770.sg-461c4c05fa.lib-f40e3d5f80
+  rendered_at: '2026-12-09T05:12:39Z'
 impl_tags:
   dependencies: []
   techniques:
   - annotations
   - manual-ticks
-  - layer-composition
   patterns:
   - data-generation
+  - explicit-figure
   dataprep: []
   styling:
   - alpha-blending
-  - edge-highlighting
-  - grid-styling
+  - minimal-chrome
+  - publication-ready
