@@ -2,60 +2,42 @@ library: makie
 language: julia
 specification_id: chessboard-pieces
 created: '2026-09-01T23:19:34Z'
-updated: '2026-09-01T23:42:09Z'
+updated: '2026-12-09T02:59:28Z'
 generated_by: claude-sonnet
-workflow_run: 33569442772
+workflow_run: 48215658826
 issue: 3350
-language_version: 1.11.9
-library_version: 0.21.9
+language_version: 1.13.4
+library_version: 0.24.16
 preview_url_light: https://storage.googleapis.com/anyplot-images/plots/chessboard-pieces/julia/makie/plot-light.png
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/chessboard-pieces/julia/makie/plot-dark.png
 preview_html_light: null
 preview_html_dark: null
-quality_score: 90
+quality_score: 85
 review:
   strengths:
-  - The King/Queen glyph fallback issue from Attempt 1 is fixed — explicitly setting
-    font="DejaVu Sans" on the text! calls now renders proper crown silhouettes for
-    K/Q (distinct from the fan-of-dots blob seen before) alongside the already-clean
-    Rook/Bishop/Knight/Pawn glyphs.
-  - 'Checkerboard square colors are derived from approved tokens (blend of page background
-    + brand green #009E73 via weighted_color_mean) instead of an invented hue — ties
-    the board to Imprint identity while still reading as a felt/wood board, and adapts
-    correctly between themes.'
-  - Piece fill/stroke scheme keeps white-vs-black piece identity constant across themes
-    while guaranteeing contrast against either square shade via an opposite-polarity
-    stroke — a clever accessibility solution.
-  - 'Correct chess conventions: h1 is the light square, a1 is dark, white pieces start
-    at the bottom (ranks 1-2) — matches the spec''s orientation requirement exactly.'
-  - Realistic, well-known, factually accurate game position (Scholar's Mate final
-    position) exercising all six piece types for both colors, with correct piece counts
-    including the captured f7 pawn.
-  - 'Clean, idiomatic KISS script: heatmap! for the checkerboard, text! with stroke
-    for glyphs, DataAspect() for square cells, deterministic fixed position data,
-    no functions/classes.'
-  - Theme-adaptive chrome flips correctly between light and dark (title, tick labels,
-    border); canvas gate passed at 2400x2400.
+  - 'Board shades are blended from the page background and brand green #009E73 and
+    adapt per theme, tying the board to the Imprint identity'
+  - Fill/stroke polarity keeps white vs black piece identity fixed across themes while
+    staying legible on both square shades
+  - 'Correct conventions: white at the bottom, a1 dark, h1 light, file and rank labels
+    outside the board'
+  - Accurate Scholar's Mate final position covering all six piece types for both colors
+  - 'Idiomatic Makie: heatmap! for the board, text! with stroke and center alignment
+    for glyphs, DataAspect() for square cells'
   weaknesses:
-  - No visual hierarchy highlights the checkmate itself — the board is purely descriptive
-    with no emphasis (e.g. a subtle ring/accent) on the mating queen or attacked king
-    square. Not a spec violation (annotations are only expected when explicitly requested),
-    but it caps Data Storytelling (DE-03) at the default score.
-  - The board-square colors are a custom-computed blend (weighted_color_mean of PAGE_BG
-    + BRAND) rather than a literal Imprint palette hex or semantic anchor — defensible
-    here since board shading isn't a categorical data series, but worth flagging as
-    a pattern to watch if it recurs elsewhere without a documented rationale.
+  - 'Suggestion: a subtle emphasis on the mating queen on f7 and the king on e8 would
+    give the position a focal point.'
   image_description: |-
     Light render (plot-light.png):
-      Background: Warm off-white, matches #FAF8F1 — not pure white.
-      Chrome: Title "chessboard-pieces · julia · makie · anyplot.ai" in dark ink, centered top, fully visible, not clipped. File letters (a-h) below the board and rank numbers (1-8) to the left render in soft dark gray — all clearly legible against the light background.
-      Data: 8x8 checkerboard alternates cream squares and a muted sage/teal-green square (blended from page background + brand green #009E73); h1 (bottom-right) is light, a1 (bottom-left) is dark — correct standard chess orientation. White pieces render as pale/cream glyphs with a dark outline stroke; black pieces render as solid near-black glyphs with a cream outline stroke — all fully legible against either square shade. Rook, Bishop, Knight, Pawn, King, and Queen glyphs are now all crisp and recognizable (the King shows a crown-with-cross silhouette, the Queen shows a multi-point pearled crown) — the font-fallback blob issue from Attempt 1 is resolved.
+      Background: warm off-white #FAF8F1, not pure white.
+      Chrome: title "chessboard-pieces · julia · makie · anyplot.ai" in dark ink, centered, unclipped; file letters a-h below and rank numbers 1-8 left of the board in soft dark gray, all readable; thin dark rim around the board.
+      Data: 8x8 board of cream and sage-green squares (page/brand-green blend), a1 dark, h1 light, white at bottom. White pieces cream-filled with dark stroke, black pieces near-black with cream stroke; all six types recognizable; Scholar's Mate final position, every piece centered on its square with inset.
       Legibility verdict: PASS
 
     Dark render (plot-dark.png):
-      Background: Warm near-black, matches #1A1A17 — not pure black.
-      Chrome: Title renders in light/cream ink, fully visible, not clipped. File/rank labels render in a lighter gray — clearly visible, no dark-on-dark failures.
-      Data: Checkerboard alternates a mid-gray square and a deep forest-green square (same blend formula, anchored to the dark background) — clearly distinct from the page background. Piece fill/stroke colors are identical in hex value to the light render (white pieces stay pale/cream-filled with dark stroke, black pieces stay near-black-filled with cream stroke) — only the board/chrome tones shifted per theme, as expected. All six piece types remain legible and distinguishable, including King and Queen.
+      Background: warm near-black #1A1A17, not pure black.
+      Chrome: title in light ink, file/rank labels light gray, thin light rim around the board; no dark-on-dark text.
+      Data: board alternates mid-gray and deep forest-green squares; piece fill/stroke colors identical to the light render; all pieces legible on both square shades.
       Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
@@ -67,74 +49,75 @@ review:
         score: 8
         max: 8
         passed: true
-        comment: All font sizes explicit; King/Queen glyph fallback from Attempt 1
-          fixed via font="DejaVu Sans" — all six piece types now readable in both
-          themes, title fits without clipping
+        comment: Title, file letters and rank numbers have explicit sizes and read
+          clearly in both themes; all six piece glyphs render via DejaVu Sans
       - id: VQ-02
         name: No Overlap
         score: 6
         max: 6
         passed: true
-        comment: No overlap between title, tick labels, or pieces
+        comment: No text collisions; each piece sits alone in its square
       - id: VQ-03
         name: Element Visibility
         score: 6
         max: 6
         passed: true
-        comment: Large (fontsize=76) glyphs appropriate for 32 sparse pieces on a
-          2400x2400 canvas
+        comment: Glyphs at fontsize 76 are prominent for 31 sparse pieces; opposite-polarity
+          strokes keep them visible on both square shades
       - id: VQ-04
         name: Color Accessibility
         score: 2
         max: 2
         passed: true
-        comment: Piece identity encoded via fill/stroke luminance contrast, not hue
-          — inherently colorblind-safe
+        comment: White vs black pieces are told apart by luminance (fill/stroke),
+          not hue; CVD-safe
       - id: VQ-05
         name: Layout & Canvas
         score: 4
         max: 4
         passed: true
-        comment: Board fills nearly the full square canvas with balanced margins;
+        comment: Square 2400x2400 canvas; the board fills it with balanced margins;
           nothing cut off
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
         max: 2
         passed: true
-        comment: File/rank labels (a-h, 1-8) are the correct domain-appropriate coordinate
-          labels
+        comment: File letters a-h and rank numbers 1-8 are the domain coordinate labels;
+          N/A for axis titles
       - id: VQ-07
         name: Palette Compliance
         score: 2
         max: 2
         passed: true
-        comment: 'Board colors derived from approved tokens (PAGE_BG + brand #009E73
-          blend); theme-correct chrome in both renders; no banned colormaps'
+        comment: 'Board shades blended from page background and brand #009E73 (not
+          a data colormap); backgrounds #FAF8F1/#1A1A17; chrome theme-correct in both
+          renders'
     design_excellence:
-      score: 13
+      score: 9
       max: 20
       items:
       - id: DE-01
         name: Aesthetic Sophistication
-        score: 6
+        score: 5
         max: 8
         passed: true
-        comment: Thoughtful brand-tied board coloring and stroke-outlined pieces,
-          no longer undercut by the K/Q glyph issue
+        comment: 'Beyond baseline: board tied to the brand green via a page/brand
+          blend, and a fill/stroke polarity scheme that keeps piece identity fixed
+          across themes'
       - id: DE-02
         name: Visual Refinement
-        score: 5
+        score: 2
         max: 6
         passed: true
-        comment: Spines removed, no grid, generous whitespace, subtle manual border
+        comment: Spines, ticks and grid removed - the style-guide baseline, nothing
+          beyond
       - id: DE-03
         name: Data Storytelling
         score: 2
         max: 6
-        passed: false
-        comment: Purely descriptive, no emphasis on the checkmate itself (default
-          — not required by spec)
+        passed: true
+        comment: Position displayed; no hierarchy chosen beyond the Notes
     spec_compliance:
       score: 15
       max: 15
@@ -144,26 +127,27 @@ review:
         score: 5
         max: 5
         passed: true
-        comment: Correct chess board with pieces
+        comment: Chess board with pieces
       - id: SC-02
         name: Required Features
         score: 4
         max: 4
         passed: true
-        comment: All six piece types now legible, correct orientation, pieces centered
-          and sized to not touch edges
+        comment: Unicode symbols, white at bottom, light square at h1, pieces centered
+          with inset, good contrast; C1-C5 all met
       - id: SC-03
         name: Data Mapping
         score: 3
         max: 3
         passed: true
-        comment: Square-to-piece mapping correct, full board visible
+        comment: Every piece on its named square on the fixed 8x8 grid; full board
+          visible
       - id: SC-04
         name: Title & Legend
         score: 3
         max: 3
         passed: true
-        comment: Title format correct; no legend needed for a single board
+        comment: Title format correct; legend N/A for a single board
     data_quality:
       score: 15
       max: 15
@@ -179,13 +163,15 @@ review:
         score: 5
         max: 5
         passed: true
-        comment: Real, neutral, well-known game position (Scholar's Mate)
+        comment: Real, neutral, well-known position (Scholar's Mate)
       - id: DQ-03
         name: Appropriate Scale
         score: 4
         max: 4
         passed: true
-        comment: Legal, factually accurate position including the captured f7 pawn
+        comment: 'Checked: final Scholar''s Mate position 1.e4 e5 2.Bc4 Nc6 3.Qh5
+          Nf6 4.Qxf7# - 16 white and 15 black pieces, f7 pawn captured, all on the
+          correct squares in the render'
     code_quality:
       score: 10
       max: 10
@@ -195,33 +181,33 @@ review:
         score: 3
         max: 3
         passed: true
-        comment: No functions/classes, linear script
+        comment: Linear top-to-bottom script, no functions or classes
       - id: CQ-02
         name: Reproducibility
         score: 2
         max: 2
         passed: true
-        comment: Fully deterministic fixed position dict
+        comment: Fixed position, deterministic
       - id: CQ-03
         name: Clean Imports
         score: 2
         max: 2
         passed: true
-        comment: Only CairoMakie + Colors, both used
+        comment: All imports used
       - id: CQ-04
         name: Code Elegance
         score: 2
         max: 2
         passed: true
-        comment: Clean, appropriately complex, no fake UI
+        comment: Appropriate complexity, no fake UI
       - id: CQ-05
         name: Output & API
         score: 1
         max: 1
         passed: true
-        comment: Correct plot-{THEME}.png save with px_per_unit=2
+        comment: Saves plot-{THEME}.png; current Figure(size=...) API
     library_mastery:
-      score: 7
+      score: 6
       max: 10
       items:
       - id: LM-01
@@ -229,26 +215,26 @@ review:
         score: 4
         max: 5
         passed: true
-        comment: heatmap! for the board, text! for glyphs, DataAspect(), standard
-          Figure/Axis
+        comment: heatmap! for the board, text! with align for centered glyphs, DataAspect()
+          for square cells
       - id: LM-02
         name: Distinctive Features
-        score: 3
+        score: 2
         max: 5
         passed: true
-        comment: Uses text! strokecolor/strokewidth glyph outlining for theme-independent
+        comment: text! strokecolor/strokewidth glyph outlining for theme-independent
           piece contrast
   verdict: APPROVED
+  model: claude-opus-5-5
+  criteria_version: qc-933b623afc.aqr-60cf7fd770.sg-461c4c05fa.lib-f40e3d5f80
+  rendered_at: '2026-12-09T02:56:40Z'
 impl_tags:
-  dependencies:
-  - colors
+  dependencies: []
   techniques:
-  - manual-ticks
+  - annotations
   patterns:
   - matrix-construction
-  - iteration-over-groups
+  - explicit-figure
   dataprep: []
   styling:
-  - custom-colormap
-  - edge-highlighting
   - minimal-chrome
