@@ -2,65 +2,63 @@ library: altair
 language: python
 specification_id: heatmap-geographic
 created: '2026-01-10T08:16:12Z'
-updated: '2026-05-19T00:05:46Z'
+updated: '2026-12-09T02:52:14Z'
 generated_by: claude-sonnet
-workflow_run: 26066589580
+workflow_run: 48215429260
 issue: 3638
-language_version: 3.13.13
-library_version: 6.1.0
+language_version: 3.14.10
+library_version: 6.3.0
 preview_url_light: https://storage.googleapis.com/anyplot-images/plots/heatmap-geographic/python/altair/plot-light.png
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/heatmap-geographic/python/altair/plot-dark.png
 preview_html_light: https://storage.googleapis.com/anyplot-images/plots/heatmap-geographic/python/altair/plot-light.html
 preview_html_dark: https://storage.googleapis.com/anyplot-images/plots/heatmap-geographic/python/altair/plot-dark.html
-quality_score: 60
+quality_score: 81
 review:
   strengths:
-  - Theme-adaptive basemap and legend card flip correctly between light and dark
-  - Idiomatic Altair geo layering with alt.topo_feature and a Mercator projection
-  - Tooltips with lat/lon/value in the HTML view
-  - Real European city clusters at accurate coordinates
+  - imprint_seq field stops per theme with interpolate='rgb', so the density ramp
+    is the style guide's in both renders
+  - Grid cells drawn as geographic rects (longitude/latitude + longitude2/latitude2)
+    under the same Mercator projection as the TopoJSON basemap
+  - Projection scale bound to an alt.param range slider, giving the HTML the zoom
+    the Notes ask for
+  - Opacity rises with density (0.35-0.85), so country borders stay readable through
+    the layer
+  - autosize fit with padding saves exactly 3200x1800; theme-adaptive land fill, borders
+    and legend card
   weaknesses:
-  - 'VQ-05 (both): the render is 5256x2829, not 3200x1800, and the data fills only
-    a small central patch of a world-scale map → 3200x1800 with the projection framed
-    on the data extent. Likely cause: width=1600, height=900 at scale_factor=3.0 and
-    projection scale=600.'
-  - 'VQ-07 (both): the continuous color uses viridis → imprint_seq (#009E73 → #4467A3).
-    Likely cause: scale=alt.Scale(scheme=''viridis'').'
-  - 'SC-01, SC-02, DQ-01 (both): the layer is individual translucent bubbles, a bubble
-    map, not a continuous density surface (C1) → compute a KDE on a lon/lat grid and
-    draw it as cells. Likely cause: mark_circle on the raw points.'
-  - 'SC-02 (code): no zoom in the HTML although the Notes ask interactive libraries
-    for it → bind the projection scale to an alt.param. Likely cause: no param defined.'
-  - 'VQ-03, VQ-04 (dark): low-value circles in dark viridis purple nearly disappear
-    against #1A1A17 and the #3A3A35 land → a ramp whose low end contrasts on dark.
-    Likely cause: viridis low end on a dark surface.'
-  - 'VQ-02 (both): overlapping opaque circles in the London and Paris clusters merge
-    into whitish blobs that hide the marks beneath → smaller markers or lower alpha.
-    Likely cause: size range up to 1500 with opacity 0.5.'
-  - 'SC-03 (both): the color domain [0, 30] clamps every value above 30 to the top
-    color → a domain from the data. Likely cause: scale domain=[0, 30] typed in.'
-  - 'SC-04 (both): the legend says ''Density (%)'' for the raw weight value, which
-    is neither a density nor a percentage → a title naming the plotted value. Likely
-    cause: legend title string.'
-  - 'CQ-04 (code): lines 45-61 append one dict per point in loops where pd.DataFrame
-    from the arrays (and pd.concat) does it directly → build the frame from the arrays.
-    Likely cause: row-wise data_rows list.'
-  - 'Suggestion: label the strongest clusters by city name.'
+  - 'SC-02 (both): the density layer ends in a hard stepped outline where cells drop
+    below the 0.03 cutoff (the lowest kept cell is still drawn at 0.35 opacity), and
+    a faint cell lattice shows across the London-Paris peak, so the layer reads partly
+    as a bounded pixelated region instead of gradual transitions (C1) → let opacity
+    fall to 0 at the cutoff so the edge fades into the basemap, and draw the cells
+    without seams. Likely cause: opacity scale range=[0.35, 0.85] combined with the
+    hard CUTOFF filter; adjacent mark_rect cells at CELL_DEG=0.25 antialiased.'
+  - 'DQ-01 (both): the kernel bandwidth of about 2.7° (0.45 × the 6° latitude spread
+    of the whole dataset, not of a city) merges London, Paris, Brussels and Amsterdam
+    into one peak, Berlin with Prague and Milan with Rome into ridges, and leaves
+    Lisbon, Barcelona and Stockholm barely visible as hot spots (C5) → a bandwidth
+    near the city spread, about 0.5-0.8°. Likely cause: bandwidth = SMOOTHING * np.sqrt(df[LATITUDE].var()).'
+  - 'DQ-02 (both): ''Activity weight'' and the ''European Activity Density'' prefix
+    never say what activity is measured → name it (for example ''Bike-share trips''
+    / ''European Bike-Share Trip Density''). Likely cause: the WEIGHT constant and
+    the title prefix.'
+  - 'Suggestion: the legend card is far wider than its 16 px gradient because of the
+    one-line title; a shorter or two-line legend title would tighten the right side.'
   image_description: |-
     Light render (plot-light.png):
-      Background: warm off-white #FAF8F1.
-      Chrome: title in dark ink at the top, legend 'Density (%)' with a gradient bar 0-30 at top right; all text readable.
-      Data: world-scale Mercator map (Atlantic to Arabia) in light gray; several hundred translucent viridis circles sized by value cluster over European cities, small purple rural dots scattered; data covers a small central patch. Canvas 5256x2829.
+      Background: warm off-white #FAF8F1, 3200x1800.
+      Chrome: dark title 'European Activity Density · heatmap-geographic · python · altair · anyplot.ai' centred at the top (~63% of width); legend card at right titled 'Relative density (peak = 1)' with ticks 0.2-1.0; all readable.
+      Data: Mercator map from Iceland to the Caspian in #ECEADF land with gray borders; a smooth KDE layer over western/central Europe from mint #66E2B2 through #009E73 and #024582 to #351E45 at the peak between London and Paris, a secondary teal peak over Berlin/Prague, weaker ones over Madrid and Italy; the layer's outer edge is a hard stepped outline, and a faint cell lattice is visible in the peak; borders show through.
       Legibility verdict: PASS
 
     Dark render (plot-dark.png):
       Background: warm near-black #1A1A17.
       Chrome: light title and legend text on a #242420 card; no dark-on-dark text.
-      Data: same viridis circles; low-value purple dots almost vanish on the dark land and background; the largest overlapping circles form whitish blobs over Paris and London.
+      Data: same layer with the dark field stops: olive #404C02 low end, #009E73 mid, pale #CDD9FF at the London-Paris peak; land #242420 with lighter borders visible beneath; same stepped outer edge.
       Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
-      score: 20
+      score: 30
       max: 30
       items:
       - id: VQ-01
@@ -68,128 +66,132 @@ review:
         score: 8
         max: 8
         passed: true
-        comment: Title 28, legend title 18, labels 14 set explicitly; readable in
-          both themes
+        comment: Title 14, legend title 12, labels 11 at the 800x450 chart (x4) set
+          explicitly; all text readable in both themes
       - id: VQ-02
         name: No Overlap
-        score: 5
+        score: 6
         max: 6
-        passed: false
-        comment: Overlapping opaque circles in the London and Paris clusters merge
-          into whitish blobs that hide the marks beneath (defect line)
+        passed: true
+        comment: No text collisions; the legend sits beside the map
       - id: VQ-03
         name: Element Visibility
-        score: 4
+        score: 6
         max: 6
-        passed: false
-        comment: Low-value circles in dark viridis purple nearly vanish on the dark
-          background and dark land (defect line)
+        passed: true
+        comment: 'Density layer visible in both themes; the dark ramp''s olive low
+          end still reads on #1A1A17 and the land fill'
       - id: VQ-04
         name: Color Accessibility
-        score: 1
+        score: 2
         max: 2
-        passed: false
-        comment: 'Dark render: low-end purple has almost no contrast against #1A1A17
-          / #3A3A35 (defect line)'
+        passed: true
+        comment: Ramp rises monotonically in lightness in each theme; no red-green
+          signal
       - id: VQ-05
         name: Layout & Canvas
-        score: 0
+        score: 4
         max: 4
-        passed: false
-        comment: Canvas 5256x2829, not a canonical size; the data occupies a small
-          central patch of a world-scale map (defect line)
+        passed: true
+        comment: 3200x1800 via autosize fit; Mercator projection fitted to the data's
+          latitude extent, layer centred in the view
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
         max: 2
         passed: true
-        comment: No axes on a map; legend titled with a unit
+        comment: N/A axes on a map; legend title says what the color measures
       - id: VQ-07
         name: Palette Compliance
-        score: 0
+        score: 2
         max: 2
-        passed: false
-        comment: Continuous color uses viridis, not imprint_seq (defect line); backgrounds
-          and chrome theme-correct
+        passed: true
+        comment: 'imprint_seq field stops per theme with rgb interpolation; #FAF8F1
+          / #1A1A17 backgrounds; chrome theme-correct'
     design_excellence:
-      score: 7
+      score: 8
       max: 20
       items:
       - id: DE-01
         name: Aesthetic Sophistication
-        score: 3
+        score: 4
         max: 8
-        passed: false
-        comment: 'Short of baseline: non-Imprint colormap and an untuned map extent'
+        passed: true
+        comment: 'Style-guide baseline: theme tokens, muted land fill, legend card;
+          nothing beyond'
       - id: DE-02
         name: Visual Refinement
         score: 2
         max: 6
         passed: true
-        comment: 'Baseline: no grid or frame; nothing beyond'
+        comment: No grid or frame, as mandated; nothing beyond
       - id: DE-03
         name: Data Storytelling
         score: 2
         max: 6
         passed: true
-        comment: Data displayed; no hierarchy chosen
+        comment: Density displayed; no hierarchy chosen beyond the Notes
     spec_compliance:
-      score: 7
+      score: 14
       max: 15
       items:
       - id: SC-01
         name: Plot Type
-        score: 2
+        score: 5
         max: 5
-        passed: false
-        comment: Bubble map of individual points instead of a continuous density heatmap
-          (defect line)
+        passed: true
+        comment: 'Continuous KDE density layer on a basemap: correct plot type'
       - id: SC-02
         name: Required Features
-        score: 1
+        score: 3
         max: 4
         passed: false
-        comment: No KDE/interpolated surface and no zoom in the HTML (defect lines);
-          basemap, colorbar and transparency present
+        comment: KDE, sequential ramp with transparency, colorbar, country basemap
+          and zoom (HTML slider) present; the layer ends in a hard stepped outline
+          and shows a faint cell lattice, so it reads partly as a bounded region (C1,
+          defect line)
       - id: SC-03
         name: Data Mapping
-        score: 2
+        score: 3
         max: 3
-        passed: false
-        comment: Color domain fixed at 0-30 clamps the many values above 30 to the
-          top color (defect line)
+        passed: true
+        comment: Cells at their lon/lat; color domain spans the computed density from
+          the cutoff to the peak
       - id: SC-04
         name: Title & Legend
-        score: 2
+        score: 3
         max: 3
-        passed: false
-        comment: Title format correct; legend titled 'Density (%)' for a raw value
-          that is neither a density nor a percentage (defect line)
+        passed: true
+        comment: Title in the mandated format with a descriptive prefix; legend 'Relative
+          density (peak = 1)'
     data_quality:
-      score: 12
+      score: 13
       max: 15
       items:
       - id: DQ-01
         name: Feature Coverage
-        score: 3
+        score: 5
         max: 6
         passed: false
-        comment: Shows point clusters but no density surface, the plot type's central
-          aspect (defect line)
+        comment: Hot spots, gradient and sparse areas shown, but the bandwidth merges
+          neighbouring cities into a few broad peaks (C5, defect line)
       - id: DQ-02
         name: Realistic Context
-        score: 5
+        score: 4
         max: 5
-        passed: true
-        comment: Real European cities at accurate coordinates; neutral topic
+        passed: false
+        comment: Real European cities at accurate coordinates, but 'Activity weight'
+          / 'European Activity Density' never say what activity is measured (defect
+          line)
       - id: DQ-03
         name: Appropriate Scale
         score: 4
         max: 4
         passed: true
-        comment: City coordinates accurate on the map; values plausible
+        comment: Coordinates match the cities on the basemap; relative density 0-1
+          by construction
     code_quality:
-      score: 9
+      score: 10
       max: 10
       items:
       - id: CQ-01
@@ -197,61 +199,70 @@ review:
         score: 3
         max: 3
         passed: true
-        comment: Flat script, no functions
+        comment: Reads top to bottom; one short merc_y helper
       - id: CQ-02
         name: Reproducibility
         score: 2
         max: 2
         passed: true
-        comment: np.random.seed(42)
+        comment: np.random.default_rng(42)
       - id: CQ-03
         name: Clean Imports
         score: 2
         max: 2
         passed: true
-        comment: All imports used
+        comment: os, altair, numpy, pandas all used
       - id: CQ-04
         name: Code Elegance
-        score: 1
+        score: 2
         max: 2
-        passed: false
-        comment: Row-by-row loops appending dicts where DataFrame construction from
-          the arrays suffices (defect line)
+        passed: true
+        comment: Separable isotropic weighted Gaussian KDE in four lines; gaussian_kde's
+          data-covariance bandwidth would give different numbers, so no replacement
+          applies
       - id: CQ-05
         name: Output & API
         score: 1
         max: 1
         passed: true
-        comment: Saves plot-{THEME}.png and .html; current API
+        comment: Saves plot-{THEME}.png at scale_factor 4 and plot-{THEME}.html; current
+          API
     library_mastery:
-      score: 5
+      score: 6
       max: 10
       items:
       - id: LM-01
         name: Idiomatic Usage
-        score: 3
+        score: 4
         max: 5
         passed: true
-        comment: 'Default: layer + projection, topo_feature'
+        comment: 'Raised: layered topo_feature basemap and data layer under one .project()
+          with an alt.param expression for the scale, autosize fit, escaped field
+          constants'
       - id: LM-02
         name: Distinctive Features
         score: 2
         max: 5
         passed: true
-        comment: 'Raised: alt.topo_feature TopoJSON basemap with Mercator projection
-          and tooltips for the HTML view'
+        comment: 'Raised: geographic rect cells via longitude/latitude + longitude2/latitude2
+          channels projected by Vega-Lite'
   verdict: APPROVED
   model: claude-opus-5-5
-  criteria_version: qc-7035e69ce9.aqr-b7df133281.sg-90127758e8.lib-1bf36bc7d5
+  criteria_version: qc-933b623afc.aqr-60cf7fd770.sg-461c4c05fa.lib-27200aa4e8
+  rendered_at: '2026-12-09T02:47:18Z'
 impl_tags:
   dependencies: []
   techniques:
+  - colorbar
   - layer-composition
   - hover-tooltips
   - html-export
   patterns:
   - data-generation
-  dataprep: []
+  - matrix-construction
+  dataprep:
+  - kde
   styling:
-  - alpha-blending
   - custom-colormap
+  - alpha-blending
+  - minimal-chrome
