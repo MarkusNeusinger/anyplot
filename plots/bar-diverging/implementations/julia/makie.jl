@@ -1,10 +1,11 @@
 # anyplot.ai
 # bar-diverging: Diverging Bar Chart
-# Library: makie 0.21.9 | Julia 1.11.9
-# Quality: 91/100 | Created: 2026-08-18
+# Library: makie 0.24.16 | Julia 1.13.4
+# Quality: 81/100 | Updated: 2026-12-09
 
 using CairoMakie
 using Colors
+using DataFrames
 
 # --- Theme tokens ------------------------------------------------------------
 const THEME    = get(ENV, "ANYPLOT_THEME", "light")
@@ -17,20 +18,26 @@ const INK_SOFT = THEME == "light" ? colorant"#4A4A44" : colorant"#B8B7B0"
 const POSITIVE = colorant"#009E73"
 const NEGATIVE = colorant"#AE3030"
 
-# --- Data ---------------------------------------------------------------------
-categories = [
-    "Compensation", "Onboarding Process", "Recognition", "Workload Balance",
-    "Remote Flexibility", "Team Collaboration", "Management Support",
-    "Career Growth", "Learning Resources", "Company Culture",
-]
-net_agreement = [-42.0, -28.0, -15.0, -9.0, 6.0, 14.0, 21.0, 33.0, 38.0, 47.0]
+# Columns: set these to your table's column names
+const CATEGORY = "Survey topic"                       # role: category
+const VALUE = "Net Agreement (percentage points)"     # role: value
 
-order = sortperm(net_agreement)
-categories = categories[order]
-net_agreement = net_agreement[order]
-bar_colors = [v >= 0 ? POSITIVE : NEGATIVE for v in net_agreement]
+# Data
+df = DataFrame(
+    CATEGORY => [
+        "Compensation", "Onboarding Process", "Recognition", "Workload Balance",
+        "Remote Flexibility", "Team Collaboration", "Management Support",
+        "Career Growth", "Learning Resources", "Company Culture",
+    ],
+    VALUE => [-42.0, -28.0, -15.0, -9.0, 6.0, 14.0, 21.0, 33.0, 38.0, 47.0],
+)
+sort!(df, VALUE)
 
-# --- Plot -----------------------------------------------------------------
+# Plot
+categories = df[!, CATEGORY]
+values = coalesce.(df[!, VALUE], NaN)
+bar_colors = [v >= 0 ? POSITIVE : NEGATIVE for v in values]
+
 fig = Figure(
     size            = (1600, 900),
     fontsize        = 14,
@@ -40,9 +47,9 @@ fig = Figure(
 ax = Axis(
     fig[1, 1];
     title              = "Employee Engagement Survey · bar-diverging · julia · makie · anyplot.ai",
-    titlesize          = 19,
+    titlesize          = 20,
     titlecolor         = INK,
-    xlabel             = "Net Agreement (percentage points)",
+    xlabel             = VALUE,
     xlabelsize         = 14,
     xlabelcolor        = INK,
     xticklabelsize     = 12,
@@ -63,12 +70,12 @@ ax = Axis(
 )
 
 barplot!(
-    ax, 1:length(categories), net_agreement;
+    ax, 1:length(categories), values;
     direction = :x, color = bar_colors, width = 0.65,
 )
 vlines!(ax, [0.0]; color = INK, linewidth = 1.5)
 
-span = maximum(abs.(net_agreement)) * 1.25
+span = maximum(abs.(skipmissing(df[!, VALUE]))) * 1.25
 xlims!(ax, -span, span)
 
 # --- Save -------------------------------------------------------------------

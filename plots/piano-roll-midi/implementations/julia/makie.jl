@@ -1,31 +1,40 @@
 # anyplot.ai
 # piano-roll-midi: MIDI Piano Roll Visualization
-# Library: makie 0.22.10 | Julia 1.11.9
-# Quality: 89/100 | Created: 2026-06-03
+# Library: makie 0.24.16 | Julia 1.13.4
+# Quality: 86/100 | Updated: 2026-12-09
 
 using CairoMakie
 using Colors
+using DataFrames
 using Random
-
-Random.seed!(42)
 
 # Theme tokens
 const THEME       = get(ENV, "ANYPLOT_THEME", "light")
 const PAGE_BG     = THEME == "light" ? colorant"#FAF8F1" : colorant"#1A1A17"
-const ELEVATED_BG = THEME == "light" ? colorant"#FFFDF6" : colorant"#242420"
 const INK         = THEME == "light" ? colorant"#1A1A17" : colorant"#F0EFE8"
 const INK_SOFT    = THEME == "light" ? colorant"#4A4A44" : colorant"#B8B7B0"
 
-# Imprint sequential colormap: green (#009E73) → blue (#4467A3), lookup inverted so blue=soft
-const VEL_CMAP = cgrad([colorant"#009E73", colorant"#4467A3"])
-const NOTE_NAMES = ["C", "C#", "D", "D#", "E", "F", "F#", "G", "G#", "A", "A#", "B"]
+# Imprint continuous ramp for colored marks (soft = low end, loud = high end)
+const ANYPLOT_SEQ_MARKS = THEME == "light" ?
+    cgrad([colorant"#009E73", colorant"#024582", colorant"#351E45"], [0.0, 0.687, 1.0]) :
+    cgrad([colorant"#6F7E20", colorant"#009E73", colorant"#CDD9FF"], [0.0, 0.21, 1.0])
 
-# Piano keyboard row backgrounds
+# Piano keyboard row shading (white-key rows lighter, black-key rows darker)
 const WHITE_KEY_BG = THEME == "light" ? RGBAf(0.980, 0.973, 0.945, 1.0) : RGBAf(0.130, 0.130, 0.112, 1.0)
 const BLACK_KEY_BG = THEME == "light" ? RGBAf(0.900, 0.891, 0.858, 1.0) : RGBAf(0.082, 0.082, 0.070, 1.0)
 
-# Data: C major generative phrase over 4 measures (4/4, 16 beats total)
-# Each tuple: (pitch, start, duration, velocity)
+const NOTE_NAMES = ["C", "C#", "D", "D#", "E", "F", "F#", "G", "G#", "A", "A#", "B"]
+const BLACK_KEYS = (1, 3, 6, 8, 10)  # pitch classes of the black keys
+const BEATS_PER_MEASURE = 4
+
+# Columns: set these to your table's column names
+const PITCH    = "Pitch (MIDI note)"    # role: pitch
+const START    = "Start (beats)"        # role: start
+const DURATION = "Duration (beats)"     # role: duration
+const VELOCITY = "Velocity"             # role: velocity
+
+# Data: C major phrase over 4 measures (4/4); replace with your own table, for example df = CSV.read("notes.csv", DataFrame)
+Random.seed!(42)
 notes_raw = [
     # Measure 1 — ascending melody
     (60, 0.0,  0.5,  68),  # C4
@@ -83,36 +92,45 @@ notes_raw = [
     (55, 12.0, 4.0,  54),  # G3
     (60, 12.0, 4.0,  50),  # C4
 ]
+df = DataFrame(
+    PITCH    => [n[1] for n in notes_raw],
+    START    => [n[2] for n in notes_raw],
+    DURATION => [n[3] for n in notes_raw],
+    VELOCITY => [n[4] for n in notes_raw],
+)
 
-pitches    = [n[1] for n in notes_raw]
-starts     = Float32[n[2] for n in notes_raw]
-durations  = Float32[n[3] for n in notes_raw]
-velocities = [n[4] for n in notes_raw]
+# Plot: reads only df and the constants above
+notes      = dropmissing(df, [PITCH, START, DURATION, VELOCITY])
+pitches    = round.(Int, notes[!, PITCH])
+starts     = Float32.(notes[!, START])
+durations  = Float32.(notes[!, DURATION])
+velocities = Float64.(notes[!, VELOCITY])
 
-pitch_min    = minimum(pitches) - 1   # 47
-pitch_max    = maximum(pitches) + 1   # 73
-total_beats  = 16.0f0
+pitch_min   = minimum(pitches) - 1
+pitch_max   = maximum(pitches) + 1
+total_beats = Float32(ceil(maximum(starts .+ durations) / BEATS_PER_MEASURE) * BEATS_PER_MEASURE)
+n_measures  = Int(total_beats) ÷ BEATS_PER_MEASURE
+vel_hi      = max(127.0, maximum(velocities))  # MIDI velocity ceiling
 
-# Plot
 fig = Figure(
     size            = (1600, 900),
-    fontsize        = 13,
+    fontsize        = 14,
     backgroundcolor = PAGE_BG,
 )
 
 ax = Axis(
     fig[1, 1];
     title             = "piano-roll-midi · julia · makie · anyplot.ai",
-    titlesize         = 20,
+    titlesize         = 22,
     titlecolor        = INK,
     xlabel            = "Time (beats)",
-    ylabel            = "Pitch",
-    xlabelsize        = 14,
-    ylabelsize        = 14,
+    ylabel            = "Pitch (note name)",
+    xlabelsize        = 16,
+    ylabelsize        = 16,
     xlabelcolor       = INK,
     ylabelcolor       = INK,
-    xticklabelsize    = 12,
-    yticklabelsize    = 11,
+    xticklabelsize    = 13,
+    yticklabelsize    = 12,
     xticklabelcolor   = INK_SOFT,
     yticklabelcolor   = INK_SOFT,
     xtickcolor        = INK_SOFT,
@@ -127,46 +145,41 @@ ax = Axis(
 )
 
 # Background rows: alternate white/black key shading
-for pitch in pitch_min:pitch_max
-    bg = mod(pitch, 12) in (1, 3, 6, 8, 10) ? BLACK_KEY_BG : WHITE_KEY_BG
-    poly!(ax, Rect2f(0.0f0, pitch - 0.5f0, total_beats, 1.0f0); color = bg)
-end
+row_pitches = collect(pitch_min:pitch_max)
+poly!(ax, [Rect2f(0.0f0, p - 0.5f0, total_beats, 1.0f0) for p in row_pitches];
+    color = [mod(p, 12) in BLACK_KEYS ? BLACK_KEY_BG : WHITE_KEY_BG for p in row_pitches],
+)
 
-# Vertical beat grid lines
-for beat in 0:Int(total_beats)
-    is_measure = mod(beat, 4) == 0
-    lw    = is_measure ? 1.8f0 : 0.7f0
-    alpha = is_measure ? 0.40f0 : 0.18f0
-    vlines!(ax, Float32(beat);
-        color     = RGBAf(INK.r, INK.g, INK.b, alpha),
-        linewidth = lw,
-    )
-end
+# Vertical beat grid lines, stronger at measure boundaries
+beats = 0:Int(total_beats)
+measure_beats = [b for b in beats if mod(b, BEATS_PER_MEASURE) == 0]
+beat_lines = [b for b in beats if mod(b, BEATS_PER_MEASURE) != 0]
+vlines!(ax, Float32.(beat_lines); color = RGBAf(INK.r, INK.g, INK.b, 0.18f0), linewidth = 0.7f0)
+vlines!(ax, Float32.(measure_beats); color = RGBAf(INK.r, INK.g, INK.b, 0.40f0), linewidth = 1.8f0)
 
-# Note rectangles, colored by velocity
+# Note rectangles, colored by velocity (soft = low end of the ramp)
 note_rects  = [Rect2f(starts[i], pitches[i] - 0.42f0, durations[i] - 0.04f0, 0.84f0)
-               for i in eachindex(notes_raw)]
-note_colors = [get(VEL_CMAP, 1.0 - velocities[i] / 127.0) for i in eachindex(notes_raw)]
+               for i in eachindex(pitches)]
+note_colors = [get(ANYPLOT_SEQ_MARKS, velocities[i] / vel_hi) for i in eachindex(pitches)]
 
 poly!(ax, note_rects;
     color       = note_colors,
-    strokecolor = RGBAf(INK.r, INK.g, INK.b, 0.55f0),
-    strokewidth = 0.7f0,
+    strokecolor = RGBAf(INK.r, INK.g, INK.b, 0.6f0),
+    strokewidth = 1.1f0,
 )
 
-# Y-axis ticks: show names for white-key pitches only (avoid crowding)
-white_pitches = [p for p in pitch_min:pitch_max if !(mod(p, 12) in (1, 3, 6, 8, 10))]
+# Y-axis ticks: note names for white-key pitches only (avoids crowding)
+white_pitches = [p for p in pitch_min:pitch_max if !(mod(p, 12) in BLACK_KEYS)]
 ax.yticks = (white_pitches, [string(NOTE_NAMES[mod(p, 12) + 1], div(p, 12) - 1) for p in white_pitches])
 
-# X-axis ticks: beats 0, 4, 8, 12, 16
-ax.xticks = (0:4:16, string.(0:4:16))
+# X-axis ticks: every measure boundary
+ax.xticks = (0:BEATS_PER_MEASURE:Int(total_beats), string.(0:BEATS_PER_MEASURE:Int(total_beats)))
 
 # Measure number labels at the top of each measure
-for m in 1:4
-    x_pos = (m - 1) * 4.0f0 + 0.12f0
-    text!(ax, x_pos, Float32(pitch_max) + 0.3f0;
+for m in 1:n_measures
+    text!(ax, (m - 1) * Float32(BEATS_PER_MEASURE) + 0.12f0, Float32(pitch_max) + 0.3f0;
         text     = "Meas. $m",
-        fontsize = 11,
+        fontsize = 13,
         color    = INK_SOFT,
         align    = (:left, :center),
     )
@@ -175,23 +188,23 @@ end
 xlims!(ax, -0.3f0, total_beats + 0.3f0)
 ylims!(ax, pitch_min - 0.5f0, pitch_max + 0.8f0)
 
-# Velocity colorbar
+# Velocity colorbar: soft at the bottom, loud at the top
 Colorbar(fig[1, 2];
-    colormap        = reverse(VEL_CMAP),
-    limits          = (0.0, 127.0),
-    label           = "Velocity",
-    labelsize       = 13,
-    labelcolor      = INK,
-    ticksize        = 5,
-    tickcolor       = INK_SOFT,
-    ticklabelsize   = 11,
-    ticklabelcolor  = INK_SOFT,
-    ticks           = [0, 32, 64, 96, 127],
-    width           = 18,
-    topspinecolor   = INK_SOFT,
+    colormap         = ANYPLOT_SEQ_MARKS,
+    limits           = (0.0, vel_hi),
+    label            = "Velocity (soft → loud)",
+    labelsize        = 15,
+    labelcolor       = INK,
+    ticksize         = 5,
+    tickcolor        = INK_SOFT,
+    ticklabelsize    = 12,
+    ticklabelcolor   = INK_SOFT,
+    ticks            = round.(Int, range(0, vel_hi; length = 5)),
+    width            = 20,
+    topspinecolor    = INK_SOFT,
     bottomspinecolor = INK_SOFT,
-    leftspinecolor  = INK_SOFT,
-    rightspinecolor = INK_SOFT,
+    leftspinecolor   = INK_SOFT,
+    rightspinecolor  = INK_SOFT,
 )
 
 colsize!(fig.layout, 1, Relative(0.93))
