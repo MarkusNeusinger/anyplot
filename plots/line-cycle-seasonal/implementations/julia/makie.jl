@@ -5,6 +5,7 @@
 
 using CairoMakie
 using Colors
+using DataFrames
 using Random
 using Statistics
 
@@ -28,21 +29,34 @@ const IMPRINT_PALETTE = [
     colorant"#99B314",
 ]
 
-# Data: Monthly average temperature (°C), mid-latitude city, 1994–2023
-const N_YEARS      = 30
-const N_MONTHS     = 12
-const MONTH_NAMES  = ["Jan", "Feb", "Mar", "Apr", "May", "Jun",
-                      "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"]
-const BASE_TEMPS   = [-3.2, -1.8, 4.5, 11.2, 17.8, 22.5, 25.1, 24.3, 18.6, 12.1, 4.8, -1.5]
-const WARMING_RATE = 0.04  # °C per year
-
-temps = [BASE_TEMPS[mi] + WARMING_RATE * (yi - 1) + randn() * 1.2
-         for yi in 1:N_YEARS, mi in 1:N_MONTHS]
-
-# Title with length-scaled fontsize
+# Constants
 const TITLE      = "Monthly Temperature Cycles · line-cycle-seasonal · julia · makie · anyplot.ai"
-const TITLE_LEN  = length(TITLE)
-const TITLE_SIZE = round(Int, 20 * (TITLE_LEN > 67 ? 67 / TITLE_LEN : 1.0))
+const TITLE_SIZE = round(Int, 20 * (length(TITLE) > 67 ? 67 / length(TITLE) : 1.0))
+const GROUP_HALF = 0.42  # half-width of a month group around its integer x position
+
+# Columns: set these to your table's column names
+const MONTH = "Month"                       # role: season
+const YEAR  = "Year"                        # role: cycle
+const TEMP  = "Average Temperature (°C)"    # role: value
+
+# Data: monthly average temperature (°C), mid-latitude city, 1994–2023; replace with your own table
+Random.seed!(42)
+base_temps   = [-3.2, -1.8, 4.5, 11.2, 17.8, 22.5, 25.1, 24.3, 18.6, 12.1, 4.8, -1.5]
+month_names  = ["Jan", "Feb", "Mar", "Apr", "May", "Jun",
+                "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"]
+years        = 1994:2023
+warming_rate = 0.04  # °C per year
+df = DataFrame(
+    MONTH => repeat(month_names; inner = length(years)),
+    YEAR  => repeat(collect(years), length(month_names)),
+    TEMP  => [base_temps[mi] + warming_rate * (y - first(years)) + randn() * 1.2
+              for mi in eachindex(month_names) for y in years],
+)
+
+# Plot: reads only df and the constants above
+months   = unique(df[!, MONTH])
+n_months = length(months)
+year_lo, year_hi = extrema(df[!, YEAR])
 
 # Figure
 fig = Figure(
@@ -56,8 +70,8 @@ ax = Axis(
     title              = TITLE,
     titlesize          = TITLE_SIZE,
     titlecolor         = INK,
-    xlabel             = "Month",
-    ylabel             = "Average Temperature (°C)",
+    xlabel             = MONTH,
+    ylabel             = TEMP,
     xlabelsize         = 14,
     ylabelsize         = 14,
     xlabelcolor        = INK,
@@ -75,26 +89,26 @@ ax = Axis(
     bottomspinecolor   = INK_SOFT,
     xgridvisible       = false,
     ygridcolor         = RGBAf(INK.r, INK.g, INK.b, 0.12),
-    xticks             = (collect(1:N_MONTHS), MONTH_NAMES),
+    xticks             = (collect(1:n_months), months),
     xminorgridvisible  = false,
     yminorgridvisible  = false,
 )
 
-xlims!(ax, 0.5, 12.5)
+xlims!(ax, 0.5, n_months + 0.5)
 
 # Seasonal groups: each month centered at its integer position ±GROUP_HALF
-# Wider than original (0.42 vs 0.35) to reduce within-group line density
-const GROUP_HALF    = 0.42
 const SUBSERIES_COL = IMPRINT_PALETTE[1]  # #009E73 – brand green (annual subseries)
 const MEAN_COL      = IMPRINT_PALETTE[3]  # #4467A3 – blue (monthly mean reference)
 
 monthly_means = Float64[]
 
-for mi in 1:N_MONTHS
+for (mi, month) in enumerate(months)
     center     = float(mi)
-    x_range    = range(center - GROUP_HALF, center + GROUP_HALF; length = N_YEARS)
-    y_vals     = temps[:, mi]
-    group_mean = mean(y_vals)
+    rows       = sort(df[df[!, MONTH] .== month, :], YEAR)
+    n_obs      = nrow(rows)
+    x_range    = n_obs > 1 ? range(center - GROUP_HALF, center + GROUP_HALF; length = n_obs) : [center]
+    y_vals     = coalesce.(rows[!, TEMP], NaN)
+    group_mean = mean(skipmissing(rows[!, TEMP]))
     push!(monthly_means, group_mean)
 
     # Chronological subseries line within this month group
@@ -108,7 +122,7 @@ for mi in 1:N_MONTHS
            linewidth = 3.5)
 
     # Subtle vertical divider between month groups
-    if mi < N_MONTHS
+    if mi < n_months
         vlines!(ax, center + 0.5;
                 color     = RGBAf(INK.r, INK.g, INK.b, 0.10),
                 linewidth = 0.8)
@@ -117,7 +131,7 @@ end
 
 # Seasonal arc: dashed curve connecting monthly means — highlights the annual cycle shape
 arc_color = RGBAf(INK.r, INK.g, INK.b, 0.45)
-lines!(ax, collect(1.0:N_MONTHS), monthly_means;
+lines!(ax, collect(1.0:n_months), monthly_means;
        color     = arc_color,
        linewidth = 1.5,
        linestyle = :dash)
@@ -129,7 +143,7 @@ elem_arc  = LineElement(color = arc_color,      linewidth = 1.5, linestyle = :da
 Legend(
     fig[1, 2],
     [elem_sub, elem_mean, elem_arc],
-    ["Annual observations\n(1994–2023)", "Monthly mean", "Seasonal arc"];
+    ["Annual observations\n($(year_lo)–$(year_hi))", "Monthly mean", "Seasonal arc"];
     framecolor      = RGBAf(INK_SOFT.r, INK_SOFT.g, INK_SOFT.b, 0.35f0),
     backgroundcolor = ELEVATED_BG,
     labelcolor      = INK_SOFT,
