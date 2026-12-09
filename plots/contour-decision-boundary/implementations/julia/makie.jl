@@ -1,7 +1,7 @@
 # anyplot.ai
 # contour-decision-boundary: Decision Boundary Classifier Visualization
-# Library: makie 0.21.9 | Julia 1.11.9
-# Quality: 92/100 | Created: 2026-09-04
+# Library: makie 0.24.16 | Julia 1.13.4
+# Quality: 83/100 | Updated: 2026-12-09
 
 using CairoMakie
 using Colors
@@ -9,25 +9,38 @@ using Random
 using RDatasets
 using DataFrames
 
-Random.seed!(42)
-
 # --- Theme tokens ------------------------------------------------------------
 THEME    = get(ENV, "ANYPLOT_THEME", "light")
 PAGE_BG  = THEME == "light" ? colorant"#FAF8F1" : colorant"#1A1A17"
 INK      = THEME == "light" ? colorant"#1A1A17" : colorant"#F0EFE8"
 INK_SOFT = THEME == "light" ? colorant"#4A4A44" : colorant"#B8B7B0"
-IMPRINT_PALETTE = [colorant"#009E73", colorant"#C475FD", colorant"#4467A3"]
+IMPRINT_PALETTE = [
+    colorant"#009E73", colorant"#C475FD", colorant"#4467A3", colorant"#BD8233",
+    colorant"#AE3030", colorant"#2ABCCD", colorant"#954477", colorant"#99B314",
+]
 
-# --- Data: Fisher's iris, petal measurements for 3 species -------------------
+# Columns: set these to your table's column names
+const PETAL_LENGTH = "Petal Length (cm)"  # role: X1
+const PETAL_WIDTH = "Petal Width (cm)"    # role: X2
+const SPECIES = "Species"                 # role: y
+
+# Data: replace this block with your own table, for example df = CSV.read("iris.csv", DataFrame)
+Random.seed!(42)
 iris = RDatasets.dataset("datasets", "iris")
-petal_length = iris.PetalLength
-petal_width = iris.PetalWidth
-species_labels = String.(iris.Species)
-class_names = sort(unique(species_labels))
-species_idx = [findfirst(==(s), class_names) for s in species_labels]
-n_classes = length(class_names)
+df = DataFrame(
+    PETAL_LENGTH => iris.PetalLength,
+    PETAL_WIDTH => iris.PetalWidth,
+    SPECIES => String.(iris.Species),
+)
 
+# Plot: reads only df and the constants above
 # --- Classifier: k-nearest-neighbours vote over a dense mesh grid ------------
+rows = dropmissing(df, [PETAL_LENGTH, PETAL_WIDTH, SPECIES])
+petal_length = rows[!, PETAL_LENGTH]
+petal_width = rows[!, PETAL_WIDTH]
+class_names = unique(rows[!, SPECIES])
+species_idx = [findfirst(==(s), class_names) for s in rows[!, SPECIES]]
+n_classes = length(class_names)
 k = 9
 pad_x = 0.06 * (maximum(petal_length) - minimum(petal_length))
 pad_y = 0.06 * (maximum(petal_width) - minimum(petal_width))
@@ -84,8 +97,8 @@ ax = Axis(
     title = "contour-decision-boundary · julia · makie · anyplot.ai",
     titlesize = 20,
     titlecolor = INK,
-    xlabel = "Petal Length (cm)",
-    ylabel = "Petal Width (cm)",
+    xlabel = PETAL_LENGTH,
+    ylabel = PETAL_WIDTH,
     xlabelsize = 14,
     ylabelsize = 14,
     xlabelcolor = INK,
@@ -110,7 +123,8 @@ region_f = Float64.(region)
 # Smooth filled decision surface (interpolated boundaries, unlike a blocky
 # heatmap!) plus a thin boundary line between adjacent classes for extra
 # polish beyond a flat, unrefined region fill.
-fill_colors = [RGBAf(c.r, c.g, c.b, 0.35) for c in IMPRINT_PALETTE[1:n_classes]]
+class_colors = IMPRINT_PALETTE[mod1.(1:n_classes, length(IMPRINT_PALETTE))]
+fill_colors = [RGBAf(c.r, c.g, c.b, 0.35) for c in class_colors]
 contourf!(
     ax, xs, ys, region_f;
     levels = 0.5:1:(n_classes + 0.5),
@@ -129,19 +143,19 @@ for c in 1:n_classes
     miss = in_class .& .!correctly_classified
     scatter!(
         ax, plot_x[hit], plot_y[hit];
-        color = IMPRINT_PALETTE[c], markersize = 16, marker = :circle,
+        color = class_colors[c], markersize = 16, marker = :circle,
         strokewidth = 1.5, strokecolor = PAGE_BG, label = class_names[c],
     )
     scatter!(
         ax, plot_x[miss], plot_y[miss];
-        color = IMPRINT_PALETTE[c], markersize = 20, marker = :xcross,
+        color = class_colors[c], markersize = 20, marker = :xcross,
         strokewidth = 2, strokecolor = INK,
     )
 end
 
 legend_elems = [
     MarkerElement(
-        color = IMPRINT_PALETTE[c], marker = :circle, markersize = 16,
+        color = class_colors[c], marker = :circle, markersize = 16,
         strokewidth = 1.5, strokecolor = PAGE_BG,
     ) for c in 1:n_classes
 ]
