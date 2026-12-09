@@ -14,7 +14,8 @@ const THEME = get(ENV, "ANYPLOT_THEME", "light")
 const PAGE_BG = THEME == "light" ? colorant"#FAF8F1" : colorant"#1A1A17"
 const INK = THEME == "light" ? colorant"#1A1A17" : colorant"#F0EFE8"
 const INK_SOFT = THEME == "light" ? colorant"#4A4A44" : colorant"#B8B7B0"
-const GRID_RGBA = RGBAf(INK.r, INK.g, INK.b, 0.3)
+const GRID_RGBA = RGBAf(INK.r, INK.g, INK.b, 0.55)
+const HALO_RGBA = RGBAf(PAGE_BG.r, PAGE_BG.g, PAGE_BG.b, 0.4)
 
 # Imprint sequential ramp for fields (colored cells that fill the plot)
 const ANYPLOT_SEQ_FIELDS = THEME == "light" ?
@@ -90,15 +91,31 @@ hm = heatmap!(ax, edge_xs, edge_ys, density_grid; colormap = ANYPLOT_SEQ_FIELDS)
 contour!(ax, center_xs, center_ys, density_grid; levels = contour_levels, color = INK, linewidth = 1.6, alpha = 0.6)
 
 # Ternary grid every 20% of each component, translucent so it stays visible over the density
+grid_segments = Tuple{Vector{Float64},Vector{Float64}}[]
 for k in (0.2, 0.4, 0.6, 0.8)
-    lines!(ax, [1 - k, (1 - k) * 0.5], [0, (1 - k) * tri_height]; color = GRID_RGBA, linewidth = 1.5)
-    lines!(ax, [k, k + (1 - k) * 0.5], [0, (1 - k) * tri_height]; color = GRID_RGBA, linewidth = 1.5)
-    lines!(ax, [k * 0.5, 1 - k * 0.5], [k * tri_height, k * tri_height]; color = GRID_RGBA, linewidth = 1.5)
+    push!(grid_segments, ([1 - k, (1 - k) * 0.5], [0, (1 - k) * tri_height]))
+    push!(grid_segments, ([k, k + (1 - k) * 0.5], [0, (1 - k) * tri_height]))
+    push!(grid_segments, ([k * 0.5, 1 - k * 0.5], [k * tri_height, k * tri_height]))
+end
+# Two-tone lines: a wide page-coloured halo under a thin ink line keeps contrast on both ends of the ramp
+for (gx, gy) in grid_segments
+    lines!(ax, gx, gy; color = HALO_RGBA, linewidth = 3.2)
+end
+for (gx, gy) in grid_segments
+    lines!(ax, gx, gy; color = GRID_RGBA, linewidth = 1.3)
 end
 
-# Mask the two bounding-box corners outside the triangle with crisp vector edges
-poly!(ax, Point2f[(0, 0), (0, tri_height), (0.5, tri_height)]; color = PAGE_BG, strokewidth = 0)
-poly!(ax, Point2f[(1, 0), (1, tri_height), (0.5, tri_height)]; color = PAGE_BG, strokewidth = 0)
+# Mask the bounding-box corners outside the triangle with crisp vector edges, overshooting the box so no hairline of density colour remains
+poly!(ax, Point2f[(-0.02, 0), (-0.02, tri_height + 0.02), (0.5, tri_height + 0.02), (0.5, tri_height), (0, 0)]; color = PAGE_BG, strokewidth = 0)
+poly!(ax, Point2f[(1.02, 0), (1.02, tri_height + 0.02), (0.5, tri_height + 0.02), (0.5, tri_height), (1, 0)]; color = PAGE_BG, strokewidth = 0)
+
+# Percentage labels: sand along the left edge, clay along the right edge, silt along the base
+for k in (0.2, 0.4, 0.6, 0.8)
+    label = string(round(Int, k * 100), "%")
+    text!(ax, (1 - k) * 0.5 - 0.02, (1 - k) * tri_height + 0.01; text = label, align = (:right, :bottom), color = INK_SOFT, fontsize = 18)
+    text!(ax, 1 - k * 0.5 + 0.02, k * tri_height + 0.01; text = label, align = (:left, :bottom), color = INK_SOFT, fontsize = 18)
+    text!(ax, k, -0.02; text = label, align = (:center, :top), color = INK_SOFT, fontsize = 18)
+end
 
 # Triangle outline
 lines!(ax, [0, 1, 0.5, 0], [0, 0, tri_height, 0]; color = INK_SOFT, linewidth = 3)
