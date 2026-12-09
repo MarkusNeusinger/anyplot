@@ -64,8 +64,6 @@ crossover_idx = [i for i in 2:length(trading_day) if isfinite(macd_histogram[i -
 crossover_x = trading_day[crossover_idx]
 crossover_y = macd_line[crossover_idx]
 crossover_bullish = [macd_histogram[i] >= 0 for i in crossover_idx]
-crossover_colors = [bullish ? GAIN_COLOR : LOSS_COLOR for bullish in crossover_bullish]
-crossover_markers = [bullish ? :utriangle : :dtriangle for bullish in crossover_bullish]
 
 fig = Figure(
     size            = (1600, 900),
@@ -93,6 +91,7 @@ ax = Axis(
     rightspinevisible = false,
     leftspinecolor    = INK_SOFT,
     bottomspinecolor  = INK_SOFT,
+    xticks            = 0:20:maximum(trading_day),
     xgridvisible      = false,
     ygridcolor        = RGBAf(INK.r, INK.g, INK.b, 0.15),
 )
@@ -101,11 +100,14 @@ barplot!(ax, trading_day, macd_histogram; color = bar_colors, width = 0.8, strok
 hlines!(ax, [0]; color = INK_SOFT, linewidth = 1.5, linestyle = :dash)
 lines!(ax, trading_day, macd_line; color = MACD_COLOR, linewidth = 3, label = MACD)
 lines!(ax, trading_day, signal_line; color = SIGNAL_COLOR, linewidth = 3, label = SIGNAL)
-scatter!(
-    ax, crossover_x, crossover_y;
-    color = crossover_colors, marker = crossover_markers,
-    markersize = 16, strokewidth = 1.5, strokecolor = PAGE_BG,
-)
+for (bullish, marker, color, name) in ((true, :utriangle, GAIN_COLOR, "Bullish crossover"), (false, :dtriangle, LOSS_COLOR, "Bearish crossover"))
+    pick = crossover_bullish .== bullish
+    scatter!(
+        ax, crossover_x[pick], crossover_y[pick];
+        color = color, marker = marker, label = name,
+        markersize = 16, strokewidth = 1.5, strokecolor = PAGE_BG,
+    )
+end
 
 axislegend(ax; position = :lt, framevisible = false, labelcolor = INK, labelsize = 12)
 
