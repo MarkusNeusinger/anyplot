@@ -2,137 +2,131 @@ library: makie
 language: julia
 specification_id: polar-line
 created: '2026-09-05T11:31:06Z'
-updated: '2026-09-05T12:06:33Z'
+updated: '2026-12-09T06:10:21Z'
 generated_by: claude-sonnet
-workflow_run: 33962981850
+workflow_run: 48239565325
 issue: 2692
-language_version: 1.11.9
-library_version: 0.21.9
+language_version: 1.13.4
+library_version: 0.24.16
 preview_url_light: https://storage.googleapis.com/anyplot-images/plots/polar-line/julia/makie/plot-light.png
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/polar-line/julia/makie/plot-dark.png
 preview_html_light: null
 preview_html_dark: null
-quality_score: 89
+quality_score: 86
 review:
   strengths:
-  - Legend now renders as a horizontal row centered below the circle (colsize!/rowsize!
-    with Fixed(1200)/Fixed(70)), fixing the previous off-center layout bug — the circle
-    is verifiably centered on the canvas now.
-  - 'The ''peak wet season'' annotation renders correctly, anchored at the true argmax
-    of the Tropical series (verified: June, 235.8mm, edges out July''s 233.1mm) —
-    a working, correctly-placed data-storytelling focal point.'
-  - The band! fill under Tropical (alpha raised to 0.20) is now clearly visible in
-    both themes and doesn't obscure the Temperate/Arid lines drawn on top of it.
-  - 'Correct Imprint palette in canonical order (green/lavender/blue), theme-adaptive
-    chrome, pixel-identical data colors between light and dark renders, exact #FAF8F1/#1A1A17
-    backgrounds.'
-  - 'Idiomatic PolarAxis configuration: theta_0 = pi/2 for January-at-top, unit-formatted
-    rtickformat, rtickangle offset to dodge the January spoke, clean KISS single-script
-    structure, seeded RNG, exact 2400x2400 canvas.'
+  - 'Native PolarAxis configuration: theta_0 = pi/2 puts January at the top, thetaticks
+    map the month names, rtickformat appends mm units and rtickangle moves the radius
+    labels off the January spoke.'
+  - 'Radial limits derived from the data: rmax rounds the largest value up to the
+    next 50 mm step and the r-ticks stop one step short of the outer spine, so no
+    tick label sits on the spine or at the crowded centre.'
+  - Each series is a closed loop of straight segments in theta order with markers
+    exactly at the twelve monthly values; no smoothing past the points.
+  - 'Imprint palette in canonical order (#009E73, #C475FD, #4467A3), identical in
+    both renders, with theme-token chrome and exact #FAF8F1 / #1A1A17 backgrounds.'
+  - Descriptive title prefix 'Monthly Rainfall by Climate Zone' names the radial measure,
+    completing the mm tick units.
   weaknesses:
-  - 'The outermost "250 mm" radial tick label sits directly on the polar axis''s outer
-    spine, and the spine line runs through the middle of the text like a strikethrough
-    — visible identically in both light and dark renders (confirmed via crop at native
-    resolution; the 50/100/150/200 mm labels are unaffected since they land on plain
-    grid rings, not the spine). Fix: either drop the outermost rtick (data tops out
-    at ~236mm, so a rticks = 0:50:200 range would keep every label off the spine)
-    or nudge the radial label offset/padding so it clears the spine specifically at
-    r=250.'
-  - The Arid series (~10-40mm) is compressed into a small loop near the center relative
-    to Tropical (~235mm peak) — legible at full resolution but visually minor next
-    to the other two series; acceptable given the realistic data spread, but worth
-    a look if a future revision wants more even visual weight across series.
+  - 'Suggestion: the unrequested ''peak wet season'' callout sits on the Tropical
+    May-June segment (the line runs behind ''wet''); dropping it, or placing it outside
+    the outer ring, would leave the line clean.'
+  - 'Suggestion: months advance counter-clockwise (direction = 1); clockwise is the
+    usual reading order for calendar-style polar charts.'
+  - 'Suggestion: a legend title (''Climate zone'') would name what the three colours
+    distinguish.'
   image_description: |-
     Light render (plot-light.png):
-      Background: Warm off-white, sampled RGB(250,248,241) = #FAF8F1 exactly, uniform.
-      Chrome: Title "polar-line · julia · makie · anyplot.ai" in dark ink, clearly readable, centered above a polar chart whose circle is now genuinely centered on the canvas (verified symmetric left/right extents — the previous ~11% off-center bug is fixed). Month labels (Jan-Dec) ring the circle in soft dark gray, all fully visible with comfortable margin. Radial "mm" tick labels (0/50/100/150/200/250 mm) run along an offset spoke near the top; the 50/100/150/200 mm labels sit cleanly in gaps between grid rings, but the outermost "250 mm" label is bisected by the outer axis spine (the spine line runs through the middle of the text like a strikethrough) — confirmed via crop at native resolution. Grid lines (concentric circles + radial spokes) are subtle, visible but not dominant. The legend ("Tropical"/"Temperate"/"Arid") is a horizontal row centered below the plot, matching the code's stated intent.
-      Data: Three closed line loops — Tropical (green #009E73, outermost, ~235mm peak, with a now-clearly-visible pale green fill from center to the line), Temperate (lavender #C475FD, mid-range, drawn cleanly on top of the fill), Arid (blue #4467A3, small loop near center, individually distinguishable points at native resolution, no overlap with the "0 mm" label). A bold "peak wet season" annotation renders correctly just above the Tropical line's June vertex — confirmed via direct computation that June (235.8mm) is the true argmax of the random draw, narrowly beating July (233.1mm), so the annotation is correctly placed.
-      Legibility verdict: PASS (all text readable; the "250 mm" tick label is legible despite the spine crossing through it — a visual overlap defect, not an illegibility failure, called out separately as a weakness)
+      Background: Warm off-white #FAF8F1, uniform, square 2400x2400.
+      Chrome: Bold dark title 'Monthly Rainfall by Climate Zone · polar-line · julia · makie · anyplot.ai' centred, about 55 % of the width. Twelve month labels (Jan at the top, counter-clockwise) in soft dark grey, all inside the canvas. Radius labels 50/100/150/200 mm on a spoke just left of Jan; none at the centre or on the 250 mm outer spine. Concentric rings and 12 spokes light grey, subtle but visible; outer spine darker. Horizontal legend row below the circle: Tropical / Temperate / Arid with line swatches. All text readable.
+      Data: Three closed loops with dots at each month: Tropical #009E73 outermost (~115-235 mm, peak June) with a pale 20 % green fill to the centre, Temperate #C475FD (~55-140 mm, peak January, crossing Tropical near Jan), Arid #4467A3 small loop near the centre (~5-40 mm). Bold 'peak wet season' text above the June vertex, on the May-June segment.
+      Legibility verdict: PASS
 
     Dark render (plot-dark.png):
-      Background: Warm near-black, sampled RGB(26,26,23) = #1A1A17 exactly, uniform.
-      Chrome: Same layout as light render. Title and all chrome render in light ink/off-white, clearly readable — no dark-on-dark failures found. Same "250 mm"/outer-spine collision reproduces identically in this theme. Legend renders correctly as a horizontal row below the centered circle.
-      Data: Same three series, pixel-identical colors to the light render (green/lavender/blue). The Tropical band fill reads as a dark teal-green tint filling the circle's interior, a deliberate and effective focal-point device that doesn't obscure the Temperate/Arid lines drawn on top of it. The "peak wet season" annotation renders correctly at the same June vertex as the light render.
-      Legibility verdict: PASS (no dark-on-dark or light-on-light failures; same "250 mm" spine-overlap caveat applies identically to this theme)
+      Background: Warm near-black #1A1A17, uniform.
+      Chrome: Title in light ink, month and radius labels in light soft grey, all readable; grid rings/spokes faint but visible; outer spine light grey. No dark-on-dark text anywhere; legend labels light on dark.
+      Data: Same green, lavender and blue as the light render, identical; the Tropical fill reads as a dark teal tint and does not hide the Temperate and Arid loops. Callout in light ink at the same place.
+      Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
-      score: 26
+      score: 30
       max: 30
       items:
       - id: VQ-01
         name: Text Legibility
-        score: 6
+        score: 8
         max: 8
         passed: true
-        comment: All text technically readable, but the outermost "250 mm" radial
-          tick label is visually crossed by the outer spine in both renders
+        comment: Explicit sizes (title 20, theta ticks 14, r ticks 12, legend 16);
+          every label readable in both themes
       - id: VQ-02
         name: No Overlap
-        score: 4
+        score: 6
         max: 6
         passed: true
-        comment: '"250 mm" tick label overlaps the outer axis spine line (both themes);
-          everything else is cleanly separated'
+        comment: No text collides with other text; the unrequested callout touching
+          the Tropical line is a suggestion, not a VQ-02 deduction (8a)
       - id: VQ-03
         name: Element Visibility
         score: 6
         max: 6
         passed: true
-        comment: Markers/lines clear at all three magnitudes at native resolution,
-          including the small Arid loop; band fill doesn't obscure series drawn on
-          top of it
+        comment: 3.5 px lines and 9 px dots suit 12 points per series; small Arid
+          loop visible in both themes; legend line swatches match the lines
       - id: VQ-04
         name: Color Accessibility
         score: 2
         max: 2
         passed: true
-        comment: Distinct hues, no red-green-only signal
+        comment: Green / lavender / blue are CVD-distinct; no red-green signal
       - id: VQ-05
         name: Layout & Canvas
         score: 4
         max: 4
         passed: true
-        comment: Circle is now genuinely centered (fixes the prior ~11% off-center
-          bug); nothing clipped; exact 2400x2400 canvas
+        comment: Circle fills the square canvas and is centred; legend row below;
+          nothing clipped
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
         max: 2
         passed: true
-        comment: Radial ticks carry mm units, theta ticks are month names, title format
-          correct
+        comment: Title names the measure ('Monthly Rainfall by Climate Zone') and
+          the radius labels carry mm units
       - id: VQ-07
         name: Palette Compliance
         score: 2
         max: 2
         passed: true
-        comment: 'First series #009E73, canonical order, exact theme backgrounds in
-          both renders'
+        comment: 'First series #009E73, then #C475FD and #4467A3 in canonical Imprint
+          order, identical in both renders; backgrounds #FAF8F1 / #1A1A17'
     design_excellence:
-      score: 15
+      score: 10
       max: 20
       items:
       - id: DE-01
         name: Aesthetic Sophistication
-        score: 6
+        score: 4
         max: 8
         passed: true
-        comment: Custom PolarAxis config, working band focal point and annotation;
-          the tick/spine collision is a small execution miss
+        comment: 'Style-guide baseline: theme tokens, bold title, soft-ink tick labels;
+          no typographic decision beyond it'
       - id: DE-02
         name: Visual Refinement
-        score: 4
+        score: 3
         max: 6
         passed: true
-        comment: Subtle grid, colored spines, generous whitespace now that centering
-          is fixed; docked for the tick/spine overlap
+        comment: 'Above default: outer ring a whole 50 mm step above the data with
+          r-ticks kept off the centre and the spine, rtickangle moving the radius
+          labels off the January spoke, legend as a slim row keeping the circle centred'
       - id: DE-03
         name: Data Storytelling
-        score: 5
+        score: 3
         max: 6
         passed: true
-        comment: Band fill + peak annotation now deliver the intended focal point
-          correctly, anchored at the verified true peak (June)
+        comment: 'Above default: the 20 % fill on the Tropical loop makes the first
+          series the focal point against two unfilled loops (the unrequested callout
+          earns no credit)'
     spec_compliance:
       score: 15
       max: 15
@@ -142,26 +136,29 @@ review:
         score: 5
         max: 5
         passed: true
-        comment: Correct polar line plot
+        comment: 'Polar line plot: closed loops of straight segments on a PolarAxis'
       - id: SC-02
         name: Required Features
         score: 4
         max: 4
         passed: true
-        comment: Theta/radius mapping, multiple series, lines closed in theta order,
-          concentric + radial grid
+        comment: 'C1 lines in theta order, C2 markers on the line at the values, C3
+          concentric + radial grid with month and mm labels, C4 three coloured series
+          named in a legend on shared scales: all met'
       - id: SC-03
         name: Data Mapping
         score: 3
         max: 3
         passed: true
-        comment: Correct axis mapping, radial ticks cover the full data range
+        comment: Straight segments between points, markers at data values, radius
+          from 0 to a data-derived 250 mm limit; month and 50 mm ticks readable
       - id: SC-04
         name: Title & Legend
         score: 3
         max: 3
         passed: true
-        comment: Title format correct, legend labels match series
+        comment: Legend names Tropical / Temperate / Arid; single-glyph line swatches
+          match the lines
     data_quality:
       score: 15
       max: 15
@@ -171,19 +168,21 @@ review:
         score: 6
         max: 6
         passed: true
-        comment: Full monthly theta sweep, three series with distinct magnitudes
+        comment: Full 12-month cycle, three series at distinct magnitudes, crossing
+          loops (Tropical and Temperate cross near Jan)
       - id: DQ-02
         name: Realistic Context
         score: 5
         max: 5
         passed: true
-        comment: Plausible, neutral rainfall-by-climate-zone scenario
+        comment: 'Monthly rainfall by climate zone: neutral and plausible'
       - id: DQ-03
         name: Appropriate Scale
         score: 4
         max: 4
         passed: true
-        comment: mm scale, 0-250mm range sensible for rainfall
+        comment: 'Tropical ~115-235 mm, temperate ~55-140 mm, arid ~5-40 mm per month:
+          realistic; the spec carries no Check values'
     code_quality:
       score: 10
       max: 10
@@ -193,7 +192,8 @@ review:
         score: 3
         max: 3
         passed: true
-        comment: No functions/classes
+        comment: Top-to-bottom script, no functions beyond the rtickformat lambda
+          passed to the API
       - id: CQ-02
         name: Reproducibility
         score: 2
@@ -205,21 +205,21 @@ review:
         score: 2
         max: 2
         passed: true
-        comment: CairoMakie, Colors, Random all used
+        comment: CairoMakie, Colors, DataFrames, Random all used
       - id: CQ-04
         name: Code Elegance
         score: 2
         max: 2
         passed: true
-        comment: text! annotation now renders correctly; no dead code, no fake UI
+        comment: Loops over series, no fake UI, no hand-rolled computation
       - id: CQ-05
         name: Output & API
         score: 1
         max: 1
         passed: true
-        comment: Saves plot-$(THEME).png at px_per_unit = 2, lands exactly on 2400x2400
+        comment: Saves plot-$(THEME).png at px_per_unit = 2; current PolarAxis API
     library_mastery:
-      score: 8
+      score: 6
       max: 10
       items:
       - id: LM-01
@@ -227,28 +227,30 @@ review:
         score: 4
         max: 5
         passed: true
-        comment: Strong PolarAxis-specific config (theta_0, direction, rtickformat,
-          rtickangle); the rtick/spine collision keeps it just short of a 5
+        comment: 'Above default: PolarAxis with thetaticks, rlimits, rticks and rtickformat,
+          band!/lines!/scatter! directly in polar coordinates'
       - id: LM-02
         name: Distinctive Features
-        score: 4
+        score: 2
         max: 5
         passed: true
-        comment: Band fill, unit-formatted rticks, working peak annotation, and a
-          correctly-centered custom horizontal legend are all genuinely distinctive
-          and now functioning
+        comment: 'Above default: PolarAxis-specific theta_0 and direction to place
+          January at the top, rtickangle to rotate the radius label spoke'
   verdict: APPROVED
+  model: claude-opus-5-5
+  criteria_version: qc-933b623afc.aqr-60cf7fd770.sg-461c4c05fa.lib-f40e3d5f80
+  rendered_at: '2026-12-09T06:07:17Z'
 impl_tags:
   dependencies: []
   techniques:
   - polar-projection
-  - manual-ticks
   - annotations
   - custom-legend
-  - layer-composition
+  - manual-ticks
   patterns:
   - data-generation
+  - iteration-over-groups
   dataprep: []
   styling:
   - alpha-blending
-  - publication-ready
+  - grid-styling

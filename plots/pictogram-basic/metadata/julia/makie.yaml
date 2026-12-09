@@ -2,127 +2,124 @@ library: makie
 language: julia
 specification_id: pictogram-basic
 created: '2026-06-03T14:18:30Z'
-updated: '2026-06-03T14:43:45Z'
+updated: '2026-12-09T06:01:31Z'
 generated_by: claude-sonnet
-workflow_run: 26889994398
+workflow_run: 48239346521
 issue: 4674
-language_version: 1.11.9
-library_version: 0.22.10
+language_version: 1.13.4
+library_version: 0.24.16
 preview_url_light: https://storage.googleapis.com/anyplot-images/plots/pictogram-basic/julia/makie/plot-light.png
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/pictogram-basic/julia/makie/plot-dark.png
 preview_html_light: null
 preview_html_dark: null
-quality_score: 86
+quality_score: 83
 review:
   strengths:
-  - Semantic fruit-to-color mapping (lime→Bananas, green→Apples, ochre→Oranges, lavender→Grapes,
-    red→Mangoes) is well-reasoned and reader-intuitive
-  - Partial icon rendering using ghost circle (25% alpha) + filled pie sector is technically
-    sophisticated and visually clear
-  - 'All spec requirements met: unit legend, fractional icons, left-aligned grid layout,
-    category labels on y-axis'
-  - Full spec compliance — 5 categories, realistic FAO production data, correct title
-    format with descriptive prefix
-  - Clean flat script with zero unnecessary abstractions; code is readable and maintainable
+  - Partial icons use Makie's pie! recipe placed at the icon position with offset
+    = π/2 − 2π·fraction, so each remainder fills clockwise from 12 o'clock inside
+    a faint ghost circle and reads as part of one icon in both themes
+  - Full and ghost icons are Circle geometries batched into one poly! call each, keeping
+    every icon the same size and spacing
+  - Unit legend is drawn with the exact green circle the rows use, stating '= 20 million
+    tonnes'
+  - Real-scale fruit production values (57–116 Mt) whose remainders (0.85–0.95, 0.4,
+    0.8) exercise the partial icon across a wide range of fractions
   weaknesses:
-  - DataAspect() causes excessive vertical whitespace above and below the icon rows
-    — the pictogram content occupies only ~50% of canvas height; adjust ylims or remove
-    DataAspect and manually enforce circle proportions
-  - Focal annotation fontsize=10 renders small at final resolution; increase to 11-12
-    for readability
-  - 'DE-02: Background whitespace is unbalanced due to DataAspect constraint — consider
-    layout tuning to better fill the landscape canvas'
+  - 'VQ-05 (both): the value-label column sits at a fixed x past the longest row,
+    about 3.5 icon pitches beyond the Mangoes, Grapes and Oranges rows, and the right
+    ~20 % of the canvas stays empty → place each value label just after its own row''s
+    last icon, or pull the column and the right x limit in so the grid spans more
+    of the width. Likely cause: label_x = (max_icons + 0.5) * x_gap + icon_r * 0.5
+    shared by every row and xlims! upper bound label_x + 1.6 * x_gap.'
+  - 'Suggestion: tighten the vertical gap between the Mangoes row and the unit legend
+    so the legend reads as part of the chart block.'
   image_description: |-
     Light render (plot-light.png):
-      Background: Warm off-white (#FAF8F1) — correct, not pure white
-      Chrome: Title "Fruit Production · pictogram-basic · julia · makie · anyplot.ai" in dark ink, well-proportioned; y-axis category labels (Bananas, Apples, Oranges, Grapes, Mangoes) in INK_SOFT (#4A4A44), readable; value labels ("116 Mt"..."57 Mt") on right side at fontsize 12, readable; focal annotation "↑ world's most produced fruit" in small but legible text near Bananas row; unit legend "● = 20 million tonnes" at bottom visible
-      Data: 5 icon rows — lime circles (Bananas), teal/brand-green (Apples), ochre (Oranges), lavender (Grapes), matte-red (Mangoes); partial icons rendered as ghost circle with 25% alpha + filled pie sector; all icons clearly visible against background
-      Legibility verdict: PASS — all text and data elements are readable on the light surface
+      Background: warm off-white #FAF8F1.
+      Chrome: bold dark title 'Fruit Production · pictogram-basic · julia · makie · anyplot.ai' centred at top; category labels Bananas, Apples, Oranges, Grapes, Mangoes in dark ink at the left; value labels '116 Mt', '88 Mt', '79 Mt', '77 Mt', '57 Mt' in soft ink in a right-hand column; unit legend '= 20 million tonnes' next to one green circle below the rows. No value axis, ticks or grid (permitted by the spec).
+      Data: five left-aligned rows of identical #009E73 circles at an even pitch (5, 4, 3, 3, 2 full), each ending in a partial icon: pale-green ghost circle with a thin green outline and a green sector filled clockwise from 12 o'clock (0.8, 0.4, 0.95, 0.85, 0.85). Right ~20 % of the canvas empty; value labels sit far from the shorter rows.
+      Legibility verdict: PASS
 
     Dark render (plot-dark.png):
-      Background: Warm near-black (#1A1A17) — correct, not pure black
-      Chrome: Title in light cream text (INK = #F0EFE8), clearly readable; y-axis category labels in INK_SOFT (#B8B7B0), readable; value labels and legend text visible against dark background; no dark-on-dark failure detected
-      Data: Colors identical to light render (lime, teal, ochre, lavender, matte-red) — only chrome flipped, data palette unchanged; partial icon ghost circles now show against dark background with appropriate alpha
-      Legibility verdict: PASS — all text readable against dark surface; brand green #009E73 (Apples) remains clearly visible
+      Background: warm near-black #1A1A17.
+      Chrome: title, category labels and legend text in light ink, value labels in light-grey soft ink; no dark-on-dark text.
+      Data: icons in the identical #009E73; the ghost part of each partial icon reads as a dark green with the green outline, still clearly distinct from the filled sector.
+      Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
-      score: 28
+      score: 29
       max: 30
       items:
       - id: VQ-01
         name: Text Legibility
-        score: 7
+        score: 8
         max: 8
         passed: true
-        comment: Font sizes explicitly set; title (20pt), y-ticks (14pt), value labels
-          (12pt), annotation (10pt) all readable at full res in both themes; annotation
-          at 10pt is slightly small
+        comment: Title 22, category labels 20, value labels and legend 18 (x2 on save),
+          all explicit; readable in both themes
       - id: VQ-02
         name: No Overlap
         score: 6
         max: 6
         passed: true
-        comment: No text-text or text-icon collisions; generous row and column spacing
+        comment: No text collisions; icons evenly spaced
       - id: VQ-03
         name: Element Visibility
         score: 6
         max: 6
         passed: true
-        comment: All icons clearly visible; partial icon technique (ghost + pie sector)
-          is effective in both themes
+        comment: Large icons for five sparse rows; partial icons legible via ghost
+          fill and outline in both themes
       - id: VQ-04
         name: Color Accessibility
         score: 2
         max: 2
         passed: true
-        comment: Imprint palette with CVD-safe colors; semantic exception (fruit hues)
-          well-reasoned
+        comment: Single brand green; filled vs ghost part differ in luminance, not
+          hue
       - id: VQ-05
         name: Layout & Canvas
         score: 3
         max: 4
-        passed: true
-        comment: Correct 3200x1800 canvas; DataAspect() causes ~50% vertical space
-          waste above and below icon rows
+        passed: false
+        comment: Value-label column ~3.5 icon pitches past the shorter rows, right
+          ~20% of canvas empty (defect line)
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
         max: 2
         passed: true
-        comment: Descriptive title with spec-id, language, library; category labels
-          clear; unit legend explicit
+        comment: N/A for a value axis (spec permits none); category labels and unit
+          legend with units
       - id: VQ-07
         name: Palette Compliance
         score: 2
         max: 2
         passed: true
-        comment: 'Semantic exception correctly applied (fruit colors); backgrounds
-          #FAF8F1/#1A1A17; data colors identical across themes'
+        comment: 'All icons #009E73; backgrounds #FAF8F1 / #1A1A17; chrome theme-correct'
     design_excellence:
-      score: 12
+      score: 8
       max: 20
       items:
       - id: DE-01
         name: Aesthetic Sophistication
-        score: 6
+        score: 4
         max: 8
-        passed: true
-        comment: Semantic color mapping shows intentionality; pie-sector partial icons
-          are technically sophisticated; focal annotation adds design polish
+        passed: false
+        comment: 'Style-guide baseline: INK labels, INK_SOFT value labels, nothing
+          decided beyond it'
       - id: DE-02
         name: Visual Refinement
-        score: 3
+        score: 2
         max: 6
-        passed: true
-        comment: All spines removed, no grid (appropriate for pictogram); but DataAspect
-          creates excessive empty space on canvas
+        passed: false
+        comment: Spines and grid removed per baseline; nothing beyond
       - id: DE-03
         name: Data Storytelling
-        score: 3
+        score: 2
         max: 6
-        passed: true
-        comment: Data sorted descending, focal annotation highlights world leader;
-          value labels enable quick comparison
+        passed: false
+        comment: Rows sorted by value; no hierarchy chosen beyond that
     spec_compliance:
       score: 15
       max: 15
@@ -132,53 +129,51 @@ review:
         score: 5
         max: 5
         passed: true
-        comment: Correct isotype/pictogram chart with icon-grid-per-category layout
+        comment: 'Correct pictogram: one icon type, one colour, rows only'
       - id: SC-02
         name: Required Features
         score: 4
         max: 4
         passed: true
-        comment: Unit legend, partial icons, left-aligned grid rows, category labels
-          all present
+        comment: C1 left-aligned equal rows, C2 unit legend with the same icon, C3
+          proportional partial icon, labels on the left
       - id: SC-03
         name: Data Mapping
         score: 3
         max: 3
         passed: true
-        comment: 5 categories within 3-8 spec range; realistic FAO data; icons proportional
-          to values
+        comment: 'Icons per row = value/20: 5.8, 4.4, 3.95, 3.85, 2.85; sectors proportional'
       - id: SC-04
         name: Title & Legend
         score: 3
         max: 3
         passed: true
-        comment: 'Title format correct: descriptive prefix + spec-id · julia · makie
-          · anyplot.ai; unit legend explicit'
+        comment: Title 'Fruit Production · pictogram-basic · julia · makie · anyplot.ai';
+          legend states the unit
     data_quality:
-      score: 14
+      score: 15
       max: 15
       items:
       - id: DQ-01
         name: Feature Coverage
-        score: 5
+        score: 6
         max: 6
         passed: true
-        comment: Full pictogram with partial icons, unit legend, category labels;
-          spec mentions 'icon' optional column for per-category icons but implementation
-          uses uniform circles
+        comment: Full icons and partial icons of varied fractions (0.4 to 0.95), unit
+          legend
       - id: DQ-02
         name: Realistic Context
         score: 5
         max: 5
         passed: true
-        comment: Real FAO 2021-22 data, realistic scale, neutral agricultural context
+        comment: Real-world fruit production in Mt, neutral
       - id: DQ-03
         name: Appropriate Scale
         score: 4
         max: 4
         passed: true
-        comment: 20 million tonnes per icon is sensible for the data range (57-116
-          Mt)
+        comment: Checked each row's full-icon count and sector against value/20 (e.g.
+          Apples 88 → 4 full + 0.4); magnitudes match world production scale
     code_quality:
       score: 10
       max: 10
@@ -188,57 +183,60 @@ review:
         score: 3
         max: 3
         passed: true
-        comment: Flat script, no functions or classes
+        comment: Flat script, Imports → Data → Plot → Save, no helpers
       - id: CQ-02
         name: Reproducibility
         score: 2
         max: 2
         passed: true
-        comment: Random.seed!(42) present; data is deterministic
+        comment: Deterministic data, seed set
       - id: CQ-03
         name: Clean Imports
         score: 2
         max: 2
         passed: true
-        comment: CairoMakie, Colors, Random — all used
+        comment: All imports used
       - id: CQ-04
         name: Code Elegance
         score: 2
         max: 2
         passed: true
-        comment: 60-gon polygon circles and pie-sector math are clean and correct
+        comment: Circle geometry and pie! replace hand-built polygons
       - id: CQ-05
         name: Output & API
         score: 1
         max: 1
         passed: true
-        comment: Saves as plot-$(THEME).png with px_per_unit=2
+        comment: Saves plot-$(THEME).png at size (1600,900), px_per_unit 2
     library_mastery:
-      score: 7
+      score: 6
       max: 10
       items:
       - id: LM-01
         name: Idiomatic Usage
         score: 4
         max: 5
-        passed: true
-        comment: poly! for custom shapes, text! for annotations, DataAspect() for
-          proportional axes — all idiomatic CairoMakie
+        passed: false
+        comment: Circle geometries batched into poly!, DataAspect, ytick tuples, pie!
+          recipe instead of manual polygons
       - id: LM-02
         name: Distinctive Features
-        score: 3
+        score: 2
         max: 5
-        passed: true
-        comment: DataAspect() is a distinctive Makie feature; 60-gon polygon trick
-          is Makie-specific; could leverage Makie's layout system more to fix the
-          whitespace issue
+        passed: false
+        comment: pie! recipe positioned at data coordinates with offset/radius to
+          cut a partial icon — a Makie recipe used as a glyph
   verdict: APPROVED
+  model: claude-opus-5-5
+  criteria_version: qc-933b623afc.aqr-60cf7fd770.sg-461c4c05fa.lib-f40e3d5f80
+  rendered_at: '2026-12-09T05:58:22Z'
 impl_tags:
   dependencies: []
   techniques:
-  - annotations
   - patches
+  - custom-legend
   - manual-ticks
+  - annotations
   patterns:
   - data-generation
   - iteration-over-groups

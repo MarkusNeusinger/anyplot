@@ -1,13 +1,12 @@
 # anyplot.ai
 # polar-line: Polar Line Plot
-# Library: makie 0.21.9 | Julia 1.11.9
-# Quality: 89/100 | Created: 2026-09-05
+# Library: makie 0.24.16 | Julia 1.13.4
+# Quality: 86/100 | Updated: 2026-12-09
 
 using CairoMakie
 using Colors
+using DataFrames
 using Random
-
-Random.seed!(42)
 
 # --- Theme tokens -------------------------------------------------------------
 const THEME       = get(ENV, "ANYPLOT_THEME", "light")
@@ -20,45 +19,50 @@ const IMPRINT_PALETTE = [
     colorant"#AE3030", colorant"#2ABCCD", colorant"#954477", colorant"#99B314",
 ]
 
-# --- Data -----------------------------------------------------------------
+# Columns: set these to your table's column names
+const MONTH = "Month"                                    # role: theta
+const ZONES = ["Tropical", "Temperate", "Arid"]          # role: radius
+
+# Data
 # Average monthly rainfall (mm) across three climate zones — a seasonal cycle
+Random.seed!(42)
 month_labels = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"]
 months = 0:11
 
-tropical = 180 .+ 60 .* sin.(2pi .* (months .- 3) ./ 12) .+ 8 .* randn(12)
-temperate = 90 .+ 40 .* sin.(2pi .* (months .- 9) ./ 12) .+ 6 .* randn(12)
-arid = 25 .+ 15 .* sin.(2pi .* months ./ 12) .+ 3 .* randn(12)
+tropical = max.(180 .+ 60 .* sin.(2pi .* (months .- 3) ./ 12) .+ 8 .* randn(12), 5.0)
+temperate = max.(90 .+ 40 .* sin.(2pi .* (months .- 9) ./ 12) .+ 6 .* randn(12), 5.0)
+arid = max.(25 .+ 15 .* sin.(2pi .* months ./ 12) .+ 3 .* randn(12), 2.0)
 
-tropical = max.(tropical, 5.0)
-temperate = max.(temperate, 5.0)
-arid = max.(arid, 2.0)
+df = DataFrame(MONTH => month_labels, ZONES[1] => tropical, ZONES[2] => temperate, ZONES[3] => arid)
 
-theta = collect(months) ./ 12 .* 2pi
+# Plot
+month_names = df[!, MONTH]
+n_months = length(month_names)
+theta = (0:(n_months - 1)) ./ n_months .* 2pi
 theta_closed = vcat(theta, 2pi)  # wrap December back to January to close each loop
+series = [coalesce.(df[!, z], NaN) for z in ZONES]
+series_closed = [vcat(r, r[1]) for r in series]
 
-tropical_closed = vcat(tropical, tropical[1])
-temperate_closed = vcat(temperate, temperate[1])
-arid_closed = vcat(arid, arid[1])
-
-peak_idx = argmax(tropical)  # Tropical is the highest-variance series — the story to tell
+rmax = ceil(maximum(maximum(skipmissing(df[!, z])) for z in ZONES) / 50) * 50 # outer ring, a whole tick step above the data
+peak_idx = argmax(series[1])  # the first series carries the story: its wet-season peak
 peak_theta = theta[peak_idx]
-peak_r = tropical[peak_idx]
+peak_r = series[1][peak_idx]
 
-# --- Plot -------------------------------------------------------------------
 fig = Figure(size = (1200, 1200), backgroundcolor = PAGE_BG)
 
 ax = PolarAxis(
     fig[1, 1];
     theta_0 = pi / 2,                  # January at the top
     direction = 1,                     # months advance counter-clockwise
-    title = "polar-line · julia · makie · anyplot.ai",
+    title = "Monthly Rainfall by Climate Zone · polar-line · julia · makie · anyplot.ai",
     titlesize = 20,
     titlecolor = INK,
     backgroundcolor = PAGE_BG,
-    thetaticks = (0:(pi / 6):(11pi / 6), month_labels),
+    thetaticks = (theta, month_names),
     thetaticklabelsize = 14,
     thetaticklabelcolor = INK_SOFT,
-    rticks = 0:50:250,
+    rlimits = (0, rmax),
+    rticks = 50:50:(rmax - 50),       # no tick at the centre or on the outer spine: no label under data or the spine
     rtickformat = values -> ["$(round(Int, v)) mm" for v in values],
     rtickangle = pi / 12,               # offset from the January spoke to avoid label clash
     rticklabelsize = 12,
@@ -69,17 +73,17 @@ ax = PolarAxis(
 )
 
 # Fill under the highest-variance series gives the chart a focal point
-band!(ax, theta_closed, zeros(length(theta_closed)), tropical_closed;
+band!(ax, theta_closed, zeros(length(theta_closed)), series_closed[1];
     color = (IMPRINT_PALETTE[1], 0.20))
 
-lines!(ax, theta_closed, tropical_closed; color = IMPRINT_PALETTE[1], linewidth = 3.5)
-lines!(ax, theta_closed, temperate_closed; color = IMPRINT_PALETTE[2], linewidth = 3.5)
-lines!(ax, theta_closed, arid_closed; color = IMPRINT_PALETTE[3], linewidth = 3.5)
+for (i, r) in enumerate(series_closed)
+    lines!(ax, theta_closed, r; color = IMPRINT_PALETTE[i], linewidth = 3.5)
+end
 
 # Markers at each of the 12 monthly measurements, not just the interpolated line
-scatter!(ax, theta, tropical; color = IMPRINT_PALETTE[1], markersize = 9, strokewidth = 0)
-scatter!(ax, theta, temperate; color = IMPRINT_PALETTE[2], markersize = 9, strokewidth = 0)
-scatter!(ax, theta, arid; color = IMPRINT_PALETTE[3], markersize = 9, strokewidth = 0)
+for (i, r) in enumerate(series)
+    scatter!(ax, theta, r; color = IMPRINT_PALETTE[i], markersize = 9, strokewidth = 0)
+end
 
 # Callout on Tropical's wet-season peak — the clearest story in the data
 text!(
@@ -96,10 +100,8 @@ text!(
 # centered in the square canvas
 Legend(
     fig[2, 1],
-    [LineElement(color = IMPRINT_PALETTE[1], linewidth = 3.5),
-     LineElement(color = IMPRINT_PALETTE[2], linewidth = 3.5),
-     LineElement(color = IMPRINT_PALETTE[3], linewidth = 3.5)],
-    ["Tropical", "Temperate", "Arid"];
+    [LineElement(color = IMPRINT_PALETTE[i], linewidth = 3.5) for i in eachindex(ZONES)],
+    ZONES;
     orientation = :horizontal,
     tellwidth = false,
     labelsize = 16,
