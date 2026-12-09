@@ -1,7 +1,7 @@
 # anyplot.ai
 # campbell-basic: Campbell Diagram
 # Library: makie 0.24.16 | Julia 1.13.4
-# Quality: 83/100 | Updated: 2026-12-08
+# Quality: 83/100 | Updated: 2026-12-09
 
 using CairoMakie
 using Colors
@@ -27,14 +27,30 @@ const CRITICAL_COLOR = colorant"#AE3030"   # semantic: danger / resonance
 const SPEED = "Rotational Speed (RPM)"                                      # role: speed
 const MODES = ["1st Bending", "2nd Bending", "1st Torsional", "Axial"]      # role: frequency_mode_
 const ENGINE_ORDER = "Engine order"                                         # role: engine_order
+const CRITICAL = "Critical speed (RPM)"                                     # role: critical_speeds
 
-# Data: turbine rotor, 0–6000 RPM; replace this block with your own table (speed, one frequency column per mode in Hz, the engine order multipliers in one column)
+# Data: turbine rotor, 0–6000 RPM; replace this block with your own table (speed, one frequency column per mode in Hz, the engine order multipliers and the critical speeds in their own columns)
 Random.seed!(42)
 speeds = collect(range(0.0, 6000.0; length = 100))
+mode_freq = [[50.0, 120.0, 200.0, 310.0][i] .+ [25.0, 25.0, -15.0, 8.0][i] .* (speeds ./ 6000.0) for i in eachindex(MODES)]
+eng_orders = [1, 2, 3]
+# Critical speeds: every point where an engine order line crosses a mode curve
+crit_spd = Float64[]
+for f in mode_freq, n in eng_orders
+    gap = f .- n .* speeds ./ 60
+    for i in 1:(length(speeds) - 1)
+        if gap[i] * gap[i + 1] < 0 || (gap[i] == 0 && speeds[i] > 0)
+            t = gap[i] / (gap[i] - gap[i + 1])
+            push!(crit_spd, speeds[i] + t * (speeds[i + 1] - speeds[i]))
+        end
+    end
+end
+pad(v) = [v; fill(missing, length(speeds) - length(v))]
 df = DataFrame(
     [SPEED => speeds;
-     [MODES[i] => [50.0, 120.0, 200.0, 310.0][i] .+ [25.0, 25.0, -15.0, 8.0][i] .* (speeds ./ 6000.0) for i in eachindex(MODES)];
-     ENGINE_ORDER => [1; 2; 3; fill(missing, length(speeds) - 3)]]
+     [MODES[i] => mode_freq[i] for i in eachindex(MODES)];
+     ENGINE_ORDER => pad(eng_orders);
+     CRITICAL => pad(sort(crit_spd))]
 )
 
 # Plot: reads only df and the constants above
@@ -43,20 +59,13 @@ speed_max = maximum(skipmissing(speed))
 orders = collect(skipmissing(df[!, ENGINE_ORDER]))
 freq_max = maximum(skipmissing(reduce(vcat, [df[!, m] for m in MODES])))
 
-# Critical speeds: every point where an engine order line crosses a mode curve
-crit_spd = Float64[]
+# Critical markers sit on the engine order line they were crossed by: the order whose
+# line passes closest to a mode curve at that speed
+crit_spd = collect(Float64, skipmissing(df[!, CRITICAL]))
 crit_frq = Float64[]
-for m in MODES, n in orders
-    ok = .!ismissing.(df[!, m]) .& .!ismissing.(speed)
-    s, f = Float64.(speed[ok]), Float64.(df[ok, m])
-    gap = f .- n .* s ./ 60
-    for i in 1:(length(s) - 1)
-        if gap[i] * gap[i + 1] < 0 || (gap[i] == 0 && s[i] > 0)
-            t = gap[i] / (gap[i] - gap[i + 1])
-            push!(crit_spd, s[i] + t * (s[i + 1] - s[i]))
-            push!(crit_frq, f[i] + t * (f[i + 1] - f[i]))
-        end
-    end
+for s in crit_spd
+    best = argmin([abs(coalesce(df[findmin(abs.(speed .- s))[2], m], NaN) - n * s / 60) for m in MODES, n in orders])
+    push!(crit_frq, orders[best[2]] * s / 60)
 end
 
 fig = Figure(
