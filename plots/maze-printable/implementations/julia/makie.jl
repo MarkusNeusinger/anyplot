@@ -5,6 +5,7 @@
 
 using CairoMakie
 using Colors
+using DataFrames
 using Random
 
 # --- Theme tokens ------------------------------------------------------------
@@ -17,37 +18,37 @@ IMPRINT_PALETTE = [
     colorant"#AE3030", colorant"#2ABCCD", colorant"#954477", colorant"#99B314",
 ]
 
-# --- Data: perfect maze via randomized depth-first carving --------------------
-# A spanning-tree maze (every cell reachable, no loops) guarantees exactly one
-# simple path between any two cells, which is what makes the puzzle solvable
-# with a single unambiguous route.
+# Columns: the maze as one row per cell with its four walls
+const ROW = "Row"          # role: extra
+const COLUMN = "Column"    # role: extra
+const WALL_N = "North wall"  # role: extra
+const WALL_S = "South wall"  # role: extra
+const WALL_E = "East wall"   # role: extra
+const WALL_W = "West wall"   # role: extra
+
+# Data: perfect maze via randomized depth-first carving. A spanning-tree maze
+# (every cell reachable, no loops) has exactly one simple path between any two
+# cells, which makes the puzzle solvable along a single route.
 Random.seed!(42)
-
-width = 25
-height = 25
-
-wall_n = trues(height, width)
-wall_s = trues(height, width)
-wall_e = trues(height, width)
-wall_w = trues(height, width)
-
-visited = falses(height, width)
+n_rows, n_cols = 25, 25
+wall_n = trues(n_rows, n_cols)
+wall_s = trues(n_rows, n_cols)
+wall_e = trues(n_rows, n_cols)
+wall_w = trues(n_rows, n_cols)
+visited = falses(n_rows, n_cols)
 stack = [(1, 1)]
 visited[1, 1] = true
-
 while !isempty(stack)
     r, c = stack[end]
     neighbors = Tuple{Int,Int,Symbol}[]
     r > 1 && !visited[r-1, c] && push!(neighbors, (r - 1, c, :N))
-    r < height && !visited[r+1, c] && push!(neighbors, (r + 1, c, :S))
-    c < width && !visited[r, c+1] && push!(neighbors, (r, c + 1, :E))
+    r < n_rows && !visited[r+1, c] && push!(neighbors, (r + 1, c, :S))
+    c < n_cols && !visited[r, c+1] && push!(neighbors, (r, c + 1, :E))
     c > 1 && !visited[r, c-1] && push!(neighbors, (r, c - 1, :W))
-
     if isempty(neighbors)
         pop!(stack)
         continue
     end
-
     nr, nc, direction = rand(neighbors)
     if direction == :N
         wall_n[r, c] = false
@@ -65,23 +66,29 @@ while !isempty(stack)
     visited[nr, nc] = true
     push!(stack, (nr, nc))
 end
+cells = [(r, c) for r in 1:n_rows for c in 1:n_cols]
+df = DataFrame(
+    ROW => [r for (r, c) in cells],
+    COLUMN => [c for (r, c) in cells],
+    WALL_N => [wall_n[r, c] for (r, c) in cells],
+    WALL_S => [wall_s[r, c] for (r, c) in cells],
+    WALL_E => [wall_e[r, c] for (r, c) in cells],
+    WALL_W => [wall_w[r, c] for (r, c) in cells],
+)
+
+# Plot
+height = maximum(df[!, ROW])
+width = maximum(df[!, COLUMN])
 
 wall_segments = Point2f[]
-for r in 1:height, c in 1:width
+for row in eachrow(df)
+    r, c = row[ROW], row[COLUMN]
     x0, x1 = Float32(c - 1), Float32(c)
     y0, y1 = Float32(height - r), Float32(height - r + 1)
-    if wall_n[r, c]
-        push!(wall_segments, Point2f(x0, y1), Point2f(x1, y1))
-    end
-    if wall_s[r, c]
-        push!(wall_segments, Point2f(x0, y0), Point2f(x1, y0))
-    end
-    if wall_w[r, c]
-        push!(wall_segments, Point2f(x0, y0), Point2f(x0, y1))
-    end
-    if wall_e[r, c]
-        push!(wall_segments, Point2f(x1, y0), Point2f(x1, y1))
-    end
+    row[WALL_N] && push!(wall_segments, Point2f(x0, y1), Point2f(x1, y1))
+    row[WALL_S] && push!(wall_segments, Point2f(x0, y0), Point2f(x1, y0))
+    row[WALL_W] && push!(wall_segments, Point2f(x0, y0), Point2f(x0, y1))
+    row[WALL_E] && push!(wall_segments, Point2f(x1, y0), Point2f(x1, y1))
 end
 
 start_point = Point2f(0.5, height - 0.5)
@@ -107,7 +114,6 @@ for (cx, cy, a0, a1) in frame_corners
     end
 end
 
-# --- Plot ----------------------------------------------------------------------
 fig = Figure(
     size=(1200, 1200),
     fontsize=14,
