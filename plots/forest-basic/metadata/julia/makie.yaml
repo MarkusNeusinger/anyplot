@@ -12,176 +12,149 @@ preview_url_light: https://storage.googleapis.com/anyplot-images/plots/forest-ba
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/forest-basic/julia/makie/plot-dark.png
 preview_html_light: null
 preview_html_dark: null
-quality_score: 92
+quality_score: 81
 review:
   strengths:
-  - Both PNGs now render successfully for the current source (row banding, pooled-RR
-    text annotation, and the fig[2,1] footer label all confirmed present and correctly
-    positioned in the actual images) — the pipeline-render issue that blocked the
-    previous two attempts is resolved.
-  - 'All spec-required forest-plot features are present and correctly executed: point
-    estimates with 95% CI whiskers via rangebars!, marker size proportional to study
-    weight, a hand-built poly! diamond for the pooled estimate, and a dashed vertical
-    reference line at RR = 1.0.'
-  - Genuine inverse-variance fixed-effect meta-analysis math (not faked), producing
-    realistic, heterogeneous CI widths and a pooled RR = 0.69 with narrow pooled CI
-    — correctly narrower than any individual study's interval.
-  - 'Strong data storytelling: subtle zebra row-banding plus a brand-tinted highlight
-    band on the pooled row, a bold diamond, and an explicit ''Pooled RR = 0.69 (95%
-    CI 0.67–0.71)'' annotation immediately draw the eye to the headline result; the
-    ''Favors treatment / Favors control'' footer clarifies direction without needing
-    to read axis semantics.'
-  - Correct, restrained use of the Imprint semantic 'neutral' anchor (INK) for the
-    pooled diamond and legend swatch — appropriately distinct from the single-series
-    brand green used for individual studies — and both flip correctly between themes
-    with data colors held identical.
-  - 'Idiomatic Makie usage: rangebars!, hspan! for banding, poly! for the diamond,
-    a hand-built Legend from MarkerElement/PolyElement, and a dedicated fig[2,1] grid
-    row for the footer text via Makie''s layout system.'
-  - Realistic, neutral, well-known clinical scenario (12 real statin RCTs, e.g. 4S,
-    WOSCOPS, HPS, JUPITER) ordered by descending effect size, with one study (TNT)
-    whose CI crosses the null line — good demonstration of heterogeneity.
+  - 'C1-C4 met: 12 named study rows in effect-size order with weight-sized markers,
+    a pooled diamond in its own bottom row at the pooled bounds, a dashed null line
+    at RR = 1 through every row.'
+  - Genuine inverse-variance fixed-effect pooling on the log scale; the diamond is
+    narrower than any study's interval.
+  - x ticks 0.4-1.2 at round 0.2 steps span the whole data range.
+  - Theme tokens threaded through every element; green study marks identical in both
+    renders, all text readable on both backgrounds.
+  - 'Idiomatic Makie: rangebars! with direction = :x and a Legend composed from MarkerElement
+    and PolyElement.'
   weaknesses:
-  - 'Minor decoration: small perpendicular tick marks are still visible on the x-axis
-    (Makie default) rather than being suppressed per the style guide''s ''remove tick
-    marks, keep tick labels'' guidance — cosmetic only, not a functional issue.'
-  - Library Mastery is solid but mostly composed of general-purpose primitives (rangebars!,
-    poly!, hspan!) that have close analogues in other plotting libraries; leaning
-    further into a Makie-distinctive feature (e.g. a custom Makie recipe/theme, or
-    Legend layout tricks unique to the GridLayout system) would raise LM-02.
-  - Design is clean and effective but still a fairly restrained two-tone (brand green
-    + ink) composition; there is room for further aesthetic sophistication (e.g. subtle
-    weight-driven opacity or a secondary accent) before it reaches top-tier publication
-    polish.
+  - 'SC-01 (both): the basic variant carries layers C5 excludes: zebra row bands,
+    a green highlight band on the pooled row, a bold ''Pooled RR = 0.69 (95% CI 0.67–0.71)''
+    callout under the diamond and a ''Favors treatment / Favors control'' footer →
+    remove all four. Likely cause: the hspan! loop and pooled hspan!, the text! call
+    and the fig[2, 1] Label.'
+  - 'Suggestion: the small x tick marks could be hidden (xticksvisible = false), as
+    the style guide prefers labels without the marks.'
   image_description: |-
     Light render (plot-light.png):
-      Background: Warm off-white, consistent with #FAF8F1 (not pure white).
-      Chrome: Title "forest-basic · julia · makie · anyplot.ai" bold, centered, fully visible below the top margin. X-axis label "Risk Ratio for Major Cardiovascular Events (95% CI)" is descriptive and legible in dark ink. Y-axis tick labels show 12 real trial names ("4S (1994)" ... "TNT (2005)") plus "Pooled effect", all fully visible with generous left margin and no clipping. X-axis ticks (0.4-1.2) and subtle vertical gridlines are visible but unobtrusive. All text is dark ink on the light background — no light-on-light issues anywhere.
-      Data: All individual-study markers, CI whiskers, and the dashed null-effect reference line use the Imprint brand green (#009E73). Marker size clearly scales with study weight (small ~14px up to large ~40px). Subtle zebra row-banding alternates behind study rows; the pooled row has a distinct light-green highlight band. A solid dark (INK-colored) diamond marks the pooled estimate, with a bold "Pooled RR = 0.69 (95% CI 0.67-0.71)" annotation directly beneath it, and an italic "← Favors treatment / Favors control →" footer below that. A small unframed legend (green circle "Individual study", dark diamond "Pooled effect") sits top-right with no overlap with the TNT whisker or any other element.
-      Legibility verdict: PASS.
+      Background: warm off-white, consistent with #FAF8F1.
+      Chrome: bold title 'forest-basic · julia · makie · anyplot.ai'; x-axis title 'Risk Ratio for Major Cardiovascular Events (95% CI)'; x ticks 0.4-1.2 at 0.2 steps; y tick labels name 12 statin trials plus 'Pooled effect'; italic footer '← Favors treatment / Favors control →' below the axis. All text dark on light, readable.
+      Data: brand green #009E73 weight-sized circles with capped CI whiskers on alternating zebra row bands; the pooled row sits on a light-green highlight band with a near-black diamond at about 0.69; a bold 'Pooled RR = 0.69 (95% CI 0.67–0.71)' callout below the diamond; dashed null line at 1.0; legend top-right. No overlap, nothing clipped.
+      Legibility verdict: PASS
 
     Dark render (plot-dark.png):
-      Background: Warm near-black, consistent with #1A1A17 (not pure black).
-      Chrome: Same title, axis labels, and tick labels as the light render, now rendered in light ink, fully legible against the dark background — no dark-on-dark failures anywhere (titles, tick labels, footer text, and the bold pooled-RR annotation are all clearly visible).
-      Data: Brand-green (#009E73) markers, whiskers, and reference line are pixel-identical in hue to the light render — only the chrome flipped, as required. The pooled-effect diamond and its legend swatch correctly flip from dark ink to a warm off-white/cream fill (the theme-adaptive INK/neutral token), which is the intended semantic-anchor behavior, not a bug. Row banding and the pooled-row highlight are visible at appropriately reduced opacity for the dark surface.
-      Legibility verdict: PASS.
-
-    Both renders confirm the elements added in the most recent commit (hspan! row banding, the text! pooled-RR annotation, and the fig[2,1] footer Label) now render correctly without overlap or crowding — resolving the rendering-verification gap flagged in the previous (REJECTED) review.
+      Background: warm near-black, consistent with #1A1A17.
+      Chrome: same text in light ink, all readable, no dark-on-dark.
+      Data: identical green study marks; diamond and legend swatch in the light INK token; zebra bands and the pooled-row band at low opacity; callout and footer readable.
+      Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
-      score: 28
+      score: 30
       max: 30
       items:
       - id: VQ-01
         name: Text Legibility
-        score: 7
+        score: 8
         max: 8
         passed: true
-        comment: Explicit font sizes throughout (titlesize 20, xlabelsize 14, tick
-          label sizes 12, legend/footer 12-13); all text readable in both themes,
-          no proportion issues.
+        comment: Title 20, axis title 14, ticks and legend 12 set explicitly; all
+          text readable in both themes, theme tokens threaded through every element.
       - id: VQ-02
         name: No Overlap
         score: 6
         max: 6
         passed: true
-        comment: No text-text or text-data collisions; legend sits clear of the TNT
-          whisker; footer and annotation have dedicated vertical space.
+        comment: No text collides; legend top-right clear of TNT's whisker; pooled-RR
+          text and footer have their own space.
       - id: VQ-03
         name: Element Visibility
-        score: 5
+        score: 6
         max: 6
         passed: true
-        comment: Markers scale visibly with weight (~14-40px), CI whiskers have clear
-          end caps, diamond visually distinct from circular markers.
+        comment: 12 sparse studies with markers from 14 to 40 px; the smallest (HPS,
+          TNT) still clearly visible; legend glyphs match the marks in both themes.
       - id: VQ-04
         name: Color Accessibility
         score: 2
         max: 2
         passed: true
-        comment: Single-hue brand green plus a neutral ink-toned diamond is CVD-safe;
-          white/PAGE_BG marker strokes aid separation; no red-green encoding.
+        comment: Single brand green plus a neutral ink diamond; no red-green signal;
+          page-colored marker outline separates markers from whiskers.
       - id: VQ-05
         name: Layout & Canvas
         score: 4
         max: 4
         passed: true
-        comment: Plot area uses the large majority of the canvas, balanced margins,
-          legend near plot, dedicated footer row, nothing cut off.
+        comment: Canvas well used, nothing cut off, footer row below the axis.
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
         max: 2
         passed: true
-        comment: X-axis label names the metric with CI convention; title matches required
-          format.
+        comment: x-axis 'Risk Ratio for Major Cardiovascular Events (95% CI)' names
+          measure and scale; studies named at their rows.
       - id: VQ-07
         name: Palette Compliance
         score: 2
         max: 2
         passed: true
-        comment: 'First series is #009E73, identical across themes; pooled diamond
-          correctly uses the theme-adaptive neutral anchor; backgrounds are #FAF8F1/#1A1A17;
-          chrome theme-correct in both renders.'
+        comment: 'Studies in #009E73 in both renders, diamond in the neutral INK token
+          that flips with the theme; backgrounds #FAF8F1 / #1A1A17.'
     design_excellence:
-      score: 16
+      score: 8
       max: 20
       items:
       - id: DE-01
         name: Aesthetic Sophistication
-        score: 6
+        score: 4
         max: 8
         passed: true
-        comment: Thoughtful, restrained use of semantic color (brand green vs. neutral
-          diamond), weight-proportional sizing, and a hand-built legend clearly above
-          library defaults.
+        comment: Style-guide baseline (theme tokens, Imprint, explicit sizes); nothing
+          beyond it.
       - id: DE-02
         name: Visual Refinement
-        score: 5
+        score: 2
         max: 6
         passed: true
-        comment: Spines removed, subtle single-axis grid, generous whitespace, framed-less
-          legend, zebra row-banding; minor default tick marks still present.
+        comment: Zebra striping and the pooled-row band are bands the basic variant
+          excludes and earn no credit; baseline spines and grid otherwise.
       - id: DE-03
         name: Data Storytelling
-        score: 5
+        score: 2
         max: 6
         passed: true
-        comment: Pooled row highlight, bold diamond, explicit pooled-RR annotation,
-          and a directional favors-treatment/control footer immediately guide the
-          reader to the headline result.
+        comment: The pooled-row highlight, the pooled-RR callout and the favors footer
+          are additions C5 excludes and earn no credit; default.
     spec_compliance:
-      score: 15
+      score: 13
       max: 15
       items:
       - id: SC-01
         name: Plot Type
-        score: 5
+        score: 3
         max: 5
-        passed: true
-        comment: 'Unambiguous forest plot: point estimates, CI whiskers, pooled diamond,
-          reference line.'
+        passed: false
+        comment: 'Forest plot with additions the basic variant excludes (C5): zebra
+          row bands, a green highlight band on the pooled row, a bold pooled-RR callout
+          and a ''Favors treatment / Favors control'' footer (defect line).'
       - id: SC-02
         name: Required Features
         score: 4
         max: 4
         passed: true
-        comment: Diamond, null-effect reference line, weight-proportional markers,
-          and descending-effect-size ordering all present.
+        comment: 'C1-C4 met: effect-size order, diamond in its own bottom row, dashed
+          null line at 1, weight-sized markers.'
       - id: SC-03
         name: Data Mapping
         score: 3
         max: 3
         passed: true
-        comment: Effect size on X, studies + pooled row on Y, all data visible within
-          axis limits.
+        comment: Marks at their values; x ticks 0.4-1.2 at 0.2 steps span the data.
       - id: SC-04
         name: Title & Legend
         score: 3
         max: 3
         passed: true
-        comment: Title matches required format exactly; legend labels ('Individual
-          study', 'Pooled effect') match plotted elements.
+        comment: Title in the mandated format; legend 'Individual study' / 'Pooled
+          effect' matches both mark types.
     data_quality:
       score: 15
       max: 15
@@ -191,22 +164,22 @@ review:
         score: 6
         max: 6
         passed: true
-        comment: Point estimates, CIs of varying width, weight-scaled markers, pooled
-          estimate, and a study (TNT) whose CI crosses the null line all present.
+        comment: Varied CI widths, weight range, one study (TNT) crossing the null,
+          pooled diamond narrower than any study.
       - id: DQ-02
         name: Realistic Context
         score: 5
         max: 5
         passed: true
-        comment: Real, well-known statin RCTs in a neutral clinical meta-analysis
-          scenario.
+        comment: 'Neutral clinical scenario: statin RCTs vs placebo on major cardiovascular
+          events.'
       - id: DQ-03
         name: Appropriate Scale
         score: 4
         max: 4
         passed: true
-        comment: Risk ratios (~0.5-1.15) and CI widths are realistic for this class
-          of cardiovascular RCT meta-analysis.
+        comment: Risk ratios 0.47-1.1 plausible; pooled estimate computed by inverse-variance
+          on the log scale, 0.69 (0.67-0.71) as rendered.
     code_quality:
       score: 10
       max: 10
@@ -216,7 +189,7 @@ review:
         score: 3
         max: 3
         passed: true
-        comment: Flat script, no functions/classes.
+        comment: Flat script, no functions or classes.
       - id: CQ-02
         name: Reproducibility
         score: 2
@@ -228,41 +201,47 @@ review:
         score: 2
         max: 2
         passed: true
-        comment: CairoMakie, Colors, Random — all used.
+        comment: CairoMakie, Colors, Random all used.
       - id: CQ-04
         name: Code Elegance
         score: 2
         max: 2
         passed: true
-        comment: Appropriate complexity for a meta-analysis forest plot; no fake UI/interactivity.
+        comment: Appropriate complexity; no fake UI.
       - id: CQ-05
         name: Output & API
         score: 1
         max: 1
         passed: true
-        comment: save("plot-$(THEME).png", fig; px_per_unit=2) confirmed to produce
-          both PNGs for the current script — the prior rendering-verification gap
-          is resolved.
+        comment: save("plot-$(THEME).png", fig; px_per_unit = 2); current API.
     library_mastery:
-      score: 8
+      score: 5
       max: 10
       items:
       - id: LM-01
         name: Idiomatic Usage
-        score: 5
+        score: 4
         max: 5
         passed: true
-        comment: rangebars!, scatter!, poly!, hspan!, and a hand-built Legend from
-          MarkerElement/PolyElement are all idiomatic, high-level Makie patterns.
+        comment: 'Raised one: rangebars! direction = :x, hspan!, poly! and a composed
+          Legend are idiomatic; the GridLayout footer row is an excluded addition
+          and earns nothing.'
       - id: LM-02
         name: Distinctive Features
-        score: 3
+        score: 1
         max: 5
         passed: true
-        comment: Use of Makie's GridLayout (fig[2,1] footer row) and hspan! banding
-          are reasonably distinctive; no single feature that is uniquely hard to replicate
-          elsewhere.
+        comment: Nothing beyond what the library prompt mandates.
   verdict: APPROVED
+  model: claude-opus-5-5
+  criteria_version: qc-933b623afc.aqr-60cf7fd770.sg-461c4c05fa.lib-f40e3d5f80
+  last_kept:
+    pr: 19483
+    code: regression
+    note: '#19483 was kept because the review found it worse than the live version
+      here: x-axis tick labels reduced from 0.4-1.2 at 0.2 steps to only 0.6, 0.8
+      and 1.0, leaving both ends of the data range (about 0.47 and 1.13) unlabelled
+      (x axis, both renders). Keep these as the live version has them.'
 impl_tags:
   dependencies: []
   techniques:
