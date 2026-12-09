@@ -5,25 +5,29 @@
 
 using CairoMakie
 using Colors
+using DataFrames
 
 # Theme tokens (see prompts/default-style-guide.md "Background" + "Theme-adaptive Chrome")
 const THEME    = get(ENV, "ANYPLOT_THEME", "light")
 const PAGE_BG  = THEME == "light" ? colorant"#FAF8F1" : colorant"#1A1A17"
 const INK      = THEME == "light" ? colorant"#1A1A17" : colorant"#F0EFE8"
 const INK_SOFT = THEME == "light" ? colorant"#4A4A44" : colorant"#B8B7B0"
-const BRAND    = colorant"#009E73"  # Imprint palette position 1 — ALWAYS first series
+const BRAND    = colorant"#009E73"  # Imprint palette position 1
 
-# Data — impulse response of a damped second-order system (classic DSP stem example)
-# Faster decay + a trimmed sample count keep every stem visually meaningful
-# (no long near-zero tail eating half the canvas)
+# Columns: set these to your table's column names
+const SAMPLE = "Sample Index (n)"  # role: x
+const AMPLITUDE = "Amplitude"      # role: y
+
+# Data: impulse response of a damped second-order system (classic DSP stem example)
 n = 0:29
-decay = exp.(-0.18 .* n)
-amplitude = decay .* sin.(0.8 .* n)
-peak_idx = argmax(abs.(amplitude))
+df = DataFrame(
+    SAMPLE => collect(n),
+    AMPLITUDE => exp.(-0.18 .* n) .* sin.(0.8 .* n),
+)
 
 # Plot
 fig = Figure(
-    resolution      = (1600, 900),
+    size            = (1600, 900),
     fontsize        = 14,
     backgroundcolor = PAGE_BG,
 )
@@ -34,14 +38,14 @@ ax = Axis(
     titlesize          = 22,
     titlefont          = :bold,
     titlecolor         = INK,
-    xlabel             = "Sample Index (n)",
-    ylabel             = "Amplitude",
-    xlabelsize         = 14,
-    ylabelsize         = 14,
+    xlabel             = SAMPLE,
+    ylabel             = AMPLITUDE,
+    xlabelsize         = 16,
+    ylabelsize         = 16,
     xlabelcolor        = INK,
     ylabelcolor        = INK,
-    xticklabelsize     = 12,
-    yticklabelsize     = 12,
+    xticklabelsize     = 13,
+    yticklabelsize     = 13,
     xticklabelcolor    = INK_SOFT,
     yticklabelcolor    = INK_SOFT,
     xtickcolor         = INK_SOFT,
@@ -55,12 +59,7 @@ ax = Axis(
     xgridvisible       = false,
 )
 
-# Decay envelope — theme-neutral reference curves (Imprint "neutral" anchor) that make
-# the damped-oscillation shape explicit and give the plot a deliberate focal structure
-lines!(ax, n, decay; color = RGBAf(INK.r, INK.g, INK.b, 0.35), linewidth = 1.5, linestyle = :dash)
-lines!(ax, n, -decay; color = RGBAf(INK.r, INK.g, INK.b, 0.35), linewidth = 1.5, linestyle = :dash)
-
-stem!(ax, n, amplitude;
+stem!(ax, df[!, SAMPLE], df[!, AMPLITUDE];
     color       = BRAND,
     stemcolor   = BRAND,
     stemwidth   = 2.5,
@@ -70,20 +69,6 @@ stem!(ax, n, amplitude;
     strokecolor = PAGE_BG,
     trunkcolor  = INK_SOFT,
     trunkwidth  = 1.5,
-)
-
-# Halo + label on the largest-magnitude stem — a clear, intentional focal point
-scatter!(ax, [n[peak_idx]], [amplitude[peak_idx]];
-    color       = (BRAND, 0.25),
-    markersize  = 34,
-    strokewidth = 0,
-)
-text!(ax, n[peak_idx], amplitude[peak_idx];
-    text     = "peak: $(round(amplitude[peak_idx]; digits = 2))",
-    align    = (:left, :bottom),
-    offset   = (10, 10),
-    fontsize = 13,
-    color    = INK_SOFT,
 )
 
 # Save
