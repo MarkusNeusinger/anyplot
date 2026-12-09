@@ -2,70 +2,50 @@ library: makie
 language: julia
 specification_id: windrose-basic
 created: '2026-08-05T15:56:06Z'
-updated: '2026-08-05T16:23:55Z'
+updated: '2026-12-09T01:37:27Z'
 generated_by: claude-sonnet
-workflow_run: 31020534107
+workflow_run: 48205188920
 issue: 1880
-language_version: 1.11.9
-library_version: 0.21.9
+language_version: 1.13.4
+library_version: 0.24.16
 preview_url_light: https://storage.googleapis.com/anyplot-images/plots/windrose-basic/julia/makie/plot-light.png
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/windrose-basic/julia/makie/plot-dark.png
 preview_html_light: null
 preview_html_dark: null
-quality_score: 90
+quality_score: 82
 review:
   strengths:
-  - 'Layout imbalance from attempt 1 is fully resolved: the radial grid no longer
-    pads a spare ring past the data extent (n_rings = ceil(r_max_data / ring_step),
-    no ''+1''), and pixel-measured content is now centered within 3px of true canvas
-    center horizontally (1197 vs 1200) versus the ~109px offset previously flagged'
-  - 'The ''5%'' radial tick label no longer sits on top of the NE wedge fill — it
-    is now placed at the sector-boundary gap with the least combined frequency (argmin
-    over adjacent-pair totals), verified by cropping the region: the label sits cleanly
-    on background between two small wedges'
-  - Title size was increased from 20 to 27 as specifically requested, growing from
-    ~32% to ~43% of canvas width — better proportioned for the 2400x2400 canvas without
-    overflowing
-  - 'Correct polar stacked wind rose with proper north-up meteorological convention
-    and realistic SW-prevailing wind climatology (verified: identical binning/stacking
-    logic to the approved attempt 1 data)'
-  - 'Theme-adaptive chrome verified pixel-exact: background is exactly #FAF8F1 (light)
-    / #1A1A17 (dark), and all four data colors are pixel-identical between renders
-    (e.g. purple hub sample (196,117,253) matches in both) — only chrome flips'
-  - 'First categorical series (0-5 m/s) uses Imprint brand green #009E73; no edge
-    clipping — legend, title, and direction labels all measured within canvas bounds
-    with healthy margins'
-  - Canvas is exactly 2400x2400 (square target, passes the canvas-dimension gate)
-  - Clean, correctly labeled legend ('Wind Speed' with matching speed-range labels)
-    placed in the sparse NE quadrant, using empty space productively rather than floating
-    isolated
+  - 'Correct meteorological wind rose: 8 equal sectors, north at the top, clockwise
+    compass order, labelled % rings starting at zero'
+  - Stacked speed-bin segments separated by page-colored strokes and an angular gap
+    between sectors, so every segment edge reads in both themes
+  - 'Theme-adaptive chrome threaded through tokens: #FAF8F1 / #1A1A17 backgrounds,
+    INK/INK_SOFT text, 15 % alpha grid, elevated legend panel'
+  - Radial % labels placed on the sector boundary with the least combined data, keeping
+    them off the wedge fills
+  - Plausible SW-prevailing coastal climatology from 8000 seeded hourly observations,
+    binned into 0-5/5-10/10-15/15+ m/s
   weaknesses:
-  - Script still defines three small helper functions (compass_to_screen, wedge_points,
-    speed_bin_of) instead of a flat Imports -> Data -> Plot -> Save structure; largely
-    unavoidable since CairoMakie has no native wind-rose recipe, but still a KISS
-    deviation worth noting
-  - Title at ~43% of canvas width is legible and well-set (titlesize=27, explicit),
-    but still sits below the ~50-70% band that reads as fully 'comfortable' for a
-    title of this length on a square canvas — a further nudge to ~30-32pt would tighten
-    the proportion without risking overflow
-  - Color assignment to speed bins follows the canonical Imprint palette order (green,
-    purple, blue, ochre) rather than a deliberate cool-to-warm progression the spec
-    calls out as traditional; compliant and CVD-safe, but not a distinctive design
-    choice beyond the required palette order
+  - 'VQ-07, SC-02 (both): the four ordered speed bins (0-5, 5-10, 10-15, 15+ m/s)
+    are drawn in the categorical Imprint palette (#009E73, #C475FD, #4467A3, #BD8233),
+    presenting them as unrelated groups and breaking the spec''s cool-to-warm progression
+    (C4) → four ordered steps of the imprint_seq marks ramp, calm to strong, with
+    the theme''s stops. Likely cause: color = IMPRINT_PALETTE[s] in the wedge loop
+    and the legend PolyElements.'
+  - 'Suggestion: Makie''s PolarAxis (theta_0, direction = -1, rticks) could draw the
+    polar frame and ring labels instead of hand-built rings, spokes and text.'
   image_description: |-
     Light render (plot-light.png):
-      Background: Warm off-white, pixel-verified exactly #FAF8F1 (250,248,241).
-      Chrome: Dark title "windrose-basic · julia · makie · anyplot.ai" centered at top (~43% of canvas width, titlesize=27), clearly legible; 8 dark compass-direction labels (N, NE, E, SE, S, SW, W, NW) around the outer ring, all legible and non-overlapping; lighter gray-brown "%" radial tick labels (5%, 10%, 15%, 20%, 25%) placed in the gap between the two smallest-frequency sectors (verified by crop: text sits cleanly on background, no longer overlapping the NE wedge fill as in attempt 1); subtle 15%-alpha grid rings/spokes, now scaled tightly to the data extent (no padding ring).
-      Data: Stacked polar wedges, one per compass direction, segments colored green (#009E73, 0-5 m/s) -> purple (#C475FD, 5-10 m/s) -> blue (#4467A3, 10-15 m/s) -> ochre (#BD8233, 15+ m/s), separated by thin PAGE_BG strokes. A clear dominant SW/S/W wind pattern is visible (largest, ochre-tipped wedges) with smaller wedges toward N/NE/E/SE/NW. Pixel-measured content bounding box (excluding title/legend) is centered at x=1197 vs canvas center x=1200 — the off-center imbalance from attempt 1 is resolved.
-      Legibility verdict: PASS (all text readable, no dark-on-light or overlap failures).
+      Background: warm off-white #FAF8F1, square 2400x2400 canvas.
+      Chrome: dark bold title 'windrose-basic · julia · makie · anyplot.ai' at top (~43 % width); dark compass labels N, NE, E, SE, S, SW, W, NW around the rim; muted 5 %–25 % ring labels along the NE–E boundary; subtle grey rings and spokes; 'Wind Speed' legend top right on an elevated panel. All readable.
+      Data: 8 stacked wedges, segments green #009E73 (0-5), lavender #C475FD (5-10), blue #4467A3 (10-15), ochre #BD8233 (15+), separated by page-colored strokes; SW longest (~23 %), then S and W; small sectors to the N/E.
+      Legibility verdict: PASS
 
     Dark render (plot-dark.png):
-      Background: Warm near-black, pixel-verified exactly #1A1A17 (26,26,23).
-      Chrome: Same title and labels rendered in light ink (~#EAE9E3 measured, matching the INK token #F0EFE8 with antialiasing) for title/direction labels, muted #B8B7B0-family for tick labels — all clearly legible against the dark background, no dark-on-dark failures observed.
-      Data: Identical wedge geometry and colors to the light render — pixel comparison confirms the hub sample color (196,117,253 = #C475FD) is unchanged between themes; only chrome (background, ink, grid) flipped as required.
-      Legibility verdict: PASS (no dark-on-dark text; all chrome elements readable).
-
-    Both renders show the same, now well-balanced layout (grid rings scaled to data extent, chart centered on the canvas) since the geometry fix in this repair attempt is theme-independent.
+      Background: warm near-black #1A1A17.
+      Chrome: title and compass labels in light ink, ring labels and legend labels in soft light grey, grid subtle; no dark-on-dark text.
+      Data: identical wedge geometry and the same four categorical colors as the light render; strokes now near-black page color.
+      Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
       score: 29
@@ -73,56 +53,55 @@ review:
       items:
       - id: VQ-01
         name: Text Legibility
-        score: 7
+        score: 8
         max: 8
         passed: true
-        comment: All font sizes explicit (titlesize=27, direction labels 16, tick
-          labels 12); readable in both themes; title at ~43% width is a bit below
-          the ideal 50-70% band but well within acceptable range, no overflow
+        comment: All sizes explicit (title 27, compass labels 16, radial labels 12,
+          legend 15/13); readable in both themes at full size
       - id: VQ-02
         name: No Overlap
         score: 6
         max: 6
         passed: true
-        comment: Radial % tick labels relocated to the least-populated sector gap;
-          crop-verified no longer overlapping wedge fill; no other collisions found
+        comment: No text collides with text or wedges; radial % labels sit on the
+          sector boundary with the least data
       - id: VQ-03
         name: Element Visibility
         score: 6
         max: 6
         passed: true
-        comment: Stacked wedge segments clearly separated by PAGE_BG strokes, all
-          speed bins visible even for small sectors
+        comment: Segments separated by page-colored strokes; thin 15+ m/s segments
+          are permitted by the spec (C6)
       - id: VQ-04
         name: Color Accessibility
         score: 2
         max: 2
         passed: true
-        comment: Imprint palette is CVD-safe; four visually distinct hues with white
-          stroke separators
+        comment: Four distinct hues, no red-green sole signal; separators aid contrast
       - id: VQ-05
         name: Layout & Canvas
         score: 4
         max: 4
         passed: true
-        comment: Chart now centered (measured center x=1197 vs canvas 1200, within
-          3px); grid rings scaled tightly to data extent, no wasted padding ring;
-          legend fills the sparse quadrant instead of floating isolated
+        comment: Square 2400x2400 canvas, rose centered and filling most of it; legend
+          in the empty top-right corner; nothing cut off
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
         max: 2
         passed: true
-        comment: Compass directions and radial % labels present and descriptive
+        comment: Compass labels around the rim, radial rings labelled in %, legend
+          gives units (m/s)
       - id: VQ-07
         name: Palette Compliance
-        score: 2
+        score: 1
         max: 2
-        passed: true
-        comment: 'First series is #009E73; backgrounds pixel-match #FAF8F1/#1A1A17
-          exactly; data colors identical across themes'
+        passed: false
+        comment: Backgrounds and chrome theme-correct in both renders, but the ordered
+          speed bins use the categorical Imprint palette (green, lavender, blue, ochre)
+          instead of ordered steps of one Imprint ramp (defect line)
     design_excellence:
-      score: 14
+      score: 10
       max: 20
       items:
       - id: DE-01
@@ -130,25 +109,24 @@ review:
         score: 5
         max: 8
         passed: true
-        comment: Custom polar geometry, elevated legend panel, and now-balanced composition
-          read as thoughtfully above default; not fully publication-grade custom treatment
+        comment: 'Raised one above default: sectors separated by an angular gap plus
+          page-colored segment strokes, and an elevated frameless legend panel'
       - id: DE-02
         name: Visual Refinement
-        score: 5
+        score: 3
         max: 6
         passed: true
-        comment: Spines/decorations hidden, subtle 15%-alpha grid, generous and now-balanced
-          whitespace, frameless elevated legend
+        comment: 'Raised one: radial labels placed on the least-populated sector boundary,
+          grid rings sized to the data extent'
       - id: DE-03
         name: Data Storytelling
-        score: 4
+        score: 2
         max: 6
         passed: true
-        comment: Dominant SW wind pattern reads immediately as the focal point via
-          size and color-stacking; no explicit annotation calling it out, but not
-          required by spec
+        comment: 'Default: the prevailing SW direction reads from the data alone;
+          no hierarchy chosen beyond the spec'
     spec_compliance:
-      score: 15
+      score: 14
       max: 15
       items:
       - id: SC-01
@@ -156,26 +134,28 @@ review:
         score: 5
         max: 5
         passed: true
-        comment: Correct polar stacked wind rose
+        comment: Correct polar stacked wind rose, no unasked layers
       - id: SC-02
         name: Required Features
-        score: 4
+        score: 3
         max: 4
-        passed: true
-        comment: 8 direction sectors, 4 stacked speed bins, north-up, legend, radial
-          frequency % axis all present
+        passed: false
+        comment: 8 equal sectors, north up, clockwise, stacked speed bins, % rings,
+          legend present; C4's cool-to-warm progression missed (defect line)
       - id: SC-03
         name: Data Mapping
         score: 3
         max: 3
         passed: true
-        comment: Direction/speed binning and stacking logic correct
+        comment: Binning by nearest sector and speed edge correct; radial axis starts
+          at zero, stacking cumulative
       - id: SC-04
         name: Title & Legend
         score: 3
         max: 3
         passed: true
-        comment: Title matches exact required format; legend labels match speed bins
+        comment: Title matches required format; legend 'Wind Speed' with readable
+          bin ranges
     data_quality:
       score: 15
       max: 15
@@ -185,88 +165,93 @@ review:
         score: 6
         max: 6
         passed: true
-        comment: 'All plot-type aspects covered: direction bins, speed bins, stacking,
-          frequency %, legend'
+        comment: Prevailing direction, background flow, all four speed bins exhibited
       - id: DQ-02
         name: Realistic Context
         score: 5
         max: 5
         passed: true
-        comment: Plausible coastal-station wind climatology, neutral topic
+        comment: Plausible coastal weather station with SW prevailing flow; neutral
       - id: DQ-03
         name: Appropriate Scale
         score: 4
         max: 4
         passed: true
-        comment: n=8000 within recommended range, speeds and frequencies sensible
+        comment: 'Checked: 8000 hourly observations within the 500–50000 range; frequencies
+          sum to 100 %; speeds 0.2–30 m/s plausible. No Check values in the spec'
     code_quality:
-      score: 9
+      score: 10
       max: 10
       items:
       - id: CQ-01
         name: KISS Structure
-        score: 2
+        score: 3
         max: 3
-        passed: false
-        comment: Three small geometry/binning helper functions used instead of a flat
-          script; largely necessary given no native Makie wind-rose recipe
+        passed: true
+        comment: compass_to_screen and wedge_points are short geometry helpers above
+          their first use — no deduction; reads Imports → Data → Plot → Save
       - id: CQ-02
         name: Reproducibility
         score: 2
         max: 2
         passed: true
-        comment: Random.seed!(42) set
+        comment: Random.seed!(42)
       - id: CQ-03
         name: Clean Imports
         score: 2
         max: 2
         passed: true
-        comment: Only CairoMakie, Colors, Random — all used
+        comment: CairoMakie, Colors, DataFrames, Random all used
       - id: CQ-04
         name: Code Elegance
         score: 2
         max: 2
         passed: true
-        comment: Appropriate complexity for custom polar geometry, no fake functionality
+        comment: Appropriate complexity for a hand-built rose; no fake functionality
       - id: CQ-05
         name: Output & API
         score: 1
         max: 1
         passed: true
-        comment: Saves plot-$(THEME).png with px_per_unit=2; uses current Figure(size=...)
+        comment: Saves plot-$(THEME).png at px_per_unit=2; current Figure(size=...)
           API
     library_mastery:
-      score: 8
+      score: 4
       max: 10
       items:
       - id: LM-01
         name: Idiomatic Usage
-        score: 4
+        score: 3
         max: 5
         passed: true
-        comment: Idiomatic use of hidedecorations!/hidespines!, Legend with PolyElement
-          handles, DataAspect()
+        comment: 'Default: Figure/Axis with DataAspect, hidedecorations!, poly!/lines!/text!,
+          Legend with PolyElement — standard Makie usage, nothing beyond'
       - id: LM-02
         name: Distinctive Features
-        score: 4
+        score: 1
         max: 5
         passed: true
-        comment: Hand-built polar wind rose from raw poly!/lines!/text! primitives
-          — a genuinely distinctive, non-trivial use of the library
+        comment: 'Default: nothing beyond what the library prompt mandates'
   verdict: APPROVED
+  model: claude-opus-5-5
+  criteria_version: qc-933b623afc.aqr-60cf7fd770.sg-461c4c05fa.lib-f40e3d5f80
+  rendered_at: '2026-12-09T01:33:52Z'
 impl_tags:
   dependencies: []
   techniques:
   - polar-projection
+  - patches
   - custom-legend
   - annotations
-  - patches
+  - layer-composition
   patterns:
   - data-generation
   - matrix-construction
   - iteration-over-groups
   dataprep:
   - binning
+  - normalization
   styling:
+  - minimal-chrome
   - edge-highlighting
-  - alpha-blending
+  - grid-styling
