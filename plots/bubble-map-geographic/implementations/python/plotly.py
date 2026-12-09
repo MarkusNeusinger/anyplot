@@ -1,4 +1,4 @@
-""" anyplot.ai
+"""anyplot.ai
 bubble-map-geographic: Bubble Map with Sized Geographic Markers
 Library: plotly 6.7.0 | Python 3.13.13
 Quality: 74/100 | Updated: 2026-05-18
@@ -6,7 +6,6 @@ Quality: 74/100 | Updated: 2026-05-18
 
 import os
 
-import numpy as np
 import pandas as pd
 import plotly.graph_objects as go
 
@@ -23,91 +22,96 @@ OCEAN_COLOR = "#D0E4F0" if THEME == "light" else "#1A2535"
 COAST_COLOR = "#B0A890" if THEME == "light" else "#4A4A40"
 COUNTRY_COLOR = "#C8C4B4" if THEME == "light" else "#3A3A34"
 
-# Okabe-Ito palette for regions (canonical order, first = #009E73)
-REGION_COLORS = {
-    "Asia": "#009E73",
-    "Europe": "#C475FD",
-    "North America": "#4467A3",
-    "South America": "#BD8233",
-    "Africa": "#AE3030",
-    "Oceania": "#2ABCCD",
-}
-REGION_ORDER = ["Asia", "Europe", "North America", "South America", "Africa", "Oceania"]
+# Imprint palette: one color per region, in canonical order
+IMPRINT_PALETTE = ["#009E73", "#C475FD", "#4467A3", "#BD8233", "#AE3030", "#2ABCCD", "#954477", "#99B314"]
 
-# Data: Major world cities with population (in millions)
-np.random.seed(42)
+# Constants
+MAX_DIAMETER = 38  # marker diameter in px of the largest bubble; area scales with the value
+REGION_ORDER = ["Asia", "Europe", "North America", "South America", "Africa", "Oceania"]  # color order
+FIG_W, FIG_H = 800, 450  # layout px; saved at scale 4 -> 3200 x 1800
+MARGIN = {"l": 10, "r": 10, "t": 40, "b": 10}
+REFERENCE_SHARES = [1.0, 0.5, 0.15]  # size-legend bubbles as shares of the largest value
 
-cities = [
-    {"city": "Tokyo", "lat": 35.6762, "lon": 139.6503, "pop": 37.4, "region": "Asia"},
-    {"city": "Delhi", "lat": 28.7041, "lon": 77.1025, "pop": 31.2, "region": "Asia"},
-    {"city": "Shanghai", "lat": 31.2304, "lon": 121.4737, "pop": 27.8, "region": "Asia"},
-    {"city": "São Paulo", "lat": -23.5505, "lon": -46.6333, "pop": 22.4, "region": "South America"},
-    {"city": "Mexico City", "lat": 19.4326, "lon": -99.1332, "pop": 21.9, "region": "North America"},
-    {"city": "Cairo", "lat": 30.0444, "lon": 31.2357, "pop": 21.3, "region": "Africa"},
-    {"city": "Mumbai", "lat": 19.0760, "lon": 72.8777, "pop": 20.7, "region": "Asia"},
-    {"city": "Beijing", "lat": 39.9042, "lon": 116.4074, "pop": 20.5, "region": "Asia"},
-    {"city": "Dhaka", "lat": 23.8103, "lon": 90.4125, "pop": 22.5, "region": "Asia"},
-    {"city": "Osaka", "lat": 34.6937, "lon": 135.5023, "pop": 19.2, "region": "Asia"},
-    {"city": "New York", "lat": 40.7128, "lon": -74.0060, "pop": 18.8, "region": "North America"},
-    {"city": "Karachi", "lat": 24.8607, "lon": 67.0011, "pop": 16.5, "region": "Asia"},
-    {"city": "Buenos Aires", "lat": -34.6037, "lon": -58.3816, "pop": 15.2, "region": "South America"},
-    {"city": "Istanbul", "lat": 41.0082, "lon": 28.9784, "pop": 15.4, "region": "Europe"},
-    {"city": "Lagos", "lat": 6.5244, "lon": 3.3792, "pop": 14.9, "region": "Africa"},
-    {"city": "Manila", "lat": 14.5995, "lon": 120.9842, "pop": 14.4, "region": "Asia"},
-    {"city": "Rio de Janeiro", "lat": -22.9068, "lon": -43.1729, "pop": 13.5, "region": "South America"},
-    {"city": "Los Angeles", "lat": 34.0522, "lon": -118.2437, "pop": 12.5, "region": "North America"},
-    {"city": "Moscow", "lat": 55.7558, "lon": 37.6173, "pop": 12.5, "region": "Europe"},
-    {"city": "Paris", "lat": 48.8566, "lon": 2.3522, "pop": 11.1, "region": "Europe"},
-    {"city": "London", "lat": 51.5074, "lon": -0.1278, "pop": 9.5, "region": "Europe"},
-    {"city": "Lima", "lat": -12.0464, "lon": -77.0428, "pop": 10.9, "region": "South America"},
-    {"city": "Bangkok", "lat": 13.7563, "lon": 100.5018, "pop": 10.7, "region": "Asia"},
-    {"city": "Jakarta", "lat": -6.2088, "lon": 106.8456, "pop": 10.6, "region": "Asia"},
-    {"city": "Seoul", "lat": 37.5665, "lon": 126.9780, "pop": 9.9, "region": "Asia"},
-    {"city": "Sydney", "lat": -33.8688, "lon": 151.2093, "pop": 5.4, "region": "Oceania"},
-    {"city": "Melbourne", "lat": -37.8136, "lon": 144.9631, "pop": 5.0, "region": "Oceania"},
-    {"city": "Toronto", "lat": 43.6532, "lon": -79.3832, "pop": 6.3, "region": "North America"},
-    {"city": "Chicago", "lat": 41.8781, "lon": -87.6298, "pop": 8.9, "region": "North America"},
-    {"city": "Singapore", "lat": 1.3521, "lon": 103.8198, "pop": 5.9, "region": "Asia"},
-]
+# Columns: set these to your table's column names
+CITY = "City"  # role: label
+LAT = "Latitude"  # role: latitude
+LON = "Longitude"  # role: longitude
+POPULATION = "Population (millions)"  # role: value
+REGION = "Region"  # role: category
 
-df = pd.DataFrame(cities)
-
-# Bubble sizing: scale area proportional to population (sqrt of normalized value)
-min_size, max_size = 15, 70
-pop_min, pop_max = df["pop"].min(), df["pop"].max()
-df["marker_size"] = min_size + (max_size - min_size) * np.sqrt((df["pop"] - pop_min) / (pop_max - pop_min))
+# Data: replace this block with your own table, for example df = pd.read_csv("cities.csv")
+df = pd.DataFrame(
+    [
+        ("Tokyo", 35.6762, 139.6503, 37.4, "Asia"),
+        ("Delhi", 28.7041, 77.1025, 31.2, "Asia"),
+        ("Shanghai", 31.2304, 121.4737, 27.8, "Asia"),
+        ("São Paulo", -23.5505, -46.6333, 22.4, "South America"),
+        ("Mexico City", 19.4326, -99.1332, 21.9, "North America"),
+        ("Cairo", 30.0444, 31.2357, 21.3, "Africa"),
+        ("Mumbai", 19.0760, 72.8777, 20.7, "Asia"),
+        ("Beijing", 39.9042, 116.4074, 20.5, "Asia"),
+        ("Dhaka", 23.8103, 90.4125, 22.5, "Asia"),
+        ("Osaka", 34.6937, 135.5023, 19.2, "Asia"),
+        ("New York", 40.7128, -74.0060, 18.8, "North America"),
+        ("Karachi", 24.8607, 67.0011, 16.5, "Asia"),
+        ("Buenos Aires", -34.6037, -58.3816, 15.2, "South America"),
+        ("Istanbul", 41.0082, 28.9784, 15.4, "Europe"),
+        ("Lagos", 6.5244, 3.3792, 14.9, "Africa"),
+        ("Manila", 14.5995, 120.9842, 14.4, "Asia"),
+        ("Rio de Janeiro", -22.9068, -43.1729, 13.5, "South America"),
+        ("Los Angeles", 34.0522, -118.2437, 12.5, "North America"),
+        ("Moscow", 55.7558, 37.6173, 12.5, "Europe"),
+        ("Paris", 48.8566, 2.3522, 11.1, "Europe"),
+        ("London", 51.5074, -0.1278, 9.5, "Europe"),
+        ("Lima", -12.0464, -77.0428, 10.9, "South America"),
+        ("Bangkok", 13.7563, 100.5018, 10.7, "Asia"),
+        ("Jakarta", -6.2088, 106.8456, 10.6, "Asia"),
+        ("Seoul", 37.5665, 126.9780, 9.9, "Asia"),
+        ("Sydney", -33.8688, 151.2093, 5.4, "Oceania"),
+        ("Melbourne", -37.8136, 144.9631, 5.0, "Oceania"),
+        ("Toronto", 43.6532, -79.3832, 6.3, "North America"),
+        ("Chicago", 41.8781, -87.6298, 8.9, "North America"),
+        ("Singapore", 1.3521, 103.8198, 5.9, "Asia"),
+    ],
+    columns=[CITY, LAT, LON, POPULATION, REGION],
+)
 
 # Plot
+pop_max = df[POPULATION].max()
+df["diameter"] = MAX_DIAMETER * (df[POPULATION] / pop_max) ** 0.5  # area proportional to the value
+
 fig = go.Figure()
 
-for region in REGION_ORDER:
-    rdf = df[df["region"] == region]
-    if rdf.empty:
-        continue
+# Regions in canonical Imprint order; larger bubbles are drawn first so small ones stay on top
+for i, region in enumerate(REGION_ORDER):
+    rows = df[df[REGION] == region].sort_values(POPULATION, ascending=False)
     fig.add_trace(
         go.Scattergeo(
-            lon=rdf["lon"],
-            lat=rdf["lat"],
-            text=rdf.apply(lambda r: f"{r['city']}<br>Population: {r['pop']:.1f}M", axis=1),
+            lon=rows[LON],
+            lat=rows[LAT],
+            text=rows[CITY],
+            customdata=rows[POPULATION],
             marker={
-                "size": rdf["marker_size"],
-                "color": REGION_COLORS[region],
+                "size": rows["diameter"],
+                "color": IMPRINT_PALETTE[i],
                 "opacity": 0.65,
-                "line": {"width": 1.5, "color": "white"},
+                "line": {"width": 0.75, "color": PAGE_BG},
                 "sizemode": "diameter",
             },
-            name=region,
-            hovertemplate="%{text}<extra></extra>",
+            name=str(region),
+            legend="legend",
+            hovertemplate="%{text}<br>Population: %{customdata:.1f}M<extra></extra>",
         )
     )
 
-# Style
+lat_pad, lon_pad = 20, 20
 fig.update_layout(
+    autosize=False,
     paper_bgcolor=PAGE_BG,
     plot_bgcolor=PAGE_BG,
     title={
         "text": "World City Populations · bubble-map-geographic · python · plotly · anyplot.ai",
-        "font": {"size": 28, "color": INK},
+        "font": {"size": 15, "color": INK},
         "x": 0.5,
         "xanchor": "center",
     },
@@ -116,98 +120,94 @@ fig.update_layout(
         "landcolor": LAND_COLOR,
         "showocean": True,
         "oceancolor": OCEAN_COLOR,
+        "showlakes": False,
         "showcoastlines": True,
         "coastlinecolor": COAST_COLOR,
-        "coastlinewidth": 1,
+        "coastlinewidth": 0.5,
         "showframe": True,
         "framecolor": INK_SOFT,
-        "framewidth": 1,
+        "framewidth": 0.5,
         "showcountries": True,
         "countrycolor": COUNTRY_COLOR,
-        "countrywidth": 0.5,
+        "countrywidth": 0.25,
         "projection_type": "natural earth",
-        "lataxis": {"range": [-60, 75]},
-        "lonaxis": {"range": [-140, 180]},
+        "lataxis": {"range": [max(-90, df[LAT].min() - lat_pad), min(90, df[LAT].max() + lat_pad)]},
+        "lonaxis": {"range": [max(-180, df[LON].min() - lon_pad), min(180, df[LON].max() + lon_pad)]},
         "bgcolor": PAGE_BG,
     },
     legend={
-        "title": {"text": "Region", "font": {"size": 20, "color": INK}},
-        "font": {"size": 18, "color": INK_SOFT},
+        "title": {"text": "Region", "font": {"size": 11, "color": INK}},
+        "font": {"size": 10, "color": INK_SOFT},
         "itemsizing": "constant",
-        "x": 0.02,
-        "y": 0.40,
+        "x": 0.015,
+        "y": 0.03,
         "xanchor": "left",
         "yanchor": "bottom",
         "bgcolor": ELEVATED_BG,
         "bordercolor": INK_SOFT,
-        "borderwidth": 1,
+        "borderwidth": 0.5,
     },
-    margin={"l": 20, "r": 20, "t": 80, "b": 20},
+    width=FIG_W,
+    height=FIG_H,
+    margin=MARGIN,
 )
 
-# Visual size legend: circle shapes in paper coordinates
-FIG_W, FIG_H = 1600, 900
-ref_pops = [35, 20, 5]
-ref_sizes_px = [min_size + (max_size - min_size) * np.sqrt((p - pop_min) / (pop_max - pop_min)) for p in ref_pops]
-
+# Size legend: circles drawn in paper coordinates with the same pixel diameters as the data bubbles
+plot_w = FIG_W - MARGIN["l"] - MARGIN["r"]
+plot_h = FIG_H - MARGIN["t"] - MARGIN["b"]
+box_x0, box_x1, box_y0, box_y1 = 0.60, 0.78, 0.03, 0.35
 fig.add_shape(
     type="rect",
     xref="paper",
     yref="paper",
-    x0=0.005,
-    y0=0.005,
-    x1=0.195,
-    y1=0.270,
+    x0=box_x0,
+    y0=box_y0,
+    x1=box_x1,
+    y1=box_y1,
     fillcolor=ELEVATED_BG,
-    line={"color": INK_SOFT, "width": 1},
-    opacity=0.92,
+    line={"color": INK_SOFT, "width": 0.5},
 )
-
 fig.add_annotation(
-    text="<b>Population scale</b>",
+    text=POPULATION,
     xref="paper",
     yref="paper",
-    x=0.100,
-    y=0.252,
+    x=box_x0 + 6 / plot_w,
+    y=box_y1 - 5 / plot_h,
     showarrow=False,
-    font={"size": 15, "color": INK},
-    align="center",
-    xanchor="center",
+    font={"size": 11, "color": INK},
+    xanchor="left",
     yanchor="top",
 )
-
-cx = 0.062
-y_centers = [0.075, 0.160, 0.220]
-labels = ["35M", "20M", "5M"]
-
-for size_px, y_c, label in zip(ref_sizes_px, y_centers, labels, strict=False):
-    rx = (size_px / 2) / FIG_W
-    ry = (size_px / 2) / FIG_H
+cursor = box_y1 - 28 / plot_h  # top edge of the first reference bubble, below the title
+cx = box_x0 + (6 + MAX_DIAMETER / 2) / plot_w
+for share in REFERENCE_SHARES:
+    d = MAX_DIAMETER * share**0.5
+    ry, rx = d / 2 / plot_h, d / 2 / plot_w
     fig.add_shape(
         type="circle",
         xref="paper",
         yref="paper",
         x0=cx - rx,
-        y0=y_c - ry,
         x1=cx + rx,
-        y1=y_c + ry,
+        y0=cursor - 2 * ry,
+        y1=cursor,
         fillcolor=INK_SOFT,
-        line={"color": PAGE_BG, "width": 1},
-        opacity=0.55,
+        opacity=0.65,
+        line={"color": PAGE_BG, "width": 0.75},
     )
     fig.add_annotation(
-        text=label,
+        text=f"{pop_max * share:.0f}M",
         xref="paper",
         yref="paper",
-        x=cx + rx + 0.012,
-        y=y_c,
+        x=cx + (MAX_DIAMETER / 2 + 8) / plot_w,
+        y=cursor - ry,
         showarrow=False,
-        font={"size": 15, "color": INK_SOFT},
-        align="left",
+        font={"size": 10, "color": INK_SOFT},
         xanchor="left",
         yanchor="middle",
     )
+    cursor -= 2 * ry + 5 / plot_h
 
 # Save
-fig.write_image(f"plot-{THEME}.png", width=FIG_W, height=FIG_H, scale=3)
+fig.write_image(f"plot-{THEME}.png", width=FIG_W, height=FIG_H, scale=4)
 fig.write_html(f"plot-{THEME}.html", include_plotlyjs="cdn")
