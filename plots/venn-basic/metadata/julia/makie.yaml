@@ -2,9 +2,9 @@ library: makie
 language: julia
 specification_id: venn-basic
 created: '2026-09-09T21:22:20Z'
-updated: '2026-12-09T07:59:52Z'
+updated: '2026-12-09T08:10:17Z'
 generated_by: claude-sonnet
-workflow_run: 48253946253
+workflow_run: 48256941234
 issue: 2444
 language_version: 1.13.4
 library_version: 0.24.16
@@ -12,31 +12,26 @@ preview_url_light: https://storage.googleapis.com/anyplot-images/plots/venn-basi
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/venn-basic/julia/makie/plot-dark.png
 preview_html_light: null
 preview_html_dark: null
-quality_score: 81
+quality_score: 82
 review:
   strengths:
   - Exclusive counts are derived from the inclusive data rows by inclusion-exclusion
     (lines 45-50), so every region label is correct and follows any replacement table
+  - Circle radii scale with sqrt(set size) and each pair's center distance is solved
+    by bisection on the lens area (lines 58-78), so circle and pairwise overlap areas
+    follow the data
   - Each region label is placed at the centroid of the grid points inside exactly
     that region, so every count sits inside its own region clear of all outlines
-  - Circle radii scale with sqrt(set size), so circle areas follow the set sizes
   - Theme tokens thread through title, labels and outlines; the Imprint colors are
     identical in both renders and all text reads on every fill
   weaknesses:
-  - 'SC-02 (both): overlap areas do not follow the intersection sizes; the triple
-    region (15 elements) is drawn as the largest overlap, bigger than Python∩SQL (30)
-    and several times SQL∩JavaScript (10) → set each pair''s center distance from
-    its pairwise intersection size so the lens areas rank like the data. Likely cause:
-    fixed triangle centers at lines 56-57 scaled only by the radii.'
-  - 'Suggestion: line 57 resets centers[1] to the value line 56 already gives it (radii[1]/1.6
-    = 1); it can go.'
   - 'Suggestion: a lighter weight for the ''(X%)'' line would separate it from the
     count.'
   image_description: |-
     Light render (plot-light.png):
       Background: warm off-white #FAF8F1.
       Chrome: title "venn-basic · julia · makie · anyplot.ai" in dark ink at top center; bold set names Python (upper left), SQL (right), JavaScript (below) outside their circles; all readable.
-      Data: three translucent circles, Python #009E73 (largest), SQL #C475FD, JavaScript #4467A3, with dark-gray outlines; seven bold dark count+percentage labels, one centered in each region (80/30%, 65/24%, 50/19%, 30/11%, 20/7%, 10/4%, 15/6%).
+      Data: three translucent circles, Python #009E73 (largest), SQL #C475FD, JavaScript #4467A3 (smallest), dark-gray outlines; the pairwise overlaps are now sized by the intersection sizes, so the triple region is a compact central lens rather than the largest overlap; seven bold dark count+percentage labels, one centered in each region (80/30%, 65/24%, 50/19%, 30/11%, 20/7%, 10/4%, 15/6%).
       Legibility verdict: PASS
 
     Dark render (plot-dark.png):
@@ -61,28 +56,28 @@ review:
         score: 6
         max: 6
         passed: true
-        comment: Region labels sit at the centroid of their region, clear of every
-          outline; set names clear of their circles
+        comment: Each region label sits at the centroid of its region, clear of all
+          outlines; set names clear of their circles
       - id: VQ-03
         name: Element Visibility
         score: 6
         max: 6
         passed: true
-        comment: Fills at 0.55 alpha with INK_SOFT outlines, every region and outline
+        comment: Fills at 0.55 alpha with INK_SOFT outlines; every region and outline
           visible in both themes
       - id: VQ-04
         name: Color Accessibility
         score: 2
         max: 2
         passed: true
-        comment: Green / lavender / blue differ in lightness and hue; counts printed,
+        comment: Green / lavender / blue differ in hue and lightness; counts printed,
           no red-green signal
       - id: VQ-05
         name: Layout & Canvas
         score: 4
         max: 4
         passed: true
-        comment: 2400x2400 square canvas, diagram fills it with balanced margins;
+        comment: 2400x2400 square canvas; diagram fills it with balanced margins,
           nothing cut off
       - id: VQ-06
         name: Axis Labels & Title
@@ -120,7 +115,7 @@ review:
         passed: false
         comment: Data displayed, no hierarchy chosen beyond the Notes
     spec_compliance:
-      score: 14
+      score: 15
       max: 15
       items:
       - id: SC-01
@@ -132,13 +127,13 @@ review:
           and percentages only'
       - id: SC-02
         name: Required Features
-        score: 3
+        score: 4
         max: 4
-        passed: false
-        comment: 'Circle areas follow the set sizes (sqrt radii), but overlap areas
-          do not follow the intersection sizes: the triple region (15) is drawn as
-          the largest overlap, larger than Python∩SQL (30) and far larger than SQL∩JavaScript
-          (10) (defect line); all Notes bullets otherwise met'
+        passed: true
+        comment: 'All Notes bullets met: 3 circles, sqrt radii so circle areas follow
+          set sizes, pairwise center distances solved by bisection so lens areas follow
+          the pairwise intersection sizes, exclusive count+percentage per region,
+          translucent distinct colors, readable text'
       - id: SC-03
         name: Data Mapping
         score: 3
@@ -175,7 +170,7 @@ review:
         max: 4
         passed: true
         comment: 'Checked: exclusive counts 80/65/50/30/20/10/15 from inclusive rows
-          145/120/95/45/35/25/15, total 270, 80/270 = 30%'
+          145/120/95/45/35/25/15, total 270, 80/270 = 30%, 15/270 = 6%'
     code_quality:
       score: 10
       max: 10
@@ -185,8 +180,8 @@ review:
         score: 3
         max: 3
         passed: true
-        comment: Imports -> tokens -> Data -> Plot -> Save at top level; only the
-          one-line lookup helper
+        comment: Imports -> tokens -> Data -> Plot -> Save at top level; lookup, lens_area
+          and pair_distance are pure math/layout helpers above their first use
       - id: CQ-02
         name: Reproducibility
         score: 2
@@ -204,8 +199,8 @@ review:
         score: 2
         max: 2
         passed: true
-        comment: Inclusion-exclusion and grid-centroid placement are short; no available
-          call does either
+        comment: Inclusion-exclusion, lens-area bisection and grid-centroid placement
+          are short; no available call does them
       - id: CQ-05
         name: Output & API
         score: 1
@@ -232,15 +227,13 @@ review:
   verdict: APPROVED
   model: claude-opus-5-5
   criteria_version: qc-933b623afc.aqr-60cf7fd770.sg-461c4c05fa.lib-f40e3d5f80
-  rendered_at: '2026-12-09T07:56:22Z'
+  rendered_at: '2026-12-09T08:07:23Z'
 impl_tags:
   dependencies: []
   techniques:
   - annotations
-  - patches
   patterns:
   - data-generation
-  - iteration-over-groups
   dataprep: []
   styling:
   - alpha-blending
