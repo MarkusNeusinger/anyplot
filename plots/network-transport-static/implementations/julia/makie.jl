@@ -16,6 +16,11 @@ const IMPRINT_PALETTE = [
     colorant"#009E73",  # 1 — brand green
     colorant"#C475FD",  # 2 — lavender
     colorant"#4467A3",  # 3 — blue
+    colorant"#BD8233",  # 4 — ochre
+    colorant"#AE3030",  # 5 — matte red
+    colorant"#2ABCCD",  # 6 — cyan
+    colorant"#954477",  # 7 — rose
+    colorant"#99B314",  # 8 — lime
 ]
 const KIND_COLOR = Dict(
     :express  => IMPRINT_PALETTE[1],
@@ -241,9 +246,9 @@ end
 # its own edge with nothing else in that empty space to relate it back.
 candidate_list(lt_base, dirsign) = [
     (lt, m, side)
-    for m in (1.0, 1.3, 1.6, 1.9, 2.2, 2.5, 2.8, 3.1, 3.4, 3.7, 4.0, 4.5, 5.0)
-    for lt in (lt_base, 1 - lt_base, 0.5, 0.15, 0.85, 0.05, 0.95)
     for side in (dirsign, -dirsign)
+    for m in (1.0, 1.2, 1.4, 1.6, 1.8, 2.0, 2.3, 2.7, 3.2)
+    for lt in (lt_base, 1 - lt_base, 0.5, 0.2, 0.8, 0.35, 0.65, 0.12, 0.88)
 ]
 
 # Station-label boxes are placed first — they're fixed, so every edge label
@@ -260,6 +265,7 @@ for s in stations
 end
 
 node_circles = [(s.x, s.y, (s.ms / 2) / PX_PER_UNIT) for s in stations]
+const ring_r = Dict(s.id => (s.ms / 2) / PX_PER_UNIT for s in stations)
 
 # Edges — offset parallel lines distinguish each bidirectional pair; every
 # edge ends with a direction arrowhead. Line/arrow geometry is drawn
@@ -284,17 +290,20 @@ for r in routes
     canon_ux, canon_uy = forward ? (ux, uy) : (-ux, -uy)
     canon_px, canon_py = -canon_uy, canon_ux
     has_pair = (r.target, r.source) in pair_seen
-    line_off = has_pair ? 0.80 * dirsign : 0.0
+    line_off = has_pair ? 0.22 * dirsign : 0.0
     ox, oy   = canon_px * line_off, canon_py * line_off
 
-    r_src, r_tgt = inset[r.source], inset[r.target]
-    x0, y0 = sx + ox + ux * r_src, sy + oy + uy * r_src
-    x1, y1 = tx + ox - ux * r_tgt, ty + oy - uy * r_tgt
+    # The offset line meets the ring where its along-track distance from the
+    # station centre is sqrt(R² - off²), so the tip lands on the ring border.
+    a_src = sqrt(max(ring_r[r.source]^2 - line_off^2, 0.0))
+    a_tgt = sqrt(max(ring_r[r.target]^2 - line_off^2, 0.0))
+    x0, y0 = sx + ox + ux * a_src, sy + oy + uy * a_src
+    x1, y1 = tx + ox - ux * a_tgt, ty + oy - uy * a_tgt
 
     col = KIND_COLOR[r.kind]
-    lines!(ax, [x0, x1], [y0, y1]; color = col, linewidth = 2.4)
-    arrows!(ax, [x1], [y1], [ux * 0.001], [uy * 0.001];
-            arrowsize = 20, color = col, linewidth = 0)
+    arrows2d!(ax, [x0], [y0], [x1], [y1];
+              color = col, shaftwidth = 2.4, tipwidth = 11, tiplength = 14,
+              minshaftlength = 0, argmode = :endpoint)
 
     ang = atan(dy, dx)
     if ang > pi / 2
@@ -333,7 +342,7 @@ for g in route_geom
     best       = nothing
     best_score = typemax(Int)
     for (lt, mult, side) in candidate_list(lt_base, g.dirsign)
-        label_off = (abs(g.line_off) + 0.75) * mult
+        label_off = (abs(g.line_off) + 0.42) * mult
         mx = g.x0 * (1 - lt) + g.x1 * lt + g.canon_px * label_off * side
         my = g.y0 * (1 - lt) + g.y1 * lt + g.canon_py * label_off * side
         cand = OBB(mx, my, g.w / 2, g.h / 2, g.ang)
@@ -363,13 +372,13 @@ for s in stations
           text = s.label, fontsize = 15, color = INK, align = (s.halign, s.valign))
 end
 
-# Legend — route type color key, inset into the axis's own letterboxed
-# right margin (next to Eastport) rather than a separate stranded column.
+# Legend — route type color key, in the empty top-right corner of the network.
 leg_elements = [LineElement(color = KIND_COLOR[k], linewidth = 3.5) for k in (:express, :regional, :local)]
-Legend(
-    fig[1, 1],
+axislegend(
+    ax,
     leg_elements,
     ["Express", "Regional", "Local"];
+    position        = :rt,
     title           = "Route type",
     titlesize       = 14,
     labelsize       = 13,
@@ -377,10 +386,6 @@ Legend(
     labelcolor      = INK_SOFT,
     framevisible    = false,
     backgroundcolor = :transparent,
-    tellwidth       = false,
-    tellheight      = false,
-    halign          = :right,
-    valign          = :center,
     patchsize       = (26, 10),
     margin          = (10, 10, 10, 10),
 )
