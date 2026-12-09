@@ -1,12 +1,11 @@
 # anyplot.ai
 # forest-basic: Meta-Analysis Forest Plot
 # Library: makie 0.24.16 | Julia 1.13.4
-# Quality: 81/100 | Updated: 2026-12-09
+# Quality: 83/100 | Updated: 2026-12-09
 
 using CairoMakie
 using Colors
 using DataFrames
-using Random
 
 # --- Theme tokens -----------------------------------------------------------
 const THEME    = get(ENV, "ANYPLOT_THEME", "light")
@@ -27,25 +26,23 @@ const CI_UPPER = "CI upper (95%)"             # role: ci_upper
 const WEIGHT = "Weight (%)"                   # role: weight
 
 # Data: replace this block with your own table, for example df = CSV.read("trials.csv", DataFrame)
-# Fixed-effect meta-analysis of 12 statin-vs-placebo RCTs (risk ratio, event vs control)
-Random.seed!(42)
+# 12 statin-vs-placebo RCTs, major cardiovascular events (risk ratio, 95% CI), approximating the published results
 trial_names = [
     "4S (1994)", "WOSCOPS (1995)", "CARE (1996)", "AFCAPS/TexCAPS (1998)",
     "LIPID (1998)", "HPS (2002)", "PROSPER (2002)", "ASCOT-LLA (2003)",
     "CARDS (2004)", "TNT (2005)", "SPARCL (2006)", "JUPITER (2008)",
 ]
-n_trials = length(trial_names)
-sample_sizes = rand(60:900, n_trials)
-study_se = 1.1 ./ sqrt.(sample_sizes)
-study_true_log_rr = log(0.75) .+ randn(n_trials) .* 0.22
-log_rr = study_true_log_rr .+ randn(n_trials) .* study_se
+risk_ratio = [0.66, 0.69, 0.77, 0.63, 0.76, 0.76, 0.85, 0.64, 0.63, 0.78, 0.84, 0.56]
+ci_low = [0.59, 0.57, 0.64, 0.50, 0.68, 0.72, 0.75, 0.50, 0.48, 0.69, 0.71, 0.46]
+ci_high = [0.75, 0.83, 0.91, 0.79, 0.85, 0.81, 0.97, 0.83, 0.83, 0.89, 1.00, 0.69]
+study_se = (log.(ci_high) .- log.(ci_low)) ./ (2 * 1.96)
 inverse_variance = 1 ./ study_se .^ 2
-order = sortperm(exp.(log_rr); rev = true)
+order = sortperm(risk_ratio; rev = true)
 df = DataFrame(
     STUDY => trial_names[order],
-    EFFECT => exp.(log_rr)[order],
-    CI_LOWER => exp.(log_rr .- 1.96 .* study_se)[order],
-    CI_UPPER => exp.(log_rr .+ 1.96 .* study_se)[order],
+    EFFECT => risk_ratio[order],
+    CI_LOWER => ci_low[order],
+    CI_UPPER => ci_high[order],
     WEIGHT => (inverse_variance ./ sum(inverse_variance) .* 100)[order],
 )
 
@@ -122,7 +119,7 @@ poly!(ax, diamond; color = INK, strokewidth = 0)
 legend_elements = [
     MarkerElement(marker = :circle, color = BRAND, markersize = 16,
         strokewidth = 1.5, strokecolor = PAGE_BG),
-    PolyElement(color = INK),
+    MarkerElement(marker = :diamond, color = INK, markersize = 18),
 ]
 Legend(fig[1, 1], legend_elements, ["Individual study", "Pooled effect"];
     tellwidth = false, tellheight = false, halign = :right, valign = :top,
