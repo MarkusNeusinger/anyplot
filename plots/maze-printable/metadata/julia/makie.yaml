@@ -2,50 +2,47 @@ library: makie
 language: julia
 specification_id: maze-printable
 created: '2026-09-05T09:30:03Z'
-updated: '2026-09-05T09:48:14Z'
+updated: '2026-12-09T04:05:25Z'
 generated_by: claude-sonnet
-workflow_run: 33957890960
+workflow_run: 48224879937
 issue: 3232
-language_version: 1.11.9
-library_version: 0.21.9
+language_version: 1.13.4
+library_version: 0.24.16
 preview_url_light: https://storage.googleapis.com/anyplot-images/plots/maze-printable/julia/makie/plot-light.png
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/maze-printable/julia/makie/plot-dark.png
 preview_html_light: null
 preview_html_dark: null
-quality_score: 90
+quality_score: 85
 review:
   strengths:
-  - 'Attempt-1 feedback fully addressed: added a softly rounded poly!-built print-frame
-    border and faint accent tints on the S/G cells, directly answering the ''add a
-    distinctive Makie touch'' and ''reinforce the start-to-goal narrative'' asks.'
-  - Wall linewidth bumped from 5 to 6, addressing the mobile-thumbnail legibility
-    concern.
-  - Spanning-tree DFS maze generation still correctly guarantees exactly one solution
-    path between start and goal.
-  - 'Theme adaptation remains correct: data colors (S/G, walls via INK token) are
-    pixel-identical across themes; only chrome flips.'
-  - Canvas lands exactly on the 2400x2400 square target with generous, balanced margins;
-    no clipping in either render.
-  - Code stays clean and KISS despite the added frame-geometry logic - no unused imports,
-    seeded RNG, single-file script.
+  - One batched linesegments! call draws every wall from the per-cell wall table,
+    with DataAspect() keeping cells square
+  - Randomized DFS spanning tree guarantees exactly one route from S to G, seeded
+    for reproducibility
+  - Rounded soft-ink print frame and even margin give the sheet a finished, printable
+    look in both themes
+  - Theme tokens thread through all chrome; walls invert cleanly while the S/G colors
+    stay identical
   weaknesses:
-  - Design Excellence is improved but still fairly restrained - the rounded frame
-    and accent tints help, but a caption/legend panel noting grid size or a slightly
-    bolder visual treatment could push this further.
-  - Data storytelling remains minimal - the accent tint on S/G cells (alpha=0.12)
-    may be too faint to register at small preview sizes.
+  - 'VQ-01 (dark): the S and G letters are drawn in the page color #1A1A17 on the
+    #009E73 and #AE3030 discs, so the dark ''G'' on red has roughly 2.7:1 contrast
+    and reads faintly → light letters (#FAF8F1-like) on both discs in both themes,
+    about 5:1 or more. Likely cause: text!(...; color=PAGE_BG) flips with the theme
+    while the disc fills do not.'
+  - 'Suggestion: an entrance and exit gap in the outer boundary next to S and G would
+    make the start and goal read as doors on a printed sheet.'
   image_description: |-
     Light render (plot-light.png):
-      Background: Warm off-white, consistent with #FAF8F1
-      Chrome: Title "maze-printable · julia · makie · anyplot.ai" centered at top in dark bold text, fully clear of the top edge. New softly rounded poly!-built print-frame border encloses the grid. All chrome readable.
-      Data: 25x25 perfect maze, thick black wall segments (linewidth=6). Start cell (top-left) has a green #009E73 circular "S" marker on a faint green background tint; goal cell (bottom-right) has a matte-red #AE3030 circular "G" marker on a faint red tint.
+      Background: warm off-white #FAF8F1 page; a rounded soft-gray print frame encloses a 25x25 maze.
+      Chrome: title "maze-printable · julia · makie · anyplot.ai" bold, dark, centered at the top, about a third of the width; no axes, ticks or grid. All readable.
+      Data: near-black walls of one consistent thickness on the cell edges, closed outer boundary; green #009E73 disc with off-white "S" in the top-left cell on a faint green tint, matte-red disc with off-white "G" in the bottom-right cell on a faint red tint.
       Legibility verdict: PASS
 
     Dark render (plot-dark.png):
-      Background: Warm near-black, consistent with #1A1A17
-      Chrome: Same title rendered in light/off-white text, fully legible. Same rounded print-frame border, now stroked in the dark-theme INK_SOFT tone.
-      Data: Walls correctly invert to light-colored lines on near-black passages. S/G marker colors and their faint background tints are pixel-identical to the light render - confirming only chrome flipped, not data color.
-      Legibility verdict: PASS
+      Background: warm near-black #1A1A17; the frame is a light gray stroke.
+      Chrome: title in off-white, readable; no dark-on-dark chrome.
+      Data: walls flip to off-white with strong contrast; S/G disc colors identical to the light render. The letters flip to near-black: "S" on green is legible, "G" on red has weak contrast and reads faintly.
+      Legibility verdict: PASS (with the weak G-letter contrast noted under VQ-01)
   criteria_checklist:
     visual_quality:
       score: 29
@@ -56,73 +53,74 @@ review:
         score: 7
         max: 8
         passed: true
-        comment: Title and S/G labels explicitly sized and readable in both themes;
-          small residual risk at extreme mobile-thumbnail scale for the densest wall
-          segments
+        comment: 'Title (20) and S/G letters (20) explicitly sized; in the dark render
+          the near-black ''G'' on the #AE3030 goal disc (and ''S'' on green) has weak
+          contrast (defect line)'
       - id: VQ-02
         name: No Overlap
         score: 6
         max: 6
         passed: true
-        comment: No collisions
+        comment: No text collides with walls or other text
       - id: VQ-03
         name: Element Visibility
         score: 6
         max: 6
         passed: true
-        comment: Wall linewidth bumped 5 to 6 per attempt-1 feedback, now clearly
-          visible and print-friendly
+        comment: Walls at linewidth 6 read clearly in both themes; S/G discs fill
+          their cells
       - id: VQ-04
         name: Color Accessibility
         score: 2
         max: 2
         passed: true
-        comment: S/G are letter-labeled in addition to color
+        comment: Start and goal differ by letter as well as color; walls in strong
+          contrast
       - id: VQ-05
         name: Layout & Canvas
         score: 4
         max: 4
         passed: true
-        comment: Maze plus new rounded frame fits the 2400x2400 canvas with balanced
-          margins; nothing clipped
+        comment: Square 2400x2400, maze fills the canvas with an even printing margin;
+          nothing cut off
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
         max: 2
         passed: true
-        comment: No axes needed for a maze; title follows mandated format
+        comment: N/A for axes (construction-only plot); mandated title present
       - id: VQ-07
         name: Palette Compliance
         score: 2
         max: 2
         passed: true
-        comment: 'First series #009E73 (Start); Goal uses documented semantic-exception
-          red; theme-correct chrome in both renders'
+        comment: 'Start #009E73, goal matte red as the semantic go/stop exception;
+          #FAF8F1 / #1A1A17 backgrounds, chrome flips correctly'
     design_excellence:
-      score: 14
+      score: 11
       max: 20
       items:
       - id: DE-01
         name: Aesthetic Sophistication
-        score: 6
+        score: 5
         max: 8
-        passed: false
-        comment: Rounded print-frame border and faint S/G accent tints add real polish
-          over the plain wall grid from attempt 1
+        passed: true
+        comment: Rounded card-like print frame in the soft ink tone around the heavier
+          wall grid gives a finished puzzle-sheet look beyond the baseline
       - id: DE-02
         name: Visual Refinement
-        score: 5
+        score: 3
         max: 6
         passed: true
-        comment: Spines/decorations removed, clean whitespace, new frame adds a finished,
-          print-ready edge
+        comment: Even margin between frame and maze, decorations fully removed, frame
+          stroke lighter than the walls so it does not read as a wall
       - id: DE-03
         name: Data Storytelling
         score: 3
         max: 6
-        passed: false
-        comment: Accent tints on S/G cells give a subtle reinforcement of the start-to-goal
-          narrative, but hierarchy is still minimal beyond that
+        passed: true
+        comment: Faint tints on the start and goal cells add a second cue to the two
+          endpoints beyond the required letters
     spec_compliance:
       score: 15
       max: 15
@@ -132,49 +130,51 @@ review:
         score: 5
         max: 5
         passed: true
-        comment: Correct maze puzzle, DFS spanning-tree guarantees a single solution
+        comment: Rectangular printable maze, correct type
       - id: SC-02
         name: Required Features
         score: 4
         max: 4
         passed: true
-        comment: Single-solution guarantee, S/G markers, print-friendly wall thickness,
-          adequate margins, high-contrast walls
+        comment: DFS perfect maze, S and G markers, consistent thick walls, margins,
+          black-on-light walls; C1-C5 all met
       - id: SC-03
         name: Data Mapping
         score: 3
         max: 3
         passed: true
-        comment: Start top-left, goal bottom-right per spec's example
+        comment: Walls lie on the cell edges; start top-left, goal bottom-right as
+          in the spec example
       - id: SC-04
         name: Title & Legend
         score: 3
         max: 3
         passed: true
-        comment: Title format exact match; no legend needed since markers are self-labeled
+        comment: Title matches the mandated format; no legend needed, markers carry
+          letters
     data_quality:
-      score: 14
+      score: 15
       max: 15
       items:
       - id: DQ-01
         name: Feature Coverage
-        score: 5
+        score: 6
         max: 6
         passed: true
-        comment: Full 25x25 solvable maze with dead ends and long corridors
+        comment: Full 25x25 maze with long corridors and many dead ends
       - id: DQ-02
         name: Realistic Context
         score: 5
         max: 5
         passed: true
-        comment: Legitimate, neutral real-world use case (printable puzzle/activity
-          sheet)
+        comment: Neutral printable puzzle
       - id: DQ-03
         name: Appropriate Scale
         score: 4
         max: 4
         passed: true
-        comment: 25x25 grid sits well within the spec's recommended 15-40 range
+        comment: '25x25 matches the spec example and sits in the 15-40 range; checked
+          the code: n_rows, n_cols = 25, 25'
     code_quality:
       score: 10
       max: 10
@@ -184,26 +184,26 @@ review:
         score: 3
         max: 3
         passed: true
-        comment: No functions/classes
+        comment: Top to bottom, no functions
       - id: CQ-02
         name: Reproducibility
         score: 2
         max: 2
         passed: true
-        comment: Random.seed!(42) explicit
+        comment: Random.seed!(42)
       - id: CQ-03
         name: Clean Imports
         score: 2
         max: 2
         passed: true
-        comment: Only used imports
+        comment: CairoMakie, Colors, DataFrames, Random all used
       - id: CQ-04
         name: Code Elegance
         score: 2
         max: 2
         passed: true
-        comment: Frame-arc construction is a bit more code but stays readable and
-          well-commented
+        comment: Appropriate complexity; DataFrame zone follows the library prompt's
+          adaptable-code layout
       - id: CQ-05
         name: Output & API
         score: 1
@@ -211,35 +211,35 @@ review:
         passed: true
         comment: save("plot-$(THEME).png", fig; px_per_unit=2)
     library_mastery:
-      score: 8
+      score: 5
       max: 10
       items:
       - id: LM-01
         name: Idiomatic Usage
-        score: 5
+        score: 4
         max: 5
         passed: true
-        comment: Axis, DataAspect(), hidedecorations!/hidespines!, linesegments! for
-          batch wall rendering, poly! for frame and accent tiles
+        comment: One batched linesegments! call for all walls, DataAspect(), hidedecorations!/hidespines!,
+          limits!
       - id: LM-02
         name: Distinctive Features
-        score: 3
+        score: 1
         max: 5
         passed: false
-        comment: poly!-built rounded-corner frame (traced arc-by-arc) is a genuine
-          Makie-specific touch; still room for a more standout distinctive feature
+        comment: Nothing beyond what the library prompt mandates
   verdict: APPROVED
+  model: claude-opus-5-5
+  criteria_version: qc-933b623afc.aqr-60cf7fd770.sg-461c4c05fa.lib-f40e3d5f80
+  rendered_at: '2026-12-09T04:02:15Z'
 impl_tags:
   dependencies: []
   techniques:
   - annotations
-  - manual-ticks
+  - patches
   patterns:
   - data-generation
-  - matrix-construction
   - iteration-over-groups
   dataprep: []
   styling:
   - minimal-chrome
-  - alpha-blending
   - publication-ready

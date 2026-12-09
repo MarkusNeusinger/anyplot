@@ -12,60 +12,41 @@ preview_url_light: https://storage.googleapis.com/anyplot-images/plots/biplot-pc
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/biplot-pca/julia/makie/plot-dark.png
 preview_html_light: null
 preview_html_dark: null
-quality_score: 88
+quality_score: 79
 review:
   strengths:
-  - The 'Sepal Width' loading label no longer crowds the neighboring setosa point
-    cluster — the tip-vs-label spacing fix from Attempt 1 feedback is visually confirmed
-    in both renders
-  - Correct, deterministic correlation-matrix PCA (standardize → cor() → eigen(),
-    sorted by descending eigenvalue) with DataAspect() keeping the unit-circle reference
-    circular, plus full spec coverage (variance-% axis labels, labeled loading arrows,
-    unit circle, group coloring)
-  - Loading-arrow linewidth is scaled by loading magnitude (arrow_linewidth = 1.8
-    + 1.8 * relative magnitude), a genuine, visually-confirmed hierarchy cue that
-    makes the dominant Sepal Length/Sepal Width drivers read as thicker arrows than
-    Petal Length/Petal Width
-  - Clean theme-adaptive chrome and Imprint palette compliance identical across both
-    renders; backgrounds, text, and legend swatches are theme-correct with no dark-on-dark
-    or light-on-light failures
+  - Correlation-matrix PCA with loadings scaled by one common factor and a round dashed
+    unit circle via DataAspect(), meeting every Notes item
+  - Arrow line width scales with loading magnitude, so the dominant loadings read
+    first
+  - Theme tokens carried through all chrome; data colors identical across both themes
   weaknesses:
-  - 'The per-group 1.5σ density ellipses (poly! block, lines ~99-111) render zero
-    visible pixels in EITHER theme — verified by pixel-level inspection of the exact
-    predicted ellipse bounding box (e.g. setosa: cols 1565-1727, rows 745-1477 on
-    the 2400x2400 canvas), which shows only background and marker anti-aliasing, no
-    fill tint or stroke arc. The math (covariance eigendecomposition, radii, rotation)
-    is correct and the ellipse extent is well within the visible axis range, so this
-    is a rendering/API bug, not a data-range issue. Likely cause: the `color = (IMPRINT_PALETTE[i],
-    0.10)` / `strokecolor = (IMPRINT_PALETTE[i], 0.35)` tuple-alpha syntax on `poly!`
-    may not apply the way it does on `hlines!`/`vlines!` in this Makie version. Fix
-    by switching to explicit `RGBAf(c.r, c.g, c.b, alpha)` (as already used for the
-    gridlines/hlines in this same file) and re-render to CONFIRM the ellipses are
-    actually visible before relying on them for DE-03 credit — or remove the dead
-    code if it can''t be made to render.'
-  - '`Legend(fig[1, 2], ax, "Species"; framevisible = false, ...)` still produces
-    a clearly visible bordered box around the legend in both renders (confirmed by
-    direct crop inspection) — the borderless-legend fix requested after Attempt 1
-    did not take effect. Investigate whether this Makie/CairoMakie version needs a
-    different attribute (e.g. explicit `framecolor = :transparent` or a GridLayout
-    box style) to actually remove the frame, and visually verify the rendered PNG
-    before claiming the fix landed.'
-  - Because neither of the two headline Attempt-1-feedback fixes (density ellipses,
-    borderless legend) is visually present in the output, Design Excellence (DE-01/DE-02/DE-03)
-    is scored on the unchanged actual appearance rather than the code's intent — the
-    plot still relies primarily on species color plus the new (working) arrow-weight
-    cue for its visual hierarchy
+  - 'VQ-02 (both): the ''Sepal Width'' and ''Sepal Length'' labels start exactly at
+    their arrow tips, so the arrowheads sit on the first letter ''S'', and the dashed
+    unit circle passes through the start of ''Sepal Width'' → keep each label clear
+    of its arrowhead and of the circle by a few pixels. Likely cause: text! anchored
+    at the arrow tip with no offset.'
+  - 'VQ-05 (both): empty bands of about a tenth of the canvas height sit above the
+    title and below the x-axis label, because the square DataAspect axis is limited
+    by the width left beside the legend column → let the axis fill more of the square
+    canvas. Likely cause: aspect = DataAspect() with the legend in its own column.'
+  - 'CQ-04 (code): the per-group 1.5-sigma ellipse poly! block (lines 97-111) draws
+    nothing visible in either render → remove the block. Likely cause: tuple-alpha
+    colors on poly! that render nothing in this setup.'
+  - 'CQ-05 (code): Figure(resolution = (1200, 1200)) uses the deprecated keyword →
+    size = (1200, 1200). Likely cause: an older Makie API.'
+  - 'Suggestion: a frameless legend would sit more quietly beside the plot.'
   image_description: |-
     Light render (plot-light.png):
-      Background: Warm off-white, matches #FAF8F1 exactly (measured RGB 250,248,241) — not pure white.
-      Chrome: Title "biplot-pca · julia · makie · anyplot.ai" bold dark ink, centered near the top; axis labels "PC1 (73.0%)" / "PC2 (22.9%)" with variance-explained percentages; tick labels and the four loading-vector labels (Sepal Length, Sepal Width, Petal Length, Petal Width) all in dark ink, clearly readable; "Species" legend to the right in an elevated cream box with a visible black border/frame (despite the source setting framevisible=false — this border is still rendered). All text is legible against the light background with no light-on-light issues.
-      Data: 150 iris points colored by species — setosa = brand green #009E73 (first series, correct), versicolor = lavender #C475FD, virginica = blue #4467A3 (canonical Imprint order). Four black loading arrows radiate from the origin with a dashed unit-circle reference; arrow linewidth visibly varies by loading magnitude (Sepal Length/Sepal Width arrows read thicker than Petal Length/Petal Width). Pixel-level inspection of the predicted per-group density-ellipse bounding boxes found NO visible fill or stroke pixels — the ellipse code does not produce a visible effect in this render.
+      Background: warm off-white #FAF8F1.
+      Chrome: bold title 'biplot-pca · julia · makie · anyplot.ai'; axis labels 'PC1 (73.0%)' / 'PC2 (22.9%)'; ticks -2/0/2; subtle grid, top/right spines removed, thin zero lines; 'Species' legend to the right inside a thin dark frame. All text readable.
+      Data: 150 iris scores - setosa #009E73, versicolor #C475FD, virginica #4467A3; four near-black loading arrows from the origin with magnitude-scaled line width; dashed round unit circle on the origin. Labels start at the arrow tips, with the arrowheads on the first letters of 'Sepal Width' and 'Sepal Length'. No group ellipses visible. Wide empty bands above the title and below the x label.
       Legibility verdict: PASS
 
     Dark render (plot-dark.png):
-      Background: Warm near-black, matches #1A1A17 exactly (measured RGB 26,26,23) — not pure black.
-      Chrome: All chrome (title, axis labels, tick labels, loading-vector labels, gridlines, legend box/text) correctly flips to light ink; no dark-on-dark failures observed. The legend still shows the same visible border (now light-colored) as the light render — same non-functional framevisible=false issue, just theme-correct in color.
-      Data: Species point colors (green/lavender/blue) and loading-arrow color logic are identical to the light render, confirming the categorical palette is held constant across themes. Same absence of any visible density-ellipse pixels as in the light render.
+      Background: warm near-black #1A1A17.
+      Chrome: all text, grid, legend frame and legend in light ink on a slightly elevated legend box; no dark-on-dark text.
+      Data: species colors identical to the light render; arrows and circle in light ink; same arrowhead/label contact.
       Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
@@ -77,77 +58,74 @@ review:
         score: 8
         max: 8
         passed: true
-        comment: All font sizes explicitly set; the 'Sepal Width' label crowding flagged
-          in Attempt 1 is resolved, now clear of the setosa cluster; readable in both
-          themes
+        comment: Title 20, axis labels 14, ticks 12, arrow labels 13 (x2 px_per_unit)
+          at the library prompt's sizes; all text readable in both themes
       - id: VQ-02
         name: No Overlap
+        score: 5
+        max: 6
+        passed: false
+        comment: The 'Sepal Width' and 'Sepal Length' labels start exactly at their
+          arrowheads, which sit on the first letter 'S'; the dashed circle passes
+          through the arrowhead and label start of 'Sepal Width' (defect line)
+      - id: VQ-03
+        name: Element Visibility
         score: 6
         max: 6
         passed: true
-        comment: No text-on-text or text-on-data collisions; label nudge logic keeps
-          close loading labels separated
-      - id: VQ-03
-        name: Element Visibility
-        score: 5
-        max: 6
-        passed: true
-        comment: markersize=12 adequate for 150 points; arrows clearly visible with
-          magnitude-scaled linewidth
+        comment: 12 px markers suit 150 points; arrows and legend glyphs visible in
+          both themes
       - id: VQ-04
         name: Color Accessibility
         score: 2
         max: 2
         passed: true
-        comment: Three well-separated hues, no red-green-only signal
+        comment: Green, lavender and blue are well separated; no red-green-only signal
       - id: VQ-05
         name: Layout & Canvas
         score: 3
         max: 4
-        passed: true
-        comment: Content spans ~77% of canvas height; margins slightly tighter than
-          Attempt 1 but not dramatically changed
+        passed: false
+        comment: Square DataAspect axis is width-bound beside the framed legend column,
+          leaving empty bands of about a tenth of the canvas above the title and below
+          the x label (defect line)
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
         max: 2
         passed: true
-        comment: PC1/PC2 labels include variance explained
+        comment: PC1 (73.0%) / PC2 (22.9%) name component and variance
       - id: VQ-07
         name: Palette Compliance
         score: 2
         max: 2
         passed: true
-        comment: 'First series #009E73, canonical order for remaining species, theme-correct
-          backgrounds/chrome in both renders'
+        comment: 'setosa #009E73 first, then #C475FD, #4467A3 in canonical order;
+          backgrounds #FAF8F1 / #1A1A17; identical data colors across themes'
     design_excellence:
-      score: 14
+      score: 9
       max: 20
       items:
       - id: DE-01
         name: Aesthetic Sophistication
-        score: 6
+        score: 4
         max: 8
         passed: true
-        comment: Custom palette, theme-adaptive chrome, unit-circle reference, magnitude-scaled
-          arrow weight; the attempted density-ellipse addition is not visually credited
-          since it does not render
+        comment: 'Style-guide baseline: theme tokens, Imprint palette, explicit sizes;
+          nothing beyond it'
       - id: DE-02
         name: Visual Refinement
-        score: 4
+        score: 2
         max: 6
         passed: true
-        comment: Top/right spines removed, subtle gridlines; legend still shows a
-          visible bordered frame in both renders despite framevisible=false in source
-          — the requested fix did not take visual effect
+        comment: Spine and grid rules met; nothing further chosen for this chart
       - id: DE-03
         name: Data Storytelling
-        score: 4
+        score: 3
         max: 6
         passed: true
-        comment: Species coloring plus the new working arrow-weight cue for dominant
-          loadings create visual hierarchy; the density-ellipse addition intended
-          to push this further is not visible in the render
+        comment: Arrow shaft width scales with loading magnitude, making the dominant
+          loadings the focal point (a hierarchy the implementation chose itself)
     spec_compliance:
       score: 15
       max: 15
@@ -157,26 +135,30 @@ review:
         score: 5
         max: 5
         passed: true
-        comment: 'Correct PCA biplot: scores as points + loading arrows from the origin'
+        comment: 'Correct PCA biplot: scores as points and loading arrows from the
+          origin'
       - id: SC-02
         name: Required Features
         score: 4
         max: 4
         passed: true
-        comment: Every 'Notes' item from the spec is present, including the unit-circle
-          reference
+        comment: 'PC1 vs PC2, scores colored by group, arrows from the origin, labeled
+          arrows, common scaling, variance in axis labels, unit circle: all Notes
+          and C1-C5 met'
       - id: SC-03
         name: Data Mapping
         score: 3
         max: 3
         passed: true
-        comment: PC1 on X, PC2 on Y, all observations and loadings visible
+        comment: Scores at their PC coordinates; arrows follow loadings with one common
+          factor; all data inside the axes
       - id: SC-04
         name: Title & Legend
         score: 3
         max: 3
         passed: true
-        comment: Title matches mandated format exactly; legend labels match species
+        comment: Title in the mandated format; framed legend 'Species' names the three
+          groups
     data_quality:
       score: 15
       max: 15
@@ -186,23 +168,23 @@ review:
         score: 6
         max: 6
         passed: true
-        comment: Scores, group coloring, loading vectors, variable labels, and unit-circle
-          reference all present
+        comment: 'Scores, groups, four loading arrows of differing direction and length,
+          unit circle: all aspects shown'
       - id: DQ-02
         name: Realistic Context
         score: 5
         max: 5
         passed: true
-        comment: Classic iris dataset, real scientific measurements, neutral topic
+        comment: Iris measurements, real and neutral
       - id: DQ-03
         name: Appropriate Scale
         score: 4
         max: 4
         passed: true
-        comment: 73.0%/22.9% variance explained matches the well-known real-world
-          iris PCA result
+        comment: Correlation PCA of iris gives 73.0% / 22.9%, the known result; no
+          Check values in the spec
     code_quality:
-      score: 9
+      score: 8
       max: 10
       items:
       - id: CQ-01
@@ -210,53 +192,58 @@ review:
         score: 3
         max: 3
         passed: true
-        comment: Flat imports -> data -> PCA math -> plot -> save
+        comment: Imports -> columns -> data -> PCA -> plot -> save, flat, no functions
       - id: CQ-02
         name: Reproducibility
         score: 2
         max: 2
         passed: true
-        comment: No randomness used; iris dataset and PCA math are fully deterministic
+        comment: 'Deterministic: dataset plus eigen-decomposition'
       - id: CQ-03
         name: Clean Imports
         score: 2
         max: 2
         passed: true
-        comment: All imports (CairoMakie, Colors, RDatasets, Statistics, LinearAlgebra)
-          are used
+        comment: CairoMakie, Colors, RDatasets, Statistics, LinearAlgebra all used
       - id: CQ-04
         name: Code Elegance
         score: 1
         max: 2
-        passed: true
-        comment: The per-group ellipse poly! block (~12 lines) is dead code that produces
-          no visible output in either render — not fake/simulated functionality, but
-          a non-functional addition that should be fixed or removed
+        passed: false
+        comment: 'The per-group ellipse poly! block (lines 97-111) draws nothing visible
+          in either render: dead code (defect line)'
       - id: CQ-05
         name: Output & API
-        score: 1
+        score: 0
         max: 1
-        passed: true
-        comment: Saves plot-$(THEME).png via save(..., px_per_unit=2)
+        passed: false
+        comment: Figure(resolution=...) is the deprecated keyword; the library prompt
+          requires size (defect line)
     library_mastery:
-      score: 7
+      score: 4
       max: 10
       items:
       - id: LM-01
         name: Idiomatic Usage
-        score: 4
-        max: 5
-        passed: true
-        comment: Idiomatic Figure/Axis/scatter!/arrows!/text!/Legend usage, DataAspect(),
-          GridLayout-based legend placement
-      - id: LM-02
-        name: Distinctive Features
         score: 3
         max: 5
-        passed: false
-        comment: arrows! and DataAspect() are Makie-idiomatic touches, though the
-          biplot composition itself is a common cross-library pattern
+        passed: true
+        comment: Idiomatic Figure/Axis/scatter!/Legend with DataAspect(), on the deprecated
+          resolution keyword and the old arrows! recipe
+      - id: LM-02
+        name: Distinctive Features
+        score: 1
+        max: 5
+        passed: true
+        comment: No Makie-distinctive feature beyond what the library prompt mandates
   verdict: APPROVED
+  model: claude-opus-5-5
+  criteria_version: qc-933b623afc.aqr-60cf7fd770.sg-461c4c05fa.lib-f40e3d5f80
+  last_kept:
+    pr: 19576
+    code: no_visible_improvement
+    note: '#19576 was kept because the review saw no visible improvement over the
+      live version.'
 impl_tags:
   dependencies: []
   techniques:

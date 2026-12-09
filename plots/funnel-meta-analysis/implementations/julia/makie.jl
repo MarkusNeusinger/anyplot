@@ -1,7 +1,7 @@
 # anyplot.ai
 # funnel-meta-analysis: Meta-Analysis Funnel Plot for Publication Bias
 # Library: makie 0.24.16 | Julia 1.13.4
-# Quality: 84/100 | Updated: 2026-12-09
+# Quality: 85/100 | Updated: 2026-12-09
 
 using CairoMakie
 using Colors
@@ -94,7 +94,6 @@ ax = Axis(fig[1, 1];
     bottomspinecolor  = INK_SOFT,
     xgridvisible      = false,
     ygridvisible      = false,
-    yreversed         = true,
 )
 
 # Funnel shaded region
@@ -128,7 +127,7 @@ text!(ax, pooled + 1.96 * max_se_plot * 0.55 + 0.08, max_se_plot * 0.55;
     font      = :italic)
 
 # Axis limits
-ylims!(ax, (0.0, max_se_plot))
+ylims!(ax, max_se_plot, 0.0)
 xlims!(ax, (funnel_lo[end] - 0.08, funnel_hi[end] + 0.08))
 
 # Legend

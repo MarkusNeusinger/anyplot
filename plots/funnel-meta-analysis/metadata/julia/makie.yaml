@@ -2,9 +2,9 @@ library: makie
 language: julia
 specification_id: funnel-meta-analysis
 created: '2026-06-10T04:03:21Z'
-updated: '2026-12-09T03:41:18Z'
+updated: '2026-12-09T03:50:41Z'
 generated_by: claude-sonnet
-workflow_run: 48221173690
+workflow_run: 48222923227
 issue: 4590
 language_version: 1.13.4
 library_version: 0.24.16
@@ -12,24 +12,20 @@ preview_url_light: https://storage.googleapis.com/anyplot-images/plots/funnel-me
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/funnel-meta-analysis/julia/makie/plot-dark.png
 preview_html_light: null
 preview_html_dark: null
-quality_score: 84
+quality_score: 85
 review:
   strengths:
-  - Pooled effect computed from the data as the inverse-variance mean, and the legend's
+  - Pooled effect computed from the data as the inverse-variance mean, with the legend's
     OR and study count derived from it
   - Theme tokens threaded through every chrome element, including legend labels, so
     both renders read cleanly
-  - Tinted funnel region plus distinct solid/dotted/dashed lines separate pooled effect,
-    null effect and 95 % limits at a glance
+  - Tinted funnel region plus distinct solid, dotted and dashed lines separate pooled
+    effect, null effect and 95 % limits at a glance
   - Idiomatic Makie legend built from MarkerElement/LineElement with colsize! layout
     sizing
+  - Standard error axis inverted through ylims!(ax, max_se_plot, 0.0), so precise
+    studies sit at the top and the funnel opens downward
   weaknesses:
-  - 'SC-02 (both): the standard error axis is not inverted: 0.0 sits at the bottom
-    and 0.6 at the top, so the most precise studies (SE 0.07) sit at the bottom and
-    the funnel narrows downward, missing C2 and C3''s limits ''closing in toward the
-    top'' → SE 0 at the top, largest SE at the bottom. Likely cause: ylims!(ax, (0.0,
-    max_se_plot)) in ascending order after yreversed = true; Makie''s ylims! takes
-    the axis direction from the argument order, so pass ylims!(ax, max_se_plot, 0.0).'
   - 'Suggestion: the funnel region and limits could use band!(ax, se_grid, funnel_lo,
     funnel_hi; direction = :y) and two-point lines instead of a 200-point grid and
     a hand-built polygon.'
@@ -37,14 +33,14 @@ review:
     leave the funnel to tell the story by itself.'
   image_description: |-
     Light render (plot-light.png):
-      Background: warm off-white #FAF8F1 with a slightly darker tinted funnel region
-      Chrome: title 'funnel-meta-analysis · julia · makie · anyplot.ai' bold dark ink, axis titles 'Log odds ratio' / 'Standard error', soft-ink ticks; L-shaped spines, no grid; framed legend on the right in its own column; italic muted callout '← Asymmetric scatter: possible publication bias' right of the funnel. All readable. The y axis runs 0.0 at the bottom to 0.6 at the top (not inverted), so the funnel apex is at the bottom.
-      Data: 20 #009E73 points with page-colored outline; solid blue #4467A3 pooled line at -0.46; dotted null line at 0; dashed 95 % limit diagonals meeting at the pooled effect at SE 0
+      Background: warm off-white #FAF8F1, with a slightly darker tinted funnel region
+      Chrome: bold dark title 'funnel-meta-analysis · julia · makie · anyplot.ai', axis titles 'Log odds ratio' / 'Standard error', soft-ink ticks; left and bottom spines only, no grid; framed legend in its own right column; italic muted callout '← Asymmetric scatter: possible publication bias' right of the funnel. Y axis inverted: 0.0 at the top, 0.6 at the bottom. All text readable.
+      Data: 20 #009E73 points with page-colored outline, precise studies near the top apex; solid blue #4467A3 pooled line at -0.46; dotted null line at 0; dashed 95 % limit diagonals meeting at the pooled effect at SE 0 and widening downward
       Legibility verdict: PASS
 
     Dark render (plot-dark.png):
       Background: warm near-black #1A1A17, funnel region slightly lighter
-      Chrome: title, axis titles and ticks in light ink; legend box #242420 with light labels (#F0EFE8); callout in muted light grey; no dark-on-dark text
+      Chrome: title, axis titles and ticks in light ink; legend box #242420 with light labels; callout in muted light grey; no dark-on-dark text
       Data: identical #009E73 points and #4467A3 pooled line; dashed limits and dotted null line in light neutrals; brand green clearly visible
       Legibility verdict: PASS
   criteria_checklist:
@@ -57,51 +53,49 @@ review:
         score: 8
         max: 8
         passed: true
-        comment: Title 20, axis labels 14, ticks 12, legend 13, annotation 13 pt,
-          all from theme tokens; every text readable in both renders, legend labels
-          in INK on the elevated box
+        comment: Title 20, labels 14, ticks 12, legend 13 at px_per_unit 2 (library
+          prompt sizes); all text readable in both themes
       - id: VQ-02
         name: No Overlap
         score: 6
         max: 6
         passed: true
-        comment: No text collides with text or data; the callout sits in empty space
-          right of the funnel
+        comment: No text collisions; the callout sits clear of the right limit line
+          and of the points
       - id: VQ-03
         name: Element Visibility
         score: 6
         max: 6
         passed: true
-        comment: 20 study points at markersize 14 with a page-colored outline stand
-          out clearly; legend glyphs match marks in both themes
+        comment: 20 sparse points at markersize 14 with a page-colored outline; legend
+          glyphs match the marks in both themes
       - id: VQ-04
         name: Color Accessibility
         score: 2
         max: 2
         passed: true
-        comment: Green points, blue pooled line and neutral dashed/dotted lines differ
-          in hue and line style; no red-green signal
+        comment: Green points, blue pooled line and neutral limits; no red-green signal;
+          line styles also separate the lines
       - id: VQ-05
         name: Layout & Canvas
         score: 4
         max: 4
         passed: true
-        comment: Funnel fills the axis, legend in its own 20 % column, balanced margins;
-          nothing cut off
+        comment: Funnel fills the axis, legend in its own column, nothing cut off
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
         max: 2
         passed: true
-        comment: '''Log odds ratio'' and ''Standard error'' from the column constants,
-          descriptive (unitless measures)'
+        comment: '''Log odds ratio'' and ''Standard error'', descriptive (unitless
+          measures)'
       - id: VQ-07
         name: Palette Compliance
         score: 2
         max: 2
         passed: true
-        comment: 'Points #009E73, pooled line Imprint #4467A3, chrome tokens flip
-          correctly; backgrounds #FAF8F1 / #1A1A17'
+        comment: 'Points #009E73, pooled line Imprint #4467A3, theme tokens for chrome;
+          backgrounds #FAF8F1 / #1A1A17'
     design_excellence:
       score: 10
       max: 20
@@ -112,8 +106,8 @@ review:
         max: 8
         passed: true
         comment: 'Beyond the baseline: a tinted funnel region at 12 % alpha, three
-          distinct line styles (solid, dotted, dashed) for pooled, null and limits,
-          elevated legend box'
+          line styles (solid, dotted, dashed) for pooled, null and limits, an elevated
+          legend box'
       - id: DE-02
         name: Visual Refinement
         score: 3
@@ -126,10 +120,10 @@ review:
         score: 2
         max: 6
         passed: false
-        comment: 'Default: the asymmetry callout is an annotation layer the spec does
-          not request and earns no credit'
+        comment: 'Default: the asymmetry callout is an annotation the spec does not
+          request and earns no credit'
     spec_compliance:
-      score: 13
+      score: 15
       max: 15
       items:
       - id: SC-01
@@ -140,13 +134,12 @@ review:
         comment: Correct meta-analysis funnel plot
       - id: SC-02
         name: Required Features
-        score: 2
+        score: 4
         max: 4
-        passed: false
-        comment: 'The standard error axis is not inverted: 0.0 sits at the bottom
-          and 0.6 at the top, so the funnel apex points down and the precise studies
-          sit at the bottom (C2, and C3''s ''closing in toward the top'', missed;
-          defect line)'
+        passed: true
+        comment: 'All Notes and C1-C4 met: SE axis inverted (0 at the top), pooled
+          line, diagonal 1.96*SE limits closing toward the top, separate dotted null
+          line at 0'
       - id: SC-03
         name: Data Mapping
         score: 3
@@ -184,9 +177,9 @@ review:
         score: 4
         max: 4
         passed: true
-        comment: 'Checked: SE 0.07-0.54 and log OR -1.0 to +0.02 plausible; pooled
-          = inverse-variance mean -0.46 (OR 0.63 in legend = exp(-0.46)); limits pooled
-          +/- 1.96*SE meet at -0.46 at SE 0'
+        comment: 'Checked: SE 0.07-0.54 and log OR about -1.0 to +0.02 plausible;
+          pooled = inverse-variance mean -0.46 (legend OR 0.63 = exp(-0.46)); limits
+          meet at -0.46 at SE 0. No Check values in the spec'
     code_quality:
       score: 10
       max: 10
@@ -221,9 +214,9 @@ review:
         score: 1
         max: 1
         passed: true
-        comment: save('plot-$(THEME).png', fig; px_per_unit = 2), current API
+        comment: save("plot-$(THEME).png", fig; px_per_unit = 2), current API
     library_mastery:
-      score: 6
+      score: 5
       max: 10
       items:
       - id: LM-01
@@ -231,23 +224,24 @@ review:
         score: 4
         max: 5
         passed: true
-        comment: Axis with tokens, poly!/lines!/vlines!/scatter!, Legend built from
-          MarkerElement/LineElement, colsize! with Relative layout sizing
+        comment: Axis with theme tokens, poly!/lines!/vlines!/scatter!, ylims! with
+          reversed order for the inverted axis, Legend from MarkerElement/LineElement,
+          colsize! with Relative sizing
       - id: LM-02
         name: Distinctive Features
-        score: 2
+        score: 1
         max: 5
-        passed: true
-        comment: Makie legend elements and GridLayout column sizing; modestly distinctive
+        passed: false
+        comment: 'Default: nothing distinctive beyond the library prompt''s patterns'
   verdict: APPROVED
   model: claude-opus-5-5
   criteria_version: qc-933b623afc.aqr-60cf7fd770.sg-461c4c05fa.lib-f40e3d5f80
-  rendered_at: '2026-12-09T03:35:56Z'
+  rendered_at: '2026-12-09T03:47:36Z'
 impl_tags:
   dependencies: []
   techniques:
-  - annotations
   - custom-legend
+  - annotations
   - layer-composition
   patterns:
   - data-generation
