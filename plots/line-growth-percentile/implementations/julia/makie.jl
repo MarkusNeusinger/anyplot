@@ -1,10 +1,11 @@
 # anyplot.ai
 # line-growth-percentile: Pediatric Growth Chart with Percentile Curves
-# Library: makie 0.22.10 | Julia 1.11.9
-# Quality: 85/100 | Created: 2026-06-20
+# Library: makie 0.24.16 | Julia 1.13.4
+# Quality: 87/100 | Updated: 2026-12-09
 
 using CairoMakie
 using Colors
+using DataFrames
 
 # Theme tokens
 const THEME       = get(ENV, "ANYPLOT_THEME", "light")
@@ -29,39 +30,41 @@ const IMPRINT_PALETTE = [
 const BAND_COLOR    = colorant"#4467A3"  # Imprint position 3
 const PATIENT_COLOR = colorant"#009E73"  # Imprint position 1 — brand green, contrasting
 
-# --- Data ---
-# Approximate WHO weight-for-age reference for boys (0–36 months)
+# Columns: set these to your table's column names
+const AGE         = "Age (months)"                  # role: age_months
+const PERCENTILES = ["P3", "P10", "P25", "P50", "P75", "P90", "P97"]  # role: percentile_
+const PATIENT_AGE = "Patient age (months)"          # role: patient_age
+const PATIENT_KG  = "Patient weight (kg)"           # role: patient_value
+const WEIGHT      = "Weight (kg)"                   # role: measurement
+
+# Data
+# Smooth approximation of the WHO weight-for-age reference for boys (0–36 months)
 ages = collect(Float64, 0:36)
+median_kg = 3.3 .+ 3.3 .* (1 .- exp.(-ages ./ 4)) .+ 0.287 .* ages .- 0.00203 .* ages .^ 2
+sd = 0.40 .+ 0.40 .* (1 .- exp.(-ages ./ 5)) .+ 0.0185 .* ages
 
-# P50 median weight (kg)
-p50 = [
-     3.3,  4.5,  5.6,  6.4,  7.0,  7.5,  7.9,  8.3,  8.6,  8.9,
-     9.2,  9.4,  9.6,  9.9, 10.1, 10.4, 10.6, 10.8, 11.1, 11.3,
-    11.5, 11.7, 11.9, 12.1, 12.3, 12.4, 12.6, 12.8, 13.0, 13.1,
-    13.3, 13.5, 13.6, 13.8, 13.9, 14.1, 14.3,
-]
-
-# SD (kg) — grows with age
-sd = [
-    0.40, 0.52, 0.63, 0.70, 0.75, 0.79, 0.82, 0.86, 0.89, 0.92,
-    0.94, 0.96, 0.98, 1.01, 1.03, 1.05, 1.07, 1.09, 1.11, 1.13,
-    1.15, 1.17, 1.19, 1.21, 1.23, 1.25, 1.27, 1.29, 1.31, 1.33,
-    1.35, 1.37, 1.39, 1.41, 1.43, 1.45, 1.47,
-]
-
-# Percentile curves via z-score offsets
-p3  = p50 .- 1.88 .* sd
-p10 = p50 .- 1.28 .* sd
-p25 = p50 .- 0.67 .* sd
-p75 = p50 .+ 0.67 .* sd
-p90 = p50 .+ 1.28 .* sd
-p97 = p50 .+ 1.88 .* sd
-
-# Individual patient: boy tracking near 65th percentile across well-child visits
+# Individual patient: boy tracking near the 75th percentile across well-child visits
 patient_ages   = Float64[0, 2, 4, 6, 9, 12, 15, 18, 21, 24, 30, 36]
 patient_weight = [3.5, 5.9, 7.3, 8.3, 9.6, 10.2, 11.0, 11.8, 12.2, 12.9, 13.9, 15.0]
+pad = length(ages) - length(patient_ages)
 
-# --- Plot ---
+z_scores = [-1.88, -1.28, -0.67, 0.0, 0.67, 1.28, 1.88]  # P3 … P97
+
+df = DataFrame(
+    AGE         => ages,
+    [PERCENTILES[i] => median_kg .+ z .* sd for (i, z) in enumerate(z_scores)]...,
+    PATIENT_AGE => vcat(patient_ages, fill(missing, pad)),
+    PATIENT_KG  => vcat(patient_weight, fill(missing, pad)),
+)
+
+# Plot
+# Connected marks draw missing cells as gaps; limits skip them
+col(c) = coalesce.(df[!, c], NaN)
+x = col(AGE)
+p3, p10, p25, p50, p75, p90, p97 = (col(c) for c in PERCENTILES)
+median_col = PERCENTILES[cld(end, 2)]
+age_max = maximum(skipmissing(df[!, AGE]))
+patient = dropmissing(df, [PATIENT_AGE, PATIENT_KG])
 title_str = "line-growth-percentile · julia · makie · anyplot.ai"
 
 fig = Figure(
@@ -78,8 +81,8 @@ ax = Axis(
     subtitle           = "Boys weight-for-age — WHO reference (0–36 months)",
     subtitlecolor      = INK_SOFT,
     subtitlesize       = 13,
-    xlabel             = "Age (months)",
-    ylabel             = "Weight (kg)",
+    xlabel             = AGE,
+    ylabel             = WEIGHT,
     xlabelsize         = 16,
     ylabelsize         = 16,
     xlabelcolor        = INK,
@@ -103,31 +106,33 @@ ax = Axis(
 )
 
 # Extend x-axis right to leave room for percentile labels
-xlims!(ax, -0.5, 42.0)
-ylims!(ax, 1.5, 20.0)
+xlims!(ax, minimum(skipmissing(df[!, AGE])) - 0.5, age_max + 6.0)
+ylims!(ax, minimum(skipmissing(df[!, first(PERCENTILES)])) - 1.5, maximum(skipmissing(df[!, last(PERCENTILES)])) + 2.0)
 
 # Percentile bands — graduated: outer bands darker, inner bands lighter
-band!(ax, ages, p3,  p10; color = (BAND_COLOR, 0.38))
-band!(ax, ages, p10, p25; color = (BAND_COLOR, 0.23))
-band!(ax, ages, p25, p50; color = (BAND_COLOR, 0.16))
-band!(ax, ages, p50, p75; color = (BAND_COLOR, 0.16))
-band!(ax, ages, p75, p90; color = (BAND_COLOR, 0.23))
-band!(ax, ages, p90, p97; color = (BAND_COLOR, 0.38))
+# Wider alpha spread so the steps stay distinct on the dark page too
+band_alpha = THEME == "light" ? (0.42, 0.24, 0.10) : (0.55, 0.30, 0.12)
+band!(ax, x, p3,  p10; color = (BAND_COLOR, band_alpha[1]))
+band!(ax, x, p10, p25; color = (BAND_COLOR, band_alpha[2]))
+band!(ax, x, p25, p50; color = (BAND_COLOR, band_alpha[3]))
+band!(ax, x, p50, p75; color = (BAND_COLOR, band_alpha[3]))
+band!(ax, x, p75, p90; color = (BAND_COLOR, band_alpha[2]))
+band!(ax, x, p90, p97; color = (BAND_COLOR, band_alpha[1]))
 
 # Non-median percentile curves (thin)
 for (crv, alpha) in [
     (p3, 0.50), (p10, 0.40), (p25, 0.35),
     (p75, 0.35), (p90, 0.40), (p97, 0.50),
 ]
-    lines!(ax, ages, crv; color = (BAND_COLOR, alpha), linewidth = 1.2)
+    lines!(ax, x, crv; color = (BAND_COLOR, alpha), linewidth = 1.2)
 end
 
 # Median (P50) — emphasized and labeled in legend
-lines!(ax, ages, p50; color = BAND_COLOR, linewidth = 2.5, label = "WHO P50 median")
+lines!(ax, x, p50; color = BAND_COLOR, linewidth = 2.5, label = "WHO P50 median")
 
 # Patient data — connected scatter
 scatterlines!(
-    ax, patient_ages, patient_weight;
+    ax, patient[!, PATIENT_AGE], patient[!, PATIENT_KG];
     color      = PATIENT_COLOR,
     linewidth  = 2.5,
     markersize = 12,
@@ -135,15 +140,13 @@ scatterlines!(
 )
 
 # Percentile labels on right margin
-label_x = 37.5
-for (lbl, yv) in [
-    ("P3",  p3[end]),  ("P10", p10[end]), ("P25", p25[end]),
-    ("P50", p50[end]), ("P75", p75[end]), ("P90", p90[end]), ("P97", p97[end]),
-]
-    lbl_color = lbl == "P50" ? INK : INK_SOFT
-    lbl_size  = lbl == "P50" ? 14  : 13
+label_x = age_max + 1.5
+for c in PERCENTILES
+    lbl_color = c == median_col ? INK : INK_SOFT
+    lbl_size  = c == median_col ? 14  : 13
+    yv = collect(skipmissing(df[!, c]))[end]
     text!(ax, label_x, yv;
-          text     = lbl,
+          text     = c,
           color    = lbl_color,
           fontsize = lbl_size,
           align    = (:left, :center),
@@ -160,5 +163,5 @@ axislegend(ax;
     framevisible    = false,
 )
 
-# --- Save ---
+# Save
 save("plot-$(THEME).png", fig; px_per_unit = 2)
