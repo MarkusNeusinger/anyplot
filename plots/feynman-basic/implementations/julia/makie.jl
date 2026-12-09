@@ -5,6 +5,7 @@
 
 using CairoMakie
 using Colors
+using DataFrames
 
 
 const THEME     = get(ENV, "ANYPLOT_THEME", "light")
@@ -139,17 +140,27 @@ function Makie.plot!(sp::ScalarProp)
     sp
 end
 
-# ─── Data: gg → H → γγ (all four line types in one diagram) ─────────────────
-# Schematic layout in a 16 x 9 box; only which lines meet at which vertex matters.
-vertices = Dict(
-    "A" => (4.2, 6.0), "B" => (4.2, 3.0), "C" => (6.4, 4.5),    # top-quark triangle 1
-    "D" => (9.6, 4.5), "E" => (11.8, 6.0), "F" => (11.8, 3.0),  # top-quark triangle 2
+# Columns: the diagram's table of points
+const POINT = "Point"   # role: vertices
+const X_POS = "x"
+const Y_POS = "y"
+const IS_VERTEX = "Interaction vertex"
+
+# Data
+# gg → H → γγ (all four line types in one diagram). Schematic layout in a 16 x 9 box;
+# only which lines meet at which vertex matters.
+df = DataFrame(
+    POINT => ["A", "B", "C", "D", "E", "F", "g1", "g2", "p1", "p2"],
+    X_POS => [4.2, 4.2, 6.4, 9.6, 11.8, 11.8, 0.8, 0.8, 15.2, 15.2],
+    Y_POS => [6.0, 3.0, 4.5, 4.5, 6.0, 3.0, 7.4, 1.6, 7.4, 1.6],
+    IS_VERTEX => [true, true, true, true, true, true, false, false, false, false],
 )
-g1_in, g2_in   = (0.8, 7.4), (0.8, 1.6)    # incoming gluons
-p1_out, p2_out = (15.2, 7.4), (15.2, 1.6)  # outgoing photons
 
 # Top-quark loop: arrows run around each triangle in one direction (clockwise)
 loops = [("A", "C"), ("C", "B"), ("B", "A"), ("D", "E"), ("E", "F"), ("F", "D")]
+
+# Plot: reads only df and the constants above
+point(name) = (only(df[df[!, POINT] .== name, X_POS]), only(df[df[!, POINT] .== name, Y_POS]))
 
 # ─── Plot ────────────────────────────────────────────────────────────────────
 fig = Figure(
@@ -179,19 +190,18 @@ ylims!(ax, 0.0, 9.0)
 
 n_pts = 100
 for (a, b) in loops
-    (xa, ya), (xb, yb) = vertices[a], vertices[b]
+    (xa, ya), (xb, yb) = point(a), point(b)
     fermionprop!(ax, LinRange(xa, xb, n_pts), LinRange(ya, yb, n_pts), 1)
 end
 
-gluonprop!(ax, g1_in..., vertices["A"]...; n_loops = 7, amplitude = 0.4)
-gluonprop!(ax, g2_in..., vertices["B"]...; n_loops = 7, amplitude = 0.4)
-scalarprop!(ax, vertices["C"]..., vertices["D"]...)
-photonprop!(ax, vertices["E"]..., p1_out...; n_waves = 5, amplitude = 0.2)
-photonprop!(ax, vertices["F"]..., p2_out...; n_waves = 5, amplitude = 0.2)
+gluonprop!(ax, point("g1")..., point("A")...; n_loops = 7, amplitude = 0.4)
+gluonprop!(ax, point("g2")..., point("B")...; n_loops = 7, amplitude = 0.4)
+scalarprop!(ax, point("C")..., point("D")...)
+photonprop!(ax, point("E")..., point("p1")...; n_waves = 5, amplitude = 0.2)
+photonprop!(ax, point("F")..., point("p2")...; n_waves = 5, amplitude = 0.2)
 
-vx = [v[1] for v in values(vertices)]
-vy = [v[2] for v in values(vertices)]
-scatter!(ax, vx, vy; color = INK, markersize = 14, strokewidth = 0)
+dots = df[df[!, IS_VERTEX], :]
+scatter!(ax, dots[!, X_POS], dots[!, Y_POS]; color = INK, markersize = 14, strokewidth = 0)
 
 text!(ax, 2.3, 7.35; text = "g", fontsize = 30, color = GLUON_COLOR, align = (:center, :bottom))
 text!(ax, 2.3, 1.75; text = "g", fontsize = 30, color = GLUON_COLOR, align = (:center, :top))
