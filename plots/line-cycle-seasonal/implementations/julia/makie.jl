@@ -5,10 +5,9 @@
 
 using CairoMakie
 using Colors
+using DataFrames
 using Random
 using Statistics
-
-Random.seed!(42)
 
 # Theme tokens
 const THEME       = get(ENV, "ANYPLOT_THEME", "light")
@@ -17,6 +16,7 @@ const ELEVATED_BG = THEME == "light" ? colorant"#FFFDF6" : colorant"#242420"
 const INK         = THEME == "light" ? colorant"#1A1A17" : colorant"#F0EFE8"
 const INK_SOFT    = THEME == "light" ? colorant"#4A4A44" : colorant"#B8B7B0"
 const INK_MUTED   = THEME == "light" ? colorant"#6B6A63" : colorant"#A8A79F"
+# Imprint palette
 const IMPRINT_PALETTE = [
     colorant"#009E73",
     colorant"#C475FD",
@@ -28,23 +28,45 @@ const IMPRINT_PALETTE = [
     colorant"#99B314",
 ]
 
-# Data: Monthly average temperature (°C), mid-latitude city, 1994–2023
-const N_YEARS      = 30
-const N_MONTHS     = 12
-const MONTH_NAMES  = ["Jan", "Feb", "Mar", "Apr", "May", "Jun",
-                      "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"]
-const BASE_TEMPS   = [-3.2, -1.8, 4.5, 11.2, 17.8, 22.5, 25.1, 24.3, 18.6, 12.1, 4.8, -1.5]
-const WARMING_RATE = 0.04  # °C per year
+# Constants
+const GROUP_HALF    = 0.42                # half-width of a month group on the x axis
+const SUBSERIES_COL = IMPRINT_PALETTE[1]  # annual subseries
+const MEAN_COL      = IMPRINT_PALETTE[3]  # monthly mean reference
 
-temps = [BASE_TEMPS[mi] + WARMING_RATE * (yi - 1) + randn() * 1.2
-         for yi in 1:N_YEARS, mi in 1:N_MONTHS]
+# Columns: set these to your table's column names
+const MONTH = "Month"                     # role: season
+const YEAR  = "Year"                      # role: cycle
+const TEMP  = "Average Temperature (°C)"  # role: value
 
-# Title with length-scaled fontsize
-const TITLE      = "Monthly Temperature Cycles · line-cycle-seasonal · julia · makie · anyplot.ai"
-const TITLE_LEN  = length(TITLE)
-const TITLE_SIZE = round(Int, 20 * (TITLE_LEN > 67 ? 67 / TITLE_LEN : 1.0))
+# Data: replace this block with your own table, for example df = CSV.read("temps.csv", DataFrame)
+Random.seed!(42)
+month_names = ["Jan", "Feb", "Mar", "Apr", "May", "Jun",
+               "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"]
+base_temps  = [-3.2, -1.8, 4.5, 11.2, 17.8, 22.5, 25.1, 24.3, 18.6, 12.1, 4.8, -1.5]
+years       = 1994:2023
+df = DataFrame(
+    MONTH => repeat(month_names; inner = length(years)),
+    YEAR  => repeat(collect(years), length(month_names)),
+    TEMP  => [base_temps[mi] + 0.04 * (y - first(years)) + randn() * 1.2
+              for y in years, mi in eachindex(month_names)] |> vec,
+)
 
-# Figure
+# Plot: reads only df and the constants above
+seasons   = unique(df[!, MONTH])
+n_seasons = length(seasons)
+first_yr  = minimum(df[!, YEAR])
+last_yr   = maximum(df[!, YEAR])
+
+# Pooled within-month warming slope (°C per year), for the annotation
+slope = mean(
+    let sub = dropmissing(df[df[!, MONTH] .== s, :], [YEAR, TEMP])
+        cov(sub[!, YEAR], sub[!, TEMP]) / var(sub[!, YEAR])
+    end for s in seasons
+)
+
+title_text = "Monthly Temperature Cycles · line-cycle-seasonal · julia · makie · anyplot.ai"
+title_size = round(Int, 20 * (length(title_text) > 67 ? 67 / length(title_text) : 1.0))
+
 fig = Figure(
     size            = (1600, 900),
     fontsize        = 14,
@@ -53,11 +75,11 @@ fig = Figure(
 
 ax = Axis(
     fig[1, 1];
-    title              = TITLE,
-    titlesize          = TITLE_SIZE,
+    title              = title_text,
+    titlesize          = title_size,
     titlecolor         = INK,
-    xlabel             = "Month",
-    ylabel             = "Average Temperature (°C)",
+    xlabel             = MONTH,
+    ylabel             = TEMP,
     xlabelsize         = 14,
     ylabelsize         = 14,
     xlabelcolor        = INK,
@@ -75,61 +97,55 @@ ax = Axis(
     bottomspinecolor   = INK_SOFT,
     xgridvisible       = false,
     ygridcolor         = RGBAf(INK.r, INK.g, INK.b, 0.12),
-    xticks             = (collect(1:N_MONTHS), MONTH_NAMES),
+    xticks             = (collect(1:n_seasons), seasons),
     xminorgridvisible  = false,
     yminorgridvisible  = false,
 )
 
-xlims!(ax, 0.5, 12.5)
+xlims!(ax, 0.5, n_seasons + 0.5)
 
-# Seasonal groups: each month centered at its integer position ±GROUP_HALF
-# Wider than original (0.42 vs 0.35) to reduce within-group line density
-const GROUP_HALF    = 0.42
-const SUBSERIES_COL = IMPRINT_PALETTE[1]  # #009E73 – brand green (annual subseries)
-const MEAN_COL      = IMPRINT_PALETTE[3]  # #4467A3 – blue (monthly mean reference)
-
-monthly_means = Float64[]
-
-for mi in 1:N_MONTHS
-    center     = float(mi)
-    x_range    = range(center - GROUP_HALF, center + GROUP_HALF; length = N_YEARS)
-    y_vals     = temps[:, mi]
-    group_mean = mean(y_vals)
-    push!(monthly_means, group_mean)
+season_means = Float64[]
+for (si, s) in enumerate(seasons)
+    rows       = df[df[!, MONTH] .== s, :]
+    rows       = sort(rows, YEAR)
+    n_rows     = nrow(rows)
+    x_range    = si - GROUP_HALF .+ 2 * GROUP_HALF .* (0:n_rows-1) ./ max(n_rows - 1, 1)
+    group_mean = mean(skipmissing(rows[!, TEMP]))
+    push!(season_means, group_mean)
 
     # Chronological subseries line within this month group
-    lines!(ax, collect(x_range), y_vals;
+    lines!(ax, collect(x_range), coalesce.(rows[!, TEMP], NaN);
            color     = (SUBSERIES_COL, 0.72),
            linewidth = 1.4)
 
-    # Horizontal mean reference line — the key seasonal comparison element
-    lines!(ax, [center - GROUP_HALF, center + GROUP_HALF], [group_mean, group_mean];
+    # Horizontal mean reference line, the key seasonal comparison element
+    lines!(ax, [si - GROUP_HALF, si + GROUP_HALF], [group_mean, group_mean];
            color     = MEAN_COL,
            linewidth = 3.5)
 
     # Subtle vertical divider between month groups
-    if mi < N_MONTHS
-        vlines!(ax, center + 0.5;
+    if si < n_seasons
+        vlines!(ax, si + 0.5;
                 color     = RGBAf(INK.r, INK.g, INK.b, 0.10),
                 linewidth = 0.8)
     end
 end
 
-# Seasonal arc: dashed curve connecting monthly means — highlights the annual cycle shape
-arc_color = RGBAf(INK.r, INK.g, INK.b, 0.45)
-lines!(ax, collect(1.0:N_MONTHS), monthly_means;
+# Seasonal arc: dashed curve connecting the monthly means
+arc_color = RGBAf(INK.r, INK.g, INK.b, 0.65)
+lines!(ax, collect(1.0:n_seasons), season_means;
        color     = arc_color,
-       linewidth = 1.5,
+       linewidth = 2.2,
        linestyle = :dash)
 
 # Legend
 elem_sub  = LineElement(color = SUBSERIES_COL, linewidth = 1.4)
 elem_mean = LineElement(color = MEAN_COL,       linewidth = 3.5)
-elem_arc  = LineElement(color = arc_color,      linewidth = 1.5, linestyle = :dash)
+elem_arc  = LineElement(color = arc_color,      linewidth = 2.2, linestyle = :dash)
 Legend(
     fig[1, 2],
     [elem_sub, elem_mean, elem_arc],
-    ["Annual observations\n(1994–2023)", "Monthly mean", "Seasonal arc"];
+    ["Annual observations\n($(first_yr)–$(last_yr))", "Monthly mean", "Seasonal arc"];
     framecolor      = RGBAf(INK_SOFT.r, INK_SOFT.g, INK_SOFT.b, 0.35f0),
     backgroundcolor = ELEVATED_BG,
     labelcolor      = INK_SOFT,
@@ -140,15 +156,16 @@ Legend(
 
 colsize!(fig.layout, 1, Relative(0.84))
 
-# Warming trend annotation — makes the within-group slope insight explicit
+# Warming trend annotation, derived from the data
 Label(fig[2, 1:2];
-      text    = "↑ Upward slope within each seasonal group reveals +0.04 °C yr⁻¹ warming signal (1994–2023)",
-      fontsize = 11,
-      color    = INK_MUTED,
+      text      = "↑ Upward slope within each seasonal group reveals +$(round(slope; digits = 2)) °C yr⁻¹ warming signal ($(first_yr)–$(last_yr))",
+      fontsize  = 13,
+      color     = INK_MUTED,
       tellwidth = false,
-      halign   = :left,
-      padding  = (4, 0, 2, 4))
+      halign    = :left,
+      padding   = (4, 0, 2, 4))
 
 rowgap!(fig.layout, 1, 4)
+rowsize!(fig.layout, 2, Fixed(40))
 
 save("plot-$(THEME).png", fig; px_per_unit = 2)
