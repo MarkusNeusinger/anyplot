@@ -26,7 +26,7 @@ const IMPRINT_PALETTE = [
 const LEVEL_RAMP = cgrad([colorant"#AE3030", THEME == "light" ? colorant"#6B6A63" : colorant"#686762", colorant"#009E73"])
 
 # Constants
-const GAP = 0.02  # white space between tiles, as a share of the mosaic's side
+const GAP = 0.02  # white space between department columns, as a share of the mosaic's width
 
 # Columns: set these to your table's column names
 const DEPARTMENT   = "Department"          # role: category_1
@@ -77,7 +77,7 @@ notable_row = argmax(counts[:, 1] ./ row_totals)
 # Mosaic geometry: column widths encode the marginal proportion of department,
 # segment heights within a column the conditional proportion of level.
 usable_width = 1.0 - GAP * (n_rows - 1)
-usable_height = 1.0 - GAP * (n_cols - 1)
+usable_height = 1.0  # tiles stack without vertical gaps so the share axis reads exactly
 column_widths = row_totals ./ total .* usable_width
 x_starts = zeros(n_rows)
 for i in 2:n_rows
@@ -138,7 +138,7 @@ for i in 1:n_rows
             )
         end
 
-        y_start += height + GAP
+        y_start += height
     end
 end
 
