@@ -1,39 +1,54 @@
 # anyplot.ai
 # surface-basic: Basic 3D Surface Plot
-# Library: makie 0.21.9 | Julia 1.11.9
-# Quality: 86/100 | Created: 2026-09-10
+# Library: makie 0.24.16 | Julia 1.13.4
+# Quality: 86/100 | Updated: 2026-12-09
 
 using CairoMakie
 using Colors
+using DataFrames
 
 # --- Theme tokens -----------------------------------------------------------
 const THEME    = get(ENV, "ANYPLOT_THEME", "light")
 const PAGE_BG  = THEME == "light" ? colorant"#FAF8F1" : colorant"#1A1A17"
 const INK      = THEME == "light" ? colorant"#1A1A17" : colorant"#F0EFE8"
 const INK_SOFT = THEME == "light" ? colorant"#4A4A44" : colorant"#B8B7B0"
-# Nudged slightly off the exact page-background color (rather than the plain
-# #FAF8F1/#1A1A17 tokens) so near-zero surface regions stay visually distinct
-# from the Axis3 panel walls, which are also filled with PAGE_BG.
-const MIDPOINT = THEME == "light" ? colorant"#EDE8DA" : colorant"#2B2B26"
+# Walls of the Axis3 box: a faint ink tint over the page, so a near-zero
+# surface cell (page-colored midpoint) still reads against them.
+const WALL = THEME == "light" ? colorant"#EBE9E0" : colorant"#262622"
 
-# Imprint diverging colormap — the wave field oscillates above and below the
-# z=0 plane, a signed deviation rather than a single-polarity magnitude
+# Imprint diverging fields ramp — the surface fills colored cells and the wave
+# field oscillates around z=0, so the midpoint is the page color
 # (default-style-guide.md "Continuous Data").
-const IMPRINT_DIV = cgrad([colorant"#AE3030", MIDPOINT, colorant"#4467A3"])
+const IMPRINT_DIV = cgrad([colorant"#AE3030", PAGE_BG, colorant"#4467A3"])
 
-# --- Data ---------------------------------------------------------------
-# Damped standing-wave field z = sin(x)*cos(y)*exp(-r^2 * decay), a classic
-# two-variable function surface (default-style-guide "Applications").
+# Columns: set these to your table's column names
+const X_COL = "x"                # role: x
+const Y_COL = "y"                # role: y
+const Z_COL = "Amplitude (z)"    # role: z
+
+# Data: replace this block with your own table, for example df = CSV.read("surface.csv", DataFrame)
+# Damped standing-wave field z = sin(x)*cos(y)*exp(-r^2 * decay), one row per grid point.
 # Deterministic, no RNG needed.
-x = range(-6, 6, length=45)
-y = range(-6, 6, length=45)
-z = [sin(xi) * cos(yi) * exp(-0.05 * (xi^2 + yi^2)) for xi in x, yi in y]
+grid = range(-6, 6, length = 45)
+df = DataFrame(
+    X_COL => [xi for xi in grid for yi in grid],
+    Y_COL => [yi for xi in grid for yi in grid],
+    Z_COL => [sin(xi) * cos(yi) * exp(-0.05 * (xi^2 + yi^2)) for xi in grid for yi in grid],
+)
 
-# --- Plot -----------------------------------------------------------------
+# Plot: reads only df and the constants above
+x = sort(unique(df[!, X_COL]))
+y = sort(unique(df[!, Y_COL]))
+z = fill(NaN, length(x), length(y))
+for r in eachrow(df)
+    z[searchsortedfirst(x, r[X_COL]), searchsortedfirst(y, r[Y_COL])] = coalesce(r[Z_COL], NaN)
+end
+zmax = maximum(filter(!isnan, z))
+
 title_str = "surface-basic · julia · makie · anyplot.ai"
 
 fig = Figure(
-    resolution      = (1600, 900),
+    size            = (1600, 900),
     fontsize        = 14,
     backgroundcolor = PAGE_BG,
 )
@@ -43,9 +58,9 @@ ax = Axis3(
     title              = title_str,
     titlesize          = 20,
     titlecolor         = INK,
-    xlabel             = "x",
-    ylabel             = "y",
-    zlabel             = "Amplitude (z)",
+    xlabel             = X_COL,
+    ylabel             = Y_COL,
+    zlabel             = Z_COL,
     xlabelsize         = 14,
     ylabelsize         = 14,
     zlabelsize         = 14,
@@ -73,9 +88,9 @@ ax = Axis3(
     xgridcolor         = RGBAf(INK.r, INK.g, INK.b, 0.15),
     ygridcolor         = RGBAf(INK.r, INK.g, INK.b, 0.15),
     zgridcolor         = RGBAf(INK.r, INK.g, INK.b, 0.15),
-    xypanelcolor       = PAGE_BG,
-    xzpanelcolor       = PAGE_BG,
-    yzpanelcolor       = PAGE_BG,
+    xypanelcolor       = WALL,
+    xzpanelcolor       = WALL,
+    yzpanelcolor       = WALL,
     backgroundcolor    = PAGE_BG,
     aspect             = (1, 1, 0.6),
     azimuth            = 1.25 * pi,
@@ -84,11 +99,11 @@ ax = Axis3(
     viewmode           = :stretch,
 )
 
-surf = surface!(ax, x, y, z; colormap = IMPRINT_DIV, colorrange = (-1, 1))
+surf = surface!(ax, x, y, z; colormap = IMPRINT_DIV, colorrange = (-zmax, zmax))
 
 Colorbar(
     fig[1, 2], surf;
-    label = "Amplitude (z)", width = 22,
+    label = Z_COL, width = 22,
     labelcolor = INK, ticklabelcolor = INK_SOFT, tickcolor = INK_SOFT,
     leftspinecolor = INK_SOFT, rightspinecolor = INK_SOFT,
     topspinecolor = INK_SOFT, bottomspinecolor = INK_SOFT,
