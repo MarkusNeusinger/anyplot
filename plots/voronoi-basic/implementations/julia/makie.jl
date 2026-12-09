@@ -1,12 +1,12 @@
 # anyplot.ai
 # voronoi-basic: Voronoi Diagram for Spatial Partitioning
-# Library: makie 0.21.9 | Julia 1.11.9
-# Quality: 90/100 | Created: 2026-09-02
+# Library: makie 0.24.16 | Julia 1.13.4
+# Quality: 83/100 | Updated: 2026-12-09
 
 using CairoMakie
+using Colors
+using DataFrames
 using Random
-
-Random.seed!(42)
 
 # Theme tokens (see prompts/default-style-guide.md "Background" + "Theme-adaptive Chrome")
 THEME    = get(ENV, "ANYPLOT_THEME", "light")
@@ -14,75 +14,92 @@ PAGE_BG  = THEME == "light" ? colorant"#FAF8F1" : colorant"#1A1A17"
 INK      = THEME == "light" ? colorant"#1A1A17" : colorant"#F0EFE8"
 INK_SOFT = THEME == "light" ? colorant"#4A4A44" : colorant"#B8B7B0"
 
-# Imprint sequential colormap (brand green -> blue) for continuous cell coloring
-imprint_seq = cgrad([colorant"#009E73", colorant"#4467A3"])
+# Imprint palette: all eight positions in canonical order
+const IMPRINT_PALETTE = [
+    colorant"#009E73", colorant"#C475FD", colorant"#4467A3", colorant"#BD8233",
+    colorant"#AE3030", colorant"#2ABCCD", colorant"#954477", colorant"#99B314",
+]
 
-# Data — retail store locations across a city grid, colored by daily foot traffic
-n_stores = 26
-store_x = rand(n_stores) .* 12.0
-store_y = rand(n_stores) .* 6.5
-daily_visits = 300.0 .+ 1400.0 .* rand(n_stores)
+# Columns: set these to your table's column names
+const X_POS = "X Position (km)"  # role: x
+const Y_POS = "Y Position (km)"  # role: y
 
-# Plot — see default-style-guide.md "Visual Sizing Defaults" for the canvas + sizing values
-fig = Figure(resolution = (1600, 900), fontsize = 14, backgroundcolor = PAGE_BG)
+# Data: replace this block with your own table, for example df = CSV.read("seeds.csv", DataFrame)
+Random.seed!(42)
+n_seeds = 26
+df = DataFrame(
+    X_POS => rand(n_seeds) .* 12.0,
+    Y_POS => rand(n_seeds) .* 6.5,
+)
+
+# Plot: reads only df and the constants above
+rows = dropmissing(df, [X_POS, Y_POS])
+xs = Float64.(rows[!, X_POS])
+ys = Float64.(rows[!, Y_POS])
+n_cells = length(xs)
+pad = 0.04 * max(maximum(xs) - minimum(xs), maximum(ys) - minimum(ys))
+x_lo, x_hi = minimum(xs) - 0.3, maximum(xs) + 0.3
+y_lo, y_hi = minimum(ys) - 0.3, maximum(ys) + 0.3
+
+# Neighbouring cells: sample the bounding box and note which seeds meet on adjacent samples
+gx = range(x_lo, x_hi; length = 300)
+gy = range(y_lo, y_hi; length = 180)
+owner = [argmin((xs .- x) .^ 2 .+ (ys .- y) .^ 2) for x in gx, y in gy]
+neighbours = [Set{Int}() for _ in 1:n_cells]
+for i in 1:(size(owner, 1) - 1), j in 1:(size(owner, 2) - 1), (a, b) in ((owner[i, j], owner[i + 1, j]), (owner[i, j], owner[i, j + 1]))
+    a != b && (push!(neighbours[a], b); push!(neighbours[b], a))
+end
+
+# Greedy colouring: each cell takes the first palette colour none of its neighbours has
+cell_color = zeros(Int, n_cells)
+for i in sortperm(length.(neighbours); rev = true)
+    taken = Set(cell_color[j] for j in neighbours[i])
+    cell_color[i] = something(findfirst(c -> !(c in taken), eachindex(IMPRINT_PALETTE)), mod1(i, length(IMPRINT_PALETTE)))
+end
+
+fig = Figure(size = (1600, 900), fontsize = 14, backgroundcolor = PAGE_BG)
 
 ax = Axis(
     fig[1, 1];
     title             = "voronoi-basic · julia · makie · anyplot.ai",
-    titlesize         = 29,
+    titlesize         = 28,
     titlecolor        = INK,
-    xlabel            = "X Position (km)",
-    ylabel            = "Y Position (km)",
+    xlabel            = X_POS,
+    ylabel            = Y_POS,
+    xlabelsize        = 22,
+    ylabelsize        = 22,
+    xticklabelsize    = 18,
+    yticklabelsize    = 18,
     xlabelcolor       = INK,
     ylabelcolor       = INK,
     xticklabelcolor   = INK_SOFT,
     yticklabelcolor   = INK_SOFT,
-    xtickformat       = xs -> string.(round.(xs, digits = 1)),
-    ytickformat       = ys -> string.(round.(ys, digits = 1)),
+    xtickcolor        = INK_SOFT,
+    ytickcolor        = INK_SOFT,
     backgroundcolor   = PAGE_BG,
     topspinevisible   = false,
     rightspinevisible = false,
     leftspinecolor    = INK_SOFT,
     bottomspinecolor  = INK_SOFT,
+    xgridvisible      = false,
+    ygridvisible      = false,
     aspect            = DataAspect(),
 )
 
-# Bounding box the Voronoi cells are clipped to, so unbounded edge regions never appear
-bbox = Rect2f(Point2f(-0.5, -0.5), Vec2f(13.0, 7.5))
-
-vp = voronoiplot!(
-    ax, store_x, store_y, daily_visits;
-    colormap    = imprint_seq,
-    colorrange  = (minimum(daily_visits), maximum(daily_visits)),
-    strokecolor = INK,
-    strokewidth = 1.5,
-    markercolor = INK,
-    markersize  = 17,
-    clip        = bbox,
-)
-xlims!(ax, -0.5, 12.5)
-ylims!(ax, -0.5, 7.0)
-
-# Emphasize the busiest store — a focal highlight ring for data storytelling
-top_idx = argmax(daily_visits)
-scatter!(
-    ax, [store_x[top_idx]], [store_y[top_idx]];
-    markersize  = 30,
-    color       = :transparent,
-    strokewidth = 2.5,
-    strokecolor = INK,
+# Cells are clipped to the bounding box so no unbounded edge regions appear
+voronoiplot!(
+    ax, xs, ys;
+    color          = IMPRINT_PALETTE[cell_color],
+    strokecolor    = INK,
+    strokewidth    = 2,
+    show_generators = false,
+    clip           = Rect2f(Point2f(x_lo, y_lo), Vec2f(x_hi - x_lo, y_hi - y_lo)),
 )
 
-# Style
-Colorbar(
-    fig[1, 2], vp;
-    label         = "Daily Visits",
-    labelcolor    = INK,
-    ticklabelcolor = INK_SOFT,
-    tickcolor     = INK_SOFT,
-    width         = 28,
-)
-colgap!(fig.layout, 1, 15)
+# Seeds at their exact coordinates, outlined in the page colour so they stand out from every fill
+scatter!(ax, xs, ys; color = INK, markersize = 16, strokecolor = PAGE_BG, strokewidth = 2.5)
+
+limits!(ax, x_lo - pad, x_hi + pad, y_lo - pad, y_hi + pad)
 
 # Save
 save("plot-$(THEME).png", fig; px_per_unit = 2)
