@@ -1,20 +1,19 @@
-""" anyplot.ai
+"""anyplot.ai
 scatter-map-geographic: Scatter Map with Geographic Points
 Library: seaborn 0.13.2 | Python 3.13.13
 Quality: 72/100 | Updated: 2026-05-18
 """
 
+import json
 import os
-import sys
+import urllib.request
 
-
-# Work around matplotlib.py shadowing (remove script dir from path)
-script_dir = os.path.dirname(os.path.abspath(__file__))
-sys.path = [p for p in sys.path if os.path.abspath(p) != script_dir]
-
-import matplotlib.pyplot as plt  # noqa: E402
-import pandas as pd  # noqa: E402
-import seaborn as sns  # noqa: E402
+import matplotlib.pyplot as plt
+import numpy as np
+import pandas as pd
+import seaborn as sns
+from matplotlib.collections import PolyCollection
+from matplotlib.colors import to_rgb
 
 
 # Theme tokens
@@ -23,282 +22,174 @@ PAGE_BG = "#FAF8F1" if THEME == "light" else "#1A1A17"
 ELEVATED_BG = "#FFFDF6" if THEME == "light" else "#242420"
 INK = "#1A1A17" if THEME == "light" else "#F0EFE8"
 INK_SOFT = "#4A4A44" if THEME == "light" else "#B8B7B0"
+LAND = "#E6E3D8" if THEME == "light" else "#262622"
+COAST = "#B9B6A8" if THEME == "light" else "#3C3C36"
 
-# Okabe-Ito palette (first series always brand green)
-IMPRINT = ["#009E73", "#C475FD", "#4467A3", "#BD8233", "#AE3030", "#2ABCCD", "#954477"]
+# Imprint palette: all eight positions in canonical order
+IMPRINT_PALETTE = ["#009E73", "#C475FD", "#4467A3", "#BD8233", "#AE3030", "#2ABCCD", "#954477", "#99B314"]
 
-# Simplified world coastline polygons
-WORLD_COASTLINES = [
-    # North America
-    [
-        (-168, 66),
-        (-141, 70),
-        (-130, 70),
-        (-120, 60),
-        (-125, 50),
-        (-125, 40),
-        (-117, 33),
-        (-105, 25),
-        (-97, 26),
-        (-82, 25),
-        (-81, 30),
-        (-75, 35),
-        (-70, 42),
-        (-67, 45),
-        (-60, 47),
-        (-55, 52),
-        (-60, 60),
-        (-65, 68),
-        (-80, 70),
-        (-100, 73),
-        (-120, 75),
-        (-145, 72),
-        (-168, 66),
-    ],
-    # South America
-    [
-        (-82, 10),
-        (-77, 0),
-        (-80, -5),
-        (-70, -15),
-        (-60, -5),
-        (-50, 0),
-        (-35, -5),
-        (-40, -23),
-        (-55, -35),
-        (-68, -55),
-        (-75, -50),
-        (-75, -40),
-        (-70, -20),
-        (-80, -5),
-        (-82, 10),
-    ],
-    # Europe
-    [
-        (-10, 36),
-        (-10, 45),
-        (-5, 48),
-        (0, 52),
-        (5, 55),
-        (10, 58),
-        (20, 60),
-        (28, 70),
-        (35, 70),
-        (30, 60),
-        (25, 55),
-        (20, 50),
-        (15, 45),
-        (20, 40),
-        (25, 35),
-        (35, 35),
-        (28, 42),
-        (20, 38),
-        (10, 38),
-        (-10, 36),
-    ],
-    # Africa
-    [
-        (-17, 15),
-        (-17, 28),
-        (-5, 36),
-        (10, 38),
-        (20, 33),
-        (35, 30),
-        (45, 12),
-        (52, 12),
-        (45, 0),
-        (42, -10),
-        (35, -25),
-        (25, -34),
-        (18, -35),
-        (12, -20),
-        (15, -5),
-        (5, 5),
-        (-10, 5),
-        (-17, 15),
-    ],
-    # Asia
-    [
-        (35, 30),
-        (45, 42),
-        (52, 45),
-        (70, 42),
-        (80, 30),
-        (75, 15),
-        (90, 22),
-        (100, 15),
-        (105, 22),
-        (110, 5),
-        (120, 25),
-        (130, 35),
-        (140, 45),
-        (145, 55),
-        (135, 70),
-        (100, 78),
-        (70, 75),
-        (50, 70),
-        (30, 70),
-        (35, 50),
-        (45, 45),
-        (35, 30),
-    ],
-    # Australia
-    [
-        (113, -22),
-        (120, -18),
-        (135, -12),
-        (145, -15),
-        (152, -25),
-        (150, -38),
-        (140, -38),
-        (130, -33),
-        (115, -35),
-        (113, -22),
-    ],
-]
+# Constants
+BASEMAP_URL = (
+    "https://raw.githubusercontent.com/nvkelso/natural-earth-vector/master/geojson/ne_110m_admin_0_countries.geojson"
+)
+GRATICULE_STEP = 30  # degrees between graticule lines
 
-# Data: Major world cities with population
-cities_data = {
-    "city": [
-        "Tokyo",
-        "New York",
-        "London",
-        "Sydney",
-        "Paris",
-        "Dubai",
-        "Singapore",
-        "Mumbai",
-        "Cairo",
-        "São Paulo",
-        "Toronto",
-        "Shanghai",
-        "Moscow",
-        "Seoul",
-        "Los Angeles",
-        "Berlin",
-        "Bangkok",
-        "Jakarta",
-        "Cape Town",
-        "Buenos Aires",
-        "Mexico City",
-        "Istanbul",
-        "Lagos",
-        "Chicago",
-        "Hong Kong",
-    ],
-    "latitude": [
-        35.7,
-        40.7,
-        51.5,
-        -33.9,
-        48.9,
-        25.2,
-        1.3,
-        19.1,
-        30.0,
-        -23.6,
-        43.7,
-        31.2,
-        55.8,
-        37.6,
-        34.1,
-        52.5,
-        13.8,
-        -6.2,
-        -33.9,
-        -34.6,
-        19.4,
-        41.0,
-        6.5,
-        41.9,
-        22.3,
-    ],
-    "longitude": [
-        139.7,
-        -74.0,
-        -0.1,
-        151.2,
-        2.4,
-        55.3,
-        103.8,
-        72.9,
-        31.2,
-        -46.6,
-        -79.4,
-        121.5,
-        37.6,
-        127.0,
-        -118.2,
-        13.4,
-        100.5,
-        106.8,
-        18.4,
-        -58.4,
-        -99.1,
-        29.0,
-        3.4,
-        -87.6,
-        114.2,
-    ],
-    "population": [
-        37.4,
-        18.8,
-        9.5,
-        5.3,
-        11.0,
-        3.4,
-        5.7,
-        21.0,
-        20.9,
-        22.4,
-        6.3,
-        27.8,
-        12.5,
-        9.8,
-        12.5,
-        3.7,
-        10.7,
-        10.6,
-        4.6,
-        15.4,
-        21.8,
-        15.5,
-        15.4,
-        8.9,
-        7.5,
-    ],
-    "region": [
-        "Asia",
-        "North America",
-        "Europe",
-        "Oceania",
-        "Europe",
-        "Asia",
-        "Asia",
-        "Asia",
-        "Africa",
-        "South America",
-        "North America",
-        "Asia",
-        "Europe",
-        "Asia",
-        "North America",
-        "Europe",
-        "Asia",
-        "Asia",
-        "Africa",
-        "South America",
-        "North America",
-        "Europe",
-        "Africa",
-        "North America",
-        "Asia",
-    ],
-}
+# Columns: set these to your table's column names
+LATITUDE = "latitude"  # role: latitude
+LONGITUDE = "longitude"  # role: longitude
+HEIGHT = "Summit height (m)"  # role: size
+KIND = "Volcano type"  # role: value
+NAME = "volcano"  # role: label
+MAP_X = "map_x"  # role: extra
+MAP_Y = "map_y"  # role: extra
 
-df = pd.DataFrame(cities_data)
+# Data: replace this block with your own table, for example df = pd.read_csv("volcanoes.csv")
+df = pd.DataFrame(
+    {
+        NAME: [
+            "Fuji",
+            "Mount Rainier",
+            "Cotopaxi",
+            "Kilimanjaro",
+            "Etna",
+            "Popocatépetl",
+            "Mayon",
+            "Ojos del Salado",
+            "Klyuchevskaya Sopka",
+            "Merapi",
+            "Villarrica",
+            "Mauna Loa",
+            "Mauna Kea",
+            "Piton de la Fournaise",
+            "Erta Ale",
+            "Fernandina",
+            "Yellowstone",
+            "Krakatau",
+            "Santorini",
+            "Campi Flegrei",
+            "Pinatubo",
+            "Toba",
+            "Aso",
+            "Taupō",
+            "Hekla",
+            "Tambora",
+        ],
+        LATITUDE: [
+            35.36,
+            46.85,
+            -0.68,
+            -3.07,
+            37.75,
+            19.02,
+            13.26,
+            -27.11,
+            56.06,
+            -7.54,
+            -39.42,
+            19.48,
+            19.82,
+            -21.24,
+            13.60,
+            -0.37,
+            44.43,
+            -6.10,
+            36.40,
+            40.83,
+            15.13,
+            2.68,
+            32.88,
+            -38.82,
+            63.99,
+            -8.25,
+        ],
+        LONGITUDE: [
+            138.73,
+            -121.76,
+            -78.44,
+            37.35,
+            14.99,
+            -98.62,
+            123.69,
+            -68.54,
+            160.64,
+            110.44,
+            -71.93,
+            -155.61,
+            -155.47,
+            55.71,
+            40.67,
+            -91.55,
+            -110.67,
+            105.42,
+            25.40,
+            14.14,
+            120.35,
+            98.88,
+            131.10,
+            176.00,
+            -19.70,
+            118.00,
+        ],
+        HEIGHT: [
+            3776,
+            4392,
+            5897,
+            5895,
+            3357,
+            5426,
+            2462,
+            6893,
+            4754,
+            2910,
+            2847,
+            4169,
+            4207,
+            2632,
+            613,
+            1476,
+            2805,
+            813,
+            367,
+            458,
+            1486,
+            2157,
+            1592,
+            760,
+            1491,
+            2850,
+        ],
+        KIND: [
+            "Stratovolcano",
+            "Stratovolcano",
+            "Stratovolcano",
+            "Stratovolcano",
+            "Stratovolcano",
+            "Stratovolcano",
+            "Stratovolcano",
+            "Stratovolcano",
+            "Stratovolcano",
+            "Stratovolcano",
+            "Stratovolcano",
+            "Shield",
+            "Shield",
+            "Shield",
+            "Shield",
+            "Shield",
+            "Caldera",
+            "Caldera",
+            "Caldera",
+            "Caldera",
+            "Caldera",
+            "Caldera",
+            "Caldera",
+            "Caldera",
+            "Stratovolcano",
+            "Stratovolcano",
+        ],
+    }
+)
 
-# Create figure with seaborn styling
+# Plot: reads only df and the constants above
 sns.set_theme(
     style="ticks",
     rc={
@@ -309,113 +200,91 @@ sns.set_theme(
         "text.color": INK,
         "xtick.color": INK_SOFT,
         "ytick.color": INK_SOFT,
-        "grid.color": INK,
-        "grid.alpha": 0.10,
+        "legend.facecolor": ELEVATED_BG,
+        "legend.edgecolor": INK_SOFT,
     },
 )
 
-fig, ax = plt.subplots(figsize=(16, 9), facecolor=PAGE_BG)
 
-# Set map extent
-ax.set_xlim(-180, 180)
-ax.set_ylim(-75, 85)
-ax.set_aspect("equal")
+def natural_earth(lon, lat):
+    """Natural Earth projection (Savric et al. 2015): lon/lat in degrees -> planar x, y."""
+    lam, phi = np.radians(lon), np.radians(lat)
+    x = lam * (0.8707 - 0.131979 * phi**2 - 0.013791 * phi**4 + 0.003971 * phi**12 - 0.001529 * phi**13)
+    y = phi * (1.007226 + 0.015085 * phi**2 - 0.044475 * phi**6 + 0.028874 * phi**9 - 0.005916 * phi**11)
+    return x, y
 
-# Land background color (theme-adaptive)
-land_color = "#E8E8E0" if THEME == "light" else "#2A2A26"
-land_edge = "#A8A7A0" if THEME == "light" else "#505050"
 
-# Draw coastlines
-for coastline in WORLD_COASTLINES:
-    if len(coastline) > 2:
-        lons = [p[0] for p in coastline]
-        lats = [p[1] for p in coastline]
-        ax.fill(lons, lats, color=land_color, edgecolor=land_edge, linewidth=0.8, alpha=0.7, zorder=1)
+df[MAP_X], df[MAP_Y] = natural_earth(df[LONGITUDE].to_numpy(), df[LATITUDE].to_numpy())
 
-# Create color palette: Asia (position 1, green), Europe (2, orange), Africa (3, blue), Americas (4, purple), Oceania (5, sky blue)
-region_colors = {
-    "Asia": IMPRINT[0],  # #009E73 (brand green)
-    "Europe": IMPRINT[1],  # #C475FD (orange)
-    "Africa": IMPRINT[2],  # #4467A3 (blue)
-    "South America": IMPRINT[3],  # #BD8233 (reddish purple)
-    "North America": IMPRINT[1],  # #C475FD (orange, same as Europe for Americas)
-    "Oceania": IMPRINT[5],  # #2ABCCD (sky blue)
-}
+# Basemap: Natural Earth country polygons, Antarctica left out of the extent
+with urllib.request.urlopen(BASEMAP_URL, timeout=60) as response:
+    countries = json.load(response)["features"]
+rings = []
+for feature in countries:
+    if feature["properties"]["NAME"] == "Antarctica":
+        continue
+    geometry = feature["geometry"]
+    polygons = [geometry["coordinates"]] if geometry["type"] == "Polygon" else geometry["coordinates"]
+    for polygon in polygons:
+        outline = np.asarray(polygon[0])
+        rings.append(np.column_stack(natural_earth(outline[:, 0], outline[:, 1])))
 
-# Add region color to dataframe
-df["color"] = df["region"].map(region_colors)
+fig, ax = plt.subplots(figsize=(8, 4.5), dpi=400, facecolor=PAGE_BG)
+ax.add_collection(PolyCollection(rings, facecolors=LAND, edgecolors=COAST, linewidths=0.4, zorder=1))
 
-# Scale population for marker sizes
-min_pop, max_pop = df["population"].min(), df["population"].max()
-df["marker_size"] = 100 + (df["population"] - min_pop) / (max_pop - min_pop) * 600
+# Graticule: meridians and parallels in projected space, labelled on the axes in degrees
+lat_line = np.linspace(-90, 90, 181)
+lon_line = np.linspace(-180, 180, 361)
+meridians = np.arange(-180, 181, GRATICULE_STEP)
+parallels = np.arange(-60, 91, GRATICULE_STEP)
+for lon in meridians:
+    ax.plot(*natural_earth(np.full_like(lat_line, lon), lat_line), color=INK_SOFT, alpha=0.12, linewidth=0.5, zorder=0)
+for lat in parallels:
+    ax.plot(*natural_earth(lon_line, np.full_like(lon_line, lat)), color=INK_SOFT, alpha=0.12, linewidth=0.5, zorder=0)
 
-# Plot points with seaborn
 sns.scatterplot(
     data=df,
-    x="longitude",
-    y="latitude",
-    hue="region",
-    size="population",
-    sizes=(100, 700),
-    palette=region_colors,
-    alpha=0.75,
+    x=MAP_X,
+    y=MAP_Y,
+    hue=KIND,
+    size=HEIGHT,
+    sizes=(50, 420),
+    palette=IMPRINT_PALETTE[: df[KIND].nunique()],
+    alpha=0.8,
     edgecolor=PAGE_BG,
-    linewidth=1.2,
+    linewidth=0.6,
     ax=ax,
     zorder=3,
 )
 
-# Customize legend - only show region legend
-handles, labels = ax.get_legend_handles_labels()
-# Get region legend items (skip title and size legend)
-legend1 = ax.legend(
-    handles[0:6],
-    labels[0:6],
-    loc="lower left",
-    fontsize=16,
-    title="Region",
-    title_fontsize=18,
-    framealpha=0.9,
-    facecolor=ELEVATED_BG,
-    edgecolor=INK_SOFT,
+# Extent and degree tick labels
+x_min, y_min = natural_earth(-180, -60)[0], natural_earth(0, -60)[1]
+x_max, y_max = natural_earth(180, 0)[0], natural_earth(0, 85)[1]
+ax.set_xlim(x_min, x_max)
+ax.set_ylim(y_min, y_max)
+ax.set_aspect("equal")
+ax.set_xticks(
+    natural_earth(meridians, np.zeros_like(meridians))[0],
+    [f"{abs(m)}°{'W' if m < 0 else 'E' if m > 0 else ''}" for m in meridians],
 )
-ax.add_artist(legend1)
-
-# Add size legend
-size_legend_elements = [
-    plt.scatter([], [], s=100, c=INK_SOFT, alpha=0.6, label="5M people"),
-    plt.scatter([], [], s=350, c=INK_SOFT, alpha=0.6, label="20M people"),
-    plt.scatter([], [], s=700, c=INK_SOFT, alpha=0.6, label="35M+ people"),
-]
-size_legend = ax.legend(
-    handles=size_legend_elements,
-    loc="lower right",
-    fontsize=14,
-    title="Population",
-    title_fontsize=16,
-    framealpha=0.9,
-    facecolor=ELEVATED_BG,
-    edgecolor=INK_SOFT,
+ax.set_yticks(
+    natural_earth(np.zeros_like(parallels), parallels)[1],
+    [f"{abs(p)}°{'S' if p < 0 else 'N' if p > 0 else ''}" for p in parallels],
 )
+ax.set_xlabel("Longitude")
+ax.set_ylabel("Latitude")
+ax.set_title("scatter-map-geographic · python · seaborn · anyplot.ai", fontsize=12, fontweight="medium", pad=8)
+ax.tick_params(axis="both", labelsize=8, colors=INK_SOFT)
+ax.xaxis.label.set_size(10)
+ax.yaxis.label.set_size(10)
 
-# Labels and title
-ax.set_xlabel("Longitude (°)", fontsize=20, color=INK)
-ax.set_ylabel("Latitude (°)", fontsize=20, color=INK)
-ax.set_title(
-    "scatter-map-geographic · python · seaborn · anyplot.ai", fontsize=24, fontweight="medium", color=INK, pad=20
-)
-ax.tick_params(axis="both", labelsize=16, colors=INK_SOFT)
-
-# Grid styling
-ax.grid(True, alpha=0.10, linestyle="-", linewidth=0.6, color=INK_SOFT)
-ax.set_axisbelow(True)
-
-# Spine styling
-for spine in ["top", "right"]:
-    ax.spines[spine].set_visible(False)
-for spine in ["left", "bottom"]:
-    ax.spines[spine].set_color(INK_SOFT)
+# Legend: seaborn's hue and size entries in one framed box over the empty south Pacific
+legend = ax.legend(loc="lower left", fontsize=7, title_fontsize=8, framealpha=0.95, labelspacing=0.5, borderpad=0.8)
+hue_colors = [to_rgb(c) for c in IMPRINT_PALETTE]
+for handle in legend.legend_handles:
+    if not any(np.allclose(to_rgb(handle.get_markerfacecolor()), c, atol=0.02) for c in hue_colors):
+        handle.set_markerfacecolor(INK_SOFT)  # size entries: neutral swatches that show on both pages
+sns.despine(ax=ax, left=True, bottom=True)
 
 plt.tight_layout()
-output_path = os.path.join(os.path.dirname(__file__), f"plot-{THEME}.png")
-plt.savefig(output_path, dpi=300, bbox_inches="tight", facecolor=PAGE_BG)
+plt.savefig(f"plot-{THEME}.png", dpi=400, facecolor=PAGE_BG)
