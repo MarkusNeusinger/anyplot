@@ -92,7 +92,7 @@ p_range = y_max - y_min
 flag_lo = y_max + 0.12 * p_range
 flag_hi = y_max + 0.27 * p_range
 y_top   = y_max + 0.48 * p_range
-y_bot   = y_min - 0.05 * p_range
+y_bot   = y_min - 0.12 * p_range
 
 # Post-earnings price reactions: 3-day post vs 2-day pre window
 earn_days = [day for (day, etype, _) in events if etype == window_type]
@@ -179,11 +179,12 @@ for (i, (day, etype, label)) in enumerate(events)
     if etype == window_type
         pct     = reactions[day]
         pct_str = (pct >= 0 ? "+" : "") * string(round(pct * 100; digits = 1)) * "%"
-        ann_y   = max(price - 0.08 * p_range, y_bot + 0.02 * p_range)
+        local_low = minimum(prices[max(day - 7, 1):min(day + 7, n_days)])
+        ann_y     = max(min(price, local_low) - 0.03 * p_range, y_bot + 0.02 * p_range)
         text!(ax, pct_str;
               position = (Float64(day), ann_y),
               align    = (:center, :top),
-              fontsize = 9,
+              fontsize = 12,
               color    = pct >= 0 ? event_colors[etype] : COLOR_LOSS)
     end
 end
