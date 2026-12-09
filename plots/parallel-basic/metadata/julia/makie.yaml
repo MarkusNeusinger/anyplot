@@ -2,68 +2,50 @@ library: makie
 language: julia
 specification_id: parallel-basic
 created: '2026-07-24T11:04:56Z'
-updated: '2026-07-24T11:18:58Z'
+updated: '2026-12-09T02:21:33Z'
 generated_by: claude-sonnet
-workflow_run: 30087713039
+workflow_run: 48211087996
 issue: 820
-language_version: 1.11.9
-library_version: 0.21.9
+language_version: 1.13.4
+library_version: 0.24.16
 preview_url_light: https://storage.googleapis.com/anyplot-images/plots/parallel-basic/julia/makie/plot-light.png
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/parallel-basic/julia/makie/plot-dark.png
 preview_html_light: null
 preview_html_dark: null
-quality_score: 88
+quality_score: 83
 review:
   strengths:
-  - Deliberate axis ordering documented in code comments — the four price-correlated
-    dimensions (Price, Rating, Storage, Camera) are grouped adjacently to minimize
-    crossings, while the two dimensions that buck the trend (Weight, Battery) are
-    isolated at the end, revealing a genuine data pattern rather than an arbitrary
-    column order
-  - Per-axis original min/max value labels overlaid above and below the normalized
-    [0,1] scale — communicates real units (e.g. '$194.3', '24.8 hrs') despite the
-    shared normalized vertical scale, a thoughtful touch many parallel-coordinates
-    implementations skip
-  - 'Correct Imprint palette assignment: Budget tier renders in brand green #009E73
-    as the first series, Mid-range and Premium follow canonical palette order 2/3,
-    and all data colors are pixel-identical between light and dark renders'
-  - Theme-adaptive chrome is fully correct in both renders — warm off-white/near-black
-    backgrounds, all text and vertical reference axes readable, no dark-on-dark or
-    light-on-light failures
-  - 'Clean minimalist styling: all four spines removed, no background grid, only the
-    vertical per-dimension reference lines remain, explicit font sizes set throughout
-    (titlesize, xticklabelsize, legend labelsize)'
+  - Correlation-grouped axis order (Price, Rating, Storage, Camera together, then
+    Weight, Battery) keeps the left half low-crossing and leaves the opposing pair
+    at the end
+  - Min/max range labels in INK_MUTED above and below each axis, with the axis lines
+    stopping at the data range so the labels sit clear
+  - Imprint palette in canonical order with Budget in brand green; categorical colors
+    identical across themes, chrome theme-correct in both
+  - Min-max normalization brings all six variables to one scale so lines spread along
+    every axis
   weaknesses:
-  - Heavy line crossing/overplotting in the Premium (blue-gray) cluster, especially
-    between the Price/Rating/Storage/Camera axes, reduces individual-line traceability
-    — consider lowering alpha further (e.g. 0.25-0.30) or thinning linewidth slightly
-    to ease clutter in the densest regions
-  - 'Library Mastery is generic: the implementation is built entirely from basic Axis
-    + lines!/vlines!/text! primitives, which could be closely replicated in matplotlib
-    with minor syntax changes — no Makie-distinctive capability is leveraged beyond
-    the standard plotting API (acceptable since Makie has no native parallel-coordinates
-    recipe, but there is room to differentiate, e.g. via GridLayout-driven per-axis
-    mini panels or Makie-specific interactivity in an HTML/GLMakie variant if ever
-    in scope)'
-  - The intentional axis-ordering insight (Weight/Battery diverging from the price-correlated
-    block) is only discoverable by studying the crossing pattern — no visual callout
-    (e.g. a subtle annotation or highlighted band) guides the viewer directly to that
-    finding
+  - 'DQ-03 (both): storage is drawn from a continuous normal, so the Storage axis
+    reads 331.0 GB at the top and lines land between real tiers → draw storage from
+    the real tiers (64/128/256/512 GB) per price tier. Likely cause: the storage line
+    s_mu .+ s_sd .* randn(...) in the Data block.'
+  - 'Suggestion: Makie''s series! could draw each tier''s polylines in one call instead
+    of a per-row lines! loop.'
   image_description: |-
     Light render (plot-light.png):
-      Background: Warm off-white, matches #FAF8F1 — not pure white, not dark.
-      Chrome: Bold dark title "parallel-basic · julia · makie · anyplot.ai" centered at top, clearly readable. Six vertical reference axes labeled "Price ($)", "Rating (1-5)", "Storage (GB)", "Camera (MP)", "Weight (g)", "Battery (hrs)" in dark ink along the bottom. Muted-gray min/max value labels sit just above and below each axis's data range (e.g. "1444.2" at top, "194.3" at bottom of the Price axis). Legend "Tier" with Budget/Mid-range/Premium swatches sits to the right of the plot, frameless, readable. All spines removed, no background grid — only the thin vertical per-dimension reference lines remain.
-      Data: 60 lines (20 per tier) connect each observation across the six axes. Budget = brand green #009E73, Mid-range = lavender #C475FD, Premium = blue-gray #4467A3 — matching Imprint canonical order with green correctly first. Lines use ~0.38 alpha to manage overlap; tiers separate cleanly on Price/Rating/Storage/Camera and cross more freely on Weight/Battery as intended by the deliberate axis ordering.
-      Legibility verdict: PASS — all text is clearly readable against the light background, no light-on-light issues.
+      Background: warm off-white #FAF8F1.
+      Chrome: bold dark title 'parallel-basic · julia · makie · anyplot.ai' at top center; six axis names with units (Price ($), Rating (1-5), Storage (GB), Camera (MP), Weight (g), Battery (hrs)) along the bottom in dark grey; muted-grey min/max labels (e.g. 1444.2 / 194.3) above and below each axis in clean space, the axis lines stop at the data range; frameless 'Tier' legend at the right. All readable.
+      Data: 60 straight polylines at alpha 0.38 — Budget #009E73 (first), Mid-range #C475FD, Premium #4467A3; tiers separate on the first four axes and cross on Camera→Weight and Weight→Battery.
+      Legibility verdict: PASS
 
     Dark render (plot-dark.png):
-      Background: Warm near-black, matches #1A1A17 — not pure black, not light.
-      Chrome: Same title, axis labels, and value labels now rendered in light ink (white title, light-gray tick/min-max labels), fully legible against the dark surface. Legend box and text also flipped to light-on-dark and remain readable. Vertical reference axes are a lighter muted tone, clearly visible against the near-black background.
-      Data: Same three tier colors (#009E73 green, #C475FD lavender, #4467A3 blue-gray) — pixel-identical to the light render; only the chrome (background, text, axis-line tint) flipped. No dark-on-dark text anywhere; the brand green reads clearly on the dark surface.
-      Legibility verdict: PASS — all text is clearly readable against the dark background, no dark-on-dark failures detected.
+      Background: warm near-black #1A1A17.
+      Chrome: title in near-white, axis names and range labels in light greys, axis lines light grey, legend text light; no dark-on-dark text.
+      Data: same three categorical colors as the light render; brand green clearly visible.
+      Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
-      score: 28
+      score: 30
       max: 30
       items:
       - id: VQ-01
@@ -71,78 +53,74 @@ review:
         score: 8
         max: 8
         passed: true
-        comment: All font sizes explicitly set (titlesize=20, xticklabelsize=13, legend
-          labelsize=12, min/max value labels at 12); readable in both themes with
-          no overflow or clipping
+        comment: All sizes explicitly set (title 20, axis names 13, range labels 12,
+          legend 12/13); readable in both themes
       - id: VQ-02
         name: No Overlap
         score: 6
         max: 6
         passed: true
-        comment: No text overlaps with other text or the plot area in either render
+        comment: No text collides with other text or data; min/max labels sit clear
+          beyond the axis-line ends
       - id: VQ-03
         name: Element Visibility
-        score: 4
+        score: 6
         max: 6
         passed: true
-        comment: Alpha=0.38 and linewidth=1.5 keep lines visible, but heavy crossing
-          in the Premium cluster reduces individual-line traceability in the densest
-          axis intervals
+        comment: 60 lines at linewidth 1.5 and alpha 0.38; bundles read darker; legend
+          line samples visible in both themes
       - id: VQ-04
         name: Color Accessibility
         score: 2
         max: 2
         passed: true
-        comment: Three CVD-safe Imprint hues, no red-green-only encoding, sufficient
-          alpha for overlap
+        comment: Green / lavender / blue are CVD-distinguishable; no red-green signal
       - id: VQ-05
         name: Layout & Canvas
         score: 4
         max: 4
         passed: true
-        comment: Plot area fills a large majority of the canvas with balanced margins;
-          legend sits close to the plot, nothing is cut off
+        comment: Axes span the canvas with the legend at the right; nothing cut off
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
         max: 2
         passed: true
-        comment: All six axis labels are descriptive and include units, e.g. 'Price
-          ($)', 'Battery (hrs)'
+        comment: Every axis named with its unit, e.g. 'Price ($)', 'Battery (hrs)'
       - id: VQ-07
         name: Palette Compliance
         score: 2
         max: 2
         passed: true
-        comment: 'Budget tier is brand green #009E73 first, Mid-range/Premium follow
-          canonical Imprint order, backgrounds and chrome are theme-correct in both
-          renders'
+        comment: 'Budget #009E73 first, then #C475FD, #4467A3; backgrounds #FAF8F1
+          / #1A1A17; categorical colors identical across themes'
     design_excellence:
-      score: 15
+      score: 10
       max: 20
       items:
       - id: DE-01
         name: Aesthetic Sophistication
-        score: 6
+        score: 5
         max: 8
         passed: true
-        comment: Documented, deliberate axis ordering by correlation plus original-value
-          labels overlaid on the normalized scale are clearly above default effort
+        comment: 'Three-step type hierarchy chosen for this chart: bold title, INK_SOFT
+          axis names, smaller INK_MUTED range labels at each axis end that give the
+          normalized axes their units without competing with the lines'
       - id: DE-02
         name: Visual Refinement
-        score: 5
+        score: 3
         max: 6
         passed: true
-        comment: All spines removed, no grid, frameless legend, generous whitespace
-          — dense line crossings slightly undercut the otherwise polished feel
+        comment: Axis lines stop at the data range so the min/max labels sit in clean
+          space above and below them; the vertical axes double as the only grid, a
+          density chosen for this chart
       - id: DE-03
         name: Data Storytelling
-        score: 4
+        score: 2
         max: 6
-        passed: true
-        comment: Color-coded tiers create visual hierarchy and the axis ordering surfaces
-          a genuine pattern (Weight/Battery diverging from price correlation), though
-          no direct annotation calls it out
+        passed: false
+        comment: Tier colors and the correlation-grouped axis order the Notes suggest;
+          no hierarchy beyond the Notes
     spec_compliance:
       score: 15
       max: 15
@@ -152,30 +130,31 @@ review:
         score: 5
         max: 5
         passed: true
-        comment: Correct parallel coordinates plot
+        comment: Parallel coordinates with plain straight polylines; no reference
+          lines, bands or callouts
       - id: SC-02
         name: Required Features
         score: 4
         max: 4
         passed: true
-        comment: Normalization, deliberate axis ordering, alpha for overlap, and category
-          color-coding are all present per the spec notes
+        comment: Min-max normalization, deliberate axis order, alpha, color by category
+          with legend (C1-C4 all shown)
       - id: SC-03
         name: Data Mapping
         score: 3
         max: 3
         passed: true
-        comment: Each dimension maps to its own vertical axis, all six dimensions
-          and all 60 observations are shown
+        comment: Each polyline crosses each axis at its normalized value; straight
+          segments; all 60 observations and 6 dimensions shown
       - id: SC-04
         name: Title & Legend
         score: 3
         max: 3
         passed: true
-        comment: Title exactly matches 'parallel-basic · julia · makie · anyplot.ai';
-          legend labels (Budget, Mid-range, Premium) match the tier data
+        comment: Title 'parallel-basic · julia · makie · anyplot.ai'; legend 'Tier'
+          with Budget / Mid-range / Premium
     data_quality:
-      score: 15
+      score: 14
       max: 15
       items:
       - id: DQ-01
@@ -183,24 +162,23 @@ review:
         score: 6
         max: 6
         passed: true
-        comment: Three tiers each show internal variation across all six dimensions,
-          not flat/identical groups
+        comment: Clusters, crossings between opposing axes (Camera→Weight, Weight→Battery)
+          and stray lines all shown
       - id: DQ-02
         name: Realistic Context
         score: 5
         max: 5
         passed: true
-        comment: Smartphone specs across budget/mid-range/premium tiers — real, neutral,
-          comprehensible scenario
+        comment: Smartphone specs across three price tiers — real, neutral
       - id: DQ-03
         name: Appropriate Scale
-        score: 4
+        score: 3
         max: 4
         passed: true
-        comment: Price, rating, storage, and camera values align with real-world smartphone
-          tiers; battery/weight intentionally diverge from a naive price correlation,
-          which is a documented and defensible real-world nuance rather than a factual
-          error
+        comment: Price 194–1444 $, rating 2.9–4.8, weight 141–221 g, battery 8–25
+          h, camera 6–138 MP plausible; storage drawn as a continuous normal reads
+          331 GB and similar non-tier values (defect line). No Check values in the
+          Notes
     code_quality:
       score: 10
       max: 10
@@ -210,63 +188,64 @@ review:
         score: 3
         max: 3
         passed: true
-        comment: Flat imports -> data -> plot -> save structure, no functions or classes
+        comment: Flat imports → data → plot → save; no functions
       - id: CQ-02
         name: Reproducibility
         score: 2
         max: 2
         passed: true
-        comment: Random.seed!(42) set
+        comment: Random.seed!(42)
       - id: CQ-03
         name: Clean Imports
         score: 2
         max: 2
         passed: true
-        comment: CairoMakie, Colors, Random all used
+        comment: All imports used
       - id: CQ-04
         name: Code Elegance
         score: 2
         max: 2
         passed: true
-        comment: Appropriate complexity for a from-scratch parallel-coordinates build,
-          no fake functionality
+        comment: Appropriate complexity, no fake UI
       - id: CQ-05
         name: Output & API
         score: 1
         max: 1
         passed: true
-        comment: Saves as plot-$(THEME).png via save(...) with px_per_unit=2
+        comment: save("plot-$(THEME).png", fig; px_per_unit = 2)
     library_mastery:
-      score: 5
+      score: 4
       max: 10
       items:
       - id: LM-01
         name: Idiomatic Usage
-        score: 4
+        score: 3
         max: 5
         passed: true
-        comment: Correct, idiomatic use of Axis/lines!/vlines!/text!/Legend/GridLayout
-          — the appropriate approach given Makie has no native parallel-coordinates
-          recipe
+        comment: Axis/lines!/text!/Legend with LineElement — correct, standard Makie,
+          nothing beyond
       - id: LM-02
         name: Distinctive Features
         score: 1
         max: 5
         passed: false
-        comment: Generic usage — built from primitives that would translate closely
-          to matplotlib with minor syntax changes; no Makie-unique capability leveraged
+        comment: Generic primitives; no Makie-distinctive feature
   verdict: APPROVED
+  model: claude-opus-5-5
+  criteria_version: qc-933b623afc.aqr-60cf7fd770.sg-461c4c05fa.lib-f40e3d5f80
+  rendered_at: '2026-12-09T02:18:23Z'
 impl_tags:
-  dependencies: []
+  dependencies:
+  - dataframes
   techniques:
   - custom-legend
   - annotations
-  - manual-ticks
+  - manual-layout
   patterns:
   - data-generation
   - iteration-over-groups
   dataprep:
   - normalization
   styling:
-  - alpha-blending
   - minimal-chrome
+  - alpha-blending
