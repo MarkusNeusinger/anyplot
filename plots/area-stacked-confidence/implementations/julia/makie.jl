@@ -5,9 +5,8 @@
 
 using CairoMakie
 using Colors
+using DataFrames
 using Random
-
-Random.seed!(42)
 
 # --- Theme tokens (see prompts/default-style-guide.md "Theme-adaptive Chrome") ---
 const THEME    = get(ENV, "ANYPLOT_THEME", "light")
@@ -20,38 +19,54 @@ const IMPRINT_PALETTE = [
     colorant"#009E73",  # 1 — brand green
     colorant"#C475FD",  # 2 — lavender
     colorant"#4467A3",  # 3 — blue
+    colorant"#BD8233",  # 4 — ochre
+    colorant"#AE3030",  # 5 — matte red
+    colorant"#2ABCCD",  # 6 — cyan
+    colorant"#954477",  # 7 — rose
+    colorant"#99B314",  # 8 — lime
 ]
 
-# --- Data: quarterly revenue forecast by product line, 90% prediction interval ---
-n_quarters = 24
-quarters = collect(1:n_quarters)
-product_lines = ["Core Platform", "Cloud Services", "Emerging Markets"]
+# Columns: set these to your table's column names
+const QUARTER = "Fiscal Quarter"                                                  # role: x
+const REVENUE = ["Core Platform", "Cloud Services", "Emerging Markets"]            # role: y
+const REVENUE_LOWER = ["Core Platform low", "Cloud Services low", "Emerging Markets low"]     # role: y_lower
+const REVENUE_UPPER = ["Core Platform high", "Cloud Services high", "Emerging Markets high"]  # role: y_upper
 
+# Data: quarterly revenue forecast ($M) by product line, 90% prediction interval around each
+# series' own value. Replace this block with your own table, for example df = CSV.read("revenue.csv", DataFrame)
+Random.seed!(42)
+n_quarters = 24
+quarter_idx = collect(1:n_quarters)
 base_revenue = [18.0, 9.0, 5.0]     # starting quarterly revenue ($M)
 trend        = [0.55, 0.65, 0.35]   # quarterly growth ($M)
 noise_scale  = [0.9, 0.8, 0.6]
 pi_base      = [0.6, 0.7, 0.9]      # starting half-width of the 90% interval ($M)
 pi_growth    = [0.22, 0.30, 0.42]   # interval widening rate with forecast horizon
 
-revenue = Matrix{Float64}(undef, n_quarters, 3)
-half_width = Matrix{Float64}(undef, n_quarters, 3)
-for i in 1:3
-    revenue[:, i] = base_revenue[i] .+ trend[i] .* (quarters .- 1) .+
-                    noise_scale[i] .* randn(n_quarters)
-    half_width[:, i] = pi_base[i] .+ pi_growth[i] .* sqrt.(quarters .- 1)
-end
+value = [base_revenue[i] .+ trend[i] .* (quarter_idx .- 1) .+ noise_scale[i] .* randn(n_quarters) for i in 1:3]
+half = [pi_base[i] .+ pi_growth[i] .* sqrt.(quarter_idx .- 1) for i in 1:3]
+df = DataFrame(
+    QUARTER => ["Q$(mod1(q, 4))'$(24 + div(q - 1, 4))" for q in quarter_idx],
+    [REVENUE[i] => value[i] for i in 1:3]...,
+    [REVENUE_LOWER[i] => value[i] .- half[i] for i in 1:3]...,
+    [REVENUE_UPPER[i] => value[i] .+ half[i] for i in 1:3]...,
+)
 
-cum_top = cumsum(revenue, dims = 2)
-cum_baseline = hcat(zeros(n_quarters), cum_top[:, 1:2])
+# Plot: reads only df and the constants above
+n_lines = length(REVENUE)
+n_rows = nrow(df)
+quarters = collect(1:n_rows)
+quarter_labels = string.(df[!, QUARTER])
+tick_idx = 1:4:n_rows
+col(names) = hcat([coalesce.(df[!, n], NaN) for n in names]...)
+cum_top = cumsum(col(REVENUE), dims = 2)
+half_width = (col(REVENUE_UPPER) .- col(REVENUE_LOWER)) ./ 2
+cum_baseline = hcat(zeros(n_rows), cum_top[:, 1:end-1])
 band_lower = cum_top .- half_width
 band_upper = cum_top .+ half_width
 
-quarter_labels = ["Q$(mod1(q, 4))'$(24 + div(q - 1, 4))" for q in quarters]
-tick_idx = 1:4:n_quarters
-
-# --- Plot ---------------------------------------------------------------------
 fig = Figure(
-    resolution      = (1600, 900),
+    size            = (1600, 900),
     fontsize        = 14,
     backgroundcolor = PAGE_BG,
 )
@@ -61,7 +76,7 @@ ax = Axis(
     title             = "area-stacked-confidence · julia · makie · anyplot.ai",
     titlesize         = 20,
     titlecolor        = INK,
-    xlabel            = "Fiscal Quarter",
+    xlabel            = QUARTER,
     ylabel            = "Revenue (\$M, cumulative)",
     xlabelsize        = 14,
     ylabelsize        = 14,
@@ -85,28 +100,27 @@ ax = Axis(
     xticks             = (quarters[tick_idx], quarter_labels[tick_idx]),
     xticklabelrotation = 0.35,
 )
-hidexdecorations!(ax; grid = false, minorgrid = false)
 
 # Stacked areas drawn first (opaque), then confidence bands overlaid
 # (semi-transparent so overlap with the next layer stays legible), then
 # boundary lines on top.
-for i in 1:3
+for i in 1:n_lines
     band!(ax, quarters, cum_baseline[:, i], cum_top[:, i];
           color = (IMPRINT_PALETTE[i], 0.85))
 end
-for i in 1:3
+for i in 1:n_lines
     band!(ax, quarters, band_lower[:, i], band_upper[:, i];
           color = (IMPRINT_PALETTE[i], 0.28))
 end
-for i in 1:3
+for i in 1:n_lines
     lines!(ax, quarters, cum_top[:, i]; color = IMPRINT_PALETTE[i], linewidth = 2.5)
 end
 
 legend_elements = vcat(
-    [PolyElement(color = (IMPRINT_PALETTE[i], 0.85)) for i in 1:3],
+    [PolyElement(color = (IMPRINT_PALETTE[i], 0.85)) for i in 1:n_lines],
     [PolyElement(color = (INK_SOFT, 0.28))],
 )
-legend_labels = vcat(product_lines, ["90% prediction interval"])
+legend_labels = vcat(REVENUE, ["90% prediction interval"])
 Legend(
     fig[1, 2], legend_elements, legend_labels;
     framevisible    = false,
@@ -114,52 +128,6 @@ Legend(
     backgroundcolor = PAGE_BG,
 )
 colsize!(fig.layout, 1, Relative(0.8))
-
-# Second linked Axis: the combined 90% PI half-width across all three stacked
-# series, sharing the x-axis with the main plot. This turns the widening
-# bands (visible but implicit above) into the chart's explicit headline
-# insight, using Makie's native multi-panel `linkxaxes!` layout rather than a
-# single fill_between-style band chart.
-total_half_width = vec(sum(half_width, dims = 2))
-
-ax2 = Axis(
-    fig[2, 1];
-    xlabel              = "Fiscal Quarter",
-    ylabel              = "Combined 90% PI\nhalf-width (\$M)",
-    xlabelsize          = 14,
-    ylabelsize          = 12,
-    xlabelcolor         = INK,
-    ylabelcolor         = INK_SOFT,
-    xticklabelsize      = 12,
-    yticklabelsize      = 10,
-    xticklabelcolor     = INK_SOFT,
-    yticklabelcolor     = INK_SOFT,
-    xtickcolor          = INK_SOFT,
-    ytickcolor          = INK_SOFT,
-    backgroundcolor     = PAGE_BG,
-    topspinevisible     = false,
-    rightspinevisible   = false,
-    leftspinecolor      = INK_SOFT,
-    bottomspinecolor    = INK_SOFT,
-    xgridvisible        = false,
-    ygridcolor          = RGBAf(INK.r, INK.g, INK.b, 0.15),
-    xminorgridvisible   = false,
-    yminorgridvisible   = false,
-    xticks              = (quarters[tick_idx], quarter_labels[tick_idx]),
-    xticklabelrotation  = 0.35,
-)
-band!(ax2, quarters, zeros(n_quarters), total_half_width; color = (INK_SOFT, 0.28))
-lines!(ax2, quarters, total_half_width; color = INK_SOFT, linewidth = 2)
-text!(
-    ax2, quarters[end], total_half_width[end] - 0.35;
-    text  = "±$(round(total_half_width[end], digits = 1))M by Q1'29",
-    align = (:right, :top),
-    color = INK,
-    fontsize = 12,
-)
-linkxaxes!(ax, ax2)
-rowsize!(fig.layout, 1, Relative(0.74))
-rowsize!(fig.layout, 2, Relative(0.26))
 
 # --- Save -----------------------------------------------------------------
 save("plot-$(THEME).png", fig; px_per_unit = 2)
