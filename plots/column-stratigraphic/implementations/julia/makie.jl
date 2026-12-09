@@ -1,7 +1,7 @@
 # anyplot.ai
 # column-stratigraphic: Stratigraphic Column with Lithology Patterns
 # Library: makie 0.24.16 | Julia 1.13.4
-# Quality: 86/100 | Updated: 2026-12-09
+# Quality: 87/100 | Updated: 2026-12-09
 
 using CairoMakie
 using Colors
@@ -47,6 +47,10 @@ const AGE       = "Age"              # role: age
 
 # Constants
 const COAL = "Coal"                  # lithology drawn solid dark (semantic black)
+# Lithology → FGDC/USGS-style texture; a lithology missing here is drawn as a plain tinted block
+const TEXTURE = Dict("Sandstone" => :stipple, "Shale" => :laminae, "Limestone" => :brick,
+                     "Siltstone" => :dashes, "Conglomerate" => :clasts,
+                     "Dolostone" => :rhombs, COAL => :coal)
 const UNCONFORMITY = 120.0           # depth (m) of the unconformity, drawn wavy
 const X_RANGE = (0.8, 10.8)          # horizontal layout space for column, labels, legend
 
@@ -139,13 +143,15 @@ for (lith, x0, x1, ytop, ybot, outline) in blocks
     h  = ybot - ytop
     px = w * 0.05
 
-    if lith == "Sandstone"
+    texture = get(TEXTURE, lith, :plain)
+
+    if texture == :stipple
         # stipple dots
         n = clamp(round(Int, w * h * 0.55), 12, 360)
         scatter!(ax, x0 .+ px .+ rand(n) .* (w - 2px), ytop .+ rand(n) .* h;
                  marker = :circle, markersize = 2.6, color = PATTERN_INK, strokewidth = 0)
 
-    elseif lith == "Shale"
+    elseif texture == :laminae
         # fine continuous laminae
         segs = Point2f[]
         yy = ytop + 4.0
@@ -155,7 +161,7 @@ for (lith, x0, x1, ytop, ybot, outline) in blocks
         end
         linesegments!(ax, segs; color = PATTERN_INK, linewidth = 0.8)
 
-    elseif lith == "Limestone"
+    elseif texture == :brick
         # brick: horizontal courses + staggered vertical joints
         bh = 7.5
         bw = w / 4
@@ -178,7 +184,7 @@ for (lith, x0, x1, ytop, ybot, outline) in blocks
         end
         linesegments!(ax, segs; color = PATTERN_INK, linewidth = 0.9)
 
-    elseif lith == "Siltstone"
+    elseif texture == :dashes
         # broken, staggered dashes
         dyl = 6.0
         dl  = w / 6
@@ -197,7 +203,7 @@ for (lith, x0, x1, ytop, ybot, outline) in blocks
         end
         linesegments!(ax, segs; color = PATTERN_INK, linewidth = 1.0)
 
-    elseif lith == "Conglomerate"
+    elseif texture == :clasts
         # scattered clasts (open circles of varying size) over a faint matrix
         n = clamp(round(Int, w * h * 0.10), 5, 70)
         scatter!(ax, x0 .+ 1.5px .+ rand(n) .* (w - 3px), ytop .+ 0.06h .+ rand(n) .* (h * 0.88);
@@ -207,7 +213,7 @@ for (lith, x0, x1, ytop, ybot, outline) in blocks
         scatter!(ax, x0 .+ px .+ rand(nm) .* (w - 2px), ytop .+ rand(nm) .* h;
                  marker = :circle, markersize = 1.4, color = PATTERN_INK, strokewidth = 0)
 
-    elseif lith == "Dolostone"
+    elseif texture == :rhombs
         # rhombic texture: staggered open diamonds
         dx = w / 4
         dy = 9.0
@@ -228,7 +234,7 @@ for (lith, x0, x1, ytop, ybot, outline) in blocks
         scatter!(ax, cx, cy; marker = :diamond, markersize = 11,
                  color = RGBAf(0, 0, 0, 0), strokecolor = PATTERN_INK, strokewidth = 1.0)
 
-    elseif lith == COAL
+    elseif texture == :coal
         # solid block already filled; add a few light cleat partings
         segs = Point2f[]
         for f in (0.3, 0.55, 0.78)
