@@ -5,9 +5,7 @@
 
 using CairoMakie
 using Colors
-using Random
-
-Random.seed!(42)
+using DataFrames
 
 # Theme tokens
 const THEME       = get(ENV, "ANYPLOT_THEME", "light")
@@ -20,11 +18,16 @@ const IMPRINT_PALETTE = [
 ]
 const BRAND = IMPRINT_PALETTE[1]
 
-# Data — average monthly household energy consumption by appliance (kWh)
-appliances = ["Air Conditioning", "Water Heater", "Washer / Dryer", "Refrigerator", "Lighting", "TV / Electronics", "Dishwasher"]
-monthly_kwh = [215.0, 185.0, 90.0, 55.0, 45.0, 30.0, 22.0]
+# Columns: set these to your table's column names
+const APPLIANCE = "Appliance"                        # role: category
+const CONSUMPTION = "Avg. Monthly Consumption (kWh)" # role: value
 
-n = length(appliances)
+# Data: replace this block with your own table, for example df = CSV.read("appliances.csv", DataFrame)
+# Average monthly household energy consumption by appliance
+df = DataFrame(
+    APPLIANCE => ["Air Conditioning", "Water Heater", "Washer / Dryer", "Refrigerator", "Lighting", "TV / Electronics", "Dishwasher"],
+    CONSUMPTION => [215.0, 185.0, 90.0, 55.0, 45.0, 30.0, 22.0],
+)
 
 # Plot
 fig = Figure(
@@ -38,8 +41,8 @@ ax = Axis(
     title                = "bar-basic · julia · makie · anyplot.ai",
     titlesize            = 20,
     titlecolor           = INK,
-    xlabel               = "Appliance",
-    ylabel               = "Avg. Monthly Consumption (kWh)",
+    xlabel               = APPLIANCE,
+    ylabel               = CONSUMPTION,
     xlabelcolor          = INK,
     ylabelcolor          = INK,
     xlabelsize           = 14,
@@ -62,13 +65,14 @@ ax = Axis(
     yminorgridvisible    = false,
 )
 
-barplot!(ax, 1:n, monthly_kwh;
+categories = df[!, APPLIANCE]
+barplot!(ax, eachindex(categories), df[!, CONSUMPTION];
     color       = BRAND,
     strokewidth = 0,
 )
 
-ax.xticks = (1:n, appliances)
-ylims!(ax, 0, maximum(monthly_kwh) * 1.05)
+ax.xticks = (eachindex(categories), categories)
+ylims!(ax, 0, maximum(skipmissing(df[!, CONSUMPTION])) * 1.05)
 
 # Save
 save("plot-$(THEME).png", fig; px_per_unit = 2)
