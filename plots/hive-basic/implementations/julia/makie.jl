@@ -5,9 +5,8 @@
 
 using CairoMakie
 using Colors
+using DataFrames
 using Random
-
-Random.seed!(42)
 
 # --- Theme tokens (see prompts/default-style-guide.md "Theme-adaptive Chrome") ----
 const THEME    = get(ENV, "ANYPLOT_THEME", "light")
@@ -15,62 +14,73 @@ const PAGE_BG  = THEME == "light" ? colorant"#FAF8F1" : colorant"#1A1A17"
 const INK      = THEME == "light" ? colorant"#1A1A17" : colorant"#F0EFE8"
 const INK_SOFT = THEME == "light" ? colorant"#4A4A44" : colorant"#B8B7B0"
 const IMPRINT_PALETTE = [
-    colorant"#009E73",  # 1 — Core (brand green, always first series)
-    colorant"#C475FD",  # 2 — Utility (lavender)
-    colorant"#4467A3",  # 3 — Interface (blue)
+    colorant"#009E73", colorant"#C475FD", colorant"#4467A3", colorant"#BD8233",
+    colorant"#AE3030", colorant"#2ABCCD", colorant"#954477", colorant"#99B314",
 ]
 
-# --- Data: a software module dependency network -----------------------------
-# 3 radial axes grouped by module type; node position along its axis encodes
-# in-network degree so structurally similar modules always land at the same
-# radius, making the plot directly comparable across versions/runs.
-axis_names = ["Core", "Utility", "Interface"]
-n_per_axis = 12
-n_nodes = n_per_axis * length(axis_names)
-node_axis = repeat(1:length(axis_names), inner = n_per_axis)  # 1=Core 2=Utility 3=Interface
+# Columns: set these to your table's column names
+const SOURCE = "source"              # role: source
+const TARGET = "target"              # role: target
+const SOURCE_GROUP = "source_group"  # role: source_group
+const TARGET_GROUP = "target_group"  # role: target_group
+const WEIGHT = "weight"              # role: weight
 
-# Dependency edges only connect modules on *different* axes — the classic
-# hive-plot convention where axis membership, not adjacency, tells the story.
-# Each edge also carries a strength `weight` (optional per spec), later shown
-# via line width/opacity — probabilities are kept modest to limit crossing
-# density near the Utility–Interface base.
-edges = Tuple{Int, Int, Float64}[]
-for i in 1:n_nodes, j in (i + 1):n_nodes
-    if node_axis[i] != node_axis[j]
-        pair = sort([node_axis[i], node_axis[j]])
-        edge_probability = pair == [1, 2] ? 0.16 : pair == [2, 3] ? 0.12 : 0.06
+# Data: a software module dependency network
+# Replace this block with your own edge table, for example df = CSV.read("edges.csv", DataFrame)
+Random.seed!(42)
+group_names = ["Core", "Utility", "Interface"]
+n_per_group = 12
+node_ids = [["$g $k" for k in 1:n_per_group] for g in group_names]
+edge_rows = NamedTuple[]
+# Dependency edges only connect modules on different axes, the hive-plot convention.
+all_nodes = [(g, id) for (gi, g) in enumerate(group_names) for id in node_ids[gi]]
+for i in 1:length(all_nodes), j in (i + 1):length(all_nodes)
+    gi = findfirst(==(all_nodes[i][1]), group_names)
+    gj = findfirst(==(all_nodes[j][1]), group_names)
+    if gi != gj
+        edge_probability = (gi, gj) == (1, 2) ? 0.16 : (gi, gj) == (2, 3) ? 0.12 : 0.06
         if rand() < edge_probability
-            weight = 1.0 + 4.0 * rand()  # dependency strength, 1 (weak) – 5 (strong)
-            push!(edges, (i, j, weight))
+            push!(edge_rows, (
+                s = all_nodes[i][2], t = all_nodes[j][2],
+                sg = all_nodes[i][1], tg = all_nodes[j][1],
+                w = 1.0 + 4.0 * rand(),  # dependency strength, 1 (weak) – 5 (strong)
+            ))
         end
     end
 end
+df = DataFrame(
+    SOURCE => [e.s for e in edge_rows],
+    TARGET => [e.t for e in edge_rows],
+    SOURCE_GROUP => [e.sg for e in edge_rows],
+    TARGET_GROUP => [e.tg for e in edge_rows],
+    WEIGHT => [e.w for e in edge_rows],
+)
 
-degree = zeros(Int, n_nodes)
-for (source, target, _) in edges
-    degree[source] += 1
-    degree[target] += 1
+# Plot: reads only df and the constants above
+# --- Radial layout (shared scale across all axes) -----------------------------
+# Nodes are the distinct values of source and target; a node's group gives its
+# axis and its weighted degree (sum of the weights of its edges) its distance
+# from the center, on one scale for every axis.
+edges = dropmissing(df, [SOURCE, TARGET, SOURCE_GROUP, TARGET_GROUP, WEIGHT])  # rows with a missing cell have no edge to draw
+groups = unique(vcat(edges[!, SOURCE_GROUP], edges[!, TARGET_GROUP]))
+nodes = unique(vcat(edges[!, SOURCE], edges[!, TARGET]))
+node_index = Dict(n => k for (k, n) in enumerate(nodes))
+node_group = zeros(Int, length(nodes))
+strength = zeros(length(nodes))
+for row in eachrow(edges)
+    node_group[node_index[row[SOURCE]]] = findfirst(==(row[SOURCE_GROUP]), groups)
+    node_group[node_index[row[TARGET]]] = findfirst(==(row[TARGET_GROUP]), groups)
+    strength[node_index[row[SOURCE]]] += row[WEIGHT]
+    strength[node_index[row[TARGET]]] += row[WEIGHT]
 end
 
-# --- Radial layout (shared scale across all 3 axes) --------------------------
 const MIN_R = 0.15
 const MAX_R = 0.95
-axis_angles = deg2rad.([90.0, 210.0, 330.0])  # up, lower-left, lower-right
+axis_angles = [pi / 2 + 2pi * (k - 1) / length(groups) for k in eachindex(groups)]  # first axis up, then counter-clockwise
+radii = MIN_R .+ (MAX_R - MIN_R) .* (strength .- minimum(strength)) ./ (maximum(strength) - minimum(strength))
+node_x = radii .* cos.(axis_angles[node_group])
+node_y = radii .* sin.(axis_angles[node_group])
 
-node_x = zeros(n_nodes)
-node_y = zeros(n_nodes)
-for axis_idx in 1:length(axis_names)
-    members = findall(==(axis_idx), node_axis)
-    ranked = sort(members, by = n -> (degree[n], n))  # low → high degree, stable tie-break
-    radii = range(MIN_R, MAX_R, length = length(ranked))
-    angle = axis_angles[axis_idx]
-    for (rank, n) in enumerate(ranked)
-        node_x[n] = radii[rank] * cos(angle)
-        node_y[n] = radii[rank] * sin(angle)
-    end
-end
-
-# --- Plot ---------------------------------------------------------------------
 title_text = "hive-basic · julia · makie · anyplot.ai"
 
 fig = Figure(
@@ -89,7 +99,13 @@ ax = Axis(
 )
 hidedecorations!(ax)
 hidespines!(ax)
-limits!(ax, -1.2, 1.2, -1.2, 1.2)
+label_r = MAX_R + 0.14
+caption_y = minimum(label_r .* sin.(axis_angles)) - 0.17
+limits!(
+    ax,
+    -(label_r * maximum(cos.(axis_angles)) + 0.2), label_r * maximum(cos.(axis_angles)) + 0.2,
+    caption_y - 0.1, label_r + 0.12,
+)
 
 # Axis reference lines (subtle, structural — not data)
 for angle in axis_angles
@@ -100,11 +116,10 @@ for angle in axis_angles
 end
 
 # Axis tip labels
-label_r = MAX_R + 0.14
 for (i, angle) in enumerate(axis_angles)
     text!(
         ax, label_r * cos(angle), label_r * sin(angle);
-        text = axis_names[i], color = INK, fontsize = 16,
+        text = groups[i], color = INK, fontsize = 16,
         align = (:center, :center),
     )
 end
@@ -112,8 +127,8 @@ end
 # Caption spelling out what radial position means — without it, the
 # center→tip degree ordering (the whole point of a hive plot) is invisible
 text!(
-    ax, 0.0, -1.08;
-    text = "position ∝ degree (center = low, tip = high)",
+    ax, 0.0, caption_y;
+    text = "distance from center ∝ weighted degree (sum of edge strength)",
     color = INK_SOFT, fontsize = 13, align = (:center, :center),
 )
 
@@ -121,9 +136,10 @@ text!(
 # nodes on the third axis). Weak edges drawn first and kept faint/thin,
 # strong edges drawn last and bolder — both de-clutters the base region and
 # visualizes the optional edge-weight field via width/opacity.
-for (source, target, weight) in sort(edges, by = e -> e[3])
-    angle_a = axis_angles[node_axis[source]]
-    angle_b = axis_angles[node_axis[target]]
+for row in eachrow(sort(edges, WEIGHT))
+    source, target, weight = node_index[row[SOURCE]], node_index[row[TARGET]], row[WEIGHT]
+    angle_a = axis_angles[node_group[source]]
+    angle_b = axis_angles[node_group[target]]
     control_angle = atan(sin(angle_a) + sin(angle_b), cos(angle_a) + cos(angle_b))
     control_r = 0.32 * MAX_R
     p0x, p0y = node_x[source], node_y[source]
@@ -139,11 +155,11 @@ for (source, target, weight) in sort(edges, by = e -> e[3])
 end
 
 # Nodes — colored by axis category (Imprint palette, first series always brand green)
-for (i, name) in enumerate(axis_names)
-    members = findall(==(i), node_axis)
+for (i, name) in enumerate(groups)
+    members = findall(==(i), node_group)
     scatter!(
         ax, node_x[members], node_y[members];
-        color = IMPRINT_PALETTE[i], markersize = 16,
+        color = IMPRINT_PALETTE[mod1(i, length(IMPRINT_PALETTE))], markersize = 16,
         strokewidth = 1, strokecolor = PAGE_BG, label = name,
     )
 end
