@@ -5,9 +5,8 @@
 
 using CairoMakie
 using Colors
+using DataFrames
 using Random
-
-Random.seed!(42)
 
 # --- Theme tokens -----------------------------------------------------------
 const THEME    = get(ENV, "ANYPLOT_THEME", "light")
@@ -22,15 +21,32 @@ const IMPRINT_PALETTE = [
     colorant"#AE3030", colorant"#2ABCCD", colorant"#954477", colorant"#99B314",
 ]
 
-# --- Data ---------------------------------------------------------------
+# Columns: set these to your table's column names
+const DURATION = "Session Duration (minutes)"  # role: values
+
+# Data: replace this block with your own table, for example df = CSV.read("sessions.csv", DataFrame)
 # Customer session duration on a marketing site — right-skewed: most visits
 # are brief, a long tail of engaged sessions stretches the distribution.
+Random.seed!(42)
 n = 600
-session_minutes = exp.(1.1 .+ 0.55 .* randn(n))
+df = DataFrame(DURATION => exp.(1.1 .+ 0.55 .* randn(n)))
 
-# --- Plot -----------------------------------------------------------------
+# Plot: reads only df and the constants above
+rows = dropmissing(df, [DURATION])
+session_minutes = rows[!, DURATION]
+n_bins = 30
+
+# Tallest histogram bar (density scale), used to place the callout
+lo, hi = extrema(session_minutes)
+bin_width = (hi - lo) / n_bins
+bin_counts = [count(x -> lo + (k - 1) * bin_width <= x < lo + k * bin_width || (k == n_bins && x == hi), session_minutes) for k in 1:n_bins]
+peak_bin = argmax(bin_counts)
+peak_x = lo + (peak_bin - 0.5) * bin_width
+peak_density = bin_counts[peak_bin] / (length(session_minutes) * bin_width)
+span = hi - lo
+
 fig = Figure(
-    resolution      = (1600, 900),
+    size            = (1600, 900),
     fontsize        = 14,
     backgroundcolor = PAGE_BG,
 )
@@ -40,7 +56,7 @@ ax = Axis(
     title              = "histogram-kde · julia · makie · anyplot.ai",
     titlesize          = 25,
     titlecolor         = INK,
-    xlabel             = "Session Duration (minutes)",
+    xlabel             = DURATION,
     ylabel             = "Density",
     xlabelsize         = 14,
     ylabelsize         = 14,
@@ -63,7 +79,7 @@ ax = Axis(
 
 hist!(
     ax, session_minutes;
-    bins = 30,
+    bins = n_bins,
     normalization = :pdf,
     color = (IMPRINT_PALETTE[1], 0.5),
     strokewidth = 0,
@@ -86,19 +102,19 @@ axislegend(
     framevisible = false,
 )
 
-# --- Annotation: call out the peak session length ---------------------------
+# Annotation: call out the peak session length
 text!(
-    ax, 4.6, 0.275;
-    text = "Peak ~2 min\nsessions",
+    ax, peak_x + 0.14 * span, peak_density;
+    text = "Peak ~$(round(Int, peak_x)) min\nsessions",
     color = INK_SOFT,
     fontsize = 13,
     align = (:left, :center),
 )
 lines!(
-    ax, [4.4, 2.3], [0.272, 0.283];
+    ax, [peak_x + 0.13 * span, peak_x + 0.02 * span], [peak_density, peak_density];
     color = INK_SOFT,
     linewidth = 1.2,
 )
 
-# --- Save -------------------------------------------------------------------
+# Save
 save("plot-$(THEME).png", fig; px_per_unit = 2)
