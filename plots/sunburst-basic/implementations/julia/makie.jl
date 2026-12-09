@@ -1,7 +1,7 @@
 # anyplot.ai
 # sunburst-basic: Basic Sunburst Chart
 # Library: makie 0.24.16 | Julia 1.13.4
-# Quality: 83/100 | Updated: 2026-12-09
+# Quality: 86/100 | Updated: 2026-12-09
 
 using CairoMakie
 using Colors
@@ -72,7 +72,10 @@ sector(r_in, r_out, a0, a1; n = 48) = vcat(
     [Point2f(r_out * cos(t), r_out * sin(t)) for t in range(a0, a1; length = n)],
     [Point2f(r_in * cos(t), r_in * sin(t)) for t in range(a1, a0; length = n)],
 )
-ink_on(c) = 0.299 * red(c) + 0.587 * green(c) + 0.114 * blue(c) > 0.55 ? colorant"#1A1A17" : colorant"#FAF8F1"
+lin(v) = v <= 0.03928 ? v / 12.92 : ((v + 0.055) / 1.055)^2.4
+lum(c) = 0.2126 * lin(red(c)) + 0.7152 * lin(green(c)) + 0.0722 * lin(blue(c))
+contrast(a, b) = (max(lum(a), lum(b)) + 0.05) / (min(lum(a), lum(b)) + 0.05)
+ink_on(c) = contrast(c, colorant"#1A1A17") >= contrast(c, colorant"#FAF8F1") ? colorant"#1A1A17" : colorant"#FAF8F1"
 
 rows = dropmissing(df, [LEVEL_1, LEVEL_2, VALUE])
 branches = unique(rows[!, LEVEL_1])
