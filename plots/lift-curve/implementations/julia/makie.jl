@@ -5,11 +5,10 @@
 
 using CairoMakie
 using Colors
+using DataFrames
 using Random
 
-Random.seed!(42)
-
-# --- Theme tokens -----------------------------------------------------------
+# Theme tokens (Imprint palette)
 const THEME    = get(ENV, "ANYPLOT_THEME", "light")
 const PAGE_BG  = THEME == "light" ? colorant"#FAF8F1" : colorant"#1A1A17"
 const INK      = THEME == "light" ? colorant"#1A1A17" : colorant"#F0EFE8"
@@ -18,33 +17,34 @@ const IMPRINT_PALETTE = [
     colorant"#009E73", colorant"#C475FD", colorant"#4467A3", colorant"#BD8233",
     colorant"#AE3030", colorant"#2ABCCD", colorant"#954477", colorant"#99B314",
 ]
-const BRAND = IMPRINT_PALETTE[1]
 
-# --- Data --------------------------------------------------------------------
+# Columns: set these to your table's column names
+const Y_TRUE  = "Fraud (0/1)"   # role: y_true
+const Y_SCORE = "Model score"   # role: y_score
+
+# Data: replace this block with your own table, for example df = CSV.read("scores.csv", DataFrame)
 # Fraud detection: a small fraction of transactions are fraudulent, and a
 # model score concentrates most fraud cases near the top of the ranking.
+Random.seed!(42)
 n_transactions = 5000
-fraud_rate = 0.08
-
-is_fraud = rand(n_transactions) .< fraud_rate
+is_fraud = rand(n_transactions) .< 0.08
 model_score = ifelse.(is_fraud, randn(n_transactions) .+ 2.8, randn(n_transactions))
+df = DataFrame(Y_TRUE => Int.(is_fraud), Y_SCORE => model_score)
 
-ranking = sortperm(model_score; rev=true)
-sorted_fraud = is_fraud[ranking]
-cumulative_fraud = cumsum(sorted_fraud)
+# Plot: reads only df and the constants above
+ranking = sortperm(df[!, Y_SCORE]; rev = true)
+sorted_fraud = df[!, Y_TRUE][ranking]
+n = length(sorted_fraud)
+population_pct = (1:n) ./ n .* 100
+baseline_rate = sum(sorted_fraud) / n
+lift = cumsum(sorted_fraud) ./ (1:n) ./ baseline_rate
 
-population_pct = (1:n_transactions) ./ n_transactions .* 100
-baseline_rate = sum(is_fraud) / n_transactions
-cumulative_rate = cumulative_fraud ./ (1:n_transactions)
-lift = cumulative_rate ./ baseline_rate
-
-decile_idx = round.(Int, (0.1:0.1:1.0) .* n_transactions)
+decile_idx = round.(Int, (0.1:0.1:1.0) .* n)
 decile_pct = population_pct[decile_idx]
 decile_lift = lift[decile_idx]
 
-# --- Plot ---------------------------------------------------------------------
 fig = Figure(
-    resolution      = (1600, 900),
+    size            = (1600, 900),
     fontsize        = 14,
     backgroundcolor = PAGE_BG,
 )
@@ -55,7 +55,7 @@ ax = Axis(
     titlesize          = 20,
     titlecolor         = INK,
     xlabel             = "Population Targeted (%)",
-    ylabel             = "Cumulative Lift",
+    ylabel             = "Cumulative Lift (× random selection)",
     xlabelsize         = 14,
     ylabelsize         = 14,
     xlabelcolor        = INK,
@@ -73,13 +73,13 @@ ax = Axis(
     bottomspinecolor   = INK_SOFT,
     xgridvisible       = false,
     ygridcolor         = RGBAf(INK.r, INK.g, INK.b, 0.15),
-    limits             = (0, 100, 0, nothing),
+    limits             = (0, maximum(population_pct), 0, maximum(lift) * 1.08),
 )
 
-band!(ax, population_pct, fill(1.0, n_transactions), lift; color=(BRAND, 0.18))
-reference_line = hlines!(ax, [1.0]; color=INK_SOFT, linestyle=:dash, linewidth=2)
-model_line = lines!(ax, population_pct, lift; color=BRAND, linewidth=3)
-scatter!(ax, decile_pct, decile_lift; color=BRAND, markersize=16, strokewidth=1.5, strokecolor=PAGE_BG)
+band!(ax, population_pct, fill(1.0, n), lift; color = (IMPRINT_PALETTE[1], 0.18))
+reference_line = hlines!(ax, [1.0]; color = INK_SOFT, linestyle = :dash, linewidth = 2)
+model_line = lines!(ax, population_pct, lift; color = IMPRINT_PALETTE[1], linewidth = 3)
+scatter!(ax, decile_pct, decile_lift; color = IMPRINT_PALETTE[1], markersize = 16, strokewidth = 1.5, strokecolor = PAGE_BG)
 
 axislegend(
     ax,
@@ -91,25 +91,20 @@ axislegend(
     framevisible = false,
 )
 
-# --- Callout annotation ------------------------------------------------------
-# Large leader line + bold text deliberately placed in the open area to the
-# right of the curve, turning otherwise-empty canvas into a focal point.
-callout_lift = round(decile_lift[1], digits=1)
-callout_pos = (42.0, 9.5)
-arrows!(
-    ax,
-    [callout_pos[1] - 1], [callout_pos[2] - 0.6],
-    [decile_pct[1] - callout_pos[1] + 1], [decile_lift[1] - callout_pos[2] + 0.6];
-    color = INK_SOFT, linewidth = 2.5, arrowsize = 22,
+# Callout on the first decile marker, placed in the open area right of the curve
+callout_x = decile_pct[1] + 12
+callout_y = decile_lift[1] + 0.15 * maximum(lift)
+arrows2d!(
+    ax, [callout_x - 0.5], [callout_y], [decile_pct[1] - callout_x + 1.8], [decile_lift[1] - callout_y];
+    color = INK_SOFT, shaftwidth = 2, tipwidth = 12, tiplength = 12,
 )
 text!(
-    ax, callout_pos[1], callout_pos[2];
-    text = "Top 10% → $(callout_lift)x lift",
+    ax, callout_x, callout_y;
+    text = "Top 10% → $(round(decile_lift[1], digits = 1))x lift",
     color = INK,
     fontsize = 22,
     font = :bold,
-    align = (:left, :bottom),
+    align = (:left, :center),
 )
 
-# --- Save -----------------------------------------------------------------
-save("plot-$(THEME).png", fig; px_per_unit=2)
+save("plot-$(THEME).png", fig; px_per_unit = 2)
