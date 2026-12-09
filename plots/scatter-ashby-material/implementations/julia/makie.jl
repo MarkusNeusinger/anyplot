@@ -26,8 +26,9 @@ const IMPRINT_PALETTE = [
 const GUIDE_STIFFNESS_TIE   = 1.0e-3
 const GUIDE_STIFFNESS_PLATE = 1.1e-6
 
-# Families whose label sits left of the region, clear of the overlapping neighbours
-const LABEL_LEFT = ["Metals"]
+# Families whose label sits beside or below the region, clear of the overlapping neighbours
+const LABEL_BELOW = ["Metals"]
+const LABEL_RIGHT = ["Polymers"]
 
 # Lower-triangular factor of a 2×2 covariance matrix [a b; b c]
 function cholesky2(a, b, c)
@@ -47,8 +48,8 @@ Random.seed!(42)
 families = ["Metals", "Polymers", "Ceramics", "Composites", "Elastomers", "Foams", "Natural Mat."]
 fam_cx = [3.65, 3.08, 3.42, 3.20, 3.05, 1.80, 2.55]     # log10 density of each family centre
 fam_cy = [2.10, 0.30, 2.40, 1.85, -1.80, -1.50, 0.90]   # log10 modulus of each family centre
-fam_sx = [0.26, 0.10, 0.14, 0.09, 0.07, 0.25, 0.19]     # spread in log10 density
-fam_sy = [0.23, 0.30, 0.25, 0.43, 0.36, 0.44, 0.27]     # spread in log10 modulus
+fam_sx = [0.09, 0.10, 0.08, 0.09, 0.07, 0.25, 0.19]     # spread in log10 density
+fam_sy = [0.23, 0.30, 0.25, 0.22, 0.36, 0.44, 0.27]     # spread in log10 modulus
 fam_n  = [25, 20, 20, 15, 15, 15, 15]
 materials = String[]
 fams = String[]
@@ -184,14 +185,17 @@ end
 
 # Family labels just above the top of their region
 for (i, e) in enumerate(envelopes)
-    left = groups[i] in LABEL_LEFT
-    k = left ? argmin(e.x) : e.top
-    text!(ax, 10.0^(e.x[k] - (left ? 0.03 : 0.0)), 10.0^(e.y[k] + (left ? 0.0 : 0.03));
+    below = groups[i] in LABEL_BELOW
+    right = groups[i] in LABEL_RIGHT
+    k = below ? argmin(e.y) : right ? argmax(e.x) : e.top
+    dx = right ? 0.03 : 0.0
+    dy = below ? -0.03 : right ? 0.0 : 0.03
+    text!(ax, 10.0^(e.x[k] + dx), 10.0^(e.y[k] + dy);
         text     = groups[i],
         fontsize = 15,
         font     = :bold,
         color    = INK,
-        align    = left ? (:right, :center) : (:center, :bottom),
+        align    = below ? (:center, :top) : right ? (:left, :center) : (:center, :bottom),
     )
 end
 
