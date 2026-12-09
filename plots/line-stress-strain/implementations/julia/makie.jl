@@ -5,6 +5,7 @@
 
 using CairoMakie
 using Colors
+using DataFrames
 using Random
 
 Random.seed!(42)
@@ -24,51 +25,74 @@ const IMPRINT_PALETTE = [
 const BRAND = IMPRINT_PALETTE[1]
 const ANYPLOT_AMBER = colorant"#DDCC77"
 
-# --- Data: mild steel tensile test -------------------------------------------
-elastic_modulus   = 200_000.0  # MPa (Young's modulus, mild steel)
-yield_stress      = 250.0      # MPa (upper yield point)
-yield_strain      = yield_stress / elastic_modulus
-luders_end_strain = 0.02       # end of the Luders (yield) plateau
-uts_strain        = 0.18
-uts_stress        = 420.0      # MPa
-fracture_strain   = 0.28
-fracture_stress   = 330.0      # MPa
+# Columns: set these to your table's column names
+const STRAIN = "Engineering Strain"        # role: strain
+const STRESS = "Engineering Stress (MPa)"  # role: stress_mpa
 
-n_elastic = 20
-elastic_strain = collect(range(0.0, yield_strain; length=n_elastic))
-elastic_stress = elastic_modulus .* elastic_strain
+# Data: replace this block with your own table, for example df = CSV.read("tensile_test.csv", DataFrame)
+df = let
+    Random.seed!(42)
+    elastic_modulus = 200_000.0  # MPa (Young's modulus, mild steel)
+    yield_stress = 250.0         # MPa (upper yield point)
+    yield_strain = yield_stress / elastic_modulus
+    luders_end_strain = 0.02     # end of the Luders (yield) plateau
+    uts_strain = 0.18
+    uts_stress = 420.0           # MPa
+    fracture_strain = 0.28
+    fracture_stress = 330.0      # MPa
 
-n_luders = 40
-luders_strain = collect(range(yield_strain, luders_end_strain; length=n_luders))
-luders_serration = (rand(n_luders) .- 0.5) .* 6.0
-luders_stress = fill(yield_stress, n_luders) .+ luders_serration
-luders_stress[1] = yield_stress
-luders_stress[end] = yield_stress
+    elastic_strain = collect(range(0.0, yield_strain; length=20))
+    elastic_stress = elastic_modulus .* elastic_strain
 
-n_hardening = 100
-hardening_strain = collect(range(luders_end_strain, uts_strain; length=n_hardening))
-hardening_progress = (hardening_strain .- luders_end_strain) ./ (uts_strain - luders_end_strain)
-hardening_stress = yield_stress .+ (uts_stress - yield_stress) .* hardening_progress .^ 0.55
+    n_luders = 40
+    luders_strain = collect(range(yield_strain, luders_end_strain; length=n_luders))
+    luders_stress = fill(yield_stress, n_luders) .+ (rand(n_luders) .- 0.5) .* 6.0
+    luders_stress[1] = yield_stress
+    luders_stress[end] = yield_stress
 
-n_necking = 50
-necking_strain = collect(range(uts_strain, fracture_strain; length=n_necking))
-necking_progress = (necking_strain .- uts_strain) ./ (fracture_strain - uts_strain)
-necking_stress = uts_stress .- (uts_stress - fracture_stress) .* necking_progress .^ 1.4
+    hardening_strain = collect(range(luders_end_strain, uts_strain; length=100))
+    hardening_progress = (hardening_strain .- luders_end_strain) ./ (uts_strain - luders_end_strain)
+    hardening_stress = yield_stress .+ (uts_stress - yield_stress) .* hardening_progress .^ 0.55
 
-strain = vcat(elastic_strain, luders_strain[2:end], hardening_strain[2:end], necking_strain[2:end])
-stress = vcat(elastic_stress, luders_stress[2:end], hardening_stress[2:end], necking_stress[2:end])
+    necking_strain = collect(range(uts_strain, fracture_strain; length=50))
+    necking_progress = (necking_strain .- uts_strain) ./ (fracture_strain - uts_strain)
+    necking_stress = uts_stress .- (uts_stress - fracture_stress) .* necking_progress .^ 1.4
 
-# 0.2% offset construction line — parallel to the elastic slope, shifted by 0.002 strain
+    DataFrame(
+        STRAIN => vcat(elastic_strain, luders_strain[2:end], hardening_strain[2:end], necking_strain[2:end]),
+        STRESS => vcat(elastic_stress, luders_stress[2:end], hardening_stress[2:end], necking_stress[2:end]),
+    )
+end
+
+# Plot: reads only df and the constants above
+rows = dropmissing(df, [STRAIN, STRESS])
+strain = rows[!, STRAIN]
+stress = rows[!, STRESS]
+
+# Key points found from the curve itself
+elastic_modulus = (stress[3] - stress[2]) / (strain[3] - strain[2])  # slope of the first elastic step
+uts_index = argmax(stress)
+uts_strain = strain[uts_index]
+uts_stress = stress[uts_index]
+fracture_strain = strain[end]
+fracture_stress = stress[end]
+
+# 0.2% offset construction line: parallel to the elastic slope, shifted by 0.002 strain.
+# Yield is where the curve first falls below it, interpolated between the two samples.
 offset = 0.002
-offset_strain_end = offset + (yield_stress * 1.15) / elastic_modulus
+gap = stress .- elastic_modulus .* (strain .- offset)
+first_below = findfirst(g -> g <= 0, gap[2:end])
+cross = max(something(first_below, length(gap) - 1), 1)
+frac = clamp(gap[cross] / (gap[cross] - gap[cross + 1]), 0.0, 1.0)
+yield_point_strain = strain[cross] + frac * (strain[cross + 1] - strain[cross])
+yield_point_stress = stress[cross] + frac * (stress[cross + 1] - stress[cross])
+offset_strain_end = offset + (yield_point_stress * 1.15) / elastic_modulus
 offset_line_strain = [offset, offset_strain_end]
 offset_line_stress = elastic_modulus .* (offset_line_strain .- offset)
-yield_point_strain = offset + yield_stress / elastic_modulus
-yield_point_stress = yield_stress
 
 # Bounds of the elastic-region inset (zoomed view of the near-vertical rise)
 zoom_x_max = offset_strain_end * 1.3
-zoom_y_max = yield_stress * 1.2
+zoom_y_max = yield_point_stress * 1.2
 
 # --- Title (scale fontsize to length; 67-char baseline) -----------------------
 title_str = "Mild Steel Tensile Test · line-stress-strain · julia · makie · anyplot.ai"
@@ -83,8 +107,8 @@ ax = Axis(
     title = title_str,
     titlesize = title_fontsize,
     titlecolor = INK,
-    xlabel = "Engineering Strain",
-    ylabel = "Engineering Stress (MPa)",
+    xlabel = STRAIN,
+    ylabel = STRESS,
     xlabelsize = 16,
     ylabelsize = 16,
     xlabelcolor = INK,
@@ -105,8 +129,8 @@ ax = Axis(
     yminorgridvisible = false,
 )
 
-xlims!(ax, -0.01, fracture_strain * 1.1)
-ylims!(ax, 0, uts_stress * 1.28)
+xlims!(ax, -0.036 * fracture_strain, fracture_strain * 1.1)
+ylims!(ax, minimum(stress), uts_stress * 1.28)
 
 # Region bands — loading (elastic + strain hardening, brand tint) vs.
 # necking (semantic red tint, foreshadowing fracture). The elastic segment
@@ -116,12 +140,12 @@ vspan!(ax, 0.0, uts_strain; color=(IMPRINT_PALETTE[1], 0.05))
 vspan!(ax, uts_strain, fracture_strain; color=(IMPRINT_PALETTE[5], 0.06))
 
 label_y = uts_stress * 1.2
-text!(ax, yield_strain + 0.008, label_y; text="Elastic",
-      color=INK_MUTED, fontsize=14, align=(:left, :center))
-text!(ax, (luders_end_strain + uts_strain) / 2, label_y; text="Plastic (strain hardening)",
-      color=INK_MUTED, fontsize=14, align=(:center, :center))
+text!(ax, yield_point_strain + 0.0065, label_y; text="Elastic",
+      color=INK_MUTED, fontsize=15, align=(:left, :center))
+text!(ax, (yield_point_strain + uts_strain) / 2, label_y; text="Plastic (strain hardening)",
+      color=INK_MUTED, fontsize=15, align=(:center, :center))
 text!(ax, (uts_strain + fracture_strain) / 2, label_y; text="Necking",
-      color=INK_MUTED, fontsize=14, align=(:center, :center))
+      color=INK_MUTED, fontsize=15, align=(:center, :center))
 
 # 0.2% offset construction line
 lines!(ax, offset_line_strain, offset_line_stress; color=INK_SOFT, linewidth=2, linestyle=:dash)
@@ -139,27 +163,27 @@ lines!(ax, [0.0, zoom_x_max, zoom_x_max, 0.0, 0.0], [0.0, 0.0, zoom_y_max, zoom_
 # stepping right into open space below the curve for the label text.
 scatter!(ax, [yield_point_strain], [yield_point_stress];
          color=ANYPLOT_AMBER, markersize=22, strokewidth=2, strokecolor=PAGE_BG)
-yield_leader_y = 130.0
+yield_leader_y = uts_stress * 0.31
 lines!(ax, [yield_point_strain, yield_point_strain], [yield_point_stress, yield_leader_y];
        color=INK_SOFT, linewidth=1)
 text!(ax, yield_point_strain + 0.006, yield_leader_y; text="Yield point\n(0.2% offset)",
-      color=INK, fontsize=13, align=(:left, :center))
+      color=INK, fontsize=15, align=(:left, :center))
 
-offset_leader_y = 205.0
+offset_leader_y = uts_stress * 0.488
 lines!(ax, [offset_strain_end, offset_strain_end], [offset_line_stress[end], offset_leader_y];
        color=INK_SOFT, linewidth=1)
 text!(ax, offset_strain_end + 0.006, offset_leader_y; text="0.2% offset\nconstruction line",
-      color=INK_SOFT, fontsize=13, align=(:left, :center))
+      color=INK_SOFT, fontsize=15, align=(:left, :center))
 
 scatter!(ax, [uts_strain], [uts_stress];
          color=IMPRINT_PALETTE[3], markersize=22, strokewidth=2, strokecolor=PAGE_BG)
-text!(ax, uts_strain, uts_stress + 16; text="UTS",
-      color=INK, fontsize=13, align=(:center, :bottom))
+text!(ax, uts_strain, uts_stress * 1.038; text="UTS",
+      color=INK, fontsize=15, align=(:center, :bottom))
 
 scatter!(ax, [fracture_strain], [fracture_stress];
          color=IMPRINT_PALETTE[5], markersize=24, marker=:xcross, strokewidth=3)
-text!(ax, fracture_strain, fracture_stress - 26; text="Fracture",
-      color=INK, fontsize=13, align=(:right, :top))
+text!(ax, fracture_strain, fracture_stress - uts_stress * 0.062; text="Fracture",
+      color=INK, fontsize=15, align=(:right, :top))
 
 # --- Elastic-region inset: makes the near-vertical modulus slope genuinely
 # visible instead of just annotated in text (addresses DE-03 review feedback).
@@ -201,7 +225,7 @@ lines!(inset_ax, strain[zoom_mask], stress[zoom_mask]; color=BRAND, linewidth=2.
 lines!(inset_ax, offset_line_strain, offset_line_stress; color=INK_SOFT, linewidth=1.5, linestyle=:dash)
 scatter!(inset_ax, [yield_point_strain], [yield_point_stress];
          color=ANYPLOT_AMBER, markersize=14, strokewidth=1.5, strokecolor=PAGE_BG)
-text!(inset_ax, zoom_x_max * 0.08, zoom_y_max * 0.62; text="E ≈ 200 GPa",
+text!(inset_ax, zoom_x_max * 0.08, zoom_y_max * 0.62; text="E ≈ $(round(Int, elastic_modulus / 1000)) GPa",
       color=INK, fontsize=11, align=(:left, :center))
 
 xlims!(inset_ax, 0, zoom_x_max)
