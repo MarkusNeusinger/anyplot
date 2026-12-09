@@ -2,136 +2,119 @@ library: makie
 language: julia
 specification_id: box-notched
 created: '2026-08-18T05:07:52Z'
-updated: '2026-08-18T05:28:48Z'
+updated: '2026-12-09T04:05:55Z'
 generated_by: claude-sonnet
-workflow_run: 32100803130
+workflow_run: 48224615323
 issue: 2019
-language_version: 1.11.9
-library_version: 0.21.9
+language_version: 1.13.4
+library_version: 0.24.16
 preview_url_light: https://storage.googleapis.com/anyplot-images/plots/box-notched/julia/makie/plot-light.png
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/box-notched/julia/makie/plot-dark.png
 preview_html_light: null
 preview_html_dark: null
-quality_score: 93
+quality_score: 86
 review:
   strengths:
-  - Correct, idiomatic use of Makie's boxplot! notch parameters (show_notch, notchwidth,
-    whiskerwidth, mediancolor) producing crisp, clearly visible notches in both themes
-  - Distinctive bracket! annotation directly implements the spec's 'quick visual hypothesis
-    testing' use case — it derives the notch-overlap comparison from the actual sampled
-    per-group medians/IQRs rather than hard-coding a claim
-  - 'Full theme-adaptive chrome: identical Imprint data colors between light/dark
-    renders, correct backgrounds (#FAF8F1 / #1A1A17), and INK/INK_SOFT tokens correctly
-    threaded through title, axis labels, ticks, grid, spines, and the bracket callout'
-  - Clean, KISS, reproducible code — single Random.seed!(42), only used imports (CairoMakie,
-    Colors, Random, Statistics), no functions/classes — saved at the canonical 1600x900
-    @ px_per_unit=2 landscape canvas
-  - 'All required box-plot elements present per spec: median, quartile box, 1.5*IQR
-    whiskers, outliers as individual points with subtle ink strokes, five categories
-    each in canonical Imprint palette order (green/lavender/blue/ochre/red)'
+  - Native boxplot! with show_notch, notchwidth and whisker/outlier stroke kwargs
+    draws crisp notches pinched to the median, readable in both themes
+  - Theme tokens (INK, INK_SOFT, PAGE_BG) threaded through title, axis titles, ticks,
+    spines, grid, box outlines and medians; Imprint colors identical in both renders
+  - 'Data block follows the adaptable contract: column-role constants, a dropmissing
+    pass and categories/colors counted from the data'
+  - Plausible, neutral reaction-time scenario whose spreads give both overlapping
+    and clearly separated notches
   weaknesses:
-  - Title text occupies only ~20-25% of the plot width for this 5-category layout,
-    on the small side for a title's visual hierarchy role — could raise titlesize
-    slightly for more presence (not a hard violation, well within overflow limits)
-  - Styling customization mostly leans on palette + notch/whisker/outlier stroke params;
-    no extra refinement layer (e.g. a sample-size note 'n=50/group', or a second bracket
-    color to distinguish it from the axis spines)
-  - Only the largest-gap comparison (Combined Cue vs Baseline) gets the bracket callout
-    even though Distraction's notch also clears Baseline's — a second bracket or an
-    'and 1 more' note would make the significance story more complete
+  - 'Suggestion: typography stays at the library-prompt defaults; a deliberate size
+    hierarchy (for example a lighter or smaller callout) would lift DE-01.'
   image_description: |-
     Light render (plot-light.png):
-      Background: Warm off-white, matches #FAF8F1 — not pure white, not dark.
-      Chrome: Bold black title "box-notched · julia · makie · anyplot.ai" centered at top, fully legible.
-        Axis labels "Condition" (x) and "Reaction Time (ms)" (y) in dark ink, clearly readable.
-        Tick labels (condition names, y-axis ms values) in medium-grey ink-soft, legible.
-        Subtle horizontal grid lines (y-axis only) at low opacity, visible but not competing with data.
-        Top/right spines removed; left/bottom spines in soft grey.
-        Bracket annotation near the top reads "Combined Cue notch clears Baseline — medians differ" in dark ink with grey bracket lines — fully readable.
-      Data: Five notched boxes in canonical Imprint order — Baseline (#009E73 green), Visual Cue (lavender), Auditory Cue (blue), Combined Cue (ochre), Distraction (matte red). Black median lines, black box/whisker strokes, individual outlier points (green dot above Baseline, red dot below Distraction) with thin ink strokes. Notch "hourglass" pinch is clearly visible on every box.
-      Legibility verdict: PASS — no light-on-light or illegible text anywhere.
+      Background: warm off-white #FAF8F1, not pure white.
+      Chrome: bold dark title 'box-notched · julia · makie · anyplot.ai' centered on top; axis titles 'Condition' and 'Reaction Time (ms)' in dark ink; tick labels (condition names, 350-600 ms) in soft grey; y-only grid faint; top/right spines removed. A square bracket from Baseline to Combined Cue near the top reads 'Combined Cue notch clears Baseline — medians differ'. All text readable.
+      Data: five notched boxes in Imprint order: Baseline #009E73 green, Visual Cue lavender, Auditory Cue blue, Combined Cue ochre, Distraction matte red; dark outlines and median lines at the notch waist; grey whiskers with caps; one green outlier near 595 ms above Baseline, one red outlier near 380 ms below Distraction.
+      Legibility verdict: PASS
 
     Dark render (plot-dark.png):
-      Background: Warm near-black, matches #1A1A17 — not pure black, not light.
-      Chrome: Title, axis labels, and tick labels all flip to light tones (white title/labels, light-grey ticks) and remain fully readable against the dark background. Grid lines are faint light-grey at low opacity, still visible.
-      Data: Same five box colors as the light render (green/lavender/blue/ochre/red) — Imprint categorical hues confirmed identical between themes, only the chrome (backgrounds, text, grid, spines, median-line color, bracket color) flipped to the dark-theme tokens (median lines and bracket text are now white/light instead of black).
-      Legibility verdict: PASS — no dark-on-dark failures; every text element is clearly legible against the near-black surface, including the bracket annotation text.
+      Background: warm near-black #1A1A17, not pure black.
+      Chrome: title, axis titles, callout text in light ink; ticks light grey; grid faint light lines; bracket light grey. No dark-on-dark text.
+      Data: same five box fills as the light render; outlines and medians flip to light ink, whiskers to light grey; outliers keep their category colors.
+      Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
-      score: 29
+      score: 30
       max: 30
       items:
       - id: VQ-01
         name: Text Legibility
-        score: 7
+        score: 8
         max: 8
         passed: true
-        comment: All text readable in both themes; title comparatively small relative
-          to plot width for its hierarchy role
+        comment: Explicit sizes at the library prompt's reference (title 20, axis
+          titles 14, ticks 12, callout 13); all text readable in both themes
       - id: VQ-02
         name: No Overlap
         score: 6
         max: 6
         passed: true
-        comment: No collisions between text, boxes, outliers, or the bracket annotation
+        comment: 'No collisions: callout text sits just above its bracket line, outliers
+          clear of whiskers and boxes'
       - id: VQ-03
         name: Element Visibility
         score: 6
         max: 6
         passed: true
-        comment: Box widths, notches, whiskers, and outlier markers all clearly visible
-          at n=50/group density
+        comment: Boxes, notches, whiskers and the two outlier points clearly visible
+          in both themes
       - id: VQ-04
         name: Color Accessibility
         score: 2
         max: 2
         passed: true
-        comment: Ink strokes on boxes/outliers add contrast; no red-green used as
+        comment: Categories also separated by x position and ink outlines; no red-green
           sole signal
       - id: VQ-05
         name: Layout & Canvas
         score: 4
         max: 4
         passed: true
-        comment: Correct 3200x1800 canvas, generous margins, nothing clipped or overflowing
+        comment: 3200x1800 canvas well used, nothing clipped, balanced axis titles
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
         max: 2
         passed: true
-        comment: Descriptive axis labels with units (Reaction Time (ms))
+        comment: '''Condition'' and ''Reaction Time (ms)'' with unit'
       - id: VQ-07
         name: Palette Compliance
         score: 2
         max: 2
         passed: true
-        comment: 'First series #009E73, canonical Imprint order, correct theme backgrounds
-          both renders'
+        comment: 'Imprint order from #009E73, identical across themes; #FAF8F1 / #1A1A17
+          backgrounds'
     design_excellence:
-      score: 15
+      score: 10
       max: 20
       items:
       - id: DE-01
         name: Aesthetic Sophistication
-        score: 5
+        score: 4
         max: 8
         passed: true
-        comment: Professional polish via palette + stroke styling, but stays close
-          to a conventional notched-boxplot look
+        comment: 'The style-guide baseline: prompt-default typography, Imprint palette,
+          theme tokens; nothing beyond it'
       - id: DE-02
         name: Visual Refinement
-        score: 5
+        score: 3
         max: 6
         passed: true
-        comment: Spines trimmed, grid subtle, generous whitespace, clean box/outlier
-          strokes
+        comment: Y-only grid matched to the 50 ms tick step and whiskers drawn in
+          softer ink than the box outlines, ranking the box above its whiskers
       - id: DE-03
         name: Data Storytelling
-        score: 5
+        score: 3
         max: 6
         passed: true
-        comment: Bracket callout derived from actual notch-overlap data directly tells
-          the 'medians differ' story the spec calls for
+        comment: A data-derived focal comparison (Combined Cue vs Baseline) chosen
+          by the implementation, beyond the Notes
     spec_compliance:
       score: 15
       max: 15
@@ -141,27 +124,29 @@ review:
         score: 5
         max: 5
         passed: true
-        comment: Correct notched box plot
+        comment: Notched box plot; not a -basic spec
       - id: SC-02
         name: Required Features
         score: 4
         max: 4
         passed: true
-        comment: Notches, median, quartiles, 1.5*IQR whiskers, outliers, per-category
-          color all present
+        comment: 'C1-C4 all met: notch pinched to the median, quartile box, 1.5*IQR
+          whiskers, outliers as points, one color per category on a non-zero shared
+          axis'
       - id: SC-03
         name: Data Mapping
         score: 3
         max: 3
         passed: true
-        comment: x=condition, y=reaction time (ms), full data range shown
+        comment: x = condition, y = reaction time; axis fitted to the data with readable
+          50 ms ticks; marks at their values
       - id: SC-04
         name: Title & Legend
         score: 3
         max: 3
         passed: true
-        comment: Title matches 'box-notched · julia · makie · anyplot.ai'; legend
-          correctly omitted since x-axis ticks already label categories
+        comment: Title 'box-notched · julia · makie · anyplot.ai'; legend N/A, categories
+          labelled on the x axis
     data_quality:
       score: 15
       max: 15
@@ -171,19 +156,23 @@ review:
         score: 6
         max: 6
         passed: true
-        comment: All box-plot elements shown including notches and outliers
+        comment: Overlapping and separated notches, differing spreads, outliers on
+          both sides
       - id: DQ-02
         name: Realistic Context
         score: 5
         max: 5
         passed: true
-        comment: Plausible, neutral cognitive-science reaction-time experiment
+        comment: Neutral cognitive-science reaction-time experiment with named cue
+          conditions
       - id: DQ-03
         name: Appropriate Scale
         score: 4
         max: 4
         passed: true
-        comment: Realistic ms values, n=50/group within spec's recommended >20 range
+        comment: 330-600 ms is plausible for choice reaction times; n = 50 per group
+          (>20). No Check values in the spec. Makie's notch uses its built-in 1.58*IQR/sqrt(n),
+          within 1 % of the spec's 1.57 and not visible
     code_quality:
       score: 10
       max: 10
@@ -193,7 +182,8 @@ review:
         score: 3
         max: 3
         passed: true
-        comment: No functions/classes, flat script
+        comment: Imports -> tokens -> column constants -> Data -> Plot -> Save, no
+          functions
       - id: CQ-02
         name: Reproducibility
         score: 2
@@ -205,39 +195,41 @@ review:
         score: 2
         max: 2
         passed: true
-        comment: Only CairoMakie, Colors, Random, Statistics — all used
+        comment: CairoMakie, Colors, DataFrames, Random, Statistics all used
       - id: CQ-04
         name: Code Elegance
         score: 2
         max: 2
         passed: true
-        comment: No fake UI; notch/bracket math is genuine, derived from the sampled
-          data
+        comment: Notch statistics are computed only to decide the callout; boxplot!
+          draws the notches itself
       - id: CQ-05
         name: Output & API
         score: 1
         max: 1
         passed: true
-        comment: Saves plot-$(THEME).png with px_per_unit=2
+        comment: save("plot-$(THEME).png", fig; px_per_unit = 2)
     library_mastery:
-      score: 9
+      score: 6
       max: 10
       items:
       - id: LM-01
         name: Idiomatic Usage
-        score: 5
-        max: 5
-        passed: true
-        comment: Correct use of boxplot! notch/whisker/outlier kwargs and theme-adaptive
-          Axis kwargs
-      - id: LM-02
-        name: Distinctive Features
         score: 4
         max: 5
         passed: true
-        comment: Uses Makie's bracket! primitive for a data-driven significance callout
-          — distinctive but a single technique
+        comment: Native boxplot! with show_notch, notchwidth, whisker and outlier
+          stroke kwargs; DataFrames dropmissing for the data contract
+      - id: LM-02
+        name: Distinctive Features
+        score: 2
+        max: 5
+        passed: true
+        comment: Makie's bracket! recipe for the comparison callout
   verdict: APPROVED
+  model: claude-opus-5-5
+  criteria_version: qc-933b623afc.aqr-60cf7fd770.sg-461c4c05fa.lib-f40e3d5f80
+  rendered_at: '2026-12-09T04:02:37Z'
 impl_tags:
   dependencies: []
   techniques:
@@ -245,7 +237,6 @@ impl_tags:
   - manual-ticks
   patterns:
   - data-generation
-  - iteration-over-groups
   dataprep: []
   styling:
   - edge-highlighting
