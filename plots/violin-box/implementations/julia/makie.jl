@@ -78,7 +78,7 @@ ax = Axis(
 violin!(
     ax, group_index, rows[!, CORTISOL];
     color = violin_colors, strokecolor = INK, strokewidth = 1.5,
-    width = 0.75, show_median = false,
+    width = 0.75, show_median = false, datalimits = extrema,
 )
 boxplot!(
     ax, group_index, rows[!, CORTISOL];
