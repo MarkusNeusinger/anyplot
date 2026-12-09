@@ -5,9 +5,8 @@
 
 using CairoMakie
 using Colors
+using DataFrames
 using Random
-
-Random.seed!(42)
 
 # --- Theme tokens -----------------------------------------------------------
 const THEME    = get(ENV, "ANYPLOT_THEME", "light")
@@ -19,39 +18,55 @@ const IMPRINT_PALETTE = [
     colorant"#AE3030", colorant"#2ABCCD", colorant"#954477", colorant"#99B314",
 ]
 
-# --- Data ---------------------------------------------------------------
+# --- Columns ----------------------------------------------------------------
+const MONTH    = "Month"              # role: category
+const RAINFALL = "Rainfall (mm)"      # role: value
+
+# Data
 # Monthly rainfall for a temperate coastal city — wetter autumn/winter,
 # drier summer, a natural 12-month cycle where the circular layout maps
 # directly onto the calendar.
+Random.seed!(42)
 months = [
     "Jan", "Feb", "Mar", "Apr", "May", "Jun",
     "Jul", "Aug", "Sep", "Oct", "Nov", "Dec",
 ]
-n_months = length(months)
 base_rainfall_mm = [82, 68, 74, 58, 52, 41, 33, 38, 54, 71, 88, 95]
-rainfall_mm = base_rainfall_mm .+ randn(n_months) .* 4
+df = DataFrame(
+    MONTH => months,
+    RAINFALL => base_rainfall_mm .+ randn(length(months)) .* 4,
+)
 
-# --- Plot -----------------------------------------------------------------
+# Plot
+categories = unique(df[!, MONTH])
+values = coalesce.(df[!, RAINFALL], NaN)
+n_cat = length(categories)
+vmax = maximum(skipmissing(df[!, RAINFALL]))
+vmin = minimum(skipmissing(df[!, RAINFALL]))
+tick_step = 20
+radial_ticks = collect(tick_step:tick_step:floor(Int, vmax))
+
 fig = Figure(
-    resolution      = (1200, 1200),
+    size            = (1200, 1200),
     fontsize        = 14,
     backgroundcolor = PAGE_BG,
 )
 
+theta = range(0, 2pi, length = n_cat + 1)[1:n_cat]
+
 ax = PolarAxis(
     fig[1, 1];
-    theta_0             = -pi / 2,  # January starts at 12 o'clock
+    theta_0             = -pi / 2,  # first category starts at 12 o'clock
     direction           = -1,       # clockwise, matching calendar order
     backgroundcolor     = PAGE_BG,
     title               = "Monthly Rainfall · rose-basic · julia · makie · anyplot.ai",
     titlesize           = 20,
     titlecolor          = INK,
-    thetaticks          = (range(0, 2pi, length = n_months + 1)[1:n_months], months),
+    thetaticks          = (theta, categories),
     thetaticklabelsize  = 14,
     thetaticklabelcolor = INK_SOFT,
     thetagridvisible    = false,
-    rticks              = 0:20:100,
-    rtickformat         = vs -> ["$(round(Int, v)) mm" for v in vs],
+    rticks              = (radial_ticks, ["$t mm" for t in radial_ticks]),
     rtickangle          = 13pi / 12,  # Jul–Aug gap — the driest wedges, keeps labels off the tall bars
     rticklabelsize      = 15,
     rticklabelcolor     = INK_SOFT,
@@ -60,35 +75,21 @@ ax = PolarAxis(
     rgridwidth          = 1,
     spinecolor          = INK_SOFT,
     spinewidth          = 1,
-    rlimits             = (0, 110),
+    rlimits             = (0, vmax * 1.16),
 )
 
 # Equal-angle wedges, radius proportional to value — filled with `band!`
 # since it (unlike `poly!`) respects the PolarAxis per-vertex transform
 # and traces a true curved arc rather than a straight-edged rectangle.
-# Fill alpha is ramped by value (spec's "varying saturation" option) so the
-# wettest months read as the visual focal point; the peak/trough wedges also
-# get a heavier outline as an explicit callout for the seasonal story.
-theta = range(0, 2pi, length = n_months + 1)[1:n_months]
-half_width = (2pi / n_months) * 0.9 / 2
+# Fill alpha is ramped by value (spec's "varying saturation" option).
+half_width = (2pi / n_cat) * 0.9 / 2
 n_arc_samples = 40
-rmin, rmax = extrema(rainfall_mm)
-peak_idx, trough_idx = argmax(rainfall_mm), argmin(rainfall_mm)
 
-for (i, (t, rv)) in enumerate(zip(theta, rainfall_mm))
+for (t, rv) in zip(theta, values)
     ts = collect(range(t - half_width, t + half_width, length = n_arc_samples))
-    alpha = 0.55 + 0.45 * (rv - rmin) / (rmax - rmin)
+    alpha = 0.55 + 0.45 * (rv - vmin) / (vmax - vmin)
     wedge_color = RGBAf(IMPRINT_PALETTE[1].r, IMPRINT_PALETTE[1].g, IMPRINT_PALETTE[1].b, alpha)
-    band!(
-        ax, ts, zeros(n_arc_samples), fill(rv, n_arc_samples);
-        color = wedge_color,
-    )
-
-    if i == peak_idx || i == trough_idx
-        outline_theta = vcat(t - half_width, ts, t + half_width)
-        outline_r     = vcat(0.0, fill(rv, n_arc_samples), 0.0)
-        lines!(ax, outline_theta, outline_r; color = INK, linewidth = 2.5)
-    end
+    band!(ax, ts, zeros(n_arc_samples), fill(rv, n_arc_samples); color = wedge_color)
 end
 
 # --- Save -------------------------------------------------------------------
