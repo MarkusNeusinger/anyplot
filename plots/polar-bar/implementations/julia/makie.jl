@@ -20,6 +20,11 @@ const IMPRINT_PALETTE = [
     colorant"#AE3030", colorant"#2ABCCD", colorant"#954477", colorant"#99B314",
 ]
 
+# Imprint sequential ramp (marks stops): ordered categories take steps of it
+const ANYPLOT_SEQ_MARKS = THEME == "light" ?
+    cgrad([colorant"#009E73", colorant"#024582", colorant"#351E45"], [0.0, 0.687, 1.0]) :
+    cgrad([colorant"#6F7E20", colorant"#009E73", colorant"#CDD9FF"], [0.0, 0.21, 1.0])
+
 # Columns: set these to your table's column names
 const DIRECTION = "Wind direction"      # role: direction
 const SPEED_BAND = "Wind speed"         # role: extra
@@ -59,10 +64,14 @@ bar_half_width = sector_rad * 0.30  # < sector/2 so adjacent wedges stay visibly
 hours_by_band = [
     sum(skipmissing(df[(df[!, DIRECTION] .== c) .& (df[!, SPEED_BAND] .== s), HOURS])) for c in categories, s in bands
 ]
-band_colors = IMPRINT_PALETTE[mod1.(eachindex(bands), length(IMPRINT_PALETTE))]
+# speed bands are ordered: Light -> Strong runs through the ramp from low to high
+band_colors = [ANYPLOT_SEQ_MARKS[(b - 1) / max(length(bands) - 1, 1)] for b in eachindex(bands)]
 row_totals = vec(sum(hours_by_band, dims = 2))
 r_grid_max = maximum(row_totals)
-r_ticks = round.(Int, range(0, r_grid_max, length = 5))[2:end]
+# round tick step (1, 2, 2.5, 5 x 10^k) giving about five rings
+tick_mag = 10.0^floor(log10(r_grid_max / 5))
+tick_step = tick_mag * first(m for m in (1, 2, 2.5, 5, 10) if m * tick_mag >= r_grid_max / 5)
+r_ticks = collect(tick_step:tick_step:r_grid_max)
 
 fig = Figure(size = (1200, 1200), fontsize = 14, backgroundcolor = PAGE_BG)
 
