@@ -5,9 +5,8 @@
 
 using CairoMakie
 using Colors
+using DataFrames
 using Random
-
-Random.seed!(42)
 
 # Theme tokens
 const THEME       = get(ENV, "ANYPLOT_THEME", "light")
@@ -27,37 +26,50 @@ const IMPRINT_PALETTE = [
     colorant"#99B314",  # 8 — lime
 ]
 
-# Data — e-commerce support ticket categories, sorted descending by volume
-categories = ["Billing Issues", "Login Problems", "Delivery Delays",
-              "Product Damage", "Wrong Item", "App Crashes", "Other"]
-counts     = [342, 289, 213, 178, 145, 98, 65]
+# Constants
+const THRESHOLD = 80.0  # the Pareto 80/20 reference line, in percent
 
-n       = length(categories)
-total   = sum(counts)
-cum_pct = cumsum(counts) ./ total .* 100
+# Columns: set these to your table's column names
+const CATEGORY = "Issue Category"  # role: category
+const COUNT    = "Ticket Count"    # role: count
+
+# Data: replace this block with your own table, for example df = CSV.read("tickets.csv", DataFrame)
+Random.seed!(42)
+df = DataFrame(
+    CATEGORY => ["Billing Issues", "Login Problems", "Delivery Delays",
+                 "Product Damage", "Wrong Item", "App Crashes", "Other"],
+    COUNT    => [342, 289, 213, 178, 145, 98, 65],
+)
+
+# Plot: reads only df and the constants above
+rows    = sort(dropmissing(df, [CATEGORY, COUNT]), COUNT; rev = true)
+labels  = string.(rows[!, CATEGORY])
+counts  = rows[!, COUNT]
+n       = length(counts)
 xs      = collect(1:n)
+cum_pct = cumsum(counts) ./ sum(counts) .* 100
 
-# Interpolated x where cumulative line crosses 80% (for crossing annotation)
-cross_idx = findfirst(cum_pct .>= 80.0)
-cross_x   = xs[cross_idx - 1] +
-            (80.0 - cum_pct[cross_idx - 1]) /
+# Interpolated x where the cumulative line first reaches the threshold
+cross_idx = findfirst(cum_pct .>= THRESHOLD)
+cross_x   = cross_idx == 1 ? 1.0 :
+            xs[cross_idx - 1] +
+            (THRESHOLD - cum_pct[cross_idx - 1]) /
             (cum_pct[cross_idx] - cum_pct[cross_idx - 1])
 
-# --- Figure ------------------------------------------------------------------
 fig = Figure(
     size            = (1600, 900),
     fontsize        = 14,
     backgroundcolor = PAGE_BG,
 )
 
-# Primary axis: bars (left y = ticket counts)
+# Primary axis: bars (left y = counts)
 ax1 = Axis(
     fig[1, 1];
     title              = "bar-pareto · julia · makie · anyplot.ai",
     titlesize          = 20,
     titlecolor         = INK,
-    xlabel             = "Issue Category",
-    ylabel             = "Ticket Count",
+    xlabel             = CATEGORY,
+    ylabel             = COUNT,
     xlabelcolor        = INK,
     ylabelcolor        = INK,
     xticklabelcolor    = INK_SOFT,
@@ -69,7 +81,7 @@ ax1 = Axis(
     topspinevisible    = false,
     rightspinevisible  = false,
     backgroundcolor    = PAGE_BG,
-    xticks             = (xs, categories),
+    xticks             = (xs, labels),
     xticklabelrotation = π / 4,
     xticklabelalign    = (:right, :top),
     xticklabelsize     = 12,
@@ -82,7 +94,7 @@ ax1 = Axis(
     xminorgridvisible  = false,
 )
 
-# Secondary axis: cumulative % line (right y = 0–100%)
+# Secondary axis: cumulative % line (right y = 0-100%)
 ax2 = Axis(
     fig[1, 1];
     yaxisposition      = :right,
@@ -103,9 +115,12 @@ ax2 = Axis(
 )
 hidexdecorations!(ax2)
 linkxaxes!(ax1, ax2)
+
+# Both axes start at zero on the floor, so the bar baseline and 0% coincide
+ylims!(ax1, 0, maximum(counts) * 1.1)
 ylims!(ax2, 0, 110)
 
-# --- Bars (descending order, Imprint brand green) ----------------------------
+# Bars (descending order, Imprint brand green)
 barplot!(ax1, xs, counts;
     color       = IMPRINT_PALETTE[1],
     strokecolor = PAGE_BG,
@@ -113,14 +128,14 @@ barplot!(ax1, xs, counts;
     gap         = 0.15,
 )
 
-# --- 80% threshold line (matte red dashed — semantic anchor for threshold) ---
-hlines!(ax2, [80.0];
+# Threshold line (matte red dashed, the style guide's semantic anchor)
+hlines!(ax2, [THRESHOLD];
     color     = IMPRINT_PALETTE[5],
     linestyle = :dash,
     linewidth = 1.8,
 )
 
-# --- Cumulative % line with markers at bar centers ---------------------------
+# Cumulative % line with markers at bar centers
 lines!(ax2, xs, cum_pct;
     color     = IMPRINT_PALETTE[3],
     linewidth = 2.5,
@@ -132,22 +147,21 @@ scatter!(ax2, xs, cum_pct;
     strokecolor  = PAGE_BG,
 )
 
-# --- 80% crossing annotation: diamond + label reveal the "vital few" --------
-scatter!(ax2, [cross_x], [80.0];
+# Threshold crossing: diamond + label reveal the "vital few"
+scatter!(ax2, [cross_x], [THRESHOLD];
     color       = IMPRINT_PALETTE[5],
     marker      = :diamond,
     markersize  = 14,
     strokewidth = 1.5,
     strokecolor = PAGE_BG,
 )
-text!(ax2, [cross_x + 0.2], [89.0];
+text!(ax2, [cross_x + 0.2], [THRESHOLD + 9];
     text     = ["Top $(cross_idx) of $(n) categories"],
     color    = INK,
-    fontsize = 11,
+    fontsize = 12,
     align    = [(:left, :bottom)],
 )
 
-# --- Legend ------------------------------------------------------------------
 Legend(
     fig[1, 2],
     [
@@ -155,14 +169,14 @@ Legend(
         LineElement(color = IMPRINT_PALETTE[3], linewidth = 2.5),
         LineElement(color = IMPRINT_PALETTE[5], linestyle = :dash, linewidth = 1.8),
     ],
-    ["Ticket Count", "Cumulative %", "80% Threshold"],
+    [COUNT, "Cumulative %", "$(round(Int, THRESHOLD))% Threshold"],
     framecolor       = INK_SOFT,
     backgroundcolor  = ELEVATED_BG,
-    labelcolor  = INK,
-    labelsize   = 11,
-    patchsize   = (24, 10),
-    margin      = (8, 8, 8, 8),
+    labelcolor       = INK,
+    labelsize        = 12,
+    patchsize        = (24, 10),
+    margin           = (8, 8, 8, 8),
 )
 
-# --- Save --------------------------------------------------------------------
+# Save
 save("plot-$(THEME).png", fig; px_per_unit = 2)
