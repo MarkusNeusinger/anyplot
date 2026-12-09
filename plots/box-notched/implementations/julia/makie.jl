@@ -5,10 +5,9 @@
 
 using CairoMakie
 using Colors
+using DataFrames
 using Random
 using Statistics
-
-Random.seed!(42)
 
 # --- Theme tokens -----------------------------------------------------------
 const THEME    = get(ENV, "ANYPLOT_THEME", "light")
@@ -23,31 +22,40 @@ const IMPRINT_PALETTE = [
     colorant"#4467A3",  # 3 — blue
     colorant"#BD8233",  # 4 — ochre
     colorant"#AE3030",  # 5 — matte red
+    colorant"#2ABCCD",  # 6 — cyan
+    colorant"#954477",  # 7 — rose
+    colorant"#99B314",  # 8 — lime
 ]
 
-# --- Data ---------------------------------------------------------------
-# Reaction times (ms) across five cue conditions in a cognitive science
-# experiment. Sample sizes and spreads vary slightly, as they would in real
-# collected data, so some notches overlap (no significant median shift)
-# while others clearly separate.
-conditions = ["Baseline", "Visual Cue", "Auditory Cue", "Combined Cue", "Distraction"]
-means       = [450.0, 410.0, 440.0, 390.0, 480.0]
-stds        = [40.0, 35.0, 45.0, 30.0, 50.0]
-sample_size = 50
+# Columns: set these to your table's column names
+const CONDITION = "Condition"           # role: category
+const REACTION = "Reaction Time (ms)"   # role: value
 
-group_index = Int[]
-reaction_ms = Float64[]
-point_color = RGB{Float64}[]
-for (i, (mu, sigma)) in enumerate(zip(means, stds))
-    append!(group_index, fill(i, sample_size))
-    append!(reaction_ms, randn(sample_size) .* sigma .+ mu)
-    append!(point_color, fill(IMPRINT_PALETTE[i], sample_size))
-end
+# Data: replace this block with your own table, for example df = CSV.read("reaction.csv", DataFrame)
+# Reaction times (ms) across five cue conditions in a cognitive science
+# experiment. Spreads vary, as they would in real collected data, so some
+# notches overlap (no significant median shift) while others clearly separate.
+Random.seed!(42)
+conditions = ["Baseline", "Visual Cue", "Auditory Cue", "Combined Cue", "Distraction"]
+means = [450.0, 410.0, 440.0, 390.0, 480.0]
+stds = [40.0, 35.0, 45.0, 30.0, 50.0]
+sample_size = 50
+df = DataFrame(
+    CONDITION => repeat(conditions; inner = sample_size),
+    REACTION => reduce(vcat, [randn(sample_size) .* s .+ m for (m, s) in zip(means, stds)]),
+)
+
+# Plot: reads only df and the constants above
+rows = dropmissing(df, [CONDITION, REACTION])
+categories = unique(rows[!, CONDITION])
+group_index = [findfirst(==(c), categories) for c in rows[!, CONDITION]]
+reaction_ms = rows[!, REACTION]
+point_color = IMPRINT_PALETTE[mod1.(group_index, length(IMPRINT_PALETTE))]
 
 # Per-group median + notch band (±1.57 * IQR / sqrt(n), matching the spec's
 # 95%-CI notch formula) so the significance callout below is derived from the
 # actual sampled data rather than hard-coded.
-group_vals   = [reaction_ms[group_index .== i] for i in eachindex(conditions)]
+group_vals   = [reaction_ms[group_index .== i] for i in eachindex(categories)]
 group_median = [median(v) for v in group_vals]
 group_notch  = [1.57 * (quantile(v, 0.75) - quantile(v, 0.25)) / sqrt(length(v)) for v in group_vals]
 baseline_lo, baseline_hi = group_median[1] - group_notch[1], group_median[1] + group_notch[1]
@@ -69,13 +77,13 @@ ax = Axis(
     title              = "box-notched · julia · makie · anyplot.ai",
     titlesize          = 20,
     titlecolor         = INK,
-    xlabel             = "Condition",
-    ylabel             = "Reaction Time (ms)",
+    xlabel             = CONDITION,
+    ylabel             = REACTION,
     xlabelsize         = 14,
     ylabelsize         = 14,
     xlabelcolor        = INK,
     ylabelcolor        = INK,
-    xticks             = (1:length(conditions), conditions),
+    xticks             = (1:length(categories), categories),
     xticklabelsize     = 12,
     yticks             = y_tick_lo:50:y_tick_hi,
     yticklabelsize     = 12,
@@ -114,7 +122,7 @@ boxplot!(
 # to compare notch bands by eye. Picks the condition with the largest median
 # gap among the non-overlapping ones so the callout matches the most visually
 # obvious separation.
-non_overlapping = [i for i in 2:length(conditions)
+non_overlapping = [i for i in 2:length(categories)
                     if group_median[i] + group_notch[i] < baseline_lo ||
                        group_median[i] - group_notch[i] > baseline_hi]
 if !isempty(non_overlapping)
@@ -122,7 +130,7 @@ if !isempty(non_overlapping)
     bracket_y = maximum(vcat(group_vals[1], group_vals[callout_idx])) + 15
     bracket!(
         ax, 1, bracket_y, callout_idx, bracket_y;
-        text        = "$(conditions[callout_idx]) notch clears $(conditions[1]) — medians differ",
+        text        = "$(categories[callout_idx]) notch clears $(categories[1]) — medians differ",
         style       = :square,
         orientation = :up,
         width       = 12,
