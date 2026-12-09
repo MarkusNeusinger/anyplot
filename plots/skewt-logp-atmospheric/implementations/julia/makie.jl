@@ -1,141 +1,120 @@
 # anyplot.ai
 # skewt-logp-atmospheric: Skew-T Log-P Atmospheric Diagram
 # Library: makie 0.24.16 | Julia 1.13.4
-# Quality: 62/100 | Updated: 2026-11-16
+# Quality: 85/100 | Updated: 2026-12-09
 
 using CairoMakie
 using Colors
-using Random
+using DataFrames
 
-Random.seed!(42)
-
+# Theme tokens
 const THEME       = get(ENV, "ANYPLOT_THEME", "light")
 const PAGE_BG     = THEME == "light" ? colorant"#FAF8F1" : colorant"#1A1A17"
 const ELEVATED_BG = THEME == "light" ? colorant"#FFFDF6" : colorant"#242420"
 const INK         = THEME == "light" ? colorant"#1A1A17" : colorant"#F0EFE8"
 const INK_SOFT    = THEME == "light" ? colorant"#4A4A44" : colorant"#B8B7B0"
-const IMPRINT   = [
-    colorant"#009E73",
-    colorant"#C475FD",
-    colorant"#4467A3",
-    colorant"#BD8233",
-    colorant"#AE3030",
-    colorant"#2ABCCD",
-    colorant"#954477",
+
+# Imprint palette, canonical order
+const IMPRINT_PALETTE = [
+    colorant"#009E73", colorant"#C475FD", colorant"#4467A3", colorant"#BD8233",
+    colorant"#AE3030", colorant"#2ABCCD", colorant"#954477", colorant"#99B314",
 ]
 
-# Skew-T parameters and thermodynamic constants
-const SKEW     = 45.0
-const Lv_CONST = 2.501e6
-const Rd_CONST = 287.0
-const Rv_CONST = 461.5
-const Cp_CONST = 1005.0
+# Constants
+const SKEW      = 45.0     # x shift in °C per decade of pressure: the skew of the isotherms
+const LV_CONST  = 2.501e6  # latent heat of vaporisation, J/kg
+const RD_CONST  = 287.0    # gas constant of dry air, J/(kg K)
+const RV_CONST  = 461.5    # gas constant of water vapour, J/(kg K)
+const CP_CONST  = 1005.0   # specific heat of dry air, J/(kg K)
+const ISOTHERMS      = -120.0:10.0:60.0   # °C
+const DRY_ADIABATS   = -40.0:10.0:120.0   # potential temperature, °C
+const MOIST_ADIABATS = -5.0:5.0:35.0      # temperature at the bottom edge, °C
+const MIXING_RATIOS  = [2.0, 4.0, 8.0, 12.0, 20.0]  # g/kg
+const MIXING_TOP_HPA = 600.0              # mixing-ratio lines are drawn below this level
+const STANDARD_LEVELS = [1000.0, 925.0, 850.0, 700.0, 500.0, 400.0, 300.0, 200.0, 100.0]
+const TEMP_TICK_STEP  = 10.0
 
-# Coordinate helpers
-skew_x(T_C, P_hPa) = T_C + SKEW * log10(1000.0 / P_hPa)
-y_p(P_hPa)         = log10(P_hPa)
+# Skewed temperature coordinate and vertical coordinate (surface at the bottom)
+skew_x(t_c, p_hpa) = t_c + SKEW * log10(1000.0 / p_hpa)
+y_p(p_hpa)         = -log10(p_hpa)
 
-# Saturation vapor pressure via Bolton (1980), hPa
-sat_es(T_C) = 6.112 * exp(17.67 * T_C / (T_C + 243.5))
+# Saturation vapour pressure (Bolton 1980, hPa) and saturation mixing ratio (g/kg)
+sat_es(t_c)        = 6.112 * exp(17.67 * t_c / (t_c + 243.5))
+ws_sat(t_c, p_hpa) = 622.0 * sat_es(t_c) / (p_hpa - sat_es(t_c))
 
-# Saturation mixing ratio, g/kg
-ws_sat(T_C, P_hPa) = 622.0 * sat_es(T_C) / (P_hPa - sat_es(T_C))
-
-# Log-spaced pressure array from 1000 → 100 hPa
-const P_FINE = collect(exp10.(LinRange(log10(1000.0), log10(100.0), 300)))
-
-# Tropical convective sounding (standard atmosphere with instability)
-const P_OBS = [1000.0, 950.0, 925.0, 900.0, 850.0, 800.0, 750.0, 700.0,
-               650.0, 600.0, 550.0, 500.0, 450.0, 400.0, 350.0, 300.0,
-               250.0, 200.0, 150.0, 100.0]
-
-const T_OBS = [28.4,  25.6,  23.8,  21.6,  17.2,  12.4,   8.0,   3.2,
-               -1.8,  -7.2, -12.8, -19.2, -25.6, -33.2, -41.6, -50.4,
-               -59.2, -65.8, -68.4, -72.6]
-
-const TD_OBS = [24.8,  21.4,  19.6,  16.8,  10.4,   5.2,  -0.8,  -8.4,
-               -15.2, -22.6, -30.2, -38.4, -46.8, -52.6, -58.8, -63.2,
-               -68.4, -72.0, -74.2, -77.6]
-
-# Reference line helpers
-
-function isotherm_line(T0, p_arr)
-    return [skew_x(T0, P) for P in p_arr], y_p.(p_arr)
+# Pseudo-adiabatic lapse rate dT/dP in K/hPa
+function moist_lapse(t_k, p_hpa)
+    ws = max(0.0, ws_sat(t_k - 273.15, p_hpa) / 1000.0)
+    return (RD_CONST * t_k + LV_CONST * ws) /
+           (p_hpa * (CP_CONST + LV_CONST^2 * ws / (RV_CONST * t_k^2)))
 end
 
-function dry_adiabat_line(theta_K, p_arr)
-    Rcp = Rd_CONST / Cp_CONST
-    return [skew_x(theta_K * (P / 1000.0)^Rcp - 273.15, P) for P in p_arr], y_p.(p_arr)
-end
-
-function mixing_ratio_line(ws_gkg, p_arr)
-    xs = map(p_arr) do P
-        es_t = ws_gkg * P / (622.0 + ws_gkg)
-        es_t <= 0.0 && return NaN
-        a = log(es_t / 6.112)
-        skew_x(243.5 * a / (17.67 - a), P)
+# Temperatures (K) of a saturated parcel lifted from (t0_k, p0) through the levels ps
+function moist_path(t0_k, p0, ps)
+    out, t_k, prev = Float64[], t0_k, p0
+    for p in ps
+        t_k += moist_lapse(t_k, prev) * (p - prev)
+        prev = p
+        push!(out, t_k)
     end
-    return xs, y_p.(p_arr)
+    return out
 end
 
-function moist_adiabat_line(T0_C, P0_hPa, p_arr)
-    xs  = Float64[]
-    ys  = Float64[]
-    T_K = T0_C + 273.15
-    for i in 1:length(p_arr)
-        P = p_arr[i]
-        P > P0_hPa + 0.5 && continue
-        push!(xs, skew_x(T_K - 273.15, P))
-        push!(ys, y_p(P))
-        if i < length(p_arr)
-            ws    = max(0.0, ws_sat(T_K - 273.15, P) / 1000.0)
-            dT_dp = (Rd_CONST * T_K + Lv_CONST * ws) /
-                    (P * (Cp_CONST + Lv_CONST^2 * ws / (Rv_CONST * T_K^2)))
-            T_K   = T_K + dT_dp * (p_arr[i + 1] - P)
-        end
-    end
-    return xs, ys
+# Linear interpolation of vs over the ascending coordinate ys
+function lerp_at(y, ys, vs)
+    i = clamp(searchsortedlast(ys, y), 1, length(ys) - 1)
+    return vs[i] + (y - ys[i]) / (ys[i + 1] - ys[i]) * (vs[i + 1] - vs[i])
 end
 
-# Compute lifted parcel temperatures (Bolton 1980) and return LCL metadata.
-# p_arr must be sorted descending (1000 → 100 hPa).
-function lifted_parcel_temps(T_surf_C, Td_surf_C, P_surf_hPa, p_arr)
-    T_K  = T_surf_C + 273.15
-    Td_K = Td_surf_C + 273.15
-    Rcp  = Rd_CONST / Cp_CONST
+# Columns: set these to your table's column names
+const PRESSURE    = "Pressure (hPa)"      # role: pressure
+const TEMPERATURE = "Temperature (°C)"    # role: temperature
+const DEWPOINT    = "Dewpoint (°C)"       # role: dewpoint
 
-    # LCL temperature and pressure (Bolton 1980)
-    T_LCL_K = 56.0 + 1.0 / (1.0 / (Td_K - 56.0) + log(T_K / Td_K) / 800.0)
-    P_LCL   = P_surf_hPa * (T_LCL_K / T_K)^(Cp_CONST / Rd_CONST)
+# Data: replace this block with your own table, for example df = CSV.read("sounding.csv", DataFrame)
+# Tropical convective sounding, 20 levels from the surface to the lower stratosphere
+df = DataFrame(
+    PRESSURE => [1000.0, 950.0, 925.0, 900.0, 850.0, 800.0, 750.0, 700.0, 650.0, 600.0,
+                 550.0, 500.0, 450.0, 400.0, 350.0, 300.0, 250.0, 200.0, 150.0, 100.0],
+    TEMPERATURE => [28.4, 25.6, 23.8, 21.6, 17.2, 12.4, 8.0, 3.2, -1.8, -7.2,
+                    -12.8, -19.2, -25.6, -33.2, -41.6, -50.4, -59.2, -65.8, -68.4, -72.6],
+    DEWPOINT => [24.8, 21.4, 19.6, 16.8, 10.4, 5.2, -0.8, -8.4, -15.2, -22.6,
+                 -30.2, -38.4, -46.8, -52.6, -58.8, -63.2, -68.4, -72.0, -74.2, -77.6],
+)
 
-    T_moist = T_LCL_K
-    prev_P  = P_LCL
-    T_out   = Float64[]
+# Plot: reads only df and the constants above
+obs    = sort(dropmissing(df, PRESSURE), PRESSURE; rev = true)
+p_obs  = Float64.(obs[!, PRESSURE])
+t_obs  = Float64.(coalesce.(obs[!, TEMPERATURE], NaN))
+td_obs = Float64.(coalesce.(obs[!, DEWPOINT], NaN))
+env    = dropmissing(obs, [PRESSURE, TEMPERATURE])
 
-    for P in p_arr
-        if P >= P_LCL
-            # Dry adiabatic lifting
-            push!(T_out, T_K * (P / P_surf_hPa)^Rcp - 273.15)
-        else
-            # Moist adiabatic lifting — one Euler step from prev level
-            ws      = max(0.0, ws_sat(T_moist - 273.15, prev_P) / 1000.0)
-            dT_dp   = (Rd_CONST * T_moist + Lv_CONST * ws) /
-                      (prev_P * (Cp_CONST + Lv_CONST^2 * ws / (Rv_CONST * T_moist^2)))
-            T_moist = T_moist + dT_dp * (P - prev_P)
-            prev_P  = P
-            push!(T_out, T_moist - 273.15)
-        end
-    end
-    return T_out, T_LCL_K - 273.15, P_LCL
-end
+p_surf, p_top = maximum(p_obs), minimum(p_obs)
+pad     = 0.03   # decades of room beyond the first and last level
+p_bot   = p_surf * 10^pad
+p_edge  = p_top / 10^pad
+p_ref   = exp10.(range(log10(p_bot), log10(p_edge); length = 300))
+p_fine  = exp10.(range(log10(p_surf), log10(p_top); length = 300))
 
-# Parcel path at both resolutions
-parcel_Ts_obs, T_LCL_C, P_LCL_hPa = lifted_parcel_temps(
-    T_OBS[1], TD_OBS[1], P_OBS[1], P_OBS)
-parcel_Ts_fine, _, _ = lifted_parcel_temps(
-    T_OBS[1], TD_OBS[1], P_OBS[1], P_FINE)
+x_obs   = skew_x.(t_obs, p_obs)
+xd_obs  = skew_x.(td_obs, p_obs)
+x_lo    = minimum(filter(isfinite, vcat(x_obs, xd_obs))) - 8.0
+x_hi    = maximum(filter(isfinite, x_obs)) + 22.0
 
-# Figure
+# Lifted parcel from the surface: dry adiabat up to the LCL (Bolton 1980), then pseudo-adiabat
+t_s_k   = t_obs[1] + 273.15
+td_s_k  = td_obs[1] + 273.15
+t_lcl_k = 56.0 + 1.0 / (1.0 / (td_s_k - 56.0) + log(t_s_k / td_s_k) / 800.0)
+p_lcl   = p_surf * (t_lcl_k / t_s_k)^(CP_CONST / RD_CONST)
+below   = p_fine .>= p_lcl
+parcel_t = vcat(
+    t_s_k .* (p_fine[below] ./ p_surf) .^ (RD_CONST / CP_CONST),
+    moist_path(t_lcl_k, p_lcl, p_fine[.!below]),
+) .- 273.15
+parcel_x = skew_x.(parcel_t, p_fine)
+env_t    = [lerp_at(y_p(p), y_p.(env[!, PRESSURE]), Float64.(env[!, TEMPERATURE])) for p in p_fine]
+buoyant  = parcel_t .> env_t
+
 fig = Figure(
     size            = (1600, 900),
     fontsize        = 14,
@@ -144,172 +123,102 @@ fig = Figure(
 
 ax = Axis(
     fig[1, 1];
-    title              = "skewt-logp-atmospheric · julia · makie · anyplot.ai",
-    titlesize          = 20,
-    titlecolor         = INK,
-    xlabel             = "Temperature (°C)",
-    ylabel             = "Pressure (hPa)",
-    xlabelsize         = 14,
-    ylabelsize         = 14,
-    xticklabelsize     = 12,
-    yticklabelsize     = 12,
-    xlabelcolor        = INK,
-    ylabelcolor        = INK,
-    xticklabelcolor    = INK_SOFT,
-    yticklabelcolor    = INK_SOFT,
-    xtickcolor         = INK_SOFT,
-    ytickcolor         = INK_SOFT,
-    backgroundcolor    = PAGE_BG,
-    leftspinecolor     = INK_SOFT,
-    bottomspinecolor   = INK_SOFT,
-    topspinevisible    = false,
-    rightspinevisible  = false,
-    xgridvisible       = false,
-    ygridvisible       = false,
-    yreversed          = true,
+    title             = "skewt-logp-atmospheric · julia · makie · anyplot.ai",
+    titlesize         = 20,
+    titlecolor        = INK,
+    xlabel            = TEMPERATURE,
+    ylabel            = PRESSURE,
+    xlabelsize        = 14,
+    ylabelsize        = 14,
+    xticklabelsize    = 12,
+    yticklabelsize    = 12,
+    xlabelcolor       = INK,
+    ylabelcolor       = INK,
+    xticklabelcolor   = INK_SOFT,
+    yticklabelcolor   = INK_SOFT,
+    xtickcolor        = INK_SOFT,
+    ytickcolor        = INK_SOFT,
+    backgroundcolor   = PAGE_BG,
+    leftspinecolor    = INK_SOFT,
+    bottomspinecolor  = INK_SOFT,
+    topspinevisible   = false,
+    rightspinevisible = false,
+    xgridvisible      = false,
+    ygridvisible      = false,
 )
 
-# Y-axis: log10(P) with 1000 hPa at bottom, 100 hPa at top
-ylims!(ax, y_p(100.0) - 0.02, y_p(1000.0) + 0.02)
-const P_YTICKS = [1000.0, 925.0, 850.0, 700.0, 500.0, 400.0, 300.0, 200.0, 100.0]
-ax.yticks = (y_p.(P_YTICKS), string.(Int.(P_YTICKS)))
+# Vertical axis: log pressure, surface at the bottom
+ylims!(ax, y_p(p_bot), y_p(p_edge))
+levels = filter(p -> p_top <= p <= p_surf, STANDARD_LEVELS)
+ax.yticks = (y_p.(levels), string.(Int.(levels)))
 
-# X-axis: skewed temperature coordinate, ticks at surface temps
-xlims!(ax, -47.0, 88.0)
-const T_XTICKS = Float64[-40, -30, -20, -10, 0, 10, 20, 30, 40]
-ax.xticks = (T_XTICKS, string.(Int.(T_XTICKS)) .* "°")
+# Horizontal axis: ticks sit where each isotherm meets the bottom edge
+xlims!(ax, x_lo, x_hi)
+tick_t = filter(t -> x_lo <= skew_x(t, p_bot) <= x_hi, collect(-100.0:TEMP_TICK_STEP:100.0))
+ax.xticks = (skew_x.(tick_t, p_bot), string.(Int.(tick_t)) .* "°")
 
-# Background isobars
-isobar_col = RGBAf(INK.r, INK.g, INK.b, 0.08f0)
-for P in [950.0, 925.0, 850.0, 800.0, 750.0, 700.0, 650.0, 600.0, 550.0,
-          500.0, 450.0, 400.0, 350.0, 300.0, 250.0, 200.0, 150.0]
-    hlines!(ax, y_p(P); color = isobar_col, linewidth = 0.6)
+# Reference families: the Imprint blue, cyan and rose, each with its own line style, lighter than the profiles
+ref_alpha  = THEME == "light" ? 0.60f0 : 0.75f0
+dry_col    = RGBAf(IMPRINT_PALETTE[3].r, IMPRINT_PALETTE[3].g, IMPRINT_PALETTE[3].b, ref_alpha)
+moist_col  = RGBAf(IMPRINT_PALETTE[6].r, IMPRINT_PALETTE[6].g, IMPRINT_PALETTE[6].b, ref_alpha)
+mixing_col = RGBAf(IMPRINT_PALETTE[7].r, IMPRINT_PALETTE[7].g, IMPRINT_PALETTE[7].b, ref_alpha)
+iso_col    = RGBAf(INK_SOFT.r, INK_SOFT.g, INK_SOFT.b, 0.30f0)
+
+for p in levels
+    hlines!(ax, y_p(p); color = RGBAf(INK.r, INK.g, INK.b, 0.12f0), linewidth = 0.8)
 end
 
-# Isotherms (every 10 °C)
-iso_col = THEME == "light" ?
-    RGBAf(0.55f0, 0.55f0, 0.55f0, 0.28f0) :
-    RGBAf(0.62f0, 0.62f0, 0.62f0, 0.22f0)
-
-for T0 in -60.0:10.0:60.0
-    xs, ys = isotherm_line(T0, P_FINE)
-    lines!(ax, xs, ys; color = iso_col, linewidth = 0.7)
-    x_bot = skew_x(T0, 1000.0)
-    if -47.0 <= x_bot <= 88.0
-        text!(ax, x_bot, y_p(1000.0) - 0.014;
-              text    = "$(Int(T0))°",
-              fontsize = 10,
-              color   = INK_SOFT,
-              align   = (:center, :top))
-    end
+for t0 in ISOTHERMS
+    lines!(ax, skew_x.(t0, p_ref), y_p.(p_ref); color = iso_col, linewidth = 1.0)
 end
 
-# Dry adiabats (potential temperature from -40 to 80 °C, every 10 °C)
-dry_col = THEME == "light" ?
-    RGBAf(0.84f0, 0.37f0, 0.0f0, 0.40f0) :
-    RGBAf(0.90f0, 0.55f0, 0.20f0, 0.33f0)
-
-for (i, theta_C) in enumerate(-40.0:10.0:80.0)
-    xs, ys = dry_adiabat_line(theta_C + 273.15, P_FINE)
-    lbl    = i == 1 ? "Dry adiabat" : nothing
-    if isnothing(lbl)
-        lines!(ax, xs, ys; color = dry_col, linewidth = 0.8, linestyle = :dash)
-    else
-        lines!(ax, xs, ys; color = dry_col, linewidth = 0.8, linestyle = :dash, label = lbl)
-    end
+for (i, theta_c) in enumerate(DRY_ADIABATS)
+    t_dry = (theta_c + 273.15) .* (p_ref ./ 1000.0) .^ (RD_CONST / CP_CONST) .- 273.15
+    lines!(ax, skew_x.(t_dry, p_ref), y_p.(p_ref); color = dry_col, linewidth = 1.5,
+           linestyle = :dash, label = i == 1 ? "Dry adiabat" : nothing)
 end
 
-# Moist adiabats (surface start temps -5 to 35 °C, every 5 °C)
-moist_col = THEME == "light" ?
-    RGBAf(0.0f0, 0.447f0, 0.698f0, 0.42f0) :
-    RGBAf(0.25f0, 0.62f0, 0.87f0, 0.35f0)
-
-for (i, T_start) in enumerate(-5.0:5.0:35.0)
-    xs, ys = moist_adiabat_line(T_start, 1000.0, P_FINE)
-    lbl    = i == 1 ? "Moist adiabat" : nothing
-    if isnothing(lbl)
-        lines!(ax, xs, ys; color = moist_col, linewidth = 0.8, linestyle = :dashdot)
-    else
-        lines!(ax, xs, ys; color = moist_col, linewidth = 0.8, linestyle = :dashdot, label = lbl)
-    end
+for (i, t0_c) in enumerate(MOIST_ADIABATS)
+    t_moist = vcat(t0_c + 273.15, moist_path(t0_c + 273.15, p_ref[1], p_ref[2:end])) .- 273.15
+    lines!(ax, skew_x.(t_moist, p_ref), y_p.(p_ref); color = moist_col, linewidth = 1.5,
+           linestyle = :dashdot, label = i == 1 ? "Moist adiabat" : nothing)
 end
 
-# Mixing ratio lines (g/kg), displayed only below 600 hPa
-p_low   = P_FINE[P_FINE .>= 599.0]
-mix_col = THEME == "light" ?
-    RGBAf(0.0f0, 0.62f0, 0.45f0, 0.48f0) :
-    RGBAf(0.0f0, 0.75f0, 0.55f0, 0.40f0)
-
-for (i, ws_gkg) in enumerate([2.0, 4.0, 8.0, 12.0, 20.0])
-    xs, ys = mixing_ratio_line(ws_gkg, p_low)
-    valid  = .!isnan.(xs) .& isfinite.(xs)
-    lbl    = i == 1 ? "Mixing ratio" : nothing
-    if any(valid)
-        if isnothing(lbl)
-            lines!(ax, xs[valid], ys[valid]; color = mix_col, linewidth = 0.7, linestyle = :dot)
-        else
-            lines!(ax, xs[valid], ys[valid]; color = mix_col, linewidth = 0.7, linestyle = :dot, label = lbl)
-        end
-        # Label at top of visible section (600 hPa)
-        x_top = xs[valid][end]
-        y_top = ys[valid][end]
-        if -47.0 <= x_top <= 88.0
-            text!(ax, x_top, y_top;
-                  text    = "$(Int(ws_gkg))",
-                  fontsize = 10,
-                  color   = mix_col,
-                  align   = (:center, :bottom))
-        end
-    end
+p_mix = p_ref[p_ref .>= MIXING_TOP_HPA]
+for (i, w_gkg) in enumerate(MIXING_RATIOS)
+    e_hpa = w_gkg .* p_mix ./ (622.0 + w_gkg)
+    t_mix = 243.5 .* log.(e_hpa ./ 6.112) ./ (17.67 .- log.(e_hpa ./ 6.112))
+    lines!(ax, skew_x.(t_mix, p_mix), y_p.(p_mix); color = mixing_col, linewidth = 1.5,
+           linestyle = :dot, label = i == 1 ? "Mixing ratio (g/kg)" : nothing)
+    text!(ax, skew_x(t_mix[end], p_mix[end]), y_p(p_mix[end]);
+          text = string(Int(w_gkg)), fontsize = 12, color = INK_SOFT, align = (:center, :bottom))
 end
 
-# CAPE region — poly! fills the closed polygon between parcel and environment.
-# This uses Makie's native polygon primitive for efficient filled-area rendering.
-cape_mask = parcel_Ts_obs .> T_OBS
-if any(cape_mask)
-    ci          = findall(cape_mask)
-    env_xs_c    = [skew_x(T_OBS[i],        P_OBS[i]) for i in ci]
-    par_xs_c    = [skew_x(parcel_Ts_obs[i], P_OBS[i]) for i in ci]
-    ys_c        = y_p.(P_OBS[ci])
-    cape_pts    = Point2f.(
-        vcat(par_xs_c, reverse(env_xs_c)),
-        vcat(ys_c,     reverse(ys_c)),
-    )
-    cape_fill = RGBAf(IMPRINT[5].r, IMPRINT[5].g, IMPRINT[5].b, 0.45f0)
-    poly!(ax, cape_pts; color = cape_fill, strokewidth = 0, label = "CAPE")
+# CAPE: where the drawn parcel path is warmer than the environment
+cape_col = RGBAf(IMPRINT_PALETTE[5].r, IMPRINT_PALETTE[5].g, IMPRINT_PALETTE[5].b, 0.45f0)
+env_x    = skew_x.(env_t, p_fine)
+runs     = findall(diff(vcat(false, buoyant, false)) .!= 0)
+for k in 1:2:length(runs)
+    idx = runs[k]:(runs[k + 1] - 1)
+    poly!(ax, Point2f.(vcat(parcel_x[idx], reverse(env_x[idx])), vcat(y_p.(p_fine[idx]), reverse(y_p.(p_fine[idx]))));
+          color = cape_col, strokewidth = 0, label = k == 1 ? "CAPE" : nothing)
 end
 
-# Lifted parcel trace (smooth, fine resolution)
-parcel_xs_fine = [skew_x(T, P) for (T, P) in zip(parcel_Ts_fine, P_FINE)]
-lines!(ax, parcel_xs_fine, y_p.(P_FINE);
-       color = IMPRINT[4], linewidth = 2.5, linestyle = :dashdotdot,
-       label = "Lifted parcel")
+lines!(ax, parcel_x, y_p.(p_fine);
+       color = IMPRINT_PALETTE[4], linewidth = 2.5, linestyle = :dashdotdot, label = "Lifted parcel")
 
-# LCL marker
-lcl_x = skew_x(T_LCL_C, P_LCL_hPa)
-lcl_y = y_p(P_LCL_hPa)
-scatter!(ax, [lcl_x], [lcl_y];
-         color = IMPRINT[4], markersize = 10, marker = :diamond, strokewidth = 0)
-text!(ax, lcl_x + 1.5, lcl_y;
-      text    = "LCL",
-      fontsize = 10,
-      color   = IMPRINT[4],
-      align   = (:left, :center))
+# LCL marker, label to the right where the temperature profile is not
+scatter!(ax, [skew_x(t_lcl_k - 273.15, p_lcl)], [y_p(p_lcl)];
+         color = IMPRINT_PALETTE[4], markersize = 12, marker = :diamond, strokewidth = 0)
+text!(ax, skew_x(t_lcl_k - 273.15, p_lcl) + 5.0, y_p(p_lcl);
+      text = "LCL", fontsize = 12, color = INK, align = (:left, :center))
 
 # Sounding profiles
-T_xs   = [skew_x(T, P) for (T, P) in zip(T_OBS, P_OBS)]
-TD_xs  = [skew_x(Td, P) for (Td, P) in zip(TD_OBS, P_OBS)]
-obs_ys = y_p.(P_OBS)
-
-lines!(ax, T_xs, obs_ys;
-       color = IMPRINT[1], linewidth = 3.5, label = "Temperature")
-scatter!(ax, T_xs, obs_ys;
-         color = IMPRINT[1], markersize = 7, strokewidth = 0)
-
-lines!(ax, TD_xs, obs_ys;
-       color = IMPRINT[2], linewidth = 3.5, linestyle = :dash, label = "Dewpoint")
-scatter!(ax, TD_xs, obs_ys;
-         color = IMPRINT[2], markersize = 7, strokewidth = 0)
+lines!(ax, x_obs, y_p.(p_obs); color = IMPRINT_PALETTE[1], linewidth = 3.5, label = "Temperature")
+scatter!(ax, x_obs, y_p.(p_obs); color = IMPRINT_PALETTE[1], markersize = 7, strokewidth = 0)
+lines!(ax, xd_obs, y_p.(p_obs); color = IMPRINT_PALETTE[2], linewidth = 3.5, linestyle = :dash,
+       label = "Dewpoint")
+scatter!(ax, xd_obs, y_p.(p_obs); color = IMPRINT_PALETTE[2], markersize = 7, strokewidth = 0)
 
 axislegend(ax;
     position        = :rt,
@@ -320,4 +229,5 @@ axislegend(ax;
     labelsize       = 12,
 )
 
+# Save
 save("plot-$(THEME).png", fig; px_per_unit = 2)
