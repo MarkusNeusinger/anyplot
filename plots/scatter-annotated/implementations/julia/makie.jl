@@ -1,14 +1,13 @@
 # anyplot.ai
 # scatter-annotated: Annotated Scatter Plot with Text Labels
-# Library: makie 0.21.9 | Julia 1.11.9
-# Quality: 88/100 | Created: 2026-09-05
+# Library: makie 0.24.16 | Julia 1.13.4
+# Quality: 85/100 | Updated: 2026-12-09
 
 using CairoMakie
 using Colors
+using DataFrames
 using Random
 using Statistics
-
-Random.seed!(42)
 
 # --- Theme tokens -------------------------------------------------------
 const THEME    = get(ENV, "ANYPLOT_THEME", "light")
@@ -17,7 +16,13 @@ const INK      = THEME == "light" ? colorant"#1A1A17" : colorant"#F0EFE8"
 const INK_SOFT = THEME == "light" ? colorant"#4A4A44" : colorant"#B8B7B0"
 const BRAND    = colorant"#009E73"  # Imprint palette position 1 — always first series
 
-# --- Data -----------------------------------------------------------------
+# Columns: set these to your table's column names
+const COMPANY = "Company"                    # role: label
+const RD_SPEND = "R&D Spend (\$M)"           # role: x
+const REVENUE_GROWTH = "Revenue Growth (%)"  # role: y
+
+# Data: replace this block with your own table, for example df = CSV.read("companies.csv", DataFrame)
+Random.seed!(42)
 company_names = [
     "NovaSys", "ByteForge", "QuantumLeap", "DataWeave", "CloudPeak", "SwiftAI",
     "NeuralArc", "EdgeStack", "VectorFlow", "PixelCraft", "StreamLine", "CoreLogic",
@@ -25,19 +30,25 @@ company_names = [
     "BluePeak", "RedShift", "OrbitLabs", "FusionWorks", "PrimeCode", "NextWave",
 ]
 n = length(company_names)
-
-rd_spend = round.(exp.(randn(n) .* 0.4 .+ 2.5); digits=1)                 # R&D spend ($M)
+spend = round.(exp.(randn(n) .* 0.4 .+ 2.5); digits=1)
 
 # Log-normal spend naturally throws a far-right tail; cap the single biggest
 # spender's gap above the rest to 20% of the remaining cluster's range so the
 # outlier still reads as notable without stranding the right side of the canvas.
-sorted_spend = sort(rd_spend)
+sorted_spend = sort(spend)
 gap_cap = 0.2 * (sorted_spend[end-1] - sorted_spend[1])
-if maximum(rd_spend) - sorted_spend[end-1] > gap_cap
-    rd_spend[argmax(rd_spend)] = round(sorted_spend[end-1] + gap_cap; digits=1)
+if maximum(spend) - sorted_spend[end-1] > gap_cap
+    spend[argmax(spend)] = round(sorted_spend[end-1] + gap_cap; digits=1)
 end
+growth = round.(0.9 .* spend .+ randn(n) .* 6 .+ 5; digits=1)
+df = DataFrame(COMPANY => company_names, RD_SPEND => spend, REVENUE_GROWTH => growth)
 
-revenue_growth = round.(0.9 .* rd_spend .+ randn(n) .* 6 .+ 5; digits=1)  # Revenue growth (%)
+# Plot
+rows = dropmissing(df, [COMPANY, RD_SPEND, REVENUE_GROWTH])
+company_names = string.(rows[!, COMPANY])
+rd_spend = Float64.(rows[!, RD_SPEND])
+revenue_growth = Float64.(rows[!, REVENUE_GROWTH])
+n = nrow(rows)
 
 # Highlight a handful of notable points instead of labeling all 24: the
 # biggest / leanest spenders, the top / bottom growers, and the two
@@ -99,9 +110,8 @@ y_pad = 0.12 * y_range
 x_lo, x_hi = min(minimum(rd_spend), minimum(label_x)) - x_pad, max(maximum(rd_spend), maximum(label_x)) + x_pad
 y_lo, y_hi = min(minimum(revenue_growth), minimum(label_y)) - y_pad, max(maximum(revenue_growth), maximum(label_y)) + y_pad
 
-# --- Plot -------------------------------------------------------------------
 fig = Figure(
-    resolution      = (1600, 900),
+    size            = (1600, 900),
     fontsize        = 14,
     backgroundcolor = PAGE_BG,
 )
@@ -111,8 +121,8 @@ ax = Axis(
     title             = "scatter-annotated · julia · makie · anyplot.ai",
     titlesize         = 20,
     titlecolor        = INK,
-    xlabel            = "R&D Spend (\$M)",
-    ylabel            = "Revenue Growth (%)",
+    xlabel            = RD_SPEND,
+    ylabel            = REVENUE_GROWTH,
     xlabelsize        = 14,
     ylabelsize        = 14,
     xlabelcolor       = INK,
