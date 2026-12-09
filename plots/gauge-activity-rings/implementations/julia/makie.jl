@@ -74,7 +74,8 @@ ax = Axis(
     yticklabelsvisible = false,
 )
 
-limits!(ax, -lim, lim, -lim, lim)
+# Content sits above the legend strip, so the window is shifted down and trimmed at the top
+limits!(ax, -0.88 * lim, 0.88 * lim, -lim + 0.02, 0.8 * lim + 0.1)
 
 # Ring drawing parameters
 const N_PTS = 360
@@ -94,11 +95,7 @@ for (r, frac, col) in zip(ring_radii, fractions, ring_colors)
     θ_arc = range(π / 2, π / 2 - sweep; length = n_arc)
     x_arc = r .* cos.(θ_arc)
     y_arc = r .* sin.(θ_arc)
-    lines!(ax, x_arc, y_arc; linewidth = LW, color = col)
-
-    # Circular end caps that match the line width for a rounded look
-    scatter!(ax, [x_arc[1]],   [y_arc[1]];   color = col, markersize = LW, strokewidth = 0)
-    scatter!(ax, [x_arc[end]], [y_arc[end]]; color = col, markersize = LW, strokewidth = 0)
+    lines!(ax, x_arc, y_arc; linewidth = LW, color = col, linecap = :round)
 end
 
 # Center summary text
