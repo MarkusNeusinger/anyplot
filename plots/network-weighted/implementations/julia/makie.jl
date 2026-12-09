@@ -5,10 +5,9 @@
 
 using CairoMakie
 using Colors
+using DataFrames
 using Random
 using Statistics
-
-Random.seed!(42)
 
 # --- Theme tokens -----------------------------------------------------------
 const THEME       = get(ENV, "ANYPLOT_THEME", "light")
@@ -18,38 +17,61 @@ const INK         = THEME == "light" ? colorant"#1A1A17" : colorant"#F0EFE8"
 const INK_SOFT    = THEME == "light" ? colorant"#4A4A44" : colorant"#B8B7B0"
 
 const IMPRINT_PALETTE = [
-    colorant"#009E73",  # 1 — Americas
-    colorant"#C475FD",  # 2 — Europe
-    colorant"#4467A3",  # 3 — Asia
+    colorant"#009E73", colorant"#C475FD", colorant"#4467A3", colorant"#BD8233",
+    colorant"#AE3030", colorant"#2ABCCD", colorant"#954477", colorant"#99B314",
 ]
 
-# --- Data: bilateral trade network, annual volume in billions USD ----------
-countries = [
-    "USA", "China", "Germany", "Japan", "UK", "France",
-    "India", "Brazil", "South Korea", "Canada", "Mexico", "Netherlands",
+# Columns: set these to your table's column names
+const SOURCE       = "source"        # role: source
+const TARGET       = "target"        # role: target
+const WEIGHT       = "weight"        # role: weight
+const SOURCE_GROUP = "source_group"  # role: source_group
+const TARGET_GROUP = "target_group"  # role: target_group
+
+# Data: bilateral trade network, annual volume in billions USD; replace this block with your own edge table, for example df = CSV.read("edges.csv", DataFrame)
+Random.seed!(42)
+Americas, Europe, Asia = "Americas", "Europe", "Asia"
+edge_rows = [
+    ("USA", "Germany", 200, Americas, Europe), ("USA", "China", 575, Americas, Asia),
+    ("USA", "Canada", 520, Americas, Americas), ("USA", "Mexico", 460, Americas, Americas),
+    ("USA", "Japan", 240, Americas, Asia), ("USA", "UK", 175, Americas, Europe),
+    ("China", "Germany", 265, Asia, Europe), ("China", "Japan", 330, Asia, Asia),
+    ("China", "South Korea", 285, Asia, Asia), ("China", "Netherlands", 155, Asia, Europe),
+    ("Germany", "France", 220, Europe, Europe), ("Germany", "Netherlands", 185, Europe, Europe),
+    ("Germany", "UK", 165, Europe, Europe), ("France", "UK", 140, Europe, Europe),
+    ("UK", "Netherlands", 120, Europe, Europe), ("Japan", "South Korea", 130, Asia, Asia),
+    ("India", "China", 110, Asia, Asia), ("India", "USA", 95, Asia, Americas),
+    ("Brazil", "USA", 80, Americas, Americas), ("Brazil", "China", 90, Americas, Asia),
+    ("Mexico", "China", 65, Americas, Asia), ("Canada", "China", 75, Americas, Asia),
+    ("Netherlands", "France", 90, Europe, Europe), ("South Korea", "USA", 105, Asia, Americas),
 ]
-region = [1, 3, 2, 3, 2, 2, 3, 1, 3, 1, 1, 2]
-region_names = ["Americas", "Europe", "Asia"]
+df = DataFrame(
+    SOURCE => [r[1] for r in edge_rows],
+    TARGET => [r[2] for r in edge_rows],
+    WEIGHT => [r[3] for r in edge_rows],
+    SOURCE_GROUP => [r[4] for r in edge_rows],
+    TARGET_GROUP => [r[5] for r in edge_rows],
+)
+
+# Plot: reads only df and the constants above
+# --- Derived from df ----------------------------------------------------------
+countries = unique(vec(permutedims(hcat(df[!, SOURCE], df[!, TARGET]))))
 n = length(countries)
+node_index = Dict(c => i for (i, c) in enumerate(countries))
+region_names = unique(vec(permutedims(hcat(df[!, SOURCE_GROUP], df[!, TARGET_GROUP]))))
+node_group = Dict{String,String}()
+for row in eachrow(df)
+    node_group[row[SOURCE]] = row[SOURCE_GROUP]
+    node_group[row[TARGET]] = row[TARGET_GROUP]
+end
+region = [findfirst(==(node_group[c]), region_names) for c in countries]
 
-# (source, target, weight) — weight is annual trade volume in $B, scaled to
-# realistic bilateral-trade magnitudes while preserving the relative ranking
-# (China/Canada/Mexico as USA's top partners)
-edges = [
-    (1, 2, 575), (1, 10, 520), (1, 11, 460), (1, 3, 200), (1, 4, 240), (1, 5, 175),
-    (2, 3, 265), (2, 4, 330), (2, 9, 285), (2, 12, 155),
-    (3, 6, 220), (3, 12, 185), (3, 5, 165),
-    (6, 5, 140), (5, 12, 120), (4, 9, 130),
-    (7, 2, 110), (7, 1, 95),
-    (8, 1, 80), (8, 2, 90),
-    (11, 2, 65), (10, 2, 75),
-    (12, 6, 90), (9, 1, 105),
-]
-weights = [w for (_, _, w) in edges]
+edges = [(node_index[r[SOURCE]], node_index[r[TARGET]], r[WEIGHT]) for r in eachrow(df)]
+weights = df[!, WEIGHT]
 min_weight, max_weight = extrema(weights)
 mean_weight = mean(weights)
 
-weighted_degree = zeros(Int, n)
+weighted_degree = zeros(Float64, n)
 for (a, b, w) in edges
     weighted_degree[a] += w
     weighted_degree[b] += w
@@ -140,6 +162,16 @@ limits!(ax, 0, 1, 0, 1)
 # (sign alternating by index) so near-parallel edges converging on the same
 # hub node stay visually separable instead of overlapping — still a single
 # batched linesegments! call.
+# Distance from a node to a segment, in rough pixel-proportional units
+# (x spans about 1300 px, y about 740 px)
+seg_dist(px, py, x1, y1, x2, y2) = begin
+    sx, sy = 1300.0, 740.0
+    vx, vy = (x2 - x1) * sx, (y2 - y1) * sy
+    wx, wy = (px - x1) * sx, (py - y1) * sy
+    t = clamp((wx * vx + wy * vy) / max(vx^2 + vy^2, 1e-9), 0.0, 1.0)
+    sqrt((wx - t * vx)^2 + (wy - t * vy)^2) / 1300.0
+end
+
 edge_points = Vector{Point2f}(undef, 4 * length(edges))
 edge_widths = Vector{Float32}(undef, 4 * length(edges))
 edge_mid    = Vector{Point2f}(undef, length(edges))
@@ -152,7 +184,18 @@ for (idx, (a, b, w)) in enumerate(edges)
     perp_x, perp_y = -edy / ed, edx / ed
     curve_sign = isodd(idx) ? 1.0 : -1.0
     mx, my = (pos_x[a] + pos_x[b]) / 2, (pos_y[a] + pos_y[b]) / 2
-    mid = Point2f(mx + perp_x * 0.028 * curve_sign, my + perp_y * 0.028 * curve_sign)
+    # Try bow offsets from small to large, alternating side, and keep the first
+    # one whose path stays clear of every node that is not an endpoint
+    mid = Point2f(mx, my)
+    for bow in (0.028, 0.06, 0.09, 0.12, 0.16, 0.2), side in (curve_sign, -curve_sign)
+        mid = Point2f(mx + perp_x * bow * side, my + perp_y * bow * side)
+        clear = all(
+            min(seg_dist(pos_x[c], pos_y[c], pos_x[a], pos_y[a], mid[1], mid[2]),
+                seg_dist(pos_x[c], pos_y[c], mid[1], mid[2], pos_x[b], pos_y[b])) > 0.05
+            for c in 1:n if c != a && c != b
+        )
+        clear && break
+    end
     edge_mid[idx] = mid
 
     width = 1.4 + (w - min_weight) / (max_weight - min_weight) * (9.0 - 1.4)
@@ -176,14 +219,34 @@ lines!(
     color     = (IMPRINT_PALETTE[1], 0.85),
     linewidth = top_width + 1.5,
 )
+# Label position: scan beside the corridor, nearest first, and keep the first
+# spot whose text box clears every other edge segment and every node
+label_pos = Point2f(edge_mid[top_idx][1], edge_mid[top_idx][2])
+ta, tb = Point2f(pos_x[top_a], pos_y[top_a]), Point2f(pos_x[top_b], pos_y[top_b])
+found = false
+mid_top = edge_mid[top_idx]
+grid = [Point2f(gx, gy) for gx in 0.05:0.01:0.95, gy in 0.08:0.01:0.94]
+sort!(vec(grid); by = g -> hypot((g[1] - mid_top[1]) * 1300, (g[2] - mid_top[2]) * 740))
+for cand in vec(grid)
+    found && break
+    boxes = [(cand[1] + dx / 1300.0, cand[2] + dy / 740.0) for dx in -120:20:120, dy in (-10, 0, 10)]
+    clear_edges = all(
+        seg_dist(bx, by, edge_points[2j - 1][1], edge_points[2j - 1][2], edge_points[2j][1], edge_points[2j][2]) > 0.009
+        for (bx, by) in boxes for j in 1:(2 * length(edges))
+    )
+    clear_nodes = all(seg_dist(pos_x[c], pos_y[c], cand[1], cand[2], cand[1], cand[2]) > 0.045 for c in 1:n)
+    if clear_edges && clear_nodes
+        global label_pos = cand
+        global found = true
+    end
+end
 text!(
-    ax, [edge_mid[top_idx][1]], [edge_mid[top_idx][2]];
-    text     = ["Top corridor: \$$(top_w)B"],
+    ax, [label_pos[1]], [label_pos[2]];
+    text     = ["Top corridor (green): $(countries[top_a])–$(countries[top_b]) \$$(top_w)B"],
     fontsize = 12,
     font     = :bold,
     color    = IMPRINT_PALETTE[1],
-    align    = (:center, :bottom),
-    offset   = (0.0f0, 6.0f0),
+    align    = (:center, :center),
 )
 
 # Nodes — size encodes weighted degree (total trade volume), color encodes region
