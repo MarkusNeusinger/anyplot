@@ -103,6 +103,8 @@ ax = Axis(
     ygridvisible       = false,
     xminorgridvisible  = false,
     yminorgridvisible  = false,
+    xticks             = levels_i,
+    yticks             = levels_q,
     aspect             = DataAspect(),
     limits             = (-lim, lim, -lim, lim),
 )
