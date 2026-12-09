@@ -5,7 +5,6 @@
 
 using CairoMakie
 using Colors
-using ColorSchemes
 using DataFrames
 using Random
 
