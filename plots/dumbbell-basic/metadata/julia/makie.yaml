@@ -2,132 +2,117 @@ library: makie
 language: julia
 specification_id: dumbbell-basic
 created: '2026-06-30T23:10:47Z'
-updated: '2026-06-30T23:38:29Z'
+updated: '2026-12-09T06:57:30Z'
 generated_by: claude-sonnet
-workflow_run: 28481172604
+workflow_run: 48246423328
 issue: 945
-language_version: 1.11.9
-library_version: 0.21.9
+language_version: 1.13.4
+library_version: 0.24.16
 preview_url_light: https://storage.googleapis.com/anyplot-images/plots/dumbbell-basic/julia/makie/plot-light.png
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/dumbbell-basic/julia/makie/plot-dark.png
 preview_html_light: null
 preview_html_dark: null
-quality_score: 88
+quality_score: 85
 review:
   strengths:
-  - 'Perfect spec compliance: correct horizontal dumbbell chart sorted by improvement,
-    with distinct colors for start/end dots and subtle connecting lines'
-  - 'Correct Imprint palette usage — brand green #009E73 for Pre-Program (first series),
-    lavender #C475FD for Post-Program (second series), in canonical order'
-  - 'Full theme adaptation: all chrome tokens (background, title, axis labels, ticks,
-    spines, grid, legend) correctly flip between #FAF8F1 light and #1A1A17 dark'
-  - 'Effective data storytelling: delta labels above each segment and standout highlighting
-    (larger/darker text for gains ≥2.0 pts) guide the viewer''s eye'
-  - 'Idiomatic CairoMakie usage: linesegments! for segment pairs, axislegend for the
-    legend, RGBAf for alpha grid colors, ytickwidth=0 for clean y-axis'
+  - 'Horizontal dumbbell sorted by gain with #009E73 start and #C475FD end dots, identical
+    in both themes, and a thin subtle connector visible on both surfaces'
+  - linesegments! draws every connector from one paired-endpoint array; axislegend
+    picks up the scatter labels
+  - Plain 13 pt difference labels above each segment quantify the gain the sort orders
+    by, readable in both themes
+  - Axis limits and integer ticks derived from the data; column constants and a single
+    DataFrame make the file adaptable
   weaknesses:
-  - Delta annotation labels use fontsize 9 (18px effective at px_per_unit=2) — borderline
-    at mobile thumbnail sizes (~400px width); bump minimum annotation fontsize to
-    11-12 for better mobile scalability
-  - LM-02 Distinctive Features at 2/5 — chart uses linesegments! and axislegend but
-    no deeper Makie-specific recipe features (e.g., custom tick formatters, inset
-    axes, or bezier connectors) that would showcase library depth
-  - 'DE-01 slightly below ceiling: the standout-gain highlighting is a nice touch
-    but a subtle alternating row background (zebra bands) or improved marker stroke
-    contrast would elevate the aesthetic further'
+  - 'Suggestion: the x range runs to 10 with no data beyond 8.8; a slightly tighter
+    right margin would give the rows more width while keeping room for the legend.'
   image_description: |-
     Light render (plot-light.png):
-      Background: Warm off-white #FAF8F1 — correct theme surface, no pure white
-      Chrome: Title "Employee Satisfaction · dumbbell-basic · julia · makie · anyplot.ai" is bold dark (#1A1A17), clearly readable. Y-axis department labels and x-axis tick labels are in INK_SOFT (#4A4A44), crisp and legible. X-axis label "Satisfaction Score (1–10)" and Y-axis label "Department" are dark and clearly readable. Legend top-right shows "Pre-Program" / "Post-Program" with colored swatches — readable.
-      Data: 10 horizontal dumbbell rows, green dots (#009E73) for Pre-Program and lavender dots (#C475FD) for Post-Program, connected by thin INK_MUTED lines. Delta labels (+1.3 to +2.1) above each segment, slightly larger/darker for gains ≥2.0 (Finance, Engineering). Sorted ascending by improvement (largest gain at top — Finance row).
-      Legibility verdict: PASS — all text readable, no light-on-light issues
+      Background: warm off-white #FAF8F1
+      Chrome: bold dark title 'Employee Satisfaction · dumbbell-basic · julia · makie · anyplot.ai'; axis labels 'Satisfaction Score (1–10)' and 'Department' dark; tick labels INK_SOFT with integer x ticks 5–10; subtle x-only grid; legend top right (Pre-Program / Post-Program) on elevated box — all readable
+      Data: 10 horizontal dumbbells sorted by gain (Finance +2.1 top, Sales +1.3 bottom); start dots #009E73, end dots #C475FD, thin grey connectors; uniform 13 pt '+x.x' difference labels above each segment
+      Legibility verdict: PASS
 
     Dark render (plot-dark.png):
-      Background: Warm near-black #1A1A17 — correct dark surface, no pure black
-      Chrome: Title is light (#F0EFE8), clearly readable against the dark background. Y-axis and x-axis labels and tick labels are in light ink (#B8B7B0 INK_SOFT), fully readable. Legend box has elevated dark background (#242420). No dark-on-dark failures observed.
-      Data: Same green (#009E73) and lavender (#C475FD) dots — colors are identical to the light render (chrome flipped, data colors unchanged). Delta labels in INK_SOFT/INK_MUTED are visible against the dark background.
-      Legibility verdict: PASS — all text readable, no dark-on-dark issues, brand green #009E73 clearly visible
+      Background: warm near-black #1A1A17
+      Chrome: light title, axis labels and ticks; faint grid visible; legend on #242420 box with light text; no dark-on-dark text
+      Data: same #009E73 and #C475FD dots as the light render; light-grey connectors clearly visible; difference labels light grey and readable
+      Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
-      score: 29
+      score: 30
       max: 30
       items:
       - id: VQ-01
         name: Text Legibility
-        score: 7
+        score: 8
         max: 8
         passed: true
-        comment: All chrome text explicitly sized and readable in both themes; delta
-          annotation labels at fontsize 9 (18px effective) are borderline at mobile
-          thumbnail scale
+        comment: All font sizes set explicitly (title 20, labels 14, ticks 12, delta
+          labels 13); all text readable in both themes
       - id: VQ-02
         name: No Overlap
         score: 6
         max: 6
         passed: true
-        comment: No text or element overlaps; categories well-spaced vertically; delta
-          labels clear of dots
+        comment: Delta labels sit clear above their segments; legend sits in empty
+          space at top right
       - id: VQ-03
         name: Element Visibility
         score: 6
         max: 6
         passed: true
-        comment: markersize=18 appropriate for 10 data points; connecting lines subtle
-          but visible; both dot colors clearly distinguishable
+        comment: markersize 18 suits 10 rows; legend glyphs match the dots in both
+          themes
       - id: VQ-04
         name: Color Accessibility
         score: 2
         max: 2
         passed: true
-        comment: Imprint positions 1 and 2 (green/lavender) are CVD-safe; good contrast
-          on both backgrounds
+        comment: Green/lavender pair is CVD-safe and has good contrast on both surfaces
       - id: VQ-05
         name: Layout & Canvas
         score: 4
         max: 4
         passed: true
-        comment: 3200x1800 canvas confirmed (gate passed); good proportions; generous
-          margins; title ~75% width acceptable for long descriptive title
+        comment: 3200x1800 canvas; plot fills it, nothing cut off, balanced axis labels
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
         max: 2
         passed: true
-        comment: Title format correct with descriptive prefix; axis labels descriptive
-          with units
+        comment: '''Satisfaction Score (1–10)'' with scale and ''Department'''
       - id: VQ-07
         name: Palette Compliance
         score: 2
         max: 2
         passed: true
-        comment: 'Pre-Program = #009E73 (first series, brand green); Post-Program
-          = #C475FD (Imprint position 2); both theme backgrounds correct'
+        comment: 'Pre-Program #009E73, Post-Program #C475FD, identical in both themes;
+          backgrounds #FAF8F1 / #1A1A17'
     design_excellence:
-      score: 13
+      score: 10
       max: 20
       items:
       - id: DE-01
         name: Aesthetic Sophistication
-        score: 5
+        score: 4
         max: 8
         passed: true
-        comment: 'Above default (4): Imprint palette correctly applied, sorted by
-          improvement, standout gain highlighting — professional but not exceptional'
+        comment: Style-guide baseline, nothing beyond it
       - id: DE-02
         name: Visual Refinement
-        score: 4
+        score: 3
         max: 6
         passed: true
-        comment: 'Above default (2): top/right spines removed, x-only grid, ytickwidth=0
-          clean y-axis, spine colors use INK_SOFT token — well-refined'
+        comment: 'Grid chosen for this chart: x-only grid with integer ticks and y
+          tick marks removed (ytickwidth=0), so rows read as clean lanes'
       - id: DE-03
         name: Data Storytelling
-        score: 4
+        score: 3
         max: 6
         passed: true
-        comment: 'Above default (2): sorted by improvement tells a clear story, delta
-          labels quantify change, standout highlighting for largest gains creates
-          focal point'
+        comment: Plain difference labels (+1.3 … +2.1) above each segment quantify
+          the gain the sort orders by; the Notes do not require them
     spec_compliance:
       score: 15
       max: 15
@@ -137,29 +122,28 @@ review:
         score: 5
         max: 5
         passed: true
-        comment: Correct dumbbell/connected dot chart; horizontal orientation; two
-          dots per category connected by line
+        comment: Horizontal dumbbell; two dots and one line per row, only plain difference
+          labels (allowed by C5)
       - id: SC-02
         name: Required Features
         score: 4
         max: 4
         passed: true
-        comment: Distinct colors for start/end dots; thin subtle connecting line;
-          horizontal orientation; sorted by difference (improvement)
+        comment: 'C1–C5 all met: distinct start/end colors, thin subtle connector
+          visible in both themes, sorted by difference, horizontal'
       - id: SC-03
         name: Data Mapping
         score: 3
         max: 3
         passed: true
-        comment: X-axis = satisfaction score; Y-axis = department; all 10 categories
-          shown
+        comment: Dots at their values; x-limits derived from data; integer ticks readable
       - id: SC-04
         name: Title & Legend
         score: 3
         max: 3
         passed: true
-        comment: Title 'Employee Satisfaction · dumbbell-basic · julia · makie · anyplot.ai'
-          correct; legend 'Pre-Program' / 'Post-Program' correct
+        comment: Title 'Employee Satisfaction · dumbbell-basic · julia · makie · anyplot.ai';
+          legend Pre-Program / Post-Program
     data_quality:
       score: 15
       max: 15
@@ -169,22 +153,20 @@ review:
         score: 6
         max: 6
         passed: true
-        comment: 'All dumbbell features: two values per category, connecting line,
-          distinct series colors, delta annotations, sorting'
+        comment: 10 categories with varied gaps and start positions
       - id: DQ-02
         name: Realistic Context
         score: 5
         max: 5
         passed: true
-        comment: Employee satisfaction before/after wellness program — realistic,
-          neutral, relatable HR scenario with plausible department names
+        comment: Department satisfaction before/after a program; realistic and neutral
       - id: DQ-03
         name: Appropriate Scale
         score: 4
         max: 4
         passed: true
-        comment: 1-10 satisfaction scale; pre-program 5.1-7.2, post-program 7.1-8.8
-          — realistic improvements; 10 categories optimal for readability
+        comment: 1–10 scale, pre 5.1–7.2, post 7.1–8.8; delta labels checked against
+          data (e.g. Finance 7.2−5.1 = +2.1). No Check values in the spec
     code_quality:
       score: 10
       max: 10
@@ -194,34 +176,33 @@ review:
         score: 3
         max: 3
         passed: true
-        comment: Linear script, no functions or classes
+        comment: Columns → Data → Plot → Save, top to bottom, no functions
       - id: CQ-02
         name: Reproducibility
         score: 2
         max: 2
         passed: true
-        comment: Random.seed!(42)
+        comment: Deterministic literal data
       - id: CQ-03
         name: Clean Imports
         score: 2
         max: 2
         passed: true
-        comment: CairoMakie, Colors, Random — all used
+        comment: CairoMakie, Colors, DataFrames — all used
       - id: CQ-04
         name: Code Elegance
         score: 2
         max: 2
         passed: true
-        comment: reduce(vcat, ...) for segment construction is idiomatic; no fake
-          UI
+        comment: Appropriate complexity; no fake UI
       - id: CQ-05
         name: Output & API
         score: 1
         max: 1
         passed: true
-        comment: save('plot-$(THEME).png', fig; px_per_unit=2) correct
+        comment: save("plot-$(THEME).png", fig; px_per_unit = 2)
     library_mastery:
-      score: 6
+      score: 5
       max: 10
       items:
       - id: LM-01
@@ -229,26 +210,26 @@ review:
         score: 4
         max: 5
         passed: true
-        comment: 'Above default (3): linesegments! is the correct idiomatic primitive
-          for paired segments; axislegend, xlims!, ylims!, text! all idiomatic Makie'
+        comment: linesegments! with paired endpoints draws all connectors in one call;
+          axislegend picks up scatter labels
       - id: LM-02
         name: Distinctive Features
-        score: 2
+        score: 1
         max: 5
         passed: true
-        comment: 'Above default (1): linesegments! is Makie-specific (no direct matplotlib
-          equivalent); RGBAf for alpha grid; axislegend — but no deeper recipe features'
+        comment: Nothing beyond what the library prompt mandates
   verdict: APPROVED
+  model: claude-opus-5-5
+  criteria_version: qc-933b623afc.aqr-60cf7fd770.sg-461c4c05fa.lib-f40e3d5f80
+  rendered_at: '2026-12-09T06:54:02Z'
 impl_tags:
   dependencies: []
   techniques:
   - annotations
   - manual-ticks
-  - custom-legend
+  - layer-composition
   patterns:
-  - data-generation
-  - iteration-over-groups
+  - explicit-figure
   dataprep: []
   styling:
   - grid-styling
-  - minimal-chrome
