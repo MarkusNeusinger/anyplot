@@ -1,7 +1,7 @@
 # anyplot.ai
 # star-chart-constellation: Star Chart with Constellations
 # Library: makie 0.24.16 | Julia 1.13.4
-# Quality: 82/100 | Updated: 2026-12-09
+# Quality: 87/100 | Updated: 2026-12-09
 
 using CairoMakie
 using Colors
@@ -189,23 +189,62 @@ for (i, l) in enumerate(lnk), t in split(l, ";"; keepempty = false)
     append!(edge_x, (sx[i], sx[j], NaN)); append!(edge_y, (sy[i], sy[j], NaN))
 end
 
-# Constellation names at the centroid of their stars, nudged away from the brightest star
+# Tick labels: Dec along the central meridian, RA just outside the boundary where each meridian leaves the window
+dec_ticks = [d for d in -60:30:30 if dist(RA0, d) <= 0.93 * CMAX]
+dec_tx = [proj(RA0, d)[1] - 0.035 * RBND for d in dec_ticks]
+dec_ty = [proj(RA0, d)[2] for d in dec_ticks]
+dec_tt = [(d > 0 ? "+" : "") * string(d) * "°" for d in dec_ticks]
+ra_tx = Float64[]; ra_ty = Float64[]; ra_tt = String[]
+decs = range(-90, 90, length = 1800)
+for r in 0:23
+    dd = dist.(r, decs)
+    for k in 1:length(decs)-1
+        (dd[k] <= CMAX) == (dd[k+1] <= CMAX) && continue
+        x, y = proj(r, decs[k + (dd[k] <= CMAX ? 0 : 1)])
+        push!(ra_tx, 1.055 * x); push!(ra_ty, 1.055 * y); push!(ra_tt, string(r) * "h")
+    end
+end
+
+# Obstacles a name must clear: every named star (with its marker radius) and points along every stick line
+PXU = 466.0   # approximate canvas pixels per sky-radius unit (RBND)
+obs_x = Float64[]; obs_y = Float64[]; obs_r = Float64[]
+for i in eachindex(sx)
+    push!(obs_x, sx[i]); push!(obs_y, sy[i]); push!(obs_r, magsize(mag[i]) / 2 / PXU * RBND)
+end
+for (x, y) in zip(ra_tx, ra_ty)
+    push!(obs_x, x); push!(obs_y, y); push!(obs_r, 0.02 * RBND)
+end
+for k in 1:3:length(edge_x)-2, t in range(0, 1, length = 24)
+    push!(obs_x, edge_x[k] + t * (edge_x[k+1] - edge_x[k]))
+    push!(obs_y, edge_y[k] + t * (edge_y[k+1] - edge_y[k]))
+    push!(obs_r, 0.004 * RBND)
+end
+
+# Constellation names: as close to the centroid of their stars as a clear spot allows
 label_x = Float64[]; label_y = Float64[]; label_t = String[]
-off = 0.13 * RBND
+lw = 0.045 * RBND; lh = 0.026 * RBND          # half width and half height of a name
+clearance(near, px, py) = minimum(hypot(max(abs(obs_x[k] - px) - lw, 0), max(abs(obs_y[k] - py) - lh, 0)) - obs_r[k]
+                                 for k in near)
+offsets = sort([(dx, dy) for dx in -0.12:0.005:0.12, dy in -0.10:0.005:0.10][:], by = o -> hypot(o...))
 for name in unique(con[named])
     idx = findall(con .== name)
     lx, ly = proj(mean(ra_h[idx]), mean(dec_d[idx]))
-    b = idx[argmin(mag[idx])]
-    dx = lx - sx[b]; dy = ly - sy[b]; nrm = hypot(dx, dy)
-    px = nrm < 1e-6 ? lx : lx + off * dx / nrm
-    py = nrm < 1e-6 ? ly + off : ly + off * dy / nrm
-    # step a name down while it would sit on a name already placed
-    for _ in 1:8
-        any(abs(label_x[k] - px) < 0.15 * RBND && abs(label_y[k] - py) < 0.05 * RBND
-            for k in eachindex(label_x)) || break
-        py -= 0.05 * RBND
+    best = (lx, ly); bestc = -Inf
+    near = findall(hypot.(obs_x .- lx, obs_y .- ly) .< 0.3 * RBND)
+    isempty(near) && (near = [1])
+    for (dx, dy) in offsets
+        px = lx + dx * RBND; py = ly + dy * RBND
+        free = all(abs(label_x[k] - px) > 2 * lw * 1.1 || abs(label_y[k] - py) > 2 * lh * 1.1
+                   for k in eachindex(label_x))
+        free || continue
+        c = clearance(near, px, py)
+        if c >= 0.006 * RBND
+            best = (px, py); break
+        elseif c > bestc
+            best = (px, py); bestc = c
+        end
     end
-    push!(label_x, px); push!(label_y, py); push!(label_t, name)
+    push!(label_x, best[1]); push!(label_y, best[2]); push!(label_t, name)
 end
 
 # Faint stars are tinted by magnitude, so the dimmest almost fade into the page
@@ -233,17 +272,6 @@ for r in 0:23
     gridline!([(r, dec) for dec in range(-90, 90, length = 400)])
 end
 
-# Tick labels: Dec along the central meridian, RA along one parallel in the lower half
-dec_ticks = [d for d in -60:30:30 if dist(RA0, d) <= 0.93 * CMAX]
-dec_tx = [proj(RA0, d)[1] - 0.035 * RBND for d in dec_ticks]
-dec_ty = [proj(RA0, d)[2] for d in dec_ticks]
-dec_tt = [(d > 0 ? "+" : "") * string(d) * "°" for d in dec_ticks]
-ra_par = 30 * ceil(Int, (DEC0 + 0.5 * CMAX) / 30)
-ra_ticks = [r for r in 0:23 if dist(r, ra_par) <= 0.93 * CMAX]
-ra_tx = [proj(r, ra_par)[1] for r in ra_ticks]
-ra_ty = [proj(r, ra_par)[2] for r in ra_ticks]
-ra_tt = [string(r) * "h" for r in ra_ticks]
-
 # Magnitude legend, parked in the empty corner outside the circular window
 leg_x    = -1.02 * RBND
 leg_ys   = collect((1.00, 0.86, 0.72) .* RBND)
@@ -268,14 +296,14 @@ scatter!(ax, sx[.!named], sy[.!named]; markersize = magsize.(mag[.!named]),
 
 # constellation stick figures
 lines!(ax, edge_x, edge_y; color = RGBAf(IMPRINT_PALETTE[1].r, IMPRINT_PALETTE[1].g,
-    IMPRINT_PALETTE[1].b, 0.55), linewidth = 2.0)
+    IMPRINT_PALETTE[1].b, THEME == "light" ? 0.55 : 0.8), linewidth = 2.0)
 
 # constellation bright stars
 scatter!(ax, sx[named], sy[named]; markersize = magsize.(mag[named]),
-    color = IMPRINT_PALETTE[1], strokecolor = PAGE_BG, strokewidth = 1.0)
+    color = INK, strokecolor = PAGE_BG, strokewidth = 1.0)
 
 # constellation name labels
-text!(ax, label_x, label_y; text = label_t, align = (:center, :bottom),
+text!(ax, label_x, label_y; text = label_t, align = (:center, :center),
     color = INK, fontsize = 22, font = :bold)
 
 # coordinate tick labels

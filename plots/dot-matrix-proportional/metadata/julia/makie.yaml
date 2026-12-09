@@ -2,53 +2,47 @@ library: makie
 language: julia
 specification_id: dot-matrix-proportional
 created: '2026-09-05T00:22:34Z'
-updated: '2026-09-05T00:55:44Z'
+updated: '2026-12-09T01:29:04Z'
 generated_by: claude-sonnet
-workflow_run: 33932507427
+workflow_run: 48202924266
 issue: 5241
-language_version: 1.11.9
-library_version: 0.21.9
+language_version: 1.13.4
+library_version: 0.24.16
 preview_url_light: https://storage.googleapis.com/anyplot-images/plots/dot-matrix-proportional/julia/makie/plot-light.png
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/dot-matrix-proportional/julia/makie/plot-dark.png
 preview_html_light: null
 preview_html_dark: null
-quality_score: 93
+quality_score: 87
 review:
   strengths:
-  - Grid is a clean 15x20 rectangle (300 = 15x20 exactly) - every row fully populated,
-    no ragged final row
-  - 'Sentiment-polarity semantic color mapping correctly applied: #009E73 (Satisfied/good),
-    #AE3030 matte red (Dissatisfied/bad), theme-adaptive muted grey (Neutral) - matches
-    the style guide''s semantic-anchor exception, with category labels literally justifying
-    the departure from canonical order'
-  - Legend labels bake in both count and percentage per category ("Satisfied - 168
-    (56.0%)")
-  - 'Pixel-verified: this render finally matches the current source exactly, resolving
-    the Attempt 2 stale-render pipeline issue - green/red anchors are pixel-identical
-    across light/dark, muted-grey correctly flips per its adaptive definition'
-  - Title now occupies ~58% of canvas width (within the 50-70% guideline), up from
-    ~47% previously
-  - 'Idiomatic Makie layout: Legend placed as a first-class fig[1,2] GridLayout element
-    with colsize! tuning'
+  - Exact 15x20 grid of 300 uniform dots, one per respondent, filled left-to-right
+    and top-to-bottom so each category is one contiguous run
+  - 'Sentiment semantic anchors applied correctly: Satisfied #009E73, Dissatisfied
+    #AE3030, Neutral the theme-adaptive muted grey; chrome flips cleanly between themes'
+  - Legend entries carry label, count and percentage that match the dots (168/72/60
+    of 300)
+  - 'Idiomatic Makie layout: Legend collected from labelled scatter! calls into its
+    own fig[1,2] cell, sized with colsize! Relative'
+  - 'Adaptable structure: column constants, one DataFrame block, and a neutral remainder
+    computed when the total exceeds the listed counts'
   weaknesses:
-  - The dot-grid rendering is a fairly generic masked-scatter loop (for cat in categories;
-    mask = ...; scatter!(...)) - a more Makie-distinctive approach (e.g. a custom
-    recipe, or per-cell rectangle marks) would raise LM-02 further, though the current
-    approach is fully correct and readable
+  - 'Suggestion: the comment above n_cols says the grid is ''near 4:3 (wider than
+    tall)'', but sqrt(total*3/4) yields 15 columns x 20 rows (taller than wide); align
+    the comment or the formula with the intended shape.'
+  - 'Suggestion: if a user table has a ''Neutral'' category and a remainder, both
+    take MUTED; a distinct treatment for the remainder would keep them apart.'
   image_description: |-
     Light render (plot-light.png):
-      Background: Warm off-white, pixel-verified (250,248,241), consistent with #FAF8F1, not pure white.
-      Chrome: Bold dark title "dot-matrix-proportional · julia · makie · anyplot.ai" and a smaller grey subtitle "300 survey respondents, one dot per person" sit centered above the grid, both clearly readable against the light background. The "Response" legend to the right uses dark title text and dark label text on the same off-white background, fully legible.
-      Data: 15-column x 20-row dot grid of 300 uniform circular markers (pixel-verified: every row has exactly 15 dots, no ragged row), filled top-to-bottom/left-to-right. First 168 dots brand green (RGB 0,158,115 = #009E73, "Satisfied"), next 72 medium grey (RGB 107,106,99 = #6B6A63, "Neutral"), last 60 matte red (RGB 174,48,48 = #AE3030, "Dissatisfied"). Legend confirms counts/percentages: Satisfied 168 (56.0%), Neutral 72 (24.0%), Dissatisfied 60 (20.0%).
-      Legibility verdict: PASS - no light-on-light text, all title/subtitle/legend text has strong contrast against the cream background.
+      Background: warm off-white #FAF8F1, not pure white.
+      Chrome: bold dark title 'dot-matrix-proportional · julia · makie · anyplot.ai' with grey subtitle '300 survey respondents, one dot per person' centered on top; legend 'Response' at right with dark labels. All readable.
+      Data: 15 columns x 20 rows of equal dots: 168 green #009E73 (Satisfied) filling rows 1-11 and three dots of row 12, 72 grey #6B6A63 (Neutral), 60 red #AE3030 (Dissatisfied) in the last four rows. Legend: Satisfied — 168 (56.0%), Neutral — 72 (24.0%), Dissatisfied — 60 (20.0%).
+      Legibility verdict: PASS
 
     Dark render (plot-dark.png):
-      Background: Warm near-black, pixel-verified (26,26,23), consistent with #1A1A17, not pure black.
-      Chrome: The same title and subtitle render in light ink against the dark background - fully readable, no dark-on-dark issue. Legend title and labels are likewise light-colored and legible.
-      Data: Identical grid layout (15x20, no ragged row) to the light render. Green stays exactly RGB(0,158,115)=#009E73 and red stays exactly RGB(174,48,48)=#AE3030 (fixed semantic anchors, identical across themes). "Neutral" grey correctly uses the theme-adaptive muted token: RGB(168,167,159)=#A8A79F on dark vs. #6B6A63 on light - this is the sanctioned adaptive behavior for the style guide's "muted" semantic anchor.
-      Legibility verdict: PASS - no dark-on-dark failures observed; all chrome text is clearly visible against the near-black surface, brand green and matte red remain vivid on both surfaces.
-
-    Pipeline note: this render matches the current source exactly (n_cols=15, CATEGORY_COLOR semantic mapping, titlesize=30), resolving the Attempt 2 stale-render issue where the reviewed PNGs pixel-matched the old pre-fix 17-column canonical-order implementation.
+      Background: warm near-black #1A1A17, not pure black.
+      Chrome: title, subtitle and legend text in light ink, all readable; no dark-on-dark.
+      Data: identical layout; green and red identical to light; Neutral flips to the dark muted stop #A8A79F as the theme-adaptive muted anchor intends.
+      Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
       score: 30
@@ -59,75 +53,78 @@ review:
         score: 8
         max: 8
         passed: true
-        comment: All font sizes explicit; title now spans ~58% of canvas width (up
-          from ~47%), within 50-70% guideline; readable in both themes
+        comment: Explicit sizes (title 30, subtitle 16, legend 16/18 at px_per_unit
+          2); every text element readable in both themes; title spans about 58% of
+          the width
       - id: VQ-02
         name: No Overlap
         score: 6
         max: 6
         passed: true
-        comment: No overlap between title, subtitle, grid, and legend
+        comment: No text collides with text or dots; the legend sits clear of the
+          grid in its own layout cell
       - id: VQ-03
         name: Element Visibility
         score: 6
         max: 6
         passed: true
-        comment: markersize=30 for 300 dots on a 2400x2400 canvas, clearly visible
-          and well-spaced
+        comment: 300 dots at markersize 30, clearly visible against both backgrounds;
+          legend glyphs match the dots
       - id: VQ-04
         name: Color Accessibility
         score: 2
         max: 2
         passed: true
-        comment: Three well-separated hues, category also encoded by grid position
-          + legend text, not color-alone
+        comment: Green and red runs are also separated by position and a grey middle
+          run, and labelled in the legend; not colour alone
       - id: VQ-05
         name: Layout & Canvas
         score: 4
         max: 4
         passed: true
-        comment: Clean rectangle, generous margins, nothing clipped (content bbox
-          45-2288y / 195-2322x on 2400x2400 canvas)
+        comment: Square 2400x2400 canvas; the 15x20 grid fills the height, legend
+          at right, nothing cut off
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
         max: 2
         passed: true
-        comment: No literal axes on this grid-index chart; title+subtitle substitute
-          adequately
+        comment: 'N/A for axes (position is layout, C1); title and subtitle name the
+          unit: one dot per person'
       - id: VQ-07
         name: Palette Compliance
         score: 2
         max: 2
         passed: true
-        comment: 'First series is #009E73; sentiment-polarity semantic exception correctly
-          applied with muted anchor theme-adaptive and fixed anchors identical across
-          themes'
+        comment: 'Sentiment semantic exception: Satisfied #009E73 (first), Dissatisfied
+          #AE3030 red anchor, Neutral the theme-adaptive muted anchor; backgrounds
+          #FAF8F1 / #1A1A17'
     design_excellence:
-      score: 16
+      score: 11
       max: 20
       items:
       - id: DE-01
         name: Aesthetic Sophistication
-        score: 6
+        score: 5
         max: 8
         passed: true
-        comment: Sentiment-aware color mapping plus count+percentage legend annotations
-          show real design intent beyond generic defaults
+        comment: 'Beyond baseline: a subtitle stating the unit (300 respondents, one
+          dot per person) and a sentiment colour mapping that reads green-good / grey
+          / red-bad'
       - id: DE-02
         name: Visual Refinement
-        score: 5
+        score: 3
         max: 6
         passed: true
-        comment: Decorations/spines removed, frameless legend, generous whitespace,
-          clean 15x20 rectangle with no ragged edge
+        comment: Frameless legend in its own column sized with colsize! Relative(0.78),
+          even dot spacing with generous gutters
       - id: DE-03
         name: Data Storytelling
-        score: 5
+        score: 3
         max: 6
         passed: true
-        comment: Majority-first ordering, semantic red/green/grey coding, and inline
-          percentages create a clear, quickly-readable narrative
+        comment: Majority-first ordering with the green run dominating the top gives
+          an immediate read of the 56% share
     spec_compliance:
       score: 15
       max: 15
@@ -137,28 +134,29 @@ review:
         score: 5
         max: 5
         passed: true
-        comment: Correct dot-matrix/proportional-count grid chart
+        comment: Correct dot matrix chart, one dot per unit
       - id: SC-02
         name: Required Features
         score: 4
         max: 4
         passed: true
-        comment: Grid is now 15x20=300, a clean rectangle matching the total exactly,
-          with no incomplete row
+        comment: 15x20 grid = total 300 (C1); uniform dots, even spacing (C2); runs
+          filled left-to-right, top-to-bottom (C3); legend with label and count (C4);
+          no remainder in this data (C5 conditional)
       - id: SC-03
         name: Data Mapping
         score: 3
         max: 3
         passed: true
-        comment: All 300 dots placed, correctly grouped and colored left-to-right/top-to-bottom
-          by category
+        comment: Counts 168/72/60 map to exactly that many dots in one run each; no
+          axes needed
       - id: SC-04
         name: Title & Legend
         score: 3
         max: 3
         passed: true
-        comment: Title exactly matches mandated format; legend labels match category
-          names with counts and percentages
+        comment: Title in the mandated format; legend title 'Response', entries 'Satisfied
+          — 168 (56.0%)' etc. match the dots
     data_quality:
       score: 15
       max: 15
@@ -168,21 +166,21 @@ review:
         score: 6
         max: 6
         passed: true
-        comment: Shows a majority group, a mid-size group, and a smaller group with
-          percentages
+        comment: Three runs of different length incl. a run ending partway through
+          a row (row 12); shows every aspect of the type
       - id: DQ-02
         name: Realistic Context
         score: 5
         max: 5
         passed: true
-        comment: Neutral, realistic customer-satisfaction survey scenario
+        comment: Neutral, plausible customer-satisfaction survey
       - id: DQ-03
         name: Appropriate Scale
         score: 4
         max: 4
         passed: true
-        comment: Counts (168/72/60) sum exactly to 300 and percentages (56/24/20)
-          sum to 100%
+        comment: 'Checked: 168+72+60 = 300 dots; 56.0/24.0/20.0% computed from counts/total
+          and sum to 100'
     code_quality:
       score: 10
       max: 10
@@ -192,34 +190,35 @@ review:
         score: 3
         max: 3
         passed: true
-        comment: Linear imports -> theme tokens -> data -> plot -> save, no functions/classes
+        comment: 'Linear: imports → tokens → column constants → df → plot → save;
+          no functions'
       - id: CQ-02
         name: Reproducibility
         score: 2
         max: 2
         passed: true
-        comment: Random.seed!(42) set; data is otherwise fully deterministic
+        comment: Fully deterministic data
       - id: CQ-03
         name: Clean Imports
         score: 2
         max: 2
         passed: true
-        comment: CairoMakie, Colors, Random all used
+        comment: All imports used
       - id: CQ-04
         name: Code Elegance
         score: 2
         max: 2
         passed: true
-        comment: Appropriately simple, no fake UI or over-engineering
+        comment: Appropriately simple; no fake UI
       - id: CQ-05
         name: Output & API
         score: 1
         max: 1
         passed: true
-        comment: save("plot-$(THEME).png", fig; px_per_unit=2) matches the required
-          naming/API
+        comment: save("plot-$(THEME).png", fig; px_per_unit = 2); Figure(size=…) current
+          API
     library_mastery:
-      score: 7
+      score: 6
       max: 10
       items:
       - id: LM-01
@@ -227,25 +226,25 @@ review:
         score: 4
         max: 5
         passed: true
-        comment: Figure/Axis/scatter!/Legend/GridLayout, hidedecorations!/hidespines!,
-          DataAspect() are all idiomatic high-level Makie API
+        comment: Figure/Axis with DataAspect, hidedecorations!/hidespines!, scatter!
+          per category with label=, Legend(fig[1,2], ax) collecting labelled plots
       - id: LM-02
         name: Distinctive Features
-        score: 3
+        score: 2
         max: 5
         passed: false
-        comment: Legend as a first-class fig[1,2] GridLayout cell with colsize! tuning
-          is Makie-distinctive; the dot-grid rendering itself is a fairly generic
-          masked-scatter loop
+        comment: Legend auto-collected from labelled plots into a separate GridLayout
+          cell tuned with colsize!(…, Relative(0.78)) is Makie-distinctive; the dot
+          grid itself is plain scatter!
   verdict: APPROVED
+  model: claude-opus-5-5
+  criteria_version: qc-933b623afc.aqr-60cf7fd770.sg-461c4c05fa.lib-f40e3d5f80
+  rendered_at: '2026-12-09T01:25:59Z'
 impl_tags:
   dependencies: []
-  techniques:
-  - custom-legend
+  techniques: []
   patterns:
-  - data-generation
   - iteration-over-groups
-  - matrix-construction
   dataprep: []
   styling:
   - minimal-chrome
