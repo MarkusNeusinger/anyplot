@@ -17,7 +17,7 @@ review:
   strengths:
   - Correct Archimedean spiral with one revolution per cycle, earliest data at the
     centre and constant spacing, continuous across cycle boundaries
-  - Value encoded by color with a labelled colorbar whose range covers the data
+  - Value encoded by color with a labelled colorbar
   - Flat, readable top-down Makie script with a seeded data generator
   weaknesses:
   - 'SC-02 (both): the radial month grid lines carry no labels around the rim, so
@@ -29,23 +29,21 @@ review:
     / #024582 / #351E45, dark #6F7E20 / #009E73 / #CDD9FF). Likely cause: IMPRINT_SEQ
     = cgrad([#009E73, #4467A3]).'
   - 'DQ-02 (both): the cycle-start labels read ''Year 1''-''Year 4'', generic labels
-    for a dated retail series → real calendar years (e.g. ''Year 2021''). Likely cause:
-    text="Year $(cycle + 1)".'
+    for a dated retail series → real calendar years (2021-2024). Likely cause: text="Year
+    $(cycle + 1)".'
   - 'CQ-05 (code): Figure(resolution=(1200, 1200)) uses the deprecated keyword → Figure(size=(1200,
     1200)). Likely cause: an older Makie API.'
-  - 'Suggestion: a narrower color normalization could make the weekly ripple and back-to-school
-    bump read more clearly.'
   image_description: |-
     Light render (plot-light.png):
       Background: warm off-white #FAF8F1, not pure white.
-      Chrome: bold dark title "spiral-timeseries · julia · makie · anyplot.ai" centred at the top; twelve faint grey radial spokes at evenly spaced month boundaries, unlabelled; "Year 1".."Year 4" in soft grey inside the start of each revolution at 12 o'clock; vertical colorbar "Daily sales (USD thousands)" with ticks 40-80. All readable.
-      Data: continuous Archimedean spiral of four revolutions expanding outward from the centre; line colored by a two-stop ramp from brand green #009E73 to blue #4467A3; most of the line is green to teal, with the holiday peak shading bluer just before each cycle start.
+      Chrome: bold dark title "spiral-timeseries · julia · makie · anyplot.ai" at the top; twelve faint grey radial spokes at evenly spaced month boundaries, unlabelled; "Year 1".."Year 4" in soft grey at 12 o'clock inside each revolution's start; vertical colorbar "Daily sales (USD thousands)" ticks 40-80. All readable.
+      Data: continuous Archimedean spiral of four counter-clockwise revolutions expanding outward; line colored by a two-stop ramp from #009E73 green to #4467A3 blue; the holiday peak shades bluer just before each cycle start.
       Legibility verdict: PASS
 
     Dark render (plot-dark.png):
       Background: warm near-black #1A1A17, not pure black.
-      Chrome: title, year labels, spokes and colorbar text flipped to light ink; no dark-on-dark text.
-      Data: identical geometry and the same green-to-blue ramp as the light render (the ramp does not take dark-theme stops).
+      Chrome: title, year labels, spokes and colorbar text in light ink; no dark-on-dark text.
+      Data: identical geometry and the same green-to-blue ramp as the light render (no dark-theme stops).
       Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
@@ -57,8 +55,8 @@ review:
         score: 8
         max: 8
         passed: true
-        comment: Base fontsize 14 set on the Figure, title 20, year labels 13; all
-          text readable in both themes
+        comment: Base fontsize 14, title 20, year labels 13; all text readable in
+          both themes
       - id: VQ-02
         name: No Overlap
         score: 6
@@ -70,7 +68,7 @@ review:
         score: 6
         max: 6
         passed: true
-        comment: Spiral line width 3.5 prominent for ~1460 points; spokes faint
+        comment: Spiral linewidth 3.5 prominent for 1460 points; spokes faint
       - id: VQ-04
         name: Color Accessibility
         score: 2
@@ -94,8 +92,9 @@ review:
         score: 1
         max: 2
         passed: false
-        comment: 'Legacy two-stop imprint_seq (#009E73 -> #4467A3), the same in both
-          themes, instead of the theme''s marks stops (defect line)'
+        comment: 'Legacy two-stop ramp #009E73 -> #4467A3, the same in both themes,
+          instead of the theme''s imprint_seq marks stops (defect line); backgrounds
+          correct'
     design_excellence:
       score: 8
       max: 20
@@ -105,7 +104,7 @@ review:
         score: 4
         max: 8
         passed: false
-        comment: Style-guide baseline, nothing decided beyond it
+        comment: The style-guide baseline, nothing decided beyond it
       - id: DE-02
         name: Visual Refinement
         score: 2
@@ -117,7 +116,7 @@ review:
         score: 2
         max: 6
         passed: false
-        comment: The holiday arcs only shade slightly bluer; no clear focal point
+        comment: Data displayed; no hierarchy chosen beyond the Notes
     spec_compliance:
       score: 14
       max: 15
@@ -133,15 +132,14 @@ review:
         score: 3
         max: 4
         passed: false
-        comment: Radial grid lines carry no labels around the rim (good-version bullet
-          C4) (defect line); other features present
+        comment: Radial grid lines carry no labels around the rim (C4) (defect line);
+          other features present
       - id: SC-03
         name: Data Mapping
         score: 3
         max: 3
         passed: true
-        comment: Angle = day of cycle, radius = elapsed time, color = sales; colorbar
-          spans ~31-84 and covers the data
+        comment: Angle = day of cycle, radius = elapsed time, color = sales
       - id: SC-04
         name: Title & Legend
         score: 3
@@ -172,7 +170,7 @@ review:
         max: 4
         passed: true
         comment: 'Checked: holiday peak at day 350 shows just before each cycle start;
-          values ~31-84 k USD/day plausible'
+          values plausible'
     code_quality:
       score: 9
       max: 10
@@ -216,7 +214,7 @@ review:
         score: 3
         max: 5
         passed: false
-        comment: lines! with color vector, cgrad, Colorbar, DataAspect - expected
+        comment: lines! with a color vector, cgrad, Colorbar, DataAspect - expected
           idioms
       - id: LM-02
         name: Distinctive Features
@@ -228,13 +226,11 @@ review:
   model: claude-opus-5-5
   criteria_version: qc-933b623afc.aqr-60cf7fd770.sg-461c4c05fa.lib-f40e3d5f80
   last_kept:
-    pr: 19572
-    code: regression
-    note: '#19572 was kept because the review found it worse than the live version
-      here: Colorbar range now ends near 68 k USD while the holiday peaks reach about
-      70-84 k USD, so the peak days are clamped to the top color with no overflow
-      marker; the predecessor''s colorbar (about 31-84) c. Keep these as the live
-      version has them.'
+    pr: 19788
+    code: criterion_below
+    note: '#19788 was kept because it scored below the live version''s re-score on
+      these criteria: CQ-03 1 < 2: using Statistics is never used (defect line). Do
+      not score lower than the live version on them.'
 impl_tags:
   dependencies: []
   techniques:
