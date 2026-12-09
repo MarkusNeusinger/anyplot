@@ -2,121 +2,110 @@ library: makie
 language: julia
 specification_id: venn-labeled-items
 created: '2026-06-25T11:43:06Z'
-updated: '2026-06-25T12:04:48Z'
+updated: '2026-12-09T03:59:33Z'
 generated_by: claude-sonnet
-workflow_run: 28166938084
+workflow_run: 48224040900
 issue: 5364
-language_version: 1.11.9
-library_version: 0.21.9
+language_version: 1.13.4
+library_version: 0.24.16
 preview_url_light: https://storage.googleapis.com/anyplot-images/plots/venn-labeled-items/julia/makie/plot-light.png
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/venn-labeled-items/julia/makie/plot-dark.png
 preview_html_light: null
 preview_html_dark: null
-quality_score: 85
+quality_score: 84
 review:
   strengths:
-  - 'Perfect spec compliance: all 7 interior Venn zones populated plus outside zone,
-    18 items in the 10-25 range, semi-transparent circle fills, category labels positioned
-    outside each circle, and editorial separator ''— already gone —'' for outside
-    items'
-  - 'Full theme-adaptive chrome: INK/INK_SOFT/INK_MUTED/PAGE_BG tokens correctly wired
-    to both renders — no dark-on-dark failure in dark theme, background colors are
-    correct warm off-white and near-black'
-  - 'Genuine editorial voice and visual hierarchy: witty subtitle, font-size scaled
-    by overlap level (single=14, pair=15, triple=16), muted color for outside items,
-    and ''Tech Taxonomy'' framing echo the Chartgeist magazine aesthetic the spec
-    requested'
-  - 'Clean, idiomatic Makie code: KISS structure with one helper function (circle_poly),
-    proper Random.seed!(42), correct DataAspect() for equal-proportion circles, and
-    canonical save pattern'
+  - Zone placement is derived from the three boolean membership columns of a DataFrame,
+    so each item lands in its correct zone and the file adapts to new data
+  - Category names are coloured to their circle, word-wrapped and set fully outside
+    each circle on its outer side, clear of the outlines and of the items
+  - Item font size grows with overlap depth and outside items are muted, making the
+    triple overlap the focal point
+  - Theme tokens (PAGE_BG, INK, INK_SOFT, INK_MUTED) thread through every text element;
+    both renders fully legible
   weaknesses:
-  - Category label 'Actually Works' (right-aligned, left of diagram) sits very close
-    to item label 'PostgreSQL' — minor horizontal crowding; nudge the category label
-    further left (e.g. CX_B - r*0.85 - 0.05) or add a small y-offset to 'PostgreSQL'
-    to add breathing room
-  - The 'Still Around in 5 Years' category label on the right is placed close to the
-    canvas boundary; extend xlims to (-0.15, 1.25) or shift the label text anchor
-    slightly inward (right-align at CX_C + r*0.60 + 0.05) to add a comfortable margin
-  - LM-02 (Library Mastery / Distinctive Features) is modest — the implementation
-    uses basic Makie primitives (poly!, text!) but doesn't leverage anything distinctively
-    Makie-specific beyond DataAspect(); using Makie's Legend, custom recipe, or Observable-driven
-    scatter overlay would improve this
-  - Subtitle at fontsize=12 renders at effectively ~24 source-px, which becomes barely
-    legible when the catalog thumbnails are scaled to 400px mobile width — raise subtitle
-    to fontsize=13 or 14 for margin at mobile scale
+  - 'VQ-05 (both): the diagram spans only about 60 % of the canvas width, with an
+    empty band of roughly 15 % of the height below the ''already gone'' caption and
+    wide side margins → grow the circles about 15-20 % so the diagram and its category
+    labels fill the square canvas. Likely cause: xlims!(ax, -0.20, 1.20) with DataAspect()
+    on a square figure leaves the 1.1-high y range in a 1.4-wide box, so vertical
+    space goes unused.'
+  - 'CQ-04 (code): lines 60-73 hand-roll a greedy word wrap that text!''s word_wrap_width
+    attribute computes, and lines 100-102 build circle outlines from cos/sin points
+    where poly!(ax, Circle(Point2f(cx, cy), RADIUS)) draws the shape → use the two
+    Makie calls and delete wrap_label and θ. Likely cause: manual geometry and text
+    layout.'
+  - 'Suggestion: a serif face for the title and subtitle would echo the magazine aesthetic
+    the spec offers as optional.'
+  - 'Suggestion: a distinctive Makie idiom (for example a small recipe or Observable-driven
+    label layout) would show more of the library.'
   image_description: |-
     Light render (plot-light.png):
-      Background: warm off-white (#FAF8F1) — correct, not pure white
-      Chrome: Title "Tech Taxonomy · venn-labeled-items · julia · makie · anyplot.ai" in dark INK (#1A1A17), clearly readable; subtitle in muted INK_SOFT tone, readable; no axis labels or ticks (appropriate for Venn)
-      Data: Three overlapping circles — green (#009E73, top "Goes Viral"), lavender (#C475FD, bottom-left "Actually Works"), blue (#4467A3, bottom-right "Still Around in 5 Years") — all with semi-transparent fills (alpha≈0.18) showing overlap regions; item labels in dark INK distributed across all 7 zones plus outside; "— already gone —" separator below Google+ and Vine in muted color
-      Legibility verdict: PASS — all text readable; minor crowding between "Actually Works" category label and "PostgreSQL" item label at left side; "Still Around in 5 Years" label close to right canvas edge but no pixels clipped
+      Background: warm off-white #FAF8F1, no axes, ticks or grid.
+      Chrome: bold title "Tech Taxonomy · venn-labeled-items · julia · makie · anyplot.ai" in dark ink; grey editorial subtitle below it; category names "Goes Viral" (green, above the top circle), "Actually Works" (lavender, left), "Still Around in 5 Years" (blue, wrapped to three lines, right), all outside their circles and clear of the outlines.
+      Data: three equal circles, green #009E73 top, lavender #C475FD bottom-left, blue #4467A3 bottom-right, fills at 0.18 alpha so all seven zones read distinctly; 16 item labels in dark ink inside their zones (JavaScript centre, Git/Docker, Agile/The Cloud, ChatGPT/Figma in the pairwise zones), Google+ and Vine muted below the circles with an "— already gone —" caption. Diagram occupies about 60 % of the canvas width; empty band below the caption.
+      Legibility verdict: PASS
 
     Dark render (plot-dark.png):
-      Background: warm near-black (#1A1A17) — correct, not pure black
-      Chrome: Title in light INK (#F0EFE8), clearly readable against dark background; subtitle in light muted tone; all item labels render in light INK — no dark-on-dark failure observed; category labels in their respective Imprint colors (green, lavender, blue) all clearly visible
-      Data: Circle data colors identical to light render — green, lavender, blue fills and outlines unchanged, confirming only chrome flipped between themes; item labels (INK = #F0EFE8 in dark mode) readable throughout all zones including overlapping regions
-      Legibility verdict: PASS — both renders fully legible; no dark-on-dark failures; Imprint palette data colors are identical between themes as required
+      Background: warm near-black #1A1A17.
+      Chrome: title in light ink, subtitle in light grey, category names in the same Imprint colours; no dark-on-dark text.
+      Data: circle colours identical to the light render; overlaps remain distinguishable; item labels in light ink readable on every zone; outside items and caption in light muted grey.
+      Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
-      score: 26
+      score: 29
       max: 30
       items:
       - id: VQ-01
         name: Text Legibility
-        score: 6
+        score: 8
         max: 8
         passed: true
-        comment: Font sizes explicitly set (titlesize=20, category=18, items=13-16,
-          subtitle=12); all text readable in both themes; subtitle at 12pt approaches
-          minimum for mobile scaling
+        comment: Explicit sizes (title 20, categories 18, items 14-16, subtitle 14,
+          outside items 13); every text readable in both themes
       - id: VQ-02
         name: No Overlap
-        score: 5
+        score: 6
         max: 6
         passed: true
-        comment: Minor crowding between 'Actually Works' category label and 'PostgreSQL'
-          item on left side; no outright text collision but spacing is tighter than
-          ideal
+        comment: No text collides with other text or with the circle outlines; category
+          labels sit clear of the strokes
       - id: VQ-03
         name: Element Visibility
         score: 6
         max: 6
         passed: true
-        comment: All three Venn circles clearly visible with strokewidth=2.5 outlines;
-          semi-transparent fills show overlapping regions; all 18 item labels distinguishable
+        comment: Circles with 2.5 px strokes and 0.18 fills clearly visible; all 18
+          labels distinct
       - id: VQ-04
         name: Color Accessibility
         score: 2
         max: 2
         passed: true
-        comment: Three distinct Imprint hues (green/lavender/blue) with sufficient
-          separation; no red-green sole-signal use; item text in full-contrast INK
-          tokens
+        comment: Green/lavender/blue distinct, zone identity carried by position and
+          labels, not colour alone
       - id: VQ-05
         name: Layout & Canvas
         score: 3
         max: 4
         passed: true
-        comment: Square 2400x2400 canvas correct for symmetric Venn layout; good centering
-          and whitespace; 'Still Around in 5 Years' label sits close to right canvas
-          boundary (no clipping, but minimal breathing room)
+        comment: Diagram uses only about 60 % of the canvas width with wide empty
+          bands top and bottom (defect line)
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
         max: 2
         passed: true
-        comment: Title in correct format 'Tech Taxonomy · venn-labeled-items · julia
-          · makie · anyplot.ai'; no traditional axis labels appropriate for Venn diagram
+        comment: N/A axes (Venn); title and category names are reader text
       - id: VQ-07
         name: Palette Compliance
         score: 2
         max: 2
         passed: true
-        comment: 'First circle = #009E73 (brand green); circles 2-3 use Imprint positions
-          2 and 3 (lavender, blue) in canonical order; PAGE_BG correct for both themes;
-          data colors theme-invariant'
+        comment: 'Imprint positions 1-3 in order, first #009E73; backgrounds #FAF8F1
+          / #1A1A17; colours identical across themes'
     design_excellence:
-      score: 13
+      score: 12
       max: 20
       items:
       - id: DE-01
@@ -124,27 +113,22 @@ review:
         score: 5
         max: 8
         passed: true
-        comment: Editorial framing with 'Tech Taxonomy' title and witty subtitle;
-          visual hierarchy via font-size-by-overlap-level is a thoughtful design choice;
-          Imprint palette applied cleanly; doesn't reach full sophistication but clearly
-          above generic defaults
+        comment: 'Category names coloured to their circle, editorial subtitle in INK_SOFT,
+          muted outside items: typographic hierarchy beyond the baseline'
       - id: DE-02
         name: Visual Refinement
-        score: 4
+        score: 3
         max: 6
         passed: true
-        comment: All spines, ticks, and decorations hidden (hidespines!, hidexdecorations!,
-          hideydecorations!); no grid (correct for Venn); generous whitespace; circles
-          rendered cleanly with stroke and fill
+        comment: Long category names word-wrapped to sit compactly beside their circles;
+          even label spacing per zone
       - id: DE-03
         name: Data Storytelling
         score: 4
         max: 6
         passed: true
-        comment: Items chosen (NFTs/Metaverse/Clubhouse viral-only; Git/Docker practical-survivors;
-          JavaScript in center) tell a coherent tech-longevity story; '— already gone
-          —' separator for outside items is a genuine editorial touch; visual hierarchy
-          reinforces the overlap narrative
+        comment: Item font size grows with overlap depth so JavaScript at the centre
+          reads as focal; outside items muted under an 'already gone' caption
     spec_compliance:
       score: 15
       max: 15
@@ -154,32 +138,28 @@ review:
         score: 5
         max: 5
         passed: true
-        comment: Three-circle Venn diagram with labeled items in zones; editorial/Chartgeist
-          style as specified
+        comment: Symmetric three-circle Venn with labeled items
       - id: SC-02
         name: Required Features
         score: 4
         max: 4
         passed: true
-        comment: 'Semi-transparent fills; category names outside circles on outer
-          sides; item labels in correct zones; 18 items (spec: 10-25); outside zone
-          populated with Google+ and Vine; separator text for outside items'
+        comment: 'C1-C5 all met: equal circles, semi-transparent fills, labels in
+          zones, category names outside on outer sides, outside items in whitespace'
       - id: SC-03
         name: Data Mapping
         score: 3
         max: 3
         passed: true
-        comment: 'All 7 interior zones populated (A: NFTs/Metaverse/Clubhouse, B:
-          PostgreSQL/Nginx/Bash, C: Email/Excel/PDF, AB: ChatGPT/Figma, AC: Agile/The
-          Cloud, BC: Git/Docker, ABC: JavaScript); outside: Google+/Vine'
+        comment: Zone placement derived from the boolean membership columns; every
+          item in its correct zone
       - id: SC-04
         name: Title & Legend
         score: 3
         max: 3
         passed: true
-        comment: Title 'Tech Taxonomy · venn-labeled-items · julia · makie · anyplot.ai'
-          matches required format with descriptive prefix; category labels serve as
-          legend
+        comment: '''Tech Taxonomy · venn-labeled-items · julia · makie · anyplot.ai'';
+          no legend needed (C6)'
     data_quality:
       score: 15
       max: 15
@@ -189,25 +169,21 @@ review:
         score: 6
         max: 6
         passed: true
-        comment: All 7 interior zones plus outside covered; diverse distribution across
-          zones; both pairwise and triple overlaps represented
+        comment: All 7 interior zones plus outside populated
       - id: DQ-02
         name: Realistic Context
         score: 5
         max: 5
         passed: true
-        comment: Tech taxonomy is relatable, plausible, and neutral; items (NFTs,
-          ChatGPT, Git, JavaScript, etc.) are recognizable contemporary tech references;
-          not controversial
+        comment: Tech products/trends, no people or politics
       - id: DQ-03
         name: Appropriate Scale
         score: 4
         max: 4
         passed: true
-        comment: 18 items within 10-25 spec range; distribution feels balanced across
-          zones without overcrowding any single region
+        comment: 18 items within the 10-25 range; no Check values in the spec
     code_quality:
-      score: 10
+      score: 9
       max: 10
       items:
       - id: CQ-01
@@ -215,63 +191,64 @@ review:
         score: 3
         max: 3
         passed: true
-        comment: Single-level script; only one helper function (circle_poly) which
-          is necessary and compact; no unnecessary abstraction
+        comment: Top to bottom; one short pure helper above its use
       - id: CQ-02
         name: Reproducibility
         score: 2
         max: 2
         passed: true
-        comment: Random.seed!(42) present; all data is deterministic constants
+        comment: Fully deterministic data
       - id: CQ-03
         name: Clean Imports
         score: 2
         max: 2
         passed: true
-        comment: CairoMakie, Colors, Random — all three used; no unused imports
+        comment: CairoMakie, Colors, DataFrames all used
       - id: CQ-04
         name: Code Elegance
-        score: 2
+        score: 1
         max: 2
-        passed: true
-        comment: Clean iteration over items list; parametric circle generation is
-          elegant; color tuples for alpha blending are idiomatic Makie
+        passed: false
+        comment: Hand-rolled word wrap (lines 60-73) and trig circle points (lines
+          100-102) where Makie provides word_wrap_width and Circle (defect line)
       - id: CQ-05
         name: Output & API
         score: 1
         max: 1
         passed: true
-        comment: Saves as plot-$(THEME).png with px_per_unit=2; no bare plot.png
+        comment: plot-$(THEME).png, size= keyword
     library_mastery:
-      score: 6
+      score: 4
       max: 10
       items:
       - id: LM-01
         name: Idiomatic Usage
-        score: 4
+        score: 3
         max: 5
         passed: true
-        comment: Uses poly! for polygon shapes, text! for labels, hidespines!/hidexdecorations!/hideydecorations!,
-          DataAspect(), xlims!/ylims! — all idiomatic Makie patterns; theme-adaptive
-          color tokens correctly applied
+        comment: poly!/text! on an Axis with DataAspect and hidden decorations; standard,
+          nothing beyond
       - id: LM-02
         name: Distinctive Features
-        score: 2
+        score: 1
         max: 5
         passed: false
-        comment: Uses basic Makie primitives (poly!, text!) without leveraging distinctively
-          Makie-specific features like the Observable system, custom recipes, or Legend
-          — implementation could work in any vector graphics library
+        comment: Nothing beyond what the library prompt mandates
   verdict: APPROVED
+  model: claude-opus-5-5
+  criteria_version: qc-933b623afc.aqr-60cf7fd770.sg-461c4c05fa.lib-f40e3d5f80
+  rendered_at: '2026-12-09T03:55:36Z'
 impl_tags:
   dependencies: []
   techniques:
   - annotations
   - patches
+  - layer-composition
   patterns:
   - data-generation
   - iteration-over-groups
+  - explicit-figure
   dataprep: []
   styling:
-  - minimal-chrome
   - alpha-blending
+  - minimal-chrome
