@@ -42,38 +42,62 @@ df = DataFrame(
 # Plot: reads only df and the constants above
 closes = collect(skipmissing(df[!, CLOSE]))
 
-# Kagi construction: one new column only where the price reverses by REVERSAL
-turn_x = Int[0]
-turn_y = Float64[closes[1]]
-direction = 0  # 0 = undetermined, 1 = up (yang), -1 = down (yin)
+# Kagi construction: extremes[1] is the first close, each later entry the end of a leg;
+# a leg reverses only where the price retraces by REVERSAL from its current extreme
+extremes = Float64[closes[1]]
+direction = 0  # 0 = undetermined, 1 = up, -1 = down
 
 for price in closes[2:end]
     global direction
-    last_y = turn_y[end]
     if direction == 0
-        if price >= last_y * (1 + REVERSAL)
+        if price >= extremes[1] * (1 + REVERSAL)
             direction = 1
-            turn_y[end] = price
-        elseif price <= last_y * (1 - REVERSAL)
+            push!(extremes, price)
+        elseif price <= extremes[1] * (1 - REVERSAL)
             direction = -1
-            turn_y[end] = price
+            push!(extremes, price)
         end
     elseif direction == 1
-        if price > last_y
-            turn_y[end] = price
-        elseif price <= last_y * (1 - REVERSAL)
-            push!(turn_x, turn_x[end] + 1)
-            push!(turn_y, price)
+        if price > extremes[end]
+            extremes[end] = price
+        elseif price <= extremes[end] * (1 - REVERSAL)
+            push!(extremes, price)
             direction = -1
         end
     else
-        if price < last_y
-            turn_y[end] = price
-        elseif price >= last_y * (1 + REVERSAL)
-            push!(turn_x, turn_x[end] + 1)
-            push!(turn_y, price)
+        if price < extremes[end]
+            extremes[end] = price
+        elseif price >= extremes[end] * (1 + REVERSAL)
+            push!(extremes, price)
             direction = 1
         end
+    end
+end
+
+# Yang/yin state: the line turns yang where it rises above the previous shoulder and
+# yin where it falls below the previous waist. Pieces are (x1, y1, x2, y2, yang).
+pieces = Tuple{Int,Float64,Int,Float64,Bool}[]
+yang = extremes[2] > extremes[1]
+for k in 0:(length(extremes) - 2)
+    global yang
+    y_from, y_to = extremes[k + 1], extremes[k + 2]
+    if k > 0  # shoulder or waist joining the previous column, in the current state
+        push!(pieces, (k - 1, y_from, k, y_from, yang))
+    end
+    ref = k >= 1 ? extremes[k] : y_from  # previous extreme in this direction
+    if k >= 1 && y_to > y_from && !yang && y_to > ref
+        push!(pieces, (k, y_from, k, ref, false))
+        push!(pieces, (k, ref, k, y_to, true))
+        yang = true
+    elseif k >= 1 && y_to < y_from && yang && y_to < ref
+        push!(pieces, (k, y_from, k, ref, true))
+        push!(pieces, (k, ref, k, y_to, false))
+        yang = false
+    else
+        if k == 0
+            yang = y_to > y_from
+        end
+        push!(pieces, (k, y_from, k, y_to, yang))
     end
 end
 
@@ -110,17 +134,14 @@ ax = Axis(
     yticks             = Makie.LinearTicks(7),
 )
 
-# Each leg is a stairs! step (shoulder/waist geometry via step = :post);
-# color and thickness encode the leg's direction.
-for i in 1:(length(turn_x) - 1)
-    is_up = turn_y[i + 1] > turn_y[i]
-    stairs!(
+# Each piece is a straight segment; color and thickness encode the yang/yin state.
+for (x1, y1, x2, y2, is_yang) in pieces
+    lines!(
         ax,
-        [turn_x[i], turn_x[i + 1]],
-        [turn_y[i], turn_y[i + 1]];
-        step = :post,
-        color = is_up ? YANG_COLOR : YIN_COLOR,
-        linewidth = is_up ? 5.0 : 2.0,
+        [x1, x2],
+        [y1, y2];
+        color = is_yang ? YANG_COLOR : YIN_COLOR,
+        linewidth = is_yang ? 5.0 : 2.0,
     )
 end
 
