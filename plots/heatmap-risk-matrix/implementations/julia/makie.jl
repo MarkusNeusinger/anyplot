@@ -21,6 +21,10 @@ const IMPRINT_PALETTE = [
 ]
 const ANYPLOT_AMBER = colorant"#DDCC77"  # caution, outside the categorical pool
 
+# The cell colours are the same in both themes, so text on them picks from the two page inks
+const DARK_INK  = colorant"#1A1A17"
+const LIGHT_INK = colorant"#F0EFE8"
+
 # Constants
 # Risk colormap (Imprint): green (Low) → amber (caution) → matte red (Critical)
 const RISK_CMAP = cgrad([IMPRINT_PALETTE[1], ANYPLOT_AMBER, IMPRINT_PALETTE[5]], [0.0, 0.16, 1.0])
@@ -71,6 +75,15 @@ for cell in unique(zip(df[!, LIKELIHOOD], df[!, IMPACT]))
 end
 
 categories = unique(df[!, CATEGORY])
+
+# Text on a cell takes the ink (dark or cream) with the higher contrast against that cell's fill
+rel_luminance(c) = (l = [c.r, c.g, c.b]; l = ifelse.(l .<= 0.03928, l ./ 12.92, ((l .+ 0.055) ./ 1.055) .^ 2.4);
+                    0.2126 * l[1] + 0.7152 * l[2] + 0.0722 * l[3])
+function cell_ink(score)
+    L = rel_luminance(RGB(get(RISK_CMAP, (score - 1) / (n_lk * n_imp - 1))))
+    contrast(ink) = (max(L, rel_luminance(ink)) + 0.05) / (min(L, rel_luminance(ink)) + 0.05)
+    return contrast(DARK_INK) >= contrast(LIGHT_INK) ? DARK_INK : LIGHT_INK
+end
 
 # Colorbar ticks at the middle of each zone's score range
 zone_ticks = (
@@ -134,7 +147,7 @@ for lk in 1:n_lk, imp in 1:n_imp
           text     = string(lk * imp),
           align    = (:left, :top),
           fontsize = 9,
-          color    = (INK_SOFT, 0.75),
+          color    = cell_ink(lk * imp),
     )
 end
 
@@ -157,7 +170,7 @@ for i in 1:nrow(df)
           text     = df[i, RISK],
           align    = (:center, :bottom),
           fontsize = 11,
-          color    = INK,
+          color    = cell_ink(df[i, LIKELIHOOD] * df[i, IMPACT]),
     )
 end
 
