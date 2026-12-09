@@ -2,44 +2,50 @@ library: makie
 language: julia
 specification_id: bifurcation-basic
 created: '2026-06-17T05:22:49Z'
-updated: '2026-06-17T05:49:08Z'
+updated: '2026-12-09T03:20:43Z'
 generated_by: claude-sonnet
-workflow_run: 27667344153
+workflow_run: 48219152378
 issue: 4415
-language_version: 1.11.9
-library_version: 0.22.10
+language_version: 1.13.4
+library_version: 0.24.16
 preview_url_light: https://storage.googleapis.com/anyplot-images/plots/bifurcation-basic/julia/makie/plot-light.png
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/bifurcation-basic/julia/makie/plot-dark.png
 preview_html_light: null
 preview_html_dark: null
-quality_score: 91
+quality_score: 82
 review:
   strengths:
-  - 'Perfect spec compliance: logistic map, correct parameter range [2.5,4.0], bifurcation
-    labels at r~3.0/3.449/3.544'
-  - Density visualization (markersize=1, alpha=0.10) correctly adapted to 200,000
-    points
-  - Thorough theme-token application via with_theme — all chrome correctly flips between
-    light and dark
-  - Subtle chaotic-region polygon shading adds interpretive context without clutter
-  - Clean idiomatic Julia code with sizehint! performance optimization
+  - 'Faithful logistic-map bifurcation over r = 2.5–4.0 (2000 r values, 200 transient
+    iterations discarded, 100 kept): the period-1 line, the split at r = 3.0, the
+    splits at 3.449 and 3.544 and the chaotic texture with its periodic windows all
+    fall out of the computation'
+  - 'Density rendering with 1 px points at alpha 0.10 (light) / 0.13 (dark) in Imprint
+    #009E73: the stable branches read as thin lines and the chaotic region as a banded
+    texture, not a solid block'
+  - Bifurcation labels Period-2 / Period-4 / Period-8 sit in one row above the data,
+    each tied to its split by a thin dashed INK_SOFT marker line, and clear of every
+    branch
+  - 'Clean -basic scope: one system, no shaded regions or extra reference layers beyond
+    the marker lines the Notes ask for'
+  - Top-down Imports → constants → Data (ends by binding df) → Plot → Save, with column
+    constants that make the file adaptable to a user's table; all chrome threaded
+    through theme tokens
   weaknesses:
-  - 'DE-01 moderate (5/8): design is clean but not publication-ready; a density-adaptive
-    colormap (imprint_seq) on the scatter points based on r-value would elevate visual
-    sophistication'
-  - 'LM-02 partial (3/5): correct Makie idioms but lacks highly distinctive features
-    — density colormap with Colorbar legend or a custom recipe would push this higher'
+  - 'Suggestion: explicit x ticks at 2.5 and 4.0 (e.g. xticks = 2.5:0.25:4.0) would
+    mark the ends of the spec''s parameter range on the axis.'
+  - 'Suggestion: a slightly higher point alpha on the dark render would lift the chaotic
+    texture, which reads dimmer on #1A1A17 than on the light page.'
   image_description: |-
     Light render (plot-light.png):
-      Background: warm off-white (#FAF8F1) — correct anyplot light surface
-      Chrome: title "bifurcation-basic · julia · makie · anyplot.ai" in dark ink (#1A1A17), readable at ~60% canvas width; axis labels "Growth rate  r" / "Population x" in dark ink; tick labels in INK_SOFT (#4A4A44); all clearly readable against light background
-      Data: #009E73 (Imprint brand green), markersize=1, alpha=0.10; creates density visualization — stable line in period-1, two branches in period-2, finer split for period-4, dense scatter for chaotic regime; three dashed vertical reference lines + "Period-2"/"Period-4"/"Period-8" labels; subtle chaotic-region polygon shading
+      Background: warm off-white #FAF8F1 across canvas and axis; no frame, top and right spines hidden, no grid
+      Chrome: bold title "bifurcation-basic · julia · makie · anyplot.ai" in dark ink centred at ~25% of width; axis titles "Growth rate  r" and "Population  x" in dark ink; tick labels 2.7–3.9 and 0.0/0.5/1.0 in INK_SOFT; labels "Period-2", "Period-4", "Period-8" in INK_SOFT in one row at y ≈ 0.95, all clear of data; all readable
+      Data: 200,000 1 px points in #009E73 at alpha 0.10: a single line rising from 0.6 at r = 2.5, splitting at the dashed line r = 3.0, splitting again at 3.449 and 3.544, then a pale banded chaotic cloud to r = 4.0 spanning 0–1 with visible periodic windows (period-3 near 3.83); three thin dashed grey marker lines at the bifurcation points
       Legibility verdict: PASS
 
     Dark render (plot-dark.png):
-      Background: warm near-black (#1A1A17) — correct anyplot dark surface
-      Chrome: title and axis labels in light ink (#F0EFE8); tick labels in INK_SOFT (#B8B7B0); no dark-on-dark failure detected; all text clearly readable against dark background
-      Data: colors identical to light render (#009E73 green); bifurcation structure equally clear; alpha slightly higher (0.13) for dark-theme contrast; density visualization is visually striking on dark surface
+      Background: warm near-black #1A1A17
+      Chrome: title and axis titles in light ink #F0EFE8, tick labels and Period labels in light grey INK_SOFT; spines light grey; no dark-on-dark text
+      Data: same #009E73 green as the light render (alpha 0.13); branches crisp, chaotic texture dimmer but its bands and windows still visible; dashed marker lines in light grey at half alpha
       Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
@@ -51,73 +57,73 @@ review:
         score: 8
         max: 8
         passed: true
-        comment: All font sizes explicitly set (titlesize=20, axis labels=14, ticks=12);
-          proportions balanced; readable in both themes
+        comment: Title 20, axis titles 14, ticks and Period labels 12 set explicitly
+          (Makie base, ×2 on save); readable in both themes
       - id: VQ-02
         name: No Overlap
         score: 6
         max: 6
         passed: true
-        comment: Period labels staggered at y=0.93/0.86/0.93 avoiding collision; no
-          text-data overlap
+        comment: Period labels in one row at 0.95 × max state, clear of all branches
+          and of each other
       - id: VQ-03
         name: Element Visibility
         score: 6
         max: 6
         passed: true
-        comment: markersize=1 + alpha=0.10/0.13 correctly adapted to 200,000 points;
-          density structure clearly visible
+        comment: '1 px points at alpha 0.10/0.13 suit 200,000 points: branches read
+          as lines, chaos as texture'
       - id: VQ-04
         name: Color Accessibility
         score: 2
         max: 2
         passed: true
-        comment: Single Imprint green; CVD-safe; sufficient contrast on both backgrounds
+        comment: Single hue; structure carried by density, not hue
       - id: VQ-05
         name: Layout & Canvas
         score: 4
         max: 4
         passed: true
-        comment: Canvas gate passed; plot fills canvas well with balanced margins
+        comment: Canvas gate passed; axes fill the landscape canvas, margins hold
+          only title and labels
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
         max: 2
         passed: true
-        comment: Growth rate r / Population x are descriptive logistic map parameter
-          names
+        comment: '''Growth rate  r'' and ''Population  x'' are descriptive; both quantities
+          are dimensionless, so no unit applies'
       - id: VQ-07
         name: Palette Compliance
         score: 2
         max: 2
         passed: true
-        comment: '#009E73 data color; correct PAGE_BG for both themes; INK/INK_SOFT
-          tokens applied; data color identical across themes'
+        comment: '#009E73 data, #FAF8F1 / #1A1A17 backgrounds, INK/INK_SOFT chrome
+          correct in both renders'
     design_excellence:
-      score: 13
+      score: 8
       max: 20
       items:
       - id: DE-01
         name: Aesthetic Sophistication
-        score: 5
+        score: 4
         max: 8
         passed: true
-        comment: 'Above defaults: custom with_theme, chaotic-region shading, clean
-          composition; not yet publication-ready'
+        comment: The style-guide baseline (Imprint green, theme tokens, explicit sizes),
+          nothing decided beyond it
       - id: DE-02
         name: Visual Refinement
-        score: 4
+        score: 2
         max: 6
-        passed: true
-        comment: No grid (appropriate), top/right spines removed, subtle chaotic shading,
-          generous whitespace
+        passed: false
+        comment: 'Spines trimmed, no grid: the baseline; nothing beyond'
       - id: DE-03
         name: Data Storytelling
-        score: 4
+        score: 2
         max: 6
-        passed: true
-        comment: Period labels + dashed lines guide viewer through cascade; chaotic
-          shading emphasizes transition; visual hierarchy present
+        passed: false
+        comment: Bifurcation labels are what the Notes prescribe; no hierarchy chosen
+          beyond them
     spec_compliance:
       score: 15
       max: 15
@@ -127,28 +133,29 @@ review:
         score: 5
         max: 5
         passed: true
-        comment: Correct bifurcation diagram for logistic map with full period-doubling
-          cascade
+        comment: Bifurcation diagram of one system; only the marker lines and labels
+          the Notes ask for
       - id: SC-02
         name: Required Features
         score: 4
         max: 4
         passed: true
-        comment: Logistic map, 200-iteration warmup, 100 kept, r in [2.5,4.0], markersize=1
-          alpha, bifurcation labels at r~3.0/3.449/3.544
+        comment: Small translucent points, full cascade, logistic map, labels at 3.0/3.449/3.544,
+          200 discarded + 100 kept, r 2.5–4.0; C1–C5 all met
       - id: SC-03
         name: Data Mapping
         score: 3
         max: 3
         passed: true
-        comment: r on x-axis, state x on y-axis; full data visible in [0, 1.05]
+        comment: r on x, state on y; marks at their computed values; y 0–1.1 holds
+          all data; readable round ticks
       - id: SC-04
         name: Title & Legend
         score: 3
         max: 3
         passed: true
-        comment: 'Exact format: bifurcation-basic · julia · makie · anyplot.ai; no
-          legend needed for single series'
+        comment: Exact mandated title; single series needs no legend; marker lines
+          carry direct labels
     data_quality:
       score: 15
       max: 15
@@ -158,22 +165,22 @@ review:
         score: 6
         max: 6
         passed: true
-        comment: 'Complete route to chaos visible: period-1, period-2, period-4, chaotic
-          regime'
+        comment: Period-1, -2, -4, -8, chaos and periodic windows all present
       - id: DQ-02
         name: Realistic Context
         score: 5
         max: 5
         passed: true
-        comment: Logistic map is the canonical textbook example of nonlinear dynamics;
-          neutral scientific domain
+        comment: Logistic map of population vs growth rate, the canonical neutral
+          example
       - id: DQ-03
         name: Appropriate Scale
         score: 4
         max: 4
         passed: true
-        comment: r in [2.5,4.0] spans full route; x in [0,1] mathematically correct;
-          200k points appropriate density
+        comment: 'Checked: fixed point 1−1/r ≈ 0.60 at r = 2.5 and ≈ 0.67 at r = 3.0
+          on the axis; splits sit on the 3.0, 3.449 and 3.544 lines; chaos fills 0–1
+          at r = 4'
     code_quality:
       score: 10
       max: 10
@@ -183,60 +190,62 @@ review:
         score: 3
         max: 3
         passed: true
-        comment: Constants -> Data -> Plot -> Save; no functions or classes
+        comment: 'Top to bottom: constants, Data block ending in df, Plot, Save; no
+          functions'
       - id: CQ-02
         name: Reproducibility
         score: 2
         max: 2
         passed: true
-        comment: Random.seed!(42) set
+        comment: Deterministic map, plus Random.seed!(42)
       - id: CQ-03
         name: Clean Imports
         score: 2
         max: 2
         passed: true
-        comment: CairoMakie, Colors, Random — all used
+        comment: CairoMakie, Colors (colorant), DataFrames, Random all used
       - id: CQ-04
         name: Code Elegance
         score: 2
         max: 2
         passed: true
-        comment: Clean idiomatic Julia; sizehint! performance optimization; no over-engineering
+        comment: Plain iteration loop with sizehint!; no dead code beyond the mandated
+          palette block
       - id: CQ-05
         name: Output & API
         score: 1
         max: 1
         passed: true
-        comment: Saves as plot-$(THEME).png; uses size= (correct Makie 0.20+ API);
-          with_theme is current best practice
+        comment: save("plot-$(THEME).png"; px_per_unit = 2), current Makie API
     library_mastery:
-      score: 8
+      score: 4
       max: 10
       items:
       - id: LM-01
         name: Idiomatic Usage
-        score: 5
-        max: 5
-        passed: true
-        comment: with_theme for theme application, Figure/Axis OOP API, native primitives
-          (scatter!, vlines!, text!, poly!) — all idiomatic CairoMakie
-      - id: LM-02
-        name: Distinctive Features
         score: 3
         max: 5
         passed: true
-        comment: Uses with_theme (Makie-distinctive) and poly! for shading; stops
-          short of highly distinctive features like Colorbar or density colormap
+        comment: 'Figure/Axis with scatter!, vlines!, text!, ylims!: correct, standard
+          usage'
+      - id: LM-02
+        name: Distinctive Features
+        score: 1
+        max: 5
+        passed: false
+        comment: Nothing beyond what any library would do
   verdict: APPROVED
+  model: claude-opus-5-5
+  criteria_version: qc-933b623afc.aqr-60cf7fd770.sg-461c4c05fa.lib-f40e3d5f80
+  rendered_at: '2026-12-09T03:17:20Z'
 impl_tags:
   dependencies: []
   techniques:
   - annotations
-  - manual-ticks
+  - layer-composition
   patterns:
   - data-generation
-  - iteration-over-groups
+  - explicit-figure
   dataprep: []
   styling:
   - alpha-blending
-  - minimal-chrome
