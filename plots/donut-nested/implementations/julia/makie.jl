@@ -66,8 +66,12 @@ department_colors = IMPRINT_PALETTE[mod1.(eachindex(departments), length(IMPRINT
 child_colors = map(zip(department_colors, group_rows)) do (base, members)
     hsl = Colors.HSL(base)
     n = length(members)
-    shifts = n == 1 ? [0.0] : collect(range(-0.16, 0.24; length = n))
-    [Colors.RGB(Colors.HSL(hsl.h, hsl.s, clamp(hsl.l + t, 0.18, 0.82))) for t in shifts]
+    # Clamp the ends first, then space the steps between them, so no two
+    # children of one parent land on the same lightness.
+    l_lo = clamp(hsl.l - 0.16, 0.18, 0.82)
+    l_hi = clamp(hsl.l + 0.24, 0.18, 0.82)
+    lightness = n == 1 ? [clamp(hsl.l, 0.18, 0.82)] : collect(range(l_lo, l_hi; length = n))
+    [Colors.RGB(Colors.HSL(hsl.h, hsl.s, l)) for l in lightness]
 end
 
 outer_values = rows[!, VALUE]
