@@ -1,65 +1,71 @@
 # anyplot.ai
 # scatter-regression-lowess: Scatter Plot with LOWESS Regression
-# Library: makie 0.21.9 | Julia 1.11.9
-# Quality: 86/100 | Created: 2026-09-09
+# Library: makie 0.24.16 | Julia 1.13.4
+# Quality: 86/100 | Updated: 2026-12-09
 
 using CairoMakie
 using Colors
+using DataFrames
 using Random
 
-# --- Theme tokens -------------------------------------------------------------
+# Theme tokens
 const THEME       = get(ENV, "ANYPLOT_THEME", "light")
 const PAGE_BG     = THEME == "light" ? colorant"#FAF8F1" : colorant"#1A1A17"
 const ELEVATED_BG = THEME == "light" ? colorant"#FFFDF6" : colorant"#242420"
 const INK         = THEME == "light" ? colorant"#1A1A17" : colorant"#F0EFE8"
 const INK_SOFT    = THEME == "light" ? colorant"#4A4A44" : colorant"#B8B7B0"
-const BRAND       = colorant"#009E73"  # Imprint palette position 1 — scatter points
-const CURVE_COLOR = colorant"#4467A3"  # Imprint palette position 3 — LOWESS fit
 
-# --- Data: light-response curve of net photosynthesis -------------------------
+# Imprint palette: all eight positions in canonical order
+const IMPRINT_PALETTE = [
+    colorant"#009E73", colorant"#C475FD", colorant"#4467A3", colorant"#BD8233",
+    colorant"#AE3030", colorant"#2ABCCD", colorant"#954477", colorant"#99B314",
+]
+
+# Constants
+const FRAC = 0.35  # LOWESS bandwidth: share of the points in each local fit
+
+# Columns: set these to your table's column names
+const LIGHT = "Light Intensity (μmol photons m⁻² s⁻¹)"   # role: x
+const PHOTO = "Net Photosynthesis (μmol CO₂ m⁻² s⁻¹)"    # role: y
+
+# Data: replace this block with your own table, for example df = CSV.read("photosynthesis.csv", DataFrame)
 Random.seed!(42)
 n = 200
-light_intensity = sort(rand(n) .* 2000)  # PAR, μmol photons m⁻² s⁻¹
-true_response = 13.5 .* (1 .- exp.(-light_intensity ./ 280)) .- 0.0016 .* light_intensity
-net_photosynthesis = true_response .+ randn(n) .* 0.9  # μmol CO2 m⁻² s⁻¹
+light = sort(rand(n) .* 2000)
+response = 13.5 .* (1 .- exp.(-light ./ 280)) .- 0.0016 .* light
+df = DataFrame(LIGHT => light, PHOTO => response .+ randn(n) .* 0.9)
 
-# --- LOWESS smoothing: local weighted linear regression, tricube weights ------
-# A pointwise 95% confidence band is derived from the weighted-regression standard
-# error at each evaluation point (weighted residual variance scaled by the local
-# effective sample size sw^2 / sum(w^2)).
-frac = 0.35
-k = ceil(Int, frac * n)
-eval_x = collect(range(minimum(light_intensity), maximum(light_intensity); length = 200))
+# Plot: reads only df and the constants above
+rows = sort(dropmissing(df, [LIGHT, PHOTO]), LIGHT)
+x = Float64.(rows[!, LIGHT])
+y = Float64.(rows[!, PHOTO])
+m = length(x)
+
+# LOWESS: tricube-weighted local linear fit at each evaluation point. The pointwise
+# 95% band uses the fit's own linear weights l_j (fit = sum l_j * y_j), so its
+# variance is sigma^2 * sum(l_j^2) with sigma^2 from the residuals of the fit.
+k = ceil(Int, FRAC * m)
+eval_x = collect(range(minimum(x), maximum(x); length = 200))
 fitted_y = similar(eval_x)
-band_lo = similar(eval_x)
-band_hi = similar(eval_x)
-
+leverage = similar(eval_x)
 for (i, x0) in enumerate(eval_x)
-    dist = abs.(light_intensity .- x0)
+    dist = abs.(x .- x0)
     d_max = sort(dist)[k]
     w = ifelse.(dist .<= d_max, (1 .- clamp.(dist ./ d_max, 0, 1) .^ 3) .^ 3, 0.0)
-
     sw = sum(w)
-    sx = sum(w .* light_intensity)
-    sy = sum(w .* net_photosynthesis)
-    sxx = sum(w .* light_intensity .^ 2)
-    sxy = sum(w .* light_intensity .* net_photosynthesis)
-
-    slope = (sw * sxy - sx * sy) / (sw * sxx - sx^2)
-    intercept = (sy - slope * sx) / sw
-    fitted_y[i] = intercept + slope * x0
-
-    resid = net_photosynthesis .- (intercept .+ slope .* light_intensity)
-    weighted_var = sum(w .* resid .^ 2) / sw
-    effective_n = sw^2 / sum(w .^ 2)
-    se = sqrt(weighted_var / effective_n)
-    band_lo[i] = fitted_y[i] - 1.96 * se
-    band_hi[i] = fitted_y[i] + 1.96 * se
+    xbar = sum(w .* x) / sw
+    sxx = sum(w .* (x .- xbar) .^ 2)
+    lin = w ./ sw .+ w .* (x .- xbar) .* (x0 - xbar) ./ sxx
+    fitted_y[i] = sum(lin .* y)
+    leverage[i] = sum(lin .^ 2)
 end
 
-# --- Plot -----------------------------------------------------------------
+fit_at_x = [fitted_y[argmin(abs.(eval_x .- xi))] for xi in x]
+sigma = sqrt(sum((y .- fit_at_x) .^ 2) / (m - 2))
+band_half = 1.96 .* sigma .* sqrt.(leverage)
+
 fig = Figure(
-    resolution      = (1600, 900),
+    size            = (1600, 900),
     fontsize        = 14,
     backgroundcolor = PAGE_BG,
 )
@@ -69,8 +75,8 @@ ax = Axis(
     title             = "scatter-regression-lowess · julia · makie · anyplot.ai",
     titlesize         = 20,
     titlecolor        = INK,
-    xlabel            = "Light Intensity (μmol photons m⁻² s⁻¹)",
-    ylabel            = "Net Photosynthesis (μmol CO₂ m⁻² s⁻¹)",
+    xlabel            = LIGHT,
+    ylabel            = PHOTO,
     xlabelsize        = 14,
     ylabelsize        = 14,
     xticklabelsize    = 12,
@@ -90,23 +96,18 @@ ax = Axis(
     ygridcolor        = RGBAf(INK.r, INK.g, INK.b, 0.15),
 )
 
-band!(ax, eval_x, band_lo, band_hi; color = (CURVE_COLOR, 0.35))
 scatter!(
-    ax, light_intensity, net_photosynthesis;
-    color = (BRAND, 0.55), markersize = 9,
-    strokecolor = PAGE_BG, strokewidth = 1,
+    ax, x, y;
+    color = (IMPRINT_PALETTE[1], 0.7), markersize = 10,
+    strokecolor = PAGE_BG, strokewidth = 1, label = "Observations",
 )
-lines!(ax, eval_x, fitted_y; color = CURVE_COLOR, linewidth = 3)
+band!(
+    ax, eval_x, fitted_y .- band_half, fitted_y .+ band_half;
+    color = (IMPRINT_PALETTE[3], 0.40), label = "95% confidence band",
+)
+lines!(ax, eval_x, fitted_y; color = IMPRINT_PALETTE[3], linewidth = 3, label = "LOWESS fit")
 
-# `band!` has no automatic legend entry in Makie, so the legend is built explicitly
-# from proxy elements that mirror the actual plot styling.
-legend_elements = [
-    MarkerElement(color = (BRAND, 0.55), marker = :circle, markersize = 9, strokecolor = PAGE_BG, strokewidth = 1),
-    LineElement(color = CURVE_COLOR, linewidth = 3),
-    PolyElement(color = (CURVE_COLOR, 0.35)),
-]
-legend_labels = ["Observations", "LOWESS fit", "95% CI"]
-axislegend(ax, legend_elements, legend_labels; position = :lt, backgroundcolor = ELEVATED_BG, labelcolor = INK, framevisible = false)
+axislegend(ax; position = :lt, backgroundcolor = ELEVATED_BG, labelcolor = INK, framevisible = false)
 
-# --- Save -------------------------------------------------------------------
+# Save
 save("plot-$(THEME).png", fig; px_per_unit = 2)
