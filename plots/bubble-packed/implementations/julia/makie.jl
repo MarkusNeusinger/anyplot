@@ -5,9 +5,8 @@
 
 using CairoMakie
 using Colors
+using DataFrames
 using Random
-
-Random.seed!(42)
 
 # Theme tokens
 const THEME       = get(ENV, "ANYPLOT_THEME", "light")
@@ -16,56 +15,68 @@ const ELEVATED_BG = THEME == "light" ? colorant"#FFFDF6" : colorant"#242420"
 const INK         = THEME == "light" ? colorant"#1A1A17" : colorant"#F0EFE8"
 const INK_SOFT    = THEME == "light" ? colorant"#4A4A44" : colorant"#B8B7B0"
 
+# Imprint palette: all eight positions, one per group in order
 const IMPRINT_PALETTE = [
-    colorant"#009E73",  # 1 — brand green   → Africa
-    colorant"#C475FD",  # 2 — lavender       → Americas
-    colorant"#4467A3",  # 3 — blue           → Asia
-    colorant"#BD8233",  # 4 — ochre          → Europe
+    colorant"#009E73", colorant"#C475FD", colorant"#4467A3", colorant"#BD8233",
+    colorant"#AE3030", colorant"#2ABCCD", colorant"#954477", colorant"#99B314",
 ]
 
-# Data — World Population 2023 (millions), Top 30 Countries by continent
-labels = [
-    "India",      "China",    "USA",      "Indonesia", "Pakistan",
-    "Nigeria",    "Brazil",   "Bangladesh","Russia",   "Ethiopia",
-    "Mexico",     "Japan",    "Philippines","Egypt",   "DR Congo",
-    "Vietnam",    "Iran",     "Germany",  "Thailand",  "UK",
-    "France",     "Tanzania", "S. Africa","Kenya",    "Myanmar",
-    "Colombia",   "S. Korea", "Spain",    "Argentina", "Algeria"
-]
+# Columns: set these to your table's column names
+const COUNTRY    = "Country"               # role: label
+const POPULATION = "Population 2023 (M)"   # role: value
+const CONTINENT  = "Continent"             # role: group
 
-values = Float64[
-    1429, 1412,  339,  278,  231,
-     224,  215,  170,  144,  127,
-     128,  123,  115,  106,  102,
-      98,   89,   84,   72,   68,
-      68,   65,   60,   56,   54,
-      52,   52,   47,   46,   46
-]
+# Data: replace this block with your own table, for example df = CSV.read("population.csv", DataFrame)
+Random.seed!(42)
+df = DataFrame(
+    COUNTRY => [
+        "India", "China", "USA", "Indonesia", "Pakistan",
+        "Nigeria", "Brazil", "Bangladesh", "Russia", "Ethiopia",
+        "Mexico", "Japan", "Philippines", "Egypt", "DR Congo",
+        "Vietnam", "Iran", "Germany", "Thailand", "UK",
+        "France", "Tanzania", "S. Africa", "Kenya", "Myanmar",
+        "Colombia", "S. Korea", "Spain", "Argentina", "Algeria",
+    ],
+    POPULATION => Float64[
+        1429, 1412, 339, 278, 231,
+        224, 215, 170, 144, 127,
+        128, 123, 115, 106, 102,
+        98, 89, 84, 72, 68,
+        68, 65, 60, 56, 54,
+        52, 52, 47, 46, 46,
+    ],
+    CONTINENT => [
+        "Asia", "Asia", "Americas", "Asia", "Asia",
+        "Africa", "Americas", "Asia", "Europe", "Africa",
+        "Americas", "Asia", "Asia", "Africa", "Africa",
+        "Asia", "Asia", "Europe", "Asia", "Europe",
+        "Europe", "Africa", "Africa", "Africa", "Asia",
+        "Americas", "Asia", "Europe", "Americas", "Africa",
+    ],
+)
 
-groups = [
-    "Asia",    "Asia",    "Americas", "Asia",    "Asia",
-    "Africa",  "Americas","Asia",    "Europe",  "Africa",
-    "Americas","Asia",    "Asia",    "Africa",  "Africa",
-    "Asia",    "Asia",    "Europe",  "Asia",    "Europe",
-    "Europe",  "Africa",  "Africa",  "Africa",  "Asia",
-    "Americas","Asia",    "Europe",  "Americas","Africa"
-]
+# Plot: reads only df and the constants above
+rows   = dropmissing(df, [COUNTRY, POPULATION, CONTINENT])
+labels = string.(rows[!, COUNTRY])
+values = Float64.(rows[!, POPULATION])
+groups = string.(rows[!, CONTINENT])
+n      = length(labels)
 
-group_names     = ["Africa", "Americas", "Asia", "Europe"]
-group_color_map = Dict(zip(group_names, IMPRINT_PALETTE))
+group_names     = sort(unique(groups))
+group_color_map = Dict(name => IMPRINT_PALETTE[i] for (i, name) in enumerate(group_names))
 circle_colors   = [group_color_map[g] for g in groups]
+FILL_ALPHA      = 0.88
 
-# Radii: circle area proportional to population value
+# Radii: circle area proportional to the value
 max_radius = 118.0
 radii = max_radius .* sqrt.(values ./ maximum(values))
-n = length(labels)
 
 # Initial positions: random spread scaled to expected packed area
 init_spread = sqrt(sum(radii .^ 2)) * 0.55
 positions_x = randn(n) .* init_spread
 positions_y = randn(n) .* init_spread
 
-# Force-directed circle packing — repel overlapping pairs, attract toward center
+# Force-directed circle packing: repel overlapping pairs, attract toward center
 pad = 3.0
 for _ in 1:6000
     for i in 1:n
@@ -93,12 +104,10 @@ for _ in 1:6000
 end
 
 # Center the cluster on the canvas after simulation
-cx_mean = sum(positions_x) / n
-cy_mean = sum(positions_y) / n
-positions_x .-= cx_mean
-positions_y .-= cy_mean
+positions_x .-= sum(positions_x) / n
+positions_y .-= sum(positions_y) / n
 
-# Compute square axis limits that contain all circles with margin
+# Square axis limits that contain all circles with margin
 margin   = 28.0
 x_min    = minimum(positions_x .- radii) - margin
 x_max    = maximum(positions_x .+ radii) + margin
@@ -108,12 +117,11 @@ plot_cx  = (x_min + x_max) / 2
 plot_cy  = (y_min + y_max) / 2
 half_ext = max(x_max - x_min, y_max - y_min) / 2
 
-# Title — 66 chars, within 67-char baseline → no fontsize reduction needed
+# Title: 66 chars, within the 67-char baseline
 title_str  = "World Population 2023 · bubble-packed · julia · makie · anyplot.ai"
-n_title    = length(title_str)
-title_size = max(14, round(Int, 22 * min(1.0, 67.0 / n_title)))
+title_size = max(14, round(Int, 22 * min(1.0, 67.0 / length(title_str))))
 
-# Figure — square 1200×1200 × px_per_unit=2 → 2400×2400 final PNG
+# Figure: square 1200×1200 × px_per_unit=2 → 2400×2400 PNG
 fig = Figure(
     size            = (1200, 1200),
     fontsize        = 14,
@@ -142,40 +150,38 @@ ax = Axis(
 xlims!(ax, plot_cx - half_ext, plot_cx + half_ext)
 ylims!(ax, plot_cy - half_ext, plot_cy + half_ext)
 
-# Draw packed circles — 60-point polygon per circle
-θ_pts = range(0, 2π, length = 61)[1:60]
+# Packed circles
 for i in 1:n
-    r   = radii[i]
-    pts = [Point2f(positions_x[i] + r * cos(t), positions_y[i] + r * sin(t)) for t in θ_pts]
-    poly!(ax, pts; color = (circle_colors[i], 0.88), strokewidth = 1.5, strokecolor = INK_SOFT)
+    poly!(ax, Circle(Point2f(positions_x[i], positions_y[i]), Float32(radii[i]));
+        color = (circle_colors[i], FILL_ALPHA), strokewidth = 1.5, strokecolor = INK_SOFT)
 end
 
-# Country labels inside circles (contrast-matched text, scaled to circle size)
+# Labels inside circles (contrast-matched text, scaled to circle size)
 for i in 1:n
     r = radii[i]
     # Name size follows the circle, capped so the name's width fits inside it
     fit = 1.7 * r / (0.55 * length(labels[i]))
     name_fs = min(clamp(r / 4.0, 12.0, 30.0), fit)
-    # Dark text on the light lavender and ochre fills, white on green and blue
-    on_light = groups[i] in ("Americas", "Europe")
+    # Dark text on light fills (lavender, ochre), white on dark fills (green, blue)
+    fill = circle_colors[i]
+    on_light = 0.299 * red(fill) + 0.587 * green(fill) + 0.114 * blue(fill) > 0.5
     label_rgb = on_light ? colorant"#1A1A17" : colorant"#FFFFFF"
     if r >= 55
         fs = round(Int, name_fs)
-        # Country name shifted up to make room for population annotation
+        # Name shifted up to make room for the value below it
         text!(ax, positions_x[i], positions_y[i] + r * 0.18;
             text     = labels[i],
             align    = (:center, :center),
             fontsize = Float32(fs),
             color    = label_rgb,
         )
-        # Population value annotation below the country name
         pop_str = values[i] >= 1000 ?
             string(round(values[i] / 1000; digits=2)) * "B" :
             string(round(Int, values[i])) * "M"
         text!(ax, positions_x[i], positions_y[i] - r * 0.18;
             text     = pop_str,
             align    = (:center, :center),
-            fontsize = Float32(clamp(round(Int, fs * 0.8), 11, 22)),
+            fontsize = Float32(clamp(round(Int, fs * 0.8), 12, 22)),
             color    = RGBAf(red(label_rgb), green(label_rgb), blue(label_rgb), 0.9f0),
         )
     elseif r >= 28 && name_fs >= 12
@@ -188,22 +194,21 @@ for i in 1:n
     end
 end
 
-# Continent legend — horizontal, positioned below the chart
-legend_entries = [PolyElement(color = c, strokecolor = INK_SOFT, strokewidth = 1.0)
-                  for c in IMPRINT_PALETTE]
+# Continent legend: horizontal, below the chart; swatches use the circles' fill alpha
+legend_entries = [PolyElement(color = (group_color_map[g], FILL_ALPHA), strokecolor = INK_SOFT, strokewidth = 1.0)
+                  for g in group_names]
 Legend(
     fig[2, 1],
     legend_entries,
     group_names;
-    orientation  = :horizontal,
-    tellwidth    = false,
-    tellheight   = true,
-    framecolor   = INK_SOFT,
+    orientation     = :horizontal,
+    tellwidth       = false,
+    tellheight      = true,
     framevisible    = false,
     labelcolor      = INK,
     backgroundcolor = ELEVATED_BG,
     labelsize       = 14.0f0,
-    padding      = (14, 14, 8, 8),
+    padding         = (14, 14, 8, 8),
 )
 
 rowgap!(fig.layout, 6)
