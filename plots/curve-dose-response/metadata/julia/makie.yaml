@@ -2,50 +2,48 @@ library: makie
 language: julia
 specification_id: curve-dose-response
 created: '2026-06-24T15:37:13Z'
-updated: '2026-06-24T15:46:46Z'
+updated: '2026-12-09T10:13:50Z'
 generated_by: claude-sonnet
-workflow_run: 28109837759
+workflow_run: 48275713048
 issue: 4556
-language_version: 1.11.9
-library_version: 0.22.10
+language_version: 1.13.4
+library_version: 0.24.16
 preview_url_light: https://storage.googleapis.com/anyplot-images/plots/curve-dose-response/julia/makie/plot-light.png
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/curve-dose-response/julia/makie/plot-dark.png
 preview_html_light: null
 preview_html_dark: null
-quality_score: 83
+quality_score: 85
 review:
   strengths:
-  - 'All Notes elements present: log axis, two 4PL sigmoids, EC50 crosshairs, SEM
-    error bars, asymptote lines, band, legend'
-  - Clear alpha hierarchy between data, EC50 lines, asymptotes and band
-  - Superscript decade tick labels and page-coloured marker halo
-  - 'Native Makie primitives: band!, errorbars!, vlines!/hlines!, axislegend'
+  - 'Every Notes element is there: log10 concentration axis, a 4PL fit of each compound''s
+    points, EC50 crosshairs meeting on each curve at its half-maximal response, SEM
+    error bars, dashed asymptotes, a residual-bootstrap 95% band and a legend'
+  - Clear alpha hierarchy between data (opaque), EC50 crosshairs (0.55), asymptotes
+    (0.25) and band (0.15)
+  - Fitted EC50 values typeset into the legend labels; superscript decade tick labels;
+    page-coloured marker halo
+  - 'Native Makie primitives: band!, errorbars!, hlines!/vlines!, axislegend driven
+    by label='
   - Full theme adaptation with identical Imprint colours in both renders
   weaknesses:
-  - 'SC-02 (both): the curves are drawn from the parameters that generated the data
-    (EC50 50/500 nM exactly) instead of a 4PL fit of the plotted points, so the ''fitted''
-    curve and its EC50 lines ignore the noise → fit bottom, top, EC50 and Hill slope
-    to each compound''s points and draw that curve. Likely cause: curve_a/curve_b
-    from BOTTOM_A…HILL_B at lines 60–61.'
-  - 'SC-02 (both): the band labelled as the 95% CI around Compound α is a fixed ±7.5
-    % offset of the curve clamped to 0–100, not a confidence interval → derive it
-    from the fit''s uncertainty (e.g. bootstrap percentiles). Likely cause: lines
-    64–65.'
-  - 'CQ-05 (code): Figure(resolution = (1600, 900)) uses the deprecated keyword that
-    warns on every run → size = (1600, 900). Likely cause: line 79.'
-  - 'Suggestion: the 0.25-alpha lavender asymptote lines nearly disappear on the dark
-    background; a slightly higher alpha in dark would keep them legible.'
+  - 'Suggestion: the bootstrap band edges show small kinks near 2e-8 M and 1e-7 M
+    from the discrete EC50/Hill grid of fit_4pl; a finer grid or more replicates would
+    smooth them.'
+  - 'Suggestion: the 0.25-alpha lavender asymptote lines are faint on the dark background;
+    a slightly higher alpha would keep them clearer while staying subordinate.'
+  - 'Suggestion: Axis(xscale = log10) with LogTicks would plot concentrations directly
+    instead of pre-transformed log10 values with hand-built tick labels.'
   image_description: |-
     Light render (plot-light.png):
       Background: warm off-white #FAF8F1, not pure white.
-      Chrome: title "Drug Potency Comparison · curve-dose-response · julia · makie · anyplot.ai" in dark bold text, ~80% of the width; axis titles "Concentration (M)" and "Response (%)" dark; superscript decade ticks 10⁻⁹–10⁻⁴ and 0/50/100 in INK_SOFT; top/right spines removed, faint grid; legend top-left on an elevated panel: "Compound α (EC50 = 50 nM)", "Compound β (EC50 = 500 nM)". All readable.
-      Data: Compound α in #009E73 — steep sigmoid with translucent green band, 9 points with SEM whiskers; Compound β in #C475FD — shallower sigmoid shifted right, 9 points with whiskers. Dashed EC50 crosshairs per compound meet on each curve near 49.5 % and 47 %; faint dashed asymptote lines at both plateaus.
+      Chrome: title "Drug Potency Comparison · curve-dose-response · julia · makie · anyplot.ai" in dark bold text at about 80 % of the width; axis titles "Concentration (M)" and "Response (%)" in dark ink; superscript decade ticks 10⁻⁹ to 10⁻⁴ and 0/50/100 in INK_SOFT; top and right spines removed, faint grid; legend top-left on an elevated thin-framed panel: "Compound α (EC50 = 56.2 nM)", "Compound β (EC50 = 442 nM)". All text readable.
+      Data: Compound α in #009E73: steep fitted sigmoid with a translucent green residual-bootstrap band (narrow on the plateaus, wider through the transition), 9 points with SEM whiskers; Compound β in #C475FD: shallower fitted sigmoid shifted right, 9 points with whiskers. Dashed EC50 crosshairs per compound meet on each curve near 49.5 % and 46.5 %; faint dashed asymptote lines at each curve's plateaus.
       Legibility verdict: PASS
 
     Dark render (plot-dark.png):
       Background: warm near-black #1A1A17, not pure black.
-      Chrome: title, axis titles in light #F0EFE8; ticks in #B8B7B0; legend panel #242420 with light text. No dark-on-dark text.
-      Data: same #009E73 and #C475FD as light; green band reads as a dark-green translucent fill; EC50 crosshairs visible; lavender asymptote lines faint but visible.
+      Chrome: title and axis titles in light #F0EFE8; ticks in #B8B7B0; legend panel #242420 with light text. No dark-on-dark text.
+      Data: same #009E73 and #C475FD as in the light render; the green band reads as a dark-green translucent fill with curve, points and crosshairs visible through it; lavender asymptote lines faint but visible.
       Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
@@ -57,21 +55,21 @@ review:
         score: 8
         max: 8
         passed: true
-        comment: Sizes explicit (title 18, labels 14, ticks 12); all text readable
-          in both themes
+        comment: Sizes set explicitly at the library prompt's values (title ~18, labels
+          14, ticks 12); all text readable in both themes
       - id: VQ-02
         name: No Overlap
         score: 6
         max: 6
         passed: true
-        comment: No text collisions; legend sits over empty upper-left area
+        comment: No text collisions; legend sits in the empty upper-left corner
       - id: VQ-03
         name: Element Visibility
         score: 6
         max: 6
         passed: true
-        comment: 9 sparse points at markersize 10 with whiskers, 2.5 px curves; reference
-          lines subordinate but visible
+        comment: 9 sparse points per compound at markersize 10 with SEM whiskers and
+          a page-coloured halo; 2.5 px curves; reference lines subordinate but visible
       - id: VQ-04
         name: Color Accessibility
         score: 2
@@ -83,21 +81,21 @@ review:
         score: 4
         max: 4
         passed: true
-        comment: Canvas gate passed (3200×1800); plot fills the canvas with balanced
+        comment: Canvas gate passed (3200x1800); the plot fills the canvas with balanced
           margins
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
         max: 2
         passed: true
-        comment: Concentration (M), Response (%) with units
+        comment: Concentration (M) and Response (%) with units
       - id: VQ-07
         name: Palette Compliance
         score: 2
         max: 2
         passed: true
-        comment: '#009E73 first, #C475FD second; backgrounds #FAF8F1/#1A1A17; chrome
-          theme-correct'
+        comment: '#009E73 first, #C475FD second; backgrounds #FAF8F1 / #1A1A17; chrome
+          theme-correct in both renders'
     design_excellence:
       score: 11
       max: 20
@@ -114,17 +112,17 @@ review:
         score: 3
         max: 6
         passed: false
-        comment: Considered alpha hierarchy (0.15 band / 0.25 asymptotes / 0.55 EC50
-          lines / opaque data) and elevated thin-framed legend
+        comment: 'Deliberate alpha hierarchy: band 0.15, asymptotes 0.25, EC50 crosshairs
+          0.55, data opaque; thin-framed elevated legend'
       - id: DE-03
         name: Data Storytelling
         score: 3
         max: 6
         passed: false
-        comment: EC50 values in the legend make the 10× potency gap the readable headline
-          beyond the Notes
+        comment: EC50 values in the legend make the potency gap between the compounds
+          the readable headline, beyond the Notes
     spec_compliance:
-      score: 13
+      score: 15
       max: 15
       items:
       - id: SC-01
@@ -132,20 +130,22 @@ review:
         score: 5
         max: 5
         passed: true
-        comment: Sigmoidal dose-response on log10 concentration
+        comment: Sigmoidal dose-response curves on log10 concentration
       - id: SC-02
         name: Required Features
-        score: 2
+        score: 4
         max: 4
-        passed: false
-        comment: Curves are drawn from the generating parameters, not fitted to the
-          points; the '95% CI' band is a fixed ±7.5 % offset (defect lines)
+        passed: true
+        comment: 'All Notes features present: log axis, 4PL fit of the plotted points
+          per compound, EC50 crosshairs meeting on each curve, SEM error bars, dashed
+          asymptotes, residual-bootstrap 95% band, legend'
       - id: SC-03
         name: Data Mapping
         score: 3
         max: 3
         passed: true
-        comment: Log x, response y; all points in view; marks at data values
+        comment: Log x (decades), response y; all points in view; marks at their data
+          values
       - id: SC-04
         name: Title & Legend
         score: 3
@@ -161,22 +161,23 @@ review:
         score: 6
         max: 6
         passed: true
-        comment: Two compounds differing in EC50, Hill slope and top plateau; all
-          plot-type aspects shown
+        comment: Two compounds differing in EC50, Hill slope and top plateau; every
+          plot-type aspect shown
       - id: DQ-02
         name: Realistic Context
         score: 5
         max: 5
         passed: true
-        comment: Neutral pharmacology scenario
+        comment: Neutral pharmacology screening scenario
       - id: DQ-03
         name: Appropriate Scale
         score: 4
         max: 4
         passed: true
-        comment: 1e-9–1e-4 M, 0–100 %, EC50 in nM range, Hill 1.2–1.8 — plausible
+        comment: '1e-9 to 1e-4 M, response 0-100 %, fitted EC50 56.2 nM and 442 nM,
+          Hill 1.2-1.8: plausible; no Check values in the Notes'
     code_quality:
-      score: 9
+      score: 10
       max: 10
       items:
       - id: CQ-01
@@ -184,7 +185,8 @@ review:
         score: 3
         max: 3
         passed: true
-        comment: Flat script, one 3-line helper
+        comment: Flat script; four_pl and fit_4pl are short pure-math helpers above
+          their first use
       - id: CQ-02
         name: Reproducibility
         score: 2
@@ -196,30 +198,32 @@ review:
         score: 2
         max: 2
         passed: true
-        comment: All imports used
+        comment: All imports used (Printf for @sprintf, Statistics for quantile)
       - id: CQ-04
         name: Code Elegance
         score: 2
         max: 2
         passed: true
-        comment: Appropriate complexity, no fake functionality
+        comment: Appropriate complexity; no fake functionality; no fitting package
+          is loadable for Julia, so the grid + X\y 4PL fit is fine
       - id: CQ-05
         name: Output & API
-        score: 0
+        score: 1
         max: 1
-        passed: false
-        comment: Figure(resolution=…) is the deprecated keyword (defect line)
+        passed: true
+        comment: Saves plot-{THEME}.png; Figure(size=...) current API
     library_mastery:
-      score: 5
+      score: 4
       max: 10
       items:
       - id: LM-01
         name: Idiomatic Usage
-        score: 4
+        score: 3
         max: 5
         passed: false
-        comment: 'High-level Makie primitives: band!, errorbars!, vlines!/hlines!,
-          axislegend with label= on plots'
+        comment: 'Standard Makie primitives: band!, errorbars!, scatter!, hlines!/vlines!,
+          axislegend from label=; x drawn as log10 values with custom ticks rather
+          than xscale=log10'
       - id: LM-02
         name: Distinctive Features
         score: 1
@@ -229,21 +233,20 @@ review:
   verdict: APPROVED
   model: claude-opus-5-5
   criteria_version: qc-933b623afc.aqr-60cf7fd770.sg-461c4c05fa.lib-f40e3d5f80
-  last_kept:
-    pr: 19283
-    code: criterion_below
-    note: '#19283 was kept because it scored below the live version''s re-score on
-      these criteria: CQ-01 2 < 3: Flat script, short helpers above use; fit_4pl nests
-      sse() inside a function outside the Data block (defect line). Do not score lower
-      than the live version on them.'
+  rendered_at: '2026-12-09T10:10:16Z'
 impl_tags:
   dependencies: []
   techniques:
   - manual-ticks
   - layer-composition
+  - explicit-figure
   patterns:
   - data-generation
-  dataprep: []
+  - iteration-over-groups
+  - matrix-construction
+  dataprep:
+  - regression
   styling:
   - alpha-blending
-  - edge-highlighting
+  - minimal-chrome
+  - publication-ready
