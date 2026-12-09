@@ -2,129 +2,124 @@ library: makie
 language: julia
 specification_id: scatter-regression-polynomial
 created: '2026-08-11T13:09:09Z'
-updated: '2026-08-11T13:30:25Z'
+updated: '2026-12-09T07:40:25Z'
 generated_by: claude-sonnet
-workflow_run: 31493793356
+workflow_run: 48252634256
 issue: 2028
-language_version: 1.11.9
-library_version: 0.21.9
+language_version: 1.13.4
+library_version: 0.24.16
 preview_url_light: https://storage.googleapis.com/anyplot-images/plots/scatter-regression-polynomial/julia/makie/plot-light.png
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/scatter-regression-polynomial/julia/makie/plot-dark.png
 preview_html_light: null
 preview_html_dark: null
-quality_score: 90
+quality_score: 85
 review:
   strengths:
-  - 'Title now fills ~59% of canvas width (pixel-measured: 1893/3200 px), squarely
-    in the comfortable 50-70% target — the fontsize formula fix resolved the prior
-    37% under-fill.'
-  - Fit line + confidence band now use canonical Imprint position 2 (#C475FD, lavender),
-    pixel-verified exact in both renders, restoring the correct 1->N palette order.
-  - R^2 (0.982) and the full quadratic equation are annotated prominently bottom-right,
-    satisfying the spec's goodness-of-fit and equation-annotation notes.
-  - 95% confidence band included around the fit curve, correctly alpha-blended and
-    pixel-identical between themes.
-  - 'Clean, idiomatic implementation: closed-form Vandermonde least-squares quadratic
-    fit with no external ML dependency, flat single-script structure, Random.seed!(42),
-    theme tokens threaded through every Axis kwarg.'
-  - 'Both renders theme-correct: backgrounds pixel-exact #FAF8F1 / #1A1A17, all text
-    legible in both themes, subtle gridlines, top/right spines removed.'
-  - Physically plausible projectile-motion dataset (90 points, parabolic arc, moderate
-    Gaussian noise) at a realistic scale.
+  - Polynomial fit computed with the idiomatic least-squares solve X \ y and a 95%
+    confidence band from the coefficient covariance, drawn with Makie's band! recipe
+  - R² and the full quadratic equation set in space=:relative text in the empty lower-right
+    corner, clear of points and curve
+  - Translucent brand-green points (alpha 0.65) against a solid lavender Imprint-2
+    curve; legend glyphs match the marks in both themes
+  - 'Theme tokens threaded through every Axis attribute; both renders legible with
+    correct #FAF8F1 / #1A1A17 surfaces'
+  - 'Physically consistent projectile data: the fitted coefficients recover the generating
+    parabola'
   weaknesses:
-  - Design Excellence and Library Mastery are solid but not fully realized -- legend/annotation
-    styling is functional rather than distinctive; could lean further into Makie-specific
-    idioms (e.g. Legend positioning, custom tick formatting) to push Library Mastery
-    beyond generic usage.
-  - Scatter markers (size=11, alpha=0.65) are visible but not optimally prominent
-    for 90 sparse-ish points; a modest size increase would strengthen Element Visibility.
+  - 'Suggestion: the equation''s term builder (lines 65-71) is a dense nested ternary;
+    a Printf-based format string would read more easily.'
+  - 'Suggestion: a descriptive prefix such as ''Quadratic Regression of Projectile
+    Height'' would name the polynomial regression in plain words, not only via the
+    spec id.'
   image_description: |-
     Light render (plot-light.png):
-      Background: Measured pixel-exact #FAF8F1 (warm off-white), matches spec.
-      Chrome: Title "Projectile Motion · scatter-regression-polynomial · julia · makie · anyplot.ai" is bold dark ink, fully legible, now spans ~59% of canvas width (pixel-measured 1893/3200 px, x-range 697-2590) -- squarely in the comfortable 50-70% target, up from ~37% in attempt 1. Axis labels ("Horizontal Distance (m)" / "Height (m)") and tick labels are dark/soft-ink, clearly readable, balanced sizing (14pt labels, 12pt ticks). Gridlines subtle. Top/right spines removed.
-      Data: Brand-green (#009E73, alpha 0.65) scatter points trace a clean parabolic arc; a solid lavender (#C475FD, Imprint palette position 2) quadratic fit line runs through them with a matching light-lavender 95% confidence band. Equation + R² (0.982) annotated bottom-right in dark ink, no overlap with data or legend.
+      Background: warm off-white #FAF8F1 (pixel-checked).
+      Chrome: bold title 'Projectile Motion · scatter-regression-polynomial · julia · makie · anyplot.ai' about 60% of width; axis titles 'Horizontal Distance (m)' / 'Height (m)' in dark ink, soft-ink tick labels 0-40 / 0-40, subtle grid, top/right spines off; frameless legend upper-left; equation 'ŷ = -0.0275x² + 1.9742x + 0.1392' and 'R² = 0.982' right-aligned lower-right. All readable.
+      Data: 90 translucent #009E73 points tracing a parabolic arc, a solid lavender #C475FD quadratic curve with a pale lavender 95% band; legend point glyph translucent like the marks.
       Legibility verdict: PASS
 
     Dark render (plot-dark.png):
-      Background: Measured pixel-exact #1A1A17 (warm near-black), matches spec.
-      Chrome: All chrome (title, axis labels, ticks, legend, annotation) flips to light ink and remains clearly legible -- no dark-on-dark failures found.
-      Data: Fit line pixel-verified exact #C475FD, identical to light render (RGB diff = 0). Scatter green shows the same base hue with the expected alpha-compositing shift against the darker background (not a palette violation -- alpha=0.65 blending against a different backdrop).
+      Background: warm near-black #1A1A17 (pixel-checked).
+      Chrome: title, axis titles, ticks, legend and equation in light ink; no dark-on-dark text; grid subtle.
+      Data: same #009E73 points and #C475FD curve as light, band darker lavender tint; points inside the band remain visible.
       Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
-      score: 28
+      score: 30
       max: 30
       items:
       - id: VQ-01
         name: Text Legibility
-        score: 7
+        score: 8
         max: 8
         passed: true
-        comment: All font sizes explicitly set, readable in both themes; title now
-          well-proportioned
+        comment: Title, axis labels (14), ticks (12), legend (12) and equation (13)
+          explicitly sized; all readable in both themes
       - id: VQ-02
         name: No Overlap
         score: 6
         max: 6
         passed: true
-        comment: No overlap between text, legend, and data
+        comment: No text collisions; legend in the empty upper-left, equation in the
+          empty lower-right
       - id: VQ-03
         name: Element Visibility
-        score: 5
+        score: 6
         max: 6
         passed: true
-        comment: Markers visible but not maximally prominent for the data density
+        comment: 90 points at markersize 11, alpha 0.65 suit the density; legend glyphs
+          match the marks in both themes
       - id: VQ-04
         name: Color Accessibility
         score: 2
         max: 2
         passed: true
-        comment: Good contrast, CVD-safe green/lavender pairing
+        comment: Green points vs lavender curve differ in luminance and hue; CVD-safe
       - id: VQ-05
         name: Layout & Canvas
         score: 4
         max: 4
         passed: true
-        comment: Title width fix resolved prior under-fill (37% -> 59%); balanced
-          margins, nothing cut off
+        comment: Axes fill the canvas; balanced margins, nothing cut off
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
         max: 2
         passed: true
-        comment: Descriptive with units (m)
+        comment: Horizontal Distance (m) / Height (m), descriptive with units
       - id: VQ-07
         name: Palette Compliance
         score: 2
         max: 2
         passed: true
-        comment: 'Fit line pixel-verified #C475FD (Imprint position 2, canonical order);
-          backgrounds pixel-exact both themes'
+        comment: 'Points #009E73, fit #C475FD (Imprint 2), backgrounds #FAF8F1/#1A1A17,
+          chrome theme-correct'
     design_excellence:
-      score: 15
+      score: 9
       max: 20
       items:
       - id: DE-01
         name: Aesthetic Sophistication
-        score: 6
+        score: 4
         max: 8
         passed: true
-        comment: Confidence band + equation annotation show effort; strong but not
-          publication-tier
+        comment: Style-guide baseline (Imprint, theme tokens, explicit sizes); nothing
+          beyond it
       - id: DE-02
         name: Visual Refinement
-        score: 5
+        score: 3
         max: 6
         passed: true
-        comment: Clean spines/grid; title-width fix removed the prior excess-whitespace
-          issue
+        comment: 'Beyond baseline: frameless legend tucked into the empty upper-left
+          wedge above the rising arm, equation right-aligned into the empty lower-right
+          corner'
       - id: DE-03
         name: Data Storytelling
-        score: 4
+        score: 2
         max: 6
-        passed: true
-        comment: Clear focal point via curve + goodness-of-fit annotation guides the
-          reader
+        passed: false
+        comment: 'Default: data and fit displayed; the band and R² are what the Notes
+          ask for'
     spec_compliance:
       score: 15
       max: 15
@@ -134,25 +129,27 @@ review:
         score: 5
         max: 5
         passed: true
-        comment: Scatter + polynomial regression curve, correct type
+        comment: Scatter with polynomial regression curve
       - id: SC-02
         name: Required Features
         score: 4
         max: 4
         passed: true
-        comment: R^2, equation, confidence band, degree-2 fit all present
+        comment: R², equation, degree-2 fit, distinct solid curve, translucent points,
+          optional band; C1-C4 met
       - id: SC-03
         name: Data Mapping
         score: 3
         max: 3
         passed: true
-        comment: X/Y correctly assigned, all data visible
+        comment: X/Y correct, all points at their values, axes fitted, round ticks
       - id: SC-04
         name: Title & Legend
         score: 3
         max: 3
         passed: true
-        comment: Title format correct, legend labels match data
+        comment: Title format with descriptive prefix; legend entries for band, points
+          and fit
     data_quality:
       score: 15
       max: 15
@@ -162,19 +159,21 @@ review:
         score: 6
         max: 6
         passed: true
-        comment: Full arc shown from launch to landing with realistic noise
+        comment: Clear curvature through ascent, apex and descent with scatter on
+          both sides
       - id: DQ-02
         name: Realistic Context
         score: 5
         max: 5
         passed: true
-        comment: Neutral, comprehensible projectile-motion scenario
+        comment: Projectile height vs horizontal distance, neutral physics scenario
       - id: DQ-03
         name: Appropriate Scale
         score: 4
         max: 4
         passed: true
-        comment: Physically plausible distances/heights and noise magnitude
+        comment: 'Checked: fitted coefficients (-0.0275, 1.974, 0.14) recover the
+          generating -0.028, 2.0, 0; apex ~35.6 m at ~36 m read off axes matches -b/2a'
     code_quality:
       score: 10
       max: 10
@@ -184,7 +183,7 @@ review:
         score: 3
         max: 3
         passed: true
-        comment: Flat script, no functions/classes
+        comment: Top to bottom; one-line design() helper above first use
       - id: CQ-02
         name: Reproducibility
         score: 2
@@ -196,21 +195,21 @@ review:
         score: 2
         max: 2
         passed: true
-        comment: Only used imports
+        comment: All imports used
       - id: CQ-04
         name: Code Elegance
         score: 2
         max: 2
         passed: true
-        comment: Appropriate complexity, no fake functionality
+        comment: Least squares via X \ y; no dead code
       - id: CQ-05
         name: Output & API
         score: 1
         max: 1
         passed: true
-        comment: Saves plot-$(THEME).png, current CairoMakie API
+        comment: plot-$(THEME).png, Figure(size=...) current API
     library_mastery:
-      score: 7
+      score: 6
       max: 10
       items:
       - id: LM-01
@@ -218,23 +217,30 @@ review:
         score: 4
         max: 5
         passed: true
-        comment: Idiomatic Axis/Figure kwargs, correct but not maximal use of Makie
-          patterns
+        comment: 'Idiomatic: label kwargs collected by axislegend, band!/lines!/scatter!
+          recipes, text! in space=:relative'
       - id: LM-02
         name: Distinctive Features
-        score: 3
+        score: 2
         max: 5
-        passed: true
-        comment: band! confidence interval + relative-space text! annotation are Makie-distinctive
+        passed: false
+        comment: space=:relative text placement and axislegend auto-collection are
+          Makie-specific, modestly
   verdict: APPROVED
+  model: claude-opus-5-5
+  criteria_version: qc-933b623afc.aqr-60cf7fd770.sg-461c4c05fa.lib-f40e3d5f80
+  rendered_at: '2026-12-09T07:37:00Z'
 impl_tags:
   dependencies: []
   techniques:
   - annotations
+  - layer-composition
   patterns:
   - data-generation
+  - explicit-figure
   dataprep:
   - regression
   styling:
   - alpha-blending
   - edge-highlighting
+  - grid-styling
