@@ -5,9 +5,8 @@
 
 using CairoMakie
 using Colors
+using DataFrames
 using Random
-
-Random.seed!(42)
 
 # Theme tokens (see prompts/default-style-guide.md "Theme-adaptive Chrome")
 const THEME    = get(ENV, "ANYPLOT_THEME", "light")
@@ -22,12 +21,7 @@ const SIGNAL_COLOR = colorant"#C475FD"  # Imprint position 2 — lavender
 const GAIN_COLOR   = colorant"#009E73"  # semantic: bullish histogram bars (finance profit/up → green)
 const LOSS_COLOR   = colorant"#AE3030"  # semantic: bearish histogram bars (finance loss/down → red)
 
-# Data: simulate 120 trading days of closing prices, derive MACD/signal/histogram
-n_days = 120
-daily_returns = randn(n_days) .* 1.2
-trend = 8 .* sin.(range(0, 4π, length = n_days))
-closing_prices = 150 .+ cumsum(daily_returns) .+ trend
-
+# Exponential moving average with smoothing 2 / (span + 1)
 function ema(values, span)
     alpha = 2 / (span + 1)
     smoothed = similar(values, Float64)
@@ -38,25 +32,41 @@ function ema(values, span)
     return smoothed
 end
 
-ema_fast = ema(closing_prices, 12)
-ema_slow = ema(closing_prices, 26)
-macd_line = ema_fast .- ema_slow
-signal_line = ema(macd_line, 9)
-macd_histogram = macd_line .- signal_line
+# Columns: set these to your table's column names
+const DAY = "Trading Day"          # role: date
+const MACD = "MACD (12, 26)"       # role: macd
+const SIGNAL = "Signal (9)"        # role: signal
+const HISTOGRAM = "Histogram"      # role: histogram
 
-trading_day = 1:n_days
+# Data: replace this block with your own table, for example df = CSV.read("macd.csv", DataFrame)
+Random.seed!(42)
+n_days = 120
+closing_prices = 150 .+ cumsum(randn(n_days) .* 1.2) .+ 8 .* sin.(range(0, 4π, length = n_days))
+macd_values = ema(closing_prices, 12) .- ema(closing_prices, 26)
+signal_values = ema(macd_values, 9)
+df = DataFrame(
+    DAY => 1:n_days,
+    MACD => macd_values,
+    SIGNAL => signal_values,
+    HISTOGRAM => macd_values .- signal_values,
+)
+
+# Plot
+trading_day = df[!, DAY]
+macd_line = coalesce.(df[!, MACD], NaN)
+signal_line = coalesce.(df[!, SIGNAL], NaN)
+macd_histogram = coalesce.(df[!, HISTOGRAM], NaN)
 bar_colors = [value >= 0 ? GAIN_COLOR : LOSS_COLOR for value in macd_histogram]
 
 # Crossover points (MACD line crosses the signal line) reinforce the
 # buy/sell-signal narrative called out in the spec's Applications section.
-crossover_idx = [i for i in 2:n_days if sign(macd_histogram[i - 1]) != sign(macd_histogram[i])]
+crossover_idx = [i for i in 2:length(trading_day) if isfinite(macd_histogram[i - 1]) && isfinite(macd_histogram[i]) && sign(macd_histogram[i - 1]) != sign(macd_histogram[i])]
 crossover_x = trading_day[crossover_idx]
 crossover_y = macd_line[crossover_idx]
 crossover_bullish = [macd_histogram[i] >= 0 for i in crossover_idx]
 crossover_colors = [bullish ? GAIN_COLOR : LOSS_COLOR for bullish in crossover_bullish]
 crossover_markers = [bullish ? :utriangle : :dtriangle for bullish in crossover_bullish]
 
-# Plot
 fig = Figure(
     size            = (1600, 900),
     fontsize        = 14,
@@ -68,7 +78,7 @@ ax = Axis(
     title             = "indicator-macd · julia · makie · anyplot.ai",
     titlesize         = 20,
     titlecolor        = INK,
-    xlabel            = "Trading Day",
+    xlabel            = DAY,
     ylabel            = "MACD Value",
     xlabelsize        = 14,
     ylabelsize        = 14,
@@ -89,8 +99,8 @@ ax = Axis(
 
 barplot!(ax, trading_day, macd_histogram; color = bar_colors, width = 0.8, strokewidth = 0)
 hlines!(ax, [0]; color = INK_SOFT, linewidth = 1.5, linestyle = :dash)
-lines!(ax, trading_day, macd_line; color = MACD_COLOR, linewidth = 3, label = "MACD (12, 26)")
-lines!(ax, trading_day, signal_line; color = SIGNAL_COLOR, linewidth = 3, label = "Signal (9)")
+lines!(ax, trading_day, macd_line; color = MACD_COLOR, linewidth = 3, label = MACD)
+lines!(ax, trading_day, signal_line; color = SIGNAL_COLOR, linewidth = 3, label = SIGNAL)
 scatter!(
     ax, crossover_x, crossover_y;
     color = crossover_colors, marker = crossover_markers,
