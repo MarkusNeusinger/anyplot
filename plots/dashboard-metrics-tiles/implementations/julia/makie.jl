@@ -122,12 +122,12 @@ for (i, rows) in enumerate(tiles)
     text!(ax, 0.85, 0.90; text = change_label, fontsize = 17, color = change_color,
           font = :bold, align = (:left, :center))
 
-    # Sparkline in the lower band of the tile, scaled to its own range
+    # Sparkline fills the band below the label, scaled to its own range
     history = Float64.(coalesce.(sort(rows, STEP)[!, HISTORY], NaN))
     lo, hi = extrema(filter(!isnan, history))
     normed = (history .- lo) ./ max(hi - lo, eps())
     xs = range(0.06, 0.94; length = length(history))
-    ys = 0.08 .+ 0.22 .* normed
+    ys = 0.08 .+ 0.37 .* normed
     lines!(ax, xs, ys; color = accent, linewidth = 3)
 end
 
