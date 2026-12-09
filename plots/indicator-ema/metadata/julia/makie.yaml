@@ -2,142 +2,120 @@ library: makie
 language: julia
 specification_id: indicator-ema
 created: '2026-09-02T01:44:20Z'
-updated: '2026-09-02T02:19:43Z'
+updated: '2026-12-09T04:35:03Z'
 generated_by: claude-sonnet
-workflow_run: 33580011320
+workflow_run: 48228403484
 issue: 3652
-language_version: 1.11.9
-library_version: 0.21.9
+language_version: 1.13.4
+library_version: 0.24.16
 preview_url_light: https://storage.googleapis.com/anyplot-images/plots/indicator-ema/julia/makie/plot-light.png
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/indicator-ema/julia/makie/plot-dark.png
 preview_html_light: null
 preview_html_dark: null
-quality_score: 88
+quality_score: 84
 review:
   strengths:
-  - Render now correctly reflects the current source — band shading and the golden-cross/death-cross
-    triangle markers, absent from the stale Attempt 2 render, are both fully visible
-    in both themes
-  - Trend-regime band!() shading between the two EMA lines (green tint when EMA(12)
-    > EMA(50), red tint otherwise) gives the chart a genuine bullish/bearish narrative
-    at a glance, directly serving the spec's golden/death cross storytelling goal
-  - 'Crossover markers are semantically color- and shape-coded: green up-triangle
-    for golden cross, red down-triangle for death cross, each with a theme-matched
-    stroke so they stay crisp on both backgrounds'
-  - Correct EMA math (alpha = 2/(n+1) recursion) for both 12- and 50-period lines,
-    with the close price line deliberately drawn thicker (3.0) than the EMA overlays
-    (2.0) per the spec's guidance
-  - 'Full theme-adaptive chrome: L-shaped spines, subtle Y-only gridline via RGBAf
-    alpha, frameless transparent legend, all ink tokens correctly flipped between
-    light and dark with pixel-identical data colors'
-  - Clean KISS structure, Random.seed!(42), only used imports, and the canonical save
-    pattern (px_per_unit=2 on a 1600×900 Figure) lands exactly on the 3200×1800 canonical
-    canvas
+  - 'Price line drawn thickest in #009E73 with lavender EMA(12) and blue EMA(50) thinner,
+    so the price stays the dominant series in both themes'
+  - Golden and death crosses coded by both shape (up/down triangle) and color, with
+    a page-colored stroke that keeps them crisp on either background
+  - 'Correct EMA math (alpha = 2/(n+1), seeded at the first price): the 12-period
+    line hugs the price, the 50-period line is smoother and turns later'
+  - 'Theme-adaptive chrome threaded through Axis attributes: L spines, y-only subtle
+    grid, frameless legend, identical data colors in both renders'
   weaknesses:
-  - Title still reads far smaller than the style guide's 50-70% width target — measured
-    pixel bounding box is only ~883px of the 3200px canvas (~28%) in both renders.
-    The Attempt 1 review flagged this same issue at ~23% and the repair only nudged
-    titlesize 20->24, which wasn't enough of a jump; titlesize likely needs to go
-    to ~36-40 to reach the target proportion.
-  - The three earliest crossover markers (two golden, one death cross within the first
-    ~10 trading days) sit tightly clustered and their triangle bases touch/overlap
-    slightly, reading as visual noise before the trend story develops — spacing them
-    apart or using slightly smaller markers in dense clusters would help.
-  - Data context is fully anonymous ('Closing Price (USD)' with no named instrument
-    or ticker) — still plausible and neutral, but a touch more concrete framing (e.g.
-    a fictitious ticker) would strengthen realism slightly.
+  - 'Suggestion: name a fictional instrument in the y-axis label (for example ''Closing
+    Price, ACME Corp (USD)'') for more concrete framing.'
+  - 'Suggestion: the three crossover markers in the first ten trading days sit close
+    together; a slightly smaller marker there would read calmer.'
   image_description: |-
     Light render (plot-light.png):
-      Background: Warm off-white, consistent with #FAF8F1 — not pure white, not dark.
-      Chrome: Bold dark-ink title "indicator-ema · julia · makie · anyplot.ai" centered at top (fully visible, not clipped, but measured at only ~28% of canvas width — smaller than the 50-70% style-guide target). X-axis "Trading Date" and Y-axis "Closing Price (USD)" labels in dark ink; date/price tick labels in a softer grey. Subtle Y-only gridlines. Frameless, transparent-background legend (top-left) lists Close price / EMA (12) / EMA (50) / Golden cross / Death cross, not overlapping any data. All text is clearly readable against the light background.
-      Data: Close price in brand green (#009E73, thickest line), EMA (12) in lavender, EMA (50) in blue (both thinner). A soft green-tinted band fills the area between the two EMAs during bullish stretches (EMA12 > EMA50) and a soft red-tinted band during bearish stretches. Green up-triangles mark golden crosses, red down-triangles mark death crosses, each with a light stroke outline.
+      Background: warm off-white #FAF8F1, not pure white.
+      Chrome: bold dark title 'indicator-ema · julia · makie · anyplot.ai' (~37% of width), dark axis titles 'Trading Date' / 'Closing Price (USD)', soft-grey date and price ticks, subtle y-only grid, L spines; frameless legend top-left. All readable.
+      Data: close price in #009E73 (thickest), EMA (12) lavender #C475FD, EMA (50) blue #4467A3, pale green/red tinted band between the EMAs by regime, green up-triangles (golden cross) and red down-triangles (death cross) with light stroke.
       Legibility verdict: PASS
 
     Dark render (plot-dark.png):
-      Background: Warm near-black, consistent with #1A1A17 — not pure black, not light.
-      Chrome: Same layout and content as the light render, with all chrome (title, axis labels, tick labels, legend text, gridlines) flipped to light/off-white and soft-grey tokens. Title again measured at the same ~28% canvas-width fraction as the light render (833px vs 883px — effectively identical proportion). No dark-on-dark failures — every label is clearly legible against the near-black surface.
-      Data: Close price (green), EMA (12) (lavender), EMA (50) (blue), band tints, and golden/death-cross triangle markers are pixel-identical in hue to the light render — only chrome flipped, as required.
+      Background: warm near-black #1A1A17, not pure black.
+      Chrome: title, axis titles and legend text in light ink, ticks in soft light grey, grid subtle; no dark-on-dark text.
+      Data: identical green/lavender/blue lines and triangle colors as the light render; band tints darker over the dark page; brand green clearly visible.
       Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
-      score: 26
+      score: 30
       max: 30
       items:
       - id: VQ-01
         name: Text Legibility
-        score: 6
+        score: 8
         max: 8
         passed: true
-        comment: All sizes explicit and readable in both themes, but the mandated
-          title measures only ~28% of canvas width against the 50-70% style-guide
-          target — same issue flagged in Attempt 1, only partially addressed by the
-          titlesize 20->24 bump
+        comment: Explicit sizes (title 32, labels 14, ticks 12 at px_per_unit 2);
+          all text readable in both themes
       - id: VQ-02
         name: No Overlap
-        score: 5
+        score: 6
         max: 6
         passed: true
-        comment: No text/data collisions, but the three earliest crossover triangles
-          cluster tightly with bases touching
+        comment: No text collisions; legend top-left sits in empty space above the
+          early flat stretch
       - id: VQ-03
         name: Element Visibility
         score: 6
         max: 6
         passed: true
-        comment: Line weights and marker sizes well matched to ~140-point density;
-          band shading is subtle and doesn't obscure lines
+        comment: Price line 3.0 vs EMA lines 2.0 suit ~140 points; crossover triangles
+          at markersize 14 with page-colored stroke visible in both themes
       - id: VQ-04
         name: Color Accessibility
         score: 2
         max: 2
         passed: true
-        comment: Golden/death cross use both color AND shape (up/down triangle) redundancy,
-          not color alone
+        comment: Golden/death cross coded by shape (up/down triangle) as well as color;
+          lavender and blue EMAs distinct
       - id: VQ-05
         name: Layout & Canvas
-        score: 3
+        score: 4
         max: 4
         passed: true
-        comment: Canvas exactly 3200x1800, generous whitespace, but undersized title
-          weakens the layout hierarchy
+        comment: 3200x1800 canvas well used; no overflow or clipping
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
         max: 2
         passed: true
-        comment: Units present ("Closing Price (USD)"), descriptive x-axis label
+        comment: Trading Date / Closing Price (USD), with units
       - id: VQ-07
         name: Palette Compliance
         score: 2
         max: 2
         passed: true
-        comment: Correct Imprint order, theme-correct chrome, identical data colors
-          across themes, band tints derived from Imprint palette entries
+        comment: 'Imprint order (#009E73 price, #C475FD, #4467A3), theme-correct backgrounds,
+          identical data colors in both renders'
     design_excellence:
-      score: 15
+      score: 9
       max: 20
       items:
       - id: DE-01
         name: Aesthetic Sophistication
-        score: 5
+        score: 4
         max: 8
-        passed: false
-        comment: Band shading and semantic crossover markers show real polish above
-          default, but not yet publication-tier
+        passed: true
+        comment: Style-guide baseline; nothing beyond it in typography or hierarchy
       - id: DE-02
         name: Visual Refinement
-        score: 5
+        score: 3
         max: 6
         passed: true
-        comment: L-shaped spines, subtle single-axis grid, frameless legend, generous
-          whitespace
+        comment: Y-only grid chosen for a time series (x grid off), frameless transparent
+          legend
       - id: DE-03
         name: Data Storytelling
-        score: 5
+        score: 2
         max: 6
         passed: true
-        comment: Trend-regime band tinting plus directional crossover markers now
-          clearly tell the golden/death cross story the spec calls for
+        comment: Crossover markers are what the Notes suggest; the regime band is
+          an unrequested addition and earns no credit
     spec_compliance:
       score: 15
       max: 15
@@ -147,29 +125,31 @@ review:
         score: 5
         max: 5
         passed: true
-        comment: Correct EMA indicator overlay chart
+        comment: 'Correct EMA overlay chart: price line with two EMA lines on the
+          same axis'
       - id: SC-02
         name: Required Features
         score: 4
         max: 4
         passed: true
-        comment: Price + 2 EMAs, correct relative line weights, crossover highlighting,
-          per-period legend labels
+        comment: Price prominent, distinct EMA colors, thinner EMAs, crossovers highlighted,
+          legend labels each period (C1-C5 met)
       - id: SC-03
         name: Data Mapping
         score: 3
         max: 3
         passed: true
-        comment: X=date, Y=price, full range shown
+        comment: X = date index with formatted date ticks, Y = price; every line at
+          its computed value
       - id: SC-04
         name: Title & Legend
         score: 3
         max: 3
         passed: true
-        comment: Title format matches exactly; legend distinguishes Golden cross /
-          Death cross
+        comment: Title format exact; legend labels Close price, EMA (12), EMA (50),
+          Golden cross, Death cross
     data_quality:
-      score: 14
+      score: 15
       max: 15
       items:
       - id: DQ-01
@@ -177,20 +157,21 @@ review:
         score: 6
         max: 6
         passed: true
-        comment: Uptrend, downtrend, multiple crossovers, and regime shading all present
+        comment: Uptrend, downtrend, sideways stretch with repeated crossovers, golden
+          and death crosses all present
       - id: DQ-02
         name: Realistic Context
-        score: 4
+        score: 5
         max: 5
         passed: true
-        comment: Plausible neutral stock scenario; fully anonymous instrument keeps
-          it slightly generic
+        comment: Plausible neutral daily stock series
       - id: DQ-03
         name: Appropriate Scale
         score: 4
         max: 4
         passed: true
-        comment: Correct EMA math, realistic price/date ranges
+        comment: 'Checked: alpha = 2/(n+1) recursion seeded at the first price; EMA(12)
+          tracks price closely, EMA(50) smoother and later; prices 137-166 USD plausible'
     code_quality:
       score: 10
       max: 10
@@ -200,7 +181,8 @@ review:
         score: 3
         max: 3
         passed: true
-        comment: No functions/classes, flat script
+        comment: 'Top to bottom: constants, Data block binding a DataFrame, Plot,
+          Save; one short ema_of_close helper in the Data block'
       - id: CQ-02
         name: Reproducibility
         score: 2
@@ -212,7 +194,7 @@ review:
         score: 2
         max: 2
         passed: true
-        comment: CairoMakie, Colors, Random, Dates — all used
+        comment: CairoMakie, Colors, Random, Dates, DataFrames all used
       - id: CQ-04
         name: Code Elegance
         score: 2
@@ -224,9 +206,9 @@ review:
         score: 1
         max: 1
         passed: true
-        comment: save("plot-$(THEME).png", fig; px_per_unit=2)
+        comment: save("plot-$(THEME).png", fig; px_per_unit = 2), current API
     library_mastery:
-      score: 8
+      score: 5
       max: 10
       items:
       - id: LM-01
@@ -234,26 +216,27 @@ review:
         score: 4
         max: 5
         passed: true
-        comment: Proper Figure/Axis/lines!/scatter!/band!/axislegend usage, theme-adaptive
-          RGBAf gridcolor
+        comment: Figure/Axis attribute theming, lines!/scatter!/band!, axislegend(position=:lt),
+          tuple xticks with formatted Date labels
       - id: LM-02
         name: Distinctive Features
-        score: 4
+        score: 1
         max: 5
         passed: true
-        comment: band!() trend-regime shading is a genuinely Makie-distinctive touch
-          beyond basic scatter/lines
+        comment: Nothing beyond what the library prompt mandates
   verdict: APPROVED
+  model: claude-opus-5-5
+  criteria_version: qc-933b623afc.aqr-60cf7fd770.sg-461c4c05fa.lib-f40e3d5f80
+  rendered_at: '2026-12-09T04:31:48Z'
 impl_tags:
   dependencies: []
   techniques:
-  - manual-ticks
+  - annotations
   - layer-composition
   patterns:
   - data-generation
   dataprep:
-  - cumulative-sum
-  - time-series
+  - rolling-window
   styling:
   - alpha-blending
-  - edge-highlighting
+  - minimal-chrome
