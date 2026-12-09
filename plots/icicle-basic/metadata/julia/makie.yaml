@@ -2,12 +2,12 @@ library: makie
 language: julia
 specification_id: icicle-basic
 created: '2026-09-05T05:31:38Z'
-updated: '2026-09-05T06:09:46Z'
+updated: '2026-12-09T04:26:33Z'
 generated_by: claude-sonnet
-workflow_run: 33947101783
+workflow_run: 48227269922
 issue: 2497
-language_version: 1.11.9
-library_version: 0.21.9
+language_version: 1.13.4
+library_version: 0.24.16
 preview_url_light: https://storage.googleapis.com/anyplot-images/plots/icicle-basic/julia/makie/plot-light.png
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/icicle-basic/julia/makie/plot-dark.png
 preview_html_light: null
@@ -15,127 +15,109 @@ preview_html_dark: null
 quality_score: 86
 review:
   strengths:
-  - 'Correct icicle-chart layout: leaves stretch down to the bottom row per the classic
-    convention, root at top spanning the full width'
-  - Perceptually-uniform LCHab lightness ramp encodes hierarchy depth within each
-    branch — a distinctive, well-executed touch
-  - Canonical Imprint categorical order for the four top-level branches (brand green
-    first), with neutral/muted semantic anchors correctly reserved for the root total
-    and the lone root-level file rather than spent as extra categorical slots
-  - Label-visibility threshold correctly hides text on narrow tiles, and per-tile
-    luminance-based ink color keeps every visible label legible regardless of the
-    tile's own lightness
-  - Clean, deterministic, single-file implementation — no randomness needed, no fake
-    interactivity
+  - 'Correct icicle layout: root spans the top row, each folder''s children sit directly
+    below inside its extent, and leaves stretch to the bottom row'
+  - 'Per-branch LCHab lightness ramp (Colors.jl) shows depth without spending extra
+    hues; branches take Imprint positions in canonical order starting with #009E73'
+  - Labels sit on every tile with room for them, with ink picked per tile from the
+    fill's luminance, so every label is readable on its fill in both themes
+  - Root and root-level file use fixed neutral fills, so every data fill is identical
+    in the light and dark renders
   weaknesses:
-  - Title (titlesize=20) reads a little small relative to the 3200 px canvas for a
-    short (41-char) title; there is headroom to bump it to ~22-24 without crowding
-  - The root "project" band is a large, texture-free block spanning the full top quarter
-    — correct per the icicle convention, but reads as a lot of dead visual weight;
-    a slightly shorter root row could improve balance
+  - 'Suggestion: draw all tiles in one vectorized poly! call with a color vector instead
+    of one poly! per rectangle.'
+  - 'Suggestion: the 13 pt tile labels could grow a little on the widest tiles (root,
+    assets) to add hierarchy between levels.'
   image_description: |-
-    NOTE: The plot_images/ artifacts originally provided for this review were stale
-    (rendered from the pre-fix, attempt-1 version of makie.jl — root/config.json
-    colors matched the old theme-adaptive NEUTRAL/MUTED constants, not the
-    FIXED_NEUTRAL/FIXED_MUTED constants introduced by commit e59e3495). A scratch
-    Julia project (CairoMakie + Colors) was instantiated and the current makie.jl
-    was re-rendered directly for both themes; this description covers those fresh,
-    code-accurate renders. Pixel sampling confirmed FIXED_NEUTRAL (114,111,100) and
-    FIXED_MUTED (176,170,152) now render identically in both themes, as intended.
-
     Light render (plot-light.png):
-      Background: Warm off-white, matches #FAF8F1
-      Chrome: Bold dark title top-center ("icicle-basic · julia · makie · anyplot.ai"),
-        fully readable; no axis ticks/labels (intentionally hidden, appropriate for
-        an icicle chart where per-tile text carries the labeling)
-      Data: Root band (taupe/grey, FIXED_NEUTRAL) spans the top quarter with white
-        "project · 341 KB total" label. Four branches below in canonical Imprint
-        order (src=#009E73 green, docs=#C475FD lavender, tests=#4467A3 blue,
-        assets=#BD8233 ochre), each with two more rows of children lightening
-        slightly with depth. A thin taupe/grey sliver at the far right (config.json,
-        FIXED_MUTED) is correctly too narrow for a label. First categorical series
-        (src) is confirmed brand green.
+      Background: warm off-white #FAF8F1
+      Chrome: bold dark title 'icicle-basic · julia · makie · anyplot.ai' top-center, readable; no axes (hidden, appropriate)
+      Data: taupe root band (#726F64) 'project · 341 KB total' in bold white across the top; second row src (#009E73), docs (#C475FD), tests (#4467A3), assets (#BD8233) and a thin muted config.json sliver at the right; two further rows lighten per branch with depth. Labels with name and KB on every tile with room (components, utils, hooks, guides, api, unit, integration, images, fonts, Modal.jsx, Table.jsx, deploy.md, reference.md, logo.png, banner.png, inter.woff2); narrow tiles unlabelled. White page-colored borders separate tiles.
       Legibility verdict: PASS
 
     Dark render (plot-dark.png):
-      Background: Warm near-black, matches #1A1A17
-      Chrome: Off-white title/labels on dark tiles, dark labels on light-tinted
-        deep tiles — ink color is chosen per-tile from that tile's own luminance,
-        so nothing is dark-on-dark or light-on-light
-      Data: Confirmed pixel-identical to light render for all data fills (branch
-        hues, root taupe, config.json taupe) — only background/chrome flipped, as
-        required
+      Background: warm near-black #1A1A17
+      Chrome: title in light ink, readable; no dark-on-dark text
+      Data: every fill identical to the light render, root taupe included; only background, title and tile borders (now near-black) flip. Labels use the same per-tile ink and stay readable.
       Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
-      score: 27
+      score: 30
       max: 30
       items:
       - id: VQ-01
         name: Text Legibility
-        score: 7
+        score: 8
         max: 8
         passed: true
-        comment: All text readable in both themes; per-tile contrast-based ink color
+        comment: Title 20 pt bold and 13 pt tile labels explicitly set; every label
+          readable in both themes, ink picked per tile from the fill's luminance
       - id: VQ-02
         name: No Overlap
         score: 6
         max: 6
         passed: true
-        comment: No collisions; narrow tiles correctly suppress labels
+        comment: No text collides; labels stay inside their own tiles
       - id: VQ-03
         name: Element Visibility
-        score: 5
+        score: 6
         max: 6
         passed: true
-        comment: Label-size threshold appropriately tuned to tile width
+        comment: Tiles separated by thin page-colored borders; small nodes stay visible
+          as slivers
       - id: VQ-04
         name: Color Accessibility
         score: 2
         max: 2
         passed: true
-        comment: Imprint palette is CVD-safe; adjacent branches distinguishable
+        comment: Imprint hues are CVD-safe; neighbouring branches and depth steps
+          stay distinguishable
       - id: VQ-05
         name: Layout & Canvas
-        score: 3
+        score: 4
         max: 4
         passed: true
-        comment: Canvas correct at 3200x1800; root band is a large uniform block
+        comment: Landscape 3200x1800; the icicle fills the canvas edge to edge below
+          the title, nothing clipped
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
         max: 2
         passed: true
-        comment: Title format correct; no axis needed for this chart type
+        comment: Title in the mandated format; no axes needed for a layout-positioned
+          chart (N/A)
       - id: VQ-07
         name: Palette Compliance
         score: 2
         max: 2
         passed: true
-        comment: First series brand green, canonical order, semantic anchors used
-          correctly, both themes correct
+        comment: 'Top-level branches in canonical Imprint order starting with #009E73;
+          backgrounds #FAF8F1 / #1A1A17; data fills identical in both themes'
     design_excellence:
-      score: 14
+      score: 11
       max: 20
       items:
       - id: DE-01
         name: Aesthetic Sophistication
-        score: 6
+        score: 5
         max: 8
         passed: true
-        comment: LCHab depth-lightening ramp beyond generic defaults
+        comment: 'Beyond baseline: per-branch LCHab lightness ramp encodes depth without
+          extra hues, bold root total label, luminance-chosen label ink'
       - id: DE-02
         name: Visual Refinement
-        score: 4
+        score: 3
         max: 6
         passed: true
-        comment: Spines/ticks fully hidden, clean tile borders
+        comment: Page-colored 2.5 px tile borders and a width threshold that hides
+          labels on narrow tiles give a clean, uncluttered mosaic
       - id: DE-03
         name: Data Storytelling
-        score: 4
+        score: 3
         max: 6
         passed: true
-        comment: Depth-lightness ramp guides the eye through hierarchy
+        comment: Root band states the 341 KB total and every labelled tile carries
+          its subtree total, so the branch proportions read directly
     spec_compliance:
       score: 15
       max: 15
@@ -145,107 +127,115 @@ review:
         score: 5
         max: 5
         passed: true
-        comment: Correct icicle layout, adjacent rectangles by row
+        comment: Correct icicle chart, root on top, children below; no unasked additions
       - id: SC-02
         name: Required Features
         score: 4
         max: 4
         passed: true
-        comment: Top-down orientation, color-by-hierarchy, label suppression on small
-          nodes, root at top
+        comment: 'Top-down orientation, color by branch, labels on tiles with room
+          and none on small nodes, root at top: all present'
       - id: SC-03
         name: Data Mapping
         score: 3
         max: 3
         passed: true
-        comment: Width encodes value; rows encode depth; folder totals correctly summed
+        comment: Widths proportional to summed subtree sizes; children inside the
+          parent's extent; leaves stretch to the bottom row (C6)
       - id: SC-04
         name: Title & Legend
         score: 3
         max: 3
         passed: true
-        comment: Title format correct; no legend needed since labels are inline
+        comment: Title format correct; legend N/A since tiles are labelled directly
     data_quality:
-      score: 14
+      score: 15
       max: 15
       items:
       - id: DQ-01
         name: Feature Coverage
-        score: 5
+        score: 6
         max: 6
         passed: true
-        comment: 4 hierarchy levels, leaf row-span stretching demonstrated
+        comment: Four levels, uneven branch sizes, leaves at different depths, a root-level
+          file sliver
       - id: DQ-02
         name: Realistic Context
         score: 5
         max: 5
         passed: true
-        comment: Plausible, neutral file-system tree
+        comment: Neutral, plausible web-app source tree with file sizes in KB
       - id: DQ-03
         name: Appropriate Scale
         score: 4
         max: 4
         passed: true
-        comment: 5-140 KB range demonstrates both thin and wide tiles well
+        comment: 5-60 KB files summing to 341 KB; checked folder totals (src 93, docs
+          65, tests 38, assets 140) against the data
     code_quality:
-      score: 9
+      score: 10
       max: 10
       items:
       - id: CQ-01
         name: KISS Structure
-        score: 2
+        score: 3
         max: 3
         passed: true
-        comment: Helper functions justified by recursive tree layout
+        comment: Top to bottom; short recursive layout helpers above first use, drawing
+          at top level
       - id: CQ-02
         name: Reproducibility
         score: 2
         max: 2
         passed: true
-        comment: Fully deterministic, no randomness needed
+        comment: Fully deterministic data
       - id: CQ-03
         name: Clean Imports
         score: 2
         max: 2
         passed: true
-        comment: Only CairoMakie + Colors, both used substantively
+        comment: CairoMakie, Colors and DataFrames all used
       - id: CQ-04
         name: Code Elegance
         score: 2
         max: 2
         passed: true
-        comment: No fake UI, appropriate complexity
+        comment: Appropriate complexity; no fake UI
       - id: CQ-05
         name: Output & API
         score: 1
         max: 1
         passed: true
-        comment: Saves plot-{THEME}.png per convention
+        comment: Saves plot-{THEME}.png with Figure(size=...), current API
     library_mastery:
-      score: 7
+      score: 5
       max: 10
       items:
       - id: LM-01
         name: Idiomatic Usage
-        score: 4
-        max: 5
-        passed: true
-        comment: Idiomatic Axis/poly!/text!/hidedecorations! usage
-      - id: LM-02
-        name: Distinctive Features
         score: 3
         max: 5
         passed: true
-        comment: LCHab lightness ramp via Colors.jl interop
+        comment: Axis + poly!/Rect2f + text! + hidedecorations!/hidespines!; default-level
+          usage (one poly! call per tile rather than one vectorized call)
+      - id: LM-02
+        name: Distinctive Features
+        score: 2
+        max: 5
+        passed: true
+        comment: Colors.jl LCHab interop for the depth ramp
   verdict: APPROVED
+  model: claude-opus-5-5
+  criteria_version: qc-933b623afc.aqr-60cf7fd770.sg-461c4c05fa.lib-f40e3d5f80
+  rendered_at: '2026-12-09T04:23:04Z'
 impl_tags:
   dependencies: []
   techniques:
   - annotations
+  - patches
   patterns:
-  - data-generation
   - iteration-over-groups
   dataprep: []
   styling:
   - minimal-chrome
-  - publication-ready
+  - edge-highlighting
