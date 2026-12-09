@@ -25,10 +25,6 @@ const IMPRINT_PALETTE = [
 const HOUR     = "Hour of day"            # role: x
 const POWER    = "Power (kW)"             # role: y
 const TEMP     = "Outdoor temp (°C)"      # role: z
-const HUMIDITY = "Humidity (%)"           # role: z
-const COST     = "Cumulative cost (USD)"  # role: y
-const DEVICE   = "Device"                 # role: x
-const DEVICE_KW = "Device draw (kW)"      # role: y
 
 # Data: replace this block with your own table, for example df = CSV.read("energy.csv", DataFrame)
 # Household energy dashboard, one day at 10-minute resolution.
@@ -40,26 +36,19 @@ outdoor_temp = 18 .+ 8 .* sin.(2π .* (time_hours .- 9) ./ 24) .+ randn(n_steps)
 heating_load = 0.06 .* max.(outdoor_temp .- 19, 0.0) .^ 1.5
 evening_bump = 0.5 .* (sin.(2π .* (time_hours .- 18) ./ 24) .+ 1) .^ 2
 power_draw = max.(0.9 .+ heating_load .+ evening_bump .+ 0.08 .* randn(n_steps), 0.3)
-humidity = 55 .+ 10 .* sin.(2π .* (time_hours .- 3) ./ 24) .+ randn(n_steps) .* 3
-electricity_rate = 0.18  # $/kWh
 
-device_names = ["HVAC", "Water Heater", "Appliances", "Lighting", "Electronics"]
-device_share = [0.46, 0.20, 0.16, 0.07, 0.11]  # shares of the day's mean draw, sum to 1
-device_draw = device_share .* mean(power_draw)
-pad(v, T) = vcat(convert(Vector{Union{Missing, T}}, v), fill(missing, n_steps - length(v)))
-df = DataFrame(
-    HOUR => time_hours,
-    POWER => power_draw,
-    TEMP => outdoor_temp,
-    HUMIDITY => humidity,
-    COST => cumsum(power_draw .* (10 / 60) .* electricity_rate),
-    DEVICE => pad(device_names, String),
-    DEVICE_KW => pad(device_draw, Float64),
-)
+df = DataFrame(HOUR => time_hours, POWER => power_draw, TEMP => outdoor_temp)
 
 # Plot: reads only df and the constants above
 rows = dropmissing(df, [HOUR, POWER])
-devices = dropmissing(df, [DEVICE, DEVICE_KW])
+electricity_rate = 0.18  # USD/kWh
+step_hours = (maximum(rows[!, HOUR]) - minimum(rows[!, HOUR])) / (nrow(rows) - 1)
+cost = cumsum(rows[!, POWER] .* step_hours .* electricity_rate)
+device_names = ["HVAC", "Water Heater", "Appliances", "Lighting", "Electronics"]
+device_share = [0.46, 0.20, 0.16, 0.07, 0.11]  # shares of the day's mean draw, sum to 1
+device_draw = device_share .* mean(rows[!, POWER])
+DEVICE_KW = "Device draw (kW)"
+COST = "Cumulative cost (USD)"
 period_labels = ["Night", "Morning", "Afternoon", "Evening"]
 period_edges = range(minimum(rows[!, HOUR]), maximum(rows[!, HOUR]); length = length(period_labels) + 1)
 period_avg_draw = [
@@ -68,7 +57,6 @@ period_avg_draw = [
 ]
 hour = coalesce.(df[!, HOUR], NaN)
 power = coalesce.(df[!, POWER], NaN)
-sample_idx = 1:3:nrow(df)
 
 # Mosaic pattern encoded via GridLayout spans (Makie has no string-mosaic
 # parser, so spans are the native equivalent of "AAAAAA;BBBCCC;DDEEFF"):
@@ -173,12 +161,12 @@ ax_cost = Axis(
     chrome...,
 )
 
-ax_humidity = Axis(
+ax_hist = Axis(
     fig[4, 5:6];
-    title          = "Humidity vs. Draw",
+    title          = "Draw Distribution",
     titlesize      = 13,
-    xlabel         = HUMIDITY,
-    ylabel         = POWER,
+    xlabel         = POWER,
+    ylabel         = "Time steps",
     xlabelsize     = 14,
     ylabelsize     = 14,
     xticklabelsize = 12,
@@ -198,11 +186,11 @@ lines!(ax_overview, hour, power; color = IMPRINT_PALETTE[1], linewidth = 2.5)
 
 # B — medium detail: categorical bar, canonical Imprint order
 barplot!(
-    ax_devices, 1:nrow(devices), devices[!, DEVICE_KW];
-    color = IMPRINT_PALETTE[mod1.(1:nrow(devices), length(IMPRINT_PALETTE))],
+    ax_devices, 1:length(device_names), device_draw;
+    color = IMPRINT_PALETTE[mod1.(1:length(device_names), length(IMPRINT_PALETTE))],
     strokewidth = 0.5, strokecolor = PAGE_BG,
 )
-ax_devices.xticks = (1:nrow(devices), devices[!, DEVICE])
+ax_devices.xticks = (1:length(device_names), device_names)
 
 # C — medium detail: scatter relationship, translucent against overplotting
 scatter!(
@@ -219,12 +207,13 @@ barplot!(
 ax_period.xticks = (1:length(period_labels), period_labels)
 
 # E — small metric panel: cumulative cost trend
-lines!(ax_cost, hour, coalesce.(df[!, COST], NaN); color = IMPRINT_PALETTE[7], linewidth = 2.0)
+lines!(ax_cost, rows[!, HOUR], cost; color = IMPRINT_PALETTE[7], linewidth = 2.0)
 
-# F — small metric panel: sparse scatter (subsampled for a clean small panel)
-scatter!(
-    ax_humidity, coalesce.(df[sample_idx, HUMIDITY], NaN), power[sample_idx];
-    color = IMPRINT_PALETTE[8], markersize = 8, strokewidth = 0,
+# F — small metric panel: distribution of the draw
+hist!(
+    ax_hist, rows[!, POWER];
+    bins = 14, color = IMPRINT_PALETTE[8],
+    strokewidth = 0.5, strokecolor = PAGE_BG,
 )
 
 rowsize!(fig.layout, 2, Relative(0.40))
