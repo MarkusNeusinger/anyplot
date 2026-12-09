@@ -1,7 +1,7 @@
 # anyplot.ai
 # violin-box: Violin Plot with Embedded Box Plot
 # Library: makie 0.24.16 | Julia 1.13.4
-# Quality: 85/100 | Updated: 2026-12-09
+# Quality: 86/100 | Updated: 2026-12-09
 
 using CairoMakie
 using Colors
@@ -78,7 +78,7 @@ ax = Axis(
 violin!(
     ax, group_index, rows[!, CORTISOL];
     color = violin_colors, strokecolor = INK, strokewidth = 1.5,
-    width = 0.75, show_median = false,
+    width = 0.75, show_median = false, datalimits = extrema,
 )
 boxplot!(
     ax, group_index, rows[!, CORTISOL];
