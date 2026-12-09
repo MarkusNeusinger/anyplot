@@ -2,42 +2,41 @@ library: makie
 language: julia
 specification_id: polar-basic
 created: '2026-07-24T23:54:04Z'
-updated: '2026-07-25T00:01:15Z'
+updated: '2026-12-09T14:52:59Z'
 generated_by: claude-sonnet
-workflow_run: 30134458647
+workflow_run: 48327142117
 issue: 800
-language_version: 1.11.9
-library_version: 0.21.9
+language_version: 1.13.4
+library_version: 0.24.16
 preview_url_light: https://storage.googleapis.com/anyplot-images/plots/polar-basic/julia/makie/plot-light.png
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/polar-basic/julia/makie/plot-dark.png
 preview_html_light: null
 preview_html_dark: null
-quality_score: 83
+quality_score: 84
 review:
   strengths:
   - 'Theme-correct chrome in both renders: #FAF8F1 / #1A1A17 backgrounds, INK/INK_SOFT
     text, low-alpha grid; single series in Imprint #009E73'
   - Native Makie PolarAxis with a clock-face orientation (theta_0 = -π/2, direction
     = -1) that puts midnight at the top
-  - Radial rings labelled 0–3 kWh with units via an rtickformat closure, on a spoke
-    in an empty sector clear of the data
+  - Radial rings labelled 0-3 kWh with units via an rtickformat closure, placed by
+    rtickangle on a spoke in an empty sector clear of the data
   - Every hour drawn at its own angle and radius as a closed loop; plausible seeded
     bimodal household-consumption data
+  - Bold title leads the visual hierarchy, as the style guide asks
   weaknesses:
-  - 'DE-01 (both): the title is set in regular weight, below the style guide''s bold-or-medium
-    title weight, so it does not lead the hierarchy → bold title (titlefont = :bold).
-    Likely cause: PolarAxis title left at the regular font.'
-  - 'Suggestion: a thinner or softer outer spine would sit back behind the data.'
+  - 'Suggestion: the centre ''0.0 kWh'' label adds little next to the origin and could
+    be dropped from the radial ticks.'
   image_description: |-
     Light render (plot-light.png):
       Background: warm off-white #FAF8F1.
-      Chrome: regular-weight dark title 'polar-basic · julia · makie · anyplot.ai'; angular labels 00:00–21:00 every 3 h, 00:00 at top, clockwise, outside a heavy dark outer spine; radial labels 0.0/1.0/2.0/3.0 kWh on a spoke in the empty 00:00–03:00 sector; subtle grey rings and spokes. All readable.
-      Data: single #009E73 closed line with 24 page-stroked markers over a translucent green area fill; bimodal morning/evening profile.
+      Chrome: bold dark title 'polar-basic · julia · makie · anyplot.ai'; angular labels 00:00-21:00 every 3 h, 00:00 at top, clockwise; thin dark outer spine; radial labels 0.0/1.0/2.0/3.0 kWh on a spoke in the empty 00:00-03:00 sector; subtle grey rings and spokes. All readable.
+      Data: single #009E73 closed line with 24 page-stroked markers over a translucent green area fill; bimodal morning/evening profile peaking near 19:00.
       Legibility verdict: PASS
 
     Dark render (plot-dark.png):
       Background: warm near-black #1A1A17.
-      Chrome: light title and soft light tick labels, light grey spine, subtle grid; no dark-on-dark text.
+      Chrome: bold light title and soft light tick labels, thin light-grey spine, subtle grid; no dark-on-dark text.
       Data: identical #009E73 line, markers and translucent fill (dark-stroked markers).
       Legibility verdict: PASS
   criteria_checklist:
@@ -57,8 +56,8 @@ review:
         score: 6
         max: 6
         passed: true
-        comment: Radial tick labels on a spoke in the empty 00:00–03:00 sector; no
-          collisions
+        comment: Radial tick labels sit on a spoke in the empty 00:00-03:00 sector;
+          no collisions
       - id: VQ-03
         name: Element Visibility
         score: 6
@@ -93,28 +92,28 @@ review:
         comment: 'Single series #009E73 in both renders; backgrounds #FAF8F1 / #1A1A17;
           theme-correct chrome'
     design_excellence:
-      score: 7
+      score: 8
       max: 20
       items:
       - id: DE-01
         name: Aesthetic Sophistication
-        score: 3
+        score: 4
         max: 8
-        passed: false
-        comment: Title set in regular weight, against the style guide's bold-or-medium
-          title rule (defect line)
+        passed: true
+        comment: Bold title leads the hierarchy as the style guide asks; the style-guide
+          baseline, nothing beyond it
       - id: DE-02
         name: Visual Refinement
         score: 2
         max: 6
-        passed: false
+        passed: true
         comment: 'Low-alpha grid and radial labels in an empty sector: the baseline,
           nothing beyond'
       - id: DE-03
         name: Data Storytelling
         score: 2
         max: 6
-        passed: false
+        passed: true
         comment: Data displayed as a filled closed loop; no hierarchy chosen beyond
           the spec
     spec_compliance:
@@ -134,14 +133,14 @@ review:
         max: 4
         passed: true
         comment: Subtle but visible radial gridlines, 3-hour angular labels, midnight
-          at the top, radial scale from 0 spreading the data (C1–C5 met)
+          at the top, radial scale from 0 spreading the data (C1-C5 met)
       - id: SC-03
         name: Data Mapping
         score: 3
         max: 3
         passed: true
         comment: Each hour at its angle and kWh radius, no displacement; rings labelled
-          0–3 kWh including the outer ring, so every value reads off a labelled ring
+          0-3 kWh so every value reads off a labelled ring
       - id: SC-04
         name: Title & Legend
         score: 3
@@ -171,7 +170,7 @@ review:
         score: 4
         max: 4
         passed: true
-        comment: 0.9–2.9 kWh per hour is plausible for a household; the spec has no
+        comment: 0.9-2.9 kWh per hour is plausible for a household; the spec has no
           Check values
     code_quality:
       score: 10
@@ -182,8 +181,8 @@ review:
         score: 3
         max: 3
         passed: true
-        comment: Imports → theme tokens → columns → Data → Plot → Save top to bottom,
-          no functions
+        comment: Imports -> theme tokens -> column constants -> Data block binding
+          df -> Plot -> Save top to bottom, no functions
       - id: CQ-02
         name: Reproducibility
         score: 2
@@ -207,7 +206,8 @@ review:
         score: 1
         max: 1
         passed: true
-        comment: save("plot-$(THEME).png", fig; px_per_unit = 2)
+        comment: save("plot-$(THEME).png", fig; px_per_unit = 2), current CairoMakie
+          API
     library_mastery:
       score: 6
       max: 10
@@ -216,36 +216,30 @@ review:
         name: Idiomatic Usage
         score: 4
         max: 5
-        passed: false
-        comment: Native PolarAxis with theta_0/direction, rtickformat closure, band!/lines!/scatter!
-          on the polar axis
+        passed: true
+        comment: Native PolarAxis with band!/lines!/scatter! on the polar axis and
+          an rtickformat closure for units
       - id: LM-02
         name: Distinctive Features
         score: 2
         max: 5
-        passed: false
-        comment: PolarAxis clock-face orientation (theta_0 = -π/2, direction = -1)
-          and rtickangle placement are Makie-specific polar features
+        passed: true
+        comment: Makie PolarAxis rtickangle places the radial labels in an empty sector
+          clear of the data
   verdict: APPROVED
   model: claude-opus-5-5
   criteria_version: qc-933b623afc.aqr-60cf7fd770.sg-461c4c05fa.lib-f40e3d5f80
-  last_kept:
-    pr: 19811
-    code: regression
-    note: '#19811 was kept because the review found it worse than the live version
-      here: The outer ring lost its 3.0 kWh label: radial ticks now end at 2.0 kWh,
-      so the evening peaks near 2.8 kWh sit beyond the last labelled ring (radial
-      tick labels along the 00:00–03:00 spoke, both render. Keep these as the live
-      version has them.'
+  rendered_at: '2026-12-09T14:49:57Z'
 impl_tags:
   dependencies: []
   techniques:
   - polar-projection
+  - manual-ticks
   - layer-composition
   patterns:
   - data-generation
+  - explicit-figure
   dataprep: []
   styling:
   - alpha-blending
   - edge-highlighting
-  - grid-styling
