@@ -2,138 +2,139 @@ library: makie
 language: julia
 specification_id: heatmap-risk-matrix
 created: '2026-06-20T06:17:28Z'
-updated: '2026-06-20T06:43:54Z'
+updated: '2026-12-09T06:54:21Z'
 generated_by: claude-sonnet
-workflow_run: 27862130419
+workflow_run: 48244573246
 issue: 4567
-language_version: 1.11.9
-library_version: 0.22.10
+language_version: 1.13.4
+library_version: 0.24.16
 preview_url_light: https://storage.googleapis.com/anyplot-images/plots/heatmap-risk-matrix/julia/makie/plot-light.png
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/heatmap-risk-matrix/julia/makie/plot-dark.png
 preview_html_light: null
 preview_html_dark: null
-quality_score: 88
+quality_score: 78
 review:
   strengths:
-  - Perfect spec compliance — all required features implemented (green-yellow-red
-    gradient, descriptive tick labels, labeled markers with jitter, zone labels, cell
-    grid lines)
-  - CVD-safe shape encoding (circle/diamond/triangle/square) provides redundant category
-    differentiation alongside color
-  - 'Idiomatic Makie composable layout: Legend(fig[2,1:2], ax) auto-extracts labeled
-    series from scatter! calls — a layout feature unique to Makie'
-  - 'Fully theme-adaptive chrome: all text, backgrounds, marker fills correctly switch
-    between light and dark modes'
-  - Realistic enterprise risk dataset with plausible likelihood/impact ratings across
-    Technical/Financial/Operational/Regulatory categories
+  - 'Correct 5x5 risk matrix: likelihood × impact cells on a green → amber → matte-red
+    gradient built from Imprint''s brand green, the amber semantic anchor and the
+    red loss anchor, so the lowest-score corner is green and the 25 cell red in both
+    themes'
+  - Descriptive ordered tick labels on both axes (Rare … Almost Certain, Negligible
+    … Catastrophic) and cell grid lines delineating every cell
+  - Colorbar(fig[1,2], hm) with custom zone ticks (Low 1–4, Medium 5–9, High 10–16,
+    Critical 20–25) placed at each zone's mid-score, agreeing with the cell colors
+  - Category encoded by marker shape (circle/diamond/triangle/square) with a frameless
+    horizontal Legend(fig[2,1:2], ax) that Makie extracts automatically from the labeled
+    scatter! calls
+  - Flat notebook structure with column constants and a marked Data block; the jitter
+    is computed inline and deterministically for items that share a cell
   weaknesses:
-  - 'Custom 3-stop RISK_CMAP uses Imprint-sourced colors (#009E73, #DDCC77, #AE3030)
-    but is not imprint_seq or imprint_div — VQ-07 docked to 1/2 (spec mandates green→amber→red
-    for risk matrix, which is a valid semantic exception, but the palette rule expects
-    only imprint_seq/imprint_div for continuous data)'
-  - apply_jitter helper function breaks the KISS flat-script structure (no functions/classes
-    rule) — could be inlined as a short block after risk data definition
-  - Risk item labels at fontsize=11 (22 source-px on 2400-px canvas) slightly small
-    for mobile readability — bump to fontsize 12 or 13
+  - 'VQ-01, SC-02 (dark): risk-item labels are drawn in the cream INK token #F0EFE8
+    on the yellow and amber cells (Compliance, Reg. Change, HW Fault, Vendor Failure,
+    Data Breach, Staff Turnover, Market Shift, Scope Creep), about 1.5:1 contrast,
+    and the cell score numbers 4, 6, 8, 9 vanish on those cells; C4 asks for labels
+    readable against the cell color in both themes → label color follows the fill
+    (dark ink #1A1A17 on the light cells in both themes) or a page-colored halo/box
+    behind each label, ≥4.5:1. Likely cause: text! color = INK (and (INK_SOFT, 0.75)
+    for the scores) is the page-text token, not chosen against the cell fill.'
+  - 'Suggestion: the corner score numbers at fontsize 9 with alpha 0.75 could take
+    a fill-aware color too, so they read as clearly as the zone they describe.'
+  - 'Suggestion: the colorbar could show the zone boundaries (4.5, 9.5, 16.5) as tick
+    marks so the continuous ramp reads as four bands.'
   image_description: |-
     Light render (plot-light.png):
-      Background: Warm off-white (#FAF8F1) — correct theme surface.
-      Chrome: Title "heatmap-risk-matrix · julia · makie · anyplot.ai" at titlesize=22, spans ~65% of plot width, dark ink (#1A1A17). X-axis label "Likelihood" and Y-axis label "Consequence / Impact" both at xlabelsize=16/ylabelsize=16 in dark ink. Tick labels (Rare/Unlikely/Possible/Likely/Almost Certain; Negligible/Minor/Moderate/Major/Catastrophic) at xticklabelsize=12/yticklabelsize=12 in INK_SOFT (#4A4A44). Colorbar label and zone tick labels visible. All chrome readable.
-      Data: 5×5 heatmap transitions from Imprint green (#009E73) at bottom-left (low risk) through amber (#DDCC77) to matte red (#AE3030) at top-right (critical risk). 12 risk items plotted as hollow markers (cream fill #FFFDF6, INK stroke #1A1A17) with distinct shapes per category: circle=Technical, diamond=Financial, triangle=Operational, square=Regulatory. Risk name labels (fontsize=11, dark INK) positioned above each marker. Cell risk scores annotated in each grid cell at fontsize=9. Colorbar on right shows zone labels (Low 1–4, Medium 5–9, High 10–16, Critical 20–25). Horizontal legend below shows all 4 category shapes. First series/gradient starts at #009E73 (correct).
-      Legibility verdict: PASS — all text readable against light background.
+      Background: warm off-white #FAF8F1 around a square 2400x2400 canvas.
+      Chrome: title "heatmap-risk-matrix · julia · makie · anyplot.ai" bold dark ink, ~40% of width; x label "Likelihood", y label "Consequence / Impact", ticks Rare/Unlikely/Possible/Likely/Almost Certain and Negligible…Catastrophic in INK_SOFT; colorbar on the right labelled "Risk Score (Likelihood × Impact)" with zone ticks Low (1–4), Medium (5–9), High (10–16), Critical (20–25); horizontal shape legend below (Technical circle, Financial diamond, Operational triangle, Regulatory square). All readable.
+      Data: 5x5 cells from Imprint green #009E73 at (Rare, Negligible) through amber to matte red at (Almost Certain, Catastrophic); thin grey grid lines between cells; small score numbers in each cell's top-left corner; 12 hollow cream markers with dark strokes, one per occupied cell, with dark name labels above. Dark labels read well on every cell.
+      Legibility verdict: PASS
 
     Dark render (plot-dark.png):
-      Background: Warm near-black (#1A1A17) — correct dark theme surface.
-      Chrome: Title, axis labels, tick labels all rendered in warm cream (INK=#F0EFE8 on dark). Colorbar zone labels in INK_SOFT (#B8B7B0). Legend labels in INK_SOFT. All chrome light-colored and clearly legible against the dark surface. No dark-on-dark failures detected.
-      Data: Heatmap gradient colors (green→amber→red) are visually identical to the light render — only chrome flips. Markers now show dark fill (#242420=ELEVATED_BG on dark) with light cream stroke (#F0EFE8=INK on dark), maintaining visibility on all heatmap cell backgrounds. Risk name labels rendered in light cream (#F0EFE8), readable against the colored heatmap cells. Cell score annotations in INK_SOFT with 0.75 alpha — subtle but present.
-      Legibility verdict: PASS — all text readable against dark background; no dark-on-dark failures.
+      Background: warm near-black #1A1A17.
+      Chrome: title, axis labels, ticks, colorbar labels and legend labels in light cream / INK_SOFT; no dark-on-dark chrome.
+      Data: cell gradient identical to the light render; markers flip to dark fill #242420 with cream strokes, visible on all cells. The risk names switch to cream #F0EFE8 and sit on the same yellow/amber cells, where they are low-contrast (~1.5:1: Compliance, Reg. Change, HW Fault, Vendor Failure, Data Breach, Staff Turnover); the corner score numbers 4, 6, 8, 9 on yellow cells are practically invisible. Red-cell labels (Cyber Attack, Proc. Delay, Budget Overrun) read fine.
+      Legibility verdict: FAIL (partial) — light-on-light item labels and score numbers on the yellow/amber cells.
   criteria_checklist:
     visual_quality:
-      score: 27
+      score: 23
       max: 30
       items:
       - id: VQ-01
         name: Text Legibility
-        score: 7
+        score: 1
         max: 8
-        passed: true
-        comment: 'All font sizes explicitly set (title=22, axis labels=16, tick labels=12,
-          risk names=11, cell scores=9). Readable in both themes. Minor dock: fontsize=11
-          risk labels (22 source-px) slightly small for mobile.'
+        passed: false
+        comment: Sizes set explicitly and light render fully readable, but in the
+          dark render the cream risk labels sit at ~1.5:1 on the yellow/amber cells
+          and the corner score numbers vanish there (defect line)
       - id: VQ-02
         name: No Overlap
         score: 6
         max: 6
         passed: true
-        comment: Each risk item in its own cell; jitter function handles co-location;
-          no label collisions detected.
+        comment: No text collisions; each item in its own cell, labels clear of markers
+          and score numbers
       - id: VQ-03
         name: Element Visibility
-        score: 5
+        score: 6
         max: 6
         passed: true
-        comment: Markers at markersize=20 visible and shape-distinguishable. Cell
-          score annotations at fontsize=9 intentionally subtle. Minor dock for small-ish
-          marker size on large canvas.
+        comment: 20 px hollow shape markers visible on every cell in both themes;
+          legend glyphs match the marks
       - id: VQ-04
         name: Color Accessibility
         score: 2
         max: 2
         passed: true
-        comment: Shape encoding provides CVD-safe redundant category differentiation.
-          INK-stroke markers readable on all heatmap colors.
+        comment: Category carried by shape, zones by text ticks; red-green is never
+          the sole signal
       - id: VQ-05
         name: Layout & Canvas
         score: 4
         max: 4
         passed: true
-        comment: Square 2400x2400 suits 5x5 symmetric matrix. Heatmap fills most of
-          canvas; balanced colorbar and legend placement.
+        comment: Square canvas suits the 5x5 matrix; grid fills it with colorbar right
+          and legend below, nothing cut off
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
         max: 2
         passed: true
-        comment: Descriptive axis labels with semantic tick labels (Rare/Unlikely/Possible/Likely/Almost
-          Certain; Negligible/Minor/Moderate/Major/Catastrophic).
+        comment: Likelihood, Consequence / Impact, Risk Score (Likelihood × Impact)
       - id: VQ-07
         name: Palette Compliance
-        score: 1
+        score: 2
         max: 2
-        passed: false
-        comment: 'Custom RISK_CMAP uses Imprint colors (#009E73, #DDCC77, #AE3030)
-          in a 3-stop gradient — not imprint_seq or imprint_div. Plot backgrounds
-          (#FAF8F1/#1A1A17) and all chrome are theme-correct.'
+        passed: true
+        comment: 'Spec-required green-yellow-red gradient built from Imprint #009E73,
+          amber #DDCC77 and #AE3030 (traffic-light domain convention); backgrounds
+          #FAF8F1/#1A1A17 and chrome theme-correct'
     design_excellence:
-      score: 14
+      score: 10
       max: 20
       items:
       - id: DE-01
         name: Aesthetic Sophistication
-        score: 6
+        score: 5
         max: 8
         passed: true
-        comment: 'Above-default design: shape encoding for CVD safety, risk score
-          cell annotations, colorbar zone labels, traffic-light gradient, frameless
-          legend with theme-adaptive labels.'
+        comment: 'Beyond baseline: corner score numerals as a quiet secondary layer,
+          zone names set on the colorbar at zone midpoints, hollow shape markers'
       - id: DE-02
         name: Visual Refinement
-        score: 4
+        score: 3
         max: 6
         passed: true
-        comment: Grid replaced with explicit semi-transparent cell lines (linewidth=1.2,
-          alpha=0.6); all 4 spines retained (appropriate for enclosed heatmap); frameless
-          legend.
+        comment: Frameless legend row tucked below with a tightened rowgap, score
+          numbers aligned top-left of every cell; otherwise the baseline
       - id: DE-03
         name: Data Storytelling
-        score: 4
+        score: 2
         max: 6
-        passed: true
-        comment: Color gradient creates immediate visual hierarchy low→critical; Cyber
-          Attack at (5,5) stands out as single critical-zone item; zone labels guide
-          interpretation.
+        passed: false
+        comment: The gradient itself carries the hierarchy; no focal point chosen
+          beyond what the spec prescribes
     spec_compliance:
-      score: 15
+      score: 14
       max: 15
       items:
       - id: SC-01
@@ -141,124 +142,125 @@ review:
         score: 5
         max: 5
         passed: true
-        comment: Correct 5x5 risk matrix heatmap with labeled markers.
+        comment: Correct risk-matrix heatmap with labeled markers
       - id: SC-02
         name: Required Features
-        score: 4
+        score: 3
         max: 4
         passed: true
-        comment: 'All spec features: green-yellow-red gradient, descriptive tick labels,
-          labeled markers with jitter, zone labels (Low/Medium/High/Critical), cell
-          grid lines.'
+        comment: Gradient, descriptive ticks, zone labels, grid lines and labeled
+          markers present; C4 readability against the cell color fails in the dark
+          render (defect line)
       - id: SC-03
         name: Data Mapping
         score: 3
         max: 3
         passed: true
-        comment: Likelihood on x-axis, impact on y-axis, risk score=likelihood*impact
-          as colormap, all 12 items plotted.
+        comment: Likelihood on x, impact on y, every item in its own cell at its rating;
+          no shared cells so the jitter is not exercised
       - id: SC-04
         name: Title & Legend
         score: 3
         max: 3
         passed: true
-        comment: 'Title: heatmap-risk-matrix · julia · makie · anyplot.ai — correct
-          format. Legend shows all 4 category shapes with correct labels.'
+        comment: Title format correct; shape legend and colorbar keys explain every
+          encoding
     data_quality:
-      score: 14
+      score: 15
       max: 15
       items:
       - id: DQ-01
         name: Feature Coverage
-        score: 5
+        score: 6
         max: 6
         passed: true
-        comment: 12 risks spanning likelihood 1-5 and impact 2-5; covers all 4 categories.
-          Bottom rows (Negligible impact) are unpopulated — realistic but leaves bottom
-          of matrix under-demonstrated.
+        comment: 'Shows all aspects: gradient by product, zones, categories, labeled
+          items across likelihood 1–5 and impact 2–5'
       - id: DQ-02
         name: Realistic Context
         score: 5
         max: 5
         passed: true
-        comment: Real enterprise/project risks (Data Breach, Cyber Attack, Budget
-          Overrun, Vendor Failure, etc.) in neutral professional context.
+        comment: Neutral enterprise risk register (Data Breach, Budget Overrun, Vendor
+          Failure, …)
       - id: DQ-03
         name: Appropriate Scale
         score: 4
         max: 4
         passed: true
-        comment: Risk scores correctly computed (likelihood x impact); zone boundaries
-          align with standard ISO 31000 risk matrix conventions.
+        comment: 'Checked: cell scores i×j (1…25) printed in the cells, zone ticks
+          at 2.5/7/13/22.5 match the Low/Medium/High/Critical ranges and the cell
+          colors'
     code_quality:
-      score: 9
+      score: 10
       max: 10
       items:
       - id: CQ-01
         name: KISS Structure
-        score: 2
+        score: 3
         max: 3
-        passed: false
-        comment: apply_jitter helper function breaks flat-script KISS rule; functionally
-          justified for deterministic cell offsetting but adds structural complexity.
+        passed: true
+        comment: Flat top-to-bottom script with column constants and a marked Data
+          block; jitter inline
       - id: CQ-02
         name: Reproducibility
         score: 2
         max: 2
         passed: true
-        comment: Random.seed!(42) set; jitter algorithm is fully deterministic.
+        comment: Random.seed!(42); data and jitter deterministic
       - id: CQ-03
         name: Clean Imports
         score: 2
         max: 2
         passed: true
-        comment: CairoMakie, Colors, Random — all used, no unused imports.
+        comment: CairoMakie, Colors, DataFrames, Random all used
       - id: CQ-04
         name: Code Elegance
         score: 2
         max: 2
         passed: true
-        comment: Clean, well-organized; no over-engineering; no fake functionality.
+        comment: Appropriate complexity, no fake UI
       - id: CQ-05
         name: Output & API
         score: 1
         max: 1
         passed: true
-        comment: save("plot-$(THEME).png", fig; px_per_unit=2) — correct output format
-          for static library.
+        comment: save("plot-$(THEME).png", fig; px_per_unit=2), current API
     library_mastery:
-      score: 9
+      score: 6
       max: 10
       items:
       - id: LM-01
         name: Idiomatic Usage
-        score: 5
-        max: 5
-        passed: true
-        comment: 'Expertly uses CairoMakie: heatmap!, scatter! with label attribute,
-          hlines!/vlines!, Colorbar with custom zone ticks, rowgap! for layout spacing,
-          xlims!/ylims!.'
-      - id: LM-02
-        name: Distinctive Features
         score: 4
         max: 5
         passed: true
-        comment: Makie composable layout (fig[1,1], fig[1,2], fig[2,1:2]) and automatic
-          legend extraction from labeled scatter! calls — not available in matplotlib.
-          cgrad with explicit stop positions for precise gradient control.
+        comment: 'High-level Makie: heatmap! + Colorbar(fig[1,2], hm), labeled scatter!
+          feeding Legend(fig[2,1:2], ax), GridLayout positions and rowgap!'
+      - id: LM-02
+        name: Distinctive Features
+        score: 2
+        max: 5
+        passed: false
+        comment: cgrad with explicit stop positions to place the amber band; nothing
+          more distinctive
   verdict: APPROVED
+  model: claude-opus-5-5
+  criteria_version: qc-933b623afc.aqr-60cf7fd770.sg-461c4c05fa.lib-f40e3d5f80
+  rendered_at: '2026-12-09T06:50:38Z'
 impl_tags:
-  dependencies: []
+  dependencies:
+  - dataframes
   techniques:
   - colorbar
   - annotations
-  - manual-ticks
+  - custom-legend
+  - layer-composition
   patterns:
   - data-generation
-  - matrix-construction
   - iteration-over-groups
-  dataprep: []
+  dataprep:
+  - jitter
   styling:
   - custom-colormap
   - edge-highlighting
-  - alpha-blending
