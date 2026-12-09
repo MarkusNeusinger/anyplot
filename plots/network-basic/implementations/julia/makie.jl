@@ -1,7 +1,7 @@
 # anyplot.ai
 # network-basic: Basic Network Graph
 # Library: makie 0.24 | Julia 1.11
-# Quality: 95/100 | Created: 2026-07-24
+# Quality: pending | Created: 2026-07-24
 
 using CairoMakie
 using Colors
