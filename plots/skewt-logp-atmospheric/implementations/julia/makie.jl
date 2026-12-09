@@ -1,7 +1,7 @@
 # anyplot.ai
 # skewt-logp-atmospheric: Skew-T Log-P Atmospheric Diagram
 # Library: makie 0.24.16 | Julia 1.13.4
-# Quality: 85/100 | Updated: 2026-12-09
+# Quality: 87/100 | Updated: 2026-12-09
 
 using CairoMakie
 using Colors
@@ -161,7 +161,8 @@ ax.xticks = (skew_x.(tick_t, p_bot), string.(Int.(tick_t)) .* "°")
 ref_alpha  = THEME == "light" ? 0.60f0 : 0.75f0
 dry_col    = RGBAf(IMPRINT_PALETTE[3].r, IMPRINT_PALETTE[3].g, IMPRINT_PALETTE[3].b, ref_alpha)
 moist_col  = RGBAf(IMPRINT_PALETTE[6].r, IMPRINT_PALETTE[6].g, IMPRINT_PALETTE[6].b, ref_alpha)
-mixing_col = RGBAf(IMPRINT_PALETTE[7].r, IMPRINT_PALETTE[7].g, IMPRINT_PALETTE[7].b, ref_alpha)
+mixing_alpha = THEME == "light" ? 0.60f0 : 1.0f0   # dotted and low-luminance, so opaque on the dark page
+mixing_col = RGBAf(IMPRINT_PALETTE[7].r, IMPRINT_PALETTE[7].g, IMPRINT_PALETTE[7].b, mixing_alpha)
 iso_col    = RGBAf(INK_SOFT.r, INK_SOFT.g, INK_SOFT.b, 0.30f0)
 
 for p in levels
@@ -188,7 +189,7 @@ p_mix = p_ref[p_ref .>= MIXING_TOP_HPA]
 for (i, w_gkg) in enumerate(MIXING_RATIOS)
     e_hpa = w_gkg .* p_mix ./ (622.0 + w_gkg)
     t_mix = 243.5 .* log.(e_hpa ./ 6.112) ./ (17.67 .- log.(e_hpa ./ 6.112))
-    lines!(ax, skew_x.(t_mix, p_mix), y_p.(p_mix); color = mixing_col, linewidth = 1.5,
+    lines!(ax, skew_x.(t_mix, p_mix), y_p.(p_mix); color = mixing_col, linewidth = 2.2,
            linestyle = :dot, label = i == 1 ? "Mixing ratio (g/kg)" : nothing)
     text!(ax, skew_x(t_mix[end], p_mix[end]), y_p(p_mix[end]);
           text = string(Int(w_gkg)), fontsize = 12, color = INK_SOFT, align = (:center, :bottom))

@@ -2,129 +2,121 @@ library: makie
 language: julia
 specification_id: gantt-basic
 created: '2026-09-05T02:57:46Z'
-updated: '2026-09-05T03:14:32Z'
+updated: '2026-12-09T06:39:11Z'
 generated_by: claude-sonnet
-workflow_run: 33939972668
+workflow_run: 48243948881
 issue: 2377
-language_version: 1.11.9
-library_version: 0.21.9
+language_version: 1.13.4
+library_version: 0.24.16
 preview_url_light: https://storage.googleapis.com/anyplot-images/plots/gantt-basic/julia/makie/plot-light.png
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/gantt-basic/julia/makie/plot-dark.png
 preview_html_light: null
 preview_html_dark: null
-quality_score: 91
+quality_score: 84
 review:
   strengths:
-  - Idiomatic use of barplot!(direction=:x, fillto=start_nums) to build the Gantt
-    bars per category — a clean way to express a chart type Makie has no dedicated
-    recipe for
-  - 'Correct Imprint palette application: first unique category ("Planning") gets
-    brand green #009E73, and colors stay identical between light/dark renders'
-  - 'Effective data storytelling: dashed "Today" vline plus a star + "In Progress"
-    annotation on the currently active task gives the chart a clear focal point beyond
-    a static timeline'
-  - Duration labels ("11d", "32d", ...) add useful context without cluttering the
-    bars
-  - Clean theme-adaptive chrome throughout (title/axis/tick/legend colors, grid alpha)
-    with L-shaped spines and a subtle x-only grid appropriate for a Gantt layout
-  - Tasks ordered top-to-bottom by start date, matching the spec's request for logical
-    ordering
+  - Gantt bars built idiomatically with barplot!(direction = :x, fillto = start) per
+    category, so each bar spans exactly its start-to-end dates on a shared Date axis
+  - 'Tasks ordered by start date top-to-bottom, giving the staircase the spec asks
+    for, with category colors in Imprint order (Planning = #009E73) and a legend built
+    from the plot labels'
+  - Month-start ticks formatted 'u yyyy' derived from the data range, with an x-only
+    subtle grid aligned to them
+  - Duration labels are placed clear of the dashed Today line (the 32d label shifts
+    past it), so no text collides with the reference
+  - Theme tokens threaded through every chrome element; categorical colors identical
+    across light and dark renders
   weaknesses:
-  - Duration annotation text (fontsize=10) is noticeably smaller than the tick labels
-    (12-13) — fine at full resolution but the first element to disappear when scaled
-    to mobile width; could bump to ~11-12
-  - '`using Random; Random.seed!(42)` is vestigial since all data (tasks/categories/dates)
-    is hardcoded rather than randomly generated — harmless but not doing any work'
-  - Legend swatches/labels are a touch small relative to the rest of the chrome; could
-    grow slightly for better mobile legibility
+  - 'Suggestion: the empty band above the first row (reserved for the ''Today'' label)
+    could shrink so the bars fill more of the plot height.'
+  - 'Suggestion: the right x-limit extends about two weeks past the last bar with
+    no tick there; ending the axis at a month boundary tick would tidy the right edge.'
   image_description: |-
     Light render (plot-light.png):
-      Background: Warm off-white, consistent with #FAF8F1 — not pure white.
-      Chrome: Title "Software Launch Plan · gantt-basic · julia · makie · anyplot.ai" is bold dark text, comfortably sized and fully within the canvas (confirmed via a top-edge crop — no clipping). Y-axis task labels (10 tasks, e.g. "Requirements Gathering", "Production Deployment") and x-axis month ticks (Jan-May) are dark/soft-dark and clearly legible. "Today" label and dashed vertical line are visible near March. Legend ("Category": Planning/Development/Testing/Deployment) sits at the right edge with generous margin (confirmed via a right-edge crop — swatches and text fully inside the canvas, not clipped).
-      Data: Horizontal bars colored by category — Planning is brand green (#009E73, first unique category), Development is lavender, Testing is blue, Deployment is ochre. A star marker + "In Progress" label highlights the currently active task (Frontend Development). Small duration labels ("11d", "18d", "32d", etc.) sit to the right of each bar.
-      Legibility verdict: PASS — all text reads clearly against the light background, no light-on-light issues.
+      Background: warm off-white #FAF8F1, not pure white.
+      Chrome: bold dark title "Software Launch Plan · gantt-basic · julia · makie · anyplot.ai" (~36% width, fully inside the canvas); y-axis title "Task" and x-axis title "Date" in dark ink; task tick labels and month ticks "Jan 2026 … Apr 2026" in soft dark gray, all readable; subtle vertical grid at month starts; left/bottom spines only. Legend "Category" (Planning, Development, Testing, Deployment) at the right with 22 px swatches.
+      Data: ten horizontal bars stepping down by start date; Planning #009E73 green, Development lavender #C475FD, Testing blue #4467A3, Deployment ochre #BD8233. Duration labels "11d", "18d", "32d", "25d" right of each bar; the 32d label sits just right of the dashed "Today" line (2026-03-10), which crosses the Frontend Development and API Integration bars.
+      Legibility verdict: PASS
 
     Dark render (plot-dark.png):
-      Background: Warm near-black, consistent with #1A1A17 — not pure black.
-      Chrome: Title, axis labels, tick labels, and legend text all flip to light tones (white title, light-gray secondary text) and remain clearly legible. The "Today" dashed line and label render in light gray against the dark background. No dark-on-dark failures observed anywhere (title, ticks, legend, duration labels, "In Progress" annotation all readable).
-      Data: Bar colors are pixel-identical to the light render (green/lavender/blue/ochre) — only chrome (background, text, grid, spines) changed between themes, as required.
-      Legibility verdict: PASS — all text reads clearly against the dark background, confirmed no dark-on-dark text.
+      Background: warm near-black #1A1A17, not pure black.
+      Chrome: title white, axis titles light, tick labels and legend labels light gray; dashed Today line and its label light gray; grid lines dark gray but visible. No dark-on-dark text anywhere.
+      Data: bar colors identical to the light render (green, lavender, blue, ochre); only chrome flipped.
+      Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
-      score: 29
+      score: 30
       max: 30
       items:
       - id: VQ-01
         name: Text Legibility
-        score: 7
+        score: 8
         max: 8
         passed: true
-        comment: All text readable in both themes; duration labels (fontsize=10) are
-          the smallest element and slightly undersized relative to tick labels
+        comment: All sizes set explicitly (title 20, axis 14, ticks 13, duration labels
+          12); readable in both themes
       - id: VQ-02
         name: No Overlap
         score: 6
         max: 6
         passed: true
-        comment: No collisions between bars, labels, star/annotation, or legend
+        comment: No collisions; the 32d label is moved clear of the Today line
       - id: VQ-03
         name: Element Visibility
         score: 6
         max: 6
         passed: true
-        comment: 10 sparse tasks with wide (width=0.6), clearly visible bars; appropriate
-          density handling
+        comment: Ten wide bars (width 0.6), legend swatches 22 px and visible in both
+          themes
       - id: VQ-04
         name: Color Accessibility
         score: 2
         max: 2
         passed: true
-        comment: Imprint categorical hues are distinct and CVD-safe at n=4
+        comment: Four distinct Imprint hues, CVD-safe; no red-green signal
       - id: VQ-05
         name: Layout & Canvas
         score: 4
         max: 4
         passed: true
-        comment: Title and legend confirmed within canvas bounds via edge crops; good
-          proportions, generous margins
+        comment: 3200x1800, balanced layout, nothing clipped, legend inside the canvas
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
         max: 2
         passed: true
-        comment: Descriptive axis labels ("Project Timeline (2026)", "Task")
+        comment: '''Date'' and ''Task'' describe the axes; dates carry their year
+          in the ticks'
       - id: VQ-07
         name: Palette Compliance
         score: 2
         max: 2
         passed: true
-        comment: 'First category is brand green #009E73; backgrounds correct in both
-          themes; data colors identical across themes'
+        comment: 'First category #009E73, Imprint order, correct backgrounds in both
+          themes'
     design_excellence:
-      score: 15
+      score: 9
       max: 20
       items:
       - id: DE-01
         name: Aesthetic Sophistication
-        score: 6
+        score: 4
         max: 8
         passed: true
-        comment: Star/annotation for active task and duration labels show intentional
-          polish beyond generic defaults
+        comment: The style-guide baseline, nothing beyond it
       - id: DE-02
         name: Visual Refinement
-        score: 4
+        score: 3
         max: 6
         passed: true
-        comment: L-shaped spines, subtle x-only grid, generous whitespace via xlims/ylims
-          padding
+        comment: 'Beyond the spine/grid rules: grid lines aligned to data-derived
+          month-start ticks and duration labels repositioned clear of the Today line'
       - id: DE-03
         name: Data Storytelling
-        score: 5
+        score: 2
         max: 6
         passed: true
-        comment: '"Today" line plus active-task highlight creates a clear focal point
-          on project status'
+        comment: Data displayed, no hierarchy chosen beyond the Notes
     spec_compliance:
       score: 15
       max: 15
@@ -134,27 +126,28 @@ review:
         score: 5
         max: 5
         passed: true
-        comment: Correct Gantt chart via horizontal barplot
+        comment: 'Basic Gantt: task bars, category colors and the current-date line
+          only'
       - id: SC-02
         name: Required Features
         score: 4
         max: 4
         passed: true
-        comment: Category color-coding, logical ordering, today vline, adequate spacing
-          all present
+        comment: Time x-axis, date formatting, category colors, start-date order,
+          today line, row spacing; C1-C5 all met
       - id: SC-03
         name: Data Mapping
         score: 3
         max: 3
         passed: true
-        comment: X=time, Y=task, correct and complete
+        comment: Bars sit exactly at start/end dates; all tasks visible
       - id: SC-04
         name: Title & Legend
         score: 3
         max: 3
         passed: true
-        comment: Title matches mandated format with descriptive prefix; legend labels
-          match category names
+        comment: Mandated title with descriptive prefix; legend titled 'Category'
+          with matching entries; Today line directly labelled
     data_quality:
       score: 15
       max: 15
@@ -164,20 +157,21 @@ review:
         score: 6
         max: 6
         passed: true
-        comment: Durations, categories, current-date marker, and active-task highlight
-          all shown
+        comment: Overlapping tasks, varied durations, sequential phases, current date
+          crossing bars
       - id: DQ-02
         name: Realistic Context
         score: 5
         max: 5
         passed: true
-        comment: Neutral, plausible software launch project plan
+        comment: Neutral, plausible software launch plan
       - id: DQ-03
         name: Appropriate Scale
         score: 4
         max: 4
         passed: true
-        comment: 11-32 day task durations across a ~4.5 month project are sensible
+        comment: 11-32 day tasks over Jan-Apr 2026; duration labels checked against
+          the dates (e.g. Backend 02-02 to 03-06 = 32d)
     code_quality:
       score: 10
       max: 10
@@ -187,35 +181,33 @@ review:
         score: 3
         max: 3
         passed: true
-        comment: No functions/classes; flat script
+        comment: Flat Imports -> Data -> Plot -> Save, no functions
       - id: CQ-02
         name: Reproducibility
         score: 2
         max: 2
         passed: true
-        comment: Deterministic hardcoded data plus explicit seed
+        comment: Fully deterministic hardcoded data
       - id: CQ-03
         name: Clean Imports
         score: 2
         max: 2
         passed: true
-        comment: Only used imports; Random is a minor vestige (see weaknesses) but
-          not harmful
+        comment: CairoMakie, Colors, DataFrames, Dates all used
       - id: CQ-04
         name: Code Elegance
         score: 2
         max: 2
         passed: true
-        comment: Appropriate complexity for the chart, no fake UI
+        comment: Appropriate complexity, no fake UI
       - id: CQ-05
         name: Output & API
         score: 1
         max: 1
         passed: true
-        comment: save("plot-$(THEME).png", fig; px_per_unit=2), current CairoMakie
-          API
+        comment: save("plot-$(THEME).png") with current Figure(size=...) API
     library_mastery:
-      score: 7
+      score: 5
       max: 10
       items:
       - id: LM-01
@@ -223,27 +215,30 @@ review:
         score: 4
         max: 5
         passed: true
-        comment: barplot! with direction=:x/fillto, Legend, text!, vlines! all used
-          idiomatically
+        comment: barplot! with direction = :x and fillto for ranged bars, Legend(fig[1,2],
+          ax, ...) built from plot labels, vlines!/text! in data space
       - id: LM-02
         name: Distinctive Features
-        score: 3
+        score: 1
         max: 5
-        passed: true
-        comment: Star marker for active task, RGBAf grid alpha, category Dict color
-          mapping — solid but not groundbreaking
+        passed: false
+        comment: Nothing beyond what the library prompt mandates
   verdict: APPROVED
+  model: claude-opus-5-5
+  criteria_version: qc-933b623afc.aqr-60cf7fd770.sg-461c4c05fa.lib-f40e3d5f80
+  rendered_at: '2026-12-09T06:36:01Z'
 impl_tags:
-  dependencies: []
+  dependencies:
+  - dataframes
   techniques:
   - annotations
-  - manual-ticks
-  - layer-composition
+  - custom-legend
+  - reference-lines
   patterns:
-  - data-generation
   - iteration-over-groups
+  - explicit-figure
   dataprep:
   - time-series
   styling:
-  - grid-styling
   - publication-ready
+  - grid-styling
