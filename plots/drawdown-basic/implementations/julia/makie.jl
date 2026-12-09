@@ -1,13 +1,12 @@
 # anyplot.ai
 # drawdown-basic: Drawdown Chart
-# Library: makie 0.22.10 | Julia 1.11.9
-# Quality: 78/100 | Created: 2026-05-23
+# Library: makie 0.24.16 | Julia 1.13.4
+# Quality: 82/100 | Updated: 2026-12-09
 
 using CairoMakie
 using Colors
+using DataFrames
 using Random
-
-Random.seed!(42)
 
 # Theme tokens
 const THEME = get(ENV, "ANYPLOT_THEME", "light")
@@ -15,36 +14,43 @@ const PAGE_BG = THEME == "light" ? colorant"#FAF8F1" : colorant"#1A1A17"
 const ELEVATED_BG = THEME == "light" ? colorant"#FFFDF6" : colorant"#242420"
 const INK = THEME == "light" ? colorant"#1A1A17" : colorant"#F0EFE8"
 const INK_SOFT = THEME == "light" ? colorant"#4A4A44" : colorant"#B8B7B0"
-# Drawdown = loss → semantic red (Imprint palette position 3)
+# Drawdown = loss → semantic red (Imprint palette)
 const DRAW_RED = colorant"#AE3030"
-# Recovery = new high → anyplot green (palette position 1)
+# Recovery = new high → Imprint position 1 (anyplot green)
 const RECOVER_GREEN = colorant"#009E73"
 
-# Data: 756 trading days with two distinct drawdown episodes.
-# Phase structure: growth → first correction → full recovery → growth → major correction → partial recovery
-# Ensures at least one complete recovery point is detectable.
-n_days = 756
+# Columns: set these to your table's column names
+const DAY = "Trading Day"          # role: date
+const NAV = "Portfolio value"      # role: price
+
+# Data: replace this block with your own table, for example df = CSV.read("nav.csv", DataFrame)
+# 756 trading days: growth → correction (about -30%) → full recovery → new highs → major correction
+# (about -53%, still open at the end)
+Random.seed!(42)
 phase_returns = vcat(
-    0.0012 .+ 0.010 .* randn(120),   # bull phase: establish initial ATH
-    -0.0030 .+ 0.016 .* randn(90),   # first correction: ~-24% drawdown
-    0.0025 .+ 0.012 .* randn(160),   # strong recovery: surpasses previous ATH
-    0.0008 .+ 0.009 .* randn(60),    # consolidation at new high
-    -0.0035 .+ 0.015 .* randn(140),  # major correction: deeper ~-38% max DD
+    0.0012 .+ 0.010 .* randn(120),   # bull phase: establish initial high
+    -0.0030 .+ 0.016 .* randn(90),   # first correction
+    0.0025 .+ 0.012 .* randn(160),   # strong recovery past the previous high
+    0.0008 .+ 0.009 .* randn(60),    # consolidation at the new high
+    -0.0035 .+ 0.015 .* randn(140),  # major correction
     0.0010 .+ 0.011 .* randn(186),   # partial recovery (unresolved)
 )
-nav = 100.0 .* cumprod(1.0 .+ phase_returns)
+df = DataFrame(DAY => collect(1:length(phase_returns)), NAV => 100.0 .* cumprod(1.0 .+ phase_returns))
 
-# Drawdown: percentage decline from running all-time high
-running_peak = accumulate(max, nav)
+# Plot: reads only df and the constants above
+days = df[!, DAY]
+n_days = length(days)
+
+# Drawdown: percentage decline from the running maximum
+nav = Float64.(coalesce.(df[!, NAV], NaN))  # a missing value becomes a gap
+running_peak = accumulate((a, b) -> isnan(b) ? a : max(a, b), nav)
 drawdown = (nav .- running_peak) ./ running_peak .* 100.0
 
-max_dd_idx = argmin(drawdown)
+max_dd_idx = argmin(replace(drawdown, NaN => Inf))
 max_dd_val = drawdown[max_dd_idx]
 
-days = collect(1:n_days)
-
-# Detect recovery points: days where drawdown returns to near-zero after a ≥5% episode
-# Use let block to avoid Julia soft-scope issues in top-level scripts
+# Recovery points: days where drawdown returns to near zero after a ≥5% episode
+# (let block avoids Julia soft-scope issues in top-level scripts)
 recovery_days = let in_ep = false, rdays = Int[]
     for i in 1:n_days
         if drawdown[i] < -5.0
@@ -57,7 +63,7 @@ recovery_days = let in_ep = false, rdays = Int[]
     rdays
 end
 
-# Max DD duration: walk back from trough to episode start
+# Max drawdown duration: walk back from the trough to the start of its episode
 max_dd_start = let s = max_dd_idx
     while s > 1 && drawdown[s - 1] < -0.5
         s -= 1
@@ -66,23 +72,26 @@ max_dd_start = let s = max_dd_idx
 end
 max_dd_duration = max_dd_idx - max_dd_start + 1
 
-# Recovery time from max DD trough (nothing if unresolved)
+# Recovery time from the trough ("pending" while unresolved)
 max_dd_end_idx = findfirst(i -> i > max_dd_idx && drawdown[i] >= -0.5, 1:n_days)
 recovery_label = max_dd_end_idx !== nothing ? "$(max_dd_end_idx - max_dd_idx) days" : "pending"
 
-# Figure
 fig = Figure(
-    resolution = (1600, 900),
+    size = (1600, 900),
     fontsize = 14,
     backgroundcolor = PAGE_BG,
 )
+
+# One tick per trading year (252 days) from the first day
+year_ticks = vcat(days[1], collect((days[1] + 251):252:days[end]))
+year_labels = vcat("Start", ["Year $(k)" for k in 1:(length(year_ticks) - 1)])
 
 ax = Axis(
     fig[1, 1];
     title = "drawdown-basic · julia · makie · anyplot.ai",
     titlesize = 20,
     titlecolor = INK,
-    xlabel = "Trading Day",
+    xlabel = DAY,
     ylabel = "Drawdown (%)",
     xlabelsize = 14,
     ylabelsize = 14,
@@ -99,14 +108,14 @@ ax = Axis(
     rightspinevisible = false,
     leftspinecolor = INK_SOFT,
     bottomspinecolor = INK_SOFT,
-    xticks = ([1, 252, 504, 756], ["Start", "Year 1", "Year 2", "Year 3"]),
+    xticks = (year_ticks, year_labels),
     xgridvisible = false,
     ygridcolor = RGBAf(INK.r, INK.g, INK.b, 0.10),
     yminorgridvisible = false,
     xminorgridvisible = false,
 )
 
-# Filled drawdown area — more opaque on dark theme for visibility
+# Filled drawdown area: more opaque on the dark theme for equal presence
 fill_alpha = THEME == "light" ? 0.28 : 0.48
 band!(ax, days, drawdown, zeros(n_days); color = (DRAW_RED, fill_alpha))
 
@@ -116,28 +125,27 @@ lines!(ax, days, drawdown; color = DRAW_RED, linewidth = 2.2)
 # Zero baseline reference
 hlines!(ax, [0.0]; color = INK_SOFT, linewidth = 1.0)
 
-# Recovery point markers: green upward triangles at zero baseline (new all-time highs)
-if !isempty(recovery_days)
-    scatter!(ax, Float64.(recovery_days), zeros(length(recovery_days));
-        marker = :utriangle,
-        color = RECOVER_GREEN,
-        markersize = 14,
-        strokewidth = 0,
-    )
-end
+# Recovery markers: green triangles on the baseline where the curve returns to a new high
+scatter!(ax, Float64.(recovery_days), zeros(length(recovery_days));
+    marker = :utriangle,
+    color = RECOVER_GREEN,
+    markersize = 14,
+    strokewidth = 0,
+    label = "Recovery to new high",
+)
 
-# Max DD marker — hollow circle at the trough
+# Max drawdown marker: hollow circle at the trough
 scatter!(ax, [Float64(max_dd_idx)], [max_dd_val];
     color = PAGE_BG, markersize = 16,
     strokewidth = 2.5, strokecolor = DRAW_RED)
 
-# Dotted leader line connecting trough to annotation
+# Leader line from the trough to the annotation
 ann_x = min(Float64(max_dd_idx) + 30, Float64(n_days) - 160)
 ann_y = max_dd_val * 0.55
 lines!(ax, [Float64(max_dd_idx), ann_x], [max_dd_val, ann_y];
-    color = INK_SOFT, linewidth = 0.8, linestyle = :dot)
+    color = INK_SOFT, linewidth = 1.5, linestyle = :dot)
 
-# Multi-line annotation: max DD percentage, duration, and recovery time
+# Annotation: max drawdown percentage, duration and recovery time
 stats_text = "Max DD: $(round(max_dd_val, digits=1))%\nDuration: $(max_dd_duration) days\nRecovery: $(recovery_label)"
 text!(ax, ann_x, ann_y;
     text = stats_text,
@@ -145,6 +153,9 @@ text!(ax, ann_x, ann_y;
     color = INK,
     fontsize = 13,
 )
+
+# Key for the recovery markers
+axislegend(ax; position = :rb, framevisible = false, labelcolor = INK, labelsize = 13)
 
 # Save
 save("plot-$(THEME).png", fig; px_per_unit = 2)

@@ -2,9 +2,9 @@ library: makie
 language: julia
 specification_id: scatter-complex-plane
 created: '2026-06-02T01:21:29Z'
-updated: '2026-11-28T01:50:49Z'
+updated: '2026-12-09T06:50:53Z'
 generated_by: claude-sonnet
-workflow_run: 46094321543
+workflow_run: 48243338839
 issue: 4427
 language_version: 1.13.4
 library_version: 0.24.16
@@ -12,38 +12,33 @@ preview_url_light: https://storage.googleapis.com/anyplot-images/plots/scatter-c
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/scatter-complex-plane/julia/makie/plot-dark.png
 preview_html_light: null
 preview_html_dark: null
-quality_score: 86
+quality_score: 87
 review:
   strengths:
-  - 'Change request applied: sixth roots of unity plus two operands with their computed
-    sum and product, each category with its own Imprint color and marker shape (circle,
-    diamond, square)'
+  - Both axes drawn through the origin with tick marks and labels at ±1 and ±2, positions
+    taken from Makie's LinearTicks, with the frame spines removed so the plane reads
+    as an Argand diagram
   - Each point carries one two-line annotation block (name over a+bi) placed outward
     along its direction, so every annotation reads as belonging to one point
   - arrows2d! draws clear arrowheads ending at each point; DataAspect keeps the dashed
-    unit circle circular with the roots exactly on it
-  - Theme tokens threaded through every text, spine, tick and legend element; both
-    renders read cleanly
-  - 'Adaptable data block: column constants, a DataFrame, categories and colors from
-    unique(...) over the data'
+    unit circle circular with the sixth roots exactly on it
+  - Three categories told apart by Imprint color and marker shape (circle, diamond,
+    square), matched across arrow, marker and legend in both themes
+  - Theme tokens threaded through every text, tick, axis line and legend element;
+    both renders read cleanly
   weaknesses:
-  - 'SC-02 (both): the real and imaginary axes through the origin are drawn as plain
-    hlines!/vlines! without tick marks; ticks and labels sit only on the frame spines
-    → tick marks with labels on the origin axes (for example short tick segments along
-    the origin lines, or spines moved to the origin). Likely cause: hlines!/vlines!
-    used for the origin axes while xticks/yticks stay on the bottom/left spines.'
   - 'Suggestion: the optional polar form (r ∠ θ) beside each a+bi would tie the arrows''
     length and direction to numbers.'
   image_description: |-
     Light render (plot-light.png):
       Background: warm off-white #FAF8F1, not pure white.
-      Chrome: bold title 'scatter-complex-plane · julia · makie · anyplot.ai' in dark ink; axis labels 'Real part Re(z)' / 'Imaginary part Im(z)' and ticks -2..2 in dark/soft ink, all readable; subtle grid; top/right spines removed; legend lower-left on #FFFDF6 with three entries.
-      Data: dashed grey unit circle; six green #009E73 arrows to circle markers on the circle (z0..z5, sixth roots), two lavender #C475FD arrows to diamonds a=1.2+0.8i and b=-1.0+0.6i, two blue #4467A3 arrows to squares a+b=0.2+1.4i and a·b=-1.68-0.08i; each point labelled with its name over its a+bi form, placed outward.
+      Chrome: bold title 'scatter-complex-plane · julia · makie · anyplot.ai' in dark ink; no frame spines; the real and imaginary axes are drawn through the origin in INK_SOFT with short cross tick marks at ±1 and ±2 and their labels (−2, −1, 1, 2) beside them; axis titles 'Real part Re(z)' (bottom) and 'Imaginary part Im(z)' (left); subtle grid; legend lower-left on #FFFDF6 with three entries. All text readable.
+      Data: dashed grey unit circle; six green #009E73 arrows to circle markers on the circle (z0..z5), two lavender #C475FD arrows to diamonds a = 1.2+0.8i and b = −1.0+0.6i, two blue #4467A3 arrows to squares a+b = 0.2+1.4i and a·b = −1.68−0.08i; each point labelled with its name over its a+bi form, placed outward.
       Legibility verdict: PASS
 
     Dark render (plot-dark.png):
       Background: warm near-black #1A1A17, not pure black.
-      Chrome: title, axis labels, ticks and annotations in light ink, all readable; no dark-on-dark text; legend on #242420 with a light frame.
+      Chrome: title, axis titles, origin-axis tick labels and annotations in light ink; origin axes and tick marks light grey; legend on #242420 with a light frame; no dark-on-dark text.
       Data: categorical colors identical to the light render (green, lavender, blue); unit circle light grey dashed; markers outlined in the page color.
       Legibility verdict: PASS
   criteria_checklist:
@@ -56,23 +51,23 @@ review:
         score: 8
         max: 8
         passed: true
-        comment: All text sized explicitly (title 20, axis labels 16, ticks 14, annotations
-          and legend 15) and readable in both themes; INK/INK_SOFT tokens threaded
-          through every text element.
+        comment: All text sized explicitly (title 20, axis labels 16, tick labels
+          14, annotations and legend 15) and readable in both themes; INK/INK_SOFT
+          tokens on every text element.
       - id: VQ-02
         name: No Overlap
         score: 6
         max: 6
         passed: true
-        comment: Two-line name + a+bi annotations placed outward along each point's
+        comment: Two-line name over a+bi annotations placed outward along each point's
           direction; no text collides with text, arrows or markers.
       - id: VQ-03
         name: Element Visibility
         score: 6
         max: 6
         passed: true
-        comment: Ten sparse points at markersize 16 with a page-colored stroke, arrow
-          shafts 2.5 px with clear heads; legend glyphs match marker shape and color
+        comment: Ten sparse points at markersize 16 with a page-colored stroke, 2.5
+          px arrow shafts with clear heads; legend glyphs match marker shape and color
           in both themes.
       - id: VQ-04
         name: Color Accessibility
@@ -87,14 +82,15 @@ review:
         max: 4
         passed: true
         comment: Square 2400x2400 canvas for the equal-aspect plane; symmetric limits
-          from the data leave room for every label; nothing cut off.
+          leave room for every label; empty lower half is permitted (empty quadrants);
+          nothing cut off.
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
         max: 2
         passed: true
-        comment: '''Real part Re(z)'' and ''Imaginary part Im(z)'' are descriptive;
-          title in mandated form.'
+        comment: '''Real part Re(z)'' and ''Imaginary part Im(z)'' are descriptive
+          reader text; title in mandated form.'
       - id: VQ-07
         name: Palette Compliance
         score: 2
@@ -112,26 +108,26 @@ review:
         max: 8
         passed: true
         comment: 'Beyond baseline: annotation hierarchy (symbolic name over its rectangular
-          form as one block), matched color across arrow and marker per category,
-          page-colored marker stroke separating heads from points.'
+          form as one block), arrow and marker matched per category, page-colored
+          marker stroke separating heads from points.'
       - id: DE-02
         name: Visual Refinement
         score: 3
         max: 6
         passed: true
         comment: 'Beyond baseline: labels aligned outward radially with per-direction
-          alignment, minor grid off, origin axes at reduced opacity distinct from
-          the subtle grid.'
+          alignment, frame spines and frame ticks removed in favor of the origin axes,
+          minor grid off.'
       - id: DE-03
         name: Data Storytelling
         score: 3
         max: 6
         passed: true
-        comment: 'Data chosen to tell a geometric story: two operands and their sum
-          and product sit beside the symmetric sixth roots, inviting the reader to
-          read addition and multiplication off the plane.'
+        comment: 'Data chosen to tell a geometric story: operands a, b with their
+          computed sum and product beside the symmetric sixth roots, inviting the
+          reader to read addition and multiplication off the plane.'
     spec_compliance:
-      score: 14
+      score: 15
       max: 15
       items:
       - id: SC-01
@@ -142,19 +138,19 @@ review:
         comment: 'Correct Argand diagram: points, origin vectors, dashed unit circle.'
       - id: SC-02
         name: Required Features
-        score: 3
+        score: 4
         max: 4
         passed: true
-        comment: 'Unit circle dashed, arrows to every point, DataAspect, a+bi annotations,
-          distinct colors/markers; missed: the real and imaginary axes through the
-          origin are plain lines without tick marks (ticks only on the frame spines)
-          — defect line.'
+        comment: 'All Notes met: axes through the origin with tick marks and labels,
+          dashed unit circle, arrows to every point, DataAspect, a+bi annotations,
+          distinct colors and markers per category.'
       - id: SC-03
         name: Data Mapping
         score: 3
         max: 3
         passed: true
-        comment: Re on x, Im on y, all marks at their values; limits cover all data.
+        comment: Re on x, Im on y, every mark at its value; limits cover all data;
+          ticks at -2..2 readable.
       - id: SC-04
         name: Title & Legend
         score: 3
@@ -172,21 +168,21 @@ review:
         max: 6
         passed: true
         comment: Points on and off the unit circle, a full symmetric root set, operands
-          and derived sum/product — all aspects of the plot type.
+          and derived sum and product — all aspects of the plot type.
       - id: DQ-02
         name: Realistic Context
         score: 5
         max: 5
         passed: true
-        comment: Neutral mathematical example central to complex analysis teaching.
+        comment: Neutral mathematical example central to complex-analysis teaching.
       - id: DQ-03
         name: Appropriate Scale
         score: 4
         max: 4
         passed: true
-        comment: 'Checked: sixth roots at 0.5±0.87i, ±1, -0.5±0.87i lie on the circle;
-          a+b = 0.2+1.4i and a·b = -1.68-0.08i are computed in code and match the
-          render.'
+        comment: 'Checked: sixth roots at ±1, 0.5±0.87i, -0.5±0.87i lie on the circle;
+          a+b = 0.2+1.4i and a·b = -1.68-0.08i are computed in code (a + b, a * b)
+          and match the render.'
     code_quality:
       score: 10
       max: 10
@@ -209,20 +205,22 @@ review:
         score: 2
         max: 2
         passed: true
-        comment: CairoMakie, Colors, DataFrames all used.
+        comment: CairoMakie, Colors (colorant) and DataFrames all used.
       - id: CQ-04
         name: Code Elegance
         score: 2
         max: 2
         passed: true
-        comment: Concise; one annotation loop for all points, arrows in one arrows2d!
-          call.
+        comment: 'Appropriate: one arrows2d! call, one annotation loop, a short tick
+          loop that takes its positions from Makie''s LinearTicks; no named shorter
+          form replaces it.'
       - id: CQ-05
         name: Output & API
         score: 1
         max: 1
         passed: true
-        comment: save('plot-$(THEME).png'; px_per_unit = 2), current arrows2d! API.
+        comment: save('plot-$(THEME).png'; px_per_unit = 2) on the 1200x1200 square
+          canvas; current arrows2d! API.
     library_mastery:
       score: 6
       max: 10
@@ -232,28 +230,29 @@ review:
         score: 4
         max: 5
         passed: true
-        comment: Idiomatic Figure/Axis, DataFrame column constants, one scatter! per
-          kind feeding axislegend, limits! and DataAspect.
+        comment: Idiomatic Figure/Axis with DataAspect and limits!, one scatter! per
+          kind feeding axislegend, tick positions from Makie.get_tickvalues(LinearTicks(5),
+          ...) for the origin ticks.
       - id: LM-02
         name: Distinctive Features
         score: 2
         max: 5
         passed: true
-        comment: arrows2d! with tipwidth/tiplength tuned in figure units and DataAspect
+        comment: arrows2d! with tipwidth/tiplength in figure units and the DataAspect
           constraint — Makie-specific geometry tools.
   verdict: APPROVED
   model: claude-opus-5-5
-  criteria_version: qc-afd6306355.aqr-24218df306.sg-461c4c05fa.lib-d8fa00e2b0
-  rendered_at: '2026-11-28T01:47:20Z'
+  criteria_version: qc-933b623afc.aqr-60cf7fd770.sg-461c4c05fa.lib-f40e3d5f80
+  rendered_at: '2026-12-09T06:47:30Z'
 impl_tags:
   dependencies: []
   techniques:
   - annotations
-  - layer-composition
+  - manual-ticks
   patterns:
   - data-generation
   - iteration-over-groups
   dataprep: []
   styling:
+  - minimal-chrome
   - edge-highlighting
-  - grid-styling

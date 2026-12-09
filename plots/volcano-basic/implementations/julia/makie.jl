@@ -1,7 +1,7 @@
 # anyplot.ai
 # volcano-basic: Volcano Plot for Statistical Significance
 # Library: makie 0.24.16 | Julia 1.13.4
-# Quality: 81/100 | Updated: 2026-12-09
+# Quality: 82/100 | Updated: 2026-12-09
 
 using CairoMakie
 using Colors
@@ -47,8 +47,11 @@ fold_change = randn(n_genes) .* 1.3
 # clean deterministic "V".
 neglogp = abs.(fold_change .* (1.1 .+ 0.55 .* randn(n_genes))) .+
           abs.(randn(n_genes) .* 1.3)
+# Gene-symbol style names (three capitals plus a family number), drawn after
+# the values so the data itself is unchanged.
+gene_names = [String(rand('A':'Z', 3)) * string(1 + (i - 1) % 12) for i in 1:n_genes]
 df = DataFrame(
-    GENE => "Gene" .* string.(1:n_genes),
+    GENE => gene_names,
     LOG2FC => fold_change,
     NEGLOGP => neglogp,
 )
