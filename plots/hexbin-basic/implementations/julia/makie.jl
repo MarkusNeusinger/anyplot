@@ -1,7 +1,7 @@
 # anyplot.ai
 # hexbin-basic: Basic Hexbin Plot
 # Library: makie 0.24.16 | Julia 1.13.4
-# Quality: 84/100 | Updated: 2026-11-27
+# Quality: 85/100 | Updated: 2026-12-09
 
 using CairoMakie
 using Colors
@@ -36,7 +36,7 @@ df = DataFrame(
 # Plot
 # Figure
 fig = Figure(
-    size            = (1600, 900),
+    size            = (1200, 1200),
     fontsize        = 16,
     backgroundcolor = PAGE_BG,
 )
@@ -46,6 +46,7 @@ ax = Axis(
     title              = "hexbin-basic · julia · makie · anyplot.ai",
     titlesize          = 24,
     titlecolor         = INK,
+    aspect             = DataAspect(),
     xlabel             = LONGITUDE,
     ylabel             = LATITUDE,
     xlabelsize         = 18,
@@ -70,8 +71,10 @@ ax = Axis(
 )
 
 # Log colorscale surfaces peripheral mid-density clusters that would otherwise wash out
-hb = hexbin!(ax, df[!, LONGITUDE], df[!, LATITUDE];
-    bins        = 50,
+rows = dropmissing(df, [LONGITUDE, LATITUDE])
+x_span = maximum(rows[!, LONGITUDE]) - minimum(rows[!, LONGITUDE])
+hb = hexbin!(ax, rows[!, LONGITUDE], rows[!, LATITUDE];
+    cellsize    = x_span / 40,
     colormap    = ANYPLOT_SEQ_FIELDS,
     colorscale  = log10,
     strokewidth = 0,
@@ -86,10 +89,10 @@ Colorbar(fig[1, 2], hb;
     ticklabelcolor = INK_SOFT,
     tickcolor      = INK_SOFT,
     ticks          = LogTicks(0:3),
-    width          = 22,
+    width          = 28,
+    height         = Relative(0.8),
 )
 
-colsize!(fig.layout, 1, Relative(0.87))
 colgap!(fig.layout, 14)
 
 # Save

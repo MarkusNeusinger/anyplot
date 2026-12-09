@@ -12,44 +12,40 @@ preview_url_light: https://storage.googleapis.com/anyplot-images/plots/bar-paret
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/bar-pareto/julia/makie/plot-dark.png
 preview_html_light: null
 preview_html_dark: null
-quality_score: 88
+quality_score: 83
 review:
   strengths:
-  - 'Correct complete Pareto chart with all spec-required features: sorted bars, cumulative
-    % line on secondary axis, 80% threshold reference line styled with semantic matte
-    red (#AE3030)'
-  - 'Thoughtful storytelling annotation: 80% crossing point highlighted with a diamond
-    marker plus ''Top 5 of 7 categories'' text label — reveals the ''vital few'' insight'
-  - 'Both themes render correctly with full chrome adaptation — INK, INK_SOFT, PAGE_BG,
-    ELEVATED_BG all flip correctly between #FAF8F1 and #1A1A17'
-  - Idiomatic CairoMakie dual-axis technique using two overlaid Axis objects linked
-    with linkxaxes! — correct Makie pattern for secondary axes
-  - 'Semantic Imprint palette usage: brand green (#009E73) for bars, blue (#4467A3)
-    for cumulative line, matte red (#AE3030) for threshold — semantically appropriate
-    and CVD-safe'
+  - 'Complete Pareto chart: descending bars, cumulative line with one marker per bar
+    center reaching 100%, dashed 80% reference line on a secondary percentage axis'
+  - Count axis scaled to the largest bar with ticks every 100, so each bar count reads
+    directly
+  - 'Both themes correct: theme tokens flip all chrome while the Imprint data colors
+    stay identical'
+  - 'Idiomatic Makie twin axis: two Axis objects in one grid cell, linkxaxes! and
+    hidexdecorations!'
+  - Composable Legend of PolyElement and LineElement objects
   weaknesses:
-  - Primary Y-axis auto-scales to max count (~350) instead of total (1330) — in the
-    canonical Pareto convention ylims!(ax1, 0, total) ensures cumulative % markers
-    visually sit at each bar top; currently the first marker is at ~23% height while
-    the first bar extends to ~97%, breaking the visual alignment story
-  - Annotation text 'Top 5 of 7 categories' uses fontsize=11 (effective 22pt on 3200px
-    canvas) — slightly small when scaled to mobile widths (~400px); increase to fontsize=13
-    for better mobile legibility
-  - Diamond crossing-point marker (markersize=14) is subtle relative to the plot;
-    slightly larger or a brief highlight stroke would improve visual prominence of
-    this key Pareto insight
+  - 'SC-03 (both): the count axis is padded below zero (about -17), so the bars''
+    0 baseline floats above the bottom spine while 0% on the right axis sits on it;
+    the two axes'' zeros do not line up → count axis starting at 0 on the floor. Likely
+    cause: automatic y limits on ax1 (no ylims!(ax1, 0, ...)).'
+  - 'VQ-01 (both): legend labels at labelsize 11 read smaller than the 12 tick labels
+    they sit next to, below the Makie reference for legend text → labelsize 12 (+1).
+    Likely cause: Legend(...; labelsize = 11).'
+  - 'Suggestion: mark where the cumulative line crosses 80% so the vital few categories
+    read at a glance.'
   image_description: |-
     Light render (plot-light.png):
-      Background: Warm off-white consistent with #FAF8F1 — correct light theme surface
-      Chrome: Title "bar-pareto · julia · makie · anyplot.ai" in dark ink, clearly readable; "Issue Category" (x-axis) and "Ticket Count" (left y-axis) and "Cumulative %" (right y-axis) labels all in dark INK; rotated 45° x-tick labels readable; secondary y-axis tick labels "0%"–"100%" readable
-      Data: 7 bars in descending order in brand green (#009E73); blue (#4467A3) cumulative % line with circular markers at each bar center; dashed matte red (#AE3030) 80% threshold line; diamond marker at crossing point with annotation "Top 5 of 7 categories"; legend in upper right shows all three series
-      Legibility verdict: PASS — all text readable against light background, no light-on-light issues
+      Background: warm off-white #FAF8F1.
+      Chrome: title 'bar-pareto · julia · makie · anyplot.ai' bold dark ink; 'Issue Category', 'Ticket Count' and 'Cumulative %' in dark ink; rotated category ticks, count ticks 0-300 every 100 and 0%-100% ticks readable; subtle horizontal grid; legend box at right (Ticket Count, Cumulative %, 80% Threshold).
+      Data: seven #009E73 bars descending from 342 to 65, filling the plot height; the count axis is padded below zero so the bar baseline floats above the bottom spine while 0% sits on it; blue #4467A3 cumulative line with markers at bar centers rising from about 26% to 100%; red dashed 80% line across the plot. No crossing marker or label is visible.
+      Legibility verdict: PASS
 
     Dark render (plot-dark.png):
-      Background: Warm near-black consistent with #1A1A17 — correct dark theme surface
-      Chrome: Title, axis labels, tick labels all in light text (F0EFE8 / B8B7B0 tokens) — clearly readable against dark background; no dark-on-dark issues detected
-      Data: Bar colors (#009E73), cumulative line (#4467A3), threshold (#AE3030) are IDENTICAL to light render — only chrome flips as expected; legend background flips to elevated dark (#242420) with light label text
-      Legibility verdict: PASS — all text readable against dark background, chrome adaptation is correct
+      Background: warm near-black #1A1A17.
+      Chrome: all text in light ink / light grey; subtle grid; legend on dark elevated fill; no dark-on-dark text.
+      Data: green bars, blue line and red dashed threshold identical to the light render.
+      Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
       score: 29
@@ -60,80 +56,77 @@ review:
         score: 7
         max: 8
         passed: true
-        comment: All font sizes explicitly set; title, axes, ticks all readable in
-          both themes. Minor deduction for annotation text at fontsize=11 being slightly
-          small at mobile widths
+        comment: Title 20, axis labels 14, ticks 12 match the Makie reference sizes
+          and read in both themes; the legend labels at labelsize 11 sit below the
+          12 tick reference (defect line)
       - id: VQ-02
         name: No Overlap
         score: 6
         max: 6
         passed: true
-        comment: No overlapping elements; rotated x-axis labels well-spaced
+        comment: No text collides with text or marks
       - id: VQ-03
         name: Element Visibility
         score: 6
         max: 6
         passed: true
-        comment: Bars, cumulative line, markers, and threshold line all clearly visible
-          at appropriate sizes
+        comment: Seven bars, markers at 10 px with a page-colored outline, 2.5 px
+          line and dashed threshold all clearly visible; legend glyphs match the marks
+          in both themes
       - id: VQ-04
         name: Color Accessibility
         score: 2
         max: 2
         passed: true
-        comment: CVD-safe Imprint palette; redundant encoding via line style (dashed
-          threshold) adds accessibility
+        comment: Green bars, blue line and red dashed threshold differ in hue and
+          in line style; no red-green sole signal
       - id: VQ-05
         name: Layout & Canvas
         score: 4
         max: 4
         passed: true
-        comment: Canvas gate passed (3200x1800); good proportions, legend properly
-          positioned, no overflow
+        comment: 3200x1800 canvas; bars fill the height, legend outside on the right,
+          nothing cut off
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
         max: 2
         passed: true
-        comment: 'Descriptive labels: ''Issue Category'', ''Ticket Count'', ''Cumulative
-          %''; title format correct'
+        comment: Issue Category, Ticket Count and Cumulative % are reader text
       - id: VQ-07
         name: Palette Compliance
         score: 2
         max: 2
         passed: true
-        comment: 'Bars #009E73 (position 1), line #4467A3 (position 3), threshold
-          #AE3030 (position 5 semantic red); backgrounds #FAF8F1/#1A1A17; chrome theme-adaptive
-          in both renders'
+        comment: 'Bars #009E73, line #4467A3, threshold matte red #AE3030 as the threshold
+          anchor; #FAF8F1 / #1A1A17 surfaces; chrome adapts in both renders'
     design_excellence:
-      score: 12
+      score: 9
       max: 20
       items:
       - id: DE-01
         name: Aesthetic Sophistication
-        score: 5
+        score: 4
         max: 8
         passed: true
-        comment: Thoughtful semantic color assignment, clean hierarchy, and crossing-point
-          annotation. Above configured default (4) for intentional design choices
-          but not yet publication-level
+        comment: 'Style-guide baseline: theme tokens, Imprint colors, explicit sizes;
+          nothing beyond it'
       - id: DE-02
         name: Visual Refinement
         score: 3
         max: 6
         passed: true
-        comment: Top/right spines removed, y-grid at 0.15 opacity, bar stroke with
-          page background color. Moderate refinement beyond defaults
+        comment: 'Raised one: bars outlined in the page color, grid on the count axis
+          only with a gridless secondary axis, legend set outside the data area'
       - id: DE-03
         name: Data Storytelling
-        score: 4
+        score: 2
         max: 6
-        passed: true
-        comment: 80% crossing annotation with diamond + 'Top 5 of 7 categories' text
-          narrates the Pareto insight effectively; semantic red for threshold reinforces
-          the threshold role
+        passed: false
+        comment: 'Default: the render shows the data and the required 80% line, no
+          focal point of its own'
     spec_compliance:
-      score: 15
+      score: 14
       max: 15
       items:
       - id: SC-01
@@ -141,29 +134,31 @@ review:
         score: 5
         max: 5
         passed: true
-        comment: 'Correct Pareto chart: descending sorted bars + cumulative % line
-          overlay'
+        comment: 'Pareto chart: descending bars with a cumulative line on a secondary
+          axis'
       - id: SC-02
         name: Required Features
         score: 4
         max: 4
         passed: true
-        comment: 'All required: sorted bars, cumulative line, secondary y-axis (0-100%),
-          80% reference line, markers at bar centers'
+        comment: 'All Notes met: descending sort, secondary 0-100% axis, 80% reference
+          line, markers at bar centers; C1-C4 all shown'
       - id: SC-03
         name: Data Mapping
-        score: 3
+        score: 2
         max: 3
         passed: true
-        comment: 'Correct: categories on X, raw counts on primary Y-left, cumulative
-          % on secondary Y-right'
+        comment: 'Mapping correct and count ticks every 100 read cleanly, but the
+          count axis is padded below zero: the bars'' 0 baseline floats above the
+          spine while 0% sits on it, so the two axes'' zeros do not align (defect
+          line)'
       - id: SC-04
         name: Title & Legend
         score: 3
         max: 3
         passed: true
-        comment: Title 'bar-pareto · julia · makie · anyplot.ai' correct; legend labels
-          'Ticket Count', 'Cumulative %', '80% Threshold' match data
+        comment: Title in the mandated format; legend entries Ticket Count, Cumulative
+          %, 80% Threshold match the marks
     data_quality:
       score: 15
       max: 15
@@ -173,22 +168,21 @@ review:
         score: 6
         max: 6
         passed: true
-        comment: 'Shows all Pareto aspects: descending frequency distribution, cumulative
-          trend, 80/20 crossing. 7 categories within 5-15 spec range'
+        comment: 'Long-tail distribution, flattening cumulative line and a threshold
+          crossing between the fourth and fifth bar: all Pareto aspects shown'
       - id: DQ-02
         name: Realistic Context
         score: 5
         max: 5
         passed: true
-        comment: Real e-commerce support ticket categories (Billing Issues, Login
-          Problems, Delivery Delays, etc.) — neutral, plausible business domain
+        comment: 'Support-ticket categories for an online shop: plausible and neutral'
       - id: DQ-03
         name: Appropriate Scale
         score: 4
         max: 4
         passed: true
-        comment: Realistic ticket counts (65–342), distribution follows Pareto principle
-          naturally with top 3 categories contributing ~63% of total
+        comment: No Check values in the Notes; cumulative points read about 26, 47,
+          63, 77, 88, 95, 100% off the right axis, matching cumsum(counts)/1330
     code_quality:
       score: 10
       max: 10
@@ -198,36 +192,33 @@ review:
         score: 3
         max: 3
         passed: true
-        comment: 'Clean flat structure: theme tokens → data → crossing calc → figure
-          → bars → threshold → cumulative → annotation → legend → save'
+        comment: 'Flat top-to-bottom script: tokens, columns, data, plot, save'
       - id: CQ-02
         name: Reproducibility
         score: 2
         max: 2
         passed: true
-        comment: Random.seed!(42) set; data is deterministic hardcoded values
+        comment: Hard-coded data, Random.seed!(42)
       - id: CQ-03
         name: Clean Imports
         score: 2
         max: 2
         passed: true
-        comment: Only CairoMakie, Colors, Random — all used
+        comment: CairoMakie, Colors, Random all used
       - id: CQ-04
         name: Code Elegance
         score: 2
         max: 2
         passed: true
-        comment: Clean Julia idioms; linear interpolation for crossing point is concise;
-          no fake UI
+        comment: Concise; cumsum for the cumulative share
       - id: CQ-05
         name: Output & API
         score: 1
         max: 1
         passed: true
-        comment: Saves as plot-$(THEME).png with px_per_unit=2; uses CairoMakie 0.22
-          current API (size= parameter)
+        comment: save("plot-$(THEME).png", fig; px_per_unit = 2), current API
     library_mastery:
-      score: 7
+      score: 6
       max: 10
       items:
       - id: LM-01
@@ -235,17 +226,27 @@ review:
         score: 4
         max: 5
         passed: true
-        comment: 'Proper CairoMakie idioms: linkxaxes!, hidexdecorations!, ylims!,
-          PolyElement/LineElement legend construction'
+        comment: 'Raised one: linkxaxes!/hidexdecorations! for the twin axis, hlines!
+          for the threshold, ylims! on the secondary axis'
       - id: LM-02
         name: Distinctive Features
-        score: 3
+        score: 2
         max: 5
-        passed: true
-        comment: Dual-axis via two Axis objects on same grid slot is Makie-specific;
-          custom Legend with mixed PolyElement+LineElement is distinctive to Makie's
-          composable legend API
+        passed: false
+        comment: 'Raised one: Makie''s composable Legend built from PolyElement/LineElement
+          objects for mixed mark types, and two Axis objects stacked in one GridLayout
+          cell'
   verdict: APPROVED
+  model: claude-opus-5-5
+  criteria_version: qc-933b623afc.aqr-60cf7fd770.sg-461c4c05fa.lib-f40e3d5f80
+  last_kept:
+    pr: 19469
+    code: regression
+    note: '#19469 was kept because the review found it worse than the live version
+      here: Bars compressed into the bottom quarter of the plot and the count axis
+      coarsened to ticks at 0/500/1000, so bar counts that read directly off 100-step
+      ticks before can no longer be read (count axis an. Keep these as the live version
+      has them.'
 impl_tags:
   dependencies: []
   techniques:
