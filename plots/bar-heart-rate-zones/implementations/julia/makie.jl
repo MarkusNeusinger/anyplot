@@ -5,11 +5,13 @@
 
 using CairoMakie
 using Colors
+using DataFrames
 
 const THEME     = get(ENV, "ANYPLOT_THEME", "light")
 const PAGE_BG   = THEME == "light" ? colorant"#FAF8F1" : colorant"#1A1A17"
 const INK       = THEME == "light" ? colorant"#1A1A17" : colorant"#F0EFE8"
 const INK_SOFT  = THEME == "light" ? colorant"#4A4A44" : colorant"#B8B7B0"
+const CALLOUT_PAD = 0.38  # callout anchor past the last bar
 const INK_MUTED = THEME == "light" ? colorant"#6B6A63" : colorant"#A8A79F"
 
 # Semantic zone colors: conventional fitness zone color scheme (semantic exception)
@@ -22,14 +24,28 @@ const ZONE_COLORS = [
     colorant"#AE3030",   # Z5 Maximum   — Imprint matte red
 ]
 
-# Data — 90-minute endurance ride
-const ZONE_POS    = [1, 2, 3, 4, 5]
-const MINUTES     = [10.0, 48.0, 20.0, 10.0, 2.0]
-const TOTAL_MIN   = sum(MINUTES)
-const ZONE_LABELS = ["Z1\nRecovery", "Z2\nEndurance", "Z3\nAerobic", "Z4\nThreshold", "Z5\nMaximum"]
+# Columns: set these to your table's column names
+const ZONE    = "Heart Rate Zone"  # role: zone
+const MINUTES = "Time (minutes)"   # role: minutes
+const HR_LOW  = "Lower bound (% HRmax)"  # role: hr_low
+const HR_HIGH = "Upper bound (% HRmax)"  # role: hr_high
 
-const TITLE_STR = "90-Min Endurance Ride · bar-heart-rate-zones · julia · makie · anyplot.ai"
-const TITLESIZE = round(Int, 20 * min(1.0, 67 / length(TITLE_STR)))
+# Data: 90-minute endurance ride, replace this block with your own table
+df = DataFrame(
+    ZONE => ["Z1\nRecovery", "Z2\nEndurance", "Z3\nAerobic", "Z4\nThreshold", "Z5\nMaximum"],
+    MINUTES => [10.0, 48.0, 20.0, 10.0, 2.0],
+    HR_LOW => [50, 60, 70, 80, 90],
+    HR_HIGH => [60, 70, 80, 90, 100],
+)
+
+# Plot: reads only df and the constants above
+zone_pos = collect(1:nrow(df))
+minutes = df[!, MINUTES]
+total_min = sum(skipmissing(minutes))
+dominant = argmax(coalesce.(minutes, 0.0))
+
+TITLE_STR = "90-Min Endurance Ride · bar-heart-rate-zones · julia · makie · anyplot.ai"
+TITLESIZE = round(Int, 20 * min(1.0, 67 / length(TITLE_STR)))
 
 fig = Figure(size = (1600, 900), fontsize = 14, backgroundcolor = PAGE_BG)
 
@@ -39,8 +55,8 @@ ax = Axis(
     titlesize          = TITLESIZE,
     titlefont          = :bold,
     titlecolor         = INK,
-    xlabel             = "Heart Rate Zone",
-    ylabel             = "Time (minutes)",
+    xlabel             = ZONE,
+    ylabel             = MINUTES,
     xlabelsize         = 14,
     ylabelsize         = 14,
     xlabelcolor        = INK,
@@ -60,26 +76,27 @@ ax = Axis(
     ygridcolor         = RGBAf(INK.r, INK.g, INK.b, 0.15),
     yminorgridvisible  = false,
     xminorgridvisible  = false,
-    xticks             = (ZONE_POS, ZONE_LABELS),
+    xticks             = (zone_pos, df[!, ZONE]),
 )
 
-barplot!(ax, ZONE_POS, MINUTES; color = ZONE_COLORS, width = 0.65, strokewidth = 0)
+barplot!(ax, zone_pos, coalesce.(minutes, NaN); color = ZONE_COLORS[mod1.(zone_pos, length(ZONE_COLORS))], width = 0.65, strokewidth = 0)
 
 # Duration + percentage breakdown labels above each bar
 # Dominant zone (Z2) rendered in zone color and bold for storytelling emphasis
-for (i, m) in enumerate(MINUTES)
-    pct = round(Int, 100 * m / TOTAL_MIN)
-    if i == 2  # Z2 Endurance — dominant zone
+for (i, m) in enumerate(minutes)
+    ismissing(m) && continue
+    pct = round(Int, 100 * m / total_min)
+    if i == dominant  # dominant zone
         text!(ax, i, m + 1.2;
-            text     = "$(Int(m)) min\n$(pct)%",
+            text     = "$(isinteger(m) ? Int(m) : round(m; digits = 1)) min\n$(pct)%",
             align    = (:center, :bottom),
             fontsize = 13,
-            color    = ZONE_COLORS[2],
+            color    = ZONE_COLORS[mod1(i, length(ZONE_COLORS))],
             font     = :bold,
         )
     else
         text!(ax, i, m + 1.2;
-            text     = "$(Int(m)) min\n$(pct)%",
+            text     = "$(isinteger(m) ? Int(m) : round(m; digits = 1)) min\n$(pct)%",
             align    = (:center, :bottom),
             fontsize = 12,
             color    = INK,
@@ -88,24 +105,28 @@ for (i, m) in enumerate(MINUTES)
 end
 
 # Dominant zone callout — session context in the upper-right open space
-text!(ax, 5.38, maximum(MINUTES) * 1.25;
-    text  = "Base endurance ride\nZ2-heavy · 53% of session",
+dom_pct = round(Int, 100 * minutes[dominant] / total_min)
+dom_name = first(split(df[dominant, ZONE], "\n"))
+text!(ax, length(zone_pos) + CALLOUT_PAD, maximum(skipmissing(minutes)) * 1.25;
+    text  = "Base endurance ride\n$(dom_name)-heavy · $(dom_pct)% of session",
     align = (:right, :top),
     fontsize = 11,
     color    = INK_MUTED,
     font     = :italic,
 )
 
-ylims!(ax, 0, maximum(MINUTES) * 1.40)
+ylims!(ax, 0, maximum(skipmissing(minutes)) * 1.40)
 
 # HR zone boundary legend — Makie composable layout with PolyElement patches
-legend_patches = [PolyElement(color = ZONE_COLORS[i], strokewidth = 0) for i in 1:5]
+legend_patches = [PolyElement(color = ZONE_COLORS[mod1(i, length(ZONE_COLORS))], strokewidth = 0) for i in zone_pos]
+function hr_text(i, lo, hi, n)
+    i == 1 && return "< $(hi)%"
+    i == n && return "> $(lo)%"
+    return "$(lo)–$(hi)%"
+end
 legend_labels = [
-    "Z1 Recovery  < 60% HRmax",
-    "Z2 Endurance  60–70% HRmax",
-    "Z3 Aerobic  70–80% HRmax",
-    "Z4 Threshold  80–90% HRmax",
-    "Z5 Maximum  > 90% HRmax",
+    replace(z, "\n" => " ") * "  " * hr_text(i, lo, hi, nrow(df)) * " HRmax" for
+    (i, (z, lo, hi)) in enumerate(zip(df[!, ZONE], df[!, HR_LOW], df[!, HR_HIGH]))
 ]
 
 Legend(fig[2, 1], legend_patches, legend_labels, "HR Zone Boundaries";
