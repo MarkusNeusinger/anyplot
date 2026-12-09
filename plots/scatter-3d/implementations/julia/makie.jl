@@ -1,7 +1,7 @@
 # anyplot.ai
 # scatter-3d: 3D Scatter Plot
 # Library: makie 0.24.16 | Julia 1.13.4
-# Quality: 85/100 | Updated: 2026-12-09
+# Quality: 87/100 | Updated: 2026-12-09
 
 using CairoMakie
 using Colors
@@ -113,11 +113,11 @@ for (i, name) in enumerate(groups)
 end
 
 Legend(
-    fig[1, 2], ax, MODE; framevisible = false, labelcolor = INK,
-    labelsize = 12, titlecolor = INK, titlesize = 14, valign = :center,
+    fig[1, 1], ax, MODE; framevisible = false, labelcolor = INK,
+    labelsize = 12, titlecolor = INK, titlesize = 14,
+    tellwidth = false, tellheight = false, halign = :right, valign = :center,
+    margin = (0, 175, 0, 0),
 )
-
-colgap!(fig.layout, 1, 0)
 
 # --- Save --------------------------------------------------------------------
 save("plot-$(THEME).png", fig; px_per_unit = 2)

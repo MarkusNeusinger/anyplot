@@ -1,10 +1,11 @@
 # anyplot.ai
 # arc-basic: Basic Arc Diagram
 # Library: makie 0.24.16 | Julia 1.13.4
-# Quality: 86/100 | Updated: 2026-12-02
+# Quality: 87/100 | Updated: 2026-12-09
 
 using CairoMakie
 using Colors
+using DataFrames
 
 # Theme tokens — Imprint palette
 const THEME    = get(ENV, "ANYPLOT_THEME", "light")
@@ -12,30 +13,44 @@ const PAGE_BG  = THEME == "light" ? colorant"#FAF8F1" : colorant"#1A1A17"
 const INK      = THEME == "light" ? colorant"#1A1A17" : colorant"#F0EFE8"
 const INK_SOFT = THEME == "light" ? colorant"#4A4A44" : colorant"#B8B7B0"
 
-const BRAND  = colorant"#009E73"  # Imprint position 1 — within-group edges
-const ACCENT = colorant"#C475FD"  # Imprint position 2 — cross-group edges
-
-# Data — research collaboration network (12 researchers, 17 co-authorship links)
-const node_names = [
-    "Alice", "Bob", "Carol", "Dave",
-    "Eve", "Frank", "Grace", "Hank",
-    "Iris", "Jack", "Kim", "Leo",
-]
-const n_nodes = length(node_names)
-
-# Groups: A = 1–4, B = 5–8, C = 9–12
-# (src, tgt, weight, cross_group)
-const edges = [
-    (1, 2, 5, false), (1, 3, 4, false), (2, 4, 3, false), (3, 4, 4, false),
-    (5, 6, 4, false), (5, 7, 5, false), (6, 8, 3, false), (7, 8, 4, false),
-    (9, 10, 5, false), (9, 11, 3, false), (10, 12, 4, false), (11, 12, 3, false),
-    (2, 5, 2, true), (4, 7, 2, true), (8, 9, 1, true), (3, 11, 1, true), (1, 12, 1, true),
+const IMPRINT_PALETTE = [
+    colorant"#009E73", colorant"#C475FD", colorant"#4467A3", colorant"#BD8233",
+    colorant"#AE3030", colorant"#2ABCCD", colorant"#954477", colorant"#99B314",
 ]
 
-const node_x     = Float64.(0:(n_nodes - 1))
-const max_weight = maximum(w for (_, _, w, _) in edges)
+# Constants
+const ARC_HEIGHT_RATIO = 0.55  # arc height as a share of its half-span
 
-# Figure
+# Columns: set these to your table's column names
+const SOURCE = "Researcher A"   # role: source
+const TARGET = "Researcher B"   # role: target
+const WEIGHT = "Joint papers"   # role: weights
+const KIND   = "Link type"      # optional extra column: colors the arcs by link type
+
+# Data: replace this block with your own table, for example df = CSV.read("links.csv", DataFrame)
+# Research collaboration network: 12 researchers in three teams of four, 17 co-authorship links
+df = DataFrame(
+    SOURCE => ["Okafor", "Okafor", "Lindqvist", "Tanaka",
+               "Haddad", "Haddad", "Novak", "Silva",
+               "Mensah", "Mensah", "Petrov", "Ito",
+               "Lindqvist", "Moreau", "Silva", "Tanaka", "Okafor"],
+    TARGET => ["Lindqvist", "Tanaka", "Moreau", "Moreau",
+               "Novak", "Kowalski", "Silva", "Kowalski",
+               "Petrov", "Ito", "Fischer", "Fischer",
+               "Haddad", "Kowalski", "Mensah", "Ito", "Fischer"],
+    WEIGHT => [5, 4, 3, 4, 4, 5, 3, 4, 5, 3, 4, 3, 2, 2, 1, 1, 1],
+    KIND   => [fill("Within-group", 12); fill("Cross-group", 5)],
+)
+
+# Plot: reads only df and the constants above
+kinds = unique(df[!, KIND])
+nodes = unique(vcat(permutedims(hcat(df[!, SOURCE], df[!, TARGET]))...))
+n_nodes = length(nodes)
+node_x = Float64.(0:(n_nodes - 1))
+pos = Dict(name => node_x[i] for (i, name) in enumerate(nodes))
+max_weight = maximum(df[!, WEIGHT])
+max_height = maximum(abs(pos[t] - pos[s]) / 2 * ARC_HEIGHT_RATIO for (s, t) in zip(df[!, SOURCE], df[!, TARGET]))
+
 fig = Figure(
     size            = (1600, 900),
     fontsize        = 14,
@@ -60,20 +75,19 @@ ax = Axis(
     yticklabelsvisible = false,
 )
 
-# Arcs — color-coded by edge type; weight encodes opacity and linewidth
-for (src, tgt, weight, is_cross) in edges
-    xi, xj = node_x[src], node_x[tgt]
-    cx = (xi + xj) / 2.0
-    r  = abs(xj - xi) / 2.0
-    h  = r * 0.55
+# Arcs — color by link type; weight encodes opacity and linewidth
+for row in eachrow(df)
+    xi, xj = pos[row[SOURCE]], pos[row[TARGET]]
+    r = abs(xj - xi) / 2.0
+    h = r * ARC_HEIGHT_RATIO
 
     t     = range(0.0, π; length = 300)
-    arc_x = cx .+ r .* cos.(t)
+    arc_x = (xi + xj) / 2.0 .+ r .* cos.(t)
     arc_y = h .* sin.(t)
 
-    alpha = 0.5 + 0.4 * (weight / max_weight)
-    lw    = 1.5 + 2.5 * (weight / max_weight)
-    col   = is_cross ? ACCENT : BRAND
+    alpha = 0.5 + 0.4 * (row[WEIGHT] / max_weight)
+    lw    = 1.5 + 2.5 * (row[WEIGHT] / max_weight)
+    col   = IMPRINT_PALETTE[mod1(findfirst(isequal(row[KIND]), kinds), length(IMPRINT_PALETTE))]
 
     lines!(ax, arc_x, arc_y; color = (col, alpha), linewidth = lw)
 end
@@ -84,31 +98,35 @@ lines!(ax, [node_x[1] - 0.5, node_x[end] + 0.5], [0.0, 0.0];
 
 # Node dots
 scatter!(ax, node_x, zeros(n_nodes);
-         color       = BRAND,
+         color       = IMPRINT_PALETTE[1],
          markersize  = 16,
          strokewidth = 1.5,
          strokecolor = PAGE_BG)
 
 # Node labels
-for (i, name) in enumerate(node_names)
-    text!(ax, node_x[i], -0.1;
-          text     = name,
-          fontsize = Float32(16),
-          color    = INK_SOFT,
-          align    = (:center, :top))
-end
+text!(ax, node_x, fill(-0.1, n_nodes);
+      text     = string.(nodes),
+      fontsize = 16,
+      color    = INK_SOFT,
+      align    = (:center, :top))
 
-ylims!(ax, -0.5, 3.8)
-xlims!(ax, -0.8, 12.0)
+ylims!(ax, -0.5, max_height * 1.25)
+xlims!(ax, -0.8, n_nodes)
 
-# Makie Legend with LineElement + MarkerElement — Makie-idiomatic typed legend entries
-leg_elements = [
-    [LineElement(color = (BRAND, 0.9), linewidth = 4.0)],
-    [LineElement(color = (ACCENT, 0.7), linewidth = 2.0)],
-    [MarkerElement(color = BRAND, marker = :circle, markersize = 14,
-                   strokewidth = 1.5, strokecolor = PAGE_BG)],
+# Legend: typed LineElement + MarkerElement entries, weight range read from each type's rows
+leg_elements = Any[
+    [LineElement(color = (IMPRINT_PALETTE[mod1(i, length(IMPRINT_PALETTE))], i == 1 ? 0.9 : 0.7), linewidth = i == 1 ? 4.0 : 2.0)]
+    for i in eachindex(kinds)
 ]
-leg_labels = ["Within-group (weight 3–5)", "Cross-group (weight 1–2)", "Researcher"]
+push!(leg_elements, [MarkerElement(color = IMPRINT_PALETTE[1], marker = :circle, markersize = 14,
+                                   strokewidth = 1.5, strokecolor = PAGE_BG)])
+leg_labels = String[
+    let w = extrema(df[df[!, KIND] .== k, WEIGHT])
+        "$k (weight $(w[1])–$(w[2]))"
+    end
+    for k in kinds
+]
+push!(leg_labels, "Researcher")
 
 Legend(
     fig[1, 2],
