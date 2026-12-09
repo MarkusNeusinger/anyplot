@@ -2,105 +2,105 @@ library: makie
 language: julia
 specification_id: heatmap-cohort-retention
 created: '2026-06-20T01:17:20Z'
-updated: '2026-06-20T01:33:55Z'
+updated: '2026-12-09T07:15:36Z'
 generated_by: claude-sonnet
-workflow_run: 27855476265
+workflow_run: 48248984653
 issue: 4570
-language_version: 1.11.9
-library_version: 0.22.10
+language_version: 1.13.4
+library_version: 0.24.16
 preview_url_light: https://storage.googleapis.com/anyplot-images/plots/heatmap-cohort-retention/julia/makie/plot-light.png
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/heatmap-cohort-retention/julia/makie/plot-dark.png
 preview_html_light: null
 preview_html_dark: null
-quality_score: 87
+quality_score: 85
 review:
   strengths:
-  - Luminance-adaptive in-cell text using WCAG sRGB formula ensures readability across
-    entire green-to-blue gradient in both themes
-  - Full theme support with all chrome tokens (INK, INK_SOFT, PAGE_BG) correctly applied
-    to every element including colorbar
-  - Complete spec compliance — all required features present (triangular shape, cell
-    text, cohort sizes, colorbar, Month N labels)
-  - Realistic SaaS cohort data with proper decay curve, varied cohort quality multipliers,
-    and realistic cohort sizes
-  - Correct imprint_seq colormap (green low to blue high) with proper colorrange=(0,
-    100) and nan_color for triangular cutout
+  - 'imprint_seq fields ramp with the theme''s own stops: pale mint to dark violet
+    on the light page, dark olive to pale blue on the dark page, so high retention
+    stands out from the page in both themes'
+  - 'In-cell ink chosen per cell by WCAG contrast between #1A1A17 and white, readable
+    on every fill in both renders'
+  - 'Triangle built natively: NaN cells with nan_color = PAGE_BG leave the unelapsed
+    periods empty'
+  - Cohort sizes with thousands separators in the y labels (e.g. 'Jan 2024 (2,840)')
+    and 'Month N' x labels exactly as the Notes ask
+  - Colorbar placed in the figure grid and linked to the heatmap object, with readable
+    0/50/100 ticks
   weaknesses:
-  - cell_text_color helper function defined at top level — breaks KISS no-functions
-    guideline; inline luminance logic into the for loop
-  - 'No visual storytelling layer: no annotation or emphasis highlighting the Month
-    1 churn cliff or strongest/weakest cohort row'
-  - In-cell fontsize=10 (effective 20px) is at the lower edge of mobile-readability
-    for rightmost small cells
+  - 'CQ-03 (code): `using ColorSchemes` (line 8) is never used — cgrad and get on
+    the gradient come from Makie → remove the import. Likely cause: copied import
+    list.'
+  - 'Suggestion: a focal emphasis such as a slightly heavier weight for the Month
+    1 column labels could point the reader at the post-signup drop.'
   image_description: |-
     Light render (plot-light.png):
-      Background: Warm off-white (#FAF8F1) — correct, not pure white
-      Chrome: Title "heatmap-cohort-retention · julia · makie · anyplot.ai" in dark INK (#1A1A17) — readable. Axis label "Months Since Signup" (x) and "Signup Cohort" (y) in dark INK — readable. Tick labels in INK_SOFT (#4A4A44) — readable. Colorbar label "Retention Rate (%)" — readable.
-      Data: imprint_seq gradient — green (#009E73) for low retention (~15%), blue (#4467A3) for high (100%). First column (Month 0) is solid blue representing 100% baseline. Luminance-adaptive cell text (dark on light cells, white on dark blue cells). Triangular shape via NaN cells rendered as PAGE_BG.
+      Background: warm off-white #FAF8F1, not pure white.
+      Chrome: bold title 'heatmap-cohort-retention · julia · makie · anyplot.ai' in dark ink centred above the grid; y labels 'Jan 2024 (2,840)' ... 'Dec 2024 (3,680)' and rotated x labels 'Month 0' ... 'Month 11' in INK_SOFT; axis titles 'Signup cohort' and 'Months since signup'; colorbar 'Retention rate (%)' with ticks 0/50/100; thin INK_SOFT frame. All readable.
+      Data: 12-row staircase heatmap; Month 0 column dark violet (100%), month 1 deep blue (65-72%), fading through brand green #009E73 (~40%) to pale mint (~15%); empty triangle in page colour. White percentages on dark cells, dark ink on green and mint cells.
       Legibility verdict: PASS
 
     Dark render (plot-dark.png):
-      Background: Warm near-black (#1A1A17) — correct, not pure black
-      Chrome: Title in light (#F0EFE8) — readable. Axis labels in light INK — readable. Tick labels in #B8B7B0 (INK_SOFT dark) — readable. Colorbar label readable. No dark-on-dark failures.
-      Data: Colors identical to light render — same green-to-blue gradient. NaN cells blend into dark background (#1A1A17). Luminance-adaptive in-cell text correctly uses light INK for dark theme on lighter green cells.
+      Background: warm near-black #1A1A17, not pure black.
+      Chrome: title, axis titles and colorbar label in light ink #F0EFE8, ticks in #B8B7B0; no dark-on-dark text.
+      Data: same layout and values; the continuous ramp uses the dark fields stops — Month 0 pale blue #CDD9FF, month 1 light teal, brand green mid-range, dark olive green for ~15%; dark ink on the light cells, white on the dark green cells. Empty triangle blends into the page.
       Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
-      score: 29
+      score: 30
       max: 30
       items:
       - id: VQ-01
         name: Text Legibility
-        score: 7
+        score: 8
         max: 8
         passed: true
-        comment: 'All font sizes explicitly set. Minor: in-cell fontsize=10 (effective
-          20px) at lower edge of mobile-readability for small rightmost cells'
+        comment: 'All sizes explicit: title 20, axis titles 14, ticks and in-cell
+          text 12 (at the makie prompt''s tick reference); in-cell ink picked per
+          cell by WCAG contrast, readable on every fill in both themes'
       - id: VQ-02
         name: No Overlap
         score: 6
         max: 6
         passed: true
-        comment: No overlap. X-axis labels at 45 degrees avoid collision; in-cell
-          percentages well-centered
+        comment: No collisions; rotated month labels clear each other; percentages
+          centred in cells
       - id: VQ-03
         name: Element Visibility
         score: 6
         max: 6
         passed: true
-        comment: Cells clearly visible; luminance-adaptive text ensures readability
-          on both green and blue cells
+        comment: 12x12 cells large and distinct; staircase edge crisp; colorbar visible
+          in both themes
       - id: VQ-04
         name: Color Accessibility
         score: 2
         max: 2
         passed: true
-        comment: imprint_seq CVD-safe; WCAG luminance threshold for cell text; green-to-blue
-          distinguishable under deuteranopia
+        comment: Ramp changes in lightness and hue (mint→green→blue→violet / olive→green→pale
+          blue), values also printed as text; no red-green signal
       - id: VQ-05
         name: Layout & Canvas
         score: 4
         max: 4
         passed: true
-        comment: Square 2400x2400 ideal for symmetric heatmap; fills ~75% of canvas;
-          colorbar well-proportioned; all spines retained (appropriate for enclosed
-          grid)
+        comment: Square 2400x2400 canvas well used; grid plus colorbar fill the frame
+          without clipping
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
         max: 2
         passed: true
-        comment: Months Since Signup (x), Signup Cohort (y), Retention Rate (%) colorbar
-          — all descriptive
+        comment: '''Months since signup'', ''Signup cohort'', ''Retention rate (%)''
+          — descriptive with unit'
       - id: VQ-07
         name: Palette Compliance
         score: 2
         max: 2
         passed: true
-        comment: 'Correct imprint_seq (cgrad #009E73 to #4467A3); backgrounds #FAF8F1/#1A1A17;
-          data colors identical across themes; all chrome tokens theme-adaptive'
+        comment: 'imprint_seq fields stops per theme (light #66E2B2→#009E73→#024582→#351E45,
+          dark #404C02→#009E73→#CDD9FF); backgrounds #FAF8F1 / #1A1A17'
     design_excellence:
-      score: 12
+      score: 10
       max: 20
       items:
       - id: DE-01
@@ -108,22 +108,22 @@ review:
         score: 5
         max: 8
         passed: true
-        comment: Above well-configured default due to WCAG luminance-adaptive cell
-          text. Professional imprint_seq colormap. Not quite strong design level.
+        comment: 'Beyond baseline: thousands separators in the cohort-size labels,
+          tick marks hidden so the labels sit under their cells, colorbar sized to
+          the grid'
       - id: DE-02
         name: Visual Refinement
-        score: 4
-        max: 6
-        passed: true
-        comment: Grid disabled, invisible tick marks (xtickcolor=PAGE_BG), proper
-          colgap!, well-styled colorbar. Above minimal-customization baseline.
-      - id: DE-03
-        name: Data Storytelling
         score: 3
         max: 6
-        passed: false
-        comment: Triangular shape and gradient communicate decay. No explicit visual
-          emphasis on Month 1 churn cliff or cohort quality variation.
+        passed: true
+        comment: Grid off for a field, colgap! tightened to 8, invisible tick marks
+          — refinement chosen for a heatmap
+      - id: DE-03
+        name: Data Storytelling
+        score: 2
+        max: 6
+        passed: true
+        comment: Decay legible from the ramp; no focal point chosen beyond the Notes
     spec_compliance:
       score: 15
       max: 15
@@ -133,28 +133,29 @@ review:
         score: 5
         max: 5
         passed: true
-        comment: Correct triangular cohort-retention heatmap with NaN staircase
+        comment: Triangular cohort retention heatmap
       - id: SC-02
         name: Required Features
         score: 4
         max: 4
         passed: true
-        comment: Triangular shape, cell text, cohort sizes in labels, Month N x-axis,
-          colorbar, Period 0=100% — all present
+        comment: 'All Notes and C1–C5 met: 100% signup column, staircase with empty
+          remainder, light-low/dark-high ramp (dark-to-bright on the dark page per
+          the style guide), in-cell %, cohort sizes on y, ''Month N'' labels, colorbar'
       - id: SC-03
         name: Data Mapping
         score: 3
         max: 3
         passed: true
-        comment: X=months since signup, Y=cohorts (yreversed), color=retention rate
-          — all correct
+        comment: Periods on x, cohorts on y (reversed, Jan on top), colorrange 0–100
+          with readable 0/50/100 ticks
       - id: SC-04
         name: Title & Legend
         score: 3
         max: 3
         passed: true
-        comment: 'Title: heatmap-cohort-retention · julia · makie · anyplot.ai — exact
-          format. Colorbar as continuous legend.'
+        comment: Title exact 'heatmap-cohort-retention · julia · makie · anyplot.ai';
+          colorbar keys the color
     data_quality:
       score: 15
       max: 15
@@ -164,61 +165,58 @@ review:
         score: 6
         max: 6
         passed: true
-        comment: Full triangular pattern, 100% baseline, realistic decay, varied cohort
-          sizes, cohort quality multipliers
+        comment: 12 cohorts x up to 12 periods, steep month-1 drop then slow decline,
+          cohort level variation
       - id: DQ-02
         name: Realistic Context
         score: 5
         max: 5
         passed: true
-        comment: Monthly SaaS cohort retention Jan-Dec 2024; realistic cohort sizes
-          2840-3680; business-neutral
+        comment: Monthly SaaS signup cohorts Jan–Dec 2024, 2,760–3,680 users each
       - id: DQ-03
         name: Appropriate Scale
         score: 4
         max: 4
         passed: true
-        comment: Retention decay 100% to ~15% over 12 months is industry-plausible
-          for SaaS. Cohort sizes realistic.
+        comment: 'Checked: Month 0 reads 100% for all 12 cohorts (set in code, p ==
+          0); month-1 retention 65–72%, month-11 16% — plausible SaaS values'
     code_quality:
       score: 9
       max: 10
       items:
       - id: CQ-01
         name: KISS Structure
-        score: 2
+        score: 3
         max: 3
-        passed: false
-        comment: Helper function cell_text_color defined — breaks no-functions guideline.
-          Otherwise flat script structure.
+        passed: true
+        comment: Imports → tokens → data → plot → save; lin/lum/contrast are one-line
+          top-level formula helpers
       - id: CQ-02
         name: Reproducibility
         score: 2
         max: 2
         passed: true
-        comment: Random.seed!(42) set
+        comment: Random.seed!(42)
       - id: CQ-03
         name: Clean Imports
-        score: 2
+        score: 1
         max: 2
-        passed: true
-        comment: All 4 imports (CairoMakie, Colors, ColorSchemes, Random) actively
-          used
+        passed: false
+        comment: '`using ColorSchemes` unused (defect line)'
       - id: CQ-04
         name: Code Elegance
         score: 2
         max: 2
         passed: true
-        comment: Batch text! call is idiomatic and efficient. WCAG luminance formula
-          is correct. No fake functionality.
+        comment: Batched text!, no dead code, no fake UI
       - id: CQ-05
         name: Output & API
         score: 1
         max: 1
         passed: true
-        comment: save(plot-$(THEME).png, fig; px_per_unit=2) — correct
+        comment: save("plot-$(THEME).png", fig; px_per_unit = 2), current API
     library_mastery:
-      score: 7
+      score: 6
       max: 10
       items:
       - id: LM-01
@@ -226,27 +224,31 @@ review:
         score: 4
         max: 5
         passed: true
-        comment: Colorbar in figure grid, colgap!, nan_color, RGBAf typed colors,
-          batch text! — clearly idiomatic Makie
+        comment: heatmap! with nan_color, Colorbar(fig[1,2], hm) linked to the plot,
+          yreversed, xticks/yticks tuples, batched text!
       - id: LM-02
         name: Distinctive Features
-        score: 3
+        score: 2
         max: 5
         passed: true
-        comment: nan_color=PAGE_BG for NaN handling, Colorbar as layout object, RGBAf
-          color array, cgrad() colormap construction — Makie/Colors.jl ecosystem distinctively
-          used
+        comment: nan_color = PAGE_BG carves the triangle natively from NaN cells
   verdict: APPROVED
+  model: claude-opus-5-5
+  criteria_version: qc-933b623afc.aqr-60cf7fd770.sg-461c4c05fa.lib-f40e3d5f80
+  rendered_at: '2026-12-09T07:11:58Z'
 impl_tags:
   dependencies: []
   techniques:
   - colorbar
   - annotations
+  - custom-colormap
   - manual-ticks
   patterns:
   - data-generation
   - matrix-construction
-  - iteration-over-groups
-  dataprep: []
+  - explicit-figure
+  dataprep:
+  - long-to-wide
   styling:
-  - custom-colormap
+  - publication-ready
+  - grid-styling
