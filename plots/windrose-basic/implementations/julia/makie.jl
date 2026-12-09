@@ -1,13 +1,12 @@
 # anyplot.ai
 # windrose-basic: Wind Rose Chart
-# Library: makie 0.21.9 | Julia 1.11.9
-# Quality: 90/100 | Created: 2026-08-05
+# Library: makie 0.24.16 | Julia 1.13.4
+# Quality: 82/100 | Updated: 2026-12-09
 
 using CairoMakie
 using Colors
+using DataFrames
 using Random
-
-Random.seed!(42)
 
 # --- Theme tokens -------------------------------------------------------------
 THEME       = get(ENV, "ANYPLOT_THEME", "light")
@@ -22,9 +21,26 @@ IMPRINT_PALETTE = [
     colorant"#AE3030", colorant"#2ABCCD", colorant"#954477", colorant"#99B314",
 ]
 
-# --- Data ---------------------------------------------------------------------
+# --- Geometry helpers -----------------------------------------------------------
+# North at top, angles increasing clockwise (meteorological convention).
+compass_to_screen(deg) = pi / 2 - deg2rad(deg)
+
+function wedge_points(center_deg, half_width_deg, r0, r1; n = 24)
+    a_hi = compass_to_screen(center_deg + half_width_deg)
+    a_lo = compass_to_screen(center_deg - half_width_deg)
+    outer = [Point2f(r1 * cos(a), r1 * sin(a)) for a in range(a_hi, a_lo, length = n)]
+    inner = [Point2f(r0 * cos(a), r0 * sin(a)) for a in range(a_lo, a_hi, length = n)]
+    return vcat(outer, inner)
+end
+
+# Columns: set these to your table's column names
+const DIRECTION = "Wind Direction (deg)"  # role: direction
+const SPEED = "Wind Speed"                # role: speed
+
+# Data
 # Simulated year of hourly wind observations at a coastal weather station,
 # with a prevailing southwesterly flow plus a uniform background component.
+Random.seed!(42)
 n_obs = 8000
 prevailing_deg = 225.0
 
@@ -44,34 +60,29 @@ speeds = clamp.(
     0.2, 30.0,
 )
 
+df = DataFrame(DIRECTION => directions, SPEED => speeds)
+
+# Plot
+# Bin the observations into 8 compass sectors x 4 speed bins, as % of all rows.
+rows = dropmissing(df, [DIRECTION, SPEED])
+n_rows = nrow(rows)
+
 dir_labels = ["N", "NE", "E", "SE", "S", "SW", "W", "NW"]
 n_dirs = length(dir_labels)
 sector_width = 360.0 / n_dirs
-dir_bin = [Int(mod(round(d / sector_width), n_dirs)) + 1 for d in directions]
+dir_bin = [Int(mod(round(d / sector_width), n_dirs)) + 1 for d in rows[!, DIRECTION]]
 
+speed_edges = [5.0, 10.0, 15.0]
 speed_labels = ["0-5 m/s", "5-10 m/s", "10-15 m/s", "15+ m/s"]
 n_speed = length(speed_labels)
-speed_bin_of(s) = s < 5.0 ? 1 : (s < 10.0 ? 2 : (s < 15.0 ? 3 : 4))
+speed_bin = [something(findfirst(>(s), speed_edges), n_speed) for s in rows[!, SPEED]]
 
 freq = zeros(Float64, n_dirs, n_speed)
-for (d, s) in zip(dir_bin, speeds)
-    freq[d, speed_bin_of(s)] += 1.0
+for (d, s) in zip(dir_bin, speed_bin)
+    freq[d, s] += 1.0
 end
-freq .= 100.0 .* freq ./ n_obs
+freq .= 100.0 .* freq ./ n_rows
 
-# --- Geometry helpers -----------------------------------------------------------
-# North at top, angles increasing clockwise (meteorological convention).
-compass_to_screen(deg) = pi / 2 - deg2rad(deg)
-
-function wedge_points(center_deg, half_width_deg, r0, r1; n = 24)
-    a_hi = compass_to_screen(center_deg + half_width_deg)
-    a_lo = compass_to_screen(center_deg - half_width_deg)
-    outer = [Point2f(r1 * cos(a), r1 * sin(a)) for a in range(a_hi, a_lo, length = n)]
-    inner = [Point2f(r0 * cos(a), r0 * sin(a)) for a in range(a_lo, a_hi, length = n)]
-    return vcat(outer, inner)
-end
-
-# --- Plot -------------------------------------------------------------------
 title_str = "windrose-basic · julia · makie · anyplot.ai"
 
 fig = Figure(size = (1200, 1200), fontsize = 14, backgroundcolor = PAGE_BG)
@@ -165,7 +176,7 @@ Legend(
     fig[1, 1],
     [PolyElement(color = IMPRINT_PALETTE[s]) for s in 1:n_speed],
     speed_labels,
-    "Wind Speed";
+    SPEED;
     tellwidth = false, tellheight = false, halign = :right, valign = :top,
     margin = (0, 24, 0, 24),
     titlecolor = INK, labelcolor = INK_SOFT,
