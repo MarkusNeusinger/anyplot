@@ -2,63 +2,56 @@ library: makie
 language: julia
 specification_id: dashboard-metrics-tiles
 created: '2026-09-01T23:53:51Z'
-updated: '2026-09-01T23:58:39Z'
+updated: '2026-12-09T06:15:23Z'
 generated_by: claude-sonnet
-workflow_run: 33572625956
+workflow_run: 48240864207
 issue: 3791
-language_version: 1.11.9
-library_version: 0.21.9
+language_version: 1.13.4
+library_version: 0.24.16
 preview_url_light: https://storage.googleapis.com/anyplot-images/plots/dashboard-metrics-tiles/julia/makie/plot-light.png
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/dashboard-metrics-tiles/julia/makie/plot-dark.png
 preview_html_light: null
 preview_html_dark: null
-quality_score: 91
+quality_score: 85
 review:
   strengths:
-  - 'Correct spec compliance: 6 tiles arranged 3x2 as the spec''s grid-density guidance
-    recommends, each tile carrying value, label, sparkline, and change indicator'
-  - 'Thoughtful semantic color use: tile accent (border + sparkline) is driven by
-    status (good=#009E73, warning=#DDCC77 amber, critical=#AE3030), kept distinct
-    from the change-indicator''s favorable/unfavorable green/red logic; the favorable/unfavorable
-    mapping is verified correct per-metric (e.g. falling Response Time is colored
-    green as a favorable decrease, rising Error Rate is colored red as unfavorable)'
-  - 'Idiomatic Makie composition: fig[row, col] GridLayout indexing plus a spanning
-    Label for the title and hidedecorations! for a clean tile canvas is the recommended
-    Makie layout pattern'
-  - 'Full theme-adaptive chrome: PAGE_BG/ELEVATED_BG/INK/INK_SOFT tokens correctly
-    threaded through both renders; data accent colors are pixel-identical between
-    light and dark'
-  - Realistic, varied ops-monitoring data (CPU/Memory/Response Time/Error Rate/Throughput/Disk
-    I/O) with plausible values and units baked into the value strings ('120 ms', '1,450
-    req/s')
-  - Clean KISS script structure, explicit Random.seed!(42), no fake interactive elements
+  - 'Every tile carries the full anatomy the spec asks for: bold value as the most
+    prominent element, soft-ink metric label, a sparkline scaled to its own range,
+    and a triangle arrow with signed percentage'
+  - 'Change colour follows favourability, not direction: rising Memory/Error Rate/Disk
+    I/O are red, rising Throughput green, falling CPU/Response Time green'
+  - 'Status colours sit on the semantic anchors (#009E73 good, #DDCC77 amber warning,
+    #AE3030 critical) and are applied to the same parts (frame + sparkline) of every
+    tile'
+  - Theme tokens threaded through every element; elevated card fill distinguishes
+    tiles from the page in both themes
+  - Idiomatic Makie GridLayout composition with a spanning header Label and hidedecorations!
+    for clean tile canvases; grid columns derived from the tile count
+  - Data held in a long DataFrame keyed by column constants and iterated with groupby,
+    so the tile set adapts to the table
   weaknesses:
-  - Title Label spans only ~30% of canvas width at fontsize=22, well below the typography
-    hierarchy's intent of the title reading as the clear largest/first element — could
-    be sized up slightly without risking overflow
-  - Four-sided colored spine border per tile departs from the style guide's default
-    minimalism preference (remove top/right spines); a defensible card-UI exception
-    for a dashboard-tile spec, but worth a deliberate, slightly thinner treatment
-    so it reads as an accent rather than a full frame
-  - No explicit legend/caption spelling out what the border/accent colors mean (good/warning/critical)
-    — inferable from context and value text, but an explicit small caption would remove
-    ambiguity for a first-time viewer unfamiliar with the convention
-  - 'LM-02: the implementation leans on portable techniques (GridLayout indexing,
-    scatter/lines/text) rather than a capability distinctive to Makie specifically
-    — could not be replicated as easily using Makie recipes or Poly/Box primitives
-    to differentiate the tile look further'
+  - 'VQ-05 (both): in every tile the sparkline is squeezed into the lower ~22% of
+    the tile while a band of ~30% of the tile height between the metric label (y =
+    0.60) and the sparkline top (y = 0.30) stays empty → let the sparkline band reach
+    up to just below the label (about 0.08–0.45, +0.15) so the trend fills the tile.
+    Likely cause: ys = 0.08 .+ 0.22 .* normed with the label placed at y = 0.60.'
+  - 'Suggestion: a thin ink-colour outline or a slightly heavier stroke on the amber
+    warning lines and frames would lift them on the light page, where amber sits at
+    ~1.5:1.'
+  - 'Suggestion: move the metric label directly under the value so the value–label
+    pair reads as one unit.'
   image_description: |-
     Light render (plot-light.png):
-      Background: Warm off-white, consistent with #FAF8F1 — not pure white.
-      Chrome: Bold black title "dashboard-metrics-tiles · julia · makie · anyplot.ai" centered at top; each of the 6 tiles has a warm off-white elevated fill (~#FFFDF6) with a colored rectangular border (green/amber/red by status). Value text is bold black (~38pt), metric label is soft dark grey (~16pt), change percentage is bold and colored (green/red) with a small up/down triangle marker.
-      Data: Sparklines colored to match each tile's status accent (green/amber/red), identical hues across tiles of the same status. First "good" status tile uses Imprint brand green #009E73.
-      Legibility verdict: PASS — all title, value, label, and change text is clearly readable against the light background; no light-on-light issues.
+      Background: warm off-white #FAF8F1 page; six tiles on a slightly lighter elevated fill (#FFFDF6) in a 3x2 grid.
+      Chrome: bold near-black title "dashboard-metrics-tiles · julia · makie · anyplot.ai" centred at the top (~44% of width); per tile a large bold dark value (45%, 72%, 120 ms, 2.3%, 1,450 req/s, 68%), a soft dark-grey metric label, and top-right a triangle with a bold signed percentage. All readable.
+      Data: tile frames and sparklines in status colours — brand green #009E73 (CPU, Response Time, Throughput), amber #DDCC77 (Memory, Disk I/O), matte red #AE3030 (Error Rate). Change indicators green for favourable (-5.2%, -15.3%, +6.7%) and red for unfavourable (+8.4%, +12.1%, +3.1%). Sparklines sit in the lower ~22% of each tile with an empty band above them.
+      Legibility verdict: PASS
 
     Dark render (plot-dark.png):
-      Background: Warm near-black, consistent with #1A1A17 — not pure black.
-      Chrome: Bold off-white title centered at top; tiles use a darker elevated fill (~#242420) with the same colored borders as the light render. Value text is bold off-white (~#F0EFE8), metric label is light grey (~#B8B7B0), change percentage keeps its colored (green/red) triangle + text.
-      Data: Sparkline colors and tile border colors are identical to the light render (green #009E73 / amber #DDCC77 / red #AE3030) — only the surrounding chrome flipped.
-      Legibility verdict: PASS — no dark-on-dark failures observed; all text is light-colored against the dark tile/page background and remains fully legible.
+      Background: warm near-black #1A1A17 page; tiles on elevated #242420.
+      Chrome: off-white title, off-white bold values, light-grey labels; no dark-on-dark text anywhere.
+      Data: frame, sparkline and change-indicator colours identical to the light render; only chrome flipped.
+      Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
       score: 29
@@ -66,79 +59,84 @@ review:
       items:
       - id: VQ-01
         name: Text Legibility
-        score: 7
+        score: 8
         max: 8
         passed: true
-        comment: All font sizes explicitly set, readable in both themes; title proportion
-          (~30% width) is smaller than the 50-70% guideline, minor deduction
+        comment: All sizes set explicitly (title 30, value 38 bold, label 16, change
+          17 bold); every text element reads clearly in both themes; title spans ~44%
+          of the width
       - id: VQ-02
         name: No Overlap
         score: 6
         max: 6
         passed: true
-        comment: No overlap between value, label, change indicator, or sparkline in
-          any tile
+        comment: No collisions between value, label, change indicator and sparkline
+          in any tile
       - id: VQ-03
         name: Element Visibility
         score: 6
         max: 6
         passed: true
-        comment: Sparklines and change-indicator triangles are appropriately sized
-          for the tile scale
+        comment: Sparklines at linewidth 3 and 16 px triangles suit the tile scale;
+          20 points per line stay distinct
       - id: VQ-04
         name: Color Accessibility
         score: 2
         max: 2
         passed: true
-        comment: Three-way green/amber/red status coding plus redundant up/down triangle
-          shape for change direction, CVD-safe
+        comment: Status is carried by green/amber/red with clear luminance steps;
+          change direction is doubled by triangle shape and sign; amber on the light
+          page is low-contrast but the 3-unit lines stay visible (stroke is optional
+          per style guide)
       - id: VQ-05
         name: Layout & Canvas
-        score: 4
+        score: 3
         max: 4
-        passed: true
-        comment: Grid fills the canvas well with balanced margins, nothing cut off
+        passed: false
+        comment: Grid fills the canvas with balanced margins, but inside every tile
+          the sparkline is squeezed into the lower 22% while a band of ~30% of the
+          tile height between label and sparkline stays empty (defect line)
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
         max: 2
         passed: true
-        comment: No traditional axes (N/A by design); value strings carry units ('120
-          ms', '1,450 req/s') and metric labels are descriptive
+        comment: 'N/A: no axes by design (C6); value strings carry units (%, ms, req/s)'
       - id: VQ-07
         name: Palette Compliance
         score: 2
         max: 2
         passed: true
-        comment: 'Good/warning/critical mapped to brand green #009E73 / amber #DDCC77
-          / matte red #AE3030 per the semantic exception; theme-adaptive chrome correct
-          in both renders'
+        comment: 'Good/warning/critical on brand green #009E73 / amber anchor #DDCC77
+          / matte red #AE3030 (status semantic exception); backgrounds #FAF8F1 / #1A1A17
+          and elevated tiles theme-correct; data colors identical across themes'
     design_excellence:
-      score: 15
+      score: 11
       max: 20
       items:
       - id: DE-01
         name: Aesthetic Sophistication
-        score: 6
+        score: 5
         max: 8
         passed: true
-        comment: Thoughtful status-driven color system and clear typographic hierarchy,
-          clearly above library defaults
+        comment: 'Beyond baseline: elevated card surfaces (ELEVATED_BG) on the page,
+          a three-level type hierarchy with soft-ink labels and bold colored deltas'
       - id: DE-02
         name: Visual Refinement
-        score: 4
+        score: 3
         max: 6
         passed: true
-        comment: Grid/ticks fully removed, generous internal padding; the full 4-spine
-          colored border is a deliberate card-UI exception but departs from the default
-          L-shaped-spine minimalism
+        comment: 'One step above baseline: consistent left inset at 0.06 for value,
+          label and sparkline, deltas right-anchored in every tile; the empty mid-tile
+          band keeps it from 4'
       - id: DE-03
         name: Data Storytelling
-        score: 5
+        score: 3
         max: 6
         passed: true
-        comment: Clear visual hierarchy (value > label > change > trend) lets the
-          viewer read status at a glance per tile
+        comment: Status colour applied to both frame and sparkline makes the critical
+          Error Rate tile and the amber tiles pop at a glance, independent of the
+          favourable/unfavourable delta colour
     spec_compliance:
       score: 15
       max: 15
@@ -148,26 +146,28 @@ review:
         score: 5
         max: 5
         passed: true
-        comment: Correct dashboard-metrics-tiles grid layout
+        comment: Correct dashboard tile grid
       - id: SC-02
         name: Required Features
         score: 4
         max: 4
         passed: true
-        comment: Value, label, sparkline, and change indicator with arrow all present
-          on every tile
+        comment: Every tile has value, label, sparkline and arrow + percentage; status
+          colour on the same parts of every tile; 3x2 grid for 6 tiles
       - id: SC-03
         name: Data Mapping
         score: 3
         max: 3
         passed: true
-        comment: Each tile correctly maps its own metric's value, history, and change_percent
+        comment: Each sparkline joins its history in order, scaled to its own range;
+          arrows point with the sign
       - id: SC-04
         name: Title & Legend
         score: 3
         max: 3
         passed: true
-        comment: Title format correct; per-tile labels serve as the implicit legend
+        comment: Title format correct; no legend needed (C6 permits tiles without
+          a legend)
     data_quality:
       score: 15
       max: 15
@@ -177,21 +177,24 @@ review:
         score: 6
         max: 6
         passed: true
-        comment: Mix of good/warning/critical statuses and favorable/unfavorable change
-          directions across the 6 tiles
+        comment: All statuses (good, warning, critical), rises and falls, favourable
+          and unfavourable changes (memory up = red, throughput up = green, response
+          time down = green)
       - id: DQ-02
         name: Realistic Context
         score: 5
         max: 5
         passed: true
-        comment: Neutral, realistic ops-monitoring metrics
+        comment: Realistic, neutral ops-monitoring metrics
       - id: DQ-03
         name: Appropriate Scale
         score: 4
         max: 4
         passed: true
-        comment: All values (CPU %, memory %, ms latency, error %, req/s throughput,
-          disk %) are realistic for the domain
+        comment: 'Checked: units and magnitudes plausible (CPU 45%, 120 ms, 2.3% errors,
+          1,450 req/s); spec example CPU 45% down ~5%, Memory 72% up 8%, Response
+          Time 120 ms down 15% reproduced; arrow colour logic verified per metric.
+          No check values in the spec'
     code_quality:
       score: 10
       max: 10
@@ -201,7 +204,7 @@ review:
         score: 3
         max: 3
         passed: true
-        comment: Imports -> data -> plot -> save, no functions/classes
+        comment: Top to bottom with one loop over the tiles, no functions
       - id: CQ-02
         name: Reproducibility
         score: 2
@@ -213,43 +216,49 @@ review:
         score: 2
         max: 2
         passed: true
-        comment: CairoMakie, Colors, Random all used
+        comment: CairoMakie, Colors, DataFrames, Random all used
       - id: CQ-04
         name: Code Elegance
         score: 2
         max: 2
         passed: true
-        comment: No over-engineering, no fake UI
+        comment: Appropriate complexity, no fake UI
       - id: CQ-05
         name: Output & API
         score: 1
         max: 1
         passed: true
-        comment: save("plot-$(THEME).png", fig; px_per_unit=2), current API
+        comment: save("plot-$(THEME).png", fig; px_per_unit = 2) with Figure(size
+          = ...), current API
     library_mastery:
-      score: 7
+      score: 5
       max: 10
       items:
       - id: LM-01
         name: Idiomatic Usage
-        score: 5
+        score: 4
         max: 5
         passed: true
-        comment: fig[row, col] GridLayout indexing, spanning Label, hidedecorations!
-          are all recommended Makie layout idioms
+        comment: Idiomatic GridLayout composition (fig[row, col] per tile, spanning
+          header Label, hidedecorations!, per-spine colours as card frames, colgap!/rowgap!);
+          DataFrame groupby drives the tile loop
       - id: LM-02
         name: Distinctive Features
-        score: 2
+        score: 1
         max: 5
         passed: false
-        comment: Uses Makie's grid layout system but nothing that couldn't be approximated
-          with matplotlib subplots
+        comment: 'Default: nothing beyond what any library with subplots and text
+          could do'
   verdict: APPROVED
+  model: claude-opus-5-5
+  criteria_version: qc-933b623afc.aqr-60cf7fd770.sg-461c4c05fa.lib-f40e3d5f80
+  rendered_at: '2026-12-09T06:11:51Z'
 impl_tags:
   dependencies: []
   techniques:
   - subplots
   - annotations
+  - layer-composition
   patterns:
   - data-generation
   - iteration-over-groups
@@ -257,4 +266,3 @@ impl_tags:
   - normalization
   styling:
   - minimal-chrome
-  - edge-highlighting
