@@ -5,10 +5,9 @@
 
 using CairoMakie
 using Colors
+using DataFrames
 using Random
 using Statistics
-
-Random.seed!(42)
 
 # --- Theme tokens -----------------------------------------------------------
 const THEME    = get(ENV, "ANYPLOT_THEME", "light")
@@ -17,9 +16,16 @@ const INK      = THEME == "light" ? colorant"#1A1A17" : colorant"#F0EFE8"
 const INK_SOFT = THEME == "light" ? colorant"#4A4A44" : colorant"#B8B7B0"
 const IMPRINT_PALETTE = [
     colorant"#009E73", colorant"#C475FD", colorant"#4467A3", colorant"#BD8233",
+    colorant"#AE3030", colorant"#2ABCCD", colorant"#954477", colorant"#99B314",
 ]
 
+# Columns: set these to your table's column names
+const ENDPOINT = "Endpoint"             # role: category
+const RESPONSE = "Response Time (ms)"   # role: value
+
 # --- Data --------------------------------------------------------------------
+# Data: replace this block with your own table, for example df = CSV.read("latency.csv", DataFrame)
+Random.seed!(42)
 # Response-time distributions (ms) across server endpoints, right-skewed
 # (log-normal) as is typical for latency data at high request volumes.
 # Traffic volume varies sharply by endpoint (25k req for the public gateway
@@ -30,6 +36,16 @@ n_points  = [25000, 8000, 1500, 12000]
 mu        = [3.9, 4.3, 4.6, 4.1]
 sigma     = [0.35, 0.45, 0.55, 0.40]
 response_times = [exp.(randn(n_points[j]) .* sigma[j] .+ mu[j]) for j in eachindex(endpoints)]
+df = DataFrame(
+    ENDPOINT => reduce(vcat, [fill(endpoints[j], n_points[j]) for j in eachindex(endpoints)]),
+    RESPONSE => reduce(vcat, response_times),
+)
+
+# --- Plot ---------------------------------------------------------------------
+# Plot: reads only df and the constants above
+rows       = dropmissing(df, [ENDPOINT, RESPONSE])
+categories = unique(rows[!, ENDPOINT])
+group_values = [rows[rows[!, ENDPOINT] .== name, RESPONSE] for name in categories]
 
 # --- Letter values (Tukey) ---------------------------------------------------
 # Level i covers the central probability mass [2^-(i+1), 1 - 2^-(i+1)]:
@@ -50,7 +66,6 @@ function letter_values(values, k)
     lo, hi
 end
 
-# --- Plot ---------------------------------------------------------------------
 fig = Figure(
     size            = (1600, 900),
     fontsize        = 14,
@@ -62,8 +77,8 @@ ax = Axis(
     title              = "boxen-basic · julia · makie · anyplot.ai",
     titlesize          = 20,
     titlecolor         = INK,
-    xlabel             = "Endpoint",
-    ylabel             = "Response Time (ms)",
+    xlabel             = ENDPOINT,
+    ylabel             = RESPONSE,
     xlabelsize         = 14,
     ylabelsize         = 14,
     xlabelcolor        = INK,
@@ -81,16 +96,16 @@ ax = Axis(
     bottomspinecolor   = INK_SOFT,
     xgridvisible       = false,
     ygridcolor         = RGBAf(INK.r, INK.g, INK.b, 0.15),
-    xticks             = (1:length(endpoints), endpoints),
+    xticks             = (1:length(categories), categories),
 )
 
 base_half_width = 0.34
 shrink          = 0.78
-outlier_alpha   = 0.35
+outlier_alpha   = 0.25
 
-for (j, name) in enumerate(endpoints)
-    values = response_times[j]
-    color  = IMPRINT_PALETTE[j]
+for (j, name) in enumerate(categories)
+    values = group_values[j]
+    color  = IMPRINT_PALETTE[mod1(j, length(IMPRINT_PALETTE))]
     k      = letter_value_depth(length(values))
     lo, hi = letter_values(values, k)
 
@@ -122,7 +137,7 @@ for (j, name) in enumerate(endpoints)
     lo_deep, hi_deep = lo[k], hi[k]
     outliers = filter(v -> v < lo_deep || v > hi_deep, values)
     if !isempty(outliers)
-        jitter = (rand(length(outliers)) .- 0.5) .* (base_half_width * 0.5)
+        jitter = (rand(length(outliers)) .- 0.5) .* (base_half_width * 0.7)
         scatter!(
             ax, fill(j, length(outliers)) .+ jitter, outliers;
             color       = RGBAf(color.r, color.g, color.b, outlier_alpha),
@@ -134,9 +149,9 @@ end
 
 # Depth legend: swatch strip mapping shade darkness to letter-value level,
 # built with the same weighted_color_mean ramp used for the boxes so the
-# legend colors match the plot exactly. Uses the deepest category (API
-# Gateway, k = max_k) as the reference hue.
-max_k = maximum(letter_value_depth(n) for n in n_points)
+# legend colors match the plot exactly. The first palette hue is the
+# reference; every endpoint uses the same shading steps in its own hue.
+max_k = maximum(letter_value_depth(length(v)) for v in group_values)
 legend_elems = [
     PolyElement(
         color       = weighted_color_mean(1 - (i - 1) / max(max_k - 1, 1) * 0.65, IMPRINT_PALETTE[1], PAGE_BG),
@@ -162,7 +177,8 @@ Legend(
 Label(
     fig[2, 1:2],
     "Nested boxes taper from the fourths (25–75%) out to the deepest letter value " *
-    "(scaled to sample size); dots mark outliers beyond the deepest box.";
+    "(scaled to sample size); dots mark outliers beyond the deepest box. " *
+    "Legend shades are shown in green; each endpoint darkens through the same steps in its own hue.";
     fontsize = 12,
     color    = INK_SOFT,
 )
