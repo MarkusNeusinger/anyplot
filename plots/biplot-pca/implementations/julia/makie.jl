@@ -1,7 +1,7 @@
 # anyplot.ai
 # biplot-pca: PCA Biplot with Scores and Loading Vectors
 # Library: makie 0.24.16 | Julia 1.13.4
-# Quality: pending | Updated: 2026-12-09
+# Quality: 84/100 | Updated: 2026-12-09
 
 using CairoMakie
 using Colors
