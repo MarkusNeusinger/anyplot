@@ -28,6 +28,7 @@ const EMBED_DELAY = 8         # delay between embedded coordinates, in time step
 # Columns: set these to your table's column names
 const TIME = "Time Index"  # role: time
 const VALUE = "x"          # role: value
+const THRESHOLD = "Recurrence rate"  # role: threshold
 
 # Data: replace this block with your own table, for example df = CSV.read("series.csv", DataFrame)
 Random.seed!(42)
@@ -45,6 +46,7 @@ keep = 1501:2000  # 500 steps after the transient
 df = DataFrame(
     TIME => 1:length(keep),
     VALUE => lx[keep],
+    THRESHOLD => fill(RECURRENCE_RATE, length(keep)),
 )
 
 # Plot: reads only df and the constants above
@@ -66,9 +68,10 @@ for i in 1:n
 end
 
 # Threshold at the chosen recurrence rate
-sorted_dist = sort(filter(!isnan, vec(dist)))
-epsilon = sorted_dist[round(Int, RECURRENCE_RATE * length(sorted_dist))]
+n_valid = count(!isnan, dist)
+epsilon = partialsort(vec(dist), max(1, round(Int, first(df[!, THRESHOLD]) * n_valid)))
 recurrence = Float32.(dist .<= epsilon)
+dist = nothing  # release the n × n distance matrix before rendering
 
 # Colormap: non-recurrent → page background, recurrent → Imprint brand green
 cmap = cgrad([PAGE_BG, IMPRINT_PALETTE[1]])
