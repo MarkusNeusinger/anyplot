@@ -5,9 +5,8 @@
 
 using CairoMakie
 using Colors
+using DataFrames
 using Random
-
-Random.seed!(42)
 
 # --- Theme tokens ------------------------------------------------------------
 const THEME    = get(ENV, "ANYPLOT_THEME", "light")
@@ -20,28 +19,41 @@ const IMPRINT_PALETTE = [
     colorant"#AE3030", colorant"#2ABCCD", colorant"#954477", colorant"#99B314",
 ]
 
-# --- Data ---------------------------------------------------------------------
+# Columns: set these to your table's column names
+const TRADING_DAY = "Trading Day"            # role: x
+const PRICE = "Price (USD)"                  # role: y
+const VOLUME = "Volume (shares)"             # role: extra
+const DAILY_RETURN = "Daily Return (%)"      # role: extra
+
+# Data: replace this block with your own table, for example df = CSV.read("market.csv", DataFrame)
 # Financial dashboard: closing price, trading volume, return distribution,
 # and how daily volume relates to the size of the day's price move.
+Random.seed!(42)
 n_days = 90
-trading_day = 1:n_days
-
 daily_pct_change = randn(n_days) .* 0.015
-price = 150 .* cumprod(1 .+ daily_pct_change)
-daily_return = diff(price) ./ price[1:(end - 1)] .* 100
+sample_price = 150 .* cumprod(1 .+ daily_pct_change)
+sample_volume = max.(1.2e6 .+ 4.5e6 .* abs.(daily_pct_change) .+ 3e5 .* randn(n_days), 2e5)
+df = DataFrame(
+    TRADING_DAY => 1:n_days,
+    PRICE => sample_price,
+    VOLUME => sample_volume,
+    DAILY_RETURN => [missing; diff(sample_price) ./ sample_price[1:(end - 1)] .* 100],
+)
 
-volume = 1.2e6 .+ 4.5e6 .* abs.(daily_pct_change) .+ 3e5 .* randn(n_days)
-volume = max.(volume, 2e5)
+# Plot: reads only df and the constants above
+trading_day = df[!, TRADING_DAY]
+price = coalesce.(df[!, PRICE], NaN)    # a missing cell draws as a gap
+volume = coalesce.(df[!, VOLUME], NaN)
+returns = dropmissing(df, [DAILY_RETURN, VOLUME])
 
-# Focal points for the dashboard's two linked panels — highlighted via color/size
+# Focal points for the dashboard's two linked panels, highlighted via color/size
 # emphasis rather than text callouts (the spec doesn't request annotations).
-peak_day    = argmax(price)
-spike_day   = argmax(volume)
-price_floor = minimum(price) * 0.985
+peak_day = argmax(coalesce.(df[!, PRICE], -Inf))
+spike_day = argmax(coalesce.(df[!, VOLUME], -Inf))
+price_floor = minimum(skipmissing(df[!, PRICE])) * 0.985
 
-# --- Plot -----------------------------------------------------------------
 fig = Figure(
-    resolution      = (1600, 900),
+    size            = (1600, 900),
     fontsize        = 14,
     backgroundcolor = PAGE_BG,
 )
@@ -76,7 +88,7 @@ ax_price = Axis(
     fig[1, 1];
     title               = "Price Trend",
     titlesize           = 15,
-    ylabel              = "Price (USD)",
+    ylabel              = PRICE,
     ylabelsize          = 14,
     xticklabelsvisible  = false,
     xgridvisible        = false,
@@ -88,7 +100,7 @@ ax_hist = Axis(
     fig[1, 2];
     title        = "Return Distribution",
     titlesize    = 15,
-    xlabel       = "Daily Return (%)",
+    xlabel       = DAILY_RETURN,
     ylabel       = "Trading Days",
     xlabelsize   = 14,
     ylabelsize   = 14,
@@ -101,8 +113,8 @@ ax_volume = Axis(
     fig[2, 1];
     title        = "Trading Volume",
     titlesize    = 15,
-    xlabel       = "Trading Day",
-    ylabel       = "Volume (shares)",
+    xlabel       = TRADING_DAY,
+    ylabel       = VOLUME,
     xlabelsize   = 14,
     ylabelsize   = 14,
     xgridvisible = false,
@@ -114,8 +126,8 @@ ax_scatter = Axis(
     fig[2, 2];
     title         = "Volume vs. Return",
     titlesize     = 15,
-    xlabel        = "Daily Return (%)",
-    ylabel        = "Volume (shares)",
+    xlabel        = DAILY_RETURN,
+    ylabel        = VOLUME,
     xlabelsize    = 14,
     ylabelsize    = 14,
     xgridcolor    = GRID_RGBA,
@@ -127,7 +139,7 @@ ax_scatter = Axis(
 linkxaxes!(ax_price, ax_volume)
 
 band!(
-    ax_price, trading_day, fill(price_floor, n_days), price;
+    ax_price, trading_day, fill(price_floor, length(trading_day)), price;
     color = (IMPRINT_PALETTE[1], 0.12),
 )
 lines!(ax_price, trading_day, price; color = IMPRINT_PALETTE[1], linewidth = 2.5)
@@ -138,7 +150,7 @@ scatter!(
 )
 
 hist!(
-    ax_hist, daily_return;
+    ax_hist, returns[!, DAILY_RETURN];
     bins = 16, color = IMPRINT_PALETTE[2],
     strokewidth = 1, strokecolor = PAGE_BG,
 )
@@ -154,7 +166,7 @@ barplot!(
 )
 
 scatter!(
-    ax_scatter, daily_return, volume[2:end];
+    ax_scatter, returns[!, DAILY_RETURN], returns[!, VOLUME];
     color = IMPRINT_PALETTE[4], markersize = 10, strokewidth = 0,
 )
 
