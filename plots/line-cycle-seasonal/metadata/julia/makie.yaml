@@ -12,103 +12,86 @@ preview_url_light: https://storage.googleapis.com/anyplot-images/plots/line-cycl
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/line-cycle-seasonal/julia/makie/plot-dark.png
 preview_html_light: null
 preview_html_dark: null
-quality_score: 87
+quality_score: 85
 review:
   strengths:
-  - Perfect spec compliance — all required cycle plot elements (seasonal groups, chronological
-    subseries, horizontal mean reference lines, shared y-axis, vertical dividers,
-    calendar ordering, single panel) correctly implemented
-  - 'Three-layer visual hierarchy with intentional weight differentiation: thin alpha-blended
-    green subseries lines (1.4pw, 72% opacity), bold blue mean reference lines (3.5pw),
-    and subtle dashed seasonal arc — clear focal point around mean comparisons'
-  - Complete, correct theme adaptation — all chrome elements (title, axis labels,
-    tick labels, spines, grid, legend text) threaded through INK/INK_SOFT/INK_MUTED
-    tokens; data colors identical across both renders
-  - Realistic, scientifically meaningful dataset — 30-year monthly temperature record
-    with documented 0.04 °C/yr warming signal visible as within-group slope, demonstrating
-    the cycle plot's dual-pattern analytical power
-  - Idiomatically uses Makie's grid layout system (multi-row/col figure, colsize!,
-    rowgap!) and LineElement-based legend construction — distinctly Makie patterns
+  - 'Full cycle-plot form in one shared-y panel: twelve calendar-ordered month groups,
+    each a thin chronological subseries with a heavy full-width mean line and light
+    dividers between groups'
+  - Weight hierarchy of thin translucent green subseries against heavy blue means
+    makes the seasonal means compare at a glance
+  - All chrome threaded through INK / INK_SOFT tokens and ELEVATED_BG; data colors
+    identical in both themes
+  - Makie GridLayout composition with a legend column sized by colsize!
   weaknesses:
-  - Warming trend annotation (Label in fig[2, 1:2]) appears very compressed or not
-    clearly visible in both renders — without an explicit row height constraint, rowgap!
-    of 4pt leaves insufficient space for fontsize=11 text; add rowsize!(fig.layout,
-    2, Fixed(40)) before the save call to guarantee minimum height
-  - Seasonal arc at 45% INK opacity and linewidth 1.5 is too subtle — barely distinguishable
-    in the plot area, and the 'Seasonal arc' legend swatch appears very faint against
-    the elevated background; increase to RGBAf(INK.r, INK.g, INK.b, 0.60) and linewidth
-    = 2.0 for better presence
+  - 'Suggestion: build the legend from label= on the plotted lines with Legend(fig[1,2],
+    ax) instead of hand-made LineElements, so the keys follow the marks automatically.'
+  - 'Suggestion: compute the footnote''s slope from the data instead of typing +0.04
+    into the label text.'
   image_description: |-
     Light render (plot-light.png):
-      Background: Warm off-white approximately #FAF8F1 — correct theme surface, not pure white
-      Chrome: Title "Monthly Temperature Cycles · line-cycle-seasonal · julia · makie · anyplot.ai" in dark ink, clearly readable at scaled fontsize ~16pt; Y-axis label "Average Temperature (°C)" in dark ink; X-axis label "Month" in dark ink; month tick labels (Jan–Dec) and Y-axis tick values (0, 10, 20, 30) in slightly softer dark (#4A4A44 INK_SOFT) — all clearly readable
-      Data: 12 seasonal groups (Jan–Dec) along the x-axis. Each group contains 30 annual observation points connected as a thin zigzag line in brand green #009E73 at 72% opacity (linewidth 1.4). Horizontal mean reference lines in #4467A3 blue at linewidth 3.5 span each group and are visually dominant — the clear focal point for seasonal comparison. Subtle vertical dividers at 10% INK opacity separate month groups. A very faint dashed arc in semi-transparent dark ink (~45% opacity) traces the seasonal shape by connecting monthly means. Subtle horizontal y-grid lines at 12% opacity. Top and right spines removed; left and bottom spines in INK_SOFT.
-      Legend: Bottom-right, elevated background #FFFDF6, lists "Annual observations (1994–2023)" and "Monthly mean" entries clearly; "Seasonal arc" entry present but its swatch (faint semi-transparent dashed line) is hard to discern.
-      Legibility verdict: PASS — all text clearly readable against warm off-white background; no light-on-light issues
+      Background: warm off-white #FAF8F1
+      Chrome: bold dark title 'Monthly Temperature Cycles · line-cycle-seasonal · julia · makie · anyplot.ai' at about 16 pt; 'Average Temperature (°C)' and 'Month' in dark ink; ticks in INK_SOFT; legend on an elevated #FFFDF6 panel at the right with two entries, 'Annual observations (1994–2023)' and 'Monthly mean' — all readable
+      Data: twelve month groups left to right, each a thin #009E73 zigzag of 30 annual values with a heavy #4467A3 mean bar spanning the group, faint vertical dividers between groups; means rise from about −3 °C in Jan to about 26 °C in Jul and fall back
+      Legibility verdict: PASS
 
     Dark render (plot-dark.png):
-      Background: Warm near-black approximately #1A1A17 — correct theme surface, not pure black
-      Chrome: Title in near-white (#F0EFE8 INK), clearly readable; Y-axis label in near-white; X-axis label in near-white; month tick labels and Y-axis values in lighter secondary ink (#B8B7B0 INK_SOFT) — all clearly readable against dark background; no dark-on-dark failures
-      Data: Data colors are identical to the light render — subseries lines in #009E73 brand green, mean reference lines in #4467A3 blue; the dashed seasonal arc is in semi-transparent near-white ink at 45% opacity. Seasonal groups, dividers, and y-grid are all visible. Legend has dark elevated background (#242420) with light (#B8B7B0) label text — clearly readable.
-      Legibility verdict: PASS — all text clearly readable against warm near-black background; no dark-on-dark issues; brand green #009E73 remains clearly visible
+      Background: warm near-black #1A1A17
+      Chrome: title and axis titles near-white, ticks and legend text light grey on a #242420 legend panel — no dark-on-dark text
+      Data: same #009E73 subseries and #4467A3 mean bars as the light render; dividers and y grid faint but visible
+      Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
-      score: 27
+      score: 30
       max: 30
       items:
       - id: VQ-01
         name: Text Legibility
-        score: 7
+        score: 8
         max: 8
         passed: true
-        comment: All font sizes explicitly set; title scaled for long string (len=82,
-          size=16); axis labels 14pt, ticks 12pt — well proportioned. Warming annotation
-          in fig[2,1:2] appears compressed/unclear due to no explicit row height.
+        comment: Title scaled to 16 pt, axis titles 14 pt, ticks 12 pt, legend 12
+          pt; all readable in both themes
       - id: VQ-02
         name: No Overlap
         score: 6
         max: 6
         passed: true
-        comment: No text or data overlap in either render. Month tick labels well-spaced.
+        comment: No collisions anywhere
       - id: VQ-03
         name: Element Visibility
-        score: 5
+        score: 6
         max: 6
         passed: true
-        comment: Subseries lines and mean reference lines clearly visible. Seasonal
-          arc at 45% opacity is too faint — legend swatch barely distinguishable.
+        comment: Thin 1.4 px subseries at alpha 0.72, heavy 3.5 px mean lines; both
+          legend swatches visible in both themes
       - id: VQ-04
         name: Color Accessibility
         score: 2
         max: 2
         passed: true
-        comment: 'Only two Imprint palette colors used (#009E73 green, #4467A3 blue)
-          — CVD-safe, distinct in deuteranopia.'
+        comment: Green subseries and blue means; no red-green signal
       - id: VQ-05
         name: Layout & Canvas
-        score: 3
+        score: 4
         max: 4
         passed: true
-        comment: Canvas gate passed (3200x1800). Plot fills canvas well with 84% column
-          for main axis. Bottom annotation row is very compressed — insufficient visible
-          height.
+        comment: 3200x1800; the axis fills the canvas left of the legend
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
         max: 2
         passed: true
-        comment: 'Y-axis: ''Average Temperature (°C)'' with units. X-axis: ''Month''.
-          Descriptive title with prefix.'
+        comment: '''Average Temperature (°C)'' with unit, ''Month'''
       - id: VQ-07
         name: Palette Compliance
         score: 2
         max: 2
         passed: true
-        comment: 'First series #009E73 (Imprint[1]). Mean lines #4467A3 (Imprint[3]).
-          Backgrounds #FAF8F1 light / #1A1A17 dark. Data colors identical between
-          themes. Full chrome theme-adaptation.'
+        comment: 'Subseries #009E73 (Imprint 1), means #4467A3 (Imprint 3), identical
+          in both themes; backgrounds #FAF8F1 / #1A1A17; chrome from INK tokens'
     design_excellence:
-      score: 13
+      score: 10
       max: 20
       items:
       - id: DE-01
@@ -116,24 +99,22 @@ review:
         score: 5
         max: 8
         passed: true
-        comment: Intentional 3-layer visual hierarchy (subseries/mean/arc), alpha-blending,
-          explicit color roles — clearly above configured defaults.
+        comment: Deliberate weight hierarchy (thin translucent subseries vs heavy
+          means) and an elevated legend panel with soft frame — beyond the baseline
       - id: DE-02
         name: Visual Refinement
-        score: 4
+        score: 3
         max: 6
         passed: true
-        comment: Top/right spines removed, y-grid only at 12% opacity, subtle group
-          dividers at 10% opacity, elevated legend background, alpha-blended subseries
-          lines — multiple specific refinements.
+        comment: Dividers at 10 % ink, y grid at 12 %, vertical grid off in favour
+          of the dividers
       - id: DE-03
         name: Data Storytelling
-        score: 4
+        score: 2
         max: 6
-        passed: true
-        comment: Bold mean reference lines create clear focal point for seasonal comparison.
-          Warming annotation explains within-group slope insight. Seasonal arc provides
-          macro annual cycle shape. Guides the viewer through two distinct insights.
+        passed: false
+        comment: 'Default: the heavy mean lines are what the Notes and C2 prescribe;
+          the renders show no further emphasis chosen by the implementation'
     spec_compliance:
       score: 15
       max: 15
@@ -143,31 +124,30 @@ review:
         score: 5
         max: 5
         passed: true
-        comment: Correct cycle/seasonal subseries plot — seasonal groups left-to-right,
-          chronological subseries within each group as connected lines, horizontal
-          mean reference lines.
+        comment: 'Correct cycle plot: one panel, months left to right, chronological
+          subseries per month'
       - id: SC-02
         name: Required Features
         score: 4
         max: 4
         passed: true
-        comment: 'All spec elements present: seasonal groups (Jan-Dec), subseries
-          lines, mean reference lines, shared y-axis, subtle vertical dividers, calendar
-          ordering, single panel.'
+        comment: 'All Notes and C1–C5 met: calendar order, thin subseries, full-width
+          group mean lines, shared y axis, light dividers, no line joining groups''
+          subseries, means styled distinctly'
       - id: SC-03
         name: Data Mapping
         score: 3
         max: 3
         passed: true
-        comment: Season (month) on x-axis, value (temperature) on y-axis, cycle (year
-          1-30) controls ordering within groups.
+        comment: Month on x, temperature on y, year orders points within each group;
+          y axis fitted to the data
       - id: SC-04
         name: Title & Legend
         score: 3
         max: 3
         passed: true
-        comment: 'Title: ''Monthly Temperature Cycles · line-cycle-seasonal · julia
-          · makie · anyplot.ai'' — correct optional-prefix format. Legend labels appropriate.'
+        comment: Title in the optional-prefix format; legend keys both line styles
+          shown
     data_quality:
       score: 15
       max: 15
@@ -177,24 +157,21 @@ review:
         score: 6
         max: 6
         passed: true
-        comment: 'Shows all cycle plot aspects: seasonal pattern (mean differences
-          across months), within-group trend (warming slope), 30 years per month demonstrating
-          both analytical uses of the plot type.'
+        comment: 'Shows both aspects: strongly separated monthly means and a within-month
+          upward slope over 30 cycles'
       - id: DQ-02
         name: Realistic Context
         score: 5
         max: 5
         passed: true
-        comment: Monthly average temperature for a mid-latitude city 1994-2023 — neutral
-          scientific scenario, real-world plausible.
+        comment: Monthly mean temperature of a mid-latitude city 1994–2023 — neutral
+          and plausible
       - id: DQ-03
         name: Appropriate Scale
         score: 4
         max: 4
         passed: true
-        comment: Temperature range -5°C to ~30°C realistic for a mid-latitude northern
-          hemisphere city. Warming rate 0.04°C/yr consistent with observed climate
-          trends. 30 years is ideal for seasonal analysis.
+        comment: −5 to 29 °C annual range and a 0.04 °C/yr generated trend are plausible
     code_quality:
       score: 10
       max: 10
@@ -204,56 +181,57 @@ review:
         score: 3
         max: 3
         passed: true
-        comment: 'Linear: constants → data → axis → loop over months → arc → legend
-          → annotation → save. No functions or classes.'
+        comment: Imports → constants → data → plot → save, top to bottom; no functions
       - id: CQ-02
         name: Reproducibility
         score: 2
         max: 2
         passed: true
-        comment: Random.seed!(42) set before data generation.
+        comment: Random.seed!(42)
       - id: CQ-03
         name: Clean Imports
         score: 2
         max: 2
         passed: true
-        comment: CairoMakie (plotting), Colors (colorant), Random (seed), Statistics
-          (mean) — all used.
+        comment: CairoMakie, Colors, Random, Statistics all used
       - id: CQ-04
         name: Code Elegance
         score: 2
         max: 2
         passed: true
-        comment: Clean loop-per-month structure, appropriate complexity, no over-engineering,
-          no fake interactivity.
+        comment: Appropriate complexity; no hand-rolled algorithms
       - id: CQ-05
         name: Output & API
         score: 1
         max: 1
         passed: true
-        comment: Saves as plot-$(THEME).png with px_per_unit=2. Uses modern size=
-          parameter (Makie 0.20+ API).
+        comment: save("plot-$(THEME).png") with px_per_unit=2, current size= API
     library_mastery:
-      score: 7
+      score: 5
       max: 10
       items:
       - id: LM-01
         name: Idiomatic Usage
-        score: 4
-        max: 5
-        passed: true
-        comment: Grid layout with fig[row,col] spanning, colsize! for proportional
-          column sizing, xlims!, LineElement for legend, RGBAf for RGBA colors — all
-          idiomatic Makie patterns.
-      - id: LM-02
-        name: Distinctive Features
         score: 3
         max: 5
         passed: true
-        comment: 'Makie-specific: multi-row grid layout (fig[1,1], fig[1,2], fig[2,1:2]),
-          colsize!(fig.layout, 1, Relative(0.84)), rowgap!, LineElement legend construction
-          — features with no direct matplotlib equivalent.'
+        comment: Idiomatic lines!/vlines!, xlims!, xticks tuple; legend built manually
+          from LineElement rather than label= on the plots — default
+      - id: LM-02
+        name: Distinctive Features
+        score: 2
+        max: 5
+        passed: false
+        comment: 'Makie GridLayout use: Legend in fig[1,2], spanning Label in fig[2,1:2],
+          colsize!/rowgap! sizing'
   verdict: APPROVED
+  model: claude-opus-5-5
+  criteria_version: qc-933b623afc.aqr-60cf7fd770.sg-461c4c05fa.lib-f40e3d5f80
+  last_kept:
+    pr: 19458
+    code: no_visible_improvement
+    note: '#19458 was kept because the review saw no visible improvement over the
+      live version.'
 impl_tags:
   dependencies: []
   techniques:
