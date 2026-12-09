@@ -2,118 +2,132 @@ library: makie
 language: julia
 specification_id: violin-box
 created: '2026-09-09T21:31:21Z'
-updated: '2026-09-09T21:48:05Z'
+updated: '2026-12-09T05:03:29Z'
 generated_by: claude-sonnet
-workflow_run: 34406850994
+workflow_run: 48231843210
 issue: 2646
-language_version: 1.11.9
-library_version: 0.21.9
+language_version: 1.13.4
+library_version: 0.24.16
 preview_url_light: https://storage.googleapis.com/anyplot-images/plots/violin-box/julia/makie/plot-light.png
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/violin-box/julia/makie/plot-dark.png
 preview_html_light: null
 preview_html_dark: null
-quality_score: 88
+quality_score: 85
 review:
   strengths:
-  - 'Outlier visibility fix works well: larger markersize (10) with explicit stroke
-    ring makes outliers clearly readable in both themes'
-  - Notched box plot (show_notch = true) adds a genuine statistical touch and distinguishes
-    this from a plain box overlay
-  - Title enlarged (17→ 21) and now comfortably readable without looking squeezed
-  - Theme-adaptive chrome remains correct — data colors identical between light/dark,
-    only chrome tokens flip
-  - Canvas exactly 3200×1800 with nothing clipped or overflowing
+  - Native Makie violin! and boxplot! recipes take the grouped data directly; Makie
+    computes the KDE and quartiles
+  - Notched boxes via boxplot!'s built-in show_notch add the median confidence interval
+    natively
+  - Theme-tracking ELEVATED_BG box fill and INK strokes keep the box and whiskers
+    standing out against every violin fill in both themes
+  - Outliers drawn with a page-colored ring stay visible on the thin violin tails
+    in both themes
+  - Imprint colors identical across themes; only chrome flips
   weaknesses:
-  - No deliberate visual hierarchy or annotation calling out the escalating Control→Mild→High
-    Stress trend — the story is present in the data but not emphasized
-  - Title still spans under half the plot width; further growth is optional, not required
+  - 'SC-02 (both): the violin tails trail past each group''s data range (High Stress
+    density runs to about 36.5 ng/mL above its highest point at about 31.8, Control
+    and Mild Stress taper to about 0 below their lowest points near 2.4 and 3.1),
+    which also stretches the y axis to about -2, so the C4 property ''tails ending
+    near its data range'' is missed → end each violin at its data extremes (about
+    -4.7 ng/mL at the High Stress top). Likely cause: violin! without datalimits =
+    extrema, so the KDE is drawn over its default padded support.'
+  - 'Suggestion: the escalating Control → Mild → High Stress trend could get a focal
+    emphasis through the ordering of visual weight.'
   image_description: |-
     Light render (plot-light.png):
-      Background: Warm off-white (#FAF8F1), matches spec.
-      Chrome: Title "Cortisol Response by Stress Condition · violin-box · julia · makie · anyplot.ai" in dark ink, visibly larger than attempt 1 (titlesize 17->21), fully legible. Axis labels dark ink, tick labels softer dark gray. Subtle horizontal-only gridlines. Top/right spines removed.
-      Data: Three violins in canonical Imprint order (green/lavender/blue) each with a cream notched box plot (median, IQR, whiskers) centered inside. Outlier dots now clearly visible (dark dots, light stroke ring) above/below whiskers on all three groups - fixed from attempt 1.
+      Background: warm off-white #FAF8F1, no pure white.
+      Chrome: bold dark title 'Cortisol Response by Stress Condition · violin-box · julia · makie · anyplot.ai' centered, ~47% of width; dark axis titles 'Stress Test Condition' and 'Cortisol Level (ng/mL)'; soft-gray tick labels 0-30 and Control / Mild Stress / High Stress; subtle horizontal grid; top and right spines removed. All readable.
+      Data: three violins in Imprint #009E73 (Control), #C475FD (Mild Stress), #4467A3 (High Stress) with dark outline; each holds a narrow cream notched box with a dark median line, whiskers with caps and two dark outlier dots with a light ring. Violin tails extend a few ng/mL past the outliers (High Stress to ~36.5, Control and Mild to ~0).
       Legibility verdict: PASS
 
     Dark render (plot-dark.png):
-      Background: Warm near-black (#1A1A17), matches spec.
-      Chrome: Title now off-white at the same enlarged size, fully legible. Axis labels off-white, tick labels lighter warm gray. Gridlines subtle but visible.
-      Data: Violin fill colors identical to light render (green/lavender/blue) - confirmed unchanged, only chrome flipped. Box fill is dark elevated tone with light stroke/median/notch line, clearly separable from page background. Outlier points now light dots with dark rings, clearly visible against dark violin fill - real improvement over attempt 1 where they were invisible.
+      Background: warm near-black #1A1A17, no pure black.
+      Chrome: title and axis titles in light ink, tick labels light gray, grid subtle; no dark-on-dark text.
+      Data: violin fills identical to the light render (green, purple, blue) with light outlines; boxes switch to the dark elevated fill #242420 with light strokes, median and whiskers; outliers light dots with dark rings. Box and whiskers stand out against all fills.
       Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
-      score: 29
+      score: 30
       max: 30
       items:
       - id: VQ-01
         name: Text Legibility
-        score: 7
+        score: 8
         max: 8
         passed: true
-        comment: Title size increased 17->21, all text readable in both themes
+        comment: Explicit sizes (title 21, labels 14, ticks 12 on fontsize 14, px_per_unit
+          2) at the library prompt's reference; all text readable in both themes
       - id: VQ-02
         name: No Overlap
         score: 6
         max: 6
         passed: true
-        comment: No collisions
+        comment: No text collisions; boxes, whiskers and outliers sit cleanly inside
+          the violins
       - id: VQ-03
         name: Element Visibility
         score: 6
         max: 6
         passed: true
-        comment: Outlier points now clearly visible - fixed from attempt 1 (markersize
-          6->10, added stroke ring)
+        comment: Violins, boxes, whiskers and the six outlier points (markersize 10
+          with a page-colored ring) are clearly visible in both themes
       - id: VQ-04
         name: Color Accessibility
         score: 2
         max: 2
         passed: true
-        comment: Not red-green-only, adequate contrast
+        comment: Green, purple and blue are separated by lightness and hue; the groups
+          are also told apart by their x position and tick labels
       - id: VQ-05
         name: Layout & Canvas
         score: 4
         max: 4
         passed: true
-        comment: Canvas exactly 3200x1800, nothing clipped
+        comment: The plot fills the 3200x1800 canvas with balanced margins; nothing
+          cut off
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
         max: 2
         passed: true
-        comment: Descriptive with units
+        comment: 'Descriptive axis titles with unit: ''Stress Test Condition'', ''Cortisol
+          Level (ng/mL)'''
       - id: VQ-07
         name: Palette Compliance
         score: 2
         max: 2
         passed: true
-        comment: Canonical Imprint order, correct theme backgrounds, data colors identical
-          across themes
+        comment: 'Imprint positions 1-3 in canonical order (#009E73, #C475FD, #4467A3),
+          identical across themes; backgrounds #FAF8F1 / #1A1A17; chrome flips correctly'
     design_excellence:
-      score: 12
+      score: 10
       max: 20
       items:
       - id: DE-01
         name: Aesthetic Sophistication
         score: 5
         max: 8
-        passed: false
-        comment: Notched box plot and refined outlier stroke styling add polish beyond
-          attempt 1's flat box
+        passed: true
+        comment: 'Above the baseline: a theme-tracking ELEVATED_BG box fill and notched
+          boxes give the summary layer its own visual tier against the colored density'
       - id: DE-02
         name: Visual Refinement
-        score: 4
-        max: 6
-        passed: true
-        comment: Spines removed, subtle single-axis grid, generous whitespace
-      - id: DE-03
-        name: Data Storytelling
         score: 3
         max: 6
+        passed: true
+        comment: 'One refinement beyond the spine/grid rules: outliers drawn with
+          a page-colored ring so they separate from the thin violin tails; otherwise
+          baseline whitespace'
+      - id: DE-03
+        name: Data Storytelling
+        score: 2
+        max: 6
         passed: false
-        comment: Escalating trend visible from data alone but no deliberate emphasis
-          or annotation
+        comment: 'Default: the data is displayed in group order, no focal point chosen
+          beyond the Notes'
     spec_compliance:
-      score: 15
+      score: 14
       max: 15
       items:
       - id: SC-01
@@ -121,25 +135,29 @@ review:
         score: 5
         max: 5
         passed: true
-        comment: Correct violin+box combination
+        comment: 'Correct chart type: violin with an embedded box plot'
       - id: SC-02
         name: Required Features
-        score: 4
+        score: 3
         max: 4
         passed: true
-        comment: Median, quartiles, box, whiskers, KDE shape, outliers all present
+        comment: Box centered in the violin, quartiles, median, whiskers and outliers
+          present (C1-C3 met); the violin tails trail several ng/mL past each group's
+          data extremes, missing C4 (defect line)
       - id: SC-03
         name: Data Mapping
         score: 3
         max: 3
         passed: true
-        comment: Groups on x, value on y, correct
+        comment: Groups on x, cortisol on y; shared value axis not forced to zero;
+          readable ticks
       - id: SC-04
         name: Title & Legend
         score: 3
         max: 3
         passed: true
-        comment: Title format correct with descriptive prefix
+        comment: Title follows '{Descriptive} · violin-box · julia · makie · anyplot.ai';
+          no legend needed, groups labelled by x ticks (N/A for legend)
     data_quality:
       score: 15
       max: 15
@@ -149,19 +167,22 @@ review:
         score: 6
         max: 6
         passed: true
-        comment: Density shape, box, quartiles, median, whiskers, outliers all shown
+        comment: Shows density shape, quartiles, median, whiskers and outliers, with
+          differing spreads across groups
       - id: DQ-02
         name: Realistic Context
         score: 5
         max: 5
         passed: true
-        comment: Physiologically plausible cortisol values, neutral framing
+        comment: 'Neutral, plausible lab scenario: cortisol response under three stress
+          conditions'
       - id: DQ-03
         name: Appropriate Scale
         score: 4
         max: 4
         passed: true
-        comment: Sensible ng/mL values for domain
+        comment: Group means 8.5 / 12.0 / 17.5 ng/mL with increasing spread rise plausibly
+          with stress; no Check values in the spec
     code_quality:
       score: 10
       max: 10
@@ -171,7 +192,8 @@ review:
         score: 3
         max: 3
         passed: true
-        comment: No functions/classes
+        comment: 'Reads top to bottom: theme tokens, column constants, Data block
+          binding df, plot, save; no functions'
       - id: CQ-02
         name: Reproducibility
         score: 2
@@ -183,21 +205,22 @@ review:
         score: 2
         max: 2
         passed: true
-        comment: Only used imports
+        comment: CairoMakie, Colors (colorant), DataFrames (DataFrame, dropmissing)
+          and Random all used
       - id: CQ-04
         name: Code Elegance
         score: 2
         max: 2
         passed: true
-        comment: Appropriate complexity, no fake UI
+        comment: Appropriate complexity; no fake UI, no hand-written statistics
       - id: CQ-05
         name: Output & API
         score: 1
         max: 1
         passed: true
-        comment: Saves as plot-$(THEME).png
+        comment: Saves plot-$(THEME).png with the current CairoMakie API
     library_mastery:
-      score: 7
+      score: 6
       max: 10
       items:
       - id: LM-01
@@ -205,22 +228,30 @@ review:
         score: 4
         max: 5
         passed: true
-        comment: Correct Makie violin!/boxplot! API usage
+        comment: 'Above default: native violin!/boxplot! recipes take the grouped
+          data directly with a per-observation color vector; Makie computes KDE and
+          quartiles itself'
       - id: LM-02
         name: Distinctive Features
-        score: 3
+        score: 2
         max: 5
-        passed: false
-        comment: show_notch/notchwidth is a genuine Makie-specific statistical feature
-          beyond a plain overlay
+        passed: true
+        comment: 'Above default: Makie''s built-in show_notch/notchwidth on boxplot!
+          adds the median confidence notch natively'
   verdict: APPROVED
+  model: claude-opus-5-5
+  criteria_version: qc-933b623afc.aqr-60cf7fd770.sg-461c4c05fa.lib-f40e3d5f80
+  rendered_at: '2026-12-09T05:00:25Z'
 impl_tags:
   dependencies: []
   techniques:
   - layer-composition
+  - manual-ticks
   patterns:
   - data-generation
-  dataprep: []
+  - iteration-over-groups
+  dataprep:
+  - kde
   styling:
-  - publication-ready
   - edge-highlighting
+  - grid-styling
