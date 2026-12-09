@@ -5,6 +5,7 @@
 
 using CairoMakie
 using Colors
+using DataFrames
 using LinearAlgebra
 
 # Theme tokens — Imprint palette
@@ -24,16 +25,7 @@ const IMPRINT     = [
     colorant"#99B314",  # 8 — lime
 ]
 
-# Data
-# Open-loop: G(s) = K / (s(s+2)(s+4))
-# Characteristic equation: s³ + 6s² + 8s + K = 0
-# Open-loop poles: s = 0, −2, −4  |  No finite zeros
-# Breakaway point: s ≈ −0.845 at K ≈ 3.08 (two branches merge → complex pair)
-# jω-axis crossings: s = ±j√8 ≈ ±j2.83 at K = 48  (stability boundary)
-
-const OL_POLES = [0.0, -2.0, -4.0]
-const N_BR     = 3
-
+# Closed-loop poles of G(s) = K / (s(s+2)(s+4)): roots of s³ + 6s² + 8s + K = 0
 function companion_roots(K::Float64)
     A = Float64[0   1   0
                 0   0   1
@@ -41,18 +33,28 @@ function companion_roots(K::Float64)
     return complex.(eigvals(A))  # always ComplexF64, even when roots are real
 end
 
-K_range = range(0.0002, 200.0; length = 1200)
+# Constants
+const GAINS      = range(0.0002, 200.0; length = 1200)
+const WN_ARCS    = (2.0, 4.0, 6.0)                              # natural frequency circles
+const ZETA_LINES = ((0.3, "ζ=0.3"), (0.5, "ζ=0.5"), (0.7, "ζ=0.7"))  # damping-ratio rays
 
-# Sort descending by real part: branch 1 (green) ← pole at s=0 (closest to jω axis)
-init = sort(companion_roots(Float64(K_range[1])), by = real, rev = true)
+# Columns: set these to your table's column names
+const REAL      = "Real Axis"        # role: real
+const IMAGINARY = "Imaginary Axis"   # role: imaginary
+const GAIN      = "Gain K"           # role: gain
+const BRANCH    = "Branch"           # role: branch
+
+# Data: replace this block with your own table, for example df = CSV.read("locus.csv", DataFrame)
+# Branches are tracked by nearest-neighbour matching so each stays continuous in K
+init     = sort(companion_roots(Float64(GAINS[1])), by = real, rev = true)
+n_branch = length(init)
 branches = [[c] for c in init]
-
-for k in K_range[2:end]
+for k in GAINS[2:end]
     curr      = companion_roots(Float64(k))
     prev_tips = [b[end] for b in branches]
-    remaining = collect(1:N_BR)
-    assign    = zeros(Int, N_BR)
-    for b in 1:N_BR
+    remaining = collect(1:n_branch)
+    assign    = zeros(Int, n_branch)
+    for b in 1:n_branch
         best_pos, best_d = 1, Inf
         for (pos, j) in enumerate(remaining)
             d = abs(curr[j] - prev_tips[b])
@@ -64,13 +66,47 @@ for k in K_range[2:end]
         assign[b] = remaining[best_pos]
         deleteat!(remaining, best_pos)
     end
-    for b in 1:N_BR
+    for b in 1:n_branch
         push!(branches[b], curr[assign[b]])
     end
 end
+df = DataFrame(
+    REAL      => reduce(vcat, [real.(br) for br in branches]),
+    IMAGINARY => reduce(vcat, [imag.(br) for br in branches]),
+    GAIN      => repeat(collect(GAINS); outer = n_branch),
+    BRANCH    => ["Branch from s=$(round(Int, real(init[b])))" for b in 1:n_branch for _ in GAINS],
+)
 
-bx = [real.(branches[b]) for b in 1:N_BR]
-by = [imag.(branches[b]) for b in 1:N_BR]
+# Plot: reads only df and the constants above
+branch_names = collect(unique(skipmissing(df[!, BRANCH])))
+rows_of      = [findall(x -> isequal(x, nm), df[!, BRANCH]) for nm in branch_names]
+# A missing cell is drawn as a gap (NaN)
+bx = [Float64.(coalesce.(df[!, REAL][r], NaN)) for r in rows_of]
+by = [Float64.(coalesce.(df[!, IMAGINARY][r], NaN)) for r in rows_of]
+bk = [Float64.(coalesce.(df[!, GAIN][r], NaN)) for r in rows_of]
+
+# Open-loop poles are where each branch starts (K → 0)
+pole_x = [x[1] for x in bx]
+pole_y = [y[1] for y in by]
+
+# Imaginary-axis crossings: sign changes of the real part, interpolated linearly
+jw_y, jw_k = Float64[], Float64[]
+for b in eachindex(branch_names)
+    for i in 1:(length(bx[b]) - 1)
+        if bx[b][i] * bx[b][i + 1] < 0
+            t = bx[b][i] / (bx[b][i] - bx[b][i + 1])
+            push!(jw_y, by[b][i] + t * (by[b][i + 1] - by[b][i]))
+            push!(jw_k, bk[b][i] + t * (bk[b][i + 1] - bk[b][i]))
+        end
+    end
+end
+has_jw  = !isempty(jw_y)
+jw_top  = has_jw ? maximum(jw_y) : 0.0
+jw_gain = has_jw ? round(Int, jw_k[argmax(jw_y)]) : 0
+
+x_lo = minimum(filter(isfinite, vcat(bx...))) * 1.2
+x_hi = -x_lo / 3
+y_hi = maximum(abs.(filter(isfinite, vcat(by...)))) * 1.15
 
 # Grid color (INK at 12% opacity)
 gc = RGBAf(INK.r, INK.g, INK.b, 0.12f0)
@@ -87,8 +123,8 @@ ax = Axis(
     title              = "root-locus-basic · julia · makie · anyplot.ai",
     titlesize          = 20,
     titlecolor         = INK,
-    xlabel             = "Real Axis",
-    ylabel             = "Imaginary Axis",
+    xlabel             = REAL,
+    ylabel             = IMAGINARY,
     xlabelsize         = 14,
     ylabelsize         = 14,
     xlabelcolor        = INK,
@@ -115,7 +151,7 @@ ax = Axis(
 vlines!(ax, [0.0]; color = RGBAf(INK.r, INK.g, INK.b, 0.15f0), linewidth = 1.0)
 
 # Constant natural-frequency arcs (left half-plane semicircles, dotted)
-for wn in (2.0, 4.0, 6.0)
+for wn in WN_ARCS
     th = range(π / 2, 3π / 2; length = 120)
     lines!(ax, wn .* cos.(th), wn .* sin.(th);
         color     = RGBAf(INK.r, INK.g, INK.b, 0.15f0),
@@ -125,9 +161,9 @@ for wn in (2.0, 4.0, 6.0)
 end
 
 # Constant damping-ratio lines (dashed radial lines from origin)
-for (zeta, lbl) in ((0.3, "ζ=0.3"), (0.5, "ζ=0.5"), (0.7, "ζ=0.7"))
+for (zeta, lbl) in ZETA_LINES
     phi    = acos(zeta)            # angle from negative real axis
-    r_ext  = 9.0
+    r_ext  = -x_lo
     sx, sy = -cos(phi), sin(phi)  # unit direction into upper half-plane
     col    = RGBAf(INK.r, INK.g, INK.b, 0.22f0)
     lines!(ax, [0.0, r_ext * sx], [0.0,  r_ext * sy]; color = col, linestyle = :dash, linewidth = 1.2)
@@ -141,12 +177,9 @@ for (zeta, lbl) in ((0.3, "ζ=0.3"), (0.5, "ζ=0.5"), (0.7, "ζ=0.7"))
 end
 
 # Locus branches with direction arrows
-branch_colors = IMPRINT[1:3]
-branch_labels = ["Branch from s=0", "Branch from s=−2", "Branch from s=−4"]
-
-for b in 1:N_BR
+for b in eachindex(branch_names)
     xs, ys = bx[b], by[b]
-    lines!(ax, xs, ys; color = branch_colors[b], linewidth = 2.5, label = branch_labels[b])
+    lines!(ax, xs, ys; color = IMPRINT[b], linewidth = 2.5, label = branch_names[b])
 
     # Direction-of-increasing-K arrow (rotated triangle at 40% along branch)
     n  = length(xs)
@@ -156,39 +189,40 @@ for b in 1:N_BR
     scatter!(ax, [xs[ai]], [ys[ai]];
         marker      = :utriangle,
         markersize  = 15,
-        color       = branch_colors[b],
+        color       = IMPRINT[b],
         strokewidth = 0.0,
         rotation    = atan(dy, dx) - π / 2,
     )
 end
 
 # Open-loop poles (× markers)
-scatter!(ax, OL_POLES, zeros(N_BR);
+scatter!(ax, pole_x, pole_y;
     marker     = :xcross,
     markersize = 24,
     color      = INK,
     label      = "Open-loop poles (×)",
 )
 
-# jω-axis crossings at K=48 (stability boundary)
-jw_y = sqrt(8.0)   # ≈ 2.83
-scatter!(ax, [0.0, 0.0], [jw_y, -jw_y];
-    marker      = :diamond,
-    markersize  = 16,
-    color       = IMPRINT[5],
-    strokewidth = 1.5,
-    strokecolor = PAGE_BG,
-    label       = "jω crossings (K=48)",
-)
-text!(ax, 0.2, jw_y + 0.38;
-    text     = "±j$(round(jw_y; digits = 2))\n(K = 48)",
-    color    = INK_SOFT,
-    fontsize = 13,
-    align    = (:left, :center),
-)
+# jω-axis crossings (stability boundary)
+if has_jw
+    scatter!(ax, zeros(length(jw_y)), jw_y;
+        marker      = :diamond,
+        markersize  = 16,
+        color       = IMPRINT[5],
+        strokewidth = 1.5,
+        strokecolor = PAGE_BG,
+        label       = "jω crossings (K=$(jw_gain))",
+    )
+    text!(ax, -0.25, jw_top + 0.38;
+        text     = "±j$(round(jw_top; digits = 2))\n(K = $(jw_gain))",
+        color    = INK_SOFT,
+        fontsize = 13,
+        align    = (:right, :center),
+    )
+end
 
-xlims!(ax, -9.0, 3.0)
-ylims!(ax, -6.0, 6.0)
+xlims!(ax, x_lo, x_hi)
+ylims!(ax, -y_hi, y_hi)
 
 axislegend(ax;
     position        = :rt,
