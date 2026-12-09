@@ -115,7 +115,7 @@ for g in eachindex(regimes)
         width = 0.85,
         show_median = true,
         mediancolor = INK,
-        datalimits = (0, Inf), # yield cannot be negative; trim the KDE tail at zero
+        datalimits = extrema, # end each half's KDE tail at its own data range
     )
 end
 
