@@ -2,126 +2,144 @@ library: makie
 language: julia
 specification_id: shap-summary
 created: '2026-09-09T07:34:00Z'
-updated: '2026-09-09T07:51:48Z'
+updated: '2026-12-09T03:42:21Z'
 generated_by: claude-sonnet
-workflow_run: 34324041735
+workflow_run: 48221767906
 issue: 2923
-language_version: 1.11.9
-library_version: 0.21.9
+language_version: 1.13.4
+library_version: 0.24.16
 preview_url_light: https://storage.googleapis.com/anyplot-images/plots/shap-summary/julia/makie/plot-light.png
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/shap-summary/julia/makie/plot-dark.png
 preview_html_light: null
 preview_html_dark: null
-quality_score: 92
+quality_score: 83
 review:
   strengths:
-  - Features correctly sorted by mean |SHAP| with the most important (Contract Type)
-    at the top, matching the spec exactly.
-  - 'Repair loop addressed both attempt-1 weaknesses: markersize/alpha (7 / 0.7) reduce
-    overplotting, and a subtle accent band now highlights the top feature row for
-    storytelling.'
-  - Beeswarm-style vertical jitter (binned + alternating offsets) meaningfully reduces
-    overlap versus a naive strip plot.
-  - 'Correct use of the Imprint sequential colormap (#009E73 -> #4467A3) for the continuous
-    feature-value encoding, with a clearly labeled Low/High colorbar.'
-  - Synthetic data encodes a realistic, direction-aware feature/SHAP correlation (e.g.
-    higher tenure pushes churn risk down), so the color-vs-position pattern is semantically
-    coherent.
-  - 'Clean chrome: top/right spines removed, subtle gridlines, dashed zero-reference
-    line, theme tokens correctly threaded through all text/spine colors for both renders.'
+  - Features are sorted by mean |SHAP| computed from the data (Contract Type at the
+    top), with one row per feature labeled by name, exactly as the spec asks.
+  - Dots are colored on the Imprint diverging ramp for marks (ANYPLOT_DIV_MARKS, reversed
+    so low = blue, high = red) with the theme's grey midpoint, so mid-value dots stay
+    visible on both backgrounds, and the colorbar marks Low and High.
+  - Binned beeswarm layout spreads dots vertically within their own row while x stays
+    the exact SHAP value; marks sit at their data values.
+  - Thin page-colored stroke around each dot separates dense clumps without hiding
+    the color.
+  - All chrome is threaded through theme tokens (INK, INK_SOFT, PAGE_BG); the dashed
+    zero line reads in both themes without covering dots.
+  - 'Adaptable structure: column constants with roles, one Data block ending in df,
+    plot code reading only df, dropmissing before the per-feature reductions.'
+  - 'Makie GridLayout control: colsize!(fig.layout, 2, Relative(0.035)) sizes a slim
+    colorbar column next to the axis.'
   weaknesses:
-  - Per-row point density in the busiest rows (Contract Type, Tenure) still shows
-    moderate marker overlap even after the markersize/alpha reduction — consider bumping
-    n_bins or jitter_width slightly further for these high-effect-scale features.
-  - Data storytelling relies mainly on the top-row accent band and zero-line; no annotation
-    calls out the positive/negative split explicitly for a first-time viewer.
+  - 'SC-03 (both): the SHAP axis spans about −3.2 to +3.2 but carries only three labelled
+    ticks (−2, 0, 2), so the values of the seven narrower rows, which lie within ±1.3,
+    cannot be read off → labelled ticks every 0.5 or 1 across the range (e.g. −3:1:3).
+    Likely cause: Axis without xticks, leaving Makie''s automatic ticks on the wide
+    symmetric limits.'
+  - 'DQ-02 (both): binary features (Senior Citizen, Dependents, Paperless Billing)
+    and the categorical Contract Type carry continuous standard-normal feature values
+    and a smooth color gradient, which a real churn table cannot produce → give binary
+    features 0/1 values so their rows split into two colored clumps. Likely cause:
+    feature_values_raw = randn(...) for every feature.'
+  - 'DQ-01 (both): every feature has a linear, monotonic effect (signal = direction
+    * value * scale), so no row shows the non-linear pattern a SHAP summary exists
+    to reveal (high and low values pushing the same way) → give at least one feature
+    a non-monotonic effect in the data generation. Likely cause: the single linear
+    formula in the effect loop.'
+  - 'Suggestion: the green band behind the top row adds little beyond the row order;
+    dropping it would keep the focus on the colored dots.'
+  - 'Suggestion: a slightly larger colorbar Low/High label could balance it against
+    the y tick labels.'
   image_description: |-
     Light render (plot-light.png):
-      Background: Warm off-white, consistent with #FAF8F1 — not pure white, not dark.
-      Chrome: Bold centered dark title "shap-summary · julia · makie · anyplot.ai"; y-axis lists features sorted by importance (Contract Type at top down to Senior Citizen at bottom); x-axis labeled "SHAP value (impact on model output)"; dashed black zero-line; subtle vertical gridlines at -2/0/2; top/right spines removed; a faint green accent band highlights the top (Contract Type) row; right-side colorbar labeled "Feature value" with Low/High ticks. All title, axis, tick, and colorbar text is clearly readable against the light background.
-      Data: ~220 jittered beeswarm points per row, colored green (low feature value) to blue (high feature value) via the Imprint sequential colormap, with thin light-colored strokes around markers for separation.
+      Background: warm off-white, consistent with #FAF8F1 — not pure white.
+      Chrome: bold dark title "shap-summary · julia · makie · anyplot.ai" centered at the top (~25% of width); y axis lists ten features from Contract Type (top) to Senior Citizen (bottom) with the axis title "Feature"; x axis "SHAP value (impact on model output)" with ticks −2, 0, 2; subtle vertical grid lines, top/right spines removed; dashed dark-grey zero line; a faint green band behind the Contract Type row; slim colorbar on the right titled "Feature value" with Low (bottom) and High (top). All text dark and clearly readable.
+      Data: about 220 dots per row in a binned beeswarm, colored from blue (low) through a mid grey to red (high) on the Imprint diverging marks ramp, with thin page-colored strokes. Top rows spread wide (about −2.5 to +2.7), lower rows form tight clumps near zero. Mid-grey dots read clearly against the page.
       Legibility verdict: PASS
 
     Dark render (plot-dark.png):
-      Background: Warm near-black, consistent with #1A1A17 — not pure black, not light.
-      Chrome: Same layout with title/axis/tick/colorbar text flipped to light ink, zero-line and gridlines switched to light-on-dark equivalents, and the accent band on the top row rendered as a dark-green tint. No dark-on-dark failures — every text element remains clearly legible against the near-black background.
-      Data: Confirmed identical green-to-blue point colors as the light render — only chrome (background, text, grid, accent band tint) flipped between themes.
+      Background: warm near-black, consistent with #1A1A17 — not pure black.
+      Chrome: same layout with title, axis titles, tick labels and colorbar text in light ink; zero line light dashed; grid subtle; band a dark green tint. No dark-on-dark text anywhere.
+      Data: same blue-grey-red mapping, with the dark-theme grey midpoint (#686762); the red and blue ends are identical to the light render, only the ramp midpoint and chrome flip. Dots stay distinguishable from the background.
       Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
-      score: 28
+      score: 30
       max: 30
       items:
       - id: VQ-01
         name: Text Legibility
-        score: 7
+        score: 8
         max: 8
         passed: true
-        comment: All text readable in both themes at sensible sizes
+        comment: All sizes set at the Makie references (title 20, labels 14, ticks
+          12/13); readable in both themes
       - id: VQ-02
         name: No Overlap
-        score: 5
+        score: 6
         max: 6
         passed: true
-        comment: Moderate point overlap remains in the busiest rows (Contract Type,
-          Tenure)
+        comment: No text collisions; dot overlap in dense rows is permitted by the
+          spec (C5) and eased by strokes
       - id: VQ-03
         name: Element Visibility
         score: 6
         max: 6
         passed: true
-        comment: markersize=7 / alpha=0.7 (attempt-1 fix) resolves prior overplotting
-          concern
+        comment: markersize 7, alpha 0.75 with page-colored stroke suits ~2200 dots;
+          colorbar visible in both themes
       - id: VQ-04
         name: Color Accessibility
         score: 2
         max: 2
         passed: true
-        comment: Green-blue sequential scale, no red-green as sole signal
+        comment: Blue-red diverging ramp is CVD-safe; no red-green signal
       - id: VQ-05
         name: Layout & Canvas
         score: 4
         max: 4
         passed: true
-        comment: 3200x1800 canvas confirmed, good proportions, nothing clipped
+        comment: 3200x1800, axis fills the canvas, nothing clipped
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
         max: 2
         passed: true
-        comment: Descriptive axis label with units/context
+        comment: Descriptive x label with meaning, y titled Feature
       - id: VQ-07
         name: Palette Compliance
         score: 2
         max: 2
         passed: true
-        comment: 'Imprint sequential (#009E73 -> #4467A3) colormap; correct theme
-          backgrounds both renders'
+        comment: ANYPLOT_DIV_MARKS with the theme's grey midpoint; correct backgrounds
+          in both renders
     design_excellence:
-      score: 16
+      score: 10
       max: 20
       items:
       - id: DE-01
         name: Aesthetic Sophistication
-        score: 6
+        score: 5
         max: 8
         passed: true
-        comment: Polished colorbar, halo strokes, accent band beyond generic defaults
+        comment: Page-colored halo strokes on dots and word ticks (Low/High) on a
+          slim colorbar, beyond the baseline
       - id: DE-02
         name: Visual Refinement
-        score: 5
+        score: 3
         max: 6
         passed: true
-        comment: Spines removed, subtle grid, generous whitespace
+        comment: Y grid switched off for categorical rows, x grid only; colorbar column
+          sized to the axis height
       - id: DE-03
         name: Data Storytelling
-        score: 5
+        score: 2
         max: 6
         passed: true
-        comment: Top-feature accent band (attempt-1 fix) plus importance ordering
-          and zero-line guide the viewer
+        comment: Importance order is prescribed by the Notes; no hierarchy chosen
+          beyond it is credited
     spec_compliance:
-      score: 15
+      score: 14
       max: 15
       items:
       - id: SC-01
@@ -129,49 +147,52 @@ review:
         score: 5
         max: 5
         passed: true
-        comment: Correct SHAP beeswarm summary plot
+        comment: SHAP beeswarm summary plot
       - id: SC-02
         name: Required Features
         score: 4
         max: 4
         passed: true
-        comment: Sorted by importance, colored by feature value, zero-line, jittering,
-          all present
+        comment: C1 sorted rows, C2 one dot per sample in its row, C3 blue-red diverging
+          with Low/High colorbar, C4 zero line; jitter used
       - id: SC-03
         name: Data Mapping
-        score: 3
+        score: 2
         max: 3
-        passed: true
-        comment: SHAP value on x, feature rank on y, all 10 features shown
+        passed: false
+        comment: Marks at their SHAP values, but only three x ticks (−2, 0, 2) over
+          ±3.2 (defect line)
       - id: SC-04
         name: Title & Legend
         score: 3
         max: 3
         passed: true
-        comment: Title matches mandated format; colorbar Low/High legend matches feature-value
-          coloring
+        comment: Mandated title; colorbar titled Feature value with Low/High
     data_quality:
-      score: 14
+      score: 13
       max: 15
       items:
       - id: DQ-01
         name: Feature Coverage
         score: 5
         max: 6
-        passed: true
-        comment: Importance, direction, and per-sample distribution all shown
+        passed: false
+        comment: Importance and direction shown, but every effect is linear; no non-linear
+          row (defect line)
       - id: DQ-02
         name: Realistic Context
-        score: 5
+        score: 4
         max: 5
         passed: true
-        comment: Plausible, neutral customer-churn TreeExplainer-style scenario
+        comment: Neutral churn scenario, but binary features carry continuous values
+          (defect line)
       - id: DQ-03
         name: Appropriate Scale
         score: 4
         max: 4
         passed: true
-        comment: SHAP magnitudes and per-feature effect scales are sensible
+        comment: SHAP magnitudes up to ~2.7 log-odds with decreasing importance are
+          plausible; no Check values in the spec
     code_quality:
       score: 10
       max: 10
@@ -181,7 +202,7 @@ review:
         score: 3
         max: 3
         passed: true
-        comment: No functions/classes, flat script
+        comment: Flat script, no functions
       - id: CQ-02
         name: Reproducibility
         score: 2
@@ -199,15 +220,15 @@ review:
         score: 2
         max: 2
         passed: true
-        comment: No fake UI, appropriate complexity for beeswarm binning
+        comment: Beeswarm binning is needed (no swarm recipe installed); compact
       - id: CQ-05
         name: Output & API
         score: 1
         max: 1
         passed: true
-        comment: save("plot-$(THEME).png", fig; px_per_unit=2)
+        comment: save("plot-$(THEME).png"; px_per_unit = 2), Figure(size = ...)
     library_mastery:
-      score: 9
+      score: 6
       max: 10
       items:
       - id: LM-01
@@ -215,28 +236,32 @@ review:
         score: 4
         max: 5
         passed: true
-        comment: Idiomatic Axis/scatter!/Colorbar/hspan!/vlines! usage
+        comment: scatter! with colormap/colorrange, Colorbar with tuple ticks, yticks
+          as (positions, labels), vlines!/hspan!
       - id: LM-02
         name: Distinctive Features
-        score: 5
+        score: 2
         max: 5
         passed: true
-        comment: Custom beeswarm binning, hspan! accent band, custom colorbar tick
-          labels
+        comment: GridLayout colsize! with Relative sizing for the colorbar column
   verdict: APPROVED
+  model: claude-opus-5-5
+  criteria_version: qc-933b623afc.aqr-60cf7fd770.sg-461c4c05fa.lib-f40e3d5f80
+  rendered_at: '2026-12-09T03:38:27Z'
 impl_tags:
   dependencies: []
   techniques:
   - colorbar
+  - custom-colormap
   - manual-ticks
   patterns:
   - data-generation
-  - matrix-construction
   - iteration-over-groups
+  - explicit-figure
   dataprep:
   - binning
   - normalization
   styling:
   - alpha-blending
   - edge-highlighting
-  - custom-colormap
+  - minimal-chrome
