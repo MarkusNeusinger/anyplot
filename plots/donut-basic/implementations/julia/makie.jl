@@ -28,10 +28,9 @@ const IMPRINT_PALETTE = [
 ]
 
 # Constants
-const LABEL_MIN_SHARE = 0.07  # slices narrower than this carry no label inside the ring
+const LABEL_MIN_SHARE = 0.07  # slices narrower than this get an outside label with a leader line
 const OUTER_R = 1.0
 const INNER_R = 0.50
-const N_ARC   = 220
 
 # Columns: set these to your table's column names
 const DEPARTMENT = "Department"             # role: category
@@ -52,9 +51,10 @@ n           = length(categories)
 total       = sum(values)
 proportions = values ./ total
 
-# Segment angles — start from top (−π/2), clockwise
-angles_end   = cumsum(proportions) .* 2π .- π/2
-angles_start = vcat(-π/2, angles_end[1:end-1])
+# Segment angles — start from top (π/2), clockwise
+angles_end   = π/2 .- (cumsum(proportions) .- proportions) .* 2π
+angles_start = π/2 .- cumsum(proportions) .* 2π
+seg_colors   = [IMPRINT_PALETTE[mod1(i, length(IMPRINT_PALETTE))] for i in 1:n]
 
 # Square canvas → 2400×2400 px (size × px_per_unit = 1200 × 2)
 fig = Figure(
@@ -74,26 +74,35 @@ ax = Axis(
 )
 hidespines!(ax)
 hidedecorations!(ax)
-limits!(ax, -1.35, 1.35, -1.35, 1.35)
+limits!(ax, -1.2, 1.2, -1.2, 1.2)
 
-# Annular segments as polygons
-for i in 1:n
-    θs = range(angles_start[i], angles_end[i]; length=N_ARC)
-    ox = OUTER_R .* cos.(θs)
-    oy = OUTER_R .* sin.(θs)
-    ix = INNER_R .* cos.(reverse(θs))
-    iy = INNER_R .* sin.(reverse(θs))
-    pts = Point2f.(vcat(ox, ix), vcat(oy, iy))
-    poly!(ax, pts; color=IMPRINT_PALETTE[mod1(i, length(IMPRINT_PALETTE))], strokecolor=PAGE_BG, strokewidth=3.0)
-end
+# Ring: Makie's pie runs counter-clockwise from 3 o'clock, so draw the reversed
+# order and rotate a quarter turn to read clockwise from 12 o'clock
+ring = pie!(ax, reverse(values);
+            color       = reverse(seg_colors),
+            inner_radius = INNER_R,
+            radius      = OUTER_R,
+            strokecolor = PAGE_BG,
+            strokewidth = 3)
+rotate!(ring, π/2)
 
-# Percentage labels inside segments (skip very small slices)
+# Percentage labels: inside wide segments, outside with a leader line on narrow ones
 dominant_i = argmax(proportions)
 for i in 1:n
-    proportions[i] < LABEL_MIN_SHARE && continue
     θ_mid = (angles_start[i] + angles_end[i]) / 2
-    r_mid = (OUTER_R + INNER_R) / 2
     pct   = round(Int, proportions[i] * 100)
+    if proportions[i] < LABEL_MIN_SHARE
+        lines!(ax, [Point2f(OUTER_R * cos(θ_mid), OUTER_R * sin(θ_mid)),
+                    Point2f(1.12 * cos(θ_mid), 1.12 * sin(θ_mid))];
+               color = INK_SOFT, linewidth = 2)
+        text!(ax, "$(pct)%";
+              position = Point2f(1.15 * cos(θ_mid), 1.15 * sin(θ_mid)),
+              align    = (:right, :bottom),
+              fontsize = 16,
+              color    = INK)
+        continue
+    end
+    r_mid = (OUTER_R + INNER_R) / 2
     is_dominant = (i == dominant_i)
     text!(ax, "$(pct)%";
           position = Point2f(r_mid * cos(θ_mid), r_mid * sin(θ_mid)),
@@ -116,19 +125,18 @@ text!(ax, "Total Budget";
       color    = INK_SOFT)
 
 # Legend
-elems = [PolyElement(color=IMPRINT_PALETTE[mod1(i, length(IMPRINT_PALETTE))], strokecolor=:transparent, strokewidth=0)
-         for i in 1:n]
-Legend(fig[1, 2], elems, categories;
-       labelsize       = 14.0f0,
+elems = [PolyElement(color=c, strokecolor=:transparent, strokewidth=0) for c in seg_colors]
+Legend(fig[2, 1], elems, categories;
+       labelsize       = 16.0f0,
        labelcolor      = INK,
        framevisible    = false,
-       framecolor      = INK_SOFT,
-       backgroundcolor = ELEVATED_BG,
-       patchsize       = (20.0f0, 16.0f0),
-       rowgap          = 10,
-       padding         = (12, 12, 12, 12))
+       orientation     = :horizontal,
+       patchsize       = (22.0f0, 18.0f0),
+       colgap          = 24,
+       padding         = (12, 12, 12, 12),
+       tellheight      = true,
+       tellwidth       = false)
 
-colsize!(fig.layout, 1, Relative(0.72))
-colgap!(fig.layout, 8)
+rowsize!(fig.layout, 1, Relative(0.9))
 
 save("plot-$(THEME).png", fig; px_per_unit=2)
