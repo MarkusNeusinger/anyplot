@@ -1,10 +1,11 @@
 # anyplot.ai
 # bar-diverging-likert: Likert Scale Diverging Bar Chart
 # Library: makie 0.24.16 | Julia 1.13.4
-# Quality: 87/100 | Updated: 2026-11-28
+# Quality: 87/100 | Updated: 2026-12-09
 
 using CairoMakie
 using Colors
+using DataFrames
 using Random
 
 Random.seed!(42)
@@ -27,49 +28,43 @@ const COL_N  = LIKERT_RAMP[0.5]   # Neutral: grey midpoint
 const COL_A  = LIKERT_RAMP[0.75]  # Agree
 const COL_SA = LIKERT_RAMP[1.0]   # Strongly Agree: green pole
 
-# Data — employee engagement survey (10 items, 5-point Likert scale)
-const questions_raw = [
-    "Work-Life Balance",
-    "Team Collaboration",
-    "Management Support",
-    "Career Development",
-    "Compensation & Benefits",
-    "Learning Opportunities",
-    "Job Security",
-    "Company Culture",
-    "Tools & Resources",
-    "Internal Communication",
-]
+# Columns: set these to your table's column names
+const QUESTION = "Question"                    # role: question
+const STRONGLY_DISAGREE = "Strongly Disagree"  # role: strongly_disagree
+const DISAGREE = "Disagree"                    # role: disagree
+const NEUTRAL = "Neutral"                      # role: neutral
+const AGREE = "Agree"                          # role: agree
+const STRONGLY_AGREE = "Strongly Agree"        # role: strongly_agree
 
-# Rows: [SD, D, N, A, SA] as percentages (each row sums to 100)
-const resp_matrix = Float64[
-     5  12  18  42  23;
-     3   8  12  45  32;
-     8  15  20  38  19;
-    10  18  22  32  18;
-    12  20  25  28  15;
-     4  10  16  48  22;
-     6  11  19  40  24;
-     5   9  14  44  28;
-     9  16  21  35  19;
-     7  13  17  40  23;
-]
+# Data: employee engagement survey (10 items, 5-point Likert scale, rows sum to 100)
+Random.seed!(42)
+df = DataFrame(
+    QUESTION => [
+        "Work-Life Balance", "Team Collaboration", "Management Support",
+        "Career Development", "Compensation & Benefits", "Learning Opportunities",
+        "Job Security", "Company Culture", "Tools & Resources", "Internal Communication",
+    ],
+    STRONGLY_DISAGREE => [5, 3, 8, 10, 12, 4, 6, 5, 9, 7],
+    DISAGREE          => [12, 8, 15, 18, 20, 10, 11, 9, 16, 13],
+    NEUTRAL           => [18, 12, 20, 22, 25, 16, 19, 14, 21, 17],
+    AGREE             => [42, 45, 38, 32, 28, 48, 40, 44, 35, 40],
+    STRONGLY_AGREE    => [23, 32, 19, 18, 15, 22, 24, 28, 19, 23],
+)
 
-n_q  = length(questions_raw)
-sd_v = resp_matrix[:, 1]
-d_v  = resp_matrix[:, 2]
-n_v  = resp_matrix[:, 3]
-a_v  = resp_matrix[:, 4]
-sa_v = resp_matrix[:, 5]
+# Plot: reads only df and the constants above
+levels = [STRONGLY_DISAGREE, DISAGREE, NEUTRAL, AGREE, STRONGLY_AGREE]
+level_cols = [COL_SD, COL_D, COL_N, COL_A, COL_SA]
+share(col) = Float64.(coalesce.(df[!, col], 0.0))
 
-# Sort ascending by net agreement (SA + A − SD − D): most negative at bottom
-net_score = sa_v .+ a_v .- sd_v .- d_v
+# Sort ascending by net agreement (SA + A - SD - D): most negative at the bottom
+net_score = share(STRONGLY_AGREE) .+ share(AGREE) .- share(STRONGLY_DISAGREE) .- share(DISAGREE)
 order     = sortperm(net_score)
 
-questions = questions_raw[order]
-sd = sd_v[order]; d = d_v[order]; n = n_v[order]
-a  = a_v[order];  sa = sa_v[order]
+questions = df[!, QUESTION][order]
+sd = share(STRONGLY_DISAGREE)[order]; d = share(DISAGREE)[order]; n = share(NEUTRAL)[order]
+a  = share(AGREE)[order];             sa = share(STRONGLY_AGREE)[order]
 
+n_q    = length(questions)
 y_pos  = collect(1.0:Float64(n_q))
 n_half = n ./ 2.0
 
@@ -95,7 +90,7 @@ ax = Axis(
     title              = title_str,
     titlesize          = title_fs,
     titlecolor         = INK,
-    xlabel             = "← Disagree        Response Share (%)        Agree →",
+    xlabel             = "← $(DISAGREE)        Response Share (%)        $(AGREE) →",
     xlabelcolor        = INK,
     xlabelsize         = 14,
     xticklabelcolor    = INK_SOFT,
@@ -186,7 +181,7 @@ Legend(
         PolyElement(color = COL_A,     strokecolor = :transparent),
         PolyElement(color = COL_SA,    strokecolor = :transparent),
     ],
-    ["Strongly Disagree", "Disagree", "Neutral", "Agree", "Strongly Agree"];
+    levels;
     orientation     = :horizontal,
     framevisible    = false,
     backgroundcolor = ELEVATED_BG,
