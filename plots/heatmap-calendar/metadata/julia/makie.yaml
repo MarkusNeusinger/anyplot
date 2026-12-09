@@ -2,9 +2,9 @@ library: makie
 language: julia
 specification_id: heatmap-calendar
 created: '2026-07-24T20:30:42Z'
-updated: '2026-12-09T03:05:43Z'
+updated: '2026-12-09T03:15:20Z'
 generated_by: claude-sonnet
-workflow_run: 48217107034
+workflow_run: 48218386834
 issue: 1010
 language_version: 1.13.4
 library_version: 0.24.16
@@ -12,7 +12,7 @@ preview_url_light: https://storage.googleapis.com/anyplot-images/plots/heatmap-c
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/heatmap-calendar/julia/makie/plot-dark.png
 preview_html_light: null
 preview_html_dark: null
-quality_score: 83
+quality_score: 84
 review:
   strengths:
   - 'Calendar geometry is exact: weeks as columns, Mon-Sun rows top-down via yreversed,
@@ -25,11 +25,9 @@ review:
     and ticks); both renders fully legible.
   - Clean, flat, seeded script with column constants and a DataFrame the plot reads
     from; Colorbar limits tied to the data maximum.
+  - Month labels sit at the week column holding each month's first day, so they line
+    up with where each month's days begin.
   weaknesses:
-  - 'SC-02 (both): month labels sit at each month''s mid-point week (the 15th), so
-    they do not line up with where each month''s days begin, and no month boundary
-    is visible → place each label at the week of the month''s first day. Likely cause:
-    month_positions computed from m + Day(14).'
   - 'Suggestion: use ANYPLOT_SEQ_FIELDS, the library prompt''s name for the same ramp,
     instead of a local IMPRINT_SEQ copy.'
   - 'Suggestion: pass the raw values with colormap and colorrange to poly! instead
@@ -38,14 +36,14 @@ review:
   image_description: |-
     Light render (plot-light.png):
       Background: warm off-white #FAF8F1, correct.
-      Chrome: bold dark title "heatmap-calendar · julia · makie · anyplot.ai" centred above the grid; month abbreviations Jan-Dec along the top and Mon-Sun down the left in soft ink; horizontal colorbar (0-20 ticks, label "Daily commits") centred below. All text clearly readable.
+      Chrome: bold dark title "heatmap-calendar · julia · makie · anyplot.ai" centred above the grid; month abbreviations Jan-Dec along the top in soft ink, each over the week column holding the month's first day (Jan over the first column, Feb over early February, ...); Mon-Sun down the left; horizontal colorbar (ticks 0-20, label "Daily commits") centred below. All text clearly readable.
       Data: 53x7 grid of padded cells on the imprint_seq light fields ramp: weekends and January pale mint, summer weekdays deep blue, two peak Fridays dark violet. Leading Mon/Tue and trailing Thu-Sun padding cells are faint grey, clearly distinct from the mint low values.
       Legibility verdict: PASS
 
     Dark render (plot-dark.png):
       Background: warm near-black #1A1A17, correct.
       Chrome: light title, month and weekday labels and colorbar text, all readable; no dark-on-dark text.
-      Data: same geometry; the continuous ramp uses the dark fields stops (dark olive low, brand green mid, pale blue high), so weekends recede and summer peaks glow. Padding cells near-black grey, distinct from the olive zero days.
+      Data: same geometry and month label positions; the continuous ramp uses the dark fields stops (dark olive low, brand green mid, pale blue high), so weekends recede and summer peaks glow. Padding cells near-black grey, distinct from the olive zero days.
       Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
@@ -58,15 +56,14 @@ review:
         max: 8
         passed: true
         comment: Sizes set explicitly (title 26, ticks 19, colorbar label 18 / ticks
-          15), all above the Makie references; every text element readable in both
-          themes
+          15); every text element readable in both themes
       - id: VQ-02
         name: No Overlap
         score: 6
         max: 6
         passed: true
         comment: No text collisions; padded cells, month and weekday labels clear
-          of the grid
+          of the grid and of each other
       - id: VQ-03
         name: Element Visibility
         score: 6
@@ -86,13 +83,14 @@ review:
         score: 4
         max: 4
         passed: true
-        comment: 3200x1800, calendar fills the width, block centred, nothing clipped
+        comment: 3200x1800, calendar fills the width, block centred vertically, nothing
+          clipped
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
         max: 2
         passed: true
-        comment: Weekday and month labels, colorbar titled 'Daily commits'
+        comment: Weekday and month labels; colorbar titled 'Daily commits'
       - id: VQ-07
         name: Palette Compliance
         score: 2
@@ -108,26 +106,26 @@ review:
         name: Aesthetic Sophistication
         score: 5
         max: 8
-        passed: true
+        passed: false
         comment: 'Beyond baseline: padded tile cells with an even gutter, soft-ink
-          tick labels beneath a strong ink title, the colorbar sized to 40 % width
-          and set tight under the grid'
+          tick labels beneath a strong ink title, colorbar sized to 40 % width and
+          set tight under the grid'
       - id: DE-02
         name: Visual Refinement
         score: 3
         max: 6
-        passed: true
+        passed: false
         comment: 'Beyond baseline: ticks hidden as well as spines and grid, month
-          labels moved to the top, the cell gutter (pad 0.09) chosen for a calendar
+          axis moved to the top, the cell gutter (pad 0.09) chosen for a calendar
           read'
       - id: DE-03
         name: Data Storytelling
         score: 2
         max: 6
-        passed: true
+        passed: false
         comment: 'Default: data displayed with no hierarchy chosen beyond the Notes'
     spec_compliance:
-      score: 14
+      score: 15
       max: 15
       items:
       - id: SC-01
@@ -138,19 +136,18 @@ review:
         comment: 'Correct calendar heatmap: weeks as columns, Mon-Sun rows'
       - id: SC-02
         name: Required Features
-        score: 3
+        score: 4
         max: 4
-        passed: false
-        comment: Weekday labels, sequential ramp, neutral empty cells and colorbar
-          present; month labels centred mid-month rather than lined up with where
-          each month begins (C2, defect line)
+        passed: true
+        comment: Weekday labels, sequential ramp, neutral empty cells, colorbar, and
+          month labels at the week holding each month's first day (C2) all present
       - id: SC-03
         name: Data Mapping
         score: 3
         max: 3
         passed: true
-        comment: Each date at its own week/weekday cell, value mapped to color via
-          colorbar limits 0..vmax; colorbar ticks 0-20 readable
+        comment: Each date at its own week/weekday cell, value mapped to color with
+          limits 0..vmax shared by the Colorbar; colorbar ticks 0-20 readable
       - id: SC-04
         name: Title & Legend
         score: 3
@@ -224,19 +221,19 @@ review:
         name: Idiomatic Usage
         score: 3
         max: 5
-        passed: true
-        comment: 'Default: poly! over Rect2f cells, Colorbar, GridLayout rows; idiomatic
-          but nothing beyond the library prompt'
+        passed: false
+        comment: 'Default: poly! over Rect2f cells, Colorbar, GridLayout rows with
+          Fixed row sizes; idiomatic but nothing beyond the library prompt'
       - id: LM-02
         name: Distinctive Features
         score: 1
         max: 5
-        passed: true
+        passed: false
         comment: 'Default: no distinctive Makie feature beyond what the prompt mandates'
   verdict: APPROVED
   model: claude-opus-5-5
   criteria_version: qc-933b623afc.aqr-60cf7fd770.sg-461c4c05fa.lib-f40e3d5f80
-  rendered_at: '2026-12-09T03:01:58Z'
+  rendered_at: '2026-12-09T03:12:29Z'
 impl_tags:
   dependencies: []
   techniques:
@@ -245,9 +242,9 @@ impl_tags:
   - patches
   patterns:
   - data-generation
-  - explicit-figure
+  - iteration-over-groups
   dataprep:
   - time-series
   styling:
-  - minimal-chrome
   - custom-colormap
+  - minimal-chrome
