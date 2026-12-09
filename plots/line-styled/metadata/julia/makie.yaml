@@ -2,9 +2,9 @@ library: makie
 language: julia
 specification_id: line-styled
 created: '2026-09-05T08:33:14Z'
-updated: '2026-12-08T21:42:49Z'
+updated: '2026-12-09T12:07:04Z'
 generated_by: claude-sonnet
-workflow_run: 48165143298
+workflow_run: 48294820039
 issue: 2598
 language_version: 1.13.4
 library_version: 0.24.16
@@ -12,39 +12,39 @@ preview_url_light: https://storage.googleapis.com/anyplot-images/plots/line-styl
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/line-styled/julia/makie/plot-dark.png
 preview_html_light: null
 preview_html_dark: null
-quality_score: 86
+quality_score: 85
 review:
   strengths:
-  - All four standard styles (solid, dashed, dotted, dash-dot) at one linewidth of
-    3.5, and the dots, dashes and dash-dot pattern stay recognizable along all 168
+  - All four standard styles (solid, dashed, dotted, dash-dot) drawn at one linewidth
+    of 3.5; dots, dashes and the dash-dot pattern stay recognizable along all 168
     hourly points in both renders
-  - Legend placed in its own GridLayout cell (Legend(fig[1, 2], ax)) with patchsize
-    = (70, 20), so every swatch shows several repeats of its pattern and sits clear
+  - Legend placed in its own GridLayout cell with Legend(fig[1, 2], ax) and patchsize
+    = (70, 20), so each swatch shows several repeats of its pattern and sits clear
     of the data
-  - X ticks every 24 hours (xticks = 0:24:...) line up with the daily cycle of the
-    latency data, so each day reads as one period
-  - Theme tokens threaded through title, subtitle, labels, ticks, spines, grid and
-    legend; both renders are fully legible and the Imprint colors are identical across
-    themes
+  - X ticks every 24 hours (xticks = 0:24:...) line up with the daily cycle, so each
+    day reads as one period
+  - Theme tokens threaded through title, subtitle, axis labels, ticks, spines, grid
+    and legend; both renders fully legible with identical Imprint colors
   - 'Realistic, neutral scenario: a week of hourly API latency percentiles with p50
-    < p90 < p99 < p99.9 and a plausible diurnal cycle; the subtitle''s ~6x ratio is
-    computed from the data'
+    < p90 < p99 < p99.9; the subtitle''s ~6x ratio is computed from the data'
+  - Series names live in one SERIES vector, so the plot code adapts to another table's
+    columns
   weaknesses:
   - 'Suggestion: the translucent band between p99 and p99.9 is a layer the spec does
-    not ask for; a version without it would show the line styles alone, as a monochrome
+    not ask for; without it the chart would show the line styles alone, as a monochrome
     print would.'
   - 'Suggestion: ending the x ticks at 168 (the full week) instead of 144 would close
     the last day on the axis.'
   image_description: |-
     Light render (plot-light.png):
-      Background: Warm off-white, consistent with #FAF8F1; not pure white.
-      Chrome: Bold title "API Latency Percentiles · line-styled · julia · makie · anyplot.ai" top-center (about half the width), soft-gray subtitle "p99.9 tail latency runs ~6× the p50 baseline" below. Axis titles "Time (hours)" and "Response Time (ms)" in dark ink, tick labels (0–144 every 24 h; 200/400/600) in soft gray. Top/right spines hidden, subtle horizontal grid only. Legend outside the axes at top right, no frame, long swatches (solid, dashed, dotted, dash-dot) with p50/p90/p99/p99.9 labels. All text readable.
-      Data: p50 solid #009E73 (bottom), p90 dashed lavender #C475FD, p99 dotted blue #4467A3, p99.9 dash-dot ochre #BD8233 (top), all at one width; a translucent ochre band fills between p99 and p99.9. Seven daily cycles visible; patterns recognizable along each line.
+      Background: Warm off-white consistent with #FAF8F1; not pure white.
+      Chrome: Bold dark title "API Latency Percentiles · line-styled · julia · makie · anyplot.ai" centered at top (~50% width), soft-gray subtitle "p99.9 tail latency runs ~6× the p50 baseline". Axis titles "Time (hours)" and "Response Time (ms)" in dark ink; tick labels 0–144 every 24 h and 200/400/600 in soft gray. Top/right spines hidden, subtle horizontal grid only. Frameless legend outside the axes top right with long swatches and labels p50/p90/p99/p99.9. All text readable.
+      Data: p50 solid #009E73 (bottom), p90 dashed #C475FD, p99 dotted #4467A3, p99.9 dash-dot #BD8233 (top), all one width; translucent ochre band between p99 and p99.9. Seven daily cycles; patterns recognizable along each line.
       Legibility verdict: PASS
 
     Dark render (plot-dark.png):
-      Background: Warm near-black, consistent with #1A1A17; not pure black.
-      Chrome: Title in light ink, subtitle, axis titles, tick labels and legend labels in light/soft-light gray; no dark-on-dark text anywhere. Grid lines subtle but visible.
+      Background: Warm near-black consistent with #1A1A17; not pure black.
+      Chrome: Title in light ink; subtitle, axis titles, tick and legend labels in light/soft-light gray; no dark-on-dark text. Grid subtle but visible.
       Data: Same four Imprint colors and line styles as the light render, identical hues; the ochre band shows as a dark translucent fill. Brand green p50 clearly visible.
       Legibility verdict: PASS
   criteria_checklist:
@@ -58,13 +58,13 @@ review:
         max: 8
         passed: true
         comment: Sizes set explicitly (title 28, subtitle 20, axis titles 20, ticks
-          16, legend 18), all above the Makie reference; readable in both themes
+          16, legend 18); readable in both themes
       - id: VQ-02
         name: No Overlap
         score: 6
         max: 6
         passed: true
-        comment: No text collisions; legend sits outside the axes clear of the data
+        comment: No text collisions; legend outside the axes
       - id: VQ-03
         name: Element Visibility
         score: 6
@@ -77,15 +77,15 @@ review:
         score: 2
         max: 2
         passed: true
-        comment: Line style carries the series distinction on top of color; no red-green
+        comment: Line style carries the distinction on top of color; no red-green
           pair
       - id: VQ-05
         name: Layout & Canvas
         score: 4
         max: 4
         passed: true
-        comment: Plot fills the canvas with the legend in its own column; 3200x1800;
-          nothing cut off
+        comment: 3200x1800; plot fills the canvas with legend in its own column; nothing
+          cut off
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
@@ -97,8 +97,8 @@ review:
         score: 2
         max: 2
         passed: true
-        comment: '#009E73 first, then canonical Imprint order; correct backgrounds;
-          colors identical across themes'
+        comment: '#009E73 first, canonical Imprint order; correct backgrounds; colors
+          identical across themes'
     design_excellence:
       score: 11
       max: 20
@@ -108,22 +108,22 @@ review:
         score: 5
         max: 8
         passed: true
-        comment: Deliberate title/subtitle hierarchy (28/20) with soft-ink subtitle
-          and a legend scaled to the axis text, beyond the baseline
+        comment: Deliberate title/subtitle hierarchy (28/20, subtitle in soft ink)
+          and legend text scaled to the axis text, beyond the baseline
       - id: DE-02
         name: Visual Refinement
         score: 3
         max: 6
         passed: true
-        comment: X ticks chosen at 24 h to match the daily cycle; legend moved out
-          of the data into its own grid cell, top-aligned
+        comment: X ticks chosen at 24 h to match the daily cycle; legend moved into
+          its own top-aligned grid cell
       - id: DE-03
         name: Data Storytelling
         score: 3
         max: 6
         passed: true
-        comment: Subtitle states the p99.9/p50 ratio computed from the data, giving
-          a focal reading beyond the Notes
+        comment: Subtitle states the p99.9/p50 ratio computed from the data, a focal
+          reading beyond the Notes; the band earns no credit as an unasked addition
     spec_compliance:
       score: 15
       max: 15
@@ -133,28 +133,27 @@ review:
         score: 5
         max: 5
         passed: true
-        comment: Multi-series styled line plot, correct type
+        comment: Multi-series styled line plot
       - id: SC-02
         name: Required Features
         score: 4
         max: 4
         passed: true
-        comment: All four standard styles, legend mapping styles to names, one linewidth;
-          every 'A good version shows' bullet (C1-C5) met
+        comment: Four standard styles, legend mapping styles to names, one linewidth;
+          C1-C5 met
       - id: SC-03
         name: Data Mapping
         score: 3
         max: 3
         passed: true
-        comment: X = hours, Y = latency; full range shown, marks at their values,
-          readable ticks
+        comment: X = hours, Y = latency; full range shown, marks at their values
       - id: SC-04
         name: Title & Legend
         score: 3
         max: 3
         passed: true
-        comment: Title in the mandated format with a descriptive prefix; legend swatches
-          show each full pattern
+        comment: Mandated title format with descriptive prefix; legend swatches show
+          each full pattern
     data_quality:
       score: 15
       max: 15
@@ -164,7 +163,7 @@ review:
         score: 6
         max: 6
         passed: true
-        comment: Shows all four styles across overlapping-scale periodic series
+        comment: All four styles on periodic series at distinct levels
       - id: DQ-02
         name: Realistic Context
         score: 5
@@ -187,7 +186,7 @@ review:
         score: 3
         max: 3
         passed: true
-        comment: Flat Imports -> Data -> Plot -> Save script, no functions
+        comment: Flat Imports -> Data -> Plot -> Save, no functions
       - id: CQ-02
         name: Reproducibility
         score: 2
@@ -205,50 +204,47 @@ review:
         score: 2
         max: 2
         passed: true
-        comment: Appropriate complexity; coalesce/Float64 per library prompt; no fake
-          UI
+        comment: Appropriate complexity; no fake UI
       - id: CQ-05
         name: Output & API
         score: 1
         max: 1
         passed: true
-        comment: save("plot-$(THEME).png", fig; px_per_unit = 2) with current size
-          keyword
+        comment: save("plot-$(THEME).png", fig; px_per_unit = 2), current API
     library_mastery:
-      score: 5
+      score: 4
       max: 10
       items:
       - id: LM-01
         name: Idiomatic Usage
-        score: 4
+        score: 3
         max: 5
         passed: true
-        comment: Legend placed in the Figure's GridLayout (fig[1, 2]) from the axis,
-          with patchsize tuned for the patterns; idiomatic Axis attributes
+        comment: 'Default: idiomatic lines!/Axis attributes and Legend(fig[1, 2],
+          ax) layout; nothing beyond the prompt''s patterns'
       - id: LM-02
         name: Distinctive Features
         score: 1
         max: 5
-        passed: true
-        comment: 'Default: lines!/band! linestyles are standard Makie; nothing distinctive
-          beyond the prompt'
+        passed: false
+        comment: 'Default: linestyle symbols are standard Makie; band! is an unasked
+          addition and earns no credit'
   verdict: APPROVED
   model: claude-opus-5-5
   criteria_version: qc-933b623afc.aqr-60cf7fd770.sg-461c4c05fa.lib-f40e3d5f80
-  rendered_at: '2026-12-08T21:39:06Z'
+  rendered_at: '2026-12-09T12:04:08Z'
 impl_tags:
   dependencies: []
   techniques:
-  - legends
-  - subtitle
   - custom-legend
+  - layer-composition
+  - manual-ticks
   patterns:
   - data-generation
-  - dataframe-input
   - iteration-over-groups
+  - explicit-figure
   dataprep:
   - time-series
   styling:
-  - minimal-chrome
   - alpha-blending
-  - theme-adaptive
+  - minimal-chrome
