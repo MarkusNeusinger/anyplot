@@ -134,8 +134,11 @@ hm = heatmap!(
     nan_color  = PAGE_BG,
 )
 
-vlines!(ax, boundaries; color = INK_SOFT, linewidth = 1.5)
-hlines!(ax, boundaries; color = INK_SOFT, linewidth = 1.5)
+# A single group has no boundary, and an empty line plot cannot be saved
+if !isempty(boundaries)
+    vlines!(ax, boundaries; color = INK_SOFT, linewidth = 1.5)
+    hlines!(ax, boundaries; color = INK_SOFT, linewidth = 1.5)
+end
 
 Colorbar(
     fig[1, 2], hm;
