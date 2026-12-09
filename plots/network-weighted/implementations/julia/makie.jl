@@ -5,10 +5,9 @@
 
 using CairoMakie
 using Colors
+using DataFrames
 using Random
 using Statistics
-
-Random.seed!(42)
 
 # --- Theme tokens -----------------------------------------------------------
 const THEME       = get(ENV, "ANYPLOT_THEME", "light")
@@ -17,56 +16,75 @@ const ELEVATED_BG = THEME == "light" ? colorant"#FFFDF6" : colorant"#242420"
 const INK         = THEME == "light" ? colorant"#1A1A17" : colorant"#F0EFE8"
 const INK_SOFT    = THEME == "light" ? colorant"#4A4A44" : colorant"#B8B7B0"
 
+# Imprint palette
 const IMPRINT_PALETTE = [
-    colorant"#009E73",  # 1 — Americas
-    colorant"#C475FD",  # 2 — Europe
-    colorant"#4467A3",  # 3 — Asia
+    colorant"#009E73", colorant"#C475FD", colorant"#4467A3", colorant"#BD8233",
+    colorant"#AE3030", colorant"#2ABCCD", colorant"#954477", colorant"#99B314",
 ]
 
-# --- Data: bilateral trade network, annual volume in billions USD ----------
-countries = [
-    "USA", "China", "Germany", "Japan", "UK", "France",
-    "India", "Brazil", "South Korea", "Canada", "Mexico", "Netherlands",
-]
-region = [1, 3, 2, 3, 2, 2, 3, 1, 3, 1, 1, 2]
-region_names = ["Americas", "Europe", "Asia"]
-n = length(countries)
+# Columns: set these to your table's column names
+const SOURCE = "Source country"          # role: source
+const TARGET = "Target country"          # role: target
+const WEIGHT = "Trade volume (USD bn)"   # role: weight
+const SOURCE_GROUP = "Source region"     # role: source_group
+const TARGET_GROUP = "Target region"     # role: target_group
 
-# (source, target, weight) — weight is annual trade volume in $B, scaled to
-# realistic bilateral-trade magnitudes while preserving the relative ranking
-# (China/Canada/Mexico as USA's top partners)
-edges = [
-    (1, 2, 575), (1, 10, 520), (1, 11, 460), (1, 3, 200), (1, 4, 240), (1, 5, 175),
-    (2, 3, 265), (2, 4, 330), (2, 9, 285), (2, 12, 155),
-    (3, 6, 220), (3, 12, 185), (3, 5, 165),
-    (6, 5, 140), (5, 12, 120), (4, 9, 130),
-    (7, 2, 110), (7, 1, 95),
-    (8, 1, 80), (8, 2, 90),
-    (11, 2, 65), (10, 2, 75),
-    (12, 6, 90), (9, 1, 105),
+# Data: replace this block with your own edge table, for example df = CSV.read("edges.csv", DataFrame)
+Random.seed!(42)
+region_of = Dict(
+    "USA" => "Americas", "Canada" => "Americas", "Mexico" => "Americas", "Brazil" => "Americas",
+    "China" => "Asia", "Japan" => "Asia", "India" => "Asia", "South Korea" => "Asia",
+    "Germany" => "Europe", "UK" => "Europe", "France" => "Europe", "Netherlands" => "Europe",
+)
+trade = [
+    ("USA", "China", 575), ("USA", "Canada", 520), ("USA", "Mexico", 460), ("USA", "Germany", 200),
+    ("USA", "Japan", 240), ("USA", "UK", 175), ("China", "Germany", 265), ("China", "Japan", 330),
+    ("China", "South Korea", 285), ("China", "Netherlands", 155), ("Germany", "France", 220),
+    ("Germany", "Netherlands", 185), ("Germany", "UK", 165), ("France", "UK", 140),
+    ("UK", "Netherlands", 120), ("Japan", "South Korea", 130), ("India", "China", 110),
+    ("India", "USA", 95), ("Brazil", "USA", 80), ("Brazil", "China", 90), ("Mexico", "China", 65),
+    ("Canada", "China", 75), ("Netherlands", "France", 90), ("South Korea", "USA", 105),
 ]
-weights = [w for (_, _, w) in edges]
+df = DataFrame(
+    SOURCE => [s for (s, _, _) in trade],
+    TARGET => [t for (_, t, _) in trade],
+    WEIGHT => [w for (_, _, w) in trade],
+    SOURCE_GROUP => [region_of[s] for (s, _, _) in trade],
+    TARGET_GROUP => [region_of[t] for (_, t, _) in trade],
+)
+
+# Plot: reads only df and the constants above
+rows = dropmissing(df, [SOURCE, TARGET, WEIGHT])
+nodes = unique(vcat(rows[!, SOURCE], rows[!, TARGET]))
+n = length(nodes)
+node_index = Dict(name => i for (i, name) in enumerate(nodes))
+node_group = Dict(vcat(rows[!, SOURCE] .=> rows[!, SOURCE_GROUP], rows[!, TARGET] .=> rows[!, TARGET_GROUP]))
+groups = unique([node_group[name] for name in nodes])
+group_of = [findfirst(==(node_group[name]), groups) for name in nodes]
+
+src = [node_index[s] for s in rows[!, SOURCE]]
+dst = [node_index[t] for t in rows[!, TARGET]]
+weights = Float64.(rows[!, WEIGHT])
+n_edges = length(weights)
 min_weight, max_weight = extrema(weights)
 mean_weight = mean(weights)
 
-weighted_degree = zeros(Int, n)
-for (a, b, w) in edges
-    weighted_degree[a] += w
-    weighted_degree[b] += w
+weighted_degree = zeros(n)
+for e in 1:n_edges
+    weighted_degree[src[e]] += weights[e]
+    weighted_degree[dst[e]] += weights[e]
 end
+deg_lo, deg_hi = extrema(weighted_degree)
 
-# --- Force-directed layout, weight-scaled attraction (hand-rolled
-#     Fruchterman-Reingold — no NetworkLayout.jl, which is not installed
-#     in the CI runtime). Heavier edges pull their endpoints closer. --------
+# Force-directed layout (Fruchterman-Reingold, hand-rolled because
+# NetworkLayout.jl is not installed): heavier edges pull endpoints closer.
 pos_x = randn(n) .* 3.0
 pos_y = randn(n) .* 3.0
 k = sqrt(180.0 / n)
-
 for iter in 0:299
-    t_step = max(1.0 * 0.97^iter, 0.005)
+    t_step = max(0.97^iter, 0.005)
     dx = zeros(n)
     dy = zeros(n)
-
     for i in 1:n, j in 1:n
         if i != j
             δx = pos_x[i] - pos_x[j]
@@ -77,18 +95,17 @@ for iter in 0:299
             dy[i] += δy / d * f
         end
     end
-
-    for (a, b, w) in edges
+    for e in 1:n_edges
+        a, b = src[e], dst[e]
         δx = pos_x[a] - pos_x[b]
         δy = pos_y[a] - pos_y[b]
         d  = max(sqrt(δx^2 + δy^2), 1e-4)
-        f  = (w / mean_weight) * d^2 / k
+        f  = (weights[e] / mean_weight) * d^2 / k
         dx[a] -= δx / d * f
         dy[a] -= δy / d * f
         dx[b] += δx / d * f
         dy[b] += δy / d * f
     end
-
     for i in 1:n
         disp = sqrt(dx[i]^2 + dy[i]^2)
         if disp > 0
@@ -97,15 +114,64 @@ for iter in 0:299
         end
     end
 end
-
 pos_x = 0.06 .+ 0.88 .* (pos_x .- minimum(pos_x)) ./ (maximum(pos_x) - minimum(pos_x))
 pos_y = 0.10 .+ 0.82 .* (pos_y .- minimum(pos_y)) ./ (maximum(pos_y) - minimum(pos_y))
 
-node_colors = [IMPRINT_PALETTE[region[i]] for i in 1:n]
-node_sizes  = 20.0 .+ 40.0 .* (weighted_degree .- minimum(weighted_degree)) ./
-              (maximum(weighted_degree) - minimum(weighted_degree))
+node_size(d) = 20.0 + 40.0 * (d - deg_lo) / (deg_hi - deg_lo)
+edge_width(w) = 1.4 + (w - min_weight) / (max_weight - min_weight) * (9.0 - 1.4)
+node_sizes = node_size.(weighted_degree)
 
-# --- Plot ---------------------------------------------------------------
+# Edge routing: each edge is two segments through a bent midpoint. The bend
+# is the smallest sideways offset (in approximate screen pixels) that keeps
+# both segments clear of every node that is not one of the edge's endpoints.
+AX_W, AX_H = 1250.0, 780.0
+to_px(x, y) = (x * AX_W, y * AX_H)
+
+function seg_dist(p, a, b)
+    abx, aby = b[1] - a[1], b[2] - a[2]
+    t = clamp(((p[1] - a[1]) * abx + (p[2] - a[2]) * aby) / max(abx^2 + aby^2, 1e-9), 0.0, 1.0)
+    return hypot(p[1] - a[1] - t * abx, p[2] - a[2] - t * aby)
+end
+
+bends = [0.0, 30.0, -30.0, 60.0, -60.0, 100.0, -100.0, 150.0, -150.0, 210.0, -210.0]
+edge_mid = Vector{Point2f}(undef, n_edges)
+for e in 1:n_edges
+    a, b = src[e], dst[e]
+    pa, pb = to_px(pos_x[a], pos_y[a]), to_px(pos_x[b], pos_y[b])
+    len = max(hypot(pb[1] - pa[1], pb[2] - pa[2]), 1e-4)
+    perp = (-(pb[2] - pa[2]) / len, (pb[1] - pa[1]) / len)
+    sgn = isodd(e) ? 1.0 : -1.0
+    chosen = bends[end]
+    for bend in bends
+        mid = ((pa[1] + pb[1]) / 2 + perp[1] * bend * sgn, (pa[2] + pb[2]) / 2 + perp[2] * bend * sgn)
+        clear = all(setdiff(1:n, (a, b))) do i
+            c = to_px(pos_x[i], pos_y[i])
+            clearance = node_sizes[i] / 2 + edge_width(weights[e]) / 2 + 6
+            min(seg_dist(c, pa, mid), seg_dist(c, mid, pb)) > clearance
+        end
+        if clear
+            chosen = bend
+            break
+        end
+    end
+    mx = ((pa[1] + pb[1]) / 2 + perp[1] * chosen * sgn) / AX_W
+    my = ((pa[2] + pb[2]) / 2 + perp[2] * chosen * sgn) / AX_H
+    edge_mid[e] = Point2f(mx, my)
+end
+
+edge_points = Vector{Point2f}(undef, 4 * n_edges)
+edge_widths = Vector{Float32}(undef, 4 * n_edges)
+for e in 1:n_edges
+    p1 = Point2f(pos_x[src[e]], pos_y[src[e]])
+    p2 = Point2f(pos_x[dst[e]], pos_y[dst[e]])
+    edge_points[(4 * e - 3):(4 * e)] = [p1, edge_mid[e], edge_mid[e], p2]
+    edge_widths[(4 * e - 3):(4 * e)] .= edge_width(weights[e])
+end
+
+top_idx = argmax(weights)
+group_color(g) = IMPRINT_PALETTE[mod1(g, length(IMPRINT_PALETTE))]
+node_colors = group_color.(group_of)
+
 title_text = "Global Trade Network · network-weighted · julia · makie · anyplot.ai"
 title_size = length(title_text) > 67 ? round(Int, 20 * 67 / length(title_text)) : 20
 
@@ -132,61 +198,33 @@ ax = Axis(
     xticklabelsvisible = false,
     yticklabelsvisible = false,
 )
-
 limits!(ax, 0, 1, 0, 1)
 
-# Edges — linewidth encodes trade volume, the spec's primary signal. Each
-# edge is a 2-segment polyline bowed through a perpendicular-offset midpoint
-# (sign alternating by index) so near-parallel edges converging on the same
-# hub node stay visually separable instead of overlapping — still a single
-# batched linesegments! call.
-edge_points = Vector{Point2f}(undef, 4 * length(edges))
-edge_widths = Vector{Float32}(undef, 4 * length(edges))
-edge_mid    = Vector{Point2f}(undef, length(edges))
-top_idx     = argmax(weights)
-for (idx, (a, b, w)) in enumerate(edges)
-    p1 = Point2f(pos_x[a], pos_y[a])
-    p2 = Point2f(pos_x[b], pos_y[b])
-    edx, edy = pos_x[b] - pos_x[a], pos_y[b] - pos_y[a]
-    ed = max(sqrt(edx^2 + edy^2), 1e-4)
-    perp_x, perp_y = -edy / ed, edx / ed
-    curve_sign = isodd(idx) ? 1.0 : -1.0
-    mx, my = (pos_x[a] + pos_x[b]) / 2, (pos_y[a] + pos_y[b]) / 2
-    mid = Point2f(mx + perp_x * 0.028 * curve_sign, my + perp_y * 0.028 * curve_sign)
-    edge_mid[idx] = mid
-
-    width = 1.4 + (w - min_weight) / (max_weight - min_weight) * (9.0 - 1.4)
-    edge_points[4idx - 3] = p1
-    edge_points[4idx - 2] = mid
-    edge_points[4idx - 1] = mid
-    edge_points[4idx]     = p2
-    edge_widths[4idx - 3] = width
-    edge_widths[4idx - 2] = width
-    edge_widths[4idx - 1] = width
-    edge_widths[4idx]     = width
-end
+# Edges: linewidth encodes trade volume
 linesegments!(ax, edge_points; color = (INK_SOFT, 0.4), linewidth = edge_widths)
 
-# Highlight the single strongest trade corridor as a sharper storytelling focal point
-top_a, top_b, top_w = edges[top_idx]
-top_width = 1.4 + (top_w - min_weight) / (max_weight - min_weight) * (9.0 - 1.4)
+# Strongest corridor highlighted with its value
 lines!(
     ax,
-    [Point2f(pos_x[top_a], pos_y[top_a]), edge_mid[top_idx], Point2f(pos_x[top_b], pos_y[top_b])];
+    [Point2f(pos_x[src[top_idx]], pos_y[src[top_idx]]), edge_mid[top_idx], Point2f(pos_x[dst[top_idx]], pos_y[dst[top_idx]])];
     color     = (IMPRINT_PALETTE[1], 0.85),
-    linewidth = top_width + 1.5,
+    linewidth = edge_width(weights[top_idx]) + 1.5,
 )
-text!(
-    ax, [edge_mid[top_idx][1]], [edge_mid[top_idx][2]];
-    text     = ["Top corridor: \$$(top_w)B"],
-    fontsize = 12,
-    font     = :bold,
-    color    = IMPRINT_PALETTE[1],
-    align    = (:center, :bottom),
-    offset   = (0.0f0, 6.0f0),
-)
+for halo in (true, false)
+    text!(
+        ax, [edge_mid[top_idx][1]], [edge_mid[top_idx][2]];
+        text        = ["Top corridor: \$$(round(Int, weights[top_idx]))B"],
+        fontsize    = 12,
+        font        = :bold,
+        color       = halo ? PAGE_BG : IMPRINT_PALETTE[1],
+        strokewidth = halo ? 4 : 0,
+        strokecolor = PAGE_BG,
+        align       = (:center, :bottom),
+        offset      = (0.0f0, 10.0f0),
+    )
+end
 
-# Nodes — size encodes weighted degree (total trade volume), color encodes region
+# Nodes: size encodes weighted degree, color encodes region
 scatter!(
     ax, pos_x, pos_y;
     color       = node_colors,
@@ -194,33 +232,40 @@ scatter!(
     strokewidth = 2.0,
     strokecolor = PAGE_BG,
 )
+for halo in (true, false)
+    text!(
+        ax, pos_x, pos_y;
+        text        = nodes,
+        align       = (:center, :top),
+        fontsize    = 13,
+        color       = halo ? PAGE_BG : INK,
+        strokewidth = halo ? 4 : 0,
+        strokecolor = PAGE_BG,
+        offset      = [(0.0f0, -(node_sizes[i] / 2 + 9)) for i in 1:n],
+    )
+end
 
-text!(
-    ax, pos_x, pos_y;
-    text     = countries,
-    align    = (:center, :top),
-    fontsize = 13,
-    color    = INK,
-    offset   = [(0.0f0, -(node_sizes[i] / 2 + 9)) for i in 1:n],
-)
-
-# Legend — region color + trade-volume line-width scale
+# Legend: region color, node size, trade-volume line width
 region_elems = [
-    MarkerElement(color = IMPRINT_PALETTE[i], marker = :circle, markersize = 16, strokewidth = 0)
-    for i in 1:3
+    MarkerElement(color = group_color(i), marker = :circle, markersize = 16, strokewidth = 0)
+    for i in eachindex(groups)
 ]
-weight_samples = [90, 300, 550]
+degree_samples = round.(Int, range(deg_lo, deg_hi; length = 3))
+degree_elems = [
+    MarkerElement(color = (INK_SOFT, 0.6), marker = :circle, markersize = node_size(d), strokewidth = 0)
+    for d in degree_samples
+]
+weight_samples = round.(Int, range(min_weight, max_weight; length = 3))
 weight_elems = [
-    LineElement(color = INK_SOFT, linewidth = 1.4 + (w - min_weight) / (max_weight - min_weight) * (9.0 - 1.4))
+    LineElement(color = (INK_SOFT, 0.4), linewidth = edge_width(w))
     for w in weight_samples
 ]
-weight_labels = ["\$$(w)B" for w in weight_samples]
 
 Legend(
     fig[1, 2],
-    [region_elems, weight_elems],
-    [region_names, weight_labels],
-    ["Region", "Trade volume"];
+    [region_elems, degree_elems, weight_elems],
+    [groups, ["\$$(d)B" for d in degree_samples], ["\$$(w)B" for w in weight_samples]],
+    ["Region", "Node size: total trade", "Edge width: trade volume"];
     titlesize       = 13,
     titlecolor      = INK,
     labelsize       = 12,
@@ -228,9 +273,10 @@ Legend(
     framevisible    = true,
     framecolor      = (INK_SOFT, 0.3),
     backgroundcolor = ELEVATED_BG,
+    rowgap          = 12,
+    patchsize       = (64, 30),
 )
-
-colsize!(fig.layout, 1, Relative(0.82))
+colsize!(fig.layout, 1, Relative(0.8))
 
 # Save
 save("plot-$(THEME).png", fig; px_per_unit = 2)
