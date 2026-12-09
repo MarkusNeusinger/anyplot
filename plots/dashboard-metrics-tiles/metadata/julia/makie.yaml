@@ -2,9 +2,9 @@ library: makie
 language: julia
 specification_id: dashboard-metrics-tiles
 created: '2026-09-01T23:53:51Z'
-updated: '2026-12-09T06:15:23Z'
+updated: '2026-12-09T06:33:25Z'
 generated_by: claude-sonnet
-workflow_run: 48240864207
+workflow_run: 48242439486
 issue: 3791
 language_version: 1.13.4
 library_version: 0.24.16
@@ -12,39 +12,35 @@ preview_url_light: https://storage.googleapis.com/anyplot-images/plots/dashboard
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/dashboard-metrics-tiles/julia/makie/plot-dark.png
 preview_html_light: null
 preview_html_dark: null
-quality_score: 85
+quality_score: 86
 review:
   strengths:
-  - 'Every tile carries the full anatomy the spec asks for: bold value as the most
-    prominent element, soft-ink metric label, a sparkline scaled to its own range,
-    and a triangle arrow with signed percentage'
-  - 'Change colour follows favourability, not direction: rising Memory/Error Rate/Disk
-    I/O are red, rising Throughput green, falling CPU/Response Time green'
+  - 'Every tile carries the full anatomy the spec asks for: the bold value as the
+    most prominent element, a soft-ink metric label, a sparkline scaled to its own
+    range that now fills the band below the label, and a triangle arrow with a signed
+    percentage'
+  - 'Change colour follows favourability, not direction: rising Memory, Error Rate
+    and Disk I/O are red, rising Throughput is green, falling CPU and Response Time
+    are green'
   - 'Status colours sit on the semantic anchors (#009E73 good, #DDCC77 amber warning,
-    #AE3030 critical) and are applied to the same parts (frame + sparkline) of every
-    tile'
-  - Theme tokens threaded through every element; elevated card fill distinguishes
-    tiles from the page in both themes
-  - Idiomatic Makie GridLayout composition with a spanning header Label and hidedecorations!
-    for clean tile canvases; grid columns derived from the tile count
+    #AE3030 critical) and go on the same parts of every tile (frame and sparkline)'
+  - Theme tokens reach every element; the elevated card fill (ELEVATED_BG) sets the
+    tiles off from the page in both themes
+  - 'Idiomatic Makie GridLayout composition: fig[row, col] per tile, a spanning header
+    Label, hidedecorations!, per-spine colours as card frames and colgap!/rowgap!,
+    with grid columns derived from the tile count'
   - Data held in a long DataFrame keyed by column constants and iterated with groupby,
     so the tile set adapts to the table
   weaknesses:
-  - 'VQ-05 (both): in every tile the sparkline is squeezed into the lower ~22% of
-    the tile while a band of ~30% of the tile height between the metric label (y =
-    0.60) and the sparkline top (y = 0.30) stays empty → let the sparkline band reach
-    up to just below the label (about 0.08–0.45, +0.15) so the trend fills the tile.
-    Likely cause: ys = 0.08 .+ 0.22 .* normed with the label placed at y = 0.60.'
-  - 'Suggestion: a thin ink-colour outline or a slightly heavier stroke on the amber
-    warning lines and frames would lift them on the light page, where amber sits at
-    ~1.5:1.'
-  - 'Suggestion: move the metric label directly under the value so the value–label
-    pair reads as one unit.'
+  - 'Suggestion: move the metric label directly under the value so the value-label
+    pair reads as one unit and the empty band between them closes.'
+  - 'Suggestion: a slightly heavier stroke on the amber warning frames and lines would
+    lift them on the light page, where amber sits at low contrast.'
   image_description: |-
     Light render (plot-light.png):
-      Background: warm off-white #FAF8F1 page; six tiles on a slightly lighter elevated fill (#FFFDF6) in a 3x2 grid.
+      Background: warm off-white #FAF8F1 page; six tiles on a slightly lighter elevated fill (#FFFDF6) in an even 3x2 grid, 3200x1800.
       Chrome: bold near-black title "dashboard-metrics-tiles · julia · makie · anyplot.ai" centred at the top (~44% of width); per tile a large bold dark value (45%, 72%, 120 ms, 2.3%, 1,450 req/s, 68%), a soft dark-grey metric label, and top-right a triangle with a bold signed percentage. All readable.
-      Data: tile frames and sparklines in status colours — brand green #009E73 (CPU, Response Time, Throughput), amber #DDCC77 (Memory, Disk I/O), matte red #AE3030 (Error Rate). Change indicators green for favourable (-5.2%, -15.3%, +6.7%) and red for unfavourable (+8.4%, +12.1%, +3.1%). Sparklines sit in the lower ~22% of each tile with an empty band above them.
+      Data: tile frames and sparklines in status colours - brand green #009E73 (CPU, Response Time, Throughput), amber #DDCC77 (Memory, Disk I/O), matte red #AE3030 (Error Rate). Change indicators green for favourable (-5.2%, -15.3%, +6.7%) and red for unfavourable (+8.4%, +12.1%, +3.1%). Sparklines now span roughly the lower 37% of each tile, from just above the bottom frame up to below the label.
       Legibility verdict: PASS
 
     Dark render (plot-dark.png):
@@ -54,7 +50,7 @@ review:
       Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
-      score: 29
+      score: 30
       max: 30
       items:
       - id: VQ-01
@@ -63,8 +59,7 @@ review:
         max: 8
         passed: true
         comment: All sizes set explicitly (title 30, value 38 bold, label 16, change
-          17 bold); every text element reads clearly in both themes; title spans ~44%
-          of the width
+          17 bold); every text element reads clearly in both themes
       - id: VQ-02
         name: No Overlap
         score: 6
@@ -84,18 +79,15 @@ review:
         score: 2
         max: 2
         passed: true
-        comment: Status is carried by green/amber/red with clear luminance steps;
-          change direction is doubled by triangle shape and sign; amber on the light
-          page is low-contrast but the 3-unit lines stay visible (stroke is optional
-          per style guide)
+        comment: Status carried by green/amber/red with clear luminance steps; change
+          direction doubled by triangle shape and sign
       - id: VQ-05
         name: Layout & Canvas
-        score: 3
+        score: 4
         max: 4
-        passed: false
-        comment: Grid fills the canvas with balanced margins, but inside every tile
-          the sparkline is squeezed into the lower 22% while a band of ~30% of the
-          tile height between label and sparkline stays empty (defect line)
+        passed: true
+        comment: Grid fills the canvas with balanced margins; the sparkline now fills
+          the band from the bottom frame to just below the label
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
@@ -107,9 +99,9 @@ review:
         score: 2
         max: 2
         passed: true
-        comment: 'Good/warning/critical on brand green #009E73 / amber anchor #DDCC77
-          / matte red #AE3030 (status semantic exception); backgrounds #FAF8F1 / #1A1A17
-          and elevated tiles theme-correct; data colors identical across themes'
+        comment: 'Good/warning/critical on brand green #009E73 / amber #DDCC77 / matte
+          red #AE3030 (semantic exception); backgrounds #FAF8F1 / #1A1A17 and elevated
+          tiles theme-correct; data colours identical across themes'
     design_excellence:
       score: 11
       max: 20
@@ -119,24 +111,23 @@ review:
         score: 5
         max: 8
         passed: true
-        comment: 'Beyond baseline: elevated card surfaces (ELEVATED_BG) on the page,
-          a three-level type hierarchy with soft-ink labels and bold colored deltas'
+        comment: 'Beyond baseline: elevated card surfaces (ELEVATED_BG) on the page
+          and a three-level type hierarchy with soft-ink labels and bold coloured
+          deltas'
       - id: DE-02
         name: Visual Refinement
         score: 3
         max: 6
         passed: true
         comment: 'One step above baseline: consistent left inset at 0.06 for value,
-          label and sparkline, deltas right-anchored in every tile; the empty mid-tile
-          band keeps it from 4'
+          label and sparkline, deltas right-anchored in every tile'
       - id: DE-03
         name: Data Storytelling
         score: 3
         max: 6
         passed: true
-        comment: Status colour applied to both frame and sparkline makes the critical
-          Error Rate tile and the amber tiles pop at a glance, independent of the
-          favourable/unfavourable delta colour
+        comment: Status colour on frame and sparkline makes the critical Error Rate
+          tile and the amber tiles pop at a glance, independent of the delta colour
     spec_compliance:
       score: 15
       max: 15
@@ -152,8 +143,8 @@ review:
         score: 4
         max: 4
         passed: true
-        comment: Every tile has value, label, sparkline and arrow + percentage; status
-          colour on the same parts of every tile; 3x2 grid for 6 tiles
+        comment: 'C1-C5 met: value, label, sparkline, arrow + percentage in every
+          tile; status colour on the same parts; 3x2 grid for 6 tiles'
       - id: SC-03
         name: Data Mapping
         score: 3
@@ -166,8 +157,7 @@ review:
         score: 3
         max: 3
         passed: true
-        comment: Title format correct; no legend needed (C6 permits tiles without
-          a legend)
+        comment: Title format correct; no legend needed (C6)
     data_quality:
       score: 15
       max: 15
@@ -177,9 +167,8 @@ review:
         score: 6
         max: 6
         passed: true
-        comment: All statuses (good, warning, critical), rises and falls, favourable
-          and unfavourable changes (memory up = red, throughput up = green, response
-          time down = green)
+        comment: All statuses, rises and falls, favourable and unfavourable changes
+          in both directions
       - id: DQ-02
         name: Realistic Context
         score: 5
@@ -191,10 +180,9 @@ review:
         score: 4
         max: 4
         passed: true
-        comment: 'Checked: units and magnitudes plausible (CPU 45%, 120 ms, 2.3% errors,
-          1,450 req/s); spec example CPU 45% down ~5%, Memory 72% up 8%, Response
-          Time 120 ms down 15% reproduced; arrow colour logic verified per metric.
-          No check values in the spec'
+        comment: 'Checked: CPU 45% down 5.2%, Memory 72% up 8.4%, Response Time 120
+          ms down 15.3% match the spec example; magnitudes plausible; arrow colour
+          logic checked per metric. No Check values in the spec'
     code_quality:
       score: 10
       max: 10
@@ -239,26 +227,26 @@ review:
         score: 4
         max: 5
         passed: true
-        comment: Idiomatic GridLayout composition (fig[row, col] per tile, spanning
-          header Label, hidedecorations!, per-spine colours as card frames, colgap!/rowgap!);
-          DataFrame groupby drives the tile loop
+        comment: 'Beyond default: GridLayout composition with fig[row, col] per tile,
+          spanning header Label, hidedecorations!, per-spine colours as card frames,
+          colgap!/rowgap!; DataFrame groupby drives the tile loop'
       - id: LM-02
         name: Distinctive Features
         score: 1
         max: 5
-        passed: false
+        passed: true
         comment: 'Default: nothing beyond what any library with subplots and text
           could do'
   verdict: APPROVED
   model: claude-opus-5-5
   criteria_version: qc-933b623afc.aqr-60cf7fd770.sg-461c4c05fa.lib-f40e3d5f80
-  rendered_at: '2026-12-09T06:11:51Z'
+  rendered_at: '2026-12-09T06:30:28Z'
 impl_tags:
-  dependencies: []
+  dependencies:
+  - dataframes
   techniques:
   - subplots
-  - annotations
-  - layer-composition
+  - sparklines
   patterns:
   - data-generation
   - iteration-over-groups

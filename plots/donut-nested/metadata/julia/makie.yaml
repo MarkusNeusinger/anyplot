@@ -2,9 +2,9 @@ library: makie
 language: julia
 specification_id: donut-nested
 created: '2026-08-18T07:05:55Z'
-updated: '2026-12-09T06:11:12Z'
+updated: '2026-12-09T06:27:44Z'
 generated_by: claude-sonnet
-workflow_run: 48239126510
+workflow_run: 48241887284
 issue: 2015
 language_version: 1.13.4
 library_version: 0.24.16
@@ -12,41 +12,36 @@ preview_url_light: https://storage.googleapis.com/anyplot-images/plots/donut-nes
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/donut-nested/julia/makie/plot-dark.png
 preview_html_light: null
 preview_html_dark: null
-quality_score: 85
+quality_score: 87
 review:
   strengths:
   - Both rings are native pie! calls with inner_radius and a shared offset, so child
     wedges sit exactly inside their parent's arc
-  - One Imprint hue per department with HSL lightness steps for its children makes
-    the parent-child grouping readable without a lookup
+  - One Imprint hue per department with HSL lightness steps, now clamped at the ends
+    and spaced between them, gives every child a distinct shade
   - Wedge label ink is picked from each wedge's own lightness, so labels stay readable
     on pale and deep fills in both themes
-  - Share threshold splits direct labels (>= 6 %) from a compact legend for the thin
-    slices
+  - A share threshold splits direct labels (>= 6 %) from a compact legend for the
+    thin slices
   - Chrome is threaded through theme tokens while data colors stay identical between
     light and dark
   weaknesses:
-  - 'SC-02, SC-04 (both): Content and Travel, the two lightest Sales & Marketing children,
-    are both #D8A5FE: adjacent outer wedges and their legend swatches are identical,
-    so C3 (lightest child distinguishable from its neighbors) fails and the legend
-    cannot tell the two apart → give every child a distinct lightness inside the clamp,
-    e.g. spread the shifts between the base lightness and 0.82 (or 0.18) instead of
-    a fixed −0.16…+0.24. Likely cause: clamp(hsl.l + t, 0.18, 0.82) with shifts up
-    to +0.24 on the lavender base #C475FD (L = 0.73), so the last two steps both clamp
-    to 0.82.'
   - 'Suggestion: the empty band between the donut and the legend could be tightened
     so the legend sits closer to the ring it explains.'
+  - 'Suggestion: an outer-ring child lighter than its parent wedge (Content beside
+    Sales & Marketing) could keep a slightly larger lightness gap to the parent for
+    clearer nesting.'
   image_description: |-
     Light render (plot-light.png):
       Background: warm off-white #FAF8F1, not pure white.
-      Chrome: bold dark title 'donut-nested · julia · makie · anyplot.ai' at top; center 'Total $1365K' in dark ink; legend 'Smaller expense categories' with seven entries in INK_SOFT below the donut; all readable.
-      Data: inner ring of four departments (Engineering #009E73, Sales & Marketing #C475FD, Operations #4467A3, Customer Support #BD8233) with ring gap; outer ring of 13 categories in lightness steps of the parent hue, aligned to parent boundaries. Content and Travel render in the same pale lavender. First series is #009E73.
+      Chrome: bold dark title 'donut-nested · julia · makie · anyplot.ai' at top (~30 % of width); bold 'Total $1365K' in dark ink in the empty center; frameless legend 'Smaller expense categories' with seven swatches (Tooling, Travel, Utilities, Training, Content, Logistics, Software) in INK_SOFT below the donut. All text readable.
+      Data: inner ring of four departments (Engineering #009E73, Sales & Marketing #C475FD, Operations #4467A3, Customer Support #BD8233) separated from the outer ring by an even page-colored gap; outer ring of 13 expense categories in lightness steps of the parent hue, aligned with parent boundaries. Content (mid lavender) and Travel (pale lavender) are now distinct. Direct bold labels with shares on wedges >= 6 %, ink chosen per fill (light on deep fills, dark on pale ones). First series is #009E73.
       Legibility verdict: PASS
 
     Dark render (plot-dark.png):
       Background: warm near-black #1A1A17, not pure black.
-      Chrome: title, center total and legend text flip to light ink; no dark-on-dark text. Wedge labels keep their fill-dependent ink.
-      Data: wedge colors identical to the light render; strokes and ring gap take the dark page color.
+      Chrome: title, center total and legend text flip to light ink (INK / INK_SOFT); no dark-on-dark text anywhere. Wedge labels keep their fill-dependent ink.
+      Data: all wedge colors identical to the light render; wedge strokes and the ring gap take the dark page color.
       Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
@@ -58,49 +53,49 @@ review:
         score: 8
         max: 8
         passed: true
-        comment: Title 20 pt, wedge labels 13-14 pt bold, legend 12 pt (x2 on save);
-          every wedge label takes light or dark ink from its own fill, readable in
-          both themes.
+        comment: Title 20 pt, wedge labels 13-14 pt bold, center 15 pt, legend 12
+          pt (x2 on save), all set explicitly; wedge label ink follows each fill,
+          readable in both themes
       - id: VQ-02
         name: No Overlap
         score: 6
         max: 6
         passed: true
-        comment: No text collides with text, wedges or the legend in either render.
+        comment: No text collides with text, wedge boundaries or the legend
       - id: VQ-03
         name: Element Visibility
         score: 6
         max: 6
         passed: true
-        comment: All 13 outer and 4 inner wedges visible, separated by page-colored
-          strokes; legend swatches visible on both backgrounds.
+        comment: All 17 wedges visible with page-colored separators; legend swatches
+          visible on both backgrounds
       - id: VQ-04
         name: Color Accessibility
         score: 2
         max: 2
         passed: true
-        comment: Hue families differ in hue and lightness; no red-green-only signal.
+        comment: Hue families differ in hue and lightness; no red-green-only signal
       - id: VQ-05
         name: Layout & Canvas
         score: 4
         max: 4
         passed: true
-        comment: 2400x2400 square canvas; donut fills most of it, legend inside the
-          frame, nothing cut off.
+        comment: 2400x2400 square; donut fills most of the canvas, legend inside the
+          frame, nothing cut off
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
         max: 2
         passed: true
-        comment: N/A for axes (ring layout); mandated title present.
+        comment: N/A for axes (ring layout); mandated title present
       - id: VQ-07
         name: Palette Compliance
         score: 2
         max: 2
         passed: true
-        comment: 'Engineering = #009E73, departments in canonical Imprint order, children
-          are lightness steps of their parent''s Imprint hue; backgrounds #FAF8F1
-          / #1A1A17; data colors identical across themes.'
+        comment: 'Engineering #009E73, departments in canonical Imprint order, children
+          as lightness steps of the parent hue; #FAF8F1 / #1A1A17 backgrounds; data
+          colors identical across themes'
     design_excellence:
       score: 11
       max: 20
@@ -110,24 +105,22 @@ review:
         score: 5
         max: 8
         passed: false
-        comment: Hue-family lightness ramps built in HSL plus fill-aware label ink
-          and a bold center total go a step beyond the baseline.
+        comment: HSL lightness ramps per hue family and fill-aware label ink, bold
+          center total as typographic anchor
       - id: DE-02
         name: Visual Refinement
         score: 3
         max: 6
         passed: false
-        comment: Page-colored wedge strokes and ring gap read cleanly, frameless legend;
-          the band of empty space between donut and legend is left as is.
+        comment: Page-colored wedge strokes and an even ring gap, frameless legend
       - id: DE-03
         name: Data Storytelling
         score: 3
         max: 6
         passed: false
-        comment: Center total and percentage labels lead from whole to department
-          to category.
+        comment: Center total plus share labels lead from whole to department to category
     spec_compliance:
-      score: 13
+      score: 15
       max: 15
       items:
       - id: SC-01
@@ -135,29 +128,27 @@ review:
         score: 5
         max: 5
         passed: true
-        comment: 'Correct nested donut: parent ring inside, child ring outside, empty
-          center.'
+        comment: 'Nested donut: parents inside, children outside, empty center'
       - id: SC-02
         name: Required Features
-        score: 3
+        score: 4
         max: 4
-        passed: false
-        comment: 'C1, C2, C4, C5 met; C3 missed: Content and Travel render in the
-          same color (defect line).'
+        passed: true
+        comment: 'C1-C5 met: rings, aligned children, one hue family with distinct
+          lightness per child, labels plus legend, even ring gap'
       - id: SC-03
         name: Data Mapping
         score: 3
         max: 3
         passed: true
-        comment: Wedge angles proportional to values, children aligned to parent boundaries;
-          percentages match data.
+        comment: Wedge angles proportional to values, children aligned with parent
+          boundaries, labels match the data
       - id: SC-04
         name: Title & Legend
-        score: 2
+        score: 3
         max: 3
-        passed: false
-        comment: Title in mandated format; legend entries Content and Travel carry
-          identical swatches so the two wedges cannot be told apart (defect line).
+        passed: true
+        comment: Mandated title; legend swatches distinct and match their wedges
     data_quality:
       score: 15
       max: 15
@@ -168,20 +159,20 @@ review:
         max: 6
         passed: true
         comment: Two levels, 4 parents with 3-4 children, labeled large and legend-named
-          small segments, uneven shares.
+          small segments, uneven shares
       - id: DQ-02
         name: Realistic Context
         score: 5
         max: 5
         passed: true
-        comment: 'Departmental budget by expense category: plausible and neutral.'
+        comment: 'Departmental budget by expense category: plausible and neutral'
       - id: DQ-03
         name: Appropriate Scale
         score: 4
         max: 4
         passed: true
-        comment: 'Values $25K-$420K, total $1365K; checked shares: Engineering 660/1365
-          = 48 %, Salaries 420/1365 = 31 %, matching the labels.'
+        comment: Values $25K-$420K, total $1365K; checked Engineering 660/1365 = 48
+          % and Salaries 420/1365 = 31 % against the labels
     code_quality:
       score: 10
       max: 10
@@ -191,32 +182,33 @@ review:
         score: 3
         max: 3
         passed: true
-        comment: Flat top-to-bottom script, no functions.
+        comment: Flat top-to-bottom script; only a do-block passed to map
       - id: CQ-02
         name: Reproducibility
         score: 2
         max: 2
         passed: true
-        comment: Hard-coded data, deterministic.
+        comment: Hard-coded data, deterministic
       - id: CQ-03
         name: Clean Imports
         score: 2
         max: 2
         passed: true
-        comment: CairoMakie, Colors and DataFrames all used.
+        comment: CairoMakie, Colors, DataFrames all used
       - id: CQ-04
         name: Code Elegance
         score: 2
         max: 2
         passed: true
-        comment: Appropriate complexity; no fake UI.
+        comment: Appropriate complexity; label angle math needed since pie! has no
+          labels
       - id: CQ-05
         name: Output & API
         score: 1
         max: 1
         passed: true
         comment: save("plot-$(THEME).png", fig; px_per_unit = 2), current Figure(size=...)
-          API.
+          API
     library_mastery:
       score: 6
       max: 10
@@ -226,31 +218,31 @@ review:
         score: 4
         max: 5
         passed: false
-        comment: Native pie! with inner_radius and offset for both rings, DataAspect
-          axis, hidedecorations!/hidespines!, Legend in its own layout row with rowsize!
-          Relative.
+        comment: Native pie! with radius, inner_radius and shared offset for both
+          rings, DataAspect, hidedecorations!/hidespines!, Legend in its own layout
+          row via rowsize! Relative
       - id: LM-02
         name: Distinctive Features
         score: 2
         max: 5
         passed: false
-        comment: PolyElement-built legend and Colors.jl HSL ramps; nothing more Makie-specific.
+        comment: PolyElement-built legend and Colors.jl HSL ramps; nothing more Makie-specific
   verdict: APPROVED
   model: claude-opus-5-5
   criteria_version: qc-933b623afc.aqr-60cf7fd770.sg-461c4c05fa.lib-f40e3d5f80
-  rendered_at: '2026-12-09T06:07:45Z'
+  rendered_at: '2026-12-09T06:24:32Z'
 impl_tags:
   dependencies: []
   techniques:
   - annotations
   - custom-legend
-  - layer-composition
   patterns:
-  - explicit-figure
   - iteration-over-groups
+  - groupby-aggregation
   dataprep:
   - cumulative-sum
-  - groupby-aggregation
+  - normalization
   styling:
+  - publication-ready
   - minimal-chrome
   - edge-highlighting
