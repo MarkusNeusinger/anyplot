@@ -2,133 +2,121 @@ library: makie
 language: julia
 specification_id: errorbar-basic
 created: '2026-06-30T20:44:21Z'
-updated: '2026-06-30T21:12:36Z'
+updated: '2026-12-09T08:01:09Z'
 generated_by: claude-sonnet
-workflow_run: 28473971049
+workflow_run: 48254624102
 issue: 973
-language_version: 1.11.9
-library_version: 0.21.9
+language_version: 1.13.4
+library_version: 0.24.16
 preview_url_light: https://storage.googleapis.com/anyplot-images/plots/errorbar-basic/julia/makie/plot-light.png
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/errorbar-basic/julia/makie/plot-dark.png
 preview_html_light: null
 preview_html_dark: null
-quality_score: 88
+quality_score: 83
 review:
   strengths:
-  - Clean layer composition (errorbars! + lines! + scatter!) showcasing Makie compositional
-    API
-  - 'Excellent theme adaptation: all chrome elements use correct INK/INK_SOFT tokens
-    for both light and dark renders'
-  - Error bars have visible caps (whiskerwidth=12) meeting spec requirement
-  - Data storytelling via vspan highlight + growth plateau annotation adds narrative
-    value
-  - Idiomatic CairoMakie code throughout — native recipes, RGBAf, colorant strings,
-    Figure/Axis API
+  - 'Basic variant exactly: errorbars! with 12 px caps and scatter! markers on top,
+    nothing else — every ''A good version shows'' bullet met'
+  - 'Theme tokens threaded through every chrome element; both renders readable with
+    identical #009E73 data'
+  - PAGE_BG halo stroke on the markers separates each point cleanly from its whisker
+  - 'Adaptable data block: column constants, a tidy df, categories derived with unique()
+    and axis labels from the constants'
   weaknesses:
-  - vspan! highlight alpha is 0.08 — barely perceptible in both renders; increase
-    to 0.12-0.15 for the subtle plateau region to actually register visually
-  - growth plateau annotation uses fontsize=12 with INK_MUTED color — readable but
-    quite small; consider fontsize=13 for better visibility at mobile scale
-  - Grid lines appear visible in renders at y=2.5, 5.0, 7.5 despite xgridvisible=false
-    and ygridvisible=false; if unintentional, verify attribute names; if intentional,
-    add explicit ygridcolor styling using INK token at 0.15 alpha per the Makie guide
-    skeleton
+  - 'Suggestion: a slightly heavier y-grid alpha would make the value ticks easier
+    to read across to the right-hand points.'
+  - 'Suggestion: putting the lux levels on a log-scaled numeric x-axis would show
+    that the intensities double at each step.'
   image_description: |-
     Light render (plot-light.png):
-      Background: Warm off-white (#FAF8F1) — correct theme surface
-      Chrome: Title "errorbar-basic · julia · makie · anyplot.ai" in bold dark (#1A1A17) text, centered; Y-axis label "Mean Seedling Height (cm)" rotated in dark text; X-axis label "Light Intensity" in dark text; tick labels ("50 lux" … "1600 lux", 2.5/5.0/7.5) in INK_SOFT dark gray — all clearly readable. Faint horizontal grid lines visible at y=2.5, 5.0, 7.5 (despite xgridvisible=false, ygridvisible=false in code). Top/right spines absent; left/bottom spines in INK_SOFT. "growth plateau" annotation visible near top-center of right section in INK_MUTED (tertiary gray) at fontsize=12 — readable but subtle. Very faint vspan region highlight on far right (0.08 alpha, barely perceptible).
-      Data: Single series in #009E73 brand green — errorbars with horizontal whisker caps, smooth line through 6 data points, circular scatter markers with PAGE_BG stroke. Ascending growth curve flattening at high light levels.
-      Legibility verdict: PASS — all text elements clearly readable against light background; no light-on-light issues.
+      Background: warm off-white #FAF8F1, correct.
+      Chrome: bold title 'errorbar-basic · julia · makie · anyplot.ai' centered in dark ink; y label 'Mean seedling height (cm)', x label 'Light intensity'; tick labels 50 lux … 1600 lux and 2.5/5.0/7.5 in INK_SOFT; left and bottom spines only; subtle horizontal grid at 2.5/5.0/7.5. All readable.
+      Data: six #009E73 points with symmetric vertical error bars and horizontal caps, rising from 1.2 cm to 7.8 cm; markers with a page-colored halo sit on top of the bars. No connecting line or other layer.
+      Legibility verdict: PASS
 
     Dark render (plot-dark.png):
-      Background: Warm near-black (#1A1A17) — correct dark theme surface
-      Chrome: Title in cream (#F0EFE8) text clearly readable; Y-axis and X-axis labels in cream text; tick labels in INK_SOFT (#B8B7B0 soft gray) — all visible against dark background. Faint horizontal grid lines similarly visible. "growth plateau" annotation in INK_MUTED (#A8A79F, ~8:1 contrast ratio) — readable. No dark-on-dark text issues found.
-      Data: Colors identical to light render — same #009E73 green for errorbars, line, and scatter markers. Data colors unchanged across themes (only chrome flipped). Brand green #009E73 clearly visible and well-contrasted against dark background.
-      Legibility verdict: PASS — all text readable against dark background; no dark-on-dark failures detected.
+      Background: warm near-black #1A1A17, correct.
+      Chrome: title, axis labels in light cream ink; tick labels in soft gray; subtle grid; no dark-on-dark text.
+      Data: identical #009E73 points and error bars as the light render; brand green clearly visible.
+      Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
-      score: 29
+      score: 30
       max: 30
       items:
       - id: VQ-01
         name: Text Legibility
-        score: 7
+        score: 8
         max: 8
         passed: true
-        comment: 'All font sizes explicitly set via titlesize=20, xlabelsize=14, ylabelsize=14,
-          xticklabelsize=12, yticklabelsize=12. Both themes fully readable. Minor:
-          annotation fontsize=12 in INK_MUTED is slightly subtle at mobile scale.'
+        comment: Title 20, axis labels 14, tick labels 12 — the Makie reference sizes;
+          all text readable in both themes
       - id: VQ-02
         name: No Overlap
         score: 6
         max: 6
         passed: true
-        comment: 6 well-spaced data points, no text collisions.
+        comment: No text collisions; six well-separated points, no mark overlap
       - id: VQ-03
         name: Element Visibility
         score: 6
         max: 6
         passed: true
-        comment: markersize=14 and whiskerwidth=12 appropriate for 6-point sparse
-          data. Error bars with caps clearly visible.
+        comment: Six sparse points at markersize 14 with 2.5 px error bars and 12
+          px caps — clearly visible in both themes
       - id: VQ-04
         name: Color Accessibility
         score: 2
         max: 2
         passed: true
-        comment: 'Single series in #009E73, excellent contrast on both backgrounds,
-          no CVD concerns.'
+        comment: 'Single series in #009E73, strong contrast on both surfaces, no color-only
+          signal'
       - id: VQ-05
         name: Layout & Canvas
         score: 4
         max: 4
         passed: true
-        comment: Canvas gate passed (3200x1800). Good whitespace. L-shaped frame.
-          No clipping.
+        comment: Canvas 3200x1800 (gate passed); plot area fills the canvas with balanced
+          margins, nothing cut off
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
         max: 2
         passed: true
-        comment: 'Title correct format. Y-axis: ''Mean Seedling Height (cm)'' with
-          units. X-axis: ''Light Intensity'' descriptive.'
+        comment: Y 'Mean seedling height (cm)' with unit; x 'Light intensity' with
+          lux units on the category ticks; correct title
       - id: VQ-07
         name: Palette Compliance
         score: 2
         max: 2
         passed: true
-        comment: 'First series IMPRINT_PALETTE[1]=#009E73. Backgrounds #FAF8F1 light
-          / #1A1A17 dark. All chrome theme-adaptive. Data colors identical across
-          both renders.'
+        comment: 'First series #009E73; backgrounds #FAF8F1 / #1A1A17; chrome flips
+          via INK/INK_SOFT tokens; data color identical across themes'
     design_excellence:
-      score: 12
+      score: 9
       max: 20
       items:
       - id: DE-01
         name: Aesthetic Sophistication
-        score: 5
+        score: 4
         max: 8
         passed: true
-        comment: Layered composition (errorbars+line+scatter) with Imprint palette
-          shows intentional design above library defaults. vspan+annotation add narrative.
-          vspan at 0.08 alpha is barely perceptible which weakens the visual impact
-          somewhat.
+        comment: Style-guide baseline, cleanly executed; nothing beyond it
       - id: DE-02
         name: Visual Refinement
-        score: 4
-        max: 6
-        passed: true
-        comment: L-shaped spine frame, INK_SOFT colors on remaining spines, scatter
-          marker stroke (strokewidth=1.5, strokecolor=PAGE_BG) for definition. Horizontal
-          grid lines appear in render despite ygridvisible=false.
-      - id: DE-03
-        name: Data Storytelling
         score: 3
         max: 6
         passed: true
-        comment: Growth plateau story communicated via annotation text and vspan.
-          But vspan at 0.08 alpha barely registers; annotation carries most of the
-          storytelling load.
+        comment: 'Beyond the spine/grid baseline: a PAGE_BG halo stroke on each marker
+          separates the point from its error bar line, so the point reads cleanly
+          on top of the whisker'
+      - id: DE-03
+        name: Data Storytelling
+        score: 2
+        max: 6
+        passed: false
+        comment: Data displayed plainly; no hierarchy chosen beyond the spec, as the
+          basic variant asks
     spec_compliance:
       score: 15
       max: 15
@@ -138,29 +126,29 @@ review:
         score: 5
         max: 5
         passed: true
-        comment: Correct error bar plot with visible caps (whiskerwidth=12). errorbars!
-          primitive used.
+        comment: 'Correct basic error bar plot: points plus error bars only, no extra
+          layers'
       - id: SC-02
         name: Required Features
         score: 4
         max: 4
         passed: true
-        comment: Error bars with caps, consistent widths, data markers, connected
-          trend line all present.
+        comment: Caps on every bar (whiskerwidth 12), one cap width and line weight;
+          markers on top of bars (C1–C4 all met)
       - id: SC-03
         name: Data Mapping
         score: 3
         max: 3
         passed: true
-        comment: 'X: light intensity levels (categorical). Y: mean seedling height
-          (cm). Error: standard deviation. All 6 points shown.'
+        comment: Categorical x in data order; y auto-limits span every error bar in
+          full; marks at their values
       - id: SC-04
         name: Title & Legend
         score: 3
         max: 3
         passed: true
-        comment: 'Title: ''errorbar-basic · julia · makie · anyplot.ai'' correct format.
-          Single series, no legend needed.'
+        comment: Title 'errorbar-basic · julia · makie · anyplot.ai' correct; single
+          series, legend N/A
     data_quality:
       score: 15
       max: 15
@@ -170,23 +158,22 @@ review:
         score: 6
         max: 6
         passed: true
-        comment: Error bars, trend line, markers, region highlight, annotation — comprehensive
-          feature coverage for the error bar plot type.
+        comment: Shows central values with symmetric error bars of varying length
+          — all aspects of the basic type
       - id: DQ-02
         name: Realistic Context
         score: 5
         max: 5
         passed: true
-        comment: Seedling height under light intensity experiment — scientifically
-          plausible and neutral. Values (1.2-7.8 cm), light levels (50-1600 lux),
-          std devs (0.35-0.85) all realistic.
+        comment: Seedling height under six light intensities, SD from 20 seedlings
+          — plausible and neutral
       - id: DQ-03
         name: Appropriate Scale
         score: 4
         max: 4
         passed: true
-        comment: 6 data points within 3-20 spec range. Values and error magnitudes
-          (~10-15% of mean) consistent with real seedling growth experiments.
+        comment: Heights 1.2–7.8 cm with SDs 0.35–0.85 cm (~10 % CV) plausible; no
+          Check values in the Notes
     code_quality:
       score: 10
       max: 10
@@ -196,64 +183,63 @@ review:
         score: 3
         max: 3
         passed: true
-        comment: 'Linear script: theme tokens → data → plot → save. No functions or
-          classes.'
+        comment: Linear Imports → constants → Data (ends in df) → Plot → Save; no
+          functions
       - id: CQ-02
         name: Reproducibility
         score: 2
         max: 2
         passed: true
-        comment: Random.seed!(42) present. Data is hardcoded arrays so deterministic
-          by construction.
+        comment: Hardcoded data plus Random.seed!(42) — deterministic
       - id: CQ-03
         name: Clean Imports
         score: 2
         max: 2
         passed: true
-        comment: CairoMakie (plotting), Colors (colorant strings), Random (seed) —
-          all imported and used.
+        comment: CairoMakie, Colors, DataFrames, Random all used
       - id: CQ-04
         name: Code Elegance
         score: 2
         max: 2
         passed: true
-        comment: Clean and readable. RGBAf inline construction for vspan color is
-          slightly verbose but correct. No fake UI.
+        comment: Concise 88 lines, no dead code, no hand-rolled algorithm
       - id: CQ-05
         name: Output & API
         score: 1
         max: 1
         passed: true
-        comment: Saves as plot-$(THEME).png with px_per_unit=2. Correct output format.
+        comment: Saves plot-$(THEME).png with px_per_unit=2; current 0.24 API (size,
+          not resolution)
     library_mastery:
-      score: 7
+      score: 4
       max: 10
       items:
       - id: LM-01
         name: Idiomatic Usage
-        score: 4
-        max: 5
-        passed: true
-        comment: Multiple Makie recipes composited on one Axis (errorbars!, lines!,
-          scatter!, vspan!, text!). Proper Figure/Axis API, RGBAf for alpha colors,
-          colorant strings from Colors.jl — consistently idiomatic.
-      - id: LM-02
-        name: Distinctive Features
         score: 3
         max: 5
         passed: true
-        comment: errorbars! with whiskerwidth (Makie-specific recipe), vspan! for
-          region highlighting (Makie-specific), layer composition of 5 plot primitives
-          on one Axis showcasing Makie's composable design.
+        comment: Idiomatic errorbars! + scatter! composition on a Makie Axis with
+          DataFrame column constants — the default, nothing beyond
+      - id: LM-02
+        name: Distinctive Features
+        score: 1
+        max: 5
+        passed: false
+        comment: errorbars! with whiskerwidth is the plain recipe the spec requires;
+          no distinctive Makie feature beyond it
   verdict: APPROVED
+  model: claude-opus-5-5
+  criteria_version: qc-933b623afc.aqr-60cf7fd770.sg-461c4c05fa.lib-f40e3d5f80
+  rendered_at: '2026-12-09T07:58:07Z'
 impl_tags:
   dependencies: []
   techniques:
-  - annotations
   - layer-composition
+  - manual-ticks
   patterns:
-  - data-generation
+  - explicit-figure
   dataprep: []
   styling:
-  - alpha-blending
   - edge-highlighting
+  - grid-styling

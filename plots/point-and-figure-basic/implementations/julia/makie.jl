@@ -1,7 +1,7 @@
 # anyplot.ai
 # point-and-figure-basic: Point and Figure Chart
 # Library: makie 0.24.16 | Julia 1.13.4
-# Quality: 81/100 | Updated: 2026-12-09
+# Quality: 82/100 | Updated: 2026-12-09
 
 using CairoMakie
 using Colors
@@ -112,22 +112,37 @@ end
 price_min = minimum(prices)
 price_max = maximum(prices)
 
-# 45-degree support line: rises one box per column from an early swing low
-trend_window = 1:max(1, n_cols - 5)
-low_col = trend_window[argmin(col_low[trend_window])]
-support_x = collect(low_col:n_cols)
+# 45-degree support line: rises one box per column from the swing low (an O column's
+# bottom) that holds longest, and ends at the column whose low breaks below it
+low_col, low_len = 1, 0
+for start in findall(==(-1), col_dir)
+    len = 1
+    for col in (start + 1):n_cols
+        col_low[col] < col_low[start] + (col - start) && break
+        len += 1
+    end
+    if len > low_len
+        global low_col, low_len = start, len
+    end
+end
+support_x = collect(low_col:(low_col + low_len - 1))
 support_y = [(col_low[low_col] + (col - low_col)) * BOX_SIZE for col in support_x]
-keep_support = support_y .<= price_max + BOX_SIZE
-support_x = support_x[keep_support]
-support_y = support_y[keep_support]
 
-# 45-degree resistance line: falls one box per column from an early swing high
-high_col = trend_window[argmax(col_high[trend_window])]
-resistance_x = collect(high_col:n_cols)
+# 45-degree resistance line: falls one box per column from the swing high (an X column's
+# top) that holds longest, and ends at the column whose high breaks above it
+high_col, high_len = 1, 0
+for start in findall(==(1), col_dir)
+    len = 1
+    for col in (start + 1):n_cols
+        col_high[col] > col_high[start] - (col - start) && break
+        len += 1
+    end
+    if len > high_len
+        global high_col, high_len = start, len
+    end
+end
+resistance_x = collect(high_col:(high_col + high_len - 1))
 resistance_y = [(col_high[high_col] - (col - high_col)) * BOX_SIZE for col in resistance_x]
-keep_resistance = resistance_y .>= price_min - BOX_SIZE
-resistance_x = resistance_x[keep_resistance]
-resistance_y = resistance_y[keep_resistance]
 
 title_text = "NovaTech Inc. — box \$$(@sprintf("%.2f", BOX_SIZE)), reversal $(REVERSAL_BOXES) · point-and-figure-basic · julia · makie · anyplot.ai"
 title_ratio = length(title_text) > 67 ? 67 / length(title_text) : 1.0

@@ -2,56 +2,46 @@ library: makie
 language: julia
 specification_id: venn-basic
 created: '2026-09-09T21:22:20Z'
-updated: '2026-09-09T21:36:29Z'
+updated: '2026-12-09T08:10:17Z'
 generated_by: claude-sonnet
-workflow_run: 34406120583
+workflow_run: 48256941234
 issue: 2444
-language_version: 1.11.9
-library_version: 0.21.9
+language_version: 1.13.4
+library_version: 0.24.16
 preview_url_light: https://storage.googleapis.com/anyplot-images/plots/venn-basic/julia/makie/plot-light.png
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/venn-basic/julia/makie/plot-dark.png
 preview_html_light: null
 preview_html_dark: null
-quality_score: 94
+quality_score: 82
 review:
   strengths:
-  - Correct 3-circle Venn with all 7 regions present and distinctly labeled with count
-    + percentage; inclusion-exclusion arithmetic verified correct (all regions sum
-    to n=270).
-  - Circle radii scaled by sqrt(set size) for an area-proportional impression, with
-    the Imprint palette (green, lavender, blue) applied in canonical order and kept
-    pixel-identical between light and dark renders.
-  - 'Genuine data storytelling: the triple-overlap region gets a soft halo backdrop,
-    a bolder/larger label, and a grid-layout callout row (fig[2,1] Label) that turns
-    the number into a one-sentence insight — a Makie-distinctive layout technique,
-    not just axis text.'
-  - 'Theme-adaptive chrome is clean end to end: backgrounds, ink tokens, and circle
-    strokes all flip correctly between themes with no dark-on-dark or light-on-light
-    failures.'
+  - Exclusive counts are derived from the inclusive data rows by inclusion-exclusion
+    (lines 45-50), so every region label is correct and follows any replacement table
+  - Circle radii scale with sqrt(set size) and each pair's center distance is solved
+    by bisection on the lens area (lines 58-78), so circle and pairwise overlap areas
+    follow the data
+  - Each region label is placed at the centroid of the grid points inside exactly
+    that region, so every count sits inside its own region clear of all outlines
+  - Theme tokens thread through title, labels and outlines; the Imprint colors are
+    identical in both renders and all text reads on every fill
   weaknesses:
-  - Overlap-region fills (two-way vs. three-way) sit close in hue/lightness after
-    alpha-blending (purple, teal, slate-blue, navy) — the diagram leans on the printed
-    counts to disambiguate regions rather than strong hue separation; a slightly higher
-    fill_alpha or a small saturation bump on the triple-overlap halo would make the
-    three-way region read as visually distinct at a glance, not just via its label.
-  - Typography is solid but single-register (bold vs. regular only) — a touch more
-    type hierarchy (e.g. a lighter weight or smaller size for the '(X%)' sub-line
-    vs. the count) would push Design Excellence further toward publication-grade.
+  - 'Suggestion: a lighter weight for the ''(X%)'' line would separate it from the
+    count.'
   image_description: |-
     Light render (plot-light.png):
-      Background: Warm off-white, consistent with #FAF8F1 — not pure white.
-      Chrome: Title "venn-basic · julia · makie · anyplot.ai" in dark ink at top, clearly legible. "Python", "SQL", "JavaScript" set-name labels in bold dark text sit just outside their circles. Bottom caption line ("15 engineers (6%) are full-stack...") in a softer dark-gray, also legible.
-      Data: Three overlapping circles — Python = brand green (#009E73), SQL = lavender (#C475FD), JavaScript = blue (#4467A3), all at ~0.55 alpha with soft dark strokes. All 7 Venn regions (3 singles, 3 pairwise, 1 triple) show a count + percentage in dark ink text. The triple-overlap region (15, 6%) sits inside a light halo circle for emphasis.
-      Legibility verdict: PASS — all text reads clearly against the light background and against the translucent circle fills.
+      Background: warm off-white #FAF8F1.
+      Chrome: title "venn-basic · julia · makie · anyplot.ai" in dark ink at top center; bold set names Python (upper left), SQL (right), JavaScript (below) outside their circles; all readable.
+      Data: three translucent circles, Python #009E73 (largest), SQL #C475FD, JavaScript #4467A3 (smallest), dark-gray outlines; the pairwise overlaps are now sized by the intersection sizes, so the triple region is a compact central lens rather than the largest overlap; seven bold dark count+percentage labels, one centered in each region (80/30%, 65/24%, 50/19%, 30/11%, 20/7%, 10/4%, 15/6%).
+      Legibility verdict: PASS
 
     Dark render (plot-dark.png):
-      Background: Warm near-black, consistent with #1A1A17 — not pure black.
-      Chrome: Same title and set-name labels now rendered in light/white ink, clearly legible against the dark background. Caption line in a softer light-gray tone, legible.
-      Data: Same three circle colors (#009E73 green, #C475FD lavender, #4467A3 blue) — confirmed identical to the light render; only the page background, strokes, and text ink flipped. Triple-overlap halo circle uses a slightly elevated dark backdrop, region text in white.
-      Legibility verdict: PASS — no dark-on-dark failures; all region labels, set names, title, and caption remain fully readable.
+      Background: warm near-black #1A1A17.
+      Chrome: title and set names in light ink, clearly readable; no dark-on-dark text.
+      Data: same three circle colors as the light render, light-gray outlines; region labels in light ink, readable on the green, purple, blue and blended fills.
+      Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
-      score: 29
+      score: 30
       max: 30
       items:
       - id: VQ-01
@@ -59,76 +49,71 @@ review:
         score: 8
         max: 8
         passed: true
-        comment: All font sizes explicitly set; readable at full size and proportionally
-          sound in both themes
+        comment: Title 22, set names 26 bold, region labels 20 bold; all readable
+          in both themes, ink on every translucent fill
       - id: VQ-02
         name: No Overlap
         score: 6
         max: 6
         passed: true
-        comment: No text collisions — region labels, set names, halo label, and caption
-          all clear of each other
+        comment: Each region label sits at the centroid of its region, clear of all
+          outlines; set names clear of their circles
       - id: VQ-03
         name: Element Visibility
         score: 6
         max: 6
         passed: true
-        comment: Circle fills and strokes clearly visible; halo backdrop makes the
-          smallest region legible
+        comment: Fills at 0.55 alpha with INK_SOFT outlines; every region and outline
+          visible in both themes
       - id: VQ-04
         name: Color Accessibility
-        score: 1
+        score: 2
         max: 2
-        passed: false
-        comment: Two-way and three-way overlap fills sit close in hue/lightness after
-          blending; relies on printed counts more than hue separation to distinguish
-          regions
+        passed: true
+        comment: Green / lavender / blue differ in hue and lightness; counts printed,
+          no red-green signal
       - id: VQ-05
         name: Layout & Canvas
         score: 4
         max: 4
         passed: true
-        comment: Circles use the majority of the 2400x2400 canvas with balanced margins
-          for title and caption
+        comment: 2400x2400 square canvas; diagram fills it with balanced margins,
+          nothing cut off
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
         max: 2
         passed: true
-        comment: Set names act as descriptive labels in place of axes; no generic
-          x/y
+        comment: 'N/A: no axes; set names are reader text'
       - id: VQ-07
         name: Palette Compliance
         score: 2
         max: 2
         passed: true
-        comment: 'Canonical Imprint order (green, lavender, blue), identical across
-          themes; backgrounds correctly #FAF8F1/#1A1A17'
+        comment: 'Imprint positions 1-3 (#009E73, #C475FD, #4467A3) in canonical order,
+          identical in both renders; backgrounds #FAF8F1 / #1A1A17'
     design_excellence:
-      score: 17
+      score: 8
       max: 20
       items:
       - id: DE-01
         name: Aesthetic Sophistication
-        score: 6
+        score: 4
         max: 8
-        passed: true
-        comment: Thoughtful custom palette and halo focal treatment, clearly above
-          default — not quite FiveThirtyEight-level typographic polish
+        passed: false
+        comment: Style-guide baseline, nothing beyond it
       - id: DE-02
         name: Visual Refinement
-        score: 5
+        score: 2
         max: 6
-        passed: true
-        comment: Decorations/spines hidden, generous whitespace, subtle strokes; triple-overlap
-          blend is slightly muddy
+        passed: false
+        comment: Decorations and spines hidden as mandated; nothing beyond
       - id: DE-03
         name: Data Storytelling
-        score: 6
+        score: 2
         max: 6
-        passed: true
-        comment: Halo + bold label + explicit caption sentence turn the rarest region
-          into a clear, immediate insight
+        passed: false
+        comment: Data displayed, no hierarchy chosen beyond the Notes
     spec_compliance:
       score: 15
       max: 15
@@ -138,26 +123,31 @@ review:
         score: 5
         max: 5
         passed: true
-        comment: Correct 3-set Venn diagram
+        comment: 'Three-set Venn, basic variant: circles, set labels, region counts
+          and percentages only'
       - id: SC-02
         name: Required Features
         score: 4
         max: 4
         passed: true
-        comment: Set labels, sizes, pairwise and triple overlaps, counts and percentages
-          all present
+        comment: 'All Notes bullets met: 3 circles, sqrt radii so circle areas follow
+          set sizes, pairwise center distances solved by bisection so lens areas follow
+          the pairwise intersection sizes, exclusive count+percentage per region,
+          translucent distinct colors, readable text'
       - id: SC-03
         name: Data Mapping
         score: 3
         max: 3
         passed: true
-        comment: Each of the 7 regions correctly maps to its inclusion-exclusion value
+        comment: Each count sits inside its own region; values match the inclusion-exclusion
+          of the data rows
       - id: SC-04
         name: Title & Legend
         score: 3
         max: 3
         passed: true
-        comment: Title format correct; set names double as an inline legend
+        comment: Title venn-basic · julia · makie · anyplot.ai; set names label circles
+          directly, no legend needed
     data_quality:
       score: 15
       max: 15
@@ -167,20 +157,20 @@ review:
         score: 6
         max: 6
         passed: true
-        comment: All 7 regions distinctly populated, no degenerate/empty regions
+        comment: All three exclusive, three pairwise and the triple region populated
       - id: DQ-02
         name: Realistic Context
         score: 5
         max: 5
         passed: true
-        comment: Neutral, plausible developer-skill survey scenario
+        comment: Neutral developer skill survey (Python, SQL, JavaScript)
       - id: DQ-03
         name: Appropriate Scale
         score: 4
         max: 4
         passed: true
-        comment: Set sizes and overlaps arithmetically consistent, sums to stated
-          n=270
+        comment: 'Checked: exclusive counts 80/65/50/30/20/10/15 from inclusive rows
+          145/120/95/45/35/25/15, total 270, 80/270 = 30%, 15/270 = 6%'
     code_quality:
       score: 10
       max: 10
@@ -190,55 +180,58 @@ review:
         score: 3
         max: 3
         passed: true
-        comment: Linear imports -> data -> geometry -> plot -> save, no functions/classes
+        comment: Imports -> tokens -> Data -> Plot -> Save at top level; lookup, lens_area
+          and pair_distance are pure math/layout helpers above their first use
       - id: CQ-02
         name: Reproducibility
         score: 2
         max: 2
         passed: true
-        comment: Fully deterministic hard-coded data, no randomness needed
+        comment: Deterministic table
       - id: CQ-03
         name: Clean Imports
         score: 2
         max: 2
         passed: true
-        comment: Only CairoMakie and Colors, both used
+        comment: CairoMakie, Colors (colorant), DataFrames all used
       - id: CQ-04
         name: Code Elegance
         score: 2
         max: 2
         passed: true
-        comment: Appropriate complexity for a 3-set Venn, no fake functionality
+        comment: Inclusion-exclusion, lens-area bisection and grid-centroid placement
+          are short; no available call does them
       - id: CQ-05
         name: Output & API
         score: 1
         max: 1
         passed: true
-        comment: Saves plot-$(THEME).png with px_per_unit=2, correct canvas size
+        comment: Saves plot-$(THEME).png at px_per_unit = 2
     library_mastery:
-      score: 8
+      score: 4
       max: 10
       items:
       - id: LM-01
         name: Idiomatic Usage
-        score: 5
-        max: 5
-        passed: true
-        comment: poly!/Circle, DataAspect, hidedecorations!/hidespines!, Figure grid
-          layout with Label row
-      - id: LM-02
-        name: Distinctive Features
         score: 3
         max: 5
-        passed: true
-        comment: Grid-layout callout row (fig[2,1] Label) is a genuine Makie layout
-          technique, though the core circle-drawing is replicable elsewhere
+        passed: false
+        comment: 'poly!(Circle), text!, DataAspect, hidedecorations!/hidespines!:
+          correct, no more'
+      - id: LM-02
+        name: Distinctive Features
+        score: 1
+        max: 5
+        passed: false
+        comment: Generic usage; nothing beyond what the library prompt mandates
   verdict: APPROVED
+  model: claude-opus-5-5
+  criteria_version: qc-933b623afc.aqr-60cf7fd770.sg-461c4c05fa.lib-f40e3d5f80
+  rendered_at: '2026-12-09T08:07:23Z'
 impl_tags:
   dependencies: []
   techniques:
   - annotations
-  - layer-composition
   patterns:
   - data-generation
   dataprep: []
