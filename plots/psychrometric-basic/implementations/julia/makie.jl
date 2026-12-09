@@ -1,10 +1,11 @@
 # anyplot.ai
 # psychrometric-basic: Psychrometric Chart for HVAC
-# Library: makie 0.22.10 | Julia 1.11.9
-# Quality: 88/100 | Created: 2026-06-16
+# Library: makie 0.24.16 | Julia 1.13.4
+# Quality: 82/100 | Updated: 2026-12-09
 
 using CairoMakie
 using Colors
+using DataFrames
 
 # --- Theme tokens (see prompts/default-style-guide.md) -----------------------
 const THEME       = get(ENV, "ANYPLOT_THEME", "light")
@@ -22,19 +23,31 @@ const ENT_OCHRE = colorant"#BD8233"  # 4 — enthalpy (energy)
 const VOL_CYAN  = colorant"#2ABCCD"  # 6 — specific volume
 const PROC_ROSE = colorant"#954477"  # 7 — HVAC process path
 
-# --- Psychrometric model at sea-level pressure (101.325 kPa) ------------------
-# Standard atmosphere moist-air properties from the ASHRAE relations.
-const P = 101325.0                              # Pa
-dry_bulb = collect(range(-10.0, 50.0, length = 400))   # °C, x-axis primary
+# Constants
+const P = 101325.0                              # Pa, standard sea-level pressure (101.325 kPa)
 
+# Columns: set these to your table's column names
+const DRY_BULB = "Dry-Bulb Temperature (°C)"                  # role: dry_bulb_temp
+const HUMIDITY = "Saturation Humidity Ratio (g water / kg dry air)"  # role: humidity_ratio
+
+# Data: replace this block with your own table, for example df = CSV.read("air.csv", DataFrame)
+# Standard atmosphere moist-air properties from the ASHRAE relations.
+dry_bulb_grid = collect(range(-10.0, 50.0, length = 400))
 # Magnus saturation vapour pressure over water (Pa)
-p_ws  = 610.94 .* exp.(17.625 .* dry_bulb ./ (dry_bulb .+ 243.04))
-# Saturation humidity ratio (g water / kg dry air)
-W_sat = 1000 .* 0.621945 .* p_ws ./ (P .- p_ws)
+p_ws_grid = 610.94 .* exp.(17.625 .* dry_bulb_grid ./ (dry_bulb_grid .+ 243.04))
+df = DataFrame(
+    DRY_BULB => dry_bulb_grid,
+    HUMIDITY => 1000 .* 0.621945 .* p_ws_grid ./ (P .- p_ws_grid),
+)
+
+# Plot: reads only df and the constants above
+dry_bulb = df[!, DRY_BULB]
+W_sat    = df[!, HUMIDITY]
+p_ws     = 610.94 .* exp.(17.625 .* dry_bulb ./ (dry_bulb .+ 243.04))
 
 # --- Figure ------------------------------------------------------------------
 fig = Figure(
-    resolution      = (1600, 900),
+    size            = (1600, 900),
     fontsize        = 14,
     backgroundcolor = PAGE_BG,
 )
@@ -44,7 +57,7 @@ ax = Axis(
     title             = "psychrometric-basic · julia · makie · anyplot.ai",
     titlesize         = 20,
     titlecolor        = INK,
-    xlabel            = "Dry-Bulb Temperature (°C)",
+    xlabel            = DRY_BULB,
     ylabel            = "Humidity Ratio (g water / kg dry air)",
     xlabelsize        = 15,
     ylabelsize        = 15,
@@ -179,9 +192,9 @@ W2  = 1000 * 0.621945 * pw2 / (P - pw2)
 
 lines!(ax, [30.0, 14.0], [W1, W2]; color = PROC_ROSE, linewidth = 3.4,
        label = "Cooling + dehumidification")
-arrows!(ax, [30.0 + 0.8 * (14.0 - 30.0)], [W1 + 0.8 * (W2 - W1)],
-        [0.2 * (14.0 - 30.0)], [0.2 * (W2 - W1)];
-        color = PROC_ROSE, linewidth = 3.4, arrowsize = 18)
+arrows2d!(ax, [30.0 + 0.8 * (14.0 - 30.0)], [W1 + 0.8 * (W2 - W1)],
+          [0.2 * (14.0 - 30.0)], [0.2 * (W2 - W1)];
+          color = PROC_ROSE, shaftwidth = 3.4, tipwidth = 14, tiplength = 14)
 scatter!(ax, [30.0, 14.0], [W1, W2]; color = PROC_ROSE, markersize = 13,
          strokecolor = PAGE_BG, strokewidth = 2)
 text!(ax, 30.5, W1; text = "①  return air", color = INK, fontsize = 13,

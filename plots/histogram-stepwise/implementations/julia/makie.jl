@@ -1,7 +1,7 @@
 # anyplot.ai
 # histogram-stepwise: Step Histogram
 # Library: makie 0.24.16 | Julia 1.13.4
-# Quality: 83/100 | Updated: 2026-12-09
+# Quality: 85/100 | Updated: 2026-12-09
 
 using CairoMakie
 using Colors
@@ -90,9 +90,12 @@ for (i, mode) in enumerate(modes)
     stephist!(ax, v; bins = edges, color = IMPRINT_PALETTE[i],
               linewidth = 3.0 + (i - 1), label = mode)
     # Dashed median marker gives each distribution a focal point
-    vlines!(ax, [median(v)]; color = (IMPRINT_PALETTE[i], 0.5), linewidth = 2,
-            linestyle = :dash)
+    vlines!(ax, [median(v)]; color = (IMPRINT_PALETTE[i], 0.7), linewidth = 2,
+            linestyle = :dash, label = "$mode median")
 end
+
+# Counts start at zero so the staircase baseline sits on the bottom spine
+ylims!(ax, 0, nothing)
 
 axislegend(ax; position = :rt, framevisible = false, labelcolor = INK_SOFT)
 
