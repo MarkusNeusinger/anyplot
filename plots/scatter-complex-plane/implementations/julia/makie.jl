@@ -29,7 +29,7 @@ const IMPRINT_PALETTE = [
 const NAME     = "Name"                # role: label
 const RE_PART  = "Real part Re(z)"     # role: real
 const IM_PART  = "Imaginary part Im(z)" # role: imaginary
-const KIND     = "Kind of number"      # role: group
+const KIND     = "Kind of number"      # role: extra
 
 # Data: sixth roots of unity, two operands a and b, and their sum and product
 roots = [cis(2π * k / 6) for k in 0:5]
