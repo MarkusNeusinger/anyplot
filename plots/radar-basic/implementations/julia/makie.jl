@@ -1,7 +1,7 @@
 # anyplot.ai
 # radar-basic: Basic Radar Chart
 # Library: makie 0.24.16 | Julia 1.13.4
-# Quality: 80/100 | Updated: 2026-12-09
+# Quality: 81/100 | Updated: 2026-12-09
 
 using CairoMakie
 using Colors
@@ -58,7 +58,7 @@ ax = Axis(
 )
 hidedecorations!(ax)
 hidespines!(ax)
-limits!(ax, -1.45 * SCALE_MAX, 1.45 * SCALE_MAX, -1.34 * SCALE_MAX, 1.48 * SCALE_MAX)
+limits!(ax, -1.45 * SCALE_MAX, 1.45 * SCALE_MAX, -1.22 * SCALE_MAX, 1.48 * SCALE_MAX)
 
 # Concentric gridline polygons
 for level in GRID_LEVELS
@@ -70,12 +70,6 @@ end
 # Radial spokes, one per category
 for a in angles
     lines!(ax, [0.0, SCALE_MAX * cos(a)], [0.0, SCALE_MAX * sin(a)]; color = GRID, linewidth = 1.2)
-end
-
-# Gridline value labels along the top spoke
-for level in GRID_LEVELS
-    text!(ax, 6, Float64(level); text = string(level), fontsize = 13,
-          color = INK_SOFT, align = (:left, :center), font = :bold)
 end
 
 # Category labels at the outer edge
@@ -99,8 +93,18 @@ for (i, player) in enumerate(PLAYERS)
     scatter!(ax, xs, ys; color = color, markersize = 14, strokewidth = 0)
 end
 
-axislegend(ax, position = :lb, labelsize = 14, labelcolor = INK,
-           framevisible = false, backgroundcolor = (PAGE_BG, 0.0))
+# Gridline value labels along the top spoke, drawn last with a page-colored halo so strokes never run through the digits
+for level in GRID_LEVELS
+    text!(ax, 6, Float64(level); text = string(level), fontsize = 13,
+          color = PAGE_BG, align = (:left, :center), font = :bold,
+          strokewidth = 6, strokecolor = PAGE_BG)
+    text!(ax, 6, Float64(level); text = string(level), fontsize = 13,
+          color = INK_SOFT, align = (:left, :center), font = :bold)
+end
+
+Legend(fig[2, 1], ax; orientation = :horizontal, tellwidth = false, tellheight = true,
+       labelsize = 14, labelcolor = INK, framevisible = false, padding = (0, 0, 0, 0))
+rowgap!(fig.layout, 0)
 
 # --- Save -------------------------------------------------------------------
 save("plot-$(THEME).png", fig; px_per_unit = 2)
