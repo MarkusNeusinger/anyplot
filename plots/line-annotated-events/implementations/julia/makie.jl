@@ -24,7 +24,8 @@ const IMPRINT_PALETTE = [
 # Columns: set these to your table's column names
 const DATE = "Date"                  # role: date
 const PRICE = "Share Price (USD)"    # role: value
-# Event and Event type hold empty text on days without an event
+# Event date, Event and Event type are missing or empty on days without an event
+const EVENT_DATE = "Event date"      # role: event_date
 const EVENT = "Event"                # role: event_label
 const EVENT_TYPE = "Event type"      # role: event_label
 
@@ -43,6 +44,7 @@ event_rows = Dict(
 df = DataFrame(
     DATE => Date(2024, 1, 1) .+ Day.(day_index),
     PRICE => price,
+    EVENT_DATE => [haskey(event_rows, i + 1) ? Date(2024, 1, 1) + Day(i) : missing for i in day_index],
     EVENT => [haskey(event_rows, i + 1) ? event_rows[i + 1][1] : "" for i in day_index],
     EVENT_TYPE => [haskey(event_rows, i + 1) ? event_rows[i + 1][2] : "" for i in day_index],
 )
@@ -53,7 +55,7 @@ x_days = Float64.(Dates.value.(df[!, DATE] .- start_date))
 y_vals = coalesce.(df[!, PRICE], NaN)
 event_text = coalesce.(df[!, EVENT], "")
 event_kind = coalesce.(df[!, EVENT_TYPE], "")
-ev = findall(!isempty, event_text)
+ev = findall(!ismissing, df[!, EVENT_DATE])
 event_x = x_days[ev]
 event_y = y_vals[ev]
 event_label = event_text[ev]
