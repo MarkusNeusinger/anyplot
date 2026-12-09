@@ -19,7 +19,7 @@ const IMPRINT_PALETTE = [
     colorant"#009E73", colorant"#C475FD", colorant"#4467A3", colorant"#BD8233",
     colorant"#AE3030", colorant"#2ABCCD", colorant"#954477", colorant"#99B314",
 ]
-const POS_COLOR = IMPRINT_PALETTE[1]  # brand green: above-baseline deviation
+const POS_COLOR = IMPRINT_PALETTE[3]  # Imprint blue: above-baseline deviation, apart from the red under color-vision deficiency
 const NEG_COLOR = IMPRINT_PALETTE[5]  # matte red: below-baseline deviation
 
 # Constants
