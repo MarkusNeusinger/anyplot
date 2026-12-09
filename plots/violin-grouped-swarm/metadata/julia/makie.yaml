@@ -2,137 +2,122 @@ library: makie
 language: julia
 specification_id: violin-grouped-swarm
 created: '2026-09-02T09:45:31Z'
-updated: '2026-09-02T10:01:45Z'
+updated: '2026-12-09T03:19:53Z'
 generated_by: claude-sonnet
-workflow_run: 33614990820
+workflow_run: 48217697721
 issue: 3529
-language_version: 1.11.9
-library_version: 0.21.9
+language_version: 1.13.4
+library_version: 0.24.16
 preview_url_light: https://storage.googleapis.com/anyplot-images/plots/violin-grouped-swarm/julia/makie/plot-light.png
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/violin-grouped-swarm/julia/makie/plot-dark.png
 preview_html_light: null
 preview_html_dark: null
-quality_score: 92
+quality_score: 87
 review:
   strengths:
-  - 'All three Attempt-1 weaknesses are verifiably fixed: the unused `using Statistics`
-    import is gone, the explicit x-axis `limits = (0.5, length(task_types) + 0.5,
-    nothing, nothing)` removes the empty gap right of the "Render" group before the
-    legend (pixel analysis confirms only ~3% empty margin now, down from the previously
-    flagged noticeable gap), and a "Widest spread" focal annotation was added on the
-    Render/Junior violin.'
-  - Custom beeswarm offset algorithm (`beeswarm_offsets`, `slot_center`) still precisely
-    mirrors Makie's internal violin dodge math, so swarm points align exactly under
-    their violin's footprint — a technically impressive detail.
-  - 'Theme-adaptive chrome is fully correct in both renders — pixel-sampled backgrounds
-    are exactly #FAF8F1 (light) and #1A1A17 (dark), with all title/axis/tick text
-    legible and correctly flipped, no dark-on-dark or light-on-light failures.'
-  - 'Correct Imprint palette usage in canonical order: Junior = brand green #009E73
-    (always-first series), Senior = lavender #C475FD, identical across both themes.'
-  - 'Full spec coverage: alpha-blended violins (0.5) keep swarm points visible, swarm
-    points are appropriately restrained in size for the two-way grouped layout, dodging
-    aligns violins and swarm points, and the legend clearly labels the hue grouping.'
+  - violin! draws the grouped violins natively through dodge/n_dodge/gap/dodge_gap,
+    and the swarm is placed from the same dodge geometry, so every point sits centered
+    in its own group's violin
+  - 'Theme tokens thread through every chrome element: both renders are readable,
+    data colors identical, backgrounds correct'
+  - 'Imprint order Junior #009E73 / Senior #C475FD with 0.5-alpha fills and page-colored
+    rings keeps the swarm visible over the violins in both themes'
+  - 'Column constants and a # Data block ending in df; categories and groups come
+    from unique() over the data'
   weaknesses:
-  - Three small custom helper functions (`scale_width`, `shift_dodge`, `beeswarm_offsets`)
-    still deviate from a strict KISS "no functions" script style — justified by the
-    dodge-alignment math, but a repeat, non-blocking note from Attempt 1.
-  - Title occupies only ~30% of the axis-column width (well under the ~50-70% proportional
-    guideline) — fully legible but visually understated as the "first thing readers
-    see"; a modest bump to `titlesize` would sharpen the typographic hierarchy.
-  - Design Excellence, while improved by the new focal annotation, still stops short
-    of the "excellent" tier — the composition is polished but one small italic callout
-    alone doesn't yet deliver a fully publication-ready visual narrative.
+  - 'Suggestion: datalimits = extrema would end each violin at its observed min and
+    max instead of running thin KDE tails down to 0 and up to ~530 ms.'
+  - 'Suggestion: a slightly smaller step in beeswarm_offsets would keep the Render/Junior
+    points at ~260 ms inside the narrow violin outline.'
   image_description: |-
     Light render (plot-light.png):
-      Background: Warm off-white, pixel-sampled at exactly #FAF8F1 (RGB 250,248,241) — matches the required light-theme surface.
-      Chrome: Title "violin-grouped-swarm · julia · makie · anyplot.ai" in dark ink (#1A1A17), clearly legible and not overflowing the canvas. "Task Type" (x) and "Response Time (ms)" (y) axis labels in dark ink; tick labels in soft-grey ink (#4A4A44). Subtle horizontal gridlines at y=200/400. Top/right spines removed, left/bottom spines kept in soft ink. Unframed "Expertise Level" legend sits to the right of the plot with a small, now-tightened, margin (empty gap between the plot's right edge and the legend column measured at only ~3% of canvas width, resolving the Attempt-1 whitespace complaint). A small italic "Widest spread" annotation calls out the Render/Junior violin's outlier tail.
-      Data: Six alpha-blended (0.5) violins across 3 task types (Search, Compute, Render) x 2 expertise levels, dodge-paired with hue-matched swarm points spread via a custom beeswarm layout. Junior = Imprint brand green #009E73 (first series), Senior = Imprint lavender #C475FD (second/canonical series).
-      Legibility verdict: PASS — all text is clearly readable against the light background, no light-on-light issues.
+      Background: warm off-white #FAF8F1, not pure white.
+      Chrome: title 'violin-grouped-swarm · julia · makie · anyplot.ai' bold dark ink, about 56% of the width; 'Task Type' / 'Response Time (ms)' labels, tick labels Search/Compute/Render and 0/200/400 in soft ink; subtle horizontal grid only; top/right spines off; unframed legend 'Expertise Level' (Junior, Senior) at right; italic 'Widest spread' callout beside the Render/Junior tail.
+      Data: six violins (3 tasks x 2 levels) dodged side by side with clear gaps, 0.5-alpha fills with soft-ink outlines; Junior #009E73 (first series), Senior #C475FD; 40 swarm points per violin in the violin's hue with page-colored rings, centered on its own violin.
+      Legibility verdict: PASS
 
     Dark render (plot-dark.png):
-      Background: Warm near-black, pixel-sampled at exactly #1A1A17 (RGB 26,26,23) — matches the required dark-theme surface.
-      Chrome: Same title, axis labels, and tick labels now rendered in light ink (#F0EFE8 primary / #B8B7B0 secondary) — fully legible, no dark-on-dark failures anywhere. Grid lines, spines, and the unframed legend all correctly flip to the dark-theme tokens. The "Widest spread" annotation remains legible in light-grey italic text.
-      Data: Violin fills and swarm-point colors (green/lavender) are visually identical to the light render — only the chrome (background, text, spines, grid, legend) changed, confirming theme-adaptive data-color stability.
-      Legibility verdict: PASS — all text is clearly readable against the dark background, no dark-on-dark failures.
+      Background: warm near-black #1A1A17, not pure black.
+      Chrome: title, axis labels, ticks, legend and callout all in light ink; violin outlines light grey; no dark-on-dark text anywhere.
+      Data: the same green and lavender as the light render (fills read darker only because the 0.5 alpha blends with the dark page); swarm points clearly visible.
+      Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
-      score: 29
+      score: 30
       max: 30
       items:
       - id: VQ-01
         name: Text Legibility
-        score: 7
+        score: 8
         max: 8
         passed: true
-        comment: All font sizes explicitly set (titlesize=20, xlabelsize/ylabelsize=14,
-          tick=12) and readable in both themes; title occupies only ~30% of axis-column
-          width, on the small side of the ~50-70% proportional guideline
+        comment: Title 20, labels 14, ticks 12 at the library prompt's sizes; all
+          text readable in both themes
       - id: VQ-02
         name: No Overlap
         score: 6
         max: 6
         passed: true
-        comment: No collisions between text, legend, annotation, and data elements
+        comment: No text collisions; the italic callout sits clear of the violin to
+          its right
       - id: VQ-03
         name: Element Visibility
         score: 6
         max: 6
         passed: true
-        comment: Swarm markersize=6 is appropriately restrained for the space-constrained
-          two-way grouped layout, matching the spec's explicit sizing note
+        comment: 40 points per group at markersize 6 with a page-colored ring stay
+          visible on the 0.5-alpha fills in both themes; legend glyphs match the marks
       - id: VQ-04
         name: Color Accessibility
         score: 2
         max: 2
         passed: true
-        comment: Green vs. lavender hues are CVD-distinguishable, not a red-green
-          pairing
+        comment: Green vs lavender, CVD-safe, no red-green signal
       - id: VQ-05
         name: Layout & Canvas
         score: 4
         max: 4
         passed: true
-        comment: Explicit axis limits fixed the Attempt-1 whitespace gap; pixel analysis
-          shows content spans 96% of canvas height and the plot-to-legend gap is now
-          only ~3% of width
+        comment: 3200x1800, x limits tightened to the categories, legend column fixed
+          at 160; drawing fills the canvas
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
         max: 2
         passed: true
-        comment: '"Task Type" and "Response Time (ms)" — descriptive with units'
+        comment: '''Task Type'' and ''Response Time (ms)'' with unit'
       - id: VQ-07
         name: Palette Compliance
         score: 2
         max: 2
         passed: true
-        comment: 'Pixel-verified backgrounds exactly #FAF8F1/#1A1A17; first series
-          exactly #009E73, canonical Imprint order, identical data colors across themes'
+        comment: 'Junior #009E73 first, Senior #C475FD second; backgrounds #FAF8F1
+          / #1A1A17; data colors identical across themes'
     design_excellence:
-      score: 16
+      score: 11
       max: 20
       items:
       - id: DE-01
         name: Aesthetic Sophistication
-        score: 6
+        score: 5
         max: 8
         passed: true
-        comment: Alpha-blended violins, matched-hue swarm, precise dodge alignment
-          — clearly above library defaults
+        comment: Soft-ink violin outlines and page-colored rings on the swarm points
+          separate the two layers, beyond the baseline
       - id: DE-02
         name: Visual Refinement
-        score: 5
+        score: 3
         max: 6
         passed: true
-        comment: Spines removed, subtle 15%-opacity grid, unframed legend, and now-balanced
-          whitespace after the limits fix
+        comment: x grid switched off for the categorical axis, x limits fitted to
+          the three categories, unframed legend in a fixed-width column
       - id: DE-03
         name: Data Storytelling
-        score: 5
+        score: 3
         max: 6
         passed: true
-        comment: New "Widest spread" annotation creates a clear focal point on the
-          most notable comparison, addressing the Attempt-1 gap
+        comment: A small 'Widest spread' callout points to the Render/Junior long
+          tail as the focal point
     spec_compliance:
       score: 15
       max: 15
@@ -142,29 +127,27 @@ review:
         score: 5
         max: 5
         passed: true
-        comment: Grouped violin plot with swarm overlay, correctly implemented
+        comment: Grouped violins dodged by expertise level with a swarm overlay
       - id: SC-02
         name: Required Features
         score: 4
         max: 4
         passed: true
-        comment: Distinct hue colors + legend, violin alpha 0.5, restrained swarm
-          size, dodged/spaced violins, hue-matched swarm dodged to align with its
-          violin
+        comment: 'C1-C5 all met: side-by-side violins with gaps, distinct hues + legend,
+          alpha 0.5 fills, hue-matched small points, swarm centered on its own violin'
       - id: SC-03
         name: Data Mapping
         score: 3
         max: 3
         passed: true
-        comment: X = task type category, Y = response time value, correctly mapped
-          and fully visible
+        comment: Points at their values on y, spread only sideways around the dodge
+          slot (permitted swarm layout)
       - id: SC-04
         name: Title & Legend
         score: 3
         max: 3
         passed: true
-        comment: Title matches required format exactly; legend labels ("Junior"/"Senior")
-          match the data
+        comment: Mandated title; legend 'Expertise Level' with Junior/Senior
     data_quality:
       score: 15
       max: 15
@@ -174,33 +157,32 @@ review:
         score: 6
         max: 6
         passed: true
-        comment: Distributions vary in median, spread, and skew across task types
-          and expertise levels; Render/Junior shows a distinct long tail
+        comment: Different medians, spreads and a long right tail across 3x2 cells;
+          overlapping group ranges
       - id: DQ-02
         name: Realistic Context
         score: 5
         max: 5
         passed: true
-        comment: Real, neutral software-performance scenario (response times by task
-          type and expertise level)
+        comment: Response times by task type and expertise, neutral
       - id: DQ-03
         name: Appropriate Scale
         score: 4
         max: 4
         passed: true
-        comment: Response times (tens to hundreds of ms) and the junior-slower/senior-faster
-          relationship are realistic
+        comment: Log-normal times of ~30-410 ms, juniors slower; plausible. No Check
+          values in the spec
     code_quality:
-      score: 9
+      score: 10
       max: 10
       items:
       - id: CQ-01
         name: KISS Structure
-        score: 2
+        score: 3
         max: 3
         passed: true
-        comment: Three small helper functions for dodge/beeswarm math remain — justified
-          for correctness but not a zero-function script
+        comment: Top to bottom; short math helpers (scale_width, shift_dodge, slot_center,
+          beeswarm_offsets) above first use
       - id: CQ-02
         name: Reproducibility
         score: 2
@@ -212,22 +194,23 @@ review:
         score: 2
         max: 2
         passed: true
-        comment: Unused `using Statistics` import removed since Attempt 1; only CairoMakie/Colors/Random
-          remain, all used
+        comment: CairoMakie, Colors, DataFrames, Random all used
       - id: CQ-04
         name: Code Elegance
         score: 2
         max: 2
         passed: true
-        comment: Appropriate complexity, no fake functionality
+        comment: No call in the installed stack computes a beeswarm; the hand layout
+          is proportionate
       - id: CQ-05
         name: Output & API
         score: 1
         max: 1
         passed: true
-        comment: Saves as plot-$(THEME).png with px_per_unit=2, current API
+        comment: Saves plot-$(THEME).png at px_per_unit=2 with Figure(size = ...),
+          the current API
     library_mastery:
-      score: 8
+      score: 6
       max: 10
       items:
       - id: LM-01
@@ -235,18 +218,22 @@ review:
         score: 4
         max: 5
         passed: true
-        comment: Correct use of violin! dodge/n_dodge/gap/dodge_gap keywords and Legend
-          with custom MarkerElement
+        comment: violin! with native dodge/n_dodge/gap/dodge_gap, MarkerElement legend,
+          colsize!(..., Fixed)
       - id: LM-02
         name: Distinctive Features
-        score: 4
+        score: 2
         max: 5
-        passed: true
-        comment: Re-derives Makie's internal dodge geometry to align a hand-rolled
-          beeswarm with the violin recipe — a Makie-specific technique
+        passed: false
+        comment: Swarm placed from Makie's own dodge geometry so points sit in the
+          violin recipe's slots
   verdict: APPROVED
+  model: claude-opus-5-5
+  criteria_version: qc-933b623afc.aqr-60cf7fd770.sg-461c4c05fa.lib-f40e3d5f80
+  rendered_at: '2026-12-09T03:17:00Z'
 impl_tags:
-  dependencies: []
+  dependencies:
+  - dataframes
   techniques:
   - annotations
   - custom-legend
@@ -254,7 +241,7 @@ impl_tags:
   - data-generation
   - iteration-over-groups
   dataprep:
-  - binning
+  - kde
   styling:
   - alpha-blending
   - edge-highlighting

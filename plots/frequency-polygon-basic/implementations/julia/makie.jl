@@ -1,7 +1,7 @@
 # anyplot.ai
 # frequency-polygon-basic: Frequency Polygon for Distribution Comparison
 # Library: makie 0.24.16 | Julia 1.13.4
-# Quality: 82/100 | Updated: 2026-12-09
+# Quality: 83/100 | Updated: 2026-12-09
 
 using CairoMakie
 using Colors
@@ -78,17 +78,23 @@ ax = Axis(
     ygridcolor         = RGBAf(INK.r, INK.g, INK.b, 0.15),
 )
 
-for (i, group) in enumerate(groups)
+# Close each polygon to zero one bin beyond each end
+xs = vcat(midpoints[1] - bin_width, midpoints, midpoints[end] + bin_width)
+polygons = map(groups) do group
     counts = zeros(Int, n_bins)
     for v in rows[rows[!, CONDITION] .== group, REACTION_TIME]
         counts[clamp(searchsortedlast(edges, v), 1, n_bins)] += 1
     end
-    # Close the polygon to zero one bin beyond each end
-    xs = vcat(midpoints[1] - bin_width, midpoints, midpoints[end] + bin_width)
-    ys = vcat(0, counts, 0)
+    vcat(0, counts, 0)
+end
+
+# Fills first, strokes on top, so no fill tints another group's line
+for (i, ys) in enumerate(polygons)
     color = IMPRINT_PALETTE[i]
     band!(ax, xs, zeros(length(ys)), ys; color = RGBAf(color.r, color.g, color.b, 0.15))
-    lines!(ax, xs, ys; color = color, linewidth = 3, label = group)
+end
+for (i, ys) in enumerate(polygons)
+    lines!(ax, xs, ys; color = IMPRINT_PALETTE[i], linewidth = 3, label = groups[i])
 end
 
 axislegend(ax; position = :rt, framevisible = false, labelcolor = INK_SOFT)
