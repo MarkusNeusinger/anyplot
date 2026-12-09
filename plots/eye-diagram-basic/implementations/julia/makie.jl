@@ -1,7 +1,7 @@
 # anyplot.ai
 # eye-diagram-basic: Signal Integrity Eye Diagram
 # Library: makie 0.24.16 | Julia 1.13.4
-# Quality: 84/100 | Updated: 2026-12-08
+# Quality: 83/100 | Updated: 2026-12-08
 
 using CairoMakie
 using Colors
@@ -72,7 +72,8 @@ for i in eachindex(t)
     vi = clamp(floor(Int, (v[i] - v_lo) / v_step) + 1, 1, n_bins_v)
     density[ti, vi] += 1
 end
-density_log = [c > 0 ? log1p(Float64(c)) : NaN for c in density]
+density_log = [c > 0 ? log10(Float64(c)) : NaN for c in density]
+count_ticks = [10 ^ k for k in 0:floor(Int, log10(maximum(density)))]
 t_centers = range(t_lo + t_step / 2, t_hi - t_step / 2, length = n_bins_t)
 v_centers = range(v_lo + v_step / 2, v_hi - v_step / 2, length = n_bins_v)
 
@@ -152,7 +153,8 @@ text!(ax, eye_x + 0.04, eye_mid - 0.05;
     color = INK, fontsize = 13, align = (:left, :top))
 
 Colorbar(fig[1, 2], hm;
-    label          = "Trace density (log scale)",
+    label          = "Samples per bin (log scale)",
+    ticks          = (log10.(count_ticks), string.(count_ticks)),
     labelsize      = 14,
     ticklabelsize  = 12,
     labelcolor     = INK,
