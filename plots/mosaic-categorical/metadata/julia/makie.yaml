@@ -2,111 +2,108 @@ library: makie
 language: julia
 specification_id: mosaic-categorical
 created: '2026-09-02T03:10:22Z'
-updated: '2026-09-02T06:29:15Z'
+updated: '2026-12-09T02:44:20Z'
 generated_by: claude-sonnet
-workflow_run: 33585577937
+workflow_run: 48214163688
 issue: 3650
-language_version: 1.11.9
-library_version: 0.21.9
+language_version: 1.13.4
+library_version: 0.24.16
 preview_url_light: https://storage.googleapis.com/anyplot-images/plots/mosaic-categorical/julia/makie/plot-light.png
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/mosaic-categorical/julia/makie/plot-dark.png
 preview_html_light: null
 preview_html_dark: null
-quality_score: 87
+quality_score: 85
 review:
   strengths:
-  - 'Correct mosaic construction: rectangle widths encode marginal department proportions
-    and heights encode conditional satisfaction-level proportions within each column,
-    so area is proportional to cell frequency exactly as the spec requires'
-  - Theme-adaptive chrome is fully wired through (title/axis/tick colors, spines,
-    backgrounds) while the three Imprint data colors stay pixel-identical between
-    light and dark renders
-  - 'Notable-cell technique: the department with the highest ''Low satisfaction''
-    share gets a bolder outline, giving the mosaic a clear focal point and a data-storytelling
-    angle beyond a plain grid of tiles'
-  - Percentage labels inside every cell add a redundant, color-independent encoding
-    of the data, improving accessibility
-  - 'Clean, idiomatic Julia: single seeded RNG, no functions/classes, correct 2400x2400
-    canvas and plot-$(THEME).png output'
+  - 'Correct mosaic geometry: column widths follow the marginal department shares
+    and tile heights the conditional satisfaction shares, so every tile''s area is
+    its cell frequency'
+  - Ordered satisfaction levels drawn as steps of the imprint_div marks ramp (red
+    Low, theme grey Medium, green High) with the grey midpoint taking each theme's
+    stop
+  - Bold cell labels whose ink is chosen from the fill's luminance stay readable on
+    all three fills in both themes
+  - 'Chose its own focal point: the department with the highest Low share is outlined
+    in ink, which flips with the theme'
+  - 'Adaptable code: column constants with roles, one Data block ending in df, categories
+    taken from unique() over the data'
   weaknesses:
-  - Palette assignment uses canonical order (Low=green, Medium=lavender, High=blue)
-    instead of the sentiment/status semantic exception the style guide calls out for
-    traffic-light-style scales (Low->red or amber, High->green) - the current mapping
-    puts the brand-positive green on the worst satisfaction tier, which fights viewer
-    intuition
-  - Title occupies only ~35% of the plot width, below the 50-70% guidance range -
-    a modest titlesize bump would strengthen the visual hierarchy without risking
-    overflow
-  - Percentage cell labels at fontsize=11 are on the small side for a 2400px canvas
-    - increasing to ~13-14 would improve legibility at mobile scale
-  - The spec's optional 'color coding can indicate residuals/deviations from independence'
-    idea is left unused - the current design covers raw proportions only, without
-    hinting whether a cell is over/under-represented vs. independence
+  - 'SC-03 (both): the y-axis ticks 0%–100% span an axis that also holds the two 0.02
+    gaps between levels, so the boundary between Medium and High in Engineering sits
+    near the 47% tick while its true cumulative share is about 49% (off by up to 4
+    points) → ticks a share can be read off, e.g. place no percentage ticks or rescale
+    them to usable_height. Likely cause: ax.yticks = (0:0.25:1, …) with heights scaled
+    by usable_height.'
+  - 'Suggestion: the cell labels show the share of all respondents while the y-axis
+    reads share of department; a short note such as ''% of all respondents'' would
+    make the two scales unmistakable.'
   image_description: |-
     Light render (plot-light.png):
-      Background: Warm off-white, consistent with #FAF8F1 - not pure white, not dark.
-      Chrome: Title "mosaic-categorical · julia · makie · anyplot.ai" in bold dark ink, clearly visible; "Department" x-axis label and "Satisfaction share" y-axis label in dark ink, both readable; tick labels (department names, 0-100% y ticks) in a slightly lighter gray, still clearly legible; legend "Satisfaction level" with Low/Medium/High swatches on the right, unframed, dark text - all readable.
-      Data: Four department columns (Engineering, Sales, Support, Marketing) of varying widths (proportional to department size), each split vertically into three colored segments - green (Low), lavender (Medium), blue (High) - matching the Imprint palette's first three positions. Every segment carries a black or white percentage label with good contrast against its fill. The Support/Low cell has a bold dark outline calling out the standout finding (highest low-satisfaction share). All text is readable against the light background - no light-on-light issues found.
+      Background: warm off-white #FAF8F1, not pure white.
+      Chrome: bold dark title 'mosaic-categorical · julia · makie · anyplot.ai' (~46% of width), 'Department' and 'Share of department' axis titles in dark ink, department names and 0%-100% ticks in soft grey, legend 'Satisfaction level' (Low/Medium/High) on the right; all readable.
+      Data: four columns (Engineering widest, Marketing narrowest) each split bottom-to-top into Low (matte red #AE3030), Medium (grey #6B6A63), High (brand green #009E73) with page-colored gaps; bold white cell labels (3%-18% of the total); Support/Low outlined in dark ink as focal point.
       Legibility verdict: PASS
 
     Dark render (plot-dark.png):
-      Background: Warm near-black, consistent with #1A1A17 - not pure black, not light.
-      Chrome: Same title, axis labels, and tick labels now rendered in light ink/gray tones, clearly visible against the dark surface; legend text also flipped to light ink and remains legible; spines/gridless layout unchanged.
-      Data: Same green/lavender/blue segments as the light render, pixel-identical hues confirming the palette does not shift between themes. Percentage labels retain the same per-column ink assignment (dark text on green/lavender, white text on blue) and are readable on both the tile fills and against the dark page background. The Support/Low outline switches to a light stroke so it still reads as a highlight against the dark tile fill. No dark-on-dark failures were found - no text or label merges into the background.
+      Background: warm near-black #1A1A17, not pure black.
+      Chrome: title, axis titles, ticks and legend flipped to light ink/soft grey; no dark-on-dark text anywhere.
+      Data: red and green identical to the light render; the Medium step takes the dark-theme grey midpoint (#686762) as the ordered-category rule asks; white cell labels readable; Support/Low outline switched to light ink.
       Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
-      score: 28
+      score: 30
       max: 30
       items:
       - id: VQ-01
         name: Text Legibility
-        score: 7
+        score: 8
         max: 8
         passed: true
-        comment: All text readable in both themes; percentage labels slightly small
-          for canvas scale
+        comment: All text readable in both themes; title 26, axis titles 18, ticks
+          15, bold cell labels 15, all above the Makie reference sizes
       - id: VQ-02
         name: No Overlap
         score: 6
         max: 6
         passed: true
-        comment: No text or tile collisions
+        comment: No text collisions; every cell label sits inside its tile
       - id: VQ-03
         name: Element Visibility
         score: 6
         max: 6
         passed: true
-        comment: All 12 tiles clearly distinguishable, even the smallest (3%) segments
+        comment: All 12 tiles clearly visible, the smallest (3%) tiles included; legend
+          swatches match the tiles in both themes
       - id: VQ-04
         name: Color Accessibility
         score: 2
         max: 2
         passed: true
-        comment: Redundant percentage labels plus per-column ink contrast; no red-green-only
-          encoding
+        comment: Ordered levels are also separated by position (bottom to top) and
+          the legend; no hue-only signal
       - id: VQ-05
         name: Layout & Canvas
         score: 4
         max: 4
         passed: true
-        comment: Good proportions, nothing cut off, generous legend gutter via colsize!
+        comment: Square 2400x2400 canvas well used; legend in its own gutter via colsize!;
+          nothing cut off
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
         max: 2
         passed: true
-        comment: Descriptive 'Department' / 'Satisfaction share' labels
+        comment: 'Descriptive axis titles: Department and the share axis'
       - id: VQ-07
         name: Palette Compliance
-        score: 1
+        score: 2
         max: 2
-        passed: false
-        comment: Canonical order used (Low=green) instead of the sentiment semantic
-          exception (Low=red/amber, High=green) the style guide calls out for status-like
-          scales
+        passed: true
+        comment: 'Ordered levels in steps of the imprint_div marks ramp: #AE3030 (Low,
+          bad pole), theme grey midpoint (#6B6A63 / #686762), #009E73 (High); chrome
+          theme-correct'
     design_excellence:
-      score: 13
+      score: 12
       max: 20
       items:
       - id: DE-01
@@ -114,23 +111,25 @@ review:
         score: 5
         max: 8
         passed: true
-        comment: Competent custom palette and clean composition, but visually plain
-          beyond the tile grid
+        comment: 'Deliberate type hierarchy: enlarged title and axis titles, bold
+          cell labels with luminance-chosen ink; one point above default'
       - id: DE-02
         name: Visual Refinement
-        score: 4
+        score: 3
         max: 6
         passed: true
-        comment: Spines removed, no grid clutter, generous whitespace around legend
+        comment: Gap tiling with page-colored strokes sets each department block apart;
+          gutter for the legend chosen for this layout; above the spine/grid baseline
+          by one point
       - id: DE-03
         name: Data Storytelling
         score: 4
         max: 6
         passed: true
-        comment: Bold-outline focal point on the standout Support/Low cell gives a
-          clear visual hierarchy
+        comment: 'Chose its own focal point: the department with the highest Low share
+          gets a bold ink outline (Support/Low), beyond the spec''s Notes'
     spec_compliance:
-      score: 15
+      score: 14
       max: 15
       items:
       - id: SC-01
@@ -138,27 +137,29 @@ review:
         score: 5
         max: 5
         passed: true
-        comment: 'Correct mosaic geometry: width=marginal proportion, height=conditional
-          proportion, area=frequency'
+        comment: 'Correct mosaic: widths = marginal department share, heights = conditional
+          level share'
       - id: SC-02
         name: Required Features
         score: 4
         max: 4
         passed: true
-        comment: Gap spacing, dual-variable labeling, area-proportional rectangles
-          all present
+        comment: 'Gaps, labels for both variables, area-proportional tiles, color
+          by one variable with legend: all Notes and C1-C4 bullets met'
       - id: SC-03
         name: Data Mapping
-        score: 3
+        score: 2
         max: 3
-        passed: true
-        comment: All 4 departments x 3 satisfaction levels rendered
+        passed: false
+        comment: Y ticks 0-100% are laid over an axis that includes the two 0.02 gaps,
+          so a tile boundary read off the axis is off by up to 4 points (defect line)
       - id: SC-04
         name: Title & Legend
         score: 3
         max: 3
         passed: true
-        comment: Title matches mandated format exactly; legend labels match data
+        comment: Title in the mandated format; legend 'Satisfaction level' with Low/Medium/High
+          matches the tiles
     data_quality:
       score: 15
       max: 15
@@ -168,19 +169,21 @@ review:
         score: 6
         max: 6
         passed: true
-        comment: All 12 contingency cells shown with percentage labels
+        comment: All 12 cells of a 4x3 table with clearly different conditional profiles,
+          showing association
       - id: DQ-02
         name: Realistic Context
         score: 5
         max: 5
         passed: true
-        comment: Plausible, neutral employee-satisfaction survey scenario
+        comment: Neutral, plausible employee-satisfaction survey by department
       - id: DQ-03
         name: Appropriate Scale
         score: 4
         max: 4
         passed: true
-        comment: Department sizes (130-220) and shares are sensible
+        comment: 'Department sizes 130-220 respondents and shares 10-55% are sensible;
+          percentages checked: cell labels sum to ~100% of the total'
     code_quality:
       score: 10
       max: 10
@@ -190,7 +193,8 @@ review:
         score: 3
         max: 3
         passed: true
-        comment: No functions/classes, flat script
+        comment: Flat script in the column-constant / Data / Plot / Save zones; no
+          functions
       - id: CQ-02
         name: Reproducibility
         score: 2
@@ -202,48 +206,51 @@ review:
         score: 2
         max: 2
         passed: true
-        comment: CairoMakie, Colors, Random all used
+        comment: Only used imports
       - id: CQ-04
         name: Code Elegance
         score: 2
         max: 2
         passed: true
-        comment: Clean matrix-based geometry construction, no fake UI
+        comment: Straightforward geometry loop, no fake UI
       - id: CQ-05
         name: Output & API
         score: 1
         max: 1
         passed: true
-        comment: save("plot-$(THEME).png", fig; px_per_unit=2), correct 2400x2400
-          target
+        comment: save("plot-$(THEME).png", fig; px_per_unit = 2), current size keyword
     library_mastery:
-      score: 7
+      score: 4
       max: 10
       items:
       - id: LM-01
         name: Idiomatic Usage
-        score: 4
-        max: 5
-        passed: true
-        comment: Idiomatic Axis/Figure/poly!/text! usage with proper theme tokens
-      - id: LM-02
-        name: Distinctive Features
         score: 3
         max: 5
         passed: true
-        comment: Custom PolyElement legend and colsize!(Relative(...)) layout control
-          for the legend gutter
+        comment: Idiomatic Figure/Axis/poly!(Rect2f)/text!/Legend with PolyElement;
+          default
+      - id: LM-02
+        name: Distinctive Features
+        score: 1
+        max: 5
+        passed: false
+        comment: Nothing beyond what the library prompt mandates; default
   verdict: APPROVED
+  model: claude-opus-5-5
+  criteria_version: qc-933b623afc.aqr-60cf7fd770.sg-461c4c05fa.lib-f40e3d5f80
+  rendered_at: '2026-12-09T02:41:06Z'
 impl_tags:
   dependencies: []
   techniques:
-  - custom-legend
   - annotations
+  - custom-legend
   - manual-ticks
   patterns:
   - data-generation
   - matrix-construction
   - iteration-over-groups
-  dataprep: []
+  dataprep:
+  - normalization
   styling:
   - edge-highlighting

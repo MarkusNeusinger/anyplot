@@ -12,45 +12,50 @@ preview_url_light: https://storage.googleapis.com/anyplot-images/plots/scatter-m
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/scatter-map-geographic/python/plotly/plot-dark.png
 preview_html_light: https://storage.googleapis.com/anyplot-images/plots/scatter-map-geographic/python/plotly/plot-light.html
 preview_html_dark: https://storage.googleapis.com/anyplot-images/plots/scatter-map-geographic/python/plotly/plot-dark.html
-quality_score: 72
+quality_score: 70
 review:
   strengths:
-  - Full Natural Earth outline with theme-tokenised land, ocean, lakes, coastlines
+  - Full Natural Earth basemap with theme-tokenised land, ocean, lakes, coastlines
     and borders
   - Marker outlines flip with the theme and keep overlapping clusters distinguishable
-  - Hovertemplate with lat, lon, AQI and readings; native zoom and pan in the HTML
+  - Native go.Scattergeo with hovertemplate for lat, lon, AQI and readings; zoom and
+    pan in the HTML
   weaknesses:
-  - 'VQ-05 (both): canvas is 4800x2700, not a valid target -> 3200x1800 (-1600 x -900).
-    Likely cause: write_image(width=1600, height=900, scale=3); use scale=2.'
-  - 'VQ-07 (both): AQI is colored with Viridis, a forbidden colormap -> imprint_seq
-    two-stop scale #009E73 -> #4467A3. Likely cause: colorscale=''Viridis''.'
-  - 'SC-02, SC-04 (both): the size legend is the text ''Point Size = # Readings''
-    with no reference circles and no value range, so marker size cannot be decoded
-    -> 2-3 reference markers at 10, 20 and 30 readings with the same size mapping.
-    Likely cause: size legend built as a plain annotation.'
+  - 'VQ-05 (both): canvas is 4800x2700, not a valid target → 3200x1800 (-1600 x -900).
+    Likely cause: write_image(width=1600, height=900, scale=3); use width=800, height=450,
+    scale=4.'
+  - 'VQ-07 (both): AQI is colored with Viridis, a forbidden colormap → the imprint_seq
+    marks ramp with the theme''s stops. Likely cause: colorscale=''Viridis''.'
+  - 'SC-02, SC-04 (both): the size key is the text ''Point Size = # Readings'' with
+    no reference circles and no values, so marker size cannot be decoded (C3) → 2-3
+    reference markers with the same size mapping, titled with the variable. Likely
+    cause: size key built as a plain annotation.'
   - 'DQ-03 (both): several ground air-quality sensors sit in open ocean (Atlantic
-    west of Africa, Indian Ocean east of Madagascar), and comments mislabel regions
-    (''China, India'' for 100-120 deg E, ''Mediterranean'' for 45-50 deg N, 10-25
-    deg E) -> land positions and matching labels. Likely cause: uniform lat/lon boxes
-    for Africa (-35..20, -20..55).'
-  - 'CQ-04 (code): lines 25-110 repeat np.concatenate per region for latitude, longitude,
-    AQI and counts in five near-identical blocks -> one region table iterated once
-    (about 15 lines). Likely cause: per-variable copy of each region.'
+    west of Africa, Indian Ocean east of Madagascar) → land positions. Likely cause:
+    uniform lat/lon boxes for Africa (-35..20, -20..55).'
+  - 'CQ-04 (code): lines 25-111 repeat np.concatenate per region for latitude, longitude,
+    AQI and counts in five near-identical blocks → one region table iterated once.
+    Likely cause: per-variable copy of each region.'
+  - 'VQ-04 (dark): the land fill #3A3A36 sits about 1.5:1 from the #1A1A17 page, above
+    the ~1.25:1 ground ceiling, so the dark purple low-end markers read weakly on
+    it → land within ~1.25:1 of the page. Likely cause: the dark LAND_COLOR value.'
+  - 'Suggestion: trim Antarctica with lataxis_range so the populated latitudes get
+    more of the canvas.'
   image_description: |-
     Light render (plot-light.png):
-      Background: warm off-white #FAF8F1 page; full Natural Earth outline with light-gray land, pale blue ocean, gray coastlines and country borders, Antarctica included.
-      Chrome: title 'scatter-map-geographic · python · plotly · anyplot.ai' in dark ink; 'AQI' colorbar right; 'Point Size / = # Readings' text bottom right. All readable.
-      Data: 85 markers colored with Viridis (purple to yellow), 6-34 px, dark outlines, opacity 0.85; clusters in US east, Europe, China, SE Asia; several points in the Atlantic and Indian Ocean.
+      Background: warm off-white #FAF8F1 page; full Natural Earth map including Antarctica, light-gray land, pale blue ocean, gray coastlines and country borders.
+      Chrome: title 'scatter-map-geographic · python · plotly · anyplot.ai' in dark ink; 'AQI' colorbar at right; text 'Point Size / = # Readings' at bottom right. All readable.
+      Data: 85 markers colored with Viridis (purple to yellow), 6-34 px, dark outlines, opacity 0.85; dense clusters in the eastern US, central Europe, China and Southeast Asia; several markers in the Atlantic west of Africa and in the Indian Ocean.
       Legibility verdict: PASS
 
     Dark render (plot-dark.png):
       Background: warm near-black #1A1A17; dark-gray land, dark slate ocean.
-      Chrome: title, colorbar and legend text in light ink; no dark-on-dark text.
-      Data: Viridis colors identical to the light render; light outlines keep dark purple markers visible on dark land.
+      Chrome: title, colorbar and size-key text in light ink; no dark-on-dark text.
+      Data: Viridis colors identical to the light render with light outlines; the dark purple low end reads weakly on the dark-gray land.
       Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
-      score: 24
+      score: 23
       max: 30
       items:
       - id: VQ-01
@@ -58,40 +63,40 @@ review:
         score: 8
         max: 8
         passed: true
-        comment: All sizes set explicitly (title 28, colorbar 20/16, legend 16); readable
-          in both themes
+        comment: Sizes explicit (title 28, colorbar 20/16, legend 16); readable in
+          both themes
       - id: VQ-02
         name: No Overlap
         score: 6
         max: 6
         passed: true
-        comment: No text collisions; overlapping markers distinguishable by outlines
+        comment: No text collisions; the dense US and Europe clusters stay distinguishable
+          by outlines, as the spec permits
       - id: VQ-03
         name: Element Visibility
         score: 6
         max: 6
         passed: true
-        comment: 85 points at 6-34 px with outlines, visible in both themes
+        comment: 85 markers at 6-34 px with outlines, visible in both themes
       - id: VQ-04
         name: Color Accessibility
-        score: 2
+        score: 1
         max: 2
-        passed: true
-        comment: Viridis is CVD-safe; outlines keep dark purple points visible on
-          dark land
+        passed: false
+        comment: 'Dark land fill #3A3A36 about 1.5:1 from the page; Viridis'' dark
+          purple low end reads weakly on it (defect line)'
       - id: VQ-05
         name: Layout & Canvas
         score: 0
         max: 4
         passed: false
-        comment: Canvas 4800x2700 is not a valid target (3200x1800 / 2400x2400) (defect
-          line)
+        comment: Canvas 4800x2700 is not a valid target (defect line)
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
         max: 2
         passed: true
-        comment: 'Colorbar ''AQI'' and ''Point Size = # Readings'' name the variables'
+        comment: Colorbar 'AQI' names the variable
       - id: VQ-07
         name: Palette Compliance
         score: 0
@@ -107,13 +112,13 @@ review:
         score: 4
         max: 8
         passed: false
-        comment: Baseline theme tokens and explicit sizes; nothing beyond
+        comment: Theme tokens and explicit sizes only; the style-guide baseline
       - id: DE-02
         name: Visual Refinement
         score: 2
         max: 6
         passed: false
-        comment: Baseline; nothing beyond
+        comment: Baseline; full globe with Antarctica, nothing beyond
       - id: DE-03
         name: Data Storytelling
         score: 2
@@ -129,28 +134,28 @@ review:
         score: 5
         max: 5
         passed: true
-        comment: Correct Scattergeo on Natural Earth
+        comment: Scattergeo on a Natural Earth projection with basemap
       - id: SC-02
         name: Required Features
         score: 3
         max: 4
         passed: false
-        comment: Size legend is text only, no reference glyphs (C3, defect line)
+        comment: Size legend is text only with no reference glyphs (C3, defect line)
       - id: SC-03
         name: Data Mapping
         score: 3
         max: 3
         passed: true
-        comment: Points at their lat/lon
+        comment: Points at their generated lat/lon, no jitter
       - id: SC-04
         name: Title & Legend
         score: 2
         max: 3
         passed: false
-        comment: 'Title correct; size legend ''= # Readings'' cannot be decoded (defect
-          line)'
+        comment: 'Title correct; size key ''Point Size = # Readings'' cannot be decoded
+          (defect line)'
     data_quality:
-      score: 14
+      score: 13
       max: 15
       items:
       - id: DQ-01
@@ -167,11 +172,11 @@ review:
         comment: Air-quality sensor network, neutral
       - id: DQ-03
         name: Appropriate Scale
-        score: 3
+        score: 2
         max: 4
         passed: false
-        comment: 'Checked positions: several land sensors in the Atlantic and Indian
-          Ocean; comments mislabel regions (defect line)'
+        comment: 'Checked positions: several ground sensors sit in the Atlantic and
+          Indian Ocean (defect line)'
     code_quality:
       score: 9
       max: 10
@@ -199,8 +204,8 @@ review:
         score: 1
         max: 2
         passed: false
-        comment: Five per-region np.concatenate blocks repeated for lat, lon, AQI
-          and counts (defect line)
+        comment: Five per-region np.concatenate blocks repeated per variable (defect
+          line)
       - id: CQ-05
         name: Output & API
         score: 1
@@ -222,10 +227,17 @@ review:
         score: 1
         max: 5
         passed: false
-        comment: Nothing beyond the Notes
+        comment: Nothing beyond the Notes; the size key is a plain annotation
   verdict: APPROVED
   model: claude-opus-5-5
-  criteria_version: qc-7035e69ce9.aqr-b7df133281.sg-90127758e8.lib-3e8cb5ea3d
+  criteria_version: qc-933b623afc.aqr-60cf7fd770.sg-461c4c05fa.lib-a25892e7d1
+  last_kept:
+    pr: 19517
+    code: criterion_below
+    note: '#19517 was kept because it scored below the live version''s re-score on
+      these criteria: VQ-03 5 < 6: Data markers 6-22 px with outlines are clear, but
+      the three size-legend glyphs are drawn the same size (defect line). Do not score
+      lower than the live version on them.'
 impl_tags:
   dependencies: []
   techniques:
