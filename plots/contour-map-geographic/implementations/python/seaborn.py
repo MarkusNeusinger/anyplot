@@ -10,6 +10,7 @@ import matplotlib.pyplot as plt
 import numpy as np
 import pandas as pd
 import seaborn as sns
+from matplotlib import patheffects
 from matplotlib.colors import LinearSegmentedColormap, TwoSlopeNorm
 
 
@@ -94,21 +95,22 @@ sns.set_theme(
 )
 
 fig, (ax_map, ax_zone) = plt.subplots(
-    1, 2, figsize=(8, 4.5), dpi=400, gridspec_kw={"width_ratios": [4, 1], "wspace": 0.06}
+    1, 2, figsize=(8, 4.5), dpi=400, gridspec_kw={"width_ratios": [4, 1], "wspace": 0.0}
 )
 
 values = df[ANOMALY].dropna()
 low = np.floor(values.min() / FILL_STEP) * FILL_STEP
 high = np.ceil(values.max() / FILL_STEP) * FILL_STEP
-bound = max(abs(low), abs(high))
-fill_levels = np.arange(-bound, bound + FILL_STEP / 2, FILL_STEP)
+fill_levels = np.arange(low, high + FILL_STEP / 2, FILL_STEP)
 line_levels = np.arange(np.ceil(low / LEVEL_STEP) * LEVEL_STEP, high + LEVEL_STEP / 2, LEVEL_STEP)
-norm = TwoSlopeNorm(vmin=-bound, vcenter=0, vmax=bound)
+norm = TwoSlopeNorm(vmin=low, vcenter=0, vmax=high)
 
 # Filled bands under the lines, then isolines with inline value labels
 field = ax_map.tricontourf(df[LON], df[LAT], df[ANOMALY], levels=fill_levels, cmap=imprint_div, norm=norm, zorder=1)
 lines = ax_map.tricontour(df[LON], df[LAT], df[ANOMALY], levels=line_levels, colors=INK, linewidths=0.9, zorder=3)
-ax_map.clabel(lines, inline=True, fontsize=8, fmt="%.0f°C", colors=INK)
+for label in ax_map.clabel(lines, inline=True, fontsize=8, fmt="%.0f°C", colors=INK):
+    label.set_zorder(5)
+    label.set_path_effects([patheffects.withStroke(linewidth=2.5, foreground=PAGE_BG)])
 
 # Coastlines as outlines above the field, so the isolines stay visible over land
 for coastline in WORLD_COASTLINES:
@@ -121,9 +123,9 @@ ax_map.set_ylabel(LAT, fontsize=10)
 ax_map.tick_params(axis="both", labelsize=8)
 sns.despine(ax=ax_map)
 
-cbar = fig.colorbar(field, ax=ax_map, shrink=0.80, pad=0.02, aspect=30)
+cbar = fig.colorbar(field, ax=ax_map, shrink=0.80, pad=0.015, aspect=30)
 cbar.set_label(ANOMALY, fontsize=9, color=INK)
-cbar.ax.tick_params(labelsize=7, colors=INK_SOFT)
+cbar.ax.tick_params(labelsize=8, colors=INK_SOFT)
 cbar.outline.set_edgecolor(INK_SOFT)
 
 # Zonal mean profile, drawn in latitude order
@@ -132,19 +134,19 @@ sns.lineplot(data=zonal, x=ANOMALY, y=LAT, sort=False, ax=ax_zone, color=IMPRINT
 ax_zone.fill_betweenx(zonal[LAT], 0, zonal[ANOMALY], where=(zonal[ANOMALY] > 0), color=IMPRINT_PALETTE[0], alpha=0.18)
 ax_zone.axvline(0, color=INK_SOFT, linewidth=0.8, linestyle="--", alpha=0.6)
 ax_zone.axhline(ARCTIC_LATITUDE, color=INK_SOFT, linewidth=0.8, linestyle=":")
-ax_zone.text(0.5, 0.93, "Arctic\nAmplification", transform=ax_zone.transAxes, fontsize=8, ha="center", va="top")
+ax_zone.text(0.97, 0.82, "Arctic\nAmplification", transform=ax_zone.transAxes, fontsize=8, ha="right", va="top")
 
 ax_zone.set_ylim(df[LAT].min(), df[LAT].max())
 ax_zone.set_title("Zonal\nMean", fontsize=8, pad=4)
 ax_zone.set_xlabel("Anomaly\n(°C)", fontsize=8)
 ax_zone.set_ylabel("")
-ax_zone.tick_params(axis="x", labelsize=7)
+ax_zone.tick_params(axis="x", labelsize=8)
 ax_zone.set_yticks([])
 sns.despine(ax=ax_zone, left=True)
 
 fig.suptitle(
     "Global Temperature Anomaly · contour-map-geographic · python · seaborn · anyplot.ai",
-    fontsize=11,
+    fontsize=10,
     fontweight="bold",
     y=0.98,
 )
