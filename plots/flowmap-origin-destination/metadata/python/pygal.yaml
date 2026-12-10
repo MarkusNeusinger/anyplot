@@ -2,9 +2,9 @@ library: pygal
 language: python
 specification_id: flowmap-origin-destination
 created: '2026-01-16T08:06:32Z'
-updated: '2026-12-10T02:54:08Z'
+updated: '2026-12-10T03:00:29Z'
 generated_by: claude-sonnet
-workflow_run: 48459264281
+workflow_run: 48460336670
 issue: 3765
 language_version: 3.14.10
 library_version: 3.1.3
@@ -15,8 +15,8 @@ preview_html_dark: https://storage.googleapis.com/anyplot-images/plots/flowmap-o
 quality_score: 83
 review:
   strengths:
-  - 'Arc width now encodes flow: three tiers at 6/14/28 px make the Rotterdam–Hamburg–London
-    corridor lead'
+  - Ordered Low/Medium/High tiers take evenly spaced steps of the imprint_seq marks
+    ramp with the theme's stops, so color reinforces the width ordering
   - allow_interruptions=True with None separators breaks each series into separate
     arcs and coastline segments, so no false connectors appear
   - Quadratic Bezier arcs end exactly on the port coordinates; low tiers drawn first
@@ -26,13 +26,12 @@ review:
   - Native pygal per-point labels give route and flow in thousand TEU as HTML tooltips
   - Legend entries state each tier's value range and unit
   weaknesses:
-  - 'VQ-07 (both): the ordered flow tiers Low/Medium/High are drawn in categorical
-    colors #009E73/#C475FD/#4467A3, which present them as unrelated groups → three
-    ordered steps of the imprint_seq marks ramp in the theme''s stops, low to high.
-    Likely cause: Style(colors=(INK_SOFT,) + IMPRINT) handing the tiers palette positions
-    1-3.'
-  - 'Suggestion: an equal-area or cos(latitude)-scaled frame would stop Europe looking
-    vertically squashed (one degree of latitude is drawn shorter than one of longitude).'
+  - 'SC-02 (both): arc width takes only three steps (6/14/28 px), so flows of 220
+    and 420 thousand TEU draw at the same width and C2''s proportional width is met
+    only coarsely → width scaled continuously with flow (e.g. a per-arc series with
+    stroke_style width from flow). Likely cause: TIER_WIDTHS applied per tier series.'
+  - 'Suggestion: a cos(latitude)-scaled frame would stop Europe looking vertically
+    squashed.'
   - 'Suggestion: a finer coastline (Bay of Biscay, Brittany, Jutland, Britain''s east
     coast) would make the basemap read as Europe.'
   - 'Suggestion: dropping the full dotted grid and box frame would make the map read
@@ -41,17 +40,17 @@ review:
     Light render (plot-light.png):
       Background: warm off-white #FAF8F1.
       Chrome: mandated title at top, axis titles 'Longitude (°)' / 'Latitude (°)', ticks -12..28 and 36..58 at one size, subtle dotted grid, legend in three columns below the plot (Coastlines, Low/Medium/High thousand TEU tiers, Port Cities); all text dark and readable.
-      Data: thin dark-grey coastlines; translucent Bezier arcs in three widths: Low #009E73 ~6 px, Medium #C475FD ~14 px, High #4467A3 ~28 px (Rotterdam–Hamburg, Rotterdam–London, Rotterdam–Antwerp); 14 ochre port dots on top; no connector lines between arcs.
+      Data: thin dark-grey coastlines; translucent Bezier arcs in three widths along the light imprint_seq marks ramp: Low green #009E73 ~6 px, Medium steel blue ~14 px, High deep plum ~28 px (Rotterdam-Hamburg, Rotterdam-London, Rotterdam-Antwerp); 14 ochre port dots on top.
       Legibility verdict: PASS
 
     Dark render (plot-dark.png):
       Background: warm near-black #1A1A17.
       Chrome: title, axis titles, ticks and legend in light ink, all readable; grid light and subtle; no dark-on-dark text.
-      Data: same categorical colors as light (at 0.6 opacity they read deeper on the dark page); coastlines light grey; widths and ports identical to light.
+      Data: tiers on the dark ramp stops: Low olive, Medium teal, High pale lavender, so the heaviest corridor is the brightest; coastlines light grey; ochre port dots identical to light; widths identical.
       Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
-      score: 29
+      score: 30
       max: 30
       items:
       - id: VQ-01
@@ -66,13 +65,13 @@ review:
         score: 6
         max: 6
         passed: true
-        comment: No text collisions; legend below the plot is clear of the data
+        comment: No text collisions; legend below the plot clear of the data
       - id: VQ-03
         name: Element Visibility
         score: 6
         max: 6
         passed: true
-        comment: Tier widths 6/14/28 px render; ports as 18 px dots; coastlines thin;
+        comment: Tier widths 6/14/28 px render; ports as 18 px dots on top; thin coastlines;
           legend swatches visible in both themes
       - id: VQ-04
         name: Color Accessibility
@@ -95,11 +94,11 @@ review:
         comment: Longitude (°) / Latitude (°)
       - id: VQ-07
         name: Palette Compliance
-        score: 1
+        score: 2
         max: 2
         passed: true
-        comment: Correct backgrounds and chrome; but the ordered Low/Medium/High tiers
-          use categorical colors green/purple/blue (defect line)
+        comment: Correct backgrounds and chrome; ordered tiers as steps of the imprint_seq
+          marks ramp per theme
     design_excellence:
       score: 8
       max: 20
@@ -108,7 +107,7 @@ review:
         name: Aesthetic Sophistication
         score: 4
         max: 8
-        passed: true
+        passed: false
         comment: Style-guide baseline, nothing beyond it
       - id: DE-02
         name: Visual Refinement
@@ -125,7 +124,7 @@ review:
         comment: Width tiers make the corridors stand out, which the spec asks for;
           no hierarchy beyond it
     spec_compliance:
-      score: 15
+      score: 14
       max: 15
       items:
       - id: SC-01
@@ -136,19 +135,18 @@ review:
         comment: Origin-destination flow map with Bezier arcs over a coastline basemap
       - id: SC-02
         name: Required Features
-        score: 4
+        score: 3
         max: 4
-        passed: true
-        comment: 'C1 Bezier arcs ending on the ports, C2 widths by flow, C3 alpha
-          0.6, C4 tier colors explained by the legend, C5 quiet coastlines, tooltips
-          in the HTML: all present'
+        passed: false
+        comment: 'C1 Bezier arcs ending on the ports, C3 alpha 0.6, C4 tier colors
+          explained by the legend, C5 quiet coastlines, HTML tooltips present; C2
+          missed in part: widths are three steps, not proportional (defect line)'
       - id: SC-03
         name: Data Mapping
         score: 3
         max: 3
         passed: true
-        comment: Arcs and ports at their coordinates; each arc is a separate path
-          (allow_interruptions)
+        comment: Arcs and ports at their coordinates; each arc a separate path
       - id: SC-04
         name: Title & Legend
         score: 3
@@ -189,7 +187,8 @@ review:
         score: 3
         max: 3
         passed: true
-        comment: Flat Imports → Data → Plot → Save, no functions
+        comment: Flat Imports -> Data -> Plot -> Save; one short ramp_color helper
+          above its use
       - id: CQ-02
         name: Reproducibility
         score: 2
@@ -223,31 +222,34 @@ review:
         name: Idiomatic Usage
         score: 4
         max: 5
-        passed: true
+        passed: false
         comment: pygal.XY with Style, per-value dicts carrying labels, allow_interruptions
-          with None separators to break one series into many arcs
+          with None separators breaking one series into many arcs
       - id: LM-02
         name: Distinctive Features
         score: 2
         max: 5
         passed: false
         comment: Native per-point tooltip labels naming route and flow in the HTML
+          output
   verdict: APPROVED
   model: claude-opus-5-5
   criteria_version: qc-933b623afc.aqr-60cf7fd770.sg-461c4c05fa.lib-1cb5b1110b
-  rendered_at: '2026-12-10T02:50:01Z'
+  rendered_at: '2026-12-10T02:57:16Z'
 impl_tags:
   dependencies:
   - cairosvg
   techniques:
   - bezier-curves
+  - custom-legend
   - hover-tooltips
   - html-export
-  - layer-composition
   patterns:
+  - data-generation
   - iteration-over-groups
+  - explicit-figure
   dataprep:
   - binning
   styling:
   - alpha-blending
-  - linewidth
+  - custom-colormap
