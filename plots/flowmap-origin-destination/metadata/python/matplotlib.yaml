@@ -2,130 +2,133 @@ library: matplotlib
 language: python
 specification_id: flowmap-origin-destination
 created: '2026-01-16T08:07:30Z'
-updated: '2026-05-20T09:48:51Z'
+updated: '2026-12-10T02:47:52Z'
 generated_by: claude-sonnet
-workflow_run: 26153377799
+workflow_run: 48458439133
 issue: 3765
-language_version: 3.13.13
-library_version: 3.10.9
+language_version: 3.14.10
+library_version: 3.11.2
 preview_url_light: https://storage.googleapis.com/anyplot-images/plots/flowmap-origin-destination/python/matplotlib/plot-light.png
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/flowmap-origin-destination/python/matplotlib/plot-dark.png
 preview_html_light: null
 preview_html_dark: null
-quality_score: 71
+quality_score: 85
 review:
   strengths:
-  - Curved Bezier arcs whose ends sit on the real port coordinates, with width proportional
-    to flow
-  - Real major container ports and plausible lane volumes
-  - Theme-adaptive chrome, basemap and legend in both renders
-  - Line2D legend handles reproduce the arcs' width and color
+  - Quadratic Bezier arcs whose ends sit exactly on the port coordinates, width and
+    imprint_seq marks color both proportional to trade volume
+  - Port labels placed in display space with the canvas renderer (get_window_extent,
+    Bbox.overlaps), each on the side away from its arcs and clear of every marker
+    and label
+  - Line2D proxy legend reproduces arc width and color at three flow levels, titled
+    with the unit
+  - Theme-correct chrome in both renders; canvas exactly 3200x1800
+  - Real container ports with plausible lane volumes
   weaknesses:
-  - 'VQ-05 (both): the render is 3160×1760, off the 3200×1800 canvas by −40 × −40
-    px → 3200×1800. Likely cause: savefig(..., bbox_inches=''tight'').'
-  - 'VQ-07 (both): the arcs use matplotlib''s Blues colormap, which the style guide
-    forbids for continuous data → imprint_seq with the theme''s marks stops. Likely
-    cause: plt.cm.Blues(0.4 + normalized * 0.5).'
-  - 'VQ-02 (both): the ''Rotterdam'' label overlaps its own marker and the arcs leaving
-    it, ''Hamburg'' and ''Rotterdam'' stack tight, ''Busan''/''Shanghai'' crowd, and
-    ''Los Angeles'' and ''Santos'' sit on their markers → each label clear of every
-    marker and other label. Likely cause: hand-tuned label_offsets of a few points.'
-  - 'VQ-01 (both): port labels at 7 pt, below the 8 pt of the ticks and legend → 8
-    pt (+1 pt). Likely cause: annotate fontsize=7.'
-  - 'VQ-06 (both): axis titles ''Longitude'' and ''Latitude'' have no unit → ''Longitude
-    (°)'' / ''Latitude (°)''. Likely cause: set_xlabel/set_ylabel strings.'
-  - 'SC-02 (code): arc alpha reaches 0.8, above the Notes'' 0.4–0.7 range → at most
-    0.7 (−0.1). Likely cause: alpha = 0.45 + normalized * 0.35.'
-  - 'Suggestion: a short note could point out the Shanghai–Los Angeles corridor as
-    the busiest lane.'
+  - 'VQ-07 (both): the ramp-colored arcs get more transparent toward the low end (alpha
+    0.45 at 1.8 M TEUs rising to 0.7), so the thin olive arcs fade into the dark ocean
+    and land (Santos-Rotterdam, Busan-Shanghai, Hong Kong-Singapore) and no longer
+    show the key''s colors; the style guide asks opacity to fall from 1 at the low
+    end to the spec''s alpha at the high end, and the dark land fill #2A3D2A sits
+    about 1.5:1 from the page, above the 1.25:1 ground ceiling → alpha from 1.0 (low)
+    down to 0.6-0.7 (high) and a darker dark-theme land fill. Likely cause: alpha=MIN_ALPHA
+    + share*(MAX_ALPHA-MIN_ALPHA) and LAND_COLOR ''#2A3D2A''.'
+  - 'Suggestion: direct-labelling the Shanghai-Los Angeles corridor''s volume could
+    give the map a focal point.'
   image_description: |-
     Light render (plot-light.png):
-      Background: warm off-white #FAF8F1 around the axes; ocean in light blue, continents in pale sage with grey outlines
-      Chrome: title 'Global Port Trade Routes · flowmap-origin-destination · python · matplotlib · anyplot.ai', axis titles 'Longitude' / 'Latitude' (no units), ticks in dark ink; legend 'Trade Volume' with ~2 / ~5 / ~8.5 M TEUs lower left — all readable
-      Data: 15 Bezier arcs in matplotlib Blues, widths proportional to flow; #009E73 port dots; 7 pt bold port labels, several sitting on their own markers (Rotterdam, Los Angeles, Santos) and Hamburg/Rotterdam stacked tight
+      Background: warm off-white #FAF8F1 around the axes; ocean in light blue, simplified continents in pale sage with grey outlines
+      Chrome: title 'Global Port Trade Routes · flowmap-origin-destination · python · matplotlib · anyplot.ai' (~68% width), axis titles 'Longitude (°)' / 'Latitude (°)', dark ticks, legend 'Trade volume (million TEUs)' with 1.8 / 5.2 / 8.5 lower left — all readable
+      Data: 15 Bezier arcs on the imprint_seq light marks ramp (brand green -> deep blue -> dark violet), width 1.5-8 pt; the violet Shanghai-Los Angeles arc dominates; #009E73 port dots with page-colored rims; 8 pt bold port labels each clear of markers and other labels
       Legibility verdict: PASS
 
     Dark render (plot-dark.png):
       Background: warm near-black #1A1A17; ocean dark navy, continents dark green
-      Chrome: title, axis titles and ticks in light ink; legend on dark box with light text; no dark-on-dark
-      Data: same Blues arcs (light-blue to deep-blue); #009E73 port dots with dark rims; light port labels with the same crowding
+      Chrome: title, axis titles, ticks and legend in light ink; legend on #242420 box; no dark-on-dark text
+      Data: arcs on the dark marks ramp (olive -> green -> pale blue), the Shanghai-Los Angeles arc pale lavender; port dots identical #009E73 with dark rims; low-value olive arcs (Santos-Rotterdam, Hong Kong-Singapore) are faint at alpha 0.45
       Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
-      score: 20
+      score: 29
       max: 30
       items:
       - id: VQ-01
         name: Text Legibility
-        score: 7
+        score: 8
         max: 8
         passed: true
-        comment: Port labels at 7 pt, below the 8 pt reference of the other small
-          text (defect line)
+        comment: Title 9 pt, axis titles 10 pt, ticks/legend/port labels 8 pt; all
+          readable in both themes
       - id: VQ-02
         name: No Overlap
-        score: 4
+        score: 6
         max: 6
         passed: true
-        comment: Rotterdam label overlaps its own marker and arcs, Hamburg/Rotterdam
-          stacked tight, Busan/Shanghai crowded, Los Angeles and Santos labels on
-          their markers (defect line)
+        comment: Every port label placed clear of markers, arcs' end points and other
+          labels; no text collisions in either render
       - id: VQ-03
         name: Element Visibility
         score: 6
         max: 6
         passed: true
-        comment: Arc widths and alpha suit 15 flows; legend line samples visible
+        comment: Arc widths 1.5-8 pt suit 15 flows; markers prominent; legend line
+          samples visible in both themes
       - id: VQ-04
         name: Color Accessibility
         score: 2
         max: 2
         passed: true
-        comment: Light-to-dark blue gradient plus width; no red-green signal
+        comment: Ramp varies in lightness and hue, doubled by width; no red-green
+          signal
       - id: VQ-05
         name: Layout & Canvas
-        score: 0
+        score: 4
         max: 4
-        passed: false
-        comment: bbox_inches='tight' saves 3160×1760, off the 3200×1800 canvas by
-          −40×−40 px (defect line)
+        passed: true
+        comment: 3200x1800 canvas; map fills the frame with balanced margins
       - id: VQ-06
         name: Axis Labels & Title
-        score: 1
+        score: 2
         max: 2
         passed: true
-        comment: Axis titles 'Longitude' / 'Latitude' have no unit (defect line)
+        comment: Longitude (°) / Latitude (°) with units; legend title carries the
+          unit
       - id: VQ-07
         name: Palette Compliance
-        score: 0
+        score: 1
         max: 2
         passed: false
-        comment: Arcs use matplotlib's Blues colormap, forbidden for continuous data
-          (defect line)
+        comment: 'Correct imprint_seq marks stops per theme and #009E73 ports, but
+          low-value arcs are the most transparent and the dark land fill is above
+          the ground ceiling (defect line)'
     design_excellence:
-      score: 8
+      score: 10
       max: 20
       items:
       - id: DE-01
         name: Aesthetic Sophistication
-        score: 4
+        score: 5
         max: 8
-        passed: true
-        comment: Style-guide baseline
+        passed: false
+        comment: Cohesive green-to-violet (light) / olive-to-pale-blue (dark) ramp
+          tied to brand-green port markers; bold port labels form a clear secondary
+          layer
       - id: DE-02
         name: Visual Refinement
-        score: 2
+        score: 3
         max: 6
         passed: false
-        comment: Spine and grid rules met, nothing beyond
+        comment: Port labels placed on the side facing away from each port's arcs,
+          measured against the renderer; tidy legend combining width and color
       - id: DE-03
         name: Data Storytelling
         score: 2
         max: 6
         passed: false
-        comment: Width alone carries the hierarchy the spec asks for
+        comment: Width and color carry the hierarchy the Notes ask for; no focal point
+          chosen beyond that
     spec_compliance:
-      score: 14
+      score: 15
       max: 15
       items:
       - id: SC-01
@@ -133,26 +136,28 @@ review:
         score: 5
         max: 5
         passed: true
-        comment: Correct flow map with Bezier arcs
+        comment: Origin-destination flow map with quadratic Bezier arcs over a basemap
       - id: SC-02
         name: Required Features
-        score: 3
+        score: 4
         max: 4
         passed: true
-        comment: Arcs, width ∝ flow, basemap present; alpha up to 0.8 exceeds the
-          Notes' 0.4–0.7 (defect line)
+        comment: Curved arcs, width proportional to flow, alpha 0.45-0.7, color gradient
+          explained by the legend, basemap with coastlines (C1-C5 all met)
       - id: SC-03
         name: Data Mapping
         score: 3
         max: 3
         passed: true
-        comment: Arc ends on the port coordinates
+        comment: Arc ends sit exactly on port coordinates; full world extent; markers
+          at their data values
       - id: SC-04
         name: Title & Legend
         score: 3
         max: 3
         passed: true
-        comment: Title format correct; legend ties widths to approximate values
+        comment: Title in the mandated format with descriptive prefix; legend 'Trade
+          volume (million TEUs)' ties width and color to 1.8/5.2/8.5
     data_quality:
       score: 15
       max: 15
@@ -162,19 +167,21 @@ review:
         score: 6
         max: 6
         passed: true
-        comment: Hubs, dominant corridors and thin flows shown
+        comment: Hubs (Shanghai, Rotterdam), a dominant transpacific corridor and
+          many thin lanes
       - id: DQ-02
         name: Realistic Context
         score: 5
         max: 5
         passed: true
-        comment: Real ports, plausible lanes
+        comment: Real major container ports and plausible lanes
       - id: DQ-03
         name: Appropriate Scale
         score: 4
         max: 4
         passed: true
-        comment: Coordinates correct; TEU volumes plausible
+        comment: Port coordinates correct (e.g. Shanghai 121.47E 31.23N, Santos 46.33W
+          23.95S); volumes 1.8-8.5 M TEU plausible for lane scale
     code_quality:
       score: 10
       max: 10
@@ -184,13 +191,13 @@ review:
         score: 3
         max: 3
         passed: true
-        comment: Flat script
+        comment: Flat Imports -> Data -> Plot -> Save; no functions
       - id: CQ-02
         name: Reproducibility
         score: 2
         max: 2
         passed: true
-        comment: Deterministic
+        comment: Fully deterministic data
       - id: CQ-03
         name: Clean Imports
         score: 2
@@ -202,38 +209,44 @@ review:
         score: 2
         max: 2
         passed: true
-        comment: Appropriate
+        comment: Appropriate; label placement is a layout step matplotlib has no call
+          for
       - id: CQ-05
         name: Output & API
         score: 1
         max: 1
         passed: true
-        comment: Saves plot-{THEME}.png
+        comment: Saves plot-{THEME}.png with current API
     library_mastery:
-      score: 4
+      score: 6
       max: 10
       items:
       - id: LM-01
         name: Idiomatic Usage
-        score: 3
-        max: 5
-        passed: true
-        comment: Standard pyplot/axes usage
-      - id: LM-02
-        name: Distinctive Features
-        score: 1
+        score: 4
         max: 5
         passed: false
-        comment: Nothing beyond the mandated patterns
+        comment: Axes API throughout, LinearSegmentedColormap ramp, Line2D proxy handles
+          that reproduce width and color
+      - id: LM-02
+        name: Distinctive Features
+        score: 2
+        max: 5
+        passed: false
+        comment: Uses the canvas renderer (get_window_extent, Bbox.overlaps, transData.transform)
+          to place labels in display space
   verdict: APPROVED
   model: claude-opus-5-5
-  criteria_version: qc-05363de124.aqr-9b09b6afa2.sg-52df7d232a.lib-d239d965a9
+  criteria_version: qc-933b623afc.aqr-60cf7fd770.sg-461c4c05fa.lib-9e27273498
+  rendered_at: '2026-12-10T02:44:11Z'
 impl_tags:
   dependencies: []
   techniques:
   - bezier-curves
-  - custom-legend
   - annotations
+  - custom-legend
+  - custom-colormap
+  - patches
   patterns:
   - data-generation
   - iteration-over-groups
@@ -242,5 +255,4 @@ impl_tags:
   - normalization
   styling:
   - alpha-blending
-  - custom-colormap
-  - edge-highlighting
+  - grid-styling
