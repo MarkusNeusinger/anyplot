@@ -1,4 +1,4 @@
-""" anyplot.ai
+"""anyplot.ai
 flowmap-origin-destination: Origin-Destination Flow Map
 Library: pygal 3.1.3 | Python 3.14.10
 Quality: 83/100 | Updated: 2026-12-10
@@ -6,6 +6,7 @@ Quality: 83/100 | Updated: 2026-12-10
 
 import os
 import sys
+from itertools import pairwise
 
 
 # Remove this script's directory from sys.path to prevent self-import
@@ -30,6 +31,23 @@ INK_MUTED = "#6B6A63" if THEME == "light" else "#A8A79F"
 
 # Imprint palette
 IMPRINT = ("#009E73", "#C475FD", "#4467A3", "#BD8233", "#AE3030", "#2ABCCD", "#954477", "#99B314")
+
+# Imprint sequential ramp for marks (colored lines on the page), as (position, hex) stops per theme
+SEQ_MARKS = (
+    [(0.0, "#009E73"), (0.687, "#024582"), (1.0, "#351E45")]
+    if THEME == "light"
+    else [(0.0, "#6F7E20"), (0.21, "#009E73"), (1.0, "#CDD9FF")]
+)
+
+
+def ramp_color(stops, t):
+    """The hex at t (0 to 1) along (position, hex) stops, blended linearly in sRGB."""
+    (p0, c0), (p1, c1) = next((a, b) for a, b in pairwise(stops) if t <= b[0])
+    share = (t - p0) / (p1 - p0)
+    return "#" + "".join(
+        f"{round(int(c0[i : i + 2], 16) * (1 - share) + int(c1[i : i + 2], 16) * share):02X}" for i in (1, 3, 5)
+    )
+
 
 # Constants: map frame, tier widths and the unit of the flows
 LAT_MIN, LAT_MAX = 35.0, 58.0
@@ -217,7 +235,10 @@ df = pd.DataFrame(
     }
 )
 
-# Style: INK_SOFT for the coastlines (neutral), then the Imprint palette for the data series
+# Ordered tiers take evenly spaced steps of the Imprint marks ramp, low to high
+TIER_COLORS = [ramp_color(SEQ_MARKS, k / (len(TIER_NAMES) - 1)) for k in range(len(TIER_NAMES))]
+
+# Style: INK_SOFT for the coastlines (neutral), the ramp steps for the tiers, then ochre for the ports
 custom_style = Style(
     background=PAGE_BG,
     plot_background=PAGE_BG,
@@ -226,7 +247,7 @@ custom_style = Style(
     foreground_subtle=INK_MUTED,
     guide_stroke_color=INK_MUTED,
     major_guide_stroke_color=INK_MUTED,
-    colors=(INK_SOFT,) + IMPRINT,
+    colors=(INK_SOFT, *TIER_COLORS, IMPRINT[3]),
     title_font_size=66,
     label_font_size=48,
     major_label_font_size=48,
