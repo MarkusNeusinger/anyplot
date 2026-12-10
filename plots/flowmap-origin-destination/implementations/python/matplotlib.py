@@ -1,4 +1,4 @@
-""" anyplot.ai
+"""anyplot.ai
 flowmap-origin-destination: Origin-Destination Flow Map
 Library: matplotlib 3.11.2 | Python 3.14.10
 Quality: 85/100 | Updated: 2026-12-10
@@ -19,7 +19,7 @@ PAGE_BG = "#FAF8F1" if THEME == "light" else "#1A1A17"
 ELEVATED_BG = "#FFFDF6" if THEME == "light" else "#242420"
 INK = "#1A1A17" if THEME == "light" else "#F0EFE8"
 INK_SOFT = "#4A4A44" if THEME == "light" else "#B8B7B0"
-LAND_COLOR = "#D4E5D4" if THEME == "light" else "#2A3D2A"
+LAND_COLOR = "#D4E5D4" if THEME == "light" else "#222A22"
 OCEAN_COLOR = "#C8DFF0" if THEME == "light" else "#1A2D3A"
 BORDER_COLOR = "#888888" if THEME == "light" else "#555555"
 
@@ -37,7 +37,7 @@ imprint_seq = LinearSegmentedColormap.from_list("imprint_seq", SEQ_MARKS)
 # Constants
 HEIGHT_FACTOR = 0.28  # arc bulge as a share of the origin-destination distance
 MIN_WIDTH, MAX_WIDTH = 1.5, 8.0  # line width range for the smallest and largest flow
-MIN_ALPHA, MAX_ALPHA = 0.45, 0.7  # arcs stay translucent so thin flows show beneath thick ones
+LOW_ALPHA, HIGH_ALPHA = 1.0, 0.65  # opacity falls from 1 at the low end to translucent at the high end
 LABEL_GAP = 7  # distance of a port label from its marker, in points
 
 # Simplified continent outlines (lon, lat) as a quiet basemap
@@ -150,7 +150,7 @@ for i, row in df.iterrows():
         y,
         color=imprint_seq(share[i]),
         linewidth=MIN_WIDTH + share[i] * (MAX_WIDTH - MIN_WIDTH),
-        alpha=MIN_ALPHA + share[i] * (MAX_ALPHA - MIN_ALPHA),
+        alpha=LOW_ALPHA + share[i] * (HIGH_ALPHA - LOW_ALPHA),
         zorder=3,
         solid_capstyle="round",
     )
@@ -212,7 +212,7 @@ handles = [
         [],
         color=imprint_seq((v - lo) / (hi - lo) if hi > lo else 0.5),
         linewidth=MIN_WIDTH + ((v - lo) / (hi - lo) if hi > lo else 0.5) * (MAX_WIDTH - MIN_WIDTH),
-        alpha=0.7,
+        alpha=LOW_ALPHA + ((v - lo) / (hi - lo) if hi > lo else 0.5) * (HIGH_ALPHA - LOW_ALPHA),
         label=f"{v:.1f}",
         solid_capstyle="round",
     )
