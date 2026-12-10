@@ -1276,6 +1276,79 @@ class TestExistingRulesMustStillWin:
         assert rec.status == "pass"
         assert rec.findings == []
 
+    def test_generated_network_and_matrix_shapes_follow_spec_shape_rules(self) -> None:
+        # `generated`: skips `data` binding, `columns` required roles, `interface`, and sample/column literal rules.
+        gen_code = HEADER_JS + textwrap.dedent("""\
+            const t = window.ANYPLOT_TOKENS;
+
+            // Data
+            const grid = [["A", "B"], ["C", "D"]];
+
+            // Plot
+            const label = "A";
+            Highcharts.chart("container", { colors: t.palette, title: { text: label }, series: [{ data: grid.flat() }] });
+        """)
+        gen_rec = check_js(gen_code, library="highcharts", spec_id="sudoku-basic", shape="generated")
+        assert gen_rec.status == "pass", gen_rec.findings
+        assert gen_rec.findings == []
+
+        # `network`: allows `nodes` alongside `data` across `// Plot`, while other block names still fail `interface`.
+        net_roles = parse_roles(
+            [
+                "`source` (string) - edge source node",
+                "`target` (string) - edge target node",
+                "`weight` (numeric) - edge weight",
+            ]
+        )
+        net_code = HEADER_JS + textwrap.dedent("""\
+            const t = window.ANYPLOT_TOKENS;
+            const SRC = "Source";  // role: source
+            const DST = "Target";  // role: target
+            const W = "Weight";  // role: weight
+
+            // Data
+            const nodes = [{ id: "Hub" }, { id: "Leaf" }];
+            const data = [{ [SRC]: "Hub", [DST]: "Leaf", [W]: 3 }];
+
+            // Plot
+            Highcharts.chart("container", {
+              colors: t.palette,
+              series: [{ data: data.map((d) => d[W]), name: String(nodes.length) }],
+            });
+        """)
+        net_rec = check_js(net_code, library="highcharts", spec_id="network-basic", roles=net_roles, shape="network")
+        assert net_rec.status == "pass", net_rec.findings
+
+        net_leak = net_code.replace("const nodes =", "const extraHelper = 1;\nconst nodes =").replace(
+            "nodes.length", "nodes.length + extraHelper"
+        )
+        assert by_class(
+            check_js(net_leak, library="highcharts", spec_id="network-basic", roles=net_roles, shape="network"),
+            "interface",
+        )
+
+        # `matrix`: binds `data` without requiring column constants for matrix structure roles.
+        mat_roles = parse_roles(["`correlation_matrix` (numeric matrix) - pairwise correlations"])
+        mat_code = HEADER_JS + textwrap.dedent("""\
+            const t = window.ANYPLOT_TOKENS;
+
+            // Data
+            const data = [[1.0, 0.4], [0.4, 1.0]];
+
+            // Plot
+            Highcharts.chart("container", { colors: t.palette, series: [{ data: data.flat() }] });
+        """)
+        mat_rec = check_js(
+            mat_code, library="highcharts", spec_id="heatmap-correlation", roles=mat_roles, shape="matrix"
+        )
+        assert mat_rec.status == "pass", mat_rec.findings
+
+        mat_no_data = mat_code.replace("const data =", "const matrix =").replace("data.flat()", "[]")
+        assert by_class(
+            check_js(mat_no_data, library="highcharts", spec_id="heatmap-correlation", roles=mat_roles, shape="matrix"),
+            "layout",
+        )
+
 
 class TestCliAndReport:
     def test_library_of_recognizes_five_libraries_and_extensions(self) -> None:
