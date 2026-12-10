@@ -1,7 +1,7 @@
-"""anyplot.ai
+""" anyplot.ai
 flowmap-origin-destination: Origin-Destination Flow Map
-Library: plotnine 0.15.4 | Python 3.13.13
-Quality: pending | Updated: 2026-05-20
+Library: plotnine 0.15.9 | Python 3.14.10
+Quality: 83/100 | Updated: 2026-12-10
 """
 
 import os
