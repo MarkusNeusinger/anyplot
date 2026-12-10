@@ -438,6 +438,34 @@ class TestPerLibraryIdioms:
         fail_rec = check_js(head + bad_block + plot, library="d3")
         assert any(".append" in f.observed for f in by_class(fail_rec, "layout"))
 
+    @pytest.mark.parametrize(
+        "d3_expr",
+        [
+            "const grouped = d3.rollup(data, (v) => d3.sum(v, (r) => r.Quarter.length), (d) => d[PRODUCT_LINE]);",
+            "const byQ = d3.rollup(data, (v) => v.length, (d) => d.Quarter);",
+            "const med = d3.quantile(data, 0.5, (d) => d.Quarter.length);",
+            "const cs = d3.cumsum(data, (d) => d.Quarter.length);",
+            "const lineGen = d3.line().x((d) => d.Quarter.length).y((d) => d[SALES]);",
+            "const arcs = d3.pie().value(({ Quarter }) => Quarter.length)(data);",
+            'd3.select("#container").append("svg").datum(data[0]).text((d) => d.Quarter);',
+        ],
+    )
+    def test_d3_rollup_quantile_cumsum_datum_and_shape_generators_propagate_records(self, d3_expr: str) -> None:
+        head = HEADER_JS + "const t = window.ANYPLOT_TOKENS;\n"
+        plot = f'const color = d3.scaleOrdinal().range(t.palette);\n{d3_expr}\nd3.select("#container").attr("fill", color("A"));\n'
+        rec = check_js(head + JS_COLUMNS_AND_BLOCK + plot, library="d3")
+        assert rec.status == "fail"
+        assert by_class(rec, "column-literal")
+
+        # Non-record tuple array passed to `d3.line()` does not falsely mark tuple elements as records of `data`.
+        fit_plot = textwrap.dedent("""\
+            const color = d3.scaleOrdinal().range(t.palette);
+            const fit = [{ Quarter: 0, y: 1 }, { Quarter: 1, y: 2 }];
+            const path = d3.line().x((p) => p.Quarter).y((p) => p.y)(fit);
+            d3.select("#container").append("svg").attr("d", path).attr("stroke", color(data[0][PRODUCT_LINE]));
+        """)
+        assert check_js(head + JS_COLUMNS_AND_BLOCK + fit_plot, library="d3").status == "pass"
+
     def test_echarts_register_theme_passes_in_head_and_set_option_fails_in_block(self) -> None:
         head = HEADER_JS + 'const t = window.ANYPLOT_TOKENS;\necharts.registerTheme("imprint", {});\n'
         plot = textwrap.dedent("""\

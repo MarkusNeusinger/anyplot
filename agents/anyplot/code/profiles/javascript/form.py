@@ -370,8 +370,14 @@ _D3_RECORD_ACCESSOR_CALLS = frozenset(
         "maxIndex",
         "extent",
         "sum",
+        "fsum",
+        "cumsum",
+        "fcumsum",
+        "count",
         "mean",
         "median",
+        "medianIndex",
+        "quantileIndex",
         "deviation",
         "variance",
         "least",
@@ -383,6 +389,28 @@ _D3_RECORD_ACCESSOR_CALLS = frozenset(
         "flatGroup",
         "index",
         "indexes",
+    }
+)
+_D3_ROLLUP_CALLS = frozenset({"rollup", "rollups", "flatRollup"})
+_D3_QUANTILE_CALLS = frozenset({"quantile", "quantileSorted"})
+_D3_GENERATOR_FACTORIES = frozenset({"line", "lineRadial", "area", "areaRadial", "pie", "bin", "histogram"})
+_D3_GENERATOR_ACCESSOR_METHODS = frozenset(
+    {
+        "x",
+        "x0",
+        "x1",
+        "y",
+        "y0",
+        "y1",
+        "defined",
+        "value",
+        "angle",
+        "startAngle",
+        "endAngle",
+        "padAngle",
+        "radius",
+        "innerRadius",
+        "outerRadius",
     }
 )
 
@@ -2822,6 +2850,50 @@ def _mark_param_bindings(src: Source, param_node: Node, target: set[int]) -> boo
     return len(target) > before
 
 
+def _is_d3_generator_chain(src: Source, expr: Node) -> bool:
+    cur = js_unwrap(expr)
+    for _ in range(100):
+        if cur.type != "call_expression":
+            return False
+        callee = js_callee(src, cur) or ""
+        if callee.startswith("d3.") and callee.split(".", 1)[1] in _D3_GENERATOR_FACTORIES:
+            return True
+        fn = cur.child_by_field_name("function")
+        if fn is None or js_unwrap(fn).type not in ("member_expression", "subscript_expression"):
+            return False
+        obj = js_object(js_unwrap(fn))
+        if obj is None:
+            return False
+        cur = js_unwrap(obj)
+    return False
+
+
+def _generator_chain_bound_to_non_records(jsrc: _JsSource, chain_call: Node, flow: _PlotDataFlow) -> bool:
+    cur = chain_call
+    for _ in range(100):
+        parent = cur.parent
+        while parent is not None and parent.type in ("parenthesized_expression", *JS_TYPE_WRAPPERS):
+            cur = parent
+            parent = cur.parent
+        if parent is None:
+            return False
+        if (
+            parent.type in ("member_expression", "subscript_expression")
+            and js_object(parent) is not None
+            and js_unwrap(js_object(parent) or cur).id == js_unwrap(cur).id
+            and parent.parent is not None
+            and parent.parent.type == "call_expression"
+            and parent.parent.child_by_field_name("function") == parent
+        ):
+            cur = parent.parent
+            continue
+        if parent.type == "call_expression" and parent.child_by_field_name("function") == cur:
+            outer_args = js_arguments(parent)
+            return bool(outer_args) and not _expr_is_record_array(jsrc, outer_args[0], flow)
+        return False
+    return False
+
+
 def _build_plot_data_flow(jsrc: _JsSource, below: Sequence[Node], shape: Shape) -> _PlotDataFlow:
     src = jsrc.source
     initial_names = {DATA_NAME, *({"nodes"} if shape == "network" else set())}
@@ -2950,8 +3022,9 @@ def _build_plot_data_flow(jsrc: _JsSource, below: Sequence[Node], shape: Shape) 
                             if params and _expr_touches_data(jsrc, args[0], flow):
                                 changed |= _mark_param_bindings(src, params[0], flow.derived_bindings)
 
-                    if callee.startswith("d3.") and callee.split(".", 1)[1] in _D3_RECORD_ACCESSOR_CALLS:
-                        if _expr_is_record_array(jsrc, args[0], flow):
+                    if callee.startswith("d3."):
+                        d3_member = callee.split(".", 1)[1]
+                        if d3_member in _D3_RECORD_ACCESSOR_CALLS and _expr_is_record_array(jsrc, args[0], flow):
                             for extra_arg in args[1:]:
                                 cb = resolve_callable(extra_arg)
                                 if cb is not None:
@@ -2959,6 +3032,47 @@ def _build_plot_data_flow(jsrc: _JsSource, below: Sequence[Node], shape: Shape) 
                                     if params:
                                         changed |= _mark_param_bindings(src, params[0], flow.record_bindings)
                                         changed |= _mark_param_bindings(src, params[0], flow.derived_bindings)
+                        elif (
+                            d3_member in _D3_QUANTILE_CALLS
+                            and len(args) >= 3
+                            and _expr_is_record_array(jsrc, args[0], flow)
+                        ):
+                            cb = resolve_callable(args[2])
+                            if cb is not None:
+                                params = _parameter_roots(cb)
+                                if params:
+                                    changed |= _mark_param_bindings(src, params[0], flow.record_bindings)
+                                    changed |= _mark_param_bindings(src, params[0], flow.derived_bindings)
+                        elif (
+                            d3_member in _D3_ROLLUP_CALLS
+                            and len(args) >= 3
+                            and _expr_is_record_array(jsrc, args[0], flow)
+                        ):
+                            red_cb = resolve_callable(args[1])
+                            if red_cb is not None:
+                                red_params = _parameter_roots(red_cb)
+                                if red_params:
+                                    changed |= _mark_param_bindings(src, red_params[0], flow.record_array_bindings)
+                                    changed |= _mark_param_bindings(src, red_params[0], flow.derived_bindings)
+                            for key_arg in args[2:]:
+                                key_cb = resolve_callable(key_arg)
+                                if key_cb is not None:
+                                    key_params = _parameter_roots(key_cb)
+                                    if key_params:
+                                        changed |= _mark_param_bindings(src, key_params[0], flow.record_bindings)
+                                        changed |= _mark_param_bindings(src, key_params[0], flow.derived_bindings)
+                        elif d3_member == "groupSort" and len(args) >= 3 and _expr_is_record_array(jsrc, args[0], flow):
+                            acc_cb = resolve_callable(args[1])
+                            if acc_cb is not None:
+                                for gp in _parameter_roots(acc_cb)[:2]:
+                                    changed |= _mark_param_bindings(src, gp, flow.record_array_bindings)
+                                    changed |= _mark_param_bindings(src, gp, flow.derived_bindings)
+                            key_cb = resolve_callable(args[2])
+                            if key_cb is not None:
+                                key_params = _parameter_roots(key_cb)
+                                if key_params:
+                                    changed |= _mark_param_bindings(src, key_params[0], flow.record_bindings)
+                                    changed |= _mark_param_bindings(src, key_params[0], flow.derived_bindings)
 
                     if fn_u.type in ("member_expression", "subscript_expression"):
                         prop = js_property(src, fn_u)
@@ -2967,6 +3081,22 @@ def _build_plot_data_flow(jsrc: _JsSource, below: Sequence[Node], shape: Shape) 
                             if not flow.d3_has_record_data:
                                 flow.d3_has_record_data = True
                                 changed = True
+                        elif prop == "datum" and args and _expr_is_record(jsrc, args[0], flow):
+                            if not flow.d3_has_record_data:
+                                flow.d3_has_record_data = True
+                                changed = True
+                        if (
+                            obj is not None
+                            and prop in _D3_GENERATOR_ACCESSOR_METHODS
+                            and _is_d3_generator_chain(src, obj)
+                            and not _generator_chain_bound_to_non_records(jsrc, node, flow)
+                        ):
+                            cb = resolve_callable(args[0])
+                            if cb is not None:
+                                params = _parameter_roots(cb)
+                                if params:
+                                    changed |= _mark_param_bindings(src, params[0], flow.record_bindings)
+                                    changed |= _mark_param_bindings(src, params[0], flow.derived_bindings)
                         if obj is not None:
                             if (
                                 prop in ("push", "unshift") and any(_expr_touches_data(jsrc, a, flow) for a in args)
