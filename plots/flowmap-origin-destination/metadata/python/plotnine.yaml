@@ -2,51 +2,49 @@ library: plotnine
 language: python
 specification_id: flowmap-origin-destination
 created: '2026-01-16T08:07:17Z'
-updated: '2026-05-20T09:57:34Z'
+updated: '2026-12-10T02:56:43Z'
 generated_by: claude-sonnet
-workflow_run: 26153892047
+workflow_run: 48459900118
 issue: 3765
-language_version: 3.13.13
-library_version: 0.15.4
+language_version: 3.14.10
+library_version: 0.15.9
 preview_url_light: https://storage.googleapis.com/anyplot-images/plots/flowmap-origin-destination/python/plotnine/plot-light.png
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/flowmap-origin-destination/python/plotnine/plot-dark.png
 preview_html_light: null
 preview_html_dark: null
-quality_score: 78
+quality_score: 85
 review:
   strengths:
-  - Theme-adaptive ocean/land basemap stays quieter than the arcs in both renders
-  - Width and color both encode magnitude, so the Mumbai-Dubai and Lagos-London corridors
-    lead
-  - Colorbar ties arc colors to migrant counts
+  - Arcs colored with the Imprint sequential marks ramp per theme (scale_color_gradientn
+    with stop positions) and width-scaled, so the Mumbai-Dubai and Lagos-London corridors
+    lead in both renders
+  - Opacity falls from 1 at the lowest flow to 0.55 at the highest, so thin arcs stay
+    visible while overlaps still build up
+  - Theme-specific ocean and land tokens keep the basemap quieter than the arcs; hollow
+    page-filled city markers read in both themes
+  - 'Flat, vectorised code: one Bezier computation for all flows and DataFrames built
+    directly from arrays'
   weaknesses:
-  - 'VQ-07 (both): arc colors come from scale_color_cmap(cmap_name=''viridis''), a
-    non-Imprint continuous map → color flow magnitude with imprint_seq (marks stops)
-    or use Imprint categorical colors. Likely cause: scale_color_cmap(''viridis'')
-    on line 208.'
-  - 'VQ-02 (both): the ''London'' label runs into the Berlin dot and label, and ''Toronto''
-    touches the New York dot → keep each label clear of neighbouring dots and labels.
-    Likely cause: LABEL_NUDGE offsets of only 2-3° (lines 113-119).'
-  - 'CQ-04 (code): arc points and continent outlines are appended row by row as dicts
-    (lines 105-108, 156-187, six repeated loops) → build each DataFrame directly from
-    the arrays (pd.DataFrame({''x'': curve_x, ''y'': curve_y, ...})). Likely cause:
-    per-point list-of-dicts construction.'
-  - 'Suggestion: hollow endpoint markers would read more like a map legend.'
+  - 'Suggestion: the hand-drawn continent outlines are coarse (Japan, Britain and
+    the Gulf are missing, so Tokyo, London and New York sit off the coast); a denser
+    coastline polygon set would make the basemap read as geography.'
+  - 'Suggestion: in the stacked Europe label column the ''London'' and ''Paris'' labels
+    sit away from their dots; short leader segments would tie each label to its city.'
   image_description: |-
     Light render (plot-light.png):
-      Background: warm off-white #FAF8F1 page; light blue ocean panel (#DDE9F2) with grey-beige simplified continents.
-      Chrome: bold mandated title, 'Longitude (°)' / 'Latitude (°)', soft-ink ticks, framed colorbar 'Annual migrants (k)' 25-125; all readable.
-      Data: 18 Bezier arcs colored by flow on a blue-to-orange cmap at alpha 0.55, width by flow; green #009E73 city dots; 'London' label runs into the Berlin dot/label, 'Toronto' touches the New York dot.
-      Legibility verdict: PASS (minor label collisions)
+      Background: warm off-white #FAF8F1 page; pale blue ocean panel with grey-beige simplified continents and soft outlines.
+      Chrome: bold mandated title, 'Longitude (°)' / 'Latitude (°)', soft-ink ticks, unframed colorbar 'Annual migrants (k)' 25-125 on the elevated panel; all readable.
+      Data: 18 quadratic Bezier arcs, width and Imprint marks ramp by flow (#009E73 at low flows -> deep blue -> dark violet at the Mumbai-Dubai peak), opacity falling to 0.55 at high flows; hollow ink-outlined city markers with dark labels; London/Paris/Berlin stacked in one column; the Cairo label now sits above its dot and the Mumbai label below-left, both clear of arcs.
+      Legibility verdict: PASS
 
     Dark render (plot-dark.png):
-      Background: warm near-black #1A1A17; dark navy ocean with dark grey continents.
-      Chrome: light title, axis and tick text, colorbar on elevated panel; no dark-on-dark.
-      Data: arc ramp colors identical to light; green dots unchanged; same label collisions.
+      Background: warm near-black #1A1A17 page; dark navy ocean with near-page land and grey coastlines.
+      Chrome: light title, axis titles, ticks and legend text; no dark-on-dark.
+      Data: same arcs on the dark marks ramp stops (olive -> brand green -> pale blue), as the continuous ramp requires; light-outlined hollow markers and light labels; same label placement, no arc crosses text.
       Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
-      score: 25
+      score: 30
       max: 30
       items:
       - id: VQ-01
@@ -54,47 +52,52 @@ review:
         score: 8
         max: 8
         passed: true
-        comment: Title 12 pt, axis 10 pt, ticks/labels 8 pt; readable in both themes
+        comment: Title 12 pt, axis titles 10 pt, ticks, city labels and legend 8 pt;
+          all readable in both themes
       - id: VQ-02
         name: No Overlap
-        score: 3
+        score: 6
         max: 6
-        passed: false
-        comment: '''London'' label runs into the Berlin dot and label, ''Toronto''
-          text touches the New York dot (defect line)'
+        passed: true
+        comment: No text collides with text or arcs; Cairo and Mumbai labels sit clear
+          of the arcs leaving their dots
       - id: VQ-03
         name: Element Visibility
         score: 6
         max: 6
         passed: true
-        comment: Arc widths 0.3-2.5 at alpha 0.55, green city dots clearly visible
+        comment: Arc widths 0.3-2.5 with opacity 1 at the low end keep thin flows
+          visible; hollow city markers clear in both themes
       - id: VQ-04
         name: Color Accessibility
         score: 2
         max: 2
         passed: true
-        comment: Blue-to-orange ramp is CVD-distinguishable
+        comment: Imprint marks ramp varies in lightness and hue; width double-encodes
+          magnitude; no red-green signal
       - id: VQ-05
         name: Layout & Canvas
         score: 4
         max: 4
         passed: true
-        comment: Map fills the panel; colorbar balanced on the right
+        comment: 3200x1800; map fills the panel, colorbar balanced on the right, nothing
+          cut off
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
         max: 2
         passed: true
-        comment: Longitude (°) / Latitude (°) with units
+        comment: '''Longitude (°)'' / ''Latitude (°)'', colorbar ''Annual migrants
+          (k)'' with unit'
       - id: VQ-07
         name: Palette Compliance
-        score: 0
+        score: 2
         max: 2
-        passed: false
-        comment: Arc colors from scale_color_cmap('viridis'), a non-Imprint continuous
-          map; flow magnitude must use imprint_seq (defect line)
+        passed: true
+        comment: 'imprint_seq marks stops per theme via scale_color_gradientn(values=...);
+          backgrounds #FAF8F1 / #1A1A17'
     design_excellence:
-      score: 10
+      score: 11
       max: 20
       items:
       - id: DE-01
@@ -102,20 +105,23 @@ review:
         score: 5
         max: 8
         passed: false
-        comment: Theme-adaptive ocean/land tokens beyond the baseline
+        comment: Theme-specific ocean and land tokens keep the basemap quieter than
+          the arcs; hollow page-filled city markers beyond the baseline
       - id: DE-02
         name: Visual Refinement
-        score: 2
+        score: 3
         max: 6
         passed: false
-        comment: Baseline spine/grid rules; framed legend, nothing beyond
+        comment: Stacked label column for the London/Paris/Berlin cluster and an unframed
+          elevated legend panel
       - id: DE-03
         name: Data Storytelling
         score: 3
         max: 6
         passed: false
-        comment: Width plus color double-encodes magnitude, Mumbai-Dubai corridor
-          leads
+        comment: Opacity chosen to fall from 1 at low flows to 0.55 at high flows,
+          so minor flows stay legible while the Mumbai-Dubai and Lagos-London corridors
+          lead
     spec_compliance:
       score: 15
       max: 15
@@ -125,26 +131,28 @@ review:
         score: 5
         max: 5
         passed: true
-        comment: Correct OD flow map with Bezier arcs
+        comment: Origin-destination flow map with quadratic Bezier arcs on a basemap
       - id: SC-02
         name: Required Features
         score: 4
         max: 4
         passed: true
-        comment: 'C1-C5 all present: arcs on coordinates, proportional width, translucency,
-          magnitude gradient explained by colorbar, quiet basemap'
+        comment: C1 arcs end on city coordinates, C2 width proportional to flow, C3
+          translucency down to 0.55, C4 magnitude gradient explained by the colorbar,
+          C5 quiet basemap
       - id: SC-03
         name: Data Mapping
         score: 3
         max: 3
         passed: true
-        comment: Arcs and dots at their coordinates
+        comment: Arcs and markers at their coordinates; lon -180..180, lat -60..80;
+          no displaced marks (only labels are offset)
       - id: SC-04
         name: Title & Legend
         score: 3
         max: 3
         passed: true
-        comment: Title format correct; colorbar 'Annual migrants (k)'
+        comment: Mandated title; colorbar titled 'Annual migrants (k)'
     data_quality:
       score: 15
       max: 15
@@ -154,21 +162,23 @@ review:
         score: 6
         max: 6
         passed: true
-        comment: 18 flows, 14 cities, wide magnitude range
+        comment: '18 flows among 14 cities: hubs (London, Dubai, Sydney), long and
+          short corridors, 24k-142k range'
       - id: DQ-02
         name: Realistic Context
         score: 5
         max: 5
         passed: true
-        comment: Plausible migration between real cities, neutral
+        comment: Plausible international migration between real cities, neutral
       - id: DQ-03
         name: Appropriate Scale
         score: 4
         max: 4
         passed: true
-        comment: City coordinates and 24k-142k flows plausible
+        comment: City coordinates checked against known positions; flows in thousands
+          plausible; no Check values in the spec
     code_quality:
-      score: 9
+      score: 10
       max: 10
       items:
       - id: CQ-01
@@ -176,13 +186,13 @@ review:
         score: 3
         max: 3
         passed: true
-        comment: Flat script, no functions
+        comment: Flat Imports -> constants -> Data -> Plot -> Save, no functions
       - id: CQ-02
         name: Reproducibility
         score: 2
         max: 2
         passed: true
-        comment: Deterministic
+        comment: Deterministic data
       - id: CQ-03
         name: Clean Imports
         score: 2
@@ -191,17 +201,17 @@ review:
         comment: All imports used
       - id: CQ-04
         name: Code Elegance
-        score: 1
+        score: 2
         max: 2
-        passed: false
-        comment: Row-by-row dict appends for the arc points and six repeated continent
-          loops (defect line)
+        passed: true
+        comment: Vectorised Bezier over all flows, DataFrames built directly from
+          arrays
       - id: CQ-05
         name: Output & API
         score: 1
         max: 1
         passed: true
-        comment: Saves plot-{THEME}.png
+        comment: Saves plot-{THEME}.png with current plotnine API
     library_mastery:
       score: 4
       max: 10
@@ -211,7 +221,8 @@ review:
         score: 3
         max: 5
         passed: false
-        comment: Grammar layering and scale_size_identity, default level
+        comment: 'Layered geoms, identity scales, scale_color_gradientn with stop
+          positions: the default level'
       - id: LM-02
         name: Distinctive Features
         score: 1
@@ -220,16 +231,20 @@ review:
         comment: Nothing beyond the grammar shared with ggplot2
   verdict: APPROVED
   model: claude-opus-5-5
-  criteria_version: qc-05363de124.aqr-9b09b6afa2.sg-52df7d232a.lib-4bf8b8efdf
+  criteria_version: qc-933b623afc.aqr-60cf7fd770.sg-461c4c05fa.lib-46a4077b7e
+  rendered_at: '2026-12-10T02:53:58Z'
 impl_tags:
   dependencies: []
   techniques:
   - bezier-curves
+  - colorbar
+  - annotations
   - layer-composition
   patterns:
-  - iteration-over-groups
+  - data-generation
   dataprep:
   - normalization
   styling:
   - custom-colormap
   - alpha-blending
+  - edge-highlighting

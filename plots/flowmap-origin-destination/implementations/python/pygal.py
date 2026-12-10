@@ -1,7 +1,7 @@
 """ anyplot.ai
 flowmap-origin-destination: Origin-Destination Flow Map
-Library: pygal 3.1.0 | Python 3.13.13
-Quality: 73/100 | Updated: 2026-05-20
+Library: pygal 3.1.3 | Python 3.14.10
+Quality: 83/100 | Updated: 2026-12-10
 """
 
 import os
@@ -17,6 +17,7 @@ del _here
 
 import cairosvg
 import numpy as np
+import pandas as pd
 import pygal
 from pygal.style import Style
 
@@ -27,70 +28,17 @@ INK = "#1A1A17" if THEME == "light" else "#F0EFE8"
 INK_SOFT = "#4A4A44" if THEME == "light" else "#B8B7B0"
 INK_MUTED = "#6B6A63" if THEME == "light" else "#A8A79F"
 
-IMPRINT = ("#009E73", "#C475FD", "#4467A3", "#BD8233", "#AE3030", "#2ABCCD", "#954477")
+# Imprint palette
+IMPRINT = ("#009E73", "#C475FD", "#4467A3", "#BD8233", "#AE3030", "#2ABCCD", "#954477", "#99B314")
 
-# Data: Trade flows between major European ports
-np.random.seed(42)
+# Constants: map frame, tier widths and the unit of the flows
+LAT_MIN, LAT_MAX = 35.0, 58.0
+LON_MIN, LON_MAX = -12.0, 28.0
+TIER_NAMES = ["Low", "Medium", "High"]
+TIER_WIDTHS = [6, 14, 28]
+FLOW_UNIT = "thousand TEU"
 
-ports = {
-    "Rotterdam": (51.92, 4.48),
-    "Hamburg": (53.55, 9.99),
-    "Antwerp": (51.22, 4.40),
-    "London": (51.51, -0.13),
-    "Le Havre": (49.49, 0.11),
-    "Barcelona": (41.39, 2.17),
-    "Marseille": (43.30, 5.37),
-    "Genoa": (44.41, 8.93),
-    "Valencia": (39.47, -0.38),
-    "Lisbon": (38.72, -9.14),
-    "Piraeus": (37.94, 23.65),
-    "Copenhagen": (55.68, 12.57),
-    "Gdansk": (54.35, 18.65),
-    "Dublin": (53.35, -6.26),
-}
-
-flow_pairs = [
-    ("Rotterdam", "Hamburg", 850),
-    ("Rotterdam", "Antwerp", 720),
-    ("Rotterdam", "London", 680),
-    ("Hamburg", "Copenhagen", 450),
-    ("Hamburg", "Gdansk", 380),
-    ("Antwerp", "Le Havre", 520),
-    ("Le Havre", "Barcelona", 340),
-    ("Barcelona", "Valencia", 420),
-    ("Barcelona", "Marseille", 480),
-    ("Marseille", "Genoa", 390),
-    ("Genoa", "Barcelona", 360),
-    ("Valencia", "Lisbon", 280),
-    ("Lisbon", "Le Havre", 310),
-    ("Piraeus", "Genoa", 290),
-    ("Piraeus", "Marseille", 250),
-    ("London", "Dublin", 410),
-    ("Rotterdam", "Copenhagen", 370),
-    ("Hamburg", "London", 320),
-    ("Antwerp", "Barcelona", 260),
-    ("Copenhagen", "Gdansk", 220),
-]
-
-flow_data = []
-for origin, dest, flow in flow_pairs:
-    o_lat, o_lon = ports[origin]
-    d_lat, d_lon = ports[dest]
-    flow_data.append(
-        {
-            "origin_lat": o_lat,
-            "origin_lon": o_lon,
-            "dest_lat": d_lat,
-            "dest_lon": d_lon,
-            "flow": flow,
-            "origin_name": origin,
-            "dest_name": dest,
-        }
-    )
-
-lat_min, lat_max = 35.0, 58.0
-lon_min, lon_max = -12.0, 28.0
-
+# Coastlines as (lon, lat) polylines: the basemap
 coastlines = [
     # Iberian Peninsula
     [
@@ -209,45 +157,79 @@ coastlines = [
     ],
 ]
 
+# Columns
+ORIGIN_LAT = "origin_lat"  # role: latitude of the flow origin
+ORIGIN_LON = "origin_lon"  # role: longitude of the flow origin
+DEST_LAT = "dest_lat"  # role: latitude of the flow destination
+DEST_LON = "dest_lon"  # role: longitude of the flow destination
+FLOW = "flow"  # role: flow magnitude, drives arc width tier
+ORIGIN_NAME = "origin_name"  # role: label of the origin port
+DEST_NAME = "dest_name"  # role: label of the destination port
 
-def make_bezier_curves(flows, n_segments=20):
-    curves = []
-    for flow in flows:
-        o_lat, o_lon = flow["origin_lat"], flow["origin_lon"]
-        d_lat, d_lon = flow["dest_lat"], flow["dest_lon"]
-        magnitude = flow["flow"]
-        label = f"{flow['origin_name']} → {flow['dest_name']}: {magnitude} units"
-        mid_lon = (o_lon + d_lon) / 2
-        mid_lat = (o_lat + d_lat) / 2
-        dx, dy = d_lon - o_lon, d_lat - o_lat
-        length = np.sqrt(dx * dx + dy * dy)
-        if length > 0:
-            perp_x, perp_y = -dy / length, dx / length
-            offset = min(length * 0.2, 2.5)
-            ctrl_lon = mid_lon + perp_x * offset
-            ctrl_lat = mid_lat + perp_y * offset
-        else:
-            ctrl_lon, ctrl_lat = mid_lon, mid_lat
-        for i in range(n_segments + 1):
-            t = i / n_segments
-            lon = (1 - t) ** 2 * o_lon + 2 * (1 - t) * t * ctrl_lon + t**2 * d_lon
-            lat = (1 - t) ** 2 * o_lat + 2 * (1 - t) * t * ctrl_lat + t**2 * d_lat
-            curves.append({"value": (lon, lat), "label": label})
-        curves.append({"value": (None, None)})
-    return curves
+# Data: container trade flows between major European ports
+ports = {
+    "Rotterdam": (51.92, 4.48),
+    "Hamburg": (53.55, 9.99),
+    "Antwerp": (51.22, 4.40),
+    "London": (51.51, -0.13),
+    "Le Havre": (49.49, 0.11),
+    "Barcelona": (41.39, 2.17),
+    "Marseille": (43.30, 5.37),
+    "Genoa": (44.41, 8.93),
+    "Valencia": (39.47, -0.38),
+    "Lisbon": (38.72, -9.14),
+    "Piraeus": (37.94, 23.65),
+    "Copenhagen": (55.68, 12.57),
+    "Gdansk": (54.35, 18.65),
+    "Dublin": (53.35, -6.26),
+}
+flow_pairs = [
+    ("Rotterdam", "Hamburg", 850),
+    ("Rotterdam", "Antwerp", 720),
+    ("Rotterdam", "London", 680),
+    ("Hamburg", "Copenhagen", 450),
+    ("Hamburg", "Gdansk", 380),
+    ("Antwerp", "Le Havre", 520),
+    ("Le Havre", "Barcelona", 340),
+    ("Barcelona", "Valencia", 420),
+    ("Barcelona", "Marseille", 480),
+    ("Marseille", "Genoa", 390),
+    ("Genoa", "Barcelona", 360),
+    ("Valencia", "Lisbon", 280),
+    ("Lisbon", "Le Havre", 310),
+    ("Piraeus", "Genoa", 290),
+    ("Piraeus", "Marseille", 250),
+    ("London", "Dublin", 410),
+    ("Rotterdam", "Copenhagen", 370),
+    ("Hamburg", "London", 320),
+    ("Antwerp", "Barcelona", 260),
+    ("Copenhagen", "Gdansk", 220),
+]
+df = pd.DataFrame(
+    {
+        ORIGIN_NAME: [o for o, _, _ in flow_pairs],
+        DEST_NAME: [d for _, d, _ in flow_pairs],
+        ORIGIN_LAT: [ports[o][0] for o, _, _ in flow_pairs],
+        ORIGIN_LON: [ports[o][1] for o, _, _ in flow_pairs],
+        DEST_LAT: [ports[d][0] for _, d, _ in flow_pairs],
+        DEST_LON: [ports[d][1] for _, d, _ in flow_pairs],
+        FLOW: [f for _, _, f in flow_pairs],
+    }
+)
 
-
-# Style — INK_SOFT for coastlines (neutral), then Okabe-Ito for data series
+# Style: INK_SOFT for the coastlines (neutral), then the Imprint palette for the data series
 custom_style = Style(
     background=PAGE_BG,
     plot_background=PAGE_BG,
     foreground=INK,
     foreground_strong=INK,
     foreground_subtle=INK_MUTED,
+    guide_stroke_color=INK_MUTED,
+    major_guide_stroke_color=INK_MUTED,
     colors=(INK_SOFT,) + IMPRINT,
     title_font_size=66,
-    label_font_size=56,
-    major_label_font_size=44,
+    label_font_size=48,
+    major_label_font_size=48,
     legend_font_size=44,
     value_font_size=36,
     tooltip_font_size=36,
@@ -255,25 +237,26 @@ custom_style = Style(
     stroke_width=2.5,
 )
 
-# Chart
+# Plot
 chart = pygal.XY(
     width=3200,
     height=1800,
     style=custom_style,
     title="flowmap-origin-destination · python · pygal · anyplot.ai",
-    x_title="Longitude",
-    y_title="Latitude",
+    x_title="Longitude (°)",
+    y_title="Latitude (°)",
     show_legend=True,
-    legend_at_bottom=False,
+    legend_at_bottom=True,
+    legend_at_bottom_columns=3,
     legend_box_size=40,
     truncate_legend=-1,
-    margin=80,
+    margin=60,
     margin_top=160,
-    margin_bottom=120,
-    margin_right=200,
-    margin_left=180,
-    range=(lat_min, lat_max),
-    xrange=(lon_min, lon_max),
+    margin_bottom=130,
+    margin_right=120,
+    margin_left=120,
+    range=(LAT_MIN, LAT_MAX),
+    xrange=(LON_MIN, LON_MAX),
     show_dots=True,
     stroke=True,
     dots_size=16,
@@ -282,63 +265,60 @@ chart = pygal.XY(
     show_y_guides=True,
 )
 
-# Coastlines — drawn first (lowest z-order)
+# Coastlines first (lowest z-order); a None point lifts the pen between segments
 coastline_points = []
 for segment in coastlines:
     for lon, lat in segment:
         coastline_points.append({"value": (lon, lat), "label": "Coastline"})
     coastline_points.append({"value": (None, None)})
-
-chart.add("Coastlines", coastline_points, stroke=True, show_dots=False, stroke_style={"width": 2})
-
-# Sort by magnitude so high flows are drawn last (on top)
-sorted_flows = sorted(flow_data, key=lambda f: f["flow"])
-low_flows = [f for f in sorted_flows if f["flow"] < 400]
-medium_flows = [f for f in sorted_flows if 400 <= f["flow"] < 600]
-high_flows = [f for f in sorted_flows if f["flow"] >= 600]
-
 chart.add(
-    "Low (220–399 units)",
-    make_bezier_curves(low_flows),
-    stroke=True,
-    show_dots=False,
-    stroke_style={"width": 6, "linecap": "round"},
-)
-chart.add(
-    "Medium (400–599 units)",
-    make_bezier_curves(medium_flows),
-    stroke=True,
-    show_dots=False,
-    stroke_style={"width": 14, "linecap": "round"},
-)
-chart.add(
-    "High (600–850 units)",
-    make_bezier_curves(high_flows),
-    stroke=True,
-    show_dots=False,
-    stroke_style={"width": 28, "linecap": "round"},
+    "Coastlines", coastline_points, stroke=True, show_dots=False, allow_interruptions=True, stroke_style={"width": 2}
 )
 
-# Port cities — drawn last (on top of all arcs)
-city_points = []
-drawn_locations = set()
-for flow in flow_data:
-    o_key = (round(flow["origin_lat"], 2), round(flow["origin_lon"], 2))
-    if o_key not in drawn_locations:
-        city_points.append({"value": (flow["origin_lon"], flow["origin_lat"]), "label": flow["origin_name"]})
-        drawn_locations.add(o_key)
-    d_key = (round(flow["dest_lat"], 2), round(flow["dest_lon"], 2))
-    if d_key not in drawn_locations:
-        city_points.append({"value": (flow["dest_lon"], flow["dest_lat"]), "label": flow["dest_name"]})
-        drawn_locations.add(d_key)
+# Tiers by flow magnitude: equal thirds of the flow range, drawn low to high so big flows end on top
+edges = np.linspace(df[FLOW].min(), df[FLOW].max(), len(TIER_NAMES) + 1)
+tier = np.clip(np.searchsorted(edges[1:-1], df[FLOW], side="right"), 0, len(TIER_NAMES) - 1)
+for k, tier_name in enumerate(TIER_NAMES):
+    arcs = []
+    for row in df[tier == k].sort_values(FLOW).itertuples(index=False):
+        o_lat, o_lon = getattr(row, ORIGIN_LAT), getattr(row, ORIGIN_LON)
+        d_lat, d_lon = getattr(row, DEST_LAT), getattr(row, DEST_LON)
+        label = f"{getattr(row, ORIGIN_NAME)} → {getattr(row, DEST_NAME)}: {getattr(row, FLOW):g} {FLOW_UNIT}"
+        # Quadratic Bezier whose control point sits off the chord, so both ends are exact
+        dx, dy = d_lon - o_lon, d_lat - o_lat
+        length = np.hypot(dx, dy)
+        offset = min(length * 0.2, 2.5)
+        ctrl_lon = (o_lon + d_lon) / 2 - dy / length * offset
+        ctrl_lat = (o_lat + d_lat) / 2 + dx / length * offset
+        for t in np.linspace(0, 1, 21):
+            lon = (1 - t) ** 2 * o_lon + 2 * (1 - t) * t * ctrl_lon + t**2 * d_lon
+            lat = (1 - t) ** 2 * o_lat + 2 * (1 - t) * t * ctrl_lat + t**2 * d_lat
+            arcs.append({"value": (lon, lat), "label": label})
+        arcs.append({"value": (None, None)})
+    lo = df.loc[tier == k, FLOW].min()
+    hi = df.loc[tier == k, FLOW].max()
+    chart.add(
+        f"{tier_name} ({lo:g}–{hi:g} {FLOW_UNIT})",
+        arcs,
+        stroke=True,
+        show_dots=False,
+        allow_interruptions=True,
+        stroke_style={"width": TIER_WIDTHS[k], "linecap": "round"},
+    )
 
+# Port cities last (on top of all arcs), each port once
+port_names = pd.concat([df[ORIGIN_NAME], df[DEST_NAME]]).drop_duplicates()
+city_points = [{"value": (ports[name][1], ports[name][0]), "label": name} for name in port_names]
 chart.add("Port Cities", city_points, dots_size=18, stroke=False)
 
-# Save — inject arc transparency via CSS (pygal stroke_style doesn't expose opacity)
-svg_bytes = chart.render()
-svg_str = svg_bytes.decode("utf-8")
-arc_opacity = ".serie-1{opacity:0.6;}.serie-2{opacity:0.6;}.serie-3{opacity:0.6;}"
-svg_str = svg_str.replace("</style>", arc_opacity + "</style>", 1)
+# Save: the arc translucency is injected through CSS because pygal exposes no stroke opacity
+svg_str = chart.render().decode("utf-8")
+# and the widths are restated because pygal's .reactive rule would flatten every path to one width
+arc_css = "".join(
+    f".serie-{i + 1}{{opacity:0.6;}}.serie-{i + 1} .reactive{{stroke-width:{TIER_WIDTHS[i]}px !important;}}"
+    for i in range(len(TIER_NAMES))
+)
+svg_str = svg_str.replace("</style>", arc_css + "</style>", 1)
 svg_out = svg_str.encode("utf-8")
 cairosvg.svg2png(bytestring=svg_out, write_to=f"plot-{THEME}.png")
 with open(f"plot-{THEME}.html", "wb") as f:
