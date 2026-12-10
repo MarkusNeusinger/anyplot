@@ -1182,6 +1182,24 @@ class TestColumnsAndScopingRules:
         one_branch = "let x = 0;\nif (data.length > 1) { helperVal = 1; }\nx = helperVal;\n"
         assert by_class(check_js(muix_source(block=leak_block, extra=one_branch)), "interface")
 
+    @pytest.mark.parametrize(
+        "extra",
+        [
+            "let x = 0;\n[x = helperVal] = [];\n",
+            "let x = 0;\n({ [helperKey]: x } = {});\n",
+            "[helperArr[0]] = [1];\n",
+            "for (const { [helperKey]: x = helperVal } of [{}]) { void x; }\n",
+            "function pick({ [helperKey]: a = helperVal }: Record<string, number>) { return a; }\nvoid pick;\n",
+        ],
+    )
+    def test_interface_catches_block_reads_inside_destructuring_targets_and_nested_params(self, extra: str) -> None:
+        leak_block = MUIX_BLOCK.replace(
+            "const data = [", 'const helperVal = 42;\nconst helperKey = "k";\nconst helperArr = [0];\nconst data = [', 1
+        )
+        rec = check_js(muix_source(block=leak_block, extra=extra))
+        assert rec.status == "fail"
+        assert by_class(rec, "interface")
+
 
 class TestExistingRulesMustStillWin:
     def test_map_spec_is_excluded_even_without_block_or_with_empty_string(self) -> None:

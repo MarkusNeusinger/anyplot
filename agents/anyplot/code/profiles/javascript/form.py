@@ -2317,15 +2317,14 @@ def _reads_before_rebinding(jsrc: _JsSource, stmts: Sequence[Node], targets: set
                     pnames = frozenset(src.text(n) for n in js_pattern_names(src, param))
                     if pnames:
                         tasks.append(_AddLocTask(pnames))
-                    if param.type in ("assignment_pattern", "required_parameter", "optional_parameter"):
-                        val = param.child_by_field_name("right") or param.child_by_field_name("value")
-                        push_expr(val)
+                    push_expr(param)
             else:
                 single = fn_node.child_by_field_name("parameter")
                 if single is not None:
                     pnames = frozenset(src.text(n) for n in js_pattern_names(src, single))
                     if pnames:
                         tasks.append(_AddLocTask(pnames))
+                    push_expr(single)
             continue
 
         if isinstance(task, _BlockSeqTask):
@@ -2512,6 +2511,7 @@ def _reads_before_rebinding(jsrc: _JsSource, stmts: Sequence[Node], targets: set
                     l_names = frozenset(src.text(n) for n in js_pattern_names(src, left))
                     if l_names:
                         tasks.append(_AddLocTask(l_names))
+                push_expr(left)
                 push_expr(right)
                 continue
 
@@ -2559,12 +2559,11 @@ def _reads_before_rebinding(jsrc: _JsSource, stmts: Sequence[Node], targets: set
                     left = expr.child_by_field_name("left")
                     right = expr.child_by_field_name("right")
                     if left is not None:
-                        if left.type in ("member_expression", "subscript_expression"):
-                            push_expr(left)
-                        else:
+                        if left.type not in ("member_expression", "subscript_expression"):
                             l_names = frozenset(src.text(n) for n in js_pattern_names(src, left))
                             if l_names:
                                 tasks.append(_AssignNamesTask(l_names, in_function))
+                        push_expr(left)
                     push_expr(right)
                     continue
 
