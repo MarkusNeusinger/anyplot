@@ -51,12 +51,12 @@ expects:
    - advisory (`sample-literal`, `statistic-text`, `data-coordinate`): sample values, literal
      statistics in strings/templates/JSX text, and literal data coordinates from `coupling.py`.
 5. Palette (`palette`): when the spec has a colour-driving role, colours come from the tokens'
-   palette (`t.palette`, whole or indexed) or a typed 8-entry canonical `IMPRINT` list, with a
-   required colour role failing when no palette is used; in any spec, no literal fixed slice
-   (`t.palette.slice(0, 3)`), no multi-element destructuring (`const [a, b, c] = t.palette`),
-   and no typed Imprint list shorter than eight or out of canonical order. Single literal
-   positions (`t.palette[0]`, `t.palette[4]`), open slices (`t.palette.slice(1)`), and dynamic
-   slices (`t.palette.slice(0, groups.length)`) pass.
+   palette (`t.palette`, whole or indexed) or a typed 8-entry canonical `IMPRINT` list (with any
+   typed Imprint list shorter than eight or out of canonical order, or a required colour role
+   without palette use, failing); in any spec, no literal fixed slice (`t.palette.slice(0, 3)`)
+   and no multi-element destructuring (`const [a, b, c] = t.palette`). Single literal positions
+   (`t.palette[0]`, `t.palette[4]`), open slices (`t.palette.slice(1)`), and dynamic slices
+   (`t.palette.slice(0, groups.length)`) pass.
 
 `count-literal` and `constants` are not implemented yet and do not affect `status`.
 
@@ -3819,38 +3819,31 @@ def _is_palette_expr(jsrc: _JsSource, node: Node, token_obj_ids: frozenset[int],
     return False
 
 
-def _typed_imprint_palettes(jsrc: _JsSource) -> list[tuple[str, tuple[str, ...], int, int | None]]:
-    """Typed Imprint colour arrays outside `// Data`: `(label, entries, line, binding_node_id)`."""
+def _typed_imprint_palettes(jsrc: _JsSource) -> list[tuple[str, tuple[str, ...], int, int]]:
+    """Top-level typed Imprint colour arrays outside `// Data`: `(name, entries, line, binding_node_id)`."""
     src = jsrc.source
     canonical_green = IMPRINT[0].upper()
     block = jsrc.block
-    found: list[tuple[str, tuple[str, ...], int, int | None]] = []
-    seen_arrays: set[int] = set()
+    found: list[tuple[str, tuple[str, ...], int, int]] = []
 
-    for visit in _iter_code_visits(src.root, enter_functions=True):
-        node = visit.node
-        if node.type != "array" or node.id in seen_arrays:
-            continue
-        line = first_line(node)
-        if block is not None and block[0] < line < block[1]:
-            continue
-        entries = strings_of(src, node)
-        if entries is None or not all(HEX_COLOR.fullmatch(e) for e in entries):
-            continue
-        holder = node
-        while holder.parent is not None and holder.parent.type in ("parenthesized_expression", *JS_TYPE_WRAPPERS):
-            holder = holder.parent
-        name: str | None = None
-        bid: int | None = None
-        if holder.parent is not None and holder.parent.type == "variable_declarator":
-            nm = holder.parent.child_by_field_name("name")
-            if nm is not None and nm.type == "identifier":
-                name = src.text(nm)
-                bid = nm.id
-        is_imprint = (name in IMPRINT_NAMES) or (len(entries) >= 2 and entries[0].upper() == canonical_green)
-        if is_imprint:
-            seen_arrays.add(node.id)
-            found.append((name or "palette", entries, line, bid))
+    for stmt in jsrc.top:
+        for decl in _head_declarators(stmt):
+            nm = decl.child_by_field_name("name")
+            val = decl.child_by_field_name("value")
+            if nm is None or val is None or nm.type != "identifier":
+                continue
+            val_u = js_unwrap(val)
+            if val_u.type != "array":
+                continue
+            line = first_line(decl)
+            if block is not None and block[0] < line < block[1]:
+                continue
+            entries = strings_of(src, val_u)
+            if entries is None or not all(HEX_COLOR.fullmatch(e) for e in entries):
+                continue
+            name = src.text(nm)
+            if (name in IMPRINT_NAMES) or (len(entries) >= 2 and entries[0].upper() == canonical_green):
+                found.append((name, entries, line, nm.id))
     return found
 
 
@@ -3861,24 +3854,21 @@ def _check_palette(jsrc: _JsSource, color: DataRole | None) -> list[Finding]:
     role = color.name if color is not None else None
 
     typed_palettes = _typed_imprint_palettes(jsrc)
-    typed_ids = frozenset(bid for _, _, _, bid in typed_palettes if bid is not None)
+    typed_ids = frozenset(bid for _, _, _, bid in typed_palettes)
     has_valid_typed = False
     for pal_name, entries_raw, pal_line, _ in typed_palettes:
         entries = [e.upper() for e in entries_raw]
         if entries == canonical:
             has_valid_typed = True
-        else:
+        elif color is not None:
             what = (
                 f"lists {len(entries)} of 8 positions"
                 if entries == canonical[: len(entries)]
                 else "lists the Imprint colors out of canonical order"
             )
-            cause = (
-                f"a palette sized to the sample's `{role}` values"
-                if role is not None
-                else "the Imprint palette must list all 8 positions in canonical order"
+            found.append(
+                Finding("palette", pal_line, f"`{pal_name}` {what}", f"a palette sized to the sample's `{role}` values")
             )
-            found.append(Finding("palette", pal_line, f"`{pal_name}` {what}", cause))
 
     token_obj_ids = frozenset(_tokens_object_bindings(jsrc))
     palette_ids = frozenset(_palette_array_bindings(jsrc, token_obj_ids, typed_ids))

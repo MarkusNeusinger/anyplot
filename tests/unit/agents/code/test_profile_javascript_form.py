@@ -855,6 +855,30 @@ class TestMustFailIdioms:
         assert record.status == "fail"
         assert any("7 of 8" in f.observed for f in by_class(record, "palette"))
 
+    def test_short_ramp_or_semantic_colors_without_color_role_pass(self) -> None:
+        code = HEADER_JS + textwrap.dedent("""\
+            const t = window.ANYPLOT_TOKENS;
+            const ZONE_COLORS = ["#009E73", "#DDCC77", "#BD8233", "#AE3030"];
+            const CATEGORY = "Category";  // role: category
+            const VALUE = "Value";  // role: value
+
+            // Data
+            const data = [
+              { [CATEGORY]: "Low", [VALUE]: 10 },
+              { [CATEGORY]: "High", [VALUE]: 25 },
+            ];
+
+            // Plot
+            const chart = echarts.init(document.getElementById("container"));
+            chart.setOption({
+              visualMap: { inRange: { color: t.seq || ["#009E73", "#4467A3"] } },
+              series: [{ type: "bar", itemStyle: { color: ZONE_COLORS[0] }, data: data.map((d) => d[VALUE]) }],
+            });
+        """)
+        record = check_js(code, library="echarts", spec_id="bar-basic", roles=BAR_BASIC_ROLES)
+        assert record.status == "pass", record.findings
+        assert by_class(record, "palette") == []
+
     @pytest.mark.parametrize(
         ("library", "bad_call"),
         [
