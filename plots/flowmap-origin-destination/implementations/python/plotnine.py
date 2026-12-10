@@ -1,7 +1,7 @@
 """ anyplot.ai
 flowmap-origin-destination: Origin-Destination Flow Map
 Library: plotnine 0.15.9 | Python 3.14.10
-Quality: 83/100 | Updated: 2026-12-10
+Quality: 85/100 | Updated: 2026-12-10
 """
 
 import os
@@ -54,6 +54,7 @@ WIDTH_MIN, WIDTH_MAX = 0.3, 2.5  # arc line width range, proportional to flow
 ALPHA_LOW, ALPHA_HIGH = 1.0, 0.55  # opacity falls from 1 at the lowest flow to 0.55 at the highest
 LABEL_CLUSTER_DEG = 15  # cities closer than this share one stacked label column
 LABEL_STEP_DEG = 5.5  # vertical gap between stacked labels
+LABEL_SHIFT = {"Cairo": (-6.0, 5.0), "Mumbai": (-6.0, -5.5)}  # (lon, lat) shift of a label from its default spot
 # Simplified continent outlines (lon list, lat list) for the basemap
 CONTINENTS = {
     "N. America": (
@@ -167,6 +168,9 @@ cities = pd.concat(
 ).drop_duplicates("name", ignore_index=True)
 cities["label_x"] = cities["lon"] + 3.0
 cities["label_y"] = cities["lat"]
+for name, (shift_x, shift_y) in LABEL_SHIFT.items():  # keep these labels clear of the arcs leaving their dots
+    cities.loc[cities["name"] == name, "label_x"] += shift_x
+    cities.loc[cities["name"] == name, "label_y"] += shift_y
 for i, city in cities.iterrows():
     near = cities[np.hypot(cities["lon"] - city["lon"], cities["lat"] - city["lat"]) < LABEL_CLUSTER_DEG]
     if len(near) > 1:

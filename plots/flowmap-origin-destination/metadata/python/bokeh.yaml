@@ -2,63 +2,48 @@ library: bokeh
 language: python
 specification_id: flowmap-origin-destination
 created: '2026-01-16T08:06:03Z'
-updated: '2026-05-20T10:21:25Z'
+updated: '2026-12-10T02:57:18Z'
 generated_by: claude-sonnet
-workflow_run: 26154754469
+workflow_run: 48459651890
 issue: 3765
-language_version: 3.13.13
-library_version: 3.9.0
+language_version: 3.14.10
+library_version: 3.10.2
 preview_url_light: https://storage.googleapis.com/anyplot-images/plots/flowmap-origin-destination/python/bokeh/plot-light.png
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/flowmap-origin-destination/python/bokeh/plot-dark.png
 preview_html_light: https://storage.googleapis.com/anyplot-images/plots/flowmap-origin-destination/python/bokeh/plot-light.html
 preview_html_dark: https://storage.googleapis.com/anyplot-images/plots/flowmap-origin-destination/python/bokeh/plot-dark.html
-quality_score: 0
+quality_score: 86
 review:
   strengths:
-  - Theme-adaptive CartoDB light/dark basemap tiles through WMTSTileSource
-  - Arc width proportional to volume with 0.65 alpha; dominant Shanghai corridors
-    stand out
-  - Separate HoverTools for arcs and ports
+  - Theme-adaptive ESRI Canvas gray basemap through WMTSTileSource on mercator axes;
+    quiet enough that the arcs lead
+  - Arc width proportional to volume from zero (6.7-22 px) and coloured on the Imprint
+    sequential marks ramp, explained by a titled colour bar
+  - Reverse-direction flows bow to opposite sides of the chord, so Singapore-Dubai
+    and Rotterdam-New York show both directions
+  - Per-renderer HoverTools with route, volume and port coordinates in the HTML output
+  - Exact 3200x1800 canvas via the device-metrics override; nothing clipped in either
+    theme
   weaknesses:
-  - 'AR-09, VQ-05 (both): the screenshot is 3600×1661 instead of 3200×1800; the x-axis
-    tick labels are chopped at the bottom edge, the Longitude title is off the canvas,
-    and a blank pure-white strip fills the right ~400 px → screenshot at the figure''s
-    3200×1800 with the color bar inside the figure width. Likely cause: W, H = 3600,
-    1800 window without a device-metrics override.'
-  - 'VQ-06 (both): the x-axis title ''Longitude'' is not visible because it falls
-    below the cut-off bottom edge → keep it inside the 1800 px canvas. Likely cause:
-    the window/viewport mismatch above.'
-  - 'VQ-07 (both): arcs are colored with Viridis256, a colormap the style guide forbids,
-    and the dark render has a pure-white strip at the right → imprint_seq marks stops
-    (SEQ_MARKS) sampled with ramp_color; page-colored body. Likely cause: from bokeh.palettes
-    import Viridis256.'
-  - 'VQ-03, SC-02 (both): the reverse-direction pairs Singapore↔Dubai and Rotterdam↔New
-    York share one identical curve, so the thinner flow is hidden inside the thicker
-    one (C3) → bow opposite flows to opposite sides of the chord. Likely cause: ctrl_y
-    always above the midpoint.'
-  - 'VQ-03 (both): port markers at size 20 and the ''Ports'' legend glyph, a dot of
-    a few pixels, read small on the 3600 px render → markers about 26 px and a legend
-    glyph of about 40 px. Likely cause: scatter size=20 and default legend glyph size.'
-  - 'DQ-03 (both): flows of 260–850 TEU on the busiest trunk lanes are under one ship''s
-    load → state thousand TEU per year or scale the values. Likely cause: the flow
-    values with a plain ''TEU'' unit.'
-  - 'Suggestion: drop the grid over the basemap; the coastlines already give the geographic
-    reference.'
+  - 'Suggestion: direct labels for the ten ports would let the static PNG name the
+    hubs without hover.'
+  - 'Suggestion: a width key tying two or three arc widths to volumes would complement
+    the colour bar.'
   image_description: |-
     Light render (plot-light.png):
-      Background: #FAF8F1 page around a CartoDB light basemap, with a blank pure-white strip on the right ~400 px; canvas 3600×1661.
-      Chrome: title, Latitude title, y ticks, Ports legend and Volume (TEU) color bar readable; the x-axis tick labels are chopped at the bottom edge and the Longitude title is missing.
-      Data: 18 Bezier arcs in Viridis (purple to yellow) with widths 3–17 px; small #009E73 port markers.
-      Legibility verdict: FAIL (x-axis ticks and title clipped)
+      Background: #FAF8F1 page around an ESRI Canvas light-gray basemap (land pale, oceans mid-gray, tiny country names); 3200x1800.
+      Chrome: bold dark title, Longitude/Latitude titles, degree tick labels, Ports legend on an elevated box and the 'Volume (thousand TEU per year)' colour bar at the right, all readable.
+      Data: 18 quadratic Bezier arcs at alpha 0.6 from green (#009E73, low) through navy to dark purple (high), width proportional to flow; 10 #009E73 port markers with a dark ring. Reverse pairs bow apart.
+      Legibility verdict: PASS
 
     Dark render (plot-dark.png):
-      Background: #1A1A17 page around a CartoDB dark basemap, with the same pure-white strip at the right.
-      Chrome: light text, readable where visible; same bottom clipping of the x-axis.
-      Data: same Viridis arcs and green markers as the light render.
-      Legibility verdict: FAIL (x-axis clipped, white strip)
+      Background: #1A1A17 page around the ESRI dark-gray basemap.
+      Chrome: light title, axis titles, ticks, legend and colour bar text, all readable; no dark-on-dark.
+      Data: same arcs on the dark marks stops of imprint_seq (olive low, green, lavender high); port markers #009E73 identical to light with a light ring.
+      Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
-      score: 21
+      score: 30
       max: 30
       items:
       - id: VQ-01
@@ -66,70 +51,77 @@ review:
         score: 8
         max: 8
         passed: true
-        comment: Explicit sizes (50/42/34pt); visible text readable in both themes
+        comment: Explicit sizes (50pt title, 42pt axis titles, 34pt ticks, 30-34pt
+          color bar); every label readable in both themes
       - id: VQ-02
         name: No Overlap
         score: 6
         max: 6
         passed: true
-        comment: No text collisions; hub crossings permitted by C6
+        comment: No text collisions; the converging LA-bound arcs overlap as C6 permits,
+          translucent at 0.6
       - id: VQ-03
         name: Element Visibility
-        score: 4
+        score: 6
         max: 6
-        passed: false
-        comment: Reverse-direction pairs coincide on one curve; port markers at size
-          20 and a tiny legend dot read small on the 3600 px render (defect lines)
+        passed: true
+        comment: Arcs 6.7-22 px proportional to flow, 26 px port markers with an ink
+          ring, 40 px legend glyph; reverse pairs bow to opposite sides and stay visible
       - id: VQ-04
         name: Color Accessibility
         score: 2
         max: 2
         passed: true
-        comment: Viridis ordered in lightness, width double-encodes volume
+        comment: Imprint sequential ramp is monotone in lightness; width double-encodes
+          volume
       - id: VQ-05
         name: Layout & Canvas
-        score: 0
+        score: 4
         max: 4
-        passed: false
-        comment: Canvas 3600×1661, a blank white strip at the right, x-axis ticks
-          and title cut off at the bottom (defect line, AR-09)
+        passed: true
+        comment: 3200x1800, map extent fitted to the arcs, colour bar inside the canvas,
+          nothing cut off
       - id: VQ-06
         name: Axis Labels & Title
-        score: 1
+        score: 2
         max: 2
-        passed: false
-        comment: The Longitude axis title is pushed off the canvas (defect line)
+        passed: true
+        comment: Longitude / Latitude with degree ticks; colour bar 'Volume (thousand
+          TEU per year)'
       - id: VQ-07
         name: Palette Compliance
-        score: 0
+        score: 2
         max: 2
-        passed: false
-        comment: Viridis256 instead of imprint_seq; pure-white strip beside the dark
-          render (defect line)
+        passed: true
+        comment: 'imprint_seq marks stops for each theme, #009E73 ports, #FAF8F1 /
+          #1A1A17 page'
     design_excellence:
-      score: 8
+      score: 10
       max: 20
       items:
       - id: DE-01
         name: Aesthetic Sophistication
-        score: 4
+        score: 5
         max: 8
-        passed: true
-        comment: Theme-adaptive CartoDB tiles; the style-guide baseline otherwise
+        passed: false
+        comment: A muted ESRI Canvas gray basemap chosen per theme so the arcs lead,
+          port markers ringed in ink for a clean hierarchy
       - id: DE-02
         name: Visual Refinement
-        score: 2
+        score: 3
         max: 6
-        passed: true
-        comment: Grid drawn over the basemap; nothing beyond the baseline
+        passed: false
+        comment: Map range fitted to the arcs' bows with a margin and match_aspect;
+          round line caps; reverse flows bowed apart
       - id: DE-03
         name: Data Storytelling
         score: 2
         max: 6
-        passed: true
-        comment: Data displayed, no hierarchy chosen beyond the Notes
+        passed: false
+        comment: Data displayed, no hierarchy chosen beyond the Notes' width and colour
+          encodings
     spec_compliance:
-      score: 14
+      score: 15
       max: 15
       items:
       - id: SC-01
@@ -137,28 +129,30 @@ review:
         score: 5
         max: 5
         passed: true
-        comment: Bezier-arc flow map on a basemap
+        comment: Bezier-arc origin-destination flow map on a basemap
       - id: SC-02
         name: Required Features
-        score: 3
+        score: 4
         max: 4
-        passed: false
-        comment: C3 broken for the coinciding reverse-flow pairs (defect line); other
-          bullets met
+        passed: true
+        comment: C1 arcs end on the ports, C2 width proportional to flow (zero-based),
+          C3 alpha 0.6, C4 colour bar explains magnitude, C5 quiet basemap, hover
+          tooltips present
       - id: SC-03
         name: Data Mapping
         score: 3
         max: 3
         passed: true
-        comment: Arc ends on the projected port coordinates
+        comment: Web Mercator projection of every origin and destination; ends sit
+          on the port coordinates
       - id: SC-04
         name: Title & Legend
         score: 3
         max: 3
         passed: true
-        comment: Title exact; Ports legend and Volume (TEU) color bar
+        comment: Title exact; Ports legend and titled colour bar
     data_quality:
-      score: 14
+      score: 15
       max: 15
       items:
       - id: DQ-01
@@ -166,20 +160,21 @@ review:
         score: 6
         max: 6
         passed: true
-        comment: 18 flows across 10 ports with hubs and minor routes
+        comment: '18 flows across 10 ports: hubs, reverse pairs, dominant and minor
+          corridors'
       - id: DQ-02
         name: Realistic Context
         score: 5
         max: 5
         passed: true
-        comment: Real major container ports
+        comment: Real container ports, neutral trade context
       - id: DQ-03
         name: Appropriate Scale
-        score: 3
+        score: 4
         max: 4
-        passed: false
-        comment: Port coordinates correct; 260–850 TEU far too small for trunk lanes
-          (defect line)
+        passed: true
+        comment: Port coordinates checked (Shanghai 31.2N 121.5E, Sydney 33.9S 151.2E
+          on the map); 260-850 thousand TEU per year per lane is plausible
     code_quality:
       score: 10
       max: 10
@@ -189,7 +184,8 @@ review:
         score: 3
         max: 3
         passed: true
-        comment: Flat script, no functions
+        comment: Top to bottom; three short helpers (ramp_color, mercator_x, mercator_y)
+          above their first use
       - id: CQ-02
         name: Reproducibility
         score: 2
@@ -207,33 +203,36 @@ review:
         score: 2
         max: 2
         passed: true
-        comment: Appropriate complexity
+        comment: Vectorised Bezier arcs, appropriate complexity
       - id: CQ-05
         name: Output & API
         score: 1
         max: 1
         passed: true
-        comment: Saves plot-{THEME}.html/png; current API
+        comment: Saves plot-{THEME}.html and plot-{THEME}.png; current Bokeh 3 API
     library_mastery:
       score: 6
       max: 10
       items:
       - id: LM-01
         name: Idiomatic Usage
-        score: 3
+        score: 4
         max: 5
-        passed: true
-        comment: ColumnDataSource and multi_line, but colors precomputed per row instead
-          of a color-mapper transform
+        passed: false
+        comment: ColumnDataSource with constant-named columns, mercator axis types,
+          Range1d with match_aspect, multi_line with field-driven widths; colours
+          precomputed per row instead of a linear_cmap transform
       - id: LM-02
         name: Distinctive Features
-        score: 3
+        score: 2
         max: 5
-        passed: true
-        comment: WMTSTileSource tiles on mercator axes, per-renderer HoverTools
+        passed: false
+        comment: WMTSTileSource tiles on mercator axes formatting ticks in degrees;
+          per-renderer HoverTools
   verdict: APPROVED
   model: claude-opus-5-5
-  criteria_version: qc-05363de124.aqr-9b09b6afa2.sg-52df7d232a.lib-5823bf4a9f
+  criteria_version: qc-933b623afc.aqr-60cf7fd770.sg-461c4c05fa.lib-d1e55bc6e3
+  rendered_at: '2026-12-10T02:53:21Z'
 impl_tags:
   dependencies:
   - selenium
@@ -242,11 +241,13 @@ impl_tags:
   - hover-tooltips
   - html-export
   - bezier-curves
+  - layer-composition
   patterns:
   - data-generation
   - columndatasource
-  - iteration-over-groups
   dataprep: []
   styling:
   - custom-colormap
   - alpha-blending
+  - edge-highlighting
+  - grid-styling
