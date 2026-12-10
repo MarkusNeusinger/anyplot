@@ -1042,66 +1042,65 @@ def _returned_expressions(fn_node: Node) -> list[Node]:
 def _collect_record_objects_in_expr(
     jsrc: _JsSource, expr: Node, carrier_bindings: set[int], record_objects: set[int], seen_exprs: set[int]
 ) -> None:
-    if expr.id in seen_exprs:
-        return
-    seen_exprs.add(expr.id)
     src = jsrc.source
-    node = js_unwrap(expr)
-    if node.type == "object":
-        record_objects.add(node.id)
-        return
-    if node.type == "array":
-        for item in js_named(node):
-            item_u = js_unwrap(item)
-            if item_u.type == "spread_element":
-                inner = js_named(item_u)
-                if inner:
-                    _collect_record_objects_in_expr(jsrc, inner[0], carrier_bindings, record_objects, seen_exprs)
-            else:
-                _collect_record_objects_in_expr(jsrc, item_u, carrier_bindings, record_objects, seen_exprs)
-        return
-    if node.type == "identifier":
-        b = jsrc.resolve(node)
-        if b is not None:
-            carrier_bindings.add(b.node.id)
-        return
-    if node.type == "ternary_expression":
-        for field_name in ("consequence", "alternative"):
-            branch = node.child_by_field_name(field_name)
-            if branch is not None:
-                _collect_record_objects_in_expr(jsrc, branch, carrier_bindings, record_objects, seen_exprs)
-        return
-    if node.type == "call_expression":
-        fn = node.child_by_field_name("function")
-        args = js_arguments(node)
-        if fn is None:
-            return
-        fn_u = js_unwrap(fn)
-        # IIFE: `(() => { ... return expr; })()`
-        if fn_u.type in JS_FUNCTIONS:
-            for ret in _returned_expressions(fn_u):
-                _collect_record_objects_in_expr(jsrc, ret, carrier_bindings, record_objects, seen_exprs)
-            return
-        callee = js_callee(src, node) or ""
-        if callee == "Array.from" and len(args) >= 2:
-            cb = js_unwrap(args[1])
-            if cb.type in JS_FUNCTIONS:
-                for ret in _returned_expressions(cb):
-                    _collect_record_objects_in_expr(jsrc, ret, carrier_bindings, record_objects, seen_exprs)
-            return
-        if fn_u.type in ("member_expression", "subscript_expression"):
-            prop = js_property(src, fn_u)
-            obj = js_object(fn_u)
-            if prop in ("map", "flatMap") and args:
-                cb = js_unwrap(args[0])
+    stack = [expr]
+    while stack:
+        cur = stack.pop()
+        if cur.id in seen_exprs:
+            continue
+        seen_exprs.add(cur.id)
+        node = js_unwrap(cur)
+        if node.type == "object":
+            record_objects.add(node.id)
+            continue
+        if node.type == "array":
+            for item in reversed(js_named(node)):
+                item_u = js_unwrap(item)
+                if item_u.type == "spread_element":
+                    inner = js_named(item_u)
+                    if inner:
+                        stack.append(inner[0])
+                else:
+                    stack.append(item_u)
+            continue
+        if node.type == "identifier":
+            b = jsrc.resolve(node)
+            if b is not None:
+                carrier_bindings.add(b.node.id)
+            continue
+        if node.type == "ternary_expression":
+            for field_name in ("alternative", "consequence"):
+                branch = node.child_by_field_name(field_name)
+                if branch is not None:
+                    stack.append(branch)
+            continue
+        if node.type == "call_expression":
+            fn = node.child_by_field_name("function")
+            args = js_arguments(node)
+            if fn is None:
+                continue
+            fn_u = js_unwrap(fn)
+            # IIFE: `(() => { ... return expr; })()`
+            if fn_u.type in JS_FUNCTIONS:
+                stack.extend(reversed(_returned_expressions(fn_u)))
+                continue
+            callee = js_callee(src, node) or ""
+            if callee == "Array.from" and len(args) >= 2:
+                cb = js_unwrap(args[1])
                 if cb.type in JS_FUNCTIONS:
-                    for ret in _returned_expressions(cb):
-                        _collect_record_objects_in_expr(jsrc, ret, carrier_bindings, record_objects, seen_exprs)
-            elif prop in _RECORD_ARRAY_PRESERVING and obj is not None:
-                _collect_record_objects_in_expr(jsrc, obj, carrier_bindings, record_objects, seen_exprs)
-                if prop == "concat":
-                    for arg in args:
-                        _collect_record_objects_in_expr(jsrc, arg, carrier_bindings, record_objects, seen_exprs)
+                    stack.extend(reversed(_returned_expressions(cb)))
+                continue
+            if fn_u.type in ("member_expression", "subscript_expression"):
+                prop = js_property(src, fn_u)
+                obj = js_object(fn_u)
+                if prop in ("map", "flatMap") and args:
+                    cb = js_unwrap(args[0])
+                    if cb.type in JS_FUNCTIONS:
+                        stack.extend(reversed(_returned_expressions(cb)))
+                elif prop in _RECORD_ARRAY_PRESERVING and obj is not None:
+                    if prop == "concat":
+                        stack.extend(reversed(args))
+                    stack.append(obj)
 
 
 def _is_direct_new_date(src: Source, expr: Node) -> bool:
@@ -1111,49 +1110,57 @@ def _is_direct_new_date(src: Source, expr: Node) -> bool:
 
 def _expr_is_date_object(jsrc: _JsSource, expr: Node, flow: _BlockFlow) -> bool:
     src = jsrc.source
-    node = js_unwrap(expr)
-    if _is_direct_new_date(src, node):
-        return True
-    if node.type == "identifier":
-        b = jsrc.resolve(node)
-        return b is not None and b.node.id in flow.date_bindings
-    if node.type == "subscript_expression":
-        obj = js_object(node)
-        if obj is not None:
-            obj_u = js_unwrap(obj)
-            if obj_u.type == "identifier":
-                b = jsrc.resolve(obj_u)
-                if b is not None and b.node.id in flow.date_arrays:
-                    return True
-    if node.type in ("member_expression", "subscript_expression"):
-        prop = js_property(src, node)
-        obj = js_object(node)
-        if prop is not None and obj is not None:
-            obj_u = js_unwrap(obj)
-            if obj_u.type == "identifier":
-                b = jsrc.resolve(obj_u)
-                if b is not None and prop in flow.date_field_vars.get(b.node.id, ()):
-                    return True
-            elif obj_u.type == "subscript_expression":
-                arr = js_object(obj_u)
-                if arr is not None and js_unwrap(arr).type == "identifier":
-                    ab = jsrc.resolve(js_unwrap(arr))
-                    if ab is not None and prop in flow.date_fields.get(ab.node.id, ()):
+    stack = [expr]
+    while stack:
+        node = js_unwrap(stack.pop())
+        if _is_direct_new_date(src, node):
+            return True
+        if node.type == "identifier":
+            b = jsrc.resolve(node)
+            if b is not None and b.node.id in flow.date_bindings:
+                return True
+            continue
+        if node.type == "subscript_expression":
+            obj = js_object(node)
+            if obj is not None:
+                obj_u = js_unwrap(obj)
+                if obj_u.type == "identifier":
+                    b = jsrc.resolve(obj_u)
+                    if b is not None and b.node.id in flow.date_arrays:
                         return True
-    if node.type == "ternary_expression":
-        cons = node.child_by_field_name("consequence")
-        alt = node.child_by_field_name("alternative")
-        return (cons is not None and _expr_is_date_object(jsrc, cons, flow)) or (
-            alt is not None and _expr_is_date_object(jsrc, alt, flow)
-        )
-    if node.type == "binary_expression":
-        op = node.child_by_field_name("operator")
-        if op is not None and src.text(op) in ("??", "||"):
-            left = node.child_by_field_name("left")
-            right = node.child_by_field_name("right")
-            return (left is not None and _expr_is_date_object(jsrc, left, flow)) or (
-                right is not None and _expr_is_date_object(jsrc, right, flow)
-            )
+        if node.type in ("member_expression", "subscript_expression"):
+            prop = js_property(src, node)
+            obj = js_object(node)
+            if prop is not None and obj is not None:
+                obj_u = js_unwrap(obj)
+                if obj_u.type == "identifier":
+                    b = jsrc.resolve(obj_u)
+                    if b is not None and prop in flow.date_field_vars.get(b.node.id, ()):
+                        return True
+                elif obj_u.type == "subscript_expression":
+                    arr = js_object(obj_u)
+                    if arr is not None and js_unwrap(arr).type == "identifier":
+                        ab = jsrc.resolve(js_unwrap(arr))
+                        if ab is not None and prop in flow.date_fields.get(ab.node.id, ()):
+                            return True
+            continue
+        if node.type == "ternary_expression":
+            alt = node.child_by_field_name("alternative")
+            cons = node.child_by_field_name("consequence")
+            if alt is not None:
+                stack.append(alt)
+            if cons is not None:
+                stack.append(cons)
+            continue
+        if node.type == "binary_expression":
+            op = node.child_by_field_name("operator")
+            if op is not None and src.text(op) in ("??", "||"):
+                right = node.child_by_field_name("right")
+                left = node.child_by_field_name("left")
+                if right is not None:
+                    stack.append(right)
+                if left is not None:
+                    stack.append(left)
     return False
 
 
@@ -2073,6 +2080,117 @@ def _block_hoisted_functions(src: Source, stmts: Sequence[Node]) -> set[str]:
     return names
 
 
+@dataclass(frozen=True)
+class _SetStateTask:
+    mod_b: frozenset[str]
+    loc_b: frozenset[str]
+
+
+@dataclass(frozen=True)
+class _RestoreLocTask:
+    loc_b: frozenset[str]
+
+
+@dataclass(frozen=True)
+class _AddLocTask:
+    names: frozenset[str]
+
+
+@dataclass(frozen=True)
+class _AddBindingTask:
+    names: frozenset[str]
+    to_loc: bool
+
+
+@dataclass(frozen=True)
+class _AssignNamesTask:
+    names: frozenset[str]
+    in_function: bool
+
+
+@dataclass(frozen=True)
+class _ExprTask:
+    node: Node
+
+
+@dataclass(frozen=True)
+class _FnTask:
+    fn_node: Node
+    mod_b: frozenset[str]
+    loc_b: frozenset[str]
+
+
+@dataclass(frozen=True)
+class _BlockSeqTask:
+    seq: Sequence[Node]
+    in_function: bool
+    in_block: bool
+
+
+@dataclass(frozen=True)
+class _StmtTask:
+    stmt: Node
+    in_function: bool
+    in_block: bool
+
+
+@dataclass(frozen=True)
+class _IfAfterConsTask:
+    base_mod: frozenset[str]
+    base_loc: frozenset[str]
+    alt_node: Node | None
+    in_function: bool
+
+
+@dataclass(frozen=True)
+class _IfJoinTask:
+    cons_mod: frozenset[str]
+    base_loc: frozenset[str]
+
+
+@dataclass(frozen=True)
+class _TryAfterBodyTask:
+    base_mod: frozenset[str]
+    base_loc: frozenset[str]
+    handler: Node | None
+    finalizer: Node | None
+    in_function: bool
+    has_body: bool
+
+
+@dataclass(frozen=True)
+class _TryAfterHandlerTask:
+    paths: tuple[frozenset[str], ...]
+    base_mod: frozenset[str]
+    base_loc: frozenset[str]
+    finalizer: Node | None
+    in_function: bool
+
+
+@dataclass(frozen=True)
+class _TryAfterFinalizerTask:
+    joined: frozenset[str]
+    base_loc: frozenset[str]
+
+
+type _FlowTask = (
+    _SetStateTask
+    | _RestoreLocTask
+    | _AddLocTask
+    | _AddBindingTask
+    | _AssignNamesTask
+    | _ExprTask
+    | _FnTask
+    | _BlockSeqTask
+    | _StmtTask
+    | _IfAfterConsTask
+    | _IfJoinTask
+    | _TryAfterBodyTask
+    | _TryAfterHandlerTask
+    | _TryAfterFinalizerTask
+)
+
+
 def _reads_before_rebinding(jsrc: _JsSource, stmts: Sequence[Node], targets: set[str]) -> dict[str, int]:
     src = jsrc.source
     binding_ids = {b.node.id for b in jsrc.bindings}
@@ -2083,45 +2201,18 @@ def _reads_before_rebinding(jsrc: _JsSource, stmts: Sequence[Node], targets: set
         if name in targets and name not in mod_b and name not in loc_b and name not in hits:
             hits[name] = first_line(node)
 
-    def scan_function(fn_node: Node, mod_b: frozenset[str], loc_b: frozenset[str]) -> None:
-        inner_loc = set(loc_b)
-        fn_name = fn_node.child_by_field_name("name")
-        if fn_name is not None and fn_node.type in ("function_expression", "generator_function"):
-            inner_loc.add(src.text(fn_name))
-        params = fn_node.child_by_field_name("parameters")
-        if params is not None:
-            for param in js_named(params):
-                # Default value expressions run before later parameters bind.
-                if param.type in ("assignment_pattern", "required_parameter", "optional_parameter"):
-                    val = param.child_by_field_name("right") or param.child_by_field_name("value")
-                    if val is not None:
-                        scan_expr(val, mod_b, frozenset(inner_loc))
-                inner_loc.update(src.text(n) for n in js_pattern_names(src, param))
-        else:
-            single = fn_node.child_by_field_name("parameter")
-            if single is not None:
-                inner_loc.update(src.text(n) for n in js_pattern_names(src, single))
-
-        body = fn_node.child_by_field_name("body")
-        if body is None:
-            return
-        inner_loc |= _function_hoisted_locals(src, body)
-        if body.type == "statement_block":
-            scan_block_sequence(js_named(body), mod_b, frozenset(inner_loc), in_function=True, in_block=True)
-        else:
-            scan_expr(body, mod_b, frozenset(inner_loc))
-
-    def scan_expr(root: Node | None, mod_b: frozenset[str], loc_b: frozenset[str]) -> None:
+    def scan_expr_returning_fns(root: Node | None, mod_b: frozenset[str], loc_b: frozenset[str]) -> list[Node]:
         if root is None:
-            return
-        stack: list[Visit] = [Visit(root, root.parent, None)]
+            return []
+        nested_fns: list[Node] = []
+        stack: list[Visit] = [Visit(root, root.parent, _field_in_parent(root))]
         while stack:
             visit = stack.pop()
             node = visit.node
             if node.type in JS_TYPE_NODES:
                 continue
             if node.type in JS_FUNCTIONS:
-                scan_function(node, mod_b, loc_b)
+                nested_fns.append(node)
                 continue
             if (
                 node.type in ("identifier", "shorthand_property_identifier")
@@ -2151,201 +2242,334 @@ def _reads_before_rebinding(jsrc: _JsSource, stmts: Sequence[Node], targets: set
                         continue
                 pushed.append(Visit(child, node, node.field_name_for_child(idx)))
             stack.extend(reversed(pushed))
+        return nested_fns
 
-    def scan_block_sequence(
-        seq: Sequence[Node], mod_b: frozenset[str], loc_b: frozenset[str], *, in_function: bool, in_block: bool
-    ) -> tuple[frozenset[str], frozenset[str]]:
-        hoisted = _block_hoisted_functions(src, seq)
-        if in_block or in_function:
-            cur_loc = loc_b | frozenset(hoisted)
-            cur_mod = mod_b
-        else:
-            cur_mod = mod_b | frozenset(hoisted)
-            cur_loc = loc_b
-        for stmt in seq:
-            cur_mod, cur_loc = scan_stmt(stmt, cur_mod, cur_loc, in_function=in_function, in_block=in_block)
-        return cur_mod, cur_loc
+    state_mod: frozenset[str] = frozenset()
+    state_loc: frozenset[str] = frozenset()
+    tasks: list[_FlowTask] = [_BlockSeqTask(list(stmts), False, False)]
 
-    def scan_stmt(
-        stmt: Node, mod_b: frozenset[str], loc_b: frozenset[str], *, in_function: bool, in_block: bool
-    ) -> tuple[frozenset[str], frozenset[str]]:
-        if stmt.type in JS_TYPE_NODES:
-            return mod_b, loc_b
-        inner = stmt
-        if inner.type == "export_statement":
-            decl = inner.child_by_field_name("declaration")
-            if decl is not None:
-                inner = decl
+    def push_expr(node: Node | None) -> None:
+        if node is not None:
+            tasks.append(_ExprTask(node))
+
+    def run_expr_now(node: Node | None, mod_b: frozenset[str], loc_b: frozenset[str]) -> None:
+        if node is None:
+            return
+        fns = scan_expr_returning_fns(node, mod_b, loc_b)
+        for fn_node in reversed(fns):
+            tasks.append(_FnTask(fn_node, mod_b, loc_b))
+
+    while tasks:
+        task = tasks.pop()
+
+        if isinstance(task, _SetStateTask):
+            state_mod = task.mod_b
+            state_loc = task.loc_b
+            continue
+
+        if isinstance(task, _RestoreLocTask):
+            state_loc = task.loc_b
+            continue
+
+        if isinstance(task, _AddLocTask):
+            state_loc = state_loc | task.names
+            continue
+
+        if isinstance(task, _AddBindingTask):
+            if task.to_loc:
+                state_loc = state_loc | task.names
             else:
-                val = inner.child_by_field_name("value")
-                if val is not None:
-                    scan_expr(val, mod_b, loc_b)
-                else:
-                    scan_expr(inner, mod_b, loc_b)
-                return mod_b, loc_b
+                state_mod = state_mod | task.names
+            continue
 
-        kind = inner.type
-        if kind in DECLARATIONS:
-            is_var = kind == "variable_declaration"
-            cur_mod, cur_loc = mod_b, loc_b
-            for decl in js_named(inner):
-                if decl.type != "variable_declarator":
-                    continue
-                nm = decl.child_by_field_name("name")
-                val = decl.child_by_field_name("value")
-                if nm is not None:
-                    # Computed keys and default values inside destructuring patterns run too.
-                    for pat_visit in _iter_code_visits(nm, enter_functions=True):
-                        pnode = pat_visit.node
-                        if pnode.type == "computed_property_name":
-                            scan_expr(pnode, cur_mod, cur_loc)
-                        elif pnode.type in ("assignment_pattern", "object_assignment_pattern"):
-                            rhs = pnode.child_by_field_name("right")
-                            if rhs is not None:
-                                scan_expr(rhs, cur_mod, cur_loc)
-                if val is not None:
-                    scan_expr(val, cur_mod, cur_loc)
-                if nm is not None and (val is not None or is_var):
-                    names = frozenset(src.text(n) for n in js_pattern_names(src, nm))
-                    if in_function or (in_block and not is_var):
-                        cur_loc = cur_loc | names
-                    else:
-                        cur_mod = cur_mod | names
-            return cur_mod, cur_loc
+        if isinstance(task, _AssignNamesTask):
+            if task.names and not task.in_function and not (task.names & state_loc):
+                state_mod = state_mod | task.names
+            continue
 
-        if kind in ("function_declaration", "generator_function_declaration"):
-            scan_function(inner, mod_b, loc_b)
-            nm = inner.child_by_field_name("name")
-            if nm is not None:
-                fname = frozenset({src.text(nm)})
-                return (mod_b, loc_b | fname) if (in_function or in_block) else (mod_b | fname, loc_b)
-            return mod_b, loc_b
+        if isinstance(task, _ExprTask):
+            run_expr_now(task.node, state_mod, state_loc)
+            continue
 
-        if kind in ("class_declaration", "abstract_class_declaration"):
-            for child in js_named(inner):
-                if child.type != "identifier":
-                    scan_expr(child, mod_b, loc_b)
-            nm = inner.child_by_field_name("name")
-            if nm is not None:
-                cname = frozenset({src.text(nm)})
-                return (mod_b, loc_b | cname) if (in_function or in_block) else (mod_b | cname, loc_b)
-            return mod_b, loc_b
+        if isinstance(task, _FnTask):
+            fn_node = task.fn_node
+            tasks.append(_SetStateTask(state_mod, state_loc))
+            state_mod = task.mod_b
+            inner_loc = set(task.loc_b)
+            fn_name = fn_node.child_by_field_name("name")
+            if fn_name is not None and fn_node.type in ("function_expression", "generator_function"):
+                inner_loc.add(src.text(fn_name))
+            state_loc = frozenset(inner_loc)
 
-        if kind == "statement_block":
-            end_mod, _ = scan_block_sequence(js_named(inner), mod_b, loc_b, in_function=in_function, in_block=True)
-            return end_mod, loc_b
-
-        if kind == "if_statement":
-            cond = inner.child_by_field_name("condition")
-            cons = inner.child_by_field_name("consequence")
-            alt = inner.child_by_field_name("alternative")
-            scan_expr(cond, mod_b, loc_b)
-            cons_mod = mod_b
-            if cons is not None:
-                cons_mod, _ = scan_stmt(cons, mod_b, loc_b, in_function=in_function, in_block=True)
-            if alt is not None:
-                alt_inner = js_named(alt)[0] if alt.type == "else_clause" and js_named(alt) else alt
-                alt_mod, _ = scan_stmt(alt_inner, mod_b, loc_b, in_function=in_function, in_block=True)
-                return cons_mod & alt_mod, loc_b
-            return mod_b, loc_b
-
-        if kind == "for_statement":
-            init = inner.child_by_field_name("initializer")
-            cond = inner.child_by_field_name("condition")
-            inc = inner.child_by_field_name("increment")
-            body = inner.child_by_field_name("body")
-            loop_loc = loc_b
-            if init is not None:
-                if init.type in DECLARATIONS:
-                    _, loop_loc = scan_stmt(init, mod_b, loc_b, in_function=in_function, in_block=True)
-                else:
-                    scan_expr(init, mod_b, loc_b)
-            scan_expr(cond, mod_b, loop_loc)
-            scan_expr(inc, mod_b, loop_loc)
+            body = fn_node.child_by_field_name("body")
+            hoisted_fn = frozenset(_function_hoisted_locals(src, body)) if body is not None else frozenset()
             if body is not None:
-                scan_stmt(body, mod_b, loop_loc, in_function=in_function, in_block=True)
-            return mod_b, loc_b
+                if body.type == "statement_block":
+                    tasks.append(_BlockSeqTask(js_named(body), True, True))
+                else:
+                    push_expr(body)
+                if hoisted_fn:
+                    tasks.append(_AddLocTask(hoisted_fn))
 
-        if kind == "for_in_statement":
-            left = inner.child_by_field_name("left")
-            right = inner.child_by_field_name("right")
-            head_kind = inner.child_by_field_name("kind")
-            body = inner.child_by_field_name("body")
-            scan_expr(right, mod_b, loc_b)
-            loop_loc = loc_b
-            if left is not None and head_kind is not None:
-                loop_loc = loop_loc | frozenset(src.text(n) for n in js_pattern_names(src, left))
-            if body is not None:
-                scan_stmt(body, mod_b, loop_loc, in_function=in_function, in_block=True)
-            return mod_b, loc_b
-
-        if kind in ("while_statement", "do_statement"):
-            cond = inner.child_by_field_name("condition")
-            body = inner.child_by_field_name("body")
-            if kind == "while_statement":
-                scan_expr(cond, mod_b, loc_b)
-                if body is not None:
-                    scan_stmt(body, mod_b, loc_b, in_function=in_function, in_block=True)
+            params = fn_node.child_by_field_name("parameters")
+            if params is not None:
+                for param in reversed(js_named(params)):
+                    pnames = frozenset(src.text(n) for n in js_pattern_names(src, param))
+                    if pnames:
+                        tasks.append(_AddLocTask(pnames))
+                    if param.type in ("assignment_pattern", "required_parameter", "optional_parameter"):
+                        val = param.child_by_field_name("right") or param.child_by_field_name("value")
+                        push_expr(val)
             else:
-                if body is not None:
-                    scan_stmt(body, mod_b, loc_b, in_function=in_function, in_block=True)
-                scan_expr(cond, mod_b, loc_b)
-            return mod_b, loc_b
+                single = fn_node.child_by_field_name("parameter")
+                if single is not None:
+                    pnames = frozenset(src.text(n) for n in js_pattern_names(src, single))
+                    if pnames:
+                        tasks.append(_AddLocTask(pnames))
+            continue
 
-        if kind == "switch_statement":
-            val = inner.child_by_field_name("value")
-            body = inner.child_by_field_name("body")
-            scan_expr(val, mod_b, loc_b)
-            if body is not None:
-                sw_loc = loc_b
-                for clause in js_named(body):
-                    cval = clause.child_by_field_name("value")
-                    scan_expr(cval, mod_b, sw_loc)
-                    cbody = [c for c in js_named(clause) if cval is None or c.id != cval.id]
-                    _, sw_loc = scan_block_sequence(cbody, mod_b, sw_loc, in_function=in_function, in_block=True)
-            return mod_b, loc_b
+        if isinstance(task, _BlockSeqTask):
+            hoisted = frozenset(_block_hoisted_functions(src, task.seq))
+            if task.in_block or task.in_function:
+                state_loc = state_loc | hoisted
+            else:
+                state_mod = state_mod | hoisted
+            for s in reversed(task.seq):
+                tasks.append(_StmtTask(s, task.in_function, task.in_block))
+            continue
 
-        if kind == "try_statement":
-            t_body = inner.child_by_field_name("body")
-            handler = inner.child_by_field_name("handler")
-            finalizer = inner.child_by_field_name("finalizer")
-            paths: list[frozenset[str]] = []
-            if t_body is not None:
-                t_mod, _ = scan_stmt(t_body, mod_b, loc_b, in_function=in_function, in_block=True)
-                paths.append(t_mod)
-            if handler is not None:
-                param = handler.child_by_field_name("parameter")
-                h_body = handler.child_by_field_name("body")
-                c_loc = loc_b | (frozenset(src.text(n) for n in js_pattern_names(src, param)) if param else frozenset())
+        if isinstance(task, _IfAfterConsTask):
+            cons_mod = state_mod
+            if task.alt_node is None:
+                state_mod = task.base_mod
+                state_loc = task.base_loc
+            else:
+                alt_inner = (
+                    js_named(task.alt_node)[0]
+                    if task.alt_node.type == "else_clause" and js_named(task.alt_node)
+                    else task.alt_node
+                )
+                state_mod = task.base_mod
+                state_loc = task.base_loc
+                tasks.append(_IfJoinTask(cons_mod, task.base_loc))
+                tasks.append(_StmtTask(alt_inner, task.in_function, True))
+            continue
+
+        if isinstance(task, _IfJoinTask):
+            state_mod = task.cons_mod & state_mod
+            state_loc = task.base_loc
+            continue
+
+        if isinstance(task, _TryAfterBodyTask):
+            paths: list[frozenset[str]] = [state_mod] if task.has_body else []
+            if task.handler is not None:
+                h_param = task.handler.child_by_field_name("parameter")
+                h_body = task.handler.child_by_field_name("body")
+                c_loc = task.base_loc | (
+                    frozenset(src.text(n) for n in js_pattern_names(src, h_param)) if h_param else frozenset()
+                )
                 if h_body is not None:
-                    h_mod, _ = scan_stmt(h_body, mod_b, c_loc, in_function=in_function, in_block=True)
-                    paths.append(h_mod)
-            joined = frozenset.intersection(*paths) if paths else mod_b
-            if finalizer is not None:
-                f_body = finalizer.child_by_field_name("body") or finalizer
-                f_mod, _ = scan_stmt(f_body, mod_b, loc_b, in_function=in_function, in_block=True)
-                joined = joined | f_mod
-            return joined, loc_b
+                    state_mod = task.base_mod
+                    state_loc = c_loc
+                    tasks.append(
+                        _TryAfterHandlerTask(
+                            tuple(paths), task.base_mod, task.base_loc, task.finalizer, task.in_function
+                        )
+                    )
+                    tasks.append(_StmtTask(h_body, task.in_function, True))
+                    continue
+            joined = frozenset.intersection(*paths) if paths else task.base_mod
+            if task.finalizer is not None:
+                f_body = task.finalizer.child_by_field_name("body") or task.finalizer
+                state_mod = task.base_mod
+                state_loc = task.base_loc
+                tasks.append(_TryAfterFinalizerTask(joined, task.base_loc))
+                tasks.append(_StmtTask(f_body, task.in_function, True))
+            else:
+                state_mod = joined
+                state_loc = task.base_loc
+            continue
 
-        if kind == "expression_statement" and js_named(inner):
-            expr = js_unwrap(js_named(inner)[0])
-            if expr.type == "assignment_expression":
-                left = expr.child_by_field_name("left")
-                right = expr.child_by_field_name("right")
-                scan_expr(right, mod_b, loc_b)
-                if left is not None:
-                    if left.type in ("member_expression", "subscript_expression"):
-                        scan_expr(left, mod_b, loc_b)
+        if isinstance(task, _TryAfterHandlerTask):
+            all_paths = [*task.paths, state_mod]
+            joined = frozenset.intersection(*all_paths) if all_paths else task.base_mod
+            if task.finalizer is not None:
+                f_body = task.finalizer.child_by_field_name("body") or task.finalizer
+                state_mod = task.base_mod
+                state_loc = task.base_loc
+                tasks.append(_TryAfterFinalizerTask(joined, task.base_loc))
+                tasks.append(_StmtTask(f_body, task.in_function, True))
+            else:
+                state_mod = joined
+                state_loc = task.base_loc
+            continue
+
+        if isinstance(task, _TryAfterFinalizerTask):
+            state_mod = task.joined | state_mod
+            state_loc = task.base_loc
+            continue
+
+        if isinstance(task, _StmtTask):
+            stmt = task.stmt
+            in_function = task.in_function
+            in_block = task.in_block
+            if stmt.type in JS_TYPE_NODES:
+                continue
+            inner = stmt
+            if inner.type == "export_statement":
+                decl = inner.child_by_field_name("declaration")
+                if decl is not None:
+                    inner = decl
+                else:
+                    val = inner.child_by_field_name("value")
+                    run_expr_now(val if val is not None else inner, state_mod, state_loc)
+                    continue
+
+            kind = inner.type
+            if kind in DECLARATIONS:
+                is_var = kind == "variable_declaration"
+                to_loc = in_function or (in_block and not is_var)
+                decls = [d for d in js_named(inner) if d.type == "variable_declarator"]
+                for decl in reversed(decls):
+                    nm = decl.child_by_field_name("name")
+                    val = decl.child_by_field_name("value")
+                    if nm is not None and (val is not None or is_var):
+                        d_names = frozenset(src.text(n) for n in js_pattern_names(src, nm))
+                        if d_names:
+                            tasks.append(_AddBindingTask(d_names, to_loc))
+                    push_expr(val)
+                    if nm is not None:
+                        pat_exprs: list[Node] = []
+                        for pat_visit in _iter_code_visits(nm, enter_functions=True):
+                            pnode = pat_visit.node
+                            if pnode.type == "computed_property_name":
+                                pat_exprs.append(pnode)
+                            elif pnode.type in ("assignment_pattern", "object_assignment_pattern"):
+                                rhs = pnode.child_by_field_name("right")
+                                if rhs is not None:
+                                    pat_exprs.append(rhs)
+                        for pe in reversed(pat_exprs):
+                            push_expr(pe)
+                continue
+
+            if kind in ("function_declaration", "generator_function_declaration"):
+                nm = inner.child_by_field_name("name")
+                if nm is not None:
+                    tasks.append(_AddBindingTask(frozenset({src.text(nm)}), in_function or in_block))
+                tasks.append(_FnTask(inner, state_mod, state_loc))
+                continue
+
+            if kind in ("class_declaration", "abstract_class_declaration"):
+                nm = inner.child_by_field_name("name")
+                if nm is not None:
+                    tasks.append(_AddBindingTask(frozenset({src.text(nm)}), in_function or in_block))
+                for child in reversed(js_named(inner)):
+                    if child.type != "identifier":
+                        push_expr(child)
+                continue
+
+            if kind == "statement_block":
+                tasks.append(_RestoreLocTask(state_loc))
+                tasks.append(_BlockSeqTask(js_named(inner), in_function, True))
+                continue
+
+            if kind == "if_statement":
+                cond = inner.child_by_field_name("condition")
+                cons = inner.child_by_field_name("consequence")
+                alt = inner.child_by_field_name("alternative")
+                tasks.append(_IfAfterConsTask(state_mod, state_loc, alt, in_function))
+                if cons is not None:
+                    tasks.append(_StmtTask(cons, in_function, True))
+                push_expr(cond)
+                continue
+
+            if kind == "for_statement":
+                init = inner.child_by_field_name("initializer")
+                cond = inner.child_by_field_name("condition")
+                inc = inner.child_by_field_name("increment")
+                body = inner.child_by_field_name("body")
+                tasks.append(_SetStateTask(state_mod, state_loc))
+                if body is not None:
+                    tasks.append(_StmtTask(body, in_function, True))
+                push_expr(inc)
+                push_expr(cond)
+                if init is not None:
+                    if init.type in DECLARATIONS:
+                        tasks.append(_StmtTask(init, in_function, True))
                     else:
-                        names = frozenset(src.text(n) for n in js_pattern_names(src, left))
-                        if names and not in_function and not (names & loc_b):
-                            return mod_b | names, loc_b
-                return mod_b, loc_b
+                        push_expr(init)
+                continue
 
-        scan_expr(inner, mod_b, loc_b)
-        return mod_b, loc_b
+            if kind == "for_in_statement":
+                left = inner.child_by_field_name("left")
+                right = inner.child_by_field_name("right")
+                head_kind = inner.child_by_field_name("kind")
+                body = inner.child_by_field_name("body")
+                tasks.append(_SetStateTask(state_mod, state_loc))
+                if body is not None:
+                    tasks.append(_StmtTask(body, in_function, True))
+                if left is not None and head_kind is not None:
+                    l_names = frozenset(src.text(n) for n in js_pattern_names(src, left))
+                    if l_names:
+                        tasks.append(_AddLocTask(l_names))
+                push_expr(right)
+                continue
 
-    scan_block_sequence(stmts, frozenset(), frozenset(), in_function=False, in_block=False)
+            if kind in ("while_statement", "do_statement"):
+                cond = inner.child_by_field_name("condition")
+                body = inner.child_by_field_name("body")
+                tasks.append(_SetStateTask(state_mod, state_loc))
+                if kind == "while_statement":
+                    if body is not None:
+                        tasks.append(_StmtTask(body, in_function, True))
+                    push_expr(cond)
+                else:
+                    push_expr(cond)
+                    if body is not None:
+                        tasks.append(_StmtTask(body, in_function, True))
+                continue
+
+            if kind == "switch_statement":
+                val = inner.child_by_field_name("value")
+                body = inner.child_by_field_name("body")
+                tasks.append(_SetStateTask(state_mod, state_loc))
+                if body is not None:
+                    for clause in reversed(js_named(body)):
+                        cval = clause.child_by_field_name("value")
+                        cbody = [c for c in js_named(clause) if cval is None or c.id != cval.id]
+                        tasks.append(_BlockSeqTask(cbody, in_function, True))
+                        push_expr(cval)
+                push_expr(val)
+                continue
+
+            if kind == "try_statement":
+                t_body = inner.child_by_field_name("body")
+                handler = inner.child_by_field_name("handler")
+                finalizer = inner.child_by_field_name("finalizer")
+                tasks.append(
+                    _TryAfterBodyTask(state_mod, state_loc, handler, finalizer, in_function, t_body is not None)
+                )
+                if t_body is not None:
+                    tasks.append(_StmtTask(t_body, in_function, True))
+                continue
+
+            if kind == "expression_statement" and js_named(inner):
+                expr = js_unwrap(js_named(inner)[0])
+                if expr.type == "assignment_expression":
+                    left = expr.child_by_field_name("left")
+                    right = expr.child_by_field_name("right")
+                    if left is not None:
+                        if left.type in ("member_expression", "subscript_expression"):
+                            push_expr(left)
+                        else:
+                            l_names = frozenset(src.text(n) for n in js_pattern_names(src, left))
+                            if l_names:
+                                tasks.append(_AssignNamesTask(l_names, in_function))
+                    push_expr(right)
+                    continue
+
+            run_expr_now(inner, state_mod, state_loc)
+
     return hits
 
 
@@ -2380,130 +2604,207 @@ class _PlotDataFlow:
     d3_has_record_data: bool
 
 
-def _expr_is_record_array(jsrc: _JsSource, expr: Node, flow: _PlotDataFlow) -> bool:
+def _check_record_kind(jsrc: _JsSource, expr: Node, flow: _PlotDataFlow, *, want_array: bool) -> bool:
     src = jsrc.source
-    node = js_unwrap(expr)
-    if node.type == "identifier":
-        b = jsrc.resolve(node)
-        if b is None:
-            return src.text(node) == DATA_NAME
-        return b.node.id in flow.record_array_bindings
-    if node.type == "array":
-        items = js_named(node)
-        return bool(items) and all(
-            (it.type == "spread_element" and bool(js_named(it)) and _expr_is_record_array(jsrc, js_named(it)[0], flow))
-            or _expr_is_record(jsrc, it, flow)
-            for it in items
-        )
-    if node.type == "call_expression":
-        callee = js_callee(src, node) or ""
-        args = js_arguments(node)
-        if callee == "Array.from" and len(args) == 1:
-            return _expr_is_record_array(jsrc, args[0], flow)
-        fn = node.child_by_field_name("function")
-        if fn is not None and js_unwrap(fn).type in ("member_expression", "subscript_expression"):
-            prop = js_property(src, js_unwrap(fn))
-            obj = js_object(js_unwrap(fn))
-            if prop in _RECORD_ARRAY_PRESERVING and obj is not None:
-                return _expr_is_record_array(jsrc, obj, flow)
-    return False
+    todo: list[tuple[bool, Node]] = [(want_array, expr)]
+    while todo:
+        is_arr, cur = todo.pop()
+        node = js_unwrap(cur)
+        if is_arr:
+            if node.type == "identifier":
+                b = jsrc.resolve(node)
+                ok = src.text(node) == DATA_NAME if b is None else b.node.id in flow.record_array_bindings
+                if not ok:
+                    return False
+                continue
+            if node.type == "array":
+                items = js_named(node)
+                if not items:
+                    return False
+                for it in items:
+                    if it.type == "spread_element":
+                        inner = js_named(it)
+                        if not inner:
+                            return False
+                        todo.append((True, inner[0]))
+                    else:
+                        todo.append((False, it))
+                continue
+            if node.type == "call_expression":
+                callee = js_callee(src, node) or ""
+                args = js_arguments(node)
+                if callee == "Array.from" and len(args) == 1:
+                    todo.append((True, args[0]))
+                    continue
+                fn = node.child_by_field_name("function")
+                if fn is not None and js_unwrap(fn).type in ("member_expression", "subscript_expression"):
+                    prop = js_property(src, js_unwrap(fn))
+                    obj = js_object(js_unwrap(fn))
+                    if prop in _RECORD_ARRAY_PRESERVING and obj is not None:
+                        todo.append((True, obj))
+                        continue
+            return False
+        else:
+            if node.type == "identifier":
+                b = jsrc.resolve(node)
+                if b is None or b.node.id not in flow.record_bindings:
+                    return False
+                continue
+            if node.type == "subscript_expression":
+                obj = js_object(node)
+                if obj is None:
+                    return False
+                todo.append((True, obj))
+                continue
+            if node.type == "call_expression":
+                fn = node.child_by_field_name("function")
+                if fn is not None and js_unwrap(fn).type in ("member_expression", "subscript_expression"):
+                    prop = js_property(src, js_unwrap(fn))
+                    obj = js_object(js_unwrap(fn))
+                    if prop in _RECORD_FIND_METHODS and obj is not None:
+                        todo.append((True, obj))
+                        continue
+            return False
+    return True
+
+
+def _expr_is_record_array(jsrc: _JsSource, expr: Node, flow: _PlotDataFlow) -> bool:
+    return _check_record_kind(jsrc, expr, flow, want_array=True)
 
 
 def _expr_is_record(jsrc: _JsSource, expr: Node, flow: _PlotDataFlow) -> bool:
-    src = jsrc.source
-    node = js_unwrap(expr)
-    if node.type == "identifier":
-        b = jsrc.resolve(node)
-        return b is not None and b.node.id in flow.record_bindings
-    if node.type == "subscript_expression":
-        obj = js_object(node)
-        if obj is not None and _expr_is_record_array(jsrc, obj, flow):
-            return True
-    if node.type == "call_expression":
-        fn = node.child_by_field_name("function")
-        if fn is not None and js_unwrap(fn).type in ("member_expression", "subscript_expression"):
-            prop = js_property(src, js_unwrap(fn))
-            obj = js_object(js_unwrap(fn))
-            if prop in _RECORD_FIND_METHODS and obj is not None and _expr_is_record_array(jsrc, obj, flow):
-                return True
-    return False
+    return _check_record_kind(jsrc, expr, flow, want_array=False)
 
 
 def _expr_touches_data(jsrc: _JsSource, expr: Node, flow: _PlotDataFlow) -> bool:
     """Whether `expr`'s value derives from `data` (excluding `typeof ...`, head constant lookups, and pure-literal tags)."""
     src = jsrc.source
-    node = js_unwrap(expr)
-    if node.type == "unary_expression":
-        op = node.child_by_field_name("operator")
-        if op is not None and src.text(op) == "typeof":
-            return False
-        arg = node.child_by_field_name("argument")
-        return arg is not None and _expr_touches_data(jsrc, arg, flow)
-    if node.type == "binary_expression":
-        left = node.child_by_field_name("left")
-        right = node.child_by_field_name("right")
-        return (left is not None and _expr_touches_data(jsrc, left, flow)) or (
-            right is not None and _expr_touches_data(jsrc, right, flow)
-        )
-    if node.type == "ternary_expression":
-        cons = node.child_by_field_name("consequence")
-        alt = node.child_by_field_name("alternative")
-        return (cons is not None and _expr_touches_data(jsrc, cons, flow)) or (
-            alt is not None and _expr_touches_data(jsrc, alt, flow)
-        )
-    if node.type == "array":
-        return any(
-            _expr_touches_data(jsrc, js_named(it)[0] if it.type == "spread_element" and js_named(it) else it, flow)
-            for it in js_named(node)
-        )
-    if node.type == "template_string":
-        return any(
-            _expr_touches_data(jsrc, js_named(ch)[0], flow)
-            for ch in node.children
-            if ch.type == "template_substitution" and js_named(ch)
-        )
-    if node.type == "subscript_expression":
-        prop = js_property(src, node)
-        obj = js_object(node)
-        if obj is not None:
-            if prop in ("length", "size") and not _expr_is_record(jsrc, obj, flow):
-                return False
-            return _expr_touches_data(jsrc, obj, flow)
-    if node.type == "member_expression":
-        prop = js_property(src, node)
-        obj = js_object(node)
-        if obj is not None and prop is not None and not _expr_is_record(jsrc, obj, flow):
-            if prop in ("length", "size"):
-                return False
-            if prop not in flow.data_properties and not _expr_is_record_array(jsrc, obj, flow):
-                return False
-    if node.type == "call_expression":
-        fn = node.child_by_field_name("function")
-        args = js_arguments(node)
-        if fn is not None and js_unwrap(fn).type in ("member_expression", "subscript_expression"):
-            fn_u = js_unwrap(fn)
-            prop = js_property(src, fn_u)
-            obj = js_object(fn_u)
-            if prop in ("filter", "find", "findLast", "slice", "get") and obj is not None:
-                return _expr_touches_data(jsrc, obj, flow)
-            if prop == "at" and len(args) == 1 and obj is not None:
-                return _expr_touches_data(jsrc, obj, flow)
-
-    if node.type in ("identifier", "shorthand_property_identifier"):
-        b = jsrc.resolve(node)
-        if b is None:
-            return src.text(node) == DATA_NAME
-        return b.node.id in flow.derived_bindings
-
-    for visit in _iter_code_visits(node, enter_functions=False):
-        vnode = visit.node
-        if vnode.type in ("identifier", "shorthand_property_identifier") and js_is_reference(visit):
-            b = jsrc.resolve(vnode)
+    stack = [expr]
+    while stack:
+        node = js_unwrap(stack.pop())
+        if node.type in (*JS_FUNCTIONS, *JS_TYPE_NODES):
+            continue
+        if node.type == "unary_expression":
+            op = node.child_by_field_name("operator")
+            if op is not None and src.text(op) == "typeof":
+                continue
+            arg = node.child_by_field_name("argument")
+            if arg is not None:
+                stack.append(arg)
+            continue
+        if node.type == "binary_expression":
+            right = node.child_by_field_name("right")
+            left = node.child_by_field_name("left")
+            if right is not None:
+                stack.append(right)
+            if left is not None:
+                stack.append(left)
+            continue
+        if node.type == "ternary_expression":
+            alt = node.child_by_field_name("alternative")
+            cons = node.child_by_field_name("consequence")
+            if alt is not None:
+                stack.append(alt)
+            if cons is not None:
+                stack.append(cons)
+            continue
+        if node.type == "array":
+            for it in reversed(js_named(node)):
+                if it.type == "spread_element":
+                    inner = js_named(it)
+                    if inner:
+                        stack.append(inner[0])
+                else:
+                    stack.append(it)
+            continue
+        if node.type == "template_string":
+            for ch in reversed(node.children):
+                if ch.type == "template_substitution":
+                    inner = js_named(ch)
+                    if inner:
+                        stack.append(inner[0])
+            continue
+        if node.type == "subscript_expression":
+            prop = js_property(src, node)
+            obj = js_object(node)
+            if obj is not None:
+                if prop in ("length", "size") and not _expr_is_record(jsrc, obj, flow):
+                    continue
+                stack.append(obj)
+            continue
+        if node.type == "member_expression":
+            prop = js_property(src, node)
+            obj = js_object(node)
+            if obj is not None:
+                if prop is not None and not _expr_is_record(jsrc, obj, flow):
+                    if prop in ("length", "size"):
+                        continue
+                    if prop not in flow.data_properties and not _expr_is_record_array(jsrc, obj, flow):
+                        continue
+                stack.append(obj)
+            continue
+        if node.type in ("call_expression", "new_expression"):
+            fn = node.child_by_field_name("function" if node.type == "call_expression" else "constructor")
+            args = js_arguments(node)
+            if fn is not None and js_unwrap(fn).type in ("member_expression", "subscript_expression"):
+                fn_u = js_unwrap(fn)
+                prop = js_property(src, fn_u)
+                obj = js_object(fn_u)
+                if obj is not None:
+                    if prop in ("filter", "find", "findLast", "slice", "get") or (prop == "at" and len(args) == 1):
+                        stack.append(obj)
+                        continue
+                    for arg in reversed(args):
+                        arg_u = js_unwrap(arg)
+                        if arg_u.type == "spread_element":
+                            inner = js_named(arg_u)
+                            if inner:
+                                stack.append(inner[0])
+                        elif arg_u.type not in JS_FUNCTIONS:
+                            stack.append(arg_u)
+                    stack.append(obj)
+                    continue
+            for arg in reversed(args):
+                arg_u = js_unwrap(arg)
+                if arg_u.type == "spread_element":
+                    inner = js_named(arg_u)
+                    if inner:
+                        stack.append(inner[0])
+                elif arg_u.type not in JS_FUNCTIONS:
+                    stack.append(arg_u)
+            if fn is not None and js_unwrap(fn).type not in JS_FUNCTIONS:
+                stack.append(fn)
+            continue
+        if node.type in ("identifier", "shorthand_property_identifier"):
+            b = jsrc.resolve(node)
             if b is None:
-                if src.text(vnode) == DATA_NAME:
+                if src.text(node) == DATA_NAME:
                     return True
             elif b.node.id in flow.derived_bindings:
                 return True
+            continue
+        if node.type == "object":
+            for part in reversed(js_named(node)):
+                if part.type == "pair":
+                    pv = part.child_by_field_name("value")
+                    if pv is not None:
+                        stack.append(pv)
+                elif part.type in ("shorthand_property_identifier", "spread_element"):
+                    if part.type == "spread_element":
+                        inner = js_named(part)
+                        if inner:
+                            stack.append(inner[0])
+                    else:
+                        stack.append(part)
+            continue
+        for idx in range(len(node.children) - 1, -1, -1):
+            child = node.children[idx]
+            if not child.is_named or child.type in (*COMMENTS, *JS_FUNCTIONS, *JS_TYPE_NODES):
+                continue
+            field = node.field_name_for_child(idx)
+            if node.type == "pair" and field == "key":
+                continue
+            stack.append(child)
     return False
 
 
@@ -2719,20 +3020,29 @@ def _build_plot_data_flow(jsrc: _JsSource, below: Sequence[Node], shape: Shape) 
 
 
 def _is_literal_expr(src: Source, node: Node) -> bool:
-    node = js_unwrap(node)
-    if js_string(src, node) is not None or js_number(src, node) is not None:
-        return True
-    if node.type == "array":
-        items = [it for it in js_named(node) if it.type != "spread_element"]
-        return bool(items) and all(_is_literal_expr(src, it) for it in items)
-    if node.type in ("new_expression", "call_expression"):
-        callee = js_callee(src, node) or ""
-        args = js_arguments(node)
-        if callee in DATE_CONSTRUCTORS and args:
-            return all(js_string(src, js_unwrap(a)) is not None or js_number(src, a) is not None for a in args)
-        if callee == "Set" and len(args) == 1:
-            return _is_literal_expr(src, args[0])
-    return False
+    stack = [node]
+    while stack:
+        cur = js_unwrap(stack.pop())
+        if js_string(src, cur) is not None or js_number(src, cur) is not None:
+            continue
+        if cur.type == "array":
+            items = [it for it in js_named(cur) if it.type != "spread_element"]
+            if not items or len(items) != len(js_named(cur)):
+                return False
+            stack.extend(items)
+            continue
+        if cur.type in ("new_expression", "call_expression"):
+            callee = js_callee(src, cur) or ""
+            args = js_arguments(cur)
+            if callee in DATE_CONSTRUCTORS and args:
+                if not all(js_string(src, js_unwrap(a)) is not None or js_number(src, a) is not None for a in args):
+                    return False
+                continue
+            if callee == "Set" and len(args) == 1:
+                stack.append(args[0])
+                continue
+        return False
+    return True
 
 
 def _literal_aliases(jsrc: _JsSource, below: Sequence[Node]) -> dict[int, tuple[str, int, Node]]:

@@ -383,9 +383,15 @@ class TestLibrarySkeletons:
         assert excluded.to_dict()["library"] == "d3"
 
     def test_deeply_nested_expression_does_not_overflow_stack(self) -> None:
-        nested = "const val = " + "(" * 800 + "1" + ")" * 800 + ";\n"
-        record = check_js(muix_source(extra=nested))
-        assert record.status == "pass"
+        nested_parens = "const val = " + "(" * 800 + "1" + ")" * 800 + ";\n"
+        nested_sum = "const sum = " + " + ".join(["1"] * 1000) + ";\n"
+        nested_blocks = "{ " * 600 + "const inner = 1;" + " }" * 600 + "\n"
+        nested_arrays = "const arr = " + "[" * 400 + "1" + "]" * 400 + ";\n"
+        nested_ternary = "const tern = " + "true ? ".join([""] * 300) + "1" + " : 0" * 299 + ";\n"
+        record = check_js(
+            muix_source(extra=nested_parens + nested_sum + nested_blocks + nested_arrays + nested_ternary)
+        )
+        assert record.status == "pass", record.findings
 
 
 class TestPerLibraryIdioms:
