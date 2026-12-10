@@ -951,6 +951,49 @@ class TestMustFailIdioms:
         assert record.status == "fail"
         assert any("`Date` object" in f.observed for f in by_class(record, "layout"))
 
+    def test_shorthand_record_properties_and_shorthand_palette_are_checked(self) -> None:
+        bad_shorthand = textwrap.dedent("""\
+            import { LineChart } from "@mui/x-charts/LineChart";
+            const t = window.ANYPLOT_TOKENS;
+            const Day = "Day";  // role: date
+            const Value = "Value";  // role: value
+
+            // Data
+            const data = (() => {
+              const Day = new Date(2024, 0, 31);
+              const Value = "";
+              return [{ Day, Value }];
+            })();
+
+            // Plot
+            export default function Chart() {
+              return <LineChart width={800} height={400} colors={t.palette} skipAnimation series={[{ data: data.map((d) => d[Value]) }]} />;
+            }
+        """)
+        fail_rec = check_js(bad_shorthand, spec_id="line-basic", roles=TIMESERIES_ROLES)
+        assert fail_rec.status == "fail"
+        observed = [f.observed for f in by_class(fail_rec, "layout")]
+        assert any("`Date` object" in obs for obs in observed)
+        assert any('`""`' in obs for obs in observed)
+
+        shorthand_pal = HEADER_JS + textwrap.dedent("""\
+            const { palette } = window.ANYPLOT_TOKENS;
+            const QUARTER = "Quarter";  // role: category
+            const PRODUCT_LINE = "Product line";  // role: group
+            const SALES = "Sales (thousand USD)";  // role: value
+
+            // Data
+            const data = [
+              { [QUARTER]: "Q1", [PRODUCT_LINE]: "Electronics", [SALES]: 245 },
+            ];
+
+            // Plot
+            const opts = { palette };
+            Highcharts.chart("container", { colors: opts.palette, series: [{ data: data.map((d) => d[SALES]) }] });
+        """)
+        pass_rec = check_js(shorthand_pal, library="highcharts")
+        assert pass_rec.status == "pass", pass_rec.findings
+
     @pytest.mark.parametrize(
         ("field_expr", "needle"),
         [

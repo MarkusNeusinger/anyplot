@@ -1115,7 +1115,7 @@ def _expr_is_date_object(jsrc: _JsSource, expr: Node, flow: _BlockFlow) -> bool:
         node = js_unwrap(stack.pop())
         if _is_direct_new_date(src, node):
             return True
-        if node.type == "identifier":
+        if node.type in ("identifier", "shorthand_property_identifier"):
             b = jsrc.resolve(node)
             if b is not None and b.node.id in flow.date_bindings:
                 return True
@@ -1169,7 +1169,7 @@ def _expr_is_epoch_ms(jsrc: _JsSource, expr: Node, flow: _BlockFlow) -> bool:
     stack = [expr]
     while stack:
         node = js_unwrap(stack.pop())
-        if node.type == "identifier":
+        if node.type in ("identifier", "shorthand_property_identifier"):
             b = jsrc.resolve(node)
             if b is not None and b.node.id in flow.epoch_bindings:
                 return True
@@ -1471,7 +1471,7 @@ def _leaf_value_branches(jsrc: _JsSource, expr: Node, flow: _BlockFlow, seen: se
         if node.id in visited:
             continue
         visited.add(node.id)
-        if node.type == "identifier":
+        if node.type in ("identifier", "shorthand_property_identifier"):
             b = jsrc.resolve(node)
             if b is not None and b.node.id in flow.single_values:
                 stack.append(flow.single_values[b.node.id])
@@ -1503,7 +1503,7 @@ def _bad_absent_token(jsrc: _JsSource, leaf: Node) -> str | None:
         return '""'
     if node.type == "undefined":
         return "undefined"
-    if node.type == "identifier" and jsrc.resolve(node) is None:
+    if node.type in ("identifier", "shorthand_property_identifier") and jsrc.resolve(node) is None:
         name = src.text(node)
         if name in ("NaN", "undefined", "Infinity"):
             return name
@@ -3803,7 +3803,7 @@ def _palette_array_bindings(jsrc: _JsSource, token_obj_ids: frozenset[int], type
 def _is_palette_expr(jsrc: _JsSource, node: Node, token_obj_ids: frozenset[int], palette_ids: frozenset[int]) -> bool:
     src = jsrc.source
     cur = js_unwrap(node)
-    if cur.type == "identifier":
+    if cur.type in ("identifier", "shorthand_property_identifier"):
         b = jsrc.resolve(cur)
         return b is not None and b.node.id in palette_ids
     if cur.type in ("member_expression", "subscript_expression") and js_property(src, cur) == "palette":
