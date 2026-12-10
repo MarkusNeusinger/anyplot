@@ -2,106 +2,104 @@ library: pygal
 language: python
 specification_id: flowmap-origin-destination
 created: '2026-01-16T08:06:32Z'
-updated: '2026-05-20T10:05:52Z'
+updated: '2026-12-10T02:54:08Z'
 generated_by: claude-sonnet
-workflow_run: 26153997460
+workflow_run: 48459264281
 issue: 3765
-language_version: 3.13.13
-library_version: 3.1.0
+language_version: 3.14.10
+library_version: 3.1.3
 preview_url_light: https://storage.googleapis.com/anyplot-images/plots/flowmap-origin-destination/python/pygal/plot-light.png
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/flowmap-origin-destination/python/pygal/plot-dark.png
 preview_html_light: https://storage.googleapis.com/anyplot-images/plots/flowmap-origin-destination/python/pygal/plot-light.html
 preview_html_dark: https://storage.googleapis.com/anyplot-images/plots/flowmap-origin-destination/python/pygal/plot-dark.html
-quality_score: 73
+quality_score: 83
 review:
   strengths:
-  - Coastlines in neutral INK_SOFT keep the basemap quieter than the data arcs
-  - 'Imprint palette starting at #009E73 with correct backgrounds in both themes'
-  - Native pygal per-point tooltip labels name each route and value in the HTML
+  - 'Arc width now encodes flow: three tiers at 6/14/28 px make the Rotterdam–Hamburg–London
+    corridor lead'
+  - allow_interruptions=True with None separators breaks each series into separate
+    arcs and coastline segments, so no false connectors appear
+  - Quadratic Bezier arcs end exactly on the port coordinates; low tiers drawn first
+    so heavy flows sit on top
+  - Coastlines in INK_SOFT at 2 px keep the basemap quieter than the arcs in both
+    themes
+  - Native pygal per-point labels give route and flow in thousand TEU as HTML tooltips
+  - Legend entries state each tier's value range and unit
   weaknesses:
-  - 'SC-02 (both): every arc renders at the same ~2.5 px width, so arc width does
-    not encode flow magnitude (C2) → per-tier or per-flow widths that actually render.
-    Likely cause: stroke_style widths overridden by pygal''s .reactive stroke-width
-    CSS rule.'
-  - 'SC-03 (both): straight lines join consecutive arcs and coastline segments (e.g.
-    Lisbon→Piraeus along lat 38, a diagonal coastline line across France to Italy),
-    drawing flows and coasts that do not exist → break each series between segments.
-    Likely cause: {''value'': (None, None)} separators without allow_interruptions=True.'
-  - 'VQ-03 (both): all arcs at ~2.5 px read hairline-thin on the 3200 px canvas, so
-    the High corridors barely stand out → visible widths of about 6–28 px. Likely
-    cause: the overridden stroke_style widths.'
-  - 'VQ-01 (both): y tick labels 40 and 50 render smaller than the other ticks → one
-    tick size (+12 px). Likely cause: major_label_font_size=44 vs label_font_size=56.'
-  - 'DQ-02 (both): flow values are labelled in generic ''units'' → a real unit (e.g.
-    thousand TEU). Likely cause: the tier and tooltip label strings.'
-  - 'CQ-01 (code): helper function make_bezier_curves breaks the flat structure →
-    inline the loop. Likely cause: def make_bezier_curves.'
-  - 'CQ-04 (code): np.random.seed(42) with no random draw and stroke_style widths
-    with no visible effect → remove the seed and make the widths render. Likely cause:
-    leftover seed line and CSS override.'
-  - 'Suggestion: suppressing the full box frame would make the map read less like
-    a generic XY chart.'
+  - 'VQ-07 (both): the ordered flow tiers Low/Medium/High are drawn in categorical
+    colors #009E73/#C475FD/#4467A3, which present them as unrelated groups → three
+    ordered steps of the imprint_seq marks ramp in the theme''s stops, low to high.
+    Likely cause: Style(colors=(INK_SOFT,) + IMPRINT) handing the tiers palette positions
+    1-3.'
+  - 'Suggestion: an equal-area or cos(latitude)-scaled frame would stop Europe looking
+    vertically squashed (one degree of latitude is drawn shorter than one of longitude).'
+  - 'Suggestion: a finer coastline (Bay of Biscay, Brittany, Jutland, Britain''s east
+    coast) would make the basemap read as Europe.'
+  - 'Suggestion: dropping the full dotted grid and box frame would make the map read
+    less like a generic XY chart.'
   image_description: |-
     Light render (plot-light.png):
       Background: warm off-white #FAF8F1.
-      Chrome: mandated title, axis titles Longitude / Latitude and ticks in dark ink, all readable (y ticks 40 and 50 smaller than the rest); subtle dotted grid; legend upper-left (Coastlines, Low/Medium/High units tiers, Port Cities).
-      Data: grey coastlines and hairline Bezier arcs in #009E73, #C475FD and #4467A3 between 14 amber port dots; all arcs render at the same ~2.5 px width; straight connector lines join consecutive arcs (e.g. Lisbon to Piraeus along lat 38) and coastline segments (a diagonal across France to Italy).
+      Chrome: mandated title at top, axis titles 'Longitude (°)' / 'Latitude (°)', ticks -12..28 and 36..58 at one size, subtle dotted grid, legend in three columns below the plot (Coastlines, Low/Medium/High thousand TEU tiers, Port Cities); all text dark and readable.
+      Data: thin dark-grey coastlines; translucent Bezier arcs in three widths: Low #009E73 ~6 px, Medium #C475FD ~14 px, High #4467A3 ~28 px (Rotterdam–Hamburg, Rotterdam–London, Rotterdam–Antwerp); 14 ochre port dots on top; no connector lines between arcs.
       Legibility verdict: PASS
 
     Dark render (plot-dark.png):
       Background: warm near-black #1A1A17.
-      Chrome: title, axis titles, ticks and legend in light ink, all readable; no dark-on-dark text.
-      Data: identical categorical colors; coastlines light grey; same equal-width arcs and the same spurious connector lines.
+      Chrome: title, axis titles, ticks and legend in light ink, all readable; grid light and subtle; no dark-on-dark text.
+      Data: same categorical colors as light (at 0.6 opacity they read deeper on the dark page); coastlines light grey; widths and ports identical to light.
       Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
-      score: 27
+      score: 29
       max: 30
       items:
       - id: VQ-01
         name: Text Legibility
-        score: 7
+        score: 8
         max: 8
         passed: true
-        comment: Readable in both themes; y ticks 40/50 smaller than the other ticks
-          (defect line)
+        comment: Explicit sizes (title 66, ticks 48 on both axes, legend 44); all
+          text readable in both themes
       - id: VQ-02
         name: No Overlap
         score: 6
         max: 6
         passed: true
-        comment: No text collisions
+        comment: No text collisions; legend below the plot is clear of the data
       - id: VQ-03
         name: Element Visibility
-        score: 4
+        score: 6
         max: 6
         passed: true
-        comment: Every arc renders at ~2.5 px, faint on the 3200 px canvas; High arcs
-          barely stand out (defect line)
+        comment: Tier widths 6/14/28 px render; ports as 18 px dots; coastlines thin;
+          legend swatches visible in both themes
       - id: VQ-04
         name: Color Accessibility
         score: 2
         max: 2
         passed: true
-        comment: Imprint colors CVD-safe
+        comment: Tiers differ in width as well as color; no red-green signal
       - id: VQ-05
         name: Layout & Canvas
         score: 4
         max: 4
         passed: true
-        comment: Map fills the plot area; nothing cut off
+        comment: Map fills the canvas; legend in three columns at the bottom; nothing
+          cut off
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
         max: 2
         passed: true
-        comment: Longitude / Latitude are self-explanatory
+        comment: Longitude (°) / Latitude (°)
       - id: VQ-07
         name: Palette Compliance
-        score: 2
+        score: 1
         max: 2
         passed: true
-        comment: 'First series #009E73, Imprint order, correct backgrounds'
+        comment: Correct backgrounds and chrome; but the ordered Low/Medium/High tiers
+          use categorical colors green/purple/blue (defect line)
     design_excellence:
       score: 8
       max: 20
@@ -111,21 +109,23 @@ review:
         score: 4
         max: 8
         passed: true
-        comment: Style-guide baseline
+        comment: Style-guide baseline, nothing beyond it
       - id: DE-02
         name: Visual Refinement
         score: 2
         max: 6
         passed: false
-        comment: Style-guide baseline
+        comment: Spine and grid rules met; full dotted grid and box frame, nothing
+          beyond
       - id: DE-03
         name: Data Storytelling
         score: 2
         max: 6
         passed: false
-        comment: Equal-width arcs give no focal corridor
+        comment: Width tiers make the corridors stand out, which the spec asks for;
+          no hierarchy beyond it
     spec_compliance:
-      score: 11
+      score: 15
       max: 15
       items:
       - id: SC-01
@@ -133,29 +133,30 @@ review:
         score: 5
         max: 5
         passed: true
-        comment: Flow map with Bezier arcs over coastlines
+        comment: Origin-destination flow map with Bezier arcs over a coastline basemap
       - id: SC-02
         name: Required Features
-        score: 1
+        score: 4
         max: 4
-        passed: false
-        comment: 'C2 missed: all arcs the same width; C5 basemap crossed by spurious
-          straight lines (defect lines)'
+        passed: true
+        comment: 'C1 Bezier arcs ending on the ports, C2 widths by flow, C3 alpha
+          0.6, C4 tier colors explained by the legend, C5 quiet coastlines, tooltips
+          in the HTML: all present'
       - id: SC-03
         name: Data Mapping
-        score: 2
+        score: 3
         max: 3
         passed: true
-        comment: Straight connector lines join consecutive arcs (e.g. Lisbon→Piraeus
-          at lat 38) showing flows that do not exist (defect line)
+        comment: Arcs and ports at their coordinates; each arc is a separate path
+          (allow_interruptions)
       - id: SC-04
         name: Title & Legend
         score: 3
         max: 3
         passed: true
-        comment: Mandated title; legend entries readable
+        comment: Mandated title; legend entries name tiers with value ranges and unit
     data_quality:
-      score: 14
+      score: 15
       max: 15
       items:
       - id: DQ-01
@@ -163,35 +164,38 @@ review:
         score: 6
         max: 6
         passed: true
-        comment: Hub (Rotterdam/Hamburg), varied magnitudes
+        comment: Hub (Rotterdam/Hamburg), a few dominant corridors beside many thin
+          arcs, bidirectional pairs
       - id: DQ-02
         name: Realistic Context
-        score: 4
+        score: 5
         max: 5
         passed: true
-        comment: Flows labelled in generic 'units' (defect line)
+        comment: Container flows between real European ports in thousand TEU
       - id: DQ-03
         name: Appropriate Scale
         score: 4
         max: 4
         passed: true
-        comment: Port coordinates correct
+        comment: Checked port coordinates (Rotterdam 51.92/4.48, Piraeus 37.94/23.65,
+          Lisbon 38.72/-9.14) on the axes; flows 220-850 thousand TEU plausible; no
+          Check values in the spec
     code_quality:
-      score: 8
+      score: 10
       max: 10
       items:
       - id: CQ-01
         name: KISS Structure
-        score: 2
+        score: 3
         max: 3
         passed: true
-        comment: make_bezier_curves helper (defect line)
+        comment: Flat Imports → Data → Plot → Save, no functions
       - id: CQ-02
         name: Reproducibility
         score: 2
         max: 2
         passed: true
-        comment: Deterministic
+        comment: Deterministic hard-coded data
       - id: CQ-03
         name: Clean Imports
         score: 2
@@ -200,45 +204,50 @@ review:
         comment: All imports used
       - id: CQ-04
         name: Code Elegance
-        score: 1
+        score: 2
         max: 2
         passed: true
-        comment: Unused np.random.seed and stroke_style widths without visible effect
-          (defect line)
+        comment: Appropriate complexity; CSS restates widths only because pygal's
+          .reactive rule flattens them
       - id: CQ-05
         name: Output & API
         score: 1
         max: 1
         passed: true
-        comment: plot-{THEME}.png and .html
+        comment: plot-{THEME}.png and plot-{THEME}.html
     library_mastery:
-      score: 5
+      score: 6
       max: 10
       items:
       - id: LM-01
         name: Idiomatic Usage
-        score: 3
+        score: 4
         max: 5
         passed: true
-        comment: pygal.XY with Style
+        comment: pygal.XY with Style, per-value dicts carrying labels, allow_interruptions
+          with None separators to break one series into many arcs
       - id: LM-02
         name: Distinctive Features
         score: 2
         max: 5
         passed: false
-        comment: Native per-point tooltip labels
+        comment: Native per-point tooltip labels naming route and flow in the HTML
   verdict: APPROVED
   model: claude-opus-5-5
-  criteria_version: qc-05363de124.aqr-9b09b6afa2.sg-52df7d232a.lib-ef876c8336
+  criteria_version: qc-933b623afc.aqr-60cf7fd770.sg-461c4c05fa.lib-1cb5b1110b
+  rendered_at: '2026-12-10T02:50:01Z'
 impl_tags:
   dependencies:
   - cairosvg
   techniques:
   - bezier-curves
+  - hover-tooltips
   - html-export
+  - layer-composition
   patterns:
-  - data-generation
   - iteration-over-groups
-  dataprep: []
+  dataprep:
+  - binning
   styling:
   - alpha-blending
+  - linewidth
