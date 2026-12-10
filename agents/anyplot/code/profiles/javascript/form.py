@@ -3539,8 +3539,7 @@ def _coordinate_findings_in_stmt(src: Source, stmt: Node, seen_lines: set[int]) 
             elif method in PIXEL_METHODS:
                 emit(node, args[:1])
             elif fn_u.type == "identifier" and SCALE_NAME.match(src.text(fn_u)) and len(args) == 1:
-                if jsrc_is_scale_call(src, fn_u):
-                    emit(node, args)
+                emit(node, args)
         elif node.type == "object":
             # Group paired bounds on the same object (`{ min: 0, max: 100 }`, `{ from: -1, to: 1 }`) so fixed domains exempt together.
             bound_pairs: list[Node] = []
@@ -3603,10 +3602,6 @@ def _coordinate_findings_in_stmt(src: Source, stmt: Node, seen_lines: set[int]) 
                     inner = js_named(val) if val.type == "jsx_expression" else [val]
                     emit(node, inner)
     return found
-
-
-def jsrc_is_scale_call(src: Source, fn_ident: Node) -> bool:
-    return bool(SCALE_NAME.match(src.text(fn_ident)))
 
 
 def _check_literals(
