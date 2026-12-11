@@ -1,4 +1,4 @@
-""" anyplot.ai
+"""anyplot.ai
 contour-map-geographic: Contour Lines on Geographic Map
 Library: letsplot 4.11.0 | Python 3.14.10
 Quality: 84/100 | Updated: 2026-12-11
@@ -82,11 +82,13 @@ lon_axis = np.linspace(-120, -105, 60)
 lon_grid, lat_grid = np.meshgrid(lon_axis, lat_axis)
 
 peaks = [  # (lat, lon, height above the plateau in m, spread in degrees)
-    (40.5, -111.5, 1700, 1.8),  # Wasatch Range near Salt Lake City
-    (39.0, -114.0, 1200, 1.8),  # Great Basin ranges
-    (43.5, -110.5, 2100, 2.2),  # Teton area
-    (37.5, -118.5, 2400, 2.0),  # Sierra Nevada
-    (41.0, -106.5, 2000, 1.9),  # Rocky Mountains
+    (40.5, -110.4, 1700, 0.9),  # Wasatch Range east of Salt Lake City
+    (39.0, -114.8, 1200, 1.2),  # Great Basin ranges
+    (43.8, -110.3, 2100, 1.6),  # Teton area
+    (37.2, -118.7, 2400, 1.3),  # Sierra Nevada
+    (41.0, -106.5, 2000, 1.7),  # Rocky Mountains
+    (36.2, -115.1, -600, 1.6),  # Mojave basin around Las Vegas
+    (40.76, -111.9, -400, 0.8),  # Salt Lake valley
 ]
 elevation = 1200 + 60 * np.sin(lat_grid * 1.3) * np.cos(lon_grid * 0.9)  # gentle plateau relief
 for peak_lat, peak_lon, peak_height, spread in peaks:
@@ -128,10 +130,6 @@ lon_min, lon_max = df[LON].min(), df[LON].max()
 lat_min, lat_max = df[LAT].min(), df[LAT].max()
 elev_min, elev_max = df[ELEVATION].min(), df[ELEVATION].max()
 levels = np.arange(math.ceil(elev_min / CONTOUR_STEP) * CONTOUR_STEP, elev_max, CONTOUR_STEP)
-breaks = [
-    float(v)
-    for v in np.arange(math.floor(elev_min / CONTOUR_STEP) * CONTOUR_STEP, elev_max + CONTOUR_STEP, CONTOUR_STEP)
-]
 fill_colors = [ramp_color(SEQ_FIELDS, k / 255) for k in range(256)]
 
 # Contour labels: for each level, the grid point nearest that isoline that sits farthest from
@@ -171,8 +169,8 @@ label_df = pd.DataFrame(label_rows, columns=[LON, LAT, "label"])
 
 plot = (
     ggplot(df, aes(x=LON, y=LAT, z=ELEVATION))
-    + geom_contourf(aes(fill="..level.."), breaks=breaks)
-    + geom_contour(breaks=breaks, color=CONTOUR_COLOR, size=0.45)
+    + geom_contourf(aes(fill="..level.."), binwidth=CONTOUR_STEP)
+    + geom_contour(binwidth=CONTOUR_STEP, color=CONTOUR_COLOR, size=0.45)
     + scale_fill_gradientn(colors=fill_colors, limits=[elev_min, elev_max], name=ELEVATION)
     + geom_path(data=coast_df, mapping=aes(x=LON, y=LAT), color=COAST_COLOR, size=2.0, inherit_aes=False)
 )
