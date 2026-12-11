@@ -1,7 +1,7 @@
 """ anyplot.ai
 map-projections: World Map with Different Projections
-Library: plotly 6.7.0 | Python 3.13.13
-Quality: 83/100 | Updated: 2026-05-23
+Library: plotly 7.1.0 | Python 3.14.10
+Quality: 86/100 | Updated: 2026-12-11
 """
 
 import os
@@ -17,9 +17,9 @@ INK = "#1A1A17" if THEME == "light" else "#F0EFE8"
 INK_SOFT = "#4A4A44" if THEME == "light" else "#B8B7B0"
 
 # Map geographic colors
-LAND_COLOR = "#009E73"  # Imprint palette position 1 — consistent across themes
+LAND_COLOR = "#DDD8C6" if THEME == "light" else "#2E2E2A"  # neutral land: no data is mapped
 OCEAN_COLOR = "#C8E0F0" if THEME == "light" else "#192632"
-COAST_COLOR = "#006B4F" if THEME == "light" else "#00C990"
+COAST_COLOR = "#6B6A63" if THEME == "light" else "#A8A79F"  # Imprint muted anchor
 GRATICULE = "rgba(26,26,23,0.20)" if THEME == "light" else "rgba(240,239,232,0.20)"
 
 # Projections to showcase
@@ -38,8 +38,8 @@ fig = make_subplots(
     cols=3,
     subplot_titles=[p["name"] for p in projections],
     specs=[[{"type": "geo"}, {"type": "geo"}, {"type": "geo"}], [{"type": "geo"}, {"type": "geo"}, {"type": "geo"}]],
-    horizontal_spacing=0.02,
-    vertical_spacing=0.10,
+    horizontal_spacing=0.01,
+    vertical_spacing=0.08,
 )
 
 # Add each projection as a geo subplot
@@ -84,12 +84,12 @@ fig.update_layout(
         "font": {"size": 16, "color": INK},
         "x": 0.5,
         "xanchor": "center",
-        "y": 0.99,
+        "y": 0.985,
     },
     showlegend=False,
     paper_bgcolor=PAGE_BG,
     plot_bgcolor=PAGE_BG,
-    margin={"l": 80, "r": 40, "t": 80, "b": 60},
+    margin={"l": 15, "r": 15, "t": 50, "b": 15},
 )
 
 # Subplot title styling
