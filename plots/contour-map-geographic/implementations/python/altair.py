@@ -43,10 +43,10 @@ TEMP = "Temperature (°C)"  # role: value
 
 # Data: replace this block with your own grid, for example df = pd.read_csv("grid.csv")
 # Latitudes are spaced evenly in Mercator y, so each grid cell is square on the map
-y_lo = np.log(np.tan(np.pi / 4 + np.radians(28) / 2))
-y_hi = np.log(np.tan(np.pi / 4 + np.radians(74) / 2))
-lat_axis = np.degrees(2 * np.arctan(np.exp(np.linspace(y_lo, y_hi, 120))) - np.pi / 2)
-lon_axis = np.linspace(-32, 62, 190)
+y_lo = np.log(np.tan(np.pi / 4 + np.radians(30) / 2))
+y_hi = np.log(np.tan(np.pi / 4 + np.radians(68) / 2))
+lat_axis = np.degrees(2 * np.arctan(np.exp(np.linspace(y_lo, y_hi, 105))) - np.pi / 2)
+lon_axis = np.linspace(-30, 60, 190)
 lon_grid, lat_grid = np.meshgrid(lon_axis, lat_axis)
 summer_temp = (
     30
