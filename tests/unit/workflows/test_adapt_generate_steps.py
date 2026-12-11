@@ -184,12 +184,13 @@ class TestWiring:
         assert names.count(SMOKE_STEP) == 1
         index = names.index(SMOKE_STEP)
         assert names[index - 1] == "Create library metadata file"
-        # The R and Julia smoke runs are its twins for R and Julia files (no two of them run in one
-        # job). The readiness scan reads the same file and adds its record to the same folder; none
-        # touches the PNGs, which are processed only afterwards.
-        assert names[index + 1 : index + 5] == [
+        # The R, Julia and JavaScript smoke runs are its twins for those languages' files (no two of
+        # them run in one job). The readiness scan reads the same file and adds its record to the same
+        # folder; none touches the PNGs, which are processed only afterwards.
+        assert names[index + 1 : index + 6] == [
             "Adaptability smoke run (R, record-only)",
             "Adaptability smoke run (Julia, record-only)",
+            "Adaptability smoke run (JavaScript, record-only)",
             "Readiness scan (record-only)",
             "Process plot images (light + dark)",
         ]

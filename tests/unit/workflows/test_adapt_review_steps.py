@@ -688,7 +688,81 @@ class TestAdaptStepRunsJulia:
         assert (out["route"], out["why"]) == ("true", "route"), result.stdout
 
 
-FORM_CHECKS = [pytest.param(PREPARE_R, "r", "RF", id="r"), pytest.param(PREPARE_JULIA, "julia", "JF", id="julia")]
+JS_SPEC_ID, JS_LIB = "scatter-basic", "muix"
+JS_IMPL = f"plots/{JS_SPEC_ID}/implementations/javascript/{JS_LIB}.tsx"
+JS_SOURCE = PINNED_PLOTS / JS_SPEC_ID / "implementations" / "javascript" / f"{JS_LIB}.tsx"
+"""The pinned catalogue's scatter-basic MUI X file: it passes the JavaScript form check."""
+PREPARE_JS = "Prepare the JavaScript form check"
+
+
+class JsPair(Pair):
+    """A JavaScript regeneration: the pinned scatter-basic MUI X file over a copy without its role comments (it fails
+    the JavaScript form check), with "Prepare the JavaScript form check"'s layout under $RUNNER_TEMP/javascript-form.
+    The staged smoke runs hash their source by the JavaScript caller's language, as the JavaScript smoke run writes
+    them. The adapt route is the stub's: the regen gate learns JavaScript in its own change."""
+
+    defaults = {"SPEC_ID": JS_SPEC_ID, "LIBRARY": JS_LIB, "LANGUAGE": "javascript", "EXT": ".tsx"}
+
+    def __init__(self, tmp_path: Path, tree: Path) -> None:
+        prev = tmp_path / "prev.tsx"
+        prev.write_text(re.sub(r" *// role:.*$", "", JS_SOURCE.read_text(encoding="utf-8"), flags=re.M), "utf-8")
+        spec = f"plots/{JS_SPEC_ID}/specification.md"
+        super().__init__(tmp_path, impl=JS_IMPL, spec=spec, prev=prev, new=JS_SOURCE)
+        _form_layout(self.runner / "javascript-form", tree)
+
+    @staticmethod
+    def smoke(text: str, **overrides: Any) -> dict[str, Any]:
+        return {**Pair.smoke(text), "code_sha256": ar.code_sha256(text, "javascript"), **overrides}
+
+
+@pytest.fixture
+def js_pair(tmp_path: Path, form_tree: Path) -> JsPair:
+    return JsPair(tmp_path, form_tree)
+
+
+class TestAdaptStepRunsJavaScript:
+    def test_a_javascript_conversion_reaches_the_gate_with_both_records(self, js_pair):
+        js_pair.stage("new-smoke.json", JsPair.smoke(js_pair.new_text))
+        js_pair.stage("prev-smoke.json", JsPair.smoke(js_pair.prev_text, status="skipped", why="static_failed"))
+        result, out, ordered = js_pair.run()
+        _done(result, ordered)
+        assert (out["new_status"], out["prev_status"]) == ("pass", "fail"), result.stdout
+        new, prev = js_pair.record("new"), js_pair.record("prev")
+        assert new is not None and prev is not None
+        assert (new["language"], new["status"], new["static"]["status"], new["smoke"]["status"]) == (
+            "javascript",
+            "pass",
+            "pass",
+            "pass",
+        )
+        assert (prev["language"], prev["status"], prev["static"]["status"]) == ("javascript", "fail", "fail")
+        assert new["code_sha256"] == ar.code_sha256(js_pair.new_text, "javascript")
+        # Without its role comments the predecessor has no column constants.
+        assert re.search(r"side=prev status=fail static=fail smoke=skipped rules=\S*columns", result.stdout)
+
+    def test_adapt_route_gets_the_javascript_paths(self, js_pair):
+        js_pair.run()
+        (call,) = js_pair.route_calls()
+        assert call[call.index("--prev-impl") + 1] == str(js_pair.tmp_file("anyplot-prev-impl.tsx"))
+        assert call[call.index("--new-impl") + 1] == JS_IMPL
+        assert not (js_pair.runner / "adapt" / "prev-src").exists()
+
+    def test_without_the_javascript_interpreter_the_records_read_error(self, js_pair):
+        """A failed "Prepare the JavaScript form check" leaves no venv: the static check cannot run."""
+        shutil.rmtree(js_pair.runner / "javascript-form")
+        result, out, ordered = js_pair.run(STUB_ROUTE="false", STUB_WHY="new_unknown")
+        _done(result, ordered)
+        new = js_pair.record("new")
+        assert new is not None
+        assert (new["status"], new["why"], new["static"]["status"]) == ("unknown", "static_error", "error")
+        assert (out["route"], out["review_skipped"]) == ("false", "false"), result.stdout
+
+
+FORM_CHECKS = [
+    pytest.param(PREPARE_R, "r", "RF", id="r"),
+    pytest.param(PREPARE_JULIA, "julia", "JF", id="julia"),
+    pytest.param(PREPARE_JS, "javascript", "JSF", id="javascript"),
+]
 
 
 class TestPrepareFormChecks:
@@ -712,9 +786,10 @@ class TestPrepareFormChecks:
         assert f'{var}="$RUNNER_TEMP/{language}-form"' in adapt
         assert f'"${var}/venv/bin/python" -P -m agents.anyplot.code.profiles.{language}.form check' in adapt
 
-    def test_julias_step_follows_rs(self):
+    def test_julias_step_follows_rs_and_javascripts_follows_julias(self):
         names = [s.get("name") for s in _steps("impl-review.yml")]
         assert names.index(PREPARE_JULIA) == names.index(PREPARE_R) + 1
+        assert names.index(PREPARE_JS) == names.index(PREPARE_JULIA) + 1
 
     @pytest.mark.parametrize(("name", "language", "var"), FORM_CHECKS)
     def test_its_pins_are_the_agents_extras(self, tmp_path, name, language, var):
@@ -744,15 +819,13 @@ class TestAdaptStepWiring:
         assert names.index("Download plot images from staging") < names.index(ADAPT)
         assert names.index(ADAPT) < names.index("Hide the previous review") < names.index("Run AI Quality Review")
 
-    def test_python_r_and_julia_record_only_and_bounded(self):
+    def test_every_language_record_only_and_bounded(self):
         step = _step("impl-review.yml", ADAPT)
         assert step["id"] == "adapt"
-        # Not after a render hash mismatch: the step could skip the review for the adapt route. JavaScript has no
-        # checker, so its files never reach the step.
-        assert "javascript" not in step["if"]
+        # Not after a render hash mismatch: the step could skip the review for the adapt route.
         assert step["if"] == (
             "(steps.lang.outputs.language == 'python' || steps.lang.outputs.language == 'r'"
-            " || steps.lang.outputs.language == 'julia')"
+            " || steps.lang.outputs.language == 'julia' || steps.lang.outputs.language == 'javascript')"
             " && steps.render_stop.outputs.stopped != 'true'"
         )
         assert step["env"]["EXT"] == "${{ steps.lang.outputs.ext }}"
