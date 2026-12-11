@@ -81,6 +81,7 @@ from tree_sitter import Node
 
 from core.adaptability import (
     CRITICAL_VALUES,
+    DEFECT_ARROW,
     EXTRA_ROLE,
     FIXED_DOMAINS,
     MIN_SAMPLE_CHARS,
@@ -464,11 +465,56 @@ _LABEL_OR_FIELD_KEYS = frozenset(
 )
 
 
+# What each rule class expects, in JavaScript's words. Core's targets name Python's `#` markers and `df`; the
+# defect lines reach the review and the repair prompt, so a JavaScript file must be told about `// Data` and
+# `data`. Same keys as `RULE_CLASSES`, pinned by a test.
+JS_TARGETS: dict[str, str] = {
+    "layout": (
+        "one block between column-0 // Data and // Plot markers that ends by binding data, with no plotting, styling "
+        "or theme token inside and no plotting call above it"
+    ),
+    "columns": (
+        "one string constant per required column role above the Data block, each with a trailing "
+        "// role: <role> comment naming a spec role"
+    ),
+    "interface": "read only data below the Data block and derive everything else from it",
+    "column-literal": "use the column constant instead of the column name",
+    "sample-literal": "derive the value from data instead of typing a sample value",
+    "data-coordinate": (
+        "derive limits, ticks, reference lines and text positions from data, or name the value in // Constants"
+    ),
+    "statistic-text": "compute the statistic from data in a template literal",
+    "df-comparison": "select by a rule over data (the maximum, the latest record) or compare with a // Constants threshold",
+    "count-literal": "count from data (data.length, new Set(...).size) instead of typing the count",
+    "palette": (
+        "list all eight palette positions in canonical order and look colors up per category "
+        "(t.palette[i], one color per group in order)"
+    ),
+    "constants": "keep only values that hold for any data in // Constants",
+}
+
+
+def _target_clause(text: str) -> str:
+    """A target as core's defect line writes it (`core.adaptability._clause`)."""
+    return " ".join(str(text).replace(DEFECT_ARROW, "->").split()).rstrip(". ")
+
+
 @dataclass
 class JsRecord(Record):
-    """`core.adaptability.Record` carrying the JavaScript `library` dimension."""
+    """`core.adaptability.Record` carrying the JavaScript `library` dimension and JavaScript's target texts."""
 
     library: str = ""
+
+    def defect_lines(self) -> list[str]:
+        """Core's defect lines with each target in JavaScript's words; the line format stays core's."""
+        lines: list[str] = []
+        for cls, line in zip(self.classes(), super().defect_lines(), strict=True):
+            core_target = f" {DEFECT_ARROW} {_target_clause(RULE_CLASSES[cls].target)}."
+            js_target = f" {DEFECT_ARROW} {_target_clause(JS_TARGETS[cls])}."
+            if core_target not in line:
+                raise ValueError(f"core's defect line for {cls!r} lost its target: {line!r}")
+            lines.append(line.replace(core_target, js_target, 1))
+        return lines
 
     def to_dict(self) -> dict[str, object]:
         return {"library": self.library, **super().to_dict()}
@@ -3615,6 +3661,9 @@ def _check_literals(
     coordinates = not _axes_hidden(jsrc)
     seen_coords: set[int] = set()
     seen_literal_strings: set[int] = set()
+    # In a matrix the variable names are the record keys and are data, not columns: reading them from the
+    # records is the only way, as Python's matrix files read `df.index`.
+    discovery = shape != "matrix"
 
     for stmt in below:
         if coordinates:
@@ -3629,6 +3678,8 @@ def _check_literals(
                 obj = js_object(node)
                 if prop is not None and obj is not None:
                     if prop == "columns" and _expr_is_record_array(jsrc, obj, flow):
+                        if not discovery:
+                            continue
                         if node.type == "subscript_expression":
                             idx = node.child_by_field_name("index")
                             if idx is not None:
@@ -3674,7 +3725,7 @@ def _check_literals(
             elif node.type == "for_in_statement" and sample is not None and flow is not None:
                 is_in = any(not ch.is_named and src.text(ch) == "in" for ch in node.children)
                 right = node.child_by_field_name("right")
-                if is_in and right is not None and _expr_is_record(jsrc, right, flow):
+                if discovery and is_in and right is not None and _expr_is_record(jsrc, right, flow):
                     found.append(
                         Finding(
                             "column-literal",
@@ -3689,6 +3740,8 @@ def _check_literals(
                 callee = js_callee(src, node) or ""
                 args = js_arguments(node)
                 if callee in ("Object.keys", "Object.entries") and args and _expr_is_record(jsrc, args[0], flow):
+                    if not discovery:
+                        continue
                     found.append(
                         Finding(
                             "column-literal",

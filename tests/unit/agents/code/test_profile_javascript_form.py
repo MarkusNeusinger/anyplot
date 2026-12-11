@@ -12,6 +12,7 @@ from agents.anyplot.code.profiles.javascript.form import CONSTANTS_MARKER as JS_
 from agents.anyplot.code.profiles.javascript.form import DATA_MARKER as JS_DATA_MARKER
 from agents.anyplot.code.profiles.javascript.form import (
     JAVASCRIPT_CHECKER_VERSION,
+    JS_TARGETS,
     LIBRARIES,
     JsRecord,
     check,
@@ -23,7 +24,7 @@ from agents.anyplot.code.profiles.javascript.form import (
 )
 from agents.anyplot.code.profiles.javascript.form import PLOT_MARKER as JS_PLOT_MARKER
 from agents.anyplot.code.profiles.javascript.regions import find_regions
-from core.adaptability import CHECKER_VERSION, Record
+from core.adaptability import CHECKER_VERSION, RULE_CLASSES, Record
 from core.adaptability import CONSTANTS_MARKER as PY_CONSTANTS_MARKER
 from core.adaptability import DATA_MARKER as PY_DATA_MARKER
 from core.adaptability import PLOT_MARKER as PY_PLOT_MARKER
@@ -1438,3 +1439,117 @@ class TestCliAndReport:
         assert row["status"] == "pass"
 
         assert main(["report", str(tmp_path / "no-such-dir")]) == 2
+
+
+MATRIX_ROLES = parse_roles(
+    [
+        "`variables` (string) - variable names, the row and column labels",
+        "`correlation_matrix` (numeric matrix) - pairwise correlations",
+    ]
+)
+
+MATRIX_SOURCE = HEADER_JS + textwrap.dedent("""\
+    const t = window.ANYPLOT_TOKENS;
+    const NAME = "Asset";  // role: variables
+    const R = "Correlation";  // role: correlation_matrix
+
+    // Data
+    const data = [
+      { [NAME]: "Equities", Equities: 1.0, Bonds: -0.35 },
+      { [NAME]: "Bonds", Equities: -0.35, Bonds: 1.0 },
+    ];
+
+    // Plot
+    const variables = data.flatMap((d) => Object.keys(d).filter((k) => k !== NAME));
+    Highcharts.chart("container", { colors: t.palette, title: { text: R }, series: [{ data: variables.map((v) => data[0][v]) }] });
+""")
+
+
+class TestScopedRules:
+    def test_matrix_reads_variable_names_from_record_keys(self) -> None:
+        """In a matrix the variable names are the record keys, so `Object.keys` over a record is the only way to read them."""
+        record = check_js(
+            MATRIX_SOURCE, library="highcharts", spec_id="heatmap-correlation", roles=MATRIX_ROLES, shape="matrix"
+        )
+        assert not by_class(record, "column-literal"), record.findings
+
+    def test_table_still_fails_column_discovery_from_record_keys(self) -> None:
+        record = check_js(
+            MATRIX_SOURCE, library="highcharts", spec_id="heatmap-correlation", roles=MATRIX_ROLES, shape="table"
+        )
+        assert any("Object.keys" in f.observed for f in by_class(record, "column-literal"))
+
+    def test_empty_string_behind_a_ternary_fails_layout(self) -> None:
+        code = textwrap.dedent("""\
+            import { ScatterChart } from "@mui/x-charts/ScatterChart";
+            const t = window.ANYPLOT_TOKENS;
+            const X = "X";  // role: x
+            const Y = "Y";  // role: y
+            const P = "Label";  // role: label
+
+            // Data
+            const data = [1, 2, 3].map((i) => ({ [X]: i, [Y]: i * 2, [P]: i === 2 ? "Peak" : "" }));
+
+            // Plot
+            export default function Chart() {
+              return <ScatterChart width={800} height={400} colors={t.palette} skipAnimation series={[{ data: data.map((d) => ({ x: d[X], y: d[Y] })) }]} />;
+            }
+        """)
+        record = check_js(code, spec_id="scatter-annotated", roles=SCATTER_LABEL_ROLES)
+        assert any('`""`' in f.observed for f in by_class(record, "layout")), record.findings
+
+    def test_epoch_arithmetic_in_a_numeric_field_passes(self) -> None:
+        """Epoch milliseconds are a date form only in a datetime field; a duration computed from them is a number."""
+        code = textwrap.dedent("""\
+            import { LineChart } from "@mui/x-charts/LineChart";
+            const t = window.ANYPLOT_TOKENS;
+            const DAY = "Day";  // role: date
+            const VAL = "Value";  // role: value
+
+            // Data
+            const data = [
+              { [DAY]: "2024-01-01", [VAL]: (Date.UTC(2024, 0, 2) - Date.UTC(2024, 0, 1)) / 3600000 },
+            ];
+
+            // Plot
+            export default function Chart() {
+              return <LineChart width={800} height={400} colors={t.palette} skipAnimation series={[{ data: data.map((d) => d[VAL]) }]} />;
+            }
+        """)
+        record = check_js(code, spec_id="line-basic", roles=TIMESERIES_ROLES)
+        assert not any("epoch" in f.observed for f in by_class(record, "layout")), record.findings
+
+    def test_typeof_test_on_a_record_field_is_not_a_df_comparison(self) -> None:
+        code = textwrap.dedent("""\
+            import { LineChart } from "@mui/x-charts/LineChart";
+            const t = window.ANYPLOT_TOKENS;
+            const DAY = "Day";  // role: date
+            const VAL = "Value";  // role: value
+
+            // Data
+            const data = [{ [DAY]: "2024-01-01", [VAL]: 3 }, { [DAY]: "2024-01-02", [VAL]: null }];
+
+            // Plot
+            const shown = data.filter((d) => typeof d[VAL] === "number");
+            export default function Chart() {
+              return <LineChart width={800} height={400} colors={t.palette} skipAnimation series={[{ data: shown.map((d) => d[VAL]) }]} />;
+            }
+        """)
+        record = check_js(code, spec_id="line-basic", roles=TIMESERIES_ROLES)
+        assert not by_class(record, "df-comparison"), record.findings
+
+
+class TestDefectLines:
+    def test_every_rule_class_has_a_javascript_target(self) -> None:
+        assert set(JS_TARGETS) == set(RULE_CLASSES)
+
+    def test_defect_lines_speak_javascript_and_keep_core_format(self) -> None:
+        code = muix_source().replace("// Data", "// data goes here")
+        record = check_js(code)
+        lines = record.to_dict()["lines"]
+        assert lines, record.findings
+        assert all(DEFECT_RE.match(line) for line in lines), lines
+        joined = "\n".join(lines)
+        assert "// Data and // Plot" in joined
+        assert "# Data" not in joined
+        assert "binding df" not in joined
