@@ -507,6 +507,47 @@ class TestWiring:
             text = f"{step['if']}\n{step['run']}"
             assert not [lib for lib in JAVASCRIPT_LIBRARIES if re.search(rf"\b{lib}\b", text)], step["name"]
 
+    def test_ci_runs_the_javascript_tests_with_node_on_javascript_paths_only(self, tmp_path):
+        ci = yaml.safe_load((REPO_ROOT / ".github" / "workflows" / "ci-tests.yml").read_text(encoding="utf-8"))
+        job = ci["jobs"]["test-javascript"]
+        assert job["name"] == "Run JavaScript Tests"
+        steps = {step.get("name"): step for step in job["steps"]}
+        assert steps["Set up Node and the render harness"]["uses"] == "./.github/actions/setup-node"
+        run = steps["Run the JavaScript checks' tests"]
+        assert run["env"] == {"ANYPLOT_REQUIRE_NODE": "1"}
+        (pattern,) = re.findall(r"grep -E '([^']+)'", steps["Check for JavaScript check changes"]["run"])
+        for path in (
+            "agents/anyplot/code/profiles/javascript/smoke.py",
+            "automation/js-render/render.mjs",
+            "package-lock.json",
+            "tests/unit/agents/code/test_profile_javascript_smoke.py",
+            "core/perturbation.py",
+        ):
+            assert re.search(pattern, path), path
+        for path in ("agents/anyplot/code/profiles/julia/smoke.py", "app/src/main.tsx", "plots/x/specification.md"):
+            assert not re.search(pattern, path), path
+        # Without the smoke run's test file, the step runs the form check's tests alone instead of failing.
+        tree = tmp_path / "tree"
+        _write(tree, {"tests/unit/agents/code/test_profile_javascript_form.py": ""})
+        bin_dir = tmp_path / "bin"
+        bin_dir.mkdir()
+        (bin_dir / "uv").write_text('#!/bin/sh\nprintf \'%s\\n\' "$*" > "$UV_LOG"\n', encoding="utf-8")
+        (bin_dir / "uv").chmod(0o755)
+        uv_log = tmp_path / "uv.log"
+        result = subprocess.run(
+            ["bash", "-e", "-c", run["run"]],
+            cwd=tree,
+            env=_env(PATH=f"{bin_dir}:{os.environ['PATH']}", UV_LOG=str(uv_log)),
+            capture_output=True,
+            text=True,
+        )
+        assert result.returncode == 0, result.stdout + result.stderr
+        assert "test_profile_javascript_smoke.py is not in this tree" in result.stdout
+        assert uv_log.read_text(encoding="utf-8").split() == [
+            "run", "--no-sync", "pytest", "tests/unit/agents/code/test_profile_javascript_form.py",
+            "-v", "--tb=short", "--durations=10",
+        ]  # fmt: skip
+
     def test_the_prompt_names_the_launcher_the_step_writes(self):
         launcher = f"{_step(PREPARE)['env']['JSC']}/js-check"
         prompt = PROMPT.read_text(encoding="utf-8")

@@ -426,6 +426,101 @@ jobs:
         uv run --no-sync pytest tests/unit/agents/code/test_profile_julia_form.py \
           tests/unit/agents/code/test_profile_julia_smoke.py -v --tb=short --durations=10
 
+  # The JavaScript checks' tests with Node and Chromium: the smoke run's
+  # execution tests render through automation/js-render/render.mjs and skip
+  # without Node or Playwright's Chromium, so they get a job of their own here,
+  # where ANYPLOT_REQUIRE_NODE turns a missing runtime into a failure. The
+  # toolchain is the one impl-generate installs ("Setup Node + browser render
+  # harness"), and the job runs only when a change touches what these tests
+  # exercise, as the Julia job does.
+  test-javascript:
+    name: Run JavaScript Tests
+    runs-on: ubuntu-latest
+    # npm ci, Chromium and a few hundred renders; a hang ends here instead of at the 6-hour default.
+    timeout-minutes: 30
+    permissions:
+      contents: read
+
+    steps:
+    - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
+      with:
+        fetch-depth: 0
+
+    - name: Check for JavaScript check changes
+      id: check
+      run: |
+        # Three dots: only the changes since the branch left its base, not what the base gained since.
+        if [[ "${{ github.event_name }}" == "pull_request" ]]; then
+          BASE_SHA="${{ github.event.pull_request.base.sha }}"
+          HEAD_SHA="${{ github.event.pull_request.head.sha }}"
+          CHANGED_FILES=$(git diff --name-only "$BASE_SHA...$HEAD_SHA" 2>/dev/null || echo "")
+        elif [[ "${{ github.event_name }}" == "merge_group" ]]; then
+          BASE_SHA="${{ github.event.merge_group.base_sha }}"
+          HEAD_SHA="${{ github.event.merge_group.head_sha }}"
+          CHANGED_FILES=$(git diff --name-only "$BASE_SHA...$HEAD_SHA" 2>/dev/null || echo "")
+        else
+          CHANGED_FILES=$(git diff --name-only HEAD~1 HEAD 2>/dev/null || echo "")
+        fi
+
+        # What the JavaScript tests exercise: the import closure of javascript/form.py and javascript/smoke.py in
+        # the pipeline's bare tree (the JavaScript profile, treesitter.py, the data layer, schemas.py, language.py
+        # and the core modules the Julia job names), the grammar fetcher, the render harness and its packages,
+        # the setup action, the tests, and this job.
+        JS_CHANGES=$(echo "$CHANGED_FILES" | grep -E '^(agents/anyplot/code/profiles/javascript/|agents/anyplot/code/treesitter\.py|agents/anyplot/data/|agents/anyplot/(schemas|language)\.py|core/(adaptability|canvas|constants|library_names|palette|perturbation|render_identity|smoke_run|spec_roles|utils)\.py|tools/tree_sitter_grammars\.py|automation/js-render/|package\.json|package-lock\.json|\.github/actions/setup-node/|\.github/workflows/ci-tests\.yml|tests/unit/agents/code/test_profile_javascript_)' || true)
+
+        if [[ "${{ github.event_name }}" == "workflow_dispatch" && "${{ inputs.force_run }}" == "true" ]]; then
+          echo "Manual trigger with force_run=true, will run the JavaScript tests"
+          echo "should_test=true" >> $GITHUB_OUTPUT
+        elif [[ -n "$JS_CHANGES" ]]; then
+          echo "Changes the JavaScript tests exercise:"
+          echo "$JS_CHANGES"
+          echo "should_test=true" >> $GITHUB_OUTPUT
+        else
+          echo "No change the JavaScript tests exercise; skipping them"
+          echo "should_test=false" >> $GITHUB_OUTPUT
+        fi
+
+    - name: Install uv
+      if: steps.check.outputs.should_test == 'true'
+      uses: astral-sh/setup-uv@1db35dd8eee11c5894872e0b383ae6c406cf738d  # v10.4.0
+
+    - name: Install dependencies
+      if: steps.check.outputs.should_test == 'true'
+      run: uv sync --extra test --extra agents
+
+    - name: Fetch the tree-sitter grammars
+      if: steps.check.outputs.should_test == 'true'
+      run: uv run --no-sync python -m tools.tree_sitter_grammars
+
+    # Node, the locked packages and Playwright's Chromium, as impl-generate
+    # gets them; the action's own smoke renders check the harness first.
+    - name: Set up Node and the render harness
+      if: steps.check.outputs.should_test == 'true'
+      uses: ./.github/actions/setup-node
+
+    # The smoke run's test file arrives with its own change; until then the
+    # job runs the form check's tests alone instead of failing on a path
+    # pytest cannot find.
+    - name: Run the JavaScript checks' tests
+      if: steps.check.outputs.should_test == 'true'
+      env:
+        ANYPLOT_REQUIRE_NODE: "1"
+      run: |
+        TESTS=()
+        for test in tests/unit/agents/code/test_profile_javascript_form.py \
+                    tests/unit/agents/code/test_profile_javascript_smoke.py; do
+          if [ -f "$test" ]; then
+            TESTS+=("$test")
+          else
+            echo "::notice::${test} is not in this tree; the job runs without it"
+          fi
+        done
+        if [ "${#TESTS[@]}" -eq 0 ]; then
+          echo "::error::no JavaScript check test file in this tree"
+          exit 1
+        fi
+        uv run --no-sync pytest "${TESTS[@]}" -v --tb=short --durations=10
+
   test-frontend:
     name: Run Frontend Tests
     runs-on: ubuntu-latest
