@@ -1,7 +1,7 @@
 """ anyplot.ai
 map-projections: World Map with Different Projections
-Library: plotnine 0.15.4 | Python 3.13.13
-Quality: 83/100 | Updated: 2026-05-23
+Library: plotnine 0.15.9 | Python 3.14.10
+Quality: 84/100 | Updated: 2026-12-11
 """
 
 import os
@@ -24,7 +24,6 @@ from plotnine import (
     facet_wrap,
     geom_path,
     geom_polygon,
-    geom_text,
     ggplot,
     labs,
     theme,
@@ -911,6 +910,54 @@ continents_raw = [
     ("Asia", _AS_LON, _AS_LAT),
     ("Australia", _AU_LON, _AU_LAT),
     ("Antarctica", _AN_LON_F, _AN_LAT_F),
+    # Major islands (coarse outlines)
+    (
+        "Greenland",
+        np.array([-73, -60, -50, -42, -22, -19, -22, -34, -44, -52, -58, -68, -73]),
+        np.array([78, 82, 83, 83, 82, 74, 70, 66, 60, 62, 67, 76, 78]),
+    ),
+    (
+        "Great Britain",
+        np.array([-5.5, -3, -2, 0, 1.7, 0, -2, -3, -5, -3, -6, -5.5]),
+        np.array([50, 50.5, 51, 51, 52.8, 53.5, 55, 56, 58.6, 58.5, 56.5, 50]),
+    ),
+    ("Ireland", np.array([-10, -8, -6, -6, -8, -10]), np.array([52, 51.5, 52.5, 55, 54.5, 53.5])),
+    ("Iceland", np.array([-24, -19, -14, -14, -18, -22, -24]), np.array([65.5, 66.5, 66, 64.5, 63.4, 63.8, 65.5])),
+    (
+        "Japan",
+        np.array([130, 132, 135, 140, 142, 141, 140, 138, 135, 131, 130]),
+        np.array([31, 34, 34, 35, 39, 41.5, 40, 37, 35.5, 34, 31]),
+    ),
+    ("Hokkaido", np.array([140, 142, 145, 143, 141, 140]), np.array([42, 45.5, 43.5, 42, 41.5, 42])),
+    ("Madagascar", np.array([44, 47, 50, 49, 47, 44, 43.5, 44]), np.array([-25, -25, -15, -12, -16, -19, -22, -25])),
+    ("Sumatra", np.array([95, 98, 104, 106, 104, 101, 97, 95]), np.array([5.5, 4, -1, -5.5, -5, -2, 2, 5.5])),
+    ("Borneo", np.array([109, 112, 117, 119, 117, 114, 110, 109]), np.array([1, 3, 7, 5, 1, -3.5, -3, 1])),
+    ("Java", np.array([105.5, 108, 112, 114.5, 111, 106, 105.5]), np.array([-6.5, -6, -6.8, -8, -8.3, -7, -6.5])),
+    ("Sulawesi", np.array([119, 121, 125, 123, 122, 120, 119]), np.array([-3, 1, 1.5, -1, -4, -5.5, -3])),
+    (
+        "New Guinea",
+        np.array([131, 135, 141, 147, 151, 147, 142, 138, 134, 131]),
+        np.array([-1, -3.5, -2.5, -6, -10, -10, -8.5, -8, -4, -1]),
+    ),
+    ("Philippines", np.array([120, 122, 124, 126, 125, 122, 120]), np.array([18.5, 18, 13, 8, 6, 14, 18.5])),
+    (
+        "New Zealand N",
+        np.array([172.7, 175, 178.5, 176, 174.5, 172.7]),
+        np.array([-34.5, -37, -37.7, -39.5, -41.5, -34.5]),
+    ),
+    (
+        "New Zealand S",
+        np.array([172.7, 174, 171, 168, 166.5, 170, 172.7]),
+        np.array([-40.5, -41.7, -44.5, -46.5, -45.5, -42.5, -40.5]),
+    ),
+    ("Tasmania", np.array([144.7, 148, 147, 145.5, 144.7]), np.array([-41, -41, -43.5, -43.5, -41])),
+    ("Cuba", np.array([-85, -80, -74, -77, -82, -85]), np.array([22, 23, 20, 19.8, 22.5, 22])),
+    (
+        "Baffin and Arctic Canada",
+        np.array([-80, -75, -65, -62, -68, -78, -90, -80]),
+        np.array([73.5, 71, 67, 63, 62, 65, 70, 73.5]),
+    ),
+    ("Sri Lanka", np.array([80, 82, 81.5, 80, 80]), np.array([9.5, 7.5, 6, 6, 9.5])),
 ]
 
 # === Country borders (major borders as path lines) ===
@@ -962,6 +1009,27 @@ _borders_raw = [
     ("NGA-TCD", np.array([8, 12, 14]), np.array([14, 13, 13])),
     # Africa: Ethiopia–Sudan
     ("ETH-SDN", np.array([33, 35, 38]), np.array([12, 11, 8])),
+    # Closed national outlines drawn as borders
+    (
+        "Germany",
+        np.array([6, 6, 8, 10, 14, 15, 13, 10, 8, 6]),
+        np.array([50, 53, 55, 54.5, 54, 51, 48.5, 47.5, 48, 50]),
+    ),
+    (
+        "Italy",
+        np.array([7, 10, 13, 14, 16, 18, 16, 15, 12, 9, 7]),
+        np.array([44, 46.5, 46.5, 44, 41, 40, 38, 38, 41, 44.3, 44]),
+    ),
+    ("Spain", np.array([-9, -2, 3, 0, -2, -6, -9]), np.array([43, 43.5, 42.3, 39, 36.5, 36, 43])),
+    ("Egypt", np.array([25, 34, 35, 32, 25, 25]), np.array([31.5, 31.3, 28, 22, 22, 31.5])),
+    (
+        "Argentina",
+        np.array([-65, -58, -57, -63, -68, -72, -69, -66, -65]),
+        np.array([-22, -27, -35, -41, -50, -52, -55, -40, -22]),
+    ),
+    ("Kazakhstan", np.array([50, 62, 70, 80, 87, 82, 68, 55, 50]), np.array([48, 51, 55, 51, 49, 45, 41, 42, 48])),
+    ("Indonesia-Malaysia", np.array([100, 103, 104, 101, 100]), np.array([6, 6, 1.5, 3, 6])),
+    ("Australia states", np.array([129, 129, 141, 141]), np.array([-14, -35, -35, -29])),
 ]
 
 # Build continent DataFrame
@@ -1021,20 +1089,6 @@ df_all_bord = pd.concat(all_bord, ignore_index=True)
 for df in (df_all_cont, df_all_grat, df_all_bord):
     df["projection"] = pd.Categorical(df["projection"], categories=proj_order, ordered=True)
 
-# Per-panel distortion annotations (DE-03)
-PROJ_NOTES = {
-    "Equirectangular": "equidistant cylindrical",
-    "Mercator": "conformal · area-distorting",
-    "Robinson": "compromise · balanced",
-    "Mollweide": "equal-area pseudocylindrical",
-}
-annot_records = []
-for proj in proj_order:
-    x_a, y_a = PROJ_FNS[proj](np.array([0.0]), np.array([-50.0]))
-    annot_records.append({"projection": proj, "x": float(x_a[0]), "y": float(y_a[0]), "label": PROJ_NOTES[proj]})
-df_annot = pd.DataFrame(annot_records)
-df_annot["projection"] = pd.Categorical(df_annot["projection"], categories=proj_order, ordered=True)
-
 # Plot
 plot = (
     ggplot()
@@ -1048,7 +1102,6 @@ plot = (
         alpha=0.85,
     )
     + geom_path(aes(x="x", y="y", group="proj_border"), data=df_all_bord, color=INK, size=0.35, alpha=0.65)
-    + geom_text(aes(x="x", y="y", label="label"), data=df_annot, color=INK_SOFT, size=7, ha="center")
     + facet_wrap("~projection", ncol=2, scales="free")
     + coord_fixed(ratio=1.0)
     + labs(
