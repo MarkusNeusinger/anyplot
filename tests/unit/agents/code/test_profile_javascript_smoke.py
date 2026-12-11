@@ -47,7 +47,7 @@ from agents.anyplot.code.treesitter import Source, syntax_problems
 from core.adaptability import CHECKER_VERSION
 from core.perturbation import perturbations
 from core.smoke_run import SmokeRun as CoreSmokeRun
-from core.smoke_run import code_sha256, pair_exit_code
+from core.smoke_run import code_sha256, kill_group, pair_exit_code
 from core.spec_roles import parse_roles
 
 
@@ -365,20 +365,29 @@ def _result(smoke: SmokeRun, name: str) -> dict[str, object]:
 
 
 def _processes_naming(path: Path) -> list[int]:
-    """The PIDs whose command line names `path`: a child process the harness failed to kill."""
+    """The PIDs whose command line or working directory is inside `path`: a child the harness failed to kill."""
     proc_root = Path("/proc")
     if not proc_root.is_dir():
         return []
-    needle = str(path).encode()
+    resolved = path.resolve()
+    needle = str(resolved).encode()
     found: list[int] = []
     for entry in proc_root.iterdir():
         if not entry.name.isdigit():
             continue
+        matched = False
         try:
             cmdline = (entry / "cmdline").read_bytes()
+            matched = needle in cmdline
         except OSError:
-            continue
-        if needle in cmdline:
+            pass
+        if not matched:
+            try:
+                cwd = Path(os.readlink(entry / "cwd"))
+                matched = cwd.is_relative_to(resolved)
+            except OSError:
+                pass
+        if matched:
             found.append(int(entry.name))
     return found
 
@@ -1275,7 +1284,12 @@ class TestExecutionWithNode:
         for later in ("fewer_rows", "more_rows", "scaled", "missing_number", ZONE_NAME):
             assert _result(smoke, later)["status"] == "pass"
             assert _result(smoke, later)["canvas"] == {"light": "3200x1800"}
-        assert _processes_naming(keep.resolve()) == []
+        leftover = _processes_naming(keep.resolve())
+        try:
+            assert leftover == []
+        finally:
+            for pid in leftover:
+                kill_group(pid)
 
     @needs_node
     def test_advisory_missing_nullable_binding_missing_number_dark_theme_and_kept_dir_hygiene(
