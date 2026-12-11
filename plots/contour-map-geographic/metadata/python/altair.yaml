@@ -2,133 +2,129 @@ library: altair
 language: python
 specification_id: contour-map-geographic
 created: '2026-01-17T11:55:07Z'
-updated: '2026-05-20T23:28:09Z'
+updated: '2026-12-11T02:47:38Z'
 generated_by: claude-sonnet
-workflow_run: 26194166508
+workflow_run: 48699849272
 issue: 3772
-language_version: 3.13.13
-library_version: 6.1.0
+language_version: 3.14.10
+library_version: 6.3.0
 preview_url_light: https://storage.googleapis.com/anyplot-images/plots/contour-map-geographic/python/altair/plot-light.png
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/contour-map-geographic/python/altair/plot-dark.png
 preview_html_light: https://storage.googleapis.com/anyplot-images/plots/contour-map-geographic/python/altair/plot-light.html
 preview_html_dark: https://storage.googleapis.com/anyplot-images/plots/contour-map-geographic/python/altair/plot-dark.html
-quality_score: 65
+quality_score: 88
 review:
   strengths:
-  - Contour paths computed with contourpy and drawn as true isolines via detail +
-    order encodings
-  - Real TopoJSON country borders via alt.topo_feature under a shared Mercator projection
-  - Theme tokens threaded through title, color bar and isolines; chrome correct in
-    both renders
+  - Isolines are true contourpy paths of the gridded field, drawn as Altair lines
+    with detail + order encodings under the same Mercator projection as the basemap
+  - Imprint imprint_seq fields ramp with the theme's own stops, the domain placed
+    by stop position, so both renders keep the field readable
+  - Haloed borders, isolines and labels keep every layer legible on every field color
+    in both themes
+  - Contour labels rotated along the local line direction through a data-driven angle
+    encoding, one per level, staggered across the map
+  - alt.topo_feature country borders and tooltips with readable titles in the HTML
+    output
   weaknesses:
-  - 'VQ-01 (both): the contour labels ''15°C'' and ''25°C'' render as solid blobs
-    because the 2 px halo stroke (x4 scale) covers the 13 px glyphs → readable labels.
-    Likely cause: mark_text with fill and stroke on the same layer; draw a halo layer
-    under a plain text layer.'
-  - 'VQ-07, SC-02 (both): the field uses BrBG (warm = green, cold = brown) with the
-    same stops in both themes → the imprint_div fields ramp with the theme''s page
-    midpoint (C5). Likely cause: scheme=''brownbluegreen''.'
-  - 'VQ-03 (both): isolines at strokeWidth 0.9 are thin, and in dark the light isolines
-    almost vanish on the pale northern field → about 1.4 with a field that contrasts
-    with them. Likely cause: mark_line strokeWidth=0.9 and the light-only colormap.'
-  - 'SC-02 (both): isolines are jagged with dozens of small spurious islands, not
-    smooth lines (C1) → smooth isolines. Likely cause: noise sigma 0.3 on a 5 °C-scale
-    field.'
-  - 'SC-02 (both): only two labels for the visible levels, the 20 °C line unlabelled
-    (C3) → labels on every visible level. Likely cause: label filter limited to levels
-    -5, 5, 15, 25 in a lon/lat box.'
-  - 'VQ-05 (both): the map fills about 70 % of the canvas with wide empty margins
-    and the borders spill past the field on the right → fill the canvas. Likely cause:
-    W, H = 600, 310 padded to 3200x1800 without autosize fit.'
-  - 'SC-03 (both): the color bar domain is fixed at -10..30 while the data spans about
-    3..31, so its lower third is never used → derive the domain from the data. Likely
-    cause: scale domain=[-10, 30].'
-  - 'Suggestion: a finer raster would remove the visible square grid in the field.'
+  - 'SC-03 (both): the color bar runs from about 1 to 33 °C because its domain is
+    the min and max of the whole grid (lat 28–74, lon -32–62), while the projection
+    crops the map to about 7–29 °C, so the mint low end of the bar never appears on
+    the map → grid extent matched to the visible map, so the bar spans the values
+    shown. Likely cause: lat_axis/lon_axis wider than the projected view (scale 450,
+    center [14, 52]).'
+  - 'Suggestion: the label anchor box (lon -18–48, lat 37–63) is hard-coded to this
+    projection; deriving it from the view would keep labels on screen with other data.'
   image_description: |-
     Light render (plot-light.png):
-      Background: warm off-white #FAF8F1; the map occupies only about 70 % of the canvas with wide empty margins.
-      Chrome: title in dark ink, readable; color bar 'Temp (°C)' with ticks -10 to 30 on a light box, readable, title touching the frame.
-      Data: Mercator map of Europe with grey borders (spilling past the field on the right) over a BrBG field in pale teal to deep teal; the brown lower half of the color bar never appears. Thin dark isolines at 15, 20 and 25 °C, jagged with dozens of small noise islands. Two labels '15°C' and '25°C' render as white blobs: the white halo stroke covers the glyphs.
-      Legibility verdict: FAIL (contour labels unreadable)
+      Background: warm off-white #FAF8F1 around a Mercator map of Europe that fills the canvas.
+      Chrome: dark title 'contour-map-geographic · python · altair · anyplot.ai' centred; color bar 'Temperature (°C)' with ticks 10, 20, 30 in a light box on the right; all readable.
+      Data: imprint_seq fields ramp from mint-green in the north through brand green to deep blue over the Mediterranean; grey country borders with a light halo; smooth dark isolines with a light halo at 10, 15, 20, 25 °C, each labelled once in bold, rotated along its line.
+      Legibility verdict: PASS
 
     Dark render (plot-dark.png):
-      Background: warm near-black #1A1A17 around the map.
-      Chrome: title and color bar text in light ink, readable.
-      Data: the same light BrBG field as the light render (no dark stops), so a pale teal block sits on the dark page; isolines flip to light ink and almost vanish on the pale northern field; the two labels render as dark blobs.
-      Legibility verdict: FAIL (contour labels unreadable)
+      Background: warm near-black #1A1A17.
+      Chrome: title, color bar title and ticks in light ink, readable; legend box on the elevated dark surface; no dark-on-dark text.
+      Data: the dark fields stops, dark olive-green in the north through brand green to pale blue in the south; light isolines with a dark halo and light labels with a dark halo, readable on every field color; borders grey with a dark halo.
+      Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
-      score: 15
+      score: 30
       max: 30
       items:
       - id: VQ-01
         name: Text Legibility
-        score: 0
+        score: 8
         max: 8
-        passed: false
-        comment: 'Contour labels unreadable in both renders: the halo stroke swallows
-          the glyphs'
+        passed: true
+        comment: 'All text readable in both themes: title 16, color bar title 12,
+          ticks 10, contour labels 12 bold with a page-colored halo'
       - id: VQ-02
         name: No Overlap
         score: 6
         max: 6
         passed: true
-        comment: No text collisions
+        comment: No text collisions; contour labels sit on their lines with halos,
+          clear of the color bar
       - id: VQ-03
         name: Element Visibility
-        score: 3
+        score: 6
         max: 6
-        passed: false
-        comment: Isolines thin, and the light isolines nearly vanish on the pale field
-          in dark
+        passed: true
+        comment: Isolines 1.5 px with a 3.4 px page halo stand out on every field
+          color in both themes; borders haloed
       - id: VQ-04
         name: Color Accessibility
         score: 2
         max: 2
         passed: true
-        comment: No red-green signal
+        comment: Sequential lightness ramp, no red-green signal
       - id: VQ-05
         name: Layout & Canvas
-        score: 2
+        score: 4
         max: 4
-        passed: false
-        comment: Map uses about 70 % of the canvas; borders spill outside the field
+        passed: true
+        comment: autosize fit fills the 3200x1800 canvas; map, title and color bar
+          balanced, nothing cut off
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
         max: 2
         passed: true
-        comment: Color bar names variable and unit
+        comment: Color bar titled 'Temperature (°C)' with unit; a map needs no axis
+          titles
       - id: VQ-07
         name: Palette Compliance
-        score: 0
+        score: 2
         max: 2
-        passed: false
-        comment: BrBG colormap, not imprint_div/imprint_seq, and no dark stops
+        passed: true
+        comment: 'imprint_seq fields ramp with the theme''s stops (mint→green→blue→violet
+          light, olive→green→pale blue dark); backgrounds #FAF8F1 / #1A1A17'
     design_excellence:
-      score: 8
+      score: 12
       max: 20
       items:
       - id: DE-01
         name: Aesthetic Sophistication
-        score: 4
+        score: 6
         max: 8
         passed: false
-        comment: Style-guide baseline
+        comment: 'Layered halos under borders, isolines and labels give a clear hierarchy:
+          field < borders < isolines < labels; bold rotated labels'
       - id: DE-02
         name: Visual Refinement
-        score: 2
+        score: 4
         max: 6
         passed: false
-        comment: Nothing beyond the baseline
+        comment: Labels rotated along the local line direction in Mercator space and
+          staggered across longitudes so they never stack; cells square on the map
       - id: DE-03
         name: Data Storytelling
         score: 2
         max: 6
         passed: false
-        comment: Field displayed, no focal point
+        comment: Field and isolines displayed; no focal point chosen beyond the Notes
     spec_compliance:
-      score: 12
+      score: 14
       max: 15
       items:
       - id: SC-01
@@ -139,24 +135,25 @@ review:
         comment: Contour lines over a geographic basemap
       - id: SC-02
         name: Required Features
-        score: 2
+        score: 4
         max: 4
-        passed: false
-        comment: C1 isolines not smooth (noise islands), C3 only two unreadable labels,
-          C5 BrBG maps warm to green
+        passed: true
+        comment: Smooth isolines over country borders (C1), round 5 °C interval (C2),
+          one label per visible level along its line (C3), imprint_seq field with
+          color bar naming variable and unit (C5)
       - id: SC-03
         name: Data Mapping
         score: 2
         max: 3
         passed: false
-        comment: Color bar domain hard-coded to -10..30 while the data spans about
-          3..31
+        comment: Color bar domain spans the whole grid (~1–33 °C) while the projection
+          crops the grid to about 7–29 °C (defect line)
       - id: SC-04
         name: Title & Legend
         score: 3
         max: 3
         passed: true
-        comment: Mandated title, color bar 'Temp (°C)'
+        comment: Mandated title; color bar 'Temperature (°C)'
     data_quality:
       score: 15
       max: 15
@@ -166,19 +163,22 @@ review:
         score: 6
         max: 6
         passed: true
-        comment: Field, isolines, basemap, color bar
+        comment: Field, isolines, labels, basemap and color bar; a closed-ish dip
+          around the Alps
       - id: DQ-02
         name: Realistic Context
         score: 5
         max: 5
         passed: true
-        comment: Summer temperature over Europe
+        comment: Plausible European summer temperature field, warm Mediterranean,
+          cool Scandinavia, cooler Alps
       - id: DQ-03
         name: Appropriate Scale
         score: 4
         max: 4
         passed: true
-        comment: Plausible values; no Check values in the spec
+        comment: Values about 7–30 °C in view are realistic for a summer mean; no
+          Check values in the spec
     code_quality:
       score: 10
       max: 10
@@ -188,64 +188,71 @@ review:
         score: 3
         max: 3
         passed: true
-        comment: Flat script
+        comment: Top to bottom; two short helpers (mercator_y, lonlat) above their
+          first use
       - id: CQ-02
         name: Reproducibility
         score: 2
         max: 2
         passed: true
-        comment: Seeded
+        comment: Deterministic field, no randomness
       - id: CQ-03
         name: Clean Imports
         score: 2
         max: 2
         passed: true
-        comment: All used
+        comment: All imports used
       - id: CQ-04
         name: Code Elegance
         score: 2
         max: 2
         passed: true
-        comment: Appropriate
+        comment: contourpy computes the isolines; no hand-written algorithm a call
+          replaces
       - id: CQ-05
         name: Output & API
         score: 1
         max: 1
         passed: true
-        comment: plot-{THEME}.png and .html
+        comment: plot-{THEME}.png and plot-{THEME}.html, current API
     library_mastery:
-      score: 5
+      score: 7
       max: 10
       items:
       - id: LM-01
         name: Idiomatic Usage
+        score: 4
+        max: 5
+        passed: false
+        comment: Escaped fields with type=, layered chart under a shared projection,
+          detail + order encodings for paths, angle encoding with scale=None
+      - id: LM-02
+        name: Distinctive Features
         score: 3
         max: 5
         passed: false
-        comment: Layered chart with projection; shorthand field strings
-      - id: LM-02
-        name: Distinctive Features
-        score: 2
-        max: 5
-        passed: false
-        comment: alt.topo_feature basemap with Vega projection, tooltips
+        comment: alt.topo_feature basemap through a Vega Mercator projection, data-driven
+          text angle, tooltips in the HTML
   verdict: APPROVED
   model: claude-opus-5-5
-  criteria_version: qc-05363de124.aqr-9b09b6afa2.sg-52df7d232a.lib-7008ecd1e0
+  criteria_version: qc-933b623afc.aqr-60cf7fd770.sg-461c4c05fa.lib-27200aa4e8
+  rendered_at: '2026-12-11T02:43:22Z'
 impl_tags:
   dependencies:
   - contourpy
   - pillow
   techniques:
-  - layer-composition
-  - hover-tooltips
+  - colorbar
   - annotations
+  - layer-composition
   - html-export
+  - hover-tooltips
   patterns:
   - data-generation
-  - matrix-construction
+  - long-to-wide
   - iteration-over-groups
   dataprep: []
   styling:
+  - publication-ready
   - custom-colormap
-  - alpha-blending
+  - edge-highlighting
