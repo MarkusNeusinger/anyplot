@@ -2,55 +2,51 @@ library: bokeh
 language: python
 specification_id: map-route-path
 created: '2026-01-19T17:53:54Z'
-updated: '2026-05-21T06:03:36Z'
+updated: '2026-12-11T02:52:58Z'
 generated_by: claude-sonnet
-workflow_run: 26207466934
+workflow_run: 48700737784
 issue: 3768
-language_version: 3.13.13
-library_version: 3.9.0
+language_version: 3.14.10
+library_version: 3.10.2
 preview_url_light: https://storage.googleapis.com/anyplot-images/plots/map-route-path/python/bokeh/plot-light.png
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/map-route-path/python/bokeh/plot-dark.png
 preview_html_light: https://storage.googleapis.com/anyplot-images/plots/map-route-path/python/bokeh/plot-light.html
 preview_html_dark: https://storage.googleapis.com/anyplot-images/plots/map-route-path/python/bokeh/plot-dark.html
-quality_score: 79
+quality_score: 85
 review:
   strengths:
-  - Theme-switched CartoDB basemap (Positron / Dark Matter), quiet behind the route
-    and fitted to its extent
-  - Mercator axis types label Web Mercator coordinates in degrees
-  - Start (green circle) and end (purple square) differ by shape and color
-  - Full chrome token coverage in both themes; HTML output keeps pan/zoom
+  - Mercator axis types (x_axis_type/y_axis_type='mercator') label the Web Mercator
+    coordinates in degrees, so the route reads in latitude and longitude
+  - Theme-switched Esri Canvas tiles (Light Gray / Dark Gray Base) via WMTSTileSource
+    give a quiet basemap behind the route in both themes, with the view fitted to
+    the route
+  - Waypoints colored through LinearColorMapper with the Imprint SEQ_MARKS stops per
+    theme and decoded by a ColorBar titled 'Trail progress (%)'
+  - Start (green circle) and end (purple square) differ by shape and color, and the
+    legend glyphs match them
+  - The track switchbacks north-east with small GPS wobble, a believable mountain
+    hike at RMNP coordinates
+  - HTML output keeps bokeh's pan and zoom for exploring the route
   weaknesses:
-  - 'VQ-07 (both): the waypoint dots and the colorbar use Viridis256 (purple→yellow),
-    a colormap the style guide forbids → the Imprint sequential ramp with the SEQ_MARKS
-    stops per theme. Likely cause: LinearColorMapper(palette=Viridis256).'
-  - 'VQ-03 (both): the legend''s Start and End glyphs are 2-3 px dots, far smaller
-    than the 32 px circle and square they explain → legend glyphs about 30-40 px.
-    Likely cause: default legend glyph_width/glyph_height with no glyph size set.'
-  - 'DQ-02 (both): the hiking track is a smooth analytic S-curve (linear trend plus
-    one sine per axis) with no GPS jitter, switchbacks or contour-following, so it
-    does not read as a mountain trail → a track with switchbacks and small recording
-    noise. Likely cause: lats/lons built from 0.027*t + 0.003*sin(2πt) and 0.038*t
-    + 0.006*sin(πt).'
-  - 'Suggestion: sparse direction arrows (bokeh Arrow/VeeHead) along the path, as
-    the Notes allow.'
-  - 'Suggestion: draw the dots smaller than the line width so the green route line
-    frames them.'
+  - 'Suggestion: sparse direction arrows (bokeh Arrow with VeeHead) along the path,
+    as the Notes allow.'
+  - 'Suggestion: the colorbar comment still says ''purple = trail start, yellow =
+    trail end''; update it to the Imprint ramp''s colors.'
   image_description: |-
     Light render (plot-light.png):
-      Background: warm off-white #FAF8F1 page around a CartoDB Positron basemap (pale green terrain, grey streams labelled Big Thompson River, Cub Lake, Spruce Lake).
-      Chrome: title 'Rocky Mountain Trail · map-route-path · python · bokeh · anyplot.ai', Longitude/Latitude axis titles, degree ticks, Start/End legend top right with tiny 2-3 px glyphs, Viridis colorbar 'Trail Progress (%)'; all readable.
-      Data: thin green route line under 200 Viridis dots (purple at start → teal → yellow at end), green start circle lower left, purple square at the end top right.
+      Background: warm off-white #FAF8F1 page around an Esri Light Gray Canvas basemap (pale grey-green terrain, faint grey streams labelled Spruce Creek, Big Thompson River, Fern Creek, Beaver Brook, two small lakes).
+      Chrome: title 'Rocky Mountain Trail · map-route-path · python · bokeh · anyplot.ai' in dark ink, Longitude/Latitude axis titles, degree ticks (-105.7 … -105.62, 40.35 … 40.38), Start/End legend top right on the elevated surface, colorbar 'Trail progress (%)' 0–100 on the right; all readable.
+      Data: 200 waypoints along a switchbacking trail climbing north-east, colored along the Imprint sequential ramp from #009E73 green at the start through blue to deep navy-purple at the end, over a #009E73 route line; large green start circle lower centre-left, purple #C475FD end square top centre.
       Legibility verdict: PASS
 
     Dark render (plot-dark.png):
-      Background: warm near-black #1A1A17 page around a CartoDB Dark Matter basemap with faint grey streams and lakes.
-      Chrome: all text in light tokens, readable; no dark-on-dark.
-      Data: identical Viridis dots, green start circle and purple end square as light.
+      Background: warm near-black #1A1A17 page around an Esri Dark Gray Canvas basemap with faint grey streams and dark lakes.
+      Chrome: title, axis titles, ticks, legend and colorbar labels in the light tokens, all readable; no dark-on-dark.
+      Data: same route; the waypoint ramp uses the dark-theme stops (olive → #009E73 → pale blue #CDD9FF), as the continuous ramp should; start circle #009E73 and end square #C475FD identical to the light render.
       Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
-      score: 26
+      score: 30
       max: 30
       items:
       - id: VQ-01
@@ -58,65 +54,65 @@ review:
         score: 8
         max: 8
         passed: true
-        comment: Title 50pt, axis titles 42pt, ticks/legend/colorbar 34pt, all INK/INK_SOFT
-          tokens; readable in both themes
+        comment: Title 50pt, axis titles 42pt, ticks/legend 34pt, colorbar 28–30pt,
+          all INK/INK_SOFT tokens; readable in both themes
       - id: VQ-02
         name: No Overlap
         score: 6
         max: 6
         passed: true
-        comment: No text collisions; basemap labels are faint and sit clear of the
-          route
+        comment: No text collisions; legend and colorbar clear of the route and end
+          marker
       - id: VQ-03
         name: Element Visibility
-        score: 4
+        score: 6
         max: 6
         passed: true
-        comment: Route and 200 waypoints visible; the legend's Start/End glyphs are
-          2-3 px dots that do not match the 32 px markers (defect line)
+        comment: 200 waypoints at 12 px with page-colored outlines, route line, 32
+          px start/end markers; legend glyphs visible and matching shape and color
       - id: VQ-04
         name: Color Accessibility
         score: 2
         max: 2
         passed: true
-        comment: Viridis is CVD-safe; start/end differ by shape
+        comment: Ramp varies in lightness; start/end differ by shape as well as color
       - id: VQ-05
         name: Layout & Canvas
         score: 4
         max: 4
         passed: true
-        comment: Plot area fills the canvas, colorbar and legend balanced, nothing
+        comment: Plot area fills the canvas; legend and colorbar balanced; nothing
           cut off
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
         max: 2
         passed: true
-        comment: Longitude / Latitude on Mercator degree ticks; colorbar 'Trail Progress
-          (%)'
+        comment: Longitude / Latitude on degree ticks; colorbar 'Trail progress (%)'
       - id: VQ-07
         name: Palette Compliance
-        score: 0
+        score: 2
         max: 2
-        passed: false
-        comment: 'Waypoint dots and colorbar use Viridis256, a forbidden colormap
-          (defect line); route #009E73, end #C475FD, backgrounds correct'
+        passed: true
+        comment: 'Route and start #009E73, end #C475FD; waypoints use the Imprint
+          SEQ_MARKS stops per theme; backgrounds #FAF8F1 / #1A1A17'
     design_excellence:
-      score: 8
+      score: 9
       max: 20
       items:
       - id: DE-01
         name: Aesthetic Sophistication
         score: 4
         max: 8
-        passed: true
+        passed: false
         comment: Style-guide baseline, nothing beyond it
       - id: DE-02
         name: Visual Refinement
-        score: 2
+        score: 3
         max: 6
         passed: false
-        comment: Subtle grid and theme chrome; quiet basemap, nothing beyond the baseline
+        comment: Grid alpha tuned per theme to stay below the basemap (0.06 / 0.09)
+          and page-colored outlines separating the dense waypoints
       - id: DE-03
         name: Data Storytelling
         score: 2
@@ -133,21 +129,22 @@ review:
         score: 5
         max: 5
         passed: true
-        comment: Route path map with connected waypoints in Mercator coordinates
+        comment: 'Route path map: waypoints connected in sequence on a basemap'
       - id: SC-02
         name: Required Features
         score: 4
         max: 4
         passed: true
-        comment: Line, start/end markers, gradient with colorbar, CartoDB basemap
-          (Positron / Dark Matter) all present
+        comment: Continuous line, distinct start/end markers, gradient with named
+          color bar, geographic basemap, zoom/pan in HTML; arrows optional and not
+          drawn
       - id: SC-03
         name: Data Mapping
         score: 3
         max: 3
         passed: true
-        comment: Longitude→x, latitude→y via Web Mercator; all 200 waypoints at their
-          values, view fitted to the route
+        comment: Longitude→x, latitude→y via Web Mercator; all waypoints at their
+          values in sequence; view fitted to the route
       - id: SC-04
         name: Title & Legend
         score: 3
@@ -156,7 +153,7 @@ review:
         comment: Title 'Rocky Mountain Trail · map-route-path · python · bokeh · anyplot.ai';
           legend Start/End matches markers
     data_quality:
-      score: 14
+      score: 15
       max: 15
       items:
       - id: DQ-01
@@ -164,21 +161,21 @@ review:
         score: 6
         max: 6
         passed: true
-        comment: Path, sequence, gradient, distinct endpoints all shown
+        comment: Path, sequence, progress gradient and distinct endpoints all shown
       - id: DQ-02
         name: Realistic Context
-        score: 4
+        score: 5
         max: 5
         passed: true
-        comment: Rocky Mountain NP setting is neutral, but the track is a smooth analytic
-          sine S-curve without GPS jitter or switchbacks (defect line)
+        comment: Hiking track in Rocky Mountain NP with switchbacks and GPS wobble;
+          neutral and plausible
       - id: DQ-03
         name: Appropriate Scale
         score: 4
         max: 4
         passed: true
-        comment: About 3.2 km east and 3 km north at RMNP coordinates; plausible hike
-          segment scale
+        comment: About 200 waypoints ~35 m apart, ~4 km north and ~2.7 km east at
+          RMNP coordinates; checked against the tick ranges
     code_quality:
       score: 10
       max: 10
@@ -188,13 +185,13 @@ review:
         score: 3
         max: 3
         passed: true
-        comment: Flat script; ramp_color is the helper the bokeh library prompt mandates
+        comment: Flat script; ramp_color is the helper the bokeh library prompt provides
       - id: CQ-02
         name: Reproducibility
         score: 2
         max: 2
         passed: true
-        comment: np.random.seed(42) set, data deterministic
+        comment: np.random.seed(42)
       - id: CQ-03
         name: Clean Imports
         score: 2
@@ -212,7 +209,8 @@ review:
         score: 1
         max: 1
         passed: true
-        comment: Saves plot-{THEME}.html and plot-{THEME}.png; current API
+        comment: Saves plot-{THEME}.html and plot-{THEME}.png per the library prompt's
+          Selenium pattern
     library_mastery:
       score: 6
       max: 10
@@ -221,30 +219,34 @@ review:
         name: Idiomatic Usage
         score: 4
         max: 5
-        passed: true
-        comment: ColumnDataSource, field+transform color mapping, ColorBar, Title
-          layout, add_tile
+        passed: false
+        comment: ColumnDataSource with field+transform color mapping, mercator axis
+          types, ColorBar, Title layout, WMTSTileSource
       - id: LM-02
         name: Distinctive Features
         score: 2
         max: 5
         passed: false
-        comment: Mercator axis types that label Web Mercator coordinates in degrees
-          and theme-switched tile providers
+        comment: Mercator axis types labelling Web Mercator in degrees and theme-switched
+          WMTS tiles
   verdict: APPROVED
   model: claude-opus-5-5
-  criteria_version: qc-05363de124.aqr-9b09b6afa2.sg-52df7d232a.lib-5823bf4a9f
+  criteria_version: qc-933b623afc.aqr-60cf7fd770.sg-461c4c05fa.lib-d1e55bc6e3
+  rendered_at: '2026-12-11T02:49:34Z'
 impl_tags:
   dependencies:
   - selenium
   techniques:
   - colorbar
+  - basemap-tiles
+  - custom-legend
   - html-export
   patterns:
   - data-generation
   - columndatasource
-  dataprep: []
+  dataprep:
+  - coordinate-projection
+  - cumulative-sum
   styling:
-  - alpha-blending
   - custom-colormap
-  - edge-highlighting
+  - theme-adaptive
