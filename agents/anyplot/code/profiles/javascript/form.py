@@ -3678,20 +3678,19 @@ def _check_literals(
                 obj = js_object(node)
                 if prop is not None and obj is not None:
                     if prop == "columns" and _expr_is_record_array(jsrc, obj, flow):
-                        if not discovery:
-                            continue
                         if node.type == "subscript_expression":
                             idx = node.child_by_field_name("index")
                             if idx is not None:
                                 seen_literal_strings.add(js_unwrap(idx).id)
-                        found.append(
-                            Finding(
-                                "column-literal",
-                                first_line(node),
-                                f"discovers columns from `{_snippet(src, node)}` instead of using column constants",
-                                "records have no `.columns` contract when the user's table is substituted",
+                        if discovery:
+                            found.append(
+                                Finding(
+                                    "column-literal",
+                                    first_line(node),
+                                    f"discovers columns from `{_snippet(src, node)}` instead of using column constants",
+                                    "records have no `.columns` contract when the user's table is substituted",
+                                )
                             )
-                        )
                     elif prop in sample.columns and _expr_is_record(jsrc, obj, flow):
                         if node.type == "subscript_expression":
                             idx = node.child_by_field_name("index")
@@ -3740,16 +3739,15 @@ def _check_literals(
                 callee = js_callee(src, node) or ""
                 args = js_arguments(node)
                 if callee in ("Object.keys", "Object.entries") and args and _expr_is_record(jsrc, args[0], flow):
-                    if not discovery:
-                        continue
-                    found.append(
-                        Finding(
-                            "column-literal",
-                            first_line(node),
-                            f"discovers record columns with `{_snippet(src, node)}`",
-                            "column discovery from the record replaces the explicit column constants",
+                    if discovery:
+                        found.append(
+                            Finding(
+                                "column-literal",
+                                first_line(node),
+                                f"discovers record columns with `{_snippet(src, node)}`",
+                                "column discovery from the record replaces the explicit column constants",
+                            )
                         )
-                    )
                 else:
                     fn = node.child_by_field_name("function")
                     if (
