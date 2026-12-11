@@ -9,3 +9,5 @@
   including record-level `Date`, epoch-millisecond, naive-timestamp, and
   non-`null` absent-value checks, and reports per-library and total tables as a
   record-only CLI (`python -m agents.anyplot.code.profiles.javascript.form`).
+  On today's catalogue 176 of 312 checked MUI X files pass, and 2 of the other
+  four libraries' 1,243 (#19880).
