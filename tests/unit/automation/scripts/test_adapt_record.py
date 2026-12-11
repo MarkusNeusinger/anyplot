@@ -1,4 +1,4 @@
-"""automation/scripts/adapt_record.py: impl-review's adapt records, one per side of a Python, R, or Julia pair.
+"""automation/scripts/adapt_record.py: impl-review's adapt records, one per side of a Python, R, Julia, or JavaScript pair.
 
 The record format is the interface to the regen gate (`regen_gate.py adapt-route` and
 `decide --adapt-new/--adapt-prev`), so the tests pin the derived status table, the
@@ -165,6 +165,18 @@ class TestSharedCopies:
             "# anyplot.ai\n# bar-grouped: Grouped Bar Chart\n# Quality: pending\n#\n#\tNote\n\nusing CairoMakie\n"
         )
         jl_scored = jl_headed.replace("Quality: pending\n#\n#\tNote", "Quality: 82/100 | Updated: 2026-12-07")
+        js_headed = (
+            "// anyplot.ai\n// bar-grouped: Grouped Bar Chart\n// Library: d3 7.9.0 | JavaScript 22.23.3\n"
+            "// Quality: pending | Created: 2026-06-30\n//# anyplot-orientation: landscape\n\nconst x = 1;\n"
+        )
+        js_scored = js_headed.replace("pending | Created: 2026-06-30", "88/100 | Updated: 2026-12-11")
+        js_directive_first = "//# anyplot-orientation: landscape\n" + js_headed.replace(
+            "//# anyplot-orientation: landscape\n", ""
+        )
+        js_stale = (
+            "// anyplot.ai\n// Quality: 80/100\n//# anyplot-orientation: landscape\n"
+            "// anyplot.ai\n// Quality: pending\n\nconst x = 1;\n"
+        )
         for text in (
             SOURCE,
             UNCONVERTED.read_text(encoding="utf-8"),
@@ -183,10 +195,23 @@ class TestSharedCopies:
             "# anyplot.ai\n#= block =#\nusing CairoMakie\n",
             "# anyplot.ai\n#!/usr/bin/env julia\nusing CairoMakie\n",
             "# bar-grouped: missing anchor\nusing CairoMakie\n",
+            js_headed,
+            js_scored,
+            js_directive_first,
+            js_stale,
+            js_headed.replace("\n", "\r\n"),
+            "// anyplot.ai\n// Quality: pending\n// code comment\nconst x = 1;\n",
+            "// lead without quality\nconst x = 1;\n",
+            "//# anyplot-orientation: square",
             "x = 1\n",
             "",
         ):
-            assert ar.code_sha256(text) == smoke_run.code_sha256(text) == readiness_record.code_sha256(text)
+            for language in (None, "python", "r", "julia", "javascript"):
+                assert (
+                    ar.code_sha256(text, language)
+                    == smoke_run.code_sha256(text, language)
+                    == readiness_record.code_sha256(text, language)
+                )
 
     def test_rule_order_is_the_checkers(self):
         assert ar.RULE_ORDER == adaptability.RULE_ORDER
