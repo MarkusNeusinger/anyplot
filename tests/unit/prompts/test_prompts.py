@@ -1365,7 +1365,7 @@ GENERATE_PROMPT = WORKFLOW_PROMPTS_DIR / "impl-generate-claude.md"
 REPAIR_PROMPT = WORKFLOW_PROMPTS_DIR / "impl-repair-claude.md"
 ALL_LIBRARY_PROMPTS = sorted(path.name for path in LIBRARY_PROMPTS_DIR.glob("*.md"))
 PYTHON_AMENDMENT = "For Python (`LANGUAGE=python`)"
-PYTHON_R_JULIA_AMENDMENT = "For Python, R and Julia (`LANGUAGE=python`, `r` or `julia`)"
+EVERY_LANGUAGE_AMENDMENT = "In every language (`LANGUAGE=python`, `r`, `julia` or `javascript`)"
 
 
 def _python_block_after(content: str, heading: str) -> str:
@@ -1381,8 +1381,8 @@ def _section(content: str, heading: str) -> str:
 class TestAdaptableCode:
     """PR 2 of docs/concepts/adaptable-code.md: one copy of the convention, the
     generator's examples in its six zones, one Data block idiom per library,
-    the self-check of Step 3c, and the regen amendments for the languages it
-    checks (Python, R and Julia)."""
+    the self-check of Step 3c, and the regen amendments, which hold in every
+    language since each has a checker."""
 
     def test_the_convention_names_the_six_zones_and_the_markers(self) -> None:
         content = ADAPTABLE_CODE.read_text()
@@ -1473,15 +1473,15 @@ class TestAdaptableCode:
 
     def test_step_3c_follows_3b_and_never_blocks(self) -> None:
         content = GENERATE_PROMPT.read_text()
-        start = content.index("### Step 3c: Adaptability self-check (Python, R and Julia)")
+        start = content.index("### Step 3c: Adaptability self-check (every language)")
         assert content.index("### Step 3b:") < start < content.index("## Step 4:")
         step = content[start : content.index("## Step 4:")]
         assert (
             "python -m core.smoke_run selfcheck plots/{SPEC_ID}/implementations/python/{LIBRARY}.py "
             "--log /tmp/anyplot-selfcheck.jsonl"
         ) in step
-        # R and Julia run the same two checks through the launchers impl-generate's "Prepare the R checks" and
-        # "Prepare the Julia checks" write.
+        # R, Julia and JavaScript run the same two checks through the launchers impl-generate's "Prepare the R
+        # checks", "Prepare the Julia checks" and "Prepare the JavaScript checks" write.
         assert (
             "/tmp/anyplot-r-checks/r-check smoke selfcheck plots/{SPEC_ID}/implementations/r/{LIBRARY}.R "
             "--log /tmp/anyplot-selfcheck.jsonl"
@@ -1493,13 +1493,22 @@ class TestAdaptableCode:
         ) in step
         assert "/tmp/anyplot-julia-checks/julia-check smoke pair --new" in step
         assert "> /tmp/anyplot-prev-src/{LIBRARY}.jl" in step
-        # JavaScript has no checker and stays out.
-        assert "**Python, R and Julia (`LANGUAGE=python`, `r` or `julia`) only; JavaScript skips this step.**" in step
-        assert "Julia and JavaScript skip" not in step
-        assert "implementations/javascript/" not in step
+        assert (
+            "/tmp/anyplot-js-checks/js-check smoke selfcheck plots/{SPEC_ID}/implementations/javascript/"
+            "{LIBRARY}{EXT} --log /tmp/anyplot-selfcheck.jsonl"
+        ) in step
+        assert "/tmp/anyplot-js-checks/js-check smoke pair --new" in step
+        assert "> /tmp/anyplot-prev-src/{LIBRARY}{EXT}" in step
+        # No language skips the step any more, and JavaScript's two extra failures are named.
+        assert "**Every language (`LANGUAGE=python`, `r`, `julia` or `javascript`) runs this step.**" in step
+        assert "skips this step" not in step
+        assert (
+            "two more things fail it: an error the page logs while it renders, even when a picture comes out, and a "
+            "picture that changes when the file renders once more in another time zone."
+        ) in step
         # The base rules the generator reads first say the same.
         generator = (PROMPTS_DIR / "plot-generator.md").read_text()
-        assert "4. **For Python, R and Julia**, run the adaptability self-check" in generator
+        assert "4. **In every language**, run the adaptability self-check" in generator
         assert "10-minute timeout" in step
         assert "**At most three attempts in total,**" in step
         assert "Adaptability never blocks the implementation" in step
@@ -1515,8 +1524,8 @@ class TestAdaptableCode:
         ) in step
         # Each sentence that keeps a session from damaging a plot for a clean check, pinned on its own.
         for sentence in (
-            "One attempt runs both commands (for R and Julia, the one), and you fix what both report before you "
-            "re-render.",
+            "One attempt runs both commands (for R, Julia and JavaScript, the one), and you fix what both report "
+            "before you re-render.",
             "Adaptability never blocks the implementation, and neither does readiness",
             "**Remove every refusal of the readiness check that you can remove without making the plot worse,** "
             "on a regeneration also the ones the previous file already had.",
@@ -1662,18 +1671,16 @@ class TestAdaptableCode:
             "7. ✅ If regenerating:",
         ],
     )
-    def test_the_five_regen_amendments_are_python_r_and_julia_only(self, anchor: str) -> None:
-        """The same prompt serves every language; JavaScript, which has no checker, keeps today's regen mindset."""
+    def test_the_five_regen_amendments_hold_in_every_language(self, anchor: str) -> None:
+        """The same prompt serves every language, and every language now has a checker, so each amendment names
+        all four."""
         line = next(line for line in GENERATE_PROMPT.read_text().splitlines() if anchor in line)
-        assert PYTHON_R_JULIA_AMENDMENT in line
-        assert "javascript" not in line.lower()
+        assert EVERY_LANGUAGE_AMENDMENT in line
 
-    def test_julia_converts_and_javascript_keeps_its_working_data_code(self) -> None:
+    def test_julia_and_javascript_convert_as_r_does(self) -> None:
         content = GENERATE_PROMPT.read_text()
-        assert (
-            "- **JavaScript (`LANGUAGE=javascript`):** the Data block convention applies to new files. On a "
-            "regeneration it is no reason to rewrite working data code"
-        ) in content
+        assert "no reason to rewrite working data code" not in content
+        assert "keeps its working data code" not in content
         assert "Julia and JavaScript (`LANGUAGE=julia`" not in content
         r_conversion = next(line for line in content.splitlines() if "**Converting an R file (`LANGUAGE=r`).**" in line)
         assert "/tmp/anyplot-r-checks/r-check form check plots/{SPEC_ID}/implementations/r/{LIBRARY}.R" in r_conversion
@@ -1690,22 +1697,60 @@ class TestAdaptableCode:
             julia_conversion
         )
         assert "The pure-conversion bound of 0.5 % per theme and the optional `pair` command" in julia_conversion
+        # JavaScript converts as well, with its own check at the path "Prepare the JavaScript checks" writes, and
+        # the owner's rules for dates, absent values and time axes.
+        js_conversion = next(
+            line for line in content.splitlines() if "**Converting a JavaScript file (`LANGUAGE=javascript`).**" in line
+        )
+        assert (
+            "/tmp/anyplot-js-checks/js-check form check plots/{SPEC_ID}/implementations/javascript/{LIBRARY}{EXT}"
+            in js_conversion
+        )
+        assert "when it cannot run (exit 2, or no `js-check` at that path), say so in the commit body" in js_conversion
+        for rule in (
+            'A date in the block is an ISO string (`"2024-01-31"`, or a UTC timestamp ending in `Z`), never a `Date` '
+            "object, and the plot code parses it with `new Date(d[DAY])`",
+            'an absent value is `null`, never `""`',
+            "Every time axis is in UTC",
+            "The pure-conversion bound of 0.5 % per theme and the optional `pair` command",
+        ):
+            assert rule in js_conversion, rule
         assert (
             content.index("**Converting an R file")
             < content.index("**Converting a Julia file")
-            < content.index("- **JavaScript (`LANGUAGE=javascript`):**")
+            < content.index("**Converting a JavaScript file")
         )
-        # The convention says the same: Julia is checked and converted, JavaScript is not.
+        # The convention says the same: every language is checked and converted.
         convention = ADAPTABLE_CODE.read_text()
-        assert "For Python, R and Julia, a static checker and a perturbation smoke run test it" in convention
-        assert "JavaScript follows the same convention without a checker yet." in convention
+        assert (
+            "In every language (Python, R, Julia and JavaScript), a static checker and a perturbation smoke run "
+            "test it"
+        ) in convention
         assert "so a Julia file is converted on a regeneration too" in convention
-        assert "No checker runs on JavaScript yet" in convention
-        assert "Julia and JavaScript follow the same convention without a checker" not in convention
+        assert "so a JavaScript file is converted on a regeneration too" in convention
+        for rule in ("**A date is an ISO string.**", "**An absent value is `null`,**", "**Every time axis is in UTC.**"):
+            assert rule in convention, rule
+        assert "without a checker" not in convention and "No checker runs on" not in convention
         # The Makie idioms the Julia conversion and Step 3c point at are in the library prompt's Data block section.
         makie = _section((LIBRARY_PROMPTS_DIR / "makie.md").read_text(), "## Data block")
         for idiom in ("dropmissing(df, [", "coalesce.(df[!, ", "mod1.("):
             assert idiom in makie, idiom
+        # Each JavaScript library prompt's Data block section names the ISO date form, null, and its UTC idiom
+        # (the agent chat's adapter prompt states the same per library), and none still says the harness never
+        # hands in a table.
+        utc_idioms = {
+            "chartjs.md": ('`type: "time"` axis fails', "toISOString()"),
+            "d3.md": ("d3.scaleUtc()", "d3.utcFormat("),
+            "echarts.md": ("useUTC: true", 'type: "time"'),
+            "highcharts.md": ('type: "datetime"', "Highcharts shows the axis in UTC"),
+            "muix.md": ('scaleType: "utc"', "toISOString()"),
+        }
+        for name, idioms in utc_idioms.items():
+            block = _section((LIBRARY_PROMPTS_DIR / name).read_text(), "## Data block")
+            for idiom in (*idioms, '`"2024-01-31"`', "never a `Date` object", "`null`"):
+                assert idiom in block, (name, idiom)
+            assert "harness does not set it" not in block, name
+            assert "replace the block with\n`const data = window.ANYPLOT_DATA;`" in block, name
 
     def test_repair_treats_checker_lines_as_real_defects(self) -> None:
         content = REPAIR_PROMPT.read_text()
@@ -1990,25 +2035,22 @@ class TestGeneratorSelfChecks:
             "    --regeneration {IS_REGENERATION}"
         )
         assert command in step
-        # The one exception the step names: a regeneration keeps its working data code in JavaScript, and in R
-        # and Julia the form check of Step 3c, not this line, says what the data code becomes.
+        # The one exception the step names: in R, Julia and JavaScript the form check of Step 3c, not this line,
+        # says what the data code of a regeneration becomes.
         exception = (
-            "**On a regeneration, a `data-block` line is not fixed** (R, Julia and JavaScript): the check marks it "
-            "`(advisory on a regeneration)`. In JavaScript the working data code stays, as the regeneration "
-            "mindset above says; in R and Julia, the form check of Step 3c says what the data code must become."
+            "**On a regeneration, a `data-block` line is not fixed here** (R, Julia and JavaScript): the check marks "
+            "it `(advisory on a regeneration)`, because the form check of Step 3c says what the data code must become."
         )
         assert exception in step
         assert step.count("data-block") == 1
-        # The final check says the same, so it never asks a JavaScript regeneration to convert its data code, and
-        # it asks R and Julia for the same Step 3c line.
+        # The final check asks R, Julia and JavaScript for the same Step 3c line, and every language for the zones.
         final_check = next(line for line in content.splitlines() if line.startswith("9. ✅"))
         assert final_check.endswith(
-            "for every language, the file follows the zones of `prompts/adaptable-code.md`, except that a "
-            "regeneration in JavaScript keeps its working data code"
+            "for every language, the file follows the zones of `prompts/adaptable-code.md`"
         )
         assert (
-            "for R and Julia (`LANGUAGE=r` or `julia`): Step 3c ran (at most three attempts) and the commit body "
-            "carries its `Adaptability self-check:` line"
+            "for R, Julia and JavaScript (`LANGUAGE=r`, `julia` or `javascript`): Step 3c ran (at most three "
+            "attempts) and the commit body carries its `Adaptability self-check:` line"
         ) in final_check
         for sentence in (
             "It exits 0 when nothing must be fixed, 1 when something must, and 2 when it cannot read the file.",
@@ -2074,7 +2116,10 @@ class TestGeneratorSelfChecks:
         content = GENERATE_PROMPT.read_text()
         commit = content[content.index("## Step 7:") : content.index("## Final Check")]
         assert "One more line follows it in every language, as the last line of the body:" in commit
-        assert '-m "Visual self-check: fixed (canvas, legend)\nContract self-check: pass"' in commit
+        assert (
+            '-m "Visual self-check: fixed (canvas, legend)\nAdaptability self-check: fail (columns, renamed), '
+            'attempt 3\nContract self-check: pass"'
+        ) in commit
         assert 'Readiness self-check: accepted\nContract self-check: fixed (bokeh-page-paint)"' in commit
         for form in (
             "Contract self-check: pass; palette kept: #C0C0C0, the silver medal the spec names",

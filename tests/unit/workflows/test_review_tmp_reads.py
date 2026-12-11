@@ -152,6 +152,8 @@ OUTSIDE_THE_RULE = {
     "/tmp/anyplot-r-checks/r-check": "the launcher of the generator's R checks, which it runs, never reads",
     "/tmp/anyplot-prev-src/{LIBRARY}.jl": "the same for a Julia file",
     "/tmp/anyplot-julia-checks/julia-check": "the launcher of the generator's Julia checks, which it runs, never reads",
+    "/tmp/anyplot-prev-src/{LIBRARY}{EXT}": "the same for a JavaScript file (`.js`, or `.tsx` for muix)",
+    "/tmp/anyplot-js-checks/js-check": "the launcher of the generator's JavaScript checks, which it runs, never reads",
 }
 
 

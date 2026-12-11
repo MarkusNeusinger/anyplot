@@ -2,7 +2,7 @@
 
 Every implementation is code that someone points at other data. A reader copies it from the plot page and swaps in a CSV; the "Use with my data" agent replaces the sample with the user's table. Write it so that one replaceable block holds the sample, each column is named once, and the plot code derives everything else from the table.
 
-This file is the convention, in one place. `prompts/plot-generator.md` applies it, and each `prompts/library/{library}.md` has a "Data block" section with the library's idiom. For Python, R and Julia, a static checker and a perturbation smoke run test it: the generator runs both as its self-check (`prompts/workflow-prompts/impl-generate-claude.md`, Step 3c). JavaScript follows the same convention without a checker yet.
+This file is the convention, in one place. `prompts/plot-generator.md` applies it, and each `prompts/library/{library}.md` has a "Data block" section with the library's idiom. In every language (Python, R, Julia and JavaScript), a static checker and a perturbation smoke run test it: the generator runs both as its self-check (`prompts/workflow-prompts/impl-generate-claude.md`, Step 3c).
 
 ## The six zones
 
@@ -157,4 +157,10 @@ R, Julia and JavaScript use the same zones with their own comment syntax:
 
 The rules for the plot code apply unchanged: colors per category from the palette, labels and limits from the data, callout targets from a rule. Each library prompt's "Data block" section shows the idiom.
 
-R is checked as Python is: the static form check (`agents/anyplot/code/profiles/r/form.py`) and the R smoke run (`agents/anyplot/code/profiles/r/smoke.py`) are the generator's Step 3c, so an R file that does not follow the convention is converted on a regeneration too. Julia is checked the same way (`agents/anyplot/code/profiles/julia/form.py` and `agents/anyplot/code/profiles/julia/smoke.py`), so a Julia file is converted on a regeneration too. No checker runs on JavaScript yet, so there the convention applies to new files; on a regeneration it is no reason to rewrite working data code.
+R is checked as Python is: the static form check (`agents/anyplot/code/profiles/r/form.py`) and the R smoke run (`agents/anyplot/code/profiles/r/smoke.py`) are the generator's Step 3c, so an R file that does not follow the convention is converted on a regeneration too. Julia is checked the same way (`agents/anyplot/code/profiles/julia/form.py` and `agents/anyplot/code/profiles/julia/smoke.py`), so a Julia file is converted on a regeneration too. JavaScript is checked the same way (`agents/anyplot/code/profiles/javascript/form.py` and `agents/anyplot/code/profiles/javascript/smoke.py`), so a JavaScript file is converted on a regeneration too.
+
+JavaScript has three rules of its own, because its smoke run hands each table to the file as the "Use with my data" agent does, as typed JSON:
+
+- **A date is an ISO string.** A date in `const data` is a string, `"2024-01-31"` or a UTC timestamp ending in `Z` (`"2024-01-31T07:00:00.000Z"`), never a `Date` object, and the plot code parses it with `new Date(d[DAY])`, which reads a date as its UTC midnight.
+- **An absent value is `null`,** never `""`, `NaN` or `undefined`. JavaScript turns `null` into 0 in arithmetic without a word, so a reduction or a mark skips it explicitly (`data.filter((d) => d[SALES] != null)`).
+- **Every time axis is in UTC.** The chart reads and formats dates in UTC (the library's idiom is in its prompt's "Data block" section), so the picture is the same in any browser's time zone. The smoke run renders the file once more in another time zone and needs the identical picture, and an error the page logs while it renders fails the run as well.

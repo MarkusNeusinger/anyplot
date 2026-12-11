@@ -146,12 +146,20 @@ Highcharts.chart("container", {
 - The palette goes in whole as `colors: t.palette`; Highcharts hands out the
   first n in order.
 - Axis titles and series names come from the constants.
-- A missing value stays `null`, which Highcharts draws as a gap.
+- A missing value stays `null`, never `""`, which Highcharts draws as a gap.
 - Limits come from the data or stay automatic, never typed numbers.
+- A date in the block is an ISO string (`"2024-01-31"`, or a UTC timestamp
+  ending in `Z`), never a `Date` object. A time axis is `type: "datetime"`
+  with points of `[new Date(d[DAY]).getTime(), d[VISITS]]`, which reads a
+  date as its UTC midnight, and labels such as
+  `labels: { format: "{value:%Y-%m-%d}" }`. Highcharts shows the axis in UTC;
+  never set `time.timezone` or `time.useUTC: false`, which move it into
+  another zone.
 
-The "Use with my data" agent will later replace the block with
-`const data = window.ANYPLOT_DATA;`. Do not read that global yourself: the
-harness does not set it.
+The Step 3c smoke run and the "Use with my data" agent replace the block with
+`const data = window.ANYPLOT_DATA;` and hand in other tables the same way:
+dates as ISO strings, absent values as `null`. Do not read that global
+yourself: a plain render does not set it.
 
 ## Colors — Imprint palette (from `window.ANYPLOT_TOKENS`)
 
