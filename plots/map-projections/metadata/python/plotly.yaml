@@ -2,58 +2,52 @@ library: plotly
 language: python
 specification_id: map-projections
 created: '2026-01-20T02:48:38Z'
-updated: '2026-05-23T08:18:04Z'
+updated: '2026-12-11T02:55:20Z'
 generated_by: claude-sonnet
-workflow_run: 26327435415
+workflow_run: 48701220498
 issue: 3771
-language_version: 3.13.13
-library_version: 6.7.0
+language_version: 3.14.10
+library_version: 7.1.0
 preview_url_light: https://storage.googleapis.com/anyplot-images/plots/map-projections/python/plotly/plot-light.png
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/map-projections/python/plotly/plot-dark.png
 preview_html_light: https://storage.googleapis.com/anyplot-images/plots/map-projections/python/plotly/plot-light.html
 preview_html_dark: https://storage.googleapis.com/anyplot-images/plots/map-projections/python/plotly/plot-dark.html
-quality_score: 83
+quality_score: 86
 review:
   strengths:
   - Six named projections (Mercator, Robinson, Mollweide, Orthographic, Equal Earth,
     Natural Earth) side by side with identical styling, so only the projection differs
-  - Graticule every 30° transformed by each projection and kept at 20 % opacity, lighter
-    than the coastlines
+    (C3)
+  - 'Neutral land per theme (warm beige #DDD8C6 on light, warm charcoal #2E2E2A on
+    dark) clearly set apart from the pale blue / deep navy sea, as C1 asks'
+  - Graticule every 30° transformed by each projection at 20 % ink, lighter than the
+    coastlines (C2)
   - Plotly's built-in geo base layers (land, ocean, lakes, countries) with projection_type
-    per subplot, no external shapefile
-  - 'Complete theme adaptation: coastline and border tone flips per theme so borders
-    stay legible on the land fill in both renders'
-  - HTML export keeps the geo panels interactive (zoom, pan, rotatable orthographic
+    per geo subplot via make_subplots geo specs, no external shapefile
+  - Tight margins and spacing let the six maps fill the landscape canvas
+  - HTML export keeps every geo panel interactive (zoom, pan, rotatable orthographic
     globe)
   weaknesses:
-  - 'SC-02 (both): land is filled with the saturated brand green #009E73 although
-    no value is mapped, so C1''s neutral land color is missed → a neutral land tone
-    (e.g. a warm grey such as the muted anchor #6B6A63-light/#A8A79F-dark, or a pale
-    beige), keeping land clearly apart from the sea. Likely cause: LAND_COLOR = "#009E73".'
-  - 'VQ-05 (both): the maps are width-limited in their cells and leave an empty band
-    of about 13 % of the height under the bottom row plus about 12 % unused width
-    at the left edge → larger panels that fill the canvas (about +10 % map width).
-    Likely cause: margin l=80/r=40 reserved for axes the geo panels do not have, and
-    horizontal_spacing/vertical_spacing leaving the cells wider than tall.'
   - 'Suggestion: Tissot indicatrices (allowed by the Notes) via Scattergeo circles
     at regular positions would make the distortion explicit.'
-  - 'Suggestion: subplot labels in full INK at a slightly larger size would give the
-    projection names more presence.'
+  - 'Suggestion: in the dark render the 1.2 px light coastlines read heavy against
+    the charcoal land; a slightly thinner or softer coastline would let the graticule
+    and borders breathe.'
   image_description: |-
     Light render (plot-light.png):
       Background: warm off-white #FAF8F1, correct.
-      Chrome: title 'map-projections · python · plotly · anyplot.ai' centered at the top in dark ink; six subplot labels (Mercator, Robinson, Mollweide, Orthographic, Equal Earth, Natural Earth) in INK_SOFT #4A4A44 at 12 px; map frames in INK_SOFT. All readable.
-      Data: 2x3 grid of world maps; land #009E73 with dark-green #006B4F coastlines and borders, sea light blue #C8E0F0, 30° graticule in 20 % ink, curved in Robinson/Mollweide/Equal Earth/Natural Earth, straight in Mercator, a hemisphere on the Orthographic globe. Maps are width-limited; empty band below the bottom row.
+      Chrome: title 'map-projections · python · plotly · anyplot.ai' centered at the top in dark ink; six subplot labels (Mercator, Robinson, Mollweide, Orthographic, Equal Earth, Natural Earth) in INK_SOFT; map frames in INK_SOFT. All readable.
+      Data: 2x3 grid of world maps; neutral warm-beige land #DDD8C6 with grey #6B6A63 coastlines (thicker) and country borders (thinner), pale-blue sea #C8E0F0, lakes in sea color, 30° graticule in 20 % ink, straight in Mercator, curved in Robinson/Mollweide/Equal Earth/Natural Earth, a single hemisphere on the Orthographic globe. Maps fill the canvas; only Mercator and Orthographic leave some width in their cells. No clipping.
       Legibility verdict: PASS
 
     Dark render (plot-dark.png):
       Background: warm near-black #1A1A17, correct.
-      Chrome: title in light ink #F0EFE8, subplot labels in INK_SOFT #B8B7B0, frames in light grey #B8B7B0; no dark-on-dark text.
-      Data: land #009E73 identical to the light render; borders flip to bright #00C990, sea to deep navy #192632, graticule in 20 % light ink, all visible.
+      Chrome: title in light ink #F0EFE8, subplot labels in #B8B7B0, frames in light grey; no dark-on-dark text.
+      Data: land flips to neutral charcoal #2E2E2A, sea to deep navy #192632, coastlines and borders to light grey #A8A79F, graticule in 20 % light ink; all visible. No categorical series, so nothing must stay identical; the theme flip of the neutral land is chrome-like.
       Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
-      score: 29
+      score: 30
       max: 30
       items:
       - id: VQ-01
@@ -61,36 +55,33 @@ review:
         score: 8
         max: 8
         passed: true
-        comment: Title 16 px in INK and subplot labels 12 px in INK_SOFT, readable
-          in both themes
+        comment: Title 16 px in INK, subplot labels 12 px in INK_SOFT, readable in
+          both themes
       - id: VQ-02
         name: No Overlap
         score: 6
         max: 6
         passed: true
-        comment: No text collisions; subplot labels sit clear of their map frames
-          in both renders
+        comment: No text collisions; labels clear of frames
       - id: VQ-03
         name: Element Visibility
         score: 6
         max: 6
         passed: true
-        comment: Land, sea, coastlines, country borders and graticule all visible
-          in both themes
+        comment: Land, sea, coastlines, borders and graticule visible in both themes
       - id: VQ-04
         name: Color Accessibility
         score: 2
         max: 2
         passed: true
-        comment: 'Green land on blue/navy sea: strong luminance contrast, no red-green
-          signal'
+        comment: Strong land/sea luminance contrast, no red-green signal
       - id: VQ-05
         name: Layout & Canvas
-        score: 3
+        score: 4
         max: 4
         passed: true
-        comment: Six maps are width-limited in their cells; ~13 % empty band under
-          the bottom row and wide unused side margins (defect line)
+        comment: Six maps fill the landscape canvas with tight margins; nothing cut
+          off
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
@@ -102,25 +93,26 @@ review:
         score: 2
         max: 2
         passed: true
-        comment: 'Backgrounds #FAF8F1 / #1A1A17; land #009E73 identical in both renders;
-          chrome theme-adaptive'
+        comment: 'Backgrounds #FAF8F1 / #1A1A17; chrome theme-adaptive; no continuous
+          data'
     design_excellence:
-      score: 9
+      score: 10
       max: 20
       items:
       - id: DE-01
         name: Aesthetic Sophistication
-        score: 4
+        score: 5
         max: 8
-        passed: true
-        comment: Style-guide baseline, nothing beyond it
+        passed: false
+        comment: Neutral land and sea tones chosen per theme (beige/pale blue, charcoal/navy)
+          for a calm cartographic look within the theme
       - id: DE-02
         name: Visual Refinement
         score: 3
         max: 6
-        passed: true
-        comment: 'Coastline/border tone chosen per theme (dark #006B4F on light, bright
-          #00C990 on dark) to keep borders legible on the land fill; frames in INK_SOFT'
+        passed: false
+        comment: 'Line hierarchy chosen for maps: coastlines 1.2 px over 0.6 px country
+          borders over 20 % graticule; framed panels'
       - id: DE-03
         name: Data Storytelling
         score: 2
@@ -129,7 +121,7 @@ review:
         comment: Maps displayed side by side as the Notes allow; no focal point chosen
           beyond that
     spec_compliance:
-      score: 14
+      score: 15
       max: 15
       items:
       - id: SC-01
@@ -140,12 +132,11 @@ review:
         comment: World maps in six named projections in a comparison grid
       - id: SC-02
         name: Required Features
-        score: 3
+        score: 4
         max: 4
         passed: true
-        comment: 'Graticule every 30°, coastlines, borders, per-panel labels present;
-          C1 missed: land filled in saturated brand green rather than a neutral color
-          (defect line)'
+        comment: Graticule every 30°, coastlines, borders, neutral land, per-panel
+          labels all present
       - id: SC-03
         name: Data Mapping
         score: 3
@@ -158,8 +149,8 @@ review:
         score: 3
         max: 3
         passed: true
-        comment: Title exactly 'map-projections · python · plotly · anyplot.ai'; each
-          panel labelled by projection; no legend needed
+        comment: Title exactly 'map-projections · python · plotly · anyplot.ai'; panels
+          labelled; no legend needed (N/A)
     data_quality:
       score: 15
       max: 15
@@ -169,8 +160,8 @@ review:
         score: 6
         max: 6
         passed: true
-        comment: Conformal, equal-area, compromise and azimuthal projections shown;
-          optional Tissot/choropleth absent deducts nothing
+        comment: Conformal, equal-area, compromise and azimuthal projections; optional
+          Tissot/choropleth absent deducts nothing
       - id: DQ-02
         name: Realistic Context
         score: 5
@@ -225,7 +216,7 @@ review:
         name: Idiomatic Usage
         score: 4
         max: 5
-        passed: true
+        passed: false
         comment: 'make_subplots with {''type'': ''geo''} specs and per-geo projection_type
           through layout keys'
       - id: LM-02
@@ -233,19 +224,19 @@ review:
         score: 2
         max: 5
         passed: false
-        comment: Plotly's built-in geo base layers (showland/showocean/showlakes/showcountries)
-          with named projections, no external shapefile; rotatable globe in HTML
+        comment: Built-in geo base layers (showland/showocean/showlakes/showcountries)
+          with named projections, no shapefile; rotatable globe in HTML
   verdict: APPROVED
   model: claude-opus-5-5
-  criteria_version: qc-05363de124.aqr-9b09b6afa2.sg-52df7d232a.lib-3ee145f960
+  criteria_version: qc-933b623afc.aqr-60cf7fd770.sg-461c4c05fa.lib-a25892e7d1
+  rendered_at: '2026-12-11T02:52:30Z'
 impl_tags:
   dependencies: []
   techniques:
   - subplots
-  - html-export
-  - hover-tooltips
   patterns:
   - iteration-over-groups
+  - explicit-figure
   dataprep: []
   styling:
-  - grid-styling
+  - minimal-chrome

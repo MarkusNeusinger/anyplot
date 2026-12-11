@@ -2,9 +2,9 @@ library: altair
 language: python
 specification_id: contour-map-geographic
 created: '2026-01-17T11:55:07Z'
-updated: '2026-12-11T02:47:38Z'
+updated: '2026-12-11T02:54:36Z'
 generated_by: claude-sonnet
-workflow_run: 48699849272
+workflow_run: 48701045649
 issue: 3772
 language_version: 3.14.10
 library_version: 6.3.0
@@ -26,25 +26,19 @@ review:
   - alt.topo_feature country borders and tooltips with readable titles in the HTML
     output
   weaknesses:
-  - 'SC-03 (both): the color bar runs from about 1 to 33 °C because its domain is
-    the min and max of the whole grid (lat 28–74, lon -32–62), while the projection
-    crops the map to about 7–29 °C, so the mint low end of the bar never appears on
-    the map → grid extent matched to the visible map, so the bar spans the values
-    shown. Likely cause: lat_axis/lon_axis wider than the projected view (scale 450,
-    center [14, 52]).'
   - 'Suggestion: the label anchor box (lon -18–48, lat 37–63) is hard-coded to this
     projection; deriving it from the view would keep labels on screen with other data.'
   image_description: |-
     Light render (plot-light.png):
-      Background: warm off-white #FAF8F1 around a Mercator map of Europe that fills the canvas.
-      Chrome: dark title 'contour-map-geographic · python · altair · anyplot.ai' centred; color bar 'Temperature (°C)' with ticks 10, 20, 30 in a light box on the right; all readable.
-      Data: imprint_seq fields ramp from mint-green in the north through brand green to deep blue over the Mediterranean; grey country borders with a light halo; smooth dark isolines with a light halo at 10, 15, 20, 25 °C, each labelled once in bold, rotated along its line.
+      Background: warm off-white #FAF8F1 around a Mercator map of Europe (Iceland to the Caspian, Scandinavia to North Africa) that fills the canvas.
+      Chrome: dark title 'contour-map-geographic · python · altair · anyplot.ai' centred; color bar 'Temperature (°C)' with ticks 10, 15, 20, 25, 30 in a light box on the right; all readable.
+      Data: imprint_seq fields ramp from mint-green in the north through brand green #009E73 to deep blue over the Mediterranean; grey country borders with a light halo; smooth dark isolines with a light halo at 10, 15, 20, 25 °C, each labelled once in bold, rotated along its line (10 °C over northern Russia, 15 °C over the Baltic, 20 °C over Ukraine, 25 °C south of Sardinia). The bar's low mint end now matches the palest corner of the map.
       Legibility verdict: PASS
 
     Dark render (plot-dark.png):
       Background: warm near-black #1A1A17.
       Chrome: title, color bar title and ticks in light ink, readable; legend box on the elevated dark surface; no dark-on-dark text.
-      Data: the dark fields stops, dark olive-green in the north through brand green to pale blue in the south; light isolines with a dark halo and light labels with a dark halo, readable on every field color; borders grey with a dark halo.
+      Data: the dark fields stops, dark olive-green in the north through brand green to pale blue in the south (a continuous ramp, so its own stops per theme); light isolines with a dark halo and light labels with a dark halo at the same positions, readable on every field color; borders grey with a dark halo.
       Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
@@ -63,15 +57,15 @@ review:
         score: 6
         max: 6
         passed: true
-        comment: No text collisions; contour labels sit on their lines with halos,
-          clear of the color bar
+        comment: No text collisions; each contour label sits on its line with a halo,
+          clear of the color bar and of the other labels
       - id: VQ-03
         name: Element Visibility
         score: 6
         max: 6
         passed: true
         comment: Isolines 1.5 px with a 3.4 px page halo stand out on every field
-          color in both themes; borders haloed
+          color in both themes; borders haloed and legible
       - id: VQ-04
         name: Color Accessibility
         score: 2
@@ -97,26 +91,28 @@ review:
         score: 2
         max: 2
         passed: true
-        comment: 'imprint_seq fields ramp with the theme''s stops (mint→green→blue→violet
-          light, olive→green→pale blue dark); backgrounds #FAF8F1 / #1A1A17'
+        comment: 'imprint_seq fields ramp with the theme''s own stops (mint to green
+          to blue to violet light, olive to green to pale blue dark); backgrounds
+          #FAF8F1 / #1A1A17'
     design_excellence:
-      score: 12
+      score: 11
       max: 20
       items:
       - id: DE-01
         name: Aesthetic Sophistication
-        score: 6
+        score: 5
         max: 8
         passed: false
-        comment: 'Layered halos under borders, isolines and labels give a clear hierarchy:
-          field < borders < isolines < labels; bold rotated labels'
+        comment: Layered halos under borders, isolines and labels give a clear hierarchy
+          field < borders < isolines < labels; bold rotated labels
       - id: DE-02
         name: Visual Refinement
         score: 4
         max: 6
         passed: false
         comment: Labels rotated along the local line direction in Mercator space and
-          staggered across longitudes so they never stack; cells square on the map
+          staggered across longitudes so they never stack; grid cells square on the
+          map
       - id: DE-03
         name: Data Storytelling
         score: 2
@@ -124,7 +120,7 @@ review:
         passed: false
         comment: Field and isolines displayed; no focal point chosen beyond the Notes
     spec_compliance:
-      score: 14
+      score: 15
       max: 15
       items:
       - id: SC-01
@@ -143,11 +139,12 @@ review:
           color bar naming variable and unit (C5)
       - id: SC-03
         name: Data Mapping
-        score: 2
+        score: 3
         max: 3
-        passed: false
-        comment: Color bar domain spans the whole grid (~1–33 °C) while the projection
-          crops the grid to about 7–29 °C (defect line)
+        passed: true
+        comment: Isolines are contourpy paths at their lon/lat under the basemap's
+          projection; the grid now matches the visible map, so the color bar (about
+          5–31 °C) spans the values shown
       - id: SC-04
         name: Title & Legend
         score: 3
@@ -163,22 +160,22 @@ review:
         score: 6
         max: 6
         passed: true
-        comment: Field, isolines, labels, basemap and color bar; a closed-ish dip
-          around the Alps
+        comment: Field, isolines, labels, basemap and color bar; a dip around the
+          Alps bends the 20 °C line
       - id: DQ-02
         name: Realistic Context
         score: 5
         max: 5
         passed: true
-        comment: Plausible European summer temperature field, warm Mediterranean,
-          cool Scandinavia, cooler Alps
+        comment: 'Plausible European summer temperature field: warm Mediterranean,
+          cool Scandinavia, cooler Alps'
       - id: DQ-03
         name: Appropriate Scale
         score: 4
         max: 4
         passed: true
-        comment: Values about 7–30 °C in view are realistic for a summer mean; no
-          Check values in the spec
+        comment: Values about 7–30 °C in view are realistic for a summer mean; the
+          spec has no Check values
     code_quality:
       score: 10
       max: 10
@@ -207,8 +204,8 @@ review:
         score: 2
         max: 2
         passed: true
-        comment: contourpy computes the isolines; no hand-written algorithm a call
-          replaces
+        comment: contourpy computes the isolines; no hand-written algorithm that a
+          call replaces
       - id: CQ-05
         name: Output & API
         score: 1
@@ -224,7 +221,7 @@ review:
         score: 4
         max: 5
         passed: false
-        comment: Escaped fields with type=, layered chart under a shared projection,
+        comment: Escaped fields with type=, a layered chart under a shared projection,
           detail + order encodings for paths, angle encoding with scale=None
       - id: LM-02
         name: Distinctive Features
@@ -236,7 +233,7 @@ review:
   verdict: APPROVED
   model: claude-opus-5-5
   criteria_version: qc-933b623afc.aqr-60cf7fd770.sg-461c4c05fa.lib-27200aa4e8
-  rendered_at: '2026-12-11T02:43:22Z'
+  rendered_at: '2026-12-11T02:51:38Z'
 impl_tags:
   dependencies:
   - contourpy
@@ -245,14 +242,13 @@ impl_tags:
   - colorbar
   - annotations
   - layer-composition
-  - html-export
   - hover-tooltips
+  - html-export
   patterns:
   - data-generation
   - long-to-wide
   - iteration-over-groups
   dataprep: []
   styling:
-  - publication-ready
   - custom-colormap
   - edge-highlighting
