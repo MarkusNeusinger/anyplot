@@ -1,13 +1,13 @@
-""" anyplot.ai
+"""anyplot.ai
 map-route-path: Route Path Map
 Library: bokeh 3.9.0 | Python 3.13.13
 Quality: 79/100 | Updated: 2026-05-21
 """
 
-import base64
 import os
 import sys
 import time
+from itertools import pairwise
 from pathlib import Path
 
 
@@ -18,9 +18,9 @@ sys.path[:] = [p for p in sys.path if os.path.abspath(p or ".") != _here]
 del _here
 
 import numpy as np
+import pandas as pd
 from bokeh.io import output_file, save
-from bokeh.models import ColorBar, ColumnDataSource, LinearColorMapper, Title
-from bokeh.palettes import Viridis256
+from bokeh.models import ColorBar, ColumnDataSource, LinearColorMapper, Title, WMTSTileSource
 from bokeh.plotting import figure
 from selenium import webdriver
 from selenium.webdriver.chrome.options import Options
@@ -33,35 +33,58 @@ ELEVATED_BG = "#FFFDF6" if THEME == "light" else "#242420"
 INK = "#1A1A17" if THEME == "light" else "#F0EFE8"
 INK_SOFT = "#4A4A44" if THEME == "light" else "#B8B7B0"
 
-# Data - Simulated hiking trail GPS track (Rocky Mountain National Park)
+# Imprint palette (position 1 is the route and start color)
+IMPRINT_PALETTE = ["#009E73", "#C475FD", "#4467A3", "#BD8233", "#AE3030", "#2ABCCD", "#954477", "#99B314"]
+
+# Imprint sequential ramp for marks, as (position, hex) stops
+SEQ_MARKS = (
+    [(0.0, "#009E73"), (0.687, "#024582"), (1.0, "#351E45")]
+    if THEME == "light"
+    else [(0.0, "#6F7E20"), (0.21, "#009E73"), (1.0, "#CDD9FF")]
+)
+
+
+def ramp_color(stops, t):
+    """The hex at t (0 to 1) along (position, hex) stops, blended linearly in sRGB."""
+    t = min(max(t, 0.0), 1.0)
+    (p0, c0), (p1, c1) = next((a, b) for a, b in pairwise(stops) if t <= b[0])
+    share = (t - p0) / (p1 - p0)
+    return "#" + "".join(
+        f"{round(int(c0[i : i + 2], 16) * (1 - share) + int(c1[i : i + 2], 16) * share):02X}" for i in (1, 3, 5)
+    )
+
+
+# Columns
+LAT = "Latitude"  # role: lat
+LON = "Longitude"  # role: lon
+SEQUENCE = "Waypoint"  # role: sequence
+
+# Data: simulated hiking trail GPS track (Rocky Mountain National Park); replace with your own table
 np.random.seed(42)
-
-start_lon = -105.683
-start_lat = 40.343
-
 n_points = 200
 t = np.linspace(0, 1, n_points)
+# Heading swings around north-east so the trail climbs in switchbacks, with small wobble
+heading = np.radians(55) + np.radians(70) * np.sin(2 * np.pi * 4.5 * t) + np.random.normal(0, 0.12, n_points)
+step = 0.00032 * (1 + np.random.normal(0, 0.15, n_points))
+lat_path = 40.343 + np.cumsum(step * np.sin(heading))
+lon_path = -105.683 + np.cumsum(step * np.cos(heading)) / np.cos(np.radians(40.35))
+# GPS recording noise, about 3 m
+lat_path += np.random.normal(0, 0.00003, n_points)
+lon_path += np.random.normal(0, 0.00004, n_points)
+df = pd.DataFrame({SEQUENCE: np.arange(1, n_points + 1), LAT: lat_path, LON: lon_path})
 
-# Low-frequency meanders: both lon and lat are monotonically increasing at all t,
-# so the trail never crosses itself (verified: d(lon)/dt >= 0.019, d(lat)/dt >= 0.008)
-lon_progress = 0.038 * t
-lat_progress = 0.027 * t
-lon_meander = 0.006 * np.sin(np.pi * t)
-lat_meander = 0.003 * np.sin(2 * np.pi * t)
-
-lats = start_lat + lat_progress + lat_meander
-lons = start_lon + lon_progress + lon_meander
-
+# Plot
 # Convert lat/lon to Web Mercator for tile compatibility
 k = 20037508.34 / 180
-x_coords = lons * k
-y_coords = np.log(np.tan((90 + lats) * np.pi / 360)) / (np.pi / 180) * k
+df["x"] = df[LON] * k
+df["y"] = np.log(np.tan((90 + df[LAT]) * np.pi / 360)) / (np.pi / 180) * k
 
-# Progress percentage (0–100) drives both dot coloring and the colorbar
-t_pct = t * 100
-mapper = LinearColorMapper(palette=Viridis256, low=0, high=100)
+# Progress percentage (0-100) drives both dot coloring and the colorbar
+progress = (df[SEQUENCE] - df[SEQUENCE].min()) / (df[SEQUENCE].max() - df[SEQUENCE].min()) * 100
+df["progress"] = progress
+mapper = LinearColorMapper(palette=[ramp_color(SEQ_MARKS, v / 255) for v in range(256)], low=0, high=100)
 
-source = ColumnDataSource(data={"x": x_coords, "y": y_coords, "t_pct": t_pct})
+source = ColumnDataSource(df)
 
 # Figure
 W, H = 3200, 1800
@@ -70,8 +93,8 @@ p = figure(
     height=H,
     x_axis_type="mercator",
     y_axis_type="mercator",
-    x_axis_label="Longitude",
-    y_axis_label="Latitude",
+    x_axis_label=LON,
+    y_axis_label=LAT,
     toolbar_location=None,
     min_border_bottom=160,
     min_border_left=180,
@@ -86,58 +109,64 @@ title_obj = Title(
 p.add_layout(title_obj, "above")
 
 # Theme-appropriate basemap tile
-tile_provider = "CartoDB Positron" if THEME == "light" else "CartoDB Dark Matter"
-p.add_tile(tile_provider)
+tile_layer = "World_Light_Gray_Base" if THEME == "light" else "World_Dark_Gray_Base"
+p.add_tile(
+    WMTSTileSource(
+        url=f"https://server.arcgisonline.com/ArcGIS/rest/services/Canvas/{tile_layer}/MapServer/tile/{{Z}}/{{Y}}/{{X}}",
+        attribution="Tiles © Esri — Esri, HERE, Garmin, OpenStreetMap contributors",
+        max_zoom=16,
+    )
+)
 
-# Route line — Okabe-Ito position 1 (#009E73)
-p.line(x="x", y="y", source=source, line_width=5, line_color="#009E73", line_alpha=0.9)
+# Route line — Imprint position 1
+p.line(x="x", y="y", source=source, line_width=5, line_color=IMPRINT_PALETTE[0], line_alpha=0.9)
 
-# Waypoints with viridis gradient showing trail progression
+# Waypoints with Imprint ramp showing trail progression
 p.scatter(
     x="x",
     y="y",
     source=source,
     size=12,
-    fill_color={"field": "t_pct", "transform": mapper},
+    fill_color={"field": "progress", "transform": mapper},
     line_color=PAGE_BG,
     line_width=1.5,
     alpha=0.85,
 )
 
-# Start marker — Okabe-Ito #009E73 (large circle)
-start_src = ColumnDataSource(data={"x": [x_coords[0]], "y": [y_coords[0]]})
+# Start marker — Imprint position 1 (large circle)
+start_src = ColumnDataSource(data={"x": [df["x"].iloc[0]], "y": [df["y"].iloc[0]]})
 p.scatter(
     x="x",
     y="y",
     source=start_src,
     size=32,
-    fill_color="#009E73",
+    fill_color=IMPRINT_PALETTE[0],
     line_color=PAGE_BG,
     line_width=3,
     legend_label="Start",
 )
 
-# End marker — Okabe-Ito #C475FD (large square)
-end_src = ColumnDataSource(data={"x": [x_coords[-1]], "y": [y_coords[-1]]})
+# End marker — Imprint position 2 (large square)
+end_src = ColumnDataSource(data={"x": [df["x"].iloc[-1]], "y": [df["y"].iloc[-1]]})
 p.scatter(
     x="x",
     y="y",
     source=end_src,
     size=32,
-    fill_color="#C475FD",
+    fill_color=IMPRINT_PALETTE[1],
     line_color=PAGE_BG,
     line_width=3,
     marker="square",
     legend_label="End",
 )
 
-# Colorbar decoding the viridis gradient: purple = trail start, yellow = trail end
+# Colorbar decoding the Imprint ramp: purple = trail start, yellow = trail end
 color_bar = ColorBar(
     color_mapper=mapper,
     label_standoff=16,
     major_label_text_font_size="28pt",
     major_label_text_color=INK_SOFT,
-    title="Trail Progress (%)",
+    title="Trail progress (%)",
     title_text_font_size="30pt",
     title_text_color=INK,
     background_fill_color=PAGE_BG,
@@ -178,6 +207,11 @@ p.legend.label_text_font_size = "34pt"
 p.legend.background_fill_color = ELEVATED_BG
 p.legend.border_line_color = INK_SOFT
 p.legend.label_text_color = INK_SOFT
+p.legend.glyph_height = 40
+p.legend.glyph_width = 40
+p.legend.label_standoff = 16
+p.legend.spacing = 12
+p.legend.padding = 20
 
 # Save HTML
 output_file(f"plot-{THEME}.html")
@@ -197,9 +231,13 @@ for arg in (
 driver = webdriver.Chrome(options=opts)
 driver.set_window_size(W, H)
 driver.get(f"file://{Path(f'plot-{THEME}.html').resolve()}")
+# Pin the viewport exactly and paint the page in the theme color (no white edge line)
+driver.execute_cdp_cmd(
+    "Emulation.setDeviceMetricsOverride", {"width": W, "height": H, "deviceScaleFactor": 1, "mobile": False}
+)
+driver.execute_script(
+    "document.documentElement.style.background = arguments[0]; document.body.style.background = arguments[0];", PAGE_BG
+)
 time.sleep(3)
-# Capture full page (beyond visible viewport) to handle the ~139px viewport gap
-result = driver.execute_cdp_cmd("Page.captureScreenshot", {"format": "png", "captureBeyondViewport": True})
-with open(f"plot-{THEME}.png", "wb") as fh:
-    fh.write(base64.b64decode(result["data"]))
+driver.save_screenshot(f"plot-{THEME}.png")
 driver.quit()
