@@ -1,63 +1,71 @@
-""" anyplot.ai
+"""anyplot.ai
 map-route-path: Route Path Map
 Library: plotly 6.7.0 | Python 3.13.13
 Quality: 81/100 | Updated: 2026-05-21
 """
 
 import os
-import sys
+
+import numpy as np
+import pandas as pd
+import plotly.graph_objects as go
 
 
-# Remove this script's directory from sys.path so 'plotly' resolves to the
-# installed package, not this file (which shares the name).
-_here = os.path.dirname(os.path.abspath(__file__))
-sys.path = [p for p in sys.path if os.path.abspath(p) != _here]
-
-import numpy as np  # noqa: E402
-import pandas as pd  # noqa: E402
-import plotly.graph_objects as go  # noqa: E402
-
-
+# Theme tokens
 THEME = os.getenv("ANYPLOT_THEME", "light")
-
 PAGE_BG = "#FAF8F1" if THEME == "light" else "#1A1A17"
 ELEVATED_BG = "#FFFDF6" if THEME == "light" else "#242420"
 INK = "#1A1A17" if THEME == "light" else "#F0EFE8"
 INK_SOFT = "#4A4A44" if THEME == "light" else "#B8B7B0"
 
-# Okabe-Ito: position 1 = start, position 2 = end, position 3 = waypoints
-START_COLOR = "#009E73"
-END_COLOR = "#C475FD"
-WAYPOINT_COLOR = "#4467A3"
+# Imprint palette: position 1 = start, position 2 = end, position 3 = checkpoints
+IMPRINT_PALETTE = ["#009E73", "#C475FD", "#4467A3", "#BD8233", "#AE3030", "#2ABCCD", "#954477", "#99B314"]
 
-# Data: Appalachian Trail section through Great Smoky Mountains, Tennessee
-np.random.seed(42)
+# Imprint sequential ramp for marks (time along the route)
+SEQ_MARKS = (
+    [[0.0, "#009E73"], [0.687, "#024582"], [1.0, "#351E45"]]
+    if THEME == "light"
+    else [[0.0, "#6F7E20"], [0.21, "#009E73"], [1.0, "#CDD9FF"]]
+)
 
-start_lat, start_lon = 35.6127, -83.4254  # Newfound Gap, TN
+# Constants
+CHECKPOINT_EVERY = 75  # a checkpoint marker every this many waypoints
+
+# Columns: set these to your table's column names
+LAT = "lat"  # role: lat
+LON = "lon"  # role: lon
+SEQUENCE = "sequence"  # role: sequence
+TIMESTAMP = "timestamp"  # role: timestamp
+
+# Data: replace this block with your own table, for example df = pd.read_csv("track.csv")
+# Synthetic Appalachian Trail section through Great Smoky Mountains, Tennessee
+rng = np.random.default_rng(42)
 n_points = 300
-
 t = np.linspace(0, 1, n_points)
-
-# Trail winds northeast with characteristic Smoky Mountain undulations
 lat_drift = 0.15 * t + 0.018 * np.sin(12 * np.pi * t) + 0.009 * np.sin(5 * np.pi * t)
 lon_drift = 0.20 * t + 0.022 * np.sin(8 * np.pi * t) + 0.012 * np.cos(4 * np.pi * t)
+df = pd.DataFrame(
+    {
+        LAT: 35.6127 + lat_drift + np.cumsum(rng.standard_normal(n_points) * 0.0002),
+        LON: -83.4254 + lon_drift + np.cumsum(rng.standard_normal(n_points) * 0.0002),
+        SEQUENCE: np.arange(n_points),
+        TIMESTAMP: pd.date_range("2024-09-14 07:30", periods=n_points, freq="72s"),
+    }
+)
 
-# Reduced noise amplitude for a more realistic trail path (was 0.0007)
-lat = start_lat + lat_drift + np.cumsum(np.random.randn(n_points) * 0.0002)
-lon = start_lon + lon_drift + np.cumsum(np.random.randn(n_points) * 0.0002)
-
-timestamps = pd.date_range("2024-09-14 07:30", periods=n_points, freq="72s")
-t_values = np.arange(n_points, dtype=float)
-
-df = pd.DataFrame({"lat": lat, "lon": lon, "sequence": range(n_points), "timestamp": timestamps})
+# Plot: reads only df and the constants above
+df = df.sort_values(SEQUENCE).reset_index(drop=True)
+first, last = df.iloc[0], df.iloc[-1]
+hover_times = df[TIMESTAMP].dt.strftime("%H:%M")
+tick_idx = np.linspace(0, len(df) - 1, 5).round().astype(int)
 
 fig = go.Figure()
 
 # Thin route line for path connectivity
 fig.add_trace(
     go.Scattermap(
-        lat=df["lat"],
-        lon=df["lon"],
+        lat=df[LAT],
+        lon=df[LON],
         mode="lines",
         line={"width": 2, "color": INK_SOFT},
         opacity=0.5,
@@ -66,22 +74,21 @@ fig.add_trace(
     )
 )
 
-# Single marker trace with viridis colorscale for time progression; colorbar provides the time scale
-hover_times = [ts.strftime("%H:%M") for ts in timestamps]
+# Route markers colored by time along the path; the colorbar names the variable
 fig.add_trace(
     go.Scattermap(
-        lat=df["lat"],
-        lon=df["lon"],
+        lat=df[LAT],
+        lon=df[LON],
         mode="markers",
         marker={
             "size": 6,
-            "color": t_values,
-            "colorscale": "Viridis",
+            "color": df.index,
+            "colorscale": SEQ_MARKS,
             "showscale": True,
             "colorbar": {
                 "title": {"text": "Time", "font": {"size": 11, "color": INK}},
-                "tickvals": [0, 75, 150, 225, 299],
-                "ticktext": ["07:30", "09:00", "10:30", "12:00", "13:30"],
+                "tickvals": tick_idx,
+                "ticktext": hover_times.iloc[tick_idx],
                 "tickfont": {"size": 10, "color": INK_SOFT},
                 "bgcolor": ELEVATED_BG,
                 "bordercolor": INK_SOFT,
@@ -96,58 +103,53 @@ fig.add_trace(
     )
 )
 
-# Start marker — Okabe-Ito position 1 (bluish green)
+# Start marker: Imprint position 1; label sits on the side away from the route
 fig.add_trace(
     go.Scattermap(
-        lat=[df["lat"].iloc[0]],
-        lon=[df["lon"].iloc[0]],
+        lat=[first[LAT]],
+        lon=[first[LON]],
         mode="markers+text",
-        marker={"size": 18, "color": START_COLOR},
+        marker={"size": 18, "color": IMPRINT_PALETTE[0]},
         text=["Start"],
-        textposition="top center",
-        textfont={"size": 13, "color": START_COLOR},
+        textposition="bottom left",
+        textfont={"size": 13, "color": INK},
         name="Start (Newfound Gap)",
-        hovertemplate="<b>Start — Newfound Gap</b><br>Lat: %{lat:.4f}<br>Lon: %{lon:.4f}<br>Time: 07:30<extra></extra>",
+        hovertemplate="<b>Start — Newfound Gap</b><br>Lat: %{lat:.4f}<br>Lon: %{lon:.4f}"
+        f"<br>Time: {hover_times.iloc[0]}<extra></extra>",
     )
 )
 
-# End marker — Okabe-Ito position 2 (vermillion)
+# End marker: Imprint position 2
 fig.add_trace(
     go.Scattermap(
-        lat=[df["lat"].iloc[-1]],
-        lon=[df["lon"].iloc[-1]],
+        lat=[last[LAT]],
+        lon=[last[LON]],
         mode="markers+text",
-        marker={"size": 18, "color": END_COLOR},
+        marker={"size": 18, "color": IMPRINT_PALETTE[1]},
         text=["End"],
         textposition="top center",
-        textfont={"size": 13, "color": END_COLOR},
-        name="End (Mt. Kephart area)",
-        hovertemplate="<b>End — Mt. Kephart area</b><br>Lat: %{lat:.4f}<br>Lon: %{lon:.4f}<br>Time: 13:30<extra></extra>",
+        textfont={"size": 13, "color": INK},
+        name="End",
+        hovertemplate="<b>End</b><br>Lat: %{lat:.4f}<br>Lon: %{lon:.4f}"
+        f"<br>Time: {hover_times.iloc[-1]}<extra></extra>",
     )
 )
 
-# Waypoints at regular intervals — Okabe-Ito position 3 (blue)
-interval = 75
-waypoints = df.iloc[interval::interval]
-wp_labels = [
-    f"{int(row.timestamp.strftime('%H')) % 12 or 12}:{row.timestamp.strftime('%M')}" for _, row in waypoints.iterrows()
-]
+# Checkpoints at regular intervals: Imprint position 3
+waypoints = df.iloc[CHECKPOINT_EVERY::CHECKPOINT_EVERY]
 fig.add_trace(
     go.Scattermap(
-        lat=waypoints["lat"],
-        lon=waypoints["lon"],
+        lat=waypoints[LAT],
+        lon=waypoints[LON],
         mode="markers",
-        marker={"size": 10, "color": WAYPOINT_COLOR, "opacity": 0.9},
+        marker={"size": 10, "color": IMPRINT_PALETTE[2], "opacity": 0.9},
         name="Checkpoints",
         hovertemplate="<b>Checkpoint at %{text}</b><br>Lat: %{lat:.4f}<br>Lon: %{lon:.4f}<extra></extra>",
-        text=wp_labels,
+        text=hover_times.loc[waypoints.index],
     )
 )
 
-center_lat = df["lat"].mean()
-center_lon = df["lon"].mean()
-
-# Use dark tiles for dark theme to maintain visual coherence with dark chrome
+# Dark tiles on the dark theme keep the basemap coherent with the chrome
 map_style = "carto-darkmatter" if THEME == "dark" else "open-street-map"
 
 fig.update_layout(
@@ -158,7 +160,7 @@ fig.update_layout(
         "x": 0.5,
         "xanchor": "center",
     },
-    map={"style": map_style, "center": {"lat": center_lat, "lon": center_lon}, "zoom": 10},
+    map={"style": map_style, "center": {"lat": df[LAT].mean(), "lon": df[LON].mean()}, "zoom": 10},
     paper_bgcolor=PAGE_BG,
     font={"color": INK},
     margin={"l": 20, "r": 90, "t": 60, "b": 20},
