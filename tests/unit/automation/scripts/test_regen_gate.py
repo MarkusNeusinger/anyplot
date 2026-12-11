@@ -5359,7 +5359,7 @@ class TestJuliaAdaptGate:
         assert (stale_cr.verdict, stale_cr.code) == (KEEP, "no_visible_improvement")
         assert "made from other source versions" in stale_cr.reason
 
-    def test_julia_language_mismatches_and_javascript_not_python(self):
+    def test_julia_language_mismatches_and_unknown_language_not_python(self):
         r_for_julia = {**_julia_adapt_record("new", "pass"), "language": "r"}
         assert adapt_record_problem(r_for_julia, "new", ADAPT_SPEC, JULIA_LIB, "julia") == "language is not julia"
         assert _why(_julia_inp(adapt=_julia_adapt(new=r_for_julia))) == "record_invalid"
