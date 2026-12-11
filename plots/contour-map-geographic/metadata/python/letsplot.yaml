@@ -2,135 +2,133 @@ library: letsplot
 language: python
 specification_id: contour-map-geographic
 created: '2026-01-17T11:54:14Z'
-updated: '2026-05-20T23:27:19Z'
+updated: '2026-12-11T02:45:32Z'
 generated_by: claude-sonnet
-workflow_run: 26194484775
+workflow_run: 48699461393
 issue: 3772
-language_version: 3.13.13
-library_version: 4.10.1
+language_version: 3.14.10
+library_version: 4.11.0
 preview_url_light: https://storage.googleapis.com/anyplot-images/plots/contour-map-geographic/python/letsplot/plot-light.png
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/contour-map-geographic/python/letsplot/plot-dark.png
 preview_html_light: https://storage.googleapis.com/anyplot-images/plots/contour-map-geographic/python/letsplot/plot-light.html
 preview_html_dark: https://storage.googleapis.com/anyplot-images/plots/contour-map-geographic/python/letsplot/plot-dark.html
-quality_score: 68
+quality_score: 84
 review:
   strengths:
-  - Filled and line contours with a color bar titled Elevation (m) over a coastline
-    and state-border basemap
-  - Geographic aspect correction via coord_fixed(1/cos 40°)
-  - Range names and reference cities anchor the highs to real places
-  - Theme-adaptive text tokens for title, axes and legend
+  - imprint_seq fields ramp with the theme's own stops; the page color fills the square
+    canvas through a one-panel gggrid around the coord_fixed map
+  - Contour values, city names and range names sit on elevated plaques with a clear
+    bold/italic hierarchy and stay readable on every band in both themes
+  - Contour labels are placed by a clearance rule that keeps them off place names
+    and the map edge
+  - Geographic aspect corrected at the map's mean latitude; coastline in Imprint blue
+    and dashed state borders form a legible basemap
+  - geom_contourf with the ..level.. stat variable and interactive HTML export
   weaknesses:
-  - 'VQ-07 (both): the bands use a custom dark-green → tan → near-white terrain gradient
-    and the canvas shows pure-black strips at the left and right → the imprint_seq
-    field ramp with the theme''s stops and a page-colored canvas. Likely cause: scale_fill_gradient2(low=''#1a5e1a'',
-    mid=''#c4a35a'', high=''#f5f5f5''); coord_fixed leaves the canvas transparent
-    without a gggrid page-color wrap.'
-  - 'VQ-05 (both): the coord_fixed map sits between two wide black strips instead
-    of on the page color → wrap the plot in a one-panel gggrid that carries PAGE_BG.
-    Likely cause: ggsize applied directly to the coord_fixed plot.'
-  - 'VQ-01 (dark): the range names (Teton Range, Rocky Mts., Wasatch Range, Sierra
-    Nevada) are soft-gray #B8B7B0 on the pale tan/near-white high bands and nearly
-    vanish → text on a contrasting plaque or ink. Likely cause: geom_text color=INK_SOFT
-    without a background.'
-  - 'VQ-02 (both): ''1500m'' collides with ''Boise'', ''4000m'' runs into ''Teton
-    Range'', and the dashed border crosses ''Sierra Nevada'' → labels clear of each
-    other and of the borders. Likely cause: fixed contour-label positions chosen without
-    a keep-out around place names.'
-  - 'SC-02 (both): contour lines are drawn with bins=12 over a ~1,100–6,600 m range
-    (a ~460 m step) while the labels claim 500 m levels, and the low lines in the
-    flat corners are jagged → explicit 500 m breaks and smooth low isolines. Likely
-    cause: geom_contour/geom_contourf bins=12; randn*30 noise on a flat base.'
-  - 'DQ-03 (both): the color bar reaches about 6,600 m with SLC near the summit, while
-    real summits in the region stay under about 4,400 m → peaks of about 3,000–4,400
-    m (about −2,200 m). Likely cause: overlapping Gaussian peaks with 2–2.5° spreads
-    summed on a 1,200 m base.'
-  - 'Suggestion: a slightly warmer top stop would keep the highest peaks distinct
-    from the light page.'
+  - 'SC-02 (both): the contour lines and filled bands are drawn at 1154, 1455, 1756
+    … 3865 m (a 301 m step from the default 10 bins), not at the 500 m levels the
+    labels name; ''1500 m'' … ''4000 m'' sit between drawn lines and the band edges
+    do not meet the 500 m color-bar ticks → lines and bands at 1500, 2000 … 4000 m
+    (step +199 m). Likely cause: `breaks=breaks` on geom_contour/geom_contourf, which
+    lets-plot does not apply (the HTML spec carries it but the stat uses its default
+    bins); use the contour stat''s binwidth on a 500 m-aligned range.'
+  - 'DQ-03 (both): SLC sits on the ~3,900 m summit band and Las Vegas near 2,000 m,
+    while the real cities lie near 1,300 m and 600 m (about −2,600 m and −1,400 m)
+    → peaks centred on the ranges, with the cities in the lower valley bands. Likely
+    cause: the Wasatch peak at (40.5, −111.5) beside SLC (40.76, −111.89) and the
+    Great Basin peak spread reaching Las Vegas.'
+  - 'Suggestion: thinner, slightly translucent state borders would let the band colors
+    read through them more cleanly.'
   image_description: |-
     Light render (plot-light.png):
-      Background: #FAF8F1 inside the plot box, but the canvas shows wide pure-black strips (about 270 px each at display scale) at the left and right edges where the coord_fixed plot box leaves the canvas transparent.
-      Chrome: title, axis titles 'Longitude (°W)' / 'Latitude (°N)', ticks and the 'Elevation (m)' color bar in dark ink, readable.
-      Data: filled contours on a custom dark-green → tan → near-white terrain gradient, dark-gray contour lines, blue coastline, dashed state borders, bold unboxed contour values 1500m–5000m, italic range names in soft ink, purple city names and ringed markers. '1500m' collides with 'Boise', '4000m' runs into 'Teton Range', the Sierra Nevada name is crossed by a border.
-      Legibility verdict: PASS with collisions (text readable, several labels overlap).
+      Background: warm off-white #FAF8F1 across the whole 2400x2400 canvas; the coord_fixed map fills the width.
+      Chrome: title 'contour-map-geographic · python · letsplot · anyplot.ai' top-left, axis titles 'Longitude (°E)' / 'Latitude (°N)', ticks and the bottom color bar 'Elevation (m)' (ticks 1,500–4,000) in dark ink, all readable.
+      Data: filled bands on the imprint_seq fields ramp (mint #66E2B2 low → green → blue → dark plum at the summit), thin dark contour lines, blue #4467A3 coastline, dashed gray state borders, four ringed city markers; contour values '1500 m'…'4000 m' bold, range names italic and city names bold, all on off-white plaques.
+      Legibility verdict: PASS
 
     Dark render (plot-dark.png):
-      Background: #1A1A17 inside the plot, with the same pure-black side strips.
-      Chrome: title, axis titles, ticks and color bar text in light ink, readable.
-      Data: the same terrain gradient as the light render, light contour lines, light bold contour values. The range names (Teton Range, Rocky Mts., Wasatch Range, Sierra Nevada) are soft-gray #B8B7B0 text on the pale tan/near-white high bands and nearly vanish.
-      Legibility verdict: FAIL (range names barely readable on the pale bands)
+      Background: warm near-black #1A1A17 across the canvas.
+      Chrome: title, axis titles, ticks and color bar text in light ink, all readable; no dark-on-dark text.
+      Data: the same bands on the dark fields stops (olive #404C02 → green #009E73 → pale periwinkle #CDD9FF), light contour lines, the same blue coastline and Imprint colors; labels on #242420 plaques with light text, readable on every band.
+      Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
-      score: 18
+      score: 30
       max: 30
       items:
       - id: VQ-01
         name: Text Legibility
-        score: 2
+        score: 8
         max: 8
-        passed: false
-        comment: 'Dark render: range names in soft gray on the pale high bands are
-          nearly unreadable'
+        passed: true
+        comment: Title 16, axis titles 12, ticks 10; contour values, cities and range
+          names on page-colored plaques, readable in both themes
       - id: VQ-02
         name: No Overlap
-        score: 3
+        score: 6
         max: 6
-        passed: false
-        comment: '''1500m'' on ''Boise'', ''4000m'' into ''Teton Range'', border through
-          ''Sierra Nevada'''
+        passed: true
+        comment: No text collisions; contour labels placed with a keep-out around
+          place names
       - id: VQ-03
         name: Element Visibility
         score: 6
         max: 6
         passed: true
-        comment: Bands, lines, coastline, borders and markers visible
+        comment: Bands, lines, coastline, dashed borders and ringed city markers all
+          visible in both themes
       - id: VQ-04
         name: Color Accessibility
         score: 2
         max: 2
         passed: true
-        comment: Monotone lightness gradient, no red-green signal
+        comment: Monotone-lightness sequential ramp, no red-green signal
       - id: VQ-05
         name: Layout & Canvas
-        score: 3
+        score: 4
         max: 4
-        passed: false
-        comment: Map framed by wide black strips instead of the page color
+        passed: true
+        comment: Square 2400x2400 canvas, coord_fixed map fills it on the page color
+          via a one-panel gggrid; color bar at the bottom
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
         max: 2
         passed: true
-        comment: Units on both axes and the color bar
+        comment: Longitude (°E), Latitude (°N), Elevation (m)
       - id: VQ-07
         name: Palette Compliance
-        score: 0
+        score: 2
         max: 2
-        passed: false
-        comment: Non-Imprint terrain gradient and pure-black canvas strips
+        passed: true
+        comment: 'imprint_seq fields stops per theme (light #66E2B2→#351E45, dark
+          #404C02→#CDD9FF); coastline Imprint blue #4467A3; page backgrounds correct'
     design_excellence:
-      score: 9
+      score: 11
       max: 20
       items:
       - id: DE-01
         name: Aesthetic Sophistication
-        score: 4
+        score: 5
         max: 8
-        passed: true
-        comment: Style-guide baseline; bold/italic hierarchy undermined by colliding
-          labels
+        passed: false
+        comment: 'Deliberate type hierarchy: bold boxed contour values and cities,
+          italic boxed range names, all on elevated plaques; legend moved under the
+          square map'
       - id: DE-02
         name: Visual Refinement
-        score: 2
+        score: 3
         max: 6
-        passed: true
-        comment: Spine and grid rules met, nothing beyond
+        passed: false
+        comment: Contour labels kept clear of place names and the map edge by an explicit
+          clearance rule; plaques without borders keep the map calm
       - id: DE-03
         name: Data Storytelling
         score: 3
         max: 6
-        passed: true
-        comment: Range names and reference cities anchor the highs to real places
+        passed: false
+        comment: Range names and reference cities anchor the highs to real places,
+          guiding the eye to the Wasatch/Teton massif
     spec_compliance:
       score: 13
       max: 15
@@ -140,20 +138,21 @@ review:
         score: 5
         max: 5
         passed: true
-        comment: Filled plus line contours over a basemap
+        comment: Filled and line contours over a coastline and state-border basemap
       - id: SC-02
         name: Required Features
         score: 2
         max: 4
         passed: false
-        comment: Lines at bins=12 (non-round step) under 500 m labels; jagged low
-          lines in flat corners
+        comment: Contour lines and bands are drawn at a 301 m step (default bins),
+          not at the labelled 500 m levels (defect line)
       - id: SC-03
         name: Data Mapping
         score: 3
         max: 3
         passed: true
-        comment: lon/lat on x/y, color bar spans the data
+        comment: lon/lat on x/y at an aspect corrected for 40°N, full data extent
+          shown, color bar spans the field
       - id: SC-04
         name: Title & Legend
         score: 3
@@ -161,7 +160,7 @@ review:
         passed: true
         comment: Mandated title; color bar titled Elevation (m)
     data_quality:
-      score: 13
+      score: 14
       max: 15
       items:
       - id: DQ-01
@@ -169,7 +168,8 @@ review:
         score: 6
         max: 6
         passed: true
-        comment: Closed loops, steep and flat zones, filled and line contours
+        comment: Closed loops around five highs, steep and flat zones, filled and
+          line contours, labelled values
       - id: DQ-02
         name: Realistic Context
         score: 5
@@ -178,10 +178,11 @@ review:
         comment: Western US topography, neutral
       - id: DQ-03
         name: Appropriate Scale
-        score: 2
+        score: 3
         max: 4
         passed: false
-        comment: Color bar reaches about 6,600 m, far above real regional summits
+        comment: Field range 1,154–4,166 m is plausible for the region, but SLC sits
+          on the ~3,900 m summit band (defect line)
     code_quality:
       score: 10
       max: 10
@@ -191,13 +192,13 @@ review:
         score: 3
         max: 3
         passed: true
-        comment: Linear script
+        comment: Linear script; one short ramp_color helper above its use
       - id: CQ-02
         name: Reproducibility
         score: 2
         max: 2
         passed: true
-        comment: np.random.seed(42)
+        comment: Deterministic field; np.random.seed(42)
       - id: CQ-03
         name: Clean Imports
         score: 2
@@ -209,44 +210,47 @@ review:
         score: 2
         max: 2
         passed: true
-        comment: Appropriate complexity
+        comment: Appropriate complexity; ramp interpolation needed because scale_fill_gradientn
+          takes colors without positions
       - id: CQ-05
         name: Output & API
         score: 1
         max: 1
         passed: true
-        comment: plot-{THEME}.png and .html
+        comment: plot-{THEME}.png and plot-{THEME}.html via ggsave
     library_mastery:
-      score: 5
+      score: 6
       max: 10
       items:
       - id: LM-01
         name: Idiomatic Usage
-        score: 3
+        score: 4
         max: 5
-        passed: true
-        comment: Grammar-of-graphics layering with inherit_aes=False
+        passed: false
+        comment: Grammar-of-graphics layering with inherit_aes=False basemap layers,
+          geom_label plaques, gggrid wrap to paint the canvas around coord_fixed
       - id: LM-02
         name: Distinctive Features
         score: 2
         max: 5
-        passed: true
-        comment: geom_contourf with the ..level.. stat variable and interactive HTML
-          export
+        passed: false
+        comment: geom_contourf with the ..level.. stat variable, gggrid, interactive
+          HTML export
   verdict: APPROVED
   model: claude-opus-5-5
-  criteria_version: qc-05363de124.aqr-9b09b6afa2.sg-52df7d232a.lib-b1ddd71c61
+  criteria_version: qc-933b623afc.aqr-60cf7fd770.sg-461c4c05fa.lib-4339a11435
+  rendered_at: '2026-12-11T02:39:47Z'
 impl_tags:
   dependencies: []
   techniques:
-  - layer-composition
+  - colorbar
   - annotations
+  - layer-composition
   - html-export
   patterns:
   - data-generation
-  - matrix-construction
   - iteration-over-groups
   dataprep: []
   styling:
   - custom-colormap
-  - alpha-blending
+  - grid-styling
