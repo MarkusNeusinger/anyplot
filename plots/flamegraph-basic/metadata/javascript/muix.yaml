@@ -2,61 +2,52 @@ library: muix
 language: javascript
 specification_id: flamegraph-basic
 created: '2026-08-20T19:33:46Z'
-updated: '2026-10-24T09:14:37Z'
-generated_by: gemini-4-argon
-adopted_from: 5b2bcb3e5e4dc5b3685a669c07cf3ab1b9918f69 (5b2bcb3e5e4dc5b3685a669c07cf3ab1b9918f69)
-workflow_run: 40080385430
+updated: '2026-12-12T17:40:01Z'
+generated_by: claude-sonnet
+workflow_run: 49004466872
 issue: 4665
-language_version: 22.23.3
-library_version: 9.16.0
+language_version: 22.23.5
+library_version: 9.18.1
 preview_url_light: https://storage.googleapis.com/anyplot-images/plots/flamegraph-basic/javascript/muix/plot-light.png
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/flamegraph-basic/javascript/muix/plot-dark.png
 preview_html_light: https://storage.googleapis.com/anyplot-images/plots/flamegraph-basic/javascript/muix/plot-light.html
 preview_html_dark: https://storage.googleapis.com/anyplot-images/plots/flamegraph-basic/javascript/muix/plot-dark.html
-quality_score: 84
+quality_score: 80
 review:
   strengths:
-  - Builds the flame layout from folded stacks inside ChartsContainer and draws the
-    frames through useXScale/useYScale, so every frame's width is its exact sample
-    share (handle_business_logic 54.6 %, 11,380 samples, 99 frames, verified against
-    the data) and every callee sits within its caller
-  - Siblings are separated by 1.5 px strokes in the page color, which keeps adjacent
-    frames distinguishable and flips correctly between the cream and near-black themes
-  - In-bar labels pick dark or light ink per fill by contrast ratio and are drawn
-    only when the name fits, so no label spills past its bar in either render
-  - Depth row labels ("Depth 0 · root" … "Depth 6") read as stack depth, and no samples
-    axis implies a time sequence
-  - Native SVG <title> on every frame gives function, sample count and share on hover
-    in the HTML view
+  - Builds the flame layout from folded stacks and places every frame through ChartsContainer's
+    useXScale/useYScale, so each width is its exact sample share (11,380 samples,
+    99 frames) and every callee sits within its caller
+  - Fills cycle amber/ochre/red by depth and sibling position, independent of share,
+    so neighbours differ in hue without implying a hot path
+  - Each warm fill carries its own label ink (dark on amber and ochre, light on red),
+    and labels are drawn only when the name fits, so none spills past its bar in either
+    render
+  - 1.5 px separators in the page color keep adjacent frames apart and flip correctly
+    between the cream and near-black themes
+  - Depth row labels ('Depth 0 · root' to 'Depth 6') read as stack depth, and no samples
+    axis suggests a time sequence
   weaknesses:
-  - 'SC-01 (both): the fill is a heat channel driven by each frame''s sample share
-    (gradient legend "fewer Samples (0.4%)" → "more Samples (54.6%)" plus a separate
-    root swatch), which re-encodes width and paints the hot path main → handle_business_logic
-    → fetch_orders → db_query in red and orange, a highlighted hot path the basic
-    variant excludes → assign the warm hues independently of the share (for example
-    cycle or hash the function name over the amber/ochre/red stops) and drop the gradient
-    legend and the root swatch. Likely cause: the u = (pct − minPct)/(maxPct − minPct)
-    interpolation in the frames map (lines 212–222) and the heat-scale legend block
-    (lines 312–325).'
-  - 'CQ-01 (code): three helper functions, hexToRgb (lines 18–22), relLuminance and
-    contrast (lines 200–210), sit beside the required FlameGraphCanvas component →
-    inline them: hard-code the three warm stops as RGB triples and choose the label
-    ink with one inline luminance expression. Likely cause: a general-purpose colour
-    toolkit written for a two-ink choice.'
-  - 'Suggestion: the share-driven ramp leaves about 90 % of the frames in nearly the
-    same pale amber; once the colouring no longer encodes share, more hue variation
-    between neighbours would make the upper rows easier to scan.'
+  - 'LM-01 (code): the file draws the data itself: ChartsContainer gets series={[]}
+    (line 264) and every frame is an SVG <rect> written in FlameGraphCanvas (lines
+    205-242); @mui/x-charts has no partition or flame series that would take the frames
+    as data, so only a series-backed form (e.g. a stacked horizontal BarChart per
+    depth) would hand the values to the library. Likely cause: a custom SVG layer
+    over an empty placeholder series.'
+  - 'Suggestion: the cycle index restarts per parent, so cousins across a parent boundary
+    can share a fill; a running index per depth row would guarantee hue alternation
+    along the whole row.'
   image_description: |-
     Light render (plot-light.png):
       Background: warm off-white, consistent with #FAF8F1.
-      Chrome: bold dark title "flamegraph-basic · javascript · muix · anyplot.ai" centred at top, grey subtitle "11,380 Samples across 99 stack frames (59 leaf traces)", a horizontal gradient bar (pale amber → ochre → matte red) labelled "fewer Samples (0.4%)" / "more Samples (54.6%)" and a red swatch "main (root · 100% Samples)". Left column of right-aligned row labels "Depth 0 · root" to "Depth 6". All text dark and readable; no axes drawn.
-      Data: seven rows of adjacent bars, root "main" full width in matte red at the bottom; handle_business_logic (red, white label) dominates depth 1, flanked by parse_request and write_response (ochre/amber); fetch_orders orange at depth 2; db_query, orm_hydrate, score_products at depth 3; pg_wait_result, poll_socket, epoll_wait tower up to depth 6. Most frames pale amber; siblings separated by thin cream strokes. Labels only on wide bars, dark ink on amber, white ink on red; none spills past its bar. Ragged top edge. No #009E73 — the spec asks for a warm palette.
+      Chrome: bold dark title 'flamegraph-basic · javascript · muix · anyplot.ai' centred at top, grey subtitle '11,380 Samples across 99 stack frames (59 leaf traces)'. Left column of right-aligned row labels 'Depth 0 · root' to 'Depth 6'. No axes, no legend. All text dark and readable.
+      Data: seven rows of adjacent bars; root 'main' full width in amber at the bottom; depth 1 parse_request (ochre), an unlabeled red authenticate_user, handle_business_logic (amber, widest), write_response (ochre), a red gc_collect sliver. Fills cycle amber/ochre/matte red so neighbours differ; red frames (fetch_orders, pg_wait_result, poll_socket) carry light labels, amber/ochre dark labels. Thin cream separators between siblings; tower pg_wait_result → poll_socket → epoll_wait reaches depth 6; ragged top edge. No #009E73: the spec asks for a warm palette.
       Legibility verdict: PASS
 
     Dark render (plot-dark.png):
       Background: warm near-black, consistent with #1A1A17.
-      Chrome: title in light ink, subtitle, legend labels and depth labels in light grey; all readable, no dark-on-dark text.
-      Data: frame fills, gradient and in-bar label inks identical to the light render; only the sibling separators flip to the near-black page color and stay visible.
+      Chrome: title in light ink, subtitle and depth labels in light grey; all readable, no dark-on-dark text.
+      Data: frame fills and in-bar label inks identical to the light render; only the separators flip to the near-black page color and stay visible.
       Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
@@ -68,50 +59,50 @@ review:
         score: 8
         max: 8
         passed: true
-        comment: Title 22 px, subtitle 15 px, depth/legend/in-bar labels 14 px (CSS),
-          all readable in both themes; label ink chosen per fill
+        comment: Title 22 px, subtitle 15 px, depth and in-bar labels 14 px (CSS);
+          all readable in both themes; dark ink on amber/ochre, light ink on red
       - id: VQ-02
         name: No Overlap
         score: 6
         max: 6
         passed: true
-        comment: No text collisions; labels drawn only where they fit
+        comment: No text collisions; in-bar labels drawn only where the name fits
       - id: VQ-03
         name: Element Visibility
         score: 6
         max: 6
         passed: true
-        comment: Frames down to 0.4 % visible as slivers with separators; legend gradient
-          and swatch visible in both themes
+        comment: Frames down to the narrowest slivers stay visible with 1.5 px page-colored
+          separators
       - id: VQ-04
         name: Color Accessibility
         score: 2
         max: 2
         passed: true
-        comment: Amber-to-red ramp separates by lightness; separators carry adjacency;
-          not a red-green signal
+        comment: Amber, ochre and matte red differ clearly in lightness; no red-green
+          signal
       - id: VQ-05
         name: Layout & Canvas
         score: 4
         max: 4
         passed: true
-        comment: Canvas gate passed; flame fills the canvas below a compact header
-          and legend; balanced margins
+        comment: Canvas gate passed; seven rows fill the area below a compact two-line
+          header with balanced margins
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
         max: 2
         passed: true
-        comment: Depth row labels read as stack depth; no samples axis needed (axes
-          'if drawn')
+        comment: Depth row labels read as stack depth; subtitle names samples; no
+          samples axis needed (axes 'if drawn')
       - id: VQ-07
         name: Palette Compliance
         score: 2
         max: 2
         passed: true
-        comment: Warm ramp built from Imprint tokens (amber, ochre, matte red) as
-          the spec's Notes ask; correct backgrounds; data colors identical across
-          themes
+        comment: 'Warm fills from Imprint tokens (amber, ochre, matte red) as the
+          spec''s Notes ask; correct #FAF8F1/#1A1A17 backgrounds; fills identical
+          in both themes'
     design_excellence:
       score: 10
       max: 20
@@ -121,53 +112,52 @@ review:
         score: 5
         max: 8
         passed: false
-        comment: Clear title/subtitle/legend hierarchy and per-fill contrast-based
-          label ink beyond the baseline
+        comment: Clear title/subtitle hierarchy with a sample/frame summary, and a
+          label ink paired with each fill
       - id: DE-02
         name: Visual Refinement
         score: 3
         max: 6
         passed: false
-        comment: Theme-adaptive page-colored separators and right-aligned depth labels
-          in place of an axis
+        comment: Theme-adaptive page-colored separators, small row gaps, right-aligned
+          depth labels in place of an axis
       - id: DE-03
         name: Data Storytelling
         score: 2
         max: 6
         passed: false
-        comment: The only emphasis comes from the share-driven hot-path coloring,
-          which is the SC-01 defect and earns no credit
+        comment: Data displayed; no hierarchy chosen beyond the Notes (default)
     spec_compliance:
-      score: 14
+      score: 15
       max: 15
       items:
       - id: SC-01
         name: Plot Type
-        score: 4
+        score: 5
         max: 5
-        passed: false
-        comment: Correct flame graph, but the fill is an unasked heat channel by sample
-          share that highlights the hot path (defect line)
+        passed: true
+        comment: Correct flame graph; the fills cycle by depth and sibling position,
+          carry no share and highlight no path
       - id: SC-02
         name: Required Features
         score: 4
         max: 4
         passed: true
         comment: Root at bottom, callees within callers, width = share, adjacent siblings,
-          warm palette, in-bar labels where they fit — all Notes and good-version
-          bullets met
+          warm palette, in-bar labels where they fit (C1-C5 met)
       - id: SC-03
         name: Data Mapping
         score: 3
         max: 3
         passed: true
-        comment: Frame x0/width from cumulative samples; marks at their values
+        comment: Frame x0/width from cumulative samples; every mark at its value
       - id: SC-04
         name: Title & Legend
         score: 3
         max: 3
         passed: true
-        comment: Title matches the mandated format; legend text is readable
+        comment: Title matches the mandated format; no legend needed since color carries
+          no data
     data_quality:
       score: 15
       max: 15
@@ -190,19 +180,19 @@ review:
         score: 4
         max: 4
         passed: true
-        comment: 'Checked: 59 traces (within 50–500), 11,380 samples, 99 frames, handle_business_logic
-          54.6 %, min frame 0.4 % — subtitle and legend match the data'
+        comment: 'Checked: 59 traces (within 50-500), 11,380 samples, 99 frames in
+          the subtitle, computed from the data; frame widths match their sample sums'
     code_quality:
-      score: 9
+      score: 10
       max: 10
       items:
       - id: CQ-01
         name: KISS Structure
-        score: 2
+        score: 3
         max: 3
-        passed: false
-        comment: Helper functions hexToRgb, relLuminance, contrast beside the required
-          hook component (defect line)
+        passed: true
+        comment: Top to bottom; FlameGraphCanvas is the hook-reading layer component
+          the library asks for
       - id: CQ-02
         name: Reproducibility
         score: 2
@@ -220,46 +210,46 @@ review:
         score: 2
         max: 2
         passed: true
-        comment: Partition layout is necessary; no available call computes it in @mui/x-charts
+        comment: Partition layout written out; nothing in @mui/x-charts computes it
       - id: CQ-05
         name: Output & API
         score: 1
         max: 1
         passed: true
-        comment: Mount-node contract, v9 ChartsContainer, skipAnimation
+        comment: Default-exported component, v9 ChartsContainer, skipAnimation
     library_mastery:
-      score: 6
+      score: 0
       max: 10
       items:
       - id: LM-01
         name: Idiomatic Usage
-        score: 4
+        score: 0
         max: 5
         passed: false
-        comment: Composition via ChartsContainer with a child component reading useXScale/useYScale
+        comment: 'The file draws the data: an empty series and SVG rects in its own
+          layer (defect line)'
       - id: LM-02
         name: Distinctive Features
-        score: 2
+        score: 0
         max: 5
         passed: false
-        comment: Custom SVG layer driven by MUI X's scale hooks inside the chart's
-          drawing area
+        comment: The file draws the data; no LM credit
   verdict: APPROVED
   model: claude-opus-5-5
-  criteria_version: qc-899b86ffde.aqr-869a70087c.sg-c73b4641dd.lib-f7283eb626
-  rendered_at: '2026-10-24T09:10:49Z'
+  criteria_version: qc-933b623afc.aqr-60cf7fd770.sg-461c4c05fa.lib-56c14fb5c8
+  rendered_at: '2026-12-12T17:36:15Z'
+  drawn_by_file: no_data
 impl_tags:
   dependencies: []
   techniques:
-  - custom-legend
-  - html-export
+  - patches
+  - annotations
   - hover-tooltips
   patterns:
   - data-generation
-  - iteration-over-groups
+  - groupby-aggregation
   dataprep:
   - cumulative-sum
-  - normalization
   styling:
-  - custom-colormap
+  - minimal-chrome
   - edge-highlighting
