@@ -44,7 +44,7 @@ const VARIABLES = [
   "Debt-to-equity",
   "Innovation score",
   "Employee retention (%)",
-]; // role: variable
+]; // role: variable_
 
 // Data: replace this block with your own records, one object per row
 const data = [
@@ -392,7 +392,7 @@ export default function Chart() {
             scaleType: "linear",
             min: 0,
             max: numCols,
-            height: 0,
+            position: "none",
           },
         ]}
         yAxis={[
@@ -402,7 +402,7 @@ export default function Chart() {
             min: 0,
             max: numRows,
             reverse: true,
-            width: 0,
+            position: "none",
           },
         ]}
         skipAnimation
