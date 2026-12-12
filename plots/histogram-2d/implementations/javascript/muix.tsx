@@ -102,8 +102,10 @@ const pearsonR = sxy / Math.sqrt(sxx * syy);
 const TITLE = "Correlated Fund Returns · histogram-2d · javascript · muix · anyplot.ai";
 const SUBTITLE = `n = ${data.length.toLocaleString("en-US")} · ${BINS_X} × ${BINS_Y} bins · Pearson r = ${pearsonR.toFixed(2)}`;
 const LEGEND_LABEL = "Points per bin (log scale)";
+// Round colour-bar ticks on a 1-3-10 log ladder, from the smallest count up to the largest
+const LEGEND_TICKS = [1, 3, 10, 30, 100, 300].filter((v) => v >= countMin && v <= countMax);
 const HEADER_H = 82;
-const LEGEND_H = 76;
+const LEGEND_H = 100;
 
 // Bins in data coordinates, coloured by the z axis colour map
 function HistogramCells() {
@@ -196,14 +198,33 @@ export default function Chart() {
             }}
           >
             <Typography sx={{ color: t.ink, fontSize: 15, textAlign: "center", mb: "4px" }}>{LEGEND_LABEL}</Typography>
-            <ContinuousColorLegend
-              direction="horizontal"
-              thickness={16}
-              labelPosition="end"
-              minLabel={({ value }) => String(Math.round(Math.exp(Number(value))))}
-              maxLabel={({ value }) => String(Math.round(Math.exp(Number(value))))}
-              sx={{ color: t.inkSoft, fontSize: 14 }}
-            />
+            <Box sx={{ width: "100%", "& > div": { width: "100%", maxWidth: "none" } }}>
+              <ContinuousColorLegend
+                direction="horizontal"
+                thickness={16}
+                labelPosition="extremes"
+                minLabel={() => ""}
+                maxLabel={() => ""}
+                sx={{ color: t.inkSoft, fontSize: 14, width: "100%", maxWidth: "none", minHeight: 0, "& *": { fontSize: 0 } }}
+              />
+            </Box>
+            <Box sx={{ position: "relative", height: 20, mt: "2px", mx: "12px" }}>
+              {LEGEND_TICKS.map((v) => (
+                <Typography
+                  key={v}
+                  sx={{
+                    position: "absolute",
+                    left: `${(100 * (Math.log(v) - Math.log(countMin))) / (Math.log(countMax) - Math.log(countMin))}%`,
+                    transform: "translateX(-50%)",
+                    color: t.inkSoft,
+                    fontSize: 14,
+                    lineHeight: 1.3,
+                  }}
+                >
+                  {v}
+                </Typography>
+              ))}
+            </Box>
           </Box>
           <ChartsSurface>
             <HistogramCells />
