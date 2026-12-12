@@ -8,6 +8,7 @@ so the module stays at a few seconds and needs no network.
 
 from __future__ import annotations
 
+import hashlib
 import json
 import os
 import re
@@ -710,6 +711,19 @@ class TestHelpers:
             assert code_sha256(before, "javascript") == code_sha256(rewritten, "javascript")
         # A comment right below `Quality:` is code comment, not header: changing or dropping it changes the hash.
         assert code_sha256(old + comment + code, "javascript") != code_sha256(old + code, "javascript")
+
+    def test_code_sha256_javascript_equals_the_writer_on_edge_shapes(self) -> None:
+        # Each shape catches a variant of the rule that the catalogue loop misses: a CRLF stale block, a header
+        # without `Quality:` above a directive, and a code comment below a stale block's `Quality:` line.
+        for text in (
+            "// anyplot.ai\r\n// Quality: 1\r\n//# d: 1\r\n// anyplot.ai\r\n// Quality: 2\r\nconst x = 1;\r\n",
+            "// lead\n//# d: 1\nconst x = 1;\n",
+            "// anyplot.ai\n// Quality: 1\n//# d\n// anyplot.ai\n// Quality: 2\n// code comment\nconst x = 1;\n",
+        ):
+            expected = hashlib.sha256(replace_js_header(text, "")[1:].strip().encode("utf-8")).hexdigest()
+            assert code_sha256(text, "javascript") == expected, text
+            rewritten = replace_js_header(text, self._JS_NEW_HEADER)
+            assert code_sha256(rewritten, "javascript") == expected, text
 
     def test_code_sha256_javascript_changes_when_code_or_directive_changes(self) -> None:
         header = (
