@@ -1,18 +1,19 @@
 // anyplot.ai
 // icicle-basic: Basic Icicle Chart
-// Library: muix 9.16.0 | JavaScript 22.23.3
-// Quality: 83/100 | Updated: 2026-10-24
+// Library: muix 9.18.1 | JavaScript 22.23.5
+// Quality: 80/100 | Updated: 2026-12-12
 
 import { ChartsContainer } from "@mui/x-charts/ChartsContainer";
 import { useDrawingArea } from "@mui/x-charts/hooks";
-import { getLuminance } from "@mui/material/styles";
+import { getLuminance, lighten } from "@mui/material/styles";
 
 const t = window.ANYPLOT_TOKENS;
 
 // Constants
 const FONT = '"Plus Jakarta Sans", "Inter", -apple-system, BlinkMacSystemFont, sans-serif';
 const MONO = '"JetBrains Mono", "SFMono-Regular", Menlo, monospace';
-const ROOT_FILL = "#6E6A61";
+// Imprint theme-adaptive muted anchor (root block: neither a category nor a branch)
+const ROOT_FILL = window.ANYPLOT_THEME === "dark" ? "#A8A79F" : "#6B6A63";
 const FIXED_DARK_TEXT = "#1A1A17";
 const FIXED_LIGHT_TEXT = "#FAF8F1";
 const TINT_STEP = 0.24;
@@ -23,75 +24,73 @@ const SUBLABEL_FONT_SIZE = 14;
 const CHAR_WIDTH_RATIO = 0.56;
 
 // Columns: set these to your data's column names
-const ID = "Node path"; // role: id
 const NAME = "Node name"; // role: name
-const PARENT = "Parent path"; // role: parent
+const PARENT = "Parent name"; // role: parent
 const VALUE = "Size (KB)"; // role: value
 
 // Data: replace this block with your own records
 const data: Array<{
-  [ID]: string;
   [NAME]: string;
-  [PARENT]: string;
+  [PARENT]: string | null;
   [VALUE]: number;
 }> = [
-  { [ID]: "repo/", [NAME]: "repo/", [PARENT]: "", [VALUE]: 0 },
+  { [NAME]: "repo/", [PARENT]: null, [VALUE]: 0 },
   // Top-level directories
-  { [ID]: "repo/dist/", [NAME]: "dist/", [PARENT]: "repo/", [VALUE]: 0 },
-  { [ID]: "repo/src/", [NAME]: "src/", [PARENT]: "repo/", [VALUE]: 0 },
-  { [ID]: "repo/tests/", [NAME]: "tests/", [PARENT]: "repo/", [VALUE]: 0 },
-  { [ID]: "repo/docs/", [NAME]: "docs/", [PARENT]: "repo/", [VALUE]: 0 },
+  { [NAME]: "dist/", [PARENT]: "repo/", [VALUE]: 0 },
+  { [NAME]: "src/", [PARENT]: "repo/", [VALUE]: 0 },
+  { [NAME]: "tests/", [PARENT]: "repo/", [VALUE]: 0 },
+  { [NAME]: "docs/", [PARENT]: "repo/", [VALUE]: 0 },
   // Subdirectories under dist/ (build output)
-  { [ID]: "repo/dist/js/", [NAME]: "js/", [PARENT]: "repo/dist/", [VALUE]: 0 },
-  { [ID]: "repo/dist/assets/", [NAME]: "assets/", [PARENT]: "repo/dist/", [VALUE]: 0 },
-  { [ID]: "repo/dist/fonts/", [NAME]: "fonts/", [PARENT]: "repo/dist/", [VALUE]: 0 },
-  { [ID]: "repo/dist/css/", [NAME]: "css/", [PARENT]: "repo/dist/", [VALUE]: 0 },
+  { [NAME]: "js/", [PARENT]: "dist/", [VALUE]: 0 },
+  { [NAME]: "assets/", [PARENT]: "dist/", [VALUE]: 0 },
+  { [NAME]: "fonts/", [PARENT]: "dist/", [VALUE]: 0 },
+  { [NAME]: "css/", [PARENT]: "dist/", [VALUE]: 0 },
   // Subdirectories under src/
-  { [ID]: "repo/src/components/", [NAME]: "components/", [PARENT]: "repo/src/", [VALUE]: 0 },
-  { [ID]: "repo/src/utils/", [NAME]: "utils/", [PARENT]: "repo/src/", [VALUE]: 0 },
-  { [ID]: "repo/src/styles/", [NAME]: "styles/", [PARENT]: "repo/src/", [VALUE]: 0 },
+  { [NAME]: "components/", [PARENT]: "src/", [VALUE]: 0 },
+  { [NAME]: "utils/", [PARENT]: "src/", [VALUE]: 0 },
+  { [NAME]: "styles/", [PARENT]: "src/", [VALUE]: 0 },
   // Subdirectories under tests/
-  { [ID]: "repo/tests/unit/", [NAME]: "unit/", [PARENT]: "repo/tests/", [VALUE]: 0 },
-  { [ID]: "repo/tests/integration/", [NAME]: "integration/", [PARENT]: "repo/tests/", [VALUE]: 0 },
+  { [NAME]: "unit/", [PARENT]: "tests/", [VALUE]: 0 },
+  { [NAME]: "integration/", [PARENT]: "tests/", [VALUE]: 0 },
   // Subdirectories under docs/
-  { [ID]: "repo/docs/guides/", [NAME]: "guides/", [PARENT]: "repo/docs/", [VALUE]: 0 },
-  { [ID]: "repo/docs/reference/", [NAME]: "reference/", [PARENT]: "repo/docs/", [VALUE]: 0 },
+  { [NAME]: "guides/", [PARENT]: "docs/", [VALUE]: 0 },
+  { [NAME]: "reference/", [PARENT]: "docs/", [VALUE]: 0 },
   // Files under js/
-  { [ID]: "repo/dist/js/vendor.js", [NAME]: "vendor.js", [PARENT]: "repo/dist/js/", [VALUE]: 180 },
-  { [ID]: "repo/dist/js/polyfills.js", [NAME]: "polyfills.js", [PARENT]: "repo/dist/js/", [VALUE]: 60 },
-  { [ID]: "repo/dist/js/main.js", [NAME]: "main.js", [PARENT]: "repo/dist/js/", [VALUE]: 80 },
+  { [NAME]: "vendor.js", [PARENT]: "js/", [VALUE]: 180 },
+  { [NAME]: "polyfills.js", [PARENT]: "js/", [VALUE]: 60 },
+  { [NAME]: "main.js", [PARENT]: "js/", [VALUE]: 80 },
   // Files under assets/
-  { [ID]: "repo/dist/assets/hero.webp", [NAME]: "hero.webp", [PARENT]: "repo/dist/assets/", [VALUE]: 140 },
-  { [ID]: "repo/dist/assets/logo.png", [NAME]: "logo.png", [PARENT]: "repo/dist/assets/", [VALUE]: 90 },
-  { [ID]: "repo/dist/assets/icons.svg", [NAME]: "icons.svg", [PARENT]: "repo/dist/assets/", [VALUE]: 50 },
+  { [NAME]: "hero.webp", [PARENT]: "assets/", [VALUE]: 140 },
+  { [NAME]: "logo.png", [PARENT]: "assets/", [VALUE]: 90 },
+  { [NAME]: "icons.svg", [PARENT]: "assets/", [VALUE]: 50 },
   // Files under fonts/
-  { [ID]: "repo/dist/fonts/inter.woff2", [NAME]: "inter.woff2", [PARENT]: "repo/dist/fonts/", [VALUE]: 120 },
-  { [ID]: "repo/dist/fonts/jakarta.woff2", [NAME]: "jakarta.woff2", [PARENT]: "repo/dist/fonts/", [VALUE]: 70 },
-  { [ID]: "repo/dist/fonts/mono.woff2", [NAME]: "mono.woff2", [PARENT]: "repo/dist/fonts/", [VALUE]: 60 },
+  { [NAME]: "inter.woff2", [PARENT]: "fonts/", [VALUE]: 120 },
+  { [NAME]: "jakarta.woff2", [PARENT]: "fonts/", [VALUE]: 70 },
+  { [NAME]: "mono.woff2", [PARENT]: "fonts/", [VALUE]: 60 },
   // Files under css/
-  { [ID]: "repo/dist/css/main.css", [NAME]: "main.css", [PARENT]: "repo/dist/css/", [VALUE]: 55 },
-  { [ID]: "repo/dist/css/vendor.css", [NAME]: "vendor.css", [PARENT]: "repo/dist/css/", [VALUE]: 45 },
+  { [NAME]: "main.css", [PARENT]: "css/", [VALUE]: 55 },
+  { [NAME]: "vendor.css", [PARENT]: "css/", [VALUE]: 45 },
   // Files under components/
-  { [ID]: "repo/src/components/Button.tsx", [NAME]: "Button.tsx", [PARENT]: "repo/src/components/", [VALUE]: 90 },
-  { [ID]: "repo/src/components/Modal.tsx", [NAME]: "Modal.tsx", [PARENT]: "repo/src/components/", [VALUE]: 110 },
-  { [ID]: "repo/src/components/Chart.tsx", [NAME]: "Chart.tsx", [PARENT]: "repo/src/components/", [VALUE]: 80 },
+  { [NAME]: "Button.tsx", [PARENT]: "components/", [VALUE]: 90 },
+  { [NAME]: "Modal.tsx", [PARENT]: "components/", [VALUE]: 110 },
+  { [NAME]: "Chart.tsx", [PARENT]: "components/", [VALUE]: 80 },
   // Files under utils/
-  { [ID]: "repo/src/utils/format.ts", [NAME]: "format.ts", [PARENT]: "repo/src/utils/", [VALUE]: 100 },
-  { [ID]: "repo/src/utils/api.ts", [NAME]: "api.ts", [PARENT]: "repo/src/utils/", [VALUE]: 90 },
+  { [NAME]: "format.ts", [PARENT]: "utils/", [VALUE]: 100 },
+  { [NAME]: "api.ts", [PARENT]: "utils/", [VALUE]: 90 },
   // Files under styles/
-  { [ID]: "repo/src/styles/theme.css", [NAME]: "theme.css", [PARENT]: "repo/src/styles/", [VALUE]: 75 },
-  { [ID]: "repo/src/styles/globals.css", [NAME]: "globals.css", [PARENT]: "repo/src/styles/", [VALUE]: 55 },
+  { [NAME]: "theme.css", [PARENT]: "styles/", [VALUE]: 75 },
+  { [NAME]: "globals.css", [PARENT]: "styles/", [VALUE]: 55 },
   // Files under unit/
-  { [ID]: "repo/tests/unit/button.test.ts", [NAME]: "button.test.ts", [PARENT]: "repo/tests/unit/", [VALUE]: 100 },
-  { [ID]: "repo/tests/unit/utils.test.ts", [NAME]: "utils.test.ts", [PARENT]: "repo/tests/unit/", [VALUE]: 90 },
+  { [NAME]: "button.test.ts", [PARENT]: "unit/", [VALUE]: 100 },
+  { [NAME]: "utils.test.ts", [PARENT]: "unit/", [VALUE]: 90 },
   // Files under integration/
-  { [ID]: "repo/tests/integration/api.test.ts", [NAME]: "api.test.ts", [PARENT]: "repo/tests/integration/", [VALUE]: 85 },
-  { [ID]: "repo/tests/integration/flow.test.ts", [NAME]: "flow.test.ts", [PARENT]: "repo/tests/integration/", [VALUE]: 75 },
+  { [NAME]: "api.test.ts", [PARENT]: "integration/", [VALUE]: 85 },
+  { [NAME]: "flow.test.ts", [PARENT]: "integration/", [VALUE]: 75 },
   // Files under guides/
-  { [ID]: "repo/docs/guides/getting-started.md", [NAME]: "getting-started.md", [PARENT]: "repo/docs/guides/", [VALUE]: 70 },
-  { [ID]: "repo/docs/guides/deployment.md", [NAME]: "deployment.md", [PARENT]: "repo/docs/guides/", [VALUE]: 60 },
+  { [NAME]: "getting-started.md", [PARENT]: "guides/", [VALUE]: 70 },
+  { [NAME]: "deployment.md", [PARENT]: "guides/", [VALUE]: 60 },
   // Files under reference/
-  { [ID]: "repo/docs/reference/api-reference.md", [NAME]: "api-reference.md", [PARENT]: "repo/docs/reference/", [VALUE]: 70 },
+  { [NAME]: "api-reference.md", [PARENT]: "reference/", [VALUE]: 70 },
 ];
 
 // Plot: reads only data and the constants above
@@ -117,11 +116,11 @@ interface IcicleNode {
 const nodeById = new Map<string, IcicleNode>();
 for (let i = 0; i < data.length; i += 1) {
   const row = data[i];
-  nodeById.set(row[ID], {
-    id: row[ID],
+  nodeById.set(row[NAME], {
+    id: row[NAME],
     name: row[NAME],
-    parentId: row[PARENT],
-    value: row[VALUE],
+    parentId: row[PARENT] ?? "",
+    value: row[VALUE] ?? 0,
     depth: 0,
     childrenIds: [],
     branchColor: ROOT_FILL,
@@ -136,12 +135,12 @@ for (let i = 0; i < data.length; i += 1) {
 let rootId = "";
 for (let i = 0; i < data.length; i += 1) {
   const row = data[i];
-  const node = nodeById.get(row[ID])!;
-  if (!node.parentId) {
+  const node = nodeById.get(row[NAME])!;
+  const parent = nodeById.get(node.parentId);
+  if (parent) {
+    parent.childrenIds.push(node.id);
+  } else if (!rootId) {
     rootId = node.id;
-  } else {
-    const parent = nodeById.get(node.parentId);
-    if (parent) parent.childrenIds.push(node.id);
   }
 }
 
@@ -175,7 +174,7 @@ for (let i = bfsOrder.length - 1; i >= 0; i -= 1) {
 const rootNode = nodeById.get(rootId)!;
 const topDirs = rootNode.childrenIds.map((id, idx) => {
   const dir = nodeById.get(id)!;
-  dir.branchColor = t.palette[idx];
+  dir.branchColor = t.palette[idx % t.palette.length];
   return dir;
 });
 
@@ -185,11 +184,7 @@ for (let i = 0; i < bfsOrder.length; i += 1) {
     const parent = nodeById.get(node.parentId)!;
     node.branchColor = parent.branchColor;
   }
-  if (node.parentId) {
-    node.parentValue = nodeById.get(node.parentId)!.value;
-  } else {
-    node.parentValue = node.value;
-  }
+  node.parentValue = nodeById.get(node.parentId)?.value ?? node.value;
 
   let cx = node.x0Norm;
   const span = node.x1Norm - node.x0Norm;
@@ -201,17 +196,10 @@ for (let i = 0; i < bfsOrder.length; i += 1) {
     cx += w;
   }
 
-  // Tint the branch hue toward the warm paper per depth; label ink by luminance
+  // Tint the branch hue lighter per depth; label ink by luminance
   const hex = node.depth === 0 ? ROOT_FILL : node.branchColor;
-  const hexInt = parseInt(hex.slice(1), 16);
-  const baseR = (hexInt >> 16) & 255;
-  const baseG = (hexInt >> 8) & 255;
-  const baseB = hexInt & 255;
   const tintFactor = node.depth === 0 ? 0 : (node.depth - 1) * TINT_STEP;
-  const r = Math.round(baseR + (248 - baseR) * tintFactor);
-  const g = Math.round(baseG + (246 - baseG) * tintFactor);
-  const b = Math.round(baseB + (238 - baseB) * tintFactor);
-  node.fill = `rgb(${r}, ${g}, ${b})`;
+  node.fill = lighten(hex, tintFactor);
   node.textFill = getLuminance(node.fill) > 0.18 ? FIXED_DARK_TEXT : FIXED_LIGHT_TEXT;
 }
 
