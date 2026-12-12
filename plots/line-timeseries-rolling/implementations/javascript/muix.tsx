@@ -1,7 +1,7 @@
 // anyplot.ai
 // line-timeseries-rolling: Time Series with Rolling Average Overlay
-// Library: muix 9.17.0 | JavaScript 22.23.4
-// Quality: 86/100 | Updated: 2026-11-08
+// Library: muix 9.18.1 | JavaScript 22.23.5
+// Quality: 86/100 | Updated: 2026-12-12
 import { LineChart } from "@mui/x-charts/LineChart";
 
 const t = window.ANYPLOT_TOKENS;
@@ -26,11 +26,11 @@ const data = (() => {
   };
   const WINDOW_DAYS = 7;
   const visitors = Array.from({ length: 120 }, (_, day) => {
-    const date = new Date(2026, 0, 1 + day);
-    const weekendDip = date.getDay() === 0 || date.getDay() === 6 ? 0.62 : 1;
+    const date = new Date(Date.UTC(2026, 0, 1 + day));
+    const weekendDip = date.getUTCDay() === 0 || date.getUTCDay() === 6 ? 0.62 : 1;
     const surge = day >= 58 && day <= 74 ? 1 + 0.5 * Math.sin(((day - 58) / 16) * Math.PI) : 1;
     const noise = 1 + (rand() - 0.5) * 0.22;
-    return { date, value: Math.max(300, Math.round(2200 * weekendDip * (1 + day * 0.004) * surge * noise)) };
+    return { date: date.toISOString().slice(0, 10), value: Math.max(300, Math.round(2200 * weekendDip * (1 + day * 0.004) * surge * noise)) };
   });
   return visitors.map((v, i) => ({
     [DATE]: v.date,
@@ -43,8 +43,8 @@ const data = (() => {
 })();
 
 // Plot: reads only data and the constants above
-const rows = [...data].sort((a, b) => a[DATE] - b[DATE]);
-const dates = rows.map((d) => d[DATE]);
+const rows = data.filter((d) => d[DATE] != null).sort((a, b) => String(a[DATE]).localeCompare(String(b[DATE])));
+const dates = rows.map((d) => new Date(d[DATE]));
 const raw = rows.map((d) => d[VISITORS]);
 const rolling = rows.map((d) => d[ROLLING]);
 
@@ -58,7 +58,7 @@ const values = [...raw, ...rolling].filter((v) => v != null);
 const yLow = Math.min(...values);
 const yHigh = Math.max(...values);
 const yPad = (yHigh - yLow) * Y_PAD_SHARE;
-const formatDay = (d: Date) => d.toLocaleDateString("en-US", { month: "short", day: "numeric", year: "numeric" });
+const formatDay = (d: Date) => d.toLocaleDateString("en-US", { month: "short", day: "numeric", year: "numeric", timeZone: "UTC" });
 const formatCount = (v: number | null) => (v == null ? "" : v.toLocaleString("en-US"));
 
 const TITLE = "Daily Unique Visitors · line-timeseries-rolling · javascript · muix · anyplot.ai";
@@ -84,10 +84,13 @@ export default function Chart() {
         xAxis={[
           {
             data: dates,
-            scaleType: "time",
+            scaleType: "utc",
             tickNumber: 10,
+            tickMinStep: DAY_MS,
             valueFormatter: (v: Date, context) =>
-              context.location === "tick" ? v.toLocaleDateString("en-US", { month: "short", day: "numeric" }) : formatDay(v),
+              context.location === "tick"
+                ? v.toLocaleDateString("en-US", { month: "short", day: "numeric", timeZone: "UTC" })
+                : formatDay(v),
             label: DATE,
             height: 64,
             tickLabelStyle: { fontSize: 15, fill: t.inkSoft },
