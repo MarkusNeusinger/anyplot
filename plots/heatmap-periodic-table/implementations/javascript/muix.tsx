@@ -6,6 +6,7 @@
 
 import Box from "@mui/material/Box";
 import Typography from "@mui/material/Typography";
+import { getLuminance } from "@mui/material/styles";
 import { ChartsDataProvider } from "@mui/x-charts/ChartsDataProvider";
 import { ChartsSurface } from "@mui/x-charts/ChartsSurface";
 import { ContinuousColorLegend } from "@mui/x-charts/ChartsLegend";
@@ -13,12 +14,12 @@ import { useXScale, useYScale, useZColorScale } from "@mui/x-charts/hooks";
 
 const t = window.ANYPLOT_TOKENS;
 
-// Columns: set these to your data's column names
-const ATOMIC_NUMBER = "Atomic number"; // role: id
-const SYMBOL = "Symbol"; // role: label
-const GROUP = "Group"; // role: column (null = f-block, placed in the detached rows)
-const PERIOD = "Period"; // role: row
-const VALUE = "Pauling electronegativity"; // role: value (null = no value)
+// Columns: set these to your data's column names (a null Group is an f-block element, a null value has no data)
+const ATOMIC_NUMBER = "Atomic number"; // role: atomic_number
+const SYMBOL = "Symbol"; // role: symbol
+const GROUP = "Group"; // role: group
+const PERIOD = "Period"; // role: period
+const VALUE = "Pauling electronegativity"; // role: value
 
 // Data: replace this block with your own records, one object per row
 const el = (z, symbol, group, period, value) => ({
@@ -68,13 +69,16 @@ const TILE_INSET = 2; // px of page showing between neighbouring tiles
 const valued = data.filter((d) => d[VALUE] !== null);
 const minEl = valued.reduce((a, b) => (b[VALUE] < a[VALUE] ? b : a));
 const maxEl = valued.reduce((a, b) => (b[VALUE] > a[VALUE] ? b : a));
-const nGroups = Math.max(...data.map((d) => d[GROUP] ?? 0));
-const nPeriods = Math.max(...data.map((d) => d[PERIOD]));
+// Columns and rows are the ranks of the distinct group and period values
+const groups = [...new Set(data.map((d) => d[GROUP]).filter((g) => g !== null))].sort((a, b) => a - b);
+const periods = [...new Set(data.map((d) => d[PERIOD]))].sort((a, b) => a - b);
+const nGroups = groups.length;
+const nPeriods = periods.length;
 
 // f-block elements fill their detached row in atomic-number order
 const fPeriods = [...new Set(data.filter((d) => d[GROUP] === null).map((d) => d[PERIOD]))].sort((a, b) => a - b);
 const tiles = data.map((d) => {
-  if (d[GROUP] !== null) return { ...d, col: d[GROUP] - 1, row: d[PERIOD] - 1 };
+  if (d[GROUP] !== null) return { ...d, col: groups.indexOf(d[GROUP]), row: periods.indexOf(d[PERIOD]) };
   const series = data
     .filter((e) => e[GROUP] === null && e[PERIOD] === d[PERIOD])
     .sort((a, b) => a[ATOMIC_NUMBER] - b[ATOMIC_NUMBER]);
@@ -90,14 +94,15 @@ const placeholders = fPeriods.map((p) => {
 });
 const nRows = nPeriods + F_GAP + fPeriods.length;
 
-// Dark or light tile text by the WCAG relative luminance of the fill
-function textOn(fill) {
-  const lin = fill.match(/\d+/g).slice(0, 3).map((c) => {
-    const v = c / 255;
-    return v <= 0.03928 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4;
-  });
-  return 0.2126 * lin[0] + 0.7152 * lin[1] + 0.0722 * lin[2] > 0.18 ? "#1A1A17" : "#F0EFE8";
-}
+// Imprint fields ramp: interpolate the theme's [position, hex] stops at a share 0..1
+const rampAt = (stops, v) => {
+  const x = Math.min(1, Math.max(0, v));
+  const i = Math.max(1, stops.findIndex(([p]) => p >= x));
+  const [[p0, c0], [p1, c1]] = [stops[i - 1], stops[i]];
+  const f = (x - p0) / (p1 - p0);
+  const ch = (c, k) => parseInt(c.slice(1 + 2 * k, 3 + 2 * k), 16);
+  return "#" + [0, 1, 2].map((k) => Math.round(ch(c0, k) + (ch(c1, k) - ch(c0, k)) * f).toString(16).padStart(2, "0")).join("");
+};
 
 function Tiles({ nullFill }) {
   const xScale = useXScale();
@@ -110,7 +115,7 @@ function Tiles({ nullFill }) {
     <g>
       {placeholders.map(({ period, label }) => {
         const x = xScale(F_START_GROUP - 1) + TILE_INSET;
-        const y = yScale(period - 1) + TILE_INSET;
+        const y = yScale(periods.indexOf(period)) + TILE_INSET;
         return (
           <g key={label}>
             <rect x={x} y={y} width={size} height={size} rx={2} fill="none"
@@ -127,7 +132,7 @@ function Tiles({ nullFill }) {
         const y = yScale(d.row) + TILE_INSET;
         const hasValue = d[VALUE] !== null;
         const fill = hasValue ? colorScale(d[VALUE]) : nullFill;
-        const ink = hasValue ? textOn(fill) : t.inkSoft;
+        const ink = hasValue ? (getLuminance(fill) > 0.18 ? "#1A1A17" : "#F0EFE8") : t.inkSoft;
         return (
           <g key={d[ATOMIC_NUMBER]}>
             <rect x={x} y={y} width={size} height={size} rx={2} fill={fill} />
@@ -178,7 +183,7 @@ export default function Chart() {
         yAxis={[{ id: "row", scaleType: "linear", min: 0, max: nRows, reverse: true, position: "none" }]}
         zAxis={[{
           id: "value",
-          colorMap: { type: "continuous", min: minEl[VALUE], max: maxEl[VALUE], color: [t.seq[0], t.seq[1]] },
+          colorMap: { type: "continuous", min: minEl[VALUE], max: maxEl[VALUE], color: (v) => rampAt(t.seqFields, v) },
         }]}
       >
         <ChartsSurface>
