@@ -1,7 +1,7 @@
 // anyplot.ai
 // alluvial-opinion-flow: Opinion Flow Diagram
-// Library: muix 9.16.0 | JavaScript 22.23.3
-// Quality: 90/100 | Updated: 2026-10-24
+// Library: muix 9.18.1 | JavaScript 22.23.5
+// Quality: 80/100 | Updated: 2026-12-12
 import * as React from "react";
 import { ChartsContainer } from "@mui/x-charts/ChartsContainer";
 import { ChartsXAxis } from "@mui/x-charts/ChartsXAxis";
@@ -320,7 +320,7 @@ const countText =
     ? stackTotal.toLocaleString("en-US")
     : `${minWaveTotal.toLocaleString("en-US")}–${stackTotal.toLocaleString("en-US")}`;
 const SUBTITLE = `${FLOW_COUNT}: ${countText} · ${WAVE}: ${waves[0]}–${waves[waves.length - 1]}`;
-const HEADER_H = 104;
+const HEADER_H = 88;
 
 export default function Chart() {
   const { width, height } = window.ANYPLOT_SIZE;
@@ -402,7 +402,7 @@ export default function Chart() {
         width={width}
         height={height - HEADER_H}
         series={[]}
-        margin={{ top: 10, right: 230, bottom: 24, left: 60 }}
+        margin={{ top: 4, right: 230, bottom: 24, left: 60 }}
         xAxis={[
           {
             id: "wave",
@@ -411,7 +411,7 @@ export default function Chart() {
             position: "top",
             disableLine: true,
             disableTicks: true,
-            height: 44,
+            height: 30,
             tickLabelStyle: { fontSize: 15, fontWeight: 600, fill: t.inkSoft },
           },
         ]}

@@ -1,7 +1,7 @@
 // anyplot.ai
 // alluvial-basic: Basic Alluvial Diagram
-// Library: muix 9.16.0 | JavaScript 22.23.3
-// Quality: 86/100 | Updated: 2026-10-23
+// Library: muix 9.18.1 | JavaScript 22.23.5
+// Quality: 81/100 | Updated: 2026-12-12
 import * as React from "react";
 import { ChartsContainer } from "@mui/x-charts/ChartsContainer";
 import { ChartsXAxis } from "@mui/x-charts/ChartsXAxis";
@@ -11,7 +11,7 @@ const t = window.ANYPLOT_TOKENS;
 
 // Constants
 const NODE_W = 18;
-const MID_LABEL_FONT = 13;
+const MID_LABEL_FONT = 15;
 const MID_LABEL_MIN_HEIGHT = MID_LABEL_FONT + 6;
 
 // Columns: set these to your data's column names
@@ -218,7 +218,7 @@ function AlluvialNodes() {
                   x={isFirst ? cx - NODE_W / 2 - 10 : cx + NODE_W / 2 + 10}
                   y={midY + 4}
                   textAnchor={isFirst ? "end" : "start"}
-                  fontSize={13}
+                  fontSize={MID_LABEL_FONT}
                   fill={t.inkSoft}
                 >
                   {`${cat} · ${Math.round(value)}`}
@@ -262,7 +262,7 @@ function ValueAxisTitle() {
       x={16}
       y={cy}
       textAnchor="middle"
-      fontSize={13}
+      fontSize={MID_LABEL_FONT}
       fill={t.inkSoft}
       transform={`rotate(-90, 16, ${cy})`}
     >
