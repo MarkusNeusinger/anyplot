@@ -2,13 +2,12 @@ library: muix
 language: javascript
 specification_id: curve-oc
 created: '2026-06-20T11:27:34Z'
-updated: '2026-11-08T01:53:16Z'
-generated_by: claude-opus-5-5
-adopted_from: ba5a50aef6e4cdfabd183d5e2f24c8d39e347b77 (ba5a50aef6e4cdfabd183d5e2f24c8d39e347b77)
-workflow_run: 42435883520
+updated: '2026-12-12T17:01:42Z'
+generated_by: claude-sonnet
+workflow_run: 49000504493
 issue: 4553
-language_version: 22.23.4
-library_version: 9.17.0
+language_version: 22.23.5
+library_version: 9.18.1
 preview_url_light: https://storage.googleapis.com/anyplot-images/plots/curve-oc/javascript/muix/plot-light.png
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/curve-oc/javascript/muix/plot-dark.png
 preview_html_light: https://storage.googleapis.com/anyplot-images/plots/curve-oc/javascript/muix/plot-light.html
@@ -16,39 +15,38 @@ preview_html_dark: https://storage.googleapis.com/anyplot-images/plots/curve-oc/
 quality_score: 89
 review:
   strengths:
-  - Acceptance probabilities come from the binomial CDF computed in the data block
-    (P(X ≤ c) for X ~ Binomial(n, p)); the labelled values α = 26.4 % at AQL 2 % and
-    β = 3.4 % at LTPD 10 % for n = 50, c = 1 match an independent binomial calculation
-    exactly
+  - Acceptance probabilities come from the binomial CDF computed in the data block;
+    the labelled alpha = 26.4 % at AQL 2 % and beta = 3.4 % at LTPD 10 % for n = 50,
+    c = 1 match an independent binomial calculation
   - Three plans (n = 50/c = 1, n = 100/c = 2, n = 200/c = 4) in Imprint order show
-    clearly how a larger sample steepens the curve and tightens discrimination
+    how a larger sample steepens the curve and tightens discrimination
   - Producer's risk is drawn as the gap between certain acceptance and the curve at
     AQL, consumer's risk as the curve's height at LTPD, both as plan-colored bars
-    with a labelled point, exactly as the spec's characteristic section describes
-  - Native ChartsReferenceLine for AQL/LTPD and a custom SVG layer composed inside
-    LineChart via useXScale/useYScale keep the risk marks on the chart's own scales
+    with a labelled point
+  - Native ChartsReferenceLine for AQL/LTPD and an SVG layer composed inside LineChart
+    via useXScale/useYScale keep the risk marks on the chart's own scales
   - 'curve: monotoneX keeps the smooth lines from overshooting the computed probabilities;
-    x axis limited to 0–15 % so the falling part fills the plot'
-  - 'Theme tokens threaded through every text element: both renders fully legible,
-    data colors identical across themes'
-  - A subtitle states which plan carries the risk marks and why (the weakest consumer
-    protection), giving the reader a clear focal plan
+    the x axis stops at 15 % so the falling part fills the plot'
+  - 'Theme tokens on every text element: both renders fully legible, data colors identical
+    across themes'
+  - A subtitle names the plan that carries the risk marks and why (the weakest consumer
+    protection), giving the reader a focal plan
   weaknesses:
-  - 'Suggestion: the producer''s-risk bar at AQL is drawn on top of the dashed AQL
-    reference line from 74 % to 100 %, so the dashed line disappears there; a small
-    horizontal offset or a translucent bar would keep both visible.'
+  - 'Suggestion: the producer''s-risk bar at AQL covers the dashed AQL reference line
+    from 74 % to 100 %; a small horizontal offset or a translucent bar would keep
+    both visible.'
   - 'Suggestion: a thin, subtle horizontal grid at 20 % steps could make the acceptance
     probabilities of the other two plans easier to read off at AQL and LTPD.'
   image_description: |-
     Light render (plot-light.png):
       Background: warm off-white, matches #FAF8F1.
-      Chrome: centered bold title "Incoming Inspection · curve-oc · javascript · muix · anyplot.ai" (~40 % width), a soft-ink subtitle naming the risk plan, a horizontal legend at the top (n = 50, c = 1 / n = 100, c = 2 / n = 200, c = 4), y axis "Probability of acceptance (%)" 0–100, x axis "Fraction defective (%)" 0–15, no grid, dark text throughout — all readable.
-      Data: three smooth S-shaped OC curves in #009E73 (n = 50), #C475FD lavender (n = 100), #4467A3 blue (n = 200), all starting at 100 % and falling monotonically; dashed soft-ink reference lines at AQL 2 % and LTPD 10 % with bold labels at the top; a thick green bar from 100 % down to the n = 50 curve at AQL with a dot and "Producer's risk α = 26.4 %", and a short green bar from 0 to 3.4 % at LTPD with "Consumer's risk β = 3.4 %".
+      Chrome: centered bold title "Incoming Inspection · curve-oc · javascript · muix · anyplot.ai" (~40 % width), a soft-ink subtitle naming the risk plan, a horizontal legend at the top (n = 50, c = 1 / n = 100, c = 2 / n = 200, c = 4), y axis "Probability of acceptance (%)" 0-100, x axis "Fraction defective (%)" 0-15, no grid; dark text throughout, all readable.
+      Data: three smooth S-shaped OC curves in #009E73 (n = 50), lavender #C475FD (n = 100) and blue #4467A3 (n = 200), all starting at 100 % and falling monotonically; dashed soft-ink reference lines at AQL 2 % and LTPD 10 % with bold labels at the top; a thick green bar from 100 % down to the n = 50 curve at AQL with a dot and "Producer's risk α = 26.4 %", and a short green bar from 0 to 3.4 % at LTPD with a dot and "Consumer's risk β = 3.4 %".
       Legibility verdict: PASS
 
     Dark render (plot-dark.png):
       Background: warm near-black, matches #1A1A17.
-      Chrome: title, subtitle, legend, axis titles and tick labels all in light ink; reference lines and their labels light grey; no dark-on-dark text anywhere.
+      Chrome: title, subtitle, legend, axis titles and tick labels in light ink; reference lines and their labels light grey; no dark-on-dark text anywhere.
       Data: curve, bar and dot colors identical to the light render; only chrome flipped. Brand green clearly visible.
       Legibility verdict: PASS
   criteria_checklist:
@@ -61,35 +59,37 @@ review:
         score: 8
         max: 8
         passed: true
-        comment: Explicit sizes (title 22, axis titles 16, ticks 14, annotations 15
-          CSS px); readable in both themes and at thumbnail size
+        comment: Explicit sizes (title 22, axis titles 16, ticks 14, annotations and
+          reference labels 15 CSS px); all text readable in both themes
       - id: VQ-02
         name: No Overlap
         score: 6
         max: 6
         passed: true
-        comment: No text collisions; the near-zero tails touching each other is permitted
-          by the spec
+        comment: No text collisions; the AQL label sits just right of the producer's-risk
+          bar without touching it; the near-zero tails meeting is permitted by the
+          spec
       - id: VQ-03
         name: Element Visibility
         score: 6
         max: 6
         passed: true
-        comment: 3 px lines, 5 px risk bars and 7 px dots with page-colored ring clearly
-          visible; legend line samples match the curves
+        comment: 3 px curves, 5 px risk bars and 7 px dots with a page-colored ring
+          are clearly visible; legend line samples match the curves in both themes
       - id: VQ-04
         name: Color Accessibility
         score: 2
         max: 2
         passed: true
-        comment: Green / lavender / blue are CVD-separable; plans also differ in curve
-          position
+        comment: Green, lavender and blue are CVD-separable, and the plans also differ
+          in curve position
       - id: VQ-05
         name: Layout & Canvas
         score: 4
         max: 4
         passed: true
-        comment: 3200x1800, balanced margins, plot fills the canvas, nothing cut off
+        comment: 3200x1800, the plot fills the canvas with balanced margins, nothing
+          cut off
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
@@ -101,8 +101,8 @@ review:
         score: 2
         max: 2
         passed: true
-        comment: Imprint positions 1–3 in canonical order from t.palette; correct
-          page backgrounds in both themes
+        comment: 'Imprint positions 1-3 in canonical order from t.palette, first series
+          #009E73; correct page backgrounds in both themes'
     design_excellence:
       score: 12
       max: 20
@@ -120,7 +120,7 @@ review:
         max: 6
         passed: true
         comment: Producer's-risk label vertically centred in the gap it describes;
-          percent tick formatting without trailing units on every tick
+          percent tick formatting without a unit on every tick
       - id: DE-03
         name: Data Storytelling
         score: 4
@@ -137,21 +137,21 @@ review:
         score: 5
         max: 5
         passed: true
-        comment: OC curves for single-sample plans
+        comment: OC curves for single-sample acceptance plans
       - id: SC-02
         name: Required Features
         score: 4
         max: 4
         passed: true
-        comment: Binomial CDF, AQL and LTPD named reference lines, α and β labelled
-          points, three plans, smooth lines, x range 0–15 %; all 'A good version shows'
-          bullets met
+        comment: Binomial CDF, named AQL and LTPD reference lines, labelled alpha
+          and beta points, three plans, smooth lines, x range 0-15 %; C1-C5 all met
       - id: SC-03
         name: Data Mapping
         score: 3
         max: 3
         passed: true
-        comment: monotoneX interpolation, no overshoot; marks at their computed values
+        comment: monotoneX interpolation without overshoot; risk marks at their computed
+          values; axes fitted to the data
       - id: SC-04
         name: Title & Legend
         score: 3
@@ -181,9 +181,9 @@ review:
         score: 4
         max: 4
         passed: true
-        comment: Checked α = 1 − P(X≤1 | n=50, p=0.02) = 26.4 % and β = P(X≤1 | n=50,
-          p=0.10) = 3.4 % against an independent binomial computation; both fall out
-          of the data code
+        comment: Checked alpha = 1 - P(X<=1 | n=50, p=0.02) = 26.4 % and beta = P(X<=1
+          | n=50, p=0.10) = 3.4 % against an independent binomial computation; both
+          fall out of the data code
     code_quality:
       score: 10
       max: 10
@@ -193,8 +193,7 @@ review:
         score: 3
         max: 3
         passed: true
-        comment: Linear flow; the only extra component (RiskMarks) is needed to access
-          the chart scale hooks
+        comment: Linear flow; RiskMarks is the component the scale hooks require
       - id: CQ-02
         name: Reproducibility
         score: 2
@@ -212,8 +211,8 @@ review:
         score: 2
         max: 2
         passed: true
-        comment: Binomial sum written out is required (no stats helpers available
-          per the library prompt); appropriate complexity
+        comment: The binomial sum is written out because no stats helper is available
+          (library prompt Computation line); appropriate complexity
       - id: CQ-05
         name: Output & API
         score: 1
@@ -236,12 +235,12 @@ review:
         score: 3
         max: 5
         passed: true
-        comment: ChartsReferenceLine and a custom SVG child layer driven by useXScale/useYScale
-          — MUI X's composition model
+        comment: 'ChartsReferenceLine and a custom SVG child layer driven by useXScale/useYScale:
+          MUI X''s composition model'
   verdict: APPROVED
   model: claude-opus-5-5
-  criteria_version: qc-899b86ffde.aqr-869a70087c.sg-c73b4641dd.lib-f7283eb626
-  rendered_at: '2026-11-08T01:50:31Z'
+  criteria_version: qc-933b623afc.aqr-60cf7fd770.sg-461c4c05fa.lib-56c14fb5c8
+  rendered_at: '2026-12-12T16:58:59Z'
 impl_tags:
   dependencies: []
   techniques:
@@ -255,5 +254,4 @@ impl_tags:
   dataprep:
   - interpolation
   styling:
-  - publication-ready
-  - minimal-chrome
+  - edge-highlighting
