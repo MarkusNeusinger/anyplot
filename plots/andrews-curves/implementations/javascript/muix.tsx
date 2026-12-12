@@ -1,7 +1,7 @@
 // anyplot.ai
 // andrews-curves: Andrews Curves for Multivariate Data
-// Library: muix 9.17.0 | JavaScript 22.23.4
-// Quality: 88/100 | Updated: 2026-11-08
+// Library: muix 9.18.1 | JavaScript 22.23.5
+// Quality: 88/100 | Updated: 2026-12-12
 import { LineChart } from "@mui/x-charts/LineChart";
 import Box from "@mui/material/Box";
 import Typography from "@mui/material/Typography";
@@ -28,7 +28,7 @@ const VARIABLES = [
   "Sepal width (cm)",
   "Petal length (cm)",
   "Petal width (cm)",
-]; // role: variable
+]; // role: variable_
 
 // Data: replace this block with your own records, one object per row
 // Iris-like flower measurements, 20 per species: means and spreads follow the
