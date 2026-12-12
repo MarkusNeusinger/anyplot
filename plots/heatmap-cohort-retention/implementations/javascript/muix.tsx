@@ -46,14 +46,9 @@ type RetentionRow = {
   [RETENTION]: number;
 };
 
-const data: RetentionRow[] = [];
 let lcg = 42 >>> 0;
-const totalPeriods = COHORT_SEEDS.length;
-
-for (let ci = 0; ci < COHORT_SEEDS.length; ci++) {
-  const seed = COHORT_SEEDS[ci];
-  const elapsedPeriods = totalPeriods - ci;
-  for (let pi = 0; pi < elapsedPeriods; pi++) {
+const data: RetentionRow[] = COHORT_SEEDS.flatMap((seed, ci) =>
+  Array.from({ length: COHORT_SEEDS.length - ci }, (_, pi) => {
     let retention = SCALE_MAX;
     if (pi > 0) {
       lcg = (lcg * 1664525 + 1013904223) >>> 0;
@@ -61,14 +56,14 @@ for (let ci = 0; ci < COHORT_SEEDS.length; ci++) {
       const base = SCALE_MAX * Math.pow(0.8, pi) + 5 / (1 + 0.4 * pi);
       retention = Math.max(2, Math.min(97, Math.round(base + noise)));
     }
-    data.push({
+    return {
       [COHORT]: seed.cohort,
       [COHORT_SIZE]: seed.size,
       [PERIOD]: pi,
       [RETENTION]: retention,
-    });
-  }
-}
+    };
+  }),
+);
 
 // Plot: reads only data and the constants above
 const cohorts: string[] = [];
@@ -88,37 +83,34 @@ const periods = Array.from(periodSet)
   .sort((a, b) => a - b)
   .map((p) => String(p));
 
-const seqStartHex = tok.seq[0].replace("#", "");
-const seqEndHex = tok.seq[1].replace("#", "");
-const seqStartNum = parseInt(seqStartHex, 16);
-const seqEndNum = parseInt(seqEndHex, 16);
-const r1 = (seqStartNum >> 16) & 255;
-const g1 = (seqStartNum >> 8) & 255;
-const b1 = seqStartNum & 255;
-const r2 = (seqEndNum >> 16) & 255;
-const g2 = (seqEndNum >> 8) & 255;
-const b2 = seqEndNum & 255;
+// imprint_seq (fields stops of the active theme): [position, hex], low → high
+const stops: [number, string][] = tok.seqFields;
+const channel = (hex: string, k: number) => parseInt(hex.slice(1 + 2 * k, 3 + 2 * k), 16);
+const rampAt = (x: number) => {
+  const i = Math.max(1, stops.findIndex(([p]) => p >= x));
+  const [p0, c0] = stops[i - 1];
+  const [p1, c1] = stops[i];
+  const f = (x - p0) / (p1 - p0);
+  return [0, 1, 2].map((k) => Math.round(channel(c0, k) + (channel(c1, k) - channel(c0, k)) * f));
+};
 
 const cells = data.map((row) => {
   const val = row[RETENTION];
-  const ratio = val / SCALE_MAX;
-  const r = Math.round(r1 + ratio * (r2 - r1));
-  const g = Math.round(g1 + ratio * (g2 - g1));
-  const b = Math.round(b1 + ratio * (b2 - b1));
+  const [r, g, b] = rampAt(Math.min(1, Math.max(0, val / SCALE_MAX)));
   const lum = (0.299 * r + 0.587 * g + 0.114 * b) / 255;
   return {
     cohort: row[COHORT],
     periodKey: String(row[PERIOD]),
     val,
     fill: `rgb(${r},${g},${b})`,
-    textFill: lum > 0.54 ? DARK_TEXT : LIGHT_TEXT,
+    textFill: lum > 0.5 ? DARK_TEXT : LIGHT_TEXT,
   };
 });
 
 const period1Rows = data.filter((r) => r[PERIOD] === 1);
 const avgPeriod1 =
   period1Rows.reduce((acc, r) => acc + r[RETENTION], 0) / period1Rows.length;
-const totalUsers = cohorts.reduce((acc, c) => acc + cohortSizeByLabel.get(c)!, 0);
+const totalUsers = cohorts.reduce((acc, c) => acc + (cohortSizeByLabel.get(c) ?? 0), 0);
 
 const subtitle = `${cohorts.length} ${COHORT}s (${cohorts[0]}–${cohorts[cohorts.length - 1]}, n=${totalUsers.toLocaleString("en-US")}) · ${PERIOD_UNIT} 1 mean ${RETENTION}: ${avgPeriod1.toFixed(0)}%`;
 
@@ -136,8 +128,9 @@ function CohortRetentionLayer() {
     <g>
       <defs>
         <linearGradient id="cohortRetentionGrad" x1="0" y1="1" x2="0" y2="0">
-          <stop offset="0%" stopColor={tok.seq[0]} />
-          <stop offset="100%" stopColor={tok.seq[1]} />
+          {stops.map(([p, hex]) => (
+            <stop key={p} offset={`${p * 100}%`} stopColor={hex} />
+          ))}
         </linearGradient>
       </defs>
 
@@ -191,7 +184,7 @@ function CohortRetentionLayer() {
       {cohorts.map((cohort) => {
         const y0 = yScale(cohort);
         const mid = y0 + bh / 2;
-        const size = cohortSizeByLabel.get(cohort)!;
+        const size = cohortSizeByLabel.get(cohort);
         return (
           <g key={cohort}>
             <text
@@ -211,7 +204,7 @@ function CohortRetentionLayer() {
               fontSize={14}
               fill={tok.inkSoft}
             >
-              {`n=${size.toLocaleString("en-US")}`}
+              {size == null ? "" : `n=${size.toLocaleString("en-US")}`}
             </text>
           </g>
         );
