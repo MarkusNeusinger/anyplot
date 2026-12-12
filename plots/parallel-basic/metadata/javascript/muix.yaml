@@ -2,9 +2,9 @@ library: muix
 language: javascript
 specification_id: parallel-basic
 created: '2026-07-24T11:11:24Z'
-updated: '2026-12-12T20:32:56Z'
+updated: '2026-12-12T20:40:01Z'
 generated_by: claude-sonnet
-workflow_run: 49022251912
+workflow_run: 49023008919
 issue: 820
 language_version: 22.23.5
 library_version: 9.18.1
@@ -12,39 +12,38 @@ preview_url_light: https://storage.googleapis.com/anyplot-images/plots/parallel-
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/parallel-basic/javascript/muix/plot-dark.png
 preview_html_light: https://storage.googleapis.com/anyplot-images/plots/parallel-basic/javascript/muix/plot-light.html
 preview_html_dark: https://storage.googleapis.com/anyplot-images/plots/parallel-basic/javascript/muix/plot-dark.html
-quality_score: 81
+quality_score: 87
 review:
   strengths:
-  - Each of the five axes is min-max normalized with an 8 % pad and gets its own nice-step
-    ticks in original units, so lines spread over the full height of every axis
+  - 'MUI X draws the data: one LineChart line series per observation over a point
+    x axis of the five variable names, with curve linear and showMark false, so every
+    line crosses each axis at its value with straight segments'
+  - Each axis is min-max normalized with an 8 % pad and gets its own nice-step ticks
+    in original units, drawn by a layer that reads the chart's own point scale through
+    useXScale / useDrawingArea
   - 'The ML-hyperparameter data forms three readable bundles (Transformers: many layers,
     high accuracy, long training; RNNs: high dropout, low accuracy) while single lines
     still stray from their bundle'
-  - 'Imprint palette in canonical order (CNN #009E73 first), straight polylines at
-    0.75 stroke opacity, identical data colors in both themes, theme-token chrome
-    readable on #FAF8F1 and #1A1A17'
-  - Tick labels sit on small page-colored halos so they stay legible where the line
-    bundles cross the axes
+  - 'Imprint palette in canonical order (CNN #009E73 first), 0.75 stroke opacity via
+    .MuiLineChart-line, identical data colors in both themes, theme-token chrome readable
+    on #FAF8F1 and #1A1A17'
   weaknesses:
-  - 'LM-01 (code): the file draws the data — ParallelCoordinatesOverlay (lines 111-168)
-    maps every record to its own <polyline> and hand-draws the axes beside an empty
-    `series={[]}` ChartsContainer → hand the records to MUI X as data, e.g. a LineChart
-    with a band x axis of the five variable names, the normalized 0-1 values as y
-    and one line series per observation colored by architecture (showMark: false).
-    Likely cause: a custom SVG layer component instead of series.'
-  - 'Suggestion: the legend is a hand-built HTML row in the title band; once the lines
-    are MUI X series, ChartsLegend could supply it.'
+  - 'Suggestion: the legend is a hand-built HTML row in the title band; with label
+    set on the series (one per architecture) MUI X''s ChartsLegend could supply it.'
+  - 'Suggestion: the series carry no label, so the HTML axis tooltip lists 30 unnamed
+    rows; a valueFormatter or series label naming the architecture would make hovering
+    useful.'
   image_description: |-
     Light render (plot-light.png):
       Background: warm off-white #FAF8F1 across the whole canvas.
-      Chrome: title "parallel-basic · javascript · muix · anyplot.ai" bold dark ink at top left (~40 % width); legend CNN / RNN / Transformer with round swatches at top right; five bold variable names above five evenly spaced vertical axes (Batch size, Hidden layers, Dropout (%), Validation accuracy (%), Training time (min)); tick marks with labels in original units (0/100/200, 2/4/6/8, 10/20/30, 70/80/90/100, 50/100/150) on page-colored halos. All text dark on light and readable; nothing clipped.
-      Data: 30 straight polylines at 0.75 opacity — CNN #009E73, RNN purple (Imprint 2), Transformer blue (Imprint 3). Transformers run high on layers, accuracy and training time; RNNs peak at 25-33 % dropout and fall to ~70 % accuracy; CNNs sit in between with low dropout.
+      Chrome: title "parallel-basic · javascript · muix · anyplot.ai" bold dark ink at top left (~40 % width); legend CNN / RNN / Transformer with round swatches at top right; five bold variable names (MUI X top x-axis tick labels) above five evenly spaced vertical axes (Batch size, Hidden layers, Dropout (%), Validation accuracy (%), Training time (min)); per-axis tick labels in original units (0/100/200, 2/4/6/8, 10/20/30, 70/80/90/100, 50/100/150) on page-colored halos. All text dark on light and readable; nothing clipped.
+      Data: 30 straight polylines at 0.75 opacity — CNN #009E73, RNN lavender #C475FD, Transformer blue #4467A3. Transformers run high on layers, accuracy and training time; RNNs peak at 25-33 % dropout and fall to ~70 % accuracy; CNNs sit in between with low dropout.
       Legibility verdict: PASS
 
     Dark render (plot-dark.png):
       Background: warm near-black #1A1A17.
-      Chrome: title, legend labels and axis names in light ink; axes and tick labels in light soft ink; tick halos in the dark page color; no dark-on-dark text anywhere.
-      Data: identical green / purple / blue line colors and positions as the light render; the blue Transformer lines are darker on this surface but clearly visible.
+      Chrome: title, legend labels and axis names in light ink; axis lines and tick labels in light soft ink; tick halos in the dark page color; no dark-on-dark text anywhere.
+      Data: identical green / lavender / blue line colors and positions as the light render; the blue Transformer lines are darker on this surface but clearly visible.
       Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
@@ -56,50 +55,49 @@ review:
         score: 8
         max: 8
         passed: true
-        comment: 'Explicit sizes (title 22, axis names 15 bold, ticks 14, legend 15
-          CSS px); all text readable in both themes, light ink on #1A1A17 and dark
-          ink on #FAF8F1'
+        comment: Explicit sizes (title 22, axis names 15 bold, ticks 14, legend 15
+          CSS px); all text readable in both themes
       - id: VQ-02
         name: No Overlap
         score: 6
         max: 6
         passed: true
-        comment: No text collisions; tick labels sit on page-colored halos so lines
-          crossing an axis do not obscure them
+        comment: No text collisions; tick labels sit on page-colored halos where lines
+          cross the axes
       - id: VQ-03
         name: Element Visibility
         score: 6
         max: 6
         passed: true
-        comment: 30 straight polylines at 1.8 px and 0.75 opacity, clearly visible
-          in both themes; legend dots match the line colors
+        comment: 30 lines at 1.8 px and 0.75 opacity, clearly visible in both themes;
+          legend dots match the line colors
       - id: VQ-04
         name: Color Accessibility
         score: 2
         max: 2
         passed: true
-        comment: Green / purple / blue Imprint trio, CVD-safe, good contrast on both
-          surfaces
+        comment: Green / lavender / blue Imprint trio, CVD-safe, good contrast on
+          both surfaces
       - id: VQ-05
         name: Layout & Canvas
         score: 4
         max: 4
         passed: true
-        comment: 3200x1800, five axes span the full width, nothing clipped, axis names
-          balanced; title about 40 % of the width
+        comment: 3200x1800; five axes span the full width, outer axis names fit, nothing
+          clipped
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
         max: 2
         passed: true
-        comment: Axis names descriptive with units (%, min)
+        comment: Variable names readable with units (%, min)
       - id: VQ-07
         name: Palette Compliance
         score: 2
         max: 2
         passed: true
-        comment: 'Imprint canonical order with CNN #009E73 first; correct #FAF8F1
-          / #1A1A17 backgrounds; identical data colors in both renders'
+        comment: 'Imprint canonical order, CNN #009E73 first; #FAF8F1 / #1A1A17 backgrounds;
+          identical data colors in both renders'
     design_excellence:
       score: 11
       max: 20
@@ -123,8 +121,8 @@ review:
         score: 3
         max: 6
         passed: true
-        comment: Data built so the three architectures form distinct bundles, making
-          the accuracy/training-time trade-off of Transformers vs RNNs the focal pattern
+        comment: Data built so the three architectures form distinct bundles; the
+          Transformer accuracy / training-time trade-off against RNNs reads at once
     spec_compliance:
       score: 15
       max: 15
@@ -134,21 +132,21 @@ review:
         score: 5
         max: 5
         passed: true
-        comment: Plain parallel coordinates with color by category; no extra layers
+        comment: Plain parallel coordinates with category color; no extra layers
       - id: SC-02
         name: Required Features
         score: 4
         max: 4
         passed: true
-        comment: 'C1-C4 met: evenly spaced named axes, straight polylines, per-axis
-          normalization, transparency, category color with legend'
+        comment: 'C1-C4 met: evenly spaced named axes, straight linear polylines,
+          per-axis normalization, transparency, category color with legend'
       - id: SC-03
         name: Data Mapping
         score: 3
         max: 3
         passed: true
-        comment: Each polyline crosses every axis at its value; 8 % pad keeps all
-          data inside every axis; ticks in original units readable
+        comment: curve linear, each line crosses every axis at its normalized value;
+          8 % pad keeps all data inside; ticks in original units
       - id: SC-04
         name: Title & Legend
         score: 3
@@ -178,7 +176,7 @@ review:
         max: 4
         passed: true
         comment: Batch sizes powers of two 16-256, 2-8 layers, dropout ~5-33 %, accuracy
-          ~70-98 %, training ~55-180 min; no Check values in the spec
+          ~70-98 %, training ~55-180 min; the spec has no Check values
     code_quality:
       score: 10
       max: 10
@@ -188,7 +186,7 @@ review:
         score: 3
         max: 3
         passed: true
-        comment: Flat script plus the default-exported component and a hooks-reading
+        comment: Flat module plus the default-exported component and a hooks-reading
           layer component, which CQ-01 does not score
       - id: CQ-02
         name: Reproducibility
@@ -201,48 +199,50 @@ review:
         score: 2
         max: 2
         passed: true
-        comment: ChartsContainer, useXScale, useDrawingArea, all used
+        comment: LineChart, useXScale, useDrawingArea all used
       - id: CQ-04
         name: Code Elegance
         score: 2
         max: 2
         passed: true
-        comment: Short nice-tick routine; MUI X offers no exposed tick computation
-          for a hand-drawn axis
+        comment: Short nice-tick routine; MUI X exposes no tick computation for per-variable
+          axes
       - id: CQ-05
         name: Output & API
         score: 1
         max: 1
         passed: true
-        comment: Default export, skipAnimation, ANYPLOT_SIZE, v9 import paths
+        comment: Default export, skipAnimation, ANYPLOT_SIZE, v9 API (hideLegend,
+          position none, tickLabelStyle, .MuiLineChart-line)
     library_mastery:
-      score: 0
+      score: 6
       max: 10
       items:
       - id: LM-01
         name: Idiomatic Usage
-        score: 0
+        score: 4
         max: 5
-        passed: false
-        comment: 'The file draws the data: its own ParallelCoordinatesOverlay draws
-          every polyline beside series=[] (defect line)'
+        passed: true
+        comment: 'MUI X draws the data: LineChart with a point x axis of the variable
+          names (top position, tickLabelStyle) and one line series per observation
+          (curve linear, showMark false), styled via .MuiLineChart-line'
       - id: LM-02
         name: Distinctive Features
-        score: 0
+        score: 2
         max: 5
-        passed: false
-        comment: The file draws the data, so no Library Mastery points
+        passed: true
+        comment: Composes a custom SVG axes layer inside LineChart with the useXScale
+          / useDrawingArea hooks, so the axes sit on the chart's own point scale
   verdict: APPROVED
   model: claude-opus-5-5
   criteria_version: qc-933b623afc.aqr-60cf7fd770.sg-461c4c05fa.lib-56c14fb5c8
-  rendered_at: '2026-12-12T20:29:34Z'
-  drawn_by_file: no_data
+  rendered_at: '2026-12-12T20:36:55Z'
 impl_tags:
   dependencies: []
   techniques:
-  - manual-ticks
-  - layer-composition
   - custom-legend
+  - layer-composition
+  - manual-ticks
   - html-export
   patterns:
   - data-generation
