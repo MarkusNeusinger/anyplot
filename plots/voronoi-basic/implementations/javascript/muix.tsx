@@ -1,7 +1,7 @@
 // anyplot.ai
 // voronoi-basic: Voronoi Diagram for Spatial Partitioning
 // Library: muix 9.18.1 | JavaScript 22.23.5
-// Quality: pending | Updated: 2026-12-12
+// Quality: 85/100 | Updated: 2026-12-12
 //# anyplot-orientation: square
 import { ChartsContainer } from "@mui/x-charts/ChartsContainer";
 import { ChartsXAxis } from "@mui/x-charts/ChartsXAxis";
