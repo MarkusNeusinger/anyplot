@@ -1,7 +1,7 @@
 // anyplot.ai
 // scatter-3d: 3D Scatter Plot
-// Library: muix 9.17.0 | JavaScript 22.23.4
-// Quality: 90/100 | Updated: 2026-11-08
+// Library: muix 9.18.1 | JavaScript 22.23.5
+// Quality: 88/100 | Updated: 2026-12-12
 
 import { ChartsDataProvider } from "@mui/x-charts/ChartsDataProvider";
 import { ChartsSurface } from "@mui/x-charts/ChartsSurface";
@@ -25,13 +25,13 @@ const TITLE_OUT = 0.17; // axis titles sit this far outside the box, in box unit
 const PAD_SHARE = 0.03; // padding around the projected box as a share of its span
 
 // Columns: set these to your data's column names
-const X = "x (nm)"; // role: x
-const Y = "y (nm)"; // role: y
-const Z = "z (nm)"; // role: z
+const X = "x (Å)"; // role: x
+const Y = "y (Å)"; // role: y
+const Z = "z (Å)"; // role: z
 const ENERGY = "Potential energy (eV)"; // role: color
 
 // Data: replace this block with your own records, one object per row
-// Simulated molecular-dynamics snapshot: three nanocluster fragments in a 100 nm cell;
+// Simulated molecular-dynamics snapshot: three nanocluster fragments in a 100 Å (10 nm) cell;
 // each atom's potential energy rises with its distance from its fragment's core.
 const data = (() => {
   let state = 7;

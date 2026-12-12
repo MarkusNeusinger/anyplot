@@ -1,7 +1,7 @@
 // anyplot.ai
 // scatter-annotated: Annotated Scatter Plot with Text Labels
-// Library: muix 9.16.0 | JavaScript 22.23.3
-// Quality: 86/100 | Updated: 2026-10-23
+// Library: muix 9.18.1 | JavaScript 22.23.5
+// Quality: 88/100 | Updated: 2026-12-12
 
 import { ScatterChart } from "@mui/x-charts/ScatterChart";
 import { useXScale, useYScale } from "@mui/x-charts/hooks";
@@ -31,26 +31,26 @@ const data = [
   { [X]: 55, [Y]: 40, [LABEL]: "Halcyon Games" },
   { [X]: 22, [Y]: 155, [LABEL]: "Zephyr Mobility" },
   { [X]: 110, [Y]: 130, [LABEL]: "Granite Payments" },
-  { [X]: 7, [Y]: 38, [LABEL]: "" },
-  { [X]: 12, [Y]: 72, [LABEL]: "" },
-  { [X]: 19, [Y]: 58, [LABEL]: "" },
-  { [X]: 27, [Y]: 104, [LABEL]: "" },
-  { [X]: 31, [Y]: 79, [LABEL]: "" },
-  { [X]: 38, [Y]: 126, [LABEL]: "" },
-  { [X]: 44, [Y]: 98, [LABEL]: "" },
-  { [X]: 51, [Y]: 141, [LABEL]: "" },
-  { [X]: 58, [Y]: 112, [LABEL]: "" },
-  { [X]: 64, [Y]: 168, [LABEL]: "" },
-  { [X]: 71, [Y]: 139, [LABEL]: "" },
-  { [X]: 77, [Y]: 192, [LABEL]: "" },
-  { [X]: 84, [Y]: 158, [LABEL]: "" },
-  { [X]: 92, [Y]: 214, [LABEL]: "" },
-  { [X]: 101, [Y]: 176, [LABEL]: "" },
-  { [X]: 107, [Y]: 238, [LABEL]: "" },
-  { [X]: 118, [Y]: 197, [LABEL]: "" },
-  { [X]: 126, [Y]: 252, [LABEL]: "" },
-  { [X]: 133, [Y]: 214, [LABEL]: "" },
-  { [X]: 141, [Y]: 271, [LABEL]: "" },
+  { [X]: 7, [Y]: 38, [LABEL]: null },
+  { [X]: 12, [Y]: 72, [LABEL]: null },
+  { [X]: 19, [Y]: 58, [LABEL]: null },
+  { [X]: 27, [Y]: 104, [LABEL]: null },
+  { [X]: 31, [Y]: 79, [LABEL]: null },
+  { [X]: 38, [Y]: 126, [LABEL]: null },
+  { [X]: 44, [Y]: 98, [LABEL]: null },
+  { [X]: 51, [Y]: 141, [LABEL]: null },
+  { [X]: 58, [Y]: 112, [LABEL]: null },
+  { [X]: 64, [Y]: 168, [LABEL]: null },
+  { [X]: 71, [Y]: 139, [LABEL]: null },
+  { [X]: 77, [Y]: 192, [LABEL]: null },
+  { [X]: 84, [Y]: 158, [LABEL]: null },
+  { [X]: 92, [Y]: 214, [LABEL]: null },
+  { [X]: 101, [Y]: 176, [LABEL]: null },
+  { [X]: 107, [Y]: 238, [LABEL]: null },
+  { [X]: 118, [Y]: 197, [LABEL]: null },
+  { [X]: 126, [Y]: 252, [LABEL]: null },
+  { [X]: 133, [Y]: 214, [LABEL]: null },
+  { [X]: 141, [Y]: 271, [LABEL]: null },
 ];
 
 // Plot: reads only data and the constants above
@@ -156,6 +156,7 @@ export default function Chart() {
       <div
         style={{
           height: titleHeight,
+          flexShrink: 0,
           display: "flex",
           alignItems: "center",
           justifyContent: "center",
@@ -169,7 +170,7 @@ export default function Chart() {
 
       <ScatterChart
         width={width}
-        height={height - titleHeight}
+        height={height - titleHeight - 40}
         skipAnimation
         disableHitArea
         grid={{ horizontal: true, vertical: true }}
