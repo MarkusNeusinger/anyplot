@@ -51,7 +51,7 @@ const STYLE_KEY: { kind: Kind; label: string }[] = [
 ];
 
 // Data: gluon fusion into a Higgs boson that decays into two photons, gg → H → γγ
-const VERTICES = [ // role: vertices
+const VERTICES = [
   { id: "gIn1", x: 3, y: 70, isInteraction: false },
   { id: "gIn2", x: 3, y: 30, isInteraction: false },
   { id: "a", x: 22, y: 60, isInteraction: true },
@@ -64,7 +64,7 @@ const VERTICES = [ // role: vertices
   { id: "pOut2", x: 97, y: 30, isInteraction: false },
 ];
 
-const PARTICLES: { id: string; type: Kind; label: string }[] = [ // role: particles
+const PARTICLES: { id: string; type: Kind; label: string }[] = [
   { id: "g", type: "gluon", label: "g" },
   { id: "t", type: "fermion", label: "t" },
   { id: "H", type: "boson", label: "H" },
@@ -72,7 +72,7 @@ const PARTICLES: { id: string; type: Kind; label: string }[] = [ // role: partic
 ];
 
 // loop: the closed top-quark triangle a propagator belongs to; arrows run around it in one direction
-const PROPAGATORS = [ // role: propagators
+const PROPAGATORS = [
   { fromVertex: "gIn1", toVertex: "a", particleId: "g", loop: "" },
   { fromVertex: "gIn2", toVertex: "b", particleId: "g", loop: "" },
   { fromVertex: "a", toVertex: "b", particleId: "t", loop: "top1" },
