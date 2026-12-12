@@ -77,10 +77,10 @@ const data = (() => {
 })();
 
 // Plot: reads only data and the constants above
-// ISO dates are read as local midnight, the frame the time axis places its ticks in
+// ISO dates are read as UTC midnight, the frame the utc axis places its ticks in
 const rows = [...data].sort((a, b) => Date.parse(a[DATE]) - Date.parse(b[DATE]));
 const n = rows.length;
-const dates = rows.map((d) => new Date(`${d[DATE]}T00:00:00`));
+const dates = rows.map((d) => new Date(d[DATE]));
 const closes = rows.map((d) => d[CLOSE] ?? null);
 const shorts = rows.map((d) => d[SMA_SHORT] ?? null);
 const mediums = rows.map((d) => d[SMA_MEDIUM] ?? null);
@@ -116,8 +116,8 @@ const yLow = Math.min(...drawn);
 const yHigh = Math.max(...drawn);
 const yPad = (yHigh - yLow) * Y_PAD_SHARE;
 
-const monthFormat = new Intl.DateTimeFormat("en-US", { month: "short", year: "numeric" });
-const fullFormat = new Intl.DateTimeFormat("en-US", { month: "short", day: "numeric", year: "numeric" });
+const monthFormat = new Intl.DateTimeFormat("en-US", { month: "short", year: "numeric", timeZone: "UTC" });
+const fullFormat = new Intl.DateTimeFormat("en-US", { month: "short", day: "numeric", year: "numeric", timeZone: "UTC" });
 const shortName = SMA_SHORT.replace(/\s*\([^)]*\)\s*$/, "");
 const mediumName = SMA_MEDIUM.replace(/\s*\([^)]*\)\s*$/, "");
 
@@ -233,12 +233,13 @@ export default function Chart() {
         ]}
         xAxis={[
           {
-            scaleType: "time",
+            scaleType: "utc",
             data: dates,
             domainLimit: "strict",
             label: DATE,
             height: 64,
             tickNumber: 10,
+            tickMinStep: 24 * 60 * 60 * 1000,
             valueFormatter: (v: Date, context) =>
               context.location === "tick" ? monthFormat.format(v) : fullFormat.format(v),
             tickLabelStyle: { fontSize: 14, fill: t.inkSoft },
