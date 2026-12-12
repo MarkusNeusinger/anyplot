@@ -1,7 +1,7 @@
 // anyplot.ai
 // radar-multi: Multi-Series Radar Chart
-// Library: muix 9.17.0 | JavaScript 22.23.4
-// Quality: 88/100 | Updated: 2026-11-08
+// Library: muix 9.18.1 | JavaScript 22.23.5
+// Quality: 88/100 | Updated: 2026-12-12
 //# anyplot-orientation: square
 
 import { RadarChart, RadarAxis, RadarSeriesArea, RadarSeriesMarks } from "@mui/x-charts/RadarChart";
@@ -45,7 +45,7 @@ const scores = new Map(data.map((d) => [`${d[MODEL]}\u0000${d[FEATURE]}`, d[SCOR
 const series = models.map((model, i) => ({
   id: `model-${i}`,
   label: model,
-  data: features.map((f) => scores.get(`${model}\u0000${f}`) ?? null),
+  data: features.map((f) => scores.get(`${model}\u0000${f}`) ?? 0), // a polygon needs a vertex on every spoke; an absent score sits at the center
   fillArea: true,
 }));
 

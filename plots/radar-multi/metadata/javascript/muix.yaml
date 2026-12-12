@@ -2,13 +2,12 @@ library: muix
 language: javascript
 specification_id: radar-multi
 created: '2026-08-20T07:56:48Z'
-updated: '2026-11-08T04:27:40Z'
-generated_by: claude-opus-5-5
-adopted_from: 6b5073baaef8e87bed5be05919eceb82436a7fde (6b5073baaef8e87bed5be05919eceb82436a7fde)
-workflow_run: 42446297379
+updated: '2026-12-12T21:16:03Z'
+generated_by: claude-sonnet
+workflow_run: 49026580393
 issue: 2026
-language_version: 22.23.4
-library_version: 9.17.0
+language_version: 22.23.5
+library_version: 9.18.1
 preview_url_light: https://storage.googleapis.com/anyplot-images/plots/radar-multi/javascript/muix/plot-light.png
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/radar-multi/javascript/muix/plot-dark.png
 preview_html_light: https://storage.googleapis.com/anyplot-images/plots/radar-multi/javascript/muix/plot-light.html
@@ -17,33 +16,26 @@ quality_score: 88
 review:
   strengths:
   - 'Native RadarChart composition: the chart''s own areas carry only the translucent
-    fills (fillOpacity 0.22, no stroke), and a second <RadarSeriesArea fill="none">
-    pass draws every outline above all fills, so no fill tints another series'' outline'
+    fills (fillOpacity 0.22), and a second <RadarSeriesArea fill="none"> pass draws
+    every outline above all fills, so no fill tints another series'' outline'
   - 'Grid configured through the chart''s own props: divisions={5} rings at 20/40/60/80/100,
-    shape="sharp" polygonal rings, stripeColor={null}, and a single <RadarAxis> labels
-    the ring values once on the first spoke with a page-colored halo that keeps them
-    legible over the fills in both themes'
-  - Vertex marks via <RadarSeriesMarks> with a page-colored ring make every data point
-    readable at its exact spoke value, including where series nearly coincide (Connectivity,
-    Battery Life)
-  - Theme tokens threaded through every chrome element (title, subtitle, metric labels,
-    grid, legend); both renders read cleanly and the Imprint colors are identical
-    across themes
-  - Plausible fictional headphone review with real trade-offs (budget model wins Value,
-    premium model wins Sound Quality, mid model wins Noise Cancelling), so polygons
-    cross and one sits mostly inside another
-  - Columns and data block are cleanly separated from the plot code, which reads only
-    the data and constants
+    shape="sharp", stripeColor={null}, and one <RadarAxis> labels the ring values
+    once with a page-colored halo legible over the fills in both themes'
+  - <RadarSeriesMarks> vertex dots ringed in the page color make every value readable
+    at its spoke, including where series nearly coincide (Connectivity, Battery Life)
+  - Theme tokens threaded through title, subtitle, metric labels, grid and legend;
+    Imprint colors identical across themes
+  - Plausible fictional headphone review with real trade-offs, so outlines cross and
+    the comparison reads at a glance
   weaknesses:
-  - 'Suggestion: a focal treatment (e.g. a slightly heavier outline for one model
-    the subtitle names) could guide the reader to the main comparison.'
-  - 'Suggestion: the ~130 px gap between the subtitle and the top metric label could
-    shrink a little so the radar fills more of the square canvas.'
+  - 'Suggestion: the ~130 px gap between the subtitle and the top metric label, and
+    the band above the legend, could shrink a little so the radar fills more of the
+    square canvas.'
   image_description: |-
     Light render (plot-light.png):
       Background: warm off-white #FAF8F1, square 2400x2400.
-      Chrome: bold dark title "radar-multi · javascript · muix · anyplot.ai" centered at top, soft-ink subtitle "3 series × 7 axes · Score (0–100)"; seven bold dark metric labels (Sound Quality, Noise Cancelling, Battery Life, Comfort, Build Quality, Value, Connectivity) at the outer spoke ends; ring values 20–100 on the top spoke with a page-colored halo; subtle gray heptagonal rings and spokes; horizontal legend at the bottom. All text readable.
-      Data: three closed straight-edged polygons with translucent fills and 3 px outlines plus white-ringed vertex dots: AudioMax Pro #009E73 (first), SoundWave Elite #C475FD, EchoBudget #4467A3. Overlaps blend but every outline and the gridlines stay visible.
+      Chrome: bold dark title "radar-multi · javascript · muix · anyplot.ai" centered at top, soft-ink subtitle "3 series × 7 axes · Score (0–100)"; seven bold dark metric labels at the outer spoke ends; ring values 20–100 on the top spoke with a page-colored halo; light-gray heptagonal rings and spokes; horizontal legend at the bottom. All text readable.
+      Data: three closed straight-edged polygons with translucent fills, 3 px outlines and white-ringed vertex dots: AudioMax Pro #009E73 (first), SoundWave Elite #C475FD, EchoBudget #4467A3. Overlaps blend but every outline and the gridlines stay visible.
       Legibility verdict: PASS
 
     Dark render (plot-dark.png):
@@ -61,21 +53,21 @@ review:
         score: 8
         max: 8
         passed: true
-        comment: Explicit font sizes; title, metric labels, ring values and legend
-          readable in both themes and at thumbnail size
+        comment: Explicit sizes (22 px title, 17 px bold metric labels, 15 px ring
+          values, 16 px legend); all readable in both themes
       - id: VQ-02
         name: No Overlap
         score: 6
         max: 6
         passed: true
-        comment: No text collisions; ring labels haloed against fills; polygon overlap
-          is permitted by the spec
+        comment: No text collisions; ring values carry a page-colored halo over the
+          fills; polygon overlap is permitted by the spec
       - id: VQ-03
         name: Element Visibility
         score: 6
         max: 6
         passed: true
-        comment: 3 px outlines drawn above all fills, ringed vertex dots, legend swatches
+        comment: 3 px outlines above all fills, page-ringed vertex dots, legend swatches
           match series colors in both themes
       - id: VQ-04
         name: Color Accessibility
@@ -88,8 +80,8 @@ review:
         score: 4
         max: 4
         passed: true
-        comment: Square canvas, radar centered, labels inside the canvas, legend clear
-          of the chart
+        comment: Square canvas, radar centered and large, labels and legend inside
+          the canvas
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
@@ -101,8 +93,7 @@ review:
         score: 2
         max: 2
         passed: true
-        comment: 'Imprint order #009E73, #C475FD, #4467A3; correct backgrounds in
-          both themes'
+        comment: 'Imprint order #009E73, #C475FD, #4467A3; #FAF8F1 / #1A1A17 backgrounds'
     design_excellence:
       score: 11
       max: 20
@@ -112,15 +103,16 @@ review:
         score: 5
         max: 8
         passed: true
-        comment: 'Typographic hierarchy beyond baseline: bold title, soft-ink subtitle,
-          bold metric labels, haloed ring values'
+        comment: 'Typographic hierarchy beyond the baseline: bold title, soft-ink
+          subtitle, bold metric labels, haloed ring values'
       - id: DE-02
         name: Visual Refinement
         score: 4
         max: 6
         passed: true
-        comment: Outlines in a second pass above all fills, axis lines hidden, stripes
-          off, vertex dots ringed in page color, ring values shown once on one spoke
+        comment: Outlines drawn in a second pass above every fill, axis lines hidden,
+          stripes off, ring values shown once on one spoke, vertex dots ringed in
+          the page color
       - id: DE-03
         name: Data Storytelling
         score: 2
@@ -142,15 +134,15 @@ review:
         score: 4
         max: 4
         passed: true
-        comment: Translucent fills + outlines, legend, rings at 20/40/60/80/100 labeled,
-          outer axis labels, closed polygons, evenly spaced spokes, sharp (unsmoothed)
-          edges
+        comment: Translucent fills + outlines, legend, labeled rings at 20/40/60/80/100,
+          outer axis labels, closed polygons, evenly spaced spokes (C1–C5 all met)
       - id: SC-03
         name: Data Mapping
         score: 3
         max: 3
         passed: true
-        comment: Vertices at their values on one shared 0–100 scale
+        comment: Vertices at their values on one shared 0–100 scale, sharp edges,
+          no smoothing
       - id: SC-04
         name: Title & Legend
         score: 3
@@ -178,8 +170,8 @@ review:
         score: 4
         max: 4
         passed: true
-        comment: Scores 55–95 on a 0–100 scale; checked e.g. EchoBudget Value 92,
-          SoundWave Noise Cancelling 95 against the render
+        comment: Scores 55–95 on 0–100; checked AudioMax Sound Quality 92 and EchoBudget
+          Value 92 against the rings
     code_quality:
       score: 10
       max: 10
@@ -189,7 +181,8 @@ review:
         score: 3
         max: 3
         passed: true
-        comment: Only the mandatory default-export component
+        comment: Only the mandatory default-export component; top-to-bottom data →
+          plot
       - id: CQ-02
         name: Reproducibility
         score: 2
@@ -230,22 +223,21 @@ review:
         score: 3
         max: 5
         passed: true
-        comment: Uses RadarChart's composition children (RadarSeriesArea, RadarSeriesMarks,
-          RadarAxis) to layer a second outline pass and a single labeled value axis
+        comment: RadarChart composition children (RadarSeriesArea, RadarSeriesMarks,
+          RadarAxis) layer a second outline pass and a single labeled value axis
   verdict: APPROVED
   model: claude-opus-5-5
-  criteria_version: qc-899b86ffde.aqr-869a70087c.sg-c73b4641dd.lib-f7283eb626
-  rendered_at: '2026-11-08T04:25:09Z'
+  criteria_version: qc-933b623afc.aqr-60cf7fd770.sg-461c4c05fa.lib-56c14fb5c8
+  rendered_at: '2026-12-12T21:13:04Z'
 impl_tags:
   dependencies: []
   techniques:
   - layer-composition
   - html-export
-  - hover-tooltips
   patterns:
-  - wide-to-long
+  - data-generation
   dataprep: []
   styling:
   - alpha-blending
   - edge-highlighting
-  - minimal-chrome
+  - grid-styling
