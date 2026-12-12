@@ -12,4 +12,4 @@
   directives in the order the writer leaves them in, so rewriting the header
   score cannot mark a staged JavaScript smoke run stale; Python, R, and Julia
   sources hash as before. JavaScript pairs take this path once the workflows
-  run the JavaScript checks; until then they read `no_record`.
+  run the JavaScript checks; until then they read `no_record` (#19881).
