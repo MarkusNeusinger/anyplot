@@ -1,7 +1,7 @@
 // anyplot.ai
 // survival-kaplan-meier: Kaplan-Meier Survival Plot
-// Library: muix 9.16.0 | JavaScript 22.23.3
-// Quality: 87/100 | Updated: 2026-10-23
+// Library: muix 9.18.1 | JavaScript 22.23.5
+// Quality: 88/100 | Updated: 2026-12-12
 import { LineChart } from "@mui/x-charts/LineChart";
 import Box from "@mui/material/Box";
 import Typography from "@mui/material/Typography";
@@ -25,29 +25,30 @@ const rng = () => {
   seed = (seed * 1664525 + 1013904223) >>> 0; // fixed-seed LCG — the browser has no seeded RNG
   return seed / 4294967296;
 };
-const data: Record<string, string | number>[] = [];
-[
+const data: Record<string, string | number>[] = [
   { design: "Standard design", failureRate: 0.045 },
   { design: "Reinforced design", failureRate: 0.022 },
-].forEach(({ design, failureRate }) => {
-  for (let i = 0; i < 50; i += 1) {
+].flatMap(({ design, failureRate }) =>
+  Array.from({ length: 50 }, () => {
     const failureTime = -Math.log(1 - rng()) / failureRate;
     const dropoutTime = -Math.log(1 - rng()) / 0.01;
     const time = Math.min(failureTime, dropoutTime, 36);
     const failed = failureTime <= dropoutTime && failureTime <= 36;
-    data.push({ [TIME]: time, [EVENT]: failed ? 1 : 0, [GROUP]: design });
-  }
-});
+    return { [TIME]: time, [EVENT]: failed ? 1 : 0, [GROUP]: design };
+  }),
+);
 
 // Plot: reads only data and the constants above
-const groups = [...new Set(data.map((d) => d[GROUP] as string))];
-const timeGrid = [...new Set([0, ...data.map((d) => d[TIME] as number)])].sort((a, b) => a - b);
+// A record without a time or an event flag cannot enter the estimate
+const observed = data.filter((d) => Number.isFinite(d[TIME]) && Number.isFinite(d[EVENT]));
+const groups = [...new Set(observed.map((d) => d[GROUP] as string))];
+const timeGrid = [...new Set([0, ...observed.map((d) => d[TIME] as number)])].sort((a, b) => a - b);
 const maxTime = timeGrid[timeGrid.length - 1];
 
 // Kaplan-Meier product-limit estimate with Greenwood's 95% CI, evaluated on the
 // shared time grid. Step-function semantics: a value holds from its time onward.
 const curves = groups.map((group) => {
-  const rows = data.filter((d) => d[GROUP] === group);
+  const rows = observed.filter((d) => d[GROUP] === group);
   let atRisk = rows.length;
   let survival = 1;
   let varianceSum = 0;
