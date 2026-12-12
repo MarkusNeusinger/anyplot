@@ -3,6 +3,7 @@
 // Library: muix 9.18.1 | JavaScript 22.23.5
 // Quality: 85/100 | Updated: 2026-12-12
 
+import { useLayoutEffect, useRef, useState } from "react";
 import Box from "@mui/material/Box";
 import Typography from "@mui/material/Typography";
 import { ScatterChart } from "@mui/x-charts/ScatterChart";
@@ -52,7 +53,9 @@ const buoys = data.map((row, i) => ({
 const temperatures = buoys.map((buoy) => buoy.z);
 const tempMin = Math.floor(Math.min(...temperatures) * 10) / 10;
 const tempMax = Math.ceil(Math.max(...temperatures) * 10) / 10;
-const legendLabel = ({ value }: { value: number | Date }) => `${Number(value).toFixed(1)}°C`;
+// Round ticks for the color bar, every 2 °C inside the data range
+const tickValues: number[] = [];
+for (let v = Math.ceil(tempMin / 2) * 2; v <= tempMax; v += 2) tickValues.push(v);
 
 const MARKER_ALPHA_HEX = "E0"; // ~0.88 opacity
 
@@ -82,6 +85,18 @@ const TITLE = "scatter-color-mapped · javascript · muix · anyplot.ai";
 export default function Chart() {
   const { width, height } = window.ANYPLOT_SIZE;
   const titleHeight = 64;
+  const plotRef = useRef<HTMLDivElement>(null);
+  const [bar, setBar] = useState<{ left: number; top: number; height: number } | null>(null);
+
+  // Measure the native gradient so the tick labels sit exactly on its scale
+  useLayoutEffect(() => {
+    const root = plotRef.current;
+    const gradient = root?.querySelector(".MuiContinuousColorLegend-gradient");
+    if (!root || !gradient) return;
+    const r = root.getBoundingClientRect();
+    const g = gradient.getBoundingClientRect();
+    setBar({ left: g.right - r.left, top: g.top - r.top, height: g.height });
+  }, [width, height]);
 
   return (
     <Box sx={{ width, height, bgcolor: t.pageBg, display: "flex", flexDirection: "column" }}>
@@ -99,7 +114,7 @@ export default function Chart() {
       >
         {TITLE}
       </Typography>
-      <Box sx={{ flex: 1, display: "flex", alignItems: "center", pr: "32px" }}>
+      <Box ref={plotRef} sx={{ flex: 1, display: "flex", alignItems: "center", pr: "32px", position: "relative" }}>
         <ScatterChart
           width={width - 140}
           height={height - titleHeight}
@@ -159,8 +174,8 @@ export default function Chart() {
               direction: "vertical",
               position: { vertical: "middle", horizontal: "end" },
               thickness: 18,
-              minLabel: legendLabel,
-              maxLabel: legendLabel,
+              minLabel: "",
+              maxLabel: "",
               sx: {
                 height: "65%",
                 color: t.inkSoft,
@@ -175,6 +190,24 @@ export default function Chart() {
             "& .MuiChartsAxis-tick": { stroke: t.inkSoft },
           }}
         />
+        {bar &&
+          tickValues.map((v) => (
+            <Typography
+              key={v}
+              sx={{
+                position: "absolute",
+                left: bar.left + 8,
+                top: bar.top + bar.height * (1 - (v - tempMin) / (tempMax - tempMin)),
+                transform: "translateY(-50%)",
+                color: t.inkSoft,
+                fontSize: 15,
+                lineHeight: 1,
+                fontFamily: "inherit",
+              }}
+            >
+              {v}°C
+            </Typography>
+          ))}
         <Typography
           sx={{
             writingMode: "vertical-rl",
@@ -182,7 +215,7 @@ export default function Chart() {
             color: t.ink,
             fontSize: 16,
             fontWeight: 500,
-            ml: "8px",
+            ml: "36px",
             fontFamily: "inherit",
           }}
         >
