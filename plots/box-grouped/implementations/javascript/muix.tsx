@@ -1,23 +1,28 @@
 // anyplot.ai
 // box-grouped: Grouped Box Plot
 // Library: muix 9.18.1 | JavaScript 22.23.5
-// Quality: 80/100 | Updated: 2026-12-12
+// Quality: 86/100 | Updated: 2026-12-12
 import { ChartsContainer } from "@mui/x-charts/ChartsContainer";
 import { ChartsXAxis } from "@mui/x-charts/ChartsXAxis";
 import { ChartsYAxis } from "@mui/x-charts/ChartsYAxis";
 import { ChartsGrid } from "@mui/x-charts/ChartsGrid";
-import { useXScale, useYScale } from "@mui/x-charts/hooks";
+import { BarPlot } from "@mui/x-charts/BarChart";
+import { ScatterPlot } from "@mui/x-charts/ScatterChart";
 
 const t = window.ANYPLOT_TOKENS;
 
 // Constants
 const IQR_FENCE_MULTIPLIER = 1.5;
 const Y_PAD_SHARE = 0.08;
-const GROUP_WIDTH_SHARE = 0.84;
-const BOX_SLOT_SHARE = 0.72;
 const BOX_FILL_ALPHA = 0.32;
 const BOX_STROKE_PX = 2.2;
+const WHISKER_PX = 2;
+const CAP_PX = 2;
+const MEDIAN_PX = 3.5;
 const HEADER_H = 106;
+const X_AXIS_H = 64;
+const Y_AXIS_W = 84;
+const CHART_MARGIN = { top: 20, right: 40, bottom: 20, left: 40 };
 
 // Columns: set these to your data's column names
 const CATEGORY = "Department"; // role: category
@@ -85,9 +90,11 @@ for (const row of data) {
   if (!subcategories.includes(s)) subcategories.push(s);
 }
 
-const boxGroups = categories.map((cat) => ({
-  category: cat,
-  boxes: subcategories.map((sub) => {
+// One slot per box on a shared band axis, with an empty slot between categories
+const slots: { id: string; label: string; subIdx: number; stats: any }[] = [];
+categories.forEach((cat, ci) => {
+  if (ci > 0) slots.push({ id: `gap-${ci}`, label: "", subIdx: -1, stats: null });
+  subcategories.forEach((sub, si) => {
     const sorted = data
       .filter(
         (row) => String(row[CATEGORY]) === cat && String(row[SUBCATEGORY]) === sub,
@@ -95,8 +102,10 @@ const boxGroups = categories.map((cat) => ({
       .map((row) => Number(row[VALUE]))
       .sort((a, b) => a - b);
     const n = sorted.length;
+    const label = si === Math.floor((subcategories.length - 1) / 2) ? cat : "";
     if (n === 0) {
-      return { subcategory: sub, stats: null };
+      slots.push({ id: `${cat}|${sub}`, label, subIdx: si, stats: null });
+      return;
     }
 
     const [q1, median, q3] = [0.25, 0.5, 0.75].map((p) => {
@@ -113,8 +122,10 @@ const boxGroups = categories.map((cat) => ({
     const inliers = sorted.filter((v) => v >= lowerFence && v <= upperFence);
     const outliers = sorted.filter((v) => v < lowerFence || v > upperFence);
 
-    return {
-      subcategory: sub,
+    slots.push({
+      id: `${cat}|${sub}`,
+      label,
+      subIdx: si,
       stats: {
         q1,
         median,
@@ -123,9 +134,12 @@ const boxGroups = categories.map((cat) => ({
         whiskerMax: inliers[inliers.length - 1],
         outliers,
       },
-    };
-  }),
-}));
+    });
+  });
+});
+const slotLabel: { [key: string]: string } = {};
+for (const s of slots) slotLabel[s.id] = s.label;
+const slotIds = slots.map((s) => s.id);
 
 const allValues = data.map((row) => Number(row[VALUE]));
 const dataMin = Math.min(...allValues);
@@ -133,6 +147,14 @@ const dataMax = Math.max(...allValues);
 const valSpan = dataMax - dataMin || 1;
 const yMin = dataMin - valSpan * Y_PAD_SHARE;
 const yMax = dataMax + valSpan * Y_PAD_SHARE;
+
+// Data units per CSS pixel, to give the thin median and cap bars a pixel height
+const chartWidth = window.ANYPLOT_SIZE.width;
+const chartHeight = window.ANYPLOT_SIZE.height - HEADER_H;
+const plotHeightPx = chartHeight - CHART_MARGIN.top - CHART_MARGIN.bottom - X_AXIS_H;
+const unitsPerPx = (yMax - yMin) / plotHeightPx;
+const capH = CAP_PX * unitsPerPx;
+const medH = MEDIAN_PX * unitsPerPx;
 
 // Ordered subcategories: evenly spaced steps of the imprint_seq marks ramp, in order
 const rampAt = (stops: [number, string][], v: number) => {
@@ -152,112 +174,83 @@ const subColors = subcategories.map((_, i) =>
   rampAt(t.seqMarks, subcategories.length > 1 ? i / (subcategories.length - 1) : 0),
 );
 
+// Box plot as stacked bars: an invisible spacer lifts each coloured segment to its value.
+// One stack per slot, bottom to top: cap, lower whisker, lower box, median, upper box,
+// upper whisker, cap. Whisker and cap segments are narrowed with a CSS scaleX (see barSx).
+const spacer = (id: string, fn: (s: any) => number) => ({
+  type: "bar" as const,
+  id,
+  stack: "box",
+  xAxisId: "box",
+  yAxisId: "val",
+  color: "transparent",
+  data: slots.map((s) => (s.stats ? fn(s.stats) : null)),
+});
+const perSub = (prefix: string, fn: (s: any) => number) =>
+  subcategories.map((_, si) => ({
+    type: "bar" as const,
+    id: `${prefix}-${si}`,
+    stack: "box",
+    xAxisId: "box",
+    yAxisId: "val",
+    color: subColors[si],
+    data: slots.map((s) => (s.stats && s.subIdx === si ? fn(s.stats) : null)),
+  }));
+
+const series = [
+  spacer("base", (s) => s.whiskerMin - capH / 2),
+  ...perSub("cap-lo", () => capH),
+  ...perSub("whisker-lo", (s) => s.q1 - s.whiskerMin - capH / 2),
+  ...perSub("box-lo", (s) => s.median - medH / 2 - s.q1),
+  ...perSub("median", () => medH),
+  ...perSub("box-hi", (s) => s.q3 - s.median - medH / 2),
+  ...perSub("whisker-hi", (s) => s.whiskerMax - capH / 2 - s.q3),
+  ...perSub("cap-hi", () => capH),
+  ...subcategories.map((_, si) => ({
+    type: "scatter" as const,
+    id: `outlier-${si}`,
+    xAxisId: "slot",
+    yAxisId: "val",
+    color: subColors[si],
+    markerSize: 5,
+    data: slots.flatMap((s, i) =>
+      s.stats && s.subIdx === si
+        ? s.stats.outliers.map((v: number, k: number) => ({ x: i, y: v, id: `${i}-${k}` }))
+        : [],
+    ),
+  })),
+];
+
+// Per-series styling: translucent box fill with a solid stroke, solid median, narrowed whisker and cap bars
+const BOX_GAP_RATIO = 0.25;
+const plotWidthPx = chartWidth - CHART_MARGIN.left - CHART_MARGIN.right - Y_AXIS_W;
+const boxWidthPx = (plotWidthPx / slots.length) * (1 - BOX_GAP_RATIO);
+const narrow = (px: number) => ({
+  transformBox: "fill-box",
+  transformOrigin: "center",
+  transform: `scaleX(${px / boxWidthPx})`,
+});
+const barSx: { [key: string]: object } = {};
+subcategories.forEach((_, si) => {
+  const el = (id: string) => `& [data-series="${id}-${si}"] .MuiBarChart-element`;
+  barSx[`${el("box-lo")}, ${el("box-hi")}`] = {
+    fillOpacity: BOX_FILL_ALPHA,
+    stroke: subColors[si],
+    strokeWidth: BOX_STROKE_PX,
+  };
+  barSx[`${el("whisker-lo")}, ${el("whisker-hi")}`] = narrow(WHISKER_PX);
+  barSx[`${el("cap-lo")}, ${el("cap-hi")}`] = narrow(boxWidthPx * 0.5);
+  barSx[`& [data-series="outlier-${si}"] .MuiScatterChart-marker`] = {
+    fill: t.pageBg,
+    stroke: subColors[si],
+    strokeWidth: 2,
+  };
+});
+
 const TITLE = "box-grouped · javascript · muix · anyplot.ai";
 const SUBTITLE = `${data.length} observations · ${CATEGORY}: ${categories.length} · ${SUBCATEGORY}: ${subcategories.length} · Whiskers at ${IQR_FENCE_MULTIPLIER}×IQR`;
 
-function BoxWhiskerLayer() {
-  const xScale = useXScale("dept");
-  const yScale = useYScale("val");
-  const bandwidth = xScale.bandwidth();
-  const groupWidth = bandwidth * GROUP_WIDTH_SHARE;
-  const boxSlot = groupWidth / subcategories.length;
-  const boxWidth = boxSlot * BOX_SLOT_SHARE;
-  const capWidth = boxWidth * 0.62;
-
-  return (
-    <g>
-      {boxGroups.map((group) => {
-        const groupStart = xScale(group.category) + (bandwidth - groupWidth) / 2;
-        return group.boxes.map((box, subIdx) => {
-          if (!box.stats) return null;
-          const cx = groupStart + boxSlot * (subIdx + 0.5);
-          const color = subColors[subIdx];
-          const yQ1 = yScale(box.stats.q1);
-          const yQ3 = yScale(box.stats.q3);
-          const yMedian = yScale(box.stats.median);
-          const yWhiskerHigh = yScale(box.stats.whiskerMax);
-          const yWhiskerLow = yScale(box.stats.whiskerMin);
-          return (
-            <g key={`${group.category}-${box.subcategory}`}>
-              <line
-                x1={cx}
-                x2={cx}
-                y1={yWhiskerHigh}
-                y2={yQ3}
-                stroke={color}
-                strokeWidth={2}
-                strokeLinecap="round"
-              />
-              <line
-                x1={cx}
-                x2={cx}
-                y1={yQ1}
-                y2={yWhiskerLow}
-                stroke={color}
-                strokeWidth={2}
-                strokeLinecap="round"
-              />
-              <line
-                x1={cx - capWidth / 2}
-                x2={cx + capWidth / 2}
-                y1={yWhiskerHigh}
-                y2={yWhiskerHigh}
-                stroke={color}
-                strokeWidth={2}
-                strokeLinecap="round"
-              />
-              <line
-                x1={cx - capWidth / 2}
-                x2={cx + capWidth / 2}
-                y1={yWhiskerLow}
-                y2={yWhiskerLow}
-                stroke={color}
-                strokeWidth={2}
-                strokeLinecap="round"
-              />
-              <rect
-                x={cx - boxWidth / 2}
-                y={yQ3}
-                width={boxWidth}
-                height={Math.max(yQ1 - yQ3, 1)}
-                rx={3}
-                fill={color}
-                fillOpacity={BOX_FILL_ALPHA}
-                stroke={color}
-                strokeWidth={BOX_STROKE_PX}
-              />
-              <line
-                x1={cx - boxWidth / 2}
-                x2={cx + boxWidth / 2}
-                y1={yMedian}
-                y2={yMedian}
-                stroke={color}
-                strokeWidth={3.5}
-                strokeLinecap="round"
-              />
-              {box.stats.outliers.map((value, outlierIndex) => (
-                <circle
-                  key={outlierIndex}
-                  cx={cx}
-                  cy={yScale(value)}
-                  r={5}
-                  fill={t.pageBg}
-                  stroke={color}
-                  strokeWidth={2}
-                />
-              ))}
-            </g>
-          );
-        });
-      })}
-    </g>
-  );
-}
-
 export default function Chart() {
-  const chartWidth = window.ANYPLOT_SIZE.width;
-  const chartHeight = window.ANYPLOT_SIZE.height - HEADER_H;
-
   return (
     <div
       style={{
@@ -311,19 +304,29 @@ export default function Chart() {
       <ChartsContainer
         width={chartWidth}
         height={chartHeight}
-        series={[]}
+        series={series}
         skipAnimation
-        margin={{ top: 20, right: 40, bottom: 20, left: 40 }}
+        margin={CHART_MARGIN}
         xAxis={[
           {
-            id: "dept",
+            id: "box",
             scaleType: "band",
-            data: categories,
-            categoryGapRatio: 0.36,
-            height: 64,
+            data: slotIds,
+            categoryGapRatio: BOX_GAP_RATIO,
+            height: X_AXIS_H,
+            disableTicks: true,
             label: CATEGORY,
+            valueFormatter: (v: string) => slotLabel[v] ?? "",
             labelStyle: { fontSize: 16, fill: t.ink, fontWeight: 500 },
             tickLabelStyle: { fontSize: 14, fill: t.inkSoft },
+            tickLabelInterval: () => true,
+          },
+          {
+            id: "slot",
+            scaleType: "linear",
+            min: -0.5,
+            max: slots.length - 0.5,
+            position: "none",
           },
         ]}
         yAxis={[
@@ -332,7 +335,7 @@ export default function Chart() {
             min: yMin,
             max: yMax,
             tickNumber: 9,
-            width: 84,
+            width: Y_AXIS_W,
             label: VALUE,
             labelStyle: { fontSize: 16, fill: t.ink, fontWeight: 500 },
             tickLabelStyle: { fontSize: 14, fill: t.inkSoft },
@@ -346,11 +349,13 @@ export default function Chart() {
             opacity: 0.7,
             strokeDasharray: "3 4",
           },
+          ...barSx,
         }}
       >
         <ChartsGrid horizontal />
-        <BoxWhiskerLayer />
-        <ChartsXAxis axisId="dept" />
+        <BarPlot />
+        <ScatterPlot />
+        <ChartsXAxis axisId="box" />
         <ChartsYAxis axisId="val" />
       </ChartsContainer>
     </div>
