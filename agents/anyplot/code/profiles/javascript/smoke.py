@@ -771,7 +771,9 @@ def _probe(source: str, record: Record, library: str, node: str, directory: Path
     stopped = execution.stopped(timeout)
     if stopped is not None:
         return _Sample(None, {}, error=stopped)
-    if execution.returncode == 2 and not probe_path.is_file():
+    # Every sample failure writes its outcome file; an exit without one is the runner's (a missing package fails the
+    # probe's imports with exit 1 before its own handler runs), never the chart's.
+    if execution.returncode != 0 and not probe_path.is_file():
         error, _ = js_error(execution.stderr, script)
         raise _ProbeRunnerError(error or "JavaScript probe runner failed")
 

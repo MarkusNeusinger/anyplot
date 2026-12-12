@@ -47,7 +47,7 @@ from agents.anyplot.code.treesitter import Source, syntax_problems
 from core.adaptability import CHECKER_VERSION
 from core.perturbation import perturbations
 from core.smoke_run import SmokeRun as CoreSmokeRun
-from core.smoke_run import code_sha256, kill_group, pair_exit_code
+from core.smoke_run import Execution, code_sha256, kill_group, pair_exit_code
 from core.spec_roles import parse_roles
 
 
@@ -823,6 +823,23 @@ class TestRecordsSkipsAndSelfcheckWithoutNode:
         assert (smoke.status, smoke.why, smoke.exit_code(), smoke.results) == ("skipped", "runner_error", 2, [])
         record = pair(impl, impl, tmp_path / "pair", themes=themes)
         assert record["status"] == "error" and "nonempty subset" in str(record["new"])
+
+    def test_probe_exit_without_an_outcome_file_is_a_runner_error(
+        self, monkeypatch: pytest.MonkeyPatch, tmp_path: Path
+    ) -> None:
+        """A missing package fails the probe's imports with exit 1 and no outcome file: the runner's fault, not the chart's."""
+        impl = _catalogue(tmp_path, FAST_D3_PASSING)
+        monkeypatch.setattr(js_smoke.shutil, "which", lambda _name: "/usr/bin/node")
+        monkeypatch.setattr(
+            js_smoke,
+            "execute",
+            lambda *_args, **_kwargs: Execution(
+                returncode=1, stderr="Error [ERR_MODULE_NOT_FOUND]: Cannot find package 'playwright'", seconds=0.1
+            ),
+        )
+        smoke = run(impl)
+        assert (smoke.status, smoke.why, smoke.exit_code()) == ("skipped", "runner_error", 2)
+        assert "Cannot find package" in str(smoke.error)
 
     @pytest.mark.parametrize("unfinished", ["utc", "ny"])
     def test_zone_render_that_did_not_finish_fails_without_an_error_text(self, unfinished: str) -> None:
