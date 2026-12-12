@@ -1,46 +1,56 @@
 // anyplot.ai
 // bar-grouped: Grouped Bar Chart
-// Library: chartjs 4.4.7 | JavaScript 22.23.1
-// Quality: 92/100 | Created: 2026-08-05
+// Library: chartjs 4.6.1 | JavaScript 22.23.5
+// Quality: 89/100 | Updated: 2026-12-12
 
 const t = window.ANYPLOT_TOKENS;
 
-// --- Data (in-memory, deterministic) ----------------------------------------
-const quarters = ["Q1", "Q2", "Q3", "Q4"];
-const products = ["Hardware", "Software", "Services"];
-const revenueByProduct = {
-  Hardware: [42, 38, 45, 51],
-  Software: [61, 68, 72, 79],
-  Services: [29, 33, 31, 37],
-};
+// Columns: set these to your data's column names
+const QUARTER = "Fiscal Quarter";  // role: category
+const PRODUCT_LINE = "Product line";  // role: group
+const REVENUE = "Revenue (USD Millions)";  // role: value
 
-// --- Mount -------------------------------------------------------------------
+// Data: replace this block with your own records, one object per row
+const data = [
+  { [QUARTER]: "Q1", [PRODUCT_LINE]: "Hardware", [REVENUE]: 42 },
+  { [QUARTER]: "Q2", [PRODUCT_LINE]: "Hardware", [REVENUE]: 38 },
+  { [QUARTER]: "Q3", [PRODUCT_LINE]: "Hardware", [REVENUE]: 45 },
+  { [QUARTER]: "Q4", [PRODUCT_LINE]: "Hardware", [REVENUE]: 51 },
+  { [QUARTER]: "Q1", [PRODUCT_LINE]: "Software", [REVENUE]: 61 },
+  { [QUARTER]: "Q2", [PRODUCT_LINE]: "Software", [REVENUE]: 68 },
+  { [QUARTER]: "Q3", [PRODUCT_LINE]: "Software", [REVENUE]: 72 },
+  { [QUARTER]: "Q4", [PRODUCT_LINE]: "Software", [REVENUE]: 79 },
+  { [QUARTER]: "Q1", [PRODUCT_LINE]: "Services", [REVENUE]: 29 },
+  { [QUARTER]: "Q2", [PRODUCT_LINE]: "Services", [REVENUE]: 33 },
+  { [QUARTER]: "Q3", [PRODUCT_LINE]: "Services", [REVENUE]: 31 },
+  { [QUARTER]: "Q4", [PRODUCT_LINE]: "Services", [REVENUE]: 37 },
+];
+
+// Plot: reads only data and the constants above
+const quarters = [...new Set(data.map((d) => d[QUARTER]))];
+const products = [...new Set(data.map((d) => d[PRODUCT_LINE]))];
+const values = data.map((d) => d[REVENUE]).filter((v) => v != null);
+const peakRow = data.reduce((best, d) => (d[REVENUE] != null && (best == null || d[REVENUE] > best[REVENUE]) ? d : best), null);
+const peakDatasetIndex = products.indexOf(peakRow[PRODUCT_LINE]);
+const peakQuarterIndex = quarters.indexOf(peakRow[QUARTER]);
+
 const canvas = document.createElement("canvas");
 document.getElementById("container").appendChild(canvas);
 
-// --- Peak callout (custom Chart.js plugin, no external deps) -----------------
-// Highlights the standout data point (Software, Q4) with a speech-bubble
-// callout drawn directly on the canvas via the plugin lifecycle hooks.
-const peakProduct = "Software";
-const peakQuarterIndex = 3;
-const peakValue = revenueByProduct[peakProduct][peakQuarterIndex];
-
+// Peak callout: a Chart.js plugin that reads the peak bar's live geometry
 const peakCalloutPlugin = {
   id: "peakCallout",
   afterDatasetsDraw(chart) {
-    const datasetIndex = products.indexOf(peakProduct);
-    const meta = chart.getDatasetMeta(datasetIndex);
-    const bar = meta.data[peakQuarterIndex];
+    const bar = chart.getDatasetMeta(peakDatasetIndex).data[peakQuarterIndex];
     if (!bar) return;
 
     const { ctx } = chart;
     const { x, y } = bar.getProps(["x", "y"], true);
-    const label = `Peak: $${peakValue}M`;
+    const label = `Peak: $${peakRow[REVENUE]}M`;
 
     ctx.save();
     ctx.font = "600 16px sans-serif";
-    const textWidth = ctx.measureText(label).width;
-    const boxWidth = textWidth + 24;
+    const boxWidth = ctx.measureText(label).width + 24;
     const boxHeight = 32;
     const boxX = x - boxWidth / 2;
     const boxY = y - boxHeight - 16;
@@ -62,16 +72,15 @@ const peakCalloutPlugin = {
   },
 };
 
-// --- Chart ---------------------------------------------------------------
 new Chart(canvas, {
   type: "bar",
   data: {
     labels: quarters,
     datasets: products.map((product, i) => ({
       label: product,
-      data: revenueByProduct[product],
-      backgroundColor: t.palette[i % t.palette.length],
-      hoverBackgroundColor: t.palette[i % t.palette.length],
+      data: quarters.map((q) => data.find((d) => d[QUARTER] === q && d[PRODUCT_LINE] === product)?.[REVENUE] ?? null),
+      backgroundColor: t.palette[i],
+      hoverBackgroundColor: t.palette[i],
       borderWidth: 0,
       borderRadius: 4,
     })),
@@ -105,15 +114,15 @@ new Chart(canvas, {
       x: {
         ticks: { color: t.inkSoft, font: { size: 14 } },
         grid: { display: false },
-        title: { display: true, text: "Fiscal Quarter", color: t.ink, font: { size: 15 } },
+        title: { display: true, text: QUARTER, color: t.ink, font: { size: 15 } },
       },
       y: {
         ticks: { color: t.inkSoft, font: { size: 14 }, callback: (v) => `$${v}M` },
         grid: { color: t.grid },
         border: { display: false },
-        title: { display: true, text: "Revenue (USD Millions)", color: t.ink, font: { size: 15 } },
+        title: { display: true, text: REVENUE, color: t.ink, font: { size: 15 } },
         beginAtZero: true,
-        suggestedMax: 92,
+        suggestedMax: Math.max(...values) * 1.15,
       },
     },
   },

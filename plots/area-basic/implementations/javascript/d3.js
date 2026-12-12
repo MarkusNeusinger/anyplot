@@ -1,7 +1,7 @@
 // anyplot.ai
 // area-basic: Basic Area Chart
-// Library: d3 7.9.0 | JavaScript 22.22.3
-// Quality: 84/100 | Created: 2026-06-02
+// Library: d3 7.9.2 | JavaScript 22.23.5
+// Quality: 85/100 | Updated: 2026-12-12
 //# anyplot-orientation: landscape
 
 const t = window.ANYPLOT_TOKENS;
@@ -10,7 +10,11 @@ const margin = { top: 110, right: 80, bottom: 90, left: 110 };
 const iw = width - margin.left - margin.right;
 const ih = height - margin.top - margin.bottom;
 
-// Data — daily visitors to a documentation site across a quarter
+// Columns: set these to your data's column names
+const DATE = "Date (2026)"; // role: x
+const VISITORS = "Daily visitors"; // role: y
+
+// Seeded generator: the browser has no seeded RNG
 function lcg(seed) {
   let s = seed >>> 0;
   return () => {
@@ -19,17 +23,21 @@ function lcg(seed) {
   };
 }
 const rnd = lcg(42);
-const startDate = new Date(2026, 2, 1);
-const data = [];
-for (let i = 0; i < 90; i++) {
-  const date = new Date(startDate.getTime() + i * 86400000);
-  const dayOfWeek = date.getDay();
+
+// Data: daily visitors to a documentation site across a quarter
+const data = Array.from({ length: 90 }, (_, i) => {
+  const date = new Date(Date.UTC(2026, 2, 1) + i * 86400000);
+  const dayOfWeek = date.getUTCDay();
   const weekendDip = dayOfWeek === 0 || dayOfWeek === 6 ? -1200 : 0;
-  const trend = i * 38;
   const noise = (rnd() - 0.5) * 900;
-  const visitors = Math.max(0, Math.round(4600 + trend + weekendDip + noise));
-  data.push({ date, visitors });
-}
+  const visitors = Math.max(0, Math.round(4600 + i * 38 + weekendDip + noise));
+  return { [DATE]: date.toISOString().slice(0, 10), [VISITORS]: visitors };
+});
+
+// Plot
+const rows = data
+  .filter((d) => d[DATE] != null && d[VISITORS] != null)
+  .map((d) => ({ x: new Date(d[DATE]), y: d[VISITORS] }));
 
 // SVG mount
 const svg = d3
@@ -43,12 +51,12 @@ const g = svg
 
 // Scales
 const x = d3
-  .scaleTime()
-  .domain(d3.extent(data, (d) => d.date))
+  .scaleUtc()
+  .domain(d3.extent(rows, (d) => d.x))
   .range([0, iw]);
 const y = d3
   .scaleLinear()
-  .domain([0, d3.max(data, (d) => d.visitors) * 1.08])
+  .domain([0, d3.max(rows, (d) => d.y) * 1.08])
   .nice()
   .range([ih, 0]);
 
@@ -84,22 +92,22 @@ gradient
 // Area
 const area = d3
   .area()
-  .x((d) => x(d.date))
+  .x((d) => x(d.x))
   .y0(ih)
-  .y1((d) => y(d.visitors))
+  .y1((d) => y(d.y))
   .curve(d3.curveMonotoneX);
 
-g.append("path").datum(data).attr("fill", "url(#area-fill)").attr("d", area);
+g.append("path").datum(rows).attr("fill", "url(#area-fill)").attr("d", area);
 
 // Line on top of area for definition
 const line = d3
   .line()
-  .x((d) => x(d.date))
-  .y((d) => y(d.visitors))
+  .x((d) => x(d.x))
+  .y((d) => y(d.y))
   .curve(d3.curveMonotoneX);
 
 g.append("path")
-  .datum(data)
+  .datum(rows)
   .attr("fill", "none")
   .attr("stroke", t.palette[0])
   .attr("stroke-width", 3)
@@ -112,8 +120,8 @@ const xAxis = g
   .call(
     d3
       .axisBottom(x)
-      .ticks(d3.timeWeek.every(2))
-      .tickFormat(d3.timeFormat("%b %d")),
+      .ticks(d3.utcWeek.every(2))
+      .tickFormat(d3.utcFormat("%b %d")),
   );
 
 const yAxis = g
@@ -134,7 +142,7 @@ svg
   .attr("text-anchor", "middle")
   .attr("fill", t.ink)
   .style("font-size", "18px")
-  .text("Date (2026)");
+  .text(DATE);
 
 svg
   .append("text")
@@ -142,7 +150,7 @@ svg
   .attr("text-anchor", "middle")
   .attr("fill", t.ink)
   .style("font-size", "18px")
-  .text("Daily visitors");
+  .text(VISITORS);
 
 // Title
 svg
