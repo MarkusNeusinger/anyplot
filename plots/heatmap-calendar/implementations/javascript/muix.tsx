@@ -77,7 +77,17 @@ const values = [...valueByDay.values()];
 const valueMin = Math.min(...values);
 const valueMax = Math.max(...values);
 
-const monthFormat = new Intl.DateTimeFormat("en-US", { month: "short", timeZone: "UTC" });
+// Imprint sequential ramp (fields stops of the theme): a value's share of min..max -> colour
+const rampAt = (stops: [number, string][], v: number) => {
+  const x = Math.min(1, Math.max(0, v));
+  const i = Math.max(1, stops.findIndex(([p]) => p >= x));
+  const [[p0, c0], [p1, c1]] = [stops[i - 1], stops[i]];
+  const f = (x - p0) / (p1 - p0);
+  const ch = (c: string, k: number) => parseInt(c.slice(1 + 2 * k, 3 + 2 * k), 16);
+  return "#" + [0, 1, 2].map((k) => Math.round(ch(c0, k) + (ch(c1, k) - ch(c0, k)) * f).toString(16).padStart(2, "0")).join("");
+};
+
+const monthFormat =new Intl.DateTimeFormat("en-US", { month: "short", timeZone: "UTC" });
 const yearFormat = new Intl.DateTimeFormat("en-US", { year: "numeric", timeZone: "UTC" });
 const fullDateFormat = new Intl.DateTimeFormat("en-US", { year: "numeric", month: "short", day: "numeric", timeZone: "UTC" });
 const missingDays = days.filter((d) => d.value === undefined).length;
@@ -148,7 +158,7 @@ export default function Chart() {
               tickLabelStyle: { fontSize: 15, fill: t.inkSoft },
             },
           ]}
-          zAxis={[{ colorMap: { type: "continuous", min: valueMin, max: valueMax, color: [t.seq[0], t.seq[1]] } }]}
+          zAxis={[{ colorMap: { type: "continuous", min: valueMin, max: valueMax, color: (v: number) => rampAt(t.seqFields, v) } }]}
         >
           <ChartsWrapper
             legendPosition={{ vertical: "bottom", horizontal: "end" }}
