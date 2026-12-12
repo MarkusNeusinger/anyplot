@@ -5,8 +5,12 @@
 //# anyplot-orientation: square
 import Box from "@mui/material/Box";
 import Typography from "@mui/material/Typography";
-import { ScatterChart } from "@mui/x-charts/ScatterChart";
-import { useXScale, useYScale } from "@mui/x-charts/hooks";
+import { ChartsContainer } from "@mui/x-charts/ChartsContainer";
+import { ChartsGrid } from "@mui/x-charts/ChartsGrid";
+import { ChartsXAxis } from "@mui/x-charts/ChartsXAxis";
+import { ChartsYAxis } from "@mui/x-charts/ChartsYAxis";
+import { LinePlot } from "@mui/x-charts/LineChart";
+import { ScatterPlot } from "@mui/x-charts/ScatterChart";
 
 const t = window.ANYPLOT_TOKENS;
 
@@ -115,34 +119,16 @@ const contours = LEVEL_FRACTIONS.map((fraction, k) => {
   const [[p0, c0], [p1, c1]] = [t.seqMarks[stop - 1], t.seqMarks[stop]];
   const channel = (hex: string, ch: number) => parseInt(hex.slice(1 + 2 * ch, 3 + 2 * ch), 16);
   const color = `rgb(${[0, 1, 2].map((ch) => Math.round(channel(c0, ch) + (channel(c1, ch) - channel(c0, ch)) * ((share - p0) / (p1 - p0)))).join(", ")})`;
-  return { fraction, segments, color, strokeWidth: 2.5 + k * 0.7 };
+  // A line series draws a polyline per index run; a null y after each segment lifts the pen, so the segments of one level become one series
+  const lineX = segments.flatMap(([a, b]) => [a.x, b.x, b.x]);
+  const lineY = segments.flatMap(([a, b]) => [a.y, b.y, null]);
+  return { fraction, lineX, lineY, color, strokeWidth: 2.5 + k * 0.7 };
 });
 
 const TITLE = "Bearing QC · contour-density · javascript · muix · anyplot.ai";
 const subtitle = `n = ${n.toLocaleString("en-US")} · Gaussian KDE, Silverman bandwidths ${xAxisStats.bandwidth.toFixed(3)} and ${yAxisStats.bandwidth.toFixed(2)} · ${GRID_STEPS} × ${GRID_STEPS} grid`;
 const HEADER_H = 92;
 const LEGEND_W = 190;
-
-function ContourLines() {
-  const xScale = useXScale();
-  const yScale = useYScale();
-  return (
-    <g>
-      {contours.map((c) => (
-        <path
-          key={c.fraction}
-          d={c.segments.map(([a, b]) => `M${xScale(a.x)!.toFixed(1)},${yScale(a.y)!.toFixed(1)}L${xScale(b.x)!.toFixed(1)},${yScale(b.y)!.toFixed(1)}`).join("")}
-          fill="none"
-          stroke={c.color}
-          strokeWidth={c.strokeWidth}
-          strokeOpacity={0.92}
-          strokeLinecap="round"
-          strokeLinejoin="round"
-        />
-      ))}
-    </g>
-  );
-}
 
 export default function Chart() {
   const { width, height } = window.ANYPLOT_SIZE;
@@ -153,17 +139,26 @@ export default function Chart() {
         <Typography sx={{ fontSize: 15, color: t.inkSoft, lineHeight: 1.3 }}>{subtitle}</Typography>
       </Box>
       <Box sx={{ display: "flex", flexDirection: "row" }}>
-        <ScatterChart
+        <ChartsContainer
           width={width - LEGEND_W}
           height={height - HEADER_H}
           skipAnimation
-          hideLegend
-          disableVoronoi
-          grid={{ horizontal: true, vertical: true }}
           margin={{ top: 20, right: 24, bottom: 24, left: 24 }}
-          series={[{ id: "parts", type: "scatter", data: points, color: t.inkSoft, markerSize: 3 }]}
+          series={[
+            { id: "parts", type: "scatter", data: points, color: t.inkSoft, markerSize: 3 },
+            ...contours.map((c, k) => ({
+              id: `level-${k}`,
+              type: "line" as const,
+              xAxisId: `level-${k}`,
+              data: c.lineY,
+              color: c.color,
+              showMark: false,
+              curve: "linear" as const,
+            })),
+          ]}
           xAxis={[
             {
+              id: "diameter",
               scaleType: "linear",
               min: xAxisStats.min,
               max: xAxisStats.max,
@@ -172,6 +167,14 @@ export default function Chart() {
               labelStyle: { fontSize: 16, fill: t.ink },
               tickLabelStyle: { fontSize: 14, fill: t.inkSoft },
             },
+            ...contours.map((c, k) => ({
+              id: `level-${k}`,
+              scaleType: "linear" as const,
+              data: c.lineX,
+              min: xAxisStats.min,
+              max: xAxisStats.max,
+              position: "none" as const,
+            })),
           ]}
           yAxis={[
             {
@@ -185,14 +188,20 @@ export default function Chart() {
             },
           ]}
           sx={{
-            "& .MuiScatterChart-marker": { fillOpacity: 0.3 },
-            "& .MuiChartsGrid-line": { stroke: t.grid, strokeWidth: 1 },
-            "& .MuiChartsAxis-line": { stroke: t.inkSoft },
-            "& .MuiChartsAxis-tick": { stroke: t.inkSoft },
-          }}
+              "& .MuiScatterChart-marker": { fillOpacity: 0.3 },
+              "& .MuiChartsGrid-line": { stroke: t.grid, strokeWidth: 1 },
+              "& .MuiChartsAxis-line": { stroke: t.inkSoft },
+              "& .MuiChartsAxis-tick": { stroke: t.inkSoft },
+              "& .MuiLineChart-line": { strokeOpacity: 0.92, strokeLinecap: "round", strokeLinejoin: "round" },
+              ...Object.fromEntries(contours.map((c, k) => [`& .MuiLineChart-line[data-series="level-${k}"]`, { strokeWidth: c.strokeWidth }])),
+            }}
         >
-          <ContourLines />
-        </ScatterChart>
+          <ChartsGrid horizontal vertical />
+          <ScatterPlot />
+          <LinePlot />
+          <ChartsXAxis axisId="diameter" />
+          <ChartsYAxis />
+        </ChartsContainer>
         <Box sx={{ width: LEGEND_W, display: "flex", flexDirection: "column", justifyContent: "center", gap: "10px", pl: "12px" }}>
           <Typography sx={{ fontSize: 15, fontWeight: 600, color: t.ink, lineHeight: 1.3 }}>Density contours</Typography>
           {[...contours].reverse().map((c) => (
