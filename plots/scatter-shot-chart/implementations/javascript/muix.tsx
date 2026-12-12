@@ -5,6 +5,7 @@
 //# anyplot-orientation: square
 
 import { ChartsContainer } from "@mui/x-charts/ChartsContainer";
+import { ScatterPlot } from "@mui/x-charts/ScatterChart";
 import { useXScale, useYScale } from "@mui/x-charts/hooks";
 
 const t = window.ANYPLOT_TOKENS;
@@ -182,36 +183,23 @@ function Court() {
   );
 }
 
-function ShotMarkers() {
-  const xs = useXScale("court-x") as (v: number) => number;
-  const ys = useYScale("court-y") as (v: number) => number;
+const shotsById = { missed: missedShots, made: madeShots };
+
+// MUI X hands each scatter point to this marker: cross for a miss, circle for a make
+function ShotMarker({ seriesId, dataIndex, x, y }: { seriesId: string | number; dataIndex: number; x: number; y: number }) {
+  const r = shotsById[seriesId as keyof typeof shotsById][dataIndex].r;
+  if (seriesId === "made") {
+    return <circle cx={x} cy={y} r={r} fill={outcomeColor.made} fillOpacity={MARKER_OPACITY} />;
+  }
   return (
-    <g>
-      {missedShots.map((s) => {
-        const px = xs(s.x);
-        const py = ys(s.y);
-        return (
-          <path
-            key={s.id}
-            d={`M ${px - s.r} ${py - s.r} L ${px + s.r} ${py + s.r} M ${px + s.r} ${py - s.r} L ${px - s.r} ${py + s.r}`}
-            stroke={outcomeColor.missed}
-            strokeWidth={s.r * 0.55}
-            strokeOpacity={MARKER_OPACITY}
-            strokeLinecap="round"
-          />
-        );
-      })}
-      {madeShots.map((s) => (
-        <circle
-          key={s.id}
-          cx={xs(s.x)}
-          cy={ys(s.y)}
-          r={s.r}
-          fill={outcomeColor.made}
-          fillOpacity={MARKER_OPACITY}
-        />
-      ))}
-    </g>
+    <path
+      d={`M ${x - r} ${y - r} L ${x + r} ${y + r} M ${x + r} ${y - r} L ${x - r} ${y + r}`}
+      stroke={outcomeColor.missed}
+      strokeWidth={r * 0.55}
+      strokeOpacity={MARKER_OPACITY}
+      strokeLinecap="round"
+      fill="none"
+    />
   );
 }
 
@@ -236,13 +224,16 @@ export default function Chart() {
         width={W}
         height={chartH}
         skipAnimation
-        series={[]}
+        series={[
+          { type: "scatter", id: "missed", data: missedShots, xAxisId: "court-x", yAxisId: "court-y", color: outcomeColor.missed },
+          { type: "scatter", id: "made", data: madeShots, xAxisId: "court-x", yAxisId: "court-y", color: outcomeColor.made },
+        ]}
         margin={{ top: vertMargin, bottom: vertMargin, left: sideMargin, right: sideMargin }}
         xAxis={[{ id: "court-x", min: -COURT_WIDTH / 2, max: COURT_WIDTH / 2, position: "none" }]}
         yAxis={[{ id: "court-y", min: baselineY, max: halfCourtY, position: "none" }]}
       >
         <Court />
-        <ShotMarkers />
+        <ScatterPlot slots={{ marker: ShotMarker as never }} />
       </ChartsContainer>
       <div
         style={{
