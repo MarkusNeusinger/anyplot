@@ -19,7 +19,6 @@ const TITLE = "heatmap-risk-matrix · javascript · muix · anyplot.ai";
 
 const RATING_MIN = 1;
 const RATING_MAX = 5;
-const CELL_FILL_OPACITY = 0.62;
 const DARK_INK = "#1A1A17";
 const LIGHT_INK = "#FAF8F1";
 
@@ -72,11 +71,6 @@ const axisMin = RATING_MIN - 0.5;
 const axisMax = RATING_MAX + 0.5;
 const tickRatings = Array.from({ length: gridCount }, (_, i) => RATING_MIN + i);
 
-const bgInt = parseInt(t.pageBg.slice(1), 16);
-const bgR = (bgInt >> 16) & 255;
-const bgG = (bgInt >> 8) & 255;
-const bgB = bgInt & 255;
-
 const gridCells: Array<{
   lh: number;
   imp: number;
@@ -93,11 +87,8 @@ for (let lh = RATING_MIN; lh <= RATING_MAX; lh++) {
     const zR = (zInt >> 16) & 255;
     const zG = (zInt >> 8) & 255;
     const zB = zInt & 255;
-    const effR = bgR * (1 - CELL_FILL_OPACITY) + zR * CELL_FILL_OPACITY;
-    const effG = bgG * (1 - CELL_FILL_OPACITY) + zG * CELL_FILL_OPACITY;
-    const effB = bgB * (1 - CELL_FILL_OPACITY) + zB * CELL_FILL_OPACITY;
-    const lum = (0.2126 * effR + 0.7152 * effG + 0.0722 * effB) / 255;
-    const scoreTextFill = lum > 0.52 ? DARK_INK : LIGHT_INK;
+    const lum = (0.2126 * zR + 0.7152 * zG + 0.0722 * zB) / 255;
+    const scoreTextFill = lum > 0.4 ? DARK_INK : LIGHT_INK;
     gridCells.push({ lh, imp, score, color: zone.color, scoreTextFill });
   }
 }
@@ -197,7 +188,6 @@ function RiskMatrixLayer() {
               width={cW}
               height={cH}
               fill={cell.color}
-              fillOpacity={CELL_FILL_OPACITY}
               stroke={t.ink}
               strokeOpacity={0.24}
               strokeWidth={1.5}
@@ -227,7 +217,6 @@ function RiskMatrixLayer() {
               width={20}
               height={20}
               fill={z.color}
-              fillOpacity={CELL_FILL_OPACITY}
               stroke={t.ink}
               strokeOpacity={0.25}
               rx={3}
@@ -259,7 +248,7 @@ function RiskLabelsLayer() {
         const sx = left + ((r.jx - axisMin) / gridCount) * width;
         const sy = top + ((axisMax - r.jy) / gridCount) * height;
         const labelY = r.labelBelow ? sy + 26 : sy - 20;
-        const pillW = r.name.length * 8.2 + 14;
+        const pillW = r.name.length * 9.4 + 18;
         const pillH = 22;
         return (
           <g key={`risk-${r.id}`}>
