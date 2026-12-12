@@ -1,7 +1,7 @@
 // anyplot.ai
 // bullet-basic: Basic Bullet Chart
-// Library: muix 9.17.0 | JavaScript 22.23.4
-// Quality: 87/100 | Updated: 2026-11-08
+// Library: muix 9.18.1 | JavaScript 22.23.5
+// Quality: 86/100 | Updated: 2026-12-12
 import { ChartsContainer } from "@mui/x-charts/ChartsContainer";
 import { BarPlot } from "@mui/x-charts/BarChart";
 import { ChartsXAxis } from "@mui/x-charts/ChartsXAxis";
@@ -19,7 +19,7 @@ const TARGET_SHARE = 0.72; // target marker length as a share of the band height
 const KPI = "KPI"; // role: label
 const ACTUAL = "Actual"; // role: actual
 const TARGET = "Target"; // role: target
-const RANGES = ["Poor", "Satisfactory", "Good"]; // role: ranges (upper bound of each band, low to high)
+const RANGES = ["Poor", "Satisfactory", "Good"]; // role: range_
 
 // Data: replace this block with your own records, one object per row
 // Quarterly KPI dashboard: actual performance against target, banded by
@@ -45,7 +45,7 @@ const rows = data.map((d) => ({
   actual: d[ACTUAL],
   target: d[TARGET],
   bandWidths: RANGES.map((col, i) => d[col] - (i > 0 ? d[RANGES[i - 1]] : 0)),
-  max: Math.max(d[ACTUAL], d[TARGET], ...RANGES.map((col) => d[col])),
+  max: Math.max(...[d[ACTUAL], d[TARGET], ...RANGES.map((col) => d[col])].filter((v) => v != null)),
 }));
 
 const { width: W, height: H } = window.ANYPLOT_SIZE;
@@ -65,12 +65,12 @@ function MeasureAndTarget({ actual, target }: { actual: number; target: number }
   const xScale = useXScale();
   const area = useDrawingArea();
   const mid = area.top + area.height / 2;
-  const barH = area.height * MEASURE_SHARE;
-  const targetH = area.height * TARGET_SHARE;
+  const barH = Math.max(0, area.height * MEASURE_SHARE);
+  const targetH = Math.max(0, area.height * TARGET_SHARE);
   return (
     <g>
-      <rect x={xScale(0)} y={mid - barH / 2} width={xScale(actual) - xScale(0)} height={barH} fill={t.palette[0]} />
-      <line x1={xScale(target)} x2={xScale(target)} y1={mid - targetH / 2} y2={mid + targetH / 2} stroke={t.ink} strokeWidth={4} />
+      {actual != null && <rect x={xScale(0)} y={mid - barH / 2} width={xScale(actual) - xScale(0)} height={barH} fill={t.palette[0]} />}
+      {target != null && <line x1={xScale(target)} x2={xScale(target)} y1={mid - targetH / 2} y2={mid + targetH / 2} stroke={t.ink} strokeWidth={4} />}
     </g>
   );
 }

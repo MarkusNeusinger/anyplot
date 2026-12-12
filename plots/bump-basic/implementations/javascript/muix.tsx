@@ -1,7 +1,7 @@
 // anyplot.ai
 // bump-basic: Basic Bump Chart
-// Library: muix 9.17.0 | JavaScript 22.23.4
-// Quality: 88/100 | Updated: 2026-11-08
+// Library: muix 9.18.1 | JavaScript 22.23.5
+// Quality: 86/100 | Updated: 2026-12-12
 import { LineChart } from "@mui/x-charts/LineChart";
 import { useXScale, useYScale } from "@mui/x-charts/hooks";
 
@@ -16,14 +16,14 @@ const YEAR = "Year"; // role: period
 const RANK = "Popularity rank"; // role: rank
 
 // Data: replace this block with your own records, one object per row
-// Programming-language popularity rank by year, 2018-2025 (each year ranks 1..6).
+// Popularity rank of six fictional programming languages by year, 2018-2025 (each year ranks 1..6).
 const data = [
-  { lang: "JavaScript", ranks: [1, 1, 1, 2, 2, 2, 2, 2] },
-  { lang: "Python", ranks: [3, 2, 2, 1, 1, 1, 1, 1] },
-  { lang: "Java", ranks: [2, 3, 3, 3, 3, 4, 4, 4] },
-  { lang: "TypeScript", ranks: [5, 5, 4, 4, 4, 3, 3, 3] },
-  { lang: "Go", ranks: [4, 4, 5, 5, 5, 5, 6, 6] },
-  { lang: "Rust", ranks: [6, 6, 6, 6, 6, 6, 5, 5] },
+  { lang: "Lumen", ranks: [1, 1, 1, 2, 2, 2, 2, 2] },
+  { lang: "Quartz", ranks: [3, 2, 2, 1, 1, 1, 1, 1] },
+  { lang: "Harbor", ranks: [2, 3, 3, 3, 3, 4, 4, 4] },
+  { lang: "Verity", ranks: [5, 5, 4, 4, 4, 3, 3, 3] },
+  { lang: "Pylon", ranks: [4, 4, 5, 5, 5, 5, 6, 6] },
+  { lang: "Ferrite", ranks: [6, 6, 6, 6, 6, 6, 5, 5] },
 ].flatMap(({ lang, ranks }) =>
   ranks.map((rank, i) => ({ [LANGUAGE]: lang, [YEAR]: String(2018 + i), [RANK]: rank })),
 );
