@@ -2,60 +2,49 @@ library: muix
 language: javascript
 specification_id: bullet-basic
 created: '2026-08-24T19:13:50Z'
-updated: '2026-11-08T01:30:37Z'
-generated_by: claude-opus-5-5
-adopted_from: ba5a50aef6e4cdfabd183d5e2f24c8d39e347b77 (ba5a50aef6e4cdfabd183d5e2f24c8d39e347b77)
-workflow_run: 42434282308
+updated: '2026-12-12T16:13:27Z'
+generated_by: claude-sonnet
+workflow_run: 48995516477
 issue: 999
-language_version: 22.23.4
-library_version: 9.17.0
+language_version: 22.23.5
+library_version: 9.18.1
 preview_url_light: https://storage.googleapis.com/anyplot-images/plots/bullet-basic/javascript/muix/plot-light.png
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/bullet-basic/javascript/muix/plot-dark.png
 preview_html_light: https://storage.googleapis.com/anyplot-images/plots/bullet-basic/javascript/muix/plot-light.html
 preview_html_dark: https://storage.googleapis.com/anyplot-images/plots/bullet-basic/javascript/muix/plot-dark.html
-quality_score: 87
+quality_score: 86
 review:
   strengths:
-  - 'Composes the bullet natively in MUI X: ChartsContainer with a stacked horizontal
-    BarPlot for the qualitative bands, plus a small custom SVG layer that reads useXScale/useDrawingArea
-    so the measure bar and target marker sit exactly at their data values on the chart''s
-    own linear scale'
-  - 'Grayscale bands are derived from the ink token at falling opacity, so they form
-    a steady poor-to-good progression and stay distinguishable from each other and
-    from the page in both themes, while the measure bar keeps Imprint #009E73 identical
-    across renders'
-  - Measure bar is 36 % of the band height and the target marker 72 %, drawn in the
-    ink token (near-black on light, near-white on dark), so the target contrasts with
-    bar and bands in both themes, including where it crosses the green bar (New Customers,
-    SLA)
-  - 'Clear typographic hierarchy in the side columns: right-aligned metric labels,
-    a bold actual value with a softer target figure, all aligned in one column for
-    quick scanning'
-  - Realistic, neutral KPI dashboard data with two metrics beating the target and
-    two falling short; axis limits come from the data (max of actual, target, ranges),
-    not typed numbers
-  - Per-bullet scales are a justified choice since the four metrics are in different
-    units ($M, count, %), and the subtitle states it explicitly; skipAnimation is
-    set on chart and BarPlot
+  - 'Composes the bullet in MUI X: ChartsContainer with a stacked horizontal BarPlot
+    for the qualitative bands and a per-row ChartsXAxis, so each bullet runs on a
+    linear scale from 0 that the library computes'
+  - 'Grayscale bands derived from the ink token at falling opacity form a steady progression
+    that stays distinguishable from its neighbors and from the page in both themes,
+    while the measure bar keeps Imprint #009E73 identical across renders'
+  - Measure bar at 36 % and target marker at 72 % of the band height, drawn in the
+    ink token, so the target contrasts with bar and bands in both themes, including
+    where it crosses the green bar
+  - 'Clear typographic hierarchy in the side columns: right-aligned metric labels
+    and a bold actual value beside a softer target figure, aligned for quick scanning'
+  - Realistic, neutral KPI dashboard with two metrics beating and two missing their
+    targets; axis limits come from the data
   weaknesses:
   - 'Suggestion: the ''Target 90'' text beside each actual value repeats what the
     target marker already shows; dropping it would leave the actual-value label the
-    Notes allow as the single text annotation per bullet.'
-  - 'Suggestion: the subtitle partly repeats the band legend (''bands Poor / Satisfactory
+    Notes allow as the single text per bullet.'
+  - 'Suggestion: the subtitle partly repeats the band key (''bands Poor / Satisfactory
     / Good''); trimming it to the scale note would tighten the header.'
-  - 'Suggestion: the key row starts at the chart''s left edge while the title is centered;
-    aligning both on one axis would make the header read as one block.'
   image_description: |-
     Light render (plot-light.png):
       Background: warm off-white #FAF8F1 across the full 3200x1800 canvas.
-      Chrome: centered bold title "bullet-basic · javascript · muix · anyplot.ai" in dark ink, a soft-ink subtitle "4 metrics · bands Poor / Satisfactory / Good · each bullet on its own scale from 0", and a key row (Poor/Satisfactory/Good gray swatches, green Actual swatch, black Target tick). Four rows, each with a right-aligned metric label (Quarterly Revenue ($M), New Customers Acquired, Support SLA Compliance (%), Project Milestones (%)), its own x axis with dark tick labels (0–100, 0–160, 0–100, 0–100), and a value column on the right ("82 Target 90", "145 Target 130", "96 Target 95", "68 Target 80"). All text crisp and readable; no overlap, no clipping.
-      Data: three grayscale bands per row, darkest for Poor, lightest for Good, each ending at its threshold; a narrower #009E73 measure bar from 0 to the actual value; a thin near-black vertical target marker at the target value, crossing the green bar where the actual exceeds the target.
+      Chrome: centered bold title "bullet-basic · javascript · muix · anyplot.ai" in dark ink, a soft-ink subtitle "4 metrics · bands Poor / Satisfactory / Good · each bullet on its own scale from 0", and a key row (Poor/Satisfactory/Good gray swatches, green Actual swatch, black Target tick). Four rows with right-aligned metric labels (Quarterly Revenue ($M), New Customers Acquired, Support SLA Compliance (%), Project Milestones (%)), each with its own x axis (0-100, 0-160, 0-100, 0-100) in dark tick labels, and a value column on the right ("82 Target 90", "145 Target 130", "96 Target 95", "68 Target 80"). All text crisp and readable; no overlap or clipping.
+      Data: three grayscale bands per row, darkest for Poor and lightest for Good, each ending at its threshold; a narrower #009E73 measure bar from 0 to the actual value; a thin near-black vertical target marker at the target value, crossing the bar where the actual exceeds the target.
       Legibility verdict: PASS
 
     Dark render (plot-dark.png):
       Background: warm near-black #1A1A17.
-      Chrome: title, labels, subtitle, key and tick labels switch to light ink / soft light ink and are all clearly readable; no dark-on-dark text. Axis lines and ticks are light.
-      Data: measure bars are the identical #009E73 green; bands are built from the light ink at the same opacities, so Poor is the lightest gray and Good the darkest, still distinguishable from each other and from the page; the target marker flips to near-white and contrasts with the green bar and the gray bands.
+      Chrome: title, subtitle, key, metric labels, values and tick labels in light ink / soft light ink, all clearly readable; axis lines and ticks light; no dark-on-dark text.
+      Data: measure bars the identical #009E73; bands built from the light ink at the same opacities, so Poor is the lightest gray and Good the darkest, still distinct from each other and from the page; the target marker flips to near-white and contrasts with the bar and the bands.
       Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
@@ -67,50 +56,51 @@ review:
         score: 8
         max: 8
         passed: true
-        comment: Explicit font sizes (title 22, labels 16, ticks 14, values 20 px
-          CSS); all text readable in both themes
+        comment: Explicit font sizes (title 22, metric labels 16, ticks 14, actual
+          values 20 CSS px); all text readable in both themes
       - id: VQ-02
         name: No Overlap
         score: 6
         max: 6
         passed: true
-        comment: No text collisions; target marker over the bar is permitted by the
-          spec
+        comment: No text collisions; the target marker crossing the bar is permitted
+          by the spec
       - id: VQ-03
         name: Element Visibility
         score: 6
         max: 6
         passed: true
-        comment: Bars, bands and target markers clearly visible; key glyphs match
-          the marks in both themes
+        comment: Bands, measure bars and target markers clearly visible; key glyphs
+          match the marks in both themes
       - id: VQ-04
         name: Color Accessibility
         score: 2
         max: 2
         passed: true
-        comment: Green against grayscale bands plus ink target; no red-green signal
+        comment: Green measure against grayscale bands and an ink target; no red-green
+          signal
       - id: VQ-05
         name: Layout & Canvas
         score: 4
         max: 4
         passed: true
-        comment: 3200x1800, evenly spaced rows, balanced label/value columns, nothing
-          cut off
+        comment: 3200x1800, four evenly spaced rows filling the canvas, balanced label
+          and value columns, nothing cut off
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
         max: 2
         passed: true
-        comment: Metric labels carry units ($M, %), readable text
+        comment: Metric labels are readable text with units ($M, %)
       - id: VQ-07
         name: Palette Compliance
         score: 2
         max: 2
         passed: true
-        comment: 'Measure bar #009E73 in both themes, bands grayscale from ink as
-          the spec asks, correct backgrounds'
+        comment: 'Measure bar #009E73 in both themes, bands grayscale from the ink
+          token as the spec asks, correct #FAF8F1 / #1A1A17 backgrounds'
     design_excellence:
-      score: 10
+      score: 11
       max: 20
       items:
       - id: DE-01
@@ -118,21 +108,22 @@ review:
         score: 5
         max: 8
         passed: true
-        comment: 'Typographic hierarchy beyond baseline: bold actual value with softer
-          target figure, weighted metric labels'
+        comment: 'Typographic hierarchy beyond the baseline: bold actual value beside
+          a softer target figure, weighted right-aligned metric labels'
       - id: DE-02
         name: Visual Refinement
-        score: 3
+        score: 4
         max: 6
         passed: true
-        comment: Right-aligned label column and aligned value column, chosen measure/target
-          proportions (36 %/72 %)
+        comment: Right-aligned label column and aligned value column; measure and
+          target proportions chosen for the bullet (36 % / 72 % of band height); gridless
+          bands
       - id: DE-03
         name: Data Storytelling
         score: 2
         max: 6
         passed: true
-        comment: Data displayed clearly; no focal hierarchy beyond the Notes
+        comment: Data displayed clearly; no focal hierarchy chosen beyond the Notes
     spec_compliance:
       score: 15
       max: 15
@@ -142,21 +133,23 @@ review:
         score: 5
         max: 5
         passed: true
-        comment: 'Basic bullet chart: bands, measure bar, target marker only'
+        comment: 'Basic bullet chart: bands, measure bar and target marker only'
       - id: SC-02
         name: Required Features
         score: 4
         max: 4
         passed: true
         comment: Grayscale bands, thin contrasting target, horizontal, narrower bar
-          from zero, stacked bullets with labels beside them, actual value label
+          from zero, stacked bullets with labels beside them, actual-value label;
+          C1-C5 all met
       - id: SC-03
         name: Data Mapping
         score: 3
         max: 3
         passed: true
         comment: Marks at their values on linear scales from 0; per-bullet scales
-          justified since metrics differ in units
+          justified because the metrics differ in units, and all bullets share one
+          left edge and width
       - id: SC-04
         name: Title & Legend
         score: 3
@@ -172,20 +165,20 @@ review:
         score: 6
         max: 6
         passed: true
-        comment: Measures both above and below target, across different band positions
+        comment: Measures both above and below target, landing in different bands
       - id: DQ-02
         name: Realistic Context
         score: 5
         max: 5
         passed: true
-        comment: Neutral quarterly KPI dashboard
+        comment: Neutral quarterly KPI dashboard with named metrics
       - id: DQ-03
         name: Appropriate Scale
         score: 4
         max: 4
         passed: true
-        comment: Plausible values and thresholds; no Check values in the Notes; axes
-          read 0-100/0-160 matching data max
+        comment: Plausible values and thresholds; no Check values in the Notes; axis
+          limits 0-100 / 0-160 come from the data maxima
     code_quality:
       score: 10
       max: 10
@@ -195,8 +188,8 @@ review:
         score: 3
         max: 3
         passed: true
-        comment: Linear zones; the small MeasureAndTarget component is required to
-          call the MUI X scale hooks inside the chart context
+        comment: Linear zones; the small MeasureAndTarget component is what MUI X
+          needs to call its scale hooks inside the chart context
       - id: CQ-02
         name: Reproducibility
         score: 2
@@ -220,10 +213,10 @@ review:
         score: 1
         max: 1
         passed: true
-        comment: Default-exported component, v9 ChartsContainer, skipAnimation; harness
-          writes outputs
+        comment: Default-exported component, v9 ChartsContainer, skipAnimation on
+          chart and BarPlot; harness writes the outputs
     library_mastery:
-      score: 7
+      score: 5
       max: 10
       items:
       - id: LM-01
@@ -231,28 +224,26 @@ review:
         score: 4
         max: 5
         passed: true
-        comment: ChartsContainer composition with BarPlot and ChartsXAxis, stacked
-          band series, sx axis styling
+        comment: ChartsContainer composition with stacked horizontal band series in
+          BarPlot and a per-row ChartsXAxis with sized axis band and tickLabelStyle
       - id: LM-02
         name: Distinctive Features
-        score: 3
+        score: 1
         max: 5
         passed: true
-        comment: Custom SVG layer through useXScale/useDrawingArea hooks inside the
-          composed chart
+        comment: The custom measure/target layer is the file's own SVG beside library
+          marks and earns no LM credit; nothing else distinctive
   verdict: APPROVED
   model: claude-opus-5-5
-  criteria_version: qc-899b86ffde.aqr-869a70087c.sg-c73b4641dd.lib-f7283eb626
-  rendered_at: '2026-11-08T01:28:02Z'
+  criteria_version: qc-933b623afc.aqr-60cf7fd770.sg-461c4c05fa.lib-56c14fb5c8
+  rendered_at: '2026-12-12T16:10:42Z'
 impl_tags:
   dependencies: []
   techniques:
-  - custom-legend
   - layer-composition
-  - small-multiples
+  - custom-legend
   patterns:
   - iteration-over-groups
   dataprep: []
   styling:
-  - alpha-blending
-  - minimal-chrome
+  - publication-ready
