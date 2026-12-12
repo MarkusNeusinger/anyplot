@@ -2,54 +2,52 @@ library: muix
 language: javascript
 specification_id: contour-basic
 created: '2026-06-25T04:09:57Z'
-updated: '2026-11-08T01:47:50Z'
-generated_by: claude-opus-5-5
-adopted_from: ba5a50aef6e4cdfabd183d5e2f24c8d39e347b77 (ba5a50aef6e4cdfabd183d5e2f24c8d39e347b77)
-workflow_run: 42435004762
+updated: '2026-12-12T16:51:14Z'
+generated_by: claude-sonnet
+workflow_run: 48999073772
 issue: 855
-language_version: 22.23.4
-library_version: 9.17.0
+language_version: 22.23.5
+library_version: 9.18.1
 preview_url_light: https://storage.googleapis.com/anyplot-images/plots/contour-basic/javascript/muix/plot-light.png
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/contour-basic/javascript/muix/plot-dark.png
 preview_html_light: https://storage.googleapis.com/anyplot-images/plots/contour-basic/javascript/muix/plot-light.html
 preview_html_dark: https://storage.googleapis.com/anyplot-images/plots/contour-basic/javascript/muix/plot-dark.html
-quality_score: 87
+quality_score: 78
 review:
   strengths:
   - A zAxis piecewise colorMap drives both the band fills (via useZColorScale) and
     the PiecewiseColorLegend colour bar, so fills and legend cannot drift apart
-  - Custom contour layer composed inside ChartsDataProvider/ChartsSurface using the
-    library's useXScale/useYScale hooks, with native MUI X axes
   - Equal px per km layout keeps the terrain undistorted; the 100x100 grid gives smooth,
     evenly stepped isolines that close around both summits and form a clear saddle
-  - Imprint sequential ramp (t.seq) in discrete steps; chrome is fully theme-adaptive
+  - Chrome is fully theme-adaptive (ink/inkSoft tokens on axes, ticks, titles, legend)
     and data colours are identical in both renders
   weaknesses:
-  - 'SC-02 (both): the innermost ring around the south summit (about -1.0, -1.0) is
-    a small, visibly faceted polygon only a few grid cells across, against the spec''s
-    ''smooth curves, never angular'' property → a ring wide enough to look round,
-    e.g. raise the south summit slightly (amplitude 0.75 → about 0.8) so the top level
-    it crosses is not just grazed. Likely cause: the southSummit amplitude puts its
-    peak barely above the 0.89 level.'
+  - 'VQ-07 (both): the band fills step linearly between the two colours of the legacy
+    t.seq token (green #009E73 to blue), the same in both themes, so the two lowest
+    bands (0.00–0.13, 0.13–0.25) are nearly the same tone → the theme''s imprint_seq
+    fields stops, sampled with the library prompt''s rampAt(t.seqFields, …) per band.
+    Likely cause: bandColors interpolates t.seq (lines 63–67).'
+  - 'LM-01 (code): the bands and isolines are SVG paths the file builds itself in
+    ContourLayer (lines 139–159) beside series={[]}; MUI X community has no contour
+    or heatmap series that would take the grid, so the library draws only axes and
+    colour bar. Likely cause: no series form for a 2D field in @mui/x-charts community.'
   - 'Suggestion: labels on a few key levels (the Notes allow them) would let the map
     be read without the colour bar.'
-  - 'Suggestion: neighbouring low bands (0.00–0.13 and 0.13–0.25) are close in tone
-    in the colour bar; fewer levels would widen each step.'
   image_description: |-
     Light render (plot-light.png):
-      Background: warm off-white #FAF8F1 page around a square 6 x 6 km map.
-      Chrome: bold title "Survey Terrain · contour-basic · javascript · muix · anyplot.ai" and grey subtitle "100 × 100 grid points · 9 levels evenly stepped by 0.13" at top; axis titles "Easting (km)" and "Northing (km)", ticks -3.0..3.0 every 0.5 in soft ink; colour bar at right titled "Elevation (km)" with 9 square swatches, 1.02–1.15 at top down to 0.00–0.13. All readable, dark text on light page.
-      Data: filled bands stepped along imprint_seq from brand green #009E73 (low ground) to blue #4467A3 (summits), dark isolines at 0.6 opacity. Two summits (larger NE near (1, 0.5), smaller SW near (-1, -1)) joined by a diagonal ridge with a saddle hourglass; lines crowd on the steep summit flanks and run off the edges along the ridge. Innermost south-summit ring is small and slightly faceted.
+      Background: warm off-white #FAF8F1 page around a square equal-aspect 6 x 6 km map.
+      Chrome: bold title "Survey Terrain · contour-basic · javascript · muix · anyplot.ai", grey subtitle "100 × 100 grid points · 9 levels evenly stepped by 0.13"; axis titles "Easting (km)" / "Northing (km)", ticks -3.0..3.0 every 0.5; colour bar at right titled "Elevation (km)" with 9 swatches 0.00–0.13 to 1.02–1.15. All dark text, readable.
+      Data: filled bands stepped from brand green #009E73 (low ground) to blue (summits) with dark isolines at 0.6 opacity. Two summits (larger NE near (1, 0.5), SW near (-1, -1)) joined by a diagonal ridge with a saddle hourglass; the SW summit's innermost ring is round and clearly visible. Ridge lines run off the NE and SW edges. The two lowest bands are close in tone.
       Legibility verdict: PASS
 
     Dark render (plot-dark.png):
       Background: warm near-black #1A1A17.
-      Chrome: title, subtitle, axis titles, ticks, axis lines and legend text all switch to light ink; no dark-on-dark text.
+      Chrome: title, subtitle, axis titles, ticks, axis lines and legend text switch to light ink; no dark-on-dark text.
       Data: band fills, isolines and legend swatches identical to the light render; brand green clearly visible.
       Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
-      score: 30
+      score: 29
       max: 30
       items:
       - id: VQ-01
@@ -58,14 +56,14 @@ review:
         max: 8
         passed: true
         comment: 'Explicit sizes (title 22, subtitle 15, axis titles 16, ticks and
-          legend 14 px CSS); all text readable on #FAF8F1 and #1A1A17, theme tokens
-          threaded through ticks, axis titles, legend'
+          legend 14 px); all text readable on #FAF8F1 and #1A1A17 through ink/inkSoft
+          tokens'
       - id: VQ-02
         name: No Overlap
         score: 6
         max: 6
         passed: true
-        comment: No text collisions; legend sits clear of the map
+        comment: No text collisions; colour bar sits clear of the map
       - id: VQ-03
         name: Element Visibility
         score: 6
@@ -78,56 +76,54 @@ review:
         score: 2
         max: 2
         passed: true
-        comment: Green-to-blue ramp is CVD-safe, and isolines separate neighbouring
+        comment: Green-to-blue steps are CVD-safe; dark isolines separate neighbouring
           bands
       - id: VQ-05
         name: Layout & Canvas
         score: 4
         max: 4
         passed: true
-        comment: Canvas gate passed (2400x2400); equal px per km, map centred with
-          the colour bar beside it, balanced axis labels, nothing cut off
+        comment: Canvas gate passed (2400x2400); equal-aspect map fills the square
+          with the colour bar beside it, nothing cut off
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
         max: 2
         passed: true
-        comment: Easting (km), Northing (km), Elevation (km)
+        comment: 'Easting (km), Northing (km), Elevation (km): descriptive with units'
       - id: VQ-07
         name: Palette Compliance
-        score: 2
+        score: 1
         max: 2
-        passed: true
-        comment: 'Bands are discrete steps of imprint_seq (t.seq #009E73 -> #4467A3);
-          backgrounds correct in both themes; data colours identical across themes'
+        passed: false
+        comment: Fills step along the legacy two-stop t.seq token instead of the theme's
+          imprint_seq fields stops (defect line); backgrounds and chrome theme-correct
     design_excellence:
-      score: 11
+      score: 9
       max: 20
       items:
       - id: DE-01
         name: Aesthetic Sophistication
-        score: 5
+        score: 4
         max: 8
         passed: true
-        comment: 'Raised: a deliberate title/subtitle/legend-title weight hierarchy
-          and a fixed-ink isoline at 0.6 opacity that reads on every band in both
-          themes'
+        comment: Style-guide baseline plus a quiet subtitle stating grid and level
+          step; nothing further
       - id: DE-02
         name: Visual Refinement
         score: 3
         max: 6
         passed: true
-        comment: 'Raised: the layout computes equal px per km so the terrain is not
-          distorted, and centres the map vertically in the spare height'
+        comment: 'Raised by one: equal px per km so the terrain is undistorted, and
+          the colour bar titled and centred on the map''s height'
       - id: DE-03
         name: Data Storytelling
-        score: 3
+        score: 2
         max: 6
         passed: true
-        comment: 'Raised: the subtitle states the level step, so line spacing reads
-          directly as slope; the terrain shows two unequal summits and a saddle'
+        comment: 'Default: the field is shown, no hierarchy chosen beyond the Notes'
     spec_compliance:
-      score: 14
+      score: 15
       max: 15
       items:
       - id: SC-01
@@ -135,30 +131,28 @@ review:
         score: 5
         max: 5
         passed: true
-        comment: Filled contour bands with isolines and a colour bar; no unasked layers
+        comment: Filled contour plot with isolines; no excluded layers
       - id: SC-02
         name: Required Features
-        score: 3
+        score: 4
         max: 4
         passed: true
-        comment: Colour bar, filled regions, smooth evenly stepped isolines all present;
-          the innermost ring of the south summit is visibly faceted, against the 'smooth
-          curves, never angular' bullet (defect line). Level labels are optional ('when
-          practical') and not drawn, so no deduction for that
+        comment: Colour bar, lines plus fills, 100x100 grid with smooth closed rings
+          round both summits (C1-C3, C6); level labels are optional
       - id: SC-03
         name: Data Mapping
         score: 3
         max: 3
         passed: true
-        comment: Axes span the full -3..3 grid; bands and lines come straight from
-          the grid values
+        comment: Axes span the full grid -3..3 km; isolines interpolated at the exact
+          level crossings
       - id: SC-04
         name: Title & Legend
         score: 3
         max: 3
         passed: true
-        comment: '''Survey Terrain · contour-basic · javascript · muix · anyplot.ai'';
-          legend titled Elevation (km) with level ranges in order'
+        comment: Title 'Survey Terrain · contour-basic · javascript · muix · anyplot.ai'
+          in the mandated form; colour bar names the quantity
     data_quality:
       score: 15
       max: 15
@@ -168,22 +162,21 @@ review:
         score: 6
         max: 6
         passed: true
-        comment: Closed rings around peaks, crowding on steep slopes, wide spacing
-          on flat ground, a saddle hourglass, lines running to the edge
+        comment: Two summits, a saddle hourglass, ridge lines running off the edges,
+          crowded steep flanks and flat lowland
       - id: DQ-02
         name: Realistic Context
         score: 5
         max: 5
         passed: true
-        comment: Terrain of a 6x6 km survey square, neutral and plausible
+        comment: Plausible 6 x 6 km survey terrain, neutral
       - id: DQ-03
         name: Appropriate Scale
         score: 4
         max: 4
         passed: true
-        comment: 'Elevations 0-1.15 km over 6 km are plausible hill terrain; checked:
-          100x100 grid inside the spec''s 20-100 range, 9 levels stepped by 0.13 computed
-          from zMin/zMax. No Check values in the spec'
+        comment: Elevations 0-1.15 km over a 6 km square are sensible; 9 levels stepped
+          by 0.13 computed from zMin/zMax. No Check values in the spec
     code_quality:
       score: 10
       max: 10
@@ -194,7 +187,7 @@ review:
         max: 3
         passed: true
         comment: Flat script; the only components are the default export and the ContourLayer
-          that the scale hooks require
+          the scale hooks require
       - id: CQ-02
         name: Reproducibility
         score: 2
@@ -219,42 +212,41 @@ review:
         score: 1
         max: 1
         passed: true
-        comment: Default-exports a component, sized to ANYPLOT_SIZE, skipAnimation,
+        comment: Default-exports a component sized to ANYPLOT_SIZE, skipAnimation,
           v9 ChartsDataProvider/ChartsWrapper API
     library_mastery:
-      score: 7
+      score: 0
       max: 10
       items:
       - id: LM-01
         name: Idiomatic Usage
-        score: 4
+        score: 0
         max: 5
-        passed: true
-        comment: 'Raised: composed chart via ChartsDataProvider + ChartsSurface, with
-          a custom SVG layer reading useXScale/useYScale'
+        passed: false
+        comment: '0: the file draws the data (own SVG paths beside series={[]}) (defect
+          line)'
       - id: LM-02
         name: Distinctive Features
-        score: 3
+        score: 0
         max: 5
-        passed: true
-        comment: 'Raised: a zAxis piecewise colorMap is the single source for both
-          the band fills (useZColorScale) and the PiecewiseColorLegend colour bar'
+        passed: false
+        comment: '0: the file draws the data'
   verdict: APPROVED
   model: claude-opus-5-5
-  criteria_version: qc-899b86ffde.aqr-869a70087c.sg-c73b4641dd.lib-f7283eb626
-  rendered_at: '2026-11-08T01:44:41Z'
+  criteria_version: qc-933b623afc.aqr-60cf7fd770.sg-461c4c05fa.lib-56c14fb5c8
+  rendered_at: '2026-12-12T16:48:23Z'
+  drawn_by_file: no_data
 impl_tags:
   dependencies: []
   techniques:
   - colorbar
-  - layer-composition
   - custom-legend
-  - html-export
+  - layer-composition
   patterns:
   - data-generation
   - matrix-construction
   dataprep:
   - interpolation
   styling:
-  - custom-colormap
   - alpha-blending
+  - publication-ready
