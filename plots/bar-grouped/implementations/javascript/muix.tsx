@@ -5,6 +5,7 @@
 import { BarChart } from "@mui/x-charts/BarChart";
 import Box from "@mui/material/Box";
 import Typography from "@mui/material/Typography";
+import { getContrastRatio } from "@mui/material/styles";
 
 const t = window.ANYPLOT_TOKENS;
 
@@ -49,14 +50,9 @@ const values = lines.map((line) =>
 const fmt = (v: number) => v.toFixed(DECIMALS);
 
 // In-bar label ink per group: whichever fixed ink contrasts more with the group's fill
-const labelInks = lines.map((_, i) => {
-  const [R, G, B] = [1, 3, 5].map((k) => {
-    const c = parseInt(t.palette[i].slice(k, k + 2), 16) / 255;
-    return c <= 0.03928 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4;
-  });
-  const lum = 0.2126 * R + 0.7152 * G + 0.0722 * B;
-  return (lum + 0.05) / 0.0603 >= 0.985 / (lum + 0.05) ? DARK_INK : LIGHT_INK;
-});
+const labelInks = lines.map((_, i) =>
+  getContrastRatio(DARK_INK, t.palette[i]) >= getContrastRatio(LIGHT_INK, t.palette[i]) ? DARK_INK : LIGHT_INK,
+);
 
 // Leading group per category; the subtitle names the first and the last
 const leaders = quarters.map((_, qi) => {
