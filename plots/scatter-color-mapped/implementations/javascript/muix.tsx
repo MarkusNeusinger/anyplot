@@ -56,6 +56,27 @@ const legendLabel = ({ value }: { value: number | Date }) => `${Number(value).to
 
 const MARKER_ALPHA_HEX = "E0"; // ~0.88 opacity
 
+// Imprint marks ramp: [position, hex] stops, interpolated by the value's share of min..max
+const rampAt = (stops: [number, string][], v: number) => {
+  if (!Number.isFinite(v)) return "transparent";
+  const x = Math.min(1, Math.max(0, v));
+  const i = Math.max(1, stops.findIndex(([p]) => p >= x));
+  const [[p0, c0], [p1, c1]] = [stops[i - 1], stops[i]];
+  const f = (x - p0) / (p1 - p0);
+  const ch = (c: string, k: number) => parseInt(c.slice(1 + 2 * k, 3 + 2 * k), 16);
+  return (
+    "#" +
+    [0, 1, 2]
+      .map((k) =>
+        Math.round(ch(c0, k) + (ch(c1, k) - ch(c0, k)) * f)
+          .toString(16)
+          .padStart(2, "0"),
+      )
+      .join("") +
+    MARKER_ALPHA_HEX
+  );
+};
+
 const TITLE = "scatter-color-mapped · javascript · muix · anyplot.ai";
 
 export default function Chart() {
@@ -116,7 +137,7 @@ export default function Chart() {
                 type: "continuous",
                 min: tempMin,
                 max: tempMax,
-                color: [`${t.seq[0]}${MARKER_ALPHA_HEX}`, `${t.seq[1]}${MARKER_ALPHA_HEX}`],
+                color: (v: number) => rampAt(t.seqMarks, v),
               },
             },
           ]}
