@@ -50,7 +50,7 @@ const data = (() => {
 })();
 
 // Plot: reads only data and the constants above
-const rows = [...data].sort((a, b) => a[FREQUENCY] - b[FREQUENCY]);
+const rows = data.filter((d) => d[FREQUENCY] != null && d[AMPLITUDE] != null).sort((a, b) => a[FREQUENCY] - b[FREQUENCY]);
 const freqs = rows.map((d) => d[FREQUENCY]);
 const amps = rows.map((d) => d[AMPLITUDE]);
 
