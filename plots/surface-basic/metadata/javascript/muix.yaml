@@ -2,9 +2,9 @@ library: muix
 language: javascript
 specification_id: surface-basic
 created: '2026-09-10T01:13:45Z'
-updated: '2026-12-12T23:07:47Z'
+updated: '2026-12-12T23:15:01Z'
 generated_by: claude-sonnet
-workflow_run: 49037642555
+workflow_run: 49038404734
 issue: 1013
 language_version: 22.23.5
 library_version: 9.18.1
@@ -12,13 +12,18 @@ preview_url_light: https://storage.googleapis.com/anyplot-images/plots/surface-b
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/surface-basic/javascript/muix/plot-dark.png
 preview_html_light: https://storage.googleapis.com/anyplot-images/plots/surface-basic/javascript/muix/plot-light.html
 preview_html_dark: https://storage.googleapis.com/anyplot-images/plots/surface-basic/javascript/muix/plot-dark.html
-quality_score: 79
+quality_score: 81
 review:
   strengths:
   - 'Builds a true oblique 3D surface inside MUI X''s composition API: ChartsDataProvider
     with position-none iso axes and a SurfaceLayer in ChartsSurface reading useXScale/useYScale/useZColorScale.'
   - One zAxis continuous colorMap drives both the quad fills and the native ContinuousColorLegend
     titled 'Elevation (m)', so color bar and surface share one scale.
+  - Surface and color bar use the theme's imprint_seq field stops via rampAt, so high
+    ground stands out from the page in both themes (dark navy on light, lavender on
+    dark).
+  - Color bar carries round ticks 350-500 identical to the z axis, so values can be
+    read off it.
   - Native pointer-drag rotation (azimuth on horizontal drag, tilt clamped to 10-60
     degrees) fulfils the spec's rotation note in the HTML output.
   - Mesh lines in the page color at 0.35 opacity read as light highlights in light
@@ -28,37 +33,29 @@ review:
   - 'Clear typographic hierarchy: 22 px semibold title, 15 px subtitle with grid size
     and range, 16 px semibold axis titles over 14 px ticks.'
   weaknesses:
-  - 'VQ-07 (both): the surface''s colorMap uses the legacy two-stop t.seq (#009E73
-    to #4467A3, the same in both themes) → the current imprint_seq stops of the render''s
-    theme (t.seqFields, since the surface cells fill the drawing) through a rampAt
-    colour function. Likely cause: color: [t.seq[0], t.seq[1]] in the zAxis colorMap
-    (line 319).'
-  - 'SC-03 (both): the color bar is labelled only at its unrounded ends 323.2 and
-    503, so no value can be read off its middle colors → round ticks across its range
-    (e.g. 350, 400, 450, 500, the z axis''s ticks). Likely cause: ContinuousColorLegend
-    with only minLabel/maxLabel.'
-  - 'LM-01 (code): the file draws the data: SurfaceLayer (lines 187-262) paints every
-    surface quad as an SVG <polygon> beside series={[]} (line 314); community MUI
-    X has no series type that takes a 3D surface, so there is no call that would take
-    the data.'
-  - 'Suggestion: the Easting tick ''0'' at the left base corner sits directly under
-    the z axis''s tick column and can be misread as an elevation of 0; offsetting
-    it along the Easting edge would separate the two scales.'
+  - 'LM-01, LM-02 (code): the file draws the data: SurfaceLayer (lines 198-273) paints
+    every surface quad as an SVG <polygon> beside series={[]} (line 325); community
+    MUI X has no series type that takes a 3D surface, so there is no call that would
+    take the data → no fix inside community MUI X. Likely cause: the library''s missing
+    3D surface series.'
+  - 'Suggestion: the Easting tick ''0'' at the left base corner sits right under the
+    z axis''s tick column and can be misread as an elevation of 0; offsetting it along
+    the Easting edge would separate the two scales.'
   image_description: |-
     Light render (plot-light.png):
-      Background: warm off-white #FAF8F1 across the whole canvas, no white panel.
-      Chrome: centered title "surface-basic · javascript · muix · anyplot.ai" in dark semibold ink, subtitle "30 × 30 grid · Elevation (m) from 323.2 to 503" in softer ink. Easting (km) along the front-left ground edge (ticks 0-12 every 2), Northing (km) along the front-right edge (0-12), a vertical Elevation (m) axis at the left corner (ticks 350, 400, 450, 500). Far base edges are a faint grid-colored outline. All text dark on light and readable; nothing clipped.
-      Data: one continuous 30 × 30 terrain surface in an oblique view (azimuth 45°, tilt 25°): the tallest hill (blue, ~503 m) in the front center, a smaller hill on the left, a broad rise on the right, a green basin behind the central hill and a sloping back corner. Fill runs green #009E73 (low) to blue #4467A3 (high) via the legacy two-stop t.seq ramp; thin light page-colored mesh lines. No holes or tears. Vertical color bar on the right titled "Elevation (m)", labelled only 323.2 and 503.
+      Background: warm off-white #FAF8F1 across the canvas.
+      Chrome: centered title "surface-basic · javascript · muix · anyplot.ai" in dark semibold ink, subtitle "30 × 30 grid · Elevation (m) from 323.2 to 503". Easting (km) along the front-left ground edge (0-12 every 2), Northing (km) along the front-right edge, vertical Elevation (m) axis at the left corner (350-500). Far base edges a faint grid outline. All text dark on light and readable; nothing clipped.
+      Data: one continuous 30 × 30 terrain surface in an oblique view: tallest hill front center (dark navy), smaller hill left, broad rise right, light-mint basin behind the central hill. Fill follows imprint_seq light field stops (mint → green #009E73 → navy). Thin page-colored mesh. Vertical color bar titled Elevation (m) with round ticks 350, 400, 450, 500.
       Legibility verdict: PASS
 
     Dark render (plot-dark.png):
-      Background: warm near-black #1A1A17, not pure black.
-      Chrome: title, subtitle, axis titles and tick labels flip to light ink and are all readable; axis lines light gray; far base outline subtle gray. No dark-on-dark text.
-      Data: identical surface geometry and identical green-to-blue fills as the light render (t.seq has no per-theme stops); mesh lines flip to dark page-colored seams. Color bar identical, labels light.
+      Background: warm near-black #1A1A17.
+      Chrome: title, subtitle, axis titles and tick labels in light ink, all readable; axis lines light gray. No dark-on-dark text.
+      Data: same geometry; continuous ramp uses the dark field stops (olive → green → teal → lavender), so the peak glows lavender and the basin recedes to olive; mesh lines flip to dark seams. Color bar with same round ticks in light ink.
       Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
-      score: 29
+      score: 30
       max: 30
       items:
       - id: VQ-01
@@ -67,28 +64,27 @@ review:
         max: 8
         passed: true
         comment: 'Explicit sizes: title 22 px, subtitle 15, axis titles 16 semibold,
-          tick and color-bar labels 14 (CSS px); all text readable in both themes,
-          title about 29 % of the width'
+          tick and color-bar labels 14; all text readable in both themes'
       - id: VQ-02
         name: No Overlap
         score: 6
         max: 6
         passed: true
-        comment: Ground tick labels pushed outward along the projected edge normal;
+        comment: Ground tick labels pushed outward along the projected edge normals;
           the two '12' labels at the front corner stay apart; no text on the surface
       - id: VQ-03
         name: Element Visibility
         score: 6
         max: 6
         passed: true
-        comment: Surface fully visible, thin mesh at 0.35 opacity shows curvature
+        comment: Surface fully visible; page-colored mesh at 0.35 opacity shows curvature
           without hiding the fills; color bar visible in both themes
       - id: VQ-04
         name: Color Accessibility
         score: 2
         max: 2
         passed: true
-        comment: Green-to-blue sequential ramp is CVD-safe, and height is also carried
+        comment: Sequential ramp changes in lightness and hue; height is also carried
           by geometry
       - id: VQ-05
         name: Layout & Canvas
@@ -105,12 +101,12 @@ review:
         comment: 'Easting (km), Northing (km), Elevation (m): descriptive with units'
       - id: VQ-07
         name: Palette Compliance
-        score: 1
+        score: 2
         max: 2
-        passed: false
-        comment: 'Backgrounds #FAF8F1 / #1A1A17 and theme chrome correct, but the
-          colorMap uses the legacy two-stop t.seq instead of the theme''s imprint_seq
-          stops (defect line)'
+        passed: true
+        comment: 'Backgrounds #FAF8F1 / #1A1A17 correct; colorMap uses imprint_seq
+          field stops of each theme (t.seqFields via rampAt): mint→green→navy on light,
+          olive→green→lavender on dark'
     design_excellence:
       score: 11
       max: 20
@@ -128,18 +124,18 @@ review:
         score: 4
         max: 6
         passed: true
-        comment: 'Raised: mesh in the page color at 0.35 opacity that adapts per theme,
-          far base edges in the faint grid tone, tick labels offset along the projected
+        comment: 'Raised: mesh in the page color at 0.35 opacity adapting per theme,
+          far base edges in the faint grid tone, tick labels offset along projected
           edge normals, chart width fitted so the color bar sits beside the surface'
       - id: DE-03
         name: Data Storytelling
         score: 2
         max: 6
-        passed: true
+        passed: false
         comment: 'Default: the terrain is displayed well, no hierarchy chosen beyond
           the spec'
     spec_compliance:
-      score: 14
+      score: 15
       max: 15
       items:
       - id: SC-01
@@ -160,11 +156,11 @@ review:
           drag rotation in the HTML
       - id: SC-03
         name: Data Mapping
-        score: 2
+        score: 3
         max: 3
-        passed: false
-        comment: Vertices at their x, y, z and painted back to front; the color bar
-          carries only its unrounded end labels 323.2 and 503 (defect line)
+        passed: true
+        comment: Vertices at their x, y, z and painted back to front; color bar carries
+          round ticks 350-500 matching the z axis
       - id: SC-04
         name: Title & Legend
         score: 3
@@ -186,17 +182,16 @@ review:
         score: 5
         max: 5
         passed: true
-        comment: Terrain survey over 12 x 12 km with hills and basins of unequal height
-          and width on gently sloping ground; neutral and plausible
+        comment: Terrain survey over 12 x 12 km with hills and basins of unequal size
+          on gently sloping ground; neutral and plausible
       - id: DQ-03
         name: Appropriate Scale
         score: 4
         max: 4
         passed: true
-        comment: 'Checked: subtitle and color-bar range 323.2-503 equal zMin/zMax
-          computed from the data; left-corner edge reads about 383 m off the z axis,
-          matching 400 + 3*(0-6) plus a small relief term; 180 m of relief over 12
-          km is sensible'
+        comment: 'Checked: subtitle range 323.2-503 equals zMin/zMax computed from
+          the data; left-corner edge reads about 383 m off the z axis, matching 400
+          + 3*(0-6) plus small relief; 180 m relief over 12 km is sensible'
     code_quality:
       score: 10
       max: 10
@@ -227,14 +222,14 @@ review:
         max: 2
         passed: true
         comment: No 3D projection in community MUI X, so the hand-roll is warranted;
-          the grid rebuild from records serves the adaptable data block
+          rampAt is the library prompt's helper
       - id: CQ-05
         name: Output & API
         score: 1
         max: 1
         passed: true
-        comment: Default export, skipAnimation, v9 composition API, harness writes
-          the PNG and HTML
+        comment: Default export, skipAnimation, v9 composition API; harness writes
+          PNG and HTML
     library_mastery:
       score: 0
       max: 10
@@ -255,19 +250,20 @@ review:
   verdict: APPROVED
   model: claude-opus-5-5
   criteria_version: qc-933b623afc.aqr-60cf7fd770.sg-461c4c05fa.lib-56c14fb5c8
-  rendered_at: '2026-12-12T23:04:03Z'
+  rendered_at: '2026-12-12T23:11:38Z'
   drawn_by_file: no_data
 impl_tags:
   dependencies: []
   techniques:
   - 3d-projection
   - colorbar
+  - manual-ticks
+  - layer-composition
   - html-export
   patterns:
   - data-generation
   - matrix-construction
-  dataprep:
-  - normalization
+  dataprep: []
   styling:
   - custom-colormap
-  - edge-highlighting
+  - publication-ready

@@ -1,7 +1,7 @@
 // anyplot.ai
 // surface-basic: Basic 3D Surface Plot
 // Library: muix 9.18.1 | JavaScript 22.23.5
-// Quality: 79/100 | Updated: 2026-12-12
+// Quality: 81/100 | Updated: 2026-12-12
 import { useMemo, useRef, useState } from "react";
 import { ChartsDataProvider } from "@mui/x-charts/ChartsDataProvider";
 import { ChartsWrapper } from "@mui/x-charts/ChartsWrapper";
@@ -87,6 +87,17 @@ const [xTicks, yTicks, zTicks] = [
   const last = Math.floor(hi / step + 1e-9);
   return Array.from({ length: last - first + 1 }, (_, i) => Number(((first + i) * step).toFixed(10)));
 });
+
+// Imprint ramp of the theme: stops are [position, hex], low to high
+const rampAt = (stops: [number, string][], v: number) => {
+  if (!Number.isFinite(v)) return "transparent";
+  const s = Math.min(1, Math.max(0, v));
+  const i = Math.max(1, stops.findIndex(([p]) => p >= s));
+  const [[p0, c0], [p1, c1]] = [stops[i - 1], stops[i]];
+  const f = (s - p0) / (p1 - p0);
+  const ch = (c: string, k: number) => parseInt(c.slice(1 + 2 * k, 3 + 2 * k), 16);
+  return "#" + [0, 1, 2].map((k) => Math.round(ch(c0, k) + (ch(c1, k) - ch(c0, k)) * f).toString(16).padStart(2, "0")).join("");
+};
 
 type Point = { px: number; py: number };
 
@@ -215,7 +226,7 @@ function SurfaceLayer({ scene }: { scene: Scene }) {
         <polygon
           key={q.id}
           points={q.corners.map((p) => `${sx(p)},${sy(p)}`).join(" ")}
-          fill={colorOf?.(q.height) ?? t.seq[0]}
+          fill={colorOf?.(q.height) ?? rampAt(t.seqFields, 0)}
           stroke={t.pageBg}
           strokeOpacity={0.35}
           strokeWidth={0.6}
@@ -316,21 +327,34 @@ export default function Chart() {
         margin={MARGIN}
         xAxis={[{ id: "iso-x", scaleType: "linear", min: pxMid - drawW / (2 * k), max: pxMid + drawW / (2 * k), position: "none" }]}
         yAxis={[{ id: "iso-y", scaleType: "linear", min: pyMid - drawH / (2 * k), max: pyMid + drawH / (2 * k), position: "none" }]}
-        zAxis={[{ id: "height", min: zMin, max: zMax, colorMap: { type: "continuous", min: zMin, max: zMax, color: [t.seq[0], t.seq[1]] } }]}
+        zAxis={[{ id: "height", min: zMin, max: zMax, colorMap: { type: "continuous", min: zMin, max: zMax, color: (v: number) => rampAt(t.seqFields, v) } }]}
       >
         <ChartsWrapper legendPosition={{ vertical: "middle", horizontal: "end" }} legendDirection="vertical" sx={{ width: plotW + LEGEND_W, height: chartH }}>
           <Box sx={{ gridArea: "legend", width: LEGEND_W, height: chartH * 0.55, display: "flex", flexDirection: "column", alignItems: "center" }}>
             <Typography sx={{ color: t.ink, fontSize: 15, fontWeight: 600, mb: "10px" }}>{Z}</Typography>
-            <ContinuousColorLegend
-              axisDirection="z"
-              axisId="height"
-              direction="vertical"
-              thickness={18}
-              labelPosition="end"
-              minLabel={({ value }) => tickFormat(Number(value))}
-              maxLabel={({ value }) => tickFormat(Number(value))}
-              sx={{ flex: 1, color: t.inkSoft, fontSize: 14 }}
-            />
+            <Box sx={{ flex: 1, position: "relative", display: "flex", width: "100%", justifyContent: "center" }}>
+              <ContinuousColorLegend
+                axisDirection="z"
+                axisId="height"
+                direction="vertical"
+                thickness={18}
+                labelPosition="end"
+                minLabel=""
+                maxLabel=""
+                sx={{ height: "100%", color: t.inkSoft, fontSize: 14 }}
+              />
+              {/* round tick labels at their share of the bar's height */}
+              <Box sx={{ position: "absolute", top: 0, bottom: 0, left: "calc(50% + 14px)", width: 40 }}>
+                {zTicks.map((v) => (
+                  <Typography
+                    key={v}
+                    sx={{ position: "absolute", top: `${(1 - (v - zMin) / (zMax - zMin)) * 100}%`, transform: "translateY(-50%)", color: t.inkSoft, fontSize: 14, lineHeight: 1 }}
+                  >
+                    {tickFormat(v)}
+                  </Typography>
+                ))}
+              </Box>
+            </Box>
           </Box>
           <Box
             onPointerDown={onPointerDown}
