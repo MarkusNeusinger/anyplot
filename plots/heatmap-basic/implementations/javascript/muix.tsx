@@ -3,10 +3,10 @@
 // Library: muix 9.18.1 | JavaScript 22.23.5
 // Quality: 80/100 | Updated: 2026-12-12
 //# anyplot-orientation: square
-import { ChartsContainer } from "@mui/x-charts/ChartsContainer";
-import { ChartsXAxis } from "@mui/x-charts/ChartsXAxis";
-import { ChartsYAxis } from "@mui/x-charts/ChartsYAxis";
-import { useDrawingArea, useXScale, useYScale, useZColorScale } from "@mui/x-charts/hooks";
+import Box from "@mui/material/Box";
+import Typography from "@mui/material/Typography";
+import { BarChart } from "@mui/x-charts/BarChart";
+import { ContinuousColorLegend } from "@mui/x-charts/ChartsLegend";
 
 const t = window.ANYPLOT_TOKENS;
 
@@ -15,8 +15,6 @@ const SIZE = window.ANYPLOT_SIZE;
 const TITLE = "heatmap-basic · javascript · muix · anyplot.ai";
 const DOMAIN_MIN = -1;
 const DOMAIN_MAX = 1;
-const COLORBAR_TICKS = [-1.0, -0.5, 0.0, 0.5, 1.0];
-const MARGIN = { top: 104, right: 138, bottom: 32, left: 20 };
 
 // Columns: set these to your data's column names
 const COL_METRIC = "Column metric"; // role: x
@@ -65,15 +63,11 @@ const meanCorr = (name: string) => {
   const others = data.filter((r) => r[ROW_METRIC] === name && r[COL_METRIC] !== name);
   return others.reduce((sum, r) => sum + Number(r[CORRELATION]), 0) / others.length;
 };
-const xCategories = [...names].sort((a, b) => meanCorr(b) - meanCorr(a));
-const yCategories = xCategories;
+const categories = [...names].sort((a, b) => meanCorr(b) - meanCorr(a));
+const n = categories.length;
 
-const cells = data.map((row, idx) => ({
-  id: `${idx}-${row[ROW_METRIC]}-${row[COL_METRIC]}`,
-  x: String(row[COL_METRIC]),
-  y: String(row[ROW_METRIC]),
-  value: Number(row[CORRELATION]),
-}));
+const valueAt = (row: string, col: string) =>
+  Number(data.find((r) => r[ROW_METRIC] === row && r[COL_METRIC] === col)?.[CORRELATION]);
 
 // imprint_div (fields): red at 0, page-colored midpoint at 0.5, blue at 1
 const hexToRgb = (hex: string) => [1, 3, 5].map((i) => parseInt(hex.slice(i, i + 2), 16));
@@ -89,151 +83,118 @@ function divergingColor(frac: number): string {
   return `rgb(${r}, ${g}, ${b})`;
 }
 
-function HeatmapCells() {
-  const xScale = useXScale() as unknown as ((v: string) => number) & { bandwidth: () => number };
-  const yScale = useYScale() as unknown as ((v: string) => number) & { bandwidth: () => number };
-  const colorScale = useZColorScale() as (v: number) => string;
-  const { left, top, width, height } = useDrawingArea();
+const cellColor = (v: number) => divergingColor((v - DOMAIN_MIN) / (DOMAIN_MAX - DOMAIN_MIN));
+const inkOn = (fill: string) => {
+  const [r, g, b] = (fill.match(/[\d.]+/g) ?? ["128", "128", "128"]).map(Number);
+  return 0.2126 * r + 0.7152 * g + 0.0722 * b > 140 ? "#1A1A17" : "#FAF8F1";
+};
 
-  const bw = xScale.bandwidth();
-  const bh = yScale.bandwidth();
-  const barX = left + width + 28;
-  const barW = 20;
+// One stacked bar series per matrix row; every bar has height 1, so the stack tiles the grid.
+// Listed bottom-up, so the first category lands on the top row.
+const series = [...categories].reverse().map((row) => ({
+  id: row,
+  type: "bar" as const,
+  stack: "grid",
+  barLabel: () => " ",
+  barLabelPlacement: "center" as const,
+  data: categories.map(() => 1),
+  colorGetter: ({ dataIndex }: { dataIndex: number }) => cellColor(valueAt(row, categories[dataIndex])),
+}));
 
+// In-cell value, in dark or light ink by the fill's luminance
+function CellValue(props: any) {
+  const { seriesId, dataIndex, x, y, width, height, color } = props;
+  const text = valueAt(String(seriesId), categories[dataIndex]).toFixed(2);
   return (
-    <g>
-      <defs>
-        <linearGradient id="basicHeatmapDivGrad" x1="0" y1="1" x2="0" y2="0">
-          {DIV_STOPS.map(([p, c]) => (
-            <stop key={p} offset={`${p * 100}%`} stopColor={c} />
-          ))}
-        </linearGradient>
-      </defs>
+    <text
+      x={x + width / 2}
+      y={y + height / 2}
+      fontSize={16}
+      fontWeight={600}
+      fill={inkOn(color)}
+      textAnchor="middle"
+      dominantBaseline="central"
+      pointerEvents="none"
+    >
+      {text}
+    </text>
+  );
+}
 
-      {cells.map((cell) => {
-        const x = xScale(cell.x);
-        const y = yScale(cell.y);
-        const fill = colorScale(cell.value);
-        const [r, g, b] = (fill.match(/[\d.]+/g) ?? ["128", "128", "128"]).map(Number);
-        const luminance = 0.2126 * r + 0.7152 * g + 0.0722 * b;
-        const textFill = luminance > 140 ? "#1A1A17" : "#FAF8F1";
-
-        return (
-          <g key={cell.id}>
-            <rect x={x} y={y} width={bw} height={bh} fill={fill} rx={4} />
-            <text
-              x={x + bw / 2}
-              y={y + bh / 2}
-              fontSize={16}
-              fontWeight={600}
-              fill={textFill}
-              textAnchor="middle"
-              dominantBaseline="central"
-            >
-              {cell.value.toFixed(2)}
-            </text>
-          </g>
-        );
-      })}
-
-      {/* Diverging colorbar legend */}
-      <rect x={barX} y={top} width={barW} height={height} fill="url(#basicHeatmapDivGrad)" rx={3} />
-      {COLORBAR_TICKS.map((tick) => {
-        const ty = top + height * (1 - (tick - DOMAIN_MIN) / (DOMAIN_MAX - DOMAIN_MIN));
-        return (
-          <g key={tick}>
-            <line x1={barX + barW} y1={ty} x2={barX + barW + 6} y2={ty} stroke={t.inkSoft} strokeWidth={1} />
-            <text
-              x={barX + barW + 10}
-              y={ty}
-              fontSize={14}
-              fill={t.inkSoft}
-              dominantBaseline="central"
-            >
-              {tick.toFixed(1)}
-            </text>
-          </g>
-        );
-      })}
-      <text
-        x={barX + barW + 58}
-        y={top + height / 2}
-        fontSize={15}
-        fill={t.inkSoft}
-        textAnchor="middle"
-        transform={`rotate(-90, ${barX + barW + 58}, ${top + height / 2})`}
-      >
-        {CORRELATION}
-      </text>
-    </g>
+function CorrelationLegend({ sx, ...legendProps }: any) {
+  return (
+    <Box sx={{ gridArea: "legend", width: "46%", mb: "14px", mr: "20px", fontFamily: "inherit" }}>
+      <Typography sx={{ color: t.inkSoft, fontSize: 15, fontFamily: "inherit", mb: "4px" }}>{CORRELATION}</Typography>
+      <ContinuousColorLegend {...legendProps} sx={{ ...sx, width: "100%" }} />
+    </Box>
   );
 }
 
 export default function Chart() {
-  const subtitle = `${CORRELATION} matrix (${xCategories.length} × ${yCategories.length})`;
+  const { width, height } = SIZE;
+  const subtitle = `${CORRELATION} matrix (${n} × ${n})`;
+  const axisStyle = { fontSize: 15, fill: t.inkSoft };
 
   return (
-    <ChartsContainer
-      width={SIZE.width}
-      height={SIZE.height}
-      series={[]}
-      margin={MARGIN}
-      skipAnimation
-      xAxis={[
-        {
-          scaleType: "band",
-          data: xCategories,
-          height: 54,
-          categoryGapRatio: 0.08,
-          disableLine: true,
-          disableTicks: true,
-          tickLabelStyle: { fontSize: 15, fill: t.inkSoft },
-        },
-      ]}
-      yAxis={[
-        {
-          scaleType: "band",
-          data: yCategories,
-          width: 124,
-          categoryGapRatio: 0.08,
-          disableLine: true,
-          disableTicks: true,
-          tickLabelStyle: { fontSize: 15, fill: t.inkSoft },
-        },
-      ]}
-      zAxis={[
-        {
-          colorMap: {
-            type: "continuous",
+    <Box sx={{ width, height, display: "flex", flexDirection: "column" }}>
+      <Box sx={{ height: 84, pt: "16px", textAlign: "center", fontFamily: "inherit" }}>
+        <Typography sx={{ color: t.ink, fontSize: 22, fontWeight: 600, lineHeight: 1.2, fontFamily: "inherit" }}>
+          {TITLE}
+        </Typography>
+        <Typography sx={{ color: t.inkSoft, fontSize: 15, fontFamily: "inherit" }}>{subtitle}</Typography>
+      </Box>
+      <BarChart
+        width={width}
+        height={height - 84 - 70}
+        series={series}
+        skipAnimation
+        margin={{ top: 8, right: 24, bottom: 8, left: 12 }}
+        slots={{ barLabel: CellValue, legend: CorrelationLegend }}
+        xAxis={[
+          {
+            scaleType: "band",
+            data: categories,
+            position: "bottom",
+            height: 44,
+            categoryGapRatio: 0,
+            disableLine: true,
+            disableTicks: true,
+            tickLabelStyle: axisStyle,
+          },
+        ]}
+        yAxis={[
+          {
+            min: 0,
+            max: n,
+            width: 112,
+            disableLine: true,
+            disableTicks: true,
+            tickInterval: categories.map((_, i) => i + 0.5),
+            valueFormatter: (v: number) => [...categories].reverse()[Math.floor(v)] ?? "",
+            tickLabelStyle: axisStyle,
+          },
+        ]}
+        zAxis={[
+          {
+            id: "corr",
             min: DOMAIN_MIN,
             max: DOMAIN_MAX,
-            color: divergingColor,
+            colorMap: { type: "continuous", min: DOMAIN_MIN, max: DOMAIN_MAX, color: divergingColor },
           },
-        },
-      ]}
-    >
-      <HeatmapCells />
-      <ChartsXAxis />
-      <ChartsYAxis />
-      <text
-        x={SIZE.width / 2}
-        y={42}
-        fontSize={22}
-        fontWeight={600}
-        fill={t.ink}
-        textAnchor="middle"
-      >
-        {TITLE}
-      </text>
-      <text
-        x={SIZE.width / 2}
-        y={68}
-        fontSize={15}
-        fill={t.inkSoft}
-        textAnchor="middle"
-      >
-        {subtitle}
-      </text>
-    </ChartsContainer>
+        ]}
+        slotProps={{
+          legend: {
+            axisId: "corr",
+            axisDirection: "z",
+            direction: "horizontal",
+            position: { vertical: "bottom", horizontal: "center" },
+            thickness: 14,
+            sx: { color: t.inkSoft, fontSize: 15, fontFamily: "inherit" },
+          } as any,
+        }}
+        hideLegend={false}
+        sx={{ "& .MuiBarChart-element, & .MuiBarElement-root": { stroke: t.pageBg, strokeWidth: 2 } }}
+      />
+    </Box>
   );
 }
