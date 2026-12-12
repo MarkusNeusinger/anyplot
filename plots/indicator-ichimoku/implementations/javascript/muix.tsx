@@ -1,7 +1,7 @@
 // anyplot.ai
 // indicator-ichimoku: Ichimoku Cloud Technical Indicator Chart
-// Library: muix 9.16.0 | JavaScript 22.23.3
-// Quality: 84/100 | Updated: 2026-10-24
+// Library: muix 9.18.1 | JavaScript 22.23.5
+// Quality: 81/100 | Updated: 2026-12-12
 
 import { ChartsContainer } from "@mui/x-charts/ChartsContainer";
 import { LinePlot } from "@mui/x-charts/LineChart";
@@ -95,25 +95,11 @@ while (isoDates.length < TOTAL_PERIODS) {
   cursorMs += 86400000;
 }
 
-const data: Array<{
-  [DATE]: string;
-  [OPEN]: number | null;
-  [HIGH]: number | null;
-  [LOW]: number | null;
-  [CLOSE]: number | null;
-  [TENKAN_SEN]: number | null;
-  [KIJUN_SEN]: number | null;
-  [SENKOU_SPAN_A]: number | null;
-  [SENKOU_SPAN_B]: number | null;
-  [CHIKOU_SPAN]: number | null;
-}> = [];
-
-for (let i = 0; i < TOTAL_PERIODS; i += 1) {
+const data = Array.from({ length: TOTAL_PERIODS }, (_, i) => {
   const inHistory = i < HISTORY_PERIODS;
   const srcIdx = i - DISPLACEMENT;
   const chikouIdx = i + DISPLACEMENT;
-
-  data.push({
+  return {
     [DATE]: isoDates[i],
     [OPEN]: inHistory ? rawOpen[i] : null,
     [HIGH]: inHistory ? rawHigh[i] : null,
@@ -126,8 +112,8 @@ for (let i = 0; i < TOTAL_PERIODS; i += 1) {
     [SENKOU_SPAN_B]:
       srcIdx >= 0 && srcIdx < HISTORY_PERIODS ? spanBRaw[srcIdx] : null,
     [CHIKOU_SPAN]: chikouIdx < HISTORY_PERIODS ? rawClose[chikouIdx] : null,
-  });
-}
+  };
+});
 
 // Plot: reads only data and the constants above
 const totalPeriods = data.length;
@@ -251,6 +237,8 @@ const BEAR_COLOR = t.palette[4];
 const TENKAN_COLOR = t.palette[1];
 const KIJUN_COLOR = t.palette[2];
 const CHIKOU_COLOR = t.palette[3];
+const SPAN_A_COLOR = t.palette[5];
+const SPAN_B_COLOR = t.palette[6];
 
 const lineSwatch = (color: string, thickness: number, dashed = false) => ({
   width: 20,
@@ -273,8 +261,8 @@ const legendItems = [
   { label: "Bearish candle", swatch: boxSwatch(BEAR_COLOR, "none") },
   { label: TENKAN_SEN, swatch: lineSwatch(TENKAN_COLOR, 3) },
   { label: KIJUN_SEN, swatch: lineSwatch(KIJUN_COLOR, 3) },
-  { label: SENKOU_SPAN_A, swatch: lineSwatch(BULL_COLOR, 2) },
-  { label: SENKOU_SPAN_B, swatch: lineSwatch(BEAR_COLOR, 2, true) },
+  { label: SENKOU_SPAN_A, swatch: lineSwatch(SPAN_A_COLOR, 2.5) },
+  { label: SENKOU_SPAN_B, swatch: lineSwatch(SPAN_B_COLOR, 2.5, true) },
   { label: CHIKOU_SPAN, swatch: lineSwatch(CHIKOU_COLOR, 2.5, true) },
   {
     label: "Kumo bullish (A > B)",
@@ -308,6 +296,12 @@ function IchimokuLayer() {
     }
   }
 
+  const spanLine = (arr: Array<number | null>) =>
+    arr
+      .map((v, i) => (v === null ? null : `${xZero + i * stepX},${yScale(v)}`))
+      .filter((p) => p !== null)
+      .join(" ");
+
   return (
     <g>
       {/* Kumo cloud */}
@@ -321,9 +315,6 @@ function IchimokuLayer() {
           .slice()
           .reverse()
           .map((p) => `${xZero + p.idx * stepX},${yScale(p.val)}`);
-        const spanBLine = seg.spanBPts.map(
-          (p) => `${xZero + p.idx * stepX},${yScale(p.val)}`,
-        );
 
         return (
           <g key={`kumo-${s}`}>
@@ -332,24 +323,24 @@ function IchimokuLayer() {
               fill={fillColor}
               fillOpacity={fillOpacity}
             />
-            <polyline
-              points={spanALine.join(" ")}
-              fill="none"
-              stroke={BULL_COLOR}
-              strokeOpacity={0.85}
-              strokeWidth={1.6}
-            />
-            <polyline
-              points={spanBLine.join(" ")}
-              fill="none"
-              stroke={BEAR_COLOR}
-              strokeOpacity={0.85}
-              strokeWidth={1.6}
-              strokeDasharray="6 4"
-            />
           </g>
         );
       })}
+
+      {/* Senkou Span A and B over every period where they have a value */}
+      <polyline
+        points={spanLine(spanAArr)}
+        fill="none"
+        stroke={SPAN_A_COLOR}
+        strokeWidth={2.4}
+      />
+      <polyline
+        points={spanLine(spanBArr)}
+        fill="none"
+        stroke={SPAN_B_COLOR}
+        strokeWidth={2.4}
+        strokeDasharray="6 4"
+      />
 
       {/* Candlesticks */}
       {data.map((row, i) => {
@@ -512,7 +503,7 @@ export default function Chart() {
             min: yMin,
             max: yMax,
             width: 84,
-            label: CLOSE,
+            label: "Price (USD)",
             labelStyle: { fontSize: 15, fill: t.ink, fontWeight: 600 },
             valueFormatter: (v: number) => v.toFixed(0),
             tickLabelStyle: {
