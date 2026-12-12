@@ -16,41 +16,37 @@ preview_html_dark: https://storage.googleapis.com/anyplot-images/plots/ternary-b
 quality_score: 86
 review:
   strengths:
-  - 'Correct barycentric mapping: Sand at the apex, Silt bottom-left, Clay bottom-right,
-    with x = clay + sand/2 and y = √3/2 · sand normalised by each row''s total; every
-    point sits at its true ternary position and the triangle is kept equilateral by
-    equal px-per-unit on both axes (k = min(drawW/…, drawH/…)).'
-  - Grid at 20 % steps for all three components, each set parallel to the side opposite
-    its vertex, dashed in the grid token and clearly lighter than the solid INK_SOFT
-    triangle frame and the points.
-  - Edge ticks are oriented along each component's own iso-lines (horizontal for Sand,
-    slanted for Silt and Clay), so each edge's scale reads unambiguously in its direction
-    of increase.
-  - Composes the chart from MUI X primitives (ChartsDataProvider + ChartsSurface +
-    ScatterPlot) and draws the ternary frame as a custom layer through useXScale/useYScale,
-    the library's intended extension point.
-  - Native ChartsTooltip with a valueFormatter that reports all three component shares
-    per sample in the HTML output.
-  - 'Theme tokens threaded through every element: both renders are fully legible,
-    data color #009E73 identical across themes.'
+  - 'Correct barycentric mapping (lines 65-69): Sand at the apex, Silt bottom-left,
+    Clay bottom-right, each row normalised by its total, with equal px per unit on
+    both axes keeping the triangle equilateral'
+  - Grid every 20 % for all three components, each set parallel to the side opposite
+    its vertex, dashed in the grid token and lighter than the frame and the points
+  - Edge ticks drawn along each component's own iso-lines, so each edge's scale reads
+    unambiguously in its direction of increase
+  - 'MUI X composition API: ScatterPlot draws the data inside ChartsDataProvider/ChartsSurface,
+    with the ternary frame as a layer through useXScale/useYScale'
+  - Native ChartsTooltip with a valueFormatter that lists all three shares per sample
+    in the HTML output
+  - 'Theme tokens threaded through every element: both renders fully legible, #009E73
+    identical across themes'
   weaknesses:
   - 'Suggestion: each vertex carries two tick labels (for example "100" for Sand and
     "0" for Clay at the apex); omitting the 0 labels at the corners would leave one
     number per vertex.'
-  - 'Suggestion: the band between the subtitle and the "Sand (%)" label is about 200
-    px tall; shifting the triangle up a little would balance it against the bottom
-    margin.'
+  - 'Suggestion: placing the Silt and Clay names below their vertices instead of diagonally
+    outward would free horizontal room, so the triangle could grow into the band between
+    the subtitle and "Sand (%)".'
   image_description: |-
     Light render (plot-light.png):
-      Background: warm off-white, #FAF8F1, square 2400x2400 canvas.
-      Chrome: bold dark title "Topsoil Texture · ternary-basic · javascript · muix · anyplot.ai" (~53% width) with a soft subtitle "65 compositions · grid and ticks every 20 %"; equilateral triangle outlined in dark ink-soft; bold vertex names "Sand (%)" (top), "Silt (%)" (bottom-left), "Clay (%)" (bottom-right); tick marks and 0–100 labels every 20 on all three edges, oriented along each component's iso-lines. All text readable.
-      Data: 65 points in #009E73 (slightly translucent), cloud concentrated toward the Sand apex and centre, a few points toward the Clay and Silt corners; light dashed grid lines at 20 % steps for all three components, lighter than the points.
+      Background: warm off-white #FAF8F1, square 2400x2400 canvas.
+      Chrome: bold dark title "Topsoil Texture · ternary-basic · javascript · muix · anyplot.ai" (~53% width) and a soft subtitle "65 compositions · grid and ticks every 20 %"; equilateral triangle outlined in ink-soft; bold vertex names "Sand (%)" (top), "Silt (%)" (bottom-left), "Clay (%)" (bottom-right); tick marks and 0-100 labels every 20 on all three edges, each tick drawn along its component's iso-line direction. All text dark on light and readable; nothing touches the canvas edge with missing pixels.
+      Data: 65 points in #009E73 at slight translucency, concentrated toward the Sand apex and the centre with a few toward the Silt and Clay corners; dashed grid at 20 % steps for all three components, light grey and clearly lighter than the points.
       Legibility verdict: PASS
 
     Dark render (plot-dark.png):
-      Background: warm near-black, #1A1A17.
-      Chrome: title, subtitle, vertex names and tick labels in light ink; triangle frame light grey; dashed grid in a subtle dark grey, still visible. No dark-on-dark text.
-      Data: identical point positions and the same #009E73 green as in the light render; only chrome flipped.
+      Background: warm near-black #1A1A17.
+      Chrome: title, subtitle, vertex names and tick labels in light ink; triangle frame light grey; dashed grid subtle dark grey but visible. No dark-on-dark text.
+      Data: identical point positions in the same #009E73 green as the light render; only the chrome flips.
       Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
@@ -62,8 +58,8 @@ review:
         score: 8
         max: 8
         passed: true
-        comment: Explicit sizes (title 22, subtitle 15, vertex names 20 bold, ticks
-          14 CSS px); readable in both themes
+        comment: 'Explicit sizes: title 22, subtitle 15, vertex names 20 bold, ticks
+          14 CSS px; readable in both themes'
       - id: VQ-02
         name: No Overlap
         score: 6
@@ -76,33 +72,34 @@ review:
         score: 6
         max: 6
         passed: true
-        comment: markerSize 8 at fillOpacity 0.85 suits 65 points; N/A legend (single
+        comment: markerSize 8 at fillOpacity 0.85 suits 65 points; legend N/A (single
           series)
       - id: VQ-04
         name: Color Accessibility
         score: 2
         max: 2
         passed: true
-        comment: Single series, high contrast on both surfaces
+        comment: Single series, strong contrast on both surfaces
       - id: VQ-05
         name: Layout & Canvas
         score: 4
         max: 4
         passed: true
-        comment: Square 2400x2400, equilateral triangle fills the width, no overflow;
-          title ~53% width
+        comment: Square canvas for a triangle; width-limited triangle with vertex
+          names reaching toward both side edges, nothing cut off
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
         max: 2
         passed: true
-        comment: Vertex names with units, 'Sand (%)' etc.
+        comment: 'Vertex names with units: Sand (%), Silt (%), Clay (%)'
       - id: VQ-07
         name: Palette Compliance
         score: 2
         max: 2
         passed: true
-        comment: '#009E73 first series, correct backgrounds in both renders'
+        comment: '#009E73 single series, correct backgrounds and theme chrome in both
+          renders'
     design_excellence:
       score: 10
       max: 20
@@ -111,22 +108,24 @@ review:
         name: Aesthetic Sophistication
         score: 5
         max: 8
-        passed: true
-        comment: 'Clear typographic hierarchy beyond baseline: bold ink vertex names
-          vs soft 14 px ticks, explanatory subtitle stating the grid step'
+        passed: false
+        comment: 'Raised one point: typographic hierarchy decided for this chart (bold
+          ink vertex names vs soft 14 px ticks) and a subtitle that states the sample
+          count and the grid step'
       - id: DE-02
         name: Visual Refinement
         score: 3
         max: 6
-        passed: true
-        comment: Dashed grid in the grid token against a solid rounded-join frame;
-          tick marks drawn along each component's own iso-line direction
+        passed: false
+        comment: 'Raised one point: dashed grid in the grid token against a solid
+          round-joined frame; each tick mark drawn along its own component''s iso-line
+          so the edge scales read in their direction'
       - id: DE-03
         name: Data Storytelling
         score: 2
         max: 6
         passed: false
-        comment: Data displayed, no hierarchy chosen beyond the Notes (default)
+        comment: 'Default: data displayed, no hierarchy chosen beyond the Notes'
     spec_compliance:
       score: 15
       max: 15
@@ -142,20 +141,22 @@ review:
         score: 4
         max: 4
         passed: true
-        comment: Grid at 20% for all three components, vertex labels, edge ticks in
-          grid steps, equilateral triangle — all characteristic bullets met
+        comment: Grid every 20 % for all three components parallel to the opposite
+          sides (C3), vertex names (C1), edge ticks in grid steps with clear direction
+          (C4), equilateral triangle
       - id: SC-03
         name: Data Mapping
         score: 3
         max: 3
         passed: true
-        comment: Barycentric mapping verified in code (lines 65-69); no displacement
+        comment: Barycentric mapping x = clay + sand/2, y = sqrt(3)/2 * sand, normalised
+          by row total (lines 65-69); no displacement; ticks at round 20 % steps
       - id: SC-04
         name: Title & Legend
         score: 3
         max: 3
         passed: true
-        comment: Descriptive prefix + mandated title; legend N/A for single series
+        comment: Descriptive prefix + mandated title; legend N/A for a single series
     data_quality:
       score: 15
       max: 15
@@ -165,21 +166,21 @@ review:
         score: 6
         max: 6
         passed: true
-        comment: Points spread across the triangle interior with a sand-rich cluster;
-          shows the compositional constraint
+        comment: Points across the interior with a sand-rich cluster and outliers
+          toward the Silt and Clay sides; shows the compositional constraint
       - id: DQ-02
         name: Realistic Context
         score: 5
         max: 5
         passed: true
-        comment: Topsoil sand/silt/clay texture survey — neutral and plausible
+        comment: Topsoil sand/silt/clay texture survey, neutral and real
       - id: DQ-03
         name: Appropriate Scale
         score: 4
         max: 4
         passed: true
         comment: 'Checked: Gamma(5,2,2) shares normalised to 100 % per row (lines
-          43-50), tick labels 0–100 match'
+          43-50); tick labels 0-100; sand-dominated topsoil is plausible'
     code_quality:
       score: 10
       max: 10
@@ -189,8 +190,8 @@ review:
         score: 3
         max: 3
         passed: true
-        comment: Only the React components the muix contract requires (Chart + a hook-using
-          layer)
+        comment: Only the components the muix contract asks for (default-exported
+          Chart and a hook-reading layer); seeded IIFE in the Data block
       - id: CQ-02
         name: Reproducibility
         score: 2
@@ -208,14 +209,15 @@ review:
         score: 2
         max: 2
         passed: true
-        comment: Iso-line geometry derived once and reused for grid, frame, ticks
+        comment: Iso-line geometry computed once and reused for grid, frame, ticks
           and vertex labels
       - id: CQ-05
         name: Output & API
         score: 1
         max: 1
         passed: true
-        comment: Renders into the mount, skipAnimation set, current v9 API
+        comment: Default export into the harness mount, skipAnimation, current v9
+          composition API
     library_mastery:
       score: 6
       max: 10
@@ -224,20 +226,26 @@ review:
         name: Idiomatic Usage
         score: 4
         max: 5
-        passed: true
-        comment: Composition API (ChartsDataProvider/ChartsSurface/ScatterPlot) with
-          a custom layer via useXScale/useYScale
+        passed: false
+        comment: 'Raised one point: composition API (ChartsDataProvider + ChartsWrapper
+          + ChartsSurface + ScatterPlot) with a layer reading useXScale/useYScale,
+          the documented extension point; axes hidden with position: ''none'''
       - id: LM-02
         name: Distinctive Features
         score: 2
         max: 5
         passed: false
-        comment: Native ChartsTooltip with per-point valueFormatter listing all three
-          shares
+        comment: 'Raised one point: native ChartsTooltip with a series valueFormatter
+          that reports all three shares per sample in the HTML'
   verdict: APPROVED
   model: claude-opus-5-5
-  criteria_version: qc-899b86ffde.aqr-869a70087c.sg-c73b4641dd.lib-f7283eb626
+  criteria_version: qc-933b623afc.aqr-60cf7fd770.sg-461c4c05fa.lib-56c14fb5c8
   rendered_at: '2026-11-08T06:25:03Z'
+  last_kept:
+    pr: 20244
+    code: no_visible_improvement
+    note: '#20244 was kept because the review saw no visible improvement over the
+      live version.'
 impl_tags:
   dependencies: []
   techniques:
