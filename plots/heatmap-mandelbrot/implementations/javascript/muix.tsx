@@ -1,7 +1,7 @@
 // anyplot.ai
 // heatmap-mandelbrot: Mandelbrot Set Fractal Visualization
 // Library: muix 9.18.1 | JavaScript 22.23.5
-// Quality: pending | Updated: 2026-12-12
+// Quality: 81/100 | Updated: 2026-12-12
 //# anyplot-orientation: square
 import * as React from "react";
 import { ChartsContainer } from "@mui/x-charts/ChartsContainer";
