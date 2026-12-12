@@ -1,7 +1,7 @@
 // anyplot.ai
 // qrcode-basic: Basic QR Code Generator
-// Library: muix 9.17.0 | JavaScript 22.23.4
-// Quality: 88/100 | Updated: 2026-11-08
+// Library: muix 9.18.1 | JavaScript 22.23.5
+// Quality: 81/100 | Updated: 2026-12-12
 //# anyplot-orientation: square
 import { ChartsContainer } from "@mui/x-charts/ChartsContainer";
 import { useDrawingArea } from "@mui/x-charts/hooks";
@@ -17,10 +17,10 @@ const EC_RECOVERY = { L: 7, M: 15, Q: 25, H: 30 }; // percent of codewords each 
 const TITLE_H = 64;
 const CAPTION_H = 56;
 const OUTER_MARGIN = 40;
-
-// Data: replace these parameters with your own content and its encoded symbol
 const CONTENT = "https://anyplot.ai"; // role: content
 const ERROR_CORRECTION = "M"; // role: error_correction
+
+// Data: replace CONTENT and ERROR_CORRECTION above with your own, and the matrix below with its encoded symbol
 // The symbol a QR encoder writes for CONTENT at ERROR_CORRECTION (segno 1.6.6: version 2, byte mode,
 // mask 1), one string per module row, 1 = dark. The browser has no QR encoder, so new content needs
 // a new matrix from one, for example segno.make_qr(content, error="m").matrix
