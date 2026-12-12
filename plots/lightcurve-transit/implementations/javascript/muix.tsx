@@ -1,7 +1,7 @@
 // anyplot.ai
 // lightcurve-transit: Astronomical Light Curve
-// Library: muix 9.16.0 | JavaScript 22.23.3
-// Quality: 86/100 | Updated: 2026-10-24
+// Library: muix 9.18.1 | JavaScript 22.23.5
+// Quality: 86/100 | Updated: 2026-12-12
 
 import { ChartsContainer } from "@mui/x-charts/ChartsContainer";
 import { LinePlot } from "@mui/x-charts/LineChart";
@@ -27,6 +27,13 @@ const FLUX = "Relative flux"; // role: flux
 const FLUX_ERR = "Flux uncertainty"; // role: flux_err
 const MODEL_FLUX = "Transit model"; // role: model_flux
 
+// Fixed-seed LCG: uniform draws in [0, 1)
+let lcgState = 42 >>> 0;
+function nextUniform() {
+  lcgState = (Math.imul(1664525, lcgState) + 1013904223) >>> 0;
+  return lcgState / 0x100000000;
+}
+
 // Data: replace this block with your own records
 const N_PTS = 280;
 const ORBITAL_PERIOD_DAYS = 3.5247;
@@ -36,52 +43,41 @@ const TRANSIT_HALF_DUR = 0.018;
 const TRANSIT_DEPTH = 0.01;
 const NOISE_SIGMA = 0.0015;
 
-let lcgState = 42 >>> 0;
-const data: Array<{
-  [TIME]: number;
-  [PERIOD]: number;
-  [FLUX]: number;
-  [FLUX_ERR]: number;
-  [MODEL_FLUX]: number;
-}> = [];
-
-for (let i = 0; i < N_PTS; i += 1) {
+const data = Array.from({ length: N_PTS }, (_, i) => {
   const ph = i / N_PTS;
   const orbitCycle = i === 0 ? 0 : i % 4;
   const timeBjd = EPOCH_BJD + (orbitCycle + ph) * ORBITAL_PERIOD_DAYS;
 
   const dt = Math.abs(ph - TRANSIT_CENTER);
-  let modFlux = BASELINE_FLUX;
-  if (dt < TRANSIT_HALF_DUR) {
-    const u = 1 - dt / TRANSIT_HALF_DUR;
-    const smooth = u * u * (3 - 2 * u);
-    modFlux = BASELINE_FLUX - TRANSIT_DEPTH * smooth;
-  }
+  const u = Math.max(0, 1 - dt / TRANSIT_HALF_DUR);
+  const modFlux = BASELINE_FLUX - TRANSIT_DEPTH * u * u * (3 - 2 * u);
 
-  lcgState = (Math.imul(1664525, lcgState) + 1013904223) >>> 0;
-  const r1 = lcgState / 0x100000000;
-  const obsFlux = modFlux + (r1 * 2 - 1) * NOISE_SIGMA * 2.5;
+  const fluxErr = NOISE_SIGMA * (1 + nextUniform() * 0.35);
+  // Gaussian scatter (Box-Muller) with std equal to the plotted error bar
+  const u1 = 1 - nextUniform();
+  const u2 = nextUniform();
+  const gauss = Math.sqrt(-2 * Math.log(u1)) * Math.cos(2 * Math.PI * u2);
+  const obsFlux = modFlux + gauss * fluxErr;
 
-  lcgState = (Math.imul(1664525, lcgState) + 1013904223) >>> 0;
-  const r2 = lcgState / 0x100000000;
-  const fluxErr = NOISE_SIGMA * (1 + r2 * 0.35);
-
-  data.push({
+  return {
     [TIME]: Number(timeBjd.toFixed(6)),
     [PERIOD]: ORBITAL_PERIOD_DAYS,
     [FLUX]: Number(obsFlux.toFixed(6)),
     [FLUX_ERR]: Number(fluxErr.toFixed(6)),
     [MODEL_FLUX]: Number(modFlux.toFixed(6)),
-  });
-}
+  };
+});
 
 // Plot: reads only data and the constants above
-const rawTimes = data.map((d) => d[TIME]);
+const rows = data.filter((d) =>
+  [TIME, PERIOD, FLUX, FLUX_ERR, MODEL_FLUX].every((k) => Number.isFinite(d[k])),
+);
+const rawTimes = rows.map((d) => d[TIME]);
 const minTime = Math.min(...rawTimes);
 const maxTime = Math.max(...rawTimes);
 const isAlreadyPhase = minTime >= 0 && maxTime <= 1;
 
-const foldedRows = data
+const foldedRows = rows
   .map((row) => {
     const p = row[PERIOD];
     const phase = isAlreadyPhase

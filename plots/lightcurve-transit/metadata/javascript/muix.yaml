@@ -2,13 +2,12 @@ library: muix
 language: javascript
 specification_id: lightcurve-transit
 created: '2026-06-20T08:06:06Z'
-updated: '2026-10-24T10:24:55Z'
-generated_by: gemini-4-argon
-adopted_from: 5b2bcb3e5e4dc5b3685a669c07cf3ab1b9918f69 (5b2bcb3e5e4dc5b3685a669c07cf3ab1b9918f69)
-workflow_run: 40085203827
+updated: '2026-12-12T19:09:26Z'
+generated_by: claude-sonnet
+workflow_run: 49013671764
 issue: 4559
-language_version: 22.23.3
-library_version: 9.16.0
+language_version: 22.23.5
+library_version: 9.18.1
 preview_url_light: https://storage.googleapis.com/anyplot-images/plots/lightcurve-transit/javascript/muix/plot-light.png
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/lightcurve-transit/javascript/muix/plot-dark.png
 preview_html_light: https://storage.googleapis.com/anyplot-images/plots/lightcurve-transit/javascript/muix/plot-light.html
@@ -17,49 +16,40 @@ quality_score: 86
 review:
   strengths:
   - 'Uses the MUI X v9 composition API idiomatically: ChartsContainer with a native
-    line series for the model, ChartsGrid, ChartsReferenceLine and ChartsXAxis/ChartsYAxis,
-    plus a custom SVG layer that reads useXScale/useYScale so the error bars and points
-    share the chart''s own scales'
-  - Phase folding is computed from time and period in the plot zone rather than pre-baked,
-    so all 280 points land on one orbital-phase axis with a single downward 1 % dip
-    at phase 0.5
+    line series for the model, ChartsGrid, ChartsReferenceLine and ChartsXAxis/ChartsYAxis
+    with explicitly sized axis bands so 3-decimal monospace ticks are never truncated'
+  - Phase folding is computed from time and period in the plot zone, so all 280 points
+    stack onto one orbital-phase axis with a single downward 1 % dip at phase 0.5
+  - 'Gaussian (Box-Muller) noise with std equal to each point''s flux_err makes the
+    plotted ±1σ error bars honest: about two thirds of the baseline bars cross the
+    model line'
   - Error bars at 50 % opacity and points at 84 % keep the dense baseline band and
-    the dip legible in both themes; data colours (#009E73 points, Imprint purple model)
-    are identical across light and dark
-  - 'Header typography: bold title over a monospace subtitle carrying computed transit
-    depth, duration, period and span, left-aligned to the y-axis line, with the legend
-    set right in the same band'
-  - Axis bands sized explicitly (x height 60, y width 96) so the 3-decimal monospace
-    tick labels are never truncated; monotoneX curve keeps the model from overshooting
-    between samples
-  - Limits derived from the data (flux extents plus a 14 % pad), deterministic LCG
-    data, skipAnimation set on both the container and the LinePlot
+    the dip legible in both themes; data colours identical across light and dark
+  - 'Header typography: bold title over a monospace subtitle with computed depth,
+    duration, period and span, aligned to the y-axis line, legend set into the same
+    band'
+  - Deterministic LCG data, data-derived limits, skipAnimation on both the container
+    and the LinePlot
   weaknesses:
-  - 'DQ-03 (both): the observed flux is drawn from a uniform distribution of half-width
-    2.5σ (std ≈ 1.44σ), so the plotted ±1σ error bars understate the actual scatter
-    by about 30 % and many baseline bars visibly miss the model line → make the scatter
-    consistent with the error bars (Gaussian noise with std equal to flux_err, reduced
-    χ² ≈ 1). Likely cause: obsFlux = modFlux + (r1 * 2 - 1) * NOISE_SIGMA * 2.5 instead
-    of a Box-Muller Gaussian draw scaled by fluxErr.'
   - 'Suggestion: the smoothstep model gives a V-shaped dip with no flat bottom; a
-    quadratic limb-darkened profile, as the Data example names, would show the characteristic
-    ingress, curved floor and egress of a full planetary transit.'
+    quadratic limb-darkened profile, as the Data example names, would show the curved
+    floor of a full planetary transit.'
   - 'Suggestion: the legend entry reads "Observed Relative flux (±1σ)" with a capital
     R mid-phrase; "Observed flux (±1σ)" reads more naturally.'
-  - 'Suggestion: the observed points are hand-drawn <circle> elements and the legend
-    is a hand-built HTML block; a native ScatterPlot series with ChartsLegend would
-    add hover tooltips to the points in the HTML view.'
+  - 'Suggestion: the observations are a custom SVG layer and the legend a hand-built
+    HTML block; a native ScatterPlot series with ChartsLegend would add hover tooltips
+    to the points in the HTML view.'
   image_description: |-
     Light render (plot-light.png):
       Background: warm off-white #FAF8F1 across the whole canvas, no white panel.
-      Chrome: bold dark title "lightcurve-transit · javascript · muix · anyplot.ai" top-left (~31 % width), monospace inkSoft subtitle "280 phase-folded observations (14.1 d span, P = 3.5247 d) · transit depth 1.00% (2.42 h duration)"; right-aligned legend (green dot "Observed Relative flux (±1σ)", purple line "Transit model"). Y axis "Relative flux" 0.984–1.008 with 3-decimal monospace ticks, x axis "Orbital phase" 0.00–0.95. Subtle horizontal grid, dark axis lines. All readable.
-      Data: 280 #009E73 points with translucent green ±1σ error bars form a band 0.996–1.004 around 1.000; a purple (Imprint position 2) model line flat at 1.000 dips smoothly to 0.990 at phase 0.5 (V-shaped), with ~10 in-transit points following it down to 0.988. A short dashed inkSoft baseline segment is visible across the dip under the model.
+      Chrome: bold dark title "lightcurve-transit · javascript · muix · anyplot.ai" top-left, monospace inkSoft subtitle "280 phase-folded observations (14.1 d span, P = 3.5247 d) · transit depth 1.00% (2.42 h duration)"; legend top-right (green dot "Observed Relative flux (±1σ)", purple line "Transit model"). Y axis "Relative flux" 0.986–1.008 with 3-decimal mono ticks, x axis "Orbital phase" 0.00–0.95. Subtle horizontal grid. All readable.
+      Data: 280 #009E73 points with translucent green ±1σ error bars scatter as a Gaussian band (most within 0.997–1.003, a few to 0.9945 and 1.005) around 1.000; the purple model line is flat at 1.000 and dips smoothly to 0.990 at phase 0.5, with the in-transit points following it down to 0.989; a short dashed baseline segment runs across the dip.
       Legibility verdict: PASS
 
     Dark render (plot-dark.png):
       Background: warm near-black #1A1A17.
-      Chrome: title, subtitle, legend text, axis titles and tick labels all flip to light ink; grid lines subtle dark grey; axis lines light. No dark-on-dark text anywhere.
-      Data: identical colours to light — #009E73 points and error bars (error bars dimmer against dark but clearly visible), same purple model curve, same dashed baseline segment in light grey.
+      Chrome: title, subtitle, legend text, axis titles and tick labels flip to light ink; grid subtle grey; no dark-on-dark text.
+      Data: identical colours to light — #009E73 points and error bars, same purple model curve, dashed baseline segment in light grey.
       Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
@@ -71,34 +61,36 @@ review:
         score: 8
         max: 8
         passed: true
-        comment: Title 22 px, axis titles 16 px, ticks 14 px mono, all explicitly
-          set and readable in both themes
+        comment: Title 22 px bold, subtitle 14 px mono, axis titles 16 px, ticks 14
+          px mono, all explicitly set and readable in both themes
       - id: VQ-02
         name: No Overlap
         score: 6
         max: 6
         passed: true
-        comment: No text collisions; legend in the header band clear of the data
+        comment: No text collisions; legend sits in the header band clear of the data;
+          point/error-bar overlap along the baseline is permitted by the spec
       - id: VQ-03
         name: Element Visibility
         score: 6
         max: 6
         passed: true
-        comment: 280 points at r=3.5 with 0.84 opacity, error bars at 0.5 opacity;
-          dense baseline band still legible; legend glyphs match marks in both themes
+        comment: 280 points at r=3.5, opacity 0.84, error bars at 0.5 opacity; dip
+          points and model stay visible; legend glyphs match the marks in both themes
       - id: VQ-04
         name: Color Accessibility
         score: 2
         max: 2
         passed: true
-        comment: Green points vs purple model line distinguishable for CVD viewers;
-          good contrast
+        comment: Green points against the purple model line are distinguishable for
+          CVD viewers; good contrast on both surfaces
       - id: VQ-05
         name: Layout & Canvas
         score: 4
         max: 4
         passed: true
-        comment: 3200x1800, balanced margins, no overflow; title small but not a deduction
+        comment: 3200x1800, plot fills the canvas with balanced margins, nothing clipped
+          or overflowing
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
@@ -111,8 +103,8 @@ review:
         score: 2
         max: 2
         passed: true
-        comment: 'Points #009E73, model Imprint position 2; correct #FAF8F1/#1A1A17
-          backgrounds'
+        comment: 'Observations #009E73 (Imprint 1), model Imprint position 2; #FAF8F1
+          / #1A1A17 backgrounds; data colours identical across themes'
     design_excellence:
       score: 11
       max: 20
@@ -122,22 +114,22 @@ review:
         score: 5
         max: 8
         passed: true
-        comment: 'Raised: bold title over a monospace computed-stats subtitle, monospace
-          tick labels as a deliberate typographic pairing'
+        comment: 'Raised: bold sans title over a monospace computed-stats subtitle,
+          with monospace tick labels as a deliberate typographic pairing'
       - id: DE-02
         name: Visual Refinement
         score: 3
         max: 6
         passed: true
-        comment: 'Raised: header text left-aligned exactly to the y-axis line, legend
-          set into the header band rather than over the data, horizontal-only grid'
+        comment: 'Raised: header text aligned to the y-axis line and the legend set
+          into the header band instead of over the data'
       - id: DE-03
         name: Data Storytelling
         score: 3
         max: 6
         passed: true
-        comment: 'Raised: the subtitle reports computed transit depth and duration,
-          and the dashed baseline segment exposes the dip depth under the model'
+        comment: 'Raised: subtitle reports the computed transit depth, duration, period
+          and span, framing the dip as the focal measurement'
     spec_compliance:
       score: 15
       max: 15
@@ -147,30 +139,31 @@ review:
         score: 5
         max: 5
         passed: true
-        comment: Phase-folded light curve with error bars and model overlay
+        comment: 'Phase-folded light curve: scatter with error bars plus a model overlay'
       - id: SC-02
         name: Required Features
         score: 4
         max: 4
         passed: true
-        comment: Relative flux y axis with downward dip, phase folding, error bar
-          on every point, smooth model curve distinct from the points in both themes
-          — all Notes and 'A good version shows' bullets met
+        comment: Relative flux y axis with downward dip (C1), phase folding onto one
+          dip (C2), error bar on every point (C3), smooth model distinct in both themes
+          (C4) — all Notes met
       - id: SC-03
         name: Data Mapping
         score: 3
         max: 3
         passed: true
-        comment: Every point at its folded phase and flux; monotoneX model has no
-          overshoot; axes cover all data
+        comment: Each point at its folded phase and flux; monotoneX model does not
+          overshoot; axes fitted to the data extents with a 14 % pad
       - id: SC-04
         name: Title & Legend
         score: 3
         max: 3
         passed: true
-        comment: Mandated title format; legend entries match points and model
+        comment: Mandated title format; legend entries for observations and model
+          match the marks
     data_quality:
-      score: 14
+      score: 15
       max: 15
       items:
       - id: DQ-01
@@ -178,23 +171,24 @@ review:
         score: 6
         max: 6
         passed: true
-        comment: Flat baseline, ingress, dip bottom and egress, scatter, error bars
+        comment: Flat baseline, ingress, dip bottom, egress, scatter and error bars
           all shown
       - id: DQ-02
         name: Realistic Context
         score: 5
         max: 5
         passed: true
-        comment: 'Kepler/TESS-like hot-Jupiter transit: P = 3.52 d, 1 % depth, ~2.4
-          h duration, ~1.5 ppt noise'
+        comment: 'Hot-Jupiter-like transit: P = 3.5247 d, 1 % depth, ~1.5 ppt noise,
+          BJD - 2457000 times'
       - id: DQ-03
         name: Appropriate Scale
-        score: 3
+        score: 4
         max: 4
         passed: true
-        comment: Depth (1.00 %), period and duration plausible; checked the subtitle
-          values against the data code. Uniform noise of half-width 2.5σ makes the
-          scatter ~1.44x the plotted ±1σ bars (defect line)
+        comment: 'Checked: 1.00 % depth matches TRANSIT_DEPTH and the dip bottom at
+          0.990 on the axis; Box-Muller Gaussian noise with std equal to flux_err,
+          so the ±1σ bars match the visible scatter; 2.42 h duration and 14.1 d span
+          follow from the computation'
     code_quality:
       score: 10
       max: 10
@@ -204,8 +198,8 @@ review:
         score: 3
         max: 3
         passed: true
-        comment: Module-level data and derivations; the custom layer component is
-          required for the scale hooks
+        comment: Module-level data and derivations; the TransitDataLayer component
+          is what MUI X's scale hooks require
       - id: CQ-02
         name: Reproducibility
         score: 2
@@ -232,7 +226,7 @@ review:
         comment: Default-exported component, skipAnimation, v9 ChartsContainer API;
           harness writes PNG/HTML
     library_mastery:
-      score: 6
+      score: 5
       max: 10
       items:
       - id: LM-01
@@ -240,31 +234,29 @@ review:
         score: 3
         max: 5
         passed: true
-        comment: Correct v9 composition, but points and legend are hand-drawn instead
-          of a ScatterPlot series and ChartsLegend
+        comment: Correct v9 composition (ChartsContainer, LinePlot, ChartsXAxis/YAxis,
+          sized axis bands); observations hand-drawn in a layer rather than a series
       - id: LM-02
         name: Distinctive Features
-        score: 3
+        score: 2
         max: 5
         passed: true
-        comment: 'Raised: custom SVG layer composed inside ChartsContainer via useXScale/useYScale
-          hooks, plus ChartsReferenceLine'
+        comment: 'Raised: ChartsReferenceLine for the normalized baseline, composed
+          with ChartsGrid inside ChartsContainer'
   verdict: APPROVED
   model: claude-opus-5-5
-  criteria_version: qc-899b86ffde.aqr-869a70087c.sg-c73b4641dd.lib-f7283eb626
-  rendered_at: '2026-10-24T10:21:23Z'
+  criteria_version: qc-933b623afc.aqr-60cf7fd770.sg-461c4c05fa.lib-56c14fb5c8
+  rendered_at: '2026-12-12T19:06:02Z'
 impl_tags:
   dependencies: []
   techniques:
   - layer-composition
   - custom-legend
-  - error-bars
+  - hover-tooltips
   - html-export
   patterns:
   - data-generation
-  dataprep:
-  - phase-folding
+  dataprep: []
   styling:
   - alpha-blending
-  - publication-ready
   - grid-styling
