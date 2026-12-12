@@ -8,7 +8,8 @@ import { ChartsContainer } from "@mui/x-charts/ChartsContainer";
 import { ChartsXAxis } from "@mui/x-charts/ChartsXAxis";
 import { ChartsYAxis } from "@mui/x-charts/ChartsYAxis";
 import { ChartsGrid } from "@mui/x-charts/ChartsGrid";
-import { useXScale, useYScale } from "@mui/x-charts/hooks";
+import { LinePlot } from "@mui/x-charts/LineChart";
+import { ScatterPlot } from "@mui/x-charts/ScatterChart";
 
 const t = window.ANYPLOT_TOKENS;
 
@@ -16,8 +17,8 @@ const t = window.ANYPLOT_TOKENS;
 const FONT = "-apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif";
 const TITLE = "errorbar-basic · javascript · muix · anyplot.ai";
 const Y_PAD_SHARE = 0.14;
-const CAP_BAND_SHARE = 0.22;
-const MARKER_RADIUS = 10;
+const CAP_HALF_WIDTH = 0.13; // in category spacings
+const MARKER_SIZE = 10;
 const SERIES_COLOR = t.palette[0];
 
 // Columns: set these to your data's column names
@@ -37,82 +38,37 @@ const data = [
 ];
 
 // Plot: reads only data and the constants above
-const categories = data.map((r) => String(r[CONDITION]));
-const means = data.map((r) => Number(r[ELONGATION]));
-const errors = data.map((r) => Number(r[ERROR]));
+const categories = data.map((d) => String(d[CONDITION]));
+const means = data.map((d) => Number(d[ELONGATION]));
+const errors = data.map((d) => Number(d[ERROR]));
+const lowers = means.map((m, i) => m - errors[i]);
+const uppers = means.map((m, i) => m + errors[i]);
 
-const lowerBounds = data.map((r) => Number(r[ELONGATION]) - Number(r[ERROR]));
-const upperBounds = data.map((r) => Number(r[ELONGATION]) + Number(r[ERROR]));
-const rawMin = Math.min(...lowerBounds);
-const rawMax = Math.max(...upperBounds);
-const span = rawMax - rawMin;
-const yMin = rawMin - span * Y_PAD_SHARE;
-const yMax = rawMax + span * Y_PAD_SHARE;
+const span = Math.max(...uppers) - Math.min(...lowers);
+const yMin = Math.min(...lowers) - span * Y_PAD_SHARE;
+const yMax = Math.max(...uppers) + span * Y_PAD_SHARE;
 const SUBTITLE = `Error bars: ± ${ERROR} · ${categories.length} ${CONDITION}s`;
 
-function ErrorBars() {
-  const xScale = useXScale("x") as any;
-  const yScale = useYScale("y") as any;
+// Whiskers and caps are line series: each segment is its own pair of points,
+// separated by a null so the line breaks between groups.
+const segments = (xs: number[][], ys: number[][]) => ({
+  x: xs.flatMap((p) => [...p, null]).slice(0, -1),
+  y: ys.flatMap((p) => [...p, null]).slice(0, -1),
+});
+const idx = categories.map((_, i) => i);
+const whisker = segments(idx.map((i) => [i, i]), idx.map((i) => [lowers[i], uppers[i]]));
+const caps = segments(
+  idx.flatMap((i) => [[i - CAP_HALF_WIDTH, i + CAP_HALF_WIDTH], [i - CAP_HALF_WIDTH, i + CAP_HALF_WIDTH]]),
+  idx.flatMap((i) => [[lowers[i], lowers[i]], [uppers[i], uppers[i]]]),
+);
 
-  const bw = xScale.bandwidth();
-  const cap = Math.min(20, Math.round(bw * CAP_BAND_SHARE));
-
-  return (
-    <g>
-      {categories.map((cond, i) => {
-        const cx = xScale(cond) + bw / 2;
-        const yTop = yScale(means[i] + errors[i]);
-        const yBot = yScale(means[i] - errors[i]);
-        const yMid = yScale(means[i]);
-        return (
-          <g key={cond}>
-            <line
-              x1={cx}
-              y1={yTop}
-              x2={cx}
-              y2={yBot}
-              stroke={SERIES_COLOR}
-              strokeWidth={3}
-              strokeLinecap="round"
-            />
-            <line
-              x1={cx - cap}
-              y1={yTop}
-              x2={cx + cap}
-              y2={yTop}
-              stroke={SERIES_COLOR}
-              strokeWidth={3}
-              strokeLinecap="round"
-            />
-            <line
-              x1={cx - cap}
-              y1={yBot}
-              x2={cx + cap}
-              y2={yBot}
-              stroke={SERIES_COLOR}
-              strokeWidth={3}
-              strokeLinecap="round"
-            />
-            <circle
-              cx={cx}
-              cy={yMid}
-              r={MARKER_RADIUS}
-              fill={SERIES_COLOR}
-              stroke={t.pageBg}
-              strokeWidth={3}
-            />
-          </g>
-        );
-      })}
-    </g>
-  );
-}
+const valueAxis = { min: -0.5, max: categories.length - 0.5, scaleType: "linear" as const };
 
 export default function Chart() {
   const W = window.ANYPLOT_SIZE.width;
   const H = window.ANYPLOT_SIZE.height;
   const headerH = 84;
-  const chartH = H - headerH;
+  const lineSx = { strokeWidth: 3, strokeLinecap: "round" };
 
   return (
     <div
@@ -141,19 +97,49 @@ export default function Chart() {
 
       <ChartsContainer
         width={W}
-        height={chartH}
+        height={H - headerH}
         skipAnimation
-        series={[]}
+        series={[
+          {
+            type: "line",
+            id: "whiskers",
+            xAxisId: "x-whisker",
+            data: whisker.y,
+            color: SERIES_COLOR,
+            showMark: false,
+            connectNulls: false,
+          },
+          {
+            type: "line",
+            id: "caps",
+            xAxisId: "x-caps",
+            data: caps.y,
+            color: SERIES_COLOR,
+            showMark: false,
+            connectNulls: false,
+          },
+          {
+            type: "scatter",
+            id: "means",
+            xAxisId: "x-means",
+            color: SERIES_COLOR,
+            markerSize: MARKER_SIZE,
+            data: idx.map((i) => ({ id: i, x: i, y: means[i] })),
+          },
+        ]}
         xAxis={[
           {
-            id: "x",
-            scaleType: "band",
-            data: categories,
+            id: "x-means",
+            ...valueAxis,
             height: 60,
             label: CONDITION,
             labelStyle: { fontSize: 16, fontWeight: 600, fill: t.ink, fontFamily: FONT },
             tickLabelStyle: { fontSize: 14, fill: t.inkSoft, fontFamily: FONT },
+            tickInterval: idx,
+            valueFormatter: (v: number) => categories[v] ?? "",
           },
+          { id: "x-whisker", ...valueAxis, data: whisker.x, position: "none" },
+          { id: "x-caps", ...valueAxis, data: caps.x, position: "none" },
         ]}
         yAxis={[
           {
@@ -168,10 +154,15 @@ export default function Chart() {
           },
         ]}
         margin={{ top: 20, bottom: 20, left: 24, right: 48 }}
+        sx={{
+          "& .MuiLineChart-line": lineSx,
+          "& .MuiScatterChart-marker": { stroke: t.pageBg, strokeWidth: 3 },
+        }}
       >
         <ChartsGrid horizontal />
-        <ErrorBars />
-        <ChartsXAxis axisId="x" />
+        <LinePlot />
+        <ScatterPlot />
+        <ChartsXAxis axisId="x-means" />
         <ChartsYAxis axisId="y" />
       </ChartsContainer>
     </div>
