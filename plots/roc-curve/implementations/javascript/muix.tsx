@@ -1,7 +1,7 @@
 // anyplot.ai
 // roc-curve: ROC Curve with AUC
-// Library: muix 9.17.0 | JavaScript 22.23.4
-// Quality: 86/100 | Updated: 2026-11-08
+// Library: muix 9.18.1 | JavaScript 22.23.5
+// Quality: 87/100 | Updated: 2026-12-12
 //# anyplot-orientation: square
 
 import { LineChart } from "@mui/x-charts/LineChart";
@@ -23,6 +23,7 @@ const GAP = 24; // free space around the square drawing area, px
 const MODEL = "Model"; // role: extra
 const FPR = "False positive rate"; // role: fpr
 const TPR = "True positive rate"; // role: tpr
+const AUC = "AUC"; // role: auc
 
 // Data: replace this block with your own records, one object per row
 // Biopsy classification, 500 malignant and 500 benign samples scored by two models; each row is one
@@ -46,26 +47,28 @@ const data = (() => {
     ].sort((a, b) => b.score - a.score);
     let tp = 0;
     let fp = 0;
-    return [
-      { [MODEL]: model, [FPR]: 0, [TPR]: 0 },
+    const points = [
+      [0, 0],
       ...scored.map((d) => {
         if (d.positive) tp += 1;
         else fp += 1;
-        return { [MODEL]: model, [FPR]: fp / 500, [TPR]: tp / 500 };
+        return [fp / 500, tp / 500];
       }),
     ];
+    // trapezoidal area under the swept points, repeated on each row of the model
+    const auc = points.slice(1).reduce((s, p, i) => s + ((p[0] - points[i][0]) * (p[1] + points[i][1])) / 2, 0);
+    return points.map(([x, y]) => ({ [MODEL]: model, [FPR]: x, [TPR]: y, [AUC]: auc }));
   });
 })();
 
 // Plot: reads only data and the constants above
-// One curve per model, its operating points sorted by FPR, AUC by the trapezoidal rule
+// One curve per model, its operating points sorted by FPR, with the model's AUC
 const models = [...new Set(data.map((d) => d[MODEL]))];
 const curves = models.map((model) => {
   const points = data
     .filter((d) => d[MODEL] === model && Number.isFinite(d[FPR]) && Number.isFinite(d[TPR]))
     .sort((a, b) => a[FPR] - b[FPR] || a[TPR] - b[TPR]);
-  const auc = points.slice(1).reduce((s, p, i) => s + ((p[FPR] - points[i][FPR]) * (p[TPR] + points[i][TPR])) / 2, 0);
-  return { model, fpr: points.map((p) => p[FPR]), tpr: points.map((p) => p[TPR]), auc };
+  return { model, fpr: points.map((p) => p[FPR]), tpr: points.map((p) => p[TPR]), auc: points.map((p) => p[AUC]).find(Number.isFinite) };
 });
 const pointsPerCurve = Math.max(...curves.map((c) => c.fpr.length));
 
@@ -127,7 +130,7 @@ export default function Chart() {
             id: `model-${i}`,
             xAxisId: `fpr-${i}`,
             data: c.tpr,
-            label: `${c.model} (AUC = ${c.auc.toFixed(2)})`,
+            label: c.auc == null ? c.model : `${c.model} (AUC = ${c.auc.toFixed(2)})`,
             color: t.palette[i],
             curve: "linear",
             showMark: false,
