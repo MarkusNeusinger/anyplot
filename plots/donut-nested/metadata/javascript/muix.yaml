@@ -2,48 +2,43 @@ library: muix
 language: javascript
 specification_id: donut-nested
 created: '2026-08-18T07:09:52Z'
-updated: '2026-11-08T02:08:16Z'
-generated_by: claude-opus-5-5
-adopted_from: eee08c18394550bb10b728a987147e600a9b2908 (eee08c18394550bb10b728a987147e600a9b2908)
-workflow_run: 42436894882
+updated: '2026-12-12T17:18:25Z'
+generated_by: claude-sonnet
+workflow_run: 49002285100
 issue: 2015
-language_version: 22.23.4
-library_version: 9.17.0
+language_version: 22.23.5
+library_version: 9.18.1
 preview_url_light: https://storage.googleapis.com/anyplot-images/plots/donut-nested/javascript/muix/plot-light.png
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/donut-nested/javascript/muix/plot-dark.png
 preview_html_light: https://storage.googleapis.com/anyplot-images/plots/donut-nested/javascript/muix/plot-light.html
 preview_html_dark: https://storage.googleapis.com/anyplot-images/plots/donut-nested/javascript/muix/plot-dark.html
-quality_score: 88
+quality_score: 90
 review:
   strengths:
-  - Children are tints of their parent's Imprint hue, computed from the palette token,
-    and both rings align segment boundaries exactly because the outer ring is built
-    in the inner ring's order
+  - Children are tints of their parent's Imprint hue computed from the palette token,
+    and the outer ring is built in the inner ring's order so child arcs align exactly
+    with parent boundaries
   - Arc-label ink is chosen per segment from WCAG relative luminance, so labels stay
-    readable on the saturated parents and the pale outer tints in both themes
-  - Location-aware label function hides the parents from the legend (they carry arc
-    labels) while arcLabelMinAngle hands thin slices (Training, Implementation) to
-    the legend, as the Notes ask
-  - useDrawingArea composes a center readout inside the PieChart's SVG, and valueFormatter
-    gives the HTML tooltips units
+    readable on saturated parents and pale tints in both themes
+  - Location-aware label function keeps parents out of the legend while arcLabelMinAngle
+    hands thin slices (Training, Implementation) to the legend, as the Notes ask
+  - useDrawingArea composes a center total readout inside the PieChart SVG, and valueFormatter
+    gives the HTML tooltips their units
   weaknesses:
-  - 'Suggestion: the per-segment ink rules index arc labels with :nth-of-type; if
-    a future MUI X version stops emitting placeholder nodes for labels under arcLabelMinAngle,
-    the inks would shift by one, so setting the label fill per data item would be
-    sturdier.'
-  - 'Suggestion: a focal emphasis on the dominant Software / Enterprise SaaS share
-    would give the chart a clearer entry point.'
+  - 'Suggestion: the per-segment ink rules index arc labels with :nth-of-type; setting
+    the label fill per data item would not depend on MUI X emitting placeholder nodes
+    for labels under arcLabelMinAngle.'
   image_description: |-
     Light render (plot-light.png):
-      Background: warm off-white #FAF8F1, no grid or axes.
-      Chrome: dark title "donut-nested · javascript · muix · anyplot.ai" centered at top; two-row horizontal legend at the bottom listing the ten customer segments with colored dots; center readout "TOTAL / 1,740 / million USD" in ink tokens. All readable.
-      Data: inner ring with Software (#009E73, ~147°), Hardware (#C475FD), Services (#4467A3, white label), Consulting (#BD8233); outer ring of children in tints of each parent, aligned with the parent arcs; page-colored separators and an even gap between rings; Training and Implementation unlabeled, named in the legend. First series is brand green.
+      Background: warm off-white #FAF8F1, no axes or grid.
+      Chrome: dark title "donut-nested · javascript · muix · anyplot.ai" centered at top; two-row horizontal legend at the bottom with the ten customer segments and colored dots; center readout "TOTAL / 1,740 / million USD" in ink tokens. All readable.
+      Data: inner ring Software (#009E73, ~147°), Hardware (#C475FD), Services (#4467A3, white label), Consulting (#BD8233); outer ring of children in lighter tints of each parent, aligned with the parent arcs; page-colored separators and an even ring gap; Training and Implementation unlabeled, named in the legend. First series is brand green.
       Legibility verdict: PASS
 
     Dark render (plot-dark.png):
       Background: warm near-black #1A1A17.
-      Chrome: title, legend text and center "1,740" in light ink; "TOTAL" and "million USD" in soft light ink; no dark-on-dark text. Separators and ring gap now in the dark page color.
-      Data: segment colors identical to the light render; arc-label inks unchanged (dark on pale/saturated tints, light on the blue Services segments).
+      Chrome: title, legend text and center "1,740" in light ink; "TOTAL" and "million USD" in soft light ink; no dark-on-dark text. Separators and ring gap in the dark page color.
+      Data: segment colors identical to the light render; arc-label inks unchanged (dark on pale tints and saturated green/lavender/ochre, light on the blue Services segments).
       Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
@@ -56,21 +51,22 @@ review:
         max: 8
         passed: true
         comment: Explicit sizes (title 22, parent labels 18 bold, child labels 15
-          semibold, legend 16 CSS px); arc-label ink chosen per segment by WCAG luminance,
-          readable in both themes
+          semibold, legend 16 px, center 42/15); per-segment WCAG ink keeps every
+          arc label readable in both themes
       - id: VQ-02
         name: No Overlap
         score: 6
         max: 6
         passed: true
-        comment: No label collides with another label, the ring gap or the legend
+        comment: No label collides with another label, a separator, the ring gap or
+          the legend
       - id: VQ-03
         name: Element Visibility
         score: 6
         max: 6
         passed: true
-        comment: All segments, including the lightest tints (Consumer Devices, Training,
-          Implementation), stand clear of both pages; legend dots match the segment
+        comment: All segments, including the lightest tints (Training, Implementation,
+          Consumer Devices), stand clear of both pages; legend dots match the segment
           colors
       - id: VQ-04
         name: Color Accessibility
@@ -84,14 +80,15 @@ review:
         score: 4
         max: 4
         passed: true
-        comment: Square 2400x2400, donut fills the canvas, title and two-row legend
-          balanced, nothing cut off
+        comment: Square 2400x2400; donut fills the canvas between title and two-row
+          legend; nothing cut off
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
         max: 2
         passed: true
-        comment: N/A for axes (radial layout); center unit reads 'million USD'
+        comment: N/A for axes (radial layout); center readout gives the unit 'million
+          USD'
       - id: VQ-07
         name: Palette Compliance
         score: 2
@@ -101,30 +98,31 @@ review:
           are tints of their parent; backgrounds #FAF8F1 / #1A1A17; data colors identical
           across themes'
     design_excellence:
-      score: 11
+      score: 13
       max: 20
       items:
       - id: DE-01
         name: Aesthetic Sophistication
-        score: 5
+        score: 6
         max: 8
-        passed: true
-        comment: 'Beyond baseline: two-tier label typography (bold 18 parents vs semibold
-          15 children) and luminance-driven label ink per segment'
+        passed: false
+        comment: 'Beyond baseline: two-tier arc-label typography (18 bold parents
+          vs 15 semibold children), luminance-driven label ink per segment, letter-spaced
+          TOTAL caption over a 42 px figure'
       - id: DE-02
         name: Visual Refinement
         score: 4
         max: 6
-        passed: true
-        comment: Page-colored 3 px separators between segments, small corner radius,
-          an even ring gap, and a minimum label angle so narrow slices stay clean
+        passed: false
+        comment: Page-colored 3 px separators, small corner radius, an even ring gap
+          and a minimum label angle so narrow slices stay clean
       - id: DE-03
         name: Data Storytelling
-        score: 2
+        score: 3
         max: 6
-        passed: true
-        comment: Data displayed clearly; no focal point chosen beyond the hierarchy
-          the spec prescribes
+        passed: false
+        comment: Center total readout anchors the part-to-whole reading; parents kept
+          out of the legend so it reads as the child key
     spec_compliance:
       score: 15
       max: 15
@@ -141,16 +139,16 @@ review:
         score: 4
         max: 4
         passed: true
-        comment: Color families per parent, child arcs aligned with parent boundaries,
-          labels on larger segments + legend for small ones, ring spacing, two levels,
-          no axes or grid
+        comment: 'C1-C5 all met: color families per parent, child arcs aligned with
+          parent boundaries, labels on larger segments + legend for small ones, even
+          ring gap, no axes or grid'
       - id: SC-03
         name: Data Mapping
         score: 3
         max: 3
         passed: true
-        comment: Parent values aggregated from children in code; angles proportional;
-          both rings close the circle
+        comment: Parent values aggregated from children; angles proportional; both
+          rings close the circle
       - id: SC-04
         name: Title & Legend
         score: 3
@@ -174,7 +172,7 @@ review:
         score: 5
         max: 5
         passed: true
-        comment: Technology company revenue by business unit and customer segment,
+        comment: Technology company revenue by business unit and customer segment;
           neutral and plausible
       - id: DQ-03
         name: Appropriate Scale
@@ -182,7 +180,7 @@ review:
         max: 4
         passed: true
         comment: 'Checked: parent sums 710/440/350/240 and total 1,740 computed from
-          the records (no check values in spec)'
+          the records; Software ~147° matches 710/1740 (no check values in spec)'
     code_quality:
       score: 10
       max: 10
@@ -193,7 +191,7 @@ review:
         max: 3
         passed: true
         comment: Flat data -> inner/outer series -> one chart; the CenterTotal component
-          is required to use the useDrawingArea hook
+          is what useDrawingArea requires
       - id: CQ-02
         name: Reproducibility
         score: 2
@@ -211,7 +209,8 @@ review:
         score: 2
         max: 2
         passed: true
-        comment: Appropriate complexity; no fake UI
+        comment: Appropriate complexity; luminance math has no library equivalent;
+          no fake UI
       - id: CQ-05
         name: Output & API
         score: 1
@@ -227,30 +226,30 @@ review:
         name: Idiomatic Usage
         score: 4
         max: 5
-        passed: true
+        passed: false
         comment: Two pie series with innerRadius/outerRadius, arcLabel + arcLabelMinAngle,
           valueFormatter, data-series-scoped sx selectors
       - id: LM-02
         name: Distinctive Features
         score: 3
         max: 5
-        passed: true
+        passed: false
         comment: useDrawingArea hook composes SVG children inside PieChart; location-aware
           label function (legend vs arc) keeps parents out of the legend
   verdict: APPROVED
   model: claude-opus-5-5
-  criteria_version: qc-899b86ffde.aqr-869a70087c.sg-c73b4641dd.lib-f7283eb626
-  rendered_at: '2026-11-08T02:05:11Z'
+  criteria_version: qc-933b623afc.aqr-60cf7fd770.sg-461c4c05fa.lib-56c14fb5c8
+  rendered_at: '2026-12-12T17:15:28Z'
 impl_tags:
   dependencies: []
   techniques:
   - annotations
-  - hover-tooltips
-  - html-export
+  - custom-legend
   patterns:
+  - data-generation
   - iteration-over-groups
   dataprep:
   - groupby-aggregation
   styling:
-  - edge-highlighting
-  - minimal-chrome
+  - publication-ready
+  - custom-colormap
