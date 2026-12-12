@@ -35,7 +35,7 @@ const data = (() => {
 })();
 
 // Plot: reads only data and the constants above
-const rows = [...data].sort((a, b) => a[FREQUENCY] - b[FREQUENCY]);
+const rows = data.filter((d) => d[FREQUENCY] != null).sort((a, b) => a[FREQUENCY] - b[FREQUENCY]);
 const freqs = rows.map((d) => d[FREQUENCY]);
 const mags = rows.map((d) => d[MAGNITUDE]);
 const phases = rows.map((d) => d[PHASE]);
@@ -89,10 +89,11 @@ const lastDecade = Math.ceil(Math.log10(freqs[freqs.length - 1]));
 const decades = Array.from({ length: lastDecade - firstDecade + 1 }, (_, i) => 10 ** (firstDecade + i));
 const formatFreq = (v: number) => (v >= 1 ? v.toFixed(0) : v.toPrecision(1));
 
-const magLo = Math.min(...mags, GAIN_REF_DB);
-const magHi = Math.max(...mags, GAIN_REF_DB);
-const phaseLo = Math.min(...phases, PHASE_REF_DEG);
-const phaseHi = Math.max(...phases, PHASE_REF_DEG);
+const present = (values: (number | null)[]) => values.filter((v): v is number => v != null);
+const magLo = Math.min(...present(mags), GAIN_REF_DB);
+const magHi = Math.max(...present(mags), GAIN_REF_DB);
+const phaseLo = Math.min(...present(phases), PHASE_REF_DEG);
+const phaseHi = Math.max(...present(phases), PHASE_REF_DEG);
 const magPad = (magHi - magLo) * Y_PAD_SHARE;
 const phasePad = (phaseHi - phaseLo) * Y_PAD_SHARE;
 
