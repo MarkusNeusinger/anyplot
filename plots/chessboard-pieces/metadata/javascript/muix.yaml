@@ -2,9 +2,9 @@ library: muix
 language: javascript
 specification_id: chessboard-pieces
 created: '2026-09-01T23:26:42Z'
-updated: '2026-12-12T16:32:23Z'
+updated: '2026-12-12T16:39:33Z'
 generated_by: claude-sonnet
-workflow_run: 48997451357
+workflow_run: 48998273050
 issue: 3350
 language_version: 22.23.5
 library_version: 9.18.1
@@ -12,38 +12,32 @@ preview_url_light: https://storage.googleapis.com/anyplot-images/plots/chessboar
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/chessboard-pieces/javascript/muix/plot-dark.png
 preview_html_light: https://storage.googleapis.com/anyplot-images/plots/chessboard-pieces/javascript/muix/plot-light.html
 preview_html_dark: https://storage.googleapis.com/anyplot-images/plots/chessboard-pieces/javascript/muix/plot-dark.html
-quality_score: 83
+quality_score: 87
 review:
   strengths:
   - Correct Scholar's Mate position (16 white, 15 black pieces) with white at the
     bottom and a light h1 corner
-  - 'Two-tone wood board from the ochre family only: ochre dark squares and a pale
-    ochre tint for the light squares, with no semantic anchor borrowed'
-  - Board grid laid out by MUI X band axes (categoryGapRatio 0) whose ChartsXAxis/ChartsYAxis
-    supply the a-h and 1-8 coordinates at the rim
+  - 'Two-tone wood board from the Imprint ochre family: ochre dark squares and a pale
+    ochre tint, identical in both themes'
   - White pieces drawn as the outline glyph over a halo-stroked light fill of the
     solid glyph, so they read clearly on both square tones in both themes
   - Glyphs derived from Unicode code points (U+2654/U+265A + piece index) with the
     text-style variation selector, avoiding emoji rendering
   - 'Theme-adaptive chrome: title, subtitle, coordinates and board frame flip with
     the theme while board and piece colors stay identical'
+  - Every square, frame and piece is a datum of a MUI X scatter series rendered through
+    slots.marker, so the library's scales place the whole board; the a-h / 1-8 rim
+    labels come from the axes' valueFormatter
   weaknesses:
-  - 'LM-01 (code): the board and the pieces are drawn by the file itself: SVG <rect>
-    squares and mark frames in BoardLayer and <text> glyphs in PieceLayer beside an
-    empty series={[]}, so MUI X draws no data → MUI X Charts has no chessboard or
-    glyph series that takes the position, so the drawing stays with the file and LM-01/LM-02
-    remain 0. Likely cause: no MUI X series type for a board of glyphs; ChartsContainer
-    supplies only the band scales and the coordinate axes.'
-  - 'Suggestion: the white queen on f7 shows small specks of the square color between
-    its crown spokes where the solid fill glyph does not fully cover the outline glyph;
-    a slightly wider halo stroke would close them.'
+  - 'Suggestion: the board frame is drawn as a one-point ''frame'' series sized from
+    the drawing area; a plain rect beside the chart would state the intent more directly.'
   - 'Suggestion: the rank labels could sit a little closer to the board edge to match
     the tight spacing of the file letters.'
   image_description: |-
     Light render (plot-light.png):
       Background: warm off-white #FAF8F1 page around the board.
       Chrome: bold dark title "Scholar's Mate · chessboard-pieces · javascript · muix · anyplot.ai" (~58% of width), grey subtitle "16 white and 15 black pieces · framed: Qxf7#: the white queen on f7 checkmates the black king on e8"; rank numbers 1-8 on the left (1 at bottom), file letters a-h below (a at left); dark ink frame around the board. All readable.
-      Data: 8x8 board of pale ochre-tint light squares and ochre dark squares, h1 light. Black pieces are solid near-black glyphs; white pieces are cream-filled with a dark outline and a light halo. Position matches Scholar's Mate; f7 (white queen) and e8 (black king) framed in matte red #AE3030. No categorical series, so no #009E73 is expected.
+      Data: 8x8 board of pale ochre-tint light squares and ochre dark squares, h1 light. Black pieces solid near-black glyphs; white pieces cream-filled with a dark outline and a light halo, the queen's crown fully filled. Position matches Scholar's Mate; f7 (white queen) and e8 (black king) framed in matte red. No categorical series, so no #009E73 is expected.
       Legibility verdict: PASS
 
     Dark render (plot-dark.png):
@@ -61,80 +55,77 @@ review:
         score: 8
         max: 8
         passed: true
-        comment: Title 22 px bold, subtitle 15 px, file/rank labels 16 px bold, all
-          set explicitly; readable in both themes
+        comment: Title 22 px bold, subtitle 15 px, coordinates 16 px bold, all set
+          explicitly; readable in both themes
       - id: VQ-02
         name: No Overlap
         score: 6
         max: 6
         passed: true
-        comment: No text collisions; every glyph stays inside its square, frames sit
-          inside the f7/e8 squares
+        comment: No text collisions; every glyph stays inside its square, red frames
+          sit inside f7/e8
       - id: VQ-03
         name: Element Visibility
         score: 6
         max: 6
         passed: true
-        comment: Pieces at 80% of the square are large and recognizable; white pieces
-          carry a dark outline over a light fill with a halo, black pieces are solid
+        comment: Pieces at 80% of the square, recognizable; white pieces outline glyph
+          over a halo-stroked light fill, black pieces solid
       - id: VQ-04
         name: Color Accessibility
         score: 2
         max: 2
         passed: true
         comment: White vs black pieces differ by lightness and fill, not hue; strong
-          contrast on both square colors
+          contrast on both square tones
       - id: VQ-05
         name: Layout & Canvas
         score: 4
         max: 4
         passed: true
-        comment: 2400x2400 square canvas, board centered with a mirrored right margin,
-          fills the canvas well, nothing clipped
+        comment: 2400x2400 square canvas, board centered by a mirrored right margin,
+          fills the canvas, nothing clipped
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
         max: 2
         passed: true
-        comment: N/A for data axes; file letters a-h and rank numbers 1-8 at the rim,
-          descriptive subtitle
+        comment: N/A for data axes; a-h and 1-8 at the rim, descriptive subtitle
       - id: VQ-07
         name: Palette Compliance
         score: 2
         max: 2
         passed: true
-        comment: 'Backgrounds #FAF8F1 / #1A1A17 correct; board uses ochre (wood→ochre
-          semantic exception) and a pale tint of ochre for the light squares; red
-          only for the semantic marks; identical across themes'
+        comment: 'Backgrounds #FAF8F1 / #1A1A17; board in Imprint ochre and a pale
+          ochre tint (wood semantic), red only for the marks; identical across themes'
     design_excellence:
-      score: 13
+      score: 12
       max: 20
       items:
       - id: DE-01
         name: Aesthetic Sophistication
         score: 5
         max: 8
-        passed: true
-        comment: 'Above default: warm two-tone wood board with a theme-adaptive ink
-          frame, a clear title/subtitle hierarchy, and a two-layer white-piece treatment
-          (outline glyph over a halo-stroked solid fill) that keeps white pieces crisp
-          on both square tones'
+        passed: false
+        comment: 'Above default: two-layer white-piece treatment (outline glyph over
+          a halo-stroked solid fill) that keeps white pieces crisp on both tones,
+          warm two-tone board with a theme-adaptive ink frame, clear title/subtitle
+          hierarchy'
       - id: DE-02
         name: Visual Refinement
-        score: 4
+        score: 3
         max: 6
-        passed: true
-        comment: 'Above default: board centered by a right margin that mirrors the
-          rank band, axis lines and ticks removed so coordinates sit at the rim, consistent
-          glyph inset, frame insets of 3 px so the red marks stay inside their squares'
+        passed: false
+        comment: 'Above default: board centered by a right margin mirroring the rank
+          band, axis lines and ticks removed so coordinates sit at the rim, frame
+          inset 3 px inside the squares'
       - id: DE-03
         name: Data Storytelling
         score: 4
         max: 6
-        passed: true
-        comment: 'Above default: the implementation chose a focal point beyond the
-          Notes: matte-red frames on the mating queen (f7) and the mated king (e8),
-          explained in the subtitle (Qxf7#)'
+        passed: false
+        comment: 'Above default: a focal point chosen beyond the Notes: matte-red
+          frames on the mating queen f7 and the mated king e8, explained in the subtitle'
     spec_compliance:
       score: 15
       max: 15
@@ -150,16 +141,16 @@ review:
         score: 4
         max: 4
         passed: true
-        comment: Unicode U+2654-265F glyphs, white at bottom, light h1 corner (C1),
-          centered pieces with inset (C2, C4), white and black told apart on both
-          square colors (C3), a-h left to right and 1-8 bottom to top at the rim (C5)
+        comment: Unicode U+2654-265F glyphs, white at bottom, light h1 (C1), centered
+          pieces with inset (C2, C4), white/black told apart on both tones (C3), a-h
+          left to right and 1-8 bottom to top at the rim (C5)
       - id: SC-03
         name: Data Mapping
         score: 3
         max: 3
         passed: true
-        comment: Every piece on its named square via the band scales; no other pieces;
-          position is the fixed grid
+        comment: Every piece on its named square; no other pieces; position is the
+          fixed grid
       - id: SC-04
         name: Title & Legend
         score: 3
@@ -176,7 +167,7 @@ review:
         score: 6
         max: 6
         passed: true
-        comment: All six piece types in both colors, on light and dark squares
+        comment: All six piece types in both colors on light and dark squares
       - id: DQ-02
         name: Realistic Context
         score: 5
@@ -188,9 +179,9 @@ review:
         score: 4
         max: 4
         passed: true
-        comment: 'Checked the position against 1.e4 e5 2.Qh5 Nc6 3.Bc4 Nf6 4.Qxf7#:
-          white 16 (e-pawn e4, queen f7, bishop c4), black 15 (f7 pawn gone, e5, Nc6,
-          Nf6); the subtitle counts are computed from the data'
+        comment: 'Checked against 1.e4 e5 2.Qh5 Nc6 3.Bc4 Nf6 4.Qxf7#: white 16 (e4,
+          Qf7, Bc4), black 15 (f7 pawn gone, e5, Nc6, Nf6); counts computed from the
+          data'
     code_quality:
       score: 10
       max: 10
@@ -200,8 +191,8 @@ review:
         score: 3
         max: 3
         passed: true
-        comment: Reads top to bottom; the two layer components are the muix way to
-          draw custom SVG with the chart's hooks, which CQ-01 does not score
+        comment: Reads top to bottom; the Marker slot component is the library's per-datum
+          callback, which CQ-01 does not score
       - id: CQ-02
         name: Reproducibility
         score: 2
@@ -213,49 +204,50 @@ review:
         score: 2
         max: 2
         passed: true
-        comment: All six imports are used
+        comment: Both imports used
       - id: CQ-04
         name: Code Elegance
         score: 2
         max: 2
         passed: true
-        comment: Glyphs derived from code points by piece order; square color from
-          file+rank parity; no dead code
+        comment: Glyphs from code points by piece order, parity for square color,
+          one LAYERS table feeding series and slot; no dead code
       - id: CQ-05
         name: Output & API
         score: 1
         max: 1
         passed: true
-        comment: Default-exported component, skipAnimation, v9 ChartsContainer and
-          hooks, sized to ANYPLOT_SIZE; the harness saves the PNG/HTML
+        comment: Default-exported component, skipAnimation, v9 ScatterChart with slots.marker,
+          sized to ANYPLOT_SIZE
     library_mastery:
-      score: 0
+      score: 5
       max: 10
       items:
       - id: LM-01
         name: Idiomatic Usage
-        score: 0
+        score: 3
         max: 5
         passed: false
-        comment: '0: series={[]} holds no data; the squares and pieces are SVG rect/text
-          drawn by the file''s BoardLayer and PieceLayer (defect line)'
+        comment: 'Default: squares, marks and pieces are scatter series MUI X positions
+          on numeric axes; the board frame as a one-point series is a workaround rather
+          than an idiom'
       - id: LM-02
         name: Distinctive Features
-        score: 0
+        score: 2
         max: 5
         passed: false
-        comment: '0: the file draws the data itself, so no Library Mastery points'
+        comment: 'Above default: slots.marker replaces the marker per series and datum,
+          so MUI X places each square and glyph itself; axis valueFormatter turns
+          0.5-centred ticks into a-h / 1-8'
   verdict: APPROVED
   model: claude-opus-5-5
   criteria_version: qc-933b623afc.aqr-60cf7fd770.sg-461c4c05fa.lib-56c14fb5c8
-  rendered_at: '2026-12-12T16:28:29Z'
-  drawn_by_file: no_data
+  rendered_at: '2026-12-12T16:36:29Z'
 impl_tags:
   dependencies: []
   techniques:
   - layer-composition
-  - patches
-  - annotations
+  - manual-ticks
   - html-export
   patterns: []
   dataprep: []
