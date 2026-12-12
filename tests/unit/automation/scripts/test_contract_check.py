@@ -19,7 +19,6 @@ from pathlib import Path
 import pytest
 
 from automation.scripts import contract_check
-from core.constants import LIBRARY_LANGUAGES
 from automation.scripts.contract_check import (
     ADVISORY,
     BASE_REASONS,
@@ -40,6 +39,7 @@ from automation.scripts.contract_check import (
     violations,
 )
 from core import palette
+from core.constants import LIBRARY_LANGUAGES
 
 
 SCRIPT = Path(contract_check.__file__)
@@ -1560,7 +1560,7 @@ def test_a_regeneration_reports_the_data_block_and_never_asks_to_fix_it():
         (block,) = [line for line in javascript if line.startswith("data-block (advisory on a regeneration)")]
         assert block.endswith(
             "; a regeneration converts its data code as the form check of Step 3c says, so fix it there "
-            f"→ prompts/library/{library}.md: “{contract_check.DATA_BLOCK_QUOTES[library]}”"
+            f"→ prompts/library/{library}.md: “{DATA_BLOCK_QUOTES[library]}”"
         ), library
         assert "a regeneration keeps its working data code" not in "\n".join(javascript), library
     # The other rules are fixed on a regeneration as before, and the palette stays advisory beside it.

@@ -1723,12 +1723,15 @@ class TestAdaptableCode:
         # The convention says the same: every language is checked and converted.
         convention = ADAPTABLE_CODE.read_text()
         assert (
-            "In every language (Python, R, Julia and JavaScript), a static checker and a perturbation smoke run "
-            "test it"
+            "In every language (Python, R, Julia and JavaScript), a static checker and a perturbation smoke run test it"
         ) in convention
         assert "so a Julia file is converted on a regeneration too" in convention
         assert "so a JavaScript file is converted on a regeneration too" in convention
-        for rule in ("**A date is an ISO string.**", "**An absent value is `null`,**", "**Every time axis is in UTC.**"):
+        for rule in (
+            "**A date is an ISO string.**",
+            "**An absent value is `null`,**",
+            "**Every time axis is in UTC.**",
+        ):
             assert rule in convention, rule
         assert "without a checker" not in convention and "No checker runs on" not in convention
         # The Makie idioms the Julia conversion and Step 3c point at are in the library prompt's Data block section.
@@ -2045,9 +2048,7 @@ class TestGeneratorSelfChecks:
         assert step.count("data-block") == 1
         # The final check asks R, Julia and JavaScript for the same Step 3c line, and every language for the zones.
         final_check = next(line for line in content.splitlines() if line.startswith("9. ✅"))
-        assert final_check.endswith(
-            "for every language, the file follows the zones of `prompts/adaptable-code.md`"
-        )
+        assert final_check.endswith("for every language, the file follows the zones of `prompts/adaptable-code.md`")
         assert (
             "for R, Julia and JavaScript (`LANGUAGE=r`, `julia` or `javascript`): Step 3c ran (at most three "
             "attempts) and the commit body carries its `Adaptability self-check:` line"

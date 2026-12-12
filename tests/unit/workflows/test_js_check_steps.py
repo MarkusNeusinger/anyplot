@@ -54,10 +54,7 @@ SPEC_FILE = f"plots/{SPEC}/specification.md"
 HARNESS = "automation/js-render/render.mjs"
 JAVASCRIPT_LIBRARIES = sorted(lib for lib, language in LIBRARY_LANGUAGES.items() if language == "javascript")
 """The five JavaScript libraries, from the catalogue's one list of libraries and their languages."""
-LIBRARIES = [
-    pytest.param("d3", ".js", id="d3"),
-    pytest.param("muix", ".tsx", id="muix"),
-]
+LIBRARIES = [pytest.param("d3", ".js", id="d3"), pytest.param("muix", ".tsx", id="muix")]
 
 STUB_MODULE = '''"""Stub JavaScript check module: logs its call, the render harness and the node_modules at the tree's root,
 writes --out and the pair renders, exits with STUB_EXIT."""
