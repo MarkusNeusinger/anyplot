@@ -240,6 +240,13 @@ SHA_SHAPES = [
     pytest.param("julia", "makie.jl", JULIA_HEADER + "# a comment right below\n" + JULIA_CODE, id="julia-longer-block"),
     pytest.param("julia", "makie.jl", HASH_HEADER.replace("# anyplot.ai\n", "") + JULIA_CODE, id="julia-no-anchor"),
     pytest.param("julia", "makie.jl", '"""Notes."""\n' + JULIA_CODE.lstrip("\n"), id="julia-docstring-first"),
+    pytest.param("javascript", "d3.js", OLD + SQUARE + CODE, id="javascript"),
+    pytest.param("javascript", "d3.js", SQUARE + OLD + CODE, id="javascript-directive-first"),
+    pytest.param("javascript", "d3.js", JS_HEADER + SQUARE + OLD + CODE, id="javascript-stale-second-block"),
+    pytest.param("javascript", "d3.js", SQUARE + CODE, id="javascript-no-header"),
+    pytest.param(
+        "javascript", "muix.tsx", OLD + "// a code comment right below\n" + CODE, id="javascript-comment-below"
+    ),
 ]
 
 
@@ -259,7 +266,7 @@ def test_the_adapt_code_sha256_survives_the_reset_and_the_header_commit(tmp_path
 def test_the_adapt_code_sha256_still_sees_a_change_of_the_code(tmp_path, language, filename, generated):
     reviewed = _run(tmp_path, language, filename, generated)
     edited = reviewed.replace("x.plot()", "x.plot(1)").replace("ggsave('plot.png')", "ggsave('p.png')")
-    edited = edited.replace('save("plot.png", fig)', 'save("p.png", fig)')
+    edited = edited.replace('save("plot.png", fig)', 'save("p.png", fig)').replace("ANYPLOT_TOKENS", "ANYPLOT_SIZE")
     assert edited != reviewed
     for copy in _SHA_COPIES:
         assert copy(edited, language) != copy(generated, language)
