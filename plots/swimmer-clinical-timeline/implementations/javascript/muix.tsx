@@ -45,8 +45,8 @@ const HEADER_H = 128;
 const PATIENT = "Patient"; // role: patient_id
 const ARM = "Treatment arm"; // role: group
 const DURATION = "Time on study (weeks)"; // role: duration
-const EVENT_TIME = "Event time (weeks)"; // role: events
-const EVENT_TYPE = "Event"; // role: events
+const EVENT_TIME = "Event time (weeks)"; // role: event_time
+const EVENT_TYPE = "Event"; // role: event_type
 
 // Data: replace this block with your own records, one object per row
 // Simulated Phase II oncology trial: one row per clinical event of each patient
