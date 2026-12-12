@@ -2,54 +2,53 @@ library: muix
 language: javascript
 specification_id: network-hierarchical
 created: '2026-09-02T06:19:01Z'
-updated: '2026-10-24T11:23:16Z'
-generated_by: gemini-4-argon
-adopted_from: 5b2bcb3e5e4dc5b3685a669c07cf3ab1b9918f69 (5b2bcb3e5e4dc5b3685a669c07cf3ab1b9918f69)
-workflow_run: 40089036370
+updated: '2026-12-12T20:24:39Z'
+generated_by: claude-sonnet
+workflow_run: 49021367725
 issue: 3343
-language_version: 22.23.3
-library_version: 9.16.0
+language_version: 22.23.5
+library_version: 9.18.1
 preview_url_light: https://storage.googleapis.com/anyplot-images/plots/network-hierarchical/javascript/muix/plot-light.png
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/network-hierarchical/javascript/muix/plot-dark.png
 preview_html_light: https://storage.googleapis.com/anyplot-images/plots/network-hierarchical/javascript/muix/plot-light.html
 preview_html_dark: https://storage.googleapis.com/anyplot-images/plots/network-hierarchical/javascript/muix/plot-dark.html
-quality_score: 87
+quality_score: 81
 review:
   strengths:
-  - 'Uses the v9 composition API properly: ChartsContainer with hidden linear axes
-    (position: "none") plus a child overlay that reads the useXScale/useYScale hooks,
-    so the hand-drawn tree lives in MUI X''s coordinate system rather than raw pixels'
-  - 'The tree layout is a real hierarchical layout: leaves are spaced in DFS order
-    and each parent is centered over its children, so siblings group together, every
-    level sits on its own row, and the CEO is at the top'
-  - 'Depth is encoded twice: node radius steps down by level (22/16/12/9 px), and
-    manager labels in ink at weight 500/600 sit above the leaf labels in INK_SOFT,
-    which gives a clear typographic hierarchy'
-  - Edges are thin (1.6 px) straight lines with no arrowheads, drawn in their branch
-    color at 0.62 opacity, so they stay lighter than the nodes and remain traceable
-    from parent to child in both themes
-  - Manager labels sit on a translucent page-colored halo, so edges pass behind them
-    cleanly; the crowded 18-leaf bottom row uses -36° rotated labels anchored at each
-    node, so no two labels collide
-  - 'Theme handling is correct: page background, ink and INK_SOFT come from ANYPLOT_TOKENS,
-    the four branches follow the Imprint order (#009E73, #C475FD, #4467A3, #BD8233)
-    identically in both renders, and skipAnimation is set'
+  - 'A real hierarchical layout: leaves spaced in DFS order and each parent centred
+    over its children, so siblings group together, every level sits on its own row
+    and the CEO is at the top'
+  - 'Depth is encoded twice: node radius steps down by level (22/16/12/9 px) and manager
+    labels in ink at weight 500/600 sit above regular INK_SOFT leaf labels'
+  - Edges are thin 1.6 px straight lines without arrowheads in their branch colour
+    at 0.62 opacity, lighter than the nodes and traceable parent to child in both
+    themes
+  - Manager labels sit on translucent page-coloured halos; the crowded 18-leaf row
+    uses -36 deg labels anchored at each node, so no label collides
+  - 'Theme handling is correct: page, ink and INK_SOFT from ANYPLOT_TOKENS, four branches
+    in Imprint order identical in both renders, skipAnimation set'
   weaknesses:
-  - 'Suggestion: a horizontal (root-left) orientation would give the 18 leaf labels
-    room to sit level, without the -36° rotation that makes them slower to read.'
-  - 'Suggestion: the branch legend repeats the VP labels already drawn on the tree,
-    so dropping it would free the top band for the tree itself.'
+  - 'LM-01 (code): the file draws the data: ChartsContainer gets series={[]} (line
+    303) and HierarchicalTreeOverlay draws every node, edge and label as raw SVG <line>/<circle>/<text>
+    (lines 181-246) → MUI X community has no tree or graph series that could take
+    the nodes and edges, so the closest library route is a ScatterChart series holding
+    the node positions (x = leaf order, y = level) with only the edges drawn beside
+    it. Likely cause: no series carries the node data.'
+  - 'Suggestion: a horizontal (root-left) orientation would let the 18 leaf labels
+    sit level instead of at -36 deg.'
+  - 'Suggestion: the branch legend repeats the VP labels already on the tree; dropping
+    it would give the tree the top band.'
   image_description: |-
     Light render (plot-light.png):
-      Background: warm off-white #FAF8F1 across the full 3200x1800 canvas; no axes and no grid, as a tree layout should have.
-      Chrome: the bold near-black title "network-hierarchical · javascript · muix · anyplot.ai" sits top-left and spans about 40% of the width. Below it, an HTML legend row of four colored dots labels VP Engineering, VP Sales, VP Marketing and VP Operations in INK_SOFT. All text is dark on light and readable.
-      Data: a 4-level org chart of 30 nodes. The CEO root is a large ink-colored circle at top center with a bold label. Four VP nodes sit on row 2 in green #009E73, lavender #C475FD, blue #4467A3 and ochre #BD8233. Eight director nodes are on row 3, labeled above on page-colored halos. Eighteen leaf nodes are on row 4, labeled below at -36°. Node radius steps down by level. Edges are thin straight lines in the child's branch color at reduced opacity, with no arrowheads. No labels collide, and nothing is clipped at any edge.
+      Background: warm off-white #FAF8F1 across the 3200x1800 canvas; no axes and no grid.
+      Chrome: bold near-black title 'network-hierarchical · javascript · muix · anyplot.ai' top-left at about 40 % of the width; below it an HTML legend row of four dots (VP Engineering, VP Sales, VP Marketing, VP Operations) in INK_SOFT. All text dark on light and readable.
+      Data: 30-node, 4-level org chart. Ink-coloured CEO root at top centre with a bold label; four VPs on row 2 in #009E73, #C475FD, #4467A3, #BD8233; eight directors on row 3 labelled above on page-coloured halos; 18 leaves on row 4 labelled below at -36 deg. Radius shrinks by level; edges are thin straight branch-coloured lines without arrowheads. No collisions, nothing clipped.
       Legibility verdict: PASS
 
     Dark render (plot-dark.png):
       Background: warm near-black #1A1A17.
-      Chrome: the title is near-white, legend labels and leaf labels are light grey (INK_SOFT), and manager labels are near-white (ink). No dark-on-dark text anywhere.
-      Data: the four branch colors are identical to the light render. Only the root node flips (ink to near-white), as the theme-adaptive neutral it is. Edges are dimmer at 0.62 opacity on the dark surface but stay clearly traceable. Layout and labels match the light render exactly.
+      Chrome: near-white title and manager labels, light-grey legend and leaf labels; no dark-on-dark text.
+      Data: the four branch colours are identical to the light render; only the root flips from ink to near-white as the theme neutral. Edges are dimmer at 0.62 opacity but clearly traceable. Layout identical to the light render.
       Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
@@ -61,52 +60,53 @@ review:
         score: 8
         max: 8
         passed: true
-        comment: Font sizes are set explicitly (title 22 px, labels 14–15 px CSS at
-          2x). All text is readable in both themes, with ink and INK_SOFT used correctly.
+        comment: 'Font sizes set explicitly (title 22 px, manager labels 14-15 px,
+          leaf labels 14 px at 2x device scale); every label reads in both themes:
+          ink/INK_SOFT on light, near-white/light grey on dark.'
       - id: VQ-02
         name: No Overlap
         score: 6
         max: 6
         passed: true
-        comment: No text collisions. Manager labels sit on page-colored halos over
-          the edges, and the 18 rotated leaf labels stay apart.
+        comment: 'No text collisions: manager labels sit on page-coloured halos above
+          their nodes, the 18 leaf labels are rotated -36 deg and stay apart.'
       - id: VQ-03
         name: Element Visibility
         score: 6
         max: 6
         passed: true
-        comment: Node radii 22/16/12/9 px suit 30 nodes. Edges at 1.6 px and 0.62
-          opacity stay visible in both themes, and the legend dots match the branch
-          colors.
+        comment: Node radii 22/16/12/9 px suit 30 nodes; 1.6 px edges at 0.62 opacity
+          stay traceable in both themes; legend dots match the branch colours.
       - id: VQ-04
         name: Color Accessibility
         score: 2
         max: 2
         passed: true
-        comment: The four Imprint hues differ in lightness and are CVD-safe, with
-          no red-green pairing.
+        comment: Four Imprint hues differ in lightness and hue; no red-green pairing;
+          the root is the ink neutral.
       - id: VQ-05
         name: Layout & Canvas
         score: 4
         max: 4
         passed: true
-        comment: The tree fills the canvas with balanced margins. The title spans
-          about 40% of the width, nothing overflows, and the canvas gate passed.
+        comment: The tree fills the canvas below the title and legend band with balanced
+          margins; the title spans about 40 % of the width; nothing overflows; canvas
+          gate passed (3200x1800).
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
         max: 2
         passed: true
-        comment: 'N/A for axes: a layout-positioned tree correctly has none. The title
-          and node labels are written for a reader.'
+        comment: 'N/A for axes: a layout-positioned tree correctly has none. Title
+          and node labels are written for a reader (job titles, not IDs).'
       - id: VQ-07
         name: Palette Compliance
         score: 2
         max: 2
         passed: true
-        comment: 'The first branch is #009E73, followed by #C475FD, #4467A3 and #BD8233
-          in canonical order. The root uses the theme-adaptive ink neutral, and the
-          backgrounds are #FAF8F1 and #1A1A17.'
+        comment: 'Branches in canonical Imprint order #009E73, #C475FD, #4467A3, #BD8233,
+          identical in both renders; root uses the theme ink; backgrounds #FAF8F1
+          / #1A1A17.'
     design_excellence:
       score: 11
       max: 20
@@ -116,24 +116,24 @@ review:
         score: 5
         max: 8
         passed: false
-        comment: 'Raised one point above the default: a typographic hierarchy decided
-          for this chart, with a bold 15 px root label, 14 px weight-500 manager labels
-          in ink and regular leaf labels in INK_SOFT.'
+        comment: 'One above default: a typographic hierarchy decided for this chart:
+          bold 15 px root, weight-500 ink manager labels, regular INK_SOFT leaf labels.'
       - id: DE-02
         name: Visual Refinement
         score: 3
         max: 6
         passed: false
-        comment: 'Raised one point above the default: translucent page-colored halos
-          behind the manager labels keep edges from cutting through text, and the
-          leaf labels are anchored at each node and rotated for the crowded row.'
+        comment: 'One above default: translucent page-coloured halos behind manager
+          labels keep edges from cutting the text; leaf labels anchored at their nodes
+          and rotated for the crowded bottom row.'
       - id: DE-03
         name: Data Storytelling
         score: 3
         max: 6
         passed: false
-        comment: 'Raised one point above the default: node radius shrinks with depth
-          and the root is emphasized, which makes rank read at a glance.'
+        comment: 'One above default: node radius shrinks with depth and the root is
+          emphasised, so rank reads at a glance; branch colour lets each VP''s subtree
+          be followed.'
     spec_compliance:
       score: 15
       max: 15
@@ -143,30 +143,30 @@ review:
         score: 5
         max: 5
         passed: true
-        comment: A hierarchical tree layout with the root at the top and fixed levels.
+        comment: Hierarchical tree layout, root on top, one row per level.
       - id: SC-02
         name: Required Features
         score: 4
         max: 4
         passed: true
-        comment: 'All Notes and ''A good version shows'' bullets are met: root on
-          top, one row per level, layout-derived positions with no axes or grid, siblings
-          grouped, straight edges without arrows that are thinner than the nodes,
-          and spacing that keeps labels apart. Edge bundling is optional (''Consider'').'
+        comment: 'Notes and C1-C4 met: root at top with levels on rows (C1), layout-derived
+          positions with no axes or grid and siblings grouped (C2), straight edges
+          without arrows, thinner and lighter than nodes (C3), crowded bottom level
+          spaced with labels at their nodes (C4). Edge bundling is optional (''Consider'').'
       - id: SC-03
         name: Data Mapping
         score: 3
         max: 3
         passed: true
-        comment: Layout-positioned type, so positions are exempt. Every parent-child
-          edge from the data is drawn, and depth maps to the row.
+        comment: Layout-positioned type, positions exempt; every parent-child edge
+          from the data is drawn and depth maps to the row.
       - id: SC-04
         name: Title & Legend
         score: 3
         max: 3
         passed: true
-        comment: The title is exactly 'network-hierarchical · javascript · muix ·
-          anyplot.ai', and the legend entries match the VP branch labels.
+        comment: Title is exactly 'network-hierarchical · javascript · muix · anyplot.ai';
+          legend entries are the VP branch names.
     data_quality:
       score: 15
       max: 15
@@ -176,22 +176,21 @@ review:
         score: 6
         max: 6
         passed: true
-        comment: Shows 4 levels, branching from the root, fan-out of 2–4 per node
-          and a wide lowest level.
+        comment: 4 levels, fan-out of 2-4, a wide lowest level and subtrees of different
+          size.
       - id: DQ-02
         name: Realistic Context
         score: 5
         max: 5
         passed: true
-        comment: 'A neutral, plausible company org chart: CEO, VPs, directors and
-          individual contributors.'
+        comment: Neutral, plausible company org chart with real job titles.
       - id: DQ-03
         name: Appropriate Scale
         score: 4
         max: 4
         passed: true
-        comment: 30 nodes across 4 management levels, exactly the spec's example and
-          inside its 10–50 range. The spec has no 'Check values'.
+        comment: 30 nodes over 4 management levels, the spec's example and inside
+          10-50; the spec has no 'Check values'.
     code_quality:
       score: 10
       max: 10
@@ -201,8 +200,8 @@ review:
         score: 3
         max: 3
         passed: true
-        comment: Flat module-level data and layout code. The only extra component
-          is the overlay, which MUI X hooks require.
+        comment: Flat module-level data and layout code; the only component besides
+          Chart is the overlay the MUI X scale hooks require.
       - id: CQ-02
         name: Reproducibility
         score: 2
@@ -214,55 +213,57 @@ review:
         score: 2
         max: 2
         passed: true
-        comment: React (Fragment), ChartsContainer and the useXScale/useYScale hooks
-          are all used.
+        comment: React, ChartsContainer, useXScale and useYScale are all used.
       - id: CQ-04
         name: Code Elegance
         score: 2
         max: 2
         passed: true
-        comment: A compact leaf-order layout with parent centering. MUI X has no tree
-          layout to call instead.
+        comment: Compact leaf-order layout with parents centred over their children;
+          MUI X community has no tree layout to call. The root lookup and reachability
+          filter (lines 108-137) guard against orphaned rows without dead code.
       - id: CQ-05
         name: Output & API
         score: 1
         max: 1
         passed: true
-        comment: Default-exports a component sized to ANYPLOT_SIZE, uses skipAnimation,
-          and imports the v9 ChartsContainer from the community package only.
+        comment: Default-exports a component sized to ANYPLOT_SIZE, skipAnimation
+          set, v9 ChartsContainer from the community package.
     library_mastery:
-      score: 6
+      score: 0
       max: 10
       items:
       - id: LM-01
         name: Idiomatic Usage
-        score: 4
+        score: 0
         max: 5
         passed: false
-        comment: 'Idiomatic v9 composition: ChartsContainer with axes hidden via position:
-          "none" and custom SVG children that use the scale hooks.'
+        comment: '0: the file draws the data. ChartsContainer gets series={[]} and
+          the overlay draws every node, edge and label as raw SVG (defect line).'
       - id: LM-02
         name: Distinctive Features
-        score: 2
+        score: 0
         max: 5
         passed: false
-        comment: 'Raised one point above the default: uses MUI X''s scale-hook composition
-          (useXScale/useYScale inside ChartsContainer) to draw a chart type the library
-          has no component for.'
+        comment: '0: the file draws the data; reading useXScale/useYScale beside an
+          empty series earns no library-mastery credit.'
   verdict: APPROVED
   model: claude-opus-5-5
-  criteria_version: qc-899b86ffde.aqr-869a70087c.sg-c73b4641dd.lib-f7283eb626
-  rendered_at: '2026-10-24T11:20:15Z'
+  criteria_version: qc-933b623afc.aqr-60cf7fd770.sg-461c4c05fa.lib-56c14fb5c8
+  rendered_at: '2026-12-12T20:21:27Z'
+  drawn_by_file: no_data
 impl_tags:
   dependencies: []
   techniques:
-  - annotations
   - custom-legend
+  - annotations
   - layer-composition
   - html-export
-  patterns: []
+  patterns:
+  - iteration-over-groups
   dataprep: []
   styling:
   - minimal-chrome
   - alpha-blending
   - edge-highlighting
+  - publication-ready
