@@ -44,7 +44,7 @@ const data = Array.from({ length: 600 }, (_, k) => {
 });
 
 // Plot: reads only data and the constants above
-const rows = [...data].sort((a, b) => a[FREQUENCY] - b[FREQUENCY]);
+const rows = data.filter((d) => [FREQUENCY, REAL, IMAGINARY].every((c) => d[c] != null)).sort((a, b) => a[FREQUENCY] - b[FREQUENCY]);
 const re = rows.map((d) => d[REAL]);
 const im = rows.map((d) => d[IMAGINARY]);
 const unitMatch = FREQUENCY.match(/\(([^)]+)\)/);
