@@ -13,49 +13,40 @@ preview_url_light: https://storage.googleapis.com/anyplot-images/plots/curve-bia
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/curve-bias-variance-tradeoff/javascript/muix/plot-dark.png
 preview_html_light: https://storage.googleapis.com/anyplot-images/plots/curve-bias-variance-tradeoff/javascript/muix/plot-light.html
 preview_html_dark: https://storage.googleapis.com/anyplot-images/plots/curve-bias-variance-tradeoff/javascript/muix/plot-dark.html
-quality_score: 90
+quality_score: 89
 review:
   strengths:
-  - 'All four curves follow the spec''s shape: bias² falls (2.4/(1+0.3c)), variance
-    rises (0.005c²), the irreducible error stays flat at 0.15, and the total error
-    is their computed sum. It is U-shaped and lies above the other three across the
-    whole range.'
-  - 'Each curve has its own color and stroke: total in brand green #009E73 with a
-    solid 4 px line, bias² in lavender with long dashes, variance in blue with dots,
-    and the irreducible noise floor in the theme-adaptive neutral ink with short dashes.
-    Every curve is labeled in its own color at its right end, and the labels move
-    apart only when two ends are close.'
-  - The optimum is computed as the argmin of the total error. A ChartsReferenceLine
-    marks it exactly at the curve's minimum, at c = 7.3 with error 1.17. That matches
-    the analytic check 0.752 + 0.266 + 0.15 = 1.168.
-  - The underfitting and overfitting zones are drawn through useXScale/useDrawingArea
-    and split at the optimum. They use low-opacity inkSoft fills and letter-spaced
-    uppercase labels, so the curves stay dominant in both themes.
-  - The decomposition formula sits as an inkSoft subtitle under the title. It is generated
-    from the column constants, so it stays legible and clear of every curve.
-  - 'Idiomatic MUI X v9 composition: ChartsContainer with LinePlot, ChartsXAxis/ChartsYAxis,
-    ChartsReferenceLine and custom SVG layers that read the chart''s scales through
-    hooks. Per-series stroke styling uses the v9 data-series selectors, and skipAnimation
-    is set.'
+  - 'All four curves follow the spec: bias² falls (2.4/(1+0.3c)), variance rises (0.005c²),
+    irreducible error stays flat at 0.15, and the total is their computed sum, U-shaped
+    and above the other three'
+  - Each curve has its own colour and stroke (green solid 4 px total, lavender long-dash
+    bias², blue dotted variance, neutral ink short-dash floor) and is labeled in its
+    colour at its right end
+  - The optimum is computed as the argmin of the total error and marked with ChartsReferenceLine
+    exactly at the minimum (c = 7.3, error 1.17)
+  - Underfitting and overfitting zones split at the optimum with low-opacity inkSoft
+    fills and letter-spaced labels keep the curves dominant in both themes
+  - Decomposition formula generated from the column constants sits as a legible subtitle
+    clear of every curve
+  - 'Idiomatic MUI X v9 composition: ChartsContainer + LinePlot + axes + ChartsReferenceLine,
+    custom SVG layers reading scales through hooks, skipAnimation set'
   weaknesses:
-  - 'Suggestion: the irreducible-error line (ink, 4 4 dash, 1.5 px) and the optimum
-    reference line (ink, 6 4 dash, 1.5 px) share color and weight; a distinct dash
-    or weight for the reference line would separate the structural marker from the
-    data curve faster.'
-  - 'Suggestion: the two zone fills differ in opacity (0.07 vs 0.13), which gives
-    the overfitting side more visual weight than the underfitting side without a data
-    reason; equal opacities or two lightly tinted hues would read as symmetric zones.'
+  - 'Suggestion: give the optimum reference line a dash or weight distinct from the
+    irreducible-error line (both ink, 1.5 px, dashed) so the structural marker separates
+    from the data curve faster.'
+  - 'Suggestion: the two zone fills differ in opacity (0.07 vs 0.13); equal opacities
+    would read as symmetric zones.'
   image_description: |-
     Light render (plot-light.png):
-      Background: warm off-white #FAF8F1, landscape 3200x1800.
-      Chrome: bold dark title "curve-bias-variance-tradeoff · javascript · muix · anyplot.ai" centered at top, with the formula "Total error = Bias² + Variance + Irreducible error" in inkSoft below it. Left and bottom axis lines only, no grid. Y-axis "Prediction error" runs 0.0–2.6 and the x-axis "Model complexity (low → high)" runs 1–20; all ticks are dark and readable. A left zone labeled "UNDERFITTING" and a right zone labeled "OVERFITTING", both in letter-spaced inkSoft caps, are split by a dashed ink vertical line at 7.3, captioned "Optimum at 7.3 (minimum total error 1.17)" near the bottom.
-      Data: total error is a solid #009E73 U-curve (2.0 → min 1.17 → 2.5), bias² a lavender dashed falling curve (1.85 → 0.34), variance a blue dotted rising curve (0 → 2.0), and the irreducible error a thin dashed ink horizontal line at 0.15. Right-end labels in matching colors: Total error, Variance, Bias², Irreducible error. Bias² and variance cross near c ≈ 10.7.
+      Background: warm off-white #FAF8F1, 3200x1800 landscape.
+      Chrome: bold dark title "curve-bias-variance-tradeoff · javascript · muix · anyplot.ai" centered at top, the formula "Total error = Bias² + Variance + Irreducible error" in inkSoft below it. Left and bottom axis lines, no grid. Y axis "Prediction error" 0.0–2.6, x axis "Model complexity (low → high)" 1–20; ticks dark and readable. Left zone "UNDERFITTING" and right zone "OVERFITTING" in letter-spaced inkSoft caps on subtle tints, split by a dashed ink line at 7.3 captioned "Optimum at 7.3 (minimum total error 1.17)" near the bottom.
+      Data: total error a solid #009E73 U-curve (2.0 → min 1.17 → 2.5), bias² a lavender dashed falling curve (1.85 → 0.34), variance a blue dotted rising curve (0 → 2.0), irreducible error a thin dashed ink line at 0.15. Right-end labels in matching colors: Total error, Variance, Bias², Irreducible error. Bias² and variance cross near c ≈ 10.7.
       Legibility verdict: PASS
 
     Dark render (plot-dark.png):
       Background: warm near-black #1A1A17.
-      Chrome: title, formula, axis titles, ticks, zone labels and the optimum caption all render in light ink or inkSoft and are readable. There is no dark-on-dark text, and the optimum and irreducible dashed lines flip to light ink. The zone fills are subtle lighter tints.
-      Data: the green, lavender and blue curve colors are identical to the light render; only the chrome and the neutral irreducible line flip. The blue variance curve and its label have lower contrast on the dark surface but stay clearly visible. Brand green reads well.
+      Chrome: title, formula, axis titles, ticks, zone labels and the optimum caption render in light ink / inkSoft and are readable; no dark-on-dark text. The optimum and irreducible dashed lines flip to light ink; zone fills are subtle lighter tints.
+      Data: green, lavender and blue curve colors identical to the light render; only chrome and the neutral irreducible line flip. Blue variance curve and label have slightly lower contrast but remain clearly visible. Brand green reads well.
       Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
@@ -67,49 +58,52 @@ review:
         score: 8
         max: 8
         passed: true
-        comment: Explicit sizes (title 22, labels 16, ticks 14, curve labels 16);
-          readable in both themes
+        comment: Explicit sizes (title 22, axis titles 16, ticks 14, curve labels
+          16, zone labels 15 CSS px); readable in both themes
       - id: VQ-02
         name: No Overlap
         score: 6
         max: 6
         passed: true
-        comment: No text collisions; optimum caption sits clear of the irreducible
-          line and variance curve
+        comment: No text collisions; the optimum caption sits clear of the irreducible
+          line and the variance curve; end labels kept apart
       - id: VQ-03
         name: Element Visibility
         score: 6
         max: 6
         passed: true
-        comment: Line weights 1.5–4 px with distinct dashes, all visible in both themes
+        comment: Smooth 80-point curves at 1.5–4 px with distinct dash patterns, visible
+          in both themes
       - id: VQ-04
         name: Color Accessibility
         score: 2
         max: 2
         passed: true
-        comment: Green/lavender/blue plus dash styles; not color-only encoding
+        comment: Green/lavender/blue plus distinct dash styles; colour is never the
+          sole signal
       - id: VQ-05
         name: Layout & Canvas
         score: 4
         max: 4
         passed: true
-        comment: 3200x1800, balanced margins, title well proportioned, nothing overflows
+        comment: Canvas gate passed (3200x1800); plot fills the canvas, title proportionate,
+          nothing overflows
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
         max: 2
         passed: true
         comment: '''Prediction error'' and ''Model complexity (low → high)'' are descriptive;
-          the units are theoretical'
+          theoretical quantities have no units'
       - id: VQ-07
         name: Palette Compliance
         score: 2
         max: 2
         passed: true
-        comment: Imprint positions 1–3 in order, irreducible baseline in neutral ink
-          anchor, correct backgrounds
+        comment: 'Imprint positions 1–3 in canonical order with #009E73 first, the
+          noise floor in the neutral ink anchor, correct backgrounds in both themes'
     design_excellence:
-      score: 13
+      score: 12
       max: 20
       items:
       - id: DE-01
@@ -117,23 +111,22 @@ review:
         score: 5
         max: 8
         passed: true
-        comment: 'A deliberate hierarchy: line weight ranks total > variance > bias
-          > floor, the formula is an inkSoft subtitle, and the zone labels are letter-spaced
-          caps'
+        comment: Line weight ranks total (4) > variance (3.5) > bias (3) > floor (1.5);
+          formula set as an inkSoft subtitle; letter-spaced caps for zone labels
       - id: DE-02
         name: Visual Refinement
         score: 4
         max: 6
         passed: true
-        comment: Right-end direct labels with a minimum-gap pass, a no-grid choice,
-          rounded line caps, subtle zone fills
+        comment: Right-end direct labels in series colour with a minimum-gap pass
+          replace a legend; deliberate no-grid choice; rounded line caps
       - id: DE-03
         name: Data Storytelling
-        score: 4
+        score: 3
         max: 6
         passed: true
-        comment: Total error leads the visual hierarchy, and the optimum caption carries
-          its computed value
+        comment: Total error leads by palette order and weight; the optimum caption
+          carries the computed minimum value
     spec_compliance:
       score: 15
       max: 15
@@ -149,21 +142,23 @@ review:
         score: 4
         max: 4
         passed: true
-        comment: Distinct styles, direct labels, optimum line, formula and labeled
-          zones are all present
+        comment: 'C1–C5 all met: four curves with distinct colors and styles, direct
+          labels beside their curves, optimum line at the minimum, formula legible
+          and clear of curves, labeled light zones'
       - id: SC-03
         name: Data Mapping
         score: 3
         max: 3
         passed: true
         comment: Curves at their values; monotoneX does not overshoot; only labels
-          are spaced
+          are spaced; y from 0
       - id: SC-04
         name: Title & Legend
         score: 3
         max: 3
         passed: true
-        comment: Mandated title format; direct labels replace a legend
+        comment: Mandated title format; direct labels act as the key for all four
+          curves
     data_quality:
       score: 15
       max: 15
@@ -173,8 +168,8 @@ review:
         score: 6
         max: 6
         passed: true
-        comment: Bias falling, variance rising, a flat floor and a U-shaped total
-          with a clear minimum
+        comment: Falling bias, rising variance, flat floor and a U-shaped total with
+          a clear interior minimum
       - id: DQ-02
         name: Realistic Context
         score: 5
@@ -186,8 +181,8 @@ review:
         score: 4
         max: 4
         passed: true
-        comment: 'Checked: total = sum in code; optimum 7.3 / 1.17 is computed by
-          argmin and matches the analytic 0.752+0.266+0.15'
+        comment: 'Checked: total computed as the sum in code; optimum found by argmin
+          at c=7.3, error 1.17, matching 0.752+0.266+0.15'
     code_quality:
       score: 10
       max: 10
@@ -197,8 +192,8 @@ review:
         score: 3
         max: 3
         passed: true
-        comment: Linear module; the two small components are required to use the MUI
-          X hooks
+        comment: Top-to-bottom module; the two small components exist because the
+          MUI X hooks require them
       - id: CQ-02
         name: Reproducibility
         score: 2
@@ -222,7 +217,7 @@ review:
         score: 1
         max: 1
         passed: true
-        comment: Default export, sized to ANYPLOT_SIZE, skipAnimation, v9 API
+        comment: Default export sized to ANYPLOT_SIZE, skipAnimation, current v9 API
     library_mastery:
       score: 7
       max: 10
@@ -232,19 +227,24 @@ review:
         score: 4
         max: 5
         passed: true
-        comment: ChartsContainer composition with LinePlot, axes, ChartsReferenceLine
-          and v9 data-series selectors
+        comment: ChartsContainer composition with LinePlot, ChartsXAxis/YAxis and
+          ChartsReferenceLine; per-series styling via v9 data-series selectors
       - id: LM-02
         name: Distinctive Features
         score: 3
         max: 5
         passed: true
-        comment: Custom SVG layers drawn through useXScale/useYScale/useDrawingArea
-          inside the chart context
+        comment: Custom SVG layers (zones, end labels) drawn inside the chart context
+          through useXScale/useYScale/useDrawingArea
   verdict: APPROVED
   model: claude-opus-5-5
-  criteria_version: qc-899b86ffde.aqr-869a70087c.sg-c73b4641dd.lib-f7283eb626
+  criteria_version: qc-933b623afc.aqr-60cf7fd770.sg-461c4c05fa.lib-56c14fb5c8
   rendered_at: '2026-11-08T01:48:27Z'
+  last_kept:
+    pr: 19985
+    code: no_visible_improvement
+    note: '#19985 was kept because the review saw no visible improvement over the
+      live version.'
 impl_tags:
   dependencies: []
   techniques:
