@@ -22,8 +22,9 @@ const TITLE_H = 80;
 const LEGEND_H = 48;
 
 // Columns: set these to your data's column names
-const TAXON = "Taxon"; // role: species_names (tips carry the species, inner nodes an ancestor id)
-const PARENT = "Parent"; // role: newick_string (the tree structure, one parent per node)
+// Tips carry the species name, inner nodes an ancestor id; the tree structure is one parent per node
+const TAXON = "Taxon"; // role: species_names
+const PARENT = "Parent"; // role: newick_string
 const BRANCH_LENGTH = "Branch length (substitutions per site)"; // role: branch_lengths
 const CLADE = "Clade"; // role: extra
 
