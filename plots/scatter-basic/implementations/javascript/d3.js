@@ -28,7 +28,7 @@ function lcgRandn() {
 // Data: replace this block with your own records, one object per row
 const data = Array.from({ length: 100 }, () => {
   const spend = 10 + lcgRand() * 140;
-  const sales = Math.max(0.3, 0.8 + spend * 0.035 + lcgRandn() * 1.2);
+  const sales = (0.8 + spend * 0.035) * Math.exp(lcgRandn() * 0.4);
   return { [SPEND]: spend, [SALES]: sales };
 });
 
