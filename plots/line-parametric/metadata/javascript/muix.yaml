@@ -2,54 +2,54 @@ library: muix
 language: javascript
 specification_id: line-parametric
 created: '2026-06-20T23:11:39Z'
-updated: '2026-11-08T08:09:53Z'
-generated_by: claude-opus-5-5
-adopted_from: fc51d220103abdb2fe14536e59cf982a7706e73a (fc51d220103abdb2fe14536e59cf982a7706e73a)
-workflow_run: 42442668617
+updated: '2026-12-12T19:35:05Z'
+generated_by: claude-sonnet
+workflow_run: 49016256561
 issue: 4424
-language_version: 22.23.4
-library_version: 9.17.0
+language_version: 22.23.5
+library_version: 9.18.1
 preview_url_light: https://storage.googleapis.com/anyplot-images/plots/line-parametric/javascript/muix/plot-light.png
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/line-parametric/javascript/muix/plot-dark.png
 preview_html_light: https://storage.googleapis.com/anyplot-images/plots/line-parametric/javascript/muix/plot-light.html
 preview_html_dark: https://storage.googleapis.com/anyplot-images/plots/line-parametric/javascript/muix/plot-dark.html
-quality_score: 87
+quality_score: 81
 review:
   strengths:
   - Equal aspect ratio computed per panel from one units-per-pixel scale for both
-    axes (lines 61-75), so the spiral's turns are round and the Lissajous figure keeps
-    its true 3:2 proportions
-  - Colour gradient along each curve interpolated per segment from the Imprint sequential
-    ramp (t.seq, green at t start to blue at t end), identical in both themes, with
-    a footer gradient key that names t
+    axes (lines 67–89), so the spiral's turns are round and the Lissajous keeps its
+    true 3:2 proportions
+  - Colour along each curve sampled from the Imprint sequential marks ramp t.seqMarks
+    through the rampAt helper, with the theme's own stops, and a footer gradient key
+    that names t
   - Start dot and arrowhead sit on each curve's true first and last sample, labelled
     with their t values; page-coloured outlines keep the closed Lissajous curve's
     coinciding start and end both visible
-  - Composes ChartsContainer, ChartsGrid and ChartsXAxis/ChartsYAxis with a custom
-    SVG layer that reads useXScale/useYScale/useDrawingArea, the MUI X composition
-    API for marks the stock series do not offer
-  - 800 samples per curve render the Lissajous self-intersections and the spiral centre
-    without visible polygon corners
+  - Composes ChartsContainer, ChartsGrid and ChartsXAxis/ChartsYAxis with axis config
+    (domainLimit strict, height/width bands) and reads useXScale/useYScale/useDrawingArea
   - 'Clear typographic hierarchy: title, subtitle, per-panel formula titles and sample/t-range
-    captions, all theme tokens'
+    captions, all from theme tokens'
   weaknesses:
+  - 'LM-01 (code): the file draws the data — the curve segments, arrowhead and start
+    dot are SVG line/path/circle elements in CurveLayer (lines 140–160) beside an
+    empty series={[]} (line 212) → hand the x(t)/y(t) samples to a muix line series
+    (LineChart/LinePlot with the samples in t order) so the library draws the curve;
+    muix''s colorMap colours a line only by an axis value, not by t, so the per-t
+    gradient has no native call. Likely cause: the per-segment gradient was built
+    as a custom layer.'
   - 'Suggestion: the Lissajous start and end labels both sit on the y = 0 line beside
     the centre; placing one above and one below would make the shared point read less
     crowded.'
-  - 'Suggestion: a few small direction ticks along the Lissajous figure would make
-    the traversal through its self-intersections easier to follow beyond the colour
-    gradient.'
   image_description: |-
     Light render (plot-light.png):
       Background: warm off-white, matches #FAF8F1.
-      Chrome: title "line-parametric · javascript · muix · anyplot.ai" top left, subtitle "2 curves · 1,600 samples · equal aspect ratio in each panel"; two panels titled "Lissajous figure: x = sin 3t, y = sin 2t" and "Archimedean spiral: x = t cos t, y = t sin t", each with a caption of sample count and t range; axis titles x(t)/y(t), tick labels in dark soft ink; subtle grey grid; footer gradient key "Colour along each curve: t at the start → t at the end". All text readable.
-      Data: Lissajous figure (3 lobes wide, 2 tall) and a two-turn Archimedean spiral, each a 3.5 px line coloured from brand green #009E73 at t start to blue #4467A3 at t end; green start dot and blue arrowhead with labels "start, t = 0.00", "end, t = 6.28" (coinciding at the Lissajous centre) and "end, t = 12.57" at (12.57, 0) on the spiral, with thin leader lines. Equal aspect ratio in both panels.
+      Chrome: title "line-parametric · javascript · muix · anyplot.ai" top left, subtitle "2 curves · 1,600 samples · equal aspect ratio in each panel"; panels "Lissajous figure: x = sin 3t, y = sin 2t" and "Archimedean spiral: x = t cos t, y = t sin t" with sample/t-range captions; axis titles x(t)/y(t), tick labels in soft dark ink; subtle grid; footer key "Colour along each curve: t at the start → t at the end". All text readable.
+      Data: Lissajous (3 lobes wide, 2 tall) and two-turn spiral as 3.5 px lines coloured along t from brand green #009E73 through deep blue to dark purple (#351E45); green start dot and dark-purple arrowhead labelled "start, t = 0.00", "end, t = 6.28" and "end, t = 12.57" with leaders. Equal aspect in both panels.
       Legibility verdict: PASS
 
     Dark render (plot-dark.png):
       Background: warm near-black, matches #1A1A17.
-      Chrome: title, subtitles, panel titles, axis titles, tick labels and footer key all in light ink; grid subtle dark grey; no dark-on-dark text.
-      Data: curve gradient, start dot and arrowheads identical to the light render; only chrome flipped. Brand green clearly visible.
+      Chrome: title, subtitles, panel titles, axis titles, ticks and footer key in light ink; grid subtle; no dark-on-dark text.
+      Data: the continuous t ramp uses the dark marks stops (olive #6F7E20 at t start, brand green, teal, to lavender #CDD9FF at t end), so late t stands out brightest; start dot olive, arrowhead lavender; geometry and labels identical to the light render.
       Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
@@ -61,44 +61,50 @@ review:
         score: 8
         max: 8
         passed: true
-        comment: Title 22 px, axis titles 16 px, ticks 14 px; readable in both themes
+        comment: Title 22 px, panel titles 17 px, axis titles 16 px, ticks 14 px,
+          labels 15 px; all readable in both themes
       - id: VQ-02
         name: No Overlap
         score: 6
         max: 6
         passed: true
-        comment: Start/end labels placed clear of the curves with halos; no text collisions
+        comment: Start/end labels placed in free space with page-coloured halos and
+          leaders; no text collisions
       - id: VQ-03
         name: Element Visibility
         score: 6
         max: 6
         passed: true
-        comment: 3.5 px lines, start dot and arrowheads clearly visible in both themes
+        comment: 3.5 px lines, 8 px start dots and arrowheads with page-coloured outlines
+          visible in both themes
       - id: VQ-04
         name: Color Accessibility
         score: 2
         max: 2
         passed: true
-        comment: Green-to-blue ramp, no red-green signal; strong contrast
+        comment: Sequential ramp with a steady lightness change; no red-green signal
       - id: VQ-05
         name: Layout & Canvas
         score: 4
         max: 4
         passed: true
-        comment: Canvas gate passed; balanced two-panel layout, nothing cut off
+        comment: Canvas gate passed; two balanced panels fill the canvas, footer key
+          centred, nothing cut off
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
         max: 2
         passed: true
-        comment: x(t)/y(t) are the natural dimensionless labels; panels carry formulas
+        comment: x(t) / y(t) are the natural dimensionless labels; panel titles carry
+          the formulas
       - id: VQ-07
         name: Palette Compliance
         score: 2
         max: 2
         passed: true
-        comment: Imprint sequential ramp (t.seq) for t; correct backgrounds in both
-          themes
+        comment: 'Imprint sequential marks ramp t.seqMarks with the theme''s stops
+          (green to deep purple on light, olive to green to lavender on dark); backgrounds
+          #FAF8F1 / #1A1A17'
     design_excellence:
       score: 11
       max: 20
@@ -107,22 +113,22 @@ review:
         name: Aesthetic Sophistication
         score: 5
         max: 8
-        passed: true
+        passed: false
         comment: Four-level typographic hierarchy (title, subtitle, formula panel
-          titles, t-range captions) beyond the baseline
+          titles, sample/t-range captions) beyond the baseline
       - id: DE-02
         name: Visual Refinement
         score: 4
         max: 6
-        passed: true
+        passed: false
         comment: Halo-stroked labels with leaders placed in free space, page-coloured
-          outlines on the start dot and arrowhead, gradient key in the footer
+          outlines on start dot and arrowhead, centred gradient key in the footer
       - id: DE-03
         name: Data Storytelling
         score: 2
         max: 6
         passed: false
-        comment: Data displayed with the required direction markers; no hierarchy
+        comment: Data displayed with the direction markers the Notes require; no hierarchy
           chosen beyond the Notes
     spec_compliance:
       score: 15
@@ -139,14 +145,16 @@ review:
         score: 4
         max: 4
         passed: true
-        comment: Equal aspect, t gradient with key naming t, Lissajous + spiral, start/end
-          labelled, 800 samples each
+        comment: Equal aspect (C2), t gradient with key naming t (C3), Lissajous +
+          spiral each titled (C4), start/end labelled on true first/last points (C5),
+          800 samples each (C1)
       - id: SC-03
         name: Data Mapping
         score: 3
         max: 3
         passed: true
-        comment: Marks at their computed values; full ranges shown
+        comment: Marks at computed values; full ranges shown; only labels move, curve
+          marks do not
       - id: SC-04
         name: Title & Legend
         score: 3
@@ -163,8 +171,8 @@ review:
         score: 6
         max: 6
         passed: true
-        comment: Self-intersecting closed curve and an open spiral show loops, crossings
-          and direction
+        comment: Self-intersecting closed Lissajous and an open two-turn spiral show
+          loops, crossings and direction
       - id: DQ-02
         name: Realistic Context
         score: 5
@@ -176,9 +184,8 @@ review:
         score: 4
         max: 4
         passed: true
-        comment: 'Checked: Lissajous spans ±1 on both axes; spiral t ends at 4π =
-          12.57 and its end point sits at (12.57, 0) on the axes; captions computed
-          from the data'
+        comment: 'Checked: Lissajous spans ±1 on both axes with 3 lobes by 2; spiral
+          ends at t = 4π = 12.57 at (12.57, 0); no Check values in the Notes'
     code_quality:
       score: 10
       max: 10
@@ -188,7 +195,8 @@ review:
         score: 3
         max: 3
         passed: true
-        comment: CurveLayer is a component required to use the MUI X scale hooks
+        comment: CurveLayer is the component the MUI X scale hooks require; otherwise
+          top to bottom
       - id: CQ-02
         name: Reproducibility
         score: 2
@@ -206,49 +214,46 @@ review:
         score: 2
         max: 2
         passed: true
-        comment: Label placement search is longer than fixed offsets but has no native
-          replacement
+        comment: Label placement search has no native replacement; rampAt is the helper
+          the library prompt gives
       - id: CQ-05
         name: Output & API
         score: 1
         max: 1
         passed: true
-        comment: Default-exported component, sized to ANYPLOT_SIZE, skipAnimation
+        comment: Default-exported component sized to ANYPLOT_SIZE, skipAnimation
     library_mastery:
-      score: 6
+      score: 0
       max: 10
       items:
       - id: LM-01
         name: Idiomatic Usage
-        score: 4
-        max: 5
-        passed: true
-        comment: ChartsContainer composition with axis/grid subcomponents and axis
-          config (domainLimit, height/width bands)
-      - id: LM-02
-        name: Distinctive Features
-        score: 2
+        score: 0
         max: 5
         passed: false
-        comment: Custom mark layer driven by useXScale/useYScale/useDrawingArea inside
-          the composition API
+        comment: 'The file draws the data: the curves, arrowheads and start dots are
+          SVG elements in CurveLayer beside an empty series=[] (defect line)'
+      - id: LM-02
+        name: Distinctive Features
+        score: 0
+        max: 5
+        passed: false
+        comment: The file draws the data, so no LM credit
   verdict: APPROVED
   model: claude-opus-5-5
-  criteria_version: qc-899b86ffde.aqr-869a70087c.sg-c73b4641dd.lib-f7283eb626
-  rendered_at: '2026-11-08T03:27:01Z'
+  criteria_version: qc-933b623afc.aqr-60cf7fd770.sg-461c4c05fa.lib-56c14fb5c8
+  rendered_at: '2026-12-12T19:31:26Z'
+  drawn_by_file: no_data
 impl_tags:
   dependencies: []
   techniques:
   - subplots
   - annotations
   - custom-legend
-  - layer-composition
-  - patches
   patterns:
   - data-generation
   - iteration-over-groups
   dataprep: []
   styling:
   - custom-colormap
-  - edge-highlighting
-  - publication-ready
+  - gradient-fill
