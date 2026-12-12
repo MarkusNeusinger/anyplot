@@ -5,7 +5,10 @@
 
 import Box from "@mui/material/Box";
 import Typography from "@mui/material/Typography";
-import { ChartsContainer } from "@mui/x-charts/ChartsContainer";
+import { ChartsDataProvider } from "@mui/x-charts/ChartsDataProvider";
+import { ChartsLegend } from "@mui/x-charts/ChartsLegend";
+import { ChartsSurface } from "@mui/x-charts/ChartsSurface";
+import { ChartsWrapper } from "@mui/x-charts/ChartsWrapper";
 import { ChartsGrid } from "@mui/x-charts/ChartsGrid";
 import { ChartsXAxis } from "@mui/x-charts/ChartsXAxis";
 import { ChartsYAxis } from "@mui/x-charts/ChartsYAxis";
@@ -124,6 +127,21 @@ const curveXs = Array.from({ length: CURVE_SAMPLES }, (_, i) =>
   Math.pow(10, logMin + (i / (CURVE_SAMPLES - 1)) * (logMax - logMin)),
 );
 
+// 4PL response at concentration x; p = [bottom, top, log10(EC50), hill]
+const fourPL = (p: number[], x: number) =>
+  p[0] + (p[1] - p[0]) / (1 + Math.pow(Math.pow(10, p[2]) / x, p[3]));
+
+// Central-difference gradient of the 4PL response with respect to its four parameters
+const GRAD_EPS = [1e-4, 1e-4, 1e-5, 1e-4];
+const fourPLGradient = (p: number[], x: number) =>
+  p.map((_, k) => {
+    const pPlus = [...p];
+    const pMinus = [...p];
+    pPlus[k] += GRAD_EPS[k];
+    pMinus[k] -= GRAD_EPS[k];
+    return (fourPL(pPlus, x) - fourPL(pMinus, x)) / (2 * GRAD_EPS[k]);
+  });
+
 const GROUPS = COMPOUND_NAMES.map((name, idx) => {
   const rows = valid
     .filter((d) => String(d[COMPOUND]) === name)
@@ -162,13 +180,8 @@ const GROUPS = COMPOUND_NAMES.map((name, idx) => {
         for (const mult of [-1, 0, 1]) {
           const cand = [bottom, top, logEc50, hill];
           cand[paramIdx] += mult * delta;
-          const [bC, tC, lC, hC] = cand;
-          const ecC = Math.pow(10, lC);
           let sse = 0;
-          for (const r of rows) {
-            const pred = bC + (tC - bC) / (1 + Math.pow(ecC / r.x, hC));
-            sse += (r.y - pred) ** 2;
-          }
+          for (const r of rows) sse += (r.y - fourPL(cand, r.x)) ** 2;
           if (sse < bestSse) {
             bestSse = sse;
             bestVal = cand[paramIdx];
@@ -182,37 +195,22 @@ const GROUPS = COMPOUND_NAMES.map((name, idx) => {
     }
   }
 
+  const best = [bottom, top, logEc50, hill];
   const ec50 = Math.pow(10, logEc50);
   const halfMax = (bottom + top) / 2;
-  const curveY = curveXs.map((c) => bottom + (top - bottom) / (1 + Math.pow(ec50 / c, hill)));
+  const curveY = curveXs.map((c) => fourPL(best, c));
 
   // Residual variance s² = SSE / (n - 4) + numeric Jacobian covariance (J^T J)^-1 s²
   let finalSse = 0;
-  for (const r of rows) {
-    const pred = bottom + (top - bottom) / (1 + Math.pow(ec50 / r.x, hill));
-    finalSse += (r.y - pred) ** 2;
-  }
+  for (const r of rows) finalSse += (r.y - fourPL(best, r.x)) ** 2;
   const df = Math.max(1, rows.length - 4);
   const s2 = finalSse / df;
   const tCrit = T_CRIT_95[Math.max(...Object.keys(T_CRIT_95).map(Number).filter((k) => k <= df))];
 
-  const eps = [1e-4, 1e-4, 1e-5, 1e-4];
   const jtj = Array.from({ length: 4 }, () => [0, 0, 0, 0]);
   for (let k = 0; k < 4; k++) jtj[k][k] = 1e-8;
   for (const r of rows) {
-    const gRow = [0, 0, 0, 0];
-    for (let k = 0; k < 4; k++) {
-      const pPlus = [bottom, top, logEc50, hill];
-      const pMinus = [bottom, top, logEc50, hill];
-      pPlus[k] += eps[k];
-      pMinus[k] -= eps[k];
-      const fPlus =
-        pPlus[0] + (pPlus[1] - pPlus[0]) / (1 + Math.pow(Math.pow(10, pPlus[2]) / r.x, pPlus[3]));
-      const fMinus =
-        pMinus[0] +
-        (pMinus[1] - pMinus[0]) / (1 + Math.pow(Math.pow(10, pMinus[2]) / r.x, pMinus[3]));
-      gRow[k] = (fPlus - fMinus) / (2 * eps[k]);
-    }
+    const gRow = fourPLGradient(best, r.x);
     for (let a = 0; a < 4; a++) {
       for (let b = 0; b < 4; b++) {
         jtj[a][b] += gRow[a] * gRow[b];
@@ -249,20 +247,7 @@ const GROUPS = COMPOUND_NAMES.map((name, idx) => {
   const ciUpper: number[] = [];
   const ciLower: number[] = [];
   for (let i = 0; i < curveXs.length; i++) {
-    const cx = curveXs[i];
-    const gVec = [0, 0, 0, 0];
-    for (let k = 0; k < 4; k++) {
-      const pPlus = [bottom, top, logEc50, hill];
-      const pMinus = [bottom, top, logEc50, hill];
-      pPlus[k] += eps[k];
-      pMinus[k] -= eps[k];
-      const fPlus =
-        pPlus[0] + (pPlus[1] - pPlus[0]) / (1 + Math.pow(Math.pow(10, pPlus[2]) / cx, pPlus[3]));
-      const fMinus =
-        pMinus[0] +
-        (pMinus[1] - pMinus[0]) / (1 + Math.pow(Math.pow(10, pMinus[2]) / cx, pMinus[3]));
-      gVec[k] = (fPlus - fMinus) / (2 * eps[k]);
-    }
+    const gVec = fourPLGradient(best, curveXs[i]);
     let varPred = 0;
     for (let a = 0; a < 4; a++) {
       for (let b = 0; b < 4; b++) {
@@ -527,7 +512,7 @@ export default function Chart() {
         {SUBTITLE}
       </Typography>
 
-      <ChartsContainer
+      <ChartsDataProvider
         width={chartW}
         height={chartH}
         skipAnimation
@@ -559,41 +544,24 @@ export default function Chart() {
             labelStyle: { fontSize: 16, fill: t.ink, fontFamily: FONT },
           },
         ]}
-        sx={{
-          "& .MuiChartsAxis-line": { stroke: t.inkSoft },
-          "& .MuiChartsAxis-tick": { stroke: t.inkSoft },
-          "& .MuiChartsGrid-line": { stroke: t.grid, strokeDasharray: "4 4" },
-        }}
       >
-        <ChartsGrid horizontal />
-        <DoseResponseOverlay />
-        <ScatterPlot skipAnimation />
-        <ChartsXAxis axisId="concentration" />
-        <ChartsYAxis axisId="response" />
-      </ChartsContainer>
-
-      <Box
-        sx={{
-          display: "flex",
-          gap: "28px",
-          alignItems: "center",
-          justifyContent: "center",
-          mt: "4px",
-        }}
-      >
-        {GROUPS.map((g) => (
-          <Box key={g.name} sx={{ display: "flex", alignItems: "center", gap: "8px" }}>
-            <svg width={28} height={16}>
-              <rect x={2} y={2} width={24} height={12} fill={g.color} fillOpacity={0.22} rx={2} />
-              <line x1={2} y1={8} x2={26} y2={8} stroke={g.color} strokeWidth={3} strokeLinecap="round" />
-              <circle cx={14} cy={8} r={4.5} fill={g.color} />
-            </svg>
-            <Typography sx={{ fontSize: 14, color: t.ink, fontFamily: FONT }}>
-              {`${g.ec50Label} · 95% CI`}
-            </Typography>
-          </Box>
-        ))}
-      </Box>
+        <ChartsWrapper legendPosition={{ vertical: "bottom", horizontal: "center" }}>
+          <ChartsLegend sx={{ fontSize: 15 }} />
+          <ChartsSurface
+            sx={{
+              "& .MuiChartsAxis-line": { stroke: t.inkSoft },
+              "& .MuiChartsAxis-tick": { stroke: t.inkSoft },
+              "& .MuiChartsGrid-line": { stroke: t.grid, strokeDasharray: "4 4" },
+            }}
+          >
+            <ChartsGrid horizontal />
+            <DoseResponseOverlay />
+            <ScatterPlot skipAnimation />
+            <ChartsXAxis axisId="concentration" />
+            <ChartsYAxis axisId="response" />
+          </ChartsSurface>
+        </ChartsWrapper>
+      </ChartsDataProvider>
     </Box>
   );
 }
