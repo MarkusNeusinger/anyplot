@@ -13,101 +13,90 @@ preview_url_light: https://storage.googleapis.com/anyplot-images/plots/star-char
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/star-chart-constellation/javascript/muix/plot-dark.png
 preview_html_light: https://storage.googleapis.com/anyplot-images/plots/star-chart-constellation/javascript/muix/plot-light.html
 preview_html_dark: https://storage.googleapis.com/anyplot-images/plots/star-chart-constellation/javascript/muix/plot-dark.html
-quality_score: 86
+quality_score: 87
 review:
   strengths:
   - Correct north-polar azimuthal equidistant projection with stars at their RA/Dec
-    and constellations in their true, unmirrored sky orientation (Orion, Big Dipper
-    verified)
-  - Magnitude mapped through a MUI X zAxis continuous sizeMap; the legend circles
-    read the same sizeScale via useZAxis, so key and stars match exactly
-  - 'Stars drawn in the ink token: pale stars on the near-black night sky and the
-    printed-atlas style on the light page, both as the spec allows'
-  - Stick figures thin and semi-transparent, grid fainter still, so the hierarchy
-    stars > figures > grid reads at once
-  - Italic constellation names with a page-colored halo sit by their figures without
-    covering stars or lines
-  - Real 381-star catalogue to magnitude 5.0 with 23 constellations, inside the spec's
-    ranges
+    and constellations unmirrored (RA clockwise, 0h top, 6h right)
+  - Magnitude mapped through a MUI X zAxis continuous sizeMap; the key circles read
+    the same sizeScale via useZAxis
+  - 'Stars in the ink token: pale stars on the night sky, printed-atlas style on the
+    light page'
+  - Italic haloed constellation names sit by their figures without covering stars
+    or lines
+  - Real 381-star catalogue to magnitude 5.0 with 23 constellations
   weaknesses:
-  - 'VQ-01 (both): constellation names and grid labels at 14-15 px CSS on the 1200
-    px square canvas shrink to about 5 px in the 400 px thumbnail → about 16-17 px
-    (+2 px). Likely cause: fontSize={14} on the name, declination and legend texts
-    and fontSize={15} on the hour labels.'
-  - 'CQ-04 (code): two hand-built placement searches, the 17×17 shift grid for constellation
-    names with own/other-figure gap scoring (lines 404-423, 529-562) and the 144-angle
-    declination-label sweep with clash counting (lines 424-428, 455-466), add about
-    80 lines for a static chart → a fixed declination-label angle and a simple nearest-free
-    offset for the names. Likely cause: generalised collision search kept after the
-    layout settled.'
+  - 'CQ-04 (code): two placement searches, the 144-angle declination-label sweep with
+    clash counting (lines 424-428, 455-466) and the own/other-figure gap scoring in
+    the name search (lines 404-416, 529-562), add about 80 lines for a static chart
+    → a fixed least-crowded declination sector and a nearest-free shift for the names.
+    Likely cause: a generalised collision search kept after the layout settled.'
   - 'Suggestion: a faint dashed ecliptic, which the Notes allow, would add an orientation
     cue across Taurus, Gemini and Leo.'
   image_description: |-
     Light render (plot-light.png):
-      Background: warm off-white #FAF8F1 page; the sky disc is drawn on the same page (printed-atlas style).
-      Chrome: bold title "star-chart-constellation · javascript · muix · anyplot.ai" and a grey subtitle (381 stars, magnitude 5.0, 23 constellations, projection) at the top; hour labels 0h-22h every 2 h outside the darker rim; declination labels +60°, +30°, 0°, -30° on faint circles in the right sector; faint spokes; "Apparent magnitude" key lower left (-1 brightest, +1, +3, +5 faintest). All text dark on light and readable.
-      Data: near-black stars from about 11 px (Sirius, Vega, Capella, Rigel) down to 2 px; thin semi-transparent grey stick figures for 23 constellations; italic grey names (Ursa Major, Orion, Cassiopeia, Leo...) near their figures. No Imprint categorical color needed: stars use the ink token as the spec asks.
+      Background: warm off-white #FAF8F1 page; the sky disc is drawn on the page (printed-atlas style).
+      Chrome: bold title "star-chart-constellation · javascript · muix · anyplot.ai" and a grey subtitle (381 stars to magnitude 5.0, 23 constellations, projection); hour labels 0h-22h every 2 h outside the darker rim; declination labels +60°, +30°, 0°, -30° on faint circles in a row just below the 6h spoke; faint spokes; 'Apparent magnitude' key lower left (-1 brightest, +1, +3, +5 faintest). All text dark on light and readable.
+      Data: near-black stars from about 11 px (Sirius, Vega, Arcturus, Rigel) down to 2 px; thin semi-transparent grey stick figures for 23 constellations; italic grey names near their figures, clear of stars and lines. Stars use the ink token as the spec asks.
       Legibility verdict: PASS
 
     Dark render (plot-dark.png):
       Background: warm near-black #1A1A17 night sky.
-      Chrome: title, subtitle, hour, declination and legend text in light ink/inkSoft; grid circles and spokes subtle grey; rim lighter grey. No dark-on-dark text.
-      Data: identical positions and sizes; stars flip to the pale ink as the spec wants for the dark sky; stick lines pale grey and semi-transparent; names light italic.
+      Chrome: title, subtitle, hour, declination and key text in light ink/inkSoft; grid circles and spokes subtle grey; rim lighter grey. No dark-on-dark text.
+      Data: identical positions and sizes; stars flip to the pale ink for the dark sky; stick lines pale grey and semi-transparent; names light italic.
       Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
-      score: 29
+      score: 30
       max: 30
       items:
       - id: VQ-01
         name: Text Legibility
-        score: 7
+        score: 8
         max: 8
         passed: true
-        comment: All text readable in both themes; the 14 px constellation names and
-          grid labels on the 1200 px square canvas get small in the 400 px thumbnail
-          (defect line)
+        comment: 'Names, declination and key text at 14 px, hour labels 15 px, title
+          22 px CSS: at the muix references, readable in both themes'
       - id: VQ-02
         name: No Overlap
         score: 6
         max: 6
         passed: true
         comment: Names, hour and declination labels clear of stars, stick lines and
-          each other; page-colored halo keeps text clean over grid lines
+          each other; halo keeps text clean over grid lines
       - id: VQ-03
         name: Element Visibility
         score: 6
         max: 6
         passed: true
-        comment: 381 stars from 11 px down to 2 px, faintest still visible; legend
-          circles drawn in the stars' ink and match them in both themes
+        comment: 381 stars from 11 px to 2 px, faintest still visible; key circles
+          match the stars
       - id: VQ-04
         name: Color Accessibility
         score: 2
         max: 2
         passed: true
-        comment: Monochrome ink on page, high contrast, no hue signal at all
+        comment: Monochrome ink on page, high contrast
       - id: VQ-05
         name: Layout & Canvas
         score: 4
         max: 4
         passed: true
-        comment: Square canvas, sky disc fills the area, legend in the free lower-left
-          corner, nothing cut off
+        comment: Square canvas, sky disc fills it, key in the free corner, nothing
+          cut off
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
         max: 2
         passed: true
-        comment: Hour labels carry 'h', declination labels '°', subtitle names the
-          projection
+        comment: Hour labels with 'h', declination with '°', subtitle names the projection
       - id: VQ-07
         name: Palette Compliance
         score: 2
         max: 2
         passed: true
-        comment: 'Stars in ink as the spec asks (pale on the dark sky, dark on the
-          light atlas page); backgrounds #FAF8F1 / #1A1A17; chrome theme-correct'
+        comment: 'Stars in ink as the spec asks; backgrounds #FAF8F1 / #1A1A17; chrome
+          theme-correct'
     design_excellence:
       score: 11
       max: 20
@@ -117,16 +106,15 @@ review:
         score: 5
         max: 8
         passed: true
-        comment: 'Atlas-like typography: italic constellation names in inkSoft with
-          page-colored halo, bold title over a quiet stats subtitle, heavier rim than
-          grid'
+        comment: 'Atlas typography: italic haloed names, bold title over a quiet stats
+          subtitle, rim heavier than the grid'
       - id: DE-02
         name: Visual Refinement
         score: 4
         max: 6
         passed: true
-        comment: Declination labels set in the least crowded sector off the spokes,
-          hour labels just outside the rim, grid density chosen (2 h spokes, 30° circles)
+        comment: Declination labels placed clear of stars and spokes, hour labels
+          outside the rim, grid density chosen (2 h, 30°)
       - id: DE-03
         name: Data Storytelling
         score: 2
@@ -142,29 +130,26 @@ review:
         score: 5
         max: 5
         passed: true
-        comment: Azimuthal equidistant north-polar star chart with circular boundary
+        comment: North-polar azimuthal equidistant star chart with circular boundary
       - id: SC-02
         name: Required Features
         score: 4
         max: 4
         passed: true
         comment: Inverted magnitude sizing, thin semi-transparent stick lines, names
-          near centroids, labeled RA/Dec grid, mag <= 5.0 limit; all A-good-version
-          bullets met (ecliptic/Milky Way optional, not drawn)
+          near centroids, labeled RA/Dec grid, mag <= 5.0; C1-C4 met, C5 optional
       - id: SC-03
         name: Data Mapping
         score: 3
         max: 3
         passed: true
-        comment: 'Stars at their RA/Dec, only names shift; orientation checked (Orion:
-          Betelgeuse NE of Rigel, Big Dipper handle east of bowl) - not mirrored'
+        comment: Stars at their RA/Dec, RA clockwise with 0h top, not mirrored
       - id: SC-04
         name: Title & Legend
         score: 3
         max: 3
         passed: true
-        comment: Title matches format; magnitude legend titled 'Apparent magnitude'
-          with brightest/faintest notes
+        comment: Title matches format; magnitude key with brightest/faintest notes
     data_quality:
       score: 15
       max: 15
@@ -174,8 +159,8 @@ review:
         score: 6
         max: 6
         passed: true
-        comment: 381 stars, 23 figured constellations, bright and faint stars, figure
-          and field stars
+        comment: 381 stars, 23 figured constellations, bright and faint, figure and
+          field stars
       - id: DQ-02
         name: Realistic Context
         score: 5
@@ -187,8 +172,8 @@ review:
         score: 4
         max: 4
         passed: true
-        comment: Checked Dubhe 11.06 h +61.75°, Polaris 2.53 h +89.26°, Sirius brightest
-          (mag -1.46); values plausible J2000
+        comment: 'Checked Sirius 6.75 h -16.72° mag -1.46, Polaris 2.53 h +89.26°,
+          Vega mag 0.03: plausible J2000'
     code_quality:
       score: 9
       max: 10
@@ -198,7 +183,7 @@ review:
         score: 3
         max: 3
         passed: true
-        comment: Components and hook are required to read MUI X scales inside ChartsContainer
+        comment: Hook and components required to read MUI X scales inside ChartsContainer
       - id: CQ-02
         name: Reproducibility
         score: 2
@@ -216,7 +201,7 @@ review:
         score: 1
         max: 2
         passed: false
-        comment: Over-engineered label placement searches (defect line)
+        comment: Two over-built placement searches (defect line)
       - id: CQ-05
         name: Output & API
         score: 1
@@ -233,19 +218,27 @@ review:
         score: 4
         max: 5
         passed: true
-        comment: ChartsContainer composition with ScatterPlot plus custom SVG layers
-          that read useXScale/useYScale/useDrawingArea
+        comment: ChartsContainer composition with ScatterPlot plus SVG layers reading
+          useXScale/useYScale/useDrawingArea
       - id: LM-02
         name: Distinctive Features
         score: 3
         max: 5
         passed: true
-        comment: zAxis continuous sizeMap drives star radius, and the legend circles
-          read the same useZAxis sizeScale
+        comment: zAxis continuous sizeMap drives star radius; key circles read the
+          same useZAxis sizeScale
   verdict: APPROVED
   model: claude-opus-5-5
-  criteria_version: qc-899b86ffde.aqr-869a70087c.sg-c73b4641dd.lib-f7283eb626
+  criteria_version: qc-933b623afc.aqr-60cf7fd770.sg-461c4c05fa.lib-56c14fb5c8
   rendered_at: '2026-11-08T07:37:20Z'
+  last_kept:
+    pr: 20227
+    code: regression
+    note: '#20227 was kept because the review found it worse than the live version
+      here: Constellation names and a declination label now touch stars: ''Andromeda''
+      and ''Cygnus'' start right on a star and ''+30°'' touches a faint star, where
+      the predecessor kept every label clear (Andromeda, Cy. Keep these as the live
+      version has them.'
 impl_tags:
   dependencies: []
   techniques:
