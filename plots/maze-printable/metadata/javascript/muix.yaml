@@ -2,9 +2,9 @@ library: muix
 language: javascript
 specification_id: maze-printable
 created: '2026-09-05T09:32:23Z'
-updated: '2026-12-12T20:10:59Z'
+updated: '2026-12-12T20:18:19Z'
 generated_by: claude-sonnet
-workflow_run: 49020059560
+workflow_run: 49020770263
 issue: 3232
 language_version: 22.23.5
 library_version: 9.18.1
@@ -12,39 +12,34 @@ preview_url_light: https://storage.googleapis.com/anyplot-images/plots/maze-prin
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/maze-printable/javascript/muix/plot-dark.png
 preview_html_light: https://storage.googleapis.com/anyplot-images/plots/maze-printable/javascript/muix/plot-light.html
 preview_html_dark: https://storage.googleapis.com/anyplot-images/plots/maze-printable/javascript/muix/plot-dark.html
-quality_score: 81
+quality_score: 87
 review:
   strengths:
   - Randomized depth-first search with a seeded mulberry32 RNG carves a spanning tree,
-    so the 22 × 22 maze has exactly one route from S (top-left) to G (bottom-right)
+    so the 22 x 22 maze has exactly one route from S (top-left) to G (bottom-right)
     and is reproducible from the seed.
-  - 'Walls are square-capped 4 px CSS lines on the cell edges with a 1.75× heavier
-    closed outer boundary: print-friendly walls and passages wide enough for a pen.'
-  - 'The maze stays black walls on #FAF8F1 paper in both themes, so it keeps full
-    contrast on the dark page while the title and caption chrome flip via ANYPLOT_TOKENS.'
+  - 'MUI X draws the maze: every wall is a scatter datum at its cell-edge midpoint
+    in one of six series, and the marker slot (with useXScale) shapes it into a square-capped
+    wall segment, heavier for the boundary series.'
+  - 'The maze stays black walls on #FAF8F1 paper in both themes, keeping full contrast
+    on the dark page while the title and caption chrome flip via ANYPLOT_TOKENS.'
   - 'S and G are told apart at a glance: S is a bold ink letter, G sits on a brand-green
     #009E73 disc.'
   weaknesses:
-  - 'LM-01 (code): the file draws the data — the outer boundary, every wall <line>
-    and the S/G marks are SVG elements of its own MazeLayer (lines 113-176) beside
-    series={[]} (line 201), so MUI X plots no data → MUI X community has no series
-    type for a maze grid; the closest library-drawn form would hand the walls to a
-    LinePlot/ScatterPlot series instead of hand-drawn SVG. Likely cause: the custom
-    useDrawingArea() layer carrying the whole maze.'
-  - 'Suggestion: the gap between the title and the paper card is larger than the gap
-    between the card and the caption; balancing the vertical whitespace would tighten
-    the page.'
+  - 'Suggestion: the gap between the title and the paper card (about 105 px) is larger
+    than the gap between the card and the caption (about 75 px); balancing the vertical
+    whitespace would tighten the page.'
   image_description: |-
     Light render (plot-light.png):
       Background: warm off-white #FAF8F1 page; the maze sits on a same-colored paper card with a subtle grid-token border and rounded corners.
-      Chrome: centred title "maze-printable · javascript · muix · anyplot.ai" in dark ink at the top (about 43% of the width); grey caption "22 × 22 cells · seed 42 · solution route of 116 steps" at the bottom. All readable.
+      Chrome: centred title "maze-printable · javascript · muix · anyplot.ai" in dark ink at the top; grey caption "22 × 22 cells · seed 42 · solution route of 116 steps" at the bottom. All readable.
       Data: 22 × 22 maze with near-black #1A1A17 walls of one consistent thickness, a heavier closed outer boundary, bold "S" in the top-left cell and "G" on a #009E73 green disc in the bottom-right cell. Generous margin; nothing touches the edge.
       Legibility verdict: PASS
 
     Dark render (plot-dark.png):
-      Background: warm near-black #1A1A17 page; the maze keeps its light #FAF8F1 paper card (print artifact), a strongly framed panel.
-      Chrome: title in light ink and caption in light-grey inkSoft, both clearly readable on the dark page; no dark-on-dark text.
-      Data: identical to the light render — same walls, same S, same green G disc; only the page chrome flipped.
+      Background: warm near-black #1A1A17 page; the maze keeps its light #FAF8F1 paper card (a print artifact), a strongly framed panel.
+      Chrome: title in light ink and caption in light-grey inkSoft, both readable on the dark page; no dark-on-dark text.
+      Data: identical to the light render (same walls, same S, same green G disc); only the page chrome flipped.
       Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
@@ -56,8 +51,8 @@ review:
         score: 8
         max: 8
         passed: true
-        comment: Title 26 px, caption 16 px, S/G marks about 23 px CSS; all readable
-          in both themes
+        comment: Title 26 px, caption 16 px, S/G letters about 0.55 of a cell, all
+          readable in both themes
       - id: VQ-02
         name: No Overlap
         score: 6
@@ -69,22 +64,21 @@ review:
         score: 6
         max: 6
         passed: true
-        comment: Walls 4 px CSS with a 1.75x heavier outer boundary, clearly visible;
-          markers prominent
+        comment: Walls about 4 px CSS with a 1.75x heavier outer boundary; marks prominent
       - id: VQ-04
         name: Color Accessibility
         score: 2
         max: 2
         passed: true
-        comment: Near-black on off-white, maximal contrast; G told apart by its disc,
+        comment: Near-black on off-white paper; G told apart by its disc and letter,
           not by color alone
       - id: VQ-05
         name: Layout & Canvas
         score: 4
         max: 4
         passed: true
-        comment: 2400x2400 square canvas, maze centred with ample margin; nothing
-          clipped
+        comment: 2400x2400 square canvas, maze card fills the page with even side
+          margins; nothing clipped
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
@@ -96,8 +90,8 @@ review:
         score: 2
         max: 2
         passed: true
-        comment: 'Page backgrounds #FAF8F1 / #1A1A17; brand green #009E73 on the goal;
-          walls black on paper as the spec asks'
+        comment: 'Page #FAF8F1 / #1A1A17; brand green #009E73 on the goal disc; walls
+          black on paper as the spec asks'
     design_excellence:
       score: 11
       max: 20
@@ -107,22 +101,22 @@ review:
         score: 5
         max: 8
         passed: true
-        comment: Paper-card framing keeps the printable maze black on paper on the
-          dark page; clear title/caption hierarchy
+        comment: Paper card keeps the printable maze black on paper on the dark page;
+          title/caption hierarchy with a muted caption
       - id: DE-02
         name: Visual Refinement
         score: 3
         max: 6
         passed: true
-        comment: Card padding of 0.75 cells, rounded card corners, square linecaps
-          so wall joints close cleanly
+        comment: 0.75-cell card padding, rounded card corners, heavier outer boundary
+          and square linecaps closing the wall joints
       - id: DE-03
         name: Data Storytelling
         score: 3
         max: 6
         passed: true
         comment: Goal made the focal point with a green disc against the plain ink
-          S; caption gives a difficulty cue
+          S; caption gives the route length as a difficulty cue
     spec_compliance:
       score: 15
       max: 15
@@ -132,7 +126,7 @@ review:
         score: 5
         max: 5
         passed: true
-        comment: Rectangular grid maze with walls on cell edges, no data axes
+        comment: Rectangular grid maze, walls on cell edges, no data axes
       - id: SC-02
         name: Required Features
         score: 4
@@ -140,20 +134,20 @@ review:
         passed: true
         comment: 'DFS single-solution maze, S/G marks, consistent walls with heavier
           boundary, print margins, black on white, pen-width passages: every Notes
-          and C1-C5 bullet met'
+          bullet and C1-C5 met'
       - id: SC-03
         name: Data Mapping
         score: 3
         max: 3
         passed: true
-        comment: Walls exactly on cell edges from the carved spanning tree; start
-          top-left, goal bottom-right
+        comment: Each wall segment sits at its cell-edge midpoint; start top-left,
+          goal bottom-right
       - id: SC-04
         name: Title & Legend
         score: 3
         max: 3
         passed: true
-        comment: Title matches the mandated format; no legend needed (N/A)
+        comment: Title matches the mandated format; legend N/A
     data_quality:
       score: 15
       max: 15
@@ -163,8 +157,8 @@ review:
         score: 6
         max: 6
         passed: true
-        comment: Dead ends, long corridors and short branches present; single route
-          guaranteed by the spanning tree
+        comment: Dead ends, long corridors and short branches; single route guaranteed
+          by the spanning tree
       - id: DQ-02
         name: Realistic Context
         score: 5
@@ -176,8 +170,8 @@ review:
         score: 4
         max: 4
         passed: true
-        comment: 22 x 22 inside the recommended 15-40 range; passages about 41 px
-          CSS wide
+        comment: 22 x 22 inside the recommended 15-40 range; passages about 72 px
+          wide in the render. No Check values in the Notes
     code_quality:
       score: 10
       max: 10
@@ -187,8 +181,8 @@ review:
         score: 3
         max: 3
         passed: true
-        comment: Flat top-level generation; MazeLayer is the hook-reading layer component
-          the library asks for
+        comment: Flat top-level generation; MazeMarker is the marker slot MUI X calls
+          per datum, not scored
       - id: CQ-02
         name: Reproducibility
         score: 2
@@ -200,50 +194,53 @@ review:
         score: 2
         max: 2
         passed: true
-        comment: ChartsContainer and useDrawingArea both used
+        comment: ScatterChart and useXScale both used
       - id: CQ-04
         name: Code Elegance
         score: 2
         max: 2
         passed: true
-        comment: Maze generation has no library call to replace it; no fake UI
+        comment: Maze generation and BFS have no library call to replace them; no
+          fake UI
       - id: CQ-05
         name: Output & API
         score: 1
         max: 1
         passed: true
-        comment: Default-exports a component sized to ANYPLOT_SIZE, v9 ChartsContainer
+        comment: Default-exports a component sized to ANYPLOT_SIZE, v9 ScatterChart
           API, skipAnimation set
     library_mastery:
-      score: 0
+      score: 6
       max: 10
       items:
       - id: LM-01
         name: Idiomatic Usage
-        score: 0
+        score: 4
         max: 5
-        passed: false
-        comment: 'The file draws the data: walls and marks are SVG elements of its
-          own MazeLayer beside an empty series (route)'
+        passed: true
+        comment: Walls handed to MUI X as six ScatterChart series in cell units; axes
+          hidden with position 'none', reverse y-axis for row order, hideLegend and
+          disableHitArea
       - id: LM-02
         name: Distinctive Features
-        score: 0
+        score: 2
         max: 5
         passed: false
-        comment: The file draws the data, so no LM credit (route)
+        comment: 'The slots API: a marker slot reads useXScale() and shapes each scatter
+          datum into a wall segment or mark'
   verdict: APPROVED
   model: claude-opus-5-5
   criteria_version: qc-933b623afc.aqr-60cf7fd770.sg-461c4c05fa.lib-56c14fb5c8
-  rendered_at: '2026-12-12T20:08:03Z'
-  drawn_by_file: no_data
+  rendered_at: '2026-12-12T20:15:20Z'
 impl_tags:
   dependencies: []
   techniques:
-  - patches
   - annotations
+  - layer-composition
   - html-export
   patterns:
   - data-generation
+  - iteration-over-groups
   dataprep: []
   styling:
   - minimal-chrome
