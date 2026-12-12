@@ -1,7 +1,7 @@
 // anyplot.ai
 // bubble-packed: Basic Packed Bubble Chart
-// Library: muix 9.16.0 | JavaScript 22.23.3
-// Quality: 85/100 | Updated: 2026-10-24
+// Library: muix 9.18.1 | JavaScript 22.23.5
+// Quality: 80/100 | Updated: 2026-12-12
 //# anyplot-orientation: square
 import { ChartsContainer } from "@mui/x-charts/ChartsContainer";
 import { useDrawingArea } from "@mui/x-charts/hooks";
@@ -65,7 +65,8 @@ const data = [
 ];
 
 // Plot: reads only data and the constants above
-const groups = Array.from(new Set(data.map((d) => d[GROUP])));
+const records = data.filter((d) => d[VALUE] != null && d[LABEL] != null);
+const groups = Array.from(new Set(records.map((d) => d[GROUP])));
 
 const groupMeta = Object.fromEntries(
   groups.map((g, i) => {
@@ -85,9 +86,9 @@ const groupMeta = Object.fromEntries(
   }),
 );
 
-const totalValue = data.reduce((sum, d) => sum + d[VALUE], 0);
+const totalValue = records.reduce((sum, d) => sum + d[VALUE], 0);
 const TITLE = "bubble-packed · javascript · muix · anyplot.ai";
-const SUBTITLE = `${data.length} bubbles (${LABEL}) · ${groups.length} groups (${GROUP}) · Area ∝ ${VALUE}, total ${totalValue.toLocaleString("en-US")}`;
+const SUBTITLE = `${records.length} bubbles (${LABEL}) · ${groups.length} groups (${GROUP}) · Area ∝ ${VALUE}, total ${totalValue.toLocaleString("en-US")}`;
 
 function PackedBubblesLayer() {
   const { left, top, width, height } = useDrawingArea();
@@ -109,7 +110,7 @@ function PackedBubblesLayer() {
   );
 
   let seedState = 42;
-  const bubbles = data.map((d) => {
+  const bubbles = records.map((d) => {
     const groupName = d[GROUP];
     const anchor = anchors[groupName];
     seedState = (seedState * 1664525 + 1013904223) % 4294967296;
