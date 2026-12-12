@@ -76,10 +76,10 @@ const data = (() => {
 })();
 
 // Plot: reads only data and the constants above
-// ISO dates are read as local midnight, the frame the time axis places its ticks in
+// ISO dates are read as UTC midnight, the frame the utc axis places its ticks in
 const rows = [...data].sort((a, b) => Date.parse(a[DATE]) - Date.parse(b[DATE]));
 const n = rows.length;
-const dates = rows.map((d) => new Date(`${d[DATE]}T00:00:00`));
+const dates = rows.map((d) => new Date(d[DATE]));
 const closes = rows.map((d) => d[CLOSE] ?? null);
 const smas = rows.map((d) => d[SMA] ?? null);
 const uppers = rows.map((d) => d[UPPER_BAND] ?? null);
@@ -105,8 +105,8 @@ const widthShare = rows.map((_, i) =>
 );
 const narrowest = widthShare.indexOf(Math.min(...widthShare));
 
-const dayFormat = new Intl.DateTimeFormat("en-US", { month: "short", day: "numeric" });
-const fullFormat = new Intl.DateTimeFormat("en-US", { month: "short", day: "numeric", year: "numeric" });
+const dayFormat = new Intl.DateTimeFormat("en-US", { month: "short", day: "numeric", timeZone: "UTC" });
+const fullFormat = new Intl.DateTimeFormat("en-US", { month: "short", day: "numeric", year: "numeric", timeZone: "UTC" });
 const squeezeNote =
   bandRuns.length > 0
     ? ` · narrowest band ${(widthShare[narrowest] * 100).toFixed(1)} % of the SMA on ${fullFormat.format(dates[narrowest])}`
@@ -200,12 +200,13 @@ export default function Chart() {
         ]}
         xAxis={[
           {
-            scaleType: "time",
+            scaleType: "utc",
             data: dates,
             domainLimit: "strict",
             label: DATE,
             height: 64,
             tickNumber: 10,
+            tickMinStep: 24 * 60 * 60 * 1000,
             valueFormatter: (v: Date) => dayFormat.format(v),
             tickLabelStyle: { fontSize: 14, fill: t.inkSoft },
             labelStyle: { fontSize: 16, fill: t.ink },
