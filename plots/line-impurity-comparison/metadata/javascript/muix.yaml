@@ -13,44 +13,40 @@ preview_url_light: https://storage.googleapis.com/anyplot-images/plots/line-impu
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/line-impurity-comparison/javascript/muix/plot-dark.png
 preview_html_light: https://storage.googleapis.com/anyplot-images/plots/line-impurity-comparison/javascript/muix/plot-light.html
 preview_html_dark: https://storage.googleapis.com/anyplot-images/plots/line-impurity-comparison/javascript/muix/plot-dark.html
-quality_score: 88
+quality_score: 87
 review:
   strengths:
   - Both curves are computed from the spec formulas, and the entropy edge case is
-    closed explicitly with its limit 0 at p = 0 and p = 1, so both arches reach zero
-    at both ends with no gap or spike
+    closed with its limit 0 at p = 0 and p = 1, so both arches reach zero with no
+    gap or spike
   - The legend states both formulas as readable Unicode mathematics (2p(1 − p), −p
     log₂p − (1 − p) log₂(1 − p)), with glyph fills matched to the peak marks
-  - The peak annotation uses MUI X's native ChartsReferenceLine plus a custom SVG
-    layer positioned with the useXScale/useYScale hooks, so the 'Maximum 1.00' and
-    'Maximum 0.50' labels sit beside the peaks in data coordinates
+  - The peak annotation composes MUI X's ChartsReferenceLine with an SVG layer positioned
+    through useXScale/useYScale, so the 'Maximum 1.00' and 'Maximum 0.50' labels sit
+    beside the peaks in data coordinates
   - showMark as a per-index predicate draws markers only at the p = 0.5 peaks, and
-    the [data-series] sx selectors style each line, area and mark through the v9 CSS
-    classes
-  - The layered area washes put Gini's fill under entropy's, so the entropy-only band
-    shows exactly where the two criteria differ
-  - Theme tokens drive all chrome; data colours (#009E73 green, Imprint purple) are
-    identical in both renders and all text is readable in both themes
+    [data-series] sx selectors style each line, area and mark
+  - Layered area washes put Gini's fill under entropy's, so the entropy-only band
+    shows where the criteria differ
+  - Theme tokens drive all chrome; data colours are identical in both renders and
+    all text is readable in both themes
   - The interactive HTML has per-series tooltips with 3-decimal value formatters
   weaknesses:
   - 'Suggestion: draw the dashed p = 0.5 reference line beneath the peak marks, or
     stop it short of them, so it does not run across the two dots.'
-  - 'Suggestion: use the same decimal count on both axes (x ticks show 0.00, y ticks
-    show 0.0) for a calmer tick rhythm.'
   - 'Suggestion: the bottom label ''Maximum impurity at p = 0.50'' repeats what the
-    two peak labels and the line already say; a shorter ''p = 0.50'' would reduce
-    text.'
+    peak labels and the line already say; a shorter ''p = 0.50'' would reduce text.'
   image_description: |-
     Light render (plot-light.png):
       Background: warm off-white #FAF8F1, not pure white.
-      Chrome: bold dark title "line-impurity-comparison · javascript · muix · anyplot.ai" top-left (~43% of width) with a softer subtitle "101 evaluation points, p = 0.00 to 1.00 in steps of 0.01"; horizontal legend centered above the plot with formulas; y-axis "Impurity" (ticks 0.0–1.0), x-axis "Probability of class 1 (p)" (ticks 0.00–1.00); subtle horizontal grid lines; all text dark and readable.
-      Data: Gini impurity arch in brand green #009E73 peaking at 0.50, entropy arch in Imprint purple peaking at 1.00, both reaching 0 at p = 0 and p = 1; translucent area washes under each (blue-grey under Gini, lavender between the curves); filled peak markers at p = 0.5 with bold "Maximum 1.00" / "Maximum 0.50" labels; dashed vertical reference line at p = 0.5 labelled "Maximum impurity at p = 0.50" near the x axis.
+      Chrome: bold dark title "line-impurity-comparison · javascript · muix · anyplot.ai" top-left (~43% of width) with a soft-ink subtitle "101 evaluation points, p = 0.00 to 1.00 in steps of 0.01"; horizontal legend centred above the plot with both formulas; y-axis "Impurity" (0.0–1.0), x-axis "Probability of class 1 (p)" (0.00–1.00); subtle horizontal grid; all text dark and readable.
+      Data: Gini arch in brand green #009E73 peaking at 0.50, entropy arch in Imprint purple peaking at 1.00, both reaching 0 at p = 0 and p = 1; translucent washes (blue-grey under Gini, lavender between the curves); filled peak marks at p = 0.5 with bold "Maximum 1.00" / "Maximum 0.50" labels; dashed vertical reference line at p = 0.5 labelled "Maximum impurity at p = 0.50" near the x axis.
       Legibility verdict: PASS
 
     Dark render (plot-dark.png):
       Background: warm near-black #1A1A17, not pure black.
-      Chrome: title, subtitle, legend, axis titles and tick labels in light ink; grid lines subtle but visible; dashed reference line light grey; no dark-on-dark text.
-      Data: green and purple curves, markers and washes identical in hue to the light render (washes are darker because they blend with the dark page); peak markers outlined in the page colour.
+      Chrome: title, subtitle, legend, axis titles and ticks in light ink; grid subtle but visible; dashed reference line light grey; no dark-on-dark text.
+      Data: green and purple curves, marks and washes identical in hue to the light render (washes darker as they blend with the page); peak marks outlined in the page colour.
       Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
@@ -62,22 +58,22 @@ review:
         score: 8
         max: 8
         passed: true
-        comment: Explicit sizes (title 22, axis 16, ticks 14, legend 16, labels 15
-          css px); readable in both themes
+        comment: Explicit sizes (title 22, axis titles 16, ticks 14, legend 16, peak
+          labels 15 css px); every text readable in both themes
       - id: VQ-02
         name: No Overlap
         score: 6
         max: 6
         passed: true
-        comment: Peak labels clear of curves and marks; reference-line label clear
+        comment: Peak labels sit clear of curves and marks; reference-line label clear
           of the Gini curve
       - id: VQ-03
         name: Element Visibility
         score: 6
         max: 6
         passed: true
-        comment: 3.5 px lines, 7 px peak marks with page-colour outline; legend glyphs
-          visible in both themes
+        comment: 3.5 px lines, 7 px peak marks outlined in the page colour; legend
+          glyphs filled and visible in both themes
       - id: VQ-04
         name: Color Accessibility
         score: 2
@@ -90,21 +86,21 @@ review:
         score: 4
         max: 4
         passed: true
-        comment: 3200x1800; balanced margins, the plot fills the canvas, headroom
+        comment: 3200x1800; plot fills the canvas with balanced margins, headroom
           keeps the entropy peak label inside
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
         max: 2
         passed: true
-        comment: '''Probability of class 1 (p)'' and ''Impurity'' (unitless quantity)'
+        comment: '''Probability of class 1 (p)'' and ''Impurity'' (unitless)'
       - id: VQ-07
         name: Palette Compliance
         score: 2
         max: 2
         passed: true
-        comment: 'First series #009E73, second Imprint position 2; correct backgrounds
-          in both themes'
+        comment: 'First series #009E73, second Imprint position 2; #FAF8F1 / #1A1A17
+          backgrounds'
     design_excellence:
       score: 11
       max: 20
@@ -115,7 +111,7 @@ review:
         max: 8
         passed: true
         comment: Title/subtitle hierarchy with a data-derived subtitle; bold peak
-          labels against soft-ink chrome
+          values against soft-ink chrome
       - id: DE-02
         name: Visual Refinement
         score: 3
@@ -129,7 +125,7 @@ review:
         max: 6
         passed: true
         comment: Layered fills make the entropy-only band read as the gap between
-          the criteria
+          the two criteria
     spec_compliance:
       score: 15
       max: 15
@@ -145,22 +141,22 @@ review:
         score: 4
         max: 4
         passed: true
-        comment: Smooth symmetric arches, curves reach 0 at both ends, distinct colours,
-          legend with formulas as readable maths, maximum at p = 0.5 annotated, light
-          grid
+        comment: 'C1–C5 all met: symmetric arches, both reach 0 at p=0 and p=1, distinct
+          colours, legend with Unicode formulas, maximum at p=0.5 annotated; light
+          grid'
       - id: SC-03
         name: Data Mapping
         score: 3
         max: 3
         passed: true
-        comment: p on x over [0, 1], impurity on y from 0; no visible spline overshoot
-          at 101 samples
+        comment: p on x over [0,1], y from 0; natural spline over 101 samples shows
+          no visible overshoot
       - id: SC-04
         name: Title & Legend
         score: 3
         max: 3
         passed: true
-        comment: Correct mandated title; legend labels name each metric and formula
+        comment: Mandated title; legend names each metric with its formula
     data_quality:
       score: 15
       max: 15
@@ -170,8 +166,7 @@ review:
         score: 6
         max: 6
         passed: true
-        comment: Full range, both maxima, both endpoint zeros, and the gap between
-          the curves
+        comment: Full range, both maxima, endpoint zeros and the gap between the curves
       - id: DQ-02
         name: Realistic Context
         score: 5
@@ -183,8 +178,8 @@ review:
         score: 4
         max: 4
         passed: true
-        comment: 'Checked on the axis: Gini max 0.50 and entropy max 1.00 at p = 0.50,
-          both 0 at p = 0 and p = 1, all computed by the code'
+        comment: 'Checked on the axis: Gini max 0.50 and entropy max 1.00 at p=0.50,
+          both 0 at p=0 and p=1, computed in lines 29–31'
     code_quality:
       score: 10
       max: 10
@@ -207,7 +202,7 @@ review:
         score: 2
         max: 2
         passed: true
-        comment: LineChart, ChartsReferenceLine and the hooks are all used
+        comment: LineChart, ChartsReferenceLine and the hooks all used
       - id: CQ-04
         name: Code Elegance
         score: 2
@@ -221,7 +216,7 @@ review:
         passed: true
         comment: Default export, skipAnimation, sized to ANYPLOT_SIZE, v9 classes
     library_mastery:
-      score: 7
+      score: 6
       max: 10
       items:
       - id: LM-01
@@ -229,19 +224,24 @@ review:
         score: 4
         max: 5
         passed: true
-        comment: Per-index showMark predicate, per-series data-series sx selectors,
+        comment: Per-index showMark predicate, per-series [data-series] sx selectors,
           axis valueFormatters
       - id: LM-02
         name: Distinctive Features
-        score: 3
+        score: 2
         max: 5
         passed: true
-        comment: ChartsReferenceLine child plus a custom SVG layer composed into the
-          chart with useXScale/useYScale
+        comment: ChartsReferenceLine child and an SVG layer composed into the chart
+          via useXScale/useYScale
   verdict: APPROVED
   model: claude-opus-5-5
-  criteria_version: qc-899b86ffde.aqr-869a70087c.sg-c73b4641dd.lib-f7283eb626
+  criteria_version: qc-933b623afc.aqr-60cf7fd770.sg-461c4c05fa.lib-56c14fb5c8
   rendered_at: '2026-11-08T03:18:52Z'
+  last_kept:
+    pr: 20093
+    code: no_visible_improvement
+    note: '#20093 was kept because the review saw no visible improvement over the
+      live version.'
 impl_tags:
   dependencies: []
   techniques:

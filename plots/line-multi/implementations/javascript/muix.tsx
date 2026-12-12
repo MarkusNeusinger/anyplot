@@ -1,7 +1,7 @@
 // anyplot.ai
 // line-multi: Multi-Line Comparison Plot
-// Library: muix 9.17.0 | JavaScript 22.23.4
-// Quality: 86/100 | Updated: 2026-11-08
+// Library: muix 9.18.1 | JavaScript 22.23.5
+// Quality: 86/100 | Updated: 2026-12-12
 
 import { LineChart } from "@mui/x-charts/LineChart";
 
@@ -10,48 +10,46 @@ const t = window.ANYPLOT_TOKENS;
 // Constants
 const X_PAD_SHARE = 0.03; // share of the x range added on both sides so the end markers stay whole
 const Y_PAD_SHARE = 0.06; // share of the value range added below and above the data
+const Y_TITLE = "Average temperature (°C)"; // axis title, unit included
 
 // Columns: set these to your data's column names
 const MONTH = "Month"; // role: x
-const CITY = "City"; // role: series
-const TEMP = "Average temperature (°C)"; // role: y
+const CITIES = ["Reykjavik", "Berlin", "Dubai", "Singapore"]; // role: y
 
 // Data: replace this block with your own records, one object per row
 // Monthly mean temperatures of four cities in distinct climate zones.
-const data = Object.entries({
-  Reykjavik: [0, 1, 2, 5, 8, 11, 13, 13, 10, 6, 3, 1],
-  Berlin: [1, 2, 6, 11, 16, 19, 21, 21, 16, 11, 6, 2],
-  Dubai: [19, 20, 24, 29, 34, 36, 38, 38, 35, 31, 25, 21],
-  Singapore: [27, 27, 28, 28, 28, 28, 28, 28, 27, 27, 27, 27],
-}).flatMap(([city, temps]) =>
-  ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"].map((month, i) => ({
-    [MONTH]: month,
-    [CITY]: city,
-    [TEMP]: temps[i],
-  })),
-);
+const MONTH_NAMES = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
+const TEMPS = [
+  [0, 1, 2, 5, 8, 11, 13, 13, 10, 6, 3, 1],
+  [1, 2, 6, 11, 16, 19, 21, 21, 16, 11, 6, 2],
+  [19, 20, 24, 29, 34, 36, 38, 38, 35, 31, 25, 21],
+  [27, 27, 28, 28, 28, 28, 28, 28, 27, 27, 27, 27],
+];
+const data = MONTH_NAMES.map((month, i) => ({
+  [MONTH]: month,
+  ...Object.fromEntries(CITIES.map((city, c) => [city, TEMPS[c][i]])),
+}));
 
 // Plot: reads only data and the constants above
 // Months keep their order of appearance and sit on an index axis, so the axis can pad past the end markers.
-const months = [...new Set(data.map((d) => d[MONTH]))];
-const cities = [...new Set(data.map((d) => d[CITY]))];
+const months = data.map((d) => d[MONTH]);
 const xs = months.map((_, i) => i);
-const lines = cities.map((city, i) => ({
+const lines = CITIES.map((city, i) => ({
   id: `city-${i}`,
   label: city,
   color: t.palette[i],
-  values: months.map((m) => data.find((d) => d[CITY] === city && d[MONTH] === m)?.[TEMP] ?? null),
+  values: data.map((d) => d[city] ?? null),
 }));
 
-const temps = data.map((d) => d[TEMP]);
+const temps = data.flatMap((d) => CITIES.map((city) => d[city])).filter((v) => v != null);
 const yLow = Math.min(...temps);
 const yHigh = Math.max(...temps);
 const yPad = (yHigh - yLow) * Y_PAD_SHARE;
 const xPad = (xs.length - 1) * X_PAD_SHARE;
-const unit = TEMP.match(/\(([^)]+)\)/)?.[1] ?? "";
+const unit = Y_TITLE.match(/\(([^)]+)\)/)?.[1] ?? "";
 
 const TITLE = "line-multi · javascript · muix · anyplot.ai";
-const SUBTITLE = `${cities.length} series × ${months.length} ${MONTH.toLowerCase()}s · range ${yLow} to ${yHigh} ${unit}`;
+const SUBTITLE = `${CITIES.length} series × ${months.length} ${MONTH.toLowerCase()}s · range ${yLow} to ${yHigh} ${unit}`;
 const HEADER_H = 80;
 const LEGEND_H = 44;
 
@@ -88,7 +86,7 @@ export default function Chart() {
           {
             min: yLow - yPad,
             max: yHigh + yPad,
-            label: TEMP,
+            label: Y_TITLE,
             width: 76,
             tickLabelStyle: { fontSize: 14, fill: t.inkSoft },
             labelStyle: { fontSize: 16, fill: t.ink },
