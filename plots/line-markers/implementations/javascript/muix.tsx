@@ -26,43 +26,43 @@ const Y_PAD_SHARE = 0.15; // share of the y range added below and above the data
 
 // Columns: set these to your data's column names
 const CHECKPOINT = "QC checkpoint (sequential reading)"; // role: x
-const STATION = "Assembly station"; // role: series
-const TORQUE = "Torque (N·m)"; // role: y
+const TORQUE = ["Station A", "Station B"]; // role: y
 const TARGET = "Target torque (N·m)"; // role: extra
+const Y_LABEL = "Torque (N·m)"; // axis title, with the unit
 
 // Data: replace this block with your own records, one object per row
 // Torque-wrench readings at 14 sequential fastener checkpoints on two assembly stations.
-const data = Object.entries({
+const readings = {
   "Station A": [42.6, 42.3, 42.7, 42.4, 42.8, 42.2, 42.5, 42.6, 42.3, 42.7, 42.4, 42.5, 42.6, 42.3],
   "Station B": [41.9, 42.0, 41.7, 42.1, 41.8, 41.6, 41.9, 41.5, 41.8, 41.7, 41.9, 41.6, 41.8, 41.7],
-}).flatMap(([station, readings]) =>
-  readings.map((torque, i) => ({ [CHECKPOINT]: i + 1, [STATION]: station, [TORQUE]: torque, [TARGET]: 42.5 })),
-);
+};
+const data = readings["Station A"].map((_, i) => ({
+  [CHECKPOINT]: i + 1,
+  ...Object.fromEntries(TORQUE.map((col) => [col, readings[col][i]])),
+  [TARGET]: 42.5,
+}));
 
 // Plot: reads only data and the constants above
-const stations = [...new Set(data.map((d) => d[STATION]))];
-const checkpoints = [...new Set(data.map((d) => d[CHECKPOINT]))].sort((a, b) => a - b);
-const lines = stations.map((station, i) => ({
+const checkpoints = data.map((d) => d[CHECKPOINT]).filter((c) => c != null).sort((a, b) => a - b);
+const lines = TORQUE.map((station, i) => ({
   id: `series-${i}`,
   label: station,
   color: t.palette[i],
   marker: MARKERS[i],
-  values: checkpoints.map(
-    (c) => data.find((d) => d[STATION] === station && d[CHECKPOINT] === c)?.[TORQUE] ?? null,
-  ),
+  values: checkpoints.map((c) => data.find((d) => d[CHECKPOINT] === c)?.[station] ?? null),
 }));
 const target = data.find((d) => d[TARGET] != null)?.[TARGET];
 
-const torques = data.map((d) => d[TORQUE]);
+const torques = data.flatMap((d) => TORQUE.map((col) => d[col])).filter((v) => v != null);
 const yLow = Math.min(...torques, target ?? Infinity);
 const yHigh = Math.max(...torques, target ?? -Infinity);
 const yPad = (yHigh - yLow) * Y_PAD_SHARE;
 const xPad = (checkpoints[checkpoints.length - 1] - checkpoints[0]) * X_PAD_SHARE;
-const unit = TORQUE.match(/\(([^)]+)\)/)?.[1] ?? "";
+const unit = Y_LABEL.match(/\(([^)]+)\)/)?.[1] ?? "";
 const targetName = TARGET.replace(/\s*\(.*\)\s*$/, "");
 
 const TITLE = "Fastener Torque QC · line-markers · javascript · muix · anyplot.ai";
-const SUBTITLE = `${torques.length} readings at ${checkpoints.length} checkpoints from ${stations.length} stations · range ${Math.min(...torques).toFixed(1)}–${Math.max(...torques).toFixed(1)} ${unit}`;
+const SUBTITLE = `${torques.length} readings at ${checkpoints.length} checkpoints from ${TORQUE.length} stations · range ${Math.min(...torques).toFixed(1)}–${Math.max(...torques).toFixed(1)} ${unit}`;
 const HEADER_H = 84;
 
 // Markers drawn at the exact (x, y) of every reading
@@ -167,7 +167,7 @@ export default function Chart() {
           {
             min: yLow - yPad,
             max: yHigh + yPad,
-            label: TORQUE,
+            label: Y_LABEL,
             width: 76,
             valueFormatter: (v: number) => v.toFixed(1),
             tickLabelStyle: { fontSize: 14, fill: t.inkSoft },
