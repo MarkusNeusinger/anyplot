@@ -224,7 +224,7 @@ const cookGrid = Array.from(
 );
 
 const POINT_COLOR = t.palette[0];
-const SMOOTH_COLOR = t.palette[2];
+const SMOOTH_COLOR = t.palette[1];
 const CONTOUR_COLOR = t.inkSoft;
 const REF_LINE_STYLE = { stroke: t.inkSoft, strokeWidth: 1.5, strokeDasharray: "6 5", opacity: 0.75 };
 const AXIS_LABEL_STYLE = { fill: t.ink, fontSize: 15, fontWeight: 600, fontFamily: FONT };
@@ -234,39 +234,6 @@ const CHART_MARGIN = { top: 14, right: 26, bottom: 54, left: 74 };
 const LABEL_FONT_SIZE = 14;
 const LABEL_CHAR_W = 8.6;
 const LABEL_STYLE = { fontSize: LABEL_FONT_SIZE, fontWeight: 600, fontFamily: FONT };
-
-type Anchor = "start" | "middle" | "end";
-
-// Candidate label positions around a marker (dx, dy = baseline offset), in order of preference
-const LABEL_CANDIDATES: { dx: number; dy: number; anchor: Anchor }[] = [
-  { dx: 9, dy: -6, anchor: "start" },
-  { dx: -9, dy: -6, anchor: "end" },
-  { dx: 9, dy: 16, anchor: "start" },
-  { dx: -9, dy: 16, anchor: "end" },
-  { dx: 11, dy: 5, anchor: "start" },
-  { dx: -11, dy: 5, anchor: "end" },
-  { dx: 0, dy: -11, anchor: "middle" },
-  { dx: 0, dy: 22, anchor: "middle" },
-];
-
-interface Box {
-  x0: number;
-  y0: number;
-  x1: number;
-  y1: number;
-}
-
-function labelBox(tx: number, ty: number, text: string, anchor: Anchor): Box {
-  const w = text.length * LABEL_CHAR_W;
-  const x0 = anchor === "start" ? tx : anchor === "end" ? tx - w : tx - w / 2;
-  return { x0, y0: ty - LABEL_FONT_SIZE * 0.78, x1: x0 + w, y1: ty + LABEL_FONT_SIZE * 0.2 };
-}
-
-function boxCircleGap(b: Box, cx: number, cy: number) {
-  const nx = Math.max(b.x0, Math.min(cx, b.x1));
-  const ny = Math.max(b.y0, Math.min(cy, b.y1));
-  return Math.hypot(cx - nx, cy - ny);
-}
 
 interface PanelOverlayProps {
   xs: number[];
@@ -281,37 +248,19 @@ function PanelOverlay({ xs, ys, qqLine, cookContours, clipId }: PanelOverlayProp
   const yScale = useYScale() as (v: number) => number;
   const { left, top, width, height } = useDrawingArea();
 
-  const markers = xs.map((x, i) => ({ px: xScale(x), py: yScale(ys[i]) }));
-  const labelled = influentialIndices.map((i) => ({ i, ...markers[i], text: String(data[i][OBS_ID]) }));
-  const markerClearance = MARKER_SIZE + 2;
-
-  // Pick, per label, the candidate that stays clear of other markers and placed labels
-  // and keeps the label nearer to its own marker than to any other labelled one
-  const placed: (Box & { tx: number; ty: number; anchor: Anchor; text: string })[] = [];
-  labelled.forEach(({ i, px, py, text }) => {
-    let best = { score: Infinity, tx: px, ty: py, anchor: "start" as Anchor, box: labelBox(px, py, text, "start") };
-    LABEL_CANDIDATES.forEach(({ dx, dy, anchor }, order) => {
-      const tx = px + dx;
-      const ty = py + dy;
-      const box = labelBox(tx, ty, text, anchor);
-      const cx = (box.x0 + box.x1) / 2;
-      const cy = (box.y0 + box.y1) / 2;
-      let score = order * 0.5;
-      if (box.x0 < left || box.x1 > left + width || box.y0 < top || box.y1 > top + height) score += 200;
-      markers.forEach((m, j) => {
-        if (j !== i && boxCircleGap(box, m.px, m.py) < markerClearance) score += 8;
-      });
-      labelled.forEach((o) => {
-        if (o.i === i) return;
-        if (boxCircleGap(box, o.px, o.py) < markerClearance) score += 100;
-        if (Math.hypot(cx - o.px, cy - o.py) < 1.5 * Math.hypot(cx - px, cy - py)) score += 60;
-      });
-      placed.forEach((b) => {
-        if (box.x0 < b.x1 && box.x1 > b.x0 && box.y0 < b.y1 && box.y1 > b.y0) score += 150;
-      });
-      if (score < best.score) best = { score, tx, ty, anchor, box };
-    });
-    placed.push({ ...best.box, tx: best.tx, ty: best.ty, anchor: best.anchor, text });
+  // Fixed offset up and to the right of each marker; flipped to the other side near a drawing-area edge
+  const placed = influentialIndices.map((i) => {
+    const text = String(data[i][OBS_ID]);
+    const px = xScale(xs[i]);
+    const py = yScale(ys[i]);
+    const nearRight = px + 9 + text.length * LABEL_CHAR_W > left + width;
+    const nearTop = py - 6 - LABEL_FONT_SIZE < top;
+    return {
+      text,
+      tx: px + (nearRight ? -9 : 9),
+      ty: py + (nearTop ? 16 : -6),
+      anchor: (nearRight ? "end" : "start") as "start" | "end",
+    };
   });
 
   return (
@@ -343,7 +292,8 @@ function PanelOverlay({ xs, ys, qqLine, cookContours, clipId }: PanelOverlayProp
             [1, -1].map((sign) => {
               const cookAt = (h: number) => sign * Math.sqrt((level * p * (1 - h)) / h);
               const path = cookGrid
-                .map((h, idx) => `${idx === 0 ? "M" : "L"}${xScale(h).toFixed(1)},${yScale(cookAt(h)).toFixed(1)}`)
+                .filter((h) => Number.isFinite(yScale(cookAt(h))))
+                .map((h, idx) => `${idx === 0 ? "M" : "L"}${xScale(h)},${yScale(cookAt(h))}`)
                 .join(" ");
               const labelH = levAxisMax - levSpan * 0.04;
               const ly = yScale(cookAt(labelH)) + (sign > 0 ? -6 : 15);
