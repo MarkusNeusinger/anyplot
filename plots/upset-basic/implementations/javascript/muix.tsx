@@ -1,7 +1,7 @@
 // anyplot.ai
 // upset-basic: UpSet Plot for Multi-Set Intersection Analysis
 // Library: muix 9.18.1 | JavaScript 22.23.5
-// Quality: 85/100 | Updated: 2026-12-12
+// Quality: 87/100 | Updated: 2026-12-12
 import { BarChart } from "@mui/x-charts/BarChart";
 import { ChartsContainer } from "@mui/x-charts/ChartsContainer";
 import { useXScale, useYScale, useDrawingArea } from "@mui/x-charts/hooks";
@@ -71,12 +71,16 @@ const columnIds = intersections.map((d) => d.key);
 // Degree (sets per intersection) is ordered, so it takes steps of the sequential
 // ramp, spread over the degrees the shown intersections have
 const degreesShown = [...new Set(intersections.map((d) => d.members.length))].sort((a, b) => a - b);
-const [seqA, seqB] = [t.seq[0], t.seq[1]].map((hex) => [16, 8, 0].map((s) => (parseInt(hex.slice(1), 16) >> s) & 255));
+const rampAt = (stops, v) => {
+  const x = Math.min(1, Math.max(0, v));
+  const i = Math.max(1, stops.findIndex(([p]) => p >= x));
+  const [[p0, c0], [p1, c1]] = [stops[i - 1], stops[i]];
+  const f = (x - p0) / (p1 - p0);
+  const ch = (c, k) => parseInt(c.slice(1 + 2 * k, 3 + 2 * k), 16);
+  return "#" + [0, 1, 2].map((k) => Math.round(ch(c0, k) + (ch(c1, k) - ch(c0, k)) * f).toString(16).padStart(2, "0")).join("");
+};
 const degreeColor = new Map(
-  degreesShown.map((k, i) => {
-    const f = degreesShown.length > 1 ? i / (degreesShown.length - 1) : 0;
-    return [k, `rgb(${seqA.map((v, c) => Math.round(v + (seqB[c] - v) * f)).join(",")})`];
-  }),
+  degreesShown.map((k, i) => [k, rampAt(t.seqMarks, degreesShown.length > 1 ? i / (degreesShown.length - 1) : 0)]),
 );
 
 const SUBTITLE = `${membership.size.toLocaleString("en-US")} ${GENE.toLowerCase()}s across ${sets.length} assays · the ${intersections.length} largest of ${comboCounts.size} intersections, sorted by size`;

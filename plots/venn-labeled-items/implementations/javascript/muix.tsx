@@ -1,7 +1,8 @@
 // anyplot.ai
 // venn-labeled-items: Chartgeist-Style Venn Diagram with Labeled Items
-// Library: muix 9.17.0 | JavaScript 22.23.4
-// Quality: 88/100 | Updated: 2026-11-08
+// Library: muix 9.18.1 | JavaScript 22.23.5
+// Quality: 80/100 | Updated: 2026-12-12
+//# anyplot-orientation: square
 
 import { ChartsContainer } from "@mui/x-charts/ChartsContainer";
 import { useXScale, useYScale } from "@mui/x-charts/hooks";
@@ -9,8 +10,6 @@ import { useXScale, useYScale } from "@mui/x-charts/hooks";
 const t = window.ANYPLOT_TOKENS;
 
 // Constants
-const SEPARATOR = " ∩ "; // joins the circle names of an overlap zone
-const OUTSIDE = "outside"; // the zone for items in none of the circles
 const CENTER_DIST = 1.18; // distance between circle centres, in radii (symmetric layout)
 const NAME_BAND = 0.22; // room above and below the circles for the category names, in radii
 const FILL_OPACITY = 0.2;
@@ -25,41 +24,45 @@ const TITLE_H = 90;
 const MARGIN = { top: 8, right: 24, bottom: 16, left: 24 };
 
 // Columns: set these to your data's column names
-const ITEM = "Beverage"; // role: label
-const ZONE = "Zone"; // role: zone (one circle name, several joined by the separator, or "outside")
+const ITEM = "Beverage"; // role: item
+const CIRCLE_A = "Pretentious"; // role: circle_a
+const CIRCLE_B = "Delicious"; // role: circle_b
+const CIRCLE_C = "Affordable"; // role: circle_c
 
-// Data: replace this block with your own records, one object per row
+// Data: replace this block with your own records, one object per row;
+// each circle column says whether the item belongs to that circle
 const data = [
-  { [ITEM]: "Kombucha", [ZONE]: "Pretentious" },
-  { [ITEM]: "Matcha Latte", [ZONE]: "Pretentious" },
-  { [ITEM]: "Oat Milk Latte", [ZONE]: "Pretentious ∩ Delicious" },
-  { [ITEM]: "Cold Brew", [ZONE]: "Pretentious ∩ Delicious" },
-  { [ITEM]: "Flat White", [ZONE]: "Pretentious ∩ Delicious" },
-  { [ITEM]: "Sparkling Water", [ZONE]: "Pretentious ∩ Affordable" },
-  { [ITEM]: "Energy Drink", [ZONE]: "Pretentious ∩ Affordable" },
-  { [ITEM]: "Espresso", [ZONE]: "Delicious" },
-  { [ITEM]: "Cappuccino", [ZONE]: "Delicious" },
-  { [ITEM]: "Diner Coffee", [ZONE]: "Delicious ∩ Affordable" },
-  { [ITEM]: "Green Tea", [ZONE]: "Delicious ∩ Affordable" },
-  { [ITEM]: "Orange Juice", [ZONE]: "Delicious ∩ Affordable" },
-  { [ITEM]: "Tap Water", [ZONE]: "Affordable" },
-  { [ITEM]: "Herbal Tea", [ZONE]: "Affordable" },
-  { [ITEM]: "Chai", [ZONE]: "Pretentious ∩ Delicious ∩ Affordable" },
+  { [ITEM]: "Kombucha", [CIRCLE_A]: true, [CIRCLE_B]: false, [CIRCLE_C]: false },
+  { [ITEM]: "Matcha Latte", [CIRCLE_A]: true, [CIRCLE_B]: false, [CIRCLE_C]: false },
+  { [ITEM]: "Oat Milk Latte", [CIRCLE_A]: true, [CIRCLE_B]: true, [CIRCLE_C]: false },
+  { [ITEM]: "Cold Brew", [CIRCLE_A]: true, [CIRCLE_B]: true, [CIRCLE_C]: false },
+  { [ITEM]: "Flat White", [CIRCLE_A]: true, [CIRCLE_B]: true, [CIRCLE_C]: false },
+  { [ITEM]: "Sparkling Water", [CIRCLE_A]: true, [CIRCLE_B]: false, [CIRCLE_C]: true },
+  { [ITEM]: "Energy Drink", [CIRCLE_A]: true, [CIRCLE_B]: false, [CIRCLE_C]: true },
+  { [ITEM]: "Espresso", [CIRCLE_A]: false, [CIRCLE_B]: true, [CIRCLE_C]: false },
+  { [ITEM]: "Cappuccino", [CIRCLE_A]: false, [CIRCLE_B]: true, [CIRCLE_C]: false },
+  { [ITEM]: "Diner Coffee", [CIRCLE_A]: false, [CIRCLE_B]: true, [CIRCLE_C]: true },
+  { [ITEM]: "Green Tea", [CIRCLE_A]: false, [CIRCLE_B]: true, [CIRCLE_C]: true },
+  { [ITEM]: "Orange Juice", [CIRCLE_A]: false, [CIRCLE_B]: true, [CIRCLE_C]: true },
+  { [ITEM]: "Tap Water", [CIRCLE_A]: false, [CIRCLE_B]: false, [CIRCLE_C]: true },
+  { [ITEM]: "Herbal Tea", [CIRCLE_A]: false, [CIRCLE_B]: false, [CIRCLE_C]: true },
+  { [ITEM]: "Chai", [CIRCLE_A]: true, [CIRCLE_B]: true, [CIRCLE_C]: true },
 ];
 
 // Plot: reads only data and the constants above
 const rows = data.filter((d) => d[ITEM] != null);
-const zoneMembers = rows.map((d) =>
-  d[ZONE] == null || String(d[ZONE]).trim() === OUTSIDE ? [] : String(d[ZONE]).split(SEPARATOR.trim()).map((s) => s.trim()),
-);
-const circles = [...new Set(zoneMembers.flat())];
-const zoneMask = zoneMembers.map((members) => members.reduce((m, s) => m | (1 << circles.indexOf(s)), 0));
+const circles = [CIRCLE_A, CIRCLE_B, CIRCLE_C];
+const zoneMask = rows.map((d) => circles.reduce((m, name, i) => (d[name] ? m | (1 << i) : m), 0));
 
 // Symmetric three-circle layout in px of the drawing area: equal radii, the
 // centres on an equilateral triangle, the whole figure centred
 const PLOT_W = window.ANYPLOT_SIZE.width - MARGIN.left - MARGIN.right;
 const PLOT_H = window.ANYPLOT_SIZE.height - TITLE_H - MARGIN.top - MARGIN.bottom;
-const R = PLOT_H / (2 + (CENTER_DIST * Math.sqrt(3)) / 2 + 2 * NAME_BAND);
+const NAME_W = Math.max(...circles.map((name) => name.length)) * NAME_FONT * CHAR_W;
+const R = Math.min(
+  PLOT_H / (2 + (CENTER_DIST * Math.sqrt(3)) / 2 + 2 * NAME_BAND),
+  (PLOT_W - 2 * (48 + NAME_W)) / (2 + CENTER_DIST),
+);
 const triangle = [
   { x: 0, y: (-CENTER_DIST * R) / Math.sqrt(3) },
   { x: (-CENTER_DIST * R) / 2, y: (CENTER_DIST * R) / (2 * Math.sqrt(3)) },
