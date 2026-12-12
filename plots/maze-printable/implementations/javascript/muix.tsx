@@ -1,7 +1,7 @@
 // anyplot.ai
 // maze-printable: Printable Maze Puzzle
-// Library: muix 9.17.0 | JavaScript 22.23.4
-// Quality: 86/100 | Updated: 2026-11-08
+// Library: muix 9.18.1 | JavaScript 22.23.5
+// Quality: 81/100 | Updated: 2026-12-12
 //# anyplot-orientation: square
 import { ChartsContainer } from "@mui/x-charts/ChartsContainer";
 import { useDrawingArea } from "@mui/x-charts/hooks";
@@ -26,9 +26,9 @@ const GOAL_DISC_SHARE = 0.4; // radius of the disc behind the goal letter, share
 const CARD_PAD_CELLS = 0.75; // paper margin around the outer boundary, in cells
 
 // Data: replace these parameters with your own maze size and seed
-const MAZE_WIDTH = 22; // role: width
-const MAZE_HEIGHT = 22; // role: height
-const SEED = 42; // role: seed
+const MAZE_WIDTH = 22; // cells across
+const MAZE_HEIGHT = 22; // cells down
+const SEED = 42; // seeds the maze generator
 
 // Plot: reads only the parameters and the constants above
 // Randomized depth-first search (recursive backtracker, run iteratively): every carved
