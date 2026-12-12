@@ -14,4 +14,4 @@
   `TZ=UTC` and `TZ=America/New_York`, with the records, `pair` comparison,
   `selfcheck`, and exit codes of `core.smoke_run`, R, and Julia. It ships as a
   library and CLI (`python -m agents.anyplot.code.profiles.javascript.smoke`)
-  prior to workflow integration.
+  prior to workflow integration (#19892).
