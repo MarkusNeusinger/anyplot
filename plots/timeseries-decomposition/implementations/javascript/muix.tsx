@@ -1,7 +1,7 @@
 // anyplot.ai
 // timeseries-decomposition: Time Series Decomposition Plot
-// Library: muix 9.17.0 | JavaScript 22.23.4
-// Quality: 86/100 | Updated: 2026-11-08
+// Library: muix 9.18.1 | JavaScript 22.23.5
+// Quality: 85/100 | Updated: 2026-12-12
 import { LineChart } from "@mui/x-charts/LineChart";
 import { ChartsReferenceLine } from "@mui/x-charts/ChartsReferenceLine";
 import Box from "@mui/material/Box";
@@ -41,7 +41,7 @@ const data = (() => {
   };
   const monthEffect = [-22, -18, -10, -4, 2, 6, 8, 4, -2, -6, 14, 28];
   return Array.from({ length: 120 }, (_, i) => ({
-    [DATE]: new Date(2015, i, 1),
+    [DATE]: new Date(Date.UTC(2015, i, 1)).toISOString().slice(0, 10),
     [VALUE]: Number((240 + 1.9 * i + 0.006 * i * i + monthEffect[i % 12] + (rand() - 0.5) * 24).toFixed(1)),
   }));
 })();
@@ -51,9 +51,9 @@ const data = (() => {
 // trend (half weight on both ends for an even period), the mean detrended value per
 // position in the cycle gives the seasonal component, and the rest is the residual
 const rows = data
-  .filter((d) => d[DATE] instanceof Date && Number.isFinite(d[VALUE]))
-  .sort((a, b) => a[DATE].getTime() - b[DATE].getTime());
-const dates = rows.map((d) => d[DATE]);
+  .filter((d) => d[DATE] != null && Number.isFinite(d[VALUE]))
+  .sort((a, b) => new Date(a[DATE]).getTime() - new Date(b[DATE]).getTime());
+const dates = rows.map((d) => new Date(d[DATE]));
 const values = rows.map((d) => d[VALUE]);
 const half = Math.floor(PERIOD / 2);
 const trend = values.map((_, i) =>
@@ -66,7 +66,7 @@ const trend = values.map((_, i) =>
 );
 const rawIndex = Array.from({ length: PERIOD }, (_, p) => {
   const detrended = values.flatMap((v, i) => (i % PERIOD === p && trend[i] != null ? [v - trend[i]] : []));
-  return detrended.reduce((sum, v) => sum + v, 0) / detrended.length;
+  return detrended.reduce((sum, v) => sum + v, 0) / Math.max(detrended.length, 1);
 });
 const indexMean = rawIndex.reduce((sum, v) => sum + v, 0) / PERIOD;
 const seasonal = values.map((_, i) => rawIndex[i % PERIOD] - indexMean);
@@ -74,7 +74,7 @@ const residual = values.map((v, i) => (trend[i] == null ? null : v - trend[i] - 
 const series = { original: values, trend, seasonal, residual };
 
 const unit = VALUE.match(/\(([^)]+)\)/)?.[1] ?? VALUE;
-const formatMonth = (d: Date) => d.toLocaleDateString("en-US", { month: "short", year: "numeric" });
+const formatMonth = (d: Date) => d.toLocaleDateString("en-US", { month: "short", year: "numeric", timeZone: "UTC" });
 const TITLE = "timeseries-decomposition · javascript · muix · anyplot.ai";
 const SUBTITLE = `${VALUE} · ${rows.length} observations, ${formatMonth(dates[0])} – ${formatMonth(dates[dates.length - 1])} · additive, period ${PERIOD}`;
 const axisText = { tickLabelStyle: { fontSize: 14, fill: t.inkSoft }, labelStyle: { fontSize: 14, fill: t.inkSoft } };
@@ -116,7 +116,8 @@ export default function Chart() {
               xAxis={[
                 {
                   data: dates,
-                  scaleType: "time",
+                  scaleType: "utc",
+                  tickMinStep: 24 * 60 * 60 * 1000,
                   min: dates[0],
                   max: dates[dates.length - 1],
                   tickNumber: 10,
@@ -127,7 +128,16 @@ export default function Chart() {
                   ...axisText,
                 },
               ]}
-              yAxis={[{ label: unit, width: Y_AXIS_W, tickNumber: 4, ...axisText }]}
+              yAxis={[
+                {
+                  label: unit,
+                  width: Y_AXIS_W,
+                  tickNumber: 4,
+                  // a component with no estimate (a series shorter than one cycle) still needs a scale
+                  ...(series[c.key].some((v) => v != null) ? {} : { min: -1, max: 1 }),
+                  ...axisText,
+                },
+              ]}
               series={[
                 {
                   id: c.key,

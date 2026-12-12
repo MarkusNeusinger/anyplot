@@ -2,35 +2,32 @@ library: muix
 language: javascript
 specification_id: timeseries-decomposition
 created: '2026-09-09T20:44:09Z'
-updated: '2026-11-08T06:32:00Z'
-generated_by: claude-opus-5-5
-adopted_from: 15621eb45ad257e4dbb2370553f484cc1588efea (15621eb45ad257e4dbb2370553f484cc1588efea)
-workflow_run: 42454852282
+updated: '2026-12-12T23:20:23Z'
+generated_by: claude-sonnet
+workflow_run: 49038907563
 issue: 2992
-language_version: 22.23.4
-library_version: 9.17.0
+language_version: 22.23.5
+library_version: 9.18.1
 preview_url_light: https://storage.googleapis.com/anyplot-images/plots/timeseries-decomposition/javascript/muix/plot-light.png
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/timeseries-decomposition/javascript/muix/plot-dark.png
 preview_html_light: https://storage.googleapis.com/anyplot-images/plots/timeseries-decomposition/javascript/muix/plot-light.html
 preview_html_dark: https://storage.googleapis.com/anyplot-images/plots/timeseries-decomposition/javascript/muix/plot-dark.html
-quality_score: 86
+quality_score: 85
 review:
   strengths:
   - Four vertically stacked panels in spec order, each on its own y scale, so the
     ±24 seasonal and ±18 residual components are not flattened by the 220-575 original
     range
-  - One shared time axis (identical min/max on every panel, x axis drawn only on the
-    last) with year-aligned vertical grid lines, so a date reads straight down through
-    all four panels
+  - One shared UTC time axis (identical min/max on every panel, x axis drawn only
+    on the last) with year-aligned vertical grid lines, so a date reads straight down
+    through all four panels
   - 'Correct classical additive decomposition: centred 2x12 moving average, normalised
-    seasonal indices, trend/residual left as null gaps at the unestimated edges via
-    connectNulls: false'
+    seasonal indices, unestimated trend/residual edges left as gaps via connectNulls:
+    false'
   - Informative subtitle naming the quantity, observation count, date span and method
-    (additive, period 12)
-  - 'Clean theme threading: ink/inkSoft/grid tokens on all chrome, Imprint positions
-    1-4 identical in both renders'
-  - 'Idiomatic MUI X v9: scaleType ''time'' with valueFormatter, explicit axis bands,
-    position ''none'', skipAnimation; native tooltips in the HTML view'
+  - Theme tokens on all chrome; Imprint positions 1-4 identical in both renders
+  - 'Idiomatic MUI X v9: utc scale with valueFormatter, explicit axis bands, position
+    ''none'', skipAnimation; native tooltips in the HTML view'
   weaknesses:
   - 'Suggestion: the x-axis title ''Month'' sits about 40 px below the tick labels;
     a smaller x-axis band would tie it to the axis.'
@@ -39,13 +36,13 @@ review:
   image_description: |-
     Light render (plot-light.png):
       Background: warm off-white #FAF8F1 across the whole canvas.
-      Chrome: bold dark title "timeseries-decomposition · javascript · muix · anyplot.ai" centred at the top, grey subtitle "Retail sales (thousand USD) · 120 observations, Jan 2015 – Dec 2024 · additive, period 12". Four stacked panels labelled Original, Trend, Seasonal, Residual in bold dark text at their top-left; each has a rotated "thousand USD" y-axis title and its own ticks (200–600, 200–600, −40–40, −20–20). A single x axis at the bottom with yearly ticks Jan 2015 … Jan 2024 and the title "Month". Subtle grey horizontal and year-aligned vertical grid in every panel; dashed zero lines in the Seasonal and Residual panels. All text readable.
-      Data: Original in brand green #009E73 rising from ~220 to ~575 with December spikes; Trend in purple (Imprint 2), smooth, starting mid-2015 and ending mid-2024; Seasonal in blue (Imprint 3) repeating a sawtooth with a December peak every year; Residual in ochre (Imprint 4), irregular within ±18, also starting/ending at the unestimated edges.
+      Chrome: bold dark title 'timeseries-decomposition · javascript · muix · anyplot.ai' centred at the top with a grey subtitle 'Retail sales (thousand USD) · 120 observations, Jan 2015 – Dec 2024 · additive, period 12'. Four stacked panels labelled Original, Trend, Seasonal, Residual in bold dark text; each has a rotated 'thousand USD' y title and its own ticks (200-600, 200-600, -40-40, -20-20). One x axis at the bottom with yearly ticks Jan 2015 ... Jan 2024 and the title 'Month'. Subtle grey horizontal and year-aligned vertical grid in every panel; dashed zero lines in Seasonal and Residual. All text readable.
+      Data: Original in brand green #009E73 rising from about 220 to 575; Trend in purple (Imprint 2), smooth, from mid-2015 to mid-2024; Seasonal in blue (Imprint 3) repeating a yearly sawtooth with a December peak; Residual in ochre (Imprint 4), irregular within about ±18, with gaps at the unestimated edges.
       Legibility verdict: PASS
 
     Dark render (plot-dark.png):
       Background: warm near-black #1A1A17.
-      Chrome: title and panel names in light ink, ticks/axis titles/subtitle in light grey inkSoft, grid lines dim grey but visible, dashed zero lines light grey. No dark-on-dark text anywhere.
+      Chrome: title and panel names in light ink, ticks, axis titles and subtitle in light grey, grid dim but visible, dashed zero lines light grey. No dark-on-dark text anywhere.
       Data: green, purple, blue and ochre lines identical to the light render; only chrome flipped.
       Legibility verdict: PASS
   criteria_checklist:
@@ -59,8 +56,8 @@ review:
         max: 8
         passed: true
         comment: All fonts set explicitly (title 22 px, subtitle 15, panel names 16
-          bold, ticks and axis titles 14 in a 1600 px CSS canvas); every element readable
-          in both themes, ink and inkSoft tokens
+          bold, ticks and axis titles 14 on a 1600 px CSS canvas); every element readable
+          in both themes via ink/inkSoft tokens
       - id: VQ-02
         name: No Overlap
         score: 6
@@ -88,7 +85,7 @@ review:
         max: 4
         passed: true
         comment: 3200x1800, four equal-height panels with aligned plot areas, one
-          shared x axis at the bottom, title ~68 % of width, nothing clipped
+          shared x axis at the bottom, title about 68 % of width, nothing clipped
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
@@ -112,17 +109,16 @@ review:
         score: 5
         max: 8
         passed: true
-        comment: 'Above baseline: a two-level header with a subtitle stating the quantity,
-          observation count, date span and method (additive, period 12); bold panel
-          names left-aligned to the plot area edge for a consistent hierarchy'
+        comment: 'One above baseline: a two-level header whose subtitle states the
+          quantity, observation count, date span and method (additive, period 12),
+          with bold panel names aligned to the plot-area edge'
       - id: DE-02
         name: Visual Refinement
         score: 3
         max: 6
         passed: true
-        comment: 'Above baseline: x-axis drawn only on the last panel so the panels
-          stack tightly with a 6 px gap; vertical grid at year boundaries shared by
-          all panels so dates line up; y tick count reduced to four per panel'
+        comment: 'One above baseline: panels stacked with a 6 px gap and y tick count
+          reduced to four per panel so the four scales stay uncluttered'
       - id: DE-03
         name: Data Storytelling
         score: 2
@@ -145,16 +141,16 @@ review:
         score: 4
         max: 4
         passed: true
-        comment: Original/Trend/Seasonal/Residual in order and labelled; shared time
-          axis with equal min/max; each panel on its own y scale; trend smooth, seasonal
-          repeats with period 12; light grid in every panel
+        comment: 'C1-C5 all met: Original/Trend/Seasonal/Residual in order and labelled;
+          shared time axis with equal min/max; own y scale per panel; smooth trend
+          and period-12 seasonal; light grid in every panel'
       - id: SC-03
         name: Data Mapping
         score: 3
         max: 3
         passed: true
         comment: Time on x for all panels, values at their data positions; linear
-          curves, no spline overshoot; null edges left as gaps
+          curves, no spline overshoot; unestimated edges left as gaps
       - id: SC-04
         name: Title & Legend
         score: 3
@@ -173,6 +169,7 @@ review:
         passed: true
         comment: Rising, slightly accelerating trend, clear holiday seasonality, irregular
           residual with occasional spikes; unestimated trend/residual edges are permitted
+          (C6)
       - id: DQ-02
         name: Realistic Context
         score: 5
@@ -185,8 +182,8 @@ review:
         score: 4
         max: 4
         passed: true
-        comment: 220-575 thousand USD per month, seasonal ±24, residual ±18 - sensible
-          for a retailer; no Check values in the spec
+        comment: 220-575 thousand USD per month, seasonal about ±24, residual about
+          ±18 - sensible for a retailer; the spec has no Check values
     code_quality:
       score: 10
       max: 10
@@ -196,8 +193,8 @@ review:
         score: 3
         max: 3
         passed: true
-        comment: Module-level data and computation, one default-exported component
-          as the harness requires
+        comment: Module-level data and computation reading top to bottom, one default-exported
+          component as the harness requires; the seeded LCG is a permitted generator
       - id: CQ-02
         name: Reproducibility
         score: 2
@@ -216,17 +213,17 @@ review:
         max: 2
         passed: true
         comment: Classical decomposition (centred 2x12 MA, seasonal indices) written
-          out compactly; the library prompt allows hand-written statistics since MUI
-          X has none
+          out compactly; MUI X offers no decomposition to call; dates kept as ISO
+          strings in the records and parsed with a UTC scale
       - id: CQ-05
         name: Output & API
         score: 1
         max: 1
         passed: true
-        comment: Default export, skipAnimation, sized from ANYPLOT_SIZE, v9 API (position:'none',
-          hideLegend, per-chart CSS classes)
+        comment: Default export, skipAnimation, sized from ANYPLOT_SIZE, v9 API (position
+          'none', hideLegend)
     library_mastery:
-      score: 6
+      score: 5
       max: 10
       items:
       - id: LM-01
@@ -234,21 +231,20 @@ review:
         score: 4
         max: 5
         passed: true
-        comment: 'Idiomatic v9 composition: per-panel LineChart with scaleType ''time'',
-          valueFormatter, explicit axis width/height bands, position ''none'' to hide
-          inner x axes, connectNulls false for unestimated edges, MUI Box/Typography
-          for layout'
+        comment: 'Idiomatic v9 composition: per-panel LineChart with a time-scale
+          axis and valueFormatter, explicit axis width/height bands, position ''none''
+          to hide inner x axes, connectNulls false for unestimated edges'
       - id: LM-02
         name: Distinctive Features
-        score: 2
+        score: 1
         max: 5
         passed: false
-        comment: Time-scale axis with valueFormatter and library-native tooltips in
-          the HTML output; little else MUI X-specific
+        comment: Native tooltips in the HTML view and the ChartsReferenceLine zero
+          line; little else MUI X-specific
   verdict: APPROVED
   model: claude-opus-5-5
-  criteria_version: qc-899b86ffde.aqr-869a70087c.sg-c73b4641dd.lib-f7283eb626
-  rendered_at: '2026-11-08T06:29:21Z'
+  criteria_version: qc-933b623afc.aqr-60cf7fd770.sg-461c4c05fa.lib-56c14fb5c8
+  rendered_at: '2026-12-12T23:17:22Z'
 impl_tags:
   dependencies: []
   techniques:
@@ -257,8 +253,9 @@ impl_tags:
   - html-export
   patterns:
   - data-generation
+  - iteration-over-groups
   dataprep:
   - rolling-window
   - time-series
   styling:
-  - minimal-chrome
+  - grid-styling
