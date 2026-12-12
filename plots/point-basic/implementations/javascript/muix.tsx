@@ -1,7 +1,7 @@
 // anyplot.ai
 // point-basic: Point Estimate Plot
-// Library: muix 9.16.0 | JavaScript 22.23.3
-// Quality: 86/100 | Updated: 2026-10-24
+// Library: muix 9.18.1 | JavaScript 22.23.5
+// Quality: 81/100 | Updated: 2026-12-12
 
 import { ChartsContainer } from "@mui/x-charts/ChartsContainer";
 import { ChartsXAxis } from "@mui/x-charts/ChartsXAxis";
@@ -20,12 +20,13 @@ const X_PAD_SHARE = 0.1;
 const TITLE_HEIGHT = 68;
 const CAP_BAND_SHARE = 0.22;
 const MARKER_RADIUS = 10;
+const X_TICK_COUNT = 12;
 
 // Columns: set these to your data's column names
 const SITE = "Pilot Site"; // role: category
-const ESTIMATE = "Effect Size (Cohen's d)"; // role: value
-const LOWER = "Lower 95% CI"; // role: low
-const UPPER = "Upper 95% CI"; // role: high
+const ESTIMATE = "Effect Size (Cohen's d)"; // role: estimate
+const LOWER = "Lower 95% CI"; // role: lower_bound
+const UPPER = "Upper 95% CI"; // role: upper_bound
 
 // Data: replace this block with your own records
 const data: Array<Record<string, string | number>> = [
@@ -151,7 +152,8 @@ export default function Chart() {
             height: 56,
             label: ESTIMATE,
             labelStyle: { fontSize: 15, fill: t.ink },
-            tickLabelStyle: { fontSize: 14, fill: t.inkSoft },
+            tickNumber: X_TICK_COUNT,
+            tickLabelStyle: { fontSize: 16, fill: t.inkSoft },
           },
         ]}
         yAxis={[
