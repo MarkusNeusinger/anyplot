@@ -1,7 +1,7 @@
 // anyplot.ai
 // spectrogram-mel: Mel-Spectrogram for Audio Analysis
 // Library: muix 9.18.1 | JavaScript 22.23.5
-// Quality: pending | Updated: 2026-12-12
+// Quality: 88/100 | Updated: 2026-12-12
 
 import { ScatterChart } from "@mui/x-charts/ScatterChart";
 import { useDrawingArea } from "@mui/x-charts/hooks";
