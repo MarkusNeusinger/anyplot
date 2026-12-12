@@ -2,10 +2,9 @@
 // spectrogram-basic: Spectrogram Time-Frequency Heatmap
 // Library: muix 9.18.1 | JavaScript 22.23.5
 // Quality: 80/100 | Updated: 2026-12-12
-import { ChartsContainer } from "@mui/x-charts/ChartsContainer";
-import { ChartsXAxis } from "@mui/x-charts/ChartsXAxis";
-import { ChartsYAxis } from "@mui/x-charts/ChartsYAxis";
-import { useDrawingArea, useXScale, useYScale } from "@mui/x-charts/hooks";
+import { ScatterChart } from "@mui/x-charts/ScatterChart";
+import { ContinuousColorLegend } from "@mui/x-charts/ChartsLegend";
+import { useXScale, useYScale } from "@mui/x-charts/hooks";
 
 const t = window.ANYPLOT_TOKENS;
 
@@ -13,7 +12,6 @@ const t = window.ANYPLOT_TOKENS;
 const WINDOW = 256; // STFT frame length in samples (Hann window)
 const HOP = 64; // samples between frame starts: 75 % overlap
 const DYNAMIC_RANGE_DB = 60; // colour scale spans the loudest cell down to this many dB below it
-const COLORBAR_TICK_TARGET = 6;
 const POWER_LABEL = "Power (dB re full scale)";
 const FREQUENCY_LABEL = "Frequency (Hz)";
 
@@ -83,29 +81,14 @@ const rampAt = (stops, v) => {
   return "#" + [0, 1, 2].map((k) => Math.round(ch(c0, k) + (ch(c1, k) - ch(c0, k)) * f).toString(16).padStart(2, "0")).join("");
 };
 const cells = power.flatMap((col, f) =>
-  col.map((db, k) => {
-    const v = Math.min(1, Math.max(0, (db - minDb) / DYNAMIC_RANGE_DB));
-    const centre = tStart + (f * HOP + WINDOW / 2) / sampleRate;
-    return {
-      key: `${f}-${k}`,
-      t0: centre - frameStep / 2,
-      t1: centre + frameStep / 2,
-      f0: Math.max(0, (k - 0.5) * freqStep),
-      f1: Math.min(nyquist, (k + 0.5) * freqStep),
-      fill: rampAt(t.seqFields, v),
-    };
-  }),
+  col.map((db, k) => ({
+    x: tStart + (f * HOP + WINDOW / 2) / sampleRate,
+    y: k * freqStep,
+    z: db,
+  })),
 );
-const xMin = cells[0].t0;
-const xMax = cells[cells.length - 1].t1;
-
-const rawStep = DYNAMIC_RANGE_DB / COLORBAR_TICK_TARGET;
-const stepMagnitude = 10 ** Math.floor(Math.log10(rawStep));
-const dbStep = [1, 2, 5, 10].map((m) => m * stepMagnitude).find((s) => s >= rawStep);
-const dbTicks = Array.from(
-  { length: Math.floor(maxDb / dbStep) - Math.ceil(minDb / dbStep) + 1 },
-  (_, i) => (Math.ceil(minDb / dbStep) + i) * dbStep,
-);
+const xMin = cells[0].x - frameStep / 2;
+const xMax = cells[cells.length - 1].x + frameStep / 2;
 
 const TITLE = "spectrogram-basic · javascript · muix · anyplot.ai";
 const SUBTITLE = `${rows.length.toLocaleString("en-US")} samples at ${Math.round(sampleRate).toLocaleString(
@@ -114,61 +97,31 @@ const SUBTITLE = `${rows.length.toLocaleString("en-US")} samples at ${Math.round
   1,
 )} Hz bins`;
 const HEADER_H = 80;
-const BAR_W = 22;
-const BAR_GAP = 24;
+const LEGEND_W = 170; // column the colour bar takes beside the plot
 
-function SpectrogramCells() {
+// Scatter marker drawn as a square that fills its time-frequency cell
+function CellMarker({ x, y, color }) {
   const xScale = useXScale();
   const yScale = useYScale();
-  return (
-    <g shapeRendering="crispEdges">
-      {cells.map((c) => (
-        <rect
-          key={c.key}
-          x={xScale(c.t0)}
-          y={yScale(c.f1)}
-          width={xScale(c.t1) - xScale(c.t0) + 0.6}
-          height={yScale(c.f0) - yScale(c.f1) + 0.6}
-          fill={c.fill}
-        />
-      ))}
-    </g>
-  );
+  const w = xScale(frameStep) - xScale(0) + 0.6;
+  const h = yScale(0) - yScale(freqStep) + 0.6;
+  return <rect x={x - w / 2} y={y - h / 2} width={w} height={h} fill={color} shapeRendering="crispEdges" />;
 }
 
-function Colorbar() {
-  const { left, top, width, height } = useDrawingArea();
-  const x = left + width + BAR_GAP;
-  const yOf = (db) => top + ((maxDb - db) / DYNAMIC_RANGE_DB) * height;
+function ColorbarLegend(props) {
   return (
-    <g>
-      <defs>
-        <linearGradient id="spectrogramColorbar" x1="0" y1="1" x2="0" y2="0">
-          {t.seqFields.map(([p, hex]) => (
-            <stop key={p} offset={`${p * 100}%`} stopColor={hex} />
-          ))}
-        </linearGradient>
-      </defs>
-      <rect x={x} y={top} width={BAR_W} height={height} fill="url(#spectrogramColorbar)" />
-      {dbTicks.map((db) => (
-        <g key={db}>
-          <line x1={x + BAR_W} x2={x + BAR_W + 6} y1={yOf(db)} y2={yOf(db)} stroke={t.inkSoft} />
-          <text x={x + BAR_W + 10} y={yOf(db)} dominantBaseline="middle" fontSize={14} fill={t.inkSoft}>
-            {db.toFixed(0)}
-          </text>
-        </g>
-      ))}
-      <text
-        x={x + BAR_W + 62}
-        y={top + height / 2}
-        textAnchor="middle"
-        fontSize={16}
-        fill={t.ink}
-        transform={`rotate(90, ${x + BAR_W + 62}, ${top + height / 2})`}
-      >
-        {POWER_LABEL}
-      </text>
-    </g>
+    <div style={{ width: LEGEND_W - 20, color: t.ink, fontSize: 16, display: "flex", flexDirection: "column", gap: 10 }}>
+      <div>{POWER_LABEL}</div>
+      <ContinuousColorLegend
+        {...props}
+        axisDirection="z"
+        direction="vertical"
+        thickness={22}
+        minLabel={({ value }) => `${Math.round(value)}`}
+        maxLabel={({ value }) => `${Math.round(value)}`}
+        sx={{ height: 560, fontSize: 14, color: t.inkSoft }}
+      />
+    </div>
   );
 }
 
@@ -189,15 +142,15 @@ export default function Chart() {
         <div style={{ fontSize: 22, fontWeight: 600, color: t.ink }}>{TITLE}</div>
         <div style={{ fontSize: 15, color: t.inkSoft }}>{SUBTITLE}</div>
       </div>
-      <ChartsContainer
-        width={width}
+      <ScatterChart
+        width={width - LEGEND_W}
         height={height - HEADER_H}
-        margin={{ top: 12, right: 140, bottom: 12, left: 24 }}
+        margin={{ top: 12, right: 24, bottom: 12, left: 24 }}
         skipAnimation
-        series={[]}
+        hideLegend={false}
+        series={[{ id: "power", label: POWER_LABEL, data: cells, markerSize: 3 }]}
         xAxis={[
           {
-            scaleType: "linear",
             min: xMin,
             max: xMax,
             label: TIME,
@@ -210,7 +163,6 @@ export default function Chart() {
         ]}
         yAxis={[
           {
-            scaleType: "linear",
             min: 0,
             max: nyquist,
             label: FREQUENCY_LABEL,
@@ -219,12 +171,21 @@ export default function Chart() {
             labelStyle: { fontSize: 16, fill: t.ink },
           },
         ]}
-      >
-        <SpectrogramCells />
-        <Colorbar />
-        <ChartsXAxis />
-        <ChartsYAxis />
-      </ChartsContainer>
+        zAxis={[
+          {
+            id: "z",
+            data: cells.map((c) => c.z),
+            colorMap: {
+              type: "continuous",
+              min: minDb,
+              max: maxDb,
+              color: (v) => rampAt(t.seqFields, v),
+            },
+          },
+        ]}
+        slots={{ marker: CellMarker, legend: ColorbarLegend }}
+        slotProps={{ legend: { direction: "vertical", position: { vertical: "middle", horizontal: "end" } } }}
+      />
     </div>
   );
 }
