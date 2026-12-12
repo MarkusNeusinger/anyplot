@@ -9,6 +9,7 @@ import { ChartsXAxis } from "@mui/x-charts/ChartsXAxis";
 import { ChartsYAxis } from "@mui/x-charts/ChartsYAxis";
 import { ChartsGrid } from "@mui/x-charts/ChartsGrid";
 import { ChartsClipPath } from "@mui/x-charts/ChartsClipPath";
+import { LinePlot, MarkPlot } from "@mui/x-charts/LineChart";
 import { useXScale, useYScale } from "@mui/x-charts/hooks";
 
 const t = window.ANYPLOT_TOKENS;
@@ -121,8 +122,10 @@ const mixingLines = MIXING_RATIOS.map((w) =>
       return { t: (243.5 * logRatio) / (17.67 - logRatio), p };
     }),
 );
-const tempProfile = levels.map((d) => ({ t: d[TEMPERATURE], p: d[PRESSURE] }));
-const dewProfile = levels.map((d) => ({ t: d[DEWPOINT], p: d[PRESSURE] }));
+// The profiles are line series: x is the temperature read along its skewed isotherm, y the pressure
+const skewTemp = levels.map((d, i) => d[TEMPERATURE] + heightShare[i] * topShift);
+const skewDew = levels.map((d, i) => d[DEWPOINT] + heightShare[i] * topShift);
+const levelPressures = levels.map((d) => d[PRESSURE]);
 const tempColor = t.palette[0];
 const dewColor = t.palette[2]; // moisture in blue
 
@@ -167,22 +170,18 @@ function SkewTLayer() {
         {mixingLines.map((c, i) => (
           <path key={`mix-${i}`} d={toPath(c)} fill="none" stroke={t.inkSoft} strokeWidth={1.25} strokeDasharray="3 2 1 2" opacity={0.5} />
         ))}
-        <path d={toPath(dewProfile)} fill="none" stroke={dewColor} strokeWidth={3} strokeDasharray="10 6" />
-        <path d={toPath(tempProfile)} fill="none" stroke={tempColor} strokeWidth={3.5} />
       </g>
-      {/* Level markers stay unclipped: the window holds every skewed level, and the top and bottom levels sit on the edges */}
-      {levels.map((d) => {
-        const skew = (yScale(pBottom) - yScale(d[PRESSURE])) / pxPerDeg;
-        return (
-          <g key={`level-${d[PRESSURE]}`}>
-            <circle cx={xScale(d[DEWPOINT] + skew)} cy={yScale(d[PRESSURE])} r={3.5} fill={dewColor} stroke={t.pageBg} strokeWidth={1} />
-            <circle cx={xScale(d[TEMPERATURE] + skew)} cy={yScale(d[PRESSURE])} r={3.5} fill={tempColor} stroke={t.pageBg} strokeWidth={1} />
-          </g>
-        );
-      })}
     </>
   );
 }
+
+const profileStyle = {
+  "& .MuiLineChart-line[data-series='temp']": { strokeWidth: 3.5 },
+  "& .MuiLineChart-line[data-series='dew']": { strokeWidth: 3, strokeDasharray: "10 6" },
+  "& .MuiLineChart-mark": { r: 3.5, stroke: t.pageBg, strokeWidth: 1 },
+  "& .MuiLineChart-mark[data-series='temp']": { fill: tempColor },
+  "& .MuiLineChart-mark[data-series='dew']": { fill: dewColor },
+};
 
 export default function Chart() {
   return (
@@ -204,12 +203,17 @@ export default function Chart() {
         width={W}
         height={chartH}
         margin={MARGIN}
-        series={[]}
+        series={[
+          { type: "line", id: "dew", label: DEWPOINT, xAxisId: "dewpoint", yAxisId: "pressure", data: levelPressures, color: dewColor, showMark: true, shape: "circle" },
+          { type: "line", id: "temp", label: TEMPERATURE, xAxisId: "temperature", yAxisId: "pressure", data: levelPressures, color: tempColor, showMark: true, shape: "circle" },
+        ]}
         skipAnimation
+        sx={profileStyle}
         xAxis={[
           {
             id: "temperature",
             scaleType: "linear",
+            data: skewTemp,
             min: xMin,
             max: xMax,
             label: `${TEMPERATURE}, isotherms skewed 45°`,
@@ -220,6 +224,7 @@ export default function Chart() {
             labelStyle: { fontSize: 16, fill: t.ink },
             sx: { "& .MuiChartsAxis-line, & .MuiChartsAxis-tick": { stroke: t.inkSoft } },
           },
+          { id: "dewpoint", scaleType: "linear", data: skewDew, min: xMin, max: xMax, position: "none" },
         ]}
         yAxis={[
           {
@@ -240,6 +245,8 @@ export default function Chart() {
       >
         <ChartsGrid horizontal />
         <SkewTLayer />
+        <LinePlot />
+        <MarkPlot />
         <ChartsXAxis axisId="temperature" />
         <ChartsYAxis axisId="pressure" />
       </ChartsContainer>
