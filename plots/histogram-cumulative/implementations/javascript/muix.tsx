@@ -15,7 +15,7 @@ const NICE_STEPS = [1, 2, 2.5, 5, 10];
 const PERCENT_MAX = 100; // a cumulative share ends at 100 %
 
 // Columns: set these to your data's column names
-const WAIT = "Wait Time Before Answer (min)"; // role: value
+const WAIT = "Wait Time Before Answer (min)"; // role: numeric
 
 // Data: replace this block with your own records, one object per observation
 // Call-centre wait times before an agent answers, 1,200 calls: a log-normal
