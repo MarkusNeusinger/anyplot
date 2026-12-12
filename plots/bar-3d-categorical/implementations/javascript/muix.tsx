@@ -5,6 +5,7 @@
 import { ChartsContainer } from "@mui/x-charts/ChartsContainer";
 import { ChartsXAxis } from "@mui/x-charts/ChartsXAxis";
 import { ChartsYAxis } from "@mui/x-charts/ChartsYAxis";
+import { BarPlot } from "@mui/x-charts/BarChart";
 import { ChartsGrid } from "@mui/x-charts/ChartsGrid";
 import { useXScale, useYScale, useDrawingArea } from "@mui/x-charts/hooks";
 import { lighten, darken } from "@mui/material/styles";
@@ -74,14 +75,25 @@ const rowColors = treatments.map((_, i) => t.palette[i]);
 const topColors = rowColors.map((hex) => lighten(hex, 0.34));
 const sideColors = rowColors.map((hex) => darken(hex, 0.3));
 
-const paintOrder = [...treatments.keys()].sort((a, b) => b - a);
+// One muix bar series per treatment, rear row first so the front rows paint last
+const barSeries = [...treatments.keys()].reverse().map((row) => ({
+  type: "bar" as const,
+  id: treatments[row],
+  label: treatments[row],
+  color: rowColors[row],
+  data: alloys.map(
+    (alloy) =>
+      data.find((d) => d[X_CATEGORY] === alloy && d[Y_CATEGORY] === treatments[row])?.[
+        VALUE
+      ] ?? null,
+  ),
+}));
 
-function Bars3D() {
+function Floor3D() {
   const xScale = useXScale<"band">();
   const yScale = useYScale<"linear">();
   const { left, width } = useDrawingArea();
   const bandwidth = xScale.bandwidth();
-  const barWidth = bandwidth * 0.52;
   const baseline = yScale(0);
   const valueTicks = yScale.ticks(TICK_COUNT);
 
@@ -154,78 +166,61 @@ function Bars3D() {
           );
         })}
       </g>
-      {paintOrder.map((row) => {
-        const treatment = treatments[row];
-        const dx = row * STAGGER_DX;
-        const dy = row * STAGGER_DY;
-        const color = rowColors[row];
-        const topColor = topColors[row];
-        const sideColor = sideColors[row];
-        return (
-          <g key={treatment} transform={`translate(${dx}, ${dy})`}>
-            {alloys.map((alloy) => {
-              const rowObj = data.find(
-                (d) => d[X_CATEGORY] === alloy && d[Y_CATEGORY] === treatment,
-              );
-              if (!rowObj || rowObj[VALUE] === null) return null;
-              const value = rowObj[VALUE];
-              const x = xScale(alloy) + (bandwidth - barWidth) / 2;
-              const y = yScale(value);
-              const barHeight = baseline - y;
-              const topFace = [
-                `${x},${y}`,
-                `${x + barWidth},${y}`,
-                `${x + barWidth + ISO_DX},${y + ISO_DY}`,
-                `${x + ISO_DX},${y + ISO_DY}`,
-              ].join(" ");
-              const sideFace = [
-                `${x + barWidth},${y}`,
-                `${x + barWidth},${y + barHeight}`,
-                `${x + barWidth + ISO_DX},${y + barHeight + ISO_DY}`,
-                `${x + barWidth + ISO_DX},${y + ISO_DY}`,
-              ].join(" ");
-              const labelCx = x + barWidth / 2 + ISO_DX / 2;
-              const labelCy = y + ISO_DY - 7;
-              const labelStr = formatValue(value);
-              const pillW = labelStr.length * LABEL_CHAR_PX + 10;
-              return (
-                <g key={alloy}>
-                  <rect
-                    x={x}
-                    y={y}
-                    width={barWidth}
-                    height={barHeight}
-                    fill={color}
-                  />
-                  <polygon points={sideFace} fill={sideColor} />
-                  <polygon points={topFace} fill={topColor} />
-                  {row < treatments.length - 1 && (
-                    <rect
-                      x={labelCx - pillW / 2}
-                      y={labelCy - 14}
-                      width={pillW}
-                      height={18}
-                      rx={3}
-                      fill={t.pageBg}
-                      fillOpacity={0.85}
-                    />
-                  )}
-                  <text
-                    x={labelCx}
-                    y={labelCy}
-                    textAnchor="middle"
-                    fontSize={14}
-                    fontWeight={600}
-                    fill={t.ink}
-                  >
-                    {labelStr}
-                  </text>
-                </g>
-              );
-            })}
-          </g>
-        );
-      })}
+    </g>
+  );
+}
+
+// Slot for BarPlot: muix supplies each bar's value-derived height and colour;
+// the slot extrudes it into a 3D prism, staggered by its treatment row
+function Bar3D(props: { seriesId: string | number; dataIndex: number; y: number; height: number }) {
+  const xScale = useXScale<"band">();
+  const bandwidth = xScale.bandwidth();
+  const barWidth = bandwidth * 0.52;
+  const row = treatments.indexOf(String(props.seriesId));
+  const { y, height, dataIndex } = props;
+  if (!(height > 0)) return null;
+  const x = xScale(alloys[dataIndex]) + (bandwidth - barWidth) / 2 + row * STAGGER_DX;
+  const yy = y + row * STAGGER_DY;
+  const color = rowColors[row];
+  const topFace = [
+    `${x},${yy}`,
+    `${x + barWidth},${yy}`,
+    `${x + barWidth + ISO_DX},${yy + ISO_DY}`,
+    `${x + ISO_DX},${yy + ISO_DY}`,
+  ].join(" ");
+  const sideFace = [
+    `${x + barWidth},${yy}`,
+    `${x + barWidth},${yy + height}`,
+    `${x + barWidth + ISO_DX},${yy + height + ISO_DY}`,
+    `${x + barWidth + ISO_DX},${yy + ISO_DY}`,
+  ].join(" ");
+  const labelStr = formatValue(
+    data.find(
+      (d) => d[X_CATEGORY] === alloys[dataIndex] && d[Y_CATEGORY] === treatments[row],
+    )![VALUE],
+  );
+  const labelCx = x + barWidth / 2 + ISO_DX / 2;
+  const labelCy = yy + ISO_DY - 7;
+  const pillW = labelStr.length * LABEL_CHAR_PX + 10;
+  return (
+    <g>
+      <rect x={x} y={yy} width={barWidth} height={height} fill={color} />
+      <polygon points={sideFace} fill={sideColors[row]} />
+      <polygon points={topFace} fill={topColors[row]} />
+      {row < treatments.length - 1 && (
+        <rect
+          x={labelCx - pillW / 2}
+          y={labelCy - 14}
+          width={pillW}
+          height={18}
+          rx={3}
+          fill={t.pageBg}
+          fillOpacity={0.85}
+        />
+      )}
+      <text x={labelCx} y={labelCy} textAnchor="middle" fontSize={14} fontWeight={600} fill={t.ink}>
+        {labelStr}
+      </text>
     </g>
   );
 }
@@ -313,7 +308,7 @@ export default function Chart() {
         height={height - HEADER_H}
         margin={{ top: marginTop, right: marginRight, bottom: 24, left: 40 }}
         skipAnimation
-        series={[]}
+        series={barSeries}
         xAxis={[
           {
             scaleType: "band",
@@ -346,7 +341,8 @@ export default function Chart() {
         <g transform={`translate(${wallDx}, ${wallDy})`}>
           <ChartsGrid horizontal />
         </g>
-        <Bars3D />
+        <Floor3D />
+        <BarPlot slots={{ bar: Bar3D }} />
         <ChartsXAxis />
         <ChartsYAxis />
       </ChartsContainer>
