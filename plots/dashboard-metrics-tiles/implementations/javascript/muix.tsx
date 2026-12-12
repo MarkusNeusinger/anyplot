@@ -1,7 +1,7 @@
 // anyplot.ai
 // dashboard-metrics-tiles: Real-Time Dashboard Tiles
-// Library: muix 9.17.0 | JavaScript 22.23.4
-// Quality: 91/100 | Updated: 2026-11-08
+// Library: muix 9.18.1 | JavaScript 22.23.5
+// Quality: 91/100 | Updated: 2026-12-12
 import Box from "@mui/material/Box";
 import Typography from "@mui/material/Typography";
 import { SparkLineChart } from "@mui/x-charts/SparkLineChart";
@@ -26,6 +26,7 @@ const TITLE = "dashboard-metrics-tiles · javascript · muix · anyplot.ai";
 const METRIC = "Metric"; // role: metric_name
 const TIME = "Sample time"; // role: extra
 const VALUE = "Value"; // role: history
+const CURRENT = "Current value"; // role: current_value
 const CHANGE = "Change vs previous period (%)"; // role: change_percent
 const STATUS = "Status"; // role: status
 const UNIT = "Unit"; // role: extra
@@ -35,7 +36,7 @@ const HIGHER_IS_BETTER = "Higher is better"; // role: extra
 // the latest sample of each metric is its current value)
 const data = (() => {
   const samples = 16;
-  const snapshot = new Date(2026, 9, 14, 14, 30);
+  const snapshot = new Date(Date.UTC(2026, 9, 14, 14, 30));
   const metrics = [
     { name: "CPU Usage", unit: "%", end: 63, trend: -0.16, noise: 1.0, seed: 11, change: -3.7, status: "good", higherIsBetter: false },
     { name: "Memory", unit: "%", end: 58, trend: 0.17, noise: 1.0, seed: 22, change: 4.6, status: "warning", higherIsBetter: false },
@@ -56,8 +57,9 @@ const data = (() => {
     }
     return values.map((v, i) => ({
       [METRIC]: m.name,
-      [TIME]: new Date(snapshot.getTime() - (samples - 1 - i) * 60000),
+      [TIME]: new Date(snapshot.getTime() - (samples - 1 - i) * 60000).toISOString(),
       [VALUE]: v,
+      [CURRENT]: m.end,
       [CHANGE]: m.change,
       [STATUS]: m.status,
       [UNIT]: m.unit,
@@ -69,7 +71,7 @@ const data = (() => {
 // Plot: reads only data and the constants above
 const tiles = [...new Set(data.map((d) => d[METRIC]))]
   .map((name) => {
-    const rows = data.filter((d) => d[METRIC] === name).sort((a, b) => a[TIME] - b[TIME]);
+    const rows = data.filter((d) => d[METRIC] === name).sort((a, b) => new Date(a[TIME]) - new Date(b[TIME]));
     const latest = rows[rows.length - 1];
     const values = rows.map((d) => d[VALUE]);
     const lo = Math.min(...values);
@@ -79,12 +81,12 @@ const tiles = [...new Set(data.map((d) => d[METRIC]))]
     return {
       name,
       values,
-      times: rows.map((d) => d[TIME]),
+      times: rows.map((d) => new Date(d[TIME])),
       yMin: lo - (hi - lo) * SPARK_PAD,
       yMax: hi + (hi - lo) * SPARK_PAD,
       status: latest[STATUS],
       accent: STATUS_COLOR[latest[STATUS]],
-      current: latest[VALUE].toLocaleString("en-US", { maximumFractionDigits: 2 }),
+      current: latest[CURRENT].toLocaleString("en-US", { maximumFractionDigits: 2 }),
       unit: latest[UNIT],
       up: change > 0,
       changeColor: change > 0 === latest[HIGHER_IS_BETTER] ? FAVORABLE : UNFAVORABLE,
@@ -94,13 +96,15 @@ const tiles = [...new Set(data.map((d) => d[METRIC]))]
   })
   .sort((a, b) => SEVERITY_RANK[a.status] - SEVERITY_RANK[b.status]);
 
+const mostUrgentRank = Math.min(...Object.values(SEVERITY_RANK));
+
 // Grid as the Notes ask: 2x2 for 4 tiles, 3x2 for 6, 3x3 or 4x3 for more
 const cols = Math.ceil(Math.sqrt(tiles.length));
 const gridRows = Math.ceil(tiles.length / cols);
 
-const allTimes = data.map((d) => d[TIME].getTime());
+const allTimes = data.map((d) => new Date(d[TIME]).getTime());
 const spanMinutes = Math.round((Math.max(...allTimes) - Math.min(...allTimes)) / 60000);
-const snapshotLabel = new Date(Math.max(...allTimes)).toLocaleTimeString("en-US", { hour: "2-digit", minute: "2-digit", hour12: false });
+const snapshotLabel = new Date(Math.max(...allTimes)).toLocaleTimeString("en-US", { hour: "2-digit", minute: "2-digit", hour12: false, timeZone: "UTC" });
 const subtitle = `Snapshot at ${snapshotLabel} · ${tiles.length} metrics · sparklines cover the last ${spanMinutes} minutes`;
 
 export default function Chart() {
@@ -134,7 +138,7 @@ export default function Chart() {
         }}
       >
         {tiles.map((tile, i) => {
-          const isCritical = tile.status === "critical";
+          const isCritical = SEVERITY_RANK[tile.status] === mostUrgentRank;
           return (
             <Box
               key={tile.name}
@@ -174,7 +178,7 @@ export default function Chart() {
               <Box sx={{ flex: 1, minHeight: SPARK_MIN_H, marginTop: "16px" }}>
                 <SparkLineChart
                   data={tile.values}
-                  xAxis={{ data: tile.times, scaleType: "time" }}
+                  xAxis={{ data: tile.times, scaleType: "utc" }}
                   yAxis={{ min: tile.yMin, max: tile.yMax }}
                   color={SPARK_COLOR}
                   area
