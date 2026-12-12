@@ -6,7 +6,7 @@
 import Box from "@mui/material/Box";
 import Typography from "@mui/material/Typography";
 import { ChartsContainer } from "@mui/x-charts/ChartsContainer";
-import { useXScale, useYScale } from "@mui/x-charts/hooks";
+import { ScatterPlot } from "@mui/x-charts/ScatterChart";
 
 const t = window.ANYPLOT_TOKENS;
 
@@ -71,73 +71,56 @@ const symmetric = cells.every((cell) => cell.entry === isEntry[rowCount - 1 - ce
 // Square cells: the board takes the largest cell size that fits, centred in the drawing space
 const { width: W, height: H } = window.ANYPLOT_SIZE;
 const cellSize = Math.min((W - 2 * BOARD_PAD) / colCount, (H - HEADER_H - 2 * BOARD_PAD) / rowCount);
-const marginX = (W - cellSize * colCount) / 2;
-const marginY = (H - HEADER_H - cellSize * rowCount) / 2;
-const columnKeys = Array.from({ length: colCount }, (_, c) => String(c));
-const rowKeys = Array.from({ length: rowCount }, (_, r) => String(r));
 
 const TITLE = "crossword-basic · javascript · muix · anyplot.ai";
 const subtitle = `${rowCount} × ${colCount} grid · ${blockCount} blocking cells${symmetric ? " in 180° rotational symmetry" : ""} · ${acrossCount} across and ${downCount} down entries`;
 
-function BoardLayer() {
-  const xScale = useXScale("column");
-  const yScale = useYScale("row");
-  const cell = xScale.bandwidth();
-  const left = xScale(columnKeys[0])!;
-  const top = yScale(rowKeys[0])!;
+// One scatter series per cell kind: each point sits at its (column, row), drawn as a square cell
+const entryCells = cells.filter((cell) => cell.entry);
+const blockCells = cells.filter((cell) => !cell.entry);
+const cellsById: Record<string, typeof cells> = { entry: entryCells, block: blockCells };
+
+// Marker slot: a scatter marker drawn as a full cell square, with its clue number in the corner
+function CellMarker({ seriesId, dataIndex, x, y, color }: { seriesId: string; dataIndex: number; x: number; y: number; color: string }) {
+  const cell = cellsById[seriesId][dataIndex];
   return (
-    <g>
-      {cells.map((c) => (
-        <rect
-          key={`cell-${c.r}-${c.c}`}
-          x={xScale(columnKeys[c.c])}
-          y={yScale(rowKeys[c.r])}
-          width={cell}
-          height={cell}
-          fill={c.entry ? PAPER : INK}
-          stroke={RULE}
-          strokeWidth={1.5}
-        />
-      ))}
-      {cells
-        .filter((c) => c.number !== null)
-        .map((c) => (
-          <text
-            key={`number-${c.r}-${c.c}`}
-            x={xScale(columnKeys[c.c])! + cell * 0.09}
-            y={yScale(rowKeys[c.r])! + cell * 0.08}
-            fontSize={cell * NUMBER_SHARE}
-            fontWeight={600}
-            fill={INK}
-            dominantBaseline="hanging"
-          >
-            {c.number}
-          </text>
-        ))}
-      {/* Board frame in theme chrome, so edge blocks stay distinct from a dark page */}
-      <rect x={left} y={top} width={cell * colCount} height={cell * rowCount} fill="none" stroke={t.inkSoft} strokeWidth={3} />
+    <g transform={`translate(${x - cellSize / 2}, ${y - cellSize / 2})`}>
+      <rect width={cellSize} height={cellSize} fill={color} stroke={RULE} strokeWidth={1.5} />
+      {cell.number !== null && (
+        <text x={cellSize * 0.09} y={cellSize * 0.08} fontSize={cellSize * NUMBER_SHARE} fontWeight={600} fill={INK} dominantBaseline="hanging">
+          {cell.number}
+        </text>
+      )}
     </g>
   );
 }
 
 export default function Chart() {
   return (
-    <Box sx={{ width: W, height: H, bgcolor: t.pageBg, display: "flex", flexDirection: "column" }}>
+    <Box sx={{ width: W, height: H, bgcolor: t.pageBg, display: "flex", flexDirection: "column", alignItems: "center" }}>
       <Box sx={{ height: HEADER_H, display: "flex", flexDirection: "column", justifyContent: "center", alignItems: "center", gap: "6px", pt: "8px" }}>
         <Typography sx={{ fontSize: 22, fontWeight: 600, color: t.ink, lineHeight: 1.2 }}>{TITLE}</Typography>
         <Typography sx={{ fontSize: 15, color: t.inkSoft, lineHeight: 1.2 }}>{subtitle}</Typography>
       </Box>
-      <ChartsContainer
-        width={W}
-        height={H - HEADER_H}
-        series={[]}
-        skipAnimation
-        margin={{ top: marginY, bottom: marginY, left: marginX, right: marginX }}
-        xAxis={[{ id: "column", scaleType: "band", data: columnKeys, categoryGapRatio: 0, position: "none" }]}
-        yAxis={[{ id: "row", scaleType: "band", data: rowKeys, categoryGapRatio: 0, position: "none" }]}
-      >
-        <BoardLayer />
-      </ChartsContainer>
+      <Box sx={{ flex: 1, display: "flex", alignItems: "center" }}>
+        {/* Board frame in theme chrome, so edge blocks stay distinct from a dark page */}
+        <Box sx={{ outline: `3px solid ${t.inkSoft}`, lineHeight: 0 }}>
+          <ChartsContainer
+            width={cellSize * colCount}
+            height={cellSize * rowCount}
+            skipAnimation
+            margin={0}
+            series={[
+              { id: "entry", type: "scatter", data: entryCells.map((cell) => ({ id: `${cell.r}-${cell.c}`, x: cell.c, y: cell.r })), color: PAPER },
+              { id: "block", type: "scatter", data: blockCells.map((cell) => ({ id: `${cell.r}-${cell.c}`, x: cell.c, y: cell.r })), color: INK },
+            ]}
+            xAxis={[{ id: "column", min: -0.5, max: colCount - 0.5, position: "none" }]}
+            yAxis={[{ id: "row", min: -0.5, max: rowCount - 0.5, reverse: true, position: "none" }]}
+          >
+            <ScatterPlot slots={{ marker: CellMarker }} />
+          </ChartsContainer>
+        </Box>
+      </Box>
     </Box>
   );
 }
