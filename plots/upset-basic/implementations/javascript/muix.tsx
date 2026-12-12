@@ -1,7 +1,7 @@
 // anyplot.ai
 // upset-basic: UpSet Plot for Multi-Set Intersection Analysis
-// Library: muix 9.17.0 | JavaScript 22.23.4
-// Quality: 88/100 | Updated: 2026-11-08
+// Library: muix 9.18.1 | JavaScript 22.23.5
+// Quality: 85/100 | Updated: 2026-12-12
 import { BarChart } from "@mui/x-charts/BarChart";
 import { ChartsContainer } from "@mui/x-charts/ChartsContainer";
 import { useXScale, useYScale, useDrawingArea } from "@mui/x-charts/hooks";
@@ -21,31 +21,25 @@ const PLOT_MARGIN = { top: 12, right: 36 };
 
 // Columns: set these to your data's column names
 const GENE = "Gene"; // role: element
-const ASSAY = "Assay"; // role: sets
+const ASSAYS = ["RNA-seq", "ChIP-seq", "ATAC-seq", "Proteomics", "Methylation", "CRISPR screen"]; // role: set_
 
 // Data: replace this block with your own records, one object per row
-// 2,000 genes screened by six genomic assays, one row per gene and assay that
-// flags it. Each assay flags a gene with its own hit rate; a gene no assay
-// flags is assigned to the first one, so every gene sits in at least one set.
+// 2,000 genes screened by six genomic assays, one row per gene with a true or
+// false flag per assay. Each assay flags a gene with its own hit rate; a gene
+// no assay flags is assigned to the first one, so every gene sits in at least
+// one set.
 const data = (() => {
   let seed = 42;
   const nextRandom = () => {
     seed = (Math.imul(seed, 1103515245) + 12345) & 0x7fffffff;
     return seed / 0x7fffffff;
   };
-  const assays = [
-    ["RNA-seq", 0.38],
-    ["ChIP-seq", 0.29],
-    ["ATAC-seq", 0.24],
-    ["Proteomics", 0.19],
-    ["Methylation", 0.14],
-    ["CRISPR screen", 0.1],
-  ];
+  const hitRates = [0.38, 0.29, 0.24, 0.19, 0.14, 0.1];
   const rows = [];
   for (let i = 0; i < 2000; i += 1) {
-    const gene = `G${String(i + 1).padStart(4, "0")}`;
-    const hits = assays.filter(([, rate]) => nextRandom() < rate).map(([name]) => name);
-    (hits.length > 0 ? hits : [assays[0][0]]).forEach((assay) => rows.push({ [GENE]: gene, [ASSAY]: assay }));
+    const flags = hitRates.map((rate) => nextRandom() < rate);
+    if (!flags.some(Boolean)) flags[0] = true;
+    rows.push({ [GENE]: `G${String(i + 1).padStart(4, "0")}`, ...Object.fromEntries(ASSAYS.map((a, k) => [a, flags[k]])) });
   }
   return rows;
 })();
@@ -53,15 +47,14 @@ const data = (() => {
 // Plot: reads only data and the constants above
 const membership = new Map();
 data.forEach((d) => {
-  if (d[GENE] == null || d[ASSAY] == null) return;
+  if (d[GENE] == null) return;
   if (!membership.has(d[GENE])) membership.set(d[GENE], new Set());
-  membership.get(d[GENE]).add(d[ASSAY]);
+  ASSAYS.filter((a) => d[a] === true).forEach((a) => membership.get(d[GENE]).add(a));
 });
 
-// Matrix rows: the sets, largest first (ties keep their order of appearance)
-const appearance = [...new Set(data.map((d) => d[ASSAY]).filter((s) => s != null))];
-const sizeOf = new Map(appearance.map((s) => [s, [...membership.values()].filter((m) => m.has(s)).length]));
-const sets = [...appearance].sort((a, b) => sizeOf.get(b) - sizeOf.get(a));
+// Matrix rows: the sets, largest first (ties keep their column order)
+const sizeOf = new Map(ASSAYS.map((s) => [s, [...membership.values()].filter((m) => m.has(s)).length]));
+const sets = [...ASSAYS].sort((a, b) => sizeOf.get(b) - sizeOf.get(a));
 
 // Matrix columns: each exact combination of sets, largest first, then by degree
 const comboCounts = new Map();
@@ -86,9 +79,9 @@ const degreeColor = new Map(
   }),
 );
 
-const SUBTITLE = `${membership.size.toLocaleString("en-US")} ${GENE.toLowerCase()}s across ${sets.length} ${ASSAY.toLowerCase()}s · the ${intersections.length} largest of ${comboCounts.size} intersections, sorted by size`;
+const SUBTITLE = `${membership.size.toLocaleString("en-US")} ${GENE.toLowerCase()}s across ${sets.length} assays · the ${intersections.length} largest of ${comboCounts.size} intersections, sorted by size`;
 const COUNT_LABEL = `${GENE}s per intersection`;
-const SIZE_LABEL = `${GENE}s per ${ASSAY.toLowerCase()}`;
+const SIZE_LABEL = `${GENE}s per assay`;
 const MATRIX_H = window.ANYPLOT_SIZE.height - TITLE_H - TOP_H;
 
 // The dot matrix shares the band axes of both bar charts, so every column sits
