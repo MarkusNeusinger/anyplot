@@ -1,7 +1,7 @@
 // anyplot.ai
 // swimmer-clinical-timeline: Swimmer Plot for Clinical Trial Timelines
-// Library: muix 9.17.0 | JavaScript 22.23.4
-// Quality: 88/100 | Updated: 2026-11-08
+// Library: muix 9.18.1 | JavaScript 22.23.5
+// Quality: 88/100 | Updated: 2026-12-12
 import { BarChart } from "@mui/x-charts/BarChart";
 import { useXScale, useYScale } from "@mui/x-charts/hooks";
 import Box from "@mui/material/Box";
@@ -45,8 +45,8 @@ const HEADER_H = 128;
 const PATIENT = "Patient"; // role: patient_id
 const ARM = "Treatment arm"; // role: group
 const DURATION = "Time on study (weeks)"; // role: duration
-const EVENT_TIME = "Event time (weeks)"; // role: events
-const EVENT_TYPE = "Event"; // role: events
+const EVENT_TIME = "Event time (weeks)"; // role: event_time
+const EVENT_TYPE = "Event"; // role: event_type
 
 // Data: replace this block with your own records, one object per row
 // Simulated Phase II oncology trial: one row per clinical event of each patient
