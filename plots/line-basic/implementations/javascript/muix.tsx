@@ -1,7 +1,7 @@
 // anyplot.ai
 // line-basic: Basic Line Plot
-// Library: muix 9.17.0 | JavaScript 22.23.4
-// Quality: 86/100 | Updated: 2026-11-08
+// Library: muix 9.18.1 | JavaScript 22.23.5
+// Quality: 85/100 | Updated: 2026-12-12
 import { LineChart } from "@mui/x-charts/LineChart";
 import Box from "@mui/material/Box";
 import Typography from "@mui/material/Typography";
@@ -32,10 +32,10 @@ const data = (() => {
 })();
 
 // Plot: reads only data and the constants above
-// ISO dates are read as local midnight, the frame the time axis places its ticks in
+// ISO dates are read as UTC midnight, the frame the utc axis places its ticks in
 const rows = [...data].sort((a, b) => Date.parse(a[DATE]) - Date.parse(b[DATE]));
 const n = rows.length;
-const dates = rows.map((d) => new Date(`${d[DATE]}T00:00:00`));
+const dates = rows.map((d) => new Date(d[DATE]));
 const values = rows.map((d) => d[TEMPERATURE] ?? null);
 const present = values.filter((v) => v != null);
 const yLow = Math.min(...present);
@@ -44,8 +44,8 @@ const yPad = (yHigh - yLow) * Y_PAD_SHARE;
 const xPadMs = (dates[n - 1].getTime() - dates[0].getTime()) * X_PAD_SHARE;
 const unit = TEMPERATURE.match(/\(([^)]+)\)/)?.[1];
 
-const dayFormat = new Intl.DateTimeFormat("en-US", { month: "short", day: "numeric" });
-const fullFormat = new Intl.DateTimeFormat("en-US", { month: "short", day: "numeric", year: "numeric" });
+const dayFormat = new Intl.DateTimeFormat("en-US", { month: "short", day: "numeric", timeZone: "UTC" });
+const fullFormat = new Intl.DateTimeFormat("en-US", { month: "short", day: "numeric", year: "numeric", timeZone: "UTC" });
 
 const TITLE = "line-basic · javascript · muix · anyplot.ai";
 const SUBTITLE = `${n} readings, ${fullFormat.format(dates[0])} – ${fullFormat.format(dates[n - 1])}`;
@@ -82,7 +82,7 @@ export default function Chart() {
         xAxis={[
           {
             data: dates,
-            scaleType: "time",
+            scaleType: "utc",
             min: new Date(dates[0].getTime() - xPadMs),
             max: new Date(dates[n - 1].getTime() + xPadMs),
             tickNumber: 9,
