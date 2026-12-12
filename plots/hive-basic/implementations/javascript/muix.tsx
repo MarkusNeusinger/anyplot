@@ -1,7 +1,7 @@
 // anyplot.ai
 // hive-basic: Basic Hive Plot
-// Library: muix 9.16.0 | JavaScript 22.23.3
-// Quality: 87/100 | Updated: 2026-10-24
+// Library: muix 9.18.1 | JavaScript 22.23.5
+// Quality: 86/100 | Updated: 2026-12-12
 //# anyplot-orientation: square
 
 import { ChartsContainer } from "@mui/x-charts/ChartsContainer";
@@ -23,17 +23,35 @@ const LABEL_R_SHARE = 1.16;
 const DOMAIN_PAD_SHARE = 1.14;
 
 // Columns: set these to your data's column names
-const NODE = "Module"; // role: nodes
-const LAYER = "Layer"; // role: axis_attribute
 const SOURCE = "Source module"; // role: source
+const SOURCE_GROUP = "Source layer"; // role: source_group
 const TARGET = "Target module"; // role: target
+const TARGET_GROUP = "Target layer"; // role: target_group
 const WEIGHT = "Dependency weight"; // role: weight
 
 // Data: replace this block with your own records
 const SEED_LAYERS = [
-  { label: "Core", count: 12 },
-  { label: "Utility", count: 10 },
-  { label: "Interface", count: 10 },
+  {
+    label: "Core",
+    names: [
+      "scheduler", "event-bus", "config", "registry", "kernel", "runtime",
+      "memory-pool", "dispatcher", "lifecycle", "plugin-host", "storage", "auth",
+    ],
+  },
+  {
+    label: "Utility",
+    names: [
+      "logger", "cache", "retry", "serializer", "validator",
+      "metrics", "crypto", "date-utils", "http-client", "i18n",
+    ],
+  },
+  {
+    label: "Interface",
+    names: [
+      "rest-api", "cli", "graphql", "web-ui", "grpc-gateway",
+      "webhooks", "sdk", "admin-panel", "notifier", "exporter",
+    ],
+  },
 ];
 const SEED_PAIRS: Array<[number, number]> = [
   [0, 1],
@@ -42,25 +60,13 @@ const SEED_PAIRS: Array<[number, number]> = [
 ];
 const EDGES_PER_PAIR = 24;
 
-const nodes: Array<{
-  [NODE]: string;
-  [LAYER]: string;
-}> = [];
-for (let l = 0; l < SEED_LAYERS.length; l += 1) {
-  const layer = SEED_LAYERS[l];
-  for (let i = 0; i < layer.count; i += 1) {
-    nodes.push({
-      [NODE]: `${layer.label}-${i + 1}`,
-      [LAYER]: layer.label,
-    });
-  }
-}
-
 let lcgState = 42 >>> 0;
 const edgeKeys = new Set<string>();
-const data: Array<{
+const rows: Array<{
   [SOURCE]: string;
+  [SOURCE_GROUP]: string;
   [TARGET]: string;
+  [TARGET_GROUP]: string;
   [WEIGHT]: number;
 }> = [];
 
@@ -72,44 +78,31 @@ for (let p = 0; p < SEED_PAIRS.length; p += 1) {
   while (added < EDGES_PER_PAIR && attempts < EDGES_PER_PAIR * 6) {
     attempts += 1;
     lcgState = (Math.imul(lcgState, 1664525) + 1013904223) >>> 0;
-    const idxA = Math.floor((lcgState / 4294967296) * layerA.count);
+    const idxA = Math.floor((lcgState / 4294967296) * layerA.names.length);
     lcgState = (Math.imul(lcgState, 1664525) + 1013904223) >>> 0;
-    const idxB = Math.floor((lcgState / 4294967296) * layerB.count);
+    const idxB = Math.floor((lcgState / 4294967296) * layerB.names.length);
     lcgState = (Math.imul(lcgState, 1664525) + 1013904223) >>> 0;
     const weight = 1 + Math.floor((lcgState / 4294967296) * 5);
 
-    const srcId = `${layerA.label}-${idxA + 1}`;
-    const tgtId = `${layerB.label}-${idxB + 1}`;
+    const srcId = layerA.names[idxA];
+    const tgtId = layerB.names[idxB];
     const key = `${srcId}|${tgtId}`;
     if (edgeKeys.has(key)) continue;
     edgeKeys.add(key);
 
-    data.push({
+    rows.push({
       [SOURCE]: srcId,
+      [SOURCE_GROUP]: layerA.label,
       [TARGET]: tgtId,
+      [TARGET_GROUP]: layerB.label,
       [WEIGHT]: weight,
     });
     added += 1;
   }
 }
+const data = rows;
 
 // Plot: reads only data and the constants above
-const axisLabels = Array.from(new Set(nodes.map((n) => n[LAYER])));
-
-const AXES = axisLabels.map((label, idx) => {
-  const angle = START_ANGLE_DEG + (idx * 360) / axisLabels.length;
-  const rad = (angle * Math.PI) / 180;
-  return {
-    id: label,
-    label,
-    angle,
-    cos: Math.cos(rad),
-    sin: Math.sin(rad),
-    color: t.palette[idx],
-  };
-});
-const axisById = Object.fromEntries(AXES.map((a) => [a.id, a]));
-
 interface HiveNode {
   id: string;
   axis: string;
@@ -120,25 +113,39 @@ interface HiveNode {
 }
 
 const nodeMap = new Map<string, HiveNode>();
-for (let i = 0; i < nodes.length; i += 1) {
-  const row = nodes[i];
-  nodeMap.set(row[NODE], {
-    id: row[NODE],
-    axis: row[LAYER],
-    degree: 0,
-    r: INNER_R,
-    x: 0,
-    y: 0,
-  });
-}
-
 for (let i = 0; i < data.length; i += 1) {
   const row = data[i];
-  const srcNode = nodeMap.get(row[SOURCE]);
-  const tgtNode = nodeMap.get(row[TARGET]);
-  if (srcNode) srcNode.degree += 1;
-  if (tgtNode) tgtNode.degree += 1;
+  const ends: Array<[string, string]> = [
+    [row[SOURCE], row[SOURCE_GROUP]],
+    [row[TARGET], row[TARGET_GROUP]],
+  ];
+  for (let e = 0; e < ends.length; e += 1) {
+    const [id, axis] = ends[e];
+    if (id == null || axis == null) continue;
+    let node = nodeMap.get(id);
+    if (!node) {
+      node = { id, axis, degree: 0, r: INNER_R, x: 0, y: 0 };
+      nodeMap.set(id, node);
+    }
+    node.degree += 1;
+  }
 }
+
+const axisLabels = Array.from(new Set(Array.from(nodeMap.values()).map((n) => n.axis)));
+
+const AXES = axisLabels.map((label, idx) => {
+  const angle = START_ANGLE_DEG + (idx * 360) / axisLabels.length;
+  const rad = (angle * Math.PI) / 180;
+  return {
+    id: label,
+    label,
+    angle,
+    cos: Math.cos(rad),
+    sin: Math.sin(rad),
+    color: t.palette[idx % t.palette.length],
+  };
+});
+const axisById = Object.fromEntries(AXES.map((a) => [a.id, a]));
 
 const allNodes = Array.from(nodeMap.values());
 const degrees = allNodes.map((n) => n.degree);
@@ -207,8 +214,9 @@ function HiveGeometry() {
   return (
     <g>
       {data.map((row, i) => {
-        const source = nodeMap.get(row[SOURCE])!;
-        const target = nodeMap.get(row[TARGET])!;
+        const source = nodeMap.get(row[SOURCE]);
+        const target = nodeMap.get(row[TARGET]);
+        if (!source || !target) return null;
         const axisA = axisById[source.axis];
         const axisB = axisById[target.axis];
         const angleDiff = ((axisB.angle - axisA.angle + 540) % 360) - 180;
@@ -331,7 +339,7 @@ export default function Chart() {
             fontFamily: MONO,
           }}
         >
-          {allNodes.length} nodes across {AXES.length} axes ({LAYER}) ·{" "}
+          {allNodes.length} nodes across {AXES.length} axes (layer) ·{" "}
           {data.length} edges · nodes spaced outward by degree rank (degree{" "}
           {MIN_DEGREE} → {MAX_DEGREE})
         </div>
