@@ -82,7 +82,7 @@ const rings = [
   ring.map((s) => {
     // one hue per department, lighter toward the outer rings; the label ink follows the fill's luminance
     const rgb = [1, 3, 5].map((k, c) =>
-      Math.round(parseInt(t.palette[s.branch].slice(k, k + 2), 16) * (1 - RING_TINT[depth]) + TINT_RGB[c] * RING_TINT[depth]),
+      Math.round(parseInt(t.palette[s.branch % t.palette.length].slice(k, k + 2), 16) * (1 - RING_TINT[depth]) + TINT_RGB[c] * RING_TINT[depth]),
     );
     const luminance = rgb
       .map((v) => (v / 255 <= 0.04045 ? v / 255 / 12.92 : ((v / 255 + 0.055) / 1.055) ** 2.4))
