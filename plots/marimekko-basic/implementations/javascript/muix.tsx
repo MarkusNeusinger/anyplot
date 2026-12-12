@@ -62,7 +62,7 @@ const products = [...new Set(data.map((d) => String(d[PRODUCT])))];
 const productColors: string[] = [];
 const productTextColors: string[] = [];
 for (let i = 0; i < products.length; i++) {
-  const hex = t.palette[i];
+  const hex = t.palette[i % t.palette.length];
   productColors.push(hex);
   const c = hex.replace("#", "");
   const r = parseInt(c.slice(0, 2), 16) / 255;
