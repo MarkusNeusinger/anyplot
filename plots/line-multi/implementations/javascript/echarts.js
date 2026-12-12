@@ -5,10 +5,7 @@
 
 const t = window.ANYPLOT_TOKENS;
 
-// --- Data (in-memory, deterministic) ---------------------------------------
-// Indexed closing price (start = 100) for 4 tech companies over 60 trading days.
-// A tiny fixed-seed LCG drives a random-walk-with-drift per company so the
-// series diverge in both level and trend, which is the point of the chart.
+// Seeded generator: the browser has no seeded RNG
 function makeLcg(seed) {
   let s = seed >>> 0;
   return () => {
@@ -17,33 +14,40 @@ function makeLcg(seed) {
   };
 }
 
-const NUM_DAYS = 60;
-const days = Array.from({ length: NUM_DAYS }, (_, i) => i + 1);
+// Columns: set these to your data's column names
+const DAY = "Trading Day"; // role: x
+const COMPANIES = ["NovaChip", "Solaris Energy", "Vertex Biotech", "Cascade Retail"]; // role: y
+const PRICE_LABEL = "Indexed Price (Day 1 = 100)";
 
-const companies = [
-  { name: "NovaChip", seed: 11, drift: 0.55, vol: 1.6 },
-  { name: "Solaris Energy", seed: 29, drift: 0.15, vol: 2.0 },
-  { name: "Vertex Biotech", seed: 47, drift: -0.25, vol: 2.4 },
-  { name: "Cascade Retail", seed: 63, drift: 0.05, vol: 1.2 },
+// Data: replace this block with your own records, one object per row
+// Indexed closing price (start = 100) over 60 trading days: a random walk with
+// drift per company, so the series diverge in both level and trend.
+const params = [
+  { seed: 11, drift: 0.55, vol: 1.6 },
+  { seed: 29, drift: 0.15, vol: 2.0 },
+  { seed: 47, drift: -0.25, vol: 2.4 },
+  { seed: 63, drift: 0.05, vol: 1.2 },
 ];
-
-const series = companies.map((c) => {
+const walks = params.map((c) => {
   const rand = makeLcg(c.seed);
   let price = 100;
-  const data = [price];
-  for (let i = 1; i < NUM_DAYS; i++) {
-    price += c.drift + (rand() - 0.5) * c.vol;
-    data.push(+price.toFixed(2));
-  }
-  return { name: c.name, data };
+  return Array.from({ length: 60 }, (_, i) => {
+    if (i > 0) price += c.drift + (rand() - 0.5) * c.vol;
+    return +price.toFixed(2);
+  });
 });
+const data = walks[0].map((_, i) => ({
+  [DAY]: i + 1,
+  ...Object.fromEntries(COMPANIES.map((name, k) => [name, walks[k][i]])),
+}));
 
+// Plot: reads only data and the constants above
+const days = data.map((d) => d[DAY]);
+const baseline = data[0][COMPANIES[0]];
 const lineStyles = ["solid", "solid", "dashed", "dotted"];
 
-// --- Init -------------------------------------------------------------------
 const chart = echarts.init(document.getElementById("container"));
 
-// --- Option -----------------------------------------------------------------
 chart.setOption({
   animation: false,
   color: t.palette,
@@ -66,7 +70,7 @@ chart.setOption({
   xAxis: {
     type: "category",
     data: days,
-    name: "Trading Day",
+    name: DAY,
     nameLocation: "middle",
     nameGap: 42,
     nameTextStyle: { color: t.ink, fontSize: 16 },
@@ -78,7 +82,7 @@ chart.setOption({
   yAxis: {
     type: "value",
     scale: true,
-    name: "Indexed Price (Day 1 = 100)",
+    name: PRICE_LABEL,
     nameLocation: "middle",
     nameGap: 62,
     nameTextStyle: { color: t.ink, fontSize: 16 },
@@ -87,19 +91,19 @@ chart.setOption({
     axisTick: { show: false },
     splitLine: { lineStyle: { color: t.grid } },
   },
-  series: series.map((s, i) => ({
-    name: s.name,
+  series: COMPANIES.map((name, i) => ({
+    name,
     type: "line",
-    data: s.data,
+    data: data.map((d) => d[name] ?? null),
     symbol: "none",
     smooth: false,
-    lineStyle: { color: t.palette[i], width: 3, type: lineStyles[i] },
-    itemStyle: { color: t.palette[i] },
+    lineStyle: { color: t.palette[i % t.palette.length], width: 3, type: lineStyles[i % lineStyles.length] },
+    itemStyle: { color: t.palette[i % t.palette.length] },
     emphasis: { focus: "series" },
     endLabel: {
       show: true,
       formatter: (p) => Number(p.value).toFixed(1),
-      color: t.palette[i],
+      color: t.palette[i % t.palette.length],
       fontSize: 14,
       fontWeight: "bold",
       distance: 10,
@@ -112,13 +116,13 @@ chart.setOption({
             animation: false,
             label: {
               show: true,
-              formatter: "Day 1 = 100",
+              formatter: `Day ${days[0]} = ${Math.round(baseline)}`,
               position: "insideEndTop",
               color: t.inkSoft,
               fontSize: 12,
             },
             lineStyle: { color: t.inkSoft, type: "dashed", width: 1.5 },
-            data: [{ yAxis: 100 }],
+            data: [{ yAxis: baseline }],
           }
         : undefined,
   })),
