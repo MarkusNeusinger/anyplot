@@ -1,7 +1,7 @@
 // anyplot.ai
 // spectrogram-mel: Mel-Spectrogram for Audio Analysis
-// Library: muix 9.17.0 | JavaScript 22.23.4
-// Quality: 88/100 | Updated: 2026-11-08
+// Library: muix 9.18.1 | JavaScript 22.23.5
+// Quality: 81/100 | Updated: 2026-12-12
 
 import { ChartsContainer } from "@mui/x-charts/ChartsContainer";
 import { ChartsXAxis } from "@mui/x-charts/ChartsXAxis";
@@ -103,7 +103,15 @@ const peakPower = Math.max(...melPower.map((col) => Math.max(...col)));
 
 // Cells: one per frame and mel band, centred on the frame's centre time and the band's centre mel
 const frameStep = HOP / sampleRate;
-const seqRgb = t.seq.map((hex) => [1, 3, 5].map((i) => parseInt(hex.slice(i, i + 2), 16)));
+// Imprint continuous ramp (fields stops of the active theme) at a share v of the range
+const rampAt = (stops, v) => {
+  const x = Math.min(1, Math.max(0, v));
+  const i = Math.max(1, stops.findIndex(([p]) => p >= x));
+  const [[p0, c0], [p1, c1]] = [stops[i - 1], stops[i]];
+  const f = (x - p0) / (p1 - p0);
+  const ch = (c, k) => parseInt(c.slice(1 + 2 * k, 3 + 2 * k), 16);
+  return `rgb(${[0, 1, 2].map((k) => Math.round(ch(c0, k) + (ch(c1, k) - ch(c0, k)) * f)).join(",")})`;
+};
 const cells = melPower.flatMap((col, f) =>
   col.map((p, m) => {
     const db = Math.max(-DYNAMIC_RANGE_DB, 10 * Math.log10(Math.max(p, 1e-12) / peakPower));
@@ -115,7 +123,7 @@ const cells = melPower.flatMap((col, f) =>
       t1: centre + frameStep / 2,
       mel0: (m + 0.5) * melStep,
       mel1: (m + 1.5) * melStep,
-      fill: `rgb(${seqRgb[0].map((c, j) => Math.round(c + (seqRgb[1][j] - c) * v)).join(",")})`,
+      fill: rampAt(t.seqFields, v),
     };
   }),
 );
@@ -169,8 +177,9 @@ function Colorbar() {
     <g>
       <defs>
         <linearGradient id="melColorbar" x1="0" y1="1" x2="0" y2="0">
-          <stop offset="0%" stopColor={t.seq[0]} />
-          <stop offset="100%" stopColor={t.seq[1]} />
+          {t.seqFields.map(([p, hex]) => (
+            <stop key={p} offset={`${p * 100}%`} stopColor={hex} />
+          ))}
         </linearGradient>
       </defs>
       <rect x={x} y={top} width={BAR_W} height={height} fill="url(#melColorbar)" />
