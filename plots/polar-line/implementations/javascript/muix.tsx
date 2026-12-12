@@ -1,7 +1,7 @@
 // anyplot.ai
 // polar-line: Polar Line Plot
-// Library: muix 9.16.0 | JavaScript 22.23.3
-// Quality: 86/100 | Updated: 2026-10-24
+// Library: muix 9.18.1 | JavaScript 22.23.5
+// Quality: 86/100 | Updated: 2026-12-12
 //# anyplot-orientation: square
 
 import { ChartsContainer } from "@mui/x-charts/ChartsContainer";
@@ -16,6 +16,7 @@ const FULL_CIRCLE_DEG = 360;
 const SPOKE_STEP_DEG = 45;
 const DEG_SYMBOL = "°";
 const RING_COUNT = 5;
+const ANGLE_STEP_DEG = 15;
 const MARKER_SIZE = 4;
 const HEADER_HEIGHT = 64;
 const FOOTER_HEIGHT = 56;
@@ -24,45 +25,31 @@ const DOMAIN_PAD_FACTOR = 1.18;
 const LABEL_RADIUS_FACTOR = 1.09;
 
 // Columns: set these to your data's column names
-const SERIES_NAME = "Antenna Type"; // role: group
 const AZIMUTH = "Azimuth (°)"; // role: theta
-const GAIN = "Normalized gain"; // role: r
+const RADIUS = ["Omnidirectional dipole", "Directional Yagi"]; // role: radius
+const GAIN_LABEL = "Normalized gain";
 
 // Data: replace this block with your own records
-const ANGLE_STEP_DEG = 15;
-
-const data: Array<Record<string, string | number>> = [];
-for (let deg = 0; deg < FULL_CIRCLE_DEG; deg += ANGLE_STEP_DEG) {
-  const rad = (deg * Math.PI) / 180;
-  const omniVal =
-    Math.round((0.78 + 0.05 * Math.cos(3 * rad) + 0.03 * Math.cos(7 * rad)) * 1000) / 1000;
-  data.push({
-    [SERIES_NAME]: "Omnidirectional dipole",
-    [AZIMUTH]: deg,
-    [GAIN]: omniVal,
-  });
-}
-for (let deg = 0; deg < FULL_CIRCLE_DEG; deg += ANGLE_STEP_DEG) {
+const azimuths = Array.from({ length: FULL_CIRCLE_DEG / ANGLE_STEP_DEG }, (_, i) => i * ANGLE_STEP_DEG);
+const round3 = (v: number) => Math.round(v * 1000) / 1000;
+const data: Array<Record<string, number>> = azimuths.map((deg) => {
   const rad = (deg * Math.PI) / 180;
   const cosVal = Math.cos(rad);
   const mainLobe = Math.pow(Math.max(0, cosVal), 6);
   const backLobe = 0.18 * Math.pow(Math.max(0, -cosVal), 10);
-  const yagiVal = Math.round(Math.min(1, 0.06 + 0.94 * mainLobe + backLobe) * 1000) / 1000;
-  data.push({
-    [SERIES_NAME]: "Directional Yagi",
+  return {
     [AZIMUTH]: deg,
-    [GAIN]: yagiVal,
-  });
-}
+    [RADIUS[0]]: round3(0.78 + 0.05 * Math.cos(3 * rad) + 0.03 * Math.cos(7 * rad)),
+    [RADIUS[1]]: round3(Math.min(1, 0.06 + 0.94 * mainLobe + backLobe)),
+  };
+});
 
 // Plot: reads only data and the constants above
-const seriesNames: string[] = [];
-for (const row of data) {
-  const sName = String(row[SERIES_NAME]);
-  if (!seriesNames.includes(sName)) seriesNames.push(sName);
-}
+const seriesNames = RADIUS;
 
-const rawMaxGain = Math.max(...data.map((r) => Number(r[GAIN])));
+const rawMaxGain = Math.max(
+  ...data.flatMap((r) => RADIUS.map((c) => Number(r[c]))).filter((v) => Number.isFinite(v)),
+);
 const rawStep = rawMaxGain / RING_COUNT;
 const stepMag = 10 ** Math.floor(Math.log10(rawStep));
 const stepNorm = rawStep / stepMag;
@@ -81,12 +68,12 @@ for (let deg = 0; deg < FULL_CIRCLE_DEG; deg += SPOKE_STEP_DEG) {
 
 const seriesGroups = seriesNames.map((name, idx) => {
   const groupRows = data
-    .filter((r) => String(r[SERIES_NAME]) === name)
+    .filter((r) => r[name] != null && Number.isFinite(Number(r[name])))
     .sort((a, b) => Number(a[AZIMUTH]) - Number(b[AZIMUTH]));
-  const color = t.palette[idx];
+  const color = t.palette[idx % t.palette.length];
   const points = groupRows.map((row) => {
     const deg = Number(row[AZIMUTH]);
-    const gain = Number(row[GAIN]);
+    const gain = Number(row[name]);
     const angle = ((deg - 90) * Math.PI) / 180;
     return {
       id: `${name}-${deg}`,
@@ -198,7 +185,7 @@ function PolarLayer() {
           textAnchor="middle"
           dominantBaseline="central"
         >
-          {GAIN}
+          {GAIN_LABEL}
         </text>
       </g>
 
