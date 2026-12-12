@@ -1,7 +1,7 @@
 // anyplot.ai
 // star-chart-constellation: Star Chart with Constellations
 // Library: muix 9.17.0 | JavaScript 22.23.4
-// Quality: 86/100 | Updated: 2026-11-08
+// Quality: 86/100 | Updated: 2026-12-12
 //# anyplot-orientation: square
 import { ChartsContainer } from "@mui/x-charts/ChartsContainer";
 import { ScatterPlot } from "@mui/x-charts/ScatterChart";
@@ -46,8 +46,7 @@ const RA = "Right ascension (h)"; // role: ra
 const DEC = "Declination (°)"; // role: dec
 const MAGNITUDE = "Apparent magnitude"; // role: magnitude
 const CONSTELLATION = "Constellation"; // role: constellation
-const FROM_STAR = "From star"; // role: edges
-const TO_STAR = "To star"; // role: edges
+const LINKS = "Linked stars"; // role: links
 
 // Data: replace this block with your own records, one object per row
 // Bright stars of the northern sky (approximate J2000 positions) with their
@@ -90,7 +89,7 @@ const edges = [
   ["Mintaka", "Alnilam"], ["Alnilam", "Alnitak"], ["Alnitak", "Saiph"], ["Saiph", "Rigel"],
   ["Rigel", "Mintaka"],
   ["Sirius", "Mirzam"], ["Sirius", "Wezen"], ["Wezen", "Adhara"], ["Wezen", "Aludra"],
-].map(([a, b]) => ({ [FROM_STAR]: a, [TO_STAR]: b }));
+];
 
 const catalog: [string, number, number, number, string][] = [
   ["Dubhe", 11.06, 61.75, 1.79, "UMa"], ["Merak", 11.03, 56.38, 2.37, "UMa"],
@@ -306,12 +305,14 @@ const catalog: [string, number, number, number, string][] = [
   ["RhoPup", 8.13, -24.3, 2.81, "Pup"], ["XiPup", 7.82, -24.86, 3.34, "Pup"],
 ];
 
+// Each stick line is listed at its first star, as a ";"-separated string; "" for a star outside the figures
 const data: Record<string, string | number | null>[] = catalog.map(([star, ra, dec, mag, con]) => ({
   [STAR]: star,
   [RA]: ra,
   [DEC]: dec,
   [MAGNITUDE]: mag,
   [CONSTELLATION]: con,
+  [LINKS]: edges.filter(([from]) => from === star).map(([, to]) => to).join(";") || null,
 }));
 
 // Plot: reads only data and the constants above
@@ -341,8 +342,13 @@ const stars = shown.map((d) => {
   };
 });
 const starById = new Map(stars.map((s) => [s.id, s]));
-const sticks = edges
-  .map((e) => [starById.get(e[FROM_STAR]), starById.get(e[TO_STAR])])
+const sticks = shown
+  .flatMap((d) =>
+    String(d[LINKS] ?? "")
+      .split(";")
+      .filter((id) => id !== "")
+      .map((id) => [starById.get(d[STAR] as string), starById.get(id.trim())]),
+  )
   .filter(([a, b]) => a && b);
 
 // Only constellations with a stick figure get a name
@@ -386,6 +392,7 @@ const decLabelsAt = (turn: number) =>
     x: ((90 - dec) / rimDistance) * Math.sin(turn * 2 * Math.PI),
     y: ((90 - dec) / rimDistance) * Math.cos(turn * 2 * Math.PI),
   }));
+const decLabels = decLabelsAt(decLabelTurn);
 const legendLo = Math.ceil(magMin);
 const legendHi = Math.round(magMax);
 const legendMags = [
@@ -401,16 +408,13 @@ const SUBTITLE = `${stars.length} stars to magnitude ${MAG_LIMIT.toFixed(1)} · 
 const HEADER_H = 76;
 const V_MARGIN = 26;
 const labelHalo = { stroke: t.pageBg, strokeWidth: 4, paintOrder: "stroke" as const, strokeLinejoin: "round" as const };
-// A constellation name takes the shift from its own stars' centroid (px), nearest first, whose box
-// clears every star, every stick line and every name placed before it, and whose nearest figure
-// mark (star or stick line) belongs to its own constellation, so no name sits closer to a
-// neighbouring figure than to its own; names never overlap each other
+// A constellation name takes the nearest shift from its stars' centroid (px) whose box clears every
+// star, every stick line and every label placed before it
 const NAME_STEP_PX = 10;
-const NAME_REACH_STEPS = 8;
-const NAME_CHAR_PX = 7.2; // average glyph width of the 14 px italic names
-const NAME_HALF_H_PX = 9;
+const NAME_REACH_STEPS = 14;
+const NAME_CHAR_PX = 8.2; // average glyph width of the 16 px italic names
+const NAME_HALF_H_PX = 10;
 const NAME_STAR_GAP_PX = 3;
-const NAME_OWN_MARGIN_PX = 6; // how much nearer its own figure a name sits than any other figure
 const NAME_GAP_X_PX = 16; // side by side, two labels this close would read as one string
 const NAME_GAP_Y_PX = 4;
 const STICK_SAMPLE_PX = 3; // spacing of the points a stick line is measured by
@@ -421,26 +425,14 @@ for (let i = -NAME_REACH_STEPS; i <= NAME_REACH_STEPS; i += 1) {
   }
 }
 nameShifts.sort((a, b) => Math.hypot(a.dx, a.dy) - Math.hypot(b.dx, b.dy));
-const DEC_LABEL_STEPS = 144; // candidate angles for the declination label column
-const DEC_LABEL_GAP_PX = 4;
-const decTurns = Array.from({ length: DEC_LABEL_STEPS }, (_, k) => k / DEC_LABEL_STEPS)
-  .filter((turn) => turnGap(turn * RA_SPOKES, 0) > 0.15) // keep the labels off the spokes
-  .sort((a, b) => turnGap(a, decLabelTurn) - turnGap(b, decLabelTurn));
 
-// Every mark in pixels, each tagged with its figure (stars outside the figures carry none): the
-// stars, and the stick lines as points a few px apart. The declination labels take the angle
-// nearest the preferred sector at which they clear all of them.
+// Every mark in pixels: the stars, and the stick lines as points a few px apart
 function useSkyMarks() {
   const xs = useXScale() as (v: number) => number;
   const ys = useYScale() as (v: number) => number;
   const magAxis = useZAxis("mag");
   const marks = [
-    ...stars.map((s) => ({
-      x: xs(s.x),
-      y: ys(s.y),
-      reach: magAxis.sizeScale(s.sizeValue) as number,
-      con: s.con != null && figured.has(s.con) ? s.con : null,
-    })),
+    ...stars.map((s) => ({ x: xs(s.x), y: ys(s.y), reach: (magAxis.sizeScale(s.sizeValue) as number) + NAME_STAR_GAP_PX })),
     ...sticks.flatMap(([a, b]) => {
       const [ax, ay, bx, by] = [xs(a.x), ys(a.y), xs(b.x), ys(b.y)];
       const steps = Math.max(1, Math.ceil(Math.hypot(bx - ax, by - ay) / STICK_SAMPLE_PX));
@@ -448,28 +440,15 @@ function useSkyMarks() {
         x: ax + ((bx - ax) * k) / steps,
         y: ay + ((by - ay) * k) / steps,
         reach: 1,
-        con: a.con,
       }));
     }),
   ];
-  const clashes = (labels: { text: string; x: number; y: number }[]) =>
-    labels.filter((l) => {
-      const halfW = (l.text.length * NAME_CHAR_PX) / 2;
-      return marks.some(
-        (p) =>
-          Math.hypot(Math.max(Math.abs(p.x - xs(l.x)) - halfW, 0), Math.max(Math.abs(p.y - ys(l.y)) - NAME_HALF_H_PX, 0)) <
-          p.reach + DEC_LABEL_GAP_PX,
-      );
-    }).length;
-  const options = decTurns.map((turn) => decLabelsAt(turn));
-  const scores = options.map(clashes);
-  const decLabels = options[scores.indexOf(Math.min(...scores))];
-  return { xs, ys, magAxis, marks, decLabels };
+  return { xs, ys, magAxis, marks };
 }
 
 // Declination circles, hour spokes, the rim and the constellation stick figures
 function SkyGrid() {
-  const { xs, ys, decLabels } = useSkyMarks();
+  const { xs, ys } = useSkyMarks();
   const unit = xs(1) - xs(0);
   const cx = xs(0);
   const cy = ys(0);
@@ -478,7 +457,7 @@ function SkyGrid() {
       {raLabels.map((l) => (
         <g key={`ra-${l.h}`}>
           <line x1={cx} y1={cy} x2={xs(l.x / RA_LABEL_RADIUS)} y2={ys(l.y / RA_LABEL_RADIUS)} stroke={t.grid} strokeWidth={1} />
-          <text x={xs(l.x)} y={ys(l.y)} fill={t.inkSoft} fontSize={15} textAnchor="middle" dominantBaseline="central">
+          <text x={xs(l.x)} y={ys(l.y)} fill={t.inkSoft} fontSize={17} textAnchor="middle" dominantBaseline="central">
             {l.text}
           </text>
         </g>
@@ -490,7 +469,7 @@ function SkyGrid() {
             x={xs(l.x)}
             y={ys(l.y)}
             fill={t.inkSoft}
-            fontSize={14}
+            fontSize={16}
             textAnchor="middle"
             dominantBaseline="central"
             {...labelHalo}
@@ -512,13 +491,10 @@ function SkyGrid() {
 // Constellation names near their star centroids, shifted off the stars, and the
 // magnitude key, read from the size axis
 function SkyLabels() {
-  const { xs, ys, magAxis, marks: skyMarks, decLabels } = useSkyMarks();
+  const { xs, ys, magAxis, marks } = useSkyMarks();
   const { left, top, height } = useDrawingArea();
   const x0 = left + 12;
   const y0 = top + height - legendMags.length * 30 - 6;
-  // Names keep a small gap to the stars
-  const marks = skyMarks.map((m, i) => (i < stars.length ? { ...m, reach: m.reach + NAME_STAR_GAP_PX } : m));
-  const figureMarks = marks.filter((m) => m.con != null);
   // The grid's hour and declination labels are taken space, like every name placed before
   const placedBoxes = [...raLabels, ...decLabels].map((l) => ({
     x0: xs(l.x) - (l.text.length * NAME_CHAR_PX) / 2,
@@ -528,37 +504,21 @@ function SkyLabels() {
   }));
   const names = centroids.map((c) => {
     const halfW = (c.name.length * NAME_CHAR_PX) / 2;
-    const candidates = nameShifts.map(({ dx, dy }) => {
-      const cx = xs(c.x) + dx;
-      const cy = ys(c.y) + dy;
-      const box = { x0: cx - halfW, x1: cx + halfW, y0: cy - NAME_HALF_H_PX, y1: cy + NAME_HALF_H_PX };
-      const hits = marks.filter(
+    const fits = ({ dx, dy }: { dx: number; dy: number }) => {
+      const box = { x0: xs(c.x) + dx - halfW, x1: xs(c.x) + dx + halfW, y0: ys(c.y) + dy - NAME_HALF_H_PX, y1: ys(c.y) + dy + NAME_HALF_H_PX };
+      const clearOfMarks = !marks.some(
         (p) => p.x > box.x0 - p.reach && p.x < box.x1 + p.reach && p.y > box.y0 - p.reach && p.y < box.y1 + p.reach,
-      ).length;
-      const nameHit = placedBoxes.some(
-        (b) =>
-          b.x0 - NAME_GAP_X_PX < box.x1 &&
-          b.x1 + NAME_GAP_X_PX > box.x0 &&
-          b.y0 - NAME_GAP_Y_PX < box.y1 &&
-          b.y1 + NAME_GAP_Y_PX > box.y0,
       );
-      let ownGap = Infinity;
-      let otherGap = Infinity;
-      for (const p of figureMarks) {
-        const gap = Math.hypot(Math.max(Math.abs(p.x - cx) - halfW, 0), Math.max(Math.abs(p.y - cy) - NAME_HALF_H_PX, 0));
-        if (p.con === c.con) ownGap = Math.min(ownGap, gap);
-        else otherGap = Math.min(otherGap, gap);
-      }
-      return { cx, cy, box, hits, nameHit, owned: ownGap + NAME_OWN_MARGIN_PX <= otherGap };
-    });
-    const free = candidates.filter((cand) => !cand.nameHit);
-    const pool = free.length > 0 ? free : candidates;
-    const best =
-      pool.find((cand) => cand.hits === 0 && cand.owned) ??
-      pool.find((cand) => cand.hits === 0) ??
-      pool.reduce((a, b) => (b.hits < a.hits ? b : a));
-    placedBoxes.push(best.box);
-    return { con: c.con, name: c.name, x: best.cx, y: best.cy };
+      const clearOfLabels = !placedBoxes.some(
+        (b) =>
+          b.x0 - NAME_GAP_X_PX < box.x1 && b.x1 + NAME_GAP_X_PX > box.x0 && b.y0 - NAME_GAP_Y_PX < box.y1 && b.y1 + NAME_GAP_Y_PX > box.y0,
+      );
+      return clearOfMarks && clearOfLabels ? box : null;
+    };
+    const shift = nameShifts.find((sh) => fits(sh)) ?? { dx: 0, dy: 0 };
+    const box = fits(shift) ?? { x0: xs(c.x) - halfW, x1: xs(c.x) + halfW, y0: ys(c.y) - NAME_HALF_H_PX, y1: ys(c.y) + NAME_HALF_H_PX };
+    placedBoxes.push(box);
+    return { con: c.con, name: c.name, x: xs(c.x) + shift.dx, y: ys(c.y) + shift.dy };
   });
   return (
     <g>
@@ -568,7 +528,7 @@ function SkyLabels() {
           x={c.x}
           y={c.y}
           fill={t.inkSoft}
-          fontSize={14}
+          fontSize={16}
           fontStyle="italic"
           textAnchor="middle"
           dominantBaseline="central"
@@ -577,7 +537,7 @@ function SkyLabels() {
           {c.name}
         </text>
       ))}
-      <text x={x0} y={y0 - 20} fill={t.ink} fontSize={15} fontWeight={600}>
+      <text x={x0} y={y0 - 20} fill={t.ink} fontSize={17} fontWeight={600}>
         {MAGNITUDE}
       </text>
       {legendMags.map((mag, i) => {
@@ -586,7 +546,7 @@ function SkyLabels() {
         return (
           <g key={mag}>
             <circle cx={x0 + 11} cy={cy} r={magAxis.sizeScale(mag)} fill={t.ink} />
-            <text x={x0 + 32} y={cy} fill={t.inkSoft} fontSize={14} dominantBaseline="central">
+            <text x={x0 + 32} y={cy} fill={t.inkSoft} fontSize={16} dominantBaseline="central">
               {`${mag > 0 ? "+" : ""}${mag}${note}`}
             </text>
           </g>
