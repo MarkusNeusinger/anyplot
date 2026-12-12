@@ -2,68 +2,61 @@ library: muix
 language: javascript
 specification_id: horizon-basic
 created: '2026-08-20T06:46:07Z'
-updated: '2026-10-23T21:04:16Z'
-generated_by: gemini-4-argon
-adopted_from: gemini/12267-muix-9-batch1 (8cfea568c)
-workflow_run: 40022732445
+updated: '2026-12-12T18:47:53Z'
+generated_by: claude-sonnet
+workflow_run: 49011519168
 issue: 1877
-language_version: 22.23.3
-library_version: 9.16.0
+language_version: 22.23.5
+library_version: 9.18.1
 preview_url_light: https://storage.googleapis.com/anyplot-images/plots/horizon-basic/javascript/muix/plot-light.png
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/horizon-basic/javascript/muix/plot-dark.png
 preview_html_light: https://storage.googleapis.com/anyplot-images/plots/horizon-basic/javascript/muix/plot-light.html
 preview_html_dark: https://storage.googleapis.com/anyplot-images/plots/horizon-basic/javascript/muix/plot-dark.html
-quality_score: 86
+quality_score: 88
 review:
   strengths:
-  - 'Correct horizon folding built with the MUI X composition API: each band is its
-    own ChartsContainer + AreaPlot sharing a 0–max y domain, shifted one band height
-    and clipped, so peaks cut flat at the row top continue in the next, more intense
-    band (orders-db, redis-cache, payment-worker).'
+  - 'Correct horizon folding with the MUI X composition API: each band is its own
+    ChartsContainer + AreaPlot sharing a 0–max y domain, shifted one band height and
+    clipped, so peaks cut flat at the row top continue in the next, more intense band.'
   - Positive values fold upward in blue and negatives mirror downward in red within
-    the same row, with three equal 15 pp bands and one global maxDeviation, so every
-    color means the same magnitude and sign in all eight rows.
-  - Band colors are derived from the theme-adaptive imprint_div tokens (midpoint mixed
-    toward each pole), so all six steps stay distinguishable in both themes, and the
-    custom legend prints the 15/30/45 pp thresholds under each swatch.
+    the same row, with three equal 15 pp bands from one global maximum, so a color
+    means the same magnitude and sign in all eight rows.
+  - Legend prints the 15/30/45 pp thresholds under each swatch for both hues, with
+    a hairline divider, making the band encoding readable without hover.
   - 'Clear typographic hierarchy: bold title, ink-soft subtitle carrying the value
-    unit, right-aligned weight-500 row labels flush against the plot, edge-anchored
-    first and last time ticks.'
+    unit, right-aligned row labels flush against the plot, edge-anchored first and
+    last time ticks.'
   - Plausible, deterministic (mulberry32-seeded) server-metric scenario with recognizable
-    events — a login storm, an outage followed by a backlog surge, a cache flush,
-    newsletter sends — that the darkest bands pick out at a glance.
+    incidents — login storm, outage followed by a backlog surge, cache flush, newsletter
+    sends — that the darkest bands pick out at a glance.
   - monotoneX curves never overshoot the data, and skipAnimation is set on every chart
     component.
   weaknesses:
-  - 'DQ-03 (both): inventory-db drifts from about −22 pp to +22 pp across the week,
-    yet the value is a deviation from a 24 h rolling baseline, which absorbs a slow
-    drift (a linear drift of 44 pp/week lags that baseline by only about 3 pp) — the
-    row shows a full red band for two days and a full blue band for three → keep its
-    sustained offset within about ±3 pp and let the nightly batch bumps carry the
-    row (about −19 pp of drift). Likely cause: the `-22 + (44 * i) / 167` term in
-    the inventory-db shape.'
+  - 'VQ-07 (both): the six band colors are mixed ad hoc (strength 0.45–1.0) between
+    the legacy t.div midpoint and its poles, a token the library prompt keeps only
+    for old files, instead of steps of the theme''s imprint_div stops → take the band
+    steps from t.divFields (rampAt at equal shares on each side of the midpoint).
+    Likely cause: `t.div[1]`, `t.div[2]`, `t.div[0]` in the band-color block (lines
+    115–127).'
   - 'Suggestion: place the time ticks on day boundaries (Day 1 · 00:00, Day 3 · 00:00,
     …) instead of the quarter indices that land on 18:00, 12:00 and 05:00.'
   - 'Suggestion: the area fill is set three times (series `color`, the `.MuiLineChart-area`
-    sx rule and `slotProps.area.style`), and the TITLE_FONT_SIZE length branch never
-    fires for this title; one of each is enough.'
-  - 'Suggestion: one ChartsContainer per half with three overlaid series clamped to
-    each band would replace the 48 shifted, clipped containers.'
+    sx rule and `slotProps.area.style`); one is enough.'
   image_description: |-
     Light render (plot-light.png):
-      Background: warm off-white #FAF8F1, no pure white.
-      Chrome: bold dark title "horizon-basic · javascript · muix · anyplot.ai" top-left, ink-soft subtitle "Deviation from 24h rolling baseline, in percentage points (pp)"; legend top-right with three red swatches (45/30/15) "Below baseline", a thin divider, "Above baseline" and three blue swatches (15/30/45); eight right-aligned dark row labels (api-gateway … email-worker); five time ticks along the bottom (Day 1 · 00:00 … Day 7 · 23:00). All readable.
-      Data: eight horizon rows, positive deviations folded upward in three blue intensities (pale → deep blue), negatives mirrored downward in three red intensities (salmon → deep red), a thin grid-colored baseline per row. Peaks flatten at the row edge and continue in darker bands (orders-db evenings, redis-cache flush on Day 5, payment-worker outage and surge, auth-service login storm). Diverging Imprint (imprint_div) colors; no categorical palette needed.
+      Background: warm off-white #FAF8F1, not pure white.
+      Chrome: bold dark title "horizon-basic · javascript · muix · anyplot.ai" top-left, ink-soft subtitle "Deviation from 24h rolling baseline, in percentage points (pp)"; legend top-right with three red swatches (45/30/15) "Below baseline", a hairline divider, "Above baseline" and three blue swatches (15/30/45); eight right-aligned dark row labels (api-gateway … email-worker); five time ticks (Day 1 · 00:00, Day 2 · 18:00, Day 4 · 12:00, Day 6 · 05:00, Day 7 · 23:00). All readable.
+      Data: eight horizon rows, positive deviations folded upward in three blue intensities (pale → deep blue), negatives mirrored downward in three red intensities (salmon → deep red), a hairline baseline per row. Peaks cut flat at the row edge continue in darker bands (orders-db evenings, redis-cache flush on Day 5, payment-worker outage and surge, auth-service login storm). inventory-db sits close to its baseline with nightly batch spikes in blue. Diverging blue/red, no categorical palette needed.
       Legibility verdict: PASS
 
     Dark render (plot-dark.png):
-      Background: warm near-black #1A1A17, no pure black.
-      Chrome: title, subtitle, legend text, row labels and time ticks all render in light ink and are clearly readable; no dark-on-dark text.
-      Data: same layout and bands; the band steps are mixed from the theme-adaptive imprint_div midpoint, so the lowest band is a muted dark blue/red and the top band the brightest blue/red — intensity still rises with magnitude, and all three steps per hue remain distinguishable against the dark page. The pole hues are the same as in the light render; only the theme-adaptive midpoint tint differs, as the diverging token defines.
+      Background: warm near-black #1A1A17, not pure black.
+      Chrome: title, subtitle, legend text, row labels and time ticks all in light ink and clearly readable; no dark-on-dark text.
+      Data: same layout and bands; the steps are mixed from the theme's diverging midpoint, so the lowest band is a muted dark blue/red and the top band the brightest blue/red — intensity still rises with magnitude and all three steps per hue are distinguishable on the dark page. Pole hues match the light render.
       Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
-      score: 30
+      score: 29
       max: 30
       items:
       - id: VQ-01
@@ -71,27 +64,28 @@ review:
         score: 8
         max: 8
         passed: true
-        comment: Explicit sizes (title 22, row labels 17, legend 15/14, ticks 14 CSS
-          px); readable in both themes
+        comment: Explicit CSS-px sizes (title 22, row labels 17, legend 15/14, ticks
+          14); all text readable in both themes
       - id: VQ-02
         name: No Overlap
         score: 6
         max: 6
         passed: true
-        comment: No text collisions; rows separated by a 10 px gap
+        comment: No text collisions; rows separated by a 10 px gap, legend clear of
+          the top row
       - id: VQ-03
         name: Element Visibility
         score: 6
         max: 6
         passed: true
-        comment: All six band steps and legend swatches visible in both themes
+        comment: All six band steps and the legend swatches visible in both themes
       - id: VQ-04
         name: Color Accessibility
         score: 2
         max: 2
         passed: true
-        comment: Blue/red diverging pair is CVD-safe; intensity is redundant with
-          position
+        comment: Blue/red diverging pair is CVD-safe; sign is also carried by position
+          (up/down)
       - id: VQ-05
         name: Layout & Canvas
         score: 4
@@ -106,36 +100,38 @@ review:
         comment: Value and unit (pp) in the subtitle; self-describing Day · hour ticks
       - id: VQ-07
         name: Palette Compliance
-        score: 2
+        score: 1
         max: 2
-        passed: true
-        comment: 'Bands built from imprint_div tokens; correct #FAF8F1 / #1A1A17 backgrounds'
+        passed: false
+        comment: 'Correct #FAF8F1 / #1A1A17 pages, but the band steps are mixed from
+          the legacy t.div token instead of the theme''s t.divFields stops (defect
+          line)'
     design_excellence:
-      score: 11
+      score: 14
       max: 20
       items:
       - id: DE-01
         name: Aesthetic Sophistication
-        score: 5
+        score: 6
         max: 8
         passed: true
-        comment: 'Deliberate hierarchy: bold title over ink-soft unit subtitle, weight-500
-          right-aligned row labels, legend with threshold values under each swatch
-          and a divider between the two hues'
+        comment: 'Beyond baseline: bold title over an ink-soft unit subtitle, legend
+          that prints the 15/30/45 pp threshold under each swatch with a hairline
+          divider between the two hues'
       - id: DE-02
         name: Visual Refinement
-        score: 3
+        score: 4
         max: 6
         passed: true
-        comment: Row labels flush against the plot, first/last ticks edge-anchored,
+        comment: Row labels flush right against the plot, first/last ticks edge-anchored,
           a single hairline baseline per row instead of any grid
       - id: DE-03
         name: Data Storytelling
-        score: 3
+        score: 4
         max: 6
         passed: true
         comment: Data designed around distinct incidents (login storm, outage + backlog
-          surge, cache flush, newsletter sends) that the darkest bands make the focal
+          surge, cache flush, newsletter sends) that the darkest bands turn into focal
           points
     spec_compliance:
       score: 15
@@ -146,21 +142,22 @@ review:
         score: 5
         max: 5
         passed: true
-        comment: Horizon chart, folded bands, no unasked layers
+        comment: Horizon chart with folded bands, no unasked layers
       - id: SC-02
         name: Required Features
         score: 4
         max: 4
         passed: true
         comment: Labelled compact rows on a shared time axis, 3 equal bands with rising
-          intensity, mirrored second hue for negatives, same bands in every row
+          intensity, mirrored second hue for negatives, same bands in every row (C1-C5
+          met)
       - id: SC-03
         name: Data Mapping
         score: 3
         max: 3
         passed: true
-        comment: Full time range shown; monotoneX does not overshoot; values at their
-          positions
+        comment: Full time range shown; monotoneX does not overshoot; marks at their
+          values
       - id: SC-04
         name: Title & Legend
         score: 3
@@ -168,7 +165,7 @@ review:
         passed: true
         comment: Title format correct; legend names both hues and the band thresholds
     data_quality:
-      score: 14
+      score: 15
       max: 15
       items:
       - id: DQ-01
@@ -177,7 +174,7 @@ review:
         max: 6
         passed: true
         comment: Quiet rows in the palest band, peaks continued into darker bands,
-          both signs
+          both signs shown
       - id: DQ-02
         name: Realistic Context
         score: 5
@@ -186,11 +183,11 @@ review:
         comment: Neutral server-metric scenario with real-sounding service names
       - id: DQ-03
         name: Appropriate Scale
-        score: 3
+        score: 4
         max: 4
         passed: true
-        comment: ±45 pp range sensible, 168 hourly points; inventory-db's ±22 pp weekly
-          drift is inconsistent with a 24 h rolling baseline (defect line). No Check
+        comment: ±45 pp range sensible, 168 hourly points; inventory-db now holds
+          a small sustained offset consistent with a 24 h rolling baseline. No Check
           values in the spec.
     code_quality:
       score: 10
@@ -201,7 +198,8 @@ review:
         score: 3
         max: 3
         passed: true
-        comment: Module-level data block and plot code; only the mandated component
+        comment: Module-level data block and plot code; the only function is the mandated
+          component
       - id: CQ-02
         name: Reproducibility
         score: 2
@@ -219,15 +217,16 @@ review:
         score: 2
         max: 2
         passed: true
-        comment: Appropriate; small redundancies are suggestions only
+        comment: Appropriate; the repeated fill settings are a suggestion only
       - id: CQ-05
         name: Output & API
         score: 1
         max: 1
         passed: true
-        comment: Default-exported component, v9 API, skipAnimation set
+        comment: Default-exported component, v9 API, skipAnimation on every chart
+          component
     library_mastery:
-      score: 6
+      score: 5
       max: 10
       items:
       - id: LM-01
@@ -235,22 +234,23 @@ review:
         score: 4
         max: 5
         passed: true
-        comment: 'v9 composition API (ChartsContainer + AreaPlot), position: none
-          axes, domainLimit strict, baseline on area series'
+        comment: 'v9 composition API (ChartsContainer + AreaPlot) with position: none
+          axes, domainLimit strict and baseline on the area series'
       - id: LM-02
         name: Distinctive Features
-        score: 2
+        score: 1
         max: 5
-        passed: false
-        comment: Composes MUI X plots with MUI Box/Typography layout to build a chart
-          type MUI X lacks
+        passed: true
+        comment: 'Default: composes MUI X plots inside MUI Box/Typography layout;
+          nothing beyond what the library prompt mandates'
   verdict: APPROVED
   model: claude-opus-5-5
-  criteria_version: qc-899b86ffde.aqr-869a70087c.sg-c73b4641dd.lib-03c2486144
-  rendered_at: '2026-10-23T21:00:55Z'
+  criteria_version: qc-933b623afc.aqr-60cf7fd770.sg-461c4c05fa.lib-56c14fb5c8
+  rendered_at: '2026-12-12T18:44:55Z'
 impl_tags:
   dependencies: []
   techniques:
+  - faceting
   - layer-composition
   - custom-legend
   - manual-ticks

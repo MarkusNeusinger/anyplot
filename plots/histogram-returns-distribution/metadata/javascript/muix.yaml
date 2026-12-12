@@ -2,9 +2,9 @@ library: muix
 language: javascript
 specification_id: histogram-returns-distribution
 created: '2026-09-02T01:32:46Z'
-updated: '2026-12-12T18:41:31Z'
+updated: '2026-12-12T18:48:54Z'
 generated_by: claude-sonnet
-workflow_run: 49010777362
+workflow_run: 49011618905
 issue: 3751
 language_version: 22.23.5
 library_version: 9.18.1
@@ -12,41 +12,39 @@ preview_url_light: https://storage.googleapis.com/anyplot-images/plots/histogram
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/histogram-returns-distribution/javascript/muix/plot-dark.png
 preview_html_light: https://storage.googleapis.com/anyplot-images/plots/histogram-returns-distribution/javascript/muix/plot-light.html
 preview_html_dark: https://storage.googleapis.com/anyplot-images/plots/histogram-returns-distribution/javascript/muix/plot-dark.html
-quality_score: 86
+quality_score: 87
 review:
   strengths:
   - Composes the chart from ChartsDataProvider and ChartsSurface with BarPlot and
-    LinePlot, so the density bars and the fitted normal curve share one x axis and
-    one density y axis and compare directly
-  - Uses the native ChartsLegend inside ChartsDataProvider, placed in the header band
-    and styled through slotProps.legend.sx
+    LinePlot, so the density bars and the fitted normal curve share one band x axis
+    and one density y axis and compare directly
+  - Bins of 0.5 % centered on round values, with tick labels at whole percents (-7.0
+    % … 3.0 %) a value can be read off
   - 'Tail coloring is done natively by splitting the density into two stacked bar
-    series (core #009E73, tail Imprint position 2), with the boundary at the bin nearest
-    ±2σ on both sides'
+    series (core #009E73, tail Imprint position 2), with the boundary at the bin edge
+    nearest ±2σ on both sides (-2.75 % / +2.75 % for -2.72 % / +2.82 %)'
   - The statistics card (mean, std dev, skewness, excess kurtosis) sits in the empty
     upper-left region and covers neither bars nor curve; monospace numerals align
     the values
-  - Theme tokens drive all chrome, and the normal curve uses ink so it flips dark→light
-    while the data colors stay identical
+  - Native ChartsLegend placed in the header band beside the title, styled through
+    slotProps.legend.sx
+  - Theme tokens drive all chrome, and the normal curve uses ink so it flips dark
+    to light while the data colors stay identical
   - valueFormatter on every series gives readable tooltips in the interactive HTML
   weaknesses:
-  - 'SC-03 (both): x tick labels sit at every third bin center and read as rounded,
-    unround values (-7.5 %, -6.3 %, -3.8 %, -1.3 %, 1.2 %, 2.4 %) → ticks at round
-    values (whole or half percents) a value can be read off. Likely cause: band x
-    axis over binCenters with tickLabelInterval i % 3 and toFixed(1).'
   - 'Suggestion: dashed vertical markers at the two ±2σ values would make the tail
     boundary readable without the subtitle.'
   image_description: |-
     Light render (plot-light.png):
       Background: warm off-white, matches #FAF8F1; stats card on a slightly lighter elevated surface with a thin grid-colored border.
-      Chrome: bold dark title "histogram-returns-distribution · javascript · muix · anyplot.ai" top-left, monospace subtitle "252 periods (2025-01-02 to 2025-12-19) · 8 tail periods beyond ±2σ (-2.72% / +2.82%)", native legend top-right (Within ±2σ, Beyond ±2σ (tail), Normal fit). X axis "Daily return (%)" with monospace ticks -7.5% … 2.4% at every third bin center; y axis "Probability density" 0.00–0.45; subtle horizontal grid. All text dark and readable.
-      Data: 26 near-contiguous density bars, central bins #009E73, tail bins (three isolated bars near -7.5/-6.5 %, one near -2.9 %, one near +2.75 %) in Imprint purple; black normal-fit curve peaking ~0.29 under a 0.42 central bar; negative skew and fat left tail visible. Stats card: Mean 0.05 %, Std dev 1.38 %, Skewness -1.49, Excess kurtosis 6.66.
+      Chrome: bold dark title "histogram-returns-distribution · javascript · muix · anyplot.ai" top-left, monospace subtitle "252 periods (2025-01-02 to 2025-12-19) · 8 tail periods beyond ±2σ (-2.72% / +2.82%)", native legend top-right (Within ±2σ, Beyond ±2σ (tail), Normal fit). X axis "Daily return (%)" with monospace tick labels at whole percents -7.0% … 3.0%; y axis "Probability density" 0.00–0.45; subtle horizontal grid. All text dark and readable.
+      Data: 22 near-contiguous density bars of 0.5 % width centered on -7.5 … 3.0 %; central bins #009E73, tail bins (isolated bars at -7.5 and -6.5 %, one at -3.0 %, one at +3.0 %) in Imprint lavender #C475FD; black normal-fit curve peaking ~0.29 under a 0.42 central bar; negative skew and fat left tail visible. Stats card: Mean 0.05 %, Std dev 1.38 %, Skewness -1.49, Excess kurtosis 6.66.
       Legibility verdict: PASS
 
     Dark render (plot-dark.png):
       Background: warm near-black, matches #1A1A17; stats card on a slightly lighter elevated surface.
       Chrome: title, subtitle, legend, axis titles and tick labels all in light ink; grid subtle but visible; no dark-on-dark text.
-      Data: bar colors identical to the light render (#009E73 core, same purple tails); normal-fit curve flips to light ink and stays clearly visible.
+      Data: bar colors identical to the light render (#009E73 core, same lavender tails); normal-fit curve flips to light ink and stays clearly visible.
       Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
@@ -65,21 +63,21 @@ review:
         score: 6
         max: 6
         passed: true
-        comment: No collisions; stats card sits in the empty upper-left, legend in
-          the header band
+        comment: No collisions; stats card in the empty upper-left, legend in the
+          header band
       - id: VQ-03
         name: Element Visibility
         score: 6
         max: 6
         passed: true
-        comment: Bars, tail bars and curve clearly visible; native legend glyphs match
-          the marks in both themes
+        comment: Bars, tail bars and curve clearly visible; legend glyphs match the
+          marks in both themes
       - id: VQ-04
         name: Color Accessibility
         score: 2
         max: 2
         passed: true
-        comment: Green vs purple is CVD-safe; curve in ink contrasts on both surfaces
+        comment: Green vs lavender is CVD-safe; curve in ink contrasts on both surfaces
       - id: VQ-05
         name: Layout & Canvas
         score: 4
@@ -109,25 +107,25 @@ review:
         name: Aesthetic Sophistication
         score: 5
         max: 8
-        passed: true
+        passed: false
         comment: 'Typographic hierarchy beyond baseline: monospace numerals for ticks,
           subtitle and stats card against the sans title'
       - id: DE-02
         name: Visual Refinement
         score: 3
         max: 6
-        passed: true
+        passed: false
         comment: Legend placed in the header band beside the title, stats card on
           an elevated surface in the empty upper-left, near-contiguous bars
       - id: DE-03
         name: Data Storytelling
         score: 3
         max: 6
-        passed: true
+        passed: false
         comment: Subtitle quantifies the tail (8 periods beyond ±2σ with both thresholds),
           beyond what the Notes ask
     spec_compliance:
-      score: 14
+      score: 15
       max: 15
       items:
       - id: SC-01
@@ -142,14 +140,14 @@ review:
         max: 4
         passed: true
         comment: C1 percent x axis, C2 normal curve on density scale, C3 ±2σ tails
-          both sides at nearest bin, C4 stats box clear of bars and curve; 26 bins
+          both sides at nearest bin edge, C4 stats box clear of bars and curve
       - id: SC-03
         name: Data Mapping
-        score: 2
+        score: 3
         max: 3
-        passed: false
-        comment: Bars at their densities, curve on the same scale; but x ticks are
-          rounded bin centers at unround values (defect line)
+        passed: true
+        comment: Bars at their densities, curve on the same scale; ticks at whole
+          percents on round bin centers
       - id: SC-04
         name: Title & Legend
         score: 3
@@ -180,7 +178,7 @@ review:
         max: 4
         passed: true
         comment: 'Checked: mean 0.05 %, std 1.38 %, thresholds -2.72/+2.82 = mean
-          ∓ 2·std; stats computed from the data (lines 84-91), not placed'
+          ∓ 2·std; stats computed from the data, not placed'
     code_quality:
       score: 10
       max: 10
@@ -208,7 +206,7 @@ review:
         score: 2
         max: 2
         passed: true
-        comment: Native ChartsLegend, no hand-built stand-ins
+        comment: Native ChartsLegend and stacked series, no hand-built stand-ins
       - id: CQ-05
         name: Output & API
         score: 1
@@ -224,20 +222,20 @@ review:
         name: Idiomatic Usage
         score: 4
         max: 5
-        passed: true
-        comment: 'Composition API: ChartsDataProvider + ChartsSurface with the native
+        passed: false
+        comment: 'Composition API: ChartsDataProvider + ChartsSurface with native
           ChartsLegend, per-series valueFormatter'
       - id: LM-02
         name: Distinctive Features
         score: 2
         max: 5
-        passed: true
+        passed: false
         comment: Composed BarPlot + LinePlot on one band axis, stacked bar series
           to split tail bins
   verdict: APPROVED
   model: claude-opus-5-5
   criteria_version: qc-933b623afc.aqr-60cf7fd770.sg-461c4c05fa.lib-56c14fb5c8
-  rendered_at: '2026-12-12T18:37:42Z'
+  rendered_at: '2026-12-12T18:45:49Z'
 impl_tags:
   dependencies: []
   techniques:
@@ -250,7 +248,6 @@ impl_tags:
   dataprep:
   - binning
   - normalization
-  - statistical-moments
   styling:
   - publication-ready
-  - theme-adaptive
+  - grid-styling

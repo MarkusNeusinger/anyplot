@@ -2,51 +2,51 @@ library: muix
 language: javascript
 specification_id: ice-basic
 created: '2026-08-17T23:10:33Z'
-updated: '2026-11-08T07:31:48Z'
-generated_by: claude-opus-5-5
-adopted_from: cc3528470f3c5309f8a939ae8839fc29328fafe6 (cc3528470f3c5309f8a939ae8839fc29328fafe6)
-workflow_run: 42440225525
+updated: '2026-12-12T18:49:40Z'
+generated_by: claude-sonnet
+workflow_run: 49011699806
 issue: 5238
-language_version: 22.23.4
-library_version: 9.17.0
+language_version: 22.23.5
+library_version: 9.18.1
 preview_url_light: https://storage.googleapis.com/anyplot-images/plots/ice-basic/javascript/muix/plot-light.png
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/ice-basic/javascript/muix/plot-dark.png
 preview_html_light: https://storage.googleapis.com/anyplot-images/plots/ice-basic/javascript/muix/plot-light.html
 preview_html_dark: https://storage.googleapis.com/anyplot-images/plots/ice-basic/javascript/muix/plot-dark.html
-quality_score: 87
+quality_score: 88
 review:
   strengths:
   - Per-series styling through MUI X's data-series selector ('& .MuiLineChart-line[data-series="pdp"]')
     makes the partial dependence line 4 px and opaque while the 70 ICE curves stay
-    1.5 px at 0.5 stroke opacity, so dense stretches read darker and the swatches
-    in the legend keep full colour
+    1.5 px at 0.5 stroke opacity, so dense stretches read darker and legend swatches
+    keep full colour
   - Partial dependence line drawn in the theme ink token (near-black on light, near-white
-    on dark), last in the series list so it sits on top, and distinct from both segment
-    colours in both themes
-  - 'The color by year built, which the Notes allow, uses two ordered steps of the
-    Imprint sequential ramp in natural order (oldest first) and brings out a believable
-    subgroup: pre-1960 houses with diminishing returns that bend away from the average'
+    on dark), last in the series list so it sits on top and stays distinct from both
+    year-built colours in both themes
+  - The colour by year built, which the Notes allow, uses two ordered steps of the
+    theme's imprint_seq marks ramp (t.seqMarks) from the brand-green stop, oldest
+    first, and stops short of the far pole so the newest level never meets the ink
+    of the partial dependence line
   - Axis bands sized explicitly (x height 64, y width 84) with en-US thousands formatting
     and a 'k' formatter on prices, so no tick label is truncated
-  - 'Library-native tooltip (trigger: item) gives per-curve inspection in the HTML
-    output; skipAnimation is set and the chart is sized from window.ANYPLOT_SIZE'
+  - Library-native item tooltip gives per-curve inspection in the HTML output; skipAnimation
+    is set and the chart is sized from window.ANYPLOT_SIZE
   weaknesses:
-  - 'Suggestion: in the dark render the 0.5-opacity curves, especially the pre-1960
-    greens, sit fairly dim against #1A1A17; a slightly higher stroke opacity in the
-    dark theme would lift them without losing the density effect.'
+  - 'Suggestion: in the dark render the 0.5-opacity pre-1960 green curves sit fairly
+    dim against #1A1A17 beside the paler teal of the newer houses; a slightly higher
+    stroke opacity on dark would lift them without losing the density effect.'
   - 'Suggestion: the subtitle repeats what the legend already says (''bold line: partial
     dependence''); dropping that clause would tighten the header.'
   image_description: |-
     Light render (plot-light.png):
       Background: warm off-white #FAF8F1, not pure white.
-      Chrome: bold dark title "House Price Predictions · ice-basic · javascript · muix · anyplot.ai" centered (~43% width), grey subtitle "70 ICE curves × 55 grid values · coloured by year built · bold line: partial dependence"; horizontal legend top-right (green "Year built: Before 1960", blue "Year built: 1960 or later", black "Partial dependence (mean of all curves)"); y axis "Predicted Price (USD)" 150k–800k, x axis "Square Footage (sq ft)" 1,000–3,800; subtle horizontal grid lines. All text dark and readable, nothing clipped.
-      Data: 70 thin semi-transparent ICE lines — about a quarter green (pre-1960, concave, flattening near 300k–470k) and the rest Imprint blue (near-linear, fanning to 450k–780k); overlap reads darker in the bulk. Bold opaque black partial dependence line from ~208k to ~558k runs through the middle of the bundle.
+      Chrome: bold dark title "House Price Predictions · ice-basic · javascript · muix · anyplot.ai" centered (~43% width) over a grey subtitle "70 ICE curves × 55 grid values · coloured by year built · bold line: partial dependence"; horizontal legend top-right (green "Year built: Before 1960", deep blue "Year built: 1960 or later", black "Partial dependence (mean of all curves)"); y axis "Predicted Price (USD)" 150k–800k, x axis "Square Footage (sq ft)" 1,000–3,800; subtle horizontal grid. All text dark and readable, nothing clipped.
+      Data: 70 thin semi-transparent ICE lines — about a quarter brand green #009E73 (pre-1960, concave, flattening at ~290k–540k) and the rest a deep teal-blue step of the marks ramp (near-linear, fanning to 450k–780k); overlaps read darker in the bulk. Bold opaque black partial dependence line from ~208k to ~558k through the middle of the bundle.
       Legibility verdict: PASS
 
     Dark render (plot-dark.png):
       Background: warm near-black #1A1A17, not pure black.
-      Chrome: title, subtitle, legend text, axis titles and tick labels all flip to light ink and are clearly readable; grid lines subtle grey; no dark-on-dark text.
-      Data: the same green and blue segment colors as in the light render (only chrome flips); the translucent curves read somewhat dimmer on the dark surface but stay visible; the partial dependence line flips to near-white ink and stands out strongly. Brand green visible.
+      Chrome: title, subtitle, legend text, axis titles and tick labels flip to light ink and are clearly readable; grid lines subtle grey; no dark-on-dark text.
+      Data: the pre-1960 level stays brand green #009E73 as in light; the 1960-or-later level takes the dark marks ramp's step, a pale teal, as an ordered-category step should (theme stops). The curves stay visible, the green ones somewhat dim at 0.5 opacity; the partial dependence line flips to near-white ink and stands out strongly. Brand green visible.
       Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
@@ -58,35 +58,36 @@ review:
         score: 8
         max: 8
         passed: true
-        comment: Explicit font sizes (title 22, subtitle 15, axis titles 16, ticks
-          14, legend 15 CSS px); readable in both themes
+        comment: Explicit sizes (title 22, subtitle 15, axis titles 16, ticks 14,
+          legend 15 CSS px); all text readable in both themes
       - id: VQ-02
         name: No Overlap
         score: 6
         max: 6
         passed: true
-        comment: No text collisions; line overplotting is expected per the spec and
-          handled with translucency
+        comment: No text collisions; overplotting of the 70 curves is expected (C6)
+          and handled with 0.5 stroke opacity
       - id: VQ-03
         name: Element Visibility
         score: 6
         max: 6
         passed: true
-        comment: 1.5 px lines at 0.5 opacity suit 70 curves; legend swatches full
-          colour and thick in both themes
+        comment: 1.5 px lines at 0.5 opacity suit 70 curves; legend line swatches
+          thick and full colour in both themes
       - id: VQ-04
         name: Color Accessibility
         score: 2
         max: 2
         passed: true
-        comment: Green vs blue segment colours are CVD-distinguishable; PDP in ink
-          contrasts with both
+        comment: The two year-built levels differ in lightness as well as hue; the
+          ink partial dependence line contrasts with both
       - id: VQ-05
         name: Layout & Canvas
         score: 4
         max: 4
         passed: true
-        comment: 3200x1800, balanced margins, title ~43% width, nothing cut off
+        comment: 3200x1800; the plot fills the canvas with balanced margins, title
+          ~43% width, nothing cut off
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
@@ -98,8 +99,9 @@ review:
         score: 2
         max: 2
         passed: true
-        comment: 'Ordered year-built levels in steps of the Imprint sequential ramp,
-          oldest first; backgrounds #FAF8F1 / #1A1A17; colours identical across themes'
+        comment: 'Ordered year-built levels take two steps of the theme''s imprint_seq
+          marks ramp from the brand-green stop, oldest first (deep blue on light,
+          pale teal on dark); backgrounds #FAF8F1 / #1A1A17'
     design_excellence:
       score: 11
       max: 20
@@ -109,22 +111,22 @@ review:
         score: 5
         max: 8
         passed: true
-        comment: Title/subtitle hierarchy with a subtitle stating curve and grid counts,
-          thickened legend line swatches
+        comment: Title/subtitle hierarchy with a subtitle stating curve and grid counts
+          and the encoding; thickened 30x6 legend line swatches
       - id: DE-02
         name: Visual Refinement
         score: 3
         max: 6
         passed: true
-        comment: Legend aligned to the plot's right edge above the chart, opacity
-          on line paths only so swatches stay solid
+        comment: Opacity set on the line paths only so legend swatches stay solid;
+          legend aligned to the plot's right edge above the chart
       - id: DE-03
         name: Data Storytelling
         score: 3
         max: 6
         passed: true
-        comment: Data built so the pre-1960 subgroup bends away from the average,
-          a heterogeneity the colour makes visible
+        comment: Data built so the pre-1960 subgroup bends away with diminishing returns,
+          a heterogeneity the year-built colour makes the focal point
     spec_compliance:
       score: 15
       max: 15
@@ -134,28 +136,29 @@ review:
         score: 5
         max: 5
         passed: true
-        comment: ICE lines + PDP; colour by a second feature is a Notes option; no
-          extra layers
+        comment: ICE lines + bold PDP; colour by a second feature is a Notes option;
+          no extra layers
       - id: SC-02
         name: Required Features
         score: 4
         max: 4
         passed: true
-        comment: Low-alpha individual lines, bold opaque PDP on top, legend naming
-          the second feature, PDP distinct from line colours
+        comment: C1 low-opacity individual lines, C2 bold opaque PDP on top, C4 legend
+          naming the second feature with the PDP distinct; C3 not used
       - id: SC-03
         name: Data Mapping
         score: 3
         max: 3
         passed: true
-        comment: Feature on x, prediction on y, full range shown; PDP computed as
-          grid-wise mean
+        comment: Feature on x, prediction on y, full 900-3800 range; PDP computed
+          as grid-wise mean; marks at their values
       - id: SC-04
         name: Title & Legend
         score: 3
         max: 3
         passed: true
-        comment: Prefixed mandated title; legend entries readable
+        comment: Prefixed mandated title; legend entries name the feature and the
+          PDP
     data_quality:
       score: 15
       max: 15
@@ -165,7 +168,8 @@ review:
         score: 6
         max: 6
         passed: true
-        comment: Heterogeneous effects, crossing lines, PDP vs individuals all shown
+        comment: Heterogeneous effects, crossing lines, subgroup and PDP vs individuals
+          all shown
       - id: DQ-02
         name: Realistic Context
         score: 5
@@ -177,8 +181,8 @@ review:
         score: 4
         max: 4
         passed: true
-        comment: 70 obs x 55 grid points within spec range; ~$145/sq ft, 165k-780k
-          prices plausible; PDP computed from the curves, not placed
+        comment: 70 obs x 55 grid points within the spec range; ~$145/sq ft, 165k-780k
+          prices plausible; no Check values in the spec
     code_quality:
       score: 10
       max: 10
@@ -188,7 +192,7 @@ review:
         score: 3
         max: 3
         passed: true
-        comment: Linear script plus the required component; only small inline helpers
+        comment: Linear script plus the required component; only short inline helpers
       - id: CQ-02
         name: Reproducibility
         score: 2
@@ -206,8 +210,8 @@ review:
         score: 2
         max: 2
         passed: true
-        comment: Mean and colour interpolation are short and allowed by the library's
-          Computation line
+        comment: Mean and ramp interpolation are short; rampAt is the library prompt's
+          idiom
       - id: CQ-05
         name: Output & API
         score: 1
@@ -215,7 +219,7 @@ review:
         passed: true
         comment: Default-exported component, skipAnimation, v9 API, sized from ANYPLOT_SIZE
     library_mastery:
-      score: 6
+      score: 7
       max: 10
       items:
       - id: LM-01
@@ -223,30 +227,30 @@ review:
         score: 4
         max: 5
         passed: true
-        comment: Series config with showMark/labelMarkType, axis valueFormatter, slotProps
-          legend styling, sx class selectors
+        comment: Series config with showMark/labelMarkType, axis valueFormatter and
+          per-axis band sizes, slotProps legend styling
       - id: LM-02
         name: Distinctive Features
-        score: 2
+        score: 3
         max: 5
         passed: true
-        comment: Per-series styling via the data-series attribute selector; item-trigger
-          tooltip
+        comment: Per-series styling through MUI X's data-series attribute selector;
+          item-trigger tooltip in the HTML
   verdict: APPROVED
   model: claude-opus-5-5
-  criteria_version: qc-899b86ffde.aqr-869a70087c.sg-c73b4641dd.lib-f7283eb626
-  rendered_at: '2026-11-08T07:29:00Z'
+  criteria_version: qc-933b623afc.aqr-60cf7fd770.sg-461c4c05fa.lib-56c14fb5c8
+  rendered_at: '2026-12-12T18:46:44Z'
 impl_tags:
   dependencies: []
   techniques:
-  - custom-legend
+  - layer-composition
   - hover-tooltips
   - html-export
   patterns:
   - data-generation
   - iteration-over-groups
   dataprep:
-  - aggregation
+  - groupby-aggregation
   styling:
   - alpha-blending
-  - minimal-chrome
+  - grid-styling
