@@ -13,48 +13,52 @@ preview_url_light: https://storage.googleapis.com/anyplot-images/plots/violin-bo
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/violin-box/javascript/muix/plot-dark.png
 preview_html_light: https://storage.googleapis.com/anyplot-images/plots/violin-box/javascript/muix/plot-light.html
 preview_html_dark: https://storage.googleapis.com/anyplot-images/plots/violin-box/javascript/muix/plot-dark.html
-quality_score: 90
+quality_score: 80
 review:
   strengths:
-  - 'Uses the MUI X v9 composition API idiomatically: ChartsContainer with a band
-    x axis and a linear y axis, and a custom ViolinBoxes SVG layer that draws through
-    the chart''s own useXScale/useYScale hooks, so violins, boxes and outliers share
-    the axis scales exactly'
-  - 'Every spec feature is present in both renders: mirrored KDE violins, a narrow
-    box (Q1–Q3) centered on each violin''s axis, a page-colored median bar, Tukey
-    whiskers with caps, and open-circle outliers at their values'
-  - The box fill flips with the theme (ink box with a page-colored median in light,
-    light box with a dark median in dark), so the box and whiskers stand out against
-    the violin fill in both themes
-  - 'The ordered caffeine doses take steps of the imprint_seq ramp in dose order,
-    starting at brand green #009E73, as the style guide asks for ordered categories'
-  - 'The data shows every shape the plot type is for: a right-skewed attention-lapse
-    tail at placebo, a tight 200 mg optimum and a bimodal 300 mg group, with violin
-    tails ending just past each group''s data range (1.5 bandwidths)'
-  - A title/subtitle hierarchy in which the subtitle states n, group count and the
-    box/whisker/outlier encoding, x ticks disabled on the categorical axis, and a
-    value axis not forced to zero
+  - 'Every spec feature in both renders: mirrored KDE violins, a narrow Q1-Q3 box
+    centered on each violin''s axis, a page-colored median bar, Tukey whiskers with
+    caps and open outlier circles at their values'
+  - The box fill flips with the theme (ink box with page-colored median on light,
+    light box with dark median on dark), so box and whiskers stand out against every
+    violin fill
+  - 'Data shows the full range of shapes: right-skewed lapse tail at placebo, tight
+    200 mg optimum and a bimodal 300 mg group, with tails ending 1.5 bandwidths past
+    each group''s data'
+  - A subtitle that states n, group count and the box/whisker/outlier encoding, x
+    ticks disabled on the categorical axis, and a shared value axis not forced to
+    zero
+  - Violins, boxes and outliers are drawn through the chart's own useXScale/useYScale
+    hooks and the band scale's bandwidth(), so they share ChartsGrid and the axes
+    exactly
   weaknesses:
-  - 'Suggestion: the outliers of the placebo group cluster around 680–690 ms on one
-    vertical line; a small fill opacity on the outlier circles would make the stacked
-    ones easier to count.'
-  - 'Suggestion: the header''s library version line reads 7.29.1 while the harness
-    pins @mui/x-charts 9.16; the header could carry the pinned version.'
+  - 'VQ-07 (both): the ordered doses take steps of the legacy two-stop t.seq ramp
+    (#009E73 -> #4467A3), identical in both themes, so the dark render does not use
+    the dark stops and the 300 mg violin sits dim slate-blue on #1A1A17 -> steps of
+    t.seqMarks, the render theme''s marks stops. Likely cause: groupColor interpolates
+    t.seq[0]..t.seq[1] (lines 97-101), a token kept only for old files.'
+  - 'LM-01 (code): the file draws the data - ChartsContainer gets series={[]} (line
+    166) and the violins, boxes, whiskers and outliers are its own SVG path/line/rect/circle
+    elements (lines 130-145) -> @mui/x-charts community has no violin or box series
+    that would take the values. Likely cause: no native violin/box component in MUI
+    X.'
+  - 'Suggestion: a small fill opacity on the outlier circles would make the stacked
+    placebo outliers around 680-690 ms easier to count.'
   image_description: |-
     Light render (plot-light.png):
-      Background: warm off-white #FAF8F1 across the whole 3200x1800 canvas.
-      Chrome: bold title "violin-box · javascript · muix · anyplot.ai" top left with a soft-ink subtitle "960 measurements in 4 groups · box Q1–Q3 with median, whiskers to 1.5 × IQR, open circles beyond"; y axis "Reaction time (ms)" with ticks 300–850, x axis "Caffeine dose" with categories 0 mg (placebo), 100 mg, 200 mg, 300 mg; left and bottom axis lines only, subtle horizontal grid. All text dark on light, clearly readable.
-      Data: four translucent violins in sequential-ramp steps from brand green #009E73 (placebo) through teal to slate blue (300 mg), each with a narrow near-black box, a page-colored median bar, black whiskers with caps, and open black outlier circles (placebo upper tail and one low point, 100 mg upper tail, 200 mg three high points). 300 mg is clearly bimodal; placebo is right-skewed.
+      Background: warm off-white #FAF8F1 across the 3200x1800 canvas.
+      Chrome: bold title 'violin-box · javascript · muix · anyplot.ai' with a soft-ink subtitle stating 960 measurements in 4 groups and the box/whisker/outlier encoding; y axis 'Reaction time (ms)' 300-850, x axis 'Caffeine dose' with four doses; left and bottom axis lines, subtle horizontal grid. All text readable.
+      Data: four translucent violins stepping from brand green #009E73 (placebo) through teal and steel-teal to slate blue #4467A3 (300 mg); narrow near-black boxes with page-colored median bars, whiskers with caps, open outlier circles. 300 mg bimodal, placebo right-skewed.
       Legibility verdict: PASS
 
     Dark render (plot-dark.png):
       Background: warm near-black #1A1A17.
-      Chrome: title, subtitle, axis titles and tick labels in light ink, axis lines light, grid subtle dark gray; no dark-on-dark text.
-      Data: violin colors are the same ramp steps as the light render (green, teal, blue-teal, slate blue); boxes flip to light ink with a dark median bar, whiskers and outlier circles in light ink, all clearly visible against the violin fills.
+      Chrome: light title, subtitle, axis titles and ticks; light axis lines; subtle grid. No dark-on-dark text.
+      Data: the same four ramp colors as the light render (green, teal, steel-teal, slate blue), not the dark theme's stops; the 300 mg slate-blue violin reads dim on the dark page. Boxes flip to light ink with dark median bars; whiskers and outliers in light ink.
       Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
-      score: 30
+      score: 29
       max: 30
       items:
       - id: VQ-01
@@ -62,35 +66,36 @@ review:
         score: 8
         max: 8
         passed: true
-        comment: Explicit font sizes (title 22, subtitle 15, axis labels 16, ticks
-          15–16 px); readable in both themes and at thumbnail size
+        comment: Explicit sizes (title 22, subtitle 15, axis titles 16, ticks 15-16
+          px); all text readable in both themes
       - id: VQ-02
         name: No Overlap
         score: 6
         max: 6
         passed: true
-        comment: No text collisions; outlier circles touching in the placebo tail
-          stay distinguishable by outline (permitted by the spec)
+        comment: No text collisions; stacked placebo outliers stay distinguishable
+          by outline
       - id: VQ-03
         name: Element Visibility
         score: 6
         max: 6
         passed: true
-        comment: Violins, narrow boxes, whiskers, caps and outliers all clearly visible
+        comment: Violins, narrow boxes, whiskers, caps and open outlier circles visible
           in both themes
       - id: VQ-04
         name: Color Accessibility
         score: 2
         max: 2
         passed: true
-        comment: Green-to-blue ramp, no red-green signal; groups also separated by
-          position and label
+        comment: Sequential ramp, no red-green signal; groups also separated by position
+          and axis label
       - id: VQ-05
         name: Layout & Canvas
         score: 4
         max: 4
         passed: true
-        comment: 3200x1800, plot fills the canvas, balanced axis labels, no overflow
+        comment: Plot fills the 3200x1800 canvas, balanced axis labels, nothing cut
+          off
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
@@ -99,13 +104,13 @@ review:
         comment: Reaction time (ms) with unit; Caffeine dose
       - id: VQ-07
         name: Palette Compliance
-        score: 2
+        score: 1
         max: 2
         passed: true
-        comment: 'Ordered doses in imprint_seq steps starting at #009E73; correct
-          #FAF8F1 / #1A1A17 backgrounds; theme-correct chrome'
+        comment: Ordered doses take steps of the legacy two-stop t.seq ramp, identical
+          in both themes, instead of the render theme's marks stops (defect line)
     design_excellence:
-      score: 13
+      score: 11
       max: 20
       items:
       - id: DE-01
@@ -113,24 +118,22 @@ review:
         score: 5
         max: 8
         passed: true
-        comment: Title/subtitle hierarchy with a subtitle that explains the box/whisker/outlier
-          encoding; theme-inverted box with contrasting median bar; rounded box corners
+        comment: Title/subtitle hierarchy whose subtitle states n and the box/whisker/outlier
+          encoding; theme-inverted box with page-colored median bar; rounded box corners
       - id: DE-02
         name: Visual Refinement
-        score: 4
+        score: 3
         max: 6
         passed: true
-        comment: Ticks disabled on the categorical axis, narrow box capped at 16 px
-          so the violin shape reads around it, open outlier circles, violin tails
-          bounded to 1.5 bandwidths past the data
+        comment: Ticks disabled on the categorical axis, box capped at 16 px so the
+          violin reads around it, open outlier circles, tails bounded at 1.5 bandwidths
       - id: DE-03
         name: Data Storytelling
-        score: 4
+        score: 3
         max: 6
         passed: true
-        comment: 'Data designed as a Yerkes-Dodson story: lapse tail at placebo, tight
-          optimum at 200 mg, bimodal overstimulation at 300 mg; the dose ramp reinforces
-          the ordering'
+        comment: Data designed as a Yerkes-Dodson story (lapse tail at placebo, tight
+          200 mg optimum, bimodal 300 mg); dose order carried by the ramp
     spec_compliance:
       score: 15
       max: 15
@@ -146,21 +149,22 @@ review:
         score: 4
         max: 4
         passed: true
-        comment: Box centered in violin, median/quartiles/whiskers, KDE shape visible
-          on both sides, outliers as points; all four 'A good version shows' bullets
-          met
+        comment: Box centered on each violin, Q1-Q3 box, median bar, whiskers with
+          caps, outliers as points at their values; all four 'A good version shows'
+          bullets met
       - id: SC-03
         name: Data Mapping
         score: 3
         max: 3
         passed: true
-        comment: Shared value axis not forced to zero; all marks at their values
+        comment: Shared value axis not forced to zero; tails end 1.5 bandwidths past
+          each group's data; marks at their values
       - id: SC-04
         name: Title & Legend
         score: 3
         max: 3
         passed: true
-        comment: Mandated title format; legend N/A (groups labelled on the x axis)
+        comment: Mandated title; legend N/A (groups labelled on the x axis)
     data_quality:
       score: 15
       max: 15
@@ -170,21 +174,21 @@ review:
         score: 6
         max: 6
         passed: true
-        comment: Skewed, tight and bimodal shapes, outliers on both sides, differing
+        comment: Skewed, tight and bimodal shapes, outliers above and below, differing
           widths
       - id: DQ-02
         name: Realistic Context
         score: 5
         max: 5
         passed: true
-        comment: Reaction times by caffeine dose, neutral and plausible
+        comment: 'Reaction times by caffeine dose: neutral and plausible'
       - id: DQ-03
         name: Appropriate Scale
         score: 4
         max: 4
         passed: true
-        comment: Simple reaction times of ~300–850 ms are realistic; 240 trials per
-          group within the 50–1000 range; no Check values in the spec
+        comment: Simple reaction times ~300-850 ms, 240 trials per group (inside 50-1000);
+          spec has no Check values
     code_quality:
       score: 10
       max: 10
@@ -194,8 +198,8 @@ review:
         score: 3
         max: 3
         passed: true
-        comment: Columns → data → plot; the ViolinBoxes component is the React form
-          MUI X custom layers require
+        comment: Columns -> data -> plot; ViolinBoxes is the React layer MUI X custom
+          drawing needs
       - id: CQ-02
         name: Reproducibility
         score: 2
@@ -220,30 +224,37 @@ review:
         score: 1
         max: 1
         passed: true
-        comment: Default-exported component, skipAnimation, v9 ChartsContainer API,
-          sized to ANYPLOT_SIZE
+        comment: Default-exported component, skipAnimation, v9 ChartsContainer API
     library_mastery:
-      score: 7
+      score: 0
       max: 10
       items:
       - id: LM-01
         name: Idiomatic Usage
-        score: 4
+        score: 0
         max: 5
-        passed: true
-        comment: Composition with ChartsContainer, ChartsGrid, ChartsXAxis/ChartsYAxis
-          by axisId, sx-based axis styling
+        passed: false
+        comment: 'The file draws the data: series={[]} placeholder; violins, boxes,
+          whiskers and outliers are its own SVG elements (defect line)'
       - id: LM-02
         name: Distinctive Features
-        score: 3
+        score: 0
         max: 5
-        passed: true
-        comment: Custom SVG layer driven by MUI X's useXScale/useYScale hooks and
-          the band scale's bandwidth()
+        passed: false
+        comment: The file draws the data, so no LM credit
   verdict: APPROVED
   model: claude-opus-5-5
-  criteria_version: qc-899b86ffde.aqr-869a70087c.sg-c73b4641dd.lib-f7283eb626
+  criteria_version: qc-933b623afc.aqr-60cf7fd770.sg-461c4c05fa.lib-56c14fb5c8
   rendered_at: '2026-11-08T06:47:36Z'
+  last_kept:
+    pr: 20261
+    code: regression
+    note: '#20261 was kept because the review found it worse than the live version
+      here: The 0 mg and 100 mg violins, clearly green and teal before, are now nearly
+      the same green, so two neighbouring ordered doses can no longer be told apart
+      by color (0 mg and 100 mg violins, dark render). Keep these as the live version
+      has them.'
+  drawn_by_file: no_data
 impl_tags:
   dependencies: []
   techniques:
