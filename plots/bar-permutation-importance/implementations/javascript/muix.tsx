@@ -70,6 +70,16 @@ const xMax = rawMax + xSpan * X_PAD_SHARE;
 const TITLE = "Churn Prediction Model · bar-permutation-importance · javascript · muix · anyplot.ai";
 const SUBTITLE = `${FEATURE}: ${features.length} · Whiskers: ±1 ${IMPORTANCE_STD} · Top: ${features[0]}, ${means[0].toFixed(3)} ± ${stds[0].toFixed(3)}`;
 
+// Imprint marks ramp: interpolate the theme's [position, hex] stops at a value's share (0..1)
+const rampAt = (stops: [number, string][], v: number) => {
+  const x = Math.min(1, Math.max(0, v));
+  const i = Math.max(1, stops.findIndex(([p]) => p >= x));
+  const [[p0, c0], [p1, c1]] = [stops[i - 1], stops[i]];
+  const f = (x - p0) / (p1 - p0);
+  const ch = (c: string, k: number) => parseInt(c.slice(1 + 2 * k, 3 + 2 * k), 16);
+  return "#" + [0, 1, 2].map((k) => Math.round(ch(c0, k) + (ch(c1, k) - ch(c0, k)) * f).toString(16).padStart(2, "0")).join("");
+};
+
 function ErrorBars() {
   const xScale = useXScale("x");
   const yScale = useYScale("y");
@@ -140,7 +150,7 @@ export default function Chart() {
               min: xMin,
               max: xMax,
               tickNumber: 8,
-              colorMap: { type: "continuous", min: colorMin, max: maxMean, color: [t.seq[0], t.seq[1]] },
+              colorMap: { type: "continuous", min: colorMin, max: maxMean, color: (v: number) => rampAt(t.seqMarks, v) },
               height: 64,
               label: IMPORTANCE_MEAN,
               labelStyle: { fontSize: 16, fill: t.ink, fontWeight: 500 },
