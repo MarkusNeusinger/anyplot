@@ -1,7 +1,7 @@
 // anyplot.ai
 // streamline-basic: Basic Streamline Plot
-// Library: muix 9.17.0 | JavaScript 22.23.4
-// Quality: 87/100 | Updated: 2026-11-08
+// Library: muix 9.18.1 | JavaScript 22.23.5
+// Quality: 80/100 | Updated: 2026-12-12
 import { ChartsDataProvider } from "@mui/x-charts/ChartsDataProvider";
 import { ChartsSurface } from "@mui/x-charts/ChartsSurface";
 import { ChartsXAxis } from "@mui/x-charts/ChartsXAxis";
@@ -20,6 +20,17 @@ const MIN_POINTS = 22; // shorter traces are dropped, so no isolated dashes stay
 const SEGMENT_POINTS = 6; // points per coloured piece of a line
 const COHERENT_COS = 0.85; // a cell whose corner directions spread wider than ~30° holds a source, sink or singular point
 const COLOR_QUANTITY = "log₁₀ magnitude"; // what the colour of a line encodes, for any (u, v) field
+
+// Imprint marks ramp (lines on the page): the theme's [position, hex] stops, interpolated at a share 0..1
+const rampAt = (stops: [number, string][], v: number) => {
+  if (!Number.isFinite(v)) return "transparent";
+  const x = Math.min(1, Math.max(0, v));
+  const i = Math.max(1, stops.findIndex(([p]) => p >= x));
+  const [[p0, c0], [p1, c1]] = [stops[i - 1], stops[i]];
+  const f = (x - p0) / (p1 - p0);
+  const ch = (c: string, k: number) => parseInt(c.slice(1 + 2 * k, 3 + 2 * k), 16);
+  return "#" + [0, 1, 2].map((k) => Math.round(ch(c0, k) + (ch(c1, k) - ch(c0, k)) * f).toString(16).padStart(2, "0")).join("");
+};
 
 // Columns: set these to your data's column names
 const X = "x (normalized distance)"; // role: x
@@ -290,7 +301,7 @@ export default function Chart() {
         zAxis={[
           {
             id: "speed",
-            colorMap: { type: "continuous", min: speedMin, max: speedMax, color: [t.seq[0], t.seq[1]] },
+            colorMap: { type: "continuous", min: speedMin, max: speedMax, color: (v: number) => rampAt(t.seqMarks, v) },
           },
         ]}
       >
