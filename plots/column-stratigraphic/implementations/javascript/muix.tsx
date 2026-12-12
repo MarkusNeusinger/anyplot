@@ -1,10 +1,10 @@
 // anyplot.ai
 // column-stratigraphic: Stratigraphic Column with Lithology Patterns
 // Library: muix 9.18.1 | JavaScript 22.23.5
-// Quality: 84/100 | Updated: 2026-12-12
+// Quality: 88/100 | Updated: 2026-12-12
 
-import { ChartsContainer } from "@mui/x-charts/ChartsContainer";
-import { useXScale, useYScale } from "@mui/x-charts/hooks";
+import { BarChart } from "@mui/x-charts/BarChart";
+import { useDrawingArea, useXScale, useYScale } from "@mui/x-charts/hooks";
 
 const t = window.ANYPLOT_TOKENS;
 const SIZE = window.ANYPLOT_SIZE;
@@ -23,16 +23,10 @@ const LITHOLOGY_PATTERN_MAP: Record<string, (typeof PATTERN_TYPES)[number]> = {
   Conglomerate: "clasts",
 };
 
-const COL_LEFT = 4.25;
-const COL_RIGHT = 7.7;
-const COL_TOP_Y = 7.7;
-const COL_BOT_Y = 0.6;
-const AXIS_X = 4.05;
-const BRACKET_X = 2.95;
-const FORM_X = 7.95;
-const LEGEND_X = 11.3;
-const LEGEND_STEP = 0.72;
+const MARGIN = { top: 110, right: 840, bottom: 40, left: 300 };
+const AXIS_WIDTH = 76;
 const TICK_COUNT = 7;
+const LEGEND_STEP = 46;
 const WAVY_SAMPLES = 48;
 
 // Columns: set these to your data's column names
@@ -148,8 +142,6 @@ const DEPTH_AXIS_TITLE = TOP.replace(/^Top\s+/i, "").replace(/^d/, "D");
 const rows = data.filter((d) => d[TOP] != null && d[BOTTOM] != null);
 const minDepth = Math.min(...rows.map((d) => Number(d[TOP])));
 const maxDepth = Math.max(...rows.map((d) => Number(d[BOTTOM])));
-const depthSpan = maxDepth - minDepth;
-const worldSpan = COL_TOP_Y - COL_BOT_Y;
 
 const LITHO_NAMES = Array.from(new Set(rows.map((d) => String(d[LITHOLOGY]))));
 const LITHO_COLORS = Object.fromEntries(
@@ -176,13 +168,12 @@ for (const name of LITHO_NAMES) {
   }
 }
 
-const LAYERS = rows.map((d) => {
+const LAYERS = rows.map((d, i) => {
   const top = Number(d[TOP]);
   const bottom = Number(d[BOTTOM]);
   const litho = String(d[LITHOLOGY]);
-  const yTopW = COL_TOP_Y - ((top - minDepth) / depthSpan) * worldSpan;
-  const yBotW = COL_TOP_Y - ((bottom - minDepth) / depthSpan) * worldSpan;
   return {
+    id: `layer-${i}`,
     top,
     bottom,
     thickness: bottom - top,
@@ -193,275 +184,185 @@ const LAYERS = rows.map((d) => {
     period: String(d[PERIOD]),
     periodSpan: String(d[PERIOD_SPAN]),
     unconf: Boolean(d[UNCONFORMITY]),
-    yTopW,
-    yBotW,
-    yMidW: (yTopW + yBotW) / 2,
   };
 });
 
-const PERIODS: {
-  name: string;
-  age: string;
-  top: number;
-  bottom: number;
-  yTopW: number;
-  yBotW: number;
-}[] = [];
+const PERIODS: { name: string; age: string; top: number; bottom: number }[] = [];
 for (const layer of LAYERS) {
   const prev = PERIODS[PERIODS.length - 1];
   if (prev && prev.name === layer.period) {
     prev.bottom = layer.bottom;
-    prev.yBotW = layer.yBotW;
   } else {
     PERIODS.push({
       name: layer.period,
       age: layer.periodSpan,
       top: layer.top,
       bottom: layer.bottom,
-      yTopW: layer.yTopW,
-      yBotW: layer.yBotW,
     });
   }
 }
 
-const rawStep = depthSpan / TICK_COUNT;
-const stepMag = Math.pow(10, Math.floor(Math.log10(rawStep)));
-const stepNorm = rawStep / stepMag;
-const tickStep = (stepNorm <= 1.5 ? 1 : stepNorm <= 3.5 ? 2 : 5) * stepMag;
-const DEPTH_TICKS = [];
-for (let d = Math.ceil(minDepth / tickStep) * tickStep; d <= maxDepth + 1e-9; d += tickStep) {
-  DEPTH_TICKS.push({
-    depth: Number(d.toFixed(4)),
-    yW: COL_TOP_Y - ((d - minDepth) / depthSpan) * worldSpan,
-  });
-}
-
-const SUBTITLE = `${LAYERS.length} stratigraphic units (${minDepth}–${maxDepth}${depthUnitSuffix}) · ${LITHO_NAMES.length} ${LITHOLOGY} types across ${PERIODS.length} periods`;
+const SUBTITLE = `${LAYERS.length} stratigraphic units (${minDepth}–${maxDepth}${depthUnitSuffix}) · ${LITHO_NAMES.length} lithology types across ${PERIODS.length} periods`;
 const WAVY_STEPS = Array.from({ length: WAVY_SAMPLES + 1 }, (_, i) => i / WAVY_SAMPLES);
 
-function StratigraphicLayer() {
-  const xs = useXScale() as any;
-  const ys = useYScale() as any;
+// Each layer series is filled with its lithology's pattern instead of a flat color
+const patternFills: Record<string, { fill: string; stroke: string; strokeWidth: number }> = {};
+for (const L of LAYERS) {
+  patternFills[`& [data-series="${L.id}"] .MuiBarChart-element`] = {
+    fill: `url(#${L.patternId})`,
+    stroke: t.ink,
+    strokeWidth: 1.5,
+  };
+}
 
-  const xL = xs(COL_LEFT);
-  const xR = xs(COL_RIGHT);
-  const colW = xR - xL;
-  const axisX = xs(AXIS_X);
-  const bx = xs(BRACKET_X);
-  const xLead = xs(FORM_X) - 8;
-  const xText = xs(FORM_X);
-  const legX = xs(LEGEND_X);
-  const swW = xs(LEGEND_X + 0.85) - legX;
-  const swH = Math.abs(ys(0) - ys(0.42));
-
+function PatternDefs() {
   return (
-    <g fontFamily={FONT}>
-      <defs>
-        {LITHO_NAMES.map((name) => {
-          const color = LITHO_COLORS[name];
-          const pid = LITHO_IDS[name];
-          const patType = LITHO_PATTERNS[name];
-          if (patType === "stipple") {
-            return (
-              <pattern key={pid} id={pid} patternUnits="userSpaceOnUse" width={24} height={24}>
-                <rect width={24} height={24} fill={color} fillOpacity={0.26} />
-                {[
-                  [5, 5],
-                  [17, 9],
-                  [9, 17],
-                  [20, 20],
-                  [13, 13],
-                ].map(([x, y], i) => (
-                  <circle key={i} cx={x} cy={y} r={2.1} fill={color} />
-                ))}
-              </pattern>
-            );
-          }
-          if (patType === "dash") {
-            return (
-              <pattern key={pid} id={pid} patternUnits="userSpaceOnUse" width={24} height={16}>
-                <rect width={24} height={16} fill={color} fillOpacity={0.26} />
-                {[4, 9, 14].map((y, i) => (
-                  <line key={i} x1={0} y1={y} x2={24} y2={y} stroke={color} strokeWidth={1.7} />
-                ))}
-              </pattern>
-            );
-          }
-          if (patType === "brick") {
-            return (
-              <pattern key={pid} id={pid} patternUnits="userSpaceOnUse" width={28} height={18}>
-                <rect width={28} height={18} fill={color} fillOpacity={0.26} />
-                <g stroke={color} strokeWidth={1.7}>
-                  <line x1={0} y1={0} x2={28} y2={0} />
-                  <line x1={0} y1={9} x2={28} y2={9} />
-                  <line x1={0} y1={18} x2={28} y2={18} />
-                  <line x1={14} y1={0} x2={14} y2={9} />
-                  <line x1={0} y1={9} x2={0} y2={18} />
-                  <line x1={28} y1={9} x2={28} y2={18} />
-                </g>
-              </pattern>
-            );
-          }
-          if (patType === "rhomb") {
-            return (
-              <pattern key={pid} id={pid} patternUnits="userSpaceOnUse" width={20} height={20}>
-                <rect width={20} height={20} fill={color} fillOpacity={0.26} />
-                <g stroke={color} strokeWidth={1.6}>
-                  <line x1={0} y1={0} x2={20} y2={20} />
-                  <line x1={0} y1={20} x2={20} y2={0} />
-                  <line x1={-10} y1={10} x2={10} y2={-10} />
-                  <line x1={10} y1={30} x2={30} y2={10} />
-                </g>
-              </pattern>
-            );
-          }
-          if (patType === "silt") {
-            return (
-              <pattern key={pid} id={pid} patternUnits="userSpaceOnUse" width={26} height={26}>
-                <rect width={26} height={26} fill={color} fillOpacity={0.26} />
-                <g stroke={color} strokeWidth={1.8} strokeLinecap="round">
-                  <line x1={3} y1={6} x2={10} y2={6} />
-                  <line x1={15} y1={12} x2={22} y2={12} />
-                  <line x1={6} y1={19} x2={13} y2={19} />
-                  <line x1={18} y1={23} x2={25} y2={23} />
-                </g>
-              </pattern>
-            );
-          }
+    <defs>
+      {LITHO_NAMES.map((name) => {
+        const color = LITHO_COLORS[name];
+        const pid = LITHO_IDS[name];
+        const patType = LITHO_PATTERNS[name];
+        if (patType === "stipple") {
           return (
-            <pattern key={pid} id={pid} patternUnits="userSpaceOnUse" width={32} height={32}>
-              <rect width={32} height={32} fill={color} fillOpacity={0.26} />
-              <g fill="none" stroke={color} strokeWidth={1.8}>
-                <circle cx={9} cy={9} r={5.5} />
-                <circle cx={24} cy={13} r={6.5} />
-                <circle cx={15} cy={25} r={5} />
-                <circle cx={30} cy={29} r={4} />
+            <pattern key={pid} id={pid} patternUnits="userSpaceOnUse" width={24} height={24}>
+              <rect width={24} height={24} fill={color} fillOpacity={0.26} />
+              {[
+                [5, 5],
+                [17, 9],
+                [9, 17],
+                [20, 20],
+                [13, 13],
+              ].map(([x, y], i) => (
+                <circle key={i} cx={x} cy={y} r={2.1} fill={color} />
+              ))}
+            </pattern>
+          );
+        }
+        if (patType === "dash") {
+          return (
+            <pattern key={pid} id={pid} patternUnits="userSpaceOnUse" width={24} height={16}>
+              <rect width={24} height={16} fill={color} fillOpacity={0.26} />
+              {[4, 9, 14].map((y, i) => (
+                <line key={i} x1={0} y1={y} x2={24} y2={y} stroke={color} strokeWidth={1.7} />
+              ))}
+            </pattern>
+          );
+        }
+        if (patType === "brick") {
+          return (
+            <pattern key={pid} id={pid} patternUnits="userSpaceOnUse" width={28} height={18}>
+              <rect width={28} height={18} fill={color} fillOpacity={0.26} />
+              <g stroke={color} strokeWidth={1.7}>
+                <line x1={0} y1={0} x2={28} y2={0} />
+                <line x1={0} y1={9} x2={28} y2={9} />
+                <line x1={0} y1={18} x2={28} y2={18} />
+                <line x1={14} y1={0} x2={14} y2={9} />
+                <line x1={0} y1={9} x2={0} y2={18} />
+                <line x1={28} y1={9} x2={28} y2={18} />
               </g>
             </pattern>
           );
-        })}
-      </defs>
-
-      {/* Column blocks */}
-      {LAYERS.map((L, i) => {
-        const yTop = ys(L.yTopW);
-        const yBot = ys(L.yBotW);
-        return (
-          <rect
-            key={`blk-${i}`}
-            x={xL}
-            y={yTop}
-            width={colW}
-            height={Math.max(0, yBot - yTop)}
-            fill={`url(#${L.patternId})`}
-            stroke={t.ink}
-            strokeWidth={1.4}
-          />
-        );
-      })}
-
-      {/* Contacts */}
-      {LAYERS.map((L, i) => {
-        if (L.top === minDepth) return null;
-        const y = ys(L.yTopW);
-        if (!L.unconf) {
+        }
+        if (patType === "rhomb") {
           return (
-            <line
-              key={`c-${i}`}
-              x1={xL}
-              y1={y}
-              x2={xR}
-              y2={y}
-              stroke={t.ink}
-              strokeWidth={1.6}
-            />
+            <pattern key={pid} id={pid} patternUnits="userSpaceOnUse" width={20} height={20}>
+              <rect width={20} height={20} fill={color} fillOpacity={0.26} />
+              <g stroke={color} strokeWidth={1.6}>
+                <line x1={0} y1={0} x2={20} y2={20} />
+                <line x1={0} y1={20} x2={20} y2={0} />
+                <line x1={-10} y1={10} x2={10} y2={-10} />
+                <line x1={10} y1={30} x2={30} y2={10} />
+              </g>
+            </pattern>
           );
         }
-        const dPath = WAVY_STEPS.map((frac, k) => {
-          const px = xL + colW * frac;
-          const py = y + 4.5 * Math.sin(frac * 5 * 2 * Math.PI);
-          return `${k === 0 ? "M" : "L"}${px.toFixed(1)} ${py.toFixed(1)}`;
-        }).join(" ");
+        if (patType === "silt") {
+          return (
+            <pattern key={pid} id={pid} patternUnits="userSpaceOnUse" width={26} height={26}>
+              <rect width={26} height={26} fill={color} fillOpacity={0.26} />
+              <g stroke={color} strokeWidth={1.8} strokeLinecap="round">
+                <line x1={3} y1={6} x2={10} y2={6} />
+                <line x1={15} y1={12} x2={22} y2={12} />
+                <line x1={6} y1={19} x2={13} y2={19} />
+                <line x1={18} y1={23} x2={25} y2={23} />
+              </g>
+            </pattern>
+          );
+        }
         return (
+          <pattern key={pid} id={pid} patternUnits="userSpaceOnUse" width={32} height={32}>
+            <rect width={32} height={32} fill={color} fillOpacity={0.26} />
+            <g fill="none" stroke={color} strokeWidth={1.8}>
+              <circle cx={9} cy={9} r={5.5} />
+              <circle cx={24} cy={13} r={6.5} />
+              <circle cx={15} cy={25} r={5} />
+              <circle cx={30} cy={29} r={4} />
+            </g>
+          </pattern>
+        );
+      })}
+    </defs>
+  );
+}
+
+// Annotations around the bars MUI X draws: period brackets, formation labels,
+// wavy unconformities, legend and title. Positions come from the chart's own scales.
+function Annotations() {
+  const area = useDrawingArea();
+  const xs = useXScale() as any;
+  const ys = useYScale() as any;
+
+  const xL = xs("Column");
+  const xR = xL + xs.bandwidth();
+  const colW = xR - xL;
+  const bx = area.left - AXIS_WIDTH - 34;
+  const xText = xR + 56;
+  const legX = xR + 330;
+  const swW = 86;
+  const swH = 34;
+  const legTop = ys(minDepth) + 20;
+
+  const wavy = (x0: number, w: number, y: number, amp: number, cycles: number) =>
+    WAVY_STEPS.map((frac, k) => {
+      const px = x0 + w * frac;
+      const py = y + amp * Math.sin(frac * cycles * 2 * Math.PI);
+      return `${k === 0 ? "M" : "L"}${px.toFixed(1)} ${py.toFixed(1)}`;
+    }).join(" ");
+
+  const contactY = (i: number) => legTop + (LITHO_NAMES.length + 1.3 + i) * LEGEND_STEP;
+
+  return (
+    <g fontFamily={FONT}>
+      <PatternDefs />
+
+      {/* Unconformities as wavy contacts */}
+      {LAYERS.map((L, i) =>
+        L.unconf && L.top !== minDepth ? (
           <path
-            key={`c-${i}`}
-            d={dPath}
+            key={`u-${i}`}
+            d={wavy(xL, colW, ys(L.top), 4.5, 5)}
             fill="none"
             stroke={t.ink}
             strokeWidth={3}
             strokeLinecap="round"
           />
-        );
-      })}
-
-      {/* Depth axis */}
-      <line
-        x1={axisX}
-        y1={ys(COL_TOP_Y)}
-        x2={axisX}
-        y2={ys(COL_BOT_Y)}
-        stroke={t.inkSoft}
-        strokeWidth={1.6}
-      />
-      {DEPTH_TICKS.map((tk) => {
-        const y = ys(tk.yW);
-        return (
-          <g key={`tk-${tk.depth}`}>
-            <line x1={axisX - 8} y1={y} x2={axisX} y2={y} stroke={t.inkSoft} strokeWidth={1.6} />
-            <text
-              x={axisX - 13}
-              y={y}
-              textAnchor="end"
-              dominantBaseline="middle"
-              fontSize={14}
-              fill={t.inkSoft}
-            >
-              {tk.depth}
-            </text>
-          </g>
-        );
-      })}
-      <text
-        x={axisX - 13}
-        y={ys(COL_TOP_Y) - 22}
-        textAnchor="end"
-        dominantBaseline="middle"
-        fontSize={15}
-        fontWeight={600}
-        fill={t.ink}
-      >
-        {DEPTH_AXIS_TITLE}
-      </text>
+        ) : null,
+      )}
 
       {/* Geological periods */}
       {PERIODS.map((p, i) => {
-        const yTop = ys(p.yTopW);
-        const yBot = ys(p.yBotW);
+        const yTop = ys(p.top);
+        const yBot = ys(p.bottom);
         const yMid = (yTop + yBot) / 2;
         return (
           <g key={`p-${i}`}>
             <line x1={bx} y1={yTop + 1} x2={bx} y2={yBot - 1} stroke={t.inkSoft} strokeWidth={1.8} />
             <line x1={bx} y1={yTop + 1} x2={bx - 10} y2={yTop + 1} stroke={t.inkSoft} strokeWidth={1.8} />
             <line x1={bx} y1={yBot - 1} x2={bx - 10} y2={yBot - 1} stroke={t.inkSoft} strokeWidth={1.8} />
-            <text
-              x={bx - 16}
-              y={yMid - 10}
-              textAnchor="end"
-              dominantBaseline="middle"
-              fontSize={16}
-              fontWeight={600}
-              fill={t.ink}
-            >
+            <text x={bx - 16} y={yMid - 10} textAnchor="end" dominantBaseline="middle" fontSize={16} fontWeight={600} fill={t.ink}>
               {p.name}
             </text>
-            <text
-              x={bx - 16}
-              y={yMid + 11}
-              textAnchor="end"
-              dominantBaseline="middle"
-              fontSize={14}
-              fill={t.inkSoft}
-            >
+            <text x={bx - 16} y={yMid + 11} textAnchor="end" dominantBaseline="middle" fontSize={14} fill={t.inkSoft}>
               {p.age}
             </text>
           </g>
@@ -470,27 +371,14 @@ function StratigraphicLayer() {
 
       {/* Formation labels */}
       {LAYERS.map((L, i) => {
-        const yMid = ys(L.yMidW);
+        const yMid = (ys(L.top) + ys(L.bottom)) / 2;
         return (
           <g key={`fm-${i}`}>
-            <line x1={xR} y1={yMid} x2={xLead} y2={yMid} stroke={t.inkSoft} strokeOpacity={0.6} strokeWidth={1.5} />
-            <text
-              x={xText}
-              y={yMid - 10}
-              dominantBaseline="middle"
-              fontSize={16}
-              fontWeight={600}
-              fill={t.ink}
-            >
+            <line x1={xR} y1={yMid} x2={xText - 8} y2={yMid} stroke={t.inkSoft} strokeOpacity={0.6} strokeWidth={1.5} />
+            <text x={xText} y={yMid - 10} dominantBaseline="middle" fontSize={16} fontWeight={600} fill={t.ink}>
               {L.formation}
             </text>
-            <text
-              x={xText}
-              y={yMid + 11}
-              dominantBaseline="middle"
-              fontSize={14}
-              fill={t.inkSoft}
-            >
+            <text x={xText} y={yMid + 11} dominantBaseline="middle" fontSize={14} fill={t.inkSoft}>
               {`${L.age} · ${L.thickness}${depthUnitSuffix}`}
             </text>
           </g>
@@ -498,86 +386,37 @@ function StratigraphicLayer() {
       })}
 
       {/* Legend */}
-      <text x={legX} y={ys(COL_TOP_Y + 0.55)} fontSize={18} fontWeight={700} fill={t.ink}>
+      <text x={legX} y={legTop - 34} fontSize={18} fontWeight={700} fill={t.ink}>
         {LITHOLOGY}
       </text>
       {LITHO_NAMES.map((name, i) => {
-        const y = ys(COL_TOP_Y - i * LEGEND_STEP);
+        const y = legTop + i * LEGEND_STEP;
         return (
           <g key={`leg-${name}`}>
-            <rect
-              x={legX}
-              y={y - swH / 2}
-              width={swW}
-              height={swH}
-              fill={`url(#${LITHO_IDS[name]})`}
-              stroke={t.ink}
-              strokeWidth={1.2}
-            />
+            <rect x={legX} y={y - swH / 2} width={swW} height={swH} fill={`url(#${LITHO_IDS[name]})`} stroke={t.ink} strokeWidth={1.2} />
             <text x={legX + swW + 14} y={y} dominantBaseline="middle" fontSize={15} fill={t.inkSoft}>
               {name}
             </text>
           </g>
         );
       })}
-
-      <text
-        x={legX}
-        y={ys(COL_TOP_Y - LITHO_NAMES.length * LEGEND_STEP - 0.15)}
-        fontSize={16}
-        fontWeight={700}
-        fill={t.ink}
-      >
+      <text x={legX} y={contactY(-0.7)} fontSize={16} fontWeight={700} fill={t.ink}>
         Contacts
       </text>
-      <g>
-        <line
-          x1={legX}
-          y1={ys(COL_TOP_Y - (LITHO_NAMES.length + 0.6) * LEGEND_STEP)}
-          x2={legX + swW}
-          y2={ys(COL_TOP_Y - (LITHO_NAMES.length + 0.6) * LEGEND_STEP)}
-          stroke={t.ink}
-          strokeWidth={2}
-        />
-        <text
-          x={legX + swW + 14}
-          y={ys(COL_TOP_Y - (LITHO_NAMES.length + 0.6) * LEGEND_STEP)}
-          dominantBaseline="middle"
-          fontSize={15}
-          fill={t.inkSoft}
-        >
-          Conformable
-        </text>
-      </g>
-      <g>
-        <path
-          d={WAVY_STEPS.map((frac, k) => {
-            const px = legX + swW * frac;
-            const py =
-              ys(COL_TOP_Y - (LITHO_NAMES.length + 1.4) * LEGEND_STEP) +
-              3.5 * Math.sin(frac * 2.5 * 2 * Math.PI);
-            return `${k === 0 ? "M" : "L"}${px.toFixed(1)} ${py.toFixed(1)}`;
-          }).join(" ")}
-          fill="none"
-          stroke={t.ink}
-          strokeWidth={2.4}
-        />
-        <text
-          x={legX + swW + 14}
-          y={ys(COL_TOP_Y - (LITHO_NAMES.length + 1.4) * LEGEND_STEP)}
-          dominantBaseline="middle"
-          fontSize={15}
-          fill={t.inkSoft}
-        >
-          Unconformity (hiatus)
-        </text>
-      </g>
+      <line x1={legX} y1={contactY(0)} x2={legX + swW} y2={contactY(0)} stroke={t.ink} strokeWidth={2} />
+      <text x={legX + swW + 14} y={contactY(0)} dominantBaseline="middle" fontSize={15} fill={t.inkSoft}>
+        Conformable
+      </text>
+      <path d={wavy(legX, swW, contactY(1), 3.5, 2.5)} fill="none" stroke={t.ink} strokeWidth={2.4} />
+      <text x={legX + swW + 14} y={contactY(1)} dominantBaseline="middle" fontSize={15} fill={t.inkSoft}>
+        Unconformity (hiatus)
+      </text>
 
       {/* Title block */}
-      <text x={xs(0.55)} y={ys(8.62)} fontSize={22} fontWeight={600} fill={t.ink}>
+      <text x={24} y={46} fontSize={22} fontWeight={600} fill={t.ink}>
         {TITLE}
       </text>
-      <text x={xs(0.55)} y={ys(8.2)} fontSize={15} fill={t.inkSoft}>
+      <text x={24} y={76} fontSize={15} fill={t.inkSoft}>
         {SUBTITLE}
       </text>
     </g>
@@ -586,16 +425,45 @@ function StratigraphicLayer() {
 
 export default function Chart() {
   return (
-    <ChartsContainer
+    <BarChart
       width={SIZE.width}
       height={SIZE.height}
-      margin={{ top: 12, right: 12, bottom: 12, left: 12 }}
-      series={[]}
-      xAxis={[{ scaleType: "linear", min: 0, max: 16, position: "none" }]}
-      yAxis={[{ scaleType: "linear", min: 0, max: 9, position: "none" }]}
+      margin={MARGIN}
+      colors={t.palette}
       skipAnimation
+      hideLegend
+      xAxis={[
+        {
+          scaleType: "band",
+          data: ["Column"],
+          position: "none",
+          categoryGapRatio: 0,
+        },
+      ]}
+      yAxis={[
+        {
+          scaleType: "linear",
+          min: minDepth,
+          max: maxDepth,
+          reverse: true,
+          position: "left",
+          width: AXIS_WIDTH,
+          label: DEPTH_AXIS_TITLE,
+          tickNumber: TICK_COUNT,
+          tickLabelStyle: { fontSize: 14 },
+          labelStyle: { fontSize: 15, fontWeight: 600 },
+        },
+      ]}
+      series={LAYERS.map((L) => ({
+        id: L.id,
+        label: L.formation,
+        data: [L.thickness],
+        stack: "column",
+        color: LITHO_COLORS[L.litho],
+      }))}
+      sx={patternFills}
     >
-      <StratigraphicLayer />
-    </ChartsContainer>
+      <Annotations />
+    </BarChart>
   );
 }
