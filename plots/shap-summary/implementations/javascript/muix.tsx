@@ -1,7 +1,7 @@
 // anyplot.ai
 // shap-summary: SHAP Summary Plot
-// Library: muix 9.17.0 | JavaScript 22.23.4
-// Quality: 87/100 | Updated: 2026-11-08
+// Library: muix 9.18.1 | JavaScript 22.23.5
+// Quality: 86/100 | Updated: 2026-12-12
 
 import { ChartsDataProvider } from "@mui/x-charts/ChartsDataProvider";
 import { ChartsWrapper } from "@mui/x-charts/ChartsWrapper";
@@ -14,6 +14,17 @@ import { ChartsReferenceLine } from "@mui/x-charts/ChartsReferenceLine";
 import { ContinuousColorLegend } from "@mui/x-charts/ChartsLegend";
 
 const t = window.ANYPLOT_TOKENS;
+
+// Imprint diverging marks ramp (red -> midpoint -> blue) sampled at a share 0..1
+const rampAt = (stops: [number, string][], v: number) => {
+  if (!Number.isFinite(v)) return "transparent";
+  const x = Math.min(1, Math.max(0, v));
+  const i = Math.max(1, stops.findIndex(([p]) => p >= x));
+  const [[p0, c0], [p1, c1]] = [stops[i - 1], stops[i]];
+  const f = (x - p0) / (p1 - p0);
+  const ch = (c: string, k: number) => parseInt(c.slice(1 + 2 * k, 3 + 2 * k), 16);
+  return "#" + [0, 1, 2].map((k) => Math.round(ch(c0, k) + (ch(c1, k) - ch(c0, k)) * f).toString(16).padStart(2, "0")).join("");
+};
 
 // Constants
 const SHAP_BASELINE = 0; // no impact on the prediction
@@ -44,24 +55,24 @@ const features: [string, number, number, number, number, number][] = [
   ["Onboarding sessions", 0.06, -1, 0, 6, 0],
 ];
 let seed = 42;
-const data: Record<string, number | string>[] = [];
-for (const [name, amplitude, direction, lo, hi, decimals] of features) {
-  for (let s = 0; s < 80; s += 1) {
-    seed = (Math.imul(seed, 1103515245) + 12345) & 0x7fffffff;
-    const level = seed / 0x7fffffff;
-    seed = (Math.imul(seed, 1103515245) + 12345) & 0x7fffffff;
-    const u1 = Math.max(seed / 0x7fffffff, 1e-9);
-    seed = (Math.imul(seed, 1103515245) + 12345) & 0x7fffffff;
-    const u2 = seed / 0x7fffffff;
+const nextRandom = () => {
+  seed = (Math.imul(seed, 1103515245) + 12345) & 0x7fffffff;
+  return seed / 0x7fffffff;
+};
+const data: Record<string, number | string>[] = features.flatMap(([name, amplitude, direction, lo, hi, decimals]) =>
+  Array.from({ length: 80 }, () => {
+    const level = nextRandom();
+    const u1 = Math.max(nextRandom(), 1e-9);
+    const u2 = nextRandom();
     const noise = Math.sqrt(-2 * Math.log(u1)) * Math.cos(2 * Math.PI * u2);
     const noiseScale = Math.max(0.05 + (0.5 - amplitude) * 0.08, 0.02);
-    data.push({
+    return {
       [FEATURE]: name,
       [SHAP]: Number((direction * amplitude * (level - 0.5) * 2 + noise * noiseScale).toFixed(4)),
       [FEATURE_VALUE]: Number((lo + level * (hi - lo)).toFixed(decimals)),
-    });
-  }
-}
+    };
+  }),
+);
 
 // Plot: reads only data and the constants above
 const { width: W, height: H } = window.ANYPLOT_SIZE;
@@ -196,7 +207,7 @@ export default function Chart() {
             id: "feature-value",
             min: 0,
             max: 1,
-            colorMap: { type: "continuous", min: 0, max: 1, color: [t.div[2], t.div[0]] },
+            colorMap: { type: "continuous", min: 0, max: 1, color: (v: number) => rampAt(t.divMarks, 1 - v) },
           },
         ]}
       >
