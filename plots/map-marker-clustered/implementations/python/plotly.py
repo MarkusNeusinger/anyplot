@@ -1,4 +1,4 @@
-""" anyplot.ai
+"""anyplot.ai
 map-marker-clustered: Clustered Marker Map
 Library: plotly 6.7.0 | Python 3.13.13
 Quality: 72/100 | Updated: 2026-05-23
@@ -18,12 +18,17 @@ ELEVATED_BG = "#FFFDF6" if THEME == "light" else "#242420"
 INK = "#1A1A17" if THEME == "light" else "#F0EFE8"
 INK_SOFT = "#4A4A44" if THEME == "light" else "#B8B7B0"
 
-# Imprint palette — canonical order for categorical series
-IMPRINT = ["#009E73", "#C475FD", "#AE3030", "#4467A3"]
+# Imprint palette: all eight positions in canonical order
+IMPRINT_PALETTE = ["#009E73", "#C475FD", "#4467A3", "#BD8233", "#AE3030", "#2ABCCD", "#954477", "#99B314"]
 
-# Data - Retail store locations across North America
+# Columns: set these to your table's column names
+LAT = "lat"  # role: lat
+LON = "lon"  # role: lon
+LABEL = "label"  # role: label
+CATEGORY = "Store category"  # role: category
+
+# Data: replace this block with your own table, for example df = pd.read_csv("stores.csv")
 np.random.seed(42)
-
 cities = {
     "New York": (40.7128, -74.0060, 80),
     "Los Angeles": (34.0522, -118.2437, 60),
@@ -36,105 +41,84 @@ cities = {
     "Atlanta": (33.7490, -84.3880, 35),
     "Boston": (42.3601, -71.0589, 40),
 }
-
 categories = ["Electronics", "Grocery", "Clothing", "Hardware"]
-category_colors = {cat: IMPRINT[i] for i, cat in enumerate(categories)}
-
 lats, lons, labels, cats = [], [], [], []
-store_id = 1
-
 for city, (lat, lon, count) in cities.items():
     for _ in range(count):
-        lat_jitter = lat + np.random.normal(0, 0.15)
-        lon_jitter = lon + np.random.normal(0, 0.15)
-        category = np.random.choice(categories)
-        lats.append(lat_jitter)
-        lons.append(lon_jitter)
-        labels.append(f"Store #{store_id} - {city}")
-        cats.append(category)
-        store_id += 1
-
-df = pd.DataFrame({"lat": lats, "lon": lons, "label": labels, "category": cats})
-total_stores = len(df)
-city_counts = {city: count for city, (_, _, count) in cities.items()}
-densest_city = max(city_counts, key=city_counts.get)
+        lats.append(lat + np.random.normal(0, 0.15))
+        lons.append(lon + np.random.normal(0, 0.15))
+        labels.append(f"Store #{len(labels) + 1} - {city}")
+        cats.append(np.random.choice(categories))
+df = pd.DataFrame({LAT: lats, LON: lons, LABEL: labels, CATEGORY: cats})
 
 # Plot
 map_style = "carto-positron" if THEME == "light" else "carto-darkmatter"
+groups = list(dict.fromkeys(df[CATEGORY]))
+group_colors = {g: IMPRINT_PALETTE[i] for i, g in enumerate(groups)}
+n_stores = len(df)
+
+# Cluster colour: Imprint field-ramp stop, so the count printed on it stays legible
+cluster_color = "#66E2B2" if THEME == "light" else "#CDD9FF"
 
 fig = go.Figure()
-
-for category in categories:
-    cat_df = df[df["category"] == category]
+fig.add_trace(
+    go.Scattermap(
+        lat=df[LAT],
+        lon=df[LON],
+        mode="markers",
+        marker={"size": 12, "color": [group_colors[g] for g in df[CATEGORY]], "opacity": 0.9},
+        text=df[LABEL],
+        customdata=df[CATEGORY],
+        hovertemplate="<b>%{text}</b><br>%{customdata}<extra></extra>",
+        showlegend=False,
+        cluster={"enabled": True, "maxzoom": 10, "size": 20, "color": cluster_color, "opacity": 0.9},
+    )
+)
+# Legend entries for the per-store category colours that appear once clusters expand
+for g in groups:
     fig.add_trace(
-        go.Scattermap(
-            lat=cat_df["lat"],
-            lon=cat_df["lon"],
-            mode="markers",
-            marker={"size": 14, "color": category_colors[category], "opacity": 0.8},
-            text=cat_df["label"],
-            hovertemplate=(
-                "<b>%{text}</b><br>"
-                + f"Category: {category}<br>"
-                + "Lat: %{lat:.4f}<br>Lon: %{lon:.4f}"
-                + "<extra></extra>"
-            ),
-            name=category,
-            cluster={
-                "enabled": True,
-                "maxzoom": 10,
-                "size": 40,
-                "step": 1,
-                "color": category_colors[category],
-                "opacity": 0.75,
-            },
-        )
+        go.Scattermap(lat=[None], lon=[None], mode="markers", marker={"size": 12, "color": group_colors[g]}, name=g)
     )
 
 fig.update_layout(
     autosize=False,
     paper_bgcolor=PAGE_BG,
+    font={"color": INK},
     title={
         "text": "Retail Store Locations · map-marker-clustered · python · plotly · anyplot.ai",
         "font": {"size": 16, "color": INK},
         "x": 0.5,
         "xanchor": "center",
     },
-    # lon=-100 shifts viewport ~2° west to keep Boston within the canvas (review feedback)
-    map={"style": map_style, "center": {"lat": 39.0, "lon": -100.0}, "zoom": 3.5},
+    map={"style": map_style, "center": {"lat": 37.5, "lon": -96.0}, "zoom": 2.75},
     legend={
-        "title": {"text": f"Store Category  (n={total_stores})", "font": {"size": 12, "color": INK}},
-        "font": {"size": 10, "color": INK_SOFT},
+        "title": {"text": "Stores when expanded", "font": {"size": 12, "color": INK}},
+        "font": {"size": 11, "color": INK_SOFT},
         "bgcolor": ELEVATED_BG,
         "bordercolor": INK_SOFT,
         "borderwidth": 1,
-        "x": 0.01,
+        "x": 0.99,
         "y": 0.99,
-        "xanchor": "left",
+        "xanchor": "right",
         "yanchor": "top",
     },
-    margin={"l": 80, "r": 60, "t": 80, "b": 60},
+    margin={"l": 20, "r": 20, "t": 50, "b": 20},
 )
 
-# Data-context annotation: focal point summarising the dataset
 fig.add_annotation(
-    x=0.97,
+    x=0.01,
     y=0.04,
     xref="paper",
     yref="paper",
-    text=(
-        f"<b>{total_stores} retail locations</b> across 10 US cities<br>"
-        f"Densest cluster: <b>{densest_city}</b> ({city_counts[densest_city]} stores)"
-        "  ·  zoom in to expand clusters"
-    ),
+    text=f"<b>{n_stores} stores</b> · cluster number = stores grouped<br>zoom in (HTML) to expand clusters",
     showarrow=False,
-    font={"size": 10, "color": INK_SOFT},
+    font={"size": 11, "color": INK_SOFT},
     bgcolor=ELEVATED_BG,
     bordercolor=INK_SOFT,
     borderwidth=1,
-    borderpad=6,
-    align="right",
-    xanchor="right",
+    borderpad=5,
+    align="left",
+    xanchor="left",
     yanchor="bottom",
 )
 
