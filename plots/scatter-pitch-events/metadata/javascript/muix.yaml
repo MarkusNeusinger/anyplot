@@ -2,54 +2,53 @@ library: muix
 language: javascript
 specification_id: scatter-pitch-events
 created: '2026-06-21T06:31:04Z'
-updated: '2026-11-08T05:17:53Z'
-generated_by: claude-opus-5-5
-adopted_from: d59d708e6a73813ee2975d28f683fe28ea3d3eb6 (d59d708e6a73813ee2975d28f683fe28ea3d3eb6)
-workflow_run: 42449549204
+updated: '2026-12-12T22:03:33Z'
+generated_by: claude-sonnet
+workflow_run: 49031378549
 issue: 4417
-language_version: 22.23.4
-library_version: 9.17.0
+language_version: 22.23.5
+library_version: 9.18.1
 preview_url_light: https://storage.googleapis.com/anyplot-images/plots/scatter-pitch-events/javascript/muix/plot-light.png
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/scatter-pitch-events/javascript/muix/plot-dark.png
 preview_html_light: https://storage.googleapis.com/anyplot-images/plots/scatter-pitch-events/javascript/muix/plot-light.html
 preview_html_dark: https://storage.googleapis.com/anyplot-images/plots/scatter-pitch-events/javascript/muix/plot-dark.html
-quality_score: 88
+quality_score: 81
 review:
   strengths:
-  - Pitch geometry is built from named FIFA constants (16.5 m / 40.32 m penalty area,
-    5.5 m / 18.32 m goal area, 9.15 m centre circle, 11 m spot, 7.32 m goals); the
-    penalty arc is computed as the part of the 9.15 m circle outside the box, and
-    corner arcs curve into the pitch
-  - Equal px per metre on both axes (areaHeight/areaWidth from the domain ratio) keeps
-    the 105:68 pitch and a round centre circle in both renders
-  - Four distinct shape+color pairs (green circle passes, purple star shots, blue
-    triangle tackles, ochre diamond interceptions) in Imprint order, identical across
-    themes
-  - 'Outcome is double-encoded: filled vs hollow markers and solid vs dashed, lower-opacity
-    arrows, so unsuccessful events stay visible on the white pitch'
-  - Per-type SVG arrowhead markers anchored at the event position and pointing to
-    the end position; shots fan into the goal mouth as expected
-  - Composes the chart from community ChartsDataProvider + ChartsSurface with useXScale/useYScale/useDrawingArea,
-    so every custom mark sits in MUI X's own coordinate system
-  - 'Theme-adaptive chrome: title, subtitle and legend use t.ink/t.inkSoft, and a
-    translucent ink wash sets the run-off apart from the pitch on both pages'
+  - Pitch geometry built from named FIFA constants (16.5 m / 40.32 m penalty area,
+    5.5 m / 18.32 m goal area, 9.15 m circle, 11 m spot, 7.32 m goals); the penalty
+    arc is computed as the part of the 9.15 m circle outside the box and corner arcs
+    curve into the pitch
+  - Equal px per metre on both axes keeps the 105:68 pitch and a round centre circle
+    in both renders
+  - Four distinct shape+color pairs (green circle, purple star, blue triangle, ochre
+    diamond) in Imprint order, identical across themes
+  - 'Outcome double-encoded: filled vs hollow markers plus solid vs dashed, lighter
+    arrows; unsuccessful events stay visible on the white pitch'
+  - Per-type SVG arrowheads anchored at the event and pointing to its end position;
+    shots fan into the goal mouth
+  - 'Theme-adaptive chrome: title, subtitle and legend use t.ink / t.inkSoft and a
+    translucent ink wash sets the run-off apart on both pages'
   weaknesses:
+  - 'LM-01, LM-02 (code): every event marker and arrow is an SVG path or line drawn
+    by the file''s own EventLayer component (lines 215-264) beside a ChartsDataProvider
+    that holds no series, so MUI X supplies only the scales → hand the events to MUI
+    X as scatter series (one series per event type, a custom marker slot for the shapes,
+    the outcome in the series'' data) so the library draws the marks. Likely cause:
+    no series prop; xAxis/yAxis only define the metre domain.'
   - 'Suggestion: attach MUI X tooltips or a hover highlight to the events so the HTML
     view reports each event''s type, outcome and coordinates.'
-  - 'Suggestion: unsuccessful shot arrows at 0.55 opacity in light lilac read faint
-    against the white pitch in the 400 px thumbnail; a slightly higher opacity would
-    keep the dashed distinction while adding presence.'
   image_description: |-
     Light render (plot-light.png):
-      Background: warm off-white page (#FAF8F1); the plot area has a light grey ink-wash run-off around a near-white (#FFFDF6) pitch.
-      Chrome: bold title "scatter-pitch-events · javascript · muix · anyplot.ai" and a soft-ink subtitle ("98 events · 105 m × 68 m pitch · arrows run to the end position of pass and shot events") centred above; bottom legend: Pass (green circle), Shot (purple star), Tackle (blue triangle), Interception (ochre diamond), a separator, Successful (filled) and Unsuccessful (hollow). All text dark and readable. No axes, as the spec permits.
-      Data: pitch markings in dark grey: outline, halfway line, centre circle and spot, both penalty areas with spots and arcs, goal areas, goals behind the goal lines, small corner arcs. 48 passes in brand green #009E73 with arrows; 10 shots as purple stars, arrows fanning into the right goal mouth; tackles as blue triangles; interceptions as ochre diamonds. Unsuccessful events are hollow with dashed, lighter arrows.
+      Background: warm off-white page (#FAF8F1); the plot area is a light grey ink-wash run-off around a near-white (#FFFDF6) pitch.
+      Chrome: bold title "scatter-pitch-events · javascript · muix · anyplot.ai" and soft-ink subtitle ("98 events · 105 m × 68 m pitch · arrows run to the end position of pass and shot events") centred above; bottom legend Pass (green circle), Shot (purple star), Tackle (blue triangle), Interception (ochre diamond), separator, Successful (filled) and Unsuccessful (hollow). All text dark and readable; no axes, as the spec permits.
+      Data: dark grey pitch markings (outline, halfway line, centre circle and spot, penalty areas with spots and arcs, goal areas, goals behind the goal lines, small inward corner arcs). Passes in #009E73 with arrows, shots as purple stars with arrows fanning into the right goal mouth, tackles as blue triangles, interceptions as ochre diamonds; unsuccessful events hollow with dashed, lighter arrows.
       Legibility verdict: PASS
 
     Dark render (plot-dark.png):
-      Background: warm near-black page (#1A1A17); run-off is a dark grey wash; the pitch stays near-white by design (spec allows a white pitch with contrasting lines).
-      Chrome: title, subtitle and legend text in light ink, all readable; no dark-on-dark text. Outcome legend glyphs switch to light ink.
-      Data: identical positions and colors to the light render (green, purple, blue, ochre); markings keep the same dark-grey ink on the white pitch, goals visible against the dark run-off.
+      Background: warm near-black page (#1A1A17); the run-off is a dark grey wash; the pitch stays near-white by design (the spec allows a white pitch with contrasting lines).
+      Chrome: title, subtitle and legend text in light ink, all readable; no dark-on-dark text; outcome legend glyphs switch to light ink.
+      Data: positions and categorical colors identical to the light render; markings keep the dark-grey ink on the white pitch, goals visible against the dark run-off.
       Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
@@ -61,51 +60,53 @@ review:
         score: 8
         max: 8
         passed: true
-        comment: Title 22 px, subtitle 15 px, legend 16 px; readable in both themes
-          and at thumbnail size
+        comment: Title 22 px bold, subtitle 15 px, legend 16 px, all explicitly set;
+          readable in the full-size render in both themes
       - id: VQ-02
         name: No Overlap
         score: 6
         max: 6
         passed: true
-        comment: No text collisions; crowding of shot arrows in the goal mouth is
+        comment: No text collisions; marker and arrow crowding in front of goal is
           permitted by the spec
       - id: VQ-03
         name: Element Visibility
         score: 6
         max: 6
         passed: true
-        comment: 8 px markers for ~98 events, visible arrowheads, hollow markers with
-          2.2 px stroke stay visible; legend glyphs match marks in both themes
+        comment: 8 px markers suit ~98 events; arrowheads visible; hollow markers
+          with 2.2 px stroke stay visible; legend glyphs match the marks in both themes
       - id: VQ-04
         name: Color Accessibility
         score: 2
         max: 2
         passed: true
-        comment: Type is double-encoded by shape and color; outcome by fill and dash
+        comment: Event type double-encoded by shape and color, outcome by fill and
+          dash; no red-green signal
       - id: VQ-05
         name: Layout & Canvas
         score: 4
         max: 4
         passed: true
-        comment: 3200x1800, pitch fills the canvas at true aspect ratio, nothing cut
-          off
+        comment: Pitch at true 105:68 ratio fills the canvas height with title, subtitle
+          and legend; nothing cut off
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
         max: 2
         passed: true
-        comment: N/A for axes (spec permits omitting them); subtitle states units
-          and pitch size
+        comment: N/A for axes (the spec permits leaving them out); subtitle states
+          the 105 m x 68 m units
       - id: VQ-07
         name: Palette Compliance
         score: 2
         max: 2
         passed: true
-        comment: 'First series #009E73, Imprint order for types, page backgrounds
-          correct in both themes; white pitch is the spec''s chosen surface'
+        comment: 'Pass = #009E73, types in Imprint order identical across themes;
+          page #FAF8F1 / #1A1A17; white pitch is the spec''s option and keeps contrasting
+          lines in both themes'
     design_excellence:
-      score: 12
+      score: 11
       max: 20
       items:
       - id: DE-01
@@ -113,22 +114,24 @@ review:
         score: 5
         max: 8
         passed: true
-        comment: Title/subtitle hierarchy, tinted run-off framing the pitch, shape+color
-          legend with a separator between type and outcome groups
+        comment: 'Beyond baseline: title/subtitle hierarchy with a data-driven subtitle,
+          an ink-wash run-off framing the pitch, a legend with a separator between
+          the type and outcome groups'
       - id: DE-02
         name: Visual Refinement
-        score: 4
+        score: 3
         max: 6
         passed: true
-        comment: Arrows thinner and translucent under the markers, dashed for failures,
-          marker strokes in the pitch color separate overlapping marks
+        comment: 'Beyond baseline: arrows thinner and translucent beneath markers,
+          marker outlines in the pitch color so overlapping marks separate'
       - id: DE-03
         name: Data Storytelling
         score: 3
         max: 6
         passed: true
-        comment: Solid vs dashed arrows make successful build-up vs failed attempts
-          readable at a glance
+        comment: Solid vs dashed, lighter arrows for failed passes and shots make
+          successful build-up stand out from failed attempts beyond the Notes' fill
+          encoding
     spec_compliance:
       score: 15
       max: 15
@@ -144,20 +147,23 @@ review:
         score: 4
         max: 4
         passed: true
-        comment: All markings incl. corner arcs and goal posts; distinct shapes/colors;
-          outcome by fill; arrows with heads for passes and shots; white pitch; 105:68
+        comment: 'All Notes and C1-C5 met: outline, halfway line, centre circle, penalty
+          areas with arcs and spots, goal areas, corner arcs curving inward, goals;
+          distinct shapes/colors; outcome by fill; arrows with heads for passes and
+          shots; white pitch; 105:68'
       - id: SC-03
         name: Data Mapping
         score: 3
         max: 3
         passed: true
-        comment: Markers at their coordinates via the MUI X scales; no displacement
+        comment: Markers at their coordinates via the shared x/y scales; no displacement
       - id: SC-04
         name: Title & Legend
         score: 3
         max: 3
         passed: true
-        comment: Mandated title; legend entries are reader text
+        comment: Mandated title; legend entries are reader text (Pass, Shot, Tackle,
+          Interception, Successful, Unsuccessful)
     data_quality:
       score: 15
       max: 15
@@ -174,14 +180,15 @@ review:
         max: 5
         passed: true
         comment: 'Plausible match segment: forward-biased passes, shots from the attacking
-          third, ~25% shot success'
+          third into the goal mouth'
       - id: DQ-03
         name: Appropriate Scale
         score: 4
         max: 4
         passed: true
-        comment: Coordinates within 0-105 x 0-68; shot ends inside the 7.32 m goal
-          mouth; 98 events within 50-500
+        comment: Coordinates within 0-105 x 0-68; shot ends at x 102-105, y 30.34-37.66
+          (the 7.32 m goal mouth); 98 events within 50-500; no Check values in the
+          Notes
     code_quality:
       score: 10
       max: 10
@@ -191,8 +198,8 @@ review:
         score: 3
         max: 3
         passed: true
-        comment: Two layer components are needed to call the MUI X hooks; otherwise
-          flat
+        comment: Flat top-to-bottom; the two layer components are what MUI X asks
+          for to call its hooks
       - id: CQ-02
         name: Reproducibility
         score: 2
@@ -210,46 +217,46 @@ review:
         score: 2
         max: 2
         passed: true
-        comment: Geometry from named constants, no fake UI
+        comment: Geometry from named constants; no fake UI
       - id: CQ-05
         name: Output & API
         score: 1
         max: 1
         passed: true
-        comment: Default-exported component, skipAnimation, v9 API, sized to ANYPLOT_SIZE
+        comment: Default-exported component sized to ANYPLOT_SIZE, skipAnimation,
+          current v9 API
     library_mastery:
-      score: 6
+      score: 0
       max: 10
       items:
       - id: LM-01
         name: Idiomatic Usage
-        score: 4
+        score: 0
         max: 5
-        passed: true
-        comment: Composition with ChartsDataProvider/ChartsSurface and hidden linear
-          axes defining the metre domain
+        passed: false
+        comment: 'The file draws the data: events and arrows are SVG drawn by its
+          own EventLayer beside a ChartsDataProvider without series (defect line)'
       - id: LM-02
         name: Distinctive Features
-        score: 2
+        score: 0
         max: 5
-        passed: true
-        comment: useXScale/useYScale/useDrawingArea hooks drive custom SVG layers
-          in MUI X's coordinate space
+        passed: false
+        comment: The file draws the data; no Library Mastery points
   verdict: APPROVED
   model: claude-opus-5-5
-  criteria_version: qc-899b86ffde.aqr-869a70087c.sg-c73b4641dd.lib-f7283eb626
-  rendered_at: '2026-11-08T05:14:47Z'
+  criteria_version: qc-933b623afc.aqr-60cf7fd770.sg-461c4c05fa.lib-56c14fb5c8
+  rendered_at: '2026-12-12T22:00:33Z'
+  drawn_by_file: no_data
 impl_tags:
   dependencies: []
   techniques:
   - custom-legend
-  - patches
   - layer-composition
+  - patches
   patterns:
   - data-generation
   - iteration-over-groups
   dataprep: []
   styling:
-  - alpha-blending
   - minimal-chrome
-  - edge-highlighting
+  - alpha-blending
