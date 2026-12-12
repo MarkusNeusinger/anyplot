@@ -2,46 +2,47 @@ library: muix
 language: javascript
 specification_id: chessboard-basic
 created: '2026-09-01T23:24:28Z'
-updated: '2026-10-24T04:35:38Z'
-generated_by: gemini-4-argon
-adopted_from: 05fd22b6883131fc8937ab51e4f573041b3dcb44 (05fd22b6883131fc8937ab51e4f573041b3dcb44)
-workflow_run: 40062670030
+updated: '2026-12-12T16:30:46Z'
+generated_by: claude-sonnet
+workflow_run: 48997287728
 issue: 3340
-language_version: 22.23.3
-library_version: 9.16.0
+language_version: 22.23.5
+library_version: 9.18.1
 preview_url_light: https://storage.googleapis.com/anyplot-images/plots/chessboard-basic/javascript/muix/plot-light.png
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/chessboard-basic/javascript/muix/plot-dark.png
 preview_html_light: https://storage.googleapis.com/anyplot-images/plots/chessboard-basic/javascript/muix/plot-light.html
 preview_html_dark: https://storage.googleapis.com/anyplot-images/plots/chessboard-basic/javascript/muix/plot-dark.html
-quality_score: 79
+quality_score: 85
 review:
   strengths:
-  - 'Correct standard orientation: (fIdx + rank) % 2 makes h1 and a8 light, a1 dark,
-    visible in both renders'
-  - Equal 48 px axis bands on a square container give a true 1:1 board of equal squares
-  - File and rank labels are native ChartsXAxis/ChartsYAxis tick labels, 16 px semibold
-    in inkSoft, centered on each column/row
-  - Page-colored separators and a theme-flipping 3 px ink frame on all four sides
-    give the board a crisp edge in both themes
+  - 'The squares are handed to MUI X as data: a BarChart of one stacked unit-high
+    series per rank and shade over a band x axis with categoryGapRatio 0 and barGapRatio
+    0, so the library draws all 64 squares'
+  - 'Correct standard orientation from (f + rank) % 2: a1 dark, h1 and a8 light, visible
+    in both renders'
+  - The right margin mirrors the left axis band, so the board is a true 1:1 square
+    of equal cells centered under the title
+  - Rank labels come from a linear y axis with tickInterval at every row middle and
+    a valueFormatter, so 1-8 sit centered on each row; file labels a-h are native
+    band ticks centered on each column, 16 px semibold in inkSoft
+  - Page-colored square separators via sx on .MuiBarChart-element plus a 3 px theme-flipping
+    ink frame from a useDrawingArea child give the board a crisp edge in both themes
   weaknesses:
-  - 'LM-01 (code): the file draws the data, a BoardLayer of 64 hand-placed <rect>
-    elements (lines 50-61) inside a ChartsContainer with series={[]} -> hand the squares
-    to MUI X as data, e.g. a BarChart of stacked unit-high series over a band axis
-    with categoryGapRatio 0. Likely cause: the custom useXScale/useYScale layer.'
-  - 'Suggestion: the board sits about 47 px right of the canvas center because only
-    the left side reserves an axis band; balancing the margins would center it under
-    the title.'
+  - 'Suggestion: drop the no-op barLabel={undefined} prop.'
+  - 'Suggestion: in the HTML, the default axis tooltip lists 16 unnamed series per
+    file; naming the series (or turning the tooltip to item mode) would make hover
+    read as the square, e.g. ''e4 · light''.'
   image_description: |-
     Light render (plot-light.png):
       Background: warm off-white #FAF8F1 page.
-      Chrome: bold near-black title "chessboard-basic · javascript · muix · anyplot.ai" centered at top, muted subtitle "64 squares (8×8) · Algebraic notation (a–h, 1–8)"; rank labels 1-8 on the left, file labels a-h along the bottom, dark gray semibold, centered on rows/columns. A 3 px near-black frame outlines all four sides of the board. All text readable.
-      Data: 8x8 board of true squares (about 255x255 px) alternating amber #DDCC77 and ochre #BD8233, separated by thin cream lines; a1 dark, h1 and a8 light; no pieces or highlights. The board sits about 47 px right of the canvas center.
+      Chrome: bold near-black title "chessboard-basic · javascript · muix · anyplot.ai" centered at top, muted subtitle "64 squares (8×8) · Algebraic notation (a–h, 1–8)"; rank labels 1-8 on the left and file labels a-h along the bottom in dark gray semibold, each centered on its row or column. A 3 px near-black frame outlines the board. All text readable.
+      Data: 8x8 board of true squares (about 255x255 px) alternating amber #DDCC77 and ochre #BD8233 with thin cream separators; a1 dark, h1 and a8 light; no pieces or highlights. The board is now horizontally centered on the canvas.
       Legibility verdict: PASS
 
     Dark render (plot-dark.png):
       Background: warm near-black #1A1A17 page.
-      Chrome: near-white title, light-gray subtitle and labels, all readable; the frame flips to light ink and the separators to the dark page color. No dark-on-dark text.
-      Data: square colors identical to the light render, same orientation; board stands out clearly from the page.
+      Chrome: near-white title, light-gray subtitle and rank/file labels, all readable; the frame flips to light ink and the separators to the dark page color. No dark-on-dark text.
+      Data: square colors identical to the light render, same orientation; the board stands out clearly from the page.
       Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
@@ -54,20 +55,19 @@ review:
         max: 8
         passed: true
         comment: Title 22 px, subtitle 15 px, file/rank labels 16 px semibold in inkSoft;
-          all readable in both themes
+          readable in both themes
       - id: VQ-02
         name: No Overlap
         score: 6
         max: 6
         passed: true
-        comment: No text collisions; labels sit clear of the board
+        comment: No collisions; labels clear of the board
       - id: VQ-03
         name: Element Visibility
         score: 6
         max: 6
         passed: true
-        comment: All 64 squares and their page-colored separators clearly visible
-          in both themes
+        comment: All 64 squares and separators clearly visible in both themes
       - id: VQ-04
         name: Color Accessibility
         score: 2
@@ -79,7 +79,8 @@ review:
         score: 4
         max: 4
         passed: true
-        comment: 2400x2400 square canvas, board fills most of it, nothing clipped
+        comment: 2400x2400 square canvas, board fills most of it and is centered,
+          nothing clipped
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
@@ -91,8 +92,8 @@ review:
         score: 2
         max: 2
         passed: true
-        comment: 'Wood tones amber #DDCC77 and Imprint ochre #BD8233, identical in
-          both renders; #FAF8F1/#1A1A17 backgrounds; theme-adaptive chrome'
+        comment: 'Amber #DDCC77 and Imprint ochre #BD8233, identical in both renders;
+          #FAF8F1/#1A1A17 pages; theme-adaptive chrome'
     design_excellence:
       score: 9
       max: 20
@@ -102,22 +103,21 @@ review:
         score: 4
         max: 8
         passed: true
-        comment: 'Semibold title with a muted subtitle and semibold coordinate labels:
-          the style-guide baseline'
-      - id: DE-03
-        name: Data Storytelling
-        score: 2
-        max: 6
-        passed: true
-        comment: Empty board as the spec asks; no hierarchy chosen beyond it (appropriate
-          for basic)
+        comment: 'Semibold title, muted subtitle, semibold coordinate labels: the
+          style-guide baseline'
       - id: DE-02
         name: Visual Refinement
         score: 3
         max: 6
         passed: true
-        comment: Separators in the page color plus a full 3 px theme-flipping ink
-          frame give the board a crisp, even edge in both themes
+        comment: Page-colored separators plus a theme-flipping 3 px ink frame, and
+          a mirrored margin that centers the board under the title
+      - id: DE-03
+        name: Data Storytelling
+        score: 2
+        max: 6
+        passed: false
+        comment: Empty board as the spec asks; no hierarchy chosen beyond it
     spec_compliance:
       score: 15
       max: 15
@@ -128,27 +128,26 @@ review:
         max: 5
         passed: true
         comment: Empty 8x8 chess board, no unrequested layers
+      - id: SC-02
+        name: Required Features
+        score: 4
+        max: 4
+        passed: true
+        comment: 1:1 board of true squares, h1/a8 light, a-h bottom, 1-8 left, clear
+          two-tone, empty board (C1-C5 met)
       - id: SC-03
         name: Data Mapping
         score: 3
         max: 3
         passed: true
-        comment: Files a->h left to right, ranks 1->8 bottom to top, each label centered
-          on its column/row
+        comment: Files a->h left to right, ranks 1->8 bottom to top, labels centered
+          on each column/row
       - id: SC-04
         name: Title & Legend
         score: 3
         max: 3
         passed: true
         comment: Title format correct; no legend needed (N/A)
-      - id: SC-02
-        name: Required Features
-        score: 4
-        max: 4
-        passed: true
-        comment: 'All Notes and A-good-version bullets met: 1:1 board of true squares
-          (about 255x255 px), h1/a8 light, a-h bottom, 1-8 left, clear two-tone, empty
-          board'
     data_quality:
       score: 15
       max: 15
@@ -171,80 +170,74 @@ review:
         max: 4
         passed: true
         comment: 'Checked: 8x8 grid, a1 dark, h1 and a8 light, in the render and via
-          (fIdx + rank) % 2 in code'
+          (f + rank) % 2 in code'
     code_quality:
       score: 10
       max: 10
       items:
+      - id: CQ-01
+        name: KISS Structure
+        score: 3
+        max: 3
+        passed: true
+        comment: Columns -> data block -> series -> default-exported component; the
+          Frame child reads useDrawingArea, which the library asks for
       - id: CQ-02
         name: Reproducibility
         score: 2
         max: 2
         passed: true
         comment: Fully deterministic
+      - id: CQ-03
+        name: Clean Imports
+        score: 2
+        max: 2
+        passed: true
+        comment: BarChart and useDrawingArea both used
+      - id: CQ-04
+        name: Code Elegance
+        score: 2
+        max: 2
+        passed: true
+        comment: Series derived from the data rows; no hand-computed geometry
       - id: CQ-05
         name: Output & API
         score: 1
         max: 1
         passed: true
         comment: Default-exported component sized to ANYPLOT_SIZE, skipAnimation,
-          square orientation directive
-      - id: CQ-01
-        name: KISS Structure
-        score: 3
-        max: 3
-        passed: true
-        comment: Flat constants/data/plot; BoardLayer component is required to call
-          the MUI X scale hooks
-      - id: CQ-03
-        name: Clean Imports
-        score: 2
-        max: 2
-        passed: true
-        comment: All four imports used
-      - id: CQ-04
-        name: Code Elegance
-        score: 2
-        max: 2
-        passed: true
-        comment: Squares derived from band scales, no hand-computed geometry
+          square orientation directive, MUI X v9 API
     library_mastery:
-      score: 0
+      score: 6
       max: 10
       items:
       - id: LM-01
         name: Idiomatic Usage
-        score: 0
+        score: 4
         max: 5
-        passed: false
-        comment: 'The file draws the data: BoardLayer <rect> elements (lines 50-61)
-          beside series={[]}'
+        passed: true
+        comment: 'The library draws the squares: stacked BarChart series over a band
+          axis with zero gap ratios, y-axis tickInterval + valueFormatter for centered
+          rank labels'
       - id: LM-02
         name: Distinctive Features
-        score: 0
+        score: 2
         max: 5
         passed: false
-        comment: The file draws the data; no LM credit
+        comment: 'MUI X composition: a child component reading useDrawingArea inside
+          BarChart, and sx targeting .MuiBarChart-element'
   verdict: APPROVED
   model: claude-opus-5-5
-  criteria_version: qc-5ab8f49b1a.aqr-60cf7fd770.sg-461c4c05fa.lib-0b6f7f31f9
-  rendered_at: '2026-10-24T04:32:45Z'
-  last_kept:
-    pr: 15222
-    code: regression
-    note: '#15222 was kept because the review found it worse than the live version
-      here: C1 lost: the squares are no longer true squares (about 242x254 px instead
-      of 255x255) because the hidden right axis reserves 48 px of width with no matching
-      height (every square of the board, both ren; The board frame lost its left side
-      (thin lines on top, right and bottom only, instead of a 3 px frame on all four
-      sides) (board edge, both renders). Keep these as the live version has them.'
-  drawn_by_file: no_data
+  criteria_version: qc-933b623afc.aqr-60cf7fd770.sg-461c4c05fa.lib-56c14fb5c8
+  rendered_at: '2026-12-12T16:27:25Z'
 impl_tags:
   dependencies: []
   techniques:
   - layer-composition
+  - manual-ticks
   - html-export
   patterns:
+  - data-generation
   - matrix-construction
   dataprep: []
   styling:

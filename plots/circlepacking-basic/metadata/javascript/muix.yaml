@@ -2,51 +2,54 @@ library: muix
 language: javascript
 specification_id: circlepacking-basic
 created: '2026-09-02T15:58:48Z'
-updated: '2026-10-24T08:12:40Z'
-generated_by: gemini-4-argon
-adopted_from: 5b2bcb3e5e4dc5b3685a669c07cf3ab1b9918f69 (5b2bcb3e5e4dc5b3685a669c07cf3ab1b9918f69)
-workflow_run: 40076825758
+updated: '2026-12-12T16:35:17Z'
+generated_by: claude-sonnet
+workflow_run: 48997790015
 issue: 2498
-language_version: 22.23.3
-library_version: 9.16.0
+language_version: 22.23.5
+library_version: 9.18.1
 preview_url_light: https://storage.googleapis.com/anyplot-images/plots/circlepacking-basic/javascript/muix/plot-light.png
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/circlepacking-basic/javascript/muix/plot-dark.png
 preview_html_light: https://storage.googleapis.com/anyplot-images/plots/circlepacking-basic/javascript/muix/plot-light.html
 preview_html_dark: https://storage.googleapis.com/anyplot-images/plots/circlepacking-basic/javascript/muix/plot-dark.html
-quality_score: 88
+quality_score: 82
 review:
   strengths:
-  - Leaf radius is 8*sqrt(value), so area is proportional to value, and every circle
-    sits inside its parent with the root enclosing all groups
+  - Leaf radius is 8*sqrt(value), so leaf area is proportional to value, and every
+    circle sits inside its parent with the root enclosing all groups with padding
   - 'Depth reads clearly in both themes: faint ink outline for the root, tinted fill
     with colored stroke for asset classes, solid leaves separated by page-colored
     rings'
   - Label ink switches by fill luminance (cream on blue and red, near-black on green,
     lavender and ochre), and names are only drawn where they fit
-  - 'Idiomatic MUI X composition: ChartsContainer with hidden axes, useDrawingArea
-    to scale the custom SVG layer, ChartsText for multi-line labels, skipAnimation'
-  - Legend with group totals and a subtitle stating the area encoding and portfolio
-    total; group sums are computed from the leaves
+  - Legend with computed group totals and a subtitle stating the area encoding and
+    portfolio total
   - Native SVG title hover gives every node, including the unlabeled leaves, its name
     and value in the HTML view
   weaknesses:
-  - 'Suggestion: Commodities (70 $K) is about the size of the labeled Hedge Funds
-    leaf but stays unlabeled because the single 11-character word fails the width
-    test; a slightly smaller minimum name size for single words would label it.'
-  - 'Suggestion: the asset classes leave a large empty arc inside the root on the
-    lower right and top; a tighter front-chain packing of the top level would let
-    the groups fill more of the canvas.'
+  - 'LM-01, LM-02 (code): the file draws every data mark itself as raw SVG <circle>
+    and ChartsText elements (lines 226-310) inside a ChartsContainer whose only series
+    is an empty placeholder (line 380, series={[]}), so MUI X draws none of the data
+    → hand the values to an MUI X series; @mui/x-charts 9 community has no hierarchy
+    or packing series, so a scatter series with per-point marker size would be the
+    nearest call that takes the data. Likely cause: the custom CirclePacking SVG layer
+    in place of a series.'
+  - 'Suggestion: the asset-class circles leave a wide empty ring inside the root;
+    a tighter front-chain packing of the top level would let the groups fill more
+    of the canvas.'
+  - 'Suggestion: ordering the legend by group total (Alternatives 285 before Real
+    Estate 260) would match the size ranking.'
   image_description: |-
     Light render (plot-light.png):
       Background: warm off-white #FAF8F1, square 2400x2400 canvas.
-      Chrome: centered bold title "circlepacking-basic · javascript · muix · anyplot.ai" in dark ink, a gray subtitle "Portfolio · 5 groups · total 2,040 $K · circle area ∝ Market value ($K)", and a one-row legend with colored dots: Equities (865 $K), Fixed Income (530 $K), Real Estate (260 $K), Alternatives (285 $K), Cash & Equivalents (100 $K). No axes or grid. All readable.
-      Data: a large root circle with a faint gray outline holds five asset-class circles with tinted fills and colored strokes: Equities in #009E73 (US Large Cap 420, Int'l Developed 210, US Small Cap 140, Emerging Markets 95), Fixed Income lavender (Government Bonds 260, Corporate Bonds 180, Municipal Bonds 90), Real Estate blue (REITs 150, Direct Property 110), Alternatives ochre (Private Equity 130, Hedge Funds 85, one unlabeled leaf), Cash matte red (Money Market, one unlabeled small leaf). Leaves are solid with page-colored separating rings; bold names with values below, dark ink on green/lavender/ochre, cream ink on blue/red. No overlaps; noticeable empty space inside the root.
+      Chrome: centered bold title "circlepacking-basic · javascript · muix · anyplot.ai" in dark ink, gray subtitle "Portfolio · 5 groups · total 2,040 $K · circle area ∝ Market value ($K)", and a one-row legend of colored dots: Equities (865 $K), Fixed Income (530 $K), Real Estate (260 $K), Alternatives (285 $K), Cash & Equivalents (100 $K). No axes or grid. All readable.
+      Data: a large root circle with a faint gray outline holds five asset-class circles with tinted fills and colored strokes: Equities #009E73 (US Large Cap 420, Int'l Developed 210, US Small Cap 140, Emerging Markets 95), Fixed Income lavender (Government Bonds 260, Corporate Bonds 180, Municipal Bonds 90), Real Estate blue (REITs 150, Direct Property 110), Alternatives ochre (Private Equity 130, Hedge Funds 85, one unlabeled leaf), Cash matte red (Money Market, one small unlabeled leaf). Solid leaves with page-colored rings; bold names with values below, dark ink on green/lavender/ochre, cream ink on blue/red. No overlaps; noticeable empty space inside the root.
       Legibility verdict: PASS
 
     Dark render (plot-dark.png):
       Background: warm near-black #1A1A17.
-      Chrome: title in light ink, subtitle and legend text in light gray; all clearly readable, no dark-on-dark text.
-      Data: identical layout and identical leaf colors to the light render; group fills are dark tints with the same colored strokes, leaf separating rings now near-black. Leaf labels keep the same luminance-based ink (dark on green/lavender/ochre, cream on blue/red), all readable. Brand green clearly visible.
+      Chrome: title in light ink, subtitle and legend in light gray; all readable, no dark-on-dark text.
+      Data: identical layout and the same Imprint leaf colors as the light render; group fills become dark tints with the same colored strokes, leaf rings near-black. Leaf labels keep luminance-based ink (dark on green/lavender/ochre, cream on blue/red), all readable. Brand green clearly visible.
       Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
@@ -58,53 +61,51 @@ review:
         score: 8
         max: 8
         passed: true
-        comment: Title 22 px, subtitle 15 px, legend 14 px, leaf names 14-17 px bold
-          with 14 px values (CSS px at 2x); leaf ink switches by fill luminance (cream
-          on blue/red, near-black on green/lavender/ochre), readable in both themes
+        comment: Title, subtitle, legend and leaf names/values have explicit sizes
+          and are readable in both themes; leaf label ink switches by fill luminance
+          (cream on blue/red, near-black on green/lavender/ochre)
       - id: VQ-02
         name: No Overlap
         score: 6
         max: 6
         passed: true
-        comment: No text collisions; labels only drawn when they fit inside their
-          circle; no circles overlap
+        comment: No text collisions; names only drawn where they fit; no circle crosses
+          another
       - id: VQ-03
         name: Element Visibility
         score: 6
         max: 6
         passed: true
-        comment: All 20 circles clearly visible; parents as tinted fill + colored
-          stroke, leaves solid with page-colored separators; legend dots match the
-          leaf fill
+        comment: All 20 circles visible; groups as tinted fill + colored stroke, leaves
+          solid with page-colored rings; legend dots match leaf fills in both themes
       - id: VQ-04
         name: Color Accessibility
         score: 2
         max: 2
         passed: true
-        comment: Five Imprint hues, distinct under CVD; every group also named in
-          the legend and leaves labeled
+        comment: Five Imprint hues, each group also named in the legend and leaves
+          labeled; no red-green sole signal
       - id: VQ-05
         name: Layout & Canvas
         score: 4
         max: 4
         passed: true
-        comment: 2400x2400 square canvas, root circle fills the area below the header;
-          title ~55% of width; nothing clipped
+        comment: 2400x2400 square, root circle fills the area under the header; nothing
+          clipped; empty space inside the root is permitted by the spec
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
         max: 2
         passed: true
-        comment: 'N/A for axes (position from packing); subtitle states the encoding
-          with unit: circle area ∝ Market value ($K)'
+        comment: 'N/A for axes (packing positions); subtitle states the encoding with
+          unit: circle area ∝ Market value ($K)'
       - id: VQ-07
         name: Palette Compliance
         score: 2
         max: 2
         passed: true
-        comment: 'First group Equities is #009E73, groups follow Imprint positions
-          1-5 in canonical order; backgrounds #FAF8F1 / #1A1A17; data colors identical
-          across themes'
+        comment: 'Groups in Imprint positions 1-5 in canonical order starting with
+          #009E73; backgrounds #FAF8F1 / #1A1A17; data colors identical across themes'
     design_excellence:
       score: 12
       max: 20
@@ -113,23 +114,22 @@ review:
         name: Aesthetic Sophistication
         score: 5
         max: 8
-        passed: true
-        comment: Typographic hierarchy inside leaves (bold name over lighter value,
-          name size scaled to radius) and luminance-driven label ink per fill go beyond
-          the baseline
+        passed: false
+        comment: 'Beyond baseline: bold name over lighter value with name size scaled
+          to radius, and luminance-driven label ink per fill'
       - id: DE-02
         name: Visual Refinement
         score: 4
         max: 6
-        passed: true
-        comment: 'Depth styling chosen for the chart: faint ink outline for root,
+        passed: false
+        comment: 'Depth styling chosen for this chart: faint ink outline for the root,
           14% tinted fill + colored stroke for groups, page-colored rings separating
-          leaves; balanced word-wrapping of two-word labels'
+          leaves; balanced two-line word wrapping'
       - id: DE-03
         name: Data Storytelling
         score: 3
         max: 6
-        passed: true
+        passed: false
         comment: Legend carries each group's total and the subtitle the portfolio
           total, so the group ranking reads without hovering
     spec_compliance:
@@ -141,30 +141,30 @@ review:
         score: 5
         max: 5
         passed: true
-        comment: Nested circle packing, no axes/grid, no extra encodings, reference
+        comment: Nested circle packing; no axes, grid, extra encodings, reference
           lines or callouts
       - id: SC-02
         name: Required Features
         score: 4
         max: 4
         passed: true
-        comment: Area-proportional leaves (r = k*sqrt(value)); every circle inside
-          its parent, root encloses all with padding; color by top-level category;
-          labels on larger circles; hover titles for all nodes
+        comment: C1 area ∝ value (r = 8*sqrt(v)); C2 every circle inside its parent,
+          root encloses all with padding; C3 color by top-level category, levels distinct
+          by fill/outline; C4 larger leaves labeled and readable; C5 no axes or extras
       - id: SC-03
         name: Data Mapping
         score: 3
         max: 3
         passed: true
-        comment: Layout-positioned type; leaf areas match values (420 vs 210 $K circles
-          show 2:1 area)
+        comment: Layout-positioned type; leaf areas match values (420 vs 210 $K show
+          2:1 area)
       - id: SC-04
         name: Title & Legend
         score: 3
         max: 3
         passed: true
         comment: Title 'circlepacking-basic · javascript · muix · anyplot.ai'; legend
-          entries are the group labels with totals
+          entries are group labels with totals
     data_quality:
       score: 15
       max: 15
@@ -174,8 +174,8 @@ review:
         score: 6
         max: 6
         passed: true
-        comment: 3 levels, 5 groups of 2-4 leaves, leaf values 40-420 showing clear
-          size contrast, 20 nodes within the 20-200 range
+        comment: 3 levels, 5 groups of 2-4 leaves, leaf values 40-420, 20 nodes within
+          the 20-200 range
       - id: DQ-02
         name: Realistic Context
         score: 5
@@ -187,9 +187,9 @@ review:
         score: 4
         max: 4
         passed: true
-        comment: 'Checked group sums in render vs data: Equities 865, Fixed Income
-          530, Real Estate 260, Alternatives 285, Cash 100, total 2,040 $K, all computed
-          from the leaves'
+        comment: 'Checked group sums in the legend against the data: Equities 865,
+          Fixed Income 530, Real Estate 260, Alternatives 285, Cash 100, total 2,040
+          $K, computed from the leaves; no Check values in the spec'
     code_quality:
       score: 10
       max: 10
@@ -199,8 +199,8 @@ review:
         score: 3
         max: 3
         passed: true
-        comment: Flat data prep + one inner component required for the useDrawingArea
-          hook + default Chart
+        comment: Flat data prep, one inner component the useDrawingArea hook requires,
+          default Chart component
       - id: CQ-02
         name: Reproducibility
         score: 2
@@ -218,50 +218,48 @@ review:
         score: 2
         max: 2
         passed: true
-        comment: 'Packing written out is appropriate: no hierarchy/pack helper in
-          @mui/x-charts (library prompt Computation line)'
+        comment: 'Written-out packing is appropriate: the library prompt''s Computation
+          line says @mui/x-charts has no hierarchy/pack helper'
       - id: CQ-05
         name: Output & API
         score: 1
         max: 1
         passed: true
-        comment: Default-exported component sized to ANYPLOT_SIZE, skipAnimation set,
+        comment: Default-exported component sized to ANYPLOT_SIZE, skipAnimation,
           community imports only
     library_mastery:
-      score: 6
+      score: 0
       max: 10
       items:
       - id: LM-01
         name: Idiomatic Usage
-        score: 4
+        score: 0
         max: 5
-        passed: true
-        comment: 'Uses MUI X composition API: ChartsContainer with hidden axes, useDrawingArea
-          to scale the custom SVG layer, ChartsText for multi-line labels'
+        passed: false
+        comment: 'The file draws the data: raw SVG circles beside an empty series
+          (route); defect line'
       - id: LM-02
         name: Distinctive Features
-        score: 2
+        score: 0
         max: 5
-        passed: true
-        comment: Custom series rendered via the drawing-area hook inside a ChartsContainer,
-          a MUI X-specific extension point
+        passed: false
+        comment: The file draws the data (route); no LM credit
   verdict: APPROVED
   model: claude-opus-5-5
-  criteria_version: qc-899b86ffde.aqr-869a70087c.sg-c73b4641dd.lib-f7283eb626
-  rendered_at: '2026-10-24T08:09:39Z'
+  criteria_version: qc-933b623afc.aqr-60cf7fd770.sg-461c4c05fa.lib-56c14fb5c8
+  rendered_at: '2026-12-12T16:32:15Z'
+  drawn_by_file: no_data
 impl_tags:
   dependencies: []
   techniques:
-  - patches
   - custom-legend
-  - annotations
   - hover-tooltips
   - html-export
   patterns:
+  - data-generation
   - iteration-over-groups
   dataprep:
-  - normalization
+  - groupby-aggregation
   styling:
-  - minimal-chrome
   - alpha-blending
   - edge-highlighting

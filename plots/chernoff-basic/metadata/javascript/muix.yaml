@@ -2,9 +2,9 @@ library: muix
 language: javascript
 specification_id: chernoff-basic
 created: '2026-09-02T15:15:42Z'
-updated: '2026-12-12T16:28:15Z'
+updated: '2026-12-12T16:36:31Z'
 generated_by: claude-sonnet
-workflow_run: 48997096792
+workflow_run: 48997821156
 issue: 3003
 language_version: 22.23.5
 library_version: 9.18.1
@@ -12,38 +12,37 @@ preview_url_light: https://storage.googleapis.com/anyplot-images/plots/chernoff-
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/chernoff-basic/javascript/muix/plot-dark.png
 preview_html_light: https://storage.googleapis.com/anyplot-images/plots/chernoff-basic/javascript/muix/plot-light.html
 preview_html_dark: https://storage.googleapis.com/anyplot-images/plots/chernoff-basic/javascript/muix/plot-dark.html
-quality_score: 81
+quality_score: 87
 review:
   strengths:
   - Seven variables min-max normalized to [0, 1], each mapped to one facial feature;
     faces stay recognizable at both ends of every range
-  - 'One row per sector with Imprint-colored outlines makes the sector profiles comparable
-    at a glance: smiling technology faces, flat-mouthed retail faces, frowning manufacturing
-    faces with slanted brows'
+  - 'Faces are MUI X scatter points: one series per sector, rendered through the marker
+    slot (slots.marker) the library calls for each datum'
+  - One row per sector with Imprint-colored outlines makes the sector profiles comparable
+    at a glance
   - Two-line footer key names every variable-to-feature mapping with units, so the
     faces can be decoded
   - Theme tokens reach every element (elevated face fill, ink features, inkSoft nose
-    and key); both renders are fully readable
+    and key); both renders fully readable
   weaknesses:
-  - 'LM-01 (code): every face is drawn by the file''s own FaceGridLayer component
-    (lines 229-322: ellipse, circles, lines and paths) beside series={[]} (line 387),
-    so MUI X plots none of the data → MUI X community has no series type that can
-    carry a Chernoff face, so the layer stays; LM points need the library to draw
-    the marks. Likely cause: a custom SVG layer with an empty series.'
+  - 'Suggestion: use MUI X''s own legend (slotProps.legend with the series labels)
+    instead of the hand-built HTML ring legend, since the series already carry the
+    sector labels.'
   - 'Suggestion: align the company labels on one baseline per row (for example below
     the tallest face of the row) so they read as a tidy row instead of shifting with
     each face height.'
   image_description: |-
     Light render (plot-light.png):
-      Background: warm off-white #FAF8F1 across the whole 3200x1800 canvas.
-      Chrome: bold dark title "chernoff-basic · javascript · muix · anyplot.ai" centred at the top, a soft-ink subtitle ("12 faces (Company) · 3 groups (Sector) · 7 variables normalized to [0, 1] and mapped to facial features"), a ring-swatch group legend (Technology, Retail, Manufacturing) in dark ink, bold dark company labels under each face, and a two-line soft-ink footer key that names each feature with its variable. All text readable.
-      Data: 3x4 grid of Chernoff faces, one row per sector. Technology faces outlined in #009E73 (wide and tall, smiling, nearly flat brows), Retail in the purple Imprint position 2 (round, large eyes, flat mouths), Manufacturing in the blue Imprint position 3 (narrow, small eyes, steeply slanted brows, frowns). Faces are filled with the light elevated surface; eyes, brows and mouth are in dark ink and the nose in soft ink.
+      Background: warm off-white #FAF8F1 across the 3200x1800 canvas.
+      Chrome: bold dark title "chernoff-basic · javascript · muix · anyplot.ai" centred at top, soft-ink subtitle (12 faces, 3 groups, 7 variables normalized to [0, 1]), ring-swatch group legend (Technology, Retail, Manufacturing) in dark ink, bold dark company label under each face, two-line soft-ink footer key mapping each feature to its variable. All text readable.
+      Data: 3x4 grid of Chernoff faces, one row per sector: Technology outlined in #009E73 (wide/tall, smiling, flat brows), Retail in Imprint purple (round, large eyes, flat mouths), Manufacturing in Imprint blue (narrow, small eyes, steeply slanted brows, frowns). Faces filled with the light elevated surface; eyes, brows, mouth in dark ink, nose in soft ink.
       Legibility verdict: PASS
 
     Dark render (plot-dark.png):
       Background: warm near-black #1A1A17.
-      Chrome: title, legend labels and company labels in light ink; subtitle and footer key in light soft ink. No dark-on-dark text anywhere.
-      Data: outline colors are identical to the light render (green, purple, blue). Face fills flip to the dark elevated surface and features flip to light ink, all clearly visible.
+      Chrome: title, legend labels and company labels in light ink; subtitle and footer key in light soft ink. No dark-on-dark text.
+      Data: outline colors identical to the light render (green, purple, blue); face fills flip to the dark elevated surface and features to light ink, all clearly visible.
       Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
@@ -56,35 +55,35 @@ review:
         max: 8
         passed: true
         comment: Explicit sizes (title 22 px, subtitle 15 px, face labels 14 px bold,
-          key 14 px), at the JS reference sizes; ink and inkSoft tokens keep all text
+          key 14 px) at the JS reference sizes; ink/inkSoft tokens keep every text
           readable in both themes
       - id: VQ-02
         name: No Overlap
         score: 6
         max: 6
         passed: true
-        comment: Faces, labels, legend and key are clear of each other
+        comment: Faces, labels, group legend and footer key are clear of each other
       - id: VQ-03
         name: Element Visibility
         score: 6
         max: 6
         passed: true
-        comment: 12 faces with 3.5 px outlines and 3 px feature strokes stand out;
-          the legend's ring swatches match the face outlines in both themes
+        comment: 12 faces with 3.5 px outlines and 3 px feature strokes; legend ring
+          swatches match the face outlines in both themes
       - id: VQ-04
         name: Color Accessibility
         score: 2
         max: 2
         passed: true
         comment: Green, purple and blue outlines are CVD-distinguishable and redundant
-          with the row grouping
+          with the row-per-sector layout
       - id: VQ-05
         name: Layout & Canvas
         score: 4
         max: 4
         passed: true
-        comment: 3200x1800; balanced header, grid and footer bands; the face grid
-          fills the canvas; nothing cut off
+        comment: 3200x1800; header, 3x4 face grid and footer key bands balanced; the
+          grid fills the canvas; nothing cut off
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
@@ -98,7 +97,7 @@ review:
         max: 2
         passed: true
         comment: 'First group #009E73, then Imprint positions 2 and 3; #FAF8F1 / #1A1A17
-          backgrounds; data colors identical across themes'
+          backgrounds; outline colors identical across themes'
     design_excellence:
       score: 11
       max: 20
@@ -108,26 +107,25 @@ review:
         score: 5
         max: 8
         passed: false
-        comment: 'Above the baseline: an ink hierarchy inside each face (eyes, brows
-          and mouth in ink, nose in inkSoft), faces filled with the elevated surface,
-          legend swatches drawn as rings that match the face outlines, and a summary
-          subtitle'
+        comment: 'Above the baseline: ink hierarchy inside each face (eyes, brows,
+          mouth in ink, nose in inkSoft), faces filled with the elevated surface,
+          ring legend swatches that echo the face outlines, a summary subtitle'
       - id: DE-02
         name: Visual Refinement
         score: 3
         max: 6
         passed: false
-        comment: 'Above the baseline: the feature key split into two balanced footer
-          lines and generous whitespace around each face; the face labels shift with
-          face height and do not sit on one row baseline'
+        comment: 'Above the baseline: feature key split into two balanced footer lines,
+          generous whitespace per cell; face labels shift with face height rather
+          than sharing a row baseline'
       - id: DE-03
         name: Data Storytelling
         score: 3
         max: 6
         passed: false
         comment: 'One row per sector makes the sector profiles the focal comparison:
-          smiling technology faces, flat-mouthed retail faces, frowning manufacturing
-          faces'
+          smiling technology faces, flat-mouthed retail, frowning manufacturing with
+          slanted brows'
     spec_compliance:
       score: 15
       max: 15
@@ -144,22 +142,21 @@ review:
         score: 4
         max: 4
         passed: true
-        comment: Min-max normalization to [0, 1], 7 features mapped, grid layout,
-          labelled faces, variable-to-feature key and group legend; C1-C5 all met
+        comment: Min-max normalization to [0,1], 7 features mapped, grid layout, labelled
+          faces, variable-to-feature key and group legend; C1-C5 met
       - id: SC-03
         name: Data Mapping
         score: 3
         max: 3
         passed: true
         comment: Each variable drives one feature monotonically; grid position is
-          layout, not data, so there are no data axes
+          layout, no data axes
       - id: SC-04
         name: Title & Legend
         score: 3
         max: 3
         passed: true
-        comment: Title in the mandated format; the group legend matches the outline
-          colors
+        comment: Mandated title format; group legend matches the outline colors
     data_quality:
       score: 15
       max: 15
@@ -170,7 +167,7 @@ review:
         max: 6
         passed: true
         comment: Features vary visibly across observations, from both ends of every
-          range; the groups form clear clusters
+          range; groups form clear clusters
       - id: DQ-02
         name: Realistic Context
         score: 5
@@ -183,9 +180,8 @@ review:
         score: 4
         max: 4
         passed: true
-        comment: Revenue growth 6-32 %, margins 10-27 %, liquidity 1.3-2.6, D/E 0.24-1.68
-          and retention 63-93 % are sensible for the domain; the spec has no Check
-          values
+        comment: 'Revenue growth 6-32 %, margins 10-27 %, liquidity 1.3-2.6, D/E 0.24-1.68,
+          retention 63-93 %: sensible; the spec has no Check values'
     code_quality:
       score: 10
       max: 10
@@ -195,27 +191,27 @@ review:
         score: 3
         max: 3
         passed: true
-        comment: 'Reads top to bottom: constants, data, normalization, then the layer
-          component the library asks for and the default export'
+        comment: 'Reads top to bottom: constants, data, normalization, the component
+          the library calls, default export'
       - id: CQ-02
         name: Reproducibility
         score: 2
         max: 2
         passed: true
-        comment: Deterministic, hard-coded data
+        comment: Deterministic hard-coded data
       - id: CQ-03
         name: Clean Imports
         score: 2
         max: 2
         passed: true
-        comment: ChartsContainer and the three hooks are all used
+        comment: All imports used
       - id: CQ-04
         name: Code Elegance
         score: 2
         max: 2
         passed: true
-        comment: Appropriate complexity; no fake UI and no written-out algorithm that
-          MUI X computes
+        comment: Appropriate complexity; no fake UI, no written-out algorithm the
+          library computes
       - id: CQ-05
         name: Output & API
         score: 1
@@ -224,38 +220,40 @@ review:
         comment: 'Renders into the harness mount with skipAnimation; current v9 API
           (position: "none" hides the layout axes)'
     library_mastery:
-      score: 0
+      score: 6
       max: 10
       items:
       - id: LM-01
         name: Idiomatic Usage
-        score: 0
+        score: 4
         max: 5
         passed: false
-        comment: 'The file draws the data: its own FaceGridLayer component draws every
-          mark beside series={[]}; the route sets LM to 0'
+        comment: 'One ScatterChart series per sector holds every observation; colors={t.palette}
+          hands out Imprint colors; hidden layout axes via position: "none", hideLegend,
+          disableVoronoi, skipAnimation'
       - id: LM-02
         name: Distinctive Features
-        score: 0
+        score: 2
         max: 5
         passed: false
-        comment: The file draws the data; the route sets LM to 0
+        comment: 'slots.marker: MUI X calls FaceMarker for each datum and places it
+          with its own scales, turning scatter points into Chernoff glyphs; per-point
+          ids feed the HTML tooltip'
   verdict: APPROVED
   model: claude-opus-5-5
   criteria_version: qc-933b623afc.aqr-60cf7fd770.sg-461c4c05fa.lib-56c14fb5c8
-  rendered_at: '2026-12-12T16:25:25Z'
-  drawn_by_file: no_data
+  rendered_at: '2026-12-12T16:33:29Z'
 impl_tags:
   dependencies: []
   techniques:
+  - custom-markers
+  - small-multiples
   - custom-legend
-  - patches
-  - bezier-curves
-  - annotations
-  - html-export
   patterns:
+  - data-generation
   - iteration-over-groups
   dataprep:
   - normalization
   styling:
+  - publication-ready
   - minimal-chrome
