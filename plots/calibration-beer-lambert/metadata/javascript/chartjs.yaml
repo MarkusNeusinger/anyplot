@@ -2,9 +2,9 @@ library: chartjs
 language: javascript
 specification_id: calibration-beer-lambert
 created: '2026-06-03T08:20:03Z'
-updated: '2026-12-12T02:57:18Z'
+updated: '2026-12-12T03:03:10Z'
 generated_by: claude-sonnet
-workflow_run: 48921668551
+workflow_run: 48922345770
 issue: 4410
 language_version: 22.23.5
 library_version: 4.6.1
@@ -12,7 +12,7 @@ preview_url_light: https://storage.googleapis.com/anyplot-images/plots/calibrati
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/calibration-beer-lambert/javascript/chartjs/plot-dark.png
 preview_html_light: https://storage.googleapis.com/anyplot-images/plots/calibration-beer-lambert/javascript/chartjs/plot-light.html
 preview_html_dark: https://storage.googleapis.com/anyplot-images/plots/calibration-beer-lambert/javascript/chartjs/plot-dark.html
-quality_score: 83
+quality_score: 86
 review:
   strengths:
   - 'Complete calibration workflow: blank and six standards, least-squares line, 95%
@@ -20,42 +20,32 @@ review:
     its A and c values'
   - 'Idiomatic Chart.js band: the upper prediction-interval dataset fills to the lower
     one with fill: ''+1'', drawn behind the line and markers via dataset order'
-  - Axis ticks pinned to round values with afterBuildTicks, so the unknown's absorbance
-    0.350 and concentration 7.0 mg/L can be read straight off the axes
-  - Regression equation and R² are computed from the data and match the drawn line;
+  - Axis ticks pinned to round values with afterBuildTicks, so 0.350 and 7.0 mg/L
+    can be read straight off the axes
+  - Regression equation and R² computed from the data and matching the drawn line;
     the unknown's concentration falls out of the fit
-  - 'Legend filter hides the helper datasets, and all chrome uses theme tokens: both
-    renders read cleanly'
+  - Legend filter hides helper datasets and every glyph matches its mark (triangle,
+    dot, line sample, band swatch); all chrome uses theme tokens
   weaknesses:
-  - 'VQ-02 (both): the vertical dashed projection line passes straight through the
-    ''c = 7.0 mg/L'' readout near the x axis → set the label beside the line (textAlign
-    ''left'' with an x offset of about +8 px) so no dash crosses the text. Likely
-    cause: annotPlugin fillText at xPx with textAlign ''center''.'
-  - 'VQ-03 (both): the ''Linear Fit'' legend entry shows a hollow ring although the
-    mark is a solid 3 px line → a line sample matching the fit (pointStyle ''line''
-    on that dataset). Likely cause: legend usePointStyle: true with the fit dataset''s
-    default circle pointStyle and transparent backgroundColor.'
-  - 'VQ-07 (both): the Unknown Sample and its projection lines use matte red #AE3030,
-    the semantic anchor for bad/loss/error, though ''unknown'' carries no such meaning
-    → the next canonical position, t.palette[1] (#C475FD lavender). Likely cause:
-    t.palette[4] on the unknown dataset, the two dash datasets and the readout text.'
   - 'Suggestion: the prediction band''s 1 px edge lines add little next to the fill;
     the fill alone would read cleaner.'
+  - 'Suggestion: the lavender readouts read slightly lighter on the light page than
+    the ink text; a touch heavier weight or size would give them more presence.'
   image_description: |-
     Light render (plot-light.png):
       Background: warm off-white #FAF8F1, correct.
-      Chrome: title 'calibration-beer-lambert · javascript · chartjs · anyplot.ai' centered in dark ink; legend row (Unknown Sample triangle, Calibration Standards dot, Linear Fit ring, 95% Prediction Band swatch); axis titles 'Concentration (mg/L)' and 'Absorbance'; ticks 0-12 step 2 and 0-0.6 step 0.1 in soft ink; subtle grid. Equation 'A = 0.0498c + 0.0014' (bold) and 'R² = 0.99986' top-left. All readable.
-      Data: 7 standards as #009E73 dots with page-colored rims on a #009E73 fit line inside a pale green prediction band; red #AE3030 triangle at (7.0, 0.350) with red dashed lines to both axes, readouts 'A = 0.350' and 'c = 7.0 mg/L' (the vertical dash crosses the latter text).
+      Chrome: title 'calibration-beer-lambert · javascript · chartjs · anyplot.ai' centered in dark ink; legend row (Unknown Sample lavender triangle, Calibration Standards green dot, Linear Fit green line sample, 95% Prediction Band pale green swatch); axis titles 'Concentration (mg/L)' and 'Absorbance'; ticks 0-12 step 2 and 0-0.6 step 0.1 in soft ink; subtle grid; bold 'A = 0.0498c + 0.0014' over 'R² = 0.99986' top-left. All readable.
+      Data: 7 standards (blank at 0) as #009E73 dots with page-colored rims on a #009E73 3 px fit line inside a pale green 95% prediction band; lavender #C475FD triangle at (7.0, 0.350) on the line with lavender dashed lines to both axes; readouts 'A = 0.350' at the y axis and 'c = 7.0 mg/L' just right of the vertical dash, clear of it. First series is #009E73.
       Legibility verdict: PASS
 
     Dark render (plot-dark.png):
       Background: warm near-black #1A1A17, correct.
       Chrome: title, legend, axis titles, equation and R² in light ink; ticks in soft light ink; grid subtle but visible. No dark-on-dark text.
-      Data: identical categorical colors to light (#009E73 standards/fit, #AE3030 unknown); prediction band is a darker green translucent strip, still visible as a band; marker rims in the dark page color.
+      Data: categorical colors identical to light (#009E73 standards/fit, #C475FD unknown and dashes); band a darker translucent green strip, still visible as a band; marker rims in the dark page color.
       Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
-      score: 27
+      score: 30
       max: 30
       items:
       - id: VQ-01
@@ -63,48 +53,48 @@ review:
         score: 8
         max: 8
         passed: true
-        comment: Font sizes explicit (title 22, axis titles 18, legend 16, ticks 14,
-          annotations 15-16 px); all text readable in both themes
+        comment: Explicit sizes (title 22, axis titles 18, legend 16, ticks 14, annotations
+          15-16 px); all text readable in both themes
       - id: VQ-02
         name: No Overlap
-        score: 5
+        score: 6
         max: 6
-        passed: false
-        comment: The vertical dashed projection line runs through the 'c = 7.0 mg/L'
-          readout text (defect line)
+        passed: true
+        comment: No text collisions; 'c = 7.0 mg/L' readout sits beside the vertical
+          dash
       - id: VQ-03
         name: Element Visibility
-        score: 5
+        score: 6
         max: 6
-        passed: false
-        comment: Markers prominent for 7 points; band visible in both themes; the
-          'Linear Fit' legend glyph is a hollow ring, not a line sample (defect line)
+        passed: true
+        comment: 10 px standards, 13 px triangle, 3 px fit line, band visible in both
+          themes; legend glyphs match their marks (line sample for the fit)
       - id: VQ-04
         name: Color Accessibility
         score: 2
         max: 2
         passed: true
-        comment: Unknown sample separated by triangle shape as well as hue; good contrast
+        comment: Unknown separated by triangle shape as well as hue; good contrast
       - id: VQ-05
         name: Layout & Canvas
         score: 4
         max: 4
         passed: true
-        comment: Plot fills the canvas, balanced margins, nothing cut off
+        comment: Plot fills the 3200x1800 canvas, balanced margins, nothing cut off
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
         max: 2
         passed: true
-        comment: '''Concentration (mg/L)'' with unit, ''Absorbance'' as the spec asks'
+        comment: '''Concentration (mg/L)'' with unit and ''Absorbance'' as the spec
+          asks'
       - id: VQ-07
         name: Palette Compliance
-        score: 1
+        score: 2
         max: 2
-        passed: false
-        comment: 'Standards/fit/band in #009E73, theme backgrounds correct; the Unknown
-          Sample takes matte red #AE3030, a bad/loss anchor, although ''unknown''
-          carries no such meaning (defect line)'
+        passed: true
+        comment: 'Standards/fit/band #009E73, unknown in the second Imprint position
+          #C475FD; theme backgrounds correct; identical data colors in both renders'
     design_excellence:
       score: 10
       max: 20
@@ -114,23 +104,22 @@ review:
         score: 4
         max: 8
         passed: false
-        comment: 'Style-guide baseline: bold equation over plain R² line, nothing
-          further beyond the baseline'
+        comment: Style-guide baseline; bold equation over a plain R² line, nothing
+          further
       - id: DE-02
         name: Visual Refinement
         score: 3
         max: 6
         passed: false
         comment: Tick sets chosen for this chart via afterBuildTicks (round 0-12 /
-          0-0.6 ticks with a small pad below zero), scale borders removed
+          0-0.6 with a small pad below zero), scale borders removed
       - id: DE-03
         name: Data Storytelling
         score: 3
         max: 6
         passed: false
         comment: Value readouts 'A = 0.350' and 'c = 7.0 mg/L' in the unknown's color
-          at the axis ends of the projection lines turn the dashed lines into a worked
-          read-off
+          at the axis ends of the dashed lines make the read-off a worked example
     spec_compliance:
       score: 15
       max: 15
@@ -153,15 +142,13 @@ review:
         score: 3
         max: 3
         passed: true
-        comment: Marks at data values; ticks at round values a reader can read off
-          (0.350 sits mid-way between 0.3 and 0.4)
+        comment: Marks at their data values; round ticks a value can be read off
       - id: SC-04
         name: Title & Legend
         score: 3
         max: 3
         passed: true
-        comment: Title in the mandated format; legend labels readable, helper datasets
-          filtered
+        comment: Mandated title format; legend labels readable, helper datasets filtered
     data_quality:
       score: 15
       max: 15
@@ -171,24 +158,24 @@ review:
         score: 6
         max: 6
         passed: true
-        comment: Blank, 6 standards, fit, band widening slightly at the ends, unknown
-          read-off
+        comment: Blank plus 6 standards, fit, band widening slightly at the ends,
+          unknown read-off
       - id: DQ-02
         name: Realistic Context
         score: 5
         max: 5
         passed: true
-        comment: UV-Vis calibration 0-12 mg/L, absorbance 0.003-0.601, plausible and
-          neutral
+        comment: 'UV-Vis calibration 0-12 mg/L, absorbance 0.003-0.601: plausible
+          and neutral'
       - id: DQ-03
         name: Appropriate Scale
         score: 4
         max: 4
         passed: true
         comment: 'Checked: slope 0.0498 and intercept 0.0014 computed from the data
-          and the drawn line matches them; unknown c = (0.350-0.0014)/0.0498 = 7.0
-          mg/L computed, matches the vertical line on the axis; A stays well below
-          1'
+          and matching the drawn line; unknown c = (0.350-0.0014)/0.0498 = 7.0 mg/L
+          computed and matching the vertical dash; t = 2.571 is t(0.975, df=5) for
+          n=7'
     code_quality:
       score: 10
       max: 10
@@ -198,7 +185,7 @@ review:
         score: 3
         max: 3
         passed: true
-        comment: 'Top-to-bottom: data, regression, mount, Chart.js plugin objects,
+        comment: 'Top to bottom: data, regression, mount, Chart.js plugin objects,
           chart'
       - id: CQ-02
         name: Reproducibility
@@ -211,7 +198,7 @@ review:
         score: 2
         max: 2
         passed: true
-        comment: No imports; uses harness globals
+        comment: No imports; harness globals only
       - id: CQ-04
         name: Code Elegance
         score: 2
@@ -234,25 +221,26 @@ review:
         score: 4
         max: 5
         passed: false
-        comment: 'Datasets carry all data; fill: ''+1'' between upper/lower PI datasets,
-          dataset order for layering, legend labels.filter'
+        comment: 'All data in datasets; fill: ''+1'' between upper/lower PI datasets,
+          dataset order for layering, legend labels.filter, per-dataset pointStyle
+          for legend glyphs'
       - id: LM-02
         name: Distinctive Features
         score: 2
         max: 5
         passed: false
-        comment: Chart.js dataset-relative fill ('+1') and afterBuildTicks scale hook
+        comment: Chart.js dataset-relative fill ('+1') and the afterBuildTicks scale
+          hook
   verdict: APPROVED
   model: claude-opus-5-5
   criteria_version: qc-933b623afc.aqr-60cf7fd770.sg-461c4c05fa.lib-a19fee942a
-  rendered_at: '2026-12-12T02:53:41Z'
+  rendered_at: '2026-12-12T03:00:26Z'
 impl_tags:
   dependencies: []
   techniques:
   - annotations
-  - manual-ticks
   - layer-composition
-  - hover-tooltips
+  - manual-ticks
   - html-export
   patterns:
   - data-generation
