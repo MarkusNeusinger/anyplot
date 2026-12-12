@@ -1,7 +1,7 @@
 // anyplot.ai
 // ridgeline-basic: Basic Ridgeline Plot
-// Library: muix 9.17.0 | JavaScript 22.23.4
-// Quality: 89/100 | Updated: 2026-11-08
+// Library: muix 9.18.1 | JavaScript 22.23.5
+// Quality: 82/100 | Updated: 2026-12-12
 
 import { ChartsContainer } from "@mui/x-charts/ChartsContainer";
 import { ChartsXAxis } from "@mui/x-charts/ChartsXAxis";
@@ -49,7 +49,14 @@ const data = (() => {
 const rows = data.filter((d) => Number.isFinite(d[HIGH]));
 const groupNames = [...new Set(rows.map((d) => d[MONTH]))];
 const n = groupNames.length;
-const seqRgb = t.seq.map((hex) => [16, 8, 0].map((shift) => (parseInt(hex.slice(1), 16) >> shift) & 255));
+// Colour at a share (0..1) of the marks ramp, interpolated between its [position, hex] stops
+const rampAt = (stops, x) => {
+  const i = Math.max(1, stops.findIndex(([p]) => p >= x));
+  const [[p0, c0], [p1, c1]] = [stops[i - 1], stops[i]];
+  const f = (x - p0) / (p1 - p0);
+  const ch = (c, k) => parseInt(c.slice(1 + 2 * k, 3 + 2 * k), 16);
+  return "#" + [0, 1, 2].map((k) => Math.round(ch(c0, k) + (ch(c1, k) - ch(c0, k)) * f).toString(16).padStart(2, "0")).join("");
+};
 
 // Per group: a Gaussian KDE with Silverman's bandwidth over the values widened by three
 // bandwidths, scaled to its own peak so ridge height compares shape rather than group size
@@ -68,12 +75,11 @@ const ridges = groupNames.map((name, i) => {
   const first = density.findIndex((v) => v >= TAIL_CUTOFF);
   const last = density.length - 1 - [...density].reverse().findIndex((v) => v >= TAIL_CUTOFF);
   const share = n > 1 ? i / (n - 1) : 0;
-  const rgb = seqRgb[0].map((c, k) => Math.round(c + (seqRgb[1][k] - c) * share));
   return {
     name,
     baseline: n - 1 - i,
     curve: grid.slice(first, last + 1).map((x, k) => [x, density[first + k]]),
-    color: `rgb(${rgb.join(", ")})`,
+    color: rampAt(t.seqMarks, share),
   };
 });
 
