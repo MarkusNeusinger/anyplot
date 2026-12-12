@@ -36,8 +36,8 @@ const data = (() => {
     return seed / 2147483648;
   };
   return Array.from({ length: 18 }, () => ({
-    [X]: Math.round((10 + rand() * 80) * 100) / 100,
-    [Y]: Math.round((10 + rand() * 80) * 100) / 100,
+    [X]: Math.round((2 + rand() * 16) * 100) / 100,
+    [Y]: Math.round((2 + rand() * 16) * 100) / 100,
   }));
 })();
 
