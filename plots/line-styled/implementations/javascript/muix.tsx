@@ -15,7 +15,7 @@ const LINE_WIDTH = 3;
 
 // Columns: set these to your data's column names
 const MINUTE = "Time (minutes)"; // role: x
-const LATENCY = ["p50", "p90", "p99", "p99.9"]; // role: y
+const LATENCY = ["p50", "p90", "p99", "p99.9"]; // role: y_
 const Y_LABEL = "Response Latency (ms)";
 
 // Data: replace this block with your own records, one object per row
@@ -29,7 +29,7 @@ function mulberry32(seed: number) {
   };
 }
 const rand = mulberry32(42);
-const data: Record<string, number>[] = [];
+const rows: Record<string, number>[] = [];
 let baseline = 42;
 for (let i = 0; i < 60; i += 1) {
   baseline += (rand() - 0.5) * 4;
@@ -38,7 +38,7 @@ for (let i = 0; i < 60; i += 1) {
   const deepTailGap = 30 + rand() * 14 + Math.sin(i / 6) * 6;
   const spike = i % 17 === 0 ? 55 + rand() * 35 : rand() * 10;
   const round = (v: number) => Math.round(v * 10) / 10;
-  data.push({
+  rows.push({
     [MINUTE]: i,
     p50: round(baseline),
     p90: round(baseline + tailGap),
@@ -46,11 +46,13 @@ for (let i = 0; i < 60; i += 1) {
     "p99.9": round(baseline + tailGap + deepTailGap + spike),
   });
 }
+const data = rows;
 
 // Plot: reads only data and the constants above
 // Focal point: the single largest value of the deepest-tail (last) series.
 const tail = LATENCY[LATENCY.length - 1];
-const peak = data.reduce((best, d) => ((d[tail] ?? -Infinity) > (best[tail] ?? -Infinity) ? d : best));
+const timed = data.filter((d) => d[MINUTE] != null);
+const peak = timed.reduce((best, d) => ((d[tail] ?? -Infinity) > (best[tail] ?? -Infinity) ? d : best));
 
 // Legend swatch drawn by the native legend: a line sample in the series' own
 // dash pattern, long enough to show the full pattern (MUI X's built-in "line"
@@ -99,7 +101,7 @@ export default function Chart() {
         width={width}
         height={height - titleHeight - legendHeight}
         skipAnimation
-        dataset={data}
+        dataset={timed}
         xAxis={[
           {
             dataKey: MINUTE,
@@ -124,6 +126,7 @@ export default function Chart() {
           label: `${key} latency`,
           color: t.palette[i],
           curve: "monotoneX",
+          connectNulls: true,
           showMark: false,
           labelMarkType: dashMark(DASHES[i]),
         }))}
