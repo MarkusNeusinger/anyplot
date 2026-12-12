@@ -1,7 +1,7 @@
 // anyplot.ai
 // line-win-probability: Win Probability Chart
-// Library: muix 9.17.0 | JavaScript 22.23.4
-// Quality: 89/100 | Updated: 2026-11-08
+// Library: muix 9.18.1 | JavaScript 22.23.5
+// Quality: 89/100 | Updated: 2026-12-12
 import { LineChart } from "@mui/x-charts/LineChart";
 import { ChartsReferenceLine } from "@mui/x-charts/ChartsReferenceLine";
 import { useXScale, useYScale } from "@mui/x-charts/hooks";
@@ -70,7 +70,7 @@ const data = (() => {
 })();
 
 // Plot: reads only data and the constants above
-const rows = [...data].sort((a, b) => a[MINUTE] - b[MINUTE]);
+const rows = data.filter((d) => Number.isFinite(d[MINUTE])).sort((a, b) => a[MINUTE] - b[MINUTE]);
 const last = rows[rows.length - 1];
 const xMin = rows[0][MINUTE];
 const xMax = last[MINUTE];
@@ -181,7 +181,7 @@ export default function Chart() {
         ]}
         series={[
           {
-            id: "home",
+            id: HOME,
             data: homeAhead,
             label: `${HOME} (home) ahead`,
             color: HOME_COLOR,
@@ -192,7 +192,7 @@ export default function Chart() {
             valueFormatter: (v: number | null) => (v == null ? "" : `${(v * 100).toFixed(1)}%`),
           },
           {
-            id: "away",
+            id: AWAY,
             data: awayAhead,
             label: `${AWAY} (away) ahead`,
             color: AWAY_COLOR,
