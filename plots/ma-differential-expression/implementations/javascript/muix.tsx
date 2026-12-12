@@ -1,7 +1,7 @@
 // anyplot.ai
 // ma-differential-expression: MA Plot for Differential Expression
-// Library: muix 9.16.0 | JavaScript 22.23.3
-// Quality: 85/100 | Updated: 2026-10-24
+// Library: muix 9.18.1 | JavaScript 22.23.5
+// Quality: 86/100 | Updated: 2026-12-12
 
 import Box from "@mui/material/Box";
 import Typography from "@mui/material/Typography";
@@ -49,8 +49,7 @@ const rand = () => {
 };
 const randNormal = () => Math.sqrt(-2 * Math.log(rand())) * Math.cos(2 * Math.PI * rand());
 
-const data: Array<Record<string, number | boolean>> = [];
-for (let i = 0; i < N_GENES; i++) {
+const data: Array<Record<string, number | boolean>> = Array.from({ length: N_GENES }, () => {
   // log2 baseMean: right-skewed gamma(3, 1.9), many low-count genes, long tail to ~15
   let a: number;
   do {
@@ -64,12 +63,12 @@ for (let i = 0; i < N_GENES; i++) {
   const m = trueLfc + se * randNormal();
   const sig = Math.abs(m) / se > Z_CUTOFF;
 
-  data.push({
+  return {
     [MEAN_EXPR]: a,
     [LFC]: m,
     [SIG]: sig,
-  });
-}
+  };
+});
 
 // Plot: reads only data and the constants above
 let minA = Infinity;
