@@ -2,12 +2,12 @@ library: muix
 language: javascript
 specification_id: bar-basic
 created: '2026-08-20T17:06:19Z'
-updated: '2026-10-23T15:08:06Z'
-generated_by: claude-opus
-workflow_run: 39974822349
+updated: '2026-12-12T10:22:28Z'
+generated_by: claude-sonnet
+workflow_run: 48962233426
 issue: 612
-language_version: 22.23.3
-library_version: 9.16.0
+language_version: 22.23.5
+library_version: 9.18.1
 preview_url_light: https://storage.googleapis.com/anyplot-images/plots/bar-basic/javascript/muix/plot-light.png
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/bar-basic/javascript/muix/plot-dark.png
 preview_html_light: https://storage.googleapis.com/anyplot-images/plots/bar-basic/javascript/muix/plot-light.html
@@ -16,38 +16,29 @@ quality_score: 83
 review:
   strengths:
   - 'Single brand-green #009E73 bar series sorted by value from a true zero baseline,
-    so the ranking and the dominant Finland bar read instantly; the y axis is never
-    truncated'
-  - 'Value labels via the native barLabel formatter with barLabelPlacement: "outside"
-    sit just above each bar end, one decimal, readable in both themes and never colliding'
-  - 'Idiomatic MUI X v9 usage: dataset + dataKey binding, explicit axis band sizes
-    (height: 72 / width: 84) so no tick labels truncate, a domainLimit callback that
-    derives label headroom from the data max, hideLegend for the single series, skipAnimation'
-  - 'Theme handling is clean: chrome comes from the harness ThemeProvider plus t.ink
-    for the title and bar labels; both renders are fully readable with identical data
-    colours'
-  - 'Realistic, neutral data: per-capita coffee consumption for seven countries (Finland
-    12.0 kg down to Switzerland 7.9 kg), with a descriptive y-axis title that carries
-    units'
+    so the ranking and the dominant Finland bar read instantly'
+  - 'Value labels via the native barLabel formatter with barLabelPlacement: ''outside'',
+    one decimal, readable in both themes and never colliding'
+  - 'Idiomatic MUI X v9 usage: explicit axis bands (height 72 / width 84), a domainLimit
+    callback deriving headroom from the data max, hideLegend, skipAnimation'
+  - 'Data block follows the library prompt: role constants COUNTRY / CONSUMPTION,
+    one const data array of records, axis titles read from the constants'
+  - 'Realistic, neutral data: per-capita coffee consumption for seven countries with
+    a unit-bearing y title'
   weaknesses:
-  - 'Suggestion: restructure the data into the library prompt''s data block (role
-    constants such as COUNTRY / CONSUMPTION and one `const data` array of records)
-    instead of two parallel arrays zipped into `dataset`, so the ''Use with my data''
-    agent can swap the block.'
   - 'Suggestion: the 22 px title is only slightly larger than the 18 px axis titles;
-    a little more size or weight would give the title a clearer place in the type
-    hierarchy.'
+    a little more size or weight would give it a clearer place in the type hierarchy.'
   image_description: |-
     Light render (plot-light.png):
-      Background: warm off-white #FAF8F1, no white panel painted over it.
-      Chrome: centred title "bar-basic · javascript · muix · anyplot.ai" in dark ink; y-axis title "Coffee Consumption (kg per capita/year)" rotated on the left, x-axis title "Country" below; tick labels 0–12 and the seven country names all dark and readable; L-shaped frame (left and bottom axis lines only); subtle horizontal grid at each integer.
-      Data: seven equal-width bars in #009E73 with even gaps, sorted descending (Finland 12.0, Norway 9.9, Iceland 9.0, Denmark 8.7, Netherlands 8.4, Sweden 8.2, Switzerland 7.9), rising from 0; one-decimal value labels just above each bar end, no collisions. No legend (single series).
+      Background: warm off-white #FAF8F1, no white panel over it.
+      Chrome: centred title "bar-basic · javascript · muix · anyplot.ai" in dark ink; rotated y title "Coffee Consumption (kg per capita/year)", x title "Country"; ticks 0-12 and the seven country names dark and readable; left and bottom axis lines only; subtle horizontal grid at each integer.
+      Data: seven equal-width #009E73 bars with even gaps, sorted descending (Finland 12.0, Norway 9.9, Iceland 9.0, Denmark 8.7, Netherlands 8.4, Sweden 8.2, Switzerland 7.9) from 0; one-decimal value labels just above each bar end, no collisions. No legend (single series).
       Legibility verdict: PASS
 
     Dark render (plot-dark.png):
       Background: warm near-black #1A1A17.
-      Chrome: title, axis titles, tick labels and value labels all render in light ink and read clearly; axis lines light; grid lines subtle light-on-dark. No dark-on-dark text anywhere.
-      Data: bars are the identical #009E73 green as in the light render, same heights, widths and order; only chrome flipped.
+      Chrome: title, axis titles, ticks and value labels in light ink, all clearly readable; axis lines light; grid subtle. No dark-on-dark text.
+      Data: identical #009E73 bars, same heights, widths and order as the light render; only chrome flipped.
       Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
@@ -59,34 +50,35 @@ review:
         score: 8
         max: 8
         passed: true
-        comment: Explicit sizes (ticks 16, axis titles 18, labels 16, title 22 CSS
-          px); all text readable in both themes and at thumbnail scale
+        comment: 'Explicit sizes: title 22 px, axis titles 18 px, ticks and value
+          labels 16 px; all readable in both themes'
       - id: VQ-02
         name: No Overlap
         score: 6
         max: 6
         passed: true
-        comment: No text collisions; value labels clear of each other and of the bars
+        comment: No text collisions; value labels clear of each other and of the bar
+          ends
       - id: VQ-03
         name: Element Visibility
         score: 6
         max: 6
         passed: true
-        comment: Seven wide bars; value labels fit their slots and do not crowd the
-          marks
+        comment: Seven wide bars; one value label per bar fits its slot without crowding
       - id: VQ-04
         name: Color Accessibility
         score: 2
         max: 2
         passed: true
-        comment: Single colour, strong contrast on both surfaces; no colour-only signal
+        comment: Single colour with strong contrast on both surfaces; no colour-only
+          signal
       - id: VQ-05
         name: Layout & Canvas
         score: 4
         max: 4
         passed: true
-        comment: 3200x1800 canvas (gate passed); balanced margins, balanced axis titles,
-          nothing overflows
+        comment: 3200x1800 canvas (gate passed); plot fills the canvas with balanced
+          margins, nothing overflows
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
@@ -114,15 +106,15 @@ review:
         name: Visual Refinement
         score: 2
         max: 6
-        passed: true
+        passed: false
         comment: L-shaped frame and subtle horizontal grid met, nothing beyond
       - id: DE-03
         name: Data Storytelling
         score: 2
         max: 6
-        passed: true
-        comment: Value ordering is what the spec asks for; no hierarchy chosen beyond
-          it
+        passed: false
+        comment: Descending value order is what the spec asks for; no hierarchy chosen
+          beyond it
     spec_compliance:
       score: 15
       max: 15
@@ -132,29 +124,27 @@ review:
         score: 5
         max: 5
         passed: true
-        comment: Basic vertical bar chart, no variant creep (no reference lines, highlights
-          or callouts)
+        comment: Basic vertical bar chart, no reference lines, highlights or callouts
       - id: SC-02
         name: Required Features
         score: 4
         max: 4
         passed: true
-        comment: 'Zero baseline, untruncated axis, consistent widths, even gaps, value
-          order, single colour, value labels clear of bar ends: all present'
+        comment: 'C1-C4 all met: zero baseline, untruncated axis, equal widths and
+          even gaps, value order, single colour, value labels clear of bar ends'
       - id: SC-03
         name: Data Mapping
         score: 3
         max: 3
         passed: true
         comment: Countries on x, kg on y; bars at their values; axis spans 0 to above
-          the max
+          the max with readable integer ticks
       - id: SC-04
         name: Title & Legend
         score: 3
         max: 3
         passed: true
-        comment: Title follows the mandated format; legend N/A for a single series
-          (hidden)
+        comment: Title in the mandated format; legend N/A for a single series (hidden)
     data_quality:
       score: 15
       max: 15
@@ -164,22 +154,21 @@ review:
         score: 6
         max: 6
         passed: true
-        comment: 'Seven categories (within 3-15) with a dominant bar and a gradual
-          tail: ranking and comparison both shown'
+        comment: 'Seven categories with a dominant bar and a gradual tail: ranking
+          and comparison shown'
       - id: DQ-02
         name: Realistic Context
         score: 5
         max: 5
         passed: true
-        comment: 'Per-capita coffee consumption by country: real, neutral'
+        comment: 'Per-capita coffee consumption by country: real and neutral'
       - id: DQ-03
         name: Appropriate Scale
         score: 4
         max: 4
         passed: true
-        comment: No check values in the spec; checked that 7.9-12.0 kg/person/year
-          matches the commonly cited ranking order and magnitude, and that the render
-          reads each value off the axis
+        comment: No Check values in the spec; checked 7.9-12.0 kg/person/year against
+          the commonly cited ranking and that each label matches the axis
     code_quality:
       score: 10
       max: 10
@@ -189,8 +178,8 @@ review:
         score: 3
         max: 3
         passed: true
-        comment: Data at module level, one default-exported component (the harness
-          contract), no helpers
+        comment: Data at module level, one default-exported component (harness contract),
+          no helpers
       - id: CQ-02
         name: Reproducibility
         score: 2
@@ -215,7 +204,7 @@ review:
         max: 1
         passed: true
         comment: Default export into the harness mount, skipAnimation, current v9
-          API (hideLegend, axis height/width bands, domainLimit)
+          API (hideLegend, axis bands, domainLimit)
     library_mastery:
       score: 5
       max: 10
@@ -225,25 +214,23 @@ review:
         score: 4
         max: 5
         passed: true
-        comment: dataset + dataKey binding instead of hand-mapped arrays, and a domainLimit
-          callback deriving headroom from the data max
+        comment: series and band data mapped from the records with the role constants;
+          a domainLimit callback deriving label headroom from the data max
       - id: LM-02
         name: Distinctive Features
         score: 1
         max: 5
-        passed: true
-        comment: Nothing beyond what the library prompt mandates; barLabel draws the
-          value labels the Notes ask for with the call every MUI X version would use
+        passed: false
+        comment: Nothing beyond what the library prompt mandates; barLabel is the
+          standard call for the value labels
   verdict: APPROVED
   model: claude-opus-5-5
-  criteria_version: qc-899b86ffde.aqr-869a70087c.sg-c73b4641dd.lib-03c2486144
-  rendered_at: '2026-10-23T15:05:21Z'
+  criteria_version: qc-933b623afc.aqr-60cf7fd770.sg-461c4c05fa.lib-56c14fb5c8
+  rendered_at: '2026-12-12T10:19:29Z'
 impl_tags:
   dependencies: []
   techniques:
   - annotations
-  - hover-tooltips
-  - html-export
   patterns: []
   dataprep: []
   styling: []
