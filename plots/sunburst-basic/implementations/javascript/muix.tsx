@@ -1,7 +1,7 @@
 // anyplot.ai
 // sunburst-basic: Basic Sunburst Chart
-// Library: muix 9.17.0 | JavaScript 22.23.4
-// Quality: pending | Updated: 2026-11-08
+// Library: muix 9.18.1 | JavaScript 22.23.5
+// Quality: 88/100 | Updated: 2026-12-12
 //# anyplot-orientation: square
 import { PieChart } from "@mui/x-charts/PieChart";
 import Box from "@mui/material/Box";
