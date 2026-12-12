@@ -1,7 +1,7 @@
 // anyplot.ai
 // line-load-duration: Load Duration Curve for Energy Systems
-// Library: muix 9.17.0 | JavaScript 22.23.4
-// Quality: 89/100 | Updated: 2026-11-08
+// Library: muix 9.18.1 | JavaScript 22.23.5
+// Quality: 88/100 | Updated: 2026-12-12
 import { LineChart } from "@mui/x-charts/LineChart";
 import { ChartsReferenceLine } from "@mui/x-charts/ChartsReferenceLine";
 import { ChartsGrid } from "@mui/x-charts/ChartsGrid";
@@ -36,8 +36,9 @@ const data = Array.from({ length: 8760 }, (_, h) => ({
 
 // Plot: reads only data and the constants above
 // Durations ascending and loads descending: a monotone curve for ranked or calendar-ordered input alike.
-const durations = data.map((d) => d[HOUR]).sort((a, b) => a - b);
-const loads = data.map((d) => d[LOAD]).sort((a, b) => b - a);
+const rows = data.filter((d) => d[HOUR] != null && d[LOAD] != null);
+const durations = rows.map((d) => d[HOUR]).sort((a, b) => a - b);
+const loads = rows.map((d) => d[LOAD]).sort((a, b) => b - a);
 const n = loads.length;
 const peakLoad = loads[0];
 const minLoad = loads[n - 1];
