@@ -1,7 +1,7 @@
 // anyplot.ai
 // gauge-basic: Basic Gauge Chart
-// Library: muix 9.16.0 | JavaScript 22.23.3
-// Quality: 85/100 | Updated: 2026-10-23
+// Library: muix 9.18.1 | JavaScript 22.23.5
+// Quality: 82/100 | Updated: 2026-12-12
 //# anyplot-orientation: square
 
 import {
@@ -16,8 +16,8 @@ const t = window.ANYPLOT_TOKENS;
 const VALUE = "value"; // role: value
 const MIN_VALUE = "min_value"; // role: min_value
 const MAX_VALUE = "max_value"; // role: max_value
-const LOW_THRESHOLD = "Low threshold"; // role: thresholds
-const HIGH_THRESHOLD = "High threshold"; // role: thresholds
+const LOW_THRESHOLD = "Low threshold"; // role: threshold_1
+const HIGH_THRESHOLD = "High threshold"; // role: threshold_2
 
 // Data: replace this block with your own records, one object per row
 // Customer satisfaction score on a 0–100 scale with zone thresholds at 30 and 70.
@@ -148,7 +148,7 @@ function NeedleAndLabel() {
       <circle cx={cx} cy={cy} r={outerRadius * 0.055} fill={t.ink} opacity={0.88} />
       <text
         x={cx}
-        y={cy + outerRadius * 0.24}
+        y={cy + outerRadius * 0.36}
         textAnchor="middle"
         dominantBaseline="middle"
         style={{
@@ -162,7 +162,7 @@ function NeedleAndLabel() {
       </text>
       <text
         x={cx}
-        y={cy + outerRadius * 0.45}
+        y={cy + outerRadius * 0.6}
         textAnchor="middle"
         dominantBaseline="middle"
         style={{
@@ -180,7 +180,7 @@ function NeedleAndLabel() {
 export default function Chart() {
   const { width, height } = window.ANYPLOT_SIZE;
   const gaugeW = width * 0.8;
-  const gaugeH = height * 0.62;
+  const gaugeH = height * 0.78;
 
   const titleFontSize = Math.round(22 * (67 / 80));
 
