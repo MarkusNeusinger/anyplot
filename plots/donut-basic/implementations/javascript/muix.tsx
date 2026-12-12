@@ -1,7 +1,7 @@
 // anyplot.ai
 // donut-basic: Basic Donut Chart
 // Library: muix 9.18.1 | JavaScript 22.23.5
-// Quality: 87/100 | Updated: 2026-12-12
+// Quality: pending | Updated: 2026-12-12
 //# anyplot-orientation: square
 import { getLuminance } from "@mui/material/styles";
 import { PieChart } from "@mui/x-charts/PieChart";
