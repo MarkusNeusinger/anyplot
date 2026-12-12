@@ -1,7 +1,7 @@
 // anyplot.ai
 // scatter-connected-temporal: Connected Scatter Plot with Temporal Path
-// Library: muix 9.17.0 | JavaScript 22.23.4
-// Quality: 88/100 | Updated: 2026-11-08
+// Library: muix 9.18.1 | JavaScript 22.23.5
+// Quality: 89/100 | Updated: 2026-12-12
 
 import { ChartsDataProvider } from "@mui/x-charts/ChartsDataProvider";
 import { ChartsWrapper } from "@mui/x-charts/ChartsWrapper";
@@ -58,7 +58,7 @@ const data = (() => {
     [YEAR]: 1970 + i,
     [UNEMPLOYMENT]: u,
     [INFLATION]: inflation[i],
-    [LABEL]: labelled.has(1970 + i) ? `${1970 + i}` : "",
+    [LABEL]: labelled.has(1970 + i) ? `${1970 + i}` : null,
   }));
 })();
 
@@ -92,7 +92,9 @@ const lineSeries = periods.map((period, k) => ({
   shape: PERIOD_SHAPES[k],
   showMark: ({ index }) => periodOf[index] === period,
   labelMarkType: "line+mark" as const,
-  data: rows.map((d, i) => (periodOf[i] === period || periodOf[i + 1] === period ? d[INFLATION] : null)),
+  data: rows.map((d, i) =>
+    (periodOf[i] === period || periodOf[i + 1] === period) && Number.isFinite(d[INFLATION]) ? d[INFLATION] : null,
+  ),
 }));
 // Marks, on the plot and in the legend, are filled with their period's colour; both default to hollow
 const markFills = Object.fromEntries(
@@ -102,14 +104,13 @@ const markFills = Object.fromEntries(
   ]),
 );
 
-// One arrow per period, on the segment that leaves the period's middle point
-const arrows = periods
-  .map((period, k) => {
-    const members = rows.map((_, i) => i).filter((i) => periodOf[i] === period && i + 1 < rows.length);
-    return { from: members[Math.floor((members.length - 1) / 2)], color: periodColor[k] };
-  })
-  .filter((a) => a.from !== undefined);
-const labelled = rows.map((d, i) => ({ i, text: `${d[LABEL]}` })).filter((l) => l.text !== "");
+// One arrow per period, on the longest segment that leaves one of the period's points (picked in
+// the layer, where pixel lengths are known): a long segment has the most clear room around it
+const arrowCandidates = periods.map((period, k) => ({
+  members: rows.map((_, i) => i).filter((i) => periodOf[i] === period && i + 1 < rows.length),
+  color: periodColor[k],
+}));
+const labelled = rows.map((d, i) => ({ i, text: `${d[LABEL]}`, has: d[LABEL] != null })).filter((l) => l.has);
 
 const xs = rows.map((d) => d[UNEMPLOYMENT]);
 const ys = rows.map((d) => d[INFLATION]);
@@ -137,6 +138,19 @@ function TemporalLayer() {
   const { left, top, width, height } = useDrawingArea();
   const pts = rows.map((d) => [xScale(d[UNEMPLOYMENT]), yScale(d[INFLATION])]);
   const segments = pts.slice(1).map((p, i) => [pts[i], p]);
+  const drawn = (i: number) => pts[i].concat(pts[i + 1]).every(Number.isFinite);
+  const arrows = arrowCandidates
+    .map((c) => ({ ...c, members: c.members.filter(drawn) }))
+    .filter((c) => c.members.length > 0)
+    .map((c) => ({
+      from: c.members.reduce((best, i) =>
+        Math.hypot(pts[i + 1][0] - pts[i][0], pts[i + 1][1] - pts[i][1]) >
+        Math.hypot(pts[best + 1][0] - pts[best][0], pts[best + 1][1] - pts[best][1])
+          ? i
+          : best,
+      ),
+      color: c.color,
+    }));
 
   // Each label takes the nearest position around its point, stepping outwards ring by ring, whose
   // whole text box keeps its room from every segment, every other marker (a label beside another
