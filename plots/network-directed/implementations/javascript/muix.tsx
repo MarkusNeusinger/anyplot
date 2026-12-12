@@ -4,7 +4,8 @@
 // Quality: 81/100 | Updated: 2026-12-12
 
 import { ChartsContainer } from "@mui/x-charts/ChartsContainer";
-import { useDrawingArea, useXScale, useYScale } from "@mui/x-charts/hooks";
+import { LinePlot } from "@mui/x-charts/LineChart";
+import { useDrawingArea } from "@mui/x-charts/hooks";
 
 const t = window.ANYPLOT_TOKENS;
 
@@ -17,6 +18,7 @@ const NODE_PAD_X = 16;
 const CHAR_WIDTH = 8.6;
 const LABEL_SIZE = 15;
 const END_GAP = 6;
+const CURVE_STEPS = 24;
 const PAD_X_SHARE = 0.14;
 const PAD_Y_SHARE = 0.25;
 const WIDTH_PER_CALL = 1.6;
@@ -142,6 +144,11 @@ const edges = data.map((row) => {
 
 const weightLevels = [...new Set(edges.map((e) => e.weight))].sort((a, b) => a - b);
 
+// Pixel space of the drawing area: the axes below run over these units, so series values are pixels
+const { width: CANVAS_W, height: CANVAS_H } = window.ANYPLOT_SIZE;
+const drawW = CANVAS_W - MARGIN.left - MARGIN.right;
+const drawH = CANVAS_H - TITLE_HEIGHT - MARGIN.top - MARGIN.bottom;
+
 const xs = layoutNodes.map((n) => n.x);
 const ys = layoutNodes.map((n) => n.y);
 const minX = Math.min(...xs);
@@ -150,106 +157,118 @@ const minY = Math.min(...ys);
 const maxY = Math.max(...ys);
 const xPad = (maxX - minX) * PAD_X_SHARE;
 const yPad = (maxY - minY) * PAD_Y_SHARE;
-const xAxisMin = minX - xPad;
-const xAxisMax = maxX + xPad;
-const yAxisMin = minY - yPad;
-const yAxisMax = maxY + yPad;
+const toPx = (n: ModuleNode): [number, number] => [
+  ((n.x - (minX - xPad)) / (maxX + xPad - (minX - xPad))) * drawW,
+  drawH - ((n.y - (minY - yPad)) / (maxY + yPad - (minY - yPad))) * drawH,
+];
+
+// Each edge is one line series: its path in pixel space, ending at the target box border
+const edgeLines = edges.map((e, i) => {
+  const [x1, y1] = toPx(nodeById.get(e.source)!);
+  const d = nodeById.get(e.target)!;
+  const [x2, y2] = toPx(d);
+  let ctrl: [number, number] | null = null;
+  let tdx = x2 - x1;
+  let tdy = y2 - y1;
+  if (e.bidirectional) {
+    const s = nodeById.get(e.source)!;
+    const canonFrom = toPx(e.source < e.target ? s : d);
+    const canonTo = toPx(e.source < e.target ? d : s);
+    const cdx = canonTo[0] - canonFrom[0];
+    const cdy = canonTo[1] - canonFrom[1];
+    const cdist = Math.hypot(cdx, cdy);
+    const sign = e.source < e.target ? 1 : -1;
+    const bow = Math.max(55, cdist * 0.4) * sign;
+    ctrl = [(x1 + x2) / 2 + (-cdy / cdist) * bow, (y1 + y2) / 2 + (cdx / cdist) * bow];
+    tdx = x2 - ctrl[0];
+    tdy = y2 - ctrl[1];
+  }
+  const tdist = Math.hypot(tdx, tdy);
+  const ux = Math.abs(tdx / tdist);
+  const uy = Math.abs(tdy / tdist);
+  const stop =
+    Math.min(ux > 0 ? d.halfWidth / ux : Infinity, uy > 0 ? NODE_HALF_HEIGHT / uy : Infinity) + END_GAP;
+  const dirX = tdx / tdist;
+  const dirY = tdy / tdist;
+  const ex = x2 - dirX * stop;
+  const ey = y2 - dirY * stop;
+  const pts: Array<[number, number]> = [[x1, y1]];
+  if (ctrl) {
+    for (let k = 1; k < CURVE_STEPS; k++) {
+      const u = k / CURVE_STEPS;
+      pts.push([
+        (1 - u) * (1 - u) * x1 + 2 * (1 - u) * u * ctrl[0] + u * u * ex,
+        (1 - u) * (1 - u) * y1 + 2 * (1 - u) * u * ctrl[1] + u * u * ey,
+      ]);
+    }
+  }
+  pts.push([ex, ey]);
+  return { ...e, id: `edge-${i}`, pts, tip: [ex, ey] as [number, number], dir: [dirX, dirY] as [number, number] };
+});
+
+const edgeSeries = edgeLines.map((e) => ({
+  type: "line" as const,
+  id: e.id,
+  xAxisId: e.id,
+  data: e.pts.map((p) => drawH - p[1]),
+  color: e.flagged ? flagColor : t.inkSoft,
+  showMark: false,
+  disableHighlight: true,
+}));
+const edgeXAxes = edgeLines.map((e) => ({
+  id: e.id,
+  position: "none" as const,
+  scaleType: "linear" as const,
+  min: 0,
+  max: drawW,
+  data: e.pts.map((p) => p[0]),
+}));
+const edgeStyles = Object.fromEntries(
+  edgeLines.map((e) => [
+    `& .MuiLineElement-root[data-series="${e.id}"], & .MuiLineChart-line[data-series="${e.id}"]`,
+    {
+      strokeWidth: e.weight * WIDTH_PER_CALL,
+      strokeOpacity: e.flagged ? 0.95 : 0.68,
+    },
+  ]),
+);
+
+// Triangle arrowhead with its tip at the end of an edge
+const arrowPoints = (
+  tip: [number, number],
+  dir: [number, number],
+  len: number,
+  half: number,
+  ox: number,
+  oy: number,
+) => {
+  const tx = ox + tip[0];
+  const ty = oy + tip[1];
+  const bx = tx - dir[0] * len;
+  const by = ty - dir[1] * len;
+  return `${tx},${ty} ${bx - dir[1] * half},${by + dir[0] * half} ${bx + dir[1] * half},${by - dir[0] * half}`;
+};
 
 function DirectedNetworkOverlay() {
   const { left, top, width } = useDrawingArea();
-  const xScale = useXScale();
-  const yScale = useYScale();
 
   const legendX = left + width + 36;
   const legendY = top + 12;
 
   return (
     <g>
-      <defs>
-        <marker
-          id="np-arrow"
-          viewBox="0 0 12 10"
-          refX="11"
-          refY="5"
-          markerWidth="13"
-          markerHeight="11"
-          markerUnits="userSpaceOnUse"
-          orient="auto-start-reverse"
-        >
-          <path d="M0,0 L12,5 L0,10 Z" fill={t.inkSoft} />
-        </marker>
-        <marker
-          id="np-arrow-flag"
-          viewBox="0 0 12 10"
-          refX="11"
-          refY="5"
-          markerWidth="15"
-          markerHeight="13"
-          markerUnits="userSpaceOnUse"
-          orient="auto-start-reverse"
-        >
-          <path d="M0,0 L12,5 L0,10 Z" fill={flagColor} />
-        </marker>
-      </defs>
-
-      {edges.map((e, i) => {
-        const s = nodeById.get(e.source)!;
-        const d = nodeById.get(e.target)!;
-        const x1 = Number(xScale(s.x));
-        const y1 = Number(yScale(s.y));
-        const x2 = Number(xScale(d.x));
-        const y2 = Number(yScale(d.y));
-
-        // Control point of the curve (null for a straight edge) and the direction the edge arrives from
-        let ctrl: [number, number] | null = null;
-        let tdx = x2 - x1;
-        let tdy = y2 - y1;
-        if (e.bidirectional) {
-          const mx = (x1 + x2) / 2;
-          const my = (y1 + y2) / 2;
-          const canonFrom = e.source < e.target ? s : d;
-          const canonTo = e.source < e.target ? d : s;
-          const cdx = Number(xScale(canonTo.x)) - Number(xScale(canonFrom.x));
-          const cdy = Number(yScale(canonTo.y)) - Number(yScale(canonFrom.y));
-          const cdist = Math.hypot(cdx, cdy);
-          const nx = -cdy / cdist;
-          const ny = cdx / cdist;
-          const sign = e.source < e.target ? 1 : -1;
-          const bow = Math.max(55, cdist * 0.4) * sign;
-          ctrl = [mx + nx * bow, my + ny * bow];
-          tdx = x2 - ctrl[0];
-          tdy = y2 - ctrl[1];
-        }
-
-        // Stop at the target's box border: distance from its centre along the arrival direction
-        const tdist = Math.hypot(tdx, tdy);
-        const ux = Math.abs(tdx / tdist);
-        const uy = Math.abs(tdy / tdist);
-        const stop =
-          Math.min(ux > 0 ? d.halfWidth / ux : Infinity, uy > 0 ? NODE_HALF_HEIGHT / uy : Infinity) +
-          END_GAP;
-        const ex = x2 - (tdx / tdist) * stop;
-        const ey = y2 - (tdy / tdist) * stop;
-        const pathD = ctrl
-          ? `M ${x1} ${y1} Q ${ctrl[0]} ${ctrl[1]} ${ex} ${ey}`
-          : `M ${x1} ${y1} L ${ex} ${ey}`;
-
-        return (
-          <path
-            key={`${e.source}-${e.target}-${i}`}
-            d={pathD}
-            fill="none"
-            stroke={e.flagged ? flagColor : t.inkSoft}
-            strokeWidth={e.weight * WIDTH_PER_CALL}
-            strokeOpacity={e.flagged ? 0.95 : 0.68}
-            markerEnd={e.flagged ? "url(#np-arrow-flag)" : "url(#np-arrow)"}
-          />
-        );
-      })}
+      {edgeLines.map((e) => (
+        <polygon
+          key={`arrow-${e.id}`}
+          points={arrowPoints(e.tip, e.dir, e.flagged ? 15 : 13, e.flagged ? 6.3 : 5.4, left, top)}
+          fill={e.flagged ? flagColor : t.inkSoft}
+        />
+      ))}
 
       {layoutNodes.map((n) => {
-        const cx = Number(xScale(n.x));
-        const cy = Number(yScale(n.y));
+        const [px, py] = toPx(n);
+        const cx = left + px;
+        const cy = top + py;
         const color = String(layerColors.get(n.layer));
         const box = {
           x: cx - n.halfWidth,
@@ -300,15 +319,8 @@ function DirectedNetworkOverlay() {
         ))}
 
         <g transform={`translate(0, ${52 + layerNames.length * 32})`}>
-          <line
-            x1={0}
-            y1={0}
-            x2={32}
-            y2={0}
-            stroke={flagColor}
-            strokeWidth={2.3}
-            markerEnd="url(#np-arrow-flag)"
-          />
+          <line x1={0} y1={0} x2={22} y2={0} stroke={flagColor} strokeWidth={2.3} />
+          <polygon points={arrowPoints([32, 0], [1, 0], 15, 6.3, 0, 0)} fill={flagColor} />
           <text x={44} y={5} fontSize={14} fontWeight={600} fill={t.ink}>
             Upward dependency
           </text>
@@ -372,10 +384,12 @@ export default function Chart() {
         height={height - TITLE_HEIGHT}
         margin={MARGIN}
         skipAnimation
-        series={[]}
-        xAxis={[{ position: "none", scaleType: "linear", min: xAxisMin, max: xAxisMax }]}
-        yAxis={[{ position: "none", scaleType: "linear", min: yAxisMin, max: yAxisMax }]}
+        series={edgeSeries}
+        xAxis={edgeXAxes}
+        yAxis={[{ position: "none", scaleType: "linear", min: 0, max: drawH }]}
+        sx={edgeStyles}
       >
+        <LinePlot />
         <DirectedNetworkOverlay />
       </ChartsContainer>
     </div>
