@@ -38,19 +38,19 @@ const G = 9.81; // m/s²
 const trueA = -G / (2 * V0X ** 2);
 const trueB = V0Y / V0X;
 const flightRange = (-trueB - Math.sqrt(trueB ** 2 - 4 * trueA * H0)) / (2 * trueA);
-const data: Record<string, number>[] = [];
 let seed = 42;
-for (let i = 0; i < 85; i += 1) {
+const nextUniform = () => {
   seed = (seed * 1664525 + 1013904223) % 4294967296;
-  const x = (seed / 4294967296) * flightRange;
-  seed = (seed * 1664525 + 1013904223) % 4294967296;
-  const u1 = Math.max(seed / 4294967296, 1e-9);
-  seed = (seed * 1664525 + 1013904223) % 4294967296;
-  const u2 = seed / 4294967296;
+  return seed / 4294967296;
+};
+const data: Record<string, number>[] = Array.from({ length: 85 }, () => {
+  const x = nextUniform() * flightRange;
+  const u1 = Math.max(nextUniform(), 1e-9);
+  const u2 = nextUniform();
   const noise = Math.sqrt(-2 * Math.log(u1)) * Math.cos(2 * Math.PI * u2);
   const measured = Math.max(trueA * x ** 2 + trueB * x + H0 + noise * 0.4, 0);
-  data.push({ [X]: Number(x.toFixed(2)), [Y]: Number(measured.toFixed(2)) });
-}
+  return { [X]: Number(x.toFixed(2)), [Y]: Number(measured.toFixed(2)) };
+});
 
 // Plot: reads only data and the constants above
 const xs = data.map((d) => d[X]);
