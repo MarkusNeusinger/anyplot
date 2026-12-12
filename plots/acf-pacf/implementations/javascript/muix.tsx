@@ -183,7 +183,7 @@ export default function Chart() {
             y={CI}
             lineStyle={ciLineStyle}
             label="95% CI"
-            labelStyle={{ fontSize: 11, fill: t.inkSoft }}
+            labelStyle={{ fontSize: 14, fill: t.inkSoft }}
             labelAlign="end"
           />
           <ChartsReferenceLine y={-CI} lineStyle={ciLineStyle} />
