@@ -8,16 +8,24 @@ import Typography from "@mui/material/Typography";
 
 const t = window.ANYPLOT_TOKENS;
 
-// --- Data (in-memory, deterministic) ---------------------------------------
-// Annual coffee consumption per capita — top consuming countries (kg/person/year)
-const countries = ["Finland", "Norway", "Iceland", "Denmark", "Netherlands", "Sweden", "Switzerland"];
-const kgPerCapita = [12.0, 9.9, 9.0, 8.7, 8.4, 8.2, 7.9];
+// Columns: set these to your data's column names
+const COUNTRY = "Country"; // role: category
+const CONSUMPTION = "Coffee Consumption (kg per capita/year)"; // role: value
 
-const dataset = countries.map((country, i) => ({ country, kgPerCapita: kgPerCapita[i] }));
+// Data: annual coffee consumption per capita, top consuming countries
+const data = [
+  { [COUNTRY]: "Finland", [CONSUMPTION]: 12.0 },
+  { [COUNTRY]: "Norway", [CONSUMPTION]: 9.9 },
+  { [COUNTRY]: "Iceland", [CONSUMPTION]: 9.0 },
+  { [COUNTRY]: "Denmark", [CONSUMPTION]: 8.7 },
+  { [COUNTRY]: "Netherlands", [CONSUMPTION]: 8.4 },
+  { [COUNTRY]: "Sweden", [CONSUMPTION]: 8.2 },
+  { [COUNTRY]: "Switzerland", [CONSUMPTION]: 7.9 },
+];
 
+// Plot: reads only data and the constants above
 const TITLE_HEIGHT = 60;
 
-// --- Chart (default-exported component — the harness mounts it) -----------
 export default function Chart() {
   const { width, height } = window.ANYPLOT_SIZE;
 
@@ -31,15 +39,14 @@ export default function Chart() {
       <BarChart
         width={width}
         height={height - TITLE_HEIGHT}
-        dataset={dataset}
         colors={[t.palette[0]]}
         skipAnimation
         hideLegend
         xAxis={[
           {
             scaleType: "band",
-            dataKey: "country",
-            label: "Country",
+            data: data.map((d) => d[COUNTRY]),
+            label: COUNTRY,
             height: 72,
             tickLabelStyle: { fontSize: 16 },
             labelStyle: { fontSize: 18 },
@@ -47,7 +54,7 @@ export default function Chart() {
         ]}
         yAxis={[
           {
-            label: "Coffee Consumption (kg per capita/year)",
+            label: CONSUMPTION,
             width: 84,
             // headroom above the tallest bar so its outside value label is not clipped
             domainLimit: (min, max) => ({ min, max: max * 1.08 }),
@@ -57,8 +64,8 @@ export default function Chart() {
         ]}
         series={[
           {
-            dataKey: "kgPerCapita",
-            label: "Coffee consumption",
+            data: data.map((d) => d[CONSUMPTION]),
+            label: CONSUMPTION,
             barLabel: (item) => item.value?.toFixed(1),
             barLabelPlacement: "outside",
           },
