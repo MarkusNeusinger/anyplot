@@ -2,11 +2,11 @@
 // violin-basic: Basic Violin Plot
 // Library: muix 9.18.1 | JavaScript 22.23.5
 // Quality: 81/100 | Updated: 2026-12-12
+import { AreaPlot, LinePlot, MarkPlot } from "@mui/x-charts/LineChart";
 import { ChartsContainer } from "@mui/x-charts/ChartsContainer";
 import { ChartsGrid } from "@mui/x-charts/ChartsGrid";
 import { ChartsXAxis } from "@mui/x-charts/ChartsXAxis";
 import { ChartsYAxis } from "@mui/x-charts/ChartsYAxis";
-import { useXScale, useYScale } from "@mui/x-charts/hooks";
 
 const t = window.ANYPLOT_TOKENS;
 const TITLE = "violin-basic · javascript · muix · anyplot.ai";
@@ -44,10 +44,10 @@ const data = groupShapes.flatMap(([group, draw]) =>
 const categories = [...new Set(data.map((d) => d[CLASS_GROUP]))];
 
 // Per group: Tukey box stats and a Gaussian KDE (Silverman bandwidth) normalized
-// to its own peak. The grid ends a short way past the data, where the density
-// is nearly zero, and the outline closes to a point there, so each violin
-// tapers just beyond its data instead of being cut flat.
-const violins = categories.map((cat) => {
+// to its own peak. The density ends 1.5 bandwidths past the data, where it is
+// nearly zero, so each violin tapers just beyond its data instead of being cut flat.
+const HALF_WIDTH = 0.44; // violin half-width in group units (groups sit 1 apart)
+const stats = categories.map((cat) => {
   const values = data
     .filter((d) => d[CLASS_GROUP] === cat && d[SCORE] != null)
     .map((d) => d[SCORE])
@@ -60,84 +60,60 @@ const violins = categories.map((cat) => {
   };
   const [q1, median, q3] = [0.25, 0.5, 0.75].map(quantile);
   const inliers = values.filter((v) => v >= q1 - 1.5 * (q3 - q1) && v <= q3 + 1.5 * (q3 - q1));
-
   const mean = values.reduce((a, b) => a + b, 0) / n;
   const sd = Math.sqrt(values.reduce((a, b) => a + (b - mean) ** 2, 0) / (n - 1));
   const bandwidth = 0.9 * sd * Math.pow(n, -0.2);
-  const lo = values[0] - TAIL_BANDWIDTHS * bandwidth;
-  const hi = values[n - 1] + TAIL_BANDWIDTHS * bandwidth;
-  const grid = Array.from({ length: GRID_N }, (_, k) => lo + (k * (hi - lo)) / (GRID_N - 1));
-  const raw = grid.map((gy) => values.reduce((sum, v) => sum + Math.exp(-0.5 * ((gy - v) / bandwidth) ** 2), 0));
-  const peak = Math.max(...raw);
-
   return {
-    cat,
+    values,
+    bandwidth,
     q1,
     median,
     q3,
     whiskerLow: inliers[0],
     whiskerHigh: inliers[inliers.length - 1],
-    grid,
-    density: raw.map((v) => v / peak),
+    lo: values[0] - TAIL_BANDWIDTHS * bandwidth,
+    hi: values[n - 1] + TAIL_BANDWIDTHS * bandwidth,
   };
 });
 
-const gridMin = Math.min(...violins.map((v) => v.grid[0]));
-const gridMax = Math.max(...violins.map((v) => v.grid[GRID_N - 1]));
-const yPad = (gridMax - gridMin) * 0.03;
+const gridMin = Math.min(...stats.map((s) => s.lo));
+const gridMax = Math.max(...stats.map((s) => s.hi));
+const scorePad = (gridMax - gridMin) * 0.03;
 
-// The community package has no violin component: a custom SVG layer placed
-// through the chart's own band/linear scales draws one inside ChartsContainer.
-function Violins() {
-  const xScale = useXScale();
-  const yScale = useYScale();
-  const band = xScale.bandwidth();
-  const violinHalfWidth = band * 0.44;
-  const boxHalfWidth = Math.min(16, band * 0.09);
+// One shared score grid: an even sweep plus every summary value, so each box,
+// whisker and median line starts and ends exactly on its statistic.
+const scores = [
+  ...new Set([
+    ...Array.from({ length: GRID_N }, (_, k) => gridMin + (k * (gridMax - gridMin)) / (GRID_N - 1)),
+    ...stats.flatMap((s) => [s.q1, s.median, s.q3, s.whiskerLow, s.whiskerHigh, s.lo, s.hi]),
+  ]),
+].sort((a, b) => a - b);
 
-  return (
-    <g>
-      {violins.map(({ cat, grid, density, q1, median, q3, whiskerLow, whiskerHigh }, i) => {
-        const color = t.palette[i];
-        const center = xScale(cat) + band / 2;
-        const leftSide = grid.map((gy, k) => `${center - density[k] * violinHalfWidth},${yScale(gy)}`);
-        const rightSide = grid.map((gy, k) => `${center + density[k] * violinHalfWidth},${yScale(gy)}`).reverse();
-        const bottomTip = `${center},${yScale(grid[0])}`;
-        const topTip = `${center},${yScale(grid[GRID_N - 1])}`;
-        const violinPath = `M${bottomTip} L${leftSide.join(" L")} L${topTip} L${rightSide.join(" L")} Z`;
-
-        return (
-          <g key={cat}>
-            <path
-              d={violinPath}
-              fill={color}
-              fillOpacity={0.5}
-              stroke={color}
-              strokeWidth={1.75}
-              strokeLinejoin="round"
-            />
-            <line x1={center} x2={center} y1={yScale(whiskerLow)} y2={yScale(whiskerHigh)} stroke={t.ink} strokeWidth={1.5} />
-            <rect
-              x={center - boxHalfWidth}
-              y={yScale(q3)}
-              width={boxHalfWidth * 2}
-              height={Math.max(1, yScale(q1) - yScale(q3))}
-              fill={t.ink}
-              rx={3}
-            />
-            <line
-              x1={center - boxHalfWidth}
-              x2={center + boxHalfWidth}
-              y1={yScale(median)}
-              y2={yScale(median)}
-              stroke={t.pageBg}
-              strokeWidth={2.5}
-            />
-          </g>
-        );
-      })}
-    </g>
+// Each violin is a stacked area pair: an invisible offset up to the lower edge
+// plus a band twice the density wide, so the filled band is the mirrored density.
+// Whisker, quartile box and median are line series that exist only inside their range.
+const series = stats.flatMap((s, i) => {
+  const center = i + 1;
+  const raw = scores.map((x) =>
+    x < s.lo || x > s.hi ? 0 : s.values.reduce((sum, v) => sum + Math.exp(-0.5 * ((x - v) / s.bandwidth) ** 2), 0),
   );
+  const peak = Math.max(...raw);
+  const inside = scores.map((x) => x >= s.lo && x <= s.hi);
+  const half = raw.map((r) => (r / peak) * HALF_WIDTH);
+  const within = (from, to) => scores.map((x) => (x >= from && x <= to ? center : null));
+  const color = t.palette[i];
+  return [
+    { id: `edge${i}`, data: half.map((h, k) => (inside[k] ? center - h : null)), stack: `violin${i}`, color, showMark: false },
+    { id: `body${i}`, data: half.map((h, k) => (inside[k] ? 2 * h : null)), stack: `violin${i}`, area: true, color, showMark: false },
+    { id: `whisker${i}`, data: within(s.whiskerLow, s.whiskerHigh), color: t.ink, showMark: false },
+    { id: `box${i}`, data: within(s.q1, s.q3), color: t.ink, showMark: false },
+    { id: `median${i}`, data: scores.map((x) => (x === s.median ? center : null)), color: t.pageBg, showMark: true },
+  ];
+});
+
+// The median is drawn by the mark slot: a short page-colored bar across the box.
+function MedianMark({ x, y }) {
+  return <line x1={x} x2={x} y1={y - 11} y2={y + 11} stroke={t.pageBg} strokeWidth={3} />;
 }
 
 export default function Chart() {
@@ -160,44 +136,51 @@ export default function Chart() {
       <ChartsContainer
         width={window.ANYPLOT_SIZE.width}
         height={chartHeight}
-        series={[]}
+        series={series.map((s) => ({ ...s, type: "line", curve: "linear" }))}
         skipAnimation
-        margin={{ top: 32, right: 50, bottom: 16, left: 24 }}
+        margin={{ top: 16, right: 50, bottom: 16, left: 24 }}
         xAxis={[
           {
-            id: "groups",
-            data: categories,
-            scaleType: "band",
-            height: 76,
-            label: CLASS_GROUP,
+            id: "scores",
+            scaleType: "linear",
+            data: scores,
+            min: gridMin - scorePad,
+            max: gridMax + scorePad,
+            height: 64,
+            label: SCORE,
             labelStyle: { fontSize: 16 },
             tickLabelStyle: { fontSize: 16 },
           },
         ]}
         yAxis={[
           {
-            id: "scores",
-            min: gridMin - yPad,
-            max: gridMax + yPad,
-            width: 84,
-            label: SCORE,
+            id: "groups",
+            scaleType: "linear",
+            min: 0.45,
+            max: categories.length + 0.55,
+            reverse: true,
+            tickInterval: categories.map((_, i) => i + 1),
+            valueFormatter: (v) => categories[v - 1] ?? "",
+            width: 160,
+            label: CLASS_GROUP,
             labelStyle: { fontSize: 16 },
-            tickLabelStyle: { fontSize: 14 },
+            tickLabelStyle: { fontSize: 16 },
           },
         ]}
+        sx={{
+          // line series order per violin: edge, body, whisker, box, median
+          "& .MuiLineChart-area": { fillOpacity: 0.6 },
+          "& g:nth-of-type(5n+1) > .MuiLineChart-line, & g:nth-of-type(5n+2) > .MuiLineChart-line": { strokeWidth: 1.75 },
+          "& g:nth-of-type(5n+3) > .MuiLineChart-line": { strokeWidth: 1.5 },
+          "& g:nth-of-type(5n+4) > .MuiLineChart-line": { strokeWidth: 22, strokeLinecap: "butt" },
+        }}
       >
-        <ChartsGrid
-          horizontal
-          sx={{
-            "& .MuiChartsGrid-line": {
-              stroke: t.grid,
-              opacity: 0.2,
-            },
-          }}
-        />
-        <Violins />
-        <ChartsXAxis axisId="groups" disableTicks />
-        <ChartsYAxis axisId="scores" />
+        <ChartsGrid vertical sx={{ "& .MuiChartsGrid-line": { stroke: t.grid, opacity: 0.2 } }} />
+        <AreaPlot />
+        <LinePlot />
+        <MarkPlot slots={{ mark: MedianMark }} />
+        <ChartsXAxis axisId="scores" />
+        <ChartsYAxis axisId="groups" disableTicks />
       </ChartsContainer>
     </div>
   );
