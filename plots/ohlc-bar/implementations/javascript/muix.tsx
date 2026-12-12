@@ -1,7 +1,7 @@
 // anyplot.ai
 // ohlc-bar: OHLC Bar Chart
-// Library: muix 9.16.0 | JavaScript 22.23.3
-// Quality: 86/100 | Updated: 2026-10-24
+// Library: muix 9.18.1 | JavaScript 22.23.5
+// Quality: 80/100 | Updated: 2026-12-12
 
 import { ChartsContainer } from "@mui/x-charts/ChartsContainer";
 import { ChartsGrid } from "@mui/x-charts/ChartsGrid";
@@ -13,7 +13,7 @@ const t = window.ANYPLOT_TOKENS;
 
 // Constants
 const TITLE = "ohlc-bar · javascript · muix · anyplot.ai";
-const PRICE_AXIS_LABEL = "Price (USD)";
+const PRICE_AXIS_LABEL = "ACME Corp. share price (USD)";
 const TITLE_HEIGHT = 56;
 const Y_PAD_SHARE = 0.06;
 const TICK_INTERVAL_STEP = 5;
@@ -50,27 +50,27 @@ const data: Array<Record<string, string | number>> = [
   { [DATE]: "2024-01-30", [OPEN]: 235.58, [HIGH]: 237.45, [LOW]: 231.38, [CLOSE]: 233.19 },
   { [DATE]: "2024-01-31", [OPEN]: 232.88, [HIGH]: 236.12, [LOW]: 229.76, [CLOSE]: 231.42 },
   { [DATE]: "2024-02-01", [OPEN]: 231.76, [HIGH]: 236.48, [LOW]: 230.52, [CLOSE]: 234.86 },
-  { [DATE]: "2024-02-02", [OPEN]: 235.21, [HIGH]: 239.62, [LOW]: 233.84, [CLOSE]: 237.94 },
-  { [DATE]: "2024-02-05", [OPEN]: 237.62, [HIGH]: 239.44, [LOW]: 233.91, [CLOSE]: 235.78 },
-  { [DATE]: "2024-02-06", [OPEN]: 236.12, [HIGH]: 240.35, [LOW]: 234.68, [CLOSE]: 238.65 },
-  { [DATE]: "2024-02-07", [OPEN]: 238.98, [HIGH]: 242.84, [LOW]: 237.21, [CLOSE]: 241.12 },
-  { [DATE]: "2024-02-08", [OPEN]: 240.79, [HIGH]: 242.56, [LOW]: 237.14, [CLOSE]: 239.08 },
-  { [DATE]: "2024-02-09", [OPEN]: 239.42, [HIGH]: 243.91, [LOW]: 238.05, [CLOSE]: 242.18 },
-  { [DATE]: "2024-02-12", [OPEN]: 241.86, [HIGH]: 244.12, [LOW]: 238.22, [CLOSE]: 240.04 },
-  { [DATE]: "2024-02-13", [OPEN]: 239.71, [HIGH]: 242.15, [LOW]: 235.88, [CLOSE]: 237.62 },
-  { [DATE]: "2024-02-14", [OPEN]: 237.98, [HIGH]: 242.64, [LOW]: 236.54, [CLOSE]: 240.89 },
-  { [DATE]: "2024-02-15", [OPEN]: 241.24, [HIGH]: 245.38, [LOW]: 239.72, [CLOSE]: 243.65 },
-  { [DATE]: "2024-02-16", [OPEN]: 243.31, [HIGH]: 245.19, [LOW]: 239.84, [CLOSE]: 241.72 },
-  { [DATE]: "2024-02-20", [OPEN]: 244.51, [HIGH]: 246.78, [LOW]: 241.12, [CLOSE]: 242.96 },
-  { [DATE]: "2024-02-21", [OPEN]: 243.29, [HIGH]: 247.85, [LOW]: 241.94, [CLOSE]: 246.12 },
-  { [DATE]: "2024-02-22", [OPEN]: 246.48, [HIGH]: 250.42, [LOW]: 244.86, [CLOSE]: 248.75 },
-  { [DATE]: "2024-02-23", [OPEN]: 248.41, [HIGH]: 250.36, [LOW]: 244.92, [CLOSE]: 246.88 },
-  { [DATE]: "2024-02-26", [OPEN]: 247.22, [HIGH]: 251.64, [LOW]: 245.78, [CLOSE]: 249.92 },
-  { [DATE]: "2024-02-27", [OPEN]: 249.58, [HIGH]: 251.84, [LOW]: 246.15, [CLOSE]: 248.04 },
-  { [DATE]: "2024-02-28", [OPEN]: 248.39, [HIGH]: 252.91, [LOW]: 246.98, [CLOSE]: 251.18 },
-  { [DATE]: "2024-02-29", [OPEN]: 251.54, [HIGH]: 255.12, [LOW]: 249.62, [CLOSE]: 253.46 },
-  { [DATE]: "2024-03-01", [OPEN]: 253.12, [HIGH]: 255.28, [LOW]: 249.74, [CLOSE]: 251.82 },
-  { [DATE]: "2024-03-04", [OPEN]: 252.18, [HIGH]: 256.84, [LOW]: 250.88, [CLOSE]: 255.14 },
+  { [DATE]: "2024-02-02", [OPEN]: 235.21, [HIGH]: 244.9, [LOW]: 233.84, [CLOSE]: 243.1 },
+  { [DATE]: "2024-02-05", [OPEN]: 244.8, [HIGH]: 246.1, [LOW]: 239.4, [CLOSE]: 240.55 },
+  { [DATE]: "2024-02-06", [OPEN]: 240.1, [HIGH]: 241.3, [LOW]: 235.2, [CLOSE]: 236.02 },
+  { [DATE]: "2024-02-07", [OPEN]: 236.4, [HIGH]: 238.15, [LOW]: 232.6, [CLOSE]: 233.18 },
+  { [DATE]: "2024-02-08", [OPEN]: 233.5, [HIGH]: 235.9, [LOW]: 230.85, [CLOSE]: 234.77 },
+  { [DATE]: "2024-02-09", [OPEN]: 234.2, [HIGH]: 235.05, [LOW]: 228.4, [CLOSE]: 229.12 },
+  { [DATE]: "2024-02-12", [OPEN]: 229.5, [HIGH]: 231.2, [LOW]: 226.3, [CLOSE]: 227.04 },
+  { [DATE]: "2024-02-13", [OPEN]: 226.6, [HIGH]: 229.9, [LOW]: 224.15, [CLOSE]: 228.88 },
+  { [DATE]: "2024-02-14", [OPEN]: 228.95, [HIGH]: 232.4, [LOW]: 227.8, [CLOSE]: 231.76 },
+  { [DATE]: "2024-02-15", [OPEN]: 232.1, [HIGH]: 236.85, [LOW]: 231.3, [CLOSE]: 236.2 },
+  { [DATE]: "2024-02-16", [OPEN]: 236.4, [HIGH]: 238.0, [LOW]: 234.1, [CLOSE]: 235.45 },
+  { [DATE]: "2024-02-20", [OPEN]: 235.9, [HIGH]: 241.75, [LOW]: 235.2, [CLOSE]: 240.88 },
+  { [DATE]: "2024-02-21", [OPEN]: 241.1, [HIGH]: 243.15, [LOW]: 238.9, [CLOSE]: 242.64 },
+  { [DATE]: "2024-02-22", [OPEN]: 242.9, [HIGH]: 250.8, [LOW]: 242.1, [CLOSE]: 249.95 },
+  { [DATE]: "2024-02-23", [OPEN]: 250.1, [HIGH]: 251.0, [LOW]: 247.35, [CLOSE]: 248.2 },
+  { [DATE]: "2024-02-26", [OPEN]: 248.6, [HIGH]: 252.14, [LOW]: 247.9, [CLOSE]: 251.4 },
+  { [DATE]: "2024-02-27", [OPEN]: 251.2, [HIGH]: 253.1, [LOW]: 249.05, [CLOSE]: 250.12 },
+  { [DATE]: "2024-02-28", [OPEN]: 250.4, [HIGH]: 254.3, [LOW]: 249.6, [CLOSE]: 253.18 },
+  { [DATE]: "2024-02-29", [OPEN]: 253.5, [HIGH]: 255.12, [LOW]: 251.2, [CLOSE]: 252.3 },
+  { [DATE]: "2024-03-01", [OPEN]: 252.6, [HIGH]: 256.4, [LOW]: 251.75, [CLOSE]: 255.7 },
+  { [DATE]: "2024-03-04", [OPEN]: 256.0, [HIGH]: 257.2, [LOW]: 252.9, [CLOSE]: 253.75 },
 ];
 
 // Plot: reads only data and the constants above
