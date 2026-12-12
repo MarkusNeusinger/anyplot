@@ -26,7 +26,7 @@ const OVERSOLD_THRESHOLD = 30;
 
 // Columns: set these to your data's column names
 const DATE = "Trading date"; // role: date
-const CLOSE = "Close price ($)"; // role: close
+const CLOSE = "Close price ($)"; // context column for the subtitle
 const RSI = "RSI (14-period)"; // role: rsi
 
 // Data: replace this block with your own records
@@ -80,19 +80,11 @@ const visibleDates = isoDates.slice(isoDates.length - RSI_PERIODS);
 const visibleCloses = allCloses.slice(allCloses.length - RSI_PERIODS);
 const visibleRsi = rawRsi.slice(rawRsi.length - RSI_PERIODS);
 
-const data: Array<{
-  [DATE]: string;
-  [CLOSE]: number;
-  [RSI]: number;
-}> = [];
-
-for (let i = 0; i < RSI_PERIODS; i += 1) {
-  data.push({
-    [DATE]: visibleDates[i],
-    [CLOSE]: visibleCloses[i],
-    [RSI]: Number(visibleRsi[i].toFixed(2)),
-  });
-}
+const data = visibleDates.map((day, i) => ({
+  [DATE]: day,
+  [CLOSE]: visibleCloses[i],
+  [RSI]: Number(visibleRsi[i].toFixed(2)),
+}));
 
 // Plot: reads only data and the constants above
 const nPeriods = data.length;
@@ -109,6 +101,11 @@ const closeUnit = unitMatch ? unitMatch[1] : "";
 
 const dateValues = data.map((row) => row[DATE]);
 const closes = data.map((row) => row[CLOSE]);
+const closeSummary =
+  typeof closes[0] === "number" &&
+  typeof closes[closes.length - 1] === "number"
+    ? `, close ${closeUnit}${closes[0].toFixed(1)} → ${closeUnit}${closes[closes.length - 1].toFixed(1)}`
+    : "";
 const rsiValues = data.map((row) => row[RSI]);
 
 const overboughtPeriods = rsiValues.filter(
@@ -204,9 +201,8 @@ export default function Chart() {
         >
           Wilder&apos;s {LOOKBACK}-period RSI over {nPeriods} periods (
           {formatIsoDate(dateValues[0])} to{" "}
-          {formatIsoDate(dateValues[dateValues.length - 1])}, close {closeUnit}
-          {closes[0].toFixed(1)} → {closeUnit}
-          {closes[closes.length - 1].toFixed(1)}) · {overboughtPeriods}{" "}
+          {formatIsoDate(dateValues[dateValues.length - 1])}
+          {closeSummary}) · {overboughtPeriods}{" "}
           overbought (&ge;{OVERBOUGHT_THRESHOLD}) &amp; {oversoldPeriods}{" "}
           oversold (&le;{OVERSOLD_THRESHOLD}) periods
         </div>
