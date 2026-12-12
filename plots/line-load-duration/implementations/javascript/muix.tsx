@@ -1,7 +1,7 @@
 // anyplot.ai
 // line-load-duration: Load Duration Curve for Energy Systems
 // Library: muix 9.18.1 | JavaScript 22.23.5
-// Quality: 88/100 | Updated: 2026-12-12
+// Quality: 90/100 | Updated: 2026-12-12
 import { LineChart } from "@mui/x-charts/LineChart";
 import { ChartsReferenceLine } from "@mui/x-charts/ChartsReferenceLine";
 import { ChartsGrid } from "@mui/x-charts/ChartsGrid";
@@ -61,11 +61,15 @@ const loadFactor = (energy / (peakLoad * step * n)) * 100;
 
 // Ordered tiers take steps of the sequential ramp. Text on a fill takes the ink that the luminance of
 // the visible fill calls for: the tier colour at FILL_OPACITY over the page.
-const seqRgb = t.seq.map((hex: string) => [1, 3, 5].map((i) => parseInt(hex.slice(i, i + 2), 16)));
-const pageRgb = [1, 3, 5].map((i) => parseInt(t.pageBg.slice(i, i + 2), 16));
-const tierRgb = TIERS.map((_, i) =>
-  seqRgb[0].map((c: number, k: number) => Math.round(c + ((seqRgb[1][k] - c) * i) / (TIERS.length - 1))),
-);
+const hexRgb = (hex: string) => [1, 3, 5].map((i) => parseInt(hex.slice(i, i + 2), 16));
+const rampAt = (stops: [number, string][], x: number) => {
+  const i = Math.max(1, stops.findIndex(([p]) => p >= x));
+  const [[p0, c0], [p1, c1]] = [stops[i - 1], stops[i]];
+  const f = (x - p0) / (p1 - p0);
+  return hexRgb(c0).map((c, k) => Math.round(c + (hexRgb(c1)[k] - c) * f));
+};
+const pageRgb = hexRgb(t.pageBg);
+const tierRgb = TIERS.map((_, i) => rampAt(t.seqMarks, i / (TIERS.length - 1)));
 const tierColors = tierRgb.map((rgb) => `rgb(${rgb.join(", ")})`);
 const tierInks = tierRgb.map((rgb) => {
   const [r, g, b] = rgb
