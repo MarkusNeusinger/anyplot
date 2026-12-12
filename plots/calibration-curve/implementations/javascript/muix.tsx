@@ -13,8 +13,7 @@ const t = window.ANYPLOT_TOKENS;
 
 // Columns: set these to your data's column names
 const Y_TRUE = "Fraction of Positives"; // role: y_true
-const Y_PROB = "Logistic regression (screening)"; // role: y_prob
-const Y_PROB_B = "Boosted trees, uncalibrated"; // role: extra
+const Y_PROBS = ["Logistic regression (screening)", "Boosted trees, uncalibrated"]; // role: y_prob
 
 // Data: replace this block with your own records, one object per row
 // Predicted disease risk from a well-calibrated logistic-regression screening
@@ -51,10 +50,11 @@ const data = (() => {
     sigmoid(logit(clamp01(risk) * 0.998 + 0.001) * overconfidenceScale),
   );
 
+  const predictions = [predAArr, predBArr];
+
   return yTrueArr.map((truth, i) => ({
     [Y_TRUE]: truth,
-    [Y_PROB]: predAArr[i],
-    [Y_PROB_B]: predBArr[i],
+    ...Object.fromEntries(Y_PROBS.map((col, k) => [col, predictions[k][i]])),
   }));
 })();
 
@@ -64,7 +64,7 @@ const yTrue = data.map((d) => d[Y_TRUE]);
 
 // Per model: bin counts, mean predicted probability and fraction of positives
 // per bin, then ECE (bin-weighted |fraction − mean prediction|) and Brier score
-const models = [Y_PROB, Y_PROB_B].map((col) => {
+const models = Y_PROBS.map((col) => {
   const pred = data.map((d) => d[col]);
   const count = Array(NUM_BINS).fill(0);
   const sumPred = Array(NUM_BINS).fill(0);
