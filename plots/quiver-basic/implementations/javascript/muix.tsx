@@ -10,7 +10,7 @@ import { ChartsSurface } from "@mui/x-charts/ChartsSurface";
 import { ContinuousColorLegend } from "@mui/x-charts/ChartsLegend";
 import { ChartsXAxis } from "@mui/x-charts/ChartsXAxis";
 import { ChartsYAxis } from "@mui/x-charts/ChartsYAxis";
-import { useXScale, useYScale, useZColorScale } from "@mui/x-charts/hooks";
+import { LinePlot, MarkPlot } from "@mui/x-charts/LineChart";
 
 const t = window.ANYPLOT_TOKENS;
 
@@ -18,6 +18,7 @@ const t = window.ANYPLOT_TOKENS;
 const ARROW_SHARE = 0.85; // the longest arrow as a share of the grid spacing
 const PAD_SHARE = 0.03; // padding around the arrow extent, share of the span
 const HEAD_PX = 10; // arrow head length, px
+const HEAD_ANGLE = 0.4; // half-opening of the arrow head, rad
 const HEAD_SHARE = 0.6; // a short arrow's head as a share of its own length
 const TITLE_H = 48;
 const SUBTITLE_H = 28;
@@ -91,38 +92,32 @@ const rampAt = (stops, v) => {
   return "#" + [0, 1, 2].map((k) => Math.round(ch(c0, k) + (ch(c1, k) - ch(c0, k)) * f).toString(16).padStart(2, "0")).join("");
 };
 
+// Each arrow is one line series through five points: tail, tip, left wing, tip, right wing.
+// The x axis lists every point of every arrow, and a series holds values only at its own five.
+// The head length is HEAD_PX on screen at the plot's scale, at most HEAD_SHARE of the arrow.
+const sidePx = Math.min(window.ANYPLOT_SIZE.width - LEGEND_W - Y_AXIS_W, window.ANYPLOT_SIZE.height - TITLE_H - SUBTITLE_H - X_AXIS_H) - 2 * GAP;
+const unitsPerPx = span / sidePx;
+const outlines = arrows.map((a) => {
+  const len = Math.hypot(a.x1 - a.x0, a.y1 - a.y0);
+  if (len < 1e-9) return [[a.x0, a.y0]];
+  const angle = Math.atan2(a.y1 - a.y0, a.x1 - a.x0);
+  const head = Math.min(HEAD_PX * unitsPerPx, HEAD_SHARE * len);
+  const wing = (w) => [a.x1 - head * Math.cos(angle + w), a.y1 - head * Math.sin(angle + w)];
+  return [[a.x0, a.y0], [a.x1, a.y1], wing(-HEAD_ANGLE), [a.x1, a.y1], wing(HEAD_ANGLE)];
+});
+const pointsPerArrow = Math.max(...outlines.map((o) => o.length));
+const axisX = outlines.flatMap((o) => Array.from({ length: pointsPerArrow }, (_, j) => (o[j] ?? o[0])[0]));
+const lineSeries = outlines.map((o, i) => ({
+  type: "line",
+  curve: "linear",
+  id: `arrow-${i}`,
+  color: rampAt(t.seqMarks, arrows[i].speed / maxSpeed),
+  showMark: o.length === 1,
+  data: axisX.map((_, k) => (Math.floor(k / pointsPerArrow) === i ? (o[k % pointsPerArrow] ?? o[0])[1] : null)),
+}));
+
 const TITLE = "Cyclonic Wind Field · quiver-basic · javascript · muix · anyplot.ai";
 const SUBTITLE = `${rows.length} grid points ${spacing} ${xUnit} apart · arrow length proportional to magnitude, longest ${maxSpeed.toFixed(1)} ${speedUnit}`;
-
-function QuiverArrows() {
-  const xScale = useXScale();
-  const yScale = useYScale();
-  const colorScale = useZColorScale("speed");
-  return (
-    <g strokeLinecap="round">
-      {arrows.map((a, i) => {
-        const px0 = xScale(a.x0);
-        const py0 = yScale(a.y0);
-        const px1 = xScale(a.x1);
-        const py1 = yScale(a.y1);
-        const length = Math.hypot(px1 - px0, py1 - py0);
-        const color = colorScale(a.speed);
-        if (length < 1) return <circle key={i} cx={px0} cy={py0} r={2.5} fill={color} />;
-        const angle = Math.atan2(py1 - py0, px1 - px0);
-        const head = Math.min(HEAD_PX, HEAD_SHARE * length);
-        const points = [angle - 0.4, angle + 0.4]
-          .map((w) => `${px1 - head * Math.cos(w)},${py1 - head * Math.sin(w)}`)
-          .join(" ");
-        return (
-          <g key={i}>
-            <line x1={px0} y1={py0} x2={px1} y2={py1} stroke={color} strokeWidth={2.2} />
-            <polygon points={`${px1},${py1} ${points}`} fill={color} />
-          </g>
-        );
-      })}
-    </g>
-  );
-}
 
 export default function Chart() {
   const { width, height } = window.ANYPLOT_SIZE;
@@ -144,7 +139,7 @@ export default function Chart() {
         width={plotW}
         height={plotH}
         skipAnimation
-        series={[]}
+        series={lineSeries}
         margin={{ top: sideY, bottom: sideY, left: sideX, right: sideX }}
         zAxis={[
           {
@@ -155,6 +150,7 @@ export default function Chart() {
         xAxis={[
           {
             scaleType: "linear",
+            data: axisX,
             min: xMid - span / 2,
             max: xMid + span / 2,
             label: X,
@@ -191,11 +187,13 @@ export default function Chart() {
           </div>
           <ChartsSurface
             sx={{
+              "& .MuiLineChart-line": { strokeWidth: 2.2, strokeLinecap: "round", strokeLinejoin: "round" },
               "& .MuiChartsAxis-line": { stroke: t.inkSoft },
               "& .MuiChartsAxis-tick": { stroke: t.inkSoft },
             }}
           >
-            <QuiverArrows />
+            <LinePlot />
+            <MarkPlot />
             <ChartsXAxis />
             <ChartsYAxis />
           </ChartsSurface>
