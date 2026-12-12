@@ -13,37 +13,40 @@ preview_url_light: https://storage.googleapis.com/anyplot-images/plots/line-conf
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/line-confidence/javascript/muix/plot-dark.png
 preview_html_light: https://storage.googleapis.com/anyplot-images/plots/line-confidence/javascript/muix/plot-light.html
 preview_html_dark: https://storage.googleapis.com/anyplot-images/plots/line-confidence/javascript/muix/plot-dark.html
-quality_score: 88
+quality_score: 85
 review:
   strengths:
-  - 'Central line (3.5 px, #009E73) drawn over a 0.24-opacity band of the same hue:
-    the band clearly belongs to its line and gridlines remain visible through it in
-    both themes'
+  - 'Central 3.5 px #009E73 line over a 0.24-opacity band of the same hue: the band
+    clearly belongs to its line and gridlines stay visible through it in both themes'
   - Legend names both elements and states what the band is ('95 % prediction interval'),
     with swatches matching the line and the band opacity
-  - 'Idiomatic MUI X v9 composition: ChartsDataProvider + LinePlot + ChartsGrid with
-    a custom SVG band layer built from useXScale/useYScale'
-  - Axis-triggered tooltip shows mean with lower-upper interval in the HTML view,
-    with ChartsAxisHighlight and full dates in the tooltip vs short dates on ticks
-  - Realistic DAU forecast whose interval widens with the horizon; subtitle quantifies
+  - Axis-triggered tooltip shows the mean with its lower-upper interval in the HTML
+    view, with ChartsAxisHighlight and full dates in the tooltip vs short dates on
+    ticks
+  - Realistic DAU forecast whose interval widens with the horizon; the subtitle quantifies
     the widening from the data
   weaknesses:
+  - 'LM-01 (code): the x axis uses scaleType ''time'' over dates parsed as local midnight
+    (new Date(`${d[DATE]}T00:00:00`)), so ticks and tooltip follow the browser''s
+    time zone, which the library prompt forbids → scaleType ''utc'' with new Date(d[DATE]),
+    tickMinStep: 24*60*60*1000, and UTC date formatters. Likely cause: xAxis scaleType
+    at line 153 and the date parse at line 49.'
   - 'Suggestion: the band could be expressed with native MUI X area series (a transparent
-    lower series stacked under a width series) instead of a hand-built path, if the
-    null-gap handling can be kept.'
-  - 'Suggestion: a slightly heavier subtitle or tighter header spacing would bring
-    the legend closer to the title block.'
+    lower series stacked under a width series) instead of the hand-built path, if
+    the null-gap handling can be kept.'
+  - 'Suggestion: tightening the gap between the subtitle and the legend would bind
+    the header block closer together.'
   image_description: |-
     Light render (plot-light.png):
       Background: warm off-white #FAF8F1, not pure white.
-      Chrome: bold dark title "line-confidence · javascript · muix · anyplot.ai", grey subtitle "60 days, Jan 1, 2024 – Feb 29, 2024 · band width 1,176 users at the start, 6,958 users at the end", centered legend (green line "Daily active users (forecast mean)", light green swatch "95 % prediction interval"), y-axis "Daily active users (forecast mean)" with ticks 10,000–19,000, x-axis "Date" with weekly ticks Jan 7 – Feb 25, subtle horizontal grid. All readable.
-      Data: solid #009E73 line oscillating with a two-week cycle on a rising trend from ~12,000 to ~15,400, over a translucent green band that widens from ~1,200 to ~7,000 users; gridlines visible through the band.
+      Chrome: 600-weight dark title "line-confidence · javascript · muix · anyplot.ai" (~30 % of width), inkSoft subtitle "60 days, Jan 1, 2024 – Feb 29, 2024 · band width 1,176 users at the start, 6,958 users at the end", centred HTML legend (green line swatch "Daily active users (forecast mean)", translucent green swatch "95 % prediction interval"), y-axis title "Daily active users (forecast mean)" with ticks 10,000–19,000, x-axis title "Date" with weekly ticks Jan 7 – Feb 25, subtle horizontal grid. All text readable.
+      Data: solid 3.5 px #009E73 line with a two-week cycle on a rising trend (~12,000 to ~15,400), drawn over a same-hue band at 0.24 opacity that widens from ~1,200 to ~7,000 users; gridlines visible through the band; band spans edge to edge.
       Legibility verdict: PASS
 
     Dark render (plot-dark.png):
       Background: warm near-black #1A1A17, not pure black.
-      Chrome: title, subtitle, legend, axis titles and tick labels in light ink; no dark-on-dark text; grid subtle but visible.
-      Data: identical #009E73 line and same-hue band at the same opacity (reads as deep green on the dark page, distinct from the background); only chrome flipped.
+      Chrome: title, subtitle, legend text, axis titles and tick labels in light ink; no dark-on-dark text; grid subtle but visible.
+      Data: identical #009E73 line and same-hue 0.24-opacity band (deep green on the dark page, distinct from the background, gridlines visible through it); only chrome flipped.
       Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
@@ -55,22 +58,21 @@ review:
         score: 8
         max: 8
         passed: true
-        comment: Title 22 px, axis titles 16 px, ticks 14 px, legend 15 px set explicitly;
-          all readable in both themes
+        comment: Title 22 px, subtitle/legend 15 px, axis titles 16 px, ticks 14 px
+          set explicitly; readable in both themes
       - id: VQ-02
         name: No Overlap
         score: 6
         max: 6
         passed: true
-        comment: No text collisions; legend sits in its own band above the plot
+        comment: No text collisions; legend in its own band above the plot
       - id: VQ-03
         name: Element Visibility
         score: 6
         max: 6
         passed: true
-        comment: 3.5 px central line clearly the strongest mark; band visible and
-          distinct from the page in both themes; legend swatches match line and band
-          opacity
+        comment: 3.5 px line is the strongest mark; band visible and distinct from
+          the page in both themes; legend swatches match line and band opacity
       - id: VQ-04
         name: Color Accessibility
         score: 2
@@ -82,15 +84,14 @@ review:
         score: 4
         max: 4
         passed: true
-        comment: 3200x1800, canvas gate passed; balanced axis titles and ticks, no
-          overflow, title ~30% width (no deduction)
+        comment: 3200x1800, canvas gate passed; plot fills the canvas, balanced axis
+          titles and ticks, no overflow
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
         max: 2
         passed: true
-        comment: '''Date'' and ''Daily active users (forecast mean)'' are descriptive
-          with unit'
+        comment: '''Date'' and ''Daily active users (forecast mean)'' are descriptive'
       - id: VQ-07
         name: Palette Compliance
         score: 2
@@ -106,24 +107,23 @@ review:
         name: Aesthetic Sophistication
         score: 5
         max: 8
-        passed: true
+        passed: false
         comment: Deliberate title/subtitle hierarchy (600-weight ink title over an
-          inkSoft subtitle), rounded line and band swatches in the legend matching
-          the marks
+          inkSoft subtitle) and rounded legend swatches matching the marks
       - id: DE-02
         name: Visual Refinement
         score: 3
         max: 6
-        passed: true
+        passed: false
         comment: Horizontal-only grid chosen for reading values, strict x domain so
-          the band fills the plot edge to edge, y padding derived from the drawn range
+          the band runs edge to edge, y padding derived from the drawn range
       - id: DE-03
         name: Data Storytelling
         score: 3
         max: 6
-        passed: true
-        comment: Subtitle quantifies the widening uncertainty (band width 1,176 at
-          start vs 6,958 at end), steering the eye to the forecast horizon
+        passed: false
+        comment: Subtitle quantifies the widening uncertainty (1,176 vs 6,958 users),
+          pointing the eye to the forecast horizon
     spec_compliance:
       score: 15
       max: 15
@@ -139,10 +139,10 @@ review:
         score: 4
         max: 4
         passed: true
-        comment: Solid prominent line on top of the band; band spans lower to upper
-          at every x; alpha 0.24 with gridlines visible through it; legend names both
-          and says '95 % prediction interval'; band is a lighter tone of the line
-          color; grid present
+        comment: C1 line on top and strongest; C2 band spans lower to upper at every
+          x; C3 alpha 0.24 with gridlines visible; C4 legend names both and says '95
+          % prediction interval'; C5 band a lighter tone of the line colour; grid
+          present
       - id: SC-03
         name: Data Mapping
         score: 3
@@ -155,8 +155,7 @@ review:
         score: 3
         max: 3
         passed: true
-        comment: Title 'line-confidence · javascript · muix · anyplot.ai'; legend
-          labels readable
+        comment: Mandated title format; legend labels are reader text
     data_quality:
       score: 15
       max: 15
@@ -178,8 +177,8 @@ review:
         score: 4
         max: 4
         passed: true
-        comment: 10k-19k users, half-width 1.96*SE grows 588 to ~3,480; subtitle widths
-          1,176 / 6,958 match the computation; no Check values in the spec
+        comment: 10k-19k users; half-width 1.96*(300+25i) gives widths 1,176 and 6,958
+          as the subtitle states; no Check values in the spec
     code_quality:
       score: 10
       max: 10
@@ -189,8 +188,8 @@ review:
         score: 3
         max: 3
         passed: true
-        comment: One small Band component, needed to call the scale hooks inside the
-          provider
+        comment: Top to bottom; the small Band component is what the library's scale
+          hooks require
       - id: CQ-02
         name: Reproducibility
         score: 2
@@ -208,7 +207,7 @@ review:
         score: 2
         max: 2
         passed: true
-        comment: Appropriate complexity; band path built from scale hooks
+        comment: Appropriate complexity
       - id: CQ-05
         name: Output & API
         score: 1
@@ -217,28 +216,32 @@ review:
         comment: Default-exported component, skipAnimation, sized from ANYPLOT_SIZE,
           current v9 composition API
     library_mastery:
-      score: 7
+      score: 4
       max: 10
       items:
       - id: LM-01
         name: Idiomatic Usage
-        score: 4
+        score: 2
         max: 5
-        passed: true
-        comment: v9 composition (ChartsDataProvider, ChartsWrapper, ChartsSurface,
-          LinePlot, ChartsGrid) with a time-scale axis
+        passed: false
+        comment: v9 composition, but the time axis uses scaleType 'time' over dates
+          parsed as local midnight, which the library prompt forbids (defect line)
       - id: LM-02
         name: Distinctive Features
-        score: 3
+        score: 2
         max: 5
-        passed: true
-        comment: Custom SVG layer drawn with useXScale/useYScale hooks, axis-triggered
-          tooltip whose valueFormatter shows the interval, ChartsAxisHighlight, location-aware
-          tick vs tooltip date formatting
+        passed: false
+        comment: Axis-triggered ChartsTooltip whose series valueFormatter shows the
+          interval, ChartsAxisHighlight, location-aware tick vs tooltip date formatting
   verdict: APPROVED
   model: claude-opus-5-5
-  criteria_version: qc-899b86ffde.aqr-869a70087c.sg-c73b4641dd.lib-f7283eb626
+  criteria_version: qc-933b623afc.aqr-60cf7fd770.sg-461c4c05fa.lib-56c14fb5c8
   rendered_at: '2026-11-08T03:12:22Z'
+  last_kept:
+    pr: 20087
+    code: no_visible_improvement
+    note: '#20087 was kept because the review saw no visible improvement over the
+      live version.'
 impl_tags:
   dependencies: []
   techniques:
