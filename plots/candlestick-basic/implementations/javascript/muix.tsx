@@ -1,7 +1,7 @@
 // anyplot.ai
 // candlestick-basic: Basic Candlestick Chart
-// Library: muix 9.16.0 | JavaScript 22.23.3
-// Quality: 85/100 | Updated: 2026-10-24
+// Library: muix 9.18.1 | JavaScript 22.23.5
+// Quality: 80/100 | Updated: 2026-12-12
 import { ChartsContainer } from "@mui/x-charts/ChartsContainer";
 import { ChartsGrid } from "@mui/x-charts/ChartsGrid";
 import { ChartsXAxis } from "@mui/x-charts/ChartsXAxis";
@@ -30,7 +30,7 @@ const data = (() => {
   const periods = 48;
   const start = new Date(Date.UTC(2024, 0, 8, 0, 0));
   const rows: { [key: string]: string | number }[] = [];
-  let price = 42000;
+  let price = 45000;
 
   for (let i = 0; i < periods; i += 1) {
     const o = price;

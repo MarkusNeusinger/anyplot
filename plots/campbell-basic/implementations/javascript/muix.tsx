@@ -1,7 +1,7 @@
 // anyplot.ai
 // campbell-basic: Campbell Diagram
-// Library: muix 9.16.0 | JavaScript 22.23.3
-// Quality: 88/100 | Updated: 2026-10-24
+// Library: muix 9.18.1 | JavaScript 22.23.5
+// Quality: 89/100 | Updated: 2026-12-12
 import { ChartsContainer } from "@mui/x-charts/ChartsContainer";
 import { ChartsGrid } from "@mui/x-charts/ChartsGrid";
 import { ChartsXAxis } from "@mui/x-charts/ChartsXAxis";
@@ -24,54 +24,77 @@ const HEADER_H = 122;
 
 // Columns: set these to your data's column names
 const SPEED = "Rotational speed (RPM)"; // role: speed
-const MODE = "Mode shape"; // role: extra
-const FREQ = "Natural frequency (Hz)"; // role: frequency_mode
+const MODES = ["1st Bending", "1st Torsional", "2nd Bending", "Axial"]; // role: frequency_mode_
+const ENGINE_ORDER = "Engine order"; // role: engine_order
+const CRITICAL = "Critical speed (RPM)"; // role: critical_speeds
 
-// Data: replace this block with your own records, one object per row
-const engineOrders = [1, 2, 3];
+// Data: replace this block with your own records, one object per row.
+// A speed row holds every mode frequency (Hz); a critical-speed row holds the
+// crossing speed, the engine order of the line that crosses and the frequency
+// of the mode that is crossed.
 const data = (() => {
-  const modeSpecs = [
-    { name: "1st Bending", base: 42, slope: 0.0027 },
-    { name: "1st Torsional", base: 88, slope: 0.0008 },
-    { name: "2nd Bending", base: 125, slope: -0.0025 },
-    { name: "Axial", base: 152, slope: -0.0012 },
+  const modeParams = [
+    [42, 0.0027],
+    [88, 0.0008],
+    [125, -0.0025],
+    [152, -0.0012],
   ];
-  const rows: { [key: string]: string | number }[] = [];
-  for (const m of modeSpecs) {
-    for (let s = 0; s <= 6000; s += 100) {
-      rows.push({
-        [SPEED]: s,
-        [MODE]: m.name,
-        [FREQ]: Math.round((m.base + m.slope * s) * 100) / 100,
-      });
+  const step = 100;
+  const modeAt = (m: number, s: number) =>
+    Math.round((modeParams[m][0] + modeParams[m][1] * s) * 100) / 100;
+  const orders = [1, 2, 3];
+  const orderAt = (o: number, s: number) => (orders[o] * s) / RPM_PER_HZ;
+  const rows: { [key: string]: number | null }[] = [];
+  const crossings: { [key: string]: number | null }[] = [];
+  for (let s = 0; s <= 6000; s += step) {
+    rows.push({
+      [SPEED]: s,
+      ...Object.fromEntries(MODES.map((name, m) => [name, modeAt(m, s)])),
+      [ENGINE_ORDER]: null,
+      [CRITICAL]: null,
+    });
+    if (s === 6000) continue;
+    for (let m = 0; m < MODES.length; m += 1) {
+      for (let o = 0; o < orders.length; o += 1) {
+        const diffA = modeAt(m, s) - orderAt(o, s);
+        const diffB = modeAt(m, s + step) - orderAt(o, s + step);
+        if (diffA === 0 || diffA * diffB < 0) {
+          const frac = diffA / (diffA - diffB);
+          const speed = s + frac * step;
+          crossings.push({
+            [SPEED]: speed,
+            ...Object.fromEntries(MODES.map((name) => [name, null])),
+            [ENGINE_ORDER]: orders[o],
+            [MODES[m]]: modeAt(m, s) + frac * (modeAt(m, s + step) - modeAt(m, s)),
+            [CRITICAL]: speed,
+          });
+        }
+      }
     }
   }
-  return rows;
+  return [...rows, ...crossings];
 })();
 
 // Plot: reads only data and the constants above
-const modeNames = Array.from(new Set(data.map((d) => String(d[MODE]))));
-const speeds = Array.from(new Set(data.map((d) => Number(d[SPEED])))).sort(
-  (a, b) => a - b,
-);
-const speedMin = speeds[0];
-const speedMax = speeds[speeds.length - 1];
+const lineRows = data.filter((d) => d[CRITICAL] == null);
+const speeds = lineRows.map((d) => Number(d[SPEED]));
+const speedMin = Math.min(...speeds);
+const speedMax = Math.max(...speeds);
 const modePalette = t.palette.filter((_, i) => i !== CRITICAL_PALETTE_IDX);
 const criticalColor = t.palette[CRITICAL_PALETTE_IDX];
 
-const modeSeries = modeNames.map((name, idx) => {
-  const bySpeed = new Map(
-    data
-      .filter((d) => String(d[MODE]) === name)
-      .map((r) => [Number(r[SPEED]), Number(r[FREQ])]),
-  );
-  return {
-    id: `mode-${idx}`,
-    label: name,
-    color: modePalette[idx],
-    values: speeds.map((s) => bySpeed.get(s) ?? null),
-  };
-});
+const modeSeries = MODES.map((name, idx) => ({
+  id: `mode-${idx}`,
+  label: name,
+  color: modePalette[idx],
+  values: lineRows.map((d) => (d[name] == null ? null : Number(d[name]))),
+}));
+
+const engineOrders = Array.from(
+  new Set(
+    data.filter((d) => d[ENGINE_ORDER] != null).map((d) => Number(d[ENGINE_ORDER])),
+  ),
+).sort((a, b) => a - b);
 
 const orderCurves = engineOrders.map((order, idx) => ({
   id: `eo-${idx}`,
@@ -83,42 +106,25 @@ const orderCurves = engineOrders.map((order, idx) => ({
   values: speeds.map((s) => (order * s) / RPM_PER_HZ),
 }));
 
-const criticalSpeeds: {
-  id: string;
-  speed: number;
-  freq: number;
-}[] = [];
-
-for (const mode of modeSeries) {
-  for (const order of orderCurves) {
-    for (let i = 0; i < speeds.length - 1; i += 1) {
-      const mA = mode.values[i];
-      const mB = mode.values[i + 1];
-      if (mA === null || mB === null) continue;
-      const diffA = mA - order.values[i];
-      const diffB = mB - order.values[i + 1];
-      if (diffA === 0 || diffA * diffB < 0) {
-        const frac = diffA / (diffA - diffB);
-        criticalSpeeds.push({
-          id: `${mode.id}-${order.id}-${i}`,
-          speed: speeds[i] + frac * (speeds[i + 1] - speeds[i]),
-          freq: mA + frac * (mB - mA),
-        });
-      }
-    }
-  }
-}
+// Each critical speed sits on the mode curve it crosses
+const criticalSpeeds = data
+  .filter((d) => d[CRITICAL] != null)
+  .map((d, i) => ({
+    id: `critical-${i}`,
+    speed: Number(d[CRITICAL]),
+    freq: Number(d[MODES.find((name) => d[name] != null) as string]),
+  }));
 
 const allFreqs = [
-  ...data.map((d) => Number(d[FREQ])),
+  ...modeSeries.flatMap((m) => m.values.filter((v) => v !== null)),
   ...orderCurves.flatMap((o) => o.values),
 ];
 const freqMax = Math.max(...allFreqs) * (1 + Y_PAD_SHARE);
 const endLabelWidth =
-  Math.max(...modeNames.map((name) => name.length)) * END_LABEL_CHAR_PX + 32;
+  Math.max(...MODES.map((name) => name.length)) * END_LABEL_CHAR_PX + 32;
 
 const TITLE = "campbell-basic · javascript · muix · anyplot.ai";
-const SUBTITLE = `${modeSeries.length} rotor modes · ${engineOrders.length} engine orders (${orderCurves.map((o) => o.shortLabel).join(", ")}) · ${criticalSpeeds.length} critical-speed intersections`;
+const SUBTITLE = `${modeSeries.length} rotor modes · ${orderCurves.length} engine orders (${orderCurves.map((o) => o.shortLabel).join(", ")}) · ${criticalSpeeds.length} critical-speed intersections`;
 
 function CampbellLabels() {
   const xScale = useXScale("speed");
@@ -343,7 +349,7 @@ export default function Chart() {
             max: freqMax,
             tickNumber: 8,
             width: 88,
-            label: FREQ,
+            label: "Natural frequency (Hz)",
             labelStyle: { fontSize: 16, fill: t.ink, fontWeight: 500 },
             tickLabelStyle: { fontSize: 14, fill: t.inkSoft },
           },
