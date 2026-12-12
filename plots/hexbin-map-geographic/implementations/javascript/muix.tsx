@@ -1,8 +1,7 @@
 // anyplot.ai
 // hexbin-map-geographic: Hexagonal Binning Map
-// Library: muix 9.17.0 | JavaScript 22.23.4
-// Quality: 86/100 | Updated: 2026-11-08
-//# anyplot-orientation: square
+// Library: muix 9.18.1 | JavaScript 22.23.5
+// Quality: 78/100 | Updated: 2026-12-12
 import Box from "@mui/material/Box";
 import Typography from "@mui/material/Typography";
 import { ChartsDataProvider } from "@mui/x-charts/ChartsDataProvider";
@@ -20,21 +19,15 @@ const t = window.ANYPLOT_TOKENS;
 // Constants
 const HEX_RADIUS_SHARE = 0.032; // hexagon radius as a share of the projected map width
 const AGGREGATION: "count" | "sum" | "mean" = "count"; // statistic per cell; sum and mean read the VALUE column
-const PAD_SHARE = 0.06; // map padding around the points, as a share of their extent
+const PAD_SHARE = 0.1; // map padding around the points, as a share of their extent
 const HEX_OPACITY = 0.62; // translucent cells let the base map show through
 const KM_PER_DEG_LAT = 111.2; // length of one degree of latitude
 
 // Columns: set these to your data's column names
 const LON = "Longitude"; // role: lon
 const LAT = "Latitude"; // role: lat
-const VALUE = "Group size"; // role: value (animals per sighting, optional for count)
+const VALUE = "Group size"; // role: value
 
-// Data: replace this block with your own records, one object per point
-// Synthetic gray-whale and common-dolphin sighting reports off Southern
-// California: clusters offshore of three whale-watching launch points (Santa
-// Barbara Channel, Dana Point, La Jolla) plus sparse sightings up and down the
-// coast, every report at least 15 km from the mainland shore and 4 km from the
-// islands.
 // Base map geometry: approximate real coastline vertices, north to south, the
 // land polygon east of it, and the larger offshore islands.
 const COASTLINE = [
@@ -77,6 +70,12 @@ const ISLANDS = [
   [[-118.6, 33.03], [-118.54, 33.02], [-118.35, 32.82], [-118.42, 32.81]],
 ];
 
+// Data: replace this block with your own records, one object per point
+// Synthetic gray-whale and common-dolphin sighting reports off Southern
+// California: clusters offshore of three whale-watching launch points (Santa
+// Barbara Channel, Dana Point, La Jolla) plus sparse sightings up and down the
+// coast, every report at least 15 km from the mainland shore and 4 km from the
+// islands.
 const data = (() => {
   let seed = 42;
   const rand = () => {
@@ -195,7 +194,7 @@ const yMin = latMid - spanY / 2;
 const yMax = latMid + spanY / 2;
 
 // Flat-top hexagonal binning in projected units (axial coordinates, cube rounding)
-const R = spanX * HEX_RADIUS_SHARE;
+const R = paddedX * HEX_RADIUS_SHARE;
 const binCounts = new Map<string, { q: number; r: number; count: number; sum: number }>();
 for (const d of data) {
   const px = d[LON] * cosLat;
@@ -230,6 +229,17 @@ const statMin = Math.min(...bins.map((b) => b.stat));
 const statMax = Math.max(...bins.map((b) => b.stat));
 // Hexagon corners as offsets in degrees of longitude and latitude
 const HEX_CORNERS = Array.from({ length: 6 }, (_, k) => [(R * Math.cos((k * Math.PI) / 3)) / cosLat, R * Math.sin((k * Math.PI) / 3)]);
+
+// Imprint sequential ramp (cells fill the map): [position, hex] stops, interpolated per channel
+const rampAt = (stops: [number, string][], v: number) => {
+  if (!Number.isFinite(v)) return "transparent";
+  const x = Math.min(1, Math.max(0, v));
+  const i = Math.max(1, stops.findIndex(([p]) => p >= x));
+  const [[p0, c0], [p1, c1]] = [stops[i - 1], stops[i]];
+  const f = (x - p0) / (p1 - p0);
+  const ch = (c: string, k: number) => parseInt(c.slice(1 + 2 * k, 3 + 2 * k), 16);
+  return "#" + [0, 1, 2].map((k) => Math.round(ch(c0, k) + (ch(c1, k) - ch(c0, k)) * f).toString(16).padStart(2, "0")).join("");
+};
 
 const STAT_LABEL = {
   count: "Sightings per hex cell (count)",
@@ -348,7 +358,7 @@ export default function Chart() {
             labelStyle: { fontSize: 16, fill: t.ink },
           },
         ]}
-        zAxis={[{ colorMap: { type: "continuous", min: statMin, max: statMax, color: [t.seq[0], t.seq[1]] } }]}
+        zAxis={[{ colorMap: { type: "continuous", min: statMin, max: statMax, color: (v: number) => rampAt(t.seqFields, v) } }]}
       >
         <ChartsWrapper
           legendPosition={{ vertical: "bottom", horizontal: "center" }}
