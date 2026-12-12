@@ -1,7 +1,7 @@
 // anyplot.ai
 // scatter-complex-plane: Complex Plane Visualization (Argand Diagram)
-// Library: muix 9.17.0 | JavaScript 22.23.4
-// Quality: 90/100 | Updated: 2026-11-08
+// Library: muix 9.18.1 | JavaScript 22.23.5
+// Quality: 88/100 | Updated: 2026-12-12
 //# anyplot-orientation: square
 
 import { ChartsDataProvider } from "@mui/x-charts/ChartsDataProvider";
@@ -20,7 +20,7 @@ const LABEL_ROOM_SHARE = 0.4; // room beyond the outermost point for its annotat
 const TICK_TARGET = 3; // about this many ticks on each half-axis
 const NICE_STEPS = [1, 2, 2.5, 5, 10]; // tick steps per power of ten
 const LABEL_GAP = 22; // px between a point and its annotation, outward along the point's phase
-const ROW_GAP = 22; // px between the rectangular and the polar row of an annotation
+const ROW_GAP = 25; // px between the rectangular and the polar row of an annotation
 const BLOCK_LIFT = 26; // px from a point's height to its annotation's centre, away from the real axis
 const MARKER_RADIUS = 9; // px
 const UNIT_TICK_NUDGE = 14; // px a tick label on the unit circle moves outward along its axis, off the circle
@@ -63,7 +63,7 @@ const offAxisTicks = ticks
   .filter((v) => v !== 0)
   .map((v) => ({ v, text: `${v}`.replace("-", MINUS), nudge: Math.abs(v) === UNIT_RADIUS ? Math.sign(v) * UNIT_TICK_NUDGE : 0 }));
 
-const points = data.map((d) => {
+const points = data.filter((d) => d[REAL] != null && d[IMAGINARY] != null).map((d) => {
   const re = d[REAL];
   const im = d[IMAGINARY];
   return {
@@ -221,10 +221,10 @@ function TickLabels() {
     <g {...halo}>
       {offAxisTicks.map(({ v, text, nudge }) => (
         <g key={`tick-label-${v}`}>
-          <text x={xScale(v) + nudge} y={zeroY + 28} textAnchor="middle" fontSize={17} fill={t.inkSoft}>
+          <text x={xScale(v) + nudge} y={zeroY + 28} textAnchor="middle" fontSize={20} fill={t.inkSoft}>
             {text}
           </text>
-          <text x={zeroX - 14} y={yScale(v) - nudge} textAnchor="end" dominantBaseline="central" fontSize={17} fill={t.inkSoft}>
+          <text x={zeroX - 14} y={yScale(v) - nudge} textAnchor="end" dominantBaseline="central" fontSize={20} fill={t.inkSoft}>
             {`${text}i`}
           </text>
         </g>
@@ -234,7 +234,7 @@ function TickLabels() {
         y={zeroY - zeroQuadrant.sy * ZERO_OFFSET[1]}
         textAnchor={zeroQuadrant.sx > 0 ? "start" : "end"}
         dominantBaseline="central"
-        fontSize={17}
+        fontSize={20}
         fill={t.inkSoft}
       >
         0
@@ -255,7 +255,7 @@ function Annotations() {
             <text x={xScale(0) + x} y={yScale(0) + y - ROW_GAP / 2} textAnchor={anchor} dominantBaseline="central" fontSize={18} fontWeight={600} fill={t.ink}>
               {p.rect}
             </text>
-            <text x={xScale(0) + x} y={yScale(0) + y + ROW_GAP / 2} textAnchor={anchor} dominantBaseline="central" fontSize={17} fill={t.inkSoft}>
+            <text x={xScale(0) + x} y={yScale(0) + y + ROW_GAP / 2} textAnchor={anchor} dominantBaseline="central" fontSize={20} fill={t.inkSoft}>
               {p.polar}
             </text>
           </g>
