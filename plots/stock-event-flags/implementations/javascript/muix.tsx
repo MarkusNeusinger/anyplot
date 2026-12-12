@@ -38,10 +38,7 @@ const EVENT_LABEL = "Event"; // role: event_label
 // A year of daily closes for a technology share, with quarterly earnings,
 // ex-dividend dates, a share split and a product launch; earnings move the
 // price on the day, dividends and the (already adjusted) split do not.
-const tradingDates: Date[] = [];
-for (const cursor = new Date(2024, 0, 2); tradingDates.length < 220; cursor.setDate(cursor.getDate() + 1)) {
-  if (cursor.getDay() !== 0 && cursor.getDay() !== 6) tradingDates.push(new Date(cursor));
-}
+// One row per trading day; an event adds its type and label to the row of its day.
 const eventDays = [
   { day: 18, type: "News", label: "New product line", shock: 0.03 },
   { day: 42, type: "Earnings", label: "Q1 earnings beat", shock: 0.06 },
@@ -52,26 +49,32 @@ const eventDays = [
   { day: 176, type: "Earnings", label: "Q3 earnings beat", shock: 0.05 },
   { day: 208, type: "Earnings", label: "Q4 earnings beat", shock: 0.04 },
 ];
-const events = eventDays.map((e) => ({
-  [EVENT_DATE]: tradingDates[e.day],
-  [EVENT_TYPE]: e.type,
-  [EVENT_LABEL]: e.label,
-}));
+const tradingDays: string[] = [];
+for (const cursor = new Date(Date.UTC(2024, 0, 2)); tradingDays.length < 220; cursor.setUTCDate(cursor.getUTCDate() + 1)) {
+  if (cursor.getUTCDay() % 6 !== 0) tradingDays.push(cursor.toISOString().slice(0, 10));
+}
 let seed = 42;
 let price = 148;
-const data = tradingDates.map((date, i) => {
+const data = tradingDays.map((iso, i) => {
   seed = (seed * 1103515245 + 12345) & 0x7fffffff;
-  const shock = eventDays.find((e) => e.day === i)?.shock ?? 0;
-  price = Math.max(20, price * (1 + 0.0009 + (seed / 0x7fffffff - 0.5) * 0.024 + shock));
-  return { [DATE]: date, [CLOSE]: Number(price.toFixed(2)) };
+  const event = eventDays.find((e) => e.day === i);
+  price = Math.max(20, price * (1 + 0.0009 + (seed / 0x7fffffff - 0.5) * 0.024 + (event?.shock ?? 0)));
+  return {
+    [DATE]: iso,
+    [CLOSE]: Number(price.toFixed(2)),
+    [EVENT_DATE]: event ? iso : null,
+    [EVENT_TYPE]: event?.type ?? null,
+    [EVENT_LABEL]: event?.label ?? null,
+  };
 });
 
 // Plot: reads only data and the constants above
 const prices = data
   .filter((d) => d[DATE] != null)
-  .sort((a, b) => (a[DATE] as Date).getTime() - (b[DATE] as Date).getTime());
-const dates = prices.map((d) => d[DATE] as Date);
+  .sort((a, b) => new Date(a[DATE] as string).getTime() - new Date(b[DATE] as string).getTime());
+const dates = prices.map((d) => new Date(d[DATE] as string));
 const closes = prices.map((d) => d[CLOSE] as number | null);
+const events = data.filter((d) => d[EVENT_DATE] != null && d[EVENT_TYPE] != null);
 const closeValues = closes.filter((v): v is number => v != null);
 const minClose = Math.min(...closeValues);
 const maxClose = Math.max(...closeValues);
@@ -81,10 +84,10 @@ const yMax = maxClose + closeRange * Y_PAD_HIGH_SHARE;
 
 // One tick at the first trading day of every month
 const monthStarts = new Set(
-  dates.map((d, i) => (i === 0 || d.getMonth() !== dates[i - 1].getMonth() ? i : -1)).filter((i) => i >= 0),
+  dates.map((d, i) => (i === 0 || d.getUTCMonth() !== dates[i - 1].getUTCMonth() ? i : -1)).filter((i) => i >= 0),
 );
-const DAY_FORMAT: Intl.DateTimeFormatOptions = { month: "short", day: "numeric" };
-const YEAR_FORMAT: Intl.DateTimeFormatOptions = { month: "short", day: "numeric", year: "numeric" };
+const DAY_FORMAT: Intl.DateTimeFormatOptions = { month: "short", day: "numeric", timeZone: "UTC" };
+const YEAR_FORMAT: Intl.DateTimeFormatOptions = { month: "short", day: "numeric", year: "numeric", timeZone: "UTC" };
 
 // Each event snaps to the first trading day on or after its date; flags alternate above and below
 const eventTypes = [...new Set(events.map((e) => e[EVENT_TYPE] as string))];
@@ -92,8 +95,8 @@ const eventTypes = [...new Set(events.map((e) => e[EVENT_TYPE] as string))];
 const typeColors = t.palette.filter((_, i) => !RESERVED_SLOTS.includes(i));
 const flags = events
   .filter((e) => e[EVENT_DATE] != null)
-  .sort((a, b) => (a[EVENT_DATE] as Date).getTime() - (b[EVENT_DATE] as Date).getTime())
-  .map((e) => ({ e, idx: dates.findIndex((d) => d.getTime() >= (e[EVENT_DATE] as Date).getTime()) }))
+  .sort((a, b) => new Date(a[EVENT_DATE] as string).getTime() - new Date(b[EVENT_DATE] as string).getTime())
+  .map((e) => ({ e, idx: dates.findIndex((d) => d.getTime() >= new Date(e[EVENT_DATE] as string).getTime()) }))
   .filter(({ idx }) => idx >= 0 && closes[idx] != null)
   .map(({ e, idx }, k) => {
     const type = e[EVENT_TYPE] as string;
@@ -216,7 +219,7 @@ export default function Chart() {
             label: DATE,
             height: 64,
             valueFormatter: (d: Date, ctx) =>
-              d.toLocaleDateString("en-US", ctx.location === "tick" ? { month: "short" } : DAY_FORMAT),
+              d.toLocaleDateString("en-US", ctx.location === "tick" ? { month: "short", timeZone: "UTC" } : DAY_FORMAT),
             tickInterval: (_d: Date, i: number) => monthStarts.has(i),
             tickLabelStyle: { fontSize: 14, fill: t.inkSoft },
             labelStyle: { fontSize: 16, fill: t.ink },
