@@ -25,18 +25,21 @@ const data = (() => {
     seed = (seed * 1103515245 + 12345) & 0x7fffffff;
     return seed / 0x7fffffff;
   };
-  const start = new Date(2024, 5, 3, 0, 0).getTime();
+  const start = Date.UTC(2024, 5, 3);
   return Array.from({ length: 7 * 24 }, (_, i) => {
     const diurnal = 8 * Math.sin((((i % 24) - 9) / 24) * 2 * Math.PI);
     const warmup = Math.floor(i / 24) * 0.7;
     const noise = (rand() - 0.5) * 2.2;
-    return { [TIMESTAMP]: new Date(start + i * 3_600_000), [TEMP]: Math.round((61 + diurnal + warmup + noise) * 10) / 10 };
+    return { [TIMESTAMP]: new Date(start + i * 3_600_000).toISOString(), [TEMP]: Math.round((61 + diurnal + warmup + noise) * 10) / 10 };
   });
 })();
 
 // Plot: reads only data and the constants above
-const rows = [...data].sort((a, b) => a[TIMESTAMP] - b[TIMESTAMP]);
-const times = rows.map((d) => d[TIMESTAMP]);
+const rows = data
+  .filter((d) => d[TIMESTAMP] != null)
+  .map((d) => ({ ...d, date: new Date(d[TIMESTAMP]) }))
+  .sort((a, b) => a.date - b.date);
+const times = rows.map((d) => d.date);
 const values = rows.map((d) => d[TEMP]);
 const tMin = times[0].getTime();
 const tMax = times[times.length - 1].getTime();
@@ -51,27 +54,27 @@ const yPad = (yHigh - yLow) * Y_PAD_SHARE;
 // Tick format adapts to the span of the data; a short span adds a row of day labels below the times
 const tickFormat =
   spanDays <= DAY_ROW_MAX_DAYS
-    ? { hour: "2-digit", minute: "2-digit", hourCycle: "h23" }
+    ? { hour: "2-digit", minute: "2-digit", hourCycle: "h23", timeZone: "UTC" }
     : spanDays <= MONTH_DAY_MAX_DAYS
-      ? { month: "short", day: "numeric" }
-      : { year: "numeric" };
+      ? { month: "short", day: "numeric", timeZone: "UTC" }
+      : { year: "numeric", timeZone: "UTC" };
 const days = [];
 if (spanDays <= DAY_ROW_MAX_DAYS) {
   const cursor = new Date(tMin);
-  cursor.setHours(0, 0, 0, 0);
+  cursor.setUTCHours(0, 0, 0, 0);
   while (cursor.getTime() <= tMax) {
     const dayStart = cursor.getTime();
-    cursor.setDate(cursor.getDate() + 1);
+    cursor.setUTCDate(cursor.getUTCDate() + 1);
     days.push({
       start: Math.max(dayStart, tMin),
       end: Math.min(cursor.getTime(), tMax),
-      label: new Date(dayStart).toLocaleDateString("en-US", { weekday: "short", month: "short", day: "numeric" }),
+      label: new Date(dayStart).toLocaleDateString("en-US", { weekday: "short", month: "short", day: "numeric", timeZone: "UTC" }),
     });
   }
 }
 const formatFull = (d: Date) =>
-  d.toLocaleString("en-US", { weekday: "short", month: "short", day: "numeric", hour: "2-digit", minute: "2-digit", hourCycle: "h23" });
-const formatDay = (d: Date) => d.toLocaleDateString("en-US", { month: "short", day: "numeric", year: "numeric" });
+  d.toLocaleString("en-US", { weekday: "short", month: "short", day: "numeric", hour: "2-digit", minute: "2-digit", hourCycle: "h23", timeZone: "UTC" });
+const formatDay = (d: Date) => d.toLocaleDateString("en-US", { month: "short", day: "numeric", year: "numeric", timeZone: "UTC" });
 
 const TITLE = "Rooftop Sensor Temperature · line-timeseries · javascript · muix · anyplot.ai";
 const SUBTITLE = `${rows.length} readings · ${formatDay(times[0])} to ${formatDay(times[times.length - 1])} · ${yLow} to ${yHigh} ${unit}`;
@@ -139,7 +142,7 @@ export default function Chart() {
         xAxis={[
           {
             data: times,
-            scaleType: "time",
+            scaleType: "utc",
             min: times[0],
             max: times[times.length - 1],
             tickNumber: 14,
