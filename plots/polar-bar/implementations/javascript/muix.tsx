@@ -20,7 +20,7 @@ const FOOTER_HEIGHT = 56;
 
 // Columns: set these to your data's column names
 const DIRECTION = "Direction"; // role: direction
-const SPEED_BIN = "Wind Speed"; // role: group
+const SPEED_BIN = "Wind Speed"; // stacked speed class (optional extra column)
 const COUNT = "Observations (obs)"; // role: frequency
 
 // Data: replace this block with your own records
@@ -87,25 +87,29 @@ for (const row of data) {
   if (!speedBinLabels.includes(bin)) speedBinLabels.push(bin);
 }
 
-const seq0Num = parseInt(t.seq[0].replace("#", ""), 16);
-const seq1Num = parseInt(t.seq[1].replace("#", ""), 16);
-const r0 = (seq0Num >> 16) & 255;
-const g0 = (seq0Num >> 8) & 255;
-const b0 = seq0Num & 255;
-const r1 = (seq1Num >> 16) & 255;
-const g1 = (seq1Num >> 8) & 255;
-const b1 = seq1Num & 255;
+// Ordered speed bins: evenly spaced steps of the Imprint marks ramp, with the theme's stops
+const rampAt = (stops: [number, string][], v: number) => {
+  const x = Math.min(1, Math.max(0, v));
+  const i = Math.max(1, stops.findIndex(([p]) => p >= x));
+  const [[p0, c0], [p1, c1]] = [stops[i - 1], stops[i]];
+  const f = (x - p0) / (p1 - p0);
+  const ch = (c: string, k: number) => parseInt(c.slice(1 + 2 * k, 3 + 2 * k), 16);
+  return (
+    "#" +
+    [0, 1, 2]
+      .map((k) =>
+        Math.round(ch(c0, k) + (ch(c1, k) - ch(c0, k)) * f)
+          .toString(16)
+          .padStart(2, "0"),
+      )
+      .join("")
+  );
+};
 
-const speedBins = speedBinLabels.map((label, idx) => {
-  const ratio = speedBinLabels.length > 1 ? idx / (speedBinLabels.length - 1) : 1;
-  const r = Math.round(r0 + (r1 - r0) * ratio);
-  const g = Math.round(g0 + (g1 - g0) * ratio);
-  const b = Math.round(b0 + (b1 - b0) * ratio);
-  return {
-    label,
-    color: `rgb(${r}, ${g}, ${b})`,
-  };
-});
+const speedBins = speedBinLabels.map((label, idx) => ({
+  label,
+  color: rampAt(t.seqMarks, speedBinLabels.length > 1 ? idx / (speedBinLabels.length - 1) : 0),
+}));
 
 const countUnitMatch = /\(([^)]+)\)/.exec(COUNT);
 const countUnit = countUnitMatch ? countUnitMatch[1] : "";
