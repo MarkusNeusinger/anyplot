@@ -2,124 +2,135 @@ library: chartjs
 language: javascript
 specification_id: calibration-beer-lambert
 created: '2026-06-03T08:20:03Z'
-updated: '2026-06-03T08:38:36Z'
+updated: '2026-12-12T02:57:18Z'
 generated_by: claude-sonnet
-workflow_run: 26872104514
+workflow_run: 48921668551
 issue: 4410
-language_version: 22.22.3
-library_version: 4.4.7
+language_version: 22.23.5
+library_version: 4.6.1
 preview_url_light: https://storage.googleapis.com/anyplot-images/plots/calibration-beer-lambert/javascript/chartjs/plot-light.png
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/calibration-beer-lambert/javascript/chartjs/plot-dark.png
 preview_html_light: https://storage.googleapis.com/anyplot-images/plots/calibration-beer-lambert/javascript/chartjs/plot-light.html
 preview_html_dark: https://storage.googleapis.com/anyplot-images/plots/calibration-beer-lambert/javascript/chartjs/plot-dark.html
-quality_score: 91
+quality_score: 83
 review:
   strengths:
-  - Complete Beer-Lambert spec implementation with scatter points, regression line,
-    PI band, and unknown sample projection lines
-  - 'Expert use of Chart.js fill: "+1" technique for shaded prediction band between
-    two datasets'
-  - Custom afterDraw plugin cleanly places regression equation, R², and axis readout
-    annotations using canvas primitives
-  - Semantic use of palette[4] (#AE3030) for unknown sample provides clear visual
-    distinction within Imprint palette
-  - Legend filter elegantly hides internal _-prefixed helper datasets
+  - 'Complete calibration workflow: blank and six standards, least-squares line, 95%
+    prediction band, and the unknown read off through dashed projection lines with
+    its A and c values'
+  - 'Idiomatic Chart.js band: the upper prediction-interval dataset fills to the lower
+    one with fill: ''+1'', drawn behind the line and markers via dataset order'
+  - Axis ticks pinned to round values with afterBuildTicks, so the unknown's absorbance
+    0.350 and concentration 7.0 mg/L can be read straight off the axes
+  - Regression equation and R² are computed from the data and match the drawn line;
+    the unknown's concentration falls out of the fit
+  - 'Legend filter hides the helper datasets, and all chrome uses theme tokens: both
+    renders read cleanly'
   weaknesses:
-  - A = 0.350 annotation positioned at left + 6 px is very close to the left canvas
-    margin — shift to left + 16 for breathing room
-  - 'Prediction band border lines (borderColor: palette[0] + 66) are barely visible
-    — consider removing borderWidth entirely and keeping only the fill for a cleaner
-    look'
+  - 'VQ-02 (both): the vertical dashed projection line passes straight through the
+    ''c = 7.0 mg/L'' readout near the x axis → set the label beside the line (textAlign
+    ''left'' with an x offset of about +8 px) so no dash crosses the text. Likely
+    cause: annotPlugin fillText at xPx with textAlign ''center''.'
+  - 'VQ-03 (both): the ''Linear Fit'' legend entry shows a hollow ring although the
+    mark is a solid 3 px line → a line sample matching the fit (pointStyle ''line''
+    on that dataset). Likely cause: legend usePointStyle: true with the fit dataset''s
+    default circle pointStyle and transparent backgroundColor.'
+  - 'VQ-07 (both): the Unknown Sample and its projection lines use matte red #AE3030,
+    the semantic anchor for bad/loss/error, though ''unknown'' carries no such meaning
+    → the next canonical position, t.palette[1] (#C475FD lavender). Likely cause:
+    t.palette[4] on the unknown dataset, the two dash datasets and the readout text.'
+  - 'Suggestion: the prediction band''s 1 px edge lines add little next to the fill;
+    the fill alone would read cleaner.'
   image_description: |-
     Light render (plot-light.png):
-      Background: Warm off-white #FAF8F1 — correct surface color
-      Chrome: Title "calibration-beer-lambert · javascript · chartjs · anyplot.ai" in dark text — readable. Axis labels "Concentration (mg/L)" and "Absorbance" in dark ink — readable. Tick labels in inkSoft color — readable. Regression equation (A = 0.0498c + 0.0014) and R² = 0.99986 annotations in dark ink — readable.
-      Data: 7 calibration standard scatter points in #009E73 (brand green). Linear regression line in #009E73. Very narrow 95% prediction band in semi-transparent #009E73 (correctly narrow for R²=0.99986). Unknown sample as matte-red triangle (#AE3030) at (7.0, 0.350) with dashed projection lines in same color. Axis readout annotations in matte-red.
-      Legibility verdict: PASS — all text elements clearly readable against warm off-white background
+      Background: warm off-white #FAF8F1, correct.
+      Chrome: title 'calibration-beer-lambert · javascript · chartjs · anyplot.ai' centered in dark ink; legend row (Unknown Sample triangle, Calibration Standards dot, Linear Fit ring, 95% Prediction Band swatch); axis titles 'Concentration (mg/L)' and 'Absorbance'; ticks 0-12 step 2 and 0-0.6 step 0.1 in soft ink; subtle grid. Equation 'A = 0.0498c + 0.0014' (bold) and 'R² = 0.99986' top-left. All readable.
+      Data: 7 standards as #009E73 dots with page-colored rims on a #009E73 fit line inside a pale green prediction band; red #AE3030 triangle at (7.0, 0.350) with red dashed lines to both axes, readouts 'A = 0.350' and 'c = 7.0 mg/L' (the vertical dash crosses the latter text).
+      Legibility verdict: PASS
 
     Dark render (plot-dark.png):
-      Background: Warm near-black #1A1A17 — correct dark surface
-      Chrome: Title and all labels render in light text — fully readable. No dark-on-dark failures detected. Axis labels and ticks use theme-adaptive light colors. Regression equation annotation appears in light ink — readable.
-      Data: Calibration points and regression line remain in #009E73 (identical to light render). Unknown sample triangle remains in #AE3030 (identical to light render). Prediction band nearly imperceptible on dark background — correctly narrow for this R² value, not a defect.
-      Legibility verdict: PASS — all text elements clearly readable against near-black background, no dark-on-dark issues
+      Background: warm near-black #1A1A17, correct.
+      Chrome: title, legend, axis titles, equation and R² in light ink; ticks in soft light ink; grid subtle but visible. No dark-on-dark text.
+      Data: identical categorical colors to light (#009E73 standards/fit, #AE3030 unknown); prediction band is a darker green translucent strip, still visible as a band; marker rims in the dark page color.
+      Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
-      score: 29
+      score: 27
       max: 30
       items:
       - id: VQ-01
         name: Text Legibility
-        score: 7
+        score: 8
         max: 8
         passed: true
-        comment: 'All font sizes explicitly set (title 22, axis labels 18, ticks 14,
-          legend 16, annotations 15-16 px). Minor: A=0.350 annotation at left+6px
-          is very tight against left edge.'
+        comment: Font sizes explicit (title 22, axis titles 18, legend 16, ticks 14,
+          annotations 15-16 px); all text readable in both themes
       - id: VQ-02
         name: No Overlap
-        score: 6
+        score: 5
         max: 6
-        passed: true
-        comment: No text collisions between regression equation, axis readouts, ticks,
-          or data elements
+        passed: false
+        comment: The vertical dashed projection line runs through the 'c = 7.0 mg/L'
+          readout text (defect line)
       - id: VQ-03
         name: Element Visibility
-        score: 6
+        score: 5
         max: 6
-        passed: true
-        comment: Calibration points (radius 10) and unknown sample triangle (radius
-          13) are prominent. PI band correctly narrow for R²=0.99986.
+        passed: false
+        comment: Markers prominent for 7 points; band visible in both themes; the
+          'Linear Fit' legend glyph is a hollow ring, not a line sample (defect line)
       - id: VQ-04
         name: Color Accessibility
         score: 2
         max: 2
         passed: true
-        comment: Unknown sample uses triangle shape as redundant encoding alongside
-          matte-red color, maintaining CVD safety
+        comment: Unknown sample separated by triangle shape as well as hue; good contrast
       - id: VQ-05
         name: Layout & Canvas
         score: 4
         max: 4
         passed: true
-        comment: Chart fills canvas well, balanced margins, legend near the plot
+        comment: Plot fills the canvas, balanced margins, nothing cut off
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
         max: 2
         passed: true
-        comment: Concentration (mg/L) with units, Absorbance per spec
+        comment: '''Concentration (mg/L)'' with unit, ''Absorbance'' as the spec asks'
       - id: VQ-07
         name: Palette Compliance
-        score: 2
+        score: 1
         max: 2
-        passed: true
-        comment: 'Primary series in #009E73, unknown sample in #AE3030 (semantic anchor),
-          light/dark backgrounds correct, chrome theme-adaptive'
+        passed: false
+        comment: 'Standards/fit/band in #009E73, theme backgrounds correct; the Unknown
+          Sample takes matte red #AE3030, a bad/loss anchor, although ''unknown''
+          carries no such meaning (defect line)'
     design_excellence:
-      score: 13
+      score: 10
       max: 20
       items:
       - id: DE-01
         name: Aesthetic Sophistication
-        score: 5
+        score: 4
         max: 8
-        passed: true
-        comment: 'Above configured-default: intentional semantic color, custom annotation
-          plugin, transparent PI band, triangle pointStyle. Not FiveThirtyEight-level.'
+        passed: false
+        comment: 'Style-guide baseline: bold equation over plain R² line, nothing
+          further beyond the baseline'
       - id: DE-02
         name: Visual Refinement
-        score: 4
+        score: 3
         max: 6
-        passed: true
-        comment: 'border: display false removes spines, grid uses theme tokens, legend
-          filtered to hide _ datasets, generous title padding'
+        passed: false
+        comment: Tick sets chosen for this chart via afterBuildTicks (round 0-12 /
+          0-0.6 ticks with a small pad below zero), scale borders removed
       - id: DE-03
         name: Data Storytelling
-        score: 4
+        score: 3
         max: 6
-        passed: true
-        comment: Dashed projection lines with axis readouts demonstrate calibration
-          workflow. Regression equation + R² prominently displayed.
+        passed: false
+        comment: Value readouts 'A = 0.350' and 'c = 7.0 mg/L' in the unknown's color
+          at the axis ends of the projection lines turn the dashed lines into a worked
+          read-off
     spec_compliance:
       score: 15
       max: 15
@@ -129,29 +140,28 @@ review:
         score: 5
         max: 5
         passed: true
-        comment: Mixed scatter+line chart correctly implements Beer-Lambert calibration
-          curve
+        comment: Calibration scatter with linear fit, PI band and unknown projection
       - id: SC-02
         name: Required Features
         score: 4
         max: 4
         passed: true
-        comment: 'All features present: scatter calibration standards, regression
-          line, R² annotation, equation annotation, 95% PI band, unknown sample with
-          dashed projection lines'
+        comment: 'Equation + R² text, 95% prediction band, unknown with dashed lines
+          to both axes, unit on x label, blank at zero: all Notes and C1-C4 met'
       - id: SC-03
         name: Data Mapping
         score: 3
         max: 3
         passed: true
-        comment: Concentration on x, Absorbance on y, all 7 standards visible
+        comment: Marks at data values; ticks at round values a reader can read off
+          (0.350 sits mid-way between 0.3 and 0.4)
       - id: SC-04
         name: Title & Legend
         score: 3
         max: 3
         passed: true
-        comment: Title exactly calibration-beer-lambert · javascript · chartjs · anyplot.ai.
-          Legend shows 4 meaningful series, internal helper datasets filtered.
+        comment: Title in the mandated format; legend labels readable, helper datasets
+          filtered
     data_quality:
       score: 15
       max: 15
@@ -161,22 +171,24 @@ review:
         score: 6
         max: 6
         passed: true
-        comment: Blank (zero), 6 calibration standards, linear fit, prediction band,
-          unknown sample — complete demonstration
+        comment: Blank, 6 standards, fit, band widening slightly at the ends, unknown
+          read-off
       - id: DQ-02
         name: Realistic Context
         score: 5
         max: 5
         passed: true
-        comment: UV-Vis spectrophotometry scenario with realistic concentrations (0-12
-          mg/L) and plausible absorbance values (0.003-0.601)
+        comment: UV-Vis calibration 0-12 mg/L, absorbance 0.003-0.601, plausible and
+          neutral
       - id: DQ-03
         name: Appropriate Scale
         score: 4
         max: 4
         passed: true
-        comment: Concentration range within Beer-Lambert linearity (A < 1.0), correct
-          proportionality through dataset
+        comment: 'Checked: slope 0.0498 and intercept 0.0014 computed from the data
+          and the drawn line matches them; unknown c = (0.350-0.0014)/0.0498 = 7.0
+          mg/L computed, matches the vertical line on the axis; A stays well below
+          1'
     code_quality:
       score: 10
       max: 10
@@ -186,58 +198,61 @@ review:
         score: 3
         max: 3
         passed: true
-        comment: 'Linear flow: data constants → regression math → mount canvas → plugins
-          → chart'
+        comment: 'Top-to-bottom: data, regression, mount, Chart.js plugin objects,
+          chart'
       - id: CQ-02
         name: Reproducibility
         score: 2
         max: 2
         passed: true
-        comment: All data hard-coded, no randomness
+        comment: Hard-coded data, deterministic
       - id: CQ-03
         name: Clean Imports
         score: 2
         max: 2
         passed: true
-        comment: No imports; uses globals window.ANYPLOT_TOKENS and Chart as required
+        comment: No imports; uses harness globals
       - id: CQ-04
         name: Code Elegance
         score: 2
         max: 2
         passed: true
-        comment: Custom plugins elegantly encapsulate background fill and annotation
-          drawing. No fake UI elements.
+        comment: Written-out least squares and PI are allowed (Chart.js has no statistics
+          helpers)
       - id: CQ-05
         name: Output & API
         score: 1
         max: 1
         passed: true
-        comment: Harness-rendered HTML+PNG output; no deprecated APIs
+        comment: 'Mount-node contract kept, animation: false, Chart.js 4 API'
     library_mastery:
-      score: 9
+      score: 6
       max: 10
       items:
       - id: LM-01
         name: Idiomatic Usage
-        score: 5
-        max: 5
-        passed: true
-        comment: 'Expert use of Chart.js: mixed dataset types, fill: +1 for area-between
-          bands, lifecycle hooks for custom canvas drawing, filter callback for legend
-          pruning'
-      - id: LM-02
-        name: Distinctive Features
         score: 4
         max: 5
-        passed: true
-        comment: 'fill: +1 for prediction band, pointStyle: triangle, custom canvas
-          plugins, borderDash for dashed lines — excellent but not uniquely creative
-          application'
+        passed: false
+        comment: 'Datasets carry all data; fill: ''+1'' between upper/lower PI datasets,
+          dataset order for layering, legend labels.filter'
+      - id: LM-02
+        name: Distinctive Features
+        score: 2
+        max: 5
+        passed: false
+        comment: Chart.js dataset-relative fill ('+1') and afterBuildTicks scale hook
   verdict: APPROVED
+  model: claude-opus-5-5
+  criteria_version: qc-933b623afc.aqr-60cf7fd770.sg-461c4c05fa.lib-a19fee942a
+  rendered_at: '2026-12-12T02:53:41Z'
 impl_tags:
   dependencies: []
   techniques:
   - annotations
+  - manual-ticks
+  - layer-composition
+  - hover-tooltips
   - html-export
   patterns:
   - data-generation
