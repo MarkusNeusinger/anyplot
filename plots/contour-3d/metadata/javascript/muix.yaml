@@ -2,9 +2,9 @@ library: muix
 language: javascript
 specification_id: contour-3d
 created: '2026-09-10T00:21:14Z'
-updated: '2026-12-12T16:46:18Z'
+updated: '2026-12-12T16:53:17Z'
 generated_by: claude-sonnet
-workflow_run: 48998884402
+workflow_run: 48999675341
 issue: 3230
 language_version: 22.23.5
 library_version: 9.18.1
@@ -12,7 +12,7 @@ preview_url_light: https://storage.googleapis.com/anyplot-images/plots/contour-3
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/contour-3d/javascript/muix/plot-dark.png
 preview_html_light: https://storage.googleapis.com/anyplot-images/plots/contour-3d/javascript/muix/plot-light.html
 preview_html_dark: https://storage.googleapis.com/anyplot-images/plots/contour-3d/javascript/muix/plot-dark.html
-quality_score: 81
+quality_score: 82
 review:
   strengths:
   - 'Full 3D contour reading: translucent surface sheet, nine level curves lifted
@@ -20,38 +20,35 @@ review:
     base plane directly below them'
   - One zAxis continuous colorMap fed with the theme's imprint_seq marks stops drives
     both useZColorScale for the curves and ContinuousColorLegend, so color bar and
-    marks cannot drift apart; high levels stand out in both themes
+    marks cannot drift apart
+  - The color bar carries a label at every contour level (50, 55, ... 90), so each
+    ring's value reads straight off the bar
   - Axis titles rotate along their 3D edges and tick labels anchor on each edge's
     outward normal, giving clean axes at the oblique 40°/30° view
   - 'Library-native interactivity in the HTML: dragging turns and tilts the view (elevation
-    clamped 8–75°)'
+    clamped 8-75°)'
   - Theme tokens threaded through every element; both renders fully readable
   weaknesses:
-  - 'SC-03 (both): the color bar is labelled only at its ends, 50 and 90, so an intermediate
-    ring''s value cannot be read off the bar → labelled round ticks across the range
-    (50, 60, 70, 80, 90). Likely cause: ContinuousColorLegend renders only min/max
-    labels; no tick labels added beside it.'
-  - 'LM-01 (code): every data mark — surface cells, lifted and projected level curves
-    — is SVG the file draws in ContourLayer (lines 164–390) beside an empty `series={[]}`
+  - 'LM-01 (code): every data mark (surface cells, lifted and projected level curves)
+    is SVG the file draws in ContourLayer (lines 164-390) beside an empty `series={[]}`
     (line 427); @mui/x-charts takes none of the grid values as data → hand the values
     to a library series; the community package has no 3D or contour series, so none
     exists. Likely cause: no 3D chart in @mui/x-charts.'
-  - 'Suggestion: the unrequested ''Maximum 91.14'' callout sits over the bunched far-side
-    curves at the summit; dropping it with its drop line, or placing it over the empty
-    sheet interior, would declutter the summit.'
+  - 'Suggestion: the end labels 50 and 90 sit about 10 px beyond the color bar''s
+    ends; aligning the label column with the bar''s own extent would tighten the scale.'
   - 'Suggestion: the gap between the box''s right edge and the color bar is wide;
     pulling the color bar closer would tighten the composition.'
   image_description: |-
     Light render (plot-light.png):
       Background: warm off-white #FAF8F1 page; base plane and two back walls in the slightly lighter elevated tone with subtle grey grid lines at the ticks.
-      Chrome: bold centred title 'contour-3d · javascript · muix · anyplot.ai' with grey subtitle (34 × 34 grid, 9 level curves every 5 from 50 to 90); bold axis titles Temperature (°C) and Pressure (bar) rotated along the front floor edges, Yield (%) vertical on the left z axis; ticks 160–240, 10–50, 40–90 dark and readable; color bar titled Yield (%) on the right, labelled only 50 and 90.
-      Data: translucent dome surface with fine grey mesh and dark rim; nine thick lifted level curves running from brand green #009E73 (50) through teal and navy to dark aubergine (90), tilted ellipses up to a small summit ring; thinner matching rings projected on the floor, partly faded under the sheet; dashed drop line from a dark 'Maximum 91.14' dot. Oblique view, all three axes drawn.
+      Chrome: bold centred title 'contour-3d · javascript · muix · anyplot.ai' with grey subtitle (34 × 34 grid, 9 level curves every 5 from 50 to 90); bold axis titles Temperature (°C) and Pressure (bar) rotated along the front floor edges, Yield (%) vertical on the left z axis; ticks 160-240, 10-50, 40-90 dark and readable; color bar titled Yield (%) on the right, labelled 50, 55, ... 90 at every contour level.
+      Data: translucent dome surface with fine grey mesh and dark rim; nine thick lifted level curves from brand green #009E73 (50) through teal and navy to dark aubergine (90); thinner matching rings projected on the floor, partly faded under the sheet; dashed drop line from a dark 'Maximum 91.14' dot. Oblique view, all three axes drawn.
       Legibility verdict: PASS
 
     Dark render (plot-dark.png):
       Background: warm near-black #1A1A17 page; floor and walls in a slightly raised dark tone with subtle grid lines.
-      Chrome: title, subtitle, axis titles, tick labels and color bar labels in light ink, all readable; no dark-on-dark text.
-      Data: same geometry; the continuous ramp takes the dark stops — olive at 50, brand green, teal, up to pale lavender at 90 — so high levels stand out brightest; light grey mesh and rim; white peak dot with light label.
+      Chrome: title, subtitle, axis titles, tick labels and the nine color bar labels in light ink, all readable; no dark-on-dark text.
+      Data: same geometry; the continuous ramp takes the dark stops (olive at 50, brand green, teal, pale lavender at 90), so high levels stand out brightest; light grey mesh and rim; white peak dot with light label.
       Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
@@ -63,16 +60,15 @@ review:
         score: 8
         max: 8
         passed: true
-        comment: Title 22 px, axis titles 16 px bold, ticks 14 px, all set explicitly;
-          readable in both themes
+        comment: Title 22 px, axis titles 16 px bold, ticks and color bar labels 14
+          px, all set explicitly; readable in both themes
       - id: VQ-02
         name: No Overlap
         score: 6
         max: 6
         passed: true
-        comment: No text collides with text; the unrequested 'Maximum 91.14' label
-          touches the far-side summit curves but its halo keeps it readable (suggestion
-          only)
+        comment: No text collides with text; the 'Maximum 91.14' label sits beside
+          the summit curves with a page-colored halo and stays readable
       - id: VQ-03
         name: Element Visibility
         score: 6
@@ -91,8 +87,8 @@ review:
         score: 4
         max: 4
         passed: true
-        comment: Box sized from the opening view so the box and the color bar share
-          the 3200x1800 canvas; nothing cut off
+        comment: Box sized from the opening view, box and color bar share the 3200x1800
+          canvas; nothing cut off
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
@@ -104,8 +100,8 @@ review:
         score: 2
         max: 2
         passed: true
-        comment: 'imprint_seq via t.seqMarks with the theme''s stops (light: green→navy→aubergine;
-          dark: olive→green→lavender); #FAF8F1 / #1A1A17 backgrounds'
+        comment: 'imprint_seq via t.seqMarks with the theme''s stops (light green→navy→aubergine,
+          dark olive→green→lavender); #FAF8F1 / #1A1A17 backgrounds'
     design_excellence:
       score: 12
       max: 20
@@ -122,18 +118,17 @@ review:
         score: 4
         max: 6
         passed: false
-        comment: Back walls carry z-tick grid lines and the floor x/y grid; axes on
-          the viewer-facing edges; translucent sheet lets the floor projection show
-          through faded
+        comment: Back walls carry z-tick grid lines, floor x/y grid, axes on the viewer-facing
+          edges, translucent sheet lets the floor projection show through faded
       - id: DE-03
         name: Data Storytelling
         score: 3
         max: 6
         passed: false
         comment: 'Line-weight hierarchy chosen: heavy lifted curves over light floor
-          projections; interaction term puts the optimum off-centre'
+          projections'
     spec_compliance:
-      score: 14
+      score: 15
       max: 15
       items:
       - id: SC-01
@@ -149,14 +144,14 @@ review:
         max: 4
         passed: true
         comment: Sequential colormap, level curves every 5, floor projection, drag
-          rotation, color bar; C1-C5 all shown
+          rotation, color bar with level ticks; C1-C5 shown
       - id: SC-03
         name: Data Mapping
-        score: 2
+        score: 3
         max: 3
-        passed: false
+        passed: true
         comment: Curves by marching triangles at their exact z, axes cover the full
-          grid; but the color bar is labelled only at 50 and 90 (defect line)
+          grid; color bar labelled at every contour level 50-90 in steps of 5
       - id: SC-04
         name: Title & Legend
         score: 3
@@ -174,7 +169,7 @@ review:
         max: 6
         passed: true
         comment: Dome with tilted elliptical rings, bunching near the summit, floor
-          rings and hidden far side
+          rings and a partly hidden far side
       - id: DQ-02
         name: Realistic Context
         score: 5
@@ -187,8 +182,8 @@ review:
         score: 4
         max: 4
         passed: true
-        comment: Yield 46.8-91.1 %, 150-250 °C, 10-50 bar plausible; checked axis
-          ranges against the formula (spec has no Check values)
+        comment: Yield about 47-91 %, 150-250 °C, 10-50 bar plausible; axis ranges
+          checked against the formula (spec has no Check values)
     code_quality:
       score: 10
       max: 10
@@ -217,14 +212,14 @@ review:
         score: 2
         max: 2
         passed: true
-        comment: 'Marching triangles needed: no contour routine in @mui/x-charts'
+        comment: 'Marching triangles needed: @mui/x-charts has no contour routine'
       - id: CQ-05
         name: Output & API
         score: 1
         max: 1
         passed: true
         comment: Default-exported component, skipAnimation, sized to ANYPLOT_SIZE;
-          harness writes PNG/HTML
+          the harness writes PNG/HTML
     library_mastery:
       score: 0
       max: 10
@@ -241,11 +236,11 @@ review:
         score: 0
         max: 5
         passed: false
-        comment: 'File draws the data: 0 by the drawing route'
+        comment: 'The file draws the data: 0 by the drawing route'
   verdict: APPROVED
   model: claude-opus-5-5
   criteria_version: qc-933b623afc.aqr-60cf7fd770.sg-461c4c05fa.lib-56c14fb5c8
-  rendered_at: '2026-12-12T16:42:40Z'
+  rendered_at: '2026-12-12T16:50:22Z'
   drawn_by_file: no_data
 impl_tags:
   dependencies: []
@@ -254,11 +249,14 @@ impl_tags:
   - colorbar
   - annotations
   - layer-composition
+  - custom-colormap
   - html-export
   patterns:
   - data-generation
+  - matrix-construction
+  - iteration-over-groups
   dataprep:
-  - contour-extraction
+  - interpolation
   styling:
   - alpha-blending
-  - publication-ready
+  - grid-styling
