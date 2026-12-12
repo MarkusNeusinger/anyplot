@@ -1,7 +1,7 @@
 // anyplot.ai
 // barcode-ean13: EAN-13 Barcode
-// Library: muix 9.17.0 | JavaScript 22.23.4
-// Quality: 87/100 | Updated: 2026-11-08
+// Library: muix 9.18.1 | JavaScript 22.23.5
+// Quality: 88/100 | Updated: 2026-12-12
 import { ChartsContainer } from "@mui/x-charts/ChartsContainer";
 import { BarPlot } from "@mui/x-charts/BarChart";
 import { useXScale, useYScale } from "@mui/x-charts/hooks";
@@ -30,7 +30,7 @@ const BAR_HEIGHT_SHARE = 0.6; // guard bar length as a share of the canvas heigh
 const DIGIT_FONT = 32;
 
 // Data: replace this block with your own parameters
-const CODE = "590123412345"; // role: code
+const CODE = "590123412345"; // 12 payload digits; the check digit is computed
 
 // Plot: reads only the parameters and the constants above
 // The check digit is computed from the first 12 digits (weights 1, 3, 1, 3, ...)
