@@ -1,7 +1,7 @@
 // anyplot.ai
 // scatter-text: Scatter Plot with Text Labels Instead of Points
 // Library: muix 9.18.1 | JavaScript 22.23.5
-// Quality: 81/100 | Updated: 2026-12-12
+// Quality: 87/100 | Updated: 2026-12-12
 
 import { ChartsDataProvider } from "@mui/x-charts/ChartsDataProvider";
 import { ChartsWrapper } from "@mui/x-charts/ChartsWrapper";
@@ -10,7 +10,7 @@ import { ChartsXAxis } from "@mui/x-charts/ChartsXAxis";
 import { ChartsYAxis } from "@mui/x-charts/ChartsYAxis";
 import { ChartsGrid } from "@mui/x-charts/ChartsGrid";
 import { ChartsLegend } from "@mui/x-charts/ChartsLegend";
-import { useXScale, useYScale } from "@mui/x-charts/hooks";
+import { ScatterPlot } from "@mui/x-charts/ScatterChart";
 
 const t = window.ANYPLOT_TOKENS;
 
@@ -63,6 +63,10 @@ const labels = clusters.flatMap((cluster, ci) =>
     })),
 );
 
+const wordsBySeries: Record<string, string[]> = Object.fromEntries(
+  clusters.map((_, ci) => [`cluster-${ci}`, labels.filter((p) => p.cluster === ci).map((p) => p.text)]),
+);
+
 const xs = data.map((d) => Number(d[X]));
 const ys = data.map((d) => Number(d[Y]));
 const xMin = Math.min(...xs);
@@ -77,30 +81,24 @@ const subtitle = `${data.length} labels in ${clusters.length} clusters · each w
 const HEADER_H = 84;
 const LEGEND_H = 40;
 
-function TextLabels() {
-  const xScale = useXScale();
-  const yScale = useYScale();
+// Scatter marker slot: MUI X calls it once per datum; the mark is the word itself
+function WordMarker({ seriesId, dataIndex, x, y, color }: { seriesId: string; dataIndex: number; x: number; y: number; color: string }) {
   return (
-    <g>
-      {labels.map((p) => (
-        <text
-          key={p.id}
-          x={xScale(p.x)}
-          y={yScale(p.y)}
-          fill={p.color}
-          fontSize={FONT_SIZE}
-          fontWeight={700}
-          textAnchor="middle"
-          dominantBaseline="central"
-          paintOrder="stroke"
-          stroke={t.pageBg}
-          strokeWidth={FONT_SIZE / 4}
-          strokeLinejoin="round"
-        >
-          {p.text}
-        </text>
-      ))}
-    </g>
+    <text
+      x={x}
+      y={y}
+      fill={color}
+      fontSize={FONT_SIZE}
+      fontWeight={700}
+      textAnchor="middle"
+      dominantBaseline="central"
+      paintOrder="stroke"
+      stroke={t.pageBg}
+      strokeWidth={FONT_SIZE / 4}
+      strokeLinejoin="round"
+    >
+      {wordsBySeries[seriesId][dataIndex]}
+    </text>
   );
 }
 
@@ -171,7 +169,7 @@ export default function Chart() {
             <ChartsGrid horizontal vertical />
             <ChartsXAxis />
             <ChartsYAxis />
-            <TextLabels />
+            <ScatterPlot slots={{ marker: WordMarker }} />
           </ChartsSurface>
         </ChartsWrapper>
       </ChartsDataProvider>
