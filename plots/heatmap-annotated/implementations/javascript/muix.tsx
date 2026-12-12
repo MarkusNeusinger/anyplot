@@ -88,31 +88,25 @@ const data: Record<string, string | number>[] = [
 const xCategories = Array.from(new Set(data.map((r) => String(r[COL_VAR]))));
 const yCategories = Array.from(new Set(data.map((r) => String(r[ROW_VAR]))));
 
-const divStopInts = t.div.map((hex) => parseInt(hex.replace("#", ""), 16));
-const divStopsRgb: [number, number, number][] = divStopInts.map((v) => [
-  (v >> 16) & 255,
-  (v >> 8) & 255,
-  v & 255,
-]);
+// Imprint diverging ramp for filled cells (t.divFields): [position, hex] stops, low to high
+const channel = (hex: string, k: number) => parseInt(hex.slice(1 + 2 * k, 3 + 2 * k), 16);
+const rampRgb = (share: number): [number, number, number] => {
+  const x = Math.min(1, Math.max(0, share));
+  const i = Math.max(1, t.divFields.findIndex(([p]: [number, string]) => p >= x));
+  const [[p0, c0], [p1, c1]] = [t.divFields[i - 1], t.divFields[i]];
+  const f = (x - p0) / (p1 - p0);
+  return [0, 1, 2].map((k) => Math.round(channel(c0, k) + (channel(c1, k) - channel(c0, k)) * f)) as [
+    number,
+    number,
+    number,
+  ];
+};
 
 const cells = data.map((row) => {
   const xKey = String(row[COL_VAR]);
   const yKey = String(row[ROW_VAR]);
   const value = Number(row[CORRELATION]);
-  const [r0, g0, b0] = divStopsRgb[0];
-  const [r1, g1, b1] = divStopsRgb[1];
-  const [r2, g2, b2] = divStopsRgb[2];
-
-  const isNeg = value <= DOMAIN_MID;
-  const [ra, ga, ba] = isNeg ? [r0, g0, b0] : [r1, g1, b1];
-  const [rb, gb, bb] = isNeg ? [r1, g1, b1] : [r2, g2, b2];
-  const f = isNeg
-    ? (value - DOMAIN_MIN) / (DOMAIN_MID - DOMAIN_MIN)
-    : (value - DOMAIN_MID) / (DOMAIN_MAX - DOMAIN_MID);
-
-  const r = Math.round(ra + (rb - ra) * f);
-  const g = Math.round(ga + (gb - ga) * f);
-  const b = Math.round(ba + (bb - ba) * f);
+  const [r, g, b] = rampRgb((value - DOMAIN_MIN) / (DOMAIN_MAX - DOMAIN_MIN));
   const luminance = (0.299 * r + 0.587 * g + 0.114 * b) / 255;
   const textFill = luminance > 0.55 ? "#1A1A17" : "#FAF8F1";
 
@@ -139,9 +133,9 @@ function HeatmapLayer() {
     <g>
       <defs>
         <linearGradient id="divGrad" x1="0" y1="1" x2="0" y2="0">
-          <stop offset="0%" stopColor={t.div[0]} />
-          <stop offset="50%" stopColor={t.div[1]} />
-          <stop offset="100%" stopColor={t.div[2]} />
+          {t.divFields.map(([p, hex]: [number, string]) => (
+            <stop key={p} offset={`${p * 100}%`} stopColor={hex} />
+          ))}
         </linearGradient>
       </defs>
 
