@@ -111,22 +111,6 @@ for (let s = 0; s < SECTORS; s += 1) {
 const entryAngle = -Math.PI / 2 + (entrySector + 0.5) * STEP;
 const labelAnchor = Math.cos(entryAngle) > 0.3 ? "start" : Math.cos(entryAngle) < -0.3 ? "end" : "middle";
 
-// Largest px-per-unit that fits the maze and the START label on one axis: the label sits at unit
-// coordinate c and extends `before` px towards the negative side and `after` px towards the positive one
-const fitUnit = (avail: number, c: number, before: number, after: number) =>
-  Math.min(
-    avail / (2 * MAZE_R),
-    MAZE_R + c > 0 ? (avail - after) / (MAZE_R + c) : Infinity,
-    MAZE_R - c > 0 ? (avail - before) / (MAZE_R - c) : Infinity,
-  );
-// View range on one axis: the content bounds at this scale, centred in the available span
-const viewRange = (avail: number, unit: number, c: number, before: number, after: number) => {
-  const lo = Math.min(-MAZE_R, c - before / unit);
-  const hi = Math.max(MAZE_R, c + after / unit);
-  const min = lo - (avail / unit - (hi - lo)) / 2;
-  return { min, max: min + avail / unit };
-};
-
 const TITLE = "maze-circular · javascript · muix · anyplot.ai";
 const SUBTITLE = `${RINGS} rings × ${SECTORS} sectors · ${DIFFICULTY} difficulty · seed ${SEED} · one ${routeCells}-cell route from START to GOAL`;
 const HEADER_H = 92;
@@ -173,9 +157,27 @@ export default function Chart() {
   const ly = LABEL_R * Math.sin(entryAngle);
   const left = labelAnchor === "end" ? LABEL_W : labelAnchor === "middle" ? LABEL_W / 2 : 0;
   const right = labelAnchor === "start" ? LABEL_W : labelAnchor === "middle" ? LABEL_W / 2 : 0;
-  const unit = Math.min(fitUnit(availW, lx, left, right), fitUnit(availH, ly, LABEL_H / 2, LABEL_H / 2));
-  const xRange = viewRange(availW, unit, lx, left, right);
-  const yRange = viewRange(availH, unit, ly, LABEL_H / 2, LABEL_H / 2);
+  // Per axis: the START label sits at unit coordinate c and extends `before` px towards the negative
+  // side and `after` px towards the positive one
+  const fit = [
+    { avail: availW, c: lx, before: left, after: right },
+    { avail: availH, c: ly, before: LABEL_H / 2, after: LABEL_H / 2 },
+  ];
+  // Largest px-per-unit that fits the maze and the label on both axes
+  const unit = Math.min(
+    ...fit.flatMap(({ avail, c, before, after }) => [
+      avail / (2 * MAZE_R),
+      MAZE_R + c > 0 ? (avail - after) / (MAZE_R + c) : Infinity,
+      MAZE_R - c > 0 ? (avail - before) / (MAZE_R - c) : Infinity,
+    ]),
+  );
+  // View range per axis: the content bounds at this scale, centred in the available span
+  const [xRange, yRange] = fit.map(({ avail, c, before, after }) => {
+    const lo = Math.min(-MAZE_R, c - before / unit);
+    const hi = Math.max(MAZE_R, c + after / unit);
+    const min = lo - (avail / unit - (hi - lo)) / 2;
+    return { min, max: min + avail / unit };
+  });
 
   return (
     <div style={{ width, height, display: "flex", flexDirection: "column" }}>
