@@ -1,7 +1,7 @@
 // anyplot.ai
 // radar-basic: Basic Radar Chart
-// Library: muix 9.17.0 | JavaScript 22.23.4
-// Quality: 88/100 | Updated: 2026-11-08
+// Library: muix 9.18.1 | JavaScript 22.23.5
+// Quality: 89/100 | Updated: 2026-12-12
 //# anyplot-orientation: square
 
 import { RadarChart, RadarAxis, RadarSeriesArea, RadarSeriesMarks } from "@mui/x-charts/RadarChart";
@@ -31,11 +31,13 @@ const data = [
 ];
 
 // Plot: reads only data and the constants above
-const attributes = [...new Set(data.map((d) => d[ATTRIBUTE]))];
+// A polygon cannot cross a missing rating, so an attribute without one for every series is left out
+const complete = data.filter((d) => PLAYERS.every((player) => d[player] != null));
+const attributes = [...new Set(complete.map((d) => d[ATTRIBUTE]))];
 const series = PLAYERS.map((player, i) => ({
   id: `player-${i}`,
   label: player,
-  data: attributes.map((a) => data.find((d) => d[ATTRIBUTE] === a)?.[player] ?? null),
+  data: attributes.map((a) => complete.find((d) => d[ATTRIBUTE] === a)[player]),
   fillArea: true,
 }));
 
