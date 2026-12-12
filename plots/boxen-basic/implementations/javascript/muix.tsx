@@ -1,19 +1,20 @@
 // anyplot.ai
 // boxen-basic: Basic Boxen Plot (Letter-Value Plot)
 // Library: muix 9.18.1 | JavaScript 22.23.5
-// Quality: 82/100 | Updated: 2026-12-12
+// Quality: 88/100 | Updated: 2026-12-12
 import { ChartsContainer } from "@mui/x-charts/ChartsContainer";
+import { BarPlot } from "@mui/x-charts/BarChart";
+import { ScatterPlot } from "@mui/x-charts/ScatterChart";
 import { ChartsGrid } from "@mui/x-charts/ChartsGrid";
 import { ChartsXAxis } from "@mui/x-charts/ChartsXAxis";
 import { ChartsYAxis } from "@mui/x-charts/ChartsYAxis";
-import { useXScale, useYScale } from "@mui/x-charts/hooks";
 
 const t = window.ANYPLOT_TOKENS;
 
 // Constants
 const MAX_LEVELS = 5;
 const WIDTH_FACTORS = [1.0, 0.8, 0.62, 0.46, 0.32];
-const LEVEL_MIX = [0.86, 0.68, 0.52, 0.37, 0.24];
+const LEVEL_MIX = [0.9, 0.76, 0.62, 0.5, 0.4];
 const LEVEL_NAMES = [
   "Fourths (50%)",
   "Eighths (75%)",
@@ -21,9 +22,9 @@ const LEVEL_NAMES = [
   "32nds (93.8%)",
   "64ths (96.9%)",
 ];
-const Y_LOW_FACTOR = 0.85;
-const Y_HIGH_FACTOR = 1.15;
+const Y_PAD = 0.04;
 const BASE_WIDTH_SHARE = 0.56;
+const MEDIAN_HALF_THICKNESS = 0.006;
 const HEADER_H = 108;
 
 // Columns: set these to your data's column names
@@ -69,6 +70,9 @@ for (const row of data) {
 
 const bgInt = parseInt(t.pageBg.slice(1), 16);
 const bgRgb = [(bgInt >> 16) & 255, (bgInt >> 8) & 255, bgInt & 255];
+
+// The value axis is linear in log10(value): bars stack on it, a log scale cannot stack
+const lg = Math.log10;
 
 const categoryStats = categories.map((name, ci) => {
   const values = data
@@ -122,83 +126,122 @@ const allExtremes = categoryStats.flatMap((s) => [
   s.outer.upper,
   ...s.outliers,
 ]);
-const yMin = Math.min(...allExtremes) * Y_LOW_FACTOR;
-const yMax = Math.max(...allExtremes) * Y_HIGH_FACTOR;
+const yMin = lg(Math.min(...allExtremes)) - Y_PAD;
+const yMax = lg(Math.max(...allExtremes)) + Y_PAD;
 const levelsDrawn = Math.max(...categoryStats.map((s) => s.boxes.length));
 const levelLabels = LEVEL_NAMES.slice(0, levelsDrawn);
+const levelIdx = Array.from({ length: levelsDrawn }, (_, i) => i);
+
+const yTicks: number[] = [];
+for (let e = Math.floor(yMin); e <= Math.ceil(yMax); e += 1) {
+  for (const m of [1, 2, 5]) {
+    const v = lg(m * 10 ** e);
+    if (v >= yMin && v <= yMax) yTicks.push(v);
+  }
+}
+
+// One band axis per level (its own box width) and one for the median mark; all share the
+// category order, and each carries a colorMap so every endpoint shades in its own color
+const gapFor = (factor: number) => 1 - BASE_WIDTH_SHARE * factor;
+const bandAxis = (id: string, factor: number, colors: string[], visible: boolean) => ({
+  id,
+  data: categories,
+  scaleType: "band" as const,
+  categoryGapRatio: gapFor(factor),
+  barGapRatio: -1, // every stack of a band lands on the same spot, centered
+  colorMap: { type: "ordinal" as const, values: categories, colors },
+  ...(visible
+    ? {
+        height: 64,
+        label: CATEGORY,
+        labelStyle: { fontSize: 16, fill: t.ink, fontWeight: 500 },
+        tickLabelStyle: { fontSize: 14, fill: t.inkSoft },
+      }
+    : { position: "none" as const }),
+});
+
+const xAxes = [
+  ...levelIdx.map((i) =>
+    bandAxis(
+      `level${i}`,
+      WIDTH_FACTORS[i],
+      categoryStats.map((s) => s.levelFills[i]),
+      i === 0,
+    ),
+  ),
+  bandAxis("median", WIDTH_FACTORS[0], categories.map(() => t.ink), false),
+  {
+    id: "points",
+    scaleType: "linear" as const,
+    min: 0,
+    max: categories.length,
+    position: "none" as const,
+  },
+];
+
+// Deepest level first so the wider, inner boxes paint over the narrow outer ones.
+// Each level is an invisible base (0 to lower edge) plus a visible segment (lower to upper).
+const boxSeries = [...levelIdx].reverse().flatMap((i) => [
+  {
+    type: "bar" as const,
+    id: `base${i}`,
+    stack: `level${i}`,
+    xAxisId: `level${i}`,
+    yAxisId: "latency",
+    data: categoryStats.map((s) => (s.boxes[i] ? lg(s.boxes[i].lower) : null)),
+  },
+  {
+    type: "bar" as const,
+    id: `box${i}`,
+    stack: `level${i}`,
+    xAxisId: `level${i}`,
+    yAxisId: "latency",
+    label: LEVEL_NAMES[i],
+    data: categoryStats.map((s) =>
+      s.boxes[i] ? lg(s.boxes[i].upper) - lg(s.boxes[i].lower) : null,
+    ),
+  },
+]);
+
+const medianSeries = [
+  {
+    type: "bar" as const,
+    id: "baseMedian",
+    stack: "median",
+    xAxisId: "median",
+    yAxisId: "latency",
+    data: categoryStats.map((s) => lg(s.median) - MEDIAN_HALF_THICKNESS),
+  },
+  {
+    type: "bar" as const,
+    id: "boxMedian",
+    stack: "median",
+    xAxisId: "median",
+    yAxisId: "latency",
+    label: "Median",
+    data: categoryStats.map(() => 2 * MEDIAN_HALF_THICKNESS),
+  },
+];
+
+const outlierSeries = categoryStats.map((s, ci) => ({
+  type: "scatter" as const,
+  id: `outliers${ci}`,
+  xAxisId: "points",
+  yAxisId: "latency",
+  color: s.color,
+  markerSize: 3.5,
+  data: s.outliers.map((v, k) => ({ id: k, x: ci + 0.5, y: lg(v) })),
+}));
 
 const TITLE = "API Response Times · boxen-basic · javascript · muix · anyplot.ai";
 const SUBTITLE = `${data.length.toLocaleString("en-US")} observations · ${categories.length} groups (${CATEGORY}) · ${levelsDrawn} letter-value levels`;
 
-function BoxenLayer() {
-  const xScale = useXScale("endpoints");
-  const yScale = useYScale("latency");
-  const bandwidth = xScale.bandwidth();
-  const baseWidth = bandwidth * BASE_WIDTH_SHARE;
-
-  return (
-    <g>
-      {categoryStats.map((cat) => {
-        const center = xScale(cat.name) + bandwidth / 2;
-        const innerWidth = baseWidth * WIDTH_FACTORS[0];
-        const yMed = yScale(cat.median);
-
-        return (
-          <g key={cat.name}>
-            {[...cat.boxes].reverse().map((box, ri) => {
-              const idx = cat.boxes.length - 1 - ri;
-              const w = baseWidth * WIDTH_FACTORS[idx];
-              const yTop = yScale(box.upper);
-              const yBottom = yScale(box.lower);
-              return (
-                <rect
-                  key={idx}
-                  x={center - w / 2}
-                  y={yTop}
-                  width={w}
-                  height={Math.max(1, yBottom - yTop)}
-                  rx={2}
-                  fill={cat.levelFills[idx]}
-                  stroke={cat.color}
-                  strokeWidth={1.4}
-                />
-              );
-            })}
-            <line
-              x1={center - innerWidth / 2}
-              x2={center + innerWidth / 2}
-              y1={yMed}
-              y2={yMed}
-              stroke={t.pageBg}
-              strokeWidth={5}
-              strokeLinecap="round"
-            />
-            <line
-              x1={center - innerWidth / 2}
-              x2={center + innerWidth / 2}
-              y1={yMed}
-              y2={yMed}
-              stroke={t.ink}
-              strokeWidth={2.5}
-              strokeLinecap="round"
-            />
-            {cat.outliers.map((v, j) => (
-              <circle
-                key={j}
-                cx={center}
-                cy={yScale(v)}
-                r={4.5}
-                fill={t.pageBg}
-                stroke={cat.color}
-                strokeWidth={1.8}
-              />
-            ))}
-          </g>
-        );
-      })}
-    </g>
-  );
-}
+const invisible = (id: string) => ({
+  [`& [data-series="${id}"] .MuiBarChart-element`]: {
+    fillOpacity: 0,
+    strokeOpacity: 0,
+  },
+});
 
 export default function Chart() {
   const chartHeight = window.ANYPLOT_SIZE.height - HEADER_H;
@@ -254,7 +297,6 @@ export default function Chart() {
                   height: 14,
                   borderRadius: 3,
                   background: legendSwatches[idx],
-                  border: `1.2px solid ${brand}`,
                 }}
               />
               <span>{label}</span>
@@ -263,11 +305,10 @@ export default function Chart() {
           <div style={{ display: "flex", alignItems: "center", gap: 7 }}>
             <div
               style={{
-                width: 10,
-                height: 10,
+                width: 8,
+                height: 8,
                 borderRadius: "50%",
-                background: t.pageBg,
-                border: `1.8px solid ${brand}`,
+                background: brand,
               }}
             />
             <span>Outliers</span>
@@ -278,30 +319,23 @@ export default function Chart() {
       <ChartsContainer
         width={window.ANYPLOT_SIZE.width}
         height={chartHeight}
-        series={[]}
+        series={[...boxSeries, ...medianSeries, ...outlierSeries]}
         skipAnimation
         margin={{ top: 20, right: 40, bottom: 20, left: 40 }}
-        xAxis={[
-          {
-            id: "endpoints",
-            data: categories,
-            scaleType: "band",
-            height: 64,
-            label: CATEGORY,
-            labelStyle: { fontSize: 16, fill: t.ink, fontWeight: 500 },
-            tickLabelStyle: { fontSize: 14, fill: t.inkSoft },
-          },
-        ]}
+        xAxis={xAxes}
         yAxis={[
           {
             id: "latency",
-            scaleType: "log",
+            scaleType: "linear",
             min: yMin,
             max: yMax,
             width: 88,
             label: VALUE,
             labelStyle: { fontSize: 16, fill: t.ink, fontWeight: 500 },
             tickLabelStyle: { fontSize: 14, fill: t.inkSoft },
+            tickInterval: yTicks,
+            valueFormatter: (v: number) =>
+              Math.round(10 ** v).toLocaleString("en-US"),
           },
         ]}
         sx={{
@@ -312,11 +346,18 @@ export default function Chart() {
             opacity: 0.65,
             strokeDasharray: "3 4",
           },
+          "& .MuiBarChart-element": { stroke: t.pageBg, strokeWidth: 1 },
+          ...Object.assign(
+            {},
+            ...levelIdx.map((i) => invisible(`base${i}`)),
+            invisible("baseMedian"),
+          ),
         }}
       >
         <ChartsGrid horizontal />
-        <BoxenLayer />
-        <ChartsXAxis axisId="endpoints" />
+        <BarPlot />
+        <ScatterPlot />
+        <ChartsXAxis axisId="level0" />
         <ChartsYAxis axisId="latency" />
       </ChartsContainer>
     </div>
