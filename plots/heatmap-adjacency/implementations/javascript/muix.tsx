@@ -1,7 +1,7 @@
 // anyplot.ai
 // heatmap-adjacency: Network Adjacency Matrix Heatmap
-// Library: muix 9.17.0 | JavaScript 22.23.4
-// Quality: 89/100 | Updated: 2026-11-08
+// Library: muix 9.18.1 | JavaScript 22.23.5
+// Quality: 82/100 | Updated: 2026-12-12
 //# anyplot-orientation: square
 import Box from "@mui/material/Box";
 import Typography from "@mui/material/Typography";
@@ -93,6 +93,22 @@ const blocks = teams.map((team) => {
 const strongest = edges.filter((d) => Number(d[WEIGHT]) === maxWeight);
 const subtitle = `${nodes.length} nodes in ${teams.length} teams · ${edges.length} undirected links, both triangles filled · outlined: strongest link (${maxWeight}), ${strongest.map((d) => `${d[SOURCE]}–${d[TARGET]}`).join(", ")}`;
 
+// Imprint sequential ramp (fields stops of the theme): share 0..1 of the weight range -> hex
+const rampAt = (stops: [number, string][], v: number) => {
+  if (!Number.isFinite(v)) return "transparent";
+  const x = Math.min(1, Math.max(0, v));
+  const i = Math.max(1, stops.findIndex(([p]) => p >= x));
+  const [[p0, c0], [p1, c1]] = [stops[i - 1], stops[i]];
+  const f = (x - p0) / (p1 - p0);
+  const ch = (c: string, k: number) => parseInt(c.slice(1 + 2 * k, 3 + 2 * k), 16);
+  return (
+    "#" +
+    [0, 1, 2]
+      .map((k) => Math.round(ch(c0, k) + (ch(c1, k) - ch(c0, k)) * f).toString(16).padStart(2, "0"))
+      .join("")
+  );
+};
+
 function AdjacencyLayer() {
   const xScale = useXScale() as unknown as ((v: string) => number) & { bandwidth: () => number; step: () => number };
   const yScale = useYScale() as unknown as ((v: string) => number) & { bandwidth: () => number; step: () => number };
@@ -171,7 +187,12 @@ export default function Chart() {
         height={chartH}
         series={[]}
         skipAnimation
-        margin={{ top: 8, left: 16, right: 12 + availW - side, bottom: TEAM_LABEL_H + availH - side }}
+        margin={{
+          top: 8 + (availH - side) / 2,
+          left: 16,
+          right: 12 + availW - side,
+          bottom: TEAM_LABEL_H + (availH - side) / 2,
+        }}
         xAxis={[
           {
             scaleType: "band",
@@ -195,7 +216,7 @@ export default function Chart() {
             tickLabelStyle: { fontSize: 14, fill: t.inkSoft },
           },
         ]}
-        zAxis={[{ colorMap: { type: "continuous", min: minWeight, max: maxWeight, color: [t.seq[0], t.seq[1]] } }]}
+        zAxis={[{ colorMap: { type: "continuous", min: minWeight, max: maxWeight, color: (v: number) => rampAt(t.seqFields, v) } }]}
       >
         <ChartsWrapper
           legendPosition={{ vertical: "middle", horizontal: "end" }}
