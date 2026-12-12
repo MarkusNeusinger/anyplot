@@ -33,7 +33,7 @@ const data = [
 // Plot: reads only data and the constants above
 const total = data.reduce((sum, d) => sum + d[ALLOCATION], 0);
 const slices = data.map((d, i) => {
-  const color = t.palette[i];
+  const color = t.palette[i % t.palette.length];
   // WCAG relative luminance of the segment colour decides which fixed ink reads better on it
   const [r, g, b] = [1, 3, 5].map((k) => {
     const c = parseInt(color.slice(k, k + 2), 16) / 255;
