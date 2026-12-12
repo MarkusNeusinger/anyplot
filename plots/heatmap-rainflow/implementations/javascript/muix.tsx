@@ -1,7 +1,7 @@
 // anyplot.ai
 // heatmap-rainflow: Rainflow Counting Matrix for Fatigue Analysis
-// Library: muix 9.17.0 | JavaScript 22.23.4
-// Quality: 90/100 | Updated: 2026-11-08
+// Library: muix 9.18.1 | JavaScript 22.23.5
+// Quality: 81/100 | Updated: 2026-12-12
 import Box from "@mui/material/Box";
 import Typography from "@mui/material/Typography";
 import { ChartsDataProvider } from "@mui/x-charts/ChartsDataProvider";
@@ -85,6 +85,25 @@ const data = (() => {
 })();
 
 // Plot: reads only data and the constants above
+// Imprint sequential ramp for filled cells (fields stops of the active theme), sampled by the value's share 0..1
+const rampAt = (stops: [number, string][], v: number) => {
+  if (!Number.isFinite(v)) return "transparent";
+  const x = Math.min(1, Math.max(0, v));
+  const i = Math.max(1, stops.findIndex(([p]) => p >= x));
+  const [[p0, c0], [p1, c1]] = [stops[i - 1], stops[i]];
+  const f = (x - p0) / (p1 - p0);
+  const ch = (c: string, k: number) => parseInt(c.slice(1 + 2 * k, 3 + 2 * k), 16);
+  return (
+    "#" +
+    [0, 1, 2]
+      .map((k) =>
+        Math.round(ch(c0, k) + (ch(c1, k) - ch(c0, k)) * f)
+          .toString(16)
+          .padStart(2, "0"),
+      )
+      .join("")
+  );
+};
 const meanCenters = [...new Set(data.map((d) => d[MEAN]))].sort((a, b) => a - b);
 const amplitudeCenters = [...new Set(data.map((d) => d[AMPLITUDE]))].sort((a, b) => a - b);
 // Bin width = the smallest step between neighbouring bin centres
@@ -184,7 +203,7 @@ export default function Chart() {
               type: "continuous",
               min: Math.log(countMin),
               max: Math.log(countMax),
-              color: [t.seq[0], t.seq[1]],
+              color: (v: number) => rampAt(t.seqFields, v),
             },
           },
         ]}

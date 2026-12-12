@@ -2,13 +2,12 @@ library: muix
 language: javascript
 specification_id: heatmap-risk-matrix
 created: '2026-06-20T06:13:41Z'
-updated: '2026-10-24T09:51:44Z'
-generated_by: gemini-4-argon
-adopted_from: 5b2bcb3e5e4dc5b3685a669c07cf3ab1b9918f69 (5b2bcb3e5e4dc5b3685a669c07cf3ab1b9918f69)
-workflow_run: 40082998489
+updated: '2026-12-12T18:19:40Z'
+generated_by: claude-sonnet
+workflow_run: 49008591626
 issue: 4567
-language_version: 22.23.3
-library_version: 9.16.0
+language_version: 22.23.5
+library_version: 9.18.1
 preview_url_light: https://storage.googleapis.com/anyplot-images/plots/heatmap-risk-matrix/javascript/muix/plot-light.png
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/heatmap-risk-matrix/javascript/muix/plot-dark.png
 preview_html_light: https://storage.googleapis.com/anyplot-images/plots/heatmap-risk-matrix/javascript/muix/plot-light.html
@@ -18,50 +17,39 @@ review:
   strengths:
   - 'Composes the chart from MUI X v9 building blocks: ChartsContainer + ScatterPlot
     for the risk markers, with useDrawingArea-driven SVG layers for the 5x5 cells,
-    cell scores and labels, so cells and markers share one coordinate system'
-  - Cell backgrounds follow the risk score (likelihood x impact) on a green (#009E73)
-    - amber - ochre - matte red (#AE3030) gradient, with the Low/Medium/High/Critical
-    legend spaced under the matrix and matching the cell colors
+    scores and labels in the same coordinate system'
+  - 'Cell backgrounds follow the risk score (likelihood x impact) from green #009E73
+    through amber and ochre to matte red, with a Low/Medium/High/Critical legend under
+    the matrix matching the cells'
   - Each cell carries its score in the corner, with ink chosen by computed luminance
-    so the numbers stay readable on every cell in both themes
-  - Axes use the descriptive rating terms from the spec, ordered Rare→Almost Certain
-    and Negligible→Catastrophic, with the numeric rating in parentheses
-  - Risk labels sit on page-colored pills, which keeps them readable over every zone
-    color in both themes; the two risks sharing the Unlikely/Major cell are jittered
-    apart within the cell, with labels above and below
-  - The data-driven subtitle (12 risks, 1 Critical, 5 High) gives the takeaway, and
+    so the numbers stay readable on every zone color in both themes
+  - Axes use the spec's descriptive rating terms in order (Rare to Almost Certain,
+    Negligible to Catastrophic) with the numeric rating in parentheses
+  - Risk labels sit on page-colored pills, readable over every zone in both themes;
+    the two risks sharing Unlikely/Major are jittered apart inside the cell with labels
+    above and below
+  - The data-driven subtitle (12 risks, 1 Critical, 5 High) states the takeaway, and
     the scatter series gives hover tooltips in the HTML output
   weaknesses:
-  - 'VQ-07 (both): the cell fills are drawn at fillOpacity 0.62 over the page, so
-    the effective zone colors change with the theme: Medium reads pale yellow in light
-    and khaki/olive in dark, High reads tan in light and dark brown in dark → data
-    colors identical in both renders (opaque fills of the zone tokens, keeping the
-    luminance-based score ink). Likely cause: CELL_FILL_OPACITY = 0.62 on the cell
-    rects and legend swatches.'
-  - 'VQ-02 (both): the ''Ransomware'' label runs past both ends of its pill box, so
-    the first and last letters sit on the pill border → pill wider than the text by
-    about 7 px on each side (about +10 px total). Likely cause: pillW = name.length
-    * 8.2 + 14 underestimates wide glyphs at 14 px bold; measure the text or use a
-    larger per-character factor.'
-  - 'Suggestion: give the markers of the Critical cells more presence (larger marker
-    or ring) so the single Critical risk draws the eye first.'
+  - 'Suggestion: give the marker of the Critical-zone risk more presence (a larger
+    marker or a ring) so the single Critical risk draws the eye first.'
   - 'Suggestion: encode the optional category column with marker shape or color, with
-    its own legend entries.'
+    legend entries of its own.'
   image_description: |-
     Light render (plot-light.png):
       Background: warm off-white #FAF8F1, square 2400x2400 canvas.
       Chrome: bold title "heatmap-risk-matrix · javascript · muix · anyplot.ai" at the top (~53 % width), soft-ink subtitle "12 Risks across 5×5 Likelihood × Consequence Impact matrix (1 Critical, 5 High)". Y axis "Likelihood" with ticks Rare (1) … Almost Certain (5); x axis "Consequence Impact" with ticks Negligible (1) … Catastrophic (5). Legend row at the bottom: Low (1–4), Medium (5–9), High (10–16), Critical (20–25). All text dark and readable.
-      Data: 5x5 grid delineated by thin ink lines; cells colored by score: green (#009E73 at 62 % opacity) for Low, pale yellow (amber) Medium, tan (ochre) High, rose (#AE3030 at 62 %) Critical; lowest corner green, top-right red. Each cell shows its score bottom-right. Twelve black dots with bold labels on light pills; Supply Chain and Cloud Outage share the Unlikely/Major cell and are jittered horizontally. The "Ransomware" text slightly overflows its pill.
+      Data: 5x5 grid of opaque cells delineated by thin ink lines: saturated green #009E73 for Low, amber/straw for Medium, ochre for High, matte red for Critical; bottom-left green, top-right red. Each cell shows its score bottom-right (dark ink, light ink on the red cells). Twelve near-black dots with bold dark labels on light page-colored pills that fully contain their text; Supply Chain and Cloud Outage share Unlikely/Major and are jittered horizontally inside the cell, labels above and below.
       Legibility verdict: PASS
 
     Dark render (plot-dark.png):
       Background: warm near-black #1A1A17.
-      Chrome: title, subtitle, tick labels, axis titles and legend text all light ink, readable; no dark-on-dark text.
-      Data: same zone tokens, but at 62 % opacity over the dark page they read as dark teal, khaki/olive, dark brown and dark red, so effective cell colors differ from the light render. Markers flip to light ink, label pills to dark fill with light text; score numbers switch between dark and light ink by luminance and remain readable. Brand green remains visible.
+      Chrome: title, subtitle, tick labels, axis titles and legend text in light ink, all readable; no dark-on-dark text.
+      Data: cell fills and legend swatches are identical to the light render (opaque zone tokens); only chrome flips: markers become light ink, pills dark fill with light text, cell borders light. Score numbers keep their luminance-chosen ink and stay readable. Brand green clearly visible.
       Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
-      score: 28
+      score: 30
       max: 30
       items:
       - id: VQ-01
@@ -69,51 +57,53 @@ review:
         score: 8
         max: 8
         passed: true
-        comment: Title 22 px, ticks 14 px, axis titles 15 px (CSS) per library guidance;
-          all text readable in both themes
+        comment: Title 22 px, subtitle 15 px, ticks 14 px, axis titles 15 px bold,
+          cell scores and labels 14 px bold; all text readable in both themes
       - id: VQ-02
         name: No Overlap
-        score: 5
+        score: 6
         max: 6
-        passed: false
-        comment: '''Ransomware'' label overflows its pill box (defect line)'
+        passed: true
+        comment: No text collisions; every label sits fully inside its pill, the two
+          jittered labels clear each other and the markers
       - id: VQ-03
         name: Element Visibility
         score: 6
         max: 6
         passed: true
-        comment: Prominent markers for 12 sparse risks; legend swatches visible in
-          both themes
+        comment: 12 sparse risks drawn as prominent markers; legend swatches visible
+          in both themes and match the cell fills
       - id: VQ-04
         name: Color Accessibility
         score: 2
         max: 2
         passed: true
-        comment: Zone colour is backed by the per-cell score numbers and labelled
-          legend, so red-green is not the sole signal
+        comment: Zone color backed by the score number in every cell and a labeled
+          legend, so red-green is never the sole signal
       - id: VQ-05
         name: Layout & Canvas
         score: 4
         max: 4
         passed: true
-        comment: Square 2400x2400 canvas, matrix fills the space, balanced axis labels,
-          nothing cut off
+        comment: Square 2400x2400 canvas, the matrix fills the space with the legend
+          row beneath; balanced axis labels, nothing cut off
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
         max: 2
         passed: true
-        comment: Descriptive axis titles with rating terms
+        comment: Descriptive axis titles (Likelihood, Consequence Impact) with the
+          rating terms on the ticks
       - id: VQ-07
         name: Palette Compliance
-        score: 1
+        score: 2
         max: 2
-        passed: false
-        comment: Correct Imprint tokens and theme backgrounds, but translucent cell
-          fills make the effective zone colors differ between light and dark (defect
-          line)
+        passed: true
+        comment: Zone fills are opaque Imprint tokens (#009E73, amber, ochre, matte
+          red), identical in both renders; spec's green-yellow-orange-red semantic
+          order; theme backgrounds correct
     design_excellence:
-      score: 12
+      score: 11
       max: 20
       items:
       - id: DE-01
@@ -121,22 +111,22 @@ review:
         score: 5
         max: 8
         passed: false
-        comment: 'Clear hierarchy: bold title, soft subtitle, page-colored label pills,
-          luminance-adaptive score ink'
+        comment: 'Beyond the baseline: page-colored label pills that keep names readable
+          over every zone, and score ink chosen by computed luminance per cell'
       - id: DE-02
         name: Visual Refinement
-        score: 4
+        score: 3
         max: 6
         passed: false
-        comment: Corner-placed cell scores, legend items aligned under the five columns,
-          subtle cell borders
+        comment: 'Beyond the baseline: cell scores tucked into the bottom-right corner,
+          legend items centered under the five columns, subtle translucent cell borders'
       - id: DE-03
         name: Data Storytelling
         score: 3
         max: 6
         passed: false
-        comment: Data-driven subtitle states the Critical/High count; no visual focal
-          point on the critical risk
+        comment: A data-driven subtitle states the takeaway (1 Critical, 5 High of
+          12 risks); no visual focal point beyond that
     spec_compliance:
       score: 15
       max: 15
@@ -152,21 +142,23 @@ review:
         score: 4
         max: 4
         passed: true
-        comment: Score-based green-yellow-orange-red gradient, descriptive axis terms,
-          jitter for shared cell, zone legend, cell grid lines all present
+        comment: 'Score-based green-yellow-orange-red cells, descriptive axis terms
+          in order, jitter for the shared cell, zone legend with ranges, delineated
+          cells: all present (C1-C4); category not encoded, so C5 does not apply'
       - id: SC-03
         name: Data Mapping
         score: 3
         max: 3
         passed: true
-        comment: Markers in their likelihood/impact cells; spec-requested jitter keeps
-          them inside the cell
+        comment: Markers sit at their likelihood/impact cells; the spec-requested
+          jitter keeps the two shared-cell markers inside Unlikely/Major
       - id: SC-04
         name: Title & Legend
         score: 3
         max: 3
         passed: true
-        comment: Title format correct; legend labels name levels with score ranges
+        comment: Title in the mandated format; legend entries name Low/Medium/High/Critical
+          with score ranges
     data_quality:
       score: 15
       max: 15
@@ -176,22 +168,23 @@ review:
         score: 6
         max: 6
         passed: true
-        comment: All four zones present, a shared cell with jitter, empty cells, both
-          extremes
+        comment: All four zones occupied or shown, a shared cell with jitter, empty
+          cells, extremes of the grid
       - id: DQ-02
         name: Realistic Context
         score: 5
         max: 5
         passed: true
-        comment: Plausible IT/enterprise risk register (ransomware, DDoS, key staff
-          loss), neutral
+        comment: Plausible, neutral IT/enterprise risk register (Ransomware, DDoS
+          Attack, Key Staff Loss)
       - id: DQ-03
         name: Appropriate Scale
         score: 4
         max: 4
         passed: true
-        comment: Ratings 1–5 integers; checked scores = likelihood x impact in every
-          cell (e.g. 4x5=20 Critical, 2x4=8 Medium), zone bounds 4/9/16/25 as spec
+        comment: Integer ratings 1-5; checked every cell score equals likelihood x
+          impact (e.g. 4x5=20 Critical, 2x4=8 Medium, 1x5=5 Medium) and zone bounds
+          4/9/16/25 as the spec states; no Check values in the Notes
     code_quality:
       score: 10
       max: 10
@@ -201,14 +194,14 @@ review:
         score: 3
         max: 3
         passed: true
-        comment: Layer components are required by the useDrawingArea hook; otherwise
-          Data → Plot flow
+        comment: Reads Data -> Plot; the layer components are what the useDrawingArea
+          hook requires (muix components), no other function holds the plot
       - id: CQ-02
         name: Reproducibility
         score: 2
         max: 2
         passed: true
-        comment: Hard-coded data
+        comment: Hard-coded, deterministic data
       - id: CQ-03
         name: Clean Imports
         score: 2
@@ -226,10 +219,10 @@ review:
         score: 1
         max: 1
         passed: true
-        comment: Default-exported component, skipAnimation, v9 API, harness writes
-          PNG/HTML
+        comment: Default-exported component, skipAnimation, current v9 API; the harness
+          writes plot-{theme}.png/html
     library_mastery:
-      score: 7
+      score: 6
       max: 10
       items:
       - id: LM-01
@@ -237,32 +230,30 @@ review:
         score: 4
         max: 5
         passed: false
-        comment: v9 composition with ChartsContainer, axis valueFormatter/tickInterval
-          and sized axis bands
+        comment: 'v9 composition: ChartsContainer with a scatter series, axis valueFormatter
+          + tickInterval for descriptive ticks, sized axis bands'
       - id: LM-02
         name: Distinctive Features
-        score: 3
+        score: 2
         max: 5
         passed: false
-        comment: useDrawingArea custom SVG layers composed with ScatterPlot inside
-          one ChartsContainer; scatter tooltips in HTML
+        comment: useDrawingArea custom SVG layers composed with ScatterPlot in one
+          coordinate system; scatter tooltips in the HTML
   verdict: APPROVED
   model: claude-opus-5-5
-  criteria_version: qc-899b86ffde.aqr-869a70087c.sg-c73b4641dd.lib-f7283eb626
-  rendered_at: '2026-10-24T09:48:55Z'
+  criteria_version: qc-933b623afc.aqr-60cf7fd770.sg-461c4c05fa.lib-56c14fb5c8
+  rendered_at: '2026-12-12T18:16:33Z'
 impl_tags:
   dependencies: []
   techniques:
   - layer-composition
-  - annotations
   - custom-legend
+  - annotations
+  - manual-ticks
   - hover-tooltips
   - html-export
-  - manual-ticks
   patterns:
-  - explicit-figure
-  - iteration-over-groups
-  dataprep: []
-  styling:
-  - alpha-blending
-  - minimal-chrome
+  - matrix-construction
+  dataprep:
+  - binning
+  styling: []
