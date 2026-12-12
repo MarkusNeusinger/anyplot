@@ -5,6 +5,7 @@
 
 import * as React from "react";
 import { ChartsContainer } from "@mui/x-charts/ChartsContainer";
+import { ScatterPlot } from "@mui/x-charts/ScatterChart";
 import { useXScale, useYScale } from "@mui/x-charts/hooks";
 
 const t = window.ANYPLOT_TOKENS;
@@ -172,14 +173,30 @@ const domain = {
   yMax: maxLevel * (1 + Y_TOP_PAD_SHARE),
 };
 
-function HierarchicalTreeOverlay() {
+// One scatter series per branch and level: the library draws the nodes, sized by level
+const nodeSeries = (() => {
+  const groups = new Map<string, TreeNode[]>();
+  for (const node of allNodes) {
+    const key = `${node.branchIndex}-${node.level}`;
+    groups.set(key, [...(groups.get(key) ?? []), node]);
+  }
+  return [...groups.values()].map((nodes) => ({
+    type: "scatter" as const,
+    color: nodes[0].color,
+    markerSize: nodes[0].radius,
+    data: nodes.map((n) => ({ id: n.id, x: n.x, y: n.y })),
+  }));
+})();
+
+// MUI X Charts has no edge or label layer for a tree, so these two read the same scales
+function TreeEdges() {
   const xScale = useXScale();
   const yScale = useYScale();
   return (
     <g data-drawing-container>
-      {edges.map(({ parent, child }, i) => (
+      {edges.map(({ parent, child }) => (
         <line
-          key={`edge-${i}`}
+          key={`edge-${child.id}`}
           x1={xScale(parent.x)}
           y1={yScale(parent.y)}
           x2={xScale(child.x)}
@@ -189,56 +206,55 @@ function HierarchicalTreeOverlay() {
           strokeWidth={1.6}
         />
       ))}
+    </g>
+  );
+}
+
+function TreeLabels() {
+  const xScale = useXScale();
+  const yScale = useYScale();
+  return (
+    <g data-drawing-container>
       {allNodes.map((node) => {
         const cx = Number(xScale(node.x));
         const cy = Number(yScale(node.y));
-        const isLeaf = node.children.length === 0;
+        if (node.children.length === 0) {
+          return (
+            <text
+              key={node.id}
+              x={cx}
+              y={cy + node.radius + 12}
+              textAnchor="end"
+              fontSize={14}
+              fill={t.inkSoft}
+              transform={`rotate(-36, ${cx}, ${cy + node.radius + 12})`}
+            >
+              {node.label}
+            </text>
+          );
+        }
         return (
-          <React.Fragment key={node.id}>
-            <circle
-              cx={cx}
-              cy={cy}
-              r={node.radius}
-              fill={node.color}
-              stroke={t.pageBg}
-              strokeWidth={1.5}
+          <g key={node.id}>
+            <rect
+              x={cx - (node.label.length * 4.1 + 6)}
+              y={cy - node.radius - 24}
+              width={node.label.length * 8.2 + 12}
+              height={19}
+              rx={4}
+              fill={t.pageBg}
+              fillOpacity={0.86}
             />
-            {!isLeaf ? (
-              <g>
-                <rect
-                  x={cx - (node.label.length * 4.1 + 6)}
-                  y={cy - node.radius - 24}
-                  width={node.label.length * 8.2 + 12}
-                  height={19}
-                  rx={4}
-                  fill={t.pageBg}
-                  fillOpacity={0.86}
-                />
-                <text
-                  x={cx}
-                  y={cy - node.radius - 10}
-                  textAnchor="middle"
-                  fontSize={node.level === 0 ? 15 : 14}
-                  fontWeight={node.level === 0 ? 600 : 500}
-                  fill={t.ink}
-                >
-                  {node.label}
-                </text>
-              </g>
-            ) : (
-              <text
-                x={cx}
-                y={cy + node.radius + 12}
-                textAnchor="end"
-                fontSize={14}
-                fontWeight={400}
-                fill={t.inkSoft}
-                transform={`rotate(-36, ${cx}, ${cy + node.radius + 12})`}
-              >
-                {node.label}
-              </text>
-            )}
-          </React.Fragment>
+            <text
+              x={cx}
+              y={cy - node.radius - 10}
+              textAnchor="middle"
+              fontSize={node.level === 0 ? 15 : 14}
+              fontWeight={node.level === 0 ? 600 : 500}
+              fill={t.ink}
+            >
+              {node.label}
+            </text>
+          </g>
         );
       })}
     </g>
@@ -300,13 +316,15 @@ export default function Chart() {
       <ChartsContainer
         width={width}
         height={chartHeight}
-        series={[]}
+        series={nodeSeries}
         margin={{ top: 8, bottom: 8, left: 16, right: 16 }}
         xAxis={[{ id: "x", scaleType: "linear", min: domain.xMin, max: domain.xMax, position: "none" }]}
         yAxis={[{ id: "y", scaleType: "linear", min: domain.yMin, max: domain.yMax, position: "none" }]}
         skipAnimation
       >
-        <HierarchicalTreeOverlay />
+        <TreeEdges />
+        <ScatterPlot />
+        <TreeLabels />
       </ChartsContainer>
     </div>
   );
