@@ -2,9 +2,9 @@ library: muix
 language: javascript
 specification_id: eye-diagram-basic
 created: '2026-06-18T02:32:11Z'
-updated: '2026-12-12T17:35:26Z'
+updated: '2026-12-12T17:44:21Z'
 generated_by: claude-sonnet
-workflow_run: 49003949798
+workflow_run: 49004771725
 issue: 4561
 language_version: 22.23.5
 library_version: 9.18.1
@@ -12,43 +12,40 @@ preview_url_light: https://storage.googleapis.com/anyplot-images/plots/eye-diagr
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/eye-diagram-basic/javascript/muix/plot-dark.png
 preview_html_light: https://storage.googleapis.com/anyplot-images/plots/eye-diagram-basic/javascript/muix/plot-light.html
 preview_html_dark: https://storage.googleapis.com/anyplot-images/plots/eye-diagram-basic/javascript/muix/plot-dark.html
-quality_score: 79
+quality_score: 85
 review:
   strengths:
-  - 'imprint_seq with the theme''s fields stops through the rampAt helper of the library
-    prompt: dense levels read dark plum on the light page and bright lavender on the
+  - 'imprint_seq with the theme''s fields stops through the library prompt''s rampAt
+    helper: dense levels read dark plum on the light page and pale lavender on the
     dark page, while sparse excursions recede into each page'
-  - One zAxis continuous colorMap feeds both useZColorScale for the cells and ContinuousColorLegend
-    for the color bar, so the bar always matches the marks
+  - A scatter series carries the density cells and a custom marker slot draws each
+    one as a square sized from the chart's own scales, so MUI X itself plots and colors
+    every datum through the zAxis colorMap
+  - One zAxis continuous colorMap feeds both the cells and ContinuousColorLegend,
+    and the log color bar is labelled at round trace counts (1, 3, 10, 30, 67), so
+    a density can be read off a color
   - Counts distinct traces per cell on a log scale, so the dense 0 V and 1 V levels
     and the rare outlying traces are both readable
   - 'The data honors the Notes exactly: sigmoid band-limited edges, 5 % amplitude
     noise, 3 % UI jitter, 300 traces, deterministic LCG'
   - Theme tokens are applied to all chrome; both renders are fully legible
   weaknesses:
-  - 'SC-03 (both): the log-scale color bar is labelled only at its endpoints 1 and
-    67, so no density between them can be read off a color → labelled round ticks
-    along the bar (for example 1, 3, 10, 30, 67 traces) at their log positions. Likely
-    cause: ContinuousColorLegend with only minLabel/maxLabel and no tick labels beside
-    the gradient.'
-  - 'LM-01 (code): the file draws every data mark itself: DensityCells (lines 113–135)
-    renders one <rect> per cell from its own cells array beside series={[]} (line
-    148), so MUI X plots no data → let a series carry the cells, for example a ScatterChart
-    series of the cell centres with square markers colored by the zAxis colorMap.
-    Likely cause: a hand-built layer component instead of a series.'
   - 'Suggestion: a finer density grid (for example 160 x 90 cells) would smooth the
     staircase contours of the eye opening.'
+  - 'Suggestion: the intermediate color-bar labels are absolutely positioned beside
+    the gradient; deriving their offset from the gradient''s own extent would keep
+    them aligned if the legend''s padding changes.'
   image_description: |-
     Light render (plot-light.png):
       Background: warm off-white #FAF8F1 across the canvas; only left and bottom axis lines in the soft ink color.
-      Chrome: bold dark title "eye-diagram-basic · javascript · muix · anyplot.ai" centered at the top, grey subtitle "300 overlaid traces · 200 samples per trace · 100 × 56 density cells", y label "Voltage (V)" with ticks 0.0 to 1.0, x label "Time (UI)" with ticks 0.0 to 2.0, color-bar title "Traces per cell (log scale)" with end labels 1 and 67; all readable.
-      Data: a grid of density cells forms two full eye openings between the 0 V and 1 V bands, an X-shaped crossing at 1.0 UI and partial crossings at 0 and 2 UI. Color follows imprint_seq fields (light): sparse fringe cells mint #66E2B2, then brand green #009E73, teal-blue, and the densest level cores dark navy to plum #351E45. Continuous ramp, so no categorical first-series check applies.
+      Chrome: bold dark title "eye-diagram-basic · javascript · muix · anyplot.ai" centered at the top, grey subtitle "300 overlaid traces · 200 samples per trace · 100 × 56 density cells", y label "Voltage (V)" with ticks -0.0 to 1.0, x label "Time (UI)" with ticks 0.0 to 2.0, color-bar title "Traces per cell (log scale)" with labels 1, 3, 10, 30 and 67; all readable.
+      Data: a grid of density cells forms two full eye openings between the 0 V and 1 V bands, an X-shaped crossing at 1.0 UI and partial crossings at 0 and 2 UI. imprint_seq fields (light): sparse fringe cells mint, then brand green #009E73, teal-blue, and the densest level cores dark navy to plum. Continuous ramp, so no categorical first-series check applies.
       Legibility verdict: PASS
 
     Dark render (plot-dark.png):
       Background: warm near-black #1A1A17.
-      Chrome: title, subtitle, axis labels, ticks and color-bar title and labels in light ink; no dark-on-dark text.
-      Data: the same cells with the dark fields stops: sparse cells olive #404C02 receding into the page, mid densities brand green, the densest level cores pale lavender #CDD9FF standing out; the color bar runs olive to lavender. The ramp flips per theme as the style guide requires.
+      Chrome: title, subtitle, axis labels, ticks and color-bar title and labels (1, 3, 10, 30, 67) in light ink; no dark-on-dark text.
+      Data: the same cells with the dark fields stops: sparse cells olive receding into the page, mid densities brand green, the densest level cores pale lavender standing out; the color bar runs olive to lavender. The ramp flips per theme as the style guide requires.
       Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
@@ -60,15 +57,15 @@ review:
         score: 8
         max: 8
         passed: true
-        comment: Explicit sizes (title 22, subtitle 15, axis labels 16, ticks 14 CSS
-          px); every text readable in both themes
+        comment: Explicit sizes (title 22, subtitle 15, axis labels 16, ticks and
+          color-bar labels 14 CSS px); every text readable in both themes
       - id: VQ-02
         name: No Overlap
         score: 6
         max: 6
         passed: true
-        comment: No text collisions; the color bar and its title sit clear of the
-          plot area
+        comment: No text collisions; the color bar, its title and its tick labels
+          sit clear of the plot area
       - id: VQ-03
         name: Element Visibility
         score: 6
@@ -87,8 +84,8 @@ review:
         score: 4
         max: 4
         passed: true
-        comment: 3200x1800; the density field fills the canvas, title about 32 % of
-          the width, axis labels balanced, nothing cut off
+        comment: 3200x1800; the density field fills the canvas, axis labels balanced,
+          nothing cut off
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
@@ -112,8 +109,9 @@ review:
         score: 5
         max: 8
         passed: false
-        comment: Title and a smaller provenance subtitle (trace count, samples per
-          trace, grid size) form a typographic hierarchy beyond the style-guide baseline
+        comment: Title plus a smaller provenance subtitle (trace count, samples per
+          trace, grid size) and a two-line color-bar title form a typographic hierarchy
+          beyond the style-guide baseline
       - id: DE-02
         name: Visual Refinement
         score: 2
@@ -129,7 +127,7 @@ review:
         comment: Log-scaled distinct-trace counts keep both the dense levels and the
           rare excursions readable, a choice beyond the Notes
     spec_compliance:
-      score: 14
+      score: 15
       max: 15
       items:
       - id: SC-01
@@ -148,12 +146,12 @@ review:
           0/1 V levels as the densest bands, sigmoid edges crossing at 1 UI
       - id: SC-03
         name: Data Mapping
-        score: 2
+        score: 3
         max: 3
-        passed: false
-        comment: Cells sit at their binned time and voltage and the axes span the
-          data, but the log color bar is labelled only at its endpoints 1 and 67 (defect
-          line)
+        passed: true
+        comment: Cells sit at their binned time and voltage centres, axes span the
+          data, and the log color bar is labelled at 1, 3, 10, 30 and 67 traces at
+          their log positions
       - id: SC-04
         name: Title & Legend
         score: 3
@@ -194,8 +192,9 @@ review:
         score: 3
         max: 3
         passed: true
-        comment: Linear zones; the IIFE seeded generator, the rampAt helper the library
-          prompt gives and the hook-reading layer component cost nothing
+        comment: Linear zones; the IIFE seeded generator, the rampAt helper of the
+          library prompt and the CellMarker slot component MUI X calls per datum cost
+          nothing
       - id: CQ-02
         name: Reproducibility
         score: 2
@@ -223,33 +222,35 @@ review:
         comment: Default export, skipAnimation, sized to ANYPLOT_SIZE, current v9
           composition API
     library_mastery:
-      score: 0
+      score: 5
       max: 10
       items:
       - id: LM-01
         name: Idiomatic Usage
-        score: 0
+        score: 3
         max: 5
         passed: false
-        comment: 'The file draws the data: DensityCells renders its own <rect> per
-          cell beside series={[]} (defect line)'
+        comment: A scatter series carries the density cells and the zAxis continuous
+          colorMap colors them; the library positions every cell (default level)
       - id: LM-02
         name: Distinctive Features
-        score: 0
+        score: 2
         max: 5
         passed: false
-        comment: The file draws the data, so no LM credit
+        comment: Custom marker slot (slots.marker) turns the community scatter into
+          square heatmap cells sized from useXScale/useYScale, and the same zAxis
+          colorMap feeds ContinuousColorLegend
   verdict: APPROVED
   model: claude-opus-5-5
   criteria_version: qc-933b623afc.aqr-60cf7fd770.sg-461c4c05fa.lib-56c14fb5c8
-  rendered_at: '2026-12-12T17:32:10Z'
-  drawn_by_file: no_data
+  rendered_at: '2026-12-12T17:40:56Z'
 impl_tags:
   dependencies: []
   techniques:
   - colorbar
-  - custom-legend
-  - layer-composition
+  - manual-ticks
+  - hover-tooltips
+  - html-export
   patterns:
   - data-generation
   - matrix-construction
@@ -257,4 +258,3 @@ impl_tags:
   - binning
   styling:
   - custom-colormap
-  - minimal-chrome
