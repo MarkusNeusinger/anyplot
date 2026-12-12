@@ -1,7 +1,7 @@
 // anyplot.ai
 // histogram-2d: 2D Histogram Heatmap
-// Library: muix 9.17.0 | JavaScript 22.23.4
-// Quality: 86/100 | Updated: 2026-11-08
+// Library: muix 9.18.1 | JavaScript 22.23.5
+// Quality: 81/100 | Updated: 2026-12-12
 import Box from "@mui/material/Box";
 import Typography from "@mui/material/Typography";
 import { ChartsDataProvider } from "@mui/x-charts/ChartsDataProvider";
@@ -13,6 +13,17 @@ import { ContinuousColorLegend } from "@mui/x-charts/ChartsLegend";
 import { useXScale, useYScale, useZColorScale } from "@mui/x-charts/hooks";
 
 const t = window.ANYPLOT_TOKENS;
+
+// Imprint sequential ramp (fields stops: coloured cells fill the plot), sampled at a 0..1 share
+const rampAt = (stops: [number, string][], v: number) => {
+  if (!Number.isFinite(v)) return "transparent";
+  const x = Math.min(1, Math.max(0, v));
+  const i = Math.max(1, stops.findIndex(([p]) => p >= x));
+  const [[p0, c0], [p1, c1]] = [stops[i - 1], stops[i]];
+  const f = (x - p0) / (p1 - p0);
+  const ch = (c: string, k: number) => parseInt(c.slice(1 + 2 * k, 3 + 2 * k), 16);
+  return "#" + [0, 1, 2].map((k) => Math.round(ch(c0, k) + (ch(c1, k) - ch(c0, k)) * f).toString(16).padStart(2, "0")).join("");
+};
 
 // Constants
 const BINS_X = 26; // bin count along x
@@ -88,11 +99,13 @@ for (let i = 0; i < xs.length; i += 1) {
 }
 const pearsonR = sxy / Math.sqrt(sxx * syy);
 
-const TITLE = "Correlated Fund Returns ·histogram-2d · javascript · muix · anyplot.ai";
+const TITLE = "Correlated Fund Returns · histogram-2d · javascript · muix · anyplot.ai";
 const SUBTITLE = `n = ${data.length.toLocaleString("en-US")} · ${BINS_X} × ${BINS_Y} bins · Pearson r = ${pearsonR.toFixed(2)}`;
 const LEGEND_LABEL = "Points per bin (log scale)";
+// Round colour-bar ticks on a 1-3-10 log ladder, from the smallest count up to the largest
+const LEGEND_TICKS = [1, 3, 10, 30, 100, 300].filter((v) => v >= countMin && v <= countMax);
 const HEADER_H = 82;
-const LEGEND_H = 76;
+const LEGEND_H = 100;
 
 // Bins in data coordinates, coloured by the z axis colour map
 function HistogramCells() {
@@ -164,7 +177,7 @@ export default function Chart() {
         // Log colour scale: bin counts fall off steeply from the core to the tails
         zAxis={[
           {
-            colorMap: { type: "continuous", min: Math.log(countMin), max: Math.log(countMax), color: [t.seq[0], t.seq[1]] },
+            colorMap: { type: "continuous", min: Math.log(countMin), max: Math.log(countMax), color: (v: number) => rampAt(t.seqFields, v) },
           },
         ]}
       >
@@ -185,14 +198,33 @@ export default function Chart() {
             }}
           >
             <Typography sx={{ color: t.ink, fontSize: 15, textAlign: "center", mb: "4px" }}>{LEGEND_LABEL}</Typography>
-            <ContinuousColorLegend
-              direction="horizontal"
-              thickness={16}
-              labelPosition="end"
-              minLabel={({ value }) => String(Math.round(Math.exp(Number(value))))}
-              maxLabel={({ value }) => String(Math.round(Math.exp(Number(value))))}
-              sx={{ color: t.inkSoft, fontSize: 14 }}
-            />
+            <Box sx={{ width: "100%", "& > div": { width: "100%", maxWidth: "none" } }}>
+              <ContinuousColorLegend
+                direction="horizontal"
+                thickness={16}
+                labelPosition="extremes"
+                minLabel={() => ""}
+                maxLabel={() => ""}
+                sx={{ color: t.inkSoft, fontSize: 14, width: "100%", maxWidth: "none", minHeight: 0, "& *": { fontSize: 0 } }}
+              />
+            </Box>
+            <Box sx={{ position: "relative", height: 20, mt: "2px", mx: "12px" }}>
+              {LEGEND_TICKS.map((v) => (
+                <Typography
+                  key={v}
+                  sx={{
+                    position: "absolute",
+                    left: `${(100 * (Math.log(v) - Math.log(countMin))) / (Math.log(countMax) - Math.log(countMin))}%`,
+                    transform: "translateX(-50%)",
+                    color: t.inkSoft,
+                    fontSize: 14,
+                    lineHeight: 1.3,
+                  }}
+                >
+                  {v}
+                </Typography>
+              ))}
+            </Box>
           </Box>
           <ChartsSurface>
             <HistogramCells />
