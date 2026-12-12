@@ -1,7 +1,7 @@
 // anyplot.ai
 // acf-pacf: Autocorrelation and Partial Autocorrelation (ACF/PACF) Plot
-// Library: muix 9.16.0 | JavaScript 22.23.3
-// Quality: 84/100 | Updated: 2026-10-23
+// Library: muix 9.18.1 | JavaScript 22.23.5
+// Quality: 85/100 | Updated: 2026-12-12
 
 import { BarChart } from "@mui/x-charts/BarChart";
 import { ChartsReferenceLine } from "@mui/x-charts/ChartsReferenceLine";
@@ -183,7 +183,7 @@ export default function Chart() {
             y={CI}
             lineStyle={ciLineStyle}
             label="95% CI"
-            labelStyle={{ fontSize: 11, fill: t.inkSoft }}
+            labelStyle={{ fontSize: 14, fill: t.inkSoft }}
             labelAlign="end"
           />
           <ChartsReferenceLine y={-CI} lineStyle={ciLineStyle} />
