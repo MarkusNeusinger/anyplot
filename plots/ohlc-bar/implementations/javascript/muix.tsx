@@ -7,6 +7,7 @@ import { ChartsContainer } from "@mui/x-charts/ChartsContainer";
 import { ChartsGrid } from "@mui/x-charts/ChartsGrid";
 import { ChartsXAxis } from "@mui/x-charts/ChartsXAxis";
 import { ChartsYAxis } from "@mui/x-charts/ChartsYAxis";
+import { MarkPlot } from "@mui/x-charts/LineChart";
 import { useXScale, useYScale } from "@mui/x-charts/hooks";
 
 const t = window.ANYPLOT_TOKENS;
@@ -99,29 +100,23 @@ const legendItems = [
   { color: t.palette[4], label: "Down (close < open)" },
 ];
 
-function OhlcBars() {
-  const xScale = useXScale("sessions") as unknown as ((d: string) => number) & {
-    bandwidth: () => number;
-  };
+const isUp = (i: number) => closes[i] >= opens[i];
+const barColor = (i: number) => (isUp(i) ? t.palette[0] : t.palette[4]);
+
+type MarkProps = { x: number; y: number; id: string | number; dataIndex: number };
+
+// MarkPlot slot: the open series' marks are the left ticks, the close series' marks
+// are the right ticks plus the high-low line, so the series carry the OHLC values.
+function OhlcMark({ x, y, id, dataIndex }: MarkProps) {
+  const xScale = useXScale("sessions") as unknown as { bandwidth: () => number };
   const yScale = useYScale("price") as unknown as (v: number) => number;
-  const bandwidth = xScale.bandwidth();
-  const tickWidth = Math.min(bandwidth * 0.4, 11);
+  const tickWidth = Math.min(xScale.bandwidth() * 0.4, 11);
+  const isOpen = id === "open";
 
   return (
-    <g>
-      {dates.map((date, i) => {
-        const center = xScale(date) + bandwidth / 2;
-        const isUp = closes[i] >= opens[i];
-        const color = isUp ? t.palette[0] : t.palette[4];
-
-        return (
-          <g key={date} stroke={color} strokeWidth={2.4} strokeLinecap="round">
-            <line x1={center} x2={center} y1={yScale(highs[i])} y2={yScale(lows[i])} />
-            <line x1={center - tickWidth} x2={center} y1={yScale(opens[i])} y2={yScale(opens[i])} />
-            <line x1={center} x2={center + tickWidth} y1={yScale(closes[i])} y2={yScale(closes[i])} />
-          </g>
-        );
-      })}
+    <g stroke={barColor(dataIndex)} strokeWidth={2.4} strokeLinecap="round">
+      {!isOpen && <line x1={x} x2={x} y1={yScale(highs[dataIndex])} y2={yScale(lows[dataIndex])} />}
+      <line x1={isOpen ? x - tickWidth : x} x2={isOpen ? x : x + tickWidth} y1={y} y2={y} />
     </g>
   );
 }
@@ -168,7 +163,10 @@ export default function Chart() {
       <ChartsContainer
         width={window.ANYPLOT_SIZE.width}
         height={chartHeight}
-        series={[]}
+        series={[
+          { type: "line", id: "open", data: opens, xAxisId: "sessions", yAxisId: "price", showMark: true },
+          { type: "line", id: "close", data: closes, xAxisId: "sessions", yAxisId: "price", showMark: true },
+        ]}
         skipAnimation
         margin={{ top: 18, right: 36, bottom: 14, left: 18 }}
         xAxis={[
@@ -216,7 +214,7 @@ export default function Chart() {
             },
           }}
         />
-        <OhlcBars />
+        <MarkPlot slots={{ mark: OhlcMark }} />
         <ChartsXAxis axisId="sessions" />
         <ChartsYAxis axisId="price" />
       </ChartsContainer>
