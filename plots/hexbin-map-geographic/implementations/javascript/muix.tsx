@@ -12,7 +12,10 @@ import { ChartsYAxis } from "@mui/x-charts/ChartsYAxis";
 import { ChartsGrid } from "@mui/x-charts/ChartsGrid";
 import { ChartsTooltip } from "@mui/x-charts/ChartsTooltip";
 import { ContinuousColorLegend, continuousColorLegendClasses } from "@mui/x-charts/ChartsLegend";
-import { useDrawingArea, useXScale, useYScale, useZColorScale } from "@mui/x-charts/hooks";
+import { scatterSeriesConfig } from "@mui/x-charts/internals";
+import { SCATTER_CHART_PLUGINS, ScatterPlot } from "@mui/x-charts/ScatterChart";
+import type { ScatterMarkerProps } from "@mui/x-charts/ScatterChart";
+import { useDrawingArea, useXScale, useYScale } from "@mui/x-charts/hooks";
 
 const t = window.ANYPLOT_TOKENS;
 
@@ -164,12 +167,13 @@ const data = (() => {
 // Plot: reads only data and the constants above
 const { width: W, height: H } = window.ANYPLOT_SIZE;
 const HEADER_H = 84;
-const LEGEND_H = 76;
-const MARGIN = { top: 16, right: 32, bottom: 12, left: 20 };
+const LEGEND_W = 210;
+const LEGEND_BAR_H = 360;
+const MARGIN = { top: 16, right: 8, bottom: 12, left: 20 };
 const X_AXIS_H = 60;
 const Y_AXIS_W = 84;
-const DRAW_W = W - MARGIN.left - MARGIN.right - Y_AXIS_W;
-const DRAW_H = H - HEADER_H - LEGEND_H - MARGIN.top - MARGIN.bottom - X_AXIS_H;
+const DRAW_W = W - LEGEND_W - MARGIN.left - MARGIN.right - Y_AXIS_W;
+const DRAW_H = H - HEADER_H - MARGIN.top - MARGIN.bottom - X_AXIS_H;
 
 // Equirectangular projection scaled at the mid latitude: one projected unit is
 // one degree of latitude, so px per degree of latitude = px per degree of
@@ -241,6 +245,15 @@ const rampAt = (stops: [number, string][], v: number) => {
   return "#" + [0, 1, 2].map((k) => Math.round(ch(c0, k) + (ch(c1, k) - ch(c0, k)) * f).toString(16).padStart(2, "0")).join("");
 };
 
+// Round legend ticks across the range: a 1-2-5 step giving about four to five ticks
+const tickStep = (() => {
+  const raw = (statMax - statMin) / 4;
+  const mag = 10 ** Math.floor(Math.log10(raw));
+  return [1, 2, 5, 10].map((m) => m * mag).find((s) => s >= raw) ?? raw;
+})();
+const roundTicks = Array.from({ length: Math.floor(statMax / tickStep) }, (_, i) => (i + 1) * tickStep).filter((v) => v - statMin >= tickStep * 0.4);
+const legendTicks = [statMin, ...roundTicks];
+
 const STAT_LABEL = {
   count: "Sightings per hex cell (count)",
   sum: `${VALUE} per hex cell (sum)`,
@@ -287,24 +300,58 @@ function BaseMap() {
   );
 }
 
-// Hexagons in data coordinates, coloured by the z axis colour map
-function HexCells() {
-  const xScale = useXScale() as (v: number) => number;
-  const yScale = useYScale() as (v: number) => number;
-  const colorScale = useZColorScale() as (v: number) => string;
+// Scatter marker drawn as a hexagon of the bin radius around the cell centre MUI X passes in
+function HexMarker({ x, y, color }: ScatterMarkerProps) {
+  const xScale = useXScale() as unknown as (v: number) => number;
+  const yScale = useYScale() as unknown as (v: number) => number;
+  const pxPerLon = xScale(1) - xScale(0);
+  const pxPerLat = yScale(1) - yScale(0);
   return (
-    <g clipPath={`url(#${CLIP_ID})`}>
-      {bins.map((b) => (
-        <polygon
-          key={b.id}
-          points={HEX_CORNERS.map(([dx, dy]) => `${xScale(b.lon + dx)},${yScale(b.lat + dy)}`).join(" ")}
-          fill={colorScale(b.stat)}
-          fillOpacity={HEX_OPACITY}
-          stroke={t.pageBg}
-          strokeWidth={1.5}
+    <polygon
+      points={HEX_CORNERS.map(([dx, dy]) => `${x + dx * pxPerLon},${y + dy * pxPerLat}`).join(" ")}
+      fill={color}
+      fillOpacity={HEX_OPACITY}
+      stroke={t.pageBg}
+      strokeWidth={1.5}
+    />
+  );
+}
+
+// Colour bar with round ticks across the range, beside the map
+function CountLegend() {
+  return (
+    <Box sx={{ gridArea: "legend", width: LEGEND_W, display: "flex", flexDirection: "column", alignItems: "center", pr: "20px", boxSizing: "border-box" }}>
+      <Typography sx={{ fontSize: 15, color: t.ink, textAlign: "center", lineHeight: 1.3, maxWidth: 170, mb: "14px", textWrap: "balance" }}>
+        {STAT_LABEL}
+      </Typography>
+      <Box sx={{ position: "relative", height: LEGEND_BAR_H, width: 80 }}>
+        <ContinuousColorLegend
+          direction="vertical"
+          thickness={20}
+          labelPosition="end"
+          minLabel=""
+          maxLabel=""
+          // Same opacity as the cells, so the bar shows the colours as drawn
+          sx={{ height: LEGEND_BAR_H, color: t.inkSoft, fontSize: 14, [`& .${continuousColorLegendClasses.gradient}`]: { opacity: HEX_OPACITY } }}
         />
-      ))}
-    </g>
+        {legendTicks.map((v) => (
+          <Typography
+            key={v}
+            sx={{
+              position: "absolute",
+              left: 34,
+              top: `${(1 - (v - statMin) / (statMax - statMin)) * 100}%`,
+              transform: "translateY(calc(-50% + 7px))",
+              fontSize: 14,
+              color: t.inkSoft,
+              lineHeight: 1,
+            }}
+          >
+            {formatStat(v)}
+          </Typography>
+        ))}
+      </Box>
+    </Box>
   );
 }
 
@@ -316,17 +363,19 @@ export default function Chart() {
         <Typography sx={{ fontSize: 15, color: t.inkSoft, lineHeight: 1.6 }}>{SUBTITLE}</Typography>
       </Box>
       <ChartsDataProvider
-        width={W}
-        height={H - HEADER_H - LEGEND_H}
+        plugins={SCATTER_CHART_PLUGINS}
+        seriesConfig={{ scatter: scatterSeriesConfig }}
+        width={W - LEGEND_W}
+        height={H - HEADER_H}
         skipAnimation
         margin={MARGIN}
-        // The cell centres as a scatter series: hover shows each cell's statistics
+        // The cells as a scatter series: each marker is a hexagon coloured by its statistic, hover shows its statistics
         series={[
           {
-            type: "scatter",
+            type: "scatter" as const,
             id: "hex-cells",
             label: STAT_LABEL,
-            data: bins.map((b) => ({ id: b.id, x: b.lon, y: b.lat })),
+            data: bins.map((b) => ({ id: b.id, x: b.lon, y: b.lat, z: b.stat })),
             valueFormatter: (_v, { dataIndex }) => {
               const b = bins[dataIndex];
               return `count ${b.count} · sum ${b.sum} · mean ${b.mean.toFixed(1)} · ${formatLat(b.lat)}, ${formatLon(b.lon)}`;
@@ -361,37 +410,15 @@ export default function Chart() {
         zAxis={[{ colorMap: { type: "continuous", min: statMin, max: statMax, color: (v: number) => rampAt(t.seqFields, v) } }]}
       >
         <ChartsWrapper
-          legendPosition={{ vertical: "bottom", horizontal: "center" }}
-          legendDirection="horizontal"
+          legendPosition={{ vertical: "middle", horizontal: "end" }}
+          legendDirection="vertical"
           sx={{ width: W, height: H - HEADER_H }}
         >
-          <Box
-            sx={{
-              gridArea: "legend",
-              height: LEGEND_H,
-              width: W * 0.45,
-              display: "flex",
-              flexDirection: "column",
-              alignItems: "stretch",
-              pt: "6px",
-              boxSizing: "border-box",
-            }}
-          >
-            <Typography sx={{ color: t.ink, fontSize: 15, textAlign: "center", mb: "4px" }}>{STAT_LABEL}</Typography>
-            <ContinuousColorLegend
-              direction="horizontal"
-              thickness={16}
-              labelPosition="end"
-              minLabel={({ value }) => formatStat(Number(value))}
-              maxLabel={({ value }) => formatStat(Number(value))}
-              // Same opacity as the cells, so the bar shows the colours as drawn
-              sx={{ color: t.inkSoft, fontSize: 14, [`& .${continuousColorLegendClasses.gradient}`]: { opacity: HEX_OPACITY } }}
-            />
-          </Box>
+          <CountLegend />
           <ChartsSurface>
             <ChartsGrid vertical horizontal sx={{ "& line": { stroke: t.grid } }} />
             <BaseMap />
-            <HexCells />
+            <ScatterPlot slots={{ marker: HexMarker }} />
             <ChartsXAxis />
             <ChartsYAxis />
           </ChartsSurface>
