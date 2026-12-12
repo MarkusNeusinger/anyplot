@@ -1,7 +1,7 @@
 // anyplot.ai
 // piano-roll-midi: MIDI Piano Roll Visualization
-// Library: d3 7.9.0 | JavaScript 22.22.3
-// Quality: 92/100 | Created: 2026-06-03
+// Library: d3 7.9.2 | JavaScript 22.23.5
+// Quality: 86/100 | Updated: 2026-12-12
 
 const t = window.ANYPLOT_TOKENS;
 const theme = window.ANYPLOT_THEME;
@@ -76,10 +76,12 @@ const y = d3.scaleLinear()
   .domain([minPitch - 0.5, maxPitch + 0.5])
   .range([ih, 0]);
 
-// Velocity color: blue (t.div[2], low) → neutral (t.div[1]) → red (t.div[0], high)
-const velColor = d3.scaleSequential()
-  .domain([velMin, velMax])
-  .interpolator(d3.interpolateRgbBasis([t.div[2], t.div[1], t.div[0]]));
+// Velocity color: Imprint diverging marks ramp, reversed so soft = blue, loud = red
+const velStops = t.divMarks.map(([p, c]) => [1 - p, c]).reverse();
+const velColor = d3.scaleLinear()
+  .domain(velStops.map(([p]) => velMin + p * (velMax - velMin)))
+  .range(velStops.map(([, c]) => c))
+  .clamp(true);
 
 // Black key row background (slightly darker than page bg)
 const blackKeyBg = theme === "light" ? "rgba(26,26,23,0.11)" : "rgba(240,239,232,0.09)";
@@ -100,9 +102,7 @@ const grad = defs.append("linearGradient")
   .attr("id", "vel-grad")
   .attr("x1", "0%").attr("x2", "0%")
   .attr("y1", "100%").attr("y2", "0%");
-grad.append("stop").attr("offset", "0%").attr("stop-color", t.div[2]);
-grad.append("stop").attr("offset", "50%").attr("stop-color", t.div[1]);
-grad.append("stop").attr("offset", "100%").attr("stop-color", t.div[0]);
+velStops.forEach(([p, c]) => grad.append("stop").attr("offset", `${p * 100}%`).attr("stop-color", c));
 
 const g = svg.append("g").attr("transform", `translate(${margin.left},${margin.top})`);
 
@@ -135,7 +135,8 @@ d3.range(1, totalBeats).forEach((beat) => {
     .attr("x1", x(beat)).attr("x2", x(beat))
     .attr("y1", 0).attr("y2", ih)
     .attr("stroke", isMeasure ? t.inkSoft : t.grid)
-    .attr("stroke-width", isMeasure ? 1 : 0.4);
+    .attr("stroke-opacity", isMeasure ? 0.6 : 1)
+    .attr("stroke-width", isMeasure ? 1.2 : 0.4);
 });
 
 // --- Note rectangles ---
@@ -223,7 +224,7 @@ d3.range(0, totalBeats).forEach((beat) => {
       .attr("y", 19)
       .attr("text-anchor", "middle")
       .attr("fill", t.inkSoft)
-      .style("font-size", "12px")
+      .style("font-size", "14px")
       .style("opacity", "0.75")
       .text(beatInMeasure + 1);
   }
@@ -268,7 +269,7 @@ const cbAxisG = svg.append("g")
   .call(d3.axisRight(velScale).ticks(5).tickSize(4));
 cbAxisG.selectAll("text")
   .attr("fill", t.inkSoft)
-  .style("font-size", "12px");
+  .style("font-size", "14px");
 cbAxisG.selectAll("line").attr("stroke", t.inkSoft);
 cbAxisG.select(".domain").attr("stroke", "none");
 
