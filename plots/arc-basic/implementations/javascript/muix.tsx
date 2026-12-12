@@ -2,15 +2,13 @@
 // arc-basic: Basic Arc Diagram
 // Library: muix 9.18.1 | JavaScript 22.23.5
 // Quality: 79/100 | Updated: 2026-12-12
-import * as React from "react";
-import { ChartsContainer } from "@mui/x-charts/ChartsContainer";
-import { useXScale, useYScale } from "@mui/x-charts/hooks";
+import { LineChart } from "@mui/x-charts/LineChart";
 
 const t = window.ANYPLOT_TOKENS;
 
 // Constants
-const NODE_RADIUS = 8;
-const X_PAD_SHARE = 0.04;
+const NODE_SIZE = 9;
+const STEPS_PER_UNIT = 20;
 const Y_DOMAIN_MAX = 1.05;
 const MIN_ARC_HEIGHT = 0.12;
 const MAX_ARC_SPAN = 0.88;
@@ -31,29 +29,29 @@ const INTERACTION_TYPE = "Regulation type"; // role: extra
 
 // Data: replace this block with your own records, one object per row
 const data = [
-  { [SOURCE]: "GEN-01", [TARGET]: "GEN-02", [WEIGHT]: 2, [INTERACTION_TYPE]: "Activates" },
-  { [SOURCE]: "GEN-02", [TARGET]: "GEN-03", [WEIGHT]: 3, [INTERACTION_TYPE]: "Activates" },
-  { [SOURCE]: "GEN-03", [TARGET]: "GEN-04", [WEIGHT]: 2, [INTERACTION_TYPE]: "Activates" },
-  { [SOURCE]: "GEN-04", [TARGET]: "GEN-05", [WEIGHT]: 3, [INTERACTION_TYPE]: "Activates" },
-  { [SOURCE]: "GEN-05", [TARGET]: "GEN-06", [WEIGHT]: 2, [INTERACTION_TYPE]: "Activates" },
-  { [SOURCE]: "GEN-06", [TARGET]: "GEN-07", [WEIGHT]: 4, [INTERACTION_TYPE]: "Represses" },
-  { [SOURCE]: "GEN-07", [TARGET]: "GEN-08", [WEIGHT]: 3, [INTERACTION_TYPE]: "Activates" },
-  { [SOURCE]: "GEN-08", [TARGET]: "GEN-09", [WEIGHT]: 2, [INTERACTION_TYPE]: "Activates" },
-  { [SOURCE]: "GEN-09", [TARGET]: "GEN-10", [WEIGHT]: 3, [INTERACTION_TYPE]: "Activates" },
-  { [SOURCE]: "GEN-10", [TARGET]: "GEN-11", [WEIGHT]: 4, [INTERACTION_TYPE]: "Activates" },
-  { [SOURCE]: "GEN-11", [TARGET]: "GEN-12", [WEIGHT]: 1, [INTERACTION_TYPE]: "Represses" },
-  { [SOURCE]: "GEN-12", [TARGET]: "GEN-13", [WEIGHT]: 2, [INTERACTION_TYPE]: "Activates" },
-  { [SOURCE]: "GEN-13", [TARGET]: "GEN-14", [WEIGHT]: 2, [INTERACTION_TYPE]: "Represses" },
-  { [SOURCE]: "GEN-14", [TARGET]: "GEN-15", [WEIGHT]: 3, [INTERACTION_TYPE]: "Activates" },
-  { [SOURCE]: "GEN-15", [TARGET]: "GEN-16", [WEIGHT]: 2, [INTERACTION_TYPE]: "Activates" },
-  { [SOURCE]: "GEN-16", [TARGET]: "GEN-17", [WEIGHT]: 1, [INTERACTION_TYPE]: "Activates" },
-  { [SOURCE]: "GEN-17", [TARGET]: "GEN-18", [WEIGHT]: 2, [INTERACTION_TYPE]: "Activates" },
-  { [SOURCE]: "GEN-03", [TARGET]: "GEN-08", [WEIGHT]: 3, [INTERACTION_TYPE]: "Represses" },
-  { [SOURCE]: "GEN-06", [TARGET]: "GEN-15", [WEIGHT]: 4, [INTERACTION_TYPE]: "Activates" },
-  { [SOURCE]: "GEN-08", [TARGET]: "GEN-10", [WEIGHT]: 3, [INTERACTION_TYPE]: "Activates" },
-  { [SOURCE]: "GEN-10", [TARGET]: "GEN-18", [WEIGHT]: 1, [INTERACTION_TYPE]: "Represses" },
-  { [SOURCE]: "GEN-01", [TARGET]: "GEN-18", [WEIGHT]: 1, [INTERACTION_TYPE]: "Activates" },
-  { [SOURCE]: "GEN-04", [TARGET]: "GEN-11", [WEIGHT]: 2, [INTERACTION_TYPE]: "Represses" },
+  { [SOURCE]: "zfx-a", [TARGET]: "zfx-b", [WEIGHT]: 2, [INTERACTION_TYPE]: "Activates" },
+  { [SOURCE]: "zfx-b", [TARGET]: "zfx-c", [WEIGHT]: 3, [INTERACTION_TYPE]: "Activates" },
+  { [SOURCE]: "zfx-c", [TARGET]: "zfx-d", [WEIGHT]: 2, [INTERACTION_TYPE]: "Activates" },
+  { [SOURCE]: "zfx-d", [TARGET]: "zfx-e", [WEIGHT]: 3, [INTERACTION_TYPE]: "Activates" },
+  { [SOURCE]: "zfx-e", [TARGET]: "zfx-f", [WEIGHT]: 2, [INTERACTION_TYPE]: "Activates" },
+  { [SOURCE]: "zfx-f", [TARGET]: "zfx-g", [WEIGHT]: 4, [INTERACTION_TYPE]: "Represses" },
+  { [SOURCE]: "zfx-g", [TARGET]: "zfx-h", [WEIGHT]: 3, [INTERACTION_TYPE]: "Activates" },
+  { [SOURCE]: "zfx-h", [TARGET]: "zfx-i", [WEIGHT]: 2, [INTERACTION_TYPE]: "Activates" },
+  { [SOURCE]: "zfx-i", [TARGET]: "zfx-j", [WEIGHT]: 3, [INTERACTION_TYPE]: "Activates" },
+  { [SOURCE]: "zfx-j", [TARGET]: "zfx-k", [WEIGHT]: 4, [INTERACTION_TYPE]: "Activates" },
+  { [SOURCE]: "zfx-k", [TARGET]: "zfx-l", [WEIGHT]: 1, [INTERACTION_TYPE]: "Represses" },
+  { [SOURCE]: "zfx-l", [TARGET]: "zfx-m", [WEIGHT]: 2, [INTERACTION_TYPE]: "Activates" },
+  { [SOURCE]: "zfx-m", [TARGET]: "zfx-n", [WEIGHT]: 2, [INTERACTION_TYPE]: "Represses" },
+  { [SOURCE]: "zfx-n", [TARGET]: "zfx-o", [WEIGHT]: 3, [INTERACTION_TYPE]: "Activates" },
+  { [SOURCE]: "zfx-o", [TARGET]: "zfx-p", [WEIGHT]: 2, [INTERACTION_TYPE]: "Activates" },
+  { [SOURCE]: "zfx-p", [TARGET]: "zfx-q", [WEIGHT]: 1, [INTERACTION_TYPE]: "Activates" },
+  { [SOURCE]: "zfx-q", [TARGET]: "zfx-r", [WEIGHT]: 2, [INTERACTION_TYPE]: "Activates" },
+  { [SOURCE]: "zfx-c", [TARGET]: "zfx-h", [WEIGHT]: 3, [INTERACTION_TYPE]: "Represses" },
+  { [SOURCE]: "zfx-f", [TARGET]: "zfx-o", [WEIGHT]: 4, [INTERACTION_TYPE]: "Activates" },
+  { [SOURCE]: "zfx-h", [TARGET]: "zfx-j", [WEIGHT]: 3, [INTERACTION_TYPE]: "Activates" },
+  { [SOURCE]: "zfx-j", [TARGET]: "zfx-r", [WEIGHT]: 1, [INTERACTION_TYPE]: "Represses" },
+  { [SOURCE]: "zfx-a", [TARGET]: "zfx-r", [WEIGHT]: 1, [INTERACTION_TYPE]: "Activates" },
+  { [SOURCE]: "zfx-d", [TARGET]: "zfx-k", [WEIGHT]: 2, [INTERACTION_TYPE]: "Represses" },
 ];
 
 // Plot: reads only data and the constants above
@@ -80,70 +78,51 @@ const weights = data.map((d) => d[WEIGHT]);
 const minWeight = Math.min(...weights);
 const maxWeight = Math.max(...weights);
 const weightSpan = Math.max(1e-9, maxWeight - minWeight);
-const xPad = maxDistance * X_PAD_SHARE;
 
-function ArcLayer() {
-  const xScale = useXScale();
-  const yScale = useYScale();
-  const baselineY = yScale(0);
-  return (
-    <g data-drawing-container>
-      {data.map((row, i) => {
-        const a = nodeIndex[row[SOURCE]];
-        const b = nodeIndex[row[TARGET]];
-        const strength = (row[WEIGHT] - minWeight) / weightSpan;
-        const kind = row[INTERACTION_TYPE];
-        const x1 = xScale(a);
-        const x2 = xScale(b);
-        const archH =
-          MIN_ARC_HEIGHT + MAX_ARC_SPAN * (Math.abs(b - a) / maxDistance);
-        const apexY = yScale(archH);
-        const controlY = baselineY - 2 * (baselineY - apexY);
-        return (
-          <path
-            key={`edge-${i}`}
-            d={`M ${x1} ${baselineY} Q ${(x1 + x2) / 2} ${controlY} ${x2} ${baselineY}`}
-            fill="none"
-            stroke={typeColor[kind]}
-            strokeWidth={STROKE_MIN_PX + strength * (STROKE_MAX_PX - STROKE_MIN_PX)}
-            strokeOpacity={
-              STROKE_ALPHA_MIN + strength * (STROKE_ALPHA_MAX - STROKE_ALPHA_MIN)
-            }
-            strokeDasharray={typeDash[kind]}
-          />
-        );
-      })}
-      {nodes.map((name, i) => {
-        const x = xScale(i);
-        const labelX = x - 4;
-        const labelY = baselineY + NODE_RADIUS + 18;
-        return (
-          <React.Fragment key={name}>
-            <circle
-              cx={x}
-              cy={baselineY}
-              r={NODE_RADIUS}
-              fill={t.palette[0]}
-              stroke={t.pageBg}
-              strokeWidth={1.5}
-            />
-            <text
-              x={labelX}
-              y={labelY}
-              textAnchor="end"
-              fontSize={16}
-              fontWeight={500}
-              fill={t.inkSoft}
-              transform={`rotate(-40 ${labelX} ${labelY})`}
-            >
-              {name}
-            </text>
-          </React.Fragment>
-        );
-      })}
-    </g>
-  );
-}
+// One shared x grid; each arc is a series that is a parabola over its own span
+// and null elsewhere, so the line chart draws the arcs as ordinary lines.
+const gridSize = maxDistance * STEPS_PER_UNIT + 1;
+const grid = Array.from({ length: gridSize }, (_, k) => k / STEPS_PER_UNIT);
+
+const arcs = data.map((row, i) => {
+  const a = Math.min(nodeIndex[row[SOURCE]], nodeIndex[row[TARGET]]);
+  const b = Math.max(nodeIndex[row[SOURCE]], nodeIndex[row[TARGET]]);
+  const apex = MIN_ARC_HEIGHT + MAX_ARC_SPAN * ((b - a) / maxDistance);
+  const strength = (row[WEIGHT] - minWeight) / weightSpan;
+  return {
+    id: `arc-${i}`,
+    type: "line" as const,
+    curve: "linear" as const,
+    showMark: false,
+    color: typeColor[row[INTERACTION_TYPE]],
+    data: grid.map((x) =>
+      x < a || x > b ? null : (4 * apex * (x - a) * (b - x)) / (b - a) ** 2,
+    ),
+    width: STROKE_MIN_PX + strength * (STROKE_MAX_PX - STROKE_MIN_PX),
+    alpha: STROKE_ALPHA_MIN + strength * (STROKE_ALPHA_MAX - STROKE_ALPHA_MIN),
+    dash: typeDash[row[INTERACTION_TYPE]],
+  };
+});
+
+const nodeSeries = {
+  id: "nodes",
+  type: "line" as const,
+  showMark: true,
+  color: t.palette[0],
+  data: grid.map((x) => (Number.isInteger(x) ? 0 : null)),
+};
+
+const arcStyles = Object.fromEntries(
+  arcs.map((arc) => [
+    `& .MuiLineChart-line[data-series="${arc.id}"]`,
+    {
+      strokeWidth: arc.width,
+      strokeOpacity: arc.alpha,
+      strokeDasharray: arc.dash,
+      strokeLinecap: "round",
+    },
+  ]),
+);
 
 const TITLE = "arc-basic · javascript · muix · anyplot.ai";
 const SUBTITLE = `${nodes.length} nodes · ${data.length} arcs · ${WEIGHT}: ${minWeight}–${maxWeight}`;
@@ -183,13 +162,7 @@ export default function Chart() {
         >
           {TITLE}
         </div>
-        <div
-          style={{
-            fontSize: 15,
-            color: t.inkSoft,
-            marginTop: 4,
-          }}
-        >
+        <div style={{ fontSize: 15, color: t.inkSoft, marginTop: 4 }}>
           {SUBTITLE}
         </div>
         <div
@@ -224,18 +197,33 @@ export default function Chart() {
           <span>· Arc height ∝ sequence distance · Stroke width ∝ {WEIGHT}</span>
         </div>
       </div>
-      <ChartsContainer
+      <LineChart
         width={width}
         height={height - HEADER_H}
-        series={[]}
-        margin={{ top: 20, bottom: 110, left: 60, right: 50 }}
+        skipAnimation
+        hideLegend
+        disableAxisListener
+        margin={{ top: 20, bottom: 10, left: 60, right: 50 }}
+        series={[...arcs, nodeSeries]}
         xAxis={[
           {
             id: "x",
             scaleType: "linear",
-            min: -xPad,
-            max: maxDistance + xPad,
-            position: "none",
+            data: grid,
+            min: -maxDistance * 0.04,
+            max: maxDistance * 1.04,
+            height: 110,
+            tickInterval: grid.filter((x) => Number.isInteger(x)),
+            valueFormatter: (v: number) => nodes[Math.round(v)] ?? "",
+            disableLine: true,
+            disableTicks: true,
+            tickLabelStyle: {
+              angle: -40,
+              textAnchor: "end",
+              fontSize: 16,
+              fontWeight: 500,
+              fill: t.inkSoft,
+            },
           },
         ]}
         yAxis={[
@@ -247,10 +235,16 @@ export default function Chart() {
             position: "none",
           },
         ]}
-        skipAnimation
-      >
-        <ArcLayer />
-      </ChartsContainer>
+        sx={{
+          ...arcStyles,
+          "& .MuiLineChart-mark": {
+            r: NODE_SIZE,
+            fill: t.palette[0],
+            stroke: t.pageBg,
+            strokeWidth: 1.5,
+          },
+        }}
+      />
     </div>
   );
 }
