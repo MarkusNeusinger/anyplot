@@ -60,9 +60,9 @@ const data = [
 ];
 
 // Plot: reads only data and the constants above
-const rows = [...data].sort((a, b) => a[FREQUENCY] - b[FREQUENCY]);
+const rows = data.filter((d) => Number.isFinite(d[FREQUENCY])).sort((a, b) => a[FREQUENCY] - b[FREQUENCY]);
 const freqs = rows.map((d) => d[FREQUENCY]);
-const levels = rows.flatMap((d) => [d[RIGHT], d[LEFT]]).filter((v) => v != null);
+const levels = rows.flatMap((d) => [d[RIGHT], d[LEFT]]).filter((v) => Number.isFinite(v));
 
 const xLo = Math.min(OCTAVES[0], freqs[0]) / 2 ** X_PAD_OCTAVES;
 const xHi = Math.max(OCTAVES[OCTAVES.length - 1], freqs[freqs.length - 1]) * 2 ** X_PAD_OCTAVES;
@@ -155,10 +155,10 @@ function EarSymbols() {
     <g>
       {rows.map((d) => {
         const x = xScale(d[FREQUENCY]);
-        const yl = d[LEFT] != null ? yScale(d[LEFT]) : null;
+        const yl = Number.isFinite(d[LEFT]) ? yScale(d[LEFT]) : null;
         return (
           <g key={d[FREQUENCY]}>
-            {d[RIGHT] != null && (
+            {Number.isFinite(d[RIGHT]) && (
               <circle cx={x} cy={yScale(d[RIGHT])} r={MARK_R} fill="none" stroke={RIGHT_COLOR} strokeWidth={2.75} />
             )}
             {yl != null && (
