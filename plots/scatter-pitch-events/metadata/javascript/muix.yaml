@@ -2,9 +2,9 @@ library: muix
 language: javascript
 specification_id: scatter-pitch-events
 created: '2026-06-21T06:31:04Z'
-updated: '2026-12-12T22:03:33Z'
+updated: '2026-12-12T22:10:22Z'
 generated_by: claude-sonnet
-workflow_run: 49031378549
+workflow_run: 49032105820
 issue: 4417
 language_version: 22.23.5
 library_version: 9.18.1
@@ -12,43 +12,37 @@ preview_url_light: https://storage.googleapis.com/anyplot-images/plots/scatter-p
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/scatter-pitch-events/javascript/muix/plot-dark.png
 preview_html_light: https://storage.googleapis.com/anyplot-images/plots/scatter-pitch-events/javascript/muix/plot-light.html
 preview_html_dark: https://storage.googleapis.com/anyplot-images/plots/scatter-pitch-events/javascript/muix/plot-dark.html
-quality_score: 81
+quality_score: 88
 review:
   strengths:
   - Pitch geometry built from named FIFA constants (16.5 m / 40.32 m penalty area,
     5.5 m / 18.32 m goal area, 9.15 m circle, 11 m spot, 7.32 m goals); the penalty
-    arc is computed as the part of the 9.15 m circle outside the box and corner arcs
-    curve into the pitch
+    arc is computed as the part of the 9.15 m circle outside the box and the corner
+    arcs curve into the pitch
   - Equal px per metre on both axes keeps the 105:68 pitch and a round centre circle
     in both renders
-  - Four distinct shape+color pairs (green circle, purple star, blue triangle, ochre
-    diamond) in Imprint order, identical across themes
+  - Events go to MUI X as one scatter series per event type, and a custom marker slot
+    draws each type's shape filled or hollow by outcome together with its arrow
+  - Four distinct shape and color pairs (green circle, purple star, blue triangle,
+    ochre diamond) in Imprint order, identical across themes
   - 'Outcome double-encoded: filled vs hollow markers plus solid vs dashed, lighter
     arrows; unsuccessful events stay visible on the white pitch'
-  - Per-type SVG arrowheads anchored at the event and pointing to its end position;
-    shots fan into the goal mouth
-  - 'Theme-adaptive chrome: title, subtitle and legend use t.ink / t.inkSoft and a
-    translucent ink wash sets the run-off apart on both pages'
+  - 'Theme-adaptive chrome: title, subtitle and legend use t.ink / t.inkSoft, and
+    a translucent ink wash sets the run-off apart on both pages'
   weaknesses:
-  - 'LM-01, LM-02 (code): every event marker and arrow is an SVG path or line drawn
-    by the file''s own EventLayer component (lines 215-264) beside a ChartsDataProvider
-    that holds no series, so MUI X supplies only the scales → hand the events to MUI
-    X as scatter series (one series per event type, a custom marker slot for the shapes,
-    the outcome in the series'' data) so the library draws the marks. Likely cause:
-    no series prop; xAxis/yAxis only define the metre domain.'
-  - 'Suggestion: attach MUI X tooltips or a hover highlight to the events so the HTML
-    view reports each event''s type, outcome and coordinates.'
+  - 'Suggestion: add MUI X''s ChartsTooltip (item trigger) so the HTML view reports
+    each event''s type, outcome and coordinates on hover.'
   image_description: |-
     Light render (plot-light.png):
       Background: warm off-white page (#FAF8F1); the plot area is a light grey ink-wash run-off around a near-white (#FFFDF6) pitch.
-      Chrome: bold title "scatter-pitch-events · javascript · muix · anyplot.ai" and soft-ink subtitle ("98 events · 105 m × 68 m pitch · arrows run to the end position of pass and shot events") centred above; bottom legend Pass (green circle), Shot (purple star), Tackle (blue triangle), Interception (ochre diamond), separator, Successful (filled) and Unsuccessful (hollow). All text dark and readable; no axes, as the spec permits.
+      Chrome: bold title "scatter-pitch-events · javascript · muix · anyplot.ai" and a soft-ink subtitle ("98 events · 105 m × 68 m pitch · arrows run to the end position of pass and shot events") centred above; bottom legend Pass (green circle), Shot (purple star), Tackle (blue triangle), Interception (ochre diamond), a separator, Successful (filled) and Unsuccessful (hollow). All text is dark and readable; no axes, as the spec permits.
       Data: dark grey pitch markings (outline, halfway line, centre circle and spot, penalty areas with spots and arcs, goal areas, goals behind the goal lines, small inward corner arcs). Passes in #009E73 with arrows, shots as purple stars with arrows fanning into the right goal mouth, tackles as blue triangles, interceptions as ochre diamonds; unsuccessful events hollow with dashed, lighter arrows.
       Legibility verdict: PASS
 
     Dark render (plot-dark.png):
       Background: warm near-black page (#1A1A17); the run-off is a dark grey wash; the pitch stays near-white by design (the spec allows a white pitch with contrasting lines).
-      Chrome: title, subtitle and legend text in light ink, all readable; no dark-on-dark text; outcome legend glyphs switch to light ink.
-      Data: positions and categorical colors identical to the light render; markings keep the dark-grey ink on the white pitch, goals visible against the dark run-off.
+      Chrome: title, subtitle and legend text in light ink, all readable; no dark-on-dark text; the outcome legend glyphs switch to light ink.
+      Data: positions and categorical colors identical to the light render; the markings keep their dark-grey ink on the white pitch, and the goals stand out against the dark run-off.
       Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
@@ -60,7 +54,7 @@ review:
         score: 8
         max: 8
         passed: true
-        comment: Title 22 px bold, subtitle 15 px, legend 16 px, all explicitly set;
+        comment: Title 22 px bold, subtitle 15 px, legend 16 px, all set explicitly;
           readable in the full-size render in both themes
       - id: VQ-02
         name: No Overlap
@@ -68,7 +62,7 @@ review:
         max: 6
         passed: true
         comment: No text collisions; marker and arrow crowding in front of goal is
-          permitted by the spec
+          permitted by the spec (C6)
       - id: VQ-03
         name: Element Visibility
         score: 6
@@ -88,25 +82,25 @@ review:
         score: 4
         max: 4
         passed: true
-        comment: Pitch at true 105:68 ratio fills the canvas height with title, subtitle
-          and legend; nothing cut off
+        comment: Pitch at true 105:68 fills the canvas height under title and subtitle
+          and above the legend; nothing cut off
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
         max: 2
         passed: true
-        comment: N/A for axes (the spec permits leaving them out); subtitle states
+        comment: N/A for axes (the spec permits leaving them out); the subtitle states
           the 105 m x 68 m units
       - id: VQ-07
         name: Palette Compliance
         score: 2
         max: 2
         passed: true
-        comment: 'Pass = #009E73, types in Imprint order identical across themes;
-          page #FAF8F1 / #1A1A17; white pitch is the spec''s option and keeps contrasting
+        comment: 'Pass = #009E73, types in Imprint order and identical across themes;
+          page #FAF8F1 / #1A1A17; the white pitch is the spec''s option with contrasting
           lines in both themes'
     design_excellence:
-      score: 11
+      score: 12
       max: 20
       items:
       - id: DE-01
@@ -114,24 +108,24 @@ review:
         score: 5
         max: 8
         passed: true
-        comment: 'Beyond baseline: title/subtitle hierarchy with a data-driven subtitle,
-          an ink-wash run-off framing the pitch, a legend with a separator between
-          the type and outcome groups'
+        comment: 'Beyond the baseline: a title/subtitle hierarchy with a data-driven
+          subtitle, an ink-wash run-off framing the pitch, a legend split by a separator
+          into type and outcome groups'
       - id: DE-02
         name: Visual Refinement
-        score: 3
+        score: 4
         max: 6
         passed: true
-        comment: 'Beyond baseline: arrows thinner and translucent beneath markers,
-          marker outlines in the pitch color so overlapping marks separate'
+        comment: 'Beyond the baseline: arrows thinner and translucent beneath the
+          markers, filled markers outlined in the pitch color so overlapping marks
+          separate'
       - id: DE-03
         name: Data Storytelling
         score: 3
         max: 6
         passed: true
         comment: Solid vs dashed, lighter arrows for failed passes and shots make
-          successful build-up stand out from failed attempts beyond the Notes' fill
-          encoding
+          successful build-up stand out beyond the Notes' fill encoding
     spec_compliance:
       score: 15
       max: 15
@@ -148,15 +142,15 @@ review:
         max: 4
         passed: true
         comment: 'All Notes and C1-C5 met: outline, halfway line, centre circle, penalty
-          areas with arcs and spots, goal areas, corner arcs curving inward, goals;
-          distinct shapes/colors; outcome by fill; arrows with heads for passes and
-          shots; white pitch; 105:68'
+          areas with spots and arcs, goal areas, inward corner arcs, goals; distinct
+          shapes and colors; outcome by fill; arrows with heads for passes and shots;
+          white pitch; 105:68'
       - id: SC-03
         name: Data Mapping
         score: 3
         max: 3
         passed: true
-        comment: Markers at their coordinates via the shared x/y scales; no displacement
+        comment: Markers at their coordinates through the shared x/y scales; no displacement
       - id: SC-04
         name: Title & Legend
         score: 3
@@ -187,8 +181,8 @@ review:
         max: 4
         passed: true
         comment: Coordinates within 0-105 x 0-68; shot ends at x 102-105, y 30.34-37.66
-          (the 7.32 m goal mouth); 98 events within 50-500; no Check values in the
-          Notes
+          (the 7.32 m goal mouth) in code and render; 98 events within 50-500; no
+          Check values in the Notes
     code_quality:
       score: 10
       max: 10
@@ -198,8 +192,8 @@ review:
         score: 3
         max: 3
         passed: true
-        comment: Flat top-to-bottom; the two layer components are what MUI X asks
-          for to call its hooks
+        comment: Flat top to bottom; the components are what MUI X asks for to call
+          its hooks and slots
       - id: CQ-02
         name: Reproducibility
         score: 2
@@ -226,33 +220,34 @@ review:
         comment: Default-exported component sized to ANYPLOT_SIZE, skipAnimation,
           current v9 API
     library_mastery:
-      score: 0
+      score: 6
       max: 10
       items:
       - id: LM-01
         name: Idiomatic Usage
-        score: 0
+        score: 4
         max: 5
-        passed: false
-        comment: 'The file draws the data: events and arrows are SVG drawn by its
-          own EventLayer beside a ChartsDataProvider without series (defect line)'
+        passed: true
+        comment: Events handed to MUI X as one scatter series per event type, plotted
+          by ScatterPlot inside ChartsDataProvider/ChartsSurface composition with
+          axis hooks
       - id: LM-02
         name: Distinctive Features
-        score: 0
+        score: 2
         max: 5
-        passed: false
-        comment: The file draws the data; no Library Mastery points
+        passed: true
+        comment: Custom marker via MUI X's slots API (slots.marker) called per datum,
+          drawing the type's shape and its arrow; beyond what the library prompt mandates
   verdict: APPROVED
   model: claude-opus-5-5
   criteria_version: qc-933b623afc.aqr-60cf7fd770.sg-461c4c05fa.lib-56c14fb5c8
-  rendered_at: '2026-12-12T22:00:33Z'
-  drawn_by_file: no_data
+  rendered_at: '2026-12-12T22:07:32Z'
 impl_tags:
   dependencies: []
   techniques:
   - custom-legend
   - layer-composition
-  - patches
+  - html-export
   patterns:
   - data-generation
   - iteration-over-groups
@@ -260,3 +255,4 @@ impl_tags:
   styling:
   - minimal-chrome
   - alpha-blending
+  - edge-highlighting
