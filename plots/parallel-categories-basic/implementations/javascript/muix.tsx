@@ -1,7 +1,7 @@
 // anyplot.ai
 // parallel-categories-basic: Basic Parallel Categories Plot
-// Library: muix 9.16.0 | JavaScript 22.23.3
-// Quality: pending | Updated: 2026-10-24
+// Library: muix 9.18.1 | JavaScript 22.23.5
+// Quality: 80/100 | Updated: 2026-12-12
 
 import { useState } from "react";
 import { ChartsContainer } from "@mui/x-charts/ChartsContainer";
