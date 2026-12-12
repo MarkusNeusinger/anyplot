@@ -2,9 +2,9 @@ library: echarts
 language: javascript
 specification_id: box-basic
 created: '2026-08-24T17:03:01Z'
-updated: '2026-12-12T10:15:34Z'
+updated: '2026-12-12T10:22:39Z'
 generated_by: claude-sonnet
-workflow_run: 48961468224
+workflow_run: 48962250109
 issue: 689
 language_version: 22.23.5
 library_version: 6.1.0
@@ -12,36 +12,35 @@ preview_url_light: https://storage.googleapis.com/anyplot-images/plots/box-basic
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/box-basic/javascript/echarts/plot-dark.png
 preview_html_light: https://storage.googleapis.com/anyplot-images/plots/box-basic/javascript/echarts/plot-light.html
 preview_html_dark: https://storage.googleapis.com/anyplot-images/plots/box-basic/javascript/echarts/plot-dark.html
-quality_score: 81
+quality_score: 82
 review:
   strengths:
   - Native ECharts boxplot series fed with Q1/median/Q3 and last-inlier whisker ends
-    (the built-in transform would clamp to the fences instead), outliers as an opaque
-    scatter series at their values
+    (the built-in transform would clamp to the fences), outliers as an opaque scatter
+    series at their values
   - 'Strict basic variant: one box per category, nothing else on the chart'
   - 'Value axis fitted to the data with scale: true, so the boxes use the full plot
     height and spreads compare directly'
-  - 'Canonical Imprint palette with Class A in #009E73, identical data colors in both
-    themes, median lines on the elevated fill legible in both'
+  - 'Canonical Imprint palette with the first course in #009E73, identical data colors
+    in both themes, median lines on the elevated fill legible in both'
   - 'Adaptable layout: role constants, one Data block of records, plot code that derives
     categories from the data'
   weaknesses:
-  - 'DQ-02 (both): the groups are labelled ''Class A''-''Class E'', which reads generic
-    → name the classes (for example ''7A Mathematics'', ''8B Biology''). Likely cause:
-    the name fields of the groups list in the Data block.'
   - 'Suggestion: a slightly larger page-colored rim on the outlier dots would separate
-    Class D''s two touching top outliers (99.5 and 100)'
+    the two touching top outliers of 8B History (99.5 and 100).'
+  - 'Suggestion: an x-axis name from the CLASS constant (''Course'') would name the
+    category axis for readers.'
   image_description: |-
     Light render (plot-light.png):
       Background: warm off-white #FAF8F1, not pure white.
-      Chrome: title 'box-basic · javascript · echarts · anyplot.ai' centered at top in dark ink; y-axis title 'Test Score (%)' rotated on the left; tick labels 20-100 every 10 and category labels Class A-E in soft dark gray; subtle horizontal grid; no axis lines. All readable.
-      Data: five hollow boxes with 3 px colored borders on an elevated light fill, canonical Imprint order (Class A #009E73 green, B lavender, C blue, D ochre, E red); median lines in the border color stand out on the fill; whiskers with caps end at the last values inside 1.5*IQR; outliers as opaque dots in the series color (A: 40, 32; B: 99; C: 95, 28; D: 99.5, 100, 58; E: 100). No mean line, callout or highlight.
+      Chrome: title 'box-basic · javascript · echarts · anyplot.ai' centered at top in dark ink; y-axis title 'Test Score (%)' rotated on the left; ticks 20-100 every 10 and category labels '7A Mathematics', '7B Biology', '8A Physics', '8B History', '9A Chemistry' in soft dark gray; subtle horizontal grid; no axis lines. All readable.
+      Data: five boxes with 3 px colored borders on an elevated light fill, canonical Imprint order (7A Mathematics #009E73 green, 7B Biology lavender, 8A Physics blue, 8B History ochre, 9A Chemistry red); median lines in the border color stand out; capped whiskers end at the last values inside 1.5*IQR; outliers as opaque dots in the series color (7A: 40, 32; 7B: 99; 8A: 95, 28; 8B: 99.5, 100, 58; 9A: 100). No mean line, callout or highlight.
       Legibility verdict: PASS
 
     Dark render (plot-dark.png):
       Background: warm near-black #1A1A17, not pure black.
       Chrome: same title, axis title and tick/category labels in light ink; grid lines subtle dark gray; no dark-on-dark text.
-      Data: categorical colors identical to the light render; box fills switch to the dark elevated surface and the median lines remain clearly visible; brand green reads well.
+      Data: categorical colors identical to the light render; box fills switch to the dark elevated surface and the median lines stay clearly visible; brand green reads well.
       Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
@@ -53,49 +52,49 @@ review:
         score: 8
         max: 8
         passed: true
-        comment: Title 24, axis name 16, ticks 14 set explicitly; all text readable
+        comment: Title 24, y-axis name 16, ticks 14 set explicitly; all text readable
           in both themes, title at about 28 % of the width
       - id: VQ-02
         name: No Overlap
         score: 6
         max: 6
         passed: true
-        comment: No text collisions; Class D's two top outliers (99.5, 100) touch
-          but stay distinguishable
+        comment: No text collisions; the two top outliers of the fourth class (99.5
+          and 100) touch but stay distinguishable
       - id: VQ-03
         name: Element Visibility
         score: 6
         max: 6
         passed: true
-        comment: 3 px box borders, 11 px opaque outlier dots with page-colored rim,
-          clearly visible in both themes
+        comment: 3 px box borders and 11 px opaque outlier dots with a page-colored
+          rim, clearly visible in both themes
       - id: VQ-04
         name: Color Accessibility
         score: 2
         max: 2
         passed: true
         comment: Categories are also told apart by x position; good contrast on both
-          surfaces
+          surfaces, no red-green sole signal
       - id: VQ-05
         name: Layout & Canvas
         score: 4
         max: 4
         passed: true
         comment: Canvas gate passed (3200x1800); plot area fills the canvas with balanced
-          margins
+          margins, nothing cut off
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
         max: 2
         passed: true
-        comment: Y axis 'Test Score (%)' with unit; class names on x are self-explanatory
+        comment: Y axis 'Test Score (%)' with unit; category labels on x are self-explanatory
       - id: VQ-07
         name: Palette Compliance
         score: 2
         max: 2
         passed: true
-        comment: 'Class A #009E73, then canonical Imprint order; #FAF8F1 / #1A1A17
-          backgrounds; identical data colors across themes'
+        comment: 'First category #009E73, then canonical Imprint order; #FAF8F1 /
+          #1A1A17 backgrounds; identical data colors across themes'
     design_excellence:
       score: 8
       max: 20
@@ -111,14 +110,14 @@ review:
         name: Visual Refinement
         score: 2
         max: 6
-        passed: true
+        passed: false
         comment: 'No axis lines or ticks, subtle horizontal grid: the baseline, nothing
           beyond'
       - id: DE-03
         name: Data Storytelling
         score: 2
         max: 6
-        passed: true
+        passed: false
         comment: Data displayed, no hierarchy chosen
     spec_compliance:
       score: 15
@@ -137,13 +136,15 @@ review:
         passed: true
         comment: C1 median line stands out on the elevated fill in both themes; C2
           whiskers end at the last value inside 1.5*IQR (lines 57-62), outliers drawn
-          at their values; C3 shared axis not forced to zero; C4 one color per category
+          at their values; C3 shared axis not forced to zero; C4 one color per category,
+          nothing else
       - id: SC-03
         name: Data Mapping
         score: 3
         max: 3
         passed: true
-        comment: scale:true fits 20-100 to data 28-100; round ticks every 10
+        comment: scale:true fits 20-100 to the data range 28-100; round ticks every
+          10; marks at their values
       - id: SC-04
         name: Title & Legend
         score: 3
@@ -152,7 +153,7 @@ review:
         comment: Title format exact; colors only repeat the x categories, no legend
           needed (N/A)
     data_quality:
-      score: 14
+      score: 15
       max: 15
       items:
       - id: DQ-01
@@ -160,21 +161,23 @@ review:
         score: 6
         max: 6
         passed: true
-        comment: Different spreads, skewed medians, low and high outliers
+        comment: Different spreads, off-center medians, low and high outliers, one
+          class without any
       - id: DQ-02
         name: Realistic Context
-        score: 4
+        score: 5
         max: 5
         passed: true
-        comment: Test scores are plausible, but groups labelled 'Class A'-'Class E'
-          read generic (defect line)
+        comment: 'Real, neutral school scenario: test scores of five named courses
+          (7A Mathematics ... 9A Chemistry)'
       - id: DQ-03
         name: Appropriate Scale
         score: 4
         max: 4
         passed: true
-        comment: 'Checked: scores clamped to 0-100 (line 34), whisker ends equal last
-          inliers (line 62); no check values in the spec'
+        comment: 'Checked: scores clamped to 0-100 (line 34), whisker ends equal the
+          last inliers (line 62), 60-90 students per class; no check values in the
+          spec'
     code_quality:
       score: 10
       max: 10
@@ -185,7 +188,7 @@ review:
         max: 3
         passed: true
         comment: Top to bottom; makeLcg seeded generator plus one short percentile
-          helper above its use
+          helper above its first use
       - id: CQ-02
         name: Reproducibility
         score: 2
@@ -197,14 +200,14 @@ review:
         score: 2
         max: 2
         passed: true
-        comment: No imports; only echarts and ANYPLOT_TOKENS globals
+        comment: No imports; only the echarts and ANYPLOT_TOKENS globals
       - id: CQ-04
         name: Code Elegance
         score: 2
         max: 2
         passed: true
         comment: 'Hand quartiles are justified: the boxplot transform clamps whiskers
-          to the fences, the spec wants last inliers'
+          to the fences, the spec wants last inliers (library prompt Computation line)'
       - id: CQ-05
         name: Output & API
         score: 1
@@ -220,18 +223,18 @@ review:
         score: 3
         max: 5
         passed: true
-        comment: 'Native boxplot series with per-datum itemStyle plus scatter overlay:
-          correct, the default'
+        comment: 'Native boxplot series with per-datum itemStyle plus a scatter series
+          for outliers: correct, the default'
       - id: LM-02
         name: Distinctive Features
         score: 1
         max: 5
-        passed: true
+        passed: false
         comment: Nothing beyond what the library prompt mandates
   verdict: APPROVED
   model: claude-opus-5-5
   criteria_version: qc-933b623afc.aqr-60cf7fd770.sg-461c4c05fa.lib-567e6a01f7
-  rendered_at: '2026-12-12T10:11:55Z'
+  rendered_at: '2026-12-12T10:19:42Z'
 impl_tags:
   dependencies: []
   techniques:
@@ -239,7 +242,7 @@ impl_tags:
   patterns:
   - data-generation
   - iteration-over-groups
-  dataprep:
-  - quantiles
-  - outlier-detection
-  styling: []
+  dataprep: []
+  styling:
+  - minimal-chrome
+  - grid-styling

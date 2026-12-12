@@ -1,12 +1,12 @@
 // anyplot.ai
 // box-basic: Basic Box Plot
 // Library: echarts 6.1.0 | JavaScript 22.23.5
-// Quality: 81/100 | Updated: 2026-12-12
+// Quality: 82/100 | Updated: 2026-12-12
 
 const t = window.ANYPLOT_TOKENS;
 
 // Columns: set these to your data's column names
-const CLASS = "Class"; // role: category
+const CLASS = "Course"; // role: category
 const SCORE = "Test Score (%)"; // role: value
 
 // Seeded generator: the browser has no seedable RNG
@@ -22,11 +22,11 @@ function makeLcg(seed) {
 // Data: replace this block with your own records, one object per row
 const rand = makeLcg(42);
 const groups = [
-  { name: "Class A", n: 65, mean: 76, std: 9, extra: [32, 99] },
-  { name: "Class B", n: 72, mean: 83, std: 6, extra: [] },
-  { name: "Class C", n: 60, mean: 71, std: 11, extra: [28] },
-  { name: "Class D", n: 88, mean: 85, std: 5.5, extra: [58, 99.5] },
-  { name: "Class E", n: 68, mean: 79, std: 8.5, extra: [] },
+  { name: "7A Mathematics", n: 65, mean: 76, std: 9, extra: [32, 99] },
+  { name: "7B Biology", n: 72, mean: 83, std: 6, extra: [] },
+  { name: "8A Physics", n: 60, mean: 71, std: 11, extra: [28] },
+  { name: "8B History", n: 88, mean: 85, std: 5.5, extra: [58, 99.5] },
+  { name: "9A Chemistry", n: 68, mean: 79, std: 8.5, extra: [] },
 ];
 const data = groups.flatMap((g) => {
   const scores = Array.from({ length: g.n }, () => {
