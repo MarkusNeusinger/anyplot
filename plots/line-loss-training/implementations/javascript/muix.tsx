@@ -48,14 +48,16 @@ const TRAIN_GRADIENT_ID = "lineLossTrainingTrainFill";
 const VAL_GRADIENT_ID = "lineLossTrainingValFill";
 
 const epoch = data.map((d) => d[EPOCH]);
-const trainLoss = data.map((d) => d[TRAIN_LOSS]);
-const valLoss = data.map((d) => d[VAL_LOSS]);
+// A missing loss stays a gap in the line instead of a NaN in the path
+const finiteOrNull = (v: number | null) => (Number.isFinite(v) ? v : null);
+const trainLoss = data.map((d) => finiteOrNull(d[TRAIN_LOSS]));
+const valLoss = data.map((d) => finiteOrNull(d[VAL_LOSS]));
 const lastEpoch = epoch[epoch.length - 1];
 
 let bestEpoch = epoch[0];
 let bestValLoss = valLoss[0];
 valLoss.forEach((v, i) => {
-  if (v < bestValLoss) {
+  if (v != null && (bestValLoss == null || v < bestValLoss)) {
     bestValLoss = v;
     bestEpoch = epoch[i];
   }
