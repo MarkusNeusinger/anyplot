@@ -35,16 +35,17 @@ const topics: [string, number, number, string[]][] = [
 ];
 const offsets = [[-16, 9], [0, 13], [16, 9], [-19, -4], [0, 1], [19, -4], [-11, -15], [11, -15]];
 let state = 20260902;
-const data: Record<string, number | string>[] = [];
-for (const [topic, cx, cy, words] of topics) {
-  words.forEach((word, i) => {
-    state = (state * 1103515245 + 12345) % 2147483648;
-    const jx = (state / 2147483648 - 0.5) * 4;
-    state = (state * 1103515245 + 12345) % 2147483648;
-    const jy = (state / 2147483648 - 0.5) * 4;
-    data.push({ [X]: cx + offsets[i][0] + jx, [Y]: cy + offsets[i][1] + jy, [LABEL]: word, [CLUSTER]: topic });
-  });
-}
+const nextUnit = () => {
+  state = (state * 1103515245 + 12345) % 2147483648;
+  return state / 2147483648;
+};
+const data: Record<string, number | string>[] = topics.flatMap(([topic, cx, cy, words]) =>
+  words.map((word, i) => {
+    const jx = (nextUnit() - 0.5) * 4;
+    const jy = (nextUnit() - 0.5) * 4;
+    return { [X]: cx + offsets[i][0] + jx, [Y]: cy + offsets[i][1] + jy, [LABEL]: word, [CLUSTER]: topic };
+  }),
+);
 
 // Plot: reads only data and the constants above
 const clusters = [...new Set(data.map((d) => String(d[CLUSTER])))];
