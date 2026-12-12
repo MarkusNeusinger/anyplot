@@ -10,7 +10,6 @@ const t = window.ANYPLOT_TOKENS;
 // Constants
 const BID = "bid"; // side values the spec defines
 const ASK = "ask";
-const SIDE_COLOR = { [BID]: t.palette[0], [ASK]: t.palette[4] }; // green bids, red asks, as the Notes ask
 const SIDE_LABEL = { [BID]: "Bids (buy orders)", [ASK]: "Asks (sell orders)" };
 const X_PAD = 0.02; // share of the half-range added on both sides of the outermost levels
 const TITLE_H = 84;
@@ -48,30 +47,38 @@ const data = (() => {
 
 // Plot: reads only data and the constants above
 // Cumulative quantity per side, accumulated from the best price outward
-const bids = data.filter((d) => d[SIDE] === BID).sort((a, b) => b[PRICE] - a[PRICE]);
-const asks = data.filter((d) => d[SIDE] === ASK).sort((a, b) => a[PRICE] - b[PRICE]);
-let bidRun = 0;
-const bidDepth = new Map(bids.map((d) => [d[PRICE], (bidRun += d[QUANTITY])]));
-let askRun = 0;
-const askDepth = new Map(asks.map((d) => [d[PRICE], (askRun += d[QUANTITY])]));
+const rows = data.filter((d) => d[SIDE] != null && Number.isFinite(d[PRICE]) && Number.isFinite(d[QUANTITY]));
+const prices = [...new Set(rows.map((d) => d[PRICE]))].sort((a, b) => a - b);
+const pivot = prices[Math.floor(prices.length / 2)];
+// One entry per side, lowest prices first; a side below the median price is the buy side
+const sides = [...new Set(rows.map((d) => d[SIDE]))]
+  .map((name) => {
+    const own = rows.filter((d) => d[SIDE] === name);
+    const isBid = own.reduce((sum, d) => sum + d[PRICE], 0) / own.length < pivot;
+    // accumulate from the price nearest the mid outward: downward for bids, upward for asks
+    own.sort((a, b) => (isBid ? b[PRICE] - a[PRICE] : a[PRICE] - b[PRICE]));
+    let run = 0;
+    const depth = new Map(own.map((d) => [d[PRICE], (run += d[QUANTITY])]));
+    return { name, isBid, own, total: run, series: prices.map((p) => depth.get(p) ?? null) };
+  })
+  .sort((a, b) => Number(!a.isBid) - Number(!b.isBid));
 
-const prices = [...bids, ...asks].map((d) => d[PRICE]).sort((a, b) => a - b);
-const bidSeries = prices.map((p) => bidDepth.get(p) ?? null);
-const askSeries = prices.map((p) => askDepth.get(p) ?? null);
-
-const bestBid = bids[0][PRICE];
-const bestAsk = asks[0][PRICE];
-const mid = (bestBid + bestAsk) / 2;
-const spread = bestAsk - bestBid;
+const bidSides = sides.filter((s) => s.isBid);
+const askSides = sides.filter((s) => !s.isBid);
+const hasSpread = bidSides.length > 0 && askSides.length > 0;
+const bestBid = hasSpread ? Math.max(...bidSides.map((s) => s.own[0][PRICE])) : null;
+const bestAsk = hasSpread ? Math.min(...askSides.map((s) => s.own[0][PRICE])) : null;
+const mid = hasSpread ? (bestBid + bestAsk) / 2 : null;
+const spread = hasSpread ? bestAsk - bestBid : null;
 // x axis centred on the mid price so the two areas mirror each other
-const halfRange = Math.max(mid - prices[0], prices[prices.length - 1] - mid) * (1 + X_PAD);
+const halfRange = hasSpread ? Math.max(mid - prices[0], prices[prices.length - 1] - mid) * (1 + X_PAD) : null;
 
 const priceUnit = PRICE.match(/\(([^)]+)\)/)?.[1] ?? "";
 const quantityUnit = QUANTITY.match(/\(([^)]+)\)/)?.[1] ?? "";
 const fmtPrice = (v) => v.toLocaleString("en-US", { maximumFractionDigits: 2 });
-const title = `${data[0][SYMBOL]} Order Book · depth-order-book · javascript · muix · anyplot.ai`;
-const subtitle = `${bids.length} bid and ${asks.length} ask levels · bid depth ${bidRun.toFixed(1)} ${quantityUnit} · ask depth ${askRun.toFixed(1)} ${quantityUnit}`;
-const midLabel = `Mid ${fmtPrice(mid)} ${priceUnit} · spread ${fmtPrice(spread)} ${priceUnit}`;
+const title = `${data[0]?.[SYMBOL] ?? ""} Order Book · depth-order-book · javascript · muix · anyplot.ai`.trim();
+const subtitle = `${sides.map((s) => `${s.own.length} ${s.name}`).join(" and ")} levels · ${sides.map((s) => `${s.name} depth ${s.total.toFixed(1)} ${quantityUnit}`).join(" · ")}`;
+const midLabel = hasSpread ? `Mid ${fmtPrice(mid)} ${priceUnit} · spread ${fmtPrice(spread)} ${priceUnit}` : "";
 
 export default function Chart() {
   const { width, height } = window.ANYPLOT_SIZE;
@@ -91,8 +98,8 @@ export default function Chart() {
           {
             data: prices,
             scaleType: "linear",
-            min: mid - halfRange,
-            max: mid + halfRange,
+            min: hasSpread ? mid - halfRange : undefined,
+            max: hasSpread ? mid + halfRange : undefined,
             label: PRICE,
             height: 68,
             tickNumber: 10,
@@ -110,30 +117,17 @@ export default function Chart() {
             labelStyle: { fontSize: 16, fill: t.ink },
           },
         ]}
-        series={[
-          {
-            id: "bids",
-            data: bidSeries,
-            label: SIDE_LABEL[BID] ?? BID,
-            color: SIDE_COLOR[BID],
-            area: true,
-            // depth at a price between two bid levels is the depth of the higher level
-            curve: "stepBefore",
-            connectNulls: false,
-            showMark: false,
-          },
-          {
-            id: "asks",
-            data: askSeries,
-            label: SIDE_LABEL[ASK] ?? ASK,
-            color: SIDE_COLOR[ASK],
-            area: true,
-            // depth at a price between two ask levels is the depth of the lower level
-            curve: "stepAfter",
-            connectNulls: false,
-            showMark: false,
-          },
-        ]}
+        series={sides.map((s, i) => ({
+          id: `side-${i}`,
+          data: s.series,
+          label: SIDE_LABEL[s.name] ?? String(s.name),
+          color: s.isBid ? t.palette[0] : t.palette[4], // green bids, red asks, as the Notes ask
+          area: true,
+          // depth between two levels is the depth of the level nearer the mid price
+          curve: s.isBid ? "stepBefore" : "stepAfter",
+          connectNulls: false,
+          showMark: false,
+        }))}
         slotProps={{
           legend: {
             direction: "horizontal",
@@ -149,13 +143,15 @@ export default function Chart() {
           "& .MuiChartsGrid-line": { stroke: t.grid },
         }}
       >
-        <ChartsReferenceLine
-          x={mid}
-          label={midLabel}
-          labelAlign="start"
-          labelStyle={{ fontSize: 15, fill: t.inkSoft }}
-          lineStyle={{ stroke: t.inkSoft, strokeDasharray: "6 4", strokeWidth: 1.5 }}
-        />
+        {hasSpread && (
+          <ChartsReferenceLine
+            x={mid}
+            label={midLabel}
+            labelAlign="start"
+            labelStyle={{ fontSize: 15, fill: t.inkSoft }}
+            lineStyle={{ stroke: t.inkSoft, strokeDasharray: "6 4", strokeWidth: 1.5 }}
+          />
+        )}
       </LineChart>
     </div>
   );
