@@ -74,7 +74,10 @@ const lines = cohorts.map((cohort, i) => {
     size: rows[0][COHORT_SIZE],
     width: WIDTH_OLDEST + (WIDTH_NEWEST - WIDTH_OLDEST) * recency,
     opacity: OPACITY_OLDEST + (1 - OPACITY_OLDEST) * recency,
-    values: weeks.map((w) => rows.find((d) => d[WEEK] === w)?.[RETENTION] ?? null),
+    values: weeks.map((w) => {
+      const v = rows.find((d) => d[WEEK] === w)?.[RETENTION];
+      return Number.isFinite(v) ? v : null;
+    }),
   };
 });
 const finals = lines.map((l) => l.values.filter((v) => v != null).at(-1));
