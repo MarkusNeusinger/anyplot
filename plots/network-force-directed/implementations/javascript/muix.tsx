@@ -6,6 +6,7 @@
 
 import * as React from "react";
 import { ChartsContainer } from "@mui/x-charts/ChartsContainer";
+import { ScatterPlot } from "@mui/x-charts/ScatterChart";
 import { useXScale, useYScale } from "@mui/x-charts/hooks";
 
 const t = window.ANYPLOT_TOKENS;
@@ -321,7 +322,7 @@ const domain = {
   yMax: yMid + halfSpanY,
 };
 
-function ForceNetworkOverlay() {
+function ForceEdgesOverlay() {
   const xScale = useXScale();
   const yScale = useYScale();
   return (
@@ -339,9 +340,19 @@ function ForceNetworkOverlay() {
           strokeDasharray={edge.isBridge ? "5,4" : undefined}
         />
       ))}
-      {layoutNodes.map((node) => (
-        <React.Fragment key={node.id}>
-          {node.isHub && (
+    </g>
+  );
+}
+
+function HubLabelsOverlay() {
+  const xScale = useXScale();
+  const yScale = useYScale();
+  return (
+    <g data-drawing-container>
+      {layoutNodes
+        .filter((node) => node.isHub)
+        .map((node) => (
+          <g key={node.id}>
             <circle
               cx={xScale(node.x)}
               cy={yScale(node.y)}
@@ -349,40 +360,27 @@ function ForceNetworkOverlay() {
               fill={t.palette[node.groupIndex]}
               opacity={0.2}
             />
-          )}
-          <circle
-            cx={xScale(node.x)}
-            cy={yScale(node.y)}
-            r={node.radius}
-            fill={t.palette[node.groupIndex]}
-            stroke={t.pageBg}
-            strokeWidth={1.5}
-          />
-          {node.isHub && (
-            <g>
-              <rect
-                x={Number(xScale(node.x)) - (node.groupName.length * 4.4 + 8)}
-                y={Number(yScale(node.y)) - node.radius - HUB_HALO_OFFSET - 22}
-                width={node.groupName.length * 8.8 + 16}
-                height={20}
-                rx={4}
-                fill={t.pageBg}
-                fillOpacity={0.88}
-              />
-              <text
-                x={xScale(node.x)}
-                y={Number(yScale(node.y)) - node.radius - HUB_HALO_OFFSET - 8}
-                textAnchor="middle"
-                fontSize={15}
-                fontWeight={500}
-                fill={t.ink}
-              >
-                {node.groupName}
-              </text>
-            </g>
-          )}
-        </React.Fragment>
-      ))}
+            <rect
+              x={Number(xScale(node.x)) - (node.id.length * 4.4 + 8)}
+              y={Number(yScale(node.y)) - node.radius - HUB_HALO_OFFSET - 22}
+              width={node.id.length * 8.8 + 16}
+              height={20}
+              rx={4}
+              fill={t.pageBg}
+              fillOpacity={0.88}
+            />
+            <text
+              x={xScale(node.x)}
+              y={Number(yScale(node.y)) - node.radius - HUB_HALO_OFFSET - 8}
+              textAnchor="middle"
+              fontSize={15}
+              fontWeight={500}
+              fill={t.ink}
+            >
+              {node.id}
+            </text>
+          </g>
+        ))}
     </g>
   );
 }
@@ -442,13 +440,22 @@ export default function Chart() {
       <ChartsContainer
         width={width}
         height={chartHeight}
-        series={[]}
+        series={layoutNodes.map((node) => ({
+          type: "scatter" as const,
+          id: node.id,
+          label: node.id,
+          color: t.palette[node.groupIndex],
+          markerSize: node.radius,
+          data: [{ x: node.x, y: node.y, id: node.id }],
+        }))}
         margin={{ top: CHART_MARGIN, bottom: CHART_MARGIN, left: CHART_MARGIN, right: CHART_MARGIN }}
         xAxis={[{ id: "x", scaleType: "linear", min: domain.xMin, max: domain.xMax, position: "none" }]}
         yAxis={[{ id: "y", scaleType: "linear", min: domain.yMin, max: domain.yMax, position: "none" }]}
         skipAnimation
       >
-        <ForceNetworkOverlay />
+        <ForceEdgesOverlay />
+        <ScatterPlot />
+        <HubLabelsOverlay />
       </ChartsContainer>
       <div
         style={{
@@ -460,7 +467,7 @@ export default function Chart() {
           color: t.inkSoft,
         }}
       >
-        {`Node size = degree · Halo & label = top hub per research field · Edge width = ${WEIGHT} · Dashed = cross-field link`}
+        {`Node size = degree · Halo & name = top hub per research field · Edge width = ${WEIGHT} · Dashed = cross-field link`}
       </div>
     </div>
   );
