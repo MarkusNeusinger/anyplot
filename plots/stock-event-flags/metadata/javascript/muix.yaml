@@ -2,56 +2,52 @@ library: muix
 language: javascript
 specification_id: stock-event-flags
 created: '2026-08-26T16:13:19Z'
-updated: '2026-11-08T07:22:26Z'
-generated_by: claude-opus-5-5
-adopted_from: 7cbdd955f8a3f4ceb6f8a09193457c1c8740f96f (7cbdd955f8a3f4ceb6f8a09193457c1c8740f96f)
-workflow_run: 42458222515
+updated: '2026-12-12T22:53:02Z'
+generated_by: claude-sonnet
+workflow_run: 49036232889
 issue: 3749
-language_version: 22.23.4
-library_version: 9.17.0
+language_version: 22.23.5
+library_version: 9.18.1
 preview_url_light: https://storage.googleapis.com/anyplot-images/plots/stock-event-flags/javascript/muix/plot-light.png
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/stock-event-flags/javascript/muix/plot-dark.png
 preview_html_light: https://storage.googleapis.com/anyplot-images/plots/stock-event-flags/javascript/muix/plot-light.html
 preview_html_dark: https://storage.googleapis.com/anyplot-images/plots/stock-event-flags/javascript/muix/plot-dark.html
-quality_score: 90
+quality_score: 91
 review:
   strengths:
-  - Flags are drawn as an SVG overlay inside LineChart using the v9 hooks useXScale,
-    useYScale and useDrawingArea, so each flag, dashed pole and hollow anchor circle
-    sits exactly on the close of its trading day
-  - The placement alternates above and below and checks the price under each box's
-    own span and the boxes already placed on that side, so all eight flags clear the
-    price line and each other in both renders
-  - Event types are encoded twice, by Imprint color and by a hand-drawn icon (bars,
-    dollar, split fork, star), and the pill legend repeats those icons. Brand green
-    stays on the price, and matte red is deliberately kept off all categories
-  - 'Flag cards have a two-level type hierarchy: a bold ink label over a soft ''type
-    · date'' detail line, plus a colored accent stripe on an elevatedBg card, in both
-    themes'
-  - 'Uses idiomatic MUI X v9 axis API: tickInterval puts ticks on month starts, and
-    a valueFormatter keyed on ctx.location shows short month ticks but full dates
-    in the native axis tooltip'
-  - Data is a plausible one-year tech-stock scenario. Earnings beats and misses move
-    the price on the day, while the ex-dividend dates and the already-adjusted split
-    do not, so the flags line up with the price story
+  - Flags are an SVG layer inside LineChart using the v9 hooks useXScale, useYScale
+    and useDrawingArea, so each flag, dashed pole and hollow anchor circle sits exactly
+    on the close of its trading day
+  - Placement alternates above and below and checks the price under each card's own
+    span and the cards already placed on that side, so all eight flags clear the price
+    line and each other in both renders
+  - Event types are encoded twice, by Imprint color and by an icon (bars, dollar,
+    split fork, star), repeated in the pill legend; brand green stays on the price
+    and matte red is kept off the categories
+  - Flag cards carry a two-level hierarchy, a bold ink label over a soft 'type · date'
+    line, with a colored accent stripe on the elevated surface in both themes
+  - 'Idiomatic MUI X axis API: a tickInterval predicate puts ticks on month starts,
+    and a valueFormatter keyed on ctx.location shows short months on ticks and full
+    dates in the native tooltip'
+  - 'Plausible one-year tech-stock scenario: earnings beats and misses move the price
+    on the day while ex-dividend dates and the already-adjusted split do not'
   weaknesses:
-  - 'Suggestion: give each flag a native SVG <title> (or an onClick detail) so the
-    HTML view also reveals event details on hover, in line with the Notes'' interaction
-    bullet'
+  - 'Suggestion: give each flag a native SVG <title> so the HTML view also reveals
+    the event details on hover, in line with the Notes'' interaction bullet'
   - 'Suggestion: the area fill runs down to the padded y minimum (about 136) rather
-    than a meaningful baseline; a line-only price or a lighter fill would keep the
-    flags as the only occupants of the padding band'
+    than a meaningful baseline; a line-only price would leave the padding band to
+    the flags alone'
   image_description: |-
     Light render (plot-light.png):
-      Background: warm off-white #FAF8F1 across the whole canvas, not pure white.
-      Chrome: bold centered title "stock-event-flags · javascript · muix · anyplot.ai" with a soft subtitle "220 trading days, Jan 2, 2024 to Nov 4, 2024 · 8 events". The y-axis is "Close (USD)" with ticks from 140 to 200 in steps of 5, the x-axis is "Trading date" with month ticks from Jan to Nov, and the horizontal grid is subtle. All text is dark on light and readable.
-      Data: brand-green #009E73 close line with a pale green area fill. There are 8 flag cards with colored accent stripes, icons, a bold label and a soft "type · date" line. News is lavender (star), Earnings blue (bars), Dividend ochre ($) and Stock split cyan (fork). Cards alternate above and below the price, each with a dashed pole down or up to a hollow circle on the close. No flag overlaps the line or another flag. A bottom pill legend shows the four event types with their icons.
+      Background: warm off-white #FAF8F1 across the canvas, not pure white.
+      Chrome: bold centered title "stock-event-flags · javascript · muix · anyplot.ai" with a soft subtitle "220 trading days, Jan 2, 2024 to Nov 4, 2024 · 8 events"; y-axis "Close (USD)" 140-200 in steps of 5, x-axis "Trading date" with month ticks Jan-Nov, subtle horizontal grid. All text dark on light and readable.
+      Data: brand-green #009E73 close line with a pale green area fill. Eight flag cards with colored accent stripes, icons, a bold label and a soft "type · date" line: News lavender (star), Earnings blue (bars), Dividend ochre ($), Stock split cyan (fork). Cards alternate above and below the price, each with a dashed pole to a hollow circle on the close; no card overlaps the line or another card. A bottom pill legend shows the four event types with their icons.
       Legibility verdict: PASS
 
     Dark render (plot-dark.png):
       Background: warm near-black #1A1A17, not pure black.
-      Chrome: the title, subtitle, axis titles and tick labels flip to light ink and are all readable; there is no dark-on-dark text. The grid is subtle but visible, and the flag cards and legend pills use the dark elevated surface with light label text.
-      Data: identical colors to the light render (green price, lavender, blue, ochre and cyan flags); only the chrome flipped. The green area fill is a dark green tint. The blue earnings icons are the dimmest element but still distinguishable.
+      Chrome: title, subtitle, axis titles and tick labels flip to light ink and are readable; no dark-on-dark text. Grid subtle but visible; flag cards and legend pills use the dark elevated surface with light label text.
+      Data: categorical colors identical to the light render (green price, lavender, blue, ochre, cyan); only chrome flipped, area fill a dark green tint. The blue earnings icons are the dimmest element but still distinguishable.
       Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
@@ -64,14 +60,14 @@ review:
         max: 8
         passed: true
         comment: Title 22 px, axis titles 16 px, ticks 14 px, flag labels 15/14 px
-          (CSS px at 2x); all readable in both themes
+          (CSS px at 2x); all text readable in both themes
       - id: VQ-02
         name: No Overlap
         score: 6
         max: 6
         passed: true
-        comment: Placement keeps every flag clear of the price under its span and
-          of neighbouring flags; no text collisions
+        comment: Every flag card clears the price line under its span and its neighbours;
+          no text collisions
       - id: VQ-03
         name: Element Visibility
         score: 6
@@ -84,31 +80,30 @@ review:
         score: 2
         max: 2
         passed: true
-        comment: Event types are coded by color and icon, so the coding does not rely
-          on hue alone; no red-green signal
+        comment: Event types coded by color and icon, so hue is never the sole signal;
+          no red-green signal
       - id: VQ-05
         name: Layout & Canvas
         score: 4
         max: 4
         passed: true
-        comment: 3200x1800 canvas, balanced axis labels, the padding band is used
-          only by flags (permitted), nothing cut off
+        comment: 3200x1800 canvas, balanced axis labels, padding band used by flags
+          (permitted by the spec), nothing cut off
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
         max: 2
         passed: true
-        comment: '''Close (USD)'' and ''Trading date'' are descriptive and carry units'
+        comment: '''Close (USD)'' and ''Trading date'' are descriptive with units'
       - id: VQ-07
         name: Palette Compliance
         score: 2
         max: 2
         passed: true
-        comment: 'Price uses #009E73; event types take the free Imprint slots in canonical
-          order (lavender, blue, ochre, cyan), skipping the matte-red anchor; backgrounds
-          are correct in both themes'
+        comment: 'Price in #009E73; event types take free Imprint slots in canonical
+          order, matte red skipped; backgrounds #FAF8F1 / #1A1A17'
     design_excellence:
-      score: 13
+      score: 14
       max: 20
       items:
       - id: DE-01
@@ -116,22 +111,24 @@ review:
         score: 6
         max: 8
         passed: true
-        comment: Custom flag cards with an accent stripe, hand-drawn type icons, bold
-          label over soft detail, icon pill legend, and an informative subtitle
+        comment: 'Flag cards with a colored accent stripe, custom type icons, bold
+          label over soft detail line, icon pill legend and an informative subtitle:
+          decided beyond the baseline'
       - id: DE-02
         name: Visual Refinement
         score: 4
         max: 6
         passed: true
-        comment: Hollow anchor circles in the page color, month-start ticks only,
-          horizontal grid only, consistent flag clearance and edge clamping
+        comment: Hollow page-colored anchor circles on the close, month-start ticks
+          only, horizontal-only grid, consistent flag clearance and edge clamping
       - id: DE-03
         name: Data Storytelling
-        score: 3
+        score: 4
         max: 6
         passed: true
-        comment: Flag labels ('beat' / 'miss') are tied to visible price jumps on
-          their days, so the reader can match each event to the price reaction
+        comment: Event data chosen so 'beat'/'miss' labels sit on visible price jumps
+          while dividends and the adjusted split do not move the price; the reader
+          can match events to reactions
     spec_compliance:
       score: 15
       max: 15
@@ -147,23 +144,23 @@ review:
         score: 4
         max: 4
         passed: true
-        comment: Alternating above/below flags that clear the price, dashed vertical
-          lines to the price, distinct icons and colors per type, short labels; optional
-          background regions not drawn (allowed)
+        comment: 'C1-C4 met: alternating above/below flags clear of the price, dashed
+          poles to the close, distinct icons and colors, short labels; optional background
+          regions not drawn (allowed)'
       - id: SC-03
         name: Data Mapping
         score: 3
         max: 3
         passed: true
-        comment: Price at its data values on every date; each flag pole and circle
-          sits on the close of its event date
+        comment: Price at its data values on every date; each pole and circle sits
+          on the close of its event day; month ticks readable
       - id: SC-04
         name: Title & Legend
         score: 3
         max: 3
         passed: true
-        comment: Title format is correct; the event-type legend matches the flag icons
-          and colors
+        comment: Title format correct; the event-type legend matches flag icons and
+          colors
     data_quality:
       score: 15
       max: 15
@@ -173,8 +170,8 @@ review:
         score: 6
         max: 6
         passed: true
-        comment: 8 events of 4 types over 220 days, with flags above and below and
-          both close-together and spread-out events
+        comment: 8 events of 4 types over 220 days, flags above and below, events
+          with and without price reactions
       - id: DQ-02
         name: Realistic Context
         score: 5
@@ -187,8 +184,8 @@ review:
         score: 4
         max: 4
         passed: true
-        comment: Prices from 148 to 189 USD, a $0.24 dividend, and earnings moves
-          of 4-7 %; plausible. No Check values in the spec
+        comment: 'Checked: prices 148-189 USD read off the axis, $0.24 dividend, earnings
+          moves of 4-7 % in the code (shock values); no Check values in the spec'
     code_quality:
       score: 10
       max: 10
@@ -198,8 +195,8 @@ review:
         score: 3
         max: 3
         passed: true
-        comment: Linear data, prep and plot flow; the EventFlags child component is
-          needed to call MUI X scale hooks
+        comment: Imports -> Data -> Plot flow; EventFlags is a layer component reading
+          the chart hooks, which the library asks for
       - id: CQ-02
         name: Reproducibility
         score: 2
@@ -217,15 +214,14 @@ review:
         score: 2
         max: 2
         passed: true
-        comment: Placement logic is compact and matches the Notes' placement requirement;
-          no fake UI
+        comment: Compact label-placement logic required by the Notes; no fake UI
       - id: CQ-05
         name: Output & API
         score: 1
         max: 1
         passed: true
         comment: Default export, skipAnimation, ANYPLOT_SIZE sizing, current v9 API
-          (hideLegend, tickLabelStyle, .MuiLineChart-* classes)
+          (hideLegend, tickLabelStyle)
     library_mastery:
       score: 7
       max: 10
@@ -235,8 +231,8 @@ review:
         score: 4
         max: 5
         passed: true
-        comment: Composes a custom layer as a LineChart child and uses the useXScale,
-          useYScale and useDrawingArea hooks
+        comment: Composes a custom layer as a LineChart child using useXScale, useYScale
+          and useDrawingArea
       - id: LM-02
         name: Distinctive Features
         score: 3
@@ -246,20 +242,20 @@ review:
           keyed on ctx.location (tick vs tooltip); native axis tooltip in the HTML
   verdict: APPROVED
   model: claude-opus-5-5
-  criteria_version: qc-899b86ffde.aqr-869a70087c.sg-c73b4641dd.lib-f7283eb626
-  rendered_at: '2026-11-08T07:19:31Z'
+  criteria_version: qc-933b623afc.aqr-60cf7fd770.sg-461c4c05fa.lib-56c14fb5c8
+  rendered_at: '2026-12-12T22:50:09Z'
 impl_tags:
   dependencies: []
   techniques:
   - annotations
   - custom-legend
-  - layer-composition
   - hover-tooltips
   - html-export
   patterns:
   - data-generation
+  - iteration-over-groups
   dataprep:
   - time-series
   styling:
   - alpha-blending
-  - edge-highlighting
+  - publication-ready
