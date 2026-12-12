@@ -16,35 +16,35 @@ preview_html_dark: https://storage.googleapis.com/anyplot-images/plots/line-tana
 quality_score: 89
 review:
   strengths:
-  - Energies come from a real diagonalization of all d3 Tanabe-Sugano blocks at C/B
-    = 4.5; free-ion limits (4P 15, 2G 17.5, 2P/2H 22.5, 2D 24.9/60.1, 2F 37.5) all
-    land correctly
+  - Energies come from a real Jacobi diagonalization of every d3 Tanabe-Sugano block
+    at C/B = 4.5; 4T1g(P) starts at E/B = 15 and the free-ion limits 17.5, 22.5, 24.9,
+    37.5 and 60.1 all land correctly
   - Term symbols are typeset as SVG tspans with a true superscript multiplicity and
     subscript numeral and g, bold for spin-allowed and regular for spin-forbidden
-  - Right-edge labels are de-collided with colored leader lines, and curves that leave
-    through the ceiling are labeled where they exit
+    terms
+  - Right-edge labels are de-collided with colour-matched leader lines, and curves
+    that leave through the ceiling are labelled where they exit
   - Composes ChartsContainer, LinePlot, ChartsGrid and ChartsReferenceLine with a
-    custom layer driven by the useXScale/useYScale hooks
-  - Optional example complex [Cr(H2O)6]3+ with ν1/ν2 arrows reproduces the observed
-    band ratio of about 1.40
+    custom layer driven by the useDrawingArea/useXScale/useYScale hooks; axis-triggered
+    ChartsTooltip adds value in the HTML
   weaknesses:
   - 'Suggestion: the example complex''s dashed marker at Δo/B = 24.9 reads like a
-    crossover line at first glance; a short label at its top end (or a dotted rather
-    than dashed style) would tell it apart on a d3 diagram.'
-  - 'Suggestion: the ν1/ν2 arrows sit about ±0.3 Δo/B units either side of the marker;
-    drawing them closer to the marker would keep the ν2 tip exactly on the 4T1g(F)
-    curve.'
+    crossover line at first glance on a d3 diagram; a dotted style or a label at its
+    top end would tell it apart.'
+  - 'Suggestion: the ν1/ν2 arrows sit about ±0.3 Δo/B units either side of the marker
+    but end at the energies interpolated at the marker; ending each at its own x would
+    put both tips exactly on 4T2g and 4T1g(F).'
   image_description: |-
     Light render (plot-light.png):
-      Background: warm off-white #FAF8F1, square 2400x2400 canvas with a near-square plot area.
-      Chrome: bold title "line-tanabe-sugano · javascript · muix · anyplot.ai", subtitle "d³ (Cr³⁺) in an octahedral field · C/B = 4.5 · colour marks symmetry · spin-allowed terms solid, spin-forbidden dashed"; axes "Ligand-field strength Δo / B" (0–40, step 5) and "Term energy E / B" (0–90, step 10); light grid; all dark text readable.
-      Data: ground term 4A2g as a thick green (#009E73) line at E/B = 0; 4T2g (lavender) and 4T1g(F)/(P) (blue) thick solid; 2Eg roots red, 2T1g blue, 2T2g lavender, 2A1g ochre, 2A2g green, all dashed and thinner. 4T1g(P) starts at 15. Right-edge typeset labels with leaders; six curves that exit at E/B = 90 are labeled above the ceiling. Dashed marker at Δo/B = 24.9 for [Cr(H2O)6]3+ with ν1 and ν2 arrows from 0 to 4T2g and 4T1g(F).
+      Background: warm off-white #FAF8F1, 2400x2400 square canvas with a near-square plot area.
+      Chrome: bold title "line-tanabe-sugano · javascript · muix · anyplot.ai"; subtitle "d³ (Cr³⁺) in an octahedral field · C/B = 4.5 · colour marks symmetry · spin-allowed terms solid, spin-forbidden dashed"; x axis "Ligand-field strength Δo / B" 0-40 step 5, y axis "Term energy E / B" 0-90 step 10; light grid; all text dark and readable.
+      Data: ground term ⁴A₂g a thick #009E73 line along E/B = 0; ⁴T₂g (lavender) and ⁴T₁g(F)/(P) (blue) thick solid, ⁴T₁g(P) starting at 15; doublets ²Eg (red), ²T₁g (blue), ²T₂g (lavender), ²A₁g (ochre), ²A₂g (green) thinner dashed from 17.5, 22.5, 24.9, 37.5 and 60.1. Typeset labels at the right edge with leaders, six ceiling-exit labels above E/B = 90. Dashed marker at Δo/B = 24.9 for [Cr(H₂O)₆]³⁺ with ν₁/ν₂ arrows from 0 to ⁴T₂g and ⁴T₁g(F).
       Legibility verdict: PASS
 
     Dark render (plot-dark.png):
       Background: warm near-black #1A1A17.
-      Chrome: title, subtitle, axis titles and ticks in light ink, grid subtle; marker line and arrows in light inkSoft; no dark-on-dark text.
-      Data: curve and label colors identical to the light render; brand green ground term clearly visible.
+      Chrome: title, subtitle, axis titles and ticks in light ink; grid subtle; marker line, arrows and ν labels in light inkSoft; no dark-on-dark text.
+      Data: curve and label colours identical to the light render; brand-green ground term clearly visible.
       Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
@@ -56,43 +56,44 @@ review:
         score: 8
         max: 8
         passed: true
-        comment: Explicit sizes (title 22, labels 19, ticks/subtitle 15, axis titles
-          17 CSS px); every label, tick and term symbol readable in both themes
+        comment: Explicit CSS px sizes at or above the muix references (title 22,
+          term labels 19, axis titles 17, ticks and subtitle 15); every tick, title
+          and typeset term symbol readable in both themes
       - id: VQ-02
         name: No Overlap
         score: 6
         max: 6
         passed: true
-        comment: Right-edge labels de-collided with leaders (25 px minimum gap), ceiling
-          labels spaced left to right; no text collisions
+        comment: Right-edge labels de-collided with a 25 px minimum gap and leaders,
+          ceiling labels spaced left to right; no text collides with text or curves
       - id: VQ-03
         name: Element Visibility
         score: 6
         max: 6
         passed: true
-        comment: Spin-allowed curves 4.2 px solid, spin-forbidden 2.2 px dashed; ground
-          term visible as a green line at E/B = 0 in both themes
+        comment: Spin-allowed curves 4.2 px solid, spin-forbidden 2.2 px dashed, ground
+          term a visible green line at E/B = 0 in both themes
       - id: VQ-04
         name: Color Accessibility
         score: 2
         max: 2
         passed: true
-        comment: Every curve directly labeled, so color is never the sole identifier;
-          line style carries the spin class
+        comment: Every curve is directly labelled and line style carries the spin
+          class, so colour is never the sole signal
       - id: VQ-05
         name: Layout & Canvas
         score: 4
         max: 4
         passed: true
-        comment: 2400x2400, near-square plot area (~1535x1570 px), label margins used
-          without overflow
+        comment: 2400x2400 square canvas, near-square plot area (about 1535 x 1570
+          px displayed), label margins used without overflow
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
         max: 2
         passed: true
-        comment: '''Ligand-field strength Δo / B'' with typeset subscript and ''Term
-          energy E / B'' (reduced, dimensionless quantities)'
+        comment: '''Ligand-field strength Δo / B'' with a typeset subscript and ''Term
+          energy E / B'', both reduced dimensionless quantities'
       - id: VQ-07
         name: Palette Compliance
         score: 2
@@ -110,23 +111,23 @@ review:
         max: 8
         passed: true
         comment: Two-weight label typography (bold spin-allowed, regular spin-forbidden)
-          and a symmetry-family color scheme explained in the subtitle, beyond the
+          and a symmetry-family colour scheme explained in the subtitle, beyond the
           baseline
       - id: DE-02
         name: Visual Refinement
         score: 4
         max: 6
         passed: true
-        comment: Colored leader lines from curve ends to stacked labels, ceiling labels
-          placed where curves exit the top, 10-unit grid chosen for ruler reading
+        comment: Colour-matched leader lines to stacked right-edge labels and ceiling
+          labels placed where curves exit the top; 10-unit grid suited to ruler reading
       - id: DE-03
         name: Data Storytelling
         score: 3
         max: 6
         passed: true
-        comment: Symmetry-family coloring groups the many doublet roots so the quartet
-          manifold reads as the focus; the example complex itself is the optional
-          Notes feature
+        comment: Symmetry-family colouring groups the many doublet roots so the thick
+          quartet manifold reads as the focus; the example complex itself is the optional
+          Notes feature and earns nothing extra
     spec_compliance:
       score: 15
       max: 15
@@ -143,22 +144,23 @@ review:
         max: 4
         passed: true
         comment: Diagonalized matrices, flat visible ground term, solid/dashed spin
-          classes, typeset super/subscript labels at the right edge, config and C/B
-          in subtitle, axes from 0, light grid, both curves of every avoided crossing;
-          optional example complex with ν1/ν2 arrows
+          classes, typeset super/subscript labels at the right edge or at the ceiling
+          exit, configuration and C/B in the subtitle, both axes from 0, light grid,
+          both curves of every avoided crossing (C1-C5 met; C4 crossover N/A for d3)
       - id: SC-03
         name: Data Mapping
         score: 3
         max: 3
         passed: true
-        comment: Curves at computed values, no displacement; avoided crossings preserved
-          by ascending eigenvalue order
+        comment: Curves at computed eigenvalues, no displacement; ascending eigenvalue
+          order keeps same-block curves from crossing
       - id: SC-04
         name: Title & Legend
         score: 3
         max: 3
         passed: true
-        comment: Mandated title; direct curve labels replace a legend (N/A)
+        comment: Mandated title; direct curve labels act as the key, subtitle explains
+          colour = symmetry and solid/dashed = spin class
     data_quality:
       score: 15
       max: 15
@@ -168,24 +170,25 @@ review:
         score: 6
         max: 6
         passed: true
-        comment: All quartet and doublet terms in range, several avoided crossings
-          shown as near-touches; d3 has no crossover (permitted)
+        comment: All quartet and doublet terms up to E/B = 90, near-flat t2g3 doublets,
+          several avoided crossings as near-touches; d3 has no crossover (permitted)
       - id: DQ-02
         name: Realistic Context
         score: 5
         max: 5
         passed: true
-        comment: Cr3+ d3 with [Cr(H2O)6]3+ (Δo = 17400 cm-1, B ≈ 700 cm-1), a textbook
+        comment: Cr3+ d3 with [Cr(H2O)6]3+ (Δo = 17400 cm-1, B = 700 cm-1), a textbook
           example
       - id: DQ-03
         name: Appropriate Scale
         score: 4
         max: 4
         passed: true
-        comment: 'Check value 1: 4T1g(P) at Δo/B = 0 sits at E/B = 15 (render and
-          matrix eigenvalues 0 and 15); free-ion limits verified: 2G 17.5, 2P/2H 22.5,
-          2D 24.9/60.1, 2F 37.5 for C/B = 4.5; 4T1g(F)/(P) at Δo/B = 40 read 50.9/84.1
-          as computed. Check values 2 and 3 do not apply to d3'
+        comment: 'Check value 1: 4T1g(P) at Δo/B = 0 sits at E/B = 15 in the render
+          and from the matrix [[12,6],[6,3]] (eigenvalues 0, 15), computed not placed.
+          Free-ion limits also checked against the d3 Racah expressions: 2G 17.5,
+          2P/2H 22.5, 2D 24.9/60.1, 2F 37.5 at C/B = 4.5. Check values 2 and 3 do
+          not apply to d3'
     code_quality:
       score: 10
       max: 10
@@ -195,8 +198,8 @@ review:
         score: 3
         max: 3
         passed: true
-        comment: Columns → data → plot zones; the Jacobi solver and React layer components
-          are needed (no eigen call available, scale hooks need a component)
+        comment: Columns -> Data -> Plot top to bottom; the Jacobi solver is a pure
+          math helper and the React components are what the hooks require
       - id: CQ-02
         name: Reproducibility
         score: 2
@@ -215,14 +218,15 @@ review:
         max: 2
         passed: true
         comment: 'Written-out eigenvalue solver is allowed (library prompt: no numeric
-          helpers available); no fake UI'
+          helpers available); tspan typesetting is the SVG route to super/subscripts;
+          no fake UI'
       - id: CQ-05
         name: Output & API
         score: 1
         max: 1
         passed: true
-        comment: Default-exported component, skipAnimation, v9 ChartsContainer and
-          .MuiLineChart-line[data-series] selectors
+        comment: Default-exported component, skipAnimation, v9 ChartsContainer composition
+          and .MuiLineChart-line[data-series] selectors
     library_mastery:
       score: 7
       max: 10
@@ -233,19 +237,24 @@ review:
         max: 5
         passed: true
         comment: 'Composition API: ChartsContainer + LinePlot + ChartsXAxis/YAxis
-          + ChartsGrid, per-series styling through sx data-series selectors'
+          + ChartsGrid with per-series styling through sx data-series selectors'
       - id: LM-02
         name: Distinctive Features
         score: 3
         max: 5
         passed: true
-        comment: Custom SVG layer driven by useDrawingArea/useXScale/useYScale hooks,
-          ChartsReferenceLine for the example complex, axis-triggered ChartsTooltip
+        comment: Custom SVG layer driven by the useDrawingArea/useXScale/useYScale
+          hooks, ChartsReferenceLine for the example complex, axis-triggered ChartsTooltip
           in the HTML
   verdict: APPROVED
   model: claude-opus-5-5
-  criteria_version: qc-899b86ffde.aqr-869a70087c.sg-c73b4641dd.lib-f7283eb626
+  criteria_version: qc-933b623afc.aqr-60cf7fd770.sg-461c4c05fa.lib-56c14fb5c8
   rendered_at: '2026-10-24T10:40:59Z'
+  last_kept:
+    pr: 20108
+    code: no_visible_improvement
+    note: '#20108 was kept because the review saw no visible improvement over the
+      live version.'
 impl_tags:
   dependencies: []
   techniques:

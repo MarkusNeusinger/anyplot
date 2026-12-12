@@ -2,13 +2,12 @@ library: muix
 language: javascript
 specification_id: line-timeseries
 created: '2026-09-05T08:33:04Z'
-updated: '2026-11-08T08:27:06Z'
-generated_by: claude-opus-5-5
-adopted_from: fc51d220103abdb2fe14536e59cf982a7706e73a (fc51d220103abdb2fe14536e59cf982a7706e73a)
-workflow_run: 42443387111
+updated: '2026-12-12T19:49:24Z'
+generated_by: claude-sonnet
+workflow_run: 49017891991
 issue: 2006
-language_version: 22.23.4
-library_version: 9.17.0
+language_version: 22.23.5
+library_version: 9.18.1
 preview_url_light: https://storage.googleapis.com/anyplot-images/plots/line-timeseries/javascript/muix/plot-light.png
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/line-timeseries/javascript/muix/plot-dark.png
 preview_html_light: https://storage.googleapis.com/anyplot-images/plots/line-timeseries/javascript/muix/plot-light.html
@@ -16,42 +15,34 @@ preview_html_dark: https://storage.googleapis.com/anyplot-images/plots/line-time
 quality_score: 89
 review:
   strengths:
-  - 'Two-tier date axis: 12-hour time ticks (00:00 / 12:00) on a true `scaleType:
-    "time"` axis with a bold weekday+date row beneath, built as a custom SVG child
-    of LineChart via the `useXScale` and `useDrawingArea` hooks, so day labels and
-    dashed midnight separators sit at exact scale positions'
+  - 'Two-tier date axis: 00:00/12:00 time ticks on a true utc time axis with a bold
+    weekday+date row beneath, drawn as an SVG child of LineChart via useXScale and
+    useDrawingArea so labels and dashed midnight separators sit at exact scale positions'
   - Span-adaptive tick format (times of day up to 14 days, month/day up to two years,
-    years beyond) chosen from the data span, matching the spec's intelligent-formatting
-    note
-  - Location-aware `valueFormatter` (`context.location === "tick"`) keeps ticks terse
-    while the HTML tooltip shows the full weekday, date and time, and the series formatter
-    appends the unit parsed from the column name
-  - Theme tokens threaded through every chrome element (ink, inkSoft, grid); both
-    renders read cleanly and the brand-green line is identical across themes
+    years beyond) chosen from the data span, as the spec's formatting note asks
+  - Location-aware valueFormatter keeps ticks terse while the HTML tooltip shows weekday,
+    date and time; the series formatter appends the unit parsed from the column name
+  - Theme tokens threaded through all chrome; both renders read cleanly and the brand-green
+    line is identical across themes
   - Y domain derived from the data with 10 % padding, not forced to zero, so the diurnal
-    cycle and the gentle warm-up fill the plot
-  - Subtitle summarises reading count, date range and value range computed from the
-    data, giving a clear title hierarchy
-  - Deterministic LCG data in the six-zone adaptable layout with role constants; linear
-    curve avoids spline overshoot
+    cycle and warm-up fill the plot
   weaknesses:
   - 'Suggestion: the x-axis band (X_AXIS_H = 112) leaves about 40 px of empty space
     between the day-label row and the "Timestamp" axis title; a slightly shorter band
     would tighten the bottom of the chart.'
-  - 'Suggestion: a lighter or thinner stroke for the dashed midnight separators would
-    let them read as structure rather than doubling the 00:00 grid lines they sit
-    on.'
+  - 'Suggestion: "Time (UTC)" as the x-axis title would tell the reader which clock
+    the ticks follow.'
   image_description: |-
     Light render (plot-light.png):
       Background: warm off-white #FAF8F1 across the whole canvas, no white panel.
-      Chrome: bold dark title "Rooftop Sensor Temperature · line-timeseries · javascript · muix · anyplot.ai" top-left (~57 % width) with a soft-ink subtitle "168 readings · Jun 3, 2024 to Jun 9, 2024 · 52.6 to 73.8 °F"; y axis "Air temperature (°F)" rotated with ticks 52–74 every 2; x axis ticks 00:00 / 12:00 every 12 h, a bold row of day labels "Mon, Jun 3" … "Sun, Jun 9" centred under each day, dashed midnight separators broken at the tick row, axis title "Timestamp". Subtle grid on both axes. All text readable, no overlap, nothing clipped.
-      Data: one 3 px brand-green (#009E73) line over 168 hourly readings, linear segments, a clear diurnal cycle with a warm-up from ~69 °F to ~74 °F peaks; no markers, no legend (single series).
+      Chrome: bold dark title "Rooftop Sensor Temperature · line-timeseries · javascript · muix · anyplot.ai" top-left (~57 % width) with soft-ink subtitle "168 readings · Jun 3, 2024 to Jun 9, 2024 · 52.6 to 73.8 °F"; rotated y title "Air temperature (°F)", ticks 52–74 every 2; x ticks 00:00 / 12:00 every 12 h, bold day row "Mon, Jun 3" … "Sun, Jun 9", dashed midnight separators broken at the tick row, axis title "Timestamp". Subtle grid on both axes. All text readable, no overlap, nothing clipped.
+      Data: one 3 px brand-green #009E73 line over 168 hourly readings, linear segments, clear diurnal cycle with peaks warming from ~69 to ~74 °F; no markers, no legend (single series).
       Legibility verdict: PASS
 
     Dark render (plot-dark.png):
       Background: warm near-black #1A1A17.
-      Chrome: title, subtitle, axis titles, tick labels and day labels flip to light ink and are all clearly readable; grid and dashed separators are subtle light-grey lines, visible but subordinate. No dark-on-dark text.
-      Data: the same #009E73 line, identical to the light render; only chrome changed.
+      Chrome: title, subtitle, axis titles, tick and day labels in light ink, all clearly readable; grid and dashed separators subtle light grey. No dark-on-dark text.
+      Data: the same #009E73 line, identical to the light render; only chrome flips.
       Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
@@ -63,21 +54,21 @@ review:
         score: 8
         max: 8
         passed: true
-        comment: Explicit sizes (title 22, axis titles 16, ticks/day labels 15); readable
-          in both themes and at thumbnail scale
+        comment: Explicit sizes (title 22, subtitle/ticks/day labels 15, axis titles
+          16); all text readable in both themes
       - id: VQ-02
         name: No Overlap
         score: 6
         max: 6
         passed: true
-        comment: Ticks, day row and separators never collide; separators break at
-          the tick row
+        comment: Time ticks, day-label row and dashed separators never collide; separators
+          break at the tick row
       - id: VQ-03
         name: Element Visibility
         score: 6
         max: 6
         passed: true
-        comment: 3 px line without markers suits 168 dense hourly points
+        comment: 3 px line without markers suits 168 dense hourly readings
       - id: VQ-04
         name: Color Accessibility
         score: 2
@@ -89,21 +80,21 @@ review:
         score: 4
         max: 4
         passed: true
-        comment: 3200x1800; balanced axis labels, plot fills the canvas, nothing cut
-          off
+        comment: 3200x1800 landscape; plot fills the canvas, axis labels balanced,
+          nothing cut off
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
         max: 2
         passed: true
-        comment: '"Air temperature (°F)" with unit; "Timestamp" on the date axis'
+        comment: '"Air temperature (°F)" with unit; "Timestamp" names the date axis'
       - id: VQ-07
         name: Palette Compliance
         score: 2
         max: 2
         passed: true
-        comment: 'Series is t.palette[0] #009E73; backgrounds #FAF8F1 / #1A1A17; chrome
-          from tokens'
+        comment: 'Series is palette[0] #009E73; backgrounds #FAF8F1 / #1A1A17; chrome
+          from theme tokens'
     design_excellence:
       score: 12
       max: 20
@@ -113,22 +104,22 @@ review:
         score: 5
         max: 8
         passed: true
-        comment: Title/subtitle hierarchy with data-derived summary line and bold
+        comment: Title/subtitle hierarchy with a data-derived summary line; bold ink
           day labels over soft-ink time ticks
       - id: DE-02
         name: Visual Refinement
         score: 4
         max: 6
         passed: true
-        comment: Two-tier date axis; dashed midnight separators deliberately broken
-          at the tick row; 12-hour grid density chosen for a one-week span
+        comment: Two-tier date axis with dashed midnight separators deliberately broken
+          at the tick row; 12 h grid density chosen for a one-week span
       - id: DE-03
         name: Data Storytelling
         score: 3
         max: 6
         passed: true
         comment: Day framing makes each diurnal cycle a unit, so the day-over-day
-          warm-up reads at a glance; subtitle states the range
+          warm-up reads at a glance
     spec_compliance:
       score: 15
       max: 15
@@ -144,10 +135,9 @@ review:
         score: 4
         max: 4
         passed: true
-        comment: Span-adaptive date formatting, regular 12 h calendar ticks without
-          rotation (no collision), grid on both axes, y not forced to zero; no missing
-          values in the data so the gap bullet does not apply (nulls would render
-          as gaps)
+        comment: Span-adaptive formatting (times of day for a week), regular 12 h
+          ticks with no collision so no rotation, grid on both axes, y not forced
+          to zero; no explicit missing values in the data, so C4 does not apply
       - id: SC-03
         name: Data Mapping
         score: 3
@@ -160,7 +150,8 @@ review:
         score: 3
         max: 3
         passed: true
-        comment: Descriptive prefix + mandated format; legend N/A for a single series
+        comment: Descriptive prefix + mandated title format; legend N/A for a single
+          series
     data_quality:
       score: 15
       max: 15
@@ -170,8 +161,8 @@ review:
         score: 6
         max: 6
         passed: true
-        comment: Hourly-scale week shows the intelligent time-of-day formatting plus
-          day grouping, cyclic pattern, trend and noise
+        comment: Hourly week shows time-of-day formatting, day grouping, diurnal cycle,
+          trend and noise
       - id: DQ-02
         name: Realistic Context
         score: 5
@@ -183,8 +174,8 @@ review:
         score: 4
         max: 4
         passed: true
-        comment: 52.6–73.8 °F is plausible for early June; 168 points within 30–500;
-          no Check values in the spec
+        comment: 52.6–73.8 °F plausible for early June; 168 points within 30–500;
+          spec has no Check values
     code_quality:
       score: 10
       max: 10
@@ -194,8 +185,8 @@ review:
         score: 3
         max: 3
         passed: true
-        comment: Linear module-level flow; the DayRow component exists because the
-          scale hooks require a component
+        comment: Top-down module flow; DayRow exists because the scale hooks require
+          a component (library-mandated)
       - id: CQ-02
         name: Reproducibility
         score: 2
@@ -219,8 +210,8 @@ review:
         score: 1
         max: 1
         passed: true
-        comment: Default export, sized to ANYPLOT_SIZE, skipAnimation, v9 API (hideLegend,
-          axis height/width, MuiLineChart-line class)
+        comment: Default export sized to ANYPLOT_SIZE, skipAnimation, v9 API (hideLegend,
+          axis height/width)
     library_mastery:
       score: 7
       max: 10
@@ -230,30 +221,29 @@ review:
         score: 4
         max: 5
         passed: true
-        comment: scaleType time axis, tickNumber, location-aware valueFormatter, sx
-          class targeting, composition via children
+        comment: scaleType "utc" axis on ISO-string records as the library prompt
+          prescribes, tickNumber, location-aware valueFormatter, sx class targeting,
+          composition via children
       - id: LM-02
         name: Distinctive Features
         score: 3
         max: 5
         passed: true
-        comment: Custom SVG layer drawn with useXScale/useDrawingArea inside LineChart;
+        comment: Custom SVG day layer drawn with useXScale/useDrawingArea inside LineChart;
           tooltip-specific formatting via the formatter context
   verdict: APPROVED
   model: claude-opus-5-5
-  criteria_version: qc-899b86ffde.aqr-869a70087c.sg-c73b4641dd.lib-f7283eb626
-  rendered_at: '2026-11-08T08:24:27Z'
+  criteria_version: qc-933b623afc.aqr-60cf7fd770.sg-461c4c05fa.lib-56c14fb5c8
+  rendered_at: '2026-12-12T19:46:43Z'
 impl_tags:
   dependencies: []
   techniques:
-  - layer-composition
+  - annotations
   - hover-tooltips
   - html-export
   patterns:
   - data-generation
-  - columns-as-constants
   dataprep:
   - time-series
   styling:
-  - theme-tokens
-  - minimal-chrome
+  - grid-styling

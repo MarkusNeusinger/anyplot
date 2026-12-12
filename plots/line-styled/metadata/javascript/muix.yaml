@@ -2,12 +2,12 @@ library: muix
 language: javascript
 specification_id: line-styled
 created: '2026-09-05T08:33:11Z'
-updated: '2026-10-23T14:53:43Z'
-generated_by: claude-opus
-workflow_run: 39972611694
+updated: '2026-12-12T19:46:38Z'
+generated_by: claude-sonnet
+workflow_run: 49017521744
 issue: 2598
-language_version: 22.23.3
-library_version: 9.16.0
+language_version: 22.23.5
+library_version: 9.18.1
 preview_url_light: https://storage.googleapis.com/anyplot-images/plots/line-styled/javascript/muix/plot-light.png
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/line-styled/javascript/muix/plot-dark.png
 preview_html_light: https://storage.googleapis.com/anyplot-images/plots/line-styled/javascript/muix/plot-light.html
@@ -15,42 +15,37 @@ preview_html_dark: https://storage.googleapis.com/anyplot-images/plots/line-styl
 quality_score: 86
 review:
   strengths:
-  - All four standard line styles in their Notes order (solid p50, dashed p90, dotted
-    p99, dash-dot p99.9) at one stroke width (LINE_WIDTH = 3) applied through the
-    v9 `.MuiLineChart-line[data-series=...]` selectors, so the series stay distinguishable
-    in monochrome while the Imprint colors sit on top
-  - Legend swatches are custom 44 px line samples passed through MUI X's native `labelMarkType`
-    slot, drawn with the series' own dash pattern and stroke width, so every legend
-    entry shows its full pattern in both themes
-  - The p50 → p99.9 latency percentiles are a real, neutral monitoring scenario with
-    a built-in ordering (each percentile above the one below by construction) and
-    periodic tail spikes that give the tail series a visibly different character from
-    the stable median
-  - '`curve: "monotoneX"` smooths the lines without overshooting the data values;
-    `dataset` + `dataKey` drive the series from the records idiomatically'
-  - 'Explicit typography throughout (title 22 px, axis titles 16 px in ink, ticks
-    14 px in inkSoft, legend 14 px); text is fully legible on both the #FAF8F1 and
-    #1A1A17 surfaces'
+  - All four standard line styles in Notes order (solid p50, dashed p90, dotted p99,
+    dash-dot p99.9) at one stroke width via v9 `.MuiLineChart-line[data-series=...]`
+    selectors, so the series stay apart in monochrome with Imprint colors on top
+  - Legend swatches are 44 px line samples passed through MUI X's native `labelMarkType`
+    slot, in each series' own dash pattern and width, showing the full pattern in
+    both themes
+  - Latency percentiles p50→p99.9 are a real, neutral monitoring scenario whose ordering
+    holds by construction, with periodic tail spikes that give the deep tail a distinct
+    character
+  - '`curve: "monotoneX"` smooths without overshoot; `dataset` + `dataKey` drive the
+    series idiomatically'
+  - 'Explicit typography (title 22, axis titles 16, ticks 14, legend 14) legible on
+    both #FAF8F1 and #1A1A17'
   - Library-native hover tooltips and legend interaction in the HTML output
   weaknesses:
-  - 'Suggestion: the gray `4 4` dashed vertical reference line at the p99.9 peak is
-    a fifth dash pattern on a chart whose encoding is line style; in a monochrome
-    print it competes with the p90 dashes, and the peak is already obvious without
-    it — consider dropping it or drawing it solid and lighter.'
-  - 'Suggestion: in the 400 px thumbnail the dotted #4467A3 p99 line thins out on
-    the dark surface; a slightly larger dot (`3 5` → `4 5` with round caps) would
-    keep it reading as dots at small scale.'
+  - 'Suggestion: the gray `4 4` dashed peak reference line adds a fifth dash pattern
+    to a chart whose encoding is line style; dropping it, or drawing it solid and
+    lighter, would keep monochrome reading unambiguous.'
+  - 'Suggestion: round line caps on the dotted p99 pattern (`3 5` with `strokeLinecap:
+    round`) would keep its dots reading as dots in reduced views on the dark surface.'
   image_description: |-
     Light render (plot-light.png):
-      Background: warm off-white, consistent with #FAF8F1; no pure white.
-      Chrome: left-aligned title "line-styled · javascript · muix · anyplot.ai" in dark ink at the top; y-axis title "Response Latency (ms)" rotated on the left, x-axis title "Time (minutes)" centered below; tick labels 40–200 (step 10) and 0–58 (step 2) in soft dark ink; subtle horizontal-only grid; left and bottom axis lines only. A thin gray dashed vertical reference line at minute 51 with the label "peak p99.9 · 191.1ms" near the top. All text readable.
-      Data: four lines over 60 minutes — p50 solid #009E73 (~40–48 ms), p90 dashed #C475FD (~55–69 ms), p99 dotted #4467A3 (~91–113 ms), p99.9 dash-dot #BD8233 (~93–191 ms with spikes at 0, 17, 34 and 51). Same stroke width for all; dots read as dots and dashes as dashes along the whole lines. Bottom-centered horizontal legend with 44 px pattern swatches: "p50 latency", "p90 latency", "p99 latency", "p99.9 latency". First series is #009E73.
+      Background: warm off-white, consistent with #FAF8F1; not pure white.
+      Chrome: left-aligned title "line-styled · javascript · muix · anyplot.ai" in dark ink; rotated y-axis title "Response Latency (ms)", centered x-axis title "Time (minutes)"; ticks 40-200 (step 10) and 0-58 (step 2) in soft dark ink; subtle horizontal-only grid; left and bottom axis lines. Thin gray dashed vertical reference line at minute 51 labelled "peak p99.9 · 191.1ms". All text readable.
+      Data: four lines over 60 minutes - p50 solid #009E73 (~40-48 ms), p90 dashed #C475FD (~55-69 ms), p99 dotted #4467A3 (~91-113 ms), p99.9 dash-dot #BD8233 (~91-191 ms, spikes at 0, 17, 34, 51). One stroke width; dots read as dots, dashes as dashes along the whole lines. Bottom-centered legend with 44 px pattern swatches. First series is #009E73.
       Legibility verdict: PASS
 
     Dark render (plot-dark.png):
-      Background: warm near-black, consistent with #1A1A17; no pure black.
-      Chrome: title, axis titles and legend text in light ink, tick labels in light soft ink, grid lines subtle dark gray; reference line and its label in light gray. No dark-on-dark text anywhere.
-      Data: identical line colors and dash patterns to the light render (green solid, purple dashed, blue dotted, ochre dash-dot); only chrome flipped. Brand green clearly visible.
+      Background: warm near-black, consistent with #1A1A17; not pure black.
+      Chrome: title, axis titles and legend in light ink, ticks in light soft ink, subtle dark-gray grid; reference line and label light gray. No dark-on-dark text.
+      Data: line colors and dash patterns identical to the light render; only chrome flipped. Brand green clearly visible.
       Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
@@ -69,15 +64,15 @@ review:
         score: 6
         max: 6
         passed: true
-        comment: No text collisions; the reference-line label sits clear of the lines;
-          close-running p99/p99.9 lines are permitted by the spec
+        comment: No text collisions; reference label clear of the lines; close-running
+          p99/p99.9 lines are permitted by the spec (C6)
       - id: VQ-03
         name: Element Visibility
         score: 6
         max: 6
         passed: true
-        comment: 3 px lines suit 60 points; dash, dot and dash-dot patterns stay recognizable;
-          44 px legend swatches show full patterns in both themes
+        comment: 3 px lines suit 60 points; dash, dot and dash-dot stay recognizable;
+          44 px legend swatches show the full pattern in both themes
       - id: VQ-04
         name: Color Accessibility
         score: 2
@@ -89,8 +84,8 @@ review:
         score: 4
         max: 4
         passed: true
-        comment: 3200x1800; plot fills most of the canvas, legend directly below the
-          axis, balanced margins
+        comment: 3200x1800; plot area fills the canvas, legend directly below the
+          axis, nothing cut off
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
@@ -103,7 +98,8 @@ review:
         max: 2
         passed: true
         comment: 'Imprint positions 1-4 in canonical order (#009E73, #C475FD, #4467A3,
-          #BD8233), identical in both themes; correct backgrounds and theme chrome'
+          #BD8233), identical in both themes; #FAF8F1 / #1A1A17 backgrounds with theme
+          chrome'
     design_excellence:
       score: 9
       max: 20
@@ -114,7 +110,7 @@ review:
         max: 8
         passed: true
         comment: The style-guide baseline (Imprint palette, theme tokens, explicit
-          sizes, ink/inkSoft hierarchy); nothing decided clearly beyond it
+          sizes, ink/inkSoft hierarchy); nothing clearly beyond it
       - id: DE-02
         name: Visual Refinement
         score: 2
@@ -127,9 +123,9 @@ review:
         score: 3
         max: 6
         passed: true
-        comment: 'Data choice gives a hierarchy of its own: the stable p50/p90 band
-          against the spiking deep tail reads at once. The peak reference line is
-          an unrequested annotation and earns no credit'
+        comment: 'The chosen data builds its own hierarchy: the flat p50/p90 band
+          against the periodically spiking deep tail reads at once. The peak reference
+          line is an annotation the spec does not request and earns no credit'
     spec_compliance:
       score: 15
       max: 15
@@ -145,23 +141,23 @@ review:
         score: 4
         max: 4
         passed: true
-        comment: 'Checked: solid/dashed/dotted/dash-dot in order, legend mapping styles
-          to names, one line width (also in the swatches), patterns recognizable along
-          the lines, swatches long enough for the full pattern'
+        comment: 'Checked C1-C5 and the Notes: solid/dashed/dotted/dash-dot in order,
+          one line width (also in the swatches), patterns recognizable along the lines,
+          legend mapping styles to names with full-pattern swatches'
       - id: SC-03
         name: Data Mapping
         score: 3
         max: 3
         passed: true
-        comment: x = minute, y = latency; monotoneX smoothing has no overshoot; all
-          data inside the axes
+        comment: x = minute, y = latency; monotoneX smoothing without overshoot; all
+          data inside the axes; ticks every 10 ms / 2 min
       - id: SC-04
         name: Title & Legend
         score: 3
         max: 3
         passed: true
-        comment: Title 'line-styled · javascript · muix · anyplot.ai' correct; legend
-          entries readable
+        comment: Title 'line-styled · javascript · muix · anyplot.ai'; legend entries
+          'p50 latency' … 'p99.9 latency' readable
     data_quality:
       score: 15
       max: 15
@@ -171,8 +167,8 @@ review:
         score: 6
         max: 6
         passed: true
-        comment: Four series, all four standard styles, lines running close together
-          and spiking
+        comment: Four series, all four standard styles, lines running close and crossing,
+          spikes
       - id: DQ-02
         name: Realistic Context
         score: 5
@@ -184,9 +180,9 @@ review:
         score: 4
         max: 4
         passed: true
-        comment: 'Checked: p50 < p90 < p99 < p99.9 holds by construction (all gaps
-          positive, lines 39-48); ms ranges plausible for an API; peak 191.1 ms label
-          matches the curve at minute 51'
+        comment: 'Checked: p50 < p90 < p99 < p99.9 holds by construction (positive
+          gaps, data block); ms ranges plausible for an API; the 191.1 ms label matches
+          the curve at minute 51'
     code_quality:
       score: 10
       max: 10
@@ -196,8 +192,8 @@ review:
         score: 3
         max: 3
         passed: true
-        comment: Flat data block; the seeded RNG and the swatch component factory
-          are what the harness/legend slot require
+        comment: Flat Data block ending in `data`; the seeded RNG and the swatch component
+          factory are what the harness and the legend slot ask for
       - id: CQ-02
         name: Reproducibility
         score: 2
@@ -215,7 +211,8 @@ review:
         score: 2
         max: 2
         passed: true
-        comment: Appropriate complexity; no fake UI
+        comment: Appropriate complexity; no fake UI; the null-minute filter and connectNulls
+          follow the muix prompt's missing-value contract
       - id: CQ-05
         name: Output & API
         score: 1
@@ -232,29 +229,29 @@ review:
         score: 4
         max: 5
         passed: true
-        comment: dataset + dataKey series, v9 data-series CSS targeting via sx, axis
-          label/tick styles, composed child component
+        comment: dataset + dataKey series, v9 data-series attribute selectors in sx
+          for per-series dashes, axis label/tick style props, ChartsReferenceLine
+          composed as a child
       - id: LM-02
         name: Distinctive Features
         score: 3
         max: 5
         passed: true
-        comment: MUI X's labelMarkType slot to render custom pattern swatches in the
-          native HTML legend, and per-series styling through the data-series attribute
+        comment: MUI X's labelMarkType slot renders the pattern swatches inside the
+          native legend; per-series styling through the data-series attribute
   verdict: APPROVED
   model: claude-opus-5-5
-  criteria_version: qc-899b86ffde.aqr-869a70087c.sg-c73b4641dd.lib-03c2486144
-  rendered_at: '2026-10-23T14:50:26Z'
+  criteria_version: qc-933b623afc.aqr-60cf7fd770.sg-461c4c05fa.lib-56c14fb5c8
+  rendered_at: '2026-12-12T19:43:54Z'
 impl_tags:
   dependencies: []
   techniques:
-  - custom-legend
   - annotations
-  - hover-tooltips
+  - custom-legend
   - html-export
   patterns:
   - data-generation
-  dataprep:
-  - time-series
+  - iteration-over-groups
+  dataprep: []
   styling:
-  - grid-styling
+  - publication-ready
