@@ -57,11 +57,12 @@ const data = (() => {
 })();
 
 // Plot: reads only data and the constants above
-const rows = [...data].sort((a, b) => a[SHIFT] - b[SHIFT]);
+const rows = data.filter((d) => d[SHIFT] != null).sort((a, b) => a[SHIFT] - b[SHIFT]);
 const shifts = rows.map((d) => d[SHIFT]);
 const values = rows.map((d) => d[INTENSITY]);
-const vMax = Math.max(...values);
-const vMin = Math.min(...values);
+const measured = values.filter((v) => v != null);
+const vMax = Math.max(...measured);
+const vMin = Math.min(...measured);
 
 // Lines: local maxima above the threshold that are the highest point within the resolution
 const lines = rows
