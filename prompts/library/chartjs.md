@@ -137,7 +137,10 @@ const datasets = lines.map((line, i) => ({
   `new Date(d[DAY]).getTime()` with a tick callback that writes the date back
   in UTC (`callback: (v) => new Date(v).toISOString().slice(0, 10)`). Never
   format a date with `toLocaleDateString` or `getDate()`, which follow the
-  browser's time zone.
+  browser's time zone. A row whose date is `null` has no place on the axis:
+  drop it first (`const dated = data.filter((d) => d[DAY] != null)`) and build
+  both the labels and every dataset from `dated`, so they stay aligned;
+  `.slice()` on `null` throws, and `new Date(null)` is 1970.
 
 The Step 3c smoke run and the "Use with my data" agent replace the block with
 `const data = window.ANYPLOT_DATA;` and hand in other tables the same way:

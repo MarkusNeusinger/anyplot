@@ -136,7 +136,9 @@ chart.setOption({
   the option, a `type: "time"` axis, and points of
   `[new Date(d[DAY]).getTime(), d[VISITS]]`, which reads a date as its UTC
   midnight. Without `useUTC`, ECharts places and labels the dates in the
-  browser's time zone.
+  browser's time zone. Build the points from the rows with a date
+  (`data.filter((d) => d[DAY] != null)`): `new Date(null)` is 1970, a false
+  point, not a gap.
 - Limits come from the data or stay automatic, never typed numbers. ECharts'
   default `scale: false` keeps zero on a value axis, which suits these bars,
   where the length of the mark is the value; a line or point value axis sets

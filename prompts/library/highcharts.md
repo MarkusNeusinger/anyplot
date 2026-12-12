@@ -154,7 +154,9 @@ Highcharts.chart("container", {
   date as its UTC midnight, and labels such as
   `labels: { format: "{value:%Y-%m-%d}" }`. Highcharts shows the axis in UTC;
   never set `time.timezone` to anything but `"UTC"`, and never
-  `time.useUTC: false`; both move the axis into another zone.
+  `time.useUTC: false`; both move the axis into another zone. Build the points
+  from the rows with a date (`data.filter((d) => d[DAY] != null)`):
+  `new Date(null)` is 1970, a false point, not a gap.
 
 The Step 3c smoke run and the "Use with my data" agent replace the block with
 `const data = window.ANYPLOT_DATA;` and hand in other tables the same way:
