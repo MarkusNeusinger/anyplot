@@ -1,20 +1,16 @@
 // anyplot.ai
 // renko-basic: Basic Renko Chart
 // Library: muix 9.18.1 | JavaScript 22.23.5
-// Quality: 81/100 | Updated: 2026-12-12
+// Quality: 87/100 | Updated: 2026-12-12
 
-import { ChartsContainer } from "@mui/x-charts/ChartsContainer";
-import { ChartsGrid } from "@mui/x-charts/ChartsGrid";
-import { ChartsXAxis } from "@mui/x-charts/ChartsXAxis";
-import { ChartsYAxis } from "@mui/x-charts/ChartsYAxis";
-import { useXScale, useYScale } from "@mui/x-charts/hooks";
+import { BarChart } from "@mui/x-charts/BarChart";
 
 const t = window.ANYPLOT_TOKENS;
 
 // Constants
 const BRICK_SHARE = 0.055; // brick size as a share of the close-price range, rounded to two significant digits
 const PAD_SHARE = 0.06; // price-axis padding, share of the brick span
-const BRICK_WIDTH_SHARE = 0.78; // brick width as a share of its column; the rest is the gap
+const GAP_RATIO = 0.28; // gap between neighbouring columns, relative to the brick width
 const TICK_COUNT = 10; // about this many brick-index labels on the x axis
 const DIRECTIONS = [
   { sign: 1, label: "Bullish brick (price up)", color: t.palette[0] },
@@ -22,7 +18,7 @@ const DIRECTIONS = [
 ]; // finance up/down semantics: brand green up, the palette's red down
 const TITLE_H = 48;
 const SUBTITLE_H = 28;
-const LEGEND_H = 44;
+const LEGEND_H = 44; // legend band MUI X adds below the chart
 
 // Columns: set these to your data's column names
 const DATE = "Date"; // role: date
@@ -87,27 +83,18 @@ const lastDate = rows[rows.length - 1][DATE].toLocaleDateString("en-US", dateFor
 const TITLE = "SolarGrid Energy · renko-basic · javascript · muix · anyplot.ai";
 const SUBTITLE = `${rows.length} closes ${firstDate} – ${lastDate} · brick size ${brickSize} ${unit} · ${bricks.length} bricks`;
 
-function Bricks() {
-  const xScale = useXScale();
-  const yScale = useYScale();
-  const column = xScale.bandwidth();
-  const width = column * BRICK_WIDTH_SHARE;
-
-  return (
-    <g>
-      {bricks.map((b, i) => (
-        <rect
-          key={i}
-          x={xScale(columns[i]) + (column - width) / 2}
-          y={yScale(b.base + brickSize)}
-          width={width}
-          height={yScale(b.base) - yScale(b.base + brickSize)}
-          fill={DIRECTIONS.find((dir) => dir.sign === b.sign).color}
-        />
-      ))}
-    </g>
-  );
-}
+// Each column stacks an invisible spacer up to the brick's bottom edge and the brick itself, so
+// the bars are the bricks; the spacer has no label and stays out of the legend
+const series = [
+  { id: "spacer", data: bricks.map((b) => b.base), stack: "renko", color: "transparent", highlightScope: undefined },
+  ...DIRECTIONS.map((dir) => ({
+    id: dir.label,
+    label: dir.label,
+    data: bricks.map((b) => (b.sign === dir.sign ? brickSize : 0)),
+    stack: "renko",
+    color: dir.color,
+  })),
+];
 
 export default function Chart() {
   const { width, height } = window.ANYPLOT_SIZE;
@@ -120,16 +107,20 @@ export default function Chart() {
       <div style={{ height: SUBTITLE_H, display: "flex", alignItems: "center", justifyContent: "center", fontSize: 15, color: t.inkSoft }}>
         {SUBTITLE}
       </div>
-      <ChartsContainer
+      <BarChart
         width={width}
         height={height - TITLE_H - SUBTITLE_H - LEGEND_H}
         skipAnimation
-        series={[]}
+        series={series}
+        grid={{ horizontal: true }}
+        borderRadius={0}
         margin={{ top: 16, right: 40, bottom: 8, left: 16 }}
+        slotProps={{ legend: { position: { vertical: "bottom", horizontal: "center" }, sx: { fontSize: 15 } } }}
         xAxis={[
           {
             scaleType: "band",
             data: columns,
+            categoryGapRatio: GAP_RATIO,
             label: "Brick sequence (date the brick formed)",
             height: 64,
             valueFormatter: (n) => bricks[n - 1].date.toLocaleDateString("en-US", { month: "short", day: "numeric", timeZone: "UTC" }),
@@ -154,20 +145,7 @@ export default function Chart() {
           "& .MuiChartsAxis-line": { stroke: t.inkSoft },
           "& .MuiChartsAxis-tick": { stroke: t.inkSoft },
         }}
-      >
-        <ChartsGrid horizontal />
-        <Bricks />
-        <ChartsXAxis />
-        <ChartsYAxis />
-      </ChartsContainer>
-      <div style={{ height: LEGEND_H, display: "flex", alignItems: "center", justifyContent: "center", gap: 32 }}>
-        {DIRECTIONS.map((dir) => (
-          <div key={dir.sign} style={{ display: "flex", alignItems: "center", gap: 8, fontSize: 15, color: t.ink }}>
-            <div style={{ width: 16, height: 16, borderRadius: 2, background: dir.color }} />
-            {dir.label}
-          </div>
-        ))}
-      </div>
+      />
     </div>
   );
 }
