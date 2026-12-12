@@ -21,33 +21,20 @@ const PAGE_CELL = "C";
 const PAD_SHARE = 0.06; // room around the outermost scatter marks
 
 // Columns: set these to your data's column names
-const DAY = "Day of month"; // role: x
-const PAGEVIEWS = "Pageviews"; // role: y
-const DEVICE = "Device"; // role: x
-const SESSIONS = "Avg. daily sessions"; // role: y
-const BOUNCE = "Bounce rate (%)"; // role: x
-const DURATION = "Avg. duration (s)"; // role: y
-const CHANNEL = "Acquisition channel"; // role: extra
-const KPI = "KPI"; // role: x
-const KPI_VALUE = "Value (%)"; // role: y
-const KPI_MIN = "Scale minimum (%)"; // role: extra
-const KPI_MAX = "Scale maximum (%)"; // role: extra
+const PANEL = "Panel"; // role: extra
+const X = "x"; // role: x
+const Y = "y"; // role: y
+const SERIES = "Series"; // role: extra
+const NAME = "Name"; // role: extra
+const SCALE_MIN = "Scale minimum"; // role: extra
+const SCALE_MAX = "Scale maximum"; // role: extra
 
 // Data: replace this block with your own records, one object per row
-// A website analytics dashboard: 30 days of site pageviews, the average daily sessions
-// per device (about 2.7 pageviews per session), 35 landing pages per acquisition
-// channel, and three KPIs on their own scales
-const devices = [
-  { [DEVICE]: "Desktop", [SESSIONS]: 6400 },
-  { [DEVICE]: "Mobile", [SESSIONS]: 8700 },
-  { [DEVICE]: "Tablet", [SESSIONS]: 1800 },
-];
-const kpis = [
-  { [KPI]: "Conversion rate", [KPI_VALUE]: 4.8, [KPI_MIN]: 0, [KPI_MAX]: 10 },
-  { [KPI]: "Uptime SLA", [KPI_VALUE]: 99.95, [KPI_MIN]: 95, [KPI_MAX]: 100 },
-  { [KPI]: "Support CSAT", [KPI_VALUE]: 92, [KPI_MIN]: 0, [KPI_MAX]: 100 },
-];
-const { pages, data } = (() => {
+// A website analytics dashboard in one table, a row per mark and a panel name per row:
+// 30 days of site pageviews, the average daily sessions per device (about 2.7
+// pageviews per session), 35 landing pages per acquisition channel, and three KPIs
+// on their own scales
+const data = (() => {
   let seed = 42;
   const rand = () => {
     seed = (Math.imul(seed, 1103515245) + 12345) & 0x7fffffff;
@@ -56,8 +43,13 @@ const { pages, data } = (() => {
   let level = 42000;
   const days = Array.from({ length: 30 }, (_, i) => {
     level += (rand() - 0.4) * 2600;
-    return { [DAY]: i + 1, [PAGEVIEWS]: Math.round(Math.max(30000, level)) };
+    return { [PANEL]: "trend", [X]: i + 1, [Y]: Math.round(Math.max(30000, level)) };
   });
+  const devices = [
+    { [PANEL]: "device", [NAME]: "Desktop", [Y]: 6400 },
+    { [PANEL]: "device", [NAME]: "Mobile", [Y]: 8700 },
+    { [PANEL]: "device", [NAME]: "Tablet", [Y]: 1800 },
+  ];
   const channels = [
     { name: "Organic", bounce: 38, duration: 210 },
     { name: "Paid", bounce: 52, duration: 140 },
@@ -66,12 +58,20 @@ const { pages, data } = (() => {
   ];
   const pageRows = channels.flatMap((c) =>
     Array.from({ length: 35 }, () => ({
-      [CHANNEL]: c.name,
-      [BOUNCE]: Number(Math.max(5, Math.min(95, c.bounce + (rand() - 0.5) * 26)).toFixed(1)),
-      [DURATION]: Math.round(Math.max(20, c.duration + (rand() - 0.5) * 100)),
+      [PANEL]: "channel",
+      [SERIES]: c.name,
+      [X]: Number(Math.max(5, Math.min(95, c.bounce + (rand() - 0.5) * 26)).toFixed(1)),
+      [Y]: Math.round(Math.max(20, c.duration + (rand() - 0.5) * 100)),
     })),
   );
-  return { pages: pageRows, data: days };
+  const kpiRows = [
+    { [PANEL]: "kpi", [NAME]: "Conversion rate", [Y]: 4.8, [SCALE_MIN]: 0, [SCALE_MAX]: 10 },
+    { [PANEL]: "kpi", [NAME]: "Uptime SLA", [Y]: 99.95, [SCALE_MIN]: 95, [SCALE_MAX]: 100 },
+    { [PANEL]: "kpi", [NAME]: "Support CSAT", [Y]: 92, [SCALE_MIN]: 0, [SCALE_MAX]: 100 },
+  ];
+  // every row carries every column, a field a panel does not use is null
+  const blank = { [PANEL]: null, [X]: null, [Y]: null, [SERIES]: null, [NAME]: null, [SCALE_MIN]: null, [SCALE_MAX]: null };
+  return [...days, ...devices, ...pageRows, ...kpiRows].map((row) => ({ ...blank, ...row }));
 })();
 
 // Plot: reads only the records and the constants above
@@ -90,37 +90,51 @@ const gridCols = MOSAIC[0].length;
 const gridTemplateAreas = MOSAIC.map((row) => `"${[...row].join(" ")}"`).join(" ");
 const kpiCells = letters.filter((l) => ![TREND_CELL, DEVICE_CELL, PAGE_CELL].includes(l));
 // One gauge per KPI cell, in KPI order; KPIs beyond the free cells get no panel
-const kpiPanels = kpis.slice(0, kpiCells.length).map((kpi, i) => ({ kpi, cell: kpiCells[i] }));
+const rowsOf = (panel: string) => data.filter((d) => d[PANEL] === panel);
+
+// Axis and panel names of the four panels
+const DAY_LABEL = "Day of month";
+const PAGEVIEWS_LABEL = "Pageviews";
+const DEVICE_LABEL = "Device";
+const SESSIONS_LABEL = "Avg. daily sessions";
+const BOUNCE_LABEL = "Bounce rate (%)";
+const DURATION_LABEL = "Avg. duration (s)";
+const CHANNEL_LABEL = "Acquisition channel";
+const kpiUnit = "%";
+
+// One gauge per KPI cell, in KPI order; KPIs beyond the free cells get no panel
+const kpiPanels = rowsOf("kpi").slice(0, kpiCells.length).map((kpi, i) => ({ kpi, cell: kpiCells[i] }));
 
 // Panel A: pageviews in day order
-const trend = [...data].sort((a, b) => a[DAY] - b[DAY]);
+const trend = rowsOf("trend").sort((a, b) => a[X] - b[X]);
 const thousands = (v: number) => `${Math.round(v / 1000)}k`;
 
+// Panel B: sessions per device
+const devices = rowsOf("device");
+
 // Panel C: one scatter series per channel, in order of first appearance
-const channelNames = [...new Set(pages.map((d) => d[CHANNEL]))];
-const bounceMin = Math.min(...pages.map((d) => d[BOUNCE]));
-const bounceMax = Math.max(...pages.map((d) => d[BOUNCE]));
-const durationMin = Math.min(...pages.map((d) => d[DURATION]));
-const durationMax = Math.max(...pages.map((d) => d[DURATION]));
+const pages = rowsOf("channel");
+const channelNames = [...new Set(pages.map((d) => d[SERIES]))];
+const bounceMin = Math.min(...pages.map((d) => d[X]));
+const bounceMax = Math.max(...pages.map((d) => d[X]));
+const durationMin = Math.min(...pages.map((d) => d[Y]));
+const durationMax = Math.max(...pages.map((d) => d[Y]));
 const channelSeries = channelNames.map((name, i) => ({
   id: `channel-${i}`,
   label: name,
   color: t.palette[i],
   markerSize: 6,
   data: pages
-    .filter((d) => d[CHANNEL] === name)
-    .map((d, j) => ({ id: j, x: d[BOUNCE], y: d[DURATION] })),
+    .filter((d) => d[SERIES] === name)
+    .map((d, j) => ({ id: j, x: d[X], y: d[Y] })),
 }));
-
-// Panels D–F: one gauge per KPI, in the cells left after the three charts
-const kpiUnit = KPI_VALUE.match(/\(([^)]+)\)/)?.[1] ?? "";
 
 const TITLE = "Website Analytics Dashboard · subplot-mosaic · javascript · muix · anyplot.ai";
 const SUBTITLE = `Mosaic layout "${MOSAIC.join(";")}" · ${letters.length} panels on a ${MOSAIC.length} × ${gridCols} grid`;
 const PANEL_TITLES = {
-  [TREND_CELL]: `${PAGEVIEWS} by ${DAY.toLowerCase()} · ${trend.length} days`,
-  [DEVICE_CELL]: `${SESSIONS} by ${DEVICE.toLowerCase()}`,
-  [PAGE_CELL]: `${DURATION} vs ${BOUNCE.toLowerCase()}, by ${CHANNEL.toLowerCase()}`,
+  [TREND_CELL]: `${PAGEVIEWS_LABEL} by ${DAY_LABEL.toLowerCase()} · ${trend.length} days`,
+  [DEVICE_CELL]: `${SESSIONS_LABEL} by ${DEVICE_LABEL.toLowerCase()}`,
+  [PAGE_CELL]: `${DURATION_LABEL} vs ${BOUNCE_LABEL.toLowerCase()}, by ${CHANNEL_LABEL.toLowerCase()}`,
 };
 const TITLE_H = 40;
 const SUBTITLE_H = 26;
@@ -183,13 +197,13 @@ export default function Chart() {
             hideLegend
             grid={{ horizontal: true }}
             margin={{ top: 10, right: 16, bottom: 4, left: 4 }}
-            xAxis={[{ data: trend.map((d) => d[DAY]), label: DAY, height: 56, tickNumber: 15, ...axisText }]}
-            yAxis={[{ label: PAGEVIEWS, width: 76, valueFormatter: thousands, ...axisText }]}
+            xAxis={[{ data: trend.map((d) => d[X]), label: DAY_LABEL, height: 56, tickNumber: 15, ...axisText }]}
+            yAxis={[{ label: PAGEVIEWS_LABEL, width: 76, valueFormatter: thousands, ...axisText }]}
             series={[
               {
                 id: "pageviews",
-                data: trend.map((d) => d[PAGEVIEWS]),
-                label: PAGEVIEWS,
+                data: trend.map((d) => d[Y]),
+                label: PAGEVIEWS_LABEL,
                 color: t.palette[0],
                 showMark: false,
                 curve: "monotoneX",
@@ -208,9 +222,9 @@ export default function Chart() {
             hideLegend
             grid={{ horizontal: true }}
             margin={{ top: 10, right: 16, bottom: 4, left: 4 }}
-            xAxis={[{ scaleType: "band", data: devices.map((d) => d[DEVICE]), height: 32, ...axisText }]}
-            yAxis={[{ min: 0, label: SESSIONS, width: 76, valueFormatter: thousands, ...axisText }]}
-            series={[{ id: "sessions", data: devices.map((d) => d[SESSIONS]), label: SESSIONS, color: t.palette[0] }]}
+            xAxis={[{ scaleType: "band", data: devices.map((d) => d[NAME]), height: 32, ...axisText }]}
+            yAxis={[{ min: 0, label: SESSIONS_LABEL, width: 76, valueFormatter: thousands, ...axisText }]}
+            series={[{ id: "sessions", data: devices.map((d) => d[Y]), label: SESSIONS_LABEL, color: t.palette[0] }]}
             sx={panelSx}
           />
         </Box>
@@ -227,7 +241,7 @@ export default function Chart() {
               {
                 min: bounceMin - (bounceMax - bounceMin) * PAD_SHARE,
                 max: bounceMax + (bounceMax - bounceMin) * PAD_SHARE,
-                label: BOUNCE,
+                label: BOUNCE_LABEL,
                 height: 52,
                 ...axisText,
               },
@@ -236,7 +250,7 @@ export default function Chart() {
               {
                 min: durationMin - (durationMax - durationMin) * PAD_SHARE,
                 max: durationMax + (durationMax - durationMin) * PAD_SHARE,
-                label: DURATION,
+                label: DURATION_LABEL,
                 width: 76,
                 ...axisText,
               },
@@ -254,19 +268,19 @@ export default function Chart() {
         </Box>
 
         {kpiPanels.map(({ kpi, cell }) => (
-          <Box key={kpi[KPI]} sx={{ gridArea: cell, display: "flex", flexDirection: "column", alignItems: "center" }}>
+          <Box key={kpi[NAME]} sx={{ gridArea: cell, display: "flex", flexDirection: "column", alignItems: "center" }}>
             <Typography sx={{ ...panelTitleSx, textAlign: "center" }}>
-              {kpi[KPI]}
+              {kpi[NAME]}
               <Box component="span" sx={{ fontWeight: 400, color: t.inkSoft, fontSize: 14 }}>
-                {` · scale ${kpi[KPI_MIN]}–${kpi[KPI_MAX]}${kpiUnit}`}
+                {` · scale ${kpi[SCALE_MIN]}–${kpi[SCALE_MAX]}${kpiUnit}`}
               </Box>
             </Typography>
             <Gauge
               width={size[cell].w}
               height={size[cell].h - PANEL_TITLE_H}
-              value={kpi[KPI_VALUE]}
-              valueMin={kpi[KPI_MIN]}
-              valueMax={kpi[KPI_MAX]}
+              value={kpi[Y]}
+              valueMin={kpi[SCALE_MIN]}
+              valueMax={kpi[SCALE_MAX]}
               startAngle={-90}
               endAngle={90}
               innerRadius="74%"
