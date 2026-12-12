@@ -2,26 +2,25 @@ library: muix
 language: javascript
 specification_id: indicator-macd
 created: '2026-09-05T05:50:21Z'
-updated: '2026-10-24T10:13:59Z'
-generated_by: gemini-4-argon
-adopted_from: 5b2bcb3e5e4dc5b3685a669c07cf3ab1b9918f69 (5b2bcb3e5e4dc5b3685a669c07cf3ab1b9918f69)
-workflow_run: 40084794681
+updated: '2026-12-12T18:58:03Z'
+generated_by: claude-sonnet
+workflow_run: 49012590665
 issue: 3181
-language_version: 22.23.3
-library_version: 9.16.0
+language_version: 22.23.5
+library_version: 9.18.1
 preview_url_light: https://storage.googleapis.com/anyplot-images/plots/indicator-macd/javascript/muix/plot-light.png
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/indicator-macd/javascript/muix/plot-dark.png
 preview_html_light: https://storage.googleapis.com/anyplot-images/plots/indicator-macd/javascript/muix/plot-light.html
 preview_html_dark: https://storage.googleapis.com/anyplot-images/plots/indicator-macd/javascript/muix/plot-dark.html
-quality_score: 87
+quality_score: 86
 review:
   strengths:
   - Histogram coloring by sign uses MUI X's piecewise colorMap with threshold 0 on
     a hidden second y axis, so bars turn green/red natively while the MACD and signal
     lines keep their own colors
-  - 'Imprint semantic green #009E73 / red #AE3030 for bullish/bearish bars, Imprint
-    purple and blue for MACD and signal; data colors identical in both themes, all
-    chrome theme-adaptive'
+  - 'Imprint green #009E73 / red #AE3030 for bullish/bearish bars, Imprint purple
+    and blue for MACD and signal; data colors identical in both themes, all chrome
+    theme-adaptive'
   - Parameters (12, 26, 9) are noted in the subtitle and the legend labels, and the
     subtitle's crossover count is computed from the histogram sign changes
   - Signed monospace tick labels (+0.5 / -0.5) and a dashed zero line make the oscillator's
@@ -40,14 +39,14 @@ review:
   image_description: |-
     Light render (plot-light.png):
       Background: warm off-white #FAF8F1 across the whole 3200x1800 canvas.
-      Chrome: bold dark title "indicator-macd · javascript · muix · anyplot.ai" top-left, grey monospace subtitle "MACD (12, 26, 9) over 120 periods (Jan 2 to Jun 18, close $147.7 → $154.7) · 3 signal crossovers"; y-axis "MACD value ($)" with signed mono ticks -3.0 … +3.5; x-axis "Trading date" with ticks Jan 2 … Jun 5 every 10 trading days; subtle horizontal grid; dashed dark zero line; dotted vertical "Latest crossover (May 20)" marker; bottom HTML legend with four entries. All text readable.
-      Data: histogram bars green #009E73 above zero and matte red #AE3030 below, changing sign where the lines cross (mid Jan, early Mar, May 20); MACD line purple #C475FD, signal line blue #4467A3, both continuous. MACD rises to ~+3.4 late Feb, falls to ~-2.6 mid May, recovers to ~+0.4.
+      Chrome: bold dark title "indicator-macd · javascript · muix · anyplot.ai" top-left, grey monospace subtitle "MACD (12, 26, 9) over 120 periods (Jan 2 to Jun 18) · 3 signal crossovers"; y-axis "MACD value ($)" with signed mono ticks -3.0 … +3.5; x-axis "Trading date" with ticks Jan 2 … Jun 5 every 10 trading days; subtle horizontal grid; dashed dark zero line; dotted vertical "Latest crossover (May 20)" marker with a bold mono label; bottom HTML legend with four entries. All text readable.
+      Data: histogram bars green #009E73 above zero and red #AE3030 below, changing sign where the lines cross (mid Jan, early Mar, May 20); MACD line purple, signal line blue, both continuous. MACD rises to ~+3.4 late Feb, falls to ~-2.6 mid May, recovers to ~+0.4.
       Legibility verdict: PASS
 
     Dark render (plot-dark.png):
       Background: warm near-black #1A1A17.
-      Chrome: title, subtitle, axis titles, ticks and legend flip to light ink and are fully readable; zero line turns light dashed and stays visible; grid subtle but visible; no dark-on-dark text.
-      Data: bar and line colors identical to the light render; purple and blue lines and green/red bars clearly stand out on the dark surface.
+      Chrome: title, subtitle, axis titles, ticks, crossover label and legend flip to light ink and are fully readable; zero line turns light dashed and stays visible; grid subtle but visible; no dark-on-dark text.
+      Data: bar and line colors identical to the light render; purple and blue lines and green/red bars stand out on the dark surface.
       Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
@@ -59,36 +58,36 @@ review:
         score: 8
         max: 8
         passed: true
-        comment: Explicit sizes (title 22 px, axis titles 15 px, ticks 14 px mono,
-          legend 15 px CSS); all text readable in both themes
+        comment: Explicit sizes (title 22 px, axis titles 15 px bold, ticks 14 px
+          mono, legend 15 px); all text readable in both themes
       - id: VQ-02
         name: No Overlap
         score: 6
         max: 6
         passed: true
-        comment: No text collisions; lines stay readable where they cross the histogram
-          bars
+        comment: No text collisions; the lines stay readable where they cross the
+          histogram bars
       - id: VQ-03
         name: Element Visibility
         score: 6
         max: 6
         passed: true
-        comment: 120 bars well spaced, lines clearly visible, legend swatches match
-          marks in both themes
+        comment: 120 bars well spaced with a 0.15 gap, both lines clearly visible,
+          legend swatches match the marks in both themes
       - id: VQ-04
         name: Color Accessibility
         score: 2
         max: 2
         passed: true
-        comment: Histogram sign is also carried by bar direction around zero, so red/green
-          is not the sole signal
+        comment: Histogram sign is also carried by bar direction around zero; purple
+          and blue lines differ in hue and lightness
       - id: VQ-05
         name: Layout & Canvas
         score: 4
         max: 4
         passed: true
-        comment: 3200x1800 canvas, plot fills the frame, balanced axis labels, nothing
-          clipped
+        comment: 3200x1800 canvas, the panel fills the frame, balanced axis labels,
+          nothing clipped
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
@@ -100,8 +99,8 @@ review:
         score: 2
         max: 2
         passed: true
-        comment: 'Imprint purple/blue for MACD/signal, semantic green #009E73 / red
-          #AE3030 for histogram sign; backgrounds #FAF8F1 / #1A1A17; data colors identical
+        comment: 'Imprint #009E73 / #AE3030 for histogram sign, Imprint purple and
+          blue for MACD and signal; backgrounds #FAF8F1 / #1A1A17; data colors identical
           across themes'
     design_excellence:
       score: 11
@@ -113,21 +112,21 @@ review:
         max: 8
         passed: true
         comment: Title/subtitle hierarchy with a monospace data subtitle and monospace
-          tick labels, a typographic decision beyond the baseline
+          signed tick labels, a typographic decision beyond the baseline
       - id: DE-02
         name: Visual Refinement
         score: 3
         max: 6
         passed: true
         comment: Signed tick formatter (+0.5 / -0.5) suited to an oscillator, every-10th
-          date tick, axis lines removed
+          trading-day tick, axis lines removed
       - id: DE-03
         name: Data Storytelling
         score: 3
         max: 6
         passed: true
-        comment: 'Subtitle summarises the window: price change and computed crossover
-          count; the unrequested ''Latest crossover'' annotation earns no credit'
+        comment: Subtitle states a computed crossover count; the unrequested 'Latest
+          crossover' annotation earns no credit
     spec_compliance:
       score: 15
       max: 15
@@ -137,29 +136,30 @@ review:
         score: 5
         max: 5
         passed: true
-        comment: MACD line, signal line and histogram on one standalone panel
+        comment: MACD line, signal line and histogram on one standalone panel (the
+          Notes allow standalone)
       - id: SC-02
         name: Required Features
         score: 4
         max: 4
         passed: true
         comment: Green/red histogram, dashed zero line visible in both themes, distinct
-          line colors, parameters (12, 26, 9) in subtitle and legend; histogram changes
-          sign where the lines cross
+          line colors, parameters (12, 26, 9) in subtitle and legend; C1-C4 met, C5
+          not drawn (optional)
       - id: SC-03
         name: Data Mapping
         score: 3
         max: 3
         passed: true
         comment: Dates on x, values on y, linear curves (no overshoot), y range covers
-          all values with padding
+          all values with 10% padding; histogram changes sign where the lines cross
       - id: SC-04
         name: Title & Legend
         score: 3
         max: 3
         passed: true
         comment: Title 'indicator-macd · javascript · muix · anyplot.ai'; legend entries
-          readable and match series
+          readable and match the series
     data_quality:
       score: 15
       max: 15
@@ -182,8 +182,9 @@ review:
         score: 4
         max: 4
         passed: true
-        comment: EMA k=2/(n+1) for 12/26/9 checked in code; MACD within ±3.5 on a
-          ~$150 price is plausible; histogram = MACD − signal
+        comment: 'Checked in code: EMA k = 2/(n+1) for 12/26/9, histogram = MACD -
+          signal; MACD within about -2.6 to +3.4 on a ~$150 price is plausible. No
+          Check values in the Notes'
     code_quality:
       score: 10
       max: 10
@@ -193,13 +194,13 @@ review:
         score: 3
         max: 3
         passed: true
-        comment: Linear script plus the harness-required Chart component
+        comment: Linear script top to bottom plus the harness-required Chart component
       - id: CQ-02
         name: Reproducibility
         score: 2
         max: 2
         passed: true
-        comment: Seeded LCG
+        comment: Seeded LCG (seed 42)
       - id: CQ-03
         name: Clean Imports
         score: 2
@@ -211,8 +212,8 @@ review:
         score: 2
         max: 2
         passed: true
-        comment: Written-out EMA is allowed (no stats helpers available per library
-          prompt)
+        comment: Written-out EMA is allowed (only @mui/x-charts available, per the
+          library prompt's Computation line)
       - id: CQ-05
         name: Output & API
         score: 1
@@ -220,7 +221,7 @@ review:
         passed: true
         comment: Mount contract via window.ANYPLOT_SIZE, v9 ChartsContainer API, skipAnimation
     library_mastery:
-      score: 6
+      score: 5
       max: 10
       items:
       - id: LM-01
@@ -228,29 +229,32 @@ review:
         score: 3
         max: 5
         passed: true
-        comment: ChartsContainer composition with BarPlot/LinePlot is idiomatic, but
-          the legend is a hand-built HTML block instead of ChartsLegend, so no raise
+        comment: ChartsContainer composition with BarPlot/LinePlot/ChartsReferenceLine
+          is idiomatic, but the legend is a hand-built HTML block instead of ChartsLegend,
+          so no raise
       - id: LM-02
         name: Distinctive Features
-        score: 3
+        score: 2
         max: 5
-        passed: true
+        passed: false
         comment: Piecewise colorMap (threshold 0) on a hidden second y axis colors
-          bars by sign without tinting the lines; labelled ChartsReferenceLine
+          the bars by sign without tinting the lines
   verdict: APPROVED
   model: claude-opus-5-5
-  criteria_version: qc-899b86ffde.aqr-869a70087c.sg-c73b4641dd.lib-f7283eb626
-  rendered_at: '2026-10-24T10:11:06Z'
+  criteria_version: qc-933b623afc.aqr-60cf7fd770.sg-461c4c05fa.lib-56c14fb5c8
+  rendered_at: '2026-12-12T18:54:42Z'
 impl_tags:
   dependencies: []
   techniques:
+  - annotations
   - layer-composition
   - custom-legend
-  - annotations
+  - twin-axes
   - html-export
   patterns:
   - data-generation
   dataprep:
   - rolling-window
   - time-series
-  styling: []
+  styling:
+  - grid-styling
