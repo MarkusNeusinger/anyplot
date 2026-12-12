@@ -75,11 +75,13 @@ const data = Object.entries({
 );
 
 // Plot: reads only data and the constants above
-const familyNames = [...new Set(data.map((d) => d[FAMILY]))];
+// A material without both properties cannot sit on log axes and is left out
+const known = data.filter((d) => d[DENSITY] > 0 && d[MODULUS] > 0);
+const familyNames = [...new Set(known.map((d) => d[FAMILY]))];
 
 // Convex hull per family (monotone chain) in log-log space, where the axes are linear
 const families = familyNames.map((name, i) => {
-  const rows = data.filter((d) => d[FAMILY] === name);
+  const rows = known.filter((d) => d[FAMILY] === name);
   const sorted = rows
     .map((d) => [Math.log10(d[DENSITY]), Math.log10(d[MODULUS])])
     .sort((a, b) => a[0] - b[0] || a[1] - b[1]);
@@ -134,8 +136,8 @@ const distanceToPolygon = (poly: number[][], x: number, y: number) =>
     }),
   );
 
-const logX = data.map((d) => Math.log10(d[DENSITY]));
-const logY = data.map((d) => Math.log10(d[MODULUS]));
+const logX = known.map((d) => Math.log10(d[DENSITY]));
+const logY = known.map((d) => Math.log10(d[MODULUS]));
 const padX = (Math.max(...logX) - Math.min(...logX)) * LOG_PAD_SHARE;
 const padY = (Math.max(...logY) - Math.min(...logY)) * LOG_PAD_SHARE;
 const xMin = 10 ** (Math.min(...logX) - padX);
@@ -153,7 +155,7 @@ const yDecades = Array.from(
 
 // Constant-ratio guides (y / x = 10^k) every few decades across the data's ratio range,
 // clipped to the axis box; straight and parallel on log-log axes
-const ratios = data.map((d) => d[MODULUS] / d[DENSITY]);
+const ratios = known.map((d) => d[MODULUS] / d[DENSITY]);
 const kLow = Math.ceil(Math.log10(Math.min(...ratios)));
 const kHigh = Math.floor(Math.log10(Math.max(...ratios)));
 const guides = Array.from({ length: Math.floor((kHigh - kLow) / GUIDE_STEP_DECADES) + 1 }, (_, i) => {
@@ -166,7 +168,7 @@ const unitX = DENSITY.match(/\(([^)]+)\)/)?.[1] ?? "";
 const unitY = MODULUS.match(/\(([^)]+)\)/)?.[1] ?? "";
 
 const TITLE = "scatter-ashby-material · javascript · muix · anyplot.ai";
-const SUBTITLE = `${data.length} materials in ${familyNames.length} families · dashed lines hold the ratio ${MODULUS} / ${DENSITY} constant`;
+const SUBTITLE = `${known.length} materials in ${familyNames.length} families · dashed lines hold the ratio ${MODULUS} / ${DENSITY} constant`;
 const HEADER_HEIGHT = 84;
 
 function FamilyRegions() {
@@ -249,7 +251,7 @@ function FamilyLabels() {
   const yScale = useYScale();
   const area = useDrawingArea();
   const hulls = useEnvelopes();
-  const markers = data.map((d) => [xScale(d[DENSITY]), yScale(d[MODULUS])]);
+  const markers = known.map((d) => [xScale(d[DENSITY]), yScale(d[MODULUS])]);
   // Each label tries above, below, right of and left of its envelope, stepping further out, and takes
   // the first spot inside the plot that touches no marker, no other label and no other envelope, and
   // that lies nearer its own envelope than any other
