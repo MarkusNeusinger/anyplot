@@ -4,6 +4,7 @@
 // Quality: 81/100 | Updated: 2026-12-12
 import { ChartsContainer } from "@mui/x-charts/ChartsContainer";
 import { LinePlot } from "@mui/x-charts/LineChart";
+import { BarPlot } from "@mui/x-charts/BarChart";
 import { ChartsXAxis } from "@mui/x-charts/ChartsXAxis";
 import { ChartsYAxis } from "@mui/x-charts/ChartsYAxis";
 import { ChartsReferenceLine } from "@mui/x-charts/ChartsReferenceLine";
@@ -85,15 +86,21 @@ const dataMin = Math.min(...measurements);
 const dataMax = Math.max(...measurements);
 const binWidth = (dataMax - dataMin) / N_BINS;
 
-const histCounts = new Array(N_BINS).fill(0);
+// Bins of equal width extend past the data until both limits (plus padding) are
+// covered, so the band axis of the bars and the linear axis of the curve share one range.
+const specSpan = usl - lsl;
+const binsBelow = Math.max(0, Math.ceil((dataMin - (lsl - specSpan * X_PAD_RATIO)) / binWidth));
+const binsAbove = Math.max(0, Math.ceil((usl + specSpan * X_PAD_RATIO - dataMax) / binWidth));
+const nBinsTotal = binsBelow + N_BINS + binsAbove;
+const xMin = dataMin - binsBelow * binWidth;
+const xMax = xMin + nBinsTotal * binWidth;
+
+const histCounts = new Array(nBinsTotal).fill(0);
 for (const v of measurements) {
-  const idx = Math.min(N_BINS - 1, Math.floor((v - dataMin) / binWidth));
+  const idx = Math.min(nBinsTotal - 1, Math.floor((v - xMin) / binWidth));
   histCounts[idx]++;
 }
-
-const specSpan = usl - lsl;
-const xMin = Math.min(dataMin, lsl - specSpan * X_PAD_RATIO);
-const xMax = Math.max(dataMax, usl + specSpan * X_PAD_RATIO);
+const binIds = histCounts.map((_, i) => i);
 
 const curveX = Array.from(
   { length: CURVE_STEPS },
@@ -129,32 +136,13 @@ const LEGEND = [
 ];
 
 function CapabilityLayer() {
-  const { left, top, width, height } = useDrawingArea();
-  const binPx = (binWidth / (xMax - xMin)) * width;
-  const gapPx = Math.min(1, binPx * 0.1);
+  const { left, top, width } = useDrawingArea();
   const px = left + width + 22;
   const py = top + 16;
   const lh = 28;
 
   return (
     <g fontFamily={FONT}>
-      {histCounts.map((c, i) => {
-        const bx = left + ((dataMin + i * binWidth - xMin) / (xMax - xMin)) * width;
-        const by = top + (1 - c / yMax) * height;
-        const bh = top + height - by;
-        return (
-          <rect
-            key={i}
-            x={bx + gapPx / 2}
-            y={by}
-            width={binPx - gapPx}
-            height={bh}
-            fill={BRAND}
-            fillOpacity={0.82}
-          />
-        );
-      })}
-
       <rect
         x={px - 14}
         y={py - 16}
@@ -298,8 +286,19 @@ export default function Chart() {
         height={height - TITLE_H}
         series={[
           {
+            type: "bar",
+            id: "observations",
+            data: histCounts,
+            label: "Observations",
+            color: BRAND,
+            xAxisId: "bins-axis",
+            yAxisId: "count-axis",
+          },
+          {
             type: "line",
             id: "normal",
+            xAxisId: "diameter-axis",
+            yAxisId: "count-axis",
             data: normalValues,
             label: "Normal fit",
             color: BLUE,
@@ -309,7 +308,16 @@ export default function Chart() {
         ]}
         xAxis={[
           {
+            id: "bins-axis",
+            data: binIds,
+            scaleType: "band",
+            categoryGapRatio: 0,
+            barGapRatio: 0,
+            position: "none",
+          },
+          {
             id: "diameter-axis",
+            position: "bottom",
             data: curveX,
             scaleType: "linear",
             min: xMin,
@@ -339,9 +347,20 @@ export default function Chart() {
           horizontal
           sx={{ "& line": { stroke: t.grid, strokeWidth: 0.8 } }}
         />
+        <BarPlot
+          skipAnimation
+          sx={{
+            "& .MuiBarChart-element": {
+              fillOpacity: 0.82,
+              stroke: t.pageBg,
+              strokeWidth: 1,
+            },
+          }}
+        />
         <CapabilityLayer />
         <LinePlot skipAnimation />
         <ChartsReferenceLine
+          axisId="diameter-axis"
           x={lsl}
           label={LSL}
           labelAlign="start"
@@ -354,6 +373,7 @@ export default function Chart() {
           }}
         />
         <ChartsReferenceLine
+          axisId="diameter-axis"
           x={usl}
           label={USL}
           labelAlign="start"
@@ -366,6 +386,7 @@ export default function Chart() {
           }}
         />
         <ChartsReferenceLine
+          axisId="diameter-axis"
           x={target}
           label={TARGET}
           labelAlign="start"
