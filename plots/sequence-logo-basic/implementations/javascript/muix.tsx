@@ -1,7 +1,7 @@
 // anyplot.ai
 // sequence-logo-basic: Sequence Logo for Motif Visualization
 // Library: muix 9.18.1 | JavaScript 22.23.5
-// Quality: pending | Updated: 2026-12-12
+// Quality: 85/100 | Updated: 2026-12-12
 
 import { BarChart } from "@mui/x-charts/BarChart";
 import type { BarProps } from "@mui/x-charts/BarChart";
