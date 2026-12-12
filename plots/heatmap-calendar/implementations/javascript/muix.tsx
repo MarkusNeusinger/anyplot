@@ -8,8 +8,9 @@ import { ChartsDataProvider } from "@mui/x-charts/ChartsDataProvider";
 import { ContinuousColorLegend } from "@mui/x-charts/ChartsLegend";
 import { ChartsSurface } from "@mui/x-charts/ChartsSurface";
 import { ChartsWrapper } from "@mui/x-charts/ChartsWrapper";
+import { BarPlot } from "@mui/x-charts/BarChart";
+import { ChartsXAxis } from "@mui/x-charts/ChartsXAxis";
 import { ChartsYAxis } from "@mui/x-charts/ChartsYAxis";
-import { useXScale, useYScale, useZColorScale } from "@mui/x-charts/hooks";
 
 const t = window.ANYPLOT_TOKENS;
 
@@ -87,47 +88,33 @@ const rampAt = (stops: [number, string][], v: number) => {
   return "#" + [0, 1, 2].map((k) => Math.round(ch(c0, k) + (ch(c1, k) - ch(c0, k)) * f).toString(16).padStart(2, "0")).join("");
 };
 
-const monthFormat =new Intl.DateTimeFormat("en-US", { month: "short", timeZone: "UTC" });
+const monthFormat = new Intl.DateTimeFormat("en-US", { month: "short", timeZone: "UTC" });
 const yearFormat = new Intl.DateTimeFormat("en-US", { year: "numeric", timeZone: "UTC" });
 const fullDateFormat = new Intl.DateTimeFormat("en-US", { year: "numeric", month: "short", day: "numeric", timeZone: "UTC" });
+const monthStartWeeks = new Map(days.filter((d) => d.monthStart).map((d) => [d.week, d]));
+const legendTicks = [1, 5, 10, 15, valueMax].filter((v, i, a) => v >= valueMin && v <= valueMax && a.indexOf(v) === i);
+const noDataFill = `${t.inkSoft}33`;
+// One stacked series per weekday (Sun at the bottom, Mon on top): every bar is one day, height 1
+const weekdaySeries = [...WEEKDAYS].reverse().map((wd) => {
+  const byWeek = new Map(days.filter((d) => d.weekday === wd).map((d) => [d.week, d]));
+  return {
+    id: wd,
+    type: "bar" as const,
+    stack: "calendar",
+    label: wd,
+    data: weeks.map((w) => (byWeek.has(w) ? 1 : null)),
+    colorGetter: ({ dataIndex }: { dataIndex: number }) => {
+      const d = byWeek.get(dataIndex);
+      return d === undefined || d.value === undefined ? noDataFill : rampAt(t.seqFields, (d.value - valueMin) / (valueMax - valueMin));
+    },
+    valueFormatter: (_v: number | null, { dataIndex }: { dataIndex: number }) => {
+      const d = byWeek.get(dataIndex);
+      return d === undefined || d.value === undefined ? NO_DATA_LABEL : `${d.value} ${COMMITS}`;
+    },
+  };
+});
 const missingDays = days.filter((d) => d.value === undefined).length;
-const subtitle = `${fullDateFormat.format(firstDay * DAY_MS)} – ${fullDateFormat.format(lastDay * DAY_MS)} · ${values.length} days with data, ${missingDays} without (empty cells) · ${values.reduce((a, b) => a + b, 0)} in total`;
-
-function CalendarCells() {
-  const xScale = useXScale() as unknown as ((v: number) => number) & { bandwidth: () => number };
-  const yScale = useYScale() as unknown as ((v: string) => number) & { bandwidth: () => number };
-  const colorScale = useZColorScale() as unknown as (v: number) => string;
-  const cellW = xScale.bandwidth();
-  const cellH = yScale.bandwidth();
-  const gridTop = yScale(WEEKDAYS[0]);
-  return (
-    <g>
-      {days.map((d) => (
-        <rect
-          key={d.dayNumber}
-          x={xScale(d.week)}
-          y={yScale(d.weekday)}
-          width={cellW}
-          height={cellH}
-          rx={3}
-          fill={d.value === undefined ? "none" : colorScale(d.value)}
-          stroke={d.value === undefined ? t.inkSoft : "none"}
-          strokeWidth={1.25}
-          strokeDasharray={d.value === undefined ? "3 3" : undefined}
-        />
-      ))}
-      {days
-        .filter((d) => d.monthStart)
-        .map((d) => (
-          <text key={`m-${d.dayNumber}`} x={xScale(d.week)} y={gridTop - 14} fontSize={15} fill={t.inkSoft}>
-            {d.newYear
-              ? `${monthFormat.format(d.dayNumber * DAY_MS)} ${yearFormat.format(d.dayNumber * DAY_MS)}`
-              : monthFormat.format(d.dayNumber * DAY_MS)}
-          </text>
-        ))}
-    </g>
-  );
-}
+const subtitle = `${fullDateFormat.format(firstDay * DAY_MS)} – ${fullDateFormat.format(lastDay * DAY_MS)} · ${values.length} days with data, ${missingDays} without (shaded cells) · ${values.reduce((a, b) => a + b, 0)} in total`;
 
 export default function Chart() {
   const { width, height } = window.ANYPLOT_SIZE;
@@ -143,19 +130,38 @@ export default function Chart() {
         <ChartsDataProvider
           width={width}
           height={chartH}
-          series={[]}
+          series={weekdaySeries}
           skipAnimation
-          margin={{ top: MONTH_LABEL_H, right: 32, bottom: 8, left: 16 }}
-          xAxis={[{ scaleType: "band", data: weeks, position: "none", categoryGapRatio: 0.14 }]}
-          yAxis={[
+          margin={{ top: 8, right: 32, bottom: 8, left: 16 }}
+          xAxis={[
             {
               scaleType: "band",
-              data: WEEKDAYS,
-              width: Y_AXIS_W,
-              categoryGapRatio: 0.14,
+              data: weeks,
+              position: "top",
+              height: MONTH_LABEL_H,
+              categoryGapRatio: 0,
               disableLine: true,
               disableTicks: true,
+              tickLabelInterval: (w: number) => monthStartWeeks.has(w),
+              tickLabelStyle: { fontSize: 15, fill: t.inkSoft, textAnchor: "start" },
+              valueFormatter: (w: number) => {
+                const d = monthStartWeeks.get(w);
+                if (!d) return "";
+                const ms = d.dayNumber * DAY_MS;
+                return d.newYear ? `${monthFormat.format(ms)} ${yearFormat.format(ms)}` : monthFormat.format(ms);
+              },
+            },
+          ]}
+          yAxis={[
+            {
+              min: 0,
+              max: 7,
+              width: Y_AXIS_W,
+              disableLine: true,
+              disableTicks: true,
+              tickInterval: [0.5, 1.5, 2.5, 3.5, 4.5, 5.5, 6.5],
               tickLabelStyle: { fontSize: 15, fill: t.inkSoft },
+              valueFormatter: (v: number) => [...WEEKDAYS].reverse()[Math.floor(v)],
             },
           ]}
           zAxis={[{ colorMap: { type: "continuous", min: valueMin, max: valueMax, color: (v: number) => rampAt(t.seqFields, v) } }]}
@@ -177,26 +183,50 @@ export default function Chart() {
               }}
             >
               <Typography sx={{ fontSize: 15, color: t.ink }}>{COMMITS}</Typography>
-              <ContinuousColorLegend
-                direction="horizontal"
-                thickness={16}
-                labelPosition="end"
-                sx={{ width: 320, color: t.inkSoft, fontSize: 14 }}
-              />
+              <Box sx={{ position: "relative", width: 320, height: 44 }}>
+                <ContinuousColorLegend
+                  direction="horizontal"
+                  thickness={16}
+                  minLabel=""
+                  maxLabel=""
+                  sx={{ width: 320, color: t.inkSoft }}
+                />
+                {legendTicks.map((v) => (
+                  <Typography
+                    key={v}
+                    sx={{
+                      position: "absolute",
+                      top: 24,
+                      left: `${((v - valueMin) / (valueMax - valueMin)) * 100}%`,
+                      transform: "translateX(-50%)",
+                      fontSize: 14,
+                      color: t.inkSoft,
+                      lineHeight: 1,
+                    }}
+                  >
+                    {v}
+                  </Typography>
+                ))}
+              </Box>
               <Box
                 sx={{
                   width: 22,
                   height: 22,
                   ml: "20px",
                   borderRadius: "3px",
-                  border: `1.5px dashed ${t.inkSoft}`,
+                  bgcolor: noDataFill,
                   boxSizing: "border-box",
                 }}
               />
               <Typography sx={{ fontSize: 15, color: t.inkSoft }}>{NO_DATA_LABEL}</Typography>
             </Box>
             <ChartsSurface>
-              <CalendarCells />
+              <BarPlot
+                borderRadius={0}
+                skipAnimation
+                slotProps={{ bar: { stroke: t.pageBg, strokeWidth: 6 } }}
+              />
+              <ChartsXAxis />
               <ChartsYAxis />
             </ChartsSurface>
           </ChartsWrapper>
