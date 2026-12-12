@@ -2,7 +2,7 @@
 // area-stacked: Stacked Area Chart
 // Library: highcharts 13.1.1 | JavaScript 22.23.2
 // License: Highcharts — commercial license, free for non-commercial use (highcharts.com/license)
-// Quality: 90/100 | Created: 2026-08-17
+// Quality: pending | Created: 2026-08-17
 
 //# anyplot-orientation: landscape
 const t = window.ANYPLOT_TOKENS;
