@@ -5,12 +5,13 @@
 import * as React from "react";
 import { ChartsContainer } from "@mui/x-charts/ChartsContainer";
 import { ChartsXAxis } from "@mui/x-charts/ChartsXAxis";
+import { BarPlot } from "@mui/x-charts/BarChart";
 import { useXScale, useYScale, useDrawingArea } from "@mui/x-charts/hooks";
 
 const t = window.ANYPLOT_TOKENS;
 
 // Constants
-const NODE_W = 18;
+const NODE_GAP_RATIO = 0.94; // thin node bars: the band scale leaves this share of each step empty
 const MID_LABEL_FONT = 15;
 const MID_LABEL_MIN_HEIGHT = MID_LABEL_FONT + 6;
 
@@ -155,11 +156,12 @@ const flows = (() => {
 function AlluvialFlows() {
   const xScale = useXScale();
   const yScale = useYScale();
+  const nodeW = xScale.bandwidth();
   return (
     <g data-drawing-container>
       {flows.map((f, i) => {
-        const x1 = xScale(timePoints[f.step]) + NODE_W / 2;
-        const x2 = xScale(timePoints[f.step + 1]) - NODE_W / 2;
+        const x1 = xScale(timePoints[f.step]) + nodeW;
+        const x2 = xScale(timePoints[f.step + 1]);
         const midX = (x1 + x2) / 2;
         const ySrcTop = yScale(f.srcTop);
         const ySrcBottom = yScale(f.srcBottom);
@@ -181,13 +183,14 @@ function AlluvialFlows() {
   );
 }
 
-function AlluvialNodes() {
+function AlluvialLabels() {
   const xScale = useXScale();
   const yScale = useYScale();
+  const nodeW = xScale.bandwidth();
   return (
     <g data-drawing-container>
       {timePoints.map((timePoint, colIndex) => {
-        const cx = xScale(timePoint);
+        const cx = xScale(timePoint) + nodeW / 2;
         const isFirst = colIndex === 0;
         const isLast = colIndex === timePoints.length - 1;
         return categories.map((cat) => {
@@ -197,25 +200,15 @@ function AlluvialNodes() {
           const yTop = yScale(top);
           const yBottom = yScale(bottom);
           const midY = (yTop + yBottom) / 2;
-          const segmentH = yBottom - yTop;
           const showMidLabel =
-            !isFirst && !isLast && segmentH >= MID_LABEL_MIN_HEIGHT;
+            !isFirst && !isLast && yBottom - yTop >= MID_LABEL_MIN_HEIGHT;
           const midPillW = cat.length * MID_LABEL_FONT * 0.6 + 14;
           const midPillH = MID_LABEL_FONT + 8;
           return (
             <React.Fragment key={`${timePoint}-${cat}`}>
-              <rect
-                x={cx - NODE_W / 2}
-                y={yTop}
-                width={NODE_W}
-                height={segmentH}
-                fill={categoryColor[cat]}
-                stroke={t.pageBg}
-                strokeWidth={1.5}
-              />
               {(isFirst || isLast) && (
                 <text
-                  x={isFirst ? cx - NODE_W / 2 - 10 : cx + NODE_W / 2 + 10}
+                  x={isFirst ? cx - nodeW / 2 - 10 : cx + nodeW / 2 + 10}
                   y={midY + 4}
                   textAnchor={isFirst ? "end" : "start"}
                   fontSize={MID_LABEL_FONT}
@@ -351,12 +344,20 @@ export default function Chart() {
       <ChartsContainer
         width={width}
         height={chartHeight}
-        series={[]}
+        series={[...categories].reverse().map((cat) => ({
+          type: "bar",
+          id: cat,
+          label: cat,
+          stack: "tier",
+          color: categoryColor[cat],
+          data: populations.map((pop) => pop[cat]),
+        }))}
         margin={{ top: 20, bottom: 20, left: 150, right: 150 }}
         xAxis={[
           {
             id: "time",
-            scaleType: "point",
+            scaleType: "band",
+            categoryGapRatio: NODE_GAP_RATIO,
             data: timePoints,
             position: "top",
             disableLine: true,
@@ -378,8 +379,14 @@ export default function Chart() {
       >
         <ChartsXAxis axisId="time" />
         <ValueAxisTitle />
+        <BarPlot
+          skipAnimation
+          sx={{
+            "& .MuiBarChart-element": { stroke: t.pageBg, strokeWidth: 1.5 },
+          }}
+        />
         <AlluvialFlows />
-        <AlluvialNodes />
+        <AlluvialLabels />
       </ChartsContainer>
     </div>
   );
