@@ -16,7 +16,6 @@ import { ScatterPlot } from "@mui/x-charts/ScatterChart";
 const t = window.ANYPLOT_TOKENS;
 
 // Constants
-const REFERENCE = "normal"; // role: theoretical_distribution; its CDF is evaluated with the sample's mean and sd
 const AS_P = 0.2316419; // Abramowitz & Stegun 26.2.17 approximation of the normal CDF
 const AS_B = [0.31938153, -0.356563782, 1.781477937, -1.821255978, 1.330274429];
 const PROBABILITY_TICKS = Array.from({ length: 11 }, (_, i) => i / 10); // the fixed 0–1 domain in steps of 0.1
@@ -28,6 +27,7 @@ const MARGIN = { top: 16, right: 40, bottom: 24, left: 16 }; // left + band + ri
 
 // Columns: set these to your data's column names
 const LEAD_TIME = "Delivery lead time (days)"; // role: observed
+const REFERENCE = "normal"; // role: theoretical_distribution
 
 // Data: replace this block with your own records, one object per row
 // 200 supplier lead times, mildly right-skewed (log-normal), from fixed-seed mulberry32 uniforms and Box-Muller
