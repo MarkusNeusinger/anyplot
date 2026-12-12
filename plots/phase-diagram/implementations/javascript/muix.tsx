@@ -74,7 +74,12 @@ const trajectoryLabels = Array.from(new Set(data.map((d) => d[TRAJECTORY])));
 const trajectories = trajectoryLabels.map((label, i) => {
   // Time order, not row order, decides the path and the direction arrows.
   const pts = data
-    .filter((d) => d[TRAJECTORY] === label)
+    .filter(
+      (d) =>
+        d[TRAJECTORY] === label &&
+        Number.isFinite(d[X]) &&
+        Number.isFinite(d[DX_DT]),
+    )
     .sort((a, b) => a[TIME] - b[TIME]);
   return {
     axisId: `x-axis-${i}`,
@@ -85,8 +90,8 @@ const trajectories = trajectoryLabels.map((label, i) => {
   };
 });
 
-const allX = data.map((d) => d[X]);
-const allV = data.map((d) => d[DX_DT]);
+const allX = trajectories.flatMap((traj) => traj.x);
+const allV = trajectories.flatMap((traj) => traj.v);
 const xSpan = Math.max(...allX) - Math.min(...allX);
 const vSpan = Math.max(...allV) - Math.min(...allV);
 const X_MIN = Math.min(...allX) - xSpan * 0.12;
