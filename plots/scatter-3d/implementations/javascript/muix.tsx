@@ -7,7 +7,6 @@ import { ChartsDataProvider } from "@mui/x-charts/ChartsDataProvider";
 import { ChartsSurface } from "@mui/x-charts/ChartsSurface";
 import { ScatterPlot } from "@mui/x-charts/ScatterChart";
 import { ChartsTooltip } from "@mui/x-charts/ChartsTooltip";
-import { ContinuousColorLegend } from "@mui/x-charts/ChartsLegend";
 import { useXScale, useYScale } from "@mui/x-charts/hooks";
 
 const t = window.ANYPLOT_TOKENS;
@@ -144,10 +143,27 @@ const series = MARKER_SIZES.map((markerSize, tier) => ({
 const energies = data.map((d) => d[ENERGY]);
 const energyMin = Math.min(...energies);
 const energyMax = Math.max(...energies);
+// Round colour-bar ticks inside the energy range
+const energyRaw = (energyMax - energyMin) / TICK_TARGET;
+const energyMagnitude = 10 ** Math.floor(Math.log10(energyRaw));
+const energyStep = NICE_STEPS.find((s) => s * energyMagnitude >= energyRaw) * energyMagnitude;
+const energyTicks = Array.from(
+  { length: Math.floor(energyMax / energyStep) - Math.ceil(energyMin / energyStep) + 1 },
+  (_, k) => Number(((Math.ceil(energyMin / energyStep) + k) * energyStep).toFixed(6)),
+);
+const decimals = Math.max(0, -Math.floor(Math.log10(energyStep)));
+// Imprint marks ramp as [position, hex] stops; a continuous colorMap takes a function of the share of min..max
+const rampAt = (stops: [number, string][], v: number) => {
+  const x = Math.min(1, Math.max(0, v));
+  const i = Math.max(1, stops.findIndex(([p]) => p >= x));
+  const [[p0, c0], [p1, c1]] = [stops[i - 1], stops[i]];
+  const f = (x - p0) / (p1 - p0);
+  const ch = (c: string, k: number) => parseInt(c.slice(1 + 2 * k, 3 + 2 * k), 16);
+  return "#" + [0, 1, 2].map((k) => Math.round(ch(c0, k) + (ch(c1, k) - ch(c0, k)) * f).toString(16).padStart(2, "0")).join("");
+};
+const barGradient = `linear-gradient(to top, ${t.seqMarks.map(([p, c]: [number, string]) => `${c} ${p * 100}%`).join(", ")})`;
 // The size glyphs take the middle of the energy ramp at the markers' alpha, so they match the marks
-const midRamp = `rgb(${[1, 3, 5]
-  .map((i) => (parseInt(t.seq[0].slice(i, i + 2), 16) + parseInt(t.seq[1].slice(i, i + 2), 16)) / 2)
-  .join(", ")})`;
+const midRamp = rampAt(t.seqMarks, 0.5);
 const markerAlpha = parseInt(MARKER_ALPHA_HEX, 16) / 255;
 
 // Chart units per px are equal on both screen axes, so the box keeps its shape
@@ -259,7 +275,7 @@ export default function Chart() {
               type: "continuous",
               min: energyMin,
               max: energyMax,
-              color: [`${t.seq[0]}${MARKER_ALPHA_HEX}`, `${t.seq[1]}${MARKER_ALPHA_HEX}`],
+              color: (v: number) => `${rampAt(t.seqMarks, v)}${MARKER_ALPHA_HEX}`,
             },
           },
         ]}
@@ -273,16 +289,29 @@ export default function Chart() {
           </ChartsSurface>
           <div style={{ width: SIDE_WIDTH, display: "flex", flexDirection: "column", gap: 14, paddingRight: 32 }}>
             <div style={{ fontSize: 16, fontWeight: 500, color: t.ink }}>{ENERGY}</div>
-            <ContinuousColorLegend
-              axisDirection="z"
-              axisId="energy"
-              direction="vertical"
-              labelPosition="end"
-              thickness={16}
-              minLabel={({ value }) => Number(value).toFixed(2)}
-              maxLabel={({ value }) => Number(value).toFixed(2)}
-              sx={{ height: 260, fontSize: 14, color: t.inkSoft }}
-            />
+            <div style={{ position: "relative", height: 260, width: 16, background: barGradient }}>
+              {energyTicks.map((v) => {
+                const at = ((v - energyMin) / (energyMax - energyMin)) * 100;
+                return (
+                  <div key={v} style={{ position: "absolute", left: 0, bottom: `${at}%`, width: 16 }}>
+                    <div style={{ position: "absolute", left: 0, width: 16, height: 1.5, background: t.pageBg }} />
+                    <span
+                      style={{
+                        position: "absolute",
+                        left: 24,
+                        transform: "translateY(50%)",
+                        bottom: 0,
+                        fontSize: 14,
+                        color: t.inkSoft,
+                        whiteSpace: "nowrap",
+                      }}
+                    >
+                      {v.toFixed(decimals)}
+                    </span>
+                  </div>
+                );
+              })}
+            </div>
             <div style={{ fontSize: 16, fontWeight: 500, color: t.ink, marginTop: 24 }}>Marker size</div>
             {DEPTH_NAMES.map((name, tier) => (
               <div key={name} style={{ display: "flex", alignItems: "center", gap: 10, fontSize: 14, color: t.inkSoft }}>
