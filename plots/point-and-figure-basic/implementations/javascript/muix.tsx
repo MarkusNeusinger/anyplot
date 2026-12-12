@@ -18,6 +18,10 @@ const REVERSAL_BOXES = 3;
 const MIN_TREND_SPAN = 2;
 const Y_PAD_BOXES = 2;
 const TICK_EVERY_N_COLS = 5;
+const ATR_FACTOR = 1.25;
+const BOX_ROUNDING = 0.5;
+const TREND_STROKE = 2;
+const TREND_OPACITY = 0.95;
 
 const RISING_SYMBOL = "X";
 const FALLING_SYMBOL = "O";
@@ -28,6 +32,8 @@ const RESISTANCE_LABEL = "Resistance";
 
 // Columns: set these to your data's column names
 const SESSION = "Trading session"; // role: date
+const HIGH = "High (USD)"; // role: high
+const LOW = "Low (USD)"; // role: low
 const CLOSE = "Close (USD)"; // role: close
 
 // Data: replace this block with your own records
@@ -36,9 +42,10 @@ const INITIAL_PRICE = 148;
 const MIN_PRICE_FLOOR = 60;
 const DRIFT_STEP = 0.01;
 const VOLATILITY_STEP = 4.3;
-const BOX_SIZE = 1.5;
+const SPREAD_BASE = 1.2;
+const SPREAD_JITTER = 0.6;
 
-const data: Array<Record<string, number>> = [];
+const rows: Array<Record<string, number>> = [];
 let lcgState = 42 >>> 0;
 let runningPrice = INITIAL_PRICE;
 for (let session = 1; session <= NUM_SESSIONS; session += 1) {
@@ -48,13 +55,21 @@ for (let session = 1; session <= NUM_SESSIONS; session += 1) {
     MIN_PRICE_FLOOR,
     runningPrice + DRIFT_STEP + (randUnit - 0.5) * VOLATILITY_STEP,
   );
-  data.push({
+  const close = Math.round(runningPrice * 100) / 100;
+  const halfSpread = (SPREAD_BASE + (randUnit - 0.5) * SPREAD_JITTER) / 2;
+  rows.push({
     [SESSION]: session,
-    [CLOSE]: Math.round(runningPrice * 100) / 100,
+    [HIGH]: Math.round((close + halfSpread) * 100) / 100,
+    [LOW]: Math.round((close - halfSpread) * 100) / 100,
+    [CLOSE]: close,
   });
 }
+const data = rows;
 
 // Plot: reads only data and the constants above
+// Box size: ATR-style, the mean high-low range scaled and rounded to a half dollar
+const meanRange = data.reduce((sum, d) => sum + (d[HIGH] - d[LOW]), 0) / data.length;
+const BOX_SIZE = Math.round((meanRange * ATR_FACTOR) / BOX_ROUNDING) * BOX_ROUNDING;
 const sortedRows = [...data].sort((a, b) => Number(a[SESSION]) - Number(b[SESSION]));
 
 interface PnfColumn {
@@ -168,6 +183,13 @@ for (let i = 1; i < columns.length; i += 1) {
 const risingColor = t.palette[0];
 const fallingColor = t.palette[4];
 
+const legendItems = [
+  { label: RISING_LABEL, color: risingColor, glyph: RISING_SYMBOL, rising: true },
+  { label: FALLING_LABEL, color: fallingColor, glyph: FALLING_SYMBOL, rising: false },
+  { label: SUPPORT_LABEL, color: risingColor, glyph: "", rising: true },
+  { label: RESISTANCE_LABEL, color: fallingColor, glyph: "", rising: false },
+];
+
 function PointAndFigureOverlay() {
   const xScale = useXScale("columns") as unknown as ((c: number) => number) & {
     bandwidth: () => number;
@@ -201,9 +223,9 @@ function PointAndFigureOverlay() {
           x2={xScale(line.endIndex + 1) + half}
           y2={yScale(line.endBox)}
           stroke={risingColor}
-          strokeWidth={1.5}
+          strokeWidth={TREND_STROKE}
           strokeDasharray="7 4"
-          strokeOpacity={0.6}
+          strokeOpacity={TREND_OPACITY}
         />
       ))}
       {resistanceLines.map((line, index) => (
@@ -214,9 +236,9 @@ function PointAndFigureOverlay() {
           x2={xScale(line.endIndex + 1) + half}
           y2={yScale(line.endBox)}
           stroke={fallingColor}
-          strokeWidth={1.5}
+          strokeWidth={TREND_STROKE}
           strokeDasharray="7 4"
-          strokeOpacity={0.6}
+          strokeOpacity={TREND_OPACITY}
         />
       ))}
       <g style={{ fontWeight: 700 }}>
@@ -273,56 +295,33 @@ export default function Chart() {
           {TITLE}
         </Typography>
         <Box sx={{ display: "flex", alignItems: "center", gap: "20px" }}>
-          <Box sx={{ display: "flex", alignItems: "center", gap: "6px" }}>
-            <Typography sx={{ fontSize: 16, fontWeight: 700, color: risingColor, lineHeight: 1 }}>
-              {RISING_SYMBOL}
-            </Typography>
-            <Typography sx={{ fontSize: 14, color: t.inkSoft, lineHeight: 1 }}>
-              {RISING_LABEL}
-            </Typography>
-          </Box>
-          <Box sx={{ display: "flex", alignItems: "center", gap: "6px" }}>
-            <Typography sx={{ fontSize: 16, fontWeight: 700, color: fallingColor, lineHeight: 1 }}>
-              {FALLING_SYMBOL}
-            </Typography>
-            <Typography sx={{ fontSize: 14, color: t.inkSoft, lineHeight: 1 }}>
-              {FALLING_LABEL}
-            </Typography>
-          </Box>
-          <Box sx={{ display: "flex", alignItems: "center", gap: "6px" }}>
-            <svg width="20" height="14" aria-hidden="true">
-              <line
-                x1="2"
-                y1="12"
-                x2="18"
-                y2="2"
-                stroke={risingColor}
-                strokeWidth={2}
-                strokeDasharray="4 3"
-                strokeOpacity={0.75}
-              />
-            </svg>
-            <Typography sx={{ fontSize: 14, color: t.inkSoft, lineHeight: 1 }}>
-              {SUPPORT_LABEL}
-            </Typography>
-          </Box>
-          <Box sx={{ display: "flex", alignItems: "center", gap: "6px" }}>
-            <svg width="20" height="14" aria-hidden="true">
-              <line
-                x1="2"
-                y1="2"
-                x2="18"
-                y2="12"
-                stroke={fallingColor}
-                strokeWidth={2}
-                strokeDasharray="4 3"
-                strokeOpacity={0.75}
-              />
-            </svg>
-            <Typography sx={{ fontSize: 14, color: t.inkSoft, lineHeight: 1 }}>
-              {RESISTANCE_LABEL}
-            </Typography>
-          </Box>
+          {legendItems.map((item) => (
+            <Box key={item.label} sx={{ display: "flex", alignItems: "center", gap: "6px" }}>
+              {item.glyph ? (
+                <Typography
+                  sx={{ fontSize: 16, fontWeight: 700, color: item.color, lineHeight: 1 }}
+                >
+                  {item.glyph}
+                </Typography>
+              ) : (
+                <svg width="20" height="14" aria-hidden="true">
+                  <line
+                    x1="2"
+                    y1={item.rising ? 12 : 2}
+                    x2="18"
+                    y2={item.rising ? 2 : 12}
+                    stroke={item.color}
+                    strokeWidth={TREND_STROKE}
+                    strokeDasharray="4 3"
+                    strokeOpacity={TREND_OPACITY}
+                  />
+                </svg>
+              )}
+              <Typography sx={{ fontSize: 14, color: t.inkSoft, lineHeight: 1 }}>
+                {item.label}
+              </Typography>
+            </Box>
+          ))}
         </Box>
       </Box>
       <ChartsContainer
