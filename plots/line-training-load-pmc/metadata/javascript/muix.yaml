@@ -2,61 +2,53 @@ library: muix
 language: javascript
 specification_id: line-training-load-pmc
 created: '2026-06-13T21:09:36Z'
-updated: '2026-10-24T10:42:37Z'
-generated_by: gemini-4-argon
-adopted_from: 5b2bcb3e5e4dc5b3685a669c07cf3ab1b9918f69 (5b2bcb3e5e4dc5b3685a669c07cf3ab1b9918f69)
-workflow_run: 40086213206
+updated: '2026-12-12T19:54:34Z'
+generated_by: claude-sonnet
+workflow_run: 49018250100
 issue: 8646
-language_version: 22.23.3
-library_version: 9.16.0
+language_version: 22.23.5
+library_version: 9.18.1
 preview_url_light: https://storage.googleapis.com/anyplot-images/plots/line-training-load-pmc/javascript/muix/plot-light.png
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/line-training-load-pmc/javascript/muix/plot-dark.png
 preview_html_light: https://storage.googleapis.com/anyplot-images/plots/line-training-load-pmc/javascript/muix/plot-light.html
 preview_html_dark: https://storage.googleapis.com/anyplot-images/plots/line-training-load-pmc/javascript/muix/plot-dark.html
-quality_score: 85
+quality_score: 86
 review:
   strengths:
-  - Composes the chart from ChartsContainer with a time x axis and two y axes (load
-    on the left, TSB on the right, each labeled with its unit), so form values are
-    never read against the load scale
-  - 'CTL and ATL drawn with monotoneX curves: smooth without overshooting their daily
-    values; CTL visibly lags and smooths the spikier ATL'
-  - Two-toned TSB band (blue fresh, red fatigued) with exact zero-crossing interpolation,
-    plus a subtle dashed TSB = 0 reference line visible in both themes
+  - Composes the chart from ChartsContainer with AreaPlot, LinePlot and ScatterPlot
+    over a UTC date axis and two y axes (load left, TSB right, each labeled with its
+    unit), so form values are never read against the load scale
+  - TSB drawn as two native area series (clamped at 0, baseline 0) in blue and matte
+    red at 0.5 opacity, recognizable in both themes, with a subtle dashed TSB = 0
+    reference line bound to the secondary axis
+  - 'CTL and ATL as monotoneX curves: smooth without overshooting their daily values;
+    CTL visibly lags and smooths the spikier ATL'
   - Daily TSS as small 55 %-opacity dots on the load axis at their true values, reading
     as raw input without dominating the lines
-  - Custom legend glyphs match their marks (line strokes, translucent area swatches,
-    a dot), and the TSS entry names its axis
-  - Chrome fully theme-adaptive via ANYPLOT_TOKENS; data colors identical across light
-    and dark; seeded LCG data with realistic Base/Build/Peak/Taper periodization
+  - Legend glyphs match their marks (strokes, translucent swatches at the fill opacity,
+    a dot) and the TSS entry names its axis
+  - Chrome fully theme-adaptive via ANYPLOT_TOKENS; data colors identical across themes;
+    seeded EWMA data with realistic base/build/peak/taper periodization
   weaknesses:
-  - 'VQ-03 (dark): the Form (Fresh) fill (#4467A3 at 0.3 opacity) turns into a dark
-    navy that barely separates from the #1A1A17 page; the short positive TSB spikes
-    in mid-April, mid-May and mid-June are hard to make out → raise the fresh fill
-    so it reads clearly on the dark page (about 0.45–0.5 opacity, +0.15). Likely cause:
-    fillOpacity={0.3} on both TSB paths in TsbAreaLayer.'
-  - 'CQ-04 (code): lines 143–199 hand-build the two TSB polygons with a written-out
-    zero-crossing loop and SVG path strings, although MUI X line series fill to a
-    baseline natively → two line series on the tsb axis with area: true (data tsb
-    clamped to ≥ 0 and ≤ 0, baseline 0) styled via .MuiLineChart-area[data-series=…].
-    Likely cause: the custom TsbAreaLayer component instead of native area series.'
+  - 'Suggestion: the legend is hand-built HTML; MUI X''s ChartsLegend inside the composed
+    chart (with labels on the fresh and fatigued series) would carry it natively.'
   - 'Suggestion: the ''↑ Taper'' phase marker is an annotation the spec does not request;
     it can go without loss.'
   image_description: |-
     Light render (plot-light.png):
-      Background: warm off-white #FAF8F1, no pure white.
-      Chrome: title "line-training-load-pmc · javascript · muix · anyplot.ai" top-left in dark ink (~34 % of width); left axis "Training load (AU)" 0–200, right axis "Form / TSB (AU)" −50 to 50, x axis Mar–Aug 2025; dark-gray tick labels, subtle horizontal grid; bottom legend (CTL – Fitness, ATL – Fatigue, Form (Fresh), Form (Fatigued), Daily TSS (left axis)) all readable.
-      Data: CTL in brand green #009E73 rising smoothly 37 → 118 then easing in the taper; ATL in lavender spiking up to ~144 and dropping to ~45; TSB as a red translucent band below zero through the build and a blue band above zero in the taper (up to ~+43); dashed zero line; daily TSS as small ochre dots at their values (20–180); a dashed vertical "↑ Taper" marker in early July.
+      Background: warm off-white #FAF8F1, not pure white.
+      Chrome: title "line-training-load-pmc · javascript · muix · anyplot.ai" top-left in dark ink; left axis "Training load (AU)" 0–200, right axis "Form / TSB (AU)" about −55 to +55, x axis Mar–Aug 2025; dark-gray ticks, subtle horizontal grid; bottom legend (CTL – Fitness, ATL – Fatigue, Form (Fresh), Form (Fatigued), Daily TSS (left axis)) all readable.
+      Data: CTL in brand green #009E73 rising smoothly 37 → 118 and easing in the taper; ATL in lavender #C475FD spiking to ~144 and dropping to ~45; TSB as a matte-red #AE3030 band below zero through the build and a blue #4467A3 band above zero (short spikes mid-April, mid-May, mid-June, then up to ~+43 in the taper), both at 0.5 opacity; dashed zero line; daily TSS as small ochre #BD8233 dots at their values (19–179); dashed vertical "↑ Taper" marker in early July.
       Legibility verdict: PASS
 
     Dark render (plot-dark.png):
-      Background: warm near-black #1A1A17.
-      Chrome: title, axis titles, ticks and legend in light ink, all readable; no dark-on-dark text; grid subtle but visible.
-      Data: identical colors to the light render (green CTL, lavender ATL, ochre TSS dots, red/blue TSB band). The fatigued fill reads as dark maroon, the fresh fill as dark navy, which is recognizable in the taper block but faint for the short positive spikes.
+      Background: warm near-black #1A1A17, not pure black.
+      Chrome: title, axis titles, ticks, legend and Taper label in light ink, all readable; no dark-on-dark text; grid subtle but visible.
+      Data: categorical colors identical to the light render (green CTL, lavender ATL, ochre dots, blue/red TSB). The fatigued fill reads as maroon, the fresh fill as a clear slate blue, including the short positive spikes; the zero line is faint but visible along the band edge.
       Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
-      score: 29
+      score: 30
       max: 30
       items:
       - id: VQ-01
@@ -64,46 +56,49 @@ review:
         score: 8
         max: 8
         passed: true
-        comment: Title 22 px, ticks 14 px, axis titles 15 px, legend 14 px; readable
+        comment: Title 22 px, ticks 14 px, axis titles 15 px, legend 14 px; all readable
           in both themes
       - id: VQ-02
         name: No Overlap
         score: 6
         max: 6
         passed: true
-        comment: No text collisions; dots over lines/bands are translucent and hide
-          nothing
+        comment: No text collisions; translucent TSS dots over the lines and bands
+          hide nothing
       - id: VQ-03
         name: Element Visibility
-        score: 5
+        score: 6
         max: 6
         passed: true
-        comment: Fresh TSB fill faint on the dark page (defect line)
+        comment: Lines, dots and both TSB fills (0.5 opacity) clearly visible in both
+          themes, including the short positive spikes on the dark page
       - id: VQ-04
         name: Color Accessibility
         score: 2
         max: 2
         passed: true
-        comment: Blue/red form split and green/lavender lines are CVD-safe
+        comment: Blue/red form split and green/lavender lines are CVD-safe; no red-green
+          sole signal
       - id: VQ-05
         name: Layout & Canvas
         score: 4
         max: 4
         passed: true
-        comment: 3200x1800, balanced axes, no overflow
+        comment: 3200x1800, chart fills the canvas, balanced axes, no overflow or
+          clipping
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
         max: 2
         passed: true
-        comment: Both y axes labeled with units (AU)
+        comment: 'Both y axes labeled with units: Training load (AU), Form / TSB (AU)'
       - id: VQ-07
         name: Palette Compliance
         score: 2
         max: 2
         passed: true
-        comment: 'First series #009E73, Imprint palette, correct backgrounds in both
-          themes'
+        comment: 'CTL #009E73 first, Imprint palette (lavender, blue, ochre, matte
+          red for fatigued form), correct backgrounds in both themes'
     design_excellence:
       score: 10
       max: 20
@@ -113,22 +108,24 @@ review:
         score: 5
         max: 8
         passed: true
-        comment: Legend glyphs shaped per mark kind (stroke, translucent swatch, dot)
-          and axis hint in the TSS entry go beyond the baseline
+        comment: Legend glyphs shaped per mark kind (stroke, translucent swatch matching
+          the fill opacity, dot) and the '(left axis)' hint on the TSS entry go beyond
+          the baseline
       - id: DE-02
         name: Visual Refinement
         score: 3
         max: 6
         passed: true
-        comment: Exact zero-crossing fills so the two tones meet cleanly at the baseline;
-          subtle dashed zero line
+        comment: Stroke-less TSB fills under the lines, legend swatches matching the
+          0.5 fill opacity, a low-opacity dashed zero line that separates without
+          competing
       - id: DE-03
         name: Data Storytelling
         score: 2
         max: 6
         passed: false
-        comment: Default; the Taper marker is an unrequested annotation and earns
-          no credit
+        comment: Default; the Taper marker is an annotation the spec does not request
+          and earns no credit
     spec_compliance:
       score: 15
       max: 15
@@ -138,26 +135,30 @@ review:
         score: 5
         max: 5
         passed: true
-        comment: PMC with CTL/ATL lines, TSB band, TSS points
+        comment: 'PMC: CTL/ATL lines, two-toned TSB band on a secondary axis, daily
+          TSS points'
       - id: SC-02
         name: Required Features
         score: 4
         max: 4
         passed: true
-        comment: Secondary TSB axis, two-toned band, zero line, TSS points, legend
-          for all four quantities
+        comment: 'All Notes and C1–C5 met: smoother lagging CTL, two-toned TSB band
+          with zero line, light TSS dots, four-quantity legend, secondary labeled
+          TSB axis'
       - id: SC-03
         name: Data Mapping
         score: 3
         max: 3
         passed: true
-        comment: All marks at their values; monotoneX does not overshoot
+        comment: All marks at their values; monotoneX does not overshoot; load axis
+          from 0, TSB axis symmetric around 0
       - id: SC-04
         name: Title & Legend
         score: 3
         max: 3
         passed: true
-        comment: Mandated title; reader-friendly legend labels
+        comment: Mandated title; legend labels readable (CTL – Fitness, ATL – Fatigue,
+          Form (Fresh/Fatigued), Daily TSS)
     data_quality:
       score: 15
       max: 15
@@ -167,24 +168,25 @@ review:
         score: 6
         max: 6
         passed: true
-        comment: Build fatigue, recovery weeks, CTL lag and positive taper form all
-          visible
+        comment: Build fatigue, recovery weeks, CTL lag, rest-day TSS and positive
+          taper form all visible
       - id: DQ-02
         name: Realistic Context
         score: 5
         max: 5
         passed: true
-        comment: 180-day Base/Build/Peak/Taper season with rest days
+        comment: Realistic 180-day endurance season with base/build/peak/taper and
+          weekly rest days
       - id: DQ-03
         name: Appropriate Scale
         score: 4
         max: 4
         passed: true
-        comment: 'Checked: CTL/ATL from EWMA (1/42, 1/7) in code; TSB = previous-day
-          CTL − ATL; TSS 20–180, CTL ~37–118, TSB −38 to +43 are plausible; no Check
-          values in spec'
+        comment: 'Checked in code: CTL/ATL EWMA with 1/42 and 1/7; TSB = previous-day
+          CTL − ATL. Render: TSS 19–179, CTL ~37–118, ATL ~40–144, TSB about −38 to
+          +43, all plausible; no Check values in the spec'
     code_quality:
-      score: 9
+      score: 10
       max: 10
       items:
       - id: CQ-01
@@ -192,7 +194,8 @@ review:
         score: 3
         max: 3
         passed: true
-        comment: Linear module; React components are required by the harness/composition
+        comment: 'Linear module: imports, constants, data block, derived arrays, default-export
+          component the harness requires'
       - id: CQ-02
         name: Reproducibility
         score: 2
@@ -207,19 +210,19 @@ review:
         comment: All imports used
       - id: CQ-04
         name: Code Elegance
-        score: 1
+        score: 2
         max: 2
-        passed: false
-        comment: Hand-built TSB polygons (lines 143–199) where native area series
-          with baseline 0 apply (defect line)
+        passed: true
+        comment: Native area series with baseline 0 and data-series CSS selectors;
+          no written-out geometry
       - id: CQ-05
         name: Output & API
         score: 1
         max: 1
         passed: true
-        comment: Default export, skipAnimation, v9 API, sized from ANYPLOT_SIZE
+        comment: Default export, skipAnimation, v9 composition API, sized from ANYPLOT_SIZE
     library_mastery:
-      score: 7
+      score: 6
       max: 10
       items:
       - id: LM-01
@@ -227,32 +230,32 @@ review:
         score: 4
         max: 5
         passed: true
-        comment: ChartsContainer composition with per-series axis ids, LinePlot/ScatterPlot/ChartsGrid/ChartsYAxis
-          primitives
+        comment: 'ChartsContainer composition with AreaPlot/LinePlot/ScatterPlot,
+          per-series axis ids on two y axes, native area: true + baseline for the
+          TSB band'
       - id: LM-02
         name: Distinctive Features
-        score: 3
+        score: 2
         max: 5
-        passed: true
-        comment: Custom SVG layer driven by useXScale/useYScale hooks inside the composed
-          chart; ChartsReferenceLine bound to the secondary axis
+        passed: false
+        comment: Mixed line/area/scatter series composed in one container bound to
+          two y axes; ChartsReferenceLine bound to the secondary axis
   verdict: APPROVED
   model: claude-opus-5-5
-  criteria_version: qc-899b86ffde.aqr-869a70087c.sg-c73b4641dd.lib-f7283eb626
-  rendered_at: '2026-10-24T10:38:13Z'
+  criteria_version: qc-933b623afc.aqr-60cf7fd770.sg-461c4c05fa.lib-56c14fb5c8
+  rendered_at: '2026-12-12T19:51:01Z'
 impl_tags:
   dependencies: []
   techniques:
   - twin-axes
-  - custom-legend
   - layer-composition
-  - reference-lines
+  - custom-legend
   - annotations
   patterns:
   - data-generation
   dataprep:
-  - rolling-window
   - time-series
+  - rolling-window
   styling:
   - alpha-blending
-  - minimal-chrome
+  - grid-styling
