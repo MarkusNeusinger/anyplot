@@ -75,12 +75,11 @@ const annotPlugin = {
     // Axis readouts for the unknown sample
     const xPx = scales.x.getPixelForValue(unknownConc);
     const yPx = scales.y.getPixelForValue(unknownAbs);
-    ctx.fillStyle = t.palette[4];
+    ctx.fillStyle = t.palette[1];
     ctx.font = `bold 15px -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif`;
     ctx.textAlign = 'left';
     ctx.fillText(`A = ${unknownAbs.toFixed(3)}`, left + 16, yPx - 8);
-    ctx.textAlign = 'center';
-    ctx.fillText(`c = ${unknownConc.toFixed(1)} mg/L`, xPx, bottom - 28);
+    ctx.fillText(`c = ${unknownConc.toFixed(1)} mg/L`, xPx + 10, bottom - 28);
 
     ctx.restore();
   }
@@ -124,6 +123,7 @@ new Chart(canvas, {
         pointRadius: 0,
         tension: 0,
         borderWidth: 3,
+        pointStyle: "line",
         showLine: true,
         order: 4,
       },
@@ -140,7 +140,7 @@ new Chart(canvas, {
       {
         label: "Unknown Sample",
         data: [{ x: unknownConc, y: unknownAbs }],
-        backgroundColor: t.palette[4],
+        backgroundColor: t.palette[1],
         borderColor: t.pageBg,
         borderWidth: 2,
         pointRadius: 13,
@@ -151,7 +151,7 @@ new Chart(canvas, {
       {
         label: "_h_dash",
         data: [{ x: -0.5, y: unknownAbs }, { x: unknownConc, y: unknownAbs }],
-        borderColor: t.palette[4],
+        borderColor: t.palette[1],
         borderDash: [8, 5],
         borderWidth: 2,
         pointRadius: 0,
@@ -162,7 +162,7 @@ new Chart(canvas, {
       {
         label: "_v_dash",
         data: [{ x: unknownConc, y: -0.02 }, { x: unknownConc, y: unknownAbs }],
-        borderColor: t.palette[4],
+        borderColor: t.palette[1],
         borderDash: [8, 5],
         borderWidth: 2,
         pointRadius: 0,
