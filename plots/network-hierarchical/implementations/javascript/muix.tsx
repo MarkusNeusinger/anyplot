@@ -1,7 +1,7 @@
 // anyplot.ai
 // network-hierarchical: Hierarchical Network Graph with Tree Layout
-// Library: muix 9.16.0 | JavaScript 22.23.3
-// Quality: 87/100 | Updated: 2026-10-24
+// Library: muix 9.18.1 | JavaScript 22.23.5
+// Quality: 81/100 | Updated: 2026-12-12
 
 import * as React from "react";
 import { ChartsContainer } from "@mui/x-charts/ChartsContainer";
@@ -22,7 +22,7 @@ const Y_BOTTOM_PAD_SHARE = 0.19;
 const EDGE_OPACITY = 0.62;
 
 // Columns: set these to your data's column names
-const NODE_ID = "Node ID"; // role: id
+const NODE_ID = "Node ID"; // role: node
 const LABEL = "Role"; // role: label
 const PARENT_ID = "Reports to"; // role: parent
 
@@ -107,12 +107,13 @@ for (const row of data) {
 }
 
 for (const node of allNodes) {
-  if (node.parentId !== null) {
-    nodesById.get(node.parentId)!.children.push(node.id);
+  const parent = node.parentId !== null ? nodesById.get(node.parentId) : undefined;
+  if (parent) {
+    parent.children.push(node.id);
   }
 }
 
-const rootNode = allNodes.find((n) => n.parentId === null)!;
+const rootNode = allNodes.find((n) => n.parentId === null || !nodesById.has(n.parentId)) ?? allNodes[0];
 const branchRootIds = rootNode.children;
 const branches = branchRootIds.map((id) => nodesById.get(id)!.label);
 
@@ -130,6 +131,9 @@ while (stack.length > 0) {
     stack.push(child);
   }
 }
+
+// Keep only nodes reachable from the root (rows whose parent is absent are dropped)
+allNodes.splice(0, allNodes.length, ...dfsOrder);
 
 const maxLevel = Math.max(...allNodes.map((n) => n.level));
 
@@ -155,8 +159,8 @@ for (let i = dfsOrder.length - 1; i >= 0; i -= 1) {
 
 const edges: Array<{ parent: TreeNode; child: TreeNode }> = [];
 for (const node of allNodes) {
-  if (node.parentId !== null) {
-    edges.push({ parent: nodesById.get(node.parentId)!, child: node });
+  if (node !== rootNode) {
+    edges.push({ parent: nodesById.get(node.parentId!)!, child: node });
   }
 }
 
