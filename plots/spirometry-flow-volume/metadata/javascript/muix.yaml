@@ -2,13 +2,12 @@ library: muix
 language: javascript
 specification_id: spirometry-flow-volume
 created: '2026-06-17T04:24:05Z'
-updated: '2026-11-08T05:55:46Z'
-generated_by: claude-opus-5-5
-adopted_from: 15621eb45ad257e4dbb2370553f484cc1588efea (15621eb45ad257e4dbb2370553f484cc1588efea)
-workflow_run: 42452372836
+updated: '2026-12-12T22:43:12Z'
+generated_by: claude-sonnet
+workflow_run: 49035364292
 issue: 4557
-language_version: 22.23.4
-library_version: 9.17.0
+language_version: 22.23.5
+library_version: 9.18.1
 preview_url_light: https://storage.googleapis.com/anyplot-images/plots/spirometry-flow-volume/javascript/muix/plot-light.png
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/spirometry-flow-volume/javascript/muix/plot-dark.png
 preview_html_light: https://storage.googleapis.com/anyplot-images/plots/spirometry-flow-volume/javascript/muix/plot-light.html
@@ -17,45 +16,37 @@ quality_score: 90
 review:
   strengths:
   - 'The measured loop shows the textbook mild-obstruction shape: a sharp rise to
-    PEF at 0.35 L, then a descending limb scooped toward the volume axis (power 2.0).
-    The predicted-normal limb beside it declines linearly (power 1.0), so the diagnostic
-    contrast reads at once in both themes.'
-  - PEF, FEV1 and FVC are computed from the data, not typed in. PEF is the max of
-    the measured expiratory flow, and the marker sits on the curve's highest sample.
-    FVC is the loop width (5.00 L, matching the x extent). FEV1 (3.39 L) comes from
-    integrating dV/flow along the expiratory limb to 1 s, so FEV1/FVC = 68 % agrees
-    with the scooped limb.
+    PEF at 0.35 L, then a descending limb scooped toward the volume axis, beside a
+    linearly declining predicted limb, so the diagnostic contrast reads at once in
+    both themes.'
+  - 'PEF, FEV1 and FVC are computed from the data: PEF is the max of the measured
+    expiratory flow and its marker sits on the curve''s highest sample, FVC is the
+    loop width (5.00 L), and FEV1 (3.39 L) comes from integrating dV/flow along the
+    expiratory limb to 1 s.'
   - 'Idiomatic MUI X composition: two x axes (one hidden with position: ''none'')
-    carry the measured and predicted volume grids under one LineChart. Per-series
+    carry the measured and predicted volume grids under one LineChart, per-series
     styling goes through ''.MuiLineChart-line[data-series=...]'' sx selectors, and
     ChartsReferenceLine draws the zero-flow line.'
-  - A custom child component uses useXScale / useYScale / useDrawingArea to place
-    the PEF marker, its leader line and the clinical-values panel in data and drawing-area
+  - A child component uses useXScale / useYScale / useDrawingArea to place the PEF
+    marker, its leader line and the legend-plus-values panel in data and drawing-area
     coordinates inside the chart's SVG.
-  - 'Measured is solid brand green at 3.5 px and predicted is a 2.5 px dashed inkSoft
-    line, so the measured loop stays dominant. All chrome (tick labels, axis titles,
-    panel fill #FFFDF6/#242420, grid) comes from theme tokens and reads cleanly in
-    both renders.'
-  - The PEF label uses a page-colored halo (paint-order stroke) and a bold weight.
-    In the panel, muted keys and bold right-aligned values sit below a divider rule,
-    a clear typographic hierarchy.
+  - Measured is solid brand green at 3.5 px and predicted a 2.5 px dashed inkSoft
+    line, so the measured loop stays dominant; all chrome comes from theme tokens
+    and reads cleanly in both renders.
   weaknesses:
-  - 'Suggestion: the mandated title fills only about 35 % of the plot width at 22
-    px; a slightly larger title (about 26–28 px) would give the header more presence.'
-  - 'Suggestion: the ''Expiration ▲ / Inspiration ▼'' notes are small and sit in the
-    middle of the loop; they could be dropped or tucked to the left near the y axis
-    to leave the loop interior cleaner.'
+  - 'Suggestion: the ''Expiration ▲ / Inspiration ▼'' notes sit in the middle of the
+    loop; tucking them near the y axis would leave the loop interior cleaner.'
   image_description: |-
     Light render (plot-light.png):
       Background: warm off-white #FAF8F1 across the canvas, no white panel.
-      Chrome: centered bold title "spirometry-flow-volume · javascript · muix · anyplot.ai" in dark ink. Axis titles "Volume (L)" and "Flow (L/s)" are dark. Tick labels 0–5 on x and −6 to 10 on y are dark grey. Grid on both axes is subtle and thin. Left and bottom axis lines only. A dark solid zero-flow reference line. Small "Expiration ▲" and "Inspiration ▼" notes sit just above and below zero at mid-volume. The top-right panel (#FFFDF6 fill, thin border) holds the legend (solid green "Measured", dashed grey "Predicted normal"), a divider, and rows PEF 9.5 L/s, FEV1 3.39 L, FVC 5.00 L, FEV1/FVC 68 % (bold values). The panel is clear of both loops. All text readable.
-      Data: the measured loop is solid brand green #009E73. Its expiratory limb rises sharply to a green PEF dot at about 0.35 L / 9.5 L/s, labeled "PEF 9.5 L/s" with a thin leader line. It then declines in a scooped curve to 0 at 5.0 L. Its inspiratory limb is a U-shaped curve to about −5.9 L/s, closing the loop at 0 and 5 L. The predicted loop is dashed dark grey: a peak of about 10.6 L/s, a linear decline to 5.6 L, and an inspiratory trough of about −6.6 L/s. It is clearly secondary to the green.
+      Chrome: centered bold title "spirometry-flow-volume · javascript · muix · anyplot.ai" in dark ink. Axis titles "Volume (L)" and "Flow (L/s)" dark; tick labels 0-5 on x and -6 to 10 on y in dark grey. Subtle grid on both axes, left and bottom axis lines only, dark solid zero-flow line. Small "Expiration ▲" / "Inspiration ▼" notes just above and below zero at mid-volume. Top-right panel (light elevated fill, thin border) holds the legend (solid green "Measured", dashed grey "Predicted normal"), a divider and rows PEF 9.5 L/s, FEV1 3.39 L, FVC 5.00 L, FEV1/FVC 68 % with bold values; the panel is clear of both loops.
+      Data: measured loop in solid #009E73: the expiratory limb rises sharply to a green PEF dot at about 0.35 L / 9.5 L/s, labeled "PEF 9.5 L/s" with a leader line, then declines in a scooped curve to 0 at 5.0 L; the inspiratory limb is a U-shaped curve to about -5.9 L/s, closing the loop at 0 and 5 L. Predicted loop dashed dark grey: peak about 10.6 L/s, linear decline to 5.6 L, trough about -6.6 L/s, clearly secondary.
       Legibility verdict: PASS
 
     Dark render (plot-dark.png):
       Background: warm near-black #1A1A17.
-      Chrome: title, axis titles and tick labels render in light ink. The grid is subtle light lines, the zero line is light grey, and the panel uses the #242420 fill with light text and bold light values. Leader line and PEF label are light, with no dark-on-dark text anywhere.
-      Data: the measured loop and PEF dot are the same #009E73 green as in light. The predicted dashed loop flips to the light inkSoft neutral (chrome-adaptive reference), and the data positions are identical.
+      Chrome: title, axis titles and tick labels in light ink; subtle light grid; light-grey zero line; panel with dark elevated fill, light text and bold light values; PEF label and leader line light. No dark-on-dark text anywhere.
+      Data: measured loop and PEF dot in the same #009E73 as the light render; the predicted dashed loop flips to the light inkSoft neutral; data positions identical.
       Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
@@ -67,35 +58,36 @@ review:
         score: 8
         max: 8
         passed: true
-        comment: Explicit sizes (title 22, axis titles 16, ticks 14, panel 15 CSS
-          px at dpr 2); all text readable in both themes
+        comment: Explicit sizes (title 22, axis titles 16, ticks 14, panel and PEF
+          label 15 CSS px at dpr 2); all text readable in both themes
       - id: VQ-02
         name: No Overlap
         score: 6
         max: 6
         passed: true
-        comment: No text collisions; panel, PEF label and limb notes clear of the
-          curves
+        comment: No text collisions; panel, PEF label and limb notes sit clear of
+          both loops
       - id: VQ-03
         name: Element Visibility
         score: 6
         max: 6
         passed: true
-        comment: 3.5 px measured and 2.5 px dashed predicted lines are clear; PEF
-          dot prominent with page-colored ring; legend line samples match the series
+        comment: 3.5 px measured and 2.5 px dashed predicted lines read clearly; PEF
+          dot ringed in page color; legend line samples match the series in both themes
       - id: VQ-04
         name: Color Accessibility
         score: 2
         max: 2
         passed: true
-        comment: Green vs neutral grey plus solid vs dashed — distinction does not
-          rely on hue
+        comment: Measured and predicted differ by hue, lightness and solid vs dashed,
+          so no hue-only signal
       - id: VQ-05
         name: Layout & Canvas
         score: 4
         max: 4
         passed: true
-        comment: 3200x1800, balanced margins, nothing cut off, padded domains
+        comment: 3200x1800, loop fills the drawing area with padded domains, nothing
+          cut off; small mandated title is no deduction
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
@@ -107,7 +99,7 @@ review:
         score: 2
         max: 2
         passed: true
-        comment: 'Measured is #009E73; predicted uses the theme-adaptive neutral;
+        comment: 'Measured #009E73; predicted uses the theme-adaptive inkSoft neutral;
           backgrounds #FAF8F1 / #1A1A17; data color identical across themes'
     design_excellence:
       score: 13
@@ -115,27 +107,25 @@ review:
       items:
       - id: DE-01
         name: Aesthetic Sophistication
-        score: 6
+        score: 5
         max: 8
-        passed: true
-        comment: 'Beyond baseline: halo-stroked bold PEF label, two-weight key/value
-          panel with divider rule and right-aligned bold values, muted direction notes'
+        passed: false
+        comment: 'Beyond baseline: halo-stroked bold PEF label and a key/value panel
+          with muted keys, bold right-aligned values and a divider rule'
       - id: DE-02
         name: Visual Refinement
         score: 4
         max: 6
-        passed: true
-        comment: Panel inset aligned to the drawing area corner, leader line offset
-          from the PEF dot, data-derived domain padding, stroke-weight hierarchy measured
-          3.5 vs predicted 2.5
+        passed: false
+        comment: Panel inset to the drawing-area corner, leader line offset from the
+          PEF dot, data-derived domain padding, stroke-weight hierarchy 3.5 vs 2.5
       - id: DE-03
         name: Data Storytelling
-        score: 3
+        score: 4
         max: 6
-        passed: true
-        comment: Scooped measured limb set against a linear predicted limb, with the
-          FEV1/FVC ratio (68 %) in the panel, points the viewer to the obstructive
-          pattern
+        passed: false
+        comment: Scooped measured limb set against the linear predicted limb, with
+          a computed FEV1/FVC ratio (68 %) that points to the obstructive pattern
     spec_compliance:
       score: 15
       max: 15
@@ -145,29 +135,29 @@ review:
         score: 5
         max: 5
         passed: true
-        comment: Closed flow-volume loop with predicted overlay
+        comment: Closed flow-volume loop with a predicted overlay
       - id: SC-02
         name: Required Features
         score: 4
         max: 4
         passed: true
-        comment: PEF marked on the peak; FEV1, FVC, PEF values in a text box; dashed
-          predicted loop; correct axis labels; closed loop; solid vs dashed styling
-          — all Notes and 'A good version shows' bullets met
+        comment: 'PEF marked on the peak; FEV1, FVC, PEF values in a text box; dashed
+          predicted loop; axis labels; closed loop; solid vs dashed: all Notes and
+          C1-C5 met'
       - id: SC-03
         name: Data Mapping
         score: 3
         max: 3
         passed: true
         comment: Linear curves through the samples (no spline overshoot); marks at
-          data values; all data within the axes
+          data values; all data inside the axes
       - id: SC-04
         name: Title & Legend
         score: 3
         max: 3
         passed: true
         comment: Title in the mandated format; legend entries 'Measured' / 'Predicted
-          normal' read well
+          normal' match the lines
     data_quality:
       score: 15
       max: 15
@@ -177,24 +167,24 @@ review:
         score: 6
         max: 6
         passed: true
-        comment: Shows sharp rise to PEF, scooped decline (obstruction) vs linear
+        comment: Sharp rise to PEF, scooped (obstructive) decline beside a linear
           predicted decline, U-shaped inspiratory limb, loop closure
       - id: DQ-02
         name: Realistic Context
         score: 5
         max: 5
         passed: true
-        comment: Adult mild obstructive pattern vs predicted normal — neutral clinical
-          scenario
+        comment: Adult mild obstructive pattern against predicted normal, a neutral
+          clinical scenario
       - id: DQ-03
         name: Appropriate Scale
         score: 4
         max: 4
         passed: true
-        comment: 'Checked: PEF 9.5 L/s equals the curve maximum (marker on the peak),
-          FVC 5.00 L equals the loop width on the x axis, FEV1 3.39 L follows from
-          the integrated dV/flow, FEV1/FVC 68 % plausible for mild obstruction; predicted
-          PEF 10.6 L/s, FVC 5.6 L plausible adult values'
+        comment: 'Checked: PEF 9.5 L/s equals the curve maximum where the dot sits;
+          FVC 5.00 L equals the loop width on the x axis; FEV1 3.39 L follows from
+          integrating dV/flow to 1 s; predicted PEF 10.6 L/s and FVC 5.6 L plausible
+          adult values. The spec carries no Check values'
     code_quality:
       score: 10
       max: 10
@@ -205,7 +195,7 @@ review:
         max: 3
         passed: true
         comment: Module-level data and computation; the one child component exists
-          because MUI X scale hooks must run inside the chart context
+          because the MUI X scale hooks must run inside the chart context
       - id: CQ-02
         name: Reproducibility
         score: 2
@@ -217,14 +207,14 @@ review:
         score: 2
         max: 2
         passed: true
-        comment: All imports used
+        comment: Every import is used
       - id: CQ-04
         name: Code Elegance
         score: 2
         max: 2
         passed: true
-        comment: Appropriate complexity; FEV1 integration is short and no library
-          call provides it
+        comment: Appropriate complexity; the short FEV1 integration has no library
+          equivalent
       - id: CQ-05
         name: Output & API
         score: 1
@@ -241,30 +231,30 @@ review:
         name: Idiomatic Usage
         score: 4
         max: 5
-        passed: true
-        comment: Two x axes with separate volume grids, data-series sx selectors,
-          ChartsReferenceLine composed as a child of LineChart
+        passed: false
+        comment: 'Two x axes (one hidden with position: ''none'') carry the measured
+          and predicted volume grids under one LineChart; data-series sx selectors;
+          ChartsReferenceLine composed as a child'
       - id: LM-02
         name: Distinctive Features
         score: 3
         max: 5
-        passed: true
+        passed: false
         comment: useXScale / useYScale / useDrawingArea hooks drive a custom SVG overlay
-          in data coordinates inside the chart
+          placed in data coordinates inside the chart
   verdict: APPROVED
   model: claude-opus-5-5
-  criteria_version: qc-899b86ffde.aqr-869a70087c.sg-c73b4641dd.lib-f7283eb626
-  rendered_at: '2026-11-08T05:52:45Z'
+  criteria_version: qc-933b623afc.aqr-60cf7fd770.sg-461c4c05fa.lib-56c14fb5c8
+  rendered_at: '2026-12-12T22:40:21Z'
 impl_tags:
   dependencies: []
   techniques:
   - annotations
   - custom-legend
+  - reference-lines
   - layer-composition
-  - html-export
-  - hover-tooltips
   patterns:
   - data-generation
   dataprep: []
   styling:
-  - grid-styling
+  - publication-ready
