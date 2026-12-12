@@ -8,6 +8,7 @@ so the module stays at a few seconds and needs no network.
 
 from __future__ import annotations
 
+import hashlib
 import json
 import os
 import re
@@ -17,6 +18,7 @@ from pathlib import Path
 
 import pytest
 
+from automation.scripts.impl_header import replace_js_header
 from core import smoke_run
 from core.smoke_run import (
     SmokeRun,
@@ -582,6 +584,160 @@ class TestHelpers:
         assert code_sha256("# Theme tokens\ndf <- data.frame(x = 1:3, y = c(2, 4, 6))\n") == (
             "1316c8a2c9abced0df39f88e9fe422c04ecac5da89853872b7cce96b160f753f"
         )
+
+    @pytest.mark.parametrize(
+        ("rel_path", "expected_sha"),
+        [
+            (
+                "acf-pacf/implementations/julia/makie.jl",
+                "75c49dedf94060acc27830ad6a98e28161f67ad13d5578fccf21379e0a62e3db",
+            ),
+            (
+                "arc-basic/implementations/julia/makie.jl",
+                "46b520d9abf8defcbb41d8ba9b288237335dacaa156b1300475e912bb7d5bdef",
+            ),
+            (
+                "bar-grouped/implementations/julia/makie.jl",
+                "4376300be4acd62831dd19aca4064d6173e28ffbce6c73b8981b9ebfdf245470",
+            ),
+            (
+                "box-basic/implementations/julia/makie.jl",
+                "4419711bcec225192fa2790ad9b6b5ae2d6e95bd04014aba8966e45cf0151903",
+            ),
+            (
+                "sparkline-basic/implementations/julia/makie.jl",
+                "81183761a32c6862ee050c7906e8abe295022c168009c3a4cc8cf5bd0513e270",
+            ),
+        ],
+    )
+    def test_code_sha256_preserves_pinned_julia_hashes(self, rel_path: str, expected_sha: str) -> None:
+        text = (PINNED_PLOTS / rel_path).read_text(encoding="utf-8")
+        assert code_sha256(text, "julia") == expected_sha
+
+    def test_code_sha256_applies_the_javascript_rule_only_for_javascript(self) -> None:
+        """Python, R, and Julia keep their rules even when a source opens with `// anyplot.ai`."""
+        slash_opening = "// anyplot.ai\n// Quality: pending | Created: 2026-12-11\nx = 1 // 2\n"
+        pinned_unstripped = "e5be37ba27768b8021859956c82a58029ebcfff7da0cc0a8dfd44b0ac65a8be1"
+        assert code_sha256(slash_opening, "javascript") == code_sha256("x = 1 // 2\n", "javascript")
+        for language in (None, "python", "r", "julia"):
+            assert code_sha256(slash_opening, language) == pinned_unstripped
+        py_text = (PINNED_PLOTS / "acf-pacf/implementations/python/altair.py").read_text(encoding="utf-8")
+        assert code_sha256(py_text, "python") == "1738f6422eda53e14b56922a16a11a9fb853f7b460623881a6c29f870c59d1bd"
+        r_text = (PINNED_PLOTS / "acf-pacf/implementations/r/ggplot2.R").read_text(encoding="utf-8")
+        assert code_sha256(r_text, "r") == "e97b0e50797427319aa2c304b759230cd781e3e18911434fd12f104dc43a3ad9"
+
+    _JS_NEW_HEADER = (
+        "// anyplot.ai\n"
+        "// gauge-basic: Basic Gauge Chart\n"
+        "// Library: d3 7.9.0 | JavaScript 22.23.3\n"
+        "// Quality: 93/100 | Updated: 2026-12-11"
+    )
+
+    def test_code_sha256_javascript_catalogue_header_rewrite_loop(self) -> None:
+        js_files = sorted(PINNED_PLOTS.glob("*/implementations/javascript/*.*"))
+        assert len(js_files) >= 1600
+        assert {path.suffix for path in js_files} == {".js", ".tsx"}
+        for path in js_files:
+            text = path.read_text(encoding="utf-8")
+            rewritten = replace_js_header(text, self._JS_NEW_HEADER)
+            assert code_sha256(text, "javascript") == code_sha256(rewritten, "javascript"), path
+
+    def test_code_sha256_javascript_directive_above_header(self) -> None:
+        old = (
+            "// anyplot.ai\n"
+            "// gauge-basic: Basic Gauge Chart\n"
+            "// Library: d3 7.9.0 | JavaScript 22.22.3\n"
+            "// Quality: pending | Created: 2026-06-30\n"
+        )
+        directive = "//# anyplot-orientation: square\n"
+        code = "const t = window.ANYPLOT_TOKENS;\nconst value = 68;\n"
+        for before in (
+            directive + old + "\n" + code,
+            directive + "\n" + old + "\n" + code,
+            directive + "//# anyplot-other: x\n" + old + code,
+            directive.replace("\n", "\r\n") + old.replace("\n", "\r\n") + code.replace("\n", "\r\n"),
+        ):
+            rewritten = replace_js_header(before, self._JS_NEW_HEADER)
+            assert rewritten.startswith(self._JS_NEW_HEADER + "\n")
+            assert code_sha256(before, "javascript") == code_sha256(rewritten, "javascript")
+
+    def test_code_sha256_javascript_stale_second_header_block(self) -> None:
+        old = (
+            "// anyplot.ai\n"
+            "// gauge-basic: Basic Gauge Chart\n"
+            "// Library: d3 7.9.0 | JavaScript 22.23.1\n"
+            "// Quality: 90/100 | Created: 2026-06-30\n"
+        )
+        stale = (
+            "// anyplot.ai\n"
+            "// gauge-basic: Basic Gauge Chart\n"
+            "// Library: MUI X Charts | React | Node 22\n"
+            "// License: @mui/x-charts - MIT (community).\n"
+            "// Quality: pending | Created: 2026-06-30\n"
+        )
+        directive = "//# anyplot-orientation: square\n"
+        code = "const t = window.ANYPLOT_TOKENS;\nconst value = 68;\n"
+        for before in (
+            old + directive + stale + "\n" + code,
+            old + directive + stale + code,
+            old + directive + "\n" + stale + "\n" + code,
+            old + directive + old + stale + "\n" + code,
+            directive + old + stale + "\n" + code,
+        ):
+            rewritten = replace_js_header(before, self._JS_NEW_HEADER)
+            assert code_sha256(before, "javascript") == code_sha256(rewritten, "javascript")
+
+    def test_code_sha256_javascript_comment_below_header_and_headerless_shapes(self) -> None:
+        old = (
+            "// anyplot.ai\n"
+            "// gauge-basic: Basic Gauge Chart\n"
+            "// Library: d3 7.9.0 | JavaScript 22.23.1\n"
+            "// Quality: pending | Created: 2026-06-30\n"
+        )
+        directive = "//# anyplot-orientation: square\n"
+        comment = "// Data: a fixed 68 % completion.\n"
+        code = "const t = window.ANYPLOT_TOKENS;\nconst value = 68;\n"
+        for before in (
+            old + comment + code,
+            directive + old + comment + code,
+            old + directive + comment + "\n" + code,
+            old + directive + "// anyplot.ai renders this in two themes\n" + code,
+            "// Basic gauge\n// drawn with d3\n" + code,
+            code,
+            directive + code,
+            old + "//# anyplot-orientation: square",
+        ):
+            rewritten = replace_js_header(before, self._JS_NEW_HEADER)
+            assert code_sha256(before, "javascript") == code_sha256(rewritten, "javascript")
+        # A comment right below `Quality:` is code comment, not header: changing or dropping it changes the hash.
+        assert code_sha256(old + comment + code, "javascript") != code_sha256(old + code, "javascript")
+
+    def test_code_sha256_javascript_equals_the_writer_on_edge_shapes(self) -> None:
+        # Each shape catches a variant of the rule that the catalogue loop misses: a CRLF stale block, a header
+        # without `Quality:` above a directive, and a code comment below a stale block's `Quality:` line.
+        for text in (
+            "// anyplot.ai\r\n// Quality: 1\r\n//# d: 1\r\n// anyplot.ai\r\n// Quality: 2\r\nconst x = 1;\r\n",
+            "// lead\n//# d: 1\nconst x = 1;\n",
+            "// anyplot.ai\n// Quality: 1\n//# d\n// anyplot.ai\n// Quality: 2\n// code comment\nconst x = 1;\n",
+        ):
+            expected = hashlib.sha256(replace_js_header(text, "")[1:].strip().encode("utf-8")).hexdigest()
+            assert code_sha256(text, "javascript") == expected, text
+            rewritten = replace_js_header(text, self._JS_NEW_HEADER)
+            assert code_sha256(rewritten, "javascript") == expected, text
+
+    def test_code_sha256_javascript_changes_when_code_or_directive_changes(self) -> None:
+        header = (
+            "// anyplot.ai\n"
+            "// area-basic: Basic Area Chart\n"
+            "// Library: d3 7.9.0 | JavaScript 22.22.3\n"
+            "// Quality: 84/100 | Created: 2026-06-02\n"
+        )
+        base = header + "//# anyplot-orientation: landscape\n\nconst value = 68;\n"
+        assert code_sha256(base, "javascript") != code_sha256(
+            base.replace("const value = 68;", "const value = 69;"), "javascript"
+        )
+        assert code_sha256(base, "javascript") != code_sha256(base.replace("landscape", "square"), "javascript")
+        assert code_sha256(base, "javascript") != code_sha256(header + "\nconst value = 68;\n", "javascript")
 
     def test_the_traceback_names_the_innermost_line_of_the_script(self, tmp_path: Path) -> None:
         script = tmp_path / "matplotlib.py"

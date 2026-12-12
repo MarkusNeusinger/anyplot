@@ -1,4 +1,4 @@
-"""automation/scripts/adapt_record.py: impl-review's adapt records, one per side of a Python, R, or Julia pair.
+"""automation/scripts/adapt_record.py: impl-review's adapt records, one per side of a Python, R, Julia, or JavaScript pair.
 
 The record format is the interface to the regen gate (`regen_gate.py adapt-route` and
 `decide --adapt-new/--adapt-prev`), so the tests pin the derived status table, the
@@ -21,6 +21,7 @@ import pytest
 
 from automation.scripts import adapt_record as ar
 from automation.scripts import readiness_record, regen_gate
+from automation.scripts.impl_header import replace_js_header
 from core import adaptability, smoke_run
 
 
@@ -165,6 +166,18 @@ class TestSharedCopies:
             "# anyplot.ai\n# bar-grouped: Grouped Bar Chart\n# Quality: pending\n#\n#\tNote\n\nusing CairoMakie\n"
         )
         jl_scored = jl_headed.replace("Quality: pending\n#\n#\tNote", "Quality: 82/100 | Updated: 2026-12-07")
+        js_headed = (
+            "// anyplot.ai\n// bar-grouped: Grouped Bar Chart\n// Library: d3 7.9.0 | JavaScript 22.23.3\n"
+            "// Quality: pending | Created: 2026-06-30\n//# anyplot-orientation: landscape\n\nconst x = 1;\n"
+        )
+        js_scored = js_headed.replace("pending | Created: 2026-06-30", "88/100 | Updated: 2026-12-11")
+        js_directive_first = "//# anyplot-orientation: landscape\n" + js_headed.replace(
+            "//# anyplot-orientation: landscape\n", ""
+        )
+        js_stale = (
+            "// anyplot.ai\n// Quality: 80/100\n//# anyplot-orientation: landscape\n"
+            "// anyplot.ai\n// Quality: pending\n\nconst x = 1;\n"
+        )
         for text in (
             SOURCE,
             UNCONVERTED.read_text(encoding="utf-8"),
@@ -183,10 +196,23 @@ class TestSharedCopies:
             "# anyplot.ai\n#= block =#\nusing CairoMakie\n",
             "# anyplot.ai\n#!/usr/bin/env julia\nusing CairoMakie\n",
             "# bar-grouped: missing anchor\nusing CairoMakie\n",
+            js_headed,
+            js_scored,
+            js_directive_first,
+            js_stale,
+            js_headed.replace("\n", "\r\n"),
+            "// anyplot.ai\n// Quality: pending\n// code comment\nconst x = 1;\n",
+            "// lead without quality\nconst x = 1;\n",
+            "//# anyplot-orientation: square",
             "x = 1\n",
             "",
         ):
-            assert ar.code_sha256(text) == smoke_run.code_sha256(text) == readiness_record.code_sha256(text)
+            for language in (None, "python", "r", "julia", "javascript"):
+                assert (
+                    ar.code_sha256(text, language)
+                    == smoke_run.code_sha256(text, language)
+                    == readiness_record.code_sha256(text, language)
+                )
 
     def test_rule_order_is_the_checkers(self):
         assert ar.RULE_ORDER == adaptability.RULE_ORDER
@@ -779,3 +805,124 @@ class TestJuliaRecord:
         record = self._julia_record(tmp_path, source_text=edited)
         assert (record["status"], record["why"]) == ("unknown", "smoke_stale")
         assert (record["smoke"]["status"], record["smoke"]["fresh"]) == ("stale", False)
+
+
+JS_SOURCE = (
+    "// anyplot.ai\n"
+    "// bar-grouped: Grouped Bar Chart\n"
+    "// Library: d3 7.9.0 | JavaScript 22.22.3\n"
+    "// Quality: pending | Created: 2026-12-11\n"
+    "//# anyplot-orientation: landscape\n\n"
+    "const t = window.ANYPLOT_TOKENS;\n"
+    "const data = [{ Quarter: 'Q1', Sales: 245 }];\n"
+)
+JS_NEW_HEADER = (
+    "// anyplot.ai\n"
+    "// bar-grouped: Grouped Bar Chart\n"
+    "// Library: d3 7.9.1 | JavaScript 22.23.3\n"
+    "// Quality: 89/100 | Updated: 2026-12-11"
+)
+
+
+class TestJavaScriptRecord:
+    """JavaScript (`.js` and `muix.tsx`) adapt records and `replace_js_header` freshness across re-reviews."""
+
+    def _js_record(
+        self,
+        tmp_path: Path,
+        *,
+        source_text: str,
+        smoke_source_text: str = JS_SOURCE,
+        library: str = "d3",
+        ext: str = "js",
+    ) -> dict[str, Any]:
+        tmp_path.mkdir(parents=True, exist_ok=True)
+        src = tmp_path / f"{library}.{ext}"
+        src.write_text(source_text, encoding="utf-8")
+        static_pass = {"library": library, **STATIC_PASS, "version": 1}
+        smoke: dict[str, Any] = {
+            "v": 1,
+            "tool": "agents.anyplot.code.profiles.javascript.smoke run",
+            "checker_version": 1,
+            "source": str(src),
+            "code_sha256": smoke_run.code_sha256(smoke_source_text, "javascript"),
+            "spec": "bar-grouped",
+            "library": library,
+            "language": "javascript",
+            "shape": "table",
+            "color_role": "group",
+            "static_status": "pass",
+            "themes": ["light", "dark"],
+            "status": "pass",
+            "why": "-",
+            "error": None,
+            "sample": {
+                "status": "pass",
+                "rows": 3,
+                "columns": {"category": "Quarter", "group": "Product line", "value": "Sales"},
+                "error": None,
+                "line": None,
+            },
+            "results": [RESULT_PASS, RESULT_ADVISORY_FAIL],
+            "failed": [],
+            "advisory_failed": ["missing_nullable"],
+            "seconds": 3.8,
+        }
+        assert set(smoke) == set(smoke_run.SmokeRun(src, "matplotlib", ("light",)).to_dict())
+        return ar.build_record(
+            side="new",
+            spec="bar-grouped",
+            lib=library,
+            language="javascript",
+            source=src,
+            static=_write(tmp_path / "static.json", static_pass),
+            static_exit=0,
+            smoke=_write(tmp_path / "smoke.json", smoke),
+        )
+
+    @pytest.mark.parametrize(("library", "ext"), [("d3", "js"), ("muix", "tsx")])
+    def test_javascript_record_stays_fresh_across_header_rewrites(self, tmp_path, library, ext):
+        scored = replace_js_header(JS_SOURCE, JS_NEW_HEADER.replace("d3 7.9.1", f"{library} 9.0.0"))
+        record = self._js_record(tmp_path / library, source_text=scored, library=library, ext=ext)
+        assert (record["language"], record["lib"], record["checker_version"]) == ("javascript", library, 1)
+        assert (record["status"], record["why"], record["smoke"]["fresh"]) == ("pass", "-", True)
+        assert regen_gate.adapt_record_problem(record, "new", "bar-grouped", library, "javascript") is None
+
+    def test_directive_above_header_and_stale_second_block_stay_fresh(self, tmp_path):
+        body = "const t = window.ANYPLOT_TOKENS;\nconst data = [{ Quarter: 'Q1', Sales: 245 }];\n"
+        directive_first = (
+            "//# anyplot-orientation: landscape\n// anyplot.ai\n// Quality: pending | Created: 2026-06-30\n\n" + body
+        )
+        rewritten_dir = replace_js_header(directive_first, JS_NEW_HEADER)
+        rec_dir = self._js_record(tmp_path / "dir", source_text=rewritten_dir, smoke_source_text=directive_first)
+        assert (rec_dir["status"], rec_dir["why"], rec_dir["smoke"]["fresh"]) == ("pass", "-", True)
+
+        stale_second = (
+            "// anyplot.ai\n// Quality: 80/100 | Created: 2026-06-01\n"
+            "//# anyplot-orientation: landscape\n"
+            "// anyplot.ai\n// Quality: pending | Created: 2026-06-30\n\n" + body
+        )
+        rewritten_stale = replace_js_header(stale_second, JS_NEW_HEADER)
+        rec_stale = self._js_record(tmp_path / "stale", source_text=rewritten_stale, smoke_source_text=stale_second)
+        assert (rec_stale["status"], rec_stale["why"], rec_stale["smoke"]["fresh"]) == ("pass", "-", True)
+
+        headerless = "//# anyplot-orientation: landscape\n" + body
+        rec_headerless = self._js_record(
+            tmp_path / "headerless",
+            source_text=replace_js_header(headerless, JS_NEW_HEADER),
+            smoke_source_text=headerless,
+        )
+        assert (rec_headerless["status"], rec_headerless["why"], rec_headerless["smoke"]["fresh"]) == (
+            "pass",
+            "-",
+            True,
+        )
+
+    def test_changing_javascript_code_or_directive_marks_smoke_stale(self, tmp_path):
+        code_edited = JS_SOURCE.replace("245", "246")
+        rec_code = self._js_record(tmp_path / "code", source_text=code_edited)
+        assert (rec_code["status"], rec_code["why"], rec_code["smoke"]["fresh"]) == ("unknown", "smoke_stale", False)
+
+        directive_edited = JS_SOURCE.replace("landscape", "square")
+        rec_dir = self._js_record(tmp_path / "directive", source_text=directive_edited)
+        assert (rec_dir["status"], rec_dir["why"], rec_dir["smoke"]["fresh"]) == ("unknown", "smoke_stale", False)

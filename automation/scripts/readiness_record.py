@@ -163,14 +163,52 @@ def code_sha256(text: str, language: str | None = None) -> str:
 
     Workflows rewrite ``Quality:`` and ``Updated:`` in the header. For ``language="julia"`` the header is
     the leading run of ``#`` comment lines, which the writer replaces as a whole (its pattern, also in
-    ``render_hash.py``); every other source keeps the leading Python docstring or R ``#'`` rule. The
-    language comes from the caller, never from the text: a generated R or Python file can open with the
-    same ``# anyplot.ai`` lines as a Julia file and must keep its own rule. ``core.smoke_run``,
-    ``adapt_record.py``, and ``readiness_record.py`` keep byte-for-byte identical copies, pinned by tests.
+    ``render_hash.py``); for ``language="javascript"`` it is the leading ``//`` header block (and any stale
+    ``// anyplot.ai`` block among the leading lines) that ``impl_header.replace_js_header`` replaces while
+    keeping ``//#`` directives in the order the writer leaves them in; every other source keeps the leading
+    Python docstring or R ``#'`` rule. The language comes from the caller, never from the text: a generated
+    R or Python file can open with the same ``# anyplot.ai`` lines as a Julia file and must keep its own
+    rule. ``core.smoke_run``, ``adapt_record.py``, and ``readiness_record.py`` keep byte-for-byte identical
+    copies, pinned by tests.
     """
     if language == "julia":
         match = re.match(r"(?:#(?:[ \t][^\n]*|)\n)+", text)
         body = text[match.end() :].lstrip() if match else text.lstrip()
+    elif language == "javascript":
+        lines = text.splitlines(keepends=True)
+
+        def header_end(start: int) -> int:
+            end = start
+            while end < len(lines) and lines[end].startswith("//") and not lines[end].startswith("//#"):
+                end += 1
+                if re.fullmatch(r"//[ \t]*Quality:.*", lines[end - 1].rstrip("\r\n")):
+                    break
+            return end
+
+        i = 0
+        above: list[str] = []
+        while i < len(lines) and lines[i].startswith("//#"):
+            above.append(lines[i])
+            i += 1
+        i = header_end(i)
+        kept: list[str] = []
+        blanks: list[str] = []
+        while i < len(lines):
+            line = lines[i]
+            if not line.strip():
+                blanks.append(line)
+                i += 1
+            elif line.startswith("//#"):
+                kept += blanks
+                blanks = []
+                kept.append(line)
+                i += 1
+            elif re.fullmatch(r"//[ \t]*anyplot\.ai[ \t]*", line.rstrip("\r\n")):
+                blanks = []
+                i = header_end(i)
+            else:
+                break
+        body = "".join(above) + "".join(kept) + "".join(blanks) + "".join(lines[i:])
     elif text.startswith("#'"):
         pos = 0
         while text.startswith("#'", pos):
@@ -194,8 +232,8 @@ def file_sha256(data: bytes | None, language: str | None = None) -> str | None:
 
     Bytes, not text read in text mode: ``git show`` hands out bytes, and a
     ``\\r\\n`` file must hash the same on both sides. ``language`` goes on to
-    ``code_sha256``: the scan reads Python files today, and a Julia file
-    needs its own header rule.
+    ``code_sha256``: the scan reads Python files today, and a Julia or
+    JavaScript file needs its own header rule.
     """
     if data is None:
         return None
