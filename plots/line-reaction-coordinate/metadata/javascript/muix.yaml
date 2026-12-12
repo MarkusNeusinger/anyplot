@@ -2,55 +2,50 @@ library: muix
 language: javascript
 specification_id: line-reaction-coordinate
 created: '2026-06-24T08:09:35Z'
-updated: '2026-10-24T10:34:07Z'
-generated_by: gemini-4-argon
-adopted_from: 5b2bcb3e5e4dc5b3685a669c07cf3ab1b9918f69 (5b2bcb3e5e4dc5b3685a669c07cf3ab1b9918f69)
-workflow_run: 40085807467
+updated: '2026-12-12T19:37:20Z'
+generated_by: claude-sonnet
+workflow_run: 49016613739
 issue: 4409
-language_version: 22.23.3
-library_version: 9.16.0
+language_version: 22.23.5
+library_version: 9.18.1
 preview_url_light: https://storage.googleapis.com/anyplot-images/plots/line-reaction-coordinate/javascript/muix/plot-light.png
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/line-reaction-coordinate/javascript/muix/plot-dark.png
 preview_html_light: https://storage.googleapis.com/anyplot-images/plots/line-reaction-coordinate/javascript/muix/plot-light.html
 preview_html_dark: https://storage.googleapis.com/anyplot-images/plots/line-reaction-coordinate/javascript/muix/plot-dark.html
-quality_score: 87
+quality_score: 88
 review:
   strengths:
   - 'Every element the spec asks for is present: labeled reactants, products and transition
     state, labeled double-headed Ea and ΔH arrows with ends exactly on their levels,
-    dashed reactant/product levels lighter than the curve'
-  - Energies, Ea and ΔH are computed from the records (peak search, level difference)
-    rather than typed, so the annotations follow the data
-  - 'Uses MUI X composition idioms: ChartsContainer with LinePlot, ChartsReferenceLine
-    for the levels, and useXScale/useYScale hooks to anchor custom SVG annotations
-    to data coordinates'
-  - 'Clear hierarchy: solid ink Ea arrow versus dashed inkSoft ΔH arrow, hollow green
-    marker focusing the transition state'
-  - Theme tokens threaded through all chrome and annotations; both renders read cleanly
+    dashed reactant and product levels lighter than the curve'
+  - The Ea arrow stands directly under the peak, so it runs from the reactant level
+    to the transition state without crossing the curve
+  - Energies, Ea and ΔH are computed from the records (peak search, level difference),
+    so the annotations follow the data
+  - 'Uses MUI X composition: ChartsContainer with LinePlot, ChartsReferenceLine for
+    the levels, and useXScale/useYScale hooks to anchor SVG annotations to data coordinates'
+  - 'Clear hierarchy: solid ink Ea arrow against dashed inkSoft ΔH arrow, hollow green
+    marker focusing the transition state; theme tokens threaded through all chrome'
   weaknesses:
-  - 'VQ-02 (both): the Ea arrow shaft at reaction coordinate 0.54 cuts through the
-    descending branch of the curve at about 80 kJ/mol → draw the arrow where no curve
-    crosses it, directly under the peak at xPeak (offset 0, −0.14) with the Ea label
-    to its side. Likely cause: EA_X_OFFSET_FRAC = 0.14.'
-  - 'Suggestion: the title renders in the MUI inherited font while all chart text
-    uses system-ui; set fontFamily: FONT on the title Typography for one typeface.'
+  - 'Suggestion: the title renders in the MUI inherited font while chart text uses
+    system-ui; set fontFamily: FONT on the title Typography for one typeface.'
   - 'Suggestion: the band between the title and the 140 tick is wide; a smaller Y_PAD_TOP_FRAC
     would give the curve more height.'
   image_description: |-
     Light render (plot-light.png):
       Background: warm off-white #FAF8F1, no grid, axis lines and ticks disabled.
-      Chrome: centered title "line-reaction-coordinate · javascript · muix · anyplot.ai" in dark ink; y-axis title "Potential energy (kJ/mol)" with ticks 0–140 step 10; x-axis title "Reaction coordinate" with ticks 0.00–1.00 step 0.05; all in dark inkSoft and readable.
-      Data: one #009E73 curve, flat at 50 kJ/mol to 0.14, rising smoothly to a peak of 120 at 0.40 (hollow green circle, label "Transition State ‡" above), falling to a flat 20 kJ/mol shelf from 0.72. Gray dashed lines at 50 and 20 span the plot. Solid ink double-headed Ea arrow at x≈0.54 from 50 to 120 labeled "Ea = 70 kJ/mol" (its shaft crosses the descending curve near 80 kJ/mol); dashed inkSoft ΔH arrow at x≈0.86 between 50 and 20 labeled "ΔH = −30 kJ/mol". "Reactants (50 kJ/mol)" above the left shelf, "Products (20 kJ/mol)" below the right shelf.
+      Chrome: centered title "line-reaction-coordinate · javascript · muix · anyplot.ai" in dark ink; y-axis title "Potential energy (kJ/mol)" with ticks 0–140 step 10; x-axis title "Reaction coordinate" with ticks 0.00–1.00 step 0.05; all readable.
+      Data: one #009E73 curve, flat at 50 kJ/mol to 0.14, rising smoothly to a peak of 120 at 0.40 (hollow green circle, "Transition State ‡" above), falling to a flat 20 kJ/mol shelf from 0.72. Gray dashed lines at 50 and 20 span the plot. Solid ink double-headed Ea arrow directly under the peak at x=0.40 from 50 to 120, labeled "Ea = 70 kJ/mol" to its right; it crosses no curve. Dashed inkSoft ΔH arrow at x≈0.86 between 50 and 20 labeled "ΔH = −30 kJ/mol". "Reactants (50 kJ/mol)" above the left shelf, "Products (20 kJ/mol)" below the right shelf.
       Legibility verdict: PASS
 
     Dark render (plot-dark.png):
       Background: warm near-black #1A1A17.
-      Chrome: title, axis titles and tick labels flip to light ink/inkSoft; all readable, no dark-on-dark text.
+      Chrome: title, axis titles and ticks flip to light ink/inkSoft; all readable, no dark-on-dark text.
       Data: curve and peak marker in the identical #009E73; arrows and labels flip to light ink, dashed levels light gray. Layout identical to the light render.
       Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
-      score: 29
+      score: 30
       max: 30
       items:
       - id: VQ-01
@@ -58,34 +53,33 @@ review:
         score: 8
         max: 8
         passed: true
-        comment: All fonts set explicitly (title 22 px, annotations 18 px, axis titles
-          16 px, ticks 14 px); readable in both themes
+        comment: Title 22 px, axis titles 16 px, ticks 14 px, annotations 18 px; all
+          readable in both themes
       - id: VQ-02
         name: No Overlap
-        score: 5
+        score: 6
         max: 6
         passed: true
-        comment: Ea arrow shaft cuts through the descending branch of the curve at
-          about 80 kJ/mol (defect line); no text collisions
+        comment: No text collisions; the Ea arrow sits under the peak and crosses
+          no curve
       - id: VQ-03
         name: Element Visibility
         score: 6
         max: 6
         passed: true
-        comment: 3.5 px curve, clearly visible arrows and dashed levels lighter than
-          the curve
+        comment: 3.5 px curve, clear arrows, dashed levels lighter than the curve
       - id: VQ-04
         name: Color Accessibility
         score: 2
         max: 2
         passed: true
-        comment: Single green series plus ink annotations; no color-only signal
+        comment: One green series plus ink annotations; no color-only signal
       - id: VQ-05
         name: Layout & Canvas
         score: 4
         max: 4
         passed: true
-        comment: Canvas gate passed; balanced margins, nothing cut off
+        comment: Canvas gate passed; nothing cut off, the drawing fills the canvas
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
@@ -97,8 +91,7 @@ review:
         score: 2
         max: 2
         passed: true
-        comment: 'Curve in #009E73, chrome from theme tokens, backgrounds #FAF8F1
-          / #1A1A17'
+        comment: 'Curve #009E73, chrome from theme tokens, #FAF8F1 / #1A1A17 backgrounds'
     design_excellence:
       score: 11
       max: 20
@@ -109,15 +102,15 @@ review:
         max: 8
         passed: true
         comment: 'Typographic hierarchy decided for this chart: solid ink Ea arrow
-          with weight-500 label vs dashed inkSoft ΔH arrow, stage labels carrying
-          their energies'
+          with weight-500 label against the dashed inkSoft ΔH arrow; stage labels
+          carry their energies'
       - id: DE-02
         name: Visual Refinement
         score: 3
         max: 6
         passed: true
-        comment: Axis lines and ticks removed, reference levels at 0.65 opacity, rounded
-          line caps; product label placed below its shelf to clear the ΔH arrow
+        comment: Reference levels at 0.65 opacity, rounded line caps, product label
+          placed below its shelf to clear the ΔH arrow
       - id: DE-03
         name: Data Storytelling
         score: 3
@@ -140,9 +133,9 @@ review:
         score: 4
         max: 4
         passed: true
-        comment: Reactants, products and TS labeled; Ea and ΔH double-headed arrows
-          labeled with ends on their levels; dashed reactant/product levels reaching
-          the arrows; energy axis to scale
+        comment: 'C1–C5 met: labeled reactants/products/TS, labeled double-headed
+          Ea and ΔH arrows with ends on their levels, dashed levels reaching the arrows,
+          energy axis to scale'
       - id: SC-03
         name: Data Mapping
         score: 3
@@ -154,7 +147,7 @@ review:
         score: 3
         max: 3
         passed: true
-        comment: Correct title format; legend N/A for single series
+        comment: Correct title format; legend N/A for a single series
     data_quality:
       score: 15
       max: 15
@@ -164,7 +157,7 @@ review:
         score: 6
         max: 6
         passed: true
-        comment: Barrier, exothermic drop and flat reactant/product shelves all shown
+        comment: Barrier, exothermic drop and flat reactant and product shelves shown
       - id: DQ-02
         name: Realistic Context
         score: 5
@@ -176,8 +169,8 @@ review:
         score: 4
         max: 4
         passed: true
-        comment: 'Checked: Ea = 120 − 50 = 70 and ΔH = 20 − 50 = −30 kJ/mol, both
-          computed from the data and read off the axis'
+        comment: 'Checked: Ea = 120 − 50 = 70 and ΔH = 20 − 50 = −30 kJ/mol, computed
+          from the records and read off the axis'
     code_quality:
       score: 10
       max: 10
@@ -187,7 +180,8 @@ review:
         score: 3
         max: 3
         passed: true
-        comment: One annotation component, required to use the scale hooks
+        comment: Top-to-bottom; one annotation component, needed to use the scale
+          hooks
       - id: CQ-02
         name: Reproducibility
         score: 2
@@ -205,7 +199,7 @@ review:
         score: 2
         max: 2
         passed: true
-        comment: Levels, peak and energies derived from the records
+        comment: Levels, peak, Ea and ΔH derived from the records
       - id: CQ-05
         name: Output & API
         score: 1
@@ -221,30 +215,27 @@ review:
         score: 4
         max: 5
         passed: true
-        comment: Composed ChartsContainer with LinePlot, ChartsXAxis/YAxis and axis
-          ids
+        comment: Composed ChartsContainer with LinePlot, ChartsXAxis/ChartsYAxis and
+          axis ids
       - id: LM-02
         name: Distinctive Features
         score: 3
         max: 5
         passed: true
-        comment: ChartsReferenceLine for levels and useXScale/useYScale hooks to draw
-          data-anchored SVG annotations inside the chart
+        comment: ChartsReferenceLine for the levels and useXScale/useYScale hooks
+          for data-anchored SVG annotations
   verdict: APPROVED
   model: claude-opus-5-5
-  criteria_version: qc-899b86ffde.aqr-869a70087c.sg-c73b4641dd.lib-f7283eb626
-  rendered_at: '2026-10-24T10:31:03Z'
+  criteria_version: qc-933b623afc.aqr-60cf7fd770.sg-461c4c05fa.lib-56c14fb5c8
+  rendered_at: '2026-12-12T19:34:23Z'
 impl_tags:
   dependencies: []
   techniques:
   - annotations
-  - reference-lines
-  - custom-svg-layer
+  - layer-composition
   patterns:
   - data-generation
-  - columns-constants
-  dataprep:
-  - piecewise-interpolation
+  dataprep: []
   styling:
   - minimal-chrome
   - publication-ready

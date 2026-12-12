@@ -1,7 +1,7 @@
 // anyplot.ai
 // line-reaction-coordinate: Reaction Coordinate Energy Diagram
-// Library: muix 9.16.0 | JavaScript 22.23.3
-// Quality: 87/100 | Updated: 2026-10-24
+// Library: muix 9.18.1 | JavaScript 22.23.5
+// Quality: 88/100 | Updated: 2026-12-12
 
 import { ChartsContainer } from "@mui/x-charts/ChartsContainer";
 import { LinePlot } from "@mui/x-charts/LineChart";
@@ -18,7 +18,7 @@ const t = window.ANYPLOT_TOKENS;
 const FONT = "system-ui, -apple-system, sans-serif";
 const Y_PAD_BOTTOM_FRAC = 0.2;
 const Y_PAD_TOP_FRAC = 0.25;
-const EA_X_OFFSET_FRAC = 0.14;
+const EA_LABEL_Y_FRAC = 0.3;
 const DH_X_FRAC = 0.86;
 const REACTANT_LABEL_X_FRAC = 0.02;
 const PRODUCT_LABEL_X_FRAC = 0.72;
@@ -26,39 +26,22 @@ const PRODUCT_LABEL_X_FRAC = 0.72;
 // Columns: set these to your data's column names
 const COORD = "Reaction coordinate"; // role: reaction_coordinate
 const ENERGY = "Potential energy (kJ/mol)"; // role: energy
-const STAGE = "Reaction stage"; // role: stage
 
 // Data: replace this block with your own records
 const N_POINTS = 201;
-const data: Array<Record<string, number | string>> = [];
-for (let i = 0; i < N_POINTS; i++) {
+const data: Array<Record<string, number>> = Array.from({ length: N_POINTS }, (_, i) => {
   const x = Math.round((i / (N_POINTS - 1)) * 1000) / 1000;
-  let energy: number;
-  if (x <= 0.14) {
-    energy = 50;
-  } else if (x <= 0.4) {
-    const u = (x - 0.14) / (0.4 - 0.14);
-    energy = 50 + (120 - 50) * (3 * u * u - 2 * u * u * u);
-  } else if (x <= 0.72) {
-    const u = (x - 0.4) / (0.72 - 0.4);
-    energy = 120 + (20 - 120) * (3 * u * u - 2 * u * u * u);
-  } else {
-    energy = 20;
-  }
-  const stage =
+  const smooth = (u: number) => 3 * u * u - 2 * u * u * u;
+  const energy =
     x <= 0.14
-      ? "Reactants"
-      : Math.abs(x - 0.4) < 0.003
-        ? "Transition State ‡"
-        : x >= 0.72
-          ? "Products"
-          : "Pathway";
-  data.push({
-    [COORD]: x,
-    [ENERGY]: Math.round(energy * 10) / 10,
-    [STAGE]: stage,
-  });
-}
+      ? 50
+      : x <= 0.4
+        ? 50 + (120 - 50) * smooth((x - 0.14) / (0.4 - 0.14))
+        : x <= 0.72
+          ? 120 + (20 - 120) * smooth((x - 0.4) / (0.72 - 0.4))
+          : 20;
+  return { [COORD]: x, [ENERGY]: Math.round(energy * 10) / 10 };
+});
 
 // Plot: reads only data and the constants above
 const sortedData = [...data].sort((a, b) => Number(a[COORD]) - Number(b[COORD]));
@@ -82,9 +65,9 @@ const xMin = xData[0];
 const xMax = xData[xData.length - 1];
 const xSpan = xMax - xMin;
 
-const stageReactants = String(reactantRow[STAGE]);
-const stageProducts = String(productRow[STAGE]);
-const stageTransition = String(peakRow[STAGE]);
+const stageReactants = "Reactants";
+const stageProducts = "Products";
+const stageTransition = "Transition State ‡";
 
 const unitMatch = ENERGY.match(/\(([^)]+)\)/);
 const ENERGY_UNIT = unitMatch ? unitMatch[1] : "";
@@ -107,7 +90,7 @@ function EnergyAnnotations() {
   const yTS = yScale(eTransition);
   const yP = yScale(eProducts);
 
-  const xEa = xScale(xPeak + xSpan * EA_X_OFFSET_FRAC);
+  const xEa = xScale(xPeak);
   const xDH = xScale(xMin + xSpan * DH_X_FRAC);
 
   const AW = 5;
@@ -148,7 +131,7 @@ function EnergyAnnotations() {
       />
       <text
         x={xEa + 12}
-        y={(yTS + yR) / 2}
+        y={yR + (yTS - yR) * EA_LABEL_Y_FRAC}
         fill={ink}
         fontSize={18}
         dominantBaseline="middle"
