@@ -13,51 +13,57 @@ preview_url_light: https://storage.googleapis.com/anyplot-images/plots/mohr-circ
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/mohr-circle/javascript/muix/plot-dark.png
 preview_html_light: https://storage.googleapis.com/anyplot-images/plots/mohr-circle/javascript/muix/plot-light.html
 preview_html_dark: https://storage.googleapis.com/anyplot-images/plots/mohr-circle/javascript/muix/plot-dark.html
-quality_score: 87
+quality_score: 79
 review:
   strengths:
   - Uses the MUI X v9 composition API (ChartsContainer with ChartsXAxis/ChartsYAxis,
-    ChartsGrid, ChartsReferenceLine) and draws the Mohr geometry in a custom child
-    component that reads useXScale/useYScale, so every SVG mark sits exactly at its
-    data coordinates
+    ChartsGrid, ChartsReferenceLine) with axis height/width bands sized as the library
+    prompt advises
   - 'All derived values are computed from the stress state, not placed: C = 37, R
-    = 48.9, σ1 = 85.9 MPa, σ2 = −11.9 MPa, τmax = 48.9 MPa and 2θp = atan2(32, 37)
-    = 41° all check out against the render'
-  - Equal data ranges (164 MPa on both axes) on a square drawing area make the circle
-    a true circle; A and B sit at opposite ends of the dashed diameter through C,
-    and the 2θp arc spans exactly from the σ1 axis to the CA line
-  - 'Clear visual hierarchy: Imprint green circle with a faint fill, stress-state
-    points A/B in the second Imprint color, principal and shear landmarks in ink with
-    page-colored halos, bold landmark labels and softer secondary labels for C and
-    2θp'
+    = 48.9, σ1 = 85.9 MPa, σ2 = −11.9 MPa, τmax = 48.9 MPa and 2θp = 41° check out
+    against the render'
+  - Equal data ranges on a square drawing area make the circle a true circle; A and
+    B sit at opposite ends of the dashed diameter through C, and the 2θp arc spans
+    exactly from the σ1 axis to the CA line
+  - 'Clear hierarchy: Imprint green circle with a faint fill, stress points A/B in
+    the second Imprint color, principal and shear landmarks in ink with page-colored
+    halos'
   - Theme tokens threaded through every custom element (ink, inkSoft, grid, pageBg
     halos), so both renders are fully legible with identical data colors
   - Realistic, neutral engineering scenario (steel drive shaft under bending plus
-    torsion, σy = 0) with plausible MPa magnitudes
+    torsion) with plausible MPa magnitudes
   weaknesses:
   - 'CQ-04 (code): the 2θp arc is built by a hand-written 33-point polyline loop (lines
-    92–98) → one SVG elliptical-arc command, `M x0 y0 A r r 0 0 0 x1 y1` with r =
-    |xScale(center + arcRadius) − cx|, which draws the same exact arc. Likely cause:
-    the ARC_STEPS sampling loop.'
+    92-98) → one SVG elliptical-arc command `M x0 y0 A r r 0 0 0 x1 y1` with r = |xScale(center
+    + arcRadius) − cx|. Likely cause: the ARC_STEPS sampling loop.'
+  - 'VQ-05 (both): the axis range is padded by 0.68·R on each side (σ −40…118, τ −82…82),
+    so the circle spans only about 60% of the plot width and the outer bands are empty
+    grid → pad about 0.5·R, which still leaves room for the σ1 label (−0.18·R per
+    side). Likely cause: PAD_RATIO = 0.68.'
+  - 'LM-01, LM-02 (code): the file draws the data: the circle, the σ1-σ2 diameter,
+    the landmark dots and A/B are raw SVG <circle>/<line> elements in MohrAnnotations
+    (lines 120-176) beside `series={[]}` (line 290) → hand the points to a `type:
+    "scatter"` series and the sampled circle to a `type: "line"` series inside ChartsContainer
+    with ScatterPlot/LinePlot. Likely cause: the custom SVG layer drawing every mark.'
   - 'Suggestion: write the shear landmark as τmax (or τₘₐₓ) instead of the code-style
-    ''τ_max'', matching the Unicode subscripts already used for σ₁ and σ₂.'
+    ''τ_max'', matching the Unicode subscripts of σ₁ and σ₂.'
   - 'Suggestion: use the Unicode minus (−) in the value labels (''σ₂ = −11.9'', ''B(0,
-    −32)'', ''−τmax = −48.9'') to match the tick labels, which already use it.'
+    −32)'') to match the tick labels.'
   image_description: |-
     Light render (plot-light.png):
-      Background: warm off-white #FAF8F1 across the whole 2400×2400 canvas.
-      Chrome: title "Steel Drive Shaft, Bending + Torsion · mohr-circle · javascript · muix · anyplot.ai" in bold dark ink, centered, ~68% of width; axis titles "Normal Stress σ (MPa)" and "Shear Stress τ (MPa)" in dark ink; tick labels −40…110 and −80…80 in soft ink; subtle grid in both directions; reference lines at τ = 0 and σ = 37 in grid tone. All text readable.
-      Data: Imprint green (#009E73) circle, 3.5 px stroke with faint green fill, centered at (37, 0) with radius 48.9; thick ink σ2–σ1 diameter; ink landmark dots at σ1 (85.9), σ2 (−11.9), τmax (48.9) and −τmax with bold labels; stress points A(74, 32) and B(0, −32) in the second Imprint color (purple) joined by a dashed ink diameter through the small ink center dot labelled C(37, 0); soft-ink arc from the σ axis to the CA line labelled "2θp = 41°". No overlaps, nothing clipped.
+      Background: warm off-white #FAF8F1 across the 2400x2400 canvas.
+      Chrome: bold dark-ink title "Steel Drive Shaft, Bending + Torsion · mohr-circle · javascript · muix · anyplot.ai" centered at ~68% width; axis titles "Normal Stress σ (MPa)" and "Shear Stress τ (MPa)" in dark ink; tick labels −40…110 and −80…80 in soft ink; subtle grid; reference lines at τ = 0 and σ = 37 in grid tone. All readable.
+      Data: #009E73 circle (3.5 px stroke, faint green fill) centered at (37, 0), R = 48.9; thick ink σ2-σ1 diameter; ink landmark dots with halos at σ1 = 85.9, σ2 = −11.9, ±τmax = ±48.9, each labeled; A(74, 32) and B(0, −32) in Imprint purple joined by a dashed ink diameter through the C(37, 0) dot; soft-ink arc from the σ axis to the CA line labeled "2θp = 41°". No overlaps, nothing clipped; wide empty grid bands around the circle.
       Legibility verdict: PASS
 
     Dark render (plot-dark.png):
       Background: warm near-black #1A1A17.
-      Chrome: title, axis titles and labels flip to light ink; tick labels in light soft ink; grid and reference lines subtle but visible. No dark-on-dark text anywhere.
-      Data: circle green and A/B purple identical to the light render; landmark dots, diameter and dashed line flip to light ink with dark halos; arc and 2θp/C labels in light soft ink.
+      Chrome: title, axis titles and tick labels flip to light ink; grid and reference lines subtle but visible. No dark-on-dark text.
+      Data: circle green and A/B purple identical to the light render; landmark dots, diameter and dashed line flip to light ink with dark halos; arc and C/2θp labels in light soft ink.
       Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
-      score: 30
+      score: 29
       max: 30
       items:
       - id: VQ-01
@@ -65,49 +71,49 @@ review:
         score: 8
         max: 8
         passed: true
-        comment: Explicit sizes (title 16 px, axis titles 18 px, ticks 16 px, annotations
-          15–17 px CSS); all text readable in both themes
+        comment: Explicit sizes (title 18 px, axis titles 18 px, ticks 16 px, annotations
+          15-17 px CSS); all text readable in both themes
       - id: VQ-02
         name: No Overlap
         score: 6
         max: 6
         passed: true
-        comment: No text collides with text or marks; labels offset clear of their
-          dots
+        comment: No text collides with text or marks; every label sits clear of its
+          dot
       - id: VQ-03
         name: Element Visibility
         score: 6
         max: 6
         passed: true
-        comment: 10 px landmark dots with page-colored halos, 3.5 px circle stroke;
-          all marks prominent for a 7-mark chart
+        comment: 10 px landmark dots with page-colored halos and a 3.5 px circle stroke;
+          prominent for a 7-mark chart
       - id: VQ-04
         name: Color Accessibility
         score: 2
         max: 2
         passed: true
-        comment: Green circle, purple state points, ink landmarks; distinguished by
-          role and labels, CVD-safe
+        comment: Green circle, purple state points, ink landmarks, all directly labeled;
+          CVD-safe
       - id: VQ-05
         name: Layout & Canvas
-        score: 4
+        score: 3
         max: 4
-        passed: true
-        comment: Square canvas, square drawing area, title ~68% width, balanced axis
-          labels; margins come from the permitted equal aspect
+        passed: false
+        comment: Axis range padded by 0.68·R per side leaves wide empty bands around
+          the circle (defect line)
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
         max: 2
         passed: true
-        comment: Axis labels as the Notes ask, with MPa
+        comment: Axis titles as the Notes ask, with MPa
       - id: VQ-07
         name: Palette Compliance
         score: 2
         max: 2
         passed: true
-        comment: 'Circle #009E73, state points Imprint position 2, landmarks in ink;
-          #FAF8F1 / #1A1A17 backgrounds; both renders theme-correct'
+        comment: 'Circle #009E73, A/B in Imprint position 2, landmarks in ink; #FAF8F1
+          / #1A1A17 backgrounds; both renders theme-correct'
     design_excellence:
       score: 11
       max: 20
@@ -118,22 +124,22 @@ review:
         max: 8
         passed: false
         comment: 'Deliberate typographic hierarchy: bold 17 px landmark values, 16
-          px state labels, softer 15 px C and 2θp labels; page-colored halos on markers'
+          px state labels, softer 15 px C and 2θp labels; page-colored halos on the
+          dots'
       - id: DE-02
         name: Visual Refinement
         score: 3
         max: 6
         passed: false
-        comment: Label placement chosen per landmark (σ2 end-anchored left, σ1 right,
-          τ labels beside their dots); faint 7% circle fill separates the circle from
-          the grid
+        comment: Per-landmark label anchoring (σ2 end-anchored left, σ1 right, τ labels
+          beside their dots) and a faint 7% fill that lifts the circle off the grid
       - id: DE-03
         name: Data Storytelling
         score: 3
         max: 6
         passed: false
-        comment: Thick σ2–σ1 diameter makes the principal axis the focal line; color
-          separates the given stress state (A/B) from derived landmarks
+        comment: The thick σ2-σ1 diameter makes the principal axis the focal line;
+          color separates the given state (A/B) from derived landmarks
     spec_compliance:
       score: 15
       max: 15
@@ -149,10 +155,10 @@ review:
         score: 4
         max: 4
         passed: true
-        comment: 'Circle at mean with Notes radius, equal aspect, σ1/σ2 on the axis,
-          ±τmax top and bottom, A and B on a diameter, 2θp arc at the center spanning
-          exactly the angle, axis labels, light grid and center reference lines: all
-          present'
+        comment: 'Circle at the mean with the Notes radius, equal aspect, σ1/σ2 on
+          the axis, ±τmax top and bottom, A and B on a diameter, 2θp arc at the center
+          spanning exactly the angle, axis labels, light grid and center reference
+          lines: all present (C1-C5)'
       - id: SC-03
         name: Data Mapping
         score: 3
@@ -176,23 +182,22 @@ review:
         score: 6
         max: 6
         passed: true
-        comment: Shows the circle, principal stresses (one tensile, one compressive),
-          shear extremes, reference points and principal angle
+        comment: Circle, one tensile and one compressive principal stress, shear extremes,
+          reference points and principal angle
       - id: DQ-02
         name: Realistic Context
         score: 5
         max: 5
         passed: true
-        comment: 'Steel drive shaft surface point, bending plus torsion with σy =
-          0: realistic and neutral'
+        comment: 'Steel drive shaft surface point under bending plus torsion (σy =
+          0): realistic and neutral'
       - id: DQ-03
         name: Appropriate Scale
         score: 4
         max: 4
         passed: true
-        comment: 'Checked against the render and code: C = 37, R = √2393 = 48.9, σ1
-          = 85.9, σ2 = −11.9, τmax = 48.9, 2θp = 40.9° → 41°; all computed, MPa magnitudes
-          plausible for steel'
+        comment: 'Checked in render and code: C = 37, R = √2393 = 48.9, σ1 = 85.9,
+          σ2 = −11.9, τmax = 48.9, 2θp = atan2(32, 37) = 40.9° → 41°; all computed'
     code_quality:
       score: 9
       max: 10
@@ -221,7 +226,7 @@ review:
         score: 1
         max: 2
         passed: false
-        comment: 2θp arc written out as a 33-point polyline loop (lines 92–98) where
+        comment: 2θp arc written out as a 33-point polyline loop (lines 92-98) where
           one SVG arc command draws it (defect line)
       - id: CQ-05
         name: Output & API
@@ -231,27 +236,32 @@ review:
         comment: Default-exported component sized to ANYPLOT_SIZE, skipAnimation,
           current v9 API
     library_mastery:
-      score: 7
+      score: 0
       max: 10
       items:
       - id: LM-01
         name: Idiomatic Usage
-        score: 4
+        score: 0
         max: 5
         passed: false
-        comment: MUI X composition API (ChartsContainer + ChartsXAxis/YAxis/Grid/ReferenceLine)
-          with axis width/height bands set as the v9 docs recommend
+        comment: 'The file draws the data: circle, landmarks and A/B are raw SVG elements
+          beside an empty series list (defect line)'
       - id: LM-02
         name: Distinctive Features
-        score: 3
+        score: 0
         max: 5
         passed: false
-        comment: useXScale/useYScale hooks driving a custom SVG layer inside the chart,
-          ChartsReferenceLine and ChartsText for theme-consistent annotation
+        comment: The file draws the data, so no LM credit
   verdict: APPROVED
   model: claude-opus-5-5
-  criteria_version: qc-899b86ffde.aqr-869a70087c.sg-c73b4641dd.lib-f7283eb626
+  criteria_version: qc-933b623afc.aqr-60cf7fd770.sg-461c4c05fa.lib-56c14fb5c8
   rendered_at: '2026-10-24T11:06:55Z'
+  last_kept:
+    pr: 20121
+    code: no_visible_improvement
+    note: '#20121 was kept because the review saw no visible improvement over the
+      live version.'
+  drawn_by_file: no_data
 impl_tags:
   dependencies: []
   techniques:
