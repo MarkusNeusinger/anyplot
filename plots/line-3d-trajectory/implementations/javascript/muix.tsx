@@ -1,7 +1,7 @@
 // anyplot.ai
 // line-3d-trajectory: 3D Line Plot for Trajectory Visualization
-// Library: muix 9.16.0 | JavaScript 22.23.3
-// Quality: 83/100 | Updated: 2026-10-24
+// Library: muix 9.18.1 | JavaScript 22.23.5
+// Quality: 82/100 | Updated: 2026-12-12
 
 import { ChartsContainer } from "@mui/x-charts/ChartsContainer";
 import { useDrawingArea } from "@mui/x-charts/hooks";
@@ -25,8 +25,8 @@ const PAD_SHARE = 0.05;
 
 // Columns: set these to your data's column names
 const X = "Convection rate (X)"; // role: x
-const Y = "Horizontal temp var (Y)"; // role: y
-const Z = "Vertical temp var (Z)"; // role: z
+const Y = "Horizontal temperature variation (Y)"; // role: y
+const Z = "Vertical temperature variation (Z)"; // role: z
 const TRAJECTORY = "Trajectory"; // role: color
 
 // Data: replace this block with your own records
@@ -36,22 +36,14 @@ const BETA = 8 / 3;
 const DT = 0.01;
 const STEPS = 2200;
 const TRANSIENT = 200;
-const SUBSAMPLE = 1;
 
 const INITIAL_STATES: Array<{ label: string; init: [number, number, number] }> = [
   { label: "Trajectory A (x₀ = 5.0000)", init: [5, 5, 20] },
   { label: "Trajectory B (x₀ = 5.0001)", init: [5.0001, 5, 20] },
 ];
 
-const data: Array<{
-  [TRAJECTORY]: string;
-  [X]: number;
-  [Y]: number;
-  [Z]: number;
-}> = [];
-
-for (let s = 0; s < INITIAL_STATES.length; s += 1) {
-  const { label, init } = INITIAL_STATES[s];
+const data = INITIAL_STATES.flatMap(({ label, init }) => {
+  const rows: Array<{ [TRAJECTORY]: string; [X]: number; [Y]: number; [Z]: number }> = [];
   let x = init[0];
   let y = init[1];
   let z = init[2];
@@ -86,16 +78,12 @@ for (let s = 0; s < INITIAL_STATES.length; s += 1) {
     y += (DT / 6) * (k1y + 2 * k2y + 2 * k3y + k4y);
     z += (DT / 6) * (k1z + 2 * k2z + 2 * k3z + k4z);
 
-    if (i >= TRANSIENT && (i - TRANSIENT) % SUBSAMPLE === 0) {
-      data.push({
-        [TRAJECTORY]: label,
-        [X]: x,
-        [Y]: y,
-        [Z]: z,
-      });
+    if (i >= TRANSIENT) {
+      rows.push({ [TRAJECTORY]: label, [X]: x, [Y]: y, [Z]: z });
     }
   }
-}
+  return rows;
+});
 
 // Plot: reads only data and the constants above
 const trajectoryNames = Array.from(new Set(data.map((d) => d[TRAJECTORY])));
@@ -164,11 +152,10 @@ const DOM_X1 = SX_MAX + PAD;
 const DOM_Y0 = SY_MIN - PAD;
 const DOM_Y1 = SY_MAX + PAD;
 
-const axisLabel = (k: number) => {
-  const { min, max } = ranges[k];
-  const fmt = (v: number) => (v > 0 ? `+${v.toFixed(0)}` : v.toFixed(0));
-  return `${COLS[k]} [${fmt(min)} to ${fmt(max)}]`;
-};
+const AXIS_TITLES = COLS.map((c, k) => {
+  const [lo, hi] = [ranges[k].min, ranges[k].max].map((v) => (v > 0 ? `+${v.toFixed(0)}` : v.toFixed(0)));
+  return `${c} [${lo} to ${hi}]`;
+});
 
 const gizmoAxes = ["X", "Y", "Z"].map((label, k) => {
   const unit: [number, number, number] = [0, 0, 0];
@@ -194,25 +181,10 @@ function TrajectoriesLayer() {
       .map(px)
       .map((q) => `${q.x.toFixed(1)},${q.y.toFixed(1)}`)
       .join(" ");
-  // Uniform Catmull-Rom spline through every point: same vertices, smooth turns
-  const smoothPath = (ps: ScreenPt[]) => {
-    const q = ps.map(px);
-    const f = (v: number) => v.toFixed(1);
-    let d = `M${f(q[0].x)},${f(q[0].y)}`;
-    for (let i = 0; i < q.length - 1; i += 1) {
-      const p0 = q[Math.max(i - 1, 0)];
-      const p1 = q[i];
-      const p2 = q[i + 1];
-      const p3 = q[Math.min(i + 2, q.length - 1)];
-      d += `C${f(p1.x + (p2.x - p0.x) / 6)},${f(p1.y + (p2.y - p0.y) / 6)} ${f(p2.x - (p3.x - p1.x) / 6)},${f(p2.y - (p3.y - p1.y) / 6)} ${f(p2.x)},${f(p2.y)}`;
-    }
-    return d;
-  };
-
   const boxCenter = px(project([0, 0, -1]));
 
   // Front floor edges carry the X / Y titles, parallel to the edge and pushed outward
-  const edgeTitle = (c: typeof near, k: number) => {
+  const frontTitles = [leftC, rightC].map((c) => {
     const p0 = px(near.bottom);
     const p1 = px(c.bottom);
     const mid = { x: (p0.x + p1.x) / 2, y: (p0.y + p1.y) / 2 };
@@ -226,9 +198,8 @@ function TrajectoriesLayer() {
     let angle = (Math.atan2(p1.y - p0.y, p1.x - p0.x) * 180) / Math.PI;
     if (angle > 90) angle -= 180;
     if (angle < -90) angle += 180;
-    return { x: mid.x + nx * 30, y: mid.y + ny * 30, angle, text: axisLabel(k) };
-  };
-  const frontTitles = [leftC, rightC].map((c) => edgeTitle(c, c.a !== near.a ? 0 : 1));
+    return { x: mid.x + nx * 30, y: mid.y + ny * 30, angle, text: AXIS_TITLES[c.a !== near.a ? 0 : 1] };
+  });
 
   const zBottom = px(leftC.bottom);
   const zTop = px(leftC.top);
@@ -295,18 +266,18 @@ function TrajectoriesLayer() {
         dominantBaseline="middle"
         transform={`rotate(-90 ${zTitle.x.toFixed(1)} ${zTitle.y.toFixed(1)})`}
       >
-        {axisLabel(2)}
+        {AXIS_TITLES[2]}
       </text>
 
       {/* Trajectories: thin translucent strands so overlapping paths stay traceable */}
       {projectedTrajectories.map((traj) => (
-        <path
+        <polyline
           key={traj.name}
-          d={smoothPath(traj.points)}
+          points={pts(...traj.points)}
           fill="none"
           stroke={traj.color}
-          strokeWidth={1.2}
-          strokeOpacity={0.5}
+          strokeWidth={1.7}
+          strokeOpacity={0.68}
           strokeLinejoin="round"
         />
       ))}
@@ -330,15 +301,16 @@ function TrajectoriesLayer() {
       {/* Start marker and conditional shared-start callout */}
       {startsClose ? (
         <g>
+          <line x1={starts[0].x} y1={starts[0].y - 8} x2={starts[0].x} y2={starts[0].y - 288} stroke={t.inkSoft} strokeWidth={1.2} />
           <circle cx={starts[0].x} cy={starts[0].y} r={6.5} fill={t.ink} stroke={t.pageBg} strokeWidth={1.5} />
           <text
-            x={starts[0].x + 12}
-            y={starts[0].y - 12}
+            x={starts[0].x}
+            y={starts[0].y - 300}
             fill={t.ink}
             fontSize={14}
             fontWeight={600}
             fontFamily={MONO}
-            textAnchor="start"
+            textAnchor="middle"
           >
             Shared start
           </text>
@@ -445,7 +417,7 @@ export default function Chart() {
           >
             {projectedTrajectories.length} trajectories ·{" "}
             {projectedTrajectories[0].points.length.toLocaleString()} points per
-            trajectory ({X}, {Y}, {Z})
+            trajectory · Δx₀ = 0.0001
           </div>
         </div>
 
