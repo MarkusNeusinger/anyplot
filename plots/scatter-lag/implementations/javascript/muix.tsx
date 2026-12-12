@@ -21,6 +21,17 @@ const EXTENT_PAD_SHARE = 0.07; // room beyond the extreme values, as a share of 
 const POINT_OPACITY = 0.85;
 const TICK_COUNT = 12; // about this many ticks on each axis, so both share one step
 
+// Imprint sequential ramp for marks: [position, hex] stops, interpolated by the value's share
+const rampAt = (stops, v) => {
+  if (!Number.isFinite(v)) return "transparent";
+  const x = Math.min(1, Math.max(0, v));
+  const i = Math.max(1, stops.findIndex(([p]) => p >= x));
+  const [[p0, c0], [p1, c1]] = [stops[i - 1], stops[i]];
+  const f = (x - p0) / (p1 - p0);
+  const ch = (c, k) => parseInt(c.slice(1 + 2 * k, 3 + 2 * k), 16);
+  return "#" + [0, 1, 2].map((k) => Math.round(ch(c0, k) + (ch(c1, k) - ch(c0, k)) * f).toString(16).padStart(2, "0")).join("");
+};
+
 // Columns: set these to your data's column names
 const HOUR = "Hour of record"; // role: extra
 const TEMPERATURE = "Temperature (°C)"; // role: value
@@ -180,7 +191,7 @@ export default function Chart() {
             id: "time",
             min: hourMin,
             max: hourMax,
-            colorMap: { type: "continuous", min: hourMin, max: hourMax, color: [t.seq[0], t.seq[1]] },
+            colorMap: { type: "continuous", min: hourMin, max: hourMax, color: (v) => rampAt(t.seqMarks, v) },
           },
         ]}
       >
