@@ -1,7 +1,7 @@
 // anyplot.ai
 // subplot-grid: Subplot Grid Layout
-// Library: muix 9.17.0 | JavaScript 22.23.4
-// Quality: 90/100 | Updated: 2026-11-08
+// Library: muix 9.18.1 | JavaScript 22.23.5
+// Quality: 88/100 | Updated: 2026-12-12
 import { LineChart } from "@mui/x-charts/LineChart";
 import { BarChart } from "@mui/x-charts/BarChart";
 import { ScatterChart } from "@mui/x-charts/ScatterChart";
@@ -22,45 +22,51 @@ const LUMINANCE_SPLIT = 0.19; // above this relative luminance a slice takes the
 // Columns: set these to your data's column names
 const DAY = "Trading day"; // role: x
 const CLOSE = "Close (USD)"; // role: y
-const VOLUME = "Volume (shares)"; // role: y
-const SECTOR = "Sector"; // role: x
-const WEIGHT = "Portfolio weight (%)"; // role: y
+const VOLUME = "Volume (shares)"; // role: extra
+const SECTOR = "Sector"; // role: extra
+const WEIGHT = "Portfolio weight (%)"; // role: extra
 
 // Data: replace this block with your own records, one object per row
-// A portfolio dashboard: 18 trading days of one holding's close and volume,
-// and the portfolio's allocation across sectors
-const sectors = [
-  { [SECTOR]: "Technology", [WEIGHT]: 34 },
-  { [SECTOR]: "Healthcare", [WEIGHT]: 24 },
-  { [SECTOR]: "Financials", [WEIGHT]: 22 },
-  { [SECTOR]: "Energy", [WEIGHT]: 20 },
-];
+// A portfolio dashboard: 18 trading days of one holding's close and volume;
+// the first four rows also carry the portfolio's allocation across sectors
 const data = (() => {
   let state = 42;
   const rand = () => {
     state = (state * 1664525 + 1013904223) >>> 0;
     return state / 4294967296;
   };
-  const days: Date[] = [];
-  for (const d = new Date(2024, 2, 4); days.length < 18; d.setDate(d.getDate() + 1)) {
-    if (d.getDay() !== 0 && d.getDay() !== 6) days.push(new Date(d));
+  const sectorNames = ["Technology", "Healthcare", "Financials", "Energy"];
+  const sectorWeights = [34, 24, 22, 20];
+  const days: string[] = [];
+  for (let ms = Date.UTC(2024, 2, 4); days.length < 18; ms += 86_400_000) {
+    const weekday = new Date(ms).getUTCDay();
+    if (weekday !== 0 && weekday !== 6) days.push(new Date(ms).toISOString().slice(0, 10));
   }
   let price = 128;
   const closes = days.map(() => {
     price += (rand() - 0.47) * 2.4;
     return Math.round(price * 100) / 100;
   });
-  return days.map((day, i) => ({ [DAY]: day, [CLOSE]: closes[i], [VOLUME]: Math.round(420_000 + rand() * 380_000) }));
+  return days.map((day, i) => ({
+    [DAY]: day,
+    [CLOSE]: closes[i],
+    [VOLUME]: Math.round(420_000 + rand() * 380_000),
+    [SECTOR]: sectorNames[i] ?? null,
+    [WEIGHT]: sectorWeights[i] ?? null,
+  }));
 })();
 
 // Plot: reads only data and the constants above
-const rows = data.filter((d) => d[DAY] != null).sort((a, b) => (a[DAY] as Date).getTime() - (b[DAY] as Date).getTime());
-const days = rows.map((d) => d[DAY] as Date);
+const rows = data
+  .filter((d) => d[DAY] != null)
+  .sort((a, b) => new Date(a[DAY] as string).getTime() - new Date(b[DAY] as string).getTime());
+const days = rows.map((d) => new Date(d[DAY] as string));
 const closes = rows.map((d) => d[CLOSE] as number);
 const volumes = rows.map((d) => d[VOLUME] as number);
+const sectors = data.filter((d) => d[SECTOR] != null && d[WEIGHT] != null);
 const closeUnit = CLOSE.match(/\(([^)]+)\)/)?.[1] ?? "";
 const weightUnit = WEIGHT.match(/\(([^)]+)\)/)?.[1] ?? "";
-const DAY_FORMAT: Intl.DateTimeFormatOptions = { month: "short", day: "numeric" };
+const DAY_FORMAT: Intl.DateTimeFormatOptions = { month: "short", day: "numeric", timeZone: "UTC" };
 
 // Price panel: the highest close is the one reference line
 const closeMin = Math.min(...closes);
@@ -84,7 +90,7 @@ const volMax = Math.max(...volumes);
 const scatterPoints = rows.map((d, i) => ({ id: i, x: d[VOLUME] as number, y: d[CLOSE] as number }));
 
 // Pie panel: slices in data order, each label in the ink that contrasts with its slice
-const slices = sectors.map((s, i) => ({ id: i, label: s[SECTOR] as string, value: s[WEIGHT] as number, color: t.palette[i] }));
+const slices = sectors.map((s, i) => ({ id: i, label: s[SECTOR] as string, value: s[WEIGHT] as number, color: t.palette[i % t.palette.length] }));
 const sliceInk = slices.map((s) => {
   const [r, g, b] = [1, 3, 5].map((k) => {
     const c = parseInt(s.color.slice(k, k + 2), 16) / 255;
@@ -119,7 +125,7 @@ const dayAxis = {
   label: DAY,
   height: AXIS_X_H,
   valueFormatter: (d: Date) => d.toLocaleDateString("en-US", DAY_FORMAT),
-  tickLabelInterval: (_d: Date, i: number) => days[i]?.getDay() === 1,
+  tickLabelInterval: (_d: Date, i: number) => days[i]?.getUTCDay() === 1,
   ...axisText,
 };
 
