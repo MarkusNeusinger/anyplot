@@ -10,6 +10,7 @@ import { ChartsLegend } from "@mui/x-charts/ChartsLegend";
 import { ChartsXAxis } from "@mui/x-charts/ChartsXAxis";
 import { ChartsGrid } from "@mui/x-charts/ChartsGrid";
 import { ScatterPlot } from "@mui/x-charts/ScatterChart";
+import { LinePlot } from "@mui/x-charts/LineChart";
 import { useXScale, useYScale } from "@mui/x-charts/hooks";
 
 const t = window.ANYPLOT_TOKENS;
@@ -138,44 +139,51 @@ const tipSeries = [
     : []),
 ];
 
+// Branches as line series: every segment (a stem from the parent's distance to
+// the node's, or the vertical join of a node's children) is two points; a gap
+// point after each keeps neighbouring segments of one color apart.
+const segments = [];
+preorder.forEach((id) => {
+  const row = byId.get(id);
+  if (children.get(id).length > 0) {
+    const kidSlots = children.get(id).map((k) => slot.get(k));
+    segments.push({ color: branchColor.get(id), points: [[distance.get(id), Math.min(...kidSlots)], [distance.get(id), Math.max(...kidSlots)]] });
+  }
+  if (row[PARENT] != null) {
+    segments.push({ color: branchColor.get(id), points: [[distance.get(row[PARENT]), slot.get(id)], [distance.get(id), slot.get(id)]] });
+  }
+});
+const branchXs = [];
+const branchColors = [];
+segments.forEach((seg) => {
+  seg.points.forEach(([x]) => {
+    branchXs.push(x);
+    branchColors.push(seg.color);
+  });
+  branchXs.push(seg.points[1][0]);
+  branchColors.push(null);
+});
+const branchYs = segments.flatMap((seg) => [...seg.points.map(([, y]) => y), null]);
+const branchSeries = [...new Set(segments.map((s) => s.color))].map((color, i) => ({
+  type: "line",
+  id: `branch-${i}`,
+  color,
+  showMark: false,
+  curve: "linear",
+  connectNulls: false,
+  data: branchYs.map((y, k) => (branchColors[k] === color ? y : null)),
+}));
+
 const UNIT = BRANCH_LENGTH.match(/\(([^)]+)\)\s*$/)?.[1] ?? "";
 const SUBTITLE = `${tips.length} species, ${clades.length} clades · root-to-tip distance ${Math.min(...tipDistances).toFixed(3)}–${maxDistance.toFixed(3)} ${UNIT}`;
 
-// The community package has no tree component: a custom layer draws the
-// right-angled branches and tip labels in the container's linear scales.
-function PhyloBranches() {
+// Tip names sit beside the tip dots, in the same scales the series use.
+function TipLabels() {
   const xScale = useXScale();
   const yScale = useYScale();
-  const inner = preorder.filter((id) => children.get(id).length > 0);
-  const stems = preorder.filter((id) => byId.get(id)[PARENT] != null && distance.has(byId.get(id)[PARENT]));
 
   return (
-    <g strokeLinecap="round">
-      {inner.map((id) => {
-        const kidSlots = children.get(id).map((k) => slot.get(k));
-        return (
-          <line
-            key={`join-${id}`}
-            x1={xScale(distance.get(id))}
-            x2={xScale(distance.get(id))}
-            y1={yScale(Math.min(...kidSlots))}
-            y2={yScale(Math.max(...kidSlots))}
-            stroke={branchColor.get(id)}
-            strokeWidth={3}
-          />
-        );
-      })}
-      {stems.map((id) => (
-        <line
-          key={`stem-${id}`}
-          x1={xScale(distance.get(byId.get(id)[PARENT]))}
-          x2={xScale(distance.get(id))}
-          y1={yScale(slot.get(id))}
-          y2={yScale(slot.get(id))}
-          stroke={branchColor.get(id)}
-          strokeWidth={3}
-        />
-      ))}
+    <g>
       {tips.map((id) => (
         <text
           key={`label-${id}`}
@@ -205,12 +213,13 @@ export default function Chart() {
         width={width}
         height={height - TITLE_H - LEGEND_H}
         skipAnimation
-        series={tipSeries}
+        series={[...branchSeries, ...tipSeries]}
         margin={{ top: 24, right: 170, bottom: 24, left: 36 }}
         xAxis={[
           {
             id: "distance",
             scaleType: "linear",
+            data: branchXs,
             min: 0,
             max: maxDistance * (1 + DISTANCE_PAD),
             tickNumber: 6,
@@ -234,8 +243,9 @@ export default function Chart() {
             }}
           >
             <ChartsGrid vertical />
-            <PhyloBranches />
+            <LinePlot />
             <ScatterPlot />
+            <TipLabels />
             <ChartsXAxis axisId="distance" />
           </ChartsSurface>
         </ChartsWrapper>
