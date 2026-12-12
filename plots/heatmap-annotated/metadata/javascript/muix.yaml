@@ -13,38 +13,41 @@ preview_url_light: https://storage.googleapis.com/anyplot-images/plots/heatmap-a
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/heatmap-annotated/javascript/muix/plot-dark.png
 preview_html_light: https://storage.googleapis.com/anyplot-images/plots/heatmap-annotated/javascript/muix/plot-light.html
 preview_html_dark: https://storage.googleapis.com/anyplot-images/plots/heatmap-annotated/javascript/muix/plot-dark.html
-quality_score: 86
+quality_score: 80
 review:
   strengths:
-  - 'Builds the heatmap the community way: a custom layer inside ChartsContainer reads
-    the band scales through useXScale/useYScale and useDrawingArea, so cells sit exactly
-    on the MUI X axes without the Pro-only Heatmap'
-  - Diverging Imprint map built from t.div with the theme-adaptive midpoint, centered
-    at 0 on the fixed −1…1 Pearson scale; the color bar spans the full grid height
-    with ticks at −1, −0.5, 0, 0.5, 1
-  - 'Cell text switches between #1A1A17 and #FAF8F1 by the computed luminance of each
-    cell, so every number is legible at both ends of the map in both themes'
+  - Diverging Imprint map with the page-colored midpoint, centered at 0 on the fixed
+    −1…1 Pearson scale; the color bar spans the full grid height with ticks at −1,
+    −0.5, 0, 0.5, 1
+  - 'Cell text switches between #1A1A17 and #FAF8F1 by each cell''s computed luminance,
+    so every number stays legible at both ends of the map in both themes'
+  - Uses ChartsContainer band axes (categoryGapRatio, sized axis bands) and useXScale/useYScale/useDrawingArea,
+    so cells sit exactly on the MUI X axes
   - Consistent two-decimal format, bold 20 px values centered in rounded cells with
     even gaps; clean title/subtitle hierarchy
-  - Plausible, neutral wellness-correlation scenario (sleep, exercise, screen time,
-    stress, mood) with a believable mix of signs and strengths
+  - Plausible, neutral wellness-correlation scenario with a believable mix of signs
+    and strengths
   weaknesses:
+  - 'LM-01 (code): the file draws the data itself — every cell (<rect> at line 153,
+    value <text>) and the color bar (line 188) are SVG in a custom HeatmapLayer (lines
+    129–202) beside an empty series={[]} (line 213); MUI X draws no data mark → hand
+    the cells to a series that takes them as data: @mui/x-charts-pro''s Heatmap (series
+    data [x, y, value] with a continuous colorMap); the community package has no heatmap
+    series. Likely cause: the Pro-only Heatmap avoided in favour of a hook-driven
+    SVG layer.'
   - 'Suggestion: center the cell values with dominantBaseline="central" instead of
     the fixed +7 px y offset, so the centering survives a font-size change.'
-  - 'Suggestion: the library prompt asks for limits that come from the data; for a
-    non-correlation dataset the typed ±1 domain would need deriving (e.g. a symmetric
-    max |value|), while for Pearson r the full −1…1 scale is fine as is.'
   image_description: |-
     Light render (plot-light.png):
       Background: warm off-white #FAF8F1, square 2400×2400 canvas.
-      Chrome: bold dark title "heatmap-annotated · javascript · muix · anyplot.ai" centered (~52% width), soft subtitle "Pearson r matrix (7 × 7)"; row labels left and column labels below (Sleep, Exercise, Screen Time, Stress, Water, Steps, Mood) in dark inkSoft text; color bar on the right titled "Pearson r" with ticks −1.0 … 1.0. All readable.
-      Data: 7×7 symmetric correlation matrix of rounded-corner cells; imprint_div red (#AE3030) ↔ cream midpoint ↔ blue (#4467A3); diagonal 1.00 cells deep blue with light text, strongest negative −0.71 (Stress–Mood) red with light text, pale cells carry dark text. Values in two decimals. No first-series green applies (continuous map).
+      Chrome: bold dark title 'heatmap-annotated · javascript · muix · anyplot.ai' centered (~52% width), soft subtitle 'Pearson r matrix (7 × 7)'; row labels left and column labels below (Sleep, Exercise, Screen Time, Stress, Water, Steps, Mood) in inkSoft; color bar on the right titled 'Pearson r' with ticks -1.0 … 1.0. All readable.
+      Data: 7×7 symmetric correlation matrix of rounded cells; imprint_div red #AE3030 ↔ page-colored midpoint ↔ blue #4467A3; diagonal 1.00 deep blue with light text, Stress–Mood −0.71 red with light text, pale cells with dark text; two-decimal values. Continuous map, so no first-series green applies.
       Legibility verdict: PASS
 
     Dark render (plot-dark.png):
       Background: warm near-black #1A1A17.
-      Chrome: title in light ink, subtitle/ticks/row and column labels in light inkSoft, color bar labels light — no dark-on-dark text anywhere.
-      Data: same red ↔ blue map with the theme-adaptive dark midpoint (#1A1A17), so near-zero cells are dark and the poles keep the same red/blue anchors as in light; all cell numbers switch to light text and stay legible on every cell, including the darkest near-zero ones.
+      Chrome: title in light ink, subtitle, tick labels, row/column labels and color bar labels in light inkSoft; no dark-on-dark text.
+      Data: same red/blue poles with the dark fields midpoint (#1A1A17), so near-zero cells are dark and every cell number switches to light text, legible on all cells including the darkest near-zero ones.
       Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
@@ -56,45 +59,51 @@ review:
         score: 8
         max: 8
         passed: true
-        comment: Explicit sizes (title 22, ticks 15, values 20 bold, color bar 14);
-          all readable in both themes
+        comment: Explicit sizes (title 22, subtitle/ticks 15, cell values 20 bold,
+          color bar 14 CSS px), within the muix prompt's ranges; every label readable
+          in both themes
       - id: VQ-02
         name: No Overlap
         score: 6
         max: 6
         passed: true
-        comment: No text collisions; 'Screen Time' fits its column
+        comment: No text collisions; 'Screen Time' fits its column band, color bar
+          title clear of the grid
       - id: VQ-03
         name: Element Visibility
         score: 6
         max: 6
         passed: true
-        comment: Large cells with gaps, color bar clearly visible on both backgrounds
+        comment: 49 large cells with even gaps; color bar clearly visible on both
+          pages
       - id: VQ-04
         name: Color Accessibility
         score: 2
         max: 2
         passed: true
-        comment: Red↔blue diverging map is CVD-safe; values printed as well
+        comment: Red↔blue diverging map is CVD-safe; exact values printed in every
+          cell
       - id: VQ-05
         name: Layout & Canvas
         score: 4
         max: 4
         passed: true
-        comment: Square canvas used well; grid and color bar share the same height;
+        comment: Square canvas well used; grid and color bar share the same height;
           nothing cut off
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
         max: 2
         passed: true
-        comment: Variable names on both axes; color bar titled 'Pearson r'
+        comment: Variable names on both axes; color bar titled 'Pearson r'; subtitle
+          names the matrix
       - id: VQ-07
         name: Palette Compliance
         score: 2
         max: 2
         passed: true
-        comment: imprint_div from t.div with theme-adaptive midpoint; correct backgrounds
+        comment: 'imprint_div with the page-colored fields midpoint on both themes;
+          correct #FAF8F1 / #1A1A17 pages'
     design_excellence:
       score: 10
       max: 20
@@ -103,14 +112,14 @@ review:
         name: Aesthetic Sophistication
         score: 5
         max: 8
-        passed: true
+        passed: false
         comment: Title/subtitle hierarchy and bold 20 px values in rounded, evenly
           gapped tiles go beyond the baseline
       - id: DE-02
         name: Visual Refinement
         score: 3
         max: 6
-        passed: true
+        passed: false
         comment: Color bar aligned exactly to the grid height with its own tick marks;
           cell gaps replace a grid
       - id: DE-03
@@ -128,27 +137,28 @@ review:
         score: 5
         max: 5
         passed: true
-        comment: Annotated heatmap
+        comment: Annotated heatmap, no unasked layers
       - id: SC-02
         name: Required Features
         score: 4
         max: 4
         passed: true
-        comment: Values in every cell, uniform 2-decimal format, contrasting text,
-          diverging map centered at 0, color bar — all Notes and good-version bullets
-          met
+        comment: 'C1–C4 met: cells at row/column, values in every cell in 2 decimals,
+          text switches dark/light by cell luminance, diverging map centered at 0
+          with a color bar'
       - id: SC-03
         name: Data Mapping
         score: 3
         max: 3
         passed: true
-        comment: Each cell at its row/column band position
+        comment: Each cell at its band position; fixed −1…1 Pearson domain with readable
+          ticks
       - id: SC-04
         name: Title & Legend
         score: 3
         max: 3
         passed: true
-        comment: Correct title format; color bar titled 'Pearson r'
+        comment: Mandated title format; color bar titled 'Pearson r'
     data_quality:
       score: 15
       max: 15
@@ -158,7 +168,8 @@ review:
         score: 6
         max: 6
         passed: true
-        comment: Both signs, strong and weak values, diagonal, both text colors exercised
+        comment: Both signs, strong and weak values, unit diagonal, both text colors
+          exercised
       - id: DQ-02
         name: Realistic Context
         score: 5
@@ -170,8 +181,8 @@ review:
         score: 4
         max: 4
         passed: true
-        comment: r within −0.71…1.00, symmetric matrix, unit diagonal; no Check values
-          in spec
+        comment: r within −0.71…1.00, symmetric matrix, unit diagonal checked; no
+          Check values in the spec
     code_quality:
       score: 10
       max: 10
@@ -181,7 +192,7 @@ review:
         score: 3
         max: 3
         passed: true
-        comment: One layer component, required to use the scale hooks
+        comment: One layer component, which the hook-based composition requires
       - id: CQ-02
         name: Reproducibility
         score: 2
@@ -199,7 +210,7 @@ review:
         score: 2
         max: 2
         passed: true
-        comment: Short color interpolation; no community helper exists for it
+        comment: Short ramp interpolation; appropriate complexity
       - id: CQ-05
         name: Output & API
         score: 1
@@ -207,26 +218,32 @@ review:
         passed: true
         comment: Default-exported component, v9 ChartsContainer API, skipAnimation
     library_mastery:
-      score: 6
+      score: 0
       max: 10
       items:
       - id: LM-01
         name: Idiomatic Usage
-        score: 4
+        score: 0
         max: 5
-        passed: true
-        comment: Composition with ChartsContainer + ChartsXAxis/ChartsYAxis and band
-          axes with categoryGapRatio and sized axis bands
+        passed: false
+        comment: 'The file draws the data: cells and color bar are SVG in HeatmapLayer
+          (lines 129–202) beside an empty series (line 213)'
       - id: LM-02
         name: Distinctive Features
-        score: 2
+        score: 0
         max: 5
-        passed: true
-        comment: Custom SVG layer driven by useXScale/useYScale/useDrawingArea hooks
+        passed: false
+        comment: The file draws the data, so no library feature draws it
   verdict: APPROVED
   model: claude-opus-5-5
-  criteria_version: qc-899b86ffde.aqr-869a70087c.sg-c73b4641dd.lib-f7283eb626
+  criteria_version: qc-933b623afc.aqr-60cf7fd770.sg-461c4c05fa.lib-56c14fb5c8
   rendered_at: '2026-10-24T09:19:09Z'
+  last_kept:
+    pr: 20028
+    code: no_visible_improvement
+    note: '#20028 was kept because the review saw no visible improvement over the
+      live version.'
+  drawn_by_file: no_data
 impl_tags:
   dependencies: []
   techniques:
