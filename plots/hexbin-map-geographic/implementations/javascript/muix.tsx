@@ -1,7 +1,7 @@
 // anyplot.ai
 // hexbin-map-geographic: Hexagonal Binning Map
 // Library: muix 9.18.1 | JavaScript 22.23.5
-// Quality: 78/100 | Updated: 2026-12-12
+// Quality: pending | Updated: 2026-12-12
 import Box from "@mui/material/Box";
 import Typography from "@mui/material/Typography";
 import { ChartsDataProvider } from "@mui/x-charts/ChartsDataProvider";
