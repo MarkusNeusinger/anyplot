@@ -55,7 +55,7 @@ const endLabels = series.map((s) => {
 });
 
 const TITLE = "Language Popularity Rankings · bump-basic · javascript · muix · anyplot.ai";
-const subtitle = `${RANK} of ${entities.length} ${LANGUAGE.toLowerCase()}s per ${YEAR.toLowerCase()}, ${periods[0]}–${periods[periods.length - 1]} · 1 = top`;
+const subtitle = `${RANK} of ${entities.length} fictional ${LANGUAGE.toLowerCase()}s per ${YEAR.toLowerCase()}, ${periods[0]}–${periods[periods.length - 1]} · 1 = top`;
 const TITLE_H = 80;
 
 function EndLabels() {
