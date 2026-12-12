@@ -2,69 +2,60 @@ library: muix
 language: javascript
 specification_id: candlestick-volume
 created: '2026-09-02T14:29:19Z'
-updated: '2026-10-24T04:31:12Z'
-generated_by: gemini-4-argon
-adopted_from: 05fd22b6883131fc8937ab51e4f573041b3dcb44 (05fd22b6883131fc8937ab51e4f573041b3dcb44)
-workflow_run: 40062068554
+updated: '2026-12-12T16:24:45Z'
+generated_by: claude-sonnet
+workflow_run: 48996749292
 issue: 3068
-language_version: 22.23.3
-library_version: 9.16.0
+language_version: 22.23.5
+library_version: 9.18.1
 preview_url_light: https://storage.googleapis.com/anyplot-images/plots/candlestick-volume/javascript/muix/plot-light.png
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/candlestick-volume/javascript/muix/plot-dark.png
 preview_html_light: https://storage.googleapis.com/anyplot-images/plots/candlestick-volume/javascript/muix/plot-light.html
 preview_html_dark: https://storage.googleapis.com/anyplot-images/plots/candlestick-volume/javascript/muix/plot-dark.html
-quality_score: 87
+quality_score: 81
 review:
   strengths:
-  - Composes the candlesticks and volume bars as custom SVG layers inside two ChartsContainer
-    instances, reading positions from the useXScale/useYScale/useDrawingArea hooks,
-    so every candle body, wick and volume bar sits at its exact data value on community
-    @mui/x-charts (which has no native candlestick series)
   - Both panes share one band scale over the same keys and the same tickInterval,
     so vertical grid lines and every volume bar line up exactly beneath their candles;
-    the pane split is computed on the plot areas (not the containers) to land the
-    price pane at 73% of the stacked height
+    the pane split is computed on the plot areas to land the price pane at 73% of
+    the stacked height
   - Bearish candles and volume bars carry a diagonal hatch on top of the matte red,
-    giving a redundant non-color up/down cue that survives CVD and grayscale, mirrored
-    in the header legend swatch
-  - 'Semantic finance colors from the Imprint palette (brand green #009E73 up, matte
-    red down), identical in both renders, with theme tokens threaded through every
-    text, axis line and grid line'
+    a redundant non-color up/down cue mirrored in the header legend swatch
+  - Semantic finance colors from the Imprint palette (#009E73 up, matte red down),
+    identical in both renders, with theme tokens threaded through every text, axis
+    line and grid line
   - 'Library-native interactivity in the HTML: a synchronized dashed cursor runs through
-    both panes at the hovered date with an OHLCV readout box'
-  - Trading weekends are skipped with a band axis, so the series reads as continuous
-    sessions with dated ticks in a compact 'Feb 9' format and the year in the subtitle
+    both panes at the hovered date with an OHLCV readout'
+  - Trading weekends skipped with a band axis; compact 'Feb 9' date ticks with the
+    year in the subtitle
+  - 'All three axis titles carry units: ''Price ($)'', ''Volume (shares)'', ''Trading
+    date'''
   weaknesses:
-  - 'VQ-06 (both): the volume pane''s y-axis title reads only ''Volume'', without
-    the unit the price axis carries (''Price ($)'') → ''Volume (shares)''. Likely
-    cause: the VOLUME column constant used as the axis label.'
-  - 'CQ-04 (code): the bear-hatch <pattern> definition (lines 152-170 and 239-257),
-    the dashed cursor <line> (lines 171-182 and 258-269) and the axis/grid sx block
-    (lines 439-447 and 503-511) are each written out twice with identical values →
-    define each once (one shared pattern element or constant, one cursor helper, one
-    sx constant) and reuse it in both panes. Likely cause: the volume layer copied
-    from the candle layer.'
-  - 'Suggestion: the price y-axis domain padding leaves a band below the lowest tick
-    (135) without a label; a tick near the bottom edge would anchor the lowest wicks
-    more clearly.'
+  - 'LM-01 (code): the candles and volume bars are drawn by the file''s own CandlesticksLayer
+    and VolumeBarsLayer components (SVG <line>/<rect> from useXScale/useYScale) beside
+    two empty series (series={[]}) → hand the volume to a MUI X bar series in the
+    volume container and the candles to whatever series MUI X can plot; MUI X community
+    has no candlestick series. Likely cause: series={[]} with custom layers drawing
+    every mark.'
+  - 'Suggestion: the price y-axis padding leaves a band below the lowest tick (135)
+    without a label; a tick near the bottom edge would anchor the lowest wicks.'
   - 'Suggestion: lift the volume bars to full opacity so their green and red match
-    the candles'' fill exactly in the light render, where the 0.78 alpha reads a shade
-    paler.'
+    the candles'' fill exactly in the light render.'
   image_description: |-
     Light render (plot-light.png):
-      Background: warm off-white #FAF8F1 across the whole canvas, no pure white.
-      Chrome: bold title "candlestick-volume · javascript · muix · anyplot.ai" centered at ~38% width, grey subtitle "60 periods (Feb 1 – Apr 24, 2024) · Price 133.93–153.78", header legend with a green "Bullish (close ≥ open, n=34)" swatch and a hatched red "Bearish (close < open, n=26)" swatch. Price pane y-axis "Price ($)" with ticks 135–155, volume pane y-axis "Volume" with ticks 0 / 2.0M / 4.0M / 6.0M, shared x-axis "Trading date" with ticks Feb 1 … Apr 17. All text dark ink, clearly readable. Dotted grid lines subtle but visible, aligned across both panes; a thin divider separates the panes.
-      Data: 60 candles in the upper ~73% (brand green #009E73 bullish, matte red #AE3030 bearish with a diagonal hatch and darker outline), wicks low→high; doji candles collapse to thin lines. Lower pane: 60 volume bars from a zero baseline, same green/red (slightly translucent), each directly under its candle. Price dips to ~134 at end of February then climbs to ~153 in early April.
+      Background: warm off-white #FAF8F1 over the whole canvas, no pure white.
+      Chrome: bold title 'candlestick-volume · javascript · muix · anyplot.ai' centered, grey subtitle '60 periods (Feb 1 – Apr 24, 2024) · Price 133.93–153.78', header legend with a green 'Bullish (close ≥ open, n=34)' swatch and a hatched red 'Bearish (close < open, n=26)' swatch. Price pane y-axis 'Price ($)' (135–155), volume pane y-axis 'Volume (shares)' (0 / 2.0M / 4.0M / 6.0M), shared x-axis 'Trading date' with ticks Feb 1 … Apr 17. All text dark ink and readable; dotted grid subtle and aligned across both panes, hairline divider between them.
+      Data: 60 candles in the upper ~73% (#009E73 bullish, matte red bearish with diagonal hatch and darker outline), wicks low to high, dojis as thin lines. Lower pane: 60 volume bars from zero in the same green/red at 0.78 alpha, each under its candle. Price dips to ~134 at end of February, climbs to ~153 in early April.
       Legibility verdict: PASS
 
     Dark render (plot-dark.png):
       Background: warm near-black #1A1A17, no pure black.
-      Chrome: title, subtitle, legend text, axis titles and tick labels in light ink, all clearly readable; no dark-on-dark text. Grid lines subtle dotted, still visible; pane divider visible.
-      Data: identical green and red as the light render (only the hatch stroke flips to light ink, reading as a light diagonal on the red bodies and bars). Volume bars read a touch darker than the candles because of their alpha over the dark page. Brand green clearly visible.
+      Chrome: title, subtitle, legend, axis titles ('Volume (shares)' on volume) and ticks in light ink, all readable; no dark-on-dark text; grid subtle but visible; divider visible.
+      Data: same green and red as the light render; the hatch flips to light ink on the red bodies and bars; volume bars read a touch darker through their alpha. Brand green clearly visible.
       Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
-      score: 29
+      score: 30
       max: 30
       items:
       - id: VQ-01
@@ -72,50 +63,53 @@ review:
         score: 8
         max: 8
         passed: true
-        comment: Title 22 px, axis titles 16 px, ticks 14 px in the 1600-px CSS mount
-          as the library prompt asks; all readable in both themes
+        comment: Title 22 px, axis titles 16 px, ticks 14 px in the 1600 px CSS mount
+          as the muix prompt asks; all text readable in both themes
       - id: VQ-02
         name: No Overlap
         score: 6
         max: 6
         passed: true
-        comment: No text collisions; date ticks spaced every 6 sessions
+        comment: No text collisions; date ticks thinned to every 6th session; header
+          legend clear of the plot
       - id: VQ-03
         name: Element Visibility
         score: 6
         max: 6
         passed: true
-        comment: 60 candles and bars well sized for density; doji bodies kept at a
-          2 px minimum; legend swatches match the marks
+        comment: 60 candles and bars sized for the density (body 62% of the band);
+          doji bodies kept at a 2 px minimum; legend swatches match the marks incl.
+          the hatch
       - id: VQ-04
         name: Color Accessibility
         score: 2
         max: 2
         passed: true
-        comment: Green/red backed by a hatch on bearish marks, so color is not the
-          sole up/down signal
+        comment: Green up / red down backed by a diagonal hatch on bearish marks,
+          so color is not the sole signal
       - id: VQ-05
         name: Layout & Canvas
         score: 4
         max: 4
         passed: true
-        comment: 3200x1800, balanced margins, price pane ~73% of stacked height, nothing
-          clipped
+        comment: 3200x1800 canvas well used, balanced margins, price pane about 73%
+          of the stacked plot height, nothing clipped
       - id: VQ-06
         name: Axis Labels & Title
-        score: 1
+        score: 2
         max: 2
-        passed: false
-        comment: Volume axis title lacks its unit (defect line)
+        passed: true
+        comment: '''Price ($)'', ''Volume (shares)'', ''Trading date'': descriptive
+          with units'
       - id: VQ-07
         name: Palette Compliance
         score: 2
         max: 2
         passed: true
-        comment: Imprint finance semantic exception (green up / matte red down), correct
-          backgrounds in both themes
+        comment: 'Imprint finance semantic exception (#009E73 up, matte red down),
+          identical in both renders; #FAF8F1 / #1A1A17 backgrounds'
     design_excellence:
-      score: 12
+      score: 11
       max: 20
       items:
       - id: DE-01
@@ -123,23 +117,22 @@ review:
         score: 5
         max: 8
         passed: true
-        comment: Hatch overlay as a redundant bearish cue carried into the legend
-          swatch; three-level header hierarchy (title, data-range subtitle, counted
-          legend)
+        comment: 'Raised by one: the hatch on bearish marks carried into the legend
+          swatch, and a three-level header (title, data-range subtitle, counted legend)'
       - id: DE-02
         name: Visual Refinement
-        score: 4
+        score: 3
         max: 6
         passed: true
-        comment: Dashed low-opacity grid with ticks thinned to ~10 dates, a hairline
-          pane divider instead of a second x-axis, plot-area-based pane split
+        comment: 'Raised by one: a hairline pane divider instead of a second x-axis,
+          and the pane split computed on the plot areas rather than the containers'
       - id: DE-03
         name: Data Storytelling
         score: 3
         max: 6
         passed: true
-        comment: Subtitle states the period and price range, legend states up/down
-          counts; no further focal point
+        comment: 'Raised by one: subtitle states the period and price range, legend
+          states the up/down counts; no further focal point'
     spec_compliance:
       score: 15
       max: 15
@@ -155,21 +148,22 @@ review:
         score: 4
         max: 4
         passed: true
-        comment: Shared date axis, matching up/down colors on volume, ~73/27 split,
-          subtle aligned grid, cross-pane cursor in the HTML
+        comment: Shared date axis, matching up/down colors on volume, about 73/27
+          split, subtle aligned grid, cross-pane dashed cursor with OHLCV readout
+          in the HTML; C1-C5 all met
       - id: SC-03
         name: Data Mapping
         score: 3
         max: 3
         passed: true
-        comment: Bodies open→close, wicks low→high, bars from zero; all marks at data
-          values
+        comment: Bodies open to close, wicks low to high, bars from zero; marks at
+          their data values; axes fitted with padding
       - id: SC-04
         name: Title & Legend
         score: 3
         max: 3
         passed: true
-        comment: Mandated title; legend entries readable
+        comment: Mandated title; legend entries name the up/down rule in reader text
     data_quality:
       score: 15
       max: 15
@@ -180,22 +174,23 @@ review:
         max: 6
         passed: true
         comment: Up and down runs, dojis, long wicks, a trough and recovery, volume
-          varying with range
+          rising with the day's range
       - id: DQ-02
         name: Realistic Context
         score: 5
         max: 5
         passed: true
-        comment: 60 weekday sessions of a ~$140 stock, neutral
+        comment: 60 weekday sessions of a ~$140 stock with 2-5M shares a day; neutral
+          and plausible
       - id: DQ-03
         name: Appropriate Scale
         score: 4
         max: 4
         passed: true
-        comment: Daily moves of a few dollars, 2–5M shares per day; 60 periods within
-          the 30–120 range
+        comment: Daily moves of a few dollars, 2-5M shares a day, 60 periods within
+          the 30-120 range; no Check values in the Notes
     code_quality:
-      score: 9
+      score: 10
       max: 10
       items:
       - id: CQ-01
@@ -203,13 +198,14 @@ review:
         score: 3
         max: 3
         passed: true
-        comment: Layer components are the required MUI composition pattern
+        comment: Top to bottom; the layer components are the MUI X composition pattern
+          the library asks for
       - id: CQ-02
         name: Reproducibility
         score: 2
         max: 2
         passed: true
-        comment: Seeded LCG
+        comment: Seeded LCG, deterministic
       - id: CQ-03
         name: Clean Imports
         score: 2
@@ -218,47 +214,47 @@ review:
         comment: All imports used
       - id: CQ-04
         name: Code Elegance
-        score: 1
+        score: 2
         max: 2
-        passed: false
-        comment: Pattern, cursor line and sx block duplicated between panes (defect
-          line)
+        passed: true
+        comment: Hatch pattern, cursor line and axis/grid sx each defined once and
+          shared by both panes
       - id: CQ-05
         name: Output & API
         score: 1
         max: 1
         passed: true
         comment: Default-exported component sized to ANYPLOT_SIZE, skipAnimation on
-          both containers
+          both containers, current v9 API
     library_mastery:
-      score: 7
+      score: 0
       max: 10
       items:
       - id: LM-01
         name: Idiomatic Usage
-        score: 4
+        score: 0
         max: 5
-        passed: true
-        comment: ChartsContainer composition with ChartsGrid/ChartsXAxis/ChartsYAxis,
-          axis ids, tickInterval and valueFormatter
+        passed: false
+        comment: '0: the file draws the data itself (custom SVG layers beside empty
+          series) - defect line'
       - id: LM-02
         name: Distinctive Features
-        score: 3
+        score: 0
         max: 5
-        passed: true
-        comment: Custom series layers built on the useXScale/useYScale/useDrawingArea
-          hooks, the composition API's way to add a mark MUI lacks
+        passed: false
+        comment: '0: the file draws the data itself'
   verdict: APPROVED
   model: claude-opus-5-5
-  criteria_version: qc-899b86ffde.aqr-869a70087c.sg-c73b4641dd.lib-f7283eb626
-  rendered_at: '2026-10-24T04:28:17Z'
+  criteria_version: qc-933b623afc.aqr-60cf7fd770.sg-461c4c05fa.lib-56c14fb5c8
+  rendered_at: '2026-12-12T16:21:49Z'
+  drawn_by_file: no_data
 impl_tags:
   dependencies: []
   techniques:
-  - subplots
-  - layer-composition
   - custom-legend
   - hover-tooltips
+  - subplots
+  - layer-composition
   - html-export
   patterns:
   - data-generation
@@ -266,5 +262,5 @@ impl_tags:
   - time-series
   styling:
   - alpha-blending
-  - edge-highlighting
   - grid-styling
+  - edge-highlighting
