@@ -80,6 +80,17 @@ const span = Math.max(Math.max(...xs) - Math.min(...xs), Math.max(...ys) - Math.
 const xMid = (Math.max(...xs) + Math.min(...xs)) / 2;
 const yMid = (Math.max(...ys) + Math.min(...ys)) / 2;
 
+// Imprint sequential ramp (marks stops of the theme) at a value's share 0..1 of its range
+const rampAt = (stops, v) => {
+  if (!Number.isFinite(v)) return "transparent";
+  const x = Math.min(1, Math.max(0, v));
+  const i = Math.max(1, stops.findIndex(([p]) => p >= x));
+  const [[p0, c0], [p1, c1]] = [stops[i - 1], stops[i]];
+  const f = (x - p0) / (p1 - p0);
+  const ch = (c, k) => parseInt(c.slice(1 + 2 * k, 3 + 2 * k), 16);
+  return "#" + [0, 1, 2].map((k) => Math.round(ch(c0, k) + (ch(c1, k) - ch(c0, k)) * f).toString(16).padStart(2, "0")).join("");
+};
+
 const TITLE = "Cyclonic Wind Field · quiver-basic · javascript · muix · anyplot.ai";
 const SUBTITLE = `${rows.length} grid points ${spacing} ${xUnit} apart · arrow length proportional to magnitude, longest ${maxSpeed.toFixed(1)} ${speedUnit}`;
 
@@ -138,7 +149,7 @@ export default function Chart() {
         zAxis={[
           {
             id: "speed",
-            colorMap: { type: "continuous", min: 0, max: maxSpeed, color: [t.seq[0], t.seq[1]] },
+            colorMap: { type: "continuous", min: 0, max: maxSpeed, color: (v) => rampAt(t.seqMarks, v) },
           },
         ]}
         xAxis={[
