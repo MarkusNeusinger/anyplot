@@ -2,9 +2,9 @@ library: muix
 language: javascript
 specification_id: crossword-basic
 created: '2026-09-02T00:08:51Z'
-updated: '2026-12-12T16:55:38Z'
+updated: '2026-12-12T17:02:27Z'
 generated_by: claude-sonnet
-workflow_run: 48999937170
+workflow_run: 49000648884
 issue: 3805
 language_version: 22.23.5
 library_version: 9.18.1
@@ -12,38 +12,34 @@ preview_url_light: https://storage.googleapis.com/anyplot-images/plots/crossword
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/crossword-basic/javascript/muix/plot-dark.png
 preview_html_light: https://storage.googleapis.com/anyplot-images/plots/crossword-basic/javascript/muix/plot-light.html
 preview_html_dark: https://storage.googleapis.com/anyplot-images/plots/crossword-basic/javascript/muix/plot-dark.html
-quality_score: 80
+quality_score: 86
 review:
   strengths:
+  - 'The cells are data of the library: two ChartsContainer scatter series (entry,
+    block) hold one point per cell at (column, row), and the documented ScatterPlot
+    marker slot draws each point as a full square cell with its clue number'
   - Clue numbers are computed from the grid in one reading-order pass (open cell,
-    closed or edge before, open after), so numbers appear exactly on word starts and
-    rise 1-67
-  - Monochrome print board keeps paper and ink identical in both themes, with an inkSoft
-    frame that separates edge blocks from the dark page
-  - 'Grid is valid newspaper style: 180-degree symmetric, one connected entry area
-    of 193 cells, no word shorter than 3 letters'
-  - Subtitle states grid facts computed from the data (32 blocks, symmetry, 37 across
-    and 35 down entries)
+    closed or edge before, open after), so numbers 1-67 appear exactly on word starts
+  - Monochrome print board keeps paper and ink identical in both themes, with a 3
+    px inkSoft frame that separates edge blocks from the dark page
+  - 'Valid newspaper-style grid: 180-degree symmetric, one connected entry area of
+    193 cells, no word shorter than 3 letters'
+  - Square cells guaranteed by one cellSize fitted to the canvas, with axes on min/max
+    -0.5..n-0.5 and position 'none'
   weaknesses:
-  - 'LM-01, LM-02 (code): the file draws the data — ChartsContainer gets series={[]}
-    (line 133) and the BoardLayer component draws every cell <rect> and clue <text>
-    itself (lines 91, 118), reading only the band scales → let a series carry the
-    cells; MUI X community has no heatmap or grid series (Heatmap is Pro-only), so
-    the nearest form is a scatter series with one square-marker point per cell. Likely
-    cause: a custom SVG layer beside an empty series.'
   - 'Suggestion: a lighter grey inner rule would give the clue numbers and future
     letters more contrast against the grid.'
   image_description: |-
     Light render (plot-light.png):
       Background: warm off-white #FAF8F1 page, 2400x2400 square canvas.
       Chrome: bold dark title "crossword-basic · javascript · muix · anyplot.ai" centred at the top, grey subtitle "15 × 15 grid · 32 blocking cells in 180° rotational symmetry · 37 across and 35 down entries"; no axes, ticks or legend. All text readable.
-      Data: 15x15 board of square cells with uniform dark grey rules and a heavier dark outer frame; 32 near-black blocking cells in a 180-degree symmetric pattern (vertical bars of three in columns 5 and 11 at top and bottom, edge pairs in rows 4, 8 and 12); bold clue numbers 1-67 in the top-left corner of word-start cells only. Monochrome, no palette colours (none needed).
+      Data: 15x15 board of square paper cells with uniform dark grey 1.5 px rules and a heavier dark-grey outer frame; 32 near-black blocking cells in a 180-degree symmetric pattern (bars of three in columns 5 and 11 top and bottom, edge pairs in rows 4, 8 and 12); bold clue numbers 1-67 in the top-left corner of word-start cells only, leaving room for a letter. Monochrome by spec, no categorical colours needed.
       Legibility verdict: PASS
 
     Dark render (plot-dark.png):
       Background: warm near-black #1A1A17 page.
-      Chrome: title in light ink, subtitle in light grey; readable, no dark-on-dark text. The board frame turns light grey (inkSoft) so the edge blocking cells stay distinct from the page.
-      Data: the board is identical to the light render (paper cells, ink blocks, ink numbers) as the spec's monochrome print design asks; blocking cells stay darker than entry cells.
+      Chrome: title in light ink, subtitle in light grey; readable, no dark-on-dark text. The board frame turns light grey (inkSoft) so edge blocking cells stay distinct from the page.
+      Data: the board is identical to the light render (paper cells, ink blocks, ink numbers), the monochrome print design the spec asks for; blocking cells stay darker than entry cells.
       Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
@@ -56,48 +52,46 @@ review:
         max: 8
         passed: true
         comment: Title 22 px, subtitle 15 px, bold clue numbers at 30 % of the cell;
-          all readable in both themes, ink on paper inside the board in both
+          readable in both themes
       - id: VQ-02
         name: No Overlap
         score: 6
         max: 6
         passed: true
-        comment: Clue numbers sit in the top-left corner with room for a letter; two-digit
-          numbers fit their cells; no collisions
+        comment: Numbers sit in the top-left corner with room for a letter; no collisions
       - id: VQ-03
         name: Element Visibility
         score: 6
         max: 6
         passed: true
-        comment: Black cells, uniform 1.5 px rules and the 3 px frame clearly visible
-          in both themes
+        comment: Blocks, rules and frame clearly visible in both themes
       - id: VQ-04
         name: Color Accessibility
         score: 2
         max: 2
         passed: true
-        comment: Pure monochrome with maximal contrast; no colour-only signal
+        comment: Monochrome, maximal contrast, no colour-only signal
       - id: VQ-05
         name: Layout & Canvas
         score: 4
         max: 4
         passed: true
-        comment: 2400x2400 square canvas (gate passed); the board fills most of the
-          canvas, centred under the header with even margins
+        comment: Square canvas (gate passed); board fills the canvas, centred under
+          the header
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
         max: 2
         passed: true
-        comment: N/A for axes (a crossword has no data axes); title and subtitle are
+        comment: N/A for axes (no data axes on a crossword); title and subtitle are
           reader text
       - id: VQ-07
         name: Palette Compliance
         score: 2
         max: 2
         passed: true
-        comment: 'Backgrounds #FAF8F1 / #1A1A17; the monochrome board the spec asks
-          for keeps paper and ink in both themes while chrome flips via tokens'
+        comment: 'Backgrounds #FAF8F1 / #1A1A17; monochrome board as the spec asks,
+          chrome flips via tokens'
     design_excellence:
       score: 10
       max: 20
@@ -107,18 +101,16 @@ review:
         score: 5
         max: 8
         passed: true
-        comment: 'Above the default: a title/subtitle hierarchy whose subtitle is
-          computed from the grid (size, block count, symmetry, across/down counts)
-          and a deliberate print-artefact board that keeps its paper and ink in both
+        comment: 'Above default: title/subtitle hierarchy with a subtitle computed
+          from the grid, and a deliberate print-artefact board kept identical across
           themes'
       - id: DE-02
         name: Visual Refinement
         score: 3
         max: 6
-        passed: false
-        comment: 'Above the default: a 3 px outer frame heavier than the 1.5 px inner
-          rules, drawn in the theme''s inkSoft so edge blocks stay distinct from the
-          dark page; number inset scaled to the cell'
+        passed: true
+        comment: 'Above default: 3 px inkSoft frame heavier than the 1.5 px rules
+          so edge blocks separate from the dark page; number inset scaled to the cell'
       - id: DE-03
         name: Data Storytelling
         score: 2
@@ -134,30 +126,29 @@ review:
         score: 5
         max: 5
         passed: true
-        comment: Empty newspaper-style crossword grid; no answers, clue list, highlights
-          or callouts
+        comment: Empty newspaper-style grid; no answers, clue list, highlights or
+          callouts
       - id: SC-02
         name: Required Features
         score: 4
         max: 4
         passed: true
-        comment: 'All Notes and A-good-version bullets met: square cells, uniform
-          rules, black cells darker than entry cells in both themes, numbers only
-          on word starts in reading order, 180-degree symmetry, connected entry area,
-          monochrome'
+        comment: 'All Notes and C1-C5 met: square cells, uniform rules, blocks darker
+          in both themes, numbers only on word starts in reading order, symmetry,
+          connected entry area, monochrome'
       - id: SC-03
         name: Data Mapping
         score: 3
         max: 3
         passed: true
-        comment: Every grid cell drawn at its row and column on zero-gap band scales
+        comment: Each cell is a scatter point at its (column, row) on -0.5..n-0.5
+          axes, y reversed
       - id: SC-04
         name: Title & Legend
         score: 3
         max: 3
         passed: true
-        comment: Title 'crossword-basic · javascript · muix · anyplot.ai'; legend
-          N/A
+        comment: Mandated title; legend N/A
     data_quality:
       score: 15
       max: 15
@@ -167,8 +158,8 @@ review:
         score: 6
         max: 6
         passed: true
-        comment: 15x15 grid with 32 blocks and 67 numbered starts, covering cells
-          that start across only, down only and both
+        comment: 15x15 grid, 32 blocks, 67 numbered starts covering across-only, down-only
+          and both
       - id: DQ-02
         name: Realistic Context
         score: 5
@@ -180,9 +171,9 @@ review:
         score: 4
         max: 4
         passed: true
-        comment: 'Checked: 180-degree symmetry holds for all 225 cells, all 193 entry
-          cells form one connected area, the shortest word is 3 letters, numbers 1-67
-          rise in reading order and are computed from the grid'
+        comment: 'Checked: symmetry holds for all 225 cells (computed and stated),
+          entry cells connected, shortest word 3 letters, numbers 1-67 rise in reading
+          order computed from the grid'
     code_quality:
       score: 10
       max: 10
@@ -192,8 +183,8 @@ review:
         score: 3
         max: 3
         passed: true
-        comment: Linear constants, data, computation and component; the BoardLayer
-          component is what the scale hooks require
+        comment: Linear constants, data, numbering pass, component; CellMarker is
+          the muix marker slot the library asks for
       - id: CQ-02
         name: Reproducibility
         score: 2
@@ -205,52 +196,50 @@ review:
         score: 2
         max: 2
         passed: true
-        comment: Box, Typography, ChartsContainer and the hooks are all used
+        comment: Box, Typography, ChartsContainer, ScatterPlot all used
       - id: CQ-04
         name: Code Elegance
         score: 2
         max: 2
         passed: true
-        comment: One numbering pass derives clue numbers from the grid; no dead code
+        comment: One numbering pass; no dead code
       - id: CQ-05
         name: Output & API
         score: 1
         max: 1
         passed: true
         comment: Default-exported component sized to ANYPLOT_SIZE, skipAnimation,
-          v9 ChartsContainer with position 'none' axes
+          current v9 API
     library_mastery:
-      score: 0
+      score: 6
       max: 10
       items:
       - id: LM-01
         name: Idiomatic Usage
-        score: 0
+        score: 4
         max: 5
-        passed: false
-        comment: '0: the file draws the data; series={[]} and a custom SVG layer draws
-          every cell and number (defect line)'
+        passed: true
+        comment: Cells are scatter series data in ChartsContainer composition with
+          ScatterPlot and hidden numeric axes, the nearest community form for a grid
       - id: LM-02
         name: Distinctive Features
-        score: 0
+        score: 2
         max: 5
         passed: false
-        comment: '0: the file draws the data, so no Library Mastery credit'
+        comment: Uses the slots API (ScatterPlot slots.marker) to render each point
+          as a full cell with its number, receiving seriesId/dataIndex
   verdict: APPROVED
   model: claude-opus-5-5
   criteria_version: qc-933b623afc.aqr-60cf7fd770.sg-461c4c05fa.lib-56c14fb5c8
-  rendered_at: '2026-12-12T16:52:29Z'
-  drawn_by_file: no_data
+  rendered_at: '2026-12-12T16:59:34Z'
 impl_tags:
   dependencies: []
   techniques:
-  - annotations
-  - patches
-  - html-export
+  - custom-markers
+  - composition
   patterns:
-  - data-generation
-  - matrix-construction
+  - iteration-over-groups
   dataprep: []
   styling:
   - minimal-chrome
-  - edge-highlighting
+  - publication-ready
