@@ -5,13 +5,16 @@
 //# anyplot-orientation: square
 import Box from "@mui/material/Box";
 import Typography from "@mui/material/Typography";
-import { ChartsDataProvider } from "@mui/x-charts/ChartsDataProvider";
 import { ContinuousColorLegend } from "@mui/x-charts/ChartsLegend";
+import { ChartsDataProvider } from "@mui/x-charts/ChartsDataProvider";
 import { ChartsSurface } from "@mui/x-charts/ChartsSurface";
 import { ChartsWrapper } from "@mui/x-charts/ChartsWrapper";
 import { ChartsXAxis } from "@mui/x-charts/ChartsXAxis";
 import { ChartsYAxis } from "@mui/x-charts/ChartsYAxis";
-import { useDrawingArea, useXScale, useYScale, useZColorScale } from "@mui/x-charts/hooks";
+import { scatterSeriesConfig } from "@mui/x-charts/internals";
+import { SCATTER_CHART_PLUGINS, ScatterPlot } from "@mui/x-charts/ScatterChart";
+import type { ScatterMarkerProps } from "@mui/x-charts/ScatterChart";
+import { useDrawingArea, useXScale, useYScale } from "@mui/x-charts/hooks";
 
 const t = window.ANYPLOT_TOKENS;
 
@@ -79,11 +82,16 @@ edges.forEach((d) => {
   weightOf.set(`${d[SOURCE]}|${d[TARGET]}`, Number(d[WEIGHT]));
   weightOf.set(`${d[TARGET]}|${d[SOURCE]}`, Number(d[WEIGHT]));
 });
-const cells = nodes.flatMap((row) =>
-  nodes.map((col) => ({ key: `${row}|${col}`, row, col, weight: weightOf.get(`${row}|${col}`) })),
+// One scatter point per matrix cell: x = column index, y = row index, z = weight
+const cells = nodes.flatMap((row, r) =>
+  nodes.map((col, c) => ({ id: `${row}|${col}`, x: c, y: r, z: weightOf.get(`${row}|${col}`) })),
 );
-const minWeight = Math.min(...weightOf.values());
+const linked = cells.filter((c) => c.z !== undefined);
+const absent = cells.filter((c) => c.z === undefined);
 const maxWeight = Math.max(...weightOf.values());
+// Round color-scale range and ticks around the data
+const scaleMax = Math.ceil(maxWeight / 20) * 20;
+const scaleTicks = Array.from({ length: scaleMax / 20 + 1 }, (_, i) => i * 20);
 
 // Team blocks along the diagonal: first and last node of each team
 const blocks = teams.map((team) => {
@@ -109,33 +117,35 @@ const rampAt = (stops: [number, string][], v: number) => {
   );
 };
 
-function AdjacencyLayer() {
-  const xScale = useXScale() as unknown as ((v: string) => number) & { bandwidth: () => number; step: () => number };
-  const yScale = useYScale() as unknown as ((v: string) => number) & { bandwidth: () => number; step: () => number };
-  const colorScale = useZColorScale() as unknown as (v: number) => string;
+// Marker slot the scatter series calls for each cell: a square of side 2 * size, outlined for the strongest link
+function CellMarker({ x, y, size, color, seriesId, dataIndex }: ScatterMarkerProps) {
+  const isStrongest = seriesId === "linked" && linked[dataIndex].z === maxWeight;
+  return (
+    <rect
+      x={x - size}
+      y={y - size}
+      width={2 * size}
+      height={2 * size}
+      fill={color}
+      stroke={isStrongest ? t.ink : "none"}
+      strokeWidth={isStrongest ? 2.5 : 0}
+    />
+  );
+}
+
+// Team rules and labels over the matrix; cell centers sit at integer axis values
+function TeamLayer() {
+  const xScale = useXScale() as unknown as (v: number) => number;
+  const yScale = useYScale() as unknown as (v: number) => number;
   const { left, top, width, height } = useDrawingArea();
-  const cellW = xScale.bandwidth();
-  const cellH = yScale.bandwidth();
-  const halfGap = (xScale.step() - cellW) / 2;
+  const index = (name: string) => nodes.indexOf(name);
   return (
     <g>
-      {cells.map((c) => (
-        <rect
-          key={c.key}
-          x={xScale(c.col)}
-          y={yScale(c.row)}
-          width={cellW}
-          height={cellH}
-          fill={c.weight === undefined ? t.elevatedBg : colorScale(c.weight)}
-          stroke={c.weight === maxWeight ? t.ink : "none"}
-          strokeWidth={c.weight === maxWeight ? 2.5 : 0}
-        />
-      ))}
       {blocks.slice(1).map((b) => (
         <g key={b.team}>
           <line
-            x1={xScale(b.first) - halfGap}
-            x2={xScale(b.first) - halfGap}
+            x1={xScale(index(b.first) - 0.5)}
+            x2={xScale(index(b.first) - 0.5)}
             y1={top}
             y2={top + height}
             stroke={t.inkSoft}
@@ -144,8 +154,8 @@ function AdjacencyLayer() {
           <line
             x1={left}
             x2={left + width}
-            y1={yScale(b.first) - halfGap}
-            y2={yScale(b.first) - halfGap}
+            y1={yScale(index(b.first) - 0.5)}
+            y2={yScale(index(b.first) - 0.5)}
             stroke={t.inkSoft}
             strokeWidth={2}
           />
@@ -154,7 +164,7 @@ function AdjacencyLayer() {
       {blocks.map((b) => (
         <text
           key={`label-${b.team}`}
-          x={(xScale(b.first) + xScale(b.last) + cellW) / 2}
+          x={xScale((index(b.first) + index(b.last)) / 2)}
           y={top + height + 28}
           textAnchor="middle"
           fontSize={15}
@@ -165,6 +175,54 @@ function AdjacencyLayer() {
         </text>
       ))}
     </g>
+  );
+}
+
+// Color bar with its title; round ticks run through the weight range, 0 at the bottom
+const LEGEND_BAR_H = 440;
+function WeightLegend() {
+  return (
+    <Box
+      sx={{
+        gridArea: "legend",
+        width: LEGEND_W,
+        display: "flex",
+        flexDirection: "column",
+        alignItems: "center",
+        pr: "24px",
+        boxSizing: "border-box",
+      }}
+    >
+      <Typography sx={{ fontSize: 15, color: t.ink, textAlign: "center", lineHeight: 1.3, maxWidth: 160, mb: "14px", textWrap: "balance" }}>
+        {WEIGHT}
+      </Typography>
+      <Box sx={{ position: "relative", height: LEGEND_BAR_H, width: 80 }}>
+        <ContinuousColorLegend
+          direction="vertical"
+          thickness={20}
+          labelPosition="end"
+          minLabel=""
+          maxLabel=""
+          sx={{ height: LEGEND_BAR_H, color: t.inkSoft, fontSize: 14 }}
+        />
+        {scaleTicks.map((v) => (
+          <Typography
+            key={v}
+            sx={{
+              position: "absolute",
+              left: 34,
+              top: `${(1 - v / scaleMax) * 100}%`,
+              transform: "translateY(calc(-50% + 7px))",
+              fontSize: 14,
+              color: t.inkSoft,
+              lineHeight: 1,
+            }}
+          >
+            {v}
+          </Typography>
+        ))}
+      </Box>
+    </Box>
   );
 }
 
@@ -183,10 +241,15 @@ export default function Chart() {
         <Typography sx={{ fontSize: 15, color: t.inkSoft, mt: "6px", lineHeight: 1.35 }}>{subtitle}</Typography>
       </Box>
       <ChartsDataProvider
+        plugins={SCATTER_CHART_PLUGINS}
+        seriesConfig={{ scatter: scatterSeriesConfig }}
         width={chartW}
         height={chartH}
-        series={[]}
         skipAnimation
+        series={[
+          { type: "scatter" as const, id: "absent", data: absent, markerSize: side / nodes.length / 2 - 1.5, color: t.elevatedBg },
+          { type: "scatter" as const, id: "linked", data: linked, markerSize: side / nodes.length / 2 - 1.5, zAxisId: "weight" },
+        ]}
         margin={{
           top: 8 + (availH - side) / 2,
           left: 16,
@@ -195,60 +258,46 @@ export default function Chart() {
         }}
         xAxis={[
           {
-            scaleType: "band",
-            data: nodes,
+            id: "col",
+            min: -0.5,
+            max: nodes.length - 0.5,
             position: "top",
             height: X_AXIS_H,
-            categoryGapRatio: 0.06,
             disableLine: true,
             disableTicks: true,
+            tickInterval: nodes.map((_, i) => i),
+            valueFormatter: (v: number) => nodes[v],
             tickLabelStyle: { fontSize: 14, fill: t.inkSoft },
           },
         ]}
         yAxis={[
           {
-            scaleType: "band",
-            data: nodes,
+            id: "row",
+            min: -0.5,
+            max: nodes.length - 0.5,
+            reverse: true,
             width: Y_AXIS_W,
-            categoryGapRatio: 0.06,
             disableLine: true,
             disableTicks: true,
+            tickInterval: nodes.map((_, i) => i),
+            valueFormatter: (v: number) => nodes[v],
             tickLabelStyle: { fontSize: 14, fill: t.inkSoft },
           },
         ]}
-        zAxis={[{ colorMap: { type: "continuous", min: minWeight, max: maxWeight, color: (v: number) => rampAt(t.seqFields, v) } }]}
+        zAxis={[
+          {
+            id: "weight",
+            colorMap: { type: "continuous", min: 0, max: scaleMax, color: (v: number) => rampAt(t.seqFields, v) },
+          },
+        ]}
       >
-        <ChartsWrapper
-          legendPosition={{ vertical: "middle", horizontal: "end" }}
-          legendDirection="vertical"
-          sx={{ width, height: chartH }}
-        >
-          <Box
-            sx={{
-              gridArea: "legend",
-              width: LEGEND_W,
-              height: 520,
-              display: "flex",
-              flexDirection: "column",
-              alignItems: "center",
-              pr: "24px",
-              boxSizing: "border-box",
-            }}
-          >
-            <Typography sx={{ fontSize: 15, color: t.ink, textAlign: "center", lineHeight: 1.3, maxWidth: 160, mb: "10px", textWrap: "balance" }}>
-              {WEIGHT}
-            </Typography>
-            <ContinuousColorLegend
-              direction="vertical"
-              thickness={20}
-              labelPosition="end"
-              sx={{ flex: 1, color: t.inkSoft, fontSize: 14 }}
-            />
-          </Box>
+        <ChartsWrapper legendPosition={{ vertical: "middle", horizontal: "end" }} legendDirection="vertical" sx={{ width, height: chartH }}>
+          <WeightLegend />
           <ChartsSurface>
-            <AdjacencyLayer />
             <ChartsXAxis />
             <ChartsYAxis />
+            <ScatterPlot slots={{ marker: CellMarker }} />
+            <TeamLayer />
           </ChartsSurface>
         </ChartsWrapper>
       </ChartsDataProvider>
