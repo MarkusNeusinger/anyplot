@@ -60,11 +60,16 @@ const levelStep = (zMax - zMin) / LEVEL_COUNT;
 const levels = Array.from({ length: LEVEL_COUNT }, (_, k) => zMin + k * levelStep);
 const thresholds = levels.slice(1);
 
-// Sequential Imprint ramp t.seq[0] -> t.seq[1], one step per band
-const [seqLow, seqHigh] = t.seq.map((hex: string) => [16, 8, 0].map((shift) => (parseInt(hex.slice(1), 16) >> shift) & 255));
-const bandColors = levels.map(
-  (_, k) => `rgb(${seqLow.map((c: number, ch: number) => Math.round(c + ((seqHigh[ch] - c) * k) / (LEVEL_COUNT - 1))).join(", ")})`,
-);
+// Imprint imprint_seq fields ramp (coloured bands fill the plot), sampled once per band
+const rampAt = (stops: [number, string][], v: number) => {
+  const x = Math.min(1, Math.max(0, v));
+  const i = Math.max(1, stops.findIndex(([p]) => p >= x));
+  const [[p0, c0], [p1, c1]] = [stops[i - 1], stops[i]];
+  const f = (x - p0) / (p1 - p0);
+  const ch = (c: string, k: number) => parseInt(c.slice(1 + 2 * k, 3 + 2 * k), 16);
+  return "#" + [0, 1, 2].map((k) => Math.round(ch(c0, k) + (ch(c1, k) - ch(c0, k)) * f).toString(16).padStart(2, "0")).join("");
+};
+const bandColors = levels.map((_, k) => rampAt(t.seqFields, k / (LEVEL_COUNT - 1)));
 
 // Marching triangles: each grid cell splits into four triangles around its centre, which resolves
 // saddles; per level, the part of every triangle at or above the level and the cut along the level
