@@ -35,7 +35,7 @@ const data = (() => {
     for (let i = 0; i < gridSize; i += 1) {
       const x = -halfSpan + (2 * halfSpan * i) / (gridSize - 1);
       const northSummit = Math.exp(-((x - 1) ** 2 + (y - 0.5) ** 2) * 1.5);
-      const southSummit = 0.75 * Math.exp(-((x + 1) ** 2 + (y + 1) ** 2) * 2.0);
+      const southSummit = 0.92 * Math.exp(-((x + 1) ** 2 + (y + 1) ** 2) * 2.0);
       const ridge = 0.175 * Math.exp(-((x - y) ** 2) * 0.8);
       rows.push({ [EASTING]: x, [NORTHING]: y, [ELEVATION]: northSummit + southSummit + ridge });
     }
@@ -70,12 +70,16 @@ const bandColors = levels.map(
 // saddles; per level, the part of every triangle at or above the level and the cut along the level
 type Pt = { x: number; y: number; z: number };
 const triangles: Pt[][] = [];
-for (let j = 0; j < ys.length - 1; j += 1) {
-  for (let i = 0; i < xs.length - 1; i += 1) {
+// Grids finer than 100 points per axis are walked with a stride, which keeps the SVG light
+const stride = Math.max(1, Math.ceil(Math.max(xs.length, ys.length) / 100));
+for (let j = 0; j < ys.length - 1; j += stride) {
+  for (let i = 0; i < xs.length - 1; i += stride) {
+    const i2 = Math.min(i + stride, xs.length - 1);
+    const j2 = Math.min(j + stride, ys.length - 1);
     const sw = { x: xs[i], y: ys[j], z: zGrid[j][i] };
-    const se = { x: xs[i + 1], y: ys[j], z: zGrid[j][i + 1] };
-    const ne = { x: xs[i + 1], y: ys[j + 1], z: zGrid[j + 1][i + 1] };
-    const nw = { x: xs[i], y: ys[j + 1], z: zGrid[j + 1][i] };
+    const se = { x: xs[i2], y: ys[j], z: zGrid[j][i2] };
+    const ne = { x: xs[i2], y: ys[j2], z: zGrid[j2][i2] };
+    const nw = { x: xs[i], y: ys[j2], z: zGrid[j2][i] };
     const centre = { x: (sw.x + se.x) / 2, y: (sw.y + nw.y) / 2, z: (sw.z + se.z + ne.z + nw.z) / 4 };
     [[sw, se], [se, ne], [ne, nw], [nw, sw]].forEach(([a, b]) => {
       if ([a.z, b.z, centre.z].every((z) => Number.isFinite(z))) triangles.push([a, b, centre]);
