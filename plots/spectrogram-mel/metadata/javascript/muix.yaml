@@ -2,9 +2,9 @@ library: muix
 language: javascript
 specification_id: spectrogram-mel
 created: '2026-08-24T09:19:21Z'
-updated: '2026-12-12T22:36:16Z'
+updated: '2026-12-12T22:44:27Z'
 generated_by: claude-sonnet
-workflow_run: 49034627081
+workflow_run: 49035365467
 issue: 4672
 language_version: 22.23.5
 library_version: 9.18.1
@@ -12,42 +12,38 @@ preview_url_light: https://storage.googleapis.com/anyplot-images/plots/spectrogr
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/spectrogram-mel/javascript/muix/plot-dark.png
 preview_html_light: https://storage.googleapis.com/anyplot-images/plots/spectrogram-mel/javascript/muix/plot-light.html
 preview_html_dark: https://storage.googleapis.com/anyplot-images/plots/spectrogram-mel/javascript/muix/plot-dark.html
-quality_score: 81
+quality_score: 88
 review:
   strengths:
-  - 'Builds the mel-spectrogram from the sample records in the browser: Hann-windowed
-    STFT, HTK mel filterbank with Slaney area normalisation, dB relative to the peak;
-    the sample rate is derived from the time column'
-  - 'Colors cells with the Imprint seq fields stops of the active theme (t.seqFields),
-    interpolated across all stops, with a matching multi-stop colorbar gradient: light-to-dark
-    on the light page and dark-to-bright on the dark page'
+  - 'MUI X draws the data: every mel cell is a point of a ScatterChart series, coloured
+    by a zAxis continuous colorMap over t.seqFields and shaped as a cell by a custom
+    marker slot'
+  - 'Builds the mel-spectrogram in the browser: Hann-windowed STFT, HTK mel filterbank
+    with Slaney area normalisation, dB relative to the peak; sample rate and band
+    count read from the data columns'
   - The y axis is linear in mel with tickInterval at every eighth band edge and a
-    valueFormatter that converts mel to Hz, so the labels (14 ... 7,833 Hz) bunch
-    toward the top as a mel axis should
+    valueFormatter converting mel to Hz, so the labels (14 ... 7,833 Hz) bunch toward
+    the top as a mel axis should
+  - 'Theme-correct sequential fields ramp with a matching multi-stop colorbar gradient:
+    light-to-dark on the light page, dark-to-bright on the dark page'
   - A sung C-major arpeggio with three harmonics, vibrato and a breathy onset gives
-    a readable rising staircase of fundamentals and overtones against a quiet noise
-    floor
-  - 'Subtitle states sample count, sample rate, band count, FFT size and hop: a clear
-    secondary hierarchy under the mandated title'
+    a readable rising staircase against a quiet noise floor; the subtitle states the
+    analysis parameters
+  - Per-cell dB readout through the series valueFormatter in the interactive HTML
   weaknesses:
-  - 'LM-01 (code): the file draws the data: MelCells renders each of the ~4,500 mel
-    cells as its own <rect> (lines 157-172) inside a ChartsContainer with series=[]
-    → hand the cells to MUI X as data; MUI X v9''s Heatmap is a Pro component outside
-    the free package, so the free API has no series that takes this grid. Likely cause:
-    no free MUI X heatmap series.'
-  - 'Suggestion: a hover readout of time, band frequency and dB per cell (ChartsTooltip-style)
-    would add value in the interactive HTML.'
+  - 'Suggestion: MUI X''s community ContinuousColorLegend could take over the hand-built
+    SVG colorbar, tied to the same zAxis.'
   image_description: |-
     Light render (plot-light.png):
       Background: warm off-white #FAF8F1 page; the plot area is fully tiled by mel cells.
-      Chrome: bold title "spectrogram-mel · javascript · muix · anyplot.ai" centred at the top over an inkSoft parameter subtitle; x axis "Time (s)" with ticks 0.2-2.2; y axis "Frequency (Hz, mel-scaled)" with Hz ticks 14, 273, 627, 1,110, 1,768, 2,665, 3,889, 5,558, 7,833 at mel band edges; right colorbar 0 to -70 titled "Power (dB re peak)". All text dark and readable, nothing clipped.
+      Chrome: bold title "spectrogram-mel · javascript · muix · anyplot.ai" centred at the top over an inkSoft parameter subtitle (38,400 samples at 16,000 Hz · 64 mel bands up to 8,000 Hz · FFT 1024, hop 400); x axis "Time (s)" with ticks 0.2-2.2; y axis "Frequency (Hz, mel-scaled)" with Hz ticks 14, 273, 627, 1,110, 1,768, 2,665, 3,889, 5,558, 7,833; right colorbar 0 to -70 titled "Power (dB re peak)". All text dark and readable, nothing clipped.
       Data: imprint_seq light fields ramp, light mint at -70 dB through green #009E73 and teal-blue to deep navy at 0 dB. Four notes (0-0.6, 0.6-1.2, 1.2-1.8, 1.8-2.4 s) each show a fundamental and two harmonics as dark horizontal bands stepping upward; a green left edge marks the breathy onset; the noise floor is a speckled mint field. Cells tile contiguously.
       Legibility verdict: PASS
 
     Dark render (plot-dark.png):
       Background: warm near-black #1A1A17 page.
       Chrome: title, subtitle, ticks, axis titles and colorbar labels in light ink/inkSoft, all readable; no dark-on-dark text.
-      Data: the dark fields ramp: dark olive at -70 dB through green #009E73 and teal to pale lavender at 0 dB, so the harmonic bands glow bright against a dark floor. The ramp flips per theme as the style guide requires for continuous fields; the same cells and structure as the light render.
+      Data: the dark fields ramp, dark olive at -70 dB through green #009E73 and teal to pale lavender at 0 dB, so the harmonic bands glow against a dark floor; the continuous ramp uses the dark stops as required, same cells and structure as the light render.
       Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
@@ -59,8 +55,8 @@ review:
         score: 8
         max: 8
         passed: true
-        comment: Title 26 px, subtitle and ticks 18 px, axis titles 20 px, set explicitly;
-          all readable in both themes
+        comment: Title 26 px bold, subtitle and tick labels 18 px, axis titles 20
+          px, all set explicitly; readable in both themes
       - id: VQ-02
         name: No Overlap
         score: 6
@@ -73,22 +69,22 @@ review:
         score: 6
         max: 6
         passed: true
-        comment: Harmonic bands and the noise floor are clearly visible; colorbar
-          visible in both themes
+        comment: About 4,500 cells tile the plot; harmonic bands and noise floor clearly
+          visible; colorbar visible in both themes
       - id: VQ-04
         name: Color Accessibility
         score: 2
         max: 2
         passed: true
-        comment: seqFields ramp spans a wide lightness range (light mint to deep navy
-          / dark olive to lavender); no red-green signal
+        comment: Sequential ramp with a wide lightness range in both themes; no red-green
+          signal
       - id: VQ-05
         name: Layout & Canvas
         score: 4
         max: 4
         passed: true
-        comment: 3200x1800; the heatmap fills the canvas, the colorbar matches the
-          drawing-area height, axis fonts are balanced, nothing clipped
+        comment: 3200x1800; the heatmap fills the canvas, colorbar matches the drawing-area
+          height, nothing clipped
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
@@ -101,8 +97,8 @@ review:
         score: 2
         max: 2
         passed: true
-        comment: 'Continuous data uses imprint_seq with each theme''s fields stops
-          (t.seqFields); backgrounds #FAF8F1/#1A1A17; chrome theme-correct'
+        comment: 'Continuous data in imprint_seq with each theme''s fields stops (t.seqFields);
+          backgrounds #FAF8F1 / #1A1A17; chrome theme-correct'
     design_excellence:
       score: 11
       max: 20
@@ -111,23 +107,24 @@ review:
         name: Aesthetic Sophistication
         score: 5
         max: 8
-        passed: false
+        passed: true
         comment: 'Beyond baseline: weighted title over an inkSoft subtitle that states
-          the analysis parameters, true minus signs on the colorbar ticks'
+          sample count, rate, band count, FFT and hop; true minus signs on the colorbar
+          ticks'
       - id: DE-02
         name: Visual Refinement
         score: 3
         max: 6
-        passed: false
-        comment: 'Beyond baseline: gridless crispEdges tiling with no seams, colorbar
+        passed: true
+        comment: 'Beyond baseline: gridless, seamless crispEdges tiling and a colorbar
           exactly matched to the drawing-area height with its own tick marks'
       - id: DE-03
         name: Data Storytelling
         score: 3
         max: 6
-        passed: false
-        comment: The arpeggio data steps fundamentals and harmonics up note by note,
-          a progression the eye follows left to right
+        passed: true
+        comment: The arpeggio steps fundamental and harmonics up note by note, a progression
+          the eye follows left to right
     spec_compliance:
       score: 15
       max: 15
@@ -143,16 +140,15 @@ review:
         score: 4
         max: 4
         passed: true
-        comment: 'dB scale, sequential ramp, dB colorbar, time in s, mel axis with
-          Hz labels at band edges, contiguous cells, harmonics standing out: all present
-          (C1-C4)'
+        comment: dB scale, sequential ramp, dB colorbar, time in s, mel axis with
+          Hz labels at band edges, contiguous cells, harmonics standing out (C1-C4)
       - id: SC-03
         name: Data Mapping
         score: 3
         max: 3
         passed: true
-        comment: Each cell sits at its frame's centre time and its band's mel position;
-          the full time and band range is shown; Hz ticks read off the band edges
+        comment: Each cell at its frame's centre time and band's mel position; full
+          time and band range shown; Hz ticks readable off the band edges
       - id: SC-04
         name: Title & Legend
         score: 3
@@ -182,9 +178,9 @@ review:
         score: 4
         max: 4
         passed: true
-        comment: 'Checked: C4 fundamental near the 273 Hz tick with harmonics near
-          523/785 Hz, C5 near 523/1046/1569 Hz; top edge 7,833 Hz below Nyquist 8,000
-          Hz; 70 dB range. No Check values in the Notes'
+        comment: 'Checked: C4 fundamental just below the 273 Hz tick, C5 fundamental
+          near 523 Hz with harmonics near 1,046/1,569 Hz; top edge 7,833 Hz below
+          Nyquist 8,000 Hz; 70 dB range; 64 mel bands. No Check values in the Notes'
     code_quality:
       score: 10
       max: 10
@@ -194,8 +190,8 @@ review:
         score: 3
         max: 3
         passed: true
-        comment: Module-level pipeline; MelCells and Colorbar are the React children
-          needed to call the MUI X scale hooks
+        comment: Module-level pipeline; CellMarker is the marker slot MUI X calls
+          per datum and Colorbar a layer component reading useDrawingArea
       - id: CQ-02
         name: Reproducibility
         score: 2
@@ -207,13 +203,14 @@ review:
         score: 2
         max: 2
         passed: true
-        comment: All four imports used
+        comment: Both imports (ScatterChart, useDrawingArea) used
       - id: CQ-04
         name: Code Elegance
         score: 2
         max: 2
         passed: true
-        comment: Written-out DFT and filterbank; no dead code
+        comment: Written-out DFT and mel filterbank (no FFT available in the runtime);
+          no dead code
       - id: CQ-05
         name: Output & API
         score: 1
@@ -222,40 +219,42 @@ review:
         comment: Default-exported component, skipAnimation, sized to ANYPLOT_SIZE,
           current v9 API
     library_mastery:
-      score: 0
+      score: 7
       max: 10
       items:
       - id: LM-01
         name: Idiomatic Usage
-        score: 0
+        score: 4
         max: 5
-        passed: false
-        comment: 'The file draws the data: MelCells renders every cell as an SVG rect
-          with series=[] (drawing route); 0'
+        passed: true
+        comment: 'MUI X draws the data: a ScatterChart series holds every cell, the
+          zAxis continuous colorMap colours it, and the marker slot only shapes each
+          point as a cell'
       - id: LM-02
         name: Distinctive Features
-        score: 0
+        score: 3
         max: 5
-        passed: false
-        comment: The file draws the data (drawing route); 0
+        passed: true
+        comment: zAxis continuous colorMap driving per-point colour, a custom marker
+          slot turning a scatter into a heatmap grid, and a per-item valueFormatter
+          readout of dB in the HTML tooltip
   verdict: APPROVED
   model: claude-opus-5-5
   criteria_version: qc-933b623afc.aqr-60cf7fd770.sg-461c4c05fa.lib-56c14fb5c8
-  rendered_at: '2026-12-12T22:33:09Z'
-  drawn_by_file: no_data
+  rendered_at: '2026-12-12T22:41:14Z'
 impl_tags:
   dependencies: []
   techniques:
   - colorbar
-  - custom-legend
   - manual-ticks
-  - layer-composition
+  - hover-tooltips
+  - html-export
   patterns:
   - data-generation
   - matrix-construction
   dataprep:
   - normalization
   styling:
-  - publication-ready
+  - custom-colormap
   - minimal-chrome
   - gradient-fill
