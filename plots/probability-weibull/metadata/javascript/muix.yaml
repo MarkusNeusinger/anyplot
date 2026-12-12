@@ -2,37 +2,39 @@ library: muix
 language: javascript
 specification_id: probability-weibull
 created: '2026-08-24T08:12:54Z'
-updated: '2026-10-24T12:05:19Z'
-generated_by: gemini-4-argon
-adopted_from: 5b2bcb3e5e4dc5b3685a669c07cf3ab1b9918f69 (5b2bcb3e5e4dc5b3685a669c07cf3ab1b9918f69)
-workflow_run: 40091871386
+updated: '2026-12-12T21:01:29Z'
+generated_by: claude-sonnet
+workflow_run: 49025121842
 issue: 4668
-language_version: 22.23.3
-library_version: 9.16.0
+language_version: 22.23.5
+library_version: 9.18.1
 preview_url_light: https://storage.googleapis.com/anyplot-images/plots/probability-weibull/javascript/muix/plot-light.png
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/probability-weibull/javascript/muix/plot-dark.png
 preview_html_light: https://storage.googleapis.com/anyplot-images/plots/probability-weibull/javascript/muix/plot-light.html
 preview_html_dark: https://storage.googleapis.com/anyplot-images/plots/probability-weibull/javascript/muix/plot-dark.html
-quality_score: 87
+quality_score: 80
 review:
   strengths:
   - 'Correct Weibull probability paper: log-scaled time axis (scaleType ''log'') and
     a linearized ln(-ln(1-F)) y axis with reliability-standard probability ticks (1
-    %…99 %, plus 63.2 %) placed via tickInterval and a valueFormatter, so the fit
-    is a straight line.'
+    %…99 % plus 63.2 %) placed via tickInterval and a valueFormatter, so the fit is
+    a straight line'
   - Plotting positions follow the median rank (i-0.3)/(n+0.4) with Johnson's adjusted
-    rank for suspensions; the first failure sits at 2.87 % as computed, and the fitted
-    beta/eta (2.09 / 453 kcycles) agree with the line, which crosses the 63.2 % reference
-    line at about 450 kcycles.
-  - Censored observations are hollow brand-green rings against filled failures, clearly
-    distinct in both themes; all data colors are identical between renders and chrome
-    flips cleanly.
-  - 'Uses MUI X v9 composition idiomatically: ChartsContainer with a log x axis, LinePlot
-    for the fit, ChartsReferenceLine for the 63.2 % line, ChartsGrid, and the useDrawingArea/useXScale/useYScale
-    hooks to draw the point overlay in data coordinates; skipAnimation is set.'
-  - Compact header row puts the title on the left and the legend (with the fit's beta
-    and eta in the fit entry) on the right, leaving the full height to the plot.
+    rank for suspensions; the first failure sits at 2.87 % and the annotated beta/eta
+    (2.09 / 453 kcycles) agree with the line, which crosses the 63.2 % reference line
+    at about 450 kcycles
+  - Censored observations are hollow brand-green rings against filled failures, distinct
+    in both themes; data colors identical between renders and chrome flips cleanly
+  - Compact header row puts the title left and the legend, with beta and eta in the
+    fit entry, right, leaving the full height to the probability paper
   weaknesses:
+  - 'LM-01 (code): the failures and suspensions, the plot''s main content, are SVG
+    circles drawn by the file''s own WeibullOverlay component from failurePoints/censoredPoints
+    with useXScale/useYScale (lines 157-177); MUI X only plots the two-point fit line
+    → hand the observations to MUI X as scatter series (series type "scatter" with
+    {x, y, id} data, failures and suspensions as two series, hollow rings through
+    the scatter marker slot). Likely cause: the custom overlay layer instead of a
+    ScatterPlot series.'
   - 'Suggestion: anchor the eta callout at the crossing of the fit line and the 63.2
     % reference line (about 453 kcycles) instead of the right edge, so the characteristic
     life is read where it occurs.'
@@ -41,14 +43,14 @@ review:
   image_description: |-
     Light render (plot-light.png):
       Background: warm off-white #FAF8F1 across the whole canvas, no white panel.
-      Chrome: bold dark title "probability-weibull · javascript · muix · anyplot.ai" top-left (about a third of the width); legend top-right ("Fit: β ≈ 2.09, η ≈ 453 kcycles" dashed line, filled green "Failure", hollow green "Suspended (censored)"); y-axis "Cumulative Failure Probability (%)" with ticks 1 %–99 % plus 63.2 %; x-axis "Cycles to Failure (kcycles)" with log ticks 70–1000; subtle grey grid in both directions. All text dark and readable.
-      Data: 20 filled #009E73 failure dots and 4 hollow green censored rings along a dark dashed fit line from ~1.8 % at 65 kcycles to 99 % at ~950; thin dotted 63.2 % reference line with a boxed callout "63.2% · η ≈ 453 kcycles" at the right; fit crosses the reference line near 450 kcycles. Nothing clipped or overlapping.
+      Chrome: bold dark title "probability-weibull · javascript · muix · anyplot.ai" top-left (about a third of the width); legend top-right ("Fit: β ≈ 2.09, η ≈ 453 kcycles" with a dashed line sample, filled green "Failure", hollow green "Suspended (censored)"); y-axis "Cumulative Failure Probability (%)" with ticks 1 %, 2 %, 5 %, 10 %, 20 %, 30 %, 50 %, 63.2 %, 80 %, 90 %, 95 %, 99 %; x-axis "Cycles to Failure (kcycles)" with log ticks 70–1000; subtle grey grid both ways. All text dark and readable.
+      Data: 20 filled #009E73 failure dots and 4 hollow green censored rings along a dark dashed fit line from ~1.8 % at 65 kcycles to 99 % at ~950; thin dotted 63.2 % reference line with a boxed callout "63.2% · η ≈ 453 kcycles" near the right edge; the fit crosses the reference line near 450 kcycles. Nothing clipped or overlapping.
       Legibility verdict: PASS
 
     Dark render (plot-dark.png):
       Background: warm near-black #1A1A17.
-      Chrome: title, legend text, axis titles and tick labels all light ink and readable; grid subtle grey; callout box on elevated dark surface with light text. No dark-on-dark text.
-      Data: identical #009E73 filled dots and hollow rings at the same positions; fit line flips to light ink as chrome; brand green clearly visible.
+      Chrome: title, legend text, axis titles and tick labels all light ink and readable; grid subtle grey; callout box on the elevated dark surface with light text. No dark-on-dark text.
+      Data: identical #009E73 filled dots and hollow rings at the same positions; the fit line flips to light ink as chrome; brand green clearly visible.
       Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
@@ -60,46 +62,48 @@ review:
         score: 8
         max: 8
         passed: true
-        comment: Title 22 px, axis titles 15 px, ticks and legend 14 px (CSS), all
-          readable in both themes
+        comment: Title 22 px, axis titles 15 px, ticks and legend 14 px (CSS, 2x device
+          scale); all readable in both themes
       - id: VQ-02
         name: No Overlap
         score: 6
         max: 6
         passed: true
-        comment: No text collisions; callout box clear of data
+        comment: No text collisions; the eta callout box sits clear of the points
+          and the fit line
       - id: VQ-03
         name: Element Visibility
         score: 6
         max: 6
         passed: true
         comment: 24 sparse points at r=7 with page-colored outline; hollow rings distinct;
-          legend glyphs match marks
+          legend glyphs match the marks in both themes
       - id: VQ-04
         name: Color Accessibility
         score: 2
         max: 2
         passed: true
-        comment: Single hue; filled vs hollow carries the censoring distinction, CVD-safe
+        comment: Single hue; filled vs hollow carries censoring, CVD-safe
       - id: VQ-05
         name: Layout & Canvas
         score: 4
         max: 4
         passed: true
-        comment: 3200x1800; balanced margins, nothing cut off
+        comment: 3200x1800; plot area fills the canvas below a compact header row,
+          nothing cut off
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
         max: 2
         passed: true
-        comment: Descriptive labels with units (kcycles, %)
+        comment: Descriptive axis titles with units (kcycles, %)
       - id: VQ-07
         name: Palette Compliance
         score: 2
         max: 2
         passed: true
-        comment: 'Data in #009E73, fit and reference in ink tokens, correct backgrounds
-          in both renders'
+        comment: 'Data in #009E73, fit and reference line in ink tokens, #FAF8F1 /
+          #1A1A17 backgrounds'
     design_excellence:
       score: 10
       max: 20
@@ -109,22 +113,23 @@ review:
         score: 5
         max: 8
         passed: false
-        comment: Header row integrating title and a legend that carries the fit parameters;
-          clear ink-vs-green hierarchy between model and data
+        comment: 'Raised one: header row integrating title and a legend whose fit
+          entry carries beta and eta; clear ink-model vs green-data hierarchy'
       - id: DE-02
         name: Visual Refinement
         score: 3
         max: 6
         passed: false
-        comment: Probability ticks chosen at reliability-paper positions with the
-          63.2 % tick, log ticks at 1-1.5-2-3-5-7 mantissas, generous plot area
+        comment: 'Raised one: probability ticks at reliability-paper positions including
+          63.2 %, log ticks at 1-1.5-2-3-5-7 mantissas, a grid density chosen for
+          probability paper'
       - id: DE-03
         name: Data Storytelling
         score: 2
         max: 6
         passed: false
-        comment: Displays the spec's annotations; no focal point chosen beyond the
-          Notes
+        comment: Shows the annotations the Notes require; no focal point chosen beyond
+          them
     spec_compliance:
       score: 15
       max: 15
@@ -140,8 +145,9 @@ review:
         score: 4
         max: 4
         passed: true
-        comment: Log x, linearized y, median ranks, fit with beta/eta, hollow censored
-          markers, 63.2 % reference line all present
+        comment: Log x, linearized ln(-ln(1-F)) y, median ranks, fit annotated with
+          beta/eta, hollow censored markers, 63.2 % reference line crossing the fit
+          at eta (C1-C5 met)
       - id: SC-03
         name: Data Mapping
         score: 3
@@ -154,7 +160,7 @@ review:
         score: 3
         max: 3
         passed: true
-        comment: Mandated title; legend entries readable and correct
+        comment: Mandated title; legend entries readable and match the marks
     data_quality:
       score: 15
       max: 15
@@ -164,21 +170,22 @@ review:
         score: 6
         max: 6
         passed: true
-        comment: Failures, suspensions mixed in, scatter around the fit at both ends
+        comment: Failures and suspensions mixed, scatter around the fit, extrapolation
+          of the line
       - id: DQ-02
         name: Realistic Context
         score: 5
         max: 5
         passed: true
-        comment: Fatigue life in kcycles with suspensions, neutral engineering context
+        comment: Fatigue life in kcycles with suspensions; neutral engineering context
       - id: DQ-03
         name: Appropriate Scale
         score: 4
         max: 4
         passed: true
         comment: 'Checked: first failure at (1-0.3)/24.4 = 2.87 % matches the render;
-          beta 2.09 and eta 453 are consistent with the generating Weibull(2.4, 420)
-          for n=24; fit crosses 63.2 % at about 450'
+          beta 2.09 and eta 453 plausible for the generating Weibull(2.4, 420) at
+          n=24; the fit crosses 63.2 % near 450 kcycles as annotated'
     code_quality:
       score: 10
       max: 10
@@ -188,8 +195,8 @@ review:
         score: 3
         max: 3
         passed: true
-        comment: Flat module-level code; the only extra function is the React overlay
-          component that needs the scale hooks
+        comment: Flat module-level code; the only extra function is the hook-reading
+          layer component the library asks for
       - id: CQ-02
         name: Reproducibility
         score: 2
@@ -207,48 +214,49 @@ review:
         score: 2
         max: 2
         passed: true
-        comment: Closed-form least squares and rank computation are short and appropriate;
-          no library call replaces them
+        comment: Closed-form least squares and Johnson rank adjustment are short;
+          no available muix call computes them
       - id: CQ-05
         name: Output & API
         score: 1
         max: 1
         passed: true
-        comment: Default-exported component, v9 API, skipAnimation set
+        comment: Default-exported component, MUI X v9 API, skipAnimation set
     library_mastery:
-      score: 7
+      score: 0
       max: 10
       items:
       - id: LM-01
         name: Idiomatic Usage
-        score: 4
+        score: 0
         max: 5
         passed: false
-        comment: v9 composition (ChartsContainer, LinePlot, ChartsGrid, ChartsXAxis/YAxis)
-          with log scaleType, tickInterval and valueFormatter for probability-paper
-          ticks
+        comment: '0: the observations are drawn by the file''s own WeibullOverlay
+          layer (circles from failurePoints/censoredPoints via useXScale/useYScale,
+          lines 157-177); MUI X only plots the two-point fit line, so the file draws
+          the data (defect line)'
       - id: LM-02
         name: Distinctive Features
-        score: 3
+        score: 0
         max: 5
         passed: false
-        comment: useDrawingArea/useXScale/useYScale hooks to draw custom SVG marks
-          in data coordinates, ChartsReferenceLine for the 63.2 % line
+        comment: '0: the file draws its data itself, so no Library Mastery credit
+          (drawing route)'
   verdict: APPROVED
   model: claude-opus-5-5
-  criteria_version: qc-899b86ffde.aqr-869a70087c.sg-c73b4641dd.lib-f7283eb626
-  rendered_at: '2026-10-24T12:02:14Z'
+  criteria_version: qc-933b623afc.aqr-60cf7fd770.sg-461c4c05fa.lib-56c14fb5c8
+  rendered_at: '2026-12-12T20:58:23Z'
+  drawn_by_file: file
 impl_tags:
   dependencies: []
   techniques:
-  - layer-composition
   - custom-legend
-  - manual-ticks
   - annotations
-  - html-export
+  - manual-ticks
+  - layer-composition
   patterns:
   - data-generation
   dataprep:
   - regression
   styling:
-  - edge-highlighting
+  - publication-ready

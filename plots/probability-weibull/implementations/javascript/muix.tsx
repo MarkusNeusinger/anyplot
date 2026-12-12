@@ -1,7 +1,7 @@
 // anyplot.ai
 // probability-weibull: Weibull Probability Plot for Reliability Analysis
-// Library: muix 9.16.0 | JavaScript 22.23.3
-// Quality: 87/100 | Updated: 2026-10-24
+// Library: muix 9.18.1 | JavaScript 22.23.5
+// Quality: 80/100 | Updated: 2026-12-12
 
 import { ChartsContainer } from "@mui/x-charts/ChartsContainer";
 import { LinePlot } from "@mui/x-charts/LineChart";
@@ -30,8 +30,8 @@ const FAILURE_LABEL = "Failure";
 const CENSORED_LABEL = "Suspended (censored)";
 
 // Columns: set these to your data's column names
-const TIME = "Cycles to Failure (kcycles)"; // role: x
-const IS_CENSORED = "Right Censored"; // role: group
+const TIME = "Cycles to Failure (kcycles)"; // role: time_to_failure
+const IS_CENSORED = "Right Censored"; // role: is_censored
 
 // Data: replace this block with your own records
 const BETA_TRUE = 2.4;
@@ -55,7 +55,9 @@ const data: Array<Record<string, number | boolean>> = rawSamples.map((timeVal, i
 }));
 
 // Plot: reads only data and the constants above
-const sortedObs = [...data].sort((a, b) => Number(a[TIME]) - Number(b[TIME]));
+const sortedObs = data
+  .filter((d) => d[TIME] != null && Number.isFinite(Number(d[TIME])) && Number(d[TIME]) > 0)
+  .sort((a, b) => Number(a[TIME]) - Number(b[TIME]));
 const totalN = sortedObs.length;
 let adjustedRank = 0;
 let lastProbability = 0;
@@ -106,7 +108,7 @@ for (let decade = Math.floor(Math.log10(xMin)); decade <= Math.ceil(Math.log10(x
     if (tick >= xMin && tick <= xMax) xTickValues.push(tick);
   }
 }
-const yAtCharLife =Math.log(-Math.log(1 - CHAR_LIFE_PCT / 100));
+const yAtCharLife = Math.log(-Math.log(1 - CHAR_LIFE_PCT / 100));
 
 const minPlotY = Math.min(...plottedPoints.map((p) => p.y));
 const maxPlotY = Math.max(...plottedPoints.map((p) => p.y));
