@@ -1,7 +1,7 @@
 // anyplot.ai
 // biplot-pca: PCA Biplot with Scores and Loading Vectors
 // Library: muix 9.16.0 | JavaScript 22.23.3
-// Quality: 87/100 | Updated: 2026-12-12
+// Quality: pending | Updated: 2026-12-12
 import { ChartsContainer } from "@mui/x-charts/ChartsContainer";
 import { ScatterPlot } from "@mui/x-charts/ScatterChart";
 import { ChartsXAxis } from "@mui/x-charts/ChartsXAxis";
