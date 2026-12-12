@@ -2,64 +2,56 @@ library: muix
 language: javascript
 specification_id: bar-3d-categorical
 created: '2026-09-04T22:33:53Z'
-updated: '2026-10-24T00:12:46Z'
-generated_by: gemini-4-argon
-adopted_from: a6754ae47632b531aec6e975e6a4b937aa81fea5 (a6754ae47632b531aec6e975e6a4b937aa81fea5)
-workflow_run: 40042931270
+updated: '2026-12-12T15:25:35Z'
+generated_by: claude-sonnet
+workflow_run: 48990572427
 issue: 5248
-language_version: 22.23.3
-library_version: 9.16.0
+language_version: 22.23.5
+library_version: 9.18.1
 preview_url_light: https://storage.googleapis.com/anyplot-images/plots/bar-3d-categorical/javascript/muix/plot-light.png
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/bar-3d-categorical/javascript/muix/plot-dark.png
 preview_html_light: https://storage.googleapis.com/anyplot-images/plots/bar-3d-categorical/javascript/muix/plot-light.html
 preview_html_dark: https://storage.googleapis.com/anyplot-images/plots/bar-3d-categorical/javascript/muix/plot-dark.html
-quality_score: 86
+quality_score: 81
 review:
   strengths:
-  - 'Builds the 3D view on MUI X''s composition API: ChartsContainer with band/linear
-    axes, and a custom Bars3D layer reading useXScale, useYScale and useDrawingArea,
-    so bars sit exactly at their scale values against a zero-based value axis'
-  - Oblique offset per heat-treatment row with gaps between bars keeps the top face
-    and value label of every rear bar in sight; no bar is fully hidden
-  - Shaded front, side (darken) and top (lighten) faces from each Imprint color give
-    the bars a convincing solid look identical in both themes
+  - Oblique per-row offset with gaps between bars keeps the top face and value label
+    of every rear bar in sight; no bar is fully hidden in either render
+  - Shaded front, side (darken) and top (lighten) faces derived from each Imprint
+    color give the bars a solid look, identical in both themes
   - Base-plane grid (row lines plus column polylines) and back-wall level lines extended
-    from the value axis relate the bars to their cells and values
+    from the value axis relate each bar to its cell and value
   - Value labels sit on their own bars, with page-colored pills where they fall over
     a rear bar, readable in both themes and free of collisions
-  - All chrome threaded from ANYPLOT_TOKENS (ink, inkSoft, grid, pageBg); text readable
-    on both backgrounds
-  - Axis bands sized explicitly (x height 68, y width 96) so no tick label is truncated;
-    skipAnimation set
+  - The axis ticks, the grid and the back-wall level lines share one d3 tick set (yScale.ticks(TICK_COUNT)
+    with tickNumber on the y axis); no hand-rolled tick step
+  - All chrome is threaded from ANYPLOT_TOKENS (ink, inkSoft, grid, pageBg); axis
+    bands sized explicitly (x height 68, y width 96) so no tick label truncates; skipAnimation
+    set
+  - 'Plausible materials data: annealed below peak-aged strengths, overaged (T73-type)
+    below aged for the Al alloys, Inconel 718 peaking at 1,400 MPa aged'
   weaknesses:
-  - 'DQ-02 (both): the heat-treatment values read as invented for Steel 4140: ''Quenched''
-    at 900 MPa is well below as-quenched 4140 (about 1,500–1,900 MPa, higher than
-    tempered), and ''Aged'' is not a treatment that applies to 4140 or yields 1,080
-    MPa → use treatments and values each alloy actually takes (e.g. as-quenched above
-    tempered for 4140, or a treatment set like Annealed / T4 / T6 for the aluminium-type
-    alloys). Likely cause: one Annealed<Tempered<Quenched<Aged staircase applied uniformly
-    to every alloy in the data block.'
-  - 'CQ-04 (code): lines 69–76 hand-roll a ''nice'' tick step and tick array that
-    the d3 linear scale computes → `yScale.ticks(8)` inside Bars3D with `tickNumber:
-    8` on the y axis (and drop the `as any` casts, which the library prompt says esbuild
-    does not need). Likely cause: wall level lines computed outside the component,
-    before the scale exists.'
-  - 'Suggestion: the header subtitle repeating category counts and the value range
+  - 'LM-01 (code): no muix series holds the data. The Bars3D component draws all 20
+    bars as hand-placed SVG rect and polygon elements (lines 157–228) beside an empty
+    `series={[]}` (line 316), so @mui/x-charts draws only the axes and the grid →
+    @mui/x-charts has no 3D bar series that would take the values; the drawing route
+    stays with the file. Likely cause: muix offers no 3D or oblique bar mark.'
+  - 'Suggestion: the header subtitle repeating the category counts and the value range
     adds a line of chrome with little reading value; the legend line alone could carry
     the header.'
   - 'Suggestion: a muix tooltip or highlight on the custom bars would add value in
     the interactive HTML.'
   image_description: |-
     Light render (plot-light.png):
-      Background: warm off-white #FAF8F1 throughout.
-      Chrome: bold title "bar-3d-categorical · javascript · muix · anyplot.ai" (~32% width), subtitle with category counts and value range, header legend "Heat treatment:" with four swatches; y axis "Tensile strength (MPa)" 0–1,400 ticks, x axis "Alloy" with five alloy tick labels, row labels Annealed/Quenched/Tempered/Aged at the right of the base-plane row lines; back-wall level lines and faint floor grid. All text dark and readable.
-      Data: 20 shaded 3D bars in an oblique view, four rows offset up-right; Annealed #009E73 front, Tempered #C475FD, Quenched #4467A3, Aged #BD8233 rear; lighter top faces, darker side faces; value labels on each bar (pills over rear bars). Rear tops all visible.
+      Background: warm off-white #FAF8F1 across the whole 3200x1800 canvas.
+      Chrome: bold title "bar-3d-categorical · javascript · muix · anyplot.ai" centered at the top; subtitle "Alloy: 5 · Heat treatment: 4 · Tensile strength (MPa): 125–1,400"; header legend "Heat treatment:" with four swatches (Annealed, Solution-treated, Overaged, Aged). Y axis "Tensile strength (MPa)" with ticks 0–1,400 in steps of 200; x axis "Alloy" with Al 6061, Ti-6Al-4V, Inconel 718, Al 7075 and Mg AZ80; row labels Annealed / Solution-treated / Overaged / Aged at the right end of the base-plane row lines; back-wall level lines and a faint floor grid. All text is dark and readable.
+      Data: 20 shaded 3D bars in an oblique view, four rows offset up and to the right; Annealed #009E73 in front, then Solution-treated purple, Overaged blue, Aged amber at the back; lighter top faces and darker side faces. Every bar carries its value label (page-colored pills over rear bars); every rear top is visible. The first series is #009E73.
       Legibility verdict: PASS
 
     Dark render (plot-dark.png):
       Background: warm near-black #1A1A17.
-      Chrome: title, subtitle, legend, axis titles, tick labels and row labels all in light ink; grid lines subtle but visible; value-label pills switch to the dark page color with light text. No dark-on-dark text.
-      Data: bar colors identical to the light render; only chrome flips.
+      Chrome: title, subtitle, legend, axis titles, tick labels and row labels all in light ink; the grid and back-wall lines are subtle but visible; the value-label pills switch to the dark page color with light text. No dark-on-dark text.
+      Data: the bar colors and face shading are identical to the light render; only the chrome flips.
       Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
@@ -71,7 +63,8 @@ review:
         score: 8
         max: 8
         passed: true
-        comment: Explicit 14–22 px sizes; all text readable in both themes
+        comment: Explicit 14–22 px CSS sizes (2x device scale); all text readable
+          in both themes
       - id: VQ-02
         name: No Overlap
         score: 6
@@ -84,21 +77,22 @@ review:
         score: 6
         max: 6
         passed: true
-        comment: All 20 bars and their top faces visible; legend swatches match bar
-          colors
+        comment: All 20 bars and their top faces visible; legend swatches match the
+          bar colors
       - id: VQ-04
         name: Color Accessibility
         score: 2
         max: 2
         passed: true
         comment: Four Imprint hues of distinct families; rows also separated by position
+          and row labels
       - id: VQ-05
         name: Layout & Canvas
         score: 4
         max: 4
         passed: true
-        comment: 3200x1800; margins computed from stagger and row-label width; nothing
-          cut off
+        comment: 3200x1800; margins computed from the stagger and the row-label width;
+          nothing cut off
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
@@ -110,8 +104,8 @@ review:
         score: 2
         max: 2
         passed: true
-        comment: 'Imprint canonical order, first series #009E73; correct backgrounds
-          in both themes'
+        comment: 'Imprint canonical order, first series #009E73; #FAF8F1 / #1A1A17
+          backgrounds'
     design_excellence:
       score: 11
       max: 20
@@ -134,7 +128,7 @@ review:
         name: Data Storytelling
         score: 2
         max: 6
-        passed: false
+        passed: true
         comment: Data displayed; no hierarchy chosen beyond the Notes
     spec_compliance:
       score: 15
@@ -145,29 +139,29 @@ review:
         score: 5
         max: 5
         passed: true
-        comment: 3D categorical bar grid, 5x4
+        comment: 3D categorical bar grid, 5 alloys x 4 treatments
       - id: SC-02
         name: Required Features
         score: 4
         max: 4
         passed: true
         comment: Bar spacing, oblique view, base-plane grid, legend for color, value
-          labels on small grid; rear tops visible
+          labels on a small grid; rear tops visible (C1–C5 met)
       - id: SC-03
         name: Data Mapping
         score: 3
         max: 3
         passed: true
         comment: Heights from yScale(value) on a zero-based axis; checked Inconel
-          Annealed 965 and Aged 1,400
+          718 Aged 1,400 and Al 6061 Annealed 125 against the labels
       - id: SC-04
         name: Title & Legend
         score: 3
         max: 3
         passed: true
-        comment: Mandated title; legend labelled Heat treatment with readable entries
+        comment: Mandated title; legend titled Heat treatment with readable entries
     data_quality:
-      score: 14
+      score: 15
       max: 15
       items:
       - id: DQ-01
@@ -175,23 +169,24 @@ review:
         score: 6
         max: 6
         passed: true
-        comment: Wide value range, some rear bars taller and some shorter than front
+        comment: Wide value range; some rear bars taller and some shorter than front
           ones
       - id: DQ-02
         name: Realistic Context
-        score: 4
+        score: 5
         max: 5
         passed: true
-        comment: Alloy strength by heat treatment is neutral, but Steel 4140 treatments/values
-          implausible (defect line)
+        comment: Alloy tensile strength by heat treatment; plausible values (Al 6061
+          125/310, Al 7075 230/505/570, Inconel 718 aged 1,400)
       - id: DQ-03
         name: Appropriate Scale
         score: 4
         max: 4
         passed: true
-        comment: MPa values in plausible range; axis 0–1,512 with 200 steps
+        comment: MPa values in a plausible range; axis 0 to about 1,500 with 200 steps;
+          no Check values in the spec
     code_quality:
-      score: 9
+      score: 10
       max: 10
       items:
       - id: CQ-01
@@ -199,8 +194,7 @@ review:
         score: 3
         max: 3
         passed: true
-        comment: Only the default export plus one child component required for the
-          scale hooks
+        comment: Default export plus one child component the scale hooks require
       - id: CQ-02
         name: Reproducibility
         score: 2
@@ -215,11 +209,11 @@ review:
         comment: All imports used
       - id: CQ-04
         name: Code Elegance
-        score: 1
+        score: 2
         max: 2
-        passed: false
-        comment: Hand-rolled nice-tick computation (lines 69–76) instead of yScale.ticks;
-          unnecessary as-any casts (defect line)
+        passed: true
+        comment: yScale.ticks(TICK_COUNT) shared with tickNumber; typed scale hooks,
+          no casts
       - id: CQ-05
         name: Output & API
         score: 1
@@ -228,27 +222,27 @@ review:
         comment: Default-exported component sized to ANYPLOT_SIZE; skipAnimation;
           MUI X 9 API
     library_mastery:
-      score: 7
+      score: 0
       max: 10
       items:
       - id: LM-01
         name: Idiomatic Usage
-        score: 4
+        score: 0
         max: 5
-        passed: true
-        comment: ChartsContainer composition with ChartsXAxis/ChartsYAxis/ChartsGrid
-          and sx class overrides
+        passed: false
+        comment: 'The file draws the data: Bars3D SVG beside an empty series (defect
+          line)'
       - id: LM-02
         name: Distinctive Features
-        score: 3
+        score: 0
         max: 5
-        passed: true
-        comment: Custom SVG layer driven by useXScale/useYScale/useDrawingArea hooks;
-          translated ChartsGrid as back wall
+        passed: false
+        comment: The file draws the data; no LM credit
   verdict: APPROVED
   model: claude-opus-5-5
-  criteria_version: qc-899b86ffde.aqr-869a70087c.sg-c73b4641dd.lib-f7283eb626
-  rendered_at: '2026-10-24T00:09:58Z'
+  criteria_version: qc-933b623afc.aqr-60cf7fd770.sg-461c4c05fa.lib-56c14fb5c8
+  rendered_at: '2026-12-12T15:22:10Z'
+  drawn_by_file: no_data
 impl_tags:
   dependencies: []
   techniques:
@@ -256,12 +250,9 @@ impl_tags:
   - annotations
   - custom-legend
   - layer-composition
-  - patches
   - html-export
   patterns:
-  - data-generation
   - iteration-over-groups
   dataprep: []
   styling:
-  - publication-ready
-  - edge-highlighting
+  - grid-styling
