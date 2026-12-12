@@ -902,10 +902,11 @@ def _execute_zone_task(task: _ZoneTask, source: str, library: str, node: str, ro
 def _zone_result(utc_task: _ZoneTask, ny_task: _ZoneTask, rows: int, source: str | None) -> dict[str, object]:
     error: str | None = None
     line: int | None = None
+    # A render that did not pass is a failure even without an error text: an unset error must never read as identical.
     if not utc_task.passed:
-        error, line = utc_task.error, utc_task.line
+        error, line = utc_task.error or f"TZ={UTC_TZ} render did not finish", utc_task.line
     elif not ny_task.passed:
-        error, line = ny_task.error, ny_task.line
+        error, line = ny_task.error or f"TZ={SECOND_TZ} render did not finish", ny_task.line
     else:
         assert utc_task.png is not None and ny_task.png is not None
         identity = compare(utc_task.png, ny_task.png, bound=0.0, tolerance=0)

@@ -824,6 +824,14 @@ class TestRecordsSkipsAndSelfcheckWithoutNode:
         record = pair(impl, impl, tmp_path / "pair", themes=themes)
         assert record["status"] == "error" and "nonempty subset" in str(record["new"])
 
+    @pytest.mark.parametrize("unfinished", ["utc", "ny"])
+    def test_zone_render_that_did_not_finish_fails_without_an_error_text(self, unfinished: str) -> None:
+        utc = js_smoke._ZoneTask(tz="UTC", slug="zone-utc", passed=unfinished != "utc")
+        ny = js_smoke._ZoneTask(tz="America/New_York", slug="zone-ny", passed=unfinished != "ny")
+        result = js_smoke._zone_result(utc, ny, rows=3, source=None)
+        assert result["status"] == "fail"
+        assert "did not finish" in str(result["error"])
+
     def test_zone_binds_and_advisory_missing_nullable_stays_separate_in_summary_and_record(
         self, tmp_path: Path
     ) -> None:
