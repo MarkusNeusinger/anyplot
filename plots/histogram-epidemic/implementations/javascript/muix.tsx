@@ -1,7 +1,7 @@
 // anyplot.ai
 // histogram-epidemic: Epidemic Curve (Epi Curve)
-// Library: muix 9.16.0 | JavaScript 22.23.3
-// Quality: 87/100 | Updated: 2026-10-24
+// Library: muix 9.18.1 | JavaScript 22.23.5
+// Quality: 88/100 | Updated: 2026-12-12
 import { ChartsContainer } from "@mui/x-charts/ChartsContainer";
 import { BarPlot } from "@mui/x-charts/BarChart";
 import { LinePlot } from "@mui/x-charts/LineChart";
@@ -34,10 +34,9 @@ type EpiRow = {
   [ONSET_DATE]: string;
   [CASE_TYPE]: string;
   [DAILY_CASES]: number;
-  [EVENT_LABEL]: string;
+  [EVENT_LABEL]: string | null;
 };
 
-const data: EpiRow[] = [];
 let seed = 42;
 const dayCount = 63;
 const startMs = Date.UTC(2024, 0, 1);
@@ -73,34 +72,18 @@ for (let day = 0; day < dayCount; day++) {
   );
 }
 
-for (let day = 0; day < dayCount; day++) {
+const data: EpiRow[] = rawDailyTotals.flatMap((total, day) => {
   const isoDate = new Date(startMs + day * 86400000).toISOString().slice(0, 10);
-  const ev = eventByDayIndex[day] ?? "";
+  const ev = eventByDayIndex[day] ?? null;
   const conf = rawConfirmed[day];
   const prob = rawProbable[day];
-  const susp = Math.max(0, rawDailyTotals[day] - conf - prob);
-
-  data.push(
-    {
-      [ONSET_DATE]: isoDate,
-      [CASE_TYPE]: "Confirmed",
-      [DAILY_CASES]: conf,
-      [EVENT_LABEL]: ev,
-    },
-    {
-      [ONSET_DATE]: isoDate,
-      [CASE_TYPE]: "Probable",
-      [DAILY_CASES]: prob,
-      [EVENT_LABEL]: ev,
-    },
-    {
-      [ONSET_DATE]: isoDate,
-      [CASE_TYPE]: "Suspect",
-      [DAILY_CASES]: susp,
-      [EVENT_LABEL]: ev,
-    },
-  );
-}
+  const susp = Math.max(0, total - conf - prob);
+  return [
+    { [ONSET_DATE]: isoDate, [CASE_TYPE]: "Confirmed", [DAILY_CASES]: conf, [EVENT_LABEL]: ev },
+    { [ONSET_DATE]: isoDate, [CASE_TYPE]: "Probable", [DAILY_CASES]: prob, [EVENT_LABEL]: ev },
+    { [ONSET_DATE]: isoDate, [CASE_TYPE]: "Suspect", [DAILY_CASES]: susp, [EVENT_LABEL]: ev },
+  ];
+});
 
 // Plot: reads only data and the constants above
 const onsetDates = Array.from(new Set(data.map((r) => r[ONSET_DATE]))).sort();
