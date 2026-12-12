@@ -1,7 +1,7 @@
 // anyplot.ai
 // contour-3d: 3D Contour Plot
-// Library: muix 9.17.0 | JavaScript 22.23.4
-// Quality: 89/100 | Updated: 2026-11-08
+// Library: muix 9.18.1 | JavaScript 22.23.5
+// Quality: 81/100 | Updated: 2026-12-12
 
 import { useRef, useState } from "react";
 import { ChartsDataProvider } from "@mui/x-charts/ChartsDataProvider";
@@ -146,7 +146,17 @@ const boxAspect =
   (BOX[0] * Math.abs(Math.cos(openAz)) + BOX[1] * Math.abs(Math.sin(openAz))) /
   ((BOX[0] * Math.abs(Math.sin(openAz)) + BOX[1] * Math.abs(Math.cos(openAz))) * Math.sin(openEl) + BOX[2] * Math.cos(openEl));
 
-const SUBTITLE = `${xs.length} × ${ys.length} grid · ${levels.length} level curves every ${levelStep} from ${levels[0]} to ${levels[levels.length - 1]}, lifted to their height and projected onto the base plane`;
+// Imprint marks ramp (lines on the page): [position, hex] stops, interpolated at a share 0..1 of the level range
+const rampAt = (stops: [number, string][], share: number) => {
+  const x = Math.min(1, Math.max(0, share));
+  const i = Math.max(1, stops.findIndex(([p]) => p >= x));
+  const [[p0, c0], [p1, c1]] = [stops[i - 1], stops[i]];
+  const f = (x - p0) / (p1 - p0);
+  const ch = (c: string, k: number) => parseInt(c.slice(1 + 2 * k, 3 + 2 * k), 16);
+  return "#" + [0, 1, 2].map((k) => Math.round(ch(c0, k) + (ch(c1, k) - ch(c0, k)) * f).toString(16).padStart(2, "0")).join("");
+};
+
+const SUBTITLE =`${xs.length} × ${ys.length} grid · ${levels.length} level curves every ${levelStep} from ${levels[0]} to ${levels[levels.length - 1]}, lifted to their height and projected onto the base plane`;
 
 // The community package has no 3D chart: this layer turns the box, the surface sheet and the
 // level curves into screen coordinates for the current view, with one scale for both screen axes,
@@ -422,7 +432,7 @@ export default function Chart() {
             id: "level",
             min: levels[0],
             max: levels[levels.length - 1],
-            colorMap: { type: "continuous", min: levels[0], max: levels[levels.length - 1], color: [t.seq[0], t.seq[1]] },
+            colorMap: { type: "continuous", min: levels[0], max: levels[levels.length - 1], color: (share: number) => rampAt(t.seqMarks, share) },
           },
         ]}
       >
