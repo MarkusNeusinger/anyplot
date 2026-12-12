@@ -1,7 +1,7 @@
 // anyplot.ai
 // point-basic: Point Estimate Plot
 // Library: muix 9.18.1 | JavaScript 22.23.5
-// Quality: 81/100 | Updated: 2026-12-12
+// Quality: pending | Updated: 2026-12-12
 
 import { ChartsContainer } from "@mui/x-charts/ChartsContainer";
 import { ChartsXAxis } from "@mui/x-charts/ChartsXAxis";
