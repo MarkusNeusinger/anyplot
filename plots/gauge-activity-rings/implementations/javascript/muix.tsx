@@ -1,7 +1,7 @@
 // anyplot.ai
 // gauge-activity-rings: Activity Rings Progress Chart
-// Library: muix 9.16.0 | JavaScript 22.23.3
-// Quality: 86/100 | Updated: 2026-10-23
+// Library: muix 9.18.1 | JavaScript 22.23.5
+// Quality: 86/100 | Updated: 2026-12-12
 //# anyplot-orientation: square
 
 import {
@@ -19,20 +19,36 @@ const H = window.ANYPLOT_SIZE.height; // 1200 CSS px
 // Higher opacity in dark mode so tracks remain visible against near-black
 const trackOpacity = window.ANYPLOT_THEME === "dark" ? 0.28 : 0.18;
 
-// Daily fitness activity — Move / Exercise / Stand rings (spec example data)
-const rings = [
-  { label: "Move",     value: 420, goal: 600, unit: "kcal", color: t.palette[0] },
-  { label: "Exercise", value: 25,  goal: 30,  unit: "min",  color: t.palette[1] },
-  { label: "Stand",    value: 9,   goal: 12,  unit: "hr",   color: t.palette[2] },
+// Columns: set these to your data's column names
+const METRIC = "Metric"; // role: metric
+const VALUE = "Value"; // role: value
+const GOAL = "Goal"; // role: goal
+const UNIT = "Unit"; // role: extra
+
+// Data: replace this block with your own records, one object per row (outer ring first)
+const data = [
+  { [METRIC]: "Move", [VALUE]: 420, [GOAL]: 600, [UNIT]: "kcal" },
+  { [METRIC]: "Exercise", [VALUE]: 25, [GOAL]: 30, [UNIT]: "min" },
+  { [METRIC]: "Stand", [VALUE]: 9, [GOAL]: 12, [UNIT]: "hr" },
 ];
 
-// Concentric radii as % of maxRadius (≈ min(W,H)/2 = 600 px for full-circle gauge)
-// Outer → inner: 12% wide rings, 4% gaps between them
-const RING_RADII = [
-  { inner: "60%", outer: "72%" }, // outer  (Move)
-  { inner: "44%", outer: "56%" }, // middle (Exercise)
-  { inner: "28%", outer: "40%" }, // inner  (Stand)
-];
+// Plot: reads only data and the constants above
+const rings = data.map((d, i) => ({
+  label: d[METRIC],
+  value: d[VALUE],
+  goal: d[GOAL],
+  unit: d[UNIT],
+  color: t.palette[i],
+}));
+
+// Ring width and gap as % of maxRadius, laid out from the outer ring inwards
+const RING_WIDTH = 12;
+const RING_GAP = 4;
+const OUTER_START = 72;
+const RING_RADII = rings.map((_, i) => {
+  const outer = OUTER_START - i * (RING_WIDTH + RING_GAP);
+  return { inner: `${outer - RING_WIDTH}%`, outer: `${outer}%` };
+});
 
 // Identify the lagging ring (lowest percentage) for visual emphasis
 const ringPcts = rings.map((r) => Math.round((r.value / r.goal) * 100));
