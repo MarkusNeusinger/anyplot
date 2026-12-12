@@ -2,60 +2,50 @@ library: muix
 language: javascript
 specification_id: scatter-matrix
 created: '2026-09-09T06:59:32Z'
-updated: '2026-11-08T05:15:28Z'
-generated_by: claude-opus-5-5
-adopted_from: d59d708e6a73813ee2975d28f683fe28ea3d3eb6 (d59d708e6a73813ee2975d28f683fe28ea3d3eb6)
-workflow_run: 42449413242
+updated: '2026-12-12T22:01:20Z'
+generated_by: claude-sonnet
+workflow_run: 49031187999
 issue: 2035
-language_version: 22.23.4
-library_version: 9.17.0
+language_version: 22.23.5
+library_version: 9.18.1
 preview_url_light: https://storage.googleapis.com/anyplot-images/plots/scatter-matrix/javascript/muix/plot-light.png
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/scatter-matrix/javascript/muix/plot-dark.png
 preview_html_light: https://storage.googleapis.com/anyplot-images/plots/scatter-matrix/javascript/muix/plot-light.html
 preview_html_dark: https://storage.googleapis.com/anyplot-images/plots/scatter-matrix/javascript/muix/plot-dark.html
-quality_score: 88
+quality_score: 89
 review:
   strengths:
-  - 'A true 4x4 SPLOM built from 16 MUI X charts on a CSS grid: every cell has the
-    same drawing area, and the left column and bottom row are widened by their axis
-    bands, so each column shares its x range and each row its y range and the upper
-    triangle mirrors the lower exactly'
-  - 'Diagonal histograms use the BarChart with a hidden band axis for the bins plus
-    a hidden-or-edge linear axis on the variable''s padded domain: the bars line up
-    with the scatter columns above them, and the edge cells still carry the variable''s
-    ticks'
-  - Small markers (markerSize 3) at 0.55 fill opacity show each cloud's shape; the
-    three species keep the same Imprint colors (#009E73 first) in every cell, with
-    one shared legend in the header
-  - The focal pair, the strongest linear correlation, is computed from the data and
-    outlined in both triangles with the inkSoft frame; the subtitle names it (r =
-    0.98, petal length x petal width). That gives the grid a reading entry point without
-    adding a data layer
-  - Variable names with units sit only on the left and bottom edges; about 4 ticks
-    per edge axis keep neighboring cells' labels apart; theme tokens are used for
-    all chrome, so both renders read cleanly
-  - Iris-shaped deterministic data (fixed-seed LCG, 50 per species, petal width tied
-    to petal length within species) shows clusters, strong and weak correlations and
-    bimodal distributions
+  - 'A true 4x4 SPLOM from 16 MUI X charts on a CSS grid: edge cells are widened by
+    their axis bands so every drawing area is equal, each column shares its x range
+    and each row its y range, and the upper triangle mirrors the lower'
+  - Diagonal histograms use BarChart with a hidden band axis for the bins plus a linear
+    edge axis on the variable's padded domain, so bars line up with the scatter columns
+    and edge cells still carry ticks
+  - Small markers (markerSize 3) at 0.55 opacity in the same Imprint colours (#009E73
+    first) in every cell, with one shared legend in the header
+  - The strongest-correlation pair is computed from the data, outlined in both triangles
+    and named in the subtitle, giving the grid a reading entry point
+  - Variable names with units only on left and bottom edges, about 4 ticks per edge
+    axis, theme tokens for all chrome so both renders read cleanly
+  - Deterministic Iris-shaped data (seeded LCG, 50 per species, petal width tied to
+    petal length) shows clusters, strong and weak correlations and bimodal distributions
   weaknesses:
   - 'Suggestion: the 1 px cell frame sits 3 px outside the axis line on the left column
-    and bottom row, which reads as a double edge; aligning the frame with the axis
-    line, or dropping the axis line where the frame already draws the edge, would
-    tidy those cells.'
-  - 'Suggestion: the diagonal histograms could take a fill tied to the overall data
-    (for example, stacked per-species bars in the palette colors) so the distributions
-    connect visually to the colored scatter cells.'
+    and bottom row, reading as a slight double edge; aligning the frame with the axis
+    line would tidy those cells.'
+  - 'Suggestion: the diagonal histograms could stack per-species bars in the palette
+    colours to tie the distributions to the coloured scatter cells.'
   image_description: |-
     Light render (plot-light.png):
-      Background: warm off-white #FAF8F1 across the whole 2400x2400 canvas; cells framed with a subtle 1 px grid-colored border.
-      Chrome: bold title "scatter-matrix · javascript · muix · anyplot.ai" centered at top, a gray subtitle "n = 150 · outlined: strongest correlation, r = 0.98 (Petal length (cm) × Petal width (cm))", and a header legend (Setosa, Versicolor, Virginica). Y-axis titles (Sepal length/width, Petal length/width, all in cm) are rotated on the left edge; x-axis titles are along the bottom; about 4 dark-gray tick labels per edge axis. Everything is readable, with no overlap and no clipping.
-      Data: 4x4 grid. Off-diagonal cells are scatters of small translucent dots in #009E73 green (Setosa, first series), purple (Versicolor) and blue (Virginica). Diagonal cells are muted gray histograms with 12 bins, Setosa separating clearly in the petal histograms. The petal length × petal width cells (row 3/col 4 and row 4/col 3) carry a 2 px dark outline as the focal pair.
+      Background: warm off-white #FAF8F1 across the 2400x2400 canvas; each cell framed by a subtle 1 px grid-coloured border.
+      Chrome: bold title "scatter-matrix · javascript · muix · anyplot.ai" centred at top, grey subtitle "n = 150 · outlined: strongest correlation, r = 0.98 (Petal length (cm) × Petal width (cm))", header legend Setosa / Versicolor / Virginica. Rotated y titles on the left edge, x titles along the bottom (all with cm), about 4 dark-grey tick labels per edge axis. All readable, no overlap, no clipping.
+      Data: 4x4 grid; off-diagonal scatters of small translucent dots in #009E73 (Setosa), purple (Versicolor) and blue (Virginica); diagonal muted-grey 12-bin histograms, Setosa clearly separated in the petal histograms. Petal length x petal width cells (row 3/col 4, row 4/col 3) carry a 2 px dark focal outline.
       Legibility verdict: PASS
 
     Dark render (plot-dark.png):
-      Background: warm near-black #1A1A17; cell frames are subtle dark-gray lines.
-      Chrome: title, axis titles and legend text are light (ink); tick labels and the subtitle are light gray (inkSoft). There is no dark-on-dark text and everything is readable. The focal outline flips to a light inkSoft frame.
-      Data: the green, purple and blue species colors are identical to the light render. The histograms use the lighter muted anchor (#A8A79F at 0.5 opacity), which shows as mid-gray. The marks are clearly distinguishable from the background, and brand green reads well.
+      Background: warm near-black #1A1A17; cell frames are subtle dark-grey lines.
+      Chrome: title, axis titles and legend text in light ink; tick labels and subtitle in light grey. No dark-on-dark text; everything readable. Focal outline flips to a light frame.
+      Data: species colours identical to the light render; histograms in the lighter muted anchor at 0.5 opacity (mid-grey). Marks clearly distinguishable; brand green reads well.
       Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
@@ -67,48 +57,50 @@ review:
         score: 8
         max: 8
         passed: true
-        comment: Explicit 22/15/16/14 px sizes; all text readable in both themes
+        comment: Explicit 22/15/16/14 CSS px sizes (title/subtitle/legend+axis titles/ticks),
+          as the muix prompt sets; all text readable in both themes
       - id: VQ-02
         name: No Overlap
         score: 6
         max: 6
         passed: true
-        comment: No text collisions; tick labels of neighboring cells stay apart
+        comment: No text collisions; about 4 ticks per edge axis keep neighbouring
+          cells' labels apart
       - id: VQ-03
         name: Element Visibility
         score: 6
         max: 6
         passed: true
-        comment: Small translucent markers suit 150 points per cell; legend dots match
-          the marks
+        comment: markerSize 3 at 0.55 fill opacity suits 150 points per cell; header
+          legend dots match the marks in both themes
       - id: VQ-04
         name: Color Accessibility
         score: 2
         max: 2
         passed: true
-        comment: Green/purple/blue are distinguishable and there is no red-green reliance
+        comment: Green, purple and blue are distinguishable; no red-green reliance
       - id: VQ-05
         name: Layout & Canvas
         score: 4
         max: 4
         passed: true
-        comment: Square grid fills the 2400x2400 canvas; balanced labels; nothing
-          cut off
+        comment: Square 4x4 grid fills the 2400x2400 canvas; balanced axis titles;
+          nothing cut off
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
         max: 2
         passed: true
-        comment: Descriptive variable names with cm units
+        comment: Readable variable names with cm units on left and bottom edges
       - id: VQ-07
         name: Palette Compliance
         score: 2
         max: 2
         passed: true
         comment: 'Imprint palette in order with #009E73 first; muted anchor for the
-          histograms; correct page backgrounds in both themes'
+          histograms; #FAF8F1 / #1A1A17 backgrounds'
     design_excellence:
-      score: 12
+      score: 13
       max: 20
       items:
       - id: DE-01
@@ -116,22 +108,23 @@ review:
         score: 5
         max: 8
         passed: true
-        comment: Title/subtitle/legend header hierarchy; muted histograms subordinate
-          to the colored scatter cells
+        comment: Title / subtitle / legend header hierarchy chosen beyond the baseline;
+          muted grey histograms deliberately subordinate to the coloured scatter cells
       - id: DE-02
         name: Visual Refinement
-        score: 3
+        score: 4
         max: 6
         passed: true
-        comment: Consistent cell frames and gaps, with axis bands sized so the ranges
-          align; the frame and axis line form a slight double edge on the edge cells
+        comment: Edge cells widened by their axis bands so every cell has the same
+          drawing area and ranges align; consistent cell frames and gaps; only inner
+          cells hide axes
       - id: DE-03
         name: Data Storytelling
         score: 4
         max: 6
         passed: true
-        comment: A data-derived focal pair (strongest |r|) is outlined in both triangles
-          and named in the subtitle
+        comment: Strongest-|r| pair computed from the data, outlined in both triangles
+          and named in the subtitle (r = 0.98) as an entry point
     spec_compliance:
       score: 15
       max: 15
@@ -147,16 +140,16 @@ review:
         score: 4
         max: 4
         passed: true
-        comment: Diagonal distributions, pairwise scatters, edge labels, color by
-          species, small translucent points, a symmetric matrix with shared row/column
-          ranges, one legend
+        comment: Diagonal distributions, pairwise scatters, edge labels, colour by
+          species, small translucent points, symmetric matrix, one legend; C1-C4 all
+          met
       - id: SC-03
         name: Data Mapping
         score: 3
         max: 3
         passed: true
-        comment: Shared padded domains per variable; histogram bins span the same
-          domain; marks sit at their values
+        comment: One padded domain per variable shared by its row and column; histogram
+          bins span the same domain; marks at their values
       - id: SC-04
         name: Title & Legend
         score: 3
@@ -172,8 +165,8 @@ review:
         score: 6
         max: 6
         passed: true
-        comment: Clusters, strong and weak correlations and bimodal distributions
-          are all visible
+        comment: Clusters, strong and weak correlations and bimodal petal distributions
+          all visible
       - id: DQ-02
         name: Realistic Context
         score: 5
@@ -185,8 +178,9 @@ review:
         score: 4
         max: 4
         passed: true
-        comment: Species means and spreads match the real Iris values (e.g. Setosa
-          petal length ~1.5 cm); 150 points is within the 50-500 range
+        comment: Species means match Iris (Setosa petal length ~1.5 cm, Virginica
+          ~5.5 cm, read off the axes); 150 points within 50-500; no Check values in
+          the spec
     code_quality:
       score: 10
       max: 10
@@ -196,8 +190,8 @@ review:
         score: 3
         max: 3
         passed: true
-        comment: Module-level constants, a data block and a single component; the
-          LCG closure is the endorsed deterministic RNG
+        comment: Constants, data IIFE with seeded LCG, module-level prep, one default-export
+          component
       - id: CQ-02
         name: Reproducibility
         score: 2
@@ -223,7 +217,7 @@ review:
         max: 1
         passed: true
         comment: Default-export component, skipAnimation, v9 axis position/width/height
-          API, sized to ANYPLOT_SIZE
+          API, sized from ANYPLOT_SIZE
     library_mastery:
       score: 6
       max: 10
@@ -233,32 +227,36 @@ review:
         score: 4
         max: 5
         passed: true
-        comment: Axis ids with position:none, per-chart sx classes (.MuiScatterChart-marker,
-          .MuiBarChart-element), per-series ids
+        comment: Axis ids with position:'none' on inner cells, per-series ids/labels/colors,
+          styling through .MuiScatterChart-marker / .MuiBarChart-element sx classes
       - id: LM-02
         name: Distinctive Features
         score: 2
         max: 5
-        passed: true
-        comment: A BarChart that combines a band axis for the bins with an extra linear
-          axis for edge ticks; native hover tooltips in the HTML
+        passed: false
+        comment: BarChart with a hidden band axis for bins plus a second linear axis
+          carrying edge ticks on the variable's domain; native hover tooltips in the
+          HTML
   verdict: APPROVED
   model: claude-opus-5-5
-  criteria_version: qc-899b86ffde.aqr-869a70087c.sg-c73b4641dd.lib-f7283eb626
-  rendered_at: '2026-11-08T05:12:35Z'
+  criteria_version: qc-933b623afc.aqr-60cf7fd770.sg-461c4c05fa.lib-56c14fb5c8
+  rendered_at: '2026-12-12T21:58:13Z'
 impl_tags:
   dependencies: []
   techniques:
   - subplots
   - custom-legend
+  - layer-composition
   - hover-tooltips
   - html-export
   patterns:
   - data-generation
   - iteration-over-groups
+  - matrix-construction
   dataprep:
   - binning
   - correlation-matrix
   styling:
   - alpha-blending
+  - minimal-chrome
   - edge-highlighting
