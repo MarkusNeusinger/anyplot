@@ -1,7 +1,7 @@
 // anyplot.ai
 // gantt-dependencies: Gantt Chart with Dependencies
-// Library: muix 9.17.0 | JavaScript 22.23.4
-// Quality: 87/100 | Updated: 2026-11-08
+// Library: muix 9.18.1 | JavaScript 22.23.5
+// Quality: 88/100 | Updated: 2026-12-12
 import { BarChart } from "@mui/x-charts/BarChart";
 import { useXScale, useYScale } from "@mui/x-charts/hooks";
 import Box from "@mui/material/Box";
@@ -32,7 +32,7 @@ const DEPENDS_ON = "Depends on"; // role: depends_on
 // Data: replace this block with your own records, one object per row
 // Software release plan, four phases of dependent tasks; all links are finish-to-start
 const data = [
-  { [TASK]: "Gather requirements", [PHASE]: "Requirements", [START]: "2026-01-01", [END]: "2026-01-05", [DEPENDS_ON]: "" },
+  { [TASK]: "Gather requirements", [PHASE]: "Requirements", [START]: "2026-01-01", [END]: "2026-01-05", [DEPENDS_ON]: null },
   { [TASK]: "Stakeholder review", [PHASE]: "Requirements", [START]: "2026-01-05", [END]: "2026-01-08", [DEPENDS_ON]: "Gather requirements" },
   { [TASK]: "Finalize scope", [PHASE]: "Requirements", [START]: "2026-01-08", [END]: "2026-01-10", [DEPENDS_ON]: "Stakeholder review" },
   { [TASK]: "UI wireframes", [PHASE]: "Design", [START]: "2026-01-10", [END]: "2026-01-15", [DEPENDS_ON]: "Finalize scope" },
