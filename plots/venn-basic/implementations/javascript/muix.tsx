@@ -9,7 +9,6 @@ import { useXScale, useYScale } from "@mui/x-charts/hooks";
 const t = window.ANYPLOT_TOKENS;
 
 // Constants
-const SEPARATOR = " ∩ "; // joins the set labels of a combination
 const FILL_OPACITY = 0.45;
 const DOMAIN_PAD = 0.12; // share of the circles' extent left free around them for the set names
 const SAMPLES = 260; // grid steps per side when searching each region's label spot
@@ -20,29 +19,33 @@ const NAME_FONT = 22;
 const COUNT_FONT = 24;
 
 // Columns: set these to your data's column names
-const SETS = "Skills"; // role: set_labels (one set, or several joined by the separator)
-const COUNT = "Team members"; // role: set_sizes (inclusive: a pair counts its triple too)
+const SET_A = "Python"; // role: set_a
+const SET_B = "SQL"; // role: set_b
+const SET_C = "Statistics"; // role: set_c
+const COUNT = "Team members"; // role: size
 
 // Data: replace this block with your own records, one object per row
 // Skill overlap across a 200-person data team: one row per set with its size
 // and one per pairwise and triple intersection with its inclusive size.
 const data = [
-  { [SETS]: "Python", [COUNT]: 120 },
-  { [SETS]: "SQL", [COUNT]: 95 },
-  { [SETS]: "Statistics", [COUNT]: 80 },
-  { [SETS]: "Python ∩ SQL", [COUNT]: 45 },
-  { [SETS]: "Python ∩ Statistics", [COUNT]: 38 },
-  { [SETS]: "SQL ∩ Statistics", [COUNT]: 30 },
-  { [SETS]: "Python ∩ SQL ∩ Statistics", [COUNT]: 18 },
+  { [SET_A]: true, [SET_B]: false, [SET_C]: false, [COUNT]: 120 },
+  { [SET_A]: false, [SET_B]: true, [SET_C]: false, [COUNT]: 95 },
+  { [SET_A]: false, [SET_B]: false, [SET_C]: true, [COUNT]: 80 },
+  { [SET_A]: true, [SET_B]: true, [SET_C]: false, [COUNT]: 45 },
+  { [SET_A]: true, [SET_B]: false, [SET_C]: true, [COUNT]: 38 },
+  { [SET_A]: false, [SET_B]: true, [SET_C]: true, [COUNT]: 30 },
+  { [SET_A]: true, [SET_B]: true, [SET_C]: true, [COUNT]: 18 },
 ];
 
 // Plot: reads only data and the constants above
-const combos = data
-  .filter((d) => d[SETS] != null && d[COUNT] != null)
-  .map((d) => ({ members: String(d[SETS]).split(SEPARATOR.trim()).map((s) => s.trim()), size: d[COUNT] }));
-const sets = [...new Set(combos.flatMap((c) => c.members))];
+// A set is a flag column that some row sets; a row's flags are its members
+const sets = [SET_A, SET_B, SET_C].filter((c) => data.some((d) => d[c] === true));
 // A region or combination is a bit mask over the sets (bit i = set i)
-const inclusive = new Map(combos.map((c) => [c.members.reduce((m, s) => m | (1 << sets.indexOf(s)), 0), c.size]));
+const inclusive = new Map(
+  data
+    .filter((d) => d[COUNT] != null)
+    .map((d) => [sets.reduce((m, c, i) => (d[c] === true ? m | (1 << i) : m), 0), d[COUNT]]),
+);
 const masks = Array.from({ length: (1 << sets.length) - 1 }, (_, i) => i + 1);
 
 // Exclusive count of each region by inclusion-exclusion over the inclusive sizes
