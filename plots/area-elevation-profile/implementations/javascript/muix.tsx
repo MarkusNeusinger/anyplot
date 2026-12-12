@@ -1,7 +1,7 @@
 // anyplot.ai
 // area-elevation-profile: Terrain Elevation Profile Along Transect
-// Library: muix 9.17.0 | JavaScript 22.23.4
-// Quality: 88/100 | Updated: 2026-11-08
+// Library: muix 9.18.1 | JavaScript 22.23.5
+// Quality: 88/100 | Updated: 2026-12-12
 //# anyplot-orientation: landscape
 
 import { LineChart } from "@mui/x-charts/LineChart";
@@ -24,8 +24,9 @@ const Y_AXIS_W = 84;
 // Columns: set these to your data's column names
 const DISTANCE = "Distance (km)"; // role: distance
 const ELEVATION = "Elevation (m)"; // role: elevation
-// A place on the first and last sample names the start and end of the transect;
-// on any other sample it marks a landmark at that sample's distance and elevation
+const START_NAME = "Start"; // role: start_name
+const END_NAME = "End"; // role: end_name
+// A place marks a landmark at that sample's distance and elevation
 const PLACE = "Place"; // role: landmark_name
 const ELEVATION_PER_DISTANCE = 1000; // elevation units per distance unit (m per km), for the exaggeration note
 
@@ -43,14 +44,12 @@ const data = (() => {
     [60, 1224],
   ];
   const places = new Map([
-    [0, "Les Houches"],
     [6.5, "Col de Voza"],
     [16, "Les Contamines"],
     [27.5, "Col du Bonhomme"],
     [33.5, "Les Chapieux"],
     [44.5, "Col de la Seigne"],
     [53.5, "Arête du Mont Favre"],
-    [60, "Courmayeur"],
   ]);
   return Array.from({ length: 121 }, (_, i) => {
     const d = i * 0.5;
@@ -59,17 +58,25 @@ const data = (() => {
     const [d0, e0] = waypoints[j];
     const [d1, e1] = waypoints[j + 1];
     const f = Math.max(0, Math.min(1, (d - d0) / (d1 - d0)));
-    return { [DISTANCE]: d, [ELEVATION]: Math.round(e0 + (e1 - e0) * f), [PLACE]: places.get(d) ?? null };
+    return {
+      [DISTANCE]: d,
+      [ELEVATION]: Math.round(e0 + (e1 - e0) * f),
+      [START_NAME]: i === 0 ? "Les Houches" : null,
+      [END_NAME]: i === 120 ? "Courmayeur" : null,
+      [PLACE]: places.get(d) ?? null,
+    };
   });
 })();
 
 // Plot: reads only data and the constants above
-const rows = [...data].sort((a, b) => a[DISTANCE] - b[DISTANCE]);
+const rows = data.filter((d) => Number.isFinite(d[DISTANCE])).sort((a, b) => a[DISTANCE] - b[DISTANCE]);
 const distances = rows.map((d) => d[DISTANCE]);
 const elevations = rows.map((d) => d[ELEVATION]);
 const start = rows[0];
 const end = rows[rows.length - 1];
-const landmarks = rows.slice(1, -1).filter((d) => d[PLACE]);
+const landmarks = rows.filter((d) => d[PLACE]);
+const startName = start[START_NAME] ?? rows.find((d) => d[START_NAME])?.[START_NAME];
+const endName = end[END_NAME] ?? rows.find((d) => d[END_NAME])?.[END_NAME];
 
 const known = elevations.filter((v) => v != null);
 const elevMin = Math.min(...known);
@@ -85,7 +92,7 @@ const ELEV_UNIT = ELEVATION.match(/\(([^)]+)\)/)?.[1] ?? "";
 const fmtElev = (v: number) => `${Math.round(v).toLocaleString("en-US")} ${ELEV_UNIT}`.trim();
 
 const SUBTITLE = [
-  start[PLACE] && end[PLACE] ? `${start[PLACE]} → ${end[PLACE]}` : null,
+  startName && endName ? `${startName} → ${endName}` : null,
   `${Number((xMax - xMin).toFixed(1))} ${DIST_UNIT} transect`.trim(),
   `${rows.length} samples`,
   `${landmarks.length} landmarks`,
@@ -115,8 +122,8 @@ function ProfileAnnotations() {
   const sy = yScale(start[ELEVATION]);
   const ex = xScale(end[DISTANCE]);
   const ey = yScale(end[ELEVATION]);
-  const startW = String(start[PLACE] ?? "").length * CHAR_W_PX + 24;
-  const endW = String(end[PLACE] ?? "").length * CHAR_W_PX + 24;
+  const startW = String(startName ?? "").length * CHAR_W_PX + 24;
+  const endW = String(endName ?? "").length * CHAR_W_PX + 24;
   const startTop = Math.min(
     sy,
     ...rows.filter((d) => xScale(d[DISTANCE]) <= sx + startW).map((d) => yScale(d[ELEVATION])),
@@ -164,7 +171,7 @@ function ProfileAnnotations() {
       />
       <circle cx={sx} cy={sy} r={5} fill={t.palette[0]} stroke={t.pageBg} strokeWidth={1.5} />
       <text x={sx + 12} y={startTop - 34} textAnchor="start" fontSize={15} fontWeight={700} fill={t.ink}>
-        {start[PLACE]}
+        {startName}
       </text>
       <text x={sx + 12} y={startTop - 15} textAnchor="start" fontSize={14} fill={t.inkSoft}>
         {fmtElev(start[ELEVATION])}
@@ -180,7 +187,7 @@ function ProfileAnnotations() {
       />
       <circle cx={ex} cy={ey} r={5} fill={t.palette[0]} stroke={t.pageBg} strokeWidth={1.5} />
       <text x={ex - 12} y={endTop - 34} textAnchor="end" fontSize={15} fontWeight={700} fill={t.ink}>
-        {end[PLACE]}
+        {endName}
       </text>
       <text x={ex - 12} y={endTop - 15} textAnchor="end" fontSize={14} fill={t.inkSoft}>
         {fmtElev(end[ELEVATION])}
