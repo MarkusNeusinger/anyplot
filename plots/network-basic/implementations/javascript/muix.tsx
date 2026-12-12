@@ -4,7 +4,12 @@
 // Quality: 82/100 | Updated: 2026-12-12
 //# anyplot-orientation: square
 
-import { ChartsContainer } from "@mui/x-charts/ChartsContainer";
+import { ChartsDataProvider } from "@mui/x-charts/ChartsDataProvider";
+import { ChartsWrapper } from "@mui/x-charts/ChartsWrapper";
+import { ChartsSurface } from "@mui/x-charts/ChartsSurface";
+import { ChartsLegend } from "@mui/x-charts/ChartsLegend";
+import { ScatterPlot } from "@mui/x-charts/ScatterChart";
+import { LinePlot } from "@mui/x-charts/LineChart";
 import { useXScale, useYScale } from "@mui/x-charts/hooks";
 
 const t = window.ANYPLOT_TOKENS;
@@ -171,7 +176,38 @@ const xAxisMax = centerX + halfExtent;
 const yAxisMin = centerY - halfExtent;
 const yAxisMax = centerY + halfExtent;
 
-function NetworkOverlay() {
+// Each edge is a two-point line series on a shared x axis whose data are the node x values;
+// connectNulls joins its two endpoints. Each node is a scatter series sized by its degree.
+const axisX = [...new Set(layoutPositions.map((p) => p.x))].sort((a, b) => a - b);
+const radii = degrees.map((d) => BASE_RADIUS + d * RADIUS_PER_DEGREE);
+const firstOfGroup = new Set(groups.map((g) => nodeNames.find((n) => nodeGroupByName.get(n) === g)));
+
+const edgeSeries = edgePairs.map(([a, b], i) => {
+  const values: Array<number | null> = axisX.map(() => null);
+  values[axisX.indexOf(layoutPositions[a].x)] = layoutPositions[a].y;
+  values[axisX.indexOf(layoutPositions[b].x)] = layoutPositions[b].y;
+  return {
+    type: "line" as const,
+    id: `edge-${i}`,
+    data: values,
+    connectNulls: true,
+    curve: "linear" as const,
+    showMark: false,
+    disableHighlight: true,
+    color: t.inkSoft,
+  };
+});
+
+const nodeSeries = nodeNames.map((name, i) => ({
+  type: "scatter" as const,
+  id: `node-${name}`,
+  label: firstOfGroup.has(name) ? String(nodeGroupByName.get(name)) : undefined,
+  data: [{ x: layoutPositions[i].x, y: layoutPositions[i].y, id: name }],
+  markerSize: radii[i],
+  color: String(groupColors.get(String(nodeGroupByName.get(name)))),
+}));
+
+function NodeLabels() {
   const xScale = useXScale();
   const yScale = useYScale();
   const screenPos = layoutPositions.map((p) => ({
@@ -181,23 +217,9 @@ function NetworkOverlay() {
 
   return (
     <g fontFamily={FONT}>
-      <g stroke={t.inkSoft} strokeOpacity={0.42} strokeWidth={1.6}>
-        {edgePairs.map(([a, b], i) => (
-          <line
-            key={`edge-${i}`}
-            x1={screenPos[a].x}
-            y1={screenPos[a].y}
-            x2={screenPos[b].x}
-            y2={screenPos[b].y}
-          />
-        ))}
-      </g>
-
       {nodeNames.map((label, i) => {
         const { x: cx, y: cy } = screenPos[i];
-        const grp = String(nodeGroupByName.get(label));
-        const color = String(groupColors.get(grp));
-        const r = BASE_RADIUS + degrees[i] * RADIUS_PER_DEGREE;
+        const r = radii[i];
 
         const edgeAngles: number[] = [];
         for (let e = 0; e < edgePairs.length; e++) {
@@ -233,7 +255,6 @@ function NetworkOverlay() {
 
         return (
           <g key={label}>
-            <circle cx={cx} cy={cy} r={r} fill={color} stroke={t.pageBg} strokeWidth={2.2} />
             <text
               x={lx}
               y={ly}
@@ -251,17 +272,6 @@ function NetworkOverlay() {
           </g>
         );
       })}
-
-      <g transform="translate(28, 22)">
-        {groups.map((grp, i) => (
-          <g key={grp} transform={`translate(0, ${i * 32})`}>
-            <circle cx={9} cy={9} r={8.5} fill={String(groupColors.get(grp))} />
-            <text x={26} y={15} fontSize={LABEL_SIZE} fontWeight={500} fill={t.ink}>
-              {grp}
-            </text>
-          </g>
-        ))}
-      </g>
     </g>
   );
 }
@@ -295,17 +305,34 @@ export default function Chart() {
       >
         {TITLE}
       </div>
-      <ChartsContainer
+      <ChartsDataProvider
         width={W}
         height={chartH}
         skipAnimation
-        series={[]}
+        series={[...edgeSeries, ...nodeSeries]}
         margin={{ top: 16, right: 24, bottom: 16, left: 24 }}
-        xAxis={[{ position: "none", min: xAxisMin, max: xAxisMax, scaleType: "linear" }]}
+        xAxis={[
+          { data: axisX, position: "none", min: xAxisMin, max: xAxisMax, scaleType: "linear" },
+        ]}
         yAxis={[{ position: "none", min: yAxisMin, max: yAxisMax, scaleType: "linear" }]}
       >
-        <NetworkOverlay />
-      </ChartsContainer>
+        <ChartsWrapper
+          legendPosition={{ horizontal: "start", vertical: "top" }}
+          legendDirection="vertical"
+        >
+          <ChartsLegend slotProps={{ legend: { sx: { fontSize: LABEL_SIZE } } }} />
+          <ChartsSurface
+            sx={{
+              "& .MuiLineChart-line": { strokeWidth: 1.6, strokeOpacity: 0.42 },
+              "& .MuiScatterChart-marker": { stroke: t.pageBg, strokeWidth: 2.2 },
+            }}
+          >
+            <LinePlot skipAnimation />
+            <ScatterPlot />
+            <NodeLabels />
+          </ChartsSurface>
+        </ChartsWrapper>
+      </ChartsDataProvider>
       <div
         style={{
           height: CAPTION_H,
