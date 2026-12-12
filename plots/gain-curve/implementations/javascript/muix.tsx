@@ -1,7 +1,7 @@
 // anyplot.ai
 // gain-curve: Cumulative Gains Chart
-// Library: muix 9.17.0 | JavaScript 22.23.4
-// Quality: 87/100 | Updated: 2026-11-08
+// Library: muix 9.18.1 | JavaScript 22.23.5
+// Quality: 87/100 | Updated: 2026-12-12
 import { LineChart } from "@mui/x-charts/LineChart";
 import Box from "@mui/material/Box";
 import Typography from "@mui/material/Typography";
@@ -47,10 +47,11 @@ const data = (() => {
 
 // Plot: reads only data and the constants above
 const ranked = data
-  .filter((d) => Number.isFinite(d[FRAUD_SCORE]) && (d[CONFIRMED_FRAUD] === 0 || d[CONFIRMED_FRAUD] === 1))
+  .filter((d) => Number.isFinite(d[FRAUD_SCORE]) && Number.isFinite(d[CONFIRMED_FRAUD]))
   .sort((a, b) => b[FRAUD_SCORE] - a[FRAUD_SCORE]);
 const n = ranked.length;
-const positives = ranked.reduce((sum, d) => sum + d[CONFIRMED_FRAUD], 0);
+const isPositive = (d) => (d[CONFIRMED_FRAUD] > 0 ? 1 : 0); // any value above zero marks a positive case
+const positives = ranked.reduce((sum, d) => sum + isPositive(d), 0);
 const positiveRate = positives / n;
 
 // One computed point per targeted sample, starting at the origin
@@ -58,7 +59,7 @@ const targeted = [0];
 const captured = [0];
 let runningPositives = 0;
 ranked.forEach((d, i) => {
-  runningPositives += d[CONFIRMED_FRAUD];
+  runningPositives += isPositive(d);
   targeted.push(((i + 1) / n) * FULL);
   captured.push((runningPositives / positives) * FULL);
 });

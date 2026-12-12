@@ -1,7 +1,7 @@
 // anyplot.ai
 // gantt-basic: Basic Gantt Chart
-// Library: muix 9.17.0 | JavaScript 22.23.4
-// Quality: 86/100 | Updated: 2026-11-08
+// Library: muix 9.18.1 | JavaScript 22.23.5
+// Quality: 86/100 | Updated: 2026-12-12
 import { BarChart } from "@mui/x-charts/BarChart";
 import { ChartsReferenceLine } from "@mui/x-charts/ChartsReferenceLine";
 import Box from "@mui/material/Box";
@@ -13,6 +13,7 @@ const t = window.ANYPLOT_TOKENS;
 const DAY_MS = 86400000;
 const TICK_TARGET = 7; // about this many date ticks across the schedule, at a whole-week step
 const X_PAD_SHARE = 0.02; // time padding on both sides, as a share of the schedule span
+const AS_OF = "2026-02-20"; // status date of the schedule, drawn as the current-date line
 const DATE_LABEL = "Date";
 const TITLE = "gantt-basic · javascript · muix · anyplot.ai";
 const TITLE_H = 84;
@@ -24,9 +25,8 @@ const START = "Start"; // role: start
 const END = "End"; // role: end
 const PHASE = "Phase"; // role: category
 
-// Data: replace this block with your own records, one object per row, and the status date of the schedule
-// Website redesign project: 11 tasks across 4 phases, reported as of 20 February 2026
-const AS_OF = "2026-02-20";
+// Data: replace this block with your own records, one object per row
+// Website redesign project: 11 tasks across 4 phases
 const data = [
   { [TASK]: "Requirements gathering", [PHASE]: "Design", [START]: "2026-01-05", [END]: "2026-01-12" },
   { [TASK]: "Wireframing", [PHASE]: "Design", [START]: "2026-01-10", [END]: "2026-01-20" },
