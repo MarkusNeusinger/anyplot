@@ -126,6 +126,13 @@ const MAX_VEL = Math.max(...notes.map((n) => n.velocity));
 // Velocity → opaque Imprint marks ramp (soft = low end, loud = high end)
 const velColor = (vel) => rampAt(t.seqMarks, (vel - MIN_VEL) / (MAX_VEL - MIN_VEL));
 
+// Colour-bar ticks: both data extremes plus the round tens between them
+const VEL_TICKS = [MIN_VEL, ...[70, 80, 90, 100].filter((v) => v > MIN_VEL + 3 && v < MAX_VEL - 3), MAX_VEL];
+
+// Time extent: last note end, rounded up to whole 4/4 measures
+const MEASURES = Math.ceil(Math.max(...notes.map((n) => n.start + n.duration)) / 4);
+const MAX_BEAT = MEASURES * 4;
+
 // Integer bounds so stepSize:1 generates integer ticks (non-integer min+stepSize = non-integer ticks)
 const DISPLAY_MIN = MIN_PITCH - 1;
 const DISPLAY_MAX = MAX_PITCH + 1;
@@ -134,7 +141,7 @@ const DISPLAY_MAX = MAX_PITCH + 1;
 const canvas = document.createElement('canvas');
 document.getElementById('container').appendChild(canvas);
 
-// Custom plugin: piano key backgrounds + beat grid + note rectangles
+// Custom plugin: piano key backgrounds + beat grid behind the notes, velocity colour bar below
 const pianoRollPlugin = {
   id: 'pianoRoll',
   beforeDraw(chart) {
@@ -157,7 +164,7 @@ const pianoRollPlugin = {
     ctx.strokeStyle = THEME === 'light'
       ? 'rgba(26,26,23,0.10)'
       : 'rgba(240,239,232,0.10)';
-    for (let beat = 1; beat < 32; beat++) {
+    for (let beat = 1; beat < MAX_BEAT; beat++) {
       if (beat % 4 !== 0) {
         const px = x.getPixelForValue(beat);
         ctx.beginPath();
@@ -172,7 +179,7 @@ const pianoRollPlugin = {
     ctx.strokeStyle = THEME === 'light'
       ? 'rgba(26,26,23,0.22)'
       : 'rgba(240,239,232,0.22)';
-    for (let m = 0; m <= 8; m++) {
+    for (let m = 0; m <= MEASURES; m++) {
       const px = x.getPixelForValue(m * 4);
       ctx.beginPath();
       ctx.moveTo(px, top);
@@ -181,23 +188,7 @@ const pianoRollPlugin = {
     }
   },
   afterDraw(chart) {
-    const { ctx, chartArea: { left, right }, scales: { x, y } } = chart;
-    const borderCol = THEME === 'light' ? 'rgba(26,26,23,0.45)' : 'rgba(240,239,232,0.45)';
-
-    notes.forEach((note) => {
-      const x1 = x.getPixelForValue(note.start) + 1;
-      const x2 = x.getPixelForValue(note.start + note.duration) - 1;
-      const y1 = y.getPixelForValue(note.pitch + 0.38);
-      const y2 = y.getPixelForValue(note.pitch - 0.38);
-      const nw = Math.max(x2 - x1, 2);
-      const nh = y2 - y1;
-
-      ctx.fillStyle = velColor(note.velocity);
-      ctx.fillRect(x1, y1, nw, nh);
-      ctx.strokeStyle = borderCol;
-      ctx.lineWidth = 0.5;
-      ctx.strokeRect(x1, y1, nw, nh);
-    });
+    const { ctx, chartArea: { left, right } } = chart;
 
     // --- Velocity colorbar ---
     const cbW = right - left;
@@ -212,17 +203,24 @@ const pianoRollPlugin = {
     ctx.lineWidth = 0.5;
     ctx.strokeRect(left, cbTop, cbW, cbH);
 
-    // Labels: "ppp" left, title center, "fff" right
-    const labelY = cbTop + cbH + 5;
+    // Numeric velocity ticks along the bar, positioned by the data's velocity range
     ctx.fillStyle = t.inkSoft;
+    ctx.strokeStyle = t.inkSoft;
+    ctx.lineWidth = 1;
     ctx.font = '14px sans-serif';
     ctx.textBaseline = 'top';
-    ctx.textAlign = 'left';
-    ctx.fillText('ppp', left, labelY);
     ctx.textAlign = 'center';
-    ctx.fillText('Velocity (dynamics)', left + cbW / 2, labelY);
-    ctx.textAlign = 'right';
-    ctx.fillText('fff', left + cbW, labelY);
+    VEL_TICKS.forEach((v) => {
+      const px = left + ((v - MIN_VEL) / (MAX_VEL - MIN_VEL)) * cbW;
+      ctx.beginPath();
+      ctx.moveTo(px, cbTop + cbH);
+      ctx.lineTo(px, cbTop + cbH + 4);
+      ctx.stroke();
+      ctx.fillText(String(v), px, cbTop + cbH + 6);
+    });
+    ctx.font = '16px sans-serif';
+    ctx.fillStyle = t.ink;
+    ctx.fillText('Velocity (MIDI, soft \u2192 loud)', left + cbW / 2, cbTop + cbH + 26);
   },
 };
 
@@ -231,14 +229,18 @@ const title = 'piano-roll-midi · javascript · chartjs · anyplot.ai';
 const titleSize = Math.max(18, Math.round(22 * Math.min(1, 67 / title.length)));
 
 new Chart(canvas, {
-  type: 'scatter',
-  // Invisible anchor points force Chart.js to initialize the scales and generate ticks
+  type: 'bar',
+  // Each note is a floating horizontal bar: x = [onset, end] in beats, y = MIDI pitch row
   data: {
     datasets: [{
-      data: [{ x: 0, y: DISPLAY_MIN }, { x: 32, y: DISPLAY_MAX }],
-      pointRadius: 0,
-      borderWidth: 0,
-      backgroundColor: 'transparent',
+      label: 'Notes',
+      data: notes.map((n) => ({ x: [n.start, n.start + n.duration], y: n.pitch })),
+      backgroundColor: notes.map((n) => velColor(n.velocity)),
+      borderColor: THEME === 'light' ? 'rgba(26,26,23,0.45)' : 'rgba(240,239,232,0.45)',
+      borderWidth: 0.5,
+      borderSkipped: false,
+      barPercentage: 0.76,
+      categoryPercentage: 1,
     }],
   },
   plugins: [pianoRollPlugin],
@@ -246,6 +248,7 @@ new Chart(canvas, {
     responsive: true,
     maintainAspectRatio: false,
     animation: false,
+    indexAxis: 'y',
     layout: { padding: { top: 16, right: 32, bottom: 85, left: 0 } },
     plugins: {
       title: {
@@ -262,12 +265,12 @@ new Chart(canvas, {
       x: {
         type: 'linear',
         min: 0,
-        max: 32,
+        max: MAX_BEAT,
         grid: { display: false },
         border: { color: t.inkSoft },
         ticks: {
           stepSize: 4,
-          callback: (val) => (val % 4 === 0 && val < 32) ? `M${val / 4 + 1}` : null,
+          callback: (val) => (val % 4 === 0 && val < MAX_BEAT) ? `M${val / 4 + 1}` : null,
           color: t.inkSoft,
           font: { size: 14 },
           maxRotation: 0,
@@ -282,6 +285,7 @@ new Chart(canvas, {
       },
       y: {
         type: 'linear',
+        offset: false,
         min: DISPLAY_MIN,
         max: DISPLAY_MAX,
         grid: { display: false },
