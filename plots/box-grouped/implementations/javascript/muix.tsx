@@ -1,7 +1,7 @@
 // anyplot.ai
 // box-grouped: Grouped Box Plot
-// Library: muix 9.16.0 | JavaScript 22.23.3
-// Quality: 86/100 | Updated: 2026-10-24
+// Library: muix 9.18.1 | JavaScript 22.23.5
+// Quality: 80/100 | Updated: 2026-12-12
 import { ChartsContainer } from "@mui/x-charts/ChartsContainer";
 import { ChartsXAxis } from "@mui/x-charts/ChartsXAxis";
 import { ChartsYAxis } from "@mui/x-charts/ChartsYAxis";
@@ -134,15 +134,23 @@ const valSpan = dataMax - dataMin || 1;
 const yMin = dataMin - valSpan * Y_PAD_SHARE;
 const yMax = dataMax + valSpan * Y_PAD_SHARE;
 
-// Ordered subcategories: evenly spaced steps of the imprint_seq ramp, in order
-const hexToRgb = (hex: string) =>
-  [1, 3, 5].map((i) => parseInt(hex.slice(i, i + 2), 16));
-const [seqStart, seqEnd] = [hexToRgb(t.seq[0]), hexToRgb(t.seq[1])];
-const subColors = subcategories.map((_, i) => {
-  const f = subcategories.length > 1 ? i / (subcategories.length - 1) : 0;
-  const rgb = seqStart.map((c, k) => Math.round(c + f * (seqEnd[k] - c)));
-  return `#${rgb.map((c) => c.toString(16).padStart(2, "0")).join("")}`;
-});
+// Ordered subcategories: evenly spaced steps of the imprint_seq marks ramp, in order
+const rampAt = (stops: [number, string][], v: number) => {
+  const x = Math.min(1, Math.max(0, v));
+  const i = Math.max(1, stops.findIndex(([p]) => p >= x));
+  const [[p0, c0], [p1, c1]] = [stops[i - 1], stops[i]];
+  const f = (x - p0) / (p1 - p0);
+  const ch = (c: string, k: number) => parseInt(c.slice(1 + 2 * k, 3 + 2 * k), 16);
+  return (
+    "#" +
+    [0, 1, 2]
+      .map((k) => Math.round(ch(c0, k) + (ch(c1, k) - ch(c0, k)) * f).toString(16).padStart(2, "0"))
+      .join("")
+  );
+};
+const subColors = subcategories.map((_, i) =>
+  rampAt(t.seqMarks, subcategories.length > 1 ? i / (subcategories.length - 1) : 0),
+);
 
 const TITLE = "box-grouped · javascript · muix · anyplot.ai";
 const SUBTITLE = `${data.length} observations · ${CATEGORY}: ${categories.length} · ${SUBCATEGORY}: ${subcategories.length} · Whiskers at ${IQR_FENCE_MULTIPLIER}×IQR`;
