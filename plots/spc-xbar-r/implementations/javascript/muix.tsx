@@ -1,7 +1,7 @@
 // anyplot.ai
 // spc-xbar-r: Statistical Process Control Chart (X-bar/R)
-// Library: muix 9.17.0 | JavaScript 22.23.4
-// Quality: 89/100 | Updated: 2026-11-08
+// Library: muix 9.18.1 | JavaScript 22.23.5
+// Quality: 89/100 | Updated: 2026-12-12
 
 import { ChartsContainer } from "@mui/x-charts/ChartsContainer";
 import { LinePlot } from "@mui/x-charts/LineChart";
@@ -37,6 +37,9 @@ const SAMPLE = "Sample number"; // role: sample_id
 const MEAN = "Mean diameter (mm)"; // role: sample_mean
 const RANGE = "Diameter range (mm)"; // role: sample_range
 const SUBGROUP_SIZE = "Subgroup size"; // role: extra
+const UCL = "UCL"; // role: ucl
+const LCL = "LCL"; // role: lcl
+const CENTER_LINE = "CL"; // role: center_line
 
 // Data: replace this block with your own records, one object per row
 // CNC shaft diameters, 25 subgroups of five consecutive parts each
@@ -49,18 +52,20 @@ const data = [
 ].map(([mean, range], i) => ({ [SAMPLE]: i + 1, [MEAN]: mean, [RANGE]: range, [SUBGROUP_SIZE]: 5 }));
 
 // Plot: reads only data and the constants above
-const rows = [...data].sort((a, b) => a[SAMPLE] - b[SAMPLE]);
+const rows = data.filter((d) => d[SAMPLE] != null).sort((a, b) => a[SAMPLE] - b[SAMPLE]);
 const samples = rows.map((d) => d[SAMPLE]);
 const subgroupSize = Math.round(rows.reduce((acc, d) => acc + d[SUBGROUP_SIZE], 0) / rows.length);
 const { A2, D3, D4 } = CONTROL_CONSTANTS[subgroupSize];
 
 const means = rows.map((d) => d[MEAN]);
 const ranges = rows.map((d) => d[RANGE]);
-const grandMean = means.reduce((a, b) => a + b, 0) / means.length;
-const meanRange = ranges.reduce((a, b) => a + b, 0) / ranges.length;
+const present = (values) => values.filter((v) => v != null && Number.isFinite(v));
+const average = (values) => present(values).reduce((a, b) => a + b, 0) / present(values).length;
+const grandMean = average(means);
+const meanRange = average(ranges);
 const xbarSigma = (A2 * meanRange) / 3;
 const rangeSigma = ((D4 - 1) * meanRange) / 3;
-const decimals = Math.max(...[...means, ...ranges].map((v) => (String(v).split(".")[1] ?? "").length));
+const decimals = Math.max(...present([...means, ...ranges]).map((v) => (String(v).split(".")[1] ?? "").length));
 
 const panels = [
   {
@@ -86,7 +91,7 @@ const panels = [
     floor: RANGE_FLOOR,
   },
 ].map((p) => {
-  const extent = [...p.values, p.ucl, p.lcl];
+  const extent = [...present(p.values), p.ucl, p.lcl];
   const pad = (Math.max(...extent) - Math.min(...extent)) * Y_PAD_SHARE;
   return {
     ...p,
@@ -94,11 +99,11 @@ const panels = [
     yMax: Math.max(...extent) + pad,
     outside: p.values.map((v) => v > p.ucl || v < p.lcl),
     limits: [
-      { key: "ucl", name: "UCL", value: p.ucl, control: true },
+      { key: "ucl", name: UCL, value: p.ucl, control: true },
       { key: "uwl", name: "+2σ", value: p.uwl, control: false },
-      { key: "center", name: "CL", value: p.center, control: false },
+      { key: "center", name: CENTER_LINE, value: p.center, control: false },
       { key: "lwl", name: "−2σ", value: p.lwl, control: false },
-      { key: "lcl", name: "LCL", value: p.lcl, control: true },
+      { key: "lcl", name: LCL, value: p.lcl, control: true },
     ],
   };
 });
@@ -122,7 +127,7 @@ function ControlLayer({ panel }) {
   const { left, width } = useDrawingArea();
   return (
     <g>
-      {panel.values.map((v, i) => (
+      {panel.values.map((v, i) => (v == null ? null : (
         <circle
           key={samples[i]}
           cx={xScale(samples[i])}
@@ -132,7 +137,7 @@ function ControlLayer({ panel }) {
           stroke={t.pageBg}
           strokeWidth={panel.outside[i] ? 2.5 : 1.5}
         />
-      ))}
+      )))}
       {panel.limits.map((l) => (
         <text
           key={l.key}
