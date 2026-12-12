@@ -70,7 +70,7 @@ const data = (() => {
 })();
 
 // Plot: reads only data and the constants above
-const rows = [...data].sort((a, b) => a[MINUTE] - b[MINUTE]);
+const rows = data.filter((d) => Number.isFinite(d[MINUTE])).sort((a, b) => a[MINUTE] - b[MINUTE]);
 const last = rows[rows.length - 1];
 const xMin = rows[0][MINUTE];
 const xMax = last[MINUTE];
@@ -181,7 +181,7 @@ export default function Chart() {
         ]}
         series={[
           {
-            id: "home",
+            id: HOME,
             data: homeAhead,
             label: `${HOME} (home) ahead`,
             color: HOME_COLOR,
@@ -192,7 +192,7 @@ export default function Chart() {
             valueFormatter: (v: number | null) => (v == null ? "" : `${(v * 100).toFixed(1)}%`),
           },
           {
-            id: "away",
+            id: AWAY,
             data: awayAhead,
             label: `${AWAY} (away) ahead`,
             color: AWAY_COLOR,
