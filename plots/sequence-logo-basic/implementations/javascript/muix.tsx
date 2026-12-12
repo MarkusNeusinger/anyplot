@@ -1,7 +1,7 @@
 // anyplot.ai
 // sequence-logo-basic: Sequence Logo for Motif Visualization
-// Library: muix 9.16.0 | JavaScript 22.23.3
-// Quality: 85/100 | Updated: 2026-10-23
+// Library: muix 9.18.1 | JavaScript 22.23.5
+// Quality: 79/100 | Updated: 2026-12-12
 
 import { ChartsContainer } from "@mui/x-charts/ChartsContainer";
 import { ChartsGrid } from "@mui/x-charts/ChartsGrid";
@@ -108,8 +108,16 @@ const STACKS = positions.map((posLabel) => {
     });
 });
 
-const CAP_HEIGHT_RATIO = 0.72;
-const VERTICAL_STRETCH = 1 / CAP_HEIGHT_RATIO;
+// Measure each letter's ink extent in the same font the SVG uses, so a glyph's
+// drawn height equals its bit height whatever fallback font the browser picks.
+const GLYPH_FONT = "Arial, Liberation Sans, DejaVu Sans, sans-serif";
+const MEASURE_SIZE = 100;
+const measureContext = document.createElement("canvas").getContext("2d")!;
+measureContext.font = `700 ${MEASURE_SIZE}px ${GLYPH_FONT}`;
+const glyphInk = (letter: string) => {
+  const m = measureContext.measureText(letter);
+  return { above: m.actualBoundingBoxAscent, below: m.actualBoundingBoxDescent };
+};
 
 function SequenceLogoGlyphs() {
   const xScale = useXScale() as any;
@@ -127,20 +135,21 @@ function SequenceLogoGlyphs() {
           const yTop = yScale(seg.to);
           const heightPx = yBottom - yTop;
           if (heightPx < 1.5) return null;
-          const translateY = yBottom * (1 - VERTICAL_STRETCH);
+          const { above, below } = glyphInk(seg.letter);
+          const scaleY = heightPx / (above + below);
           return (
             <text
               key={`${posIndex}-${seg.letter}`}
               x={xLeft + usableWidth / 2}
-              y={yBottom}
+              y={0}
               textAnchor="middle"
               textLength={usableWidth}
               lengthAdjust="spacingAndGlyphs"
-              fontSize={heightPx}
+              fontSize={MEASURE_SIZE}
               fontWeight={700}
-              fontFamily="Arial, Liberation Sans, DejaVu Sans, sans-serif"
+              fontFamily={GLYPH_FONT}
               fill={seg.color}
-              transform={`translate(0 ${translateY}) scale(1 ${VERTICAL_STRETCH})`}
+              transform={`translate(0 ${yBottom}) scale(1 ${scaleY}) translate(0 ${-below})`}
             >
               {seg.letter}
             </text>
