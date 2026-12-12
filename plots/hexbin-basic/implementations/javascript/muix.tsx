@@ -1,7 +1,7 @@
 // anyplot.ai
 // hexbin-basic: Basic Hexbin Plot
-// Library: muix 9.16.0 | JavaScript 22.23.3
-// Quality: 85/100 | Updated: 2026-10-23
+// Library: muix 9.18.1 | JavaScript 22.23.5
+// Quality: 87/100 | Updated: 2026-12-12
 //# anyplot-orientation: square
 
 import { ScatterChart } from "@mui/x-charts/ScatterChart";
@@ -12,7 +12,7 @@ import Typography from "@mui/material/Typography";
 const t = window.ANYPLOT_TOKENS;
 
 // Constants
-const HEX_RADIUS_SHARE = 0.075; // hexagon radius as a share of the plotted half-width
+const HEX_RADIUS_SHARE = 0.04; // hexagon radius as a share of the plotted half-width
 
 // Columns: set these to your data's column names
 const X = "Distance east of plaza (m)"; // role: x
@@ -70,7 +70,7 @@ const data = (() => {
 
 // Plot: reads only data and the constants above
 const DOMAIN = Math.ceil(
-  Math.max(...data.map((d) => Math.max(Math.abs(d[X]), Math.abs(d[Y])))),
+  data.reduce((m, d) => Math.max(m, Math.abs(d[X]), Math.abs(d[Y])), 0),
 );
 const HEX_RADIUS = DOMAIN * HEX_RADIUS_SHARE;
 const hexDx = HEX_RADIUS * Math.sqrt(3);
@@ -117,8 +117,22 @@ for (let pj = Math.floor(-DOMAIN / hexDy) - 1; pj <= Math.ceil(DOMAIN / hexDy) +
 // Color on a log scale so both dense cores and sparse fringes remain distinct.
 const colorDomainMin = Math.log1p(binCountMin);
 const colorDomainMax = Math.log1p(binCountMax);
-const seqStart = parseInt(t.seq[0].slice(1), 16);
-const seqEnd = parseInt(t.seq[1].slice(1), 16);
+
+// Imprint sequential ramp (fields stops: coloured cells fill the plot), interpolated by position
+function rampAt(stops: [number, string][], v: number) {
+  if (!Number.isFinite(v)) return "transparent";
+  const x = Math.min(1, Math.max(0, v));
+  const i = Math.max(1, stops.findIndex(([p]) => p >= x));
+  const [[p0, c0], [p1, c1]] = [stops[i - 1], stops[i]];
+  const f = (x - p0) / (p1 - p0);
+  const ch = (c: string, k: number) => parseInt(c.slice(1 + 2 * k, 3 + 2 * k), 16);
+  return (
+    "#" +
+    [0, 1, 2]
+      .map((k) => Math.round(ch(c0, k) + (ch(c1, k) - ch(c0, k)) * f).toString(16).padStart(2, "0"))
+      .join("")
+  );
+}
 
 function logSequentialColor(ratio: number) {
   const count = binCountMin + ratio * (binCountMax - binCountMin);
@@ -126,13 +140,7 @@ function logSequentialColor(ratio: number) {
     1,
     Math.max(0, (Math.log1p(count) - colorDomainMin) / (colorDomainMax - colorDomainMin || 1)),
   );
-  return `#${[16, 8, 0]
-    .map((shift) => {
-      const a = (seqStart >> shift) & 255;
-      const b = (seqEnd >> shift) & 255;
-      return Math.round(a + (b - a) * logRatio).toString(16).padStart(2, "0");
-    })
-    .join("")}`;
+  return rampAt(t.seqFields, logRatio);
 }
 
 function HexCell(props: any) {
@@ -168,7 +176,7 @@ function HexCell(props: any) {
           <path
             key={point.id}
             d={`${d}Z`}
-            fill={point.isEmpty ? t.seq[0] : colorGetter ? colorGetter(i) : color}
+            fill={point.isEmpty ? t.seqFields[1][1] : colorGetter ? colorGetter(i) : color}
             fillOpacity={point.isEmpty ? 0.12 : 1}
             stroke={t.pageBg}
             strokeWidth={1}

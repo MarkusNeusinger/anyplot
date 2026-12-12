@@ -13,34 +13,38 @@ preview_url_light: https://storage.googleapis.com/anyplot-images/plots/heatmap-s
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/heatmap-stripes-climate/javascript/muix/plot-dark.png
 preview_html_light: https://storage.googleapis.com/anyplot-images/plots/heatmap-stripes-climate/javascript/muix/plot-light.html
 preview_html_dark: https://storage.googleapis.com/anyplot-images/plots/heatmap-stripes-climate/javascript/muix/plot-dark.html
-quality_score: 85
+quality_score: 84
 review:
   strengths:
   - 'Faithful warming-stripes form: 125 equal-width, touching, full-height stripes
     (band axis with categoryGapRatio 0, axes hidden with position ''none'', zero margin)'
   - Colour from imprint_div with symmetric limits set by the largest absolute anomaly,
     so equal cold and warm anomalies get equal intensity
-  - An intensity floor keeps the palest stripes distinct from the theme-adaptive midpoint,
-    so the band holds its edge on both the cream and the near-black page
+  - An intensity floor keeps the palest stripes distinct from the page-coloured midpoint
+    on both the cream and the near-black page
   - Per-datum colorGetter plus a valueFormatter tooltip exposes each year's anomaly
     in the interactive HTML while the PNG stays pure colour
   - 'Plausible seeded data: slow start, accelerating warming after about 1975, interleaved
     warm and cool years'
   weaknesses:
+  - 'CQ-05 (code): the colours are read from the legacy t.div token, which the style
+    guide keeps only so old files render and new code never uses → read the poles
+    and midpoint from t.divFields (the stripes are fields), same colours. Likely cause:
+    t.div[0..2] in the colour-stop destructuring.'
   - 'Suggestion: a descriptive title prefix such as ''Global Temperature 1900–2024
-    · '' would tell a gallery visitor what the stripes encode without adding any chrome
+    · '' would tell a gallery visitor what the stripes encode without adding chrome
     to the plot.'
   image_description: |-
     Light render (plot-light.png):
       Background: warm off-white #FAF8F1.
-      Chrome: centred semibold title "heatmap-stripes-climate · javascript · muix · anyplot.ai" in dark ink, about 36 % of the width; no axes, ticks, grid or legend, as the spec asks. Readable.
-      Data: a 3.1:1 band (94 % of the canvas width) of 125 touching vertical stripes; muted grey-blues on the left, a crossover zone with interleaved pale pinks and blues plus one neutral grey stripe near the middle, deepening to the #AE3030 red at the right edge. No gaps.
+      Chrome: centred semibold title 'heatmap-stripes-climate · javascript · muix · anyplot.ai' in dark ink, about 36 % of the width; no axes, ticks, grid or legend, as the spec asks. Readable.
+      Data: a 3.1:1 band (94 % of the canvas width) of 125 touching vertical stripes; pale grey-blues on the left, a crossover zone with interleaved pale pinks and blues and one near-page neutral stripe, deepening to the #AE3030 red at the right edge. No gaps.
       Legibility verdict: PASS
 
     Dark render (plot-dark.png):
       Background: warm near-black #1A1A17.
       Chrome: same title in light ink, clearly readable; no dark-on-dark text.
-      Data: same stripes and the same blue/red poles; the imprint_div midpoint is the theme-adaptive page colour, so pale stripes are now dark-tinted slate blues and maroons, still distinct from the page thanks to the intensity floor, ending in bright #AE3030 reds on the right.
+      Data: same stripes and the same poles; the fields midpoint is the dark page, so pale stripes become dark slate blues and maroons, still distinct from the page thanks to the intensity floor, ending in bright #AE3030 reds on the right.
       Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
@@ -52,8 +56,8 @@ review:
         score: 8
         max: 8
         passed: true
-        comment: The only text is the 22 px semibold title in the ink token, readable
-          in both themes; the spec mandates no other text
+        comment: The only text is the 22 px semibold title in the ink token (style-guide
+          JS title size), readable in both themes
       - id: VQ-02
         name: No Overlap
         score: 6
@@ -78,8 +82,8 @@ review:
         score: 4
         max: 4
         passed: true
-        comment: 3200x1800 canvas, band 94 % of width at 3.1:1, centred with the title;
-          no clipping
+        comment: 3200x1800 canvas, band 94 % of the width at 3.1:1, centred with the
+          title; nothing clipped
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
@@ -91,9 +95,8 @@ review:
         score: 2
         max: 2
         passed: true
-        comment: 'imprint_div from the div tokens (#4467A3 cold, #AE3030 warm, page-colour
-          midpoint); backgrounds #FAF8F1 / #1A1A17; data ramp flips only through the
-          theme-adaptive midpoint as the style guide defines'
+        comment: 'imprint_div fields stops (#4467A3 cold, #AE3030 warm, page midpoint);
+          backgrounds #FAF8F1 / #1A1A17'
     design_excellence:
       score: 9
       max: 20
@@ -109,16 +112,16 @@ review:
         score: 3
         max: 6
         passed: true
-        comment: A minimum-intensity floor chosen so the palest stripes never dissolve
-          into the theme-adaptive midpoint of imprint_div, and a neutral grey for
-          an exact-zero year
+        comment: A chosen 20 % intensity floor so the palest stripes never dissolve
+          into the page-coloured midpoint, and a separate pale neutral for an exact-zero
+          year
       - id: DE-03
         name: Data Storytelling
         score: 2
         max: 6
         passed: true
-        comment: The warming story is carried by the data itself; no extra hierarchy
-          chosen (none is wanted here)
+        comment: The warming story is carried by the data itself; no hierarchy chosen
+          beyond the spec
     spec_compliance:
       score: 15
       max: 15
@@ -134,22 +137,22 @@ review:
         score: 4
         max: 4
         passed: true
-        comment: No axes/labels/ticks/grid; diverging blue-red centred on 0 with symmetric
-          limits (max |anomaly|); equal-width touching stripes (categoryGapRatio 0);
-          3.1:1 band; interleaved warm/cool years
+        comment: 'C1 equal touching stripes in year order, C2 symmetric diverging
+          map centred on 0, C3 no axes/labels/ticks/grid in a 3.1:1 band, C4 interleaved
+          warm and cool years: all met'
       - id: SC-03
         name: Data Mapping
         score: 3
         max: 3
         passed: true
-        comment: Years sorted left to right; colour monotonic in anomaly
+        comment: Years sorted left to right; colour monotonic in |anomaly| per side
       - id: SC-04
         name: Title & Legend
         score: 3
         max: 3
         passed: true
         comment: Title 'heatmap-stripes-climate · javascript · muix · anyplot.ai';
-          legend N/A and hidden
+          legend N/A (C5)
     data_quality:
       score: 15
       max: 15
@@ -173,10 +176,10 @@ review:
         score: 4
         max: 4
         passed: true
-        comment: Anomalies from about -0.4 to +1.2 °C, plausible for that baseline;
-          125 rows inside the 100-175 range. No Check values in the spec
+        comment: Anomalies about -0.4 to +1.2 °C, 125 rows inside 100-175; the spec
+          has no Check values
     code_quality:
-      score: 10
+      score: 9
       max: 10
       items:
       - id: CQ-01
@@ -184,7 +187,8 @@ review:
         score: 3
         max: 3
         passed: true
-        comment: Constants, data block, colour mapping, one component
+        comment: Constants, data IIFE with seeded LCG, colour mapping, one default-exported
+          component
       - id: CQ-02
         name: Reproducibility
         score: 2
@@ -202,15 +206,15 @@ review:
         score: 2
         max: 2
         passed: true
-        comment: Short linear interpolation; no helper in the community packages replaces
-          it with the intensity floor
+        comment: Short linear interpolation carrying the intensity floor; no call
+          replaces it
       - id: CQ-05
         name: Output & API
-        score: 1
+        score: 0
         max: 1
-        passed: true
-        comment: 'Default-exported component sized to ANYPLOT_SIZE, skipAnimation,
-          hideLegend, v9 position: ''none'' axes'
+        passed: false
+        comment: Reads the legacy t.div token that the style guide keeps only for
+          old files (defect line)
     library_mastery:
       score: 6
       max: 10
@@ -220,7 +224,7 @@ review:
         score: 4
         max: 5
         passed: true
-        comment: BarChart on a band axis with categoryGapRatio 0, axes hidden via
+        comment: BarChart on a band axis with categoryGapRatio 0, axes hidden with
           position 'none', zero margin, borderRadius 0
       - id: LM-02
         name: Distinctive Features
@@ -231,8 +235,13 @@ review:
           anomaly in the HTML tooltip
   verdict: APPROVED
   model: claude-opus-5-5
-  criteria_version: qc-899b86ffde.aqr-869a70087c.sg-c73b4641dd.lib-f7283eb626
+  criteria_version: qc-933b623afc.aqr-60cf7fd770.sg-461c4c05fa.lib-56c14fb5c8
   rendered_at: '2026-11-08T02:35:42Z'
+  last_kept:
+    pr: 20050
+    code: no_visible_improvement
+    note: '#20050 was kept because the review saw no visible improvement over the
+      live version.'
 impl_tags:
   dependencies: []
   techniques:
