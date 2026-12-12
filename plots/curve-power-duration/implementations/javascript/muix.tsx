@@ -57,7 +57,7 @@ const data = (() => {
 })();
 
 // Plot: reads only data and the constants above
-const rows = [...data].sort((a, b) => a[DURATION] - b[DURATION]);
+const rows = data.filter((d) => Number.isFinite(d[DURATION]) && d[DURATION] > 0).sort((a, b) => a[DURATION] - b[DURATION]);
 const durations = rows.map((d) => d[DURATION]);
 
 // CP and W′ recovered from the model column: least squares of model power on 1 / duration
@@ -78,7 +78,7 @@ const xMin = durations[0];
 const xMax = durations[durations.length - 1];
 const ticks = DURATION_TICKS.filter((s) => s >= xMin && s <= xMax);
 const references = REFERENCE_DURATIONS.filter((r) => r.seconds >= xMin && r.seconds <= xMax);
-const yMax = Math.max(...rows.map((d) => d[POWER])) * (1 + HEADROOM_SHARE);
+const yMax = Math.max(...rows.map((d) => d[POWER]).filter((v) => v != null && Number.isFinite(v))) * (1 + HEADROOM_SHARE);
 const formatDuration = (seconds: number) => {
   const s = Math.round(seconds);
   if (s < 60) return `${s} s`;
@@ -96,7 +96,7 @@ export default function Chart() {
   return (
     <Box sx={{ width, height, bgcolor: t.pageBg, display: "flex", flexDirection: "column" }}>
       <Box sx={{ height: HEADER_H, display: "flex", flexDirection: "column", justifyContent: "center", alignItems: "center", gap: "6px", pt: "8px" }}>
-        <Typography sx={{ fontSize: 22, fontWeight: 600, color: t.ink, lineHeight: 1.2 }}>{TITLE}</Typography>
+        <Typography sx={{ fontSize: Math.round(22 * Math.min(1, 67 / TITLE.length)), fontWeight: 600, color: t.ink, lineHeight: 1.2 }}>{TITLE}</Typography>
         <Typography sx={{ fontSize: 15, color: t.inkSoft, lineHeight: 1.2 }}>{subtitle}</Typography>
       </Box>
       <LineChart
@@ -131,7 +131,7 @@ export default function Chart() {
           },
         ]}
         series={[
-          { id: "empirical", label: POWER, data: rows.map((d) => d[POWER]), color: t.palette[0], showMark: false, curve: "monotoneX" },
+          { id: "empirical", label: POWER, data: rows.map((d) => d[POWER]), color: t.palette[0], showMark: false, curve: "monotoneX", connectNulls: true },
           { id: "model", label: MODEL, data: rows.map((d) => d[MODEL]), color: t.palette[1], showMark: false, curve: "monotoneX", connectNulls: false },
         ]}
         slotProps={{
