@@ -65,13 +65,18 @@ const rows = data.filter((d) => d[SQFT] != null && d[PRICE] != null);
 const grid = [...new Set(rows.map((d) => d[SQFT]))].sort((a, b) => a - b);
 const rank = (s) => (SEGMENT_ORDER.includes(s) ? SEGMENT_ORDER.indexOf(s) : SEGMENT_ORDER.length);
 const segments = [...new Set(rows.map((d) => d[SEGMENT]))].sort((a, b) => rank(a) - rank(b));
-// Ordered levels take evenly spaced steps of the Imprint sequential ramp, oldest → newest
-const mix = (a: string, b: string, f: number) =>
-  `#${[1, 3, 5]
-    .map((i) => Math.round(parseInt(a.slice(i, i + 2), 16) * (1 - f) + parseInt(b.slice(i, i + 2), 16) * f))
-    .map((v) => v.toString(16).padStart(2, "0"))
-    .join("")}`;
-const segmentColor = new Map(segments.map((s, i) => [s, mix(t.seq[0], t.seq[1], segments.length > 1 ? i / (segments.length - 1) : 0)]));
+// Ordered levels take evenly spaced steps of the Imprint sequential marks ramp, oldest → newest.
+// The steps start at the ramp's brand-green stop (the dark ramp opens on a dim olive) and stop at RAMP_END so the newest one stays clear of the ramp's far pole, the ink of the partial dependence line
+const RAMP_END = 0.6;
+const rampAt = (stops: [number, string][], x: number) => {
+  const i = Math.max(1, stops.findIndex(([p]) => p >= x));
+  const [[p0, c0], [p1, c1]] = [stops[i - 1], stops[i]];
+  const f = (x - p0) / (p1 - p0);
+  const ch = (c: string, k: number) => parseInt(c.slice(1 + 2 * k, 3 + 2 * k), 16);
+  return "#" + [0, 1, 2].map((k) => Math.round(ch(c0, k) + (ch(c1, k) - ch(c0, k)) * f).toString(16).padStart(2, "0")).join("");
+};
+const rampStart = t.seqMarks.find(([, c]) => c === t.palette[0])[0];
+const segmentColor = new Map(segments.map((s, i) => [s, rampAt(t.seqMarks, rampStart + (segments.length > 1 ? ((RAMP_END - rampStart) * i) / (segments.length - 1) : 0))]));
 const curves = [...new Set(rows.map((d) => d[HOUSE]))]
   .map((id) => {
     const own = rows.filter((d) => d[HOUSE] === id);
