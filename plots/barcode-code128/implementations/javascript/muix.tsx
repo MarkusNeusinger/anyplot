@@ -37,7 +37,7 @@ const MAX_SYMBOL_SHARE = 0.86; // widest share of the canvas the symbol may take
 const BAR_HEIGHT_SHARE = 0.5; // bar height as a share of the canvas height
 
 // Data: replace this block with your own parameters
-const CONTENT = "SHIP-2024-ABC123"; // role: content
+const CONTENT = "SHIP-2024-ABC123"; // the text to encode
 
 // Plot: reads only the parameters and the constants above
 const dataValues = Array.from(CONTENT, (ch) => ch.charCodeAt(0) - SUBSET_B_OFFSET);
