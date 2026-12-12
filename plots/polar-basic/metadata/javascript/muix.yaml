@@ -2,22 +2,21 @@ library: muix
 language: javascript
 specification_id: polar-basic
 created: '2026-07-24T23:58:04Z'
-updated: '2026-10-24T11:56:32Z'
-generated_by: gemini-4-argon
-adopted_from: 5b2bcb3e5e4dc5b3685a669c07cf3ab1b9918f69 (5b2bcb3e5e4dc5b3685a669c07cf3ab1b9918f69)
-workflow_run: 40091275866
+updated: '2026-12-12T20:51:37Z'
+generated_by: claude-sonnet
+workflow_run: 49024242307
 issue: 800
-language_version: 22.23.3
-library_version: 9.16.0
+language_version: 22.23.5
+library_version: 9.18.1
 preview_url_light: https://storage.googleapis.com/anyplot-images/plots/polar-basic/javascript/muix/plot-light.png
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/polar-basic/javascript/muix/plot-dark.png
 preview_html_light: https://storage.googleapis.com/anyplot-images/plots/polar-basic/javascript/muix/plot-light.html
 preview_html_dark: https://storage.googleapis.com/anyplot-images/plots/polar-basic/javascript/muix/plot-dark.html
-quality_score: 89
+quality_score: 88
 review:
   strengths:
-  - Every hour sits exactly at its angle and radius (checked 00h 1.2, 06h 2.1, 12h
-    2.3, 18h 4.6 kWh against the rings), clockwise with midnight at the top
+  - Every hour sits exactly at its angle and radius (checked 00h 1.2, 07h 3.4, 08h
+    3.8, 18h 4.6 kWh against the rings), clockwise with midnight at the top
   - 'Clock-face label hierarchy: bold ink quarter turns (12 AM, 6 AM, 12 PM, 6 PM)
     over softer 3-hour labels'
   - 'Graded grid: light rings and spokes with a heavier outer ring, readable yet behind
@@ -33,18 +32,17 @@ review:
     x/y coordinates; a valueFormatter that reports the hour and kWh would make the
     hover readable.'
   - 'Suggestion: the 1 kWh tick pill covers a patch of the area fill near the 12 AM
-    spoke; a lower pill opacity or a placement on the outer side of the spoke would
-    keep the fill continuous.'
+    spoke; a placement on the outer side of the spoke would keep the fill continuous.'
   image_description: |-
     Light render (plot-light.png):
-      Background: warm off-white #FAF8F1 across the whole 2400x2400 canvas.
-      Chrome: bold dark title "polar-basic · javascript · muix · anyplot.ai" with a muted subtitle "Radius: Electricity Draw (kWh) · Angle: Hour of Day, midnight at top"; five light-grey concentric rings labelled 1-5 kWh on page-colored pills left of the 12 AM spoke; eight spokes every 3 h, quarter labels (12 AM top, 6 AM right, 12 PM bottom, 6 PM left) bold dark, 3/9 AM/PM labels softer grey. All text readable.
-      Data: 24 brand-green #009E73 markers with white halos joined by a closed green line over a translucent green fill; small values near midnight to 4 AM sit close to the center, peaks at 7-8 AM (~3.4-3.8 kWh) and 6-7 PM (~4.6-4.9 kWh).
+      Background: warm off-white #FAF8F1 across the 2400x2400 canvas.
+      Chrome: bold dark title "polar-basic · javascript · muix · anyplot.ai" with a muted subtitle "Radius: Electricity Draw (kWh) · Angle: Hour of Day, midnight at top"; five light-grey concentric rings labelled 1-5 kWh on page-colored pills left of the 12 AM spoke, heavier outer ring; eight spokes every 3 h; quarter labels (12 AM top, 6 AM right, 12 PM bottom, 6 PM left) bold dark, 3/9 AM/PM labels softer grey. All text readable.
+      Data: 24 #009E73 markers with light halos joined by a closed green line over a translucent green fill; night values (0.8-1.3 kWh) sit near the center at the top right, peaks at 7-8 AM (~3.4-3.8) and 6-7 PM (~4.6-4.9).
       Legibility verdict: PASS
 
     Dark render (plot-dark.png):
       Background: warm near-black #1A1A17.
-      Chrome: title in light ink, subtitle and minor labels in light grey, quarter labels bold light; rings and spokes dim grey but visible; tick pills dark page color with light text. No dark-on-dark text.
+      Chrome: title in light ink, subtitle and 3-hour labels in light grey, quarter labels bold light; rings and spokes dim grey but visible; tick pills in dark page color with light text. No dark-on-dark text.
       Data: identical #009E73 markers, line and translucent fill; marker halos switch to the dark page color.
       Legibility verdict: PASS
   criteria_checklist:
@@ -57,9 +55,9 @@ review:
         score: 8
         max: 8
         passed: true
-        comment: Explicit sizes (title 22 px, quarter labels 17 px bold, minor hour
-          labels and ring ticks 14 px CSS); all text readable in both themes, ring
-          labels on page-colored pills
+        comment: 'Explicit sizes: title 22 px bold, subtitle 15 px, quarter-hour labels
+          17 px bold, 3-hour labels and ring ticks 14 px; all text readable in both
+          themes, ring ticks on page-colored pills'
       - id: VQ-02
         name: No Overlap
         score: 6
@@ -72,37 +70,38 @@ review:
         score: 6
         max: 6
         passed: true
-        comment: 24 sparse points drawn as prominent 6.5 px markers with a page-colored
-          halo; connecting line 3 px
+        comment: 24 sparse points as prominent 6.5 px markers with a page-colored
+          halo; 3 px connecting line; rings and spokes visible in both themes
       - id: VQ-04
         name: Color Accessibility
         score: 2
         max: 2
         passed: true
-        comment: Single series in brand green; contrast fine on both surfaces
+        comment: Single series in brand green, good contrast on both surfaces; no
+          color-only distinction
       - id: VQ-05
         name: Layout & Canvas
         score: 4
         max: 4
         passed: true
-        comment: 2400x2400 square, circle centered, labels inside the canvas, balanced
-          margins
+        comment: 2400x2400 square, circle centered and filling the canvas, all labels
+          inside with balanced margins
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
         max: 2
         passed: true
-        comment: Subtitle names radius 'Electricity Draw (kWh)' and angle 'Hour of
-          Day, midnight at top'; ring ticks carry the kWh unit
+        comment: Subtitle names the radius 'Electricity Draw (kWh)' and the angle
+          'Hour of Day, midnight at top'; ring ticks carry the kWh unit
       - id: VQ-07
         name: Palette Compliance
         score: 2
         max: 2
         passed: true
-        comment: 'Series in #009E73 identical in both renders; backgrounds #FAF8F1
-          / #1A1A17; chrome from theme tokens'
+        comment: 'Series #009E73 identical in both renders; backgrounds #FAF8F1 /
+          #1A1A17; chrome from theme tokens'
     design_excellence:
-      score: 12
+      score: 11
       max: 20
       items:
       - id: DE-01
@@ -110,25 +109,24 @@ review:
         score: 5
         max: 8
         passed: true
-        comment: 'Typographic hierarchy chosen for the clock face: quarter-turn labels
-          bold ink at 17 px, intermediate hours inkSoft at 14 px, a muted subtitle
-          under the title'
+        comment: 'Clock-face typographic hierarchy chosen beyond the baseline: bold
+          ink quarter-turn labels at 17 px over inkSoft 3-hour labels at 14 px, muted
+          subtitle under the title'
       - id: DE-02
         name: Visual Refinement
         score: 4
         max: 6
         passed: true
-        comment: Graded grid weights (outer ring heavier, quarter spokes stronger
-          than 3-hour spokes), page-colored pills behind the ring tick labels, halo
-          outline separating markers from the line
+        comment: Graded grid weights (heavier outer ring, stronger quarter spokes
+          than 3-hour spokes), page-colored pills behind ring ticks, page-colored
+          halos separating markers from the line
       - id: DE-03
         name: Data Storytelling
-        score: 3
+        score: 2
         max: 6
-        passed: true
-        comment: 12-hour clock labels (12 AM / 6 AM / 12 PM / 6 PM) make the morning
-          and evening peaks readable as times of day at a glance; no further focal
-          point chosen
+        passed: false
+        comment: Data displayed clearly; no hierarchy or focal point chosen beyond
+          the Notes
     spec_compliance:
       score: 15
       max: 15
@@ -138,23 +136,24 @@ review:
         score: 5
         max: 5
         passed: true
-        comment: Polar chart of points joined by a closed line, one color, no reference
+        comment: Polar chart of points joined by a closed line, one color; no reference
           lines, highlights or annotations
       - id: SC-02
         name: Required Features
         score: 4
         max: 4
         passed: true
-        comment: Visible but light concentric rings; angular labels every 3 h with
-          quarter turns emphasised; midnight at top, clockwise; radial scale 0-5 kWh
-          spreads the data
+        comment: Visible but light concentric rings (C2); angular labels every 3 h,
+          quarter turns emphasised, midnight at top clockwise (C3); 0-5 kWh radial
+          scale spreads the data (C4); one color only (C5)
       - id: SC-03
         name: Data Mapping
         score: 3
         max: 3
         passed: true
-        comment: 'Checked on the render: 00h at 1.2, 06h at 2.1, 12h at 2.3, 18h at
-          4.6 kWh sit on their rings; straight segments, no smoothing'
+        comment: 'Checked on the render: 07h at ~3.4 and 08h at ~3.8 kWh, 00h at 1.2,
+          18h at 4.6 sit at their radius against the 1 kWh ring spacing; straight
+          segments, no smoothing'
       - id: SC-04
         name: Title & Legend
         score: 3
@@ -171,8 +170,8 @@ review:
         score: 6
         max: 6
         passed: true
-        comment: Full 24-hour cycle with night trough, morning and evening peaks shows
-          the cyclical pattern a polar chart is for
+        comment: Full 24-hour cycle with night trough and morning and evening peaks
+          shows the cyclical pattern a polar chart is for
       - id: DQ-02
         name: Realistic Context
         score: 5
@@ -184,8 +183,8 @@ review:
         score: 4
         max: 4
         passed: true
-        comment: 0.8-4.9 kWh per hour, a plausible all-electric household; no Check
-          values in the spec
+        comment: 0.8-4.9 kWh per hour, plausible for an all-electric household; the
+          spec has no Check values
     code_quality:
       score: 10
       max: 10
@@ -196,13 +195,13 @@ review:
         max: 3
         passed: true
         comment: Module-level data prep; the PolarLayer component is the composition
-          pattern MUI X requires for scale hooks
+          pattern MUI X requires for the scale hooks
       - id: CQ-02
         name: Reproducibility
         score: 2
         max: 2
         passed: true
-        comment: Hard-coded records
+        comment: Hard-coded records, deterministic
       - id: CQ-03
         name: Clean Imports
         score: 2
@@ -214,8 +213,8 @@ review:
         score: 2
         max: 2
         passed: true
-        comment: Nice ring-step computation is needed to fix the domain before the
-          scale exists; no available call replaces it
+        comment: Nice ring-step computation fixes the domain before the scale exists;
+          no available call replaces it
       - id: CQ-05
         name: Output & API
         score: 1
@@ -233,28 +232,26 @@ review:
         max: 5
         passed: true
         comment: ChartsContainer composition with hidden linear axes and the native
-          ScatterPlot for the marks
+          ScatterPlot drawing the data marks from the series
       - id: LM-02
         name: Distinctive Features
         score: 3
         max: 5
         passed: true
-        comment: useXScale/useYScale hooks drive a custom SVG polar layer inside the
-          MUI X composition API
+        comment: useXScale/useYScale hooks drive a custom SVG polar grid layer inside
+          the MUI X composition API
   verdict: APPROVED
   model: claude-opus-5-5
-  criteria_version: qc-899b86ffde.aqr-869a70087c.sg-c73b4641dd.lib-f7283eb626
-  rendered_at: '2026-10-24T11:53:34Z'
+  criteria_version: qc-933b623afc.aqr-60cf7fd770.sg-461c4c05fa.lib-56c14fb5c8
+  rendered_at: '2026-12-12T20:48:43Z'
 impl_tags:
   dependencies: []
   techniques:
   - polar-projection
   - custom-svg-layer
-  - manual-ticks
-  - theme-tokens
+  - hover-tooltips
   patterns:
-  - hardcoded-data
-  - component-composition
+  - react-component
   dataprep:
   - coordinate-transform
   styling:
