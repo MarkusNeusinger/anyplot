@@ -54,12 +54,22 @@ const panelW = (W - 2 * SIDE_PAD - PANEL_GAP) / 2;
 const panelH = H - HEADER_H - PANEL_TITLE_H - FOOTER_H;
 const drawW = panelW - MARGIN.left - MARGIN.right - Y_AXIS_W;
 const drawH = panelH - MARGIN.top - MARGIN.bottom - X_AXIS_H;
-const seqRgb = t.seq.map((hex: string) => [1, 3, 5].map((i) => parseInt(hex.slice(i, i + 2), 16)));
+// Imprint sequential ramp for marks (lines on the page) as [position, hex] stops, low to high
+const rampAt = (stops: [number, string][], v: number) => {
+  const x = Math.min(1, Math.max(0, v));
+  const i = Math.max(1, stops.findIndex(([p]) => p >= x));
+  const [[p0, c0], [p1, c1]] = [stops[i - 1], stops[i]];
+  const f = (x - p0) / (p1 - p0);
+  const ch = (c: string, k: number) => parseInt(c.slice(1 + 2 * k, 3 + 2 * k), 16);
+  return "#" + [0, 1, 2].map((k) => Math.round(ch(c0, k) + (ch(c1, k) - ch(c0, k)) * f).toString(16).padStart(2, "0")).join("");
+};
 
 // One panel per curve, its rows in order of t. Both axes get the same units per pixel
 // (equal aspect), centred on the curve, with the larger span setting the scale.
 const panels = [...new Set(data.map((d) => d[CURVE]))].map((name) => {
-  const rows = data.filter((d) => d[CURVE] === name).sort((a, b) => a[T] - b[T]);
+  const rows = data
+    .filter((d) => d[CURVE] === name && [T, X, Y].every((c) => Number.isFinite(d[c])))
+    .sort((a, b) => a[T] - b[T]);
   const xs = rows.map((d) => d[X]);
   const ys = rows.map((d) => d[Y]);
   const [x0, x1, y0, y1] = [Math.min(...xs), Math.max(...xs), Math.min(...ys), Math.max(...ys)];
@@ -73,11 +83,8 @@ const panels = [...new Set(data.map((d) => d[CURVE]))].map((name) => {
     tEnd,
     xDomain: [(x0 + x1) / 2 - (unitsPerPx * drawW) / 2, (x0 + x1) / 2 + (unitsPerPx * drawW) / 2],
     yDomain: [(y0 + y1) / 2 - (unitsPerPx * drawH) / 2, (y0 + y1) / 2 + (unitsPerPx * drawH) / 2],
-    // Imprint sequential ramp along increasing t: green at the start, blue at the end
-    colors: rows.map((d) => {
-      const f = tEnd > tStart ? (d[T] - tStart) / (tEnd - tStart) : 0;
-      return `rgb(${seqRgb[0].map((c: number, k: number) => Math.round(c + (seqRgb[1][k] - c) * f)).join(", ")})`;
-    }),
+    // Imprint sequential ramp along increasing t: green at the start, the ramp's far end at the last sample
+    colors: rows.map((d) => rampAt(t.seqMarks, tEnd > tStart ? (d[T] - tStart) / (tEnd - tStart) : 0)),
   };
 });
 
@@ -258,7 +265,7 @@ export default function Chart() {
             width: 260,
             height: 14,
             borderRadius: 7,
-            background: `linear-gradient(90deg, ${t.seq[0]}, ${t.seq[1]})`,
+            background: `linear-gradient(90deg, ${t.seqMarks.map(([p, hex]: [number, string]) => `${hex} ${p * 100}%`).join(", ")})`,
             display: "inline-block",
           }}
         />
