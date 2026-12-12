@@ -1,11 +1,10 @@
 // anyplot.ai
 // venn-labeled-items: Chartgeist-Style Venn Diagram with Labeled Items
 // Library: muix 9.18.1 | JavaScript 22.23.5
-// Quality: 80/100 | Updated: 2026-12-12
+// Quality: 85/100 | Updated: 2026-12-12
 //# anyplot-orientation: square
 
-import { ChartsContainer } from "@mui/x-charts/ChartsContainer";
-import { useXScale, useYScale } from "@mui/x-charts/hooks";
+import { ScatterChart } from "@mui/x-charts/ScatterChart";
 
 const t = window.ANYPLOT_TOKENS;
 
@@ -143,56 +142,47 @@ const zoneInk = new Map(
 const zoneCount = new Set(zoneMask).size;
 const SUBTITLE = `A taxonomy of ${rows.length} ${ITEM.toLowerCase()}s across ${circles.length} traits and ${zoneCount} zones`;
 
-// The community package has no Venn chart: a custom layer draws circles,
-// category names and item labels through the container's px-unit scales.
-function LabeledVenn() {
-  const xScale = useXScale();
-  const yScale = useYScale();
+// Every drawn mark is a scatter series point at its px position: one point per
+// circle, per category name and per item. The marker slot turns each point
+// into the circle, the name or the label that its series stands for.
+const series = [
+  ...circles.map((name, i) => ({
+    id: `circle-${name}`,
+    type: "scatter",
+    color: t.palette[i],
+    markerSize: R,
+    data: [{ id: name, x: centers[i].x, y: centers[i].y }],
+  })),
+  {
+    id: "names",
+    type: "scatter",
+    color: t.ink,
+    data: nameBoxes.map((b) => ({ id: b.name, x: b.x, y: b.y })),
+  },
+  {
+    id: "items",
+    type: "scatter",
+    color: t.ink,
+    data: placed.map((p) => ({ id: p.label, x: p.x, y: p.y })),
+  },
+];
 
-  return (
-    <g>
-      {circles.map((name, i) => (
-        <circle
-          key={`circle-${name}`}
-          cx={xScale(centers[i].x)}
-          cy={yScale(centers[i].y)}
-          r={xScale(R) - xScale(0)}
-          fill={t.palette[i]}
-          fillOpacity={FILL_OPACITY}
-          stroke={t.palette[i]}
-          strokeWidth={2.5}
-        />
-      ))}
-      {nameBoxes.map((box) => (
-        <text
-          key={`name-${box.name}`}
-          x={xScale(box.x)}
-          y={yScale(box.y)}
-          textAnchor="middle"
-          dominantBaseline="middle"
-          fontSize={NAME_FONT}
-          fontWeight={700}
-          letterSpacing={1}
-          fill={t.ink}
-        >
-          {box.name.toUpperCase()}
-        </text>
-      ))}
-      {placed.map((p) => (
-        <text
-          key={`item-${p.label}`}
-          x={xScale(p.x)}
-          y={yScale(p.y)}
-          textAnchor="middle"
-          dominantBaseline="central"
-          fontSize={ITEM_FONT}
-          fill={zoneInk.get(p.mask)}
-        >
-          {p.label}
-        </text>
-      ))}
-    </g>
-  );
+function VennMark({ seriesId, dataIndex, x, y, color }) {
+  if (seriesId === "names") {
+    return (
+      <text x={x} y={y} textAnchor="middle" dominantBaseline="middle" fontSize={NAME_FONT} fontWeight={700} letterSpacing={1} fill={color}>
+        {nameBoxes[dataIndex].name.toUpperCase()}
+      </text>
+    );
+  }
+  if (seriesId === "items") {
+    return (
+      <text x={x} y={y} textAnchor="middle" dominantBaseline="central" fontSize={ITEM_FONT} fill={zoneInk.get(placed[dataIndex].mask)}>
+        {placed[dataIndex].label}
+      </text>
+    );
+  }
+  return <circle cx={x} cy={y} r={R} fill={color} fillOpacity={FILL_OPACITY} stroke={color} strokeWidth={2.5} />;
 }
 
 export default function Chart() {
@@ -206,17 +196,17 @@ export default function Chart() {
           {SUBTITLE}
         </div>
       </div>
-      <ChartsContainer
+      <ScatterChart
         width={width}
         height={height - TITLE_H}
-        series={[]}
+        series={series}
+        slots={{ marker: VennMark }}
+        hideLegend
         skipAnimation
         margin={MARGIN}
-        xAxis={[{ id: "px-x", scaleType: "linear", min: 0, max: PLOT_W, position: "none" }]}
-        yAxis={[{ id: "px-y", scaleType: "linear", min: 0, max: PLOT_H, reverse: true, position: "none" }]}
-      >
-        <LabeledVenn />
-      </ChartsContainer>
+        xAxis={[{ id: "px-x", min: 0, max: PLOT_W, position: "none" }]}
+        yAxis={[{ id: "px-y", min: 0, max: PLOT_H, reverse: true, position: "none" }]}
+      />
     </div>
   );
 }

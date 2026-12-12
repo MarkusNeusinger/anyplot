@@ -1,9 +1,10 @@
 // anyplot.ai
 // venn-basic: Venn Diagram
 // Library: muix 9.18.1 | JavaScript 22.23.5
-// Quality: 82/100 | Updated: 2026-12-12
+// Quality: 87/100 | Updated: 2026-12-12
 //# anyplot-orientation: square
 import { ChartsContainer } from "@mui/x-charts/ChartsContainer";
+import { ScatterPlot } from "@mui/x-charts/ScatterChart";
 import { useXScale, useYScale } from "@mui/x-charts/hooks";
 
 const t = window.ANYPLOT_TOKENS;
@@ -138,27 +139,25 @@ const regionInk = new Map(
 const centroid = { x: centers.reduce((s, c) => s + c.x, 0) / sets.length, y: centers.reduce((s, c) => s + c.y, 0) / sets.length };
 const SUBTITLE = `${unionTotal} ${COUNT.toLowerCase()} in ${sets.length} sets · circle areas ∝ set size, overlaps ∝ shared count · numbers count each region exclusively`;
 
-// The community package has no Venn chart: a custom layer draws the circles
-// and labels through the container's equal-scale linear axes.
-function VennDiagram() {
+// Each set is one scatter point at its circle centre; its marker radius is the
+// circle radius in px, so the library draws the circles. A text layer adds the
+// set names and the exclusive counts through the container's scales.
+const pxPerUnit = 1 / span;
+const circles = sets.map((s, i) => ({
+  id: s,
+  type: "scatter",
+  label: s,
+  color: t.palette[i],
+  markerSize: radii[i] * pxPerUnit,
+  data: [{ id: s, x: centers[i].x, y: centers[i].y }],
+}));
+
+function VennLabels() {
   const xScale = useXScale();
   const yScale = useYScale();
-  const pxPerUnit = Math.abs(xScale(1) - xScale(0));
 
   return (
     <g>
-      {sets.map((s, i) => (
-        <circle
-          key={`circle-${s}`}
-          cx={xScale(centers[i].x)}
-          cy={yScale(centers[i].y)}
-          r={radii[i] * pxPerUnit}
-          fill={t.palette[i]}
-          fillOpacity={FILL_OPACITY}
-          stroke={t.palette[i]}
-          strokeWidth={2.5}
-        />
-      ))}
       {sets.map((s, i) => {
         const dx = centers[i].x - centroid.x;
         const dy = centers[i].y - centroid.y;
@@ -213,13 +212,19 @@ export default function Chart() {
       <ChartsContainer
         width={width}
         height={height - TITLE_H}
-        series={[]}
+        series={circles}
         skipAnimation
+        sx={{
+          // translucent fill with a solid outline, per circle
+          "& circle": { fillOpacity: FILL_OPACITY, strokeWidth: 2.5 },
+          ...Object.fromEntries(sets.map((s, i) => [`& [data-series="${s}"] circle`, { stroke: t.palette[i] }])),
+        }}
         margin={MARGIN}
         xAxis={[{ id: "x", scaleType: "linear", min: xDomain[0], max: xDomain[1], position: "none" }]}
         yAxis={[{ id: "y", scaleType: "linear", min: yDomain[0], max: yDomain[1], position: "none" }]}
       >
-        <VennDiagram />
+        <ScatterPlot />
+        <VennLabels />
       </ChartsContainer>
     </div>
   );
