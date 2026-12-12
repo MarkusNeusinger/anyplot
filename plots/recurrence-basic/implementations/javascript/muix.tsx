@@ -1,7 +1,7 @@
 // anyplot.ai
 // recurrence-basic: Recurrence Plot for Nonlinear Time Series
-// Library: muix 9.16.0 | JavaScript 22.23.3
-// Quality: 84/100 | Updated: 2026-10-23
+// Library: muix 9.18.1 | JavaScript 22.23.5
+// Quality: 83/100 | Updated: 2026-12-12
 //# anyplot-orientation: square
 
 import { ChartsContainer } from "@mui/x-charts/ChartsContainer";
@@ -13,12 +13,12 @@ import { ChartsGrid } from "@mui/x-charts/ChartsGrid";
 const t = window.ANYPLOT_TOKENS;
 
 // Constants
-const THRESHOLD = 0.15;
 const DELAY_TAU = 5;
 
 // Columns: set these to your data's column names
 const TIME = "Time Index"; // role: time
 const VALUE = "Signal Value"; // role: value
+const THRESHOLD = "Threshold"; // role: threshold
 
 // Data: replace this block with your own records, one object per row
 const data = (() => {
@@ -28,10 +28,11 @@ const data = (() => {
   for (let i = 1; i < n; i++) {
     ts.push(r * ts[i - 1] * (1 - ts[i - 1]));
   }
-  return ts.map((v, i) => ({ [TIME]: i, [VALUE]: v }));
+  return ts.map((v, i) => ({ [TIME]: i, [VALUE]: v, [THRESHOLD]: 0.15 }));
 })();
 
 // Plot: reads only data and the constants above
+const epsilon = data[0][THRESHOLD];
 const M = data.length - DELAY_TAU;
 const states = Array.from({ length: M }, (_, i) => [
   data[i][VALUE],
@@ -44,7 +45,7 @@ for (let i = 0; i < M; i++) {
   for (let j = 0; j < M; j++) {
     const dx = states[i][0] - states[j][0];
     const dy = states[i][1] - states[j][1];
-    if (dx * dx + dy * dy < THRESHOLD * THRESHOLD) {
+    if (dx * dx + dy * dy < epsilon * epsilon) {
       recPts.push({ x: data[i][TIME], y: data[j][TIME], id: ptId++ });
     }
   }
