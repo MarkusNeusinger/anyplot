@@ -13,35 +13,35 @@ preview_url_light: https://storage.googleapis.com/anyplot-images/plots/diagnosti
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/diagnostic-regression-panel/javascript/muix/plot-dark.png
 preview_html_light: https://storage.googleapis.com/anyplot-images/plots/diagnostic-regression-panel/javascript/muix/plot-light.html
 preview_html_dark: https://storage.googleapis.com/anyplot-images/plots/diagnostic-regression-panel/javascript/muix/plot-dark.html
-quality_score: 87
+quality_score: 85
 review:
   strengths:
   - Composes the four panels from MUI X primitives inside ChartsContainer (ScatterPlot,
     LinePlot, ChartsGrid, ChartsReferenceLine, ChartsXAxis/ChartsYAxis) with explicit
-    axis bands sized for the 15 px labels, so nothing is truncated
-  - The Q-Q line, Cook's distance contours and point labels are drawn in a PanelOverlay
-    that reads useXScale, useYScale and useDrawingArea, so every overlay sits in the
-    chart's own coordinate system and is clipped to the drawing area
+    axis bands sized for the 15 px axis titles, so no tick label is truncated
   - 'All statistics fall out of an actual OLS fit: leverage, standardized residuals,
     Cook''s distance (p recovered as the sum of hat values), tricube-weighted LOWESS
-    and Acklam normal quantiles; Cook''s contours use r = ±sqrt(D·p·(1−h)/h) and close
-    in on zero as leverage grows'
+    and Acklam normal quantiles; Cook''s contours r = ±sqrt(D·p·(1−h)/h) close in
+    on zero as leverage grows'
   - Cook's contours mirrored above and below zero and identified in-plot by their
-    level (0.5, 1.0) with page-colored halos; the top three observations by Cook's
-    distance (55, 1, 2) are labeled in all four panels
-  - Chrome is threaded from ANYPLOT_TOKENS (ink, inkSoft, pageBg) so both themes are
-    fully legible, and the data colors are identical between renders
+    level (0.5, 1.0) with page-colored halos
+  - Chrome threaded from ANYPLOT_TOKENS (ink, inkSoft, pageBg), so both themes are
+    fully legible and the data colors are identical between renders
   - 'Clear hierarchy: numbered panel titles, bold axis titles, muted tick labels and
     one header line carrying n, p and a key for the point, smoother and contour styles'
   weaknesses:
-  - 'VQ-07 (both): the LOWESS smoother, the second data series, is drawn in palette
-    slot 3 (blue) while slot 2 (purple) is skipped with no semantic reason → use the
-    next canonical position, t.palette[1]. Likely cause: SMOOTH_COLOR = t.palette[2]
-    (line 227).'
-  - 'CQ-01 (code): two helper functions (labelBox, boxCircleGap) and an eight-candidate
-    scoring search (lines 238–315) place only three labels per panel → a fixed offset
-    per label inside PanelOverlay, with the anchor flipped near the drawing-area edge.
-    Likely cause: a generic label-collision engine written for a case that needs none.'
+  - 'VQ-07 (both): the LOWESS smoother, the second data series, is drawn in the third
+    Imprint position (#4467A3 blue) while the second (#C475FD) is skipped with no
+    semantic reason → t.palette[1]. Likely cause: SMOOTH_COLOR = t.palette[2] (line
+    227).'
+  - 'VQ-05 (both): an empty band of about 60 CSS px (≈120 px in the PNG) stays under
+    every x-axis title, which opens a wide gap between the two panel rows and an empty
+    strip at the bottom of the canvas → panels about 50 CSS px taller each (bottom
+    margin −50 px). Likely cause: CHART_MARGIN.bottom = 54 on top of the 54 px x-axis
+    band (lines 232 and 493).'
+  - 'Suggestion: the 45-degree Q-Q line and the Cook''s contours could be line series
+    in LinePlot rather than SVG paths in PanelOverlay, so MUI X draws them and they
+    get tooltips in the HTML.'
   - 'Suggestion: the zero reference line and the Cook''s contours in the leverage
     panel share the same dashed inkSoft style; a solid thin zero line would separate
     them at a glance.'
@@ -50,18 +50,18 @@ review:
   image_description: |-
     Light render (plot-light.png):
       Background: warm off-white #FAF8F1 across the whole 2400x2400 canvas.
-      Chrome: centered bold title "diagnostic-regression-panel · javascript · muix · anyplot.ai"; one muted header line "OLS diagnostics (n = 56, p = 2)" with a key (green dot = observations, top 3 by Cook's distance labeled; blue line = LOWESS smoother; dashed = Cook's distance 0.5, 1.0). Four numbered panel titles (1. Residuals vs Fitted values, 2. Normal Q-Q, 3. Scale-Location, 4. Residuals vs Leverage), bold dark axis titles, muted grey tick labels, subtle grid. All text dark on light, readable.
-      Data: green (#009E73) circles in all four panels with identical styling; blue LOWESS curve in panels 1 and 3 (panel 1 arches up then dives toward the lone point 55 at fitted 222, residual -89; panel 3 dips then rises toward 55); dashed grey zero line in panels 1 and 4; dashed 45-degree line in the Q-Q panel with 55 far below at (-2.4, -5.2); mirrored dashed Cook's contours labeled 0.5 and 1.0 in panel 4, with 55 at leverage 0.123 beyond the 1.0 contour. Observations 55, 1 and 2 labeled in bold ink with page-colored halo in every panel.
+      Chrome: centered bold title "diagnostic-regression-panel · javascript · muix · anyplot.ai"; muted header line "OLS diagnostics (n = 56, p = 2)" with a key (green dot = observations, top 3 by Cook's distance labeled; blue line = LOWESS smoother; dashed = Cook's distance 0.5, 1.0). Numbered panel titles, bold dark axis titles, grey tick labels, subtle grid. All text dark on light and readable.
+      Data: #009E73 circles in all four panels; blue (#4467A3) LOWESS curve in panels 1 and 3; dashed grey zero line in panels 1 and 4; dashed 45-degree Q-Q line with 55 far below at (−2.4, −5.2); mirrored dashed Cook's contours labeled 0.5 and 1.0 with 55 beyond the 1.0 contour. Observations 55, 1 and 2 labeled in every panel, each label placed beside its own point clear of neighbouring markers. An empty band of about 120 px sits under each x-axis title.
       Legibility verdict: PASS
 
     Dark render (plot-dark.png):
       Background: warm near-black #1A1A17.
-      Chrome: title, header key, panel titles and axis titles in light ink; tick labels light grey; grid subtle but visible; dashed reference lines and Cook's contours switch to a light grey. No dark-on-dark text; point labels readable with dark halos.
+      Chrome: title, key, panel and axis titles in light ink; light grey ticks; subtle grid; dashed lines light grey. No dark-on-dark text.
       Data: green markers and blue smoother identical to the light render; only chrome flipped.
       Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
-      score: 29
+      score: 28
       max: 30
       items:
       - id: VQ-01
@@ -69,49 +69,55 @@ review:
         score: 8
         max: 8
         passed: true
-        comment: Explicit sizes (title 22, panel titles 16, axis 15, ticks 14, labels
-          14 bold); readable in both themes
+        comment: Explicit sizes (title 22 px, panel titles 16, axis titles 15, ticks
+          14, point and contour labels 14 bold, CSS px on the 1200 px mount); all
+          text readable in both themes
       - id: VQ-02
         name: No Overlap
         score: 6
         max: 6
         passed: true
-        comment: Point labels haloed and clear of other text; Cook's level labels
-          sit beside their contours
+        comment: Point labels haloed and clear of other markers and text; Cook's level
+          labels beside their contours
       - id: VQ-03
         name: Element Visibility
         score: 6
         max: 6
         passed: true
-        comment: 56 points at 6.5 px are prominent; smoother 2.5 px; contours and
-          reference lines visible in both themes
+        comment: 56 points at 6.5 px are prominent; smoother, dashed reference lines
+          and Cook's contours visible in both themes; header key glyphs match the
+          marks
       - id: VQ-04
         name: Color Accessibility
         score: 2
         max: 2
         passed: true
-        comment: Green vs blue plus dashed grey; no red-green signal
+        comment: Green points against a second hue and dashed grey lines; no red-green
+          signal
       - id: VQ-05
         name: Layout & Canvas
-        score: 4
+        score: 3
         max: 4
-        passed: true
-        comment: 2400x2400, balanced 2x2 grid, nothing clipped
+        passed: false
+        comment: Balanced 2x2 grid, nothing clipped, but an empty band of about 60
+          CSS px under each x-axis title (defect line)
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
         max: 2
         passed: true
-        comment: Conventional diagnostic axis titles including √|Standardized residuals|
+        comment: Conventional diagnostic axis titles (Fitted values, Residuals, Theoretical
+          quantiles, Standardized residuals, √|Standardized residuals|, Leverage);
+          quantities without units by nature
       - id: VQ-07
         name: Palette Compliance
         score: 1
         max: 2
         passed: false
-        comment: 'Points #009E73 and correct backgrounds, but the smoother skips slot
-          2 for slot 3 (defect line)'
+        comment: 'Points #009E73 and correct backgrounds, but the smoother skips the
+          second Imprint position for the third (defect line)'
     design_excellence:
-      score: 12
+      score: 11
       max: 20
       items:
       - id: DE-01
@@ -119,23 +125,23 @@ review:
         score: 5
         max: 8
         passed: true
-        comment: Numbered panel titles, bold axis titles over muted ticks, a single
-          header line combining n/p with a compact key
+        comment: 'Beyond the baseline: numbered panel titles, bold axis titles over
+          muted ticks, one header line combining n, p and a compact inline key'
       - id: DE-02
         name: Visual Refinement
         score: 4
         max: 6
         passed: true
-        comment: Page-colored halos on labels, in-plot contour level labels at the
-          right edge, symmetric y range on the leverage panel, overlays clipped to
-          the drawing area
+        comment: Page-colored halos on labels placed clear of neighbouring markers,
+          in-plot contour level labels, symmetric leverage range, overlays clipped
+          to the drawing area
       - id: DE-03
         name: Data Storytelling
-        score: 3
+        score: 2
         max: 6
-        passed: true
-        comment: Header key explains the labeling rule; consistent labeling makes
-          observation 55 traceable across panels
+        passed: false
+        comment: 'Default: the labelling of the top-3 Cook''s points is prescribed
+          by the Notes; no further emphasis chosen'
     spec_compliance:
       score: 15
       max: 15
@@ -145,27 +151,28 @@ review:
         score: 5
         max: 5
         passed: true
-        comment: Four-plot regression diagnostic panel
+        comment: Four-plot regression diagnostic panel, as specified
       - id: SC-02
         name: Required Features
         score: 4
         max: 4
         passed: true
         comment: 2x2 with shared title, zero line + LOWESS, Q-Q 45° line, scale-location
-          LOWESS, mirrored labeled Cook's contours 0.5/1.0, top-3 Cook's labeled in
-          every panel, consistent point style
+          LOWESS, mirrored labelled Cook's contours 0.5/1.0, top-3 Cook's labelled
+          beside their points in every panel, consistent point style
       - id: SC-03
         name: Data Mapping
         score: 3
         max: 3
         passed: true
-        comment: Marks at their computed values; axes include all data
+        comment: Marks at their computed values; axes fitted to the data with readable
+          round ticks; leverage panel symmetric so the mirrored contours show
       - id: SC-04
         name: Title & Legend
         score: 3
         max: 3
         passed: true
-        comment: Mandated title; header key matches the marks
+        comment: Mandated title; header key explains points, smoother and Cook's contours
     data_quality:
       score: 15
       max: 15
@@ -175,33 +182,35 @@ review:
         score: 6
         max: 6
         passed: true
-        comment: Curvature, heteroscedasticity, an outlier and a high-leverage influential
-          point all visible
+        comment: Curvature (missed quadratic term), growing spread, an outlier (obs
+          1/2 low end) and a high-leverage influential point (55) all visible
       - id: DQ-02
         name: Realistic Context
         score: 5
         max: 5
         passed: true
-        comment: Dose-response OLS with a missed quadratic term; neutral
+        comment: Dose-response OLS fit with a missed quadratic term and heteroscedastic
+          noise; neutral, real-world
       - id: DQ-03
         name: Appropriate Scale
         score: 4
         max: 4
         passed: true
         comment: 'Checked in code: h = 1/n + (x−x̄)²/Sxx, r = e/(σ̂√(1−h)), D = r²h/(p(1−h)),
-          contours ±sqrt(D·p·(1−h)/h); p = 2 from the summed hat values; obs 55 at
-          h≈0.123, r≈−5.2 lies past D = 1, consistent with the render'
+          contours r = ±sqrt(D·p·(1−h)/h), p = 2 from summed hat values; render: obs
+          55 at h≈0.123, r≈−5.2 gives D≈1.9 and lies past the 1.0 contour, consistent'
     code_quality:
-      score: 9
+      score: 10
       max: 10
       items:
       - id: CQ-01
         name: KISS Structure
-        score: 2
+        score: 3
         max: 3
-        passed: false
-        comment: Label-placement helpers and candidate search (defect line); PanelOverlay
-          itself is needed for the hooks
+        passed: true
+        comment: 'Top to bottom: imports, columns, data IIFE, computations, panel
+          config, default-exported component; PanelOverlay is a hook-reading layer
+          component the library asks for'
       - id: CQ-02
         name: Reproducibility
         score: 2
@@ -219,16 +228,17 @@ review:
         score: 2
         max: 2
         passed: true
-        comment: LOWESS and inverse normal written out, which the Computation line
-          permits (no stats helper available)
+        comment: LOWESS and the Acklam inverse normal written out, which the muix
+          Computation line permits
       - id: CQ-05
         name: Output & API
         score: 1
         max: 1
         passed: true
-        comment: Default export, v9 ChartsContainer API, skipAnimation
+        comment: Default export, v9 ChartsContainer API, skipAnimation; harness writes
+          PNG and HTML
     library_mastery:
-      score: 7
+      score: 6
       max: 10
       items:
       - id: LM-01
@@ -236,19 +246,28 @@ review:
         score: 4
         max: 5
         passed: true
-        comment: Composed ChartsContainer with ScatterPlot/LinePlot/ChartsGrid/ChartsReferenceLine
-          and per-axis bands
+        comment: Composed ChartsContainer with ScatterPlot, LinePlot, ChartsGrid,
+          ChartsReferenceLine and ChartsXAxis/YAxis with explicit per-axis bands
       - id: LM-02
         name: Distinctive Features
-        score: 3
+        score: 2
         max: 5
-        passed: true
-        comment: useXScale/useYScale/useDrawingArea hooks drive a custom SVG overlay
-          inside the chart context; ChartsReferenceLine for the zero lines
+        passed: false
+        comment: Composition API of MUI X (series of two types in one ChartsContainer
+          with per-panel axis ids); the hook-driven overlay is a file-drawn extra
+          and earns nothing
   verdict: APPROVED
   model: claude-opus-5-5
-  criteria_version: qc-899b86ffde.aqr-869a70087c.sg-c73b4641dd.lib-f7283eb626
+  criteria_version: qc-933b623afc.aqr-60cf7fd770.sg-461c4c05fa.lib-56c14fb5c8
   rendered_at: '2026-10-24T08:47:16Z'
+  last_kept:
+    pr: 19996
+    code: regression
+    note: '#19996 was kept because the review found it worse than the live version
+      here: Labels of observations 1 and 2 now sit at a fixed offset on neighbouring
+      markers and on each other, so it is unclear which label belongs to which point;
+      the predecessor placed each beside its own poin. Keep these as the live version
+      has them.'
 impl_tags:
   dependencies: []
   techniques:
