@@ -2,54 +2,47 @@ library: muix
 language: javascript
 specification_id: dumbbell-basic
 created: '2026-06-30T23:13:34Z'
-updated: '2026-10-24T08:53:22Z'
-generated_by: gemini-4-argon
-adopted_from: 5b2bcb3e5e4dc5b3685a669c07cf3ab1b9918f69 (5b2bcb3e5e4dc5b3685a669c07cf3ab1b9918f69)
-workflow_run: 40079206057
+updated: '2026-12-12T17:22:19Z'
+generated_by: claude-sonnet
+workflow_run: 49002666854
 issue: 945
-language_version: 22.23.3
-library_version: 9.16.0
+language_version: 22.23.5
+library_version: 9.18.1
 preview_url_light: https://storage.googleapis.com/anyplot-images/plots/dumbbell-basic/javascript/muix/plot-light.png
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/dumbbell-basic/javascript/muix/plot-dark.png
 preview_html_light: https://storage.googleapis.com/anyplot-images/plots/dumbbell-basic/javascript/muix/plot-light.html
 preview_html_dark: https://storage.googleapis.com/anyplot-images/plots/dumbbell-basic/javascript/muix/plot-dark.html
-quality_score: 86
+quality_score: 87
 review:
   strengths:
-  - 'Composes the dumbbell from MUI X building blocks: ChartsDataProvider + ScatterPlot
-    for the two dot series and a DumbbellOverlay that reads useXScale/useYScale, so
-    connectors span exactly from start to end value with no dot displaced'
-  - Rows sorted by the before value, horizontal layout with categories on the y axis,
-    as the Notes ask
+  - 'Composes the dumbbell from MUI X v9 building blocks: ChartsDataProvider + ScatterPlot
+    draw the two dot series, and a layer reading useXScale/useYScale draws the connectors,
+    so each line spans exactly from start to end value and no dot is displaced'
+  - Rows sorted by the before value in the horizontal layout with departments on the
+    y axis, as the Notes ask
   - 'Connector is thin (2.5 px, inkSoft at 55 % opacity) so the dots dominate while
     it stays visible on both #FAF8F1 and #1A1A17'
-  - Plain signed difference labels (+2.5, -0.2) right of each pair make the Legal
-    decline and the Operations jump readable at a glance
-  - Realistic HR scenario with a believable spread, including a reversed row (Legal)
-    and a large gain (Operations)
+  - Plain signed difference labels right of each pair make the Operations +2.5 jump
+    and the Legal -0.2 decline readable at a glance
+  - Legend entries 'Before program' / 'After program' carry only what tells the series
+    apart; the unit lives in the x-axis title
+  - Realistic HR scenario with a believable spread, a reversed row and a large gain
   - 'Theme tokens threaded through every chrome element; Imprint green #009E73 and
     the second Imprint position identical in both renders'
-  - skipAnimation set and the HTML output keeps MUI X's native scatter tooltips
+  - skipAnimation set; the HTML output keeps MUI X's native scatter tooltips
   weaknesses:
-  - 'SC-04 (both): legend entries read ''Before program (satisfaction score)'' and
-    ''After program (satisfaction score)'', each repeating the ''(satisfaction score)''
-    the x-axis title already states → series labels that carry only what tells them
-    apart, e.g. ''Before program'' / ''After program''. Likely cause: START_VALUE
-    / END_VALUE column constants used verbatim as series labels.'
   - 'Suggestion: an x-tick step of 0.5 instead of 0.2 would thin the 24 vertical grid
-    lines and ticks to a calmer density.'
-  - 'Suggestion: a slightly larger tick and difference-label font (about 16 px) would
-    hold up better in the 400 px thumbnail.'
+    lines and tick labels to a calmer density.'
   image_description: |-
     Light render (plot-light.png):
       Background: warm off-white #FAF8F1, 3200x1800.
-      Chrome: bold title "dumbbell-basic · javascript · muix · anyplot.ai" centered at top (~35 % width); horizontal legend below it (green dot "Before program (satisfaction score)", lavender dot "After program (satisfaction score)"); y-axis department names Finance…Design in dark ink, no axis line; x-axis 5.0–9.6 in 0.2 steps with bold title "Satisfaction score (0–10)"; subtle vertical grid. All text readable.
-      Data: 8 rows sorted by before value (Finance 5.4 bottom → Design 7.4 top); green #009E73 start dots, lavender end dots, thin grey connectors, signed difference labels (+0.5, -0.2, +1.6, +0.5, +2.5, +0.9, +1.3, +0.6) right of each pair. Legal's after dot sits left of its before dot.
+      Chrome: bold title "dumbbell-basic · javascript · muix · anyplot.ai" centered at top (~35 % of the width); horizontal legend below it (green dot "Before program", lavender dot "After program"); department names Design…Finance on the y axis in dark ink with no axis line or ticks; x axis 5.0–9.6 in 0.2 steps with semibold title "Satisfaction score (0–10)"; subtle vertical grid. All text readable.
+      Data: 8 rows sorted by the before value (Finance 5.4 at the bottom → Design 7.4 at the top); first series #009E73 start dots, lavender end dots, thin grey connectors spanning each gap, signed difference labels (+0.5, -0.2, +1.6, +0.5, +2.5, +0.9, +1.3, +0.6) right of each pair. Legal's after dot sits left of its before dot.
       Legibility verdict: PASS
 
     Dark render (plot-dark.png):
       Background: warm near-black #1A1A17.
-      Chrome: title, legend text, department names and axis title in light ink; tick labels and difference labels in light soft ink; grid lines dim but visible. No dark-on-dark text.
+      Chrome: title, legend text, department names and axis title in light ink; tick labels and difference labels in light soft ink; grid lines dim but visible; x-axis line light. No dark-on-dark text.
       Data: green and lavender dots identical to the light render; connectors in a lighter grey still visible against the page.
       Legibility verdict: PASS
   criteria_checklist:
@@ -62,48 +55,52 @@ review:
         score: 8
         max: 8
         passed: true
-        comment: Explicit sizes (title 22, ticks 14, categories 15, axis title 16);
-          all text readable in both themes
+        comment: Explicit sizes (title 22, axis title 16, categories 15, ticks and
+          difference labels 14, legend 15 CSS px), all at or above the style-guide
+          reference; every text readable in both themes
       - id: VQ-02
         name: No Overlap
         score: 6
         max: 6
         passed: true
-        comment: No collisions; difference labels sit clear right of the end dots
+        comment: No collisions; difference labels sit clear right of each pair, Legal's
+          label clear of its start dot
       - id: VQ-03
         name: Element Visibility
         score: 6
         max: 6
         passed: true
-        comment: Markers size 10 prominent for 16 points; connectors subtle yet visible;
-          legend glyphs match the dots
+        comment: 16 dots at marker size 10 are prominent; connectors visible but subordinate;
+          legend glyphs match the dots in both themes
       - id: VQ-04
         name: Color Accessibility
         score: 2
         max: 2
         passed: true
-        comment: Green vs lavender is CVD-safe; position also distinguishes
+        comment: Green vs lavender is CVD-safe; position also separates the two values
       - id: VQ-05
         name: Layout & Canvas
         score: 4
         max: 4
         passed: true
-        comment: 3200x1800, balanced margins, nothing cut off
+        comment: 3200x1800, the plot area fills the canvas, balanced margins, nothing
+          cut off; no canvas-gate file
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
         max: 2
         passed: true
-        comment: '''Satisfaction score (0–10)'' with scale; departments self-explanatory'
+        comment: '''Satisfaction score (0–10)'' names quantity and scale; department
+          names are self-explanatory'
       - id: VQ-07
         name: Palette Compliance
         score: 2
         max: 2
         passed: true
-        comment: 'Start = #009E73, end = Imprint position 2; correct backgrounds in
-          both themes'
+        comment: 'Start = #009E73, end = Imprint position 2 (identical in both renders);
+          backgrounds #FAF8F1 / #1A1A17'
     design_excellence:
-      score: 11
+      score: 12
       max: 20
       items:
       - id: DE-01
@@ -111,24 +108,27 @@ review:
         score: 5
         max: 8
         passed: true
-        comment: 'Typographic hierarchy decided beyond baseline: bold title, semibold
-          axis title, ink-weight category labels vs inkSoft ticks and difference labels'
+        comment: 'Typographic hierarchy decided beyond the baseline: bold title, semibold
+          axis title, full-ink category names against inkSoft ticks and difference
+          labels'
       - id: DE-02
         name: Visual Refinement
-        score: 3
+        score: 4
         max: 6
         passed: true
         comment: Y-axis line and ticks removed, vertical-only grid aligned to the
-          value axis, right padding sized for the difference labels
+          value axis, asymmetric x padding (14 % / 20 %) sized to leave room for the
+          difference labels
       - id: DE-03
         name: Data Storytelling
         score: 3
         max: 6
         passed: true
-        comment: Signed difference labels surface the Operations jump and the Legal
-          decline, beyond what the Notes require
+        comment: Signed difference labels (an option the spec allows, not a Notes
+          requirement) make the Operations +2.5 jump and the Legal -0.2 decline readable
+          at a glance
     spec_compliance:
-      score: 14
+      score: 15
       max: 15
       items:
       - id: SC-01
@@ -136,29 +136,29 @@ review:
         score: 5
         max: 5
         passed: true
-        comment: Correct dumbbell; difference labels are explicitly allowed on the
-          basic variant
+        comment: Correct basic dumbbell; difference labels are explicitly allowed
+          by C5, no other layer
       - id: SC-02
         name: Required Features
         score: 4
         max: 4
         passed: true
-        comment: Horizontal, two distinct colors with legend, sorted by start value,
-          thin subtle connector; all 'A good version shows' bullets met
+        comment: Horizontal with categories on y, two distinct colors with legend,
+          sorted by start value, thin subtle connector; C1–C5 all met
       - id: SC-03
         name: Data Mapping
         score: 3
         max: 3
         passed: true
-        comment: Dots at their values; connectors span exactly the gap; axis covers
-          all data
+        comment: Dots at their values, connectors span exactly start to end via the
+          chart's scales; axis covers all data (non-zero start permitted by C6)
       - id: SC-04
         name: Title & Legend
-        score: 2
+        score: 3
         max: 3
         passed: true
-        comment: Title correct; legend entries repeat '(satisfaction score)' already
-          on the axis (defect line)
+        comment: Title in the mandated format; legend entries 'Before program' / 'After
+          program' carry only what tells them apart
     data_quality:
       score: 15
       max: 15
@@ -168,20 +168,23 @@ review:
         score: 6
         max: 6
         passed: true
-        comment: Gaps of varied size, a reversed row, a near-coincident pair
+        comment: Gaps from 0.2 to 2.5, a reversed row (Legal), near-coincident pairs;
+          all aspects of a dumbbell shown
       - id: DQ-02
         name: Realistic Context
         score: 5
         max: 5
         passed: true
-        comment: Employee satisfaction by department before/after a program; neutral
+        comment: Employee satisfaction by department before and after a program; real
+          department names, neutral
       - id: DQ-03
         name: Appropriate Scale
         score: 4
         max: 4
         passed: true
-        comment: Scores 5.4–9.0 on a 0–10 scale; difference labels checked against
-          the data (e.g. Operations 9.0−6.5=+2.5, Legal 5.5−5.7=−0.2)
+        comment: Scores 5.4–9.0 on a 0–10 scale; no Check values in the spec; difference
+          labels computed from the data and checked against the render (Operations
+          9.0−6.5=+2.5, Legal 5.5−5.7=−0.2)
     code_quality:
       score: 10
       max: 10
@@ -191,13 +194,14 @@ review:
         score: 3
         max: 3
         passed: true
-        comment: Flat module; the overlay component is required by the hooks API
+        comment: Constants → data → derived arrays → chart; DumbbellOverlay is a hook-reading
+          layer component the library asks for
       - id: CQ-02
         name: Reproducibility
         score: 2
         max: 2
         passed: true
-        comment: Hard-coded data
+        comment: Hard-coded data, deterministic
       - id: CQ-03
         name: Clean Imports
         score: 2
@@ -209,15 +213,17 @@ review:
         score: 2
         max: 2
         passed: true
-        comment: Appropriate complexity, no fake UI
+        comment: Appropriate complexity, no fake UI, nothing written out that a call
+          computes
       - id: CQ-05
         name: Output & API
         score: 1
         max: 1
         passed: true
-        comment: Default export, v9 API, skipAnimation, sized from ANYPLOT_SIZE
+        comment: Default export, v9 imports, skipAnimation, sized from ANYPLOT_SIZE;
+          harness writes plot-{theme}.png/.html
     library_mastery:
-      score: 6
+      score: 5
       max: 10
       items:
       - id: LM-01
@@ -225,24 +231,25 @@ review:
         score: 4
         max: 5
         passed: true
-        comment: Composed chart via ChartsDataProvider/ChartsWrapper/ChartsSurface
-          with v9 axis config (tickInterval, valueFormatter, height/width bands)
+        comment: v9 composition (ChartsDataProvider/ChartsWrapper/ChartsSurface) with
+          ScatterPlot series, v9 axis config (tickInterval, valueFormatter mapping
+          the numeric y to department names, width/height bands, disableLine/disableTicks)
       - id: LM-02
         name: Distinctive Features
-        score: 2
+        score: 1
         max: 5
         passed: false
-        comment: Custom SVG layer driven by useXScale/useYScale hooks inside the composition
-          API
+        comment: 'Default: the hook-driven connector layer is a small extra the file
+          draws and earns no LM credit; nothing beyond what the library prompt mandates'
   verdict: APPROVED
   model: claude-opus-5-5
-  criteria_version: qc-899b86ffde.aqr-869a70087c.sg-c73b4641dd.lib-f7283eb626
-  rendered_at: '2026-10-24T08:51:01Z'
+  criteria_version: qc-933b623afc.aqr-60cf7fd770.sg-461c4c05fa.lib-56c14fb5c8
+  rendered_at: '2026-12-12T17:19:02Z'
 impl_tags:
   dependencies: []
   techniques:
-  - annotations
   - layer-composition
+  - annotations
   - manual-ticks
   - hover-tooltips
   - html-export

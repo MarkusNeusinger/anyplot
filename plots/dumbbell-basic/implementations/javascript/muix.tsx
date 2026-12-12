@@ -1,7 +1,7 @@
 // anyplot.ai
 // dumbbell-basic: Basic Dumbbell Chart
-// Library: muix 9.16.0 | JavaScript 22.23.3
-// Quality: 86/100 | Updated: 2026-10-24
+// Library: muix 9.18.1 | JavaScript 22.23.5
+// Quality: 87/100 | Updated: 2026-12-12
 
 import * as React from "react";
 import { ChartsDataProvider } from "@mui/x-charts/ChartsDataProvider";
@@ -28,8 +28,8 @@ const X_AXIS_LABEL = "Satisfaction score (0–10)";
 
 // Columns: set these to your data's column names
 const CATEGORY = "Department"; // role: category
-const START_VALUE = "Before program (satisfaction score)"; // role: start_value
-const END_VALUE = "After program (satisfaction score)"; // role: end_value
+const START_VALUE = "Before program"; // role: start_value
+const END_VALUE = "After program"; // role: end_value
 
 // Data: replace this block with your own records
 const data = [
