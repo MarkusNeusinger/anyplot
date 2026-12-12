@@ -3,9 +3,7 @@
 // Library: muix 9.18.1 | JavaScript 22.23.5
 // Quality: 82/100 | Updated: 2026-12-12
 //# anyplot-orientation: square
-import { ChartsContainer } from "@mui/x-charts/ChartsContainer";
-import { ChartsXAxis } from "@mui/x-charts/ChartsXAxis";
-import { ChartsYAxis } from "@mui/x-charts/ChartsYAxis";
+import { ScatterChart } from "@mui/x-charts/ScatterChart";
 import { useDrawingArea, useXScale, useYScale } from "@mui/x-charts/hooks";
 
 const t = window.ANYPLOT_TOKENS;
@@ -96,8 +94,6 @@ const devPeriodNums = Array.from(
   new Set(data.map((r) => r[DEV_PERIOD])),
 ).sort((a, b) => a - b);
 
-const accidentYearLabels = accidentYearNums.map(String);
-const devPeriodLabels = devPeriodNums.map(String);
 
 const factorByPeriod = new Map<number, number>();
 for (const row of data) {
@@ -139,11 +135,10 @@ const cells = data.map((row) => {
   const lum = (0.2126 * r + 0.7152 * g + 0.0722 * b) / 255;
   return {
     id: `${row[ACCIDENT_YEAR]}-${row[DEV_PERIOD]}`,
-    yearKey: String(row[ACCIDENT_YEAR]),
-    periodKey: String(row[DEV_PERIOD]),
+    yearIdx: accidentYearNums.indexOf(row[ACCIDENT_YEAR]),
+    periodNum: row[DEV_PERIOD],
     value: val,
     isProjected: Boolean(row[IS_PROJECTED]),
-    fill: val == null ? "transparent" : `rgb(${r}, ${g}, ${b})`,
     textFill: lum > SEQ_LIGHT_END ? CELL_TEXT_ON_LIGHT_FILL : CELL_TEXT_ON_DARK_FILL,
   };
 });
@@ -166,31 +161,23 @@ const subtitle = `${ACCIDENT_YEAR}s ${accidentYearNums[0]}–${latestYear} · ${
 
 function LossTriangleLayer() {
   const area = useDrawingArea();
-  const xScale = useXScale("dev-period") as unknown as ((v: string) => number) & { bandwidth: () => number };
-  const yScale = useYScale("accident-year") as unknown as ((v: string) => number) & { bandwidth: () => number };
+  const xScale = useXScale("dev-period") as unknown as (v: number) => number;
+  const yScale = useYScale("accident-year") as unknown as (v: number) => number;
 
-  const bw = xScale.bandwidth();
-  const bh = yScale.bandwidth();
-  const stepX = xScale(devPeriodLabels[1]) - xScale(devPeriodLabels[0]);
-  const stepY = yScale(accidentYearLabels[1]) - yScale(accidentYearLabels[0]);
-
+  // The scatter series places every cell; the staircase follows the cell
+  // edges, half a unit beyond each cell centre on the linear axes.
   const staircasePts: string[] = [];
-  let prevXRight = xScale(devPeriodLabels[devPeriodLabels.length - 1]) + bw;
   for (let i = 0; i < accidentYearNums.length; i++) {
-    const year = accidentYearNums[i];
-    const maxObsIdx = maxObsPeriodIdxByYear.get(year)!;
-    if (maxObsIdx < devPeriodLabels.length - 1) {
-      const xRight = xScale(devPeriodLabels[maxObsIdx]) + bw + (stepX - bw) / 2;
-      const yTop = yScale(accidentYearLabels[i]) - (stepY - bh) / 2;
-      const yBot = yScale(accidentYearLabels[i]) + bh + (stepY - bh) / 2;
+    const maxObsIdx = maxObsPeriodIdxByYear.get(accidentYearNums[i])!;
+    if (maxObsIdx < devPeriodNums.length - 1) {
+      const xRight = xScale(devPeriodNums[maxObsIdx] + 0.5);
+      const yTop = yScale(i + 0.5);
+      const yBot = yScale(i + 1.5);
       if (staircasePts.length === 0) {
-        staircasePts.push(`M ${prevXRight} ${yTop}`);
+        staircasePts.push(`M ${xScale(devPeriodNums.length + 0.5)} ${yTop}`);
       }
       staircasePts.push(`L ${xRight} ${yTop}`);
       staircasePts.push(`L ${xRight} ${yBot}`);
-      prevXRight = xRight;
-    } else {
-      prevXRight = xScale(devPeriodLabels[maxObsIdx]) + bw;
     }
   }
   const staircasePath = staircasePts.join(" ");
@@ -300,50 +287,6 @@ function LossTriangleLayer() {
         </text>
       </g>
 
-      {/* Triangle cells */}
-      {cells.map((cell) => {
-        const x = xScale(cell.periodKey);
-        const y = yScale(cell.yearKey);
-        return (
-          <g key={cell.id}>
-            <rect
-              x={x}
-              y={y}
-              width={bw}
-              height={bh}
-              fill={cell.fill}
-              rx={4}
-              stroke={cell.isProjected ? t.inkSoft : t.pageBg}
-              strokeWidth={cell.isProjected ? 1.5 : 2}
-              strokeDasharray={cell.isProjected ? "4 3" : undefined}
-            />
-            {cell.isProjected && (
-              <rect
-                x={x}
-                y={y}
-                width={bw}
-                height={bh}
-                fill={`url(#${HATCH_ID})`}
-                rx={4}
-              />
-            )}
-            {cell.value != null && (
-              <text
-                x={x + bw / 2}
-                y={y + bh / 2}
-                textAnchor="middle"
-                dominantBaseline="central"
-                fontSize={14}
-                fontWeight="600"
-                fill={cell.textFill}
-              >
-                {cell.value.toLocaleString("en-US")}
-              </text>
-            )}
-          </g>
-        );
-      })}
-
       {/* Latest evaluation diagonal boundary */}
       <path
         d={staircasePath}
@@ -365,11 +308,8 @@ function LossTriangleLayer() {
         {DEV_FACTOR}
       </text>
       {devPeriodNums.slice(0, -1).map((period, k) => {
-        const nextPeriod = devPeriodNums[k + 1];
         const factor = factorByPeriod.get(period)!;
-        const xLeft = xScale(String(period)) + bw;
-        const xRight = xScale(String(nextPeriod));
-        const boundaryX = (xLeft + xRight) / 2;
+        const boundaryX = xScale(period + 0.5);
         return (
           <text
             key={`factor-${period}`}
@@ -444,20 +384,72 @@ function LossTriangleLayer() {
   );
 }
 
+// Marker slot of the scatter series: the library places and colours every
+// point, this draws it as one rounded cell with its hatch and value.
+function LossTriangleCell({ dataIndex, x, y, color }: { dataIndex: number; x: number; y: number; color: string }) {
+  const area = useDrawingArea();
+  const cell = cells[dataIndex];
+  const w = area.width / devPeriodNums.length;
+  const h = area.height / accidentYearNums.length;
+  const gap = 0.06 * Math.min(w, h);
+  if (cell.value == null) return null; // a missing amount draws no cell
+  const box = { x: x - w / 2 + gap / 2, y: y - h / 2 + gap / 2, width: w - gap, height: h - gap, rx: 4 };
+  return (
+    <g>
+      <rect
+        {...box}
+        fill={color}
+        stroke={cell.isProjected ? t.inkSoft : t.pageBg}
+        strokeWidth={cell.isProjected ? 1.5 : 2}
+        strokeDasharray={cell.isProjected ? "4 3" : undefined}
+      />
+      {cell.isProjected && <rect {...box} fill={`url(#${HATCH_ID})`} />}
+      <text
+        x={x}
+        y={y}
+        textAnchor="middle"
+        dominantBaseline="central"
+        fontSize={14}
+        fontWeight="600"
+        fill={cell.textFill}
+      >
+        {cell.value.toLocaleString("en-US")}
+      </text>
+    </g>
+  );
+}
+
 export default function Chart() {
   return (
-    <ChartsContainer
+    <ScatterChart
       width={SIZE.width}
       height={SIZE.height}
-      series={[]}
+      hideLegend
+      disableVoronoi
+      slots={{ marker: LossTriangleCell }}
+      series={[
+        {
+          type: "scatter",
+          id: "loss-triangle",
+          zAxisId: "amount",
+          data: cells.map((c) => ({
+            id: c.id,
+            x: c.periodNum,
+            y: c.yearIdx + 1,
+            z: c.value,
+          })),
+        },
+      ]}
       margin={{ top: 138, right: 210, bottom: 64, left: 74 }}
       skipAnimation
       xAxis={[
         {
           id: "dev-period",
-          scaleType: "band",
-          data: devPeriodLabels,
-          categoryGapRatio: 0.06,
+          scaleType: "linear",
+          min: devPeriodNums[0] - 0.5,
+          max: devPeriodNums[devPeriodNums.length - 1] + 0.5,
+          tickInterval: devPeriodNums,
+          valueFormatter: (v: number) => String(v),
           height: 58,
           label: DEV_PERIOD,
           disableLine: true,
@@ -469,9 +461,12 @@ export default function Chart() {
       yAxis={[
         {
           id: "accident-year",
-          scaleType: "band",
-          data: accidentYearLabels,
-          categoryGapRatio: 0.06,
+          scaleType: "linear",
+          reverse: true,
+          min: 0.5,
+          max: accidentYearNums.length + 0.5,
+          tickInterval: accidentYearNums.map((_, i) => i + 1),
+          valueFormatter: (v: number) => String(accidentYearNums[v - 1]),
           width: 82,
           label: ACCIDENT_YEAR,
           disableLine: true,
@@ -480,10 +475,21 @@ export default function Chart() {
           labelStyle: { fontSize: 15, fill: t.ink },
         },
       ]}
+      zAxis={[
+        {
+          id: "amount",
+          min: minVal,
+          max: maxVal,
+          colorMap: {
+            type: "continuous",
+            min: minVal,
+            max: maxVal,
+            color: (share: number) => `rgb(${rampRgb(share).join(", ")})`,
+          },
+        },
+      ]}
     >
       <LossTriangleLayer />
-      <ChartsXAxis axisId="dev-period" />
-      <ChartsYAxis axisId="accident-year" />
-    </ChartsContainer>
+    </ScatterChart>
   );
 }
