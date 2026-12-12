@@ -48,7 +48,7 @@ const n = ranked.length;
 const cumulativePositives: number[] = [];
 let running = 0;
 for (const d of ranked) {
-  running += d[FRAUD] === 1 ? 1 : 0;
+  running += d[FRAUD] > 0 ? 1 : 0;
   cumulativePositives.push(running);
 }
 const positives = running;
