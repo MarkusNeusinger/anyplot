@@ -21,10 +21,10 @@ const PRICE = "Adjusted close (USD)"; // role: price
 const data = (() => {
   const sessions = 252;
   const dates = [];
-  const cursor = new Date(2025, 0, 2);
+  const cursor = new Date(Date.UTC(2025, 0, 2));
   while (dates.length < sessions) {
-    if (cursor.getDay() !== 0 && cursor.getDay() !== 6) dates.push(new Date(cursor));
-    cursor.setDate(cursor.getDate() + 1);
+    if (cursor.getUTCDay() !== 0 && cursor.getUTCDay() !== 6) dates.push(cursor.toISOString().slice(0, 10));
+    cursor.setUTCDate(cursor.getUTCDate() + 1);
   }
   const stocks = [
     { symbol: "AAPL", start: 182, drift: 0.0009, volatility: 0.016, seed: 11 },
@@ -47,13 +47,13 @@ const data = (() => {
 
 // Plot: reads only data and the constants above
 // Dates are sorted onto one shared time axis; each symbol is rebased on its own first date.
-const dateValues = [...new Set(data.map((d) => d[DATE].getTime()))].sort((a, b) => a - b);
+const dateValues = [...new Set(data.map((d) => new Date(d[DATE]).getTime()))].sort((a, b) => a - b);
 const dates = dateValues.map((ms) => new Date(ms));
 const symbols = [...new Set(data.map((d) => d[SYMBOL]))];
 const lines = symbols.map((symbol, i) => {
-  const rows = data.filter((d) => d[SYMBOL] === symbol).sort((a, b) => a[DATE] - b[DATE]);
+  const rows = data.filter((d) => d[SYMBOL] === symbol && d[PRICE] != null).sort((a, b) => new Date(a[DATE]).getTime() - new Date(b[DATE]).getTime());
   const base = rows[0][PRICE];
-  const byDate = new Map(rows.map((d) => [d[DATE].getTime(), (d[PRICE] / base) * REBASE_TO]));
+  const byDate = new Map(rows.map((d) => [new Date(d[DATE]).getTime(), (d[PRICE] / base) * REBASE_TO]));
   return { id: `symbol-${i}`, label: symbol, color: t.palette[i], values: dateValues.map((ms) => byDate.get(ms) ?? null) };
 });
 
@@ -61,7 +61,7 @@ const rebased = lines.flatMap((line) => line.values).filter((v) => v != null);
 const yLow = Math.min(REBASE_TO, ...rebased);
 const yHigh = Math.max(REBASE_TO, ...rebased);
 const yPad = (yHigh - yLow) * Y_PAD_SHARE;
-const formatDay = (d: Date) => d.toLocaleDateString("en-US", { month: "short", day: "numeric", year: "numeric" });
+const formatDay = (d: Date) => d.toLocaleDateString("en-US", { month: "short", day: "numeric", year: "numeric", timeZone: "UTC" });
 
 const TITLE = "line-stock-comparison · javascript · muix · anyplot.ai";
 const SUBTITLE = `${symbols.length} series · ${dates.length} trading days · ${formatDay(dates[0])} to ${formatDay(dates[dates.length - 1])} · ${PRICE} rebased to ${REBASE_TO}`;
@@ -87,10 +87,13 @@ export default function Chart() {
         xAxis={[
           {
             data: dates,
-            scaleType: "time",
+            scaleType: "utc",
             tickNumber: 12,
+            tickMinStep: 24 * 60 * 60 * 1000,
             valueFormatter: (v: Date, context) =>
-              context.location === "tick" ? v.toLocaleDateString("en-US", { month: "short", year: "numeric" }) : formatDay(v),
+              context.location === "tick"
+                ? v.toLocaleDateString("en-US", { month: "short", year: "numeric", timeZone: "UTC" })
+                : formatDay(v),
             label: DATE,
             height: 64,
             tickLabelStyle: { fontSize: 15, fill: t.inkSoft },
