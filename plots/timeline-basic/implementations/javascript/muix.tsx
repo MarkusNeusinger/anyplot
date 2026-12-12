@@ -33,27 +33,27 @@ const CATEGORY = "Mission phase"; // role: category
 // Data: replace this block with your own records, one object per row
 // Milestones of NASA's Perseverance rover mission, dates from NASA/JPL releases
 const data = [
-  { [DATE]: new Date(2020, 6, 30), [EVENT]: "Launch on Atlas V", [CATEGORY]: "Launch" },
-  { [DATE]: new Date(2021, 1, 18), [EVENT]: "Landing in Jezero Crater", [CATEGORY]: "Landing" },
-  { [DATE]: new Date(2021, 3, 19), [EVENT]: "Ingenuity's First Flight", [CATEGORY]: "Exploration" },
-  { [DATE]: new Date(2021, 8, 1), [EVENT]: "First Rock Sample", [CATEGORY]: "Science" },
-  { [DATE]: new Date(2022, 3, 13), [EVENT]: "Arrival at the Delta Front", [CATEGORY]: "Exploration" },
-  { [DATE]: new Date(2023, 0, 28), [EVENT]: "Sample Depot Completed", [CATEGORY]: "Science" },
-  { [DATE]: new Date(2024, 0, 18), [EVENT]: "Ingenuity's Final Flight", [CATEGORY]: "Exploration" },
+  { [DATE]: "2020-07-30", [EVENT]: "Launch on Atlas V", [CATEGORY]: "Launch" },
+  { [DATE]: "2021-02-18", [EVENT]: "Landing in Jezero Crater", [CATEGORY]: "Landing" },
+  { [DATE]: "2021-04-19", [EVENT]: "Ingenuity's First Flight", [CATEGORY]: "Exploration" },
+  { [DATE]: "2021-09-01", [EVENT]: "First Rock Sample", [CATEGORY]: "Science" },
+  { [DATE]: "2022-04-13", [EVENT]: "Arrival at the Delta Front", [CATEGORY]: "Exploration" },
+  { [DATE]: "2023-01-28", [EVENT]: "Sample Depot Completed", [CATEGORY]: "Science" },
+  { [DATE]: "2024-01-18", [EVENT]: "Ingenuity's Final Flight", [CATEGORY]: "Exploration" },
 ];
 
 // Plot: reads only data and the constants above
 // Events in date order; labels alternate above and below the spine in that order,
 // and the earliest and latest labels open inward so they stay on the canvas
 const events = data
-  .filter((d) => d[DATE] instanceof Date && !Number.isNaN(d[DATE].getTime()))
-  .sort((a, b) => a[DATE].getTime() - b[DATE].getTime())
+  .filter((d) => d[DATE] != null && !Number.isNaN(new Date(d[DATE]).getTime()))
+  .sort((a, b) => new Date(a[DATE]).getTime() - new Date(b[DATE]).getTime())
   .map((d, i, all) => ({
     id: `event-${i}`,
-    time: d[DATE].getTime(),
+    time: new Date(d[DATE]).getTime(),
     name: d[EVENT],
     category: d[CATEGORY],
-    dateText: d[DATE].toLocaleDateString("en-US", { month: "short", day: "numeric", year: "numeric" }),
+    dateText: new Date(d[DATE]).toLocaleDateString("en-US", { month: "short", day: "numeric", year: "numeric", timeZone: "UTC" }),
     above: i % 2 === 0,
     anchor: i === 0 ? "start" : i === all.length - 1 ? "end" : "middle",
   }));
@@ -138,12 +138,12 @@ export default function Chart() {
         }))}
         xAxis={[
           {
-            scaleType: "time",
+            scaleType: "utc",
             min: new Date(tFirst - tPad),
             max: new Date(tLast + tPad),
             height: X_AXIS_H,
             tickNumber: 8,
-            valueFormatter: (v: Date) => v.toLocaleDateString("en-US", { month: "short", year: "numeric" }),
+            valueFormatter: (v: Date) => v.toLocaleDateString("en-US", { month: "short", year: "numeric", timeZone: "UTC" }),
             tickLabelStyle: { fontSize: 14, fill: t.inkSoft },
           },
         ]}
