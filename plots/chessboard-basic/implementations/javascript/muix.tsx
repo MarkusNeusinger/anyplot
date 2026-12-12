@@ -1,7 +1,7 @@
 // anyplot.ai
 // chessboard-basic: Chess Board Grid Visualization
-// Library: muix 9.16.0 | JavaScript 22.23.3
-// Quality: pending | Updated: 2026-10-24
+// Library: muix 9.18.1 | JavaScript 22.23.5
+// Quality: 85/100 | Updated: 2026-12-12
 //# anyplot-orientation: square
 import { BarChart } from "@mui/x-charts/BarChart";
 import { useDrawingArea } from "@mui/x-charts/hooks";
