@@ -1,7 +1,7 @@
 // anyplot.ai
 // parallel-categories-basic: Basic Parallel Categories Plot
-// Library: muix 9.16.0 | JavaScript 22.23.3
-// Quality: 83/100 | Updated: 2026-10-24
+// Library: muix 9.18.1 | JavaScript 22.23.5
+// Quality: 80/100 | Updated: 2026-12-12
 
 import { useState } from "react";
 import { ChartsContainer } from "@mui/x-charts/ChartsContainer";
@@ -25,8 +25,8 @@ const HATCH_OPACITY = 0.45;
 const hatchInk = `color-mix(in srgb, ${t.ink} ${HATCH_OPACITY * 100}%, transparent)`;
 
 // Columns: set these to your data's column names
-const DIMENSIONS = ["Passenger class", "Sex", "Outcome"]; // role: dimension
-const COUNT = "Passengers"; // role: value
+const DIMENSIONS = ["Passenger class", "Sex", "Outcome"]; // role: dimension_
+const COUNT = "Passengers"; // role: count
 
 // Data: replace this block with your own records
 const data: Array<Record<string, string | number>> = [
@@ -81,7 +81,8 @@ function ParallelCategories() {
   const area = useDrawingArea();
   const [hoveredRow, setHoveredRow] = useState<number | null>(null);
 
-  const k = (area.height - GAP * (maxNodes - 1)) / totalCount;
+  const gap = Math.min(GAP, (area.height * 0.25) / Math.max(1, maxNodes - 1));
+  const k = (area.height - gap * (maxNodes - 1)) / totalCount;
   const colCount = columnDefs.length;
   const colX = columnDefs.map((_, ci) => area.left + (ci * area.width) / (colCount - 1));
 
@@ -89,16 +90,9 @@ function ParallelCategories() {
   const colSegs: Array<Array<{ y0: number; y1: number }>> = [];
 
   for (const def of columnDefs) {
-    const heights = new Map<string, number>();
-    for (const row of data) {
-      const name = String(row[def.col]);
-      const h = Number(row[COUNT]) * k;
-      heights.set(name, (heights.get(name) ?? 0) + h);
-    }
-
-    let contentHeight = GAP * (def.order.length - 1);
+    let contentHeight = gap * (def.order.length - 1);
     for (const name of def.order) {
-      contentHeight += heights.get(name) ?? 0;
+      contentHeight += (def.totals.get(name) ?? 0) * k;
     }
 
     let yCursor = area.top + (area.height - contentHeight) / 2;
@@ -106,10 +100,10 @@ function ParallelCategories() {
     const segCursor: Record<string, number> = {};
 
     for (const name of def.order) {
-      const h = heights.get(name) ?? 0;
+      const h = (def.totals.get(name) ?? 0) * k;
       nodesMap[name] = { y0: yCursor, y1: yCursor + h, total: def.totals.get(name) ?? 0 };
       segCursor[name] = yCursor;
-      yCursor += h + GAP;
+      yCursor += h + gap;
     }
     colNodes.push(nodesMap);
 
