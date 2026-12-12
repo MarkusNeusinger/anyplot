@@ -3,7 +3,6 @@
 // Library: muix 9.16.0 | JavaScript 22.23.3
 // Quality: 85/100 | Updated: 2026-10-24
 
-import * as React from "react";
 import { ChartsContainer } from "@mui/x-charts/ChartsContainer";
 import { ScatterPlot } from "@mui/x-charts/ScatterChart";
 import { ChartsXAxis } from "@mui/x-charts/ChartsXAxis";
@@ -29,6 +28,15 @@ const GAP = 10;
 const TICK_LABEL_STYLE = { fontSize: 14, fill: t.inkSoft, fontFamily: FONT };
 const PANEL_MARGIN = { left: 8, right: 16, top: 12, bottom: 8 };
 
+// Seeded linear congruential generator, uniform in [0, 1)
+const makeLcg = (seed: number) => {
+  let state = seed >>> 0;
+  return () => {
+    state = (state * 1664525 + 1013904223) >>> 0;
+    return state / 4294967296;
+  };
+};
+
 // Columns: set these to your data's column names
 const BILL_LENGTH = "Bill length (mm)"; // role: x
 const BILL_DEPTH = "Bill depth (mm)"; // role: y
@@ -45,36 +53,24 @@ const facetSpecs = [
   { col: "Gentoo", row: "Male", xMean: 49.5, xStd: 2.6, yMean: 15.7, yStd: 0.9, n: 45 },
 ];
 
-let lcgState = 42 >>> 0;
-const data: {
-  [BILL_LENGTH]: number;
-  [BILL_DEPTH]: number;
-  [SEX]: string;
-  [SPECIES]: string;
-}[] = [];
+const rand = makeLcg(42);
+const gauss = () => {
+  const u1 = Math.max(rand(), 1e-9);
+  return Math.sqrt(-2 * Math.log(u1)) * Math.cos(2 * Math.PI * rand());
+};
 
-for (const spec of facetSpecs) {
-  for (let i = 0; i < spec.n; i++) {
-    lcgState = (lcgState * 1664525 + 1013904223) >>> 0;
-    const u1 = Math.max(lcgState / 4294967296, 1e-9);
-    lcgState = (lcgState * 1664525 + 1013904223) >>> 0;
-    const u2 = lcgState / 4294967296;
-    const zX = Math.sqrt(-2 * Math.log(u1)) * Math.cos(2 * Math.PI * u2);
-
-    lcgState = (lcgState * 1664525 + 1013904223) >>> 0;
-    const u3 = Math.max(lcgState / 4294967296, 1e-9);
-    lcgState = (lcgState * 1664525 + 1013904223) >>> 0;
-    const u4 = lcgState / 4294967296;
-    const zY = Math.sqrt(-2 * Math.log(u3)) * Math.cos(2 * Math.PI * u4);
-
-    data.push({
+const data = facetSpecs.flatMap((spec) =>
+  Array.from({ length: spec.n }, () => {
+    const zX = gauss();
+    const zY = gauss();
+    return {
       [SPECIES]: spec.col,
       [SEX]: spec.row,
       [BILL_LENGTH]: Number((spec.xMean + spec.xStd * zX).toFixed(2)),
       [BILL_DEPTH]: Number((spec.yMean + spec.yStd * zY).toFixed(2)),
-    });
-  }
-}
+    };
+  })
+);
 
 // Plot: reads only data and the constants above
 const colFacets = [...new Set(data.map((r) => r[SPECIES]))];
