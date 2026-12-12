@@ -13,8 +13,9 @@
   their data code, as Python, R and Julia ones do, and the convention and the
   five library prompts state the JavaScript data rules: dates as ISO strings,
   absent values as `null`, and every time axis in UTC. The contract self-check
-  points a regeneration's `data-block` line at Step 3c in every language.
+  points a regeneration's `data-block` line at Step 3c in every language
+  (#19893).
 - **CI runs the JavaScript checks' tests with Node and Chromium in a job of
   their own.** "Run JavaScript Tests" installs the toolchain impl-generate
   uses, sets `ANYPLOT_REQUIRE_NODE=1`, and runs only when a change touches what
-  those tests exercise.
+  those tests exercise (#19893).
