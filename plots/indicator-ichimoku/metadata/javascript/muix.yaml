@@ -2,9 +2,9 @@ library: muix
 language: javascript
 specification_id: indicator-ichimoku
 created: '2026-08-20T21:33:40Z'
-updated: '2026-12-12T18:56:46Z'
+updated: '2026-12-12T19:06:02Z'
 generated_by: claude-sonnet
-workflow_run: 49012407967
+workflow_run: 49013180208
 issue: 4669
 language_version: 22.23.5
 library_version: 9.18.1
@@ -12,43 +12,39 @@ preview_url_light: https://storage.googleapis.com/anyplot-images/plots/indicator
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/indicator-ichimoku/javascript/muix/plot-dark.png
 preview_html_light: https://storage.googleapis.com/anyplot-images/plots/indicator-ichimoku/javascript/muix/plot-light.html
 preview_html_dark: https://storage.googleapis.com/anyplot-images/plots/indicator-ichimoku/javascript/muix/plot-dark.html
-quality_score: 81
+quality_score: 85
 review:
   strengths:
-  - Composes ChartsContainer + LinePlot + ChartsGrid with a band date axis; the custom
-    layer reads the shared scales through useXScale/useYScale, so every mark sits
-    on the MUI axes
+  - All five Ichimoku lines are MUI X LinePlot series on a composed ChartsContainer
+    with a band date axis; the candle/cloud layer reads the same scales through useXScale/useYScale
   - Kumo tint changes at the interpolated crossover of Span A and Span B, so the green/red
     boundaries sit where the spans actually cross
   - Senkou spans run 26 periods past the last candle into an empty future stretch,
-    and the Chikou Span ends 26 periods before it, as the spec describes
+    and the Chikou Span ends 26 periods before it
   - Hollow green up-candles versus filled red down-candles add a shape cue to the
     conventional colors
-  - Bold title over a monospaced subtitle naming (9, 26, 52), the history window and
-    the projection; chrome theme-correct in both renders
+  - Tenkan/Kijun drawn heavier than the spans, so the signal pair leads; chrome theme-correct
+    in both renders
   weaknesses:
-  - 'LM-01 (code): the main content is drawn by the file, not by muix: candles (lines
-    346-383), Kumo polygons (lines 310-328), Senkou spans (lines 330-343) and Chikou
-    (lines 385-391) are raw SVG in IchimokuLayer; only Tenkan and Kijun are LinePlot
-    series → muix has no candlestick or band-fill series, so at most Senkou A/B and
-    Chikou could be line series (with an area for the cloud). Likely cause: muix X
-    Charts has no OHLC series.'
   - 'Suggestion: the hollow bullish bodies are filled with the page color, which punches
     opaque boxes into the cloud; a transparent fill would let the Kumo show through
     them.'
-  - 'Suggestion: a ChartsTooltip / axis highlight on the composed chart would add
-    OHLC and indicator readouts in the HTML view.'
+  - 'Suggestion: select the series in the <style> block by [data-series="<id>"] instead
+    of by stroke color, so two series sharing a color cannot pick up each other''s
+    dash or width.'
+  - 'Suggestion: a ChartsTooltip / axis highlight would add OHLC and indicator readouts
+    in the HTML view.'
   image_description: |-
     Light render (plot-light.png):
-      Background: warm off-white #FAF8F1, no white panel.
-      Chrome: bold title "indicator-ichimoku · javascript · muix · anyplot.ai" top-left over a monospaced subtitle naming (9, 26, 52), 130 periods Jan 2 to Jul 1 and the 26-period projection; y axis "Price (USD)" 145-162, x axis "Trading date" with Jan 2 ... Jul 19 ticks; subtle horizontal grid; nine-entry legend row at the bottom. All text dark ink and readable.
-      Data: 130 candles (hollow #009E73 up, filled red down) with wicks; purple Tenkan-sen, blue stepped Kijun-sen, cyan solid Senkou Span A starting about Mar 28, plum dashed Senkou Span B starting Apr 19, translucent cloud green Apr 19-May 10 and late Jun-end, red May 10-Jun 20; ochre dashed Chikou ending 26 bars before the last candle; cloud runs 26 periods past Jul 1.
+      Background: warm off-white #FAF8F1.
+      Chrome: bold title "indicator-ichimoku · javascript · muix · anyplot.ai" over a monospaced subtitle (9, 26, 52 · 130 periods Jan 2 to Jul 1 + 26-period projection); y axis "Price (USD)" 145-162, x axis "Trading date" Jan 2 ... Jul 19; subtle horizontal grid; nine-entry legend row at the bottom. All text dark ink and readable.
+      Data: 130 candles (hollow #009E73 up, filled #AE3030 down) with wicks; purple Tenkan-sen and blue stepped Kijun-sen as 3 px lines; cyan Senkou Span A from mid-March, plum dashed Span B from Apr 19; translucent cloud green Apr 19-May 10 and late June onwards, red May 10-Jun 20; ochre dashed Chikou ending 26 bars before the last candle; cloud runs 26 periods past Jul 1 with no candles.
       Legibility verdict: PASS
 
     Dark render (plot-dark.png):
       Background: warm near-black #1A1A17.
-      Chrome: title, subtitle, axis titles, ticks and legend text in light ink; grid subtle; no dark-on-dark text.
-      Data: same colors as the light render (green, red, purple, blue, cyan, plum, ochre); bullish bodies hollow with the dark page color; red cloud slightly more opaque, same hue; all five lines distinguishable.
+      Chrome: title, subtitle, axis titles, ticks and legend in light ink; subtle grid; no dark-on-dark text.
+      Data: categorical colors identical to the light render; bullish bodies hollow with the dark page color; red cloud slightly more opaque, same hue; all five lines distinguishable from each other and the candles.
       Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
@@ -60,29 +56,29 @@ review:
         score: 8
         max: 8
         passed: true
-        comment: Explicit sizes (title 22, subtitle 14 mono, axis titles 15, ticks
+        comment: Explicit sizes (title 22, mono subtitle 14, axis titles 15, ticks
           14, legend 13 px); all text readable in both themes
       - id: VQ-02
         name: No Overlap
         score: 6
         max: 6
         passed: true
-        comment: No text collisions; Chikou/candle crossings are native to the chart
-          type
+        comment: No text collisions; line/candle crossings are native to an Ichimoku
+          overlay
       - id: VQ-03
         name: Element Visibility
         score: 6
         max: 6
         passed: true
-        comment: 130 candles well sized, all lines clear, legend swatches visible
+        comment: 130 candles well sized, all five lines clear, legend swatches visible
           in both themes
       - id: VQ-04
         name: Color Accessibility
         score: 2
         max: 2
         passed: true
-        comment: Green/red candles backed by hollow vs filled bodies; spans also told
-          apart by dash
+        comment: Green/red candles backed by hollow vs filled bodies; Span B and Chikou
+          also told apart by dash
       - id: VQ-05
         name: Layout & Canvas
         score: 4
@@ -95,14 +91,14 @@ review:
         score: 2
         max: 2
         passed: true
-        comment: '''Price (USD)'' and ''Trading date'' describe the axes'
+        comment: '''Price (USD)'' and ''Trading date'''
       - id: VQ-07
         name: Palette Compliance
         score: 2
         max: 2
         passed: true
-        comment: Imprint tokens, semantic green/red candles and cloud, correct backgrounds
-          in both themes
+        comment: 'Imprint tokens; semantic #009E73/#AE3030 for candles and cloud;
+          #FAF8F1 / #1A1A17 backgrounds'
     design_excellence:
       score: 11
       max: 20
@@ -111,22 +107,23 @@ review:
         name: Aesthetic Sophistication
         score: 5
         max: 8
-        passed: false
-        comment: Bold title over a monospaced parameter subtitle, hollow vs filled
+        passed: true
+        comment: Bold title over a monospaced parameter subtitle; hollow vs filled
           candle bodies
       - id: DE-02
         name: Visual Refinement
         score: 3
         max: 6
-        passed: false
-        comment: Legend swatches mirror line weight and dash of each mark; bearish
-          cloud opacity tuned per theme
+        passed: true
+        comment: Legend swatches mirror each mark's weight and dash; bearish cloud
+          opacity tuned per theme; date ticks every 13 bars
       - id: DE-03
         name: Data Storytelling
         score: 3
         max: 6
-        passed: false
-        comment: Subtitle frames the history window against the projected cloud
+        passed: true
+        comment: Tenkan/Kijun drawn heavier (3 px) than the spans (2.4 px), so the
+          signal pair leads; subtitle frames history vs projection
     spec_compliance:
       score: 15
       max: 15
@@ -136,22 +133,21 @@ review:
         score: 5
         max: 5
         passed: true
-        comment: Candlestick chart with Ichimoku lines and Kumo
+        comment: Candlestick chart with the five Ichimoku lines and the Kumo
       - id: SC-02
         name: Required Features
         score: 4
         max: 4
         passed: true
-        comment: 'All Notes and good-version bullets met: green/red candles, five
-          lines, tinted cloud with interpolated crossovers, +26/-26 shifts, all five
-          lines distinct'
+        comment: 'All Notes and C1-C5 met: green/red candles, tinted cloud with interpolated
+          crossovers, +26/-26 shifts, five distinct lines'
       - id: SC-03
         name: Data Mapping
         score: 3
         max: 3
         passed: true
-        comment: Every computed value drawn on the shared price axis; Span A starts
-          where its lookback fills
+        comment: All values on the shared price axis; lines start where their lookback
+          fills
       - id: SC-04
         name: Title & Legend
         score: 3
@@ -167,20 +163,20 @@ review:
         score: 6
         max: 6
         passed: true
-        comment: Bullish and bearish cloud, several crossovers, future projection,
+        comment: Bullish and bearish cloud, several span crossovers, future projection,
           lagging span, Tenkan/Kijun crosses
       - id: DQ-02
         name: Realistic Context
         score: 5
         max: 5
         passed: true
-        comment: Neutral daily equity prices on weekday dates
+        comment: Neutral daily stock prices on weekday dates
       - id: DQ-03
         name: Appropriate Scale
         score: 4
         max: 4
         passed: true
-        comment: 'Prices about 146-161 USD; checked in code: 9/26/52 rolling midpoints,
+        comment: 'Prices 146-161 USD; checked in code: 9/26/52 rolling midpoints,
           Span A=(Tenkan+Kijun)/2, +26 lead, -26 Chikou'
     code_quality:
       score: 10
@@ -191,8 +187,8 @@ review:
         score: 3
         max: 3
         passed: true
-        comment: Top to bottom; the IchimokuLayer component is what muix composition
-          asks for, plus short helpers
+        comment: Top to bottom; IchimokuLayer is the hook-reading layer muix composition
+          asks for
       - id: CQ-02
         name: Reproducibility
         score: 2
@@ -210,7 +206,7 @@ review:
         score: 2
         max: 2
         passed: true
-        comment: No available call replaces the rolling and crossover logic
+        comment: No available call replaces the rolling midpoints or crossover interpolation
       - id: CQ-05
         name: Output & API
         score: 1
@@ -218,39 +214,39 @@ review:
         passed: true
         comment: Default export, skipAnimation, v9 ChartsContainer API
     library_mastery:
-      score: 0
+      score: 4
       max: 10
       items:
       - id: LM-01
         name: Idiomatic Usage
-        score: 0
+        score: 3
         max: 5
-        passed: false
-        comment: The file draws the main content (candles, cloud, spans, Chikou) as
-          raw SVG; LinePlot draws only Tenkan and Kijun (defect line)
+        passed: true
+        comment: All five Ichimoku lines are LinePlot series on a composed ChartsContainer;
+          candles and cloud are a hook-based layer (no OHLC series in muix)
       - id: LM-02
         name: Distinctive Features
-        score: 0
+        score: 1
         max: 5
         passed: false
-        comment: '0: the file draws the data'
+        comment: Nothing beyond what the library prompt mandates
   verdict: APPROVED
   model: claude-opus-5-5
   criteria_version: qc-933b623afc.aqr-60cf7fd770.sg-461c4c05fa.lib-56c14fb5c8
-  rendered_at: '2026-12-12T18:53:41Z'
-  drawn_by_file: file
+  rendered_at: '2026-12-12T19:01:53Z'
 impl_tags:
   dependencies: []
   techniques:
-  - candlestick
-  - custom-svg-layer
-  - fill-between
-  - html-legend
+  - layer-composition
+  - custom-legend
+  - html-export
   patterns:
   - data-generation
+  - explicit-figure
   dataprep:
   - rolling-window
-  - time-shift
+  - time-series
+  - interpolation
   styling:
   - alpha-blending
-  - dashed-lines
+  - edge-highlighting
