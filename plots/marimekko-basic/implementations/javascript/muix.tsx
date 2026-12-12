@@ -1,7 +1,7 @@
 // anyplot.ai
 // marimekko-basic: Basic Marimekko Chart
-// Library: muix 9.16.0 | JavaScript 22.23.3
-// Quality: 87/100 | Updated: 2026-10-24
+// Library: muix 9.18.1 | JavaScript 22.23.5
+// Quality: 81/100 | Updated: 2026-12-12
 
 import { ChartsContainer } from "@mui/x-charts/ChartsContainer";
 import { ChartsYAxis } from "@mui/x-charts/ChartsYAxis";
@@ -62,7 +62,7 @@ const products = [...new Set(data.map((d) => String(d[PRODUCT])))];
 const productColors: string[] = [];
 const productTextColors: string[] = [];
 for (let i = 0; i < products.length; i++) {
-  const hex = t.palette[i];
+  const hex = t.palette[i % t.palette.length];
   productColors.push(hex);
   const c = hex.replace("#", "");
   const r = parseInt(c.slice(0, 2), 16) / 255;
