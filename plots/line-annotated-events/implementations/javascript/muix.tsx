@@ -54,28 +54,29 @@ const data = (() => {
 })();
 
 // Plot: reads only data and the constants above
-// ISO dates are read as local midnight, the frame the time axis places its ticks in
+// ISO dates are read as UTC midnight, the frame the utc axis places its ticks in
 const points = data
   .filter((d) => d[DATE] != null && d[VALUE] != null)
   .sort((a, b) => Date.parse(a[DATE]) - Date.parse(b[DATE]));
+const dates = points.map((d) => new Date(d[DATE]));
+// Only events inside the plotted date range can be placed on the axis
 const events = data
   .filter((d) => d[EVENT_DATE] != null && d[EVENT_LABEL] != null)
+  .filter((d) => Date.parse(d[EVENT_DATE]) >= dates[0] && Date.parse(d[EVENT_DATE]) <= dates[dates.length - 1])
   .sort((a, b) => Date.parse(a[EVENT_DATE]) - Date.parse(b[EVENT_DATE]));
-const dates = points.map((d) => new Date(`${d[DATE]}T00:00:00`));
 const values = points.map((d) => d[VALUE]);
-const eventDates = events.map((e) => new Date(`${e[EVENT_DATE]}T00:00:00`));
+const eventDates = events.map((e) => new Date(e[EVENT_DATE]));
 const n = points.length;
 
 const yLow = Math.min(...values);
 const yHigh = Math.max(...values);
 const yRange = yHigh - yLow;
 
-// One tick on the first day of every month; a time axis applies tickInterval's
-// filter-function form only on ordinal scales, so the filter runs on the dates here
-const monthTicks = dates.filter((d) => d.getDate() === 1);
+// One tick on the first day of every month; the filter runs on the dates here
+const monthTicks = dates.filter((d) => d.getUTCDate() === 1);
 
-const monthFormat = new Intl.DateTimeFormat("en-US", { month: "short" });
-const fullFormat = new Intl.DateTimeFormat("en-US", { month: "short", day: "numeric", year: "numeric" });
+const monthFormat = new Intl.DateTimeFormat("en-US", { month: "short", timeZone: "UTC" });
+const fullFormat = new Intl.DateTimeFormat("en-US", { month: "short", day: "numeric", year: "numeric", timeZone: "UTC" });
 
 const TITLE = "line-annotated-events · javascript · muix · anyplot.ai";
 const SUBTITLE =
@@ -112,9 +113,10 @@ export default function Chart() {
         xAxis={[
           {
             data: dates,
-            scaleType: "time",
+            scaleType: "utc",
             domainLimit: "strict",
             tickInterval: monthTicks,
+            tickMinStep: 24 * 60 * 60 * 1000,
             valueFormatter: (v: Date, context) =>
               context.location === "tick" ? monthFormat.format(v) : fullFormat.format(v),
             label: DATE,
