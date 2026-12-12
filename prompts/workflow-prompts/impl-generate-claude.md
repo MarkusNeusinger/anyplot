@@ -71,7 +71,7 @@ Read these files to understand the requirements:
 When regenerating an existing implementation, you MUST read these BEFORE writing any code:
 
 1. `/tmp/anyplot-prev-review.md` — structured review from the previous attempt: image description, the strengths it credited, its weaknesses `W1`..`Wn` (each tagged `(defect)`, `(suggestion)` or `(older review)`), the criteria checklist, the spec's characteristic bullets `C1`..`Cn`, and, when an earlier regeneration of the pair was kept, why (`## Last kept attempt`, see below). The workflow extracts this automatically from the previous `metadata/{LANGUAGE}/{LIBRARY}.yaml`.
-2. `plots/{SPEC_ID}/implementations/{LANGUAGE}/{LIBRARY}{EXT}` — the previous implementation (`.py` for python, `.R` for r, `.jl` for julia, `.js` for javascript).
+2. `plots/{SPEC_ID}/implementations/{LANGUAGE}/{LIBRARY}{EXT}` — the previous implementation (`.py` for python, `.R` for r, `.jl` for julia, `.js` for javascript, `.tsx` for muix).
 
 **Default regen mindset: incremental improvement, not rewrite.**
 
@@ -207,7 +207,7 @@ If LIBRARY is **matplotlib**, **seaborn**, **plotnine**, **ggplot2**, or **makie
 plots/{SPEC_ID}/implementations/{LANGUAGE}/{LIBRARY}{EXT}
 ```
 
-where `{EXT}` is `.py` for `python`, `.R` for `r`, `.jl` for `julia`, and `.js` for `javascript`.
+where `{EXT}` is `.py` for `python`, `.R` for `r`, `.jl` for `julia`, and `.js` for `javascript` (`.tsx` for `muix`).
 
 The script MUST:
 - Follow the six zones of `prompts/adaptable-code.md`: head (imports, theme tokens, palette, setup) → optional `# Constants` → column constants with `# role:` comments → one `# Data` block that ends in `df` (`const data` in JavaScript) → plot code below `# Plot` → save
