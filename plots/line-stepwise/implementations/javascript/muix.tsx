@@ -31,8 +31,10 @@ const data = schedule.flatMap((block) =>
 );
 
 // Plot: reads only data and the constants above
-const hoursOfDay = data.map((d) => d[X]);
-const setpoints = data.map((d) => d[Y]);
+const rows = data.filter((d) => d[X] != null);
+const hoursOfDay = rows.map((d) => d[X]);
+const setpoints = rows.map((d) => d[Y]);
+const knownSetpoints = setpoints.filter((v) => v != null);
 
 // Unit from the y column's name, e.g. "Setpoint (°F)" -> "°F"
 const Y_UNIT = Y.match(/\(([^)]*)\)\s*$/)?.[1] ?? "";
@@ -45,11 +47,11 @@ const AREA_GRADIENT_ID = "stepAreaFillGradient";
 
 const X_MIN = Math.floor(Math.min(...hoursOfDay));
 const X_MAX = Math.ceil(Math.max(...hoursOfDay));
-const MIN_SETPOINT = Math.min(...setpoints);
-const PEAK_SETPOINT = Math.max(...setpoints);
+const MIN_SETPOINT = Math.min(...knownSetpoints);
+const PEAK_SETPOINT = Math.max(...knownSetpoints);
 const Y_SPAN = PEAK_SETPOINT - MIN_SETPOINT || 1;
-const Y_MIN = Math.floor(MIN_SETPOINT - 0.7 * Y_SPAN);
-const Y_MAX = Math.ceil(PEAK_SETPOINT + 0.6 * Y_SPAN);
+const Y_MIN = Math.floor(MIN_SETPOINT - 0.12 * Y_SPAN);
+const Y_MAX = Math.ceil(PEAK_SETPOINT + 0.12 * Y_SPAN);
 
 export default function Chart() {
   const { width, height } = window.ANYPLOT_SIZE;
