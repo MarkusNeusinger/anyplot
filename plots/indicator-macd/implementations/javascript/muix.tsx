@@ -1,7 +1,7 @@
 // anyplot.ai
 // indicator-macd: MACD Technical Indicator Chart
-// Library: muix 9.16.0 | JavaScript 22.23.3
-// Quality: 87/100 | Updated: 2026-10-24
+// Library: muix 9.18.1 | JavaScript 22.23.5
+// Quality: 86/100 | Updated: 2026-12-12
 
 import { ChartsContainer } from "@mui/x-charts/ChartsContainer";
 import { BarPlot } from "@mui/x-charts/BarChart";
@@ -16,7 +16,7 @@ const t = window.ANYPLOT_TOKENS;
 // Constants
 const FONT = '"Plus Jakarta Sans", "Inter", -apple-system, BlinkMacSystemFont, sans-serif';
 const MONO = '"JetBrains Mono", "SFMono-Regular", Menlo, monospace';
-const Y_AXIS_LABEL = "MACD value";
+const Y_AXIS_LABEL = "MACD value ($)";
 const FAST_EMA_PERIOD = 12;
 const SLOW_EMA_PERIOD = 26;
 const SIGNAL_EMA_PERIOD = 9;
@@ -24,7 +24,6 @@ const Y_PAD_SHARE = 0.1;
 
 // Columns: set these to your data's column names
 const DATE = "Trading date"; // role: date
-const CLOSE = "Close price ($)"; // role: close
 const MACD = "MACD (12, 26)"; // role: macd
 const SIGNAL = "Signal (9)"; // role: signal
 const HISTOGRAM = "MACD histogram"; // role: histogram
@@ -73,23 +72,12 @@ for (let i = 1; i < PERIODS; i += 1) {
   rawSignal.push(rawMacd[i] * sigK + rawSignal[i - 1] * (1 - sigK));
 }
 
-const data: Array<{
-  [DATE]: string;
-  [CLOSE]: number;
-  [MACD]: number;
-  [SIGNAL]: number;
-  [HISTOGRAM]: number;
-}> = [];
-
-for (let i = 0; i < PERIODS; i += 1) {
-  data.push({
-    [DATE]: isoDates[i],
-    [CLOSE]: rawCloses[i],
-    [MACD]: rawMacd[i],
-    [SIGNAL]: rawSignal[i],
-    [HISTOGRAM]: Number((rawMacd[i] - rawSignal[i]).toFixed(3)),
-  });
-}
+const data = isoDates.map((iso, i) => ({
+  [DATE]: iso,
+  [MACD]: rawMacd[i],
+  [SIGNAL]: rawSignal[i],
+  [HISTOGRAM]: Number((rawMacd[i] - rawSignal[i]).toFixed(3)),
+}));
 
 // Plot: reads only data and the constants above
 const nPeriods = data.length;
@@ -101,11 +89,7 @@ const dateFormatter = new Intl.DateTimeFormat("en-US", {
 const formatIsoDate = (iso: string) =>
   dateFormatter.format(new Date(`${iso}T00:00:00Z`));
 
-const unitMatch = CLOSE.match(/\(([^)]+)\)/);
-const closeUnit = unitMatch ? unitMatch[1] : "";
-
 const dateValues = data.map((row) => row[DATE]);
-const closes = data.map((row) => row[CLOSE]);
 const macdLine = data.map((row) => row[MACD]);
 const signalLine = data.map((row) => row[SIGNAL]);
 const histogram = data.map((row) => row[HISTOGRAM]);
@@ -185,9 +169,7 @@ export default function Chart() {
         >
           MACD ({FAST_EMA_PERIOD}, {SLOW_EMA_PERIOD}, {SIGNAL_EMA_PERIOD}) over{" "}
           {nPeriods} periods ({formatIsoDate(dateValues[0])} to{" "}
-          {formatIsoDate(dateValues[dateValues.length - 1])}, close {closeUnit}
-          {closes[0].toFixed(1)} → {closeUnit}
-          {closes[closes.length - 1].toFixed(1)}) · {crossoverCount} signal{" "}
+          {formatIsoDate(dateValues[dateValues.length - 1])}) · {crossoverCount} signal{" "}
           {crossoverCount === 1 ? "crossover" : "crossovers"}
         </div>
       </div>
@@ -253,7 +235,7 @@ export default function Chart() {
             min: Y_MIN,
             max: Y_MAX,
             width: 84,
-            label: closeUnit ? `${Y_AXIS_LABEL} (${closeUnit})` : Y_AXIS_LABEL,
+            label: Y_AXIS_LABEL,
             labelStyle: { fontSize: 15, fill: t.ink, fontWeight: 600 },
             tickLabelStyle: {
               fontSize: 14,

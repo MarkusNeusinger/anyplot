@@ -1,7 +1,7 @@
 // anyplot.ai
 // horizon-basic: Horizon Chart
 // Library: muix 9.18.1 | JavaScript 22.23.5
-// Quality: 88/100 | Updated: 2026-12-12
+// Quality: 89/100 | Updated: 2026-12-12
 import { ChartsContainer } from "@mui/x-charts/ChartsContainer";
 import { AreaPlot } from "@mui/x-charts/LineChart";
 import { Box, Typography } from "@mui/material";
@@ -111,20 +111,18 @@ const seriesData = seriesNames.map((name) => {
 const TITLE = "horizon-basic · javascript · muix · anyplot.ai";
 const TITLE_FONT_SIZE = Math.round(22 * (TITLE.length > 67 ? 67 / TITLE.length : 1));
 
-// Band colors: each step mixes the theme-adaptive diverging midpoint toward a pole
-const mid = parseInt(t.div[1].slice(1), 16);
-const [POS_BAND_COLORS, NEG_BAND_COLORS] = [t.div[2], t.div[0]].map((poleHex) => {
-  const pole = parseInt(poleHex.slice(1), 16);
-  return Array.from({ length: BAND_COUNT }, (_, k) => {
-    const strength = 0.45 + 0.55 * ((k + 1) / BAND_COUNT);
-    const rgb = [16, 8, 0].map((shift) => {
-      const from = (mid >> shift) & 255;
-      const to = (pole >> shift) & 255;
-      return Math.round(from + (to - from) * strength);
-    });
-    return `#${rgb.map((c) => c.toString(16).padStart(2, "0")).join("")}`;
-  });
-});
+// Band colors: steps of the Imprint diverging ramp (fields stops), at equal shares on each side of the midpoint
+const rampAt = (stops, v) => {
+  const x = Math.min(1, Math.max(0, v));
+  const i = Math.max(1, stops.findIndex(([p]) => p >= x));
+  const [[p0, c0], [p1, c1]] = [stops[i - 1], stops[i]];
+  const f = (x - p0) / (p1 - p0);
+  const ch = (c, k) => parseInt(c.slice(1 + 2 * k, 3 + 2 * k), 16);
+  return "#" + [0, 1, 2].map((k) => Math.round(ch(c0, k) + (ch(c1, k) - ch(c0, k)) * f).toString(16).padStart(2, "0")).join("");
+};
+const bandShares = Array.from({ length: BAND_COUNT }, (_, k) => (k + 1) / (2 * BAND_COUNT));
+const POS_BAND_COLORS = bandShares.map((s) => rampAt(t.divFields, 0.5 + s));
+const NEG_BAND_COLORS = bandShares.map((s) => rampAt(t.divFields, 0.5 - s));
 
 // Top half folds positive values upward; bottom half mirrors negatives downward
 const HALVES = [
