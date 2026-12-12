@@ -2,18 +2,17 @@ library: muix
 language: javascript
 specification_id: venn-labeled-items
 created: '2026-06-25T11:56:02Z'
-updated: '2026-11-08T06:48:13Z'
-generated_by: claude-opus-5-5
-adopted_from: 825b77af995b3f816ebf3ac40b0562e42b07d52b (825b77af995b3f816ebf3ac40b0562e42b07d52b)
-workflow_run: 42455962041
+updated: '2026-12-12T23:35:01Z'
+generated_by: claude-sonnet
+workflow_run: 49040323137
 issue: 5364
-language_version: 22.23.4
-library_version: 9.17.0
+language_version: 22.23.5
+library_version: 9.18.1
 preview_url_light: https://storage.googleapis.com/anyplot-images/plots/venn-labeled-items/javascript/muix/plot-light.png
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/venn-labeled-items/javascript/muix/plot-dark.png
 preview_html_light: https://storage.googleapis.com/anyplot-images/plots/venn-labeled-items/javascript/muix/plot-light.html
 preview_html_dark: https://storage.googleapis.com/anyplot-images/plots/venn-labeled-items/javascript/muix/plot-dark.html
-quality_score: 88
+quality_score: 80
 review:
   strengths:
   - Three equally sized circles on an equilateral-triangle layout with pairwise and
@@ -22,30 +21,32 @@ review:
   - Semi-transparent Imprint fills (green, lavender, blue at 0.2 opacity) keep all
     seven zones distinguishable in light and dark
   - Grid-candidate label placement keeps every item fully inside its assigned zone
-    and clear of its neighbours, with no data displacement since position within a
-    zone is a layout choice
+    and clear of its neighbours
   - Item ink is chosen per zone from the blended fill luminance, so every label reads
     in both renders
   - Category names sit outside each circle on the side pointing away from the diagram
-    centre, bold uppercase with letter spacing, so they cannot be taken for items
-  - Uses the community ChartsContainer composition API with useXScale/useYScale hooks
-    to draw a custom SVG layer, since @mui/x-charts has no Venn chart
+    centre, bold uppercase with letter spacing
+  - Square canvas lets the circles and names span the full width
   weaknesses:
+  - 'LM-01 (code): the file draws the data: ChartsContainer receives series={[]} (line
+    212) and the LabeledVenn layer (lines 148-196) draws every circle and label as
+    raw SVG → @mui/x-charts community has no series type that takes set-membership
+    data, so this route earns no LM points; a library series (e.g. a ScatterChart
+    series holding the label positions with a custom marker) would hand the items
+    to the library. Likely cause: no Venn series in the community package.'
   - 'Suggestion: the serif editorial voice of the subtitle could carry into a witty
     descriptive title prefix, as the spec''s Notes allow.'
-  - 'Suggestion: the diagram occupies the central ~55 % of the landscape width; a
-    square canvas would give the circles more presence.'
   image_description: |-
     Light render (plot-light.png):
-      Background: warm off-white, matching #FAF8F1; no axes, ticks or grid.
-      Chrome: bold title "venn-labeled-items · javascript · muix · anyplot.ai" top-left in dark ink, italic serif subtitle "A taxonomy of 15 beverages across 3 traits and 7 zones" in soft ink; category names PRETENTIOUS (above top circle), DELICIOUS (lower-left), AFFORDABLE (lower-right) in bold uppercase dark ink, all outside their circles. All readable.
-      Data: three equal circles — Pretentious #009E73 (first), Delicious #C475FD, Affordable #4467A3 — with ~0.2 fill opacity and solid outlines. 15 item labels in dark text, each inside its zone: Kombucha/Matcha Latte (P), Flat White/Oat Milk Latte/Cold Brew (P∩D), Energy Drink/Sparkling Water (P∩A), Chai (triple), Cappuccino/Espresso (D), Orange Juice/Diner Coffee/Green Tea (D∩A), Tap Water/Herbal Tea (A). No overlaps.
+      Background: warm off-white, matching #FAF8F1, square 2400x2400; no axes, ticks or grid.
+      Chrome: bold title "venn-labeled-items · javascript · muix · anyplot.ai" top-left in dark ink, italic serif subtitle "A taxonomy of 15 beverages across 3 traits and 7 zones" in soft ink; category names PRETENTIOUS (above the top circle), DELICIOUS (lower-left), AFFORDABLE (lower-right) in bold letter-spaced uppercase, all outside their circles. All readable.
+      Data: three equal circles, Pretentious #009E73 (first), Delicious #C475FD, Affordable #4467A3, at 0.2 fill opacity with solid outlines, spanning most of the width. 15 dark item labels each inside its zone: Kombucha/Matcha Latte (P), Flat White/Oat Milk Latte/Cold Brew (P∩D), Sparkling Water/Energy Drink (P∩A), Chai (triple), Cappuccino/Espresso (D), Orange Juice/Diner Coffee/Green Tea (D∩A), Herbal Tea/Tap Water (A). No overlaps.
       Legibility verdict: PASS
 
     Dark render (plot-dark.png):
       Background: warm near-black, matching #1A1A17.
-      Chrome: title, subtitle and category names flip to light ink; all clearly readable, no dark-on-dark.
-      Data: same three palette hues and outlines as light; fills read as darker tinted zones over the dark page, all seven zones distinguishable. Item labels switch to light text and stay readable in every zone. Brand green outline clearly visible.
+      Chrome: title, subtitle and category names flip to light ink; all readable, no dark-on-dark.
+      Data: same three Imprint hues and outlines as light; fills read as tinted zones over the dark page, all seven zones distinguishable. Item labels switch to light text and stay readable in every zone. Brand green outline clearly visible.
       Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
@@ -57,8 +58,9 @@ review:
         score: 8
         max: 8
         passed: true
-        comment: Explicit sizes (title 22, names 22, items 16 CSS px); all text readable
-          in both themes, per-zone item ink
+        comment: Explicit sizes (title 22, subtitle 20, category names 22, items 16
+          CSS px, at or above the tick reference); all text readable in both themes,
+          item ink chosen per zone fill
       - id: VQ-02
         name: No Overlap
         score: 6
@@ -71,7 +73,8 @@ review:
         score: 6
         max: 6
         passed: true
-        comment: Circles, outlines and all 15 labels clearly visible in both themes
+        comment: Circles with 2.5 px outlines and all 15 labels clearly visible in
+          both themes
       - id: VQ-04
         name: Color Accessibility
         score: 2
@@ -84,39 +87,40 @@ review:
         score: 4
         max: 4
         passed: true
-        comment: 3200x1800, diagram centred with generous whitespace, nothing cut
-          off
+        comment: Square drawing on the square canvas; circles and names span the width,
+          whitespace balanced above and below
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
         max: 2
         passed: true
-        comment: No axes by design (N/A); title and subtitle descriptive
+        comment: 'N/A: no axes by design; title and subtitle descriptive'
       - id: VQ-07
         name: Palette Compliance
         score: 2
         max: 2
         passed: true
-        comment: 'First circle #009E73, then #C475FD, #4467A3 in canonical order;
-          backgrounds #FAF8F1 / #1A1A17'
+        comment: 'First circle #009E73, then #C475FD, #4467A3 in canonical order,
+          identical in both themes; backgrounds #FAF8F1 / #1A1A17'
     design_excellence:
-      score: 12
+      score: 10
       max: 20
       items:
       - id: DE-01
         name: Aesthetic Sophistication
-        score: 6
+        score: 5
         max: 8
-        passed: true
-        comment: Italic serif subtitle against sans title, bold letter-spaced uppercase
-          category names, luminance-adaptive item ink
+        passed: false
+        comment: Italic serif subtitle against the sans title (the editorial voice
+          the spec allows), bold letter-spaced uppercase category names, luminance-adaptive
+          item ink
       - id: DE-02
         name: Visual Refinement
-        score: 4
+        score: 3
         max: 6
-        passed: true
-        comment: Placement prefers zone interiors with clearance from outlines; names
-          offset by their own extent along the outward direction
+        passed: false
+        comment: Label placement prefers zone interiors with clearance from outlines;
+          names offset outward by their own extent
       - id: DE-03
         name: Data Storytelling
         score: 2
@@ -138,21 +142,21 @@ review:
         score: 4
         max: 4
         passed: true
-        comment: Equal circles, translucent fills, labels inside zones, names outside
-          on the outer side, gridless background; outside zone unused (permitted)
+        comment: Equal circles (C1), translucent fills (C2), labels inside zones (C3),
+          names outside on the outer side (C4), gridless background; outside zone
+          unused (C5 not triggered)
       - id: SC-03
         name: Data Mapping
         score: 3
         max: 3
         passed: true
-        comment: Every item sits in its assigned zone (all 15 checked against the
-          data)
+        comment: All 15 items sit in their assigned zone, checked against the data
       - id: SC-04
         name: Title & Legend
         score: 3
         max: 3
         passed: true
-        comment: Title in mandated format; no legend needed (N/A)
+        comment: Title in mandated format; no legend needed (N/A per C6)
     data_quality:
       score: 15
       max: 15
@@ -174,7 +178,7 @@ review:
         score: 4
         max: 4
         passed: true
-        comment: 15 items within the 10-25 range; no Check values in the spec
+        comment: 15 items within the 10-25 range; the spec has no Check values
     code_quality:
       score: 10
       max: 10
@@ -184,8 +188,8 @@ review:
         score: 3
         max: 3
         passed: true
-        comment: Linear top-level computation; the one extra component is required
-          for the scale hooks
+        comment: Linear top-level computation; the one component is required by the
+          muix scale hooks
       - id: CQ-02
         name: Reproducibility
         score: 2
@@ -203,7 +207,8 @@ review:
         score: 2
         max: 2
         passed: true
-        comment: Placement search has no library equivalent; no dead code
+        comment: Placement search and luminance blend have no library call to replace
+          them; no dead code
       - id: CQ-05
         name: Output & API
         score: 1
@@ -212,35 +217,34 @@ review:
         comment: Default-exported component sized to ANYPLOT_SIZE, skipAnimation,
           v9 community API
     library_mastery:
-      score: 6
+      score: 0
       max: 10
       items:
       - id: LM-01
         name: Idiomatic Usage
-        score: 4
-        max: 5
-        passed: true
-        comment: ChartsContainer composition with px-unit linear axes hidden via position
-          none and a child layer reading useXScale/useYScale
-      - id: LM-02
-        name: Distinctive Features
-        score: 2
+        score: 0
         max: 5
         passed: false
-        comment: MUI X composition hooks to render a custom chart type inside the
-          container
+        comment: 'The file draws the data: ChartsContainer gets series={[]} and a
+          custom SVG layer draws circles and labels (route note: yes)'
+      - id: LM-02
+        name: Distinctive Features
+        score: 0
+        max: 5
+        passed: false
+        comment: The file draws the data, so no LM credit
   verdict: APPROVED
   model: claude-opus-5-5
-  criteria_version: qc-899b86ffde.aqr-869a70087c.sg-c73b4641dd.lib-f7283eb626
-  rendered_at: '2026-11-08T06:45:44Z'
+  criteria_version: qc-933b623afc.aqr-60cf7fd770.sg-461c4c05fa.lib-56c14fb5c8
+  rendered_at: '2026-12-12T23:31:46Z'
+  drawn_by_file: no_data
 impl_tags:
   dependencies: []
   techniques:
   - patches
   - annotations
-  - layer-composition
-  patterns:
-  - iteration-over-groups
+  - html-export
+  patterns: []
   dataprep: []
   styling:
   - minimal-chrome
