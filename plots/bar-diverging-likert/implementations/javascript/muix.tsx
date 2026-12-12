@@ -1,7 +1,7 @@
 // anyplot.ai
 // bar-diverging-likert: Likert Scale Diverging Bar Chart
-// Library: muix 9.17.0 | JavaScript 22.23.4
-// Quality: 88/100 | Updated: 2026-11-08
+// Library: muix 9.18.1 | JavaScript 22.23.5
+// Quality: 89/100 | Updated: 2026-12-12
 import { BarChart } from "@mui/x-charts/BarChart";
 import { ChartsReferenceLine } from "@mui/x-charts/ChartsReferenceLine";
 import { useXScale, useYScale } from "@mui/x-charts/hooks";
@@ -17,8 +17,8 @@ const LEGEND_H = 48;
 const X_LABEL = "Share of responses (%)";
 const PAD_SHARE = 0.06; // room beyond the longest half-bar
 const MIN_LABEL_PX = 38; // a segment narrower than this keeps no percentage label
-// The style guide's muted anchor (not among the tokens) for the neutral level
-const MUTED = t.theme === "dark" ? "#A8A79F" : "#6B6A63";
+// The marks ramp of imprint_div: [pole, grey midpoint, pole], stops of this render's theme
+const [DIV_LOW, DIV_MID, DIV_HIGH] = t.divMarks.map(([, hex]: [number, string]) => hex);
 const STEP_SHARE = 0.45; // the mild levels sit this far from their pole toward the ramp's midpoint
 const DARK_INK = "#1A1A17";
 const LIGHT_INK = "#FAF8F1";
@@ -56,13 +56,13 @@ const nets = ranked.map((r) => r.net);
 const questions = rows.map((d) => d[QUESTION]);
 
 // Ordered levels take steps of the diverging Imprint ramp: the poles at its ends,
-// the mild levels part-way toward its midpoint, neutral in the muted anchor
+// the mild levels part-way toward its midpoint, neutral on the grey midpoint
 const levelRgb = [
-  [t.div[0], t.div[0], 0],
-  [t.div[0], t.div[1], STEP_SHARE],
-  [MUTED, MUTED, 0],
-  [t.div[2], t.div[1], STEP_SHARE],
-  [t.div[2], t.div[2], 0],
+  [DIV_LOW, DIV_LOW, 0],
+  [DIV_LOW, DIV_MID, STEP_SHARE],
+  [DIV_MID, DIV_MID, 0],
+  [DIV_HIGH, DIV_MID, STEP_SHARE],
+  [DIV_HIGH, DIV_HIGH, 0],
 ].map(([from, to, share]) =>
   [1, 3, 5].map((i) =>
     Math.round(parseInt(String(from).slice(i, i + 2), 16) * (1 - Number(share)) + parseInt(String(to).slice(i, i + 2), 16) * Number(share)),

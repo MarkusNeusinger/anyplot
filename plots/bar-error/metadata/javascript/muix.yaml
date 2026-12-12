@@ -2,13 +2,12 @@ library: muix
 language: javascript
 specification_id: bar-error
 created: '2026-09-02T12:08:59Z'
-updated: '2026-10-24T00:09:51Z'
-generated_by: gemini-4-argon
-adopted_from: a6754ae47632b531aec6e975e6a4b937aa81fea5 (a6754ae47632b531aec6e975e6a4b937aa81fea5)
-workflow_run: 40043200900
+updated: '2026-12-12T15:29:01Z'
+generated_by: claude-sonnet
+workflow_run: 48991083807
 issue: 2376
-language_version: 22.23.3
-library_version: 9.16.0
+language_version: 22.23.5
+library_version: 9.18.1
 preview_url_light: https://storage.googleapis.com/anyplot-images/plots/bar-error/javascript/muix/plot-light.png
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/bar-error/javascript/muix/plot-dark.png
 preview_html_light: https://storage.googleapis.com/anyplot-images/plots/bar-error/javascript/muix/plot-light.html
@@ -18,32 +17,30 @@ review:
   strengths:
   - Error bars drawn as a custom layer through useXScale/useYScale, so every whisker
     and cap sits exactly at value ± SD in the chart's own scales
-  - Error-bar stroke uses the ink token, so it flips black/white with the theme and
-    stands out against both the green bars and the page
+  - Error-bar stroke uses the ink token, so it flips with the theme and stands out
+    against both the green bars and the page
   - Categories sorted by mean descending on horizontal bars from a zero baseline;
     value axis 0–10 spans every error bar
-  - Header legend explicitly names the error bars as 'Standard deviation (±1 SD)'
-    with a capped-whisker glyph matching the marks
+  - Header legend names the error bars 'Standard deviation (±1 SD)' with a capped-whisker
+    glyph matching the marks
   - Semibold 'mean ± SD' labels beside each upper cap give exact values without crowding
     five bars
   weaknesses:
-  - 'Suggestion: the y-axis band (width 140) leaves about 100 px between the ''Support
-    channel'' title and the tick labels; a narrower band would tighten the left edge.'
   - 'Suggestion: tick marks every 0.5 on a 0–10 scale give 21 labels and grid lines;
     a step of 1 would read calmer.'
-  - 'Suggestion: the bar swatch could come from the native ChartsLegend inside ChartsWrapper,
-    keeping only the error-bar glyph hand-drawn.'
+  - 'Suggestion: the y-axis band (width 140) leaves about 100 px between the ''Support
+    channel'' title and the tick labels; a narrower band would tighten the left edge.'
   image_description: |-
     Light render (plot-light.png):
       Background: warm off-white #FAF8F1, not pure white.
-      Chrome: centered bold title "bar-error · javascript · muix · anyplot.ai", subtitle "Support channel: 5 · Respondents per channel: 150", header legend (green swatch "Mean satisfaction score (0–10)", capped-whisker glyph "Standard deviation (±1 SD)"). X axis 0–10 in 0.5 steps titled "Mean satisfaction score (0–10)"; y axis "Support channel" with Live Chat, Phone, Email, Social Media, Self-Service. Dark text throughout, subtle vertical grid. All readable.
-      Data: five horizontal #009E73 bars from zero, sorted descending (8.4, 7.8, 7.2, 6.9, 6.5), each with a near-black 3px error bar and caps through the bar end, labelled "8.4 ± 0.6" … "6.5 ± 1.1" right of the upper cap.
+      Chrome: centered bold title "bar-error · javascript · muix · anyplot.ai", subtitle "Support channel: 5 · Respondents per channel: 150", header legend with a green swatch "Mean satisfaction score (0–10)" and a capped-whisker glyph "Standard deviation (±1 SD)". X axis 0–10 in 0.5 steps titled "Mean satisfaction score (0–10)"; y axis "Support channel" with Live Chat, Phone, Email, Social Media, Self-Service. Dark text throughout, subtle vertical grid. All readable.
+      Data: five horizontal #009E73 bars from zero, sorted descending (8.4, 7.8, 7.2, 6.9, 6.5), each with a near-black 3px error bar with caps through the bar end, labelled "8.4 ± 0.6" … "6.5 ± 1.1" right of the upper cap.
       Legibility verdict: PASS
 
     Dark render (plot-dark.png):
       Background: warm near-black #1A1A17, not pure black.
       Chrome: same layout; title, axis titles, ticks, subtitle and legend in light text; grid subtle dark gray. No dark-on-dark text.
-      Data: bars identical #009E73; error bars and legend glyph flip to light ink and remain clearly visible over green and page.
+      Data: bars identical #009E73 to the light render; error bars and legend glyph flip to light ink and stay clearly visible over green and page.
       Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
@@ -62,14 +59,14 @@ review:
         score: 6
         max: 6
         passed: true
-        comment: No text collisions; value labels sit clear right of each upper cap
+        comment: No collisions; 'mean ± SD' labels sit clear right of each upper cap
       - id: VQ-03
         name: Element Visibility
         score: 6
         max: 6
         passed: true
-        comment: Five wide bars; error bars 3px ink strokes with caps, visible over
-          green and over the page in both themes; legend glyphs match marks
+        comment: Five wide bars; 3px ink error bars with caps visible over green and
+          page in both themes; legend glyphs match the marks
       - id: VQ-04
         name: Color Accessibility
         score: 2
@@ -82,20 +79,21 @@ review:
         score: 4
         max: 4
         passed: true
-        comment: 3200x1800, plot fills canvas, balanced axis titles, nothing cut off
+        comment: 3200x1800, plot fills the canvas, balanced axis titles, nothing cut
+          off
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
         max: 2
         passed: true
-        comment: '''Mean satisfaction score (0–10)'' with scale, ''Support channel'''
+        comment: '''Mean satisfaction score (0–10)'' with scale; ''Support channel'''
       - id: VQ-07
         name: Palette Compliance
         score: 2
         max: 2
         passed: true
-        comment: 'Bars #009E73, backgrounds #FAF8F1 / #1A1A17, chrome from theme tokens;
-          error bars flip ink with theme'
+        comment: 'Bars #009E73 in both renders; backgrounds #FAF8F1 / #1A1A17; chrome
+          and error bars from theme tokens'
     design_excellence:
       score: 11
       max: 20
@@ -105,22 +103,23 @@ review:
         score: 5
         max: 8
         passed: true
-        comment: 'Raised from 4: deliberate title/subtitle/legend hierarchy in a header
-          band and semibold ''8.4 ± 0.6'' value labels set apart from tick text'
+        comment: 'Raised from 4: deliberate title / subtitle / legend hierarchy in
+          a header band; semibold value labels set apart from tick text'
       - id: DE-02
         name: Visual Refinement
         score: 3
         max: 6
         passed: true
-        comment: 'Raised from 2: rounded bar corners and round line caps, value-axis-only
+        comment: 'Raised from 2: rounded bar corners and round line caps; value-axis-only
           grid chosen for horizontal bars'
       - id: DE-03
         name: Data Storytelling
         score: 3
         max: 6
         passed: true
-        comment: 'Raised from 2: per-bar ''mean ± SD'' labels plus respondents-per-channel
-          subtitle let the reader judge overlap and precision directly'
+        comment: 'Raised from 2: per-bar ''mean ± SD'' labels and the respondents
+          subtitle let the reader judge precision directly; descending order guides
+          the eye'
     spec_compliance:
       score: 15
       max: 15
@@ -130,20 +129,21 @@ review:
         score: 5
         max: 5
         passed: true
-        comment: Horizontal bar chart with error bars, no unasked layers
+        comment: Horizontal bar chart with error bars; no unasked layers
       - id: SC-02
         name: Required Features
         score: 4
         max: 4
         passed: true
-        comment: Caps on both ends, legend names ±1 SD, consistent styling, bars from
-          zero, sorted by value
+        comment: Caps at both ends (C2), legend names ±1 SD (C3), consistent styling,
+          zero baseline (C1), sorted by value with even gaps (C4)
       - id: SC-03
         name: Data Mapping
         score: 3
         max: 3
         passed: true
-        comment: Value axis 0–10 from zero, spans every error bar (max upper 9.0)
+        comment: Value axis 0–10 from zero spans every error bar (max upper 9.0);
+          marks at data values
       - id: SC-04
         name: Title & Legend
         score: 3
@@ -160,8 +160,8 @@ review:
         score: 6
         max: 6
         passed: true
-        comment: Error bars of clearly different lengths (0.6–1.1), overlapping neighboring
-          ranges
+        comment: Error bars of clearly different lengths (0.6–1.1) and overlapping
+          neighboring ranges
       - id: DQ-02
         name: Realistic Context
         score: 5
@@ -173,8 +173,8 @@ review:
         score: 4
         max: 4
         passed: true
-        comment: Means 6.5–8.4 and SDs 0.6–1.1 on a 0–10 scale are plausible; no Check
-          values in spec
+        comment: Means 6.5–8.4 and SDs 0.6–1.1 on a 0–10 scale are plausible; spec
+          has no Check values
     code_quality:
       score: 10
       max: 10
@@ -184,8 +184,8 @@ review:
         score: 3
         max: 3
         passed: true
-        comment: Flat data → plot flow; the ErrorBars component is required to use
-          the scale hooks
+        comment: Flat data → plot flow; the ErrorBars component is what the scale
+          hooks require
       - id: CQ-02
         name: Reproducibility
         score: 2
@@ -203,7 +203,8 @@ review:
         score: 2
         max: 2
         passed: true
-        comment: Appropriate complexity, no fake UI
+        comment: Appropriate complexity; the domain is computed by hand because it
+          must include the error-bar bounds, which the series data does not carry
       - id: CQ-05
         name: Output & API
         score: 1
@@ -226,13 +227,13 @@ review:
         name: Distinctive Features
         score: 2
         max: 5
-        passed: false
+        passed: true
         comment: 'Raised from 1: useXScale/useYScale hooks place the error bars in
           the chart''s own band/linear scales'
   verdict: APPROVED
   model: claude-opus-5-5
-  criteria_version: qc-899b86ffde.aqr-869a70087c.sg-c73b4641dd.lib-f7283eb626
-  rendered_at: '2026-10-24T00:07:03Z'
+  criteria_version: qc-933b623afc.aqr-60cf7fd770.sg-461c4c05fa.lib-56c14fb5c8
+  rendered_at: '2026-12-12T15:26:06Z'
 impl_tags:
   dependencies: []
   techniques:
