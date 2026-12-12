@@ -1,7 +1,7 @@
 // anyplot.ai
 // polar-scatter: Polar Scatter Plot
-// Library: muix 9.16.0 | JavaScript 22.23.3
-// Quality: 87/100 | Updated: 2026-10-24
+// Library: muix 9.18.1 | JavaScript 22.23.5
+// Quality: 89/100 | Updated: 2026-12-12
 //# anyplot-orientation: square
 
 import { ChartsDataProvider } from "@mui/x-charts/ChartsDataProvider";
@@ -28,9 +28,9 @@ const LABEL_RADIUS_FACTOR = 1.065;
 const DOMAIN_PAD_FACTOR = 1.11;
 
 // Columns: set these to your data's column names
-const CATEGORY = "Time of Day"; // role: group
+const CATEGORY = "Time of Day"; // role: category
 const BEARING = "Wind Bearing (°)"; // role: theta
-const SPEED = "Wind Speed (m/s)"; // role: r
+const SPEED = "Wind Speed (m/s)"; // role: radius
 
 // Data: replace this block with your own records
 const POINTS_PER_GROUP = 30;
@@ -43,7 +43,7 @@ const GROUP_SEEDS = [
   { name: "Night", meanBearing: 285, meanSpeed: 4, spread: 75 },
 ];
 
-const data: Array<Record<string, string | number>> = [];
+const rows: Array<Record<string, string | number>> = [];
 let lcgState = 42;
 for (const cfg of GROUP_SEEDS) {
   for (let idx = 0; idx < POINTS_PER_GROUP; idx += 1) {
@@ -58,13 +58,14 @@ for (const cfg of GROUP_SEEDS) {
       SPEED_CEIL_CAP,
       Math.max(MIN_SPEED_FLOOR, cfg.meanSpeed + (u2 - 0.5) * cfg.meanSpeed),
     );
-    data.push({
+    rows.push({
       [CATEGORY]: cfg.name,
       [BEARING]: Math.round(bearing * 100) / 100,
       [SPEED]: Math.round(speed * 100) / 100,
     });
   }
 }
+const data = rows;
 
 // Plot: reads only data and the constants above
 const categories: string[] = [];
@@ -90,21 +91,28 @@ for (let deg = 0; deg < FULL_CIRCLE_DEG; deg += SPOKE_STEP_DEG) {
   spokeDegrees.push(deg);
 }
 
-// Choose ring-label bearing at the centre of the 45° sector with fewest points
-const sectorCount = FULL_CIRCLE_DEG / SPOKE_STEP_DEG;
-const sectorCounts = new Array<number>(sectorCount).fill(0);
-for (const row of data) {
-  const b = (((Number(row[BEARING]) % FULL_CIRCLE_DEG) + FULL_CIRCLE_DEG) % FULL_CIRCLE_DEG);
-  const sIdx = Math.min(sectorCount - 1, Math.floor(b / SPOKE_STEP_DEG));
-  sectorCounts[sIdx] += 1;
-}
-let minSectorIdx = 0;
-for (let s = 1; s < sectorCount; s += 1) {
-  if (sectorCounts[s] < sectorCounts[minSectorIdx]) {
-    minSectorIdx = s;
+// Ring-label bearing: the off-spoke bearing whose labels sit farthest from every marker
+const toXY = (bearingDeg: number, radius: number) => [
+  radius * Math.sin((bearingDeg * Math.PI) / 180),
+  radius * Math.cos((bearingDeg * Math.PI) / 180),
+];
+const markerXY = data.map((row) => toXY(Number(row[BEARING]), Number(row[SPEED])));
+let tickSpokeDeg = SPOKE_STEP_DEG / 2;
+let bestClearance = -1;
+for (let deg = 0; deg < FULL_CIRCLE_DEG; deg += 2.5) {
+  if (deg % SPOKE_STEP_DEG < 5 || deg % SPOKE_STEP_DEG > SPOKE_STEP_DEG - 5) continue;
+  let clearance = Infinity;
+  for (const r of rings) {
+    const [lx, ly] = toXY(deg, r);
+    for (const [mx, my] of markerXY) {
+      clearance = Math.min(clearance, Math.hypot(lx - mx, ly - my));
+    }
+  }
+  if (clearance > bestClearance) {
+    bestClearance = clearance;
+    tickSpokeDeg = deg;
   }
 }
-const tickSpokeDeg = minSectorIdx * SPOKE_STEP_DEG + SPOKE_STEP_DEG / 2;
 const tickSpokeRad = (tickSpokeDeg * Math.PI) / 180;
 
 const speedUnitMatch = /\(([^)]+)\)/.exec(SPEED);
@@ -190,7 +198,7 @@ function PolarGrid() {
   );
 }
 
-// Drawn after <ScatterPlot /> so the ring labels stay readable above the markers
+// Drawn before <ScatterPlot /> so the label pills never cover a marker
 function RingLabels() {
   const xScale = useXScale();
   const yScale = useYScale();
@@ -277,8 +285,8 @@ export default function Chart() {
           <ChartsLegend sx={{ fontSize: 15, color: t.inkSoft, gap: 3.5 }} />
           <ChartsSurface>
             <PolarGrid />
-            <ScatterPlot />
             <RingLabels />
+            <ScatterPlot />
           </ChartsSurface>
         </ChartsWrapper>
       </ChartsDataProvider>
