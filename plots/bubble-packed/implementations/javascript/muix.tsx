@@ -4,6 +4,8 @@
 // Quality: 80/100 | Updated: 2026-12-12
 //# anyplot-orientation: square
 import { ChartsContainer } from "@mui/x-charts/ChartsContainer";
+import { ChartsTooltip } from "@mui/x-charts/ChartsTooltip";
+import { ScatterPlot } from "@mui/x-charts/ScatterChart";
 import { useDrawingArea } from "@mui/x-charts/hooks";
 
 const t = window.ANYPLOT_TOKENS;
@@ -90,89 +92,107 @@ const totalValue = records.reduce((sum, d) => sum + d[VALUE], 0);
 const TITLE = "bubble-packed · javascript · muix · anyplot.ai";
 const SUBTITLE = `${records.length} bubbles (${LABEL}) · ${groups.length} groups (${GROUP}) · Area ∝ ${VALUE}, total ${totalValue.toLocaleString("en-US")}`;
 
-function PackedBubblesLayer() {
-  const { left, top, width, height } = useDrawingArea();
-  const radiusScale = Math.sqrt(
-    (FILL_RATIO * width * height) / (Math.PI * (totalValue || 1)),
-  );
+// Drawing-area size in CSS px: the scatter axes below span exactly this box, so one data unit is one pixel
+const { width: CANVAS_W, height: CANVAS_H } = window.ANYPLOT_SIZE;
+const DRAW_W = CANVAS_W - 2 * MARGIN;
+const DRAW_H = CANVAS_H - HEADER_H - 2 * MARGIN;
+const radiusScale = Math.sqrt((FILL_RATIO * DRAW_W * DRAW_H) / (Math.PI * (totalValue || 1)));
 
-  const cols = Math.ceil(Math.sqrt(groups.length));
-  const rows = Math.ceil(groups.length / cols);
+const cols = Math.ceil(Math.sqrt(groups.length));
+const rows = Math.ceil(groups.length / cols);
+const anchors = Object.fromEntries(
+  groups.map((g, idx) => {
+    const col = idx % cols;
+    const row = Math.floor(idx / cols);
+    return [
+      g,
+      {
+        x: DRAW_W * (0.5 + ((col + 0.5) / cols - 0.5) * ANCHOR_SPREAD),
+        y: DRAW_H * (0.5 + ((row + 0.5) / rows - 0.5) * ANCHOR_SPREAD),
+      },
+    ];
+  }),
+);
 
-  const anchors = Object.fromEntries(
-    groups.map((g, idx) => {
-      const col = idx % cols;
-      const row = Math.floor(idx / cols);
-      const ax = left + width * (0.5 + ((col + 0.5) / cols - 0.5) * ANCHOR_SPREAD);
-      const ay = top + height * (0.5 + ((row + 0.5) / rows - 0.5) * ANCHOR_SPREAD);
-      return [g, { x: ax, y: ay }];
-    }),
-  );
+let seedState = 42;
+const bubbles = records.map((d) => {
+  const anchor = anchors[d[GROUP]];
+  seedState = (seedState * 1664525 + 1013904223) % 4294967296;
+  const rx = seedState / 4294967296 - 0.5;
+  seedState = (seedState * 1664525 + 1013904223) % 4294967296;
+  const ry = seedState / 4294967296 - 0.5;
+  return {
+    label: d[LABEL],
+    group: d[GROUP],
+    value: d[VALUE],
+    r: radiusScale * Math.sqrt(Math.max(0, d[VALUE])),
+    x: anchor.x + rx * 60,
+    y: anchor.y + ry * 60,
+  };
+});
 
-  let seedState = 42;
-  const bubbles = records.map((d) => {
-    const groupName = d[GROUP];
-    const anchor = anchors[groupName];
-    seedState = (seedState * 1664525 + 1013904223) % 4294967296;
-    const rx = seedState / 4294967296 - 0.5;
-    seedState = (seedState * 1664525 + 1013904223) % 4294967296;
-    const ry = seedState / 4294967296 - 0.5;
-    return {
-      label: d[LABEL],
-      group: groupName,
-      value: d[VALUE],
-      r: radiusScale * Math.sqrt(Math.max(0, d[VALUE])),
-      x: anchor.x + rx * 60,
-      y: anchor.y + ry * 60,
-    };
-  });
-
-  const resolveCollisions = () => {
-    let maxOverlap = 0;
-    for (let i = 0; i < bubbles.length; i += 1) {
-      for (let j = i + 1; j < bubbles.length; j += 1) {
-        const a = bubbles[i];
-        const c = bubbles[j];
-        const dx = c.x - a.x;
-        const dy = c.y - a.y;
-        const dist = Math.hypot(dx, dy) || 0.01;
-        const minDist = a.r + c.r + PADDING;
-        if (dist < minDist) {
-          const overlap = (minDist - dist) / 2;
-          maxOverlap = Math.max(maxOverlap, overlap);
-          const ux = dx / dist;
-          const uy = dy / dist;
-          a.x -= ux * overlap;
-          a.y -= uy * overlap;
-          c.x += ux * overlap;
-          c.y += uy * overlap;
-        }
+const resolveCollisions = () => {
+  let maxOverlap = 0;
+  for (let i = 0; i < bubbles.length; i += 1) {
+    for (let j = i + 1; j < bubbles.length; j += 1) {
+      const a = bubbles[i];
+      const c = bubbles[j];
+      const dx = c.x - a.x;
+      const dy = c.y - a.y;
+      const dist = Math.hypot(dx, dy) || 0.01;
+      const minDist = a.r + c.r + PADDING;
+      if (dist < minDist) {
+        const overlap = (minDist - dist) / 2;
+        maxOverlap = Math.max(maxOverlap, overlap);
+        const ux = dx / dist;
+        const uy = dy / dist;
+        a.x -= ux * overlap;
+        a.y -= uy * overlap;
+        c.x += ux * overlap;
+        c.y += uy * overlap;
       }
     }
-    return maxOverlap;
-  };
-
-  for (let iter = 0; iter < ITERATIONS; iter += 1) {
-    const pull = ATTRACTION * (1 - iter / ITERATIONS);
-    for (const b of bubbles) {
-      const anchor = anchors[b.group];
-      b.x += (anchor.x - b.x) * pull;
-      b.y += (anchor.y - b.y) * pull;
-    }
-    resolveCollisions();
-    for (const b of bubbles) {
-      b.x = Math.min(left + width - b.r, Math.max(left + b.r, b.x));
-      b.y = Math.min(top + height - b.r, Math.max(top + b.r, b.y));
-    }
   }
-  // Collision-only passes: no attraction or clamp, so no circle ends crossing another
-  let pass = 0;
-  while (pass < 500 && resolveCollisions() > 0.01) pass += 1;
+  return maxOverlap;
+};
 
+for (let iter = 0; iter < ITERATIONS; iter += 1) {
+  const pull = ATTRACTION * (1 - iter / ITERATIONS);
+  for (const b of bubbles) {
+    const anchor = anchors[b.group];
+    b.x += (anchor.x - b.x) * pull;
+    b.y += (anchor.y - b.y) * pull;
+  }
+  resolveCollisions();
+  for (const b of bubbles) {
+    b.x = Math.min(DRAW_W - b.r, Math.max(b.r, b.x));
+    b.y = Math.min(DRAW_H - b.r, Math.max(b.r, b.y));
+  }
+}
+// Collision-only passes: no attraction or clamp, so no circle ends crossing another
+let pass = 0;
+while (pass < 500 && resolveCollisions() > 0.01) pass += 1;
+
+// One scatter series per bubble: the series' markerSize is the circle radius in px
+const bubbleSeries = bubbles.map((b, i) => ({
+  type: "scatter",
+  id: `bubble-${i}`,
+  label: b.label,
+  color: groupMeta[b.group].color,
+  markerSize: b.r,
+  data: [{ id: `bubble-${i}`, x: b.x, y: DRAW_H - b.y }],
+  valueFormatter: () => `${b.group} · ${VALUE}: ${b.value.toLocaleString("en-US")}`,
+}));
+
+// Names and values sit on the circles the scatter series draw
+function BubbleLabels() {
+  const { left, top } = useDrawingArea();
   return (
-    <g>
-      {bubbles.map((b) => {
+    <g pointerEvents="none">
+      {bubbles.map((b, i) => {
         const meta = groupMeta[b.group];
+        const cx = left + b.x;
+        const cy = top + b.y;
         const valueStr = b.value.toLocaleString("en-US");
         const words = b.label.split(" ");
         const singleLineFits = b.label.length * 8.4 + 20 <= b.r * 2 && b.r >= 52;
@@ -192,17 +212,7 @@ function PackedBubblesLayer() {
         const showValue = b.r >= 30;
 
         return (
-          <g key={b.label}>
-            <circle
-              cx={b.x}
-              cy={b.y}
-              r={b.r}
-              fill={meta.color}
-              stroke={t.pageBg}
-              strokeWidth={2}
-            >
-              <title>{`${b.label} (${b.group}) · ${VALUE}: ${valueStr}`}</title>
-            </circle>
+          <g key={i}>
             {showName &&
               nameLines.map((line, idx) => {
                 const baseOffset =
@@ -213,9 +223,9 @@ function PackedBubblesLayer() {
                       : -1;
                 return (
                   <text
-                    key={`${b.label}-line-${idx}`}
-                    x={b.x}
-                    y={b.y + baseOffset}
+                    key={`${i}-line-${idx}`}
+                    x={cx}
+                    y={cy + baseOffset}
                     textAnchor="middle"
                     dominantBaseline="central"
                     fontSize={14}
@@ -228,9 +238,9 @@ function PackedBubblesLayer() {
               })}
             {showValue && (
               <text
-                x={b.x}
+                x={cx}
                 y={
-                  b.y +
+                  cy +
                   (showName
                     ? nameLines.length === 1
                       ? 12
@@ -321,11 +331,16 @@ export default function Chart() {
       <ChartsContainer
         width={width}
         height={surfaceHeight}
-        series={[]}
+        series={bubbleSeries}
+        xAxis={[{ id: "x", min: 0, max: DRAW_W, position: "none" }]}
+        yAxis={[{ id: "y", min: 0, max: DRAW_H, position: "none" }]}
         skipAnimation
         margin={{ top: MARGIN, right: MARGIN, bottom: MARGIN, left: MARGIN }}
+        sx={{ "& .MuiScatterChart-marker": { stroke: t.pageBg, strokeWidth: 2 } }}
       >
-        <PackedBubblesLayer />
+        <ScatterPlot />
+        <BubbleLabels />
+        <ChartsTooltip trigger="item" />
       </ChartsContainer>
     </div>
   );
