@@ -3,15 +3,12 @@
 // Library: muix 9.18.1 | JavaScript 22.23.5
 // Quality: 81/100 | Updated: 2026-12-12
 
-import { ChartsContainer } from "@mui/x-charts/ChartsContainer";
-import { ChartsXAxis } from "@mui/x-charts/ChartsXAxis";
-import { ChartsYAxis } from "@mui/x-charts/ChartsYAxis";
-import { useDrawingArea, useXScale, useYScale } from "@mui/x-charts/hooks";
+import { ScatterChart } from "@mui/x-charts/ScatterChart";
+import { useDrawingArea } from "@mui/x-charts/hooks";
 
 const t = window.ANYPLOT_TOKENS;
 
 // Constants
-const N_MELS = 64; // number of mel filter banks
 const N_FFT = 1024; // STFT frame length in samples (Hann window)
 const HOP = 400; // samples between frame starts
 const DYNAMIC_RANGE_DB = 70; // colour scale spans the peak down to this many dB below it; quieter cells clamp to the low end
@@ -23,6 +20,8 @@ const FREQUENCY_LABEL = "Frequency (Hz, mel-scaled)";
 // Columns: set these to your data's column names
 const TIME = "Time (s)"; // role: extra
 const AMPLITUDE = "Amplitude"; // role: audio_signal
+const SAMPLE_RATE = "Sample rate (Hz)"; // role: sample_rate
+const MEL_BANDS = "Mel bands"; // role: n_mels
 
 // Data: replace this block with your own records, one object per row
 // A sung C-major arpeggio (C4, E4, G4, C5) with three decaying harmonics, 5 Hz vibrato
@@ -51,7 +50,12 @@ const data = (() => {
     );
     const breathyOnset = Math.exp(-time / 0.03) * 0.16 * (2 * rand() - 1);
     const noiseFloor = 0.006 * (2 * rand() - 1);
-    return { [TIME]: time, [AMPLITUDE]: 0.6 * envelope * tone + breathyOnset + noiseFloor };
+    return {
+      [TIME]: time,
+      [AMPLITUDE]: 0.6 * envelope * tone + breathyOnset + noiseFloor,
+      [SAMPLE_RATE]: sampleRate,
+      [MEL_BANDS]: 64,
+    };
   });
 })();
 
@@ -59,7 +63,8 @@ const data = (() => {
 const rows = [...data].sort((a, b) => a[TIME] - b[TIME]);
 const signal = rows.map((d) => d[AMPLITUDE]);
 const tStart = rows[0][TIME];
-const sampleRate = (rows.length - 1) / (rows[rows.length - 1][TIME] - tStart);
+const sampleRate = rows[0][SAMPLE_RATE] ?? (rows.length - 1) / (rows[rows.length - 1][TIME] - tStart);
+const N_MELS = rows[0][MEL_BANDS] ?? 64;
 const nFreq = N_FFT / 2 + 1;
 const frameCount = Math.floor((signal.length - N_FFT) / HOP) + 1;
 
@@ -113,22 +118,15 @@ const rampAt = (stops, v) => {
   return `rgb(${[0, 1, 2].map((k) => Math.round(ch(c0, k) + (ch(c1, k) - ch(c0, k)) * f)).join(",")})`;
 };
 const cells = melPower.flatMap((col, f) =>
-  col.map((p, m) => {
-    const db = Math.max(-DYNAMIC_RANGE_DB, 10 * Math.log10(Math.max(p, 1e-12) / peakPower));
-    const v = (db + DYNAMIC_RANGE_DB) / DYNAMIC_RANGE_DB;
-    const centre = tStart + (f * HOP + N_FFT / 2) / sampleRate;
-    return {
-      key: `${f}-${m}`,
-      t0: centre - frameStep / 2,
-      t1: centre + frameStep / 2,
-      mel0: (m + 0.5) * melStep,
-      mel1: (m + 1.5) * melStep,
-      fill: rampAt(t.seqFields, v),
-    };
-  }),
+  col.map((p, m) => ({
+    id: `${f}-${m}`,
+    x: tStart + (f * HOP + N_FFT / 2) / sampleRate,
+    y: (m + 1) * melStep,
+    db: Math.max(-DYNAMIC_RANGE_DB, 10 * Math.log10(Math.max(p, 1e-12) / peakPower)),
+  })),
 );
-const xMin = cells[0].t0;
-const xMax = cells[cells.length - 1].t1;
+const xMin = cells[0].x - frameStep / 2;
+const xMax = cells[cells.length - 1].x + frameStep / 2;
 const yMin = 0.5 * melStep;
 const yMax = (N_MELS + 0.5) * melStep;
 const melTicks = Array.from(
@@ -151,23 +149,12 @@ const HEADER_H = 92;
 const BAR_W = 22;
 const BAR_GAP = 24;
 
-function MelCells() {
-  const xScale = useXScale();
-  const yScale = useYScale();
-  return (
-    <g shapeRendering="crispEdges">
-      {cells.map((c) => (
-        <rect
-          key={c.key}
-          x={xScale(c.t0)}
-          y={yScale(c.mel1)}
-          width={xScale(c.t1) - xScale(c.t0) + 0.6}
-          height={yScale(c.mel0) - yScale(c.mel1) + 0.6}
-          fill={c.fill}
-        />
-      ))}
-    </g>
-  );
+// Marker slot: the series places and colours each point; the slot only shapes it as a cell
+function CellMarker({ x, y, color }) {
+  const { width, height } = useDrawingArea();
+  const w = width / frameCount + 0.6;
+  const h = height / N_MELS + 0.6;
+  return <rect x={x - w / 2} y={y - h / 2} width={w} height={h} fill={color} shapeRendering="crispEdges" />;
 }
 
 function Colorbar() {
@@ -234,12 +221,37 @@ export default function Chart() {
         <div style={{ fontSize: 26, fontWeight: 600, color: t.ink }}>{TITLE}</div>
         <div style={{ fontSize: 18, color: t.inkSoft }}>{SUBTITLE}</div>
       </div>
-      <ChartsContainer
+      <ScatterChart
         width={width}
         height={height - HEADER_H}
         margin={{ top: 12, right: 156, bottom: 12, left: 24 }}
         skipAnimation
-        series={[]}
+        hideLegend
+        disableVoronoi
+        slots={{ marker: CellMarker }}
+        series={[
+          {
+            id: "mel",
+            label: POWER_LABEL,
+            data: cells.map(({ id, x, y }) => ({ id, x, y })),
+            markerSize: 1,
+            valueFormatter: (_, { dataIndex }) => `${cells[dataIndex].db.toFixed(1)} dB`,
+          },
+        ]}
+        zAxis={[
+          {
+            id: "power",
+            data: cells.map((c) => c.db),
+            min: -DYNAMIC_RANGE_DB,
+            max: 0,
+            colorMap: {
+              type: "continuous",
+              min: -DYNAMIC_RANGE_DB,
+              max: 0,
+              color: (share) => rampAt(t.seqFields, share),
+            },
+          },
+        ]}
         xAxis={[
           {
             scaleType: "linear",
@@ -267,11 +279,8 @@ export default function Chart() {
           },
         ]}
       >
-        <MelCells />
         <Colorbar />
-        <ChartsXAxis />
-        <ChartsYAxis />
-      </ChartsContainer>
+      </ScatterChart>
     </div>
   );
 }
