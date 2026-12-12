@@ -1,7 +1,7 @@
 // anyplot.ai
 // circlepacking-basic: Circle Packing Chart
 // Library: muix 9.18.1 | JavaScript 22.23.5
-// Quality: pending | Updated: 2026-12-12
+// Quality: 88/100 | Updated: 2026-12-12
 //# anyplot-orientation: square
 
 import { ChartsContainer } from "@mui/x-charts/ChartsContainer";
