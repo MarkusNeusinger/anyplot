@@ -1,7 +1,7 @@
 // anyplot.ai
 // polar-basic: Basic Polar Chart
-// Library: muix 9.16.0 | JavaScript 22.23.3
-// Quality: 89/100 | Updated: 2026-10-24
+// Library: muix 9.18.1 | JavaScript 22.23.5
+// Quality: 88/100 | Updated: 2026-12-12
 //# anyplot-orientation: square
 
 import { ChartsContainer } from "@mui/x-charts/ChartsContainer";
@@ -23,7 +23,7 @@ const LABEL_RADIUS_FACTOR = 1.09;
 
 // Columns: set these to your data's column names
 const HOUR = "Hour of Day (h)"; // role: theta
-const KWH = "Electricity Draw (kWh)"; // role: r
+const KWH = "Electricity Draw (kWh)"; // role: radius
 
 // Data: replace this block with your own records
 const data: Array<Record<string, number>> = [
