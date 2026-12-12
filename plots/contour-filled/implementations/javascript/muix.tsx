@@ -71,11 +71,11 @@ const divStops = [t.div[2], t.div[1], t.div[0]].map((hex) => {
   return [(n >> 16) & 255, (n >> 8) & 255, n & 255];
 });
 
-const levels = Array.from({ length: NUM_BANDS }, (_, k) => -vAbs + (k * 2 * vAbs) / NUM_BANDS);
 const levelEdges = Array.from(
   { length: NUM_BANDS + 1 },
   (_, k) => -vAbs + (k * 2 * vAbs) / NUM_BANDS,
 );
+const levels = levelEdges.slice(0, -1);
 
 const bandColors = Array.from({ length: NUM_BANDS }, (_, k) => {
   const pos = k / (NUM_BANDS - 1);
