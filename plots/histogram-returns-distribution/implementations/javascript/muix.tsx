@@ -1,9 +1,11 @@
 // anyplot.ai
 // histogram-returns-distribution: Returns Distribution Histogram
-// Library: muix 9.16.0 | JavaScript 22.23.3
-// Quality: 85/100 | Updated: 2026-10-24
+// Library: muix 9.18.1 | JavaScript 22.23.5
+// Quality: 86/100 | Updated: 2026-12-12
 
-import { ChartsContainer } from "@mui/x-charts/ChartsContainer";
+import { ChartsDataProvider } from "@mui/x-charts/ChartsDataProvider";
+import { ChartsSurface } from "@mui/x-charts/ChartsSurface";
+import { ChartsLegend } from "@mui/x-charts/ChartsLegend";
 import { BarPlot } from "@mui/x-charts/BarChart";
 import { LinePlot } from "@mui/x-charts/LineChart";
 import { ChartsXAxis } from "@mui/x-charts/ChartsXAxis";
@@ -34,13 +36,11 @@ const DAILY_VOL = 1.15;
 const DRIFT = 0.04;
 
 let seed = 42;
+const baseMs = Date.UTC(2025, 0, 2);
 const data: Array<{
   [DATE]: string;
   [RETURNS]: number;
-}> = [];
-
-const baseMs = Date.UTC(2025, 0, 2);
-for (let i = 0; i < N_DAYS; i += 1) {
+}> = Array.from({ length: N_DAYS }, (_, i) => {
   seed = (seed * 1103515245 + 12345) & 0x7fffffff;
   const u1 = Math.max(seed / 0x7fffffff, 1e-12);
   seed = (seed * 1103515245 + 12345) & 0x7fffffff;
@@ -66,11 +66,11 @@ for (let i = 0; i < N_DAYS; i += 1) {
     .toISOString()
     .slice(0, 10);
 
-  data.push({
+  return {
     [DATE]: dateStr,
     [RETURNS]: r,
-  });
-}
+  };
+});
 
 // Plot: reads only data and the constants above
 const unitMatch = RETURNS.match(/\(([^)]+)\)/);
@@ -183,57 +183,10 @@ export default function Chart() {
             {returnUnit})
           </div>
         </div>
-
-        <div
-          style={{
-            display: "flex",
-            alignItems: "center",
-            gap: 24,
-            fontSize: 15,
-            color: t.ink,
-          }}
-        >
-          <div style={{ display: "flex", alignItems: "center", gap: 8 }}>
-            <span
-              style={{
-                width: 16,
-                height: 14,
-                borderRadius: 3,
-                background: CORE_COLOR,
-                display: "inline-block",
-              }}
-            />
-            <span>{CORE_SERIES_LABEL}</span>
-          </div>
-          <div style={{ display: "flex", alignItems: "center", gap: 8 }}>
-            <span
-              style={{
-                width: 16,
-                height: 14,
-                borderRadius: 3,
-                background: TAIL_COLOR,
-                display: "inline-block",
-              }}
-            />
-            <span>{TAIL_SERIES_LABEL}</span>
-          </div>
-          <div style={{ display: "flex", alignItems: "center", gap: 8 }}>
-            <span
-              style={{
-                width: 24,
-                height: 3,
-                borderRadius: 2,
-                background: NORMAL_COLOR,
-                display: "inline-block",
-              }}
-            />
-            <span>{NORMAL_SERIES_LABEL}</span>
-          </div>
-        </div>
       </div>
 
       <div style={{ position: "relative", width, height: chartHeight }}>
-        <ChartsContainer
+        <ChartsDataProvider
           width={width}
           height={chartHeight}
           skipAnimation
@@ -304,12 +257,26 @@ export default function Chart() {
             },
           ]}
         >
-          <ChartsGrid horizontal />
-          <BarPlot skipAnimation borderRadius={2} />
-          <LinePlot skipAnimation />
-          <ChartsXAxis />
-          <ChartsYAxis />
-        </ChartsContainer>
+          <div
+            style={{
+              position: "absolute",
+              top: -headerHeight + 20,
+              right: 44,
+            }}
+          >
+            <ChartsLegend
+              direction="horizontal"
+              slotProps={{ legend: { sx: { fontSize: 15, color: t.ink } } }}
+            />
+          </div>
+          <ChartsSurface>
+            <ChartsGrid horizontal />
+            <BarPlot skipAnimation borderRadius={2} />
+            <LinePlot skipAnimation />
+            <ChartsXAxis />
+            <ChartsYAxis />
+          </ChartsSurface>
+        </ChartsDataProvider>
 
         <div
           style={{
