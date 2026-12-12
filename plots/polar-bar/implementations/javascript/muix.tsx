@@ -19,9 +19,9 @@ const HEADER_HEIGHT = 64;
 const FOOTER_HEIGHT = 56;
 
 // Columns: set these to your data's column names
-const DIRECTION = "Direction"; // role: theta
+const DIRECTION = "Direction"; // role: direction
 const SPEED_BIN = "Wind Speed"; // role: group
-const COUNT = "Observations (obs)"; // role: r
+const COUNT = "Observations (obs)"; // role: frequency
 
 // Data: replace this block with your own records
 const data: Array<Record<string, string | number>> = [
@@ -146,6 +146,9 @@ for (let k = 1; k <= RING_COUNT; k += 1) {
   rings.push(Number((k * ringStep).toFixed(ringDecimals)));
 }
 
+// Ring labels sit on the spoke of the shortest bar, so no label covers a bar
+const quietStack = directionStacks.reduce((a, b) => (b.total < a.total ? b : a));
+
 function WindRoseOverlay() {
   const area = useDrawingArea();
   const cx = area.left + area.width / 2;
@@ -248,19 +251,30 @@ function WindRoseOverlay() {
       })}
 
       {rings.map((level) => {
-        const ty = cy - (level / maxValue) * radius;
+        if (level <= quietStack.total) return null;
+        const tx = cx + (level / maxValue) * radius * Math.cos(quietStack.angle);
+        const ty = cy + (level / maxValue) * radius * Math.sin(quietStack.angle);
         const levelStr = level.toFixed(ringDecimals);
         const tickText = countUnit ? `${levelStr} ${countUnit}` : levelStr;
         const pillWidth = tickText.length * 8.5 + 14;
+        // the outermost label moves inward so it stays clear of the rim labels
+        const shift = level === maxValue ? pillWidth / 2 + 4 : 0;
         return (
           <g key={`tick-${level}`}>
-            <rect x={cx + 6} y={ty - 11} width={pillWidth} height={22} rx={4} fill={t.pageBg} />
+            <rect
+              x={tx - pillWidth / 2 - shift}
+              y={ty - 11}
+              width={pillWidth}
+              height={22}
+              rx={4}
+              fill={t.pageBg}
+            />
             <text
-              x={cx + 12}
+              x={tx - shift}
               y={ty}
               fill={t.inkSoft}
               fontSize={14}
-              textAnchor="start"
+              textAnchor="middle"
               dominantBaseline="central"
             >
               {tickText}
