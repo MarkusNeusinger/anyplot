@@ -1,7 +1,7 @@
 // anyplot.ai
 // streamgraph-basic: Basic Stream Graph
-// Library: muix 9.17.0 | JavaScript 22.23.4
-// Quality: 86/100 | Updated: 2026-11-08
+// Library: muix 9.18.1 | JavaScript 22.23.5
+// Quality: 87/100 | Updated: 2026-12-12
 import { LineChart } from "@mui/x-charts/LineChart";
 import Box from "@mui/material/Box";
 import Typography from "@mui/material/Typography";
@@ -29,14 +29,14 @@ const data = (() => {
     { name: "Jazz", base: 140, amp: 25, freq: 0.5, phase: 3.3, trend: -2.0 },
     { name: "Classical", base: 100, amp: 18, freq: 0.4, phase: 5.1, trend: -1.2 },
   ];
-  const rows: { [k: string]: Date | string | number }[] = [];
+  const rows: { [k: string]: string | number }[] = [];
   for (const g of genres) {
     for (let i = 0; i < 24; i += 1) {
       seed = (seed * 1103515245 + 12345) & 0x7fffffff;
       const wave = Math.sin(i * g.freq * 0.5 + g.phase) * g.amp;
       const noise = (seed / 0x7fffffff - 0.5) * g.amp * 0.3;
       rows.push({
-        [MONTH]: new Date(2024, i, 1),
+        [MONTH]: new Date(Date.UTC(2024, i, 1)).toISOString().slice(0, 10),
         [GENRE]: g.name,
         [HOURS]: Math.round(Math.max(30, g.base + g.trend * i + wave + noise)),
       });
@@ -47,14 +47,14 @@ const data = (() => {
 
 // Plot: reads only data and the constants above
 // Layers are stacked inside-out and mirrored about the middle axis (silhouette), so only their thickness carries a value
-const months = [...new Set(data.map((d) => (d[MONTH] as Date).getTime()))].sort((a, b) => a - b).map((ms) => new Date(ms));
+const months = [...new Set(data.map((d) => new Date(d[MONTH] as string).getTime()))].sort((a, b) => a - b).map((ms) => new Date(ms));
 const genres = [...new Set(data.map((d) => d[GENRE] as string))];
 const series = genres.map((genre, i) => ({
   id: `genre-${i}`,
   label: genre,
   color: t.palette[i],
   data: months.map(
-    (m) => (data.find((d) => d[GENRE] === genre && (d[MONTH] as Date).getTime() === m.getTime())?.[HOURS] as number) ?? null,
+    (m) => (data.find((d) => d[GENRE] === genre && new Date(d[MONTH] as string).getTime() === m.getTime())?.[HOURS] as number) ?? null,
   ),
   area: true,
   stack: "stream",
@@ -67,7 +67,7 @@ const series = genres.map((genre, i) => ({
 const totals = months.map((_, k) => series.reduce((sum, s) => sum + (s.data[k] ?? 0), 0));
 const streamHalf = (Math.max(...totals) / 2) * (1 + Y_PAD_SHARE);
 
-const MONTH_FORMAT: Intl.DateTimeFormatOptions = { month: "short", year: "numeric" };
+const MONTH_FORMAT: Intl.DateTimeFormatOptions = { month: "short", year: "numeric", timeZone: "UTC" };
 const TITLE = "streamgraph-basic · javascript · muix · anyplot.ai";
 const SUBTITLE = `Layer thickness: ${HOURS} · ${months.length} months, ${months[0].toLocaleDateString("en-US", MONTH_FORMAT)} to ${months[months.length - 1].toLocaleDateString("en-US", MONTH_FORMAT)}`;
 const HEADER_H = 76;
@@ -103,7 +103,7 @@ export default function Chart() {
             label: MONTH,
             height: 64,
             valueFormatter: (d: Date) => d.toLocaleDateString("en-US", MONTH_FORMAT),
-            tickInterval: (d: Date) => d.getMonth() % 3 === 0,
+            tickInterval: (d: Date) => d.getUTCMonth() % 3 === 0,
             tickLabelStyle: { fontSize: 14, fill: t.inkSoft },
             labelStyle: { fontSize: 16, fill: t.ink },
           },

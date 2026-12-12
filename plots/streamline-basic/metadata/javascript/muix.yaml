@@ -2,51 +2,50 @@ library: muix
 language: javascript
 specification_id: streamline-basic
 created: '2026-09-09T19:17:51Z'
-updated: '2026-11-08T06:15:28Z'
-generated_by: claude-opus-5-5
-adopted_from: 15621eb45ad257e4dbb2370553f484cc1588efea (15621eb45ad257e4dbb2370553f484cc1588efea)
-workflow_run: 42453311976
+updated: '2026-12-12T22:59:56Z'
+generated_by: claude-sonnet
+workflow_run: 49036952320
 issue: 2861
-language_version: 22.23.4
-library_version: 9.17.0
+language_version: 22.23.5
+library_version: 9.18.1
 preview_url_light: https://storage.googleapis.com/anyplot-images/plots/streamline-basic/javascript/muix/plot-light.png
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/streamline-basic/javascript/muix/plot-dark.png
 preview_html_light: https://storage.googleapis.com/anyplot-images/plots/streamline-basic/javascript/muix/plot-light.html
 preview_html_dark: https://storage.googleapis.com/anyplot-images/plots/streamline-basic/javascript/muix/plot-dark.html
-quality_score: 87
+quality_score: 80
 review:
   strengths:
-  - Streamlines are traced from the bilinear-interpolated (u, v) grid with mask-based
-    seeding from the border inward, giving smooth, non-crossing curves across the
-    whole domain at a balanced density (54 lines)
+  - Streamlines integrated on the bilinear-interpolated (u, v) grid with border-inward
+    mask seeding give smooth, non-crossing curves across the whole domain at a balanced
+    density (54 lines)
   - Equal pixels per data unit on both axes keeps the dipole's geometry undistorted
-  - Field magnitude is encoded with imprint_seq through a MUI X zAxis colorMap; the
-    custom line layer reads useZAxis().colorScale and the same z axis drives a ContinuousColorLegend
-    titled "log₁₀ magnitude"
+  - Field magnitude is encoded on imprint_seq with the theme's marks stops (rampAt(t.seqMarks,
+    v)), and a ContinuousColorLegend titled "log₁₀ magnitude" names it
   - One arrowhead per line, filled in the line's local color, shows flow direction
     without competing with the curves
-  - Composition API (ChartsDataProvider + ChartsSurface + useXScale/useYScale) lets
-    the hand-drawn streamlines share the library's axes and grid; all chrome uses
-    theme tokens and reads well in both themes
-  - 'Physically correct dipole field: lines leave the + charge, enter the - charge,
-    symmetric about both axes'
+  - 'Physically correct dipole: lines leave the + charge, enter the - charge, symmetric
+    about both axes; all chrome uses theme tokens and reads well in both themes'
   weaknesses:
-  - 'Suggestion: the magnitude color varies only subtly along most lines (nearly all
-    read as green); a color range clipped to the percentiles of the plotted values
-    would let the blue end of imprint_seq show where the field is strong.'
+  - 'LM-01, LM-02 (code): the file draws the data itself: ChartsDataProvider gets
+    series={[]} (line 276) and the streamlines and arrowheads are hand-written SVG
+    <path> and <polygon> elements in the Streamlines component (lines 203-242) → hand
+    the traced lines to the library as data, e.g. one LineChart series per streamline
+    (curve: "linear", showMark: false) on the shared linear x/y axes, or note that
+    @mui/x-charts has no streamline mark. Likely cause: the custom SVG layer reading
+    useXScale/useYScale instead of a library series.'
   - 'Suggestion: the color-bar title could name the field ("log₁₀ |E|") so the reader
-    does not have to infer what magnitude is meant.'
+    does not have to infer which magnitude is meant.'
   image_description: |-
     Light render (plot-light.png):
       Background: warm off-white, consistent with #FAF8F1 (not pure white).
-      Chrome: bold dark title "streamline-basic · javascript · muix · anyplot.ai" centered at top, softer subtitle "54 streamlines traced through a 50 × 28 grid of (Ex, Ey), normalized field"; top-right color bar (green to blue, -1.5 to 1.4) labelled "log₁₀ magnitude"; x axis -4.5..4.5 and y axis -2.5..2.5 with 0.5 ticks, axis titles "x (normalized distance)" / "y (normalized distance)"; subtle gray grid both ways. All text dark and readable.
-      Data: 54 smooth, non-crossing streamlines of a dipole field: lines fan out of the source at x≈-1.1 to the left/top/bottom edges, enter the sink at x≈+1.1 from the right, and nested arcs connect the two through the center. One arrowhead per line, pointing away from the source and into the sink. Lines are mostly #009E73 green, shading toward teal-blue near the charges (imprint_seq). Small empty patches around the two charges.
+      Chrome: bold dark title "streamline-basic · javascript · muix · anyplot.ai" centered, softer subtitle "54 streamlines traced through a 50 × 28 grid of (Ex, Ey), normalized field"; top-right color bar labelled "log₁₀ magnitude" (-1.5 to 1.4) running #009E73 green through navy to deep aubergine; axes -4.5..4.5 and -2.5..2.5 with 0.5 ticks, titles "x (normalized distance)" / "y (normalized distance)"; subtle grid both ways. All text dark and readable.
+      Data: 54 smooth, non-crossing streamlines of a dipole field: lines fan out of the source at x≈-1.1, enter the sink at x≈+1.1, nested arcs connect them through the center; one arrowhead per line pointing with the field. Outer lines brand green, darkening to navy near the charges where the field is strong (imprint_seq marks stops, light).
       Legibility verdict: PASS
 
     Dark render (plot-dark.png):
       Background: warm near-black, consistent with #1A1A17 (not pure black).
-      Chrome: title, subtitle, color-bar label and min/max values, tick labels and axis titles all in light ink; grid subtle gray; no dark-on-dark text.
-      Data: identical streamlines, arrowheads and green-to-blue colors to the light render; only the chrome flipped. Brand green clearly visible.
+      Chrome: title, subtitle, color-bar label and values, tick labels and axis titles all in light ink; grid subtle; no dark-on-dark text.
+      Data: identical streamlines and arrows; the continuous ramp uses the dark marks stops (olive #6F7E20 at the weak outer edge, #009E73 green mid-range, pale lavender near the charges), as the theme rule requires. Brand green clearly visible.
       Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
@@ -58,53 +57,53 @@ review:
         score: 8
         max: 8
         passed: true
-        comment: All sizes set explicitly (title 22, subtitle 15, axis labels 16,
-          ticks 14, color-bar 14-15 CSS px, per the muix sizing guidance); readable
-          in both themes, balanced x/y labels and ticks
+        comment: All sizes set explicitly in CSS px per the muix sizing guidance (title
+          22, subtitle 15, axis titles 16, ticks 14, color-bar 14-15); readable in
+          both themes, x/y labels and ticks balanced
       - id: VQ-02
         name: No Overlap
         score: 6
         max: 6
         passed: true
-        comment: No text collisions; arrowheads sit on their own lines; streamlines
-          never cross
+        comment: No text collisions; one arrowhead per line sits on its own line;
+          streamlines never cross
       - id: VQ-03
         name: Element Visibility
         score: 6
         max: 6
         passed: true
-        comment: '54 lines at 2.2 px with round caps and 10 px arrowheads: clearly
-          visible, curves stay the main mark, arrows sparse (one per line)'
+        comment: 54 lines at 2.2 px with round caps and 10 px arrowheads, clearly
+          visible against both pages; arrows sparse, curves stay the main mark
       - id: VQ-04
         name: Color Accessibility
         score: 2
         max: 2
         passed: true
-        comment: Single continuous green-to-blue ramp, no red-green signal; lines
-          contrast well with both backgrounds
+        comment: Single sequential ramp, no red-green signal; every ramp color keeps
+          contrast against its page
       - id: VQ-05
         name: Layout & Canvas
         score: 4
         max: 4
         passed: true
-        comment: Canvas gate passed (3200x1800); equal-aspect plot area fills ~78%
-          of width and most of the height, color bar right-aligned with the plot edge,
-          balanced margins, nothing cut off
+        comment: Canvas gate passed (3200x1800); equal-aspect plot area fills most
+          of the canvas, color bar right-aligned to the plot edge, nothing cut off
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
         max: 2
         passed: true
-        comment: '"x (normalized distance)" / "y (normalized distance)": descriptive
-          with (dimensionless) unit'
+        comment: '"x (normalized distance)" / "y (normalized distance)": descriptive,
+          with the (dimensionless) unit'
       - id: VQ-07
         name: Palette Compliance
         score: 2
         max: 2
         passed: true
-        comment: 'Continuous magnitude on imprint_seq (t.seq[0] #009E73 -> t.seq[1]
-          #4467A3) via zAxis colorMap; backgrounds #FAF8F1 / #1A1A17; chrome theme-correct;
-          data colors identical across themes'
+        comment: 'Continuous magnitude on imprint_seq with the theme''s marks stops
+          via rampAt(t.seqMarks, v) in a zAxis colorMap (light #009E73 -> #024582
+          -> #351E45, dark #6F7E20 -> #009E73 -> #CDD9FF); backgrounds #FAF8F1 / #1A1A17;
+          chrome theme-correct'
     design_excellence:
       score: 10
       max: 20
@@ -114,25 +113,25 @@ review:
         score: 5
         max: 8
         passed: true
-        comment: 'Beyond baseline: equal pixels per data unit so the dipole''s geometry
-          is undistorted; a title/subtitle hierarchy (600 weight ink over inkSoft
-          subtitle); color bar with its quantity label set as a compact header row
-          aligned to the plot''s right edge'
+        comment: 'Beyond baseline: equal pixels per data unit keep the dipole geometry
+          undistorted; title/subtitle hierarchy (600-weight ink over inkSoft subtitle);
+          color bar and its quantity label set as a compact header row aligned to
+          the plot''s right edge'
       - id: DE-02
         name: Visual Refinement
         score: 3
         max: 6
         passed: true
-        comment: Round caps/joins and arrowheads filled in their line's local color;
-          plot area centered by computed margins; grid is full both ways (baseline),
-          so only a modest raise
+        comment: Round caps/joins, arrowheads filled in their line's local color,
+          plot area centered by computed margins; grid is the full baseline grid both
+          ways, so a modest raise
       - id: DE-03
         name: Data Storytelling
         score: 2
         max: 6
         passed: true
-        comment: Data displayed clearly; the magnitude color varies only subtly along
-          most lines, no hierarchy chosen beyond the Notes
+        comment: Data displayed clearly; the color is the Notes-allowed magnitude
+          encoding, no hierarchy chosen beyond the Notes
     spec_compliance:
       score: 15
       max: 15
@@ -150,16 +149,17 @@ review:
         score: 4
         max: 4
         passed: true
-        comment: Smooth non-crossing curves; seeds across the whole domain (border-inward
-          mask seeding) tracing source, sink and the connecting arcs at balanced density;
-          sparse arrows pointing with the field; color bar names the encoded scalar
+        comment: Smooth non-crossing curves (C1); border-inward seeding across the
+          whole domain traces source, sink and the connecting arcs at balanced density
+          (C2); sparse arrows pointing with the field (C3); color bar names the encoded
+          scalar (C4); single field, nothing excluded (C6)
       - id: SC-03
         name: Data Mapping
         score: 3
         max: 3
         passed: true
-        comment: x/y correct, axes span the full grid -4.5..4.5 x -2.5..2.5; lines
-          traced from the bilinear-interpolated field, no displacement
+        comment: x/y correct, axes span the full grid -4.5..4.5 x -2.5..2.5 with readable
+          0.5 ticks; lines integrated on the bilinear field, no displacement
       - id: SC-04
         name: Title & Legend
         score: 3
@@ -176,24 +176,23 @@ review:
         score: 6
         max: 6
         passed: true
-        comment: 'Dipole shows a source, a sink, lines connecting them and lines leaving
-          through the domain edge: the field structures a streamline plot is meant
-          to reveal'
+        comment: Dipole shows a source, a sink, lines connecting them and lines leaving
+          through the domain edge
       - id: DQ-02
         name: Realistic Context
         score: 5
         max: 5
         passed: true
-        comment: 'Electric field of a +/- unit-charge dipole: a real, neutral physics
-          scenario named in the spec''s Applications'
+        comment: 'Electric field of a +/- unit-charge dipole: real, neutral physics
+          named in the spec''s Applications'
       - id: DQ-03
         name: Appropriate Scale
         score: 4
         max: 4
         passed: true
-        comment: 'Checked: E = sum q (r - r_c)/|r - r_c|^3 (lines 45-49); render shows
-          lines leaving the + charge at x=-1.1 and entering the - charge at x=+1.1,
-          mirror symmetry about x=0 and y=0, center arcs pointing +x as expected'
+        comment: 'Checked: E = sum q (r - r_c)/|r - r_c|^3 computed in the data block;
+          render shows lines leaving the + charge at x=-1.1 and entering the - charge
+          at x=+1.1, mirror symmetry about both axes, center arcs pointing +x'
     code_quality:
       score: 10
       max: 10
@@ -203,8 +202,9 @@ review:
         score: 3
         max: 3
         passed: true
-        comment: Module-level data -> plot computation; the one inner component (Streamlines)
-          exists because the scale hooks must run inside ChartsDataProvider
+        comment: 'Top-to-bottom: columns, data, grid/streamline computation, plot;
+          the Streamlines component exists because the scale hooks must run inside
+          ChartsDataProvider, and rampAt is the library prompt''s helper'
       - id: CQ-02
         name: Reproducibility
         score: 2
@@ -222,39 +222,39 @@ review:
         score: 2
         max: 2
         passed: true
-        comment: Hand-written streamline integration and mask seeding; nothing available
-          in @mui/x-charts computes it, so no leanness deduction
+        comment: Streamline integration and mask seeding have no @mui/x-charts equivalent;
+          nothing a named shorter form replaces
       - id: CQ-05
         name: Output & API
         score: 1
         max: 1
         passed: true
         comment: Default-exported component sized to ANYPLOT_SIZE, skipAnimation set,
-          v9 composition API (ChartsDataProvider/ChartsSurface)
+          v9 composition API
     library_mastery:
-      score: 7
+      score: 0
       max: 10
       items:
       - id: LM-01
         name: Idiomatic Usage
-        score: 4
+        score: 0
         max: 5
-        passed: true
-        comment: 'Composition API: ChartsDataProvider + ChartsSurface with ChartsGrid/ChartsXAxis/ChartsYAxis
-          and a custom layer reading useXScale/useYScale, so axes, grid and marks
-          share one scale'
+        passed: false
+        comment: 'The file draws the data: the dataset passed to ChartsDataProvider
+          is series={[]}, and the streamlines and arrowheads are hand-written SVG
+          <path>/<polygon> elements (drawing route rule)'
       - id: LM-02
         name: Distinctive Features
-        score: 3
+        score: 0
         max: 5
-        passed: true
-        comment: 'zAxis continuous colorMap consumed by a custom SVG layer through
-          useZAxis().colorScale, and the same z axis feeding ContinuousColorLegend:
-          MUI X''s z-axis/legend plumbing'
+        passed: false
+        comment: No LM credit while the file draws the data (drawing route rule);
+          the zAxis/ContinuousColorLegend plumbing serves only the hand-drawn layer
   verdict: APPROVED
   model: claude-opus-5-5
-  criteria_version: qc-899b86ffde.aqr-869a70087c.sg-c73b4641dd.lib-f7283eb626
-  rendered_at: '2026-11-08T06:12:03Z'
+  criteria_version: qc-933b623afc.aqr-60cf7fd770.sg-461c4c05fa.lib-56c14fb5c8
+  rendered_at: '2026-12-12T22:56:38Z'
+  drawn_by_file: no_data
 impl_tags:
   dependencies: []
   techniques:
