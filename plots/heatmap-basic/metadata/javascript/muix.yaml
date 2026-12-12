@@ -2,57 +2,51 @@ library: muix
 language: javascript
 specification_id: heatmap-basic
 created: '2026-08-20T20:20:47Z'
-updated: '2026-10-24T09:31:53Z'
-generated_by: gemini-4-argon
-adopted_from: 5b2bcb3e5e4dc5b3685a669c07cf3ab1b9918f69 (5b2bcb3e5e4dc5b3685a669c07cf3ab1b9918f69)
-workflow_run: 40081588596
+updated: '2026-12-12T18:04:15Z'
+generated_by: claude-sonnet
+workflow_run: 49006980076
 issue: 691
-language_version: 22.23.3
-library_version: 9.16.0
+language_version: 22.23.5
+library_version: 9.18.1
 preview_url_light: https://storage.googleapis.com/anyplot-images/plots/heatmap-basic/javascript/muix/plot-light.png
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/heatmap-basic/javascript/muix/plot-dark.png
 preview_html_light: https://storage.googleapis.com/anyplot-images/plots/heatmap-basic/javascript/muix/plot-light.html
 preview_html_dark: https://storage.googleapis.com/anyplot-images/plots/heatmap-basic/javascript/muix/plot-dark.html
-quality_score: 85
+quality_score: 80
 review:
   strengths:
-  - 'Builds the heatmap from the community composition API: ChartsContainer with band
-    x/y axes, a zAxis continuous colorMap, and a custom cell layer that reads useXScale,
-    useYScale, useZColorScale and useDrawingArea, so cells, tick labels and the color
-    scale share one coordinate system without any Pro import'
-  - Diverging Imprint ramp (t.div) centered on zero with a fixed ±1 domain, so the
-    page-colored midpoint sits at 0.0 on the color bar in both themes
-  - In-cell values switch between dark and light ink by the luminance of each cell's
-    fill, staying legible on pale and saturated cells in both renders
+  - 'Composes the heatmap from the community API: ChartsContainer with band x/y axes
+    and a zAxis continuous colorMap read through useZColorScale, so cells, tick labels
+    and the color scale share one coordinate system without a Pro import'
+  - Diverging Imprint fields ramp (t.divFields) on a fixed ±1 domain, so the page-colored
+    midpoint sits at 0.0 on the color bar in both themes
+  - In-cell values switch between dark and light ink by each fill's luminance and
+    stay legible on pale and saturated cells in both renders
   - Color bar spans exactly the grid height with ticks at -1.0 to 1.0 and a rotated
-    'Correlation coefficient' label; axis lines and ticks are disabled so the labels
-    sit cleanly at their cells
-  - Title, subtitle and cell numbers form a clear typographic hierarchy (22 px semibold
-    title, 15 px subtitle, 16 px semibold values)
+    'Correlation coefficient' label; axis lines and ticks disabled so labels sit cleanly
+    at their cells
+  - 'Rows and columns ordered by mean correlation: the positive block gathers top-left
+    and Churn, the only negatively correlated metric, sits at the edge'
   weaknesses:
-  - 'SC-02 (both): rows and columns follow an arbitrary list order (Revenue, Marketing,
-    CSAT, Headcount, R&D, Mkt Share, OpEx, Churn) that is neither alphabetical, by
-    magnitude, nor by similarity, so the strongly correlated pairs (Revenue–Mkt Share
-    0.81, Headcount–OpEx 0.71) sit apart and no block emerges, missing the Notes bullet
-    and the ''rows and columns in a logical order so blocks and gradients emerge''
-    property → order the metrics by similarity (e.g. by mean correlation or a fixed
-    cluster order) so related metrics sit adjacent. Likely cause: the METRIC_NAMES
-    list order.'
-  - 'Suggestion: MUI X community ships a ContinuousColorLegend that could replace
-    the hand-drawn gradient bar.'
+  - 'LM-01 (code): the file draws the data itself — HeatmapCells (lines 120–137) maps
+    its own cells array to SVG <rect> and <text> elements with useXScale/useYScale
+    beside series={[]} (line 179), so MUI X plots no series → hand the matrix to a
+    series MUI X plots; the community package has no heatmap series (Heatmap is Pro-only),
+    so no community call takes this data. Likely cause: Heatmap is Pro-only in MUI
+    X.'
   - 'Suggestion: the 0.08 category gap with rounded corners reads as separate tiles;
-    a slightly thinner gap would tile the matrix more tightly.'
+    a thinner gap would tile the matrix more tightly.'
   image_description: |-
     Light render (plot-light.png):
       Background: warm off-white, consistent with #FAF8F1.
-      Chrome: title "heatmap-basic · javascript · muix · anyplot.ai" in dark semibold at the top, subtitle "Correlation coefficient matrix (8 × 8)" in soft ink below; row labels (Revenue … Churn) right-aligned left of the grid, column labels below the grid, color bar tick labels 1.0/0.5/0.0/-0.5/-1.0 and rotated "Correlation coefficient" label on the right. All text readable, nothing clipped.
-      Data: 8×8 symmetric correlation matrix of rounded tiles; positive values in Imprint blue (diagonal 1.00 deepest), negatives in Imprint red (Churn row/column, strongest -0.78 CSAT–Churn), near-zero cells pale toward the page color. In-cell two-decimal values switch to light text on the dark diagonal and -0.78 cell, dark text elsewhere. Color bar diverges red→page→blue, midpoint at 0.0.
+      Chrome: title "heatmap-basic · javascript · muix · anyplot.ai" in dark semibold at the top, subtitle "Correlation coefficient matrix (8 × 8)" in soft ink; row labels right-aligned left of the grid and column labels below in the order Revenue, Headcount, Mkt Share, Marketing, OpEx, R&D, CSAT, Churn; color bar ticks 1.0 to -1.0 and rotated "Correlation coefficient" label on the right. All text readable, nothing clipped.
+      Data: 8×8 symmetric correlation matrix of rounded tiles; positives in Imprint blue (diagonal 1.00 deepest), negatives in Imprint red (Churn row/column, strongest -0.78 CSAT–Churn), near-zero cells pale toward the page. Positive block top-left, Churn at the right/bottom edge. In-cell two-decimal values in light text on dark cells, dark text elsewhere. Color bar red→page→blue with midpoint at 0.0.
       Legibility verdict: PASS
 
     Dark render (plot-dark.png):
       Background: warm near-black, consistent with #1A1A17.
-      Chrome: title in light ink, subtitle, row/column labels and color bar ticks in light soft ink; no dark-on-dark text.
-      Data: same blue/red endpoint colors as the light render; the diverging midpoint now follows the dark page color, so near-zero cells are dark and all in-cell values switch to light text, all readable. Color bar mirrors the cells.
+      Chrome: title, subtitle, row/column labels and color bar ticks in light ink; no dark-on-dark text.
+      Data: same layout and blue/red endpoints; the fields midpoint follows the dark page, so near-zero cells are dark and all in-cell values switch to light text, all readable. Color bar mirrors the cells.
       Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
@@ -64,7 +58,8 @@ review:
         score: 8
         max: 8
         passed: true
-        comment: Explicit sizes (22/15/16 px); all text readable in both themes
+        comment: Explicit sizes (22 px title, 15 px subtitle/ticks, 16 px semibold
+          values, 14 px color bar ticks); all text readable in both themes
       - id: VQ-02
         name: No Overlap
         score: 6
@@ -76,19 +71,21 @@ review:
         score: 6
         max: 6
         passed: true
-        comment: 64 large cells, color bar clearly visible in both themes
+        comment: 64 large cells and a full-height color bar, clearly visible in both
+          themes
       - id: VQ-04
         name: Color Accessibility
         score: 2
         max: 2
         passed: true
-        comment: Blue/red diverging ramp is CVD-safe; values also printed
+        comment: Blue/red diverging ramp is CVD-safe; values also printed in the cells
       - id: VQ-05
         name: Layout & Canvas
         score: 4
         max: 4
         passed: true
-        comment: 2400×2400 square, balanced margins, no overflow
+        comment: 2400×2400 square canvas well used, balanced margins, nothing cut
+          off
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
@@ -100,7 +97,8 @@ review:
         score: 2
         max: 2
         passed: true
-        comment: imprint_div from t.div centered on zero; correct page backgrounds
+        comment: 'Diverging Imprint fields ramp centered on zero with page-colored
+          midpoint; #FAF8F1 / #1A1A17 backgrounds'
     design_excellence:
       score: 10
       max: 20
@@ -109,22 +107,23 @@ review:
         name: Aesthetic Sophistication
         score: 5
         max: 8
-        passed: true
-        comment: Title/subtitle/semibold value hierarchy beyond baseline
+        passed: false
+        comment: Title / subtitle / semibold in-cell value hierarchy beyond the baseline
       - id: DE-02
         name: Visual Refinement
         score: 3
         max: 6
-        passed: true
-        comment: Axis lines/ticks removed, color bar aligned to the grid height
+        passed: false
+        comment: Axis lines and ticks removed so labels sit at their cells; color
+          bar aligned exactly to the grid height
       - id: DE-03
         name: Data Storytelling
         score: 2
         max: 6
         passed: false
-        comment: Data displayed, no hierarchy chosen beyond the Notes
+        comment: Data displayed; no hierarchy chosen beyond the Notes
     spec_compliance:
-      score: 14
+      score: 15
       max: 15
       items:
       - id: SC-01
@@ -135,23 +134,24 @@ review:
         comment: Basic heatmap, no extra layers
       - id: SC-02
         name: Required Features
-        score: 3
+        score: 4
         max: 4
         passed: true
-        comment: Diverging map, values, color bar present; rows/columns not in a logical
-          order (defect line)
+        comment: Diverging map, in-cell values, color bar, and rows/columns ordered
+          by mean correlation so Churn sits at the edge and the positive block gathers
+          top-left
       - id: SC-03
         name: Data Mapping
         score: 3
         max: 3
         passed: true
-        comment: Each cell at its row/column band
+        comment: Each cell at its row/column band; symmetric matrix
       - id: SC-04
         name: Title & Legend
         score: 3
         max: 3
         passed: true
-        comment: Mandated title; color bar labelled
+        comment: Mandated title; color bar labelled; single continuous encoding
     data_quality:
       score: 15
       max: 15
@@ -161,20 +161,21 @@ review:
         score: 6
         max: 6
         passed: true
-        comment: Positive and negative values exercise the diverging scale
+        comment: Positive and negative values exercise both arms of the diverging
+          scale
       - id: DQ-02
         name: Realistic Context
         score: 5
         max: 5
         passed: true
-        comment: Plausible business-metric correlation matrix, neutral
+        comment: Plausible, neutral business-metric correlation matrix
       - id: DQ-03
         name: Appropriate Scale
         score: 4
         max: 4
         passed: true
-        comment: Symmetric matrix, unit diagonal, values within [-1, 1]; checked in
-          code and render
+        comment: 'Checked in code and render: unit diagonal, symmetric, all values
+          in [-1, 1], strongest pair CSAT–Churn -0.78'
     code_quality:
       score: 10
       max: 10
@@ -184,13 +185,14 @@ review:
         score: 3
         max: 3
         passed: true
-        comment: Only the required component and the colorMap function
+        comment: Reads Imports → Data → Plot; only the default component and a hook-reading
+          layer component the library asks for
       - id: CQ-02
         name: Reproducibility
         score: 2
         max: 2
         passed: true
-        comment: Hard-coded data
+        comment: Hard-coded deterministic data
       - id: CQ-03
         name: Clean Imports
         score: 2
@@ -208,38 +210,36 @@ review:
         score: 1
         max: 1
         passed: true
-        comment: Default export, skipAnimation, v9 ChartsContainer API, sized from
+        comment: Default export, skipAnimation, ChartsContainer v9 API, sized from
           ANYPLOT_SIZE
     library_mastery:
-      score: 6
+      score: 0
       max: 10
       items:
       - id: LM-01
         name: Idiomatic Usage
-        score: 4
-        max: 5
-        passed: true
-        comment: ChartsContainer composition with band axes and drawing-area/scale
-          hooks
-      - id: LM-02
-        name: Distinctive Features
-        score: 2
+        score: 0
         max: 5
         passed: false
-        comment: zAxis continuous colorMap consumed via useZColorScale in a custom
-          layer
+        comment: 'The file draws the data: HeatmapCells draws every cell as an SVG
+          rect beside an empty series (defect line)'
+      - id: LM-02
+        name: Distinctive Features
+        score: 0
+        max: 5
+        passed: false
+        comment: The file draws the data, so no Library Mastery credit
   verdict: APPROVED
   model: claude-opus-5-5
-  criteria_version: qc-899b86ffde.aqr-869a70087c.sg-c73b4641dd.lib-f7283eb626
-  rendered_at: '2026-10-24T09:28:53Z'
+  criteria_version: qc-933b623afc.aqr-60cf7fd770.sg-461c4c05fa.lib-56c14fb5c8
+  rendered_at: '2026-12-12T18:01:14Z'
+  drawn_by_file: no_data
 impl_tags:
   dependencies: []
   techniques:
   - colorbar
   - annotations
-  - layer-composition
   - custom-legend
-  - html-export
   patterns:
   - matrix-construction
   dataprep: []

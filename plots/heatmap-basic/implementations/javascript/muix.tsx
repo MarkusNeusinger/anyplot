@@ -1,7 +1,7 @@
 // anyplot.ai
 // heatmap-basic: Basic Heatmap
-// Library: muix 9.16.0 | JavaScript 22.23.3
-// Quality: 85/100 | Updated: 2026-10-24
+// Library: muix 9.18.1 | JavaScript 22.23.5
+// Quality: 80/100 | Updated: 2026-12-12
 //# anyplot-orientation: square
 import { ChartsContainer } from "@mui/x-charts/ChartsContainer";
 import { ChartsXAxis } from "@mui/x-charts/ChartsXAxis";
@@ -46,25 +46,27 @@ const UPPER_TRIANGLE_ROWS = [
 ];
 
 const parsedUpper = UPPER_TRIANGLE_ROWS.map((s) => s.split(",").map(Number));
-const nMetrics = METRIC_NAMES.length;
-const data: Record<string, string | number>[] = [];
-
-for (let row = 0; row < nMetrics; row++) {
-  for (let col = 0; col < nMetrics; col++) {
-    const minIdx = Math.min(row, col);
-    const maxIdx = Math.max(row, col);
-    const val = row === col ? 1.0 : parsedUpper[minIdx][maxIdx - minIdx - 1];
-    data.push({
-      [ROW_METRIC]: METRIC_NAMES[row],
-      [COL_METRIC]: METRIC_NAMES[col],
-      [CORRELATION]: val,
-    });
-  }
-}
+const data: Record<string, string | number>[] = METRIC_NAMES.flatMap((rowName, row) =>
+  METRIC_NAMES.map((colName, col) => {
+    const lo = Math.min(row, col);
+    const hi = Math.max(row, col);
+    return {
+      [ROW_METRIC]: rowName,
+      [COL_METRIC]: colName,
+      [CORRELATION]: row === col ? 1.0 : parsedUpper[lo][hi - lo - 1],
+    };
+  }),
+);
 
 // Plot: reads only data and the constants above
-const xCategories = Array.from(new Set(data.map((r) => String(r[COL_METRIC]))));
-const yCategories = Array.from(new Set(data.map((r) => String(r[ROW_METRIC]))));
+// Order metrics by their mean correlation with the others so related metrics sit adjacent
+const names = Array.from(new Set(data.map((r) => String(r[COL_METRIC]))));
+const meanCorr = (name: string) => {
+  const others = data.filter((r) => r[ROW_METRIC] === name && r[COL_METRIC] !== name);
+  return others.reduce((sum, r) => sum + Number(r[CORRELATION]), 0) / others.length;
+};
+const xCategories = [...names].sort((a, b) => meanCorr(b) - meanCorr(a));
+const yCategories = xCategories;
 
 const cells = data.map((row, idx) => ({
   id: `${idx}-${row[ROW_METRIC]}-${row[COL_METRIC]}`,
@@ -73,14 +75,17 @@ const cells = data.map((row, idx) => ({
   value: Number(row[CORRELATION]),
 }));
 
-// Three-stop imprint_div ramp: red at 0, page-colored midpoint at 0.5, blue at 1
+// imprint_div (fields): red at 0, page-colored midpoint at 0.5, blue at 1
 const hexToRgb = (hex: string) => [1, 3, 5].map((i) => parseInt(hex.slice(i, i + 2), 16));
-const DIV_STOPS = t.div.map(hexToRgb);
+const DIV_STOPS: [number, string][] = t.divFields;
 
 function divergingColor(frac: number): string {
   const f = Math.min(1, Math.max(0, frac));
-  const [from, to, local] = f < 0.5 ? [DIV_STOPS[0], DIV_STOPS[1], f * 2] : [DIV_STOPS[1], DIV_STOPS[2], (f - 0.5) * 2];
-  const [r, g, b] = from.map((c, i) => Math.round(c + (to[i] - c) * local));
+  const i = Math.max(1, DIV_STOPS.findIndex(([p]) => p >= f));
+  const [[p0, c0], [p1, c1]] = [DIV_STOPS[i - 1], DIV_STOPS[i]];
+  const local = (f - p0) / (p1 - p0);
+  const [from, to] = [hexToRgb(c0), hexToRgb(c1)];
+  const [r, g, b] = from.map((c, k) => Math.round(c + (to[k] - c) * local));
   return `rgb(${r}, ${g}, ${b})`;
 }
 
@@ -99,9 +104,9 @@ function HeatmapCells() {
     <g>
       <defs>
         <linearGradient id="basicHeatmapDivGrad" x1="0" y1="1" x2="0" y2="0">
-          <stop offset="0%" stopColor={t.div[0]} />
-          <stop offset="50%" stopColor={t.div[1]} />
-          <stop offset="100%" stopColor={t.div[2]} />
+          {DIV_STOPS.map(([p, c]) => (
+            <stop key={p} offset={`${p * 100}%`} stopColor={c} />
+          ))}
         </linearGradient>
       </defs>
 
