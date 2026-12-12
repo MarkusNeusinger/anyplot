@@ -34,7 +34,7 @@ const data = [
 ];
 
 // Plot: reads only data and the constants above
-const rows = data.filter((d) => Number.isFinite(d[INERTIA])).sort((a, b) => a[K] - b[K]);
+const rows = data.filter((d) => Number.isFinite(d[K]) && Number.isFinite(d[INERTIA])).sort((a, b) => a[K] - b[K]);
 const ks = rows.map((d) => d[K]);
 const inertia = rows.map((d) => d[INERTIA]);
 const kLo = ks[0];
