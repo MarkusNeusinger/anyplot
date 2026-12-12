@@ -1,7 +1,7 @@
 // anyplot.ai
 // eye-diagram-basic: Signal Integrity Eye Diagram
 // Library: muix 9.18.1 | JavaScript 22.23.5
-// Quality: 79/100 | Updated: 2026-12-12
+// Quality: 85/100 | Updated: 2026-12-12
 import Box from "@mui/material/Box";
 import Typography from "@mui/material/Typography";
 import { ChartsDataProvider } from "@mui/x-charts/ChartsDataProvider";
@@ -10,7 +10,8 @@ import { ChartsSurface } from "@mui/x-charts/ChartsSurface";
 import { ChartsWrapper } from "@mui/x-charts/ChartsWrapper";
 import { ChartsXAxis } from "@mui/x-charts/ChartsXAxis";
 import { ChartsYAxis } from "@mui/x-charts/ChartsYAxis";
-import { useXScale, useYScale, useZColorScale } from "@mui/x-charts/hooks";
+import { ScatterPlot } from "@mui/x-charts/ScatterChart";
+import { useXScale, useYScale } from "@mui/x-charts/hooks";
 
 const t = window.ANYPLOT_TOKENS;
 
@@ -30,6 +31,7 @@ const TIME_BINS = 100; // density cells across the time window
 const VOLTAGE_BINS = 56; // density cells across the voltage range
 const DENSITY_LABEL = "Traces per cell (log scale)";
 const TITLE = "eye-diagram-basic · javascript · muix · anyplot.ai";
+const LEGEND_TICKS = [3, 10, 30]; // round trace counts labelled along the log color bar
 const TITLE_H = 84;
 const LEGEND_W = 150;
 
@@ -98,40 +100,23 @@ const cells = [...tracesByCell].map(([key, traces]) => {
   const ti = Math.floor(key / VOLTAGE_BINS);
   const vi = key % VOLTAGE_BINS;
   return {
-    key,
-    time0: timeMin + ti * timeStep,
-    time1: timeMin + (ti + 1) * timeStep,
-    voltage0: voltageMin + vi * voltageStep,
-    voltage1: voltageMin + (vi + 1) * voltageStep,
-    logCount: Math.log(traces.size),
+    id: key,
+    x: timeMin + (ti + 0.5) * timeStep,
+    y: voltageMin + (vi + 0.5) * voltageStep,
+    colorValue: Math.log(traces.size),
   };
 });
-const logCountMax = Math.max(...cells.map((c) => c.logCount));
+const logCountMax = Math.max(...cells.map((c) => c.colorValue));
 const traceCount = new Set(samples.map((d) => d[TRACE])).size;
 const subtitle = `${traceCount} overlaid traces · ${Math.round(samples.length / traceCount)} samples per trace · ${TIME_BINS} × ${VOLTAGE_BINS} density cells`;
 
-function DensityCells() {
+// Square density marker: each scatter point is one cell, sized from the chart's own axis scales
+function CellMarker({ x, y, color }: { x: number; y: number; color: string }) {
   const xScale = useXScale() as unknown as (v: number) => number;
   const yScale = useYScale() as unknown as (v: number) => number;
-  const colorScale = useZColorScale() as unknown as (v: number) => string;
-  return (
-    <g>
-      {cells.map((c) => {
-        const x0 = xScale(c.time0);
-        const y1 = yScale(c.voltage1);
-        return (
-          <rect
-            key={c.key}
-            x={x0}
-            y={y1}
-            width={xScale(c.time1) - x0 + 0.5}
-            height={yScale(c.voltage0) - y1 + 0.5}
-            fill={colorScale(c.logCount)}
-          />
-        );
-      })}
-    </g>
-  );
+  const w = Math.abs(xScale(timeStep) - xScale(0)) + 0.5;
+  const h = Math.abs(yScale(voltageStep) - yScale(0)) + 0.5;
+  return <rect x={x - w / 2} y={y - h / 2} width={w} height={h} fill={color} />;
 }
 
 export default function Chart() {
@@ -145,7 +130,7 @@ export default function Chart() {
       <ChartsDataProvider
         width={width - LEGEND_W}
         height={height - TITLE_H}
-        series={[]}
+        series={[{ type: "scatter", id: "density", data: cells, markerSize: 6 }]}
         skipAnimation
         margin={{ top: 12, right: 24, bottom: 20, left: 24 }}
         xAxis={[
@@ -196,14 +181,31 @@ export default function Chart() {
             <Typography sx={{ fontSize: 15, color: t.ink, textAlign: "center", lineHeight: 1.3, maxWidth: 120, mb: "10px" }}>
               {DENSITY_LABEL}
             </Typography>
-            <ContinuousColorLegend
-              direction="vertical"
-              thickness={20}
-              labelPosition="end"
-              minLabel={({ value }) => String(Math.round(Math.exp(Number(value))))}
-              maxLabel={({ value }) => String(Math.round(Math.exp(Number(value))))}
-              sx={{ flex: 1, color: t.inkSoft, fontSize: 14 }}
-            />
+            <Box sx={{ position: "relative", flex: 1, width: "100%", display: "flex", justifyContent: "center" }}>
+              <ContinuousColorLegend
+                direction="vertical"
+                thickness={20}
+                labelPosition="end"
+                minLabel={({ value }) => String(Math.round(Math.exp(Number(value))))}
+                maxLabel={({ value }) => String(Math.round(Math.exp(Number(value))))}
+                sx={{ height: "100%", color: t.inkSoft, fontSize: 14 }}
+              />
+              {LEGEND_TICKS.filter((v) => Math.log(v) < logCountMax).map((v) => (
+                <Typography
+                  key={v}
+                  sx={{
+                    position: "absolute",
+                    left: "calc(50% + 14px)",
+                    top: `${(1 - Math.log(v) / logCountMax) * 100}%`,
+                    transform: "translateY(-50%)",
+                    fontSize: 14,
+                    color: t.inkSoft,
+                  }}
+                >
+                  {v}
+                </Typography>
+              ))}
+            </Box>
           </Box>
           <ChartsSurface
             sx={{
@@ -211,7 +213,7 @@ export default function Chart() {
               "& .MuiChartsAxis-tick": { stroke: t.inkSoft },
             }}
           >
-            <DensityCells />
+            <ScatterPlot slots={{ marker: CellMarker as never }} />
             <ChartsXAxis />
             <ChartsYAxis />
           </ChartsSurface>
