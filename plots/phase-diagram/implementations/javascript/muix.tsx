@@ -1,7 +1,7 @@
 // anyplot.ai
 // phase-diagram: Phase Diagram (State Space Plot)
-// Library: muix 9.16.0 | JavaScript 22.23.3
-// Quality: pending | Updated: 2026-10-23
+// Library: muix 9.18.1 | JavaScript 22.23.5
+// Quality: 89/100 | Updated: 2026-12-12
 
 import { ChartsDataProvider } from "@mui/x-charts/ChartsDataProvider";
 import { ChartsSurface } from "@mui/x-charts/ChartsSurface";
