@@ -85,20 +85,20 @@ classes.forEach((trueClass, row) => {
   });
 });
 
-function mixHex(hexA: string, hexB: string, ratio: number) {
-  const a = parseInt(hexA.slice(1), 16);
-  const b = parseInt(hexB.slice(1), 16);
-  const channel = (shift: number) => {
-    const av = (a >> shift) & 255;
-    const bv = (b >> shift) & 255;
-    return Math.round(av + (bv - av) * ratio);
-  };
-  return `#${[16, 8, 0].map((shift) => channel(shift).toString(16).padStart(2, "0")).join("")}`;
+// Imprint sequential ramp (fields stops: coloured cells fill the plot), interpolated by position
+function rampAt(stops: [number, string][], v: number) {
+  if (!Number.isFinite(v)) return "transparent";
+  const x = Math.min(1, Math.max(0, v));
+  const i = Math.max(1, stops.findIndex(([p]) => p >= x));
+  const [[p0, c0], [p1, c1]] = [stops[i - 1], stops[i]];
+  const f = (x - p0) / (p1 - p0);
+  const ch = (c: string, k: number) => parseInt(c.slice(1 + 2 * k, 3 + 2 * k), 16);
+  return "#" + [0, 1, 2].map((k) => Math.round(ch(c0, k) + (ch(c1, k) - ch(c0, k)) * f).toString(16).padStart(2, "0")).join("");
 }
 
+// A power curve keeps small confusions visibly apart from the near-empty cells
 function sequentialColor(t: number) {
-  const [low, high] = tokens.seq;
-  return mixHex(low, high, Math.pow(t, 0.45));
+  return rampAt(tokens.seqFields, Math.pow(t, 0.45));
 }
 
 function relativeLuminance(hex: string) {
