@@ -1,7 +1,7 @@
 // anyplot.ai
 // heatmap-chromagram: Music Chromagram (Pitch Class Distribution over Time)
-// Library: muix 9.16.0 | JavaScript 22.23.3
-// Quality: 87/100 | Updated: 2026-10-24
+// Library: muix 9.18.1 | JavaScript 22.23.5
+// Quality: 80/100 | Updated: 2026-12-12
 import Box from "@mui/material/Box";
 import Typography from "@mui/material/Typography";
 import { ChartsDataProvider } from "@mui/x-charts/ChartsDataProvider";
@@ -19,8 +19,6 @@ const { width, height } = window.ANYPLOT_SIZE;
 const TITLE = "heatmap-chromagram · javascript · muix · anyplot.ai";
 const FONT = "Inter, system-ui, sans-serif";
 const PITCH_CLASSES = ["C", "C#", "D", "D#", "E", "F", "F#", "G", "G#", "A", "A#", "B"];
-const ENERGY_MIN = 0;
-const ENERGY_MAX = 1;
 const LEGEND_W = 110;
 const LEGEND_H = 520;
 
@@ -35,51 +33,31 @@ const N_FRAMES = 80;
 const SEC_PER_FRAME = 0.05;
 
 const CHORD_SECTIONS = [
-  "C major|0,4,7|0|20",
-  "G major|7,11,2|20|40",
-  "A minor|9,0,4|40|60",
-  "F major|5,9,0|60|80",
-];
-
-const parsedChords = CHORD_SECTIONS.map((s) => {
-  const [label, pcsStr, startStr, endStr] = s.split("|");
-  const pcs = pcsStr.split(",").map(Number);
-  const overtones = pcs.map((p) => (p + 7) % 12);
-  return {
-    label,
-    pcs,
-    overtones,
-    start: Number(startStr),
-    end: Number(endStr),
-  };
-});
+  { label: "C major", pcs: [0, 4, 7], start: 0, end: 20 },
+  { label: "G major", pcs: [7, 11, 2], start: 20, end: 40 },
+  { label: "A minor", pcs: [9, 0, 4], start: 40, end: 60 },
+  { label: "F major", pcs: [5, 9, 0], start: 60, end: 80 },
+].map((c) => ({ ...c, overtones: c.pcs.map((p) => (p + 7) % 12) }));
 
 let lcgState = 42 >>> 0;
-const data: Record<string, string | number>[] = [];
-
-for (let pc = 0; pc < PITCH_CLASSES.length; pc++) {
-  const pitchName = PITCH_CLASSES[pc];
-  for (let f = 0; f < N_FRAMES; f++) {
+const data: Record<string, string | number>[] = PITCH_CLASSES.flatMap((pitchName, pc) =>
+  Array.from({ length: N_FRAMES }, (_, f) => {
     lcgState = (((lcgState * 1664525) >>> 0) + 1013904223) >>> 0;
     const randVal = lcgState / 0x100000000;
-    const chord = parsedChords.find((c) => f >= c.start && f < c.end)!;
-    const isActive = chord.pcs.includes(pc);
-    const isOvertone = chord.overtones.includes(pc);
-    const rawEnergy = isActive
+    const chord = CHORD_SECTIONS.find((c) => f >= c.start && f < c.end)!;
+    const rawEnergy = chord.pcs.includes(pc)
       ? 0.65 + randVal * 0.3
-      : isOvertone
+      : chord.overtones.includes(pc)
         ? 0.22 + randVal * 0.18
         : randVal * 0.16;
-    const energy = Number(Math.min(ENERGY_MAX, rawEnergy).toFixed(4));
-    const timeSec = Number((f * SEC_PER_FRAME).toFixed(3));
-    data.push({
-      [TIME]: timeSec,
+    return {
+      [TIME]: Number((f * SEC_PER_FRAME).toFixed(3)),
       [PITCH_CLASS]: pitchName,
-      [ENERGY]: energy,
+      [ENERGY]: Number(Math.min(1, rawEnergy).toFixed(4)),
       [CHORD]: chord.label,
-    });
-  }
-}
+    };
+  }),
+);
 
 // Plot: reads only data and the constants above
 const pitchOrder = Array.from(new Set(data.map((r) => String(r[PITCH_CLASS]))));
@@ -111,6 +89,30 @@ for (const tVal of uniqueTimes) {
   }
 }
 const chordDividers = chordSpans.slice(1).map((c) => c.startSec);
+
+const energies = data.map((r) => Number(r[ENERGY]));
+const energyMin = Math.min(...energies);
+const energyMax = Math.max(...energies);
+
+// Imprint sequential ramp (fields stops): cells fill the plot
+const rampAt = (stops: [number, string][], v: number) => {
+  if (!Number.isFinite(v)) return "transparent";
+  const x = Math.min(1, Math.max(0, v));
+  const i = Math.max(1, stops.findIndex(([p]) => p >= x));
+  const [[p0, c0], [p1, c1]] = [stops[i - 1], stops[i]];
+  const f = (x - p0) / (p1 - p0);
+  const ch = (c: string, k: number) => parseInt(c.slice(1 + 2 * k, 3 + 2 * k), 16);
+  return (
+    "#" +
+    [0, 1, 2]
+      .map((k) =>
+        Math.round(ch(c0, k) + (ch(c1, k) - ch(c0, k)) * f)
+          .toString(16)
+          .padStart(2, "0"),
+      )
+      .join("")
+  );
+};
 
 const cells = data.map((row, idx) => {
   const timeSec = Number(row[TIME]);
@@ -202,9 +204,9 @@ export default function Chart() {
         {
           colorMap: {
             type: "continuous",
-            min: ENERGY_MIN,
-            max: ENERGY_MAX,
-            color: [t.seq[0], t.seq[1]],
+            min: energyMin,
+            max: energyMax,
+            color: (v: number) => rampAt(t.seqFields, v),
           },
         },
       ]}

@@ -2,53 +2,55 @@ library: muix
 language: javascript
 specification_id: heatmap-calendar
 created: '2026-07-23T22:24:51Z'
-updated: '2026-11-08T07:04:23Z'
-generated_by: claude-opus-5-5
-adopted_from: eee08c18394550bb10b728a987147e600a9b2908 (eee08c18394550bb10b728a987147e600a9b2908)
-workflow_run: 42438680806
+updated: '2026-12-12T18:05:27Z'
+generated_by: claude-sonnet
+workflow_run: 49007146403
 issue: 1010
-language_version: 22.23.4
-library_version: 9.17.0
+language_version: 22.23.5
+library_version: 9.18.1
 preview_url_light: https://storage.googleapis.com/anyplot-images/plots/heatmap-calendar/javascript/muix/plot-light.png
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/heatmap-calendar/javascript/muix/plot-dark.png
 preview_html_light: https://storage.googleapis.com/anyplot-images/plots/heatmap-calendar/javascript/muix/plot-light.html
 preview_html_dark: https://storage.googleapis.com/anyplot-images/plots/heatmap-calendar/javascript/muix/plot-dark.html
-quality_score: 88
+quality_score: 80
 review:
   strengths:
-  - 'Composes the calendar from community MUI X primitives: ChartsDataProvider with
-    two band axes (53 weeks × 7 weekdays), a custom SVG layer that reads useXScale/useYScale/useZColorScale,
-    and the native ContinuousColorLegend fed by the zAxis colorMap. The cell colors
-    and the legend share one scale'
+  - 'imprint_seq with the theme''s field stops (t.seqFields): pale mint to deep navy
+    on the light page and dark olive to pale lavender on the dark page, so busy days
+    stand out in both themes'
   - Days without data are dashed outlined empty cells, matched by a dashed 'No data'
-    swatch in the legend, and they stay clearly distinct from low-value days in both
-    themes
-  - Month labels sit on the week column that holds each month's 1st (Aug lands on
-    the week of Tue Aug 1, and the trip gap starts on Fri Aug 4). The first label
-    carries the year ('Jan 2023')
-  - 'The data tells a believable GitHub-style story: weekday/weekend striping, a release
-    spike every 37 days and a 9-day August trip without rows. All of it is computed
-    from a seeded LCG'
-  - imprint_seq built from t.seq[0]→t.seq[1]; data colors identical in both renders,
-    chrome from the ink/inkSoft tokens
-  - skipAnimation set; layout sized from window.ANYPLOT_SIZE so the grid fills the
-    canvas without empty bands
+    swatch in the legend, and they stay distinct from low-value days in both themes
+  - Month labels sit on the week column holding each month's 1st, and the first carries
+    the year ('Jan 2023')
+  - The cells and the ContinuousColorLegend share one zAxis colorMap through useZColorScale,
+    so the legend matches every cell exactly
+  - The believable GitHub-style data (weekday/weekend striping, a release spike every
+    37 days, a 9-day August trip without rows) comes from a seeded LCG
+  - Chrome from the ink/inkSoft tokens; skipAnimation set; the layout is sized from
+    window.ANYPLOT_SIZE so the grid fills the canvas
   weaknesses:
-  - 'Suggestion: the color legend labels only its endpoints (1 and 18); a few intermediate
-    ticks would make a mid-range cell easier to read back as a value'
+  - 'SC-03 (both): the color bar is labelled only at its endpoints 1 and 18, so a
+    mid-range cell cannot be read back as a value → labelled round ticks across the
+    range (e.g. 1, 5, 10, 15, 18). Likely cause: ContinuousColorLegend with only its
+    default min/max labels.'
+  - 'LM-01 (code): the file draws the data: ChartsDataProvider gets series={[]} and
+    CalendarCells draws every day as its own SVG <rect> (new lines 105-118) → hand
+    the days to a MUI X series that draws them, or note that the community package
+    has no heatmap series. Likely cause: the composition approach standing in for
+    the Pro Heatmap.'
   - 'Suggestion: the cells are about 3.5× taller than they are wide; a squarer cell
     with the spare height given to whitespace would read more like a calendar'
   image_description: |-
     Light render (plot-light.png):
       Background: warm off-white #FAF8F1, no white panel.
-      Chrome: bold dark title "heatmap-calendar · javascript · muix · anyplot.ai" centered at top with a grey subtitle (date range, 356 days with data, 9 without, 2021 in total); month labels Jan 2023 … Dec along the top; weekday labels Mon–Sun on the left; legend at bottom right ("Commits per day", gradient bar 1–18, dashed "No data" swatch). All text dark and readable.
-      Data: 53 week columns × 7 weekday rows of rounded cells colored on imprint_seq (#009E73 green → #4467A3 blue); weekends greener (lower), release-day spikes in blue; a lone Sunday Jan 1 cell in the first column; dashed empty cells Aug 4–12. No axis line or grid.
+      Chrome: bold dark title 'heatmap-calendar · javascript · muix · anyplot.ai' centered, grey subtitle (Jan 1 – Dec 31, 2023 · 356 days with data, 9 without (empty cells) · 2021 in total); month labels Jan 2023 … Dec along the top; Mon–Sun on the left; legend bottom right ('Commits per day', gradient bar labelled 1 and 18, dashed 'No data' swatch). All text dark and readable.
+      Data: 53 week columns × 7 weekday rows of rounded cells on imprint_seq field stops, pale mint (low) → green → teal → deep navy/plum (high); weekends pale, weekday cells darker, release spikes dark navy; a lone Sunday Jan 1 cell in the first column; dashed empty cells Aug 4–12.
       Legibility verdict: PASS
 
     Dark render (plot-dark.png):
       Background: warm near-black #1A1A17.
-      Chrome: title, subtitle, month and weekday labels, and legend text all light ink, clearly readable; no dark-on-dark text. The dashed outlines of the no-data cells flip to light inkSoft and stay visible.
-      Data: cell colors identical to the light render; only chrome flips.
+      Chrome: title, subtitle, month and weekday labels and legend text in light ink, clearly readable; no dark-on-dark text. Dashed no-data outlines in light inkSoft, visible.
+      Data: the continuous ramp takes the dark-theme stops, dark olive (low) → green → bright teal → pale lavender (high): weekends recede into the page, spikes glow pale lavender. Cell positions identical to the light render; no categorical colors involved.
       Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
@@ -60,49 +62,49 @@ review:
         score: 8
         max: 8
         passed: true
-        comment: Title 22 px, ticks and month labels 15 px, legend 14–15 px; readable
-          in both themes
+        comment: Title 22 px bold, subtitle/month/weekday labels 15 px, legend 14-15
+          px, all set explicitly; readable in both themes
       - id: VQ-02
         name: No Overlap
         score: 6
         max: 6
         passed: true
-        comment: No text collisions; month labels are spaced by their week columns
+        comment: No text collisions; month labels spaced by their week columns
       - id: VQ-03
         name: Element Visibility
         score: 6
         max: 6
         passed: true
-        comment: Cells large with even gaps; dashed no-data cells and legend swatch
-          visible in both themes
+        comment: Cells large with even gaps; dashed no-data cells and the dashed legend
+          swatch visible in both themes
       - id: VQ-04
         name: Color Accessibility
         score: 2
         max: 2
         passed: true
-        comment: Green→blue ramp is CVD-safe; missing days are encoded by a dashed
-          outline, not by color
+        comment: Light-to-dark (light) and dark-to-bright (dark) imprint_seq ramp,
+          CVD-safe; missing days encoded by a dashed outline, not by color
       - id: VQ-05
         name: Layout & Canvas
         score: 4
         max: 4
         passed: true
-        comment: Canvas gate passed; grid fills the canvas, nothing clipped, title
-          ~32% width
+        comment: Canvas gate passed; grid fills the canvas under the header, legend
+          bottom right, nothing clipped
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
         max: 2
         passed: true
-        comment: Weekday/month labels self-explanatory; legend titled 'Commits per
-          day'
+        comment: Weekday and month labels self-explanatory; legend titled 'Commits
+          per day'
       - id: VQ-07
         name: Palette Compliance
         score: 2
         max: 2
         passed: true
-        comment: imprint_seq from t.seq; correct page backgrounds; data colors identical
-          across themes
+        comment: 'imprint_seq from t.seqFields, the theme''s stops: light→dark on
+          the cream page, dark→bright on the dark page; correct page backgrounds'
     design_excellence:
       score: 11
       max: 20
@@ -112,24 +114,25 @@ review:
         score: 5
         max: 8
         passed: true
-        comment: Title plus a muted summary subtitle add hierarchy beyond the baseline,
-          and the dashed no-data swatch matches the cell style
+        comment: A muted summary subtitle (date range, days with/without data, total)
+          adds a hierarchy beyond the baseline; the dashed no-data swatch matches
+          the dashed empty cells
       - id: DE-02
         name: Visual Refinement
         score: 3
         max: 6
         passed: true
-        comment: Rounded cells with tuned 0.14 gaps, axis line/ticks removed, year
-          attached only to the first month label
+        comment: Rounded cells with a tuned 0.14 band gap, axis line and ticks removed,
+          the year attached only to the first month label
       - id: DE-03
         name: Data Storytelling
         score: 3
         max: 6
         passed: true
-        comment: Subtitle quantifies coverage and total; the data stages weekday rhythm,
-          release spikes and a trip gap
+        comment: The subtitle quantifies coverage and total, guiding the reader to
+          the 9-day gap
     spec_compliance:
-      score: 15
+      score: 14
       max: 15
       items:
       - id: SC-01
@@ -137,27 +140,29 @@ review:
         score: 5
         max: 5
         passed: true
-        comment: 'Calendar heatmap: weekday rows, week columns'
+        comment: 'Calendar heatmap: weekday rows, week columns, one cell per day'
       - id: SC-02
         name: Required Features
         score: 4
         max: 4
         passed: true
-        comment: 'Weekday labels, month labels aligned with each month''s start, sequential
-          colormap, neutral empty cells for missing dates, color legend: all present'
+        comment: 'Weekday labels, month labels at each month''s start with the year
+          on the first, a light-to-dark sequential ramp, dashed empty cells for missing
+          days, a color legend: all present'
       - id: SC-03
         name: Data Mapping
-        score: 3
+        score: 2
         max: 3
-        passed: true
-        comment: Each day at its own week/weekday (Jan 1 2023 = Sunday, Aug 4 = Friday
-          checked)
+        passed: false
+        comment: Each day at its own week/weekday (Jan 1 2023 = Sunday in the first
+          column, Aug 4 = Friday); the color bar is labelled only at its endpoints
+          1 and 18 (defect line)
       - id: SC-04
         name: Title & Legend
         score: 3
         max: 3
         passed: true
-        comment: Mandated title format; legend title readable
+        comment: Mandated title format; legend title and 'No data' entry readable
     data_quality:
       score: 15
       max: 15
@@ -167,21 +172,20 @@ review:
         score: 6
         max: 6
         passed: true
-        comment: Weekly rhythm, anomalies (release spikes), a missing-data stretch,
-          full year
+        comment: Full year, weekly rhythm, release-day spikes, a missing-data stretch
       - id: DQ-02
         name: Realistic Context
         score: 5
         max: 5
         passed: true
-        comment: Developer daily commits, neutral
+        comment: A developer's daily commit counts, neutral
       - id: DQ-03
         name: Appropriate Scale
         score: 4
         max: 4
         passed: true
-        comment: 1–18 commits/day plausible; 365 days in spec range; no Check values
-          in spec
+        comment: 1-18 commits/day plausible; 365 days in the spec's range; the spec
+          has no Check values
     code_quality:
       score: 10
       max: 10
@@ -191,8 +195,8 @@ review:
         score: 3
         max: 3
         passed: true
-        comment: The only helper component is CalendarCells, which the scale hooks
-          require; otherwise linear
+        comment: Linear; CalendarCells exists because the MUI X scale hooks need a
+          component, rampAt is the library prompt's short helper
       - id: CQ-02
         name: Reproducibility
         score: 2
@@ -216,29 +220,30 @@ review:
         score: 1
         max: 1
         passed: true
-        comment: Default export, skipAnimation, v9 API, harness writes outputs
+        comment: Default export, skipAnimation, current v9 composition API; harness
+          writes the outputs
     library_mastery:
-      score: 7
+      score: 0
       max: 10
       items:
       - id: LM-01
         name: Idiomatic Usage
-        score: 4
+        score: 0
         max: 5
-        passed: true
-        comment: Composition API (ChartsDataProvider/ChartsWrapper/ChartsSurface)
-          with band axes and zAxis colorMap
+        passed: false
+        comment: 'The file draws the data: the series list is empty and CalendarCells
+          draws every cell as its own SVG rect (defect line)'
       - id: LM-02
         name: Distinctive Features
-        score: 3
+        score: 0
         max: 5
-        passed: true
-        comment: useZColorScale drives the custom cells and ContinuousColorLegend
-          from the same zAxis, standing in for the Pro heatmap with community parts
+        passed: false
+        comment: The file draws the data, so no LM credit
   verdict: APPROVED
   model: claude-opus-5-5
-  criteria_version: qc-899b86ffde.aqr-869a70087c.sg-c73b4641dd.lib-f7283eb626
-  rendered_at: '2026-11-08T07:01:04Z'
+  criteria_version: qc-933b623afc.aqr-60cf7fd770.sg-461c4c05fa.lib-56c14fb5c8
+  rendered_at: '2026-12-12T18:02:31Z'
+  drawn_by_file: no_data
 impl_tags:
   dependencies: []
   techniques:
@@ -250,6 +255,7 @@ impl_tags:
   - data-generation
   dataprep:
   - time-series
+  - normalization
   styling:
   - custom-colormap
   - minimal-chrome
