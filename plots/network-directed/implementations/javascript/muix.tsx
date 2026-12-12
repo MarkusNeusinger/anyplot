@@ -1,7 +1,7 @@
 // anyplot.ai
 // network-directed: Directed Network Graph
-// Library: muix 9.16.0 | JavaScript 22.23.3
-// Quality: 84/100 | Updated: 2026-10-24
+// Library: muix 9.18.1 | JavaScript 22.23.5
+// Quality: 81/100 | Updated: 2026-12-12
 
 import { ChartsContainer } from "@mui/x-charts/ChartsContainer";
 import { useDrawingArea, useXScale, useYScale } from "@mui/x-charts/hooks";
@@ -19,56 +19,54 @@ const LABEL_SIZE = 15;
 const END_GAP = 6;
 const PAD_X_SHARE = 0.14;
 const PAD_Y_SHARE = 0.25;
+const WIDTH_PER_CALL = 1.6;
+const LAYER_TITLE = "Architecture layer";
 
 // Columns: set these to your data's column names
-const MODULE = "Module"; // role: node
-const LAYER = "Architecture layer"; // role: group
 const SOURCE = "Importer module"; // role: source
 const TARGET = "Imported module"; // role: target
 const WEIGHT = "Import calls"; // role: weight
+const SOURCE_LAYER = "Importer layer"; // role: source_group
+const TARGET_LAYER = "Imported layer"; // role: target_group
 
-// Data: replace this block with your own records
-const nodes: Array<Record<string, string>> = [
-  { [MODULE]: "utils", [LAYER]: "Foundation" },
-  { [MODULE]: "config", [LAYER]: "Foundation" },
-  { [MODULE]: "logger", [LAYER]: "Core Services" },
-  { [MODULE]: "auth", [LAYER]: "Core Services" },
-  { [MODULE]: "cache", [LAYER]: "Core Services" },
-  { [MODULE]: "orders", [LAYER]: "Domain Logic" },
-  { [MODULE]: "billing", [LAYER]: "Domain Logic" },
-  { [MODULE]: "inventory", [LAYER]: "Domain Logic" },
-  { [MODULE]: "rest-api", [LAYER]: "API Layer" },
-  { [MODULE]: "graphql-api", [LAYER]: "API Layer" },
-  { [MODULE]: "web-app", [LAYER]: "UI & Apps" },
-  { [MODULE]: "mobile-app", [LAYER]: "UI & Apps" },
-  { [MODULE]: "admin-panel", [LAYER]: "UI & Apps" },
+// Data: replace this block with your own records, one object per edge
+const F = "Foundation";
+const C = "Core Services";
+const D = "Domain Logic";
+const A = "API Layer";
+const U = "UI & Apps";
+const edgeRows: Array<[string, string, number, string, string]> = [
+  ["config", "utils", 2, F, F],
+  ["logger", "utils", 3, C, F],
+  ["auth", "utils", 2, C, F],
+  ["cache", "utils", 2, C, F],
+  ["orders", "auth", 2, D, C],
+  ["billing", "orders", 1, D, D],
+  ["inventory", "cache", 2, D, C],
+  ["rest-api", "orders", 3, A, D],
+  ["graphql-api", "orders", 3, A, D],
+  ["web-app", "rest-api", 3, U, A],
+  ["mobile-app", "graphql-api", 2, U, A],
+  ["admin-panel", "rest-api", 2, U, A],
+  ["auth", "config", 1, C, F],
+  ["orders", "logger", 3, D, C],
+  ["orders", "cache", 2, D, C],
+  ["inventory", "logger", 2, D, C],
+  ["billing", "auth", 2, D, C],
+  ["rest-api", "inventory", 2, A, D],
+  ["rest-api", "billing", 2, A, D],
+  ["graphql-api", "billing", 1, A, D],
+  ["web-app", "graphql-api", 2, U, A],
+  ["admin-panel", "inventory", 1, U, D],
+  ["config", "auth", 1, F, C],
 ];
-
-const data: Array<Record<string, string | number>> = [
-  { [SOURCE]: "config", [TARGET]: "utils", [WEIGHT]: 2 },
-  { [SOURCE]: "logger", [TARGET]: "utils", [WEIGHT]: 3 },
-  { [SOURCE]: "auth", [TARGET]: "utils", [WEIGHT]: 2 },
-  { [SOURCE]: "auth", [TARGET]: "config", [WEIGHT]: 1 },
-  { [SOURCE]: "cache", [TARGET]: "utils", [WEIGHT]: 2 },
-  { [SOURCE]: "orders", [TARGET]: "auth", [WEIGHT]: 2 },
-  { [SOURCE]: "orders", [TARGET]: "logger", [WEIGHT]: 3 },
-  { [SOURCE]: "orders", [TARGET]: "cache", [WEIGHT]: 2 },
-  { [SOURCE]: "inventory", [TARGET]: "cache", [WEIGHT]: 2 },
-  { [SOURCE]: "inventory", [TARGET]: "logger", [WEIGHT]: 2 },
-  { [SOURCE]: "billing", [TARGET]: "auth", [WEIGHT]: 2 },
-  { [SOURCE]: "billing", [TARGET]: "orders", [WEIGHT]: 1 },
-  { [SOURCE]: "rest-api", [TARGET]: "orders", [WEIGHT]: 3 },
-  { [SOURCE]: "rest-api", [TARGET]: "inventory", [WEIGHT]: 2 },
-  { [SOURCE]: "rest-api", [TARGET]: "billing", [WEIGHT]: 2 },
-  { [SOURCE]: "graphql-api", [TARGET]: "orders", [WEIGHT]: 3 },
-  { [SOURCE]: "graphql-api", [TARGET]: "billing", [WEIGHT]: 1 },
-  { [SOURCE]: "web-app", [TARGET]: "rest-api", [WEIGHT]: 3 },
-  { [SOURCE]: "web-app", [TARGET]: "graphql-api", [WEIGHT]: 2 },
-  { [SOURCE]: "mobile-app", [TARGET]: "graphql-api", [WEIGHT]: 2 },
-  { [SOURCE]: "admin-panel", [TARGET]: "rest-api", [WEIGHT]: 2 },
-  { [SOURCE]: "admin-panel", [TARGET]: "inventory", [WEIGHT]: 1 },
-  { [SOURCE]: "config", [TARGET]: "auth", [WEIGHT]: 1 },
-];
+const data: Array<Record<string, string | number>> = edgeRows.map(([s, t2, w, sg, tg]) => ({
+  [SOURCE]: s,
+  [TARGET]: t2,
+  [WEIGHT]: w,
+  [SOURCE_LAYER]: sg,
+  [TARGET_LAYER]: tg,
+}));
 
 // Plot: reads only data and the constants above
 interface ModuleNode {
@@ -80,32 +78,23 @@ interface ModuleNode {
   halfWidth: number;
 }
 
-// Distance from a node's centre to its border along the direction (dx, dy)
-function borderDistance(n: ModuleNode, dx: number, dy: number) {
-  const dist = Math.hypot(dx, dy);
-  const ux = Math.abs(dx / dist);
-  const uy = Math.abs(dy / dist);
-  return Math.min(ux > 0 ? n.halfWidth / ux : Infinity, uy > 0 ? NODE_HALF_HEIGHT / uy : Infinity);
+// Nodes and their layer, in order of first appearance (target before source within a row)
+const moduleLayer = new Map<string, string>();
+for (let i = 0; i < data.length; i++) {
+  const row = data[i];
+  if (!moduleLayer.has(String(row[TARGET]))) moduleLayer.set(String(row[TARGET]), String(row[TARGET_LAYER]));
+  if (!moduleLayer.has(String(row[SOURCE]))) moduleLayer.set(String(row[SOURCE]), String(row[SOURCE_LAYER]));
 }
 
-const layerNames: string[] = [];
-for (let i = 0; i < nodes.length; i++) {
-  const layer = String(nodes[i][LAYER]);
-  if (!layerNames.includes(layer)) layerNames.push(layer);
-}
+const layerNames = [...new Set(moduleLayer.values())];
 
-const rawModules = nodes.map((row) => {
-  const id = String(row[MODULE]);
-  const layer = String(row[LAYER]);
-  const depth = layerNames.indexOf(layer);
-  return { id, layer, depth };
-});
+const rawModules = [...moduleLayer].map(([id, layer]) => ({ id, layer, depth: layerNames.indexOf(layer) }));
 
 const flagColor = t.palette[4];
-const unusedPaletteSlots = [t.palette[0], t.palette[1], t.palette[2], t.palette[3], t.palette[5]];
+const layerPalette = t.palette.filter((_: string, i: number) => i !== 4);
 const layerColors = new Map<string, string>();
 for (let i = 0; i < layerNames.length; i++) {
-  layerColors.set(layerNames[i], unusedPaletteSlots[i]);
+  layerColors.set(layerNames[i], layerPalette[i % layerPalette.length]);
 }
 
 const depthCounts = new Map<number, number>();
@@ -150,6 +139,8 @@ const edges = data.map((row) => {
   const flagged = srcNode.depth < tgtNode.depth;
   return { source, target, weight, bidirectional, flagged };
 });
+
+const weightLevels = [...new Set(edges.map((e) => e.weight))].sort((a, b) => a - b);
 
 const xs = layoutNodes.map((n) => n.x);
 const ys = layoutNodes.map((n) => n.y);
@@ -209,16 +200,11 @@ function DirectedNetworkOverlay() {
         const x2 = Number(xScale(d.x));
         const y2 = Number(yScale(d.y));
 
-        let pathD = "";
-        if (!e.bidirectional) {
-          const dx = x2 - x1;
-          const dy = y2 - y1;
-          const dist = Math.hypot(dx, dy);
-          const stop = borderDistance(d, dx, dy) + END_GAP;
-          const ex = x2 - (dx / dist) * stop;
-          const ey = y2 - (dy / dist) * stop;
-          pathD = `M ${x1} ${y1} L ${ex} ${ey}`;
-        } else {
+        // Control point of the curve (null for a straight edge) and the direction the edge arrives from
+        let ctrl: [number, number] | null = null;
+        let tdx = x2 - x1;
+        let tdy = y2 - y1;
+        if (e.bidirectional) {
           const mx = (x1 + x2) / 2;
           const my = (y1 + y2) / 2;
           const canonFrom = e.source < e.target ? s : d;
@@ -230,16 +216,23 @@ function DirectedNetworkOverlay() {
           const ny = cdx / cdist;
           const sign = e.source < e.target ? 1 : -1;
           const bow = Math.max(55, cdist * 0.4) * sign;
-          const cx = mx + nx * bow;
-          const cy = my + ny * bow;
-          const tdx = x2 - cx;
-          const tdy = y2 - cy;
-          const tdist = Math.hypot(tdx, tdy);
-          const stop = borderDistance(d, tdx, tdy) + END_GAP;
-          const ex = x2 - (tdx / tdist) * stop;
-          const ey = y2 - (tdy / tdist) * stop;
-          pathD = `M ${x1} ${y1} Q ${cx} ${cy} ${ex} ${ey}`;
+          ctrl = [mx + nx * bow, my + ny * bow];
+          tdx = x2 - ctrl[0];
+          tdy = y2 - ctrl[1];
         }
+
+        // Stop at the target's box border: distance from its centre along the arrival direction
+        const tdist = Math.hypot(tdx, tdy);
+        const ux = Math.abs(tdx / tdist);
+        const uy = Math.abs(tdy / tdist);
+        const stop =
+          Math.min(ux > 0 ? d.halfWidth / ux : Infinity, uy > 0 ? NODE_HALF_HEIGHT / uy : Infinity) +
+          END_GAP;
+        const ex = x2 - (tdx / tdist) * stop;
+        const ey = y2 - (tdy / tdist) * stop;
+        const pathD = ctrl
+          ? `M ${x1} ${y1} Q ${ctrl[0]} ${ctrl[1]} ${ex} ${ey}`
+          : `M ${x1} ${y1} L ${ex} ${ey}`;
 
         return (
           <path
@@ -247,7 +240,7 @@ function DirectedNetworkOverlay() {
             d={pathD}
             fill="none"
             stroke={e.flagged ? flagColor : t.inkSoft}
-            strokeWidth={1.3 + e.weight * 0.5}
+            strokeWidth={e.weight * WIDTH_PER_CALL}
             strokeOpacity={e.flagged ? 0.95 : 0.68}
             markerEnd={e.flagged ? "url(#np-arrow-flag)" : "url(#np-arrow)"}
           />
@@ -285,7 +278,7 @@ function DirectedNetworkOverlay() {
 
       <g transform={`translate(${legendX}, ${legendY})`}>
         <text x={0} y={14} fontSize={15} fontWeight={700} fill={t.ink}>
-          {LAYER}
+          {LAYER_TITLE}
         </text>
         {layerNames.map((lName, idx) => (
           <g key={lName} transform={`translate(0, ${38 + idx * 32})`}>
@@ -322,9 +315,25 @@ function DirectedNetworkOverlay() {
         </g>
 
         <g transform={`translate(0, ${92 + layerNames.length * 32})`}>
-          <text x={0} y={0} fontSize={14} fill={t.inkSoft}>
+          <text x={0} y={0} fontSize={14} fontWeight={700} fill={t.ink}>
             {`Edge width = ${WEIGHT}`}
           </text>
+          {weightLevels.map((w, idx) => (
+            <g key={`w-${w}`} transform={`translate(0, ${28 + idx * 26})`}>
+              <line
+                x1={0}
+                y1={0}
+                x2={44}
+                y2={0}
+                stroke={t.inkSoft}
+                strokeOpacity={0.68}
+                strokeWidth={w * WIDTH_PER_CALL}
+              />
+              <text x={56} y={5} fontSize={14} fill={t.ink}>
+                {w}
+              </text>
+            </g>
+          ))}
         </g>
       </g>
     </g>
