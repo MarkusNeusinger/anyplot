@@ -1,7 +1,7 @@
 // anyplot.ai
 // indicator-ichimoku: Ichimoku Cloud Technical Indicator Chart
 // Library: muix 9.18.1 | JavaScript 22.23.5
-// Quality: 81/100 | Updated: 2026-12-12
+// Quality: 85/100 | Updated: 2026-12-12
 
 import { ChartsContainer } from "@mui/x-charts/ChartsContainer";
 import { LinePlot } from "@mui/x-charts/LineChart";
@@ -287,21 +287,6 @@ function IchimokuLayer() {
   const stepX = xOne - xZero;
   const isDark = window.ANYPLOT_THEME === "dark";
 
-  const chikouPoints: string[] = [];
-  for (let i = 0; i < totalPeriods; i += 1) {
-    if (chikouArr[i] !== null) {
-      chikouPoints.push(
-        `${xZero + i * stepX},${yScale(chikouArr[i]!)}`,
-      );
-    }
-  }
-
-  const spanLine = (arr: Array<number | null>) =>
-    arr
-      .map((v, i) => (v === null ? null : `${xZero + i * stepX},${yScale(v)}`))
-      .filter((p) => p !== null)
-      .join(" ");
-
   return (
     <g>
       {/* Kumo cloud */}
@@ -326,21 +311,6 @@ function IchimokuLayer() {
           </g>
         );
       })}
-
-      {/* Senkou Span A and B over every period where they have a value */}
-      <polyline
-        points={spanLine(spanAArr)}
-        fill="none"
-        stroke={SPAN_A_COLOR}
-        strokeWidth={2.4}
-      />
-      <polyline
-        points={spanLine(spanBArr)}
-        fill="none"
-        stroke={SPAN_B_COLOR}
-        strokeWidth={2.4}
-        strokeDasharray="6 4"
-      />
 
       {/* Candlesticks */}
       {data.map((row, i) => {
@@ -381,14 +351,6 @@ function IchimokuLayer() {
         );
       })}
 
-      {/* Dashed Chikou Span (-26 periods) */}
-      <polyline
-        points={chikouPoints.join(" ")}
-        fill="none"
-        stroke={CHIKOU_COLOR}
-        strokeWidth={2.4}
-        strokeDasharray="7 5"
-      />
     </g>
   );
 }
@@ -478,6 +440,42 @@ export default function Chart() {
             curve: "linear",
             connectNulls: false,
           },
+          {
+            type: "line",
+            id: "spanA",
+            xAxisId: "x",
+            yAxisId: "y",
+            data: spanAArr,
+            label: SENKOU_SPAN_A,
+            color: SPAN_A_COLOR,
+            showMark: false,
+            curve: "linear",
+            connectNulls: false,
+          },
+          {
+            type: "line",
+            id: "spanB",
+            xAxisId: "x",
+            yAxisId: "y",
+            data: spanBArr,
+            label: SENKOU_SPAN_B,
+            color: SPAN_B_COLOR,
+            showMark: false,
+            curve: "linear",
+            connectNulls: false,
+          },
+          {
+            type: "line",
+            id: "chikou",
+            xAxisId: "x",
+            yAxisId: "y",
+            data: chikouArr,
+            label: CHIKOU_SPAN,
+            color: CHIKOU_COLOR,
+            showMark: false,
+            curve: "linear",
+            connectNulls: false,
+          },
         ]}
         xAxis={[
           {
@@ -514,6 +512,12 @@ export default function Chart() {
           },
         ]}
       >
+        <style>{`
+          .MuiLineChart-line { stroke-width: 2.4px; }
+          .MuiLineChart-line[stroke="${TENKAN_COLOR}"], .MuiLineChart-line[stroke="${KIJUN_COLOR}"] { stroke-width: 3px; }
+          .MuiLineChart-line[stroke="${SPAN_B_COLOR}"] { stroke-dasharray: 6 4; }
+          .MuiLineChart-line[stroke="${CHIKOU_COLOR}"] { stroke-dasharray: 7 5; }
+        `}</style>
         <ChartsGrid horizontal />
         <IchimokuLayer />
         <LinePlot skipAnimation />
