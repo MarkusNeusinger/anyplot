@@ -43,10 +43,10 @@ const data = Array.from({ length: 60 }, (_, i) => {
 });
 
 // Plot: reads only data and the constants above
-// ISO dates are read as local midnight, the frame the time axis places its ticks in
+// ISO dates are read as UTC midnight, the frame of the "utc" time axis
 const rows = [...data].sort((a, b) => Date.parse(a[DATE]) - Date.parse(b[DATE]));
 const n = rows.length;
-const dates = rows.map((d) => new Date(`${d[DATE]}T00:00:00`));
+const dates = rows.map((d) => new Date(d[DATE]));
 const centre = rows.map((d) => d[USERS] ?? null);
 const lowers = rows.map((d) => d[LOWER] ?? null);
 const uppers = rows.map((d) => d[UPPER] ?? null);
@@ -69,8 +69,8 @@ const widths = rows.map((_, i) => (lowers[i] != null && uppers[i] != null ? uppe
 const firstWidth = widths.find((w) => w != null);
 const lastWidth = [...widths].reverse().find((w) => w != null);
 
-const dayFormat = new Intl.DateTimeFormat("en-US", { month: "short", day: "numeric" });
-const fullFormat = new Intl.DateTimeFormat("en-US", { month: "short", day: "numeric", year: "numeric" });
+const dayFormat = new Intl.DateTimeFormat("en-US", { month: "short", day: "numeric", timeZone: "UTC" });
+const fullFormat = new Intl.DateTimeFormat("en-US", { month: "short", day: "numeric", year: "numeric", timeZone: "UTC" });
 const numberFormat = new Intl.NumberFormat("en-US");
 const boundUnit = LOWER.match(/\(([^)]+)\)/)?.[1];
 const unitSuffix = boundUnit ? ` ${boundUnit}` : "";
@@ -150,7 +150,8 @@ export default function Chart() {
         ]}
         xAxis={[
           {
-            scaleType: "time",
+            scaleType: "utc",
+            tickMinStep: 24 * 60 * 60 * 1000,
             data: dates,
             domainLimit: "strict",
             tickNumber: 9,
