@@ -1,7 +1,7 @@
 // anyplot.ai
 // parliament-basic: Parliament Seat Chart
-// Library: muix 9.16.0 | JavaScript 22.23.3
-// Quality: 86/100 | Updated: 2026-10-24
+// Library: muix 9.18.1 | JavaScript 22.23.5
+// Quality: 88/100 | Updated: 2026-12-12
 
 import { ScatterChart } from "@mui/x-charts/ScatterChart";
 import { useXScale, useYScale } from "@mui/x-charts/hooks";
@@ -21,8 +21,8 @@ const BOTTOM_PAD_SHARE = 0.13;
 const X_PAD_SHARE = 0.12;
 
 // Columns: set these to your data's column names
-const PARTY = "Party"; // role: category
-const SEATS = "Seats"; // role: value
+const PARTY = "Party"; // role: party
+const SEATS = "Seats"; // role: seats
 
 // Data: replace this block with your own records
 const data: Array<Record<string, string | number>> = [
