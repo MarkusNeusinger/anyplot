@@ -1,7 +1,7 @@
 // anyplot.ai
 // network-basic: Basic Network Graph
-// Library: muix 9.16.0 | JavaScript 22.23.3
-// Quality: 85/100 | Updated: 2026-10-24
+// Library: muix 9.18.1 | JavaScript 22.23.5
+// Quality: 82/100 | Updated: 2026-12-12
 //# anyplot-orientation: square
 
 import { ChartsContainer } from "@mui/x-charts/ChartsContainer";
@@ -25,70 +25,37 @@ const LABEL_SIZE = 18;
 const LABEL_GAP = 8;
 
 // Columns: set these to your data's column names
-const PERSON = "Person"; // role: node
-const GROUP = "Social circle"; // role: group
 const PERSON_A = "Person A"; // role: source
+const GROUP_A = "Circle A"; // role: source_group
 const PERSON_B = "Person B"; // role: target
+const GROUP_B = "Circle B"; // role: target_group
 
-// Data: replace this block with your own records
-const nodes: Array<Record<string, string>> = [
-  { [PERSON]: "Maya", [GROUP]: "Family" },
-  { [PERSON]: "Noah", [GROUP]: "Family" },
-  { [PERSON]: "Priya", [GROUP]: "Family" },
-  { [PERSON]: "Ethan", [GROUP]: "Family" },
-  { [PERSON]: "Sofia", [GROUP]: "Family" },
-  { [PERSON]: "Liam", [GROUP]: "College" },
-  { [PERSON]: "Aisha", [GROUP]: "College" },
-  { [PERSON]: "Kenji", [GROUP]: "College" },
-  { [PERSON]: "Grace", [GROUP]: "College" },
-  { [PERSON]: "Diego", [GROUP]: "College" },
-  { [PERSON]: "Omar", [GROUP]: "Work" },
-  { [PERSON]: "Isla", [GROUP]: "Work" },
-  { [PERSON]: "Victor", [GROUP]: "Work" },
-  { [PERSON]: "Nadia", [GROUP]: "Work" },
-  { [PERSON]: "Felix", [GROUP]: "Work" },
-  { [PERSON]: "Ruby", [GROUP]: "Neighbors" },
-  { [PERSON]: "Hassan", [GROUP]: "Neighbors" },
-  { [PERSON]: "Chloe", [GROUP]: "Neighbors" },
-  { [PERSON]: "Marcus", [GROUP]: "Neighbors" },
-  { [PERSON]: "Elena", [GROUP]: "Neighbors" },
-];
-
+// Data: replace this block with your own records, one row per tie
 const data: Array<Record<string, string>> = [
-  { [PERSON_A]: "Maya", [PERSON_B]: "Noah" },
-  { [PERSON_A]: "Maya", [PERSON_B]: "Priya" },
-  { [PERSON_A]: "Maya", [PERSON_B]: "Ethan" },
-  { [PERSON_A]: "Noah", [PERSON_B]: "Sofia" },
-  { [PERSON_A]: "Priya", [PERSON_B]: "Ethan" },
-  { [PERSON_A]: "Ethan", [PERSON_B]: "Sofia" },
-  { [PERSON_A]: "Priya", [PERSON_B]: "Sofia" },
-  { [PERSON_A]: "Liam", [PERSON_B]: "Aisha" },
-  { [PERSON_A]: "Liam", [PERSON_B]: "Kenji" },
-  { [PERSON_A]: "Aisha", [PERSON_B]: "Grace" },
-  { [PERSON_A]: "Kenji", [PERSON_B]: "Grace" },
-  { [PERSON_A]: "Kenji", [PERSON_B]: "Diego" },
-  { [PERSON_A]: "Grace", [PERSON_B]: "Diego" },
-  { [PERSON_A]: "Liam", [PERSON_B]: "Diego" },
-  { [PERSON_A]: "Omar", [PERSON_B]: "Isla" },
-  { [PERSON_A]: "Omar", [PERSON_B]: "Victor" },
-  { [PERSON_A]: "Isla", [PERSON_B]: "Nadia" },
-  { [PERSON_A]: "Victor", [PERSON_B]: "Nadia" },
-  { [PERSON_A]: "Victor", [PERSON_B]: "Felix" },
-  { [PERSON_A]: "Nadia", [PERSON_B]: "Felix" },
-  { [PERSON_A]: "Omar", [PERSON_B]: "Felix" },
-  { [PERSON_A]: "Ruby", [PERSON_B]: "Hassan" },
-  { [PERSON_A]: "Ruby", [PERSON_B]: "Chloe" },
-  { [PERSON_A]: "Hassan", [PERSON_B]: "Marcus" },
-  { [PERSON_A]: "Chloe", [PERSON_B]: "Marcus" },
-  { [PERSON_A]: "Chloe", [PERSON_B]: "Elena" },
-  { [PERSON_A]: "Marcus", [PERSON_B]: "Elena" },
-  { [PERSON_A]: "Ruby", [PERSON_B]: "Elena" },
-  { [PERSON_A]: "Maya", [PERSON_B]: "Liam" },
-  { [PERSON_A]: "Noah", [PERSON_B]: "Omar" },
-  { [PERSON_A]: "Aisha", [PERSON_B]: "Ruby" },
-  { [PERSON_A]: "Grace", [PERSON_B]: "Isla" },
-  { [PERSON_A]: "Victor", [PERSON_B]: "Hassan" },
-  { [PERSON_A]: "Sofia", [PERSON_B]: "Chloe" },
+  { [PERSON_A]: "Maya", [GROUP_A]: "Family", [PERSON_B]: "Noah", [GROUP_B]: "Family" },
+  { [PERSON_A]: "Maya", [GROUP_A]: "Family", [PERSON_B]: "Priya", [GROUP_B]: "Family" },
+  { [PERSON_A]: "Maya", [GROUP_A]: "Family", [PERSON_B]: "Ethan", [GROUP_B]: "Family" },
+  { [PERSON_A]: "Maya", [GROUP_A]: "Family", [PERSON_B]: "Sofia", [GROUP_B]: "Family" },
+  { [PERSON_A]: "Priya", [GROUP_A]: "Family", [PERSON_B]: "Ethan", [GROUP_B]: "Family" },
+  { [PERSON_A]: "Maya", [GROUP_A]: "Family", [PERSON_B]: "Liam", [GROUP_B]: "College" },
+  { [PERSON_A]: "Maya", [GROUP_A]: "Family", [PERSON_B]: "Omar", [GROUP_B]: "Work" },
+  { [PERSON_A]: "Maya", [GROUP_A]: "Family", [PERSON_B]: "Ruby", [GROUP_B]: "Neighbors" },
+  { [PERSON_A]: "Liam", [GROUP_A]: "College", [PERSON_B]: "Aisha", [GROUP_B]: "College" },
+  { [PERSON_A]: "Liam", [GROUP_A]: "College", [PERSON_B]: "Kenji", [GROUP_B]: "College" },
+  { [PERSON_A]: "Liam", [GROUP_A]: "College", [PERSON_B]: "Grace", [GROUP_B]: "College" },
+  { [PERSON_A]: "Liam", [GROUP_A]: "College", [PERSON_B]: "Diego", [GROUP_B]: "College" },
+  { [PERSON_A]: "Kenji", [GROUP_A]: "College", [PERSON_B]: "Grace", [GROUP_B]: "College" },
+  { [PERSON_A]: "Omar", [GROUP_A]: "Work", [PERSON_B]: "Isla", [GROUP_B]: "Work" },
+  { [PERSON_A]: "Omar", [GROUP_A]: "Work", [PERSON_B]: "Victor", [GROUP_B]: "Work" },
+  { [PERSON_A]: "Omar", [GROUP_A]: "Work", [PERSON_B]: "Nadia", [GROUP_B]: "Work" },
+  { [PERSON_A]: "Omar", [GROUP_A]: "Work", [PERSON_B]: "Felix", [GROUP_B]: "Work" },
+  { [PERSON_A]: "Victor", [GROUP_A]: "Work", [PERSON_B]: "Nadia", [GROUP_B]: "Work" },
+  { [PERSON_A]: "Ruby", [GROUP_A]: "Neighbors", [PERSON_B]: "Hassan", [GROUP_B]: "Neighbors" },
+  { [PERSON_A]: "Ruby", [GROUP_A]: "Neighbors", [PERSON_B]: "Chloe", [GROUP_B]: "Neighbors" },
+  { [PERSON_A]: "Ruby", [GROUP_A]: "Neighbors", [PERSON_B]: "Marcus", [GROUP_B]: "Neighbors" },
+  { [PERSON_A]: "Ruby", [GROUP_A]: "Neighbors", [PERSON_B]: "Elena", [GROUP_B]: "Neighbors" },
+  { [PERSON_A]: "Chloe", [GROUP_A]: "Neighbors", [PERSON_B]: "Marcus", [GROUP_B]: "Neighbors" },
+  { [PERSON_A]: "Victor", [GROUP_A]: "Work", [PERSON_B]: "Hassan", [GROUP_B]: "Neighbors" },
 ];
 
 // Plot: reads only data and the constants above
@@ -96,13 +63,18 @@ const nodeNames: string[] = [];
 const nodeGroupByName = new Map<string, string>();
 const groups: string[] = [];
 
-for (let i = 0; i < nodes.length; i++) {
-  const row = nodes[i];
-  const name = String(row[PERSON]);
-  const grp = String(row[GROUP]);
-  nodeNames.push(name);
-  nodeGroupByName.set(name, grp);
-  if (!groups.includes(grp)) groups.push(grp);
+for (let i = 0; i < data.length; i++) {
+  const ends = [
+    [String(data[i][PERSON_A]), String(data[i][GROUP_A])],
+    [String(data[i][PERSON_B]), String(data[i][GROUP_B])],
+  ];
+  for (const [name, grp] of ends) {
+    if (!nodeGroupByName.has(name)) {
+      nodeNames.push(name);
+      nodeGroupByName.set(name, grp);
+    }
+    if (!groups.includes(grp)) groups.push(grp);
+  }
 }
 
 const groupColors = new Map<string, string>();
@@ -344,7 +316,7 @@ export default function Chart() {
           color: t.inkSoft,
         }}
       >
-        {`Fruchterman–Reingold force-directed layout · Node color = ${GROUP} · Node size = degree`}
+        {`Fruchterman–Reingold force-directed layout · Node color = social circle · Node size = degree`}
       </div>
     </div>
   );
