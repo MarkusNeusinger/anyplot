@@ -1,14 +1,15 @@
 // anyplot.ai
 // streamline-basic: Basic Streamline Plot
 // Library: muix 9.18.1 | JavaScript 22.23.5
-// Quality: 80/100 | Updated: 2026-12-12
+// Quality: 84/100 | Updated: 2026-12-12
 import { ChartsDataProvider } from "@mui/x-charts/ChartsDataProvider";
 import { ChartsSurface } from "@mui/x-charts/ChartsSurface";
 import { ChartsXAxis } from "@mui/x-charts/ChartsXAxis";
 import { ChartsYAxis } from "@mui/x-charts/ChartsYAxis";
 import { ChartsGrid } from "@mui/x-charts/ChartsGrid";
 import { ContinuousColorLegend } from "@mui/x-charts/ChartsLegend";
-import { useXScale, useYScale, useZAxis } from "@mui/x-charts/hooks";
+import { LinePlot } from "@mui/x-charts/LineChart";
+import { useXScale, useYScale } from "@mui/x-charts/hooks";
 
 const t = window.ANYPLOT_TOKENS;
 
@@ -17,7 +18,7 @@ const MASK_CELLS_X = 26; // streamline spacing: one line per mask cell across th
 const STEP_SHARE = 0.2; // integration step as a share of a grid cell
 const MAX_STEPS = 1500; // steps per direction from a seed
 const MIN_POINTS = 22; // shorter traces are dropped, so no isolated dashes stay behind
-const SEGMENT_POINTS = 6; // points per coloured piece of a line
+const PIECE_POINTS = 24; // points per coloured piece of a line
 const COHERENT_COS = 0.85; // a cell whose corner directions spread wider than ~30° holds a source, sink or singular point
 const COLOR_QUANTITY = "log₁₀ magnitude"; // what the colour of a line encodes, for any (u, v) field
 
@@ -199,26 +200,46 @@ const LEGEND_H = 44;
 const X_BAND = 64;
 const Y_BAND = 72;
 
-// Each streamline in short pieces coloured by the field magnitude, with one arrow at its middle
-function Streamlines() {
-  const xs = useXScale() as (v: number) => number;
-  const ys = useYScale() as (v: number) => number;
-  const colorScale = useZAxis("speed").colorScale as (v: number) => string;
+// Colour of a share of the log-magnitude range, on the theme's marks ramp
+const colorOf = (s: number) => rampAt(t.seqMarks, (s - speedMin) / (speedMax - speedMin));
+
+// Each streamline as short line series coloured by the field magnitude (neighbouring pieces share an end point);
+// every series carries its own x axis, because a streamline is not a function of x
+const pieces = lines.flatMap((line, li) => {
+  const out: { id: string; xs: number[]; ys: number[]; color: string }[] = [];
+  for (let k = 0; k < line.length - 1; k += PIECE_POINTS) {
+    const piece = line.slice(k, k + PIECE_POINTS + 1);
+    const meanS = piece.reduce((acc, p) => acc + p.s, 0) / piece.length;
+    out.push({ id: `l${li}-${k}`, xs: piece.map((p) => p.x), ys: piece.map((p) => p.y), color: colorOf(meanS) });
+  }
+  return out;
+});
+const lineSeries = pieces.map((p) => ({
+  type: "line" as const,
+  id: p.id,
+  xAxisId: p.id,
+  yAxisId: "y",
+  data: p.ys,
+  color: p.color,
+  curve: "linear" as const,
+  showMark: false,
+}));
+const pieceAxes = pieces.map((p) => ({
+  id: p.id,
+  scaleType: "linear" as const,
+  data: p.xs,
+  min: xMin,
+  max: xMax,
+  position: "none" as const,
+}));
+
+// One arrowhead at the middle of each streamline, a small extra beside the line series
+function Arrows() {
+  const xs = useXScale("x") as (v: number) => number;
+  const ys = useYScale("y") as (v: number) => number;
   return (
-    <g fill="none" strokeWidth={2.2} strokeLinecap="round" strokeLinejoin="round">
+    <g>
       {lines.map((line, li) => {
-        const pieces = [];
-        for (let k = 0; k < line.length - 1; k += SEGMENT_POINTS) {
-          const piece = line.slice(k, k + SEGMENT_POINTS + 1);
-          const meanS = piece.reduce((acc, p) => acc + p.s, 0) / piece.length;
-          pieces.push(
-            <path
-              key={`${li}-${k}`}
-              d={`M${piece.map((p) => `${xs(p.x)} ${ys(p.y)}`).join(" L")}`}
-              stroke={colorScale(meanS)}
-            />,
-          );
-        }
         const mid = Math.floor(line.length / 2);
         const ax = xs(line[mid].x);
         const ay = ys(line[mid].y);
@@ -230,12 +251,7 @@ function Streamlines() {
         ]
           .map((p) => p.join(","))
           .join(" ");
-        return (
-          <g key={`line-${li}`}>
-            {pieces}
-            <polygon points={arrow} fill={colorScale(line[mid].s)} stroke="none" />
-          </g>
-        );
+        return <polygon key={`arrow-${li}`} points={arrow} fill={colorOf(line[mid].s)} />;
       })}
     </g>
   );
@@ -273,7 +289,7 @@ export default function Chart() {
         height={chartH}
         skipAnimation
         margin={{ top, bottom: top, left, right: left }}
-        series={[]}
+        series={lineSeries}
         xAxis={[
           {
             id: "x",
@@ -285,6 +301,7 @@ export default function Chart() {
             tickLabelStyle: { fontSize: 14, fill: t.inkSoft },
             labelStyle: { fontSize: 16, fill: t.ink },
           },
+          ...pieceAxes,
         ]}
         yAxis={[
           {
@@ -337,9 +354,10 @@ export default function Chart() {
           }}
         >
           <ChartsGrid horizontal vertical />
-          <Streamlines />
-          <ChartsXAxis />
-          <ChartsYAxis />
+          <LinePlot />
+          <Arrows />
+          <ChartsXAxis axisId="x" />
+          <ChartsYAxis axisId="y" />
         </ChartsSurface>
       </ChartsDataProvider>
     </div>
