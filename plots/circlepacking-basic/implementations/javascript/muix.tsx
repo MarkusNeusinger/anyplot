@@ -1,7 +1,7 @@
 // anyplot.ai
 // circlepacking-basic: Circle Packing Chart
-// Library: muix 9.16.0 | JavaScript 22.23.3
-// Quality: 88/100 | Updated: 2026-10-24
+// Library: muix 9.18.1 | JavaScript 22.23.5
+// Quality: 82/100 | Updated: 2026-12-12
 //# anyplot-orientation: square
 
 import { ChartsContainer } from "@mui/x-charts/ChartsContainer";
@@ -209,7 +209,7 @@ const SUBTITLE = `${root.label} · ${root.children.length} groups · total ${roo
 function CirclePacking() {
   const { left, top, width, height } = useDrawingArea();
   const availableRadius = Math.min(width, height) / 2 - 4;
-  const scale = availableRadius / root.r;
+  const scale = root.r > 0 ? availableRadius / root.r : 0;
   const originX = left + width / 2;
   const originY = top + height / 2;
 

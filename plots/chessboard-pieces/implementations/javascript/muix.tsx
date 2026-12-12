@@ -1,7 +1,7 @@
 // anyplot.ai
 // chessboard-pieces: Chess Board with Pieces for Position Diagrams
-// Library: muix 9.17.0 | JavaScript 22.23.4
-// Quality: 89/100 | Updated: 2026-11-08
+// Library: muix 9.18.1 | JavaScript 22.23.5
+// Quality: 83/100 | Updated: 2026-12-12
 //# anyplot-orientation: square
 import { ChartsContainer } from "@mui/x-charts/ChartsContainer";
 import { ChartsXAxis } from "@mui/x-charts/ChartsXAxis";
@@ -13,7 +13,8 @@ const t = window.ANYPLOT_TOKENS;
 // Constants
 const FILES = ["a", "b", "c", "d", "e", "f", "g", "h"];
 const RANKS = ["1", "2", "3", "4", "5", "6", "7", "8"];
-const SQUARE_COLOR = { light: t.amber, dark: t.palette[3] }; // light and dark wood, the same in both themes
+// light wood is a pale step of the ochre family (ochre mixed into the light page tone), dark wood is ochre; same in both themes
+const SQUARE_COLOR = { light: `color-mix(in srgb, ${t.palette[3]} 45%, #FAF8F1)`, dark: t.palette[3] };
 // Pieces keep fixed inks so white and black read the same on both square colors in both themes
 const PIECE_LIGHT = "#FAF8F1";
 const PIECE_DARK = "#1A1A17";
@@ -21,21 +22,25 @@ const MARK_COLOR = t.palette[4]; // semantic: matte red frames the squares the p
 const PIECE_ORDER = "KQRBNP"; // white glyphs U+2654-2659 and black glyphs U+265A-265F follow this order
 const TEXT_STYLE = "︎"; // asks for the text glyph, not an emoji
 const GLYPH_SHARE = 0.8; // glyph size as a share of the square, leaves an inset to the edges
+const POSITION = "Scholar's Mate";
+const MARKED = ["f7", "e8"]; // squares framed in red
+const MARK_NOTE = "Qxf7#: the white queen on f7 checkmates the black king on e8";
 const HEADER_H = 96;
 const AXIS_SIZE = 48;
 const PAD = 20;
 
-// Data: replace this block with your own parameters
+// Columns: set these to your data's column names
+const SQUARE = "Square"; // role: square
+const PIECE = "Piece"; // role: piece
+
+// Data: replace this block with your own position, one object per piece
 // Position after Scholar's Mate (1.e4 e5 2.Qh5 Nc6 3.Bc4 Nf6?? 4.Qxf7#); uppercase is white, lowercase black
-const POSITION = "Scholar's Mate"; // role: extra
-const PIECES: Record<string, string> = {
+const data = Object.entries({
   e1: "K", f7: "Q", a1: "R", h1: "R", c1: "B", c4: "B", b1: "N", g1: "N",
   a2: "P", b2: "P", c2: "P", d2: "P", e4: "P", f2: "P", g2: "P", h2: "P",
   e8: "k", d8: "q", a8: "r", h8: "r", c8: "b", f8: "b", c6: "n", f6: "n",
   a7: "p", b7: "p", c7: "p", d7: "p", e5: "p", g7: "p", h7: "p",
-}; // role: pieces
-const MARKED = ["f7", "e8"]; // role: extra
-const MARK_NOTE = "Qxf7#: the white queen on f7 checkmates the black king on e8"; // role: extra
+}).map(([square, piece]) => ({ [SQUARE]: square, [PIECE]: piece }));
 
 // Plot: reads only the parameters and the constants above
 const ranksTopToBottom = [...RANKS].reverse();
@@ -49,7 +54,9 @@ const squares = ranksTopToBottom.flatMap((rank) =>
     fill: (fIdx + Number(rank)) % 2 === 0 ? SQUARE_COLOR.light : SQUARE_COLOR.dark,
   })),
 );
-const pieces = Object.entries(PIECES).map(([square, code]) => {
+const pieces = data.map((d) => {
+  const square = d[SQUARE];
+  const code = d[PIECE];
   const index = PIECE_ORDER.indexOf(code.toUpperCase());
   return {
     square,
