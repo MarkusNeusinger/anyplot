@@ -13,40 +13,43 @@ preview_url_light: https://storage.googleapis.com/anyplot-images/plots/bar-permu
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/bar-permutation-importance/javascript/muix/plot-dark.png
 preview_html_light: https://storage.googleapis.com/anyplot-images/plots/bar-permutation-importance/javascript/muix/plot-light.html
 preview_html_dark: https://storage.googleapis.com/anyplot-images/plots/bar-permutation-importance/javascript/muix/plot-dark.html
-quality_score: 87
+quality_score: 85
 review:
   strengths:
-  - Sequential gradient driven by MUI X's native axis colorMap (continuous, Imprint
-    seq stops) so color and bar length tell the same ranking; the weakest bars stay
-    a clear green against both page surfaces
-  - 'Composed ChartsContainer chart: BarPlot + ChartsReferenceLine at zero + a custom
-    ErrorBars layer built on the useXScale/useYScale hooks, so whiskers sit exactly
-    on each bar''s end in data coordinates'
-  - Theme tokens threaded through every chrome element (ink error bars, inkSoft ticks,
-    grid token) — both renders fully legible, data colors identical
-  - Realistic telco churn scenario with a negative importance (Senior Citizen), whiskers
-    crossing zero and a long near-zero tail, sorted highest at top
+  - Sequential gradient through MUI X's native axis colorMap so color and bar length
+    tell the same ranking; the weakest bars stay a clear green on both pages
+  - 'Composed ChartsContainer chart: BarPlot, ChartsReferenceLine at zero and a whisker
+    layer on the useXScale/useYScale hooks, so whiskers sit exactly on each bar end
+    in data coordinates'
+  - Theme tokens threaded through every chrome element; whiskers keep good contrast
+    against every bar in both themes
+  - Realistic telco churn scenario with a negative importance, whiskers crossing zero
+    and a near-zero tail, sorted highest at top
   - Tooltip valueFormatter shows mean ± SD per bar in the interactive HTML
   weaknesses:
+  - 'VQ-07 (both): the continuous colorMap uses the legacy two-stop t.seq ramp (green
+    → blue), identical in both themes, instead of the theme''s Imprint marks stops
+    → interpolate t.seqMarks with the library prompt''s rampAt helper. Likely cause:
+    colorMap color: [t.seq[0], t.seq[1]].'
   - 'Suggestion: drop the ''Top: Contract Type, 0.182 ± 0.021'' segment from the subtitle
-    — the top bar already reads as the leader; keep only the whisker definition.'
-  - 'Suggestion: tighten the ~70 px gap between the ''Model feature'' axis title and
-    the tick labels (smaller y-axis width) to pull the label closer to the categories.'
+    — the top bar already reads as the leader.'
+  - 'Suggestion: tighten the gap between the ''Model feature'' axis title and the
+    tick labels (smaller y-axis width).'
   image_description: |-
     Light render (plot-light.png):
       Background: warm off-white #FAF8F1, not pure white.
-      Chrome: bold dark title "Churn Prediction Model · bar-permutation-importance · javascript · muix · anyplot.ai" (~58% width), soft-ink subtitle, y-axis title "Model feature", x-axis title "Mean decrease in accuracy", tick labels −0.02 … 0.20 and 15 feature names in full — all readable dark text; subtle vertical grid.
-      Data: 15 horizontal bars sorted descending (Contract Type 0.182 at top, Senior Citizen −0.004 at bottom extending left of zero), sequential Imprint gradient from green (#009E73-like, weakest) to blue (strongest); dark-ink capped error bars centered on each bar end; vertical zero reference line running full height.
+      Chrome: bold dark title 'Churn Prediction Model · bar-permutation-importance · javascript · muix · anyplot.ai', soft-ink subtitle, axis titles 'Model feature' and 'Mean decrease in accuracy', ticks and 15 full feature names; all readable; subtle vertical grid.
+      Data: 15 horizontal bars sorted descending, green (#009E73-like, weakest) to mid blue (strongest) two-stop gradient; dark-ink capped whiskers on every bar end, visible against all fills; vertical zero line full height; Senior Citizen extends left of zero.
       Legibility verdict: PASS
 
     Dark render (plot-dark.png):
       Background: warm near-black #1A1A17, not pure black.
-      Chrome: title, subtitle, axis titles and tick labels in light ink, all readable; no dark-on-dark text; grid subtle dark-gray.
-      Data: bar colors identical to the light render; error bars and zero line flip to light ink and stay visible against both the bars and the page.
+      Chrome: title, subtitle, axis titles and ticks in light ink, all readable; no dark-on-dark text.
+      Data: bar gradient identical to the light render (the same two stops in both themes rather than the dark theme's marks stops); whiskers and zero line in light ink, visible against bars and page.
       Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
-      score: 30
+      score: 29
       max: 30
       items:
       - id: VQ-01
@@ -54,46 +57,50 @@ review:
         score: 8
         max: 8
         passed: true
-        comment: Explicit font sizes (title 22, ticks 14, labels 16 CSS px); all text
-          readable in both themes
+        comment: Explicit sizes (title 22, subtitle 15, axis titles 16, ticks 14 CSS
+          px); all text readable in both themes
       - id: VQ-02
         name: No Overlap
         score: 6
         max: 6
         passed: true
-        comment: No text collisions; whiskers sit cleanly on bar ends
+        comment: No text collisions; whiskers sit on the bar ends without covering
+          labels
       - id: VQ-03
         name: Element Visibility
         score: 6
         max: 6
         passed: true
-        comment: 15 bars, whiskers and zero line visible in both themes; weakest bars
-          distinct from page
+        comment: 15 bars, whiskers and zero line visible in both themes; whiskers
+          keep ≥3:1 against every bar fill
       - id: VQ-04
         name: Color Accessibility
         score: 2
         max: 2
         passed: true
-        comment: Green→blue sequential ramp, CVD-safe; ranking also encoded by length
+        comment: Sequential ramp is lightness-ordered and CVD-safe; ranking is also
+          carried by bar length
       - id: VQ-05
         name: Layout & Canvas
         score: 4
         max: 4
         passed: true
-        comment: 3200x1800, balanced axes, nothing clipped; title ~58% width
+        comment: 3200x1800, chart fills the canvas, nothing clipped, balanced axis
+          titles
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
         max: 2
         passed: true
-        comment: '''Mean decrease in accuracy'' and ''Model feature'' are descriptive'
+        comment: '''Mean decrease in accuracy'' and ''Model feature'' are descriptive
+          reader text'
       - id: VQ-07
         name: Palette Compliance
-        score: 2
+        score: 1
         max: 2
-        passed: true
-        comment: Continuous mapping uses Imprint seq stops; correct backgrounds in
-          both themes
+        passed: false
+        comment: Continuous colorMap uses the legacy two-stop t.seq ramp, identical
+          in both themes, instead of the theme's seqMarks stops (defect line)
     design_excellence:
       score: 10
       max: 20
@@ -102,22 +109,22 @@ review:
         name: Aesthetic Sophistication
         score: 5
         max: 8
-        passed: true
-        comment: Title/subtitle hierarchy with weight and ink contrast, rounded bar
+        passed: false
+        comment: Title/subtitle hierarchy by weight and ink contrast, rounded bar
           corners and a faint bar outline beyond the baseline
       - id: DE-02
         name: Visual Refinement
         score: 3
         max: 6
-        passed: true
+        passed: false
         comment: Vertical-only grid chosen for horizontal bars, y ticks disabled,
-          gradient floor (SEQ_MIN_MIX) keeps the weakest bar off the page tone
+          a gradient floor (SEQ_MIN_MIX) keeps the weakest bar off the page tone
       - id: DE-03
         name: Data Storytelling
         score: 2
         max: 6
         passed: false
-        comment: Gradient and sort are what the Notes prescribe; no hierarchy chosen
+        comment: Sort and gradient are what the Notes prescribe; no hierarchy chosen
           beyond them
     spec_compliance:
       score: 15
@@ -128,28 +135,28 @@ review:
         score: 5
         max: 5
         passed: true
-        comment: Horizontal permutation-importance bar chart
+        comment: Horizontal permutation-importance bar chart, no unasked layers
       - id: SC-02
         name: Required Features
         score: 4
         max: 4
         passed: true
-        comment: Sorted highest at top, horizontal error bars, zero reference line,
-          sequential gradient — all Notes and good-version bullets met
+        comment: All Notes and A good version shows properties met
       - id: SC-03
         name: Data Mapping
         score: 3
         max: 3
         passed: true
-        comment: Bars from zero to mean, negative bar extends left; whiskers at mean
-          ± std; axis covers all whiskers
+        comment: Bars from zero to the mean, Senior Citizen extends left of zero,
+          whiskers at mean ± SD, axis fitted with zero included
       - id: SC-04
         name: Title & Legend
         score: 3
         max: 3
         passed: true
-        comment: Title format correct with descriptive prefix; legend N/A for single
-          series
+        comment: Title 'Churn Prediction Model · bar-permutation-importance · javascript
+          · muix · anyplot.ai'; single series, color redundant with length, no legend
+          needed (N/A)
     data_quality:
       score: 15
       max: 15
@@ -159,21 +166,22 @@ review:
         score: 6
         max: 6
         passed: true
-        comment: Shows a negative mean, whiskers crossing zero, varied widths and
-          a long near-zero tail
+        comment: 15 features, a negative importance, whiskers crossing zero, a near-zero
+          tail
       - id: DQ-02
         name: Realistic Context
         score: 5
         max: 5
         passed: true
-        comment: Telco customer churn model features — plausible and neutral
+        comment: Telco churn model features (Contract Type, Tenure, Monthly Charges
+          …), neutral and plausible
       - id: DQ-03
         name: Appropriate Scale
         score: 4
         max: 4
         passed: true
-        comment: Accuracy decreases 0.18 to −0.004 with SDs 0.004–0.021 are plausible
-          for n_repeats=10; no Check values in spec
+        comment: Accuracy decreases 0.182 … −0.004 with SDs 0.004–0.021 are plausible
+          for n_repeats=10; no Check values in the spec
     code_quality:
       score: 10
       max: 10
@@ -183,14 +191,14 @@ review:
         score: 3
         max: 3
         passed: true
-        comment: Module-level data and derivation; ErrorBars component is required
-          to use the scale hooks
+        comment: Top to bottom; ErrorBars is a muix composition component and rampAt
+          the library prompt's helper, neither deducted
       - id: CQ-02
         name: Reproducibility
         score: 2
         max: 2
         passed: true
-        comment: Hard-coded data
+        comment: Deterministic literal data
       - id: CQ-03
         name: Clean Imports
         score: 2
@@ -202,35 +210,44 @@ review:
         score: 2
         max: 2
         passed: true
-        comment: Appropriate complexity; error bars have no native MUI X equivalent
+        comment: Appropriate complexity, no fake UI
       - id: CQ-05
         name: Output & API
         score: 1
         max: 1
         passed: true
-        comment: Default export, skipAnimation, v9 ChartsContainer API, sized to ANYPLOT_SIZE
+        comment: Default-exported component into the harness mount, skipAnimation
+          set, current @mui/x-charts API
     library_mastery:
-      score: 7
+      score: 6
       max: 10
       items:
       - id: LM-01
         name: Idiomatic Usage
         score: 4
         max: 5
-        passed: true
-        comment: Composition API with ChartsContainer, BarPlot, ChartsGrid, ChartsReferenceLine
-          and axis components
+        passed: false
+        comment: Composition API (ChartsContainer + BarPlot + ChartsReferenceLine
+          + ChartsXAxis/YAxis) with the series carrying the data
       - id: LM-02
         name: Distinctive Features
-        score: 3
+        score: 2
         max: 5
-        passed: true
-        comment: Axis-level continuous colorMap, useXScale/useYScale hooks for a custom
-          SVG layer, series valueFormatter for the tooltip
+        passed: false
+        comment: useXScale/useYScale hooks place a custom whisker layer in data coordinates;
+          valueFormatter shows mean ± SD in the HTML tooltip
   verdict: APPROVED
   model: claude-opus-5-5
-  criteria_version: qc-899b86ffde.aqr-869a70087c.sg-c73b4641dd.lib-f7283eb626
+  criteria_version: qc-933b623afc.aqr-60cf7fd770.sg-461c4c05fa.lib-56c14fb5c8
   rendered_at: '2026-10-24T00:18:23Z'
+  last_kept:
+    pr: 19934
+    code: regression
+    note: '#19934 was kept because the review found it worse than the live version
+      here: Whiskers lost their contrast against the fill of the strongest bars (C3):
+      ink on the near-black purple bar in light and light ink on the pale lavender
+      bar in dark, about 1.1–1.4:1, where the predecess. Keep these as the live version
+      has them.'
 impl_tags:
   dependencies: []
   techniques:
