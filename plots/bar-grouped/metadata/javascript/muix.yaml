@@ -13,40 +13,37 @@ preview_url_light: https://storage.googleapis.com/anyplot-images/plots/bar-group
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/bar-grouped/javascript/muix/plot-dark.png
 preview_html_light: https://storage.googleapis.com/anyplot-images/plots/bar-grouped/javascript/muix/plot-light.html
 preview_html_dark: https://storage.googleapis.com/anyplot-images/plots/bar-grouped/javascript/muix/plot-dark.html
-quality_score: 86
+quality_score: 88
 review:
   strengths:
-  - 'Clean grouped layout: three bars per quarter cluster share one zero baseline
-    on an untruncated 0–6 axis, with categoryGapRatio 0.35 / barGapRatio 0.12 giving
-    clearly wider gaps between clusters than within them'
+  - 'Clean grouped layout: three bars per quarter share one zero baseline on an untruncated
+    0-6 axis, with categoryGapRatio 0.35 / barGapRatio 0.12 giving clearly wider gaps
+    between clusters than within them'
   - 'Imprint palette in canonical order (#009E73 Hardware, #C475FD Software, #4467A3
-    Services), identical across both themes; chrome flips correctly through ANYPLOT_TOKENS'
-  - Native MUI X barLabel per series with in-bar ink chosen per fill color, so every
-    value label reads in both themes
-  - Two-level title block (mandated title plus a data-derived subtitle naming the
-    Q1 and Q4 leaders) gives a clear reading entry point
+    Services), identical in both themes; chrome flips through ANYPLOT_TOKENS'
+  - Native MUI X barLabel per series with in-bar ink picked per fill, so every value
+    label reads in both themes
+  - 'Two-level title block: mandated title plus a data-derived subtitle naming the
+    Q1 and Q4 leaders'
   - 'Idiomatic MUI X v9 configuration: valueFormatter for tooltips, borderRadius,
-    disableTicks, per-series [data-series] CSS selectors, skipAnimation, axis bands
-    sized explicitly'
-  - 'Data block follows the adaptable-code zones: role constants, long records, categories
-    and groups from order of appearance, null for missing values'
+    disableTicks, explicit axis bands, skipAnimation'
   weaknesses:
-  - 'CQ-04 (code): lines 51–58 write out the WCAG relative-luminance and contrast-ratio
-    formula by hand to pick the in-bar label ink → use getContrastRatio (or getLuminance)
-    from @mui/material/styles, which computes the same thing in one call per ink.
-    Likely cause: hand-rolled sRGB linearization in the labelInks map.'
+  - 'CQ-04 (code): lines 52–59 write out the WCAG relative-luminance and contrast-ratio
+    formula by hand to pick the in-bar label ink → use getContrastRatio from @mui/material/styles,
+    which computes the same thing in one call per ink. Likely cause: hand-rolled sRGB
+    linearization in the labelInks map.'
   - 'Suggestion: placing value labels just inside the bar top instead of at mid-height
     would put each number next to the bar end it describes.'
   image_description: |-
     Light render (plot-light.png):
       Background: warm off-white #FAF8F1, no white panel.
-      Chrome: bold dark title "Quarterly Revenue by Product Line · bar-grouped · javascript · muix · anyplot.ai" (~55% width) with a softer subtitle "3 product lines across 4 quarters · Hardware leads Q1, Software leads Q4"; horizontal legend top-center (Hardware, Software, Services); y-axis "Revenue (million USD)" with ticks 0.0–6.0 in 0.5 steps; x-axis "Fiscal quarter" with Q1–Q4; subtle horizontal grid; all text dark and readable.
-      Data: four clusters of three rounded bars from a shared zero baseline; first series Hardware in #009E73, Software lavender #C475FD, Services blue #4467A3; bold value labels at mid-bar (dark ink on green/lavender, light ink on blue), none colliding.
+      Chrome: bold dark title "Quarterly Revenue by Product Line · bar-grouped · javascript · muix · anyplot.ai" (~55% width) with a softer subtitle "3 product lines across 4 quarters · Hardware leads Q1, Software leads Q4"; horizontal legend top-center (Hardware, Software, Services); y-axis "Revenue (million USD)" ticks 0.0-6.0 in 0.5 steps; x-axis "Fiscal quarter" with Q1-Q4; subtle horizontal grid; all text dark and readable.
+      Data: four clusters of three rounded bars from a shared zero baseline; first series Hardware #009E73, Software lavender #C475FD, Services blue #4467A3; bold value labels at mid-bar (dark ink on green/lavender, light ink on blue), none colliding.
       Legibility verdict: PASS
 
     Dark render (plot-dark.png):
       Background: warm near-black #1A1A17.
-      Chrome: title, subtitle, legend text, axis titles and tick labels all render in light ink; grid lines subtle dark grey but visible; no dark-on-dark text.
+      Chrome: title, subtitle, legend text, axis titles and tick labels all in light ink; grid lines subtle but visible; no dark-on-dark text.
       Data: bar colors and value-label inks identical to the light render; brand green clearly visible.
       Legibility verdict: PASS
   criteria_checklist:
@@ -59,33 +56,35 @@ review:
         score: 8
         max: 8
         passed: true
-        comment: Explicit 15–22 px fonts; all text readable in both themes and at
-          thumbnail size
+        comment: Explicit 15-22 px fonts (title 22, axes 16, ticks 15, legend 15,
+          bar labels 15 bold); all text readable in both themes
       - id: VQ-02
         name: No Overlap
         score: 6
         max: 6
         passed: true
-        comment: No text collisions; value labels sit inside their own bars
+        comment: No text collisions; each value label sits inside its own bar
       - id: VQ-03
         name: Element Visibility
         score: 6
         max: 6
         passed: true
-        comment: 12 wide bars, legend swatches match the bars in both themes; 12 value
-          labels fit their bars
+        comment: 12 wide bars, legend swatches match bar fills in both themes; 12
+          in-bar labels fit their bars
       - id: VQ-04
         name: Color Accessibility
         score: 2
         max: 2
         passed: true
-        comment: Green/lavender/blue are CVD-distinct; label inks chosen for contrast
+        comment: Green/lavender/blue are CVD-distinct; label inks chosen by contrast
+          with each fill
       - id: VQ-05
         name: Layout & Canvas
         score: 4
         max: 4
         passed: true
-        comment: 3200x1800, balanced margins, title ~55% width, nothing clipped
+        comment: 3200x1800, chart fills the canvas with balanced margins; nothing
+          clipped
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
@@ -98,30 +97,33 @@ review:
         score: 2
         max: 2
         passed: true
-        comment: 'Imprint canonical order, first series #009E73, correct theme backgrounds'
+        comment: 'Imprint canonical order, first series #009E73; backgrounds #FAF8F1
+          / #1A1A17; chrome flips via tokens'
     design_excellence:
-      score: 11
+      score: 13
       max: 20
       items:
       - id: DE-01
         name: Aesthetic Sophistication
         score: 5
         max: 8
-        passed: true
-        comment: Title/subtitle hierarchy and per-fill label inks beyond the baseline
+        passed: false
+        comment: 'Evidence: two-level title block (bold mandated title + softer data-derived
+          subtitle) and per-fill label inks beyond the baseline'
       - id: DE-02
         name: Visual Refinement
-        score: 3
+        score: 4
         max: 6
-        passed: true
-        comment: Tuned category/bar gap ratios, ticks removed, rounded bar tops
+        passed: false
+        comment: 'Evidence: tuned categoryGapRatio 0.35 / barGapRatio 0.12, ticks
+          removed, rounded bar tops, explicit axis bands'
       - id: DE-03
         name: Data Storytelling
-        score: 3
+        score: 4
         max: 6
-        passed: true
-        comment: Data-derived subtitle names the leader shift from Hardware (Q1) to
-          Software (Q4)
+        passed: false
+        comment: 'Evidence: data-derived subtitle names the leader shift (Hardware
+          leads Q1, Software leads Q4)'
     spec_compliance:
       score: 15
       max: 15
@@ -131,28 +133,28 @@ review:
         score: 5
         max: 5
         passed: true
-        comment: Grouped (side-by-side) bar chart, not stacked
+        comment: Grouped side-by-side bar chart, never stacked
       - id: SC-02
         name: Required Features
         score: 4
         max: 4
         passed: true
         comment: Distinct colors with legend, consistent widths, wider inter-cluster
-          gaps, chronological order, readable value labels; all 'A good version shows'
-          bullets met
+          gaps, chronological quarters, readable value labels; C1-C5 all met
       - id: SC-03
         name: Data Mapping
         score: 3
         max: 3
         passed: true
-        comment: Bars at their values from a zero baseline, axis 0–6 covers all data
+        comment: Bars at their values from a zero baseline; axis 0-6 untruncated covers
+          all data
       - id: SC-04
         name: Title & Legend
         score: 3
         max: 3
         passed: true
-        comment: Title follows the format with descriptive prefix; legend names match
-          the groups
+        comment: Title follows the format with a descriptive prefix; legend names
+          match the groups
     data_quality:
       score: 15
       max: 15
@@ -163,21 +165,20 @@ review:
         max: 6
         passed: true
         comment: Unequal heights and rank swaps across quarters show what the chart
-          type is for
+          is for
       - id: DQ-02
         name: Realistic Context
         score: 5
         max: 5
         passed: true
-        comment: 'Quarterly revenue by Hardware/Software/Services product lines: plausible
-          and neutral'
+        comment: 'Quarterly revenue by Hardware/Software/Services: plausible and neutral'
       - id: DQ-03
         name: Appropriate Scale
         score: 4
         max: 4
         passed: true
-        comment: 2.0–5.6 million USD per line per quarter is sensible; no Check values
-          in the spec
+        comment: 2.0-5.6 million USD per line per quarter is sensible; spec has no
+          Check values
     code_quality:
       score: 9
       max: 10
@@ -187,33 +188,34 @@ review:
         score: 3
         max: 3
         passed: true
-        comment: Module-level data and one default-exported component
+        comment: Module-level constants, data and derivations, one default-exported
+          component
       - id: CQ-02
         name: Reproducibility
         score: 2
         max: 2
         passed: true
-        comment: Hard-coded data
+        comment: Hard-coded data, deterministic
       - id: CQ-03
         name: Clean Imports
         score: 2
         max: 2
         passed: true
-        comment: BarChart, Box, Typography all used
+        comment: BarChart, Box, Typography, getContrastRatio all used
       - id: CQ-04
         name: Code Elegance
         score: 1
         max: 2
-        passed: true
-        comment: Hand-written luminance/contrast formula (lines 51–58) that getContrastRatio
+        passed: false
+        comment: Lines 52-59 hand-write the WCAG luminance/contrast formula that getContrastRatio
           from @mui/material/styles computes (defect line)
       - id: CQ-05
         name: Output & API
         score: 1
         max: 1
         passed: true
-        comment: Default export, skipAnimation, sized to ANYPLOT_SIZE, current v9
-          API
+        comment: Default export into the harness mount, skipAnimation, sized from
+          ANYPLOT_SIZE, current v9 API
     library_mastery:
       score: 6
       max: 10
@@ -222,20 +224,25 @@ review:
         name: Idiomatic Usage
         score: 4
         max: 5
-        passed: true
-        comment: barLabel/valueFormatter per series, categoryGapRatio/barGapRatio,
-          [data-series] selectors, slotProps.legend
+        passed: false
+        comment: 'Evidence: per-series barLabel and valueFormatter, categoryGapRatio/barGapRatio
+          on the band axis, slotProps.legend, [data-series] selectors, MUI getContrastRatio'
       - id: LM-02
         name: Distinctive Features
         score: 2
         max: 5
         passed: false
-        comment: borderRadius bars and per-series barLabel callbacks with formatted
-          tooltips
+        comment: 'Evidence: borderRadius bars and per-series barLabel callbacks with
+          formatted tooltips in the HTML'
   verdict: APPROVED
   model: claude-opus-5-5
-  criteria_version: qc-899b86ffde.aqr-869a70087c.sg-c73b4641dd.lib-f7283eb626
+  criteria_version: qc-933b623afc.aqr-60cf7fd770.sg-461c4c05fa.lib-56c14fb5c8
   rendered_at: '2026-11-08T01:06:15Z'
+  last_kept:
+    pr: 19929
+    code: no_visible_improvement
+    note: '#19929 was kept because the review saw no visible improvement over the
+      live version.'
 impl_tags:
   dependencies: []
   techniques:
