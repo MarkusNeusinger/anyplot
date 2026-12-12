@@ -13,36 +13,35 @@ preview_url_light: https://storage.googleapis.com/anyplot-images/plots/scatter-b
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/scatter-basic/javascript/muix/plot-dark.png
 preview_html_light: https://storage.googleapis.com/anyplot-images/plots/scatter-basic/javascript/muix/plot-light.html
 preview_html_dark: https://storage.googleapis.com/anyplot-images/plots/scatter-basic/javascript/muix/plot-dark.html
-quality_score: 84
+quality_score: 83
 review:
   strengths:
-  - 'One series of 120 points at their exact (x, y) values in brand green #009E73
-    with fillOpacity 0.7, so the few overlapping pairs read darker; no jitter or nudge'
-  - Chrome threaded fully through ANYPLOT_TOKENS (title in ink, axis titles in ink,
-    ticks and axis lines in inkSoft, grid in the grid token), so both themes read
-    cleanly
-  - Axis domains come from the data with a 5 % pad instead of typed numbers, and the
-    readable axis titles carry units (h, %)
-  - Native ScatterChart props (grid, hideLegend, skipAnimation, tickNumber, per-axis
-    height/width bands) and a per-series valueFormatter that gives the HTML tooltip
-    both labelled values
+  - 'One series of 120 points at their exact (x, y) values in #009E73 with fillOpacity
+    0.7, so overlapping pairs read darker; no jitter or nudge'
+  - Chrome threaded through ANYPLOT_TOKENS (title and axis titles in ink, ticks and
+    axis lines in inkSoft, grid in the grid token), so both themes read cleanly
+  - Axis domains derived from the data with a 5 % pad, and axis titles carry units
+    (h, %)
+  - Native ScatterChart props (grid, hideLegend, skipAnimation, tickNumber, axis height/width
+    bands) and a per-series valueFormatter that gives the HTML tooltip both labelled
+    values
   weaknesses:
   - 'DQ-01 (code): the sample correlation is r = 0.84, a strong rather than the moderate
     r~0.7 the spec''s Data example asks for → about r = 0.70 (−0.14). Likely cause:
-    noise SD of 11 against a slope of 58/40 over 2–38 h in `randn() * 11`; raise the
-    noise to about 16 or flatten the slope.'
+    noise SD of 11 against a slope of 58/40 in `randn() * 11`; widen the noise or
+    flatten the slope without clamping more points onto the 12 % floor.'
   - 'Suggestion: a slightly heavier title weight or size would give the header more
     presence against the full-width plot area.'
   image_description: |-
     Light render (plot-light.png):
-      Background: warm off-white #FAF8F1 across the whole canvas.
-      Chrome: centered bold title "scatter-basic · javascript · muix · anyplot.ai" in dark ink; y-axis title "Final exam score (%)" rotated on the left, x-axis title "Weekly study hours (h)" below; ticks 20–100 and 5–35 in soft ink; light gray horizontal and vertical grid; left and bottom axis lines only. All text readable.
-      Data: 120 circular markers in #009E73 at ~0.7 opacity forming a positive cloud from low-left to upper-right, with visible spread and a few outliers (e.g. ~5 h / 56 %, ~37 h / 98 %); a few overlapping pairs read darker.
+      Background: warm off-white #FAF8F1.
+      Chrome: centered bold title "scatter-basic · javascript · muix · anyplot.ai" in dark ink; axis titles "Final exam score (%)" and "Weekly study hours (h)"; ticks 20–100 and 5–35 in soft ink; light gray grid both directions; left and bottom axis lines. All text readable.
+      Data: 120 #009E73 circles at ~0.7 opacity in a tight positive band from ~15–40 % at 3 h to ~70–98 % at 38 h (r ≈ 0.84), a few outliers (~5 h / 56 %, ~37 h / 98 %); no points piled on a bound.
       Legibility verdict: PASS
 
     Dark render (plot-dark.png):
       Background: warm near-black #1A1A17.
-      Chrome: title and axis titles in light ink, tick labels in light soft ink, grid subtle gray lines, axis lines light. No dark-on-dark text.
+      Chrome: title and axis titles in light ink, ticks in light soft ink, subtle grid, light axis lines. No dark-on-dark text.
       Data: identical #009E73 markers and positions as the light render; only chrome flipped.
       Legibility verdict: PASS
   criteria_checklist:
@@ -56,45 +55,46 @@ review:
         max: 8
         passed: true
         comment: Fonts set explicitly (title 22, axis titles 16, ticks 14 CSS px);
-          readable in both themes
+          all text readable in both themes
       - id: VQ-02
         name: No Overlap
         score: 6
         max: 6
         passed: true
-        comment: No text collisions; marker overlap limited and handled by alpha
+        comment: No text collisions; the few overlapping markers are handled by 0.7
+          alpha
       - id: VQ-03
         name: Element Visibility
         score: 6
         max: 6
         passed: true
-        comment: 120 points at markerSize 7 with 0.7 opacity suit the density
+        comment: 120 points at markerSize 7 with fillOpacity 0.7 suit the density
       - id: VQ-04
         name: Color Accessibility
         score: 2
         max: 2
         passed: true
-        comment: Single hue, strong contrast on both surfaces
+        comment: Single hue with strong contrast on both surfaces
       - id: VQ-05
         name: Layout & Canvas
         score: 4
         max: 4
         passed: true
-        comment: 3200x1800, balanced margins, nothing clipped; short title is no deduction
+        comment: 3200x1800, plot fills the canvas, balanced margins, nothing clipped
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
         max: 2
         passed: true
-        comment: Descriptive axis titles with units
+        comment: Descriptive axis titles with units (h, %)
       - id: VQ-07
         name: Palette Compliance
         score: 2
         max: 2
         passed: true
-        comment: 'Series in #009E73, theme-correct backgrounds'
+        comment: 'Series in #009E73 in both renders; backgrounds #FAF8F1 / #1A1A17'
     design_excellence:
-      score: 9
+      score: 8
       max: 20
       items:
       - id: DE-01
@@ -102,21 +102,21 @@ review:
         score: 4
         max: 8
         passed: false
-        comment: 'Style-guide baseline: token typography and palette, nothing beyond'
+        comment: 'Style-guide baseline: token typography and the Imprint palette,
+          nothing beyond'
       - id: DE-02
         name: Visual Refinement
-        score: 3
+        score: 2
         max: 6
         passed: false
-        comment: Data-derived 5 % domain padding and chosen tick density (8 x / 6
-          y) keep the cloud framed without dead space
+        comment: Spine and grid rules met; nothing beyond
       - id: DE-03
         name: Data Storytelling
         score: 2
         max: 6
         passed: false
-        comment: Data displayed, no hierarchy chosen beyond the Notes (correct for
-          a -basic spec)
+        comment: Data displayed, no hierarchy beyond the Notes (correct for a -basic
+          spec)
     spec_compliance:
       score: 15
       max: 15
@@ -126,26 +126,27 @@ review:
         score: 5
         max: 5
         passed: true
-        comment: Basic scatter, x and y only, no extra layers
+        comment: Basic scatter with x and y only, no extra layers
       - id: SC-02
         name: Required Features
         score: 4
         max: 4
         passed: true
-        comment: Alpha ~0.7, axis labels, title, grid, balanced point size; all good-version
-          bullets met
+        comment: Alpha ~0.7, axis labels, title, grid, balanced point size; C1, C3,
+          C5 met
       - id: SC-03
         name: Data Mapping
         score: 3
         max: 3
         passed: true
-        comment: Marks at exact values; axes cover all data
+        comment: Marks at exact values, no jitter; data-derived axes with 5 % pad
+          cover all points
       - id: SC-04
         name: Title & Legend
         score: 3
         max: 3
         passed: true
-        comment: Mandated title format; legend hidden for single series (N/A)
+        comment: Mandated title format; legend hidden for a single series (N/A)
     data_quality:
       score: 14
       max: 15
@@ -155,21 +156,22 @@ review:
         score: 5
         max: 6
         passed: false
-        comment: Shows direction, spread and outliers, but r = 0.84 is stronger than
-          the spec's moderate r~0.7 (defect line)
+        comment: Direction, spread and outliers read, but sample r = 0.84 is stronger
+          than the spec's moderate r~0.7 (defect line)
       - id: DQ-02
         name: Realistic Context
         score: 5
         max: 5
         passed: true
-        comment: Study hours vs exam score for 120 students, neutral and plausible
+        comment: Study hours vs exam score for 120 students, neutral and plausible;
+          no clamp artifacts
       - id: DQ-03
         name: Appropriate Scale
         score: 4
         max: 4
         passed: true
-        comment: Hours 2–38 per week, scores clamped to 12–98 %; sensible for the
-          domain (no Check values in spec)
+        comment: Hours 2–38 per week, scores within 12–98 %; sensible for the domain
+          (no Check values in the spec)
     code_quality:
       score: 10
       max: 10
@@ -179,8 +181,8 @@ review:
         score: 3
         max: 3
         passed: true
-        comment: Columns, data block, plot zones; the seeded LCG is the required browser
-          RNG
+        comment: Columns, Data and Plot zones top to bottom; the seeded LCG is the
+          allowed JS generator
       - id: CQ-02
         name: Reproducibility
         score: 2
@@ -215,18 +217,27 @@ review:
         score: 4
         max: 5
         passed: false
-        comment: High-level ScatterChart with declarative grid, axis bands, sx targeting
-          .MuiScatterChart-marker
+        comment: High-level ScatterChart with the declarative grid prop, hideLegend,
+          tickNumber and sx targeting .MuiScatterChart-marker / .MuiChartsGrid-line
       - id: LM-02
         name: Distinctive Features
         score: 2
         max: 5
         passed: false
-        comment: Per-series valueFormatter for the MUI tooltip with point ids
+        comment: Per-series valueFormatter feeding MUI's native item tooltip with
+          both labelled values
   verdict: APPROVED
   model: claude-opus-5-5
-  criteria_version: qc-899b86ffde.aqr-869a70087c.sg-c73b4641dd.lib-f7283eb626
+  criteria_version: qc-933b623afc.aqr-60cf7fd770.sg-461c4c05fa.lib-56c14fb5c8
   rendered_at: '2026-11-08T04:51:36Z'
+  last_kept:
+    pr: 20183
+    code: regression
+    note: '#20183 was kept because the review found it worse than the live version
+      here: Five points now sit at exactly 12.0 % in a flat row from the clamp floor,
+      a line-like pile that reads as fabricated data (C4); the predecessor had no
+      point on the floor (bottom-left of the cloud, x ≈. Keep these as the live version
+      has them.'
 impl_tags:
   dependencies: []
   techniques:
