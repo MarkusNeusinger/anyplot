@@ -1,7 +1,7 @@
 // anyplot.ai
 // line-filled: Filled Line Plot
-// Library: muix 9.17.0 | JavaScript 22.23.4
-// Quality: 86/100 | Updated: 2026-11-08
+// Library: muix 9.18.1 | JavaScript 22.23.5
+// Quality: 86/100 | Updated: 2026-12-12
 import { LineChart } from "@mui/x-charts/LineChart";
 import { ChartsReferenceLine } from "@mui/x-charts/ChartsReferenceLine";
 import { ChartsGrid } from "@mui/x-charts/ChartsGrid";
@@ -25,23 +25,22 @@ const data = (() => {
     seed = (seed * 1103515245 + 12345) & 0x7fffffff;
     return seed / 0x7fffffff;
   };
-  const start = new Date(2026, 0, 5);
+  const start = Date.UTC(2026, 0, 5);
   return Array.from({ length: 60 }, (_, i) => {
-    const date = new Date(start);
-    date.setDate(start.getDate() + i);
-    const weekendDip = date.getDay() === 0 || date.getDay() === 6 ? 0.7 : 1;
+    const date = new Date(start + i * 24 * 60 * 60 * 1000);
+    const weekendDip = date.getUTCDay() === 0 || date.getUTCDay() === 6 ? 0.7 : 1;
     const noise = 1 + (rand() - 0.5) * 0.16;
-    return { [DATE]: date, [VISITORS]: Math.round(3200 * (1 + i * 0.013) * weekendDip * noise) };
+    return { [DATE]: date.toISOString().slice(0, 10), [VISITORS]: Math.round(3200 * (1 + i * 0.013) * weekendDip * noise) };
   });
 })();
 
 // Plot: reads only data and the constants above
-const rows = [...data].sort((a, b) => a[DATE] - b[DATE]);
-const dates = rows.map((d) => d[DATE]);
+const rows = data.filter((d) => d[DATE] != null && d[VISITORS] != null).sort((a, b) => (a[DATE] < b[DATE] ? -1 : 1));
+const dates = rows.map((d) => new Date(d[DATE]));
 const values = rows.map((d) => d[VISITORS]);
 const mean = Math.round(values.reduce((s, v) => s + v, 0) / values.length);
 const formatValue = (v: number) => v.toLocaleString("en-US");
-const formatDate = (d: Date) => d.toLocaleDateString("en-US", { month: "short", day: "numeric", year: "numeric" });
+const formatDate = (d: Date) => d.toLocaleDateString("en-US", { month: "short", day: "numeric", year: "numeric", timeZone: "UTC" });
 
 const TITLE = "Website Traffic Growth · line-filled · javascript · muix · anyplot.ai";
 const SUBTITLE = `${values.length} observations · ${formatDate(dates[0])} – ${formatDate(dates[dates.length - 1])} · range ${formatValue(Math.min(...values))} to ${formatValue(Math.max(...values))}`;
@@ -66,11 +65,12 @@ export default function Chart() {
         xAxis={[
           {
             data: dates,
-            scaleType: "time",
+            scaleType: "utc",
             label: DATE,
             height: 64,
             tickNumber: 9,
-            valueFormatter: (d: Date) => d.toLocaleDateString("en-US", { month: "short", day: "numeric" }),
+            tickMinStep: 24 * 60 * 60 * 1000,
+            valueFormatter: (d: Date) => d.toLocaleDateString("en-US", { month: "short", day: "numeric", timeZone: "UTC" }),
             tickLabelStyle: { fontSize: 14, fill: t.inkSoft },
             labelStyle: { fontSize: 16, fill: t.ink },
           },

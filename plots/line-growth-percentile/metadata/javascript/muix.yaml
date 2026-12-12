@@ -2,60 +2,49 @@ library: muix
 language: javascript
 specification_id: line-growth-percentile
 created: '2026-06-20T09:46:57Z'
-updated: '2026-10-24T10:31:48Z'
-generated_by: gemini-4-argon
-adopted_from: 5b2bcb3e5e4dc5b3685a669c07cf3ab1b9918f69 (5b2bcb3e5e4dc5b3685a669c07cf3ab1b9918f69)
-workflow_run: 40085604006
+updated: '2026-12-12T19:24:03Z'
+generated_by: claude-sonnet
+workflow_run: 49015153988
 issue: 4555
-language_version: 22.23.3
-library_version: 9.16.0
+language_version: 22.23.5
+library_version: 9.18.1
 preview_url_light: https://storage.googleapis.com/anyplot-images/plots/line-growth-percentile/javascript/muix/plot-light.png
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/line-growth-percentile/javascript/muix/plot-dark.png
 preview_html_light: https://storage.googleapis.com/anyplot-images/plots/line-growth-percentile/javascript/muix/plot-light.html
 preview_html_dark: https://storage.googleapis.com/anyplot-images/plots/line-growth-percentile/javascript/muix/plot-dark.html
-quality_score: 87
+quality_score: 88
 review:
   strengths:
-  - Composes the chart from ChartsContainer + LinePlot/MarkPlot/ChartsGrid/axes and
-    draws the filled bands and right-margin percentile labels as custom children through
-    the useXScale/useYScale hooks, so bands, curves and labels share one coordinate
-    system
-  - Graduated band opacity (0.25 / 0.17 / 0.09, symmetric around the median) in Imprint
-    blue for a boy's chart, with the P50 line at 2.8 px against 1.3 px for the other
-    percentiles and its right-margin label set in bold ink
-  - Brand-green patient trajectory with page-coloured marker outlines stands out clearly
-    against the muted blue reference in both themes
-  - Synthetic reference closely tracks WHO boys weight-for-age (P50 3.3 kg at birth,
-    ~9.6 kg at 12 mo, ~14.4 kg at 36 mo; P3 ~2.5 kg at birth), generated deterministically
-    from a median curve and z-scores
+  - Composes ChartsContainer + LinePlot/MarkPlot/ChartsGrid/axes and draws the filled
+    bands and right-margin percentile labels as children through useXScale/useYScale,
+    so every layer shares the MUI X scales
+  - v9 per-series sx selectors (data-series) give P50 a thicker, more opaque stroke
+    and the patient line its emphasis without extra components
+  - Synthetic reference tracks WHO boys weight-for-age (P50 3.3 kg at birth, 9.6 kg
+    at 12 mo, 14.4 kg at 36 mo), generated deterministically from a median curve and
+    z-scores
   - Every chrome element (title, mono subtitle, HTML legend, axis labels, ticks, grid)
     is threaded through ANYPLOT_TOKENS and flips correctly between themes; skipAnimation
     set
   weaknesses:
-  - 'SC-02 (dark): the band steps are barely distinguishable on the #1A1A17 page —
-    the P25–P75 band at fillOpacity 0.09 and the P10–P25 / P75–P90 bands at 0.17 read
-    as almost the same dark slate, so the graduated intensity the spec asks for is
-    visible only in the light render → widen the opacity steps (e.g. about 0.12 /
-    0.24 / 0.36, +0.03 to +0.11) so each step separates in both themes. Likely cause:
-    the BANDS opacity values were tuned on the light background only.'
   - 'Suggestion: the five band paths could come from MUI X''s native stacked area
-    series (`stack` + `area: true` with a transparent base series) instead of hand-built
-    SVG path strings in BandLayer.'
+    series (`stack` + `area: true` with a transparent base series and per-series `.MuiLineChart-area`
+    fillOpacity) instead of hand-built SVG path strings in BandLayer.'
   - 'Suggestion: the y axis starts at 0 while the lowest reference value is about
-    2.5 kg, leaving the bottom ~13 % of the plot empty; letting the lower limit follow
-    the data would give the curves more vertical room.'
+    2.5 kg; a lower limit near 2 kg, as on WHO charts, would give the curves more
+    vertical room.'
   image_description: |-
     Light render (plot-light.png):
       Background: warm off-white #FAF8F1, no white panel.
-      Chrome: bold dark title "line-growth-percentile · javascript · muix · anyplot.ai" top-left (~34 % width) with a grey mono subtitle summarising the synthetic WHO-like reference and the 12 visits (3.35 kg at 0 mo → 15.90 kg at 36 mo); HTML legend top-right (green dot "Patient weight (kg)", blue line "Median (P50)", blue swatch "Reference bands (P3–P97)"). Y axis "Patient weight (kg)" 0–18, x axis "Age (months)" 0–35, mono tick labels, subtle horizontal grid only, left and bottom axis lines. All text readable.
-      Data: seven blue (#4467A3) percentile curves fanning out from ~2.5–4.1 kg at birth to ~11.3–17.5 kg at 36 mo, never crossing; five filled bands with graduated opacity (darker outer, lighter centre), clearly stepped; P50 drawn thicker and more opaque. Right-margin labels P3…P97 beside each curve end, P50 in bold ink. Brand-green (#009E73) patient line with 12 circular markers (page-coloured outline) rising from the median at birth to just above P90 territory at 36 mo, crossing P75.
+      Chrome: bold dark title "line-growth-percentile · javascript · muix · anyplot.ai" top-left (~40 % width) over a grey mono subtitle (synthetic WHO-like reference, P3-P97, 0-36 mo, 12 visits 3.35 kg at 0 mo to 15.90 kg at 36 mo); HTML legend top-right (green dot "Patient weight (kg)", blue line "Median (P50)", blue swatch "Reference bands (P3-P97)"). Y axis "Patient weight (kg)" 0-18, x axis "Age (months)" 0-35, mono ticks, subtle horizontal grid, left and bottom axis lines. All text readable.
+      Data: seven blue (Imprint position 3) percentile curves fanning from ~2.5-4.1 kg at birth to ~11.3-17.5 kg at 36 mo, never crossing; five filled bands clearly graduated (outer P3-P10 / P90-P97 darkest, P10-P25 / P75-P90 medium, P25-P75 lightest); P50 thicker and opaque. Right-margin labels P3..P97 beside each curve end, P50 in bold ink. Brand-green #009E73 patient line with 12 ringed circular markers rising from the median at birth past P75 by 36 mo.
       Legibility verdict: PASS
 
     Dark render (plot-dark.png):
       Background: warm near-black #1A1A17.
-      Chrome: title, legend text, axis labels in light ink; subtitle and tick labels in light grey inkSoft; grid lines subtle dark grey but visible. No dark-on-dark text; P50 label switches to light ink.
-      Data: identical blue curves/bands and identical green patient line and markers (marker outline now the dark page colour). The band steps are much weaker here — the inner P25–P75 band and the adjacent bands read as nearly the same dark slate, only the outermost bands are marginally lighter.
-      Legibility verdict: PASS (band-step distinguishability is weak — see SC-02)
+      Chrome: title, legend text and axis titles in light ink; subtitle and ticks in light grey; grid subtle but visible. No dark-on-dark text; the P50 label switches to light ink.
+      Data: identical blue curves and green patient line/markers (marker ring now the dark page colour). The band steps now separate on the dark page: the outer bands read as a lighter slate-blue, the P10-P25 / P75-P90 bands a step darker, the P25-P75 band nearly the page tone.
+      Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
       score: 30
@@ -67,49 +56,51 @@ review:
         max: 8
         passed: true
         comment: Explicit sizes per the library prompt (title 22, axis titles 16,
-          ticks/labels 14 CSS px); readable in both themes
+          ticks and right-margin labels 14, P50 label 16 CSS px); all text readable
+          in both themes
       - id: VQ-02
         name: No Overlap
         score: 6
         max: 6
         passed: true
-        comment: No text collisions; right-margin labels separate; patient/median
-          line contact is data overlap that hides nothing
+        comment: No text collisions; right-margin labels clear of each other; patient
+          line touching the median hides nothing
       - id: VQ-03
         name: Element Visibility
         score: 6
         max: 6
         passed: true
-        comment: 12 sparse patient markers prominent (r 6.2 with page outline); percentile
-          lines thin but visible; legend glyphs visible in both themes
+        comment: 12 sparse patient markers prominent (r 6.2, page-coloured ring);
+          percentile strokes thin but visible; legend glyphs visible and matching
+          in both themes
       - id: VQ-04
         name: Color Accessibility
         score: 2
         max: 2
         passed: true
-        comment: Green vs blue, CVD-safe; no red-green signal
+        comment: Brand green against blue, CVD-safe; no red-green signal
       - id: VQ-05
         name: Layout & Canvas
         score: 4
         max: 4
         passed: true
-        comment: 3200x1800; balanced axes; labels fit the right margin; nothing cut
-          off
+        comment: 3200x1800 canvas, drawing fills it; balanced axis labels; labels
+          fit the right margin; nothing cut off
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
         max: 2
         passed: true
-        comment: '''Age (months)'', ''Patient weight (kg)'' with units'
+        comment: '''Age (months)'' and ''Patient weight (kg)'' with units'
       - id: VQ-07
         name: Palette Compliance
         score: 2
         max: 2
         passed: true
-        comment: 'Patient = #009E73; blue (Imprint position 3) for the boy''s reference
-          per the spec''s gender convention; correct backgrounds both themes'
+        comment: 'Patient series #009E73; blue Imprint position 3 for the boy''s reference
+          per the spec''s gender convention; #FAF8F1 / #1A1A17 backgrounds'
     design_excellence:
-      score: 11
+      score: 12
       max: 20
       items:
       - id: DE-01
@@ -117,12 +108,12 @@ review:
         score: 5
         max: 8
         passed: false
-        comment: 'Beyond baseline: header with mono data-summary subtitle and a compact
-          custom HTML legend whose glyphs match each mark type; mono right-margin
-          labels with the median in bold ink'
+        comment: 'Beyond baseline: header with a mono data-summary subtitle and a
+          compact HTML legend whose glyphs match each mark type (dot, line, band swatch);
+          mono right-margin labels with the median in bold ink'
       - id: DE-02
         name: Visual Refinement
-        score: 3
+        score: 4
         max: 6
         passed: false
         comment: 'Beyond baseline: percentile strokes at reduced opacity with round
@@ -133,10 +124,10 @@ review:
         score: 3
         max: 6
         passed: false
-        comment: Subtitle states the trajectory (3.35 kg at 0 mo → 15.90 kg at 36
-          mo), framing the patient's upward percentile drift as the focal point
+        comment: Subtitle states the patient's trajectory (3.35 kg at 0 mo to 15.90
+          kg at 36 mo), making the upward percentile drift the focal point
     spec_compliance:
-      score: 14
+      score: 15
       max: 15
       items:
       - id: SC-01
@@ -144,16 +135,16 @@ review:
         score: 5
         max: 5
         passed: true
-        comment: Growth chart with percentile curves, bands and patient overlay
+        comment: 'Growth chart: percentile curves, filled bands, patient overlay'
       - id: SC-02
         name: Required Features
-        score: 3
+        score: 4
         max: 4
-        passed: false
-        comment: Curves, median emphasis, right-margin labels, contrasting connected
-          patient markers, blue tones, age in months all met; the 'steps between bands
-          distinguishable in both themes' bullet is missed in the dark render (defect
-          line)
+        passed: true
+        comment: 'All Notes bullets and C1-C5 met: ordered non-crossing curves, bands
+          graduated darker at the extremes in both themes (opacity 0.38/0.26/0.13),
+          thicker P50, right-margin labels, contrasting connected patient markers,
+          age in months'
       - id: SC-03
         name: Data Mapping
         score: 3
@@ -166,7 +157,8 @@ review:
         score: 3
         max: 3
         passed: true
-        comment: Mandated title format; legend entries readable
+        comment: Mandated title format; legend entries readable and matching the marks;
+          percentiles labelled directly
     data_quality:
       score: 15
       max: 15
@@ -176,22 +168,22 @@ review:
         score: 6
         max: 6
         passed: true
-        comment: Curves fan out with age, steep early growth flattening, patient crosses
-          a percentile curve
+        comment: Curves fan out with age, steep early growth flattens, patient crosses
+          the P75 curve
       - id: DQ-02
         name: Realistic Context
         score: 5
         max: 5
         passed: true
-        comment: WHO-style boys weight-for-age 0–36 mo, 12 well-child visits
+        comment: WHO-style boys weight-for-age 0-36 mo with 12 well-child visits
       - id: DQ-03
         name: Appropriate Scale
         score: 4
         max: 4
         passed: true
-        comment: 'Checked against WHO boys weight-for-age: P50 3.3 kg at 0 mo, 9.6
-          kg at 12 mo, 12.8 kg at 24 mo (WHO 12.2), 14.4 kg at 36 mo; P3 2.5 kg at
-          birth — plausible'
+        comment: 'Checked in code and render: P50 3.3 kg at 0 mo, 9.6 kg at 12 mo,
+          14.4 kg at 36 mo (WHO boys: 3.3 / 9.6 / 14.3); P3 about 2.5 kg at birth;
+          plausible'
     code_quality:
       score: 10
       max: 10
@@ -201,8 +193,8 @@ review:
         score: 3
         max: 3
         passed: true
-        comment: Two small React components are required to read the scale hooks;
-          otherwise flat module-level code
+        comment: Flat module-level code; the two small components exist to read the
+          MUI X scale hooks, which the library asks for
       - id: CQ-02
         name: Reproducibility
         score: 2
@@ -226,10 +218,10 @@ review:
         score: 1
         max: 1
         passed: true
-        comment: Default export, skipAnimation, v9 ChartsContainer and data-series
-          selectors
+        comment: Default export into the harness mount, skipAnimation, v9 ChartsContainer
+          API and data-series selectors
     library_mastery:
-      score: 7
+      score: 6
       max: 10
       items:
       - id: LM-01
@@ -238,24 +230,25 @@ review:
         max: 5
         passed: false
         comment: Composition API (ChartsContainer + LinePlot/MarkPlot/ChartsGrid/ChartsXAxis/ChartsYAxis)
-          with v9 per-series sx selectors
+          with v9 per-series sx selectors for the median and patient emphasis
       - id: LM-02
         name: Distinctive Features
-        score: 3
+        score: 2
         max: 5
         passed: false
-        comment: useXScale/useYScale hooks to inject custom SVG layers (bands, labels)
-          into the MUI X composition
+        comment: useXScale/useYScale hooks inject the band and label layers into the
+          same MUI X coordinate system
   verdict: APPROVED
   model: claude-opus-5-5
-  criteria_version: qc-899b86ffde.aqr-869a70087c.sg-c73b4641dd.lib-f7283eb626
-  rendered_at: '2026-10-24T10:28:48Z'
+  criteria_version: qc-933b623afc.aqr-60cf7fd770.sg-461c4c05fa.lib-56c14fb5c8
+  rendered_at: '2026-12-12T19:20:50Z'
 impl_tags:
   dependencies: []
   techniques:
   - layer-composition
   - custom-legend
   - annotations
+  - html-export
   patterns:
   - data-generation
   - iteration-over-groups
