@@ -22,7 +22,6 @@ const X_AXIS_HEIGHT = 60;
 const Y_AXIS_WIDTH = 90;
 const PAD_RATIO = 0.68;
 const ARC_RADIUS_RATIO = 0.32;
-const ARC_STEPS = 32;
 const X_AXIS_PREFIX = "Normal Stress σ";
 const Y_AXIS_PREFIX = "Shear Stress τ";
 
@@ -89,13 +88,10 @@ function MohrAnnotations() {
   const circleRadiusPx = Math.abs(s1x - cx);
   const arcRadius = radius * ARC_RADIUS_RATIO;
 
-  let arcPath = "";
-  for (let i = 0; i <= ARC_STEPS; i++) {
-    const angle = (twoThetaPRad * i) / ARC_STEPS;
-    const px = Number(xScale(center + arcRadius * Math.cos(angle)));
-    const py = Number(yScale(arcRadius * Math.sin(angle)));
-    arcPath += `${i === 0 ? "M" : "L"} ${px.toFixed(1)} ${py.toFixed(1)} `;
-  }
+  const arcRadiusPx = Math.abs(Number(xScale(center + arcRadius)) - cx);
+  const arcEndX = Number(xScale(center + arcRadius * Math.cos(twoThetaPRad)));
+  const arcEndY = Number(yScale(arcRadius * Math.sin(twoThetaPRad)));
+  const arcPath = `M ${cx + arcRadiusPx} ${cy} A ${arcRadiusPx} ${arcRadiusPx} 0 0 0 ${arcEndX} ${arcEndY}`;
 
   const angleLabelX = Number(xScale(center + arcRadius * 1.65 * Math.cos(twoThetaPRad / 2)));
   const angleLabelY = Number(yScale(arcRadius * 1.65 * Math.sin(twoThetaPRad / 2)));
@@ -147,7 +143,7 @@ function MohrAnnotations() {
         strokeDasharray="7 6"
       />
 
-      <path d={arcPath.trim()} fill="none" stroke={t.inkSoft} strokeWidth={2} />
+      <path d={arcPath} fill="none" stroke={t.inkSoft} strokeWidth={2} />
 
       <circle cx={cx} cy={cy} r={6} fill={landmarkColor} />
 
