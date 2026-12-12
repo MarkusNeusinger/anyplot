@@ -2,9 +2,9 @@ library: muix
 language: javascript
 specification_id: parallel-categories-basic
 created: '2026-09-05T10:16:15Z'
-updated: '2026-12-12T20:35:00Z'
+updated: '2026-12-12T20:45:10Z'
 generated_by: claude-sonnet
-workflow_run: 49022427917
+workflow_run: 49023224929
 issue: 2501
 language_version: 22.23.5
 library_version: 9.18.1
@@ -12,44 +12,38 @@ preview_url_light: https://storage.googleapis.com/anyplot-images/plots/parallel-
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/parallel-categories-basic/javascript/muix/plot-dark.png
 preview_html_light: https://storage.googleapis.com/anyplot-images/plots/parallel-categories-basic/javascript/muix/plot-light.html
 preview_html_dark: https://storage.googleapis.com/anyplot-images/plots/parallel-categories-basic/javascript/muix/plot-dark.html
-quality_score: 80
+quality_score: 84
 review:
   strengths:
-  - 'Correct MUI X v9 composition: ChartsContainer with a child component that reads
-    useDrawingArea, skipAnimation set, sized from ANYPLOT_SIZE'
-  - 'Semantic outcome colouring (Survived #009E73, Did not survive matte red) backed
-    by an SVG hatch pattern that the HTML legend swatch reproduces, so red-green is
-    never the sole signal'
+  - 'MUI X draws the data: every ribbon and category segment is a stacked LineChart
+    area series (a transparent base lifting a constant-width band), so segment heights
+    and ribbon thickness share one count scale'
+  - Dimension names ride on a top x axis (tickInterval at each axis position, valueFormatter
+    mapping to the column name) and category labels are drawn through the slots.mark
+    component, keeping both inside the chart's own coordinate system
+  - 'Native interactivity in the HTML: item tooltips with a valueFormatter (''91 passengers'')
+    and highlightScope fade:''global'' for the path highlighting the Notes suggest'
   - Real Titanic counts (891 passengers) aggregated into segment totals shown in the
-    category labels (1st · 216, Male · 577, Did not survive · 549), one shared count
-    scale across all three axes
-  - Hover path highlighting in the HTML output (hovered ribbon brightens, others dim),
-    the interaction the spec's Notes suggest
-  - 'Both themes correct: chrome from ink/inkSoft tokens, node bars flip from dark
-    to light ink, data colours unchanged'
-  - Segment heights reuse the per-category totals computed once in columnDefs; the
-    inter-segment gap is clamped to the drawing area
+    labels (1st · 216, Male · 577, Did not survive · 549)
+  - 'Both themes correct: chrome and node bars from ink/inkSoft tokens, Imprint colours
+    #009E73 / #C475FD unchanged between renders; the legend names the colouring dimension
+    (Outcome: ...)'
   weaknesses:
-  - 'LM-01, LM-02 (code): the ribbons and segments are raw SVG <path>/<rect> elements
-    drawn by the file''s own ParallelCategories component (lines 124-236) beside an
-    empty series={[]} (line 287) → community @mui/x-charts has no Sankey or parallel-categories
-    series that could take the data, so no MUI X call can carry these marks. Likely
-    cause: the chart type is outside the community surface.'
+  - 'Suggestion: ''Did not survive'' is a bad outcome, so the semantic exception would
+    allow matte red #AE3030 for it (with a redundant cue such as a hatch beside green).'
   - 'Suggestion: ordering the Sex axis segments to reduce crossings (the Notes offer
     it) would calm the braid between the first two axes.'
-  - 'Suggestion: the subtitle reads ''across 891 (Passengers)''; ''across 891 passengers''
-    would read more naturally.'
   image_description: |-
     Light render (plot-light.png):
       Background: warm off-white #FAF8F1, not pure white.
-      Chrome: bold title "parallel-categories-basic · javascript · muix · anyplot.ai" top-left (~38% of the width), grey subtitle "Passenger class → Sex → Outcome across 891 (Passengers) — ribbon width is proportional to Passengers.", a two-entry legend (green Survived, hatched red Did not survive), semibold column headers Passenger class / Sex / Outcome, category labels with counts (1st · 216, 2nd · 184, 3rd · 491, Female · 314, Male · 577, Survived · 342, Did not survive · 549). All dark text, all readable.
-      Data: three dark-ink node bars split into proportional segments; translucent bezier ribbons coloured by outcome, #009E73 for Survived and matte red with diagonal hatching for Did not survive. The 3rd-class male non-survivor ribbon dominates the bottom; the 3- and 6-passenger female non-survivor ribbons show as hairlines. Nothing clipped.
+      Chrome: bold title 'parallel-categories-basic · javascript · muix · anyplot.ai' top-left, grey subtitle 'Passenger class → Sex → Outcome across 891 passengers — ribbon width is proportional to passengers.', a two-entry legend (green 'Outcome: Survived', lavender 'Outcome: Did not survive'), bold dimension headers Passenger class / Sex / Outcome above the three axes, category labels with counts (1st · 216, 2nd · 184, 3rd · 491 left of the first axis; Female · 314, Male · 577 above the middle segments; Survived · 342, Did not survive · 549 right of the last axis). All dark text, all readable.
+      Data: three dark-ink node bars split into proportional segments; translucent (0.62) smooth ribbons coloured by outcome, #009E73 for Survived and #C475FD lavender for Did not survive. The 3rd-class male non-survivor ribbon dominates the bottom; the 3- and 6-passenger female non-survivor ribbons show as hairlines. Crossings blend into darker teal / magenta. Nothing clipped.
       Legibility verdict: PASS
 
     Dark render (plot-dark.png):
       Background: warm near-black #1A1A17, not pure black.
-      Chrome: title, subtitle, legend text, column headers and category labels all in light ink; node bars flip to light grey. No dark-on-dark text.
-      Data: the same green and red ribbons with the same hatch as the light render (only the page behind the translucency differs); brand green clearly visible.
+      Chrome: title, subtitle, legend text, dimension headers and category labels all in light ink; node bars flip to light grey. No dark-on-dark text.
+      Data: the same #009E73 and #C475FD ribbons as the light render (only the page behind the translucency differs, so they read deeper); brand green clearly visible.
       Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
@@ -61,79 +55,78 @@ review:
         score: 8
         max: 8
         passed: true
-        comment: Title 22 px, subtitle and column headers 15 px, category labels 14
-          px; all text readable in both themes
+        comment: Title 22 px, subtitle and dimension headers 15 px, category labels
+          and legend 14 px; all readable in both themes
       - id: VQ-02
         name: No Overlap
         score: 6
         max: 6
         passed: true
         comment: No text collisions; middle-axis labels sit in the gap above their
-          segments, outer labels outside the bars; ribbon crossings are translucent
-          and permitted
+          segments, outer labels outside the bars; translucent ribbon crossings are
+          permitted
       - id: VQ-03
         name: Element Visibility
         score: 6
         max: 6
         passed: true
-        comment: Ribbons at 0.78 opacity with a faint ink outline stay distinguishable
-          where they cross; hairline ribbons are permitted; legend swatches match
-          the ribbons, hatch included, in both themes
+        comment: Ribbons at 0.62 opacity stay distinguishable where they cross; nodes
+          at 0.9 ink; hairline ribbons for 3 and 6 passengers visible and permitted;
+          legend swatches match the ribbon hues in both themes
       - id: VQ-04
         name: Color Accessibility
         score: 2
         max: 2
         passed: true
-        comment: Green/red outcome pair backed by a hatch on Did not survive; red-green
-          is not the sole signal
+        comment: 'Green #009E73 vs lavender #C475FD, CVD-safe; no red-green pair'
       - id: VQ-05
         name: Layout & Canvas
         score: 4
         max: 4
         passed: true
-        comment: 3200x1800, gate passed; three axes spread across the width, margins
-          sized for the outer labels, nothing clipped
+        comment: 3200x1800, gate passed; three axes spread across the width, header
+          band above, nothing clipped
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
         max: 2
         passed: true
-        comment: Axes named Passenger class / Sex / Outcome; category labels carry
-          their counts
+        comment: Dimensions named Passenger class / Sex / Outcome through the x axis
+          ticks; category labels carry their counts
       - id: VQ-07
         name: Palette Compliance
         score: 2
         max: 2
         passed: true
-        comment: 'Survived = #009E73, Did not survive = matte red (semantic good/bad
-          exception); backgrounds #FAF8F1 / #1A1A17; chrome tokens flip correctly'
+        comment: 'Imprint canonical order: Survived #009E73, Did not survive #C475FD;
+          backgrounds #FAF8F1 / #1A1A17; node bars and text from ink tokens flip with
+          the theme'
     design_excellence:
-      score: 10
+      score: 9
       max: 20
       items:
       - id: DE-01
         name: Aesthetic Sophistication
-        score: 5
+        score: 4
         max: 8
         passed: true
-        comment: '+1: SVG hatch as redundant encoding for the bad outcome, mirrored
-          in the HTML legend swatch; clear title/subtitle/header hierarchy in ink
-          vs inkSoft'
+        comment: 'Style-guide baseline: title/subtitle/legend hierarchy in ink vs
+          inkSoft, nothing beyond it'
       - id: DE-02
         name: Visual Refinement
         score: 3
         max: 6
         passed: true
-        comment: '+1: position-aware label placement (outer axes label outside the
-          bars, middle axis above each segment) and vertically centred columns on
-          one shared scale'
+        comment: '+1: position-aware label placement (outer axes labelled outside
+          the bars, the middle axis above each segment) and columns centred on one
+          shared count scale'
       - id: DE-03
         name: Data Storytelling
         score: 2
         max: 6
         passed: true
-        comment: Data displayed as the Notes prescribe (colour by outcome); no hierarchy
-          chosen beyond that
+        comment: Colour by outcome as the Notes prescribe; no hierarchy chosen beyond
+          that
     spec_compliance:
       score: 15
       max: 15
@@ -150,22 +143,24 @@ review:
         score: 4
         max: 4
         passed: true
-        comment: Named axes with proportional labelled segments (C1), proportional
-          ribbons (C2), colour by last dimension with legend (C3), natural category
-          order (C4), basic variant only (C5), hover highlighting in HTML
+        comment: 'C1 named axes with proportional labelled segments, C2 proportional
+          ribbons, C3 colour by last dimension with a legend naming it (Outcome: ...),
+          C4 natural order, C5 basic variant only; hover highlighting (fade global)
+          in HTML'
       - id: SC-03
         name: Data Mapping
         score: 3
         max: 3
         passed: true
-        comment: One shared scale k for every column; segment lengths and ribbon widths
-          proportional to the counts
+        comment: 'One count scale for all axes: segment heights = category totals,
+          ribbon thickness = row count'
       - id: SC-04
         name: Title & Legend
         score: 3
         max: 3
         passed: true
-        comment: Title in the mandated format; legend entries Survived / Did not survive
+        comment: 'Title in the mandated format; legend entries Outcome: Survived /
+          Outcome: Did not survive'
     data_quality:
       score: 15
       max: 15
@@ -200,8 +195,8 @@ review:
         score: 3
         max: 3
         passed: true
-        comment: Columns → data → plot; the one inner component is what MUI X needs
-          to call useDrawingArea inside ChartsContainer
+        comment: Columns -> data -> plot at module level; LabelMark is the MUI X mark
+          slot component, span/axisIdx are short helpers
       - id: CQ-02
         name: Reproducibility
         score: 2
@@ -213,55 +208,56 @@ review:
         score: 2
         max: 2
         passed: true
-        comment: useState, ChartsContainer, useDrawingArea all used
+        comment: Only LineChart, used
       - id: CQ-04
         name: Code Elegance
         score: 2
         max: 2
         passed: true
-        comment: Segment heights reuse def.totals; no re-derived sums, no dead code
+        comment: Totals computed once in columnDefs and reused; no dead code
       - id: CQ-05
         name: Output & API
         score: 1
         max: 1
         passed: true
         comment: Default-exported component, skipAnimation, sized from ANYPLOT_SIZE,
-          v9 ChartsContainer API
+          v9 API (hideLegend, position none, per-chart CSS classes)
     library_mastery:
-      score: 0
+      score: 5
       max: 10
       items:
       - id: LM-01
         name: Idiomatic Usage
-        score: 0
+        score: 3
         max: 5
-        passed: false
-        comment: 'The file draws the data: raw SVG paths/rects in ParallelCategories
-          (lines 124-236) beside series={[]} (line 287) (defect line)'
+        passed: true
+        comment: 'The library draws the data: ribbons and segments are stacked LineChart
+          area series (lines 93-155); a workaround form, so the default'
       - id: LM-02
         name: Distinctive Features
-        score: 0
+        score: 2
         max: 5
-        passed: false
-        comment: The file draws the data; no LM credit (route rule)
+        passed: true
+        comment: '+1: slots.mark custom component draws the category labels at series
+          points, and the x axis tickInterval/valueFormatter carries the dimension
+          names'
   verdict: APPROVED
   model: claude-opus-5-5
   criteria_version: qc-933b623afc.aqr-60cf7fd770.sg-461c4c05fa.lib-56c14fb5c8
-  rendered_at: '2026-12-12T20:31:51Z'
-  drawn_by_file: no_data
+  rendered_at: '2026-12-12T20:40:49Z'
 impl_tags:
   dependencies: []
   techniques:
-  - bezier-curves
-  - custom-legend
+  - layer-composition
   - annotations
+  - custom-legend
   - hover-tooltips
   - html-export
   patterns:
   - groupby-aggregation
   - iteration-over-groups
-  dataprep: []
+  dataprep:
+  - cumulative-sum
   styling:
   - alpha-blending
-  - edge-highlighting
   - minimal-chrome
