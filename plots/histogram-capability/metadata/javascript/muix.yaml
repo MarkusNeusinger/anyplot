@@ -2,110 +2,108 @@ library: muix
 language: javascript
 specification_id: histogram-capability
 created: '2026-06-20T15:30:16Z'
-updated: '2026-10-24T09:55:59Z'
-generated_by: gemini-4-argon
-adopted_from: 5b2bcb3e5e4dc5b3685a669c07cf3ab1b9918f69 (5b2bcb3e5e4dc5b3685a669c07cf3ab1b9918f69)
-workflow_run: 40083198021
+updated: '2026-12-12T18:30:36Z'
+generated_by: claude-sonnet
+workflow_run: 49009682131
 issue: 4552
-language_version: 22.23.3
-library_version: 9.16.0
+language_version: 22.23.5
+library_version: 9.18.1
 preview_url_light: https://storage.googleapis.com/anyplot-images/plots/histogram-capability/javascript/muix/plot-light.png
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/histogram-capability/javascript/muix/plot-dark.png
 preview_html_light: https://storage.googleapis.com/anyplot-images/plots/histogram-capability/javascript/muix/plot-light.html
 preview_html_dark: https://storage.googleapis.com/anyplot-images/plots/histogram-capability/javascript/muix/plot-dark.html
-quality_score: 86
+quality_score: 81
 review:
   strengths:
-  - Fitted normal curve scaled by n x binWidth so it follows the bar outline exactly,
-    centered on the sample mean
+  - Fitted normal curve scaled by n x binWidth so it follows the bar outline, centered
+    on the sample mean
   - Cp/Cpk computed from the data with sample sigma and shown in a dedicated capability
     panel beside the plot, covering no bars, curve or limit lines
-  - Measurement axis padded to 9.925-10.075 so both specification limits and margins
-    are visible, with limits red dashed and the target purple dashed, each directly
-    labelled
-  - 'Idiomatic MUI X v9 composition: ChartsContainer + LinePlot + ChartsReferenceLine
-    + ChartsGrid, with a useDrawingArea-driven custom layer for the contiguous histogram
-    bars'
-  - Theme tokens threaded through all chrome; both renders fully theme-correct with
-    identical data colors
+  - Measurement axis padded to 9.925-10.075 so both specification limits are visible,
+    with limits red dashed and the target purple dashed, each labelled via ChartsReferenceLine
+  - Theme tokens threaded through all chrome; both renders theme-correct with identical
+    data colors
+  - Status verdict (Capable / Marginal / Not Capable) derived from Cpk gives the reader
+    the conclusion
   weaknesses:
-  - 'VQ-01 (dark): the bold 14 px ''LSL'' and ''USL'' line labels are drawn in #AE3030
-    on the #1A1A17 page, about 2.6:1 contrast, and fade at thumbnail size → label
-    text at 4.5:1 or better, e.g. t.ink for the label while the dashed line keeps
-    the red. Likely cause: labelStyle fill: RED on both LSL/USL ChartsReferenceLine
-    elements.'
+  - 'LM-01 (code): the histogram bars, the plot''s main content, are <rect> elements
+    the file''s own CapabilityLayer draws from histCounts with useDrawingArea (the
+    histCounts.map block), while MUI X plots only the derived normal curve → hand
+    the bin counts to MUI X as a series, e.g. a `type: "bar"` series on a band x axis
+    with categoryGapRatio: 0 (with the curve and reference lines on a linear axis)
+    so BarPlot draws the bars. Likely cause: a custom SVG layer instead of a bar series.'
   - 'Suggestion: the subtitle opens with ''Shaft diameter (mm) (n = 200)'', two parenthesised
     groups in a row; ''Shaft diameter, n = 200 · …'' would read more cleanly.'
-  - 'Suggestion: the Normal fit curve runs along the x-axis baseline across the empty
-    margins; starting it a few sigma from the mean would keep the axis line clean.'
+  - 'Suggestion: the capability legend could use MUI X''s ChartsLegend for the series
+    it holds instead of an SVG legend drawn in the layer.'
   image_description: |-
     Light render (plot-light.png):
       Background: warm off-white #FAF8F1, not pure white.
-      Chrome: bold dark title "histogram-capability · javascript · muix · anyplot.ai" top left (~42% of width), grey subtitle with n = 200, mu = 10.0058 mm, sigma = 0.0140 mm and the limits; x axis "Shaft diameter (mm)" with ticks 9.925-10.075, y axis "Count" 0-36; subtle horizontal grid; all text dark and readable.
-      Data: 15 contiguous brand-green #009E73 bars separated by page-colored hairlines, peaking at 32 around 10.005; a blue #4467A3 fitted normal curve tracking the bar outline; red #AE3030 dashed LSL (9.95) and USL (10.05) lines and a purple #C475FD dashed Target line (10.00), each labelled at the top. Right-side panel on the elevated surface: "CAPABILITY", "Cp = 1.189", "Cpk = 1.051", "Status: Marginal", then a legend (Observations, Normal fit, LSL / USL, Target) with glyphs matching the marks.
+      Chrome: bold dark title 'histogram-capability · javascript · muix · anyplot.ai' top left (~42% of width), grey subtitle with n = 200, mu = 10.0058 mm, sigma = 0.0140 mm and the limits; x axis 'Shaft diameter (mm)' ticks 9.925-10.075, y axis 'Count' 0-36; subtle horizontal grid; all text dark and readable.
+      Data: 15 contiguous brand-green #009E73 bars with page-colored hairline separators, peaking at 32 near 10.005; blue #4467A3 fitted normal curve tracking the bars; red #AE3030 dashed LSL (9.95) and USL (10.05) lines labelled 'LSL'/'USL' in dark ink and a purple #C475FD dashed Target (10.00) labelled in purple, all along the plot top. Right panel on the elevated surface: CAPABILITY, Cp = 1.189, Cpk = 1.051, Status: Marginal, then a legend (Observations, Normal fit, LSL / USL, Target) with matching glyphs.
       Legibility verdict: PASS
 
     Dark render (plot-dark.png):
       Background: warm near-black #1A1A17, not pure black.
-      Chrome: title, subtitle, axis titles and ticks in light ink, readable; grid subtle; capability panel on a slightly lighter elevated surface with light text. No dark-on-dark text. The red LSL/USL labels are readable but low-contrast against the dark page.
-      Data: bars, curve, red limit lines and purple target line in the same colors as the light render; bar separators flip to the dark page color. Brand green clearly visible.
-      Legibility verdict: PASS (LSL/USL labels dim)
+      Chrome: title, subtitle, axis titles and ticks in light ink, readable; grid subtle; capability panel on a slightly lighter elevated surface with light text; 'LSL' and 'USL' labels now in light ink and clearly readable. No dark-on-dark text.
+      Data: bars, curve, red limit lines and purple target line in the same colors as the light render; bar separators flip to the dark page color; brand green clearly visible.
+      Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
-      score: 29
+      score: 30
       max: 30
       items:
       - id: VQ-01
         name: Text Legibility
-        score: 7
+        score: 8
         max: 8
         passed: true
-        comment: 'All font sizes explicitly set (title 22, ticks 14, axis titles 15,
-          panel 14-16 CSS px) and readable in both themes; the bold #AE3030 LSL/USL
-          line labels are low-contrast on the dark page (defect line)'
+        comment: All font sizes explicitly set (title 22, ticks 14, axis titles 15,
+          panel 14-16 CSS px); all text, the LSL/USL labels in ink included, readable
+          in both themes
       - id: VQ-02
         name: No Overlap
         score: 6
         max: 6
         passed: true
-        comment: No text collisions; line labels sit at the top of the plot clear
-          of the bars; capability panel sits outside the plot area
+        comment: No text collisions; LSL/Target/USL labels sit along the plot top
+          clear of the bars; the capability panel sits outside the plot area
       - id: VQ-03
         name: Element Visibility
         score: 6
         max: 6
         passed: true
-        comment: 15 contiguous bars with thin page-colored separators, fitted curve
-          and three dashed limit lines all clearly visible in both themes; legend
-          glyphs match the marks
+        comment: 15 contiguous bars with page-colored hairline separators, fitted
+          curve and three dashed lines clearly visible in both themes; legend glyphs
+          in the panel match the marks
       - id: VQ-04
         name: Color Accessibility
         score: 2
         max: 2
         passed: true
-        comment: Spec lines differ from the target line by hue (red vs purple), dash
-          pattern and direct label, so no hue-only distinction
+        comment: Limits and target differ by hue (red vs purple), dash pattern and
+          direct label; no hue-only distinction
       - id: VQ-05
         name: Layout & Canvas
         score: 4
         max: 4
         passed: true
-        comment: Plot fills most of the canvas, panel sits directly beside the plot,
-          balanced margins, nothing cut off
+        comment: Plot fills most of the 3200x1800 canvas, the panel sits directly
+          beside it, nothing cut off or overflowing
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
         max: 2
         passed: true
-        comment: '''Shaft diameter (mm)'' with unit, ''Count'' for the y axis'
+        comment: '''Shaft diameter (mm)'' with unit and ''Count'''
       - id: VQ-07
         name: Palette Compliance
         score: 2
         max: 2
         passed: true
-        comment: 'Bars #009E73, curve #4467A3, target #C475FD, limits on the #AE3030
-          red anchor; identical in both renders; #FAF8F1 / #1A1A17 backgrounds and
-          theme-correct chrome'
+        comment: 'Bars #009E73, curve #4467A3, target #C475FD, limits on #AE3030 as
+          the spec suggests; identical in both renders; #FAF8F1 / #1A1A17 backgrounds
+          and theme-correct chrome'
     design_excellence:
       score: 11
       max: 20
@@ -115,26 +113,24 @@ review:
         score: 5
         max: 8
         passed: true
-        comment: 'Beyond the baseline: a dedicated capability panel on the elevated
-          surface with a letter-spaced small-caps header, monospace-aligned Cp/Cpk
-          values and a divider, plus a statistics subtitle (mu, sigma, limits) under
-          the title'
+        comment: 'Beyond the baseline: a capability panel on the elevated surface
+          with a letter-spaced header, monospace-aligned Cp/Cpk values and a divider,
+          plus a statistics subtitle (mu, sigma, limits) under the title'
       - id: DE-02
         name: Visual Refinement
         score: 3
         max: 6
         passed: true
         comment: Bars separated by page-colored hairlines, line labels aligned along
-          the plot top, horizontal-only grid; the subtitle's stacked parentheses 'Shaft
-          diameter (mm) (n = 200)' read a bit clumsy
+          the plot top, horizontal-only grid chosen for a count axis
       - id: DE-03
         name: Data Storytelling
         score: 3
         max: 6
         passed: true
         comment: 'A ''Status: Marginal'' verdict derived from Cpk against the 1.33
-          / 1.0 thresholds gives the reader the conclusion; otherwise no visual emphasis
-          beyond what the Notes prescribe'
+          / 1.0 thresholds gives the reader the conclusion; no further emphasis beyond
+          the Notes'
     spec_compliance:
       score: 15
       max: 15
@@ -145,22 +141,22 @@ review:
         max: 5
         passed: true
         comment: 'Histogram with fitted normal curve and specification-limit lines:
-          the capability plot'
+          the process capability plot'
       - id: SC-02
         name: Required Features
         score: 4
         max: 4
         passed: true
-        comment: Contiguous bars with the curve scaled by n x binWidth; LSL/USL/target
-          lines at their values with labels; axis spans 9.925-10.075 past both limits;
-          limits red dashed vs target purple dashed; Cp/Cpk as text in a panel that
-          covers no bars, curve or line
+        comment: C1 contiguous bars with curve scaled by n x binWidth on the sample
+          mean; C2 LSL/USL/Target at their values, labelled, axis 9.925-10.075 spans
+          both limits; C3 red dashed vs purple dashed; C4 Cp/Cpk as text in a panel
+          covering no bars, curve or lines
       - id: SC-03
         name: Data Mapping
         score: 3
         max: 3
         passed: true
-        comment: Bars at their bin edges on the linear measurement axis; the catmullRom
+        comment: Bars at their bin edges on a linear axis, y from 0; the catmullRom
           curve passes through 120 dense samples of a smooth density, no visible overshoot
       - id: SC-04
         name: Title & Legend
@@ -179,13 +175,13 @@ review:
         max: 6
         passed: true
         comment: 200 measurements, mean slightly off target so Cpk < Cp shows the
-          centering effect, bars deviate from the curve as the spec permits
+          centering effect
       - id: DQ-02
         name: Realistic Context
         score: 5
         max: 5
         passed: true
-        comment: Shaft diameter in mm with LSL 9.95 / USL 10.05 / target 10.00 — the
+        comment: Shaft diameter in mm with LSL 9.95 / USL 10.05 / target 10.00, the
           spec's own engineering example, neutral
       - id: DQ-03
         name: Appropriate Scale
@@ -205,8 +201,9 @@ review:
         score: 3
         max: 3
         passed: true
-        comment: Constants → data → computation → component; the one extra component
-          is needed because useDrawingArea only works inside the chart context
+        comment: Constants -> data -> computation -> component; the default-exported
+          component and the useDrawingArea layer component are what the library asks
+          for
       - id: CQ-02
         name: Reproducibility
         score: 2
@@ -234,28 +231,28 @@ review:
         comment: Default-exported component sized from ANYPLOT_SIZE, v9 ChartsContainer
           API, skipAnimation on container and LinePlot
     library_mastery:
-      score: 6
+      score: 0
       max: 10
       items:
       - id: LM-01
         name: Idiomatic Usage
-        score: 4
+        score: 0
         max: 5
-        passed: true
-        comment: 'Clean v9 composition: ChartsContainer with LinePlot, ChartsGrid,
-          ChartsReferenceLine and the axis components, all on shared axis ids'
+        passed: false
+        comment: '0: the file draws the main data itself — the histogram bars are
+          <rect> elements of its own CapabilityLayer; MUI X plots only the derived
+          normal curve (defect line)'
       - id: LM-02
         name: Distinctive Features
-        score: 2
+        score: 0
         max: 5
-        passed: true
-        comment: A custom SVG layer that reads the plot geometry from the useDrawingArea
-          hook and draws inside the chart's coordinate space, a MUI X composition
-          idiom
+        passed: false
+        comment: '0: the file draws its data itself (drawing route)'
   verdict: APPROVED
   model: claude-opus-5-5
-  criteria_version: qc-899b86ffde.aqr-869a70087c.sg-c73b4641dd.lib-f7283eb626
-  rendered_at: '2026-10-24T09:52:35Z'
+  criteria_version: qc-933b623afc.aqr-60cf7fd770.sg-461c4c05fa.lib-56c14fb5c8
+  rendered_at: '2026-12-12T18:27:19Z'
+  drawn_by_file: file
 impl_tags:
   dependencies: []
   techniques:
@@ -269,5 +266,5 @@ impl_tags:
   - binning
   styling:
   - alpha-blending
-  - edge-highlighting
   - grid-styling
+  - edge-highlighting

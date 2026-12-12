@@ -2,67 +2,64 @@ library: muix
 language: javascript
 specification_id: hexbin-map-geographic
 created: '2026-08-25T02:15:28Z'
-updated: '2026-11-08T07:17:53Z'
-generated_by: claude-opus-5-5
-adopted_from: cc3528470f3c5309f8a939ae8839fc29328fafe6 (cc3528470f3c5309f8a939ae8839fc29328fafe6)
-workflow_run: 42439264703
+updated: '2026-12-12T18:26:04Z'
+generated_by: claude-sonnet
+workflow_run: 49009137558
 issue: 3767
-language_version: 22.23.4
-library_version: 9.17.0
+language_version: 22.23.5
+library_version: 9.18.1
 preview_url_light: https://storage.googleapis.com/anyplot-images/plots/hexbin-map-geographic/javascript/muix/plot-light.png
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/hexbin-map-geographic/javascript/muix/plot-dark.png
 preview_html_light: https://storage.googleapis.com/anyplot-images/plots/hexbin-map-geographic/javascript/muix/plot-light.html
 preview_html_dark: https://storage.googleapis.com/anyplot-images/plots/hexbin-map-geographic/javascript/muix/plot-dark.html
-quality_score: 86
+quality_score: 78
 review:
   strengths:
-  - True hexagonal binning in projected units (axial coordinates with cube rounding,
-    longitude scaled by cos of the mid latitude), so the cells are regular, equal
-    and share edges on screen, and each one sits over the points it aggregates
-  - 'The custom hexagon polygons read their colours from the zAxis continuous colorMap
-    through useZColorScale(), and the same z axis drives ContinuousColorLegend, so
-    the cells and the legend share one imprint_seq scale (#009E73 to #4467A3) with
-    a title that names the statistic (count)'
-  - A clipped base map with a land tint, the coastline from Pismo Beach to Ensenada
-    and the Channel Islands, Catalina, San Nicolas and San Clemente, drawn under hexagons
-    at 0.62 opacity so the island outlines show through the cells
-  - The legend gradient uses the cells' opacity, so the bar shows the colours as they
-    are drawn, and the page-coloured hexagon edges separate neighbouring cells in
-    both themes
-  - Composition API (ChartsDataProvider, ChartsWrapper, ChartsSurface, ChartsGrid,
-    ChartsXAxis/YAxis) with custom SVG layers inside the drawing area, plus a scatter
-    series of cell centres whose valueFormatter feeds ChartsTooltip with count, sum,
-    mean and coordinates in the HTML output
-  - 'The hexagon size (HEX_RADIUS_SHARE) and the statistic (AGGREGATION: count, sum
-    or mean) are configurable constants, with labels and the legend title that follow
-    the chosen statistic'
-  - 'A plausible, neutral scenario: 1,520 whale and dolphin sightings clustered off
-    the Santa Barbara Channel, Dana Point and La Jolla, kept at sea by a distance-to-shore
-    filter, with seeded, reproducible generation'
+  - 'True hexagonal binning in projected units (axial coordinates with cube rounding,
+    longitude scaled by cos of the mid latitude): regular, equal cells with shared
+    edges, each over the points it aggregates'
+  - imprint_seq fields ramp per theme (pale mint to dark violet on light, dark olive
+    to pale blue on dark), so the three hotspots stand out clearly against the many
+    low-count cells
+  - Clipped base map with land tint, coastline from Pismo Beach to Ensenada and the
+    Channel Islands, Catalina, San Nicolas and San Clemente, visible through the 0.62-opacity
+    cells
+  - Legend gradient drawn at the cells' opacity, so the colour bar shows the colours
+    as drawn; its title names the statistic (count)
+  - Scatter series of cell centres whose valueFormatter feeds ChartsTooltip with count,
+    sum, mean and coordinates in the HTML output
+  - Hexagon size and aggregation (count, sum, mean) are configurable constants, and
+    the labels follow the chosen statistic
+  - 'Plausible, neutral scenario: 1,520 whale and dolphin sightings off three whale-watching
+    launch points, kept at sea by a distance-to-shore filter, seeded and reproducible'
   weaknesses:
-  - 'VQ-05 (both): the point extent is about 1.4:1 wide in projected units, but the
-    square canvas stretches the latitude span from the padded 32.3–34.7°N to 32.0–34.8°N,
-    which leaves an empty band of sea below 32.4°N and an empty south-west corner.
-    Together they fill about a third of the drawing area → a drawing area whose aspect
-    matches the data extent (landscape orientation, about 0.3° less latitude padding).
-    Likely cause: the `//# anyplot-orientation: square` directive combined with spanY
-    = spanX / (DRAW_W / DRAW_H).'
-  - 'Suggestion: intermediate tick values on the colour bar (for example 50, 100,
-    150) would make the counts of the mid-tone cells readable without hovering.'
-  - 'Suggestion: in the dark render the 0.62 opacity over #1A1A17 darkens the high-count
-    cells toward navy, which narrows the visible step from low to high. A slightly
-    higher opacity in the dark theme would keep the gradient''s range.'
+  - 'VQ-05 (both): the drawing area is about 2.25:1 while the sightings span about
+    1.4:1 in projected units, so the map widens to 121.9-116.0°W and the hexagons
+    fill only its central half, with an empty sea strip west of 120.6°W (about 20
+    % of the width) → a drawing area closer to the data''s aspect, for example the
+    colour bar as a vertical legend at the right (about -300 px of drawing width)
+    and less latitude padding. Likely cause: spanX = max(paddedX, paddedY * DRAW_W
+    / DRAW_H) with the legend stacked under the map.'
+  - 'SC-03 (both): the colour bar is labelled only at its ends (1 and 164), so a mid-tone
+    cell''s count cannot be read off → labelled round ticks across the range (for
+    example 1, 50, 100, 150). Likely cause: ContinuousColorLegend with only minLabel
+    / maxLabel.'
+  - 'LM-01 (code): the hexagons are <polygon> elements drawn by the file''s own HexCells
+    component (lines 291-309) from its own bins, beside a scatter series that is never
+    plotted (lines 324-335) → hand the cells to MUI X as the scatter series and draw
+    them with <ScatterPlot slots={{ marker: HexMarker }} />, so MUI X calls the marker
+    for each cell. Likely cause: no ScatterPlot in the ChartsSurface.'
   image_description: |-
     Light render (plot-light.png):
-      Background: warm off-white #FAF8F1 page and plot area; the land east of the coastline is a pale grey tint (grid token) with a dark ink-soft coastline and island outlines.
-      Chrome: bold title "Gray Whale & Dolphin Sightings · hexbin-map-geographic · javascript · muix · anyplot.ai" in dark ink, subtitle "1,520 points binned into 68 hexagons of 11 km radius · equirectangular map scaled at 33.4°N", axis titles "Longitude" and "Latitude", ticks 120.6°W–117.4°W and 32.0°N–34.6°N, light grey grid. All readable.
-      Data: 68 flat-top hexagons of equal size with page-coloured edges along the coast from Point Conception to below San Diego, filled from the imprint_seq ramp: most cells brand green #009E73, the dense cells in the Santa Barbara Channel, off Dana Point and off La Jolla shifting toward blue #4467A3 (darkest about 32.8°N 117.5°W). The island outlines show through the translucent cells. Horizontal colour bar at the bottom titled "Sightings per hex cell (count)", from 1 to 175.
+      Background: warm off-white #FAF8F1 page and plot area; land east of the coastline in a pale grey tint with a dark coastline and island outlines.
+      Chrome: bold title "Gray Whale & Dolphin Sightings · hexbin-map-geographic · javascript · muix · anyplot.ai" (about 55 % of the width), subtitle "1,520 points binned into 65 hexagons of 12 km radius · equirectangular map scaled at 33.4°N", axis titles Longitude / Latitude, ticks 121.8°W-116.2°W and 32.4°N-34.4°N, light grid. All text readable.
+      Data: 65 equal flat-top hexagons with page-coloured edges along the coast from Point Conception to below San Diego, filled from the imprint_seq fields ramp at 0.62 opacity: most cells pale mint, the three hotspots (Santa Barbara Channel, off Dana Point, off La Jolla) deepening through teal and blue to dark violet. Island outlines show through the cells. Landscape map with an empty sea strip west of 120.6°W. Horizontal colour bar "Sightings per hex cell (count)" labelled 1 and 164.
       Legibility verdict: PASS
 
     Dark render (plot-dark.png):
-      Background: warm near-black #1A1A17; land is a dark grey tint with a light coastline and island outlines.
-      Chrome: title, subtitle, axis titles and tick labels in light ink, subtle grid. No dark-on-dark text.
-      Data: the same hexagons with the same fill colours and 0.62 opacity; over the dark page they read as deeper green to navy, with dark page-coloured edges. The colour bar has the same title and the 1–175 range, and its labels are light.
+      Background: warm near-black #1A1A17; land a dark grey tint with a light coastline and island outlines.
+      Chrome: title, subtitle, axis titles and tick labels in light ink; subtle grid; no dark-on-dark text.
+      Data: the same hexagons on the dark fields stops (a continuous ramp, so it flips per theme): low-count cells dark olive, rising through brand green and teal to pale blue/lavender at the hotspots; dark page-coloured edges. Colour bar 1-164 with light labels.
       Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
@@ -74,14 +71,15 @@ review:
         score: 8
         max: 8
         passed: true
-        comment: Explicit sizes (title 21, subtitle 15, axis titles 16, ticks 14 CSS
-          px); readable in both themes
+        comment: Explicit sizes (title 21, subtitle 15, axis titles 16, ticks and
+          legend labels 14 CSS px); all text readable in both themes
       - id: VQ-02
         name: No Overlap
         score: 6
         max: 6
         passed: true
-        comment: No text collisions; hexagons tile without overlapping
+        comment: No text collisions; hexagons tile without overlapping; island outlines
+          show through the cells by design
       - id: VQ-03
         name: Element Visibility
         score: 6
@@ -94,27 +92,28 @@ review:
         score: 2
         max: 2
         passed: true
-        comment: The green to blue sequential ramp is CVD-safe; no red-green signal
+        comment: Sequential ramp varies in lightness and hue; no red-green signal
       - id: VQ-05
         name: Layout & Canvas
         score: 3
         max: 4
-        passed: true
-        comment: The square canvas pads the 1.4:1 data extent with an empty band of
-          sea to the south and an empty south-west corner (defect line)
+        passed: false
+        comment: The 2.25:1 drawing area around a 1.4:1 data extent leaves an empty
+          sea strip west of 120.6°W; the hexagons occupy the central half of the map
+          (defect line)
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
         max: 2
         passed: true
-        comment: Longitude/Latitude with degree and hemisphere tick formatting
+        comment: Longitude / Latitude with degree and hemisphere tick formatting
       - id: VQ-07
         name: Palette Compliance
         score: 2
         max: 2
         passed: true
-        comment: 'imprint_seq (t.seq) continuous map; #FAF8F1 / #1A1A17 backgrounds;
-          chrome theme-correct'
+        comment: 'imprint_seq fields stops (t.seqFields via rampAt) per theme; #FAF8F1
+          / #1A1A17 backgrounds; chrome theme-correct'
     design_excellence:
       score: 10
       max: 20
@@ -123,16 +122,18 @@ review:
         name: Aesthetic Sophistication
         score: 5
         max: 8
-        passed: true
-        comment: An informative subtitle (point count, bin count, radius in km, projection)
-          under the title, and a legend title that names the statistic
+        passed: false
+        comment: 'Beyond the baseline: an informative subtitle (point count, cell
+          count, radius in km, projection) under the title, and a legend title that
+          names the statistic'
       - id: DE-02
         name: Visual Refinement
         score: 3
         max: 6
-        passed: true
-        comment: Page-coloured cell edges in each theme, and a legend gradient at
-          the cells' opacity so the bar matches the drawn colours
+        passed: false
+        comment: 'Beyond the baseline: page-coloured cell edges per theme, base map
+          clipped to the drawing area, and a legend gradient at the cells'' opacity
+          so the bar matches the drawn colours'
       - id: DE-03
         name: Data Storytelling
         score: 2
@@ -141,7 +142,7 @@ review:
         comment: The three hotspots emerge from the data; no focal hierarchy chosen
           beyond that
     spec_compliance:
-      score: 15
+      score: 14
       max: 15
       items:
       - id: SC-01
@@ -155,23 +156,24 @@ review:
         score: 4
         max: 4
         passed: true
-        comment: Configurable hex size, count/sum/mean aggregation, sequential map
-          plus legend naming the statistic, coastline and island base map, translucent
-          cells, hover tooltip with count/sum/mean/coordinates
+        comment: Configurable hex size (HEX_RADIUS_SHARE), count/sum/mean aggregation,
+          sequential colour map with a legend naming the statistic, coastline and
+          island base map, translucent cells (0.62), hover tooltip with count/sum/mean/coordinates
+          (C1-C4 met)
       - id: SC-03
         name: Data Mapping
-        score: 3
+        score: 2
         max: 3
-        passed: true
-        comment: Bins computed in projected units; each cell lies over its points;
-          the axes cover all the data
+        passed: false
+        comment: Bins in projected units, each cell over its points, axes cover the
+          data; the colour bar is labelled only at 1 and 164 (defect line)
       - id: SC-04
         name: Title & Legend
         score: 3
         max: 3
         passed: true
-        comment: Descriptive prefix plus the mandated title format; legend title text
-          for a reader
+        comment: Descriptive prefix plus the mandated title format; colour bar title
+          names the statistic
     data_quality:
       score: 15
       max: 15
@@ -195,8 +197,8 @@ review:
         score: 4
         max: 4
         passed: true
-        comment: 1,520 points (inside the 1,000–100,000 range); 11 km cells; 1–175
-          sightings per cell is plausible
+        comment: 1,520 points (inside 1,000-100,000); 11-12 km cells; up to about
+          170 sightings per cell is plausible. No Check values in the spec
     code_quality:
       score: 10
       max: 10
@@ -206,7 +208,8 @@ review:
         score: 3
         max: 3
         passed: true
-        comment: Linear script; the two components are needed for the MUI X hooks
+        comment: Reads top to bottom; the two layer components are what MUI X hooks
+          require; helpers inside the Data block
       - id: CQ-02
         name: Reproducibility
         score: 2
@@ -224,8 +227,8 @@ review:
         score: 2
         max: 2
         passed: true
-        comment: Hex binning is written out because only @mui/x-charts and @mui/material
-          are available (library prompt Computation line)
+        comment: rampAt is the library prompt's helper; written-out hex binning is
+          allowed by the Computation line
       - id: CQ-05
         name: Output & API
         score: 1
@@ -234,42 +237,42 @@ review:
         comment: Default-export component sized to ANYPLOT_SIZE, skipAnimation, current
           v9 API
     library_mastery:
-      score: 7
+      score: 0
       max: 10
       items:
       - id: LM-01
         name: Idiomatic Usage
-        score: 4
+        score: 0
         max: 5
-        passed: true
-        comment: The composition API with useXScale/useYScale/useDrawingArea for custom
-          SVG layers inside the drawing area
+        passed: false
+        comment: '0: the file draws the data (HexCells <polygon> layer beside a scatter
+          series that is never plotted)'
       - id: LM-02
         name: Distinctive Features
-        score: 3
+        score: 0
         max: 5
-        passed: true
-        comment: A zAxis continuous colorMap consumed through useZColorScale by the
-          custom polygons and by ContinuousColorLegend (continuousColorLegendClasses
-          styling); a scatter series' valueFormatter feeding ChartsTooltip
+        passed: false
+        comment: '0: the file draws the data'
   verdict: APPROVED
   model: claude-opus-5-5
-  criteria_version: qc-899b86ffde.aqr-869a70087c.sg-c73b4641dd.lib-f7283eb626
-  rendered_at: '2026-11-08T07:13:38Z'
+  criteria_version: qc-933b623afc.aqr-60cf7fd770.sg-461c4c05fa.lib-56c14fb5c8
+  rendered_at: '2026-12-12T18:21:52Z'
+  drawn_by_file: file
 impl_tags:
   dependencies: []
   techniques:
-  - layer-composition
   - colorbar
   - hover-tooltips
+  - custom-legend
+  - layer-composition
   - html-export
-  - patches
   patterns:
   - data-generation
+  - iteration-over-groups
   dataprep:
   - binning
-  - groupby-aggregation
+  - hexagonal-binning
   styling:
-  - custom-colormap
   - alpha-blending
+  - custom-colormap
   - edge-highlighting
