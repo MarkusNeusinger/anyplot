@@ -1,7 +1,7 @@
 // anyplot.ai
 // heatmap-mandelbrot: Mandelbrot Set Fractal Visualization
-// Library: muix 9.16.0 | JavaScript 22.23.3
-// Quality: 86/100 | Updated: 2026-10-24
+// Library: muix 9.18.1 | JavaScript 22.23.5
+// Quality: 80/100 | Updated: 2026-12-12
 //# anyplot-orientation: square
 import * as React from "react";
 import { ChartsContainer } from "@mui/x-charts/ChartsContainer";
@@ -27,37 +27,32 @@ const BASE_RIGHT = 160;
 const X_AXIS_H = 60;
 const Y_AXIS_W = 80;
 
-// Data: replace this block with your own parameters
-const X_MIN = -2.0; // role: x_min
-const X_MAX = 0.5; // role: x_max
-const Y_MIN = -1.25; // role: y_min
-const Y_MAX = 1.25; // role: y_max
-const MAX_ITERATIONS = 100; // role: max_iterations
+// Data: replace these parameters with your own window and iteration limit
+const X_MIN = -2.0;
+const X_MAX = 0.5;
+const Y_MIN = -1.25;
+const Y_MAX = 1.25;
+const MAX_ITERATIONS = 100;
 
-// Plot: reads only data and the constants above
-const seqLowNum = parseInt(t.seq[0].slice(1), 16);
-const seqHighNum = parseInt(t.seq[1].slice(1), 16);
-const lowR = (seqLowNum >> 16) & 255;
-const lowG = (seqLowNum >> 8) & 255;
-const lowB = seqLowNum & 255;
-const highR = (seqHighNum >> 16) & 255;
-const highG = (seqHighNum >> 8) & 255;
-const highB = seqHighNum & 255;
+// Plot: reads only the parameters above
+const rampAt = (stops: [number, string][], v: number) => {
+  const x = Math.min(1, Math.max(0, v));
+  const i = Math.max(1, stops.findIndex(([p]) => p >= x));
+  const [[p0, c0], [p1, c1]] = [stops[i - 1], stops[i]];
+  const f = (x - p0) / (p1 - p0);
+  const ch = (c: string, k: number) => parseInt(c.slice(1 + 2 * k, 3 + 2 * k), 16);
+  return [0, 1, 2].map((k) => Math.round(ch(c0, k) + (ch(c1, k) - ch(c0, k)) * f));
+};
 
 const interiorNum = parseInt(INTERIOR_HEX.slice(1), 16);
 const interiorR = (interiorNum >> 16) & 255;
 const interiorG = (interiorNum >> 8) & 255;
 const interiorB = interiorNum & 255;
 
-const COLOR_LUT: Array<[number, number, number]> = [];
+const COLOR_LUT: Array<number[]> = [];
 for (let i = 0; i < LUT_SIZE; i++) {
   const frac = i / (LUT_SIZE - 1);
-  const gFrac = Math.pow(frac, COLOR_GAMMA);
-  COLOR_LUT.push([
-    Math.round(lowR + (highR - lowR) * gFrac),
-    Math.round(lowG + (highG - lowG) * gFrac),
-    Math.round(lowB + (highB - lowB) * gFrac),
-  ]);
+  COLOR_LUT.push(rampAt(t.seqFields, Math.pow(frac, COLOR_GAMMA)));
 }
 
 const stopColors = GRADIENT_STOPS.map((stop) => {
