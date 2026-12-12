@@ -3,8 +3,9 @@
 // Library: muix 9.18.1 | JavaScript 22.23.5
 // Quality: 79/100 | Updated: 2026-12-12
 //# anyplot-orientation: square
-import { ChartsContainer } from "@mui/x-charts/ChartsContainer";
-import { useDrawingArea, useXScale, useYScale } from "@mui/x-charts/hooks";
+import { ScatterChart } from "@mui/x-charts/ScatterChart";
+import { ChartsReferenceLine } from "@mui/x-charts/ChartsReferenceLine";
+import { useDrawingArea } from "@mui/x-charts/hooks";
 import Box from "@mui/material/Box";
 import Typography from "@mui/material/Typography";
 
@@ -38,57 +39,40 @@ const data = [
 // Plot: reads only data and the constants above
 const N = Math.max(...data.map((d) => Math.max(d[ROW], d[COLUMN]))); // grid side
 const BOX = Math.round(Math.sqrt(N)); // a 9×9 grid splits into 3×3 boxes
-const indices = Array.from({ length: N }, (_, i) => i);
-const givens = data.map((d) => ({ id: `${d[ROW]}-${d[COLUMN]}`, r: d[ROW] - 1, c: d[COLUMN] - 1, value: d[DIGIT] }));
+// each given is a scatter point at its cell centre; the marker slot draws its digit
+const givens = data.map((d) => ({ id: `${d[ROW]}-${d[COLUMN]}`, x: d[COLUMN] - 0.5, y: d[ROW] - 0.5, value: d[DIGIT] }));
+const valueById = Object.fromEntries(givens.map((g) => [g.id, g.value]));
 const boundaries = Array.from({ length: N + 1 }, (_, i) => i);
-// thin cell lines first, so the thick box borders paint over them where they meet
-const lineLayers = [
-  { id: "cells", at: boundaries.filter((i) => i % BOX !== 0), width: THIN, stroke: t.inkSoft },
-  { id: "boxes", at: boundaries.filter((i) => i % BOX === 0), width: THICK, stroke: t.ink },
-];
+const thinAt = boundaries.filter((i) => i % BOX !== 0);
+const thickAt = boundaries.filter((i) => i % BOX === 0);
 
 const TITLE = "sudoku-basic · javascript · muix · anyplot.ai";
 const SUBTITLE = `${N} × ${N} grid in ${BOX} × ${BOX} boxes · ${givens.length} givens · ${N * N - givens.length} empty cells`;
 
-function GridLayer() {
-  const xScale = useXScale("col");
-  const yScale = useYScale("row");
-  const { left, top, width, height } = useDrawingArea();
-  const cell = xScale.bandwidth();
-
+// Scatter marker slot: the digit of a given, centred on its cell
+function DigitMarker({ x, y, dataIndex }) {
+  const { width } = useDrawingArea();
+  const cell = width / N;
   return (
-    <g>
-      {lineLayers.map((layer) => (
-        <g key={layer.id} stroke={layer.stroke} strokeWidth={layer.width} strokeLinecap="square">
-          {layer.at.map((i) => (
-            <g key={i}>
-              <line x1={left + i * cell} y1={top} x2={left + i * cell} y2={top + height} />
-              <line x1={left} y1={top + i * cell} x2={left + width} y2={top + i * cell} />
-            </g>
-          ))}
-        </g>
-      ))}
-      {givens.map((g) => (
-        <text
-          key={g.id}
-          x={(xScale(g.c) ?? 0) + cell / 2}
-          y={(yScale(g.r) ?? 0) + cell / 2}
-          textAnchor="middle"
-          dominantBaseline="central"
-          fontSize={cell * DIGIT_SHARE}
-          fontWeight={600}
-          fill={t.ink}
-        >
-          {g.value}
-        </text>
-      ))}
-    </g>
+    <text
+      x={x}
+      y={y}
+      textAnchor="middle"
+      dominantBaseline="central"
+      fontSize={cell * DIGIT_SHARE}
+      fontWeight={600}
+      fill={t.ink}
+      pointerEvents="none"
+    >
+      {valueById[givens[dataIndex].id]}
+    </text>
   );
 }
 
 export default function Chart() {
   const { width, height } = window.ANYPLOT_SIZE;
   const side = Math.min(width, height - HEADER_H);
+  const axis = { min: 0, max: N, position: "none" };
 
   return (
     <Box sx={{ width, height, bgcolor: t.pageBg, display: "flex", flexDirection: "column", alignItems: "center" }}>
@@ -96,17 +80,32 @@ export default function Chart() {
         <Typography sx={{ fontSize: 22, fontWeight: 600, color: t.ink, lineHeight: 1.2 }}>{TITLE}</Typography>
         <Typography sx={{ fontSize: 15, color: t.inkSoft, lineHeight: 1.2 }}>{SUBTITLE}</Typography>
       </Box>
-      <ChartsContainer
+      <ScatterChart
         width={side}
         height={side}
         margin={{ top: PAD, right: PAD, bottom: PAD, left: PAD }}
         skipAnimation
-        series={[]}
-        xAxis={[{ id: "col", scaleType: "band", data: indices, categoryGapRatio: 0, position: "none" }]}
-        yAxis={[{ id: "row", scaleType: "band", data: indices, categoryGapRatio: 0, position: "none" }]}
+        hideLegend
+        disableVoronoi
+        slots={{ marker: DigitMarker }}
+        series={[{ id: "givens", data: givens, color: t.ink }]}
+        xAxis={[{ id: "col", ...axis }]}
+        yAxis={[{ id: "row", ...axis, reverse: true }]}
       >
-        <GridLayer />
-      </ChartsContainer>
+        {/* thin cell lines first, so the thick box borders paint over them where they meet */}
+        {thinAt.map((i) => (
+          <ChartsReferenceLine key={`vx${i}`} x={i} lineStyle={{ stroke: t.inkSoft, strokeWidth: THIN }} />
+        ))}
+        {thinAt.map((i) => (
+          <ChartsReferenceLine key={`hy${i}`} y={i} lineStyle={{ stroke: t.inkSoft, strokeWidth: THIN }} />
+        ))}
+        {thickAt.map((i) => (
+          <ChartsReferenceLine key={`bx${i}`} x={i} lineStyle={{ stroke: t.ink, strokeWidth: THICK }} />
+        ))}
+        {thickAt.map((i) => (
+          <ChartsReferenceLine key={`by${i}`} y={i} lineStyle={{ stroke: t.ink, strokeWidth: THICK }} />
+        ))}
+      </ScatterChart>
     </Box>
   );
 }
