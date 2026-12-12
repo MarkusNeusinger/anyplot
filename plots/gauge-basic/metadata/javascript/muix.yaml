@@ -2,58 +2,57 @@ library: muix
 language: javascript
 specification_id: gauge-basic
 created: '2026-06-30T21:59:37Z'
-updated: '2026-10-23T21:51:22Z'
-generated_by: gemini-4-argon
-adopted_from: gemini/12267-muix-9-batch1 (8cfea568c)
-workflow_run: 40027643993
+updated: '2026-12-12T17:57:38Z'
+generated_by: claude-sonnet
+workflow_run: 49006297105
 issue: 857
-language_version: 22.23.3
-library_version: 9.16.0
+language_version: 22.23.5
+library_version: 9.18.1
 preview_url_light: https://storage.googleapis.com/anyplot-images/plots/gauge-basic/javascript/muix/plot-light.png
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/gauge-basic/javascript/muix/plot-dark.png
 preview_html_light: https://storage.googleapis.com/anyplot-images/plots/gauge-basic/javascript/muix/plot-light.html
 preview_html_dark: https://storage.googleapis.com/anyplot-images/plots/gauge-basic/javascript/muix/plot-dark.html
-quality_score: 85
+quality_score: 82
 review:
   strengths:
-  - Composes the gauge with MUI X's GaugeContainer and reads cx, cy, radii, value
-    and valueAngle from useGaugeState, so the needle angle comes from the library's
-    own value-to-angle mapping rather than a re-derived formula
+  - Composes the gauge with MUI X's GaugeContainer and reads cx, cy, radii and valueAngle
+    from useGaugeState, so the needle angle comes from the library's value-to-angle
+    mapping
   - 'Zones change exactly at 30 and 70 and follow the traffic-light convention with
-    the Imprint semantic anchors: matte red #AE3030 (poor), amber #DDCC77 (fair),
-    brand green #009E73 (good)'
+    the Imprint semantic anchors: red (poor), amber (fair), brand green #009E73 (good)'
   - The current value 72 is the dominant element, centered under the hub in the color
-    of the zone it falls in, with a quiet 'out of 100' subline in the inkSoft token
+    of the zone it falls in, with a quiet 'out of 100' subline in inkSoft
   - 'Chrome is fully theme-adaptive: title in ink, tick labels and legend in inkSoft,
     needle and hub in ink, so both renders read cleanly while the data colors stay
     identical'
   - Thresholds, limits and value come from the data record, and the zone legend states
-    each range, so the gauge rebuilds from any record without edits; skipAnimation
-    is set
+    each range; skipAnimation is set
   weaknesses:
-  - 'VQ-05 (both): the dial-plus-legend block fills only the middle ~67 % of the square
-    canvas height, leaving empty bands of ~16 % above the title and ~17 % below the
-    legend → let the gauge take most of the free height (about 0.75–0.8 of it instead
-    of 0.62). Likely cause: GaugeContainer height = height * 0.62 inside a justifyContent:
-    center column.'
-  - 'CQ-04 (code): the file carries two header blocks (lines 1–4 and 6–9), the second
-    a stale copy naming muix 7.29.1 and a different date, split by the //# anyplot-orientation
-    directive on line 5 → move the directive to line 1 and keep one header block.
-    Likely cause: the orientation directive was not on the very first line, so the
-    header rewrite added a new block above it instead of replacing the old one.'
-  - 'Suggestion: the needle starts at 0.35 × innerRadius and floats free of the hub
+  - 'VQ-05 (both): the dial keeps its previous size (about 67 % of the canvas width,
+    arc top at about 26 % of the height) while the title and legend were pushed to
+    about 9 % from the top and bottom edges, leaving an empty band of about 15 % between
+    title and arc and about 9 % between subline and legend → enlarge the dial itself
+    to take the free height (outer radius about +20 %) instead of spreading the surrounding
+    elements. Likely cause: GaugeContainer height raised to height * 0.78 while the
+    radius stays bound by the container''s width/aspect and outerRadius=''86%''.'
+  - 'LM-01 (code): the file draws the data - the three zone arcs (lines 95-97, sectorPath)
+    and the needle polygon and hub (lines 143-148) are its own SVG inside GaugeContainer,
+    which draws no mark → let MUI X draw the dial: GaugeReferenceArc / GaugeValueArc
+    (or Gauge with zone-colored arcs) and keep only the pointer custom. Likely cause:
+    every visible mark is a hand-built <path>/<polygon> reading useGaugeState geometry.'
+  - 'Suggestion: the needle starts at 0.35 x innerRadius and floats free of the hub
     circle; joining it to the hub would read more like a single pointer.'
   image_description: |-
     Light render (plot-light.png):
-      Background: warm off-white #FAF8F1, square 2400×2400 canvas.
-      Chrome: bold dark-ink title "Customer Satisfaction Score · gauge-basic · javascript · muix · anyplot.ai" at ~54 % width; scale labels 0, 30, 70, 100 in inkSoft gray at the arc ends and zone boundaries; legend row "Needs Work (0–30)", "Developing (30–70)", "Excellent (70–100)" with rounded swatches; "out of 100" subline in gray. All readable.
-      Data: 240° dial split into three thick annular zones with small gaps at the thresholds — matte red (0–30), amber #DDCC77 (30–70), brand green #009E73 (70–100). A dark-ink tapered needle points just past the 70 boundary into the green zone (72). Dark hub circle at the center; large bold green "72" directly beneath it.
+      Background: warm off-white #FAF8F1, square 2400x2400 canvas.
+      Chrome: bold dark-ink title 'Customer Satisfaction Score · gauge-basic · javascript · muix · anyplot.ai' near the top (~53 % width); scale labels 0, 30, 70, 100 in inkSoft gray at the arc ends and zone boundaries; legend row 'Needs Work (0–30)', 'Developing (30–70)', 'Excellent (70–100)' near the bottom; 'out of 100' subline. All readable.
+      Data: 240-degree dial in three thick annular zones with small gaps at the thresholds - red (0–30), amber (30–70), brand green #009E73 (70–100). Dark-ink tapered needle points just past 70 into the green zone; dark hub at the center; large bold green '72' well below the hub with clear space. Empty bands between title and arc top and between subline and legend.
       Legibility verdict: PASS
 
     Dark render (plot-dark.png):
       Background: warm near-black #1A1A17.
-      Chrome: title in light ink, tick labels, legend text and "out of 100" in light gray inkSoft; needle and hub flip to light ink and stand out clearly. No dark-on-dark text.
-      Data: zone colors (red, amber, green) and the green "72" are identical to the light render; only chrome and needle/hub flip.
+      Chrome: title in light ink; tick labels, legend text and 'out of 100' in light gray inkSoft; needle and hub flip to light ink. No dark-on-dark text.
+      Data: zone colors and the green '72' identical to the light render; only chrome, needle and hub flip.
       Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
@@ -65,15 +64,15 @@ review:
         score: 8
         max: 8
         passed: true
-        comment: Explicit sizes (title 18 px, ticks 16 px, legend 15 px, value 0.38×radius);
-          all text readable in both themes
+        comment: Explicit sizes (title 18 px, ticks 16 px, legend 15 px, value 0.38x
+          radius, subline 22 px); all text readable in both themes
       - id: VQ-02
         name: No Overlap
         score: 6
         max: 6
         passed: true
-        comment: No text collides with text or marks; the needle tip enters the green
-          zone as intended
+        comment: Value label sits well clear of the hub; no text collides with text
+          or marks
       - id: VQ-03
         name: Element Visibility
         score: 6
@@ -86,52 +85,53 @@ review:
         score: 2
         max: 2
         passed: true
-        comment: Red/amber/green also separated by position, gaps and a labelled legend;
-          not color-only
+        comment: Red/amber/green also separated by position, gaps, tick labels and
+          a labelled legend; not color-only
       - id: VQ-05
         name: Layout & Canvas
         score: 3
         max: 4
-        passed: true
-        comment: Content block fills only the middle ~67 % of the canvas height, leaving
-          wide empty bands top and bottom (defect line)
+        passed: false
+        comment: Dial keeps the same size as before while the title and legend move
+          to the canvas edges, leaving empty bands above and below the dial (defect
+          line)
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
         max: 2
         passed: true
         comment: Scale ends and thresholds labelled; zone names with ranges; 'out
-          of 100' gives the scale
+          of 100' states the scale
       - id: VQ-07
         name: Palette Compliance
         score: 2
         max: 2
         passed: true
-        comment: 'Semantic anchors #AE3030 / amber #DDCC77 / #009E73 for bad/fair/good;
-          correct page backgrounds; data colors identical across themes'
+        comment: 'Imprint semantic red #AE3030 / amber / brand green #009E73 for poor/fair/good;
+          #FAF8F1 and #1A1A17 pages; data colors identical across themes'
     design_excellence:
-      score: 11
+      score: 13
       max: 20
       items:
       - id: DE-01
         name: Aesthetic Sophistication
         score: 5
         max: 8
-        passed: true
-        comment: 'Clear typographic hierarchy chosen for the gauge: oversized bold
-          value, light ''out of 100'' subline, weighted title'
+        passed: false
+        comment: 'Typographic hierarchy chosen for the gauge: oversized bold value,
+          light ''out of 100'' subline, weighted title'
       - id: DE-02
         name: Visual Refinement
-        score: 3
+        score: 4
         max: 6
-        passed: true
+        passed: false
         comment: Thin page-colored gaps separate the zones at the thresholds; tapered
-          needle; tick labels placed only at ends and thresholds
+          needle; tick labels only at ends and thresholds
       - id: DE-03
         name: Data Storytelling
-        score: 3
+        score: 4
         max: 6
-        passed: true
+        passed: false
         comment: The value is the focal point and takes the color of the zone it sits
           in, so the verdict reads at a glance
     spec_compliance:
@@ -150,15 +150,15 @@ review:
         score: 4
         max: 4
         passed: true
-        comment: Dial with labelled ends, needle at the value, zones at thresholds
-          in red/amber/green, prominent value below the hub — all present
+        comment: 240-degree dial with labelled ends, needle at the value, zones at
+          30/70 in red/amber/green, prominent value below the hub
       - id: SC-03
         name: Data Mapping
         score: 3
         max: 3
         passed: true
-        comment: Needle angle from useGaugeState valueAngle (72 → 52.8°), just past
-          the 70 boundary at 48°
+        comment: Needle angle from useGaugeState valueAngle (72 -> 52.8 deg), just
+          past the 70 boundary at 48 deg; zone edges computed from the thresholds
       - id: SC-04
         name: Title & Legend
         score: 3
@@ -181,16 +181,16 @@ review:
         score: 5
         max: 5
         passed: true
-        comment: Customer satisfaction score 72/100 — plausible and neutral
+        comment: Customer satisfaction score 72/100 - plausible and neutral
       - id: DQ-03
         name: Appropriate Scale
         score: 4
         max: 4
         passed: true
-        comment: 'Checked: value 72 on a 0–100 scale; zone boundaries computed from
-          thresholds 30 and 70 sit at the 30 and 70 labels'
+        comment: 'Checked: value 72 on 0-100; needle tip just inside the green zone
+          past 70; zone boundaries at the 30 and 70 labels'
     code_quality:
-      score: 9
+      score: 10
       max: 10
       items:
       - id: CQ-01
@@ -198,8 +198,8 @@ review:
         score: 3
         max: 3
         passed: true
-        comment: Child components are required by MUI X's useGaugeState composition;
-          one small path helper reused three times
+        comment: Child components are what MUI X's useGaugeState composition asks
+          for; one small path helper reused three times
       - id: CQ-02
         name: Reproducibility
         score: 2
@@ -214,11 +214,10 @@ review:
         comment: GaugeContainer, useGaugeState, Box, Typography all used
       - id: CQ-04
         name: Code Elegance
-        score: 1
+        score: 2
         max: 2
         passed: true
-        comment: Duplicate stale header block (lines 6–9) after a misplaced orientation
-          directive (defect line)
+        comment: Single header block, no dead code
       - id: CQ-05
         name: Output & API
         score: 1
@@ -227,32 +226,33 @@ review:
         comment: Default-exported component sized to ANYPLOT_SIZE, skipAnimation,
           MUI X v9 Gauge API
     library_mastery:
-      score: 6
+      score: 0
       max: 10
       items:
       - id: LM-01
         name: Idiomatic Usage
-        score: 4
-        max: 5
-        passed: true
-        comment: GaugeContainer with custom children reading useGaugeState — the documented
-          MUI X pattern for custom gauges
-      - id: LM-02
-        name: Distinctive Features
-        score: 2
+        score: 0
         max: 5
         passed: false
-        comment: useGaugeState hook supplies the gauge geometry and value angle for
-          the custom needle and zones
+        comment: 'The file draws the data: zone arcs and needle are its own SVG paths
+          inside GaugeContainer; no Gauge mark of the library (defect line)'
+      - id: LM-02
+        name: Distinctive Features
+        score: 0
+        max: 5
+        passed: false
+        comment: The file draws the data, so no LM credit
   verdict: APPROVED
   model: claude-opus-5-5
-  criteria_version: qc-899b86ffde.aqr-869a70087c.sg-c73b4641dd.lib-03c2486144
-  rendered_at: '2026-10-23T21:48:37Z'
+  criteria_version: qc-933b623afc.aqr-60cf7fd770.sg-461c4c05fa.lib-56c14fb5c8
+  rendered_at: '2026-12-12T17:54:23Z'
+  drawn_by_file: file
 impl_tags:
   dependencies: []
   techniques:
   - custom-legend
-  - layer-composition
+  - patches
+  - annotations
   - html-export
   patterns: []
   dataprep: []
