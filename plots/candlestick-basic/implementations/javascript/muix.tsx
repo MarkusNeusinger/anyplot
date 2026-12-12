@@ -30,7 +30,7 @@ const data = (() => {
   const periods = 48;
   const start = new Date(Date.UTC(2024, 0, 8, 0, 0));
   const rows: { [key: string]: string | number }[] = [];
-  let price = 42000;
+  let price = 45000;
 
   for (let i = 0; i < periods; i += 1) {
     const o = price;
