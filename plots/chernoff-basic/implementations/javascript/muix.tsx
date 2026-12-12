@@ -1,9 +1,9 @@
 // anyplot.ai
 // chernoff-basic: Chernoff Faces for Multivariate Data
 // Library: muix 9.18.1 | JavaScript 22.23.5
-// Quality: 81/100 | Updated: 2026-12-12
-import { ChartsContainer } from "@mui/x-charts/ChartsContainer";
-import { useDrawingArea, useXScale, useYScale } from "@mui/x-charts/hooks";
+// Quality: 87/100 | Updated: 2026-12-12
+import { ScatterChart } from "@mui/x-charts/ScatterChart";
+import { useDrawingArea } from "@mui/x-charts/hooks";
 
 const t = window.ANYPLOT_TOKENS;
 
@@ -206,6 +206,8 @@ const faces = data.map((d) => {
 
   return {
     name: String(d[OBSERVATION]),
+    group: groupName,
+    index: colIdx,
     row: rowIdx,
     col: colIdx,
     color: t.palette[rowIdx],
@@ -226,97 +228,91 @@ const featureKeyLine2 = featureKey.slice(keySplit).join(" · ");
 const TITLE = "chernoff-basic · javascript · muix · anyplot.ai";
 const SUBTITLE = `${faces.length} faces (${OBSERVATION}) · ${groups.length} groups (${GROUP}) · ${mappedVariables.length} variables normalized to [0, 1] and mapped to facial features`;
 
-function FaceGridLayer() {
-  const xs = useXScale("col");
-  const ys = useYScale("row");
+// Scatter marker slot: MUI X places each point on the grid, this draws its face
+function FaceMarker({ x: cx, y: cy, seriesId, dataIndex }) {
   const { width: areaW, height: areaH } = useDrawingArea();
   const unit = Math.min(
     (areaH / numRows) * FACE_H_SHARE,
     (areaW / numCols) * FACE_W_SHARE,
   );
 
+  const face = faces.find(
+    (fc) => fc.group === seriesId && fc.index === dataIndex,
+  );
+  const f = face.f;
+  const rx = unit * FACE_RX_SHARE * (0.72 + 0.54 * f[0]);
+  const ry = unit * (0.74 + 0.48 * f[1]);
+  const eyeR = unit * EYE_R_SHARE * (0.62 + 0.78 * f[2]);
+  const eyeDx = unit * EYE_DX_SHARE * (0.72 + 0.58 * f[3]);
+  const browAngle = -10 + 38 * f[4];
+  const noseLen = unit * NOSE_LEN_SHARE * (0.62 + 0.78 * f[5]);
+  const mouthCurve = (f[6] - 0.5) * 2 * unit * MOUTH_CURVE_SHARE;
+  const browLen = unit * BROW_LEN_SHARE;
+  const mouthHalfW = unit * MOUTH_HALF_W_SHARE;
+
+  const eyeY = cy - ry * 0.14;
+  const browY = eyeY - eyeR - unit * BROW_GAP_SHARE;
+  const noseY0 = cy + ry * 0.04;
+  const noseY1 = noseY0 + noseLen;
+  const mouthY = cy + ry * 0.48;
+
   return (
     <g>
-      {faces.map((face) => {
-        const cx = xs(face.col + 0.5);
-        const cy = ys(face.row + 0.45);
-        const f = face.f;
-        const rx = unit * FACE_RX_SHARE * (0.72 + 0.54 * f[0]);
-        const ry = unit * (0.74 + 0.48 * f[1]);
-        const eyeR = unit * EYE_R_SHARE * (0.62 + 0.78 * f[2]);
-        const eyeDx = unit * EYE_DX_SHARE * (0.72 + 0.58 * f[3]);
-        const browAngle = -10 + 38 * f[4];
-        const noseLen = unit * NOSE_LEN_SHARE * (0.62 + 0.78 * f[5]);
-        const mouthCurve = (f[6] - 0.5) * 2 * unit * MOUTH_CURVE_SHARE;
-        const browLen = unit * BROW_LEN_SHARE;
-        const mouthHalfW = unit * MOUTH_HALF_W_SHARE;
-
-        const eyeY = cy - ry * 0.14;
-        const browY = eyeY - eyeR - unit * BROW_GAP_SHARE;
-        const noseY0 = cy + ry * 0.04;
-        const noseY1 = noseY0 + noseLen;
-        const mouthY = cy + ry * 0.48;
-
-        return (
-          <g key={face.name}>
-            <ellipse
-              cx={cx}
-              cy={cy}
-              rx={rx}
-              ry={ry}
-              fill={t.elevatedBg}
-              stroke={face.color}
-              strokeWidth={3.5}
-            />
-            <circle cx={cx - eyeDx} cy={eyeY} r={eyeR} fill={t.ink} />
-            <circle cx={cx + eyeDx} cy={eyeY} r={eyeR} fill={t.ink} />
-            <line
-              x1={cx - eyeDx - browLen / 2}
-              y1={browY}
-              x2={cx - eyeDx + browLen / 2}
-              y2={browY}
-              stroke={t.ink}
-              strokeWidth={3}
-              strokeLinecap="round"
-              transform={`rotate(${browAngle} ${cx - eyeDx} ${browY})`}
-            />
-            <line
-              x1={cx + eyeDx - browLen / 2}
-              y1={browY}
-              x2={cx + eyeDx + browLen / 2}
-              y2={browY}
-              stroke={t.ink}
-              strokeWidth={3}
-              strokeLinecap="round"
-              transform={`rotate(${-browAngle} ${cx + eyeDx} ${browY})`}
-            />
-            <path
-              d={`M ${cx} ${noseY0} L ${cx} ${noseY1} L ${cx + 5} ${noseY1 + 3}`}
-              fill="none"
-              stroke={t.inkSoft}
-              strokeWidth={2.5}
-              strokeLinecap="round"
-            />
-            <path
-              d={`M ${cx - mouthHalfW} ${mouthY} Q ${cx} ${mouthY + mouthCurve} ${cx + mouthHalfW} ${mouthY}`}
-              fill="none"
-              stroke={t.ink}
-              strokeWidth={3}
-              strokeLinecap="round"
-            />
-            <text
-              x={cx}
-              y={cy + ry + 24}
-              textAnchor="middle"
-              fontSize={14}
-              fontWeight={600}
-              fill={t.ink}
-            >
-              {face.name}
-            </text>
-          </g>
-        );
-      })}
+      <ellipse
+        cx={cx}
+        cy={cy}
+        rx={rx}
+        ry={ry}
+        fill={t.elevatedBg}
+        stroke={face.color}
+        strokeWidth={3.5}
+      />
+      <circle cx={cx - eyeDx} cy={eyeY} r={eyeR} fill={t.ink} />
+      <circle cx={cx + eyeDx} cy={eyeY} r={eyeR} fill={t.ink} />
+      <line
+        x1={cx - eyeDx - browLen / 2}
+        y1={browY}
+        x2={cx - eyeDx + browLen / 2}
+        y2={browY}
+        stroke={t.ink}
+        strokeWidth={3}
+        strokeLinecap="round"
+        transform={`rotate(${browAngle} ${cx - eyeDx} ${browY})`}
+      />
+      <line
+        x1={cx + eyeDx - browLen / 2}
+        y1={browY}
+        x2={cx + eyeDx + browLen / 2}
+        y2={browY}
+        stroke={t.ink}
+        strokeWidth={3}
+        strokeLinecap="round"
+        transform={`rotate(${-browAngle} ${cx + eyeDx} ${browY})`}
+      />
+      <path
+        d={`M ${cx} ${noseY0} L ${cx} ${noseY1} L ${cx + 5} ${noseY1 + 3}`}
+        fill="none"
+        stroke={t.inkSoft}
+        strokeWidth={2.5}
+        strokeLinecap="round"
+      />
+      <path
+        d={`M ${cx - mouthHalfW} ${mouthY} Q ${cx} ${mouthY + mouthCurve} ${cx + mouthHalfW} ${mouthY}`}
+        fill="none"
+        stroke={t.ink}
+        strokeWidth={3}
+        strokeLinecap="round"
+      />
+      <text
+        x={cx}
+        y={cy + ry + 24}
+        textAnchor="middle"
+        fontSize={14}
+        fontWeight={600}
+        fill={t.ink}
+      >
+        {face.name}
+      </text>
     </g>
   );
 }
@@ -381,34 +377,29 @@ export default function Chart() {
         </div>
       </div>
 
-      <ChartsContainer
+      <ScatterChart
         width={width}
         height={chartHeight}
-        series={[]}
+        colors={t.palette}
+        hideLegend
+        disableVoronoi
+        series={groups.map((g) => ({
+          id: g,
+          label: g,
+          data: faces
+            .filter((fc) => fc.group === g)
+            .map((fc) => ({
+              x: fc.col + 0.5,
+              y: fc.row + 0.45,
+              id: fc.name,
+            })),
+        }))}
+        slots={{ marker: FaceMarker }}
         margin={{ top: 10, right: 48, bottom: 18, left: 48 }}
-        xAxis={[
-          {
-            id: "col",
-            scaleType: "linear",
-            min: 0,
-            max: numCols,
-            position: "none",
-          },
-        ]}
-        yAxis={[
-          {
-            id: "row",
-            scaleType: "linear",
-            min: 0,
-            max: numRows,
-            reverse: true,
-            position: "none",
-          },
-        ]}
+        xAxis={[{ min: 0, max: numCols, position: "none" }]}
+        yAxis={[{ min: 0, max: numRows, reverse: true, position: "none" }]}
         skipAnimation
-      >
-        <FaceGridLayer />
-      </ChartsContainer>
+      />
 
       <div
         style={{
