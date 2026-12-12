@@ -17,40 +17,35 @@ quality_score: 87
 review:
   strengths:
   - Composes the chart from MUI X v9 primitives (ChartsDataProvider, ChartsWrapper,
-    ChartsSurface, ChartsXAxis/YAxis, ScatterPlot) so the drawing area is forced square
-    and px-per-unit is equal on both axes — the constellation geometry is true at
-    1:1
-  - Decision boundaries are computed from the data (midpoints between neighbouring
-    ideal levels) and drawn with native ChartsReferenceLine at -2/0/2 in a soft dashed
-    inkSoft stroke that stays subordinate to the symbols
+    ChartsSurface, ScatterPlot) with margins computed so the drawing area is square
+    and the constellation geometry is true at 1:1
+  - Decision boundaries are computed from the data as midpoints between neighbouring
+    ideal levels and drawn with ChartsReferenceLine in a soft dashed inkSoft stroke
+    that stays subordinate to the symbols
   - EVM is computed as RMS error vector over mean ideal power (6.5%, consistent with
-    sigma 0.15 per axis) and placed in the empty top-left corner via the useDrawingArea
-    hook, with a page-colored halo so it reads in both themes
-  - Ideal points are large matte-red markers with a page-colored outline that separates
-    them from the green cloud; the legend glyphs repeat the received symbols' opacity
-    and the ideal markers' outline via data-series selectors
-  - Symmetric extent derived from the data and centered on the origin; 992 seeded-LCG
-    symbols keep each cloud at its own I/Q values without snapping or jitter
+    sigma 0.15 per axis) and placed in the empty top-left corner via useDrawingArea,
+    with a page-colored halo so it reads in both themes
+  - Ideal points are large matte-red markers ringed in the page color, and the legend
+    glyphs repeat the received symbols' opacity and the ideal markers' ring through
+    data-series selectors
   - Native scatter tooltips and hover highlighting are available in the interactive
     HTML output
   weaknesses:
-  - 'Suggestion: thin the y-axis-left/x-axis-bottom spine pairing toward an origin-centered
-    look (e.g. lighter axis lines) so the symmetric I/Q frame reads more like a classic
-    constellation display.'
-  - 'Suggestion: a small cross or ring glyph for the ideal points (the spec''s ''red
-    crosses'') would let the received symbols directly underneath stay visible at
-    the cloud centres.'
+  - 'Suggestion: a cross or ring glyph for the ideal points (the spec''s ''red crosses'')
+    would leave the received symbols directly under each ideal point visible.'
+  - 'Suggestion: lighter axis lines would let the symmetric I/Q frame read more like
+    a classic origin-centred constellation display.'
   image_description: |-
     Light render (plot-light.png):
       Background: warm off-white #FAF8F1, square 2400x2400 canvas.
-      Chrome: bold dark title "scatter-constellation-diagram · javascript · muix · anyplot.ai" centered at top (~52% width), grey subtitle "992 received symbols around 16 ideal points · dashed lines: decision boundaries", horizontal legend (Received symbols / Ideal points) below it. Left and bottom axis lines in inkSoft, ticks -4..4 on both axes, axis titles "In-Phase (I)" and "Quadrature (Q)". "EVM = 6.5%" in bold dark text in the top-left of the plot area, clear of all clouds. All text readable.
-      Data: 16 tight clouds of semi-transparent brand-green (#009E73) dots on a 4x4 grid at ±1, ±3; large matte-red (#AE3030) ideal markers with a cream outline at each grid point. Dashed grey decision-boundary lines at I = -2, 0, 2 and Q = -2, 0, 2 separate the 16 regions. Square drawing area, symmetric limits about ±4.4.
+      Chrome: bold dark title "scatter-constellation-diagram · javascript · muix · anyplot.ai" centred at the top (~52% of the width), grey subtitle "992 received symbols around 16 ideal points · dashed lines: decision boundaries", horizontal legend (Received symbols / Ideal points) below it. Left and bottom axis lines in inkSoft, ticks -4..4 on both axes, axis titles "In-Phase (I)" and "Quadrature (Q)". "EVM = 6.5%" in bold dark text in the top-left of the plot area, clear of every cloud. All text readable.
+      Data: 16 clouds of semi-transparent brand-green (#009E73) dots on a 4x4 grid at ±1, ±3; large matte-red (#AE3030) ideal markers with a cream ring at each grid point. Dashed grey decision boundaries at I = -2, 0, 2 and Q = -2, 0, 2 separate the 16 regions. Square drawing area, symmetric limits of about ±4.4.
       Legibility verdict: PASS
 
     Dark render (plot-dark.png):
       Background: warm near-black #1A1A17.
-      Chrome: title, legend text, axis titles and EVM label in light ink; subtitle and tick labels in light grey; axis lines and dashed boundaries in light grey, all clearly visible. No dark-on-dark text.
-      Data: identical green received symbols and matte-red ideal markers (outline now page-dark); only chrome flipped. Brand green clearly visible.
+      Chrome: title, legend text, axis titles and EVM label in light ink; subtitle and tick labels in light grey; axis lines and dashed boundaries light grey and clearly visible. No dark-on-dark text.
+      Data: identical green received symbols and matte-red ideal markers (ring now page-dark); only chrome flipped. Brand green clearly visible.
       Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
@@ -62,35 +57,38 @@ review:
         score: 8
         max: 8
         passed: true
-        comment: Explicit sizes (title 22, axis titles 17, ticks 15, legend 16, EVM
-          20 CSS px); readable in both themes
+        comment: Explicit sizes (title 22, subtitle 15, axis titles 17, ticks 15,
+          legend 16, EVM 20 CSS px, all within the muix guidance); every text element
+          readable in both themes
       - id: VQ-02
         name: No Overlap
         score: 6
         max: 6
         passed: true
-        comment: No text collisions; EVM label sits in empty corner; dense clouds
-          are permitted
+        comment: No text collisions; EVM label sits in the empty top-left corner clear
+          of all clouds; received dots piling under the ideal markers is permitted
+          by the spec
       - id: VQ-03
         name: Element Visibility
         score: 6
         max: 6
         passed: true
-        comment: 992 points at small size with 0.45 opacity; ideal markers distinct;
-          legend glyphs match marks in both themes
+        comment: 992 points at markerSize 4 with 0.45 opacity suit the density; large
+          ideal markers stay distinct; legend glyphs match the marks in both themes
       - id: VQ-04
         name: Color Accessibility
         score: 2
         max: 2
         passed: true
-        comment: Red vs green also separated by size and outline, so not color-only
+        comment: Red vs green also separated by marker size and a page-colored outline,
+          so color is not the sole signal
       - id: VQ-05
         name: Layout & Canvas
         score: 4
         max: 4
         passed: true
-        comment: Square canvas, square drawing area, balanced axis labels, nothing
-          clipped
+        comment: 2400x2400 square canvas (gate passed), square drawing area fills
+          the canvas, balanced axis titles, nothing clipped
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
@@ -103,9 +101,10 @@ review:
         max: 2
         passed: true
         comment: 'Received symbols #009E73; matte red #AE3030 for ideal points follows
-          the spec''s red-marker convention; theme-correct backgrounds'
+          the spec''s red-marker cue (semantic exception); #FAF8F1 / #1A1A17 backgrounds
+          and theme-correct chrome in both renders'
     design_excellence:
-      score: 10
+      score: 11
       max: 20
       items:
       - id: DE-01
@@ -113,21 +112,23 @@ review:
         score: 5
         max: 8
         passed: true
-        comment: Title/subtitle hierarchy with the subtitle doubling as a key for
-          the dashed lines; haloed EVM label; page-colored outline on ideal markers
+        comment: 'Beyond baseline: title/subtitle hierarchy with the subtitle doubling
+          as the key for the dashed boundaries, a page-colored halo on the EVM label,
+          a page-colored ring around each ideal marker'
       - id: DE-02
         name: Visual Refinement
-        score: 3
+        score: 4
         max: 6
         passed: true
-        comment: Legend glyphs styled to match marker opacity and outline; no grid
-          beyond the boundaries, boundaries softened to 0.6 opacity
+        comment: 'Beyond baseline: legend glyphs styled to repeat the markers'' opacity
+          and outline, no grid beyond the decision boundaries, boundaries softened
+          to 0.6 opacity in a 9/6 dash, square drawing area centred with even margins'
       - id: DE-03
         name: Data Storytelling
         score: 2
         max: 6
         passed: false
-        comment: Data displayed; hierarchy is what the Notes prescribe
+        comment: Data displayed; the red-on-green hierarchy is what the Notes prescribe
     spec_compliance:
       score: 15
       max: 15
@@ -143,21 +144,24 @@ review:
         score: 4
         max: 4
         passed: true
-        comment: Large ideal markers, semi-transparent received dots, dashed boundaries
-          midway, equal aspect, symmetric origin-centered limits, axis labels, EVM
-          label — all present
+        comment: 'Large ideal markers (C1), semi-transparent received dots (C2), dashed
+          boundaries midway at ±2 and 0 (C3), equal aspect with symmetric origin-centred
+          limits and the required axis labels (C4), EVM label clear of the clouds
+          (C5): all present'
       - id: SC-03
         name: Data Mapping
         score: 3
         max: 3
         passed: true
-        comment: Each symbol at its own I/Q; no displacement
+        comment: Each symbol at its own I/Q, no displacement; symmetric limits about
+          ±4.4 fitted to the data; ticks every 1 unit
       - id: SC-04
         name: Title & Legend
         score: 3
         max: 3
         passed: true
-        comment: Mandated title; legend entries readable
+        comment: Mandated title format; legend entries 'Received symbols' / 'Ideal
+          points' readable; dashed lines keyed by the subtitle
     data_quality:
       score: 15
       max: 15
@@ -167,22 +171,22 @@ review:
         score: 6
         max: 6
         passed: true
-        comment: Ideal grid, noise clouds, stray symbols, EVM; plain-noise clouds
-          are permitted
+        comment: Ideal 4x4 grid, a noise cloud around each point, a few stray symbols,
+          EVM; plain-noise clouds are permitted
       - id: DQ-02
         name: Realistic Context
         score: 5
         max: 5
         passed: true
-        comment: Realistic 16-QAM AWGN receive scenario
+        comment: Realistic 16-QAM AWGN receive scenario, neutral
       - id: DQ-03
         name: Appropriate Scale
         score: 4
         max: 4
         passed: true
-        comment: 'Checked: sigma 0.15 per axis gives expected EVM sqrt(2*0.0225/10)=6.7%,
-          shown 6.5% computed from the data; 992 symbols within 500-2000; ideal levels
-          ±1, ±3'
+        comment: 'Checked: levels ±1, ±3; sigma 0.15 per axis gives an expected EVM
+          of sqrt(2*0.0225/10)=6.7%, shown 6.5% computed from the data; 992 symbols
+          inside 500-2000'
     code_quality:
       score: 10
       max: 10
@@ -192,8 +196,9 @@ review:
         score: 3
         max: 3
         passed: true
-        comment: Columns → Data → Plot zones; the only extra component (EvmLabel)
-          is needed for the useDrawingArea hook
+        comment: Constants -> Columns -> Data (IIFE with seeded LCG) -> Plot at top
+          level; EvmLabel is a layer component reading useDrawingArea, which CQ-01
+          does not score
       - id: CQ-02
         name: Reproducibility
         score: 2
@@ -205,21 +210,23 @@ review:
         score: 2
         max: 2
         passed: true
-        comment: All imports used
+        comment: All nine imports used
       - id: CQ-04
         name: Code Elegance
         score: 2
         max: 2
         passed: true
-        comment: Boundaries, extent and EVM derived from data concisely
+        comment: Boundaries, extent and EVM derived from the data concisely; no dead
+          code
       - id: CQ-05
         name: Output & API
         score: 1
         max: 1
         passed: true
-        comment: Default-exported component, skipAnimation, v9 API, sized to ANYPLOT_SIZE
+        comment: Default-exported component, skipAnimation, current v9 composition
+          API, sized from ANYPLOT_SIZE
     library_mastery:
-      score: 7
+      score: 6
       max: 10
       items:
       - id: LM-01
@@ -227,19 +234,26 @@ review:
         score: 4
         max: 5
         passed: true
-        comment: Composed v9 API (ChartsDataProvider + ChartsWrapper + ChartsSurface)
-          to control the drawing area exactly
+        comment: Composes the v9 API (ChartsDataProvider + ChartsWrapper + ChartsSurface
+          + ScatterPlot) to set an exact square drawing area so px-per-unit is equal
+          on both axes
       - id: LM-02
         name: Distinctive Features
-        score: 3
+        score: 2
         max: 5
-        passed: true
-        comment: ChartsReferenceLine for boundaries, useDrawingArea hook for a custom
-          SVG overlay, data-series CSS selectors on markers and legend glyphs
+        passed: false
+        comment: data-series CSS selectors style markers and legend glyphs per series;
+          the reference lines and the EVM text are what the Notes ask for and raise
+          nothing
   verdict: APPROVED
   model: claude-opus-5-5
-  criteria_version: qc-899b86ffde.aqr-869a70087c.sg-c73b4641dd.lib-f7283eb626
+  criteria_version: qc-933b623afc.aqr-60cf7fd770.sg-461c4c05fa.lib-56c14fb5c8
   rendered_at: '2026-11-08T05:00:11Z'
+  last_kept:
+    pr: 20191
+    code: no_visible_improvement
+    note: '#20191 was kept because the review saw no visible improvement over the
+      live version.'
 impl_tags:
   dependencies: []
   techniques:

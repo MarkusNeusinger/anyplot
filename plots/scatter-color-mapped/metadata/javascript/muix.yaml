@@ -2,9 +2,9 @@ library: muix
 language: javascript
 specification_id: scatter-color-mapped
 created: '2026-09-05T14:07:04Z'
-updated: '2026-12-12T21:47:24Z'
+updated: '2026-12-12T21:54:39Z'
 generated_by: claude-sonnet
-workflow_run: 49029745872
+workflow_run: 49030516145
 issue: 2004
 language_version: 22.23.5
 library_version: 9.18.1
@@ -12,43 +12,34 @@ preview_url_light: https://storage.googleapis.com/anyplot-images/plots/scatter-c
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/scatter-color-mapped/javascript/muix/plot-dark.png
 preview_html_light: https://storage.googleapis.com/anyplot-images/plots/scatter-color-mapped/javascript/muix/plot-light.html
 preview_html_dark: https://storage.googleapis.com/anyplot-images/plots/scatter-color-mapped/javascript/muix/plot-dark.html
-quality_score: 85
+quality_score: 86
 review:
   strengths:
   - 'Native MUI X continuous color pipeline: a zAxis with a continuous colorMap drives
     the marker fill and the ContinuousColorLegend slot draws the bar from the same
-    axis, so bar and markers cannot drift apart'
-  - 'Theme-correct imprint_seq marks ramp (t.seqMarks through the library prompt''s
-    rampAt): green to dark violet on light, olive to pale lavender on dark, so the
-    warm-core eddy stands out in both themes'
+    axis'
+  - 'Color bar now readable at round values: 16, 18, 20 and 22 °C labels are positioned
+    on the measured gradient, so any mid-range color can be read off'
+  - 'Theme-correct imprint_seq marks ramp (t.seqMarks): green to dark violet on light,
+    olive to pale lavender on dark, so the warm-core eddy stands out in both themes'
   - 'Plausible, neutral scenario: 160 ocean buoys in a North Atlantic survey box with
-    a warm-core eddy near 30°W 36°N, generated with a fixed-seed LCG'
-  - 'Reader-oriented axes: degree-suffixed tick labels, descriptive axis titles with
-    units, explicitly sized axis bands'
-  - Chrome themed through tokens and readable in both renders; skipAnimation and disableHitArea
-    for a clean capture while the HTML keeps MUI tooltips
+    a warm-core eddy near 30°W 36°N, fixed-seed LCG'
+  - 'Reader-oriented axes: degree-suffixed tick labels and descriptive axis titles
+    with units; chrome themed through tokens, readable in both renders'
   weaknesses:
-  - 'SC-03 (both): the color bar is labelled only at its non-round ends 15.4°C and
-    23.3°C, so no value can be read off a mid-range color → labelled round ticks across
-    the range (16, 18, 20, 22 °C). Likely cause: ContinuousColorLegend with only minLabel/maxLabel;
-    MUI''s continuous legend draws no intermediate ticks, so the round values need
-    their own labels beside the bar.'
   - 'Suggestion: the markers are drawn at ~0.88 opacity although the 160 points hardly
-    overlap; the style guide prefers ramp-colored marks opaque unless overlap is significant,
-    so dropping MARKER_ALPHA_HEX would keep the low end at full contrast.'
-  - 'Suggestion: the rotated color-bar title sits about 50 px right of the endpoint
-    labels; placing it closer would tie it to the scale more visibly.'
+    overlap; dropping MARKER_ALPHA_HEX would keep the low end at full contrast.'
   image_description: |-
     Light render (plot-light.png):
       Background: warm off-white #FAF8F1, 3200x1800.
-      Chrome: bold dark title "scatter-color-mapped · javascript · muix · anyplot.ai" centred at the top; axis titles "Longitude (°E)" and "Latitude (°N)" in dark ink; degree-suffixed ticks -40° to -20° and 24° to 50° in soft ink; subtle grid both ways; all readable.
-      Data: 160 round markers at ~0.88 opacity on the imprint_seq marks ramp, brand green #009E73 (15.4 °C) through deep blue to dark violet (23.3 °C); the dark violet core sits near 30°W 36°N, green points toward the edges. Vertical color bar on the right, labelled 15.4°C and 23.3°C at its ends, rotated title "Sea-surface temperature (°C)".
+      Chrome: bold dark title "scatter-color-mapped · javascript · muix · anyplot.ai" centred at top; axis titles "Longitude (°E)" and "Latitude (°N)" in dark ink; degree-suffixed ticks -40° to -20° and 24° to 50° in soft ink; subtle grid both ways; all readable.
+      Data: 160 round markers at ~0.88 opacity on the imprint_seq marks ramp, brand green (coolest, ~15.4 °C) through deep blue to dark violet (warmest, ~23.3 °C); the dark core sits near 30°W 36°N. Vertical color bar on the right with round tick labels 16°C, 18°C, 20°C, 22°C beside it and the rotated title "Sea-surface temperature (°C)".
       Legibility verdict: PASS
 
     Dark render (plot-dark.png):
       Background: warm near-black #1A1A17.
-      Chrome: title, axis titles, ticks, color-bar labels and title in light ink; grid subtle but visible; no dark-on-dark text.
-      Data: the continuous ramp uses the dark marks stops, olive (15.4 °C) through brand green to pale lavender (23.3 °C), so the warm core is the brightest; the olive low end stays visible on the page; the color bar shows the same ramp.
+      Chrome: title, axis titles, ticks, color-bar tick labels and title in light ink; grid subtle but visible; no dark-on-dark text.
+      Data: same positions; the continuous ramp uses the dark marks stops, olive (coolest) through brand green to pale lavender (warmest), so the eddy core is brightest; olive low end still visible on the page; the color bar shows the same ramp with the same 16–22 °C labels.
       Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
@@ -61,7 +52,7 @@ review:
         max: 8
         passed: true
         comment: Title 22 px bold, axis titles 18 px in ink, ticks 14 px and color-bar
-          labels 15 px in soft ink; all readable in both themes
+          round 16–22 °C tick labels at 15 px in soft ink; all readable in both themes
       - id: VQ-02
         name: No Overlap
         score: 6
@@ -73,21 +64,21 @@ review:
         score: 6
         max: 6
         passed: true
-        comment: 160 markers at size 9, clearly visible; both ends of the ramp read
-          against both pages
+        comment: 160 markers at markerSize 9, clearly visible; both ramp ends (green/dark
+          violet on light, olive/pale lavender on dark) read against their pages
       - id: VQ-04
         name: Color Accessibility
         score: 2
         max: 2
         passed: true
-        comment: Sequential ramp varies in lightness and hue; no red-green signal
+        comment: Sequential ramp varies monotonically in lightness; no red-green signal
       - id: VQ-05
         name: Layout & Canvas
         score: 4
         max: 4
         passed: true
-        comment: Plot fills the 3200x1800 canvas with balanced axis bands; nothing
-          clipped or overflowing
+        comment: Plot fills the 3200x1800 canvas with balanced axis bands and the
+          color bar at the right; nothing clipped
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
@@ -99,9 +90,8 @@ review:
         score: 2
         max: 2
         passed: true
-        comment: 'imprint_seq marks ramp from t.seqMarks via the prescribed rampAt:
-          green to deep blue to dark violet on light, olive to green to pale lavender
-          on dark; correct page backgrounds'
+        comment: 'imprint_seq marks stops (t.seqMarks via the library prompt''s rampAt)
+          in each theme; correct #FAF8F1 / #1A1A17 pages'
     design_excellence:
       score: 10
       max: 20
@@ -110,26 +100,26 @@ review:
         name: Aesthetic Sophistication
         score: 4
         max: 8
-        passed: true
-        comment: Clean style-guide typography and hierarchy; nothing distinctive beyond
-          it
+        passed: false
+        comment: 'The style-guide baseline: clean typography and hierarchy, nothing
+          beyond it'
       - id: DE-02
         name: Visual Refinement
         score: 3
         max: 6
-        passed: true
+        passed: false
         comment: Degree-suffixed tick formatters on both axes and a vertically centred
-          color bar at 65% height with unit-formatted ends go beyond the baseline
+          color bar at 65 % height go slightly beyond the baseline
       - id: DE-03
         name: Data Storytelling
         score: 3
         max: 6
-        passed: true
-        comment: 'The warm-core eddy is the focal point: the highest temperatures
-          are the darkest violet on light and the brightest lavender on dark, so the
-          core stands out in both themes'
+        passed: false
+        comment: 'The warm-core eddy chosen as the data story is the focal point:
+          highest temperatures are the darkest violet on light and the brightest lavender
+          on dark'
     spec_compliance:
-      score: 14
+      score: 15
       max: 15
       items:
       - id: SC-01
@@ -143,17 +133,17 @@ review:
         score: 4
         max: 4
         passed: true
-        comment: Perceptually ordered Imprint ramp, color bar labeled with variable
-          and unit covering every value, moderate markers, mild transparency that
-          matches the bar (C1-C4)
+        comment: Perceptually ordered Imprint ramp, color bar labelled with variable
+          and unit covering every value, moderate markers, mild transparency matching
+          the bar (C1–C4)
       - id: SC-03
         name: Data Mapping
-        score: 2
+        score: 3
         max: 3
-        passed: false
-        comment: Marks at their exact (x, y); color domain = data min/max; but the
-          color bar is labelled only at its non-round ends 15.4°C and 23.3°C (defect
-          line)
+        passed: true
+        comment: Marks sit at their exact (x, y); color domain is the data min/max;
+          color bar carries round ticks 16, 18, 20, 22 °C positioned on the gradient's
+          own scale, so a value can be read off any color
       - id: SC-04
         name: Title & Legend
         score: 3
@@ -177,14 +167,15 @@ review:
         score: 5
         max: 5
         passed: true
-        comment: 'Ocean buoy sea-surface temperature survey: neutral and plausible'
+        comment: 'Ocean buoy sea-surface temperature survey in the North Atlantic:
+          neutral and plausible'
       - id: DQ-03
         name: Appropriate Scale
         score: 4
         max: 4
         passed: true
-        comment: 15-23 °C SST across 25-50°N, 20-40°W is plausible; 160 points within
-          50-500. No Check values in the spec
+        comment: 15–23 °C SST across 25–50°N, 20–40°W is plausible; 160 points within
+          50–500. No Check values in the spec
     code_quality:
       score: 10
       max: 10
@@ -194,8 +185,8 @@ review:
         score: 3
         max: 3
         passed: true
-        comment: 'Linear module: constants, data block, one component; rampAt is the
-          library-prompt helper'
+        comment: Constants, data block, one component; rampAt is the library-prompt
+          helper
       - id: CQ-02
         name: Reproducibility
         score: 2
@@ -207,20 +198,20 @@ review:
         score: 2
         max: 2
         passed: true
-        comment: All four imports used
+        comment: All imports used
       - id: CQ-04
         name: Code Elegance
         score: 2
         max: 2
         passed: true
-        comment: Appropriate complexity, no fake UI
+        comment: Appropriate complexity, no fake UI; the measured tick overlay fills
+          a gap MUI's continuous legend leaves (no intermediate ticks)
       - id: CQ-05
         name: Output & API
         score: 1
         max: 1
         passed: true
-        comment: Default export, skipAnimation, current v9 API, sized to ANYPLOT_SIZE;
-          harness writes plot-{theme}.png/.html
+        comment: Default export, skipAnimation, current v9 API, sized to ANYPLOT_SIZE
     library_mastery:
       score: 6
       max: 10
@@ -229,30 +220,28 @@ review:
         name: Idiomatic Usage
         score: 4
         max: 5
-        passed: true
+        passed: false
         comment: Color mapping through a zAxis continuous colorMap and zAxisId instead
           of per-point colors; the legend slot reads the same axis
       - id: LM-02
         name: Distinctive Features
         score: 2
         max: 5
-        passed: true
+        passed: false
         comment: ContinuousColorLegend slot bound to the z axis (axisDirection 'z')
           is MUI X-specific
   verdict: APPROVED
   model: claude-opus-5-5
   criteria_version: qc-933b623afc.aqr-60cf7fd770.sg-461c4c05fa.lib-56c14fb5c8
-  rendered_at: '2026-12-12T21:43:35Z'
+  rendered_at: '2026-12-12T21:51:42Z'
 impl_tags:
   dependencies: []
   techniques:
   - colorbar
-  - hover-tooltips
-  - html-export
+  - custom-legend
   patterns:
   - data-generation
   dataprep: []
   styling:
-  - custom-colormap
   - alpha-blending
-  - grid-styling
+  - publication-ready
