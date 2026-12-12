@@ -1,7 +1,7 @@
 // anyplot.ai
 // area-cumulative-flow: Cumulative Flow Diagram for Workflow Analytics
-// Library: muix 9.17.0 | JavaScript 22.23.4
-// Quality: 87/100 | Updated: 2026-11-08
+// Library: muix 9.18.1 | JavaScript 22.23.5
+// Quality: 87/100 | Updated: 2026-12-12
 import { LineChart } from "@mui/x-charts/LineChart";
 import Box from "@mui/material/Box";
 import Typography from "@mui/material/Typography";
@@ -26,12 +26,10 @@ const COUNT = "Cumulative tickets"; // role: count
 // three weeks, then a staffing boost drains the backlog.
 const data = (() => {
   const stageNames = ["New", "Triaged", "In Progress", "Resolved"];
-  const start = new Date(2026, 3, 1);
   const totals = stageNames.map(() => 0);
-  const rows: { [DATE]: Date; [STAGE]: string; [COUNT]: number }[] = [];
+  const rows: { [DATE]: string; [STAGE]: string; [COUNT]: number }[] = [];
   for (let day = 0; day < 70; day += 1) {
-    const date = new Date(start);
-    date.setDate(date.getDate() + day);
+    const date = new Date(Date.UTC(2026, 3, 1 + day)).toISOString().slice(0, 10);
     totals[0] += 9 + Math.round(2 * Math.sin(day / 8)) + (day >= 45 ? 4 : 0);
     const capacity = [14, day < 20 ? 9 : day < 42 ? 4 : 12, 8];
     for (let s = 1; s < stageNames.length; s += 1) {
@@ -44,11 +42,10 @@ const data = (() => {
 
 // Plot: reads only data and the constants above
 const stages = [...new Set(data.map((d) => d[STAGE]))];
-const dates = [...new Map(data.map((d) => [d[DATE].getTime(), d[DATE]])).values()].sort(
-  (a, b) => a.getTime() - b.getTime(),
-);
-const countByKey = new Map(data.map((d) => [`${d[STAGE]}|${d[DATE].getTime()}`, d[COUNT]]));
-const cumulative = stages.map((stage) => dates.map((dt) => countByKey.get(`${stage}|${dt.getTime()}`) ?? null));
+const isoDates = [...new Set(data.map((d) => d[DATE]))].sort();
+const dates = isoDates.map((d) => new Date(d));
+const countByKey = new Map(data.map((d) => [`${d[STAGE]}|${d[DATE]}`, d[COUNT]]));
+const cumulative = stages.map((stage) => isoDates.map((dt) => countByKey.get(`${stage}|${dt}`) ?? null));
 
 // Band thickness: items currently in a stage, its cumulative count minus the next
 // stage's; the last stage's band is its whole cumulative count
@@ -67,7 +64,7 @@ bands.slice(0, -1).forEach((row, i) =>
     if (v != null && v > peak.wip) peak = { stage: i, day: k, wip: v };
   }),
 );
-const fmtDay = (v: Date) => v.toLocaleDateString("en-US", { month: "short", day: "numeric" });
+const fmtDay = (v: Date) => v.toLocaleDateString("en-US", { month: "short", day: "numeric", timeZone: "UTC" });
 const SUBTITLE = [
   `${dates.length} days · ${stages.length} stages, earliest on top`,
   peak.stage >= 0 ? `widest band: ${stages[peak.stage]}, ${peak.wip} on ${fmtDay(dates[peak.day])}` : null,
@@ -96,10 +93,11 @@ export default function Chart() {
         xAxis={[
           {
             data: dates,
-            scaleType: "time",
+            scaleType: "utc",
             label: DATE,
             valueFormatter: fmtDay,
             tickNumber: 10,
+            tickMinStep: 24 * 60 * 60 * 1000,
             height: 64,
             tickLabelStyle: { fontSize: 15, fill: t.inkSoft },
             labelStyle: { fontSize: 16, fill: t.ink },
