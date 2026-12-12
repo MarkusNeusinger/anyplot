@@ -1,7 +1,7 @@
 // anyplot.ai
 // heatmap-mandelbrot: Mandelbrot Set Fractal Visualization
 // Library: muix 9.18.1 | JavaScript 22.23.5
-// Quality: 80/100 | Updated: 2026-12-12
+// Quality: 81/100 | Updated: 2026-12-12
 //# anyplot-orientation: square
 import * as React from "react";
 import { ChartsContainer } from "@mui/x-charts/ChartsContainer";
@@ -55,7 +55,9 @@ for (let i = 0; i < LUT_SIZE; i++) {
   COLOR_LUT.push(rampAt(t.seqFields, Math.pow(frac, COLOR_GAMMA)));
 }
 
-const stopColors = GRADIENT_STOPS.map((stop) => {
+const BAR_TICKS = [0.25, 0.5, 0.75].map((f) => Math.round(f * MAX_ITERATIONS));
+
+const stopColors =GRADIENT_STOPS.map((stop) => {
   const idx = Math.round(stop * (LUT_SIZE - 1));
   const [r, g, b] = COLOR_LUT[idx];
   return { offset: `${stop * 100}%`, color: `rgb(${r},${g},${b})` };
@@ -207,6 +209,27 @@ function MandelbrotLayer() {
         strokeWidth={1}
         rx={4}
       />
+      {BAR_TICKS.map((n) => (
+        <g key={n}>
+          <line
+            x1={barX + (barW * n) / MAX_ITERATIONS}
+            x2={barX + (barW * n) / MAX_ITERATIONS}
+            y1={barY + barH}
+            y2={barY + barH + 6}
+            stroke={t.inkSoft}
+            strokeWidth={1.5}
+          />
+          <text
+            x={barX + (barW * n) / MAX_ITERATIONS}
+            y={endLabelY}
+            textAnchor="middle"
+            fontSize={14}
+            fill={t.inkSoft}
+          >
+            {n}
+          </text>
+        </g>
+      ))}
       <text
         x={barX}
         y={endLabelY}
