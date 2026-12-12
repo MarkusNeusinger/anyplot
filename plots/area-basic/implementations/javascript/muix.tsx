@@ -22,23 +22,22 @@ const data = (() => {
   };
 
   const dayCount = 60;
-  const startDate = new Date(2026, 0, 5);
+  const startMs = Date.UTC(2026, 0, 5);
   return Array.from({ length: dayCount }, (_, i) => {
-    const d = new Date(startDate);
-    d.setDate(d.getDate() + i);
+    const d = new Date(startMs + i * 24 * 60 * 60 * 1000);
     const trend = 4100 + i * 34;
-    const isWeekend = d.getDay() === 0 || d.getDay() === 6;
+    const isWeekend = d.getUTCDay() === 0 || d.getUTCDay() === 6;
     const seasonality = isWeekend ? -950 : 180;
     const noise = (rand() - 0.5) * 600;
     return {
-      [X]: d,
+      [X]: d.toISOString().slice(0, 10),
       [Y]: Math.max(0, Math.round(trend + seasonality + noise)),
     };
   });
 })();
 
 // Plot: reads only data and the constants above
-const dates = data.map((d) => d[X]);
+const dates = data.map((d) => new Date(d[X]));
 const visitors = data.map((d) => d[Y]);
 const formatY = (v: number) => `${(v / 1000).toFixed(1)}k`;
 
@@ -89,10 +88,11 @@ export default function Chart() {
         xAxis={[
           {
             data: dates,
-            scaleType: "time",
+            scaleType: "utc",
             valueFormatter: (v: Date) =>
-              v.toLocaleDateString("en-US", { month: "short", day: "numeric" }),
+              v.toLocaleDateString("en-US", { month: "short", day: "numeric", timeZone: "UTC" }),
             tickNumber: 8,
+            tickMinStep: 24 * 60 * 60 * 1000,
             height: 68,
             label: X,
             tickLabelStyle: { fontSize: 14, fill: t.inkSoft },
