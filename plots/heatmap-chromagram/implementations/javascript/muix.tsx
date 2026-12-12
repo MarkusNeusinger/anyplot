@@ -1,7 +1,7 @@
 // anyplot.ai
 // heatmap-chromagram: Music Chromagram (Pitch Class Distribution over Time)
 // Library: muix 9.18.1 | JavaScript 22.23.5
-// Quality: 80/100 | Updated: 2026-12-12
+// Quality: pending | Updated: 2026-12-12
 import Box from "@mui/material/Box";
 import Typography from "@mui/material/Typography";
 import { BAR_CHART_PLUGINS, BarPlot } from "@mui/x-charts/BarChart";
