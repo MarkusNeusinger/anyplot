@@ -1,7 +1,7 @@
 // anyplot.ai
 // histogram-density: Density Histogram
-// Library: muix 9.16.0 | JavaScript 22.23.3
-// Quality: 86/100 | Updated: 2026-10-24
+// Library: muix 9.18.1 | JavaScript 22.23.5
+// Quality: 88/100 | Updated: 2026-12-12
 import { ChartsDataProvider } from "@mui/x-charts/ChartsDataProvider";
 import { ChartsWrapper } from "@mui/x-charts/ChartsWrapper";
 import { ChartsSurface } from "@mui/x-charts/ChartsSurface";
@@ -20,7 +20,8 @@ const t = window.ANYPLOT_TOKENS;
 // Constants
 const FONT = "system-ui, -apple-system, sans-serif";
 const TITLE = "histogram-density · javascript · muix · anyplot.ai";
-const BIN_COUNT = 18;
+const BIN_WIDTH = 2;
+const TICK_EVERY_BINS = 2;
 const Y_HEADROOM_RATIO = 0.15;
 
 const BRAND = t.palette[0];
@@ -29,41 +30,44 @@ const CURVE = t.palette[1];
 // Columns: set these to your data's column names
 const WEIGHT = "Package weight (g)"; // role: values
 
-// Data: replace this block with your own records
-type DensityRow = {
-  [WEIGHT]: number;
+// Seeded LCG, uniform in (0, 1)
+const makeLcg = (start: number) => {
+  let state = start >>> 0;
+  return () => {
+    state = (Math.imul(1664525, state) + 1013904223) >>> 0;
+    return state / 0x100000000;
+  };
 };
 
-const data: DensityRow[] = [];
-let seed = 7 >>> 0;
-const sampleSize = 400;
-
-for (let i = 0; i < sampleSize; i++) {
-  seed = (Math.imul(1664525, seed) + 1013904223) >>> 0;
-  const u1 = Math.max(seed / 0x100000000, 1e-10);
-  seed = (Math.imul(1664525, seed) + 1013904223) >>> 0;
-  const u2 = seed / 0x100000000;
+// Data: replace this block with your own records
+const rand = makeLcg(7);
+const data = Array.from({ length: 400 }, () => {
+  const u1 = Math.max(rand(), 1e-10);
+  const u2 = rand();
   const z = Math.sqrt(-2 * Math.log(u1)) * Math.cos(2 * Math.PI * u2);
-  data.push({
-    [WEIGHT]: Number((500 + z * 6).toFixed(3)),
-  });
-}
+  return { [WEIGHT]: Number((500 + z * 6).toFixed(3)) };
+});
 
 // Plot: reads only data and the constants above
 const weights = data.map((r) => r[WEIGHT]);
 const n = weights.length;
 const dataMin = Math.min(...weights);
 const dataMax = Math.max(...weights);
-const binWidth = (dataMax - dataMin) / BIN_COUNT;
+const binWidth = BIN_WIDTH;
+const axisMin = Math.floor(dataMin / binWidth) * binWidth;
+const axisMax = Math.ceil(dataMax / binWidth) * binWidth;
+const BIN_COUNT = Math.max(1, Math.round((axisMax - axisMin) / binWidth));
 
 const binCounts = new Array(BIN_COUNT).fill(0);
 for (const w of weights) {
-  const idx = Math.min(BIN_COUNT - 1, Math.floor((w - dataMin) / binWidth));
+  const idx = Math.min(BIN_COUNT - 1, Math.floor((w - axisMin) / binWidth));
   binCounts[idx] += 1;
 }
 
 const density = binCounts.map((c) => c / (n * binWidth));
-const binCenters = binCounts.map((_, i) => dataMin + (i + 0.5) * binWidth);
+const binCenters = binCounts.map((_, i) => axisMin + (i + 0.5) * binWidth);
+const binEdges = Array.from({ length: BIN_COUNT + 1 }, (_, i) => axisMin + i * binWidth);
+const tickEdges = binEdges.filter((_, i) => i % TICK_EVERY_BINS === 0);
 
 const sampleMean = weights.reduce((s, w) => s + w, 0) / n;
 const sampleSd = Math.sqrt(
@@ -137,6 +141,7 @@ export default function Chart() {
             label: `Observed density (${BIN_COUNT} bins)`,
             labelMarkType: "square",
             color: BRAND,
+            xAxisId: "bin-axis",
           },
           {
             type: "line",
@@ -147,18 +152,28 @@ export default function Chart() {
             color: CURVE,
             showMark: false,
             curve: "monotoneX",
+            xAxisId: "weight-axis",
           },
         ]}
         xAxis={[
           {
-            id: "weight-axis",
+            id: "bin-axis",
             scaleType: "band",
             data: binCenters,
             categoryGapRatio: 0.02,
+            position: "none",
+          },
+          {
+            id: "weight-axis",
+            scaleType: "linear",
+            position: "bottom",
+            data: binCenters,
+            min: axisMin,
+            max: axisMax,
             height: 60,
             label: WEIGHT,
-            valueFormatter: (v: number) => v.toFixed(1),
-            tickLabelInterval: (_v: number, i: number) => i % 2 === 0,
+            valueFormatter: (v: number) => v.toFixed(0),
+            tickInterval: tickEdges,
             labelStyle: { fontSize: 15, fill: t.ink, fontFamily: FONT },
             tickLabelStyle: { fontSize: 14, fill: t.inkSoft, fontFamily: FONT },
           },

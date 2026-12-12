@@ -1,7 +1,7 @@
 // anyplot.ai
 // histogram-cumulative: Cumulative Histogram
-// Library: muix 9.17.0 | JavaScript 22.23.4
-// Quality: 87/100 | Updated: 2026-11-08
+// Library: muix 9.18.1 | JavaScript 22.23.5
+// Quality: 87/100 | Updated: 2026-12-12
 import { LineChart } from "@mui/x-charts/LineChart";
 import { ChartsReferenceLine } from "@mui/x-charts/ChartsReferenceLine";
 import Box from "@mui/material/Box";
@@ -15,7 +15,7 @@ const NICE_STEPS = [1, 2, 2.5, 5, 10];
 const PERCENT_MAX = 100; // a cumulative share ends at 100 %
 
 // Columns: set these to your data's column names
-const WAIT = "Wait Time Before Answer (min)"; // role: value
+const WAIT = "Wait Time Before Answer (min)"; // role: numeric
 
 // Data: replace this block with your own records, one object per observation
 // Call-centre wait times before an agent answers, 1,200 calls: a log-normal
