@@ -2,30 +2,29 @@ library: muix
 language: javascript
 specification_id: indicator-ema
 created: '2026-09-02T01:54:01Z'
-updated: '2026-11-08T07:31:28Z'
-generated_by: claude-opus-5-5
-adopted_from: cc3528470f3c5309f8a939ae8839fc29328fafe6 (cc3528470f3c5309f8a939ae8839fc29328fafe6)
-workflow_run: 42440494369
+updated: '2026-12-12T18:53:56Z'
+generated_by: claude-sonnet
+workflow_run: 49012235969
 issue: 3652
-language_version: 22.23.4
-library_version: 9.17.0
+language_version: 22.23.5
+library_version: 9.18.1
 preview_url_light: https://storage.googleapis.com/anyplot-images/plots/indicator-ema/javascript/muix/plot-light.png
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/indicator-ema/javascript/muix/plot-dark.png
 preview_html_light: https://storage.googleapis.com/anyplot-images/plots/indicator-ema/javascript/muix/plot-light.html
 preview_html_dark: https://storage.googleapis.com/anyplot-images/plots/indicator-ema/javascript/muix/plot-dark.html
-quality_score: 88
+quality_score: 87
 review:
   strengths:
   - 'Price line clearly dominates (3.5 px vs 2 px EMAs) and the EMAs behave like their
     periods: the 12-day turns quickly, the 26-day is smoother and lags'
-  - Crossover triangles sit exactly where the EMAs meet (segment intersection computed,
-    not snapped to a day), small and outlined in the page colour so the lines stay
+  - Crossover triangles sit exactly where the EMAs meet (segment intersection interpolated,
+    not snapped to a day), small and outlined in the page color so the lines stay
     visible
   - Idiomatic MUI X v9 composition (ChartsDataProvider/ChartsWrapper/ChartsSurface)
-    with a custom marker layer drawn through useXScale/useYScale, plus ChartsAxisHighlight
-    and an axis tooltip for the interactive HTML
-  - Theme tokens threaded through every chrome element; data colours identical in
-    both renders
+    with a marker layer through useXScale/useYScale, plus ChartsAxisHighlight and
+    an axis tooltip in the interactive HTML
+  - Theme tokens threaded through every chrome element; data colors identical in both
+    renders
   weaknesses:
   - 'Suggestion: the y-axis title "Close (USD)" also carries the two EMAs; a "Price
     (USD)" title would describe the whole axis.'
@@ -34,14 +33,14 @@ review:
   image_description: |-
     Light render (plot-light.png):
       Background: warm off-white #FAF8F1
-      Chrome: bold dark title "indicator-ema · javascript · muix · anyplot.ai", soft-ink subtitle with date range and crossover key, centred horizontal legend, y axis "Close (USD)" ticks 148-166, x axis "Trading date" monthly ticks Feb 1-Jun 1, subtle horizontal grid; all readable
-      Data: thick #009E73 close line, thinner lavender #C475FD 12-day EMA and blue #4467A3 26-day EMA; four small dark crossover triangles (2 down, 2 up) on the EMA intersections in Apr-May
+      Chrome: bold dark title "indicator-ema · javascript · muix · anyplot.ai", soft-ink subtitle with the date range (Jan 2 - Jun 17, 2024) and a crossover key with counts (2 up, 2 down), centred horizontal legend, y axis "Close (USD)" with ticks 148-166, x axis "Trading date" with ticks Feb 1-Jun 1, subtle horizontal grid; all text readable
+      Data: thick #009E73 close line, thinner lavender 12-day EMA and blue 26-day EMA; four small dark crossover triangles (two down, two up) on the EMA intersections between mid-April and late May
       Legibility verdict: PASS
 
     Dark render (plot-dark.png):
       Background: warm near-black #1A1A17
-      Chrome: title, subtitle, legend, axis titles and ticks in light ink; dim grid; no dark-on-dark text
-      Data: identical green/lavender/blue lines; crossover triangles flip to light ink with page-coloured outline
+      Chrome: title, subtitle, legend, axis titles and ticks in light ink; dim but visible grid; no dark-on-dark text
+      Data: identical green / lavender / blue lines; crossover triangles flip to light ink with a page-colored outline
       Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
@@ -53,43 +52,48 @@ review:
         score: 8
         max: 8
         passed: true
-        comment: Explicit font sizes; all text readable in both themes
+        comment: Explicit sizes (title 22, subtitle 15, legend 15, axis titles 16,
+          ticks 14 CSS px); all text readable in both themes
       - id: VQ-02
         name: No Overlap
         score: 6
         max: 6
         passed: true
-        comment: No text collisions; triangles keep lines visible
+        comment: No text collisions; crossover triangles small and outlined so the
+          lines beneath stay visible
       - id: VQ-03
         name: Element Visibility
         score: 6
         max: 6
         passed: true
-        comment: Price 3.5 px dominant, EMAs 2 px; legend glyphs visible in both themes
+        comment: Price line 3.5 px dominant, EMAs 2 px; line legend glyphs visible
+          in both themes
       - id: VQ-04
         name: Color Accessibility
         score: 2
         max: 2
         passed: true
-        comment: Hue and lightness differ; crossover direction carried by shape
+        comment: Green, lavender and blue differ in hue and lightness; crossover direction
+          carried by triangle orientation, not color
       - id: VQ-05
         name: Layout & Canvas
         score: 4
         max: 4
         passed: true
-        comment: 3200x1800, balanced margins, nothing clipped
+        comment: 3200x1800, plot fills the canvas with balanced margins; nothing clipped
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
         max: 2
         passed: true
-        comment: Trading date / Close (USD) with units
+        comment: Trading date / Close (USD), with units
       - id: VQ-07
         name: Palette Compliance
         score: 2
         max: 2
         passed: true
-        comment: Imprint positions 1-3 in order, neutral ink markers, correct backgrounds
+        comment: 'Imprint positions 1-3 in canonical order, first series #009E73;
+          neutral ink markers; #FAF8F1 / #1A1A17 backgrounds'
     design_excellence:
       score: 11
       max: 20
@@ -99,21 +103,22 @@ review:
         score: 5
         max: 8
         passed: true
-        comment: Title/subtitle/legend hierarchy; subtitle doubles as crossover key
-          and date range
+        comment: Title / soft-ink subtitle / legend hierarchy chosen beyond the baseline;
+          subtitle doubles as date range and crossover key
       - id: DE-02
         name: Visual Refinement
         score: 3
         max: 6
         passed: true
-        comment: Horizontal-only grid, page-coloured outline on triangles, data-derived
-          y padding
+        comment: Page-colored outline on the crossover triangles and a data-derived
+          y padding; horizontal-only grid is baseline
       - id: DE-03
         name: Data Storytelling
         score: 3
         max: 6
         passed: true
-        comment: Crossovers encoded by direction with counts in subtitle
+        comment: Crossovers encoded by direction (up/down triangles) with their counts
+          in the subtitle, beyond the Notes' plain highlight
     spec_compliance:
       score: 15
       max: 15
@@ -123,25 +128,27 @@ review:
         score: 5
         max: 5
         passed: true
-        comment: Price line with EMA overlays on one price axis
+        comment: Price line with two EMA overlays on one price axis
       - id: SC-02
         name: Required Features
         score: 4
         max: 4
         passed: true
-        comment: All Notes and good-version bullets met
+        comment: Prominent price, thinner distinct EMAs, period-labelled legend, crossover
+          highlights at the true intersections; C1-C5 met
       - id: SC-03
         name: Data Mapping
         score: 3
         max: 3
         passed: true
-        comment: Linear curves at computed values; markers at true intersections
+        comment: Linear curves at computed values; triangles at interpolated segment
+          intersections; axes fitted to the data
       - id: SC-04
         name: Title & Legend
         score: 3
         max: 3
         passed: true
-        comment: Mandated title; period-labelled legend
+        comment: Mandated title; legend entries name each EMA's period
     data_quality:
       score: 15
       max: 15
@@ -151,20 +158,21 @@ review:
         score: 6
         max: 6
         passed: true
-        comment: Trend, sideways stretch, both crossover directions
+        comment: Uptrend, sideways stretch with repeated crossings, both crossover
+          directions
       - id: DQ-02
         name: Realistic Context
         score: 5
         max: 5
         passed: true
-        comment: 120 trading days of a stock in USD, neutral
+        comment: 120 weekday trading days of a stock in USD from Jan 2024; neutral
       - id: DQ-03
         name: Appropriate Scale
         score: 4
         max: 4
         passed: true
-        comment: Checked EMA recursion k=2/(n+1) seeded with first close; plausible
-          price range
+        comment: 'Checked in code: EMA recursion with k = 2/(n+1) for 12 and 26, seeded
+          with the first close; prices 148-166 plausible. Spec has no Check values'
     code_quality:
       score: 10
       max: 10
@@ -174,7 +182,8 @@ review:
         score: 3
         max: 3
         passed: true
-        comment: One helper component required for scale hooks
+        comment: Top-down; seeded generator IIFE in Data block; CrossoverMarks is
+          a hook-reading layer component the library asks for
       - id: CQ-02
         name: Reproducibility
         score: 2
@@ -192,15 +201,16 @@ review:
         score: 2
         max: 2
         passed: true
-        comment: Appropriate complexity
+        comment: Appropriate complexity; no available call replaced
       - id: CQ-05
         name: Output & API
         score: 1
         max: 1
         passed: true
-        comment: Default export, skipAnimation, v9 API
+        comment: Default-exported component, skipAnimation, v9 composition API, harness
+          writes plot-{theme}.png/html
     library_mastery:
-      score: 7
+      score: 6
       max: 10
       items:
       - id: LM-01
@@ -208,18 +218,19 @@ review:
         score: 4
         max: 5
         passed: true
-        comment: v9 composition API, [data-series] CSS, time scale valueFormatter
+        comment: MUI X v9 composition (ChartsDataProvider/ChartsWrapper/ChartsSurface),
+          [data-series] CSS for per-series stroke width, utc time axis with valueFormatter
       - id: LM-02
         name: Distinctive Features
-        score: 3
+        score: 2
         max: 5
         passed: true
-        comment: Custom SVG layer via useXScale/useYScale, ChartsAxisHighlight + axis
-          tooltip
+        comment: Custom SVG layer positioned through useXScale/useYScale; ChartsAxisHighlight
+          with axis-trigger tooltip in the HTML
   verdict: APPROVED
   model: claude-opus-5-5
-  criteria_version: qc-899b86ffde.aqr-869a70087c.sg-c73b4641dd.lib-f7283eb626
-  rendered_at: '2026-11-08T02:56:16Z'
+  criteria_version: qc-933b623afc.aqr-60cf7fd770.sg-461c4c05fa.lib-56c14fb5c8
+  rendered_at: '2026-12-12T18:51:25Z'
 impl_tags:
   dependencies: []
   techniques:
@@ -229,6 +240,6 @@ impl_tags:
   patterns:
   - data-generation
   dataprep:
-  - moving-average
+  - rolling-window
   styling:
   - publication-ready
