@@ -2,9 +2,9 @@ library: muix
 language: javascript
 specification_id: bubble-packed
 created: '2026-08-24T18:46:18Z'
-updated: '2026-12-12T16:11:11Z'
+updated: '2026-12-12T16:19:26Z'
 generated_by: claude-sonnet
-workflow_run: 48995336303
+workflow_run: 48996049791
 issue: 992
 language_version: 22.23.5
 library_version: 9.18.1
@@ -12,34 +12,29 @@ preview_url_light: https://storage.googleapis.com/anyplot-images/plots/bubble-pa
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/bubble-packed/javascript/muix/plot-dark.png
 preview_html_light: https://storage.googleapis.com/anyplot-images/plots/bubble-packed/javascript/muix/plot-light.html
 preview_html_dark: https://storage.googleapis.com/anyplot-images/plots/bubble-packed/javascript/muix/plot-dark.html
-quality_score: 80
+quality_score: 85
 review:
   strengths:
-  - Circle area, not radius, is proportional to revenue (r = scale * sqrt(value),
-    scale derived from the drawing area), so Cloud Storage at 95 reads as about 2.5x
-    the area of Video Conferencing at 38.
-  - Four division clusters packed tight with clear spacing between groups; the collision-only
+  - 'MUI X draws the data: every circle is a ScatterPlot marker from its own scatter
+    series, with markerSize set to the packed radius, so the library owns the marks.'
+  - 'Circle area, not radius, is proportional to revenue (r = scale * sqrt(value),
+    scale derived from the drawing area): Cloud Storage at 95 reads as about 2.5x
+    the area of Video Conferencing at 38.'
+  - Four division clusters packed tight with clear spacing between groups; collision-only
     passes after the anchored simulation leave no circle crossing another.
   - 'Label ink picked per group by a WCAG contrast computation: near-black on green,
     lavender and ochre, off-white on blue, readable in both themes.'
-  - 'Clear label hierarchy: bold one- or two-line names over the value where the circle
-    can hold them, value only in mid-size circles, nothing in the smallest.'
-  - Native SVG <title> tooltips carry label, group and value in the HTML view.
+  - Native ChartsTooltip (item trigger) with a per-series valueFormatter shows product
+    line, division and revenue in the HTML view.
   weaknesses:
-  - 'LM-01 (code): every circle is an SVG <circle> the file draws itself in PackedBubblesLayer
-    (lines 172-252, circle at line 196) beside a placeholder series={[]} (line 324),
-    so MUI X never receives the data → @mui/x-charts community has no series type
-    that takes packed-circle data; a series that held the values would be the only
-    way for the library to draw them. Likely cause: no packed-bubble chart type in
-    MUI X.'
-  - 'Suggestion: the name-fit heuristic leaves the 38 ($M) Software & Cloud circle
-    (Video Conferencing) with only its value while smaller circles such as Developer
-    Tools (27) show their name; a two-line split could name it too.'
+  - 'Suggestion: the single-line fit check estimates 8.4 px per bold character, so
+    ''CRM Software'' runs to within about 10 px of its circle''s edge; a slightly
+    wider per-character estimate would split it over two lines like its neighbours.'
   image_description: |-
     Light render (plot-light.png):
       Background: warm off-white #FAF8F1 across the 2400x2400 canvas; no axes and no grid (correct for packed bubbles).
       Chrome: bold dark title "bubble-packed · javascript · muix · anyplot.ai" top left; soft-ink subtitle "36 bubbles (Product line) · 4 groups (Division) · Area ∝ Annual revenue ($M), total 1,483"; an HTML legend row with four round swatches and division names. All readable.
-      Data: 36 circles in four clusters on a 2x2 grid: Consumer Electronics #009E73 (top left), Software & Cloud #C475FD (top right), Industrial Equipment #4467A3 (bottom left), Health & Wearables #BD8233 (bottom right). Circles touch or nearly touch with thin page-colored outlines, none crossing another. Large circles carry a bold name over the value; mid-size ones the value only. Label ink dark on green/lavender/ochre, light on blue.
+      Data: 36 circles in four clusters on a 2x2 grid: Consumer Electronics #009E73 (top left), Software & Cloud #C475FD (top right), Industrial Equipment #4467A3 (bottom left), Health & Wearables #BD8233 (bottom right). Circles touch or nearly touch with thin page-colored outlines, none crossing another. Large and mid circles carry a bold one- or two-line name over the value (Video Conferencing included); the smallest ones (12-29) the value only. Label ink dark on green/lavender/ochre, light on blue.
       Legibility verdict: PASS
 
     Dark render (plot-dark.png):
@@ -58,22 +53,22 @@ review:
         max: 8
         passed: true
         comment: Font sizes set explicitly (22 px title, 15 px subtitle, 14 px legend
-          and in-circle labels); label ink chosen per fill by contrast, so every text
+          and in-circle labels); label ink chosen per fill by contrast, every text
           reads in both themes.
       - id: VQ-02
         name: No Overlap
         score: 6
         max: 6
         passed: true
-        comment: No text collisions; names and values appear only in circles that
-          hold them, and no circle crosses another.
+        comment: No text collisions; names and values only in circles that hold them,
+          no circle crosses another.
       - id: VQ-03
         name: Element Visibility
         score: 6
         max: 6
         passed: true
-        comment: All 36 circles clearly visible on both backgrounds; legend swatches
-          match the fills.
+        comment: All 36 circles clearly visible on both backgrounds with 2 px page-colored
+          outlines; legend swatches match the fills.
       - id: VQ-04
         name: Color Accessibility
         score: 2
@@ -86,9 +81,9 @@ review:
         score: 4
         max: 4
         passed: true
-        comment: Square canvas, canvas gate passed; nothing clipped. The space between
-          the four clusters is the group spacing C4 asks for and the empty corners
-          are permitted by C6.
+        comment: Square canvas, canvas gate passed, nothing clipped; the space between
+          clusters is the group spacing C4 asks for and the empty corners are permitted
+          by C6.
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
@@ -111,18 +106,17 @@ review:
         name: Aesthetic Sophistication
         score: 5
         max: 8
-        passed: true
-        comment: 'Raised one above default: a typographic hierarchy inside circles
-          (bold two-line name over regular-weight value) and per-fill label ink selected
-          by a WCAG contrast computation.'
+        passed: false
+        comment: 'Raised one: typographic hierarchy inside circles (bold one- or two-line
+          name over regular-weight value) and per-fill label ink selected by a WCAG
+          contrast computation.'
       - id: DE-02
         name: Visual Refinement
         score: 3
         max: 6
-        passed: true
-        comment: 'Raised one above default: 2 px page-colored outlines separate touching
-          circles and a tiered label-fit rule (name+value / value / nothing) keeps
-          clusters clean.'
+        passed: false
+        comment: 'Raised one: page-colored outlines separate touching circles and
+          a tiered label-fit rule (name+value / value only) keeps the clusters clean.'
       - id: DE-03
         name: Data Storytelling
         score: 2
@@ -139,7 +133,7 @@ review:
         score: 5
         max: 5
         passed: true
-        comment: A packed bubble chart from a force simulation; grouping is an option
+        comment: Packed bubble chart from a force simulation; grouping is an option
           the spec allows.
       - id: SC-02
         name: Required Features
@@ -147,20 +141,20 @@ review:
         max: 4
         passed: true
         comment: 'Area scaling, non-overlapping packing, group clusters with spacing,
-          color legend, labels only in large circles: all A good version shows bullets
-          (C1-C5) met.'
+          color legend, labels only in large circles: C1-C5 all met.'
       - id: SC-03
         name: Data Mapping
         score: 3
         max: 3
         passed: true
-        comment: Layout-positioned type; size maps value by area (r = scale * sqrt(value)).
+        comment: Layout-positioned type (exempt); size maps value by area, r = scale
+          * sqrt(value).
       - id: SC-04
         name: Title & Legend
         score: 3
         max: 3
         passed: true
-        comment: Title in mandated format; legend entries are the division names.
+        comment: Title in the mandated format; legend entries are the division names.
     data_quality:
       score: 15
       max: 15
@@ -194,8 +188,9 @@ review:
         score: 3
         max: 3
         passed: true
-        comment: Linear top to bottom; the PackedBubblesLayer component is what the
-          useDrawingArea hook requires (muix component, no deduction).
+        comment: Linear top to bottom; resolveCollisions is a short helper above its
+          first use and BubbleLabels is the component the useDrawingArea hook requires
+          (no deduction).
       - id: CQ-02
         name: Reproducibility
         score: 2
@@ -207,7 +202,8 @@ review:
         score: 2
         max: 2
         passed: true
-        comment: Only ChartsContainer and useDrawingArea, both used.
+        comment: ChartsContainer, ChartsTooltip, ScatterPlot and useDrawingArea, all
+          used.
       - id: CQ-04
         name: Code Elegance
         score: 2
@@ -223,38 +219,38 @@ review:
         comment: Default export, skipAnimation, sized from ANYPLOT_SIZE, v9 ChartsContainer
           API.
     library_mastery:
-      score: 0
+      score: 5
       max: 10
       items:
       - id: LM-01
         name: Idiomatic Usage
-        score: 0
+        score: 3
         max: 5
         passed: false
-        comment: 'The file draws the data: series={[]} is a placeholder and every
-          circle is an SVG <circle> the file renders itself (defect line).'
+        comment: 'Default: MUI X draws every circle as a scatter series (one series
+          per bubble, markerSize as radius, line 177-185) composed in ChartsContainer
+          with ScatterPlot; one series per point is the workaround for per-point size.'
       - id: LM-02
         name: Distinctive Features
-        score: 0
+        score: 2
         max: 5
         passed: false
-        comment: The file draws the data, so no LM credit (drawing route).
+        comment: 'Raised one: the native ChartsTooltip with item trigger and a per-series
+          valueFormatter carries division and revenue in the HTML view, and the label
+          layer is composed through useDrawingArea in the same SVG.'
   verdict: APPROVED
   model: claude-opus-5-5
   criteria_version: qc-933b623afc.aqr-60cf7fd770.sg-461c4c05fa.lib-56c14fb5c8
-  rendered_at: '2026-12-12T16:08:31Z'
-  drawn_by_file: no_data
+  rendered_at: '2026-12-12T16:16:08Z'
 impl_tags:
   dependencies: []
   techniques:
+  - layer-composition
   - custom-legend
   - hover-tooltips
   - html-export
-  - layer-composition
   patterns:
-  - data-generation
   - iteration-over-groups
   dataprep: []
   styling:
   - minimal-chrome
-  - edge-highlighting
