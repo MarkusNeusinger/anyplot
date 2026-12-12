@@ -24,6 +24,7 @@ const CARDINALS = ["N", "E", "S", "W"];
 
 // Columns: set these to your data's column names
 const DIP = "Dip (°)"; // role: dip
+const STRIKE = "Strike (°)"; // role: strike
 const DIP_DIRECTION = "Dip direction (°)"; // role: dip_direction
 const FEATURE = "Feature type"; // role: feature_type
 
@@ -53,7 +54,13 @@ const data = (() => {
     for (let i = 0; i < p.n; i += 1) {
       const dip = Math.max(2, Math.min(89, p.dip + randn() * p.sDip));
       const dipDir = (((p.dipDir + randn() * p.sDir) % 360) + 360) % 360;
-      rows.push({ [DIP]: Number(dip.toFixed(1)), [DIP_DIRECTION]: Number(dipDir.toFixed(1)), [FEATURE]: p.name });
+      const strike = (dipDir + 270) % 360; // right-hand rule: strike is the dip direction minus 90°
+      rows.push({
+        [STRIKE]: Number(strike.toFixed(1)),
+        [DIP]: Number(dip.toFixed(1)),
+        [DIP_DIRECTION]: Number(dipDir.toFixed(1)),
+        [FEATURE]: p.name,
+      });
     }
   }
   return rows;
