@@ -1,7 +1,7 @@
-"""anyplot.ai
+""" anyplot.ai
 map-marker-clustered: Clustered Marker Map
 Library: plotly 7.1.0 | Python 3.14.10
-Quality: pending | Updated: 2026-12-12
+Quality: 86/100 | Updated: 2026-12-12
 """
 
 import os
