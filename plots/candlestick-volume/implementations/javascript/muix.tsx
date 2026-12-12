@@ -4,6 +4,7 @@
 // Quality: 81/100 | Updated: 2026-12-12
 import { useState } from "react";
 import { ChartsContainer } from "@mui/x-charts/ChartsContainer";
+import { BarPlot } from "@mui/x-charts/BarChart";
 import { ChartsGrid } from "@mui/x-charts/ChartsGrid";
 import { ChartsXAxis } from "@mui/x-charts/ChartsXAxis";
 import { ChartsYAxis } from "@mui/x-charts/ChartsYAxis";
@@ -140,7 +141,33 @@ const TITLE = "candlestick-volume · javascript · muix · anyplot.ai";
 const SUBTITLE = `${candles.length} periods (${candles[0].shortDate} – ${candles[candles.length - 1].fullDate}) · Price ${formatPrice(priceMinRaw)}–${formatPrice(priceMaxRaw)}`;
 const BEAR_HATCH = `repeating-linear-gradient(135deg, color-mix(in srgb, ${t.ink} 38%, transparent) 0 1.5px, transparent 1.5px 5px)`;
 
-// Shared by both panes: axis, tick and grid styling
+// Candles as stacked bar series: a transparent base up to the low (wick) or to
+// the lower of open and close (body), then the visible range on top. Wicks and
+// bodies live on two band axes over the same keys, with different gap ratios.
+const MIN_BODY = priceSpan * 0.004; // a doji keeps a visible sliver
+const isBull = (c: (typeof candles)[number]) => c.close >= c.open;
+const pick = (bull: boolean, value: (c: (typeof candles)[number]) => number) =>
+  candles.map((c) => (isBull(c) === bull ? value(c) : null));
+const bodyBase = (c: (typeof candles)[number]) => Math.min(c.open, c.close);
+const bodySize = (c: (typeof candles)[number]) =>
+  Math.max(Math.abs(c.close - c.open), MIN_BODY);
+const wickSize = (c: (typeof candles)[number]) => c.high - c.low;
+
+const BASE_BAR = { type: "bar" as const, color: "transparent" };
+const priceSeries = [
+  { ...BASE_BAR, id: "wickBase", stack: "wick", xAxisId: "xWick", yAxisId: "yPrice", data: candles.map((c) => c.low) },
+  { type: "bar" as const, id: "bullWick", stack: "wick", xAxisId: "xWick", yAxisId: "yPrice", color: t.palette[0], data: pick(true, wickSize) },
+  { type: "bar" as const, id: "bearWick", stack: "wick", xAxisId: "xWick", yAxisId: "yPrice", color: t.palette[4], data: pick(false, wickSize) },
+  { ...BASE_BAR, id: "bodyBase", stack: "body", xAxisId: "xBody", yAxisId: "yPrice", data: candles.map(bodyBase) },
+  { type: "bar" as const, id: "bullBody", stack: "body", xAxisId: "xBody", yAxisId: "yPrice", color: t.palette[0], data: pick(true, bodySize) },
+  { type: "bar" as const, id: "bearBody", stack: "body", xAxisId: "xBody", yAxisId: "yPrice", color: t.palette[4], data: pick(false, bodySize) },
+];
+const volumeSeries = [
+  { type: "bar" as const, id: "bullVolume", stack: "volume", xAxisId: "xVolume", yAxisId: "yVolume", color: t.palette[0], data: pick(true, (c) => c.volume) },
+  { type: "bar" as const, id: "bearVolume", stack: "volume", xAxisId: "xVolume", yAxisId: "yVolume", color: t.palette[4], data: pick(false, (c) => c.volume) },
+];
+
+// Shared by both panes: axis, tick and grid styling, and the bearish hatch
 const PANE_SX = {
   "& .MuiChartsAxis-line": { stroke: t.inkSoft },
   "& .MuiChartsAxis-tick": { stroke: t.inkSoft },
@@ -149,16 +176,36 @@ const PANE_SX = {
     opacity: 0.65,
     strokeDasharray: "3 4",
   },
+  "& [data-series='bullBody'] > *": {
+    stroke: t.ink,
+    strokeOpacity: 0.3,
+    strokeWidth: 1,
+  },
+  "& [data-series='bearBody'] > *": {
+    fill: "url(#bear-hatch)",
+    stroke: t.ink,
+    strokeOpacity: 0.55,
+    strokeWidth: 1.6,
+  },
+  "& [data-series='bullVolume'] > *": { fillOpacity: 0.78 },
+  "& [data-series='bearVolume'] > *": {
+    fill: "url(#bear-hatch)",
+    fillOpacity: 0.78,
+    stroke: t.ink,
+    strokeOpacity: 0.48,
+    strokeWidth: 1.3,
+  },
 };
 
 // Dashed vertical cursor at the hovered date, drawn in each pane
 function CursorLine({
   activeIdx,
-  xScale,
+  axisId,
 }: {
   activeIdx: number | null;
-  xScale: ReturnType<typeof useXScale>;
+  axisId: string;
 }) {
+  const xScale = useXScale(axisId);
   const { top, height } = useDrawingArea();
   if (activeIdx === null) return null;
   const x = xScale(candles[activeIdx].bandKey) + xScale.bandwidth() / 2;
@@ -173,126 +220,6 @@ function CursorLine({
       strokeDasharray="4 4"
       opacity={0.75}
     />
-  );
-}
-
-function CandlesticksLayer({ activeIdx }: { activeIdx: number | null }) {
-  const xScale = useXScale("xPrice");
-  const yScale = useYScale("yPrice");
-  const bw = xScale.bandwidth();
-  const bodyWidth = bw * BODY_WIDTH_SHARE;
-
-  return (
-    <g>
-      <defs>
-        <pattern
-          id="bear-hatch"
-          width={5}
-          height={5}
-          patternUnits="userSpaceOnUse"
-          patternTransform="rotate(45)"
-        >
-          <line
-            x1={0}
-            y1={0}
-            x2={0}
-            y2={5}
-            stroke={t.ink}
-            strokeOpacity={0.38}
-            strokeWidth={1.5}
-          />
-        </pattern>
-      </defs>
-      <CursorLine activeIdx={activeIdx} xScale={xScale} />
-      {candles.map((c) => {
-        const yOpen = yScale(c.open);
-        const yClose = yScale(c.close);
-        const cx = xScale(c.bandKey) + bw / 2;
-        const bullish = c.close >= c.open;
-        const color = bullish ? t.palette[0] : t.palette[4];
-        const bodyTop = Math.min(yOpen, yClose);
-        const bodyHeight = Math.max(Math.abs(yClose - yOpen), 2);
-        return (
-          <g key={c.key}>
-            <line
-              x1={cx}
-              x2={cx}
-              y1={yScale(c.high)}
-              y2={yScale(c.low)}
-              stroke={color}
-              strokeWidth={1.5}
-              strokeLinecap="round"
-            />
-            <rect
-              x={cx - bodyWidth / 2}
-              y={bodyTop}
-              width={bodyWidth}
-              height={bodyHeight}
-              fill={color}
-              stroke={t.ink}
-              strokeOpacity={bullish ? 0.3 : 0.55}
-              strokeWidth={bullish ? 1 : 1.6}
-            />
-            {!bullish && (
-              <rect
-                x={cx - bodyWidth / 2}
-                y={bodyTop}
-                width={bodyWidth}
-                height={bodyHeight}
-                fill="url(#bear-hatch)"
-                pointerEvents="none"
-              />
-            )}
-          </g>
-        );
-      })}
-    </g>
-  );
-}
-
-function VolumeBarsLayer({ activeIdx }: { activeIdx: number | null }) {
-  const xScale = useXScale("xVolume");
-  const yScale = useYScale("yVolume");
-  const bw = xScale.bandwidth();
-  const barWidth = bw * BODY_WIDTH_SHARE;
-  const yZero = yScale(0);
-
-  return (
-    <g>
-      <CursorLine activeIdx={activeIdx} xScale={xScale} />
-      {candles.map((c) => {
-        const yTop = yScale(c.volume);
-        const bullish = c.close >= c.open;
-        const color = bullish ? t.palette[0] : t.palette[4];
-        const cx = xScale(c.bandKey) + bw / 2;
-        const barHeight = Math.max(yZero - yTop, 1.5);
-        return (
-          <g key={c.key}>
-            <rect
-              x={cx - barWidth / 2}
-              y={yTop}
-              width={barWidth}
-              height={barHeight}
-              fill={color}
-              fillOpacity={0.78}
-              stroke={bullish ? "none" : t.ink}
-              strokeOpacity={bullish ? 0 : 0.48}
-              strokeWidth={bullish ? 0 : 1.3}
-            />
-            {!bullish && (
-              <rect
-                x={cx - barWidth / 2}
-                y={yTop}
-                width={barWidth}
-                height={barHeight}
-                fill="url(#bear-hatch)"
-                pointerEvents="none"
-              />
-            )}
-          </g>
-        );
-      })}
-    </g>
   );
 }
 
@@ -387,6 +314,29 @@ export default function Chart() {
         </div>
       </div>
 
+      <svg width={0} height={0} style={{ position: "absolute" }}>
+        <defs>
+          <pattern
+            id="bear-hatch"
+            width={5}
+            height={5}
+            patternUnits="userSpaceOnUse"
+            patternTransform="rotate(45)"
+          >
+            <rect width={5} height={5} fill={t.palette[4]} />
+            <line
+              x1={0}
+              y1={0}
+              x2={0}
+              y2={5}
+              stroke={t.ink}
+              strokeOpacity={0.38}
+              strokeWidth={1.5}
+            />
+          </pattern>
+        </defs>
+      </svg>
+
       <div
         style={{ position: "relative" }}
         onMouseMove={(event) => {
@@ -400,7 +350,7 @@ export default function Chart() {
           width={width}
           height={priceHeight}
           skipAnimation
-          series={[]}
+          series={priceSeries}
           margin={{
             top: 16,
             bottom: 6,
@@ -409,11 +359,19 @@ export default function Chart() {
           }}
           xAxis={[
             {
-              id: "xPrice",
+              id: "xBody",
               scaleType: "band",
               data: bandKeys,
               position: "none",
               tickInterval: showTick,
+              categoryGapRatio: 1 - BODY_WIDTH_SHARE,
+            },
+            {
+              id: "xWick",
+              scaleType: "band",
+              data: bandKeys,
+              position: "none",
+              categoryGapRatio: 0.9,
             },
           ]}
           yAxis={[
@@ -432,7 +390,8 @@ export default function Chart() {
           sx={PANE_SX}
         >
           <ChartsGrid horizontal vertical />
-          <CandlesticksLayer activeIdx={hoverIdx} />
+          <BarPlot skipAnimation />
+          <CursorLine activeIdx={hoverIdx} axisId="xBody" />
           <ChartsYAxis axisId="yPrice" />
         </ChartsContainer>
 
@@ -452,7 +411,7 @@ export default function Chart() {
           width={width}
           height={volumeHeight}
           skipAnimation
-          series={[]}
+          series={volumeSeries}
           margin={{
             top: 6,
             bottom: 16,
@@ -468,6 +427,7 @@ export default function Chart() {
               label: DATE,
               valueFormatter: (v: string) => shortDateByBand[v],
               tickInterval: showTick,
+              categoryGapRatio: 1 - BODY_WIDTH_SHARE,
               tickLabelStyle: { fontSize: 14, fill: t.inkSoft },
               labelStyle: { fontSize: 16, fill: t.ink, fontWeight: 500 },
             },
@@ -488,7 +448,8 @@ export default function Chart() {
           sx={PANE_SX}
         >
           <ChartsGrid horizontal vertical />
-          <VolumeBarsLayer activeIdx={hoverIdx} />
+          <BarPlot skipAnimation />
+          <CursorLine activeIdx={hoverIdx} axisId="xVolume" />
           <ChartsXAxis axisId="xVolume" />
           <ChartsYAxis axisId="yVolume" />
         </ChartsContainer>
