@@ -1,7 +1,7 @@
 // anyplot.ai
 // line-growth-percentile: Pediatric Growth Chart with Percentile Curves
-// Library: muix 9.16.0 | JavaScript 22.23.3
-// Quality: 87/100 | Updated: 2026-10-24
+// Library: muix 9.18.1 | JavaScript 22.23.5
+// Quality: 88/100 | Updated: 2026-12-12
 
 import { ChartsContainer } from "@mui/x-charts/ChartsContainer";
 import { ChartsXAxis } from "@mui/x-charts/ChartsXAxis";
@@ -16,11 +16,11 @@ const t = window.ANYPLOT_TOKENS;
 const FONT = '"Plus Jakarta Sans", "Inter", -apple-system, BlinkMacSystemFont, sans-serif';
 const MONO = '"JetBrains Mono", "SFMono-Regular", Menlo, monospace';
 const BANDS: Array<{ loIdx: number; hiIdx: number; opacity: number }> = [
-  { loIdx: 0, hiIdx: 1, opacity: 0.25 },
-  { loIdx: 1, hiIdx: 2, opacity: 0.17 },
-  { loIdx: 2, hiIdx: 4, opacity: 0.09 },
-  { loIdx: 4, hiIdx: 5, opacity: 0.17 },
-  { loIdx: 5, hiIdx: 6, opacity: 0.25 },
+  { loIdx: 0, hiIdx: 1, opacity: 0.38 },
+  { loIdx: 1, hiIdx: 2, opacity: 0.26 },
+  { loIdx: 2, hiIdx: 4, opacity: 0.13 },
+  { loIdx: 4, hiIdx: 5, opacity: 0.26 },
+  { loIdx: 5, hiIdx: 6, opacity: 0.38 },
 ];
 const X_PAD_SHARE = 0.02;
 const Y_TOP_PAD_SHARE = 0.08;
@@ -29,15 +29,8 @@ const Y_TICK_COUNT = 6;
 
 // Columns: set these to your data's column names
 const AGE = "Age (months)"; // role: age_months
-const P3 = "P3"; // role: percentile_3
-const P10 = "P10"; // role: percentile_10
-const P25 = "P25"; // role: percentile_25
-const P50 = "P50"; // role: percentile_50
-const P75 = "P75"; // role: percentile_75
-const P90 = "P90"; // role: percentile_90
-const P97 = "P97"; // role: percentile_97
+const PERCENTILES = ["P3", "P10", "P25", "P50", "P75", "P90", "P97"]; // role: percentile_
 const PATIENT = "Patient weight (kg)"; // role: measurement
-const PERCENTILES = [P3, P10, P25, P50, P75, P90, P97] as const;
 
 // Data: replace this block with your own records
 const Z_SCORES = [-1.88, -1.28, -0.67, 0, 0.67, 1.28, 1.88];
@@ -56,35 +49,23 @@ const PATIENT_VISITS: Record<number, number> = {
   36: 15.9,
 };
 
-const data: Array<{
-  [AGE]: number;
-  [P3]: number;
-  [P10]: number;
-  [P25]: number;
-  [P50]: number;
-  [P75]: number;
-  [P90]: number;
-  [P97]: number;
-  [PATIENT]: number | null;
-}> = [];
-
-for (let ageM = 0; ageM <= 36; ageM += 1) {
+const data = Array.from({ length: 37 }, (_, ageM) => {
   const med = 16 - 12.7 * Math.exp(-0.057 * ageM);
   const cv = 0.128 - (0.013 * ageM) / 36;
-  data.push({
+  return {
     [AGE]: ageM,
-    [P3]: Number((med * (1 + Z_SCORES[0] * cv)).toFixed(2)),
-    [P10]: Number((med * (1 + Z_SCORES[1] * cv)).toFixed(2)),
-    [P25]: Number((med * (1 + Z_SCORES[2] * cv)).toFixed(2)),
-    [P50]: Number((med * (1 + Z_SCORES[3] * cv)).toFixed(2)),
-    [P75]: Number((med * (1 + Z_SCORES[4] * cv)).toFixed(2)),
-    [P90]: Number((med * (1 + Z_SCORES[5] * cv)).toFixed(2)),
-    [P97]: Number((med * (1 + Z_SCORES[6] * cv)).toFixed(2)),
+    ...Object.fromEntries(
+      PERCENTILES.map((col, i) => [
+        col,
+        Number((med * (1 + Z_SCORES[i] * cv)).toFixed(2)),
+      ]),
+    ),
     [PATIENT]: ageM in PATIENT_VISITS ? PATIENT_VISITS[ageM] : null,
-  });
-}
+  } as Record<string, number | null>;
+});
 
 // Plot: reads only data and the constants above
+const [P3, , , P50, , , P97] = PERCENTILES;
 const ageUnitMatch = AGE.match(/\(([^)]+)\)/);
 const ageUnitRaw = ageUnitMatch ? ageUnitMatch[1] : "";
 const ageUnit = ageUnitRaw === "months" ? "mo" : ageUnitRaw;
@@ -104,11 +85,11 @@ const allRefValues = sortedData.flatMap((d) =>
   PERCENTILES.map((col) => d[col]),
 );
 const patientPoints = sortedData
-  .filter((d) => d[PATIENT] !== null)
-  .map((d) => ({ age: d[AGE], weight: d[PATIENT]! }));
+  .filter((d) => d[PATIENT] != null && Number.isFinite(d[PATIENT]))
+  .map((d) => ({ age: d[AGE] as number, weight: d[PATIENT] as number }));
 
 const maxRefVal = Math.max(
-  ...allRefValues,
+  ...allRefValues.filter((v): v is number => v != null && Number.isFinite(v)),
   ...patientPoints.map((p) => p.weight),
 );
 const Y_MIN = 0;
@@ -219,8 +200,11 @@ export default function Chart() {
   const { width, height } = window.ANYPLOT_SIZE;
   const headerHeight = 84;
   const chartHeight = height - headerHeight;
-  const firstVisit = patientPoints[0];
-  const lastVisit = patientPoints[patientPoints.length - 1];
+  const firstVisit = patientPoints[0] ?? { age: rawXMin, weight: NaN };
+  const lastVisit = patientPoints[patientPoints.length - 1] ?? {
+    age: rawXMax,
+    weight: NaN,
+  };
 
   return (
     <div
