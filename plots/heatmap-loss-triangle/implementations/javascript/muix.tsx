@@ -1,7 +1,7 @@
 // anyplot.ai
 // heatmap-loss-triangle: Actuarial Loss Development Triangle
-// Library: muix 9.16.0 | JavaScript 22.23.3
-// Quality: 87/100 | Updated: 2026-10-24
+// Library: muix 9.18.1 | JavaScript 22.23.5
+// Quality: 82/100 | Updated: 2026-12-12
 //# anyplot-orientation: square
 import { ChartsContainer } from "@mui/x-charts/ChartsContainer";
 import { ChartsXAxis } from "@mui/x-charts/ChartsXAxis";
@@ -18,6 +18,7 @@ const CELL_TEXT_ON_DARK_FILL = "#FAF8F1";
 const HATCH_ID = "loss-triangle-hatch";
 const GRAD_ID = "loss-triangle-seq-grad";
 const COLORBAR_TICKS = [0, 0.25, 0.5, 0.75, 1];
+const SEQ_LIGHT_END = 0.54; // luminance above which cell text turns dark
 
 // Columns: set these to your data's column names
 const ACCIDENT_YEAR = "Accident Year"; // role: accident_year
@@ -70,23 +71,22 @@ const selectedFactors = SEED_FACTORS.map((seed, j) => {
   return den > 0 ? num / den : seed;
 });
 
-const data: LossTriangleRow[] = [];
-for (let i = 0; i < nYears; i++) {
+const data: LossTriangleRow[] = SEED_YEARS.flatMap((year, i) => {
   const observedCount = grid[i].length;
   let cumulative = grid[i][0];
-  for (let j = 0; j < nPeriods; j++) {
+  return SEED_FACTORS.map((_, j) => {
     if (j > 0) {
       cumulative = j < observedCount ? grid[i][j] : cumulative * selectedFactors[j - 1];
     }
-    data.push({
-      [ACCIDENT_YEAR]: SEED_YEARS[i],
+    return {
+      [ACCIDENT_YEAR]: year,
       [DEV_PERIOD]: j + 1,
       [CUMULATIVE_CLAIMS]: Math.round(cumulative),
       [IS_PROJECTED]: j < observedCount ? 0 : 1,
       [DEV_FACTOR]: selectedFactors[j],
-    });
-  }
-}
+    };
+  });
+});
 
 // Plot: reads only data and the constants above
 const accidentYearNums = Array.from(
@@ -110,41 +110,41 @@ for (const row of data) {
 const maxObsPeriodIdxByYear = new Map<number, number>();
 for (const year of accidentYearNums) {
   const obsPeriods = data
-    .filter((r) => r[ACCIDENT_YEAR] === year && r[IS_PROJECTED] === 0)
+    .filter((r) => r[ACCIDENT_YEAR] === year && !r[IS_PROJECTED])
     .map((r) => r[DEV_PERIOD]);
-  const maxP = Math.max(...obsPeriods);
+  const maxP = obsPeriods.length > 0 ? Math.max(...obsPeriods) : devPeriodNums[0];
   maxObsPeriodIdxByYear.set(year, devPeriodNums.indexOf(maxP));
 }
 
-const allAmounts = data.map((r) => r[CUMULATIVE_CLAIMS]);
+const allAmounts = data.map((r) => r[CUMULATIVE_CLAIMS]).filter((v) => v != null);
 const minVal = Math.min(...allAmounts);
 const maxVal = Math.max(...allAmounts);
 const valSpan = maxVal - minVal;
 
-const seqLowNum = parseInt(t.seq[0].slice(1), 16);
-const seqHighNum = parseInt(t.seq[1].slice(1), 16);
-const lowR = (seqLowNum >> 16) & 255;
-const lowG = (seqLowNum >> 8) & 255;
-const lowB = seqLowNum & 255;
-const highR = (seqHighNum >> 16) & 255;
-const highG = (seqHighNum >> 8) & 255;
-const highB = seqHighNum & 255;
+// Imprint sequential ramp (fields stops): interpolate between [position, hex] stops
+const hexChannel = (c: string, k: number) => parseInt(c.slice(1 + 2 * k, 3 + 2 * k), 16);
+const rampRgb = (x: number): [number, number, number] => {
+  const stops = t.seqFields as [number, string][];
+  const i = Math.max(1, stops.findIndex(([p]) => p >= x));
+  const [[p0, c0], [p1, c1]] = [stops[i - 1], stops[i]];
+  const f = (Math.min(1, Math.max(0, x)) - p0) / (p1 - p0);
+  return [0, 1, 2].map((k) => Math.round(hexChannel(c0, k) + (hexChannel(c1, k) - hexChannel(c0, k)) * f)) as [number, number, number];
+};
+const LEGEND_FILL = `rgb(${rampRgb(0.369).join(", ")})`;
 
 const cells = data.map((row) => {
   const val = row[CUMULATIVE_CLAIMS];
-  const ratio = (val - minVal) / valSpan;
-  const r = Math.round(lowR + (highR - lowR) * ratio);
-  const g = Math.round(lowG + (highG - lowG) * ratio);
-  const b = Math.round(lowB + (highB - lowB) * ratio);
+  const ratio = valSpan > 0 ? (val - minVal) / valSpan : 0;
+  const [r, g, b] = rampRgb(ratio);
   const lum = (0.2126 * r + 0.7152 * g + 0.0722 * b) / 255;
   return {
     id: `${row[ACCIDENT_YEAR]}-${row[DEV_PERIOD]}`,
     yearKey: String(row[ACCIDENT_YEAR]),
     periodKey: String(row[DEV_PERIOD]),
     value: val,
-    isProjected: row[IS_PROJECTED] === 1,
-    fill: `rgb(${r}, ${g}, ${b})`,
-    textFill: lum > 0.54 ? CELL_TEXT_ON_LIGHT_FILL : CELL_TEXT_ON_DARK_FILL,
+    isProjected: Boolean(row[IS_PROJECTED]),
+    fill: val == null ? "transparent" : `rgb(${r}, ${g}, ${b})`,
+    textFill: lum > SEQ_LIGHT_END ? CELL_TEXT_ON_LIGHT_FILL : CELL_TEXT_ON_DARK_FILL,
   };
 });
 
@@ -152,10 +152,11 @@ const latestYear = accidentYearNums[accidentYearNums.length - 1];
 let totalIbnr = 0;
 for (const year of accidentYearNums) {
   const yearRows = data.filter((r) => r[ACCIDENT_YEAR] === year);
-  const observedRows = yearRows.filter((r) => r[IS_PROJECTED] === 0);
-  const latestObserved = observedRows[observedRows.length - 1][CUMULATIVE_CLAIMS];
+  const observedRows = yearRows.filter((r) => !r[IS_PROJECTED] && r[CUMULATIVE_CLAIMS] != null);
   const ultimate = yearRows[yearRows.length - 1][CUMULATIVE_CLAIMS];
-  totalIbnr += ultimate - latestObserved;
+  if (observedRows.length > 0 && ultimate != null) {
+    totalIbnr += ultimate - observedRows[observedRows.length - 1][CUMULATIVE_CLAIMS];
+  }
 }
 
 const unitMatch = CUMULATIVE_CLAIMS.match(/\(([^)]+)\)/);
@@ -221,8 +222,9 @@ function LossTriangleLayer() {
           />
         </pattern>
         <linearGradient id={GRAD_ID} x1="0" y1="1" x2="0" y2="0">
-          <stop offset="0%" stopColor={t.seq[0]} />
-          <stop offset="100%" stopColor={t.seq[1]} />
+          {(t.seqFields as [number, string][]).map(([p, c]) => (
+            <stop key={p} offset={`${p * 100}%`} stopColor={c} />
+          ))}
         </linearGradient>
       </defs>
 
@@ -254,7 +256,7 @@ function LossTriangleLayer() {
           width={20}
           height={20}
           rx={3}
-          fill={t.seq[0]}
+          fill={LEGEND_FILL}
           stroke={t.pageBg}
           strokeWidth={1.5}
         />
@@ -274,7 +276,7 @@ function LossTriangleLayer() {
           width={20}
           height={20}
           rx={3}
-          fill={t.seq[0]}
+          fill={LEGEND_FILL}
           stroke={t.inkSoft}
           strokeWidth={1.5}
           strokeDasharray="4 2"
@@ -325,17 +327,19 @@ function LossTriangleLayer() {
                 rx={4}
               />
             )}
-            <text
-              x={x + bw / 2}
-              y={y + bh / 2}
-              textAnchor="middle"
-              dominantBaseline="central"
-              fontSize={14}
-              fontWeight="600"
-              fill={cell.textFill}
-            >
-              {cell.value.toLocaleString("en-US")}
-            </text>
+            {cell.value != null && (
+              <text
+                x={x + bw / 2}
+                y={y + bh / 2}
+                textAnchor="middle"
+                dominantBaseline="central"
+                fontSize={14}
+                fontWeight="600"
+                fill={cell.textFill}
+              >
+                {cell.value.toLocaleString("en-US")}
+              </text>
+            )}
           </g>
         );
       })}
