@@ -1,10 +1,11 @@
 // anyplot.ai
 // smith-chart-basic: Smith Chart for RF/Impedance
 // Library: muix 9.18.1 | JavaScript 22.23.5
-// Quality: 81/100 | Updated: 2026-12-12
+// Quality: 87/100 | Updated: 2026-12-12
 //# anyplot-orientation: square
 
 import { ChartsContainer } from "@mui/x-charts/ChartsContainer";
+import { LinePlot, MarkPlot } from "@mui/x-charts/LineChart";
 import { useXScale, useYScale } from "@mui/x-charts/hooks";
 
 const t = window.ANYPLOT_TOKENS;
@@ -84,7 +85,6 @@ function SmithChart() {
   const cy = yScale(0);
   const grid = { fill: "none", stroke: t.inkSoft, strokeWidth: 1, opacity: 0.55 };
   const pts = locus.map((p) => [xScale(p.re), yScale(p.im)]);
-  const locusPath = pts.map(([x, y], i) => `${i === 0 ? "M" : "L"}${x},${y}`).join(" ");
   const rLabels = RESISTANCE_CIRCLES.map((r) => ({ r, x: xScale((r - 1) / (r + 1)) - 4, y: cy + 18 }));
   const xLabels = arcs.map((a) => ({
     x: a.x,
@@ -176,10 +176,10 @@ function SmithChart() {
         </text>
       ))}
       <circle cx={cx} cy={cy} r={5} fill="none" stroke={t.ink} strokeWidth={2} />
-      <path d={locusPath} fill="none" stroke={t.palette[0]} strokeWidth={3.5} strokeLinecap="round" strokeLinejoin="round" />
+      <LinePlot />
+      <MarkPlot />
       {freqLabels.map((l) => (
         <g key={`f-${l.f}`}>
-          <circle cx={l.px} cy={l.py} r={8} fill={t.palette[0]} stroke={t.pageBg} strokeWidth={2.5} />
           <text
             x={l.x}
             y={l.y}
@@ -221,9 +221,22 @@ export default function Chart() {
         width={W}
         height={chartH}
         margin={{ top: vMargin, bottom: vMargin, left: hMargin, right: hMargin }}
-        series={[]}
+        series={[
+          {
+            type: "line",
+            id: "locus",
+            data: locus.map((p) => p.im),
+            color: t.palette[0],
+            curve: "linear",
+            showMark: ({ index }: { index: number }) => labelIdx.includes(index),
+          },
+        ]}
+        sx={{
+          "& .MuiLineChart-line": { strokeWidth: 3.5 },
+          "& .MuiLineChart-mark": { r: 8, fill: t.palette[0], stroke: t.pageBg, strokeWidth: 2.5 },
+        }}
         skipAnimation
-        xAxis={[{ scaleType: "linear", min: -GAMMA_LIMIT, max: GAMMA_LIMIT, position: "none" }]}
+        xAxis={[{ id: "gamma-re", scaleType: "linear", data: locus.map((p) => p.re), min: -GAMMA_LIMIT, max: GAMMA_LIMIT, position: "none" }]}
         yAxis={[{ scaleType: "linear", min: -GAMMA_LIMIT, max: GAMMA_LIMIT, position: "none" }]}
       >
         <SmithChart />
