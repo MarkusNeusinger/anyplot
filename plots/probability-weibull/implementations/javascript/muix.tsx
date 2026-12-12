@@ -5,11 +5,13 @@
 
 import { ChartsContainer } from "@mui/x-charts/ChartsContainer";
 import { LinePlot } from "@mui/x-charts/LineChart";
+import { ScatterPlot } from "@mui/x-charts/ScatterChart";
+import type { ScatterMarkerProps } from "@mui/x-charts/ScatterChart";
 import { ChartsXAxis } from "@mui/x-charts/ChartsXAxis";
 import { ChartsYAxis } from "@mui/x-charts/ChartsYAxis";
 import { ChartsGrid } from "@mui/x-charts/ChartsGrid";
 import { ChartsReferenceLine } from "@mui/x-charts/ChartsReferenceLine";
-import { useDrawingArea, useXScale, useYScale } from "@mui/x-charts/hooks";
+import { useDrawingArea, useYScale } from "@mui/x-charts/hooks";
 
 const t = window.ANYPLOT_TOKENS;
 
@@ -28,6 +30,7 @@ const HEADER_HEIGHT = 76;
 const PROB_AXIS_LABEL = "Cumulative Failure Probability (%)";
 const FAILURE_LABEL = "Failure";
 const CENSORED_LABEL = "Suspended (censored)";
+const CENSORED_SERIES_ID = "censored";
 
 // Columns: set these to your data's column names
 const TIME = "Cycles to Failure (kcycles)"; // role: time_to_failure
@@ -140,9 +143,23 @@ const unitSuffix = timeUnit ? ` ${timeUnit}` : "";
 const fitLegendText = `Fit: β ≈ ${beta.toFixed(2)}, η ≈ ${Math.round(eta)}${unitSuffix}`;
 const charLifeCalloutText = `${CHAR_LIFE_PCT}% · η ≈ ${Math.round(eta)}${unitSuffix}`;
 
+function WeibullMarker({ seriesId, x, y, color }: ScatterMarkerProps) {
+  const censored = seriesId === CENSORED_SERIES_ID;
+  return (
+    <circle
+      cx={0}
+      cy={0}
+      r={MARKER_RADIUS}
+      transform={`translate(${x}, ${y})`}
+      fill={censored ? t.pageBg : color}
+      stroke={censored ? color : t.pageBg}
+      strokeWidth={censored ? 2.5 : 1.5}
+    />
+  );
+}
+
 function WeibullOverlay() {
   const { left, width: drawWidth } = useDrawingArea();
-  const xScale = useXScale();
   const yScale = useYScale();
 
   const yPixelChar = Number(yScale(yAtCharLife));
@@ -154,28 +171,6 @@ function WeibullOverlay() {
 
   return (
     <g>
-      {failurePoints.map((pt) => (
-        <circle
-          key={pt.id}
-          cx={xScale(pt.time)}
-          cy={yScale(pt.y)}
-          r={MARKER_RADIUS}
-          fill={t.palette[0]}
-          stroke={t.pageBg}
-          strokeWidth={1.5}
-        />
-      ))}
-      {censoredPoints.map((pt) => (
-        <circle
-          key={pt.id}
-          cx={xScale(pt.time)}
-          cy={yScale(pt.y)}
-          r={MARKER_RADIUS}
-          fill={t.pageBg}
-          stroke={t.palette[0]}
-          strokeWidth={2.5}
-        />
-      ))}
       <rect
         x={boxX}
         y={boxY}
@@ -277,6 +272,20 @@ export default function Chart() {
             showMark: false,
             disableHighlight: true,
           },
+          {
+            type: "scatter",
+            id: "failure",
+            label: FAILURE_LABEL,
+            color: t.palette[0],
+            data: failurePoints.map((p) => ({ id: p.id, x: p.time, y: p.y })),
+          },
+          {
+            type: "scatter",
+            id: CENSORED_SERIES_ID,
+            label: CENSORED_LABEL,
+            color: t.palette[0],
+            data: censoredPoints.map((p) => ({ id: p.id, x: p.time, y: p.y })),
+          },
         ]}
         xAxis={[
           {
@@ -312,6 +321,7 @@ export default function Chart() {
           skipAnimation
           slotProps={{ line: { strokeDasharray: "12 7", strokeWidth: 2.5 } }}
         />
+        <ScatterPlot slots={{ marker: WeibullMarker }} />
         <ChartsReferenceLine
           y={yAtCharLife}
           lineStyle={{
