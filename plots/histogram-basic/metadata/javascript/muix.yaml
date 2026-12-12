@@ -17,36 +17,33 @@ quality_score: 85
 review:
   strengths:
   - 'Contiguous bars via the band axis''s categoryGapRatio: 0 and borderRadius={0},
-    with a 1.5 px page-colored stroke (.MuiBarChart-element) that keeps every bin
+    with a 1.5 px page-colored stroke on .MuiBarChart-element that keeps every bin
     edge distinguishable in both themes without opening gaps'
   - Equal-width bins from a 1-2-2.5-5 nice-step rule give 15 five-year bins whose
     range labels (15–20 … 85–90) read directly as value ranges; the outline shows
-    the right skew, the sparse tail and empty 75–85 bins honestly
-  - 'Y axis pinned at min: 0 with a subtle theme-token grid; all chrome (title, subtitle,
-    axis titles, ticks) uses ink/inkSoft tokens and reads cleanly on #FAF8F1 and #1A1A17'
+    the right skew, the sparse tail and the empty 75–85 bins honestly
+  - 'Y axis pinned at min: 0 with a subtle theme-token grid; all chrome uses ink/inkSoft
+    tokens and reads cleanly on #FAF8F1 and #1A1A17'
   - Plausible, neutral scenario (ages of 600 streaming subscribers, log-normal with
-    a long older tail) generated with a fixed-seed LCG, so both renders are deterministic
-  - Title/subtitle header band in MUI Typography gives a clear hierarchy, and the
-    subtitle states n and the bin width so the reader can interpret bar heights; native
-    MUI X tooltips add per-bin counts in the HTML view
+    a long older tail) from a fixed-seed LCG, so both renders are deterministic
+  - MUI Typography title/subtitle header gives a clear hierarchy, and native MUI X
+    tooltips add per-bin counts in the HTML view
   weaknesses:
-  - 'Suggestion: a numeric x axis with ticks at the bin edges (e.g. a ChartsContainer
-    with a linear x scale) instead of range strings would read more like a classic
-    histogram axis.'
+  - 'Suggestion: a numeric x axis with ticks at the bin edges instead of range strings
+    would read more like a classic histogram axis.'
   - 'Suggestion: the clamp at 16 years folds the lower log-normal tail into the 15–20
-    bin; drawing from a distribution whose lower bound is natural would avoid the
-    hidden pile-up.'
+    bin; a distribution with a natural lower bound would avoid the hidden pile-up.'
   image_description: |-
     Light render (plot-light.png):
-      Background: warm off-white #FAF8F1 across the full canvas (3200x1800).
-      Chrome: bold dark title "histogram-basic · javascript · muix · anyplot.ai" centered at top, a soft-ink subtitle "n = 600 · bin width 5 years", y-axis title "Frequency (count per bin)" (rotated), ticks 0–130 in steps of 10, x-axis title "Subscriber Age (years)", bin range labels 15–20 … 85–90. Subtle light-gray horizontal grid. All text dark and readable.
-      Data: 15 contiguous brand-green #009E73 bars separated by thin cream strokes; peak 124 at 25–30, 117 at 30–35, long right tail down to 1 at 65–75, empty 75–85, 1 at 85–90. Bars rise from zero.
+      Background: warm off-white #FAF8F1 across the full 3200x1800 canvas.
+      Chrome: bold dark title "histogram-basic · javascript · muix · anyplot.ai" centered at the top, soft-ink subtitle "n = 600 · bin width 5 years", rotated y-axis title "Frequency (count per bin)" with ticks 0–130 in steps of 10, x-axis title "Subscriber Age (years)", bin range labels 15–20 … 85–90. Subtle light-gray horizontal grid. All text dark and readable.
+      Data: 15 contiguous #009E73 bars separated by thin cream strokes; peak 124 at 25–30, 117 at 30–35, long right tail down to 1 at 65–75, empty 75–85, 1 at 85–90. Bars rise from zero.
       Legibility verdict: PASS
 
     Dark render (plot-dark.png):
       Background: warm near-black #1A1A17.
       Chrome: title, subtitle, axis titles and tick labels in light ink, all clearly readable; grid lines subtle dark gray; no dark-on-dark text.
-      Data: identical #009E73 bars and counts as the light render; bin separators now drawn in the dark page color and still distinguishable.
+      Data: identical #009E73 bars and counts as the light render; the bin separators are drawn in the dark page color and stay distinguishable.
       Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
@@ -59,44 +56,46 @@ review:
         max: 8
         passed: true
         comment: Explicit sizes (title 22, subtitle 15, axis titles 16, ticks 14 CSS
-          px); readable in both themes
+          px); all text readable in both themes
       - id: VQ-02
         name: No Overlap
         score: 6
         max: 6
         passed: true
-        comment: No text collisions; bin range labels fit their bands
+        comment: No text collisions; every bin range label fits its band
       - id: VQ-03
         name: Element Visibility
         score: 6
         max: 6
         passed: true
-        comment: Bars prominent; even the count-1 tail bars visible
+        comment: Bars prominent; even the count-1 tail bars stay visible
       - id: VQ-04
         name: Color Accessibility
         score: 2
         max: 2
         passed: true
-        comment: Single green series with high contrast on both surfaces
+        comment: Single green series with strong contrast on both surfaces; no red-green
+          signal
       - id: VQ-05
         name: Layout & Canvas
         score: 4
         max: 4
         passed: true
-        comment: 3200x1800; plot fills the canvas, balanced axis titles, nothing clipped
+        comment: 3200x1800; the plot fills the canvas, balanced axis titles, nothing
+          clipped
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
         max: 2
         passed: true
-        comment: Subscriber Age (years) and Frequency (count per bin) — descriptive
-          with units
+        comment: 'Subscriber Age (years) and Frequency (count per bin): descriptive
+          with units'
       - id: VQ-07
         name: Palette Compliance
         score: 2
         max: 2
         passed: true
-        comment: 'Series is #009E73; backgrounds #FAF8F1/#1A1A17; chrome theme-correct'
+        comment: 'Series #009E73; backgrounds #FAF8F1 / #1A1A17; chrome theme-correct'
     design_excellence:
       score: 9
       max: 20
@@ -106,20 +105,20 @@ review:
         score: 5
         max: 8
         passed: true
-        comment: Title/subtitle header hierarchy in MUI Typography with weight and
-          ink/inkSoft contrast beyond the baseline
+        comment: MUI Typography header with a weight/ink-vs-inkSoft title and subtitle
+          hierarchy, beyond the baseline
       - id: DE-02
         name: Visual Refinement
         score: 2
         max: 6
-        passed: true
-        comment: Spine/grid rules met; edge strokes are the spec's suggestion — nothing
-          beyond
+        passed: false
+        comment: Spine and grid rules met; the page-colored bar edges are the spec's
+          suggestion, nothing beyond
       - id: DE-03
         name: Data Storytelling
         score: 2
         max: 6
-        passed: true
+        passed: false
         comment: Distribution displayed; no hierarchy chosen beyond the Notes
     spec_compliance:
       score: 15
@@ -130,26 +129,26 @@ review:
         score: 5
         max: 5
         passed: true
-        comment: Basic histogram, one distribution, one color, no extra layers
+        comment: 'Basic histogram: one distribution, one color, no extra layers'
       - id: SC-02
         name: Required Features
         score: 4
         max: 4
         passed: true
-        comment: Contiguous equal-width bins, visible edges, zero baseline, sensible
-          bin count, readable labels — all good-version bullets met
+        comment: 'C1 contiguous equal-width bins from zero, C2 edges visible in both
+          themes, C3 15 bins show skew and tail, C4 one color and no layers: all met'
       - id: SC-03
         name: Data Mapping
         score: 3
         max: 3
         passed: true
-        comment: Counts computed from half-open bins; all data shown
+        comment: Counts from half-open bins; y axis from 0; all 600 values shown
       - id: SC-04
         name: Title & Legend
         score: 3
         max: 3
         passed: true
-        comment: Title format correct; legend hidden for single series (N/A)
+        comment: Title format correct; legend hidden for the single series (N/A)
     data_quality:
       score: 15
       max: 15
@@ -165,13 +164,14 @@ review:
         score: 5
         max: 5
         passed: true
-        comment: Streaming subscriber ages — plausible and neutral
+        comment: 'Streaming-subscriber ages: plausible and neutral'
       - id: DQ-03
         name: Appropriate Scale
         score: 4
         max: 4
         passed: true
-        comment: Ages 16–85, median ~29; counts sum to 600 (no Check values in spec)
+        comment: Ages 16-85 with a peak at 25-30; bar counts sum to 600 (no Check
+          values in the spec)
     code_quality:
       score: 10
       max: 10
@@ -181,7 +181,8 @@ review:
         score: 3
         max: 3
         passed: true
-        comment: Linear module-level script; only the data IIFE and the component
+        comment: Top-to-bottom module script; only the seeded data IIFE and the default-export
+          component the harness requires
       - id: CQ-02
         name: Reproducibility
         score: 2
@@ -199,14 +200,14 @@ review:
         score: 2
         max: 2
         passed: true
-        comment: Short written-out binning allowed per library Computation line
+        comment: Short written-out binning, allowed by the muix Computation line
       - id: CQ-05
         name: Output & API
         score: 1
         max: 1
         passed: true
-        comment: Default-export component, skipAnimation, v9 API (hideLegend, axis
-          height/width, .MuiBarChart-element)
+        comment: Default-export component, skipAnimation, current v9 API (hideLegend,
+          axis height/width)
     library_mastery:
       score: 6
       max: 10
@@ -216,19 +217,25 @@ review:
         score: 4
         max: 5
         passed: true
-        comment: 'BarChart with categoryGapRatio: 0, borderRadius, axis-level label/tickLabelStyle
-          and band sizing — idiomatic v9'
+        comment: 'BarChart band axis with categoryGapRatio: 0 and borderRadius={0}
+          for contiguous bins, axis-level label/tickLabelStyle and band sizing: idiomatic
+          v9'
       - id: LM-02
         name: Distinctive Features
         score: 2
         max: 5
-        passed: true
-        comment: sx CSS-class targeting of bar elements and grid lines; MUI Typography
-          header composed with the chart
+        passed: false
+        comment: sx targeting of .MuiBarChart-element and .MuiChartsGrid-line, and
+          an MUI Typography header composed with the chart
   verdict: APPROVED
   model: claude-opus-5-5
-  criteria_version: qc-899b86ffde.aqr-869a70087c.sg-c73b4641dd.lib-f7283eb626
+  criteria_version: qc-933b623afc.aqr-60cf7fd770.sg-461c4c05fa.lib-56c14fb5c8
   rendered_at: '2026-11-08T02:42:02Z'
+  last_kept:
+    pr: 20056
+    code: no_visible_improvement
+    note: '#20056 was kept because the review saw no visible improvement over the
+      live version.'
 impl_tags:
   dependencies: []
   techniques:
