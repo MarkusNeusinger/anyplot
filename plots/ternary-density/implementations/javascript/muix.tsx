@@ -79,7 +79,7 @@ const samplePoints = data.map((d) =>
   toXY(d[COMPONENT_A], d[COMPONENT_B], d[COMPONENT_C]),
 );
 
-const GRID_N = 46;
+const GRID_N = 84;
 const BANDWIDTH = 0.055;
 const TWO_H2 = 2 * BANDWIDTH * BANDWIDTH;
 
@@ -150,18 +150,6 @@ function TriangleGrid() {
   const ys = useYScale();
   return (
     <g>
-      {GRID_SEGMENTS.map((seg, i) => (
-        <line
-          key={i}
-          x1={xs(seg[0].x)}
-          y1={ys(seg[0].y)}
-          x2={xs(seg[1].x)}
-          y2={ys(seg[1].y)}
-          stroke={t.grid}
-          strokeWidth={1.5}
-          strokeDasharray="6 5"
-        />
-      ))}
       <path
         d={`M${xs(VERTEX_TOP.x)} ${ys(VERTEX_TOP.y)} L${xs(VERTEX_LEFT.x)} ${ys(VERTEX_LEFT.y)} L${xs(VERTEX_RIGHT.x)} ${ys(VERTEX_RIGHT.y)} Z`}
         fill="none"
@@ -423,7 +411,7 @@ export default function Chart() {
           type: "scatter",
           label: "Sample density",
           color: t.seq[0],
-          markerSize: 13,
+          markerSize: 9,
           data: densityPoints,
           valueFormatter: (_value: any, ctx: any) =>
             `${COMPONENT_A} ${aPct[ctx.dataIndex]}% · ${COMPONENT_B} ${bPct[ctx.dataIndex]}% · ${COMPONENT_C} ${cPct[ctx.dataIndex]}% — ${Math.round((densityPoints[ctx.dataIndex].rawZ / maxDensity) * 100)}% of peak density`,
