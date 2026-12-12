@@ -6,7 +6,7 @@
 import { ChartsContainer } from "@mui/x-charts/ChartsContainer";
 import { ChartsXAxis } from "@mui/x-charts/ChartsXAxis";
 import { ChartsYAxis } from "@mui/x-charts/ChartsYAxis";
-import { useXScale, useYScale } from "@mui/x-charts/hooks";
+import { AreaPlot, LinePlot } from "@mui/x-charts/LineChart";
 
 const t = window.ANYPLOT_TOKENS;
 
@@ -68,52 +68,41 @@ const ridges = groupNames.map((name, i) => {
   const bandwidth = 0.9 * sd * Math.pow(values.length, -0.2);
   const lo = sorted[0] - 3 * bandwidth;
   const hi = sorted[sorted.length - 1] + 3 * bandwidth;
-  const grid = Array.from({ length: KDE_POINTS }, (_, k) => lo + (k * (hi - lo)) / (KDE_POINTS - 1));
-  const raw = grid.map((g) => values.reduce((s, v) => s + Math.exp(-0.5 * ((g - v) / bandwidth) ** 2), 0));
-  const peak = Math.max(...raw);
-  const density = raw.map((v) => v / peak);
-  const first = density.findIndex((v) => v >= TAIL_CUTOFF);
-  const last = density.length - 1 - [...density].reverse().findIndex((v) => v >= TAIL_CUTOFF);
   const share = n > 1 ? i / (n - 1) : 0;
   return {
     name,
+    values,
+    bandwidth,
+    lo: sorted[0] - 3 * bandwidth,
+    hi: sorted[sorted.length - 1] + 3 * bandwidth,
     baseline: n - 1 - i,
-    curve: grid.slice(first, last + 1).map((x, k) => [x, density[first + k]]),
     color: rampAt(t.seqMarks, share),
   };
 });
 
-const extent = ridges.flatMap((r) => [r.curve[0][0], r.curve[r.curve.length - 1][0]]);
-const span = Math.max(...extent) - Math.min(...extent);
-const xMin = Math.min(...extent) - span * PAD_SHARE;
-const xMax = Math.max(...extent) + span * PAD_SHARE;
+const xMin = Math.min(...ridges.map((r) => r.lo));
+const xMax = Math.max(...ridges.map((r) => r.hi));
+const xPad = (xMax - xMin) * PAD_SHARE;
+// One shared grid for all ridges; each density is null where it falls below the tail cutoff
+const grid = Array.from({ length: KDE_POINTS }, (_, k) => xMin + (k * (xMax - xMin)) / (KDE_POINTS - 1));
 const baselines = ridges.map((r) => r.baseline);
+const lineSeries = ridges.map((r) => {
+  const raw = grid.map((g) => r.values.reduce((s, v) => s + Math.exp(-0.5 * ((g - v) / r.bandwidth) ** 2), 0));
+  const peak = Math.max(...raw);
+  return {
+    type: "line",
+    id: r.name,
+    label: r.name,
+    data: raw.map((v) => (v / peak >= TAIL_CUTOFF ? r.baseline + (v / peak) * PEAK_ROWS : null)),
+    area: true,
+    baseline: r.baseline,
+    color: r.color,
+    showMark: false,
+    curve: "monotoneX",
+  };
+});
 
 const TITLE = "ridgeline-basic · javascript · muix · anyplot.ai";
-
-function Ridges() {
-  const xScale = useXScale();
-  const yScale = useYScale();
-
-  return (
-    <g strokeLinejoin="round">
-      {ridges.map((r) => {
-        const base = yScale(r.baseline);
-        const top = r.curve.map(([x, d]) => `${xScale(x)},${yScale(r.baseline + d * PEAK_ROWS)}`);
-        return (
-          <path
-            key={r.name}
-            d={`M${xScale(r.curve[0][0])},${base} L${top.join(" L")} L${xScale(r.curve[r.curve.length - 1][0])},${base} Z`}
-            fill={r.color}
-            fillOpacity={0.92}
-            stroke={t.pageBg}
-            strokeWidth={2}
-          />
-        );
-      })}
-    </g>
-  );
-}
 
 export default function Chart() {
   const { width, height } = window.ANYPLOT_SIZE;
@@ -127,13 +116,14 @@ export default function Chart() {
         width={width}
         height={height - TITLE_H}
         skipAnimation
-        series={[]}
+        series={lineSeries}
         margin={{ top: 16, right: 48, bottom: 16, left: 16 }}
         xAxis={[
           {
             scaleType: "linear",
-            min: xMin,
-            max: xMax,
+            data: grid,
+            min: xMin - xPad,
+            max: xMax + xPad,
             label: HIGH,
             height: 64,
             labelStyle: { fontSize: 16, fill: t.ink },
@@ -158,9 +148,12 @@ export default function Chart() {
         sx={{
           "& .MuiChartsAxis-line": { stroke: t.inkSoft },
           "& .MuiChartsAxis-tick": { stroke: t.inkSoft },
+          "& .MuiLineChart-area": { fillOpacity: 0.92, stroke: t.pageBg, strokeWidth: 2, strokeLinejoin: "round" },
+          "& .MuiLineChart-line": { strokeWidth: 0 },
         }}
       >
-        <Ridges />
+        <AreaPlot />
+        <LinePlot />
         <ChartsXAxis />
         <ChartsYAxis />
       </ChartsContainer>
