@@ -6,13 +6,15 @@ import { ChartsContainer } from "@mui/x-charts/ChartsContainer";
 import { ChartsGrid } from "@mui/x-charts/ChartsGrid";
 import { ChartsXAxis } from "@mui/x-charts/ChartsXAxis";
 import { ChartsYAxis } from "@mui/x-charts/ChartsYAxis";
-import { useXScale, useYScale } from "@mui/x-charts/hooks";
+import { BarPlot } from "@mui/x-charts/BarChart";
 
 const t = window.ANYPLOT_TOKENS;
 
 // Constants
 const Y_PAD_SHARE = 0.08;
-const BODY_WIDTH_SHARE = 0.64;
+const BODY_GAP_RATIO = 0.36; // gap between neighbouring bodies, share of the band
+const WICK_PX = 1.6; // wick width in CSS px
+const MIN_BODY_SHARE = 0.003; // a doji body keeps this share of the price span
 const X_TICK_COUNT = 12; // about this many labelled time ticks
 const HEADER_H = 118;
 
@@ -106,6 +108,17 @@ const ySpan = yMaxRaw - yMinRaw || 1;
 const yMin = yMinRaw - ySpan * Y_PAD_SHARE;
 const yMax = yMaxRaw + ySpan * Y_PAD_SHARE;
 
+const minBody = ySpan * MIN_BODY_SHARE;
+const bodyBase = candles.map((c) => Math.min(c.open, c.close));
+const bodyLen = candles.map((c) =>
+  Math.max(Math.abs(c.close - c.open), minBody),
+);
+const isBull = candles.map((c) => c.close >= c.open);
+const pick = (values: number[], bull: boolean) =>
+  values.map((v, i) => (isBull[i] === bull ? v : null));
+const wickLen = candles.map((c) => c.high - c.low);
+const bandPx = (window.ANYPLOT_SIZE.width - 40 - 36 - 96) / candles.length;
+
 const bullishCount = candles.filter((c) => c.close >= c.open).length;
 const bearishCount = candles.length - bullishCount;
 
@@ -126,54 +139,6 @@ const legendItems = [
     color: t.palette[4],
   },
 ];
-
-function CandlesticksLayer() {
-  const xScale = useXScale("time");
-  const yScale = useYScale("price");
-  const bw = xScale.bandwidth();
-  const bodyWidth = bw * BODY_WIDTH_SHARE;
-
-  return (
-    <g>
-      {candles.map((c) => {
-        const yOpen = yScale(c.open);
-        const yClose = yScale(c.close);
-        const yHigh = yScale(c.high);
-        const yLow = yScale(c.low);
-        const cx = xScale(c.label) + bw / 2;
-        const bullish = c.close >= c.open;
-        const color = bullish ? t.palette[0] : t.palette[4];
-        const bodyTop = Math.min(yOpen, yClose);
-        const bodyHeight = Math.max(Math.abs(yClose - yOpen), 2);
-
-        return (
-          <g key={c.key}>
-            <line
-              x1={cx}
-              x2={cx}
-              y1={yHigh}
-              y2={yLow}
-              stroke={color}
-              strokeWidth={1.6}
-              strokeLinecap="round"
-            />
-            <rect
-              x={cx - bodyWidth / 2}
-              y={bodyTop}
-              width={bodyWidth}
-              height={bodyHeight}
-              fill={color}
-              stroke={t.ink}
-              strokeOpacity={0.32}
-              strokeWidth={1}
-              rx={0.5}
-            />
-          </g>
-        );
-      })}
-    </g>
-  );
-}
 
 export default function Chart() {
   const { width, height } = window.ANYPLOT_SIZE;
@@ -240,12 +205,69 @@ export default function Chart() {
         width={width}
         height={chartHeight}
         skipAnimation
-        series={[]}
+        series={[
+          {
+            type: "bar",
+            id: "wick-base",
+            stack: "wick",
+            xAxisId: "wick",
+            yAxisId: "price",
+            data: candles.map((c) => c.low),
+            color: "transparent",
+          },
+          {
+            type: "bar",
+            id: "wick-bull",
+            stack: "wick",
+            xAxisId: "wick",
+            yAxisId: "price",
+            data: pick(wickLen, true),
+            color: t.palette[0],
+          },
+          {
+            type: "bar",
+            id: "wick-bear",
+            stack: "wick",
+            xAxisId: "wick",
+            yAxisId: "price",
+            data: pick(wickLen, false),
+            color: t.palette[4],
+          },
+          {
+            type: "bar",
+            id: "body-base",
+            stack: "body",
+            xAxisId: "time",
+            yAxisId: "price",
+            data: bodyBase,
+            color: "transparent",
+          },
+          {
+            type: "bar",
+            id: "body-bull",
+            stack: "body",
+            xAxisId: "time",
+            yAxisId: "price",
+            data: pick(bodyLen, true),
+            color: t.palette[0],
+          },
+          {
+            type: "bar",
+            id: "body-bear",
+            stack: "body",
+            xAxisId: "time",
+            yAxisId: "price",
+            data: pick(bodyLen, false),
+            color: t.palette[4],
+          },
+        ]}
         margin={{ top: 20, right: 36, bottom: 20, left: 40 }}
         xAxis={[
           {
             id: "time",
             scaleType: "band",
+            categoryGapRatio: BODY_GAP_RATIO,
+            barGapRatio: -1,
             data: dateKeys,
             height: 64,
             label: DATE,
@@ -254,6 +276,14 @@ export default function Chart() {
               index % tickEvery === 0,
             tickLabelStyle: { fontSize: 14, fill: t.inkSoft },
             labelStyle: { fontSize: 16, fill: t.ink, fontWeight: 500 },
+          },
+          {
+            id: "wick",
+            scaleType: "band",
+            position: "none",
+            categoryGapRatio: 1 - WICK_PX / bandPx,
+            barGapRatio: -1,
+            data: dateKeys,
           },
         ]}
         yAxis={[
@@ -280,7 +310,7 @@ export default function Chart() {
         }}
       >
         <ChartsGrid horizontal />
-        <CandlesticksLayer />
+        <BarPlot />
         <ChartsXAxis axisId="time" />
         <ChartsYAxis axisId="price" />
       </ChartsContainer>
