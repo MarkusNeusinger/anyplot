@@ -1,7 +1,7 @@
 // anyplot.ai
 // network-weighted: Weighted Network Graph with Edge Thickness
-// Library: muix 9.16.0 | JavaScript 22.23.3
-// Quality: 86/100 | Updated: 2026-10-24
+// Library: muix 9.18.1 | JavaScript 22.23.5
+// Quality: 82/100 | Updated: 2026-12-12
 //# anyplot-orientation: square
 
 import { useState } from "react";
@@ -25,62 +25,43 @@ const EDGE_MIN_W = 2;
 const EDGE_MAX_W = 13;
 
 // Columns: set these to your data's column names
-const NODE_ID = "Lab code"; // role: node
-const NODE_LABEL = "Research institute"; // role: label
-const DOMAIN = "Research domain"; // role: group
 const SOURCE = "Source lab"; // role: source
 const TARGET = "Partner lab"; // role: target
 const WEIGHT = "Co-authored papers"; // role: weight
+const SOURCE_GROUP = "Source domain"; // role: source_group
+const TARGET_GROUP = "Partner domain"; // role: target_group
 
-// Data: replace this block with your own records
-const nodes: Array<Record<string, string>> = [
-  { [NODE_ID]: "GEN", [NODE_LABEL]: "Genomics Lab", [DOMAIN]: "Life Sciences" },
-  { [NODE_ID]: "IMM", [NODE_LABEL]: "Immunology Institute", [DOMAIN]: "Life Sciences" },
-  { [NODE_ID]: "NEU", [NODE_LABEL]: "Neuroscience Institute", [DOMAIN]: "Life Sciences" },
-  { [NODE_ID]: "MAR", [NODE_LABEL]: "Marine Biology Station", [DOMAIN]: "Life Sciences" },
-  { [NODE_ID]: "QPL", [NODE_LABEL]: "Quantum Physics Lab", [DOMAIN]: "Physical Sciences" },
-  { [NODE_ID]: "MAT", [NODE_LABEL]: "Materials Science Institute", [DOMAIN]: "Physical Sciences" },
-  { [NODE_ID]: "AST", [NODE_LABEL]: "Astrophysics Observatory", [DOMAIN]: "Physical Sciences" },
-  { [NODE_ID]: "CLI", [NODE_LABEL]: "Climate Science Center", [DOMAIN]: "Physical Sciences" },
-  { [NODE_ID]: "AIR", [NODE_LABEL]: "AI Research Center", [DOMAIN]: "Computer Science" },
-  { [NODE_ID]: "DSI", [NODE_LABEL]: "Data Science Institute", [DOMAIN]: "Computer Science" },
-  { [NODE_ID]: "ROB", [NODE_LABEL]: "Robotics Lab", [DOMAIN]: "Computer Science" },
-  { [NODE_ID]: "CHE", [NODE_LABEL]: "Chemical Engineering Lab", [DOMAIN]: "Engineering" },
-  { [NODE_ID]: "BIO", [NODE_LABEL]: "Bioengineering Institute", [DOMAIN]: "Engineering" },
-  { [NODE_ID]: "ENV", [NODE_LABEL]: "Environmental Engineering Lab", [DOMAIN]: "Engineering" },
-];
-
+// Data: replace this block with your own records, one row per collaboration
 const data: Array<Record<string, string | number>> = [
-  { [SOURCE]: "GEN", [TARGET]: "IMM", [WEIGHT]: 42 },
-  { [SOURCE]: "GEN", [TARGET]: "NEU", [WEIGHT]: 16 },
-  { [SOURCE]: "GEN", [TARGET]: "BIO", [WEIGHT]: 22 },
-  { [SOURCE]: "IMM", [TARGET]: "BIO", [WEIGHT]: 12 },
-  { [SOURCE]: "IMM", [TARGET]: "NEU", [WEIGHT]: 6 },
-  { [SOURCE]: "NEU", [TARGET]: "AIR", [WEIGHT]: 19 },
-  { [SOURCE]: "MAR", [TARGET]: "ENV", [WEIGHT]: 27 },
-  { [SOURCE]: "MAR", [TARGET]: "CLI", [WEIGHT]: 31 },
-  { [SOURCE]: "QPL", [TARGET]: "MAT", [WEIGHT]: 36 },
-  { [SOURCE]: "QPL", [TARGET]: "AST", [WEIGHT]: 21 },
-  { [SOURCE]: "MAT", [TARGET]: "CHE", [WEIGHT]: 33 },
-  { [SOURCE]: "MAT", [TARGET]: "ENV", [WEIGHT]: 9 },
-  { [SOURCE]: "AST", [TARGET]: "CLI", [WEIGHT]: 8 },
-  { [SOURCE]: "CLI", [TARGET]: "ENV", [WEIGHT]: 24 },
-  { [SOURCE]: "AIR", [TARGET]: "DSI", [WEIGHT]: 45 },
-  { [SOURCE]: "AIR", [TARGET]: "ROB", [WEIGHT]: 29 },
-  { [SOURCE]: "DSI", [TARGET]: "ROB", [WEIGHT]: 18 },
-  { [SOURCE]: "DSI", [TARGET]: "GEN", [WEIGHT]: 15 },
-  { [SOURCE]: "DSI", [TARGET]: "CLI", [WEIGHT]: 12 },
-  { [SOURCE]: "DSI", [TARGET]: "MAT", [WEIGHT]: 7 },
-  { [SOURCE]: "DSI", [TARGET]: "BIO", [WEIGHT]: 10 },
-  { [SOURCE]: "ROB", [TARGET]: "BIO", [WEIGHT]: 14 },
-  { [SOURCE]: "CHE", [TARGET]: "BIO", [WEIGHT]: 20 },
-  { [SOURCE]: "CHE", [TARGET]: "ENV", [WEIGHT]: 17 },
+  { [SOURCE]: "GEN", [TARGET]: "IMM", [WEIGHT]: 42, [SOURCE_GROUP]: "Life Sciences", [TARGET_GROUP]: "Life Sciences" },
+  { [SOURCE]: "GEN", [TARGET]: "NEU", [WEIGHT]: 16, [SOURCE_GROUP]: "Life Sciences", [TARGET_GROUP]: "Life Sciences" },
+  { [SOURCE]: "IMM", [TARGET]: "NEU", [WEIGHT]: 6, [SOURCE_GROUP]: "Life Sciences", [TARGET_GROUP]: "Life Sciences" },
+  { [SOURCE]: "QPL", [TARGET]: "MAT", [WEIGHT]: 36, [SOURCE_GROUP]: "Physical Sciences", [TARGET_GROUP]: "Physical Sciences" },
+  { [SOURCE]: "QPL", [TARGET]: "AST", [WEIGHT]: 21, [SOURCE_GROUP]: "Physical Sciences", [TARGET_GROUP]: "Physical Sciences" },
+  { [SOURCE]: "MAR", [TARGET]: "CLI", [WEIGHT]: 31, [SOURCE_GROUP]: "Life Sciences", [TARGET_GROUP]: "Physical Sciences" },
+  { [SOURCE]: "NEU", [TARGET]: "AIR", [WEIGHT]: 19, [SOURCE_GROUP]: "Life Sciences", [TARGET_GROUP]: "Computer Science" },
+  { [SOURCE]: "AIR", [TARGET]: "DSI", [WEIGHT]: 45, [SOURCE_GROUP]: "Computer Science", [TARGET_GROUP]: "Computer Science" },
+  { [SOURCE]: "AIR", [TARGET]: "ROB", [WEIGHT]: 29, [SOURCE_GROUP]: "Computer Science", [TARGET_GROUP]: "Computer Science" },
+  { [SOURCE]: "MAT", [TARGET]: "CHE", [WEIGHT]: 33, [SOURCE_GROUP]: "Physical Sciences", [TARGET_GROUP]: "Engineering" },
+  { [SOURCE]: "GEN", [TARGET]: "BIO", [WEIGHT]: 22, [SOURCE_GROUP]: "Life Sciences", [TARGET_GROUP]: "Engineering" },
+  { [SOURCE]: "MAR", [TARGET]: "ENV", [WEIGHT]: 27, [SOURCE_GROUP]: "Life Sciences", [TARGET_GROUP]: "Engineering" },
+  { [SOURCE]: "IMM", [TARGET]: "BIO", [WEIGHT]: 12, [SOURCE_GROUP]: "Life Sciences", [TARGET_GROUP]: "Engineering" },
+  { [SOURCE]: "MAT", [TARGET]: "ENV", [WEIGHT]: 9, [SOURCE_GROUP]: "Physical Sciences", [TARGET_GROUP]: "Engineering" },
+  { [SOURCE]: "AST", [TARGET]: "CLI", [WEIGHT]: 8, [SOURCE_GROUP]: "Physical Sciences", [TARGET_GROUP]: "Physical Sciences" },
+  { [SOURCE]: "CLI", [TARGET]: "ENV", [WEIGHT]: 24, [SOURCE_GROUP]: "Physical Sciences", [TARGET_GROUP]: "Engineering" },
+  { [SOURCE]: "DSI", [TARGET]: "ROB", [WEIGHT]: 18, [SOURCE_GROUP]: "Computer Science", [TARGET_GROUP]: "Computer Science" },
+  { [SOURCE]: "DSI", [TARGET]: "GEN", [WEIGHT]: 15, [SOURCE_GROUP]: "Computer Science", [TARGET_GROUP]: "Life Sciences" },
+  { [SOURCE]: "DSI", [TARGET]: "CLI", [WEIGHT]: 12, [SOURCE_GROUP]: "Computer Science", [TARGET_GROUP]: "Physical Sciences" },
+  { [SOURCE]: "DSI", [TARGET]: "MAT", [WEIGHT]: 7, [SOURCE_GROUP]: "Computer Science", [TARGET_GROUP]: "Physical Sciences" },
+  { [SOURCE]: "DSI", [TARGET]: "BIO", [WEIGHT]: 10, [SOURCE_GROUP]: "Computer Science", [TARGET_GROUP]: "Engineering" },
+  { [SOURCE]: "ROB", [TARGET]: "BIO", [WEIGHT]: 14, [SOURCE_GROUP]: "Computer Science", [TARGET_GROUP]: "Engineering" },
+  { [SOURCE]: "CHE", [TARGET]: "BIO", [WEIGHT]: 20, [SOURCE_GROUP]: "Engineering", [TARGET_GROUP]: "Engineering" },
+  { [SOURCE]: "CHE", [TARGET]: "ENV", [WEIGHT]: 17, [SOURCE_GROUP]: "Engineering", [TARGET_GROUP]: "Engineering" },
 ];
 
 // Plot: reads only data and the constants above
 interface LabNode {
   id: string;
-  label: string;
   domainName: string;
   domainIndex: number;
   weightedDegree: number;
@@ -89,26 +70,32 @@ interface LabNode {
   y: number;
 }
 
+// Nodes come from the edge list; groups and nodes are ordered by first appearance
 const domains: string[] = [];
-const nodeIndexById = new Map<string, number>();
-const layoutNodes: LabNode[] = [];
-
-for (const row of nodes) {
-  const id = String(row[NODE_ID]);
-  const dom = String(row[DOMAIN]);
-  if (!domains.includes(dom)) domains.push(dom);
-  nodeIndexById.set(id, layoutNodes.length);
-  layoutNodes.push({
-    id,
-    label: String(row[NODE_LABEL]),
-    domainName: dom,
-    domainIndex: domains.indexOf(dom),
-    weightedDegree: 0,
-    radius: NODE_MIN_R,
-    x: 0,
-    y: 0,
-  });
+const nodesById = new Map<string, LabNode>();
+for (const row of data) {
+  for (const [idCol, groupCol] of [
+    [SOURCE, SOURCE_GROUP],
+    [TARGET, TARGET_GROUP],
+  ]) {
+    const id = String(row[idCol]);
+    const dom = String(row[groupCol]);
+    if (!domains.includes(dom)) domains.push(dom);
+    if (!nodesById.has(id)) {
+      nodesById.set(id, {
+        id,
+        domainName: dom,
+        domainIndex: domains.indexOf(dom),
+        weightedDegree: 0,
+        radius: NODE_MIN_R,
+        x: 0,
+        y: 0,
+      });
+    }
+  }
 }
+const layoutNodes: LabNode[] = [...nodesById.values()].sort((a, b) => a.domainIndex - b.domainIndex);
+const nodeIndexById = new Map<string, number>(layoutNodes.map((n, i) => [n.id, i]));
 
 interface LabEdge {
   sourceIdx: number;
@@ -282,7 +269,7 @@ function WeightedNetworkOverlay({
         const x2 = Number(xScale(d.x));
         const y2 = Number(yScale(d.y));
         const tooltip: HoverInfo = {
-          label: `${s.label} ↔ ${d.label}`,
+          label: `${s.id} ↔ ${d.id}`,
           detail: `${edge.weight} (${WEIGHT})`,
           x: (x1 + x2) / 2,
           y: (y1 + y2) / 2,
@@ -328,7 +315,7 @@ function WeightedNetworkOverlay({
         const labelX = cx + cosA * (radius + 6 + toChipEdge);
         const labelY = cy + sinA * (radius + 6 + toChipEdge);
         const tooltip: HoverInfo = {
-          label: node.label,
+          label: node.id,
           detail: `${node.domainName} · weighted degree ${node.weightedDegree}`,
           x: cx,
           y: cy - radius - 10,

@@ -2,55 +2,50 @@ library: muix
 language: javascript
 specification_id: nyquist-basic
 created: '2026-06-17T22:44:07Z'
-updated: '2026-11-08T03:58:56Z'
-generated_by: claude-opus-5-5
-adopted_from: 6b5073baaef8e87bed5be05919eceb82436a7fde (6b5073baaef8e87bed5be05919eceb82436a7fde)
-workflow_run: 42444620015
+updated: '2026-12-12T20:28:52Z'
+generated_by: claude-sonnet
+workflow_run: 49021891492
 issue: 4412
-language_version: 22.23.4
-library_version: 9.17.0
+language_version: 22.23.5
+library_version: 9.18.1
 preview_url_light: https://storage.googleapis.com/anyplot-images/plots/nyquist-basic/javascript/muix/plot-light.png
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/nyquist-basic/javascript/muix/plot-dark.png
 preview_html_light: https://storage.googleapis.com/anyplot-images/plots/nyquist-basic/javascript/muix/plot-light.html
 preview_html_dark: https://storage.googleapis.com/anyplot-images/plots/nyquist-basic/javascript/muix/plot-dark.html
-quality_score: 88
+quality_score: 87
 review:
   strengths:
-  - Composes the chart from ChartsDataProvider, ChartsWrapper and ChartsSurface, and
-    draws the direction arrows in a custom SVG layer positioned with the useXScale/useYScale
-    hooks, so every arrowhead sits on the curve and is rotated to the local tangent
-    in screen space
+  - Composes the chart from ChartsDataProvider, ChartsWrapper and ChartsSurface and
+    places the direction arrows with the useXScale/useYScale hooks, so every arrowhead
+    sits on the curve and is rotated to the local tangent in screen space
   - 'Gain and phase crossovers are found from the data (interpolated between the straddling
-    rows, frequency on its log scale) rather than typed in; the values check out against
-    G(s)=1/(s(1+s)(1+0.5s)): phase crossover at omega = sqrt(2) = 1.41 rad/s on Re
-    = -1/3 (gain margin 9.5 dB), gain crossover at 0.75 rad/s'
-  - The unit circle is drawn as a parametric line on a hidden second x axis that shares
-    the visible scale, and the square window uses one span on both axes, so the circle
-    is a true circle at 1:1
-  - 'Clear visual hierarchy: a 3 px brand-green response curve over a thin dashed
-    theme-ink unit circle, the critical point in the Imprint matte-red anchor and
-    the crossovers in lavender, all distinct in both themes'
-  - The legend glyph of the unit circle is styled dashed to match its line, and the
-    computed phase and gain margins are read out in the subtitle
+    rows, frequency on its log scale); the values check out: phase crossover at sqrt(2)=1.41
+    rad/s on Re=-1/3 (gain margin 9.5 dB), gain crossover at 0.75 rad/s, phase margin
+    32.6 deg'
+  - The unit circle is a parametric line on a hidden second x axis sharing the visible
+    scale, and the window uses one span on both axes, so the circle is a true circle
+    at 1:1
+  - 'Clear hierarchy: a 3 px brand-green response over a thin dashed theme-ink unit
+    circle, the critical point in the Imprint matte-red anchor and the crossovers
+    in lavender, distinct in both themes'
   - Theme tokens threaded through title, subtitle, axis labels, ticks, grid, origin
     axes and annotation text; both renders fully legible
   weaknesses:
-  - 'Suggestion: the legend lists the entries alphabetically rather than in drawing
-    order; ordering them curve, unit circle, critical point, crossovers would read
-    more naturally.'
+  - 'Suggestion: order the legend entries as drawn (curve, unit circle, critical point,
+    crossovers) instead of alphabetically.'
   - 'Suggestion: the faint negative-frequency mirror the spec permits would show the
     closed Nyquist contour around the critical point.'
   image_description: |-
     Light render (plot-light.png):
       Background: warm off-white #FAF8F1, square 2400x2400 canvas.
-      Chrome: bold title "nyquist-basic · javascript · muix · anyplot.ai" centered at top, softer subtitle "600 frequencies from 0.40 to 25.0 rad/s · phase margin 32.6° · gain margin 9.5 dB", horizontal legend (Crossover frequencies, Critical point (-1, 0), Open-loop response G(jω), Unit circle). Axis titles "Real" and "Imaginary", ticks -1.6..1.4 and -2.0..1.0 in steps of 0.2, subtle grid on both axes, thin axes through the origin. All dark text, all readable.
-      Data: thick brand-green #009E73 Nyquist curve rising from (-1.25, -1.9) toward the origin, crossing the dashed unit circle at the lavender gain-crossover dot (-0.84, -0.54, labeled ω = 0.75 rad/s) and the negative real axis at the lavender phase-crossover dot (-0.33, 0, labeled ω = 1.41 rad/s), then curling just above the axis into the origin. Three green arrowheads along the curve point toward increasing frequency. Matte-red filled circle at (-1, 0) on the unit circle. Dashed unit circle in ink-soft, round at 1:1.
+      Chrome: bold title "nyquist-basic · javascript · muix · anyplot.ai" centered at top, soft subtitle "600 frequencies from 0.40 to 25.0 rad/s · phase margin 32.6° · gain margin 9.5 dB", horizontal legend (Crossover frequencies, Critical point (-1, 0), Open-loop response G(jω), Unit circle). Axis titles "Real" and "Imaginary", ticks -1.6..1.4 and -2.0..1.0 in 0.2 steps, subtle grid, thin axes through the origin. All dark text, all readable.
+      Data: 3 px brand-green #009E73 curve rising from about (-1.25, -1.9) toward the origin, crossing the dashed unit circle at the lavender gain-crossover dot (-0.84, -0.54, labeled ω = 0.75 rad/s) and the negative real axis at the lavender phase-crossover dot (-0.33, 0, labeled ω = 1.41 rad/s), then curling just above the axis into the origin. Three green arrowheads point toward increasing frequency. Matte-red filled circle at (-1, 0). Dashed ink-soft unit circle, round at 1:1.
       Legibility verdict: PASS
 
     Dark render (plot-dark.png):
       Background: warm near-black #1A1A17.
-      Chrome: title, subtitle, legend, axis titles, tick labels and annotation text flip to light ink; grid and origin axes light and subtle; the dashed unit circle is light grey. No dark-on-dark text anywhere.
-      Data: green curve, green arrowheads, lavender crossover dots and matte-red critical point identical to the light render; only chrome flips.
+      Chrome: title, subtitle, legend, axis titles, tick labels and annotation text in light ink; grid and origin axes light and subtle; the dashed unit circle light grey. No dark-on-dark text.
+      Data: green curve and arrowheads, lavender crossover dots and matte-red critical point identical to the light render; only chrome flips.
       Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
@@ -62,74 +57,75 @@ review:
         score: 8
         max: 8
         passed: true
-        comment: Explicit sizes (title 22, ticks 14, labels 16, annotations 15 CSS
-          px); all text readable in both themes
+        comment: Explicit sizes (title 22, subtitle 15, axis titles 16, ticks 14,
+          annotations 15 CSS px); all text readable in both themes
       - id: VQ-02
         name: No Overlap
         score: 6
         max: 6
         passed: true
         comment: Crossover labels sit clear of the curve, the unit circle and the
-          axes
+          origin axes; no text collisions
       - id: VQ-03
         name: Element Visibility
         score: 6
         max: 6
         passed: true
-        comment: 3 px curve, visible arrowheads and markers; legend glyphs match their
-          marks in both themes
+        comment: 3 px curve, visible tangent-rotated arrowheads, distinct markers;
+          legend glyphs match their marks in both themes
       - id: VQ-04
         name: Color Accessibility
         score: 2
         max: 2
         passed: true
-        comment: Green, lavender and matte red are distinct by hue and lightness;
-          marker roles also differ by size and legend
+        comment: Green curve, lavender crossovers and matte-red critical point differ
+          in hue and lightness; marker sizes and the legend also separate them
       - id: VQ-05
         name: Layout & Canvas
         score: 4
         max: 4
         passed: true
-        comment: Square canvas, square plotting area, balanced axis labels, no overflow
+        comment: Square canvas and square plotting area; the window holds the curve,
+          circle and critical point with balanced axis labels and no overflow
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
         max: 2
         passed: true
-        comment: Real / Imaginary as the spec asks; frequency unit in subtitle and
-          labels
+        comment: Real / Imaginary as the spec asks; frequency unit in the subtitle
+          and labels
       - id: VQ-07
         name: Palette Compliance
         score: 2
         max: 2
         passed: true
         comment: 'Curve #009E73, crossovers Imprint lavender, critical point the matte-red
-          semantic anchor; correct backgrounds in both themes'
+          anchor; backgrounds #FAF8F1 / #1A1A17; data colors identical across themes'
     design_excellence:
-      score: 11
+      score: 10
       max: 20
       items:
       - id: DE-01
         name: Aesthetic Sophistication
         score: 5
         max: 8
-        passed: true
-        comment: Typographic hierarchy of title, soft subtitle and legend; dashed
-          legend glyph matched to the circle
+        passed: false
+        comment: 'Beyond baseline: a soft-ink subtitle tier under the title and a
+          dashed legend glyph matched to the dashed unit circle'
       - id: DE-02
         name: Visual Refinement
         score: 3
         max: 6
-        passed: true
-        comment: Tangent-rotated arrowheads, crossover labels placed per point with
-          chosen anchors, origin axes at reduced opacity
+        passed: false
+        comment: 'Beyond baseline: arrowheads rotated to the local screen-space tangent
+          and per-point label anchors chosen to stay clear of curve and axis'
       - id: DE-03
         name: Data Storytelling
-        score: 3
+        score: 2
         max: 6
-        passed: true
-        comment: Computed margins read out in the subtitle make the stability reading
-          explicit
+        passed: false
+        comment: Data and the Notes' annotations displayed; no hierarchy chosen beyond
+          what the Notes ask
     spec_compliance:
       score: 15
       max: 15
@@ -139,28 +135,30 @@ review:
         score: 5
         max: 5
         passed: true
-        comment: Single Nyquist curve; only the elements the Notes ask for plus permitted
-          origin axes
+        comment: Single Nyquist curve; only the Notes' elements plus the permitted
+          axes through the origin
       - id: SC-02
         name: Required Features
         score: 4
         max: 4
         passed: true
-        comment: Critical point, unit circle, crossover frequency labels with margins,
-          direction arrows, 1:1 aspect, Real/Imaginary labels all present
+        comment: Critical point marker, unit circle, crossover frequency labels (margins
+          in subtitle), direction arrows, 1:1 aspect, Real/Imaginary labels all present;
+          C1-C5 met
       - id: SC-03
         name: Data Mapping
         score: 3
         max: 3
         passed: true
-        comment: Linear segments through computed points; window shows how the curve
-          passes (-1, 0)
+        comment: Linear segments through the computed points in frequency order; one
+          span on both axes; window shows how the curve passes (-1, 0)
       - id: SC-04
         name: Title & Legend
         score: 3
         max: 3
         passed: true
-        comment: Mandated title format; legend entries readable
+        comment: Mandated title format; legend entries are readable text with matching
+          glyphs
     data_quality:
       score: 15
       max: 15
@@ -170,22 +168,22 @@ review:
         score: 6
         max: 6
         passed: true
-        comment: Curve passes inside the unit circle near the critical point with
-          both crossovers, bunches into the origin at high frequency
+        comment: Curve crosses the unit circle and the negative real axis inside the
+          critical point and bunches into the origin at high frequency
       - id: DQ-02
         name: Realistic Context
         score: 5
         max: 5
         passed: true
-        comment: Classic type-1 third-order plant 1/(s(1+s)(1+0.5s)), 600 log-spaced
+        comment: Classic type-1 third-order plant G(s)=1/(s(1+s)(1+0.5s)), 600 log-spaced
           frequencies
       - id: DQ-03
         name: Appropriate Scale
         score: 4
         max: 4
         passed: true
-        comment: 'Checked: phase crossover at sqrt(2) rad/s on Re = -1/3 (GM 20log3
-          = 9.5 dB), gain crossover 0.75 rad/s, PM 32.6° all fall out of the computation'
+        comment: 'Checked: phase crossover at sqrt(2)=1.41 rad/s on Re=-1/3 (GM 20log10(3)=9.5
+          dB), gain crossover 0.75 rad/s, PM 32.6 deg, all computed from the data'
     code_quality:
       score: 10
       max: 10
@@ -195,8 +193,8 @@ review:
         score: 3
         max: 3
         passed: true
-        comment: Data/plot zones; the one helper component is needed for the scale
-          hooks
+        comment: Top-to-bottom data and plot zones; the one helper component exists
+          because the scale hooks need a child of the provider
       - id: CQ-02
         name: Reproducibility
         score: 2
@@ -214,8 +212,8 @@ review:
         score: 2
         max: 2
         passed: true
-        comment: Short crossover interpolation and arc-length loop; no library helper
-          exists for them
+        comment: Short crossover interpolation and arc-length loop; no library call
+          computes them
       - id: CQ-05
         name: Output & API
         score: 1
@@ -231,28 +229,31 @@ review:
         name: Idiomatic Usage
         score: 4
         max: 5
-        passed: true
+        passed: false
         comment: Composition with ChartsDataProvider/ChartsWrapper/ChartsSurface,
-          multiple axis ids, data-series CSS selectors
+          multiple axis ids (hidden circle axis sharing the scale), data-series CSS
+          selectors
       - id: LM-02
         name: Distinctive Features
         score: 3
         max: 5
-        passed: true
-        comment: useXScale/useYScale hooks drive a custom SVG annotation layer; ChartsReferenceLine
-          for origin axes
+        passed: false
+        comment: useXScale/useYScale hooks drive a custom SVG layer for the arrows
+          and labels; ChartsReferenceLine for the origin axes
   verdict: APPROVED
   model: claude-opus-5-5
-  criteria_version: qc-899b86ffde.aqr-869a70087c.sg-c73b4641dd.lib-f7283eb626
-  rendered_at: '2026-11-08T03:55:59Z'
+  criteria_version: qc-933b623afc.aqr-60cf7fd770.sg-461c4c05fa.lib-56c14fb5c8
+  rendered_at: '2026-12-12T20:25:58Z'
 impl_tags:
   dependencies: []
   techniques:
   - annotations
   - layer-composition
+  - html-export
   patterns:
   - data-generation
   dataprep:
   - interpolation
   styling:
   - publication-ready
+  - grid-styling

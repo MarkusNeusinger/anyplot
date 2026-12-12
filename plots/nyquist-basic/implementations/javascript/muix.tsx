@@ -1,7 +1,7 @@
 // anyplot.ai
 // nyquist-basic: Nyquist Plot for Control Systems
-// Library: muix 9.17.0 | JavaScript 22.23.4
-// Quality: 88/100 | Updated: 2026-11-08
+// Library: muix 9.18.1 | JavaScript 22.23.5
+// Quality: 87/100 | Updated: 2026-12-12
 //# anyplot-orientation: square
 import { ChartsDataProvider } from "@mui/x-charts/ChartsDataProvider";
 import { ChartsWrapper } from "@mui/x-charts/ChartsWrapper";
@@ -44,7 +44,7 @@ const data = Array.from({ length: 600 }, (_, k) => {
 });
 
 // Plot: reads only data and the constants above
-const rows = [...data].sort((a, b) => a[FREQUENCY] - b[FREQUENCY]);
+const rows = data.filter((d) => [FREQUENCY, REAL, IMAGINARY].every((c) => d[c] != null)).sort((a, b) => a[FREQUENCY] - b[FREQUENCY]);
 const re = rows.map((d) => d[REAL]);
 const im = rows.map((d) => d[IMAGINARY]);
 const unitMatch = FREQUENCY.match(/\(([^)]+)\)/);
