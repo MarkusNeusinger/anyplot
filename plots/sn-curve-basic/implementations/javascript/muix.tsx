@@ -35,13 +35,14 @@ const Y_TICK_TARGET = 5;
 const FIT_POINTS = 80;
 const SUPERSCRIPT = ["⁰", "¹", "²", "³", "⁴", "⁵", "⁶", "⁷", "⁸", "⁹"];
 
+// Material properties of the tested steel, in the stress unit of the records
+const material = { ultimateStrength: 760, yieldStrength: 620, enduranceLimit: 380 };
+
 // Columns: set these to your data's column names
 const CYCLES = "Cycles to failure, N"; // role: cycles
 const STRESS = "Stress amplitude (MPa)"; // role: stress
 
 // Data: replace this block with your own records, one object per row
-// Material properties of the tested steel, in the stress unit of the records
-const material = { ultimateStrength: 760, yieldStrength: 620, enduranceLimit: 380 };
 // Constant-amplitude coupon tests: three specimens per stress level, their lives
 // scattered around a Basquin curve that reaches the endurance limit at 10⁶ cycles
 const data = (() => {
@@ -63,9 +64,11 @@ const data = (() => {
 // Plot: reads only data and the constants above
 const stressUnit = /\(([^)]+)\)/.exec(STRESS)?.[1] ?? "";
 const enduranceLimit = material.enduranceLimit;
+// A log axis draws only positive numbers: rows with a missing or non-positive value are skipped
+const rows = data.filter((d) => d[CYCLES] > 0 && d[STRESS] > 0);
 
 // Basquin fit S = A · N^b, least squares in log-log space over the finite-life specimens
-const finite = data.filter((d) => d[STRESS] > enduranceLimit);
+const finite = rows.filter((d) => d[STRESS] > enduranceLimit);
 const logN = finite.map((d) => Math.log10(d[CYCLES]));
 const logS = finite.map((d) => Math.log10(d[STRESS]));
 const meanLogN = logN.reduce((a, b) => a + b, 0) / logN.length;
@@ -80,13 +83,13 @@ const rSquared = 1 - ssRes / ssTot;
 const logKnee = (Math.log10(enduranceLimit) - basquinLogA) / basquinExponent;
 
 // Axis extents in log space: the data, the knee and every limit line inside the drawing area
-const allLogN = data.map((d) => Math.log10(d[CYCLES]));
+const allLogN = rows.map((d) => Math.log10(d[CYCLES]));
 const logNLo = Math.min(...allLogN);
 const logNHi = Math.max(...allLogN, logKnee);
 const logNSpan = logNHi - logNLo;
 const xMin = 10 ** (logNLo - logNSpan * X_PAD_SHARE);
 const xMax = 10 ** (logNHi + logNSpan * PLATEAU_SHARE);
-const stressValues = [...data.map((d) => d[STRESS]), ...LIMIT_LINES.map((l) => material[l.key])];
+const stressValues = [...rows.map((d) => d[STRESS]), ...LIMIT_LINES.map((l) => material[l.key])];
 const logSLo = Math.log10(Math.min(...stressValues));
 const logSHi = Math.log10(Math.max(...stressValues));
 const logSPad = (logSHi - logSLo) * Y_PAD_SHARE;
@@ -121,12 +124,12 @@ const regions = REGION_NAMES.map((name, i) => ({ name, from: regionEdges[i], to:
   (r) => r.to > r.from,
 );
 
-const specimens = data.map((d, i) => ({ id: `specimen-${i}`, x: d[CYCLES], y: d[STRESS] }));
-const levelCount = new Set(data.map((d) => d[STRESS])).size;
+const specimens = rows.map((d, i) => ({ id: `specimen-${i}`, x: d[CYCLES], y: d[STRESS] }));
+const levelCount = new Set(rows.map((d) => d[STRESS])).size;
 const kneeExponent = [...String(Math.floor(logKnee))].map((digit) => SUPERSCRIPT[Number(digit)]).join("");
 
 const TITLE = "sn-curve-basic · javascript · muix · anyplot.ai";
-const SUBTITLE = `n = ${data.length} · ${levelCount} stress levels · ${FIT_LABEL} S = ${Math.round(
+const SUBTITLE = `n = ${rows.length} · ${levelCount} stress levels · ${FIT_LABEL} S = ${Math.round(
   10 ** basquinLogA,
 )} · N^${basquinExponent.toFixed(3).replace("-", "−")} (R² = ${rSquared.toFixed(2)}) · knee at N = ${(
   10 ** (logKnee - Math.floor(logKnee))
