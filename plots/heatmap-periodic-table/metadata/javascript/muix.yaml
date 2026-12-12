@@ -2,60 +2,57 @@ library: muix
 language: javascript
 specification_id: heatmap-periodic-table
 created: '2026-06-15T05:23:45Z'
-updated: '2026-10-23T14:55:37Z'
-generated_by: claude-opus
-workflow_run: 39971735583
+updated: '2026-12-12T18:15:45Z'
+generated_by: claude-sonnet
+workflow_run: 49008055515
 issue: 8659
-language_version: 22.23.3
-library_version: 9.16.0
+language_version: 22.23.5
+library_version: 9.18.1
 preview_url_light: https://storage.googleapis.com/anyplot-images/plots/heatmap-periodic-table/javascript/muix/plot-light.png
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/heatmap-periodic-table/javascript/muix/plot-dark.png
 preview_html_light: https://storage.googleapis.com/anyplot-images/plots/heatmap-periodic-table/javascript/muix/plot-light.html
 preview_html_dark: https://storage.googleapis.com/anyplot-images/plots/heatmap-periodic-table/javascript/muix/plot-dark.html
-quality_score: 90
+quality_score: 83
 review:
   strengths:
-  - 'Canonical periodic-table layout driven by the records: 18 groups x 7 periods,
-    lanthanides and actinides placed in atomic-number order in two detached rows below
-    a visible gap, with dashed 57–71 and 89–103 placeholder tiles marking the group-3
-    gap in periods 6 and 7'
-  - 'Idiomatic MUI X v9 composition: ChartsDataProvider + ChartsSurface with hidden
-    linear axes, custom tiles drawn through the useXScale / useYScale / useZColorScale
-    hooks, and the zAxis continuous colorMap feeding ContinuousColorLegend, so tiles
-    and color bar share one scale'
-  - 'Correct imprint_seq ramp (t.seq #009E73 → #4467A3) for a unipolar property, identical
-    in both themes, with real Pauling electronegativity values (F 3.98, Fr 0.70, Cs
-    0.79, Au 2.54) and greyed theme-adaptive tiles for elements without a value'
-  - 'Tile text switches between #1A1A17 and #F0EFE8 by the WCAG luminance of each
-    fill, keeping symbol, atomic number and value legible on every tile in both renders'
-  - 'The color legend sits in the table''s own empty band between groups 2 and 13,
-    labelled with property and unit, its endpoints naming the extreme elements (Low:
-    Fr 0.70, High: F 3.98), plus a ''Grey tiles'' key line'
-  - 'Clear typographic hierarchy: bold sans element symbols, monospace atomic numbers
-    and values, and a subtitle stating the trend direction toward fluorine and francium'
+  - 'Canonical periodic-table layout derived from the records: 18 groups x 7 periods,
+    lanthanides and actinides in atomic-number order in two detached rows below a
+    visible gap, with dashed 57-71 / 89-103 placeholders at group 3'
+  - Imprint imprint_seq fields ramp per theme (t.seqFields via rampAt), so tiles span
+    a wide lightness range and the gradient toward F reads at a glance in both themes
+  - Tile text switches between dark and light ink with MUI's getLuminance, keeping
+    symbols, atomic numbers and values legible on every fill
+  - Color legend placed in the table's empty band between groups 2 and 13, with endpoints
+    naming the extreme elements (Fr 0.70, F 3.98) and a key for the grey no-value
+    tiles
+  - 'Clear typographic hierarchy: bold sans symbols, monospace atomic numbers and
+    values, a subtitle that states the trend'
   weaknesses:
-  - 'CQ-01 (code): lines 98–105 define a standalone `textOn()` helper that writes
-    out the WCAG relative-luminance formula → inline the choice at the call site with
-    MUI''s own `getLuminance(fill) > 0.18` from `@mui/material/styles` and drop the
-    function. Likely cause: hand-rolled luminance helper instead of the installed
-    MUI color utility.'
-  - 'Suggestion: a few intermediate ticks on the color bar (e.g. 1.0, 2.0, 3.0) would
-    let readers place the many mid-range teal tiles without reading their printed
-    values.'
-  - 'Suggestion: the mid-range tiles (about 1.3–2.3) share very similar teal shades;
-    a slightly larger color-bar thickness would make the gradient easier to match
-    against them.'
+  - 'LM-01 (code): the file draws the data: the Tiles layer component (lines 107-157)
+    draws every element as its own SVG <rect> and <text> from the file''s tiles array,
+    beside an empty series={[]} (line 180), so MUI X never receives the values → hand
+    the records to MUI X as a scatter series ({x: col, y: row, z: value}) colored
+    through the zAxis colorMap, with a slots.marker tile component that MUI X calls
+    per datum. Likely cause: a layer component reading useXScale()/useZColorScale()
+    instead of a series.'
+  - 'SC-03 (both): the color bar is labelled only at its ends (''Low: Fr 0.70'', ''High:
+    F 3.98''), so a value cannot be read off any intermediate color → labelled round
+    ticks across the range, e.g. 1.0, 1.5, 2.0, 2.5, 3.0, 3.5. Likely cause: ContinuousColorLegend
+    given only minLabel/maxLabel, with no tick labels drawn under the bar.'
+  - 'Suggestion: on the dark render the low-end olive tiles (Fr, Cs, K, Rb) sit close
+    in lightness to the #3E3E3A no-value grey; a lighter or outlined no-value tile
+    would set the two further apart.'
   image_description: |-
     Light render (plot-light.png):
       Background: warm off-white #FAF8F1, no white panel.
-      Chrome: title "heatmap-periodic-table · javascript · muix · anyplot.ai" in dark ink at the top centre, a grey subtitle on the electronegativity trend below it; color-bar title "Pauling electronegativity (Pauling scale, dimensionless)", end labels "Low: Fr 0.70" / "High: F 3.98" and the italic "Grey tiles: no Pauling electronegativity value" key, all in dark ink and readable. No axes or grid (none needed).
-      Data: 118 equal square tiles with a small gap in the canonical layout; lanthanide and actinide rows detached below a visible gap, dashed 57–71 / 89–103 placeholders at group 3. Tiles colored by imprint_seq from brand green #009E73 (Fr, Cs, K) to blue #4467A3 (F); noble gases He/Ne/Ar/Rn, Pm/Eu/Tb/Yb, Lr and 104–118 are grey #CCCBC3 with dark-grey text. Each tile shows atomic number top-left, bold symbol centred, value below; text flips dark/light with tile luminance (light on F, O, N, Au, Xe, I; dark elsewhere).
+      Chrome: title "heatmap-periodic-table · javascript · muix · anyplot.ai" in dark ink at top centre, grey subtitle on the electronegativity trend; color-bar title "Pauling electronegativity (Pauling scale, dimensionless)", end labels "Low: Fr 0.70" / "High: F 3.98" and the italic grey-tile key, all dark ink and readable. No axes or grid (none needed).
+      Data: 118 equal square tiles with a small gap in the canonical layout; lanthanide and actinide rows detached below a visible gap, dashed 57-71 / 89-103 placeholders at group 3. Tiles colored by the imprint_seq light fields ramp, mint #66E2B2 (Fr, Cs, K) through #009E73 to navy and deep purple (F). No-value tiles (He, Ne, Ar, Rn, Pm, Eu, Tb, Yb, Lr, 104-118) grey #CCCBC3 with grey text. Atomic number top-left, bold symbol centred, value below; text dark on light fills, light on C, N, O, F, Cl, Br, Kr, I, Xe, Au, W.
       Legibility verdict: PASS
 
     Dark render (plot-dark.png):
       Background: warm near-black #1A1A17.
-      Chrome: title, subtitle, color-bar title, end labels and grey-tile key all in light ink and readable; no dark-on-dark text.
-      Data: tile colors identical to the light render (same imprint_seq ramp, same per-tile text color); only the no-value tiles flip to dark grey #3E3E3A with light-grey text, and the dashed placeholders show a light-grey outline. Brand green clearly visible.
+      Chrome: title, subtitle, color-bar title, end labels and grey-tile key in light ink and readable; no dark-on-dark text.
+      Data: same layout; tiles use the dark fields ramp, dark olive #404C02 (Fr, Cs) through #009E73 to pale lavender #CDD9FF (F), so the ramp stops flip by theme as required. Light text on olive/green tiles, dark text on the brighter teal, blue and lavender tiles (O, F, N, Cl, Br, Kr). No-value tiles dark grey #3E3E3A with light-grey text; placeholders with a light-grey dashed outline. Brand green clearly visible.
       Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
@@ -67,51 +64,52 @@ review:
         score: 8
         max: 8
         passed: true
-        comment: Explicit sizes (title 24, symbols 28 bold, numbers/values 14 mono,
-          legend 15–17 px CSS); every label readable in both themes thanks to luminance-based
-          tile text
+        comment: All text has explicit sizes (24 px title, 17 px subtitle and legend
+          title, 28 px bold symbols, 14 px monospace numbers) and reads clearly in
+          both themes; tile text switches dark/light with the fill luminance
       - id: VQ-02
         name: No Overlap
         score: 6
         max: 6
         passed: true
-        comment: No collisions; the color legend sits in the empty band of periods
-          1–3
+        comment: 'No collisions: the color legend sits in the empty band between groups
+          2 and 13, and tile labels stay inside their tiles'
       - id: VQ-03
         name: Element Visibility
         score: 6
         max: 6
         passed: true
-        comment: All 118 tiles and the no-value grey tiles clearly visible on both
-          backgrounds; color bar and placeholders visible
+        comment: All 118 tiles and the two dashed f-block placeholders are clearly
+          visible in both themes
       - id: VQ-04
         name: Color Accessibility
         score: 2
         max: 2
         passed: true
-        comment: Green→blue sequential ramp is CVD-safe; values printed on tiles as
-          a second channel
+        comment: Ramp is monotonic in lightness, so values read without hue; no red-green
+          signal
       - id: VQ-05
         name: Layout & Canvas
         score: 4
         max: 4
         passed: true
-        comment: Table fills the 3200x1800 canvas, centred, balanced margins, nothing
-          cut off
+        comment: Table and legend use the 3200x1800 canvas well, balanced margins,
+          nothing cut off
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
         max: 2
         passed: true
-        comment: Color bar titled with property and unit (Pauling scale, dimensionless);
-          no axes needed for a fixed layout
+        comment: N/A for axes (fixed table layout); color-bar title names the property
+          and its unit
       - id: VQ-07
         name: Palette Compliance
         score: 2
         max: 2
         passed: true
-        comment: 'imprint_seq via t.seq, correct #FAF8F1 / #1A1A17 backgrounds, data
-          colors identical across themes'
+        comment: 'Tiles use the Imprint imprint_seq fields stops of each theme (t.seqFields:
+          mint to navy to purple on light, olive to green to lavender on dark); backgrounds
+          #FAF8F1 / #1A1A17'
     design_excellence:
       score: 14
       max: 20
@@ -121,26 +119,25 @@ review:
         score: 6
         max: 8
         passed: true
-        comment: 'Deliberate type hierarchy beyond the baseline: bold sans symbols
-          against monospace atomic numbers and values, subdued subtitle, italic legend
-          key'
+        comment: 'Deliberate typographic hierarchy beyond the baseline: bold sans
+          symbols, monospace atomic numbers and values, a softer-ink subtitle under
+          the title'
       - id: DE-02
         name: Visual Refinement
         score: 4
         max: 6
         passed: true
-        comment: Color legend nested into the table's empty band, dashed range placeholders
-          at group 3, consistent 2 px tile inset and centred square pitch
+        comment: Color legend placed in the table's natural empty band, dashed 57-71
+          / 89-103 placeholder tiles, consistent tile inset
       - id: DE-03
         name: Data Storytelling
         score: 4
         max: 6
         passed: true
-        comment: Subtitle states the trend direction (toward F, away from Fr) and
-          the color-bar endpoints name the extreme elements, guiding the eye to the
-          corners
+        comment: Subtitle frames the periodic trend toward F / away from Fr, and the
+          color-bar endpoints name the extreme elements
     spec_compliance:
-      score: 15
+      score: 14
       max: 15
       items:
       - id: SC-01
@@ -148,30 +145,30 @@ review:
         score: 5
         max: 5
         passed: true
-        comment: Periodic-table heatmap with the canonical fixed layout
+        comment: Periodic-table heatmap in the canonical fixed layout
       - id: SC-02
         name: Required Features
         score: 4
         max: 4
         passed: true
-        comment: Canonical 18x7 layout with detached f-block rows and group-3 gap;
-          equal square tiles with gap; symbol + corner atomic number + value below;
-          luminance-switched text; sequential map; color bar with name and unit; greyed
-          no-value tiles — all present
+        comment: 'All Notes and A-good-version bullets met: 18x7 layout, detached
+          f-block rows with the group-3 gap, equal square tiles with gap, symbol +
+          corner atomic number + value below, luminance-switched text, sequential
+          map, labelled color bar, greyed no-value tiles'
       - id: SC-03
         name: Data Mapping
-        score: 3
+        score: 2
         max: 3
-        passed: true
-        comment: Every element at its group/period; tile size fixed, only color encodes
-          the value
+        passed: false
+        comment: Every element at its group and period, tile size fixed; but the color
+          bar is labelled only at its ends 0.70 and 3.98 (defect line)
       - id: SC-04
         name: Title & Legend
         score: 3
         max: 3
         passed: true
-        comment: Title matches the required format; legend labels readable text, not
-          identifiers
+        comment: Title matches the required format; legend title and end labels are
+          reader text
     data_quality:
       score: 15
       max: 15
@@ -181,8 +178,8 @@ review:
         score: 6
         max: 6
         passed: true
-        comment: Shows the full table, both periodic trends, anomalies (Au, W, Pb)
-          and no-value tiles in main body and f-block
+        comment: Full table with both periodic trends, anomalies (Au, W, Pb) and no-value
+          tiles in the main body and the f-block
       - id: DQ-02
         name: Realistic Context
         score: 5
@@ -195,19 +192,19 @@ review:
         max: 4
         passed: true
         comment: 'Checked against standard Pauling values: F 3.98, O 3.44, Cl 3.16,
-          Kr 3.00, Fr 0.70, Cs 0.79, Au 2.54, W 2.36, Pb 2.33; color-bar range 0.70–3.98
+          Kr 3.00, Fr 0.70, Cs 0.79, Au 2.54, W 2.36, Pb 2.33; color-bar range 0.70-3.98
           computed from the data'
     code_quality:
-      score: 9
+      score: 10
       max: 10
       items:
       - id: CQ-01
         name: KISS Structure
-        score: 2
+        score: 3
         max: 3
         passed: true
-        comment: Standalone textOn() helper (lines 98–105) beyond the React components
-          the harness needs (defect line)
+        comment: Reads top to bottom; the Tiles layer component is what the harness
+          and library pattern need; rampAt is the library prompt's helper
       - id: CQ-02
         name: Reproducibility
         score: 2
@@ -225,7 +222,8 @@ review:
         score: 2
         max: 2
         passed: true
-        comment: Layout derived from the records, limits from data; appropriate complexity
+        comment: Appropriate complexity; luminance from MUI's getLuminance, ramp via
+          the prompt's rampAt
       - id: CQ-05
         name: Output & API
         score: 1
@@ -234,35 +232,38 @@ review:
         comment: Default-exported component sized to ANYPLOT_SIZE, skipAnimation,
           current v9 API
     library_mastery:
-      score: 7
+      score: 0
       max: 10
       items:
       - id: LM-01
         name: Idiomatic Usage
-        score: 4
+        score: 0
         max: 5
-        passed: true
-        comment: v9 composition API (ChartsDataProvider + ChartsSurface) with scale
-          hooks instead of hand-computed geometry
+        passed: false
+        comment: 'The file draws the data: its Tiles layer component draws every tile
+          as SVG beside series={[]} (defect line)'
       - id: LM-02
         name: Distinctive Features
-        score: 3
+        score: 0
         max: 5
-        passed: true
-        comment: zAxis continuous colorMap consumed by both useZColorScale and ContinuousColorLegend
-          — a MUI X-specific shared color scale
+        passed: false
+        comment: '0 by the drawing route: the zAxis colorMap and ContinuousColorLegend
+          serve tiles the file draws itself'
   verdict: APPROVED
   model: claude-opus-5-5
-  criteria_version: qc-899b86ffde.aqr-869a70087c.sg-c73b4641dd.lib-03c2486144
-  rendered_at: '2026-10-23T14:52:18Z'
+  criteria_version: qc-933b623afc.aqr-60cf7fd770.sg-461c4c05fa.lib-56c14fb5c8
+  rendered_at: '2026-12-12T18:11:36Z'
+  drawn_by_file: file
 impl_tags:
   dependencies: []
   techniques:
   - colorbar
-  - custom-colormap
-  - annotations
-  patterns:
-  - data-generation
+  - custom-legend
+  - layer-composition
+  - html-export
+  patterns: []
   dataprep: []
   styling:
+  - custom-colormap
+  - minimal-chrome
   - publication-ready
