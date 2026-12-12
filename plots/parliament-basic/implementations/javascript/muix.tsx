@@ -21,8 +21,8 @@ const BOTTOM_PAD_SHARE = 0.13;
 const X_PAD_SHARE = 0.12;
 
 // Columns: set these to your data's column names
-const PARTY = "Party"; // role: category
-const SEATS = "Seats"; // role: value
+const PARTY = "Party"; // role: party
+const SEATS = "Seats"; // role: seats
 
 // Data: replace this block with your own records
 const data: Array<Record<string, string | number>> = [
