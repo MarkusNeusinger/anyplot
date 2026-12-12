@@ -94,11 +94,18 @@ const violins = categories.map((cat) => {
 });
 
 // The doses are ordered, so the violins take steps of the sequential ramp in their order
-const [seqA, seqB] = [t.seq[0], t.seq[1]].map((hex) => [16, 8, 0].map((s) => (parseInt(hex.slice(1), 16) >> s) & 255));
-const groupColor = categories.map((_, i) => {
-  const f = categories.length > 1 ? i / (categories.length - 1) : 0;
-  return `rgb(${seqA.map((v, c) => Math.round(v + (seqB[c] - v) * f)).join(",")})`;
-});
+// (marks ramp of the theme; the first step is the brand green t.palette[0] on light)
+const RAMP_SPAN = 0.7; // share of the ramp the steps cover
+const rampAt = (stops, x) => {
+  const i = Math.max(1, stops.findIndex(([p]) => p >= x));
+  const [[p0, c0], [p1, c1]] = [stops[i - 1], stops[i]];
+  const f = (x - p0) / (p1 - p0);
+  const ch = (c, k) => parseInt(c.slice(1 + 2 * k, 3 + 2 * k), 16);
+  return `rgb(${[0, 1, 2].map((k) => Math.round(ch(c0, k) + (ch(c1, k) - ch(c0, k)) * f)).join(",")})`;
+};
+const groupColor = categories.map((_, i) =>
+  i === 0 ? t.palette[0] : rampAt(t.seqMarks, (i / (categories.length - 1)) * RAMP_SPAN),
+);
 
 const gridMin = Math.min(...violins.map((v) => v.grid[0]));
 const gridMax = Math.max(...violins.map((v) => v.grid[GRID_N - 1]));
