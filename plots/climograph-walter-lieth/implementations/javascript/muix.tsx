@@ -277,7 +277,7 @@ export default function Chart() {
             width: 76,
             tickInterval: yTicks,
             label: TEMPERATURE,
-            labelStyle: { fontSize: 15, fill: t.ink },
+            labelStyle: { fontSize: 16, fill: t.ink },
             tickLabelStyle: { fontSize: 14, fill: t.inkSoft },
           },
           {
@@ -294,7 +294,7 @@ export default function Chart() {
                   ? Math.round(v * WL_PRECIP_RATIO)
                   : Math.round(PRECIP_COMPRESS_MM + (v - COMPRESS_Y) * WL_PRECIP_RATIO * COMPRESS_RATIO)
               }`,
-            labelStyle: { fontSize: 15, fill: t.ink },
+            labelStyle: { fontSize: 16, fill: t.ink },
             tickLabelStyle: { fontSize: 14, fill: t.inkSoft },
           },
         ]}
