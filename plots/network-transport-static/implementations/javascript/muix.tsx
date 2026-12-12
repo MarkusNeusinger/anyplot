@@ -5,6 +5,7 @@
 //# anyplot-orientation: square
 
 import { ChartsContainer } from "@mui/x-charts/ChartsContainer";
+import { ScatterPlot } from "@mui/x-charts/ScatterChart";
 import { useXScale, useYScale } from "@mui/x-charts/hooks";
 
 const t = window.ANYPLOT_TOKENS;
@@ -162,6 +163,20 @@ const ys = stationList.map((s) => s.y);
 const xDomain = [Math.min(...xs), Math.max(...xs)];
 const yDomain = [Math.min(...ys), Math.max(...ys)];
 
+// One scatter series per marker radius: the library draws every station at its data coordinates
+const stationRadii = [...new Set(stationList.map((s) => s.radius))];
+const stationSeries = stationRadii.map((radius) => {
+  const group = stationList.filter((s) => s.radius === radius);
+  return {
+    type: "scatter" as const,
+    id: `stations-${radius}`,
+    label: group.map((s) => s.label).join(", "),
+    markerSize: radius,
+    color: group.some((s) => s.isHub) ? t.ink : t.elevatedBg,
+    data: group.map((s) => ({ x: s.x, y: s.y, id: s.id })),
+  };
+});
+
 function TransportNetworkOverlay() {
   const xScale = useXScale();
   const yScale = useYScale();
@@ -275,19 +290,25 @@ function TransportNetworkOverlay() {
         </g>
       ))}
 
+    </g>
+  );
+}
+
+function StationLabels() {
+  const xScale = useXScale();
+  const yScale = useYScale();
+
+  return (
+    <g fontFamily={FONT}>
       {stationList.map((station) => {
         const cx = Number(xScale(station.x));
         const cy = Number(yScale(station.y));
         const r = station.radius;
-        const fill = station.isHub ? t.ink : t.elevatedBg;
         const codeColor = station.isHub ? t.pageBg : t.ink;
 
         if (station.isHub) {
           return (
             <g key={station.id}>
-              <circle cx={cx} cy={cy} r={r} fill={fill} stroke={t.ink} strokeWidth={2}>
-                <title>{`${station.label} — major interchange, ${station.degree} connecting routes`}</title>
-              </circle>
               <text
                 x={cx}
                 y={cy}
@@ -331,9 +352,6 @@ function TransportNetworkOverlay() {
 
         return (
           <g key={station.id}>
-            <circle cx={cx} cy={cy} r={r} fill={fill} stroke={t.ink} strokeWidth={2}>
-              <title>{`${station.label} (${station.id}) — ${station.degree} connecting route${station.degree === 1 ? "" : "s"}`}</title>
-            </circle>
             <text
               x={cx}
               y={cy}
@@ -418,12 +436,15 @@ export default function Chart() {
         width={W}
         height={chartH}
         skipAnimation
-        series={[]}
+        series={stationSeries}
         margin={PLOT_MARGIN}
+        sx={{ "& circle": { stroke: t.ink, strokeWidth: 2 } }}
         xAxis={[{ min: xDomain[0], max: xDomain[1], scaleType: "linear", position: "none" }]}
         yAxis={[{ min: yDomain[0], max: yDomain[1], scaleType: "linear", position: "none" }]}
       >
         <TransportNetworkOverlay />
+        <ScatterPlot />
+        <StationLabels />
       </ChartsContainer>
       <div style={{ height: CAPTION_H, display: "flex", alignItems: "center", justifyContent: "center" }}>
         <span style={{ fontSize: 14, color: t.inkSoft }}>
