@@ -89,19 +89,21 @@ const poleRows = rows.map((d) => {
   };
 });
 
-// Each plane's own great circle: its lines run from strike to strike, plunging by the
+// Great circle of a plane (radians): its lines run from strike to strike, plunging by the
 // apparent dip atan(tan(dip) · cos(trend − dip direction))
-const planeArcs = rows.map((d) => {
-  const dip = (d[DIP] as number) * RAD;
-  const dipDir = (d[DIP_DIRECTION] as number) * RAD;
-  const pts = Array.from({ length: CURVE_STEPS + 1 }, (_, k) => {
+const greatCircle = (dip: number, dipDir: number) =>
+  Array.from({ length: CURVE_STEPS + 1 }, (_, k) => {
     const trend = dipDir - Math.PI / 2 + (k * Math.PI) / CURVE_STEPS;
     const apparent = Math.atan(Math.tan(dip) * Math.cos(trend - dipDir));
     const r = Math.SQRT2 * Math.sin((Math.PI / 2 - apparent) / 2);
     return { x: r * Math.sin(trend), y: r * Math.cos(trend) };
   });
-  return { color: t.palette[features.indexOf(d[FEATURE] as string)], pts };
-});
+
+// Each plane's own great circle
+const planeArcs = rows.map((d) => ({
+  color: t.palette[features.indexOf(d[FEATURE] as string)],
+  pts: greatCircle((d[DIP] as number) * RAD, (d[DIP_DIRECTION] as number) * RAD),
+}));
 
 // Mean plane per feature: the normalised sum of its pole axes, each turned to agree with the first
 const meanPlanes = features.map((feature, i) => {
@@ -118,27 +120,14 @@ const meanPlanes = features.map((feature, i) => {
   const plunge = Math.asin((down * sum[2]) / len);
   const dip = Math.PI / 2 - plunge;
   const dipDir = Math.atan2(down * sum[1], down * sum[0]) + Math.PI;
-  const pts = Array.from({ length: CURVE_STEPS + 1 }, (_, k) => {
-    const trend = dipDir - Math.PI / 2 + (k * Math.PI) / CURVE_STEPS;
-    const apparent = Math.atan(Math.tan(dip) * Math.cos(trend - dipDir));
-    const r = Math.SQRT2 * Math.sin((Math.PI / 2 - apparent) / 2);
-    return { x: r * Math.sin(trend), y: r * Math.cos(trend) };
-  });
-  return { feature, color: t.palette[i], pts };
+  return { feature, color: t.palette[i], pts: greatCircle(dip, dipDir) };
 });
 
 // Net graticule: N-S striking great circles every NET_STEP_DEG of dip, and small circles about the N-S axis
 const netCurves: { x: number; y: number }[][] = [];
 for (let deg = NET_STEP_DEG; deg < 90; deg += NET_STEP_DEG) {
   for (const dipDir of [90 * RAD, 270 * RAD]) {
-    netCurves.push(
-      Array.from({ length: CURVE_STEPS + 1 }, (_, k) => {
-        const trend = dipDir - Math.PI / 2 + (k * Math.PI) / CURVE_STEPS;
-        const apparent = Math.atan(Math.tan(deg * RAD) * Math.cos(trend - dipDir));
-        const r = Math.SQRT2 * Math.sin((Math.PI / 2 - apparent) / 2);
-        return { x: r * Math.sin(trend), y: r * Math.cos(trend) };
-      }),
-    );
+    netCurves.push(greatCircle(deg * RAD, dipDir));
   }
 }
 for (let deg = NET_STEP_DEG; deg < 180; deg += NET_STEP_DEG) {
