@@ -56,34 +56,37 @@ const RESPONSE_SEM = "Response SEM (%)"; // role: response_sem
 
 // Data: replace this block with your own records
 const data = [
-  { [COMPOUND]: "Osimertinib", [CONCENTRATION]: 1e-9, [RESPONSE]: 2.8, [RESPONSE_SEM]: 2.6 },
-  { [COMPOUND]: "Osimertinib", [CONCENTRATION]: 3.16e-9, [RESPONSE]: 4.1, [RESPONSE_SEM]: 3.1 },
-  { [COMPOUND]: "Osimertinib", [CONCENTRATION]: 1e-8, [RESPONSE]: 5.6, [RESPONSE_SEM]: 3.4 },
-  { [COMPOUND]: "Osimertinib", [CONCENTRATION]: 3.16e-8, [RESPONSE]: 18.2, [RESPONSE_SEM]: 4.2 },
-  { [COMPOUND]: "Osimertinib", [CONCENTRATION]: 1e-7, [RESPONSE]: 50.4, [RESPONSE_SEM]: 4.8 },
-  { [COMPOUND]: "Osimertinib", [CONCENTRATION]: 3.16e-7, [RESPONSE]: 82.1, [RESPONSE_SEM]: 4.1 },
-  { [COMPOUND]: "Osimertinib", [CONCENTRATION]: 1e-6, [RESPONSE]: 94.3, [RESPONSE_SEM]: 3.3 },
-  { [COMPOUND]: "Osimertinib", [CONCENTRATION]: 3.16e-6, [RESPONSE]: 97.1, [RESPONSE_SEM]: 2.9 },
-  { [COMPOUND]: "Osimertinib", [CONCENTRATION]: 1e-5, [RESPONSE]: 97.8, [RESPONSE_SEM]: 2.7 },
-  { [COMPOUND]: "Osimertinib", [CONCENTRATION]: 1e-4, [RESPONSE]: 98.1, [RESPONSE_SEM]: 2.5 },
+  { [COMPOUND]: "KX-207", [CONCENTRATION]: 1e-9, [RESPONSE]: 5.9, [RESPONSE_SEM]: 2.6 },
+  { [COMPOUND]: "KX-207", [CONCENTRATION]: 3.16e-9, [RESPONSE]: 1.2, [RESPONSE_SEM]: 3.1 },
+  { [COMPOUND]: "KX-207", [CONCENTRATION]: 1e-8, [RESPONSE]: 10.4, [RESPONSE_SEM]: 3.4 },
+  { [COMPOUND]: "KX-207", [CONCENTRATION]: 3.16e-8, [RESPONSE]: 13.1, [RESPONSE_SEM]: 4.2 },
+  { [COMPOUND]: "KX-207", [CONCENTRATION]: 1e-7, [RESPONSE]: 57.6, [RESPONSE_SEM]: 4.8 },
+  { [COMPOUND]: "KX-207", [CONCENTRATION]: 3.16e-7, [RESPONSE]: 76.3, [RESPONSE_SEM]: 4.1 },
+  { [COMPOUND]: "KX-207", [CONCENTRATION]: 1e-6, [RESPONSE]: 98.8, [RESPONSE_SEM]: 3.3 },
+  { [COMPOUND]: "KX-207", [CONCENTRATION]: 3.16e-6, [RESPONSE]: 92.4, [RESPONSE_SEM]: 2.9 },
+  { [COMPOUND]: "KX-207", [CONCENTRATION]: 1e-5, [RESPONSE]: 101.2, [RESPONSE_SEM]: 2.7 },
+  { [COMPOUND]: "KX-207", [CONCENTRATION]: 1e-4, [RESPONSE]: 94.6, [RESPONSE_SEM]: 2.5 },
 
-  { [COMPOUND]: "Gefitinib", [CONCENTRATION]: 1e-9, [RESPONSE]: 5.2, [RESPONSE_SEM]: 2.8 },
-  { [COMPOUND]: "Gefitinib", [CONCENTRATION]: 3.16e-9, [RESPONSE]: 6.1, [RESPONSE_SEM]: 3.0 },
-  { [COMPOUND]: "Gefitinib", [CONCENTRATION]: 1e-8, [RESPONSE]: 7.4, [RESPONSE_SEM]: 3.2 },
-  { [COMPOUND]: "Gefitinib", [CONCENTRATION]: 3.16e-8, [RESPONSE]: 9.8, [RESPONSE_SEM]: 3.6 },
-  { [COMPOUND]: "Gefitinib", [CONCENTRATION]: 1e-7, [RESPONSE]: 16.5, [RESPONSE_SEM]: 4.1 },
-  { [COMPOUND]: "Gefitinib", [CONCENTRATION]: 3.16e-7, [RESPONSE]: 30.8, [RESPONSE_SEM]: 4.7 },
-  { [COMPOUND]: "Gefitinib", [CONCENTRATION]: 1e-6, [RESPONSE]: 49.2, [RESPONSE_SEM]: 5.1 },
-  { [COMPOUND]: "Gefitinib", [CONCENTRATION]: 3.16e-6, [RESPONSE]: 68.4, [RESPONSE_SEM]: 4.4 },
-  { [COMPOUND]: "Gefitinib", [CONCENTRATION]: 1e-5, [RESPONSE]: 79.1, [RESPONSE_SEM]: 3.7 },
-  { [COMPOUND]: "Gefitinib", [CONCENTRATION]: 1e-4, [RESPONSE]: 84.6, [RESPONSE_SEM]: 3.1 },
+  { [COMPOUND]: "KX-311", [CONCENTRATION]: 1e-9, [RESPONSE]: 8.9, [RESPONSE_SEM]: 2.8 },
+  { [COMPOUND]: "KX-311", [CONCENTRATION]: 3.16e-9, [RESPONSE]: 3.4, [RESPONSE_SEM]: 3.0 },
+  { [COMPOUND]: "KX-311", [CONCENTRATION]: 1e-8, [RESPONSE]: 10.7, [RESPONSE_SEM]: 3.2 },
+  { [COMPOUND]: "KX-311", [CONCENTRATION]: 3.16e-8, [RESPONSE]: 6.2, [RESPONSE_SEM]: 3.6 },
+  { [COMPOUND]: "KX-311", [CONCENTRATION]: 1e-7, [RESPONSE]: 21.9, [RESPONSE_SEM]: 4.1 },
+  { [COMPOUND]: "KX-311", [CONCENTRATION]: 3.16e-7, [RESPONSE]: 26.3, [RESPONSE_SEM]: 4.7 },
+  { [COMPOUND]: "KX-311", [CONCENTRATION]: 1e-6, [RESPONSE]: 55.8, [RESPONSE_SEM]: 5.1 },
+  { [COMPOUND]: "KX-311", [CONCENTRATION]: 3.16e-6, [RESPONSE]: 62.7, [RESPONSE_SEM]: 4.4 },
+  { [COMPOUND]: "KX-311", [CONCENTRATION]: 1e-5, [RESPONSE]: 85.3, [RESPONSE_SEM]: 3.7 },
+  { [COMPOUND]: "KX-311", [CONCENTRATION]: 1e-4, [RESPONSE]: 80.2, [RESPONSE_SEM]: 3.1 },
 ];
 
 // Plot: reads only data and the constants above
-const COMPOUND_NAMES = Array.from(new Set(data.map((d) => String(d[COMPOUND]))));
-const allConcs = data.map((d) => Number(d[CONCENTRATION]));
-const allResp = data.map((d) => Number(d[RESPONSE]));
-const allSem = data.map((d) => Number(d[RESPONSE_SEM]));
+const valid = data.filter(
+  (d) => d[CONCENTRATION] != null && d[RESPONSE] != null && Number(d[CONCENTRATION]) > 0,
+);
+const COMPOUND_NAMES = Array.from(new Set(valid.map((d) => String(d[COMPOUND]))));
+const allConcs = valid.map((d) => Number(d[CONCENTRATION]));
+const allResp = valid.map((d) => Number(d[RESPONSE]));
+const allSem = valid.map((d) => Number(d[RESPONSE_SEM] ?? 0));
 
 const rawLogMin = Math.log10(Math.min(...allConcs));
 const rawLogMax = Math.log10(Math.max(...allConcs));
@@ -122,13 +125,13 @@ const curveXs = Array.from({ length: CURVE_SAMPLES }, (_, i) =>
 );
 
 const GROUPS = COMPOUND_NAMES.map((name, idx) => {
-  const rows = data
+  const rows = valid
     .filter((d) => String(d[COMPOUND]) === name)
     .map((d, i) => ({
       id: `${name}-${i}`,
       x: Number(d[CONCENTRATION]),
       y: Number(d[RESPONSE]),
-      sem: Number(d[RESPONSE_SEM]),
+      sem: Number(d[RESPONSE_SEM] ?? 0),
     }))
     .sort((a, b) => a.x - b.x);
 
@@ -189,9 +192,9 @@ const GROUPS = COMPOUND_NAMES.map((name, idx) => {
     const pred = bottom + (top - bottom) / (1 + Math.pow(ec50 / r.x, hill));
     finalSse += (r.y - pred) ** 2;
   }
-  const df = rows.length - 4;
+  const df = Math.max(1, rows.length - 4);
   const s2 = finalSse / df;
-  const tCrit = T_CRIT_95[df];
+  const tCrit = T_CRIT_95[Math.max(...Object.keys(T_CRIT_95).map(Number).filter((k) => k <= df))];
 
   const eps = [1e-4, 1e-4, 1e-5, 1e-4];
   const jtj = Array.from({ length: 4 }, () => [0, 0, 0, 0]);
