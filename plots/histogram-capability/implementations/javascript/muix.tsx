@@ -1,7 +1,7 @@
 // anyplot.ai
 // histogram-capability: Process Capability Plot with Specification Limits
 // Library: muix 9.18.1 | JavaScript 22.23.5
-// Quality: 81/100 | Updated: 2026-12-12
+// Quality: pending | Updated: 2026-12-12
 import { ChartsContainer } from "@mui/x-charts/ChartsContainer";
 import { LinePlot } from "@mui/x-charts/LineChart";
 import { BarPlot } from "@mui/x-charts/BarChart";
