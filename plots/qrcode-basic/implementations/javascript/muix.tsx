@@ -1,10 +1,9 @@
 // anyplot.ai
 // qrcode-basic: Basic QR Code Generator
 // Library: muix 9.18.1 | JavaScript 22.23.5
-// Quality: 81/100 | Updated: 2026-12-12
+// Quality: 87/100 | Updated: 2026-12-12
 //# anyplot-orientation: square
-import { ChartsContainer } from "@mui/x-charts/ChartsContainer";
-import { useDrawingArea } from "@mui/x-charts/hooks";
+import { ScatterChart } from "@mui/x-charts/ScatterChart";
 
 const t = window.ANYPLOT_TOKENS;
 
@@ -55,58 +54,43 @@ const SYMBOL_ROWS = [
 
 // Plot: reads only the parameters and the constants above
 const size = SYMBOL_ROWS.length;
-const darkModules = SYMBOL_ROWS.flatMap((row, r) => [...row].flatMap((cell, c) => (cell === "1" ? [{ r, c }] : [])));
+const darkModules = SYMBOL_ROWS.flatMap((row, r) => [...row].flatMap((ch, c) => (ch === "1" ? [{ x: c, y: r, id: `${r}-${c}` }] : [])));
 const version = (size - 17) / 4;
 
 const TITLE = "qrcode-basic · javascript · muix · anyplot.ai";
+const { width: CANVAS_W, height: CANVAS_H } = window.ANYPLOT_SIZE;
+const GRID = size + 2 * QUIET_ZONE; // modules per side, quiet zone included
+// Whole-pixel module size so every module edge is sharp; the quiet zone is part of the tile
+const cell = Math.floor((Math.min(CANVAS_W, CANVAS_H - TITLE_H - CAPTION_H) - OUTER_MARGIN * 2) / GRID);
+const tile = cell * GRID;
 const CAPTION = `Encodes “${CONTENT}” · error correction ${ERROR_CORRECTION} (${EC_RECOVERY[ERROR_CORRECTION]} %) · version ${version}, ${size} × ${size} modules`;
 
-// Whole-pixel module size so every module edge is sharp; the quiet zone is part of the tile
-function SymbolModules() {
-  const { left, top, width } = useDrawingArea();
-  const cell = Math.floor(width / (size + 2 * QUIET_ZONE));
-  const tile = cell * (size + 2 * QUIET_ZONE);
-  const x0 = left + (width - tile) / 2;
-  const y0 = top + (width - tile) / 2;
-
-  return (
-    <g shapeRendering="crispEdges">
-      <rect x={x0} y={y0} width={tile} height={tile} fill={SYMBOL_PAPER} />
-      {darkModules.map(({ r, c }) => (
-        <rect
-          key={`${r}-${c}`}
-          x={x0 + (QUIET_ZONE + c) * cell}
-          y={y0 + (QUIET_ZONE + r) * cell}
-          width={cell}
-          height={cell}
-          fill={MODULE_INK}
-        />
-      ))}
-    </g>
-  );
+// One scatter point per dark module; the marker slot draws it as a square of exactly one cell
+function ModuleMarker({ x, y }: { x: number; y: number }) {
+  return <rect x={x - cell / 2} y={y - cell / 2} width={cell} height={cell} fill={MODULE_INK} shapeRendering="crispEdges" />;
 }
 
 export default function Chart() {
-  const { width, height } = window.ANYPLOT_SIZE;
-  const side = Math.min(width, height - TITLE_H - CAPTION_H) - OUTER_MARGIN * 2;
-
   return (
-    <div style={{ width, height, display: "flex", flexDirection: "column", alignItems: "center" }}>
+    <div style={{ width: CANVAS_W, height: CANVAS_H, display: "flex", flexDirection: "column", alignItems: "center" }}>
       <div style={{ height: TITLE_H, display: "flex", alignItems: "center", fontSize: 22, fontWeight: 600, color: t.ink }}>
         {TITLE}
       </div>
       <div style={{ flex: 1, display: "flex", alignItems: "center", justifyContent: "center" }}>
-        <ChartsContainer
-          width={side}
-          height={side}
-          series={[]}
-          xAxis={[{ position: "none" }]}
-          yAxis={[{ position: "none" }]}
-          margin={{ top: 0, right: 0, bottom: 0, left: 0 }}
-          skipAnimation
-        >
-          <SymbolModules />
-        </ChartsContainer>
+        <div style={{ background: SYMBOL_PAPER, width: tile, height: tile }}>
+          <ScatterChart
+            width={tile}
+            height={tile}
+            series={[{ id: "modules", data: darkModules, color: MODULE_INK, markerSize: cell }]}
+            xAxis={[{ min: -QUIET_ZONE - 0.5, max: size - 0.5 + QUIET_ZONE, position: "none" }]}
+            yAxis={[{ min: -QUIET_ZONE - 0.5, max: size - 0.5 + QUIET_ZONE, reverse: true, position: "none" }]}
+            margin={{ top: 0, right: 0, bottom: 0, left: 0 }}
+            hideLegend
+            disableAxisListener
+            slots={{ marker: ModuleMarker }}
+            skipAnimation
+          />
+        </div>
       </div>
       <div style={{ height: CAPTION_H, display: "flex", alignItems: "center", fontSize: 16, color: t.inkSoft }}>
         {CAPTION}
