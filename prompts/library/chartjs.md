@@ -127,12 +127,25 @@ const datasets = lines.map((line, i) => ({
   order of appearance), never from a typed list.
 - Each group takes its palette position (`t.palette[i]`).
 - Axis titles and series labels come from the constants.
-- A missing value stays `null`, which Chart.js draws as a gap.
+- A missing value stays `null`, never `""`, which Chart.js draws as a gap.
 - Limits come from the data or stay automatic, never typed numbers.
+- A date in the block is an ISO string (`"2024-01-31"`, or a UTC timestamp
+  ending in `Z`), never a `Date` object. The page has no date adapter, so a
+  `type: "time"` axis fails: put dates on the category axis as text, cut from
+  the string itself (`labels: data.map((d) => d[DAY].slice(0, 10))`, which
+  keeps the date of a timestamp), or, for uneven spacing, on a linear axis as
+  `new Date(d[DAY]).getTime()` with a tick callback that writes the date back
+  in UTC (`callback: (v) => new Date(v).toISOString().slice(0, 10)`). Never
+  format a date with `toLocaleDateString` or `getDate()`, which follow the
+  browser's time zone. A row whose date is `null` has no place on the axis:
+  drop it first (`const dated = data.filter((d) => d[DAY] != null)`) and build
+  both the labels and every dataset from `dated`, so they stay aligned;
+  `.slice()` on `null` throws, and `new Date(null)` is 1970.
 
-The "Use with my data" agent will later replace the block with
-`const data = window.ANYPLOT_DATA;`. Do not read that global yourself: the
-harness does not set it.
+The Step 3c smoke run and the "Use with my data" agent replace the block with
+`const data = window.ANYPLOT_DATA;` and hand in other tables the same way:
+dates as ISO strings, absent values as `null`. Do not read that global
+yourself: a plain render does not set it.
 
 ## Colors — Imprint palette (from `window.ANYPLOT_TOKENS`)
 

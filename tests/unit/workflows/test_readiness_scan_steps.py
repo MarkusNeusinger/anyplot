@@ -149,9 +149,13 @@ class Runner:
     ],
 )
 def test_the_step_is_record_only_python_only_and_follows_the_smoke_run(workflow: str, condition: str) -> None:
-    # The smoke run clears $RUNNER_TEMP/adapt first. impl-generate's R and Julia smoke runs, which clear it for
-    # their own files, sit between them; neither runs in a Python job.
-    others = {"Adaptability smoke run (R, record-only)", "Adaptability smoke run (Julia, record-only)"}
+    # The smoke run clears $RUNNER_TEMP/adapt first. impl-generate's R, Julia and JavaScript smoke runs, which
+    # clear it for their own files, sit between them; none runs in a Python job.
+    others = {
+        "Adaptability smoke run (R, record-only)",
+        "Adaptability smoke run (Julia, record-only)",
+        "Adaptability smoke run (JavaScript, record-only)",
+    }
     names = [name for name in _names(workflow) if name not in others]
     step = _step(workflow, STEP)
     assert names[names.index(SMOKE_STEP) + 1] == STEP

@@ -132,11 +132,11 @@ impl-generate (`--adapt-pair`). It never renders, so the gate stays stdlib-only.
 The route counts when every one of these holds; the first that fails is the
 record's `why`:
 
-- The new implementation is Python, R, Julia or JavaScript (`ADAPT_LANGUAGES`);
-  any other language is `not_python`. An R, Julia or JavaScript pair whose
-  checks could not run (no prepared venv in impl-generate or impl-review, and
-  for JavaScript until the workflows run its checks) has no smoke run or an
-  `error` static result, and the route stays off.
+- The new implementation is Python, R, Julia or JavaScript
+  (`ADAPT_LANGUAGES`); any other language is `not_python`. An R, Julia or
+  JavaScript pair whose checks could not run (no prepared venv in
+  impl-generate or impl-review) has no smoke run or an `error` static result,
+  and the route stays off.
 - Both records are valid for this pair, and each status follows from its
   static and smoke statuses (`derived_adapt_status`, the table of
   `adapt_record.py` `derive_status`); otherwise `record_invalid`.
@@ -276,9 +276,8 @@ merges with the admin token.
 
 ### `adapt_record.py`
 Adapt records (stdlib). `impl-review.yml`'s "Adaptability check (record-only)"
-runs `record` once per side of a Python, R or Julia pair (the record has the
-same form for each; the script also reads JavaScript, which the workflows do
-not run yet): the PR head (`--side new`) and, on
+runs `record` once per side of a Python, R, Julia or JavaScript pair (the
+record has the same form for each): the PR head (`--side new`) and, on
 a regeneration, the predecessor from `origin/main` (`--side prev`). It combines
 the checker mirror's `--out` record (verbatim, plus its exit code) with the
 smoke run that impl-generate staged under `staging/.../adapt/`. A missing staged
@@ -376,9 +375,10 @@ prompt), from the workspace. It prints one line per broken rule with what it
 found and the prompt's words, marks `palette` as advisory, and ends in a
 verdict line (`contract: pass`, `pass (advisory: <keys>)`, `fix (<keys>)`, or
 `not run`). The required `--regeneration` is the session's `IS_REGENERATION`.
-On a regeneration `data-block` is advisory too, because a regeneration in R,
-Julia and JavaScript keeps its working data code: the layout is enforced on
-first generations only, and `check` records it on every file.
+On a regeneration `data-block` is advisory too: a regeneration in R, Julia
+and JavaScript converts its data code, but the form check of the generator's
+Step 3c says how, so the line points there. The layout is enforced by this
+script on first generations only, and `check` records it on every file.
 It writes no record and no job summary, and exits 0 when nothing must be
 fixed, 1 when something must, and 2 when it can't read the file. See
 [Contract self-check](../../docs/workflows/overview.md#contract-self-check).

@@ -235,12 +235,23 @@ export default function Chart() {
   n in order.
 - Axis labels and series labels come from the constants; size the axis band
   for a label as described under "Sizing".
-- A missing value stays `null`, which MUI X draws as a gap.
+- A missing value stays `null`, never `""`, which MUI X draws as a gap.
 - Limits come from the data or stay automatic, never typed numbers.
+- A date in the block is an ISO string (`"2024-01-31"`, or a UTC timestamp
+  ending in `Z`), never a `Date` object, so the module-level `data` holds
+  text. A time axis is `scaleType: "utc"` with
+  `data: dated.map((d) => new Date(d[DAY]))` (the rows with a date,
+  `dated = data.filter((d) => d[DAY] != null)`), which reads a date as its UTC
+  midnight, `valueFormatter: (v) => v.toISOString().slice(0, 10)` for its
+  ticks and its tooltip, and `tickMinStep: 24 * 60 * 60 * 1000`, so no two
+  ticks fall on one day. Never `scaleType: "time"`, whose ticks and tooltip
+  follow the browser's time zone, and never a date string parsed as local
+  time (`new Date("2024-01-31T00:00:00")`).
 
-The "Use with my data" agent will later replace the block with
-`const data = window.ANYPLOT_DATA;`. Do not read that global yourself: the
-harness does not set it.
+The Step 3c smoke run and the "Use with my data" agent replace the block with
+`const data = window.ANYPLOT_DATA;` and hand in other tables the same way:
+dates as ISO strings, absent values as `null`. Do not read that global
+yourself: a plain render does not set it.
 
 ## When MUI X can't express the spec
 

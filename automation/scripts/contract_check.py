@@ -130,11 +130,10 @@ plain lines, writes no record and no job summary: one line per broken rule
 with what it found and the prompt's words (for ``data-block``, each part of
 the layout that is missing), ``palette`` marked advisory, and a verdict line.
 ``--regeneration`` is the session's ``IS_REGENERATION``: on a regeneration
-``data-block`` is advisory as well, because a regeneration in Julia and
-JavaScript keeps its working data code (the owner's decision of
-2026-10-23), so the layout is enforced on first generations only. An R
-regeneration converts its data code, but the R form check of the generator's
-Step 3c says how, so the line stays advisory there too. It exits 0
+``data-block`` is advisory as well: a regeneration in R, Julia and
+JavaScript converts its data code, but the form check of the generator's
+Step 3c says how, so the line points there instead of asking for a fix of
+its own. It exits 0
 when nothing must be fixed, 1 when something must, and 2 when the file
 cannot be read.
 """
@@ -180,15 +179,11 @@ RULES = (
 )
 # A deviation the owner allows with a good reason: the self-check names it, the generator decides.
 ADVISORY = frozenset({"palette"})
-# Enforced on a first generation only: a regeneration in Julia or JavaScript keeps working data code
-# (the owner's decision of 2026-10-23), so its self-check reports the layout and the review records it. An R
-# regeneration converts its data code (the owner's decision of 2026-12-05), but the R form check of the
-# generator's Step 3c says how, so the line stays advisory there and points to that check.
+# Enforced on a first generation only. A regeneration in R, Julia or JavaScript converts its data code (the
+# owner's decisions of 2026-12-05, 2026-12-07 and 2026-12-11), but the form check of the generator's Step 3c says
+# how, so the line stays advisory there and points to that check. Python files have no `data-block` rule.
 REGENERATION_ADVISORY = frozenset({"data-block"})
-REGENERATION_KEEPS = "a regeneration keeps its working data code, so this is not fixed"
 REGENERATION_CONVERTS = "a regeneration converts its data code as the form check of Step 3c says, so fix it there"
-CONVERTING_LANGUAGES = frozenset({"r", "julia"})
-"""The non-Python languages whose regenerations convert their data code: those with a form check in Step 3c."""
 LANGUAGES = ("python", "r", "julia", "javascript")
 
 # Python blue and yellow, then the variant-D palette. An alpha suffix (#RRGGBBAA) counts too.
@@ -1270,8 +1265,9 @@ def selfcheck_lines(
         what, path, quote = reason(key, library)
         if regeneration and key in REGENERATION_ADVISORY:
             gaps = "; ".join(details[key])
-            note = REGENERATION_CONVERTS if language in CONVERTING_LANGUAGES else REGENERATION_KEEPS
-            lines.append(f"{key} (advisory on a regeneration): {what}: {gaps}; {note} → {path}: “{quote}”")
+            lines.append(
+                f"{key} (advisory on a regeneration): {what}: {gaps}; {REGENERATION_CONVERTS} → {path}: “{quote}”"
+            )
         elif key in advisory_keys:
             listed = ", ".join(details.get(key, []))
             lines.append(f"{key} (advisory): {listed}: {what} → {path}: “{quote}”")

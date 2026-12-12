@@ -39,6 +39,7 @@ from automation.scripts.contract_check import (
     violations,
 )
 from core import palette
+from core.constants import LIBRARY_LANGUAGES
 
 
 SCRIPT = Path(contract_check.__file__)
@@ -1519,9 +1520,9 @@ def test_the_selfcheck_names_each_missing_part_of_the_data_block():
 
 
 def test_a_regeneration_reports_the_data_block_and_never_asks_to_fix_it():
-    """On a regeneration `data-block` turns advisory and every other rule stays. An R or Julia regeneration
-    converts its data code by the form check of Step 3c, so its line points there instead of saying the code
-    stays; a JavaScript regeneration, which has no form check, keeps its working data code."""
+    """On a regeneration `data-block` turns advisory and every other rule stays. An R, Julia or JavaScript
+    regeneration converts its data code by the form check of Step 3c, so its line points there instead of asking
+    for a fix of its own."""
     source = R.replace("p <- ggplot(df", R_NO_BLOCK + "p <- ggplot(df")
     kwargs = {"spec_id": SPEC, "language": "r", "library": "ggplot2", "shape": "table"}
     lines, code = selfcheck_lines(source, regeneration=True, **kwargs)
@@ -1535,7 +1536,7 @@ def test_a_regeneration_reports_the_data_block_and_never_asks_to_fix_it():
         "contract: pass (advisory: data-block)",
     ]
     assert "a regeneration keeps its working data code" not in "\n".join(lines)
-    # A Julia regeneration converts its data code as R's does; JavaScript keeps its working data code.
+    # Julia and JavaScript regenerations convert their data code as R's do.
     julia, code = selfcheck_lines(
         JULIA, spec_id=SPEC, language="julia", library="makie", shape="table", regeneration=True
     )
@@ -1545,12 +1546,23 @@ def test_a_regeneration_reports_the_data_block_and_never_asks_to_fix_it():
         "→ prompts/library/makie.md"
     ) in julia[0]
     assert "a regeneration keeps its working data code" not in "\n".join(julia)
+    javascript_libraries = sorted(lib for lib, language in LIBRARY_LANGUAGES.items() if language == "javascript")
+    assert javascript_libraries == ["chartjs", "d3", "echarts", "highcharts", "muix"]
     javascript, code = selfcheck_lines(
         JAVASCRIPT, spec_id=SPEC, language="javascript", library="d3", shape="table", regeneration=True
     )
     assert (code, javascript[-1]) == (0, "contract: pass (advisory: data-block)")
-    assert "; a regeneration keeps its working data code, so this is not fixed → prompts/library/d3.md" in javascript[0]
-    assert "converts its data code" not in "\n".join(javascript)
+    # The sample is a d3 file, so other libraries may add their own mandates; the data-block line is the same.
+    for library in javascript_libraries:
+        javascript, code = selfcheck_lines(
+            JAVASCRIPT, spec_id=SPEC, language="javascript", library=library, shape="table", regeneration=True
+        )
+        (block,) = [line for line in javascript if line.startswith("data-block (advisory on a regeneration)")]
+        assert block.endswith(
+            "; a regeneration converts its data code as the form check of Step 3c says, so fix it there "
+            f"→ prompts/library/{library}.md: “{DATA_BLOCK_QUOTES[library]}”"
+        ), library
+        assert "a regeneration keeps its working data code" not in "\n".join(javascript), library
     # The other rules are fixed on a regeneration as before, and the palette stays advisory beside it.
     broken = source.replace('sprintf("plot-%s.png", THEME)', '"plot.png"').replace('"#009E73"', '"#F0D9B5"')
     lines, code = selfcheck_lines(broken, regeneration=True, **kwargs)

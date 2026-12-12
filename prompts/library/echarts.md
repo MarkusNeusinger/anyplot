@@ -130,16 +130,26 @@ chart.setOption({
 - The palette goes in whole as `color: t.palette`; ECharts hands out the first
   n in order.
 - Axis names and series names come from the constants.
-- A missing value stays `null`, which ECharts draws as a gap.
+- A missing value stays `null`, never `""`, which ECharts draws as a gap.
+- A date in the block is an ISO string (`"2024-01-31"`, or a UTC timestamp
+  ending in `Z`), never a `Date` object. A time axis is UTC: `useUTC: true` in
+  the option, a `type: "time"` axis, and points of
+  `[new Date(d[DAY]).getTime(), d[VISITS]]`, which reads a date as its UTC
+  midnight. Without `useUTC`, ECharts places and labels the dates in the
+  browser's time zone. Build the points from the rows with a date
+  (`data.filter((d) => d[DAY] != null)`): `new Date(null)` is 1970, a false
+  point, not a gap.
 - Limits come from the data or stay automatic, never typed numbers. ECharts'
   default `scale: false` keeps zero on a value axis, which suits these bars,
   where the length of the mark is the value; a line or point value axis sets
   `scale: true` or takes its `min` and `max` from the data.
 
 A single series can also read the records directly: `dataset: { source: data }`
-with `encode: { x: DAY, y: VISITS }` on the series. The "Use with my data"
-agent will later replace the block with `const data = window.ANYPLOT_DATA;`.
-Do not read that global yourself: the harness does not set it.
+with `encode: { x: DAY, y: VISITS }` on the series. The Step 3c smoke run and
+the "Use with my data" agent replace the block with
+`const data = window.ANYPLOT_DATA;` and hand in other tables the same way:
+dates as ISO strings, absent values as `null`. Do not read that global
+yourself: a plain render does not set it.
 
 ## Colors — Imprint palette (from `window.ANYPLOT_TOKENS`)
 
