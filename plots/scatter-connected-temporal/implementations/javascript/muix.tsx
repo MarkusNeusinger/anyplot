@@ -63,23 +63,23 @@ const data = (() => {
 })();
 
 // Plot: reads only data and the constants above
-const rows = [...data].sort((a, b) => a[YEAR] - b[YEAR]);
+// An observation missing either coordinate has no position, so the path joins its neighbours
+const rows = data
+  .filter((d) => Number.isFinite(d[UNEMPLOYMENT]) && Number.isFinite(d[INFLATION]))
+  .sort((a, b) => a[YEAR] - b[YEAR]);
 const periodOf = rows.map((d) => Math.floor(d[YEAR] / PERIOD) * PERIOD);
 const periods = [...new Set(periodOf)];
 
 // Periods are ordered, so they take steps of the Imprint sequential ramp in time order
-const rampStart = parseInt(t.seq[0].slice(1), 16);
-const rampEnd = parseInt(t.seq[1].slice(1), 16);
-const periodColor = periods.map((_, k) => {
-  const share = periods.length > 1 ? k / (periods.length - 1) : 0;
-  return `#${[16, 8, 0]
-    .map((shift) => {
-      const a = (rampStart >> shift) & 255;
-      const b = (rampEnd >> shift) & 255;
-      return Math.round(a + (b - a) * share).toString(16).padStart(2, "0");
-    })
-    .join("")}`;
-});
+// (the theme's marks stops, since the colours sit on the page as points and lines)
+const rampAt = (stops: [number, string][], x: number) => {
+  const i = Math.max(1, stops.findIndex(([p]) => p >= x));
+  const [[p0, c0], [p1, c1]] = [stops[i - 1], stops[i]];
+  const f = (x - p0) / (p1 - p0);
+  const ch = (c: string, k: number) => parseInt(c.slice(1 + 2 * k, 3 + 2 * k), 16);
+  return "#" + [0, 1, 2].map((k) => Math.round(ch(c0, k) + (ch(c1, k) - ch(c0, k)) * f).toString(16).padStart(2, "0")).join("");
+};
+const periodColor = periods.map((_, k) => rampAt(t.seqMarks, periods.length > 1 ? k / (periods.length - 1) : 0));
 
 // One line series per period; each also holds the last point of the period before it,
 // so the path stays unbroken where the colour changes, and marks only its own points
