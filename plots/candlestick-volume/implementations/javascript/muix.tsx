@@ -33,7 +33,7 @@ const OPEN = "Open price ($)"; // role: open
 const HIGH = "High price ($)"; // role: high
 const LOW = "Low price ($)"; // role: low
 const CLOSE = "Close price ($)"; // role: close
-const VOLUME = "Volume"; // role: volume
+const VOLUME = "Volume (shares)"; // role: volume
 
 // Data: replace this block with your own records, one object per row
 const data = (() => {
@@ -140,10 +140,45 @@ const TITLE = "candlestick-volume · javascript · muix · anyplot.ai";
 const SUBTITLE = `${candles.length} periods (${candles[0].shortDate} – ${candles[candles.length - 1].fullDate}) · Price ${formatPrice(priceMinRaw)}–${formatPrice(priceMaxRaw)}`;
 const BEAR_HATCH = `repeating-linear-gradient(135deg, color-mix(in srgb, ${t.ink} 38%, transparent) 0 1.5px, transparent 1.5px 5px)`;
 
+// Shared by both panes: axis, tick and grid styling
+const PANE_SX = {
+  "& .MuiChartsAxis-line": { stroke: t.inkSoft },
+  "& .MuiChartsAxis-tick": { stroke: t.inkSoft },
+  "& .MuiChartsGrid-line": {
+    stroke: t.grid,
+    opacity: 0.65,
+    strokeDasharray: "3 4",
+  },
+};
+
+// Dashed vertical cursor at the hovered date, drawn in each pane
+function CursorLine({
+  activeIdx,
+  xScale,
+}: {
+  activeIdx: number | null;
+  xScale: ReturnType<typeof useXScale>;
+}) {
+  const { top, height } = useDrawingArea();
+  if (activeIdx === null) return null;
+  const x = xScale(candles[activeIdx].bandKey) + xScale.bandwidth() / 2;
+  return (
+    <line
+      x1={x}
+      x2={x}
+      y1={top}
+      y2={top + height}
+      stroke={t.inkSoft}
+      strokeWidth={1.5}
+      strokeDasharray="4 4"
+      opacity={0.75}
+    />
+  );
+}
+
 function CandlesticksLayer({ activeIdx }: { activeIdx: number | null }) {
   const xScale = useXScale("xPrice");
   const yScale = useYScale("yPrice");
-  const { top, height } = useDrawingArea();
   const bw = xScale.bandwidth();
   const bodyWidth = bw * BODY_WIDTH_SHARE;
 
@@ -151,7 +186,7 @@ function CandlesticksLayer({ activeIdx }: { activeIdx: number | null }) {
     <g>
       <defs>
         <pattern
-          id="candle-bear-hatch"
+          id="bear-hatch"
           width={5}
           height={5}
           patternUnits="userSpaceOnUse"
@@ -168,18 +203,7 @@ function CandlesticksLayer({ activeIdx }: { activeIdx: number | null }) {
           />
         </pattern>
       </defs>
-      {activeIdx !== null && (
-        <line
-          x1={xScale(candles[activeIdx].bandKey) + bw / 2}
-          x2={xScale(candles[activeIdx].bandKey) + bw / 2}
-          y1={top}
-          y2={top + height}
-          stroke={t.inkSoft}
-          strokeWidth={1.5}
-          strokeDasharray="4 4"
-          opacity={0.75}
-        />
-      )}
+      <CursorLine activeIdx={activeIdx} xScale={xScale} />
       {candles.map((c) => {
         const yOpen = yScale(c.open);
         const yClose = yScale(c.close);
@@ -215,7 +239,7 @@ function CandlesticksLayer({ activeIdx }: { activeIdx: number | null }) {
                 y={bodyTop}
                 width={bodyWidth}
                 height={bodyHeight}
-                fill="url(#candle-bear-hatch)"
+                fill="url(#bear-hatch)"
                 pointerEvents="none"
               />
             )}
@@ -229,44 +253,13 @@ function CandlesticksLayer({ activeIdx }: { activeIdx: number | null }) {
 function VolumeBarsLayer({ activeIdx }: { activeIdx: number | null }) {
   const xScale = useXScale("xVolume");
   const yScale = useYScale("yVolume");
-  const { top, height } = useDrawingArea();
   const bw = xScale.bandwidth();
   const barWidth = bw * BODY_WIDTH_SHARE;
   const yZero = yScale(0);
 
   return (
     <g>
-      <defs>
-        <pattern
-          id="volume-bear-hatch"
-          width={5}
-          height={5}
-          patternUnits="userSpaceOnUse"
-          patternTransform="rotate(45)"
-        >
-          <line
-            x1={0}
-            y1={0}
-            x2={0}
-            y2={5}
-            stroke={t.ink}
-            strokeOpacity={0.38}
-            strokeWidth={1.5}
-          />
-        </pattern>
-      </defs>
-      {activeIdx !== null && (
-        <line
-          x1={xScale(candles[activeIdx].bandKey) + bw / 2}
-          x2={xScale(candles[activeIdx].bandKey) + bw / 2}
-          y1={top}
-          y2={top + height}
-          stroke={t.inkSoft}
-          strokeWidth={1.5}
-          strokeDasharray="4 4"
-          opacity={0.75}
-        />
-      )}
+      <CursorLine activeIdx={activeIdx} xScale={xScale} />
       {candles.map((c) => {
         const yTop = yScale(c.volume);
         const bullish = c.close >= c.open;
@@ -292,7 +285,7 @@ function VolumeBarsLayer({ activeIdx }: { activeIdx: number | null }) {
                 y={yTop}
                 width={barWidth}
                 height={barHeight}
-                fill="url(#volume-bear-hatch)"
+                fill="url(#bear-hatch)"
                 pointerEvents="none"
               />
             )}
@@ -436,15 +429,7 @@ export default function Chart() {
               labelStyle: { fontSize: 16, fill: t.ink, fontWeight: 500 },
             },
           ]}
-          sx={{
-            "& .MuiChartsAxis-line": { stroke: t.inkSoft },
-            "& .MuiChartsAxis-tick": { stroke: t.inkSoft },
-            "& .MuiChartsGrid-line": {
-              stroke: t.grid,
-              opacity: 0.65,
-              strokeDasharray: "3 4",
-            },
-          }}
+          sx={PANE_SX}
         >
           <ChartsGrid horizontal vertical />
           <CandlesticksLayer activeIdx={hoverIdx} />
@@ -500,15 +485,7 @@ export default function Chart() {
               labelStyle: { fontSize: 16, fill: t.ink, fontWeight: 500 },
             },
           ]}
-          sx={{
-            "& .MuiChartsAxis-line": { stroke: t.inkSoft },
-            "& .MuiChartsAxis-tick": { stroke: t.inkSoft },
-            "& .MuiChartsGrid-line": {
-              stroke: t.grid,
-              opacity: 0.65,
-              strokeDasharray: "3 4",
-            },
-          }}
+          sx={PANE_SX}
         >
           <ChartsGrid horizontal vertical />
           <VolumeBarsLayer activeIdx={hoverIdx} />
