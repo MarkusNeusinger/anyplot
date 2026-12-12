@@ -10,13 +10,23 @@ import { useXScale, useYScale } from "@mui/x-charts/hooks";
 
 const t = window.ANYPLOT_TOKENS;
 
+// Imprint marks ramp of the render's theme, evaluated at a value's share (0..1) of its range
+const rampAt = (v) => {
+  const stops = t.seqMarks;
+  const x = Math.min(1, Math.max(0, v));
+  const i = Math.max(1, stops.findIndex(([p]) => p >= x));
+  const [[p0, c0], [p1, c1]] = [stops[i - 1], stops[i]];
+  const f = (x - p0) / (p1 - p0);
+  const ch = (c, k) => parseInt(c.slice(1 + 2 * k, 3 + 2 * k), 16);
+  return "#" + [0, 1, 2].map((k) => Math.round(ch(c0, k) + (ch(c1, k) - ch(c0, k)) * f).toString(16).padStart(2, "0")).join("");
+};
+
 // Constants
 const MONTH_NAMES = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
 const INNER_RADIUS_SHARE = 0.14; // the first cycle starts this far out, as a share of the outer radius
 const LABEL_RADIUS_SHARE = 1.1; // month labels sit just outside the outermost revolution
 const FRAME_SHARE = 1.16; // the square drawing area spans the outer radius times this, each side
-const MIN_STROKE = 2;
-const STROKE_RAMP = 3.5; // extra stroke width at the highest value, a secondary value encoding
+const SPIRAL_MARKER = 3.4; // radius of the spiral's points, large enough that neighbours join into a line
 const COLORBAR_TICK_TARGET = 8;
 
 // Columns: set these to your data's column names
@@ -62,18 +72,6 @@ const points = rows.map((d) => {
   const angle = Math.PI / 2 - 2 * Math.PI * share;
   return { x: radius * Math.cos(angle), y: radius * Math.sin(angle), value: d[VALUE] };
 });
-const seqRgb = t.seq.map((hex) => [1, 3, 5].map((i) => parseInt(hex.slice(i, i + 2), 16)));
-const segments = points.slice(1).map((b, i) => {
-  const a = points[i];
-  const v = ((a.value + b.value) / 2 - vMin) / (vMax - vMin);
-  return {
-    a,
-    b,
-    width: MIN_STROKE + v * STROKE_RAMP,
-    color: `rgb(${seqRgb[0].map((c, j) => Math.round(c + (seqRgb[1][j] - c) * v)).join(",")})`,
-  };
-});
-
 // Month spokes at each month's start in the first cycle's calendar, labels at the month's middle
 const refStart = new Date(Date.UTC(firstYear, 0, 1));
 const refLength = new Date(Date.UTC(firstYear + 1, 0, 1)) - refStart;
@@ -144,18 +142,6 @@ function SpiralLayer() {
           {m.name}
         </text>
       ))}
-      {segments.map((s, i) => (
-        <line
-          key={i}
-          x1={xScale(s.a.x)}
-          y1={yScale(s.a.y)}
-          x2={xScale(s.b.x)}
-          y2={yScale(s.b.y)}
-          stroke={s.color}
-          strokeWidth={s.width}
-          strokeLinecap="round"
-        />
-      ))}
       {cycleStarts.map((c) => (
         <text
           key={c.id}
@@ -185,8 +171,9 @@ function Colorbar() {
     <g>
       <defs>
         <linearGradient id="spiralColorbar" x1="0" y1="1" x2="0" y2="0">
-          <stop offset="0%" stopColor={t.seq[0]} />
-          <stop offset="100%" stopColor={t.seq[1]} />
+          {t.seqMarks.map(([p, hex]) => (
+            <stop key={p} offset={`${p * 100}%`} stopColor={hex} />
+          ))}
         </linearGradient>
       </defs>
       <rect x={x} y={top} width={BAR_W} height={bottom - top} fill="url(#spiralColorbar)" />
@@ -241,7 +228,17 @@ export default function Chart() {
         series={[
           {
             type: "scatter",
+            id: "spiral",
+            label: VALUE,
+            markerSize: SPIRAL_MARKER,
+            zAxisId: "value",
+            data: points.map((p, i) => ({ id: i, x: p.x, y: p.y })),
+            valueFormatter: (_, { dataIndex }) => `${rows[dataIndex][DATE].toISOString().slice(0, 10)}: ${values[dataIndex]} °C`,
+          },
+          {
+            type: "scatter",
             id: "cycle-start",
+            zAxisId: "plain",
             label: `Start of ${CYCLE_PERIOD}`,
             color: t.ink,
             markerSize: 6,
@@ -249,6 +246,7 @@ export default function Chart() {
             valueFormatter: (point) => `${point.year}`,
           },
         ]}
+        zAxis={[{ id: "value", data: values, colorMap: { type: "continuous", min: vMin, max: vMax, color: (v) => rampAt(v) } }, { id: "plain" }]}
         xAxis={[{ scaleType: "linear", min: -FRAME_SHARE, max: FRAME_SHARE, position: "none" }]}
         yAxis={[{ scaleType: "linear", min: -FRAME_SHARE, max: FRAME_SHARE, position: "none" }]}
       >
