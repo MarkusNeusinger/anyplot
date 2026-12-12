@@ -1,7 +1,7 @@
 // anyplot.ai
 // line-stress-strain: Engineering Stress-Strain Curve
-// Library: muix 9.17.0 | JavaScript 22.23.4
-// Quality: 88/100 | Updated: 2026-11-08
+// Library: muix 9.18.1 | JavaScript 22.23.5
+// Quality: 89/100 | Updated: 2026-12-12
 import { LineChart } from "@mui/x-charts/LineChart";
 import { useXScale, useYScale } from "@mui/x-charts/hooks";
 
@@ -59,7 +59,7 @@ const data = (() => {
 })();
 
 // Plot: reads only data and the constants above
-const rows = [...data].sort((a, b) => a[STRAIN] - b[STRAIN]);
+const rows = data.filter((d) => Number.isFinite(d[STRAIN]) && Number.isFinite(d[STRESS])).sort((a, b) => a[STRAIN] - b[STRAIN]);
 const strains = rows.map((d) => d[STRAIN]);
 const stresses = rows.map((d) => d[STRESS]);
 const unit = STRESS.match(/\(([^)]+)\)/)?.[1] ?? "";
