@@ -1,7 +1,7 @@
 // anyplot.ai
 // heatmap-periodic-table: Periodic Table Property Heatmap
 // Library: muix 9.18.1 | JavaScript 22.23.5
-// Quality: 83/100 | Updated: 2026-12-12
+// Quality: 89/100 | Updated: 2026-12-12
 //# anyplot-orientation: landscape
 
 import Box from "@mui/material/Box";
@@ -10,7 +10,8 @@ import { getLuminance } from "@mui/material/styles";
 import { ChartsDataProvider } from "@mui/x-charts/ChartsDataProvider";
 import { ChartsSurface } from "@mui/x-charts/ChartsSurface";
 import { ContinuousColorLegend } from "@mui/x-charts/ChartsLegend";
-import { useXScale, useYScale, useZColorScale } from "@mui/x-charts/hooks";
+import { ScatterPlot } from "@mui/x-charts/ScatterChart";
+import { useXScale } from "@mui/x-charts/hooks";
 
 const t = window.ANYPLOT_TOKENS;
 
@@ -104,54 +105,55 @@ const rampAt = (stops, v) => {
   return "#" + [0, 1, 2].map((k) => Math.round(ch(c0, k) + (ch(c1, k) - ch(c0, k)) * f).toString(16).padStart(2, "0")).join("");
 };
 
-function Tiles({ nullFill }) {
+// One scatter series per kind of tile; MUI X places every marker at its group and period
+const valuedTiles = tiles.filter((d) => d[VALUE] !== null);
+const blankTiles = tiles.filter((d) => d[VALUE] === null);
+const placeholderTiles = placeholders.map((p) => ({ ...p, col: F_START_GROUP - 1, row: periods.indexOf(p.period) }));
+const centre = (d) => ({ x: d.col + 0.5, y: d.row + 0.5 });
+const tilesBySeries = { valued: valuedTiles, blank: blankTiles, placeholder: placeholderTiles };
+const series = [
+  { type: "scatter", id: "valued", zAxisId: "value", data: valuedTiles.map((d) => ({ ...centre(d), z: d[VALUE], id: d[ATOMIC_NUMBER] })) },
+  { type: "scatter", id: "blank", color: window.ANYPLOT_THEME === "light" ? "#CCCBC3" : "#3E3E3A", data: blankTiles.map((d) => ({ ...centre(d), id: d[ATOMIC_NUMBER] })) },
+  { type: "scatter", id: "placeholder", color: "transparent", data: placeholderTiles.map((d) => ({ ...centre(d), id: d.label })) },
+];
+const legendTicks = [1, 1.5, 2, 2.5, 3, 3.5];
+
+// MUI X calls this once per datum with the datum's centre and its colour-map colour
+function TileMarker({ seriesId, dataIndex, x, y, color }) {
   const xScale = useXScale();
-  const yScale = useYScale();
-  const colorScale = useZColorScale();
   const pitch = xScale(1) - xScale(0);
   const size = pitch - 2 * TILE_INSET;
-
+  const left = x - size / 2;
+  const top = y - size / 2;
+  const d = tilesBySeries[seriesId][dataIndex];
+  if (seriesId === "placeholder") {
+    return (
+      <g>
+        <rect x={left} y={top} width={size} height={size} rx={2} fill="none"
+          stroke={t.inkSoft} strokeWidth={1} strokeDasharray="4,3" />
+        <text x={x} y={y + 5} textAnchor="middle" fontSize={14} fill={t.inkSoft} fontFamily="monospace">
+          {d.label}
+        </text>
+      </g>
+    );
+  }
+  const hasValue = d[VALUE] !== null;
+  const ink = hasValue ? (getLuminance(color) > 0.18 ? "#1A1A17" : "#F0EFE8") : t.inkSoft;
   return (
     <g>
-      {placeholders.map(({ period, label }) => {
-        const x = xScale(F_START_GROUP - 1) + TILE_INSET;
-        const y = yScale(periods.indexOf(period)) + TILE_INSET;
-        return (
-          <g key={label}>
-            <rect x={x} y={y} width={size} height={size} rx={2} fill="none"
-              stroke={t.inkSoft} strokeWidth={1} strokeDasharray="4,3" />
-            <text x={x + size / 2} y={y + size / 2 + 5} textAnchor="middle"
-              fontSize={14} fill={t.inkSoft} fontFamily="monospace">
-              {label}
-            </text>
-          </g>
-        );
-      })}
-      {tiles.map((d) => {
-        const x = xScale(d.col) + TILE_INSET;
-        const y = yScale(d.row) + TILE_INSET;
-        const hasValue = d[VALUE] !== null;
-        const fill = hasValue ? colorScale(d[VALUE]) : nullFill;
-        const ink = hasValue ? (getLuminance(fill) > 0.18 ? "#1A1A17" : "#F0EFE8") : t.inkSoft;
-        return (
-          <g key={d[ATOMIC_NUMBER]}>
-            <rect x={x} y={y} width={size} height={size} rx={2} fill={fill} />
-            <text x={x + 5} y={y + 16} fontSize={14} fill={ink} fontFamily="monospace">
-              {d[ATOMIC_NUMBER]}
-            </text>
-            <text x={x + size / 2} y={y + size / 2 + 9} textAnchor="middle" fontSize={28}
-              fontWeight={700} fill={ink} fontFamily="Inter, Roboto, sans-serif">
-              {d[SYMBOL]}
-            </text>
-            {hasValue && (
-              <text x={x + size / 2} y={y + size - 7} textAnchor="middle" fontSize={14}
-                fill={ink} fontFamily="monospace">
-                {d[VALUE].toFixed(2)}
-              </text>
-            )}
-          </g>
-        );
-      })}
+      <rect x={left} y={top} width={size} height={size} rx={2} fill={color} />
+      <text x={left + 5} y={top + 16} fontSize={14} fill={ink} fontFamily="monospace">
+        {d[ATOMIC_NUMBER]}
+      </text>
+      <text x={x} y={y + 9} textAnchor="middle" fontSize={28}
+        fontWeight={700} fill={ink} fontFamily="Inter, Roboto, sans-serif">
+        {d[SYMBOL]}
+      </text>
+      {hasValue && (
+        <text x={x} y={top + size - 7} textAnchor="middle" fontSize={14} fill={ink} fontFamily="monospace">
+          {d[VALUE].toFixed(2)}
+        </text>
+      )}
     </g>
   );
 }
@@ -159,7 +161,7 @@ function Tiles({ nullFill }) {
 export default function Chart() {
   const W = window.ANYPLOT_SIZE.width;
   const H = window.ANYPLOT_SIZE.height;
-  const nullFill = window.ANYPLOT_THEME === "light" ? "#CCCBC3" : "#3E3E3A";
+  const span = maxEl[VALUE] - minEl[VALUE];
 
   // Square tiles: one pitch for both axes, the table centred below the title band
   const TOP = 96;
@@ -177,7 +179,7 @@ export default function Chart() {
         width={W}
         height={H}
         margin={margin}
-        series={[]}
+        series={series}
         skipAnimation
         xAxis={[{ id: "group", scaleType: "linear", min: 0, max: nGroups, position: "none" }]}
         yAxis={[{ id: "row", scaleType: "linear", min: 0, max: nRows, reverse: true, position: "none" }]}
@@ -195,7 +197,7 @@ export default function Chart() {
             fill={t.inkSoft} fontFamily="Inter, Roboto, sans-serif">
             {VALUE} — rising toward fluorine at the top right, falling toward francium at the bottom left
           </text>
-          <Tiles nullFill={nullFill} />
+          <ScatterPlot slots={{ marker: TileMarker }} />
         </ChartsSurface>
         <Box sx={{ position: "absolute", left: legendLeft, top: TOP + pitch * 0.35, width: legendWidth }}>
           <Typography sx={{ fontSize: 17, fontWeight: 500, color: t.ink, textAlign: "center" }}>
@@ -205,10 +207,19 @@ export default function Chart() {
             axisDirection="z"
             axisId="value"
             thickness={22}
-            minLabel={`Low: ${minEl[SYMBOL]} ${minEl[VALUE].toFixed(2)}`}
-            maxLabel={`High: ${maxEl[SYMBOL]} ${maxEl[VALUE].toFixed(2)}`}
-            sx={{ width: "100%", m: 0, mt: 1, color: t.inkSoft, "& *": { fontSize: 15, whiteSpace: "nowrap" } }}
+            minLabel=""
+            maxLabel=""
+            sx={{ width: "100%", m: 0, mt: 1 }}
           />
+          <Box sx={{ position: "relative", height: 24, mt: 0.5, color: t.inkSoft, fontSize: 15, whiteSpace: "nowrap" }}>
+            {[{ v: minEl[VALUE], text: `${minEl[SYMBOL]} ${minEl[VALUE].toFixed(2)}` },
+              ...legendTicks.filter((v) => v > minEl[VALUE] + 0.15 * span / 3 && v < maxEl[VALUE] - 0.1 * span).map((v) => ({ v, text: v.toFixed(1) })),
+              { v: maxEl[VALUE], text: `${maxEl[SYMBOL]} ${maxEl[VALUE].toFixed(2)}` }].map(({ v, text }) => (
+              <Box key={text} sx={{ position: "absolute", left: `${((v - minEl[VALUE]) / span) * 100}%`, transform: "translateX(-50%)" }}>
+                {text}
+              </Box>
+            ))}
+          </Box>
           <Typography sx={{ mt: 1.5, fontSize: 15, fontStyle: "italic", color: t.inkSoft, textAlign: "center" }}>
             Grey tiles: no {VALUE} value
           </Typography>
