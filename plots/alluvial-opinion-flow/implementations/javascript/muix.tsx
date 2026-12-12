@@ -1,7 +1,7 @@
 // anyplot.ai
 // alluvial-opinion-flow: Opinion Flow Diagram
 // Library: muix 9.18.1 | JavaScript 22.23.5
-// Quality: 80/100 | Updated: 2026-12-12
+// Quality: 82/100 | Updated: 2026-12-12
 import * as React from "react";
 import { ChartsContainer } from "@mui/x-charts/ChartsContainer";
 import { ChartsXAxis } from "@mui/x-charts/ChartsXAxis";
@@ -110,26 +110,32 @@ const waves = [
   ]),
 ];
 
-// Ordered sentiment ramp: good pole (t.seq[0] = #009E73) -> neutral midpoint (INK_MUTED) -> bad pole (t.div[0] = #AE3030)
-const posPole = parseInt(t.seq[0].slice(1), 16);
-const midPole = parseInt(INK_MUTED.slice(1), 16);
-const negPole = parseInt(t.div[0].slice(1), 16);
+// Ordered sentiment steps of the imprint_div marks ramp, poles anchored by the
+// semantic exception: good = brand green, midpoint = the theme's grey (t.divMarks), bad = matte red
+const sentimentStops: [number, string][] = [
+  [0, t.palette[0]],
+  [0.5, t.divMarks[1][1]],
+  [1, t.divMarks[0][1]],
+];
+const rampAt = (stops: [number, string][], x: number) => {
+  const i = Math.max(1, stops.findIndex(([p]) => p >= x));
+  const [[p0, c0], [p1, c1]] = [stops[i - 1], stops[i]];
+  const f = (x - p0) / (p1 - p0);
+  const ch = (c: string, k: number) => parseInt(c.slice(1 + 2 * k, 3 + 2 * k), 16);
+  return (
+    "#" +
+    [0, 1, 2]
+      .map((k) =>
+        Math.round(ch(c0, k) + (ch(c1, k) - ch(c0, k)) * f)
+          .toString(16)
+          .padStart(2, "0"),
+      )
+      .join("")
+  );
+};
 const categoryColor: Record<string, string> = {};
 categories.forEach((cat, i) => {
-  const u = categories.length > 1 ? i / (categories.length - 1) : 0;
-  const fromHex = u <= 0.5 ? posPole : midPole;
-  const toHex = u <= 0.5 ? midPole : negPole;
-  const mix = u <= 0.5 ? u * 2 : (u - 0.5) * 2;
-  const hex = [16, 8, 0]
-    .map((shift) => {
-      const a = (fromHex >> shift) & 255;
-      const b = (toHex >> shift) & 255;
-      return Math.round(a + (b - a) * mix)
-        .toString(16)
-        .padStart(2, "0");
-    })
-    .join("");
-  categoryColor[cat] = `#${hex}`;
+  categoryColor[cat] = rampAt(sentimentStops, categories.length > 1 ? i / (categories.length - 1) : 0);
 });
 
 const populations = waves.map((wave, idx) => {
