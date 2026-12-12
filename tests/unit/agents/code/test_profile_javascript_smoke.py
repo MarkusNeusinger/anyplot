@@ -46,8 +46,8 @@ from agents.anyplot.code.profiles.javascript.smoke import (
 from agents.anyplot.code.treesitter import Source, syntax_problems
 from core.adaptability import CHECKER_VERSION
 from core.perturbation import perturbations
-from core.smoke_run import SmokeRun as CoreSmokeRun
 from core.smoke_run import Execution, code_sha256, kill_group, pair_exit_code
+from core.smoke_run import SmokeRun as CoreSmokeRun
 from core.spec_roles import parse_roles
 
 
