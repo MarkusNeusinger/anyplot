@@ -5,6 +5,7 @@
 
 import { ChartsDataProvider } from "@mui/x-charts/ChartsDataProvider";
 import { ChartsSurface } from "@mui/x-charts/ChartsSurface";
+import { ScatterPlot } from "@mui/x-charts/ScatterChart";
 import { useDrawingArea, useXScale, useYScale } from "@mui/x-charts/hooks";
 
 const t = window.ANYPLOT_TOKENS;
@@ -120,8 +121,17 @@ const events = placed.map((d, i) => {
   };
 });
 // Arrows go wherever a row carries an end position
-const arrows = events.filter((e) => Number.isFinite(e.endX) && Number.isFinite(e.endY));
-const arrowTypes = types.filter((_, k) => arrows.some((a) => a.typeIndex === k));
+const arrowTypes = types.filter((_, k) => events.some((e) => e.typeIndex === k && Number.isFinite(e.endX) && Number.isFinite(e.endY)));
+// One scatter series per event type; the marker slot looks each point's outcome and end position up here
+const eventsBySeries = Object.fromEntries(types.map((type, k) => [`type-${k}`, events.filter((e) => e.typeIndex === k)]));
+const scatterSeries = types.map((type, k) => ({
+  type: "scatter",
+  id: `type-${k}`,
+  label: type,
+  color: t.palette[k],
+  markerSize: MARKER_RADIUS,
+  data: eventsBySeries[`type-${k}`].map((e) => ({ x: e.x, y: e.y, id: e.id })),
+}));
 
 const penaltyArcHalf = Math.sqrt(CENTRE_CIRCLE_RADIUS ** 2 - (PENALTY_AREA_DEPTH - PENALTY_SPOT_DISTANCE) ** 2);
 const corners = [
@@ -212,54 +222,59 @@ function PitchMarkings() {
   );
 }
 
-function EventLayer() {
+// MUI X hands each scatter point to this marker slot: it draws the type's shape (filled or hollow
+// by outcome) and, for passes and shots, the arrow to the end position
+function EventMarker({ seriesId, dataIndex, x, y }) {
   const xs = useXScale();
   const ys = useYScale();
+  const e = eventsBySeries[seriesId][dataIndex];
+  const hasArrow = Number.isFinite(e.endX) && Number.isFinite(e.endY);
   return (
     <g>
-      <defs>
-        {types.map((type, k) => (
-          <marker
-            key={`head-${type}`}
-            id={`pitch-head-${k}`}
-            viewBox="0 0 10 10"
-            refX={9}
-            refY={5}
-            markerWidth={11}
-            markerHeight={11}
-            markerUnits="userSpaceOnUse"
-            orient="auto"
-          >
-            <path d="M 0 0 L 10 5 L 0 10 Z" fill={t.palette[k]} />
-          </marker>
-        ))}
-      </defs>
-      {arrows.map((a) => (
+      {hasArrow && (
         <line
-          key={`arrow-${a.id}`}
-          x1={xs(a.x)}
-          y1={ys(a.y)}
-          x2={xs(a.endX)}
-          y2={ys(a.endY)}
-          stroke={a.color}
-          strokeOpacity={a.filled ? 0.8 : 0.55}
-          strokeWidth={a.filled ? 1.8 : 1.4}
-          strokeDasharray={a.filled ? undefined : "5 4"}
-          markerEnd={`url(#pitch-head-${a.typeIndex})`}
+          x1={x}
+          y1={y}
+          x2={xs(e.endX)}
+          y2={ys(e.endY)}
+          stroke={e.color}
+          strokeOpacity={e.filled ? 0.8 : 0.55}
+          strokeWidth={e.filled ? 1.8 : 1.4}
+          strokeDasharray={e.filled ? undefined : "5 4"}
+          markerEnd={`url(#pitch-head-${e.typeIndex})`}
         />
-      ))}
-      {events.map((e) => (
-        <path
-          key={e.id}
-          d={e.shape}
-          transform={`translate(${xs(e.x)} ${ys(e.y)}) scale(${MARKER_RADIUS})`}
-          vectorEffect="non-scaling-stroke"
-          fill={e.filled ? e.color : PITCH_SURFACE}
-          stroke={e.filled ? PITCH_SURFACE : e.color}
-          strokeWidth={e.filled ? 1 : 2.2}
-        />
-      ))}
+      )}
+      <path
+        d={e.shape}
+        transform={`translate(${x} ${y}) scale(${MARKER_RADIUS})`}
+        vectorEffect="non-scaling-stroke"
+        fill={e.filled ? e.color : PITCH_SURFACE}
+        stroke={e.filled ? PITCH_SURFACE : e.color}
+        strokeWidth={e.filled ? 1 : 2.2}
+      />
     </g>
+  );
+}
+
+function ArrowHeads() {
+  return (
+    <defs>
+      {types.map((type, k) => (
+        <marker
+          key={`head-${type}`}
+          id={`pitch-head-${k}`}
+          viewBox="0 0 10 10"
+          refX={9}
+          refY={5}
+          markerWidth={11}
+          markerHeight={11}
+          markerUnits="userSpaceOnUse"
+          orient="auto"
+        >
+          <path d="M 0 0 L 10 5 L 0 10 Z" fill={t.palette[k]} />
+        </marker>
+      ))}
+    </defs>
   );
 }
 
@@ -285,12 +300,14 @@ export default function Chart() {
         height={chartHeight}
         margin={{ top: marginY, bottom: marginY, left: marginX, right: marginX }}
         skipAnimation
+        series={scatterSeries}
         xAxis={[{ id: "x", scaleType: "linear", min: -RUN_OFF, max: PITCH_LENGTH + RUN_OFF, position: "none" }]}
         yAxis={[{ id: "y", scaleType: "linear", min: -RUN_OFF, max: PITCH_WIDTH + RUN_OFF, position: "none" }]}
       >
         <ChartsSurface>
           <PitchMarkings />
-          <EventLayer />
+          <ArrowHeads />
+          <ScatterPlot slots={{ marker: EventMarker }} />
         </ChartsSurface>
       </ChartsDataProvider>
       <div
