@@ -3,7 +3,8 @@
 // Library: muix 9.18.1 | JavaScript 22.23.5
 // Quality: 78/100 | Updated: 2026-12-12
 import { ChartsContainer } from "@mui/x-charts/ChartsContainer";
-import { ChartsXAxis } from "@mui/x-charts/ChartsXAxis";
+import { ChartsGrid } from "@mui/x-charts/ChartsGrid";
+import { LineChart } from "@mui/x-charts/LineChart";
 import { useXScale, useDrawingArea } from "@mui/x-charts/hooks";
 import Box from "@mui/material/Box";
 import Typography from "@mui/material/Typography";
@@ -11,9 +12,13 @@ import Typography from "@mui/material/Typography";
 const t = window.ANYPLOT_TOKENS;
 
 // Constants
-const GRID_STEP = 2000;
+const GRID_STEP = 1000;
 const TITLE_HEIGHT = 40;
 const LEGEND_HEIGHT = 30;
+const AXIS_WIDTH = 60;
+const RIGHT_MARGIN = 30;
+const LABEL_WIDTH = 130;
+const X_AXIS_HEIGHT = 64;
 const FORWARD_STRAND = "+";
 
 // Columns: set these to your data's column names
@@ -28,8 +33,8 @@ const LABEL = "Gene / feature label"; // role: label
 
 // Data: replace this block with your own records, one object per row
 const data = (() => {
-  const region = "chr7:140,700,000-140,712,000";
-  // Fictional gene symbols: the exon layout is synthetic, not a real locus
+  // Fictional contig and gene symbols: the layout is synthetic, not a real locus
+  const region = "contig_7";
   const genes = [
     {
       symbol: "ANYA1",
@@ -141,11 +146,8 @@ const data = (() => {
 const regionLabel = data[0][CHROMOSOME];
 const regionStart = Math.min(...data.map((d) => d[START]));
 const regionEnd = Math.max(...data.map((d) => d[END]));
-const tracks = [...new Set(data.map((d) => d[TRACK]))];
 const discreteTypes = [
-  ...new Set(
-    data.map((d) => d[FEATURE_TYPE]).filter((ft) => ft !== null),
-  ),
+  ...new Set(data.map((d) => d[FEATURE_TYPE]).filter((ft) => ft !== null)),
 ];
 // Slot 5 (matte red) is the semantic anchor for bad/loss/error, so the
 // feature types draw from the categorical pool without it
@@ -153,206 +155,93 @@ const categoricalPool = t.palette.filter((_, i) => i !== 4);
 const featureColor = Object.fromEntries(
   discreteTypes.map((ft, i) => [ft, categoricalPool[i]]),
 );
-const trackBands = tracks.map((label) => ({
-  label,
-  rows: data.filter((d) => d[TRACK] === label),
-}));
-
+const rowsOf = (track) => data.filter((d) => d[TRACK] === track);
+const geneRows = rowsOf("Genes");
+const regulatoryRows = rowsOf("Regulatory");
+const isSample = (d) => Number.isFinite(d[START]) && Number.isFinite(d[VALUE]);
+const coverage = rowsOf("Coverage")
+  .filter(isSample)
+  .sort((a, b) => a[START] - b[START]);
+const variants = rowsOf("Variants").filter(isSample);
+const variantTypes = [...new Set(variants.map((d) => d[FEATURE_TYPE]))];
 const TITLE = "genome-track-multi · javascript · muix · anyplot.ai";
 
-function GenomeTracks() {
+// Every track shares this x axis, so features line up from track to track
+const gridTicks = Array.from(
+  {
+    length:
+      Math.floor((regionEnd - Math.ceil(regionStart / GRID_STEP) * GRID_STEP) / GRID_STEP) + 1,
+  },
+  (_, i) => Math.ceil(regionStart / GRID_STEP) * GRID_STEP + i * GRID_STEP,
+);
+const sharedX = (extra) => ({
+  id: "position",
+  scaleType: "linear",
+  min: regionStart,
+  max: regionEnd,
+  tickInterval: gridTicks,
+  valueFormatter: (value) => value.toLocaleString("en-US"),
+  tickLabelStyle: { fontSize: 15, fill: t.inkSoft },
+  labelStyle: { fontSize: 16, fill: t.inkSoft },
+  ...extra,
+});
+const hiddenX = (xData) => sharedX({ position: "none", height: 0, data: xData });
+
+// Gene and regulatory glyphs have no series type: one layer draws each
+function GeneLayer() {
   const xScale = useXScale();
   const drawing = useDrawingArea();
-  const gap = 12;
-  const bandHeight =
-    (drawing.height - gap * (trackBands.length - 1)) / trackBands.length;
-  const bandTop = (index) => drawing.top + index * (bandHeight + gap);
-  const firstGrid = Math.ceil(regionStart / GRID_STEP) * GRID_STEP;
-  const gridOffsets = Array.from(
-    { length: Math.floor((regionEnd - firstGrid) / GRID_STEP) + 1 },
-    (_, i) => firstGrid + i * GRID_STEP,
-  );
-
+  const centerY = drawing.top + drawing.height / 2;
+  const exonHeight = Math.min(28, drawing.height * 0.3);
+  const exonTop = centerY - exonHeight / 2;
+  const symbols = [...new Set(geneRows.map((d) => d[LABEL]))];
   return (
     <g>
-      {gridOffsets.map((offset) => (
-        <line
-          key={`grid-${offset}`}
-          x1={xScale(offset)}
-          x2={xScale(offset)}
-          y1={drawing.top}
-          y2={drawing.top + drawing.height}
-          stroke={t.grid}
-          strokeWidth={1}
-        />
-      ))}
-      {trackBands.map((_, index) =>
-        index % 2 === 1 ? (
-          <rect
-            key={`band-${index}`}
-            x={drawing.left}
-            y={bandTop(index)}
-            width={drawing.width}
-            height={bandHeight}
-            fill={t.elevatedBg}
-          />
-        ) : null,
-      )}
-      {trackBands.map(({ label }, index) => (
-        <text
-          key={`label-${index}`}
-          x={drawing.left - 14}
-          y={bandTop(index) + bandHeight / 2}
-          textAnchor="end"
-          dominantBaseline="middle"
-          fontSize={15}
-          fontWeight={500}
-          fill={t.ink}
-        >
-          {label}
-        </text>
-      ))}
-      {trackBands.map(({ rows }, index) => {
-        const top = bandTop(index);
-        const baseline = top + bandHeight - 6;
-
-        // Gene rows carry a strand: exons joined by an intron line with chevrons
-        if (rows.some((d) => d[STRAND])) {
-          const centerY = top + bandHeight / 2;
-          const exonHeight = Math.min(28, bandHeight * 0.4);
-          const exonTop = centerY - exonHeight / 2;
-          const symbols = [...new Set(rows.map((d) => d[LABEL]))];
-          return (
-            <g key={`track-${index}`}>
-              {symbols.map((symbol) => {
-                const exons = rows.filter((d) => d[LABEL] === symbol);
-                const strand = exons[0][STRAND];
-                const geneStart = Math.min(...exons.map((e) => e[START]));
-                const geneEnd = Math.max(...exons.map((e) => e[END]));
-                const dx = strand === FORWARD_STRAND ? 5 : -5;
-                const chevrons = [];
-                for (let at = geneStart + 300; at < geneEnd; at += 500) {
-                  chevrons.push(at);
-                }
-                return (
-                  <g key={symbol}>
-                    <line
-                      x1={xScale(geneStart)}
-                      x2={xScale(geneEnd)}
-                      y1={centerY}
-                      y2={centerY}
-                      stroke={t.inkSoft}
-                      strokeWidth={2}
-                    />
-                    {chevrons.map((at) => (
-                      <path
-                        key={`${symbol}-chevron-${at}`}
-                        d={`M ${xScale(at) - dx} ${centerY - 5} L ${xScale(at) + dx} ${centerY} L ${xScale(at) - dx} ${centerY + 5}`}
-                        stroke={t.inkSoft}
-                        strokeWidth={1.5}
-                        fill="none"
-                      />
-                    ))}
-                    {exons.map((exon) => (
-                      <rect
-                        key={`${symbol}-${exon[START]}`}
-                        x={xScale(exon[START])}
-                        y={exonTop}
-                        width={Math.max(
-                          1,
-                          xScale(exon[END]) - xScale(exon[START]),
-                        )}
-                        height={exonHeight}
-                        fill={featureColor[exon[FEATURE_TYPE]]}
-                      />
-                    ))}
-                    <text
-                      x={xScale(geneStart)}
-                      y={exonTop - 8}
-                      fontSize={15}
-                      fill={t.inkSoft}
-                    >
-                      {`${symbol} (${strand})`}
-                    </text>
-                  </g>
-                );
-              })}
-            </g>
-          );
-        }
-
-        // Rows without a feature type are read-depth samples: a filled area
-        if (rows.every((d) => !d[FEATURE_TYPE])) {
-          const samples = rows
-            .filter((d) => Number.isFinite(d[VALUE]) && Number.isFinite(d[START]))
-            .sort((a, b) => a[START] - b[START]);
-          if (samples.length === 0) return null;
-          const maxDepth = Math.max(...samples.map((d) => d[VALUE]));
-          const points = samples.map(
-            (s) =>
-              `${xScale(s[START])},${baseline - (s[VALUE] / (maxDepth || 1)) * (bandHeight - 14)}`,
-          );
-          const firstX = xScale(samples[0][START]);
-          const lastX = xScale(samples[samples.length - 1][START]);
-          return (
-            <path
-              key={`track-${index}`}
-              d={`M ${firstX},${baseline} L ${points.join(" L ")} L ${lastX},${baseline} Z`}
-              fill={t.palette[0]}
-              fillOpacity={0.35}
-              stroke={t.palette[0]}
-              strokeWidth={1.5}
-            />
-          );
-        }
-
-        // Single-position rows are variants: lollipops from the baseline
-        if (rows.every((d) => d[START] === d[END])) {
-          const maxQuality = Math.max(...rows.map((d) => d[VALUE]));
-          return (
-            <g key={`track-${index}`}>
-              {rows.map((variant, i) => {
-                const x = xScale(variant[START]);
-                const stemTop =
-                  baseline -
-                  (variant[VALUE] / maxQuality) * (bandHeight - 20);
-                const color = featureColor[variant[FEATURE_TYPE]];
-                return (
-                  <g key={`variant-${i}`}>
-                    <line
-                      x1={x}
-                      x2={x}
-                      y1={baseline}
-                      y2={stemTop}
-                      stroke={color}
-                      strokeWidth={1.5}
-                    />
-                    <circle cx={x} cy={stemTop} r={5} fill={color} />
-                  </g>
-                );
-              })}
-            </g>
-          );
-        }
-
-        // Anything else is an interval: regulatory rectangles
-        const rectHeight = bandHeight * 0.55;
+      {symbols.map((symbol) => {
+        const exons = geneRows.filter((d) => d[LABEL] === symbol);
+        const strand = exons[0][STRAND];
+        const geneStart = Math.min(...exons.map((e) => e[START]));
+        const geneEnd = Math.max(...exons.map((e) => e[END]));
+        const dx = strand === FORWARD_STRAND ? 5 : -5;
+        const chevrons = [];
+        for (let at = geneStart + 300; at < geneEnd; at += 500) chevrons.push(at);
         return (
-          <g key={`track-${index}`}>
-            {rows.map((element) => (
-              <rect
-                key={`${element[FEATURE_TYPE]}-${element[START]}`}
-                x={xScale(element[START])}
-                y={top + (bandHeight - rectHeight) / 2}
-                width={Math.max(
-                  2,
-                  xScale(element[END]) - xScale(element[START]),
-                )}
-                height={rectHeight}
-                fill={featureColor[element[FEATURE_TYPE]]}
-                rx={2}
+          <g key={symbol}>
+            <line
+              x1={xScale(geneStart)}
+              x2={xScale(geneEnd)}
+              y1={centerY}
+              y2={centerY}
+              stroke={t.inkSoft}
+              strokeWidth={2}
+            />
+            {chevrons.map((at) => (
+              <path
+                key={`${symbol}-chevron-${at}`}
+                d={`M ${xScale(at) - dx} ${centerY - 5} L ${xScale(at) + dx} ${centerY} L ${xScale(at) - dx} ${centerY + 5}`}
+                stroke={t.inkSoft}
+                strokeWidth={1.5}
+                fill="none"
               />
             ))}
+            {exons.map((exon) => (
+              <rect
+                key={`${symbol}-${exon[START]}`}
+                x={xScale(exon[START])}
+                y={exonTop}
+                width={Math.max(1, xScale(exon[END]) - xScale(exon[START]))}
+                height={exonHeight}
+                fill={featureColor[exon[FEATURE_TYPE]]}
+              />
+            ))}
+            <text
+              x={xScale(geneStart)}
+              y={exonTop - 8}
+              fontSize={15}
+              fill={t.inkSoft}
+            >
+              {`${symbol} (${strand})`}
+            </text>
           </g>
         );
       })}
@@ -360,10 +249,142 @@ function GenomeTracks() {
   );
 }
 
+function RegulatoryLayer() {
+  const xScale = useXScale();
+  const drawing = useDrawingArea();
+  const rectHeight = drawing.height * 0.55;
+  return (
+    <g>
+      {regulatoryRows.map((element) => (
+        <rect
+          key={`${element[FEATURE_TYPE]}-${element[START]}`}
+          x={xScale(element[START])}
+          y={drawing.top + (drawing.height - rectHeight) / 2}
+          width={Math.max(2, xScale(element[END]) - xScale(element[START]))}
+          height={rectHeight}
+          fill={featureColor[element[FEATURE_TYPE]]}
+          rx={2}
+        />
+      ))}
+    </g>
+  );
+}
+
+// Variant lollipops: one line series per type, each variant a stem from 0 to
+// its quality (a [0, q, null] triple at one position) with a dot on top
+const stemX = variants.flatMap((v) => [v[START], v[START], v[START]]);
+const stemSeries = variantTypes.map((type) => ({
+  id: `variant-${type}`,
+  label: type,
+  color: featureColor[type],
+  curve: "linear",
+  showMark: ({ index }) =>
+    index % 3 === 1 && variants[Math.floor(index / 3)][FEATURE_TYPE] === type,
+  data: variants.flatMap((v) =>
+    v[FEATURE_TYPE] === type ? [0, v[VALUE], null] : [null, null, null],
+  ),
+}));
+
+const TRACKS = [
+  { label: "Genes", height: 190 },
+  { label: "Regulatory", height: 110 },
+  { label: "Coverage depth (reads)", height: 200 },
+  { label: "Variant quality", height: 210 + X_AXIS_HEIGHT },
+];
+
+const trackSx = {
+  "& .MuiChartsGrid-line": { stroke: t.grid, strokeWidth: 1 },
+  "& .MuiLineChart-line": { strokeWidth: 1.5 },
+  "& .MuiLineChart-area": { fillOpacity: 0.35 },
+};
+
+const yAxisFor = (extra) => [
+  {
+    id: "value",
+    min: 0,
+    width: AXIS_WIDTH,
+    tickNumber: 4,
+    tickLabelStyle: { fontSize: 15, fill: t.inkSoft },
+    ...extra,
+  },
+];
+
 export default function Chart() {
   const width = window.ANYPLOT_SIZE.width;
   const height = window.ANYPLOT_SIZE.height;
-  const chartHeight = height - TITLE_HEIGHT - LEGEND_HEIGHT;
+  const chartWidth = width - 32 - LABEL_WIDTH;
+  const common = {
+    width: chartWidth,
+    skipAnimation: true,
+    sx: trackSx,
+  };
+  const featureMargin = { left: AXIS_WIDTH, right: RIGHT_MARGIN, top: 4, bottom: 4 };
+  const valueMargin = { left: 0, right: RIGHT_MARGIN, top: 12, bottom: 4 };
+
+  const charts = [
+    <ChartsContainer
+      key="genes"
+      {...common}
+      height={TRACKS[0].height}
+      series={[]}
+      margin={featureMargin}
+      xAxis={[hiddenX()]}
+      yAxis={[{ id: "none", position: "none" }]}
+    >
+      <ChartsGrid vertical />
+      <GeneLayer />
+    </ChartsContainer>,
+    <ChartsContainer
+      key="regulatory"
+      {...common}
+      height={TRACKS[1].height}
+      series={[]}
+      margin={featureMargin}
+      xAxis={[hiddenX()]}
+      yAxis={[{ id: "none", position: "none" }]}
+    >
+      <ChartsGrid vertical />
+      <RegulatoryLayer />
+    </ChartsContainer>,
+    <LineChart
+      key="coverage"
+      {...common}
+      height={TRACKS[2].height}
+      hideLegend
+      margin={valueMargin}
+      grid={{ vertical: true }}
+      xAxis={[hiddenX(coverage.map((d) => d[START]))]}
+      yAxis={yAxisFor({ valueFormatter: (v) => `${v}×` })}
+      series={[
+        {
+          id: "coverage",
+          label: "Coverage depth",
+          color: t.palette[0],
+          area: true,
+          showMark: false,
+          curve: "linear",
+          data: coverage.map((d) => d[VALUE]),
+        },
+      ]}
+    />,
+    <LineChart
+      key="variants"
+      {...common}
+      height={TRACKS[3].height}
+      hideLegend
+      margin={{ ...valueMargin, bottom: 8 }}
+      grid={{ vertical: true }}
+      xAxis={[
+        sharedX({
+          data: stemX,
+          height: X_AXIS_HEIGHT,
+          label: `${START} — ${regionLabel}`,
+        }),
+      ]}
+      yAxis={yAxisFor({})}
+      series={stemSeries}
+    />,
+  ];
 
   return (
     <Box
@@ -407,36 +428,39 @@ export default function Chart() {
                 bgcolor: featureColor[ft],
               }}
             />
-            <Typography sx={{ fontSize: 15, color: t.inkSoft }}>
-              {ft}
-            </Typography>
+            <Typography sx={{ fontSize: 15, color: t.inkSoft }}>{ft}</Typography>
           </Box>
         ))}
       </Box>
-      <ChartsContainer
-        width={width - 32}
-        height={chartHeight}
-        series={[]}
-        skipAnimation
-        margin={{ left: 110, right: 30, top: 16, bottom: 16 }}
-        xAxis={[
-          {
-            id: "genomicPosition",
-            scaleType: "linear",
-            min: regionStart,
-            max: regionEnd,
-            height: 64,
-            valueFormatter: (value) => value.toLocaleString("en-US"),
-            tickLabelStyle: { fontSize: 15, fill: t.inkSoft },
-            label: `${START} — ${regionLabel}`,
-            labelStyle: { fontSize: 16, fill: t.inkSoft },
-          },
-        ]}
-        yAxis={[{ position: "none" }]}
-      >
-        <ChartsXAxis axisId="genomicPosition" />
-        <GenomeTracks />
-      </ChartsContainer>
+      {TRACKS.map(({ label, height: trackHeight }, index) => (
+        <Box
+          key={label}
+          sx={{
+            display: "flex",
+            height: trackHeight,
+            bgcolor: index % 2 === 1 ? t.elevatedBg : "transparent",
+          }}
+        >
+          <Box
+            sx={{
+              width: LABEL_WIDTH,
+              flexShrink: 0,
+              display: "flex",
+              alignItems: "center",
+              justifyContent: "flex-end",
+              pr: 1.5,
+              height: index === TRACKS.length - 1 ? trackHeight - X_AXIS_HEIGHT : trackHeight,
+            }}
+          >
+            <Typography
+              sx={{ fontSize: 15, fontWeight: 500, color: t.ink, textAlign: "right" }}
+            >
+              {label}
+            </Typography>
+          </Box>
+          {charts[index]}
+        </Box>
+      ))}
     </Box>
   );
 }
