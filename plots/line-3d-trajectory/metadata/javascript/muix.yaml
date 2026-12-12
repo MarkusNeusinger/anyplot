@@ -2,88 +2,64 @@ library: muix
 language: javascript
 specification_id: line-3d-trajectory
 created: '2026-09-10T00:21:49Z'
-updated: '2026-10-24T10:32:00Z'
-generated_by: gemini-4-argon
-adopted_from: 5b2bcb3e5e4dc5b3685a669c07cf3ab1b9918f69 (5b2bcb3e5e4dc5b3685a669c07cf3ab1b9918f69)
-workflow_run: 40085401658
+updated: '2026-12-12T19:12:19Z'
+generated_by: claude-sonnet
+workflow_run: 49013866984
 issue: 3182
-language_version: 22.23.3
-library_version: 9.16.0
+language_version: 22.23.5
+library_version: 9.18.1
 preview_url_light: https://storage.googleapis.com/anyplot-images/plots/line-3d-trajectory/javascript/muix/plot-light.png
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/line-3d-trajectory/javascript/muix/plot-dark.png
 preview_html_light: https://storage.googleapis.com/anyplot-images/plots/line-3d-trajectory/javascript/muix/plot-light.html
 preview_html_dark: https://storage.googleapis.com/anyplot-images/plots/line-3d-trajectory/javascript/muix/plot-dark.html
-quality_score: 83
+quality_score: 82
 review:
   strengths:
-  - The data is a real RK4 integration of the Lorenz system (σ=10, ρ=28, β=8/3, dt=0.01).
-    It drops a 200-step transient and keeps 2,000 points per trajectory. The axis
-    extents it reports (X −17 to +18, Y −22 to +24, Z +6 to +44) match the known size
-    of the attractor.
-  - Two initial states that differ only by 0.0001 in x₀ start from one shared marker
-    and end at clearly different points. The example data itself shows sensitive dependence
-    on initial conditions, the defining property of a chaotic attractor.
-  - The oblique view (elev 24°, azim −40°) shows the full extent of both lobes in
-    X, Y and Z. A translucent floor and dashed back walls give depth without competing
-    with the data.
-  - Each axis title is rotated to run parallel to its floor edge and pushed outward
-    from the box. The titles carry the data range, so all three axes are labeled without
-    clutter.
-  - Thin translucent strands (1.2 px, opacity 0.5) keep the individual windings of
-    the dense lobes traceable, as the Notes ask.
-  - 'MUI X is used idiomatically: a custom SVG layer goes inside ChartsContainer and
-    is placed with the useDrawingArea hook, skipAnimation is set, and every chrome
-    color comes from the theme tokens, so both renders adapt correctly.'
+  - The data is a real RK4 integration of the Lorenz system (sigma=10, rho=28, beta=8/3,
+    dt=0.01) with a 200-step transient dropped and 2,000 points per trajectory; the
+    reported extents match the known attractor.
+  - Two initial states 0.0001 apart start from one shared marker and end at clearly
+    different points, so the example data itself shows sensitive dependence on initial
+    conditions.
+  - The oblique view (elev 24°, azim -40°) shows both lobes in X, Y and Z; a translucent
+    floor and dashed back walls give depth without competing with the data.
+  - Axis titles run parallel to their floor edges, pushed outward from the box, and
+    carry each variable's range.
+  - Thin translucent strands (1.7 px, opacity 0.68) keep the windings of the dense
+    lobes traceable in both themes.
+  - Every chrome color comes from the theme tokens, so both renders adapt correctly.
   weaknesses:
-  - 'VQ-03 (dark): the green Trajectory A strand at 1.2 px and opacity 0.5 renders
-    as a dim dark-green line on #1A1A17 and recedes behind the purple strand, so the
-    first series is noticeably harder to follow than the second → raise its visibility
-    on the dark surface (stroke width about 1.6–1.8 px, +0.4 to +0.6 px, or opacity
-    about 0.65–0.7, +0.15 to +0.2), applied to both series so the colors stay identical
-    between themes. Likely cause: strokeWidth={1.2} with strokeOpacity={0.5} on the
-    trajectory <path>.'
-  - 'VQ-02 (both): the ''Shared start'' label (14 px mono, offset +12/−12 px from
-    the marker) sits on top of several right-lobe strands, which run through the letters
-    of ''Shared'' and behind ''start'' → place it in clear space (for example below-left
-    of the marker, outside the inner loops) so no strand crosses the text. Likely
-    cause: the fixed x+12, y−12 offset of the callout <text>.'
-  - 'VQ-06 (both): the Y and Z axis titles use the abbreviation ''temp var'' (''Horizontal
-    temp var (Y)'', ''Vertical temp var (Z)''), which reads like a shortened column
-    identifier and is ambiguous (variation or variance) → spell it out, for example
-    ''Horizontal temperature variation (Y)'' and ''Vertical temperature variation
-    (Z)''. Likely cause: the Y and Z column constants.'
-  - 'CQ-04 (code): lines 197–210 write out a Catmull-Rom spline (smoothPath) over
-    2,000 points at dt = 0.01, where a plain polyline through the same vertices looks
-    identical at this density. SUBSAMPLE = 1 makes the `(i - TRANSIENT) % SUBSAMPLE
-    === 0` test on line 89 a no-op → draw each strand as `<polyline points={pts(...traj.points)}
-    />` with the existing pts helper and drop SUBSAMPLE. Likely cause: smoothing and
-    decimation knobs kept from a sparser draft.'
-  - 'CQ-01 (code): besides the required component, the file defines module-level project()
-    and axisLabel() functions plus nested px/pts/smoothPath/edgeTitle helpers inside
-    TrajectoriesLayer → inline the one-off helpers (edgeTitle is called twice, axisLabel
-    three times) as direct expressions where that keeps the code readable, leaving
-    project() and px as the only helpers. Likely cause: helper-per-concern structure.'
-  - 'Suggestion: short tick marks with a few values along the three labeled edges
-    would let readers read approximate positions, not only the extents in the axis
-    titles.'
-  - 'Suggestion: the mono subtitle repeats all three axis names that the axis titles
-    already show; a shorter line (for example ''2 trajectories · 2,000 points each
-    · Δx₀ = 0.0001'') would sharpen the header.'
+  - 'SC-03 (both): the three axes carry no ticks, only the data extents in the titles
+    ([-17 to +18], [-22 to +24], [+6 to +44]), so no value along the path can be read
+    off → a few labelled ticks at round values (for example every 10 units) along
+    each labeled edge. Likely cause: the TrajectoriesLayer draws only the edge lines
+    and titles, no tick marks.'
+  - 'LM-01 (code): the file draws the data itself: ChartsContainer gets series={[]}
+    (line 457) and the TrajectoriesLayer polylines draw every strand → hand the projected
+    screen coordinates to MUI X as data, for example as line series (LineChart/ChartsContainer
+    with type ''line'' series over a linear x axis) per trajectory segment, or as
+    ScatterChart points, so the library makes the marks. Likely cause: a custom SVG
+    layer beside an empty series.'
+  - 'Suggestion: the 288 px leader line of the ''Shared start'' callout crosses the
+    right-lobe strands; a shorter leader to a label in the empty area just above the
+    attractor would keep the center clear.'
+  - 'Suggestion: the HTML export is a static SVG; the Notes call rotation and zoom
+    critical, which this layer cannot offer.'
   image_description: |-
     Light render (plot-light.png):
       Background: warm off-white #FAF8F1 across the full canvas, not pure white.
-      Chrome: the bold near-black title "line-3d-trajectory · javascript · muix · anyplot.ai" sits top-left, with a grey monospace subtitle under it listing 2 trajectories and 2,000 points per trajectory. A horizontal legend sits top-right: a green line for "Trajectory A (x₀ = 5.0000)" and a purple line for "Trajectory B (x₀ = 5.0001)". The 3D box has a dark-grey solid front floor edge and a solid Z edge, plus a faint translucent floor and dashed light-grey back walls. Bold dark axis titles run parallel to their edges: "Convection rate (X) [-17 to +18]", "Horizontal temp var (Y) [-22 to +24]", and the rotated "Vertical temp var (Z) [+6 to +44]". An X/Y/Z orientation triad and the mono note "elev 24°, azim -40°" sit bottom-left. All text is clearly readable in dark ink.
-      Data: two Lorenz-attractor trajectories as thin translucent strands, green #009E73 (first series) and purple #C475FD (second). Both butterfly lobes are visible. Where the strands coincide they blend into a blue-grey. A black start dot labeled "Shared start" in mono sits near the center; the label overlaps a few right-lobe strands. A green end dot sits in the right lobe and a purple end dot below the central crossing.
+      Chrome: bold near-black title "line-3d-trajectory · javascript · muix · anyplot.ai" top-left with a grey mono subtitle "2 trajectories · 2,000 points per trajectory · Δx₀ = 0.0001"; horizontal legend top-right (green line "Trajectory A (x₀ = 5.0000)", purple line "Trajectory B (x₀ = 5.0001)"). Dark-grey solid front floor edges and Z edge, faint translucent floor and dashed back walls. Bold dark axis titles parallel to their edges: "Convection rate (X) [-17 to +18]", "Horizontal temperature variation (Y) [-22 to +24]", rotated "Vertical temperature variation (Z) [+6 to +44]". No tick marks. X/Y/Z triad and mono "elev 24°, azim -40°" bottom-left. All text readable.
+      Data: two Lorenz-attractor strands, green #009E73 (first series) and purple, 1.7 px at opacity 0.68, blending blue-grey where they coincide. A black start dot near the center with a thin vertical leader up to the "Shared start" label above the box, in clear space. Green end dot in the right lobe, purple end dot below the central crossing.
       Legibility verdict: PASS
 
     Dark render (plot-dark.png):
       Background: warm near-black #1A1A17, not pure black.
-      Chrome: the title, legend text, axis titles, triad letters and the "Shared start" label switch to light ink. The subtitle and the elev/azim note use a light-grey soft ink. The front edges turn light grey and the back walls a dim grey dash. No dark-on-dark text: everything is readable.
-      Data: the same green and purple strands and marker colors as the light render; only the chrome flipped. The start marker turns light (ink token). The green strand at 1.2 px and opacity 0.5 reads noticeably dimmer than the purple one on the dark surface but is still traceable.
+      Chrome: title, legend, axis titles, triad letters and the callout switch to light ink; subtitle and elev/azim note in light-grey soft ink; front edges light grey, back walls dim grey dashes. No dark-on-dark text.
+      Data: the same green and purple strand and end-dot colors as the light render; the start dot turns light (ink token). The green strand stays clearly traceable on the dark surface.
       Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
-      score: 27
+      score: 30
       max: 30
       items:
       - id: VQ-01
@@ -92,40 +68,41 @@ review:
         max: 8
         passed: true
         comment: Explicit sizes (title 22 px, legend 15, axis titles 14, mono notes
-          14); all text readable in both themes
+          14 CSS px); all text readable in both themes
       - id: VQ-02
         name: No Overlap
-        score: 5
+        score: 6
         max: 6
         passed: true
-        comment: The 'Shared start' label sits on right-lobe strands (defect line)
+        comment: '''Shared start'' label sits above the box in clear space; no text
+          collisions'
       - id: VQ-03
         name: Element Visibility
-        score: 5
+        score: 6
         max: 6
         passed: true
-        comment: The green strand at 1.2 px and opacity 0.5 recedes on the dark surface
-          (defect line)
+        comment: Strands at 1.7 px / opacity 0.68 read clearly in both themes, green
+          included on dark
       - id: VQ-04
         name: Color Accessibility
         score: 2
         max: 2
         passed: true
-        comment: Green/purple pair is CVD-safe; adequate contrast
+        comment: Green/purple pair is CVD-safe with adequate contrast on both surfaces
       - id: VQ-05
         name: Layout & Canvas
         score: 4
         max: 4
         passed: true
-        comment: Canvas gate passed; box well proportioned in the landscape canvas,
-          no overflow
+        comment: Canvas gate passed; the box fills the landscape canvas with the triad
+          in the free corner, no overflow
       - id: VQ-06
         name: Axis Labels & Title
-        score: 1
+        score: 2
         max: 2
         passed: true
-        comment: The abbreviation 'temp var' in the Y/Z titles (defect line); dimensionless
-          Lorenz variables need no units
+        comment: Axis titles spelled out ('Horizontal temperature variation (Y)');
+          dimensionless Lorenz variables need no units
       - id: VQ-07
         name: Palette Compliance
         score: 2
@@ -142,24 +119,24 @@ review:
         score: 5
         max: 8
         passed: true
-        comment: Mono secondary type for metadata against a sans title; a muted floor
-          and dashed back-wall frame that sets up depth hierarchy
+        comment: Mono secondary type for metadata against a sans title; muted translucent
+          floor and dashed back walls set a depth hierarchy
       - id: DE-02
         name: Visual Refinement
         score: 4
         max: 6
         passed: true
         comment: Axis titles rotated parallel to their edges and pushed outward; translucent
-          floor and walls instead of a grid; orientation triad tucked in a corner
+          floor and walls instead of a grid; triad tucked into a corner
       - id: DE-03
         name: Data Storytelling
         score: 4
         max: 6
         passed: true
-        comment: 'Chooses two initial states 0.0001 apart: a shared start and divergent
-          end points make sensitive dependence the focal story'
+        comment: 'Data choice: two initial states 0.0001 apart start together and
+          end far apart, making sensitive dependence the focal story'
     spec_compliance:
-      score: 15
+      score: 14
       max: 15
       items:
       - id: SC-01
@@ -174,15 +151,15 @@ review:
         max: 4
         passed: true
         comment: Continuous sequential strands, three labeled axes, an oblique view,
-          multiple trajectories in their own colors with a legend, width/transparency
-          for overlap
+          two trajectories in their own colors with a legend, width/transparency for
+          overlap
       - id: SC-03
         name: Data Mapping
-        score: 3
+        score: 2
         max: 3
         passed: true
-        comment: Every point projected from its normalized x/y/z; dense Catmull-Rom
-          through all vertices shows no visible overshoot
+        comment: 'Every point projected from its normalized x/y/z, but the axes carry
+          no ticks: only the extents in the titles can be read (defect line)'
       - id: SC-04
         name: Title & Legend
         score: 3
@@ -198,7 +175,7 @@ review:
         score: 6
         max: 6
         passed: true
-        comment: Both attractor lobes, crossings, tight windings and diverging multiple
+        comment: Both attractor lobes, crossings, tight windings and two diverging
           trajectories
       - id: DQ-02
         name: Realistic Context
@@ -212,25 +189,26 @@ review:
         score: 4
         max: 4
         passed: true
-        comment: Spec has no Check values; checked that the integrated extents (X
-          −17..18, Y −22..24, Z 6..44) fall out of RK4 with σ=10, ρ=28, β=8/3 and
-          match the known attractor
+        comment: Spec has no Check values; checked that the extents (X -17..18, Y
+          -22..24, Z 6..44) fall out of RK4 with sigma=10, rho=28, beta=8/3 and match
+          the known attractor
     code_quality:
-      score: 8
+      score: 10
       max: 10
       items:
       - id: CQ-01
         name: KISS Structure
-        score: 2
+        score: 3
         max: 3
         passed: true
-        comment: Many helper functions beyond the required component (defect line)
+        comment: Top to bottom; project() is a short helper, px/pts live in the layer
+          component that reads useDrawingArea (asked for by the library)
       - id: CQ-02
         name: Reproducibility
         score: 2
         max: 2
         passed: true
-        comment: Deterministic integration
+        comment: Deterministic RK4 integration
       - id: CQ-03
         name: Clean Imports
         score: 2
@@ -239,11 +217,10 @@ review:
         comment: ChartsContainer and useDrawingArea both used
       - id: CQ-04
         name: Code Elegance
-        score: 1
+        score: 2
         max: 2
         passed: true
-        comment: Catmull-Rom spline written out (lines 197–210) where a polyline is
-          identical at this density; no-op SUBSAMPLE (defect line)
+        comment: Plain polyline through the vertices; no dead knobs
       - id: CQ-05
         name: Output & API
         score: 1
@@ -252,32 +229,34 @@ review:
         comment: Default-exported component sized to ANYPLOT_SIZE, skipAnimation set,
           v9 ChartsContainer API
     library_mastery:
-      score: 5
+      score: 0
       max: 10
       items:
       - id: LM-01
         name: Idiomatic Usage
-        score: 3
-        max: 5
-        passed: true
-        comment: Composition via ChartsContainer with hidden axes
-      - id: LM-02
-        name: Distinctive Features
-        score: 2
+        score: 0
         max: 5
         passed: false
-        comment: A custom layer placed with the v9 useDrawingArea hook inside the
-          composed container
+        comment: 'The file draws the data: series={[]} and a custom SVG layer draws
+          every strand (defect line)'
+      - id: LM-02
+        name: Distinctive Features
+        score: 0
+        max: 5
+        passed: false
+        comment: The file draws the data, so no Library Mastery points
   verdict: APPROVED
   model: claude-opus-5-5
-  criteria_version: qc-899b86ffde.aqr-869a70087c.sg-c73b4641dd.lib-f7283eb626
-  rendered_at: '2026-10-24T10:28:04Z'
+  criteria_version: qc-933b623afc.aqr-60cf7fd770.sg-461c4c05fa.lib-56c14fb5c8
+  rendered_at: '2026-12-12T19:09:01Z'
+  drawn_by_file: no_data
 impl_tags:
   dependencies: []
   techniques:
   - 3d-projection
   - custom-legend
-  - bezier-curves
+  - annotations
+  - html-export
   patterns:
   - data-generation
   - iteration-over-groups
@@ -285,4 +264,3 @@ impl_tags:
   - normalization
   styling:
   - alpha-blending
-  - minimal-chrome
