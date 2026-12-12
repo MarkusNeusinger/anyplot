@@ -27,7 +27,7 @@ const CHAR_W_ANCHOR_PX = 10; // the same at the anchor summit's 17 px
 const BEARING = "Bearing (°)"; // role: angle_deg
 const ELEVATION = "Elevation (m)"; // role: elevation_m
 // A name on a sample marks a summit whose apex is that sample's bearing and elevation
-const PEAK = "Peak"; // role: peaks
+const PEAK = "Peak"; // role: peak
 const ANCHOR = "Anchor summit"; // role: extra
 const BACKDROP = "Background ridge (m)"; // role: extra
 
@@ -127,7 +127,7 @@ const data = (() => {
 })();
 
 // Plot: reads only data and the constants above
-const rows = [...data].sort((a, b) => a[BEARING] - b[BEARING]);
+const rows = data.filter((d) => Number.isFinite(d[ELEVATION]) && Number.isFinite(d[BEARING])).sort((a, b) => a[BEARING] - b[BEARING]);
 const bearings = rows.map((d) => d[BEARING]);
 const skyline = rows.map((d) => d[ELEVATION]);
 const backdrop = rows.map((d) => d[BACKDROP]);
@@ -290,6 +290,7 @@ export default function Chart() {
             baseline: "min",
             showMark: false,
             curve: "linear",
+            connectNulls: true,
           },
           {
             id: "ridge",
@@ -300,6 +301,7 @@ export default function Chart() {
             baseline: "min",
             showMark: false,
             curve: "linear",
+            connectNulls: true,
           },
         ]}
         margin={{ top: 12, right: 40, bottom: 24, left: 24 }}
