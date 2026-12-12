@@ -2,56 +2,66 @@ library: muix
 language: javascript
 specification_id: heatmap-adjacency
 created: '2026-09-05T03:20:50Z'
-updated: '2026-11-08T07:01:35Z'
-generated_by: claude-opus-5-5
-adopted_from: eee08c18394550bb10b728a987147e600a9b2908 (eee08c18394550bb10b728a987147e600a9b2908)
-workflow_run: 42438537642
+updated: '2026-12-12T18:00:52Z'
+generated_by: claude-sonnet
+workflow_run: 49006634691
 issue: 5240
-language_version: 22.23.4
-library_version: 9.17.0
+language_version: 22.23.5
+library_version: 9.18.1
 preview_url_light: https://storage.googleapis.com/anyplot-images/plots/heatmap-adjacency/javascript/muix/plot-light.png
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/heatmap-adjacency/javascript/muix/plot-dark.png
 preview_html_light: https://storage.googleapis.com/anyplot-images/plots/heatmap-adjacency/javascript/muix/plot-light.html
 preview_html_dark: https://storage.googleapis.com/anyplot-images/plots/heatmap-adjacency/javascript/muix/plot-dark.html
-quality_score: 89
+quality_score: 82
 review:
   strengths:
-  - A square, symmetric matrix with the same team-grouped node order on both axes;
-    both triangles are filled from each undirected pair and the four teams appear
-    as clear blocks along the diagonal
-  - Absent edges use the elevated-surface token, a distinct background tone in both
-    themes that cannot be mistaken for the green low end of the ramp
-  - 'Idiomatic MUI X v9 composition: ChartsDataProvider with band x/y axes, a continuous
-    zAxis colorMap from the Imprint seq stops, a custom SVG layer drawn via useXScale/useYScale/useZColorScale/useDrawingArea,
-    and a ContinuousColorLegend driven by the same zAxis'
-  - Team-boundary rules span the full matrix and bold team labels sit in their own
-    band, so group boundaries read at a glance
-  - 'Deterministic seeded LCG data with a plausible scenario: collaboration threads
-    among 20 named colleagues in four departments'
+  - A square, symmetric 20x20 matrix with the same team-grouped node order on both
+    axes; both triangles are filled from each undirected pair and the four teams read
+    as dense blocks along the diagonal
+  - 'The weight scale uses imprint_seq with the theme''s fields stops (t.seqFields
+    via the library prompt''s rampAt): mint to deep purple on the light page, olive
+    to bright lavender on the dark page, so strong edges stand out and weak ones recede
+    in both themes'
+  - Absent edges use the elevated-surface token, a neutral tone distinct from the
+    low end of the ramp in both themes
+  - The matrix is sized to equal pixels per node and now sits vertically centered
+    in the space under the title
+  - Full-span team-boundary rules and bold team labels in their own band make the
+    group boundaries read at a glance; the strongest link is outlined and named in
+    the subtitle
+  - ContinuousColorLegend is driven by the same zAxis colorMap that colors the cells,
+    so the color bar and the matrix cannot disagree
+  - 'Deterministic seeded LCG data with a plausible, neutral scenario: shared threads
+    per month among 20 colleagues in four departments'
   weaknesses:
-  - 'VQ-05 (both): the matrix block is anchored to the top and all leftover height
-    (about 100 CSS px, ~9 % of the canvas) collects as an empty band below the team
-    labels, while the column labels sit close under the subtitle → split the leftover
-    between top and bottom so the block sits vertically centered (about +50 px top
-    margin, −50 px bottom). Likely cause: margin.bottom = TEAM_LABEL_H + availH -
-    side puts the entire availH - side slack at the bottom.'
-  - 'Suggestion: one or two intermediate ticks on the color bar (for example 30, 60)
-    would make mid-range weights easier to read off.'
+  - 'SC-03 (both): the color bar is labelled only at its data extremes 7 and 98, so
+    a mid-range weight cannot be read off any cell color → labelled round ticks through
+    the range (for example 20, 40, 60, 80). Likely cause: ContinuousColorLegend shows
+    only min and max labels from the zAxis colorMap min/max = minWeight/maxWeight;
+    set round min/max and add intermediate tick labels.'
+  - 'LM-01 (code): the file draws every data mark itself: AdjacencyLayer maps cells
+    to SVG <rect> elements (lines 122-133) while ChartsDataProvider gets series={[]}
+    (line 188), so no MUI X series holds the edges → pass the cells to the library
+    as data; the community MUI X v9 surface has no heatmap series, so this route has
+    no library call that takes the matrix values.'
+  - 'Suggestion: the empty bands above the column labels and below the team labels
+    could shrink if the matrix took more of the canvas height (the legend column limits
+    the width).'
   image_description: |-
     Light render (plot-light.png):
-      Background: warm off-white #FAF8F1; absent-edge cells in the near-white elevated tone with thin gaps.
-      Chrome: bold dark title "heatmap-adjacency · javascript · muix · anyplot.ai", soft-ink subtitle, node names along top and left, bold team labels (Engineering, Design, Product, Marketing) below, color bar "Shared threads per month" 7–98 on the right; all readable.
-      Data: 20x20 symmetric matrix, Imprint sequential ramp from #009E73 (weak) to #4467A3 (strong); four diagonal team blocks split by dark rules; Nina–Wes strongest link outlined. Matrix sits high, leaving ~100 CSS px empty below.
+      Background: warm off-white #FAF8F1; absent-edge cells in the near-white elevated tone with thin gaps between cells.
+      Chrome: bold dark title "heatmap-adjacency · javascript · muix · anyplot.ai", soft-ink subtitle "20 nodes in 4 teams · 57 undirected links, both triangles filled · outlined: strongest link (98), Nina–Wes", node names along the top and left, bold team labels Engineering / Design / Product / Marketing below the matrix, color bar titled "Shared threads per month" labelled 7 and 98 on the right; all text readable.
+      Data: 20x20 symmetric matrix colored with the imprint_seq fields ramp for light (mint #66E2B2 for weak cross-team links through #009E73 and deep blue to dark purple #351E45 for the strongest within-team links); four diagonal team blocks separated by dark full-span rules; the Nina–Wes cell outlined in ink. The matrix is vertically centered with even empty bands above and below.
       Legibility verdict: PASS
 
     Dark render (plot-dark.png):
       Background: warm near-black #1A1A17; absent cells a slightly lifted dark gray.
-      Chrome: title, subtitle, ticks, team labels, color bar text in light ink; no dark-on-dark; team rules and outline flip to light.
-      Data: identical green-to-blue cell colors to the light render.
+      Chrome: title, subtitle, ticks, team labels and color bar text in light ink; no dark-on-dark text; team rules and the strongest-link outline flip to light.
+      Data: same matrix and layout; the continuous ramp uses the dark fields stops (olive #404C02 for weak links through #009E73 to bright lavender #CDD9FF for the strongest), so strong edges stand out from the dark page; weak olive cells remain distinct from the gray absent cells.
       Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
-      score: 29
+      score: 30
       max: 30
       items:
       - id: VQ-01
@@ -59,8 +69,8 @@ review:
         score: 8
         max: 8
         passed: true
-        comment: Title 22 px, ticks 14 px, team labels 15 px bold; all readable in
-          both themes
+        comment: Title 22 px, ticks 14 px, team labels 15 px bold, legend 14-15 px;
+          readable in both themes
       - id: VQ-02
         name: No Overlap
         score: 6
@@ -78,28 +88,29 @@ review:
         score: 2
         max: 2
         passed: true
-        comment: Green-to-blue sequential ramp is CVD-safe; absent cells distinct
+        comment: Sequential ramp varies in lightness and hue; no red-green signal;
+          absent cells distinct
       - id: VQ-05
         name: Layout & Canvas
-        score: 3
+        score: 4
         max: 4
         passed: true
-        comment: Matrix anchored high; ~100 CSS px empty band below team labels (defect
-          line)
+        comment: Matrix centered vertically with equal pixels per node; nothing cut
+          off; fits the square canvas
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
         max: 2
         passed: true
-        comment: Node names as ticks, team labels, readable color bar title 'Shared
-          threads per month'
+        comment: Node names as ticks, team labels, color bar title 'Shared threads
+          per month' with unit
       - id: VQ-07
         name: Palette Compliance
         score: 2
         max: 2
         passed: true
-        comment: 'imprint_seq from t.seq; #FAF8F1 / #1A1A17 backgrounds; theme-correct
-          chrome'
+        comment: 'imprint_seq with t.seqFields per theme via rampAt; #FAF8F1 / #1A1A17
+          backgrounds; chrome theme-correct'
     design_excellence:
       score: 13
       max: 20
@@ -108,25 +119,25 @@ review:
         name: Aesthetic Sophistication
         score: 5
         max: 8
-        passed: true
-        comment: Two-level title with data-summary subtitle, bold team labels in their
-          own band, balanced wrapped legend title
+        passed: false
+        comment: Two-level title with a data-summary subtitle, bold team labels in
+          their own band, balanced wrapped legend title
       - id: DE-02
         name: Visual Refinement
         score: 4
         max: 6
-        passed: true
-        comment: Full-span team rules, chosen 6% cell gap instead of a grid, equal-pixel
-          square cells computed from available space
+        passed: false
+        comment: Full-span team rules and a chosen 6% cell gap instead of a grid;
+          equal-pixel square cells computed from the available space
       - id: DE-03
         name: Data Storytelling
         score: 4
         max: 6
-        passed: true
+        passed: false
         comment: Team rules and labels make the diagonal blocks the focal point; strongest
           link outlined and named in the subtitle
     spec_compliance:
-      score: 15
+      score: 14
       max: 15
       items:
       - id: SC-01
@@ -140,14 +151,16 @@ review:
         score: 4
         max: 4
         passed: true
-        comment: Cluster ordering, both triangles filled, distinct absent-edge tone,
-          color bar, node-name ticks plus group boundary labels
+        comment: Cluster ordering (C2), both triangles filled (C4), distinct absent-edge
+          tone and color bar (C3), node-name ticks plus team boundary labels (C5)
       - id: SC-03
         name: Data Mapping
-        score: 3
+        score: 2
         max: 3
-        passed: true
-        comment: Each edge at source row / target column; same order on both axes
+        passed: false
+        comment: Each edge at source row / target column, same order on both axes;
+          color bar labelled only at 7 and 98, no round ticks to read mid-range weights
+          (defect line)
       - id: SC-04
         name: Title & Legend
         score: 3
@@ -169,14 +182,15 @@ review:
         score: 5
         max: 5
         passed: true
-        comment: Workplace collaboration network, neutral, real first names and departments
+        comment: Workplace collaboration network with first names and departments;
+          neutral
       - id: DQ-03
         name: Appropriate Scale
         score: 4
         max: 4
         passed: true
         comment: Within-team 35-100, cross-team 5-35 shared threads per month; plausible.
-          No Check values in spec
+          No Check values in the spec
     code_quality:
       score: 10
       max: 10
@@ -186,8 +200,8 @@ review:
         score: 3
         max: 3
         passed: true
-        comment: Linear data -> plot; AdjacencyLayer component is required for MUI
-          X hooks
+        comment: Linear data -> plot; the AdjacencyLayer component is what MUI X hooks
+          require
       - id: CQ-02
         name: Reproducibility
         score: 2
@@ -205,8 +219,7 @@ review:
         score: 2
         max: 2
         passed: true
-        comment: Appropriate complexity; community surface has no heatmap, so the
-          custom layer is needed
+        comment: Appropriate complexity; rampAt is the library prompt's helper
       - id: CQ-05
         name: Output & API
         score: 1
@@ -214,38 +227,38 @@ review:
         passed: true
         comment: Default-exported component, skipAnimation, v9 API, sized to ANYPLOT_SIZE
     library_mastery:
-      score: 7
+      score: 0
       max: 10
       items:
       - id: LM-01
         name: Idiomatic Usage
-        score: 4
+        score: 0
         max: 5
-        passed: true
-        comment: ChartsDataProvider/ChartsWrapper/ChartsSurface composition with band
-          axes and zAxis colorMap
+        passed: false
+        comment: 'The file draws the data: SVG rects in AdjacencyLayer, series=[]
+          (defect line)'
       - id: LM-02
         name: Distinctive Features
-        score: 3
+        score: 0
         max: 5
-        passed: true
-        comment: zAxis continuous colorMap consumed by useZColorScale in a custom
-          layer and by ContinuousColorLegend
+        passed: false
+        comment: The file draws the data; no LM credit
   verdict: APPROVED
   model: claude-opus-5-5
-  criteria_version: qc-899b86ffde.aqr-869a70087c.sg-c73b4641dd.lib-f7283eb626
-  rendered_at: '2026-11-08T06:58:33Z'
+  criteria_version: qc-933b623afc.aqr-60cf7fd770.sg-461c4c05fa.lib-56c14fb5c8
+  rendered_at: '2026-12-12T17:57:42Z'
+  drawn_by_file: no_data
 impl_tags:
   dependencies: []
   techniques:
   - colorbar
   - custom-legend
-  - layer-composition
-  - html-export
+  - annotations
   patterns:
   - data-generation
+  - iteration-over-groups
+  dataprep:
   - matrix-construction
-  dataprep: []
   styling:
+  - publication-ready
   - custom-colormap
-  - minimal-chrome
