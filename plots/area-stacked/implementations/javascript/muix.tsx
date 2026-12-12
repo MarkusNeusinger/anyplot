@@ -1,7 +1,7 @@
 // anyplot.ai
 // area-stacked: Stacked Area Chart
-// Library: muix 9.16.0 | JavaScript 22.23.3
-// Quality: 86/100 | Updated: 2026-10-23
+// Library: muix 9.18.1 | JavaScript 22.23.5
+// Quality: 88/100 | Updated: 2026-12-12
 import { LineChart } from "@mui/x-charts/LineChart";
 import { ChartsReferenceLine } from "@mui/x-charts/ChartsReferenceLine";
 import Box from "@mui/material/Box";
@@ -10,9 +10,9 @@ import Typography from "@mui/material/Typography";
 const t = window.ANYPLOT_TOKENS;
 
 // Columns: set these to your data's column names
-const MONTH = "Month"; // role: x (Date)
-const SOURCE = "Source"; // role: group
-const VISITS = "Monthly Visits"; // role: value
+const MONTH = "Month"; // role: x
+const SOURCE = "Source"; // role: category
+const VISITS = ["Monthly Visits"]; // role: y
 
 // Data: replace this block with your own records, one object per row
 // Monthly website traffic by source, Jan 2024 – Dec 2025 (24 months), generated
@@ -45,23 +45,27 @@ const SOURCE_SHAPES: [string, (i: number) => number, number][] = [
 ];
 const data = SOURCE_SHAPES.flatMap(([source, trend, noise]) =>
   Array.from({ length: 24 }, (_, i) => ({
-    [MONTH]: new Date(2024, i, 1),
+    [MONTH]: new Date(Date.UTC(2024, i, 1)).toISOString().slice(0, 10),
     [SOURCE]: source,
-    [VISITS]: Math.round(trend(i) + (rand() - 0.5) * noise),
+    [VISITS[0]]: Math.round(trend(i) + (rand() - 0.5) * noise),
   })),
 );
 
 // Plot: reads only data and the constants above
 const fmtMonth = (v: Date) =>
-  v.toLocaleString("en-US", { month: "short", year: "numeric" });
+  v.toLocaleString("en-US", {
+    month: "short",
+    year: "numeric",
+    timeZone: "UTC",
+  });
 
-const months = [
-  ...new Map(data.map((d) => [d[MONTH].getTime(), d[MONTH]])).values(),
-].sort((a, b) => a.getTime() - b.getTime());
+const months = [...new Set(data.map((d) => d[MONTH]))]
+  .sort()
+  .map((m) => new Date(m));
 const valueAt = (source: string, m: Date) =>
   data.find(
-    (d) => d[SOURCE] === source && d[MONTH].getTime() === m.getTime(),
-  )?.[VISITS] ?? null;
+    (d) => d[SOURCE] === source && new Date(d[MONTH]).getTime() === m.getTime(),
+  )?.[VISITS[0]] ?? null;
 const seriesValues = (source: string) => months.map((m) => valueAt(source, m));
 const sum = (vs: (number | null)[]) => vs.reduce((a, v) => a + (v ?? 0), 0);
 
@@ -162,9 +166,10 @@ export default function Chart() {
         xAxis={[
           {
             data: months,
-            scaleType: "time",
+            scaleType: "utc",
             valueFormatter: fmtMonth,
             tickNumber: 8,
+            tickMinStep: 24 * 60 * 60 * 1000,
             label: MONTH,
             height: 72,
             tickLabelStyle: { fontSize: 14 },
@@ -174,7 +179,7 @@ export default function Chart() {
         yAxis={[
           {
             min: 0,
-            label: VISITS,
+            label: VISITS[0],
             valueFormatter: (v: number) => `${Math.round(v / 1000)}k`,
             width: 84,
             tickLabelStyle: { fontSize: 14 },
@@ -186,6 +191,7 @@ export default function Chart() {
           data: seriesValues(source),
           label: source,
           stack: "traffic",
+          labelMarkType: "square",
           area: true,
           showMark: false,
           curve: "monotoneX",

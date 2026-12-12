@@ -2,13 +2,12 @@ library: muix
 language: javascript
 specification_id: area-stacked-confidence
 created: '2026-08-26T18:04:30Z'
-updated: '2026-11-08T00:55:04Z'
-generated_by: claude-opus-5-5
-adopted_from: a44329be1c76851a25bafe03deda13ed2b95f662 (a44329be1c76851a25bafe03deda13ed2b95f662)
-workflow_run: 42431218546
+updated: '2026-12-12T15:17:19Z'
+generated_by: claude-sonnet
+workflow_run: 48989872445
 issue: 3549
-language_version: 22.23.4
-library_version: 9.17.0
+language_version: 22.23.5
+library_version: 9.18.1
 preview_url_light: https://storage.googleapis.com/anyplot-images/plots/area-stacked-confidence/javascript/muix/plot-light.png
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/area-stacked-confidence/javascript/muix/plot-dark.png
 preview_html_light: https://storage.googleapis.com/anyplot-images/plots/area-stacked-confidence/javascript/muix/plot-light.html
@@ -18,40 +17,37 @@ review:
   strengths:
   - 'Each band is built from MUI X''s own stacking: an invisible offset series (stack
     below + lower bound) plus a filled width series in a per-band stack group, so
-    every band sits exactly on its series'' stacked edge at every quarter and keeps
-    the central stack order'
-  - 'Stacked central layers in the canonical Imprint order (#009E73, #C475FD, #4467A3)
-    with a 2.5 px edge line per layer, so layer thickness reads as value and the stacked
-    edge is distinct in both themes'
-  - Bands widen with the forecast horizon (half-width 4–22 % of the value), a plausible
-    fan-out for a quarterly revenue forecast, and stay symmetric by construction;
-    the code checks symmetry and would label the legend '(asymmetric)' otherwise
+    every band sits on its series'' stacked edge at every quarter and keeps the central
+    stack order'
+  - 'Stacked layers in canonical Imprint order (#009E73, #C475FD, #4467A3) with a
+    2.5 px edge line each, so layer thickness reads as value in both themes'
+  - Bands widen with the forecast horizon (half-width 4-22% of the value) and are
+    symmetric by construction; the code measures symmetry and would mark the legend
+    '(asymmetric)' otherwise
   - Legend names each product line and states what the bands are ('90% prediction
-    interval around each layer's edge'); the subtitle summarises the period, series
-    count and band range computed from the data
+    interval around each layer's edge'); the subtitle summarises period, series count
+    and band range computed from the data
   - 'Library-native tooltip: the central series'' valueFormatter uses dataIndex to
-    show the value with its lower–upper bounds while the band helper series stay out
-    of the tooltip'
-  - Theme tokens threaded through all chrome (title, subtitle, ticks, axis titles,
-    grid, legend text); all text readable in both renders, explicit font sizes and
-    sized axis bands avoid MUI X tick truncation
+    show the value with its bounds while the band helper series stay out of the tooltip'
+  - Theme tokens threaded through all chrome; wide-format columns (one constant array
+    per role) keep the file adaptable to other data
   weaknesses:
   - 'Suggestion: the band legend swatch is a gradient through all three series colors;
-    three small per-series band swatches next to each series entry would tie each
-    band to its layer more directly.'
-  - 'Suggestion: the gap between the x tick labels and the ''Quarter'' axis title
-    is generous (about 40 px); a slightly smaller x-axis band would tighten the bottom.'
+    per-series band swatches would tie each band to its layer more directly.'
+  - 'Suggestion: within each layer the band overlay reads as a darker rather than
+    lighter shade of the layer color; a slightly lighter band tint could separate
+    band and layer more clearly.'
   image_description: |-
     Light render (plot-light.png):
       Background: warm off-white #FAF8F1 throughout, no white panel.
-      Chrome: bold dark title "area-stacked-confidence · javascript · muix · anyplot.ai" top left with a soft-ink subtitle ("20 quarters, Q1 2024 – Q4 2028 · 3 stacked series · band half-width 4–22% of the value"); y-axis "Revenue ($M)" 0–100 with subtle horizontal grid; x-axis "Quarter" with ticks every other quarter (Q1 2024 … Q3 2028); HTML legend bottom center (Hardware, Software, Services, 90% prediction interval around each layer's edge). All text dark on light and readable.
-      Data: three stacked areas from a zero baseline — Hardware brand green #009E73 at the bottom (≈42 → 33), Software lavender #C475FD in the middle, Services blue #4467A3 on top, stack total ≈73 → 94. Each layer has a 2.5 px edge line and a semi-transparent band in its own color around that edge, widening from narrow at 2024 to wide at 2028; the Services band above the top edge reads as pale grey-blue.
+      Chrome: bold dark title 'area-stacked-confidence · javascript · muix · anyplot.ai' top left over a soft-ink subtitle ('20 quarters, Q1 2024 – Q4 2028 · 3 stacked series · band half-width 4–22% of the value'); y-axis 'Revenue ($M)' 0–100 with subtle horizontal grid; x-axis 'Quarter' with ticks every other quarter (Q1 2024 … Q3 2028); HTML legend bottom centre (Hardware, Software, Services, gradient swatch '90% prediction interval around each layer's edge'). All text dark on light and readable.
+      Data: three stacked areas from a zero baseline — Hardware brand green #009E73 at the bottom (about 42 → 33), Software lavender #C475FD in the middle, Services blue #4467A3 on top, stack total about 73 → 94. Each layer has a 2.5 px edge line and a semi-transparent band in its own color around that edge, narrow in 2024 and wide by 2028; the Services band above the top edge reads as a pale grey-blue strip.
       Legibility verdict: PASS
 
     Dark render (plot-dark.png):
       Background: warm near-black #1A1A17.
-      Chrome: title, subtitle, tick labels, axis titles and legend text all switch to light ink and are clearly readable; grid lines subtle but visible. No dark-on-dark text.
-      Data: identical data colors to the light render (green, lavender, blue layers and bands); only chrome flipped. The Services band above the top edge reads as a dark slate strip but remains visible against the background; brand green clearly visible.
+      Chrome: title, subtitle, tick labels, axis titles and legend text switch to light ink and are clearly readable; grid lines subtle but visible. No dark-on-dark text.
+      Data: identical data colors to the light render (green, lavender, blue layers and bands); only chrome flipped. The Services band above the top edge reads as a dark slate strip, still visible against the background; brand green clearly visible.
       Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
@@ -63,47 +59,48 @@ review:
         score: 8
         max: 8
         passed: true
-        comment: Explicit sizes (title 22 px, ticks 15 px, axis titles 16 px); readable
-          in both themes
+        comment: Explicit sizes (title 22 px, subtitle 15 px, ticks 15 px, axis titles
+          16 px, legend 15 px); all text readable in both themes
       - id: VQ-02
         name: No Overlap
         score: 6
         max: 6
         passed: true
-        comment: No text collisions; band overlap into neighbouring layers is permitted
-          by the spec
+        comment: No text collisions; bands reaching into neighbouring layers are permitted
+          by the spec (C6)
       - id: VQ-03
         name: Element Visibility
         score: 6
         max: 6
         passed: true
-        comment: Layers, edge lines and bands visible in both themes; legend swatches
-          match marks
+        comment: Layers, 2.5 px edge lines and bands visible in both themes; legend
+          swatches match the layer and band colors
       - id: VQ-04
         name: Color Accessibility
         score: 2
         max: 2
         passed: true
-        comment: Green/lavender/blue hue families are CVD-distinct; no red-green signal
+        comment: Green, lavender and blue hue families are CVD-distinct; no red-green
+          signal
       - id: VQ-05
         name: Layout & Canvas
         score: 4
         max: 4
         passed: true
-        comment: 3200x1800, balanced axes, nothing clipped
+        comment: 3200x1800, plot area fills the canvas, axes balanced, nothing clipped
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
         max: 2
         passed: true
-        comment: '''Revenue ($M)'' with units, ''Quarter'''
+        comment: '''Revenue ($M)'' with unit, ''Quarter'''
       - id: VQ-07
         name: Palette Compliance
         score: 2
         max: 2
         passed: true
-        comment: Imprint positions 1–3 in canonical order, identical across themes;
-          theme-correct backgrounds
+        comment: 'Imprint positions 1-3 (#009E73, #C475FD, #4467A3) in canonical order,
+          identical across themes; #FAF8F1 / #1A1A17 backgrounds'
     design_excellence:
       score: 11
       max: 20
@@ -113,22 +110,23 @@ review:
         score: 5
         max: 8
         passed: true
-        comment: Title/subtitle hierarchy with a data-derived subtitle summarising
-          period and band range; custom legend wording explains the bands
+        comment: Title over a data-derived soft-ink subtitle (period, series count,
+          band half-width range) gives a deliberate two-level typographic hierarchy
+          beyond the baseline
       - id: DE-02
         name: Visual Refinement
         score: 3
         max: 6
         passed: true
-        comment: Band helper lines hidden, layers at 0.85 with crisp edge strokes,
-          x ticks thinned to every other quarter
+        comment: Band helper lines hidden, layers at 0.85 opacity under crisp edge
+          strokes, x ticks thinned to every other quarter for this axis
       - id: DE-03
         name: Data Storytelling
         score: 3
         max: 6
         passed: true
-        comment: Forecast fan-out chosen in the data (bands widen with horizon), surfaced
-          by the subtitle's 4–22% band range
+        comment: Forecast fan-out chosen in the data (bands widen with horizon) and
+          surfaced by the subtitle's 4-22% half-width range
     spec_compliance:
       score: 15
       max: 15
@@ -138,28 +136,29 @@ review:
         score: 5
         max: 5
         passed: true
-        comment: Stacked area with confidence bands
+        comment: Stacked area chart with a confidence band around each stacked edge
       - id: SC-02
         name: Required Features
         score: 4
         max: 4
         passed: true
-        comment: 'All Notes and ''A good version shows'' bullets met: distinct colors,
-          alpha 0.32 bands, consistent stack order, symmetric bands, legend naming
-          the bands'
+        comment: Distinct colors, semi-transparent bands at 0.32, same stack order
+          for bands and centres, symmetric bands checked in code, legend naming the
+          bands; C1-C5 all met
       - id: SC-03
         name: Data Mapping
         score: 3
         max: 3
         passed: true
-        comment: Bands offset by the same stack sum as the central layers; all data
-          shown
+        comment: Bands offset by the same stack sum as the central layers; zero baseline;
+          all 20 quarters shown
       - id: SC-04
         name: Title & Legend
         score: 3
         max: 3
         passed: true
-        comment: Mandated title format; legend entries readable
+        comment: Mandated title format; legend names each product line and the 90%
+          prediction interval
     data_quality:
       score: 15
       max: 15
@@ -169,21 +168,21 @@ review:
         score: 6
         max: 6
         passed: true
-        comment: Three series, varying widths and widening bands, overlap of neighbouring
-          bands shown
+        comment: Three series of different size, bands widening along the axis and
+          overlapping neighbours
       - id: DQ-02
         name: Realistic Context
         score: 5
         max: 5
         passed: true
-        comment: Quarterly revenue forecast by product line with 90% PI — neutral
-          and plausible
+        comment: Quarterly revenue forecast by product line (Hardware, Software, Services)
+          with 90% PI; neutral and plausible
       - id: DQ-03
         name: Appropriate Scale
         score: 4
         max: 4
         passed: true
-        comment: Revenue $10–45M per line, total ≈73–94M; no Check values in the Notes
+        comment: Per-line $10-45M, total about $73-98M; no Check values in the Notes
     code_quality:
       score: 10
       max: 10
@@ -193,8 +192,8 @@ review:
         score: 3
         max: 3
         passed: true
-        comment: Columns → Data → Plot zones; seeded LCG closure as the library prompt
-          endorses
+        comment: Columns -> Data -> Plot zones top to bottom; seeded LCG inside the
+          Data block; Chart component as the harness asks
       - id: CQ-02
         name: Reproducibility
         score: 2
@@ -212,14 +211,15 @@ review:
         score: 2
         max: 2
         passed: true
-        comment: Appropriate complexity; no available call replaced
+        comment: Stacking delegated to MUI X stack groups; no available call replaced
+          by hand
       - id: CQ-05
         name: Output & API
         score: 1
         max: 1
         passed: true
-        comment: Default export, skipAnimation, v9 API (hideLegend, axis height/width,
-          data-series selectors)
+        comment: Default export into the harness mount, skipAnimation, v9 API (hideLegend,
+          axis height/width, data-series selectors)
     library_mastery:
       score: 6
       max: 10
@@ -229,30 +229,32 @@ review:
         score: 4
         max: 5
         passed: true
-        comment: Bands via MUI X stack groups with an invisible offset series, v9
-          per-series CSS selectors on .MuiLineChart-area/-line
+        comment: Bands built from MUI X stack groups (an invisible offset series plus
+          a filled width series per band) and v9 per-series CSS selectors on .MuiLineChart-area/-line
       - id: LM-02
         name: Distinctive Features
         score: 2
         max: 5
         passed: false
-        comment: valueFormatter with dataIndex context to put bounds into the native
-          tooltip
+        comment: Per-series valueFormatter with dataIndex context puts the lower-upper
+          bounds into the native tooltip while helper series stay out of it
   verdict: APPROVED
   model: claude-opus-5-5
-  criteria_version: qc-899b86ffde.aqr-869a70087c.sg-c73b4641dd.lib-f7283eb626
-  rendered_at: '2026-11-08T00:52:22Z'
+  criteria_version: qc-933b623afc.aqr-60cf7fd770.sg-461c4c05fa.lib-56c14fb5c8
+  rendered_at: '2026-12-12T15:14:29Z'
 impl_tags:
   dependencies: []
   techniques:
+  - layer-composition
   - custom-legend
-  - html-export
   - hover-tooltips
+  - html-export
   patterns:
   - data-generation
   - iteration-over-groups
   dataprep:
   - cumulative-sum
+  - time-series
   styling:
   - alpha-blending
-  - minimal-chrome
+  - gradient-fill
