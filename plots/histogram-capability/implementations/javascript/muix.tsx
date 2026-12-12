@@ -44,23 +44,24 @@ type CapabilityRow = {
   [TARGET]: number;
 };
 
-const data: CapabilityRow[] = [];
-let seed = 42 >>> 0;
-const sampleSize = 200;
-
-for (let i = 0; i < sampleSize; i++) {
-  seed = (Math.imul(1664525, seed) + 1013904223) >>> 0;
-  const u1 = Math.max(seed / 0x100000000, 1e-10);
-  seed = (Math.imul(1664525, seed) + 1013904223) >>> 0;
-  const u2 = seed / 0x100000000;
-  const z = Math.sqrt(-2 * Math.log(u1)) * Math.cos(2 * Math.PI * u2);
-  data.push({
-    [DIAMETER]: Number((10.005 + z * 0.015).toFixed(5)),
-    [LSL]: 9.95,
-    [USL]: 10.05,
-    [TARGET]: 10.0,
-  });
-}
+const data: CapabilityRow[] = (() => {
+  const rows: CapabilityRow[] = [];
+  let seed = 42 >>> 0;
+  for (let i = 0; i < 200; i++) {
+    seed = (Math.imul(1664525, seed) + 1013904223) >>> 0;
+    const u1 = Math.max(seed / 0x100000000, 1e-10);
+    seed = (Math.imul(1664525, seed) + 1013904223) >>> 0;
+    const u2 = seed / 0x100000000;
+    const z = Math.sqrt(-2 * Math.log(u1)) * Math.cos(2 * Math.PI * u2);
+    rows.push({
+      [DIAMETER]: Number((10.005 + z * 0.015).toFixed(5)),
+      [LSL]: 9.95,
+      [USL]: 10.05,
+      [TARGET]: 10.0,
+    });
+  }
+  return rows;
+})();
 
 // Plot: reads only data and the constants above
 const n = data.length;
@@ -130,6 +131,7 @@ const LEGEND = [
 function CapabilityLayer() {
   const { left, top, width, height } = useDrawingArea();
   const binPx = (binWidth / (xMax - xMin)) * width;
+  const gapPx = Math.min(1, binPx * 0.1);
   const px = left + width + 22;
   const py = top + 16;
   const lh = 28;
@@ -143,9 +145,9 @@ function CapabilityLayer() {
         return (
           <rect
             key={i}
-            x={bx + 0.5}
+            x={bx + gapPx / 2}
             y={by}
-            width={binPx - 1}
+            width={binPx - gapPx}
             height={bh}
             fill={BRAND}
             fillOpacity={0.82}
@@ -345,7 +347,7 @@ export default function Chart() {
           labelAlign="start"
           lineStyle={{ stroke: RED, strokeDasharray: "6 3", strokeWidth: 2.5 }}
           labelStyle={{
-            fill: RED,
+            fill: t.ink,
             fontSize: 14,
             fontWeight: "bold",
             fontFamily: FONT,
@@ -357,7 +359,7 @@ export default function Chart() {
           labelAlign="start"
           lineStyle={{ stroke: RED, strokeDasharray: "6 3", strokeWidth: 2.5 }}
           labelStyle={{
-            fill: RED,
+            fill: t.ink,
             fontSize: 14,
             fontWeight: "bold",
             fontFamily: FONT,
