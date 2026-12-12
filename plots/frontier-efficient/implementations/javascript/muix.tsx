@@ -1,7 +1,7 @@
 // anyplot.ai
 // frontier-efficient: Efficient Frontier for Portfolio Optimization
-// Library: muix 9.16.0 | JavaScript 22.23.3
-// Quality: 86/100 | Updated: 2026-10-24
+// Library: muix 9.18.1 | JavaScript 22.23.5
+// Quality: 86/100 | Updated: 2026-12-12
 import { ChartsContainer } from "@mui/x-charts/ChartsContainer";
 import { LinePlot } from "@mui/x-charts/LineChart";
 import { ScatterPlot } from "@mui/x-charts/ScatterChart";
@@ -14,6 +14,17 @@ import Box from "@mui/material/Box";
 import Typography from "@mui/material/Typography";
 
 const t = window.ANYPLOT_TOKENS;
+
+// Imprint sequential ramp (marks stops of the theme): share 0..1 -> hex
+const rampAt = (stops: [number, string][], v: number) => {
+  if (!Number.isFinite(v)) return "transparent";
+  const x = Math.min(1, Math.max(0, v));
+  const i = Math.max(1, stops.findIndex(([p]) => p >= x));
+  const [[p0, c0], [p1, c1]] = [stops[i - 1], stops[i]];
+  const f = (x - p0) / (p1 - p0);
+  const ch = (c: string, k: number) => parseInt(c.slice(1 + 2 * k, 3 + 2 * k), 16);
+  return "#" + [0, 1, 2].map((k) => Math.round(ch(c0, k) + (ch(c1, k) - ch(c0, k)) * f).toString(16).padStart(2, "0")).join("");
+};
 
 // Constants
 const TITLE = "frontier-efficient · javascript · muix · anyplot.ai";
@@ -33,12 +44,7 @@ const X_MAX_PAD_MULT = 1.08;
 const Y_MIN_PAD_SHARE = 0.14;
 const Y_MAX_PAD_MULT = 1.05;
 
-// Columns: set these to your data's column names
-const PORTFOLIO_ID = "Portfolio";
-const RISK = "Portfolio Risk — Annualized Standard Deviation (%)"; // role: risk
-const RETURN = "Expected Portfolio Return — Annualized (%)"; // role: return
-
-// Data: replace this block with your own records
+// Constants: the six-asset universe the portfolios are built from
 const N_PORTFOLIOS = 300;
 const ASSET_RETURNS = [0.095, 0.075, 0.11, 0.035, 0.085, 0.045];
 const ASSET_VOLS = [0.16, 0.18, 0.24, 0.055, 0.19, 0.15];
@@ -50,41 +56,35 @@ const ASSET_CORR_ROWS = [
   "0.58,0.52,0.48,0.10,1.00,0.06",
   "0.02,0.08,0.12,0.18,0.06,1.00",
 ];
-
 const nAssets = ASSET_RETURNS.length;
 const covMatrix = ASSET_CORR_ROWS.map((rowStr, i) =>
   rowStr.split(",").map((cStr, j) => Number(cStr) * ASSET_VOLS[i] * ASSET_VOLS[j]),
 );
 
-let lcgSeed = 7;
-const data: Record<string, string | number>[] = [];
+const makeLcg = (seed: number) => () => {
+  seed = (Math.imul(1664525, seed) + 1013904223) >>> 0;
+  return seed / 4294967296;
+};
 
-for (let k = 0; k < N_PORTFOLIOS; k++) {
-  const expSamples: number[] = [];
-  let weightSum = 0;
-  for (let i = 0; i < nAssets; i++) {
-    lcgSeed = (Math.imul(1664525, lcgSeed) + 1013904223) >>> 0;
-    const u = lcgSeed / 4294967296;
-    const e = -Math.log(1 - u);
-    expSamples.push(e);
-    weightSum += e;
-  }
+// Columns: set these to your data's column names
+const PORTFOLIO_ID = "Portfolio";
+const RISK = "Portfolio Risk — Annualized Standard Deviation (%)"; // role: risk
+const RETURN = "Expected Portfolio Return — Annualized (%)"; // role: return
+
+// Data: replace this block with your own records
+const rand = makeLcg(7);
+const data: Record<string, string | number>[] = Array.from({ length: N_PORTFOLIOS }, (_, k) => {
+  const expSamples = Array.from({ length: nAssets }, () => -Math.log(1 - rand()));
+  const weightSum = expSamples.reduce((s, e) => s + e, 0);
   const weights = expSamples.map((e) => e / weightSum);
-  let portRet = 0;
-  let portVar = 0;
-  for (let i = 0; i < nAssets; i++) {
-    portRet += weights[i] * ASSET_RETURNS[i];
-    for (let j = 0; j < nAssets; j++) {
-      portVar += weights[i] * covMatrix[i][j] * weights[j];
-    }
-  }
-  const portRisk = Math.sqrt(Math.max(0, portVar));
-  data.push({
+  const portRet = weights.reduce((s, w, i) => s + w * ASSET_RETURNS[i], 0);
+  const portVar = weights.reduce((s, wi, i) => s + weights.reduce((r, wj, j) => r + wi * covMatrix[i][j] * wj, 0), 0);
+  return {
     [PORTFOLIO_ID]: `p${k}`,
-    [RISK]: portRisk,
+    [RISK]: Math.sqrt(Math.max(0, portVar)),
     [RETURN]: portRet,
-  });
-}
+  };
+});
 
 // Plot: reads only data and the constants above
 const augMatrix = covMatrix.map((row, i) => [
@@ -391,7 +391,7 @@ export default function Chart() {
               type: "continuous",
               min: sharpeMin,
               max: sharpeMax,
-              color: [t.seq[0], t.seq[1]],
+              color: (v: number) => rampAt(t.seqMarks, v),
             },
           },
         ]}
@@ -430,7 +430,7 @@ export default function Chart() {
             width: 240,
             height: 14,
             borderRadius: "3px",
-            background: `linear-gradient(to right, ${t.seq[0]}, ${t.seq[1]})`,
+            background: `linear-gradient(to right, ${t.seqMarks.map(([p, c]: [number, string]) => `${c} ${p * 100}%`).join(", ")})`,
           }}
         />
         <Typography sx={{ fontSize: "14px", color: t.inkSoft }}>
