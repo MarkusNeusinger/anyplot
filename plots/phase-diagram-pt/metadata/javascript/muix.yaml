@@ -2,57 +2,56 @@ library: muix
 language: javascript
 specification_id: phase-diagram-pt
 created: '2026-08-20T22:06:27Z'
-updated: '2026-11-08T04:07:51Z'
-generated_by: claude-opus-5-5
-adopted_from: 6b5073baaef8e87bed5be05919eceb82436a7fde (6b5073baaef8e87bed5be05919eceb82436a7fde)
-workflow_run: 42444879163
+updated: '2026-12-12T20:40:43Z'
+generated_by: claude-sonnet
+workflow_run: 49022969148
 issue: 4666
-language_version: 22.23.4
-library_version: 9.17.0
+language_version: 22.23.5
+library_version: 9.18.1
 preview_url_light: https://storage.googleapis.com/anyplot-images/plots/phase-diagram-pt/javascript/muix/plot-light.png
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/phase-diagram-pt/javascript/muix/plot-dark.png
 preview_html_light: https://storage.googleapis.com/anyplot-images/plots/phase-diagram-pt/javascript/muix/plot-light.html
 preview_html_dark: https://storage.googleapis.com/anyplot-images/plots/phase-diagram-pt/javascript/muix/plot-dark.html
-quality_score: 89
+quality_score: 90
 review:
   strengths:
-  - 'Real water data computed rather than placed: the Wagner-Pruss saturation equation
-    (IAPWS 1992) for vaporization, the Simon-Glatzel melting equation for ice Ih up
-    to the ice Ih-III-liquid point at 209.9 MPa (ending at about 251 K), and Clausius-Clapeyron
+  - 'Real water data computed from reference equations: Wagner-Pruss saturation (IAPWS
+    1992) for vaporization, exact at the critical point; Simon-Glatzel melting for
+    ice Ih up to the ice Ih-III-liquid point at 209.9 MPa (about 251 K); Clausius-Clapeyron
     sublimation down to about 0.16 Pa at 200 K'
+  - Triple and critical point are taken from the boundary data as the spec's Data
+    asks (lowest-pressure melting row, hottest row) instead of being placed as separate
+    constants
   - 'Water''s anomalous negative solid-liquid slope is visible: the green melting
     curve rises almost vertically from the triple point and leans toward lower temperature
     at high pressure'
-  - Triple point (round marker) and critical point (diamond) are drawn in ink, apart
+  - Triple point (round marker) and critical point (diamond) are drawn in ink apart
     from the palette lines, with two-level annotations (bold name, soft coordinates
     with units read from the column names)
   - The liquid-gas curve stops exactly at the critical point; dashed Tc/Pc guides
-    enclose a labeled supercritical-fluid region, which has room because of the asymmetric
-    right padding
-  - Log pressure axis with one tick per decade, labeled as 10 with superscript exponents,
+    enclose a labeled supercritical-fluid region given room by the asymmetric right
+    padding
+  - Log pressure axis with one tick per decade, labeled 10 with superscript exponents,
     so the 10-decade range reads at a glance
-  - 'MUI X composition idiom: a custom SVG layer rendered as a LineChart child that
-    uses the useXScale/useYScale hooks, so every annotation sits in data coordinates;
-    one hidden x axis per series lets each curve have its own temperature samples'
-  - Theme tokens are threaded through every element; chrome flips cleanly between
-    light and dark while the three Imprint line colors stay identical
+  - 'MUI X composition idiom: a custom SVG layer rendered as a LineChart child via
+    useXScale/useYScale keeps every annotation in data coordinates; one hidden x axis
+    per series lets each curve keep its own temperature samples'
+  - Theme tokens reach every element; chrome flips cleanly between light and dark
+    while the three Imprint line colors stay identical
   weaknesses:
-  - 'Suggestion: the solid-liquid line is squeezed into a near-vertical stroke on
-    the log axis; a small inset or a second linear-pressure view of the melting curve
-    could show its negative slope more clearly'
-  - 'Suggestion: the bottom legend repeats the boundary names that the region labels
-    already imply; direct labels along each curve could replace it'
+  - 'Suggestion: the bottom legend repeats boundary names the region labels already
+    imply; direct labels along each curve could replace it'
   image_description: |-
     Light render (plot-light.png):
       Background: warm off-white #FAF8F1, landscape 3200x1800.
-      Chrome: bold dark title "Water · phase-diagram-pt · javascript · muix · anyplot.ai", soft-ink subtitle (180 boundary points on 3 curves, log scale over 10 decades), y axis "Pressure (Pa), log scale" with decade ticks 10^-1 to 10^8, x axis "Temperature (K)" with ticks from 200 to 700, subtle horizontal grid, bottom legend. All text is dark on light and readable.
-      Data: green #009E73 solid-liquid curve rising almost vertically from the triple point and leaning toward lower temperature up to about 251 K / 2x10^8 Pa; lavender #C475FD liquid-gas curve from the triple point up to the critical point at 647 K / 22 MPa; blue #4467A3 sublimation curve from 200 K / 0.16 Pa up to the triple point. A dark round marker for the triple point (273.16 K, 611.657 Pa) and a dark diamond for the critical point (647.096 K, 22,064,000 Pa), both annotated; dashed Tc/Pc guides enclose the "Supercritical fluid" label. Solid, Liquid and Gas labels sit in their regions.
+      Chrome: bold dark title "Water · phase-diagram-pt · javascript · muix · anyplot.ai" (about 36 % of the width), soft-ink subtitle (180 boundary points on 3 curves, log scale over 10 decades), y axis "Pressure (Pa), log scale" with decade ticks 10^-1 to 10^8 as superscripts, x axis "Temperature (K)" with ticks 200 to 700 every 20 K, subtle horizontal grid, bottom legend with three line samples. All text dark on light and readable.
+      Data: green #009E73 solid-liquid curve rising almost vertically from the triple point and leaning to about 251 K at 2x10^8 Pa; lavender #C475FD liquid-gas curve from the triple point to the critical point at 647 K / 22 MPa; blue #4467A3 sublimation curve from 200 K / 0.16 Pa up to the triple point. Dark round marker at the triple point (273.16 K, 611.657 Pa) and dark diamond at the critical point (647.096 K, 22,064,000 Pa), both annotated; dashed Tc/Pc guides bound the "Supercritical fluid" label. Solid, Liquid and Gas labels sit in their regions.
       Legibility verdict: PASS
 
     Dark render (plot-dark.png):
       Background: warm near-black #1A1A17.
-      Chrome: title, axis labels and annotation names in light ink; ticks, subtitle, region labels and coordinates in light soft ink; grid subtle but visible; dashed guides light. No dark-on-dark text.
-      Data: the three line colors are identical to the light render; the triple- and critical-point markers flip to light ink with a page-colored outline. Brand green is clearly visible.
+      Chrome: title, axis titles and point names in light ink; ticks, subtitle, region labels and coordinates in light soft ink; grid subtle but visible; dashed guides light. No dark-on-dark text.
+      Data: the three line colors are identical to the light render; the triple- and critical-point markers flip to light ink with a page-colored outline. Brand green clearly visible.
       Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
@@ -71,7 +70,7 @@ review:
         score: 6
         max: 6
         passed: true
-        comment: Annotations clear of the curves and markers; no text collisions
+        comment: Annotations clear of curves and markers; no text collisions
       - id: VQ-03
         name: Element Visibility
         score: 6
@@ -84,30 +83,29 @@ review:
         score: 2
         max: 2
         passed: true
-        comment: Green/lavender/blue are CVD-distinct; points use shape (circle vs
-          diamond) as well as ink
+        comment: Green/lavender/blue are CVD-distinct; the two points differ in shape
+          as well
       - id: VQ-05
         name: Layout & Canvas
         score: 4
         max: 4
         passed: true
-        comment: 3200x1800, balanced margins, nothing cut off, title at about 36 %
-          of the width
+        comment: 3200x1800, balanced margins, nothing cut off
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
         max: 2
         passed: true
-        comment: Temperature (K), Pressure (Pa), log scale
+        comment: Temperature (K); Pressure (Pa), log scale
       - id: VQ-07
         name: Palette Compliance
         score: 2
         max: 2
         passed: true
-        comment: Imprint positions 1-3 in canonical order, correct page backgrounds
-          in both themes
+        comment: Imprint positions 1-3 in canonical order, correct backgrounds in
+          both themes
     design_excellence:
-      score: 12
+      score: 13
       max: 20
       items:
       - id: DE-01
@@ -115,22 +113,22 @@ review:
         score: 5
         max: 8
         passed: true
-        comment: 'Typographic hierarchy chosen beyond the baseline: large soft region
-          labels, bold-name/soft-coordinate point annotations, ink markers set apart
-          from the palette lines'
+        comment: 'Typographic hierarchy beyond the baseline: large soft region labels,
+          bold-name/soft-coordinate point annotations, ink markers set apart from
+          the palette lines'
       - id: DE-02
         name: Visual Refinement
         score: 4
         max: 6
         passed: true
-        comment: Asymmetric x padding that gives the supercritical region room, data-derived
-          label anchors at log midpoints, superscript decade tick labels
+        comment: Asymmetric x padding giving the supercritical region room, label
+          anchors at log midpoints, superscript decade tick labels
       - id: DE-03
         name: Data Storytelling
-        score: 3
+        score: 4
         max: 6
         passed: true
-        comment: The critical point and the dashed Tc/Pc guides make the end of the
+        comment: The critical point with dashed Tc/Pc guides makes the end of the
           liquid-gas distinction the focal point
     spec_compliance:
       score: 15
@@ -147,23 +145,23 @@ review:
         score: 4
         max: 4
         passed: true
-        comment: Regions labeled, distinct annotated triple and critical points, curve
-          ends at the critical point, supercritical region labeled, log axis with
-          decade ticks, water's negative melting slope shown
+        comment: Regions labeled (C4), distinct annotated triple and critical points
+          (C2), curve ends at the critical point with supercritical region labeled
+          beyond (C3), log axis with decade ticks (C1), water's negative melting slope
+          (C5)
       - id: SC-03
         name: Data Mapping
         score: 3
         max: 3
         passed: true
-        comment: Temperature on x, pressure on y; all curves meet at the triple point;
+        comment: Temperature on x, pressure on y; curves meet at the triple point;
           marks at their values
       - id: SC-04
         name: Title & Legend
         score: 3
         max: 3
         passed: true
-        comment: Title matches the format with a 'Water' prefix; legend names the
-          three boundaries
+        comment: Title format with 'Water' prefix; legend names the three boundaries
     data_quality:
       score: 15
       max: 15
@@ -180,15 +178,16 @@ review:
         score: 5
         max: 5
         passed: true
-        comment: Water, using IAPWS reference values
+        comment: Water, IAPWS reference values
       - id: DQ-03
         name: Appropriate Scale
         score: 4
         max: 4
         passed: true
-        comment: 'Checked: triple point 273.16 K / 611.657 Pa (IAPWS), critical point
-          647.096 K / 22.064 MPa, melting end about 251 K at 209.9 MPa, sublimation
-          about 0.16 Pa at 200 K; values computed from the equations'
+        comment: 'Checked against the spec example: triple point 273.16 K / 611.657
+          Pa (spec 611.73 Pa; IAPWS value), critical point 647.096 K / 22.064 MPa,
+          both read from the curve data (Wagner-Pruss gives exactly Pc at Tc); melting
+          end about 251 K at 209.9 MPa'
     code_quality:
       score: 10
       max: 10
@@ -198,8 +197,8 @@ review:
         score: 3
         max: 3
         passed: true
-        comment: Linear data/plot blocks; the one helper component is the MUI hook
-          idiom needed for scale access
+        comment: Linear Data/Plot blocks; data generator nested inside the Data block;
+          small extreme/fmt helpers; the annotation component is the MUI hook idiom
       - id: CQ-02
         name: Reproducibility
         score: 2
@@ -245,18 +244,19 @@ review:
           hooks
   verdict: APPROVED
   model: claude-opus-5-5
-  criteria_version: qc-899b86ffde.aqr-869a70087c.sg-c73b4641dd.lib-f7283eb626
-  rendered_at: '2026-11-08T04:04:54Z'
+  criteria_version: qc-933b623afc.aqr-60cf7fd770.sg-461c4c05fa.lib-56c14fb5c8
+  rendered_at: '2026-12-12T20:37:50Z'
 impl_tags:
   dependencies: []
   techniques:
   - annotations
-  - layer-composition
   - manual-ticks
+  - layer-composition
   - hover-tooltips
   - html-export
   patterns:
   - data-generation
   - iteration-over-groups
   dataprep: []
-  styling: []
+  styling:
+  - grid-styling
