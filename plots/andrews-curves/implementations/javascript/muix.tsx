@@ -28,7 +28,7 @@ const VARIABLES = [
   "Sepal width (cm)",
   "Petal length (cm)",
   "Petal width (cm)",
-]; // role: variable
+]; // role: variable_
 
 // Data: replace this block with your own records, one object per row
 // Iris-like flower measurements, 20 per species: means and spreads follow the
