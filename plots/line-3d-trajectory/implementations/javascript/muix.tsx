@@ -4,6 +4,7 @@
 // Quality: 82/100 | Updated: 2026-12-12
 
 import { ChartsContainer } from "@mui/x-charts/ChartsContainer";
+import { LinePlot } from "@mui/x-charts/LineChart";
 import { useDrawingArea } from "@mui/x-charts/hooks";
 
 const t = window.ANYPLOT_TOKENS;
@@ -164,18 +165,38 @@ const gizmoAxes = ["X", "Y", "Z"].map((label, k) => {
   return { label, sx: p.sx / BOX[k], sy: p.sy / BOX[k] };
 });
 
-function TrajectoriesLayer() {
-  const { left, top, width, height: areaHeight } = useDrawingArea();
+// Round tick values inside [min, max]: a 1/2/5 step giving about four intervals
+function niceTicks(min: number, max: number): number[] {
+  const raw = (max - min) / 4;
+  const pow = 10 ** Math.floor(Math.log10(raw));
+  const step = ([1, 2, 5, 10].find((m) => m * pow >= raw) ?? 10) * pow;
+  const out: number[] = [];
+  for (let v = Math.ceil(min / step) * step; v <= max + 1e-9; v += step) out.push(Math.round(v / step) * step);
+  return out;
+}
 
-  const xDomSpan = DOM_X1 - DOM_X0;
-  const yDomSpan = DOM_Y1 - DOM_Y0;
-  const scale = Math.min(width / xDomSpan, areaHeight / yDomSpan);
-  const offsetX = left + (width - xDomSpan * scale) / 2;
-  const offsetY = top + (areaHeight - yDomSpan * scale) / 2;
+const TICKS = ranges.map((r) => niceTicks(r.min, r.max));
+const norm = (k: number, v: number) => (2 * (v - ranges[k].min)) / (ranges[k].max - ranges[k].min) - 1;
+const fmtTick = (v: number) => (v > 0 ? `+${v}` : `${v}`);
+
+// Maps projected screen units onto the drawing area (the chart is sized to the domain's aspect)
+function usePx() {
+  const { left, top, width, height } = useDrawingArea();
+  const xSpan = DOM_X1 - DOM_X0;
+  const ySpan = DOM_Y1 - DOM_Y0;
+  const scale = Math.min(width / xSpan, height / ySpan);
+  const offsetX = left + (width - xSpan * scale) / 2;
+  const offsetY = top + (height - ySpan * scale) / 2;
   const px = (p: ScreenPt) => ({
     x: offsetX + (p.sx - DOM_X0) * scale,
     y: offsetY + (DOM_Y1 - p.sy) * scale,
   });
+  return { px, left, top, height };
+}
+
+// Reference frame: floor, back walls, the three labeled edges with ticks and titles
+function FrameLayer() {
+  const { px } = usePx();
   const pts = (...ps: ScreenPt[]) =>
     ps
       .map(px)
@@ -183,8 +204,9 @@ function TrajectoriesLayer() {
       .join(" ");
   const boxCenter = px(project([0, 0, -1]));
 
-  // Front floor edges carry the X / Y titles, parallel to the edge and pushed outward
-  const frontTitles = [leftC, rightC].map((c) => {
+  // Front floor edges: X or Y runs along each; ticks and the title sit outward of the edge
+  const frontEdges = [leftC, rightC].map((c) => {
+    const k = c.a !== near.a ? 0 : 1;
     const p0 = px(near.bottom);
     const p1 = px(c.bottom);
     const mid = { x: (p0.x + p1.x) / 2, y: (p0.y + p1.y) / 2 };
@@ -198,17 +220,22 @@ function TrajectoriesLayer() {
     let angle = (Math.atan2(p1.y - p0.y, p1.x - p0.x) * 180) / Math.PI;
     if (angle > 90) angle -= 180;
     if (angle < -90) angle += 180;
-    return { x: mid.x + nx * 30, y: mid.y + ny * 30, angle, text: AXIS_TITLES[c.a !== near.a ? 0 : 1] };
+    const ticks = TICKS[k].map((v) => {
+      const at: [number, number, number] = [near.a, near.b, -1];
+      at[k] = norm(k, v);
+      const q = px(project(at));
+      return { x: q.x, y: q.y, text: fmtTick(v) };
+    });
+    return { nx, ny, angle, ticks, x: mid.x + nx * 54, y: mid.y + ny * 54, text: AXIS_TITLES[k] };
   });
 
   const zBottom = px(leftC.bottom);
   const zTop = px(leftC.top);
-  const zTitle = { x: zBottom.x - 26, y: (zBottom.y + zTop.y) / 2 };
-
-  const starts = projectedTrajectories.map((tr) => px(tr.points[0]));
-  const startsClose = starts.length > 1 && starts.every((s) => Math.hypot(s.x - starts[0].x, s.y - starts[0].y) < 6);
-  const gizmoOrigin = { x: left + 96, y: top + areaHeight - 104 };
-  const ARM = 52;
+  const zTicks = TICKS[2].map((v) => {
+    const q = px(project([leftC.a, leftC.b, norm(2, v)]));
+    return { x: q.x, y: q.y, text: fmtTick(v) };
+  });
+  const zTitle = { x: zBottom.x - 66, y: (zBottom.y + zTop.y) / 2 };
 
   return (
     <g>
@@ -241,20 +268,60 @@ function TrajectoriesLayer() {
         );
       })}
       <line x1={zBottom.x} y1={zBottom.y} x2={zTop.x} y2={zTop.y} stroke={t.inkSoft} strokeWidth={2} />
-      {frontTitles.map((ft) => (
-        <text
-          key={ft.text}
-          x={ft.x}
-          y={ft.y}
-          fill={t.ink}
-          fontSize={14}
-          fontWeight={600}
-          textAnchor="middle"
-          dominantBaseline="middle"
-          transform={`rotate(${ft.angle.toFixed(1)} ${ft.x.toFixed(1)} ${ft.y.toFixed(1)})`}
-        >
-          {ft.text}
-        </text>
+      {frontEdges.map((fe) => (
+        <g key={fe.text}>
+          {fe.ticks.map((tk) => (
+            <g key={tk.text}>
+              <line
+                x1={tk.x}
+                y1={tk.y}
+                x2={tk.x + fe.nx * 7}
+                y2={tk.y + fe.ny * 7}
+                stroke={t.inkSoft}
+                strokeWidth={1.6}
+              />
+              <text
+                x={tk.x + fe.nx * 22}
+                y={tk.y + fe.ny * 22}
+                fill={t.inkSoft}
+                fontSize={14}
+                fontFamily={MONO}
+                textAnchor="middle"
+                dominantBaseline="middle"
+              >
+                {tk.text}
+              </text>
+            </g>
+          ))}
+          <text
+            x={fe.x}
+            y={fe.y}
+            fill={t.ink}
+            fontSize={14}
+            fontWeight={600}
+            textAnchor="middle"
+            dominantBaseline="middle"
+            transform={`rotate(${fe.angle.toFixed(1)} ${fe.x.toFixed(1)} ${fe.y.toFixed(1)})`}
+          >
+            {fe.text}
+          </text>
+        </g>
+      ))}
+      {zTicks.map((tk) => (
+        <g key={`z-${tk.text}`}>
+          <line x1={tk.x} y1={tk.y} x2={tk.x - 7} y2={tk.y} stroke={t.inkSoft} strokeWidth={1.6} />
+          <text
+            x={tk.x - 12}
+            y={tk.y}
+            fill={t.inkSoft}
+            fontSize={14}
+            fontFamily={MONO}
+            textAnchor="end"
+            dominantBaseline="middle"
+          >
+            {tk.text}
+          </text>
+        </g>
       ))}
       <text
         x={zTitle.x}
@@ -268,20 +335,20 @@ function TrajectoriesLayer() {
       >
         {AXIS_TITLES[2]}
       </text>
+    </g>
+  );
+}
 
-      {/* Trajectories: thin translucent strands so overlapping paths stay traceable */}
-      {projectedTrajectories.map((traj) => (
-        <polyline
-          key={traj.name}
-          points={pts(...traj.points)}
-          fill="none"
-          stroke={traj.color}
-          strokeWidth={1.7}
-          strokeOpacity={0.68}
-          strokeLinejoin="round"
-        />
-      ))}
+// Drawn above the library's line series: end markers, shared-start callout, orientation triad
+function MarkersLayer() {
+  const { px, left, top, height: areaHeight } = usePx();
+  const starts = projectedTrajectories.map((tr) => px(tr.points[0]));
+  const startsClose = starts.length > 1 && starts.every((s) => Math.hypot(s.x - starts[0].x, s.y - starts[0].y) < 6);
+  const gizmoOrigin = { x: left + 96, y: top + areaHeight - 104 };
+  const ARM = 52;
 
+  return (
+    <g>
       {/* End markers drawn above both strands */}
       {projectedTrajectories.map((traj) => {
         const end = px(traj.points[traj.points.length - 1]);
@@ -372,6 +439,10 @@ export default function Chart() {
   const H = window.ANYPLOT_SIZE.height;
   const HEADER_H = 84;
   const chartH = H - HEADER_H;
+  // Size the drawing area to the projected domain's aspect so one screen unit is one scale unit on both axes
+  const fit = Math.min((W - 64) / (DOM_X1 - DOM_X0), (chartH - 36) / (DOM_Y1 - DOM_Y0));
+  const marginX = (W - (DOM_X1 - DOM_X0) * fit) / 2;
+  const marginY = (chartH - (DOM_Y1 - DOM_Y0) * fit) / 2;
 
   return (
     <div
@@ -454,12 +525,31 @@ export default function Chart() {
         width={W}
         height={chartH}
         skipAnimation
-        series={[]}
-        xAxis={[{ min: 0, max: 1, position: "none" }]}
-        yAxis={[{ min: 0, max: 1, position: "none" }]}
-        margin={{ top: 12, bottom: 24, left: 32, right: 32 }}
+        series={projectedTrajectories.map((traj, i) => ({
+          type: "line" as const,
+          id: `traj-${i}`,
+          label: traj.name,
+          xAxisId: `x-${i}`,
+          data: traj.points.map((p) => p.sy),
+          color: traj.color,
+          curve: "linear" as const,
+          showMark: false,
+        }))}
+        xAxis={projectedTrajectories.map((traj, i) => ({
+          id: `x-${i}`,
+          scaleType: "linear" as const,
+          data: traj.points.map((p) => p.sx),
+          min: DOM_X0,
+          max: DOM_X1,
+          position: "none" as const,
+        }))}
+        yAxis={[{ min: DOM_Y0, max: DOM_Y1, position: "none" }]}
+        margin={{ top: marginY, bottom: marginY, left: marginX, right: marginX }}
+        sx={{ "& .MuiLineChart-line": { strokeWidth: 1.7, strokeOpacity: 0.68, strokeLinejoin: "round" } }}
       >
-        <TrajectoriesLayer />
+        <FrameLayer />
+        <LinePlot />
+        <MarkersLayer />
       </ChartsContainer>
     </div>
   );
