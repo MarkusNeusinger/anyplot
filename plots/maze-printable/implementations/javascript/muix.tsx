@@ -1,10 +1,10 @@
 // anyplot.ai
 // maze-printable: Printable Maze Puzzle
 // Library: muix 9.18.1 | JavaScript 22.23.5
-// Quality: 81/100 | Updated: 2026-12-12
+// Quality: 87/100 | Updated: 2026-12-12
 //# anyplot-orientation: square
-import { ChartsContainer } from "@mui/x-charts/ChartsContainer";
-import { useDrawingArea } from "@mui/x-charts/hooks";
+import { ScatterChart } from "@mui/x-charts/ScatterChart";
+import { useXScale } from "@mui/x-charts/hooks";
 
 const t = window.ANYPLOT_TOKENS;
 
@@ -86,96 +86,71 @@ for (let head = 0; head < queue.length; head++) {
 let solutionSteps = 0;
 for (let node = goalId; node !== startId; node = cameFrom.get(node)) solutionSteps++;
 
-// Interior walls in cell units: every shared edge without a carved passage
-const walls = [];
+// Walls as scatter points at the midpoint of their cell edge, in cell units (y grows downwards):
+// every shared edge without a carved passage, plus the closed outer boundary
+const wallsV = []; // vertical interior walls
+const wallsH = []; // horizontal interior walls
 for (let row = 0; row < MAZE_HEIGHT; row++) {
   for (let col = 0; col < MAZE_WIDTH; col++) {
     const id = row * MAZE_WIDTH + col;
-    if (col < MAZE_WIDTH - 1 && !passages.has(`${id}|${id + 1}`)) {
-      walls.push({ x1: col + 1, y1: row, x2: col + 1, y2: row + 1 });
-    }
-    if (row < MAZE_HEIGHT - 1 && !passages.has(`${id}|${id + MAZE_WIDTH}`)) {
-      walls.push({ x1: col, y1: row + 1, x2: col + 1, y2: row + 1 });
-    }
+    if (col < MAZE_WIDTH - 1 && !passages.has(`${id}|${id + 1}`)) wallsV.push({ x: col + 1, y: row + 0.5 });
+    if (row < MAZE_HEIGHT - 1 && !passages.has(`${id}|${id + MAZE_WIDTH}`)) wallsH.push({ x: col + 0.5, y: row + 1 });
   }
 }
+const borderH = [];
+for (let col = 0; col < MAZE_WIDTH; col++) {
+  borderH.push({ x: col + 0.5, y: 0 }, { x: col + 0.5, y: MAZE_HEIGHT });
+}
+const borderV = [];
+for (let row = 0; row < MAZE_HEIGHT; row++) {
+  borderV.push({ x: 0, y: row + 0.5 }, { x: MAZE_WIDTH, y: row + 0.5 });
+}
+const startPoint = [{ x: 0.5, y: 0.5 }];
+const goalPoint = [{ x: MAZE_WIDTH - 0.5, y: MAZE_HEIGHT - 0.5 }];
 
 const CAPTION = `${MAZE_WIDTH} × ${MAZE_HEIGHT} cells · seed ${SEED} · solution route of ${solutionSteps} steps`;
 
-// Square cells: one cell side in px on both axes, the maze centred on its paper card
-function MazeLayer() {
-  const { left, top, width, height } = useDrawingArea();
-  const cell = Math.min(width / (MAZE_WIDTH + 2 * CARD_PAD_CELLS), height / (MAZE_HEIGHT + 2 * CARD_PAD_CELLS));
-  const originX = left + (width - cell * MAZE_WIDTH) / 2;
-  const originY = top + (height - cell * MAZE_HEIGHT) / 2;
-  const pad = cell * CARD_PAD_CELLS;
+// Marker slot of the scatter series: each point is drawn as a wall segment (or a mark) one cell long
+function MazeMarker({ seriesId, x, y }) {
+  const xScale = useXScale();
+  const cell = Math.abs(xScale(1) - xScale(0));
   const wallStroke = Math.max(MIN_WALL_PX, cell * WALL_SHARE);
-
+  const half = cell / 2;
+  const wall = (dx, dy, width) => (
+    <line x1={x - dx} y1={y - dy} x2={x + dx} y2={y + dy} stroke={WALL_INK} strokeWidth={width} strokeLinecap="square" />
+  );
+  if (seriesId === "walls-v") return wall(0, half, wallStroke);
+  if (seriesId === "walls-h") return wall(half, 0, wallStroke);
+  if (seriesId === "border-v") return wall(0, half, wallStroke * BORDER_FACTOR);
+  if (seriesId === "border-h") return wall(half, 0, wallStroke * BORDER_FACTOR);
+  const isGoal = seriesId === "goal";
   return (
     <g>
-      <rect
-        x={originX - pad}
-        y={originY - pad}
-        width={cell * MAZE_WIDTH + 2 * pad}
-        height={cell * MAZE_HEIGHT + 2 * pad}
-        fill={PAPER}
-        stroke={t.grid}
-        strokeWidth={1.5}
-        rx={8}
-      />
-      <rect
-        x={originX}
-        y={originY}
-        width={cell * MAZE_WIDTH}
-        height={cell * MAZE_HEIGHT}
-        fill="none"
-        stroke={WALL_INK}
-        strokeWidth={wallStroke * BORDER_FACTOR}
-        strokeLinejoin="round"
-      />
-      {walls.map((w, i) => (
-        <line
-          key={i}
-          x1={originX + w.x1 * cell}
-          y1={originY + w.y1 * cell}
-          x2={originX + w.x2 * cell}
-          y2={originY + w.y2 * cell}
-          stroke={WALL_INK}
-          strokeWidth={wallStroke}
-          strokeLinecap="square"
-        />
-      ))}
+      {isGoal && <circle cx={x} cy={y} r={cell * GOAL_DISC_SHARE} fill={t.palette[0]} />}
       <text
-        x={originX + cell / 2}
-        y={originY + cell / 2}
+        x={x}
+        y={y}
         fontSize={cell * MARK_SHARE}
         fontWeight={700}
         fill={WALL_INK}
         textAnchor="middle"
         dominantBaseline="central"
       >
-        {START_MARK}
-      </text>
-      <circle
-        cx={originX + (MAZE_WIDTH - 0.5) * cell}
-        cy={originY + (MAZE_HEIGHT - 0.5) * cell}
-        r={cell * GOAL_DISC_SHARE}
-        fill={t.palette[0]}
-      />
-      <text
-        x={originX + (MAZE_WIDTH - 0.5) * cell}
-        y={originY + (MAZE_HEIGHT - 0.5) * cell}
-        fontSize={cell * MARK_SHARE}
-        fontWeight={700}
-        fill={WALL_INK}
-        textAnchor="middle"
-        dominantBaseline="central"
-      >
-        {GOAL_MARK}
+        {isGoal ? GOAL_MARK : START_MARK}
       </text>
     </g>
   );
 }
+
+// Every series is plotted by MUI X as scatter points in cell units; the marker slot shapes them
+const mazeSeries = [
+  { id: "walls-v", data: wallsV },
+  { id: "walls-h", data: wallsH },
+  { id: "border-v", data: borderV },
+  { id: "border-h", data: borderH },
+  { id: "start", data: startPoint },
+  { id: "goal", data: goalPoint },
+].map(({ id, data: points }) => ({ id, data: points.map((p, i) => ({ ...p, id: `${id}-${i}` })), markerSize: 1 }));
 
 export default function Chart() {
   const { width, height } = window.ANYPLOT_SIZE;
@@ -195,17 +170,20 @@ export default function Chart() {
         {TITLE}
       </div>
       <div style={{ flex: 1, display: "flex", alignItems: "center", justifyContent: "center" }}>
-        <ChartsContainer
-          width={mazeSide}
-          height={mazeSide}
-          series={[]}
-          xAxis={[{ position: "none" }]}
-          yAxis={[{ position: "none" }]}
-          margin={{ top: 8, right: 8, bottom: 8, left: 8 }}
-          skipAnimation
-        >
-          <MazeLayer />
-        </ChartsContainer>
+        <div style={{ background: PAPER, border: `1.5px solid ${t.grid}`, borderRadius: 8 }}>
+          <ScatterChart
+            width={mazeSide}
+            height={mazeSide}
+            series={mazeSeries}
+            xAxis={[{ min: -CARD_PAD_CELLS, max: MAZE_WIDTH + CARD_PAD_CELLS, position: "none" }]}
+            yAxis={[{ min: -CARD_PAD_CELLS, max: MAZE_HEIGHT + CARD_PAD_CELLS, reverse: true, position: "none" }]}
+            margin={0}
+            hideLegend
+            disableHitArea
+            slots={{ marker: MazeMarker }}
+            skipAnimation
+          />
+        </div>
       </div>
       <div style={{ height: CAPTION_H, fontSize: 16, color: t.inkSoft }}>{CAPTION}</div>
     </div>
