@@ -1,7 +1,7 @@
 // anyplot.ai
 // arc-basic: Basic Arc Diagram
 // Library: muix 9.18.1 | JavaScript 22.23.5
-// Quality: 79/100 | Updated: 2026-12-12
+// Quality: pending | Updated: 2026-12-12
 import { LineChart } from "@mui/x-charts/LineChart";
 
 const t = window.ANYPLOT_TOKENS;
