@@ -39,12 +39,7 @@ const LEAD_III = "III"; // role: lead_III
 const LEAD_AVR = "aVR"; // role: lead_aVR
 const LEAD_AVL = "aVL"; // role: lead_aVL
 const LEAD_AVF = "aVF"; // role: lead_aVF
-const LEAD_V1 = "V1"; // role: lead_V1
-const LEAD_V2 = "V2"; // role: lead_V2
-const LEAD_V3 = "V3"; // role: lead_V3
-const LEAD_V4 = "V4"; // role: lead_V4
-const LEAD_V5 = "V5"; // role: lead_V5
-const LEAD_V6 = "V6"; // role: lead_V6
+const LEAD_V = ["V1", "V2", "V3", "V4", "V5", "V6"]; // role: lead_V
 
 // Data: replace this block with your own records, one object per row (one row per sample, voltages in mV)
 // Synthetic normal sinus rhythm at 75 bpm, 10 s at 1000 Hz: every P-QRS-T complex is a sum of Gaussian
@@ -57,12 +52,12 @@ const data = (() => {
   const profile = [
     [LEAD_I, { p: 1.0, r: 0.75, s: 0.25, t: 0.9 }],
     [LEAD_II, { p: 1.2, r: 1.05, s: 0.3, t: 1.1 }],
-    [LEAD_V1, { p: 0.7, r: 0.3, s: 1.0, t: -0.5 }],
-    [LEAD_V2, { p: 0.8, r: 0.55, s: 1.35, t: 0.5 }],
-    [LEAD_V3, { p: 0.8, r: 0.95, s: 0.95, t: 0.85 }],
-    [LEAD_V4, { p: 0.85, r: 1.45, s: 0.5, t: 1.0 }],
-    [LEAD_V5, { p: 0.9, r: 1.4, s: 0.25, t: 1.0 }],
-    [LEAD_V6, { p: 0.9, r: 1.1, s: 0.15, t: 0.9 }],
+    [LEAD_V[0], { p: 0.7, r: 0.3, s: 1.0, t: -0.5 }],
+    [LEAD_V[1], { p: 0.8, r: 0.55, s: 1.35, t: 0.5 }],
+    [LEAD_V[2], { p: 0.8, r: 0.95, s: 0.95, t: 0.85 }],
+    [LEAD_V[3], { p: 0.85, r: 1.45, s: 0.5, t: 1.0 }],
+    [LEAD_V[4], { p: 0.9, r: 1.4, s: 0.25, t: 1.0 }],
+    [LEAD_V[5], { p: 0.9, r: 1.1, s: 0.15, t: 0.9 }],
   ];
   const round = (mv) => Math.round(mv * 1000) / 1000;
   return Array.from({ length: fs * seconds }, (_, i) => {
@@ -95,13 +90,13 @@ const data = (() => {
 // Plot: reads only data and the constants above
 // Standard clinical 3x4 layout, each column a consecutive time window, and a Lead II rhythm strip below
 const LAYOUT = [
-  [LEAD_I, LEAD_AVR, LEAD_V1, LEAD_V4],
-  [LEAD_II, LEAD_AVL, LEAD_V2, LEAD_V5],
-  [LEAD_III, LEAD_AVF, LEAD_V3, LEAD_V6],
+  [LEAD_I, LEAD_AVR, LEAD_V[0], LEAD_V[3]],
+  [LEAD_II, LEAD_AVL, LEAD_V[1], LEAD_V[4]],
+  [LEAD_III, LEAD_AVF, LEAD_V[2], LEAD_V[5]],
 ];
 const RHYTHM = [LEAD_II];
 
-const rows = [...data].sort((a, b) => a[TIME] - b[TIME]);
+const rows = data.filter((d) => Number.isFinite(d[TIME])).sort((a, b) => a[TIME] - b[TIME]);
 const times = rows.map((d) => d[TIME]);
 const tMin = times[0];
 const tMax = times[times.length - 1];
@@ -142,7 +137,7 @@ const strips = [...LAYOUT, RHYTHM].map((leads, s) => ({
   series: leads.map((lead, c) => ({
     type: "line",
     id: `${s}-${lead}`,
-    data: rows.map((d, i) => (leads.length === 1 || column[i] === c ? d[lead] : null)),
+    data: rows.map((d, i) => ((leads.length === 1 || column[i] === c) && Number.isFinite(d[lead]) ? d[lead] : null)),
     color: TRACE,
     showMark: false,
   })),
@@ -158,13 +153,17 @@ function EcgPaper() {
   const major = [];
   const nx = Math.round(stripMmW / MINOR_MM);
   const ny = Math.round(stripMmH / MINOR_MM);
-  for (let i = 0; i <= nx; i += 1) {
+  // Data on a much longer or taller scale than a clinical strip would draw thousands of cells:
+  // the ruling then thins by whole factors of the 1:5 minor-to-major ratio
+  const ratio = MAJOR_MM / MINOR_MM;
+  const thin = ratio ** Math.max(0, Math.ceil(Math.log(Math.max(nx, ny) / 1500) / Math.log(ratio)));
+  for (let i = 0; i <= nx; i += thin) {
     const x = xScale(xMin + (i * MINOR_MM) / PAPER_SPEED);
-    (i % (MAJOR_MM / MINOR_MM) === 0 ? major : minor).push(`M${x},${top}V${top + height}`);
+    ((i / thin) % ratio === 0 ? major : minor).push(`M${x},${top}V${top + height}`);
   }
-  for (let j = 0; j <= ny; j += 1) {
+  for (let j = 0; j <= ny; j += thin) {
     const y = yScale(vMin + (j * MINOR_MM) / GAIN);
-    (j % (MAJOR_MM / MINOR_MM) === 0 ? major : minor).push(`M${left},${y}H${left + width}`);
+    ((j / thin) % ratio === 0 ? major : minor).push(`M${left},${y}H${left + width}`);
   }
   return (
     <g>
