@@ -1,7 +1,7 @@
 // anyplot.ai
 // sparkline-basic: Basic Sparkline
-// Library: muix 9.17.0 | JavaScript 22.23.4
-// Quality: 88/100 | Updated: 2026-11-08
+// Library: muix 9.18.1 | JavaScript 22.23.5
+// Quality: 87/100 | Updated: 2026-12-12
 import { SparkLineChart } from "@mui/x-charts/SparkLineChart";
 
 const t = window.ANYPLOT_TOKENS;
@@ -60,10 +60,14 @@ const HEADER_H = 96;
 const PAD = 40;
 const ROW_GAP = 22;
 const LABEL_W = 320;
+const MIN_ROW_H = 60;
 
 export default function Chart() {
   const { width, height } = window.ANYPLOT_SIZE;
-  const rowH = (height - HEADER_H - PAD - ROW_GAP * (metrics.length - 1)) / metrics.length;
+  const rowH = Math.max(
+    (height - HEADER_H - PAD - ROW_GAP * (metrics.length - 1)) / metrics.length,
+    MIN_ROW_H,
+  );
   const sparkW = width - PAD * 2 - LABEL_W - 24 * 2 - 32;
   const sparkH = rowH - 16;
 

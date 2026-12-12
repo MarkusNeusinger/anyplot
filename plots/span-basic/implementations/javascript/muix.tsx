@@ -1,7 +1,7 @@
 // anyplot.ai
 // span-basic: Basic Span Plot (Highlighted Region)
-// Library: muix 9.17.0 | JavaScript 22.23.4
-// Quality: 88/100 | Updated: 2026-11-08
+// Library: muix 9.18.1 | JavaScript 22.23.5
+// Quality: 87/100 | Updated: 2026-12-12
 import { ChartsContainer } from "@mui/x-charts/ChartsContainer";
 import { LinePlot, MarkPlot } from "@mui/x-charts/LineChart";
 import { ChartsXAxis } from "@mui/x-charts/ChartsXAxis";
@@ -26,12 +26,13 @@ const SPAN_LABEL = "Label"; // role: extra
 const HOUR = "Hour of day (UTC)"; // role: extra
 const LATENCY = "Latency (ms)"; // role: extra
 
-// Data: replace this block with your own records, one object per row
-// The underlying series: hourly API latency over one day
+// The underlying series the spans sit on: hourly API latency over one day
 const series = [
   118, 112, 295, 338, 261, 124, 119, 127, 141, 155, 168, 176, 182, 179, 171, 163, 154, 146, 138, 131, 126, 122,
   119, 115,
 ].map((latency, hour) => ({ [HOUR]: hour, [LATENCY]: latency }));
+
+// Data: replace this block with your own records, one object per row
 // The spans: the overnight maintenance window (hours) and the degraded-latency zone (ms)
 const data = [
   { [START]: 2, [END]: 5, [DIRECTION]: "vertical", [SPAN_LABEL]: "Maintenance window" },
