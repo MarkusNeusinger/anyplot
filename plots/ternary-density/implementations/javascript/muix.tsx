@@ -11,6 +11,22 @@ import { useXScale, useYScale, useDrawingArea } from "@mui/x-charts/hooks";
 
 const t = window.ANYPLOT_TOKENS;
 
+// Imprint sequential ramp (fields stops of the active theme), sampled at share v of 0..1
+const rampAt = (stops: [number, string][], v: number) => {
+  if (!Number.isFinite(v)) return "transparent";
+  const x = Math.min(1, Math.max(0, v));
+  const i = Math.max(1, stops.findIndex(([p]) => p >= x));
+  const [[p0, c0], [p1, c1]] = [stops[i - 1], stops[i]];
+  const f = (x - p0) / (p1 - p0);
+  const ch = (c: string, k: number) => parseInt(c.slice(1 + 2 * k, 3 + 2 * k), 16);
+  return (
+    "#" +
+    [0, 1, 2]
+      .map((k) => Math.round(ch(c0, k) + (ch(c1, k) - ch(c0, k)) * f).toString(16).padStart(2, "0"))
+      .join("")
+  );
+};
+
 // Columns: set these to your data's column names
 const COMPONENT_A = "Sand"; // role: component_a
 const COMPONENT_B = "Silt"; // role: component_b
@@ -333,8 +349,9 @@ function DensityLegend() {
     <g fontFamily={FONT}>
       <defs>
         <linearGradient id="ternaryDensityGradient" x1="0" x2="1" y1="0" y2="0">
-          <stop offset="0%" stopColor={t.seq[0]} />
-          <stop offset="100%" stopColor={t.seq[1]} />
+          {t.seqFields.map(([p, c]: [number, string]) => (
+            <stop key={p} offset={`${p * 100}%`} stopColor={c} />
+          ))}
         </linearGradient>
       </defs>
       <text
@@ -410,7 +427,7 @@ export default function Chart() {
         {
           type: "scatter",
           label: "Sample density",
-          color: t.seq[0],
+          color: t.seqFields[0][1],
           markerSize: 9,
           data: densityPoints,
           valueFormatter: (_value: any, ctx: any) =>
@@ -424,7 +441,10 @@ export default function Chart() {
           id: "density",
           min: 0,
           max: maxDensity,
-          colorMap: { type: "continuous", color: [t.seq[0], t.seq[1]] },
+          colorMap: {
+            type: "continuous",
+            color: (v: number) => rampAt(t.seqFields, v),
+          },
         },
       ]}
       skipAnimation
