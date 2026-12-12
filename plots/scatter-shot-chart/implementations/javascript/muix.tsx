@@ -38,8 +38,7 @@ const SHOT_TYPE = "Shot type"; // role: shot_type
 let seed = 42;
 const u = Array.from({ length: 2400 }, () => (seed = (Math.imul(1664525, seed) + 1013904223) >>> 0) / 4294967296);
 let k = 0;
-const data: Record<string, number | boolean | string>[] = [];
-for (let i = 0; i < 300; i += 1) {
+const data: Record<string, number | boolean | string>[] = Array.from({ length: 300 }, () => {
   const zone = u[k++];
   let x = 0;
   let y = 0; // feet from the baseline while generating
@@ -74,13 +73,13 @@ for (let i = 0; i < 300; i += 1) {
   }
   const near = Math.hypot(x, y - RIM_FROM_BASELINE) < 7;
   const makePct = shotType === "free-throw" ? 0.78 : shotType === "3-pointer" ? 0.37 : near ? 0.6 : 0.41;
-  data.push({
+  return {
     [X]: Number(x.toFixed(2)),
     [Y]: Number((y - RIM_FROM_BASELINE).toFixed(2)),
     [MADE]: u[k++] < makePct,
     [SHOT_TYPE]: shotType,
-  });
-}
+  };
+});
 
 // Plot: reads only data and the constants above
 const { width: W, height: H } = window.ANYPLOT_SIZE;
@@ -94,15 +93,19 @@ const typeStats = types
     return { type, attempts: rows.length, made: rows.filter((d) => d[MADE]).length, meanDist };
   })
   .sort((a, b) => a.meanDist - b.meanDist);
-const radiusOf = new Map(typeStats.map((s, i) => [s.type, MARKER_RADII[i]]));
+// more shot types than radii share the largest one
+const radiusAt = (i: number) => MARKER_RADII[Math.min(i, MARKER_RADII.length - 1)];
+const radiusOf = new Map(typeStats.map((s, i) => [s.type, radiusAt(i)]));
 
-const shots = data.map((d, i) => ({
-  id: i,
-  x: Number(d[X]),
-  y: Number(d[Y]),
-  made: Boolean(d[MADE]),
-  r: radiusOf.get(String(d[SHOT_TYPE])) as number,
-}));
+const shots = data
+  .filter((d) => d[X] != null && d[Y] != null)
+  .map((d, i) => ({
+    id: i,
+    x: Number(d[X]),
+    y: Number(d[Y]),
+    made: Boolean(d[MADE]),
+    r: radiusOf.get(String(d[SHOT_TYPE])) as number,
+  }));
 const missedShots = shots.filter((s) => !s.made);
 const madeShots = shots.filter((s) => s.made);
 const madeTotal = madeShots.length;
@@ -274,7 +277,7 @@ export default function Chart() {
         {typeStats.map((s, i) => (
           <span key={s.type} style={{ display: "flex", alignItems: "center", gap: 6 }}>
             <svg width={2 * glyph + 4} height={2 * glyph + 4}>
-              <circle cx={glyph + 2} cy={glyph + 2} r={MARKER_RADII[i]} fill={t.inkSoft} fillOpacity={0.75} />
+              <circle cx={glyph + 2} cy={glyph + 2} r={radiusAt(i)} fill={t.inkSoft} fillOpacity={0.75} />
             </svg>
             {s.type}
           </span>
