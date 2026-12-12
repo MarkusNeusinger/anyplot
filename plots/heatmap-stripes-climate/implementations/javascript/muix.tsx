@@ -46,7 +46,7 @@ const data = (() => {
 const rows = [...data].sort((a, b) => a[YEAR] - b[YEAR]);
 // Symmetric limits: the larger of the coldest and the warmest anomaly sets both poles
 const maxAbsAnomaly = Math.max(...rows.map((d) => Math.abs(d[ANOMALY] ?? 0)));
-const [coldRgb, midRgb, warmRgb, neutralRgb] = [t.div[2], t.div[1], t.div[0], t.inkSoft].map((hex) =>
+const [coldRgb, midRgb, warmRgb, neutralRgb] = [t.divFields[2][1], t.divFields[1][1], t.divFields[0][1], t.inkSoft].map((hex) =>
   [1, 3, 5].map((i) => parseInt(hex.slice(i, i + 2), 16)),
 );
 const stripeColors = rows.map((d) => {
