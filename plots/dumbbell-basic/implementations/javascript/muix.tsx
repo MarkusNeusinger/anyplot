@@ -1,7 +1,7 @@
 // anyplot.ai
 // dumbbell-basic: Basic Dumbbell Chart
 // Library: muix 9.16.0 | JavaScript 22.23.3
-// Quality: 86/100 | Updated: 2026-10-24
+// Quality: pending | Updated: 2026-10-24
 
 import * as React from "react";
 import { ChartsDataProvider } from "@mui/x-charts/ChartsDataProvider";
