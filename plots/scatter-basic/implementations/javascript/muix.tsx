@@ -26,7 +26,7 @@ const data = (() => {
   const randn = () => Math.sqrt(-2 * Math.log(lcg() + 1e-15)) * Math.cos(2 * Math.PI * lcg());
   return Array.from({ length: 120 }, () => {
     const hours = 2 + lcg() * 36;
-    const score = 28 + (hours / 40) * 58 + randn() * 11;
+    const score = 28 + (hours / 40) * 58 + randn() * 17;
     return {
       [HOURS]: Math.round(hours * 10) / 10,
       [SCORE]: Math.min(98, Math.max(12, Math.round(score * 10) / 10)),
