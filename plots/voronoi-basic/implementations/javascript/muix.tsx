@@ -1,7 +1,7 @@
 // anyplot.ai
 // voronoi-basic: Voronoi Diagram for Spatial Partitioning
-// Library: muix 9.17.0 | JavaScript 22.23.4
-// Quality: 85/100 | Updated: 2026-11-08
+// Library: muix 9.18.1 | JavaScript 22.23.5
+// Quality: 80/100 | Updated: 2026-12-12
 //# anyplot-orientation: square
 import { ChartsContainer } from "@mui/x-charts/ChartsContainer";
 import { ChartsXAxis } from "@mui/x-charts/ChartsXAxis";
@@ -36,8 +36,8 @@ const data = (() => {
     return seed / 2147483648;
   };
   return Array.from({ length: 18 }, () => ({
-    [X]: Math.round((10 + rand() * 80) * 100) / 100,
-    [Y]: Math.round((10 + rand() * 80) * 100) / 100,
+    [X]: Math.round((2 + rand() * 16) * 100) / 100,
+    [Y]: Math.round((2 + rand() * 16) * 100) / 100,
   }));
 })();
 
