@@ -10,34 +10,36 @@ import Typography from "@mui/material/Typography";
 
 const t = window.ANYPLOT_TOKENS;
 
+// Columns: set these to your data's column names
+const ROW = "Row"; // role: extra
+const COLUMN = "Column"; // role: extra
+const DIGIT = "Digit"; // role: grid
+
 // Constants
-const EMPTY = 0; // the value that marks a cell without a given
 const THIN = 1; // cell line width (px)
 const THICK = 4; // box border width (px)
 const DIGIT_SHARE = 0.56; // digit height as a share of the cell side
 const HEADER_H = 96;
 const PAD = 40;
 
-// Data: the puzzle's givens row by row from the top, 0 marks an empty cell
-const GRID = [
-  [5, 3, 0, 0, 7, 0, 0, 0, 0],
-  [6, 0, 0, 1, 9, 5, 0, 0, 0],
-  [0, 9, 8, 0, 0, 0, 0, 6, 0],
-  [8, 0, 0, 0, 6, 0, 0, 0, 3],
-  [4, 0, 0, 8, 0, 3, 0, 0, 1],
-  [7, 0, 0, 0, 2, 0, 0, 0, 6],
-  [0, 6, 0, 0, 0, 0, 2, 8, 0],
-  [0, 0, 0, 4, 1, 9, 0, 0, 5],
-  [0, 0, 0, 0, 8, 0, 0, 7, 9],
-]; // role: grid
+// Data: the puzzle's givens, one record per given cell (rows and columns count from 1, from the top left)
+const data = [
+  { [ROW]: 1, [COLUMN]: 1, [DIGIT]: 5 }, { [ROW]: 1, [COLUMN]: 2, [DIGIT]: 3 }, { [ROW]: 1, [COLUMN]: 5, [DIGIT]: 7 },
+  { [ROW]: 2, [COLUMN]: 1, [DIGIT]: 6 }, { [ROW]: 2, [COLUMN]: 4, [DIGIT]: 1 }, { [ROW]: 2, [COLUMN]: 5, [DIGIT]: 9 }, { [ROW]: 2, [COLUMN]: 6, [DIGIT]: 5 },
+  { [ROW]: 3, [COLUMN]: 2, [DIGIT]: 9 }, { [ROW]: 3, [COLUMN]: 3, [DIGIT]: 8 }, { [ROW]: 3, [COLUMN]: 8, [DIGIT]: 6 },
+  { [ROW]: 4, [COLUMN]: 1, [DIGIT]: 8 }, { [ROW]: 4, [COLUMN]: 5, [DIGIT]: 6 }, { [ROW]: 4, [COLUMN]: 9, [DIGIT]: 3 },
+  { [ROW]: 5, [COLUMN]: 1, [DIGIT]: 4 }, { [ROW]: 5, [COLUMN]: 4, [DIGIT]: 8 }, { [ROW]: 5, [COLUMN]: 6, [DIGIT]: 3 }, { [ROW]: 5, [COLUMN]: 9, [DIGIT]: 1 },
+  { [ROW]: 6, [COLUMN]: 1, [DIGIT]: 7 }, { [ROW]: 6, [COLUMN]: 5, [DIGIT]: 2 }, { [ROW]: 6, [COLUMN]: 9, [DIGIT]: 6 },
+  { [ROW]: 7, [COLUMN]: 2, [DIGIT]: 6 }, { [ROW]: 7, [COLUMN]: 7, [DIGIT]: 2 }, { [ROW]: 7, [COLUMN]: 8, [DIGIT]: 8 },
+  { [ROW]: 8, [COLUMN]: 4, [DIGIT]: 4 }, { [ROW]: 8, [COLUMN]: 5, [DIGIT]: 1 }, { [ROW]: 8, [COLUMN]: 6, [DIGIT]: 9 }, { [ROW]: 8, [COLUMN]: 9, [DIGIT]: 5 },
+  { [ROW]: 9, [COLUMN]: 5, [DIGIT]: 8 }, { [ROW]: 9, [COLUMN]: 8, [DIGIT]: 7 }, { [ROW]: 9, [COLUMN]: 9, [DIGIT]: 9 },
+];
 
-// Plot: reads only the grid and the constants above
-const N = GRID.length;
+// Plot: reads only data and the constants above
+const N = Math.max(...data.map((d) => Math.max(d[ROW], d[COLUMN]))); // grid side
 const BOX = Math.round(Math.sqrt(N)); // a 9×9 grid splits into 3×3 boxes
 const indices = Array.from({ length: N }, (_, i) => i);
-const givens = GRID.flatMap((row, r) =>
-  row.flatMap((value, c) => (value === EMPTY ? [] : [{ id: `${r}-${c}`, r, c, value }])),
-);
+const givens = data.map((d) => ({ id: `${d[ROW]}-${d[COLUMN]}`, r: d[ROW] - 1, c: d[COLUMN] - 1, value: d[DIGIT] }));
 const boundaries = Array.from({ length: N + 1 }, (_, i) => i);
 // thin cell lines first, so the thick box borders paint over them where they meet
 const lineLayers = [
