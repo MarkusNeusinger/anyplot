@@ -3,10 +3,9 @@
 // Library: muix 9.18.1 | JavaScript 22.23.5
 // Quality: 81/100 | Updated: 2026-12-12
 
-import { ChartsContainer } from "@mui/x-charts/ChartsContainer";
-import { ChartsYAxis } from "@mui/x-charts/ChartsYAxis";
+import { LineChart } from "@mui/x-charts/LineChart";
 import { ChartsText } from "@mui/x-charts/ChartsText";
-import { useDrawingArea, useXScale, useYScale } from "@mui/x-charts/hooks";
+import { useXScale, useYScale } from "@mui/x-charts/hooks";
 
 const t = window.ANYPLOT_TOKENS;
 
@@ -16,7 +15,8 @@ const Y_AXIS_LABEL = "Share within column (%)";
 const TITLE_HEIGHT = 56;
 const LEGEND_HEIGHT = 44;
 const Y_AXIS_WIDTH = 86;
-const MARGIN = { top: 20, right: 32, bottom: 72, left: 16 };
+const X_AXIS_HEIGHT = 76;
+const MARGIN = { top: 20, right: 32, bottom: 8, left: 16 };
 const MIN_LABEL_SHARE = 0.08;
 const MIN_LABEL_WIDTH_PX = 64;
 
@@ -144,90 +144,58 @@ for (let r = 0; r < regions.length; r++) {
   });
 }
 
-function MarimekkoCells() {
+// A stacked area on a linear x axis carries the mosaic: each column contributes
+// its left and right edge with the same heights, so every product's band is a
+// flat-topped step whose width is the column's share of the grand total.
+const xs = columns.flatMap((c) => [c.x0, c.x1]);
+const series = products.map((prod, p) => ({
+  id: prod,
+  label: prod,
+  data: columns.flatMap((c) => [c.segments[p].share * 100, c.segments[p].share * 100]),
+  color: productColors[p],
+  area: true,
+  showMark: false,
+  stack: "total",
+  curve: "linear" as const,
+}));
+const centers = columns.map((c) => (c.x0 + c.x1) / 2);
+const columnAt = (v: number) => columns.find((c) => Math.abs((c.x0 + c.x1) / 2 - v) < 1e-6);
+
+function SegmentLabels() {
   const xScale = useXScale("x") as (v: number) => number;
   const yScale = useYScale("y") as (v: number) => number;
-  const { top, height } = useDrawingArea();
-  const bottomY = top + height;
-
   return (
     <g>
-      {columns.map((col) => {
-        const px0 = xScale(col.x0);
-        const px1 = xScale(col.x1);
-        const colW = px1 - px0;
-        const colMidX = px0 + colW / 2;
-
-        return (
-          <g key={col.region}>
-            {col.segments.map((seg) => {
-              const pyTop = yScale(seg.y1);
-              const pyBottom = yScale(seg.y0);
-              const segH = pyBottom - pyTop;
-              const showLabel = seg.share >= MIN_LABEL_SHARE && colW >= MIN_LABEL_WIDTH_PX;
-
-              return (
-                <g key={seg.product}>
-                  <rect
-                    x={px0}
-                    y={pyTop}
-                    width={colW}
-                    height={segH}
-                    fill={productColors[seg.productIdx]}
-                    stroke={t.pageBg}
-                    strokeWidth={2.5}
-                  />
-                  {showLabel && (
-                    <ChartsText
-                      x={colMidX}
-                      y={pyTop + segH / 2}
-                      text={`${unitPrefix}${seg.value}${unitSuffix} (${Math.round(seg.share * 100)}%)`}
-                      style={{
-                        fill: productTextColors[seg.productIdx],
-                        fontSize: 14,
-                        fontWeight: 600,
-                        textAnchor: "middle",
-                        dominantBaseline: "central",
-                      }}
-                    />
-                  )}
-                </g>
-              );
-            })}
-
+      {columns.flatMap((col) =>
+        col.segments.map((seg) => {
+          const colW = xScale(col.x1) - xScale(col.x0);
+          if (seg.share < MIN_LABEL_SHARE || colW < MIN_LABEL_WIDTH_PX) return null;
+          // segments stack bottom-up in series order
+          const below = col.segments.slice(0, seg.productIdx).reduce((a, s) => a + s.share * 100, 0);
+          const mid = below + (seg.share * 100) / 2;
+          return (
             <ChartsText
-              x={colMidX}
-              y={bottomY + 24}
-              text={col.region}
+              key={`${col.region}-${seg.product}`}
+              x={xScale((col.x0 + col.x1) / 2)}
+              y={yScale(mid)}
+              text={`${unitPrefix}${seg.value}${unitSuffix} (${Math.round(seg.share * 100)}%)`}
               style={{
-                fill: t.ink,
-                fontSize: 15,
+                fill: productTextColors[seg.productIdx],
+                fontSize: 14,
                 fontWeight: 600,
                 textAnchor: "middle",
                 dominantBaseline: "central",
               }}
             />
-            <ChartsText
-              x={colMidX}
-              y={bottomY + 46}
-              text={`${unitPrefix}${col.total}${unitSuffix} (${Math.round(col.widthPct)}%)`}
-              style={{
-                fill: t.inkSoft,
-                fontSize: 14,
-                textAnchor: "middle",
-                dominantBaseline: "central",
-              }}
-            />
-          </g>
-        );
-      })}
+          );
+        }),
+      )}
     </g>
   );
 }
 
 export default function Chart() {
   const { width, height } = window.ANYPLOT_SIZE;
-  const chartHeight = height - TITLE_HEIGHT - LEGEND_HEIGHT;
 
   return (
     <div
@@ -253,43 +221,39 @@ export default function Chart() {
       >
         {TITLE}
       </div>
-      <div
-        style={{
-          height: LEGEND_HEIGHT,
-          display: "flex",
-          alignItems: "center",
-          justifyContent: "center",
-          gap: 28,
-        }}
-      >
-        {products.map((prod, idx) => (
-          <div key={prod} style={{ display: "flex", alignItems: "center", gap: 8 }}>
-            <span
-              style={{
-                width: 14,
-                height: 14,
-                borderRadius: 3,
-                backgroundColor: productColors[idx],
-                display: "inline-block",
-              }}
-            />
-            <span style={{ fontSize: 15, color: t.ink, fontWeight: 500 }}>{prod}</span>
-          </div>
-        ))}
-      </div>
-      <ChartsContainer
+      <LineChart
         width={width}
-        height={chartHeight}
+        height={height - TITLE_HEIGHT - LEGEND_HEIGHT}
         margin={MARGIN}
         skipAnimation
-        series={[]}
+        series={series}
+        slotProps={{
+          legend: {
+            direction: "horizontal",
+            position: { vertical: "top", horizontal: "center" },
+            sx: { fontSize: 15 },
+          },
+        }}
+        sx={{
+          "& .MuiLineChart-line": { stroke: t.pageBg, strokeWidth: 2.5 },
+          "& .MuiLineChart-area": { fillOpacity: 1, filter: "none", stroke: t.pageBg, strokeWidth: 2.5 },
+        }}
         xAxis={[
           {
             id: "x",
-            position: "none",
             scaleType: "linear",
+            data: xs,
             min: 0,
             max: 100,
+            height: X_AXIS_HEIGHT,
+            tickInterval: centers,
+            tickSize: 0,
+            disableLine: true,
+            tickLabelStyle: { fontSize: 15, fill: t.ink, fontWeight: 600 },
+            valueFormatter: (v: number) => {
+              const col = columnAt(v);
+              return col ? `${col.region}\n${unitPrefix}${col.total}${unitSuffix} (${Math.round(col.widthPct)}%)` : "";
+            },
           },
         ]}
         yAxis={[
@@ -306,9 +270,8 @@ export default function Chart() {
           },
         ]}
       >
-        <MarimekkoCells />
-        <ChartsYAxis axisId="y" />
-      </ChartsContainer>
+        <SegmentLabels />
+      </LineChart>
     </div>
   );
 }
