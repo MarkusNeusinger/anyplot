@@ -2,134 +2,124 @@ library: echarts
 language: javascript
 specification_id: line-multi
 created: '2026-08-05T07:48:45Z'
-updated: '2026-08-05T08:00:59Z'
+updated: '2026-12-12T10:16:14Z'
 generated_by: claude-sonnet
-workflow_run: 30986099918
+workflow_run: 48961624454
 issue: 1825
-language_version: 22.23.1
+language_version: 22.23.5
 library_version: 6.1.0
 preview_url_light: https://storage.googleapis.com/anyplot-images/plots/line-multi/javascript/echarts/plot-light.png
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/line-multi/javascript/echarts/plot-dark.png
 preview_html_light: https://storage.googleapis.com/anyplot-images/plots/line-multi/javascript/echarts/plot-light.html
 preview_html_dark: https://storage.googleapis.com/anyplot-images/plots/line-multi/javascript/echarts/plot-dark.html
-quality_score: 93
+quality_score: 89
 review:
   strengths:
-  - Baseline markLine at y=100 labeled "Day 1 = 100" plus per-series endLabels with
-    final indexed values give the chart a clear data-storytelling anchor — viewers
-    immediately see who finished ahead/behind the baseline, directly resolving the
-    prior attempt's DE-03 weakness
-  - endLabel and markLine are genuine ECharts-specific features (beyond lineStyle.type
-    and emphasis.focus), meaningfully strengthening Library Mastery over attempt 1
-  - Correct Imprint palette in canonical order (brand green first, then lavender,
-    blue, ochre) with theme-correct chrome (background, text, grid) identical data
-    colors in both light and dark renders
-  - 'Redundant encoding beyond color: distinct line styles (solid, solid, dashed,
-    dotted) keep series distinguishable even without color'
-  - Deterministic, realistic stock-index dataset (4 tech/energy/biotech/retail companies,
-    60 trading days) with clearly diverging bull/bear/flat trends and plausible index
-    scale
-  - 'Clean, idiomatic ECharts snippet: explicit font sizing throughout, animation
-    disabled, correct mount-node contract, no extraneous code or dependencies'
-  - End labels and the markLine label do not collide — verified via pixel crop, comfortable
-    vertical spacing between the '101.7' end label and the 'Day 1 = 100' baseline
-    label
+  - Bold colored endLabels give each series' final indexed value directly at the line
+    end, an ECharts-native direct label
+  - A dashed markLine at the Day 1 = 100 baseline makes outperformers and underperformers
+    readable at a glance
+  - Imprint palette in canonical order with brand green first, plus solid/solid/dashed/dotted
+    line styles as redundant encoding; theme-correct chrome in both renders
+  - emphasis.focus 'series' and an axis tooltip add real value in the HTML view
+  - Deterministic seeded random walks with clearly diverging trends in a neutral indexed-price
+    scenario
   weaknesses:
-  - The four lines still overlap tightly in the first ~10 trading days (all clustered
-    near index 100), making individual series briefly hard to distinguish in that
-    window — inherent to the realistic random-walk data, optional to address
-  - 'Design excellence is strong but not maximal: no additional refinement (e.g. subtle
-    area fill, secondary annotation) beyond the baseline/endLabel anchor'
+  - 'Suggestion: the legend swatches of the solid series show a tiny dot from ECharts''
+    default legend icon; legend.icon set to a plain line would match the marker-free
+    lines exactly.'
   image_description: |-
     Light render (plot-light.png):
-      Background: Warm off-white, consistent with #FAF8F1 — not pure white, not dark.
-      Chrome: Bold dark title "line-multi · javascript · echarts · anyplot.ai" centered at top. Legend with 4 entries (NovaChip, Solaris Energy, Vertex Biotech, Cascade Retail) using color + line-style swatches, positioned below the title with no overlap. Y-axis spine hidden, subtle horizontal-only gridlines. X-axis titled "Trading Day", Y-axis titled "Indexed Price (Day 1 = 100)". A dashed horizontal markLine at y=100 labeled "Day 1 = 100" anchors the baseline. Each series ends with a bold colored endLabel showing its final value (127.9, 111.7, 101.7, 87.0). Verified via pixel crop that the "101.7" end label and "Day 1 = 100" markLine label do not collide.
-      Data: Brand-green solid line (NovaChip, ends 127.9), lavender solid (Solaris Energy, 111.7), blue dashed (Vertex Biotech, 87.0), ochre dotted (Cascade Retail, 101.7) — matches Imprint canonical order with brand green first.
-      Legibility verdict: PASS — all text (title, legend, axis labels, tick labels, end labels, markLine label) is clearly readable against the light background.
+      Background: warm off-white #FAF8F1, not pure white.
+      Chrome: bold dark title 'line-multi · javascript · echarts · anyplot.ai' centered; legend of four entries below it; y axis 'Indexed Price (Day 1 = 100)' 80-130 with subtle horizontal grid, x axis 'Trading Day' ticks 1-51 every 10; dashed inkSoft markLine at 100 labeled 'Day 1 = 100'. All text readable.
+      Data: NovaChip brand green #009E73 solid (ends 127.9), Solaris Energy lavender solid (111.7), Vertex Biotech blue dashed (87.0), Cascade Retail ochre dotted (101.7), each with a bold colored end label.
+      Legibility verdict: PASS
 
     Dark render (plot-dark.png):
-      Background: Warm near-black, consistent with #1A1A17 — not pure black, not light.
-      Chrome: Same title, legend, axis labels, markLine label, and endLabels, now rendered in light ink and fully legible against the dark surface — no dark-on-dark failures found anywhere.
-      Data: Data colors (green/lavender/blue/ochre) are pixel-identical to the light render, confirming only chrome flips between themes as required.
-      Legibility verdict: PASS — all text is clearly readable against the dark background; brand green #009E73 reads well on the dark surface.
+      Background: warm near-black #1A1A17, not pure black.
+      Chrome: title, legend, axis titles and ticks in light ink, grid subtle dark gray, markLine light gray; no dark-on-dark text anywhere.
+      Data: the four line colors and styles are identical to the light render; brand green reads well.
+      Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
-      score: 28
+      score: 30
       max: 30
       items:
       - id: VQ-01
         name: Text Legibility
-        score: 7
+        score: 8
         max: 8
         passed: true
-        comment: All text (title, legend, axis, tick, end labels, markLine label)
-          readable in both themes at explicit font sizes
+        comment: Explicit sizes (title 22, legend/axis titles 16, ticks/end labels
+          14, markLine label 12) at the library prompt's reference; all text readable
+          in both themes
       - id: VQ-02
         name: No Overlap
         score: 6
         max: 6
         passed: true
-        comment: No collisions; verified end label vs markLine label spacing via pixel
-          crop
+        comment: No text collisions; the 101.7 end label and the 'Day 1 = 100' label
+          sit clear of each other; early-day line crossings are permitted by C6
       - id: VQ-03
         name: Element Visibility
-        score: 5
+        score: 6
         max: 6
         passed: true
-        comment: Lines clear overall; early-window (day 1-10) clustering near index
-          100 still slightly hard to distinguish — inherent to realistic data
+        comment: 3 px lines with no markers suit 60 dense points per series; legend
+          line samples visible in both themes
       - id: VQ-04
         name: Color Accessibility
         score: 2
         max: 2
         passed: true
-        comment: Imprint palette + line-style redundancy is CVD-safe, no red-green
-          sole signal
+        comment: Imprint palette plus solid/dashed/dotted styles; no red-green sole
+          signal
       - id: VQ-05
         name: Layout & Canvas
         score: 4
         max: 4
         passed: true
-        comment: Canvas gate passed; balanced proportions, no overflow
+        comment: Canvas gate passed; the plot area fills the 3200x1800 canvas with
+          balanced margins, nothing cut off
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
         max: 2
         passed: true
-        comment: Descriptive axis titles with units (Trading Day, Indexed Price (Day
-          1 = 100))
+        comment: '''Trading Day'' and ''Indexed Price (Day 1 = 100)'' are descriptive
+          and carry the unit'
       - id: VQ-07
         name: Palette Compliance
         score: 2
         max: 2
         passed: true
-        comment: Brand green first, canonical Imprint order, theme-correct backgrounds
-          in both renders
+        comment: 'Brand green #009E73 first, canonical Imprint order; #FAF8F1 / #1A1A17
+          surfaces; identical data colors in both themes'
     design_excellence:
-      score: 17
+      score: 12
       max: 20
       items:
       - id: DE-01
         name: Aesthetic Sophistication
-        score: 6
+        score: 5
         max: 8
         passed: true
-        comment: endLabel + markLine baseline add deliberate polish beyond attempt
-          1's clean-but-generic look
+        comment: Bold end labels colored per series form a deliberate typographic
+          layer beside the ink/inkSoft hierarchy
       - id: DE-02
         name: Visual Refinement
-        score: 5
+        score: 3
         max: 6
         passed: true
-        comment: Spines/gridlines refined, end labels well-placed and non-overlapping
+        comment: Horizontal-only grid with x splitlines off and the y spine removed,
+          direct end labelling in the right gutter reserved by grid.right
       - id: DE-03
         name: Data Storytelling
-        score: 6
+        score: 4
         max: 6
         passed: true
-        comment: Baseline markLine at y=100 plus per-series endLabels give a clear,
-          immediate visual anchor for who finished ahead/behind — directly resolves
-          attempt 1's flagged weakness
+        comment: The Day 1 = 100 baseline plus end values make the outperform/underperform
+          split the focal point, a choice beyond the Notes
     spec_compliance:
       score: 15
       max: 15
@@ -145,44 +135,45 @@ review:
         score: 4
         max: 4
         passed: true
-        comment: Distinct colors, legend, varied line styles, all present per spec
-          notes
+        comment: Distinct colors, legend, varied line styles; C1-C5 all met (markers
+          optional, not used)
       - id: SC-03
         name: Data Mapping
         score: 3
         max: 3
         passed: true
-        comment: X = trading day, Y = indexed price, all data visible within axis
-          bounds
+        comment: x = trading day, y = indexed price; y axis 80-130 fits the 87-128
+          data with readable 10-unit ticks
       - id: SC-04
         name: Title & Legend
         score: 3
         max: 3
         passed: true
-        comment: Title format matches spec-id · language · library · anyplot.ai; legend
-          labels match series names
+        comment: Title in the mandated format; legend names every series with matching
+          color and line-style swatches
     data_quality:
-      score: 14
+      score: 15
       max: 15
       items:
       - id: DQ-01
         name: Feature Coverage
-        score: 5
+        score: 6
         max: 6
         passed: true
-        comment: 4 series, 60 points, diverging trends; covers the plot type well
+        comment: Four series that cross early, then diverge in level, trend and volatility
       - id: DQ-02
         name: Realistic Context
         score: 5
         max: 5
         passed: true
-        comment: Plausible, neutral indexed-stock-price scenario across 4 sectors
+        comment: Neutral fictional companies with an indexed-price scenario
       - id: DQ-03
         name: Appropriate Scale
         score: 4
         max: 4
         passed: true
-        comment: Index values in realistic 80-130 range for a 60-day window
+        comment: Indexed prices 87-128 over 60 trading days are plausible; no Check
+          values in the Notes
     code_quality:
       score: 10
       max: 10
@@ -192,34 +183,34 @@ review:
         score: 3
         max: 3
         passed: true
-        comment: No unnecessary functions/classes beyond the tiny LCG helper
+        comment: Top to bottom; only the short seeded LCG helper, which CQ-01 does
+          not score
       - id: CQ-02
         name: Reproducibility
         score: 2
         max: 2
         passed: true
-        comment: Fixed-seed LCG per company, fully deterministic
+        comment: Fixed-seed LCG per company
       - id: CQ-03
         name: Clean Imports
         score: 2
         max: 2
         passed: true
-        comment: No imports beyond the global echarts
+        comment: No imports beyond the harness globals
       - id: CQ-04
         name: Code Elegance
         score: 2
         max: 2
         passed: true
-        comment: No fake UI/interactivity, appropriate complexity
+        comment: Appropriate complexity, nothing hand-rolled that a call computes
       - id: CQ-05
         name: Output & API
         score: 1
         max: 1
         passed: true
-        comment: Correct mount-node contract, animation:false, current ECharts 6.x
-          API
+        comment: 'Mount-node contract, animation: false, current ECharts 6 API'
     library_mastery:
-      score: 9
+      score: 7
       max: 10
       items:
       - id: LM-01
@@ -227,21 +218,29 @@ review:
         score: 4
         max: 5
         passed: true
-        comment: High-level option API, correct grid/axis/series idioms
+        comment: 'Idiomatic option API: series endLabel, markLine, emphasis.focus
+          ''series'', axis tooltip'
       - id: LM-02
         name: Distinctive Features
-        score: 5
+        score: 3
         max: 5
         passed: true
-        comment: markLine, endLabel, emphasis.focus, and lineStyle.type variation
-          together demonstrate genuine ECharts-specific mastery
+        comment: ECharts-specific endLabel and labelLayout.moveOverlap plus a markLine
+          baseline
   verdict: APPROVED
+  model: claude-opus-5-5
+  criteria_version: qc-933b623afc.aqr-60cf7fd770.sg-461c4c05fa.lib-567e6a01f7
+  rendered_at: '2026-12-12T10:13:16Z'
 impl_tags:
   dependencies: []
   techniques:
   - annotations
+  - reference-line
+  - direct-labeling
   patterns:
   - data-generation
   - iteration-over-groups
-  dataprep: []
-  styling: []
+  dataprep:
+  - normalization
+  styling:
+  - publication-ready
