@@ -1,7 +1,7 @@
 // anyplot.ai
 // column-stratigraphic: Stratigraphic Column with Lithology Patterns
-// Library: muix 9.16.0 | JavaScript 22.23.3
-// Quality: 87/100 | Updated: 2026-10-24
+// Library: muix 9.18.1 | JavaScript 22.23.5
+// Quality: 84/100 | Updated: 2026-12-12
 
 import { ChartsContainer } from "@mui/x-charts/ChartsContainer";
 import { useXScale, useYScale } from "@mui/x-charts/hooks";
@@ -144,14 +144,16 @@ const DEPTH_UNIT = TOP.match(/\(([^)]+)\)/)?.[1] ?? "";
 const depthUnitSuffix = DEPTH_UNIT ? ` ${DEPTH_UNIT}` : "";
 const DEPTH_AXIS_TITLE = TOP.replace(/^Top\s+/i, "").replace(/^d/, "D");
 
-const minDepth = Math.min(...data.map((d) => Number(d[TOP])));
-const maxDepth = Math.max(...data.map((d) => Number(d[BOTTOM])));
+// Rows with a missing depth cannot be drawn as a block
+const rows = data.filter((d) => d[TOP] != null && d[BOTTOM] != null);
+const minDepth = Math.min(...rows.map((d) => Number(d[TOP])));
+const maxDepth = Math.max(...rows.map((d) => Number(d[BOTTOM])));
 const depthSpan = maxDepth - minDepth;
 const worldSpan = COL_TOP_Y - COL_BOT_Y;
 
-const LITHO_NAMES = Array.from(new Set(data.map((d) => String(d[LITHOLOGY]))));
+const LITHO_NAMES = Array.from(new Set(rows.map((d) => String(d[LITHOLOGY]))));
 const LITHO_COLORS = Object.fromEntries(
-  LITHO_NAMES.map((name, idx) => [name, t.palette[idx]]),
+  LITHO_NAMES.map((name, idx) => [name, t.palette[idx % t.palette.length]]),
 );
 const LITHO_IDS = Object.fromEntries(
   LITHO_NAMES.map((name, idx) => [name, `lith-${idx}`]),
@@ -168,14 +170,13 @@ for (const name of LITHO_NAMES) {
   if (mapped) {
     LITHO_PATTERNS[name] = mapped;
   } else {
-    if (unusedIdx >= unusedPatterns.length) {
-      throw new Error(`Exceeded available lithology patterns (${PATTERN_TYPES.length})`);
-    }
-    LITHO_PATTERNS[name] = unusedPatterns[unusedIdx++];
+    // Past the last free pattern, patterns are reused instead of failing
+    const pool = unusedPatterns.length ? unusedPatterns : PATTERN_TYPES;
+    LITHO_PATTERNS[name] = pool[unusedIdx++ % pool.length];
   }
 }
 
-const LAYERS = data.map((d) => {
+const LAYERS = rows.map((d) => {
   const top = Number(d[TOP]);
   const bottom = Number(d[BOTTOM]);
   const litho = String(d[LITHOLOGY]);
@@ -351,7 +352,7 @@ function StratigraphicLayer() {
             x={xL}
             y={yTop}
             width={colW}
-            height={yBot - yTop}
+            height={Math.max(0, yBot - yTop)}
             fill={`url(#${L.patternId})`}
             stroke={t.ink}
             strokeWidth={1.4}
@@ -472,7 +473,7 @@ function StratigraphicLayer() {
         const yMid = ys(L.yMidW);
         return (
           <g key={`fm-${i}`}>
-            <line x1={xR} y1={yMid} x2={xLead} y2={yMid} stroke={t.grid} strokeWidth={1.2} />
+            <line x1={xR} y1={yMid} x2={xLead} y2={yMid} stroke={t.inkSoft} strokeOpacity={0.6} strokeWidth={1.5} />
             <text
               x={xText}
               y={yMid - 10}

@@ -2,55 +2,57 @@ library: muix
 language: javascript
 specification_id: column-stratigraphic
 created: '2026-06-17T01:17:38Z'
-updated: '2026-10-24T08:30:01Z'
-generated_by: gemini-4-argon
-adopted_from: 5b2bcb3e5e4dc5b3685a669c07cf3ab1b9918f69 (5b2bcb3e5e4dc5b3685a669c07cf3ab1b9918f69)
-workflow_run: 40077614576
+updated: '2026-12-12T16:42:51Z'
+generated_by: claude-sonnet
+workflow_run: 48998533332
 issue: 4573
-language_version: 22.23.3
-library_version: 9.16.0
+language_version: 22.23.5
+library_version: 9.18.1
 preview_url_light: https://storage.googleapis.com/anyplot-images/plots/column-stratigraphic/javascript/muix/plot-light.png
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/column-stratigraphic/javascript/muix/plot-dark.png
 preview_html_light: https://storage.googleapis.com/anyplot-images/plots/column-stratigraphic/javascript/muix/plot-light.html
 preview_html_dark: https://storage.googleapis.com/anyplot-images/plots/column-stratigraphic/javascript/muix/plot-dark.html
-quality_score: 87
+quality_score: 84
 review:
   strengths:
   - Six distinct lithology patterns (stipple, horizontal dash, brick, rhomb crosshatch,
-    random dash, open clasts) that approximate the FGDC symbols and read clearly without
-    color in both themes
-  - Thickness is to scale on a downward-increasing depth axis, and recurring lithologies
-    (Sandstone, Shale, Limestone) are patterned identically at every depth
-  - The period brackets with their Ma spans, plus the stage-age · thickness sublabels,
-    make every label attributable to its interval
-  - Wavy unconformity contacts, explained in a dedicated Contacts legend section
-  - Uses MUI X v9 ChartsContainer composition with the useXScale/useYScale hooks so
-    the custom SVG patterns live in chart coordinates; theme tokens are threaded through
-    all the chrome
+    random dash, open clasts) approximate the FGDC symbols and read without color
+    in both themes
+  - Thickness is to scale on a downward-increasing depth axis in metres, and recurring
+    Sandstone, Shale and Limestone are patterned identically at every depth
+  - Period brackets with Ma spans plus stage-age · thickness sublabels make every
+    label attributable to its interval
+  - Wavy unconformity contacts at 560 m and 1400 m, explained in a dedicated Contacts
+    legend section
+  - Theme tokens threaded through all chrome; formation leader lines clearly link
+    each label to its layer in both themes
   weaknesses:
-  - 'VQ-03 (both): the formation leader lines are drawn in t.grid at 1.2 px and are
-    near-invisible on both backgrounds, so the link from a label to its layer is lost
-    → t.inkSoft at about 0.6 opacity, or 1.5 px. Likely cause: stroke={t.grid} strokeWidth={1.2}
-    on the leader <line>.'
+  - 'LM-01 (code): the file draws the data itself — series={[]} is an empty placeholder
+    and the layer blocks, patterns, contacts and labels are hand-placed SVG elements
+    in StratigraphicLayer (lines 345-395), so no MUI X series holds the depths → hand
+    the layers to MUI X as data, e.g. a BarChart with one stacked series per layer
+    (data=[thickness], stack: ''col'', layout vertical, reversed depth y axis) filled
+    with the SVG patterns. Likely cause: ChartsContainer used only as a coordinate
+    frame.'
   - 'Suggestion: draw the depth scale with a native MUI X y-axis (reverse: true, in
-    meters, position: "left") instead of the hand-built tick loop and axis lines.'
-  - 'Suggestion: the empty strip to the right of the legend could go to a wider column,
-    so the patterns get more presence.'
+    metres, position ''left'') instead of the hand-built tick loop.'
+  - 'Suggestion: write ''lithology types'' in lower case in the subtitle instead of
+    reusing the capitalised column name mid-sentence.'
   image_description: |-
     Light render (plot-light.png):
       Background: warm off-white #FAF8F1.
-      Chrome: The title "column-stratigraphic · javascript · muix · anyplot.ai" and a summary subtitle sit top-left. The "Depth (m)" axis on the left has ticks every 200 m from 0 to 1400, increasing downward. On the far left, bracketed period labels with Ma spans (Cretaceous, Carboniferous, Devonian, Cambrian). On the right, a Lithology swatch legend and a Contacts legend (conformable, unconformity). All text is dark and readable.
-      Data: One column of nine blocks with tinted patterns: Sandstone green #009E73 stipple (first series), Shale purple dashes, Limestone blue bricks, Dolomite ochre rhomb crosshatch, Siltstone red random dashes, Conglomerate cyan circles. Solid ink boundaries, with wavy unconformities at 560 m and 1400 m. Bold formation names with stage · thickness lines to the right. The grid-colored leader lines are near-invisible.
+      Chrome: Title 'column-stratigraphic · javascript · muix · anyplot.ai' and summary subtitle top-left; 'Depth (m)' axis with ticks 0-1400 every 200 m increasing downward; bracketed period labels with Ma spans on the far left (Cretaceous, Carboniferous, Devonian, Cambrian); Lithology swatch legend and Contacts legend on the right. All text dark and readable.
+      Data: One column of nine blocks with tinted patterns: Sandstone #009E73 stipple (first series), Shale lavender dashes, Limestone blue bricks, Dolomite ochre rhomb crosshatch, Siltstone red random dashes, Conglomerate cyan open circles. Solid ink boundaries, heavy wavy unconformities at 560 m and 1400 m. Bold formation names with stage · thickness lines on the right, linked by visible grey leader lines.
       Legibility verdict: PASS
 
     Dark render (plot-dark.png):
       Background: warm near-black #1A1A17.
-      Chrome: The title, subtitle, ticks, axis title, period labels, formation labels and legend text are all in light ink and readable. No dark-on-dark text. The outlines, contacts and brackets flip to light ink.
-      Data: The pattern stroke colors are identical to the light render; the translucent tints read darker against the page. All patterns are clearly visible. The leader lines are near-invisible here too.
+      Chrome: Title, subtitle, ticks, axis title, period labels, formation labels and legend text all in light ink and readable; no dark-on-dark text. Outlines, contacts and brackets flip to light ink.
+      Data: Pattern stroke colors identical to the light render; translucent tints read darker against the page; every pattern clearly visible. Leader lines visible.
       Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
-      score: 29
+      score: 30
       max: 30
       items:
       - id: VQ-01
@@ -58,73 +60,76 @@ review:
         score: 8
         max: 8
         passed: true
-        comment: Every font size set explicitly (title 22, labels 15-16, ticks 14
-          CSS px); all text readable in both themes
+        comment: Every font size set explicitly (title 22, labels 15-16, ticks 14,
+          legend title 18 CSS px); all text readable in both themes
       - id: VQ-02
         name: No Overlap
         score: 6
         max: 6
         passed: true
-        comment: No text collisions; thin-layer labels stay clear of each other
+        comment: No text collisions; the two-line labels of the thin Ireton and Basal
+          Clastics layers stay clear of their neighbours
       - id: VQ-03
         name: Element Visibility
-        score: 5
+        score: 6
         max: 6
         passed: true
-        comment: Patterns and contacts are clear; formation leader lines in t.grid
-          are near-invisible (defect line)
+        comment: Patterns, contacts and the formation leader lines (inkSoft at 0.6
+          opacity, 1.5 px) are clearly visible in both themes
       - id: VQ-04
         name: Color Accessibility
         score: 2
         max: 2
         passed: true
-        comment: Textures alone tell the lithologies apart; color is never the only
-          signal
+        comment: Textures alone tell the six lithologies apart; color is never the
+          only signal
       - id: VQ-05
         name: Layout & Canvas
         score: 4
         max: 4
         passed: true
-        comment: Balanced three-zone layout (periods / column + labels / legend),
-          nothing clipped or overflowing
+        comment: Three-zone layout (period brackets / column with labels / legend)
+          uses the canvas; nothing clipped or overflowing
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
         max: 2
         passed: true
-        comment: Depth (m) carries its unit
+        comment: '''Depth (m)'' carries its unit; legend and section titles are reader
+          text'
       - id: VQ-07
         name: Palette Compliance
         score: 2
         max: 2
         passed: true
-        comment: 'Imprint palette in canonical order with Sandstone first in #009E73;
-          data colors identical across themes; correct backgrounds'
+        comment: 'Imprint in canonical order with Sandstone first in #009E73; pattern
+          colors identical across themes; backgrounds #FAF8F1 / #1A1A17'
     design_excellence:
-      score: 13
+      score: 14
       max: 20
       items:
       - id: DE-01
         name: Aesthetic Sophistication
         score: 6
         max: 8
-        passed: true
-        comment: Two-tier label typography (bold formation over soft stage-age/thickness
-          line), period brackets with Ma spans, summary subtitle
+        passed: false
+        comment: Two-tier label typography (bold formation name over a soft stage-age
+          · thickness line), period brackets with Ma spans, a computed summary subtitle
       - id: DE-02
         name: Visual Refinement
         score: 4
         max: 6
-        passed: true
-        comment: Label columns aligned to layer midpoints, clean bracket ticks, legend
-          split into Lithology and Contacts sections, generous whitespace
+        passed: false
+        comment: Label pairs aligned to layer midpoints, bracket end-ticks, legend
+          split into Lithology and Contacts sections, tinted pattern grounds behind
+          solid strokes
       - id: DE-03
         name: Data Storytelling
-        score: 3
+        score: 4
         max: 6
-        passed: true
-        comment: Heavier wavy unconformities plus the period brackets make the missing
-          time (Jurassic-Permian gap) a focal point
+        passed: false
+        comment: Heavier wavy unconformities next to the period brackets make the
+          missing Permian-Jurassic and Ordovician-Silurian time a visible focal point
     spec_compliance:
       score: 15
       max: 15
@@ -134,27 +139,29 @@ review:
         score: 5
         max: 5
         passed: true
-        comment: Single stratigraphic column
+        comment: A single stratigraphic column of stacked blocks
       - id: SC-02
         name: Required Features
         score: 4
         max: 4
         passed: true
-        comment: Six distinct FGDC-like patterns, formation labels on the right, period/age
+        comment: Six FGDC-like patterns, formation labels on the right, period/age
           labels on the left, depth scale in m increasing downward, solid boundaries,
-          wavy unconformities; every 'A good version shows' bullet met
+          wavy unconformities; C1-C5 all met
       - id: SC-03
         name: Data Mapping
         score: 3
         max: 3
         passed: true
-        comment: Each block spans exactly its top-bottom depth; thickness to scale
+        comment: Each block spans exactly top to bottom depth (thickness to scale);
+          ticks every 200 m readable off the axis
       - id: SC-04
         name: Title & Legend
         score: 3
         max: 3
         passed: true
-        comment: Title matches the required format; legend entries are readable names
+        comment: Title matches the mandated format; legend entries are lithology names
+          and contact types
     data_quality:
       score: 15
       max: 15
@@ -164,21 +171,22 @@ review:
         score: 6
         max: 6
         passed: true
-        comment: Recurring lithologies patterned alike, unequal thicknesses, unconformities
-          included
+        comment: Recurring lithologies patterned alike, unequal thicknesses, two unconformities,
+          four periods
       - id: DQ-02
         name: Realistic Context
         score: 5
         max: 5
         passed: true
-        comment: Plausible Western Canada Sedimentary Basin succession
+        comment: Plausible Western Canada Sedimentary Basin succession (Horseshoe
+          Canyon, Bearpaw, Leduc Reef)
       - id: DQ-03
         name: Appropriate Scale
         score: 4
         max: 4
         passed: true
         comment: 'Checked: period spans match ICS (145-66, 359-299, 419-359, 539-485
-          Ma); thickness labels computed as bottom-top (Leduc 980-1230 -> 250 m);
+          Ma); thickness sublabels computed as bottom-top (Leduc 980-1230 -> 250 m);
           axis 0-1500 m'
     code_quality:
       score: 10
@@ -189,67 +197,70 @@ review:
         score: 3
         max: 3
         passed: true
-        comment: The only inner component is the one MUI X's scale hooks require
+        comment: Constants -> Data -> Plot; the only component besides Chart is the
+          one MUI X's scale hooks require
       - id: CQ-02
         name: Reproducibility
         score: 2
         max: 2
         passed: true
-        comment: Hard-coded data
+        comment: Hard-coded data, deterministic
       - id: CQ-03
         name: Clean Imports
         score: 2
         max: 2
         passed: true
-        comment: Both imports used
+        comment: ChartsContainer and both hooks used
       - id: CQ-04
         name: Code Elegance
         score: 2
         max: 2
         passed: true
-        comment: Appropriate complexity for custom SVG patterns
+        comment: Complexity fits six hand-defined SVG patterns; no fake UI
       - id: CQ-05
         name: Output & API
         score: 1
         max: 1
         passed: true
-        comment: Default-exported component, skipAnimation, current v9 ChartsContainer
-          API
+        comment: Default-exported component sized to ANYPLOT_SIZE, skipAnimation,
+          current v9 ChartsContainer API
     library_mastery:
-      score: 5
+      score: 0
       max: 10
       items:
       - id: LM-01
         name: Idiomatic Usage
-        score: 3
+        score: 0
         max: 5
-        passed: true
-        comment: Correct v9 composition, but the depth axis and ticks are drawn by
-          hand instead of using an MUI X axis
+        passed: false
+        comment: 'The file draws the data itself: series={[]} is a placeholder and
+          every block, pattern, contact and label is an SVG element in StratigraphicLayer
+          (lines 345-395); no MUI X series holds the layer depths (defect line)'
       - id: LM-02
         name: Distinctive Features
-        score: 2
+        score: 0
         max: 5
-        passed: true
-        comment: ChartsContainer composition with useXScale/useYScale hooks to place
-          a custom SVG layer in chart coordinates
+        passed: false
+        comment: '0 by the drawing route: the file draws its data itself'
   verdict: APPROVED
   model: claude-opus-5-5
-  criteria_version: qc-899b86ffde.aqr-869a70087c.sg-c73b4641dd.lib-f7283eb626
-  rendered_at: '2026-10-24T08:26:52Z'
+  criteria_version: qc-933b623afc.aqr-60cf7fd770.sg-461c4c05fa.lib-56c14fb5c8
+  rendered_at: '2026-12-12T16:40:00Z'
+  drawn_by_file: no_data
 impl_tags:
   dependencies: []
   techniques:
+  - patches
   - custom-legend
   - annotations
-  - layer-composition
   - manual-ticks
-  - patches
+  - layer-composition
   - html-export
   patterns:
+  - data-generation
   - iteration-over-groups
   dataprep: []
   styling:
+  - publication-ready
   - minimal-chrome
   - alpha-blending
-  - edge-highlighting

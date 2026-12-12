@@ -1,12 +1,13 @@
 // anyplot.ai
 // circlepacking-basic: Circle Packing Chart
 // Library: muix 9.18.1 | JavaScript 22.23.5
-// Quality: 82/100 | Updated: 2026-12-12
+// Quality: 88/100 | Updated: 2026-12-12
 //# anyplot-orientation: square
 
 import { ChartsContainer } from "@mui/x-charts/ChartsContainer";
 import { useDrawingArea } from "@mui/x-charts/hooks";
 import { ChartsText } from "@mui/x-charts/ChartsText";
+import { ScatterPlot } from "@mui/x-charts/ScatterChart";
 
 const t = window.ANYPLOT_TOKENS;
 
@@ -206,111 +207,107 @@ for (const node of order) {
 
 const SUBTITLE = `${root.label} · ${root.children.length} groups · total ${root.value.toLocaleString()}${unitSuffix} · circle area ∝ ${VALUE}`;
 
-function CirclePacking() {
+// Layout units -> pixels: the packed root circle fits the drawing area exactly
+const CANVAS = window.ANYPLOT_SIZE;
+const AREA_W = CANVAS.width - MARGIN.left - MARGIN.right;
+const AREA_H = CANVAS.height - HEADER_HEIGHT - MARGIN.top - MARGIN.bottom;
+const SCALE = root.r > 0 ? (Math.min(AREA_W, AREA_H) / 2 - 4) / root.r : 1;
+const X_HALF = AREA_W / 2 / SCALE;
+const Y_HALF = AREA_H / 2 / SCALE;
+
+// One scatter series per circle: the marker radius is the packed radius in px
+const circleSeries = order
+  .filter((node) => node.depth > 0)
+  .map((node) => ({
+    type: "scatter" as const,
+    id: node.id,
+    label: node.label,
+    data: [{ x: node.cx, y: -node.cy, id: node.id }],
+    markerSize: node.r * SCALE,
+    color: node.color,
+    valueFormatter: () => `${node.label}: ${node.value.toLocaleString()}${unitSuffix}`,
+  }));
+
+const markerStyles: Record<string, any> = {
+  "& .MuiScatterChart-marker": { strokeWidth: 2 },
+};
+for (const node of order) {
+  if (node.depth === 0) continue;
+  const isGroup = node.children.length > 0;
+  markerStyles[`& [data-series="${node.id}"] .MuiScatterChart-marker`] = isGroup
+    ? { fillOpacity: INNER_FILL_OPACITY, stroke: node.color, strokeOpacity: 0.85 }
+    : { fillOpacity: LEAF_FILL_OPACITY, stroke: t.pageBg };
+}
+
+function CircleLabels() {
   const { left, top, width, height } = useDrawingArea();
-  const availableRadius = Math.min(width, height) / 2 - 4;
-  const scale = root.r > 0 ? availableRadius / root.r : 0;
   const originX = left + width / 2;
   const originY = top + height / 2;
 
   return (
     <g>
-      {order.map((node) => {
-        const nCx = originX + node.cx * scale;
-        const nCy = originY + node.cy * scale;
-        const nR = node.r * scale;
-        const formattedVal = `${node.value.toLocaleString()}${unitSuffix}`;
+      <circle
+        cx={originX + root.cx * SCALE}
+        cy={originY + root.cy * SCALE}
+        r={root.r * SCALE}
+        fill="none"
+        stroke={t.inkSoft}
+        strokeOpacity={0.35}
+        strokeWidth={1.5}
+      />
+      {order
+        .filter((node) => node.depth > 0 && node.children.length === 0)
+        .map((node) => {
+          const nCx = originX + node.cx * SCALE;
+          const nCy = originY + node.cy * SCALE;
+          const nR = node.r * SCALE;
+          const formattedVal = `${node.value.toLocaleString()}${unitSuffix}`;
+          const nameSize = Math.max(14, Math.min(17, Math.round(nR * 0.22)));
+          const valueSize = 14;
+          const maxLineChars = Math.max(...node.lines.map((line: string) => line.length));
+          const reqHalfWidth = (maxLineChars * nameSize * 0.56) / 2;
+          const showName = nR >= 32 && reqHalfWidth <= nR * 0.9;
+          const showValue = showName && nR >= 46;
+          const lineHeightEm = 1.18;
+          const nameHalfHeight = (node.lines.length * nameSize * lineHeightEm) / 2;
+          const valueHalfHeight = (valueSize * lineHeightEm) / 2;
+          const gap = nameSize * 0.28;
+          const nameCenterY = showValue ? nCy - valueHalfHeight - gap / 2 : nCy;
+          const valueCenterY = nCy + nameHalfHeight + gap / 2;
 
-        if (node.depth === 0) {
           return (
-            <circle
-              key={node.id}
-              cx={nCx}
-              cy={nCy}
-              r={nR}
-              fill="none"
-              stroke={t.inkSoft}
-              strokeOpacity={0.35}
-              strokeWidth={1.5}
-            />
+            <g key={node.id} pointerEvents="none">
+              {showName && (
+                <ChartsText
+                  text={node.lines.join("\n")}
+                  x={nCx}
+                  y={nameCenterY}
+                  style={{
+                    fontSize: nameSize,
+                    fontWeight: 600,
+                    fill: node.ink,
+                    textAnchor: "middle",
+                    dominantBaseline: "central",
+                  }}
+                />
+              )}
+              {showValue && (
+                <ChartsText
+                  text={formattedVal}
+                  x={nCx}
+                  y={valueCenterY}
+                  opacity={0.92}
+                  style={{
+                    fontSize: valueSize,
+                    fill: node.ink,
+                    textAnchor: "middle",
+                    dominantBaseline: "central",
+                  }}
+                />
+              )}
+            </g>
           );
-        }
-
-        if (node.children.length > 0) {
-          return (
-            <circle
-              key={node.id}
-              cx={nCx}
-              cy={nCy}
-              r={nR}
-              fill={node.color}
-              fillOpacity={INNER_FILL_OPACITY}
-              stroke={node.color}
-              strokeOpacity={0.85}
-              strokeWidth={2}
-            >
-              <title>{`${node.label}: ${formattedVal}`}</title>
-            </circle>
-          );
-        }
-
-        const nameSize = Math.max(14, Math.min(17, Math.round(nR * 0.22)));
-        const valueSize = 14;
-        const maxLineChars = Math.max(...node.lines.map((line: string) => line.length));
-        const reqHalfWidth = (maxLineChars * nameSize * 0.56) / 2;
-        const showName = nR >= 32 && reqHalfWidth <= nR * 0.9;
-        const showValue = showName && nR >= 46;
-        const lineHeightEm = 1.18;
-        const nameHalfHeight = (node.lines.length * nameSize * lineHeightEm) / 2;
-        const valueHalfHeight = (valueSize * lineHeightEm) / 2;
-        const gap = nameSize * 0.28;
-        const nameCenterY = showValue ? nCy - valueHalfHeight - gap / 2 : nCy;
-        const valueCenterY = nCy + nameHalfHeight + gap / 2;
-
-        return (
-          <g key={node.id}>
-            <circle
-              cx={nCx}
-              cy={nCy}
-              r={nR}
-              fill={node.color}
-              fillOpacity={LEAF_FILL_OPACITY}
-              stroke={t.pageBg}
-              strokeWidth={2}
-            >
-              <title>{`${node.label}: ${formattedVal}`}</title>
-            </circle>
-            {showName && (
-              <ChartsText
-                text={node.lines.join("\n")}
-                x={nCx}
-                y={nameCenterY}
-                style={{
-                  fontSize: nameSize,
-                  fontWeight: 600,
-                  fill: node.ink,
-                  textAnchor: "middle",
-                  dominantBaseline: "central",
-                }}
-              />
-            )}
-            {showValue && (
-              <ChartsText
-                text={formattedVal}
-                x={nCx}
-                y={valueCenterY}
-                opacity={0.92}
-                style={{
-                  fontSize: valueSize,
-                  fill: node.ink,
-                  textAnchor: "middle",
-                  dominantBaseline: "central",
-                }}
-              />
-            )}
-          </g>
-        );
-      })}
+        })}
     </g>
   );
 }
@@ -377,13 +374,15 @@ export default function Chart() {
       <ChartsContainer
         width={width}
         height={chartHeight}
-        series={[]}
-        xAxis={[{ position: "none" }]}
-        yAxis={[{ position: "none" }]}
+        series={circleSeries}
+        xAxis={[{ id: "x", position: "none", min: -X_HALF, max: X_HALF }]}
+        yAxis={[{ id: "y", position: "none", min: -Y_HALF, max: Y_HALF }]}
         margin={MARGIN}
+        sx={markerStyles}
         skipAnimation
       >
-        <CirclePacking />
+        <ScatterPlot />
+        <CircleLabels />
       </ChartsContainer>
     </div>
   );
