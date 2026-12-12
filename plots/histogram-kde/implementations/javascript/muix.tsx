@@ -34,11 +34,8 @@ type KdeRow = {
   [DAILY_RETURN]: number;
 };
 
-const data: KdeRow[] = [];
 let seed = 42 >>> 0;
-const sampleSize = 500;
-
-for (let i = 0; i < sampleSize; i++) {
+const data: KdeRow[] = Array.from({ length: 500 }, () => {
   seed = (Math.imul(1664525, seed) + 1013904223) >>> 0;
   const isShockDay = seed / 0x100000000 < 0.09;
   seed = (Math.imul(1664525, seed) + 1013904223) >>> 0;
@@ -48,10 +45,8 @@ for (let i = 0; i < sampleSize; i++) {
   const z = Math.sqrt(-2 * Math.log(u1)) * Math.cos(2 * Math.PI * u2);
   const mean = isShockDay ? -2.6 : 0.12;
   const sd = isShockDay ? 2.4 : 0.85;
-  data.push({
-    [DAILY_RETURN]: Number((mean + z * sd).toFixed(4)),
-  });
-}
+  return { [DAILY_RETURN]: Number((mean + z * sd).toFixed(4)) };
+});
 
 // Plot: reads only data and the constants above
 const returns = data.map((r) => r[DAILY_RETURN]);
