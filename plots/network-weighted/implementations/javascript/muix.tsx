@@ -1,12 +1,14 @@
 // anyplot.ai
 // network-weighted: Weighted Network Graph with Edge Thickness
 // Library: muix 9.18.1 | JavaScript 22.23.5
-// Quality: 82/100 | Updated: 2026-12-12
+// Quality: 88/100 | Updated: 2026-12-12
 //# anyplot-orientation: square
 
-import { useState } from "react";
 import { ChartsContainer } from "@mui/x-charts/ChartsContainer";
-import { useXScale, useYScale, useDrawingArea } from "@mui/x-charts/hooks";
+import { ChartsTooltip } from "@mui/x-charts/ChartsTooltip";
+import { LinePlot } from "@mui/x-charts/LineChart";
+import { ScatterPlot } from "@mui/x-charts/ScatterChart";
+import { useXScale, useYScale } from "@mui/x-charts/hooks";
 
 const t = window.ANYPLOT_TOKENS;
 
@@ -240,69 +242,15 @@ function labelAngle(nodeIdx: number, px: (n: LabNode) => [number, number]): numb
   return bestAngle;
 }
 
-interface HoverInfo {
-  label: string;
-  detail: string;
-  x: number;
-  y: number;
-}
-
-function WeightedNetworkOverlay({
-  hover,
-  onHoverChange,
-}: {
-  hover: HoverInfo | null;
-  onHoverChange: (info: HoverInfo | null) => void;
-}) {
-  const xScale = useXScale();
+// Node labels sit in the widest free angle around each node, beside the series-drawn marks
+function NodeLabels() {
+  const xScale = useXScale("nodes");
   const yScale = useYScale();
-  const drawingArea = useDrawingArea();
   const toPx = (n: LabNode): [number, number] => [Number(xScale(n.x)), Number(yScale(n.y))];
-
   return (
-    <g>
-      {sortedEdges.map((edge, i) => {
-        const s = layoutNodes[edge.sourceIdx];
-        const d = layoutNodes[edge.targetIdx];
-        const x1 = Number(xScale(s.x));
-        const y1 = Number(yScale(s.y));
-        const x2 = Number(xScale(d.x));
-        const y2 = Number(yScale(d.y));
-        const tooltip: HoverInfo = {
-          label: `${s.id} ↔ ${d.id}`,
-          detail: `${edge.weight} (${WEIGHT})`,
-          x: (x1 + x2) / 2,
-          y: (y1 + y2) / 2,
-        };
-        return (
-          <g key={`${s.id}-${d.id}-${i}`}>
-            <line
-              x1={x1}
-              y1={y1}
-              x2={x2}
-              y2={y2}
-              stroke={t.ink}
-              strokeOpacity={edgeOpacity(edge.ratio)}
-              strokeWidth={edge.strokeWidth}
-              strokeLinecap="round"
-            />
-            <line
-              x1={x1}
-              y1={y1}
-              x2={x2}
-              y2={y2}
-              stroke="transparent"
-              strokeWidth={Math.max(edge.strokeWidth, 18)}
-              style={{ cursor: "pointer" }}
-              onMouseEnter={() => onHoverChange(tooltip)}
-              onMouseLeave={() => onHoverChange(null)}
-            />
-          </g>
-        );
-      })}
+    <g style={{ pointerEvents: "none" }}>
       {layoutNodes.map((node, idx) => {
         const [cx, cy] = toPx(node);
-        const radius = node.radius;
         const chipW = node.id.length * 10 + 8;
         const chipH = 20;
         const angle = labelAngle(idx, toPx);
@@ -312,102 +260,63 @@ function WeightedNetworkOverlay({
           chipW / 2 / Math.max(Math.abs(cosA), 1e-6),
           chipH / 2 / Math.max(Math.abs(sinA), 1e-6),
         );
-        const labelX = cx + cosA * (radius + 6 + toChipEdge);
-        const labelY = cy + sinA * (radius + 6 + toChipEdge);
-        const tooltip: HoverInfo = {
-          label: node.id,
-          detail: `${node.domainName} · weighted degree ${node.weightedDegree}`,
-          x: cx,
-          y: cy - radius - 10,
-        };
+        const labelX = cx + cosA * (node.radius + 6 + toChipEdge);
+        const labelY = cy + sinA * (node.radius + 6 + toChipEdge);
         return (
           <g key={node.id}>
-            <circle
-              cx={cx}
-              cy={cy}
-              r={radius}
-              fill={t.palette[node.domainIndex]}
-              stroke={t.pageBg}
-              strokeWidth={3}
-              style={{ cursor: "pointer" }}
-              onMouseEnter={() => onHoverChange(tooltip)}
-              onMouseLeave={() => onHoverChange(null)}
-            />
-            <rect
-              x={labelX - chipW / 2}
-              y={labelY - chipH / 2}
-              width={chipW}
-              height={chipH}
-              rx={4}
-              fill={t.pageBg}
-              fillOpacity={0.86}
-              style={{ pointerEvents: "none" }}
-            />
-            <text
-              x={labelX}
-              y={labelY}
-              textAnchor="middle"
-              dominantBaseline="central"
-              fontSize={16}
-              fontWeight={600}
-              fill={t.ink}
-              style={{ pointerEvents: "none" }}
-            >
+            <rect x={labelX - chipW / 2} y={labelY - chipH / 2} width={chipW} height={chipH} rx={4} fill={t.pageBg} fillOpacity={0.86} />
+            <text x={labelX} y={labelY} textAnchor="middle" dominantBaseline="central" fontSize={16} fontWeight={600} fill={t.ink}>
               {node.id}
             </text>
           </g>
         );
       })}
-
-      {hover && (
-        <g style={{ pointerEvents: "none" }}>
-          <rect
-            x={Math.min(
-              Math.max(
-                hover.x - (Math.max(hover.label.length, hover.detail.length) * 8 + 24) / 2,
-                8,
-              ),
-              drawingArea.left +
-                drawingArea.width -
-                (Math.max(hover.label.length, hover.detail.length) * 8 + 24) -
-                8,
-            )}
-            y={Math.max(hover.y - 52 - 12, 8)}
-            width={Math.max(hover.label.length, hover.detail.length) * 8 + 24}
-            height={52}
-            rx={6}
-            fill={t.elevatedBg}
-            stroke={t.inkSoft}
-            strokeOpacity={0.4}
-          />
-          <text
-            x={hover.x}
-            y={Math.max(hover.y - 52 - 12, 8) + 21}
-            textAnchor="middle"
-            fontSize={14}
-            fontWeight={600}
-            fill={t.ink}
-          >
-            {hover.label}
-          </text>
-          <text
-            x={hover.x}
-            y={Math.max(hover.y - 52 - 12, 8) + 40}
-            textAnchor="middle"
-            fontSize={14}
-            fill={t.inkSoft}
-          >
-            {hover.detail}
-          </text>
-        </g>
-      )}
     </g>
   );
 }
 
+// Series: one two-point line per edge (own x axis), one scatter point per node
+const edgeAxes = sortedEdges.map((edge, k) => ({
+  id: `edge-x-${k}`,
+  scaleType: "linear" as const,
+  data: [layoutNodes[edge.sourceIdx].x, layoutNodes[edge.targetIdx].x],
+  min: -xHalf,
+  max: xHalf,
+  position: "none" as const,
+}));
+const edgeSeries = sortedEdges.map((edge, k) => ({
+  type: "line" as const,
+  id: `edge-${k}`,
+  xAxisId: `edge-x-${k}`,
+  yAxisId: "y",
+  data: [layoutNodes[edge.sourceIdx].y, layoutNodes[edge.targetIdx].y],
+  color: t.ink,
+  label: `${layoutNodes[edge.sourceIdx].id} ↔ ${layoutNodes[edge.targetIdx].id}`,
+  valueFormatter: () => `${edge.weight} ${WEIGHT}`,
+}));
+const nodeSeries = layoutNodes.map((node) => ({
+  type: "scatter" as const,
+  id: `node-${node.id}`,
+  xAxisId: "nodes",
+  yAxisId: "y",
+  label: node.id,
+  data: [{ x: node.x, y: node.y, id: node.id }],
+  markerSize: node.radius,
+  color: t.palette[node.domainIndex],
+  valueFormatter: () => `${node.domainName} · weighted degree ${node.weightedDegree}`,
+}));
+const chartSx: Record<string, object> = {};
+sortedEdges.forEach((edge, k) => {
+  chartSx[`& .MuiLineChart-line[data-series="edge-${k}"]`] = {
+    strokeWidth: edge.strokeWidth,
+    strokeOpacity: edgeOpacity(edge.ratio),
+    strokeLinecap: "round",
+  };
+});
+chartSx["& .MuiScatterChart-marker"] = { stroke: t.pageBg, strokeWidth: 3 };
+
 export default function Chart() {
   const { width, height } = window.ANYPLOT_SIZE;
-  const [hover, setHover] = useState<HoverInfo | null>(null);
   const chartHeight = height - TITLE_H - LEGEND_H;
 
   return (
@@ -435,13 +344,17 @@ export default function Chart() {
         width={width}
         height={chartHeight}
         margin={{ top: 28, right: 60, bottom: 28, left: 60 }}
-        series={[]}
+        series={[...edgeSeries, ...nodeSeries]}
         skipAnimation
         disableAxisListener
-        xAxis={[{ scaleType: "linear", min: -xHalf, max: xHalf, position: "none" }]}
-        yAxis={[{ scaleType: "linear", min: -yHalf, max: yHalf, position: "none" }]}
+        xAxis={[{ id: "nodes", scaleType: "linear", min: -xHalf, max: xHalf, position: "none" }, ...edgeAxes]}
+        yAxis={[{ id: "y", scaleType: "linear", min: -yHalf, max: yHalf, position: "none" }]}
+        sx={chartSx}
       >
-        <WeightedNetworkOverlay hover={hover} onHoverChange={setHover} />
+        <LinePlot />
+        <ScatterPlot />
+        <NodeLabels />
+        <ChartsTooltip trigger="item" />
       </ChartsContainer>
       <div
         style={{

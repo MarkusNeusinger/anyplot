@@ -1,7 +1,7 @@
 // anyplot.ai
 // phase-diagram: Phase Diagram (State Space Plot)
-// Library: muix 9.16.0 | JavaScript 22.23.3
-// Quality: 88/100 | Updated: 2026-10-23
+// Library: muix 9.18.1 | JavaScript 22.23.5
+// Quality: 89/100 | Updated: 2026-12-12
 
 import { ChartsDataProvider } from "@mui/x-charts/ChartsDataProvider";
 import { ChartsSurface } from "@mui/x-charts/ChartsSurface";
@@ -74,7 +74,12 @@ const trajectoryLabels = Array.from(new Set(data.map((d) => d[TRAJECTORY])));
 const trajectories = trajectoryLabels.map((label, i) => {
   // Time order, not row order, decides the path and the direction arrows.
   const pts = data
-    .filter((d) => d[TRAJECTORY] === label)
+    .filter(
+      (d) =>
+        d[TRAJECTORY] === label &&
+        Number.isFinite(d[X]) &&
+        Number.isFinite(d[DX_DT]),
+    )
     .sort((a, b) => a[TIME] - b[TIME]);
   return {
     axisId: `x-axis-${i}`,
@@ -85,8 +90,8 @@ const trajectories = trajectoryLabels.map((label, i) => {
   };
 });
 
-const allX = data.map((d) => d[X]);
-const allV = data.map((d) => d[DX_DT]);
+const allX = trajectories.flatMap((traj) => traj.x);
+const allV = trajectories.flatMap((traj) => traj.v);
 const xSpan = Math.max(...allX) - Math.min(...allX);
 const vSpan = Math.max(...allV) - Math.min(...allV);
 const X_MIN = Math.min(...allX) - xSpan * 0.12;

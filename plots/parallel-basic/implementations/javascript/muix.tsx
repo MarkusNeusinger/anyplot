@@ -1,9 +1,9 @@
 // anyplot.ai
 // parallel-basic: Basic Parallel Coordinates Plot
 // Library: muix 9.18.1 | JavaScript 22.23.5
-// Quality: 81/100 | Updated: 2026-12-12
+// Quality: 87/100 | Updated: 2026-12-12
 
-import { ChartsContainer } from "@mui/x-charts/ChartsContainer";
+import { LineChart } from "@mui/x-charts/LineChart";
 import { useXScale, useDrawingArea } from "@mui/x-charts/hooks";
 
 const t = window.ANYPLOT_TOKENS;
@@ -108,30 +108,23 @@ const dimensions: DimensionConfig[] = DIMENSIONS.map((col) => {
   };
 });
 
-function ParallelCoordinatesOverlay() {
-  const xScale = useXScale();
+const series = data.map((row, i) => ({
+  id: `obs-${i}`,
+  type: "line" as const,
+  curve: "linear" as const,
+  showMark: false,
+  color: archColorMap[String(row[ARCH])],
+  data: dimensions.map((dim) => (Number(row[dim.col]) - dim.min) / (dim.max - dim.min)),
+}));
+
+function AxesLayer() {
+  const xScale = useXScale<"point">();
   const { top, height } = useDrawingArea();
 
   return (
     <g fontFamily={FONT}>
-      <g fill="none" strokeWidth={1.8} strokeOpacity={0.75}>
-        {data.map((row, i) => {
-          const arch = String(row[ARCH]);
-          const points = dimensions
-            .map((dim, dIdx) => {
-              const val = Number(row[dim.col]);
-              const fraction = (val - dim.min) / (dim.max - dim.min);
-              const x = xScale(dIdx);
-              const y = top + height * (1 - fraction);
-              return `${x},${y}`;
-            })
-            .join(" ");
-          return <polyline key={i} points={points} stroke={archColorMap[arch]} />;
-        })}
-      </g>
-
-      {dimensions.map((dim, i) => {
-        const x = Number(xScale(i));
+      {dimensions.map((dim) => {
+        const x = Number(xScale(dim.col));
         return (
           <g key={dim.col}>
             <line x1={x} y1={top} x2={x} y2={top + height} stroke={t.inkSoft} strokeWidth={1.5} />
@@ -157,9 +150,6 @@ function ParallelCoordinatesOverlay() {
                 </g>
               );
             })}
-            <text x={x} y={top - 18} fontSize={15} fontWeight={600} fill={t.ink} textAnchor="middle">
-              {dim.col}
-            </text>
           </g>
         );
       })}
@@ -170,7 +160,6 @@ function ParallelCoordinatesOverlay() {
 export default function Chart() {
   const W = window.ANYPLOT_SIZE.width;
   const H = window.ANYPLOT_SIZE.height;
-  const N = dimensions.length;
 
   return (
     <div
@@ -210,17 +199,33 @@ export default function Chart() {
           ))}
         </div>
       </div>
-      <ChartsContainer
+      <LineChart
         width={W}
         height={H - TITLE_H}
         skipAnimation
-        series={[]}
-        margin={{ top: 56, right: 110, bottom: 36, left: 90 }}
-        xAxis={[{ scaleType: "linear", min: 0, max: N - 1, position: "none" }]}
-        yAxis={[{ scaleType: "linear", min: 0, max: 1, position: "none" }]}
+        hideLegend
+        series={series}
+        margin={{ top: 8, right: 110, bottom: 36, left: 90 }}
+        xAxis={[
+          {
+            scaleType: "point",
+            data: dimensions.map((dim) => dim.col),
+            position: "top",
+            height: 48,
+            disableLine: true,
+            disableTicks: true,
+            tickLabelInterval: () => true,
+            tickLabelStyle: { fontSize: 15, fontWeight: 600, fill: t.ink },
+          },
+        ]}
+        yAxis={[{ position: "none", min: 0, max: 1 }]}
+        grid={{ vertical: false, horizontal: false }}
+        sx={{
+          "& .MuiLineChart-line": { strokeWidth: 1.8, strokeOpacity: 0.75 },
+        }}
       >
-        <ParallelCoordinatesOverlay />
-      </ChartsContainer>
+        <AxesLayer />
+      </LineChart>
     </div>
   );
 }
