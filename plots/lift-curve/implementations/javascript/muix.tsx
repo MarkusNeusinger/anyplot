@@ -1,7 +1,7 @@
 // anyplot.ai
 // lift-curve: Model Lift Chart
-// Library: muix 9.17.0 | JavaScript 22.23.4
-// Quality: 88/100 | Updated: 2026-11-08
+// Library: muix 9.18.1 | JavaScript 22.23.5
+// Quality: 88/100 | Updated: 2026-12-12
 import { LineChart } from "@mui/x-charts/LineChart";
 import { ChartsReferenceLine } from "@mui/x-charts/ChartsReferenceLine";
 import { useXScale, useYScale } from "@mui/x-charts/hooks";
@@ -48,7 +48,7 @@ const n = ranked.length;
 const cumulativePositives: number[] = [];
 let running = 0;
 for (const d of ranked) {
-  running += d[FRAUD] === 1 ? 1 : 0;
+  running += d[FRAUD] > 0 ? 1 : 0;
   cumulativePositives.push(running);
 }
 const positives = running;
