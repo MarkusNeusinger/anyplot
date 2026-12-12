@@ -20,11 +20,12 @@ const DECISION_THRESHOLD = 0.5;
 const X_PAD_FRAC = 0.03;
 const Y_PAD_FRAC = 0.08;
 const JITTER_SPREAD = 0.14;
-const CURVE_STEPS = 200;
-const GD_ITERATIONS = 600;
-const GD_LR = 0.5;
-const Z95 = 1.96;
+const MIDPOINT_LABEL_PROB = DECISION_THRESHOLD + 0.12; // annotation height, above the threshold
 const POINT_ALPHA_HEX = "99"; // ~0.60 alpha
+const CLASS_LABELS: Record<number, string> = {
+  0: "Not converted (y = 0)",
+  1: "Converted (y = 1)",
+};
 
 const SEMANTIC_COLORS: Record<number, string> = {
   0: t.palette[4],
@@ -34,128 +35,114 @@ const SEMANTIC_COLORS: Record<number, string> = {
 // Columns: set these to your data's column names
 const SCORE = "Customer engagement score"; // role: x
 const OUTCOME = "Converted"; // role: y
-const OUTCOME_LABEL = "Outcome class"; // role: class_label
+const PROBABILITY = "Fitted probability"; // role: probability
+const CI_LOWER = "CI lower"; // role: ci_lower
+const CI_UPPER = "CI upper"; // role: ci_upper
 
-// Data: replace this block with your own records
+// Data: replace this block with your own records, one object per observation
 const N_POINTS = 180;
+const GD_ITERATIONS = 600;
+const GD_LR = 0.5;
+const Z95 = 1.96;
+const sigmoid = (z: number) => 1 / (1 + Math.exp(-z));
 let seed = 42 >>> 0;
 const rawScores: number[] = [];
 for (let i = 0; i < N_POINTS; i++) {
   seed = (Math.imul(1664525, seed) + 1013904223) >>> 0;
   rawScores.push(Math.round((seed / 4294967296) * 1000) / 10);
 }
-
 const rawConverted: number[] = [];
 for (let i = 0; i < N_POINTS; i++) {
   seed = (Math.imul(1664525, seed) + 1013904223) >>> 0;
-  const u = seed / 4294967296;
-  const pTrue = 1 / (1 + Math.exp(-(0.09 * (rawScores[i] - 55))));
-  rawConverted.push(u < pTrue ? 1 : 0);
+  rawConverted.push(seed / 4294967296 < sigmoid(0.09 * (rawScores[i] - 55)) ? 1 : 0);
 }
 
-const data: Array<Record<string, number | string>> = [];
-for (let i = 0; i < N_POINTS; i++) {
-  const yBin = rawConverted[i];
-  data.push({
-    [SCORE]: rawScores[i],
-    [OUTCOME]: yBin,
-    [OUTCOME_LABEL]: yBin === 1 ? "Converted (y = 1)" : "Not converted (y = 0)",
-  });
-}
-
-// Plot: reads only data and the constants above
-let jitterSeed = 1337 >>> 0;
-const jitteredRows = data.map((r, idx) => {
-  jitterSeed = (Math.imul(1664525, jitterSeed) + 1013904223) >>> 0;
-  const jitter = (jitterSeed / 4294967296 - 0.5) * JITTER_SPREAD;
-  const yBin = Number(r[OUTCOME]);
-  return {
-    id: idx,
-    x: Number(r[SCORE]),
-    yBin,
-    yJittered: yBin + jitter,
-    label: String(r[OUTCOME_LABEL]),
-  };
-});
-
-// Binary outcome: 0 and 1 map straight to their fixed colors and labels
-const outcomeBins = [0, 1];
-const classLabelMap: Record<number, string> = {};
-for (const b of outcomeBins) {
-  classLabelMap[b] = jitteredRows.find((r) => r.yBin === b)?.label ?? `${OUTCOME} = ${b}`;
-}
-
-// Fit logistic regression by batch gradient descent on standardized x
-const nObs = jitteredRows.length;
-const xs = jitteredRows.map((r) => r.x);
-const ys = jitteredRows.map((r) => r.yBin);
-const xMean = xs.reduce((a, b) => a + b, 0) / nObs;
-const xStd = Math.sqrt(xs.reduce((a, b) => a + (b - xMean) ** 2, 0) / nObs);
-const xn = xs.map((v) => (v - xMean) / xStd);
-
+// Logistic fit by gradient descent on standardized x, Wald CI on the logit scale
+const fitMean = rawScores.reduce((a, b) => a + b, 0) / N_POINTS;
+const fitStd = Math.sqrt(rawScores.reduce((a, b) => a + (b - fitMean) ** 2, 0) / N_POINTS);
+const zs = rawScores.map((v) => (v - fitMean) / fitStd);
 let b0 = 0;
 let b1 = 0;
 for (let iter = 0; iter < GD_ITERATIONS; iter++) {
   let grad0 = 0;
   let grad1 = 0;
-  for (let i = 0; i < nObs; i++) {
-    const p = 1 / (1 + Math.exp(-(b0 + b1 * xn[i])));
-    const err = p - ys[i];
+  for (let i = 0; i < N_POINTS; i++) {
+    const err = sigmoid(b0 + b1 * zs[i]) - rawConverted[i];
     grad0 += err;
-    grad1 += err * xn[i];
+    grad1 += err * zs[i];
   }
-  b0 -= (GD_LR * grad0) / nObs;
-  b1 -= (GD_LR * grad1) / nObs;
+  b0 -= (GD_LR * grad0) / N_POINTS;
+  b1 -= (GD_LR * grad1) / N_POINTS;
 }
-
-// Observed Fisher information covariance (X'WX)^-1
 let info00 = 0;
 let info01 = 0;
 let info11 = 0;
-for (let i = 0; i < nObs; i++) {
-  const p = 1 / (1 + Math.exp(-(b0 + b1 * xn[i])));
+for (let i = 0; i < N_POINTS; i++) {
+  const p = sigmoid(b0 + b1 * zs[i]);
   const w = p * (1 - p);
   info00 += w;
-  info01 += w * xn[i];
-  info11 += w * xn[i] * xn[i];
+  info01 += w * zs[i];
+  info11 += w * zs[i] * zs[i];
 }
 const det = info00 * info11 - info01 * info01;
 const varB0 = info11 / det;
 const varB1 = info00 / det;
 const covB01 = -info01 / det;
 
-const midpointX = xMean + (-b0 / b1) * xStd;
-let correctCount = 0;
-for (let i = 0; i < nObs; i++) {
-  const p = 1 / (1 + Math.exp(-(b0 + b1 * xn[i])));
-  const pred = p >= DECISION_THRESHOLD ? 1 : 0;
-  if (pred === ys[i]) correctCount++;
-}
-const accuracy = correctCount / nObs;
+const data: Array<Record<string, number>> = rawScores
+  .map((x, i) => {
+    const eta = b0 + b1 * zs[i];
+    const se = Math.sqrt(Math.max(0, varB0 + 2 * zs[i] * covB01 + zs[i] * zs[i] * varB1));
+    return {
+      [SCORE]: x,
+      [OUTCOME]: rawConverted[i],
+      [PROBABILITY]: sigmoid(eta),
+      [CI_LOWER]: sigmoid(eta - Z95 * se),
+      [CI_UPPER]: sigmoid(eta + Z95 * se),
+    };
+  })
+  .sort((p, q) => p[SCORE] - q[SCORE]);
 
-const rawXMin = Math.min(...xs);
-const rawXMax = Math.max(...xs);
+// Plot: reads only data and the constants above
+let jitterSeed = 1337 >>> 0;
+const isNum = (v: unknown) => typeof v === "number" && Number.isFinite(v);
+const observed = data.filter((r) => isNum(r[SCORE]) && isNum(r[OUTCOME]));
+const jitteredRows = observed.map((r, idx) => {
+  jitterSeed = (Math.imul(1664525, jitterSeed) + 1013904223) >>> 0;
+  const jitter = (jitterSeed / 4294967296 - 0.5) * JITTER_SPREAD;
+  return { id: idx, x: r[SCORE], yBin: r[OUTCOME], yJittered: r[OUTCOME] + jitter };
+});
+const outcomeBins = [0, 1];
+
+// Rows with a complete fit, left to right; a missing value drops that row from the curve
+const curveRows = observed
+  .filter((r) => isNum(r[PROBABILITY]) && isNum(r[CI_LOWER]) && isNum(r[CI_UPPER]))
+  .sort((p, q) => p[SCORE] - q[SCORE]);
+const curveXs = curveRows.map((r) => r[SCORE]);
+const curveY = curveRows.map((r) => r[PROBABILITY]);
+const ciLower = curveRows.map((r) => r[CI_LOWER]);
+const ciUpper = curveRows.map((r) => r[CI_UPPER]);
+
+// Decision boundary: first crossing of the threshold, interpolated between rows
+let midpointX = curveXs[0];
+for (let i = 1; i < curveXs.length; i++) {
+  if (curveY[i - 1] < DECISION_THRESHOLD && curveY[i] >= DECISION_THRESHOLD) {
+    const f = (DECISION_THRESHOLD - curveY[i - 1]) / (curveY[i] - curveY[i - 1]);
+    midpointX = curveXs[i - 1] + f * (curveXs[i] - curveXs[i - 1]);
+    break;
+  }
+}
+const accuracy =
+  curveRows.filter((r) => (r[PROBABILITY] >= DECISION_THRESHOLD ? 1 : 0) === r[OUTCOME]).length /
+  curveRows.length;
+
+const rawXMin = Math.min(...curveXs);
+const rawXMax = Math.max(...curveXs);
 const xSpan = rawXMax - rawXMin;
 const xDataMin = rawXMin - xSpan * X_PAD_FRAC;
 const xDataMax = rawXMax + xSpan * X_PAD_FRAC;
 const yAxisMin = -Y_PAD_FRAC;
 const yAxisMax = 1 + Y_PAD_FRAC;
-
-const curveXs: number[] = [];
-const curveY: number[] = [];
-const ciLower: number[] = [];
-const ciUpper: number[] = [];
-
-for (let i = 0; i < CURVE_STEPS; i++) {
-  const xVal = xDataMin + (i / (CURVE_STEPS - 1)) * (xDataMax - xDataMin);
-  const z = (xVal - xMean) / xStd;
-  const eta = b0 + b1 * z;
-  const se = Math.sqrt(Math.max(0, varB0 + 2 * z * covB01 + z * z * varB1));
-  curveXs.push(xVal);
-  curveY.push(1 / (1 + Math.exp(-eta)));
-  ciLower.push(1 / (1 + Math.exp(-(eta - Z95 * se))));
-  ciUpper.push(1 / (1 + Math.exp(-(eta + Z95 * se))));
-}
 
 const scatterSeries = outcomeBins.map((bin, idx) => {
   const rows = jitteredRows.filter((r) => r.yBin === bin);
@@ -167,7 +154,7 @@ const scatterSeries = outcomeBins.map((bin, idx) => {
       y: r.yJittered,
       id: `${idx}-${r.id}`,
     })),
-    label: classLabelMap[bin],
+    label: CLASS_LABELS[bin],
     color: `${SEMANTIC_COLORS[bin]}${POINT_ALPHA_HEX}`,
     markerSize: 7,
     xAxisId: "engagement",
@@ -194,7 +181,7 @@ function LogisticOverlay() {
   const markerX = xScale(midpointX);
   const markerY = yScale(DECISION_THRESHOLD);
   const labelX = markerX - 68;
-  const labelY = yScale(0.62);
+  const labelY = yScale(MIDPOINT_LABEL_PROB);
 
   return (
     <g>
@@ -230,7 +217,7 @@ const LEGEND_ITEMS = [
   ...outcomeBins.map((b) => ({
     type: "circle" as const,
     color: SEMANTIC_COLORS[b],
-    label: classLabelMap[b],
+    label: CLASS_LABELS[b],
   })),
   { type: "line" as const, color: t.ink, label: "Fitted probability (95% CI)" },
 ];
