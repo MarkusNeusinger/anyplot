@@ -1,7 +1,7 @@
 // anyplot.ai
 // bar-error: Bar Chart with Error Bars
-// Library: muix 9.16.0 | JavaScript 22.23.3
-// Quality: 87/100 | Updated: 2026-10-24
+// Library: muix 9.18.1 | JavaScript 22.23.5
+// Quality: 87/100 | Updated: 2026-12-12
 import { ChartsContainer } from "@mui/x-charts/ChartsContainer";
 import { BarPlot } from "@mui/x-charts/BarChart";
 import { ChartsXAxis } from "@mui/x-charts/ChartsXAxis";
@@ -40,7 +40,7 @@ const paddedMin = Math.min(0, minLower * (1 + X_PAD_SHARE));
 const niceStep = Math.pow(10, Math.floor(Math.log10(paddedMax - paddedMin))) / 2;
 const xMax = Math.ceil(paddedMax / niceStep) * niceStep;
 const xMin = Math.floor(paddedMin / niceStep) * niceStep;
-const formatValue = (v: number) => v.toLocaleString("en-US");
+const formatValue = (v: number | null) => (v == null ? "" : v.toLocaleString("en-US"));
 const minSample = Math.min(...data.map((d) => d[SAMPLE_SIZE]));
 const maxSample = Math.max(...data.map((d) => d[SAMPLE_SIZE]));
 const sampleText =
@@ -56,7 +56,9 @@ function ErrorBars() {
 
   return (
     <g data-drawing-container>
-      {data.map((row) => {
+      {data
+        .filter((row) => row[VALUE] != null && row[ERROR] != null)
+        .map((row) => {
         const channel = row[CATEGORY];
         const cy = yScale(channel) + bw / 2;
         const xLow = xScale(row[VALUE] - row[ERROR]);
