@@ -1,4 +1,4 @@
-""" anyplot.ai
+"""anyplot.ai
 map-marker-clustered: Clustered Marker Map
 Library: plotly 7.1.0 | Python 3.14.10
 Quality: 84/100 | Updated: 2026-12-12
@@ -26,54 +26,61 @@ LAT = "lat"  # role: lat
 LON = "lon"  # role: lon
 LABEL = "label"  # role: label
 CATEGORY = "Store category"  # role: category
+METRO = "Metro area"  # role: group
 
 # Data: replace this block with your own table, for example df = pd.read_csv("stores.csv")
 np.random.seed(42)
 cities = {
-    "New York": (40.7128, -74.0060, 80),
-    "Los Angeles": (34.0522, -118.2437, 60),
-    "Chicago": (41.8781, -87.6298, 50),
-    "Houston": (29.7604, -95.3698, 40),
-    "Phoenix": (33.4484, -112.0740, 35),
-    "Seattle": (47.6062, -122.3321, 30),
-    "Denver": (39.7392, -104.9903, 25),
-    "Miami": (25.7617, -80.1918, 45),
-    "Atlanta": (33.7490, -84.3880, 35),
-    "Boston": (42.3601, -71.0589, 40),
+    "New York": (40.7128, -74.0060, 80, "Clothing"),
+    "Los Angeles": (34.0522, -118.2437, 60, "Grocery"),
+    "Chicago": (41.8781, -87.6298, 50, "Hardware"),
+    "Houston": (29.7604, -95.3698, 40, "Electronics"),
+    "Phoenix": (33.4484, -112.0740, 35, "Grocery"),
+    "Seattle": (47.6062, -122.3321, 30, "Electronics"),
+    "Denver": (39.7392, -104.9903, 25, "Hardware"),
+    "Miami": (25.7617, -80.1918, 45, "Clothing"),
+    "Atlanta": (33.7490, -84.3880, 35, "Grocery"),
+    "Boston": (42.3601, -71.0589, 40, "Clothing"),
 }
-categories = ["Electronics", "Grocery", "Clothing", "Hardware"]
-lats, lons, labels, cats = [], [], [], []
-for city, (lat, lon, count) in cities.items():
+categories = ["Clothing", "Grocery", "Hardware", "Electronics"]
+lats, lons, labels, metros, cats = [], [], [], [], []
+for city, (lat, lon, count, lead) in cities.items():
+    # each metro stocks mostly one category, the rest is mixed
+    weights = [0.55 if c == lead else 0.15 for c in categories]
     for _ in range(count):
         lats.append(lat + np.random.normal(0, 0.15))
         lons.append(lon + np.random.normal(0, 0.15))
         labels.append(f"Store #{len(labels) + 1} - {city}")
-        cats.append(np.random.choice(categories))
-df = pd.DataFrame({LAT: lats, LON: lons, LABEL: labels, CATEGORY: cats})
+        metros.append(city)
+        cats.append(np.random.choice(categories, p=weights))
+df = pd.DataFrame({LAT: lats, LON: lons, LABEL: labels, METRO: metros, CATEGORY: cats})
 
 # Plot
 map_style = "carto-positron" if THEME == "light" else "carto-darkmatter"
-groups = list(dict.fromkeys(df[CATEGORY]))
+groups = [c for c in categories if c in set(df[CATEGORY])]
 group_colors = {g: IMPRINT_PALETTE[i] for i, g in enumerate(groups)}
 n_stores = len(df)
 
-# Cluster colour: Imprint field-ramp stop, so the count printed on it stays legible
-cluster_color = "#66E2B2" if THEME == "light" else "#CDD9FF"
+# Dominant category of each metro area: its cluster takes that category's colour
+dominant = df.groupby(METRO)[CATEGORY].agg(lambda s: s.value_counts().idxmax())
+df["dominant"] = df[METRO].map(dominant)
 
 fig = go.Figure()
-fig.add_trace(
-    go.Scattermap(
-        lat=df[LAT],
-        lon=df[LON],
-        mode="markers",
-        marker={"size": 12, "color": [group_colors[g] for g in df[CATEGORY]], "opacity": 0.9},
-        text=df[LABEL],
-        customdata=df[CATEGORY],
-        hovertemplate="<b>%{text}</b><br>%{customdata}<extra></extra>",
-        showlegend=False,
-        cluster={"enabled": True, "maxzoom": 10, "size": 20, "color": cluster_color, "opacity": 0.9},
+for g in groups:
+    rows = df[df["dominant"] == g]
+    fig.add_trace(
+        go.Scattermap(
+            lat=rows[LAT],
+            lon=rows[LON],
+            mode="markers",
+            marker={"size": 12, "color": [group_colors[c] for c in rows[CATEGORY]], "opacity": 0.9},
+            text=rows[LABEL],
+            customdata=rows[CATEGORY],
+            hovertemplate="<b>%{text}</b><br>%{customdata}<extra></extra>",
+            showlegend=False,
+            cluster={"enabled": True, "maxzoom": 10, "size": 24, "color": group_colors[g], "opacity": 0.95},
+        )
     )
-)
 # Legend entries for the per-store category colours that appear once clusters expand
 for g in groups:
     fig.add_trace(
@@ -92,7 +99,7 @@ fig.update_layout(
     },
     map={"style": map_style, "center": {"lat": 37.5, "lon": -96.0}, "zoom": 2.75},
     legend={
-        "title": {"text": "Stores when expanded", "font": {"size": 12, "color": INK}},
+        "title": {"text": "Category (cluster = dominant)", "font": {"size": 12, "color": INK}},
         "font": {"size": 11, "color": INK_SOFT},
         "bgcolor": ELEVATED_BG,
         "bordercolor": INK_SOFT,
