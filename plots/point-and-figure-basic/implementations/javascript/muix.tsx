@@ -6,7 +6,9 @@
 import { ChartsContainer } from "@mui/x-charts/ChartsContainer";
 import { ChartsXAxis } from "@mui/x-charts/ChartsXAxis";
 import { ChartsYAxis } from "@mui/x-charts/ChartsYAxis";
-import { useXScale, useYScale } from "@mui/x-charts/hooks";
+import { ScatterPlot } from "@mui/x-charts/ScatterChart";
+import { LinePlot } from "@mui/x-charts/LineChart";
+import { ChartsGrid } from "@mui/x-charts/ChartsGrid";
 import { Box, Typography } from "@mui/material";
 
 const t = window.ANYPLOT_TOKENS;
@@ -21,6 +23,7 @@ const TICK_EVERY_N_COLS = 5;
 const ATR_FACTOR = 1.25;
 const BOX_ROUNDING = 0.5;
 const TREND_STROKE = 2;
+const GLYPH_SIZE = 22;
 const TREND_OPACITY = 0.95;
 
 const RISING_SYMBOL = "X";
@@ -132,6 +135,7 @@ const gridRows: number[] = [];
 for (let box = yMinBox; box < yMaxBox; box += 1) {
   gridRows.push(box + 0.5);
 }
+const lastColumn = columns.length;
 
 interface TrendLine {
   startIndex: number;
@@ -190,77 +194,56 @@ const legendItems = [
   { label: RESISTANCE_LABEL, color: fallingColor, glyph: "", rising: false },
 ];
 
-function PointAndFigureOverlay() {
-  const xScale = useXScale("columns") as unknown as ((c: number) => number) & {
-    bandwidth: () => number;
-    range: () => [number, number];
-  };
-  const yScale = useYScale("price") as unknown as (v: number) => number;
+// One scatter series per direction: x = column, y = box index
+const scatterSeries = [RISING_SYMBOL, FALLING_SYMBOL].map((symbol) => ({
+  type: "scatter" as const,
+  id: symbol,
+  label: symbol === RISING_SYMBOL ? RISING_LABEL : FALLING_LABEL,
+  xAxisId: "columns",
+  yAxisId: "price",
+  markerSize: GLYPH_SIZE,
+  color: symbol === RISING_SYMBOL ? risingColor : fallingColor,
+  data: columns.flatMap((column, columnIndex) =>
+    column.direction === symbol
+      ? column.boxes.map((box, k) => ({ x: columnIndex + 1, y: box, id: `${symbol}-${columnIndex}-${k}` }))
+      : [],
+  ),
+}));
 
-  const [left, right] = xScale.range();
-  const half = xScale.bandwidth() / 2;
-  const rowHeight = Math.abs(yScale(1) - yScale(0));
-  const glyphFontSize = Math.max(14, Math.min(xScale.bandwidth() * 0.62, rowHeight * 0.82, 22));
+// One line series per trend line: a value in each column it spans, null elsewhere
+const trendSeries = [
+  ...supportLines.map((line, index) => ({ line, id: `support-${index}`, color: risingColor })),
+  ...resistanceLines.map((line, index) => ({ line, id: `resistance-${index}`, color: fallingColor })),
+].map(({ line, id, color }) => ({
+  type: "line" as const,
+  id,
+  xAxisId: "columns",
+  yAxisId: "price",
+  color,
+  showMark: false,
+  connectNulls: false,
+  data: columnIndices.map((c) => {
+    const offset = c - 1 - line.startIndex;
+    return offset >= 0 && c - 1 <= line.endIndex
+      ? line.startBox + Math.sign(line.endBox - line.startBox) * offset
+      : null;
+  }),
+}));
 
+// X / O glyph drawn as the scatter marker, one per box
+function GlyphMarker({ seriesId, x, y, color, size }: any) {
   return (
-    <g>
-      {gridRows.map((box) => (
-        <line
-          key={`grid-${box}`}
-          x1={left}
-          x2={right}
-          y1={yScale(box)}
-          y2={yScale(box)}
-          stroke={t.grid}
-          strokeWidth={1}
-        />
-      ))}
-      {supportLines.map((line, index) => (
-        <line
-          key={`support-${index}`}
-          x1={xScale(line.startIndex + 1) + half}
-          y1={yScale(line.startBox)}
-          x2={xScale(line.endIndex + 1) + half}
-          y2={yScale(line.endBox)}
-          stroke={risingColor}
-          strokeWidth={TREND_STROKE}
-          strokeDasharray="7 4"
-          strokeOpacity={TREND_OPACITY}
-        />
-      ))}
-      {resistanceLines.map((line, index) => (
-        <line
-          key={`resistance-${index}`}
-          x1={xScale(line.startIndex + 1) + half}
-          y1={yScale(line.startBox)}
-          x2={xScale(line.endIndex + 1) + half}
-          y2={yScale(line.endBox)}
-          stroke={fallingColor}
-          strokeWidth={TREND_STROKE}
-          strokeDasharray="7 4"
-          strokeOpacity={TREND_OPACITY}
-        />
-      ))}
-      <g style={{ fontWeight: 700 }}>
-        {columns.map((column, columnIndex) => {
-          const cx = xScale(columnIndex + 1) + half;
-          const color = column.direction === RISING_SYMBOL ? risingColor : fallingColor;
-          return column.boxes.map((box) => (
-            <text
-              key={`${columnIndex}-${box}`}
-              x={cx}
-              y={yScale(box)}
-              fontSize={glyphFontSize}
-              fill={color}
-              textAnchor="middle"
-              dominantBaseline="central"
-            >
-              {column.direction}
-            </text>
-          ));
-        })}
-      </g>
-    </g>
+    <text
+      x={x}
+      y={y}
+      fontSize={size}
+      fontWeight={700}
+      fill={color}
+      textAnchor="middle"
+      dominantBaseline="central"
+    >
+      {seriesId}
+    </text>
   );
 }
 
@@ -327,26 +310,45 @@ export default function Chart() {
       <ChartsContainer
         width={chartWidth}
         height={chartHeight}
-        series={[]}
+        series={[...scatterSeries, ...trendSeries]}
         skipAnimation
         margin={{ top: 10, right: 16, bottom: 12, left: 12 }}
+        sx={{
+          "& .MuiLineChart-line": {
+            strokeWidth: TREND_STROKE,
+            strokeDasharray: "7 4",
+            strokeOpacity: TREND_OPACITY,
+          },
+          "& .MuiChartsGrid-line": { stroke: t.grid, strokeWidth: 1 },
+        }}
         xAxis={[
           {
             id: "columns",
-            scaleType: "band",
+            scaleType: "linear",
             data: columnIndices,
-            categoryGapRatio: 0.12,
+            min: 0.5,
+            max: lastColumn + 0.5,
             height: 56,
             label: X_TITLE,
             labelStyle: { fontSize: 15, fill: t.ink },
             tickLabelStyle: { fontSize: 14, fill: t.inkSoft },
-            tickLabelInterval: (_value, index) => index % TICK_EVERY_N_COLS === 0,
+            tickInterval: columnIndices.filter((c) => (c - 1) % TICK_EVERY_N_COLS === 0),
           },
         ]}
         yAxis={[
           {
+            id: "grid",
+            scaleType: "linear",
+            position: "right",
+            width: 0,
+            min: yMinBox,
+            max: yMaxBox,
+            tickInterval: gridRows,
+          },
+          {
             id: "price",
             scaleType: "linear",
+            position: "left",
             min: yMinBox,
             max: yMaxBox,
             width: 82,
@@ -358,7 +360,9 @@ export default function Chart() {
           },
         ]}
       >
-        <PointAndFigureOverlay />
+        <ChartsGrid horizontal />
+        <LinePlot />
+        <ScatterPlot slots={{ marker: GlyphMarker }} />
         <ChartsXAxis axisId="columns" />
         <ChartsYAxis axisId="price" />
       </ChartsContainer>
