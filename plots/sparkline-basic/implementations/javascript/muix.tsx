@@ -60,10 +60,14 @@ const HEADER_H = 96;
 const PAD = 40;
 const ROW_GAP = 22;
 const LABEL_W = 320;
+const MIN_ROW_H = 60;
 
 export default function Chart() {
   const { width, height } = window.ANYPLOT_SIZE;
-  const rowH = (height - HEADER_H - PAD - ROW_GAP * (metrics.length - 1)) / metrics.length;
+  const rowH = Math.max(
+    (height - HEADER_H - PAD - ROW_GAP * (metrics.length - 1)) / metrics.length,
+    MIN_ROW_H,
+  );
   const sparkW = width - PAD * 2 - LABEL_W - 24 * 2 - 32;
   const sparkH = rowH - 16;
 
