@@ -2,61 +2,57 @@ library: muix
 language: javascript
 specification_id: indicator-rsi
 created: '2026-09-05T06:14:21Z'
-updated: '2026-10-24T10:22:40Z'
-generated_by: gemini-4-argon
-adopted_from: 5b2bcb3e5e4dc5b3685a669c07cf3ab1b9918f69 (5b2bcb3e5e4dc5b3685a669c07cf3ab1b9918f69)
-workflow_run: 40084999514
+updated: '2026-12-12T19:00:26Z'
+generated_by: claude-sonnet
+workflow_run: 49012758498
 issue: 3229
-language_version: 22.23.3
-library_version: 9.16.0
+language_version: 22.23.5
+library_version: 9.18.1
 preview_url_light: https://storage.googleapis.com/anyplot-images/plots/indicator-rsi/javascript/muix/plot-light.png
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/indicator-rsi/javascript/muix/plot-dark.png
 preview_html_light: https://storage.googleapis.com/anyplot-images/plots/indicator-rsi/javascript/muix/plot-light.html
 preview_html_dark: https://storage.googleapis.com/anyplot-images/plots/indicator-rsi/javascript/muix/plot-dark.html
-quality_score: 88
+quality_score: 87
 review:
   strengths:
   - 'Every element the Notes ask for is present: y-axis fixed to 0–100, dashed reference
     lines at 30 and 70 with right-aligned ''Overbought (70)'' / ''Oversold (30)''
-    labels, a subordinate thinner, lighter centerline at 50, and both extreme zones
-    tinted lightly enough that the green RSI line stays clearly readable inside them
-    in both themes.'
-  - The RSI is computed properly with Wilder's smoothing (lines 57–77) from a deterministic
-    LCG price walk, with the 14-day warm-up computed off-screen so all 120 visible
-    periods carry valid values; the date, close and RSI arrays are index-aligned.
-  - The lookback is noted in the chart as the spec asks, both in the series label
-    'RSI (14-period)' and in a monospaced subtitle that also reports the date span,
-    the close move ($69.6 → $85.5) and the counts of overbought (63) and oversold
-    (33) periods, all computed from the data.
+    labels, a thinner, lighter centerline at 50, and both extreme zones tinted lightly
+    enough that the green RSI line stays clearly readable inside them in both themes.'
+  - The RSI is computed with Wilder's smoothing (lines 57–77) from a deterministic
+    LCG price walk, with the 14-period warm-up computed off-screen so all 120 visible
+    periods carry valid values.
+  - The lookback is noted in the chart in the legend label 'RSI (14-period)' and in
+    a monospaced subtitle that also reports the date span, the close move ($69.6 →
+    $85.5) and the counts of overbought (63) and oversold (33) periods, all computed
+    from the data.
   - 'Idiomatic MUI X v9 composition: ChartsContainer with LinePlot, ChartsGrid, three
     ChartsReferenceLine components (label, labelAlign, lineStyle) and the axis components,
     plus a custom SVG zone layer that reads the chart''s own scale through useDrawingArea
     and useYScale, so the shading follows the axis exactly.'
-  - 'Theme tokens are passed through every element (title ink, subtitle and ticks
-    in inkSoft, grid in t.grid, zones in inkSoft at 0.12 opacity); the light and dark
-    renders differ only in chrome, and the RSI line is #009E73 in both.'
-  - Interactive HTML output keeps MUI X's native axis tooltip on the line series,
-    so readers can inspect each day's RSI value.
+  - 'Theme tokens thread through every element (title in ink, subtitle and ticks in
+    inkSoft, grid in t.grid, zones in inkSoft at 0.12 opacity); the two renders differ
+    only in chrome, and the RSI line is #009E73 in both.'
   weaknesses:
-  - 'Suggestion: the band-scale x axis draws a tick mark for every one of the 120
-    trading days while labelling only every tenth, which leaves a dense comb along
-    the baseline; a tickInterval matching the labelled days would clean it up.'
-  - 'Suggestion: the zone swatches in the hand-built legend use the same 0.12 opacity
-    as the zones and almost disappear on the #1A1A17 background; a thin inkSoft outline
-    on the swatch would keep them legible without changing the zones.'
-  - 'Suggestion: the 70/30 reference lines are drawn at 1.75 px in near-ink; a slightly
-    lighter stroke would make the RSI line stand out from them even more.'
+  - 'Suggestion: the band-scale x axis draws a tick mark for each of the 120 trading
+    days while labelling only every tenth, leaving a dense comb along the baseline;
+    a tickInterval matching the labelled days would clean it up.'
+  - 'Suggestion: the zone swatches in the hand-built legend use the zones'' 0.12 opacity
+    and almost disappear on the #1A1A17 background; a thin inkSoft outline on each
+    swatch would keep them legible without changing the zones.'
+  - 'Suggestion: adding <ChartsTooltip trigger="axis" /> to the composition would
+    let readers of the HTML view inspect each day''s RSI value.'
   image_description: |-
     Light render (plot-light.png):
-      Background: warm off-white #FAF8F1 page, plot area transparent over it; the 70–100 and 0–30 zones are a light warm-grey tint.
-      Chrome: bold title "indicator-rsi · javascript · muix · anyplot.ai" top left (~28 % of width), monospaced inkSoft subtitle "Wilder's 14-period RSI over 120 periods (Jan 23 to Jul 9, close $69.6 → $85.5) · 63 overbought (≥70) & 33 oversold (≤30) periods"; y-axis title "Relative Strength Index (RSI)" rotated on the left, ticks 0–100 by 20 in mono; x-axis title "Trading date", tick labels every ten trading days (Jan 23 … Jun 26) with a small tick mark under each day; subtle horizontal grid lines; dashed dark lines at 70 and 30 labelled "Overbought (70)" / "Oversold (30)" in bold mono at the right end, a thinner, lighter dashed "Neutral (50)" line. HTML legend at the bottom: green line "RSI (14-period)", grey swatches "Overbought zone (> 70)" and "Oversold zone (< 30)". All text dark and readable; nothing clipped.
-      Data: a single continuous #009E73 RSI line, ~85–93 in Jan–Feb, dropping through 50 in mid-March to a 13–29 oversold trough in April, then rising back above 70 by late May and peaking near 93 in late June; the line is clearly visible inside both shaded zones.
+      Background: warm off-white #FAF8F1 page; the 70–100 and 0–30 zones are a light warm-grey tint over the plot area.
+      Chrome: bold title "indicator-rsi · javascript · muix · anyplot.ai" top left (~28 % of width), monospaced inkSoft subtitle "Wilder's 14-period RSI over 120 periods (Jan 23 to Jul 9, close $69.6 → $85.5) · 63 overbought (≥70) & 33 oversold (≤30) periods"; rotated y-axis title "Relative Strength Index (RSI)", mono ticks 0–100 by 20; x-axis title "Trading date", labels every ten trading days (Jan 23 … Jun 26) with a tick mark under each day; subtle horizontal grid; dashed dark lines at 70 and 30 labelled "Overbought (70)" / "Oversold (30)" in bold mono at the right end, a thinner lighter dashed "Neutral (50)". HTML legend at the bottom: green line "RSI (14-period)", grey swatches "Overbought zone (> 70)" and "Oversold zone (< 30)". All text dark and readable; nothing clipped.
+      Data: one continuous #009E73 RSI line, ~85–93 in late Jan–Feb, falling through 50 in mid-March to a 13–29 oversold trough through April, rising back above 70 in late May and peaking near 93 in late June; clearly visible inside both zones.
       Legibility verdict: PASS
 
     Dark render (plot-dark.png):
       Background: warm near-black #1A1A17; the zones are a slightly lighter dark-grey tint.
-      Chrome: title, subtitle, axis titles, tick labels, reference-line labels and legend text all flip to light ink/inkSoft and read clearly; grid lines subtle but visible; the dashed 70/30 lines are light grey, the neutral line fainter. No dark-on-dark text anywhere. The legend's zone swatches are faint but visible.
-      Data: the RSI line is the same #009E73 with identical shape; only chrome changed.
+      Chrome: title, subtitle, axis titles, tick labels, reference-line labels and legend text flip to light ink/inkSoft and read clearly; grid subtle but visible; the dashed 70/30 lines are light grey, the neutral line fainter. No dark-on-dark text. The legend's zone swatches are faint but visible.
+      Data: the RSI line is the same #009E73 with the identical shape; only chrome changed.
       Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
@@ -69,33 +65,35 @@ review:
         max: 8
         passed: true
         comment: Explicit sizes (title 22 px, axis titles 15 px, ticks and reference
-          labels 14 px mono); all text readable in both themes
+          labels 14 px mono, legend 15 px); every element readable in both themes
       - id: VQ-02
         name: No Overlap
         score: 6
         max: 6
         passed: true
-        comment: Reference-line labels sit clear of the RSI line; no text collisions
+        comment: Reference-line labels sit clear of the RSI line at the right end;
+          no text collisions
       - id: VQ-03
         name: Element Visibility
         score: 6
         max: 6
         passed: true
-        comment: RSI line clearly visible over the zones in both themes; legend glyphs
-          visible (zone swatches faint on dark, see suggestion)
+        comment: RSI line clearly visible over both zones in both themes; legend line
+          and zone swatches visible and matching the marks (swatches faint on dark
+          but distinguishable)
       - id: VQ-04
         name: Color Accessibility
         score: 2
         max: 2
         passed: true
-        comment: Single green series against neutral grey zones and ink reference
-          lines; no red-green reliance
+        comment: One green series against neutral grey zones and ink reference lines;
+          no red-green signal
       - id: VQ-05
         name: Layout & Canvas
         score: 4
         max: 4
         passed: true
-        comment: 3200x1800, plot fills the canvas, balanced axis labels, no overflow
+        comment: 3200x1800, plot area fills the canvas, balanced axis titles, no overflow
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
@@ -108,8 +106,8 @@ review:
         score: 2
         max: 2
         passed: true
-        comment: 'RSI in #009E73 (t.palette[0]); backgrounds #FAF8F1 / #1A1A17; zones
-          in theme inkSoft tint'
+        comment: 'RSI in #009E73 (t.palette[0]) in both renders; backgrounds #FAF8F1
+          / #1A1A17; zones and reference lines in theme tokens'
     design_excellence:
       score: 11
       max: 20
@@ -119,24 +117,24 @@ review:
         score: 5
         max: 8
         passed: true
-        comment: 'Beyond baseline: mono subtitle carrying computed context, bold ink
-          labels for the 70/30 thresholds vs a lighter inkSoft neutral label, a typographic
-          hierarchy decided for this chart'
+        comment: 'Beyond baseline: a mono subtitle carrying computed context, bold
+          ink labels for the 70/30 thresholds above a lighter inkSoft neutral label
+          — a typographic hierarchy decided for this chart'
       - id: DE-02
         name: Visual Refinement
         score: 3
         max: 6
         passed: true
-        comment: Threshold labels right-aligned at line ends, neutral line weighted
-          below the thresholds, axis lines removed; the per-day tick comb on the x
-          axis holds it back
+        comment: Threshold labels right-aligned at the line ends, the neutral line
+          weighted below the thresholds, axis lines removed; the per-day tick comb
+          along the x axis keeps it from more
       - id: DE-03
         name: Data Storytelling
         score: 3
         max: 6
         passed: true
-        comment: Data chosen to show a full overbought → oversold → overbought cycle,
-          and the subtitle quantifies the time spent in each extreme
+        comment: Data chosen to run a full overbought → oversold → overbought cycle,
+          and the subtitle quantifies the periods spent in each extreme (63 / 33)
     spec_compliance:
       score: 15
       max: 15
@@ -146,15 +144,15 @@ review:
         score: 5
         max: 5
         passed: true
-        comment: RSI oscillator line chart with thresholds
+        comment: RSI oscillator line chart with threshold lines and zones
       - id: SC-02
         name: Required Features
         score: 4
         max: 4
         passed: true
         comment: 'Fixed 0–100 y-axis, 30/70 lines, optional 50 centerline, both zones
-          shaded, lookback noted, distinct line color: every Notes bullet and every
-          ''A good version shows:'' bullet met (price panel optional, not drawn)'
+          shaded, lookback noted (label and subtitle), distinct line color: every
+          Notes bullet and C1–C4 met; C5 price panel optional, not drawn'
       - id: SC-03
         name: Data Mapping
         score: 3
@@ -167,7 +165,8 @@ review:
         score: 3
         max: 3
         passed: true
-        comment: Title in the mandated format; legend entries are reader text
+        comment: Title in the mandated format; legend keys the line and both zones
+          in reader text
     data_quality:
       score: 15
       max: 15
@@ -177,23 +176,23 @@ review:
         score: 6
         max: 6
         passed: true
-        comment: Shows long overbought and oversold runs, crossings of 70, 50 and
-          30, and the full momentum cycle
+        comment: Long overbought and oversold runs, crossings of 70, 50 and 30, a
+          full momentum cycle
       - id: DQ-02
         name: Realistic Context
         score: 5
         max: 5
         passed: true
-        comment: Plausible daily stock closes over 120 trading days (weekends skipped),
-          neutral
+        comment: Plausible daily stock closes over 120 trading days with weekends
+          skipped; neutral
       - id: DQ-03
         name: Appropriate Scale
         score: 4
         max: 4
         passed: true
-        comment: 'Checked: Wilder''s smoothing in lines 65–77 with a 14-period seed
-          average; RSI values stay inside 0–100 (13–93 in the render); rawRsi[k] aligns
-          with close index k+14 so dates match; no Check values given in the spec'
+        comment: 'Checked: Wilder''s smoothing (lines 65–77) seeded with a 14-period
+          average; values stay within 0–100 (about 13–93 in the render); the warm-up
+          is computed off-screen so dates align. No Check values in the spec'
     code_quality:
       score: 10
       max: 10
@@ -203,8 +202,8 @@ review:
         score: 3
         max: 3
         passed: true
-        comment: Columns → data → plot; the one component (RsiZonesLayer) is required
-          by MUI X's hook-based composition API
+        comment: Columns → data → plot; RsiZonesLayer is the component MUI X's hook-based
+          composition asks for
       - id: CQ-02
         name: Reproducibility
         score: 2
@@ -222,17 +221,17 @@ review:
         score: 2
         max: 2
         passed: true
-        comment: Appropriate complexity; the RSI computation has no available call
-          in JavaScript
+        comment: Appropriate complexity; no available JavaScript call computes the
+          RSI
       - id: CQ-05
         name: Output & API
         score: 1
         max: 1
         passed: true
-        comment: Default-exported component, sized to ANYPLOT_SIZE, skipAnimation
-          set, current v9 API
+        comment: Default-exported component sized to ANYPLOT_SIZE, skipAnimation set,
+          current v9 API
     library_mastery:
-      score: 7
+      score: 6
       max: 10
       items:
       - id: LM-01
@@ -241,33 +240,31 @@ review:
         max: 5
         passed: true
         comment: Composition API (ChartsContainer + LinePlot + ChartsGrid + ChartsXAxis/YAxis)
-          with axis ids and per-axis label/tick styles; the legend is hand-built HTML
-          rather than ChartsLegend (zones are not series)
+          with axis ids and per-axis label and tick styles
       - id: LM-02
         name: Distinctive Features
-        score: 3
+        score: 2
         max: 5
         passed: true
-        comment: Custom SVG layer using useDrawingArea/useYScale inside the chart
-          context, ChartsReferenceLine with labelAlign and lineStyle
+        comment: Custom SVG layer reading the chart's scale through useDrawingArea/useYScale;
+          ChartsReferenceLine with labelAlign and lineStyle
   verdict: APPROVED
   model: claude-opus-5-5
-  criteria_version: qc-899b86ffde.aqr-869a70087c.sg-c73b4641dd.lib-f7283eb626
-  rendered_at: '2026-10-24T10:19:29Z'
+  criteria_version: qc-933b623afc.aqr-60cf7fd770.sg-461c4c05fa.lib-56c14fb5c8
+  rendered_at: '2026-12-12T18:57:13Z'
 impl_tags:
   dependencies: []
   techniques:
-  - layer-composition
+  - reference-lines
   - custom-legend
+  - layer-composition
   - annotations
-  - hover-tooltips
-  - html-export
   patterns:
   - data-generation
+  - seeded-random
   dataprep:
   - rolling-window
   - time-series
   styling:
+  - minimal-chrome
   - alpha-blending
-  - grid-styling
-  - publication-ready
