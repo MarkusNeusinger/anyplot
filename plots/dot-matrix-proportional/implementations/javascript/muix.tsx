@@ -15,7 +15,7 @@ const MUTED = window.ANYPLOT_THEME === "dark" ? "#A8A79F" : "#6B6A63";
 
 // Constants
 const FONT = "system-ui, -apple-system, sans-serif";
-const TITLE = "dot-matrix-proportional · javascript · muix · anyplot.ai";
+const TITLE = "Support for a four-day work week · dot-matrix-proportional · javascript · muix · anyplot.ai";
 const SEMANTIC_COLORS: Record<string, string> = {
   Agreed: t.palette[0],
   Disagreed: t.palette[4],
@@ -24,7 +24,7 @@ const SEMANTIC_COLORS: Record<string, string> = {
 const REMAINDER_LABEL = "Remainder";
 const MARKER_CELL_SHARE = 0.38;
 const TITLE_HEIGHT = 76;
-const LEGEND_HEIGHT = 84;
+const LEGEND_HEIGHT = 96;
 
 // Columns: set these to your data's column names
 const CATEGORY = "Response category"; // role: category
@@ -50,9 +50,13 @@ const usedPalette = new Set(Object.values(SEMANTIC_COLORS));
 const availablePalette = t.palette.filter((c: string) => !usedPalette.has(c));
 let fallbackIdx = 0;
 
-const categories = data.map((r) => {
+const countByLabel = new Map<string, number>();
+data.forEach((r) => {
   const label = String(r[CATEGORY]);
-  const count = Number(r[COUNT]);
+  countByLabel.set(label, (countByLabel.get(label) ?? 0) + Number(r[COUNT]));
+});
+
+const categories = [...countByLabel].map(([label, count]) => {
   let color = SEMANTIC_COLORS[label];
   if (!color) {
     color = availablePalette[fallbackIdx];
@@ -171,14 +175,14 @@ export default function Chart() {
           <Box key={category.label} sx={{ display: "flex", alignItems: "center", gap: "10px" }}>
             <Box
               sx={{
-                width: 20,
-                height: 20,
+                width: 24,
+                height: 24,
                 borderRadius: "50%",
                 backgroundColor: category.color,
                 flexShrink: 0,
               }}
             />
-            <Typography sx={{ color: t.ink, fontSize: 16, fontFamily: FONT }}>
+            <Typography sx={{ color: t.ink, fontSize: 20, fontFamily: FONT }}>
               {category.label} — {category.count} ({Math.round((category.count / declaredTotal) * 100)}%)
             </Typography>
           </Box>
