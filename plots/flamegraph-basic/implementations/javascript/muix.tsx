@@ -11,24 +11,18 @@ const t = window.ANYPLOT_TOKENS;
 const TITLE = "flamegraph-basic · javascript · muix · anyplot.ai";
 const DEPTH_LABEL = "Depth";
 const ROOT_ROLE_LABEL = "root";
-const LEGEND_LOW_PREFIX = "fewer";
-const LEGEND_HIGH_PREFIX = "more";
 
-type RGB = [number, number, number];
-const hexToRgb = (hex: string): RGB => [
-  parseInt(hex.slice(1, 3), 16),
-  parseInt(hex.slice(3, 5), 16),
-  parseInt(hex.slice(5, 7), 16),
+// Warm fills with the label ink that reads on each; a frame's colour depends on its place among its siblings, never on its share.
+const WARM = [
+  { fill: t.amber, ink: "#1A1A17" },
+  { fill: t.palette[3], ink: "#1A1A17" },
+  { fill: t.palette[4], ink: "#FAF8F1" },
 ];
-// Warm ramp: amber → ochre → matte red. The root holds every sample, so it takes the hot end.
-const WARM_STOPS: RGB[] = [t.amber, t.palette[3], t.palette[4]].map(hexToRgb);
-const ROOT_RGB: RGB = WARM_STOPS[WARM_STOPS.length - 1];
-const LABEL_INKS = ["#1A1A17", "#FAF8F1"];
 
 const ROW_H_SHARE = 0.92;
 const LABEL_FONT_SIZE = 14;
 const CHAR_WIDTH_RATIO = 0.58;
-const MARGIN = { top: 150, right: 40, bottom: 28, left: 118 };
+const MARGIN = { top: 100, right: 40, bottom: 28, left: 118 };
 
 // Columns: set these to your data's column names
 const STACK = "Stack"; // role: stack
@@ -156,12 +150,13 @@ type PositionedFrame = {
   labelFill: string;
 };
 
-const rawFrames: { pathKey: string; name: string; depth: number; x0: number; width: number; samples: number }[] = [];
-const layoutQueue: { key: string; x0: number }[] = [];
+// warmIdx = depth + position among siblings, so neighbours at one depth always take different fills
+const rawFrames: { pathKey: string; name: string; depth: number; x0: number; width: number; samples: number; warmIdx: number }[] = [];
+const layoutQueue: { key: string; x0: number; sib: number }[] = [];
 let rootCursor = 0;
-const rootEntries: { key: string; x0: number }[] = [];
+const rootEntries: { key: string; x0: number; sib: number }[] = [];
 for (const rKey of rootKeys) {
-  rootEntries.push({ key: rKey, x0: rootCursor });
+  rootEntries.push({ key: rKey, x0: rootCursor, sib: rootEntries.length });
   rootCursor += nodeMap.get(rKey)!.samples;
 }
 for (let i = rootEntries.length - 1; i >= 0; i--) {
@@ -169,7 +164,7 @@ for (let i = rootEntries.length - 1; i >= 0; i--) {
 }
 
 while (layoutQueue.length > 0) {
-  const { key, x0 } = layoutQueue.pop()!;
+  const { key, x0, sib } = layoutQueue.pop()!;
   const node = nodeMap.get(key)!;
   rawFrames.push({
     pathKey: node.pathKey,
@@ -178,12 +173,13 @@ while (layoutQueue.length > 0) {
     x0,
     width: node.samples,
     samples: node.samples,
+    warmIdx: node.depth + sib,
   });
   let cursor = x0;
-  const childEntries: { key: string; x0: number }[] = [];
+  const childEntries: { key: string; x0: number; sib: number }[] = [];
   for (const cKey of node.childKeys) {
     const child = nodeMap.get(cKey)!;
-    childEntries.push({ key: cKey, x0: cursor });
+    childEntries.push({ key: cKey, x0: cursor, sib: childEntries.length });
     cursor += child.samples;
   }
   for (let i = childEntries.length - 1; i >= 0; i--) {
@@ -193,73 +189,18 @@ while (layoutQueue.length > 0) {
 
 const totalSamples = rootCursor;
 const maxDepth = Math.max(...rawFrames.map((f) => f.depth));
-const nonRootPcts = rawFrames.filter((f) => f.depth > 0).map((f) => f.samples / totalSamples);
-const minPct = Math.min(...nonRootPcts);
-const maxPct = Math.max(...nonRootPcts);
-
-const relLuminance = (rgb: RGB) => {
-  const [r, g, b] = rgb.map((v) => {
-    const c = v / 255;
-    return c <= 0.03928 ? c / 12.92 : Math.pow((c + 0.055) / 1.055, 2.4);
-  });
-  return 0.2126 * r + 0.7152 * g + 0.0722 * b;
-};
-const contrast = (a: RGB, b: RGB) => {
-  const [hi, lo] = [relLuminance(a), relLuminance(b)].sort((x, y) => y - x);
-  return (hi + 0.05) / (lo + 0.05);
-};
 
 const frames: PositionedFrame[] = rawFrames.map((f) => {
-  const isRoot = f.depth === 0;
-  const pct = (f.samples / totalSamples) * 100;
-  let rgb: RGB = ROOT_RGB;
-  if (!isRoot) {
-    const u = (pct / 100 - minPct) / (maxPct - minPct);
-    const scaled = u * (WARM_STOPS.length - 1);
-    const idx = Math.min(WARM_STOPS.length - 2, Math.floor(scaled));
-    const frac = scaled - idx;
-    rgb = WARM_STOPS[idx].map((c, k) => Math.round(c + (WARM_STOPS[idx + 1][k] - c) * frac)) as RGB;
-  }
-  // Pick whichever label ink reads better against this fill.
-  const labelFill = LABEL_INKS.reduce((best, ink) =>
-    contrast(hexToRgb(ink), rgb) > contrast(hexToRgb(best), rgb) ? ink : best,
-  );
-  return {
-    ...f,
-    pct,
-    fill: `rgb(${rgb.join(",")})`,
-    labelFill,
-  };
+  const warm = WARM[f.warmIdx % WARM.length];
+  return { ...f, pct: (f.samples / totalSamples) * 100, fill: warm.fill, labelFill: warm.ink };
 });
 
 function FlameGraphCanvas() {
   const xs = useXScale();
   const ys = useYScale();
-  const { width } = window.ANYPLOT_SIZE;
-
-  // Legend: gradient bar with its end labels anchored beneath it, root swatch to the right.
-  const legendFs = 14;
-  const barW = 360;
-  const barH = 14;
-  const barY = 92;
-  const barX = width / 2 - barW - 40;
-  const endLabelY = barY + barH + 18;
-  const rootSwatchX = width / 2 + 40;
-  const rootName = rootKeys.join(", ");
-  const rootLabel = `${rootName} (${ROOT_ROLE_LABEL} · 100% ${SAMPLES})`;
-  const leftLabel = `${LEGEND_LOW_PREFIX} ${SAMPLES} (${(minPct * 100).toFixed(1)}%)`;
-  const rightLabel = `${LEGEND_HIGH_PREFIX} ${SAMPLES} (${(maxPct * 100).toFixed(1)}%)`;
 
   return (
     <g>
-      <defs>
-        <linearGradient id="flamegraphHeatGradient" x1="0%" x2="100%" y1="0%" y2="0%">
-          {WARM_STOPS.map((rgb, i) => (
-            <stop key={i} offset={`${(i / (WARM_STOPS.length - 1)) * 100}%`} stopColor={`rgb(${rgb.join(",")})`} />
-          ))}
-        </linearGradient>
-      </defs>
-
       {/* Flame frames */}
       {frames.map((f) => {
         const xLeft = xs(f.x0);
@@ -307,21 +248,6 @@ function FlameGraphCanvas() {
             {d === 0 ? `${DEPTH_LABEL} 0 · ${ROOT_ROLE_LABEL}` : `${DEPTH_LABEL} ${d}`}
           </text>
         ))}
-      </g>
-
-      {/* Heat scale legend */}
-      <g fontSize={legendFs} fill={t.inkSoft}>
-        <rect x={barX} y={barY} width={barW} height={barH} rx={2} fill="url(#flamegraphHeatGradient)" />
-        <text x={barX} y={endLabelY} textAnchor="start">
-          {leftLabel}
-        </text>
-        <text x={barX + barW} y={endLabelY} textAnchor="end">
-          {rightLabel}
-        </text>
-        <rect x={rootSwatchX} y={barY} width={barH} height={barH} rx={2} fill={`rgb(${ROOT_RGB.join(",")})`} />
-        <text x={rootSwatchX + barH + 8} y={barY + barH / 2} dominantBaseline="central">
-          {rootLabel}
-        </text>
       </g>
     </g>
   );
