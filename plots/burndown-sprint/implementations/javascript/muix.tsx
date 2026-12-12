@@ -1,7 +1,7 @@
 // anyplot.ai
 // burndown-sprint: Agile Sprint Burndown Chart
-// Library: muix 9.17.0 | JavaScript 22.23.4
-// Quality: 90/100 | Updated: 2026-11-08
+// Library: muix 9.18.1 | JavaScript 22.23.5
+// Quality: 90/100 | Updated: 2026-12-12
 import { ChartsDataProvider } from "@mui/x-charts/ChartsDataProvider";
 import { ChartsWrapper } from "@mui/x-charts/ChartsWrapper";
 import { ChartsSurface } from "@mui/x-charts/ChartsSurface";
@@ -34,33 +34,34 @@ const SCOPE_CHANGE = "Scope change (story points)"; // role: scope_change
 // Two-week sprint: committed at planning on Friday, then 10 working days.
 // On Thursday of week 1 the team finished 2 points and 8 points were added.
 const data = [
-  { [DAY]: new Date(2026, 4, 29), [REMAINING]: 40, [IDEAL]: 40, [SCOPE_CHANGE]: 0 },
-  { [DAY]: new Date(2026, 5, 1), [REMAINING]: 37, [IDEAL]: 36, [SCOPE_CHANGE]: 0 },
-  { [DAY]: new Date(2026, 5, 2), [REMAINING]: 34, [IDEAL]: 32, [SCOPE_CHANGE]: 0 },
-  { [DAY]: new Date(2026, 5, 3), [REMAINING]: 32, [IDEAL]: 28, [SCOPE_CHANGE]: 0 },
-  { [DAY]: new Date(2026, 5, 4), [REMAINING]: 38, [IDEAL]: 24, [SCOPE_CHANGE]: 8 },
-  { [DAY]: new Date(2026, 5, 5), [REMAINING]: 34, [IDEAL]: 20, [SCOPE_CHANGE]: 0 },
-  { [DAY]: new Date(2026, 5, 8), [REMAINING]: 28, [IDEAL]: 16, [SCOPE_CHANGE]: 0 },
-  { [DAY]: new Date(2026, 5, 9), [REMAINING]: 21, [IDEAL]: 12, [SCOPE_CHANGE]: 0 },
-  { [DAY]: new Date(2026, 5, 10), [REMAINING]: 14, [IDEAL]: 8, [SCOPE_CHANGE]: 0 },
-  { [DAY]: new Date(2026, 5, 11), [REMAINING]: 7, [IDEAL]: 4, [SCOPE_CHANGE]: 0 },
-  { [DAY]: new Date(2026, 5, 12), [REMAINING]: 2, [IDEAL]: 0, [SCOPE_CHANGE]: 0 },
+  { [DAY]: "2026-05-29", [REMAINING]: 40, [IDEAL]: 40, [SCOPE_CHANGE]: 0 },
+  { [DAY]: "2026-06-01", [REMAINING]: 37, [IDEAL]: 36, [SCOPE_CHANGE]: 0 },
+  { [DAY]: "2026-06-02", [REMAINING]: 34, [IDEAL]: 32, [SCOPE_CHANGE]: 0 },
+  { [DAY]: "2026-06-03", [REMAINING]: 32, [IDEAL]: 28, [SCOPE_CHANGE]: 0 },
+  { [DAY]: "2026-06-04", [REMAINING]: 38, [IDEAL]: 24, [SCOPE_CHANGE]: 8 },
+  { [DAY]: "2026-06-05", [REMAINING]: 34, [IDEAL]: 20, [SCOPE_CHANGE]: 0 },
+  { [DAY]: "2026-06-08", [REMAINING]: 28, [IDEAL]: 16, [SCOPE_CHANGE]: 0 },
+  { [DAY]: "2026-06-09", [REMAINING]: 21, [IDEAL]: 12, [SCOPE_CHANGE]: 0 },
+  { [DAY]: "2026-06-10", [REMAINING]: 14, [IDEAL]: 8, [SCOPE_CHANGE]: 0 },
+  { [DAY]: "2026-06-11", [REMAINING]: 7, [IDEAL]: 4, [SCOPE_CHANGE]: 0 },
+  { [DAY]: "2026-06-12", [REMAINING]: 2, [IDEAL]: 0, [SCOPE_CHANGE]: 0 },
 ];
 
 // Plot: reads only data and the constants above
-const rows = [...data].sort((a, b) => a[DAY].getTime() - b[DAY].getTime());
+// ISO dates read as UTC midnight; every format below stays in UTC so the labels do not move with the browser's zone
+const rows = data.map((d) => ({ ...d, [DAY]: new Date(d[DAY]) })).sort((a, b) => a[DAY].getTime() - b[DAY].getTime());
 const days = rows.map((d) => d[DAY]);
 const remaining = rows.map((d) => d[REMAINING]);
 const ideal = rows.map((d) => d[IDEAL]);
-const formatDay = (d: Date) => d.toLocaleDateString("en-US", { weekday: "short", month: "short", day: "numeric" });
+const formatDay = (d: Date) => d.toLocaleDateString("en-US", { weekday: "short", month: "short", day: "numeric", timeZone: "UTC" });
 
 // Non-working days: a gap of more than one calendar day between consecutive rows
 const gaps = rows.slice(1).flatMap((row, i) => {
   const before = days[i];
   const skipped = Math.round((row[DAY].getTime() - before.getTime()) / DAY_MS) - 1;
   if (skipped < 1) return [];
-  const first = new Date(before.getTime() + DAY_MS).toLocaleDateString("en-US", { weekday: "short" });
-  const last = new Date(before.getTime() + skipped * DAY_MS).toLocaleDateString("en-US", { weekday: "short" });
+  const first = new Date(before.getTime() + DAY_MS).toLocaleDateString("en-US", { weekday: "short", timeZone: "UTC" });
+  const last = new Date(before.getTime() + skipped * DAY_MS).toLocaleDateString("en-US", { weekday: "short", timeZone: "UTC" });
   return [{ from: before, to: row[DAY], label: skipped > 1 ? `${first}–${last}` : first }];
 });
 
@@ -75,6 +76,7 @@ const scopeEvents = rows
 // A point is [share of the way from its day to the next, value].
 const pieces: { day: number; points: number[][]; state: string }[] = [];
 for (let i = 0; i < rows.length - 1; i += 1) {
+  if (remaining[i] == null || ideal[i] == null || ideal[i + 1] == null) continue; // no fill across a missing value
   const a = remaining[i] - ideal[i];
   const b = remaining[i] - ideal[i + 1];
   if (a * b < 0) {
