@@ -1,7 +1,7 @@
 // anyplot.ai
 // skewt-logp-atmospheric: Skew-T Log-P Atmospheric Diagram
-// Library: muix 9.17.0 | JavaScript 22.23.4
-// Quality: 89/100 | Updated: 2026-11-08
+// Library: muix 9.18.1 | JavaScript 22.23.5
+// Quality: 82/100 | Updated: 2026-12-12
 //# anyplot-orientation: square
 
 import { ChartsContainer } from "@mui/x-charts/ChartsContainer";
@@ -26,7 +26,7 @@ const DRY_ADIABAT_STEP = 10; // °C of potential temperature
 const MOIST_ADIABAT_STEP = 5; // °C at the bottom level
 const MIXING_RATIOS = [0.4, 1, 2, 3, 5, 8, 12, 16, 20]; // g/kg
 const MIXING_RATIO_TOP = 400; // hPa, mixing-ratio lines stop here by convention
-const CURVE_STEP_HPA = 5; // integration and sampling step of the reference curves
+const MIN_CURVE_STEP_HPA = 5; // finest integration and sampling step of the reference curves
 const X_PAD_SHARE = 0.04; // window padding as a share of the window width
 
 // Columns: set these to your data's column names
@@ -37,25 +37,28 @@ const DEWPOINT = "Dewpoint (°C)"; // role: dewpoint
 // Data: replace this block with your own records, one object per row
 // Warm-season radiosonde sounding every 25 hPa: standard lapse rate to an 11 km tropopause,
 // air drying with height and a moist layer near 400 hPa.
-const data: Record<string, number>[] = [];
-for (let p = 1000; p >= 100; p -= 25) {
+const data: Record<string, number>[] = Array.from({ length: 37 }, (_, i) => {
+  const p = 1000 - 25 * i;
   const heightM = 44330 * (1 - Math.pow(p / 1000, 1 / 5.255));
   const temp = heightM <= 11000 ? 22 - 6.5 * (heightM / 1000) : 22 - 6.5 * 11 + 0.6 * ((heightM - 11000) / 1000);
   const rh = Math.min(0.95, 0.15 + 0.55 * Math.max(0, (p - 100) / 900) + 0.35 * Math.exp(-(((p - 400) / 60) ** 2)));
   const logRatio = Math.log((rh * 6.112 * Math.exp((17.67 * temp) / (temp + 243.5))) / 6.112);
-  data.push({
+  return {
     [PRESSURE]: p,
     [TEMPERATURE]: Number(temp.toFixed(1)),
     [DEWPOINT]: Number(((243.5 * logRatio) / (17.67 - logRatio)).toFixed(1)),
-  });
-}
+  };
+});
 
 // Plot: reads only data and the constants above
 const { width: W, height: H } = window.ANYPLOT_SIZE;
-const levels = [...data].sort((a, b) => b[PRESSURE] - a[PRESSURE]);
+const levels = data
+  .filter((d) => [PRESSURE, TEMPERATURE, DEWPOINT].every((k) => Number.isFinite(d[k])))
+  .sort((a, b) => b[PRESSURE] - a[PRESSURE]);
 const pBottom = levels[0][PRESSURE];
 const pTop = levels[levels.length - 1][PRESSURE];
 const logSpan = Math.log(pBottom / pTop);
+const CURVE_STEP_HPA = Math.max(MIN_CURVE_STEP_HPA, (pBottom - pTop) / 180); // coarser for a very wide pressure range
 
 // Layout: the drawing area's aspect sets how far a 45° isotherm shifts per unit of log-pressure
 const HEADER_H = 84;
@@ -79,21 +82,25 @@ for (let k = 0; k < 40; k += 1) {
 const xMin = skewedMin - X_PAD_SHARE * span;
 const xMax = xMin + span;
 const topShift = aspect * span; // °C an isotherm moves right between the bottom and the top
+const stepScale = Math.max(1, Math.ceil(span / 400)); // reference-line spacing grows with a very wide window
 
 // Reference families as (temperature, pressure) polylines, covering the window
 const pressureGrid: number[] = [];
 for (let p = pBottom; p >= pTop; p -= CURVE_STEP_HPA) pressureGrid.push(p);
 const isotherms: number[] = [];
-for (let tc = Math.ceil((xMin - topShift) / ISOTHERM_STEP) * ISOTHERM_STEP; tc <= xMax; tc += ISOTHERM_STEP) {
+const isoStep = ISOTHERM_STEP * stepScale;
+for (let tc = Math.ceil((xMin - topShift) / isoStep) * isoStep; tc <= xMax; tc += isoStep) {
   isotherms.push(tc);
 }
 const thetaMax = (xMax - topShift + 273.15) / Math.pow(pTop / pBottom, KAPPA) - 273.15;
 const dryAdiabats: { t: number; p: number }[][] = [];
-for (let th = Math.ceil(xMin / DRY_ADIABAT_STEP) * DRY_ADIABAT_STEP; th <= thetaMax; th += DRY_ADIABAT_STEP) {
+const dryStep = DRY_ADIABAT_STEP * stepScale;
+for (let th = Math.ceil(xMin / dryStep) * dryStep; th <= thetaMax; th += dryStep) {
   dryAdiabats.push(pressureGrid.map((p) => ({ t: (th + 273.15) * Math.pow(p / pBottom, KAPPA) - 273.15, p })));
 }
 const moistAdiabats: { t: number; p: number }[][] = [];
-for (let t0 = Math.ceil(xMin / MOIST_ADIABAT_STEP) * MOIST_ADIABAT_STEP; t0 <= xMax; t0 += MOIST_ADIABAT_STEP) {
+const moistStep = MOIST_ADIABAT_STEP * stepScale;
+for (let t0 = Math.ceil(xMin / moistStep) * moistStep; t0 <= xMax; t0 += moistStep) {
   let temp = t0;
   const curve = [{ t: temp, p: pBottom }];
   for (let p = pBottom; p - CURVE_STEP_HPA >= pTop; p -= CURVE_STEP_HPA) {
