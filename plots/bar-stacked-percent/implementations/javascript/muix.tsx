@@ -1,7 +1,7 @@
 // anyplot.ai
 // bar-stacked-percent: 100% Stacked Bar Chart
-// Library: muix 9.17.0 | JavaScript 22.23.4
-// Quality: 90/100 | Updated: 2026-11-08
+// Library: muix 9.18.1 | JavaScript 22.23.5
+// Quality: 90/100 | Updated: 2026-12-12
 import { BarChart } from "@mui/x-charts/BarChart";
 import Box from "@mui/material/Box";
 import Typography from "@mui/material/Typography";
@@ -85,7 +85,8 @@ const labelInks = sources.map((_, i) => {
 });
 
 const firstShares = shares[0];
-const SUBTITLE = `${countries.length} grids, each normalized to its own total · sorted by ${sources[0].toLowerCase()} share: ${countries[0]} ${firstShares[0].toFixed(DECIMALS)}% to ${countries[countries.length - 1]} ${firstShares[firstShares.length - 1].toFixed(DECIMALS)}%`;
+const pct = (v: number | null) => (v == null ? "n/a" : `${v.toFixed(DECIMALS)}%`);
+const SUBTITLE = `${countries.length} grids, each normalized to its own total · sorted by ${sources[0].toLowerCase()} share: ${countries[0]} ${pct(firstShares[0])} to ${countries[countries.length - 1]} ${pct(firstShares[firstShares.length - 1])}`;
 
 export default function Chart() {
   const { width, height } = window.ANYPLOT_SIZE;
