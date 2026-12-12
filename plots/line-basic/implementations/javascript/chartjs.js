@@ -7,23 +7,26 @@
 
 const t = window.ANYPLOT_TOKENS;
 
+// Columns: set these to your data's column names
+const MONTH = "Month";  // role: x
+const TEMP = "Mean monthly temperature, Berlin";  // role: y
+
 // Deterministic LCG so the monthly noise is reproducible across renders (seed = 42)
 let seed = 42;
 const rand = () => { seed = (seed * 1664525 + 1013904223) >>> 0; return seed / 0x100000000; };
 
 // Data: Berlin monthly mean temperature, Jan 2024 - Dec 2025 (two full seasonal cycles)
-const monthLabels = [
-  "Jan '24", "Feb '24", "Mar '24", "Apr '24", "May '24", "Jun '24",
-  "Jul '24", "Aug '24", "Sep '24", "Oct '24", "Nov '24", "Dec '24",
-  "Jan '25", "Feb '25", "Mar '25", "Apr '25", "May '25", "Jun '25",
-  "Jul '25", "Aug '25", "Sep '25", "Oct '25", "Nov '25", "Dec '25",
-];
-const temperatures = monthLabels.map((_, i) => {
+const monthNames = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
+const data = Array.from({ length: 24 }, (_, i) => {
   const seasonal = 10 + 12 * Math.cos((2 * Math.PI * (i - 6)) / 12);
   const noise = (rand() - 0.5) * 1.6;
-  return +(seasonal + noise).toFixed(1);
+  return {
+    [MONTH]: `${monthNames[i % 12]} '${24 + Math.floor(i / 12)}`,
+    [TEMP]: +(seasonal + noise).toFixed(1),
+  };
 });
 
+// Plot: reads only data and the constants above
 // Mount canvas into the harness container
 const canvas = document.createElement("canvas");
 document.getElementById("container").appendChild(canvas);
@@ -31,10 +34,10 @@ document.getElementById("container").appendChild(canvas);
 new Chart(canvas, {
   type: "line",
   data: {
-    labels: monthLabels,
+    labels: data.map((d) => d[MONTH]),
     datasets: [{
-      label: "Mean temperature",
-      data: temperatures,
+      label: TEMP,
+      data: data.map((d) => d[TEMP]),
       borderColor: t.palette[0],
       borderWidth: 3.5,
       pointRadius: 5,
@@ -74,7 +77,7 @@ new Chart(canvas, {
         border: { display: false },
         title: {
           display: true,
-          text: "Month",
+          text: MONTH,
           color: t.ink,
           font: { size: 22 },
           padding: { top: 12 },
@@ -90,7 +93,7 @@ new Chart(canvas, {
         border: { display: false },
         title: {
           display: true,
-          text: "Mean monthly temperature, Berlin",
+          text: TEMP,
           color: t.ink,
           font: { size: 22 },
           padding: { bottom: 12 },
