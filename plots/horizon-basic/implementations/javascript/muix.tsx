@@ -1,7 +1,7 @@
 // anyplot.ai
 // horizon-basic: Horizon Chart
-// Library: muix 9.16.0 | JavaScript 22.23.3
-// Quality: 86/100 | Updated: 2026-10-23
+// Library: muix 9.18.1 | JavaScript 22.23.5
+// Quality: 88/100 | Updated: 2026-12-12
 import { ChartsContainer } from "@mui/x-charts/ChartsContainer";
 import { AreaPlot } from "@mui/x-charts/LineChart";
 import { Box, Typography } from "@mui/material";
@@ -49,12 +49,12 @@ const data = (() => {
     { name: "auth-service", noise: 3, seed: 1069, shape: (i) => 4 * daily(i, -1.9) + 40 * bump(i, 57, 2.5) },
     // Evening order peaks that grow toward the weekend
     { name: "orders-db", noise: 6, seed: 1151, shape: (i, d) => (14 + 4 * d) * daily(i, -2.8) },
-    // Slow drift across the week plus a nightly 02:00 batch job
+    // Small sustained offset (a 24h rolling baseline absorbs slow drift) plus a nightly 02:00 batch job
     {
       name: "inventory-db",
       noise: 4,
       seed: 1223,
-      shape: (i, d) => -22 + (44 * i) / 167 + 16 * bump(i % 24, 2, 1.2) * (d < 5 ? 1 : 0.4),
+      shape: (i, d) => -3 + (6 * i) / 167 + 19 * bump(i % 24, 2, 1.2) * (d < 5 ? 1 : 0.4),
     },
     // Flat, then a cache flush on Day 5 that drops the hit rate
     { name: "redis-cache", noise: 2.5, seed: 1291, shape: (i) => -42 * bump(i, 106, 3) * (i >= 103 ? 1 : 0.4) },

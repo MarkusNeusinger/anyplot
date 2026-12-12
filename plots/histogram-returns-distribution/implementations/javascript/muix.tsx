@@ -1,7 +1,7 @@
 // anyplot.ai
 // histogram-returns-distribution: Returns Distribution Histogram
 // Library: muix 9.18.1 | JavaScript 22.23.5
-// Quality: 86/100 | Updated: 2026-12-12
+// Quality: 87/100 | Updated: 2026-12-12
 
 import { ChartsDataProvider } from "@mui/x-charts/ChartsDataProvider";
 import { ChartsSurface } from "@mui/x-charts/ChartsSurface";
@@ -22,7 +22,7 @@ const CORE_SERIES_LABEL = "Within ±2σ";
 const TAIL_SERIES_LABEL = "Beyond ±2σ (tail)";
 const NORMAL_SERIES_LABEL = "Normal fit";
 
-const BIN_COUNT = 26;
+const BIN_WIDTH = 0.5; // bins centered on multiples of 0.5, so tick values are round
 const TAIL_SIGMA_MULT = 2.0;
 const Y_TOP_PAD_SHARE = 0.14;
 
@@ -92,18 +92,16 @@ const excessKurtosis =
 
 const minReturn = Math.min(...periodReturns);
 const maxReturn = Math.max(...periodReturns);
-const binWidth = (maxReturn - minReturn) / BIN_COUNT;
-const binCounts = new Array<number>(BIN_COUNT).fill(0);
+const binWidth = BIN_WIDTH;
+const firstCenter = Math.round(minReturn / binWidth) * binWidth;
+const lastCenter = Math.round(maxReturn / binWidth) * binWidth;
+const binTotal = Math.round((lastCenter - firstCenter) / binWidth) + 1;
+const binCounts = new Array<number>(binTotal).fill(0);
 for (let i = 0; i < n; i += 1) {
-  const r = periodReturns[i];
-  const idx = Math.min(
-    BIN_COUNT - 1,
-    Math.max(0, Math.floor((r - minReturn) / binWidth)),
-  );
-  binCounts[idx] += 1;
+  binCounts[Math.round((periodReturns[i] - firstCenter) / binWidth)] += 1;
 }
 
-const binCenters = binCounts.map((_, i) => minReturn + binWidth * (i + 0.5));
+const binCenters = binCounts.map((_, i) => firstCenter + binWidth * i);
 const density = binCounts.map((c) => c / (n * binWidth));
 const normalCurve = binCenters.map(
   (c) =>
@@ -227,10 +225,7 @@ export default function Chart() {
               data: binCenters,
               height: 60,
               categoryGapRatio: 0.04,
-              valueFormatter: (v: number) =>
-                Math.abs(v) < 0.05
-                  ? `0.0${returnUnit}`
-                  : `${v.toFixed(1)}${returnUnit}`,
+              valueFormatter: (v: number) => `${v.toFixed(1)}${returnUnit}`,
               label: RETURNS,
               labelStyle: { fill: t.ink, fontSize: 16, fontWeight: 600 },
               tickLabelStyle: {
@@ -238,7 +233,7 @@ export default function Chart() {
                 fontSize: 14,
                 fontFamily: MONO,
               },
-              tickLabelInterval: (_: unknown, i: number) => i % 3 === 0,
+              tickLabelInterval: (v: number) => Number.isInteger(v),
             },
           ]}
           yAxis={[
