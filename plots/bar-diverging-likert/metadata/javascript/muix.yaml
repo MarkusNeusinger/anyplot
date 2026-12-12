@@ -2,58 +2,53 @@ library: muix
 language: javascript
 specification_id: bar-diverging-likert
 created: '2026-08-24T16:35:17Z'
-updated: '2026-11-08T01:00:11Z'
-generated_by: claude-opus-5-5
-adopted_from: a44329be1c76851a25bafe03deda13ed2b95f662 (a44329be1c76851a25bafe03deda13ed2b95f662)
-workflow_run: 42431994689
+updated: '2026-12-12T15:27:33Z'
+generated_by: claude-sonnet
+workflow_run: 48990916459
 issue: 4429
-language_version: 22.23.4
-library_version: 9.17.0
+language_version: 22.23.5
+library_version: 9.18.1
 preview_url_light: https://storage.googleapis.com/anyplot-images/plots/bar-diverging-likert/javascript/muix/plot-light.png
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/bar-diverging-likert/javascript/muix/plot-dark.png
 preview_html_light: https://storage.googleapis.com/anyplot-images/plots/bar-diverging-likert/javascript/muix/plot-light.html
 preview_html_dark: https://storage.googleapis.com/anyplot-images/plots/bar-diverging-likert/javascript/muix/plot-dark.html
-quality_score: 88
+quality_score: 89
 review:
   strengths:
-  - 'True diverging stack: neutral is split into two half-series (neutral-left / neutral-right,
-    share 0.5) stacked on opposite signs of one ''likert'' stack, so every bar straddles
-    the shared zero midline exactly as the spec asks; segment lengths match the data
-    (all eight rows sum to 100)'
-  - 'Ordered-category coloring follows the style guide: steps of the imprint_div ramp
-    built from t.div (red pole for disagree, blue pole for agree, mild levels mixed
-    toward the theme-adaptive midpoint) with neutral in the muted anchor; strong levels
-    read clearly stronger than mild ones in both themes'
-  - Questions sorted by computed net agreement (+78 to -5), with the net range stated
+  - 'True diverging stack: neutral split into two half-series on opposite signs of
+    one ''likert'' stack, so every bar straddles the shared zero midline; segment
+    lengths equal the data'
+  - 'Ordered levels colored in steps of the imprint_div marks ramp from t.divMarks:
+    red pole for disagree, blue pole for agree, mild levels part-way to the grey midpoint,
+    neutral on it, with the stops of each render''s theme'
+  - Questions sorted by computed net agreement, with the net range (+78 to -5) stated
     in the subtitle
-  - Percentage labels via the native barLabel callback, suppressed when ctx.bar.width
-    < 38 px, with per-level label ink chosen by WCAG contrast against each fill, so
-    every label is readable on its own segment in both themes
-  - Custom NeutralLabels child component composed into BarChart using useXScale/useYScale
-    hooks draws the neutral share once, centered on the midline, with a halo in the
-    segment fill that breaks the reference line behind the text
-  - Native ChartsReferenceLine marks the zero midline; tick valueFormatter shows absolute
-    values on both sides; tooltip valueFormatter reports the true level percentage
-    (not the halved neutral) in the interactive HTML
-  - Explicit axis bands (y width 290, x height 64) keep long question labels untruncated;
-    skipAnimation set; theme tokens threaded through all chrome
+  - Percentage labels through the native barLabel callback, suppressed below 38 px,
+    with per-level ink chosen by WCAG contrast so every label reads on its fill in
+    both themes
+  - Child component composed into BarChart with useXScale/useYScale draws the neutral
+    share once on the midline, with a halo in the segment fill breaking the reference
+    line
+  - Native ChartsReferenceLine at zero; tick valueFormatter shows absolute values;
+    tooltip valueFormatter reports the true level share rather than the halved neutral
+    in the HTML
   weaknesses:
   - 'Suggestion: the symmetric ±90 x-domain leaves the left half largely empty (the
-    longest disagree reach is about 52); a domain fitted per side, or a tighter symmetric
-    limit, would give the bars more width.'
-  - 'Suggestion: the hand-built HTML legend works around the duplicated neutral half-series;
-    a native ChartsLegend fed from the five levels would show more MUI X idiom.'
+    longest disagree reach is about 52); a tighter limit per side would give the bars
+    more width.'
+  - 'Suggestion: a native ChartsLegend fed from the five levels would show more MUI
+    X idiom than the hand-built HTML legend.'
   image_description: |-
     Light render (plot-light.png):
-      Background: warm off-white #FAF8F1 across the full 3200x1800 canvas.
-      Chrome: bold title "bar-diverging-likert · javascript · muix · anyplot.ai" top left, soft-ink subtitle "8 questions, sorted by net agreement (+78 to -5 points) · neutral split across the midline"; eight question labels in dark ink on the left; x ticks 90…0…90 (absolute values) and x label "Share of responses (%)"; subtle vertical grid; dark 2 px midline at 0; HTML legend at the bottom (Strongly disagree, Disagree, Neutral, Agree, Strongly agree). All text readable.
-      Data: eight horizontal stacked bars, sorted from "I understand my role's impact" (top) to "My workload is manageable" (bottom); matte red #AE3030 strongly disagree, light red disagree, muted gray #6B6A63 neutral centered on the midline, light blue agree, blue #4467A3 strongly agree. Percentage labels inside segments with dark or light ink by contrast; narrow 2–5% strongly-disagree segments are unlabeled (permitted). Ordered categories, so no #009E73 first series (style-guide exception).
+      Background: warm off-white #FAF8F1 across the 3200x1800 canvas.
+      Chrome: bold title "bar-diverging-likert · javascript · muix · anyplot.ai" top left, soft-ink subtitle "8 questions, sorted by net agreement (+78 to -5 points) · neutral split across the midline"; eight question labels in dark ink; x ticks 90...0...90 as absolute values; x label "Share of responses (%)"; subtle vertical grid; dark 2 px midline at 0; HTML legend at the bottom (Strongly disagree, Disagree, Neutral, Agree, Strongly agree). All text readable.
+      Data: eight horizontal diverging stacked bars from "I understand my role's impact" (top) to "My workload is manageable" (bottom); matte red #AE3030 strongly disagree, a muted brick red for disagree, grey #6B6A63 neutral centered on the midline, a slate blue for agree, blue #4467A3 strongly agree. Ordered categories, so no #009E73 first series (exception). Bold white percentage labels inside segments; the 2-5% strongly-disagree slivers stay unlabeled (permitted).
       Legibility verdict: PASS
 
     Dark render (plot-dark.png):
       Background: warm near-black #1A1A17.
-      Chrome: title, subtitle, question labels, ticks, axis label and legend all in light ink; grid subtle; midline drawn in light ink. No dark-on-dark text.
-      Data: same layout and values; poles identical (#AE3030 red, #4467A3 blue); the mild levels are mixed toward the dark ramp midpoint (dark red, dark navy) and neutral uses the dark muted anchor #A8A79F, as the theme-adaptive imprint_div midpoint prescribes. Labels switch ink per fill (dark ink on the light-gray neutral, light ink elsewhere); all readable.
+      Chrome: title, subtitle, question labels, ticks, axis label and legend in light ink; grid subtle; midline in light ink. No dark-on-dark text.
+      Data: same layout and values; poles identical to light; the mild levels and the neutral grey take the dark stops of the marks ramp (grey midpoint #686762), visually almost the same as light. White labels readable on every fill.
       Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
@@ -65,35 +60,36 @@ review:
         score: 8
         max: 8
         passed: true
-        comment: Explicit sizes (title 22, ticks/labels 15–16 CSS px); all text readable
-          in both themes and at thumbnail size
+        comment: Explicit sizes (title 22, subtitle/ticks/labels/legend 15-16 CSS
+          px at 2x); all text readable in both themes
       - id: VQ-02
         name: No Overlap
         score: 6
         max: 6
         passed: true
-        comment: No text collisions; narrow segments skip their labels; neutral label
-          halo breaks the midline cleanly
+        comment: No text collisions; narrow segments skip their labels; the neutral
+          label's halo breaks the midline cleanly
       - id: VQ-03
         name: Element Visibility
         score: 6
         max: 6
         passed: true
         comment: Bars well sized (categoryGapRatio 0.3); legend swatches match the
-          fills in both themes
+          segment fills in both themes
       - id: VQ-04
         name: Color Accessibility
         score: 2
         max: 2
         passed: true
-        comment: Red ↔ blue diverging pair is CVD-safe; label ink chosen by contrast
+        comment: Red vs blue poles are CVD-safe; strong vs mild steps differ in lightness;
+          label ink chosen by WCAG contrast
       - id: VQ-05
         name: Layout & Canvas
         score: 4
         max: 4
         passed: true
-        comment: 3200x1800; balanced title/plot/legend bands; nothing truncated or
-          clipped
+        comment: Title, plot and legend bands balanced on 3200x1800; nothing truncated
+          or clipped
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
@@ -105,33 +101,35 @@ review:
         score: 2
         max: 2
         passed: true
-        comment: Ordered levels in steps of imprint_div from t.div, neutral in the
-          muted anchor, red on disagree side; correct page backgrounds in both themes
+        comment: 'Ordered levels in steps of the imprint_div marks ramp (t.divMarks):
+          red pole, blue pole, mild levels part-way to the grey midpoint, neutral
+          on the grey midpoint; theme''s stops; correct page backgrounds'
     design_excellence:
-      score: 11
+      score: 12
       max: 20
       items:
       - id: DE-01
         name: Aesthetic Sophistication
         score: 5
         max: 8
-        passed: true
-        comment: 'Beyond baseline: title/subtitle hierarchy with a computed net-range
-          subtitle, per-fill contrast-selected label ink'
+        passed: false
+        comment: 'Beyond baseline: title/subtitle hierarchy with a computed net-agreement
+          range, per-level label ink selected by contrast'
       - id: DE-02
         name: Visual Refinement
-        score: 3
+        score: 4
         max: 6
-        passed: true
-        comment: 'Beyond baseline: halo in segment fill breaking the midline behind
-          neutral labels; label-width threshold; tight band gaps'
+        passed: false
+        comment: 'Beyond baseline: halo in the segment fill breaks the midline behind
+          each neutral label; neutral labelled once on the midline instead of twice;
+          label-width threshold'
       - id: DE-03
         name: Data Storytelling
         score: 3
         max: 6
-        passed: true
-        comment: Subtitle states the net-agreement span (+78 to -5) to orient the
-          reader beyond the required sort
+        passed: false
+        comment: Subtitle states the net-agreement span (+78 to -5) and the neutral
+          split, orienting the reader beyond the required sort
     spec_compliance:
       score: 15
       max: 15
@@ -147,16 +145,16 @@ review:
         score: 4
         max: 4
         passed: true
-        comment: Neutral split evenly on a shared midline, diverging colors with muted
-          neutral, sorted by net agreement, in-segment percentage labels, horizontal
-          orientation, legend — all present
+        comment: Neutral split evenly on one shared midline, diverging colors with
+          grey neutral, sorted by net agreement, in-segment percentage labels, horizontal
+          orientation, legend (C1-C5 all met)
       - id: SC-03
         name: Data Mapping
         score: 3
         max: 3
         passed: true
-        comment: Segment lengths equal their percentages; scale order SD→SA left to
-          right; axis covers all bars
+        comment: Segment lengths equal their percentages; scale order SD to SA left
+          to right; axis covers all bars with round ticks every 10
       - id: SC-04
         name: Title & Legend
         score: 3
@@ -172,8 +170,8 @@ review:
         score: 6
         max: 6
         passed: true
-        comment: 8 questions spanning strongly positive to net-negative, so both lean
-          directions and varying neutral widths show
+        comment: 8 questions from strongly positive to net-negative; varying neutral
+          widths and lean directions
       - id: DQ-02
         name: Realistic Context
         score: 5
@@ -185,8 +183,8 @@ review:
         score: 4
         max: 4
         passed: true
-        comment: Every row sums to 100% (checked all 8); nets 78/68/55/48/30/13/6/-5
-          match the rendered order
+        comment: 'Checked: every row sums to 100%; nets 78/68/55/48/30/13/6/-5 match
+          the rendered order and the subtitle'
     code_quality:
       score: 10
       max: 10
@@ -196,8 +194,8 @@ review:
         score: 3
         max: 3
         passed: true
-        comment: Module-level data and derivations; the one child component is required
-          to use the scale hooks
+        comment: Module-level data and derivations; the one child component is what
+          the scale hooks require
       - id: CQ-02
         name: Reproducibility
         score: 2
@@ -215,15 +213,14 @@ review:
         score: 2
         max: 2
         passed: true
-        comment: Color step blending and contrast choice are short and have no library
-          equivalent
+        comment: Step blending and contrast choice are short and have no library equivalent
       - id: CQ-05
         name: Output & API
         score: 1
         max: 1
         passed: true
         comment: Default-exported component sized to ANYPLOT_SIZE, skipAnimation,
-          v9 API (hideLegend, barLabel, ChartsReferenceLine, data-series selectors)
+          v9 API (hideLegend, barLabel, ChartsReferenceLine)
     library_mastery:
       score: 7
       max: 10
@@ -232,31 +229,30 @@ review:
         name: Idiomatic Usage
         score: 4
         max: 5
-        passed: true
-        comment: Stack groups, barLabel callback with ctx.bar.width, series valueFormatter,
-          ChartsReferenceLine, per-series sx selectors; legend hand-built in HTML
-          rather than native
+        passed: false
+        comment: Stack groups, barLabel callback with ctx.bar.width, per-series valueFormatter
+          for the tooltip, ChartsReferenceLine, data-series sx selectors; legend hand-built
+          in HTML rather than native
       - id: LM-02
         name: Distinctive Features
         score: 3
         max: 5
-        passed: true
-        comment: Custom SVG child composed into BarChart via useXScale/useYScale hooks
-          for midline neutral labels
+        passed: false
+        comment: Custom SVG child composed into BarChart through useXScale/useYScale
+          hooks for the midline neutral labels
   verdict: APPROVED
   model: claude-opus-5-5
-  criteria_version: qc-899b86ffde.aqr-869a70087c.sg-c73b4641dd.lib-f7283eb626
-  rendered_at: '2026-11-08T00:57:13Z'
+  criteria_version: qc-933b623afc.aqr-60cf7fd770.sg-461c4c05fa.lib-56c14fb5c8
+  rendered_at: '2026-12-12T15:24:18Z'
 impl_tags:
   dependencies: []
   techniques:
   - annotations
   - custom-legend
-  - layer-composition
-  - hover-tooltips
   - html-export
   patterns:
+  - data-generation
   - iteration-over-groups
   dataprep: []
   styling:
-  - grid-styling
+  - publication-ready

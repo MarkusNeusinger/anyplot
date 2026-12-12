@@ -1,7 +1,7 @@
 // anyplot.ai
 // bar-feature-importance: Feature Importance Bar Chart
-// Library: muix 9.17.0 | JavaScript 22.23.4
-// Quality: 88/100 | Updated: 2026-11-08
+// Library: muix 9.18.1 | JavaScript 22.23.5
+// Quality: 87/100 | Updated: 2026-12-12
 import { BarChart } from "@mui/x-charts/BarChart";
 import Box from "@mui/material/Box";
 import Typography from "@mui/material/Typography";
@@ -43,6 +43,17 @@ const importance = rows.map((d) => d[IMPORTANCE]);
 const maxImportance = Math.max(...importance);
 const minImportance = Math.min(...importance);
 const fmt = (v: number) => v.toFixed(DECIMALS);
+
+// Imprint marks ramp: interpolate the theme's [position, hex] stops at a share 0..1
+const rampAt = (stops: [number, string][], v: number) => {
+  if (!Number.isFinite(v)) return "transparent";
+  const x = Math.min(1, Math.max(0, v));
+  const i = Math.max(1, stops.findIndex(([p]) => p >= x));
+  const [[p0, c0], [p1, c1]] = [stops[i - 1], stops[i]];
+  const f = (x - p0) / (p1 - p0);
+  const ch = (c: string, k: number) => parseInt(c.slice(1 + 2 * k, 3 + 2 * k), 16);
+  return "#" + [0, 1, 2].map((k) => Math.round(ch(c0, k) + (ch(c1, k) - ch(c0, k)) * f).toString(16).padStart(2, "0")).join("");
+};
 
 const lead = rows[0];
 const runnerUp = rows[1];
@@ -95,7 +106,7 @@ export default function Chart() {
             height: 64,
             tickNumber: 8,
             // The sequential Imprint ramp maps the same importance the bar length shows
-            colorMap: { type: "continuous", min: minImportance, max: maxImportance, color: [t.seq[0], t.seq[1]] },
+            colorMap: { type: "continuous", min: minImportance, max: maxImportance, color: (v: number) => rampAt(t.seqMarks, v) },
             tickLabelStyle: { fontSize: 15, fill: t.inkSoft },
             labelStyle: { fontSize: 16, fill: t.ink },
           },
