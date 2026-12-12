@@ -27,10 +27,10 @@ let seed = 42;
 const rand = () => (seed = (seed * 1664525 + 1013904223) % 4294967296) / 4294967296;
 const normal = (mean, sd) => mean + sd * Math.sqrt(-2 * Math.log(Math.max(rand(), 1e-9))) * Math.cos(2 * Math.PI * rand());
 const groupShapes = [
-  ["Group A", () => normal(74, 8)],
-  ["Group B", () => normal(88, 3.5)],
-  ["Group C", () => (rand() < 0.45 ? normal(62, 5) : normal(82, 4))],
-  ["Group D", () => 90 - 28 * Math.pow(rand(), 2.4) + normal(0, 2)],
+  ["Class 10A", () => normal(74, 8)],
+  ["Honors section", () => normal(88, 3.5)],
+  ["Evening course", () => (rand() < 0.45 ? normal(62, 5) : normal(82, 4))],
+  ["Remedial track", () => 90 - 28 * Math.pow(rand(), 2.4) + normal(0, 2)],
 ];
 const data = groupShapes.flatMap(([group, draw]) =>
   Array.from({ length: 220 }, () => {
