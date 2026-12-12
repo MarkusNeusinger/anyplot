@@ -6,6 +6,8 @@
 import { ChartsContainer } from "@mui/x-charts/ChartsContainer";
 import { ChartsXAxis } from "@mui/x-charts/ChartsXAxis";
 import { ChartsYAxis } from "@mui/x-charts/ChartsYAxis";
+import { LinePlot } from "@mui/x-charts/LineChart";
+import { ScatterPlot } from "@mui/x-charts/ScatterChart";
 import { useXScale, useYScale } from "@mui/x-charts/hooks";
 
 const t = window.ANYPLOT_TOKENS;
@@ -105,9 +107,10 @@ cells.forEach((_, i) => {
 });
 const SUBTITLE = `Service areas of ${sites.length} retail stores across a city grid · each cell holds the locations nearest its store · neighbouring cells differ in color`;
 
-// The community package has no Voronoi component: a custom layer draws the
-// cells and seeds through the chart's linear scales.
-function VoronoiLayer() {
+// Cell outlines are line series (one closed ring each, with its own x axis because
+// the rings differ in length) and the seeds are a scatter series; only the soft
+// fill tint under them is a small layer through the chart's scales.
+function CellFills() {
   const xScale = useXScale();
   const yScale = useYScale();
 
@@ -116,22 +119,25 @@ function VoronoiLayer() {
       {cells.map((polygon, i) =>
         polygon.length < 3 ? null : (
           <polygon
-            key={`cell-${i}`}
+            key={`fill-${i}`}
             points={polygon.map(([px, py]) => `${xScale(px)},${yScale(py)}`).join(" ")}
             fill={t.palette[FILL_SLOTS[colorIndex[i]]]}
             fillOpacity={CELL_OPACITY}
-            stroke={t.pageBg}
-            strokeWidth={3}
-            strokeLinejoin="round"
           />
         ),
       )}
-      {sites.map(([sx, sy], i) => (
-        <circle key={`seed-${i}`} cx={xScale(sx)} cy={yScale(sy)} r={SEED_R} fill={t.ink} stroke={t.pageBg} strokeWidth={2.5} />
-      ))}
     </g>
   );
 }
+
+const rings = cells.filter((polygon) => polygon.length >= 3).map((polygon) => [...polygon, polygon[0]]);
+const axisStyle = {
+  min: xLo,
+  max: xLo + span,
+  scaleType: "linear" as const,
+  labelStyle: { fontSize: 16, fill: t.ink },
+  tickLabelStyle: { fontSize: 15, fill: t.inkSoft },
+};
 
 export default function Chart() {
   const { width, height } = window.ANYPLOT_SIZE;
@@ -148,20 +154,32 @@ export default function Chart() {
       <ChartsContainer
         width={width}
         height={height - TITLE_H}
-        series={[]}
         skipAnimation
         margin={{ ...MARGIN, right }}
-        xAxis={[
+        series={[
+          ...rings.map((ring, i) => ({
+            type: "line" as const,
+            id: `ring-${i}`,
+            xAxisId: `ring-${i}`,
+            yAxisId: "y",
+            data: ring.map((v) => v[1]),
+            curve: "linear" as const,
+            showMark: false,
+            color: t.pageBg,
+          })),
           {
-            id: "x",
-            scaleType: "linear",
-            min: xLo,
-            max: xLo + span,
-            height: X_AXIS_H,
-            label: X,
-            labelStyle: { fontSize: 16, fill: t.ink },
-            tickLabelStyle: { fontSize: 15, fill: t.inkSoft },
+            type: "scatter" as const,
+            id: "seeds",
+            xAxisId: "x",
+            yAxisId: "y",
+            data: sites.map(([sx, sy], i) => ({ x: sx, y: sy, id: i })),
+            markerSize: SEED_R,
+            color: t.ink,
           },
+        ]}
+        xAxis={[
+          { id: "x", height: X_AXIS_H, label: X, ...axisStyle },
+          ...rings.map((ring, i) => ({ id: `ring-${i}`, position: "none" as const, data: ring.map((v) => v[0]), ...axisStyle })),
         ]}
         yAxis={[
           {
@@ -178,11 +196,15 @@ export default function Chart() {
         sx={{
           "& .MuiChartsAxis-line": { stroke: t.inkSoft },
           "& .MuiChartsAxis-tick": { stroke: t.inkSoft },
+          "& .MuiLineElement-root, & .MuiLineChart-line": { strokeWidth: 3, strokeLinejoin: "round" },
+          "& .MuiScatterChart-marker": { stroke: t.pageBg, strokeWidth: 2.5 },
         }}
       >
-        <VoronoiLayer />
+        <CellFills />
         <ChartsXAxis axisId="x" />
         <ChartsYAxis axisId="y" />
+        <LinePlot />
+        <ScatterPlot />
       </ChartsContainer>
     </div>
   );
