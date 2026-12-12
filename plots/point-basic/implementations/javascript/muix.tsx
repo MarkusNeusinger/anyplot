@@ -6,6 +6,7 @@
 import { ChartsContainer } from "@mui/x-charts/ChartsContainer";
 import { ChartsXAxis } from "@mui/x-charts/ChartsXAxis";
 import { ChartsYAxis } from "@mui/x-charts/ChartsYAxis";
+import { ScatterPlot } from "@mui/x-charts/ScatterChart";
 import { ChartsGrid } from "@mui/x-charts/ChartsGrid";
 import { ChartsReferenceLine } from "@mui/x-charts/ChartsReferenceLine";
 import { useXScale, useYScale } from "@mui/x-charts/hooks";
@@ -19,7 +20,7 @@ const NULL_LABEL = "No effect";
 const X_PAD_SHARE = 0.1;
 const TITLE_HEIGHT = 68;
 const CAP_BAND_SHARE = 0.22;
-const MARKER_RADIUS = 10;
+const MARKER_SIZE = 10;
 const X_TICK_COUNT = 12;
 
 // Columns: set these to your data's column names
@@ -97,14 +98,6 @@ function PointEstimates() {
               stroke={t.palette[0]}
               strokeWidth={3}
             />
-            <circle
-              cx={xEst}
-              cy={y}
-              r={MARKER_RADIUS}
-              fill={t.palette[0]}
-              stroke={t.pageBg}
-              strokeWidth={2.5}
-            />
           </g>
         );
       })}
@@ -140,7 +133,21 @@ export default function Chart() {
       <ChartsContainer
         width={window.ANYPLOT_SIZE.width}
         height={chartHeight}
-        series={[]}
+        series={[
+          {
+            type: "scatter",
+            id: "estimates",
+            xAxisId: "effect-size",
+            yAxisId: "site",
+            markerSize: MARKER_SIZE,
+            color: t.palette[0],
+            data: sortedSites.map((row, i) => ({
+              id: i,
+              x: Number(row[ESTIMATE]),
+              y: String(row[SITE]) as unknown as number,
+            })),
+          },
+        ]}
         skipAnimation
         margin={{ top: 20, bottom: 16, left: 28, right: 40 }}
         xAxis={[
@@ -177,6 +184,7 @@ export default function Chart() {
           labelStyle={{ fontSize: 14, fill: t.inkSoft }}
         />
         <PointEstimates />
+        <ScatterPlot sx={{ "& circle": { stroke: t.pageBg, strokeWidth: 2.5 } }} />
         <ChartsXAxis axisId="effect-size" />
         <ChartsYAxis axisId="site" disableTicks />
       </ChartsContainer>
