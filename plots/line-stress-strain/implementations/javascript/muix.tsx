@@ -59,7 +59,7 @@ const data = (() => {
 })();
 
 // Plot: reads only data and the constants above
-const rows = [...data].sort((a, b) => a[STRAIN] - b[STRAIN]);
+const rows = data.filter((d) => Number.isFinite(d[STRAIN]) && Number.isFinite(d[STRESS])).sort((a, b) => a[STRAIN] - b[STRAIN]);
 const strains = rows.map((d) => d[STRAIN]);
 const stresses = rows.map((d) => d[STRESS]);
 const unit = STRESS.match(/\(([^)]+)\)/)?.[1] ?? "";
