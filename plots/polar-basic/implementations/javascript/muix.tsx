@@ -23,7 +23,7 @@ const LABEL_RADIUS_FACTOR = 1.09;
 
 // Columns: set these to your data's column names
 const HOUR = "Hour of Day (h)"; // role: theta
-const KWH = "Electricity Draw (kWh)"; // role: r
+const KWH = "Electricity Draw (kWh)"; // role: radius
 
 // Data: replace this block with your own records
 const data: Array<Record<string, number>> = [
