@@ -1,7 +1,7 @@
 // anyplot.ai
 // radar-basic: Basic Radar Chart
-// Library: muix 9.17.0 | JavaScript 22.23.4
-// Quality: pending | Updated: 2026-11-08
+// Library: muix 9.18.1 | JavaScript 22.23.5
+// Quality: 89/100 | Updated: 2026-12-12
 //# anyplot-orientation: square
 
 import { RadarChart, RadarAxis, RadarSeriesArea, RadarSeriesMarks } from "@mui/x-charts/RadarChart";
