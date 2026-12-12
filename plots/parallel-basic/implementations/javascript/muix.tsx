@@ -16,14 +16,14 @@ const DIM_PAD_SHARE = 0.08;
 const TARGET_TICK_DIVS = 3.5;
 
 // Columns: set these to your data's column names
-const ARCH = "Architecture"; // role: group
+const ARCH = "Architecture"; // role: category
 const DIMENSIONS = [
   "Batch size",
   "Hidden layers",
   "Dropout (%)",
   "Validation accuracy (%)",
   "Training time (min)",
-]; // role: dimension
+]; // role: dimension_
 
 // Data: replace this block with your own records
 const SEED = 20260724;
@@ -43,9 +43,8 @@ const ARCH_PROFILES: Array<{ name: string; count: number; centers: number[] }> =
 ];
 
 let lcgState = SEED >>> 0;
-const data: Array<Record<string, string | number>> = [];
-for (const arch of ARCH_PROFILES) {
-  for (let i = 0; i < arch.count; i += 1) {
+const data: Array<Record<string, string | number>> = ARCH_PROFILES.flatMap((arch) =>
+  Array.from({ length: arch.count }, () => {
     const row: Record<string, string | number> = { [ARCH]: arch.name };
     for (let d = 0; d < DIMENSIONS.length; d += 1) {
       lcgState = (lcgState * 1664525 + 1013904223) >>> 0;
@@ -58,9 +57,9 @@ for (const arch of ARCH_PROFILES) {
           ? BATCH_SIZES[Math.round(fraction * (BATCH_SIZES.length - 1))]
           : Number((bMin + fraction * (bMax - bMin)).toFixed(DIM_DECIMALS[d]));
     }
-    data.push(row);
-  }
-}
+    return row;
+  }),
+);
 
 // Plot: reads only data and the constants above
 const architectures: string[] = [];
