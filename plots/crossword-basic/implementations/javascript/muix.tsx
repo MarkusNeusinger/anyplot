@@ -15,14 +15,17 @@ const t = window.ANYPLOT_TOKENS;
 const PAPER = "#FAF8F1";
 const INK = "#1A1A17";
 const RULE = "#4A4A44";
-const BLOCK = "#"; // blocking-cell symbol in GRID; every other symbol is an entry cell
+const BLOCK = "#"; // blocking-cell symbol in the grid; every other symbol is an entry cell
 const NUMBER_SHARE = 0.3; // clue-number size as a share of the cell, leaves room for a letter
 const HEADER_H = 84;
 const BOARD_PAD = 28;
 
-// Data: replace this block with your own parameters
+// Columns: set these to your data's column names
+const GRID = "Grid"; // role: grid
+
+// Data: replace this block with your own records, one object per row
 // 15 × 15 newspaper-style grid, one string per row: "#" blocks, "." takes a letter
-const GRID = [
+const data = [
   "....#.....#....",
   "....#.....#....",
   "....#.....#....",
@@ -38,12 +41,13 @@ const GRID = [
   "....#.....#....",
   "....#.....#....",
   "....#.....#....",
-]; // role: grid
+].map((line) => ({ [GRID]: line }));
 
-// Plot: reads only the parameters and the constants above
-const rowCount = GRID.length;
-const colCount = Math.max(...GRID.map((row) => row.length));
-const isEntry = GRID.map((row) => Array.from({ length: colCount }, (_, c) => c < row.length && row[c] !== BLOCK));
+// Plot: reads only data and the constants above
+const rows = data.map((d) => d[GRID]);
+const rowCount = rows.length;
+const colCount = Math.max(...rows.map((row) => row.length));
+const isEntry = rows.map((row) => Array.from({ length: colCount }, (_, c) => c < row.length && row[c] !== BLOCK));
 
 // A cell gets the next clue number, in reading order, when it starts an across or a down word:
 // open itself, closed (or the edge) before it and open after it
