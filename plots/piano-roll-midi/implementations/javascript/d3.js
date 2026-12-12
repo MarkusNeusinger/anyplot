@@ -180,7 +180,7 @@ svg.append("text")
   .attr("transform", `translate(${28},${margin.top + ih / 2}) rotate(-90)`)
   .attr("text-anchor", "middle")
   .attr("fill", t.inkSoft)
-  .style("font-size", "14px")
+  .style("font-size", "16px")
   .text("Pitch");
 
 // --- X axis: beats and measure labels ---
@@ -236,7 +236,7 @@ g.append("text")
   .attr("y", ih + 62)
   .attr("text-anchor", "middle")
   .attr("fill", t.inkSoft)
-  .style("font-size", "14px")
+  .style("font-size", "16px")
   .text("Time (Beats)");
 
 // --- Velocity colorbar ---
@@ -278,7 +278,7 @@ svg.append("text")
   .attr("y", cbY - 14)
   .attr("text-anchor", "middle")
   .attr("fill", t.inkSoft)
-  .style("font-size", "13px")
+  .style("font-size", "16px")
   .text("Velocity");
 
 // Dynamic range markers (pp, mf, ff) to the left of the colorbar
