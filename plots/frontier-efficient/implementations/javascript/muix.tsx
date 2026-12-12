@@ -33,8 +33,9 @@ const CML_LABEL = "Capital Market Line";
 const GMV_LABEL = "Min-Variance Portfolio";
 const TAN_LABEL = "Max-Sharpe (Tangency) Portfolio";
 const RF_LABEL = "Risk-free rate";
-const SHARPE_LOW_LABEL = "Low Sharpe ratio";
-const SHARPE_HIGH_LABEL = "High Sharpe ratio";
+const SHARPE_LABEL = "Sharpe ratio";
+const SHARPE_TICK_STEP = 0.05;
+const COLORBAR_W = 480;
 const CML_DASH = "10,6";
 
 const RF_RATE = 0.02;
@@ -165,9 +166,13 @@ const portfolios = data.map((row) => {
   };
 });
 
-const sharpeVals = portfolios.map((p) => p.z);
+const sharpeVals = portfolios.map((p) => p.z).filter(Number.isFinite);
 const sharpeMin = Math.min(...sharpeVals);
 const sharpeMax = Math.max(...sharpeVals, sharpeTan);
+const sharpeTicks = Array.from(
+  { length: Math.floor(sharpeMax / SHARPE_TICK_STEP + 1e-9) - Math.ceil(sharpeMin / SHARPE_TICK_STEP - 1e-9) + 1 },
+  (_, i) => (Math.ceil(sharpeMin / SHARPE_TICK_STEP - 1e-9) + i) * SHARPE_TICK_STEP,
+);
 
 const xMax = Math.max(riskTan, riskGmv, ...frontierRisks, ...portfolios.map((p) => p.x)) * X_MAX_PAD_MULT;
 const rawYMin = Math.min(RF_RATE, rGmv, ...portfolios.map((p) => p.y));
@@ -260,7 +265,7 @@ export default function Chart() {
   const { width, height } = window.ANYPLOT_SIZE;
   const headerH = 82;
   const legendH = 38;
-  const colorbarH = 44;
+  const colorbarH = 66;
   const chartH = height - headerH - legendH - colorbarH;
   const subtitle = `Mean-variance optimization across ${nAssets} assets · ${data.length} simulated portfolios · rf = ${(RF_RATE * 100).toFixed(1)}%`;
 
@@ -422,20 +427,30 @@ export default function Chart() {
           pb: "6px",
         }}
       >
-        <Typography sx={{ fontSize: "14px", color: t.inkSoft }}>
-          {`${SHARPE_LOW_LABEL} (${sharpeMin.toFixed(2)})`}
-        </Typography>
-        <Box
-          sx={{
-            width: 240,
-            height: 14,
-            borderRadius: "3px",
-            background: `linear-gradient(to right, ${t.seqMarks.map(([p, c]: [number, string]) => `${c} ${p * 100}%`).join(", ")})`,
-          }}
-        />
-        <Typography sx={{ fontSize: "14px", color: t.inkSoft }}>
-          {`${SHARPE_HIGH_LABEL} (${sharpeMax.toFixed(2)})`}
-        </Typography>
+        <Typography sx={{ fontSize: "15px", color: t.ink }}>{SHARPE_LABEL}</Typography>
+        <Box sx={{ position: "relative", width: COLORBAR_W, height: 14, mb: "22px" }}>
+          <Box
+            sx={{
+              width: "100%",
+              height: 14,
+              borderRadius: "3px",
+              background: `linear-gradient(to right, ${t.seqMarks.map(([p, c]: [number, string]) => `${c} ${p * 100}%`).join(", ")})`,
+            }}
+          />
+          {sharpeTicks.map((v) => {
+            const left = ((v - sharpeMin) / (sharpeMax - sharpeMin)) * COLORBAR_W;
+            return (
+              <Box key={v} sx={{ position: "absolute", left, top: 0, width: 0 }}>
+                <Box sx={{ position: "absolute", left: -0.75, top: 14, width: 1.5, height: 5, background: t.inkSoft }} />
+                <Typography
+                  sx={{ position: "absolute", top: 20, transform: "translateX(-50%)", fontSize: "14px", color: t.inkSoft, lineHeight: 1.1, whiteSpace: "nowrap" }}
+                >
+                  {v.toFixed(2)}
+                </Typography>
+              </Box>
+            );
+          })}
+        </Box>
       </Box>
     </Box>
   );
