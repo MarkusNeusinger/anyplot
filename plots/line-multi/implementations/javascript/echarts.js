@@ -1,7 +1,7 @@
 // anyplot.ai
 // line-multi: Multi-Line Comparison Plot
-// Library: echarts 6.1.0 | JavaScript 22.23.1
-// Quality: pending | Created: 2026-08-05
+// Library: echarts 6.1.0 | JavaScript 22.23.5
+// Quality: 89/100 | Updated: 2026-12-12
 
 const t = window.ANYPLOT_TOKENS;
 
