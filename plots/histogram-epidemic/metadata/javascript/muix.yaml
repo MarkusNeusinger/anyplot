@@ -2,58 +2,50 @@ library: muix
 language: javascript
 specification_id: histogram-epidemic
 created: '2026-08-26T06:26:28Z'
-updated: '2026-10-24T09:55:33Z'
-generated_by: gemini-4-argon
-adopted_from: 5b2bcb3e5e4dc5b3685a669c07cf3ab1b9918f69 (5b2bcb3e5e4dc5b3685a669c07cf3ab1b9918f69)
-workflow_run: 40083602438
+updated: '2026-12-12T18:35:24Z'
+generated_by: claude-sonnet
+workflow_run: 49010228495
 issue: 4426
-language_version: 22.23.3
-library_version: 9.16.0
+language_version: 22.23.5
+library_version: 9.18.1
 preview_url_light: https://storage.googleapis.com/anyplot-images/plots/histogram-epidemic/javascript/muix/plot-light.png
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/histogram-epidemic/javascript/muix/plot-dark.png
 preview_html_light: https://storage.googleapis.com/anyplot-images/plots/histogram-epidemic/javascript/muix/plot-light.html
 preview_html_dark: https://storage.googleapis.com/anyplot-images/plots/histogram-epidemic/javascript/muix/plot-dark.html
-quality_score: 87
+quality_score: 88
 review:
   strengths:
   - Composes the epi curve natively from ChartsContainer + BarPlot + LinePlot with
-    two y-axes (daily cases left, cumulative right), so the stacked daily bars and
-    the never-falling cumulative line share one date band axis without being mistakable
-    for each other
-  - 'Daily bins over a 63-day outbreak with bars stacked Confirmed/Probable/Suspect
-    in the same order in every bar, colored Imprint positions 1-3 (#009E73, #C475FD,
-    #4467A3) identically in both themes'
+    two y axes (daily left, cumulative right), so the stacked daily bars and the never-falling
+    cumulative line share one date band axis without being mistakable for each other
+  - Daily bins over a 63-day outbreak, bars stacked Confirmed/Probable/Suspect in
+    the same order in every bar, Imprint positions 1-3 identical in both themes
   - Interventions drawn with native ChartsReferenceLine on the band axis, dashed in
-    the amber anchor and annotated 'Lockdown start' / 'Vaccination campaign' in ink
-    at the top of the plot, clear of bars and the cumulative line
-  - tickLabelInterval places a date tick every 7 days (Jan 1, Jan 8, ...) so bars
-    are located in time without crowding the axis; axis bands sized explicitly (height
-    60, widths 80/92) so no tick label truncates
+    the amber anchor and annotated in ink at the top of the plot, clear of the bars
+    and the cumulative line
+  - tickLabelInterval places a date tick every 7 days so bars are located in time
+    without crowding; axis bands sized explicitly so no tick label truncates
   - Data-derived subtitle (63 days, total 1,182 cases, peak 46/day on Jan 14) gives
-    the reader the outbreak's headline numbers above a clear title > subtitle > legend
-    hierarchy
-  - Plausible two-wave outbreak with a lockdown after the first peak and a vaccination
-    campaign during the second wave's decline; deterministic LCG data
-  - Theme chrome threaded from ANYPLOT_TOKENS (ink, inkSoft, grid, pageBg) — all text
-    readable in both renders; skipAnimation set on container and plots; tooltips available
-    in the HTML output
+    the headline numbers above a clear title > subtitle > legend hierarchy
+  - Theme chrome threaded from ANYPLOT_TOKENS; all text readable in both renders;
+    tooltips available in the HTML output
   weaknesses:
-  - 'Suggestion: the amber (#DDCC77) dashed intervention lines are pale against the
-    #FAF8F1 page in the light render; a slightly heavier stroke would give them more
-    presence there.'
+  - 'Suggestion: the amber dashed intervention lines are pale against the #FAF8F1
+    page in the light render; a slightly heavier stroke would give them more presence
+    there.'
   - 'Suggestion: the legend is hand-built from Box/Typography; MUI X''s native ChartsLegend
     (inside ChartsDataProvider/ChartsWrapper) would derive it from the series labels.'
   image_description: |-
     Light render (plot-light.png):
-      Background: warm off-white #FAF8F1 across the whole canvas, not pure white.
-      Chrome: bold dark title "histogram-epidemic · javascript · muix · anyplot.ai" centered at top, grey subtitle "63 days (Jan 1–Mar 3) · Total 1,182 cases, peak 46/day on Jan 14", one-row legend (Confirmed, Probable, Suspect swatches + black line "Cumulative cases (right axis)"). Left axis "Daily New Cases" 0–50, right axis "Cumulative Cases" 0–1,200, x-axis "Symptom Onset Date" with weekly ticks Jan 1 … Feb 26. Subtle horizontal grid. All text dark and readable.
-      Data: 63 adjacent daily bars (hairline separators) stacked green #009E73 (Confirmed) / lavender #C475FD (Probable) / blue #4467A3 (Suspect); first wave peaking at 46 on Jan 14, second wave ~31 around Feb 9–11, thin tail to Mar 3. Black monotone cumulative line rising to ~1,182. Two amber dashed vertical lines labelled "Lockdown start" (Jan 21) and "Vaccination campaign" (Feb 15) at the top; the amber is pale but visible.
+      Background: warm off-white #FAF8F1 across the whole 3200x1800 canvas, not pure white.
+      Chrome: bold dark title "histogram-epidemic · javascript · muix · anyplot.ai" centered at top (~40% of width), grey subtitle "63 days (Jan 1–Mar 3) · Total 1,182 cases, peak 46/day on Jan 14", one-row legend (Confirmed, Probable, Suspect swatches and a black line sample "Cumulative cases (right axis)"). Left axis "Daily New Cases" 0–50, right axis "Cumulative Cases" 0–1,200, x axis "Symptom Onset Date" with weekly ticks Jan 1, Jan 8 … Feb 26. Subtle horizontal grid. All text dark and readable; nothing clipped.
+      Data: 63 adjacent daily bars (hairline separators, no gaps) stacked green #009E73 (Confirmed, bottom) / lavender #C475FD (Probable) / blue #4467A3 (Suspect, top) in the same order in every bar; first wave peaking at 46 on Jan 14, second wave ~31 around Feb 9–11, thin tail to Mar 3. Black monotone cumulative line on the right axis rising to ~1,182, never falling. Two amber dashed vertical lines labelled "Lockdown start" (Jan 21) and "Vaccination campaign" (Feb 15) at the top in bold ink; the amber is pale on the light page but visible.
       Legibility verdict: PASS
 
     Dark render (plot-dark.png):
       Background: warm near-black #1A1A17, not pure black.
-      Chrome: title, subtitle, legend text, axis titles and tick labels in light ink/soft-ink, all clearly readable; no dark-on-dark text. Grid lines subtle dark grey, visible.
-      Data: bar colors identical to light render (green / lavender / blue); cumulative line flips to light ink as the neutral anchor; amber dashed event lines and their light labels clearly visible. Brand green reads well.
+      Chrome: title, subtitle, legend text, axis titles and tick labels in light ink / soft ink, all clearly readable; no dark-on-dark text. Grid lines subtle dark grey, visible; bar separators now dark.
+      Data: bar colors identical to the light render (green / lavender / blue); the cumulative line flips to light ink as the neutral; amber dashed event lines and their light labels clearly visible. Brand green reads well.
       Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
@@ -65,8 +57,8 @@ review:
         score: 8
         max: 8
         passed: true
-        comment: Explicit font sizes (title 22, ticks 14, labels 15, legend 14); all
-          text readable in both themes
+        comment: Explicit sizes (title 22, ticks 14, axis titles 15, legend 14 CSS
+          px at 2x); all text readable in both themes
       - id: VQ-02
         name: No Overlap
         score: 6
@@ -85,14 +77,14 @@ review:
         score: 2
         max: 2
         passed: true
-        comment: Three CVD-safe Imprint hues; cumulative line separated by type (line
-          vs bars) and by neutral color
+        comment: Three CVD-safe Imprint hues; cumulative line separated by mark type
+          and neutral ink
       - id: VQ-05
         name: Layout & Canvas
         score: 4
         max: 4
         passed: true
-        comment: 3200x1800; balanced axis bands, title ~40% width, nothing clipped
+        comment: 3200x1800; plot fills the canvas, balanced axis bands, nothing clipped
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
@@ -104,8 +96,8 @@ review:
         score: 2
         max: 2
         passed: true
-        comment: 'Imprint positions 1-3 in canonical order, amber anchor for events,
-          neutral ink for cumulative; backgrounds #FAF8F1 / #1A1A17'
+        comment: 'Imprint positions 1-3 in canonical order, amber for events, neutral
+          ink for cumulative; backgrounds #FAF8F1 / #1A1A17'
     design_excellence:
       score: 11
       max: 20
@@ -114,24 +106,23 @@ review:
         name: Aesthetic Sophistication
         score: 5
         max: 8
-        passed: true
-        comment: Deliberate title > data-derived subtitle > compact legend typographic
-          hierarchy in the header band, beyond the baseline
+        passed: false
+        comment: Title > data-derived subtitle > compact legend hierarchy in a header
+          band, beyond the baseline
       - id: DE-02
         name: Visual Refinement
         score: 3
         max: 6
-        passed: true
-        comment: Event labels placed at the top just right of each line, legend entry
-          names the right axis, horizontal-only grid; weekly tick interval chosen
-          for this chart
+        passed: false
+        comment: Event labels placed just right of each line at the top, legend entry
+          names the right axis, weekly tick interval chosen for this chart
       - id: DE-03
         name: Data Storytelling
         score: 3
         max: 6
-        passed: true
-        comment: Subtitle surfaces total burden and peak date/value as a focal summary
-          the Notes do not prescribe
+        passed: false
+        comment: Subtitle surfaces total burden and the peak date/value as a focal
+          summary the Notes do not prescribe
     spec_compliance:
       score: 15
       max: 15
@@ -147,16 +138,16 @@ review:
         score: 4
         max: 4
         passed: true
-        comment: Daily bins (<3 months), stacking by classification in fixed order,
-          annotated vertical intervention lines, weekly date ticks, cumulative line
-          on labelled secondary axis
+        comment: Daily bins (<3 months), stacking by classification in fixed order
+          with legend, annotated vertical intervention lines, weekly date ticks, cumulative
+          line on labelled secondary axis (C1-C5 all met)
       - id: SC-03
         name: Data Mapping
         score: 3
         max: 3
         passed: true
         comment: Bars from zero at their counts; monotoneX cumulative does not overshoot
-          or fall
+          or fall; both axes start at zero
       - id: SC-04
         name: Title & Legend
         score: 3
@@ -186,9 +177,9 @@ review:
         score: 4
         max: 4
         passed: true
-        comment: Peak 46/day on Jan 14 and total 1,182 in the subtitle match the tallest
-          bar and the cumulative line's end (~1,180 on the right axis); no Check values
-          in the spec
+        comment: No Check values in the spec; checked peak 46/day on Jan 14 and total
+          1,182 against the tallest bar and the cumulative line end (~1,180 on the
+          right axis)
     code_quality:
       score: 10
       max: 10
@@ -198,8 +189,9 @@ review:
         score: 3
         max: 3
         passed: true
-        comment: Columns > Data > Plot zones, only the mandatory component and a date
-          formatter callback
+        comment: 'Top to bottom: columns > Data block ending in const data > plot
+          code reading data; only the default-exported component and a small date
+          formatter'
       - id: CQ-02
         name: Reproducibility
         score: 2
@@ -225,34 +217,34 @@ review:
         passed: true
         comment: Default-exported component, v9 ChartsContainer API, skipAnimation
     library_mastery:
-      score: 6
+      score: 7
       max: 10
       items:
       - id: LM-01
         name: Idiomatic Usage
-        score: 3
+        score: 4
         max: 5
-        passed: true
-        comment: Idiomatic ChartsContainer composition and axis ids, offset by a hand-built
-          legend instead of ChartsLegend
+        passed: false
+        comment: Idiomatic ChartsContainer composition with axis ids and series config;
+          offset by a hand-built header legend instead of ChartsLegend
       - id: LM-02
         name: Distinctive Features
         score: 3
         max: 5
-        passed: true
+        passed: false
         comment: MUI X composition API (BarPlot + LinePlot on dual y axes), ChartsReferenceLine
           with labelAlign, tickLabelInterval function
   verdict: APPROVED
   model: claude-opus-5-5
-  criteria_version: qc-899b86ffde.aqr-869a70087c.sg-c73b4641dd.lib-f7283eb626
-  rendered_at: '2026-10-24T09:52:42Z'
+  criteria_version: qc-933b623afc.aqr-60cf7fd770.sg-461c4c05fa.lib-56c14fb5c8
+  rendered_at: '2026-12-12T18:32:28Z'
 impl_tags:
   dependencies: []
   techniques:
   - twin-axes
-  - annotations
   - layer-composition
   - custom-legend
+  - annotations
   - hover-tooltips
   - html-export
   patterns:
@@ -261,4 +253,5 @@ impl_tags:
   dataprep:
   - cumulative-sum
   - time-series
-  styling: []
+  styling:
+  - edge-highlighting
