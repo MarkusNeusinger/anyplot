@@ -6,6 +6,7 @@
 import { ChartsContainer } from "@mui/x-charts/ChartsContainer";
 import { ChartsXAxis } from "@mui/x-charts/ChartsXAxis";
 import { ChartsYAxis } from "@mui/x-charts/ChartsYAxis";
+import { LinePlot, MarkPlot } from "@mui/x-charts/LineChart";
 import { ChartsGrid } from "@mui/x-charts/ChartsGrid";
 import { useDrawingArea, useXScale, useYScale } from "@mui/x-charts/hooks";
 
@@ -14,6 +15,8 @@ const t = window.ANYPLOT_TOKENS;
 // Constants
 const PAD_SHARE = 0.06; // share of the larger span added around each curve
 const LINE_WIDTH = 3.5;
+const SEGMENTS = 80; // each curve is drawn as this many line series, one colour step of the t ramp apiece
+const MARK_R = 8;
 const MARGIN = { top: 12, right: 28, bottom: 8, left: 8 };
 const X_AXIS_H = 60;
 const Y_AXIS_W = 68;
@@ -84,25 +87,41 @@ const panels = [...new Set(data.map((d) => d[CURVE]))].map((name) => {
     xDomain: [(x0 + x1) / 2 - (unitsPerPx * drawW) / 2, (x0 + x1) / 2 + (unitsPerPx * drawW) / 2],
     yDomain: [(y0 + y1) / 2 - (unitsPerPx * drawH) / 2, (y0 + y1) / 2 + (unitsPerPx * drawH) / 2],
     // Imprint sequential ramp along increasing t: green at the start, the ramp's far end at the last sample
-    colors: rows.map((d) => rampAt(t.seqMarks, tEnd > tStart ? (d[T] - tStart) / (tEnd - tStart) : 0)),
+    xData: xs,
+    series: [
+      // Chunk i holds the samples from i*step to (i+1)*step (sharing its end sample with the next chunk),
+      // every other index null, so the line series join into one continuous curve.
+      ...Array.from({ length: SEGMENTS }, (_, i) => {
+        const lo = Math.floor((i * (rows.length - 1)) / SEGMENTS);
+        const hi = Math.floor(((i + 1) * (rows.length - 1)) / SEGMENTS);
+        const mid = (rows[Math.floor((lo + hi) / 2)][T] - tStart) / (tEnd - tStart || 1);
+        return {
+          type: "line" as const,
+          id: `seg-${i}`,
+          data: ys.map((y, k) => (k >= lo && k <= hi ? y : null)),
+          color: rampAt(t.seqMarks, mid),
+          showMark: false,
+          disableHighlight: true,
+        };
+      }),
+      { type: "line" as const, id: "end", data: ys.map((y, k) => (k === ys.length - 1 ? y : null)), color: rampAt(t.seqMarks, 1), showMark: true, shape: "circle" as const, disableHighlight: true },
+      { type: "line" as const, id: "start", data: ys.map((y, k) => (k === 0 ? y : null)), color: rampAt(t.seqMarks, 0), showMark: true, shape: "circle" as const, disableHighlight: true },
+    ],
   };
 });
 
 const TITLE = "line-parametric · javascript · muix · anyplot.ai";
 const SUBTITLE = `${panels.length} curves · ${data.length.toLocaleString("en-US")} samples · equal aspect ratio in each panel`;
 
-// The curve as short segments coloured by t, an arrowhead ending on the last point and a start dot.
-// Each start and end label takes the nearest spot around its point whose box holds the fewest curve
+// Start and end labels. Each start and end label takes the nearest spot around its point whose box holds the fewest curve
 // samples, inside the drawing area and clear of the label placed before it, with a leader to the point.
-function CurveLayer({ panel }: { panel: (typeof panels)[number] }) {
+function LabelLayer({ panel }: { panel: (typeof panels)[number] }) {
   const xScale = useXScale() as (v: number) => number;
   const yScale = useYScale() as (v: number) => number;
   const area = useDrawingArea();
   const pts = panel.rows.map((d) => [xScale(d[X]), yScale(d[Y])]);
   const [sx, sy] = pts[0];
   const [ex, ey] = pts[pts.length - 1];
-  const [px, py] = pts[pts.length - 2];
-  const angle = (Math.atan2(ey - py, ex - px) * 180) / Math.PI;
   const labels = [
     { x: sx, y: sy, text: `start, ${T} = ${panel.tStart.toFixed(2)}` },
     { x: ex, y: ey, text: `end, ${T} = ${panel.tEnd.toFixed(2)}` },
@@ -137,27 +156,6 @@ function CurveLayer({ panel }: { panel: (typeof panels)[number] }) {
   }, []);
   return (
     <g>
-      {pts.slice(1).map(([x2, y2], i) => (
-        <line
-          key={i}
-          x1={pts[i][0]}
-          y1={pts[i][1]}
-          x2={x2}
-          y2={y2}
-          stroke={panel.colors[i + 1]}
-          strokeWidth={LINE_WIDTH}
-          strokeLinecap="round"
-        />
-      ))}
-      {/* Arrow tip on the last point; the start dot comes after it so a closed curve shows both */}
-      <path
-        d="M 0 0 L -24 -10 L -24 10 Z"
-        transform={`translate(${ex}, ${ey}) rotate(${angle})`}
-        fill={panel.colors[panel.colors.length - 1]}
-        stroke={t.pageBg}
-        strokeWidth={2}
-      />
-      <circle cx={sx} cy={sy} r={8} fill={panel.colors[0]} stroke={t.pageBg} strokeWidth={2.5} />
       {labels.map((lab) => (
         <g key={lab.text}>
           <line
@@ -209,10 +207,11 @@ export default function Chart() {
               height={panelH}
               margin={MARGIN}
               skipAnimation
-              series={[]}
+              series={panel.series}
               xAxis={[
                 {
                   scaleType: "linear",
+                  data: panel.xData,
                   min: panel.xDomain[0],
                   max: panel.xDomain[1],
                   domainLimit: "strict",
@@ -238,10 +237,16 @@ export default function Chart() {
                 "& .MuiChartsAxis-line": { stroke: t.inkSoft },
                 "& .MuiChartsAxis-tick": { stroke: t.inkSoft },
                 "& .MuiChartsGrid-line": { stroke: t.grid, strokeWidth: 1 },
+                "& .MuiLineChart-line": { strokeWidth: LINE_WIDTH, strokeLinecap: "round" },
+                "& .MuiLineChart-mark": { r: MARK_R, strokeWidth: 2.5, stroke: t.pageBg },
+                '& .MuiLineChart-mark[data-series="start"]': { fill: panel.series.find((x) => x.id === "start")!.color },
+                '& .MuiLineChart-mark[data-series="end"]': { fill: panel.series.find((x) => x.id === "end")!.color },
               }}
             >
               <ChartsGrid horizontal vertical />
-              <CurveLayer panel={panel} />
+              <LinePlot />
+              <MarkPlot />
+              <LabelLayer panel={panel} />
               <ChartsXAxis />
               <ChartsYAxis />
             </ChartsContainer>
