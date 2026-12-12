@@ -26,9 +26,9 @@ const GOAL_DISC_SHARE = 0.4; // radius of the disc behind the goal letter, share
 const CARD_PAD_CELLS = 0.75; // paper margin around the outer boundary, in cells
 
 // Data: replace these parameters with your own maze size and seed
-const MAZE_WIDTH = 22; // role: width
-const MAZE_HEIGHT = 22; // role: height
-const SEED = 42; // role: seed
+const MAZE_WIDTH = 22; // cells across
+const MAZE_HEIGHT = 22; // cells down
+const SEED = 42; // seeds the maze generator
 
 // Plot: reads only the parameters and the constants above
 // Randomized depth-first search (recursive backtracker, run iteratively): every carved
