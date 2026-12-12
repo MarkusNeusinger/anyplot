@@ -3,8 +3,7 @@
 // Library: muix 9.18.1 | JavaScript 22.23.5
 // Quality: 80/100 | Updated: 2026-12-12
 
-import { ChartsContainer } from "@mui/x-charts/ChartsContainer";
-import { useDrawingArea } from "@mui/x-charts/hooks";
+import { BarChart } from "@mui/x-charts/BarChart";
 import { getLuminance, lighten } from "@mui/material/styles";
 
 const t = window.ANYPLOT_TOKENS;
@@ -17,10 +16,8 @@ const ROOT_FILL = window.ANYPLOT_THEME === "dark" ? "#A8A79F" : "#6B6A63";
 const FIXED_DARK_TEXT = "#1A1A17";
 const FIXED_LIGHT_TEXT = "#FAF8F1";
 const TINT_STEP = 0.24;
-const ROW_GUTTER = 5;
-const COL_GUTTER = 2;
+const ROW_GAP_RATIO = 0.04;
 const LABEL_FONT_SIZE = [20, 16, 15, 14];
-const SUBLABEL_FONT_SIZE = 14;
 const CHAR_WIDTH_RATIO = 0.56;
 
 // Columns: set these to your data's column names
@@ -95,207 +92,114 @@ const data: Array<{
 
 // Plot: reads only data and the constants above
 const unitMatch = VALUE.match(/\(([^)]+)\)/);
-const valueUnit = unitMatch ? unitMatch[1] : "";
-const unitSuffix = valueUnit ? ` ${valueUnit}` : "";
+const unitSuffix = unitMatch ? ` ${unitMatch[1]}` : "";
 
-interface IcicleNode {
-  id: string;
-  name: string;
-  parentId: string;
-  value: number;
-  depth: number;
-  childrenIds: string[];
-  branchColor: string;
-  x0Norm: number;
-  x1Norm: number;
-  fill: string;
-  textFill: string;
-  parentValue: number;
-}
-
-const nodeById = new Map<string, IcicleNode>();
-for (let i = 0; i < data.length; i += 1) {
-  const row = data[i];
-  nodeById.set(row[NAME], {
-    id: row[NAME],
-    name: row[NAME],
-    parentId: row[PARENT] ?? "",
-    value: row[VALUE] ?? 0,
-    depth: 0,
-    childrenIds: [],
-    branchColor: ROOT_FILL,
-    x0Norm: 0,
-    x1Norm: 1,
-    fill: ROOT_FILL,
-    textFill: FIXED_LIGHT_TEXT,
-    parentValue: 0,
-  });
-}
-
-let rootId = "";
-for (let i = 0; i < data.length; i += 1) {
-  const row = data[i];
-  const node = nodeById.get(row[NAME])!;
-  const parent = nodeById.get(node.parentId);
-  if (parent) {
-    parent.childrenIds.push(node.id);
-  } else if (!rootId) {
-    rootId = node.id;
+// Layout: each node's depth, its summed size and its start along the width.
+// A parent always precedes its children in the records, so one forward pass
+// gives depth, one reverse pass sums the sizes bottom-up, and a second forward
+// pass places each child after its earlier siblings.
+const depth: Record<string, number> = {};
+const size: Record<string, number> = {};
+const start: Record<string, number> = {};
+const cursor: Record<string, number> = {};
+const fill: Record<string, string> = {};
+const branch: Record<string, string> = {};
+const topLevel: string[] = [];
+// Keep only rows whose parent is present (earlier in the records) and that are named
+const known = new Set<string>();
+const up: Record<string, string | null> = {};
+const nodes = data.filter((d) => {
+  const isRoot = known.size === 0;
+  const ok = d[NAME] != null && (isRoot || (d[PARENT] != null && known.has(d[PARENT])));
+  if (ok) {
+    known.add(d[NAME]);
+    up[d[NAME]] = isRoot ? null : d[PARENT];
   }
-}
+  return ok;
+});
+nodes.forEach((d) => {
+  const parent = up[d[NAME]];
+  depth[d[NAME]] = parent === null ? 0 : depth[parent] + 1;
+  size[d[NAME]] = d[VALUE] ?? 0;
+});
+[...nodes].reverse().forEach((d) => {
+  const parent = up[d[NAME]];
+  if (parent !== null) size[parent] += size[d[NAME]];
+});
+const total = size[nodes[0][NAME]];
 
-// Topological BFS order from root
-const bfsOrder: IcicleNode[] = [];
-const queue: string[] = [rootId];
-while (queue.length > 0) {
-  const curId = queue.shift()!;
-  const cur = nodeById.get(curId)!;
-  bfsOrder.push(cur);
-  for (let c = 0; c < cur.childrenIds.length; c += 1) {
-    const child = nodeById.get(cur.childrenIds[c])!;
-    child.depth = cur.depth + 1;
-    queue.push(child.id);
-  }
-}
-
-// Bottom-up sum of leaf sizes
-for (let i = bfsOrder.length - 1; i >= 0; i -= 1) {
-  const node = bfsOrder[i];
-  if (node.childrenIds.length > 0) {
-    let sum = 0;
-    for (let c = 0; c < node.childrenIds.length; c += 1) {
-      sum += nodeById.get(node.childrenIds[c])!.value;
+nodes.forEach((d) => {
+  const name = d[NAME];
+  const parent = up[name];
+  if (parent === null) {
+    start[name] = 0;
+    fill[name] = ROOT_FILL;
+  } else {
+    start[name] = cursor[parent];
+    cursor[parent] += size[name];
+    if (depth[name] === 1) {
+      branch[name] = t.palette[topLevel.length % t.palette.length];
+      topLevel.push(name);
+    } else {
+      branch[name] = branch[parent];
     }
-    node.value = sum;
+    fill[name] = lighten(branch[name], (depth[name] - 1) * TINT_STEP);
   }
-}
-
-// Top-down branch color assignment and normalized [0, 1] partition
-const rootNode = nodeById.get(rootId)!;
-const topDirs = rootNode.childrenIds.map((id, idx) => {
-  const dir = nodeById.get(id)!;
-  dir.branchColor = t.palette[idx % t.palette.length];
-  return dir;
+  cursor[name] = start[name];
 });
 
-for (let i = 0; i < bfsOrder.length; i += 1) {
-  const node = bfsOrder[i];
-  if (node.depth >= 2) {
-    const parent = nodeById.get(node.parentId)!;
-    node.branchColor = parent.branchColor;
-  }
-  node.parentValue = nodeById.get(node.parentId)?.value ?? node.value;
+// Rows of a stacked horizontal bar chart: one series per node (plus a
+// transparent spacer where a branch ends early), valued only in its own row.
+const rows = [...new Set(nodes.map((d) => depth[d[NAME]]))];
+const series: Array<Record<string, unknown>> = [];
+const labelColor: Record<string, string> = {};
+rows.forEach((row) => {
+  let filled = 0;
+  nodes
+    .filter((d) => depth[d[NAME]] === row)
+    .sort((a, b) => start[a[NAME]] - start[b[NAME]])
+    .forEach((d) => {
+      const name = d[NAME];
+      if (start[name] > filled) {
+        series.push({
+          id: `gap-${row}-${filled}`,
+          stack: "tree",
+          color: "transparent",
+          data: rows.map((r) => (r === row ? start[name] - filled : null)),
+        });
+      }
+      const pct = up[name] === null ? 100 : Math.round((size[name] / size[up[name]!]) * 100);
+      const fontSize = LABEL_FONT_SIZE[Math.min(row, LABEL_FONT_SIZE.length - 1)];
+      labelColor[name] = getLuminance(fill[name]) > 0.18 ? FIXED_DARK_TEXT : FIXED_LIGHT_TEXT;
+      series.push({
+        id: name,
+        stack: "tree",
+        label: name,
+        color: fill[name],
+        data: rows.map((r) => (r === row ? size[name] : null)),
+        valueFormatter: (v: number | null) => `${v}${unitSuffix} (${pct}% of parent)`,
+        barLabel: (_: unknown, ctx: { bar: { width: number } }) => {
+          const text = row === 0 ? `${name} · ${size[name].toLocaleString()}${unitSuffix} total` : name;
+          return ctx.bar.width - 16 >= text.length * fontSize * CHAR_WIDTH_RATIO ? text : null;
+        },
+      });
+      filled = start[name] + size[name];
+    });
+});
 
-  let cx = node.x0Norm;
-  const span = node.x1Norm - node.x0Norm;
-  for (let c = 0; c < node.childrenIds.length; c += 1) {
-    const child = nodeById.get(node.childrenIds[c])!;
-    const w = node.value > 0 ? (child.value / node.value) * span : 0;
-    child.x0Norm = cx;
-    child.x1Norm = cx + w;
-    cx += w;
-  }
-
-  // Tint the branch hue lighter per depth; label ink by luminance
-  const hex = node.depth === 0 ? ROOT_FILL : node.branchColor;
-  const tintFactor = node.depth === 0 ? 0 : (node.depth - 1) * TINT_STEP;
-  node.fill = lighten(hex, tintFactor);
-  node.textFill = getLuminance(node.fill) > 0.18 ? FIXED_DARK_TEXT : FIXED_LIGHT_TEXT;
-}
-
-const maxDepth = Math.max(...bfsOrder.map((n) => n.depth));
-const DEPTH_COUNT = maxDepth + 1;
-const leafCount = bfsOrder.filter((n) => n.childrenIds.length === 0).length;
-
-function IcicleLayer() {
-  const { left, top, width, height } = useDrawingArea();
-  const rowH = height / DEPTH_COUNT;
-
-  return (
-    <g>
-      {bfsOrder.map((node) => {
-        const x = left + node.x0Norm * width + COL_GUTTER / 2;
-        const w = Math.max(0, (node.x1Norm - node.x0Norm) * width - COL_GUTTER);
-        const y = top + node.depth * rowH + ROW_GUTTER / 2;
-        const h = rowH - ROW_GUTTER;
-        const fontSize =
-          LABEL_FONT_SIZE[
-            Math.min(node.depth, LABEL_FONT_SIZE.length - 1)
-          ];
-
-        const labelText =
-          node.depth === 0
-            ? `${node.name} · ${node.value.toLocaleString()}${unitSuffix} total`
-            : node.name;
-        const subText =
-          node.depth === 0 ? "" : `${node.value.toLocaleString()}${unitSuffix}`;
-        const pct =
-          node.parentValue > 0
-            ? ((node.value / node.parentValue) * 100).toFixed(0)
-            : "100";
-
-        const showLabel =
-          w - 12 >= labelText.length * fontSize * CHAR_WIDTH_RATIO &&
-          h >= fontSize + 6;
-        const showSub =
-          showLabel &&
-          subText.length > 0 &&
-          h >= fontSize + SUBLABEL_FONT_SIZE + 12 &&
-          w - 12 >= subText.length * SUBLABEL_FONT_SIZE * CHAR_WIDTH_RATIO;
-
-        return (
-          <g key={node.id}>
-            <rect
-              x={x}
-              y={y}
-              width={w}
-              height={h}
-              fill={node.fill}
-              stroke={t.pageBg}
-              strokeWidth={1.5}
-              rx={2}
-            >
-              <title>
-                {node.id}: {node.value.toLocaleString()}
-                {unitSuffix} ({pct}% of parent)
-              </title>
-            </rect>
-            {showLabel && (
-              <text
-                x={x + 8}
-                y={y + fontSize + 5}
-                fontSize={fontSize}
-                fontWeight={showSub || node.depth <= 1 ? 600 : 500}
-                fill={node.textFill}
-                pointerEvents="none"
-              >
-                {labelText}
-              </text>
-            )}
-            {showSub && (
-              <text
-                x={x + 8}
-                y={y + fontSize + SUBLABEL_FONT_SIZE + 9}
-                fontSize={SUBLABEL_FONT_SIZE}
-                fontFamily={MONO}
-                fill={node.textFill}
-                opacity={0.88}
-                pointerEvents="none"
-              >
-                {subText}
-              </text>
-            )}
-          </g>
-        );
-      })}
-    </g>
-  );
-}
+// Label ink per node (by the fill's luminance) and font size per depth
+const labelStyles: Record<string, unknown> = {};
+nodes.forEach((d) => {
+  labelStyles[`& [data-series="${d[NAME]}"] .MuiBarChart-label`] = {
+    fill: labelColor[d[NAME]],
+    fontSize: LABEL_FONT_SIZE[Math.min(depth[d[NAME]], LABEL_FONT_SIZE.length - 1)],
+    fontWeight: depth[d[NAME]] <= 1 ? 600 : 500,
+  };
+});
 
 export default function Chart() {
   const { width, height } = window.ANYPLOT_SIZE;
   const headerHeight = 84;
-  const chartHeight = height - headerHeight;
 
   return (
     <div
@@ -321,57 +225,26 @@ export default function Chart() {
         }}
       >
         <div>
-          <div
-            style={{
-              fontSize: 22,
-              fontWeight: 700,
-              color: t.ink,
-              lineHeight: 1.2,
-            }}
-          >
+          <div style={{ fontSize: 22, fontWeight: 700, color: t.ink, lineHeight: 1.2 }}>
             icicle-basic · javascript · muix · anyplot.ai
           </div>
-          <div
-            style={{
-              fontSize: 14,
-              color: t.inkSoft,
-              marginTop: 4,
-              fontFamily: MONO,
-            }}
-          >
-            {DEPTH_COUNT} levels · {leafCount} leaves ·{" "}
-            {rootNode.value.toLocaleString()}
+          <div style={{ fontSize: 14, color: t.inkSoft, marginTop: 4, fontFamily: MONO }}>
+            {rows.length} levels · {nodes.filter((d) => !nodes.some((c) => up[c[NAME]] === d[NAME])).length} leaves ·{" "}
+            {total.toLocaleString()}
             {unitSuffix} total · width ∝ {VALUE}
           </div>
         </div>
 
-        <div
-          style={{
-            display: "flex",
-            alignItems: "center",
-            gap: 20,
-            fontSize: 14,
-            color: t.ink,
-          }}
-        >
-          {topDirs.map((dir) => (
-            <div
-              key={dir.id}
-              style={{ display: "flex", alignItems: "center", gap: 8 }}
-            >
+        <div style={{ display: "flex", alignItems: "center", gap: 20, fontSize: 14, color: t.ink }}>
+          {topLevel.map((name) => (
+            <div key={name} style={{ display: "flex", alignItems: "center", gap: 8 }}>
               <span
-                style={{
-                  width: 14,
-                  height: 14,
-                  borderRadius: 3,
-                  background: dir.branchColor,
-                  display: "inline-block",
-                }}
+                style={{ width: 14, height: 14, borderRadius: 3, background: branch[name], display: "inline-block" }}
               />
               <span>
-                <strong style={{ fontWeight: 600 }}>{dir.name}</strong>{" "}
+                <strong style={{ fontWeight: 600 }}>{name}</strong>{" "}
                 <span style={{ color: t.inkSoft, fontFamily: MONO }}>
-                  ({dir.value.toLocaleString()}
+                  ({size[name].toLocaleString()}
                   {unitSuffix})
                 </span>
               </span>
@@ -380,17 +253,21 @@ export default function Chart() {
         </div>
       </div>
 
-      <ChartsContainer
+      <BarChart
+        layout="horizontal"
         width={width}
-        height={chartHeight}
-        series={[]}
-        xAxis={[{ position: "none" }]}
-        yAxis={[{ position: "none" }]}
+        height={height - headerHeight}
+        series={series as never}
+        xAxis={[{ min: 0, max: total, position: "none" }]}
+        yAxis={[{ scaleType: "band", data: rows, categoryGapRatio: ROW_GAP_RATIO, position: "none" }]}
         margin={{ top: 8, right: 24, bottom: 20, left: 24 }}
+        hideLegend
         skipAnimation
-      >
-        <IcicleLayer />
-      </ChartsContainer>
+        sx={{
+          "& .MuiBarChart-element": { stroke: t.pageBg, strokeWidth: 1.5 },
+          ...labelStyles,
+        }}
+      />
     </div>
   );
 }
