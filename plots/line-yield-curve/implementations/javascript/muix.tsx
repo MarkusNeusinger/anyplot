@@ -40,7 +40,7 @@ const data = (() => {
 // Plot: reads only data and the constants above
 const unit = YIELD.match(/\(([^)]+)\)/)?.[1] ?? "";
 const dates = [...new Set(data.map((d) => d[DATE]))];
-const maturityYears = [...new Set(data.map((d) => d[MATURITY_YEARS]))].sort((a, b) => a - b);
+const maturityYears = [...new Set(data.map((d) => d[MATURITY_YEARS]).filter((v) => Number.isFinite(v)))].sort((a, b) => a - b);
 const labelByYears = new Map(data.map((d) => [d[MATURITY_YEARS], d[MATURITY]]));
 
 // Inverted span of each curve, by rule: from its highest yield to the lowest yield at a longer maturity,
@@ -48,7 +48,7 @@ const labelByYears = new Map(data.map((d) => [d[MATURITY_YEARS], d[MATURITY]]));
 // inverted beyond a maturity when the span starts further out, and normal when it has no span.
 const curves = dates.map((date, i) => {
   const rows = data
-    .filter((d) => d[DATE] === date && d[YIELD] != null)
+    .filter((d) => d[DATE] === date && Number.isFinite(d[YIELD]) && Number.isFinite(d[MATURITY_YEARS]))
     .sort((a, b) => a[MATURITY_YEARS] - b[MATURITY_YEARS]);
   const ys = rows.map((d) => d[YIELD]);
   const peak = ys.indexOf(Math.max(...ys));
@@ -80,7 +80,7 @@ const inversions = curves
     };
   });
 
-const allYields = data.map((d) => d[YIELD]).filter((v) => v != null);
+const allYields = data.map((d) => d[YIELD]).filter((v) => Number.isFinite(v));
 const yLow = Math.min(...allYields);
 const yHigh = Math.max(...allYields);
 const yPad = (yHigh - yLow) * Y_PAD_SHARE;
