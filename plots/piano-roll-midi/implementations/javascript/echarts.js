@@ -1,7 +1,7 @@
 // anyplot.ai
 // piano-roll-midi: MIDI Piano Roll Visualization
-// Library: echarts 5.5.1 | JavaScript 22.22.3
-// Quality: 92/100 | Created: 2026-06-03
+// Library: echarts 6.1.0 | JavaScript 22.23.5
+// Quality: 87/100 | Updated: 2026-12-12
 
 const t = window.ANYPLOT_TOKENS;
 
@@ -40,25 +40,26 @@ function isBlackKey(midi) {
   return [1, 3, 6, 8, 10].includes(midi % 12);
 }
 
-function hexRgb(hex) {
-  return [
-    parseInt(hex.slice(1, 3), 16),
-    parseInt(hex.slice(3, 5), 16),
-    parseInt(hex.slice(5, 7), 16),
-  ];
+// Imprint marks ramp (t.seqMarks stops), sampled at a normalised value 0..1
+function rampAt(v) {
+  const stops = t.seqMarks;
+  const x = Math.min(1, Math.max(0, v));
+  const i = Math.max(1, stops.findIndex(([p]) => p >= x));
+  const [[p0, c0], [p1, c1]] = [stops[i - 1], stops[i]];
+  const f = (x - p0) / (p1 - p0);
+  const ch = (c, k) => parseInt(c.slice(1 + 2 * k, 3 + 2 * k), 16);
+  return '#' + [0, 1, 2].map(k => Math.round(ch(c0, k) + (ch(c1, k) - ch(c0, k)) * f).toString(16).padStart(2, '0')).join('');
 }
 
-// Imprint sequential colormap: low velocity → t.seq[0] (green), high → t.seq[1] (blue)
-function velColor(vel) {
-  const r = Math.min(vel / 127, 1);
-  const c0 = hexRgb(t.seq[0]);
-  const c1 = hexRgb(t.seq[1]);
-  return `rgb(${Math.round(c0[0] + r * (c1[0] - c0[0]))},${Math.round(c0[1] + r * (c1[1] - c0[1]))},${Math.round(c0[2] + r * (c1[2] - c0[2]))})`;
-}
+// Velocity spans the data's own range so the whole ramp is used
+const velocities = notes.map(n => n[3]);
+const minVel = Math.min(...velocities);
+const maxVel = Math.max(...velocities);
+const velColor = vel => rampAt((vel - minVel) / (maxVel - minVel));
 
 const isDark = window.ANYPLOT_THEME === 'dark';
 // Subtle shading for black-key rows (mirrors DAW piano keyboard layout)
-const blackKeyBg = isDark ? 'rgba(240,239,232,0.07)' : 'rgba(26,26,23,0.08)';
+const blackKeyBg = isDark ? 'rgba(240,239,232,0.11)' : 'rgba(26,26,23,0.11)';
 
 // Black-key pitches in the display range
 const blackKeyPitches = [];
@@ -121,7 +122,7 @@ chart.setOption({
     textStyle: { color: t.ink, fontSize: 22, fontWeight: 'bold' },
   },
 
-  grid: { left: 95, right: 115, top: 80, bottom: 75 },
+  grid: { left: 100, right: 130, top: 80, bottom: 75 },
 
   xAxis: {
     type: 'value',
@@ -131,11 +132,11 @@ chart.setOption({
     minorTick: { show: true, splitNumber: 4 },
     name: 'Measure',
     nameLocation: 'middle',
-    nameGap: 48,
-    nameTextStyle: { color: t.inkSoft, fontSize: 16 },
+    nameGap: 52,
+    nameTextStyle: { color: t.ink, fontSize: 20 },
     axisLabel: {
       color: t.inkSoft,
-      fontSize: 13,
+      fontSize: 16,
       // Label each measure start: M1 … M5
       formatter: val => val <= TOTAL_BEATS ? `M${val / 4 + 1}` : '',
     },
@@ -159,11 +160,11 @@ chart.setOption({
     interval: 1,
     name: 'Pitch',
     nameLocation: 'middle',
-    nameGap: 72,
-    nameTextStyle: { color: t.inkSoft, fontSize: 16 },
+    nameGap: 76,
+    nameTextStyle: { color: t.ink, fontSize: 20 },
     axisLabel: {
       color: t.inkSoft,
-      fontSize: 11,
+      fontSize: 15,
       // Show note name only for white keys; leave black-key rows unlabeled
       formatter: val => {
         const m = Math.round(val);
@@ -181,32 +182,30 @@ chart.setOption({
   graphic: [
     {
       type: 'text',
-      right: 18, top: 86,
-      style: { text: 'Velocity', fill: t.inkSoft, fontSize: 13, fontWeight: 'bold' },
+      right: 22, top: 86,
+      style: { text: 'Velocity', fill: t.ink, fontSize: 16, fontWeight: 'bold' },
     },
     {
       type: 'text',
-      right: 26, top: 108,
-      style: { text: 'ff', fill: t.inkSoft, fontSize: 11 },
+      right: 40, top: 112,
+      style: { text: `ff (${maxVel})`, fill: t.inkSoft, fontSize: 14 },
     },
     {
       type: 'rect',
-      right: 20, top: 126,
-      shape: { width: 14, height: 120 },
+      right: 44, top: 134,
+      shape: { width: 28, height: 140 },
       style: {
         fill: {
           type: 'linear', x: 0, y: 0, x2: 0, y2: 1,
-          colorStops: [
-            { offset: 0, color: t.seq[1] },  // blue at top = loud
-            { offset: 1, color: t.seq[0] },  // green at bottom = soft
-          ],
+          // loud at the top, soft at the bottom, on the marks ramp
+          colorStops: [...t.seqMarks].reverse().map(([p, c]) => ({ offset: 1 - p, color: c })),
         },
       },
     },
     {
       type: 'text',
-      right: 26, top: 252,
-      style: { text: 'pp', fill: t.inkSoft, fontSize: 11 },
+      right: 40, top: 282,
+      style: { text: `pp (${minVel})`, fill: t.inkSoft, fontSize: 14 },
     },
   ],
 
