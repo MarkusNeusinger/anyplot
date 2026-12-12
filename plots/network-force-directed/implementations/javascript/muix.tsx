@@ -32,122 +32,99 @@ const MAX_NODE_R_SPAN = 16;
 const HUB_HALO_OFFSET = 7;
 
 // Columns: set these to your data's column names
-const NODE = "Researcher"; // role: node
-const GROUP = "Research field"; // role: group
 const SOURCE = "Source researcher"; // role: source
 const TARGET = "Target researcher"; // role: target
 const WEIGHT = "Co-authored papers"; // role: weight
+const SOURCE_GROUP = "Source field"; // role: source_group
+const TARGET_GROUP = "Target field"; // role: target_group
 
-// Data: replace this block with your own records
-const nodes: Array<Record<string, string>> = [
-  // Machine Learning (8 researchers)
-  { [NODE]: "Okafor", [GROUP]: "Machine Learning" },
-  { [NODE]: "Lindqvist", [GROUP]: "Machine Learning" },
-  { [NODE]: "Tanaka", [GROUP]: "Machine Learning" },
-  { [NODE]: "Moreau", [GROUP]: "Machine Learning" },
-  { [NODE]: "Haddad", [GROUP]: "Machine Learning" },
-  { [NODE]: "Silva", [GROUP]: "Machine Learning" },
-  { [NODE]: "Kowalski", [GROUP]: "Machine Learning" },
-  { [NODE]: "Brennan", [GROUP]: "Machine Learning" },
-
-  // Robotics (6 researchers)
-  { [NODE]: "Nakamura", [GROUP]: "Robotics" },
-  { [NODE]: "Fischer", [GROUP]: "Robotics" },
-  { [NODE]: "Adeyemi", [GROUP]: "Robotics" },
-  { [NODE]: "Rossi", [GROUP]: "Robotics" },
-  { [NODE]: "Petrov", [GROUP]: "Robotics" },
-  { [NODE]: "Chen", [GROUP]: "Robotics" },
-
-  // Bioinformatics (7 researchers)
-  { [NODE]: "Iyer", [GROUP]: "Bioinformatics" },
-  { [NODE]: "Novak", [GROUP]: "Bioinformatics" },
-  { [NODE]: "Garcia", [GROUP]: "Bioinformatics" },
-  { [NODE]: "Holm", [GROUP]: "Bioinformatics" },
-  { [NODE]: "Abiodun", [GROUP]: "Bioinformatics" },
-  { [NODE]: "Larsen", [GROUP]: "Bioinformatics" },
-  { [NODE]: "Wojcik", [GROUP]: "Bioinformatics" },
-
-  // Network Science (5 researchers)
-  { [NODE]: "Varga", [GROUP]: "Network Science" },
-  { [NODE]: "Duarte", [GROUP]: "Network Science" },
-  { [NODE]: "Sato", [GROUP]: "Network Science" },
-  { [NODE]: "Keller", [GROUP]: "Network Science" },
-  { [NODE]: "Amari", [GROUP]: "Network Science" },
-
-  // Cryptography (6 researchers)
-  { [NODE]: "Ivanova", [GROUP]: "Cryptography" },
-  { [NODE]: "Osei", [GROUP]: "Cryptography" },
-  { [NODE]: "Bauer", [GROUP]: "Cryptography" },
-  { [NODE]: "Mendez", [GROUP]: "Cryptography" },
-  { [NODE]: "Park", [GROUP]: "Cryptography" },
-  { [NODE]: "Quinn", [GROUP]: "Cryptography" },
-];
+// Data: replace this block with your own records, one object per co-authorship
+const ML = "Machine Learning";
+const RO = "Robotics";
+const BI = "Bioinformatics";
+const NS = "Network Science";
+const CR = "Cryptography";
 
 const data: Array<Record<string, string | number>> = [
   // Machine Learning: a lab lead with a dense core and two sub-teams
-  { [SOURCE]: "Okafor", [TARGET]: "Lindqvist", [WEIGHT]: 6 },
-  { [SOURCE]: "Okafor", [TARGET]: "Tanaka", [WEIGHT]: 4 },
-  { [SOURCE]: "Okafor", [TARGET]: "Moreau", [WEIGHT]: 3 },
-  { [SOURCE]: "Okafor", [TARGET]: "Haddad", [WEIGHT]: 2 },
-  { [SOURCE]: "Lindqvist", [TARGET]: "Tanaka", [WEIGHT]: 3 },
-  { [SOURCE]: "Lindqvist", [TARGET]: "Silva", [WEIGHT]: 2 },
-  { [SOURCE]: "Tanaka", [TARGET]: "Kowalski", [WEIGHT]: 1 },
-  { [SOURCE]: "Silva", [TARGET]: "Kowalski", [WEIGHT]: 4 },
-  { [SOURCE]: "Silva", [TARGET]: "Haddad", [WEIGHT]: 1 },
-  { [SOURCE]: "Haddad", [TARGET]: "Brennan", [WEIGHT]: 2 },
-  { [SOURCE]: "Moreau", [TARGET]: "Brennan", [WEIGHT]: 1 },
+  { [SOURCE]: "Okafor", [TARGET]: "Lindqvist", [WEIGHT]: 6, [SOURCE_GROUP]: ML, [TARGET_GROUP]: ML },
+  { [SOURCE]: "Okafor", [TARGET]: "Tanaka", [WEIGHT]: 4, [SOURCE_GROUP]: ML, [TARGET_GROUP]: ML },
+  { [SOURCE]: "Okafor", [TARGET]: "Moreau", [WEIGHT]: 3, [SOURCE_GROUP]: ML, [TARGET_GROUP]: ML },
+  { [SOURCE]: "Okafor", [TARGET]: "Haddad", [WEIGHT]: 2, [SOURCE_GROUP]: ML, [TARGET_GROUP]: ML },
+  { [SOURCE]: "Lindqvist", [TARGET]: "Tanaka", [WEIGHT]: 3, [SOURCE_GROUP]: ML, [TARGET_GROUP]: ML },
+  { [SOURCE]: "Lindqvist", [TARGET]: "Silva", [WEIGHT]: 2, [SOURCE_GROUP]: ML, [TARGET_GROUP]: ML },
+  { [SOURCE]: "Tanaka", [TARGET]: "Kowalski", [WEIGHT]: 1, [SOURCE_GROUP]: ML, [TARGET_GROUP]: ML },
+  { [SOURCE]: "Silva", [TARGET]: "Kowalski", [WEIGHT]: 4, [SOURCE_GROUP]: ML, [TARGET_GROUP]: ML },
+  { [SOURCE]: "Silva", [TARGET]: "Haddad", [WEIGHT]: 1, [SOURCE_GROUP]: ML, [TARGET_GROUP]: ML },
+  { [SOURCE]: "Haddad", [TARGET]: "Brennan", [WEIGHT]: 2, [SOURCE_GROUP]: ML, [TARGET_GROUP]: ML },
+  { [SOURCE]: "Moreau", [TARGET]: "Brennan", [WEIGHT]: 1, [SOURCE_GROUP]: ML, [TARGET_GROUP]: ML },
 
   // Robotics: two close collaborators carry the group
-  { [SOURCE]: "Nakamura", [TARGET]: "Fischer", [WEIGHT]: 5 },
-  { [SOURCE]: "Nakamura", [TARGET]: "Adeyemi", [WEIGHT]: 2 },
-  { [SOURCE]: "Fischer", [TARGET]: "Rossi", [WEIGHT]: 3 },
-  { [SOURCE]: "Fischer", [TARGET]: "Petrov", [WEIGHT]: 2 },
-  { [SOURCE]: "Rossi", [TARGET]: "Petrov", [WEIGHT]: 4 },
-  { [SOURCE]: "Adeyemi", [TARGET]: "Chen", [WEIGHT]: 1 },
-  { [SOURCE]: "Petrov", [TARGET]: "Chen", [WEIGHT]: 2 },
+  { [SOURCE]: "Nakamura", [TARGET]: "Fischer", [WEIGHT]: 5, [SOURCE_GROUP]: RO, [TARGET_GROUP]: RO },
+  { [SOURCE]: "Nakamura", [TARGET]: "Adeyemi", [WEIGHT]: 2, [SOURCE_GROUP]: RO, [TARGET_GROUP]: RO },
+  { [SOURCE]: "Fischer", [TARGET]: "Rossi", [WEIGHT]: 3, [SOURCE_GROUP]: RO, [TARGET_GROUP]: RO },
+  { [SOURCE]: "Fischer", [TARGET]: "Petrov", [WEIGHT]: 2, [SOURCE_GROUP]: RO, [TARGET_GROUP]: RO },
+  { [SOURCE]: "Rossi", [TARGET]: "Petrov", [WEIGHT]: 4, [SOURCE_GROUP]: RO, [TARGET_GROUP]: RO },
+  { [SOURCE]: "Adeyemi", [TARGET]: "Chen", [WEIGHT]: 1, [SOURCE_GROUP]: RO, [TARGET_GROUP]: RO },
+  { [SOURCE]: "Petrov", [TARGET]: "Chen", [WEIGHT]: 2, [SOURCE_GROUP]: RO, [TARGET_GROUP]: RO },
 
   // Bioinformatics: a star around one core-facility head
-  { [SOURCE]: "Iyer", [TARGET]: "Novak", [WEIGHT]: 4 },
-  { [SOURCE]: "Iyer", [TARGET]: "Garcia", [WEIGHT]: 5 },
-  { [SOURCE]: "Iyer", [TARGET]: "Holm", [WEIGHT]: 3 },
-  { [SOURCE]: "Iyer", [TARGET]: "Abiodun", [WEIGHT]: 2 },
-  { [SOURCE]: "Iyer", [TARGET]: "Larsen", [WEIGHT]: 3 },
-  { [SOURCE]: "Iyer", [TARGET]: "Wojcik", [WEIGHT]: 1 },
-  { [SOURCE]: "Novak", [TARGET]: "Garcia", [WEIGHT]: 2 },
-  { [SOURCE]: "Holm", [TARGET]: "Larsen", [WEIGHT]: 2 },
-  { [SOURCE]: "Abiodun", [TARGET]: "Wojcik", [WEIGHT]: 3 },
+  { [SOURCE]: "Iyer", [TARGET]: "Novak", [WEIGHT]: 4, [SOURCE_GROUP]: BI, [TARGET_GROUP]: BI },
+  { [SOURCE]: "Iyer", [TARGET]: "Garcia", [WEIGHT]: 5, [SOURCE_GROUP]: BI, [TARGET_GROUP]: BI },
+  { [SOURCE]: "Iyer", [TARGET]: "Holm", [WEIGHT]: 3, [SOURCE_GROUP]: BI, [TARGET_GROUP]: BI },
+  { [SOURCE]: "Iyer", [TARGET]: "Abiodun", [WEIGHT]: 2, [SOURCE_GROUP]: BI, [TARGET_GROUP]: BI },
+  { [SOURCE]: "Iyer", [TARGET]: "Larsen", [WEIGHT]: 3, [SOURCE_GROUP]: BI, [TARGET_GROUP]: BI },
+  { [SOURCE]: "Iyer", [TARGET]: "Wojcik", [WEIGHT]: 1, [SOURCE_GROUP]: BI, [TARGET_GROUP]: BI },
+  { [SOURCE]: "Novak", [TARGET]: "Garcia", [WEIGHT]: 2, [SOURCE_GROUP]: BI, [TARGET_GROUP]: BI },
+  { [SOURCE]: "Holm", [TARGET]: "Larsen", [WEIGHT]: 2, [SOURCE_GROUP]: BI, [TARGET_GROUP]: BI },
+  { [SOURCE]: "Abiodun", [TARGET]: "Wojcik", [WEIGHT]: 3, [SOURCE_GROUP]: BI, [TARGET_GROUP]: BI },
 
   // Network Science: a small loop with one outlier
-  { [SOURCE]: "Varga", [TARGET]: "Duarte", [WEIGHT]: 3 },
-  { [SOURCE]: "Duarte", [TARGET]: "Sato", [WEIGHT]: 2 },
-  { [SOURCE]: "Sato", [TARGET]: "Keller", [WEIGHT]: 4 },
-  { [SOURCE]: "Keller", [TARGET]: "Varga", [WEIGHT]: 1 },
-  { [SOURCE]: "Duarte", [TARGET]: "Amari", [WEIGHT]: 2 },
+  { [SOURCE]: "Varga", [TARGET]: "Duarte", [WEIGHT]: 3, [SOURCE_GROUP]: NS, [TARGET_GROUP]: NS },
+  { [SOURCE]: "Duarte", [TARGET]: "Sato", [WEIGHT]: 2, [SOURCE_GROUP]: NS, [TARGET_GROUP]: NS },
+  { [SOURCE]: "Sato", [TARGET]: "Keller", [WEIGHT]: 4, [SOURCE_GROUP]: NS, [TARGET_GROUP]: NS },
+  { [SOURCE]: "Keller", [TARGET]: "Varga", [WEIGHT]: 1, [SOURCE_GROUP]: NS, [TARGET_GROUP]: NS },
+  { [SOURCE]: "Duarte", [TARGET]: "Amari", [WEIGHT]: 2, [SOURCE_GROUP]: NS, [TARGET_GROUP]: NS },
 
   // Cryptography: a tight trio trailing into a chain
-  { [SOURCE]: "Ivanova", [TARGET]: "Osei", [WEIGHT]: 5 },
-  { [SOURCE]: "Ivanova", [TARGET]: "Bauer", [WEIGHT]: 4 },
-  { [SOURCE]: "Osei", [TARGET]: "Bauer", [WEIGHT]: 3 },
-  { [SOURCE]: "Bauer", [TARGET]: "Mendez", [WEIGHT]: 2 },
-  { [SOURCE]: "Mendez", [TARGET]: "Park", [WEIGHT]: 3 },
-  { [SOURCE]: "Park", [TARGET]: "Quinn", [WEIGHT]: 1 },
+  { [SOURCE]: "Ivanova", [TARGET]: "Osei", [WEIGHT]: 5, [SOURCE_GROUP]: CR, [TARGET_GROUP]: CR },
+  { [SOURCE]: "Ivanova", [TARGET]: "Bauer", [WEIGHT]: 4, [SOURCE_GROUP]: CR, [TARGET_GROUP]: CR },
+  { [SOURCE]: "Osei", [TARGET]: "Bauer", [WEIGHT]: 3, [SOURCE_GROUP]: CR, [TARGET_GROUP]: CR },
+  { [SOURCE]: "Bauer", [TARGET]: "Mendez", [WEIGHT]: 2, [SOURCE_GROUP]: CR, [TARGET_GROUP]: CR },
+  { [SOURCE]: "Mendez", [TARGET]: "Park", [WEIGHT]: 3, [SOURCE_GROUP]: CR, [TARGET_GROUP]: CR },
+  { [SOURCE]: "Park", [TARGET]: "Quinn", [WEIGHT]: 1, [SOURCE_GROUP]: CR, [TARGET_GROUP]: CR },
 
   // Cross-field collaborations
-  { [SOURCE]: "Okafor", [TARGET]: "Nakamura", [WEIGHT]: 3 },
-  { [SOURCE]: "Tanaka", [TARGET]: "Iyer", [WEIGHT]: 2 },
-  { [SOURCE]: "Kowalski", [TARGET]: "Fischer", [WEIGHT]: 1 },
-  { [SOURCE]: "Garcia", [TARGET]: "Duarte", [WEIGHT]: 2 },
-  { [SOURCE]: "Sato", [TARGET]: "Silva", [WEIGHT]: 1 },
-  { [SOURCE]: "Keller", [TARGET]: "Mendez", [WEIGHT]: 1 },
-  { [SOURCE]: "Moreau", [TARGET]: "Osei", [WEIGHT]: 2 },
-  { [SOURCE]: "Chen", [TARGET]: "Holm", [WEIGHT]: 1 },
+  { [SOURCE]: "Okafor", [TARGET]: "Nakamura", [WEIGHT]: 3, [SOURCE_GROUP]: ML, [TARGET_GROUP]: RO },
+  { [SOURCE]: "Tanaka", [TARGET]: "Iyer", [WEIGHT]: 2, [SOURCE_GROUP]: ML, [TARGET_GROUP]: BI },
+  { [SOURCE]: "Kowalski", [TARGET]: "Fischer", [WEIGHT]: 1, [SOURCE_GROUP]: ML, [TARGET_GROUP]: RO },
+  { [SOURCE]: "Garcia", [TARGET]: "Duarte", [WEIGHT]: 2, [SOURCE_GROUP]: BI, [TARGET_GROUP]: NS },
+  { [SOURCE]: "Sato", [TARGET]: "Silva", [WEIGHT]: 1, [SOURCE_GROUP]: NS, [TARGET_GROUP]: ML },
+  { [SOURCE]: "Keller", [TARGET]: "Mendez", [WEIGHT]: 1, [SOURCE_GROUP]: NS, [TARGET_GROUP]: CR },
+  { [SOURCE]: "Moreau", [TARGET]: "Osei", [WEIGHT]: 2, [SOURCE_GROUP]: ML, [TARGET_GROUP]: CR },
+  { [SOURCE]: "Chen", [TARGET]: "Holm", [WEIGHT]: 1, [SOURCE_GROUP]: RO, [TARGET_GROUP]: BI },
 ];
 
 // Plot: reads only data and the constants above
+// Nodes and their fields come from the edge rows, in order of first appearance
+const nodes: Array<{ id: string; group: string }> = [];
+const seenNodes = new Set<string>();
+for (const row of data) {
+  for (const [idKey, groupKey] of [
+    [SOURCE, SOURCE_GROUP],
+    [TARGET, TARGET_GROUP],
+  ]) {
+    const id = String(row[idKey]);
+    if (!seenNodes.has(id)) {
+      seenNodes.add(id);
+      nodes.push({ id, group: String(row[groupKey]) });
+    }
+  }
+}
+
 const groups: string[] = [];
-for (const row of nodes) {
-  const grp = String(row[GROUP]);
-  if (!groups.includes(grp)) groups.push(grp);
+for (const node of nodes) {
+  if (!groups.includes(node.group)) groups.push(node.group);
 }
 
 interface ForceNode {
@@ -166,9 +143,7 @@ const nodeIndexById = new Map<string, number>();
 const layoutNodes: ForceNode[] = [];
 const groupCounts = new Array<number>(groups.length).fill(0);
 
-for (const row of nodes) {
-  const id = String(row[NODE]);
-  const grp = String(row[GROUP]);
+for (const { id, group: grp } of nodes) {
   const groupIndex = groups.indexOf(grp);
   const withinIndex = groupCounts[groupIndex];
   groupCounts[groupIndex] += 1;
@@ -387,7 +362,7 @@ function ForceNetworkOverlay() {
             <g>
               <rect
                 x={Number(xScale(node.x)) - (node.groupName.length * 4.4 + 8)}
-                y={Number(yScale(node.y)) - node.radius - 24}
+                y={Number(yScale(node.y)) - node.radius - HUB_HALO_OFFSET - 22}
                 width={node.groupName.length * 8.8 + 16}
                 height={20}
                 rx={4}
@@ -396,7 +371,7 @@ function ForceNetworkOverlay() {
               />
               <text
                 x={xScale(node.x)}
-                y={Number(yScale(node.y)) - node.radius - 10}
+                y={Number(yScale(node.y)) - node.radius - HUB_HALO_OFFSET - 8}
                 textAnchor="middle"
                 fontSize={15}
                 fontWeight={500}
@@ -485,7 +460,7 @@ export default function Chart() {
           color: t.inkSoft,
         }}
       >
-        {`Node size = degree · Halo & label = top hub per ${GROUP} · Edge width = ${WEIGHT} · Dashed = cross-field link`}
+        {`Node size = degree · Halo & label = top hub per research field · Edge width = ${WEIGHT} · Dashed = cross-field link`}
       </div>
     </div>
   );
