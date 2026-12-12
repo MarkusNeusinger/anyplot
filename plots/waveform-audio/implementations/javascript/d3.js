@@ -1,7 +1,7 @@
 // anyplot.ai
 // waveform-audio: Audio Waveform Plot
-// Library: d3 7.9.0 | JavaScript 22.22.3
-// Quality: 88/100 | Created: 2026-06-03
+// Library: d3 7.9.2 | JavaScript 22.23.5
+// Quality: 87/100 | Updated: 2026-12-12
 
 const t = window.ANYPLOT_TOKENS;
 const { width, height } = window.ANYPLOT_SIZE;
@@ -57,7 +57,8 @@ const waveData = Array.from({ length: nBins }, (_, b) => {
   return { tPos: s0 / SR, lo, hi };
 });
 
-// Smooth amplitude envelope (200 pts) for overlay curves
+// Smooth amplitude envelope (200 pts) for overlay curves, scaled to the signal's true peak
+const peakAmp = d3.max(rawAmp, Math.abs);
 const envCurve = Array.from({ length: 200 }, (_, i) => {
   const tv = i / 199 * DUR;
   let peak = 0;
@@ -120,7 +121,7 @@ for (const sign of [1, -1]) {
     .attr("d", d3.line()
       .defined(d => d.env > 0.001)
       .x(d => xScale(d.t))
-      .y(d => yScale(sign * d.env))
+      .y(d => yScale(sign * d.env * peakAmp))
       .curve(d3.curveCatmullRom.alpha(0.5)))
     .attr("fill", "none")
     .attr("stroke", t.palette[0])
@@ -154,7 +155,7 @@ g.selectAll(".syl-lbl").data(SYLS).join("text")
   .attr("y", -26)
   .attr("text-anchor", "middle")
   .attr("fill", t.inkSoft)
-  .style("font-size", "14px")
+  .style("font-size", "17px")
   .text(syl => `${syl.label} · ${syl.f0} Hz`);
 g.selectAll(".syl-tick").data(SYLS).join("line")
   .attr("class", "syl-tick")
