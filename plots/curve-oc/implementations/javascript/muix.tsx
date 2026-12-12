@@ -48,10 +48,10 @@ const data = (() => {
 // Plot: reads only data and the constants above
 // One curve per plan in order of first appearance, on the shared sorted fraction-defective grid
 const plans = [...new Set(data.map((d) => d[PLAN]))];
-const fractions = [...new Set(data.map((d) => d[FRACTION_DEFECTIVE]))].sort((a, b) => a - b);
+const fractions = [...new Set(data.map((d) => d[FRACTION_DEFECTIVE]).filter(Number.isFinite))].sort((a, b) => a - b);
 const acceptanceAt = new Map(data.map((d) => [`${d[PLAN]}|${d[FRACTION_DEFECTIVE]}`, d[ACCEPTANCE]]));
 const curves = plans.map((plan, i) => {
-  const rows = data.filter((d) => d[PLAN] === plan).sort((a, b) => a[FRACTION_DEFECTIVE] - b[FRACTION_DEFECTIVE]);
+  const rows = data.filter((d) => d[PLAN] === plan && Number.isFinite(d[ACCEPTANCE]) && Number.isFinite(d[FRACTION_DEFECTIVE])).sort((a, b) => a[FRACTION_DEFECTIVE] - b[FRACTION_DEFECTIVE]);
   // Acceptance probability at AQL and at LTPD, interpolated between the neighbouring computed points
   const [atAql, atLtpd] = [AQL, LTPD].map((q) => {
     const k = rows.findIndex((d) => d[FRACTION_DEFECTIVE] >= q);
@@ -146,7 +146,10 @@ export default function Chart() {
           id: `plan-${i}`,
           label: c.plan,
           color: c.color,
-          data: fractions.map((x) => acceptanceAt.get(`${c.plan}|${x}`) ?? null),
+          data: fractions.map((x) => {
+            const v = acceptanceAt.get(`${c.plan}|${x}`);
+            return Number.isFinite(v) ? v : null;
+          }),
           curve: "monotoneX" as const,
           showMark: false,
         }))}
