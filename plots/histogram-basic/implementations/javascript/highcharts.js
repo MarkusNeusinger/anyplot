@@ -5,44 +5,39 @@
 
 const t = window.ANYPLOT_TOKENS;
 
-// --- Data (in-memory, deterministic) ----------------------------------------
-// Retail transaction amounts ($), right-skewed: many small purchases, a
-// gradually thinning tail of larger ones — a Gamma(shape=3, scale=40) draw
-// via a sum of exponentials, generated with a fixed-seed LCG.
-let seed = 42;
-function random() {
-  seed = (seed + 0x6d2b79f5) | 0;
-  let z = Math.imul(seed ^ (seed >>> 15), 1 | seed);
-  z = (z + Math.imul(z ^ (z >>> 7), 61 | z)) ^ z;
-  return ((z ^ (z >>> 14)) >>> 0) / 4294967296;
-}
-function exponential(rate) {
-  return -Math.log(1 - random()) / rate;
-}
+// Columns: set these to your data's column names
+const AMOUNT = "Transaction Amount ($)"; // role: values
 
-const SAMPLE_SIZE = 400;
-const GAMMA_SCALE = 40;
-const transactionAmounts = [];
-for (let i = 0; i < SAMPLE_SIZE; i++) {
-  const gamma =
-    exponential(1 / GAMMA_SCALE) +
-    exponential(1 / GAMMA_SCALE) +
-    exponential(1 / GAMMA_SCALE);
-  transactionAmounts.push(gamma);
-}
+// Data: replace this block with your own records, one object per row
+// Retail transaction amounts, right-skewed: many small purchases, a gradually
+// thinning tail of larger ones. A Gamma(shape=3, scale=40) draw via a sum of
+// exponentials, generated with a fixed-seed LCG.
+const data = (() => {
+  let seed = 42;
+  const random = () => {
+    seed = (seed + 0x6d2b79f5) | 0;
+    let z = Math.imul(seed ^ (seed >>> 15), 1 | seed);
+    z = (z + Math.imul(z ^ (z >>> 7), 61 | z)) ^ z;
+    return ((z ^ (z >>> 14)) >>> 0) / 4294967296;
+  };
+  const exponential = (rate) => -Math.log(1 - random()) / rate;
+  const scale = 40;
+  return Array.from({ length: 400 }, () => ({
+    [AMOUNT]:
+      exponential(1 / scale) + exponential(1 / scale) + exponential(1 / scale),
+  }));
+})();
 
-// --- Binning -----------------------------------------------------------------
-const BIN_COUNT = 24;
-const dataMin = Math.min(...transactionAmounts);
-const dataMax = Math.max(...transactionAmounts);
-const binWidth = (dataMax - dataMin) / BIN_COUNT;
+// Plot: reads only data and the constants above
+const amounts = data.map((d) => d[AMOUNT]).filter((v) => v != null);
+const binCount = Math.round(1.2 * Math.sqrt(amounts.length));
+const dataMin = Math.min(...amounts);
+const dataMax = Math.max(...amounts);
+const binWidth = (dataMax - dataMin) / binCount;
 
-const binCounts = new Array(BIN_COUNT).fill(0);
-transactionAmounts.forEach((value) => {
-  const idx = Math.min(
-    BIN_COUNT - 1,
-    Math.floor((value - dataMin) / binWidth)
-  );
+const binCounts = new Array(binCount).fill(0);
+amounts.forEach((value) => {
+  const idx = Math.min(binCount - 1, Math.floor((value - dataMin) / binWidth));
   binCounts[idx] += 1;
 });
 
@@ -51,11 +46,8 @@ const histogramData = binCounts.map((count, idx) => ({
   y: count,
 }));
 
-const meanAmount =
-  transactionAmounts.reduce((sum, v) => sum + v, 0) / transactionAmounts.length;
-
-// --- Chart -------------------------------------------------------------------
 Highcharts.chart("container", {
+  palette: { colorScheme: t.theme },
   chart: {
     type: "column",
     backgroundColor: "transparent",
@@ -70,7 +62,7 @@ Highcharts.chart("container", {
   },
   xAxis: {
     title: {
-      text: "Transaction Amount ($)",
+      text: AMOUNT,
       style: { color: t.inkSoft, fontSize: "16px" },
     },
     lineColor: t.inkSoft,
@@ -82,22 +74,6 @@ Highcharts.chart("container", {
         return "$" + Math.round(this.value);
       },
     },
-    plotLines: [
-      {
-        value: meanAmount,
-        color: t.ink,
-        width: 2,
-        dashStyle: "Dash",
-        zIndex: 5,
-        label: {
-          text: `Mean: $${meanAmount.toFixed(0)}`,
-          style: { color: t.inkSoft, fontSize: "13px", fontWeight: "600" },
-          rotation: 0,
-          y: -8,
-          x: 4,
-        },
-      },
-    ],
   },
   yAxis: {
     min: 0,
@@ -105,6 +81,7 @@ Highcharts.chart("container", {
       text: "Frequency",
       style: { color: t.inkSoft, fontSize: "16px" },
     },
+    lineColor: t.inkSoft,
     gridLineColor: t.grid,
     labels: { style: { color: t.inkSoft, fontSize: "14px" } },
   },
