@@ -2,9 +2,9 @@ library: muix
 language: javascript
 specification_id: heatmap-mandelbrot
 created: '2026-08-25T00:43:18Z'
-updated: '2026-12-12T18:12:47Z'
+updated: '2026-12-12T18:19:24Z'
 generated_by: claude-sonnet
-workflow_run: 49007888580
+workflow_run: 49008622487
 issue: 4431
 language_version: 22.23.5
 library_version: 9.18.1
@@ -12,44 +12,42 @@ preview_url_light: https://storage.googleapis.com/anyplot-images/plots/heatmap-m
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/heatmap-mandelbrot/javascript/muix/plot-dark.png
 preview_html_light: https://storage.googleapis.com/anyplot-images/plots/heatmap-mandelbrot/javascript/muix/plot-light.html
 preview_html_dark: https://storage.googleapis.com/anyplot-images/plots/heatmap-mandelbrot/javascript/muix/plot-dark.html
-quality_score: 80
+quality_score: 81
 review:
   strengths:
-  - 'Equal complex-plane scale enforced in code: the margin is derived from (X_MAX−X_MIN)/(Y_MAX−Y_MIN),
-    so 0.2 units span ~113 px on both axes and the cardioid and period-2 bulb are
-    undistorted'
-  - Smooth normalized iteration count (n + 1 − log2(log|z|)) gives continuous exterior
-    transitions without stepped bands
-  - Exterior colored with the theme's imprint_seq field stops via the library prompt's
-    rampAt helper, so the light and dark renders each get a ramp tuned to their surface
+  - 'The real and imaginary axes are on the same scale: the margin comes from (X_MAX−X_MIN)/(Y_MAX−Y_MIN),
+    so the cardioid and period-2 bulb are not stretched (0.2 units span the same length
+    on both axes)'
+  - The exterior uses the smooth normalized iteration count n + 1 − log2(log|z|),
+    so transitions are continuous with no stepped bands
+  - The exterior is colored with the theme's imprint_seq field stops (t.seqFields)
+    through a 512-entry LUT, so each render gets a ramp tuned to its surface
+  - The escape-time color bar is now ticked at 25, 50 and 75 between its labeled ends,
+    so an iteration count can be read off any color
   - Filaments, the real-axis antenna and the satellite at −1.75 are resolved at device-pixel
-    resolution and stand out clearly from the exterior in both themes
-  - Linear real/imaginary MUI X axes from ChartsContainer read true complex-plane
-    coordinates; theme tokens drive all chrome so both renders are legible
+    resolution with no seams, in both themes
+  - Linear MUI X axes from ChartsContainer read true complex-plane coordinates; theme
+    tokens drive all chrome, so both renders are legible
   weaknesses:
-  - 'SC-03 (both): the escape-time color bar carries only its two end labels, ''Fast
-    escape (1)'' and ''Slow escape (100)'', so no intermediate value can be read off
-    it → tick it at a few iteration counts (e.g. 25, 50, 75) along the bar. Likely
-    cause: the bar is a hand-built rect with two end texts only (lines 200–227).'
-  - 'LM-01 (code): the file draws the data itself — the escape-time image is written
+  - 'LM-01 (code): the file draws the data itself. The escape-time image is written
     pixel by pixel with ctx.putImageData into a canvas inside a foreignObject (lines
-    84–179) while ChartsContainer gets series={[]} (line 267); MUI X community has
-    no series that takes the grid → hand the values to a library series if one is
-    available (the Heatmap series is Pro-only), otherwise this stays a file-drawn
-    layer. Likely cause: no community heatmap series in @mui/x-charts.'
+    82–181), while ChartsContainer gets series={[]} (line 290). MUI X community has
+    no series that takes a value grid (the Heatmap series is Pro-only) → hand the
+    values to a library series if one becomes available; otherwise this remains a
+    file-drawn layer. Likely cause: no community heatmap series in @mui/x-charts.'
   - 'Suggestion: about 120 px of empty page below the legend row could go to the drawing
     area.'
   image_description: |-
     Light render (plot-light.png):
       Background: warm off-white #FAF8F1 page around a square plot area framed by a thin grid-colored rule.
-      Chrome: bold dark title "heatmap-mandelbrot · javascript · muix · anyplot.ai", soft-ink subtitle with formula, window and max 100 iterations; ticks −2.0…0.4 (x) and −1.2…1.2 (y); axis titles "Real Part Re(c)" / "Imaginary Part Im(c)". All readable.
-      Data: Mandelbrot set over Re ∈ [−2.0, 0.5], Im ∈ [−1.25, 1.25], equal scale; near-black #1A1A17 interior (cardioid, period-2 bulb, period-3 bulbs, satellites); exterior on the light field stops, mint/green far out shading through teal and navy to plum along the boundary, smooth with no banding; filaments and the real-axis antenna clearly visible. Legend row: gradient bar mint→plum with end labels, black interior swatch.
+      Chrome: bold dark title "heatmap-mandelbrot · javascript · muix · anyplot.ai"; soft-ink subtitle with the formula, the window Re ∈ [−2.00, 0.50], Im ∈ [−1.25, 1.25] and max 100 iterations; ticks −2.0…0.4 (x) and −1.2…1.2 (y); axis titles "Real Part Re(c)" / "Imaginary Part Im(c)". All text readable.
+      Data: Mandelbrot set at equal scale; near-black #1A1A17 interior (cardioid, period-2 bulb, period-3 bulbs, satellites). The exterior is on the light imprint_seq field stops: mint/green far out, shading through teal and navy to plum along the boundary, smooth with no banding. Filaments and the real-axis antenna are resolved. Legend row: a mint→plum gradient bar titled "Smooth escape-time scale (1–100 iterations)", with tick marks and labels at 25, 50 and 75 between the end labels "Fast escape (1)" and "Slow escape (100)", plus a black "Bounded interior" swatch.
       Legibility verdict: PASS
 
     Dark render (plot-dark.png):
       Background: warm near-black #1A1A17 page.
-      Chrome: title, subtitle, ticks, axis titles and legend text in light ink; frame and axis lines light. No dark-on-dark text.
-      Data: same geometry; exterior on the dark field stops, olive-green far out through green to pale lavender in the boundary fringe, so filaments glow against the green; interior #1A1A17 stays clearly apart from the exterior; legend swatch reads as an outlined square. The continuous ramp uses the dark stops as required.
+      Chrome: the title, subtitle, ticks, axis titles and legend text are in light ink; frame and axis lines are light. No dark-on-dark text.
+      Data: same geometry. The exterior is on the dark field stops: olive far out, through green and teal to pale lavender in the boundary fringe, so the filaments glow. The #1A1A17 interior stays clearly apart from the green exterior. The bar runs olive→lavender with the same 25/50/75 ticks; the interior swatch reads as an outlined square. The continuous ramp uses the dark stops as required.
       Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
@@ -74,8 +72,8 @@ review:
         score: 6
         max: 6
         passed: true
-        comment: Bulbs, filaments and the real-axis antenna stand out against the
-          exterior in both themes; legend bar and interior swatch visible
+        comment: Bulbs, filaments and the antenna stand out in both themes; bar and
+          interior swatch visible
       - id: VQ-04
         name: Color Accessibility
         score: 2
@@ -87,7 +85,7 @@ review:
         score: 4
         max: 4
         passed: true
-        comment: 2400x2400 square, plot area fills the canvas, nothing clipped
+        comment: 2400x2400 square, square plot area fills the canvas, nothing clipped
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
@@ -99,9 +97,8 @@ review:
         score: 2
         max: 2
         passed: true
-        comment: 'Exterior on imprint_seq with the theme''s field stops (t.seqFields):
-          mint→green→navy→plum light, olive→green→lavender dark; backgrounds #FAF8F1
-          / #1A1A17'
+        comment: 'Exterior on imprint_seq with the theme''s field stops (t.seqFields);
+          backgrounds #FAF8F1 / #1A1A17'
     design_excellence:
       score: 11
       max: 20
@@ -111,7 +108,7 @@ review:
         score: 5
         max: 8
         passed: false
-        comment: Formula and window subtitle in soft ink, bold legend headings over
+        comment: Formula and window subtitle in soft ink; bold legend headings over
           soft-ink end labels
       - id: DE-02
         name: Visual Refinement
@@ -125,10 +122,10 @@ review:
         score: 3
         max: 6
         passed: false
-        comment: Gamma-weighted ramp concentrates contrast in the boundary fringe,
-          making the filaments the focal point
+        comment: A gamma-weighted ramp (0.42) concentrates contrast in the boundary
+          fringe, making the filaments the focal point
     spec_compliance:
-      score: 14
+      score: 15
       max: 15
       items:
       - id: SC-01
@@ -143,15 +140,15 @@ review:
         max: 4
         passed: true
         comment: Smooth normalized iteration count, perceptually uniform ramp, full
-          set with cardioid and period-2 bulb, axes in complex coordinates, solid
-          interior, equal aspect, fine pixel grid
+          set, complex-coordinate axes, solid interior, equal aspect, fine pixel grid
+          (C1–C5 met)
       - id: SC-03
         name: Data Mapping
-        score: 2
+        score: 3
         max: 3
-        passed: false
+        passed: true
         comment: Canvas mapped to the axis domain via useDrawingArea; the color bar
-          carries end labels only (defect line)
+          is ticked at 1, 25, 50, 75 and 100, so a value can be read off any color
       - id: SC-04
         name: Title & Legend
         score: 3
@@ -179,8 +176,9 @@ review:
         score: 4
         max: 4
         passed: true
-        comment: 'Checked off the axes: cusp at Re 0.25, period-2 bulb −1.25 to −0.75,
-          antenna to −2.0; 0.2 units ≈ 113 px on both axes; spec default 100 iterations'
+        comment: 'Checked off the axes: cusp at Re 0.25, period-2 bulb from −1.25
+          to −0.75, antenna to −2.0; equal px per unit on both axes; the spec''s default
+          of 100 iterations'
     code_quality:
       score: 10
       max: 10
@@ -236,20 +234,19 @@ review:
   verdict: APPROVED
   model: claude-opus-5-5
   criteria_version: qc-933b623afc.aqr-60cf7fd770.sg-461c4c05fa.lib-56c14fb5c8
-  rendered_at: '2026-12-12T18:09:34Z'
+  rendered_at: '2026-12-12T18:16:16Z'
   drawn_by_file: no_data
 impl_tags:
   dependencies: []
   techniques:
   - colorbar
   - custom-legend
-  - layer-composition
+  - html-export
   patterns:
   - data-generation
-  - matrix-construction
+  - iteration-over-groups
   dataprep:
   - normalization
   styling:
   - custom-colormap
-  - gradient-fill
   - minimal-chrome
