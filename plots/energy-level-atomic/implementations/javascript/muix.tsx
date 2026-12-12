@@ -12,6 +12,7 @@ import { Box, Typography } from "@mui/material";
 const t = window.ANYPLOT_TOKENS;
 
 // Constants
+const SYSTEM = "Hydrogen atom (Z = 1)";
 const TITLE = "energy-level-atomic · javascript · muix · anyplot.ai";
 const FONT = "'Roboto', 'Helvetica Neue', Arial, sans-serif";
 const ENERGY_UNIT = "eV";
@@ -32,46 +33,50 @@ const SPECTRAL_BANDS = [
   { maxNm: Infinity, label: `Infrared (> ${VISIBLE_MAX_NM} ${WAVELENGTH_UNIT})` },
 ];
 
-// Data: named parameters for Hydrogen atom bound states and transitions
-const SYSTEM = "Hydrogen atom (Z = 1)";
-const RYDBERG_EV = 13.6; // role: energy
-const LEVELS_SPEC = [
-  { n: 1, orbital: "n = 1 (1s) — ground state" }, // role: level
-  { n: 2, orbital: "n = 2 (2s, 2p)" },
-  { n: 3, orbital: "n = 3 (3s, 3p, 3d)" },
-  { n: 4, orbital: "n = 4 (4s–4f)" },
-  { n: 5, orbital: "n = 5 (5s–5g)" },
-  { n: 6, orbital: "n = 6 (6s–6h)" },
-];
+// Columns: set these to your data's column names
+const LEVEL = "level"; // role: level
+const ENERGY = "energy"; // role: energy
+const TRANSITION_TO = "transition_to"; // role: transition_to
+const WAVELENGTH = "wavelength"; // role: wavelength
 
-const TRANSITIONS_SPEC = [
-  { fromN: 2, toN: 1, wavelengthNm: 121.6 }, // role: transitions
-  { fromN: 3, toN: 1, wavelengthNm: 102.6 },
-  { fromN: 4, toN: 1, wavelengthNm: 97.3 },
-  { fromN: 3, toN: 2, wavelengthNm: 656.3 },
-  { fromN: 4, toN: 2, wavelengthNm: 486.1 },
-  { fromN: 1, toN: 3, wavelengthNm: 102.6 },
-  { fromN: 1, toN: 4, wavelengthNm: 97.3 },
-  { fromN: 2, toN: 6, wavelengthNm: 410.2 },
+// Data: Hydrogen atom bound states (E_n = -13.6 / n² eV), one row per level and transition
+const N1 = "n = 1 (1s) — ground state";
+const N2 = "n = 2 (2s, 2p)";
+const N3 = "n = 3 (3s, 3p, 3d)";
+const N4 = "n = 4 (4s–4f)";
+const N5 = "n = 5 (5s–5g)";
+const N6 = "n = 6 (6s–6h)";
+const data = [
+  { [LEVEL]: N2, [ENERGY]: -13.6 / 4, [TRANSITION_TO]: N1, [WAVELENGTH]: 121.6 },
+  { [LEVEL]: N3, [ENERGY]: -13.6 / 9, [TRANSITION_TO]: N1, [WAVELENGTH]: 102.6 },
+  { [LEVEL]: N4, [ENERGY]: -13.6 / 16, [TRANSITION_TO]: N1, [WAVELENGTH]: 97.3 },
+  { [LEVEL]: N3, [ENERGY]: -13.6 / 9, [TRANSITION_TO]: N2, [WAVELENGTH]: 656.3 },
+  { [LEVEL]: N4, [ENERGY]: -13.6 / 16, [TRANSITION_TO]: N2, [WAVELENGTH]: 486.1 },
+  { [LEVEL]: N1, [ENERGY]: -13.6, [TRANSITION_TO]: N3, [WAVELENGTH]: 102.6 },
+  { [LEVEL]: N1, [ENERGY]: -13.6, [TRANSITION_TO]: N4, [WAVELENGTH]: 97.3 },
+  { [LEVEL]: N2, [ENERGY]: -13.6 / 4, [TRANSITION_TO]: N6, [WAVELENGTH]: 410.2 },
+  { [LEVEL]: N5, [ENERGY]: -13.6 / 25, [TRANSITION_TO]: null, [WAVELENGTH]: null },
+  { [LEVEL]: N6, [ENERGY]: -13.6 / 36, [TRANSITION_TO]: null, [WAVELENGTH]: null },
 ];
 
 // Plot: reads only data and the constants above
-const levels = LEVELS_SPEC.map((row) => {
-  const ev = -RYDBERG_EV / (row.n * row.n);
-  const compressedY = ev >= 0 ? ev : -((-ev) ** COMPRESS_POWER);
-  return {
-    id: row.n,
-    label: row.orbital,
+const levels = [...new Map(data.filter((row) => Number.isFinite(row[ENERGY])).map((row) => [row[LEVEL], row[ENERGY]]))]
+  .map(([label, ev]) => ({
+    id: label,
+    label,
     energy: ev,
-    compressedY,
-  };
-});
+    compressedY: ev >= 0 ? ev : -((-ev) ** COMPRESS_POWER),
+  }))
+  .sort((a, b) => a.energy - b.energy);
 
 const levelById = new Map(levels.map((l) => [l.id, l]));
+const TRANSITIONS_SPEC = data.filter(
+  (row) => levelById.has(row[LEVEL]) && levelById.has(row[TRANSITION_TO]) && Number.isFinite(row[WAVELENGTH]),
+);
 
 const spectralGroups: string[] = [];
 for (const tr of TRANSITIONS_SPEC) {
-  const band = SPECTRAL_BANDS.find((b) => tr.wavelengthNm <= b.maxNm)!;
+  const band = SPECTRAL_BANDS.find((b) => tr[WAVELENGTH] <= b.maxNm)!;
   if (!spectralGroups.includes(band.label)) {
     spectralGroups.push(band.label);
   }
@@ -115,15 +120,15 @@ const arrowEndX = LEVEL_X_END_SHARE - levelSpanX * ARROW_INNER_PAD_SHARE;
 const transitionCount = TRANSITIONS_SPEC.length;
 
 const transitions = TRANSITIONS_SPEC.map((row, idx) => {
-  const xFrac = arrowStartX + ((arrowEndX - arrowStartX) * idx) / (transitionCount - 1);
-  const fromLvl = levelById.get(row.fromN)!;
-  const toLvl = levelById.get(row.toN)!;
+  const xFrac = arrowStartX + ((arrowEndX - arrowStartX) * idx) / Math.max(1, transitionCount - 1);
+  const fromLvl = levelById.get(row[LEVEL])!;
+  const toLvl = levelById.get(row[TRANSITION_TO])!;
   const lowerLvl = fromLvl.energy <= toLvl.energy ? fromLvl : toLvl;
   const upperCandidates = levels
     .filter((l) => l.energy > lowerLvl.energy)
     .sort((a, b) => a.energy - b.energy);
   const nextAboveLvl = upperCandidates[0];
-  const band = SPECTRAL_BANDS.find((b) => row.wavelengthNm <= b.maxNm)!;
+  const band = SPECTRAL_BANDS.find((b) => row[WAVELENGTH] <= b.maxNm)!;
   const color = groupColorMap.get(band.label)!;
   const isEmission = fromLvl.energy > toLvl.energy;
   return {
@@ -131,10 +136,10 @@ const transitions = TRANSITIONS_SPEC.map((row, idx) => {
     y1Compressed: fromLvl.compressedY,
     y2Compressed: toLvl.compressedY,
     labelLowCompressed: lowerLvl.compressedY,
-    labelHighCompressed: nextAboveLvl.compressedY,
+    labelHighCompressed: (nextAboveLvl ?? { compressedY: 0 }).compressedY,
     color,
     isEmission,
-    wavelengthText: `${row.wavelengthNm.toFixed(1)} ${WAVELENGTH_UNIT} ${isEmission ? "↓" : "↑"}`,
+    wavelengthText: `${row[WAVELENGTH].toFixed(1)} ${WAVELENGTH_UNIT} ${isEmission ? "↓" : "↑"}`,
   };
 });
 
