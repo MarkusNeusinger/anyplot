@@ -36,8 +36,9 @@ const data = Array.from({ length: 8760 }, (_, h) => ({
 
 // Plot: reads only data and the constants above
 // Durations ascending and loads descending: a monotone curve for ranked or calendar-ordered input alike.
-const durations = data.map((d) => d[HOUR]).sort((a, b) => a - b);
-const loads = data.map((d) => d[LOAD]).sort((a, b) => b - a);
+const rows = data.filter((d) => d[HOUR] != null && d[LOAD] != null);
+const durations = rows.map((d) => d[HOUR]).sort((a, b) => a - b);
+const loads = rows.map((d) => d[LOAD]).sort((a, b) => b - a);
 const n = loads.length;
 const peakLoad = loads[0];
 const minLoad = loads[n - 1];
