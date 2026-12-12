@@ -1,7 +1,7 @@
 // anyplot.ai
 // timeseries-forecast-uncertainty: Time Series Forecast with Uncertainty Band
-// Library: muix 9.17.0 | JavaScript 22.23.4
-// Quality: 87/100 | Updated: 2026-11-08
+// Library: muix 9.18.1 | JavaScript 22.23.5
+// Quality: 89/100 | Updated: 2026-12-12
 import { ChartsDataProvider } from "@mui/x-charts/ChartsDataProvider";
 import { ChartsWrapper } from "@mui/x-charts/ChartsWrapper";
 import { ChartsSurface } from "@mui/x-charts/ChartsSurface";
@@ -53,7 +53,7 @@ const data = (() => {
     const forecast = i < start ? null : i === start ? actual : Math.round(centre(i));
     const sigma = 70 + 26 * (i - start);
     return {
-      [DATE]: new Date(2023, i, 1),
+      [DATE]: new Date(Date.UTC(2023, i, 1)).toISOString().slice(0, 10),
       [ACTUAL]: actual,
       [FORECAST]: forecast,
       [LOWER_80]: forecast == null ? null : Math.round(forecast - 1.2816 * sigma),
@@ -66,11 +66,11 @@ const data = (() => {
 
 // Plot: reads only data and the constants above
 const rows = data
-  .filter((d) => d[DATE] instanceof Date && !Number.isNaN(d[DATE].getTime()))
-  .sort((a, b) => a[DATE].getTime() - b[DATE].getTime());
-const dates = rows.map((d) => d[DATE]);
+  .filter((d) => d[DATE] != null && !Number.isNaN(new Date(d[DATE]).getTime()))
+  .sort((a, b) => new Date(a[DATE]).getTime() - new Date(b[DATE]).getTime());
+const dates = rows.map((d) => new Date(d[DATE]));
 const forecastRows = rows.filter((d) => Number.isFinite(d[FORECAST]));
-const forecastStart = forecastRows[0][DATE];
+const forecastStart = new Date((forecastRows[0] ?? rows[rows.length - 1])[DATE]);
 const historyRows = rows.filter((d) => Number.isFinite(d[ACTUAL]));
 const horizon = forecastRows.filter((d) => !Number.isFinite(d[ACTUAL])).length;
 const values = rows
@@ -83,7 +83,7 @@ const bands = [
   { id: "ci95", level: LEVEL_95, lower: LOWER_95, upper: UPPER_95, opacity: OPACITY_95 },
   { id: "ci80", level: LEVEL_80, lower: LOWER_80, upper: UPPER_80, opacity: OPACITY_80 },
 ].map((b) => ({ ...b, rows: rows.filter((d) => Number.isFinite(d[b.lower]) && Number.isFinite(d[b.upper])) }));
-const formatMonth = (d: Date) => d.toLocaleDateString("en-US", { month: "short", year: "numeric" });
+const formatMonth = (d: Date) => d.toLocaleDateString("en-US", { month: "short", year: "numeric", timeZone: "UTC" });
 const legend = [
   { key: "actual", label: ACTUAL.replace(UNIT_SUFFIX, ""), dash: false, opacity: 0 },
   { key: "forecast", label: FORECAST.replace(UNIT_SUFFIX, ""), dash: true, opacity: 0 },
@@ -92,7 +92,7 @@ const legend = [
 ];
 
 const TITLE = "Monthly Demand Forecast · timeseries-forecast-uncertainty · javascript · muix · anyplot.ai";
-const SUBTITLE = `${historyRows.length} ${DATE.toLowerCase()}s of history to ${formatMonth(historyRows[historyRows.length - 1][DATE])} · ${horizon}-${DATE.toLowerCase()} forecast with ${LEVEL_80}% and ${LEVEL_95}% intervals`;
+const SUBTITLE = `${historyRows.length} ${DATE.toLowerCase()}s of history to ${formatMonth(new Date((historyRows[historyRows.length - 1] ?? rows[0])[DATE]))} · ${horizon}-${DATE.toLowerCase()} forecast with ${LEVEL_80}% and ${LEVEL_95}% intervals`;
 const axisText = { tickLabelStyle: { fontSize: 14, fill: t.inkSoft }, labelStyle: { fontSize: 16, fill: t.ink } };
 
 function BandLayer() {
@@ -100,12 +100,12 @@ function BandLayer() {
   const yScale = useYScale();
   return (
     <g>
-      {bands.map((b) => (
+      {bands.filter((b) => b.rows.length > 0).map((b) => (
         <path
           key={b.id}
-          d={`M ${b.rows.map((d) => `${xScale(d[DATE])} ${yScale(d[b.upper])}`).join(" L ")} L ${[...b.rows]
+          d={`M ${b.rows.map((d) => `${xScale(new Date(d[DATE]))} ${yScale(d[b.upper])}`).join(" L ")} L ${[...b.rows]
             .reverse()
-            .map((d) => `${xScale(d[DATE])} ${yScale(d[b.lower])}`)
+            .map((d) => `${xScale(new Date(d[DATE]))} ${yScale(d[b.lower])}`)
             .join(" L ")} Z`}
           fill={t.palette[0]}
           fillOpacity={b.opacity}
@@ -145,7 +145,7 @@ export default function Chart() {
         xAxis={[
           {
             data: dates,
-            scaleType: "time",
+            scaleType: "utc",
             min: dates[0],
             max: dates[dates.length - 1],
             tickNumber: 10,
