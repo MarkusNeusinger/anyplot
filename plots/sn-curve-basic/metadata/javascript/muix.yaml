@@ -13,40 +13,37 @@ preview_url_light: https://storage.googleapis.com/anyplot-images/plots/sn-curve-
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/sn-curve-basic/javascript/muix/plot-dark.png
 preview_html_light: https://storage.googleapis.com/anyplot-images/plots/sn-curve-basic/javascript/muix/plot-light.html
 preview_html_dark: https://storage.googleapis.com/anyplot-images/plots/sn-curve-basic/javascript/muix/plot-dark.html
-quality_score: 89
+quality_score: 90
 review:
   strengths:
   - Composes the chart from MUI X v9 building blocks (ChartsDataProvider, ChartsWrapper,
     ChartsSurface, LinePlot, ScatterPlot) so a scatter and a line series share one
     log-log coordinate system
   - Native ChartsReferenceLine for ultimate strength, yield strength and endurance
-    limit, each labelled by name and value at the right end and told apart by dash
-    pattern, readable in both themes
+    limit, each labelled by name and value and told apart by dash pattern, readable
+    in both themes
   - The Basquin fit is a real least-squares fit in log-log space over the finite-life
-    specimens and stops at the computed knee on the endurance limit, so the sloping
-    region and the plateau read at once
-  - The low-cycle, high-cycle and infinite-life regions are plain bracket labels under
-    the x axis, placed with useXScale/useDrawingArea at their real cycle bounds and
-    kept off the data
-  - Superscript decade tick labels (10³ … 10⁶) and a subtitle with n, the fit equation,
-    R² and the knee give a precise engineering read
+    specimens and stops at the computed knee on the endurance limit
+  - Low-cycle, high-cycle and infinite-life regions are plain bracket labels under
+    the x axis, placed with useXScale/useDrawingArea at their real cycle bounds, off
+    the data
+  - Superscript decade tick labels and a subtitle with n, the fit equation, R² and
+    the knee give a precise engineering read
   - Item tooltips through ChartsTooltip add per-specimen inspection in the HTML view
   weaknesses:
   - 'Suggestion: write the subtitle''s exponent as a superscript (N⁻⁰·⁰⁸⁶) instead
     of the caret form N^−0.086, to match the superscript tick labels.'
-  - 'Suggestion: the mandated title fills about 30 % of the width; a slightly larger
-    title would give the header more presence.'
   image_description: |-
     Light render (plot-light.png):
-      Background: warm off-white, matches #FAF8F1 across the whole canvas.
-      Chrome: bold dark title "sn-curve-basic · javascript · muix · anyplot.ai", a grey subtitle with n = 24, 8 stress levels, Basquin fit S = 1252 · N^−0.086 (R² = 0.99) and the knee at N = 1.1 × 10⁶. Log x axis "Cycles to failure, N" with ticks 10³–10⁶, log y axis "Stress amplitude (MPa)" with ticks 400–800, subtle horizontal grid, legend at top right (Test specimens, Basquin fit). Three dashed reference lines in ink-soft (long dash at 760 MPa for ultimate strength, medium dash at 620 MPa for yield strength, dotted at 380 MPa for endurance limit), labelled at the right end. Under the x axis, bracket labels for low-cycle fatigue (up to 10⁴), high-cycle fatigue (10⁴ to the knee) and infinite life (past the knee). All text is dark and readable.
-      Data: 24 green #009E73 specimen markers with page-coloured outlines, three per stress level from 700 down to 400 MPa, falling from about 7×10² to 6×10⁵ cycles. A purple palette[1] Basquin line runs through the middle of the scatter and ends where it meets the endurance limit. A few pairs at 500/450/420/400 MPa partly overlap (the spec permits this).
+      Background: warm off-white #FAF8F1 across the whole canvas.
+      Chrome: bold dark title "sn-curve-basic · javascript · muix · anyplot.ai", grey subtitle (n = 24 · 8 stress levels · Basquin fit S = 1252 · N^−0.086 (R² = 0.99) · knee at N = 1.1 × 10⁶). Log x axis "Cycles to failure, N" with ticks 10³–10⁶, log y axis "Stress amplitude (MPa)" with ticks 400–800, subtle horizontal grid, legend top right (Test specimens, Basquin fit). Three ink-soft dashed reference lines (long dash 760 MPa ultimate, medium dash 620 MPa yield, dotted 380 MPa endurance limit), labelled at the right end. Bracket band under the axis title: Low-cycle fatigue (to 10⁴), High-cycle fatigue (to the knee), Infinite life. All text dark and readable.
+      Data: 24 #009E73 markers with page-coloured outlines, three per level from 700 to 400 MPa, falling from ~7×10² to ~6×10⁵ cycles; purple Imprint position-2 Basquin line through the scatter, ending at the endurance limit. A few same-level pairs partly overlap (permitted).
       Legibility verdict: PASS
 
     Dark render (plot-dark.png):
-      Background: warm near-black, matches #1A1A17.
-      Chrome: title, subtitle, axis titles, ticks, legend text, reference-line labels and region labels all switch to light ink and are clearly readable. Grid is a subtle dark grey, reference lines are light grey dashes. No dark-on-dark text.
-      Data: identical #009E73 markers and the same purple fit line as the light render. Only the chrome changes.
+      Background: warm near-black #1A1A17.
+      Chrome: title, subtitle, axis titles, ticks, legend, reference and region labels all in light ink and readable; grid subtle dark grey; reference lines light grey dashes. No dark-on-dark text.
+      Data: identical #009E73 markers and purple fit line as the light render; only chrome flips.
       Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
@@ -58,37 +55,38 @@ review:
         score: 8
         max: 8
         passed: true
-        comment: Font sizes set explicitly (title 22, ticks 15–16, labels 14–16 CSS
-          px at 2×). Readable in both themes
+        comment: Font sizes set explicitly (title 22, subtitle/ticks 15–16, reference
+          and region labels 14 CSS px at 2×); every text readable in both themes
       - id: VQ-02
         name: No Overlap
         score: 6
         max: 6
         passed: true
-        comment: No text collisions. Reference-line labels sit above their lines,
-          clear of data. Partly overlapping same-level specimens are permitted by
-          the spec
+        comment: No text collisions; reference labels sit above their lines at the
+          right end, clear of data; partly overlapping same-level specimens are permitted
+          by the spec
       - id: VQ-03
         name: Element Visibility
         score: 6
         max: 6
         passed: true
-        comment: 24 points at markerSize 9 with outlines, a 3 px fit line and dash-differentiated
-          reference lines are all clearly visible. Legend glyphs match the marks
+        comment: 24 points at markerSize 9 with page-coloured outlines, a 3 px fit
+          line and dash-differentiated reference lines are all clearly visible; legend
+          glyphs match the marks
       - id: VQ-04
         name: Color Accessibility
         score: 2
         max: 2
         passed: true
-        comment: Green markers and a purple line, CVD-safe and high contrast in both
+        comment: Green markers and a purple line, CVD-safe, high contrast in both
           themes
       - id: VQ-05
         name: Layout & Canvas
         score: 4
         max: 4
         passed: true
-        comment: Balanced plot area, region band under the axis, nothing cut off or
-          overflowing
+        comment: Plot fills the 3200×1800 canvas, region band under the axis title,
+          nothing cut off or overflowing
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
@@ -101,10 +99,10 @@ review:
         score: 2
         max: 2
         passed: true
-        comment: 'First series is #009E73, second is Imprint palette[1]. Backgrounds
-          are #FAF8F1 and #1A1A17 and both themes are correct'
+        comment: 'First series #009E73, fit line Imprint position 2; backgrounds #FAF8F1
+          / #1A1A17, chrome theme-correct in both renders'
     design_excellence:
-      score: 12
+      score: 13
       max: 20
       items:
       - id: DE-01
@@ -112,23 +110,24 @@ review:
         score: 5
         max: 8
         passed: true
-        comment: Title/subtitle hierarchy with the fit equation and knee, superscript
-          decade tick labels, dash weights that rank the three material limits
+        comment: Title/subtitle hierarchy carrying the fit equation, R² and the knee;
+          superscript decade tick labels; dash weights that rank the three material
+          limits
       - id: DE-02
         name: Visual Refinement
         score: 4
         max: 6
         passed: true
-        comment: Region brackets placed at real scale bounds below the axis, direct
-          right-aligned reference labels in place of legend entries, horizontal-only
+        comment: Region brackets placed at real scale bounds below the axis, right-aligned
+          direct labels on the reference lines instead of legend entries, horizontal-only
           grid
       - id: DE-03
         name: Data Storytelling
-        score: 3
+        score: 4
         max: 6
         passed: true
-        comment: The fit stops at the computed knee on the endurance limit, which
-          makes the finite-life to infinite-life transition the focal point
+        comment: The fit stops at the computed knee on the endurance limit, making
+          the finite-to-infinite-life transition the focal point
     spec_compliance:
       score: 15
       max: 15
@@ -138,29 +137,30 @@ review:
         score: 5
         max: 5
         passed: true
-        comment: Log-log S-N scatter with fit, three reference lines and plain region
-          labels, all inside the basic scope
+        comment: Log-log S-N scatter with Basquin fit, the three required reference
+          lines and plain region labels; nothing outside the basic scope
       - id: SC-02
         name: Required Features
         score: 4
         max: 4
         passed: true
-        comment: Both axes log, all three named reference lines, Basquin fit, three
-          regions labelled, multiple specimens per level
+        comment: Both axes log, ultimate/yield/endurance lines labelled by name and
+          value, Basquin fit, three regions labelled, three specimens per level (C1–C5
+          met)
       - id: SC-03
         name: Data Mapping
         score: 3
         max: 3
         passed: true
-        comment: Cycles on x, stress on y. Every specimen sits at its own value, and
-          the axes include every limit line
+        comment: Cycles on x, stress on y, every specimen at its own value; axes include
+          every limit line; readable decade and 100 MPa ticks
       - id: SC-04
         name: Title & Legend
         score: 3
         max: 3
         passed: true
-        comment: Mandated title format. Legend labels 'Test specimens' / 'Basquin
-          fit' are readable text
+        comment: Mandated title format; legend 'Test specimens' / 'Basquin fit' is
+          reader text; reference lines directly labelled
     data_quality:
       score: 15
       max: 15
@@ -170,23 +170,22 @@ review:
         score: 6
         max: 6
         passed: true
-        comment: Scatter per level, a falling trend toward the endurance limit, the
-          fit through the middle, the plateau region past the knee
+        comment: Scatter per level, falling trend toward the endurance limit, fit
+          through the middle, plateau region past the knee
       - id: DQ-02
         name: Realistic Context
         score: 5
         max: 5
         passed: true
-        comment: 'Steel coupon tests: UTS 760, yield 620, endurance limit 380 MPa
-          (about 0.5·UTS), which is plausible and neutral'
+        comment: 'Steel coupon fatigue tests: UTS 760, yield 620, endurance limit
+          380 MPa (≈0.5·UTS), plausible and neutral'
       - id: DQ-03
         name: Appropriate Scale
         score: 4
         max: 4
         passed: true
-        comment: Lives from about 7×10² to 6×10⁵ cycles and stresses 400–700 MPa are
-          realistic. The knee at about 1.1×10⁶ comes out of the fit. The spec has
-          no Check values
+        comment: Lives ~7×10² to 6×10⁵ cycles at 400–700 MPa; knee at ~1.1×10⁶ falls
+          out of the fit; spec has no Check values
     code_quality:
       score: 10
       max: 10
@@ -196,7 +195,7 @@ review:
         score: 3
         max: 3
         passed: true
-        comment: Linear script. The single FatigueRegions component is needed to call
+        comment: Linear script; the single FatigueRegions component is needed to call
           the scale hooks
       - id: CQ-02
         name: Reproducibility
@@ -215,8 +214,8 @@ review:
         score: 2
         max: 2
         passed: true
-        comment: Short written-out log-log least squares, which the muix prompt allows
-          (no stats helpers available)
+        comment: Short log-log least squares written out, which the muix Computation
+          line allows (no stats helpers available)
       - id: CQ-05
         name: Output & API
         score: 1
@@ -233,19 +232,24 @@ review:
         score: 4
         max: 5
         passed: true
-        comment: 'Idiomatic v9 composition: ChartsDataProvider + ChartsWrapper + surface
-          plots, axis ids, log scaleType, valueFormatter, tickInterval'
+        comment: 'Idiomatic v9 composition: ChartsDataProvider + ChartsWrapper + LinePlot/ScatterPlot,
+          axis ids, log scaleType, valueFormatter, tickInterval'
       - id: LM-02
         name: Distinctive Features
         score: 3
         max: 5
         passed: true
-        comment: useXScale/useDrawingArea hooks drive a custom SVG layer, native ChartsReferenceLine
+        comment: useXScale/useDrawingArea hooks drive the region band, native ChartsReferenceLine
           labels, ChartsTooltip item trigger
   verdict: APPROVED
   model: claude-opus-5-5
-  criteria_version: qc-899b86ffde.aqr-869a70087c.sg-c73b4641dd.lib-f7283eb626
+  criteria_version: qc-933b623afc.aqr-60cf7fd770.sg-461c4c05fa.lib-56c14fb5c8
   rendered_at: '2026-11-08T05:33:59Z'
+  last_kept:
+    pr: 20212
+    code: no_visible_improvement
+    note: '#20212 was kept because the review saw no visible improvement over the
+      live version.'
 impl_tags:
   dependencies: []
   techniques:
