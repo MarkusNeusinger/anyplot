@@ -2,55 +2,51 @@ library: muix
 language: javascript
 specification_id: calibration-curve
 created: '2026-09-02T14:26:38Z'
-updated: '2026-10-23T21:40:08Z'
-generated_by: gemini-4-argon
-adopted_from: gemini/12267-muix-9-batch1 (8cfea568c)
-workflow_run: 40027270877
+updated: '2026-12-12T16:19:29Z'
+generated_by: claude-sonnet
+workflow_run: 48996217765
 issue: 2331
-language_version: 22.23.3
-library_version: 9.16.0
+language_version: 22.23.5
+library_version: 9.18.1
 preview_url_light: https://storage.googleapis.com/anyplot-images/plots/calibration-curve/javascript/muix/plot-light.png
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/calibration-curve/javascript/muix/plot-dark.png
 preview_html_light: https://storage.googleapis.com/anyplot-images/plots/calibration-curve/javascript/muix/plot-light.html
 preview_html_dark: https://storage.googleapis.com/anyplot-images/plots/calibration-curve/javascript/muix/plot-dark.html
-quality_score: 87
+quality_score: 88
 review:
   strengths:
   - 'Calibration points sit exactly at each bin''s computed (mean prediction, fraction
     of positives) pair on a linear MUI X x axis, joined with curve: "linear" so nothing
-    is smoothed; the empty-free 10 equal-width bins match the Notes.'
+    is smoothed; 10 equal-width bins as the Notes ask.'
   - ECE and Brier score for each model are computed from the data and written in the
     subtitle next to the model name, so it is unambiguous which metric belongs to
-    which curve; the logistic model's Brier 0.167 matches the theoretical 1/6 for
-    uniformly distributed true risk.
-  - 'Two contrasting models (a well-calibrated logistic regression and an overconfident
-    boosted-trees model) make the reliability diagram tell its story: the lavender
-    curve leaves the diagonal in the expected inverted-S, and the histogram shows
-    its predictions bunching in the 0–10% and 90–100% bins.'
-  - The prediction histogram is a smaller secondary BarChart whose ten bins sit directly
-    under the matching 10% spans of the calibration axis, using the same green/lavender
-    series colours.
-  - Dashed ink diagonal (strokeDasharray via sx on the data-series attribute selector)
-    is clearly told apart from the solid 3 px model lines and stays visible in both
-    themes; all chrome uses ANYPLOT_TOKENS and flips correctly.
-  - 'Library-native interactivity: the HTML version keeps MUI X axis tooltips with
-    percentage valueFormatters on both axes.'
+    which curve.
+  - 'A well-calibrated logistic regression against an overconfident boosted-trees
+    model: the lavender curve leaves the diagonal in an inverted S and the histogram
+    shows its predictions bunching in the 0–10% and 90–100% bins.'
+  - The prediction histogram is a smaller secondary BarChart whose ten bands sit directly
+    under the matching 10% spans of the calibration axis, in the same series colours.
+  - Dashed ink diagonal (strokeDasharray through sx on the data-series attribute selector)
+    is told apart from the solid 3 px model lines and stays visible in both themes;
+    all chrome uses ANYPLOT_TOKENS.
+  - 'Library-native interactivity: the HTML keeps MUI X axis tooltips with percentage
+    valueFormatters.'
   weaknesses:
-  - 'Suggestion: a legend or a short caption on the histogram panel would let it be
-    read on its own without referring back to the main legend.'
   - 'Suggestion: x ticks every 10% instead of every 5% would match the histogram bins
     and lighten the main axis.'
+  - 'Suggestion: a short caption on the histogram panel would let it be read without
+    referring back to the main legend.'
   image_description: |-
     Light render (plot-light.png):
-      Background: warm off-white #FAF8F1 across the whole 3200x1800 canvas.
-      Chrome: title "calibration-curve · javascript · muix · anyplot.ai" centred in dark ink; subtitle in inkSoft lists "Logistic regression (screening) — ECE 0.016, Brier 0.167 · Boosted trees, uncalibrated — ECE 0.118, Brier 0.180"; legend row (Perfect calibration / Logistic regression (screening) / Boosted trees, uncalibrated). Main panel: y axis "Fraction of Positives" 0–100%, x axis "Mean Predicted Probability" 0–100% in 5% ticks, subtle horizontal grid. Lower panel (about a third of the height): grouped bar histogram with "Count" (0–1,000) y axis and "Predicted Probability Bin" x axis labelled 0–10% … 90–100%. All text dark and readable.
-      Data: dashed black diagonal from (0,0) to (100%,100%); brand green #009E73 line with square markers hugging the diagonal; lavender #C475FD line with diamond markers above the diagonal at low predictions and below at high predictions (inverted S), with a jagged bump at 35%. Histogram: green bars flat at ~270–330 per bin, lavender bars ~850 in the extreme bins and ~120–230 in the middle.
+      Background: warm off-white #FAF8F1 across the 3200x1800 canvas.
+      Chrome: title "calibration-curve · javascript · muix · anyplot.ai" centred in dark ink; inkSoft subtitle "Logistic regression (screening) — ECE 0.016, Brier 0.167 · Boosted trees, uncalibrated — ECE 0.118, Brier 0.180"; legend row Perfect calibration / Logistic regression (screening) / Boosted trees, uncalibrated. Main panel: y axis "Fraction of Positives" 0–100%, x axis "Mean Predicted Probability" 0–100% in 5% ticks, subtle horizontal grid. Lower panel (about a third of the height): grouped bar histogram, "Count" 0–1,000, "Predicted Probability Bin" 0–10% … 90–100%. All text dark and readable.
+      Data: dashed black diagonal from (0,0) to (100%,100%); brand green #009E73 line with square markers hugging the diagonal; lavender #C475FD line with diamond markers above the diagonal at low predictions and below it at high predictions (inverted S), with a jagged bump at 35%. Histogram: green bars flat at about 270–330 per bin, lavender about 850 in the extreme bins and 120–230 in between.
       Legibility verdict: PASS
 
     Dark render (plot-dark.png):
       Background: warm near-black #1A1A17.
-      Chrome: title, subtitle, legend, axis titles and tick labels in light ink / inkSoft, all clearly readable; grid lines subtle dark grey; axis lines light. No dark-on-dark text.
-      Data: green and lavender series and markers identical to the light render; the diagonal flips to a light dashed line (ink token) and stays visible.
+      Chrome: title, subtitle, legend, axis titles and tick labels in light ink / inkSoft, all clearly readable; subtle dark grid; light axis lines. No dark-on-dark text.
+      Data: green and lavender series, markers and bars identical to the light render; the diagonal flips to a light dashed line (ink token) and stays visible.
       Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
@@ -62,36 +58,36 @@ review:
         score: 8
         max: 8
         passed: true
-        comment: Explicit font sizes (title 22, axis titles 16, ticks/legend/subtitle
-          14 CSS px); readable in both themes
+        comment: Explicit sizes (title 22, axis titles 16, ticks/legend/subtitle 14
+          CSS px) at the muix prompt's reference; readable in both themes
       - id: VQ-02
         name: No Overlap
         score: 6
         max: 6
         passed: true
-        comment: No text collisions; subtitle, legend, panels and axis titles each
-          have their own band
+        comment: No text collisions; subtitle, legend, both panels and axis titles
+          each have their own band
       - id: VQ-03
         name: Element Visibility
         score: 6
         max: 6
         passed: true
-        comment: Ten sparse bins per model with clear square/diamond markers and 3
-          px lines; legend glyphs match the marks
+        comment: Ten sparse bins per model drawn with clear square/diamond markers
+          on 3 px lines; legend glyphs match the marks in both themes
       - id: VQ-04
         name: Color Accessibility
         score: 2
         max: 2
         passed: true
-        comment: Green vs lavender plus marker shape (square vs diamond) and dashed
-          diagonal; CVD-safe
+        comment: Green vs lavender plus marker shape and a dashed diagonal; no red-green
+          signal
       - id: VQ-05
         name: Layout & Canvas
         score: 4
         max: 4
         passed: true
-        comment: 3200x1800, main panel ~62% of chart height, histogram aligned under
-          the probability span; nothing clipped
+        comment: 3200x1800 landscape; main panel about 62% of the chart height, histogram
+          below; nothing clipped
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
@@ -103,10 +99,10 @@ review:
         score: 2
         max: 2
         passed: true
-        comment: 'Imprint #009E73 then #C475FD; diagonal in ink token; backgrounds
+        comment: 'Imprint #009E73 then #C475FD; diagonal in the ink token; backgrounds
           #FAF8F1 / #1A1A17'
     design_excellence:
-      score: 11
+      score: 12
       max: 20
       items:
       - id: DE-01
@@ -114,22 +110,23 @@ review:
         score: 5
         max: 8
         passed: true
-        comment: Raised for a deliberate title/inkSoft-subtitle/legend hierarchy and
-          weight contrast (3 px model lines vs 2 px dashed reference)
+        comment: 'Raised: a deliberate title / inkSoft metric subtitle / legend hierarchy
+          and a weight contrast of 3 px model lines against a 2 px dashed reference'
       - id: DE-02
         name: Visual Refinement
         score: 3
         max: 6
         passed: true
-        comment: 'Raised: histogram bins aligned to the 10% spans of the calibration
-          axis with matching y-axis widths; gridless histogram vs gridded main panel'
+        comment: 'Raised: histogram bands aligned under the 10% spans of the calibration
+          axis through matching y-axis widths and margins; gridless histogram against
+          the gridded main panel'
       - id: DE-03
         name: Data Storytelling
-        score: 3
+        score: 4
         max: 6
         passed: true
-        comment: 'Raised: chose a calibrated vs overconfident pair so the curve contrast
-          and the bunched extreme histogram bars explain each other'
+        comment: 'Raised: a calibrated vs overconfident pair whose curve contrast
+          and bunched extreme histogram bars explain each other'
     spec_compliance:
       score: 15
       max: 15
@@ -139,28 +136,29 @@ review:
         score: 5
         max: 5
         passed: true
-        comment: Reliability diagram with optional histogram panel and model comparison,
-          both allowed by the Notes
+        comment: Reliability diagram with the optional histogram panel and a model
+          comparison, both allowed by the Notes
       - id: SC-02
         name: Required Features
         score: 4
         max: 4
         passed: true
-        comment: Diagonal, 10 equal bins, ECE + Brier per model, legend; all A-good-version
-          bullets met
+        comment: Diagonal, 10 equal-width bins, ECE and Brier per model in the subtitle,
+          legend; C1-C5 met
       - id: SC-03
         name: Data Mapping
         score: 3
         max: 3
         passed: true
-        comment: Points at computed bin means, linear segments, shared 0–1 scale on
-          both axes
+        comment: Points at each bin's computed (mean prediction, fraction of positives)
+          on linear axes sharing a 0-100% scale; linear segments, no smoothing
       - id: SC-04
         name: Title & Legend
         score: 3
         max: 3
         passed: true
-        comment: Correct title format; legend names reference and both models
+        comment: Correct title format; legend names the reference and both models,
+          which also key the histogram colours
     data_quality:
       score: 15
       max: 15
@@ -170,21 +168,22 @@ review:
         score: 6
         max: 6
         passed: true
-        comment: Shows a well-calibrated and an overconfident model plus the prediction
+        comment: A well-calibrated and an overconfident model plus the prediction
           distribution
       - id: DQ-02
         name: Realistic Context
         score: 5
         max: 5
         passed: true
-        comment: Medical screening risk models, neutral and plausible
+        comment: Medical screening risk models; neutral and plausible
       - id: DQ-03
         name: Appropriate Scale
         score: 4
         max: 4
         passed: true
-        comment: 3000 samples in the recommended range; checked logistic Brier 0.167
-          = theoretical 1/6 for uniform true risk, ECE 0.016 small as expected
+        comment: 3000 samples in the recommended range; checked the logistic Brier
+          0.167, close to the theoretical 1/6 for uniform true risk, and a small ECE
+          0.016; no Check values in the Notes
     code_quality:
       score: 10
       max: 10
@@ -194,8 +193,8 @@ review:
         score: 3
         max: 3
         passed: true
-        comment: Columns → data → plot; only the seeded PRNG/Box-Muller helpers the
-          library prompt sanctions
+        comment: Columns -> Data -> Plot -> component; only the seeded PRNG and Box-Muller
+          helpers inside the Data block
       - id: CQ-02
         name: Reproducibility
         score: 2
@@ -213,15 +212,15 @@ review:
         score: 2
         max: 2
         passed: true
-        comment: Short written-out binning is the endorsed approach (no stats helpers
-          available)
+        comment: Short written-out binning; MUI X has no stats helper that computes
+          it
       - id: CQ-05
         name: Output & API
         score: 1
         max: 1
         passed: true
         comment: Default-exported component sized to ANYPLOT_SIZE, skipAnimation on
-          both charts, MUI X v9 axis height/width
+          both charts, v9 axis height/width
     library_mastery:
       score: 6
       max: 10
@@ -232,25 +231,22 @@ review:
         max: 5
         passed: true
         comment: 'Raised: linear-scale LineChart with connectNulls series, ChartsGrid
-          composed as a child, valueFormatter on axes'
+          composed as a child, axis valueFormatter'
       - id: LM-02
         name: Distinctive Features
         score: 2
         max: 5
-        passed: true
+        passed: false
         comment: 'Raised: sx targeting MUI X data-series attribute selectors for per-series
           stroke widths and the dash pattern'
   verdict: APPROVED
   model: claude-opus-5-5
-  criteria_version: qc-899b86ffde.aqr-869a70087c.sg-c73b4641dd.lib-03c2486144
-  rendered_at: '2026-10-23T21:37:19Z'
+  criteria_version: qc-933b623afc.aqr-60cf7fd770.sg-461c4c05fa.lib-56c14fb5c8
+  rendered_at: '2026-12-12T16:16:34Z'
 impl_tags:
   dependencies: []
   techniques:
   - subplots
-  - reference-line
-  - legend
-  - custom-tick-formatter
   patterns:
   - data-generation
   - iteration-over-groups

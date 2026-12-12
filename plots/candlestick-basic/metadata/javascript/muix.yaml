@@ -2,43 +2,43 @@ library: muix
 language: javascript
 specification_id: candlestick-basic
 created: '2026-08-24T20:01:32Z'
-updated: '2026-10-24T04:28:07Z'
-generated_by: gemini-4-argon
-adopted_from: 05fd22b6883131fc8937ab51e4f573041b3dcb44 (05fd22b6883131fc8937ab51e4f573041b3dcb44)
-workflow_run: 40061867015
+updated: '2026-12-12T16:22:13Z'
+generated_by: claude-sonnet
+workflow_run: 48996560860
 issue: 812
-language_version: 22.23.3
-library_version: 9.16.0
+language_version: 22.23.5
+library_version: 9.18.1
 preview_url_light: https://storage.googleapis.com/anyplot-images/plots/candlestick-basic/javascript/muix/plot-light.png
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/candlestick-basic/javascript/muix/plot-dark.png
 preview_html_light: https://storage.googleapis.com/anyplot-images/plots/candlestick-basic/javascript/muix/plot-light.html
 preview_html_dark: https://storage.googleapis.com/anyplot-images/plots/candlestick-basic/javascript/muix/plot-dark.html
-quality_score: 85
+quality_score: 80
 review:
   strengths:
-  - Candles drawn as a custom SVG layer inside ChartsContainer via useXScale/useYScale,
-    so bodies and wicks sit exactly at their OHLC values on MUI X's own axes
   - Wicks (1.6 px) clearly visible yet much thinner than the ~64% band-width bodies;
-    dojis keep a 2 px minimum body so every period stays a distinct candle
+    doji bodies keep a 2 px minimum so every period stays a distinct candle
   - Hourly time axis labels the date at midnight and HH:MM elsewhere, thinned with
-    tickLabelInterval; price axis padded from the data, not forced to zero
+    tickLabelInterval and valueFormatter; price axis padded from the data, not forced
+    to zero
   - 'Imprint green #009E73 for bullish and Imprint red for bearish, identical in both
     themes, with theme tokens on all chrome'
-  - Restrained dashed horizontal-only grid and a faint ink outline on bodies give
+  - Restrained dashed horizontal-only grid and a faint ink outline on the bodies give
     crisp, readable candles
+  - Prices now sit at a level consistent with the stated real dates of BTC/USD
   weaknesses:
-  - 'DQ-03 (both): the synthetic prices (41,707–42,482) are labelled as real BTC/USD
-    on Jan 8–9, 2024, when BTC actually traded roughly 44,000–47,000 → keep the levels
-    consistent with the stated real dates (start near 44,000+) or drop the year/real-date
-    anchor (about +2,000 to +5,000 $ shift). Likely cause: `price = 42000` and `Date.UTC(2024,
-    0, 8)` in the data block.'
+  - 'LM-01, LM-02 (code): the file draws the data itself: CandlesticksLayer (lines
+    130-176) draws every wick and body as its own <line>/<rect> from the module-level
+    candles array beside series={[]} (line 243); MUI X only supplies axes and scales
+    → community @mui/x-charts has no OHLC/candlestick series, so no series call takes
+    this data; LM stays 0 on this route. Likely cause: a custom layer component reading
+    useXScale/useYScale.'
   - 'Suggestion: the subtitle''s period count and price range repeat what the axes
-    already show; a shorter subtitle (or none) would put more weight on the candles.'
+    already show; a shorter subtitle would put more weight on the candles.'
   image_description: |-
     Light render (plot-light.png):
-      Background: warm off-white #FAF8F1 across the whole 3200x1800 canvas.
-      Chrome: bold dark title "candlestick-basic · javascript · muix · anyplot.ai" centered at top, inkSoft subtitle "48 periods (Jan 8 – Jan 9, 2024) · Range 41,707–42,482", legend row with green "Bullish (close ≥ open, n=26)" and red "Bearish (close < open, n=22)" swatches. Y-axis "BTC/USD price ($)" with ticks 41,700–42,500; x-axis "Timestamp (UTC)" with labels Jan 8, 04:00 … 20:00, Jan 9, 04:00 … 20:00. Dashed subtle horizontal grid. Left and bottom axis lines only. All readable.
-      Data: 48 hourly candles; bullish bodies/wicks in #009E73, bearish in Imprint red; thin wicks through body centers, faint outline on bodies, dojis as thin bars. Dip to ~41,700 around 12:00 Jan 8, then a climb to ~42,400.
+      Background: warm off-white #FAF8F1 across the 3200x1800 canvas.
+      Chrome: bold dark title "candlestick-basic · javascript · muix · anyplot.ai" centered at top; inkSoft subtitle "48 periods (Jan 8 – Jan 9, 2024) · Range 44,707–45,482"; legend row with green "Bullish (close ≥ open, n=26)" and red "Bearish (close < open, n=22)" swatches. Y-axis "BTC/USD price ($)" with ticks 44,700–45,500; x-axis "Timestamp (UTC)" with Jan 8, 04:00 … 20:00, Jan 9, 04:00 … 20:00. Dashed subtle horizontal grid; left and bottom axis lines only. All text readable.
+      Data: 48 hourly candles; bullish bodies and wicks in #009E73, bearish in Imprint red; thin wicks through the body centres, faint outline on the bodies, dojis as thin bars. Dip to ~44,700 around 13:00 Jan 8, then a climb to ~45,480.
       Legibility verdict: PASS
 
     Dark render (plot-dark.png):
@@ -56,22 +56,23 @@ review:
         score: 8
         max: 8
         passed: true
-        comment: Explicit sizes (title 22, axis titles 16, ticks 14, legend 14 CSS
-          px); all text readable in both themes, ink/inkSoft tokens threaded through
+        comment: Explicit sizes (title 22, subtitle 15, axis titles 16, ticks and
+          legend 14 CSS px); ink/inkSoft tokens on all text; everything readable in
+          both themes
       - id: VQ-02
         name: No Overlap
         score: 6
         max: 6
         passed: true
-        comment: No text collisions; candles separated by gaps; tick labels thinned
-          via tickLabelInterval
+        comment: No text collisions; tick labels thinned via tickLabelInterval; candles
+          separated by gaps
       - id: VQ-03
         name: Element Visibility
         score: 6
         max: 6
         passed: true
-        comment: 48 candles, bodies ~64% of band width, 1.6 px wicks clearly visible
-          and thinner than bodies; doji bodies kept at a 2 px minimum; legend swatches
+        comment: 48 candles, bodies ~64% of the band width, 1.6 px wicks visible and
+          thinner than the bodies; doji bodies keep a 2 px minimum; legend swatches
           match the marks in both themes
       - id: VQ-04
         name: Color Accessibility
@@ -79,14 +80,14 @@ review:
         max: 2
         passed: true
         comment: 'Imprint green #009E73 vs Imprint red differ strongly in luminance;
-          green/red is the spec-mandated pairing'
+          green/red is the pairing the Notes give'
       - id: VQ-05
         name: Layout & Canvas
         score: 4
         max: 4
         passed: true
-        comment: 3200x1800, plot area fills the canvas, balanced axis titles, title
-          ~37% width with no overflow
+        comment: 3200x1800; plot area fills the canvas below a compact header; axis
+          titles balanced; title well under 90% of the width
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
@@ -99,8 +100,8 @@ review:
         score: 2
         max: 2
         passed: true
-        comment: 'Bullish = palette[0] #009E73, bearish = Imprint red; backgrounds
-          #FAF8F1 / #1A1A17; data colors identical across themes'
+        comment: 'Bullish = palette[0] #009E73, bearish = Imprint red; page #FAF8F1
+          / #1A1A17; data colors identical across themes'
     design_excellence:
       score: 10
       max: 20
@@ -109,24 +110,25 @@ review:
         name: Aesthetic Sophistication
         score: 5
         max: 8
-        passed: true
-        comment: Clear three-tier header hierarchy (bold title, inkSoft subtitle with
-          period/range context, legend row) beyond the baseline
+        passed: false
+        comment: Three-tier header (bold title, inkSoft subtitle with period and price-range
+          context, legend row with counts) gives a typographic hierarchy beyond the
+          baseline
       - id: DE-02
         name: Visual Refinement
         score: 3
         max: 6
-        passed: true
-        comment: Dashed horizontal-only grid at reduced opacity chosen for reading
-          price levels; faint ink outline on bodies and rounded wick caps give crisp
-          candle edges
+        passed: false
+        comment: Dashed horizontal-only grid at 0.65 opacity chosen for reading price
+          levels; faint 0.32-opacity ink outline on bodies and rounded wick caps give
+          crisp candle edges
       - id: DE-03
         name: Data Storytelling
         score: 2
         max: 6
-        passed: true
-        comment: Data displayed cleanly; no hierarchy or focal point chosen beyond
-          the Notes (appropriate for a -basic spec)
+        passed: false
+        comment: Data displayed cleanly; no focal point chosen beyond the Notes (appropriate
+          for a -basic spec)
     spec_compliance:
       score: 15
       max: 15
@@ -144,16 +146,15 @@ review:
         max: 4
         passed: true
         comment: Green/red up/down coloring, wicks visible but thinner than bodies,
-          hourly time axis with date at midnight, subtle grid; all A-good-version
-          bullets met
+          hourly axis with the date at midnight, subtle grid; C1-C5 met
       - id: SC-03
         name: Data Mapping
         score: 3
         max: 3
         passed: true
         comment: Each candle at its period; body open-close and wick low-high through
-          the body center via yScale; price axis spans data with 8% padding, not forced
-          to zero
+          the body centre via yScale; price axis spans the data with 8% padding, not
+          forced to zero
       - id: SC-04
         name: Title & Legend
         score: 3
@@ -162,7 +163,7 @@ review:
         comment: Title 'candlestick-basic · javascript · muix · anyplot.ai'; legend
           reads Bullish / Bearish with plain-language definitions
     data_quality:
-      score: 14
+      score: 15
       max: 15
       items:
       - id: DQ-01
@@ -171,20 +172,21 @@ review:
         max: 6
         passed: true
         comment: 26 bullish and 22 bearish candles, dojis, long and short wicks, a
-          dip and a recovery trend
+          dip and a recovery
       - id: DQ-02
         name: Realistic Context
         score: 5
         max: 5
         passed: true
-        comment: Hourly BTC/USD candles are a real, neutral financial scenario
+        comment: 'Hourly BTC/USD candles: a real, neutral financial scenario'
       - id: DQ-03
         name: Appropriate Scale
-        score: 3
+        score: 4
         max: 4
         passed: true
-        comment: Hourly moves (~0.3%) plausible, but the prices are pinned to real
-          dates (Jan 8–9, 2024) where BTC/USD traded far higher (defect line)
+        comment: Hourly moves (~0.3%) plausible; prices 44,707-45,482 on Jan 8-9,
+          2024 sit within the real BTC/USD range of those days (about 43,200-47,900).
+          No Check values in the spec
     code_quality:
       score: 10
       max: 10
@@ -194,8 +196,9 @@ review:
         score: 3
         max: 3
         passed: true
-        comment: Only the custom layer component that the scale hooks require; linear
-          module-level flow
+        comment: Linear module-level flow; only the default-exported component and
+          the scale-hook layer component, which CQ-01 does not score; data IIFE in
+          the Data block
       - id: CQ-02
         name: Reproducibility
         score: 2
@@ -213,7 +216,7 @@ review:
         score: 2
         max: 2
         passed: true
-        comment: Appropriate complexity; limits computed from data
+        comment: Appropriate complexity; limits computed from the data
       - id: CQ-05
         name: Output & API
         score: 1
@@ -222,36 +225,37 @@ review:
         comment: Default-exported component, skipAnimation, v9 ChartsContainer API,
           sized from ANYPLOT_SIZE
     library_mastery:
-      score: 6
+      score: 0
       max: 10
       items:
       - id: LM-01
         name: Idiomatic Usage
-        score: 4
+        score: 0
         max: 5
-        passed: true
-        comment: 'Idiomatic v9 composition: ChartsContainer + ChartsGrid + ChartsXAxis/ChartsYAxis
-          with axis ids and a custom layer'
+        passed: false
+        comment: 'The file draws the data: CandlesticksLayer draws every wick and
+          body as its own <line>/<rect> beside series={[]} (defect line)'
       - id: LM-02
         name: Distinctive Features
-        score: 2
+        score: 0
         max: 5
-        passed: true
-        comment: useXScale/useYScale hooks to draw a custom mark type inside MUI X's
-          coordinate system; band-axis tickLabelInterval and valueFormatter
+        passed: false
+        comment: '0 by the drawing route: no MUI X series holds the data'
   verdict: APPROVED
   model: claude-opus-5-5
-  criteria_version: qc-899b86ffde.aqr-869a70087c.sg-c73b4641dd.lib-f7283eb626
-  rendered_at: '2026-10-24T04:25:03Z'
+  criteria_version: qc-933b623afc.aqr-60cf7fd770.sg-461c4c05fa.lib-56c14fb5c8
+  rendered_at: '2026-12-12T16:19:14Z'
+  drawn_by_file: no_data
 impl_tags:
   dependencies: []
   techniques:
-  - layer-composition
   - custom-legend
+  - layer-composition
   - html-export
   patterns:
   - data-generation
-  dataprep: []
+  dataprep:
+  - time-series
   styling:
-  - minimal-chrome
   - grid-styling
+  - edge-highlighting
