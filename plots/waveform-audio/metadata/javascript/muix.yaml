@@ -17,38 +17,36 @@ quality_score: 87
 review:
   strengths:
   - Min/max envelope over 300 buckets keeps every bucket's true peak and trough, so
-    the outline follows the speech-like syllable dynamics with no moiré or dropped
+    the outline follows the syllable dynamics with no moire or dropped peaks
+  - Two native LineChart area series (upper and lower) at fillOpacity 0.5 give the
+    mirrored semi-transparent waveform, with a thin same-color outline tracing the
     peaks
-  - Two native area series (upper and lower) at fillOpacity 0.5 give the mirrored
-    semi-transparent waveform the spec asks for, with a thin same-color outline tracing
-    the peaks
-  - The zero line is a native ChartsReferenceLine in the ink token and reads clearly
-    through the densest fill in both themes
-  - Y axis fixed at -1.0 to +1.0 full scale, so headroom to full scale reads directly
-    off the axis
-  - Title and soft-ink subtitle (sample count, duration, envelope bucket count) form
-    a clear typographic hierarchy built from the theme tokens
+  - Zero line is a native ChartsReferenceLine in the ink token and reads clearly through
+    the densest fill in both themes
+  - Y axis fixed at -1.0 to +1.0 full scale, so headroom reads directly off the axis
+  - Title and soft-ink subtitle (sample count, duration, bucket count) form a clear
+    typographic hierarchy from the theme tokens
   - 'Deterministic LCG-seeded synthetic utterance at 22.05 kHz with a 180 Hz fundamental
     and two harmonics: realistic and neutral'
-  - skipAnimation set, sized to window.ANYPLOT_SIZE, axis bands sized explicitly so
-    no tick label truncates; native hover tooltips in the HTML output
+  - skipAnimation set, sized to window.ANYPLOT_SIZE, axis bands sized so no tick label
+    truncates; native hover tooltips in the HTML output
   weaknesses:
   - 'Suggestion: the x-axis title ''Time (s)'' sits about 60 px below its tick labels;
-    a smaller x-axis band would tie it closer to the axis.'
+    a smaller x-axis band (height about 50) would tie it closer to the axis.'
   - 'Suggestion: the ''Largest excursion -0.82'' marker picks out a peak barely larger
-    than the ~0.81 peaks of the other syllables; a focal point would only carry weight
+    than the ~0.81 peaks of the other syllables; a focal point would carry more weight
     if the data had a clearly dominant transient.'
   image_description: |-
     Light render (plot-light.png):
-      Background: warm off-white #FAF8F1 across the full canvas; 3200x1800.
-      Chrome: bold dark title "waveform-audio · javascript · muix · anyplot.ai" top-left, soft-ink subtitle "44,100 samples over 2.00 s · drawn as a min/max envelope of 300 buckets"; y-axis "Amplitude (normalized)" with ticks -1.0 to 1.0 in steps of 0.2; x-axis "Time (s)" with ticks 0.00 to 1.80; subtle grey horizontal and vertical grid. All text readable.
-      Data: mirrored filled waveform in brand green #009E73 at 50% opacity with a thin green outline; six overlapping syllable envelopes peaking near ±0.8 with dips near 0.68 s and 1.3 s; dark zero line through the center; a dashed vertical marker at ~1.53 s with a dot at -0.82 and the label "Largest excursion -0.82" near the bottom axis.
+      Background: warm off-white #FAF8F1 across the full 3200x1800 canvas.
+      Chrome: bold dark title "waveform-audio · javascript · muix · anyplot.ai" top-left with a soft-ink subtitle "44,100 samples over 2.00 s · drawn as a min/max envelope of 300 buckets"; y axis "Amplitude (normalized)" with ticks -1.0 to 1.0 in 0.2 steps; x axis "Time (s)" with ticks 0.00 to 1.80; subtle grey horizontal and vertical grid. All text readable.
+      Data: mirrored filled waveform in brand green #009E73 at 50% opacity with a thin green outline; six overlapping syllable swells peaking near +-0.8 with dips near 0.68 s and 1.3 s; dark zero line through the center; dashed vertical marker at ~1.53 s with a dot at -0.82 and the label "Largest excursion -0.82" above the x axis.
       Legibility verdict: PASS
 
     Dark render (plot-dark.png):
       Background: warm near-black #1A1A17.
       Chrome: title, subtitle, axis titles and ticks in light ink, all clearly readable; no dark-on-dark text; grid subtle but visible.
-      Data: same #009E73 fill and outline (only blending with the dark page differs); zero line and dashed marker switch to light ink, the marker dot is light; the callout label is readable.
+      Data: same #009E73 fill and outline (only its blend with the page differs); zero line, dashed marker and marker dot switch to light ink; the callout label is readable.
       Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
@@ -60,46 +58,49 @@ review:
         score: 8
         max: 8
         passed: true
-        comment: Explicit fonts (22/15/16/15 px CSS); all text readable in both themes
-          and at thumbnail size
+        comment: Explicit sizes (title 22, subtitle 15, axis titles 16, ticks 15 CSS
+          px); all text readable in both themes
       - id: VQ-02
         name: No Overlap
         score: 6
         max: 6
         passed: true
-        comment: No text collisions; callout label clear of the fill and axis
+        comment: No text collisions; the excursion label sits clear of the fill above
+          the x axis
       - id: VQ-03
         name: Element Visibility
         score: 6
         max: 6
         passed: true
-        comment: Envelope fill and outline clearly visible; dense data reduced via
-          min/max envelope
+        comment: 44,100 samples reduced to a 300-bucket min/max envelope; fill and
+          thin outline clearly visible in both themes
       - id: VQ-04
         name: Color Accessibility
         score: 2
         max: 2
         passed: true
-        comment: Single green hue, no red-green signal; good contrast both themes
+        comment: Single green hue, no red-green signal; good contrast on both surfaces
       - id: VQ-05
         name: Layout & Canvas
         score: 4
         max: 4
         passed: true
-        comment: 3200x1800, chart fills canvas, title ~33% width (no deduction), no
-          overflow
+        comment: 3200x1800, plot fills the canvas, no overflow or clipping; title
+          at about a third of the width is no deduction
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
         max: 2
         passed: true
-        comment: '''Time (s)'' and ''Amplitude (normalized)'' descriptive with units'
+        comment: '''Time (s)'' and ''Amplitude (normalized)'' are descriptive, with
+          units'
       - id: VQ-07
         name: Palette Compliance
         score: 2
         max: 2
         passed: true
-        comment: 'Series in #009E73, correct #FAF8F1/#1A1A17 backgrounds, chrome theme-correct'
+        comment: 'Series in #009E73 in both themes; #FAF8F1 / #1A1A17 backgrounds;
+          chrome theme-correct'
     design_excellence:
       score: 11
       max: 20
@@ -109,22 +110,23 @@ review:
         score: 5
         max: 8
         passed: true
-        comment: Title + soft-ink informational subtitle hierarchy, left-aligned header
-          band, thin outline over translucent fill
+        comment: Title over a soft-ink informational subtitle (sample count, duration,
+          bucket count) in a left-aligned header band; thin same-hue outline over
+          a translucent fill
       - id: DE-02
         name: Visual Refinement
         score: 3
         max: 6
         passed: true
-        comment: Zero line tuned in ink at 0.75 opacity over the fill; outline stroke
-          1.25 px refines the envelope edge; otherwise baseline grid
+        comment: Zero line tuned in ink at 0.75 opacity so it reads through the densest
+          fill; 1.25 px envelope stroke; otherwise the baseline grid
       - id: DE-03
         name: Data Storytelling
         score: 3
         max: 6
         passed: true
-        comment: Subtitle tells the viewer what is drawn (samples, duration, envelope);
-          peak marker is a weak focal point since peaks are near-uniform
+        comment: Subtitle tells the viewer how the waveform is drawn; the largest-excursion
+          marker is a focal point, though weak since the syllable peaks are near-uniform
     spec_compliance:
       score: 15
       max: 15
@@ -140,21 +142,22 @@ review:
         score: 4
         max: 4
         passed: true
-        comment: Filled mirrored area, semi-transparent fill, zero line, time in seconds,
-          -1..+1 axis, min/max envelope — all Notes and good-version bullets met
+        comment: Mirrored fill (C1), -1..+1 y axis (C2), zero line visible through
+          the fill in both themes (C3), semi-transparent fill (C4), min/max envelope
+          outline (C5); time in seconds
       - id: SC-03
         name: Data Mapping
         score: 3
         max: 3
         passed: true
-        comment: Envelope at true bucket extrema; no displacement; axes show full
-          data
+        comment: Envelope at true bucket extrema, no displacement; axes show the full
+          0-2 s and -1..+1
       - id: SC-04
         name: Title & Legend
         score: 3
         max: 3
         passed: true
-        comment: Title format correct; single series so legend N/A
+        comment: Title format correct; single series, legend N/A
     data_quality:
       score: 15
       max: 15
@@ -171,15 +174,15 @@ review:
         score: 5
         max: 5
         passed: true
-        comment: 'Simulated spoken utterance: 180 Hz voice with harmonics and breath
-          noise'
+        comment: 'Simulated spoken utterance: 180 Hz voice with two harmonics, syllable
+          envelopes and breath noise'
       - id: DQ-03
         name: Appropriate Scale
         score: 4
         max: 4
         passed: true
-        comment: 44,100 samples (2 s at 22.05 kHz) within the 5000-50000 range; peaks
-          ~0.82 inside ±1; no Check values in the spec
+        comment: 44,100 samples (2 s at 22.05 kHz) within 5000-50000; peaks ~0.82
+          inside +-1; the spec has no Check values
     code_quality:
       score: 10
       max: 10
@@ -189,7 +192,8 @@ review:
         score: 3
         max: 3
         passed: true
-        comment: Flat module-level data block, envelope loop, one component
+        comment: Data block IIFE with LCG, module-level envelope loop, one default-exported
+          component
       - id: CQ-02
         name: Reproducibility
         score: 2
@@ -207,14 +211,13 @@ review:
         score: 2
         max: 2
         passed: true
-        comment: Short envelope reduction; no algorithm an available call computes
+        comment: Short envelope reduction; no available call replaces it
       - id: CQ-05
         name: Output & API
         score: 1
         max: 1
         passed: true
-        comment: Default-exported component, skipAnimation, v9 API, harness writes
-          PNG/HTML
+        comment: Default export, skipAnimation, v9 API; harness writes PNG/HTML
     library_mastery:
       score: 6
       max: 10
@@ -224,19 +227,24 @@ review:
         score: 4
         max: 5
         passed: true
-        comment: LineChart area series, v9 per-chart CSS classes via sx, axis band
-          sizing, native ChartsReferenceLine children
+        comment: Two LineChart area series, v9 per-chart CSS classes via sx, explicit
+          axis bands, ChartsReferenceLine children
       - id: LM-02
         name: Distinctive Features
         score: 2
         max: 5
-        passed: false
-        comment: showMark predicate function and labelled ChartsReferenceLine with
-          labelAlign/spacing
+        passed: true
+        comment: showMark predicate to mark one bucket, labelled ChartsReferenceLine
+          with labelAlign/spacing
   verdict: APPROVED
   model: claude-opus-5-5
-  criteria_version: qc-899b86ffde.aqr-869a70087c.sg-c73b4641dd.lib-f7283eb626
+  criteria_version: qc-933b623afc.aqr-60cf7fd770.sg-461c4c05fa.lib-56c14fb5c8
   rendered_at: '2026-11-08T07:04:10Z'
+  last_kept:
+    pr: 20267
+    code: no_visible_improvement
+    note: '#20267 was kept because the review saw no visible improvement over the
+      live version.'
 impl_tags:
   dependencies: []
   techniques:
