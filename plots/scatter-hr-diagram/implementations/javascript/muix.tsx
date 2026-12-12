@@ -1,7 +1,7 @@
 // anyplot.ai
 // scatter-hr-diagram: Hertzsprung-Russell Diagram
-// Library: muix 9.17.0 | JavaScript 22.23.4
-// Quality: 90/100 | Updated: 2026-11-08
+// Library: muix 9.18.1 | JavaScript 22.23.5
+// Quality: 89/100 | Updated: 2026-12-12
 import { ChartsDataProvider } from "@mui/x-charts/ChartsDataProvider";
 import { ChartsWrapper } from "@mui/x-charts/ChartsWrapper";
 import { ChartsSurface } from "@mui/x-charts/ChartsSurface";
@@ -84,6 +84,8 @@ const data = (() => {
 })();
 
 // Plot: reads only data and the constants above
+// A star with a missing temperature or luminosity is left out of every extent, centroid and tick below
+const hasValues = (d) => d[TEMPERATURE] != null && d[LUMINOSITY] != null && d[LUMINOSITY] > 0;
 const referenceRow = data.find((d) => d[STAR_NAME] && d[LUMINOSITY] === REFERENCE_LUMINOSITY);
 const stars = data.filter((d) => d !== referenceRow);
 
@@ -101,7 +103,7 @@ const typeColor = Object.fromEntries(
 
 // Secondary axis: each spectral letter at the middle of its temperature range
 const classTicks = types.map((s) => {
-  const temps = data.filter((d) => d[SPECTRAL_TYPE] === s).map((d) => d[TEMPERATURE]);
+  const temps = data.filter((d) => hasValues(d) && d[SPECTRAL_TYPE] === s).map((d) => d[TEMPERATURE]);
   return { type: s, at: (Math.min(...temps) + Math.max(...temps)) / 2 };
 });
 const classByTick = new Map(classTicks.map((c) => [c.at, c.type]));
@@ -109,7 +111,7 @@ const classByTick = new Map(classTicks.map((c) => [c.at, c.type]));
 // Each region label is anchored at the centroid of its own population, in the axes' own spaces;
 // the layer below moves it to the nearest spot beside that population that covers no star
 const regionLabels = [...new Set(data.map((d) => d[REGION]))].map((region) => {
-  const rows = data.filter((d) => d[REGION] === region);
+  const rows = data.filter((d) => hasValues(d) && d[REGION] === region);
   return {
     text: region,
     x: rows.reduce((s, d) => s + d[TEMPERATURE], 0) / rows.length,
@@ -119,11 +121,11 @@ const regionLabels = [...new Set(data.map((d) => d[REGION]))].map((region) => {
 const namedStars = data.filter((d) => d[STAR_NAME]);
 const ringOf = new Map(namedStars.map((d) => [d, d === referenceRow ? REFERENCE_RING_RADIUS : RING_RADIUS]));
 
-const temps = data.map((d) => d[TEMPERATURE]);
+const temps = data.filter(hasValues).map((d) => d[TEMPERATURE]);
 const tPad = (Math.max(...temps) - Math.min(...temps)) * TEMPERATURE_PAD_SHARE;
 const tMin = Math.min(...temps) - tPad;
 const tMax = Math.max(...temps) + tPad;
-const logLums = data.map((d) => Math.log10(d[LUMINOSITY]));
+const logLums = data.filter(hasValues).map((d) => Math.log10(d[LUMINOSITY]));
 const logPad = (Math.max(...logLums) - Math.min(...logLums)) * LOG_PAD_SHARE;
 const logMin = Math.min(...logLums) - logPad;
 const logMax = Math.max(...logLums) + logPad;
