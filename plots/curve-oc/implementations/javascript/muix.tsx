@@ -1,7 +1,7 @@
 // anyplot.ai
 // curve-oc: Operating Characteristic (OC) Curve
 // Library: muix 9.17.0 | JavaScript 22.23.4
-// Quality: 89/100 | Updated: 2026-11-08
+// Quality: pending | Updated: 2026-11-08
 import Box from "@mui/material/Box";
 import Typography from "@mui/material/Typography";
 import { ChartsReferenceLine } from "@mui/x-charts/ChartsReferenceLine";
