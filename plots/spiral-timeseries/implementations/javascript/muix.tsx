@@ -1,7 +1,7 @@
 // anyplot.ai
 // spiral-timeseries: Spiral Time Series Chart
-// Library: muix 9.17.0 | JavaScript 22.23.4
-// Quality: 87/100 | Updated: 2026-11-08
+// Library: muix 9.18.1 | JavaScript 22.23.5
+// Quality: 80/100 | Updated: 2026-12-12
 //# anyplot-orientation: square
 import { ChartsContainer } from "@mui/x-charts/ChartsContainer";
 import { ScatterPlot } from "@mui/x-charts/ScatterChart";
@@ -11,7 +11,6 @@ import { useXScale, useYScale } from "@mui/x-charts/hooks";
 const t = window.ANYPLOT_TOKENS;
 
 // Constants
-const CYCLE_PERIOD = "year"; // one revolution of the spiral is one calendar year, subdivided into months
 const MONTH_NAMES = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
 const INNER_RADIUS_SHARE = 0.14; // the first cycle starts this far out, as a share of the outer radius
 const LABEL_RADIUS_SHARE = 1.1; // month labels sit just outside the outermost revolution
@@ -23,6 +22,8 @@ const COLORBAR_TICK_TARGET = 8;
 // Columns: set these to your data's column names
 const DATE = "Date"; // role: date
 const VALUE = "Daily mean temperature (°C)"; // role: value
+// One revolution of the spiral is one calendar year, subdivided into months
+const CYCLE_PERIOD = "year"; // role: cycle_period
 
 // Data: replace this block with your own records, one object per row
 // Five years of daily mean temperature at a mid-latitude station: a seasonal cycle of ±13 °C
@@ -37,26 +38,26 @@ const data = (() => {
     const seasonal = -Math.cos((2 * Math.PI * (day % 365)) / 365) * 13;
     const trend = 0.35 * Math.floor(day / 365);
     const noise = (rand() - 0.5) * 3.5;
-    return { [DATE]: new Date(2020, 0, 1 + day), [VALUE]: Math.round((14 + seasonal + trend + noise) * 10) / 10 };
+    return { [DATE]: new Date(Date.UTC(2020, 0, 1 + day)).toISOString().slice(0, 10), [VALUE]: Math.round((14 + seasonal + trend + noise) * 10) / 10 };
   });
 })();
 
 // Plot: reads only data and the constants above
-const rows = [...data].sort((a, b) => a[DATE] - b[DATE]);
+const rows = data.map((d) => ({ [DATE]: new Date(d[DATE]), [VALUE]: d[VALUE] })).sort((a, b) => a[DATE] - b[DATE]);
 const values = rows.map((d) => d[VALUE]);
 const vMin = Math.min(...values);
 const vMax = Math.max(...values);
-const firstYear = rows[0][DATE].getFullYear();
-const years = [...new Set(rows.map((d) => d[DATE].getFullYear()))];
-const cycleCount = rows[rows.length - 1][DATE].getFullYear() - firstYear + 1;
+const firstYear = rows[0][DATE].getUTCFullYear();
+const years = [...new Set(rows.map((d) => d[DATE].getUTCFullYear()))];
+const cycleCount = rows[rows.length - 1][DATE].getUTCFullYear() - firstYear + 1;
 const gap = (1 - INNER_RADIUS_SHARE) / cycleCount;
 
 // Archimedean spiral: elapsed cycles = whole years since the first plus the share of the
 // current year, so the same date of every year sits at the same angle, clockwise from the top
 const points = rows.map((d) => {
-  const year = d[DATE].getFullYear();
-  const yearStart = new Date(year, 0, 1);
-  const share = (d[DATE] - yearStart) / (new Date(year + 1, 0, 1) - yearStart);
+  const year = d[DATE].getUTCFullYear();
+  const yearStart = new Date(Date.UTC(year, 0, 1));
+  const share = (d[DATE] - yearStart) / (new Date(Date.UTC(year + 1, 0, 1)) - yearStart);
   const radius = INNER_RADIUS_SHARE + gap * (year - firstYear + share);
   const angle = Math.PI / 2 - 2 * Math.PI * share;
   return { x: radius * Math.cos(angle), y: radius * Math.sin(angle), value: d[VALUE] };
@@ -74,9 +75,9 @@ const segments = points.slice(1).map((b, i) => {
 });
 
 // Month spokes at each month's start in the first cycle's calendar, labels at the month's middle
-const refStart = new Date(firstYear, 0, 1);
-const refLength = new Date(firstYear + 1, 0, 1) - refStart;
-const monthShares = [...MONTH_NAMES.map((_, m) => (new Date(firstYear, m, 1) - refStart) / refLength), 1];
+const refStart = new Date(Date.UTC(firstYear, 0, 1));
+const refLength = new Date(Date.UTC(firstYear + 1, 0, 1)) - refStart;
+const monthShares = [...MONTH_NAMES.map((_, m) => (new Date(Date.UTC(firstYear, m, 1)) - refStart) / refLength), 1];
 const months = MONTH_NAMES.map((name, m) => ({
   name,
   spoke: Math.PI / 2 - 2 * Math.PI * monthShares[m],
@@ -97,11 +98,12 @@ const valueTicks = Array.from(
   (_, i) => (Math.ceil(vMin / valueStep) + i) * valueStep,
 );
 
-const firstDateText = rows[0][DATE].toLocaleDateString("en-US", { year: "numeric", month: "short", day: "numeric" });
+const firstDateText = rows[0][DATE].toLocaleDateString("en-US", { year: "numeric", month: "short", day: "numeric", timeZone: "UTC" });
 const lastDateText = rows[rows.length - 1][DATE].toLocaleDateString("en-US", {
   year: "numeric",
   month: "short",
   day: "numeric",
+  timeZone: "UTC",
 });
 const TITLE = "spiral-timeseries · javascript · muix · anyplot.ai";
 const SUBTITLE = `${rows.length.toLocaleString("en-US")} daily values, ${firstDateText} to ${lastDateText} · one revolution per ${CYCLE_PERIOD}, earliest at the centre`;

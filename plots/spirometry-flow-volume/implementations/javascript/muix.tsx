@@ -1,7 +1,7 @@
 // anyplot.ai
 // spirometry-flow-volume: Spirometry Flow-Volume Loop
-// Library: muix 9.17.0 | JavaScript 22.23.4
-// Quality: 90/100 | Updated: 2026-11-08
+// Library: muix 9.18.1 | JavaScript 22.23.5
+// Quality: 90/100 | Updated: 2026-12-12
 import { LineChart } from "@mui/x-charts/LineChart";
 import { ChartsReferenceLine } from "@mui/x-charts/ChartsReferenceLine";
 import { useXScale, useYScale, useDrawingArea } from "@mui/x-charts/hooks";
@@ -33,8 +33,7 @@ const FLOW_PRED_INSP = "Predicted inspiratory flow (L/s)"; // role: flow_predict
 const N_SAMPLES = 140;
 const MEAS = { fvc: 5.0, pef: 9.5, vPeak: 0.35, scoop: 2.0, pif: 5.9 };
 const PRED = { fvc: 5.6, pef: 10.6, vPeak: 0.3, scoop: 1.0, pif: 6.6 };
-const data: Record<string, number>[] = [];
-for (let i = 0; i < N_SAMPLES; i += 1) {
+const data: Record<string, number>[] = Array.from({ length: N_SAMPLES }, (_, i) => {
   const share = i / (N_SAMPLES - 1);
   const v = MEAS.fvc * share;
   const vp = PRED.fvc * share;
@@ -46,15 +45,15 @@ for (let i = 0; i < N_SAMPLES; i += 1) {
     vp <= PRED.vPeak
       ? PRED.pef * (vp / PRED.vPeak) ** 0.55
       : PRED.pef * ((PRED.fvc - vp) / (PRED.fvc - PRED.vPeak)) ** PRED.scoop;
-  data.push({
+  return {
     [VOLUME]: Number(v.toFixed(3)),
     [FLOW_EXP]: Number(flowExp.toFixed(3)),
     [FLOW_INSP]: Number((-MEAS.pif * Math.sin(Math.PI * share)).toFixed(3)),
     [VOLUME_PRED]: Number(vp.toFixed(3)),
     [FLOW_PRED_EXP]: Number(flowPredExp.toFixed(3)),
     [FLOW_PRED_INSP]: Number((-PRED.pif * Math.sin(Math.PI * share)).toFixed(3)),
-  });
-}
+  };
+});
 
 // Plot: reads only data and the constants above
 // Each limb is sorted by volume; the expiratory limb above zero and the
