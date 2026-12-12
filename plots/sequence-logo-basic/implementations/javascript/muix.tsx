@@ -3,11 +3,8 @@
 // Library: muix 9.18.1 | JavaScript 22.23.5
 // Quality: 79/100 | Updated: 2026-12-12
 
-import { ChartsContainer } from "@mui/x-charts/ChartsContainer";
-import { ChartsGrid } from "@mui/x-charts/ChartsGrid";
-import { ChartsXAxis } from "@mui/x-charts/ChartsXAxis";
-import { ChartsYAxis } from "@mui/x-charts/ChartsYAxis";
-import { useXScale, useYScale } from "@mui/x-charts/hooks";
+import { BarChart } from "@mui/x-charts/BarChart";
+import type { BarProps } from "@mui/x-charts/BarChart";
 import Box from "@mui/material/Box";
 import Typography from "@mui/material/Typography";
 
@@ -119,44 +116,35 @@ const glyphInk = (letter: string) => {
   return { above: m.actualBoundingBoxAscent, below: m.actualBoundingBoxDescent };
 };
 
-function SequenceLogoGlyphs() {
-  const xScale = useXScale() as any;
-  const yScale = useYScale() as any;
-  const bandwidth = xScale.bandwidth();
-  const paddingX = bandwidth * 0.08;
-  const usableWidth = bandwidth - 2 * paddingX;
+// Series k holds the k-th smallest letter of every stack, stacked in one
+// column per position; the bar slot below draws a glyph instead of a rectangle.
+const RANKS = Array.from({ length: letters.length }, (_, k) => k);
+const rankSeries = RANKS.map((k) => ({
+  id: `rank-${k}`,
+  stack: "bits",
+  data: STACKS.map((segments) => (segments[k] ? segments[k].to - segments[k].from : 0)),
+}));
 
+function GlyphBar({ seriesId, dataIndex, x, y, width, height }: BarProps) {
+  const seg = STACKS[dataIndex][RANKS.findIndex((k) => `rank-${k}` === seriesId)];
+  if (!seg || height < 1.5) return null;
+  const { above, below } = glyphInk(seg.letter);
+  const yBottom = y + height;
   return (
-    <g>
-      {STACKS.map((segments, posIndex) =>
-        segments.map((seg) => {
-          const xLeft = xScale(positions[posIndex]) + paddingX;
-          const yBottom = yScale(seg.from);
-          const yTop = yScale(seg.to);
-          const heightPx = yBottom - yTop;
-          if (heightPx < 1.5) return null;
-          const { above, below } = glyphInk(seg.letter);
-          const scaleY = heightPx / (above + below);
-          return (
-            <text
-              key={`${posIndex}-${seg.letter}`}
-              x={xLeft + usableWidth / 2}
-              y={0}
-              textAnchor="middle"
-              textLength={usableWidth}
-              lengthAdjust="spacingAndGlyphs"
-              fontSize={MEASURE_SIZE}
-              fontWeight={700}
-              fontFamily={GLYPH_FONT}
-              fill={seg.color}
-              transform={`translate(0 ${yBottom}) scale(1 ${scaleY}) translate(0 ${-below})`}
-            >
-              {seg.letter}
-            </text>
-          );
-        }),
-      )}
-    </g>
+    <text
+      x={x + width / 2}
+      y={0}
+      textAnchor="middle"
+      textLength={width}
+      lengthAdjust="spacingAndGlyphs"
+      fontSize={MEASURE_SIZE}
+      fontWeight={700}
+      fontFamily={GLYPH_FONT}
+      fill={seg.color}
+      transform={`translate(0 ${yBottom}) scale(1 ${height / (above + below)}) translate(0 ${-below})`}
+    >
+      {seg.letter}
+    </text>
   );
 }
 
@@ -181,16 +169,21 @@ export default function Chart() {
       >
         sequence-logo-basic · javascript · muix · anyplot.ai
       </Typography>
-      <ChartsContainer
+      <BarChart
         width={W}
         height={H - TITLE_H}
-        series={[]}
+        series={rankSeries}
+        hideLegend
         skipAnimation
+        slots={{ bar: GlyphBar }}
+        grid={{ horizontal: true }}
+        borderRadius={0}
         margin={{ top: 30, right: 40, bottom: 20, left: 20 }}
         xAxis={[
           {
             scaleType: "band",
             data: positions,
+            categoryGapRatio: 0.16,
             height: 64,
             label: POSITION,
             labelStyle: { fontSize: 16, fill: t.ink },
@@ -199,7 +192,6 @@ export default function Chart() {
         ]}
         yAxis={[
           {
-            scaleType: "linear",
             min: 0,
             max: MAX_BITS,
             width: 84,
@@ -213,12 +205,7 @@ export default function Chart() {
           "& .MuiChartsAxis-tick": { stroke: t.inkSoft },
           "& .MuiChartsGrid-line": { stroke: t.grid },
         }}
-      >
-        <ChartsGrid horizontal />
-        <SequenceLogoGlyphs />
-        <ChartsXAxis />
-        <ChartsYAxis />
-      </ChartsContainer>
+      />
     </Box>
   );
 }
