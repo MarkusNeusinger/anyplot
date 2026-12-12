@@ -31,18 +31,21 @@ const Y = "Fuel efficiency (km/L)"; // role: y
 // Data: replace this block with your own records, one object per row
 // Test-drive log: fuel efficiency peaks at a moderate cruising speed and drops at low
 // speed (idling, acceleration) and at high speed (aerodynamic drag).
-const data: Record<string, number>[] = [];
-let seed = 42;
-for (let i = 0; i < 170; i += 1) {
-  seed = (Math.imul(seed, 1664525) + 1013904223) >>> 0;
-  const speed = 20 + (seed / 4294967296) * 120;
-  seed = (Math.imul(seed, 1664525) + 1013904223) >>> 0;
-  const u1 = Math.max(seed / 4294967296, 1e-9);
-  seed = (Math.imul(seed, 1664525) + 1013904223) >>> 0;
-  const u2 = seed / 4294967296;
+const makeLcg = (start: number) => {
+  let state = start;
+  return () => {
+    state = (Math.imul(state, 1664525) + 1013904223) >>> 0;
+    return state / 4294967296;
+  };
+};
+const rand = makeLcg(42);
+const data: Record<string, number>[] = Array.from({ length: 170 }, () => {
+  const speed = 20 + rand() * 120;
+  const u1 = Math.max(rand(), 1e-9);
+  const u2 = rand();
   const noise = Math.sqrt(-2 * Math.log(u1)) * Math.cos(2 * Math.PI * u2);
-  data.push({ [X]: speed, [Y]: Math.max(3, 18.5 - 0.0021 * (speed - 78) ** 2 + noise * 1.6) });
-}
+  return { [X]: speed, [Y]: Math.max(3, 18.5 - 0.0021 * (speed - 78) ** 2 + noise * 1.6) };
+});
 
 // Plot: reads only data and the constants above
 const rows = [...data].sort((a, b) => a[X] - b[X]);
