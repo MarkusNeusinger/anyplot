@@ -6,7 +6,9 @@
 import { ChartsContainer } from "@mui/x-charts/ChartsContainer";
 import { ChartsXAxis } from "@mui/x-charts/ChartsXAxis";
 import { ChartsYAxis } from "@mui/x-charts/ChartsYAxis";
-import { useXScale, useYScale, useDrawingArea } from "@mui/x-charts/hooks";
+import { BarPlot } from "@mui/x-charts/BarChart";
+import { ChartsGrid } from "@mui/x-charts/ChartsGrid";
+import { ChartsReferenceLine } from "@mui/x-charts/ChartsReferenceLine";
 import { Box, Typography } from "@mui/material";
 
 const t = window.ANYPLOT_TOKENS;
@@ -202,69 +204,65 @@ const noteFills = notes.map((row) => rampAt(t.seqMarks, (row[VELOCITY] - velocit
 const rampGradient = `linear-gradient(to right, ${t.seqMarks.map(([p, c]: [number, string]) => `${c} ${p * 100}%`).join(", ")})`;
 
 const beats = Array.from({ length: totalBeats + 1 }, (_, b) => b);
+const pitchRows = Array.from({ length: pitchAxisMax - pitchAxisMin + 1 }, (_, i) => pitchAxisMax - i);
+const rowIndex = new Map(pitchRows.map((p, i) => [p, i]));
 
-function PianoRollOverlay() {
-  const xScale = useXScale("beats") as unknown as (v: number) => number;
-  const yScale = useYScale("pitch") as unknown as (v: number) => number;
-  const drawingArea = useDrawingArea();
+// Each note is a stacked bar segment behind a transparent offset segment (the gap since the
+// previous note of its row); one series per note carries its velocity colour.
+const notesByRow = new Map<number, number[]>();
+notes.forEach((n, i) => {
+  const row = notesByRow.get(n[PITCH]) ?? [];
+  row.push(i);
+  notesByRow.set(n[PITCH], row);
+});
+notesByRow.forEach((row) => row.sort((a, b) => notes[a][START] - notes[b][START]));
+const maxNotesInRow = Math.max(...[...notesByRow.values()].map((r) => r.length));
 
-  return (
-    <g>
-      {blackKeyPitches.map((p) => {
-        const top = Math.max(yScale(p + 0.5), drawingArea.top);
-        const bottom = Math.min(yScale(p - 0.5), drawingArea.top + drawingArea.height);
-        return (
-          <rect
-            key={`row-${p}`}
-            x={drawingArea.left}
-            y={top}
-            width={drawingArea.width}
-            height={Math.max(bottom - top, 0)}
-            fill={t.ink}
-            fillOpacity={0.05}
-          />
-        );
-      })}
+const rowSeries = (fill: (rowNotes: number[]) => number | null) =>
+  pitchRows.map((p) => fill(notesByRow.get(p) ?? []));
 
-      {beats.map((b) => {
-        const isMeasure = b % BEATS_PER_MEASURE === 0;
-        return (
-          <line
-            key={`beat-${b}`}
-            x1={xScale(b)}
-            x2={xScale(b)}
-            y1={drawingArea.top}
-            y2={drawingArea.top + drawingArea.height}
-            stroke={isMeasure ? t.ink : t.grid}
-            strokeOpacity={isMeasure ? 0.28 : 1}
-            strokeWidth={isMeasure ? 1.5 : 1}
-          />
-        );
-      })}
-
-      {notes.map((row, i) => {
-        const x0 = xScale(row[START]);
-        const x1 = xScale(row[START] + row[DURATION]);
-        const rowTop = yScale(row[PITCH] + 0.5);
-        const rowBottom = yScale(row[PITCH] - 0.5);
-        const pad = (rowBottom - rowTop) * 0.14;
-        return (
-          <rect
-            key={`note-${i}`}
-            x={x0 + 1}
-            y={rowTop + pad}
-            width={Math.max(x1 - x0 - 2, 3)}
-            height={Math.max(rowBottom - rowTop - pad * 2, 2)}
-            rx={3}
-            fill={noteFills[i]}
-            stroke={t.pageBg}
-            strokeWidth={1}
-          />
-        );
-      })}
-    </g>
-  );
+const noteSeries: any[] = [];
+for (let k = 0; k < maxNotesInRow; k += 1) {
+  noteSeries.push({
+    id: `gap-${k}`,
+    type: "bar",
+    stack: "notes",
+    layout: "horizontal",
+    xAxisId: "beats",
+    yAxisId: "pitch",
+    color: "transparent",
+    data: rowSeries((r) => {
+      if (r.length <= k) return null;
+      const prevEnd = k === 0 ? 0 : notes[r[k - 1]][START] + notes[r[k - 1]][DURATION];
+      return notes[r[k]][START] - prevEnd;
+    }),
+  });
+  notesByRow.forEach((r, p) => {
+    if (r.length <= k) return;
+    const i = r[k];
+    noteSeries.push({
+      id: `note-${i}`,
+      type: "bar",
+      stack: "notes",
+      layout: "horizontal",
+      xAxisId: "beats",
+      yAxisId: "pitch",
+      color: noteFills[i],
+      data: pitchRows.map((q) => (q === p ? notes[i][DURATION] : null)),
+    });
+  });
 }
+
+// Keyboard pattern: a full-width, full-row bar behind the notes for every black-key pitch
+const shadeSeries = {
+  id: "black-keys",
+  type: "bar",
+  layout: "horizontal",
+  xAxisId: "shade",
+  yAxisId: "shade",
+  color: t.ink,
+  data: pitchRows.map((p) => (blackKeyPitches.includes(p) ? totalBeats + 2 * beatPad : null)),
+};
 
 export default function Chart() {
   const size = window.ANYPLOT_SIZE;
@@ -318,7 +316,7 @@ export default function Chart() {
       <ChartsContainer
         width={chartWidth}
         height={chartHeight}
-        series={[]}
+        series={[shadeSeries, ...noteSeries]}
         margin={{ left: 16, right: 24, top: 18, bottom: 12 }}
         xAxis={[
           {
@@ -327,32 +325,62 @@ export default function Chart() {
             min: -beatPad,
             max: totalBeats + beatPad,
             height: 54,
-            tickInterval: measureTicks,
+            tickInterval: beats,
+            tickLabelInterval: (beat: number) => beat % BEATS_PER_MEASURE === 0,
             valueFormatter: (beat: number) => `M${Math.round(beat / BEATS_PER_MEASURE) + 1}`,
             label: TIME_AXIS_TITLE,
             tickLabelStyle: { fontSize: 14, fill: t.inkSoft },
             labelStyle: { fontSize: 15, fill: t.ink },
           },
+          {
+            id: "shade",
+            scaleType: "linear",
+            min: -beatPad,
+            max: totalBeats + beatPad,
+            position: "none",
+          },
         ]}
         yAxis={[
           {
             id: "pitch",
-            scaleType: "linear",
-            min: pitchAxisMin,
-            max: pitchAxisMax,
+            scaleType: "band",
+            data: pitchRows,
+            categoryGapRatio: 0.28,
+            barGapRatio: -1,
             width: 68,
-            tickInterval: whiteKeyTicks,
-            tickLabelInterval: () => true,
-            valueFormatter: (pitch: number) => noteNameByPitch[Math.round(pitch)],
+            tickLabelInterval: (pitch: number) => !blackKeyPitches.includes(pitch),
+            valueFormatter: (pitch: number) => noteNameByPitch[pitch],
             label: PITCH_AXIS_TITLE,
             tickLabelStyle: { fontSize: 14, fill: t.inkSoft },
             labelStyle: { fontSize: 15, fill: t.ink },
           },
+          {
+            id: "shade",
+            scaleType: "band",
+            data: pitchRows,
+            categoryGapRatio: 0,
+            barGapRatio: -1,
+            position: "none",
+          },
         ]}
         disableAxisListener
         skipAnimation
+        sx={{
+          "& .MuiChartsGrid-verticalLine": { stroke: t.grid, strokeWidth: 1 },
+          '& [data-series="black-keys"] .MuiBarChart-element': { fillOpacity: 0.05 },
+          '& [data-series^="note-"] .MuiBarChart-element': { stroke: t.pageBg, strokeWidth: 1 },
+        }}
       >
-        <PianoRollOverlay />
+        <ChartsGrid vertical />
+        {measureTicks.map((m) => (
+          <ChartsReferenceLine
+            key={`measure-${m}`}
+            x={m}
+            axisId="beats"
+            lineStyle={{ stroke: t.ink, strokeOpacity: 0.28, strokeWidth: 1.5 }}
+          />
+        ))}
+        <BarPlot borderRadius={3} skipAnimation />
         <ChartsYAxis axisId="pitch" />
         <ChartsXAxis axisId="beats" />
       </ChartsContainer>
