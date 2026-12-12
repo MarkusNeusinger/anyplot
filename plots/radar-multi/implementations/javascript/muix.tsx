@@ -45,7 +45,7 @@ const scores = new Map(data.map((d) => [`${d[MODEL]}\u0000${d[FEATURE]}`, d[SCOR
 const series = models.map((model, i) => ({
   id: `model-${i}`,
   label: model,
-  data: features.map((f) => scores.get(`${model}\u0000${f}`) ?? null),
+  data: features.map((f) => scores.get(`${model}\u0000${f}`) ?? 0), // a polygon needs a vertex on every spoke; an absent score sits at the center
   fillArea: true,
 }));
 
