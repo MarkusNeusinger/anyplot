@@ -109,6 +109,7 @@ for (let scale = 1; placed.length < ordered.length && FONT_MIN * scale >= MIN_TE
       radius += (RADIUS_STEP * ANGLE_STEP) / (2 * Math.PI);
     }
     if (spot != null) placed.push(spot);
+    else if (FONT_MIN * scale * FIT_FACTOR >= MIN_TEXT) break; // a smaller pass follows, so skip the rest of this one
   }
 }
 
