@@ -1,7 +1,7 @@
 // anyplot.ai
 // scatter-matrix: Scatter Plot Matrix
-// Library: muix 9.17.0 | JavaScript 22.23.4
-// Quality: 88/100 | Updated: 2026-11-08
+// Library: muix 9.18.1 | JavaScript 22.23.5
+// Quality: 89/100 | Updated: 2026-12-12
 //# anyplot-orientation: square
 import { ScatterChart } from "@mui/x-charts/ScatterChart";
 import { BarChart } from "@mui/x-charts/BarChart";
@@ -18,8 +18,8 @@ const POINT_OPACITY = 0.55;
 const HISTOGRAM_OPACITY = 0.5; // diagonal distributions stay quieter than the scatter cells
 
 // Columns: set these to your data's column names
-const VARIABLES = ["Sepal length (cm)", "Sepal width (cm)", "Petal length (cm)", "Petal width (cm)"]; // role: variables
-const SPECIES = "Species"; // role: extra
+const VARIABLES = ["Sepal length (cm)", "Sepal width (cm)", "Petal length (cm)", "Petal width (cm)"]; // role: variable_
+const SPECIES = "Species"; // role: group
 
 // Data: replace this block with your own records, one object per row
 // Iris-shaped measurements: four flower dimensions for three species, drawn from

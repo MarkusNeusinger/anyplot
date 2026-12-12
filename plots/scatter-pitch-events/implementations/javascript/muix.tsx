@@ -1,7 +1,7 @@
 // anyplot.ai
 // scatter-pitch-events: Soccer Pitch Event Map
-// Library: muix 9.17.0 | JavaScript 22.23.4
-// Quality: 88/100 | Updated: 2026-11-08
+// Library: muix 9.18.1 | JavaScript 22.23.5
+// Quality: 81/100 | Updated: 2026-12-12
 
 import { ChartsDataProvider } from "@mui/x-charts/ChartsDataProvider";
 import { ChartsSurface } from "@mui/x-charts/ChartsSurface";
@@ -101,9 +101,11 @@ const data = (() => {
 })();
 
 // Plot: reads only data and the constants above
-const types = [...new Set(data.map((d) => d[EVENT]))];
-const outcomes = [...new Set(data.map((d) => d[OUTCOME]))];
-const events = data.map((d, i) => {
+const types = [...new Set(data.map((d) => d[EVENT]).filter((v) => v != null))];
+const outcomes = [...new Set(data.map((d) => d[OUTCOME]).filter((v) => v != null))];
+// A row without a position or an event type has nowhere to be drawn
+const placed = data.filter((d) => Number.isFinite(d[X]) && Number.isFinite(d[Y]) && d[EVENT] != null);
+const events = placed.map((d, i) => {
   const k = types.indexOf(d[EVENT]);
   return {
     id: `event-${i}`,
@@ -118,7 +120,7 @@ const events = data.map((d, i) => {
   };
 });
 // Arrows go wherever a row carries an end position
-const arrows = events.filter((e) => e.endX !== null && e.endY !== null);
+const arrows = events.filter((e) => Number.isFinite(e.endX) && Number.isFinite(e.endY));
 const arrowTypes = types.filter((_, k) => arrows.some((a) => a.typeIndex === k));
 
 const penaltyArcHalf = Math.sqrt(CENTRE_CIRCLE_RADIUS ** 2 - (PENALTY_AREA_DEPTH - PENALTY_SPOT_DISTANCE) ** 2);
@@ -130,7 +132,7 @@ const corners = [
 ]; // corner x, corner y, and the inward direction along each touchline
 
 const TITLE = "scatter-pitch-events · javascript · muix · anyplot.ai";
-const SUBTITLE = `${data.length} events · ${PITCH_LENGTH} m × ${PITCH_WIDTH} m pitch · arrows run to the end position of ${arrowTypes.map((s) => s.toLowerCase()).join(" and ")} events`;
+const SUBTITLE = `${events.length} events · ${PITCH_LENGTH} m × ${PITCH_WIDTH} m pitch · arrows run to the end position of ${arrowTypes.map((s) => s.toLowerCase()).join(" and ")} events`;
 const HEADER_HEIGHT = 72;
 const LEGEND_HEIGHT = 48;
 const chartWidth = window.ANYPLOT_SIZE.width;
