@@ -38,19 +38,22 @@ const data = (() => {
     return seed / 0x7fffffff;
   };
   const drifts = [...Array(60).fill(0.34), ...Array(50).fill(0), ...Array(70).fill(-0.3), ...Array(60).fill(0.26)];
-  const rows = [{ [DATE]: new Date(2024, 0, 2), [CLOSE]: 64 }];
-  const day = new Date(2024, 0, 2);
+  const rows = [{ [DATE]: "2024-01-02", [CLOSE]: 64 }];
+  const day = new Date(Date.UTC(2024, 0, 2));
   drifts.forEach((drift) => {
-    do day.setDate(day.getDate() + 1);
-    while (day.getDay() === 0 || day.getDay() === 6);
+    do day.setUTCDate(day.getUTCDate() + 1);
+    while (day.getUTCDay() === 0 || day.getUTCDay() === 6);
     const prev = rows[rows.length - 1][CLOSE];
-    rows.push({ [DATE]: new Date(day), [CLOSE]: Math.max(prev + drift + (rand() - 0.5) * 1.6, 5) });
+    rows.push({ [DATE]: day.toISOString().slice(0, 10), [CLOSE]: Math.max(prev + drift + (rand() - 0.5) * 1.6, 5) });
   });
   return rows.map((r) => ({ ...r, [CLOSE]: Math.round(r[CLOSE] * 100) / 100 }));
 })();
 
 // Plot: reads only data and the constants above
-const rows = data.filter((d) => Number.isFinite(d[CLOSE])).sort((a, b) => a[DATE] - b[DATE]);
+const rows = data
+  .filter((d) => d[CLOSE] != null && Number.isFinite(d[CLOSE]))
+  .map((d) => ({ ...d, [DATE]: new Date(d[DATE]) }))
+  .sort((a, b) => a[DATE] - b[DATE]);
 const closes = rows.map((d) => d[CLOSE]);
 const brickSize = Number(((Math.max(...closes) - Math.min(...closes)) * BRICK_SHARE).toPrecision(2));
 
@@ -78,7 +81,7 @@ const pad = (high - low) * PAD_SHARE;
 const tickEvery = Math.max(1, Math.ceil(bricks.length / TICK_COUNT));
 
 const unit = CLOSE.match(/\(([^)]+)\)/)?.[1] ?? "";
-const dateFormat = { month: "short", day: "numeric", year: "numeric" };
+const dateFormat = { month: "short", day: "numeric", year: "numeric", timeZone: "UTC" };
 const firstDate = rows[0][DATE].toLocaleDateString("en-US", dateFormat);
 const lastDate = rows[rows.length - 1][DATE].toLocaleDateString("en-US", dateFormat);
 const TITLE = "SolarGrid Energy · renko-basic · javascript · muix · anyplot.ai";
@@ -129,7 +132,7 @@ export default function Chart() {
             data: columns,
             label: "Brick sequence (date the brick formed)",
             height: 64,
-            valueFormatter: (n) => bricks[n - 1].date.toLocaleDateString("en-US", { month: "short", day: "numeric" }),
+            valueFormatter: (n) => bricks[n - 1].date.toLocaleDateString("en-US", { month: "short", day: "numeric", timeZone: "UTC" }),
             tickLabelInterval: (_value, index) => index % tickEvery === 0,
             labelStyle: { fontSize: 16, fill: t.ink },
             tickLabelStyle: { fontSize: 14, fill: t.inkSoft },
