@@ -1,7 +1,7 @@
 // anyplot.ai
 // contour-density: Density Contour Plot
-// Library: muix 9.17.0 | JavaScript 22.23.4
-// Quality: 88/100 | Updated: 2026-11-08
+// Library: muix 9.18.1 | JavaScript 22.23.5
+// Quality: 81/100 | Updated: 2026-12-12
 //# anyplot-orientation: square
 import Box from "@mui/material/Box";
 import Typography from "@mui/material/Typography";
@@ -109,10 +109,12 @@ const contours = LEVEL_FRACTIONS.map((fraction, k) => {
     });
     segments.push(segment);
   });
-  // Sequential Imprint ramp t.seq[0] -> t.seq[1]: the strongest colour marks the highest density
+  // Sequential Imprint marks ramp (t.seqMarks stops, low -> high): the strongest colour marks the highest density
   const share = k / (LEVEL_FRACTIONS.length - 1);
-  const [low, high] = t.seq.map((hex: string) => [16, 8, 0].map((shift) => (parseInt(hex.slice(1), 16) >> shift) & 255));
-  const color = `rgb(${low.map((c: number, ch: number) => Math.round(c + (high[ch] - c) * share)).join(", ")})`;
+  const stop = Math.max(1, t.seqMarks.findIndex(([p]: [number, string]) => p >= share));
+  const [[p0, c0], [p1, c1]] = [t.seqMarks[stop - 1], t.seqMarks[stop]];
+  const channel = (hex: string, ch: number) => parseInt(hex.slice(1 + 2 * ch, 3 + 2 * ch), 16);
+  const color = `rgb(${[0, 1, 2].map((ch) => Math.round(channel(c0, ch) + (channel(c1, ch) - channel(c0, ch)) * ((share - p0) / (p1 - p0)))).join(", ")})`;
   return { fraction, segments, color, strokeWidth: 2.5 + k * 0.7 };
 });
 
