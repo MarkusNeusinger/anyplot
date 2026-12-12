@@ -2,9 +2,9 @@ library: d3
 language: javascript
 specification_id: piano-roll-midi
 created: '2026-06-03T03:52:07Z'
-updated: '2026-12-12T02:50:07Z'
+updated: '2026-12-12T02:56:37Z'
 generated_by: claude-sonnet
-workflow_run: 48921010222
+workflow_run: 48921658109
 issue: 4565
 language_version: 22.23.5
 library_version: 7.9.2
@@ -12,80 +12,81 @@ preview_url_light: https://storage.googleapis.com/anyplot-images/plots/piano-rol
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/piano-roll-midi/javascript/d3/plot-dark.png
 preview_html_light: https://storage.googleapis.com/anyplot-images/plots/piano-roll-midi/javascript/d3/plot-light.html
 preview_html_dark: https://storage.googleapis.com/anyplot-images/plots/piano-roll-midi/javascript/d3/plot-dark.html
-quality_score: 86
+quality_score: 88
 review:
   strengths:
-  - 'Domain-literate piano keyboard: correct black-key row pattern, monospace note-name
-    ticks with bold C octave markers, and an auto-fit range B3-C#5.'
-  - Velocity on the Imprint diverging marks stops (t.divMarks) with a clamped multi-stop
-    d3.scaleLinear; the same stops drive the color-bar gradient, and pp/mf/ff markings
-    name the soft and loud ends.
-  - 'Three-tier time axis: faded beat numbers, bold measure labels, and measure lines
-    visibly stronger than beat lines, all drawn behind the notes.'
-  - 'Idiomatic D3: data joins for rows and notes, axisLeft with tickValues/tickFormat,
-    axisRight for the color bar, and defs linearGradient and clipPath.'
+  - 'Domain-literate piano keyboard: correct black-key row pattern (C#, D#, F#, G#,
+    A#), monospace note-name ticks with bold, larger C4/C5 octave markers, and a pitch
+    range auto-fitted to B3-C#5 with one semitone of margin.'
+  - Velocity on the Imprint diverging marks stops (t.divMarks), reversed so soft =
+    blue and loud = red, through a clamped multi-stop d3.scaleLinear; the same stops
+    drive the color-bar gradient, and italic pp/mf/ff markings name the soft and loud
+    ends.
+  - 'Three-tier time axis: faded beat numbers, bold ''Measure n'' labels, and measure
+    lines visibly heavier than beat lines, all drawn behind the inset, rounded note
+    rectangles.'
+  - 'Idiomatic D3: .data().join() for key rows and notes, axisLeft with tickValues/tickFormat
+    and a filtered selection for octave emphasis, axisRight for the color bar, and
+    a defs linearGradient plus clipPath.'
+  - Axis titles 'Pitch' and 'Time (Beats)' and the color-bar title 'Velocity' at the
+    16 px axis-title reference, balanced against the 14 px tick labels in both themes.
   weaknesses:
-  - 'VQ-01 (both): the axis titles ''Pitch'' and ''Time (Beats)'' are 14 px and the
-    color-bar title ''Velocity'' is 13 px, below the 16 px axis-title reference for
-    the JS family, and read small next to 14-15 px tick labels → 16 px (+2 px; +3
-    px for ''Velocity''). Likely cause: .style(''font-size'', ''14px'') on the two
-    axis-title texts and ''13px'' on the color-bar title.'
   - 'Suggestion: build the x-axis with d3.axisBottom plus tickValues/tickFormat instead
-    of the hand-appended tick lines and beat-number texts.'
+    of the hand-appended beat tick lines and beat-number texts.'
+  - 'Suggestion: the pp/mf/ff markings at 13 px could match the 14 px tick labels
+    of the color bar.'
   image_description: |-
     Light render (plot-light.png):
-      Background: warm off-white #FAF8F1, with black-key rows (C#, D#, F#, G#, A#) in a light grey band.
-      Chrome: dark title 'piano-roll-midi · javascript · d3 · anyplot.ai'; monospace note-name ticks B3-C#5 with bold C4/C5; 'Measure 1-4' labels in bold under faded beat numbers 2-4; 'Time (Beats)' and 'Pitch' titles; color bar 'Velocity' 70-110 with italic pp/mf/ff. All readable.
-      Data: 34 rounded note rectangles from blue (soft) through a mid grey to red (loud) on the Imprint diverging marks ramp; the measure-4 C-major chord is the reddest. Every note is distinct from both row shades.
+      Background: warm off-white #FAF8F1; black-key rows (C#4, D#4, F#4, G#4, A#4, C#5) shaded in a light warm grey band, white-key rows on the page color, thin row dividers.
+      Chrome: dark bold title 'piano-roll-midi · javascript · d3 · anyplot.ai' centered (~55 % of width); monospace note-name ticks B3-C#5 with bold C4/C5; bold 'Measure 1-4' labels below faded beat numbers 2-4; axis titles 'Pitch' and 'Time (Beats)' at 16 px; color bar titled 'Velocity' (16 px) with ticks 70-110 and italic pp/mf/ff markings. All text readable.
+      Data: 34 rounded, inset note rectangles colored from blue (soft, ~62) through a mid grey to red (loud, 112) on the Imprint diverging marks ramp; the measure-4 C-major chord (C4/E4/G4) stacks at beat 12 with the reddest C4; 0.25-beat notes in measure 3 are narrow but clearly visible. Measure lines heavier than beat lines, all behind the notes. Every note distinct from both row shades.
       Legibility verdict: PASS
 
     Dark render (plot-dark.png):
-      Background: warm near-black #1A1A17, with black-key rows as a slightly lighter band.
-      Chrome: title, ticks, measure labels, axis titles and color-bar text all in light ink; no dark-on-dark text.
-      Data: the same blue-grey-red mapping (the dark marks midpoint grey is nearly identical); mid-velocity grey notes remain clearly visible against both row shades.
+      Background: warm near-black #1A1A17; black-key rows as a slightly lighter warm-grey band, clearly distinguishable from white-key rows.
+      Chrome: title in near-white ink, ticks, measure labels, axis titles and color-bar text in light soft ink; measure lines light grey. No dark-on-dark text.
+      Data: the same blue-grey-red velocity mapping with the dark theme's marks stops (midpoint grey slightly lighter); mid-velocity grey notes stay visible against both row shades.
       Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
-      score: 29
+      score: 30
       max: 30
       items:
       - id: VQ-01
         name: Text Legibility
-        score: 7
+        score: 8
         max: 8
-        passed: false
-        comment: Axis titles 'Pitch' and 'Time (Beats)' at 14 px, below the 16 px
-          axis-title reference, and the color-bar title at 13 px (defect line). Ticks
-          at 14-15 px are fine.
+        passed: true
+        comment: 'Title 22 px, axis titles and ''Velocity'' 16 px, ticks 14-15 px:
+          all at their JS references and readable in both themes.'
       - id: VQ-02
         name: No Overlap
         score: 6
         max: 6
         passed: true
-        comment: No text collisions; notes stay inside their rows, chord notes stack
-          without overlap.
+        comment: No text collisions; notes stay inside their rows and chord notes
+          stack without overlap.
       - id: VQ-03
         name: Element Visibility
         score: 6
         max: 6
         passed: true
-        comment: Every note, including the 0.25-beat notes, is clearly visible in
-          both themes; the marks midpoint grey keeps mid-velocity notes distinct from
-          both row shades.
+        comment: All 34 notes, including the 0.25-beat notes, clearly visible in both
+          themes; the color bar is clear.
       - id: VQ-04
         name: Color Accessibility
         score: 2
         max: 2
         passed: true
-        comment: Blue-to-red diverging ramp, backed by numeric color-bar ticks and
-          pp/mf/ff markers; no red-green signal.
+        comment: Blue-to-red diverging ramp backed by numeric color-bar ticks and
+          pp/mf/ff markings; no red-green signal.
       - id: VQ-05
         name: Layout & Canvas
         score: 4
         max: 4
         passed: true
-        comment: Canvas gate passed; the roll fills the canvas, and the color bar
-          sits in a right margin of the right size.
+        comment: Canvas gate passed; the roll fills the canvas and the color bar sits
+          in a right margin of the right size.
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
@@ -98,10 +99,10 @@ review:
         score: 2
         max: 2
         passed: true
-        comment: 'Velocity uses t.divMarks (the Imprint diverging marks stops), reversed
-          for soft = blue; the backgrounds are #FAF8F1 and #1A1A17.'
+        comment: 'Velocity uses t.divMarks (Imprint diverging marks stops), reversed
+          for soft = blue; backgrounds #FAF8F1 and #1A1A17.'
     design_excellence:
-      score: 11
+      score: 12
       max: 20
       items:
       - id: DE-01
@@ -110,24 +111,24 @@ review:
         max: 8
         passed: false
         comment: 'Raised from 4: monospace note-name ticks with bold, larger C octave
-          labels, and a bold ''Measure n'' tier over faded beat numbers. Typography
+          labels and a bold ''Measure n'' tier over faded beat numbers — typography
           chosen for a DAW reader.'
       - id: DE-02
         name: Visual Refinement
-        score: 3
+        score: 4
         max: 6
         passed: false
-        comment: 'Raised from 2: a three-level time hierarchy (row dividers at 0.3,
-          beat lines, heavier measure lines, with tick lengths of 5 and 10 px) and
-          rounded, inset notes that keep neighbouring notes apart.'
+        comment: 'Raised from 2: three-level time hierarchy (0.3 row dividers, beat
+          lines, heavier measure lines, 5/10 px tick lengths) and rounded, inset notes
+          that keep neighbouring notes apart.'
       - id: DE-03
         name: Data Storytelling
         score: 3
         max: 6
         passed: false
-        comment: 'Raised from 2: pp/mf/ff dynamic markings on the color bar turn velocity
-          into musical language, and the crescendo arc with the forte C-major chord
-          in measure 4 gives a focal point.'
+        comment: 'Raised from 2: the crescendo arc resolves into the forte C-major
+          chord in measure 4, a focal point the data was built around; pp/mf/ff markings
+          are largely what C5 asks for, so they add little beyond it.'
     spec_compliance:
       score: 15
       max: 15
@@ -143,23 +144,23 @@ review:
         score: 4
         max: 4
         passed: true
-        comment: 'All Notes bullets met: note-name axis, piano-pattern row shading,
-          beat lines with stronger measure lines, a diverging velocity scale, and
-          an auto-fit pitch range B3-C#5. Every A-good-version bullet is checked.'
+        comment: 'All Notes bullets and C1-C5 met: note-name axis, keyboard-pattern
+          rows, beat lines with stronger measure lines behind the notes, diverging
+          velocity scale with soft/loud ends named, auto-fit range B3-C#5.'
       - id: SC-03
         name: Data Mapping
         score: 3
         max: 3
         passed: true
-        comment: x = onset beats on a 0-16 domain, width = duration, row = pitch,
-          color = velocity; notes at their data values (only a 2 px inset).
+        comment: x = onset beats on 0-16, width = duration, row = pitch, color = velocity;
+          notes at their data values (only a 2 px visual inset, min width never triggered).
       - id: SC-04
         name: Title & Legend
         score: 3
         max: 3
         passed: true
-        comment: Title is 'piano-roll-midi · javascript · d3 · anyplot.ai'; the color
-          bar titled 'Velocity' acts as the legend.
+        comment: Title 'piano-roll-midi · javascript · d3 · anyplot.ai'; the 'Velocity'
+          color bar is the key.
     data_quality:
       score: 15
       max: 15
@@ -169,8 +170,8 @@ review:
         score: 6
         max: 6
         passed: true
-        comment: 34 notes over 4 measures with 0.25/0.5/1.0-beat durations, a three-note
-          chord, scales, syncopation, and velocity 62-112.
+        comment: 34 notes over 4 measures, 0.25/0.5/1.0-beat durations, a three-note
+          chord, scales, syncopation, rests and empty rows, velocity 62-112.
       - id: DQ-02
         name: Realistic Context
         score: 5
@@ -184,7 +185,7 @@ review:
         max: 4
         passed: true
         comment: 'Checked: MIDI 60 = C4 and 72 = C5 on the axis, 16 beats = 4 measures
-          of 4/4, and velocities within 0-127.'
+          of 4/4, velocities within 0-127.'
     code_quality:
       score: 10
       max: 10
@@ -206,7 +207,7 @@ review:
         score: 2
         max: 2
         passed: true
-        comment: No imports; uses the d3 global and the harness tokens only.
+        comment: No imports; d3 global and harness tokens only.
       - id: CQ-04
         name: Code Elegance
         score: 2
@@ -218,8 +219,8 @@ review:
         score: 1
         max: 1
         passed: true
-        comment: 'Renders into #container sized from ANYPLOT_SIZE; the harness emits
-          plot-{theme}.png/.html; current d3 7 API.'
+        comment: 'Renders into #container sized from ANYPLOT_SIZE; harness emits plot-{theme}.png/.html;
+          current d3 7 API.'
     library_mastery:
       score: 6
       max: 10
@@ -228,33 +229,36 @@ review:
         name: Idiomatic Usage
         score: 4
         max: 5
-        passed: false
+        passed: true
         comment: 'Raised from 3: .data().join() for rows and notes, axisLeft with
-          tickValues/tickFormat and a filtered selection for octave emphasis, and
-          a multi-stop scaleLinear with clamp built from the token stops.'
+          tickValues/tickFormat plus a filtered selection for octave emphasis, multi-stop
+          clamped scaleLinear built from the token stops.'
       - id: LM-02
         name: Distinctive Features
         score: 2
         max: 5
         passed: false
-        comment: 'Raised from 1: an SVG defs linearGradient built from the same stops
-          for the color bar, a clipPath for the notes, and axisRight for the color-bar
+        comment: 'Raised from 1: an SVG defs linearGradient from the same stops for
+          the color bar, a clipPath for the notes, and axisRight for the color-bar
           scale.'
   verdict: APPROVED
   model: claude-opus-5-5
   criteria_version: qc-933b623afc.aqr-60cf7fd770.sg-461c4c05fa.lib-66bbdd3ada
-  rendered_at: '2026-12-12T02:46:46Z'
+  rendered_at: '2026-12-12T02:53:28Z'
 impl_tags:
   dependencies: []
   techniques:
   - colorbar
+  - custom-legend
   - manual-ticks
+  - layer-composition
   - html-export
   patterns:
-  - explicit-figure
+  - data-generation
   - iteration-over-groups
   dataprep: []
   styling:
+  - publication-ready
   - custom-colormap
   - gradient-fill
   - grid-styling

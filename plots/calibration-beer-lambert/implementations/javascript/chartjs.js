@@ -1,7 +1,7 @@
 // anyplot.ai
 // calibration-beer-lambert: Beer-Lambert Calibration Curve
-// Library: chartjs 4.4.7 | JavaScript 22.22.3
-// Quality: 91/100 | Created: 2026-06-03
+// Library: chartjs 4.6.1 | JavaScript 22.23.5
+// Quality: 83/100 | Updated: 2026-12-12
 
 const t = window.ANYPLOT_TOKENS;
 
@@ -78,7 +78,7 @@ const annotPlugin = {
     ctx.fillStyle = t.palette[4];
     ctx.font = `bold 15px -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif`;
     ctx.textAlign = 'left';
-    ctx.fillText(`A = ${unknownAbs.toFixed(3)}`, left + 6, yPx - 8);
+    ctx.fillText(`A = ${unknownAbs.toFixed(3)}`, left + 16, yPx - 8);
     ctx.textAlign = 'center';
     ctx.fillText(`c = ${unknownConc.toFixed(1)} mg/L`, xPx, bottom - 28);
 
@@ -200,6 +200,7 @@ new Chart(canvas, {
         type: "linear",
         min: -0.5,
         max: 13,
+        afterBuildTicks: (s) => { s.ticks = [0, 2, 4, 6, 8, 10, 12].map((value) => ({ value })); },
         title: {
           display: true,
           text: "Concentration (mg/L)",
@@ -217,6 +218,7 @@ new Chart(canvas, {
       y: {
         min: -0.02,
         max: 0.68,
+        afterBuildTicks: (s) => { s.ticks = [0, 0.1, 0.2, 0.3, 0.4, 0.5, 0.6].map((value) => ({ value })); },
         title: {
           display: true,
           text: "Absorbance",
