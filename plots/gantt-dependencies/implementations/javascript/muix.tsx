@@ -32,7 +32,7 @@ const DEPENDS_ON = "Depends on"; // role: depends_on
 // Data: replace this block with your own records, one object per row
 // Software release plan, four phases of dependent tasks; all links are finish-to-start
 const data = [
-  { [TASK]: "Gather requirements", [PHASE]: "Requirements", [START]: "2026-01-01", [END]: "2026-01-05", [DEPENDS_ON]: "" },
+  { [TASK]: "Gather requirements", [PHASE]: "Requirements", [START]: "2026-01-01", [END]: "2026-01-05", [DEPENDS_ON]: null },
   { [TASK]: "Stakeholder review", [PHASE]: "Requirements", [START]: "2026-01-05", [END]: "2026-01-08", [DEPENDS_ON]: "Gather requirements" },
   { [TASK]: "Finalize scope", [PHASE]: "Requirements", [START]: "2026-01-08", [END]: "2026-01-10", [DEPENDS_ON]: "Stakeholder review" },
   { [TASK]: "UI wireframes", [PHASE]: "Design", [START]: "2026-01-10", [END]: "2026-01-15", [DEPENDS_ON]: "Finalize scope" },
