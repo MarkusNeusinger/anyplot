@@ -3,22 +3,18 @@
 // Library: muix 9.18.1 | JavaScript 22.23.5
 // Quality: 81/100 | Updated: 2026-12-12
 //# anyplot-orientation: square
-import { ChartsContainer } from "@mui/x-charts/ChartsContainer";
-import { useDrawingArea } from "@mui/x-charts/hooks";
+import { PieChart } from "@mui/x-charts/PieChart";
 
 const t = window.ANYPLOT_TOKENS;
 
 // Constants
 const size = window.ANYPLOT_SIZE;
 const TITLE = "heatmap-polar · javascript · muix · anyplot.ai";
-const START_ANGLE = 0;
-const RING_HOLE_RATIO = 0.28;
-const LABEL_PAD = 56;
-const DAY_LABEL_ANGLE = 180;
+const RING_HOLE = 120;
+const RING_WIDTH = 42;
+const LABEL_BAND = 44;
 const COLORBAR_TICKS = [0, 0.25, 0.5, 0.75, 1];
-const GRAD_ID = "polar-heatmap-seq-grad";
-const DARK_INK = "#1A1A17";
-const LIGHT_INK = "#FAF8F1";
+const LABEL_HOUR_IDX = 12;
 
 // Columns: set these to your data's column names
 const HOUR = "Hour of day"; // role: angular
@@ -70,7 +66,7 @@ const data = DAY_SEEDS.flatMap((ds) =>
 const radialBins: string[] = [...new Set(data.map((d) => d[DAY]))];
 const angularBins: string[] = [...new Set(data.map((d) => d[HOUR]))];
 
-const allVals = data.map((r) => r[VISITS]);
+const allVals = data.map((r) => r[VISITS]).filter((v) => v != null);
 const minValue = Math.min(...allVals);
 const maxValue = Math.max(...allVals);
 const valSpan = maxValue - minValue;
@@ -85,214 +81,96 @@ const rampAt = (v: number) => {
   const ch = (c: string, k: number) => parseInt(c.slice(1 + 2 * k, 3 + 2 * k), 16);
   return [0, 1, 2].map((k) => Math.round(ch(c0, k) + (ch(c1, k) - ch(c0, k)) * f));
 };
-
-const cells = data.map((row) => {
-  const frac = (row[VISITS] - minValue) / valSpan;
-  const [r, g, b] = rampAt(frac);
-  const lum = (0.2126 * r + 0.7152 * g + 0.0722 * b) / 255;
-  return {
-    dayIdx: radialBins.indexOf(row[DAY]),
-    hourIdx: angularBins.indexOf(row[HOUR]),
-    day: row[DAY],
-    hour: row[HOUR],
-    value: row[VISITS],
-    fill: `rgb(${r}, ${g}, ${b})`,
-    labelFill: lum > 0.54 ? DARK_INK : LIGHT_INK,
-  };
-});
+const toCss = ([r, g, b]: number[]) => `rgb(${r}, ${g}, ${b})`;
+const luminance = ([r, g, b]: number[]) => (0.2126 * r + 0.7152 * g + 0.0722 * b) / 255;
 
 let peakRow = data[0];
 for (const row of data) {
-  if (row[VISITS] > peakRow[VISITS]) peakRow = row;
+  if (row[VISITS] != null && !(peakRow[VISITS] >= row[VISITS])) peakRow = row;
 }
-
-const anglePerBin = 360 / angularBins.length;
-const spokeHourIdx = Math.floor(((DAY_LABEL_ANGLE - START_ANGLE + 360) % 360) / anglePerBin);
 const SUBTITLE = `${VISITS} by ${HOUR} (${angularBins.length} sectors) & ${DAY} (${radialBins[0]} inner → ${radialBins[radialBins.length - 1]} outer) · Peak ${Math.round(peakRow[VISITS])} (${peakRow[DAY]} ${peakRow[HOUR]})`;
 
-function PolarHeatmapLayer() {
-  const area = useDrawingArea();
-  const cx = area.left + area.width / 2;
-  const cy = area.top + area.height / 2;
-  const outerR = Math.min(area.width, area.height) / 2 - LABEL_PAD;
-  const innerR = outerR * RING_HOLE_RATIO;
-  const ringThickness = (outerR - innerR) / radialBins.length;
+const chartSize = size.width - 210;
+const outerR = chartSize / 2 - LABEL_BAND;
+const ringWidth = (outerR - RING_HOLE) / radialBins.length;
 
-  const barW = Math.min(480, area.width * 0.52);
-  const barH = 18;
-  const barX = cx - barW / 2;
-  const barY = area.top + area.height + 54;
+// One pie series per day (ring), each with 24 equal slices coloured by its value
+const ringSeries = radialBins.map((day, i) => ({
+  id: day,
+  innerRadius: RING_HOLE + i * ringWidth,
+  outerRadius: RING_HOLE + (i + 1) * ringWidth,
+  arcLabel: (item: { label?: string }) => (item.label === angularBins[LABEL_HOUR_IDX] ? day : ""),
+  arcLabelRadius: RING_HOLE + (i + 0.5) * ringWidth,
+  data: angularBins.map((hour) => {
+    const row = data.find((d) => d[DAY] === day && d[HOUR] === hour);
+    const visits = row?.[VISITS] ?? null;
+    return { id: `${day}-${hour}`, label: hour, value: 1, visits, color: visits == null ? "transparent" : toCss(rampAt((visits - minValue) / valSpan)) };
+  }),
+  highlightScope: { fade: "none" as const, highlight: "none" as const },
+  valueFormatter: (item: { value: number }) => `${item.value}`,
+}));
 
-  const daySpokeRad = ((START_ANGLE + (spokeHourIdx + 0.5) * anglePerBin) * Math.PI) / 180;
+// Outer band: transparent slices that carry the hour labels, every third hour
+const hourSeries = {
+  id: "hours",
+  innerRadius: outerR + 4,
+  outerRadius: outerR + LABEL_BAND,
+  arcLabel: (item: { label?: string }) => (angularBins.indexOf(item.label) % 3 === 0 ? item.label : ""),
+  arcLabelRadius: outerR + LABEL_BAND / 2 + 2,
+  data: angularBins.map((hour) => ({ id: `hour-${hour}`, label: hour, value: 1, color: "transparent" })),
+  highlightScope: { fade: "none" as const, highlight: "none" as const },
+};
 
-  return (
-    <g>
-      <defs>
-        <linearGradient id={GRAD_ID} x1="0" y1="0" x2="1" y2="0">
-          {t.seqFields.map(([p, c]: [number, string]) => (
-            <stop key={p} offset={`${p * 100}%`} stopColor={c} />
-          ))}
-        </linearGradient>
-      </defs>
-
-      <text
-        x={size.width / 2}
-        y={44}
-        fill={t.ink}
-        fontSize={22}
-        fontWeight={600}
-        textAnchor="middle"
-      >
-        {TITLE}
-      </text>
-      <text
-        x={size.width / 2}
-        y={72}
-        fill={t.inkSoft}
-        fontSize={15}
-        textAnchor="middle"
-      >
-        {SUBTITLE}
-      </text>
-
-      {cells.map((cell) => {
-        const r0 = innerR + cell.dayIdx * ringThickness;
-        const r1 = r0 + ringThickness;
-        const a0 = START_ANGLE + cell.hourIdx * anglePerBin;
-        const a1 = a0 + anglePerBin;
-        const rad0 = (a0 * Math.PI) / 180;
-        const rad1 = (a1 * Math.PI) / 180;
-
-        const x0 = cx + r1 * Math.sin(rad0);
-        const y0 = cy - r1 * Math.cos(rad0);
-        const x1 = cx + r1 * Math.sin(rad1);
-        const y1 = cy - r1 * Math.cos(rad1);
-        const x2 = cx + r0 * Math.sin(rad1);
-        const y2 = cy - r0 * Math.cos(rad1);
-        const x3 = cx + r0 * Math.sin(rad0);
-        const y3 = cy - r0 * Math.cos(rad0);
-
-        const d = `M ${x0} ${y0} A ${r1} ${r1} 0 0 1 ${x1} ${y1} L ${x2} ${y2} A ${r0} ${r0} 0 0 0 ${x3} ${y3} Z`;
-        return (
-          <path
-            key={`${cell.day}-${cell.hour}`}
-            d={d}
-            fill={cell.fill}
-            stroke={t.pageBg}
-            strokeWidth={2}
-          />
-        );
-      })}
-
-      {angularBins.map((label, hIdx) => {
-        if (hIdx % 3 !== 0) return null;
-        const angle = START_ANGLE + (hIdx + 0.5) * anglePerBin;
-        const rad = (angle * Math.PI) / 180;
-        const lx = cx + (outerR + 24) * Math.sin(rad);
-        const ly = cy - (outerR + 24) * Math.cos(rad);
-        const dx = lx - cx;
-        const dy = ly - cy;
-        const anchor = dx > 12 ? "start" : dx < -12 ? "end" : "middle";
-        const baseline = dy > 12 ? "hanging" : dy < -12 ? "auto" : "central";
-        return (
-          <text
-            key={`hour-${label}`}
-            x={lx}
-            y={ly}
-            fill={t.inkSoft}
-            fontSize={15}
-            fontWeight={600}
-            textAnchor={anchor}
-            dominantBaseline={baseline}
-          >
-            {label}
-          </text>
-        );
-      })}
-
-      {radialBins.map((day, i) => {
-        const r = innerR + (i + 0.5) * ringThickness;
-        const lx = cx + r * Math.sin(daySpokeRad);
-        const ly = cy - r * Math.cos(daySpokeRad);
-        const spokeCell = cells.find((c) => c.dayIdx === i && c.hourIdx === spokeHourIdx);
-        return (
-          <text
-            key={`day-${day}`}
-            x={lx}
-            y={ly}
-            fill={spokeCell?.labelFill ?? t.ink}
-            fontSize={14}
-            fontWeight={700}
-            textAnchor="middle"
-            dominantBaseline="central"
-          >
-            {day}
-          </text>
-        );
-      })}
-
-      {/* Horizontal Sequential Colorbar */}
-      <text
-        x={cx}
-        y={barY - 12}
-        textAnchor="middle"
-        fontSize={14}
-        fontWeight={600}
-        fill={t.ink}
-      >
-        {VISITS}
-      </text>
-      <rect
-        x={barX}
-        y={barY}
-        width={barW}
-        height={barH}
-        fill={`url(#${GRAD_ID})`}
-        stroke={t.grid}
-        strokeWidth={1}
-        rx={4}
-      />
-      {COLORBAR_TICKS.map((frac) => {
-        const val = Math.round(minValue + frac * valSpan);
-        const tx = barX + frac * barW;
-        return (
-          <g key={frac}>
-            <line
-              x1={tx}
-              y1={barY + barH}
-              x2={tx}
-              y2={barY + barH + 5}
-              stroke={t.inkSoft}
-              strokeWidth={1}
-            />
-            <text
-              x={tx}
-              y={barY + barH + 21}
-              textAnchor="middle"
-              fontSize={14}
-              fill={t.inkSoft}
-            >
-              {val}
-            </text>
-          </g>
-        );
-      })}
-    </g>
-  );
-}
+// Ring labels switch between dark and light ink with the cell under them
+const ringLabelInk = Object.fromEntries(
+  radialBins.map((day, i) => {
+    const visits = ringSeries[i].data[LABEL_HOUR_IDX]?.visits;
+    const dark = visits == null || luminance(rampAt((visits - minValue) / valSpan)) > 0.54;
+    return [`& [data-series="${day}"] .MuiPieChart-arcLabel`, { fill: dark ? "#1A1A17" : "#FAF8F1" }];
+  }),
+);
 
 export default function Chart() {
+  const barW = 480;
   return (
-    <ChartsContainer
-      width={size.width}
-      height={size.height}
-      series={[]}
-      xAxis={[{ position: "none" }]}
-      yAxis={[{ position: "none" }]}
-      margin={{ top: 100, bottom: 135, left: 60, right: 60 }}
-      skipAnimation
-    >
-      <PolarHeatmapLayer />
-    </ChartsContainer>
+    <div style={{ width: size.width, height: size.height, display: "flex", flexDirection: "column", alignItems: "center" }}>
+      <div style={{ paddingTop: 22, textAlign: "center" }}>
+        <div style={{ color: t.ink, fontSize: 22, fontWeight: 600 }}>{TITLE}</div>
+        <div style={{ color: t.inkSoft, fontSize: 15, marginTop: 6 }}>{SUBTITLE}</div>
+      </div>
+      <PieChart
+        width={chartSize}
+        height={chartSize}
+        margin={0}
+        hideLegend
+        skipAnimation
+        series={[...ringSeries, hourSeries]}
+        slotProps={{ pieArc: { stroke: t.pageBg, strokeWidth: 2 } }}
+        sx={{
+          "& .MuiPieChart-arcLabel": { fontSize: 14, fontWeight: 700, pointerEvents: "none" },
+          [`& [data-series="hours"] .MuiPieChart-arcLabel`]: { fill: t.inkSoft, fontSize: 15, fontWeight: 600 },
+          [`& [data-series="hours"] .MuiPieChart-arc`]: { stroke: "none" },
+          ...ringLabelInk,
+        }}
+      />
+      <div style={{ marginTop: 4, width: barW }}>
+        <div style={{ color: t.ink, fontSize: 14, fontWeight: 600, textAlign: "center", marginBottom: 8 }}>{VISITS}</div>
+        <div
+          style={{
+            height: 18,
+            borderRadius: 4,
+            border: `1px solid ${t.grid}`,
+            background: `linear-gradient(to right, ${t.seqFields.map(([p, c]: [number, string]) => `${c} ${p * 100}%`).join(", ")})`,
+          }}
+        />
+        <div style={{ position: "relative", height: 30, color: t.inkSoft, fontSize: 14 }}>
+          {COLORBAR_TICKS.map((frac) => (
+            <span key={frac} style={{ position: "absolute", left: `${frac * 100}%`, top: 4, transform: "translateX(-50%)" }}>
+              {Math.round(minValue + frac * valSpan)}
+            </span>
+          ))}
+        </div>
+      </div>
+    </div>
   );
 }
