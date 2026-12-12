@@ -20,6 +20,7 @@ const FREQUENCY_LABEL = "Frequency (Hz)";
 // Columns: set these to your data's column names
 const TIME = "Time (s)"; // role: extra
 const AMPLITUDE = "Amplitude"; // role: signal
+const SAMPLE_RATE = "Sample rate (Hz)"; // role: sample_rate
 
 // Data: replace this block with your own records, one object per row
 // A 2.5 s linear chirp from 150 Hz to 1600 Hz sampled at 4 kHz, over a faint noise floor
@@ -36,7 +37,7 @@ const data = (() => {
   return Array.from({ length: sampleRate * duration }, (_, n) => {
     const time = n / sampleRate;
     const phase = 2 * Math.PI * (fStart * time + ((fEnd - fStart) / (2 * duration)) * time * time);
-    return { [TIME]: time, [AMPLITUDE]: Math.sin(phase) + (rand() - 0.5) * 0.08 };
+    return { [TIME]: time, [AMPLITUDE]: Math.sin(phase) + (rand() - 0.5) * 0.08, [SAMPLE_RATE]: sampleRate };
   });
 })();
 
@@ -44,7 +45,7 @@ const data = (() => {
 const rows = [...data].sort((a, b) => a[TIME] - b[TIME]);
 const signal = rows.map((d) => d[AMPLITUDE]);
 const tStart = rows[0][TIME];
-const sampleRate = (rows.length - 1) / (rows[rows.length - 1][TIME] - tStart);
+const sampleRate = rows[0][SAMPLE_RATE];
 const nyquist = sampleRate / 2;
 const freqStep = sampleRate / WINDOW;
 const frameStep = HOP / sampleRate;
@@ -72,7 +73,15 @@ const maxDb = Math.max(...power.map((col) => Math.max(...col)));
 const minDb = maxDb - DYNAMIC_RANGE_DB;
 
 // Each cell is centred on its frame's centre time and its bin's frequency
-const seqRgb = t.seq.map((hex) => [1, 3, 5].map((i) => parseInt(hex.slice(i, i + 2), 16)));
+// Imprint fields ramp: [position, hex] stops, interpolated at the cell's share of the dynamic range
+const rampAt = (stops, v) => {
+  const x = Math.min(1, Math.max(0, v));
+  const i = Math.max(1, stops.findIndex(([p]) => p >= x));
+  const [[p0, c0], [p1, c1]] = [stops[i - 1], stops[i]];
+  const f = (x - p0) / (p1 - p0);
+  const ch = (c, k) => parseInt(c.slice(1 + 2 * k, 3 + 2 * k), 16);
+  return "#" + [0, 1, 2].map((k) => Math.round(ch(c0, k) + (ch(c1, k) - ch(c0, k)) * f).toString(16).padStart(2, "0")).join("");
+};
 const cells = power.flatMap((col, f) =>
   col.map((db, k) => {
     const v = Math.min(1, Math.max(0, (db - minDb) / DYNAMIC_RANGE_DB));
@@ -83,7 +92,7 @@ const cells = power.flatMap((col, f) =>
       t1: centre + frameStep / 2,
       f0: Math.max(0, (k - 0.5) * freqStep),
       f1: Math.min(nyquist, (k + 0.5) * freqStep),
-      fill: `rgb(${seqRgb[0].map((c, j) => Math.round(c + (seqRgb[1][j] - c) * v)).join(",")})`,
+      fill: rampAt(t.seqFields, v),
     };
   }),
 );
@@ -135,8 +144,9 @@ function Colorbar() {
     <g>
       <defs>
         <linearGradient id="spectrogramColorbar" x1="0" y1="1" x2="0" y2="0">
-          <stop offset="0%" stopColor={t.seq[0]} />
-          <stop offset="100%" stopColor={t.seq[1]} />
+          {t.seqFields.map(([p, hex]) => (
+            <stop key={p} offset={`${p * 100}%`} stopColor={hex} />
+          ))}
         </linearGradient>
       </defs>
       <rect x={x} y={top} width={BAR_W} height={height} fill="url(#spectrogramColorbar)" />
