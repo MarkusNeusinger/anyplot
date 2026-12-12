@@ -1,7 +1,7 @@
 // anyplot.ai
 // network-transport-static: Static Transport Network Diagram
-// Library: muix 9.16.0 | JavaScript 22.23.3
-// Quality: 86/100 | Updated: 2026-10-24
+// Library: muix 9.18.1 | JavaScript 22.23.5
+// Quality: 83/100 | Updated: 2026-12-12
 //# anyplot-orientation: square
 
 import { ChartsContainer } from "@mui/x-charts/ChartsContainer";
@@ -27,66 +27,59 @@ const ROUTE_TYPE_STYLES: Record<
   string,
   { dashed: boolean; bowShare?: number; strokeWidth: number; labelT: number }
 > = {
-  Express: { dashed: true, bowShare: 0.28, strokeWidth: 2.5, labelT: 0.5 },
+  Express: { dashed: true, bowShare: 0.5, strokeWidth: 2.5, labelT: 0.5 },
+};
+const STATION_NAMES: Record<string, string> = {
+  CTR: "Central",
+  NJC: "North Jct.",
+  EPT: "Eastport",
+  WFD: "Westfield",
+  SGT: "Southgate",
+  UPT: "Uptown",
+  HBS: "Harborside",
+  WBK: "Westbrook",
+  SPK: "Southpark",
 };
 const DEFAULT_ROUTE_STYLE = { dashed: false, strokeWidth: 2, labelT: 0.54 };
-
 // Columns: set these to your data's column names
-const STATION_ID = "Station code"; // role: node
-const STATION_NAME = "Station name"; // role: label
-const STATION_X = "East-west offset (km)"; // role: x
-const STATION_Y = "North-south offset (km)"; // role: y
-const ROUTE_ID = "Route ID"; // role: id
-const ROUTE_TYPE = "Service type"; // role: group
-const DEP_TIME = "Departure"; // role: start
-const ARR_TIME = "Arrival"; // role: end
+const ROUTE_ID = "Route ID"; // role: route_id
+const ROUTE_TYPE = "Service type"; // role: route_type
+const DEP_TIME = "Departure"; // role: departure_time
+const ARR_TIME = "Arrival"; // role: arrival_time
 const SOURCE = "Origin station"; // role: source
 const TARGET = "Destination station"; // role: target
+const SOURCE_X = "Origin east-west offset (km)"; // role: source_x
+const SOURCE_Y = "Origin north-south offset (km)"; // role: source_y
+const TARGET_X = "Destination east-west offset (km)"; // role: target_x
+const TARGET_Y = "Destination north-south offset (km)"; // role: target_y
 
 // Data: replace this block with your own records
-const stations: Array<Record<string, string | number>> = [
-  { [STATION_ID]: "CTR", [STATION_NAME]: "Central", [STATION_X]: 0, [STATION_Y]: 0 },
-  { [STATION_ID]: "NJC", [STATION_NAME]: "North Jct.", [STATION_X]: 0, [STATION_Y]: 2.4 },
-  { [STATION_ID]: "EPT", [STATION_NAME]: "Eastport", [STATION_X]: 2.8, [STATION_Y]: 0 },
-  { [STATION_ID]: "WFD", [STATION_NAME]: "Westfield", [STATION_X]: -2.8, [STATION_Y]: 0 },
-  { [STATION_ID]: "SGT", [STATION_NAME]: "Southgate", [STATION_X]: 0, [STATION_Y]: -2.6 },
-  { [STATION_ID]: "UPT", [STATION_NAME]: "Uptown", [STATION_X]: 0.9, [STATION_Y]: 4.6 },
-  { [STATION_ID]: "HBS", [STATION_NAME]: "Harborside", [STATION_X]: 5.6, [STATION_Y]: 0 },
-  { [STATION_ID]: "WBK", [STATION_NAME]: "Westbrook", [STATION_X]: -5.4, [STATION_Y]: 0.9 },
-  { [STATION_ID]: "SPK", [STATION_NAME]: "Southpark", [STATION_X]: 0.7, [STATION_Y]: -5.0 },
-];
-
-const data: Array<Record<string, string>> = [
-  { [ROUTE_ID]: "R10", [ROUTE_TYPE]: "Regional", [DEP_TIME]: "07:05", [ARR_TIME]: "07:12", [SOURCE]: "CTR", [TARGET]: "NJC" },
-  { [ROUTE_ID]: "R11", [ROUTE_TYPE]: "Regional", [DEP_TIME]: "07:20", [ARR_TIME]: "07:27", [SOURCE]: "NJC", [TARGET]: "CTR" },
-  { [ROUTE_ID]: "R20", [ROUTE_TYPE]: "Regional", [DEP_TIME]: "07:00", [ARR_TIME]: "07:14", [SOURCE]: "CTR", [TARGET]: "EPT" },
-  { [ROUTE_ID]: "R21", [ROUTE_TYPE]: "Regional", [DEP_TIME]: "07:20", [ARR_TIME]: "07:34", [SOURCE]: "EPT", [TARGET]: "CTR" },
-  { [ROUTE_ID]: "R30", [ROUTE_TYPE]: "Regional", [DEP_TIME]: "07:05", [ARR_TIME]: "07:17", [SOURCE]: "CTR", [TARGET]: "WFD" },
-  { [ROUTE_ID]: "R31", [ROUTE_TYPE]: "Regional", [DEP_TIME]: "07:25", [ARR_TIME]: "07:37", [SOURCE]: "WFD", [TARGET]: "CTR" },
-  { [ROUTE_ID]: "R40", [ROUTE_TYPE]: "Regional", [DEP_TIME]: "07:10", [ARR_TIME]: "07:19", [SOURCE]: "CTR", [TARGET]: "SGT" },
-  { [ROUTE_ID]: "R41", [ROUTE_TYPE]: "Regional", [DEP_TIME]: "07:25", [ARR_TIME]: "07:34", [SOURCE]: "SGT", [TARGET]: "CTR" },
-  { [ROUTE_ID]: "L12", [ROUTE_TYPE]: "Local", [DEP_TIME]: "07:15", [ARR_TIME]: "07:26", [SOURCE]: "NJC", [TARGET]: "UPT" },
-  { [ROUTE_ID]: "L13", [ROUTE_TYPE]: "Local", [DEP_TIME]: "07:35", [ARR_TIME]: "07:46", [SOURCE]: "UPT", [TARGET]: "NJC" },
-  { [ROUTE_ID]: "L22", [ROUTE_TYPE]: "Local", [DEP_TIME]: "07:18", [ARR_TIME]: "07:33", [SOURCE]: "EPT", [TARGET]: "HBS" },
-  { [ROUTE_ID]: "L23", [ROUTE_TYPE]: "Local", [DEP_TIME]: "07:40", [ARR_TIME]: "07:55", [SOURCE]: "HBS", [TARGET]: "EPT" },
-  { [ROUTE_ID]: "L32", [ROUTE_TYPE]: "Local", [DEP_TIME]: "07:20", [ARR_TIME]: "07:34", [SOURCE]: "WFD", [TARGET]: "WBK" },
-  { [ROUTE_ID]: "L33", [ROUTE_TYPE]: "Local", [DEP_TIME]: "07:42", [ARR_TIME]: "07:56", [SOURCE]: "WBK", [TARGET]: "WFD" },
-  { [ROUTE_ID]: "L42", [ROUTE_TYPE]: "Local", [DEP_TIME]: "07:22", [ARR_TIME]: "07:38", [SOURCE]: "SGT", [TARGET]: "SPK" },
-  { [ROUTE_ID]: "L43", [ROUTE_TYPE]: "Local", [DEP_TIME]: "07:45", [ARR_TIME]: "08:01", [SOURCE]: "SPK", [TARGET]: "SGT" },
-  { [ROUTE_ID]: "EX1", [ROUTE_TYPE]: "Express", [DEP_TIME]: "07:00", [ARR_TIME]: "07:28", [SOURCE]: "CTR", [TARGET]: "HBS" },
-  { [ROUTE_ID]: "EX2", [ROUTE_TYPE]: "Express", [DEP_TIME]: "07:35", [ARR_TIME]: "08:03", [SOURCE]: "HBS", [TARGET]: "CTR" },
+const data: Array<Record<string, string | number>> = [
+  { [ROUTE_ID]: "R10", [ROUTE_TYPE]: "Regional", [DEP_TIME]: "07:05", [ARR_TIME]: "07:12", [SOURCE]: "CTR", [TARGET]: "NJC", [SOURCE_X]: 0, [SOURCE_Y]: 0, [TARGET_X]: 0, [TARGET_Y]: 2.4 },
+  { [ROUTE_ID]: "R11", [ROUTE_TYPE]: "Regional", [DEP_TIME]: "07:20", [ARR_TIME]: "07:27", [SOURCE]: "NJC", [TARGET]: "CTR", [SOURCE_X]: 0, [SOURCE_Y]: 2.4, [TARGET_X]: 0, [TARGET_Y]: 0 },
+  { [ROUTE_ID]: "R20", [ROUTE_TYPE]: "Regional", [DEP_TIME]: "07:00", [ARR_TIME]: "07:14", [SOURCE]: "CTR", [TARGET]: "EPT", [SOURCE_X]: 0, [SOURCE_Y]: 0, [TARGET_X]: 2.8, [TARGET_Y]: 0 },
+  { [ROUTE_ID]: "R21", [ROUTE_TYPE]: "Regional", [DEP_TIME]: "07:20", [ARR_TIME]: "07:34", [SOURCE]: "EPT", [TARGET]: "CTR", [SOURCE_X]: 2.8, [SOURCE_Y]: 0, [TARGET_X]: 0, [TARGET_Y]: 0 },
+  { [ROUTE_ID]: "R30", [ROUTE_TYPE]: "Regional", [DEP_TIME]: "07:05", [ARR_TIME]: "07:17", [SOURCE]: "CTR", [TARGET]: "WFD", [SOURCE_X]: 0, [SOURCE_Y]: 0, [TARGET_X]: -2.8, [TARGET_Y]: 0 },
+  { [ROUTE_ID]: "R31", [ROUTE_TYPE]: "Regional", [DEP_TIME]: "07:25", [ARR_TIME]: "07:37", [SOURCE]: "WFD", [TARGET]: "CTR", [SOURCE_X]: -2.8, [SOURCE_Y]: 0, [TARGET_X]: 0, [TARGET_Y]: 0 },
+  { [ROUTE_ID]: "R40", [ROUTE_TYPE]: "Regional", [DEP_TIME]: "07:10", [ARR_TIME]: "07:19", [SOURCE]: "CTR", [TARGET]: "SGT", [SOURCE_X]: 0, [SOURCE_Y]: 0, [TARGET_X]: 0, [TARGET_Y]: -2.6 },
+  { [ROUTE_ID]: "R41", [ROUTE_TYPE]: "Regional", [DEP_TIME]: "07:25", [ARR_TIME]: "07:34", [SOURCE]: "SGT", [TARGET]: "CTR", [SOURCE_X]: 0, [SOURCE_Y]: -2.6, [TARGET_X]: 0, [TARGET_Y]: 0 },
+  { [ROUTE_ID]: "L12", [ROUTE_TYPE]: "Local", [DEP_TIME]: "07:15", [ARR_TIME]: "07:26", [SOURCE]: "NJC", [TARGET]: "UPT", [SOURCE_X]: 0, [SOURCE_Y]: 2.4, [TARGET_X]: 0.9, [TARGET_Y]: 4.6 },
+  { [ROUTE_ID]: "L13", [ROUTE_TYPE]: "Local", [DEP_TIME]: "07:35", [ARR_TIME]: "07:46", [SOURCE]: "UPT", [TARGET]: "NJC", [SOURCE_X]: 0.9, [SOURCE_Y]: 4.6, [TARGET_X]: 0, [TARGET_Y]: 2.4 },
+  { [ROUTE_ID]: "L22", [ROUTE_TYPE]: "Local", [DEP_TIME]: "07:18", [ARR_TIME]: "07:33", [SOURCE]: "EPT", [TARGET]: "HBS", [SOURCE_X]: 2.8, [SOURCE_Y]: 0, [TARGET_X]: 5.6, [TARGET_Y]: 0 },
+  { [ROUTE_ID]: "L23", [ROUTE_TYPE]: "Local", [DEP_TIME]: "07:40", [ARR_TIME]: "07:55", [SOURCE]: "HBS", [TARGET]: "EPT", [SOURCE_X]: 5.6, [SOURCE_Y]: 0, [TARGET_X]: 2.8, [TARGET_Y]: 0 },
+  { [ROUTE_ID]: "L32", [ROUTE_TYPE]: "Local", [DEP_TIME]: "07:20", [ARR_TIME]: "07:34", [SOURCE]: "WFD", [TARGET]: "WBK", [SOURCE_X]: -2.8, [SOURCE_Y]: 0, [TARGET_X]: -5.4, [TARGET_Y]: 0.9 },
+  { [ROUTE_ID]: "L33", [ROUTE_TYPE]: "Local", [DEP_TIME]: "07:42", [ARR_TIME]: "07:56", [SOURCE]: "WBK", [TARGET]: "WFD", [SOURCE_X]: -5.4, [SOURCE_Y]: 0.9, [TARGET_X]: -2.8, [TARGET_Y]: 0 },
+  { [ROUTE_ID]: "L42", [ROUTE_TYPE]: "Local", [DEP_TIME]: "07:22", [ARR_TIME]: "07:38", [SOURCE]: "SGT", [TARGET]: "SPK", [SOURCE_X]: 0, [SOURCE_Y]: -2.6, [TARGET_X]: 0.7, [TARGET_Y]: -5.0 },
+  { [ROUTE_ID]: "L43", [ROUTE_TYPE]: "Local", [DEP_TIME]: "07:45", [ARR_TIME]: "08:01", [SOURCE]: "SPK", [TARGET]: "SGT", [SOURCE_X]: 0.7, [SOURCE_Y]: -5.0, [TARGET_X]: 0, [TARGET_Y]: -2.6 },
+  { [ROUTE_ID]: "EX1", [ROUTE_TYPE]: "Express", [DEP_TIME]: "07:00", [ARR_TIME]: "07:14", [SOURCE]: "CTR", [TARGET]: "HBS", [SOURCE_X]: 0, [SOURCE_Y]: 0, [TARGET_X]: 5.6, [TARGET_Y]: 0 },
+  { [ROUTE_ID]: "EX2", [ROUTE_TYPE]: "Express", [DEP_TIME]: "07:35", [ARR_TIME]: "07:49", [SOURCE]: "HBS", [TARGET]: "CTR", [SOURCE_X]: 5.6, [SOURCE_Y]: 0, [TARGET_X]: 0, [TARGET_Y]: 0 },
 ];
 
 // Plot: reads only data and the constants above
-const routeTypes: string[] = [];
-for (const row of data) {
-  const rt = String(row[ROUTE_TYPE]);
-  if (!routeTypes.includes(rt)) routeTypes.push(rt);
-}
-const typeColorMap: Record<string, string> = {};
-for (let i = 0; i < routeTypes.length; i += 1) {
-  typeColorMap[routeTypes[i]] = t.palette[i];
-}
+const routeTypes = [...new Set(data.map((d) => d[ROUTE_TYPE]))];
+const typeColorMap: Record<string, string> = Object.fromEntries(
+  routeTypes.map((rt, i) => [rt, t.palette[i]]),
+);
 
 interface StationInfo {
   id: string;
@@ -102,19 +95,24 @@ interface StationInfo {
 const stationById = new Map<string, StationInfo>();
 const stationList: StationInfo[] = [];
 
-for (const row of stations) {
+const addStation = (id: string, x: number, y: number) => {
+  if (stationById.has(id)) return;
   const info: StationInfo = {
-    id: String(row[STATION_ID]),
-    label: String(row[STATION_NAME]),
-    x: Number(row[STATION_X]),
-    y: Number(row[STATION_Y]),
+    id,
+    label: STATION_NAMES[id] ?? id,
+    x,
+    y,
     degree: 0,
     radius: BASE_STATION_RADIUS,
     isHub: false,
     neighbors: [],
   };
-  stationById.set(info.id, info);
+  stationById.set(id, info);
   stationList.push(info);
+};
+for (const row of data) {
+  addStation(String(row[SOURCE]), Number(row[SOURCE_X]), Number(row[SOURCE_Y]));
+  addStation(String(row[TARGET]), Number(row[TARGET_X]), Number(row[TARGET_Y]));
 }
 
 interface RouteInfo {
