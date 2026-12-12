@@ -29,26 +29,26 @@ const VALUE = "Tensile strength (MPa)"; // role: value
 
 // Data: replace this block with your own records, one object per row
 const data = [
-  { [X_CATEGORY]: "Al 6061", [Y_CATEGORY]: "Annealed", [VALUE]: 124 },
-  { [X_CATEGORY]: "Ti-6Al-4V", [Y_CATEGORY]: "Annealed", [VALUE]: 830 },
-  { [X_CATEGORY]: "Steel 4140", [Y_CATEGORY]: "Annealed", [VALUE]: 655 },
-  { [X_CATEGORY]: "Inconel 718", [Y_CATEGORY]: "Annealed", [VALUE]: 965 },
-  { [X_CATEGORY]: "Mg AZ31", [Y_CATEGORY]: "Annealed", [VALUE]: 240 },
-  { [X_CATEGORY]: "Al 6061", [Y_CATEGORY]: "Tempered", [VALUE]: 200 },
-  { [X_CATEGORY]: "Ti-6Al-4V", [Y_CATEGORY]: "Tempered", [VALUE]: 950 },
-  { [X_CATEGORY]: "Steel 4140", [Y_CATEGORY]: "Tempered", [VALUE]: 780 },
-  { [X_CATEGORY]: "Inconel 718", [Y_CATEGORY]: "Tempered", [VALUE]: 1100 },
-  { [X_CATEGORY]: "Mg AZ31", [Y_CATEGORY]: "Tempered", [VALUE]: 250 },
-  { [X_CATEGORY]: "Al 6061", [Y_CATEGORY]: "Quenched", [VALUE]: 275 },
-  { [X_CATEGORY]: "Ti-6Al-4V", [Y_CATEGORY]: "Quenched", [VALUE]: 1100 },
-  { [X_CATEGORY]: "Steel 4140", [Y_CATEGORY]: "Quenched", [VALUE]: 900 },
-  { [X_CATEGORY]: "Inconel 718", [Y_CATEGORY]: "Quenched", [VALUE]: 1250 },
-  { [X_CATEGORY]: "Mg AZ31", [Y_CATEGORY]: "Quenched", [VALUE]: 265 },
+  { [X_CATEGORY]: "Al 6061", [Y_CATEGORY]: "Annealed", [VALUE]: 125 },
+  { [X_CATEGORY]: "Ti-6Al-4V", [Y_CATEGORY]: "Annealed", [VALUE]: 900 },
+  { [X_CATEGORY]: "Inconel 718", [Y_CATEGORY]: "Annealed", [VALUE]: 830 },
+  { [X_CATEGORY]: "Al 7075", [Y_CATEGORY]: "Annealed", [VALUE]: 230 },
+  { [X_CATEGORY]: "Mg AZ80", [Y_CATEGORY]: "Annealed", [VALUE]: 250 },
+  { [X_CATEGORY]: "Al 6061", [Y_CATEGORY]: "Solution-treated", [VALUE]: 240 },
+  { [X_CATEGORY]: "Ti-6Al-4V", [Y_CATEGORY]: "Solution-treated", [VALUE]: 950 },
+  { [X_CATEGORY]: "Inconel 718", [Y_CATEGORY]: "Solution-treated", [VALUE]: 965 },
+  { [X_CATEGORY]: "Al 7075", [Y_CATEGORY]: "Solution-treated", [VALUE]: 480 },
+  { [X_CATEGORY]: "Mg AZ80", [Y_CATEGORY]: "Solution-treated", [VALUE]: 280 },
+  { [X_CATEGORY]: "Al 6061", [Y_CATEGORY]: "Overaged", [VALUE]: 260 },
+  { [X_CATEGORY]: "Ti-6Al-4V", [Y_CATEGORY]: "Overaged", [VALUE]: 1100 },
+  { [X_CATEGORY]: "Inconel 718", [Y_CATEGORY]: "Overaged", [VALUE]: 1150 },
+  { [X_CATEGORY]: "Al 7075", [Y_CATEGORY]: "Overaged", [VALUE]: 505 },
+  { [X_CATEGORY]: "Mg AZ80", [Y_CATEGORY]: "Overaged", [VALUE]: 340 },
   { [X_CATEGORY]: "Al 6061", [Y_CATEGORY]: "Aged", [VALUE]: 310 },
   { [X_CATEGORY]: "Ti-6Al-4V", [Y_CATEGORY]: "Aged", [VALUE]: 1170 },
-  { [X_CATEGORY]: "Steel 4140", [Y_CATEGORY]: "Aged", [VALUE]: 1080 },
   { [X_CATEGORY]: "Inconel 718", [Y_CATEGORY]: "Aged", [VALUE]: 1400 },
-  { [X_CATEGORY]: "Mg AZ31", [Y_CATEGORY]: "Aged", [VALUE]: 290 },
+  { [X_CATEGORY]: "Al 7075", [Y_CATEGORY]: "Aged", [VALUE]: 570 },
+  { [X_CATEGORY]: "Mg AZ80", [Y_CATEGORY]: "Aged", [VALUE]: 380 },
 ];
 
 // Plot: reads only data and the constants above
@@ -65,15 +65,7 @@ const rowLabelW = Math.max(...treatments.map((tr) => tr.length)) * LABEL_CHAR_PX
 const marginRight =
   (treatments.length - 1) * STAGGER_DX + ISO_DX + ROW_LABEL_GAP + rowLabelW + EDGE_PAD;
 
-// Value levels: one nice step shared by the y axis, the back wall and the side wall
-const rawStep = yMax / 8;
-const stepMag = 10 ** Math.floor(Math.log10(rawStep));
-const tickStep =
-  [1, 2, 2.5, 5, 10].find((m) => m * stepMag >= rawStep)! * stepMag;
-const valueTicks = Array.from(
-  { length: Math.floor(yMax / tickStep) + 1 },
-  (_, i) => i * tickStep,
-);
+const TICK_COUNT = 8; // shared by the y axis, the grid and the back-wall level lines
 // Back wall sits behind the rear row's back faces
 const wallDx = (treatments.length - 1) * STAGGER_DX + ISO_DX;
 const wallDy = (treatments.length - 1) * STAGGER_DY + ISO_DY;
@@ -85,12 +77,13 @@ const sideColors = rowColors.map((hex) => darken(hex, 0.3));
 const paintOrder = [...treatments.keys()].sort((a, b) => b - a);
 
 function Bars3D() {
-  const xScale = useXScale() as any;
-  const yScale = useYScale() as any;
+  const xScale = useXScale<"band">();
+  const yScale = useYScale<"linear">();
   const { left, width } = useDrawingArea();
   const bandwidth = xScale.bandwidth();
   const barWidth = bandwidth * 0.52;
   const baseline = yScale(0);
+  const valueTicks = yScale.ticks(TICK_COUNT);
 
   return (
     <g data-drawing-container>
@@ -336,7 +329,7 @@ export default function Chart() {
             scaleType: "linear",
             min: 0,
             max: yMax,
-            tickInterval: valueTicks,
+            tickNumber: TICK_COUNT,
             valueFormatter: formatValue,
             label: VALUE,
             width: 96,
