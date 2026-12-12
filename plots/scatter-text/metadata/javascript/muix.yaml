@@ -2,48 +2,52 @@ library: muix
 language: javascript
 specification_id: scatter-text
 created: '2026-09-02T06:12:59Z'
-updated: '2026-11-08T05:26:48Z'
-generated_by: claude-opus-5-5
-adopted_from: d3b1927eea890e19103748cedc88b117ed795ac1 (d3b1927eea890e19103748cedc88b117ed795ac1)
-workflow_run: 42450244100
+updated: '2026-12-12T22:12:44Z'
+generated_by: claude-sonnet
+workflow_run: 49032306554
 issue: 3482
-language_version: 22.23.4
-library_version: 9.17.0
+language_version: 22.23.5
+library_version: 9.18.1
 preview_url_light: https://storage.googleapis.com/anyplot-images/plots/scatter-text/javascript/muix/plot-light.png
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/scatter-text/javascript/muix/plot-dark.png
 preview_html_light: https://storage.googleapis.com/anyplot-images/plots/scatter-text/javascript/muix/plot-light.html
 preview_html_dark: https://storage.googleapis.com/anyplot-images/plots/scatter-text/javascript/muix/plot-dark.html
-quality_score: 89
+quality_score: 81
 review:
   strengths:
-  - 'Every word is the mark itself: a bold <text> centered on its exact (x, y) via
-    textAnchor middle and dominantBaseline central, drawn through useXScale/useYScale
-    in a custom SVG layer inside the MUI X composition API (ChartsDataProvider + ChartsSurface)'
-  - Category color is explained by the native ChartsLegend, driven from scatter series
-    in the data provider, with all four Imprint colors legible as text on both backgrounds
-  - A page-colored halo (paintOrder stroke, stroke = pageBg) keeps words readable
-    where they cross grid lines, in both themes
+  - 'Every word is the mark itself: a bold text centered on its exact (x, y) with
+    textAnchor middle and dominantBaseline central, one size fitted to 32 labels'
+  - Category color is explained by the native ChartsLegend, with all four Imprint
+    colors legible as text on both backgrounds
+  - A page-colored halo (paintOrder stroke, stroke = pageBg) keeps words clean where
+    they cross grid lines in both themes
   - 'Chrome is threaded through theme tokens: ink title, inkSoft subtitle and ticks,
     axis lines and tick marks removed, subtle grid; readable in light and dark'
-  - Deterministic LCG seed and a clean column/data/plot split; skipAnimation set and
-    the component is default-exported per the harness contract
+  - Deterministic seeded LCG, a clean Columns → Data → Plot split, skipAnimation and
+    a default export per the harness contract
   weaknesses:
-  - 'Suggestion: the 32 words sit on a fixed eight-slot offset template per cluster,
-    so all four clusters share the same shape; varying the per-cluster spread would
-    read more like a real t-SNE projection.'
+  - 'LM-01 (code): the words are drawn by the file''s own TextLabels component (lines
+    80–105) from its labels array via useXScale/useYScale, while the four scatter
+    series in ChartsDataProvider are never plotted and only feed the legend → hand
+    each word to MUI X as a scatter datum and render it through <ScatterPlot slots={{
+    marker: ... }} /> so the library calls the text marker for every datum. Likely
+    cause: a custom layer component beside unplotted series.'
+  - 'Suggestion: the 32 words sit on one fixed eight-slot offset template per cluster,
+    so all four clusters share the same shape; a varied per-cluster spread would read
+    more like a real t-SNE projection.'
   - 'Suggestion: the legend glyphs are circles while the marks are words; a short
-    colored sample word or text-style swatch would tie the legend closer to the marks.'
+    colored sample word as the legend mark would tie the key closer to the marks.'
   image_description: |-
     Light render (plot-light.png):
-      Background: warm off-white #FAF8F1 across the whole 3200x1800 canvas.
-      Chrome: dark bold title "scatter-text · javascript · muix · anyplot.ai" centered at top with a soft-ink subtitle "32 labels in 4 clusters · each word is centered on its (x, y)"; horizontal legend top-right (Animals, Food & drink, Technology, Sports); axis titles "Embedding dimension 1" / "Embedding dimension 2"; ticks 0–100 and 0–80; subtle vertical and horizontal grid, no axis lines or tick marks. All text readable.
-      Data: 32 bold words in four clusters — Animals in #009E73 green (top-left), Food & drink in purple (top-right), Technology in blue (bottom-left), Sports in ochre (bottom-right). No labels overlap; a page-colored halo separates words from grid lines. Empty middle band between clusters.
+      Background: warm off-white #FAF8F1 across the full 3200x1800 canvas.
+      Chrome: bold dark title "scatter-text · javascript · muix · anyplot.ai" centered at the top with a soft-ink subtitle "32 labels in 4 clusters · each word is centered on its (x, y)"; horizontal legend at top right (Animals, Food & drink, Technology, Sports) with colored circles; axis titles "Embedding dimension 1" / "Embedding dimension 2"; ticks 0–100 and 0–80; subtle vertical and horizontal grid, no axis lines or tick marks. All text readable.
+      Data: 32 bold 22 px words in four clusters: Animals in #009E73 green (top left), Food & drink in lavender #C475FD (top right), Technology in blue #4467A3 (bottom left), Sports in ochre #BD8233 (bottom right). No labels overlap; a page-colored halo separates words from grid lines; an empty band runs through the middle.
       Legibility verdict: PASS
 
     Dark render (plot-dark.png):
       Background: warm near-black #1A1A17.
-      Chrome: title, subtitle, legend text, axis titles and tick labels all render in light ink and are clearly readable; grid lines subtle but visible. No dark-on-dark text.
-      Data: identical word positions and identical palette colors to the light render (green, purple, blue, ochre); only chrome flipped. The blue Technology words have the lowest contrast but are bold 22 px and still clearly legible; brand green reads well.
+      Chrome: title, subtitle, legend text, axis titles and tick labels all render in light ink and are clearly readable; grid subtle but visible. No dark-on-dark text.
+      Data: word positions and the four categorical colors are identical to the light render; only chrome flipped. The blue Technology words have the lowest contrast but are bold 22 px and clearly legible; brand green reads well.
       Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
@@ -55,8 +59,8 @@ review:
         score: 8
         max: 8
         passed: true
-        comment: All fonts set explicitly (labels 22 px bold, ticks 14, axis titles
-          16, legend 16); every element readable in both themes
+        comment: Every size set explicitly (labels 22 px bold, title 22, ticks 14,
+          axis titles 16, legend 16); all text readable in both themes
       - id: VQ-02
         name: No Overlap
         score: 6
@@ -68,35 +72,38 @@ review:
         score: 6
         max: 6
         passed: true
-        comment: 32 bold words at one size fitting the count; legend circles visible
+        comment: 32 bold words at one size suited to the count; legend circles visible
           in both themes and match the word colors
       - id: VQ-04
         name: Color Accessibility
         score: 2
         max: 2
         passed: true
-        comment: Four Imprint hues, distinct under CVD; cluster also separated spatially
+        comment: Four Imprint hues, CVD-distinct; clusters also separated by position,
+          so color is never the sole signal
       - id: VQ-05
         name: Layout & Canvas
         score: 4
         max: 4
         passed: true
-        comment: 3200x1800, nothing clipped; balanced axis titles and tick labels
+        comment: 3200x1800, drawing fills the canvas, nothing clipped; balanced axis
+          titles and tick labels; empty middle band is permitted (C5)
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
         max: 2
         passed: true
-        comment: Readable axis titles 'Embedding dimension 1/2' (dimensionless embedding
-          axes)
+        comment: Axis titles 'Embedding dimension 1/2' are reader text for dimensionless
+          projection axes
       - id: VQ-07
         name: Palette Compliance
         score: 2
         max: 2
         passed: true
-        comment: 'First series #009E73, Imprint order, correct #FAF8F1 / #1A1A17 backgrounds'
+        comment: 'Animals #009E73 first, then lavender, blue, ochre in Imprint order;
+          backgrounds #FAF8F1 / #1A1A17; both renders theme-correct'
     design_excellence:
-      score: 12
+      score: 11
       max: 20
       items:
       - id: DE-01
@@ -104,22 +111,24 @@ review:
         score: 5
         max: 8
         passed: true
-        comment: Title/subtitle hierarchy with an informative subtitle and bold text
-          marks beyond the baseline
+        comment: 'Beyond baseline: a two-line header with an informative soft-ink
+          subtitle stating the encoding, and bold text marks sized as large text so
+          they carry the chart'
       - id: DE-02
         name: Visual Refinement
-        score: 4
+        score: 3
         max: 6
         passed: true
-        comment: Page-colored text halo against the grid, axis lines and ticks removed,
-          padding chosen to keep words inside the frame
+        comment: 'Beyond baseline: a page-colored halo (paintOrder stroke) keeps each
+          word clean where it crosses grid lines, and axis padding chosen as a share
+          of the span to keep words inside the frame'
       - id: DE-03
         name: Data Storytelling
         score: 3
         max: 6
         passed: true
-        comment: Four quadrant clusters make topic separation the focal point; subtitle
-          states the encoding
+        comment: Data chosen so four topic clusters sit in separate quadrants, making
+          topic separation the focal point at a glance
     spec_compliance:
       score: 15
       max: 15
@@ -135,16 +144,16 @@ review:
         score: 4
         max: 4
         passed: true
-        comment: Centered anchoring on exact (x, y), legible size fitted to 32 labels,
-          color explained by a legend; no dense regions in this data, so translucency
-          is not needed
+        comment: C1 centered on exact (x, y); C2 legible size fitted to 32 labels;
+          C3 no dense region in this data, no label moved; C4 color explained by a
+          legend, legible on both pages
       - id: SC-03
         name: Data Mapping
         score: 3
         max: 3
         passed: true
-        comment: Words drawn at xScale(x), yScale(y); jitter is part of data generation,
-          no displacement
+        comment: Words placed at xScale(x), yScale(y); jitter belongs to data generation,
+          no displacement; axes cover all data with readable ticks
       - id: SC-04
         name: Title & Legend
         score: 3
@@ -160,20 +169,22 @@ review:
         score: 6
         max: 6
         passed: true
-        comment: Named entities in 2D with a categorical color channel the Notes allow
+        comment: Named entities in 2D with a categorical color channel the Notes allow;
+          little overlap is permitted (C5)
       - id: DQ-02
         name: Realistic Context
         score: 5
         max: 5
         passed: true
-        comment: Word-embedding projection with four plausible topic clusters, neutral
+        comment: Word-embedding projection with four plausible, neutral topic clusters
+          and real words
       - id: DQ-03
         name: Appropriate Scale
         score: 4
         max: 4
         passed: true
-        comment: Coordinates 0–100 typical for a rescaled projection; no Check values
-          in spec
+        comment: Coordinates 0–100 typical of a rescaled projection; no Check values
+          in the spec
     code_quality:
       score: 10
       max: 10
@@ -183,13 +194,14 @@ review:
         score: 3
         max: 3
         passed: true
-        comment: Single small TextLabels component needed for the scale hooks
+        comment: Top to bottom; the TextLabels layer component reads the chart's hooks
+          and the LCG helper is a seeded generator, both of which CQ-01 does not score
       - id: CQ-02
         name: Reproducibility
         score: 2
         max: 2
         passed: true
-        comment: Seeded LCG
+        comment: Seeded LCG, deterministic
       - id: CQ-03
         name: Clean Imports
         score: 2
@@ -209,36 +221,37 @@ review:
         passed: true
         comment: Default export, skipAnimation, ANYPLOT_SIZE, v9 composition API
     library_mastery:
-      score: 7
+      score: 0
       max: 10
       items:
       - id: LM-01
         name: Idiomatic Usage
-        score: 4
+        score: 0
         max: 5
-        passed: true
-        comment: MUI X v9 composition API with ChartsDataProvider/ChartsWrapper/ChartsSurface
-          and axis config
+        passed: false
+        comment: 'The file draws the data: TextLabels (lines 80–105) paints the words
+          from its own labels array; the scatter series are never plotted (defect
+          line)'
       - id: LM-02
         name: Distinctive Features
-        score: 3
+        score: 0
         max: 5
-        passed: true
-        comment: Custom SVG layer via useXScale/useYScale hooks, native ChartsLegend
-          fed from series that are never drawn as markers
+        passed: false
+        comment: The file draws the data, so no Library Mastery points
   verdict: APPROVED
   model: claude-opus-5-5
-  criteria_version: qc-899b86ffde.aqr-869a70087c.sg-c73b4641dd.lib-f7283eb626
-  rendered_at: '2026-11-08T05:24:24Z'
+  criteria_version: qc-933b623afc.aqr-60cf7fd770.sg-461c4c05fa.lib-56c14fb5c8
+  rendered_at: '2026-12-12T22:09:24Z'
+  drawn_by_file: file
 impl_tags:
   dependencies: []
   techniques:
   - annotations
   - layer-composition
-  - html-export
   patterns:
   - data-generation
   - iteration-over-groups
   dataprep: []
   styling:
-  - publication-ready
+  - edge-highlighting
+  - grid-styling
