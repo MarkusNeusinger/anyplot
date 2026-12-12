@@ -1,7 +1,7 @@
 // anyplot.ai
 // psychrometric-basic: Psychrometric Chart for HVAC
-// Library: muix 9.17.0 | JavaScript 22.23.4
-// Quality: 89/100 | Updated: 2026-11-08
+// Library: muix 9.18.1 | JavaScript 22.23.5
+// Quality: 88/100 | Updated: 2026-12-12
 import { LineChart } from "@mui/x-charts/LineChart";
 import { useDrawingArea, useXScale, useYScale } from "@mui/x-charts/hooks";
 
@@ -30,13 +30,13 @@ const LABEL_GAP = 18; // minimum px between stacked edge labels
 
 // Data: replace these parameters with your own pressure, chart range, property levels and process
 const PRESSURE_KPA = 101.325; // standard sea-level pressure
-const DRY_BULB_MIN = -10; // role: dry_bulb_temp, °C
+const DRY_BULB_MIN = -10; // dry_bulb_temp
 const DRY_BULB_MAX = 50; // °C
-const HUMIDITY_MAX = 30; // role: humidity_ratio, g/kg dry air at the top of the chart
-const RH_LEVELS = [10, 20, 30, 40, 50, 60, 70, 80, 90, 100]; // role: relative_humidity, %
-const WB_LEVELS = [5, 10, 15, 20, 25, 30]; // role: wet_bulb_temp, °C
-const ENTHALPY_LEVELS = [20, 40, 60, 80, 100]; // role: enthalpy, kJ/kg dry air
-const VOLUME_LEVELS = [0.8, 0.85, 0.9, 0.95]; // role: specific_volume, m³/kg dry air
+const HUMIDITY_MAX = 30; // humidity_ratio
+const RH_LEVELS = [10, 20, 30, 40, 50, 60, 70, 80, 90, 100]; // relative_humidity
+const WB_LEVELS = [5, 10, 15, 20, 25, 30]; // wet_bulb_temp
+const ENTHALPY_LEVELS = [20, 40, 60, 80, 100]; // enthalpy
+const VOLUME_LEVELS = [0.8, 0.85, 0.9, 0.95]; // specific_volume
 const PROCESS = { name: "Cooling & dehumidification", fromT: 30, fromRh: 50, toT: 14, toRh: 90 };
 
 // Plot: reads only the parameters and the constants above
