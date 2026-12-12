@@ -1,7 +1,7 @@
 // anyplot.ai
 // chernoff-basic: Chernoff Faces for Multivariate Data
-// Library: muix 9.16.0 | JavaScript 22.23.3
-// Quality: 87/100 | Updated: 2026-10-24
+// Library: muix 9.18.1 | JavaScript 22.23.5
+// Quality: 81/100 | Updated: 2026-12-12
 import { ChartsContainer } from "@mui/x-charts/ChartsContainer";
 import { useDrawingArea, useXScale, useYScale } from "@mui/x-charts/hooks";
 
@@ -44,7 +44,7 @@ const VARIABLES = [
   "Debt-to-equity",
   "Innovation score",
   "Employee retention (%)",
-]; // role: variable
+]; // role: variable_
 
 // Data: replace this block with your own records, one object per row
 const data = [
@@ -392,7 +392,7 @@ export default function Chart() {
             scaleType: "linear",
             min: 0,
             max: numCols,
-            height: 0,
+            position: "none",
           },
         ]}
         yAxis={[
@@ -402,7 +402,7 @@ export default function Chart() {
             min: 0,
             max: numRows,
             reverse: true,
-            width: 0,
+            position: "none",
           },
         ]}
         skipAnimation
