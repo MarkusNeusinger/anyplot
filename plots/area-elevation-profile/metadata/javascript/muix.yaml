@@ -2,13 +2,12 @@ library: muix
 language: javascript
 specification_id: area-elevation-profile
 created: '2026-06-10T06:15:09Z'
-updated: '2026-11-08T00:51:38Z'
-generated_by: claude-opus-5-5
-adopted_from: a44329be1c76851a25bafe03deda13ed2b95f662 (a44329be1c76851a25bafe03deda13ed2b95f662)
-workflow_run: 42430904492
+updated: '2026-12-12T15:12:20Z'
+generated_by: claude-sonnet
+workflow_run: 48989364379
 issue: 4578
-language_version: 22.23.4
-library_version: 9.17.0
+language_version: 22.23.5
+library_version: 9.18.1
 preview_url_light: https://storage.googleapis.com/anyplot-images/plots/area-elevation-profile/javascript/muix/plot-light.png
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/area-elevation-profile/javascript/muix/plot-dark.png
 preview_html_light: https://storage.googleapis.com/anyplot-images/plots/area-elevation-profile/javascript/muix/plot-light.html
@@ -20,42 +19,42 @@ review:
     marker line and dot in data coordinates through useXScale, useYScale and useDrawingArea,
     the MUI X composition idiom
   - The vertical exaggeration note is computed from the drawing area's real px-per-metre
-    ratio (≈14×) instead of being typed, so it stays correct when the data or canvas
-    changes
+    ratio (about 14x) instead of being typed, so it stays correct when the data or
+    canvas changes
   - Every landmark has a dashed vertical marker that meets the profile exactly at
     a dot on its elevation, with a bold name over a secondary-ink elevation value,
     staggered onto two rows when landmarks lie close together
   - Start and end labels sit at their own ends of the profile, lifted above the highest
     stretch of line they span and tied back to the end points by short leaders, so
     the profile never runs through them
-  - Area fill with baseline "min" fills the silhouette down to the bottom of the plot
-    in brand green at 35% opacity; chrome flips cleanly between the two themes while
+  - Area series with baseline "min" fills the silhouette down to the bottom of the
+    plot in brand green at 35% opacity; chrome flips cleanly between themes while
     the data colors stay identical
-  - 'Realistic, neutral data: the Tour du Mont Blanc stages 1–3 from Les Houches (1,010
-    m) to Courmayeur (1,224 m) over 60 km, with correct pass elevations (Col de Voza
-    1,653 m, Col de la Seigne 2,516 m)'
+  - 'Realistic, neutral data: Tour du Mont Blanc stages 1-3 from Les Houches (1,010
+    m) to Courmayeur (1,224 m) over 60 km with correct pass elevations (Col de Voza
+    1,653 m, Col du Bonhomme 2,329 m, Col de la Seigne 2,516 m)'
+  - Start and end names now come from their own start_name and end_name columns, as
+    the spec's Data section names them
   - Native MUI X tooltip on the line series gives distance and elevation on hover
     in the HTML output
   weaknesses:
-  - 'Suggestion: the profile''s highest point (2,479 m at km 29, Col de la Croix du
-    Bonhomme) is unlabeled while the lower Col du Bonhomme on its shoulder is; labelling
-    the true high point would give the climb a clear focal point.'
+  - 'Suggestion: the profile''s highest point (2,479 m at km 29) is unlabeled while
+    the lower Col du Bonhomme on its shoulder is; labelling the true high point would
+    give the climb a clear focal point.'
   - 'Suggestion: horizontal grid lines run through the ''Les Contamines'' and ''Courmayeur''
-    label blocks; a small page-colored halo behind label text would keep them crisp.'
-  - 'Suggestion: the profile is linearly interpolated between about 30 waypoints,
-    so the terrain reads as straight facets; a little deterministic small-scale relief
-    would look more like a sampled DEM.'
+    label blocks; a small page-colored halo behind the label text would keep them
+    crisp.'
   image_description: |-
     Light render (plot-light.png):
-      Background: warm off-white #FAF8F1 across the whole canvas, not pure white.
-      Chrome: title "area-elevation-profile · javascript · muix · anyplot.ai" in dark ink at the top left, with a secondary-ink subtitle "Les Houches → Courmayeur · 60 km transect · 121 samples · 6 landmarks". Axis titles "Distance (km)" and "Elevation (m)", ticks 0–60 every 5 km and 800–2,800 m every 200 m, subtle horizontal grid, left and bottom axis lines only. "Vertical exaggeration ≈ 14×" sits in the bottom-right corner of the x-axis band. All text reads dark on light.
-      Data: one brand-green (#009E73) profile line at 2.5 px with a translucent green fill down to the bottom of the plot. Six landmarks (Col de Voza, Les Contamines, Col du Bonhomme, Les Chapieux, Col de la Seigne, Arête du Mont Favre) have dashed vertical markers from staggered two-row labels (bold name over the elevation value) down to green dots on the profile. Les Houches (1,010 m) is labelled at the left end and Courmayeur (1,224 m) at the right, each with a short dashed leader to its end dot.
+      Background: warm off-white #FAF8F1 across the whole 3200x1800 canvas, not pure white.
+      Chrome: title "area-elevation-profile · javascript · muix · anyplot.ai" in dark ink at top left, secondary-ink subtitle "Les Houches → Courmayeur · 60 km transect · 121 samples · 6 landmarks". Axis titles "Distance (km)" and "Elevation (m)"; ticks 0-60 every 5 km and 800-2,800 m every 200 m; subtle horizontal grid; left and bottom axis lines only. "Vertical exaggeration ≈ 14×" in the bottom-right of the x-axis band. All text dark on light and readable.
+      Data: one #009E73 profile line (2.5 px) with a translucent green fill down to the plot bottom. Six landmarks (Col de Voza, Les Contamines, Col du Bonhomme, Les Chapieux, Col de la Seigne, Arête du Mont Favre) with dashed vertical markers from staggered two-row labels (bold name over elevation) down to green dots on the profile. Les Houches (1,010 m) labelled at the left end and Courmayeur (1,224 m) at the right, each with a short dashed leader to its end dot.
       Legibility verdict: PASS
 
     Dark render (plot-dark.png):
       Background: warm near-black #1A1A17, not pure black.
-      Chrome: title, subtitle, axis titles, ticks, the exaggeration note and all landmark labels render in light ink; dashed markers in light secondary ink; grid subtle but visible. No dark-on-dark text anywhere.
-      Data: the same #009E73 line, dots and fill as in the light render (the fill reads as dark teal because of its translucency over the dark page); only the chrome flips.
+      Chrome: title, subtitle, axis titles, ticks, exaggeration note and every landmark/end label in light ink; dashed markers in light secondary ink; grid subtle but visible. No dark-on-dark text.
+      Data: the same #009E73 line, dots and translucent fill as the light render (the fill reads as dark teal over the dark page); only chrome flips.
       Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
@@ -88,13 +87,13 @@ review:
         score: 2
         max: 2
         passed: true
-        comment: Single hue, strong contrast on both surfaces; no color-only encoding
+        comment: Single hue with strong contrast on both surfaces; no color-only encoding
       - id: VQ-05
         name: Layout & Canvas
         score: 4
         max: 4
         passed: true
-        comment: 3200×1800; balanced axis bands, headroom for labels, nothing clipped
+        comment: 3200x1800; balanced axis bands, headroom for labels, nothing clipped
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
@@ -131,7 +130,7 @@ review:
         name: Data Storytelling
         score: 2
         max: 6
-        passed: true
+        passed: false
         comment: All landmarks get equal weight; no focal point chosen beyond the
           Notes
     spec_compliance:
@@ -149,9 +148,10 @@ review:
         score: 4
         max: 4
         passed: true
-        comment: Fill to plot bottom, start/end names with elevations at their own
-          ends, landmark vertical markers meeting the profile with labels, exaggeration
-          noted, units on both axes; optional slope coloring not used
+        comment: Fill to plot bottom (C1), units and computed exaggeration note (C2),
+          start/end names with elevations at their own ends (C3), landmark vertical
+          markers meeting the profile with labels (C4); optional slope coloring not
+          used
       - id: SC-03
         name: Data Mapping
         score: 3
@@ -188,9 +188,9 @@ review:
         score: 4
         max: 4
         passed: true
-        comment: 'Checked: 1,010–2,516 m over 60 km at 0.5 km spacing (121 samples,
-          in the 50–500 range); the exaggeration ≈14× matches the drawing area (≈0.33
-          px/m vertical vs ≈0.024 px/m horizontal)'
+        comment: 'Checked: 1,010-2,516 m over 60 km at 0.5 km spacing (121 samples,
+          inside 50-500); exaggeration ≈14x matches the drawing area (≈0.33 px/m vertical
+          vs ≈0.024 px/m horizontal)'
     code_quality:
       score: 10
       max: 10
@@ -200,8 +200,8 @@ review:
         score: 3
         max: 3
         passed: true
-        comment: Constants → data → plot; the one child component is needed to call
-          the MUI X scale hooks
+        comment: Constants → data → plot; the one child component is what MUI X needs
+          to call its scale hooks
       - id: CQ-02
         name: Reproducibility
         score: 2
@@ -247,13 +247,12 @@ review:
           SVG annotations in data space, specific to MUI X's hook API
   verdict: APPROVED
   model: claude-opus-5-5
-  criteria_version: qc-899b86ffde.aqr-869a70087c.sg-c73b4641dd.lib-f7283eb626
-  rendered_at: '2026-11-08T00:48:29Z'
+  criteria_version: qc-933b623afc.aqr-60cf7fd770.sg-461c4c05fa.lib-56c14fb5c8
+  rendered_at: '2026-12-12T15:09:19Z'
 impl_tags:
   dependencies: []
   techniques:
   - annotations
-  - layer-composition
   - hover-tooltips
   - html-export
   patterns:
@@ -262,5 +261,5 @@ impl_tags:
   - interpolation
   styling:
   - alpha-blending
-  - grid-styling
   - edge-highlighting
+  - grid-styling
