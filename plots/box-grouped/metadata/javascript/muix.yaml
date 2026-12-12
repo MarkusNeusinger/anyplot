@@ -2,46 +2,47 @@ library: muix
 language: javascript
 specification_id: box-grouped
 created: '2026-08-18T09:08:39Z'
-updated: '2026-10-24T00:33:03Z'
-generated_by: gemini-4-argon
-adopted_from: a6754ae47632b531aec6e975e6a4b937aa81fea5 (a6754ae47632b531aec6e975e6a4b937aa81fea5)
-workflow_run: 40044756189
+updated: '2026-12-12T16:02:14Z'
+generated_by: claude-sonnet
+workflow_run: 48994414501
 issue: 2017
-language_version: 22.23.3
-library_version: 9.16.0
+language_version: 22.23.5
+library_version: 9.18.1
 preview_url_light: https://storage.googleapis.com/anyplot-images/plots/box-grouped/javascript/muix/plot-light.png
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/box-grouped/javascript/muix/plot-dark.png
 preview_html_light: https://storage.googleapis.com/anyplot-images/plots/box-grouped/javascript/muix/plot-light.html
 preview_html_dark: https://storage.googleapis.com/anyplot-images/plots/box-grouped/javascript/muix/plot-dark.html
-quality_score: 86
+quality_score: 80
 review:
   strengths:
-  - Composes the box layer on MUI X's own band and linear scales via useXScale/useYScale
-    inside ChartsContainer, so boxes stay aligned with the native axes, ticks and
-    grid
-  - Ordered experience levels are colored with evenly spaced imprint_seq steps built
-    from t.seq, green to blue in natural order, identical in both themes
-  - 'Correct box statistics: linear-interpolated quartiles, whiskers ending at the
-    most extreme inliers within 1.5×IQR, outliers as hollow page-colored circles at
-    their values'
+  - Box layer composed on MUI X's own band and linear scales via useXScale/useYScale
+    inside ChartsContainer, so boxes align with the native axes, ticks and grid
+  - Ordered experience levels colored with evenly spaced steps of the imprint_seq
+    marks ramp (t.seqMarks), Junior→Senior in natural order, with each theme's own
+    stops
+  - 'Correct box statistics: interpolated quartiles, whiskers at the most extreme
+    inliers within 1.5×IQR, outliers as hollow page-colored circles at their values'
   - 'Clean header hierarchy: title, ink-soft subtitle stating n and the whisker rule,
     and a compact legend whose swatches mirror the box styling'
   weaknesses:
-  - 'Suggestion: the y-axis title sits about 50 px from its tick labels; a narrower
-    y band (width about 64) would tie it to the axis.'
-  - 'Suggestion: MUI X''s native ChartsLegend could replace the hand-built HTML legend
-    if the boxes were registered as series.'
+  - 'LM-01 (code): the box layer, the only data marks, is drawn by the file as raw
+    SVG lines, rects and circles (lines 158–255) while ChartsContainer gets series={[]}
+    → MUI X x-charts has no box-plot series, so no call of the library takes the data;
+    a native series would be needed for LM credit. Likely cause: muix lacks a box-plot
+    chart type.'
+  - 'Suggestion: the gap between the legend row and the top of the plot area (about
+    50 px) could shrink to give the boxes more height.'
   image_description: |-
     Light render (plot-light.png):
-      Background: warm off-white #FAF8F1, no white panel.
-      Chrome: bold dark title "box-grouped · javascript · muix · anyplot.ai" centered at top, ink-soft subtitle "558 observations · Department: 4 · Experience level: 3 · Whiskers at 1.5×IQR", a centered legend (Junior, Mid-Level, Senior) with rounded-square swatches. Y axis "Productivity index (0–100)" ticks 30–100, x axis "Department" with Engineering, Sales, Marketing, Customer Support. Subtle dashed horizontal grid. All text dark and readable.
-      Data: four clusters of three boxes; Junior in brand green #009E73, Mid-Level teal, Senior blue (imprint_seq steps), translucent fills with solid strokes and heavier median lines. Hollow circle outliers above and below (e.g. Engineering Junior at ~88 and ~33, Customer Support Mid-Level at ~89, ~78, ~44). Clusters clearly separated.
+      Background: warm off-white #FAF8F1.
+      Chrome: bold dark title 'box-grouped · javascript · muix · anyplot.ai' centered, ink-soft subtitle '558 observations · Department: 4 · Experience level: 3 · Whiskers at 1.5×IQR', centered legend Junior / Mid-Level / Senior with rounded swatches. Y axis 'Productivity index (0–100)' ticks 30–100, x axis 'Department' with Engineering, Sales, Marketing, Customer Support. Subtle dashed horizontal grid. All text dark and readable.
+      Data: four clusters of three boxes; Junior brand green #009E73, Mid-Level deep teal-blue, Senior dark violet (imprint_seq marks steps, light stops); translucent fills, solid strokes, heavier medians visible against each fill. Hollow outliers above and below (Engineering Junior ~88 and ~33, Customer Support Mid-Level ~89, ~78, ~44).
       Legibility verdict: PASS
 
     Dark render (plot-dark.png):
       Background: warm near-black #1A1A17.
-      Chrome: title, subtitle, legend text, axis titles and tick labels in light ink, all readable; axis lines light; grid dashed and subtle. No dark-on-dark text.
-      Data: same green/teal/blue strokes as the light render; translucent fills read darker against the page, median lines remain visible against the fill. Outlier circles filled with the page color, outlined in series color.
+      Chrome: title, subtitle, legend text, axis titles and ticks in light ink, all readable; light axis lines, subtle dashed grid. No dark-on-dark text.
+      Data: same layout; ordered steps use the dark marks stops: Junior olive, Mid-Level green-teal, Senior pale blue — the ramp flips with the theme as the style guide requires for ordered categories. Medians clearly visible on the fills; outliers page-filled with colored outlines.
       Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
@@ -53,51 +54,49 @@ review:
         score: 8
         max: 8
         passed: true
-        comment: Explicit font sizes (title 22, subtitle 15, axis titles 16, ticks
-          14, legend 14 CSS px); all text readable in both themes
+        comment: Explicit sizes (title 22, subtitle 15, axis titles 16, ticks and
+          legend 14 CSS px); all text readable in both themes
       - id: VQ-02
         name: No Overlap
         score: 6
         max: 6
         passed: true
-        comment: No text collisions; boxes within each cluster are separated by clear
+        comment: No text collisions; boxes within each cluster separated by clear
           gaps
       - id: VQ-03
         name: Element Visibility
         score: 6
         max: 6
         passed: true
-        comment: Boxes, 2 px whiskers, caps and r=5 hollow outliers are clearly visible;
-          legend swatches match the box fill + stroke in both themes
+        comment: Boxes, 2 px whiskers, caps and r=5 hollow outliers clearly visible;
+          legend swatches match the box fill and stroke in both themes
       - id: VQ-04
         name: Color Accessibility
         score: 2
         max: 2
         passed: true
-        comment: Green-teal-blue ramp steps plus fixed position within each cluster;
-          no red-green signal
+        comment: Ramp steps differ in lightness and hue, plus fixed position in each
+          cluster; no red-green signal
       - id: VQ-05
         name: Layout & Canvas
         score: 4
         max: 4
         passed: true
-        comment: 3200x1800; plot fills the canvas, title about 34% of the width, balanced
-          axis titles, nothing clipped
+        comment: 3200x1800; plot fills the canvas, balanced axis titles, nothing clipped
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
         max: 2
         passed: true
-        comment: '''Productivity index (0–100)'' and ''Department'' are descriptive
-          with a range'
+        comment: '''Productivity index (0–100)'' and ''Department'' are descriptive'
       - id: VQ-07
         name: Palette Compliance
         score: 2
         max: 2
         passed: true
-        comment: 'Ordered experience levels use evenly spaced imprint_seq steps (t.seq)
-          from #009E73 to blue in natural order; backgrounds #FAF8F1 / #1A1A17; data
-          colors identical across themes'
+        comment: 'Ordered experience levels take evenly spaced steps of t.seqMarks
+          with the theme''s stops (green→deep blue→violet light, olive→green→pale
+          blue dark); backgrounds #FAF8F1 / #1A1A17'
     design_excellence:
       score: 10
       max: 20
@@ -107,23 +106,21 @@ review:
         score: 5
         max: 8
         passed: true
-        comment: Three-tier header hierarchy (title, ink-soft subtitle stating n and
-          the whisker rule, compact legend) and hollow page-colored outlier markers
-          go beyond the baseline
+        comment: Three-tier header (title, ink-soft subtitle stating n and the whisker
+          rule, compact legend) and hollow page-colored outliers go beyond the baseline
       - id: DE-02
         name: Visual Refinement
         score: 3
         max: 6
         passed: true
-        comment: Caps narrower than the boxes, rounded box corners, translucent fill
-          with solid stroke and a heavier median stroke; dashed subtle grid
+        comment: Caps narrower than boxes, rounded corners, translucent fill with
+          solid stroke, heavier median stroke
       - id: DE-03
         name: Data Storytelling
         score: 2
         max: 6
-        passed: true
-        comment: Data displayed clearly; no focal point chosen beyond what the spec
-          asks
+        passed: false
+        comment: Data displayed clearly; no focal point chosen beyond the Notes
     spec_compliance:
       score: 15
       max: 15
@@ -133,22 +130,21 @@ review:
         score: 5
         max: 5
         passed: true
-        comment: Grouped box plot, 3 boxes side by side per department
+        comment: Grouped box plot, three boxes side by side per department
       - id: SC-02
         name: Required Features
         score: 4
         max: 4
         passed: true
-        comment: 'Distinct colors per subcategory, legend, equal box widths, median/quartiles/1.5×IQR
-          whiskers/outliers, clusters set apart, shared axis not forced to zero: all
-          present'
+        comment: Distinct colors per subcategory, legend, equal widths, quartile box,
+          median, 1.5×IQR whiskers, outliers, clusters set apart (C1–C4 met)
       - id: SC-03
         name: Data Mapping
         score: 3
         max: 3
         passed: true
-        comment: Department on x, productivity on y; outliers at their values; axis
-          covers all data
+        comment: Department on x, productivity on y, axis not forced to zero, outliers
+          at their values
       - id: SC-04
         name: Title & Legend
         score: 3
@@ -165,8 +161,8 @@ review:
         score: 6
         max: 6
         passed: true
-        comment: Different box positions and spreads, unequal whiskers, outliers above
-          and below, overlapping ranges across levels
+        comment: Different positions and spreads, unequal whiskers, outliers above
+          and below, overlapping ranges
       - id: DQ-02
         name: Realistic Context
         score: 5
@@ -178,9 +174,8 @@ review:
         score: 4
         max: 4
         passed: true
-        comment: Index values 27–100 inside the stated 0–100 range, 46–47 points per
-          box (within 20–200); checked box stats computed from the data, whiskers
-          end at inliers
+        comment: Values 27–100 inside the 0–100 index; 46–47 points per box; box stats
+          computed from the data (no Check values in the spec)
     code_quality:
       score: 10
       max: 10
@@ -190,67 +185,67 @@ review:
         score: 3
         max: 3
         passed: true
-        comment: Linear module; the one extra component is required to use the MUI
-          X scale hooks
+        comment: Linear module; the BoxWhiskerLayer component is what the MUI X scale
+          hooks require
       - id: CQ-02
         name: Reproducibility
         score: 2
         max: 2
         passed: true
-        comment: Fixed-seed LCG with Box-Muller
+        comment: Seeded LCG with Box-Muller
       - id: CQ-03
         name: Clean Imports
         score: 2
         max: 2
         passed: true
-        comment: All five imports used
+        comment: All imports used
       - id: CQ-04
         name: Code Elegance
         score: 2
         max: 2
         passed: true
-        comment: Written-out quartiles allowed per the library prompt; no fake UI
+        comment: Written-out box statistics allowed by the muix Computation line;
+          no fake UI
       - id: CQ-05
         name: Output & API
         score: 1
         max: 1
         passed: true
         comment: Default-exported component, skipAnimation, sized to ANYPLOT_SIZE,
-          v9 ChartsContainer API
+          v9 API
     library_mastery:
-      score: 6
+      score: 0
       max: 10
       items:
       - id: LM-01
         name: Idiomatic Usage
-        score: 4
+        score: 0
         max: 5
-        passed: true
-        comment: 'Proper v9 composition: ChartsContainer with band/linear axes, ChartsGrid,
-          ChartsXAxis/YAxis and a custom layer using the axes'' own scales'
+        passed: false
+        comment: 'The file draws the data: series={[]} is empty and the boxes are
+          hand-drawn SVG in BoxWhiskerLayer (defect line)'
       - id: LM-02
         name: Distinctive Features
-        score: 2
+        score: 0
         max: 5
-        passed: true
-        comment: useXScale/useYScale hooks drive a custom SVG layer on MUI X's band
-          scale (bandwidth, categoryGapRatio)
+        passed: false
+        comment: 0 because the file draws the data
   verdict: APPROVED
   model: claude-opus-5-5
-  criteria_version: qc-899b86ffde.aqr-869a70087c.sg-c73b4641dd.lib-f7283eb626
-  rendered_at: '2026-10-24T00:30:13Z'
+  criteria_version: qc-933b623afc.aqr-60cf7fd770.sg-461c4c05fa.lib-56c14fb5c8
+  rendered_at: '2026-12-12T15:59:10Z'
+  drawn_by_file: no_data
 impl_tags:
   dependencies: []
   techniques:
-  - custom-legend
   - layer-composition
+  - custom-legend
   - html-export
   patterns:
   - data-generation
   - iteration-over-groups
   dataprep:
-  - groupby-aggregation
+  - quantiles
   styling:
   - alpha-blending
-  - grid-styling
-  - custom-colormap
+  - publication-ready
