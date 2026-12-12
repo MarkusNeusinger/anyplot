@@ -14,8 +14,8 @@ const BIN_COUNT = 26; // shared bins across the pooled range of all groups
 const Y_HEADROOM_SHARE = 0.16; // room above the tallest step for the peak labels
 
 // Columns: set these to your data's column names
-const LATENCY = "Response latency (ms)"; // role: values
-const VERSION = "API version"; // role: group
+const VALUES = ["API v1", "API v2"]; // role: values
+const AXIS_LABEL = "Response latency (ms)";
 
 // Data: replace this block with your own records, one object per observation
 // Response latency of 800 requests each before (v1) and after (v2) an
@@ -26,22 +26,18 @@ const data = (() => {
     state = (Math.imul(state, 1664525) + 1013904223) >>> 0;
     return state / 4294967296;
   };
-  const versions = [
-    { name: "API v1", mean: 118, sd: 22 },
-    { name: "API v2", mean: 92, sd: 16 },
-  ];
-  return versions.flatMap((v) =>
+  const draw = (mean: number, sd: number) =>
     Array.from({ length: 800 }, () => {
       const z = Math.sqrt(-2 * Math.log(Math.max(rng(), 1e-9))) * Math.cos(2 * Math.PI * rng());
-      return { [VERSION]: v.name, [LATENCY]: Number(Math.max(8, v.mean + z * v.sd).toFixed(1)) };
-    }),
-  );
+      return Number(Math.max(8, mean + z * sd).toFixed(1));
+    });
+  const series = [draw(118, 22), draw(92, 16)];
+  return series[0].map((_, i) => Object.fromEntries(VALUES.map((c, k) => [c, series[k][i]])));
 })();
 
 // Plot: reads only data and the constants above
-const rows = data.filter((d) => d[LATENCY] != null);
-const groups = [...new Set(rows.map((d) => d[VERSION]))];
-const values = rows.map((d) => d[LATENCY]);
+const groups = VALUES;
+const values = data.flatMap((d) => VALUES.map((c) => d[c]).filter((v) => v != null));
 const minValue = Math.min(...values);
 const maxValue = Math.max(...values);
 const binWidth = (maxValue - minValue) / BIN_COUNT;
@@ -49,7 +45,7 @@ const edges = Array.from({ length: BIN_COUNT + 1 }, (_, i) => minValue + i * bin
 
 const groupStats = groups.map((group) => {
   const counts = new Array(BIN_COUNT).fill(0);
-  const groupValues = rows.filter((d) => d[VERSION] === group).map((d) => d[LATENCY]);
+  const groupValues = data.map((d) => d[group]).filter((v) => v != null);
   for (const v of groupValues) counts[Math.min(BIN_COUNT - 1, Math.floor((v - minValue) / binWidth))] += 1;
   const peakIndex = counts.indexOf(Math.max(...counts));
   return { group, counts, n: groupValues.length, peak: (edges[peakIndex] + edges[peakIndex + 1]) / 2 };
@@ -61,7 +57,7 @@ const yMax = Math.max(...groupStats.flatMap((g) => g.counts)) * (1 + Y_HEADROOM_
 // A peak below the average of all peaks is labelled left of its line, the others right
 const meanPeak = groupStats.reduce((s, g) => s + g.peak, 0) / groupStats.length;
 
-const unit = LATENCY.match(/\(([^)]+)\)/)?.[1] ?? "";
+const unit = AXIS_LABEL.match(/\(([^)]+)\)/)?.[1] ?? "";
 const unitSuffix = unit ? ` ${unit}` : "";
 const TITLE = "histogram-stepwise · javascript · muix · anyplot.ai";
 const SUBTITLE = `${groupStats.map((g) => `${g.group} n = ${g.n}`).join(" · ")} · ${BIN_COUNT} shared bins of ${binWidth.toFixed(1)}${unitSuffix} · dashed lines: centre of each tallest bin`;
@@ -129,7 +125,7 @@ export default function Chart() {
             max: edges[edges.length - 1],
             tickNumber: 12,
             height: 64,
-            label: LATENCY,
+            label: AXIS_LABEL,
             valueFormatter: (v: number) => v.toFixed(0),
             tickLabelStyle: { fontSize: 14, fill: t.inkSoft },
             labelStyle: { fontSize: 16, fill: t.ink },
