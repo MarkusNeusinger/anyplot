@@ -1,9 +1,8 @@
 // anyplot.ai
 // flamegraph-basic: Flame Graph for Performance Profiling
 // Library: muix 9.18.1 | JavaScript 22.23.5
-// Quality: 80/100 | Updated: 2026-12-12
-import { ChartsContainer } from "@mui/x-charts/ChartsContainer";
-import { useXScale, useYScale } from "@mui/x-charts/hooks";
+// Quality: 86/100 | Updated: 2026-12-12
+import { BarChart } from "@mui/x-charts/BarChart";
 
 const t = window.ANYPLOT_TOKENS;
 
@@ -19,10 +18,11 @@ const WARM = [
   { fill: t.palette[4], ink: "#FAF8F1" },
 ];
 
-const ROW_H_SHARE = 0.92;
 const LABEL_FONT_SIZE = 14;
 const CHAR_WIDTH_RATIO = 0.58;
-const MARGIN = { top: 100, right: 40, bottom: 28, left: 118 };
+const HEADER_H = 84;
+const MARGIN = { top: 8, right: 40, bottom: 28, left: 8 };
+const ROW_AXIS_W = 118;
 
 // Columns: set these to your data's column names
 const STACK = "Stack"; // role: stack
@@ -138,18 +138,6 @@ for (const row of data) {
   }
 }
 
-type PositionedFrame = {
-  pathKey: string;
-  name: string;
-  depth: number;
-  x0: number;
-  width: number;
-  samples: number;
-  pct: number;
-  fill: string;
-  labelFill: string;
-};
-
 // warmIdx = depth + position among siblings, so neighbours at one depth always take different fills
 const rawFrames: { pathKey: string; name: string; depth: number; x0: number; width: number; samples: number; warmIdx: number }[] = [];
 const layoutQueue: { key: string; x0: number; sib: number }[] = [];
@@ -190,67 +178,45 @@ while (layoutQueue.length > 0) {
 const totalSamples = rootCursor;
 const maxDepth = Math.max(...rawFrames.map((f) => f.depth));
 
-const frames: PositionedFrame[] = rawFrames.map((f) => {
+const frames = rawFrames.map((f) => {
   const warm = WARM[f.warmIdx % WARM.length];
-  return { ...f, pct: (f.samples / totalSamples) * 100, fill: warm.fill, labelFill: warm.ink };
+  return { ...f, pct: (f.samples / totalSamples) * 100, fill: warm.fill, ink: warm.ink };
 });
 
-function FlameGraphCanvas() {
-  const xs = useXScale();
-  const ys = useYScale();
+// One stacked horizontal bar series per frame (and one transparent spacer per gap), all in a single stack:
+// a band row is a depth, the root row at the bottom, and a series' value is the frame's sample count.
+const rowCount = maxDepth + 1;
+const series: Record<string, unknown>[] = [];
+for (let d = 0; d <= maxDepth; d++) {
+  let cursor = 0;
+  const row = frames.filter((f) => f.depth === d).sort((a, b) => a.x0 - b.x0);
+  for (const f of row) {
+    const cells = (value: number) => Array.from({ length: rowCount }, (_, i) => (i === maxDepth - d ? value : null));
+    if (f.x0 > cursor) {
+      series.push({ type: "bar", id: `gap-${d}-${cursor}`, stack: "flame", data: cells(f.x0 - cursor), color: "transparent" });
+    }
+    series.push({
+      type: "bar",
+      id: `frame-${f.pathKey}`,
+      label: f.name,
+      stack: "flame",
+      data: cells(f.width),
+      color: f.fill,
+      valueFormatter: () => `${f.samples.toLocaleString()} ${SAMPLES} (${f.pct.toFixed(1)}%)`,
+      barLabel: (_item: unknown, ctx: { bar: { width: number } }) =>
+        ctx.bar.width - 14 >= f.name.length * LABEL_FONT_SIZE * CHAR_WIDTH_RATIO ? f.name : null,
+      barLabelPlacement: "center",
+    });
+    cursor = f.x0 + f.width;
+  }
+}
 
-  return (
-    <g>
-      {/* Flame frames */}
-      {frames.map((f) => {
-        const xLeft = xs(f.x0);
-        const xRight = xs(f.x0 + f.width);
-        const yTop = ys(f.depth + ROW_H_SHARE);
-        const yBottom = ys(f.depth);
-        const w = xRight - xLeft;
-        const h = yBottom - yTop;
-        const fits = w - 14 >= f.name.length * LABEL_FONT_SIZE * CHAR_WIDTH_RATIO;
-        return (
-          <g key={f.pathKey}>
-            <rect
-              x={xLeft}
-              y={yTop}
-              width={w}
-              height={h}
-              fill={f.fill}
-              stroke={t.pageBg}
-              strokeWidth={1.5}
-            >
-              <title>{`${f.name}: ${f.samples.toLocaleString()} ${SAMPLES} (${f.pct.toFixed(1)}%)`}</title>
-            </rect>
-            {fits && (
-              <text
-                x={xLeft + w / 2}
-                y={yTop + h / 2}
-                textAnchor="middle"
-                dominantBaseline="central"
-                fontSize={LABEL_FONT_SIZE}
-                fontWeight={600}
-                fill={f.labelFill}
-                pointerEvents="none"
-              >
-                {f.name}
-              </text>
-            )}
-          </g>
-        );
-      })}
-
-      {/* Depth row labels */}
-      <g fontSize={14} fill={t.inkSoft} textAnchor="end">
-        {Array.from({ length: maxDepth + 1 }, (_, d) => (
-          <text key={d} x={MARGIN.left - 14} y={ys(d + ROW_H_SHARE / 2)} dominantBaseline="central">
-            {d === 0 ? `${DEPTH_LABEL} 0 · ${ROOT_ROLE_LABEL}` : `${DEPTH_LABEL} ${d}`}
-          </text>
-        ))}
-      </g>
-    </g>
-  );
+// Label ink follows the fill: the default label ink is dark, the red frames take the light one.
+const inkRules: Record<string, object> = {};
+for (const f of frames) {
+  if (f.ink !== WARM[0].ink) {
+    inkRules[`& [data-series="frame-${f.pathKey}"] .MuiBarChart-label`] = { fill: f.ink };
+  }
 }
 
 export default function Chart() {
@@ -258,22 +224,41 @@ export default function Chart() {
   const subtitle = `${totalSamples.toLocaleString()} ${SAMPLES} across ${frames.length} stack frames (${data.length} leaf traces)`;
 
   return (
-    <ChartsContainer
-      width={width}
-      height={height}
-      series={[]}
-      margin={MARGIN}
-      xAxis={[{ scaleType: "linear", min: 0, max: totalSamples, position: "none" }]}
-      yAxis={[{ scaleType: "linear", min: 0, max: maxDepth + 1, position: "none" }]}
-      skipAnimation
-    >
-      <FlameGraphCanvas />
-      <text x={width / 2} y={44} textAnchor="middle" fontSize={22} fontWeight={600} fill={t.ink}>
-        {TITLE}
-      </text>
-      <text x={width / 2} y={70} textAnchor="middle" fontSize={15} fill={t.inkSoft}>
-        {subtitle}
-      </text>
-    </ChartsContainer>
+    <div style={{ width, height }}>
+      <div style={{ height: HEADER_H, textAlign: "center", paddingTop: 22, boxSizing: "border-box" }}>
+        <div style={{ fontSize: 22, fontWeight: 600, color: t.ink }}>{TITLE}</div>
+        <div style={{ fontSize: 15, color: t.inkSoft, marginTop: 6 }}>{subtitle}</div>
+      </div>
+      <BarChart
+        width={width}
+        height={height - HEADER_H}
+        layout="horizontal"
+        margin={MARGIN}
+        skipAnimation
+        hideLegend
+        series={series as never}
+        xAxis={[{ scaleType: "linear", min: 0, max: totalSamples, position: "none" }]}
+        yAxis={[
+          {
+            scaleType: "band",
+            data: Array.from({ length: rowCount }, (_, i) => maxDepth - i),
+            categoryGapRatio: 0.08,
+            width: ROW_AXIS_W,
+            disableLine: true,
+            disableTicks: true,
+            valueFormatter: (d: number) => (d === 0 ? `${DEPTH_LABEL} 0 · ${ROOT_ROLE_LABEL}` : `${DEPTH_LABEL} ${d}`),
+            tickLabelStyle: { fontSize: 14, fill: t.inkSoft },
+          },
+        ]}
+        sx={{
+          "& .MuiBarChart-element": { stroke: t.pageBg, strokeWidth: 1.5 },
+          "& [data-series^='gap-']": { pointerEvents: "none" },
+          "& [data-series^='gap-'] .MuiBarChart-element": { stroke: "none" },
+          "& .MuiBarChart-label": { fontSize: LABEL_FONT_SIZE, fontWeight: 600, fill: WARM[0].ink },
+          ...inkRules,
+        }}
+      />
+    </div>
   );
 }
+
