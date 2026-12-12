@@ -14,9 +14,9 @@ const X_PAD_SHARE = 0.04;
 const Y_DOMAIN_MAX = 1.05;
 const MIN_ARC_HEIGHT = 0.12;
 const MAX_ARC_SPAN = 0.88;
-const STROKE_MIN_PX = 2;
+const STROKE_MIN_PX = 2.6;
 const STROKE_MAX_PX = 3.8;
-const STROKE_ALPHA_MIN = 0.7;
+const STROKE_ALPHA_MIN = 0.85;
 const STROKE_ALPHA_MAX = 0.9;
 const SEMANTIC_COLORS: Record<string, string> = {
   Activates: t.palette[0],
@@ -24,36 +24,36 @@ const SEMANTIC_COLORS: Record<string, string> = {
 };
 
 // Columns: set these to your data's column names
-const SOURCE = "Source gene"; // role: nodes
-const TARGET = "Target gene"; // role: edges
+const SOURCE = "Source gene"; // role: source
+const TARGET = "Target gene"; // role: target
 const WEIGHT = "Interaction strength"; // role: weights
 const INTERACTION_TYPE = "Regulation type"; // role: extra
 
 // Data: replace this block with your own records, one object per row
 const data = [
-  { [SOURCE]: "FOXP2", [TARGET]: "GATA3", [WEIGHT]: 2, [INTERACTION_TYPE]: "Activates" },
-  { [SOURCE]: "GATA3", [TARGET]: "MYC", [WEIGHT]: 3, [INTERACTION_TYPE]: "Activates" },
-  { [SOURCE]: "MYC", [TARGET]: "KRAS", [WEIGHT]: 2, [INTERACTION_TYPE]: "Activates" },
-  { [SOURCE]: "KRAS", [TARGET]: "EGFR", [WEIGHT]: 3, [INTERACTION_TYPE]: "Activates" },
-  { [SOURCE]: "EGFR", [TARGET]: "PIK3CA", [WEIGHT]: 2, [INTERACTION_TYPE]: "Activates" },
-  { [SOURCE]: "PIK3CA", [TARGET]: "PTEN", [WEIGHT]: 4, [INTERACTION_TYPE]: "Represses" },
-  { [SOURCE]: "PTEN", [TARGET]: "TP53", [WEIGHT]: 3, [INTERACTION_TYPE]: "Activates" },
-  { [SOURCE]: "TP53", [TARGET]: "ATM", [WEIGHT]: 2, [INTERACTION_TYPE]: "Activates" },
-  { [SOURCE]: "ATM", [TARGET]: "BRCA1", [WEIGHT]: 3, [INTERACTION_TYPE]: "Activates" },
-  { [SOURCE]: "BRCA1", [TARGET]: "BRCA2", [WEIGHT]: 4, [INTERACTION_TYPE]: "Activates" },
-  { [SOURCE]: "BRCA2", [TARGET]: "CDK4", [WEIGHT]: 1, [INTERACTION_TYPE]: "Represses" },
-  { [SOURCE]: "CDK4", [TARGET]: "ESR1", [WEIGHT]: 2, [INTERACTION_TYPE]: "Activates" },
-  { [SOURCE]: "ESR1", [TARGET]: "NOTCH1", [WEIGHT]: 2, [INTERACTION_TYPE]: "Represses" },
-  { [SOURCE]: "NOTCH1", [TARGET]: "AKT1", [WEIGHT]: 3, [INTERACTION_TYPE]: "Activates" },
-  { [SOURCE]: "AKT1", [TARGET]: "VEGFA", [WEIGHT]: 2, [INTERACTION_TYPE]: "Activates" },
-  { [SOURCE]: "VEGFA", [TARGET]: "APOE", [WEIGHT]: 1, [INTERACTION_TYPE]: "Activates" },
-  { [SOURCE]: "APOE", [TARGET]: "ACE2", [WEIGHT]: 2, [INTERACTION_TYPE]: "Activates" },
-  { [SOURCE]: "MYC", [TARGET]: "TP53", [WEIGHT]: 3, [INTERACTION_TYPE]: "Represses" },
-  { [SOURCE]: "PIK3CA", [TARGET]: "AKT1", [WEIGHT]: 4, [INTERACTION_TYPE]: "Activates" },
-  { [SOURCE]: "TP53", [TARGET]: "BRCA1", [WEIGHT]: 3, [INTERACTION_TYPE]: "Activates" },
-  { [SOURCE]: "BRCA1", [TARGET]: "ACE2", [WEIGHT]: 1, [INTERACTION_TYPE]: "Represses" },
-  { [SOURCE]: "FOXP2", [TARGET]: "ACE2", [WEIGHT]: 1, [INTERACTION_TYPE]: "Activates" },
-  { [SOURCE]: "KRAS", [TARGET]: "BRCA2", [WEIGHT]: 2, [INTERACTION_TYPE]: "Represses" },
+  { [SOURCE]: "GEN-01", [TARGET]: "GEN-02", [WEIGHT]: 2, [INTERACTION_TYPE]: "Activates" },
+  { [SOURCE]: "GEN-02", [TARGET]: "GEN-03", [WEIGHT]: 3, [INTERACTION_TYPE]: "Activates" },
+  { [SOURCE]: "GEN-03", [TARGET]: "GEN-04", [WEIGHT]: 2, [INTERACTION_TYPE]: "Activates" },
+  { [SOURCE]: "GEN-04", [TARGET]: "GEN-05", [WEIGHT]: 3, [INTERACTION_TYPE]: "Activates" },
+  { [SOURCE]: "GEN-05", [TARGET]: "GEN-06", [WEIGHT]: 2, [INTERACTION_TYPE]: "Activates" },
+  { [SOURCE]: "GEN-06", [TARGET]: "GEN-07", [WEIGHT]: 4, [INTERACTION_TYPE]: "Represses" },
+  { [SOURCE]: "GEN-07", [TARGET]: "GEN-08", [WEIGHT]: 3, [INTERACTION_TYPE]: "Activates" },
+  { [SOURCE]: "GEN-08", [TARGET]: "GEN-09", [WEIGHT]: 2, [INTERACTION_TYPE]: "Activates" },
+  { [SOURCE]: "GEN-09", [TARGET]: "GEN-10", [WEIGHT]: 3, [INTERACTION_TYPE]: "Activates" },
+  { [SOURCE]: "GEN-10", [TARGET]: "GEN-11", [WEIGHT]: 4, [INTERACTION_TYPE]: "Activates" },
+  { [SOURCE]: "GEN-11", [TARGET]: "GEN-12", [WEIGHT]: 1, [INTERACTION_TYPE]: "Represses" },
+  { [SOURCE]: "GEN-12", [TARGET]: "GEN-13", [WEIGHT]: 2, [INTERACTION_TYPE]: "Activates" },
+  { [SOURCE]: "GEN-13", [TARGET]: "GEN-14", [WEIGHT]: 2, [INTERACTION_TYPE]: "Represses" },
+  { [SOURCE]: "GEN-14", [TARGET]: "GEN-15", [WEIGHT]: 3, [INTERACTION_TYPE]: "Activates" },
+  { [SOURCE]: "GEN-15", [TARGET]: "GEN-16", [WEIGHT]: 2, [INTERACTION_TYPE]: "Activates" },
+  { [SOURCE]: "GEN-16", [TARGET]: "GEN-17", [WEIGHT]: 1, [INTERACTION_TYPE]: "Activates" },
+  { [SOURCE]: "GEN-17", [TARGET]: "GEN-18", [WEIGHT]: 2, [INTERACTION_TYPE]: "Activates" },
+  { [SOURCE]: "GEN-03", [TARGET]: "GEN-08", [WEIGHT]: 3, [INTERACTION_TYPE]: "Represses" },
+  { [SOURCE]: "GEN-06", [TARGET]: "GEN-15", [WEIGHT]: 4, [INTERACTION_TYPE]: "Activates" },
+  { [SOURCE]: "GEN-08", [TARGET]: "GEN-10", [WEIGHT]: 3, [INTERACTION_TYPE]: "Activates" },
+  { [SOURCE]: "GEN-10", [TARGET]: "GEN-18", [WEIGHT]: 1, [INTERACTION_TYPE]: "Represses" },
+  { [SOURCE]: "GEN-01", [TARGET]: "GEN-18", [WEIGHT]: 1, [INTERACTION_TYPE]: "Activates" },
+  { [SOURCE]: "GEN-04", [TARGET]: "GEN-11", [WEIGHT]: 2, [INTERACTION_TYPE]: "Represses" },
 ];
 
 // Plot: reads only data and the constants above
