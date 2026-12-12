@@ -2,9 +2,9 @@ library: muix
 language: javascript
 specification_id: network-directed
 created: '2026-09-05T10:07:50Z'
-updated: '2026-12-12T20:22:08Z'
+updated: '2026-12-12T20:32:29Z'
 generated_by: claude-sonnet
-workflow_run: 49020969785
+workflow_run: 49022109991
 issue: 2858
 language_version: 22.23.5
 library_version: 9.18.1
@@ -12,13 +12,14 @@ preview_url_light: https://storage.googleapis.com/anyplot-images/plots/network-d
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/network-directed/javascript/muix/plot-dark.png
 preview_html_light: https://storage.googleapis.com/anyplot-images/plots/network-directed/javascript/muix/plot-light.html
 preview_html_dark: https://storage.googleapis.com/anyplot-images/plots/network-directed/javascript/muix/plot-dark.html
-quality_score: 81
+quality_score: 87
 review:
   strengths:
-  - Edge width now encodes import calls by one rule (1.6 px per call, 1.6 / 3.2 /
-    4.8 px), clearly distinguishable, with three labelled line samples in the legend
-  - Every arrowhead stops at the target box's border with a 6 px gap, computed per
-    edge from the box geometry, so no arrowhead is hidden under a node
+  - Edges are MUI X line series rendered by LinePlot, so the library draws the edge
+    data; width encodes import calls by one rule (1.6 px per call) with three labelled
+    line samples in the legend
+  - Every arrowhead stops at the target box border with a 6 px gap, computed per edge
+    from the box geometry, so no arrowhead is hidden under a node
   - The bidirectional pair config<->auth is drawn as two opposite curves, and both
     arrowheads can be told apart
   - Hierarchical column layout from UI & Apps to Foundation makes the import direction
@@ -28,26 +29,22 @@ review:
   - Nodes and their layers are derived from the edge list's source_group/target_group
     columns, matching the spec's Data shape
   weaknesses:
-  - 'LM-01 (code): the file draws the data: ChartsContainer gets series={[]} (line
-    375) and every node box, edge path and arrowhead is hand-written SVG in DirectedNetworkOverlay
-    (lines 195-277) → MUI X community has no graph or network series that could take
-    the edge list, so no MUI X call takes this data; the LM items stay at 0 for this
-    route. Likely cause: the spec''s chart type is outside the MUI X community surface.'
-  - 'Suggestion: add a native <title> on each edge path so the HTML view names source,
-    target and import calls on hover.'
-  - 'Suggestion: the empty band below the bottom node row (about 170 px) could be
-    reclaimed by lowering PAD_Y_SHARE, giving the nodes more vertical spacing.'
+  - 'Suggestion: add a native <title> on each node or edge so the HTML view names
+    source, target and import calls on hover.'
+  - 'Suggestion: the empty band below the bottom node row (about 270 px of the 1800
+    px canvas) could be reclaimed by lowering PAD_Y_SHARE, giving the rows more vertical
+    spacing.'
   image_description: |-
     Light render (plot-light.png):
-      Background: warm off-white, matching #FAF8F1; no axes or grid.
-      Chrome: bold dark title "network-directed · javascript · muix · anyplot.ai" centered at top (~37% width); legend top right with bold "Architecture layer" title, five layer swatches, a red arrow sample "Upward dependency", a bold "Edge width = Import calls" title and three grey line samples labelled 1, 2, 3. All text dark and readable.
-      Data: 13 rounded node boxes in five columns (Foundation green #009E73: config, utils; Core Services purple: cache, auth, logger; Domain Logic blue: inventory, billing, orders; API Layer ochre: graphql-api, rest-api; UI & Apps cyan: admin-panel, mobile-app, web-app), tinted fill, strong outline, bold dark label. Grey straight edges of three clearly different widths end in filled grey arrowheads at the target border; config<->auth drawn as two curves, config->auth in red #AE3030 with a red arrowhead.
+      Background: warm off-white matching #FAF8F1; no axes or grid.
+      Chrome: bold dark title "network-directed · javascript · muix · anyplot.ai" centered at the top (about 37% of the width); legend at the top right with a bold "Architecture layer" title, five layer swatches, a red arrow sample "Upward dependency", a bold "Edge width = Import calls" title and three grey line samples labelled 1, 2, 3. All text dark and readable.
+      Data: 13 rounded node boxes in five columns (Foundation #009E73: config, utils; Core Services lavender: cache, auth, logger; Domain Logic blue: inventory, billing, orders; API Layer ochre: graphql-api, rest-api; UI & Apps cyan: admin-panel, mobile-app, web-app), tinted fill, strong outline, bold dark label. Grey edges in three clearly different widths end in filled grey triangle arrowheads at the target border; config<->auth drawn as two curves, config->auth in red #AE3030 with a larger red arrowhead.
       Legibility verdict: PASS
 
     Dark render (plot-dark.png):
-      Background: warm near-black, matching #1A1A17.
+      Background: warm near-black matching #1A1A17.
       Chrome: title, legend titles, legend entries and node labels in light ink; no dark-on-dark text.
-      Data: node outline and swatch colors identical to the light render; tinted fills read as dark versions of each layer color; edges and arrowheads light grey with the same three widths; red config->auth curve unchanged. All arrowheads visible.
+      Data: node outline and swatch colors identical to the light render; tinted fills read as dark versions of each layer color; edges and arrowheads light grey in the same three widths; the red config->auth curve unchanged. All arrowheads visible.
       Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
@@ -59,7 +56,7 @@ review:
         score: 8
         max: 8
         passed: true
-        comment: All sizes set explicitly (title 22 px, node labels 15 px bold, legend
+        comment: Sizes set explicitly (title 22 px, node labels 15 px bold, legend
           14-15 px); every label readable in both themes
       - id: VQ-02
         name: No Overlap
@@ -73,22 +70,22 @@ review:
         score: 6
         max: 6
         passed: true
-        comment: Nodes and arrowheads clearly visible; weight widths 1.6 / 3.2 / 4.8
-          px are easy to tell apart and decoded by three legend line samples
+        comment: Nodes and arrowheads clearly visible; edge widths 1.6 / 3.2 / 4.8
+          px easy to tell apart and decoded by three legend line samples
       - id: VQ-04
         name: Color Accessibility
         score: 2
         max: 2
         passed: true
         comment: Layers also separated by column position; the red flagged edge differs
-          from grey edges in luminance and arrow size as well as hue
+          from grey edges in luminance and arrowhead size as well as hue
       - id: VQ-05
         name: Layout & Canvas
         score: 4
         max: 4
         passed: true
-        comment: Graph spans the canvas, legend sits close beside it, nothing clipped;
-          title ~37% of width
+        comment: Graph spans the canvas with the legend close beside it; nothing clipped;
+          title about 37% of the width
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
@@ -101,11 +98,11 @@ review:
         score: 2
         max: 2
         passed: true
-        comment: 'First layer #009E73, then Imprint positions 2-4 and 6 with red #AE3030
-          reserved for the flagged edge; data colors identical across themes; backgrounds
-          #FAF8F1 / #1A1A17'
+        comment: 'First layer #009E73, then Imprint positions 2-4 and 6, with red
+          #AE3030 kept for the flagged layer-violating edge (semantic exception);
+          data colors identical across themes; backgrounds #FAF8F1 / #1A1A17'
     design_excellence:
-      score: 11
+      score: 13
       max: 20
       items:
       - id: DE-01
@@ -113,22 +110,23 @@ review:
         score: 5
         max: 8
         passed: true
-        comment: Rounded label-fitted node boxes with a tinted layer fill and strong
-          layer outline; legend with its own typographic hierarchy (bold titles, entries,
-          width samples)
+        comment: 'Beyond the baseline: rounded label-fitted node boxes with a tinted
+          layer fill and strong layer outline; legend with its own typographic hierarchy
+          (bold titles, entries, width samples)'
       - id: DE-02
         name: Visual Refinement
-        score: 3
+        score: 4
         max: 6
         passed: true
-        comment: Box widths fitted to label length, page-colored underlay so no edge
-          shows through a node, arrowheads stopped 6 px from each box border
+        comment: 'Beyond the baseline: box widths fitted to label length, page-colored
+          underlay so no edge shows through a node, arrowheads stopped 6 px from each
+          box border'
       - id: DE-03
         name: Data Storytelling
-        score: 3
+        score: 4
         max: 6
         passed: true
-        comment: The one upward (layer-violating) dependency config->auth is drawn
+        comment: The single upward (layer-violating) dependency config->auth is drawn
           in red with a larger arrowhead as a focal point the implementation chose;
           columns read UI -> Foundation
     spec_compliance:
@@ -148,22 +146,22 @@ review:
         passed: true
         comment: C1 arrowheads at the target border sized to the nodes; C2 one filled-triangle
           style, width encodes weight by one rule (1.6 px per call); C3 config<->auth
-          as two curves; C4 hierarchical layout, no axes/grid, edges lighter than
+          as two curves; C4 hierarchical layout, no axes or grid, edges lighter than
           nodes; C5 every node labeled, labels clear of edges
       - id: SC-03
         name: Data Mapping
         score: 3
         max: 3
         passed: true
-        comment: Layout-positioned type; every edge runs from source to target as
-          in the data
+        comment: Layout-positioned type; every edge runs from its source to its target
+          as in the data
       - id: SC-04
         name: Title & Legend
         score: 3
         max: 3
         passed: true
-        comment: Title in the mandated format; legend keys layer colors, the red edge
-          and the edge widths
+        comment: Title in the mandated format; legend keys the layer colors, the red
+          edge and the edge widths
     data_quality:
       score: 15
       max: 15
@@ -174,7 +172,7 @@ review:
         max: 6
         passed: true
         comment: Bidirectional pair, a cycle, weighted edges, source-only and sink-only
-          nodes, groups per node
+          nodes, a group per node
       - id: DQ-02
         name: Realistic Context
         score: 5
@@ -187,9 +185,9 @@ review:
         score: 4
         max: 4
         passed: true
-        comment: 'Checked: 13 nodes (inside 10-50), weights 1-3 import calls, layer
-          groups consistent with the edges'' source_group/target_group columns; spec
-          has no Check values'
+        comment: 'Checked: 13 nodes (inside 10-50), weights 1-3 import calls, node
+          layers consistent with the edges'' source_group/target_group columns; the
+          spec has no Check values'
     code_quality:
       score: 10
       max: 10
@@ -199,9 +197,9 @@ review:
         score: 3
         max: 3
         passed: true
-        comment: 'Top to bottom: constants, data, layout, the overlay component MUI
-          composition requires, the default export; the former borderDistance helper
-          is inlined'
+        comment: 'Top to bottom: constants, data, layout, edge series, the overlay
+          component MUI composition requires, the default export; arrowPoints is a
+          short helper above its first use'
       - id: CQ-02
         name: Reproducibility
         score: 2
@@ -213,14 +211,14 @@ review:
         score: 2
         max: 2
         passed: true
-        comment: ChartsContainer and the three hooks are all used
+        comment: ChartsContainer, LinePlot and useDrawingArea are all used
       - id: CQ-04
         name: Code Elegance
         score: 2
         max: 2
         passed: true
-        comment: Complexity fits a custom network layer; no fake UI, nothing a library
-          call would compute
+        comment: Complexity fits a network on a line-series base; no fake UI, nothing
+          a library call would compute
       - id: CQ-05
         name: Output & API
         score: 1
@@ -229,34 +227,34 @@ review:
         comment: 'Default export sized to ANYPLOT_SIZE, skipAnimation, v9 ChartsContainer
           with position: ''none'' axes'
     library_mastery:
-      score: 0
+      score: 4
       max: 10
       items:
       - id: LM-01
         name: Idiomatic Usage
-        score: 0
+        score: 3
         max: 5
-        passed: false
-        comment: 'The file draws the data: series={[]} and every node, edge and arrowhead
-          is hand-written SVG in DirectedNetworkOverlay (defect line)'
+        passed: true
+        comment: 'The library draws the edges: each edge is a line series rendered
+          by LinePlot (lines 209-217, 387-392); per-edge hidden pixel-space x axes
+          are a workaround rather than an idiom, so nothing beyond the default'
       - id: LM-02
         name: Distinctive Features
-        score: 0
+        score: 1
         max: 5
         passed: false
-        comment: The file draws the data, so no LM credit; the useXScale/useYScale
-          hooks only position the hand-drawn marks
+        comment: Nothing distinctive beyond line series styled through sx data-series
+          selectors; nodes, arrowheads and legend are custom SVG
   verdict: APPROVED
   model: claude-opus-5-5
   criteria_version: qc-933b623afc.aqr-60cf7fd770.sg-461c4c05fa.lib-56c14fb5c8
-  rendered_at: '2026-12-12T20:18:25Z'
-  drawn_by_file: no_data
+  rendered_at: '2026-12-12T20:29:07Z'
 impl_tags:
   dependencies: []
   techniques:
   - custom-legend
-  - bezier-curves
   - layer-composition
+  - bezier-curves
   - html-export
   patterns:
   - iteration-over-groups
