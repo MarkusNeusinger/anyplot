@@ -1,7 +1,7 @@
 // anyplot.ai
 // heatmap-polar: Polar Heatmap for Cyclic Two-Dimensional Data
-// Library: muix 9.16.0 | JavaScript 22.23.3
-// Quality: 86/100 | Updated: 2026-10-24
+// Library: muix 9.18.1 | JavaScript 22.23.5
+// Quality: 81/100 | Updated: 2026-12-12
 //# anyplot-orientation: square
 import { ChartsContainer } from "@mui/x-charts/ChartsContainer";
 import { useDrawingArea } from "@mui/x-charts/hooks";
@@ -43,18 +43,8 @@ const HOUR_LABELS = [
   "6pm", "7pm", "8pm", "9pm", "10pm", "11pm",
 ];
 
-type PolarHeatmapRow = {
-  [HOUR]: string;
-  [DAY]: string;
-  [VISITS]: number;
-};
-
-const data: PolarHeatmapRow[] = [];
-const totalHours = HOUR_LABELS.length;
-
-for (let dIdx = 0; dIdx < DAY_SEEDS.length; dIdx++) {
-  const ds = DAY_SEEDS[dIdx];
-  for (let h = 0; h < totalHours; h++) {
+const data = DAY_SEEDS.flatMap((ds) =>
+  HOUR_LABELS.map((hour, h) => {
     const mMu = ds.weekend ? 10 : 8.5;
     const mSig = ds.weekend ? 3.2 : 2.1;
     const mAmp = ds.weekend ? 55 : 92;
@@ -65,46 +55,40 @@ for (let dIdx = 0; dIdx < DAY_SEEDS.length; dIdx++) {
     const eAmp = ds.weekend ? 85 : 68;
     const evening = eAmp * Math.exp(-((h - eMu) * (h - eMu)) / (2 * eSig * eSig));
 
-    const cycDist = Math.min(h, totalHours - h);
-    const nightlife = ds.nightlife
-      ? 48 * Math.exp(-(cycDist * cycDist) / (2 * 2.4 * 2.4))
-      : 0;
+    const cycDist = Math.min(h, HOUR_LABELS.length - h);
+    const nightlife = ds.nightlife ? 48 * Math.exp(-(cycDist * cycDist) / (2 * 2.4 * 2.4)) : 0;
 
-    data.push({
-      [HOUR]: HOUR_LABELS[h],
+    return {
+      [HOUR]: hour,
       [DAY]: ds.day,
       [VISITS]: Number((ds.base + morning + evening + nightlife).toFixed(1)),
-    });
-  }
-}
+    };
+  }),
+);
 
 // Plot: reads only data and the constants above
-const radialBins: string[] = [];
-const angularBins: string[] = [];
-for (const row of data) {
-  if (!radialBins.includes(row[DAY])) radialBins.push(row[DAY]);
-  if (!angularBins.includes(row[HOUR])) angularBins.push(row[HOUR]);
-}
+const radialBins: string[] = [...new Set(data.map((d) => d[DAY]))];
+const angularBins: string[] = [...new Set(data.map((d) => d[HOUR]))];
 
 const allVals = data.map((r) => r[VISITS]);
 const minValue = Math.min(...allVals);
 const maxValue = Math.max(...allVals);
 const valSpan = maxValue - minValue;
 
-const seqLowNum = parseInt(t.seq[0].slice(1), 16);
-const seqHighNum = parseInt(t.seq[1].slice(1), 16);
-const lowR = (seqLowNum >> 16) & 255;
-const lowG = (seqLowNum >> 8) & 255;
-const lowB = seqLowNum & 255;
-const highR = (seqHighNum >> 16) & 255;
-const highG = (seqHighNum >> 8) & 255;
-const highB = seqHighNum & 255;
+// Imprint sequential ramp (fields stops: coloured cells fill the plot), low -> high
+const rampAt = (v: number) => {
+  const stops: [number, string][] = t.seqFields;
+  const x = Math.min(1, Math.max(0, v));
+  const i = Math.max(1, stops.findIndex(([p]) => p >= x));
+  const [[p0, c0], [p1, c1]] = [stops[i - 1], stops[i]];
+  const f = (x - p0) / (p1 - p0);
+  const ch = (c: string, k: number) => parseInt(c.slice(1 + 2 * k, 3 + 2 * k), 16);
+  return [0, 1, 2].map((k) => Math.round(ch(c0, k) + (ch(c1, k) - ch(c0, k)) * f));
+};
 
 const cells = data.map((row) => {
   const frac = (row[VISITS] - minValue) / valSpan;
-  const r = Math.round(lowR + (highR - lowR) * frac);
-  const g = Math.round(lowG + (highG - lowG) * frac);
-  const b = Math.round(lowB + (highB - lowB) * frac);
+  const [r, g, b] = rampAt(frac);
   const lum = (0.2126 * r + 0.7152 * g + 0.0722 * b) / 255;
   return {
     dayIdx: radialBins.indexOf(row[DAY]),
@@ -145,8 +129,9 @@ function PolarHeatmapLayer() {
     <g>
       <defs>
         <linearGradient id={GRAD_ID} x1="0" y1="0" x2="1" y2="0">
-          <stop offset="0%" stopColor={t.seq[0]} />
-          <stop offset="100%" stopColor={t.seq[1]} />
+          {t.seqFields.map(([p, c]: [number, string]) => (
+            <stop key={p} offset={`${p * 100}%`} stopColor={c} />
+          ))}
         </linearGradient>
       </defs>
 
@@ -229,13 +214,13 @@ function PolarHeatmapLayer() {
         const r = innerR + (i + 0.5) * ringThickness;
         const lx = cx + r * Math.sin(daySpokeRad);
         const ly = cy - r * Math.cos(daySpokeRad);
-        const spokeCell = cells.find((c) => c.dayIdx === i && c.hourIdx === spokeHourIdx)!;
+        const spokeCell = cells.find((c) => c.dayIdx === i && c.hourIdx === spokeHourIdx);
         return (
           <text
             key={`day-${day}`}
             x={lx}
             y={ly}
-            fill={spokeCell.labelFill}
+            fill={spokeCell?.labelFill ?? t.ink}
             fontSize={14}
             fontWeight={700}
             textAnchor="middle"
