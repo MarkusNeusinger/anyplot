@@ -1,7 +1,7 @@
 // anyplot.ai
 // scatter-annotated: Annotated Scatter Plot with Text Labels
 // Library: muix 9.16.0 | JavaScript 22.23.3
-// Quality: 86/100 | Updated: 2026-10-23
+// Quality: pending | Updated: 2026-10-23
 
 import { ScatterChart } from "@mui/x-charts/ScatterChart";
 import { useXScale, useYScale } from "@mui/x-charts/hooks";
