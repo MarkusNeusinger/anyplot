@@ -2,13 +2,12 @@ library: muix
 language: javascript
 specification_id: circos-basic
 created: '2026-09-04T22:32:53Z'
-updated: '2026-10-24T08:20:31Z'
-generated_by: gemini-4-argon
-adopted_from: 5b2bcb3e5e4dc5b3685a669c07cf3ab1b9918f69 (5b2bcb3e5e4dc5b3685a669c07cf3ab1b9918f69)
-workflow_run: 40077021490
+updated: '2026-12-12T16:37:26Z'
+generated_by: claude-sonnet
+workflow_run: 48997987953
 issue: 3005
-language_version: 22.23.3
-library_version: 9.16.0
+language_version: 22.23.5
+library_version: 9.18.1
 preview_url_light: https://storage.googleapis.com/anyplot-images/plots/circos-basic/javascript/muix/plot-light.png
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/circos-basic/javascript/muix/plot-dark.png
 preview_html_light: https://storage.googleapis.com/anyplot-images/plots/circos-basic/javascript/muix/plot-light.html
@@ -16,40 +15,38 @@ preview_html_dark: https://storage.googleapis.com/anyplot-images/plots/circos-ba
 quality_score: 86
 review:
   strengths:
-  - 'Composes MUI X natively: two community pie series (paddingAngle gaps, innerRadius/outerRadius)
-    form the segment ring and the coverage track, and a custom SVG overlay placed
-    with the useDrawingArea hook draws the ribbons inside the same ChartsContainer'
-  - Outer ring arc lengths follow segment code size, and ribbon width is proportional
-    to API call volume through one shared degrees-per-unit scale, so both ends of
-    each ribbon have the same width and sit inside the two segments they connect
-  - 'Every segment takes one Imprint palette color, starting with brand green #009E73
-    for Gateway, and the ribbons take their source segment''s color at 0.45 fill opacity,
-    so crossings stay readable in both themes'
-  - The inner coverage track uses the imprint_seq ramp (t.seq), lines up with each
-    segment's span and gap, and a compact gradient legend in the header explains it
-  - A subtitle under the title states every encoding (ribbon width, ring size, track
-    color), and the header sets a clear title, subtitle, and legend hierarchy
+  - 'Composes MUI X natively: two community pie series (innerRadius/outerRadius, paddingAngle
+    gaps) rendered by PiePlot form the segment ring and the coverage track, and useDrawingArea
+    places the ribbon layer in the same ChartsContainer'
+  - Outer ring arc lengths follow code size and ribbon width follows call volume through
+    one shared degrees-per-unit scale, so each ribbon has equal width at both ends
+    and sits inside the two segments it connects
+  - 'One Imprint colour per segment from #009E73, reused by the ribbons from that
+    source at 0.45 fill opacity, so crossings stay readable in both themes'
+  - The coverage track uses imprint_seq with the theme's marks stops (rampAt over
+    t.seqMarks), aligned to each segment's span, with a matching gradient legend in
+    the header
+  - A subtitle states every encoding (ribbon width, ring size, track colour) under
+    a clear title/subtitle/legend hierarchy
   - Realistic, neutral microservice scenario (8 services, 23 call flows) with plausible
-    kLOC and coverage values; skipAnimation is set and the data block follows the
-    adaptable-code layout
+    kLOC, coverage and req/s values; skipAnimation is set
   weaknesses:
-  - 'Suggestion: the imprint_seq ramp of the coverage track starts at the same brand
-    green as Gateway''s segment color, so a low-coverage track (Inventory) briefly
-    reads as another segment color; a slightly thinner track or a thin ink outline
-    would separate the two encodings more clearly.'
+  - 'Suggestion: the low end of the coverage ramp (green in light, olive in dark)
+    sits close to the Gateway and Analytics segment colours; a thin ink outline on
+    the track would keep the two encodings apart.'
   - 'Suggestion: near-vertical radial labels (Orders, Analytics, Gateway) could be
-    drawn tangentially or flipped to read left to right more easily.'
+    drawn tangentially to read more easily.'
   image_description: |-
     Light render (plot-light.png):
-      Background: warm off-white #FAF8F1 across the whole 2400x2400 square canvas.
-      Chrome: title "circos-basic · javascript · muix · anyplot.ai" in bold dark ink at the top left (~46% of width), a soft-ink subtitle explaining the encodings, and a "Test coverage (%): 58 [green→blue gradient] 95" legend row. Eight bold dark segment labels (Gateway, Auth, Catalog, Orders, Payments, Inventory, Notify, Analytics) are placed radially outside the ring. All text is readable.
-      Data: an outer ring of 8 segments with gaps, arc lengths following code size (Orders and Catalog largest, Notify smallest), colored with the Imprint palette (Gateway #009E73, Auth purple, Catalog blue, Orders ochre, Payments red, Inventory cyan, Notify mauve, Analytics olive). Inside it, a thicker coverage track per segment, colored green→blue by coverage and aligned with the segment spans. Translucent ribbons in the source segment's color cross the interior, with widths following call volume (Gateway→Auth widest). Ribbons stay distinguishable where they overlap.
+      Background: warm off-white #FAF8F1 across the 2400x2400 square canvas.
+      Chrome: bold dark title "circos-basic · javascript · muix · anyplot.ai" top left, a soft-ink subtitle naming the three encodings, and a "Test coverage (%): 58 [gradient] 95" legend row; eight bold dark radial segment labels outside the ring. All text readable.
+      Data: outer ring of 8 gap-separated segments with arc length by code size (Orders, Catalog largest; Notify smallest) in Imprint order starting with #009E73 (Gateway). Inner coverage track aligned to each segment, coloured on the light marks ramp green -> blue -> deep purple (Inventory green, Payments near-black purple). Translucent ribbons in the source colour cross the interior with widths by call volume (Gateway->Auth widest); crossings remain distinguishable.
       Legibility verdict: PASS
 
     Dark render (plot-dark.png):
       Background: warm near-black #1A1A17.
-      Chrome: title, subtitle, legend label and segment labels all switch to light ink and read clearly; no dark-on-dark text.
-      Data: segment, track and ribbon colors match the light render; only the translucent ribbons look darker because they blend with the dark page. The ribbons stay visible and distinguishable, and brand green is clearly visible.
+      Chrome: title, subtitle, legend and segment labels switch to light ink and read clearly; no dark-on-dark text.
+      Data: segment and ribbon colours identical to the light render; the coverage track switches to the dark marks stops olive -> green -> pale blue (Inventory olive, Payments pale blue), and the legend gradient matches. Ribbons stay visible and distinguishable; brand green clearly visible.
       Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
@@ -61,50 +58,51 @@ review:
         score: 8
         max: 8
         passed: true
-        comment: Every font size is set explicitly (title 22, subtitle 15, legend
-          14, labels 15 bold); all text is readable in both themes
+        comment: Font sizes set explicitly (title 22, subtitle 15, legend 14, segment
+          labels 15 bold, per the muix prompt's 22 px title and 14-16 px labels);
+          all text reads clearly in both themes
       - id: VQ-02
         name: No Overlap
         score: 6
         max: 6
         passed: true
-        comment: No text collisions; ribbon overlap in the center is permitted by
-          the spec and handled with translucency
+        comment: No text collisions; ribbon pile-up in the centre is permitted by
+          the spec and handled with 0.45 fill opacity
       - id: VQ-03
         name: Element Visibility
         score: 6
         max: 6
         passed: true
-        comment: Rings, track and ribbons are clearly visible in both themes; hair-thin
-          weak ribbons are permitted
+        comment: Ring, coverage track and ribbons clearly visible in both themes;
+          hair-thin weak ribbons are permitted
       - id: VQ-04
         name: Color Accessibility
         score: 2
         max: 2
         passed: true
-        comment: Segments are identified by labels as well as hue, and the 0.45 alpha
-          keeps ribbon crossings readable
+        comment: Segments are named by labels as well as hue; no red-green sole signal
       - id: VQ-05
         name: Layout & Canvas
         score: 4
         max: 4
         passed: true
-        comment: Square canvas; the circle and its labels fill about 58% of the area
-          with balanced margins and the header legend sits above it
+        comment: Square canvas, circle with labels well centred below the header;
+          nothing cut off; canvas gate passed
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
         max: 2
         passed: true
-        comment: No axes; the subtitle and legend name every variable with units (req/s,
+        comment: No axes; subtitle and legend name every variable with units (req/s,
           kLOC, %)
       - id: VQ-07
         name: Palette Compliance
         score: 2
         max: 2
         passed: true
-        comment: 'Imprint palette in order starting with #009E73, imprint_seq for
-          the coverage track, and correct backgrounds in both themes'
+        comment: 'Imprint palette in canonical order from #009E73; the coverage track
+          uses imprint_seq with the theme''s marks stops (t.seqMarks via rampAt);
+          correct backgrounds in both themes'
     design_excellence:
       score: 10
       max: 20
@@ -114,21 +112,22 @@ review:
         score: 5
         max: 8
         passed: true
-        comment: A designed header hierarchy (bold title, soft-ink encoding subtitle,
-          inline gradient legend) and bold radial labels go beyond the baseline
+        comment: 'A designed header hierarchy beyond the baseline: bold title, soft-ink
+          subtitle stating each encoding, an inline gradient legend with min/max values'
       - id: DE-02
         name: Visual Refinement
         score: 3
         max: 6
         passed: true
-        comment: Segment ring, track and ribbon anchors share the same gaps and are
-          separated by consistent radial gaps; ribbon strokes match their fills
+        comment: Ring, track and ribbon anchors share the same gaps and consistent
+          radial spacing; ribbon bundles are centred within each segment's span and
+          stroked in their own colour
       - id: DE-03
         name: Data Storytelling
         score: 2
         max: 6
         passed: true
-        comment: Data displayed; no hierarchy chosen beyond the Notes
+        comment: Data displayed; no hierarchy or focal point chosen beyond the Notes
     spec_compliance:
       score: 15
       max: 15
@@ -138,30 +137,30 @@ review:
         score: 5
         max: 5
         passed: true
-        comment: 'A true circos plot: segment ring, one inner data track and ribbons,
-          with no unrequested layers'
+        comment: 'A true circos plot: segment ring, one inner data track and ribbons;
+          no unrequested layers'
       - id: SC-02
         name: Required Features
         score: 4
         max: 4
         passed: true
-        comment: Gaps, size-proportional arcs, value-proportional ribbons, one color
-          per segment, translucent ribbons, and an aligned inner track with a legend
-          are all present
+        comment: 'C1 gaps and size-proportional arcs, C2 value-proportional anchored
+          ribbons, C3 one colour per segment with translucent ribbons, C4 aligned
+          inner track with legend, C5 no extra layers: all shown'
       - id: SC-03
         name: Data Mapping
         score: 3
         max: 3
         passed: true
-        comment: Ribbons are anchored on their source and target segments with a shared
-          width scale; arc spans come from kLOC
+        comment: Arc spans from kLOC; ribbons use one shared degrees-per-unit scale
+          and sit on their source and target segments
       - id: SC-04
         name: Title & Legend
         score: 3
         max: 3
         passed: true
-        comment: Title has the mandated format; the legend title 'Test coverage (%)'
-          is written for a reader
+        comment: Mandated title format; legend title 'Test coverage (%)' written for
+          a reader; segments directly labelled
     data_quality:
       score: 15
       max: 15
@@ -171,21 +170,21 @@ review:
         score: 6
         max: 6
         passed: true
-        comment: Unequal segment sizes, strong and weak flows, a hub (Gateway), and
-          track variation from 58 to 95
+        comment: Unequal segments, strong and weak flows, a hub (Gateway), coverage
+          spread 58-95
       - id: DQ-02
         name: Realistic Context
         score: 5
         max: 5
         passed: true
-        comment: 'Microservice dependency graph: real-world plausible and neutral'
+        comment: 'Microservice call graph with named services: plausible and neutral'
       - id: DQ-03
         name: Appropriate Scale
         score: 4
         max: 4
         passed: true
-        comment: Plausible kLOC (9-40), coverage (58-95%) and req/s values (8-120);
-          the spec has no Check values
+        comment: kLOC 9-40, coverage 58-95 %, 8-120 req/s are plausible; the spec
+          has no Check values
     code_quality:
       score: 10
       max: 10
@@ -195,8 +194,8 @@ review:
         score: 3
         max: 3
         passed: true
-        comment: Linear module-level computation; the only extra component is CircosOverlay,
-          which the useDrawingArea hook requires
+        comment: Linear module-level computation; CircosOverlay is the component useDrawingArea
+          requires; rampAt is the helper the library prompt names
       - id: CQ-02
         name: Reproducibility
         score: 2
@@ -208,21 +207,21 @@ review:
         score: 2
         max: 2
         passed: true
-        comment: ChartsContainer, PiePlot and useDrawingArea are all used
+        comment: ChartsContainer, PiePlot, useDrawingArea all used
       - id: CQ-04
         name: Code Elegance
         score: 2
         max: 2
         passed: true
-        comment: Ribbon geometry has no library equivalent in the community package;
-          complexity fits the task
+        comment: Ribbon geometry has no community-package equivalent; complexity fits
+          the task
       - id: CQ-05
         name: Output & API
         score: 1
         max: 1
         passed: true
-        comment: Default-exported component, v9 ChartsContainer API, skipAnimation
-          set; the harness writes the outputs
+        comment: Default-exported component, v9 composition API, skipAnimation set;
+          the harness writes the outputs
     library_mastery:
       score: 6
       max: 10
@@ -232,34 +231,30 @@ review:
         score: 4
         max: 5
         passed: true
-        comment: 'Composition API used well: ChartsContainer with typed pie series
-          plus PiePlot instead of hand-drawn rings'
+        comment: ChartsContainer composition with two typed pie series (innerRadius/outerRadius,
+          paddingAngle, start/endAngle) rendered by PiePlot for ring and track
       - id: LM-02
         name: Distinctive Features
         score: 2
         max: 5
         passed: true
-        comment: The useDrawingArea hook ties a custom SVG overlay to the chart's
-          coordinate space, a MUI X composition feature
+        comment: useDrawingArea ties a custom SVG layer to the chart's drawing area
+          inside the same container
   verdict: APPROVED
   model: claude-opus-5-5
-  criteria_version: qc-899b86ffde.aqr-869a70087c.sg-c73b4641dd.lib-f7283eb626
-  rendered_at: '2026-10-24T08:17:19Z'
+  criteria_version: qc-933b623afc.aqr-60cf7fd770.sg-461c4c05fa.lib-56c14fb5c8
+  rendered_at: '2026-12-12T16:34:03Z'
 impl_tags:
   dependencies: []
   techniques:
-  - layer-composition
   - custom-legend
-  - colorbar
+  - layer-composition
   - bezier-curves
-  - html-export
   patterns:
-  - iteration-over-groups
+  - data-generation
   dataprep:
   - normalization
-  - cumulative-sum
+  - interpolation
   styling:
-  - minimal-chrome
   - alpha-blending
-  - custom-colormap
-  - gradient-fill
+  - publication-ready

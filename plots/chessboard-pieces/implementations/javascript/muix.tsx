@@ -1,18 +1,15 @@
 // anyplot.ai
 // chessboard-pieces: Chess Board with Pieces for Position Diagrams
 // Library: muix 9.18.1 | JavaScript 22.23.5
-// Quality: 83/100 | Updated: 2026-12-12
+// Quality: 87/100 | Updated: 2026-12-12
 //# anyplot-orientation: square
-import { ChartsContainer } from "@mui/x-charts/ChartsContainer";
-import { ChartsXAxis } from "@mui/x-charts/ChartsXAxis";
-import { ChartsYAxis } from "@mui/x-charts/ChartsYAxis";
-import { useDrawingArea, useXScale, useYScale } from "@mui/x-charts/hooks";
+import { ScatterChart } from "@mui/x-charts/ScatterChart";
+import { useDrawingArea } from "@mui/x-charts/hooks";
 
 const t = window.ANYPLOT_TOKENS;
 
 // Constants
 const FILES = ["a", "b", "c", "d", "e", "f", "g", "h"];
-const RANKS = ["1", "2", "3", "4", "5", "6", "7", "8"];
 // light wood is a pale step of the ochre family (ochre mixed into the light page tone), dark wood is ochre; same in both themes
 const SQUARE_COLOR = { light: `color-mix(in srgb, ${t.palette[3]} 45%, #FAF8F1)`, dark: t.palette[3] };
 // Pieces keep fixed inks so white and black read the same on both square colors in both themes
@@ -43,98 +40,87 @@ const data = Object.entries({
 }).map(([square, piece]) => ({ [SQUARE]: square, [PIECE]: piece }));
 
 // Plot: reads only the parameters and the constants above
-const ranksTopToBottom = [...RANKS].reverse();
-const marked = new Set(MARKED);
-// a1 is dark, so a square is light when file index + rank number is even (h1 and a8 light)
-const squares = ranksTopToBottom.flatMap((rank) =>
-  FILES.map((file, fIdx) => ({
-    id: `${file}${rank}`,
-    file,
-    rank,
-    fill: (fIdx + Number(rank)) % 2 === 0 ? SQUARE_COLOR.light : SQUARE_COLOR.dark,
-  })),
+// A square is a point at its centre on a 0-8 grid; a1 is dark, so a square is light when file index + rank is even (h1 and a8 are light)
+const place = (square) => ({ x: FILES.indexOf(square[0]) + 0.5, y: Number(square.slice(1)) - 0.5 });
+const squares = FILES.flatMap((_, f) =>
+  [1, 2, 3, 4, 5, 6, 7, 8].map((rank) => ({ x: f + 0.5, y: rank - 0.5, light: (f + rank) % 2 === 0 })),
 );
 const pieces = data.map((d) => {
-  const square = d[SQUARE];
   const code = d[PIECE];
   const index = PIECE_ORDER.indexOf(code.toUpperCase());
   return {
-    square,
-    file: square[0],
-    rank: square.slice(1),
+    ...place(d[SQUARE]),
     white: code === code.toUpperCase(),
     outline: String.fromCodePoint(0x2654 + index) + TEXT_STYLE,
     solid: String.fromCodePoint(0x265a + index) + TEXT_STYLE,
   };
 });
-const whiteCount = pieces.filter((p) => p.white).length;
+const whitePieces = pieces.filter((p) => p.white);
+const blackPieces = pieces.filter((p) => !p.white);
+const markedSquares = MARKED.map(place);
 
 const TITLE = `${POSITION} · chessboard-pieces · javascript · muix · anyplot.ai`;
-const subtitle = `${whiteCount} white and ${pieces.length - whiteCount} black pieces · framed: ${MARK_NOTE}`;
+const subtitle = `${whitePieces.length} white and ${blackPieces.length} black pieces · framed: ${MARK_NOTE}`;
 
-function BoardLayer() {
-  const xScale = useXScale("file");
-  const yScale = useYScale("rank");
-  const { left, top, width, height } = useDrawingArea();
-  const cell = xScale.bandwidth();
-  return (
-    <g>
-      {squares.map((sq) => (
-        <rect key={sq.id} x={xScale(sq.file)} y={yScale(sq.rank)} width={cell} height={cell} fill={sq.fill} />
-      ))}
-      {squares
-        .filter((sq) => marked.has(sq.id))
-        .map((sq) => (
-          <rect
-            key={`mark-${sq.id}`}
-            x={xScale(sq.file) + 3}
-            y={yScale(sq.rank) + 3}
-            width={cell - 6}
-            height={cell - 6}
-            fill="none"
-            stroke={MARK_COLOR}
-            strokeWidth={5}
-          />
-        ))}
-      <rect x={left} y={top} width={width} height={height} fill="none" stroke={t.ink} strokeWidth={3} />
-    </g>
-  );
-}
+// One scatter series per layer, drawn in this order; the marker slot below shapes each layer's points
+const LAYERS = {
+  light: { points: squares.filter((s) => s.light), color: SQUARE_COLOR.light },
+  dark: { points: squares.filter((s) => !s.light), color: SQUARE_COLOR.dark },
+  marks: { points: markedSquares, color: MARK_COLOR },
+  white: { points: whitePieces, color: PIECE_LIGHT },
+  black: { points: blackPieces, color: PIECE_DARK },
+  frame: { points: [{ x: 4, y: 4 }], color: t.ink },
+};
 
-// White pieces: the white glyph's outline over a light fill of the solid shape; black pieces: the solid glyph
-function PieceLayer() {
-  const xScale = useXScale("file");
-  const yScale = useYScale("rank");
-  const cell = xScale.bandwidth();
+// The marker slot receives each point's pixel position; the cell is one eighth of the drawing area
+function Marker({ seriesId, dataIndex, x, y }) {
+  const { width } = useDrawingArea();
+  const cell = width / FILES.length;
+  const point = LAYERS[seriesId].points[dataIndex];
+  const fill = LAYERS[seriesId].color;
+  if (seriesId === "light" || seriesId === "dark") {
+    return <rect x={x - cell / 2} y={y - cell / 2} width={cell} height={cell} fill={fill} />;
+  }
+  if (seriesId === "marks") {
+    return <rect x={x - cell / 2 + 3} y={y - cell / 2 + 3} width={cell - 6} height={cell - 6} fill="none" stroke={fill} strokeWidth={5} />;
+  }
+  if (seriesId === "frame") {
+    return <rect x={x - width / 2} y={y - width / 2} width={width} height={width} fill="none" stroke={fill} strokeWidth={3} />;
+  }
   const glyph = {
+    x,
+    y,
     textAnchor: "middle" as const,
     dominantBaseline: "central" as const,
     fontSize: cell * GLYPH_SHARE,
     fontFamily: "'DejaVu Sans', 'Noto Sans Symbols 2', 'Segoe UI Symbol', sans-serif",
+    pointerEvents: "none" as const,
   };
-  return (
-    <g pointerEvents="none">
-      {pieces.map((p) => {
-        const x = xScale(p.file) + cell / 2;
-        const y = yScale(p.rank) + cell / 2;
-        return p.white ? (
-          <g key={p.square}>
-            <text x={x} y={y} fill={PIECE_LIGHT} stroke={PIECE_LIGHT} strokeWidth={cell * 0.06} strokeLinejoin="round" {...glyph}>
-              {p.solid}
-            </text>
-            <text x={x} y={y} fill={PIECE_DARK} {...glyph}>
-              {p.outline}
-            </text>
-          </g>
-        ) : (
-          <text key={p.square} x={x} y={y} fill={PIECE_DARK} {...glyph}>
-            {p.solid}
-          </text>
-        );
-      })}
+  // White pieces: the white glyph's outline over a light fill of the solid shape; black pieces: the solid glyph
+  return seriesId === "white" ? (
+    <g>
+      <text fill={PIECE_LIGHT} stroke={PIECE_LIGHT} strokeWidth={cell * 0.08} strokeLinejoin="round" {...glyph}>
+        {point.solid}
+      </text>
+      <text fill={PIECE_DARK} {...glyph}>
+        {point.outline}
+      </text>
     </g>
+  ) : (
+    <text fill={PIECE_DARK} {...glyph}>
+      {point.solid}
+    </text>
   );
 }
+
+const axisCommon = {
+  min: 0,
+  max: FILES.length,
+  tickInterval: FILES.map((_, i) => i + 0.5),
+  disableLine: true,
+  disableTicks: true,
+  tickLabelStyle: { fontSize: 16, fontWeight: 600, fill: t.inkSoft },
+};
 
 export default function Chart() {
   const { width, height } = window.ANYPLOT_SIZE;
@@ -147,42 +133,22 @@ export default function Chart() {
         <div style={{ fontSize: 22, fontWeight: 600, color: t.ink }}>{TITLE}</div>
         <div style={{ fontSize: 15, color: t.inkSoft }}>{subtitle}</div>
       </div>
-      <ChartsContainer
+      <ScatterChart
         width={containerSide + AXIS_SIZE}
         height={containerSide}
         margin={{ top: PAD, right: PAD + AXIS_SIZE, bottom: PAD, left: PAD }}
         skipAnimation
-        series={[]}
-        xAxis={[
-          {
-            id: "file",
-            scaleType: "band",
-            data: FILES,
-            categoryGapRatio: 0,
-            height: AXIS_SIZE,
-            disableLine: true,
-            disableTicks: true,
-            tickLabelStyle: { fontSize: 16, fontWeight: 600, fill: t.inkSoft },
-          },
-        ]}
-        yAxis={[
-          {
-            id: "rank",
-            scaleType: "band",
-            data: ranksTopToBottom,
-            categoryGapRatio: 0,
-            width: AXIS_SIZE,
-            disableLine: true,
-            disableTicks: true,
-            tickLabelStyle: { fontSize: 16, fontWeight: 600, fill: t.inkSoft },
-          },
-        ]}
-      >
-        <BoardLayer />
-        <PieceLayer />
-        <ChartsXAxis axisId="file" />
-        <ChartsYAxis axisId="rank" />
-      </ChartsContainer>
+        hideLegend
+        disableVoronoi
+        slots={{ marker: Marker }}
+        series={Object.entries(LAYERS).map(([id, layer]) => ({
+          id,
+          data: layer.points.map((p, i) => ({ id: `${id}-${i}`, x: p.x, y: p.y })),
+          color: layer.color,
+        }))}
+        xAxis={[{ ...axisCommon, id: "file", height: AXIS_SIZE, valueFormatter: (v) => FILES[Math.floor(v)] }]}
+        yAxis={[{ ...axisCommon, id: "rank", width: AXIS_SIZE, valueFormatter: (v) => String(Math.floor(v) + 1) }]}
+      />
     </div>
   );
 }
