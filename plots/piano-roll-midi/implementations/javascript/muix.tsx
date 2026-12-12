@@ -1,14 +1,13 @@
 // anyplot.ai
 // piano-roll-midi: MIDI Piano Roll Visualization
-// Library: muix 9.16.0 | JavaScript 22.23.3
-// Quality: 85/100 | Updated: 2026-10-24
+// Library: muix 9.18.1 | JavaScript 22.23.5
+// Quality: 82/100 | Updated: 2026-12-12
 
 import { ChartsContainer } from "@mui/x-charts/ChartsContainer";
 import { ChartsXAxis } from "@mui/x-charts/ChartsXAxis";
 import { ChartsYAxis } from "@mui/x-charts/ChartsYAxis";
 import { useXScale, useYScale, useDrawingArea } from "@mui/x-charts/hooks";
 import { Box, Typography } from "@mui/material";
-import { decomposeColor } from "@mui/material/styles";
 
 const t = window.ANYPLOT_TOKENS;
 
@@ -26,8 +25,8 @@ const BLACK_SEMITONES = [1, 3, 6, 8, 10];
 // Columns: set these to your data's column names
 const START = "Onset (beats)"; // role: start
 const DURATION = "Duration (beats)"; // role: duration
-const PITCH = "Pitch (MIDI note)"; // role: y
-const VELOCITY = "Velocity"; // role: value
+const PITCH = "Pitch (MIDI note)"; // role: pitch
+const VELOCITY = "Velocity"; // role: velocity
 
 // Data: replace this block with your own records
 const data: Array<Record<string, number>> = [
@@ -145,9 +144,12 @@ const data: Array<Record<string, number>> = [
 ];
 
 // Plot: reads only data and the constants above
-const pitches = data.map((n) => n[PITCH]);
-const velocities = data.map((n) => n[VELOCITY]);
-const endBeats = data.map((n) => n[START] + n[DURATION]);
+const notes = data.filter((n) =>
+  [START, DURATION, PITCH, VELOCITY].every((k) => Number.isFinite(n[k])),
+);
+const pitches = notes.map((n) => n[PITCH]);
+const velocities = notes.map((n) => n[VELOCITY]);
+const endBeats = notes.map((n) => n[START] + n[DURATION]);
 const totalBeats = Math.max(...endBeats);
 const measures = Math.ceil(totalBeats / BEATS_PER_MEASURE);
 
@@ -177,14 +179,27 @@ for (let p = Math.ceil(pitchAxisMin); p <= Math.floor(pitchAxisMax); p += 1) {
   else whiteKeyTicks.push(p);
 }
 
-const softRgb = decomposeColor(t.seq[0]).values;
-const loudRgb = decomposeColor(t.seq[1]).values;
+// Imprint sequential ramp (marks stops of the active theme), sampled at a 0..1 share
+const rampAt = (stops: [number, string][], v: number) => {
+  const x = Math.min(1, Math.max(0, v));
+  const i = Math.max(1, stops.findIndex(([p]) => p >= x));
+  const [[p0, c0], [p1, c1]] = [stops[i - 1], stops[i]];
+  const f = (x - p0) / (p1 - p0);
+  const ch = (c: string, k: number) => parseInt(c.slice(1 + 2 * k, 3 + 2 * k), 16);
+  return (
+    "#" +
+    [0, 1, 2]
+      .map((k) =>
+        Math.round(ch(c0, k) + (ch(c1, k) - ch(c0, k)) * f)
+          .toString(16)
+          .padStart(2, "0"),
+      )
+      .join("")
+  );
+};
 
-const noteFills = data.map((row) => {
-  const ratio = (row[VELOCITY] - velocityMin) / velocitySpan;
-  const [r, g, b] = softRgb.map((c, k) => Math.round(c + (loudRgb[k] - c) * ratio));
-  return `rgb(${r}, ${g}, ${b})`;
-});
+const noteFills = notes.map((row) => rampAt(t.seqMarks, (row[VELOCITY] - velocityMin) / velocitySpan));
+const rampGradient = `linear-gradient(to right, ${t.seqMarks.map(([p, c]: [number, string]) => `${c} ${p * 100}%`).join(", ")})`;
 
 const beats = Array.from({ length: totalBeats + 1 }, (_, b) => b);
 
@@ -195,17 +210,21 @@ function PianoRollOverlay() {
 
   return (
     <g>
-      {blackKeyPitches.map((p) => (
-        <rect
-          key={`row-${p}`}
-          x={drawingArea.left}
-          y={yScale(p + 0.5)}
-          width={drawingArea.width}
-          height={Math.abs(yScale(p - 0.5) - yScale(p + 0.5))}
-          fill={t.ink}
-          fillOpacity={0.05}
-        />
-      ))}
+      {blackKeyPitches.map((p) => {
+        const top = Math.max(yScale(p + 0.5), drawingArea.top);
+        const bottom = Math.min(yScale(p - 0.5), drawingArea.top + drawingArea.height);
+        return (
+          <rect
+            key={`row-${p}`}
+            x={drawingArea.left}
+            y={top}
+            width={drawingArea.width}
+            height={Math.max(bottom - top, 0)}
+            fill={t.ink}
+            fillOpacity={0.05}
+          />
+        );
+      })}
 
       {beats.map((b) => {
         const isMeasure = b % BEATS_PER_MEASURE === 0;
@@ -223,7 +242,7 @@ function PianoRollOverlay() {
         );
       })}
 
-      {data.map((row, i) => {
+      {notes.map((row, i) => {
         const x0 = xScale(row[START]);
         const x1 = xScale(row[START] + row[DURATION]);
         const rowTop = yScale(row[PITCH] + 0.5);
@@ -287,7 +306,7 @@ export default function Chart() {
               width: 180,
               height: 12,
               borderRadius: "4px",
-              background: `linear-gradient(to right, ${t.seq[0]}, ${t.seq[1]})`,
+              background: rampGradient,
               border: `1px solid ${t.grid}`,
             }}
           />
@@ -326,7 +345,7 @@ export default function Chart() {
             tickLabelInterval: () => true,
             valueFormatter: (pitch: number) => noteNameByPitch[Math.round(pitch)],
             label: PITCH_AXIS_TITLE,
-            tickLabelStyle: { fontSize: 13, fill: t.inkSoft },
+            tickLabelStyle: { fontSize: 14, fill: t.inkSoft },
             labelStyle: { fontSize: 15, fill: t.ink },
           },
         ]}
