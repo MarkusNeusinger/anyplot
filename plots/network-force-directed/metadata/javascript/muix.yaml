@@ -2,65 +2,62 @@ library: muix
 language: javascript
 specification_id: network-force-directed
 created: '2026-08-24T14:13:40Z'
-updated: '2026-10-24T11:21:01Z'
-generated_by: gemini-4-argon
-adopted_from: 5b2bcb3e5e4dc5b3685a669c07cf3ab1b9918f69 (5b2bcb3e5e4dc5b3685a669c07cf3ab1b9918f69)
-workflow_run: 40088827790
+updated: '2026-12-12T20:23:58Z'
+generated_by: claude-sonnet
+workflow_run: 49021169860
 issue: 990
-language_version: 22.23.3
-library_version: 9.16.0
+language_version: 22.23.5
+library_version: 9.18.1
 preview_url_light: https://storage.googleapis.com/anyplot-images/plots/network-force-directed/javascript/muix/plot-light.png
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/network-force-directed/javascript/muix/plot-dark.png
 preview_html_light: https://storage.googleapis.com/anyplot-images/plots/network-force-directed/javascript/muix/plot-light.html
 preview_html_dark: https://storage.googleapis.com/anyplot-images/plots/network-force-directed/javascript/muix/plot-dark.html
-quality_score: 86
+quality_score: 82
 review:
   strengths:
-  - Composes the network inside ChartsContainer with hidden linear axes and draws
-    edges and nodes as a custom SVG overlay positioned through MUI X's useXScale/useYScale
-    hooks, so the community package carries a chart type it has no ready component
-    for
   - 'Deterministic Fruchterman-Reingold layout (seeded LCG start, 300 cooling iterations,
     weight-scaled attraction) separates the five research fields into clear communities
     with irregular, realistic structure: a Bioinformatics star, a Network Science
     loop with an outlier, a Cryptography chain'
   - The layout is rotated to the angle that fills the square drawing area best, so
-    the network uses nearly the whole canvas without crowding
-  - Node size encodes degree, edge width encodes co-authored papers, and a centered
-    caption states every encoding; edges are thin, translucent ink and stay behind
-    the nodes in both themes
-  - Halos on the top hub of each field give the eye one anchor per community, and
-    dashed cross-field edges make the bridges between communities readable
+    the network uses nearly the whole canvas
+  - Node size encodes degree and edge width encodes co-authored papers, with a caption
+    stating every encoding; edges are thin, translucent ink behind the nodes in both
+    themes
+  - Haloed hub per field gives each community an anchor, and dashed lighter cross-field
+    edges make the bridges readable
   - 'All chrome comes from ANYPLOT_TOKENS: title, legend, caption and hub labels flip
-    correctly between the #FAF8F1 and #1A1A17 surfaces while the Imprint data colors
-    stay identical'
+    correctly between #FAF8F1 and #1A1A17 while the Imprint data colors stay identical'
+  - Hub label pills sit clear of the halos, so every halo reads as a full ring
   weaknesses:
-  - 'VQ-02 (both): each hub label''s backing rectangle overlaps the top of its hub
-    halo by about 3 px, flattening the halo''s top edge (clearly visible on Bioinformatics,
-    Machine Learning and Cryptography) → keep the rectangle''s bottom edge at least
-    2 px above the halo (raise it by about 5 px). Likely cause: rect y = yScale(y)
-    - radius - 24 with height 20 ends 4 px above the node while the halo extends HUB_HALO_OFFSET
-    = 7 px beyond it.'
-  - 'Suggestion: label each hub with the researcher''s name (e.g. ''Okafor'') instead
-    of the field name, which the color legend already gives, so the labels add information
-    about the key nodes.'
-  - 'Suggestion: render the field legend with MUI X''s ChartsLegend instead of a hand-built
-    HTML row.'
+  - 'SC-02 (both): no node shows its own name - the five hub labels read the field
+    names ("Machine Learning", "Bioinformatics"…), which the legend already gives,
+    so the spec''s "each node is labeled with its name" is met by none → label the
+    hubs (or key nodes) with the researcher''s name, e.g. "Okafor", "Iyer". Likely
+    cause: the hub <text> renders node.groupName instead of node.id (line 380).'
+  - 'LM-01 (code): the file draws the data - ChartsContainer receives series={[]}
+    (line 445) while edges and nodes are hand-written <line>/<circle> elements in
+    ForceNetworkOverlay (lines 330-360); @mui/x-charts has no network series, and
+    a ScatterChart series for the nodes would let the library draw them → hand the
+    nodes to a MUI X scatter series and keep only the edges as an overlay. Likely
+    cause: the overlay renders every data mark itself.'
+  - 'Suggestion: render the field legend with MUI X''s ChartsLegend inside the chart
+    instead of a hand-built HTML row.'
   image_description: |-
     Light render (plot-light.png):
       Background: warm off-white #FAF8F1 across the whole 2400x2400 square canvas, no axes or grid.
-      Chrome: bold dark title "network-force-directed · javascript · muix · anyplot.ai" top-left (~55% of width); a horizontal legend row below it with five colored dots (Machine Learning, Robotics, Bioinformatics, Network Science, Cryptography) in soft dark ink; a centered caption at the bottom explaining node size = degree, halo & label = top hub, edge width = co-authored papers, dashed = cross-field link. Hub labels in dark ink on pale backing pills. All text readable.
-      Data: 32 nodes in five communities: green #009E73 Machine Learning in the center, purple Robotics top, blue Bioinformatics left (a star around a large hub), ochre Network Science bottom (loop plus a peripheral node), red Cryptography right (trio trailing into a chain). Node radius scales with degree; each field's top hub carries a translucent halo and a field-name label. Edges are thin grey lines, width by weight; cross-field bridges are dashed and lighter. The label pills slightly cut the top of the hub halos.
+      Chrome: bold dark title "network-force-directed · javascript · muix · anyplot.ai" top-left (~57% of width); a legend row below with five colored dots (Machine Learning, Robotics, Bioinformatics, Network Science, Cryptography) in soft dark ink; a centered soft-ink caption at the bottom: "Node size = degree · Halo & label = top hub per research field · Edge width = Co-authored papers · Dashed = cross-field link". Hub labels in dark ink on pale pills that now sit fully above the halos. All text readable.
+      Data: 32 nodes in five communities: green #009E73 Machine Learning in the center, purple Robotics top, blue Bioinformatics left (star around a large hub), ochre Network Science bottom (loop plus a peripheral node), red Cryptography right (trio trailing into a chain). Node radius scales with degree; each field's top hub has a translucent full-ring halo and a field-name label. Edges thin grey, width by weight; cross-field bridges dashed and lighter.
       Legibility verdict: PASS
 
     Dark render (plot-dark.png):
       Background: warm near-black #1A1A17, no axes or grid.
-      Chrome: title in light ink, legend labels and caption in light soft ink, hub labels in light ink on dark backing pills; no dark-on-dark text anywhere.
-      Data: identical layout and identical Imprint node colors to the light render; node outlines switch to the dark page color, edges are mid-grey and still lighter than the nodes; halos are dimmer but visible. Brand green reads well.
+      Chrome: title in light ink, legend labels and caption in light soft ink, hub labels in light ink on dark pills; no dark-on-dark text.
+      Data: identical layout and identical Imprint node colors to the light render; node outlines switch to the dark page color, edges mid-grey and still lighter than the nodes; halos dimmer but complete. Brand green reads well.
       Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
-      score: 29
+      score: 30
       max: 30
       items:
       - id: VQ-01
@@ -68,52 +65,51 @@ review:
         score: 8
         max: 8
         passed: true
-        comment: Title 22 px, legend 14 px, labels and caption 15 px in a 1200 px
-          CSS canvas, as the library prompt recommends; readable in both themes
+        comment: Title 22 px, legend 14 px, hub labels and caption 15 px in the 1200
+          px CSS canvas, per the library prompt; all readable in both themes
       - id: VQ-02
         name: No Overlap
-        score: 5
+        score: 6
         max: 6
         passed: true
-        comment: Hub label backing rectangles clip the top of the hub halos by about
-          3 px (defect line); no text collisions otherwise
+        comment: No text collisions; hub label pills now sit clear of the halos
       - id: VQ-03
         name: Element Visibility
         score: 6
         max: 6
         passed: true
-        comment: 32 nodes at 7-23 px radius, all clearly visible; edges thin but visible;
-          legend dots match node colors
+        comment: 32 nodes at 7-23 px radius clearly visible; edges thin but visible;
+          legend dots match node colors in both themes
       - id: VQ-04
         name: Color Accessibility
         score: 2
         max: 2
         passed: true
         comment: Five Imprint hues with page-colored outlines; communities also separated
-          spatially, color not the sole signal
+          spatially, so color is not the sole signal
       - id: VQ-05
         name: Layout & Canvas
         score: 4
         max: 4
         passed: true
-        comment: Square 2400x2400, rotation-to-fit fills the area, balanced margins,
-          nothing clipped
+        comment: Square 2400x2400; layout rotated to the angle that best fills the
+          area; balanced margins, nothing clipped
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
         max: 2
         passed: true
         comment: N/A for axes (layout-positioned type); caption names each encoding
-          with reader-facing text
+          in reader-facing text
       - id: VQ-07
         name: Palette Compliance
         score: 2
         max: 2
         passed: true
-        comment: 'First group #009E73, Imprint order via t.palette, correct backgrounds
-          in both themes'
+        comment: 'First group #009E73, Imprint order via t.palette, identical in both
+          themes; #FAF8F1 / #1A1A17 backgrounds'
     design_excellence:
-      score: 12
+      score: 13
       max: 20
       items:
       - id: DE-01
@@ -121,25 +117,25 @@ review:
         score: 5
         max: 8
         passed: true
-        comment: Hub halos, semi-opaque label pills and a quiet caption form a deliberate
-          typographic hierarchy beyond the baseline
+        comment: 'Beyond baseline: translucent hub halos, semi-opaque label pills
+          and a quiet soft-ink caption form a deliberate three-level hierarchy'
       - id: DE-02
         name: Visual Refinement
-        score: 3
+        score: 4
         max: 6
         passed: true
-        comment: Layout rotated to the angle that best fills the canvas; page-colored
-          node outlines separate overlapping marks; bridges lighter than intra-field
-          edges
+        comment: 'Beyond baseline: layout rotated to fill the square, page-colored
+          node outlines separate touching marks, bridges lighter and dashed versus
+          intra-field edges'
       - id: DE-03
         name: Data Storytelling
         score: 4
         max: 6
         passed: true
-        comment: 'Chosen focal points: one haloed hub per community and dashed bridges
-          that show how fields connect'
+        comment: 'Own focal points: one haloed hub per community plus dashed bridges
+          that show how the fields connect'
     spec_compliance:
-      score: 15
+      score: 14
       max: 15
       items:
       - id: SC-01
@@ -150,24 +146,27 @@ review:
         comment: Force-directed node-link graph
       - id: SC-02
         name: Required Features
-        score: 4
+        score: 3
         max: 4
         passed: true
-        comment: No axes/grid, seeded layout, irregular structure, degree-sized nodes
-          with caption, hub labels, thin edges with width by weight - all characteristic
-          bullets met
+        comment: 'No axes/grid, seeded layout, irregular structure, degree-sized nodes
+          with caption, thin edges with width by weight are met; but no node carries
+          its own name (Data: each node is labeled with its name) - the hub labels
+          show the field (defect line)'
       - id: SC-03
         name: Data Mapping
         score: 3
         max: 3
         passed: true
-        comment: Layout-positioned type; connected nodes sit close, all nodes in view
+        comment: Layout-positioned type (exempt); connected nodes sit close, all nodes
+          in view
       - id: SC-04
         name: Title & Legend
         score: 3
         max: 3
         passed: true
-        comment: Mandated title format; legend entries are the field names
+        comment: Mandated title format; legend entries are the field names, every
+          encoding explained in the caption
     data_quality:
       score: 15
       max: 15
@@ -177,22 +176,22 @@ review:
         score: 6
         max: 6
         passed: true
-        comment: Communities, hubs, bridges, peripheral nodes and weighted edges all
-          shown
+        comment: Communities, hubs, bridges, peripheral nodes, chains and weighted
+          edges all shown
       - id: DQ-02
         name: Realistic Context
         score: 5
         max: 5
         passed: true
-        comment: Fictional research co-authorship network with named researchers,
-          neutral
+        comment: Fictional research co-authorship network with plausible surnames
+          and real research fields, neutral
       - id: DQ-03
         name: Appropriate Scale
         score: 4
         max: 4
         passed: true
-        comment: 32 nodes (within 20-200), 46 edges, 1-6 co-authored papers per pair;
-          checked against the data block
+        comment: 'Checked in the data block: 32 nodes (within 20-200), 46 edges, 1-6
+          co-authored papers per pair; no Check values in the spec'
     code_quality:
       score: 10
       max: 10
@@ -202,14 +201,14 @@ review:
         score: 3
         max: 3
         passed: true
-        comment: Linear module-level code; the overlay component exists only because
-          the scale hooks need one
+        comment: Linear module-level code; the overlay is a React component because
+          the MUI X scale hooks need one (library-required)
       - id: CQ-02
         name: Reproducibility
         score: 2
         max: 2
         passed: true
-        comment: Fixed-seed LCG and deterministic simulation
+        comment: Fixed-seed LCG start and deterministic simulation
       - id: CQ-03
         name: Clean Imports
         score: 2
@@ -221,50 +220,51 @@ review:
         score: 2
         max: 2
         passed: true
-        comment: 'Written-out force layout is allowed: no layout helper is available
-          in @mui/x-charts'
+        comment: 'Written-out Fruchterman-Reingold layout is allowed: @mui/x-charts
+          offers no layout call'
       - id: CQ-05
         name: Output & API
         score: 1
         max: 1
         passed: true
-        comment: 'Default export, skipAnimation, v9 ChartsContainer and position:
+        comment: 'Default export, skipAnimation, v9 ChartsContainer with position:
           ''none'' axes'
     library_mastery:
-      score: 5
+      score: 0
       max: 10
       items:
       - id: LM-01
         name: Idiomatic Usage
-        score: 3
+        score: 0
         max: 5
-        passed: true
-        comment: 'Default: ChartsContainer composition is idiomatic, but the legend
-          is a hand-built HTML row'
+        passed: false
+        comment: 'The file draws the data: ChartsContainer gets series={[]} and every
+          node and edge is a hand-written SVG element (route note); LM-01 = 0 (defect
+          line)'
       - id: LM-02
         name: Distinctive Features
-        score: 2
+        score: 0
         max: 5
-        passed: true
-        comment: useXScale/useYScale hooks drive a custom SVG layer inside the MUI
-          X coordinate system
+        passed: false
+        comment: The file draws the data, so no distinctive-feature credit
   verdict: APPROVED
   model: claude-opus-5-5
-  criteria_version: qc-899b86ffde.aqr-869a70087c.sg-c73b4641dd.lib-f7283eb626
-  rendered_at: '2026-10-24T11:18:13Z'
+  criteria_version: qc-933b623afc.aqr-60cf7fd770.sg-461c4c05fa.lib-56c14fb5c8
+  rendered_at: '2026-12-12T20:20:37Z'
+  drawn_by_file: no_data
 impl_tags:
   dependencies: []
   techniques:
-  - annotations
   - custom-legend
+  - annotations
   - layer-composition
   - html-export
   patterns:
   - data-generation
   - iteration-over-groups
   dataprep:
-  - force-layout
   - normalization
   styling:
   - alpha-blending
   - minimal-chrome
+  - edge-highlighting
