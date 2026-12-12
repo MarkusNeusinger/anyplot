@@ -1,7 +1,7 @@
 // anyplot.ai
 // errorbar-asymmetric: Asymmetric Error Bars Plot
-// Library: muix 9.16.0 | JavaScript 22.23.3
-// Quality: 84/100 | Updated: 2026-10-24
+// Library: muix 9.18.1 | JavaScript 22.23.5
+// Quality: 80/100 | Updated: 2026-12-12
 
 import * as React from "react";
 import { ChartsContainer } from "@mui/x-charts/ChartsContainer";
@@ -49,10 +49,10 @@ const categories = data.map((r) => String(r[DOSE]));
 const centralValues = data.map((r) => Number(r[YIELD_GAIN]));
 const lowerErrors = data.map((r) => Number(r[LOWER_ERROR]));
 const upperErrors = data.map((r) => Number(r[UPPER_ERROR]));
-const totalSpreads = data.map((r) => Number(r[LOWER_ERROR]) + Number(r[UPPER_ERROR]));
+const totalSpreads = lowerErrors.map((lo, i) => lo + upperErrors[i]);
 
-const lowerBounds = data.map((r) => Number(r[YIELD_GAIN]) - Number(r[LOWER_ERROR]));
-const upperBounds = data.map((r) => Number(r[YIELD_GAIN]) + Number(r[UPPER_ERROR]));
+const lowerBounds = centralValues.map((v, i) => v - lowerErrors[i]);
+const upperBounds = centralValues.map((v, i) => v + upperErrors[i]);
 
 const rawYMin = Math.min(...lowerBounds);
 const rawYMax = Math.max(...upperBounds);
@@ -62,13 +62,7 @@ const yMax = rawYMax + ySpan * Y_PAD_TOP_SHARE;
 
 const maxSpread = Math.max(...totalSpreads);
 const plateauStartIndex = totalSpreads.findIndex((s) => s >= maxSpread * PLATEAU_SPREAD_SHARE);
-let plateauEndIndex = plateauStartIndex;
-for (let i = totalSpreads.length - 1; i >= 0; i--) {
-  if (totalSpreads[i] >= maxSpread * PLATEAU_SPREAD_SHARE) {
-    plateauEndIndex = i;
-    break;
-  }
-}
+const plateauEndIndex = totalSpreads.findLastIndex((s) => s >= maxSpread * PLATEAU_SPREAD_SHARE);
 const PLATEAU_ANNOTATION = `Spread ≥ ${Math.round(PLATEAU_SPREAD_SHARE * 100)}% of maximum`;
 const BOUNDS_LABEL = "10th–90th percentile range";
 
@@ -213,7 +207,7 @@ export default function Chart() {
               boxShadow: `0 0 0 1px ${POINT_COLOR}`,
             }}
           />
-          <Typography sx={{ color: t.ink, fontSize: 15, fontFamily: FONT }}>
+          <Typography sx={{ color: t.ink, fontSize: 16, fontFamily: FONT }}>
             {YIELD_GAIN}
           </Typography>
         </Box>
@@ -223,7 +217,7 @@ export default function Chart() {
             <line x1={3} x2={13} y1={20} y2={20} stroke={POINT_COLOR} strokeWidth={2.5} />
             <line x1={8} x2={8} y1={2} y2={20} stroke={POINT_COLOR} strokeWidth={2.5} />
           </svg>
-          <Typography sx={{ color: t.inkSoft, fontSize: 15, fontFamily: FONT }}>
+          <Typography sx={{ color: t.inkSoft, fontSize: 16, fontFamily: FONT }}>
             {BOUNDS_LABEL}
           </Typography>
         </Box>
@@ -242,7 +236,7 @@ export default function Chart() {
             height: 60,
             label: DOSE,
             labelStyle: { fontSize: 16, fontWeight: 600, fill: t.ink, fontFamily: FONT },
-            tickLabelStyle: { fontSize: 14, fill: t.inkSoft, fontFamily: FONT },
+            tickLabelStyle: { fontSize: 16, fill: t.inkSoft, fontFamily: FONT },
             tickSize: 0,
           },
         ]}
@@ -254,7 +248,7 @@ export default function Chart() {
             width: 84,
             label: YIELD_GAIN,
             labelStyle: { fontSize: 16, fontWeight: 600, fill: t.ink, fontFamily: FONT },
-            tickLabelStyle: { fontSize: 14, fill: t.inkSoft, fontFamily: FONT },
+            tickLabelStyle: { fontSize: 16, fill: t.inkSoft, fontFamily: FONT },
             tickSize: 0,
           },
         ]}

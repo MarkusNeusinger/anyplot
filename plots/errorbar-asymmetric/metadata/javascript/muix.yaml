@@ -2,117 +2,109 @@ library: muix
 language: javascript
 specification_id: errorbar-asymmetric
 created: '2026-09-05T01:18:03Z'
-updated: '2026-10-24T09:00:12Z'
-generated_by: gemini-4-argon
-adopted_from: 5b2bcb3e5e4dc5b3685a669c07cf3ab1b9918f69 (5b2bcb3e5e4dc5b3685a669c07cf3ab1b9918f69)
-workflow_run: 40079598442
+updated: '2026-12-12T17:31:08Z'
+generated_by: claude-sonnet
+workflow_run: 49003582946
 issue: 2781
-language_version: 22.23.3
-library_version: 9.16.0
+language_version: 22.23.5
+library_version: 9.18.1
 preview_url_light: https://storage.googleapis.com/anyplot-images/plots/errorbar-asymmetric/javascript/muix/plot-light.png
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/errorbar-asymmetric/javascript/muix/plot-dark.png
 preview_html_light: https://storage.googleapis.com/anyplot-images/plots/errorbar-asymmetric/javascript/muix/plot-light.html
 preview_html_dark: https://storage.googleapis.com/anyplot-images/plots/errorbar-asymmetric/javascript/muix/plot-dark.html
-quality_score: 84
+quality_score: 80
 review:
   strengths:
-  - Composes the error bars as a custom SVG layer inside ChartsContainer, using the
-    useXScale/useYScale hooks, so every arm, cap and marker sits exactly on the MUI
-    X band and linear scales. This is the idiomatic MUI X way to draw a mark type
-    the community surface does not ship.
-  - 'Each arm''s length comes from its own error column (lines 121–123), and the data
+  - 'Each arm''s length comes from its own error column (lines 115-116), and the data
     shows the full asymmetric range: upper-heavy arms at low doses, near-symmetric
-    arms around 200 kg/ha, and a lower-heavy arm at 240 kg/ha.'
-  - The marker has a 3 px page-coloured ring that separates it from the bar line,
-    so where the median sits between the two arms is unmistakable in both themes.
+    around 200 kg/ha, lower-heavy at 240 kg/ha.'
+  - The median marker carries a 3 px page-coloured ring that separates it from the
+    bar, so where the median sits between the two arms is unmistakable in both themes.
   - The legend names both the median marker and the '10th–90th percentile range' with
     matching glyphs (a ringed dot and a capped I-bar), as the Notes ask.
-  - 'The nitrogen dose-response scenario is realistic: diminishing returns and a slight
-    decline past 200 kg/ha, with uncertainty widening as the dose rises.'
-  - 'Theme tokens reach every element: ink for the title and axis titles, inkSoft
-    for ticks and the secondary legend label, and a grid at 50 % opacity. The Imprint
-    green #009E73 is identical in both renders, and skipAnimation is set.'
+  - 'Realistic nitrogen dose-response scenario: diminishing returns and a slight decline
+    past 200 kg/ha, with uncertainty widening as the dose rises.'
+  - 'Theme tokens reach every element (ink, inkSoft, grid at 50 % opacity), #009E73
+    identical in both renders, fonts sized explicitly at 16 px for ticks and legend,
+    and skipAnimation set.'
   weaknesses:
-  - 'VQ-01 (both): tick labels at 14 px and legend text at 15 px (CSS) blur to about
-    3.5 px in the 400 px thumbnail, so the dose and percentage ticks are hard to read
-    on mobile → tick labels about 16 px (+2 px), legend text about 16 px (+1 px).
-    Likely cause: tickLabelStyle fontSize: 14 on both axes and fontSize: 15 on the
-    legend Typography.'
-  - 'CQ-04 (code): lines 65–71 hand-roll a reverse for-loop that finds the last index
-    meeting the spread threshold → `totalSpreads.findLastIndex((s) => s >= maxSpread
-    * PLATEAU_SPREAD_SHARE)`. Lines 52 and 54–55 also recompute the sums from the
-    raw records although lowerErrors/upperErrors already exist. Likely cause: the
-    plateau-band computation was written out by hand.'
+  - 'LM-01 (code): the file draws the data itself: ChartsContainer gets series={[]}
+    and the ErrorBars layer (lines 113-155) draws every bar, cap and median marker
+    as raw SVG from useXScale/useYScale → pass the medians as a scatter series (type:
+    "scatter", data of {x, y}) so MUI X draws the central-value marks, and keep only
+    the error arms as the custom layer. Likely cause: the whole mark set composed
+    as a custom SVG layer beside an empty series list.'
   - 'Suggestion: the ''Spread ≥ 85% of maximum'' shaded band is an annotation layer
-    the spec does not request. Dropping it (with lines 23 and 63–117) would simplify
-    the chart and the code, and it earns no storytelling credit.'
-  - 'Suggestion: pass the medians as a real ScatterChart/scatter series in ChartsContainer
-    so the HTML view gets MUI X''s native tooltip with the dose and median on hover.'
+    the spec does not request; dropping it (lines 23, 63-111) would simplify chart
+    and code.'
+  - 'Suggestion: a scatter series for the medians would also give the HTML view MUI
+    X''s native hover tooltip with dose and median.'
   image_description: |-
     Light render (plot-light.png):
-      Background: warm off-white #FAF8F1. The 120–240 kg/ha region carries a slightly lighter elevated-bg band with a dashed grid-coloured border and an italic "Spread ≥ 85% of maximum" label at the top.
-      Chrome: bold dark title "errorbar-asymmetric · javascript · muix · anyplot.ai" centred at the top (~40 % of the width). Below it is an HTML legend: a ringed green dot labelled "Median yield increase (%)" and a green capped I-glyph labelled "10th–90th percentile range". The y-axis title is "Median yield increase (%)" and the x-axis title is "Nitrogen dose (kg/ha)", both semibold dark ink. Ticks 0–50 step 5 and 0–240 step 40 are in soft ink. Grid lines are subtle horizontal lines, and the left and bottom axis lines show with no tick marks. All text is readable; ticks are small in the 400 px thumbnail.
-      Data: 7 points in #009E73. Each has a 3 px vertical bar, 3 px caps at both ends and a 10 px filled circle with a page-coloured ring at the median. The arms are clearly asymmetric (e.g. 160: 28–48 around 35; 240: 26–45 around 36, lower arm longer). The y-axis spans every bar.
+      Background: warm off-white #FAF8F1. The 120-240 kg/ha region carries a slightly lighter elevated-bg band with a dashed grid-coloured border and an italic "Spread ≥ 85% of maximum" label at its top.
+      Chrome: bold dark title "errorbar-asymmetric · javascript · muix · anyplot.ai" centred at the top (~40 % of the width). Below it an HTML legend: a ringed green dot "Median yield increase (%)" and a capped green I-glyph "10th–90th percentile range". Y-axis title "Median yield increase (%)" and x-axis title "Nitrogen dose (kg/ha)" in semibold dark ink; ticks 0-50 step 5 and 0-240 step 40 in soft ink at 16 px. Subtle horizontal grid; left and bottom axis lines, no tick marks. All text readable.
+      Data: 7 points in #009E73, each with a 3 px vertical bar, caps at both ends and a 10 px filled circle with a page-coloured ring at the median. Arms clearly asymmetric (160: 28-48 around 35; 240: 26-45 around 36, lower arm longer). Y-axis spans every bar.
       Legibility verdict: PASS
 
     Dark render (plot-dark.png):
-      Background: warm near-black #1A1A17. The plateau band is slightly lighter with a dashed border and the same soft-ink italic label.
-      Chrome: title and axis titles in light ink, ticks and the secondary legend label in a softer light grey, grid lines subtle dark grey, axis lines light. No dark-on-dark text anywhere.
-      Data: identical #009E73 bars, caps and markers. The marker ring now uses the dark page colour, which keeps the marker separated from the bar.
+      Background: warm near-black #1A1A17; the band is slightly lighter with a dashed border and the same soft-ink italic label.
+      Chrome: title and axis titles in light ink, ticks and the secondary legend label in a softer light grey, grid subtle dark grey, axis lines light. No dark-on-dark text.
+      Data: identical #009E73 bars, caps and markers; the marker ring uses the dark page colour and still separates the marker from the bar.
       Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
-      score: 29
+      score: 30
       max: 30
       items:
       - id: VQ-01
         name: Text Legibility
-        score: 7
+        score: 8
         max: 8
         passed: true
-        comment: Font sizes are set explicitly and readable in both themes at full
-          size. Tick labels at 14 px blur in the 400 px thumbnail (defect line).
+        comment: 'Font sizes set explicitly: title 22 px, axis titles 16 px semibold,
+          ticks and legend 16 px (top of the library prompt''s 14-16 px range). All
+          text readable in both themes.'
       - id: VQ-02
         name: No Overlap
         score: 6
         max: 6
         passed: true
-        comment: No text collisions. The band label sits clear of the caps.
+        comment: No text collisions; the band label sits above the tallest cap.
       - id: VQ-03
         name: Element Visibility
         score: 6
         max: 6
         passed: true
-        comment: 7 sparse points with 10 px markers, 3 px bars and caps. The legend
-          glyphs match the marks in both themes.
+        comment: 7 sparse points with 10 px markers, 3 px bars and caps; legend glyphs
+          (ringed dot, capped I-bar) match the marks in both themes.
       - id: VQ-04
         name: Color Accessibility
         score: 2
         max: 2
         passed: true
-        comment: Single green series with strong contrast on both surfaces. No colour-only
+        comment: Single green series, strong contrast on both surfaces, no colour-only
           encoding.
       - id: VQ-05
         name: Layout & Canvas
         score: 4
         max: 4
         passed: true
-        comment: Canvas gate passed (3200x1800). Balanced margins, no overflow, axis
-          titles balanced.
+        comment: Canvas gate passed (3200x1800). The plot fills the canvas with balanced
+          margins; axis titles and tick labels balanced, no overflow.
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
         max: 2
         passed: true
-        comment: '''Nitrogen dose (kg/ha)'' and ''Median yield increase (%)'' are
-          descriptive and carry units.'
+        comment: '''Nitrogen dose (kg/ha)'' and ''Median yield increase (%)'', descriptive
+          with units.'
       - id: VQ-07
         name: Palette Compliance
         score: 2
         max: 2
         passed: true
-        comment: 'Series in #009E73 from t.palette[0]. Backgrounds are #FAF8F1 and
-          #1A1A17; chrome flips correctly.'
+        comment: 'Series in #009E73 (t.palette[0]); backgrounds #FAF8F1 / #1A1A17;
+          chrome flips correctly.'
     design_excellence:
       score: 10
       max: 20
@@ -122,23 +114,22 @@ review:
         score: 5
         max: 8
         passed: true
-        comment: Deliberate three-level type hierarchy (600-weight title, semibold
-          axis titles, inkSoft ticks) and a legend that grades its two entries ink
-          vs inkSoft, beyond the baseline.
+        comment: 'Deliberate type hierarchy: 600-weight title, semibold ink axis titles,
+          inkSoft ticks, and a legend that grades its two entries ink vs inkSoft.'
       - id: DE-02
         name: Visual Refinement
         score: 3
         max: 6
         passed: true
-        comment: Page-coloured marker ring that separates the median from the bar,
-          tick marks removed (tickSize 0), cap width scaled to the band (CAP_BAND_SHARE).
+        comment: Page-coloured 3 px ring separating the median marker from the bar,
+          tick marks removed (tickSize 0), cap width scaled to the band.
       - id: DE-03
         name: Data Storytelling
         score: 2
         max: 6
         passed: false
-        comment: Default. The only focal device is the unrequested plateau band, which
-          earns no credit.
+        comment: Default. The only focal device is the unrequested 'Spread ≥ 85% of
+          maximum' band, which earns no credit.
     spec_compliance:
       score: 15
       max: 15
@@ -148,27 +139,29 @@ review:
         score: 5
         max: 5
         passed: true
-        comment: Asymmetric error bar plot with point markers. Not a -basic spec.
+        comment: Asymmetric error bar plot with point markers; not a -basic spec.
       - id: SC-02
         name: Required Features
         score: 4
         max: 4
         passed: true
-        comment: Caps at both ends, marker distinct from the bar, legend naming '10th–90th
-          percentile range', each arm sized by its own error. Single series, so the
-          multi-series bullet is N/A.
+        comment: C1 each arm sized by its own error, C2 caps at both ends and a ringed
+          marker distinct from the bar, C3 legend names '10th–90th percentile range';
+          C4 N/A (single series).
       - id: SC-03
         name: Data Mapping
         score: 3
         max: 3
         passed: true
-        comment: Marks at their data values. The y-axis spans every bar (−2 to ~55).
+        comment: Marks at their data values; y-axis (about -2 to 54) spans every bar
+          and includes 0.
       - id: SC-04
         name: Title & Legend
         score: 3
         max: 3
         passed: true
-        comment: Title format correct. Legend entries are reader text.
+        comment: Title 'errorbar-asymmetric · javascript · muix · anyplot.ai'; legend
+          entries are reader text.
     data_quality:
       score: 15
       max: 15
@@ -178,24 +171,25 @@ review:
         score: 6
         max: 6
         passed: true
-        comment: Upper-heavy, near-symmetric and lower-heavy intervals, with ratios
-          that vary from point to point.
+        comment: Upper-heavy arms at low doses, near-symmetric at 200, lower-heavy
+          at 240; ratios vary point to point.
       - id: DQ-02
         name: Realistic Context
         score: 5
         max: 5
         passed: true
-        comment: 'Nitrogen fertiliser dose response: neutral and plausible.'
+        comment: Nitrogen fertiliser dose response with diminishing returns; neutral
+          and plausible.
       - id: DQ-03
         name: Appropriate Scale
         score: 4
         max: 4
         passed: true
-        comment: 'No check values in spec. Checked: bounds read off the axis match
-          y−lower/y+upper (e.g. 160: 28/48, 240: 26/45). Yield gains of 0–38 % with
-          a plateau past 200 kg/ha are plausible.'
+        comment: 'No check values in the spec. Checked bounds read off the axis against
+          y-lower / y+upper: 0: 0/3, 80: 15/27, 160: 28/48, 200: 30/49, 240: 26/45,
+          all match. Yield gains of 1-38 % plausible.'
     code_quality:
-      score: 9
+      score: 10
       max: 10
       items:
       - id: CQ-01
@@ -203,14 +197,14 @@ review:
         score: 3
         max: 3
         passed: true
-        comment: The ErrorBars component is needed for the scale hooks. Otherwise
-          the code runs linearly through columns, data and plot.
+        comment: 'Top to bottom: columns, data, derived arrays, the ErrorBars layer
+          component (needed for the scale hooks, a muix component), the exported Chart.'
       - id: CQ-02
         name: Reproducibility
         score: 2
         max: 2
         passed: true
-        comment: Hard-coded data.
+        comment: Hard-coded data, deterministic.
       - id: CQ-03
         name: Clean Imports
         score: 2
@@ -219,49 +213,51 @@ review:
         comment: All imports used.
       - id: CQ-04
         name: Code Elegance
-        score: 1
+        score: 2
         max: 2
-        passed: false
-        comment: Lines 65–71 hand-roll findLastIndex, and lines 52–55 recompute sums
-          already available (defect line).
+        passed: true
+        comment: Bounds and spreads derived from the parsed arrays; findIndex/findLastIndex
+          for the band range.
       - id: CQ-05
         name: Output & API
         score: 1
         max: 1
         passed: true
-        comment: Default-exported component, skipAnimation, v9 ChartsContainer API.
-          The harness writes plot-{theme}.png/html.
+        comment: Default-exported component, skipAnimation, v9 ChartsContainer API;
+          harness writes plot-{theme}.png/html.
     library_mastery:
-      score: 6
+      score: 0
       max: 10
       items:
       - id: LM-01
         name: Idiomatic Usage
-        score: 4
-        max: 5
-        passed: true
-        comment: v9 composition API (ChartsContainer + ChartsGrid + ChartsXAxis/YAxis)
-          with axis-config label/tick styles and sized axis bands.
-      - id: LM-02
-        name: Distinctive Features
-        score: 2
+        score: 0
         max: 5
         passed: false
-        comment: A custom mark layer drawn through the useXScale/useYScale hooks,
-          MUI X's extension point for marks it does not ship.
+        comment: 'The file draws the data: series={[]} and hand-drawn SVG lines and
+          circles in ErrorBars (lines 113-155) (defect line).'
+      - id: LM-02
+        name: Distinctive Features
+        score: 0
+        max: 5
+        passed: false
+        comment: The file draws the data, so no LM credit.
   verdict: APPROVED
   model: claude-opus-5-5
-  criteria_version: qc-899b86ffde.aqr-869a70087c.sg-c73b4641dd.lib-f7283eb626
-  rendered_at: '2026-10-24T08:57:17Z'
+  criteria_version: qc-933b623afc.aqr-60cf7fd770.sg-461c4c05fa.lib-56c14fb5c8
+  rendered_at: '2026-12-12T17:27:43Z'
+  drawn_by_file: no_data
 impl_tags:
   dependencies: []
   techniques:
-  - layer-composition
   - custom-legend
+  - layer-composition
   - annotations
   - html-export
-  patterns: []
+  patterns:
+  - data-generation
+  - columnar-config
   dataprep: []
   styling:
-  - edge-highlighting
-  - grid-styling
+  - publication-ready
+  - minimal-chrome
