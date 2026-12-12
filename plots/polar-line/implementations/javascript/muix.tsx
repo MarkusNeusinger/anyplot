@@ -4,7 +4,9 @@
 // Quality: 86/100 | Updated: 2026-12-12
 //# anyplot-orientation: square
 
-import { ChartsContainer } from "@mui/x-charts/ChartsContainer";
+import { ChartsDataProvider } from "@mui/x-charts/ChartsDataProvider";
+import { ChartsSurface } from "@mui/x-charts/ChartsSurface";
+import { ChartsLegend } from "@mui/x-charts/ChartsLegend";
 import { ScatterPlot } from "@mui/x-charts/ScatterChart";
 import { useXScale, useYScale } from "@mui/x-charts/hooks";
 
@@ -247,7 +249,7 @@ export default function Chart() {
       >
         {TITLE}
       </div>
-      <ChartsContainer
+      <ChartsDataProvider
         width={chartSize}
         height={chartSize}
         series={series}
@@ -261,36 +263,15 @@ export default function Chart() {
         }}
         skipAnimation
       >
-        <PolarLayer />
-        <ScatterPlot />
-      </ChartsContainer>
-      <div
-        style={{
-          height: FOOTER_HEIGHT,
-          display: "flex",
-          alignItems: "center",
-          justifyContent: "center",
-          gap: 36,
-        }}
-      >
-        {seriesGroups.map((group) => (
-          <div
-            key={`legend-${group.label}`}
-            style={{ display: "flex", alignItems: "center", gap: 10 }}
-          >
-            <span
-              style={{
-                width: 18,
-                height: 18,
-                borderRadius: "50%",
-                backgroundColor: group.color,
-                display: "inline-block",
-              }}
-            />
-            <span style={{ fontSize: 15, color: t.ink, fontWeight: 500 }}>{group.label}</span>
-          </div>
-        ))}
-      </div>
+        <ChartsSurface>
+          <PolarLayer />
+          <ScatterPlot />
+        </ChartsSurface>
+        <ChartsLegend
+          direction="horizontal"
+          sx={{ height: FOOTER_HEIGHT, justifyContent: "center", fontSize: 15 }}
+        />
+      </ChartsDataProvider>
     </div>
   );
 }
