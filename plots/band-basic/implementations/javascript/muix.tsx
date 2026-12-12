@@ -43,7 +43,7 @@ const data = (() => {
 })();
 
 // Plot: reads only data and the constants above
-const rows = [...data].sort((a, b) => a[DAY] - b[DAY]);
+const rows = data.filter((d) => d[DAY] != null).sort((a, b) => a[DAY] - b[DAY]);
 const xs = rows.map((d) => d[DAY]);
 
 // The band is two stacked series: an invisible one at the lower bound and a filled
@@ -95,7 +95,7 @@ export default function Chart() {
           },
         ]}
         series={[
-          { id: "lower", data: lowerEdge, label: LOWER, stack: "band", showMark: false, color: BAND_COLOR, curve: "monotoneX" },
+          { id: "lower", data: lowerEdge, label: LOWER, stack: "band", showMark: false, connectNulls: true, color: BAND_COLOR, curve: "monotoneX" },
           {
             id: "band",
             data: bandWidth,
@@ -103,12 +103,13 @@ export default function Chart() {
             stack: "band",
             area: true,
             showMark: false,
+            connectNulls: true,
             color: BAND_COLOR,
             curve: "monotoneX",
             valueFormatter: (v: number | null, { dataIndex }: { dataIndex: number }) =>
               v == null ? "" : `${rows[dataIndex][LOWER]} – ${rows[dataIndex][UPPER]}`,
           },
-          { id: "center", data: rows.map((d) => d[CENTER]), label: CENTER, showMark: false, color: CENTER_COLOR, curve: "monotoneX" },
+          { id: "center", data: rows.map((d) => d[CENTER]), label: CENTER, showMark: false, connectNulls: true, color: CENTER_COLOR, curve: "monotoneX" },
         ]}
         margin={{ top: 12, right: 40, bottom: 8, left: 24 }}
         sx={{
