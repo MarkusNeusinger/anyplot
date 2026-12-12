@@ -50,14 +50,14 @@ const inner = units.map((unit, i) => ({
   // Units carry their own arc label, so the legend lists only the customer segments
   label: (location) => (location === "legend" ? undefined : unit),
   value: data.filter((d) => d[BUSINESS_UNIT] === unit).reduce((sum, d) => sum + d[REVENUE], 0),
-  color: t.palette[i],
+  color: t.palette[i % t.palette.length],
 }));
 
 // Outer ring: children grouped under their unit in the inner ring's order, so every child
 // sits inside its parent's arc; children mix the parent's hue with white, lighter in order
 const outer = units.flatMap((unit, i) => {
   const children = data.filter((d) => d[BUSINESS_UNIT] === unit);
-  const rgb = [1, 3, 5].map((k) => parseInt(t.palette[i].slice(k, k + 2), 16));
+  const rgb = [1, 3, 5].map((k) => parseInt(t.palette[i % t.palette.length].slice(k, k + 2), 16));
   return children.map((d, j) => {
     const tint = TINT_FIRST + ((TINT_LAST - TINT_FIRST) * j) / Math.max(1, children.length - 1);
     const mixed = rgb.map((c) => Math.round(c + (255 - c) * tint));
