@@ -47,10 +47,11 @@ const data = (() => {
 
 // Plot: reads only data and the constants above
 const ranked = data
-  .filter((d) => Number.isFinite(d[FRAUD_SCORE]) && (d[CONFIRMED_FRAUD] === 0 || d[CONFIRMED_FRAUD] === 1))
+  .filter((d) => Number.isFinite(d[FRAUD_SCORE]) && Number.isFinite(d[CONFIRMED_FRAUD]))
   .sort((a, b) => b[FRAUD_SCORE] - a[FRAUD_SCORE]);
 const n = ranked.length;
-const positives = ranked.reduce((sum, d) => sum + d[CONFIRMED_FRAUD], 0);
+const isPositive = (d) => (d[CONFIRMED_FRAUD] > 0 ? 1 : 0); // any value above zero marks a positive case
+const positives = ranked.reduce((sum, d) => sum + isPositive(d), 0);
 const positiveRate = positives / n;
 
 // One computed point per targeted sample, starting at the origin
@@ -58,7 +59,7 @@ const targeted = [0];
 const captured = [0];
 let runningPositives = 0;
 ranked.forEach((d, i) => {
-  runningPositives += d[CONFIRMED_FRAUD];
+  runningPositives += isPositive(d);
   targeted.push(((i + 1) / n) * FULL);
   captured.push((runningPositives / positives) * FULL);
 });
