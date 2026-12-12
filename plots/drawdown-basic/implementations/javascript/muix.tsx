@@ -1,7 +1,7 @@
 // anyplot.ai
 // drawdown-basic: Drawdown Chart
-// Library: muix 9.17.0 | JavaScript 22.23.4
-// Quality: 89/100 | Updated: 2026-11-08
+// Library: muix 9.18.1 | JavaScript 22.23.5
+// Quality: 90/100 | Updated: 2026-12-12
 import { LineChart } from "@mui/x-charts/LineChart";
 import { ChartsReferenceLine } from "@mui/x-charts/ChartsReferenceLine";
 import { useXScale, useYScale, useDrawingArea } from "@mui/x-charts/hooks";
@@ -26,17 +26,17 @@ const FOOT_H = 16;
 
 // Columns: set these to your data's column names
 const DATE = "Date"; // role: date
-const NAV = "NAV per share (USD)"; // role: value
+const NAV = "NAV per share (USD)"; // role: price
 
 // Data: replace this block with your own records, one object per row
 // Simulated daily NAV of a fund over 500 trading days: a mild correction, a sharp bear-market crash,
 // a strong recovery and a calm finish
 const data = (() => {
   const dates = [];
-  const cursor = new Date(2024, 0, 2);
+  const cursor = new Date(Date.UTC(2024, 0, 2));
   while (dates.length < 500) {
-    if (cursor.getDay() !== 0 && cursor.getDay() !== 6) dates.push(new Date(cursor));
-    cursor.setDate(cursor.getDate() + 1);
+    if (cursor.getUTCDay() !== 0 && cursor.getUTCDay() !== 6) dates.push(cursor.toISOString().slice(0, 10));
+    cursor.setUTCDate(cursor.getUTCDate() + 1);
   }
   let state = 42;
   let nav = 100;
@@ -49,7 +49,10 @@ const data = (() => {
 })();
 
 // Plot: reads only data and the constants above
-const rows = data.filter((d) => Number.isFinite(d[NAV])).sort((a, b) => a[DATE] - b[DATE]);
+const rows = data
+  .filter((d) => d[DATE] != null && Number.isFinite(d[NAV]))
+  .map((d) => ({ ...d, [DATE]: new Date(d[DATE]) }))
+  .sort((a, b) => a[DATE] - b[DATE]);
 const dates = rows.map((d) => d[DATE]);
 const values = rows.map((d) => d[NAV]);
 
@@ -80,7 +83,7 @@ const maxDrawdown = drawdown[worst.trough];
 const markDepth = Math.round(-maxDrawdown * RECOVERY_MARK_SHARE * 10) / 10;
 const marked = episodes.filter((e) => e.recovery > -1 && -drawdown[e.trough] >= markDepth);
 
-const fmtDate = new Intl.DateTimeFormat("en-US", { month: "short", day: "numeric", year: "numeric" }).format;
+const fmtDate = new Intl.DateTimeFormat("en-US", { month: "short", day: "numeric", year: "numeric", timeZone: "UTC" }).format;
 const declineDays = Math.round((dates[worst.trough] - dates[worst.peak]) / DAY_MS);
 const recoveryText =
   worst.recovery > -1
@@ -149,7 +152,7 @@ export default function Chart() {
         hideLegend
         grid={{ horizontal: true }}
         margin={{ top: 12, right: PANEL_MARGIN_X, bottom: 4, left: PANEL_MARGIN_X }}
-        xAxis={[{ data: dates, scaleType: "time", position: "none" }]}
+        xAxis={[{ data: dates, scaleType: "utc", position: "none" }]}
         yAxis={[
           {
             id: "value",
@@ -184,11 +187,12 @@ export default function Chart() {
         xAxis={[
           {
             data: dates,
-            scaleType: "time",
+            scaleType: "utc",
             label: DATE,
             height: 64,
             tickNumber: DATE_TICKS,
-            valueFormatter: (d) => d.toLocaleDateString("en-US", { month: "short", year: "numeric" }),
+            tickMinStep: DAY_MS,
+            valueFormatter: (d) => d.toLocaleDateString("en-US", { month: "short", year: "numeric", timeZone: "UTC" }),
             tickLabelStyle: { fontSize: 14, fill: t.inkSoft },
             labelStyle: { fontSize: 16, fill: t.ink },
           },
