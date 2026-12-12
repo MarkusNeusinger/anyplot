@@ -28,18 +28,39 @@ const HEADER_H = 84;
 const LEGEND_W = 150;
 const MARGIN = { top: 56, right: 64, bottom: 80, left: 120 };
 
-// Data: replace these with your own grid, z[row][col] being the height at x[col], y[row]
-// Terrain elevation over a 12 × 12 km survey area, two hills and two basins on
-// rolling ground, sampled on a 30 × 30 grid
-const X_NAME = "Easting (km)";
-const Y_NAME = "Northing (km)";
-const Z_NAME = "Elevation (m)";
-const GRID_N = 30;
-const x = Array.from({ length: GRID_N }, (_, i) => (12 * i) / (GRID_N - 1)); // role: x
-const y = Array.from({ length: GRID_N }, (_, i) => (12 * i) / (GRID_N - 1)); // role: y
-const z = y.map((yv) => x.map((xv) => Number((420 + 80 * Math.sin((xv - 6) / 2) * Math.cos((yv - 6) / 2)).toFixed(1)))); // role: z
+// Column names
+const X = "Easting (km)"; // role: x
+const Y = "Northing (km)"; // role: y
+const Z = "Elevation (m)"; // role: z
 
-// Plot: reads only the grid and the constants above
+// Data: replace with your own rows, one per grid point (x, y, z), on a full rectangular grid
+// Terrain elevation over a 12 × 12 km survey area, hills and basins of different
+// size on gently sloping ground, sampled on a 30 × 30 grid
+const GRID_N = 30;
+const FEATURES = [
+  // [easting, northing, amplitude (m), width (km)]: hills positive, basins negative
+  [8.5, 8.5, 95, 1.9],
+  [3, 9.5, 55, 1.4],
+  [9.5, 2.5, 40, 2.2],
+  [3.5, 3, -70, 1.7],
+  [6.5, 5.5, -30, 1.1],
+];
+const data = Array.from({ length: GRID_N * GRID_N }, (_, i) => {
+  const xv = (12 * (i % GRID_N)) / (GRID_N - 1);
+  const yv = (12 * Math.floor(i / GRID_N)) / (GRID_N - 1);
+  const relief = FEATURES.reduce((s, [fx, fy, amp, w]) => s + amp * Math.exp(-((xv - fx) ** 2 + (yv - fy) ** 2) / (2 * w * w)), 0);
+  return { [X]: xv, [Y]: yv, [Z]: Number((400 + 3 * (xv - 6) + relief).toFixed(1)) }; // regional slope plus relief
+});
+
+// Plot: reads only data and the column constants above
+// Rebuild the grid: sorted unique x and y values, z[row][col] looked up per point
+const sortedUnique = (key: string) => [...new Set(data.map((d) => d[key] as number))].sort((p, q) => p - q);
+const x = sortedUnique(X);
+const y = sortedUnique(Y);
+const zAt = new Map(data.map((d) => [`${d[X]}|${d[Y]}`, d[Z] as number]));
+// a grid point without a value stays null and its cells are left out
+const z = y.map((yv) => x.map((xv) => zAt.get(`${xv}|${yv}`) ?? null));
+const zValues = z.flat().filter((v): v is number => v != null && Number.isFinite(v));
 // The ground is the unit square (gx along x, gy along y), the height gz runs 0 to
 // HEIGHT_SHARE; the ground turns by the azimuth about its centre and an oblique
 // projection maps (gx, gy, gz) to the plane, with depth b growing towards the viewer
@@ -47,8 +68,8 @@ const xMin = Math.min(...x);
 const xMax = Math.max(...x);
 const yMin = Math.min(...y);
 const yMax = Math.max(...y);
-const zMin = Math.min(...z.flat());
-const zMax = Math.max(...z.flat());
+const zMin = Math.min(...zValues);
+const zMax = Math.max(...zValues);
 const gxOf = x.map((v) => (v - xMin) / (xMax - xMin));
 const gyOf = y.map((v) => (v - yMin) / (yMax - yMin));
 const gzOf = (v: number) => ((v - zMin) / (zMax - zMin)) * HEIGHT_SHARE;
@@ -88,17 +109,24 @@ function buildScene(azimuth: number, tilt: number) {
     return { ux: ux / len, uy: uy / len };
   };
 
-  const vertices = z.map((row, r) => row.map((v, c) => project(gxOf[c], gyOf[r], gzOf(v))));
+  const vertices = z.map((row, r) => row.map((v, c) => (v == null ? null : project(gxOf[c], gyOf[r], gzOf(v)))));
   // One quad per grid cell, colored by its mean height and painted back to front
   const quads = vertices
     .slice(0, -1)
     .flatMap((row, r) =>
-      row.slice(0, -1).map((_, c) => ({
-        id: `${r}-${c}`,
-        depth: depthOf((gxOf[c] + gxOf[c + 1]) / 2, (gyOf[r] + gyOf[r + 1]) / 2),
-        corners: [vertices[r][c], vertices[r][c + 1], vertices[r + 1][c + 1], vertices[r + 1][c]],
-        height: (z[r][c] + z[r][c + 1] + z[r + 1][c + 1] + z[r + 1][c]) / 4,
-      })),
+      row.slice(0, -1).flatMap((_, c) => {
+        const corners = [vertices[r][c], vertices[r][c + 1], vertices[r + 1][c + 1], vertices[r + 1][c]];
+        const heights = [z[r][c], z[r][c + 1], z[r + 1][c + 1], z[r + 1][c]];
+        if (corners.some((p) => p == null) || heights.some((v) => v == null || !Number.isFinite(v))) return [];
+        return [
+          {
+            id: `${r}-${c}`,
+            depth: depthOf((gxOf[c] + gxOf[c + 1]) / 2, (gyOf[r] + gyOf[r + 1]) / 2),
+            corners: corners as Point[],
+            height: (heights as number[]).reduce((p, q) => p + q, 0) / 4,
+          },
+        ];
+      }),
     )
     .sort((a, b) => a.depth - b.depth);
 
@@ -134,7 +162,7 @@ function buildScene(azimuth: number, tilt: number) {
     yOut,
   };
 
-  const allPoints = [...vertices.flat(), ...base, frame.zTop];
+  const allPoints = [...vertices.flat().filter((p): p is Point => p != null), ...base, frame.zTop];
   const bounds = {
     pxLo: Math.min(...allPoints.map((p) => p.px)),
     pxHi: Math.max(...allPoints.map((p) => p.px)),
@@ -152,7 +180,7 @@ const anchorOf = (u: number) => (u > 0.2 ? "start" : u < -0.2 ? "end" : "middle"
 const baselineOf = (u: number) => (u > 0.2 ? "hanging" : u < -0.2 ? "auto" : "central");
 
 const TITLE = "surface-basic · javascript · muix · anyplot.ai";
-const SUBTITLE = `${x.length} × ${y.length} grid · ${Z_NAME} from ${tickFormat(zMin)} to ${tickFormat(zMax)}`;
+const SUBTITLE = `${x.length} × ${y.length} grid · ${Z} from ${tickFormat(zMin)} to ${tickFormat(zMax)}`;
 const textSx = { fontSize: 14, fill: t.inkSoft };
 const titleText = { fontSize: 16, fontWeight: 600, fill: t.ink };
 
@@ -215,7 +243,7 @@ function SurfaceLayer({ scene }: { scene: Scene }) {
         dominantBaseline={baselineOf(frame.xOut.uy)}
         {...titleText}
       >
-        {X_NAME}
+        {X}
       </text>
       <text
         x={sx(frame.yTitle) + AXIS_TITLE_PX * frame.yOut.ux}
@@ -224,10 +252,10 @@ function SurfaceLayer({ scene }: { scene: Scene }) {
         dominantBaseline={baselineOf(frame.yOut.uy)}
         {...titleText}
       >
-        {Y_NAME}
+        {Y}
       </text>
       <text x={sx(frame.zTop)} y={sy(frame.zTop) - 18} textAnchor="middle" {...titleText}>
-        {Z_NAME}
+        {Z}
       </text>
     </g>
   );
@@ -292,7 +320,7 @@ export default function Chart() {
       >
         <ChartsWrapper legendPosition={{ vertical: "middle", horizontal: "end" }} legendDirection="vertical" sx={{ width: plotW + LEGEND_W, height: chartH }}>
           <Box sx={{ gridArea: "legend", width: LEGEND_W, height: chartH * 0.55, display: "flex", flexDirection: "column", alignItems: "center" }}>
-            <Typography sx={{ color: t.ink, fontSize: 15, fontWeight: 600, mb: "10px" }}>{Z_NAME}</Typography>
+            <Typography sx={{ color: t.ink, fontSize: 15, fontWeight: 600, mb: "10px" }}>{Z}</Typography>
             <ContinuousColorLegend
               axisDirection="z"
               axisId="height"
