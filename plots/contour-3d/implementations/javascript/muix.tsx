@@ -1,7 +1,7 @@
 // anyplot.ai
 // contour-3d: 3D Contour Plot
 // Library: muix 9.18.1 | JavaScript 22.23.5
-// Quality: 81/100 | Updated: 2026-12-12
+// Quality: 82/100 | Updated: 2026-12-12
 
 import { useRef, useState } from "react";
 import { ChartsDataProvider } from "@mui/x-charts/ChartsDataProvider";
@@ -443,14 +443,33 @@ export default function Chart() {
         >
           <div style={{ gridArea: "legend", width: LEGEND_W, height: chartH * 0.6, display: "flex", flexDirection: "column", alignItems: "center" }}>
             <div style={{ fontSize: 16, fontWeight: 600, color: t.ink, marginBottom: 12 }}>{YIELD}</div>
-            <ContinuousColorLegend
-              axisDirection="z"
-              axisId="level"
-              direction="vertical"
-              thickness={18}
-              labelPosition="end"
-              sx={{ flex: 1, fontSize: 14, color: t.inkSoft }}
-            />
+            <div style={{ position: "relative", flex: 1, display: "flex", flexDirection: "column", width: 18 + 56 }}>
+              <ContinuousColorLegend
+                axisDirection="z"
+                axisId="level"
+                direction="vertical"
+                thickness={18}
+                minLabel=""
+                maxLabel=""
+                sx={{ flex: 1, fontSize: 14, color: t.inkSoft }}
+              />
+              {/* One tick label per contour level, at its share of the bar (the bar's own labels name only the ends) */}
+              {levels.map((level) => (
+                <div
+                  key={level}
+                  style={{
+                    position: "absolute",
+                    left: 18 + 14,
+                    top: `${(1 - (level - levels[0]) / (levels[levels.length - 1] - levels[0])) * 100}%`,
+                    transform: "translateY(-50%)",
+                    fontSize: 14,
+                    color: t.inkSoft,
+                  }}
+                >
+                  {level}
+                </div>
+              ))}
+            </div>
           </div>
           <div
             onPointerDown={onPointerDown}
