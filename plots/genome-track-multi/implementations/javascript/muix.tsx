@@ -14,6 +14,7 @@ const t = window.ANYPLOT_TOKENS;
 const GRID_STEP = 2000;
 const TITLE_HEIGHT = 40;
 const LEGEND_HEIGHT = 30;
+const FORWARD_STRAND = "+";
 
 // Columns: set these to your data's column names
 const CHROMOSOME = "Chromosome region"; // role: chromosome
@@ -28,9 +29,10 @@ const LABEL = "Gene / feature label"; // role: label
 // Data: replace this block with your own records, one object per row
 const data = (() => {
   const region = "chr7:140,700,000-140,712,000";
+  // Fictional gene symbols: the exon layout is synthetic, not a real locus
   const genes = [
     {
-      symbol: "AGK",
+      symbol: "ANYA1",
       strand: "+",
       exons: [
         [400, 1100],
@@ -40,7 +42,7 @@ const data = (() => {
       ],
     },
     {
-      symbol: "BRAF",
+      symbol: "ANYB2",
       strand: "-",
       exons: [
         [6600, 7200],
@@ -158,160 +160,6 @@ const trackBands = tracks.map((label) => ({
 
 const TITLE = "genome-track-multi · javascript · muix · anyplot.ai";
 
-function GenesTrack({ xScale, top, height, rows }) {
-  if (rows.length === 0) return null;
-  const centerY = top + height / 2;
-  const exonHeight = Math.min(28, height * 0.4);
-  const exonTop = centerY - exonHeight / 2;
-  const genes = [...new Set(rows.map((d) => d[LABEL]))].map((sym) => {
-    const geneRows = rows.filter((d) => d[LABEL] === sym);
-    return {
-      symbol: sym,
-      strand: geneRows[0][STRAND],
-      featureType: geneRows[0][FEATURE_TYPE],
-      exons: geneRows.map((r) => [r[START], r[END]]),
-    };
-  });
-
-  return (
-    <g>
-      {genes.map((gene) => {
-        const geneStart = Math.min(...gene.exons.map((e) => e[0]));
-        const geneEnd = Math.max(...gene.exons.map((e) => e[1]));
-        const arrowOffsets = [];
-        for (let offset = geneStart + 300; offset < geneEnd; offset += 500) {
-          arrowOffsets.push(offset);
-        }
-
-        return (
-          <g key={gene.symbol}>
-            <line
-              x1={xScale(geneStart)}
-              x2={xScale(geneEnd)}
-              y1={centerY}
-              y2={centerY}
-              stroke={t.inkSoft}
-              strokeWidth={2}
-            />
-            {arrowOffsets.map((offset) => {
-              const x = xScale(offset);
-              const dx = gene.strand === "+" ? 5 : -5;
-              return (
-                <path
-                  key={`${gene.symbol}-arrow-${offset}`}
-                  d={`M ${x - dx} ${centerY - 5} L ${x + dx} ${centerY} L ${x - dx} ${centerY + 5}`}
-                  stroke={t.inkSoft}
-                  strokeWidth={1.5}
-                  fill="none"
-                />
-              );
-            })}
-            {gene.exons.map(([start, end]) => (
-              <rect
-                key={`${gene.symbol}-${start}`}
-                x={xScale(start)}
-                y={exonTop}
-                width={Math.max(1, xScale(end) - xScale(start))}
-                height={exonHeight}
-                fill={featureColor[gene.featureType]}
-              />
-            ))}
-            <text
-              x={xScale(geneStart)}
-              y={exonTop - 8}
-              fontSize={15}
-              fill={t.inkSoft}
-            >
-              {`${gene.symbol} (${gene.strand})`}
-            </text>
-          </g>
-        );
-      })}
-    </g>
-  );
-}
-
-function RegulatoryTrack({ xScale, top, height, rows }) {
-  if (rows.length === 0) return null;
-  const rectHeight = height * 0.55;
-  const rectTop = top + (height - rectHeight) / 2;
-
-  return (
-    <g>
-      {rows.map((element) => (
-        <rect
-          key={`${element[FEATURE_TYPE]}-${element[START]}`}
-          x={xScale(element[START])}
-          y={rectTop}
-          width={Math.max(2, xScale(element[END]) - xScale(element[START]))}
-          height={rectHeight}
-          fill={featureColor[element[FEATURE_TYPE]]}
-          rx={2}
-        />
-      ))}
-    </g>
-  );
-}
-
-function CoverageTrack({ xScale, top, height, rows }) {
-  const samples = rows
-    .filter((d) => Number.isFinite(d[VALUE]))
-    .sort((a, b) => a[START] - b[START]);
-  if (samples.length === 0) return null;
-  const maxDepth = Math.max(...samples.map((d) => d[VALUE]));
-  const depthScale = maxDepth > 0 ? maxDepth : 1;
-  const baseline = top + height - 6;
-  const usableHeight = height - 14;
-  const points = samples.map((sample) => {
-    const x = xScale(sample[START]);
-    const y = baseline - (sample[VALUE] / depthScale) * usableHeight;
-    return `${x},${y}`;
-  });
-  const firstX = xScale(samples[0][START]);
-  const lastX = xScale(samples[samples.length - 1][START]);
-  const areaPath = `M ${firstX},${baseline} L ${points.join(" L ")} L ${lastX},${baseline} Z`;
-
-  return (
-    <path
-      d={areaPath}
-      fill={t.palette[0]}
-      fillOpacity={0.35}
-      stroke={t.palette[0]}
-      strokeWidth={1.5}
-    />
-  );
-}
-
-function VariantsTrack({ xScale, top, height, rows }) {
-  if (rows.length === 0) return null;
-  const baseline = top + height - 6;
-  const usableHeight = height - 20;
-  const maxQuality = Math.max(...rows.map((d) => d[VALUE]));
-
-  return (
-    <g>
-      {rows.map((variant, i) => {
-        const x = xScale(variant[START]);
-        const stemTop = baseline - (variant[VALUE] / maxQuality) * usableHeight;
-        const color = featureColor[variant[FEATURE_TYPE]];
-        return (
-          <g key={`variant-${i}`}>
-            <line
-              x1={x}
-              x2={x}
-              y1={baseline}
-              y2={stemTop}
-              stroke={color}
-              strokeWidth={1.5}
-            />
-            <circle cx={x} cy={stemTop} r={5} fill={color} />
-          </g>
-        );
-      })}
-    </g>
-  );
-}
-
 function GenomeTracks() {
   const xScale = useXScale();
   const drawing = useDrawingArea();
@@ -364,25 +212,148 @@ function GenomeTracks() {
           {label}
         </text>
       ))}
-      {trackBands.map((band, index) => {
-        // Genes carry a strand, coverage rows no feature type, variants are
-        // points; any other track is drawn as regulatory intervals
-        const { rows } = band;
-        const Renderer = rows.some((d) => d[STRAND])
-          ? GenesTrack
-          : rows.every((d) => !d[FEATURE_TYPE])
-            ? CoverageTrack
-            : rows.every((d) => d[START] === d[END])
-              ? VariantsTrack
-              : RegulatoryTrack;
+      {trackBands.map(({ rows }, index) => {
+        const top = bandTop(index);
+        const baseline = top + bandHeight - 6;
+
+        // Gene rows carry a strand: exons joined by an intron line with chevrons
+        if (rows.some((d) => d[STRAND])) {
+          const centerY = top + bandHeight / 2;
+          const exonHeight = Math.min(28, bandHeight * 0.4);
+          const exonTop = centerY - exonHeight / 2;
+          const symbols = [...new Set(rows.map((d) => d[LABEL]))];
+          return (
+            <g key={`track-${index}`}>
+              {symbols.map((symbol) => {
+                const exons = rows.filter((d) => d[LABEL] === symbol);
+                const strand = exons[0][STRAND];
+                const geneStart = Math.min(...exons.map((e) => e[START]));
+                const geneEnd = Math.max(...exons.map((e) => e[END]));
+                const dx = strand === FORWARD_STRAND ? 5 : -5;
+                const chevrons = [];
+                for (let at = geneStart + 300; at < geneEnd; at += 500) {
+                  chevrons.push(at);
+                }
+                return (
+                  <g key={symbol}>
+                    <line
+                      x1={xScale(geneStart)}
+                      x2={xScale(geneEnd)}
+                      y1={centerY}
+                      y2={centerY}
+                      stroke={t.inkSoft}
+                      strokeWidth={2}
+                    />
+                    {chevrons.map((at) => (
+                      <path
+                        key={`${symbol}-chevron-${at}`}
+                        d={`M ${xScale(at) - dx} ${centerY - 5} L ${xScale(at) + dx} ${centerY} L ${xScale(at) - dx} ${centerY + 5}`}
+                        stroke={t.inkSoft}
+                        strokeWidth={1.5}
+                        fill="none"
+                      />
+                    ))}
+                    {exons.map((exon) => (
+                      <rect
+                        key={`${symbol}-${exon[START]}`}
+                        x={xScale(exon[START])}
+                        y={exonTop}
+                        width={Math.max(
+                          1,
+                          xScale(exon[END]) - xScale(exon[START]),
+                        )}
+                        height={exonHeight}
+                        fill={featureColor[exon[FEATURE_TYPE]]}
+                      />
+                    ))}
+                    <text
+                      x={xScale(geneStart)}
+                      y={exonTop - 8}
+                      fontSize={15}
+                      fill={t.inkSoft}
+                    >
+                      {`${symbol} (${strand})`}
+                    </text>
+                  </g>
+                );
+              })}
+            </g>
+          );
+        }
+
+        // Rows without a feature type are read-depth samples: a filled area
+        if (rows.every((d) => !d[FEATURE_TYPE])) {
+          const samples = rows
+            .filter((d) => Number.isFinite(d[VALUE]) && Number.isFinite(d[START]))
+            .sort((a, b) => a[START] - b[START]);
+          if (samples.length === 0) return null;
+          const maxDepth = Math.max(...samples.map((d) => d[VALUE]));
+          const points = samples.map(
+            (s) =>
+              `${xScale(s[START])},${baseline - (s[VALUE] / (maxDepth || 1)) * (bandHeight - 14)}`,
+          );
+          const firstX = xScale(samples[0][START]);
+          const lastX = xScale(samples[samples.length - 1][START]);
+          return (
+            <path
+              key={`track-${index}`}
+              d={`M ${firstX},${baseline} L ${points.join(" L ")} L ${lastX},${baseline} Z`}
+              fill={t.palette[0]}
+              fillOpacity={0.35}
+              stroke={t.palette[0]}
+              strokeWidth={1.5}
+            />
+          );
+        }
+
+        // Single-position rows are variants: lollipops from the baseline
+        if (rows.every((d) => d[START] === d[END])) {
+          const maxQuality = Math.max(...rows.map((d) => d[VALUE]));
+          return (
+            <g key={`track-${index}`}>
+              {rows.map((variant, i) => {
+                const x = xScale(variant[START]);
+                const stemTop =
+                  baseline -
+                  (variant[VALUE] / maxQuality) * (bandHeight - 20);
+                const color = featureColor[variant[FEATURE_TYPE]];
+                return (
+                  <g key={`variant-${i}`}>
+                    <line
+                      x1={x}
+                      x2={x}
+                      y1={baseline}
+                      y2={stemTop}
+                      stroke={color}
+                      strokeWidth={1.5}
+                    />
+                    <circle cx={x} cy={stemTop} r={5} fill={color} />
+                  </g>
+                );
+              })}
+            </g>
+          );
+        }
+
+        // Anything else is an interval: regulatory rectangles
+        const rectHeight = bandHeight * 0.55;
         return (
-          <Renderer
-            key={`track-${index}`}
-            xScale={xScale}
-            top={bandTop(index)}
-            height={bandHeight}
-            rows={band.rows}
-          />
+          <g key={`track-${index}`}>
+            {rows.map((element) => (
+              <rect
+                key={`${element[FEATURE_TYPE]}-${element[START]}`}
+                x={xScale(element[START])}
+                y={top + (bandHeight - rectHeight) / 2}
+                width={Math.max(
+                  2,
+                  xScale(element[END]) - xScale(element[START]),
+                )}
+                height={rectHeight}
+                fill={featureColor[element[FEATURE_TYPE]]}
+                rx={2}
+              />
+            ))}
+          </g>
         );
       })}
     </g>
