@@ -261,6 +261,26 @@ class TestPrepare:
         refused = subprocess.run([str(job.jsc / "js-check"), "julia"], capture_output=True, text=True, env=_env())
         assert refused.returncode == 2 and "usage: js-check form|smoke" in refused.stderr
 
+    def test_a_ref_without_the_smoke_run_gets_exit_2_for_it(self, tmp_path, shell):
+        """Step 3c reads exit 2 as "cannot run"; Python's import error would exit 1, which reads as "fix the file"."""
+        job = Job(tmp_path, regeneration=False)
+        result = job.run(PREPARE, shell, sha=job.sha_without_smoke)
+        assert result.returncode == 0, result.stdout + result.stderr
+        smoke = subprocess.run(
+            [str(job.jsc / "js-check"), "smoke", "selfcheck", job.impl],
+            cwd=job.ws,
+            env=_env(STUB_LOG=str(job.log)),
+            capture_output=True,
+            text=True,
+        )
+        assert smoke.returncode == 2
+        assert f"js-check: {job.sha_without_smoke} has no JavaScript smoke check; it cannot run" in smoke.stderr
+        form = subprocess.run(
+            [str(job.jsc / "js-check"), "form", "check", job.impl], cwd=job.ws, env=_env(STUB_LOG=str(job.log))
+        )
+        assert form.returncode == 0
+        assert [call["args"] for call in job.calls()] == [["check", job.impl]]
+
     def test_without_the_workflow_ref_nothing_is_left(self, tmp_path, shell):
         job = Job(tmp_path, regeneration=False)
         result = job.run(PREPARE, shell, sha="0" * 40)

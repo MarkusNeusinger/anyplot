@@ -1046,7 +1046,10 @@ jobs:
       # + browser render harness" installed: a smoke render is then the same
       # render as the implementation's own. The launcher `js-check
       # form|smoke` is the session's Step 3c. A failed step leaves no
-      # launcher, as for R and Julia.
+      # launcher, as for R and Julia. When the ref lacks one of the two
+      # modules, the launcher exits 2 for it, which Step 3c reads as "cannot
+      # run"; Python's own import error would exit 1, which reads as "fix
+      # the file".
       - name: Prepare the JavaScript checks
         if: steps.inputs.outputs.language == 'javascript'
         continue-on-error: true
@@ -1089,13 +1092,16 @@ jobs:
           #!/bin/sh
           # js-check form|smoke ARGS: the JavaScript form check or the JavaScript smoke run of ${GITHUB_SHA}.
           case "\$1" in
-            form) module=agents.anyplot.code.profiles.javascript.form ;;
-            smoke) module=agents.anyplot.code.profiles.javascript.smoke ;;
+            form|smoke) check="\$1" ;;
             *) echo "usage: js-check form|smoke ARGS" >&2; exit 2 ;;
           esac
           shift
+          if [ ! -f "$JSC/tree/agents/anyplot/code/profiles/javascript/\$check.py" ]; then
+            echo "js-check: ${GITHUB_SHA} has no JavaScript \$check check; it cannot run" >&2
+            exit 2
+          fi
           export PYTHONPATH="$JSC/tree" TREE_SITTER_LANGUAGE_PACK_LIBS_DIR="$GRAMMARS" PYTHONDONTWRITEBYTECODE=1
-          exec "$JSC/venv/bin/python" -P -m "\$module" "\$@"
+          exec "$JSC/venv/bin/python" -P -m "agents.anyplot.code.profiles.javascript.\$check" "\$@"
           LAUNCHER
           chmod +x "$JSC/js-check"
           echo "::notice::JavaScript checks: the form check and the smoke run of ${GITHUB_SHA} run as ${JSC}/js-check"
