@@ -2,54 +2,56 @@ library: muix
 language: javascript
 specification_id: heatmap-rainflow
 created: '2026-08-25T01:12:01Z'
-updated: '2026-11-08T07:03:47Z'
-generated_by: claude-opus-5-5
-adopted_from: cc3528470f3c5309f8a939ae8839fc29328fafe6 (cc3528470f3c5309f8a939ae8839fc29328fafe6)
-workflow_run: 42438971144
+updated: '2026-12-12T18:17:47Z'
+generated_by: claude-sonnet
+workflow_run: 49008424067
 issue: 4465
-language_version: 22.23.4
-library_version: 9.17.0
+language_version: 22.23.5
+library_version: 9.18.1
 preview_url_light: https://storage.googleapis.com/anyplot-images/plots/heatmap-rainflow/javascript/muix/plot-light.png
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/heatmap-rainflow/javascript/muix/plot-dark.png
 preview_html_light: https://storage.googleapis.com/anyplot-images/plots/heatmap-rainflow/javascript/muix/plot-light.html
 preview_html_dark: https://storage.googleapis.com/anyplot-images/plots/heatmap-rainflow/javascript/muix/plot-dark.html
-quality_score: 90
+quality_score: 81
 review:
   strengths:
-  - 'Composes the matrix from community MUI X primitives: ChartsDataProvider with
-    linear x/y axes and a continuous zAxis colorMap, cells drawn through useXScale/useYScale/useZColorScale,
-    and a ContinuousColorLegend whose min/max labels are mapped back from log space
-    to counts'
-  - Every bin is a filled cell at its mean ± half a bin width and amplitude ± half
-    a bin width; empty bins stay unfilled with a faint grid outline, so a 1-cycle
-    bin (brand green) is never mistaken for an empty one in either theme
-  - Log colour scale on the Imprint sequential ramp (t.seq) with a colour-bar title
-    that names the count and the scale; frequent low-amplitude bins read blue, rare
-    bins green
+  - Every bin is a cell at its mean ± half a bin width and amplitude ± half a bin
+    width, with axis domains snapped to the bin edges
+  - Empty bins stay unfilled with a faint grid outline, so a 1-cycle bin is never
+    mistaken for an empty one in either theme
+  - Log colour scale through a zAxis continuous colorMap feeding ContinuousColorLegend,
+    whose end labels are mapped back from log space to counts
   - Real three-point rainflow counting (ASTM E1049, residual half-cycles weighted
-    0.5) on a deterministic LCG-seeded wind-turbine blade-root moment signal, binned
-    20 × 20 — the counts fall out of the computation
-  - Subtitle states total cycles, bin grid and the empty-bin convention, and the peak
-    bin (61 cycles) is outlined in ink, giving the reader an entry point without covering
-    data
-  - Theme tokens threaded through all chrome (ink, inkSoft, grid, pageBg); data colours
-    identical in both renders
+    0.5) on a deterministic LCG-seeded wind-turbine signal; the counts fall out of
+    the computation
+  - Subtitle states total cycles, bin grid, the empty-bin convention and the peak
+    count; theme tokens threaded through all chrome
   weaknesses:
-  - 'Suggestion: the colour bar labels only its endpoints (1 and 61); one or two intermediate
-    log ticks (e.g. 5, 20) would let a reader map the mid-ramp teal cells to counts.'
-  - 'Suggestion: the 170 px legend column leaves a wide empty band on the right; a
-    slightly narrower column would give the matrix more width.'
+  - 'SC-03 (both): the log colour bar is labelled only at its ends (1 and 61), so
+    a mid-ramp cell''s count cannot be read off → labelled round ticks across the
+    range, e.g. 1, 2, 5, 10, 20, 50. Likely cause: ContinuousColorLegend shows only
+    minLabel/maxLabel; no intermediate tick labels.'
+  - 'LM-01 (code): lines 133-159 RainflowCells draw every bin as an SVG <rect> beside
+    series={[]} (line 174), so MUI X draws no data → hand the bins to a community
+    series that carries them, e.g. a scatter series with square markers sized to a
+    bin and its zAxis colorMap; if none can carry a filled cell, the chart stays file-drawn.
+    Likely cause: Heatmap is Pro-only, so the cells were drawn by a custom layer.'
+  - 'Suggestion: the 3 px ink outline of the peak bin barely shows on the dark-violet
+    top of the light ramp; an outline in the page colour would keep the focal point
+    the subtitle names visible.'
+  - 'Suggestion: the 170 px legend column leaves an empty band on the right; a narrower
+    column would give the matrix more width.'
   image_description: |-
     Light render (plot-light.png):
-      Background: warm off-white #FAF8F1 across the whole canvas.
-      Chrome: bold dark title "heatmap-rainflow · javascript · muix · anyplot.ai" centred at the top (~31 % of the width) with a grey subtitle "1,075 counted cycles in 20 × 20 bins · empty bins left unfilled · outlined: peak bin, 61 cycles". Y axis "Cycle amplitude, half-range (kN·m)" with ticks 50–500; x axis "Cycle mean, blade-root flapwise moment (kN·m)" with ticks 200–1,050. Colour bar on the right titled "Cycle count (log scale)", labelled 1 (bottom) and 61 (top). All text dark and readable.
-      Data: a 20 × 20 grid of cells separated by 2 px gaps; empty bins are unfilled with faint grid-colour outlines. Counted bins run from brand green #009E73 (1 cycle) through teal to blue (61 cycles). Dense blue rows at the lowest amplitudes across means 200–1,050, a second band at amplitudes ~150–250 for means 350–900, and a few isolated green cells at amplitudes 375–500 near mean 600–700. The peak bin (lowest amplitude, mean 600) carries a 3 px dark outline.
+      Background: warm off-white #FAF8F1 across the canvas.
+      Chrome: bold dark title "heatmap-rainflow · javascript · muix · anyplot.ai" centred at the top, grey subtitle "1,075 counted cycles in 20 × 20 bins · empty bins left unfilled · outlined: peak bin, 61 cycles". Y axis "Cycle amplitude, half-range (kN·m)" ticks 50-500; x axis "Cycle mean, blade-root flapwise moment (kN·m)" ticks 200-1,050. Colour bar on the right titled "Cycle count (log scale)", labelled 1 and 61 only. All text dark and readable.
+      Data: 20 × 20 grid with 2 px gaps; empty bins unfilled with faint outlines. Counted bins on the imprint_seq light fields ramp: pale mint (1 cycle) → brand green #009E73 → deep blue → dark violet (61). Dense lowest-amplitude row in blue/violet, a second band at amplitudes ~150-250, isolated mint/green cells at amplitudes 375-500. The peak bin (mean 600) has a dark outline that barely shows on its dark-violet fill.
       Legibility verdict: PASS
 
     Dark render (plot-dark.png):
       Background: warm near-black #1A1A17.
-      Chrome: title, subtitle, axis titles, tick labels and colour-bar text all flip to light ink and read clearly; empty-bin outlines are subtle dark-grey and still visible; no dark-on-dark text.
-      Data: cell colours identical to the light render (green → teal → blue); the peak-bin outline flips to light ink. Brand green low-count cells remain clearly visible and distinct from the unfilled empty bins.
+      Chrome: title, subtitle, axis titles, ticks and colour-bar text in light ink, all readable; empty-bin outlines subtle dark grey and visible; no dark-on-dark text.
+      Data: the ramp takes the dark fields stops: dark olive (1 cycle) → brand green → pale blue (61), so high counts stand out from the page; olive low-count cells remain distinct from the unfilled empty bins. The peak bin carries a light outline on its pale-blue fill.
       Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
@@ -61,34 +63,35 @@ review:
         score: 8
         max: 8
         passed: true
-        comment: Title 22 px, axis titles 16 px, ticks 14 px; readable in both themes
-          and at thumbnail size
+        comment: Title 22, subtitle 15, axis titles 16, ticks 14, colour-bar text
+          14/15 set explicitly; all readable in both themes
       - id: VQ-02
         name: No Overlap
         score: 6
         max: 6
         passed: true
-        comment: No text collisions; cells separated by gaps
+        comment: No text collisions; cells separated by 2 px gaps
       - id: VQ-03
         name: Element Visibility
         score: 6
         max: 6
         passed: true
-        comment: Cells large and filled; empty-bin outlines subtle but visible in
-          both themes; colour bar visible
+        comment: Large opaque cells; empty-bin outlines subtle but visible in both
+          themes; colour bar visible
       - id: VQ-04
         name: Color Accessibility
         score: 2
         max: 2
         passed: true
-        comment: Green-to-blue sequential ramp, CVD-safe; empty bins distinguished
+        comment: Ramp changes in hue and lightness, CVD-safe; empty bins separated
           by fill, not hue alone
       - id: VQ-05
         name: Layout & Canvas
         score: 4
         max: 4
         passed: true
-        comment: 3200×1800; balanced axis labels, nothing clipped
+        comment: Matrix fills the canvas, axis domains snapped to bin edges, colour
+          bar in a right column; nothing clipped
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
@@ -100,35 +103,37 @@ review:
         score: 2
         max: 2
         passed: true
-        comment: 'Continuous data on imprint_seq (t.seq); backgrounds #FAF8F1 / #1A1A17;
-          theme-correct chrome'
+        comment: 'imprint_seq fields stops of the render''s theme via t.seqFields:
+          pale mint to dark violet on light, dark olive to pale blue on dark; pages
+          #FAF8F1 / #1A1A17; chrome theme-correct'
     design_excellence:
-      score: 13
+      score: 12
       max: 20
       items:
       - id: DE-01
         name: Aesthetic Sophistication
         score: 5
         max: 8
-        passed: true
+        passed: false
         comment: Informative subtitle with totals and the empty-bin convention, two-line
           colour-bar title naming the log scale, clear title/subtitle hierarchy
       - id: DE-02
         name: Visual Refinement
         score: 4
         max: 6
-        passed: true
+        passed: false
         comment: 2 px cell gaps, empty bins as faint outlines instead of a fill, axis
           domains snapped to bin edges
       - id: DE-03
         name: Data Storytelling
-        score: 4
+        score: 3
         max: 6
-        passed: true
-        comment: Peak bin outlined in ink and named in the subtitle, giving a focal
-          point beyond the Notes
+        passed: false
+        comment: Subtitle states total cycles, grid and the empty-bin convention and
+          names the peak bin, which carries an ink outline; a focal point beyond the
+          Notes
     spec_compliance:
-      score: 15
+      score: 14
       max: 15
       items:
       - id: SC-01
@@ -136,28 +141,29 @@ review:
         score: 5
         max: 5
         passed: true
-        comment: Binned rainflow matrix heatmap
+        comment: Binned rainflow matrix heatmap, amplitude on y, mean on x
       - id: SC-02
         name: Required Features
         score: 4
         max: 4
         passed: true
-        comment: Amplitude on y, mean on x, sequential log colour scale, colour bar,
-          units, empty bins distinct; ticks are linear values, not bin labels, so
-          the bin-tick bullet does not apply
+        comment: Amplitude y / mean x, sequential log colour scale, colour bar, kN·m
+          units, empty bins distinct (C1-C3); ticks are linear values, not bin labels,
+          so C4 does not apply
       - id: SC-03
         name: Data Mapping
-        score: 3
+        score: 2
         max: 3
-        passed: true
-        comment: Each cell spans its bin centre ± half a bin width; axes cover all
-          bins
+        passed: false
+        comment: Cells span bin centre ± half a bin width and axes cover all bins,
+          but the log colour bar is labelled only at 1 and 61, so mid-ramp counts
+          cannot be read off (defect line)
       - id: SC-04
         name: Title & Legend
         score: 3
         max: 3
         passed: true
-        comment: Title in mandated format; colour bar titled 'Cycle count (log scale)'
+        comment: Mandated title; colour bar titled 'Cycle count (log scale)'
     data_quality:
       score: 15
       max: 15
@@ -167,22 +173,21 @@ review:
         score: 6
         max: 6
         passed: true
-        comment: Dense low-amplitude rows, a secondary turbulence band, sparse isolated
-          high-amplitude bins and many empty bins
+        comment: Dense low-amplitude rows, a secondary turbulence band, isolated high-amplitude
+          bins, many empty bins
       - id: DQ-02
         name: Realistic Context
         score: 5
         max: 5
         passed: true
-        comment: Wind-turbine blade-root flapwise moment — neutral engineering scenario
+        comment: 'Wind-turbine blade-root flapwise moment: neutral engineering scenario'
       - id: DQ-03
         name: Appropriate Scale
         score: 4
         max: 4
         passed: true
-        comment: Moments ~200–1,050 kN·m and amplitudes up to ~520 kN·m plausible;
-          counts computed by rainflow counting, not placed; no Check values in the
-          spec
+        comment: Means ~200-1,050 kN·m, amplitudes to ~520 kN·m; counts come from
+          the rainflow computation, not placed; no Check values in the spec
     code_quality:
       score: 10
       max: 10
@@ -192,8 +197,8 @@ review:
         score: 3
         max: 3
         passed: true
-        comment: Linear module; the one sub-component is required to use the MUI X
-          scale hooks
+        comment: Top to bottom; Data IIFE, the library prompt's rampAt helper and
+          a hooks layer component are allowed
       - id: CQ-02
         name: Reproducibility
         score: 2
@@ -211,8 +216,8 @@ review:
         score: 2
         max: 2
         passed: true
-        comment: Rainflow and binning written out, which the library prompt allows
-          (no statistics helpers available)
+        comment: Rainflow counting and binning written out; no available call computes
+          them in the harness
       - id: CQ-05
         name: Output & API
         score: 1
@@ -220,35 +225,32 @@ review:
         passed: true
         comment: Default-exported component, skipAnimation, v9 composition API
     library_mastery:
-      score: 7
+      score: 0
       max: 10
       items:
       - id: LM-01
         name: Idiomatic Usage
-        score: 4
+        score: 0
         max: 5
-        passed: true
-        comment: 'v9 composition: ChartsDataProvider + ChartsWrapper + ChartsSurface
-          with ChartsXAxis/ChartsYAxis and sized axis bands'
+        passed: false
+        comment: 'The file draws the data: RainflowCells draws every cell as an SVG
+          rect beside series={[]} (defect line)'
       - id: LM-02
         name: Distinctive Features
-        score: 3
+        score: 0
         max: 5
-        passed: true
-        comment: Custom SVG layer driven by useXScale/useYScale/useZColorScale and
-          a zAxis continuous colorMap feeding ContinuousColorLegend — a community-tier
-          heatmap without the Pro component
+        passed: false
+        comment: The file draws the data, so no LM credit
   verdict: APPROVED
   model: claude-opus-5-5
-  criteria_version: qc-899b86ffde.aqr-869a70087c.sg-c73b4641dd.lib-f7283eb626
-  rendered_at: '2026-11-08T02:33:47Z'
+  criteria_version: qc-933b623afc.aqr-60cf7fd770.sg-461c4c05fa.lib-56c14fb5c8
+  rendered_at: '2026-12-12T18:14:10Z'
+  drawn_by_file: no_data
 impl_tags:
   dependencies: []
   techniques:
   - colorbar
-  - custom-legend
   - layer-composition
-  - patches
   - html-export
   patterns:
   - data-generation
@@ -256,5 +258,4 @@ impl_tags:
   dataprep:
   - binning
   styling:
-  - custom-colormap
-  - edge-highlighting
+  - publication-ready
