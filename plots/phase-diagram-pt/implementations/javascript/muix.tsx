@@ -1,7 +1,7 @@
 // anyplot.ai
 // phase-diagram-pt: Thermodynamic Phase Diagram (Pressure-Temperature)
-// Library: muix 9.17.0 | JavaScript 22.23.4
-// Quality: 89/100 | Updated: 2026-11-08
+// Library: muix 9.18.1 | JavaScript 22.23.5
+// Quality: 90/100 | Updated: 2026-12-12
 import { LineChart } from "@mui/x-charts/LineChart";
 import { useXScale, useYScale } from "@mui/x-charts/hooks";
 
@@ -24,53 +24,70 @@ const TEMPERATURE = "Temperature (K)"; // role: temperature
 const PRESSURE = "Pressure (Pa)"; // role: pressure
 const BOUNDARY = "Phase boundary"; // role: phase_boundary
 
-// Data: replace the two points and the records with your own, one object per row
+// Boundary names, as the records carry them
+const MELTING = "Solid–liquid (melting)";
+const VAPORIZATION = "Liquid–gas (vaporization)";
+const SUBLIMATION = "Solid–gas (sublimation)";
+
+// Data: replace the records with your own, one object per row
 // Water (IAPWS triple and critical point). Vaporization follows the Wagner-Pruss saturation
 // equation (IAPWS 1992), smooth from the triple point and exact at the critical point;
 // sublimation follows Clausius-Clapeyron; the Simon-Glatzel melting equation for ice Ih, whose
 // negative slope is water's anomaly, runs up to 209.9 MPa, where ice Ih gives way to ice III
-const TRIPLE_POINT = { [TEMPERATURE]: 273.16, [PRESSURE]: 611.657 }; // role: triple_point
-const CRITICAL_POINT = { [TEMPERATURE]: 647.096, [PRESSURE]: 22.064e6 }; // role: critical_point
-const GAS_CONSTANT = 8.314; // J/(mol K)
-const ICE_IH_LIMIT = 209.9e6; // Pa, the ice Ih–ice III–liquid triple point
-const WAGNER_PRUSS = [
-  [-7.85951783, 1],
-  [1.84408259, 1.5],
-  [-11.7866497, 3],
-  [22.6807411, 3.5],
-  [-15.9618719, 4],
-  [1.80122502, 7.5],
-]; // [coefficient, exponent of 1 − T/Tc]
+const data = (() => {
+  const tTriple = 273.16; // K
+  const pTriple = 611.657; // Pa
+  const tCritical = 647.096; // K
+  const pCritical = 22.064e6; // Pa
+  const gasConstant = 8.314; // J/(mol K)
+  const iceIhLimit = 209.9e6; // Pa, the ice Ih–ice III–liquid triple point
+  const wagnerPruss = [
+    [-7.85951783, 1],
+    [1.84408259, 1.5],
+    [-11.7866497, 3],
+    [22.6807411, 3.5],
+    [-15.9618719, 4],
+    [1.80122502, 7.5],
+  ]; // [coefficient, exponent of 1 − T/Tc]
+  const n = 60; // samples per boundary curve
+  const melting = Array.from({ length: n }, (_, i) => {
+    const p = 10 ** (Math.log10(pTriple) + (i * (Math.log10(iceIhLimit) - Math.log10(pTriple))) / (n - 1));
+    return { [BOUNDARY]: MELTING, [TEMPERATURE]: tTriple * (1 + (p - pTriple) / -395.2e6) ** (1 / 9), [PRESSURE]: p };
+  });
+  const vaporization = Array.from({ length: n }, (_, i) => {
+    const temp = tTriple + (i * (tCritical - tTriple)) / (n - 1);
+    const tau = Math.max(0, 1 - temp / tCritical); // never below 0, where the fractional powers are undefined
+    const lnRatio = (tCritical / temp) * wagnerPruss.reduce((sum, [a, e]) => sum + a * tau ** e, 0);
+    return { [BOUNDARY]: VAPORIZATION, [TEMPERATURE]: temp, [PRESSURE]: pCritical * Math.exp(lnRatio) };
+  });
+  const sublimation = Array.from({ length: n }, (_, i) => {
+    const temp = 200 + (i * (tTriple - 200)) / (n - 1);
+    return { [BOUNDARY]: SUBLIMATION, [TEMPERATURE]: temp, [PRESSURE]: pTriple * Math.exp((-51000 / gasConstant) * (1 / temp - 1 / tTriple)) };
+  });
+  return [...melting, ...vaporization, ...sublimation];
+})();
+
+// Plot: reads only data and the constants above
+const rows = data.filter((d) => d[TEMPERATURE] != null && d[PRESSURE] != null);
+const boundaryNames = [...new Set(rows.map((d) => d[BOUNDARY]))];
+const boundaries = boundaryNames.map((name) => {
+  const own = rows.filter((d) => d[BOUNDARY] === name).sort((a, b) => a[TEMPERATURE] - b[TEMPERATURE]);
+  return { name, temperature: own.map((d) => d[TEMPERATURE]), pressure: own.map((d) => d[PRESSURE]) };
+});
+
+// Critical point: the hottest row, where the vaporization curve ends. Triple point: the lowest-pressure row
+// of the first boundary, where the melting curve starts
+const extreme = (list, key, sign) => list.reduce((best, d) => (sign * (d[key] - best[key]) > 0 ? d : best));
+const CRITICAL_POINT = extreme(rows, TEMPERATURE, 1);
+const TRIPLE_POINT = extreme(rows.filter((d) => d[BOUNDARY] === boundaryNames[0]), PRESSURE, -1);
+const fmt = (v) => v.toLocaleString("en-US", { maximumFractionDigits: 3 });
 const TT = TRIPLE_POINT[TEMPERATURE];
 const PT = TRIPLE_POINT[PRESSURE];
 const TC = CRITICAL_POINT[TEMPERATURE];
 const PC = CRITICAL_POINT[PRESSURE];
-const N_CURVE = 60; // samples per boundary curve
-const melting = Array.from({ length: N_CURVE }, (_, i) => {
-  const p = 10 ** (Math.log10(PT) + (i * (Math.log10(ICE_IH_LIMIT) - Math.log10(PT))) / (N_CURVE - 1));
-  return { [BOUNDARY]: "Solid–liquid (melting)", [TEMPERATURE]: TT * (1 + (p - PT) / -395.2e6) ** (1 / 9), [PRESSURE]: p };
-});
-const vaporization = Array.from({ length: N_CURVE }, (_, i) => {
-  const temp = TT + (i * (TC - TT)) / (N_CURVE - 1);
-  const tau = Math.max(0, 1 - temp / TC); // never below 0, where the fractional powers are undefined
-  const lnRatio = (TC / temp) * WAGNER_PRUSS.reduce((sum, [a, e]) => sum + a * tau ** e, 0);
-  return { [BOUNDARY]: "Liquid–gas (vaporization)", [TEMPERATURE]: temp, [PRESSURE]: PC * Math.exp(lnRatio) };
-});
-const sublimation = Array.from({ length: N_CURVE }, (_, i) => {
-  const temp = 200 + (i * (TT - 200)) / (N_CURVE - 1);
-  return { [BOUNDARY]: "Solid–gas (sublimation)", [TEMPERATURE]: temp, [PRESSURE]: PT * Math.exp((-51000 / GAS_CONSTANT) * (1 / temp - 1 / TT)) };
-});
-const data = [...melting, ...vaporization, ...sublimation];
 
-// Plot: reads only data and the constants above
-const boundaryNames = [...new Set(data.map((d) => d[BOUNDARY]))];
-const boundaries = boundaryNames.map((name) => {
-  const rows = data.filter((d) => d[BOUNDARY] === name).sort((a, b) => a[TEMPERATURE] - b[TEMPERATURE]);
-  return { name, temperature: rows.map((d) => d[TEMPERATURE]), pressure: rows.map((d) => d[PRESSURE]) };
-});
-
-const allT = [...data.map((d) => d[TEMPERATURE]), TRIPLE_POINT[TEMPERATURE], CRITICAL_POINT[TEMPERATURE]];
-const allLogP = [...data.map((d) => d[PRESSURE]), TRIPLE_POINT[PRESSURE], CRITICAL_POINT[PRESSURE]].map((p) => Math.log10(p));
+const allT = [...rows.map((d) => d[TEMPERATURE]), TRIPLE_POINT[TEMPERATURE], CRITICAL_POINT[TEMPERATURE]];
+const allLogP = [...rows.map((d) => d[PRESSURE]), TRIPLE_POINT[PRESSURE], CRITICAL_POINT[PRESSURE]].map((p) => Math.log10(p));
 const tSpan = Math.max(...allT) - Math.min(...allT);
 const xMin = Math.min(...allT) - tSpan * X_PAD_LEFT;
 const xMax = Math.max(...allT) + tSpan * X_PAD_RIGHT;
@@ -92,7 +109,7 @@ const regionAnchors = [
 ];
 
 const TITLE = "Water · phase-diagram-pt · javascript · muix · anyplot.ai";
-const SUBTITLE = `${data.length} boundary points on ${boundaries.length} curves · pressure on a log scale over ${Math.round(logMax - logMin)} decades`;
+const SUBTITLE = `${rows.length} boundary points on ${boundaries.length} curves · pressure on a log scale over ${Math.round(logMax - logMin)} decades`;
 
 function PhaseAnnotations() {
   const xScale = useXScale("x-0");
@@ -125,7 +142,7 @@ function PhaseAnnotations() {
         {TRIPLE_LABEL}
       </text>
       <text x={tripleX + 16} y={tripleY + 44} fill={t.inkSoft} fontSize={14}>
-        {TRIPLE_POINT[TEMPERATURE]} {tUnit}, {TRIPLE_POINT[PRESSURE].toLocaleString("en-US")} {pUnit}
+        {fmt(TT)} {tUnit}, {fmt(PT)} {pUnit}
       </text>
 
       <rect
@@ -142,7 +159,7 @@ function PhaseAnnotations() {
         {CRITICAL_LABEL}
       </text>
       <text x={criticalX - 18} y={criticalY - 16} fill={t.inkSoft} fontSize={14} textAnchor="end">
-        {CRITICAL_POINT[TEMPERATURE]} {tUnit}, {CRITICAL_POINT[PRESSURE].toLocaleString("en-US")} {pUnit}
+        {fmt(TC)} {tUnit}, {fmt(PC)} {pUnit}
       </text>
     </g>
   );
