@@ -49,8 +49,7 @@ const rand = () => {
 };
 const randNormal = () => Math.sqrt(-2 * Math.log(rand())) * Math.cos(2 * Math.PI * rand());
 
-const data: Array<Record<string, number | boolean>> = [];
-for (let i = 0; i < N_GENES; i++) {
+const data: Array<Record<string, number | boolean>> = Array.from({ length: N_GENES }, () => {
   // log2 baseMean: right-skewed gamma(3, 1.9), many low-count genes, long tail to ~15
   let a: number;
   do {
@@ -64,12 +63,12 @@ for (let i = 0; i < N_GENES; i++) {
   const m = trueLfc + se * randNormal();
   const sig = Math.abs(m) / se > Z_CUTOFF;
 
-  data.push({
+  return {
     [MEAN_EXPR]: a,
     [LFC]: m,
     [SIG]: sig,
-  });
-}
+  };
+});
 
 // Plot: reads only data and the constants above
 let minA = Infinity;
