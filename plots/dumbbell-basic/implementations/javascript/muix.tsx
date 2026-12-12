@@ -28,8 +28,8 @@ const X_AXIS_LABEL = "Satisfaction score (0–10)";
 
 // Columns: set these to your data's column names
 const CATEGORY = "Department"; // role: category
-const START_VALUE = "Before program (satisfaction score)"; // role: start_value
-const END_VALUE = "After program (satisfaction score)"; // role: end_value
+const START_VALUE = "Before program"; // role: start_value
+const END_VALUE = "After program"; // role: end_value
 
 // Data: replace this block with your own records
 const data = [
