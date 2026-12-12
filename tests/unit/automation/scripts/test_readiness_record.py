@@ -153,6 +153,16 @@ def test_the_hash_is_the_adapt_records_rule():
     )
     r_source = "#' anyplot.ai\n#' Quality: pending | Updated: 2026-12-05\nlibrary(ggplot2)\nx <- 1\n"
     julia_source = "# anyplot.ai\n# Quality: pending | Updated: 2026-12-07\n# comment\nusing CairoMakie\nx = 1\n"
+    js_source = (
+        "// anyplot.ai\n// Quality: pending | Updated: 2026-12-11\n//# anyplot-orientation: square\nconst x = 1;\n"
+    )
+    js_directive_first = (
+        "//# anyplot-orientation: square\n// anyplot.ai\n// Quality: 91/100 | Updated: 2026-12-11\nconst x = 1;\n"
+    )
+    js_stale = (
+        "// anyplot.ai\n// Quality: 85/100\n//# anyplot-orientation: square\n"
+        "// anyplot.ai\n// Quality: pending\nconst x = 1;\n"
+    )
     samples = [
         NEW.decode(),
         PREV.decode(),
@@ -171,9 +181,16 @@ def test_the_hash_is_the_adapt_records_rule():
         "# anyplot.ai\r\n#\r",
         "# anyplot.ai\n#= block =#\nx = 1\n",
         "# missing anchor\nx = 1\n",
+        js_source,
+        js_directive_first,
+        js_stale,
+        js_source.replace("\n", "\r\n"),
+        "// anyplot.ai\n// Quality: pending\n// code comment\nconst x = 1;\n",
+        "// only a header without quality",
+        "//# anyplot-orientation: square",
     ]
     for text in samples:
-        for language in (None, "python", "r", "julia"):
+        for language in (None, "python", "r", "julia", "javascript"):
             assert (
                 code_sha256(text, language)
                 == smoke_run.code_sha256(text, language)
@@ -183,8 +200,14 @@ def test_the_hash_is_the_adapt_records_rule():
     assert code_sha256(julia_source, "julia") == code_sha256(
         julia_source.replace("pending", "91/100").replace("# comment\n", ""), "julia"
     )
-    # The Julia rule follows the caller's language, never the text: without it the same lines stay in the hash.
+    assert (
+        code_sha256(js_source, "javascript")
+        == code_sha256(js_directive_first, "javascript")
+        == code_sha256(js_stale, "javascript")
+    )
+    # The Julia and JavaScript rules follow the caller's language, never the text.
     assert code_sha256(julia_source) != code_sha256(julia_source, "julia")
+    assert code_sha256(js_source) != code_sha256(js_source, "javascript")
     assert code_sha256(NEW.decode()) == code_sha256(NEW.decode().replace("pending", "91/100"))
     assert code_sha256(NEW.decode()) != code_sha256(NEW.decode() + "x = 1\n")
 

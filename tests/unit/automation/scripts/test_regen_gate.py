@@ -3403,7 +3403,7 @@ class TestAdaptRoute:
         ("adapt", "why"),
         [
             ({"language": "other"}, "not_python"),
-            ({"language": "javascript"}, "not_python"),
+            ({"language": "go"}, "not_python"),
             ({"new": None}, "no_record"),
             ({"prev": None}, "no_record"),
             ({"new": _adapt_record("new", "pass", v=2)}, "record_invalid"),
@@ -3413,6 +3413,7 @@ class TestAdaptRoute:
             ({"prev": _adapt_record("prev", "fail", lib="seaborn")}, "record_invalid"),
             ({"new": _adapt_record("new", "pass", language="r")}, "record_invalid"),
             ({"new": _adapt_record("new", "pass", language="julia")}, "record_invalid"),
+            ({"new": _adapt_record("new", "pass", language="javascript")}, "record_invalid"),
             ({"new": {**_adapt_record("new", "pass"), "status": "maybe"}}, "record_invalid"),
             ({"new": _adapt_record("new", "pass", v=True)}, "record_invalid"),
             ({"prev": ["fail"]}, "record_invalid"),
@@ -3519,7 +3520,7 @@ class TestAdaptRoute:
         assert _why(_adapt_inp(adapt=_adapt(prev="pass", pair=None))) == "prev_passes"
         assert _why(_adapt_inp(adapt=_adapt(new="fail", pair=None))) == "new_fails"
         assert _why(_adapt_inp(adapt=_adapt(new="unknown", prev="pass"))) == "new_unknown"
-        assert _why(_adapt_inp(adapt=_adapt(language="javascript", new=None))) == "not_python"
+        assert _why(_adapt_inp(adapt=_adapt(language="go", new=None))) == "not_python"
         assert _why(_adapt_inp(canvas_failed=True, prev_source=None)) == "no_sources"
         light = _pair(light=_identity(0.3, new_size=(3200, 1799)), dark=_identity(0.3))
         assert _why(_adapt_inp(adapt=_adapt(pair=light))) == "size_changed"
@@ -3566,7 +3567,7 @@ class TestAdaptRoute:
         static = adapt_assess(_adapt_inp(adapt=_adapt(prev="unknown", new="fail")), None)
         assert (static.regression, static.static_regression, static.why) == (True, True, "prev_unknown")
         for adapt in (
-            _adapt(prev="pass", new="fail", language="javascript"),
+            _adapt(prev="pass", new="fail", language="go"),
             _adapt(prev="pass", new=_adapt_record("new", "fail", v=2)),
             _adapt(prev="pass", new=None),
             _adapt(prev="pass", new="unknown"),
@@ -3880,7 +3881,7 @@ class TestFormPath:
                 prev=_adapt_record("prev", "fail"),
                 pair=_DIFFERENT,
             ),
-            _adapt(language="javascript", pair=_DIFFERENT),
+            _adapt(language="go", pair=_DIFFERENT),
         ],
         ids=["prev-other-spec", "new-other-lib", "status-not-derived", "not-python"],
     )
@@ -3991,7 +3992,7 @@ class TestChangeRequestPath:
             (_adapt(prev="pass", pair=None), "the render pair from impl-generate is missing"),
             (_adapt(prev="pass", new=None), "an adaptability record is missing"),
             (_adapt(prev=_adapt_record("prev", "pass", spec="scatter-basic")), "malformed or names another pair"),
-            (_adapt(prev="pass", language="javascript"), "only Python, R, and Julia implementations"),
+            (_adapt(prev="pass", language="go"), "only Python, R, Julia, and JavaScript implementations"),
         ],
         ids=[
             "identity-both",
@@ -4003,7 +4004,7 @@ class TestChangeRequestPath:
             "no-pair",
             "no-record",
             "foreign",
-            "javascript",
+            "go",
         ],
     )
     def test_renders_not_shown_the_same_keep(self, adapt, why):
@@ -4191,7 +4192,7 @@ class TestAdaptRegression:
             {"prev": "fail", "new": "fail"},
             {"prev": "pass", "new": "unknown"},
             {"prev": "pass", "new": None},
-            {"prev": "pass", "new": "fail", "language": "javascript"},
+            {"prev": "pass", "new": "fail", "language": "go"},
             {"prev": _adapt_record("prev", "pass", lib="seaborn"), "new": "fail"},
             {"prev": "unknown", "new": "unknown"},
             {"prev": "unknown", "new": "pass"},
@@ -4295,8 +4296,8 @@ class TestAdaptRecord:
             (_adapt(), False),  # adapt input without the flag: the route did not hold before the review
             (AdaptInput(route_held=True), True),
             (AdaptInput(), None),
-            (AdaptInput(language="javascript"), None),
-            (AdaptInput(language="javascript", new_error="missing"), None),
+            (AdaptInput(language="go"), None),
+            (AdaptInput(language="go", new_error="missing"), None),
         ],
     )
     def test_route_pre_review(self, adapt, expected):
@@ -4321,7 +4322,7 @@ class TestAdaptRecord:
         assert record["adapt"]["why"] == "no_record" and validate_record(record) == []
 
     def test_not_python(self):
-        result = decide(_inp(adapt=AdaptInput(language="javascript")))
+        result = decide(_inp(adapt=AdaptInput(language="go")))
         assert self._record(result, score=85, prev_stored=90)["adapt"]["why"] == "not_python"
 
     def test_a_size_change_records_a_null_fraction(self):
@@ -4406,7 +4407,7 @@ class TestAdaptSummary:
 
     def test_no_line_without_adapt_input(self):
         assert "Adapt route" not in render_summary(decide(_inp()), "90", 85)
-        assert "Adapt route" not in render_summary(decide(_inp(adapt=AdaptInput(language="javascript"))), "90", 85)
+        assert "Adapt route" not in render_summary(decide(_inp(adapt=AdaptInput(language="go"))), "90", 85)
 
     def test_every_reason_has_a_text(self):
         for why in ADAPT_WHY:
@@ -4567,9 +4568,9 @@ class TestAdaptCli:
         assert record["adapt"]["why"] == "no_record" and record["adapt"]["route_pre_review"] is None
 
     def test_a_non_python_pair_records_not_python(self, tmp_path, monkeypatch, capsys):
-        (tmp_path / "prev.js").write_text("const x = 1;\n", encoding="utf-8")
-        (tmp_path / "d3.js").write_text("const x = 2;\n", encoding="utf-8")
-        extra = ["--prev-impl", str(tmp_path / "prev.js"), "--new-impl", str(tmp_path / "d3.js")]
+        (tmp_path / "prev.go").write_text("package main\n", encoding="utf-8")
+        (tmp_path / "gonum.go").write_text("package main\nvar x = 1\n", encoding="utf-8")
+        extra = ["--prev-impl", str(tmp_path / "prev.go"), "--new-impl", str(tmp_path / "gonum.go")]
         notice, outputs, record = self._decide(tmp_path, monkeypatch, capsys, extra, adapt=False)
         assert "adapt_" not in notice
         assert outputs["adapt_why"] == "not_python" and record["adapt"]["why"] == "not_python"
@@ -4979,8 +4980,10 @@ class TestRAdaptGate:
         assert (both_r_cr.verdict, both_r_cr.code) == (KEEP, "no_visible_improvement")
         assert "malformed or names another pair" in both_r_cr.reason
 
-        js_rec = {**_r_adapt_record("new", "pass"), "language": "javascript"}
-        assert adapt_record_problem(js_rec, "new", ADAPT_SPEC, R_LIB) == "language is not one of python, r, julia"
+        go_rec = {**_r_adapt_record("new", "pass"), "language": "go"}
+        assert adapt_record_problem(go_rec, "new", ADAPT_SPEC, R_LIB) == (
+            "language is not one of python, r, julia, javascript"
+        )
 
         # Without --new-impl (language=None), a mixed-language pair of otherwise valid records still fails closed.
         py_prev = {**_r_adapt_record("prev", "fail"), "language": "python"}
@@ -5001,8 +5004,8 @@ class TestRAdaptGate:
         assert (mixed_cr.verdict, mixed_cr.code) == (KEEP, "no_visible_improvement")
         assert "malformed or names another pair" in mixed_cr.reason
 
-    @pytest.mark.parametrize(("language", "library", "ext"), [("javascript", "d3", "js")])
-    def test_javascript_records_stay_not_python(self, tmp_path, monkeypatch, capsys, language, library, ext):
+    @pytest.mark.parametrize(("language", "library", "ext"), [("go", "gonum", "go")])
+    def test_unknown_language_records_stay_not_python(self, tmp_path, monkeypatch, capsys, language, library, ext):
         new_rec = {**_r_adapt_record("new", "pass"), "lib": library, "language": language}
         prev_rec = {**_r_adapt_record("prev", "fail"), "lib": library, "language": language}
         pair_rec = _r_pair(library=library)
@@ -5035,7 +5038,7 @@ class TestRAdaptGate:
             )
         )
         assert (cr_res.verdict, cr_res.code) == (KEEP, "no_visible_improvement")
-        assert "only Python, R, and Julia implementations have the adaptability check" in cr_res.reason
+        assert "only Python, R, Julia, and JavaScript implementations have the adaptability check" in cr_res.reason
 
         sub = tmp_path / language
         sub.mkdir()
@@ -5356,7 +5359,7 @@ class TestJuliaAdaptGate:
         assert (stale_cr.verdict, stale_cr.code) == (KEEP, "no_visible_improvement")
         assert "made from other source versions" in stale_cr.reason
 
-    def test_julia_language_mismatches_and_javascript_not_python(self):
+    def test_julia_language_mismatches_and_unknown_language_not_python(self):
         r_for_julia = {**_julia_adapt_record("new", "pass"), "language": "r"}
         assert adapt_record_problem(r_for_julia, "new", ADAPT_SPEC, JULIA_LIB, "julia") == "language is not julia"
         assert _why(_julia_inp(adapt=_julia_adapt(new=r_for_julia))) == "record_invalid"
@@ -5389,18 +5392,414 @@ class TestJuliaAdaptGate:
         assessed = adapt_assess(_julia_inp(adapt=mixed), None)
         assert (assessed.why, assessed.new, assessed.prev, assessed.regression) == ("record_invalid", None, None, False)
 
-        js_adapt = AdaptInput(
-            library="d3",
-            language="javascript",
-            new={**_julia_adapt_record("new", "pass"), "lib": "d3", "language": "javascript"},
-            prev={**_julia_adapt_record("prev", "fail"), "lib": "d3", "language": "javascript"},
-            pair=_julia_pair(library="d3"),
+        go_adapt = AdaptInput(
+            library="gonum",
+            language="go",
+            new={**_julia_adapt_record("new", "pass"), "lib": "gonum", "language": "go"},
+            prev={**_julia_adapt_record("prev", "fail"), "lib": "gonum", "language": "go"},
+            pair=_julia_pair(library="gonum"),
             new_error=None,
             prev_error=None,
             pair_error=None,
         )
-        js_assessed = adapt_assess(_julia_inp(adapt=js_adapt, source_language="javascript"), None)
-        assert (js_assessed.why, js_assessed.counted, js_assessed.route_pre_review) == ("not_python", False, None)
+        go_assessed = adapt_assess(_julia_inp(adapt=go_adapt, source_language="go"), None)
+        assert (go_assessed.why, go_assessed.counted, go_assessed.route_pre_review) == ("not_python", False, None)
+
+
+JS_LIBS = (("d3", "js"), ("muix", "tsx"))
+JS_PREV_SOURCE = (
+    "// anyplot.ai\n"
+    "// bar-grouped: Grouped Bar Chart\n"
+    "// Library: d3 7.9.0 | JavaScript 22.22.3\n"
+    "// Quality: 87/100 | Updated: 2026-11-20\n"
+    "//# anyplot-orientation: landscape\n\n" + "".join(f"const v_{i} = {i};\n" for i in range(94))
+)
+JS_NEW_SOURCE = (
+    "// anyplot.ai\n"
+    "// bar-grouped: Grouped Bar Chart\n"
+    "// Library: d3 7.9.0 | JavaScript 22.22.3\n"
+    "// Quality: pending | Updated: 2026-12-11\n"
+    "//# anyplot-orientation: landscape\n\n" + "".join(f"const v_{i} = {i};\n" for i in range(104))
+)
+
+
+def _js_adapt_record(side: str, status: str, *, library: str = "d3", **overrides: Any) -> dict[str, Any]:
+    """A JavaScript adapt record built from JavaScript's `form.py check --out` (version 1) and JS smoke JSON."""
+    static, smoke = _SIDE_STATUSES[status]
+    record: dict[str, Any] = {
+        "v": 1,
+        "side": side,
+        "spec": ADAPT_SPEC,
+        "lib": library,
+        "language": "javascript",
+        "checker_version": 1,
+        "status": status,
+        "why": "-",
+        "lines": 100 if side == "prev" else 110,
+        "code_sha256": f"js51aa07{library}" if side == "prev" else f"js9b2f3c{library}",
+        "static": {
+            "library": library,
+            "status": static,
+            "exit": 0 if static == "pass" else 1,
+            "version": 1,
+            "shape": "table",
+            "color_role": "group",
+            "block": {"start": 12, "end": 22},
+            "constants": {"category": "QUARTER", "group": "PRODUCT_LINE", "value": "SALES"},
+            "findings": [],
+            "lines": [],
+        },
+        "smoke": {"status": smoke, "why": "-", "fresh": True, "failed": [], "advisory_failed": [], "results": []},
+    }
+    if side == "new":
+        record["selfcheck"] = {"attempts": 1, "first": "pass"}
+    record.update(overrides)
+    return record
+
+
+def _js_pair(
+    *, library: str = "d3", light: dict | None = None, dark: dict | None = None, **overrides: Any
+) -> dict[str, Any]:
+    """Render-pair record for a JavaScript library in the `core.smoke_run pair` schema."""
+    render = {"status": "ok", "size": [3200, 1800], "seconds": 2.9}
+    pair_rec: dict[str, Any] = {
+        "v": 1,
+        "tool": "agents.anyplot.code.profiles.javascript.smoke pair",
+        "library": library,
+        "themes": ["light", "dark"],
+        "new": {
+            "code_sha256": f"js9b2f3c{library}",
+            "renders": {"light": render, "dark": render},
+            "error": None,
+            "line": None,
+        },
+        "prev": {
+            "code_sha256": f"js51aa07{library}",
+            "renders": {"light": render, "dark": render},
+            "error": None,
+            "line": None,
+        },
+        "identity": {"light": light or _identity(0.0010), "dark": dark or _identity(0.0006)},
+        "status": "identical",
+        "why": "-",
+    }
+    pair_rec.update(overrides)
+    return pair_rec
+
+
+def _js_adapt(
+    *,
+    library: str = "d3",
+    new: Any = "pass",
+    prev: Any = "fail",
+    pair: Any = _FILE,
+    language: str | None = "javascript",
+    **fields: Any,
+) -> AdaptInput:
+    def load(value: Any, side: str) -> tuple[Any, str | None]:
+        if value is None:
+            return None, "missing"
+        return (_js_adapt_record(side, value, library=library), None) if isinstance(value, str) else (value, None)
+
+    new_value, new_error = load(new, "new")
+    prev_value, prev_error = load(prev, "prev")
+    pair_value, pair_error = (_js_pair(library=library), None) if pair is _FILE else load(pair, "pair")
+    return AdaptInput(
+        library=library,
+        language=language,
+        new=new_value,
+        prev=prev_value,
+        pair=pair_value,
+        new_error=new_error,
+        prev_error=prev_error,
+        pair_error=pair_error,
+        **fields,
+    )
+
+
+def _js_inp(
+    score: int | None = 85,
+    regen: Any = _FILE,
+    *,
+    library: str = "d3",
+    adapt: AdaptInput | None = None,
+    **overrides: Any,
+) -> GateInput:
+    fields: dict[str, Any] = {
+        "spec_id": ADAPT_SPEC,
+        "score": score,
+        "regen": _regen(improvements=[]) if regen is _FILE else regen,
+        "known_weakness_ids": KNOWN,
+        "new_checklist": NEW_CHECKLIST,
+        "prev_source": JS_PREV_SOURCE,
+        "new_source": JS_NEW_SOURCE,
+        "source_language": "javascript",
+        "adapt": adapt or _js_adapt(library=library),
+    }
+    fields.update(overrides)
+    return GateInput(**fields)
+
+
+class TestJavaScriptAdaptGate:
+    """JavaScript (`.js` libraries and `muix.tsx`) pairs through the adapt route, form path, change-request path, and regressions."""
+
+    @pytest.mark.parametrize(("library", "ext"), JS_LIBS)
+    def test_javascript_pair_routes_without_and_with_review(self, library, ext):
+        assert source_language(f"plots/{ADAPT_SPEC}/implementations/javascript/{library}.{ext}") == "javascript"
+        unreviewed = decide(
+            _js_inp(
+                score=None,
+                regen=None,
+                library=library,
+                adapt=_js_adapt(library=library, review_skipped=True, route_held=True),
+            )
+        )
+        assert (unreviewed.verdict, unreviewed.code) == (MERGE, "adapt_identity")
+        assert unreviewed.adapt is not None
+        assert (unreviewed.adapt.why, unreviewed.adapt.counted, unreviewed.adapt.review) == ("route", True, "skipped")
+        assert (unreviewed.adapt.version, unreviewed.adapt.route_pre_review) == (1, True)
+
+        reviewed = decide(_js_inp(library=library))
+        assert (reviewed.verdict, reviewed.code) == (MERGE, "adapt_identity")
+        assert reviewed.adapt is not None
+        assert (reviewed.adapt.why, reviewed.adapt.counted, reviewed.adapt.review) == ("route", True, "ran")
+        assert reviewed.adapt.route_pre_review is False
+        record = build_record(reviewed, spec_id=ADAPT_SPEC, library=library, score=85, prev_stored=87)
+        assert record["lib"] == library and record["adapt"]["counted"] is True and validate_record(record) == []
+
+    @pytest.mark.parametrize(("library", "other_js_lib"), [("d3", "chartjs"), ("muix", "echarts")])
+    def test_javascript_records_of_another_side_spec_or_sibling_js_library_never_open_the_route(
+        self, library, other_js_lib
+    ):
+        for new, prev, expected_why in (
+            (_js_adapt_record("prev", "pass", library=library), "fail", "record_invalid"),
+            ("pass", _js_adapt_record("new", "fail", library=library), "record_invalid"),
+            (_js_adapt_record("new", "pass", library=library, spec="other-spec"), "fail", "record_invalid"),
+            ("pass", _js_adapt_record("prev", "fail", library=other_js_lib), "record_invalid"),
+            (_js_adapt_record("new", "pass", library=other_js_lib), "fail", "record_invalid"),
+        ):
+            result = decide(_js_inp(library=library, adapt=_js_adapt(library=library, new=new, prev=prev)))
+            assert result.adapt is not None
+            assert (result.adapt.why, result.adapt.counted) == (expected_why, False)
+            assert result.code != "adapt_identity"
+
+        sibling_pair = _js_pair(library=other_js_lib)
+        pair_res = decide(_js_inp(library=library, adapt=_js_adapt(library=library, pair=sibling_pair)))
+        assert pair_res.adapt is not None and (pair_res.adapt.why, pair_res.adapt.counted) == ("pair_missing", False)
+
+    @pytest.mark.parametrize(("library", "ext"), JS_LIBS)
+    def test_javascript_pair_cli_adapt_route_and_decide(self, tmp_path, monkeypatch, capsys, library, ext):
+        (tmp_path / "adapt-new.json").write_text(
+            json.dumps(_js_adapt_record("new", "pass", library=library)), encoding="utf-8"
+        )
+        (tmp_path / "adapt-prev.json").write_text(
+            json.dumps(_js_adapt_record("prev", "fail", library=library)), encoding="utf-8"
+        )
+        (tmp_path / "pair.json").write_text(json.dumps(_js_pair(library=library)), encoding="utf-8")
+        (tmp_path / f"anyplot-prev-impl.{ext}").write_text(JS_PREV_SOURCE, encoding="utf-8")
+        (tmp_path / f"{library}.{ext}").write_text(JS_NEW_SOURCE, encoding="utf-8")
+        flags = [
+            "--adapt-new",
+            str(tmp_path / "adapt-new.json"),
+            "--adapt-prev",
+            str(tmp_path / "adapt-prev.json"),
+            "--adapt-pair",
+            str(tmp_path / "pair.json"),
+            "--prev-impl",
+            str(tmp_path / f"anyplot-prev-impl.{ext}"),
+            "--new-impl",
+            str(tmp_path / f"{library}.{ext}"),
+        ]
+        route_out = tmp_path / "route_out"
+        monkeypatch.setenv("GITHUB_OUTPUT", str(route_out))
+        assert main(["adapt-route", "--spec-id", ADAPT_SPEC, "--library", library, *flags]) == 0
+        capsys.readouterr()
+        assert _outputs(route_out) == {
+            "adapt_route": "true",
+            "adapt_why": "route",
+            "adapt_prev": "fail",
+            "adapt_new": "pass",
+        }
+
+        decide_out = tmp_path / "decide_out"
+        monkeypatch.setenv("GITHUB_OUTPUT", str(decide_out))
+        (tmp_path / "review_regen.json").write_text(json.dumps(_regen(improvements=[])), encoding="utf-8")
+        (tmp_path / "review_checklist.json").write_text(json.dumps(_checklist_json(NEW_CHECKLIST)), encoding="utf-8")
+        record_path = tmp_path / "record.json"
+        args = [
+            "decide",
+            "--spec-id",
+            ADAPT_SPEC,
+            "--library",
+            library,
+            "--score",
+            "85",
+            "--prev-stored",
+            "87",
+            "--regen-json",
+            str(tmp_path / "review_regen.json"),
+            "--prev-renders",
+            "available",
+            "--record-out",
+            str(record_path),
+            *flags,
+        ]
+        assert main(args) == 0
+        capsys.readouterr()
+        outputs = _outputs(decide_out)
+        assert (outputs["verdict"], outputs["code"], outputs["adapt_counted"], outputs["adapt_why"]) == (
+            "merge",
+            "adapt_identity",
+            "true",
+            "route",
+        )
+        record = json.loads(record_path.read_text(encoding="utf-8"))
+        assert record["lib"] == library and record["code"] == "adapt_identity"
+        assert validate_record(record) == []
+
+    @pytest.mark.parametrize(("library", "ext"), JS_LIBS)
+    def test_javascript_pair_carries_on_form_path_when_renders_differ(self, library, ext):
+        different = _js_pair(library=library, light=_identity(0.02), dark=_identity(0.15), status="different")
+        result = decide(_js_inp(library=library, adapt=_js_adapt(library=library, pair=different)))
+        assert (result.verdict, result.code) == (MERGE, "adapt_form")
+        assert result.adapt is not None and (result.adapt.why, result.adapt.counted) == ("identity_both", False)
+
+    @pytest.mark.parametrize(("library", "ext"), JS_LIBS)
+    def test_javascript_pair_carries_on_change_request_path(self, library, ext):
+        regen = _regen(improvements=[], change_request_applied=True)
+        result = decide(
+            _js_inp(
+                regen=regen, library=library, change_request_present=True, adapt=_js_adapt(library=library, prev="pass")
+            )
+        )
+        assert (result.verdict, result.code) == (MERGE, "change_request_identity")
+        assert result.adapt is not None and (result.adapt.why, result.adapt.counted) == ("prev_passes", False)
+
+    @pytest.mark.parametrize(("library", "ext"), JS_LIBS)
+    def test_javascript_adapt_regression_keeps_full_and_static_only(self, library, ext):
+        full = decide(
+            _js_inp(
+                regen=_regen(), library=library, adapt=_js_adapt(library=library, prev="pass", new="fail", pair=None)
+            )
+        )
+        assert (full.verdict, full.code) == (KEEP, "adapt_regression")
+        assert full.adapt is not None and (full.adapt.regression, full.adapt.static_regression) == (True, False)
+
+        prev_unknown = _js_adapt_record("prev", "unknown", library=library)
+        static_only = decide(
+            _js_inp(
+                regen=_regen(),
+                library=library,
+                adapt=_js_adapt(library=library, prev=prev_unknown, new="fail", pair=None),
+            )
+        )
+        assert (static_only.verdict, static_only.code) == (KEEP, "adapt_regression")
+        assert static_only.adapt is not None
+        assert (static_only.adapt.regression, static_only.adapt.static_regression) == (True, True)
+
+    @pytest.mark.parametrize(("library", "ext"), JS_LIBS)
+    def test_javascript_records_refuse_crafted_status_stale_smoke_and_missing_or_stale_pair(self, library, ext):
+        base_new = _js_adapt_record("new", "pass", library=library)
+        for static_status, smoke_status in (("pass", "missing"), ("pass", "stale"), ("fail", "pass")):
+            crafted = {
+                **base_new,
+                "static": {**base_new["static"], "status": static_status},
+                "smoke": {**base_new["smoke"], "status": smoke_status},
+            }
+            assert adapt_record_problem(crafted, "new", ADAPT_SPEC, library, "javascript") == (
+                "status does not follow from static and smoke"
+            )
+            crafted_res = decide(_js_inp(library=library, adapt=_js_adapt(library=library, new=crafted)))
+            assert (crafted_res.verdict, crafted_res.code) == (KEEP, "no_visible_improvement")
+            assert crafted_res.adapt is not None and crafted_res.adapt.why == "record_invalid"
+
+        base_new_unk = _js_adapt_record("new", "unknown", library=library)
+        base_prev_unk = _js_adapt_record("prev", "unknown", library=library)
+        stale_new = {**base_new_unk, "smoke": {**base_new_unk["smoke"], "status": "stale", "fresh": False}}
+        stale_prev = {**base_prev_unk, "smoke": {**base_prev_unk["smoke"], "status": "stale", "fresh": False}}
+        assert _why(_js_inp(library=library, adapt=_js_adapt(library=library, new=stale_new))) == "new_unknown"
+        assert _why(_js_inp(library=library, adapt=_js_adapt(library=library, prev=stale_prev))) == "prev_unknown"
+        assert decide(_js_inp(library=library, adapt=_js_adapt(library=library, new=stale_new))).verdict == KEEP
+
+        assert _why(_js_inp(library=library, adapt=_js_adapt(library=library, pair=None))) == "pair_missing"
+        missing_cr = decide(
+            _js_inp(
+                regen=_regen(improvements=[], change_request_applied=True),
+                library=library,
+                change_request_present=True,
+                adapt=_js_adapt(library=library, prev="pass", pair=None),
+            )
+        )
+        assert (missing_cr.verdict, missing_cr.code) == (KEEP, "no_visible_improvement")
+        assert "the render pair from impl-generate is missing" in missing_cr.reason
+
+        base_pair = _js_pair(library=library)
+        stale_pair = _js_pair(library=library, new={**base_pair["new"], "code_sha256": "other_sha"})
+        assert _why(_js_inp(library=library, adapt=_js_adapt(library=library, pair=stale_pair))) == "pair_stale"
+        stale_cr = decide(
+            _js_inp(
+                regen=_regen(improvements=[], change_request_applied=True),
+                library=library,
+                change_request_present=True,
+                adapt=_js_adapt(library=library, prev="pass", pair=stale_pair),
+            )
+        )
+        assert (stale_cr.verdict, stale_cr.code) == (KEEP, "no_visible_improvement")
+        assert "made from other source versions" in stale_cr.reason
+
+    def test_javascript_language_mismatches_and_unknown_language_not_python(self):
+        jl_for_js = {**_js_adapt_record("new", "pass", library="d3"), "language": "julia"}
+        assert adapt_record_problem(jl_for_js, "new", ADAPT_SPEC, "d3", "javascript") == "language is not javascript"
+        assert _why(_js_inp(library="d3", adapt=_js_adapt(library="d3", new=jl_for_js))) == "record_invalid"
+
+        js_for_jl = {**_julia_adapt_record("new", "pass"), "language": "javascript"}
+        assert adapt_record_problem(js_for_jl, "new", ADAPT_SPEC, JULIA_LIB, "julia") == "language is not julia"
+        assert _why(_julia_inp(adapt=_julia_adapt(new=js_for_jl))) == "record_invalid"
+
+        both_jl_under_js = _js_adapt(
+            library="d3",
+            language="javascript",
+            new=jl_for_js,
+            prev={**_js_adapt_record("prev", "fail", library="d3"), "language": "julia"},
+        )
+        assert _why(_js_inp(library="d3", adapt=both_jl_under_js)) == "record_invalid"
+        both_jl_cr = decide(
+            _js_inp(
+                regen=_regen(improvements=[], change_request_applied=True),
+                library="d3",
+                change_request_present=True,
+                adapt=_js_adapt(
+                    library="d3",
+                    language="javascript",
+                    new=jl_for_js,
+                    prev={**_js_adapt_record("prev", "pass", library="d3"), "language": "julia"},
+                ),
+            )
+        )
+        assert (both_jl_cr.verdict, both_jl_cr.code) == (KEEP, "no_visible_improvement")
+        assert "malformed or names another pair" in both_jl_cr.reason
+
+        mixed = _js_adapt(
+            library="d3",
+            language=None,
+            new=_js_adapt_record("new", "pass", library="d3"),
+            prev={**_js_adapt_record("prev", "fail", library="d3"), "language": "julia"},
+        )
+        assessed = adapt_assess(_js_inp(library="d3", adapt=mixed), None)
+        assert (assessed.why, assessed.new, assessed.prev, assessed.regression) == ("record_invalid", None, None, False)
+
+        go_adapt = AdaptInput(
+            library="gonum",
+            language="go",
+            new={**_js_adapt_record("new", "pass", library="gonum"), "language": "go"},
+            prev={**_js_adapt_record("prev", "fail", library="gonum"), "language": "go"},
+            pair=_js_pair(library="gonum"),
+            new_error=None,
+            prev_error=None,
+            pair_error=None,
+        )
+        go_assessed = adapt_assess(_js_inp(library="gonum", adapt=go_adapt, source_language="go"), None)
+        assert (go_assessed.why, go_assessed.counted, go_assessed.route_pre_review) == ("not_python", False, None)
 
 
 # ---------------------------------------------------------------------------

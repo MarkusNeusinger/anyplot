@@ -3,8 +3,9 @@
 
 Standard library only. ``impl-review.yml`` "Adaptability check (record-only)"
 runs it from the copy it takes at its own ref (``$RUNNER_TEMP/regen-tools/``),
-once per side of a Python or R pair (a Julia pair once the workflows run the
-Julia checks; the records it writes have the same form for all three):
+once per side of a Python, R, or Julia pair (a JavaScript pair once the
+workflows run the JavaScript checks; the records it writes have the same form
+for all four):
 
 - ``new``: the PR head's implementation. Always, for a checked library.
 - ``prev``: the predecessor from ``origin/main``. A regeneration only.
@@ -13,8 +14,9 @@ Each side combines two inputs into one JSON record
 (``docs/concepts/adaptable-code.md``, "The checks"):
 
 - ``static``: what the static checker (``adaptability_check.py check --out`` or
-  R's or Julia's ``form.py check --out``) wrote, verbatim, plus its exit code.
-  When the checker exits 2 or writes nothing, it is ``{"status": "error", "exit": N}``.
+  R's, Julia's, or JavaScript's ``form.py check --out``) wrote, verbatim, plus
+  its exit code. When the checker exits 2 or writes nothing, it is
+  ``{"status": "error", "exit": N}``.
 - ``smoke``: the perturbation smoke run impl-generate staged
   (``core.smoke_run run``, ``new-smoke.json`` or ``prev-smoke.json``), trimmed
   to its status, reason and failures. A missing or unreadable file is
@@ -58,10 +60,12 @@ artifact and the weekly review.
 
 ``code_sha256`` is byte for byte the function of ``core.smoke_run``: the
 SHA-256 of the source without its leading header (a Python docstring, a leading
-block of R ``#'`` lines, or for ``--language julia`` the leading run of ``#``
-comment lines), which the workflows rewrite (``Quality:``, ``Updated:``). The
-Julia rule follows the record's language, never the text. A unit test pins the
-three copies.
+block of R ``#'`` lines, for ``--language julia`` the leading run of ``#``
+comment lines, or for ``--language javascript`` the ``//`` header blocks that
+``impl_header.replace_js_header`` replaces while keeping ``//#`` directives),
+which the workflows rewrite (``Quality:``, ``Updated:``). The Julia and
+JavaScript rules follow the record's language, never the text. A unit test pins
+the three copies.
 
 Every value the notice prints is reduced to a token first: the smoke results
 come from the generation runner, where a model session had a shell.
@@ -119,14 +123,52 @@ def code_sha256(text: str, language: str | None = None) -> str:
 
     Workflows rewrite ``Quality:`` and ``Updated:`` in the header. For ``language="julia"`` the header is
     the leading run of ``#`` comment lines, which the writer replaces as a whole (its pattern, also in
-    ``render_hash.py``); every other source keeps the leading Python docstring or R ``#'`` rule. The
-    language comes from the caller, never from the text: a generated R or Python file can open with the
-    same ``# anyplot.ai`` lines as a Julia file and must keep its own rule. ``core.smoke_run``,
-    ``adapt_record.py``, and ``readiness_record.py`` keep byte-for-byte identical copies, pinned by tests.
+    ``render_hash.py``); for ``language="javascript"`` it is the leading ``//`` header block (and any stale
+    ``// anyplot.ai`` block among the leading lines) that ``impl_header.replace_js_header`` replaces while
+    keeping ``//#`` directives in the order the writer leaves them in; every other source keeps the leading
+    Python docstring or R ``#'`` rule. The language comes from the caller, never from the text: a generated
+    R or Python file can open with the same ``# anyplot.ai`` lines as a Julia file and must keep its own
+    rule. ``core.smoke_run``, ``adapt_record.py``, and ``readiness_record.py`` keep byte-for-byte identical
+    copies, pinned by tests.
     """
     if language == "julia":
         match = re.match(r"(?:#(?:[ \t][^\n]*|)\n)+", text)
         body = text[match.end() :].lstrip() if match else text.lstrip()
+    elif language == "javascript":
+        lines = text.splitlines(keepends=True)
+
+        def header_end(start: int) -> int:
+            end = start
+            while end < len(lines) and lines[end].startswith("//") and not lines[end].startswith("//#"):
+                end += 1
+                if re.fullmatch(r"//[ \t]*Quality:.*", lines[end - 1].rstrip("\r\n")):
+                    break
+            return end
+
+        i = 0
+        above: list[str] = []
+        while i < len(lines) and lines[i].startswith("//#"):
+            above.append(lines[i])
+            i += 1
+        i = header_end(i)
+        kept: list[str] = []
+        blanks: list[str] = []
+        while i < len(lines):
+            line = lines[i]
+            if not line.strip():
+                blanks.append(line)
+                i += 1
+            elif line.startswith("//#"):
+                kept += blanks
+                blanks = []
+                kept.append(line)
+                i += 1
+            elif re.fullmatch(r"//[ \t]*anyplot\.ai[ \t]*", line.rstrip("\r\n")):
+                blanks = []
+                i = header_end(i)
+            else:
+                break
+        body = "".join(above) + "".join(kept) + "".join(blanks) + "".join(lines[i:])
     elif text.startswith("#'"):
         pos = 0
         while text.startswith("#'", pos):

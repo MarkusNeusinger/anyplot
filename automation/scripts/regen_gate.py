@@ -92,11 +92,11 @@ data scenario and the encodings stay unchanged and the line bound holds;
 then the tolerance and the criterion floor apply as to any merge, and the
 merge carries the code ``adapt_form``. The *adapt regression* -- a predecessor that passes
 and a new source that fails -- turns any merge into keep
-(``adapt_regression``). The gate reads Python, R, and Julia records (``ADAPT_LANGUAGES``; other
-languages read as ``not_python``; impl-review writes Julia records once the workflows run the
-Julia checks, and until then a Julia pair reads ``no_record``) from the files impl-review writes
-and the render pair impl-generate stages (``--adapt-new``, ``--adapt-prev``, ``--adapt-pair``)
-and never renders; without them the route and the regression are off, so
+(``adapt_regression``). The gate reads Python, R, Julia, and JavaScript records (``ADAPT_LANGUAGES``;
+other languages read as ``not_python``; impl-review writes JavaScript records once the workflows run
+the JavaScript checks, and until then a JavaScript pair reads ``no_record``) from the files
+impl-review writes and the render pair impl-generate stages (``--adapt-new``, ``--adapt-prev``,
+``--adapt-pair``) and never renders; without them the route and the regression are off, so
 every older caller decides as before.
 
 The *change-request path* (``change_request_problem``) carries a change
@@ -988,7 +988,7 @@ ADAPT_SMOKE_STATUSES = ("pass", "fail", "skipped", "missing", "stale")
 # a unit test keeps the two equal).
 ADAPT_SMOKE_NOT_APPLICABLE = ("shape:generated", "shape:network")
 # The languages with a checker; any other reads as ``not_python``, never as a failure.
-ADAPT_LANGUAGES = ("python", "r", "julia")
+ADAPT_LANGUAGES = ("python", "r", "julia", "javascript")
 PAIR_STATUSES = ("identical", "different", "error")
 ADAPT_THEMES = ("light", "dark")
 # The largest share of differing pixels per theme. It equals
@@ -1057,7 +1057,8 @@ class AdaptInput:
     ``--adapt-prev`` and ``--adapt-pair``; each ``*_error`` is None when its
     file was read, else ``absent``, ``missing`` or ``unreadable``
     (``load_adapt_file``). ``language`` is ``source_language`` of
-    ``--new-impl`` (None without it). ``review_skipped`` is
+    ``--new-impl`` (``"unknown"`` for an unrecognized suffix, None without
+    ``--new-impl``). ``review_skipped`` is
     ``--review-skipped``: impl-review skipped the review on the owner's switch.
     ``route_held`` is ``--adapt-route-held``: impl-review's ``adapt-route``,
     before the review, said the route holds.
@@ -1649,7 +1650,7 @@ def change_request_text(inp: GateInput, result: GateResult) -> str:
 
 # What each reason means, for the PR comment's one-line summary of the route.
 ADAPT_WHY_TEXT = {
-    "not_python": "only Python, R, and Julia implementations have the adaptability check",
+    "not_python": "only Python, R, Julia, and JavaScript implementations have the adaptability check",
     "no_record": "an adaptability record is missing",
     "record_invalid": "an adaptability record is malformed or names another pair",
     "excluded": "the spec is excluded from the adaptability check",
@@ -4479,9 +4480,10 @@ def _adapt_input(args: argparse.Namespace, review_skipped: bool = False, route_h
     new, new_error = load_adapt_file(args.adapt_new)
     prev, prev_error = load_adapt_file(args.adapt_prev)
     pair, pair_error = load_adapt_file(args.adapt_pair)
+    language = (source_language(args.new_impl) or "unknown") if args.new_impl else None
     return AdaptInput(
         library=args.library,
-        language=source_language(args.new_impl),
+        language=language,
         new=new,
         prev=prev,
         pair=pair,
