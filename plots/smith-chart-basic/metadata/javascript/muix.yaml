@@ -2,60 +2,60 @@ library: muix
 language: javascript
 specification_id: smith-chart-basic
 created: '2026-09-02T06:17:08Z'
-updated: '2026-11-08T07:24:37Z'
-generated_by: claude-opus-5-5
-adopted_from: 7cbdd955f8a3f4ceb6f8a09193457c1c8740f96f (7cbdd955f8a3f4ceb6f8a09193457c1c8740f96f)
-workflow_run: 42458362416
+updated: '2026-12-12T22:25:01Z'
+generated_by: claude-sonnet
+workflow_run: 49033563696
 issue: 3792
-language_version: 22.23.4
-library_version: 9.17.0
+language_version: 22.23.5
+library_version: 9.18.1
 preview_url_light: https://storage.googleapis.com/anyplot-images/plots/smith-chart-basic/javascript/muix/plot-light.png
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/smith-chart-basic/javascript/muix/plot-dark.png
 preview_html_light: https://storage.googleapis.com/anyplot-images/plots/smith-chart-basic/javascript/muix/plot-light.html
 preview_html_dark: https://storage.googleapis.com/anyplot-images/plots/smith-chart-basic/javascript/muix/plot-dark.html
-quality_score: 87
+quality_score: 81
 review:
   strengths:
-  - 'Correct Smith chart geometry computed from first principles: resistance circles
-    at center r/(1+r) with radius 1/(1+r) and reactance arcs of radius 1/|x| from
-    the open-circuit point, all converging at the right end of the real axis inside
-    a true-circle |Γ|=1 boundary held square by equal margins'
+  - 'Correct Smith chart geometry from first principles: resistance circles centred
+    at r/(1+r) with radius 1/(1+r) and reactance arcs of radius 1/|x| from the open-circuit
+    point, all converging at the right end of the real axis inside a true-circle |Γ|=1
+    boundary held square by equal margins'
   - Impedance normalized to Z0 = 50 Ω and mapped through Γ = (z−1)/(z+1); the series
-    R-L-C antenna model swings through resonance near 3.56 GHz, so the locus crosses
-    the real axis just left of the matched center (Γ ≈ −0.08) and runs clockwise with
-    frequency as a passive load must
-  - Six frequency labels (1–6 GHz) are each tied to an ink-ringed dot on the locus
-    and placed on the side of the curve normal that keeps them clear of the locus,
-    the rim and the grid values; a page-colored halo keeps them legible where grid
+    R-L-C antenna model resonates near 3.56 GHz, so the locus crosses the real axis
+    just left of the matched centre and runs clockwise with frequency as a passive
+    load must
+  - Six frequency labels (1–6 GHz), each tied to a dot on the locus and kept clear
+    of the curve, the rim and the grid values, with a page-colored halo where grid
     arcs pass behind
-  - 'Clear visual hierarchy: heavy ink rim, soft inkSoft grid at 0.55 opacity, saturated
-    #009E73 locus at 3.5 px; normalized resistance values sit beside their circles
-    on the real axis and ±jx values outside the rim at each arc''s end'
-  - 'Uses the MUI X composition API idiomatically: ChartsContainer with hidden linear
-    axes provides the coordinate system and a custom child component reads it through
-    useXScale/useYScale, with skipAnimation set'
-  - Both themes are fully theme-adaptive through ANYPLOT_TOKENS (ink, inkSoft, pageBg),
-    with identical data colors
+  - 'Clear weight hierarchy: heavy ink rim, 0.55-opacity grid, saturated #009E73 locus
+    at 3.5 px; grid values sit on their own circle or arc'
+  - Fully theme-adaptive through ANYPLOT_TOKENS (ink, inkSoft, pageBg) with identical
+    data colors in both renders
   weaknesses:
-  - 'Suggestion: a few more frequency points near the tightest bend (around 1.5–2.5
-    GHz) would smooth the slight polygonal kinks visible along the lower arc of the
-    locus.'
-  - 'Suggestion: native MUI X tooltips are absent from the HTML view; a hover readout
-    of frequency and Z per point would add value in the interactive detail page.'
+  - 'LM-01 (code): the file draws its data itself — the locus path and the frequency
+    dots are hand-written SVG (lines 179–199) beside an empty series={[]} (line 224),
+    so MUI X supplies only the scales → hand the 41 Γ points to MUI X as a scatter
+    series (series=[{ type: ''scatter'', data: locus.map(p => ({ x: p.re, y: p.im
+    })) }] with ScatterPlot inside ChartsContainer) so the library makes the marks.
+    Likely cause: the whole chart built in the SmithChart component from useXScale/useYScale.'
+  - 'Suggestion: a few more frequency points near the tightest bend (about 1.5–2.5
+    GHz) would smooth the slight polygonal kinks along the lower arc of the locus.'
+  - 'Suggestion: a hover readout of frequency and Z per point would add value in the
+    interactive HTML view.'
   image_description: |-
     Light render (plot-light.png):
       Background: warm off-white #FAF8F1, 2400x2400 square canvas.
-      Chrome: bold dark title "smith-chart-basic · javascript · muix · anyplot.ai" (about 42% of width) with a softer subtitle "n = 41 points · Frequency (GHz) 1 to 6 · impedance normalized to Z₀ = 50 Ω, matched point at the centre"; heavy near-black rim circle; soft grey resistance circles (0.2, 0.5, 1, 2, 5) labelled on the real axis and reactance arcs (±j0.2 … ±j5) labelled outside the rim; small ink ring marks the matched center. All text readable dark-on-light.
-      Data: one connected #009E73 locus starting at 1 GHz near the lower-right rim, sweeping clockwise through the lower half, crossing the real axis just left of center, and ending at 6 GHz in the upper-right; six green dots with bold dark labels 1–6 GHz placed clear of the curve and rim.
+      Chrome: bold dark title "smith-chart-basic · javascript · muix · anyplot.ai" centred at the top, with a softer subtitle (n = 41 points, Frequency (GHz) 1 to 6, impedance normalized to Z0 = 50 Ω, matched point at the centre); heavy near-black |Γ|=1 rim drawn as a true circle; soft grey resistance circles labelled 0.2, 0.5, 1, 2, 5 along the real axis and reactance arcs labelled ±j0.2 … ±j5 just outside the rim, all converging at the right end of the real axis; a small ink ring marks the matched centre. All text is dark on light and readable.
+      Data: one connected #009E73 locus starting at 1 GHz near the lower-right rim, sweeping clockwise through the capacitive lower half, crossing the real axis just left of the centre and ending at 6 GHz in the inductive upper half; six green dots with semibold dark labels 1–6 GHz, each next to its dot and clear of the curve, the rim and the grid values.
       Legibility verdict: PASS
 
     Dark render (plot-dark.png):
       Background: warm near-black #1A1A17.
-      Chrome: title, subtitle, grid values and frequency labels flip to light ink; rim becomes light; grid arcs light grey and subtle but traceable. No dark-on-dark text anywhere.
-      Data: locus and dots identical #009E73 to the light render; only chrome flipped.
+      Chrome: title, subtitle, grid values and frequency labels flip to light ink; the rim is light; the grid stays subtle grey but traceable. No dark-on-dark text anywhere.
+      Data: locus and dots are the identical #009E73 of the light render; only the chrome flipped.
       Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
+      score: 30
       max: 30
       items:
       - id: VQ-01
@@ -63,15 +63,15 @@ review:
         score: 8
         max: 8
         passed: true
-        comment: Title 22 px, frequency labels 15 px semibold with halo, grid values
-          14 px, per the muix sizing guide; readable in both themes
+        comment: Title 22 px, frequency labels 15 px semibold with a page-colored
+          halo, grid values 14 px, per the muix sizing guide; readable in both themes
       - id: VQ-02
         name: No Overlap
         score: 6
         max: 6
         passed: true
-        comment: No text collisions; frequency labels clear of locus, rim and grid
-          values
+        comment: No text collisions; frequency labels clear of the locus, the rim
+          and the grid values
       - id: VQ-03
         name: Element Visibility
         score: 6
@@ -84,55 +84,57 @@ review:
         score: 2
         max: 2
         passed: true
-        comment: Single green series against neutral grid; high contrast, CVD-safe
+        comment: One green series against a neutral grid; high contrast, CVD-safe
       - id: VQ-05
         name: Layout & Canvas
         score: 4
         max: 4
         passed: true
-        comment: Square canvas, disc fills the area with even margins, nothing cut
-          off
+        comment: Square canvas, the disc fills the drawing area with even margins,
+          nothing cut off
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
         max: 2
         passed: true
-        comment: N/A for Cartesian axes; grid values and subtitle state normalization
+        comment: N/A for Cartesian axes; grid values and the subtitle state the normalization
           and units
       - id: VQ-07
         name: Palette Compliance
         score: 2
         max: 2
         passed: true
-        comment: 'Locus #009E73, backgrounds #FAF8F1/#1A1A17, theme-correct chrome'
-      score: 30
+        comment: 'Locus #009E73, backgrounds #FAF8F1/#1A1A17, theme-correct chrome
+          in both renders'
     design_excellence:
+      score: 11
       max: 20
       items:
       - id: DE-01
         name: Aesthetic Sophistication
         score: 5
         max: 8
-        passed: true
-        comment: 'Deliberate weight hierarchy: heavy ink rim vs 0.55-opacity grid
-          vs saturated locus; halo-backed semibold labels'
+        passed: false
+        comment: 'A deliberate weight hierarchy beyond the baseline: heavy ink rim
+          against a 0.55-opacity grid and a saturated locus, semibold halo-backed
+          frequency labels'
       - id: DE-02
         name: Visual Refinement
         score: 4
         max: 6
-        passed: true
-        comment: Label placement searched along the locus normal to keep clearance
-          from curve, rim and grid values; reactance values set just outside the rim
-          at each arc end
+        passed: false
+        comment: Frequency labels placed along the locus normal at the nearest distance
+          that keeps clear of the curve, rim and grid values; reactance values set
+          just outside the rim at each arc end
       - id: DE-03
         name: Data Storytelling
         score: 2
         max: 6
         passed: false
-        comment: Locus and required frequency labels displayed; no hierarchy chosen
+        comment: Locus and the required frequency labels displayed; no hierarchy chosen
           beyond the Notes
-      score: 11
     spec_compliance:
+      score: 15
       max: 15
       items:
       - id: SC-01
@@ -140,30 +142,31 @@ review:
         score: 5
         max: 5
         passed: true
-        comment: Standard impedance Smith chart, one locus, center mark only; no admittance
-          grid or extra layers
+        comment: Standard impedance Smith chart with one locus and a centre mark only;
+          no admittance grid or extra layers
       - id: SC-02
         name: Required Features
         score: 4
         max: 4
         passed: true
-        comment: 'Resistance circles, reactance arcs, normalization, connected locus,
-          frequency labels, |Γ|=1 boundary, matched center: all present'
+        comment: 'Resistance circles, reactance arcs, Z/Z0 normalization, connected
+          locus, frequency labels, |Γ|=1 boundary, matched centre: all present (C1–C5
+          met)'
       - id: SC-03
         name: Data Mapping
         score: 3
         max: 3
         passed: true
-        comment: Γ computed correctly; points at their normalized-impedance positions;
-          only labels are placed, marks untouched
+        comment: Γ = (z−1)/(z+1) computed per point; marks sit at their normalized-impedance
+          positions, only the labels are placed
       - id: SC-04
         name: Title & Legend
         score: 3
         max: 3
         passed: true
         comment: Title format correct; legend N/A for a single locus
-      score: 15
     data_quality:
+      score: 15
       max: 15
       items:
       - id: DQ-01
@@ -171,8 +174,8 @@ review:
         score: 6
         max: 6
         passed: true
-        comment: Locus sweeps from capacitive through resonance to inductive, crossing
-          near the matched center
+        comment: Locus sweeps from capacitive through resonance to inductive, passing
+          near the matched centre
       - id: DQ-02
         name: Realistic Context
         score: 5
@@ -185,10 +188,11 @@ review:
         score: 4
         max: 4
         passed: true
-        comment: R 35–50 Ω, resonance at 1/(2π√LC) ≈ 3.56 GHz; render shows the real-axis
-          crossing at Γ ≈ −0.08 as computed (z ≈ 0.85)
-      score: 15
+        comment: R 35–50 Ω; resonance at 1/(2π√LC) ≈ 3.56 GHz, where the render shows
+          the real-axis crossing just left of the centre (z ≈ 0.85, Γ ≈ −0.08) as
+          computed
     code_quality:
+      score: 10
       max: 10
       items:
       - id: CQ-01
@@ -196,8 +200,8 @@ review:
         score: 3
         max: 3
         passed: true
-        comment: One custom child component, required by the hook-based composition
-          API
+        comment: Constants → data → layout → one custom child component, which the
+          MUI X hook-based composition API requires
       - id: CQ-02
         name: Reproducibility
         score: 2
@@ -215,40 +219,41 @@ review:
         score: 2
         max: 2
         passed: true
-        comment: Label placement is hand-written but no available call computes it
+        comment: Label placement is hand-written, but no available call computes it
       - id: CQ-05
         name: Output & API
         score: 1
         max: 1
         passed: true
-        comment: Default-exported component sized to ANYPLOT_SIZE, skipAnimation,
-          v9 API
-      score: 10
+        comment: Default-exported component sized from ANYPLOT_SIZE, skipAnimation,
+          current v9 API
     library_mastery:
+      score: 0
       max: 10
       items:
       - id: LM-01
         name: Idiomatic Usage
-        score: 4
-        max: 5
-        passed: true
-        comment: ChartsContainer with hidden linear axes as coordinate system; scale
-          hooks for custom SVG
-      - id: LM-02
-        name: Distinctive Features
-        score: 2
+        score: 0
         max: 5
         passed: false
-        comment: Composition hooks drive a fully custom chart type; nothing further
-      score: 6
+        comment: 'The file draws the data: the locus and dots are hand-written SVG
+          beside series={[]}; MUI X supplies only the scales (defect line)'
+      - id: LM-02
+        name: Distinctive Features
+        score: 0
+        max: 5
+        passed: false
+        comment: The file draws the data, so no Library Mastery points
   verdict: APPROVED
   model: claude-opus-5-5
-  criteria_version: qc-899b86ffde.aqr-869a70087c.sg-c73b4641dd.lib-f7283eb626
-  rendered_at: '2026-11-08T07:21:35Z'
+  criteria_version: qc-933b623afc.aqr-60cf7fd770.sg-461c4c05fa.lib-56c14fb5c8
+  rendered_at: '2026-12-12T22:22:03Z'
+  drawn_by_file: no_data
 impl_tags:
   dependencies: []
   techniques:
   - annotations
+  - patches
   - layer-composition
   - html-export
   patterns:
@@ -258,3 +263,4 @@ impl_tags:
   styling:
   - minimal-chrome
   - grid-styling
+  - edge-highlighting

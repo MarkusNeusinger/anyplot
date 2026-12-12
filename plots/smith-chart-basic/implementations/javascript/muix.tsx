@@ -1,7 +1,7 @@
 // anyplot.ai
 // smith-chart-basic: Smith Chart for RF/Impedance
-// Library: muix 9.17.0 | JavaScript 22.23.4
-// Quality: 87/100 | Updated: 2026-11-08
+// Library: muix 9.18.1 | JavaScript 22.23.5
+// Quality: 81/100 | Updated: 2026-12-12
 //# anyplot-orientation: square
 
 import { ChartsContainer } from "@mui/x-charts/ChartsContainer";
@@ -32,16 +32,15 @@ const REACTANCE = "Reactance (Ω)"; // role: z_imag
 // Data: replace this block with your own records, one object per row
 // Antenna feed impedance swept 1-6 GHz: a series R-L-C model whose radiation resistance
 // rises gently with frequency while the reactance swings through resonance.
-const data: Record<string, number>[] = [];
-for (let i = 0; i <= 40; i += 1) {
+const data: Record<string, number>[] = Array.from({ length: 41 }, (_, i) => {
   const fGHz = 1 + i * 0.125;
   const omega = 2 * Math.PI * fGHz * 1e9;
-  data.push({
+  return {
     [FREQUENCY]: fGHz,
     [RESISTANCE]: Number((35 + 3 * (fGHz - 1)).toFixed(2)),
     [REACTANCE]: Number((omega * 5e-9 - 1 / (omega * 0.4e-12)).toFixed(2)),
-  });
-}
+  };
+});
 
 // Plot: reads only data and the constants above
 const { width: W, height: H } = window.ANYPLOT_SIZE;
