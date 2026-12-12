@@ -3,6 +3,7 @@
 // Library: muix 9.18.1 | JavaScript 22.23.5
 // Quality: 87/100 | Updated: 2026-12-12
 //# anyplot-orientation: square
+import { getLuminance } from "@mui/material/styles";
 import { PieChart } from "@mui/x-charts/PieChart";
 import { useDrawingArea } from "@mui/x-charts/hooks";
 
@@ -34,17 +35,12 @@ const data = [
 const total = data.reduce((sum, d) => sum + d[ALLOCATION], 0);
 const slices = data.map((d, i) => {
   const color = t.palette[i % t.palette.length];
-  // WCAG relative luminance of the segment colour decides which fixed ink reads better on it
-  const [r, g, b] = [1, 3, 5].map((k) => {
-    const c = parseInt(color.slice(k, k + 2), 16) / 255;
-    return c <= 0.03928 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4;
-  });
   return {
     id: String(i),
     label: d[ASSET_CLASS],
     value: d[ALLOCATION],
     color,
-    ink: 0.2126 * r + 0.7152 * g + 0.0722 * b > INK_SPLIT ? DARK_INK : LIGHT_INK,
+    ink: getLuminance(color) > INK_SPLIT ? DARK_INK : LIGHT_INK,
   };
 });
 const inkRules = Object.fromEntries(
