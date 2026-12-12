@@ -1,7 +1,7 @@
 // anyplot.ai
 // heatmap-cohort-retention: Cohort Retention Heatmap
 // Library: muix 9.18.1 | JavaScript 22.23.5
-// Quality: 81/100 | Updated: 2026-12-12
+// Quality: pending | Updated: 2026-12-12
 //# anyplot-orientation: square
 import Typography from "@mui/material/Typography";
 import { ChartsDataProvider } from "@mui/x-charts/ChartsDataProvider";
