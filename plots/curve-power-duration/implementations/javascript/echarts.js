@@ -1,7 +1,7 @@
 // anyplot.ai
 // curve-power-duration: Mean-Maximal Power Duration Curve
 // Library: echarts 6.1.0 | JavaScript 22.23.5
-// Quality: 85/100 | Updated: 2026-12-13
+// Quality: 86/100 | Updated: 2026-12-13
 
 //# anyplot-orientation: landscape
 const t = window.ANYPLOT_TOKENS;
@@ -50,8 +50,9 @@ const wPrime = (first[MODEL_POWER] - last[MODEL_POWER]) / (1 / first[DURATION] -
 const cp = last[MODEL_POWER] - wPrime / last[DURATION];
 
 // The hyperbolic model is not valid for sprints: draw it where it stays on the power scale
-const powerTop = Math.ceil(Math.max(...data.map((d) => d[POWER])) / 100) * 100 + 100;
-const powerBottom = Math.floor(Math.min(cp, ...data.map((d) => d[POWER])) / 100) * 100 - 100;
+const POWER_STEP = 200;
+const powerTop = Math.ceil(Math.max(...data.map((d) => d[POWER])) / POWER_STEP) * POWER_STEP;
+const powerBottom = Math.floor(Math.min(cp, ...data.map((d) => d[POWER])) / POWER_STEP) * POWER_STEP;
 const modelData = data
   .filter((d) => d[MODEL_POWER] <= powerTop)
   .map((d) => [d[DURATION], d[MODEL_POWER]]);
@@ -81,8 +82,8 @@ chart.setOption({
   },
 
   legend: {
-    top: 72,
-    right: 90,
+    top: 110,
+    right: 130,
     orient: "vertical",
     textStyle: { color: t.inkSoft, fontSize: 14 },
     itemGap: 16,
@@ -91,7 +92,7 @@ chart.setOption({
     padding: [10, 14],
   },
 
-  grid: { left: 110, right: 260, top: 90, bottom: 80 },
+  grid: { left: 110, right: 90, top: 90, bottom: 80 },
 
   xAxis: {
     type: "log",
@@ -116,6 +117,7 @@ chart.setOption({
     type: "value",
     min: powerBottom,
     max: powerTop,
+    interval: POWER_STEP,
     name: POWER,
     nameLocation: "middle",
     nameGap: 76,
