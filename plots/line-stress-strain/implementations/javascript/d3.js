@@ -131,13 +131,13 @@ g.selectAll(".region-divider")
   .join("line")
   .attr("x1", (d) => x(d))
   .attr("x2", (d) => x(d))
-  .attr("y1", 0)
+  .attr("y1", y(350))
   .attr("y2", ih)
   .attr("stroke", t.grid)
   .attr("stroke-width", 1.5)
   .attr("stroke-dasharray", "3,4");
 
-const regionLabelY = ih * 0.05;
+const regionLabelY = y(350) - 18; // baseline in the band above the top gridline
 const regionLabels = [
   { text: "ELASTIC", at: 8, anchor: "start" },
   { text: "STRAIN HARDENING", at: x((yieldStrain + utsRow[STRAIN]) / 2), anchor: "middle" },
