@@ -10,30 +10,42 @@ const { width, height } = window.ANYPLOT_SIZE;
 const margin = { top: 80, right: 165, bottom: 88, left: 88 };
 const iw = width  - margin.left - margin.right;
 const ih = height - margin.top  - margin.bottom;
+const isDark = window.ANYPLOT_THEME === "dark";
 
-// --- Data: noise-induced high-frequency sensorineural hearing loss -----------
-const frequencies = [125, 250, 500, 1000, 2000, 4000, 8000];
-const freqLabel   = { 125: "125", 250: "250", 500: "500", 1000: "1k",
-                      2000: "2k", 4000: "4k", 8000: "8k" };
+// Semantic colors: ISO 8253 clinical convention (red = right, blue = left)
+const RIGHT_COLOR = "#AE3030";  // Imprint matte red — right ear convention
+const LEFT_COLOR  = "#4467A3";  // Imprint blue     — left ear convention
 
-// Right ear: gradual sensorineural notch peaking at 4 kHz (O markers, red)
-const rightEar = [
-  { freq: 125, db: 10 }, { freq: 250, db: 15 }, { freq: 500, db: 15 },
-  { freq: 1000, db: 20 }, { freq: 2000, db: 35 }, { freq: 4000, db: 65 },
-  { freq: 8000, db: 70 },
+// Constants: audiometric hearing-level range (dB HL)
+const DB_MIN = -10;
+const DB_MAX = 120;
+
+// Columns: set these to your data's column names
+const FREQUENCY = "frequency";  // role: frequency
+const RIGHT = "threshold_right";  // role: threshold_right
+const LEFT = "threshold_left";  // role: threshold_left
+
+// Data: noise-induced high-frequency sensorineural hearing loss, one row per test frequency
+const data = [
+  { [FREQUENCY]: 125,  [RIGHT]: 10, [LEFT]: 15 },
+  { [FREQUENCY]: 250,  [RIGHT]: 15, [LEFT]: 15 },
+  { [FREQUENCY]: 500,  [RIGHT]: 15, [LEFT]: 20 },
+  { [FREQUENCY]: 1000, [RIGHT]: 20, [LEFT]: 25 },
+  { [FREQUENCY]: 2000, [RIGHT]: 35, [LEFT]: 40 },
+  { [FREQUENCY]: 4000, [RIGHT]: 65, [LEFT]: 70 },
+  { [FREQUENCY]: 8000, [RIGHT]: 70, [LEFT]: 75 },
 ];
 
-// Left ear: similar sensorineural pattern, slightly worse (X markers, blue)
-const leftEar = [
-  { freq: 125, db: 15 }, { freq: 250, db: 15 }, { freq: 500, db: 20 },
-  { freq: 1000, db: 25 }, { freq: 2000, db: 40 }, { freq: 4000, db: 70 },
-  { freq: 8000, db: 75 },
-];
+// Plot: reads only data and the constants above
+const rows = data.filter(d => d[FREQUENCY] != null);
+const frequencies = rows.map(d => d[FREQUENCY]);
+const freqLabel = f => (f >= 1000 ? `${f / 1000}k` : `${f}`);
+const rightEar = rows.filter(d => d[RIGHT] != null).map(d => ({ freq: d[FREQUENCY], db: d[RIGHT] }));
+const leftEar  = rows.filter(d => d[LEFT]  != null).map(d => ({ freq: d[FREQUENCY], db: d[LEFT]  }));
 
 // ISO 8253 severity bands — Imprint-derived fills, 1.5× opacity lift for dark theme
-const isDark = window.ANYPLOT_THEME === "dark";
 const bands = [
-  { label: "Normal",      lo: -10, hi: 25,
+  { label: "Normal",      lo: DB_MIN, hi: 25,
     fill: isDark ? "rgba(0,158,115,0.15)"   : "rgba(0,158,115,0.10)"   },
   { label: "Mild",        lo: 25,  hi: 40,
     fill: isDark ? "rgba(153,179,20,0.18)"  : "rgba(153,179,20,0.12)"  },
@@ -43,13 +55,9 @@ const bands = [
     fill: isDark ? "rgba(221,204,119,0.27)" : "rgba(221,204,119,0.18)" },
   { label: "Severe",      lo: 70,  hi: 90,
     fill: isDark ? "rgba(174,48,48,0.21)"   : "rgba(174,48,48,0.14)"   },
-  { label: "Profound",    lo: 90,  hi: 120,
+  { label: "Profound",    lo: 90,  hi: DB_MAX,
     fill: isDark ? "rgba(174,48,48,0.39)"   : "rgba(174,48,48,0.26)"   },
 ];
-
-// Semantic colors: ISO 8253 clinical convention (red = right, blue = left)
-const RIGHT_COLOR = "#AE3030";  // Imprint matte red — right ear convention
-const LEFT_COLOR  = "#4467A3";  // Imprint blue     — left ear convention
 
 // --- SVG mount --------------------------------------------------------------
 const svg = d3.select("#container")
@@ -62,12 +70,12 @@ const g = svg.append("g")
 
 // --- Scales -----------------------------------------------------------------
 const x = d3.scaleLog()
-  .domain([125, 8000])
+  .domain(d3.extent(frequencies))
   .range([0, iw]);
 
-// Inverted Y: -10 dB at top (y = 0), 120 dB at bottom (y = ih)
+// Inverted Y: DB_MIN at top (y = 0), DB_MAX at bottom (y = ih)
 const y = d3.scaleLinear()
-  .domain([-10, 120])
+  .domain([DB_MIN, DB_MAX])
   .range([0, ih]);
 
 // --- Severity bands ---------------------------------------------------------
@@ -82,7 +90,7 @@ bands.forEach(band => {
 
 // --- Gridlines --------------------------------------------------------------
 // Horizontal: every 10 dB (full y-range)
-d3.range(-10, 121, 10).forEach(db => {
+d3.range(DB_MIN, DB_MAX + 1, 10).forEach(db => {
   g.append("line")
     .attr("x1", 0).attr("x2", iw)
     .attr("y1", y(db)).attr("y2", y(db))
@@ -113,7 +121,7 @@ const xAxis = g.append("g")
   .call(
     d3.axisBottom(x)
       .tickValues(frequencies)
-      .tickFormat(f => freqLabel[f])
+      .tickFormat(freqLabel)
       .tickSize(6)
   );
 xAxis.selectAll("text")
@@ -125,7 +133,7 @@ xAxis.select(".domain").remove();
 const yAxis = g.append("g")
   .call(
     d3.axisLeft(y)
-      .tickValues(d3.range(-10, 121, 10))
+      .tickValues(d3.range(DB_MIN, DB_MAX + 1, 10))
       .tickFormat(d3.format("d"))
       .tickSize(6)
   );
