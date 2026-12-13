@@ -1,7 +1,7 @@
 // anyplot.ai
 // heatmap-calendar: Basic Calendar Heatmap
 // Library: d3 7.9.2 | JavaScript 22.23.5
-// Quality: 87/100 | Updated: 2026-12-13
+// Quality: 86/100 | Updated: 2026-12-13
 
 const t = window.ANYPLOT_TOKENS;
 const { width, height } = window.ANYPLOT_SIZE;
@@ -72,9 +72,9 @@ const legendY = gridBottom + 56;
 const swatchSize = 24;
 const legendBottom = legendY + swatchSize;
 
-const sectionTitleY = legendBottom + 54;
+const sectionTitleY = legendBottom + 70; // room for the color bar's tick labels
 const chartTop = sectionTitleY + 30;
-const chartBottom = chartTop + 140;
+const chartBottom = height - 60; // the monthly panel takes all the height left
 const chartInnerTop = chartTop + 22; // headroom above bars for the "Peak" callout
 const xAxisLabelY = chartBottom + 22;
 
@@ -188,7 +188,35 @@ svg
   .attr("dominant-baseline", "central")
   .attr("fill", t.inkSoft)
   .style("font-size", "15px")
-  .text(`Fewer steps · ${minVal.toFixed(1)}k`);
+  .text("Fewer steps");
+
+// Round tick values along the bar, so a cell color reads back as a value
+const barScaleX = d3.scaleLinear().domain([minVal, maxVal]).range([barX, barX + barW]);
+svg
+  .selectAll(".legend-tick")
+  .data(d3.ticks(minVal, maxVal, 4))
+  .join("g")
+  .attr("class", "legend-tick")
+  .call((tick) =>
+    tick
+      .append("line")
+      .attr("x1", (v) => barScaleX(v))
+      .attr("x2", (v) => barScaleX(v))
+      .attr("y1", legendY + swatchSize)
+      .attr("y2", legendY + swatchSize + 6)
+      .attr("stroke", t.inkSoft)
+      .attr("stroke-width", 1.5),
+  )
+  .call((tick) =>
+    tick
+      .append("text")
+      .attr("x", (v) => barScaleX(v))
+      .attr("y", legendY + swatchSize + 22)
+      .attr("text-anchor", "middle")
+      .attr("fill", t.inkSoft)
+      .style("font-size", "14px")
+      .text((v) => `${v}k`),
+  );
 
 svg
   .append("text")
@@ -198,7 +226,7 @@ svg
   .attr("dominant-baseline", "central")
   .attr("fill", t.inkSoft)
   .style("font-size", "15px")
-  .text(`${maxVal.toFixed(1)}k · More`);
+  .text("More steps");
 
 // Monthly average summary panel (below the legend)
 svg
