@@ -1,7 +1,7 @@
 // anyplot.ai
 // heatmap-annotated: Annotated Heatmap
 // Library: d3 7.9.2 | JavaScript 22.23.5
-// Quality: 85/100 | Updated: 2026-12-13
+// Quality: 89/100 | Updated: 2026-12-13
 //# anyplot-orientation: square
 
 // Seeded generator: the same matrix on every render
@@ -73,7 +73,7 @@ const rMax = d3.max(cells, (d) => Math.abs(d[R])) || 1;
 // --- Layout --------------------------------------------------------------------
 // Size the matrix off min(availW, availH) and center it so cells stay square
 // even though the title/legend need asymmetric top/right space.
-const margin = { top: 150, right: 250, bottom: 130, left: 190 };
+const margin = { top: 125, right: 175, bottom: 140, left: 150 };
 const availW = width - margin.left - margin.right;
 const availH = height - margin.top - margin.bottom;
 const gridSize = Math.min(availW, availH);
