@@ -2,145 +2,142 @@ library: echarts
 language: javascript
 specification_id: climograph-walter-lieth
 created: '2026-06-15T01:32:30Z'
-updated: '2026-06-15T01:54:15Z'
+updated: '2026-12-13T17:13:01Z'
 generated_by: claude-sonnet
-workflow_run: 27518333643
+workflow_run: 49138333398
 issue: 8656
-language_version: 22.22.3
-library_version: 5.5.1
+language_version: 22.23.5
+library_version: 6.1.0
 preview_url_light: https://storage.googleapis.com/anyplot-images/plots/climograph-walter-lieth/javascript/echarts/plot-light.png
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/climograph-walter-lieth/javascript/echarts/plot-dark.png
 preview_html_light: https://storage.googleapis.com/anyplot-images/plots/climograph-walter-lieth/javascript/echarts/plot-light.html
 preview_html_dark: https://storage.googleapis.com/anyplot-images/plots/climograph-walter-lieth/javascript/echarts/plot-dark.html
-quality_score: 91
+quality_score: 83
 review:
   strengths:
-  - Correct Walter-Lieth 1:2 scaling convention with proper perhumid zone compression
-    above 100 mm — the precipNorm transform is exact
-  - 'Dual-axis implementation with domain-appropriate semantic color coding (matte-red
-    #AE3030 for temperature, blue #4467A3 for precipitation) — both are Imprint palette
-    members and match the classic climograph convention'
-  - Station header (Barcelona, elevation, annual means) cleanly rendered via ECharts
-    graphic overlay, following traditional Walter-Lieth conventions
-  - Stacked-line fill approach for humid/arid band detection is idiomatic ECharts
-    — the base+fill stack pairs correctly isolate each zone between the two curves
-  - 'Theme-adaptive fill opacities (HUMID_OPACITY/ARID_OPACITY raised in dark mode)
-    compensate for the lower contrast of translucent fills on #1A1A17'
-  - 'Realistic Barcelona 1991-2020 climate normals produce a textbook Mediterranean
-    signature: summer arid dip (Jun-Jul) and autumn rainfall peak (Oct) visible at
-    a glance'
+  - Correct Walter-Lieth 1:2 scaling (10 °C ↔ 20 mm) with both zeros on one baseline,
+    and the 1:10 perhumid compression above 100 mm coded into precipNorm and the right-axis
+    formatter
+  - Semantic Imprint colors — matte red for temperature, blue for precipitation —
+    carried through lines, axis lines and axis names, so each curve is attributable
+    to its axis
+  - Station header (name, elevation, annual mean 16.3 °C, annual total 625 mm) computed
+    from the data and placed with an ECharts graphic group in a clear title/subtitle
+    hierarchy
+  - 'Stacked transparent-base line series produce the humid/arid band fills natively,
+    with theme-tuned opacities so both fills stay visible on #1A1A17'
+  - 'Clean adaptable data block: role constants, one record per month, and the plot
+    reading only data (yMin, header text and annual values derived from it)'
+  - Axis tooltip converts the normalized precipitation back to mm in the HTML view
   weaknesses:
-  - 'Color-coded axis labels and ticks (temperature #AE3030 on #1A1A17 dark background)
-    have sub-3:1 contrast ratio (~2.76:1) — domain convention requires colored axes
-    but a slightly brighter shade (e.g. #CF4444) in dark mode only would pass WCAG
-    3:1 without breaking the semantic'
-  - 'Precipitation axis labels (#4467A3 on #1A1A17) are borderline at ~3.1:1 contrast
-    in dark mode — just passing, but a brighter blue (e.g. #5580CC) for dark mode
-    would give comfortable margin'
-  - Frost indicator mechanism is correctly coded but produces no visual output for
-    Barcelona (all months above 0°C); adding a station with at least one frost month
-    (e.g. Madrid or Zaragoza) would demonstrate the full feature set including the
-    colored frost band
-  - 'Legend placed top-right overlaps slightly with the right y-axis labels area —
-    bumping right: ''10%'' and using a slightly smaller legend fontSize (12) would
-    clean up that corner'
+  - 'SC-02 (both): the humid and arid fills do not switch where the curves cross —
+    between May and Jun and between Jul and Aug the blue humid wedge and the red arid
+    wedge overlap into a purple triangle that reaches below the temperature line (May–Jun)
+    and above the precipitation line (Jul–Aug), against C3 → each fill bounded by
+    the two curves and ending at the interpolated crossing point. Likely cause: humidBase/aridBase/humidFill/aridFill
+    are computed only at the 12 month positions and linearly interpolated, with no
+    crossing points inserted (e.g. a value axis x with the crossings added as extra
+    points).'
+  - 'VQ-05 (both): the band from -10° to 0° is reserved for frost marks but stays
+    empty for this frost-free station, so about 17 % of the plot height carries no
+    data → start the axes at 0 when no month is below 0 °C (yMin = 0). Likely cause:
+    yMin = Math.min(-10, …) always keeps -10.'
+  - 'VQ-01 (dark): the temperature tick labels and axis name in #AE3030 at 13 px read
+    dim on #1A1A17 (about 2.8:1) → tick labels in t.inkSoft at 14 px with the colored
+    axis line and axis name keeping the semantic, or a lighter red for text. Likely
+    cause: yAxis[0].axisLabel.color = TEMP_COLOR, fontSize 13.'
+  - 'Suggestion: a small key for the humid and arid fills (e.g. two swatches beside
+    the line legend) would help readers new to the Walter-Lieth convention.'
   image_description: |-
     Light render (plot-light.png):
-      Background: Warm off-white #FAF8F1 — correct anyplot light surface, no pure white
-      Chrome: Title "climograph-walter-lieth · javascript · echarts · anyplot.ai" centered at top in dark ink, well-proportioned (~55% width). Station header "Barcelona / 5 m a.s.l. · 16.3 °C · 625 mm yr⁻¹" at top-left in dark ink and inkSoft. Left y-axis spine and labels in matte-red (#AE3030), right y-axis spine and labels in blue (#4467A3). Month labels (Jan–Dec) along x-axis in inkSoft. Legend (Temperature/Precipitation) at top-right in dark ink. Subtle horizontal grid lines.
-      Data: Temperature line in matte-red (#AE3030), precipitation line in blue (#4467A3). Blue semi-transparent fill in humid periods (winter/spring and autumn — where precipitation > temperature). Pink/red semi-transparent fill in arid period (Jun–Aug — where temperature > precipitation). No perhumid fill visible (Barcelona peaks at 91 mm, below 100 mm threshold). 0°C dashed reference line across the chart.
-      Legibility verdict: PASS — all text clearly readable. Color-coded axis labels readable against light background.
+      Background: warm off-white #FAF8F1.
+      Chrome: centered bold title 'climograph-walter-lieth · javascript · echarts · anyplot.ai' in dark ink; header top-left 'Barcelona' (bold) over '5 m a.s.l. · 16.3 °C · 625 mm yr⁻¹'; legend top-right (Temperature red, Precipitation blue); left axis -10°..50° and name in matte red, right axis 0–100 mm and name in blue; months Jan–Dec in inkSoft; subtle horizontal grid; solid line at 0.
+      Data: red temperature line (9.3–24.5 °C) and blue precipitation line (20–91 mm) with dots; translucent blue humid fill Jan–May and Aug–Dec, pink arid fill Jun–Jul, with purple overlap wedges at May–Jun and Jul–Aug crossings; empty band below 0°.
+      Legibility verdict: PASS
 
     Dark render (plot-dark.png):
-      Background: Warm near-black #1A1A17 — correct anyplot dark surface, no pure black
-      Chrome: Title in light text (#F0EFE8) clearly visible against dark background. Station header "Barcelona" and metadata in light ink/inkSoft. Left axis (temperature) remains matte-red, right axis (precipitation) remains blue — both readable but marginal contrast on dark background (~2.76:1 and ~3.1:1 respectively). Month tick labels in inkSoft (#B8B7B0). Legend text in light ink. No dark-on-dark text failures.
-      Data: Temperature line still #AE3030 — identical to light render. Precipitation line still #4467A3 — identical. Blue humid fills and red/pink arid fills are identically colored, with slightly higher opacity (0.45/0.55 vs 0.28/0.28) to compensate for dark surface. Grid lines adapt to the light-on-dark grid token.
-      Legibility verdict: PASS — all text readable. The color-coded axis labels (red and blue on near-black) are readable though borderline on WCAG contrast for the temperature red. No dark-on-dark failures.
+      Background: warm near-black #1A1A17.
+      Chrome: title, header, legend and month labels in light ink, no dark-on-dark; red temperature tick labels readable but dim; blue precipitation labels readable.
+      Data: line colors identical to the light render; fills at higher opacity (navy humid, dark red arid), same overlap wedges.
+      Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
-      score: 29
+      score: 28
       max: 30
       items:
       - id: VQ-01
         name: Text Legibility
         score: 7
         max: 8
-        passed: true
-        comment: 'All font sizes explicitly set (title 22px, axis labels 14px, ticks
-          13px, legend 14px). Readable in both themes. Minor: color-coded axis labels
-          (red/blue) have borderline contrast on dark background.'
+        passed: false
+        comment: All sizes set (title 22, header 22/15, ticks 13–14, legend 14); dark
+          render's red temperature tick labels read dim (defect line)
       - id: VQ-02
         name: No Overlap
         score: 6
         max: 6
         passed: true
-        comment: No text overlap. Station header, legend, and axes are well-separated.
+        comment: No text collisions; header, legend and axes are separated
       - id: VQ-03
         name: Element Visibility
         score: 6
         max: 6
         passed: true
-        comment: Lines at width:3, markers at symbolSize:7 — appropriate for 12 monthly
-          data points. Fill areas clearly visible in both themes.
+        comment: Lines width 3 with 7 px markers suit 12 points; fills visible in
+          both themes
       - id: VQ-04
         name: Color Accessibility
         score: 2
         max: 2
         passed: true
-        comment: Red/blue distinction is CVD-safe (deuteranopia-distinguishable).
-          Fill areas use semi-transparency appropriately.
+        comment: Red vs blue is CVD-safe; fills translucent
       - id: VQ-05
         name: Layout & Canvas
-        score: 4
+        score: 3
         max: 4
-        passed: true
-        comment: Canvas gate passed (no gate file). Good margins (left:95, right:100,
-          top:135, bottom:65). No content cut off. Plot fills canvas well.
+        passed: false
+        comment: Canvas gate passed; empty -10°..0° band wastes about 17 % of plot
+          height (defect line)
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
         max: 2
         passed: true
-        comment: 'Left axis: ''Temperature (°C)'', right axis: ''Precipitation (mm)''.
-          Title follows required format.'
+        comment: Temperature (°C) and Precipitation (mm) with units
       - id: VQ-07
         name: Palette Compliance
         score: 2
         max: 2
         passed: true
-        comment: 'Valid semantic exception: temperature=matte-red #AE3030 (Imprint[4]),
-          precipitation=blue #4467A3 (Imprint[2]). Both are Imprint palette members.
-          Data colors identical across themes. Backgrounds correct (#FAF8F1 light
-          / #1A1A17 dark). Chrome fully theme-adaptive.'
+        comment: 'Imprint semantic exception (red/blue), identical across themes;
+          #FAF8F1 / #1A1A17 surfaces'
     design_excellence:
-      score: 14
+      score: 10
       max: 20
       items:
       - id: DE-01
         name: Aesthetic Sophistication
-        score: 6
+        score: 5
         max: 8
-        passed: true
-        comment: 'Strong design clearly above defaults: dual-color axis convention,
-          station header metadata, semantic palette exception, correct fill zones.
-          Professional climograph appearance.'
+        passed: false
+        comment: Header with bold station name over a softer metadata line, axis lines
+          and names colored to their series
       - id: DE-02
         name: Visual Refinement
-        score: 4
+        score: 3
         max: 6
-        passed: true
-        comment: Subtle grid lines, clean layout, appropriate whitespace. Axis lines
-          styled to match data series colors — a refined touch. No top spine.
+        passed: false
+        comment: Axis coloring ties each scale to its curve; only horizontal grid
+          on the temperature axis, no ticks on x
       - id: DE-03
         name: Data Storytelling
-        score: 4
+        score: 2
         max: 6
-        passed: true
-        comment: Mediterranean summer drought (Jun-Aug red fill) and autumn rainfall
-          peak (Oct) are immediately visible. Visual hierarchy guides viewer through
-          Barcelona's climate signature.
+        passed: false
+        comment: Fills are what the spec asks for; no hierarchy chosen beyond the
+          Notes
     spec_compliance:
-      score: 15
+      score: 14
       max: 15
       items:
       - id: SC-01
@@ -148,31 +145,28 @@ review:
         score: 5
         max: 5
         passed: true
-        comment: Correct Walter-Lieth climograph with dual y-axes, temperature line,
-          precipitation line, and all band fills.
+        comment: Walter-Lieth climograph with dual axes
       - id: SC-02
         name: Required Features
-        score: 4
+        score: 3
         max: 4
-        passed: true
-        comment: 1:2 scaling convention, perhumid compression above 100mm, humid/arid
-          fills, station header, frost indicator mechanism, 0°C reference line — all
-          present.
+        passed: false
+        comment: 'C3 missed: fills overlap at the May–Jun and Jul–Aug crossings (defect
+          line); C1, C2, C5 met; C4 not triggered (permitted)'
       - id: SC-03
         name: Data Mapping
         score: 3
         max: 3
         passed: true
-        comment: Months on x-axis, temperature on left y-axis (°C), precipitation
-          on right y-axis (mm) with correct 2:1 Walter-Lieth scaling.
+        comment: Months in order; values at their scale positions; 10 °C aligned with
+          20 mm
       - id: SC-04
         name: Title & Legend
         score: 3
         max: 3
         passed: true
-        comment: 'Title: ''climograph-walter-lieth · javascript · echarts · anyplot.ai''
-          — exact required format. Legend: ''Temperature'' and ''Precipitation'' —
-          correct.'
+        comment: Exact title format; legend Temperature/Precipitation matches the
+          lines
     data_quality:
       score: 15
       max: 15
@@ -182,24 +176,21 @@ review:
         score: 6
         max: 6
         passed: true
-        comment: Shows humid period, arid period, perhumid mechanism (correctly inactive
-          for Barcelona), frost indicator mechanism (correctly inactive), 0°C reference,
-          station metadata. All chart features demonstrated.
+        comment: Humid and arid periods both shown; no frost and no perhumid band
+          are permitted for this station
       - id: DQ-02
         name: Realistic Context
         score: 5
         max: 5
         passed: true
-        comment: Barcelona, Spain — real Mediterranean station with 1991-2020 climate
-          normals. Neutral scientific context.
+        comment: Barcelona 1991–2020 normals, neutral
       - id: DQ-03
         name: Appropriate Scale
         score: 4
         max: 4
         passed: true
-        comment: Temperatures 9.3–24.5°C, annual mean 16.3°C, annual precip 625mm
-          — all factually accurate for Barcelona. Summer minimum 20mm (July) and autumn
-          peak 91mm (October) match known Mediterranean patterns.
+        comment: 'Checked: annual mean 16.3 °C and total 625 mm are computed from
+          the 12 values and match the header; Jul 20 mm reads at 10° / 20 mm'
     code_quality:
       score: 10
       max: 10
@@ -209,61 +200,59 @@ review:
         score: 3
         max: 3
         passed: true
-        comment: 'Linear flow: data → Walter-Lieth transforms → init → setOption.
-          No functions or classes.'
+        comment: 'Top-down: constants → data block → transforms → setOption; no wrapping
+          functions'
       - id: CQ-02
         name: Reproducibility
         score: 2
         max: 2
         passed: true
-        comment: Fully deterministic hard-coded climate data. No RNG used.
+        comment: Hard-coded data
       - id: CQ-03
         name: Clean Imports
         score: 2
         max: 2
         passed: true
-        comment: No imports (ECharts is a harness global). All accessed globals (ANYPLOT_TOKENS,
-          ANYPLOT_THEME, echarts) are used.
+        comment: No imports; harness globals used
       - id: CQ-04
         name: Code Elegance
         score: 2
         max: 2
         passed: true
-        comment: Appropriate complexity for a sophisticated chart. Walter-Lieth transforms
-          are clearly named. Stack pair pattern for fills is clean.
+        comment: Appropriate complexity for the fills
       - id: CQ-05
         name: Output & API
         score: 1
         max: 1
         passed: true
-        comment: animation:false set. No explicit size/devicePixelRatio passed to
-          echarts.init. Harness handles PNG+HTML output.
+        comment: 'animation:false, init without size/DPR on #container'
     library_mastery:
-      score: 8
+      score: 6
       max: 10
       items:
       - id: LM-01
         name: Idiomatic Usage
-        score: 5
+        score: 4
         max: 5
-        passed: true
-        comment: 'Idiomatic: stacked line series for area fills, markLine for reference
-          line, markArea for frost zones, graphic overlay for header, yAxisIndex for
-          dual axes — all high-level ECharts patterns.'
+        passed: false
+        comment: Stacked line series with areaStyle for band fills, yAxis array with
+          formatters, axis tooltip
       - id: LM-02
         name: Distinctive Features
-        score: 3
+        score: 2
         max: 5
-        passed: true
-        comment: Uses ECharts-distinctive markLine, markArea, graphic, and stack-based
-          fill pattern. These are ECharts-specific features not trivially replicated
-          in other libraries.
+        passed: false
+        comment: markArea for frost blocks, markLine for the 0 °C baseline, graphic
+          group for the header
   verdict: APPROVED
+  model: claude-opus-5-5
+  criteria_version: qc-933b623afc.aqr-60cf7fd770.sg-461c4c05fa.lib-567e6a01f7
+  rendered_at: '2026-12-13T17:10:01Z'
 impl_tags:
   dependencies: []
   techniques:
   - twin-axes
-  - annotations
+  - layer-composition
   - html-export
   patterns:
   - data-generation
@@ -271,3 +260,4 @@ impl_tags:
   - normalization
   styling:
   - alpha-blending
+  - minimal-chrome
