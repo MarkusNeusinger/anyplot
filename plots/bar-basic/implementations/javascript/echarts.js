@@ -1,32 +1,47 @@
 // anyplot.ai
 // bar-basic: Basic Bar Chart
-// Library: echarts 5.5.1 | JavaScript 22.22.3
-// Quality: 81/100 | Created: 2026-06-02
+// Library: echarts 6.1.0 | JavaScript 22.23.5
+// Quality: 84/100 | Updated: 2026-12-13
 //# anyplot-orientation: landscape
 
 const t = window.ANYPLOT_TOKENS;
 
-// Data — monthly book loans at a city library (thousands)
-const months = ["Jan", "Feb", "Mar", "Apr", "May", "Jun",
-                "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
-const loans  = [18.4, 21.7, 26.2, 31.5, 35.8, 41.3,
-                47.1, 44.6, 35.9, 29.8, 24.2, 27.6];
+// Columns: set these to your data's column names
+const MONTH = "Month";  // role: category
+const LOANS = "Loans (thousands)";  // role: value
 
-// Highlight the seasonal peak; fade the rest for hierarchy
-const peakIdx = loans.indexOf(Math.max(...loans));
-const bars = loans.map((v, i) => ({
+// Data: monthly book loans at a city library (thousands)
+const data = [
+  { [MONTH]: "Jan", [LOANS]: 18.4 },
+  { [MONTH]: "Feb", [LOANS]: 21.7 },
+  { [MONTH]: "Mar", [LOANS]: 26.2 },
+  { [MONTH]: "Apr", [LOANS]: 31.5 },
+  { [MONTH]: "May", [LOANS]: 35.8 },
+  { [MONTH]: "Jun", [LOANS]: 41.3 },
+  { [MONTH]: "Jul", [LOANS]: 47.1 },
+  { [MONTH]: "Aug", [LOANS]: 44.6 },
+  { [MONTH]: "Sep", [LOANS]: 35.9 },
+  { [MONTH]: "Oct", [LOANS]: 29.8 },
+  { [MONTH]: "Nov", [LOANS]: 24.2 },
+  { [MONTH]: "Dec", [LOANS]: 27.6 },
+];
+
+// Plot: reads only data and the constants above
+// Highlight the seasonal peak; the other bars are the same green at lower alpha,
+// set on the fill so the value labels keep full opacity
+const values = data.map((d) => d[LOANS]);
+const peakIdx = values.indexOf(Math.max(...values));
+const fade = t.palette[0] + "8C";
+const bars = values.map((v, i) => ({
   value: v,
   itemStyle: {
-    color: t.palette[0],
-    opacity: i === peakIdx ? 1 : 0.55,
+    color: i === peakIdx ? t.palette[0] : fade,
     borderRadius: [4, 4, 0, 0],
   },
 }));
 
-// Init
 const chart = echarts.init(document.getElementById("container"));
 
-// Option
 chart.setOption({
   animation: false,
   color: t.palette,
@@ -40,8 +55,8 @@ chart.setOption({
   grid: { left: 110, right: 60, top: 130, bottom: 100, containLabel: false },
   xAxis: {
     type: "category",
-    data: months,
-    name: "Month",
+    data: data.map((d) => d[MONTH]),
+    name: MONTH,
     nameLocation: "middle",
     nameGap: 50,
     nameTextStyle: { color: t.ink, fontSize: 24 },
@@ -52,7 +67,7 @@ chart.setOption({
   },
   yAxis: {
     type: "value",
-    name: "Loans (thousands)",
+    name: LOANS,
     nameLocation: "middle",
     nameGap: 78,
     nameTextStyle: { color: t.ink, fontSize: 24 },
@@ -69,20 +84,8 @@ chart.setOption({
       show: true,
       position: "top",
       color: t.inkSoft,
-      fontSize: 16,
+      fontSize: 18,
       formatter: (p) => p.value.toFixed(1),
-    },
-    markLine: {
-      silent: true,
-      symbol: "none",
-      data: [{ type: "average", name: "Avg" }],
-      lineStyle: { color: t.inkSoft, type: "dashed", width: 1.5, opacity: 0.8 },
-      label: {
-        color: t.inkSoft,
-        fontSize: 16,
-        position: "insideEndTop",
-        formatter: (p) => `Avg ${p.value.toFixed(1)}`,
-      },
     },
   }],
 });
