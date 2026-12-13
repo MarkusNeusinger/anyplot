@@ -5,114 +5,78 @@
 
 const t = window.ANYPLOT_TOKENS;
 
-// One Imprint hue per management level (0=CEO..3=individual contributors)
-// makes the four levels the spec calls for instantly scannable. ECharts'
-// tree series has no per-depth "levels" config (unlike sunburst/graph), so
-// style is set directly on each data node and applied recursively below.
-function styleByDepth(node, depth = 0) {
-  const style = [
-    {
-      color: t.palette[0],
-      symbolSize: 22,
-      label: { fontSize: 18, fontWeight: "bold" },
-    },
-    { color: t.palette[1], symbolSize: 17 },
-    { color: t.palette[2], symbolSize: 13 },
-    { color: t.palette[3], symbolSize: 9 },
-  ][depth];
-  node.itemStyle = { color: style.color, borderColor: style.color };
-  node.lineStyle = { color: style.color, width: 2.5 - depth * 0.4 };
-  node.symbolSize = style.symbolSize;
-  if (style.label) node.label = style.label;
-  (node.children || []).forEach((child) => styleByDepth(child, depth + 1));
-  return node;
-}
+// Columns: set these to your data's column names
+const NODE = "Employee";  // role: node
+const PARENT = "Reports to";  // role: parent
+const LABEL = "Name and title";  // role: label
+const LEVEL = "Management level";  // role: level
 
-// --- Data (in-memory, deterministic) -----------------------------------
-// Org chart: CEO -> VPs -> Directors -> individual contributors (4 levels)
-const orgChart = styleByDepth({
-  name: "Alex Chen — CEO",
-  children: [
-    {
-      name: "Morgan Lee — VP Engineering",
-      children: [
-        {
-          name: "Jordan Kim — Dir. Platform",
-          children: [
-            { name: "Priya Nair — Staff Engineer" },
-            { name: "Sam Ortiz — Senior Engineer" },
-            { name: "Devon Park — Engineer" },
-          ],
-        },
-        {
-          name: "Casey Brooks — Dir. Product Eng.",
-          children: [
-            { name: "Riley Chen — Senior Engineer" },
-            { name: "Taylor Wood — Engineer" },
-          ],
-        },
-        {
-          name: "Avery Singh — Dir. Infrastructure",
-          children: [
-            { name: "Jamie Fox — Senior Engineer" },
-            { name: "Quinn Adams — Engineer" },
-            { name: "Reese Cole — Engineer" },
-          ],
-        },
-      ],
-    },
-    {
-      name: "Dana Whitfield — VP Sales",
-      children: [
-        {
-          name: "Harper Diaz — Dir. Enterprise Sales",
-          children: [
-            { name: "Skyler James — Account Exec." },
-            { name: "Rowan Blake — Account Exec." },
-          ],
-        },
-        {
-          name: "Emerson Vale — Dir. SMB Sales",
-          children: [
-            { name: "Finley Grant — Account Exec." },
-            { name: "Charlie West — Account Exec." },
-            { name: "Blair Hughes — Account Exec." },
-          ],
-        },
-      ],
-    },
-    {
-      name: "Noah Whitaker — VP Operations",
-      children: [
-        {
-          name: "Sage Delgado — Dir. Logistics",
-          children: [
-            { name: "River Chen — Analyst" },
-            { name: "Micah Reyes — Analyst" },
-          ],
-        },
-        {
-          name: "Tatum Ellis — Dir. Facilities",
-          children: [
-            { name: "Kai Sullivan — Coordinator" },
-            { name: "Drew Barnes — Coordinator" },
-          ],
-        },
-      ],
-    },
-  ],
+// Data: org chart, CEO -> VPs -> Directors -> individual contributors.
+// One row per node, parents listed before their children.
+const data = [
+  { [NODE]: "Alex Chen", [PARENT]: null, [LABEL]: "Alex Chen \u2014 CEO", [LEVEL]: 0 },
+  { [NODE]: "Morgan Lee", [PARENT]: "Alex Chen", [LABEL]: "Morgan Lee \u2014 VP Engineering", [LEVEL]: 1 },
+  { [NODE]: "Jordan Kim", [PARENT]: "Morgan Lee", [LABEL]: "Jordan Kim \u2014 Dir. Platform", [LEVEL]: 2 },
+  { [NODE]: "Priya Nair", [PARENT]: "Jordan Kim", [LABEL]: "Priya Nair \u2014 Staff Engineer", [LEVEL]: 3 },
+  { [NODE]: "Sam Ortiz", [PARENT]: "Jordan Kim", [LABEL]: "Sam Ortiz \u2014 Senior Engineer", [LEVEL]: 3 },
+  { [NODE]: "Devon Park", [PARENT]: "Jordan Kim", [LABEL]: "Devon Park \u2014 Engineer", [LEVEL]: 3 },
+  { [NODE]: "Casey Brooks", [PARENT]: "Morgan Lee", [LABEL]: "Casey Brooks \u2014 Dir. Product Eng.", [LEVEL]: 2 },
+  { [NODE]: "Riley Chen", [PARENT]: "Casey Brooks", [LABEL]: "Riley Chen \u2014 Senior Engineer", [LEVEL]: 3 },
+  { [NODE]: "Taylor Wood", [PARENT]: "Casey Brooks", [LABEL]: "Taylor Wood \u2014 Engineer", [LEVEL]: 3 },
+  { [NODE]: "Avery Singh", [PARENT]: "Morgan Lee", [LABEL]: "Avery Singh \u2014 Dir. Infrastructure", [LEVEL]: 2 },
+  { [NODE]: "Jamie Fox", [PARENT]: "Avery Singh", [LABEL]: "Jamie Fox \u2014 Senior Engineer", [LEVEL]: 3 },
+  { [NODE]: "Quinn Adams", [PARENT]: "Avery Singh", [LABEL]: "Quinn Adams \u2014 Engineer", [LEVEL]: 3 },
+  { [NODE]: "Reese Cole", [PARENT]: "Avery Singh", [LABEL]: "Reese Cole \u2014 Engineer", [LEVEL]: 3 },
+  { [NODE]: "Dana Whitfield", [PARENT]: "Alex Chen", [LABEL]: "Dana Whitfield \u2014 VP Sales", [LEVEL]: 1 },
+  { [NODE]: "Harper Diaz", [PARENT]: "Dana Whitfield", [LABEL]: "Harper Diaz \u2014 Dir. Enterprise Sales", [LEVEL]: 2 },
+  { [NODE]: "Skyler James", [PARENT]: "Harper Diaz", [LABEL]: "Skyler James \u2014 Account Exec.", [LEVEL]: 3 },
+  { [NODE]: "Rowan Blake", [PARENT]: "Harper Diaz", [LABEL]: "Rowan Blake \u2014 Account Exec.", [LEVEL]: 3 },
+  { [NODE]: "Emerson Vale", [PARENT]: "Dana Whitfield", [LABEL]: "Emerson Vale \u2014 Dir. SMB Sales", [LEVEL]: 2 },
+  { [NODE]: "Finley Grant", [PARENT]: "Emerson Vale", [LABEL]: "Finley Grant \u2014 Account Exec.", [LEVEL]: 3 },
+  { [NODE]: "Charlie West", [PARENT]: "Emerson Vale", [LABEL]: "Charlie West \u2014 Account Exec.", [LEVEL]: 3 },
+  { [NODE]: "Blair Hughes", [PARENT]: "Emerson Vale", [LABEL]: "Blair Hughes \u2014 Account Exec.", [LEVEL]: 3 },
+  { [NODE]: "Noah Whitaker", [PARENT]: "Alex Chen", [LABEL]: "Noah Whitaker \u2014 VP Operations", [LEVEL]: 1 },
+  { [NODE]: "Sage Delgado", [PARENT]: "Noah Whitaker", [LABEL]: "Sage Delgado \u2014 Dir. Logistics", [LEVEL]: 2 },
+  { [NODE]: "River Chen", [PARENT]: "Sage Delgado", [LABEL]: "River Chen \u2014 Analyst", [LEVEL]: 3 },
+  { [NODE]: "Micah Reyes", [PARENT]: "Sage Delgado", [LABEL]: "Micah Reyes \u2014 Analyst", [LEVEL]: 3 },
+  { [NODE]: "Tatum Ellis", [PARENT]: "Noah Whitaker", [LABEL]: "Tatum Ellis \u2014 Dir. Facilities", [LEVEL]: 2 },
+  { [NODE]: "Kai Sullivan", [PARENT]: "Tatum Ellis", [LABEL]: "Kai Sullivan \u2014 Coordinator", [LEVEL]: 3 },
+  { [NODE]: "Drew Barnes", [PARENT]: "Tatum Ellis", [LABEL]: "Drew Barnes \u2014 Coordinator", [LEVEL]: 3 },
+];
+
+// Plot: build the nested tree the echarts tree series expects from the rows.
+// One Imprint hue per management level; the tree series has no per-depth
+// "levels" option, so style is set on each node from its own level.
+const SYMBOL_SIZES = [22, 17, 13, 9];
+const byId = new Map();
+data.forEach((d) => {
+  const level = d[LEVEL];
+  const color = t.palette[level % t.palette.length];
+  byId.set(d[NODE], {
+    name: d[LABEL],
+    itemStyle: { color, borderColor: color },
+    lineStyle: { color, width: Math.max(0.8, 2.5 - level * 0.4) },
+    symbolSize: SYMBOL_SIZES[Math.min(level, SYMBOL_SIZES.length - 1)],
+    ...(level === 0 ? { label: { fontSize: 18, fontWeight: "bold" } } : {}),
+  });
 });
+data.forEach((d) => {
+  const parent = byId.get(d[PARENT]);
+  if (parent && parent !== byId.get(d[NODE])) (parent.children ??= []).push(byId.get(d[NODE]));
+});
+// A row whose parent is absent from the table is a root of its own subtree.
+const roots = data
+  .filter((d) => d[PARENT] === d[NODE] || !byId.has(d[PARENT]))
+  .map((d) => byId.get(d[NODE]));
+const levelNames = ["CEO", "VP", "Director", "IC"];
 
-// --- Init ----------------------------------------------------------------
 const chart = echarts.init(document.getElementById("container"));
-
-// --- Option ----------------------------------------------------------------
 chart.setOption({
   animation: false,
   backgroundColor: "transparent",
   title: {
     text: "network-hierarchical · javascript · echarts · anyplot.ai",
-    subtext: "Node color and size encode organizational depth: CEO → VP → Director → IC",
+    subtext: "Node color and size encode organizational depth: " + levelNames.join(" → "),
     left: "center",
     top: 20,
     textStyle: { color: t.ink, fontSize: 27 },
@@ -121,7 +85,7 @@ chart.setOption({
   series: [
     {
       type: "tree",
-      data: [orgChart],
+      data: roots,
       orient: "LR",
       top: "12%",
       bottom: "6%",
