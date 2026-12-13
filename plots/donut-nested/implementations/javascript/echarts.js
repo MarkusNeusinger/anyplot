@@ -1,7 +1,7 @@
 // anyplot.ai
 // donut-nested: Nested Donut Chart
 // Library: echarts 6.1.0 | JavaScript 22.23.5
-// Quality: 85/100 | Updated: 2026-12-13
+// Quality: 88/100 | Updated: 2026-12-13
 
 //# anyplot-orientation: square
 const t = window.ANYPLOT_TOKENS;
@@ -35,13 +35,7 @@ const data = [
 const LABEL_ON_LIGHT_FILL = "#1A1A17";
 const LABEL_ON_DARK_FILL = "#F0EFE8";
 
-function relativeLuminance(hex) {
-  const c = hex.replace("#", "");
-  const [r, g, b] = [0, 2, 4].map((i) => parseInt(c.substr(i, 2), 16) / 255);
-  const lin = (v) => (v <= 0.03928 ? v / 12.92 : Math.pow((v + 0.055) / 1.055, 2.4));
-  return 0.2126 * lin(r) + 0.7152 * lin(g) + 0.0722 * lin(b);
-}
-const labelColorFor = (hex) => (relativeLuminance(hex) > 0.55 ? LABEL_ON_LIGHT_FILL : LABEL_ON_DARK_FILL);
+const labelColorFor = (hex) => (echarts.color.lum(hex, 1) > 0.6 ? LABEL_ON_LIGHT_FILL : LABEL_ON_DARK_FILL);
 
 // Colour families: one palette hue per department, a lighter tint per category
 const departments = [...new Set(data.map((d) => d[DEPARTMENT]))];
@@ -89,7 +83,7 @@ chart.setOption({
     itemWidth: 14,
     itemHeight: 14,
     itemGap: 16,
-    textStyle: { color: t.inkSoft, fontSize: 13 },
+    textStyle: { color: t.inkSoft, fontSize: 15 },
     data: outerData.map((c) => c.name),
   },
   series: [
@@ -97,7 +91,7 @@ chart.setOption({
       name: DEPARTMENT,
       type: "pie",
       center: ["50%", "53%"],
-      radius: ["0%", "30%"],
+      radius: ["14%", "32%"],
       padAngle: 2,
       label: {
         show: true,
@@ -121,7 +115,7 @@ chart.setOption({
         show: true,
         position: "outside",
         formatter: "{b}",
-        fontSize: 13,
+        fontSize: 15,
         color: t.inkSoft,
       },
       labelLine: { length: 14, length2: 10, lineStyle: { color: t.grid } },
