@@ -6,60 +6,66 @@
 const t = window.ANYPLOT_TOKENS;
 const size = window.ANYPLOT_SIZE;
 
-// --- Data (in-memory, deterministic) ----------------------------------------
-// Tiny LCG so the browser (no seeded Math.random) still reproduces the same
-// sensor readings on every render.
-function makeLcg(seed) {
-  let state = seed >>> 0;
-  return function lcg() {
+// Imprint sequential ramp (fields stops: colored cells fill the plot), sampled at 256 even steps
+const rampAt = (stops, v) => {
+  if (!Number.isFinite(v)) return "transparent";
+  const x = Math.min(1, Math.max(0, v));
+  const i = Math.max(1, stops.findIndex(([p]) => p >= x));
+  const [[p0, c0], [p1, c1]] = [stops[i - 1], stops[i]];
+  const f = (x - p0) / (p1 - p0);
+  const ch = (c, k) => parseInt(c.slice(1 + 2 * k, 3 + 2 * k), 16);
+  return "#" + [0, 1, 2].map((k) => Math.round(ch(c0, k) + (ch(c1, k) - ch(c0, k)) * f).toString(16).padStart(2, "0")).join("");
+};
+const imprintSeq = Array.from({ length: 256 }, (_, k) => rampAt(t.seqFields, k / 255));
+
+// Constants
+const HEX_COLUMNS = 24; // bin resolution: hexagons across the plot width
+
+// Columns: set these to your data's column names
+const TEMPERATURE = "Operating Temperature (°C)"; // role: x
+const VIBRATION = "Vibration Amplitude (mm/s)"; // role: y
+
+// Data: replace this block with your own records, one object per row
+// Three industrial-IoT operating regimes plus background noise: temperature vs.
+// vibration amplitude readings from a fleet of sensors. A tiny LCG gives the
+// browser (no seeded Math.random) the same readings on every render.
+const data = (() => {
+  let state = 42;
+  const rng = () => {
     state = (state * 1664525 + 1013904223) >>> 0;
     return state / 4294967296;
   };
-}
-
-function randomNormal(rng, mean, std) {
-  const u1 = Math.max(rng(), 1e-9);
-  const u2 = rng();
-  const z = Math.sqrt(-2 * Math.log(u1)) * Math.cos(2 * Math.PI * u2);
-  return mean + z * std;
-}
-
-const DATA_X_MIN = 0;
-const DATA_X_MAX = 100;
-const DATA_Y_MIN = 0;
-const DATA_Y_MAX = 60;
-
-const rng = makeLcg(42);
-
-// Three industrial-IoT operating regimes plus background noise: temperature
-// (°C) vs. vibration amplitude (mm/s) readings from a fleet of sensors.
-const regimes = [
-  { cx: 30, cy: 14, sx: 9, sy: 4, n: 1800 }, // normal operation
-  { cx: 55, cy: 27, sx: 10, sy: 6, n: 1400 }, // elevated load
-  { cx: 76, cy: 41, sx: 7, sy: 5, n: 800 }, // thermal-stress zone
-];
-
-const readings = [];
-regimes.forEach((regime) => {
-  for (let i = 0; i < regime.n; i++) {
-    const temperature = randomNormal(rng, regime.cx, regime.sx);
-    const vibration = randomNormal(rng, regime.cy, regime.sy);
-    readings.push([
-      Math.min(Math.max(temperature, DATA_X_MIN + 1), DATA_X_MAX - 1),
-      Math.min(Math.max(vibration, DATA_Y_MIN + 1), DATA_Y_MAX - 1),
-    ]);
+  const randomNormal = (mean, std) => {
+    const u1 = Math.max(rng(), 1e-9);
+    const u2 = rng();
+    return mean + std * Math.sqrt(-2 * Math.log(u1)) * Math.cos(2 * Math.PI * u2);
+  };
+  const clamp = (v, lo, hi) => Math.min(Math.max(v, lo), hi);
+  const regimes = [
+    { cx: 30, cy: 14, sx: 9, sy: 4, n: 1800 }, // normal operation
+    { cx: 55, cy: 27, sx: 10, sy: 6, n: 1400 }, // elevated load
+    { cx: 76, cy: 41, sx: 7, sy: 5, n: 800 }, // thermal-stress zone
+  ];
+  const rows = [];
+  regimes.forEach((r) => {
+    for (let i = 0; i < r.n; i++) {
+      rows.push({
+        [TEMPERATURE]: clamp(randomNormal(r.cx, r.sx), 1, 99),
+        [VIBRATION]: clamp(randomNormal(r.cy, r.sy), 1, 59),
+      });
+    }
+  });
+  for (let i = 0; i < 500; i++) {
+    rows.push({ [TEMPERATURE]: 5 + rng() * 90, [VIBRATION]: 2 + rng() * 55 });
   }
-});
-for (let i = 0; i < 500; i++) {
-  readings.push([5 + rng() * 90, 2 + rng() * 55]);
-}
+  return rows;
+})();
 
-// --- Hexagonal binning --------------------------------------------------------
+// Plot: reads only data and the constants above
 // ECharts has no built-in hexbin series, so bins are aggregated by hand and
-// drawn with a "custom" series (a native ECharts capability, not a workaround).
-// Binning runs in CSS-mount pixel space (matching the grid rect + axis domain
-// below) rather than data space, so the hexagons stay perfectly regular even
-// though the x/y axes cover different physical units and ranges.
+// drawn with a "custom" series. Binning runs in CSS-mount pixel space (matching
+// the grid rect + axis domain) so the hexagons stay regular even though the
+// axes cover different units and ranges.
 const GRID_LEFT = 130;
 const GRID_RIGHT = 250;
 const GRID_TOP = 130;
@@ -67,31 +73,36 @@ const GRID_BOTTOM = 110;
 const plotWidth = size.width - GRID_LEFT - GRID_RIGHT;
 const plotHeight = size.height - GRID_TOP - GRID_BOTTOM;
 
-const HEX_COLUMNS = 24;
 const hexPxRadius = plotWidth / (HEX_COLUMNS * Math.sqrt(3));
 const dx = hexPxRadius * Math.sqrt(3);
 const dy = hexPxRadius * 1.5;
 
-// Pad the axis domain by one hex radius on every side so bins centered near
-// the true data extent stay fully inside the plot frame instead of spilling
-// past the axis line and covering tick labels.
-const xPad = (hexPxRadius / plotWidth) * (DATA_X_MAX - DATA_X_MIN);
-const yPad = (hexPxRadius / plotHeight) * (DATA_Y_MAX - DATA_Y_MIN);
-const X_MIN = DATA_X_MIN - xPad;
-const X_MAX = DATA_X_MAX + xPad;
-const Y_MIN = DATA_Y_MIN - yPad;
-const Y_MAX = DATA_Y_MAX + yPad;
+const xs = data.map((d) => d[TEMPERATURE]).filter((v) => v != null);
+const ys = data.map((d) => d[VIBRATION]).filter((v) => v != null);
+const dataXMin = Math.min(...xs);
+const dataXMax = Math.max(...xs);
+const dataYMin = Math.min(...ys);
+const dataYMax = Math.max(...ys);
+
+// Pad the axis domain by one hex radius on every side so edge bins stay inside the frame.
+const xPad = (hexPxRadius / plotWidth) * (dataXMax - dataXMin);
+const yPad = (hexPxRadius / plotHeight) * (dataYMax - dataYMin);
+const X_MIN = dataXMin - xPad;
+const X_MAX = dataXMax + xPad;
+const Y_MIN = dataYMin - yPad;
+const Y_MAX = dataYMax + yPad;
 
 const xToPx = (x) => GRID_LEFT + ((x - X_MIN) / (X_MAX - X_MIN)) * plotWidth;
 const yToPx = (y) => GRID_TOP + (1 - (y - Y_MIN) / (Y_MAX - Y_MIN)) * plotHeight;
 const pxToX = (px) => X_MIN + ((px - GRID_LEFT) / plotWidth) * (X_MAX - X_MIN);
 const pxToY = (py) => Y_MIN + (1 - (py - GRID_TOP) / plotHeight) * (Y_MAX - Y_MIN);
 
-function binReadings(points) {
+function binReadings(rows) {
   const bins = new Map();
-  points.forEach(([x, y]) => {
-    const px = xToPx(x);
-    const py = yToPx(y);
+  rows.forEach((d) => {
+    if (d[TEMPERATURE] == null || d[VIBRATION] == null) return;
+    const px = xToPx(d[TEMPERATURE]);
+    const py = yToPx(d[VIBRATION]);
     const rowF = py / dy;
     let pj = Math.round(rowF);
     let colF = px / dx - (pj & 1 ? 0.5 : 0);
@@ -121,7 +132,7 @@ function binReadings(points) {
   return [...bins.values()];
 }
 
-const hexBins = binReadings(readings);
+const hexBins = binReadings(data);
 const maxCount = Math.max(...hexBins.map((b) => b.count));
 const hexSeriesData = hexBins.map((b) => [pxToX(b.cxPx), pxToY(b.cyPx), b.count]);
 
@@ -144,10 +155,8 @@ function renderHex(params, api) {
   };
 }
 
-// --- Init ---------------------------------------------------------------------
 const chart = echarts.init(document.getElementById("container"));
 
-// --- Option ---------------------------------------------------------------------
 chart.setOption({
   animation: false,
   backgroundColor: "transparent",
@@ -166,7 +175,7 @@ chart.setOption({
     type: "value",
     min: X_MIN,
     max: X_MAX,
-    name: "Operating Temperature (°C)",
+    name: TEMPERATURE,
     nameLocation: "middle",
     nameGap: 45,
     nameTextStyle: { color: t.ink, fontSize: 16 },
@@ -179,7 +188,7 @@ chart.setOption({
     type: "value",
     min: Y_MIN,
     max: Y_MAX,
-    name: "Vibration Amplitude (mm/s)",
+    name: VIBRATION,
     nameLocation: "middle",
     nameGap: 60,
     nameTextStyle: { color: t.ink, fontSize: 16 },
@@ -200,7 +209,7 @@ chart.setOption({
     itemHeight: 420,
     text: ["High density", "Low density"],
     textStyle: { color: t.inkSoft, fontSize: 14 },
-    inRange: { color: t.seq },
+    inRange: { color: imprintSeq },
     calculable: true,
   },
   series: [
