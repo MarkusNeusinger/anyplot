@@ -1,125 +1,114 @@
 // anyplot.ai
 // lollipop-basic: Basic Lollipop Chart
-// Library: d3 7.9.0 | JavaScript 22.23.0
-// Quality: 91/100 | Created: 2026-07-01
+// Library: d3 7.9.2 | JavaScript 22.23.5
+// Quality: 85/100 | Updated: 2026-12-13
 //# anyplot-orientation: landscape
 
 const t = window.ANYPLOT_TOKENS;
 const { width, height } = window.ANYPLOT_SIZE;
-const margin = { top: 80, right: 130, bottom: 70, left: 215 };
+const margin = { top: 80, right: 130, bottom: 80, left: 215 };
 const iw = width - margin.left - margin.right;
 const ih = height - margin.top - margin.bottom;
 
-// Data: World's most-visited museums (annual visitors, millions, 2019)
-// sorted ascending — scaleBand range([ih,0]) maps first→bottom, last→top
-const museums = [
-  { name: "Musée d'Orsay",          visitors: 4.0 },
-  { name: "Smithsonian Air & Space", visitors: 4.5 },
-  { name: "Tokyo National Museum",   visitors: 4.8 },
-  { name: "National Gallery",        visitors: 5.7 },
-  { name: "Tate Modern",             visitors: 5.9 },
-  { name: "British Museum",          visitors: 6.2 },
-  { name: "Metropolitan Museum",     visitors: 6.5 },
-  { name: "Vatican Museums",         visitors: 6.8 },
-  { name: "Nat'l Museum of China",   visitors: 8.6 },
-  { name: "Louvre",                  visitors: 9.6 },
+// Columns: set these to your data's column names
+const MUSEUM = "Museum";  // role: category
+const VISITORS = "Annual visitors (millions, 2019)";  // role: value
+
+// Data: world's most-visited museums, one record per museum
+const data = [
+  { [MUSEUM]: "Musée d'Orsay", [VISITORS]: 4.0 },
+  { [MUSEUM]: "Smithsonian Air & Space", [VISITORS]: 4.5 },
+  { [MUSEUM]: "Tokyo National Museum", [VISITORS]: 4.8 },
+  { [MUSEUM]: "National Gallery", [VISITORS]: 5.7 },
+  { [MUSEUM]: "Tate Modern", [VISITORS]: 5.9 },
+  { [MUSEUM]: "British Museum", [VISITORS]: 6.2 },
+  { [MUSEUM]: "Metropolitan Museum", [VISITORS]: 6.5 },
+  { [MUSEUM]: "Vatican Museums", [VISITORS]: 6.8 },
+  { [MUSEUM]: "Nat'l Museum of China", [VISITORS]: 8.6 },
+  { [MUSEUM]: "Louvre", [VISITORS]: 9.6 },
 ];
 
-// SVG
+// Plot: reads only data and the constants above
+const rows = data.filter((d) => d[VISITORS] != null);
 const svg = d3.select("#container").append("svg")
   .attr("width", width).attr("height", height);
 const g = svg.append("g").attr("transform", `translate(${margin.left},${margin.top})`);
 
-// Scales
-const x = d3.scaleLinear().domain([0, 11]).range([0, iw]);
+// Scales: largest value on top
+const x = d3.scaleLinear()
+  .domain([0, d3.max(rows, (d) => d[VISITORS]) * 1.15])
+  .range([0, iw]);
 const y = d3.scaleBand()
-  .domain(museums.map(d => d.name))
-  .range([ih, 0])
+  .domain(d3.sort(rows, (a, b) => d3.descending(a[VISITORS], b[VISITORS])).map((d) => d[MUSEUM]))
+  .range([0, ih])
   .padding(0.45);
+const cy = (d) => y(d[MUSEUM]) + y.bandwidth() / 2;
 
-// Vertical gridlines — idiomatic D3 data join
+// Vertical gridlines
 g.selectAll(".grid")
   .data(x.ticks(6))
   .join("line")
   .attr("class", "grid")
-  .attr("x1", d => x(d)).attr("x2", d => x(d))
+  .attr("x1", (d) => x(d)).attr("x2", (d) => x(d))
   .attr("y1", 0).attr("y2", ih)
   .attr("stroke", t.grid)
   .attr("stroke-width", 1);
 
 // Axes
 const xAxisG = g.append("g").attr("transform", `translate(0,${ih})`).call(
-  d3.axisBottom(x).ticks(6).tickFormat(d => `${d}M`)
+  d3.axisBottom(x).ticks(6).tickSize(0).tickPadding(12).tickFormat((d) => `${d}M`)
 );
 const yAxisG = g.append("g").call(d3.axisLeft(y).tickSize(0).tickPadding(10));
 
-xAxisG.selectAll("text").attr("fill", t.inkSoft).style("font-size", "14px");
-xAxisG.selectAll("line").attr("stroke", t.grid);
-xAxisG.select(".domain").attr("stroke", t.inkSoft);
-
-// Semi-bold Louvre label for typographic hierarchy (top-ranked entry)
-yAxisG.selectAll("text")
-  .attr("fill", t.inkSoft)
-  .style("font-size", "14px")
-  .style("font-weight", d => d === "Louvre" ? "600" : "400");
+xAxisG.selectAll("text").attr("fill", t.inkSoft).style("font-size", "16px");
+xAxisG.select(".domain").remove();
+yAxisG.selectAll("text").attr("fill", t.inkSoft).style("font-size", "16px");
 yAxisG.select(".domain").attr("stroke", t.inkSoft);
 
 // Stems
 g.selectAll(".stem")
-  .data(museums)
+  .data(rows)
   .join("line")
   .attr("class", "stem")
   .attr("x1", 0)
-  .attr("x2", d => x(d.visitors))
-  .attr("y1", d => y(d.name) + y.bandwidth() / 2)
-  .attr("y2", d => y(d.name) + y.bandwidth() / 2)
+  .attr("x2", (d) => x(d[VISITORS]))
+  .attr("y1", cy)
+  .attr("y2", cy)
   .attr("stroke", t.palette[0])
-  .attr("stroke-width", 2.5)
-  .attr("stroke-opacity", 0.65);
+  .attr("stroke-width", 2.5);
 
-// Dots — Louvre at r=13 (vs r=10) signals its outlier status
+// Dots
 g.selectAll(".dot")
-  .data(museums)
+  .data(rows)
   .join("circle")
   .attr("class", "dot")
-  .attr("cx", d => x(d.visitors))
-  .attr("cy", d => y(d.name) + y.bandwidth() / 2)
-  .attr("r", d => d.name === "Louvre" ? 13 : 10)
+  .attr("cx", (d) => x(d[VISITORS]))
+  .attr("cy", cy)
+  .attr("r", 10)
   .attr("fill", t.palette[0])
   .attr("stroke", t.pageBg)
   .attr("stroke-width", 2.5);
 
-// Value labels — 14px to meet the floor; Louvre label semi-bold
+// Value labels
 g.selectAll(".val")
-  .data(museums)
+  .data(rows)
   .join("text")
   .attr("class", "val")
-  .attr("x", d => x(d.visitors) + 18)
-  .attr("y", d => y(d.name) + y.bandwidth() / 2)
+  .attr("x", (d) => x(d[VISITORS]) + 18)
+  .attr("y", cy)
   .attr("dy", "0.35em")
   .attr("fill", t.inkSoft)
-  .style("font-size", "14px")
-  .style("font-weight", d => d.name === "Louvre" ? "600" : "400")
-  .text(d => `${d.visitors}M`);
-
-// Focal-point annotation on the Louvre outlier
-const louvre = museums[museums.length - 1];
-g.append("text")
-  .attr("x", x(louvre.visitors) + 18)
-  .attr("y", y(louvre.name) + y.bandwidth() / 2 - 22)
-  .attr("fill", t.palette[0])
-  .style("font-size", "12px")
-  .style("font-style", "italic")
-  .text("world's most-visited");
+  .style("font-size", "16px")
+  .text((d) => `${d[VISITORS].toFixed(1)}M`);
 
 // X-axis label
 g.append("text")
   .attr("x", iw / 2)
-  .attr("y", ih + 55)
+  .attr("y", ih + 60)
   .attr("text-anchor", "middle")
-  .attr("fill", t.inkSoft)
-  .style("font-size", "14px")
-  .text("Annual Visitors (millions, 2019)");
+  .attr("fill", t.ink)
+  .style("font-size", "18px")
+  .text(VISITORS);
 
 // Title
 svg.append("text")
