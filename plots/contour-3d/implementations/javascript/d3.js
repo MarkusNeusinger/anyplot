@@ -1,7 +1,7 @@
 // anyplot.ai
 // contour-3d: 3D Contour Plot
 // Library: d3 7.9.2 | JavaScript 22.23.5
-// Quality: 81/100 | Updated: 2026-12-13
+// Quality: 88/100 | Updated: 2026-12-13
 
 const t = window.ANYPLOT_TOKENS;
 const { width, height } = window.ANYPLOT_SIZE;
@@ -38,33 +38,13 @@ const zRawMin = d3.min(zFlat);
 const zRawMax = d3.max(zFlat);
 const zAbsMax = Math.max(Math.abs(zRawMin), Math.abs(zRawMax));
 
-// The two critical points of the landscape (found directly on the grid) —
-// labeled on the surface to sharpen the data story beyond color alone.
-let maxI = 0,
-  maxJ = 0,
-  maxVal = -Infinity;
-let minI = 0,
-  minJ = 0,
-  minVal = Infinity;
-for (let j = 0; j < NY; j++) {
-  for (let i = 0; i < NX; i++) {
-    const v = zGrid[j][i];
-    if (v > maxVal) {
-      maxVal = v;
-      maxI = i;
-      maxJ = j;
-    }
-    if (v < minVal) {
-      minVal = v;
-      minI = i;
-      minJ = j;
-    }
-  }
-}
+// The two critical points of the landscape, labeled on the surface to sharpen
+// the data story beyond color alone.
+const known = data.filter((d) => d[Z] != null);
 const extrema = [
-  { x: xs[maxI], y: ys[maxJ], z: maxVal, label: "Maximum" },
-  { x: xs[minI], y: ys[minJ], z: minVal, label: "Minimum" },
-];
+  { row: d3.greatest(known, (d) => d[Z]), label: "Maximum" },
+  { row: d3.least(known, (d) => d[Z]), label: "Minimum" },
+].map(({ row, label }) => ({ x: row[X], y: row[Y], z: row[Z], label }));
 
 // --- Contour bands + isolines via marching squares on the raw grid ---------
 const N_BANDS = 9;
@@ -87,28 +67,14 @@ const gridToY = (j) => ys[0] + toUnit(j, NY) * (ys[NY - 1] - ys[0]);
 const onEdge = (a, b) =>
   (a[0] === b[0] && (a[0] === 0 || a[0] === NX)) || (a[1] === b[1] && (a[1] === 0 || a[1] === NY));
 
-// --- Camera: elevation/azimuth orthographic projection (drag-to-orbit) -----
-const INITIAL_ELEVATION = 30;
-const INITIAL_AZIMUTH = -55;
-
-const cross = (a, b) => [a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0]];
-const normalize = (v) => {
-  const len = Math.hypot(v[0], v[1], v[2]);
-  return [v[0] / len, v[1] / len, v[2] / len];
-};
-const dot = (a, b) => a[0] * b[0] + a[1] * b[1] + a[2] * b[2];
-
-// --- Surface geometry: true grid height, banded fill by contour level -------
-const zMinScaled = zRawMin * Z_EXAGGERATION;
-const zMaxScaled = zRawMax * Z_EXAGGERATION;
-const floorZ = zMinScaled - 0.35 * (zMaxScaled - zMinScaled);
-const zToHeight = (v) => floorZ + ((v - zRawMin) / (zRawMax - zRawMin)) * (zMaxScaled - floorZ);
-
-// --- Floor corners (data-space, camera-independent) -------------------------
+// --- Scene geometry in data space (camera-independent, built once) ---------
 const xMin = xs[0];
 const xMax = xs[NX - 1];
 const yMin = ys[0];
 const yMax = ys[NY - 1];
+const zMinScaled = zRawMin * Z_EXAGGERATION;
+const zMaxScaled = zRawMax * Z_EXAGGERATION;
+const floorZ = zMinScaled - 0.35 * (zMaxScaled - zMinScaled);
 const floorCorners = [
   [xMin, yMin, floorZ],
   [xMax, yMin, floorZ],
@@ -116,326 +82,223 @@ const floorCorners = [
   [xMin, yMax, floorZ],
 ];
 
+// Surface quads, filled by the mean height of their corners
+const surfaceQuads = d3
+  .cross(d3.range(NY - 1), d3.range(NX - 1), (j, i) => [j, i])
+  .map(([j, i]) => {
+    const corners = [
+      [i, j],
+      [i + 1, j],
+      [i + 1, j + 1],
+      [i, j + 1],
+    ].map(([ci, cj]) => [xs[ci], ys[cj], zGrid[cj][ci] * Z_EXAGGERATION]);
+    const avgZ = d3.mean(corners, (c) => c[2]) / Z_EXAGGERATION;
+    const center = [0, 1, 2].map((a) => d3.mean(corners, (c) => c[a]));
+    return { kind: "quad", corners, color: divScale(avgZ), center };
+  });
+
+// Isolines draped on the surface at each level's true height, as short segments
+// that take part in the same depth sort as the quads
+const isoSegments = [];
+for (const feature of bands) {
+  const levelZ = feature.value * Z_EXAGGERATION;
+  for (const polygon of feature.coordinates) {
+    for (const ring of polygon) {
+      for (let k = 0; k < ring.length - 1; k++) {
+        if (onEdge(ring[k], ring[k + 1])) continue; // grid-edge closure is not a level curve
+        const a = [gridToX(ring[k][0]), gridToY(ring[k][1]), levelZ];
+        const b = [gridToX(ring[k + 1][0]), gridToY(ring[k + 1][1]), levelZ];
+        isoSegments.push({ kind: "iso", a, b, center: [0, 1, 2].map((ax) => (a[ax] + b[ax]) / 2) });
+      }
+    }
+  }
+}
+const sceneItems = [...surfaceQuads, ...isoSegments];
+const ISO_DEPTH_BIAS = 0.3; // about one grid cell: a line sits just in front of the quad it lies on
+
+// Floor: the contour bands flattened onto the base plane, one opaque fill per band
+const floorLayers = [{ rings: [floorCorners], color: bandColors[0] }];
+bands.forEach((feature, idx) => {
+  for (const polygon of feature.coordinates) {
+    floorLayers.push({
+      rings: polygon.map((ring) => ring.map(([gi, gj]) => [gridToX(gi), gridToY(gj), floorZ])),
+      color: bandColors[idx + 1],
+    });
+  }
+});
+
 const TICK_LEN = 0.7;
 const LABEL_LEN = 2.5;
 const Z_TICK_LEN = TICK_LEN * 0.72;
 const Z_LABEL_LEN = LABEL_LEN * 0.72;
 const CORNER_GUARD = 0.15;
 
-// --- SVG mount ----------------------------------------------------------------
-const svg = d3.select("#container").append("svg").attr("width", width).attr("height", height);
-const sceneGroup = svg.append("g"); // rebuilt on every camera change (drag-to-orbit)
+// --- Camera state: elevation/azimuth orthographic projection ---------------
+const INITIAL_ELEVATION = 30;
+const INITIAL_AZIMUTH = -55;
+const cross3 = (a, b) => [a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0]];
+const dot3 = (a, b) => a[0] * b[0] + a[1] * b[1] + a[2] * b[2];
+const unit3 = (v) => v.map((c) => c / Math.hypot(...v));
+let camDir, camRight, camUp; // set by orient()
+let fit = { midX: 0, midY: 0, scale: 1 }; // set by refit()
+const project = (p) => [dot3(p, camRight), dot3(p, camUp)];
+const toScreen = (p) => {
+  const [vx, vy] = project(p);
+  return [margin.left + iw / 2 + (vx - fit.midX) * fit.scale, margin.top + ih / 2 - (vy - fit.midY) * fit.scale];
+};
+const pathOf = (pts) => pts.map((p, k) => `${k === 0 ? "M" : "L"}${p[0].toFixed(2)},${p[1].toFixed(2)}`).join("");
 
-// Recomputes the camera basis, re-projects every surface/floor/axis element,
-// and redraws the scene — invoked once on load and again on every pointer
-// drag so the spec's "enable rotation for interactive libraries" note is a
-// genuine interaction, not a fixed static render.
-function render(elevation, azimuth) {
-  const elRad = (elevation * Math.PI) / 180;
-  const azRad = (azimuth * Math.PI) / 180;
-  const camDir = [Math.cos(elRad) * Math.cos(azRad), Math.cos(elRad) * Math.sin(azRad), Math.sin(elRad)];
-  const worldUp = [0, 0, 1];
-  const right = normalize(cross(worldUp, camDir));
-  const up = normalize(cross(camDir, right));
-  const project = (x, y, z) => [dot([x, y, z], right), dot([x, y, z], up)];
-  const depthOf = (x, y, z) => dot([x, y, z], camDir);
-
-  const surfacePoints = ys.map((yy, j) =>
-    xs.map((xx, i) => {
-      const zd = zGrid[j][i] * Z_EXAGGERATION;
-      const [vx, vy] = project(xx, yy, zd);
-      return { vx, vy, depth: depthOf(xx, yy, zd), zRaw: zGrid[j][i] };
-    })
+// Axis frame: anchored at the floor corner farthest left on screen, so ticks and
+// titles fall outward of the surface whichever way the camera looks
+const axisFrame = () => {
+  const [anchorX, anchorY] = d3.least(
+    [xMin, xMax].flatMap((cx) => [yMin, yMax].map((cy) => [cx, cy])),
+    ([cx, cy]) => project([cx, cy, floorZ])[0]
   );
-
-  const quads = [];
-  for (let j = 0; j < NY - 1; j++) {
-    for (let i = 0; i < NX - 1; i++) {
-      const p00 = surfacePoints[j][i];
-      const p10 = surfacePoints[j][i + 1];
-      const p11 = surfacePoints[j + 1][i + 1];
-      const p01 = surfacePoints[j + 1][i];
-      const avgZ = (p00.zRaw + p10.zRaw + p11.zRaw + p01.zRaw) / 4;
-      const avgDepth = (p00.depth + p10.depth + p11.depth + p01.depth) / 4;
-      quads.push({
-        pts: [
-          [p00.vx, p00.vy],
-          [p10.vx, p10.vy],
-          [p11.vx, p11.vy],
-          [p01.vx, p01.vy],
-        ],
-        // Continuous shading on the true surface geometry — the discrete
-        // banding lives on the floor projection below, so the two never
-        // fight each other at the grid's finite resolution.
-        color: divScale(avgZ),
-        depth: avgDepth,
-      });
-    }
-  }
-  quads.sort((a, b) => a.depth - b.depth); // far to near — later draws sit on top
-
-  // Isolines draped directly on the surface at each level's true height —
-  // the precise level curves the spec calls for, distinct from the base map below.
-  const surfaceIsolines = [];
-  for (const feature of bands) {
-    const levelZ = feature.value * Z_EXAGGERATION;
-    for (const polygon of feature.coordinates) {
-      for (const ring of polygon) {
-        // keep only true level-curve segments, not the closure along the grid edge
-        const pts = ring.map(([gi, gj]) => project(gridToX(gi), gridToY(gj), levelZ));
-        const depth = d3.mean(ring, ([gi, gj]) => depthOf(gridToX(gi), gridToY(gj), levelZ));
-        const runs = [];
-        let run = null;
-        for (let k = 0; k < ring.length - 1; k++) {
-          if (onEdge(ring[k], ring[k + 1])) {
-            run = null;
-            continue;
-          }
-          if (!run) runs.push((run = [pts[k]]));
-          run.push(pts[k + 1]);
-        }
-        surfaceIsolines.push({ runs, depth });
-      }
-    }
-  }
-  surfaceIsolines.sort((a, b) => a.depth - b.depth);
-
-  // Floor: the same contour bands flattened onto the base plane, a classic
-  // topographic reference map beneath the 3D surface (per spec notes).
-  const floorLayers = [{ rings: [floorCorners.map((p) => project(...p))], color: bandColors[0] }];
-  bands.forEach((feature, idx) => {
-    const color = bandColors[idx + 1];
-    for (const polygon of feature.coordinates) {
-      const rings = polygon.map((ring) => ring.map(([gi, gj]) => project(gridToX(gi), gridToY(gj), floorZ)));
-      floorLayers.push({ rings, color });
-    }
-  });
-
-  const extremaPts = extrema.map((e) => {
-    const zd = e.z * Z_EXAGGERATION;
-    const [vx, vy] = project(e.x, e.y, zd);
-    return { ...e, vx, vy };
-  });
-
-  // --- Axis frame (floor corner behind the mesh, relative to the camera) ---
-  let anchorX = xMin;
-  let anchorY = yMin;
-  let bestVx = Infinity;
-  for (const cx of [xMin, xMax]) {
-    for (const cy of [yMin, yMax]) {
-      const [vx] = project(cx, cy, floorZ);
-      if (vx < bestVx) {
-        bestVx = vx;
-        anchorX = cx;
-        anchorY = cy;
-      }
-    }
-  }
-  const xAxisOtherEnd = anchorX === xMin ? xMax : xMin;
-  const yAxisOtherEnd = anchorY === yMin ? yMax : yMin;
-  const outwardXSign = anchorX > xAxisOtherEnd ? 1 : -1;
-  const outwardYSign = anchorY > yAxisOtherEnd ? 1 : -1;
-
-  const axisLines = [
-    [
-      [anchorX, anchorY, floorZ],
-      [xAxisOtherEnd, anchorY, floorZ],
+  const xOther = anchorX === xMin ? xMax : xMin;
+  const yOther = anchorY === yMin ? yMax : yMin;
+  const sx = anchorX > xOther ? 1 : -1;
+  const sy = anchorY > yOther ? 1 : -1;
+  const ticks = [
+    ...d3
+      .ticks(xMin, xMax, 4)
+      .filter((v) => Math.abs(v - anchorX) > CORNER_GUARD * (xMax - xMin))
+      .map((v) => ({ a: [v, anchorY, floorZ], b: [v, anchorY + sy * TICK_LEN, floorZ], at: [v, anchorY + sy * LABEL_LEN, floorZ], text: d3.format(".0f")(v) })),
+    ...d3
+      .ticks(yMin, yMax, 4)
+      .filter((v) => Math.abs(v - anchorY) > CORNER_GUARD * (yMax - yMin))
+      .map((v) => ({ a: [anchorX, v, floorZ], b: [anchorX + sx * TICK_LEN, v, floorZ], at: [anchorX + sx * LABEL_LEN, v, floorZ], text: d3.format(".0f")(v) })),
+    // z ticks sit at the heights the surface is drawn at (value times the exaggeration)
+    ...d3.ticks(zRawMin, zRawMax, 4).map((v) => {
+      const h = v * Z_EXAGGERATION;
+      return {
+        a: [anchorX, anchorY, h],
+        b: [anchorX + sx * Z_TICK_LEN, anchorY + sy * Z_TICK_LEN, h],
+        at: [anchorX + sx * Z_LABEL_LEN, anchorY + sy * Z_LABEL_LEN, h],
+        text: d3.format(".1f")(v),
+      };
+    }),
+  ];
+  return {
+    lines: [
+      [[anchorX, anchorY, floorZ], [xOther, anchorY, floorZ]],
+      [[anchorX, anchorY, floorZ], [anchorX, yOther, floorZ]],
+      [[anchorX, anchorY, floorZ], [anchorX, anchorY, zMaxScaled]],
     ],
-    [
-      [anchorX, anchorY, floorZ],
-      [anchorX, yAxisOtherEnd, floorZ],
+    ticks,
+    // the y title sits outward of the middle of its axis, clear of the surface
+    titles: [
+      { at: [xOther, anchorY + sy * 3.6, floorZ], text: X },
+      { at: [anchorX + sx * 4.6, anchorY + 0.6 * (yOther - anchorY), floorZ], text: Y },
+      { at: [anchorX + sx * 2.5, anchorY, zMaxScaled], text: Z },
     ],
-    [
-      [anchorX, anchorY, floorZ],
-      [anchorX, anchorY, zMaxScaled],
-    ],
-  ];
+  };
+};
 
-  const xTicks = d3
-    .ticks(xMin, xMax, 4)
-    .filter((v) => Math.abs(v - anchorX) > CORNER_GUARD * (xMax - xMin))
-    .map((v) => ({
-      a: [v, anchorY, floorZ],
-      b: [v, anchorY + outwardYSign * TICK_LEN, floorZ],
-      label: [v, anchorY + outwardYSign * LABEL_LEN, floorZ],
-      text: d3.format(".0f")(v),
-    }));
-  const yTicks = d3
-    .ticks(yMin, yMax, 4)
-    .filter((v) => Math.abs(v - anchorY) > CORNER_GUARD * (yMax - yMin))
-    .map((v) => ({
-      a: [anchorX, v, floorZ],
-      b: [anchorX + outwardXSign * TICK_LEN, v, floorZ],
-      label: [anchorX + outwardXSign * LABEL_LEN, v, floorZ],
-      text: d3.format(".0f")(v),
-    }));
-  const zTicks = d3.ticks(zRawMin, zRawMax, 4).map((v) => ({
-    a: [anchorX, anchorY, zToHeight(v)],
-    b: [anchorX + outwardXSign * Z_TICK_LEN, anchorY + outwardYSign * Z_TICK_LEN, zToHeight(v)],
-    label: [anchorX + outwardXSign * Z_LABEL_LEN, anchorY + outwardYSign * Z_LABEL_LEN, zToHeight(v)],
-    text: d3.format(".1f")(v),
-  }));
-  const allTicks = [...xTicks, ...yTicks, ...zTicks];
+// --- SVG mount: static groups, filled by refresh() --------------------------
+const svg = d3.select("#container").append("svg").attr("width", width).attr("height", height);
+const floorGroup = svg.append("g").attr("fill-rule", "evenodd").attr("stroke", "none");
+const floorFrame = svg.append("path").attr("fill", "none").attr("stroke", t.inkSoft).attr("stroke-width", 1.2).attr("stroke-opacity", 0.6);
+const surfaceGroup = svg.append("g").attr("stroke-linecap", "round");
+const extremaGroup = svg.append("g");
+const axisGroup = svg.append("g");
 
-  const axisLabels = [
-    { pos: [xAxisOtherEnd, anchorY + outwardYSign * 3.6, floorZ], text: X },
-    { pos: [anchorX + outwardXSign * 3.6, yAxisOtherEnd, floorZ], text: Y },
-    { pos: [anchorX + outwardXSign * 2.5, anchorY, zMaxScaled], text: Z },
-  ];
+const extremaPts = extremaGroup.selectAll("g").data(extrema).join("g");
+extremaPts.append("circle").attr("r", 4).attr("fill", t.pageBg).attr("stroke", t.ink).attr("stroke-width", 1.4);
+extremaPts
+  .append("text")
+  .attr("dy", -12)
+  .attr("text-anchor", "middle")
+  .attr("fill", t.ink)
+  .attr("stroke", t.pageBg)
+  .attr("stroke-width", 3)
+  .attr("paint-order", "stroke")
+  .style("font-size", "15px")
+  .style("font-weight", "600")
+  .text((d) => d.label);
 
-  // --- Fit view-space extent (surface + floor + axis frame) into the mount -
-  const extentSource = [
-    ...quads.flatMap((q) => q.pts),
-    ...floorLayers.flatMap((f) => f.rings.flat()),
-    ...axisLines.flatMap(([a, b]) => [project(...a), project(...b)]),
-    ...allTicks.flatMap((tk) => [project(...tk.a), project(...tk.label)]),
-    ...axisLabels.map((l) => project(...l.pos)),
-    ...extremaPts.map((e) => [e.vx, e.vy]),
-  ];
-  const extMinX = d3.min(extentSource, (d) => d[0]);
-  const extMaxX = d3.max(extentSource, (d) => d[0]);
-  const extMinY = d3.min(extentSource, (d) => d[1]);
-  const extMaxY = d3.max(extentSource, (d) => d[1]);
-  const midX = (extMinX + extMaxX) / 2;
-  const midY = (extMinY + extMaxY) / 2;
-  const fitScale = 0.97 * Math.min(iw / (extMaxX - extMinX), ih / (extMaxY - extMinY));
-  const toScreen = ([vx, vy]) => [
-    margin.left + iw / 2 + (vx - midX) * fitScale,
-    margin.top + ih / 2 - (vy - midY) * fitScale,
-  ];
-  const ringPath = (ring) =>
-    ring
-      .map(toScreen)
-      .map((p, k) => `${k === 0 ? "M" : "L"}${p[0].toFixed(2)},${p[1].toFixed(2)}`)
-      .join(" ") + " Z";
-  const polygonPath = (rings) => rings.map(ringPath).join(" ");
+// Re-projects the whole scene for the current camera, on load and on every drag
+function refresh(elevation, azimuth) {
+  const el = (elevation * Math.PI) / 180;
+  const az = (azimuth * Math.PI) / 180;
+  camDir = [Math.cos(el) * Math.cos(az), Math.cos(el) * Math.sin(az), Math.sin(el)];
+  camRight = unit3(cross3([0, 0, 1], camDir));
+  camUp = unit3(cross3(camDir, camRight));
 
-  // --- Redraw the camera-dependent scene -------------------------------------
-  sceneGroup.selectAll("*").remove();
+  const frame = axisFrame();
+  const extent = [
+    ...surfaceQuads.flatMap((q) => q.corners),
+    ...floorCorners,
+    ...frame.lines.flat(),
+    ...frame.ticks.flatMap((k) => [k.a, k.at]),
+    ...frame.titles.map((l) => l.at),
+  ].map(project);
+  const [x0, x1] = d3.extent(extent, (p) => p[0]);
+  const [y0, y1] = d3.extent(extent, (p) => p[1]);
+  fit = { midX: (x0 + x1) / 2, midY: (y0 + y1) / 2, scale: 0.97 * Math.min(iw / (x1 - x0), ih / (y1 - y0)) };
 
-  sceneGroup
-    .append("g")
-    .attr("fill-rule", "evenodd")
-    .attr("stroke", "none")
+  floorGroup
     .selectAll("path")
     .data(floorLayers)
     .join("path")
-    .attr("d", (d) => polygonPath(d.rings))
-    .attr("fill", (d) => d.color)
-    .attr("fill-opacity", 0.55);
+    .attr("d", (d) => d.rings.map((r) => pathOf(r.map(toScreen)) + "Z").join(""))
+    .attr("fill", (d) => d.color);
+  floorFrame.attr("d", pathOf(floorCorners.map(toScreen)) + "Z");
 
-  sceneGroup
-    .append("path")
-    .attr("d", ringPath(floorCorners.map((p) => project(...p))))
-    .attr("fill", "none")
-    .attr("stroke", t.inkSoft)
-    .attr("stroke-width", 1.2)
-    .attr("stroke-opacity", 0.6);
-
-  const surfaceGroup = sceneGroup.append("g").attr("stroke-width", 0.6);
+  // Far to near, quads and isoline segments in one list: a nearer quad hides the
+  // arcs behind it, and an arc draws on top of the quad it lies on
+  const depth = (d) => dot3(d.center, camDir) + (d.kind === "iso" ? ISO_DEPTH_BIAS : 0);
+  sceneItems.sort((a, b) => depth(a) - depth(b));
   surfaceGroup
     .selectAll("path")
-    .data(quads)
+    .data(sceneItems)
     .join("path")
-    .attr("d", (d) => ringPath(d.pts))
-    .attr("fill", (d) => d.color)
-    .attr("stroke", (d) => d.color);
+    .attr("d", (d) => (d.kind === "quad" ? pathOf(d.corners.map(toScreen)) + "Z" : pathOf([d.a, d.b].map(toScreen))))
+    .attr("fill", (d) => (d.kind === "quad" ? d.color : "none"))
+    .attr("stroke", (d) => (d.kind === "quad" ? d.color : t.pageBg))
+    .attr("stroke-width", (d) => (d.kind === "quad" ? 0.6 : 1.6))
+    .attr("stroke-opacity", (d) => (d.kind === "quad" ? 1 : 0.85));
 
-  sceneGroup
-    .append("g")
-    .attr("fill", "none")
-    .attr("stroke", t.pageBg)
-    .attr("stroke-width", 1.6)
-    .attr("stroke-opacity", 0.85)
-    .selectAll("path")
-    .data(surfaceIsolines)
-    .join("path")
-    .attr("d", (d) =>
-      d.runs.map((r) => r.map(toScreen).map((p, k) => `${k === 0 ? "M" : "L"}${p[0].toFixed(2)},${p[1].toFixed(2)}`).join("")).join("")
-    );
+  extremaPts.attr("transform", (d) => `translate(${toScreen([d.x, d.y, d.z * Z_EXAGGERATION])})`);
 
-  // Direct "Maximum"/"Minimum" markers at the two critical points sharpen the
-  // focal point beyond color/contour encoding alone.
-  const extremaGroup = sceneGroup.append("g");
-  extremaGroup
-    .selectAll("circle")
-    .data(extremaPts)
-    .join("circle")
-    .attr("cx", (d) => toScreen([d.vx, d.vy])[0])
-    .attr("cy", (d) => toScreen([d.vx, d.vy])[1])
-    .attr("r", 4)
-    .attr("fill", t.pageBg)
-    .attr("stroke", t.ink)
-    .attr("stroke-width", 1.4);
-  extremaGroup
-    .selectAll("text")
-    .data(extremaPts)
-    .join("text")
-    .attr("x", (d) => toScreen([d.vx, d.vy])[0])
-    .attr("y", (d) => toScreen([d.vx, d.vy])[1] - 12)
-    .attr("text-anchor", "middle")
-    .attr("fill", t.ink)
-    .attr("stroke", t.pageBg)
-    .attr("stroke-width", 3)
-    .attr("paint-order", "stroke")
-    .style("font-size", "13px")
-    .style("font-weight", "600")
-    .text((d) => d.label);
-
-  const axisGroup = sceneGroup.append("g").attr("stroke", t.inkSoft).attr("stroke-width", 2);
+  axisGroup.selectAll("*").remove();
   axisGroup
-    .selectAll("line")
-    .data(axisLines)
-    .join("line")
-    .attr("x1", (d) => toScreen(project(...d[0]))[0])
-    .attr("y1", (d) => toScreen(project(...d[0]))[1])
-    .attr("x2", (d) => toScreen(project(...d[1]))[0])
-    .attr("y2", (d) => toScreen(project(...d[1]))[1]);
-
-  sceneGroup
+    .append("g")
+    .attr("stroke", t.inkSoft)
+    .attr("stroke-width", 2)
+    .selectAll("path")
+    .data(frame.lines)
+    .join("path")
+    .attr("d", (d) => pathOf(d.map(toScreen)));
+  axisGroup
     .append("g")
     .attr("stroke", t.inkSoft)
     .attr("stroke-width", 1.4)
-    .selectAll("line")
-    .data(allTicks)
-    .join("line")
-    .attr("x1", (d) => toScreen(project(...d.a))[0])
-    .attr("y1", (d) => toScreen(project(...d.a))[1])
-    .attr("x2", (d) => toScreen(project(...d.b))[0])
-    .attr("y2", (d) => toScreen(project(...d.b))[1]);
-
-  sceneGroup
-    .append("g")
-    .attr("fill", t.inkSoft)
-    .style("font-size", "13px")
-    .selectAll("text")
-    .data(allTicks)
-    .join("text")
-    .attr("x", (d) => toScreen(project(...d.label))[0])
-    .attr("y", (d) => toScreen(project(...d.label))[1])
-    .attr("text-anchor", "middle")
-    .attr("dominant-baseline", "middle")
-    .text((d) => d.text);
-
-  sceneGroup
-    .append("g")
-    .attr("fill", t.ink)
-    .style("font-size", "18px")
-    .style("font-weight", "600")
-    .selectAll("text")
-    .data(axisLabels)
-    .join("text")
-    .attr("x", (d) => toScreen(project(...d.pos))[0])
-    .attr("y", (d) => toScreen(project(...d.pos))[1])
-    .attr("text-anchor", "middle")
-    .attr("dominant-baseline", "middle")
-    .text((d) => d.text);
+    .selectAll("path")
+    .data(frame.ticks)
+    .join("path")
+    .attr("d", (d) => pathOf([d.a, d.b].map(toScreen)));
+  const label = (rows, at, size, weight, fill) =>
+    axisGroup
+      .append("g")
+      .attr("fill", fill)
+      .style("font-size", size)
+      .style("font-weight", weight)
+      .selectAll("text")
+      .data(rows)
+      .join("text")
+      .attr("transform", (d) => `translate(${toScreen(at(d))})`)
+      .attr("text-anchor", "middle")
+      .attr("dominant-baseline", "middle")
+      .text((d) => d.text);
+  label(frame.ticks, (d) => d.at, "15px", "400", t.inkSoft);
+  label(frame.titles, (d) => d.at, "18px", "600", t.ink);
 }
 
 // --- Interaction: drag-to-orbit (spec asks for rotation on interactive libs) -
 let elevation = INITIAL_ELEVATION;
 let azimuth = INITIAL_AZIMUTH;
-render(elevation, azimuth);
+refresh(elevation, azimuth);
 
 const ORBIT_SENSITIVITY = 0.35;
 const ELEVATION_LIMIT = 85;
@@ -446,7 +309,7 @@ svg.style("cursor", "grab").call(
     .on("drag", (event) => {
       azimuth += event.dx * ORBIT_SENSITIVITY;
       elevation = Math.max(-ELEVATION_LIMIT, Math.min(ELEVATION_LIMIT, elevation - event.dy * ORBIT_SENSITIVITY));
-      render(elevation, azimuth);
+      refresh(elevation, azimuth);
     })
     .on("end", () => svg.style("cursor", "grab"))
 );
@@ -506,7 +369,7 @@ cbGroup
   .attr("y", (d) => cbScale(d))
   .attr("dominant-baseline", "middle")
   .attr("fill", t.inkSoft)
-  .style("font-size", "13px")
+  .style("font-size", "15px")
   .text((d) => d3.format(".1f")(d));
 
 cbGroup
@@ -515,7 +378,7 @@ cbGroup
   .attr("y", cbTop - 18)
   .attr("text-anchor", "middle")
   .attr("fill", t.ink)
-  .style("font-size", "15px")
+  .style("font-size", "16px")
   .style("font-weight", "600")
   .text(Z);
 
