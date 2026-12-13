@@ -9,7 +9,11 @@ const margin = { top: 90, right: 60, bottom: 70, left: 90 };
 const iw = width - margin.left - margin.right;
 const ih = height - margin.top - margin.bottom;
 
-// --- Data (in-memory, deterministic fixed-seed LCG) -------------------------
+// Columns: set these to your data's column names
+const DATE = "Date"; // role: date
+const PRICE = "Portfolio value (NAV)"; // role: price
+
+// Data: replace this block with your own records, one object per row
 let seed = 42;
 function rand() {
   seed = (seed * 1103515245 + 12345) & 0x7fffffff;
@@ -20,29 +24,26 @@ function gaussian() {
   const u2 = rand();
   return Math.sqrt(-2 * Math.log(u1)) * Math.cos(2 * Math.PI * u2);
 }
-
 const N_DAYS = 756; // ~3 years of trading days
-const START_DATE = new Date(2023, 0, 2);
-const dailyDrift = 0.0003;
-const dailyVol = 0.011;
-
-const dates = [];
-const values = [];
 let nav = 100;
-for (let i = 0; i < N_DAYS; i++) {
-  const day = new Date(START_DATE);
-  day.setDate(day.getDate() + Math.floor((i / 5) * 7) + (i % 5));
-  dates.push(day);
-  if (i > 0) nav *= 1 + dailyDrift + dailyVol * gaussian();
-  values.push(nav);
-}
+const data = Array.from({ length: N_DAYS }, (_, i) => {
+  if (i > 0) nav *= 1 + 0.0003 + 0.011 * gaussian();
+  const day = new Date(Date.UTC(2023, 0, 2 + Math.floor((i / 5) * 7) + (i % 5)));
+  return { [DATE]: day.toISOString().slice(0, 10), [PRICE]: nav };
+});
+
+// Plot: reads only data and the constants above
+const series = data
+  .filter((d) => d[DATE] != null && d[PRICE] != null)
+  .map((d) => ({ date: new Date(d[DATE]), value: d[PRICE] }));
 
 // Drawdown as percentage decline from the running maximum.
-let runningMax = values[0];
-const drawdowns = values.map((v) => {
-  runningMax = Math.max(runningMax, v);
-  return ((v - runningMax) / runningMax) * 100;
+let runningMax = series[0].value;
+const drawdowns = series.map((d) => {
+  runningMax = Math.max(runningMax, d.value);
+  return ((d.value - runningMax) / runningMax) * 100;
 });
+const points = series.map((d, i) => ({ date: d.date, drawdown: drawdowns[i] }));
 
 // Maximum drawdown: the trough with the deepest decline.
 let troughIdx = 0;
@@ -67,16 +68,14 @@ for (let i = troughIdx; i < drawdowns.length; i++) {
   }
 }
 
-const data = dates.map((date, i) => ({ date, drawdown: drawdowns[i] }));
-
 // Key statistics required by spec: max drawdown %, duration, and recovery time.
 const maxDDDuration = troughIdx - peakIdx;
 const recoveryTime = recoveryIdx >= 0 ? recoveryIdx - troughIdx : null;
 
 // --- Scales -------------------------------------------------------------------
 const x = d3
-  .scaleTime()
-  .domain(d3.extent(data, (d) => d.date))
+  .scaleUtc()
+  .domain(d3.extent(points, (d) => d.date))
   .range([0, iw]);
 const y = d3
   .scaleLinear()
@@ -121,7 +120,7 @@ const area = d3
   .y1((d) => y(d.drawdown))
   .curve(d3.curveLinear);
 
-g.append("path").datum(data).attr("d", area).attr("fill", "url(#drawdown-fill-gradient)");
+g.append("path").datum(points).attr("d", area).attr("fill", "url(#drawdown-fill-gradient)");
 
 // --- Drawdown line --------------------------------------------------------------
 const line = d3
@@ -131,7 +130,7 @@ const line = d3
   .curve(d3.curveLinear);
 
 g.append("path")
-  .datum(data)
+  .datum(points)
   .attr("d", line)
   .attr("fill", "none")
   .attr("stroke", t.palette[4])
@@ -150,7 +149,7 @@ g.append("line")
 // --- Recovery marker (new-high crossing back through zero) ----------------------
 if (recoveryIdx >= 0) {
   g.append("circle")
-    .attr("cx", x(data[recoveryIdx].date))
+    .attr("cx", x(points[recoveryIdx].date))
     .attr("cy", y(0))
     .attr("r", 6)
     .attr("fill", t.pageBg)
@@ -158,7 +157,7 @@ if (recoveryIdx >= 0) {
     .attr("stroke-width", 2.5);
 
   g.append("text")
-    .attr("x", x(data[recoveryIdx].date))
+    .attr("x", x(points[recoveryIdx].date))
     .attr("y", y(0) - 16)
     .attr("text-anchor", "middle")
     .attr("fill", t.palette[0])
@@ -169,14 +168,14 @@ if (recoveryIdx >= 0) {
 
 // --- Maximum drawdown marker + annotation ----------------------------------------
 g.append("circle")
-  .attr("cx", x(data[troughIdx].date))
+  .attr("cx", x(points[troughIdx].date))
   .attr("cy", y(drawdowns[troughIdx]))
   .attr("r", 7)
   .attr("fill", t.palette[4])
   .attr("stroke", t.pageBg)
   .attr("stroke-width", 2);
 
-const troughLabel = g.append("g").attr("transform", `translate(${x(data[troughIdx].date)},${y(drawdowns[troughIdx])})`);
+const troughLabel = g.append("g").attr("transform", `translate(${x(points[troughIdx].date)},${y(drawdowns[troughIdx])})`);
 const labelBelow = y(drawdowns[troughIdx]) < ih * 0.35;
 const labelDy = labelBelow ? 34 : -20;
 troughLabel
@@ -193,7 +192,7 @@ troughLabel
 const xAxis = g
   .append("g")
   .attr("transform", `translate(0,${ih})`)
-  .call(d3.axisBottom(x).ticks(8).tickFormat(d3.timeFormat("%b %Y")));
+  .call(d3.axisBottom(x).ticks(8).tickFormat(d3.utcFormat("%b %Y")));
 const yAxis = g.append("g").call(d3.axisLeft(y).ticks(6).tickFormat((d) => `${d}%`));
 
 for (const ax of [xAxis, yAxis]) {
@@ -211,7 +210,7 @@ g.append("text")
   .attr("text-anchor", "middle")
   .attr("fill", t.ink)
   .style("font-size", "16px")
-  .text("Date");
+  .text(DATE);
 
 g.append("text")
   .attr("transform", "rotate(-90)")
