@@ -2,125 +2,130 @@ library: echarts
 language: javascript
 specification_id: lightcurve-transit
 created: '2026-06-20T07:58:32Z'
-updated: '2026-06-20T08:24:23Z'
+updated: '2026-12-13T19:42:23Z'
 generated_by: claude-sonnet
-workflow_run: 27864758493
+workflow_run: 49154062739
 issue: 4559
-language_version: 22.22.3
-library_version: 5.5.1
+language_version: 22.23.5
+library_version: 6.1.0
 preview_url_light: https://storage.googleapis.com/anyplot-images/plots/lightcurve-transit/javascript/echarts/plot-light.png
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/lightcurve-transit/javascript/echarts/plot-dark.png
 preview_html_light: https://storage.googleapis.com/anyplot-images/plots/lightcurve-transit/javascript/echarts/plot-light.html
 preview_html_dark: https://storage.googleapis.com/anyplot-images/plots/lightcurve-transit/javascript/echarts/plot-dark.html
-quality_score: 86
+quality_score: 85
 review:
   strengths:
-  - Custom ECharts renderItem for error bars provides professional-quality scientific
-    visualization matching real astronomy papers
-  - Transit window markArea and depth markLine annotations guide the viewer directly
-    to the key scientific event
-  - 'Perfect palette compliance: photometry in brand green (#009E73), transit model
-    in Imprint lavender (#C475FD)'
-  - Fully deterministic data via fixed-seed LCG — no Math.random() drift between renders
-  - 'Perfect spec compliance: all required features present (error bars, smooth model
-    overlay, phase-folded 0-1 data, downward flux dip)'
+  - Error bars drawn through an ECharts custom series (renderItem with api.coord/api.value),
+    one bar per measurement, light enough at 0.55 opacity that points and dip read
+    through them
+  - 'Photometry in #009E73 and the model in Imprint lavender #C475FD, identical in
+    both themes, with all chrome from the theme tokens'
+  - Text at the echarts references (title 22px, axis titles 16px, ticks 14px, legend
+    16px) and readable in both themes
+  - Data block in the column-constant record form with a seeded LCG, so the plot code
+    reads only the records
   weaknesses:
-  - 'Annotation text fontSize=11 (CSS px) for Transit Window and depth ≈ 1.2% labels
-    maps to ~22 source pixels — at 400px mobile viewport these are invisible; increase
-    to at least fontSize: 13'
-  - 'Legend itemGap: 14 with fontSize: 14 creates visually tight spacing between Photometry
-    and Transit Model entries — increase itemGap to 18-20 for clearer separation'
-  - 'Y-axis grid right: 215 CSS px allocates significant canvas space for the legend;
-    reducing to ~170 would give more breathing room to the data area'
+  - 'VQ-03 (both): the Transit Model legend glyph draws a line with a round marker,
+    while the model series is drawn with symbol ''none'' → a plain line sample matching
+    the series. Likely cause: the default line-series legend icon; set legend data
+    icon for the model (e.g. icon: ''path://M0,0 L1,0'' or a line-only icon).'
+  - 'Suggestion: the depth markLine sits at 0.990 although the model floor is 0.988,
+    because markLine''s default precision of 2 rounds the value; set markLine precision:
+    3 or drop the line, which the spec does not request.'
+  - 'Suggestion: the phase axis max is typed as 1; taking it from the data would match
+    the limits rule of the echarts prompt.'
   image_description: |-
     Light render (plot-light.png):
-      Background: Warm off-white (#FAF8F1 style) — NOT pure white; the off-cream surface is clearly visible.
-      Chrome: Title "Astronomical Light Curve · lightcurve-transit · javascript · echarts · anyplot.ai" renders in dark ink at fontSize=18 and is clearly readable. Axis labels ("Orbital Phase", "Relative Flux") and tick labels (0-1 on x-axis, 0.980-1.010 on y-axis) use t.inkSoft and are all fully legible. Small annotation labels "Transit Window" and "depth ≈ 1.2%" use fontSize=11 and are readable at full resolution but will not survive mobile scaling to ~400px.
-      Data: 400 green (#009E73) scatter points with matching green error bars at 0.4 opacity. Lavender (#C475FD) smooth transit model line overlaid. Gray shaded transit window around phase 0.45-0.55. Dashed horizontal depth annotation at flux≈0.988. Legend box (top-right, styled with border and elevated background) showing "Photometry" and "Transit Model" entries.
-      Legibility verdict: PASS — all major text readable; annotation text at fontSize=11 is a minor concern for mobile.
+      Background: warm off-white #FAF8F1.
+      Chrome: title 'Astronomical Light Curve · lightcurve-transit · javascript · echarts · anyplot.ai' in dark ink, centered, ~75% width; axis titles 'Orbital Phase' / 'Relative Flux', ticks 0-1 and 0.980-1.010 in inkSoft; subtle horizontal grid; boxed legend top right (Photometry, Transit Model). All readable.
+      Data: 400 green #009E73 points with green error bars, lavender model line flat at 1.000 with a ~1.2% box-shaped dip around phase 0.45-0.55; shaded 'Transit Window' band and dashed 'depth ≈ 1.2%' line drawn at 0.990.
+      Legibility verdict: PASS
 
     Dark render (plot-dark.png):
-      Background: Warm near-black (#1A1A17 style) — NOT pure black; warm-dark surface visible.
-      Chrome: Title, axis labels, and tick labels all render in light-colored text (t.ink / t.inkSoft) against the dark background — no dark-on-dark failure observed. The legend box uses t.elevatedBg (#242420) and t.grid border, which is correctly adapted for dark mode.
-      Data: Green scatter (#009E73) and lavender model line (#C475FD) are IDENTICAL to the light render — only chrome (background, text, grid, legend box fill) flipped. Transit window shading appears as a darker band against the near-black background. Depth annotation visible but small.
-      Legibility verdict: PASS — light text on dark background throughout; no dark-on-dark failures detected.
+      Background: warm near-black #1A1A17.
+      Chrome: title, axis titles and ticks in light ink; legend box on elevated dark fill; no dark-on-dark text.
+      Data: identical green points/error bars and lavender model as the light render; error bars dimmer but visible; transit band slightly lighter than the page.
+      Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
-      score: 25
+      score: 29
       max: 30
       items:
       - id: VQ-01
         name: Text Legibility
-        score: 6
+        score: 8
         max: 8
         passed: true
-        comment: Title, axis labels, ticks all explicitly sized and readable; annotation
-          fontSize=11 too small for mobile
+        comment: 'Title 22px, axis titles 16px, ticks 14px, legend 16px, annotation
+          labels 14px: all at the echarts references and readable in both themes'
       - id: VQ-02
         name: No Overlap
-        score: 5
+        score: 6
         max: 6
         passed: true
-        comment: No data element overlaps; legend items tight but separable at full
-          resolution
+        comment: No text collides with text or data; legend sits clear of the plot
+          area; dense baseline overlap is permitted by the spec
       - id: VQ-03
         name: Element Visibility
         score: 5
         max: 6
-        passed: true
-        comment: 400 medium-density points, symbolSize=5 appropriate; error bars at
-          opacity=0.4 slightly faint
+        passed: false
+        comment: 400 points at 5px with error bars at 0.55 opacity read well in both
+          themes; the Transit Model legend glyph carries a dot the symbol-less line
+          does not have (defect line)
       - id: VQ-04
         name: Color Accessibility
         score: 2
         max: 2
         passed: true
-        comment: Green + lavender well-distinguished; CVD-safe Imprint palette
+        comment: 'Green points against lavender model line: distinct in luminance
+          and hue, CVD-safe'
       - id: VQ-05
         name: Layout & Canvas
-        score: 3
+        score: 4
         max: 4
         passed: true
-        comment: Correct 3200x1800 landscape; balanced layout; right=215 slightly
-          generous for legend space
+        comment: Plot fills the landscape canvas with balanced margins; legend in
+          the right gutter; nothing cut off
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
         max: 2
         passed: true
-        comment: Orbital Phase and Relative Flux are clear descriptive labels
+        comment: '''Orbital Phase'' and ''Relative Flux'' are descriptive; relative
+          flux is unitless'
       - id: VQ-07
         name: Palette Compliance
         score: 2
         max: 2
         passed: true
-        comment: palette[0]=#009E73 for photometry, palette[1]=#C475FD for model;
-          transparent bg; full token usage
+        comment: 'Photometry #009E73 (palette[0]), model #C475FD (palette[1]), identical
+          in both renders; chrome from theme tokens on #FAF8F1 / #1A1A17'
     design_excellence:
-      score: 12
+      score: 9
       max: 20
       items:
       - id: DE-01
         name: Aesthetic Sophistication
-        score: 5
+        score: 4
         max: 8
         passed: true
-        comment: Custom error bar renderer, transit window shading, depth annotation,
-          styled legend — above default but not Nature-publication level
+        comment: 'Clean token-driven typography hierarchy (ink title/axis names, inkSoft
+          ticks): the style-guide baseline'
       - id: DE-02
         name: Visual Refinement
         score: 3
         max: 6
         passed: true
-        comment: X-axis grid suppressed, subtle Y-axis grid, transparent background;
-          all-four-spines kept (ECharts default, acceptable)
+        comment: 'Grid density chosen for this chart: y-only grid with the x split
+          lines suppressed, error-bar opacity tuned so the dip reads through the band'
       - id: DE-03
         name: Data Storytelling
-        score: 4
+        score: 2
         max: 6
         passed: true
-        comment: Transit dip is clear focal point; window shading + depth annotation
-          guide viewer to the key scientific event
+        comment: The dip is the natural focal point of the data; the transit window
+          band and depth line are an unrequested annotation layer and earn no credit
     spec_compliance:
       score: 15
       max: 15
@@ -130,28 +135,30 @@ review:
         score: 5
         max: 5
         passed: true
-        comment: 'Correct: scatter + error bars + model overlay light curve'
+        comment: 'Correct: phase-folded scatter with error bars and model overlay'
       - id: SC-02
         name: Required Features
         score: 4
         max: 4
         passed: true
-        comment: Error bars on each point, smooth model overlay, phase-folded 0-1,
-          flux dip going downward — all present
+        comment: 'Relative flux y axis with downward dip (C1), phase-folded 0-1 axis
+          (C2), error bar on each point (C3), smooth model over scatter, flat out
+          of transit (C4): all present'
       - id: SC-03
         name: Data Mapping
         score: 3
         max: 3
         passed: true
-        comment: X=Orbital Phase 0-1, Y=Relative Flux 0.980-1.010, full data range
-          displayed
+        comment: Phase on x, relative flux on y; marks at their values; y axis fitted
+          with scale:true
       - id: SC-04
         name: Title & Legend
         score: 3
         max: 3
         passed: true
-        comment: Title follows Descriptive · spec-id · javascript · echarts · anyplot.ai
-          format; legend labels Photometry and Transit Model correct
+        comment: Title 'Astronomical Light Curve · lightcurve-transit · javascript
+          · echarts · anyplot.ai' matches the format; legend Photometry / Transit
+          Model
     data_quality:
       score: 15
       max: 15
@@ -161,85 +168,89 @@ review:
         score: 6
         max: 6
         passed: true
-        comment: 'Shows all aspects: scatter photometry, error bars, transit model,
-          transit window region, depth marking'
+        comment: Baseline scatter, ingress, flat bottom, egress, per-point uncertainty
+          all shown
       - id: DQ-02
         name: Realistic Context
         score: 5
         max: 5
         passed: true
-        comment: ~1.2% transit depth realistic for hot Jupiter; photometric errors
-          0.0018-0.0026 consistent with space-based photometry
+        comment: 'Simulated hot-Jupiter transit with ~1.2% depth and 0.18-0.26% photometric
+          errors: plausible and neutral'
       - id: DQ-03
         name: Appropriate Scale
         score: 4
         max: 4
         passed: true
-        comment: Y-axis 0.980-1.010 captures the transit depth; X-axis 0-1 standard
-          for phase-folded light curves
+        comment: Flux 0.980-1.010 and depth 1.2% realistic; spec has no Check values
     code_quality:
-      score: 9
+      score: 10
       max: 10
       items:
       - id: CQ-01
         name: KISS Structure
-        score: 2
+        score: 3
         max: 3
         passed: true
-        comment: Helper functions lcg/randn/transitModel present; necessary for deterministic
-          data gen in browser JS; slight KISS tension
+        comment: Columns → Data → Plot top to bottom; lcg/randn/transitModel are seeded-generator
+          and data helpers inside the Data block; renderItem is the ECharts custom-series
+          callback
       - id: CQ-02
         name: Reproducibility
         score: 2
         max: 2
         passed: true
-        comment: LCG with seed=42, fully deterministic across all runs
+        comment: Fixed-seed LCG (seed 42)
       - id: CQ-03
         name: Clean Imports
         score: 2
         max: 2
         passed: true
-        comment: No imports — echarts and window.ANYPLOT_TOKENS are globals
+        comment: No imports; globals only
       - id: CQ-04
         name: Code Elegance
         score: 2
         max: 2
         passed: true
-        comment: Clean, idiomatic ECharts code; no fake interactivity
+        comment: Appropriate complexity; no fake UI
       - id: CQ-05
         name: Output & API
         score: 1
         max: 1
         passed: true
-        comment: 'Harness generates plot-{THEME}.png and .html; animation: false set;
-          no explicit size/devicePixelRatio'
+        comment: Mount-node contract respected, animation:false, no explicit size
+          or devicePixelRatio
     library_mastery:
-      score: 9
+      score: 7
       max: 10
       items:
       - id: LM-01
         name: Idiomatic Usage
-        score: 5
-        max: 5
-        passed: true
-        comment: 'Perfectly follows echarts.md: no explicit init size, no devicePixelRatio,
-          animation:false, transparent bg, color:t.palette, all token mappings correct'
-      - id: LM-02
-        name: Distinctive Features
         score: 4
         max: 5
         passed: true
-        comment: Custom series renderItem for error bars, markArea for transit window,
-          markLine for depth, SVG path icon in legend — all ECharts-distinctive
+        comment: 'Idiomatic ECharts: custom series renderItem with api.coord/api.value
+          for error bars, value axes with scale:true, theme tokens via color:t.palette'
+      - id: LM-02
+        name: Distinctive Features
+        score: 3
+        max: 5
+        passed: true
+        comment: Custom series renderItem is the ECharts-specific route to error bars;
+          markArea/markLine native mark components
   verdict: APPROVED
+  model: claude-opus-5-5
+  criteria_version: qc-933b623afc.aqr-60cf7fd770.sg-461c4c05fa.lib-567e6a01f7
+  rendered_at: '2026-12-13T19:38:13Z'
 impl_tags:
   dependencies: []
   techniques:
-  - custom-renderer
   - annotations
+  - layer-composition
   - html-export
   patterns:
   - data-generation
   dataprep: []
   styling:
+  - publication-ready
   - alpha-blending
