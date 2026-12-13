@@ -2,9 +2,9 @@ library: echarts
 language: javascript
 specification_id: forest-basic
 created: '2026-09-05T01:39:04Z'
-updated: '2026-12-13T18:14:03Z'
+updated: '2026-12-13T18:20:43Z'
 generated_by: claude-sonnet
-workflow_run: 49144854429
+workflow_run: 49145587480
 issue: 2378
 language_version: 22.23.5
 library_version: 6.1.0
@@ -12,43 +12,34 @@ preview_url_light: https://storage.googleapis.com/anyplot-images/plots/forest-ba
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/forest-basic/javascript/echarts/plot-dark.png
 preview_html_light: https://storage.googleapis.com/anyplot-images/plots/forest-basic/javascript/echarts/plot-light.html
 preview_html_dark: https://storage.googleapis.com/anyplot-images/plots/forest-basic/javascript/echarts/plot-dark.html
-quality_score: 81
+quality_score: 83
 review:
   strengths:
-  - Marker radius scales with study weight (8 + w/max·10 px), so study influence reads
+  - Weights and the pooled estimate are computed from the study intervals by inverse-variance
+    pooling on the log odds-ratio scale, so the diamond (0.69, 0.62-0.77) follows
+    from the data
+  - Marker radius scales with the computed study weight, so study influence reads
     at a glance while the smallest marker stays prominent
   - Pooled estimate drawn as an ink-colored polygon diamond with tips at its CI bounds,
     clearly set apart from the green study markers in both themes
-  - Null-effect line at OR = 1 (not 0) via a series markLine, running through every
-    row including the diamond's
+  - Null-effect line at OR = 1 via a series-attached silent markLine, running through
+    every row including the diamond's
   - Custom series renderItem with api.coord() maps whiskers, caps and markers exactly
     to their data values
-  - 'Both themes correct: identical #009E73 data, chrome flips cleanly, no dark-on-dark
-    text'
+  - Axis fitted to the data (0.3-1.2) on a regular 0.1 tick step
   weaknesses:
-  - 'SC-03 (both): the x-axis runs to 1.5 while the largest upper bound is 1.16, leaving
-    about a quarter of the plot empty on the right, and the edge ticks 0.3 and 1.5
-    sit off the 0.2 step beside 0.4 and 1.4 → end the axis at a round tick just past
-    the data (about 0.3–1.2 with a regular interval). Likely cause: xAxis max computed
-    as ceil(max·10 + 3)/10 and min as floor(min·10 − 0.5)/10, which are not multiples
-    of the tick interval.'
-  - 'DQ-01 (code): the pooled estimate 0.68 (0.59–0.78) is typed in rather than computed
-    from the studies as the Notes ask; inverse-variance pooling of these eight log-ORs
-    gives 0.69 (0.62–0.77), and the listed weights (sum 77) are not derived from the
-    intervals → compute the pooled log-OR, its CI and the study weights from ci_lower/ci_upper.
-    Likely cause: the pooled row and weights hardcoded in the data.'
   - 'Suggestion: odds ratios are conventionally drawn on a log axis (xAxis type ''log'')
-    so that intervals are symmetric around their estimate.'
+    so that intervals sit symmetric around their estimate.'
   image_description: |-
     Light render (plot-light.png):
       Background: warm off-white (#FAF8F1), correct.
-      Chrome: title 'forest-basic · javascript · echarts · anyplot.ai' centered in dark ink; eight study names (Chen et al. (2015) … Whitfield et al. (2022)) plus 'Pooled Estimate' on the y-axis in soft dark gray; x tick labels 0.3, 0.4 … 1.4, 1.5; x-axis title 'Odds ratio (95% CI) — Treatment vs Control'. Subtle vertical grid, dashed reference line at 1. All readable.
-      Data: green (#009E73) circles sized by weight with green whiskers and end caps, chronological top to bottom; a near-black ink diamond in the bottom row spanning ~0.59–0.78. Right part of the axis (1.2–1.5) is empty.
+      Chrome: title 'forest-basic · javascript · echarts · anyplot.ai' centered in dark ink; eight study names (Chen et al. (2015) ... Whitfield et al. (2022)) plus 'Pooled Estimate' on the y-axis in soft dark gray; x ticks 0.3 to 1.2 on a regular 0.1 step; x-axis title 'Odds ratio (95% CI) — Treatment vs Control'. Subtle vertical grid, dashed null line at 1. All readable.
+      Data: #009E73 circles sized by weight with capped green whiskers, chronological top to bottom; a near-black ink diamond in the bottom row spanning about 0.62-0.77, centered near 0.69. Data spans the full axis width.
       Legibility verdict: PASS
 
     Dark render (plot-dark.png):
       Background: warm near-black (#1A1A17), correct.
-      Chrome: same title in light ink, study names and ticks in light gray, faint dark grid, light dashed null line. No dark-on-dark text.
+      Chrome: same title in light ink, study names and ticks in light gray, faint grid, light dashed null line. No dark-on-dark text.
       Data: study markers and whiskers the identical #009E73 as light; the diamond flips to cream ink and stays distinct from the green markers.
       Legibility verdict: PASS
   criteria_checklist:
@@ -61,8 +52,8 @@ review:
         score: 8
         max: 8
         passed: true
-        comment: Title 22, axis name 16, ticks 14 set explicitly per the library prompt;
-          all text readable in both themes
+        comment: Title 22, axis name 16, ticks 14 set explicitly; all text readable
+          in both themes
       - id: VQ-02
         name: No Overlap
         score: 6
@@ -74,35 +65,34 @@ review:
         score: 6
         max: 6
         passed: true
-        comment: Weight-sized circles (r 8–18 px) and 2.5 px whiskers with caps clearly
-          visible; smallest marker still prominent
+        comment: Weight-sized circles (r about 13-18 px) and 2.5 px capped whiskers
+          clearly visible; largest marker stays inside its row
       - id: VQ-04
         name: Color Accessibility
         score: 2
         max: 2
         passed: true
-        comment: Green study markers vs ink diamond; no red-green signal; strong contrast
+        comment: Green study marks vs ink diamond; no red-green signal; strong contrast
           on both surfaces
       - id: VQ-05
         name: Layout & Canvas
         score: 4
         max: 4
         passed: true
-        comment: Drawing fills the canvas; balanced margins; nothing clipped (empty
-          right band is routed to SC-03)
+        comment: Data spans the full axis 0.3-1.2; balanced margins; nothing clipped
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
         max: 2
         passed: true
         comment: x-axis 'Odds ratio (95% CI) — Treatment vs Control' states measure,
-          interval and comparison; title mandated
+          interval and comparison
       - id: VQ-07
         name: Palette Compliance
         score: 2
         max: 2
         passed: true
-        comment: 'Study series #009E73 in both renders; diamond uses theme ink; backgrounds
+        comment: 'Study marks #009E73 in both renders; diamond in theme ink; backgrounds
           #FAF8F1 / #1A1A17'
     design_excellence:
       score: 8
@@ -129,7 +119,7 @@ review:
         comment: Diamond, null line and weight sizing are what the spec asks for;
           no hierarchy chosen beyond the Notes
     spec_compliance:
-      score: 14
+      score: 15
       max: 15
       items:
       - id: SC-01
@@ -143,34 +133,34 @@ review:
         score: 4
         max: 4
         passed: true
-        comment: Diamond at the bottom spanning the pooled CI, dashed null line at
-          OR=1 through all rows, weight-sized markers, chronological order, labeled
-          effect axis — all C1–C5 bullets met
+        comment: Diamond at the bottom spanning the computed pooled CI, dashed null
+          line at OR=1 through all rows, weight-sized markers, chronological order,
+          labeled effect axis — C1-C5 met
       - id: SC-03
         name: Data Mapping
-        score: 2
+        score: 3
         max: 3
-        passed: false
-        comment: x-axis runs to 1.5 while the largest upper bound is 1.16, leaving
-          an empty band, and the edge ticks 0.3 and 1.5 break the 0.2 step (defect
-          line)
+        passed: true
+        comment: Marks at their values via api.coord; axis 0.3-1.2 fitted to the data
+          with a regular 0.1 tick step
       - id: SC-04
         name: Title & Legend
         score: 3
         max: 3
         passed: true
-        comment: Mandated title format; rows self-label so no legend needed (N/A)
+        comment: Mandated title format; rows self-label, single series so no legend
+          needed (N/A)
     data_quality:
-      score: 14
+      score: 15
       max: 15
       items:
       - id: DQ-01
         name: Feature Coverage
-        score: 5
+        score: 6
         max: 6
-        passed: false
-        comment: Pooled diamond is a typed record (0.68, 0.59–0.78) instead of being
-          computed from the studies as the Notes ask (defect line)
+        passed: true
+        comment: Weights and the pooled estimate are computed from the study intervals
+          (inverse-variance on log OR), as the Notes ask
       - id: DQ-02
         name: Realistic Context
         score: 5
@@ -182,9 +172,9 @@ review:
         score: 4
         max: 4
         passed: true
-        comment: Odds ratios 0.55–0.85 with CIs 0.38–1.16 are realistic; checked each
-          study's point lies inside its CI and the diamond tips sit at 0.59 and 0.78
-          on the axis. No Check values in the spec
+        comment: 'Checked: inverse-variance pooling gives 0.69 (0.62-0.77); diamond
+          center and tips read at about 0.69, 0.62 and 0.77 on the axis; each study
+          point inside its CI. No Check values in the spec'
     code_quality:
       score: 10
       max: 10
@@ -194,7 +184,7 @@ review:
         score: 3
         max: 3
         passed: true
-        comment: Top-to-bottom; the only function is the ECharts renderItem, which
+        comment: Top to bottom; the only function is the ECharts renderItem, which
           CQ-01 does not score
       - id: CQ-02
         name: Reproducibility
@@ -207,7 +197,7 @@ review:
         score: 2
         max: 2
         passed: true
-        comment: Only the echarts global
+        comment: Only the echarts global and the theme tokens
       - id: CQ-04
         name: Code Elegance
         score: 2
@@ -230,26 +220,28 @@ review:
         max: 5
         passed: false
         comment: Custom series with renderItem + api.coord() and encode is the correct
-          route since ECharts has no forest series; correct but standard usage
+          route (ECharts has no forest series); correct but standard usage
       - id: LM-02
         name: Distinctive Features
         score: 2
         max: 5
         passed: false
-        comment: Custom series composing group/line/circle/polygon graphic elements
-          and a series-attached markLine for the null line are distinctive ECharts
-          features
+        comment: Composite group/line/circle/polygon graphic elements in one custom
+          series and a series-attached silent markLine for the null line
   verdict: APPROVED
   model: claude-opus-5-5
   criteria_version: qc-933b623afc.aqr-60cf7fd770.sg-461c4c05fa.lib-567e6a01f7
-  rendered_at: '2026-12-13T18:10:43Z'
+  rendered_at: '2026-12-13T18:17:34Z'
 impl_tags:
   dependencies: []
   techniques:
   - patches
+  - manual-ticks
   - html-export
   patterns:
   - data-generation
-  dataprep: []
+  dataprep:
+  - normalization
   styling:
+  - minimal-chrome
   - grid-styling
