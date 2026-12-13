@@ -66,12 +66,14 @@ const margin = { top: 150, right: 190, bottom: 40, left: 190 };
 const iw = width - margin.left - margin.right;
 const ih = height - margin.top - margin.bottom;
 const barWidth = 20;
-const nodePadding = 22;
 
 // Categories per dimension, in order of appearance
 const flows = data.filter((d) => d[COUNT] != null).map((d) => ({ ...d, bandY0: [], bandY1: [] }));
 const dimValues = DIMENSIONS.map((key) => [...new Set(flows.map((f) => f[key]))]);
-const totalCount = flows.reduce((s, f) => s + f[COUNT], 0);
+// Gap between segments holds the segment's label; it shrinks when an axis has many categories
+const maxCategories = Math.max(...dimValues.map((values) => values.length));
+const nodePadding = Math.min(40, (ih * 0.3) / Math.max(1, maxCategories - 1));
+const totalCount =flows.reduce((s, f) => s + f[COUNT], 0);
 
 // A single global dimension-order sort (first dimension -> last) drives every
 // node's internal stacking below, so a flow keeps the same relative vertical
@@ -155,6 +157,7 @@ for (let i = 0; i < DIMENSIONS.length - 1; i++) {
 DIMENSIONS.forEach((dimName, i) => {
   const nodes = dimNodes[i];
   const isFirst = i === 0;
+  const isLast = i === DIMENSIONS.length - 1;
   const x = xs[i];
 
   svg
@@ -173,9 +176,9 @@ DIMENSIONS.forEach((dimName, i) => {
     .selectAll("text")
     .data(dimValues[i])
     .join("text")
-    .attr("x", isFirst ? x - 14 : x + barWidth + 14)
-    .attr("y", (v) => (nodes.get(v).y0 + nodes.get(v).y1) / 2)
-    .attr("dy", "0.35em")
+    .attr("x", isFirst ? x - 14 : isLast ? x + barWidth + 14 : x)
+    .attr("y", (v) => (isFirst || isLast ? (nodes.get(v).y0 + nodes.get(v).y1) / 2 : nodes.get(v).y0 - 12))
+    .attr("dy", isFirst || isLast ? "0.35em" : "0")
     .attr("text-anchor", isFirst ? "end" : "start")
     .style("font-size", "17px")
     .style("font-weight", isFirst ? "600" : "400")
@@ -189,7 +192,7 @@ DIMENSIONS.forEach((dimName, i) => {
   svg
     .append("text")
     .attr("x", x + barWidth / 2)
-    .attr("y", margin.top - 34)
+    .attr("y", margin.top - 62)
     .attr("text-anchor", "middle")
     .style("font-size", "15px")
     .style("font-weight", "600")
