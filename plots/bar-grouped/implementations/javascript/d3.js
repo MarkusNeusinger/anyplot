@@ -1,7 +1,7 @@
 // anyplot.ai
 // bar-grouped: Grouped Bar Chart
 // Library: d3 7.9.2 | JavaScript 22.23.5
-// Quality: 87/100 | Updated: 2026-12-13
+// Quality: 88/100 | Updated: 2026-12-13
 
 const t = window.ANYPLOT_TOKENS; // Imprint palette + theme chrome tokens
 const { width, height } = window.ANYPLOT_SIZE;
@@ -103,7 +103,7 @@ categoryGroups
   .attr("x", (d) => x1(d[PRODUCT_LINE]) + x1.bandwidth() / 2)
   .attr("y", (d) => y(d[REVENUE]) - 12)
   .attr("text-anchor", "middle")
-  .style("font-size", "13px")
+  .style("font-size", "16px")
   .attr("fill", t.inkSoft)
   .text((d) => d[REVENUE].toFixed(1));
 
@@ -206,6 +206,6 @@ svg
   .attr("y", 60)
   .attr("text-anchor", "middle")
   .attr("fill", t.ink)
-  .style("font-size", "19px")
+  .style("font-size", "22px")
   .style("font-weight", "600")
   .text("Product Line Revenue by Quarter · bar-grouped · javascript · d3 · anyplot.ai");
