@@ -2,9 +2,9 @@ library: d3
 language: javascript
 specification_id: bar-3d-categorical
 created: '2026-09-04T22:08:58Z'
-updated: '2026-12-13T00:26:22Z'
+updated: '2026-12-13T00:32:54Z'
 generated_by: claude-sonnet
-workflow_run: 49044933174
+workflow_run: 49045710481
 issue: 5248
 language_version: 22.23.5
 library_version: 7.9.2
@@ -12,44 +12,39 @@ preview_url_light: https://storage.googleapis.com/anyplot-images/plots/bar-3d-ca
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/bar-3d-categorical/javascript/d3/plot-dark.png
 preview_html_light: https://storage.googleapis.com/anyplot-images/plots/bar-3d-categorical/javascript/d3/plot-light.html
 preview_html_dark: https://storage.googleapis.com/anyplot-images/plots/bar-3d-categorical/javascript/d3/plot-dark.html
-quality_score: 87
+quality_score: 88
 review:
   strengths:
-  - A vertical value axis that starts at zero, with d3.scaleLinear().nice() ticks
-    every 20 $k and a 'Sales ($k)' title, lets heights be read off it. Together with
-    the 'Product category' and 'Sales region' titles along the two front grid edges,
-    every axis of the 3D view is named.
-  - 'Color uses the Imprint sequential marks ramp (t.seqMarks) with the theme''s own
-    stops: light to dark navy on the light page, olive to lavender on the dark page.
-    The colorbar gradient is built from the same stop list, so the bars and the key
-    match in both themes.'
-  - Bars, grid lines, faces and labels are built with D3 data joins (.data(...).join(...)).
-    Three-tone face shading via d3.color().darker() and painter's-algorithm depth
-    sorting give clear 3D depth, with all 20 bar tops and their value labels in sight.
-  - Value labels carry a page-colored paint-order halo, so they read on every bar
-    fill in both themes.
-  - The data block uses named column constants and builds records, and the auto-fit
-    projection sizes the grid, axis and legend to the canvas from the data.
+  - A zero-based vertical value axis from d3.scaleLinear().nice() (ticks every 20
+    $k, titled 'Sales ($k)') plus 'Product category' and 'Sales region' titles name
+    every axis of the 3D view.
+  - Color uses the Imprint sequential marks ramp (t.seqMarks) with each theme's stops;
+    the color-bar gradient is bound from the same stop list, so bars and key match
+    in both themes.
+  - Three-tone face shading via d3.color().darker() with painter's-algorithm depth
+    sorting gives clear depth while all 20 bar tops and labels stay in sight.
+  - Value labels carry a page-colored paint-order halo and read on every fill in both
+    themes.
+  - Grid, ticks, faces, labels and gradient stops are all built with D3 data joins;
+    the auto-fit projection sizes the grid to the canvas from the data.
+  - The color bar now carries round labelled ticks (30–90) from legendScale.ticks(6),
+    so a value can be read off any bar color.
   weaknesses:
-  - 'SC-03 (both): the colorbar is labelled only at the data''s min and max (28 and
-    91), so a value cannot be read off a mid-ramp color → labelled round ticks across
-    its range (e.g. 30, 40 … 90), as on the value axis. Likely cause: only the minValue/maxValue
-    text elements are drawn beside the gradient rect.'
   - 'Suggestion: the color scale could share the value axis''s nice domain (0–100),
-    so the colorbar and the value axis read on the same scale.'
-  - 'Suggestion: an azimuth constant beside ELEVATION_DEG would make the ''adjustable
-    viewing angle'' of the Notes a one-line change.'
+    so the color bar and the value axis read on the same scale.'
+  - 'Suggestion: an azimuth constant beside ELEVATION_DEG would make the Notes'' adjustable
+    viewing angle a one-line change.'
   image_description: |-
     Light render (plot-light.png):
-      Background: warm off-white, matching #FAF8F1; not pure white.
-      Chrome: bold dark title "bar-3d-categorical · javascript · d3 · anyplot.ai" centered at the top. On the left, a vertical value axis titled "Sales ($k)" with ticks 0–100 in steps of 20. Rotated category labels Electronics…Toys (+30°) and North…West (−30°) in soft ink, with axis titles "Product category" and "Sales region" further out. A thin base-plane grid in light grey. On the right, a colorbar titled "Sales ($k)" labelled 91 and 28. All text is dark and readable; nothing is clipped.
-      Data: 20 isometric bars (5 × 4) on the base grid, colored by value on the Imprint sequential marks ramp: green (28) through teal and blue to dark navy/aubergine (91). Each bar has three-tone shaded faces with off-white separating strokes and a haloed bold value label on its top. The 91 bar has an amber ring on its top face. Every bar top and label is visible.
+      Background: warm off-white #FAF8F1, not pure white.
+      Chrome: bold dark title 'bar-3d-categorical · javascript · d3 · anyplot.ai' centered on top; left vertical value axis 'Sales ($k)' 0–100 in steps of 20; rotated category labels Electronics…Toys and North…West in soft ink with axis titles 'Product category' and 'Sales region'; subtle light-grey base grid; right color bar titled 'Sales ($k)' with tick marks and labels 30, 40 … 90. All text dark and readable, nothing clipped.
+      Data: 20 isometric bars (5 × 4) colored by value on the Imprint sequential marks ramp, green (28) through teal and blue to dark aubergine (91), three-tone shaded faces with off-white separators, haloed bold value labels on every top; amber ring on the 91 bar. All bar tops visible.
       Legibility verdict: PASS
 
     Dark render (plot-dark.png):
-      Background: warm near-black, matching #1A1A17; not pure black.
-      Chrome: title, value-axis ticks and titles, category labels and colorbar labels are all light ink on the dark page. Grid lines are dim but visible. No dark-on-dark text.
-      Data: the same 20 bars with the dark-theme stops of the sequential marks ramp, running from olive (28) through green and teal to pale blue/lavender (91). As intended for a continuous ramp, low values recede and high values stand out. Bar separators are near-black. Value labels are light ink with a dark halo and readable on every fill. The amber ring on 91 is present.
+      Background: warm near-black #1A1A17, not pure black.
+      Chrome: title, value-axis ticks/title, category labels and color-bar ticks 30–90 all in light ink; grid dim but visible; no dark-on-dark text.
+      Data: same 20 bars on the dark stops of the sequential marks ramp, olive (28) through green and teal to pale lavender (91); near-black separators; value labels light with dark halo, readable on every fill; amber ring on 91 present.
       Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
@@ -61,52 +56,52 @@ review:
         score: 8
         max: 8
         passed: true
-        comment: Font sizes are set explicitly (13–22 px); all text reads in both
-          themes, and the haloed value labels read on every fill
+        comment: Font sizes set explicitly (22/16/15/14 px); every title, tick, category
+          and color-bar label reads in both themes; haloed value labels read on every
+          fill
       - id: VQ-02
         name: No Overlap
         score: 6
         max: 6
         passed: true
-        comment: No text collides with other text; each value label sits on its own
-          bar top
+        comment: No text collides; each value label sits on its own bar top
       - id: VQ-03
         name: Element Visibility
         score: 6
         max: 6
         passed: true
-        comment: All 20 bars, their faces and tops are visible; gaps between bars
-          keep the depth readable
+        comment: All 20 bars, their faces and tops visible; gaps between bars keep
+          depth readable
       - id: VQ-04
         name: Color Accessibility
         score: 2
         max: 2
         passed: true
-        comment: Sequential lightness ramp plus value labels on every bar; color is
-          never the only cue
+        comment: Sequential lightness ramp plus a value label on every bar; color
+          is never the only cue
       - id: VQ-05
         name: Layout & Canvas
         score: 4
         max: 4
         passed: true
-        comment: Auto-fitted composition fills the canvas with balanced margins; nothing
+        comment: Auto-fitted projection uses the canvas with balanced margins; nothing
           clipped
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
         max: 2
         passed: true
-        comment: Value axis 'Sales ($k)' with its unit; 'Product category' and 'Sales
-          region' name the two categorical axes
+        comment: Value axis 'Sales ($k)' with unit; 'Product category' and 'Sales
+          region' name the categorical axes
       - id: VQ-07
         name: Palette Compliance
         score: 2
         max: 2
         passed: true
-        comment: Imprint seq marks ramp (t.seqMarks) with the theme's stops; backgrounds
-          and chrome are theme-correct
+        comment: 'Imprint sequential marks ramp (t.seqMarks) with each theme''s stops;
+          #FAF8F1 / #1A1A17 backgrounds and theme-correct chrome'
     design_excellence:
-      score: 11
+      score: 12
       max: 20
       items:
       - id: DE-01
@@ -114,24 +109,24 @@ review:
         score: 5
         max: 8
         passed: true
-        comment: Three-tone face shading from d3.color().darker(), a clear type hierarchy
-          (22/16/15/14 px), and page-colored halos on value labels go beyond the baseline
+        comment: Three-tone face shading via d3.color().darker() and a clear type
+          hierarchy go beyond the baseline
       - id: DE-02
         name: Visual Refinement
         score: 3
         max: 6
         passed: true
-        comment: Page-colored bar separators and haloed labels are refinements beyond
-          the spine and grid rules
+        comment: Page-colored bar separators and paint-order halos on value labels;
+          one step above the spine/grid rules
       - id: DE-03
         name: Data Storytelling
-        score: 3
+        score: 4
         max: 6
         passed: true
-        comment: An amber ring on the highest bar gives a chosen focal point beyond
-          the Notes
+        comment: Amber ring on the highest bar (91) gives a self-chosen focal point
+          beyond the Notes
     spec_compliance:
-      score: 14
+      score: 15
       max: 15
       items:
       - id: SC-01
@@ -145,21 +140,21 @@ review:
         score: 4
         max: 4
         passed: true
-        comment: Bar spacing, base-plane grid, value labels, colorbar, named elevation
-          constant, and a zero-based value axis; C1–C5 all met
+        comment: Bar spacing, base-plane grid, value labels (20-bar grid), color bar,
+          ~30° elevation constant; C1–C5 met
       - id: SC-03
         name: Data Mapping
-        score: 2
+        score: 3
         max: 3
         passed: true
-        comment: Bars sit at their cells with heights proportional to value, but the
-          colorbar is labelled only at min and max (defect line)
+        comment: Bars sit on their cells with heights proportional to value; value
+          axis 0–100 at round ticks; color bar labelled at 30–90 in steps of 10
       - id: SC-04
         name: Title & Legend
         score: 3
         max: 3
         passed: true
-        comment: Title in the mandated format; colorbar titled with the variable and
+        comment: Title in the mandated format; color bar titled with variable and
           unit
     data_quality:
       score: 15
@@ -170,20 +165,20 @@ review:
         score: 6
         max: 6
         passed: true
-        comment: 20 bars from 28 to 91 vary across both dimensions; rear bars are
-          partly hidden, as the spec permits
+        comment: 20 bars 28–91 varying across both dimensions; partial rear occlusion
+          as permitted
       - id: DQ-02
         name: Realistic Context
         score: 5
         max: 5
         passed: true
-        comment: Quarterly sales by product category and region; neutral and plausible
+        comment: Sales by product category and region; neutral and plausible
       - id: DQ-03
         name: Appropriate Scale
         score: 4
         max: 4
         passed: true
-        comment: Sales of 28–91 $k are plausible; no Check values in the spec
+        comment: Sales of 28–91 $k plausible; spec has no Check values
     code_quality:
       score: 10
       max: 10
@@ -205,7 +200,7 @@ review:
         score: 2
         max: 2
         passed: true
-        comment: Only the d3 global and the harness tokens
+        comment: Only the d3 global and harness tokens
       - id: CQ-04
         name: Code Elegance
         score: 2
@@ -218,10 +213,9 @@ review:
         score: 1
         max: 1
         passed: true
-        comment: 'Mounts one svg in #container sized from ANYPLOT_SIZE; current d3
-          v7 API'
+        comment: 'One svg in #container sized from ANYPLOT_SIZE; current d3 v7 API'
     library_mastery:
-      score: 7
+      score: 6
       max: 10
       items:
       - id: LM-01
@@ -229,32 +223,34 @@ review:
         score: 4
         max: 5
         passed: true
-        comment: Data joins (.data().join()) for grid lines, ticks, bars, faces and
-          labels; scaleLinear().nice().ticks() for the value axis; the stop list is
-          bound to gradient stops by a join
+        comment: Data joins (.data().join()) for grid, ticks, bars, faces, labels
+          and gradient stops; scaleLinear().nice().ticks() for both value axis and
+          color bar
       - id: LM-02
         name: Distinctive Features
-        score: 3
+        score: 2
         max: 5
-        passed: true
-        comment: Hand-built SVG isometric polygons with d3.color().darker() face shading
-          and an SVG linearGradient bound from token stops, which a high-level chart
-          library would not expose
+        passed: false
+        comment: SVG linearGradient bound from token stops via a join and d3.color().darker()
+          face shading
   verdict: APPROVED
   model: claude-opus-5-5
   criteria_version: qc-933b623afc.aqr-60cf7fd770.sg-461c4c05fa.lib-1833aa32d7
-  rendered_at: '2026-12-13T00:22:30Z'
+  rendered_at: '2026-12-13T00:29:47Z'
 impl_tags:
   dependencies: []
   techniques:
   - 3d-projection
-  - annotations
   - colorbar
-  - custom-legend
+  - annotations
   - manual-ticks
+  - html-export
   patterns:
   - data-generation
-  - iteration-over-groups
-  dataprep: []
+  - matrix-construction
+  dataprep:
+  - wide-to-long
   styling:
   - publication-ready
+  - custom-colormap
+  - gradient-fill
