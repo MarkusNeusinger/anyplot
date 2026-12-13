@@ -1,7 +1,7 @@
 // anyplot.ai
 // heatmap-annotated: Annotated Heatmap
 // Library: echarts 6.1.0 | JavaScript 22.23.5
-// Quality: 87/100 | Updated: 2026-12-13
+// Quality: 88/100 | Updated: 2026-12-13
 //# anyplot-orientation: square
 
 const t = window.ANYPLOT_TOKENS;
@@ -58,13 +58,24 @@ const labelInk = (v) => {
   return (r * 299 + g * 587 + b * 114) / 1000 > 140 ? "#1A1A17" : "#F0EFE8";
 };
 
-const cells = data
-  .filter((d) => d[CORRELATION] != null)
-  .map((d) => ({
-    value: [cols.indexOf(d[X_METRIC]), rows.indexOf(d[Y_METRIC]), d[CORRELATION]],
-    label: { color: labelInk(d[CORRELATION]), fontWeight: isStrongest(d) ? 700 : 400 },
-    ...(isStrongest(d) ? { itemStyle: { borderColor: t.ink, borderWidth: 4 } } : {}),
-  }));
+const toCell = (d) => ({
+  value: [cols.indexOf(d[X_METRIC]), rows.indexOf(d[Y_METRIC]), d[CORRELATION]],
+  label: { color: labelInk(d[CORRELATION]), fontWeight: isStrongest(d) ? 700 : 400 },
+});
+const present = data.filter((d) => d[CORRELATION] != null);
+const cells = present.filter((d) => !isStrongest(d)).map(toCell);
+const framed = present.filter(isStrongest).map(toCell);
+
+// Color-bar tick labels: the bar is itemHeight tall and centered on the canvas
+const BAR_HEIGHT = 360;
+const barTop = window.ANYPLOT_SIZE.height / 2 - BAR_HEIGHT / 2;
+const ticks = [-limit / 2, 0, limit / 2];
+const tickLabels = ticks.map((v) => ({
+  type: "text",
+  left: window.ANYPLOT_SIZE.width - 66,
+  top: barTop + ((limit - v) / (2 * limit)) * BAR_HEIGHT - 9,
+  style: { text: v.toFixed(2), fill: t.inkSoft, fontSize: 13, textAlign: "left" },
+}));
 
 const chart = echarts.init(document.getElementById("container"));
 
@@ -112,6 +123,7 @@ chart.setOption({
     inRange: { color: ramp },
     textStyle: { color: t.inkSoft, fontSize: 13 },
   },
+  graphic: tickLabels,
   series: [
     {
       type: "heatmap",
@@ -119,6 +131,15 @@ chart.setOption({
       itemStyle: { borderColor: t.pageBg, borderWidth: 3 },
       label: { show: true, formatter: (p) => p.value[2].toFixed(2), fontSize: 13 },
       emphasis: { itemStyle: { shadowBlur: 0, borderColor: t.ink, borderWidth: 2 } },
+    },
+    {
+      // second series so the frame is drawn above every neighbouring cell
+      type: "heatmap",
+      data: framed,
+      z: 3,
+      itemStyle: { borderColor: t.ink, borderWidth: 4 },
+      label: { show: true, formatter: (p) => p.value[2].toFixed(2), fontSize: 13 },
+      emphasis: { itemStyle: { shadowBlur: 0, borderColor: t.ink, borderWidth: 4 } },
     },
   ],
 });
