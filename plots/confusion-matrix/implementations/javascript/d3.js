@@ -70,16 +70,8 @@ const modes = {
 const modeOrder = ["raw", "row", "col", "total"];
 let activeMode = "raw";
 
-function flatCellsFor(modeKey) {
-  const cellValue = modes[modeKey].value;
-  const cells = [];
-  for (let row = 0; row < n; row++) {
-    for (let col = 0; col < n; col++) {
-      cells.push({ row, col, isDiagonal: row === col, value: cellValue(row, col) });
-    }
-  }
-  return cells;
-}
+// Grid cells carry only structure; the values come from the active mode.
+const gridCells = d3.cross(d3.range(n), d3.range(n), (row, col) => ({ row, col, isDiagonal: row === col }));
 
 // --- Layout ------------------------------------------------------------
 const margin = { top: 150, right: 190, bottom: 150, left: 190 };
@@ -114,7 +106,7 @@ const g = svg.append("g").attr("transform", `translate(${gridLeft},${gridTop})`)
 const cellsG = g.append("g").attr("class", "cells");
 const labelsG = g.append("g").attr("class", "labels");
 
-// --- Colorbar shell (updated per mode by renderMatrix) ----------------------
+// --- Colorbar shell (updated per mode by applyMode) ----------------------
 const barWidth = 34;
 const barX = gridLeft + gridSize + 60;
 const barY = gridTop;
@@ -142,58 +134,60 @@ const barAxisLabel = svg
   .attr("fill", t.inkSoft)
   .style("font-size", "14px");
 
-// --- Render (data-join driven; re-run on every mode switch) -----------------
-function renderMatrix(modeKey) {
+// --- Static drawing: cells and value labels are created once ------------------
+cellsG
+  .selectAll("rect.cell")
+  .data(gridCells)
+  .join("rect")
+  .attr("class", "cell")
+  .attr("x", (d) => d.col * cell)
+  .attr("y", (d) => d.row * cell)
+  .attr("width", cell)
+  .attr("height", cell)
+  .attr("rx", 6)
+  .attr("ry", 6)
+  .attr("stroke", (d) => (d.isDiagonal ? t.ink : t.pageBg))
+  .attr("stroke-width", (d) => (d.isDiagonal ? 4 : 2))
+  .attr("filter", (d) => (d.isDiagonal ? "url(#diagonal-glow)" : null));
+
+labelsG
+  .selectAll("text.cell-value")
+  .data(gridCells)
+  .join("text")
+  .attr("class", "cell-value")
+  .attr("x", (d) => d.col * cell + cell / 2)
+  .attr("y", (d) => d.row * cell + cell / 2)
+  .attr("text-anchor", "middle")
+  .attr("dominant-baseline", "central")
+  .style("font-size", "24px")
+  .style("font-weight", (d) => (d.isDiagonal ? "700" : "500"));
+
+// Cell text takes whichever of ink / page color contrasts more with the fill.
+const textColorOn = (fill) => {
+  const l = d3.lab(fill).l;
+  return Math.abs(l - d3.lab(t.ink).l) > Math.abs(l - d3.lab(t.pageBg).l) ? t.ink : t.pageBg;
+};
+
+// Per-mode update: values, colors, colorbar and toggle state follow the active mode.
+function applyMode(modeKey) {
   activeMode = modeKey;
   const mode = modes[modeKey];
-  const flatCells = flatCellsFor(modeKey);
-  const maxValue = d3.max(flatCells, (d) => d.value);
+  const maxValue = d3.max(gridCells, (d) => mode.value(d.row, d.col));
   const color = d3
     .scaleLinear()
     .domain(t.seqFields.map(([p]) => p * maxValue))
     .range(t.seqFields.map(([, c]) => c))
     .clamp(true);
-  // Cell text takes whichever of ink / page color contrasts more with the fill.
-  const textColor = (v) => {
-    const l = d3.lab(color(v)).l;
-    return Math.abs(l - d3.lab(t.ink).l) > Math.abs(l - d3.lab(t.pageBg).l) ? t.ink : t.pageBg;
-  };
 
-  cellsG
-    .selectAll("rect.cell")
-    .data(flatCells, (d) => `${d.row}-${d.col}`)
-    .join("rect")
-    .attr("class", "cell")
-    .attr("x", (d) => d.col * cell)
-    .attr("y", (d) => d.row * cell)
-    .attr("width", cell)
-    .attr("height", cell)
-    .attr("rx", 6)
-    .attr("ry", 6)
-    .attr("fill", (d) => color(d.value))
-    .attr("stroke", (d) => (d.isDiagonal ? t.ink : t.pageBg))
-    .attr("stroke-width", (d) => (d.isDiagonal ? 4 : 2))
-    .attr("filter", (d) => (d.isDiagonal ? "url(#diagonal-glow)" : null));
-
+  cellsG.selectAll("rect.cell").attr("fill", (d) => color(mode.value(d.row, d.col)));
   labelsG
     .selectAll("text.cell-value")
-    .data(flatCells, (d) => `${d.row}-${d.col}`)
-    .join("text")
-    .attr("class", "cell-value")
-    .attr("x", (d) => d.col * cell + cell / 2)
-    .attr("y", (d) => d.row * cell + cell / 2)
-    .attr("text-anchor", "middle")
-    .attr("dominant-baseline", "central")
-    .attr("fill", (d) => textColor(d.value))
-    .style("font-size", "24px")
-    .style("font-weight", (d) => (d.isDiagonal ? "700" : "500"))
-    .text((d) => mode.format(d.value));
+    .attr("fill", (d) => textColorOn(color(mode.value(d.row, d.col))))
+    .text((d) => mode.format(mode.value(d.row, d.col)));
 
-  // Colorbar: gradient stops, axis scale, and axis label follow the active mode.
-  const stops = d3.range(0, 1.0001, 0.1);
   gradient
     .selectAll("stop")
-    .data(stops)
+    .data(d3.range(0, 1.0001, 0.1))
     .join("stop")
     .attr("offset", (stop) => `${stop * 100}%`)
     .attr("stop-color", (stop) => color(stop * maxValue));
@@ -209,9 +203,7 @@ function renderMatrix(modeKey) {
     .select("rect")
     .attr("fill", (d) => (d === activeMode ? t.palette[0] : "none"))
     .attr("stroke", (d) => (d === activeMode ? t.palette[0] : t.inkSoft));
-  toggleG
-    .select("text")
-    .attr("fill", (d) => (d === activeMode ? t.pageBg : t.inkSoft));
+  toggleG.select("text").attr("fill", (d) => (d === activeMode ? t.pageBg : t.inkSoft));
 }
 
 // --- Axis ticks (categorical class names, data-join, static across modes) ---
@@ -273,7 +265,7 @@ const toggleG = svg
   .attr("class", "toggle-btn")
   .attr("transform", (d, i) => `translate(${toggleX + i * (btnWidth + btnGap)},${toggleY})`)
   .style("cursor", "pointer")
-  .on("click", (event, d) => renderMatrix(d));
+  .on("click", (event, d) => applyMode(d));
 
 toggleG
   .append("rect")
@@ -305,4 +297,4 @@ svg
   .text("confusion-matrix · javascript · d3 · anyplot.ai");
 
 // Default view: raw counts (matches the spec's "none" normalization mode).
-renderMatrix("raw");
+applyMode("raw");
