@@ -1,7 +1,7 @@
 // anyplot.ai
 // bar-permutation-importance: Permutation Feature Importance Plot
 // Library: echarts 6.1.0 | JavaScript 22.23.5
-// Quality: 83/100 | Updated: 2026-12-13
+// Quality: 85/100 | Updated: 2026-12-13
 
 const t = window.ANYPLOT_TOKENS;
 
@@ -37,6 +37,9 @@ const rows = data
   .sort((a, b) => a[IMPORTANCE_MEAN] - b[IMPORTANCE_MEAN]);
 const minImportance = Math.min(0, ...rows.map((d) => d[IMPORTANCE_MEAN]));
 const maxImportance = Math.max(...rows.map((d) => d[IMPORTANCE_MEAN]));
+// Axis starts just left of the lowest whisker end instead of ECharts' rounded-down extent
+const lowestWhisker = Math.min(0, ...rows.map((d) => d[IMPORTANCE_MEAN] - d[IMPORTANCE_STD]));
+const axisMin = Math.floor(lowestWhisker * 100) / 100;
 
 // Imprint sequential ramp (marks stops: bars sit on the page), sampled at 256 even steps
 const rampAt = (stops, v) => {
@@ -82,6 +85,7 @@ chart.setOption({
   grid: { left: 260, right: 170, top: 100, bottom: 90 },
   xAxis: {
     type: "value",
+    min: axisMin,
     name: "Decrease in Model R² Score",
     nameLocation: "middle",
     nameGap: 40,
@@ -110,7 +114,7 @@ chart.setOption({
     top: "middle",
     itemWidth: 20,
     itemHeight: 320,
-    text: ["High\nimportance", "Low /\nnoise"],
+    text: [`High\n${maxImportance.toFixed(2)}`, `Low\n${minImportance.toFixed(3)}`],
     textGap: 14,
     textStyle: { color: t.inkSoft, fontSize: 13 },
     inRange: { color: rampColors },

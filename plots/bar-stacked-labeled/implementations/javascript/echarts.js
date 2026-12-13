@@ -1,7 +1,7 @@
 // anyplot.ai
 // bar-stacked-labeled: Stacked Bar Chart with Total Labels
 // Library: echarts 6.1.0 | JavaScript 22.23.5
-// Quality: 84/100 | Updated: 2026-12-13
+// Quality: 85/100 | Updated: 2026-12-13
 
 const t = window.ANYPLOT_TOKENS;
 
@@ -30,7 +30,7 @@ const valueOf = (quarter, service) =>
 const totals = quarters.map((q) =>
   services.reduce((sum, service) => sum + (valueOf(q, service) ?? 0), 0)
 );
-const yAxisMax = Math.ceil((Math.max(...totals) * 1.15) / 50) * 50;
+const yAxisMax = Math.ceil((Math.max(...totals) * 1.15) / 100) * 100;
 
 const title = "Cloud Spend · bar-stacked-labeled · javascript · echarts · anyplot.ai";
 const titleFontSize = Math.round(22 * Math.min(1, 67 / title.length));

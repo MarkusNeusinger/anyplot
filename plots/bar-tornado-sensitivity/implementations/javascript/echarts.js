@@ -1,171 +1,148 @@
 // anyplot.ai
 // bar-tornado-sensitivity: Tornado Diagram for Sensitivity Analysis
 // Library: echarts 6.1.0 | JavaScript 22.23.5
-// Quality: 86/100 | Updated: 2026-12-08
+// Quality: 85/100 | Updated: 2026-12-13
 
 //# anyplot-orientation: landscape
 
 const t = window.ANYPLOT_TOKENS;
 
-// NPV sensitivity analysis for a manufacturing plant investment ($M)
-// Base case NPV = $12.5M; 8 parameters varied one at a time (one-way sensitivity)
-// Sorted ascending by output range so ECharts default category order puts widest bar at top
-const baseNPV = 12.5;
-const xMin    = 6.0;
+// Columns: set these to your data's column names
+const PARAMETER = "Parameter";  // role: parameter
+const LOW = "NPV at low input ($M)";  // role: low_value
+const HIGH = "NPV at high input ($M)";  // role: high_value
+const BASE = "Base case NPV ($M)";  // role: base_value
 
-const params = [
-  { name: "Salvage Value",        minOut: 11.7, maxOut: 13.4 },
-  { name: "Tax Rate",             minOut: 11.4, maxOut: 13.7 },
-  { name: "Raw Material Cost",    minOut: 11.3, maxOut: 14.2 },
-  { name: "Capital Expenditure",  minOut: 10.6, maxOut: 14.9 },
-  { name: "Operating Margin",     minOut:  9.8, maxOut: 15.2 },
-  { name: "Discount Rate",        minOut: 10.1, maxOut: 15.8 },
-  { name: "Market Share",         minOut:  9.1, maxOut: 15.6 },
-  { name: "Revenue Growth Rate",  minOut:  7.8, maxOut: 18.2 },
+// Data: NPV sensitivity of a manufacturing plant investment, one parameter varied at a time
+const data = [
+  { [PARAMETER]: "Salvage Value",       [LOW]: 11.7, [HIGH]: 13.4, [BASE]: 12.5 },
+  { [PARAMETER]: "Tax Rate",            [LOW]: 13.7, [HIGH]: 11.4, [BASE]: 12.5 },
+  { [PARAMETER]: "Raw Material Cost",   [LOW]: 14.2, [HIGH]: 11.3, [BASE]: 12.5 },
+  { [PARAMETER]: "Capital Expenditure", [LOW]: 14.9, [HIGH]: 10.6, [BASE]: 12.5 },
+  { [PARAMETER]: "Operating Margin",    [LOW]:  9.8, [HIGH]: 15.2, [BASE]: 12.5 },
+  { [PARAMETER]: "Discount Rate",       [LOW]: 15.8, [HIGH]: 10.1, [BASE]: 12.5 },
+  { [PARAMETER]: "Market Share",        [LOW]:  9.1, [HIGH]: 15.6, [BASE]: 12.5 },
+  { [PARAMETER]: "Revenue Growth Rate", [LOW]:  7.8, [HIGH]: 18.2, [BASE]: 12.5 },
 ];
 
-const names = params.map(function (p) { return p.name; });
+// Plot: widest range first (drawn at the top through the inverted category axis)
+const range = (d) => Math.abs(d[HIGH] - d[LOW]);
+const rows = data.filter((d) => d[LOW] != null && d[HIGH] != null).sort((a, b) => range(b) - range(a));
+const base = rows[0][BASE];
+const allValues = rows.flatMap((d) => [d[LOW], d[HIGH]]);
+const axisMin = Math.floor(Math.min(...allValues) - 1);
+const axisMax = Math.ceil(Math.max(...allValues) + 1);
 
-// Stacked bar technique: transparent offset positions bars at minOut;
-// left wing spans minOut → base (downside); right wing spans base → maxOut (upside)
-const offsetData = params.map(function (p) { return +p.minOut.toFixed(3); });
-const leftData   = params.map(function (p) { return +(baseNPV - p.minOut).toFixed(3); });
-const rightData  = params.map(function (p) { return +(p.maxOut - baseNPV).toFixed(3); });
+// Stacked bars: a transparent offset up to each bar's minimum, then the segment
+// of each scenario on each side of the base case, colored by scenario
+const offset = rows.map((d) => Math.min(d[LOW], d[HIGH]));
+const wing = (key, side, name, color) => ({
+  name,
+  type: "bar",
+  stack: "tornado",
+  barWidth: "55%",
+  itemStyle: { color },
+  data: rows.map((d) => {
+    const v = d[key];
+    const len = side === "left" ? base - v : v - base;
+    return { value: Math.max(len, 0), label: { show: len > 0 } };
+  }),
+  label: {
+    position: side,
+    color: t.inkSoft,
+    fontSize: 13,
+    fontWeight: "bold",
+    formatter: (p) => "$" + rows[p.dataIndex][key].toFixed(1) + "M",
+  },
+});
 
-const minByName = {};
-const maxByName = {};
-params.forEach(function (p) { minByName[p.name] = p.minOut; maxByName[p.name] = p.maxOut; });
+const LOW_NAME = "Low input scenario";
+const HIGH_NAME = "High input scenario";
+const lowColor = t.palette[0];
+const highColor = t.palette[1];
 
-const chart = echarts.init(document.getElementById("container"));
-
-// Title font size scaled to title length (baseline 67 chars at 22px)
-const titleText     = "NPV Sensitivity Analysis · bar-tornado-sensitivity · javascript · echarts · anyplot.ai";
+const titleText = "NPV Sensitivity Analysis · bar-tornado-sensitivity · javascript · echarts · anyplot.ai";
 const titleFontSize = Math.max(16, Math.round(22 * 67 / titleText.length));
 
+const chart = echarts.init(document.getElementById("container"));
 chart.setOption({
   animation: false,
   color: t.palette,
   backgroundColor: "transparent",
-
   title: {
     text: titleText,
     left: "center",
     top: 22,
     textStyle: { color: t.ink, fontSize: titleFontSize, fontWeight: "bold" },
   },
-
   legend: {
-    data: ["Below Base Case", "Above Base Case"],
+    data: [LOW_NAME, HIGH_NAME],
     top: 66,
     textStyle: { color: t.inkSoft, fontSize: 15 },
     itemWidth: 22,
     itemHeight: 14,
   },
-
   tooltip: {
     trigger: "axis",
     axisPointer: { type: "shadow" },
     backgroundColor: t.elevatedBg,
     borderColor: t.grid,
     textStyle: { color: t.ink, fontSize: 13 },
-    formatter: function (seriesParams) {
-      var name = seriesParams[0].name;
-      var lo   = minByName[name];
-      var hi   = maxByName[name];
+    formatter: (ps) => {
+      const d = rows[ps[0].dataIndex];
       return [
-        "<b>" + name + "</b>",
-        "Downside: <b>$" + lo.toFixed(1) + "M</b>",
-        "Base case: <b>$" + baseNPV.toFixed(1) + "M</b>",
-        "Upside: <b>$" + hi.toFixed(1) + "M</b>",
-        "Range: <b>$" + (hi - lo).toFixed(1) + "M</b>",
+        "<b>" + d[PARAMETER] + "</b>",
+        LOW_NAME + ": <b>$" + d[LOW].toFixed(1) + "M</b>",
+        "Base case: <b>$" + base.toFixed(1) + "M</b>",
+        HIGH_NAME + ": <b>$" + d[HIGH].toFixed(1) + "M</b>",
+        "Range: <b>$" + range(d).toFixed(1) + "M</b>",
       ].join("<br/>");
     },
   },
-
   grid: { containLabel: true, left: 60, right: 110, top: 106, bottom: 84 },
-
   xAxis: {
     type: "value",
-    min: xMin,
-    max: 20,
+    min: axisMin,
+    max: axisMax,
     name: "Net Present Value ($ Million)",
     nameLocation: "middle",
     nameGap: 48,
     nameTextStyle: { color: t.ink, fontSize: 16 },
-    axisLabel: {
-      color: t.inkSoft,
-      fontSize: 14,
-      formatter: function (v) { return "$" + v + "M"; },
-    },
+    axisLabel: { color: t.inkSoft, fontSize: 14, formatter: (v) => "$" + v + "M" },
     axisLine: { lineStyle: { color: t.inkSoft } },
     splitLine: { lineStyle: { color: t.grid } },
     axisTick: { show: false },
   },
-
   yAxis: {
     type: "category",
-    data: names,
+    inverse: true,
+    data: rows.map((d) => d[PARAMETER]),
     axisLabel: { color: t.inkSoft, fontSize: 14, margin: 12 },
     axisLine: { lineStyle: { color: t.inkSoft } },
     splitLine: { show: false },
     axisTick: { show: false },
   },
-
   series: [
-    // Transparent offset — shifts each bar rightward to its true start (minOut)
     {
       name: "_offset",
       type: "bar",
       stack: "tornado",
       barWidth: "55%",
-      data: offsetData,
+      data: offset,
       itemStyle: { color: "transparent" },
       emphasis: { disabled: true },
       silent: true,
-    },
-
-    // Left wing: output is below base case (downside scenarios)
-    // Uses Imprint matte red — semantic anchor for loss/adverse
-    {
-      name: "Below Base Case",
-      type: "bar",
-      stack: "tornado",
-      data: leftData,
-      itemStyle: { color: t.palette[4], borderRadius: [3, 0, 0, 3] },
-      label: {
-        show: true,
-        position: "insideLeft",
-        color: "#ffffff",
-        fontSize: 13,
-        fontWeight: "bold",
-        formatter: function (p) { return "$" + minByName[p.name].toFixed(1) + "M"; },
-        overflow: "truncate",
-      },
       markLine: {
         silent: true,
         symbol: "none",
         lineStyle: { color: t.ink, width: 2, type: "dashed", opacity: 0.65 },
         label: { show: false },
-        data: [{ xAxis: baseNPV }],
+        data: [{ xAxis: base }],
       },
     },
-
-    // Right wing: output is above base case (upside scenarios)
-    // Uses Imprint brand green — first categorical series, always #009E73
-    {
-      name: "Above Base Case",
-      type: "bar",
-      stack: "tornado",
-      data: rightData,
-      itemStyle: { color: t.palette[0], borderRadius: [0, 3, 3, 0] },
-      label: {
-        show: true,
-        position: "right",
-        color: t.inkSoft,
-        fontSize: 13,
-        fontWeight: "bold",
-        formatter: function (p) { return "$" + maxByName[p.name].toFixed(1) + "M"; },
-      },
-    },
+    wing(LOW, "left", LOW_NAME, lowColor),
+    wing(HIGH, "left", HIGH_NAME, highColor),
+    wing(LOW, "right", LOW_NAME, lowColor),
+    wing(HIGH, "right", HIGH_NAME, highColor),
   ],
 });
