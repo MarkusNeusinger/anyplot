@@ -12,36 +12,46 @@ preview_url_light: https://storage.googleapis.com/anyplot-images/plots/gauge-bas
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/gauge-basic/javascript/d3/plot-dark.png
 preview_html_light: https://storage.googleapis.com/anyplot-images/plots/gauge-basic/javascript/d3/plot-light.html
 preview_html_dark: https://storage.googleapis.com/anyplot-images/plots/gauge-basic/javascript/d3/plot-dark.html
-quality_score: 93
+quality_score: 85
 review:
   strengths:
-  - 'Semantic Imprint palette usage is exemplary: matte red / amber / brand green
-    for bad/warning/good uses the palette anchors exactly as intended'
-  - Both themes render cleanly with full chrome adaptation — needle flips from black
-    to white, inner fill matches page background
-  - Typography hierarchy (88px value → 30px metric label → 22px ticks/legend) creates
-    strong visual clarity
-  - Deterministic, self-contained D3 snippet with correct square orientation directive
+  - 'Semantic Imprint zones: matte red, amber and brand green #009E73 in the bad-to-good
+    order the spec asks for, boundaries exactly at 33 and 67'
+  - d3.arc generators with a d3.scaleLinear angle mapping build the zones, guide ring
+    and inner fill from the data's min, max and thresholds
+  - 'Strong reading hierarchy: an 88px bold value centered below the dial, a 30px
+    metric label, 22px scale and legend'
+  - 'Chrome threads the theme tokens through every element: needle, pivot and text
+    flip between ink colors and stay readable on both pages'
   weaknesses:
-  - DE-02 could be pushed to 6/6 with subtle stroke separators between zones at threshold
-    boundaries for crisper transitions
-  - LM-02 at 4/5 — d3.arc().cornerRadius() for rounded zone ends would add a more
-    distinctive D3 flourish
+  - 'VQ-05 (both): the zone legend uses a fixed 230px pitch measured from the dots,
+    so the group spans about x=720–1980 of 2400 px, roughly 160 px right of center,
+    and ''On Track (33–67%)'' ends about 20 px before the ''Ahead'' dot while the
+    first gap is about 110 px → center the group on its measured width with equal
+    gaps between items. Likely cause: lItemW = 230 and lStartX computed from dot positions,
+    not text widths.'
+  - 'VQ-07 (both): the zone arcs are drawn at opacity 0.9, so the page shows through:
+    the green arc reads about #1BA882 on the light page against the #009E73 legend
+    dot, and the red and green arcs differ in tone between the two renders → draw
+    the zones opaque (opacity 1) so arcs, legend and both themes show the Imprint
+    colors. Likely cause: .attr("opacity", 0.9) on the zone paths.'
+  - 'Suggestion: thin page-colored separators between the zones would crisp the threshold
+    boundaries.'
   image_description: |-
     Light render (plot-light.png):
-      Background: Warm off-white #FAF8F1 — correct
-      Chrome: Title "gauge-basic · javascript · d3 · anyplot.ai" in dark ink at top — readable. Tick labels (0%, 25%, 50%, 75%, 100%) in inkSoft — readable. Metric label "Project Completion" in inkSoft — readable.
-      Data: Three zone arcs — matte red (#AE3030) for "Behind" 0-33%, amber (#DDCC77) for "On Track" 33-67%, brand green (#009E73) for "Ahead" 67-100%. Black needle pointing to ~68%. Prominent "68%" value in dark ink (88px bold). Legend circles in red/amber/green.
+      Background: warm off-white #FAF8F1, square 2400x2400.
+      Chrome: bold dark title 'gauge-basic · javascript · d3 · anyplot.ai' top center; scale labels 0%, 25%, 50%, 75%, 100% in inkSoft gray around the dial with short tick marks; 'Project Completion' in gray below the value; legend text gray. All readable.
+      Data: semi-circular donut dial with red (0–33), amber (33–67) and green (67–100) zones (drawn at 0.9 opacity, slightly lighter than the legend dots), a thin light-gray guide ring outside, a black triangular needle pointing just past the 67 boundary, black pivot with page-colored hole, a large bold '68%' centered below. Legend row of red/amber/green dots: 'Behind (<33%)', 'On Track (33–67%)', 'Ahead (>67%)', set right of center with the second label close to the third dot.
       Legibility verdict: PASS
 
     Dark render (plot-dark.png):
-      Background: Warm near-black #1A1A17 — correct
-      Chrome: Title in light ink (#F0EFE8) — readable. Tick labels in inkSoft light gray — readable. Metric label in inkSoft — readable. No dark-on-dark failures.
-      Data: Zone colors IDENTICAL to light render (red/amber/green unchanged). Needle turns white (t.ink on dark). Inner gauge fill matches dark page background. Legend circles same colors.
+      Background: warm near-black #1A1A17.
+      Chrome: title, '68%' and needle in light ink; scale labels, metric label and legend in light gray; guide ring dark gray. No dark-on-dark text.
+      Data: same red/amber/green zones and legend dots as the light render (the arcs blend slightly darker on this page because of the 0.9 opacity); needle and pivot flip to light ink and stand out clearly; brand green zone well visible.
       Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
-      score: 30
+      score: 28
       max: 30
       items:
       - id: VQ-01
@@ -49,74 +59,77 @@ review:
         score: 8
         max: 8
         passed: true
-        comment: All font sizes explicitly set (22px ticks, 88px value, 30px metric
-          label, 22px title/legend). Well-proportioned in both themes.
+        comment: Every text explicitly sized (88px value, 30px metric label, 22px
+          ticks, legend and title) and readable in both themes.
       - id: VQ-02
         name: No Overlap
         score: 6
         max: 6
         passed: true
-        comment: No overlapping elements in either render.
+        comment: No text collides with other text or with the dial in either render.
       - id: VQ-03
         name: Element Visibility
         score: 6
         max: 6
         passed: true
-        comment: Gauge arcs, needle, tick marks, and labels all clearly visible.
+        comment: Zone arcs, needle, pivot, ticks and legend dots clearly visible in
+          both themes.
       - id: VQ-04
         name: Color Accessibility
         score: 2
         max: 2
         passed: true
-        comment: Imprint semantic anchors used; amber zone separates red and green,
-          reducing CVD confusion.
+        comment: Red and green zones separated by the amber zone and labelled in the
+          legend; the needle and number carry the value, not color alone.
       - id: VQ-05
         name: Layout & Canvas
-        score: 4
+        score: 3
         max: 4
         passed: true
-        comment: Square canvas appropriate for gauge. Gauge in upper half, value/label/legend
-          in lower half.
+        comment: Square canvas well used by the dial, value and legend; the zone legend
+          sits visibly right of center (defect line).
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
         max: 2
         passed: true
-        comment: Percentage tick labels provide units; Project Completion metric label
-          is descriptive.
+        comment: Scale ticks carry the % unit; 'Project Completion' names the metric.
       - id: VQ-07
         name: Palette Compliance
-        score: 2
+        score: 1
         max: 2
         passed: true
-        comment: 'Imprint semantic anchors used correctly: palette[4] for bad, amber
-          for warning, palette[0] for good. Background and chrome fully correct in
-          both themes.'
+        comment: 'Imprint red (palette[4]), amber and brand green #009E73 in the right
+          semantic order and correct backgrounds, but the zone arcs are drawn at opacity
+          0.9 so their colors blend with the page and differ from the legend dots
+          and between themes (defect line).'
     design_excellence:
-      score: 14
+      score: 11
       max: 20
       items:
       - id: DE-01
         name: Aesthetic Sophistication
-        score: 6
+        score: 5
         max: 8
         passed: true
-        comment: 'Strong design: intentional semantic color choices, donut-style gauge
-          with outer ring guide, clean pivot circle, professional typography hierarchy.'
+        comment: Deliberate type hierarchy (88px bold value over 30px metric label
+          over 22px scale) and a donut dial with a thin outer guide ring, beyond the
+          baseline.
       - id: DE-02
         name: Visual Refinement
-        score: 4
+        score: 3
         max: 6
         passed: true
-        comment: 'Good refinement: outer ring at 0.25 opacity, zone arcs at 0.9 opacity,
-          inner background fill. Minor: no zone boundary separators.'
+        comment: Outer guide ring separated from the zones by a page-colored gap,
+          page-colored pivot hole, tick marks set outside the ring; legend spacing
+          is uneven.
       - id: DE-03
         name: Data Storytelling
-        score: 4
+        score: 3
         max: 6
         passed: true
-        comment: 'Clear story: needle just past 67% threshold into green zone. Semantic
-          color zones and prominent value display deliver the ahead-of-target message.'
+        comment: The chosen value 68 sits just past the 67 threshold, so the needle
+          tells an 'only just entered Ahead' story the eye reads at once.
     spec_compliance:
       score: 15
       max: 15
@@ -126,27 +139,30 @@ review:
         score: 5
         max: 5
         passed: true
-        comment: Correct semi-circular gauge with needle indicator.
+        comment: Semi-circular gauge with needle; only scale, value label, color zones
+          and their key, nothing the basic variant excludes.
       - id: SC-02
         name: Required Features
         score: 4
         max: 4
         passed: true
-        comment: Value, min, max, thresholds, color zones, prominent value label,
-          and needle all present.
+        comment: Semi-circle (C1), ends labelled 0%/100% with even ticks, needle at
+          the value (C2), zones changing at 33/67 in red/amber/green (C3), prominent
+          68% centered below (C4), single dial (C5).
       - id: SC-03
         name: Data Mapping
         score: 3
         max: 3
         passed: true
-        comment: d3.scaleLinear() correctly maps 0-100 to semi-circle angle range.
+        comment: d3.scaleLinear maps 0–100 onto −π/2…π/2; needle and zone boundaries
+          sit exactly at their values.
       - id: SC-04
         name: Title & Legend
         score: 3
         max: 3
         passed: true
-        comment: Title matches required format. Legend correctly labels all three
-          zones with threshold ranges.
+        comment: Title in the mandated format; legend names the three zones with their
+          ranges.
     data_quality:
       score: 15
       max: 15
@@ -156,21 +172,20 @@ review:
         score: 6
         max: 6
         passed: true
-        comment: All three zones represented; needle, tick marks, color zones, and
-          value display demonstrate gauge fully.
+        comment: 'All aspects of a gauge shown: range, zones, needle, value label.'
       - id: DQ-02
         name: Realistic Context
         score: 5
         max: 5
         passed: true
-        comment: Project Completion at 68% is a credible, neutral business scenario.
+        comment: Project completion percentage is a plausible, neutral KPI.
       - id: DQ-03
         name: Appropriate Scale
         score: 4
         max: 4
         passed: true
-        comment: 0-100% scale standard for completion metrics; thresholds at 33%/67%
-          are logically sound.
+        comment: 0–100% range; checked the needle at 68 lands just past the 67 boundary
+          in both renders, the 33/67 boundaries match the legend.
     code_quality:
       score: 10
       max: 10
@@ -180,53 +195,58 @@ review:
         score: 3
         max: 3
         passed: true
-        comment: Flat top-level code flow with no functions or classes.
+        comment: Flat top-to-bottom script; no functions holding the plot.
       - id: CQ-02
         name: Reproducibility
         score: 2
         max: 2
         passed: true
-        comment: All data hard-coded and deterministic; no RNG.
+        comment: Hard-coded deterministic data.
       - id: CQ-03
         name: Clean Imports
         score: 2
         max: 2
         passed: true
-        comment: No imports needed; d3, window.ANYPLOT_TOKENS, window.ANYPLOT_SIZE
-          are globals.
+        comment: No imports; uses the d3 global and harness tokens only.
       - id: CQ-04
         name: Code Elegance
         score: 2
         max: 2
         passed: true
-        comment: Clean idiomatic D3. No fake interactive elements. Appropriate complexity.
+        comment: Appropriate complexity, no fake UI.
       - id: CQ-05
         name: Output & API
         score: 1
         max: 1
         passed: true
-        comment: Harness handles plot-{theme}.png and plot-{theme}.html; SVG sized
-          to window.ANYPLOT_SIZE.
+        comment: 'Renders into #container sized from ANYPLOT_SIZE; harness writes
+          plot-{theme}.png/html; no animation.'
     library_mastery:
-      score: 9
+      score: 6
       max: 10
       items:
       - id: LM-01
         name: Idiomatic Usage
-        score: 5
-        max: 5
-        passed: true
-        comment: Expertly uses d3.arc() generator, d3.scaleLinear() for angle mapping,
-          d3.select().append() DOM binding.
-      - id: LM-02
-        name: Distinctive Features
         score: 4
         max: 5
         passed: true
-        comment: D3 arc generator for donut zones, scale-driven needle, manual SVG
-          path for triangular needle are distinctively D3. Missing d3.arc().cornerRadius()
-          or other exclusive flourishes.
+        comment: d3.arc generators for zones, ring and inner fill, d3.scaleLinear
+          for the angle mapping; the needle is a hand-written path.
+      - id: LM-02
+        name: Distinctive Features
+        score: 2
+        max: 5
+        passed: false
+        comment: Uses d3.arc's start/end angle donut geometry driven by a scale, a
+          D3-native way to build a dial; nothing more distinctive.
   verdict: APPROVED
+  model: claude-opus-5-5
+  criteria_version: qc-933b623afc.aqr-60cf7fd770.sg-461c4c05fa.lib-1833aa32d7
+  last_kept:
+    pr: 20441
+    code: no_visible_improvement
+    note: '#20441 was kept because the review saw no visible improvement over the
+      live version.'
 impl_tags:
   dependencies: []
   techniques:
