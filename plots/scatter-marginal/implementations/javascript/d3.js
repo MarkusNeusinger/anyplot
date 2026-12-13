@@ -29,7 +29,7 @@ const data = (() => {
   };
   return Array.from({ length: 320 }, () => {
     const sunlight = Math.min(Math.max(randNormal(6, 1.5), 1), 11);
-    return { [SUNLIGHT]: sunlight, [GROWTH]: Math.max(14 + 9 * sunlight + randNormal(0, 7.5), 4) };
+    return { [SUNLIGHT]: sunlight, [GROWTH]: Math.max(3 + 4 * sunlight + randNormal(0, 3.5), 3) };
   });
 })();
 
