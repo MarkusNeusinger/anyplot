@@ -100,25 +100,7 @@ const lineTop = d3
   .y((d) => y(d[1]))
   .curve(d3.curveMonotoneX);
 
-// Per-series vertical gradient for the confidence bands: opacity peaks at the
-// midpoint (close to each column's central estimate, since bands are built
-// symmetric around it) and tapers toward the low/high edges — reads as a
-// soft "cloud" of uncertainty rather than a flat tint.
-const defs = svg.append("defs");
-Y.forEach((_, i) => {
-  const gradient = defs
-    .append("linearGradient")
-    .attr("id", `band-gradient-${i}`)
-    .attr("x1", "0")
-    .attr("x2", "0")
-    .attr("y1", "0")
-    .attr("y2", "1");
-  gradient.append("stop").attr("offset", "0%").attr("stop-color", t.palette[i]).attr("stop-opacity", 0.12);
-  gradient.append("stop").attr("offset", "50%").attr("stop-color", t.palette[i]).attr("stop-opacity", 0.42);
-  gradient.append("stop").attr("offset", "100%").attr("stop-color", t.palette[i]).attr("stop-opacity", 0.12);
-});
-
-// Stacked central areas first, translucent gradient bands on top (so a band
+// Stacked central areas first, translucent bands (flat 0.32 opacity, so they stay visible at every x) on top (so a band
 // bleeding past its series' own boundary blends into the neighbor, showing
 // where the two series' uncertainty overlaps), then crisp boundary lines on
 // top of both.
@@ -126,7 +108,7 @@ stacked.forEach((layer, i) => {
   g.append("path").datum(layer).attr("fill", t.palette[i]).attr("fill-opacity", 0.88).attr("d", areaCentral);
 });
 bands.forEach((band, i) => {
-  g.append("path").datum(band).attr("fill", `url(#band-gradient-${i})`).attr("d", areaBand);
+  g.append("path").datum(band).attr("fill", t.palette[i]).attr("fill-opacity", 0.32).attr("d", areaBand);
 });
 stacked.forEach((layer, i) => {
   g.append("path")
