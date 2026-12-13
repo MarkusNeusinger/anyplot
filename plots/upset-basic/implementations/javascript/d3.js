@@ -3,10 +3,11 @@
 // Library: d3 7.9.0 | JavaScript 22.23.2
 // Quality: 91/100 | Created: 2026-09-09
 
-const t = window.ANYPLOT_TOKENS;
-const { width, height } = window.ANYPLOT_SIZE;
+// Columns: set these to your data's column names
+const ELEMENT = "Bug report";  // role: element
+const SETS = ["Crash", "UI/UX", "Performance", "Security", "Data Loss", "Compatibility"];  // role: set_
 
-// --- Data (in-memory, deterministic LCG) ------------------------------------
+// Data: bug reports (elements) tagged by the module categories they touch (sets)
 function makeLcg(seed) {
   let state = seed >>> 0;
   return function () {
@@ -15,41 +16,32 @@ function makeLcg(seed) {
   };
 }
 const rand = makeLcg(42);
-
-// Bug reports (elements) tagged by the module categories they touch (sets).
-const SET_DEFS = [
-  { name: "Crash", prob: 0.42 },
-  { name: "UI/UX", prob: 0.5 },
-  { name: "Performance", prob: 0.33 },
-  { name: "Security", prob: 0.18 },
-  { name: "Data Loss", prob: 0.12 },
-  { name: "Compatibility", prob: 0.28 },
-];
-
-const nElements = 450;
-const elements = [];
-for (let i = 0; i < nElements; i++) {
-  let membership;
+const SET_PROBS = [0.42, 0.5, 0.33, 0.18, 0.12, 0.28];
+const data = Array.from({ length: 450 }, (_, i) => {
+  let row;
   do {
-    membership = SET_DEFS.filter((s) => rand() < s.prob).map((s) => s.name);
-  } while (membership.length === 0);
-  elements.push(membership);
-}
+    row = Object.fromEntries(SETS.map((name, k) => [name, rand() < SET_PROBS[k % SET_PROBS.length]]));
+  } while (!Object.values(row).some(Boolean));
+  return { [ELEMENT]: `BUG-${1000 + i}`, ...row };
+});
+
+// Plot: reads only data and the constants above
+const t = window.ANYPLOT_TOKENS;
+const { width, height } = window.ANYPLOT_SIZE;
 
 // Rows ordered by set size, largest first (UpSet convention).
-const setSizes = SET_DEFS.map((s) => ({
-  name: s.name,
-  size: elements.filter((m) => m.includes(s.name)).length,
-})).sort((a, b) => b.size - a.size);
+const setSizes = SETS
+  .map((name) => ({ name, size: data.filter((d) => d[name]).length }))
+  .sort((a, b) => b.size - a.size);
 const rowNames = setSizes.map((s) => s.name);
 
 // Aggregate elements into unique intersections, keep the largest MAX_COLUMNS.
 const MAX_COLUMNS = 18;
-const comboCounts = new Map();
-elements.forEach((m) => {
-  const key = rowNames.filter((name) => m.includes(name)).join("|");
-  comboCounts.set(key, (comboCounts.get(key) || 0) + 1);
-});
+const comboCounts = d3.rollup(
+  data,
+  (v) => v.length,
+  (d) => rowNames.filter((name) => d[name]).join("|"),
+);
 const intersections = Array.from(comboCounts, ([key, count]) => ({
   members: key.split("|"),
   count,
@@ -184,20 +176,20 @@ rowNames.forEach((name) => {
 });
 
 // Horizontal bars — total members per set, flush against the matrix
-setSizes.forEach((s) => {
-  const w = xSetBar(s.size);
-  svg
-    .append("rect")
-    .attr("x", matrixLeft - w)
-    .attr("y", rowCenter(s.name) - rowHeight * 0.32)
-    .attr("width", w)
-    .attr("height", rowHeight * 0.64)
-    .attr("fill", t.palette[0]);
-});
+svg
+  .append("g")
+  .selectAll("rect")
+  .data(setSizes)
+  .join("rect")
+  .attr("x", (s) => matrixLeft - xSetBar(s.size))
+  .attr("y", (s) => rowCenter(s.name) - rowHeight * 0.32)
+  .attr("width", (s) => xSetBar(s.size))
+  .attr("height", rowHeight * 0.64)
+  .attr("fill", t.palette[0]);
 
 const setBarScale = d3.scaleLinear().domain([0, maxSetSize]).nice().range([matrixLeft, matrixLeft - setBarWidth]);
 const setBarAxis = svg.append("g").attr("transform", `translate(0,${matrixBottom})`).call(d3.axisBottom(setBarScale).ticks(3));
-setBarAxis.selectAll("text").attr("fill", t.inkSoft).style("font-size", "12px");
+setBarAxis.selectAll("text").attr("fill", t.inkSoft).style("font-size", "13px");
 setBarAxis.selectAll("line").attr("stroke", t.grid);
 setBarAxis.select(".domain").attr("stroke", t.inkSoft);
 svg
@@ -210,17 +202,16 @@ svg
   .text("Set Size");
 
 // Vertical bars — intersection cardinality, colored by degree
-intersections.forEach((d, i) => {
-  const x = xCol(i);
-  const y = yCount(d.count);
-  svg
-    .append("rect")
-    .attr("x", x)
-    .attr("y", y)
-    .attr("width", xCol.bandwidth())
-    .attr("height", topChartBottom - y)
-    .attr("fill", degreeColor(d.members.length));
-});
+svg
+  .append("g")
+  .selectAll("rect")
+  .data(intersections)
+  .join("rect")
+  .attr("x", (d, i) => xCol(i))
+  .attr("y", (d) => yCount(d.count))
+  .attr("width", xCol.bandwidth())
+  .attr("height", (d) => topChartBottom - yCount(d.count))
+  .attr("fill", (d) => degreeColor(d.members.length));
 
 const countAxis = svg.append("g").attr("transform", `translate(${matrixLeft},0)`).call(d3.axisLeft(yCount).ticks(5));
 countAxis.selectAll("text").attr("fill", t.inkSoft).style("font-size", "13px");
@@ -238,30 +229,26 @@ svg
 
 // Dot matrix — filled dot + connecting line marks which sets form each intersection
 const dotG = svg.append("g");
-intersections.forEach((d, i) => {
-  const cx = xCol(i) + xCol.bandwidth() / 2;
-  const includedYs = rowNames.filter((name) => d.members.includes(name)).map(rowCenter);
+const colX = (i) => xCol(i) + xCol.bandwidth() / 2;
+dotG
+  .selectAll("line")
+  .data(intersections.map((d, i) => ({ i, ys: rowNames.filter((n) => d.members.includes(n)).map(rowCenter) })).filter((c) => c.ys.length > 1))
+  .join("line")
+  .attr("x1", (c) => colX(c.i))
+  .attr("x2", (c) => colX(c.i))
+  .attr("y1", (c) => d3.min(c.ys))
+  .attr("y2", (c) => d3.max(c.ys))
+  .attr("stroke", t.ink)
+  .attr("stroke-width", 3);
 
-  if (includedYs.length > 1) {
-    dotG
-      .append("line")
-      .attr("x1", cx)
-      .attr("x2", cx)
-      .attr("y1", d3.min(includedYs))
-      .attr("y2", d3.max(includedYs))
-      .attr("stroke", t.ink)
-      .attr("stroke-width", 3);
-  }
-
-  rowNames.forEach((name) => {
-    const included = d.members.includes(name);
-    dotG
-      .append("circle")
-      .attr("cx", cx)
-      .attr("cy", rowCenter(name))
-      .attr("r", included ? 9 : 5)
-      .attr("fill", included ? t.ink : "none")
-      .attr("stroke", included ? "none" : t.grid)
-      .attr("stroke-width", included ? 0 : 1.5);
-  });
-});
+const cells = intersections.flatMap((d, i) => rowNames.map((name) => ({ i, name, included: d.members.includes(name) })));
+dotG
+  .selectAll("circle")
+  .data(cells)
+  .join("circle")
+  .attr("cx", (c) => colX(c.i))
+  .attr("cy", (c) => rowCenter(c.name))
+  .attr("r", (c) => (c.included ? 9 : 5))
+  .attr("fill", (c) => (c.included ? t.ink : "none"))
+  .attr("stroke", (c) => (c.included ? "none" : t.grid))
+  .attr("stroke-width", (c) => (c.included ? 0 : 1.5));
