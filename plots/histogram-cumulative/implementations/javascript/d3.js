@@ -1,7 +1,7 @@
 // anyplot.ai
 // histogram-cumulative: Cumulative Histogram
-// Library: d3 7.9.0 | JavaScript 22.23.2
-// Quality: 89/100 | Created: 2026-09-05
+// Library: d3 7.9.2 | JavaScript 22.23.5
+// Quality: 85/100 | Updated: 2026-12-13
 
 const t = window.ANYPLOT_TOKENS;
 const theme = window.ANYPLOT_THEME;
@@ -15,32 +15,34 @@ const ih = height - margin.top - margin.bottom;
 const muted = theme === "dark" ? "#A8A79F" : "#6B6A63";
 const mutedOpacity = theme === "dark" ? 0.6 : 0.45;
 
-// --- Data (in-memory, deterministic) ----------------------------------------
+// Columns: set these to your data's column names
+const WAIT = "Call Wait Time (seconds)"; // role: numeric
+
+// Data: replace this block with your own records, one object per row
 // Deterministic LCG so the sample is reproducible without a seeded Math.random.
 const lcg = (seed) => {
   let s = seed % 2147483647;
   return () => (s = (s * 48271) % 2147483647) / 2147483647;
 };
 const rand = lcg(42);
-
 // Call-center wait times (seconds) — right-skewed, as most calls answer quickly
 // and a long tail waits far longer. Exponential draws model that shape well.
-const MEAN_WAIT = 32;
-const waitTimes = Array.from({ length: 650 }, () => -MEAN_WAIT * Math.log(1 - rand()));
+const data = Array.from({ length: 650 }, () => ({ [WAIT]: -32 * Math.log(1 - rand()) }));
 
+// Plot: reads only data and the constants above
 // Cap the visible domain at the 99th percentile rather than the raw sample
 // max: a single slow outlier call would otherwise stretch the x-axis with a
 // long, information-free flat tail. Values beyond the cap are clamped into
 // the final bin so the cumulative curve still reaches exactly 100%.
-const sortedWait = waitTimes.slice().sort(d3.ascending);
-const p99Wait = d3.quantile(sortedWait, 0.99);
+const waits = data.map((d) => d[WAIT]).filter((v) => v != null);
+const p99Wait = d3.quantile(waits.slice().sort(d3.ascending), 0.99);
 const maxWait = Math.ceil(p99Wait / 10) * 10;
-const clampedWaitTimes = waitTimes.map((w) => Math.min(w, maxWait));
+const clampedWaitTimes = waits.map((w) => Math.min(w, maxWait));
 const binCount = 20;
 const bins = d3.bin().domain([0, maxWait]).thresholds(binCount)(clampedWaitTimes);
 
 let running = 0;
-const total = waitTimes.length;
+const total = waits.length;
 const steps = [{ x: bins[0].x0, y: 0 }];
 for (const bin of bins) {
   running += bin.length;
@@ -124,7 +126,7 @@ g.append("text")
   .attr("text-anchor", "middle")
   .attr("fill", t.ink)
   .style("font-size", "18px")
-  .text("Call Wait Time (seconds)");
+  .text(WAIT);
 
 g.append("text")
   .attr("transform", "rotate(-90)")

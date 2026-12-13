@@ -1,7 +1,7 @@
 // anyplot.ai
 // histogram-capability: Process Capability Plot with Specification Limits
 // Library: d3 7.9.2 | JavaScript 22.23.5
-// Quality: 86/100 | Updated: 2026-12-13
+// Quality: 87/100 | Updated: 2026-12-13
 
 const t = window.ANYPLOT_TOKENS;
 const { width, height } = window.ANYPLOT_SIZE;
@@ -187,7 +187,7 @@ svg.append("text")
 
 // --- Capability annotation box ---
 const boxW = 195, boxH = 74;
-const boxX = iw - boxW - 12;
+const boxX = (x(TARGET) + x(USL)) / 2 - boxW / 2;
 const boxY = ih * 0.08;
 g.append("rect")
   .attr("x", boxX).attr("y", boxY)
