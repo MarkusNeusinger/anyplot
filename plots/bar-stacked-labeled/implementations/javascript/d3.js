@@ -1,7 +1,7 @@
 // anyplot.ai
 // bar-stacked-labeled: Stacked Bar Chart with Total Labels
 // Library: d3 7.9.2 | JavaScript 22.23.5
-// Quality: 83/100 | Updated: 2026-12-13
+// Quality: 84/100 | Updated: 2026-12-13
 
 const t = window.ANYPLOT_TOKENS;
 const { width, height } = window.ANYPLOT_SIZE;
@@ -71,7 +71,7 @@ const color = d3
 // --- Y grid (subtle, y-axis only) --------------------------------------------
 g.append("g")
   .attr("class", "grid")
-  .call(d3.axisLeft(y).tickSize(-iw).tickFormat(""))
+  .call(d3.axisLeft(y).ticks(5).tickSize(-iw).tickFormat(""))
   .call((sel) => sel.select(".domain").remove())
   .selectAll("line")
   .attr("stroke", t.grid);
