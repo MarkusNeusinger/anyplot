@@ -1,7 +1,7 @@
 // anyplot.ai
 // network-transport-static: Static Transport Network Diagram
-// Library: d3 7.9.0 | JavaScript 22.23.2
-// Quality: 92/100 | Created: 2026-09-02
+// Library: d3 7.9.2 | JavaScript 22.23.5
+// Quality: 84/100 | Updated: 2026-12-13
 
 //# anyplot-orientation: landscape
 const t = window.ANYPLOT_TOKENS;
@@ -10,48 +10,70 @@ const margin = { top: 90, right: 50, bottom: 95, left: 50 };
 const iw = width - margin.left - margin.right;
 const ih = height - margin.top - margin.bottom;
 
-// --- Data: regional rail network (fixed layout, no force simulation) -------
-const stations = [
-  { id: "cen", label: "Central Station", x: 500, y: 330 },
-  { id: "noj", label: "North Junction", x: 500, y: 90 },
-  { id: "lak", label: "Lakeside", x: 220, y: 160 },
-  { id: "riv", label: "Riverside", x: 830, y: 210 },
-  { id: "egt", label: "Eastgate", x: 900, y: 330 },
-  { id: "wfd", label: "Westfield", x: 130, y: 330 },
-  { id: "spt", label: "Southport", x: 320, y: 520 },
-  { id: "hbv", label: "Harborview", x: 680, y: 520 },
-  { id: "mlb", label: "Millbrook", x: 500, y: 600 },
-  { id: "apt", label: "Airport", x: 1040, y: 140 },
-  { id: "olt", label: "Oldtown", x: 20, y: 560 },
-  { id: "grw", label: "Greenwood", x: 760, y: 60 },
+// Columns: set these to your table's column names
+const SOURCE = "Source station"; // role: source
+const TARGET = "Target station"; // role: target
+const ROUTE_ID = "Route"; // role: route_id
+const DEPARTURE = "Departure"; // role: departure_time
+const ARRIVAL = "Arrival"; // role: arrival_time
+const SOURCE_X = "Source x"; // role: source_x
+const SOURCE_Y = "Source y"; // role: source_y
+const TARGET_X = "Target x"; // role: target_x
+const TARGET_Y = "Target y"; // role: target_y
+const ROUTE_TYPE = "Route type"; // role: route_type
+
+// Data: regional rail network, one row per route (fixed layout, no force simulation)
+const data = [
+  { [SOURCE]: "Central Station", [TARGET]: "North Junction", [ROUTE_ID]: "RE1", [DEPARTURE]: "08:00", [ARRIVAL]: "08:20", [SOURCE_X]: 500, [SOURCE_Y]: 330, [TARGET_X]: 500, [TARGET_Y]: 90, [ROUTE_TYPE]: "regional" },
+  { [SOURCE]: "North Junction", [TARGET]: "Central Station", [ROUTE_ID]: "RE1", [DEPARTURE]: "08:35", [ARRIVAL]: "08:55", [SOURCE_X]: 500, [SOURCE_Y]: 90, [TARGET_X]: 500, [TARGET_Y]: 330, [ROUTE_TYPE]: "regional" },
+  { [SOURCE]: "Central Station", [TARGET]: "Lakeside", [ROUTE_ID]: "RE2", [DEPARTURE]: "08:05", [ARRIVAL]: "08:32", [SOURCE_X]: 500, [SOURCE_Y]: 330, [TARGET_X]: 220, [TARGET_Y]: 160, [ROUTE_TYPE]: "regional" },
+  { [SOURCE]: "Lakeside", [TARGET]: "Central Station", [ROUTE_ID]: "RE2", [DEPARTURE]: "08:40", [ARRIVAL]: "09:07", [SOURCE_X]: 220, [SOURCE_Y]: 160, [TARGET_X]: 500, [TARGET_Y]: 330, [ROUTE_TYPE]: "regional" },
+  { [SOURCE]: "Central Station", [TARGET]: "Riverside", [ROUTE_ID]: "RE3", [DEPARTURE]: "08:10", [ARRIVAL]: "08:38", [SOURCE_X]: 500, [SOURCE_Y]: 330, [TARGET_X]: 830, [TARGET_Y]: 210, [ROUTE_TYPE]: "regional" },
+  { [SOURCE]: "Riverside", [TARGET]: "Central Station", [ROUTE_ID]: "RE3", [DEPARTURE]: "08:45", [ARRIVAL]: "09:13", [SOURCE_X]: 830, [SOURCE_Y]: 210, [TARGET_X]: 500, [TARGET_Y]: 330, [ROUTE_TYPE]: "regional" },
+  { [SOURCE]: "Central Station", [TARGET]: "Eastgate", [ROUTE_ID]: "IC10", [DEPARTURE]: "08:00", [ARRIVAL]: "08:22", [SOURCE_X]: 500, [SOURCE_Y]: 330, [TARGET_X]: 900, [TARGET_Y]: 330, [ROUTE_TYPE]: "express" },
+  { [SOURCE]: "Eastgate", [TARGET]: "Central Station", [ROUTE_ID]: "IC10", [DEPARTURE]: "08:30", [ARRIVAL]: "08:52", [SOURCE_X]: 900, [SOURCE_Y]: 330, [TARGET_X]: 500, [TARGET_Y]: 330, [ROUTE_TYPE]: "express" },
+  { [SOURCE]: "Central Station", [TARGET]: "Eastgate", [ROUTE_ID]: "RE6", [DEPARTURE]: "08:15", [ARRIVAL]: "08:45", [SOURCE_X]: 500, [SOURCE_Y]: 330, [TARGET_X]: 900, [TARGET_Y]: 330, [ROUTE_TYPE]: "regional" },
+  { [SOURCE]: "Central Station", [TARGET]: "Westfield", [ROUTE_ID]: "S1", [DEPARTURE]: "08:15", [ARRIVAL]: "08:28", [SOURCE_X]: 500, [SOURCE_Y]: 330, [TARGET_X]: 130, [TARGET_Y]: 330, [ROUTE_TYPE]: "local" },
+  { [SOURCE]: "Westfield", [TARGET]: "Central Station", [ROUTE_ID]: "S1", [DEPARTURE]: "08:35", [ARRIVAL]: "08:48", [SOURCE_X]: 130, [SOURCE_Y]: 330, [TARGET_X]: 500, [TARGET_Y]: 330, [ROUTE_TYPE]: "local" },
+  { [SOURCE]: "Central Station", [TARGET]: "Southport", [ROUTE_ID]: "S2", [DEPARTURE]: "08:20", [ARRIVAL]: "08:42", [SOURCE_X]: 500, [SOURCE_Y]: 330, [TARGET_X]: 320, [TARGET_Y]: 520, [ROUTE_TYPE]: "local" },
+  { [SOURCE]: "Southport", [TARGET]: "Central Station", [ROUTE_ID]: "S2", [DEPARTURE]: "08:50", [ARRIVAL]: "09:12", [SOURCE_X]: 320, [SOURCE_Y]: 520, [TARGET_X]: 500, [TARGET_Y]: 330, [ROUTE_TYPE]: "local" },
+  { [SOURCE]: "Central Station", [TARGET]: "Harborview", [ROUTE_ID]: "RE4", [DEPARTURE]: "08:25", [ARRIVAL]: "08:53", [SOURCE_X]: 500, [SOURCE_Y]: 330, [TARGET_X]: 680, [TARGET_Y]: 520, [ROUTE_TYPE]: "regional" },
+  { [SOURCE]: "Harborview", [TARGET]: "Central Station", [ROUTE_ID]: "RE4", [DEPARTURE]: "09:00", [ARRIVAL]: "09:28", [SOURCE_X]: 680, [SOURCE_Y]: 520, [TARGET_X]: 500, [TARGET_Y]: 330, [ROUTE_TYPE]: "regional" },
+  { [SOURCE]: "Central Station", [TARGET]: "Millbrook", [ROUTE_ID]: "S3", [DEPARTURE]: "08:30", [ARRIVAL]: "08:40", [SOURCE_X]: 500, [SOURCE_Y]: 330, [TARGET_X]: 500, [TARGET_Y]: 600, [ROUTE_TYPE]: "local" },
+  { [SOURCE]: "North Junction", [TARGET]: "Greenwood", [ROUTE_ID]: "RE5", [DEPARTURE]: "08:40", [ARRIVAL]: "08:58", [SOURCE_X]: 500, [SOURCE_Y]: 90, [TARGET_X]: 760, [TARGET_Y]: 60, [ROUTE_TYPE]: "regional" },
+  { [SOURCE]: "Greenwood", [TARGET]: "Airport", [ROUTE_ID]: "IC11", [DEPARTURE]: "09:05", [ARRIVAL]: "09:22", [SOURCE_X]: 760, [SOURCE_Y]: 60, [TARGET_X]: 1040, [TARGET_Y]: 140, [ROUTE_TYPE]: "express" },
+  { [SOURCE]: "North Junction", [TARGET]: "Lakeside", [ROUTE_ID]: "S4", [DEPARTURE]: "08:50", [ARRIVAL]: "09:05", [SOURCE_X]: 500, [SOURCE_Y]: 90, [TARGET_X]: 220, [TARGET_Y]: 160, [ROUTE_TYPE]: "local" },
+  { [SOURCE]: "Westfield", [TARGET]: "Oldtown", [ROUTE_ID]: "S5", [DEPARTURE]: "08:45", [ARRIVAL]: "08:58", [SOURCE_X]: 130, [SOURCE_Y]: 330, [TARGET_X]: 20, [TARGET_Y]: 560, [ROUTE_TYPE]: "local" },
+  { [SOURCE]: "Oldtown", [TARGET]: "Westfield", [ROUTE_ID]: "S5", [DEPARTURE]: "09:05", [ARRIVAL]: "09:18", [SOURCE_X]: 20, [SOURCE_Y]: 560, [TARGET_X]: 130, [TARGET_Y]: 330, [ROUTE_TYPE]: "local" },
 ];
 
-const routes = [
-  { source: "cen", target: "noj", routeId: "RE1", dep: "08:00", arr: "08:20", type: "regional" },
-  { source: "noj", target: "cen", routeId: "RE1", dep: "08:35", arr: "08:55", type: "regional" },
-  { source: "cen", target: "lak", routeId: "RE2", dep: "08:05", arr: "08:32", type: "regional" },
-  { source: "lak", target: "cen", routeId: "RE2", dep: "08:40", arr: "09:07", type: "regional" },
-  { source: "cen", target: "riv", routeId: "RE3", dep: "08:10", arr: "08:38", type: "regional" },
-  { source: "riv", target: "cen", routeId: "RE3", dep: "08:45", arr: "09:13", type: "regional" },
-  { source: "cen", target: "egt", routeId: "IC10", dep: "08:00", arr: "08:22", type: "express" },
-  { source: "egt", target: "cen", routeId: "IC10", dep: "08:30", arr: "08:52", type: "express" },
-  { source: "cen", target: "egt", routeId: "RE6", dep: "08:15", arr: "08:45", type: "regional" },
-  { source: "cen", target: "wfd", routeId: "S1", dep: "08:15", arr: "08:28", type: "local" },
-  { source: "wfd", target: "cen", routeId: "S1", dep: "08:35", arr: "08:48", type: "local" },
-  { source: "cen", target: "spt", routeId: "S2", dep: "08:20", arr: "08:42", type: "local" },
-  { source: "spt", target: "cen", routeId: "S2", dep: "08:50", arr: "09:12", type: "local" },
-  { source: "cen", target: "hbv", routeId: "RE4", dep: "08:25", arr: "08:53", type: "regional" },
-  { source: "hbv", target: "cen", routeId: "RE4", dep: "09:00", arr: "09:28", type: "regional" },
-  { source: "cen", target: "mlb", routeId: "S3", dep: "08:30", arr: "08:40", type: "local" },
-  { source: "noj", target: "grw", routeId: "RE5", dep: "08:40", arr: "08:58", type: "regional" },
-  { source: "grw", target: "apt", routeId: "IC11", dep: "09:05", arr: "09:22", type: "express" },
-  { source: "noj", target: "lak", routeId: "S4", dep: "08:50", arr: "09:05", type: "local" },
-  { source: "wfd", target: "olt", routeId: "S5", dep: "08:45", arr: "08:58", type: "local" },
-  { source: "olt", target: "wfd", routeId: "S5", dep: "09:05", arr: "09:18", type: "local" },
-];
+// Plot: reads only data and the constants above
+// Stations: the distinct values of source and target, at their provided coordinates
+// (a row without both endpoints, their coordinates and a route type cannot be drawn and is skipped)
+const rows = data.filter((d) =>
+  [SOURCE, TARGET, SOURCE_X, SOURCE_Y, TARGET_X, TARGET_Y, ROUTE_TYPE].every((c) => d[c] != null),
+);
+const stations = [];
+for (const d of rows) {
+  for (const [name, x, y] of [
+    [d[SOURCE], d[SOURCE_X], d[SOURCE_Y]],
+    [d[TARGET], d[TARGET_X], d[TARGET_Y]],
+  ]) {
+    if (!stations.some((s) => s.id === name)) stations.push({ id: name, label: name, x, y });
+  }
+}
+const routes = rows.map((d) => ({
+  source: d[SOURCE],
+  target: d[TARGET],
+  routeId: d[ROUTE_ID],
+  dep: d[DEPARTURE],
+  arr: d[ARRIVAL],
+  type: d[ROUTE_TYPE],
+}));
 
-const typeColor = { regional: t.palette[0], express: t.palette[1], local: t.palette[2] };
-const typeLabel = { regional: "Regional", express: "Express", local: "Local" };
+const routeTypes = Array.from(new Set(routes.map((r) => r.type)));
+const typeColor = Object.fromEntries(routeTypes.map((k, i) => [k, t.palette[i]]));
+const typeLabel = Object.fromEntries(routeTypes.map((k) => [k, k.charAt(0).toUpperCase() + k.slice(1)]));
 const nodeRadius = 32;
 
 // --- Layout: map data coordinates into the drawing area, aspect preserved --
