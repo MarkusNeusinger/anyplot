@@ -2,59 +2,49 @@ library: d3
 language: javascript
 specification_id: area-stacked-confidence
 created: '2026-08-26T17:51:16Z'
-updated: '2026-08-26T18:06:23Z'
+updated: '2026-12-13T00:25:26Z'
 generated_by: claude-sonnet
-workflow_run: 32996012665
+workflow_run: 49045064415
 issue: 3549
-language_version: 22.23.2
-library_version: 7.9.0
+language_version: 22.23.5
+library_version: 7.9.2
 preview_url_light: https://storage.googleapis.com/anyplot-images/plots/area-stacked-confidence/javascript/d3/plot-light.png
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/area-stacked-confidence/javascript/d3/plot-dark.png
 preview_html_light: https://storage.googleapis.com/anyplot-images/plots/area-stacked-confidence/javascript/d3/plot-light.html
 preview_html_dark: https://storage.googleapis.com/anyplot-images/plots/area-stacked-confidence/javascript/d3/plot-dark.html
-quality_score: 94
+quality_score: 87
 review:
   strengths:
-  - 'Per-series confidence-band growth rates (bandGrowthFrac = [0.1, 0.2, 0.16, 0.3])
-    now directly address the attempt-1 weakness: Subscriptions visibly widens faster
-    than the mature Hardware line, giving an honest, differentiated read of forecast
-    uncertainty per product line'
-  - Vertical linear gradients per band (opacity peaking at the midpoint, tapering
-    to the edges) implement the spec's suggested 'gradient fill from lower to upper
-    bound' and read as a soft uncertainty cloud rather than a flat tint
-  - Title fontsize formula retuned off a 28px baseline (floored at 18px) so the descriptive-prefixed
-    title now fills ~55% of canvas width instead of the previous ~43% — fixes the
-    attempt-1 VQ-01 finding without overflowing
-  - Legend caption font size now matches the legend row labels (both 16px), resolving
-    the prior visual mismatch
-  - d3.stack() derives both the central stacked areas and the confidence-band offsets
-    from the same cumulative baseline, guaranteeing stack-order consistency between
-    values and bands as the spec requires
-  - Imprint palette in correct canonical order (green/lavender/blue/ochre), identical
-    between light and dark renders — only chrome flips
+  - d3.stack drives both the central layers and the band offsets (point[0] + lower/upper)
+    from the same cumulative baseline, so values and bands share one stack order at
+    every x
+  - 'Three-layer build: 0.88-opacity layer fills, flat 0.32-opacity same-hue bands
+    on top, then 2.5 px edge lines, so each stacked central value stays crisp while
+    every band stays visible at every x in both themes'
+  - Per-series band growth lets the young Subscriptions line fan out far more than
+    mature Hardware, so the bands show where the forecast is uncertain
+  - 'd3.curveMonotoneX shared by area, band and line generators: smooth curves without
+    overshoot past the quarterly values'
+  - 'Imprint palette in canonical order (#009E73, #C475FD, #4467A3, #BD8233), identical
+    in both themes; all chrome threads the theme tokens'
+  - Legend names all four series and explains the shaded band as a 90% prediction
+    interval; money-formatted ticks and UTC yearly axis
   weaknesses:
-  - Confidence-band gradients bleed slightly past their own series boundary into the
-    neighboring series' fill (by design, per the code comment), which is a nice touch
-    for showing overlap but could momentarily read as a rendering artifact rather
-    than an intentional signal to a first-time viewer — consider a brief legend note
-    or subtler bleed
-  - 'Visual Refinement (DE-02) is solid but not pushed further in this attempt: grid/spine
-    treatment is unchanged from attempt 1 — a subtler y-axis grid or refined tick
-    density could add more polish'
-  - Legend swatches are identical flat rectangles for all four series; differentiating
-    the swatch to hint at the gradient band (e.g. a small gradient sample) would reinforce
-    what the shaded regions represent
+  - 'Suggestion: a small band-colored swatch beside the ''Shaded band: 90% prediction
+    interval'' caption would tie the caption to the marks.'
+  - 'Suggestion: the band fills could take a lighter tint of each series hue on the
+    dark page, where the translucent fill reads darker than its layer.'
   image_description: |-
     Light render (plot-light.png):
-      Background: Warm off-white, consistent with #FAF8F1 — not pure white, not dark.
-      Chrome: Bold dark-ink title centered at top ("Product Line Forecast · area-stacked-confidence · javascript · d3 · anyplot.ai"), now spanning roughly 55% of canvas width (up from ~43% in attempt 1). Dark-ink axis titles ("Fiscal Quarter", "Stacked Revenue ($M)"), softer dark-gray tick labels on both axes, subtle horizontal-only gridlines. Legend on the right lists all four series plus a two-line caption ("Shaded band: 90% / prediction interval") at matching font size to the legend rows. All text is clearly readable against the light background.
-      Data: Four stacked areas from bottom to top — Hardware (#009E73 brand green), Software (lavender), Services (blue), Subscriptions (ochre) — each a solid central area topped with a crisp boundary line and a translucent vertical-gradient confidence band. Band widths visibly differ in growth rate: Subscriptions' band widens noticeably faster into 2028 than Hardware's, correctly reflecting the varied bandGrowthFrac per series.
+      Background: warm off-white #FAF8F1.
+      Chrome: bold dark title 'Product Line Forecast · area-stacked-confidence · javascript · d3 · anyplot.ai' (~55% of width); y-axis 'Stacked Revenue ($M)' with $0M-$80M ticks; x-axis 'Fiscal Quarter' with yearly ticks 2024-2028; subtle horizontal grid; right legend Hardware/Software/Services/Subscriptions plus 'Shaded band: 90% prediction interval'. All text readable.
+      Data: four stacked layers from a zero baseline — Hardware #009E73, Software #C475FD, Services #4467A3, Subscriptions #BD8233 — each with a 2.5 px edge line and a translucent same-hue band around its edge that widens toward 2028 (Subscriptions upper bound ~$76M). Bands are visible at every x, including the thin early-quarter Subscriptions band above the ochre edge.
       Legibility verdict: PASS
 
     Dark render (plot-dark.png):
-      Background: Warm near-black, consistent with #1A1A17 — not pure black, not light.
-      Chrome: Same title, axis titles, tick labels, and legend now render in light ink/off-white and soft light gray — fully legible, no dark-on-dark text anywhere. Gridlines remain subtle but visible.
-      Data: Data colors (green/lavender/blue/ochre) are pixel-identical to the light render — only chrome (background, text, grid) flips, as required. Confidence-band gradients and boundary lines read just as clearly as in the light render; no washed-out or invisible elements.
+      Background: warm near-black #1A1A17.
+      Chrome: title, axis titles, ticks and legend in light ink; no dark-on-dark text; grid subtle but visible.
+      Data: the same four categorical colors as the light render; bands read as translucent tints of each series hue, the Subscriptions band above the stack a dim ochre that stays visible from 2024 on.
       Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
@@ -66,71 +56,74 @@ review:
         score: 8
         max: 8
         passed: true
-        comment: Title fontsize formula fixed — now ~55% of canvas width; all text
-          readable in both themes
+        comment: Title ~23 px, axis titles 16 px, ticks 14 px, legend 16 px, all set
+          explicitly; readable in both themes
       - id: VQ-02
         name: No Overlap
         score: 6
         max: 6
         passed: true
-        comment: No text/data collisions in either render
+        comment: No text collisions; band overlap into neighboring layers is permitted
+          by the spec
       - id: VQ-03
         name: Element Visibility
         score: 6
         max: 6
         passed: true
-        comment: Central areas, boundary lines, and gradient bands all clearly distinguishable
+        comment: Layer fills, edge lines and flat 0.32-opacity bands all visible at
+          every x in both themes
       - id: VQ-04
         name: Color Accessibility
         score: 2
         max: 2
         passed: true
-        comment: Imprint palette provides adequate contrast and CVD-safe hue separation;
-          no red-green sole signal
+        comment: Four distinct Imprint hue families with separating edge lines; no
+          red-green signal
       - id: VQ-05
         name: Layout & Canvas
         score: 4
         max: 4
         passed: true
-        comment: 3200x1800 canvas gate passed; balanced margins, no overflow or clipping
+        comment: Plot fills the canvas, legend in the right margin next to the data,
+          nothing clipped
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
         max: 2
         passed: true
-        comment: Descriptive axis titles with units ($M); mandated title format followed
+        comment: '''Stacked Revenue ($M)'' and ''Fiscal Quarter'', $M tick format'
       - id: VQ-07
         name: Palette Compliance
         score: 2
         max: 2
         passed: true
-        comment: 'First series #009E73, canonical Imprint order (green/lavender/blue/ochre),
-          theme-correct backgrounds in both renders'
+        comment: '#009E73, #C475FD, #4467A3, #BD8233 in canonical order, identical
+          in both themes; theme-correct backgrounds and chrome'
     design_excellence:
-      score: 16
+      score: 11
       max: 20
       items:
       - id: DE-01
         name: Aesthetic Sophistication
-        score: 7
+        score: 5
         max: 8
         passed: true
-        comment: Layered central area + gradient band + boundary line, per-series
-          band gradients — clearly above library defaults
+        comment: Three-layer build (0.88 fill, translucent band, 2.5 px edge line)
+          and a clear title/axis/legend type hierarchy, decided beyond the baseline
       - id: DE-02
         name: Visual Refinement
-        score: 4
+        score: 3
         max: 6
         passed: true
-        comment: Subtle single-axis grid, minimal spines, generous whitespace — unchanged
-          from attempt 1, room for further polish
+        comment: Y-only grid at 6 ticks, money-formatted ticks, legend with a two-line
+          band caption placed outside the data
       - id: DE-03
         name: Data Storytelling
-        score: 5
+        score: 3
         max: 6
         passed: true
-        comment: Differentiated per-series band-growth rates now tell a richer, more
-          honest uncertainty story than the identical-curve approach in attempt 1
+        comment: Per-series band growth chosen so the young Subscriptions line fans
+          out far more than mature Hardware, a focal contrast beyond the Notes
     spec_compliance:
       score: 15
       max: 15
@@ -140,27 +133,29 @@ review:
         score: 5
         max: 5
         passed: true
-        comment: Correct stacked area chart with confidence bands
+        comment: Stacked area with confidence bands
       - id: SC-02
         name: Required Features
         score: 4
         max: 4
         passed: true
-        comment: Distinct series colors with matching band shades, semi-transparent
-          bands, consistent stack order, gradient fills, legend explaining bands
+        comment: 'C1-C5 met: stacked layers with edge lines, translucent same-hue
+          bands, shared stack order, symmetric bands, legend naming series and the
+          90% band'
       - id: SC-03
         name: Data Mapping
         score: 3
         max: 3
         passed: true
-        comment: X = fiscal quarter (time), Y = stacked revenue, all data shown
+        comment: Zero baseline, monotone curve (no overshoot), all 20 quarters shown,
+          bands on their own series' edges
       - id: SC-04
         name: Title & Legend
         score: 3
         max: 3
         passed: true
-        comment: Title format correct with descriptive prefix; legend labels match
-          series names
+        comment: Correct title with descriptive prefix; legend names series and explains
+          bands
     data_quality:
       score: 15
       max: 15
@@ -170,21 +165,21 @@ review:
         score: 6
         max: 6
         passed: true
-        comment: Per-series band-growth rates now demonstrate that some series are
-          inherently more uncertain than others, closing the attempt-1 gap
+        comment: 4 series, 20 quarters, bands of different widths that widen along
+          the axis and overlap neighbors
       - id: DQ-02
         name: Realistic Context
         score: 5
         max: 5
         passed: true
-        comment: Quarterly revenue forecast by product line is plausible and neutral
+        comment: Quarterly revenue forecast by product line with 90% prediction intervals
       - id: DQ-03
         name: Appropriate Scale
         score: 4
         max: 4
         passed: true
-        comment: Revenue values ($18-75M range) and growth rates are sensible for
-          the domain
+        comment: $4-18M base revenues growing to a ~$71M stacked total; band half-widths
+          3-36% plausible; the spec has no Check values
     code_quality:
       score: 10
       max: 10
@@ -194,33 +189,34 @@ review:
         score: 3
         max: 3
         passed: true
-        comment: No functions/classes, flat script structure
+        comment: Flat top-to-bottom script; only a seeded LCG inside the Data block
       - id: CQ-02
         name: Reproducibility
         score: 2
         max: 2
         passed: true
-        comment: Fixed-seed LCG for deterministic data
+        comment: Fixed-seed LCG
       - id: CQ-03
         name: Clean Imports
         score: 2
         max: 2
         passed: true
-        comment: Only the d3 global used, no extraneous imports
+        comment: Only the d3 global
       - id: CQ-04
         name: Code Elegance
         score: 2
         max: 2
         passed: true
-        comment: No fake interactivity, appropriate complexity for the technique
+        comment: d3.stack does the stacking; no fake UI, no dead code
       - id: CQ-05
         name: Output & API
         score: 1
         max: 1
         passed: true
-        comment: 'Builds svg into #container from window.ANYPLOT_SIZE; no animation'
+        comment: 'SVG sized from ANYPLOT_SIZE into #container, no transitions; current
+          d3 7 API'
     library_mastery:
-      score: 8
+      score: 6
       max: 10
       items:
       - id: LM-01
@@ -228,20 +224,25 @@ review:
         score: 4
         max: 5
         passed: true
-        comment: Idiomatic d3.stack/d3.area/d3.scaleTime/d3.axisBottom usage
+        comment: d3.stack, d3.area/d3.line generators, scaleUtc with utcYear ticks
+          and utcFormat, axis-generated gridlines
       - id: LM-02
         name: Distinctive Features
-        score: 4
+        score: 2
         max: 5
-        passed: true
-        comment: Per-series SVG linearGradient defs for the confidence bands is a
-          genuinely D3-specific technique beyond basic area charts
+        passed: false
+        comment: d3.curveMonotoneX shared by areas, bands and edge lines (no overshoot),
+          and d3.stack layer arrays reused as the band baselines
   verdict: APPROVED
+  model: claude-opus-5-5
+  criteria_version: qc-933b623afc.aqr-60cf7fd770.sg-461c4c05fa.lib-1833aa32d7
+  rendered_at: '2026-12-13T00:22:28Z'
 impl_tags:
   dependencies: []
   techniques:
   - layer-composition
   - custom-legend
+  - html-export
   patterns:
   - data-generation
   - iteration-over-groups
@@ -249,5 +250,5 @@ impl_tags:
   - cumulative-sum
   - time-series
   styling:
-  - gradient-fill
   - alpha-blending
+  - grid-styling
