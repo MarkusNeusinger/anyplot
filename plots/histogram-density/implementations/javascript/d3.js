@@ -31,24 +31,17 @@ const data = Array.from({ length: 700 }, () => ({ [REACTION]: 320 + 45 * randomN
 
 // Plot: reads only data and the constants above
 // --- Histogram binning, normalized to probability density -------------------
-// Built manually with equal-width bins — d3.bin()'s default threshold
-// heuristic can leave a sliver-width edge bin, which spikes the density of a
-// single stray sample.
+// Equal-width bins via explicit thresholds, so no sliver edge bin appears.
 const values = data.map((d) => d[REACTION]).filter((v) => v != null && Number.isFinite(v));
 const N = values.length;
 const [dataMin, dataMax] = d3.extent(values);
 const NUM_BINS = Math.max(5, Math.round(Math.sqrt(N)));
 const binWidth = (dataMax - dataMin) / NUM_BINS || 1;
-const counts = new Array(NUM_BINS).fill(0);
-for (const v of values) {
-  const idx = Math.min(NUM_BINS - 1, Math.floor((v - dataMin) / binWidth));
-  counts[idx] += 1;
-}
-const density = counts.map((count, i) => ({
-  x0: dataMin + i * binWidth,
-  x1: dataMin + (i + 1) * binWidth,
-  y: count / (N * binWidth),
-}));
+const density = d3
+  .bin()
+  .domain([dataMin, dataMax])
+  .thresholds(d3.range(1, NUM_BINS).map((i) => dataMin + i * binWidth))(values)
+  .map((bin) => ({ x0: bin.x0, x1: bin.x1, y: bin.length / (N * binWidth) }));
 
 // --- Theoretical normal PDF, fit from the sample's mean/std -----------------
 const MEAN = d3.mean(values);
@@ -72,6 +65,10 @@ g.append("g")
   .selectAll("line")
   .attr("stroke", t.grid);
 
+// --- Area under the PDF, drawn beneath the bars so they keep one fill ------
+const area = d3.area().x((d) => x(d.x)).y0(ih).y1((d) => y(d.y)).curve(d3.curveNatural);
+g.append("path").datum(pdfPoints).attr("fill", t.palette[1]).attr("opacity", 0.12).attr("d", area);
+
 // --- Bars: observed density ---------------------------------------------
 g.selectAll("rect")
   .data(density)
@@ -80,15 +77,9 @@ g.selectAll("rect")
   .attr("y", (d) => y(d.y))
   .attr("width", (d) => Math.max(0, x(d.x1) - x(d.x0) - 1))
   .attr("height", (d) => ih - y(d.y))
-  .attr("fill", t.palette[0])
-  .attr("opacity", 0.9);
+  .attr("fill", t.palette[0]);
 
 // --- Theoretical PDF overlay ----------------------------------------------
-// Subtle area fill under the curve reinforces the empirical-vs-theoretical
-// comparison at a glance, beyond the line alone.
-const area = d3.area().x((d) => x(d.x)).y0(ih).y1((d) => y(d.y)).curve(d3.curveNatural);
-g.append("path").datum(pdfPoints).attr("fill", t.palette[1]).attr("opacity", 0.12).attr("d", area);
-
 const line = d3.line().x((d) => x(d.x)).y((d) => y(d.y)).curve(d3.curveNatural);
 g.append("path").datum(pdfPoints).attr("fill", "none").attr("stroke", t.palette[1]).attr("stroke-width", 3.5).attr("d", line);
 
@@ -120,7 +111,7 @@ g.append("text")
 
 // --- Legend -----------------------------------------------------------------
 const legend = g.append("g").attr("transform", `translate(${iw - 250}, 6)`);
-legend.append("rect").attr("width", 20).attr("height", 20).attr("fill", t.palette[0]).attr("opacity", 0.9);
+legend.append("rect").attr("width", 20).attr("height", 20).attr("fill", t.palette[0]);
 legend.append("text").attr("x", 30).attr("y", 15).attr("fill", t.inkSoft).style("font-size", "16px").text("Observed density");
 legend.append("line").attr("x1", 0).attr("x2", 20).attr("y1", 44).attr("y2", 44).attr("stroke", t.palette[1]).attr("stroke-width", 3.5);
 legend.append("text").attr("x", 30).attr("y", 49).attr("fill", t.inkSoft).style("font-size", "16px").text("Normal PDF fit");
