@@ -1,7 +1,7 @@
 // anyplot.ai
 // swarm-basic: Basic Swarm Plot
 // Library: d3 7.9.2 | JavaScript 22.23.5
-// Quality: 85/100 | Updated: 2026-12-13
+// Quality: 86/100 | Updated: 2026-12-13
 
 const t = window.ANYPLOT_TOKENS;
 const { width, height } = window.ANYPLOT_SIZE;
@@ -51,7 +51,16 @@ const y = d3
   .domain([Math.max(0, dataMin - pad), dataMax + pad])
   .nice()
   .range([ih, 0]);
-const color = d3.scaleOrdinal().domain(categories).range(t.palette);
+// Dose levels are ordered categories: discrete, evenly spaced steps of the
+// Imprint sequential marks ramp, in dose order.
+const ramp = d3
+  .scaleLinear()
+  .domain(t.seqMarks.map(([p]) => p))
+  .range(t.seqMarks.map(([, c]) => c));
+const color = d3
+  .scaleOrdinal()
+  .domain(categories)
+  .range(categories.map((_, i) => ramp(i / Math.max(1, categories.length - 1))));
 
 // --- Beeswarm layout (force simulation, settled synchronously) --------------
 // `fy` pins each node's vertical position exactly to its value — only x is
