@@ -1,7 +1,7 @@
 // anyplot.ai
 // ma-differential-expression: MA Plot for Differential Expression
 // Library: d3 7.9.2 | JavaScript 22.23.5
-// Quality: 87/100 | Updated: 2026-12-13
+// Quality: 86/100 | Updated: 2026-12-13
 
 const t = window.ANYPLOT_TOKENS;
 const THEME = window.ANYPLOT_THEME;
@@ -44,18 +44,25 @@ const data = (() => {
 const N = data.length;
 const genes = data.filter((d) => d[MEAN_EXPR] != null && d[LFC] != null);
 
-// --- Binned smoothing (LOESS approximation via bin medians) ---
+// --- LOESS: tricube-weighted local linear fit (span 0.3) on a grid ---
 const [xMin, xMax] = d3.extent(genes, (d) => d[MEAN_EXPR]);
-const nBins = 35;
-const bw = (xMax - xMin) / nBins;
-const bins = Array.from({ length: nBins }, (_, i) => ({ x: xMin + (i + 0.5) * bw, ys: [] }));
-for (const d of genes) {
-  const bi = Math.min(nBins - 1, Math.floor((d[MEAN_EXPR] - xMin) / bw));
-  bins[bi].ys.push(d[LFC]);
-}
-const smoothCurve = bins
-  .filter((b) => b.ys.length >= 5)
-  .map((b) => ({ x: b.x, y: d3.median(b.ys) }));
+const span = 0.3;
+const k = Math.max(3, Math.ceil(span * genes.length));
+const smoothCurve = d3.range(60).map((i) => {
+  const x0 = xMin + ((xMax - xMin) * i) / 59;
+  const dist = genes.map((d) => Math.abs(d[MEAN_EXPR] - x0)).sort(d3.ascending);
+  const h = dist[Math.min(k, dist.length) - 1] || 1e-9;
+  let sw = 0, sx = 0, sy = 0, sxx = 0, sxy = 0;
+  for (const d of genes) {
+    const u = Math.abs(d[MEAN_EXPR] - x0) / h;
+    if (u >= 1) continue;
+    const w = (1 - u ** 3) ** 3;
+    const dx = d[MEAN_EXPR] - x0;
+    sw += w; sx += w * dx; sy += w * d[LFC]; sxx += w * dx * dx; sxy += w * dx * d[LFC];
+  }
+  const det = sw * sxx - sx * sx;
+  return { x: x0, y: Math.abs(det) > 1e-12 ? (sxx * sy - sx * sxy) / det : sy / sw };
+});
 
 // --- SVG mount ---
 const svg = d3.select("#container").append("svg")
@@ -125,10 +132,9 @@ gClip.selectAll(".up").data(upGenes).join("circle")
   .attr("cx", (d) => x(d[MEAN_EXPR])).attr("cy", (d) => y(d[LFC]))
   .attr("r", 3).attr("fill", t.palette[0]).attr("opacity", 0.7);
 
-// --- LOESS trend curve (bin median, smoothed with Catmull-Rom spline) ---
+// --- LOESS trend curve ---
 const smooth = d3.line()
-  .x((d) => x(d.x)).y((d) => y(d.y))
-  .curve(d3.curveCatmullRom);
+  .x((d) => x(d.x)).y((d) => y(d.y));
 
 gClip.append("path")
   .datum(smoothCurve)

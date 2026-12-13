@@ -1,7 +1,7 @@
 // anyplot.ai
 // manhattan-gwas: Manhattan Plot for GWAS
-// Library: d3 7.9.0 | JavaScript 22.23.2
-// Quality: 93/100 | Created: 2026-09-05
+// Library: d3 7.9.2 | JavaScript 22.23.5
+// Quality: 87/100 | Updated: 2026-12-13
 
 const t = window.ANYPLOT_TOKENS;
 const { width, height } = window.ANYPLOT_SIZE;
@@ -9,63 +9,92 @@ const margin = { top: 110, right: 50, bottom: 90, left: 110 };
 const iw = width - margin.left - margin.right;
 const ih = height - margin.top - margin.bottom;
 
-// --- Deterministic PRNG (LCG) ------------------------------------------------
-function makeLcg(seed) {
-  let state = seed;
-  return () => {
-    state = (state * 1664525 + 1013904223) % 4294967296;
-    return state / 4294967296;
+// Constants
+const GENOME_WIDE_P = 5e-8; // conventional genome-wide significance threshold
+const SUGGESTIVE_P = 1e-5; // conventional suggestive threshold
+
+// Columns: set these to your data's column names
+const CHROMOSOME = "Chromosome"; // role: chromosome
+const POSITION = "Position (bp)"; // role: position
+const P_VALUE = "p-value"; // role: p_value
+
+// Data: replace this block with your own records, one object per row
+const data = (() => {
+  const rows = [];
+  // Deterministic seeded generator (the browser has no seeded Math.random)
+  const makeLcg = (seed) => {
+    let state = seed;
+    return () => {
+      state = (state * 1664525 + 1013904223) % 4294967296;
+      return state / 4294967296;
+    };
   };
-}
-const rng = makeLcg(42);
-
-// --- Data: simulated GWAS scan across 22 autosomes + X (approx. GRCh38 Mb) --
-const chromLengthsMb = {
-  "1": 248.9, "2": 242.2, "3": 198.3, "4": 190.2, "5": 181.5, "6": 170.8,
-  "7": 159.3, "8": 145.1, "9": 138.4, "10": 133.8, "11": 135.1, "12": 133.3,
-  "13": 114.4, "14": 107.0, "15": 101.9, "16": 90.3, "17": 83.3, "18": 80.4,
-  "19": 58.6, "20": 64.4, "21": 46.7, "22": 50.8, "X": 156.0,
-};
-const chromosomes = Object.keys(chromLengthsMb);
-const pointsPerMb = 10;
-
-// Localized association peaks (linkage-disequilibrium-like bumps above the null background)
-const peaks = [
-  { chrom: "2", posMb: 120, height: 11.5, width: 2.5 },
-  { chrom: "6", posMb: 32, height: 13.8, width: 1.8 },
-  { chrom: "9", posMb: 100, height: 6.2, width: 2.0 },
-  { chrom: "11", posMb: 65, height: 9.4, width: 1.5 },
-  { chrom: "17", posMb: 44, height: 8.0, width: 2.2 },
-];
-
-const chromOffsetMb = {};
-let cumulativeMb = 0;
-const data = [];
-for (const chrom of chromosomes) {
-  chromOffsetMb[chrom] = cumulativeMb;
-  const lengthMb = chromLengthsMb[chrom];
-  const n = Math.round(lengthMb * pointsPerMb);
-  for (let i = 0; i < n; i++) {
-    const posMb = ((i + rng()) / n) * lengthMb;
-
-    // Null-model background: -log10(p) for p ~ Uniform(0, 1)
-    let negLogP = -Math.log10(rng());
-
-    // Overlay any peak centered on this chromosome
-    for (const peak of peaks) {
-      if (peak.chrom !== chrom) continue;
-      const d = posMb - peak.posMb;
-      const bump = peak.height * Math.exp(-(d * d) / (2 * peak.width * peak.width));
-      if (bump > negLogP) negLogP = bump + (rng() - 0.5) * 0.6;
+  const rng = makeLcg(42);
+  // Simulated GWAS scan across 22 autosomes + X (approx. GRCh38 Mb)
+  const chromLengthsMb = {
+    "1": 248.9, "2": 242.2, "3": 198.3, "4": 190.2, "5": 181.5, "6": 170.8,
+    "7": 159.3, "8": 145.1, "9": 138.4, "10": 133.8, "11": 135.1, "12": 133.3,
+    "13": 114.4, "14": 107.0, "15": 101.9, "16": 90.3, "17": 83.3, "18": 80.4,
+    "19": 58.6, "20": 64.4, "21": 46.7, "22": 50.8, "X": 156.0,
+  };
+  // Localized association peaks (linkage-disequilibrium-like bumps above the null background)
+  const peaks = [
+    { chrom: "2", posMb: 120, height: 11.5, width: 2.5 },
+    { chrom: "6", posMb: 32, height: 13.8, width: 1.8 },
+    { chrom: "9", posMb: 100, height: 6.2, width: 2.0 },
+    { chrom: "11", posMb: 65, height: 9.4, width: 1.5 },
+    { chrom: "17", posMb: 44, height: 8.0, width: 2.2 },
+  ];
+  for (const [chrom, lengthMb] of Object.entries(chromLengthsMb)) {
+    const n = Math.round(lengthMb * 10);
+    for (let i = 0; i < n; i++) {
+      const posMb = ((i + rng()) / n) * lengthMb;
+      // Null model: -log10(p) for p ~ Uniform(0, 1)
+      let negLogP = -Math.log10(rng());
+      for (const peak of peaks) {
+        if (peak.chrom !== chrom) continue;
+        const d = posMb - peak.posMb;
+        const bump = peak.height * Math.exp(-(d * d) / (2 * peak.width * peak.width));
+        if (bump > negLogP) negLogP = bump + (rng() - 0.5) * 0.6;
+      }
+      rows.push({
+        [CHROMOSOME]: chrom,
+        [POSITION]: Math.round(posMb * 1e6),
+        [P_VALUE]: Math.pow(10, -Math.max(0, negLogP)),
+      });
     }
-
-    data.push({ chrom, cumPos: cumulativeMb + posMb, negLogP: Math.max(0, negLogP) });
   }
-  cumulativeMb += lengthMb;
+  return rows;
+})();
+
+// Plot: reads only data and the constants above
+const MB = 1e6;
+const chromosomes = Array.from(new Set(data.map((d) => d[CHROMOSOME])));
+const lengthMb = new Map(
+  chromosomes.map((c) => [c, d3.max(data.filter((d) => d[CHROMOSOME] === c), (d) => d[POSITION]) / MB])
+);
+const chromOffsetMb = new Map();
+let genomeLengthMb = 0;
+for (const c of chromosomes) {
+  chromOffsetMb.set(c, genomeLengthMb);
+  genomeLengthMb += lengthMb.get(c);
 }
-const genomeLengthMb = cumulativeMb;
-const genomeWideThreshold = -Math.log10(5e-8); // ~7.3
-const suggestiveThreshold = -Math.log10(1e-5); // 5
+const points = data
+  .filter((d) => d[P_VALUE] != null && d[P_VALUE] > 0)
+  .map((d) => ({
+    chrom: d[CHROMOSOME],
+    cumPos: chromOffsetMb.get(d[CHROMOSOME]) + d[POSITION] / MB,
+    negLogP: -Math.log10(d[P_VALUE]),
+  }));
+const genomeWideThreshold = -Math.log10(GENOME_WIDE_P);
+const suggestiveThreshold = -Math.log10(SUGGESTIVE_P);
+
+// Short helper: 5e-8 -> "5×10⁻⁸"
+const superscript = { "-": "⁻", 0: "⁰", 1: "¹", 2: "²", 3: "³", 4: "⁴", 5: "⁵", 6: "⁶", 7: "⁷", 8: "⁸", 9: "⁹" };
+function sciLabel(p) {
+  const [mantissa, exponent] = p.toExponential().split("e");
+  return `${mantissa}×10${[...String(Number(exponent))].map((ch) => superscript[ch]).join("")}`;
+}
 
 // --- SVG mount ----------------------------------------------------------------
 const svg = d3.select("#container").append("svg").attr("width", width).attr("height", height);
@@ -75,9 +104,10 @@ const g = svg.append("g").attr("transform", `translate(${margin.left},${margin.t
 const x = d3.scaleLinear().domain([0, genomeLengthMb]).range([0, iw]);
 const y = d3
   .scaleLinear()
-  .domain([0, d3.max(data, (d) => d.negLogP) + 1])
+  .domain([0, d3.max(points, (d) => d.negLogP) + 1])
   .nice()
   .range([ih, 0]);
+// Alternating chromosome colors: palette positions 1 and 3 (green / blue)
 const color = d3.scaleOrdinal().domain(chromosomes).range([t.palette[0], t.palette[2]]);
 
 // --- Y grid + axis ----------------------------------------------------------
@@ -100,7 +130,7 @@ g.append("text")
   .attr("text-anchor", "middle")
   .attr("fill", t.ink)
   .style("font-size", "17px")
-  .text("−log₁₀(p-value)");
+  .text(`−log₁₀(${P_VALUE})`);
 
 // --- X axis: chromosome labels centered on each chromosome region -----------
 const xAxis = g
@@ -109,7 +139,7 @@ const xAxis = g
   .call(
     d3
       .axisBottom(x)
-      .tickValues(chromosomes.map((c) => chromOffsetMb[c] + chromLengthsMb[c] / 2))
+      .tickValues(chromosomes.map((c) => chromOffsetMb.get(c) + lengthMb.get(c) / 2))
       .tickFormat((_, i) => chromosomes[i])
       .tickSize(0)
   );
@@ -122,7 +152,7 @@ g.append("text")
   .attr("text-anchor", "middle")
   .attr("fill", t.ink)
   .style("font-size", "17px")
-  .text("Chromosome");
+  .text(CHROMOSOME);
 
 // --- Significance threshold lines --------------------------------------------
 function thresholdLine(value, label, stroke) {
@@ -142,12 +172,12 @@ function thresholdLine(value, label, stroke) {
     .style("font-size", "13px")
     .text(label);
 }
-thresholdLine(suggestiveThreshold, "Suggestive (p = 1×10⁻⁵)", t.inkSoft);
-thresholdLine(genomeWideThreshold, "Genome-wide significant (p = 5×10⁻⁸)", t.palette[4]);
+thresholdLine(suggestiveThreshold, `Suggestive (p = ${sciLabel(SUGGESTIVE_P)})`, t.inkSoft);
+thresholdLine(genomeWideThreshold, `Genome-wide significant (p = ${sciLabel(GENOME_WIDE_P)})`, t.palette[4]);
 
 // --- Points: alternating chromosome color, sized down for overplotting ------
 g.selectAll("circle.point")
-  .data(data)
+  .data(points)
   .join("circle")
   .attr("class", "point")
   .attr("cx", (d) => x(d.cumPos))
@@ -158,7 +188,7 @@ g.selectAll("circle.point")
 
 // Genome-wide-significant SNPs get a bigger, outlined, fully opaque marker so
 // they stand out from the null-distribution band instead of sharing its color only.
-const significant = data.filter((d) => d.negLogP >= genomeWideThreshold);
+const significant = points.filter((d) => d.negLogP >= genomeWideThreshold);
 g.selectAll("circle.significant")
   .data(significant)
   .join("circle")
@@ -171,17 +201,8 @@ g.selectAll("circle.significant")
   .attr("stroke-width", 0.8)
   .attr("opacity", 1);
 
-// --- Lead-signal callout: d3-quadtree nearest-neighbor lookup pinpoints the
-// actual rendered point closest to the tallest peak's theoretical apex, so the
-// annotation anchors to a real datum rather than an idealized coordinate -----
-const pointIndex = d3.quadtree()
-  .x((d) => x(d.cumPos))
-  .y((d) => y(d.negLogP))
-  .addAll(data);
-const strongestPeak = peaks.reduce((a, b) => (b.height > a.height ? b : a));
-const targetX = x(chromOffsetMb[strongestPeak.chrom] + strongestPeak.posMb);
-const targetY = y(strongestPeak.height);
-const leadSnp = pointIndex.find(targetX, targetY, 40);
+// --- Lead-signal callout: the highest point of the scan ---------------------
+const leadSnp = d3.greatest(points, (d) => d.negLogP);
 if (leadSnp) {
   const ax = x(leadSnp.cumPos);
   const ay = y(leadSnp.negLogP);
