@@ -1,7 +1,7 @@
 // anyplot.ai
 // campbell-basic: Campbell Diagram
 // Library: echarts 6.1.0 | JavaScript 22.23.5
-// Quality: 87/100 | Updated: 2026-12-13
+// Quality: 88/100 | Updated: 2026-12-13
 
 const t = window.ANYPLOT_TOKENS;
 
@@ -90,8 +90,15 @@ chart.setOption({
     bottom: 10,
     type: "scroll",
     textStyle: { color: t.inkSoft, fontSize: 14 },
-    itemWidth: 20,
+    itemWidth: 24,
     itemHeight: 12,
+    // Bare line glyphs: solid for modes, dashed for engine orders (a bare
+    // moveTo pair pins the icon's box to its full height)
+    data: [
+      ...modes.map((m) => ({ name: m.name, icon: "path://M0,5H24V7H0Z M0,0M24,12" })),
+      ...orders.map((o) => ({ name: o.name, icon: "path://M0,5H6V7H0Z M9,5H15V7H9Z M18,5H24V7H18Z M0,0M24,12", itemStyle: { opacity: 0.55 } })),
+      { name: CRITICAL_SPEEDS, icon: "diamond" },
+    ],
   },
   xAxis: {
     type: "value",
@@ -123,7 +130,7 @@ chart.setOption({
       name: mode.name,
       type: "line",
       data: speeds.map((s, i) => [s, mode.freq[i]]),
-      showSymbol: false,
+      symbol: "none",
       smooth: 0.2,
       lineStyle: { width: 3.5, color: mode.color },
       itemStyle: { color: mode.color },
@@ -132,7 +139,7 @@ chart.setOption({
       name: order.name, // ENGINE_ORDER family: "1x", "2x", ...
       type: "line",
       data: speeds.map((s, i) => [s, order.freq[i]]),
-      showSymbol: false,
+      symbol: "none",
       lineStyle: { width: 2, type: "dashed", color: t.ink, opacity: 0.55 },
       itemStyle: { color: t.ink },
       endLabel: {

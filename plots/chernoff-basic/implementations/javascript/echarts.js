@@ -1,99 +1,97 @@
 // anyplot.ai
 // chernoff-basic: Chernoff Faces for Multivariate Data
-// Library: echarts 6.1.0 | JavaScript 22.23.2
-// Quality: 92/100 | Created: 2026-09-02
+// Library: echarts 6.1.0 | JavaScript 22.23.5
+// Quality: 87/100 | Updated: 2026-12-13
 //# anyplot-orientation: landscape
 
 const t = window.ANYPLOT_TOKENS;
 const size = window.ANYPLOT_SIZE;
 
-// --- Data (in-memory, deterministic LCG) ------------------------------------
+// Columns: set these to your data's column names
+const COMPANY = "Company"; // role: observation_id
+const SECTOR = "Sector"; // role: group
+const REVENUE_GROWTH = "Revenue growth"; // role: variable_n
+const PROFIT_MARGIN = "Profit margin"; // role: variable_n
+const LIQUIDITY = "Liquidity ratio"; // role: variable_n
+const DEBT_EQUITY = "Debt-to-equity"; // role: variable_n
+const MARKET_SHARE = "Market share"; // role: variable_n
+const RD_INVESTMENT = "R&D investment"; // role: variable_n
+const SATISFACTION = "Customer satisfaction"; // role: variable_n
+const RETENTION = "Employee retention"; // role: variable_n
+
+// Data: replace this block with your own records, one object per row
 let seed = 42;
 const rand = () => {
   seed = (seed * 1103515245 + 12345) % 2147483648;
   return seed / 2147483648;
 };
-const between = (lo, hi) => lo + rand() * (hi - lo);
-
-const sectors = ["Tech", "Retail", "Finance"];
-const names = [
-  ["Nova Systems", "Vertex Cloud", "Pulsewave Robotics", "Arclight AI"],
-  ["Meridian Mart", "Cascade Outfitters", "Harborline Goods", "Willow & Oak"],
-  ["Anchor Capital", "Beacon Trust", "Silverline Bank", "Compass Holdings"],
-];
-
-const rawMetrics = [
-  "revenueGrowth", "profitMargin", "liquidityRatio", "debtToEquity",
-  "marketShare", "rdInvestment", "customerSatisfaction", "employeeRetention",
-];
-const ranges = {
-  revenueGrowth: [-5, 25],
-  profitMargin: [-10, 30],
-  liquidityRatio: [0.5, 3.0],
-  debtToEquity: [0.2, 2.5],
-  marketShare: [1, 35],
-  rdInvestment: [1, 15],
-  customerSatisfaction: [40, 95],
-  employeeRetention: [60, 98],
+const names = {
+  Tech: ["Nova Systems", "Vertex Cloud", "Pulsewave Robotics", "Arclight AI"],
+  Retail: ["Meridian Mart", "Cascade Outfitters", "Harborline Goods", "Willow & Oak"],
+  Finance: ["Anchor Capital", "Beacon Trust", "Silverline Bank", "Compass Holdings"],
 };
+const ranges = {
+  [REVENUE_GROWTH]: [-5, 25],
+  [PROFIT_MARGIN]: [-10, 30],
+  [LIQUIDITY]: [0.5, 3.0],
+  [DEBT_EQUITY]: [0.2, 2.5],
+  [MARKET_SHARE]: [1, 35],
+  [RD_INVESTMENT]: [1, 15],
+  [SATISFACTION]: [40, 95],
+  [RETENTION]: [60, 98],
+};
+const data = Object.entries(names).flatMap(([sector, companies]) =>
+  companies.map((company) => ({
+    [COMPANY]: company,
+    [SECTOR]: sector,
+    ...Object.fromEntries(Object.entries(ranges).map(([m, [lo, hi]]) => [m, lo + rand() * (hi - lo)])),
+  })),
+);
 
-const rows = [];
-for (let s = 0; s < sectors.length; s++) {
-  for (let i = 0; i < names[s].length; i++) {
-    const row = { name: names[s][i], sector: sectors[s], sectorIndex: s };
-    rawMetrics.forEach((m) => {
-      row[m] = between(ranges[m][0], ranges[m][1]);
-    });
-    rows.push(row);
-  }
-}
+// Plot: reads only data and the constants above
+const metrics = [REVENUE_GROWTH, PROFIT_MARGIN, LIQUIDITY, DEBT_EQUITY, MARKET_SHARE, RD_INVESTMENT, SATISFACTION, RETENTION];
+const sectors = [...new Set(data.map((d) => d[SECTOR]))];
+const sectorColors = sectors.map((_, i) => t.palette[i % t.palette.length]);
 
-// Normalize each metric to 0-1 across companies (per spec: common scale before mapping)
-rawMetrics.forEach((m) => {
-  const vals = rows.map((r) => r[m]);
-  const lo = Math.min(...vals);
-  const hi = Math.max(...vals);
-  rows.forEach((r) => {
-    r[m + "Norm"] = (r[m] - lo) / (hi - lo);
-  });
+// Normalize each metric to 0-1 across companies (common scale before mapping)
+const lows = {};
+const highs = {};
+metrics.forEach((m) => {
+  const vals = data.map((d) => d[m]).filter((v) => v != null);
+  lows[m] = Math.min(...vals);
+  highs[m] = Math.max(...vals);
 });
+const norm = (d, m) => (highs[m] > lows[m] && d[m] != null ? (d[m] - lows[m]) / (highs[m] - lows[m]) : 0.5);
 
-// --- Grid layout ---------------------------------------------------------------
+// Grid layout
 const cols = 4;
-const gridRows = 3;
-const marginTop = size.height * 0.17;
-const marginBottom = size.height * 0.06;
+const gridRows = Math.ceil(data.length / cols);
+const marginTop = size.height * 0.15;
+const marginBottom = size.height * 0.14;
 const marginLeft = size.width * 0.05;
 const marginRight = size.width * 0.05;
 const cellW = (size.width - marginLeft - marginRight) / cols;
 const cellH = (size.height - marginTop - marginBottom) / gridRows;
 const baseR = Math.min(cellW, cellH) * 0.3;
 
-const sectorColors = [t.palette[0], t.palette[1], t.palette[2]];
+// One face per row: grid position + feature fractions (normalized metric -> shape fraction)
+const faces = data.map((d, i) => ({
+  name: d[COMPANY],
+  color: sectorColors[sectors.indexOf(d[SECTOR])],
+  cx: marginLeft + cellW * ((i % cols) + 0.5),
+  cy: marginTop + cellH * (Math.floor(i / cols) + 0.5) - cellH * 0.08,
+  widthScale: 0.8 + 0.35 * norm(d, REVENUE_GROWTH),
+  heightScale: 0.8 + 0.35 * norm(d, PROFIT_MARGIN),
+  eyeSizeFrac: 0.09 + 0.11 * norm(d, MARKET_SHARE),
+  eyeSpacingFrac: 0.28 + 0.22 * norm(d, SATISFACTION),
+  browSlantFrac: 0.06 + 0.3 * norm(d, DEBT_EQUITY),
+  noseLengthFrac: 0.15 + 0.28 * norm(d, RD_INVESTMENT),
+  mouthWidthFrac: 0.35 + 0.35 * norm(d, LIQUIDITY),
+  curvatureFrac: norm(d, RETENTION) - 0.5,
+}));
 
-// Each observation: grid position + feature fractions (0-1 metric -> shape fraction)
-const companies = rows.map((r, i) => {
-  const col = i % cols;
-  const gridRow = Math.floor(i / cols);
-  return {
-    name: r.name,
-    color: sectorColors[r.sectorIndex],
-    cx: marginLeft + cellW * (col + 0.5),
-    cy: marginTop + cellH * (gridRow + 0.5) - cellH * 0.08,
-    widthScale: 0.8 + 0.35 * r.revenueGrowthNorm, // face width <- revenue growth
-    heightScale: 0.8 + 0.35 * r.profitMarginNorm, // face height <- profit margin
-    eyeSizeFrac: 0.09 + 0.11 * r.marketShareNorm, // eye size <- market share
-    eyeSpacingFrac: 0.28 + 0.22 * r.customerSatisfactionNorm, // eye spacing <- customer satisfaction
-    browSlantFrac: 0.06 + 0.3 * r.debtToEquityNorm, // eyebrow slant <- debt-to-equity
-    noseLengthFrac: 0.15 + 0.28 * r.rdInvestmentNorm, // nose length <- R&D investment
-    mouthWidthFrac: 0.35 + 0.35 * r.liquidityRatioNorm, // mouth width <- liquidity ratio
-    curvatureFrac: r.employeeRetentionNorm - 0.5, // mouth curvature <- employee retention
-  };
-});
-
-// --- Face renderer ---------------------------------------------------------------
 const renderItem = (params, api) => {
-  const c = companies[params.dataIndex];
+  const c = faces[params.dataIndex];
   const [px, py] = api.coord([api.value(0), api.value(1)]);
   const faceRx = baseR * c.widthScale;
   const faceRy = baseR * c.heightScale;
@@ -104,8 +102,8 @@ const renderItem = (params, api) => {
   const browSlant = faceRy * c.browSlantFrac;
   const browHalfLen = eyeSize * 1.3;
   const noseTopY = eyeY + eyeSize * 0.5;
-  const noseLength = faceRy * c.noseLengthFrac;
-  const noseBottomY = noseTopY + noseLength;
+  const noseBottomY = noseTopY + faceRy * c.noseLengthFrac;
+  const noseHalfWidth = faceRx * 0.07;
   const mouthY = faceRy * 0.48;
   const mouthHalfWidth = faceRx * c.mouthWidthFrac;
   const curvature = c.curvatureFrac * faceRy * 0.5;
@@ -115,7 +113,7 @@ const renderItem = (params, api) => {
     x: px,
     y: py,
     children: [
-      // face outline (width/height fractions above become an ellipse via scaleY)
+      // face outline (an ellipse through scaleY)
       {
         type: "circle",
         shape: { cx: 0, cy: 0, r: faceRx },
@@ -142,11 +140,11 @@ const renderItem = (params, api) => {
         },
         style: { stroke: t.ink, lineWidth: 3 },
       },
-      // nose
+      // nose: an open triangle, wider at the base
       {
         type: "polyline",
-        shape: { points: [[0, noseTopY], [0, noseBottomY], [7, noseBottomY]] },
-        style: { stroke: t.ink, lineWidth: 2, fill: "none" },
+        shape: { points: [[-noseHalfWidth, noseBottomY], [0, noseTopY], [noseHalfWidth, noseBottomY]] },
+        style: { stroke: t.ink, lineWidth: 2.5, fill: "none", lineJoin: "round" },
       },
       // mouth (positive curvature = corners pulled up = smile)
       {
@@ -162,8 +160,8 @@ const renderItem = (params, api) => {
       {
         type: "text",
         style: {
-          text: c.name, x: 0, y: faceRy + 16,
-          fill: t.ink, fontSize: 13, fontWeight: 500,
+          text: c.name, x: 0, y: faceRy + 14,
+          fill: t.ink, fontSize: 16, fontWeight: 500,
           align: "center", verticalAlign: "top",
         },
       },
@@ -171,45 +169,57 @@ const renderItem = (params, api) => {
   };
 };
 
-// --- Sector legend (static color key, top-right) ---------------------------------
+// Sector legend (static color key, top-right)
 const legend = sectors.map((name, i) => ({
   type: "group",
-  x: size.width - marginRight - 150,
-  y: 20 + i * 24,
+  x: size.width - marginRight - 160,
+  y: 24 + i * 26,
   children: [
-    { type: "circle", shape: { cx: 0, cy: 0, r: 7 }, style: { fill: sectorColors[i] } },
+    { type: "circle", shape: { cx: 0, cy: 0, r: 8 }, style: { fill: sectorColors[i] } },
     {
       type: "text",
-      style: {
-        text: `${name} sector`, x: 14, y: 0,
-        fill: t.inkSoft, fontSize: 13, align: "left", verticalAlign: "middle",
-      },
+      style: { text: `${name} sector`, x: 16, y: 0, fill: t.ink, fontSize: 16, align: "left", verticalAlign: "middle" },
     },
   ],
 }));
 
-// --- Chart -------------------------------------------------------------------------
+// Feature key: which metric drives which facial feature
+const featureKey = [
+  ["Face width", REVENUE_GROWTH], ["Face height", PROFIT_MARGIN],
+  ["Eye size", MARKET_SHARE], ["Eye spacing", SATISFACTION],
+  ["Eyebrow slant", DEBT_EQUITY], ["Nose length", RD_INVESTMENT],
+  ["Mouth width", LIQUIDITY], ["Mouth curve (smile)", RETENTION],
+];
+const keyTop = size.height - marginBottom + 22;
+const key = [
+  {
+    type: "text",
+    x: marginLeft, y: keyTop - 6,
+    style: { text: "Key: facial feature ← metric (each normalized to 0–1)", fill: t.ink, fontSize: 16, fontWeight: "bold", verticalAlign: "middle" },
+  },
+  ...featureKey.map(([feature, metric], i) => ({
+    type: "text",
+    x: marginLeft + cellW * (i % cols),
+    y: keyTop + 28 + Math.floor(i / cols) * 28,
+    style: { text: `${feature} ← ${metric}`, fill: t.inkSoft, fontSize: 16, verticalAlign: "middle" },
+  })),
+];
+
 const chart = echarts.init(document.getElementById("container"));
 chart.setOption({
   animation: false,
   backgroundColor: "transparent",
   title: {
     text: "chernoff-basic · javascript · echarts · anyplot.ai",
-    subtext: "Each face encodes 8 normalized financial-health metrics via facial features, grouped by sector",
+    subtext: `Each face encodes ${metrics.length} normalized financial-health metrics via facial features, grouped by sector`,
     left: "center",
     top: 14,
-    textStyle: { color: t.ink, fontSize: 22, fontWeight: "bold" },
-    subtextStyle: { color: t.inkSoft, fontSize: 14 },
+    textStyle: { color: t.ink, fontSize: 24, fontWeight: "bold" },
+    subtextStyle: { color: t.inkSoft, fontSize: 16 },
   },
-  graphic: legend,
+  graphic: [...legend, ...key],
   grid: { left: 0, right: 0, top: 0, bottom: 0 },
   xAxis: { type: "value", show: false, min: 0, max: size.width },
   yAxis: { type: "value", show: false, min: 0, max: size.height, inverse: true },
-  series: [
-    {
-      type: "custom",
-      renderItem,
-      data: companies.map((c) => [c.cx, c.cy]),
-    },
-  ],
+  series: [{ type: "custom", renderItem, data: faces.map((f) => [f.cx, f.cy]) }],
 });
