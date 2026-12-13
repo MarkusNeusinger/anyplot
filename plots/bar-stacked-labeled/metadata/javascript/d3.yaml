@@ -2,133 +2,128 @@ library: d3
 language: javascript
 specification_id: bar-stacked-labeled
 created: '2026-08-26T19:06:37Z'
-updated: '2026-08-26T19:19:30Z'
+updated: '2026-12-13T07:38:28Z'
 generated_by: claude-sonnet
-workflow_run: 33002817091
+workflow_run: 49082340961
 issue: 3504
-language_version: 22.23.2
-library_version: 7.9.0
+language_version: 22.23.5
+library_version: 7.9.2
 preview_url_light: https://storage.googleapis.com/anyplot-images/plots/bar-stacked-labeled/javascript/d3/plot-light.png
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/bar-stacked-labeled/javascript/d3/plot-dark.png
 preview_html_light: https://storage.googleapis.com/anyplot-images/plots/bar-stacked-labeled/javascript/d3/plot-light.html
 preview_html_dark: https://storage.googleapis.com/anyplot-images/plots/bar-stacked-labeled/javascript/d3/plot-dark.html
-quality_score: 92
+quality_score: 83
 review:
   strengths:
-  - Correct Imprint palette order — Hardware=#009E73 (brand green), Software=lavender,
-    Services=blue — identical data colors between light and dark renders
-  - Total labels sit clearly above each stack in bold, distinct from the smaller in-segment
-    value labels — the spec's core requirement is well executed
-  - In-segment labels use white fill with a dark paint-order stroke, keeping them
-    legible against all three fill colors in both themes
-  - Segment labels are conditionally rendered only when the segment is tall enough
-    (>=46px) to hold them, avoiding clutter on thin slices
-  - Y-domain padded to 1.15x the max total gives the tallest bar's total label headroom
-    without ever approaching the canvas edge
-  - Clean idiomatic d3.stack()/scaleBand/scaleLinear usage, theme tokens correctly
-    threaded through axes, grid, legend, and title
+  - 'Canonical Imprint order with Hardware on #009E73, identical data colors in both
+    themes'
+  - Bold 20 px total labels directly above every stack, clearly distinct from the
+    15 px in-segment labels
+  - Segment labels drawn only where the segment is tall enough, white with a dark
+    paint-order halo that reads on every fill in both themes
+  - Idiomatic d3.rollup over long-format rows feeding d3.stack().value(), nested data
+    joins, theme tokens threaded through axes, grid, legend and title
   weaknesses:
-  - Legend item spacing is a fixed 170px per entry rather than measured from actual
-    label width — works for these labels but could misalign if component names were
-    longer
-  - Design excellence is solid but not fully distinctive — e.g. bars are plain rectangles
-    with no subtle refinement (corner treatment, bar edge stroke) that would push
-    it from 'good' to 'exceptional'
-  - Number formatting uses manual template literals (`$${d}M`) rather than d3-format
-    (`d3.format`) — works fine here but is a missed opportunity to show more D3-idiomatic
-    formatting mastery
+  - 'SC-03 (both): the y grid is drawn at $20M steps (default ticks) while the labeled
+    y ticks are at $50M (ticks(5)), so most grid lines carry no value and the $50M/$150M
+    labels sit between grid lines → draw the grid from the same tick count as the
+    axis so every grid line has a label. Likely cause: the grid''s d3.axisLeft(y)
+    has no .ticks(5) while the labeled axis has .ticks(5).'
+  - 'Suggestion: d3.format could produce the $XM labels instead of template literals.'
   image_description: |-
     Light render (plot-light.png):
-      Background: Warm off-white, consistent with #FAF8F1 — not pure white.
-      Chrome: Title "bar-stacked-labeled · javascript · d3 · anyplot.ai" is bold dark text, clearly legible, occupying roughly 40% of the plot width (well within the 50-70% range). X-axis title "Quarter" and Y-axis title "Revenue ($M)" are dark and legible. Tick labels ($0M-$150M, Q1-Q4) are readable in a soft dark gray. Legend (Hardware/Software/Services swatches + labels) sits top-right, fully legible, no overlap with the title. Horizontal gridlines are subtle and only on the Y-axis.
-      Data: Four stacked bars (Q1-Q4), each with three segments — green (Hardware, bottom), lavender/purple (Software, middle), blue (Services, top). First series is confirmed #009E73 brand green. In-segment value labels (e.g. "$42M", "$28M", "$15M") are white text with a dark stroke halo, clearly readable against every fill color. Bold total labels ("$85M", "$91M", "$106M", "$124M") sit directly above each stack with clean spacing from the tallest segment.
-      Legibility verdict: PASS — all text is readable against the light background, no light-on-light issues.
+      Background: warm off-white #FAF8F1.
+      Chrome: title 'bar-stacked-labeled · javascript · d3 · anyplot.ai' bold dark, centered; axis titles 'Quarter' and 'Revenue ($M)' dark; tick labels Q1-Q4 and $0M-$150M in soft dark gray; legend Hardware/Software/Services top right; subtle horizontal grid (at $20M steps, not aligned with the $50M labels). All readable.
+      Data: four stacks Q1-Q4 from a zero baseline, Hardware #009E73 bottom, Software lavender middle, Services blue top; white haloed segment labels ($42M ... $27M) inside every segment; bold totals $85M, $91M, $106M, $124M above each stack.
+      Legibility verdict: PASS
 
     Dark render (plot-dark.png):
-      Background: Warm near-black, consistent with #1A1A17 — not pure black.
-      Chrome: Title, axis titles, and tick labels have flipped to light/white tones and remain fully legible against the dark background. Legend text and swatches are clearly visible. Gridlines remain subtle but visible against the dark surface.
-      Data: The same three data colors (green, lavender, blue) are used — confirmed identical to the light render, only chrome (background/text/grid) flipped. In-segment white-stroke-outlined labels remain legible on all three segment colors. Total labels in bold white are clearly visible above each stack.
-      Legibility verdict: PASS — no dark-on-dark failures observed; every title, axis label, tick label, and data label is clearly visible against the dark background.
+      Background: warm near-black #1A1A17.
+      Chrome: title, axis titles, tick labels and legend text flip to light tones, all readable; grid subtle but visible; no dark-on-dark text.
+      Data: identical green/lavender/blue fills and order as the light render; segment labels readable on every fill; bold totals in light ink above each stack.
+      Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
-      score: 29
+      score: 30
       max: 30
       items:
       - id: VQ-01
         name: Text Legibility
-        score: 7
+        score: 8
         max: 8
         passed: true
-        comment: All text readable in both themes; explicit font sizes 14-26px; segment
-          labels use stroke halo for cross-color legibility
+        comment: Explicit px sizes (title 26, totals 20 bold, axis titles 16, segment
+          labels 15, ticks 14); all text readable in both themes, segment labels white
+          with a dark paint-order halo on every fill
       - id: VQ-02
         name: No Overlap
         score: 6
         max: 6
         passed: true
-        comment: No collisions between title, legend, axes, segment labels, or total
-          labels
+        comment: No text collides with text or marks; legend sits clear of the title
+          and the plot
       - id: VQ-03
         name: Element Visibility
         score: 6
         max: 6
         passed: true
-        comment: Segment labels conditionally shown only when segment is tall enough
-          to hold them; bars well-sized for 4-category data
+        comment: Wide bars for 4 categories; segment labels only where the segment
+          is at least 46 px tall; legend swatches match the fills
       - id: VQ-04
         name: Color Accessibility
         score: 2
         max: 2
         passed: true
-        comment: Good contrast, no red-green as sole signal, white-stroke labels aid
-          CVD readability
+        comment: Green / lavender / blue are CVD-distinguishable, no red-green signal,
+          direct value labels back the color
       - id: VQ-05
         name: Layout & Canvas
         score: 4
         max: 4
         passed: true
-        comment: Title ~40% width, generous headroom above tallest bar, no overflow
-          or clipping
+        comment: Plot fills the 3200x1800 canvas, title proportion as expected, nothing
+          cut off
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
         max: 2
         passed: true
-        comment: Descriptive axis titles with units ($M)
+        comment: '''Quarter'' and ''Revenue ($M)'' with unit'
       - id: VQ-07
         name: Palette Compliance
         score: 2
         max: 2
         passed: true
-        comment: 'First series #009E73, canonical Imprint order, correct theme backgrounds,
-          identical data colors across themes'
+        comment: 'Hardware #009E73 first, canonical Imprint order, #FAF8F1 / #1A1A17
+          surfaces, identical data colors in both themes'
     design_excellence:
-      score: 15
+      score: 9
       max: 20
       items:
       - id: DE-01
         name: Aesthetic Sophistication
-        score: 6
+        score: 4
         max: 8
-        passed: true
-        comment: Thoughtful dual-label design (segment + total) with stroke technique
-          for cross-fill legibility; above generic defaults
+        passed: false
+        comment: Style-guide baseline with the bold-total hierarchy the Notes suggest;
+          nothing beyond it
       - id: DE-02
         name: Visual Refinement
-        score: 4
+        score: 3
         max: 6
-        passed: true
-        comment: Subtle y-only grid, L-shaped implicit frame, generous whitespace;
-          bars are plain rectangles without further refinement
+        passed: false
+        comment: Segment labels gated by a height threshold chosen for this chart
+          and haloed for cross-fill legibility; horizontal legend right-aligned to
+          the plot margin
       - id: DE-03
         name: Data Storytelling
-        score: 5
+        score: 2
         max: 6
-        passed: true
-        comment: Bold total labels create a clear focal point and growth narrative
-          across quarters
+        passed: false
+        comment: Data displayed; the growth story is in the data, no focal point chosen
+          beyond the Notes
     spec_compliance:
-      score: 15
+      score: 14
       max: 15
       items:
       - id: SC-01
@@ -136,27 +131,29 @@ review:
         score: 5
         max: 5
         passed: true
-        comment: Correct stacked bar chart
+        comment: Stacked bar chart with total labels
       - id: SC-02
         name: Required Features
         score: 4
         max: 4
         passed: true
-        comment: Total labels above each stack (required); optional segment labels
-          present; consistent $XM integer format
+        comment: Totals directly above every stack, headroom above the tallest stack,
+          one $XM format, segment labels inside large segments, legend; C1-C5 all
+          met
       - id: SC-03
         name: Data Mapping
-        score: 3
+        score: 2
         max: 3
-        passed: true
-        comment: X=quarter, Y=revenue stacked correctly, all data visible
+        passed: false
+        comment: Stacks from zero, segments contiguous, totals match sums; but the
+          grid runs at $20M steps while labeled ticks are at $50M, so most grid lines
+          carry no value (defect line)
       - id: SC-04
         name: Title & Legend
         score: 3
         max: 3
         passed: true
-        comment: Title matches mandated format exactly; legend labels match component
-          names
+        comment: Mandated title exact; legend names the three product lines
     data_quality:
       score: 15
       max: 15
@@ -166,21 +163,22 @@ review:
         score: 6
         max: 6
         passed: true
-        comment: Shows stacking, totals, per-segment values, and legend — all aspects
-          of the plot type
+        comment: Stacking, varying segment sizes, unequal totals, segment and total
+          labels
       - id: DQ-02
         name: Realistic Context
         score: 5
         max: 5
         passed: true
-        comment: Quarterly revenue by product line in $M — plausible, neutral business
-          context
+        comment: Quarterly revenue by product line (Hardware/Software/Services) in
+          $M, neutral and plausible
       - id: DQ-03
         name: Appropriate Scale
         score: 4
         max: 4
         passed: true
-        comment: Segment values 15-51, totals 85-124M — sensible magnitudes
+        comment: Segments $15-51M, totals $85-124M; checked totals 85/91/106/124 equal
+          the segment sums. No Check values in the Notes
     code_quality:
       score: 10
       max: 10
@@ -190,58 +188,63 @@ review:
         score: 3
         max: 3
         passed: true
-        comment: No functions/classes, linear top-to-bottom script
+        comment: Columns -> Data -> Plot, top to bottom, no functions holding the
+          plot
       - id: CQ-02
         name: Reproducibility
         score: 2
         max: 2
         passed: true
-        comment: Hardcoded deterministic data
+        comment: Hard-coded deterministic data
       - id: CQ-03
         name: Clean Imports
         score: 2
         max: 2
         passed: true
-        comment: Only uses global d3, no extraneous imports
+        comment: Global d3 only
       - id: CQ-04
         name: Code Elegance
         score: 2
         max: 2
         passed: true
-        comment: Appropriate complexity, no fake interactivity
+        comment: 'Appropriate complexity: d3.rollup + d3.sum for totals, no hand-written
+          algorithm'
       - id: CQ-05
         name: Output & API
         score: 1
         max: 1
         passed: true
-        comment: Follows mount-node contract, no animations, current D3 v7 API
+        comment: 'Single svg into #container sized from ANYPLOT_SIZE, no transitions,
+          D3 v7 API'
     library_mastery:
-      score: 8
+      score: 5
       max: 10
       items:
       - id: LM-01
         name: Idiomatic Usage
         score: 4
         max: 5
-        passed: true
-        comment: Idiomatic d3.stack(), scaleBand/scaleLinear, standard axis calls
+        passed: false
+        comment: d3.stack().keys().value() over a d3.rollup of long-format rows, nested
+          data joins (series groups -> rects/labels), scaleBand/scaleLinear/scaleOrdinal
       - id: LM-02
         name: Distinctive Features
-        score: 4
+        score: 1
         max: 5
-        passed: true
-        comment: d3.stack() for stacking, custom height-conditional label rendering,
-          manual legend construction, paint-order stroke technique
+        passed: false
+        comment: Nothing beyond what the library prompt mandates
   verdict: APPROVED
+  model: claude-opus-5-5
+  criteria_version: qc-933b623afc.aqr-60cf7fd770.sg-461c4c05fa.lib-1833aa32d7
+  rendered_at: '2026-12-13T07:35:17Z'
 impl_tags:
   dependencies: []
   techniques:
-  - annotations
   - custom-legend
+  - annotations
+  - html-export
   patterns:
-  - data-generation
-  dataprep:
-  - cumulative-sum
+  - groupby-aggregation
+  dataprep: []
   styling:
-  - publication-ready
-  - edge-highlighting
+  - grid-styling
