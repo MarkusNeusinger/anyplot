@@ -183,7 +183,7 @@ markerGroup
   .append("text")
   .attr("text-anchor", "middle")
   .attr("dominant-baseline", "central")
-  .attr("fill", t.pageBg)
+  .attr("fill", window.ANYPLOT_THEME === "light" ? t.ink : t.pageBg)
   .style("font-size", `${Math.round(cellSize * 0.42)}px`)
   .style("font-weight", "700")
   .text((d) => d.label);
