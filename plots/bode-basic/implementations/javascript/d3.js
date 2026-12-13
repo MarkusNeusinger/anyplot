@@ -1,75 +1,71 @@
 // anyplot.ai
 // bode-basic: Bode Plot for Frequency Response
-// Library: d3 7.9.0 | JavaScript 22.22.3
-// Quality: 91/100 | Created: 2026-06-17
-
+// Library: d3 7.9.2 | JavaScript 22.23.5
+// Quality: 81/100 | Updated: 2026-12-13
 const t = window.ANYPLOT_TOKENS;
 const { width, height } = window.ANYPLOT_SIZE;
 
+// Constants
+const REF_MAGNITUDE = 0; // dB, the unity-gain line
+const REF_PHASE = -180; // degrees, the instability line
+
+// Columns: set these to your data's column names
+const FREQUENCY = "Frequency (Hz)"; // role: frequency_hz
+const MAGNITUDE = "Magnitude (dB)"; // role: magnitude_db
+const PHASE = "Phase (°)"; // role: phase_deg
+
+// Data: replace this block with your own records, one object per row
 // System: H(s) = ωn² / [(s/ω₁ + 1)(s² + 2ζωns + ωn²)]
-// Third-order low-pass — natural freq 100 Hz, extra pole at 800 Hz, ζ = 0.2
-const fn = 100;
-const wn = 2 * Math.PI * fn;
-const zeta = 0.2;
-const f1 = 800;
-const w1 = 2 * Math.PI * f1;
-
-function complexDiv(ar, ai, br, bi) {
-  const d = br * br + bi * bi;
-  return [(ar * br + ai * bi) / d, (ai * br - ar * bi) / d];
-}
-
-// Log-spaced frequencies 0.1–10 000 Hz (600 points)
-const N = 600;
-const fMin = 0.1;
-const fMax = 10000;
-const rawData = Array.from({ length: N }, (_, i) => {
-  const f = fMin * Math.pow(fMax / fMin, i / (N - 1));
-  const w = 2 * Math.PI * f;
-  const d1r = 1;
-  const d1i = w / w1;
-  const d2r = wn * wn - w * w;
-  const d2i = 2 * zeta * wn * w;
-  const dr = d1r * d2r - d1i * d2i;
-  const di = d1r * d2i + d1i * d2r;
-  const [Hr, Hi] = complexDiv(wn * wn, 0, dr, di);
-  const magnitude = 20 * Math.log10(Math.sqrt(Hr * Hr + Hi * Hi));
-  const phase = Math.atan2(Hi, Hr) * 180 / Math.PI;
-  return { f, magnitude, phase };
-});
-
-// Unwrap phase so it tracks continuously past ±180°
-const data = [];
-let prevPhase = null;
-for (const { f, magnitude, phase: wp } of rawData) {
-  let phase = wp;
-  if (prevPhase !== null) {
-    let dp = phase - prevPhase;
+// Third-order low-pass: natural freq 100 Hz, extra pole at 800 Hz, ζ = 0.2
+const data = (() => {
+  const wn = 2 * Math.PI * 100;
+  const zeta = 0.2;
+  const w1 = 2 * Math.PI * 800;
+  const rows = Array.from({ length: 600 }, (_, i) => {
+    const f = 0.1 * Math.pow(10000 / 0.1, i / 599);
+    const w = 2 * Math.PI * f;
+    const d1i = w / w1;
+    const d2r = wn * wn - w * w;
+    const d2i = 2 * zeta * wn * w;
+    const dr = d2r - d1i * d2i;
+    const di = d2i + d1i * d2r;
+    const den = dr * dr + di * di;
+    const hr = (wn * wn * dr) / den;
+    const hi = (-wn * wn * di) / den;
+    return {
+      [FREQUENCY]: f,
+      [MAGNITUDE]: 20 * Math.log10(Math.hypot(hr, hi)),
+      [PHASE]: (Math.atan2(hi, hr) * 180) / Math.PI,
+    };
+  });
+  // Unwrap phase so it tracks continuously past ±180°
+  for (let i = 1; i < rows.length; i++) {
+    let dp = rows[i][PHASE] - rows[i - 1][PHASE];
     if (dp > 180) dp -= 360;
     if (dp < -180) dp += 360;
-    phase = prevPhase + dp;
+    rows[i][PHASE] = rows[i - 1][PHASE] + dp;
   }
-  prevPhase = phase;
-  data.push({ f, magnitude, phase });
-}
+  return rows;
+})();
 
-// Gain crossover: magnitude descends through 0 dB
-let gcIdx = -1;
-for (let i = 1; i < data.length; i++) {
-  if (data[i - 1].magnitude >= 0 && data[i].magnitude < 0) { gcIdx = i; break; }
-}
-const fGC = gcIdx > 0 ? data[gcIdx].f : null;
-const phaseAtGC = gcIdx > 0 ? data[gcIdx].phase : null;
-const phaseMargin = phaseAtGC !== null ? phaseAtGC + 180 : null;
+// Plot: reads only data and the constants above
+const pts = data.filter((d) => d[FREQUENCY] > 0 && d[MAGNITUDE] != null && d[PHASE] != null);
+const [fMin, fMax] = d3.extent(pts, (d) => d[FREQUENCY]);
+const xTickVals = d3
+  .range(Math.ceil(Math.log10(fMin) - 1e-9), Math.floor(Math.log10(fMax) + 1e-9) + 1)
+  .map((k) => Math.pow(10, k));
 
-// Phase crossover: phase descends through −180°
-let pcIdx = -1;
-for (let i = 1; i < data.length; i++) {
-  if (data[i - 1].phase > -180 && data[i].phase <= -180) { pcIdx = i; break; }
-}
-const fPC = pcIdx > 0 ? data[pcIdx].f : null;
-const magAtPC = pcIdx > 0 ? data[pcIdx].magnitude : null;
-const gainMargin = magAtPC !== null ? -magAtPC : null;
+// Gain crossover: magnitude descends through the reference line
+const gcIdx = pts.findIndex((d, i) => i > 0 && pts[i - 1][MAGNITUDE] >= REF_MAGNITUDE && d[MAGNITUDE] < REF_MAGNITUDE);
+const fGC = gcIdx > 0 ? pts[gcIdx][FREQUENCY] : null;
+const phaseAtGC = gcIdx > 0 ? pts[gcIdx][PHASE] : null;
+const phaseMargin = phaseAtGC !== null ? phaseAtGC - REF_PHASE : null;
+
+// Phase crossover: phase descends through the reference line
+const pcIdx = pts.findIndex((d, i) => i > 0 && pts[i - 1][PHASE] > REF_PHASE && d[PHASE] <= REF_PHASE);
+const fPC = pcIdx > 0 ? pts[pcIdx][FREQUENCY] : null;
+const magAtPC = pcIdx > 0 ? pts[pcIdx][MAGNITUDE] : null;
+const gainMargin = magAtPC !== null ? REF_MAGNITUDE - magAtPC : null;
 
 // Layout
 const margin = { top: 88, right: 50, bottom: 60, left: 90 };
@@ -98,15 +94,14 @@ svg.append("text")
   .attr("y", 70)
   .attr("text-anchor", "middle")
   .attr("fill", t.inkSoft)
-  .style("font-size", "13px")
+  .style("font-size", "14px")
   .text("H(s) = ωn² / [(s/ω₁ + 1)(s² + 2ζωns + ωn²)]  ·  ωn = 100 Hz, ζ = 0.2, ω₁ = 800 Hz");
 
 // Shared log-frequency x-scale
 const xScale = d3.scaleLog().domain([fMin, fMax]).range([0, iw]);
-const xTickVals = [0.1, 1, 10, 100, 1000, 10000];
 
 // ── Magnitude panel ──────────────────────────────────────────────────────────
-const magExtent = d3.extent(data, d => d.magnitude);
+const magExtent = d3.extent(pts, d => d[MAGNITUDE]);
 const yMagLo = Math.floor(magExtent[0] / 10) * 10 - 10;
 const yMagHi = Math.ceil(magExtent[1] / 10) * 10 + 6;
 const yMag = d3.scaleLinear().domain([yMagLo, yMagHi]).range([panelH, 0]);
@@ -133,23 +128,23 @@ xTickVals.forEach(fv => {
 // 0 dB reference line
 gMag.append("line")
   .attr("x1", 0).attr("x2", iw)
-  .attr("y1", yMag(0)).attr("y2", yMag(0))
+  .attr("y1", yMag(REF_MAGNITUDE)).attr("y2", yMag(REF_MAGNITUDE))
   .attr("stroke", t.inkSoft)
   .attr("stroke-width", 1.5)
   .attr("stroke-dasharray", "6,4");
 
 gMag.append("text")
-  .attr("x", 5).attr("y", yMag(0) - 5)
+  .attr("x", 5).attr("y", yMag(REF_MAGNITUDE) - 5)
   .attr("fill", t.inkSoft).style("font-size", "12px")
-  .text("0 dB");
+  .text(`${REF_MAGNITUDE} dB`);
 
 // Magnitude curve
 gMag.append("path")
-  .datum(data)
+  .datum(pts)
   .attr("fill", "none")
   .attr("stroke", t.palette[0])
   .attr("stroke-width", 2.5)
-  .attr("d", d3.line().x(d => xScale(d.f)).y(d => yMag(d.magnitude)));
+  .attr("d", d3.line().x(d => xScale(d[FREQUENCY])).y(d => yMag(d[MAGNITUDE])));
 
 // Gain-crossover vertical (phase margin marker)
 if (fGC !== null) {
@@ -161,10 +156,10 @@ if (fGC !== null) {
     .attr("stroke-width", 1.5)
     .attr("stroke-dasharray", "5,4");
   gMag.append("circle")
-    .attr("cx", xGC).attr("cy", yMag(0))
+    .attr("cx", xGC).attr("cy", yMag(REF_MAGNITUDE))
     .attr("r", 5).attr("fill", t.palette[2]);
   gMag.append("text")
-    .attr("x", xGC + 9).attr("y", yMag(0) - 10)
+    .attr("x", xGC + 9).attr("y", yMag(REF_MAGNITUDE) - 10)
     .attr("fill", t.palette[2]).style("font-size", "13px").style("font-weight", "600")
     .text(`PM = ${phaseMargin.toFixed(1)}°`);
 }
@@ -182,7 +177,7 @@ if (fPC !== null) {
     .attr("cx", xPC).attr("cy", yMag(magAtPC))
     .attr("r", 5).attr("fill", t.palette[3]);
   // Bracket from magAtPC up to 0 dB
-  const yTop = yMag(0);
+  const yTop = yMag(REF_MAGNITUDE);
   const yBot = yMag(magAtPC);
   const bx = xPC + 5;
   gMag.append("line")
@@ -226,18 +221,19 @@ gMag.append("text")
   .attr("x", -panelH / 2).attr("y", -72)
   .attr("text-anchor", "middle")
   .attr("fill", t.ink).style("font-size", "15px")
-  .text("Magnitude (dB)");
+  .text(MAGNITUDE);
 
 // ── Phase panel ──────────────────────────────────────────────────────────────
-const phaseMin = d3.min(data, d => d.phase);
+const phaseMin = d3.min(pts, d => d[PHASE]);
 const yPhaseLo = Math.floor(phaseMin / 45) * 45 - 10;
-const yPhase = d3.scaleLinear().domain([yPhaseLo, 25]).range([panelH, 0]);
+const yPhaseHi = d3.max(pts, d => d[PHASE]) + 25;
+const yPhase = d3.scaleLinear().domain([yPhaseLo, yPhaseHi]).range([panelH, 0]);
 
 const gPhase = svg.append("g")
   .attr("transform", `translate(${margin.left},${margin.top + panelH + panelGap})`);
 
 // Horizontal gridlines at canonical phase angles
-const phaseGridVals = [0, -45, -90, -135, -180, -225, -270].filter(p => p >= yPhaseLo - 5);
+const phaseGridVals = d3.range(Math.floor(yPhaseHi / 45) * 45, yPhaseLo - 5, -45).filter(p => p >= yPhaseLo - 5);
 phaseGridVals.forEach(v => {
   gPhase.append("line")
     .attr("x1", 0).attr("x2", iw)
@@ -256,23 +252,23 @@ xTickVals.forEach(fv => {
 // −180° reference line
 gPhase.append("line")
   .attr("x1", 0).attr("x2", iw)
-  .attr("y1", yPhase(-180)).attr("y2", yPhase(-180))
+  .attr("y1", yPhase(REF_PHASE)).attr("y2", yPhase(REF_PHASE))
   .attr("stroke", t.inkSoft)
   .attr("stroke-width", 1.5)
   .attr("stroke-dasharray", "6,4");
 
 gPhase.append("text")
-  .attr("x", 5).attr("y", yPhase(-180) - 5)
+  .attr("x", 5).attr("y", yPhase(REF_PHASE) - 5)
   .attr("fill", t.inkSoft).style("font-size", "12px")
-  .text("−180°");
+  .text(`${String(REF_PHASE).replace("-", "−")}°`);
 
 // Phase curve
 gPhase.append("path")
-  .datum(data)
+  .datum(pts)
   .attr("fill", "none")
   .attr("stroke", t.palette[0])
   .attr("stroke-width", 2.5)
-  .attr("d", d3.line().x(d => xScale(d.f)).y(d => yPhase(d.phase)));
+  .attr("d", d3.line().x(d => xScale(d[FREQUENCY])).y(d => yPhase(d[PHASE])));
 
 // Gain-crossover on phase panel — shows phase margin graphically
 if (fGC !== null) {
@@ -288,7 +284,7 @@ if (fGC !== null) {
     .attr("r", 5).attr("fill", t.palette[2]);
   // Bracket from phaseAtGC to −180°
   const y1 = yPhase(phaseAtGC);
-  const y2 = yPhase(-180);
+  const y2 = yPhase(REF_PHASE);
   const bx = xGC + 5;
   gPhase.append("line")
     .attr("x1", bx).attr("x2", bx)
@@ -316,7 +312,7 @@ if (fPC !== null) {
     .attr("stroke-width", 1.5)
     .attr("stroke-dasharray", "5,4");
   gPhase.append("circle")
-    .attr("cx", xPC).attr("cy", yPhase(-180))
+    .attr("cx", xPC).attr("cy", yPhase(REF_PHASE))
     .attr("r", 5).attr("fill", t.palette[3]);
 }
 
@@ -345,11 +341,11 @@ gPhase.append("text")
   .attr("x", -panelH / 2).attr("y", -72)
   .attr("text-anchor", "middle")
   .attr("fill", t.ink).style("font-size", "15px")
-  .text("Phase (°)");
+  .text(PHASE);
 
 // X-axis label (bottom of phase panel)
 gPhase.append("text")
   .attr("x", iw / 2).attr("y", panelH + 48)
   .attr("text-anchor", "middle")
   .attr("fill", t.ink).style("font-size", "15px")
-  .text("Frequency (Hz)");
+  .text(FREQUENCY);
