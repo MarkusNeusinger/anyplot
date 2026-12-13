@@ -2,51 +2,54 @@ library: echarts
 language: javascript
 specification_id: network-bipartite
 created: '2026-09-05T09:49:49Z'
-updated: '2026-09-05T10:05:02Z'
+updated: '2026-12-13T20:46:40Z'
 generated_by: claude-sonnet
-workflow_run: 33958625215
+workflow_run: 49161088043
 issue: 5247
-language_version: 22.23.2
+language_version: 22.23.5
 library_version: 6.1.0
 preview_url_light: https://storage.googleapis.com/anyplot-images/plots/network-bipartite/javascript/echarts/plot-light.png
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/network-bipartite/javascript/echarts/plot-dark.png
 preview_html_light: https://storage.googleapis.com/anyplot-images/plots/network-bipartite/javascript/echarts/plot-light.html
 preview_html_dark: https://storage.googleapis.com/anyplot-images/plots/network-bipartite/javascript/echarts/plot-dark.html
-quality_score: 92
+quality_score: 86
 review:
   strengths:
-  - Barycenter crossing-minimization (8 alternating sweeps) dramatically cleans up
-    the edge field compared to attempt 1's fixed-order 'hairball' — the bipartite
-    structure is now easy to trace.
-  - Opacity floor for low-weight edges raised from ~0.29 to 0.35, so even the weakest
-    connections stay legible on both backgrounds.
-  - Max-weight edges are highlighted in amber with a thicker stroke, giving the chart
-    a clear focal point without touching the correct Imprint categorical colors used
-    for nodes.
-  - 'emphasis.focus: ''adjacency'' with blur states on non-adjacent elements, plus
-    an edge-weight label on hover, add genuinely distinctive echarts graph-series
-    capabilities for the interactive HTML view.'
-  - Degree-weighted node sizing, correct Imprint palette order (green Researchers,
-    lavender Papers), and fully theme-adaptive chrome are preserved from attempt 1.
+  - Barycenter crossing minimization orders both columns so the edge field stays traceable.
+  - Degree-scaled node sizes make the hubs (A. Chen, D. Nakamura, Time Series Forecasting)
+    stand out while single-link nodes stay visible.
+  - Native ECharts graph series with categories for set color and legend, and emphasis.focus
+    'adjacency' with blur plus an edge-weight hover label in the HTML view.
+  - 'Theme-adaptive chrome: all text readable on both #FAF8F1 and #1A1A17; node colors
+    identical across themes.'
   weaknesses:
-  - Amber is used to flag max-weight edges, but the style guide reserves amber for
-    the warning/caution semantic role — here it functions as an unlabeled 'strongest
-    connection' highlight with no legend entry explaining it, which is a minor semantic
-    misuse of the anchor color.
-  - Visual hierarchy communicates 'these are the strongest links' but doesn't otherwise
-    interpret the network (e.g. no callout naming the most-connected hub) — DE-03
-    storytelling is good but not yet at the 'excellent, immediate insight' tier.
+  - 'VQ-05 (both): preserveAspect ''contain'' squares the 0–1 × 0–1 layout, so the
+    two columns sit only ~43 % of the width apart and bands of ~21 % of the canvas
+    stay empty left and right of the labels → spread the columns toward the label
+    margins (~25–30 % wider). Likely cause: preserveAspect: "contain" together with
+    left/right: "16%".'
+  - 'VQ-07 (both): the weight-4 edges are drawn in the amber anchor #DDCC77, whose
+    role is warning/caution, as a ''strongest link'' highlight → keep every edge in
+    the theme''s muted ink and let width/opacity alone carry weight. Likely cause:
+    lineStyle.color = weight === maxWeight ? t.amber : muted.'
+  - 'SC-04 (both): the amber color of the four weight-4 edges and the weight-scaled
+    edge width have no legend entry or direct label, so a reader cannot tell what
+    the amber or the thicker edges mean → give the weight encoding a key (e.g. a legend
+    line or a subtitle ''edge width = shared authorship credits''). Likely cause:
+    legend.data holds only the two node categories.'
+  - 'Suggestion: the max-weight emphasis could be shown with the data''s own width
+    scale alone, which needs no extra color role.'
   image_description: |-
     Light render (plot-light.png):
-      Background: Warm off-white, matches #FAF8F1 — not pure white.
-      Chrome: Title "network-bipartite · javascript · echarts · anyplot.ai" centered top in dark ink; two-item legend ("Researchers" green swatch / "Papers" lavender swatch) below it; ten researcher node labels on the left, fourteen paper node labels on the right, all in dark/soft-dark text. All chrome text is clearly readable against the light background.
-      Data: Researcher nodes are brand green (#009E73), paper nodes are lavender (#C475FD) — correct Imprint canonical order (position 1, position 2). Node size scales with degree (A. Chen and D. Nakamura are visibly the largest hubs). Edges are muted gray with width/opacity scaled by weight; the small subset of maximum-weight edges (weight=4) are highlighted in amber/gold, standing out clearly against the gray field. Compared to the prior attempt, the barycenter-ordered columns produce a much cleaner, more traceable edge field with far fewer crossings.
+      Background: warm off-white #FAF8F1.
+      Chrome: title 'network-bipartite · javascript · echarts · anyplot.ai' centered top in dark ink; legend 'Researchers' (green) / 'Papers' (lavender) below; 10 researcher labels left of the left column, 14 paper labels right of the right column, dark-grey text; all readable.
+      Data: researcher nodes #009E73, paper nodes #C475FD, sized by degree (A. Chen, D. Nakamura largest; Time Series Forecasting largest paper); 29 slightly curved grey edges with width/opacity by weight, the four weight-4 edges in pale amber. Layout is a square between the label margins, empty bands left and right.
       Legibility verdict: PASS
 
     Dark render (plot-dark.png):
-      Background: Warm near-black, matches #1A1A17 — not pure black.
-      Chrome: Same title, legend, and node labels now rendered in light/off-white and soft-light text against the dark surface. No dark-on-dark failures — every label, the title, and the legend text are clearly legible.
-      Data: Node colors are identical to the light render (#009E73 green, #C475FD lavender) — confirms only chrome flipped. Muted edge gray brightens appropriately for dark-theme contrast; amber highlight edges remain identically colored and equally prominent as in the light render.
+      Background: warm near-black #1A1A17.
+      Chrome: same title, legend and labels in light ink; no dark-on-dark text.
+      Data: node colors identical to light; edges in the lighter muted grey, amber edges the same hue and still visible.
       Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
@@ -55,99 +58,107 @@ review:
       items:
       - id: VQ-01
         name: Text Legibility
-        score: 7
+        score: 8
         max: 8
         passed: true
-        comment: Title 22px, legend 15px, node labels 14px all explicitly set and
+        comment: Title 22 px, legend 15 px, node labels 14 px set explicitly; all
           readable in both themes.
       - id: VQ-02
         name: No Overlap
         score: 6
         max: 6
         passed: true
-        comment: Barycenter crossing-minimization removed the prior hairball; no text/text
-          or text/node collisions.
+        comment: Labels sit on the outer side of each column, clear of edges and of
+          each other.
       - id: VQ-03
         name: Element Visibility
         score: 6
         max: 6
         passed: true
-        comment: Opacity floor raised to 0.35 — even the weakest edges are now legible;
-          amber highlight edges are prominent.
+        comment: Nodes 22–46 px with page-colored outline; faintest edges (opacity
+          0.425) still visible on both backgrounds.
       - id: VQ-04
         name: Color Accessibility
         score: 2
         max: 2
         passed: true
-        comment: Green/lavender/amber trio has good contrast and is CVD-safe; no red-green
-          reliance.
+        comment: Green vs lavender nodes differ in hue and lightness; CVD-safe.
       - id: VQ-05
         name: Layout & Canvas
-        score: 4
+        score: 3
         max: 4
-        passed: true
-        comment: Balanced two-column layout, generous margins, nothing clipped.
+        passed: false
+        comment: preserveAspect contain squares the layout; empty bands left and right
+          (defect line).
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
         max: 2
         passed: true
-        comment: No axes needed for a graph series; title correctly formatted.
+        comment: N/A — a network has no axes; title in mandated format.
       - id: VQ-07
         name: Palette Compliance
         score: 1
         max: 2
         passed: false
-        comment: Nodes use correct canonical Imprint order and theme-correct backgrounds,
-          but amber is used as an unlabeled 'max weight' highlight rather than its
-          designated warning/caution role.
+        comment: Nodes on Imprint positions 1 and 2, theme chrome correct, but the
+          amber anchor is used as a max-weight highlight rather than for warning (defect
+          line).
     design_excellence:
-      score: 15
+      score: 12
       max: 20
       items:
       - id: DE-01
         name: Aesthetic Sophistication
-        score: 6
+        score: 5
         max: 8
-        comment: Crossing-minimized layout plus amber-highlighted strongest edges
-          is clearly above a configured default.
+        passed: false
+        comment: 'Beyond baseline: barycenter-ordered columns and page-colored node
+          outlines give a calm, deliberate composition.'
       - id: DE-02
         name: Visual Refinement
-        score: 5
-        max: 6
-        comment: Whitespace, subtle curveness, and the cleaned-up edge field are well
-          polished.
-      - id: DE-03
-        name: Data Storytelling
         score: 4
         max: 6
-        comment: Amber highlight and hub sizing create a focal point, but the amber's
-          meaning isn't labeled in the legend.
+        passed: false
+        comment: 'Beyond baseline: crossing-minimized order, slight curveness 0.08,
+          labels on the outer side with a 10 px gap.'
+      - id: DE-03
+        name: Data Storytelling
+        score: 3
+        max: 6
+        passed: false
+        comment: The amber strongest links and hub sizing create a focal point the
+          implementation chose, but its meaning is unexplained.
     spec_compliance:
-      score: 15
+      score: 14
       max: 15
       items:
       - id: SC-01
         name: Plot Type
         score: 5
         max: 5
-        comment: Correct bipartite network graph, two node sets, cross-set-only edges.
+        passed: true
+        comment: 'Correct bipartite network: two columns, cross-set edges only.'
       - id: SC-02
         name: Required Features
         score: 4
         max: 4
-        comment: Two separated columns, category coloring, degree-encoded size, weight-encoded
-          edge width/opacity, curved edges, non-overlapping labels.
+        passed: true
+        comment: 'C1–C5 all met: separated columns, set colors with legend, degree-sized
+          nodes, curved weight-scaled edges, outer labels.'
       - id: SC-03
         name: Data Mapping
         score: 3
         max: 3
-        comment: All 10 researchers, 14 papers, and 29 edges are rendered.
+        passed: true
+        comment: Layout-positioned type; all 10 researchers, 14 papers, 29 edges drawn.
       - id: SC-04
         name: Title & Legend
-        score: 3
+        score: 2
         max: 3
-        comment: Title matches mandated format; legend labels match the two node categories.
+        passed: false
+        comment: Title correct; amber edge color and edge width have no key (defect
+          line).
     data_quality:
       score: 15
       max: 15
@@ -156,19 +167,21 @@ review:
         name: Feature Coverage
         score: 6
         max: 6
-        comment: Demonstrates node coloring, degree-based sizing, and weight-based
-          edge encoding simultaneously.
+        passed: true
+        comment: Hubs (A. Chen degree 5), single-link-ish nodes, varying weights 1–4.
       - id: DQ-02
         name: Realistic Context
         score: 5
         max: 5
-        comment: Plausible, neutral author-paper affiliation network with realistic
-          ML/AI paper topics.
+        passed: true
+        comment: Neutral author-paper affiliation network with plausible ML topics.
       - id: DQ-03
         name: Appropriate Scale
         score: 4
         max: 4
-        comment: 10x14 nodes and 29 edges sit comfortably within the spec's ranges.
+        passed: true
+        comment: 'Checked: node sizes follow degree (A. Chen 5 → largest, Time Series
+          Forecasting 3 → largest paper); 24 nodes, 29 edges within the spec range.'
     code_quality:
       score: 10
       max: 10
@@ -177,53 +190,62 @@ review:
         name: KISS Structure
         score: 3
         max: 3
-        comment: Flat procedural script; the small barycenterSort helper is justified
-          algorithmic logic, not over-engineering.
+        passed: true
+        comment: Top to bottom; barycenterSort is a pure layout helper.
       - id: CQ-02
         name: Reproducibility
         score: 2
         max: 2
-        comment: Fully deterministic, hardcoded in-memory data.
+        passed: true
+        comment: Deterministic hard-coded data.
       - id: CQ-03
         name: Clean Imports
         score: 2
         max: 2
-        comment: No imports; only the provided echarts global and tokens are used.
+        passed: true
+        comment: No imports; uses harness globals only.
       - id: CQ-04
         name: Code Elegance
         score: 2
         max: 2
-        comment: Appropriate complexity for the crossing-minimization algorithm; no
-          fake functionality.
+        passed: true
+        comment: Crossing minimization has no ECharts equivalent; no dead code.
       - id: CQ-05
         name: Output & API
         score: 1
         max: 1
-        comment: 'Correct mount-node contract, animation: false, no explicit size/devicePixelRatio.'
+        passed: true
+        comment: 'Mount-node contract, animation: false, current API.'
     library_mastery:
-      score: 9
+      score: 7
       max: 10
       items:
       - id: LM-01
         name: Idiomatic Usage
-        score: 5
-        max: 5
-        comment: Correct graph series with layout:'none', categories, per-node/per-edge
-          styling, emphasis/blur states.
-      - id: LM-02
-        name: Distinctive Features
         score: 4
         max: 5
-        comment: emphasis.focus:'adjacency' with blur states and an edge-weight hover
-          label are genuinely echarts-distinctive graph-series capabilities.
+        passed: false
+        comment: graph series with layout 'none', categories driving color and legend,
+          per-link lineStyle and value.
+      - id: LM-02
+        name: Distinctive Features
+        score: 3
+        max: 5
+        passed: false
+        comment: emphasis.focus 'adjacency' with blur states and an edge-weight label
+          on hover — ECharts graph-series features.
   verdict: APPROVED
+  model: claude-opus-5-5
+  criteria_version: qc-933b623afc.aqr-60cf7fd770.sg-461c4c05fa.lib-567e6a01f7
+  rendered_at: '2026-12-13T20:43:35Z'
 impl_tags:
   dependencies: []
   techniques:
-  - crossing-minimization
   - hover-tooltips
+  - html-export
   patterns:
   - data-generation
   dataprep: []
   styling:
   - alpha-blending
+  - edge-highlighting
