@@ -9,7 +9,19 @@ const margin = { top: 110, right: 210, bottom: 90, left: 100 };
 const iw = width - margin.left - margin.right;
 const ih = height - margin.top - margin.bottom;
 
-// --- Data: synthetic iris-like measurements (6 variables, 3 species) -------
+// Columns: set these to your data's column names
+const SPECIES = "Species"; // role: category
+const VARIABLES = [
+  "Sepal length (cm)",
+  "Sepal width (cm)",
+  "Petal length (cm)",
+  "Petal width (cm)",
+  "Sepal area (cm²)",
+  "Petal area (cm²)",
+]; // role: variable_
+
+// Data: replace this block with your own records, one object per row
+// (synthetic iris-like measurements, 6 variables, 3 species)
 // Deterministic LCG (the browser has no seeded Math.random) drives a
 // Box-Muller transform so each species clusters around realistic means.
 let seed = 42;
@@ -23,52 +35,35 @@ function gaussian(mean, std) {
   const z = Math.sqrt(-2 * Math.log(u1)) * Math.cos(2 * Math.PI * u2);
   return mean + z * std;
 }
-
-// 6 variables per observation: the 4 classic iris measurements plus 2 derived
-// area measurements (sepal_area, petal_area), giving the Andrews expansion
-// fuller use of its 4-8 recommended dimensionality.
-const species = [
-  {
-    name: "setosa",
-    n: 30,
-    means: [5.0, 3.4, 1.5, 0.2, 17.0, 0.3],
-    stds: [0.35, 0.38, 0.17, 0.11, 1.8, 0.15],
-  },
-  {
-    name: "versicolor",
-    n: 30,
-    means: [5.9, 2.8, 4.3, 1.3, 16.5, 5.6],
-    stds: [0.52, 0.31, 0.47, 0.2, 2.2, 1.0],
-  },
-  {
-    name: "virginica",
-    n: 30,
-    means: [6.6, 3.0, 5.6, 2.0, 19.8, 11.2],
-    stds: [0.64, 0.32, 0.55, 0.27, 2.6, 1.8],
-  },
+const profiles = [
+  { name: "Setosa", n: 30, means: [5.0, 3.4, 1.5, 0.2, 17.0, 0.3], stds: [0.35, 0.38, 0.17, 0.11, 1.8, 0.15] },
+  { name: "Versicolor", n: 30, means: [5.9, 2.8, 4.3, 1.3, 16.5, 5.6], stds: [0.52, 0.31, 0.47, 0.2, 2.2, 1.0] },
+  { name: "Virginica", n: 30, means: [6.6, 3.0, 5.6, 2.0, 19.8, 11.2], stds: [0.64, 0.32, 0.55, 0.27, 2.6, 1.8] },
 ];
+const data = profiles.flatMap((p) =>
+  d3.range(p.n).map(() => {
+    const row = { [SPECIES]: p.name };
+    VARIABLES.forEach((v, j) => (row[v] = gaussian(p.means[j], p.stds[j])));
+    return row;
+  })
+);
 
-const observations = [];
-for (const sp of species) {
-  for (let i = 0; i < sp.n; i++) {
-    observations.push({
-      species: sp.name,
-      values: sp.means.map((m, j) => gaussian(m, sp.stds[j])),
-    });
-  }
-}
+// Plot: reads only data and the constants above
+const groups = Array.from(new Set(data.map((d) => d[SPECIES])));
+const dims = VARIABLES.length;
 
 // Standardize each variable (z-score) so no single measurement dominates
-const dims = observations[0].values.length;
-for (let j = 0; j < dims; j++) {
-  const col = observations.map((o) => o.values[j]);
-  const mean = d3.mean(col);
-  const std = d3.deviation(col);
-  observations.forEach((o) => (o.values[j] = (o.values[j] - mean) / std));
-}
+const stats = VARIABLES.map((v) => {
+  const col = data.map((d) => d[v]).filter((x) => x != null);
+  return { mean: d3.mean(col), std: d3.deviation(col) };
+});
+const observations = data.map((d) => ({
+  group: d[SPECIES],
+  values: VARIABLES.map((v, j) => (d[v] == null ? 0 : (d[v] - stats[j].mean) / stats[j].std)),
+}));
 
 // --- Andrews curve: x1/sqrt(2) + x2 sin(t) + x3 cos(t) + x4 sin(2t) + ... --
-// General Fourier expansion so any number of standardized variables (here 6)
+// General Fourier expansion so any number of standardized variables
 // contributes alternating sin/cos terms at increasing frequency.
 function andrews(tt, v) {
   let f = v[0] / Math.SQRT2;
@@ -83,18 +78,18 @@ const N_SAMPLES = 120;
 const tSamples = d3.range(N_SAMPLES + 1).map((i) => -Math.PI + (2 * Math.PI * i) / N_SAMPLES);
 
 const curves = observations.map((o) => ({
-  species: o.species,
+  species: o.group,
   points: tSamples.map((tt) => ({ t: tt, value: andrews(tt, o.values) })),
 }));
 
-// Per-species mean curve (Andrews is linear in v, so this is the curve of the
+// Per-group mean curve (Andrews is linear in v, so this is the curve of the
 // mean vector) drawn bolder on top, giving the dense central overlap a clear
 // visual-hierarchy anchor beyond color alone.
-const meanCurves = species.map((sp) => {
-  const spValues = observations.filter((o) => o.species === sp.name).map((o) => o.values);
-  const meanValues = d3.range(dims).map((j) => d3.mean(spValues, (v) => v[j]));
+const meanCurves = groups.map((name) => {
+  const groupValues = observations.filter((o) => o.group === name).map((o) => o.values);
+  const meanValues = d3.range(dims).map((j) => d3.mean(groupValues, (v) => v[j]));
   return {
-    species: sp.name,
+    species: name,
     points: tSamples.map((tt) => ({ t: tt, value: andrews(tt, meanValues) })),
   };
 });
@@ -115,7 +110,7 @@ const y = d3
   .range([ih, 0]);
 const color = d3
   .scaleOrdinal()
-  .domain(species.map((s) => s.name))
+  .domain(groups)
   .range(t.palette);
 
 // --- Gridlines (y-axis only) -------------------------------------------------
@@ -201,21 +196,21 @@ g.selectAll("path.mean-curve")
 const legend = svg
   .append("g")
   .attr("transform", `translate(${margin.left + iw + 40},${margin.top + 20})`);
-species.forEach((sp, i) => {
+groups.forEach((name, i) => {
   const row = legend.append("g").attr("transform", `translate(0,${i * 34})`);
   row
     .append("rect")
     .attr("width", 18)
     .attr("height", 18)
     .attr("rx", 3)
-    .attr("fill", color(sp.name));
+    .attr("fill", color(name));
   row
     .append("text")
     .attr("x", 26)
     .attr("y", 14)
     .attr("fill", t.inkSoft)
     .style("font-size", "14px")
-    .text(sp.name[0].toUpperCase() + sp.name.slice(1));
+    .text(name);
 });
 
 // --- Title ---------------------------------------------------------------------
