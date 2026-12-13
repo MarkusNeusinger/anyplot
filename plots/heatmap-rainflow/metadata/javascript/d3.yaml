@@ -2,122 +2,123 @@ library: d3
 language: javascript
 specification_id: heatmap-rainflow
 created: '2026-08-25T01:00:46Z'
-updated: '2026-08-25T01:13:19Z'
+updated: '2026-12-13T10:07:20Z'
 generated_by: claude-sonnet
-workflow_run: 32795439928
+workflow_run: 49095741122
 issue: 4465
-language_version: 22.23.2
-library_version: 7.9.0
+language_version: 22.23.5
+library_version: 7.9.2
 preview_url_light: https://storage.googleapis.com/anyplot-images/plots/heatmap-rainflow/javascript/d3/plot-light.png
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/heatmap-rainflow/javascript/d3/plot-dark.png
 preview_html_light: https://storage.googleapis.com/anyplot-images/plots/heatmap-rainflow/javascript/d3/plot-light.html
 preview_html_dark: https://storage.googleapis.com/anyplot-images/plots/heatmap-rainflow/javascript/d3/plot-dark.html
-quality_score: 89
+quality_score: 87
 review:
   strengths:
-  - Dominant-cluster callout (circle + leader line + label) gives the matrix an explicit
-    focal point, directly supporting the spec's 'identifying dominant cycle combinations'
-    fatigue-analysis use case
-  - Sequential Imprint color mapping uses the same sqrt transform for both cell fill
-    and colorbar legend, so legend ticks land exactly on the pixel color they represent
-  - 'Clean, idiomatic D3: proper scaleLinear/scaleSqrt usage, single svg mount, deterministic
-    LCG + Box-Muller synthetic data generation matching the mount-node contract'
-  - Both light and dark renders are theme-correct with identical data colors and only
-    chrome (background, text, grid, frame) flipping between themes
+  - Native d3 data join draws one rect per counted bin, with half-bin padded linear
+    scales so cells sit exactly at their amplitude/mean
+  - Log count scale through the theme's t.seqFields stops, with a matched axisRight
+    colorbar on 1-2-5 ticks, separates 1-cycle bins from the 242-cycle peak in both
+    themes
+  - Zero-count bins are simply not drawn, so empty space reads as the page and is
+    never confused with a 1-cycle bin
+  - Dominant-cluster callout with a page-colour halo stays readable over the dark
+    cells
   weaknesses:
-  - Count-to-color mapping uses a sqrt transform; the spec suggests log or linear
-    specifically — sqrt is a reasonable perceptual compromise but slightly deviates
-    from the letter of the spec
-  - A few isolated single-bin spikes near the top of the teardrop envelope (e.g. around
-    amplitude 210-225 MPa) break the otherwise smooth taper — increasing cycleCount
-    or lightly smoothing the matrix would read cleaner
-  - Library Mastery is solid but generic (scaleLinear/scaleSqrt/axisBottom/axisLeft);
-    no distinctive D3 module (e.g. d3-contour, d3-interpolate color spaces beyond
-    the required Imprint stops) is showcased beyond what's required
+  - 'DQ-03 (both): the cycle mean is clamped to ±150 MPa, so tail cycles pile into
+    the outermost mean bins — the corner cells (−150…−135 and 135…150 MPa, 0–15 MPa
+    amplitude) are darker than their inner neighbours, a censoring artifact a measured
+    spectrum does not have → widen the mean range to cover the tail (about ±200 MPa)
+    or drop out-of-range cycles instead of clamping. Likely cause: Math.min/Math.max
+    clamp on mean in the Data block.'
+  - 'Suggestion: x ticks every 30 MPa would land on bin edges (−150, −120, …) and
+    make the bins easier to read off.'
   image_description: |-
     Light render (plot-light.png):
-      Background: Warm off-white, consistent with #FAF8F1 — not pure white, not dark.
-      Chrome: Title "heatmap-rainflow · javascript · d3 · anyplot.ai" is bold dark text, clearly legible. X-axis label "Mean Stress (MPa)" and Y-axis label "Stress Amplitude (MPa)" are dark and readable. Tick labels (-150 to 150 on x, 0 to 300 on y) are soft dark gray, legible against the light background. The "Dominant cluster · 242 cycles" annotation is dark bold text, fully readable, with a thin leader line and open circle marking the peak bin.
-      Data: A teardrop-shaped 20x20 binned matrix centered near mean=0, tapering from wide/dense at low amplitude to narrow/sparse at high amplitude. Colors run from Imprint green (#009E73-ish, low counts near the edges) through teal to a darker blue (highest counts near the base/center) — a continuous sequential ramp, no viridis/turbo/rainbow. Zero-count bins outside the teardrop are left as page background (blend into the light surface), matching the spec's "zero-count bins should be visually distinct" guidance. A vertical colorbar on the right labeled "Cycle count" shows the same green-to-blue ramp with numeric ticks (0-200+).
-      Legibility verdict: PASS — all text is clearly readable against the light background, no light-on-light issues.
+      Background: warm off-white #FAF8F1.
+      Chrome: bold dark title 'heatmap-rainflow · javascript · d3 · anyplot.ai'; dark axis titles 'Mean Stress (MPa)' and 'Stress Amplitude (MPa)'; soft-dark ticks −150…150 and 0…300; colorbar on the right titled 'Cycle count (log scale)' with ticks 1, 2, 5, 10, 20, 50, 100, 200; all readable.
+      Data: 20x20 teardrop matrix, light-theme imprint_seq field ramp from mint (#66E2B2, 1 cycle) through #009E73 and navy to deep plum (#351E45, ~242 cycles) at low amplitude near zero mean; empty bins left as page; haloed 'Dominant cluster · 242 cycles' callout with leader line and ring on the peak bin.
+      Legibility verdict: PASS
 
     Dark render (plot-dark.png):
-      Background: Warm near-black, consistent with #1A1A17 — not pure black, not light.
-      Chrome: Title, axis labels, and tick labels have all flipped to light/soft-white text, clearly legible against the dark background. The "Dominant cluster · 242 cycles" annotation and its leader line/circle are rendered in light ink, fully readable. Zero-count bins blend into the near-black background, same visual language as the light render.
-      Data: The teardrop matrix shape, bin boundaries, and color values are pixel-for-pixel identical to the light render — same green-to-blue Imprint sequential ramp, same "Dominant cluster · 242 cycles" peak bin and count. Only chrome (background, text, grid/frame strokes) has flipped; data colors did not change.
-      Legibility verdict: PASS — no dark-on-dark failures observed; all text and the colorbar remain fully legible against the near-black surface.
+      Background: warm near-black #1A1A17.
+      Chrome: title, axis titles, ticks and colorbar text flip to light ink; no dark-on-dark text; callout text light with dark halo.
+      Data: same cells and counts; continuous ramp uses the dark field stops, olive (#404C02) for 1-cycle bins through #009E73 to pale lavender (#CDD9FF) for the peak; olive bins remain distinct from the empty page.
+      Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
-      score: 28
+      score: 30
       max: 30
       items:
       - id: VQ-01
         name: Text Legibility
-        score: 7
+        score: 8
         max: 8
         passed: true
-        comment: All text readable in both themes; explicit font sizes (15-26px)
+        comment: Explicit px sizes (title 26, axis titles 18, ticks 16); all text
+          readable in both themes; callout text has a page-colour halo
       - id: VQ-02
         name: No Overlap
         score: 6
         max: 6
         passed: true
-        comment: No collisions between text, annotation, and cells
+        comment: No text collisions; callout sits on cells but its halo keeps it readable
       - id: VQ-03
         name: Element Visibility
-        score: 5
+        score: 6
         max: 6
         passed: true
-        comment: 20x20 matrix cells clearly visible; dominant-cluster marker small
-          but distinguishable
+        comment: 20x20 cells fill their bins; 1-count bins visible in both themes
+          (mint on light, olive on dark)
       - id: VQ-04
         name: Color Accessibility
         score: 2
         max: 2
         passed: true
-        comment: Sequential green-to-blue ramp, good contrast, no red-green reliance
+        comment: Lightness-monotone ramp, no red-green signal
       - id: VQ-05
         name: Layout & Canvas
         score: 4
         max: 4
         passed: true
-        comment: Canvas gate passed; balanced margins, no overflow or clipping
+        comment: Square canvas (gate passed), matrix fills the drawing area, colorbar
+          balanced on the right, nothing clipped
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
         max: 2
         passed: true
-        comment: Descriptive axis labels with MPa units
+        comment: Stress Amplitude (MPa) / Mean Stress (MPa) / Cycle count (log scale)
       - id: VQ-07
         name: Palette Compliance
         score: 2
         max: 2
         passed: true
-        comment: Imprint seq token used exclusively; correct theme backgrounds in
-          both renders
+        comment: t.seqFields per theme for filled cells, theme-correct backgrounds
     design_excellence:
-      score: 15
+      score: 12
       max: 20
       items:
       - id: DE-01
         name: Aesthetic Sophistication
-        score: 6
+        score: 5
         max: 8
         passed: true
-        comment: Sqrt color transform, deliberate callout, matched legend scale
+        comment: Log colorbar with hand-picked 1-2-5 ticks, haloed bold callout, clear
+          title > axis title > tick hierarchy
       - id: DE-02
         name: Visual Refinement
+        score: 3
+        max: 6
+        passed: true
+        comment: Axis domains padded by half a bin so edge cells sit flush with the
+          frame; no per-cell strokes; halo instead of a callout box
+      - id: DE-03
+        name: Data Storytelling
         score: 4
         max: 6
         passed: true
-        comment: No per-cell strokes, single outer frame; grid lines omitted deliberately
-      - id: DE-03
-        name: Data Storytelling
-        score: 5
-        max: 6
-        passed: true
-        comment: Dominant-cluster callout creates a clear focal point tied to the
-          spec's fatigue-analysis use case
+        comment: Dominant-cluster callout gives a focal point the Notes do not prescribe
     spec_compliance:
       score: 15
       max: 15
@@ -127,48 +128,52 @@ review:
         score: 5
         max: 5
         passed: true
-        comment: Correct 2D heatmap
+        comment: Binned rainflow heatmap
       - id: SC-02
         name: Required Features
         score: 4
         max: 4
         passed: true
-        comment: Colorbar, amplitude/mean axes, zero-count distinct background all
-          present
+        comment: Amplitude on y, mean on x, MPa units, sequential ramp on log scale
+          (C2), colorbar naming count, zero bins left as page (C3); all Notes bullets
+          met
       - id: SC-03
         name: Data Mapping
         score: 3
         max: 3
         passed: true
-        comment: Amplitude on y-axis, mean on x-axis as specified
+        comment: Cells at bin centers, axes fitted to the bin extent, colorbar ticks
+          readable
       - id: SC-04
         name: Title & Legend
         score: 3
         max: 3
         passed: true
-        comment: Title matches required format; colorbar labeled 'Cycle count'
+        comment: Title format correct; colorbar titled
     data_quality:
       score: 14
       max: 15
       items:
       - id: DQ-01
         name: Feature Coverage
-        score: 5
+        score: 6
         max: 6
         passed: true
-        comment: Full teardrop envelope with dominant-cluster highlight
+        comment: Full teardrop envelope from dense low-amplitude core to sparse tail,
+          empty region visible
       - id: DQ-02
         name: Realistic Context
         score: 5
         max: 5
         passed: true
-        comment: Plausible variable-amplitude fatigue load spectrum shape
+        comment: Plausible variable-amplitude stress spectrum in MPa
       - id: DQ-03
         name: Appropriate Scale
-        score: 4
+        score: 3
         max: 4
-        passed: true
-        comment: Realistic MPa ranges for stress amplitude/mean
+        passed: false
+        comment: MPa ranges plausible, but clamped means pile tail cycles into the
+          outermost mean bins (defect line)
     code_quality:
       score: 10
       max: 10
@@ -178,34 +183,35 @@ review:
         score: 3
         max: 3
         passed: true
-        comment: Flat procedural script, no unnecessary functions/classes
+        comment: Top to bottom; data IIFE with seeded generator, two short helpers
+          above use
       - id: CQ-02
         name: Reproducibility
         score: 2
         max: 2
         passed: true
-        comment: Fixed-seed LCG + Box-Muller
+        comment: Seeded LCG
       - id: CQ-03
         name: Clean Imports
         score: 2
         max: 2
         passed: true
-        comment: Only the global d3 bundle used
+        comment: Only the global d3
       - id: CQ-04
         name: Code Elegance
         score: 2
         max: 2
         passed: true
-        comment: No fake UI or simulated interactivity
+        comment: Appropriate length; d3.extent/pairs/greatest used rather than hand
+          loops
       - id: CQ-05
         name: Output & API
         score: 1
         max: 1
         passed: true
-        comment: 'Correctly mounts to #container per ANYPLOT_SIZE; animation-free
-          static draw'
+        comment: 'Mounts into #container, no animation'
     library_mastery:
-      score: 7
+      score: 6
       max: 10
       items:
       - id: LM-01
@@ -213,24 +219,31 @@ review:
         score: 4
         max: 5
         passed: true
-        comment: Proper scaleLinear/scaleSqrt/axisBottom/axisLeft/join usage
+        comment: Data join of rects, scaleLog, d3.extent/pairs/greatest, axisRight
+          with tickValues
       - id: LM-02
         name: Distinctive Features
-        score: 3
+        score: 2
         max: 5
         passed: true
-        comment: interpolateRgbBasis with matched sqrt legend scale; no additional
-          distinctive d3 modules
+        comment: Multi-stop SVG gradient built by a data join over t.seqFields, matched
+          log colorbar axis
   verdict: APPROVED
+  model: claude-opus-5-5
+  criteria_version: qc-933b623afc.aqr-60cf7fd770.sg-461c4c05fa.lib-1833aa32d7
+  rendered_at: '2026-12-13T10:04:00Z'
 impl_tags:
   dependencies: []
   techniques:
   - colorbar
   - annotations
+  - custom-colormap
+  - gradient-fill
+  - manual-ticks
   patterns:
   - data-generation
   - matrix-construction
   dataprep:
   - binning
   styling:
-  - custom-colormap
+  - minimal-chrome
