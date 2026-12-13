@@ -68,7 +68,7 @@ const line = d3
   .line()
   .x((d) => x(d[PERIOD]))
   .y((d) => y(d[RANK]))
-  .curve(d3.curveCatmullRom.alpha(0.8));
+  .curve(d3.curveBumpX);
 
 g.selectAll(".bump-line")
   .data(d3.group(ranked, (d) => d[ENTITY]))
