@@ -2,129 +2,141 @@ library: echarts
 language: javascript
 specification_id: bode-basic
 created: '2026-06-17T20:38:24Z'
-updated: '2026-06-17T20:52:51Z'
+updated: '2026-12-13T16:35:57Z'
 generated_by: claude-sonnet
-workflow_run: 27717248290
+workflow_run: 49134386072
 issue: 4411
-language_version: 22.22.3
-library_version: 5.5.1
+language_version: 22.23.5
+library_version: 6.1.0
 preview_url_light: https://storage.googleapis.com/anyplot-images/plots/bode-basic/javascript/echarts/plot-light.png
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/bode-basic/javascript/echarts/plot-dark.png
 preview_html_light: https://storage.googleapis.com/anyplot-images/plots/bode-basic/javascript/echarts/plot-light.html
 preview_html_dark: https://storage.googleapis.com/anyplot-images/plots/bode-basic/javascript/echarts/plot-dark.html
-quality_score: 90
+quality_score: 84
 review:
   strengths:
-  - Correct dual-panel Bode layout using ECharts grid[] array with proper xAxisIndex/yAxisIndex
-    routing
-  - 'All required spec features implemented: 0 dB and -180° reference lines, gain
-    margin and phase margin annotations, logarithmic shared frequency axis'
-  - Analytically correct crossover interpolation using log-space linear blending
-  - Both themes render correctly with full token mapping — no dark-on-dark failures
-  - 'Clean, deterministic code with animation: false and no network calls'
+  - 'Idiomatic ECharts multi-grid Bode layout: two grids with xAxisIndex/yAxisIndex
+    routing on native log axes that line up every frequency across panels'
+  - Axis limits computed from the data in whole decades and whole 20 dB / 90° steps,
+    so the full response is shown with readable ticks
+  - Margins computed by log-frequency interpolation of the response and annotated
+    with color-keyed markPoint callouts on elevated-surface label boxes
+  - Theme tokens threaded through every element; both renders legible with identical
+    data colors
+  - Data held as named-column records with a clear Data → Plot split, deterministic
+    and animation disabled
   weaknesses:
-  - Phase series uses palette[2] (blue) instead of palette[1] (lavender) for the second
-    data series, violating ordinal palette assignment; lavender is instead used for
-    gain-crossover reference lines — swap so phase line = palette[1] and choose a
-    different color or inkSoft for the gain crossover vertical marker
-  - Large gap between the two grid panels (~33% of vertical canvas height wasted)
-    — tighten grid layout so magnitude and phase panels together occupy closer to
-    85-90% of the canvas height; adjust top, height, and bottom in the two grid[]
-    entries accordingly
+  - 'VQ-01 (both): axis titles ''Magnitude (dB)'', ''Phase (°)'', ''Frequency (Hz)''
+    at 14 px, below the library prompt''s 16 px axis-name reference, read small beside
+    the 22 px title → 16 px (+2 px). Likely cause: nameTextStyle fontSize: 14.'
+  - 'SC-02 (both): the gain and phase margins are a dot on the curve plus a full-height
+    crossover line, not marked from the magnitude curve to the 0 dB line and from
+    the phase curve to the -180° line (C4) → draw each margin as a segment between
+    curve and reference at its crossover frequency. Likely cause: markPoint only;
+    a markLine with two coords ([pcFreq, pcMagDb] → [pcFreq, 0], [gcFreq, gcPhase]
+    → [gcFreq, -180]) is missing.'
+  - 'DQ-01 (both): three real poles at 10/100/1000 Hz give no resonance peak, while
+    the spec''s Data example asks for an underdamped pole pair with a resonance peak
+    → replace one real-pole pair with an underdamped pair (e.g. ζ ≈ 0.3) so the magnitude
+    shows a peak. Likely cause: the K_tf / pole1..pole3 transfer function.'
+  - 'Suggestion: replace the ASCII hyphen in the y tick labels (-20, -90°) with a
+    true minus to match the ''−180°'' reference label.'
   image_description: |-
     Light render (plot-light.png):
-      Background: Warm off-white (#FAF8F1) — correct theme surface
-      Chrome: Title "bode-basic · javascript · echarts · anyplot.ai" bold, centered, dark text — readable. Y-axis labels "Magnitude (dB)" and "Phase (°)" in inkSoft, readable. Shared X-axis label "Frequency (Hz)" at bottom, readable. Tick labels in inkSoft at 13px, all readable. Reference line labels "0 dB" and "−180°" at panel right edges, readable.
-      Data: Brand green (#009E73) for magnitude line; blue (#4467A3) for phase line. Red (#AE3030) circle marker with "GM = 12.2 dB" annotation. Lavender (#C475FD) circle marker with "PM = 27°" annotation. Vertical dashed lines in lavender (gain crossover) and red (phase crossover) span both panels.
+      Background: warm off-white #FAF8F1, correct.
+      Chrome: bold centered title 'bode-basic · javascript · echarts · anyplot.ai'; y-axis titles 'Magnitude (dB)', 'Phase (°)' and x-axis title 'Frequency (Hz)' in muted ink; ticks 0.1–10k on the shared log axis, -100..40 dB in 20 dB steps, -270°..0° in 90° steps; subtle major and minor log grid; all readable.
+      Data: magnitude curve brand green #009E73 flat near 29.5 dB then rolling off to about -90 dB; phase curve lavender from 0° to about -265°; dashed grey 0 dB and -180° reference lines with right-end labels; blue dashed gain-crossover vertical (~157 Hz) and red dashed phase-crossover vertical (~330 Hz) through both panels; red marker 'GM = 12.2 dB' on the magnitude curve, blue marker 'PM = 27°' on the phase curve, in boxed labels.
       Legibility verdict: PASS
 
     Dark render (plot-dark.png):
-      Background: Warm near-black (#1A1A17) — correct dark surface
-      Chrome: Title and all text flip to light values — clearly readable against dark background. No dark-on-dark failures detected. Grid lines remain subtle. Reference line labels "0 dB" and "−180°" visible in muted light tone.
-      Data: Data colors identical to light render — brand green magnitude, blue phase, red GM marker, lavender PM marker. Colors are clearly distinguishable from the dark background.
+      Background: warm near-black #1A1A17, correct.
+      Chrome: title, axis titles and ticks flip to light ink, all readable; no dark-on-dark text; grid subtle but visible.
+      Data: identical colors to the light render (green magnitude, lavender phase, red GM, blue PM); callout boxes on the dark elevated surface remain readable.
       Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
-      score: 27
+      score: 29
       max: 30
       items:
       - id: VQ-01
         name: Text Legibility
         score: 7
         max: 8
-        passed: true
-        comment: All text clearly set and readable in both themes; large inter-panel
-          gap slightly wastes vertical real estate
+        passed: false
+        comment: All text readable in both themes; axis titles at 14 px sit below
+          the library prompt's 16 px reference and read small beside the 22 px title
+          (defect line)
       - id: VQ-02
         name: No Overlap
         score: 6
         max: 6
         passed: true
-        comment: No text overlaps with other text or data elements
+        comment: No text collides with text or data; GM/PM callouts sit clear of the
+          curves
       - id: VQ-03
         name: Element Visibility
         score: 6
         max: 6
         passed: true
-        comment: 3px lines prominent; 12px circle markers clearly visible; appropriate
-          for 600-point line chart
+        comment: 3 px response curves, 12 px margin markers with page-colored ring,
+          dashed reference and crossover lines all clearly visible in both themes
       - id: VQ-04
         name: Color Accessibility
         score: 2
         max: 2
         passed: true
-        comment: Imprint palette is CVD-safe; red and green serve distinct roles with
-          redundant label encoding
+        comment: Green/lavender curves and red/blue margin markers differ in lightness
+          and hue; each margin is also labelled in text
       - id: VQ-05
         name: Layout & Canvas
-        score: 3
+        score: 4
         max: 4
         passed: true
-        comment: Canvas gate passed (landscape 3200x1800); inter-panel gap consumes
-          ~33% of canvas height — tighten grids
+        comment: Panels fill the canvas with a compact gap between them; nothing cut
+          off
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
         max: 2
         passed: true
-        comment: All axes labeled with units; title correctly formatted
+        comment: Magnitude (dB), Phase (°), Frequency (Hz) — descriptive with units;
+          title correct
       - id: VQ-07
         name: Palette Compliance
-        score: 1
+        score: 2
         max: 2
-        passed: false
-        comment: Background tokens correct. First series correctly uses palette[0]
-          (#009E73). Phase series uses palette[2] (blue), skipping palette[1] (lavender)
-          which is used for gain-crossover reference line instead — ordinal violation
+        passed: true
+        comment: 'Magnitude #009E73 (position 1), phase palette[1] lavender (position
+          2); backgrounds #FAF8F1 / #1A1A17; theme-correct chrome'
     design_excellence:
-      score: 14
+      score: 11
       max: 20
       items:
       - id: DE-01
         name: Aesthetic Sophistication
-        score: 6
+        score: 5
         max: 8
-        passed: true
-        comment: 'Above default: styled callout boxes on annotations; distinct semantic
-          colors for GM vs PM; vertical crossover lines span both panels'
+        passed: false
+        comment: 'Above baseline: margin labels in elevated-surface callout boxes
+          with bold text in the marker''s color, each margin keyed to its own color
+          across marker, label and crossover line'
       - id: DE-02
         name: Visual Refinement
-        score: 4
+        score: 3
         max: 6
-        passed: true
-        comment: 'Above default: minor tick lines for log scale; major/minor grid
-          line weight hierarchy; inkSoft token hierarchy. Deduction: oversized inter-panel
-          gap'
+        passed: false
+        comment: 'Above baseline: major/minor log grid weight hierarchy, whole-decade
+          x limits and whole-step y limits computed from the data, compact two-panel
+          spacing'
       - id: DE-03
         name: Data Storytelling
-        score: 4
+        score: 3
         max: 6
-        passed: true
-        comment: 'Above default: gain/phase margin are central narrative, clearly
-          highlighted; vertical crossover lines connect panels visually. Could add
-          system description annotation'
+        passed: false
+        comment: Crossover verticals spanning both panels tie each margin to its counterpart
+          curve, letting the reader follow GM and PM across panels
     spec_compliance:
-      score: 15
+      score: 14
       max: 15
       items:
       - id: SC-01
@@ -132,54 +144,56 @@ review:
         score: 5
         max: 5
         passed: true
-        comment: 'Correct Bode plot: dual-panel magnitude + phase vs logarithmic frequency'
+        comment: Correct standard Bode plot of one system; no extra layers beyond
+          the Notes' reference lines and margin markings
       - id: SC-02
         name: Required Features
-        score: 4
+        score: 3
         max: 4
-        passed: true
-        comment: Dual panels, log frequency axis, 0 dB reference, -180 reference,
-          gain margin, phase margin, grid lines — all present
+        passed: false
+        comment: 'Dual panel, shared log axis, 0 dB and -180° references, both margins
+          annotated; C4 missed: neither margin is drawn as a segment from the curve
+          to its reference line (defect line)'
       - id: SC-03
         name: Data Mapping
         score: 3
         max: 3
         passed: true
-        comment: Frequency on X (log), magnitude dB on top Y, phase degrees on bottom
-          Y; 600 log-spaced points 0.1-10000 Hz
+        comment: Frequency log x, dB and degrees on y; axes cover all data (-100..40
+          dB, -270..0°) with regular 20 dB / 90° ticks
       - id: SC-04
         name: Title & Legend
         score: 3
         max: 3
         passed: true
-        comment: 'Title: bode-basic · javascript · echarts · anyplot.ai ✓; no standalone
-          legend needed — Y-axes and annotations identify all elements'
+        comment: Title format correct; single series per panel, no legend needed (N/A)
     data_quality:
-      score: 15
+      score: 14
       max: 15
       items:
       - id: DQ-01
         name: Feature Coverage
-        score: 6
+        score: 5
         max: 6
-        passed: true
-        comment: Shows magnitude rolloff, phase rolloff, gain margin, phase margin,
-          gain crossover, phase crossover — complete Bode analysis
+        passed: false
+        comment: Roll-off, phase drop through -180°, both margins shown; no resonance
+          peak although the spec's Data example asks for an underdamped pole pair
+          (defect line)
       - id: DQ-02
         name: Realistic Context
         score: 5
         max: 5
         passed: true
-        comment: Three-pole open-loop TF (poles at 10, 100, 1000 Hz, DC gain ~29.5
-          dB) is physically plausible and neutral; GM=12.2 dB, PM=27° are realistic
-          stability margins
+        comment: Three-pole open-loop transfer function with plausible poles and DC
+          gain — neutral engineering context
       - id: DQ-03
         name: Appropriate Scale
         score: 4
         max: 4
         passed: true
-        comment: Y-axis ranges (-70 to 40 dB; -270 to 0 deg) contain data with breathing
-          room; X-axis 0.1-10000 Hz covers all rolloff regions
+        comment: Checked GM = 12.2 dB and PM = 27° fall out of the interpolation of
+          the computed response and match the render (GM marker at -12.2 dB, PM marker
+          at -153°)
     code_quality:
       score: 10
       max: 10
@@ -189,64 +203,66 @@ review:
         score: 3
         max: 3
         passed: true
-        comment: Flat procedural code; no unnecessary functions or classes
+        comment: 'Top-to-bottom: tokens, constants, data, limits, crossover, option;
+          short helpers (refLine, marginPoint, logLabel) above use'
       - id: CQ-02
         name: Reproducibility
         score: 2
         max: 2
         passed: true
-        comment: 'Fully deterministic: fixed analytical transfer function with fixed
-          parameters'
+        comment: Deterministic analytic data
       - id: CQ-03
         name: Clean Imports
         score: 2
         max: 2
         passed: true
-        comment: Uses only harness-provided globals (window.ANYPLOT_TOKENS, window.echarts)
+        comment: Only harness globals used
       - id: CQ-04
         name: Code Elegance
         score: 2
         max: 2
         passed: true
-        comment: 'animation: false set; log-space crossover interpolation is domain-appropriate;
-          conditional spread for markLine data is clean'
+        comment: Appropriate complexity; crossover interpolation is domain logic with
+          no built-in equivalent
       - id: CQ-05
         name: Output & API
         score: 1
         max: 1
         passed: true
-        comment: No manual file writes; harness produces both PNG and HTML for both
-          themes; landscape orientation set
+        comment: 'Mounts on #container, animation: false, harness saves plot-{theme}.png/.html'
     library_mastery:
-      score: 9
+      score: 6
       max: 10
       items:
       - id: LM-01
         name: Idiomatic Usage
-        score: 5
-        max: 5
-        passed: true
-        comment: Uses grid[] array for multi-panel, xAxisIndex/yAxisIndex series routing,
-          markLine with dynamic data, markPoint with styled labels, minorTick/minorSplitLine
-          — all canonical ECharts patterns
-      - id: LM-02
-        name: Distinctive Features
         score: 4
         max: 5
-        passed: true
-        comment: 'Native log-type axis, multi-grid layout, conditional markLine/markPoint
-          with full styling. Minor deduction: log formatter uses hand-coded lookup
-          rather than built-in formatter utilities'
+        passed: false
+        comment: Idiomatic multi-grid with xAxisIndex/yAxisIndex routing, markLine/markPoint
+          on series, native log axes
+      - id: LM-02
+        name: Distinctive Features
+        score: 2
+        max: 5
+        passed: false
+        comment: Log-axis minorTick/minorSplitLine and styled markPoint labels with
+          backgroundColor callouts
   verdict: APPROVED
+  model: claude-opus-5-5
+  criteria_version: qc-933b623afc.aqr-60cf7fd770.sg-461c4c05fa.lib-567e6a01f7
+  rendered_at: '2026-12-13T16:32:45Z'
 impl_tags:
   dependencies: []
   techniques:
-  - annotations
   - subplots
-  - manual-ticks
+  - annotations
+  - layer-composition
   - html-export
   patterns:
   - data-generation
-  dataprep: []
+  dataprep:
+  - interpolation
   styling:
+  - minimal-chrome
   - grid-styling
