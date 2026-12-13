@@ -7,6 +7,7 @@
 const t = window.ANYPLOT_TOKENS;
 const { width, height } = window.ANYPLOT_SIZE;
 
+// Data: a generated maze, built in memory from a seed and a grid size
 // --- Deterministic PRNG (mulberry32) — browser has no seeded Math.random ----
 const mulberry32 = (seed) => () => {
   seed |= 0;
@@ -61,6 +62,7 @@ while (stack.length > 0) {
   stack.push({ col: next.col, row: next.row });
 }
 
+// Plot: reads only the generated cells, cols and rows
 // --- Layout -------------------------------------------------------------
 const margin = { top: 120, right: 70, bottom: 80, left: 70 };
 const availableWidth = width - margin.left - margin.right;
