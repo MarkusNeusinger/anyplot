@@ -1,35 +1,33 @@
 // anyplot.ai
 // histogram-density: Density Histogram
-// Library: echarts 6.1.0 | JavaScript 22.23.2
-// Quality: 92/100 | Created: 2026-09-05
+// Library: echarts 6.1.0 | JavaScript 22.23.5
+// Quality: 84/100 | Updated: 2026-12-13
 
 //# anyplot-orientation: landscape
 const t = window.ANYPLOT_TOKENS;
 
-// --- Data (in-memory, deterministic) ---------------------------------------
-// Reaction times (ms) from a simulated cognitive-task experiment, n=600.
-function lcg(seed) {
-  let state = seed;
-  return () => {
+// Columns: set these to your data's column names
+const REACTION_TIME = "Reaction Time (ms)"; // role: values
+
+// Data: replace this block with your own records, one object per row.
+// Simulated reaction times from a cognitive-task experiment, n=600 (seeded LCG).
+const data = (() => {
+  let state = 42;
+  const rand = () => {
     state = (state * 1664525 + 1013904223) % 4294967296;
     return state / 4294967296;
   };
-}
-const rand = lcg(42);
+  return Array.from({ length: 600 }, () => {
+    const u1 = Math.max(rand(), 1e-12);
+    const u2 = rand();
+    const z = Math.sqrt(-2 * Math.log(u1)) * Math.cos(2 * Math.PI * u2);
+    return { [REACTION_TIME]: 620 + 85 * z };
+  });
+})();
 
-function randomNormal() {
-  const u1 = Math.max(rand(), 1e-12);
-  const u2 = rand();
-  return Math.sqrt(-2 * Math.log(u1)) * Math.cos(2 * Math.PI * u2);
-}
-
-const sampleCount = 600;
-const trueMean = 620;
-const trueStd = 85;
-const reactionTimes = Array.from(
-  { length: sampleCount },
-  () => trueMean + trueStd * randomNormal(),
-);
+// Plot: reads only data and the constants above
+const reactionTimes = data.map((d) => d[REACTION_TIME]).filter((v) => v != null);
+const sampleCount = reactionTimes.length;
 
 // Sample statistics feed the theoretical PDF overlay (goodness-of-fit check).
 const sampleMean = reactionTimes.reduce((a, b) => a + b, 0) / sampleCount;
@@ -37,7 +35,7 @@ const variance =
   reactionTimes.reduce((a, b) => a + (b - sampleMean) ** 2, 0) / sampleCount;
 const sampleStd = Math.sqrt(variance);
 
-// --- Binning: normalize so total bar area == 1 (density, not raw count) ----
+// Binning: normalize so total bar area == 1 (density, not raw count)
 const binCount = 20;
 const minValue = Math.min(...reactionTimes);
 const maxValue = Math.max(...reactionTimes);
@@ -92,7 +90,7 @@ chart.setOption({
   xAxis: {
     type: "category",
     data: binLabels,
-    name: "Reaction Time (ms)",
+    name: REACTION_TIME,
     nameLocation: "center",
     nameGap: 45,
     nameTextStyle: { color: t.ink, fontSize: 16 },
