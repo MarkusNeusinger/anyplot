@@ -1,33 +1,47 @@
 // anyplot.ai
 // line-retention-cohort: User Retention Curve by Cohort
-// Library: echarts 5.5.1 | JavaScript 22.22.3
-// Quality: 87/100 | Created: 2026-06-20
+// Library: echarts 6.1.0 | JavaScript 22.23.5
+// Quality: 89/100 | Updated: 2026-12-13
 
 const t = window.ANYPLOT_TOKENS;
 
-// Monthly sign-up cohorts tracked weekly for 12 weeks (improving retention over time)
-const cohorts = [
+// Columns: set these to your data's column names
+const COHORT = "Cohort"; // role: cohort
+const COHORT_SIZE = "Cohort size"; // role: cohort_size
+const WEEK = "Week since signup"; // role: time_period
+const RETENTION = "Retention (%)"; // role: retention_rate
+
+// Data: monthly sign-up cohorts tracked weekly for 12 weeks (improving retention over time)
+const profiles = [
   { label: "Jan 2025", size: 1245, decay: 0.28, floor: 12 },
   { label: "Feb 2025", size: 1389, decay: 0.24, floor: 15 },
   { label: "Mar 2025", size: 1502, decay: 0.21, floor: 18 },
   { label: "Apr 2025", size: 1678, decay: 0.18, floor: 22 },
   { label: "May 2025", size: 1834, decay: 0.15, floor: 26 },
 ];
+const data = profiles.flatMap((p) =>
+  Array.from({ length: 13 }, (_, week) => ({
+    [COHORT]: p.label,
+    [COHORT_SIZE]: p.size,
+    [WEEK]: week,
+    [RETENTION]: Math.round((p.floor + (100 - p.floor) * Math.exp(-p.decay * week)) * 10) / 10,
+  })),
+);
 
-const weeks = Array.from({ length: 13 }, (_, i) => i); // weeks 0–12
-
-function retentionAt(week, decay, floor) {
-  return Math.round((floor + (100 - floor) * Math.exp(-decay * week)) * 10) / 10;
-}
+// Plot: reads only data and the constants above
+const cohorts = [...new Set(data.map((d) => d[COHORT]))];
+const weeks = [...new Set(data.map((d) => d[WEEK]))];
+const BENCHMARK = 20; // retention threshold the reference line marks
 
 // Older cohorts: thinner + less opaque; newer cohorts: thicker + more prominent
-const series = cohorts.map(function (c, i) {
-  const lineWidth = 2 + i * 0.5;              // 2 … 4 px
-  const opacity = Math.min(0.45 + i * 0.14, 1); // 0.45 … 1.0
+const series = cohorts.map((cohort, i) => {
+  const rows = data.filter((d) => d[COHORT] === cohort);
+  const lineWidth = 2 + i * 0.5;
+  const opacity = Math.min(0.55 + i * 0.12, 1);
   const obj = {
-    name: c.label + " (n=" + c.size.toLocaleString() + ")",
+    name: cohort + " (n=" + rows[0][COHORT_SIZE].toLocaleString("en-US") + ")",
     type: "line",
-    data: weeks.map(function (w) { return retentionAt(w, c.decay, c.floor); }),
+    data: weeks.map((w) => rows.find((d) => d[WEEK] === w)?.[RETENTION] ?? null),
     lineStyle: { color: t.palette[i], width: lineWidth, opacity: opacity },
     itemStyle: { color: t.palette[i] },
     symbol: "circle",
@@ -35,27 +49,29 @@ const series = cohorts.map(function (c, i) {
     smooth: 0.3,
     endLabel: {
       show: true,
-      formatter: function () { return c.label; },
+      formatter: () => cohort,
       color: t.palette[i],
-      fontSize: 12,
+      fontSize: 13,
       fontWeight: "bold",
       distance: 8,
+      // lift a label that would sit on the benchmark line
+      offset: [0, Math.abs(rows[rows.length - 1][RETENTION] - BENCHMARK) < 3 ? -14 : 0],
     },
     emphasis: {
       focus: "series",
       lineStyle: { width: lineWidth + 2, opacity: 1 },
     },
   };
-  // Attach 20% benchmark reference line to the newest cohort only
+  // Attach the benchmark reference line to the newest cohort only
   if (i === cohorts.length - 1) {
     obj.markLine = {
       silent: true,
       symbol: "none",
-      data: [{ yAxis: 20 }],
+      data: [{ yAxis: BENCHMARK }],
       lineStyle: { type: "dashed", color: t.inkSoft, width: 1.5 },
       label: {
-        position: "insideEndBottom",
-        formatter: "20% benchmark",
+        position: "insideStartTop",
+        formatter: BENCHMARK + "% benchmark",
         color: t.inkSoft,
         fontSize: 14,
       },
@@ -87,13 +103,9 @@ chart.setOption({
   },
   tooltip: {
     trigger: "axis",
-    formatter: function (params) {
-      var html = "<b>Week " + params[0].axisValue + "</b><br/>";
-      params.forEach(function (p) {
-        html += p.marker + " " + p.seriesName + ": <b>" + p.value + "%</b><br/>";
-      });
-      return html;
-    },
+    formatter: (params) =>
+      "<b>Week " + params[0].axisValue + "</b><br/>" +
+      params.map((p) => p.marker + " " + p.seriesName + ": <b>" + p.value + "%</b>").join("<br/>"),
   },
   grid: {
     left: 90,
@@ -103,7 +115,7 @@ chart.setOption({
   },
   xAxis: {
     type: "category",
-    name: "Week since signup",
+    name: WEEK,
     nameLocation: "middle",
     nameGap: 44,
     nameTextStyle: { color: t.inkSoft, fontSize: 14 },
@@ -115,7 +127,7 @@ chart.setOption({
   },
   yAxis: {
     type: "value",
-    name: "Retention (%)",
+    name: RETENTION,
     nameLocation: "middle",
     nameGap: 60,
     nameTextStyle: { color: t.inkSoft, fontSize: 14 },

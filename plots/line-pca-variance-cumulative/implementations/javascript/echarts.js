@@ -1,7 +1,7 @@
 // anyplot.ai
 // line-pca-variance-cumulative: Cumulative Explained Variance for PCA Component Selection
 // Library: echarts 6.1.0 | JavaScript 22.23.5
-// Quality: 86/100 | Updated: 2026-12-13
+// Quality: 87/100 | Updated: 2026-12-13
 
 const t = window.ANYPLOT_TOKENS;
 
@@ -111,7 +111,6 @@ chart.setOption({
       markPoint: {
         symbol: "circle",
         symbolSize: 16,
-        symbolOffset: [16, -16],
         itemStyle: { color: t.pageBg, borderColor: t.ink, borderWidth: 3 },
         label: {
           show: true,

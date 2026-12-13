@@ -2,9 +2,9 @@ library: echarts
 language: javascript
 specification_id: line-pca-variance-cumulative
 created: '2026-08-26T07:21:57Z'
-updated: '2026-12-13T20:03:53Z'
+updated: '2026-12-13T20:10:37Z'
 generated_by: claude-sonnet
-workflow_run: 49156578879
+workflow_run: 49157266770
 issue: 4131
 language_version: 22.23.5
 library_version: 6.1.0
@@ -12,40 +12,35 @@ preview_url_light: https://storage.googleapis.com/anyplot-images/plots/line-pca-
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/line-pca-variance-cumulative/javascript/echarts/plot-dark.png
 preview_html_light: https://storage.googleapis.com/anyplot-images/plots/line-pca-variance-cumulative/javascript/echarts/plot-light.html
 preview_html_dark: https://storage.googleapis.com/anyplot-images/plots/line-pca-variance-cumulative/javascript/echarts/plot-dark.html
-quality_score: 86
+quality_score: 87
 review:
   strengths:
   - 'Idiomatic ECharts composition: line and bar series on one category axis, markLine
     for the dashed 90/95% thresholds with insideEndTop labels, markPoint for the elbow'
+  - Elbow ring sits exactly on the curve's own n=6 marker, with a bold label above
+    it
   - 'Clear hierarchy: muted translucent individual-variance bars recede behind the
-    #009E73 cumulative curve with a faint area wash'
+    #009E73 cumulative curve'
   - Theme tokens threaded through every chrome element; both renders fully legible,
     categorical green identical
   - 'Deterministic, correctly normalized spectrum: cumulative curve monotone and ending
-    at exactly 100%, elbow detected by a kneedle heuristic'
-  - Data and column roles exposed as named constants (COMPONENT, RATIO, THRESHOLDS)
-    so the plot block reads only data
+    at exactly 100%, elbow found by a kneedle heuristic'
   weaknesses:
-  - 'SC-02 (both): the elbow ring is drawn offset about 16 px right and 16 px up from
-    the curve''s own n=6 marker, floating beside the curve instead of on it (spec:
-    ''on the curve''s own marker for that component count'') → centre the ring on
-    the n=6 data marker (offset 0, 0). Likely cause: markPoint symbolOffset: [16,
-    -16].'
   - 'Suggestion: the area wash starts at the centre of category 1, so the left half
     of the first bar shows a different tone than its right half; starting the fill
-    at the axis edge (boundaryGap) or dropping it would remove the seam.'
+    at the axis edge or dropping it would remove the seam.'
   - 'Suggestion: an optional 99% threshold line would show the long tail''s cost.'
   image_description: |-
     Light render (plot-light.png):
       Background: warm off-white #FAF8F1, not pure white.
-      Chrome: bold dark title 'line-pca-variance-cumulative · javascript · echarts · anyplot.ai' centred; legend 'Cumulative variance' (green line+dot) and 'Individual variance' (grey swatch) below; axis names 'Number of Components' and 'Explained Variance (%)' in dark ink; ticks 1-15 and 0%-100% in soft ink; subtle horizontal grid. All readable.
-      Data: #009E73 cumulative line with 15 circle markers rising from ~23% to 100%, faint green area wash; dashed grey 90% and 95% lines labelled at the right end; hollow black ring with bold 'Elbow (n=6)' label sitting up-right of the n=6 marker; translucent grey bars of individual variance decaying from ~23% to <1%.
+      Chrome: bold dark title 'line-pca-variance-cumulative · javascript · echarts · anyplot.ai' centred; legend 'Cumulative variance' (green line+dot) and 'Individual variance' (grey swatch) below it; axis names 'Number of Components' and 'Explained Variance (%)' in dark ink; ticks 1-15 and 0%-100% in soft ink; subtle horizontal grid. All readable.
+      Data: #009E73 cumulative line with 15 circle markers rising from ~23% to 100% with a faint green area wash; dashed grey 90% and 95% lines labelled '90% threshold' / '95% threshold' at the right end; hollow dark ring centred on the n=6 marker (~79%) with bold 'Elbow (n=6)' above; translucent grey bars of individual variance decaying from ~23% to under 1%.
       Legibility verdict: PASS
 
     Dark render (plot-dark.png):
       Background: warm near-black #1A1A17, not pure black.
       Chrome: title, axis names and legend in light ink, ticks in light-grey soft ink; grid subtle but visible. No dark-on-dark text.
-      Data: green line, markers and area identical in hue to light; threshold lines and labels light grey; elbow ring white; bars a darker grey-green, clearly visible.
+      Data: green line, markers and area identical in hue to the light render; threshold lines and labels light grey; elbow ring light, centred on the n=6 marker; bars a darker grey-green, clearly visible.
       Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
@@ -57,7 +52,7 @@ review:
         score: 8
         max: 8
         passed: true
-        comment: Title 22, axis names 16, ticks 14, legend 15, threshold/elbow labels
+        comment: Title 22, axis names 16, ticks 14, legend/threshold/elbow labels
           15 - at the library prompt's sizes; readable in both themes
       - id: VQ-02
         name: No Overlap
@@ -65,15 +60,14 @@ review:
         max: 6
         passed: true
         comment: No text collides with text or data; threshold labels sit clear above
-          their lines at the right edge
+          their lines at the right edge, elbow label clear of the curve
       - id: VQ-03
         name: Element Visibility
         score: 6
         max: 6
         passed: true
-        comment: 15 markers at symbolSize 11 on a 3.5 px line, clearly visible; bars
-          visible, the late ones small because their values are small; legend glyphs
-          match marks in both themes
+        comment: 15 markers at symbolSize 11 on a 3.5 px line; bars visible; legend
+          glyphs match marks in both themes
       - id: VQ-04
         name: Color Accessibility
         score: 2
@@ -86,8 +80,8 @@ review:
         score: 4
         max: 4
         passed: true
-        comment: Plot fills the canvas with balanced margins; nothing cut off; title
-          ~70% width, axis names balanced
+        comment: 3200x1800 canvas well used, balanced margins, nothing cut off; title
+          ~70% width
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
@@ -100,9 +94,8 @@ review:
         score: 2
         max: 2
         passed: true
-        comment: 'Cumulative line #009E73 in both themes; bars in a muted ink-soft
-          tone fit the muted anchor''s role (behind the data); backgrounds #FAF8F1
-          / #1A1A17'
+        comment: 'Cumulative line #009E73 in both themes; bars in muted ink-soft;
+          backgrounds #FAF8F1 / #1A1A17'
     design_excellence:
       score: 11
       max: 20
@@ -111,27 +104,25 @@ review:
         name: Aesthetic Sophistication
         score: 5
         max: 8
-        passed: true
-        comment: 'Beyond baseline: a deliberate ink/ink-soft hierarchy with a bold
-          elbow label and a faint 6% green area wash that anchors the curve without
-          competing'
+        passed: false
+        comment: 'Beyond baseline: deliberate ink/ink-soft hierarchy with a bold elbow
+          label and a faint 6% green area wash under the curve'
       - id: DE-02
         name: Visual Refinement
         score: 3
         max: 6
-        passed: true
-        comment: 'Beyond baseline: y-axis line and x ticks removed, horizontal-only
-          grid, threshold labels placed insideEndTop at the right edge out of the
-          curve''s way'
+        passed: false
+        comment: 'Beyond baseline: threshold labels placed insideEndTop at the right
+          edge, out of the curve''s way; x ticks removed'
       - id: DE-03
         name: Data Storytelling
         score: 3
         max: 6
-        passed: true
-        comment: 'Chosen hierarchy: muted translucent bars recede behind the green
-          cumulative curve, which reads as the focal element'
+        passed: false
+        comment: 'Chosen hierarchy: translucent bars recede behind the green cumulative
+          curve, which is the focal element'
     spec_compliance:
-      score: 14
+      score: 15
       max: 15
       items:
       - id: SC-01
@@ -143,12 +134,12 @@ review:
           overlay
       - id: SC-02
         name: Required Features
-        score: 3
+        score: 4
         max: 4
         passed: true
-        comment: Cumulative curve, % axis 0-100, dashed 90/95% lines, markers at every
-          count, x starts at 1, bars named in legend - but the elbow ring is offset
-          [16,-16] px off the curve's own n=6 marker (C4, defect line)
+        comment: Elbow ring centred on the curve's own n=6 marker (C4); cumulative
+          curve, % axis 0-100, dashed 90/95% lines, markers at every count, x starts
+          at 1, bars named in legend - all present
       - id: SC-03
         name: Data Mapping
         score: 3
@@ -161,7 +152,7 @@ review:
         score: 3
         max: 3
         passed: true
-        comment: Mandated title format; legend entries 'Cumulative variance' / 'Individual
+        comment: Mandated title format; legend 'Cumulative variance' / 'Individual
           variance' match the series
     data_quality:
       score: 15
@@ -172,14 +163,15 @@ review:
         score: 6
         max: 6
         passed: true
-        comment: Steep rise then flat approach, both threshold crossings (90% between
-          8 and 9, 95% between 10 and 11), detectable elbow, individual bars
+        comment: Steep rise then flat approach, 90% crossed between 8 and 9, 95% between
+          10 and 11, detectable elbow, individual bars
       - id: DQ-02
         name: Realistic Context
         score: 5
         max: 5
         passed: true
-        comment: Neutral, plausible geometric eigenvalue spectrum of a 15-sensor array
+        comment: Neutral, plausible eigenvalue spectrum of a 15-sensor industrial
+          monitoring array
       - id: DQ-03
         name: Appropriate Scale
         score: 4
@@ -209,7 +201,7 @@ review:
         score: 2
         max: 2
         passed: true
-        comment: No imports; uses the harness globals only
+        comment: No imports; harness globals only
       - id: CQ-04
         name: Code Elegance
         score: 2
@@ -222,7 +214,7 @@ review:
         score: 1
         max: 1
         passed: true
-        comment: Mount-node contract, animation:false, init without size or devicePixelRatio
+        comment: Mount-node contract, animation:false, current echarts.init API
     library_mastery:
       score: 6
       max: 10
@@ -231,30 +223,30 @@ review:
         name: Idiomatic Usage
         score: 4
         max: 5
-        passed: true
-        comment: Idiomatic line+bar composition on a shared category axis, markLine
-          for thresholds, markPoint for the elbow, string formatter for % ticks
+        passed: false
+        comment: Line+bar composition on a shared category axis, markLine for thresholds,
+          markPoint for the elbow, string formatter for % ticks
       - id: LM-02
         name: Distinctive Features
         score: 2
         max: 5
         passed: false
         comment: ECharts-specific markLine with insideEndTop label placement and a
-          styled markPoint ring beyond the mandated setup
+          styled markPoint ring
   verdict: APPROVED
   model: claude-opus-5-5
   criteria_version: qc-933b623afc.aqr-60cf7fd770.sg-461c4c05fa.lib-567e6a01f7
-  rendered_at: '2026-12-13T20:00:47Z'
+  rendered_at: '2026-12-13T20:07:44Z'
 impl_tags:
   dependencies: []
   techniques:
   - annotations
-  - layer-composition
+  - reference-lines
+  - dual-chart-overlay
   patterns:
   - data-generation
   dataprep:
   - cumulative-sum
-  - normalization
   styling:
   - alpha-blending
   - minimal-chrome
