@@ -1,7 +1,7 @@
 // anyplot.ai
 // bar-spine: Spine Plot for Two-Variable Proportions
 // Library: d3 7.9.0 | JavaScript 22.23.2
-// Quality: 92/100 | Updated: 2026-09-27
+// Quality: pending | Updated: 2026-12-13
 
 const t = window.ANYPLOT_TOKENS;
 const { width, height } = window.ANYPLOT_SIZE;
@@ -26,17 +26,45 @@ const contrast = (hexA, hexB) => {
 const textColorFor = (bgHex) =>
   contrast(bgHex, DARK_TXT) >= contrast(bgHex, LIGHT_TXT) ? DARK_TXT : LIGHT_TXT;
 
-// --- Data: clinical trial outcome by dosage group (in-memory, deterministic) -
+// Columns: set these to your data's column names
+const GROUP = "Dosage group"; // role: x_category
+const OUTCOME = "Outcome"; // role: fill_category
+const COUNT = "Patients"; // role: count
+
+// Data: clinical trial outcome by dosage group (one row per group x outcome)
 const data = [
-  { category: "Placebo", n: 120, counts: { Improved: 24, "No Change": 60, Worsened: 36 } },
-  { category: "Low Dose", n: 95, counts: { Improved: 43, "No Change": 38, Worsened: 14 } },
-  { category: "Medium Dose", n: 150, counts: { Improved: 98, "No Change": 37, Worsened: 15 } },
-  { category: "High Dose", n: 80, counts: { Improved: 52, "No Change": 18, Worsened: 10 } },
+  { [GROUP]: "Placebo", [OUTCOME]: "Improved", [COUNT]: 24 },
+  { [GROUP]: "Placebo", [OUTCOME]: "No Change", [COUNT]: 60 },
+  { [GROUP]: "Placebo", [OUTCOME]: "Worsened", [COUNT]: 36 },
+  { [GROUP]: "Low Dose", [OUTCOME]: "Improved", [COUNT]: 43 },
+  { [GROUP]: "Low Dose", [OUTCOME]: "No Change", [COUNT]: 38 },
+  { [GROUP]: "Low Dose", [OUTCOME]: "Worsened", [COUNT]: 14 },
+  { [GROUP]: "Medium Dose", [OUTCOME]: "Improved", [COUNT]: 98 },
+  { [GROUP]: "Medium Dose", [OUTCOME]: "No Change", [COUNT]: 37 },
+  { [GROUP]: "Medium Dose", [OUTCOME]: "Worsened", [COUNT]: 15 },
+  { [GROUP]: "High Dose", [OUTCOME]: "Improved", [COUNT]: 52 },
+  { [GROUP]: "High Dose", [OUTCOME]: "No Change", [COUNT]: 18 },
+  { [GROUP]: "High Dose", [OUTCOME]: "Worsened", [COUNT]: 10 },
 ];
 
-// Improved/No Change/Worsened read as good/neutral/bad — semantic exception (default-style-guide.md)
-const fillKeys = ["Improved", "No Change", "Worsened"];
-const fillColor = { Improved: t.palette[0], "No Change": MUTED, Worsened: t.palette[4] };
+// Plot: reads only data and the constants above
+const categories = [...new Set(data.map((d) => d[GROUP]))];
+const fillKeys = [...new Set(data.map((d) => d[OUTCOME]))];
+
+// Improved/No Change/Worsened read as good/neutral/bad — semantic exception
+// (default-style-guide.md): green, muted, red; further outcomes follow the Imprint order.
+const fillPalette = [
+  t.palette[0], MUTED, t.palette[4], t.palette[1], t.palette[2], t.palette[3], t.palette[5], t.palette[6], t.palette[7],
+];
+const fillColor = Object.fromEntries(fillKeys.map((k, i) => [k, fillPalette[i % fillPalette.length]]));
+
+// Counts per group x outcome; a missing count is zero for the proportions.
+const rows = categories.map((c) => {
+  const counts = Object.fromEntries(
+    fillKeys.map((k) => [k, d3.sum(data.filter((d) => d[GROUP] === c && d[OUTCOME] === k), (d) => d[COUNT] ?? 0)])
+  );
+  return { category: c, counts, n: d3.sum(Object.values(counts)) };
+});
 
 // --- Layout --------------------------------------------------------------
 const margin = { top: 155, right: 60, bottom: 115, left: 90 };
@@ -45,11 +73,11 @@ const ih = height - margin.top - margin.bottom;
 
 // Bar width proportional to marginal count n; segments stacked to 100 % via
 // d3.stack's expand offset (exact fractions — no manual cumulative-sum bookkeeping).
-const grandTotal = d3.sum(data, (d) => d.n);
+const grandTotal = d3.sum(rows, (d) => d.n);
 const series = d3
   .stack()
   .keys(fillKeys)
-  .offset(d3.stackOffsetExpand)(data.map((d) => ({ ...d.counts })));
+  .offset(d3.stackOffsetExpand)(rows.map((d) => ({ ...d.counts })));
 
 // Largest-remainder rounding: floor every share, then hand the leftover whole
 // points to the segments with the biggest fractional part, so labels always
@@ -66,7 +94,7 @@ const roundToHundred = (pcts) => {
 };
 
 let cursor = 0;
-const bars = data.map((d, i) => {
+const bars = rows.map((d, i) => {
   const barWidth = (d.n / grandTotal) * iw;
   const x0 = cursor;
   cursor += barWidth;
@@ -88,7 +116,7 @@ const y = d3.scaleLinear().domain([0, 100]).range([ih, 0]);
 const svg = d3.select("#container").append("svg").attr("width", width).attr("height", height);
 const g = svg.append("g").attr("transform", `translate(${margin.left},${margin.top})`);
 
-// --- Y-axis (cumulative share) + gridlines ----------------------------------
+// --- Y-axis (cumulative share) ----------------------------------
 const yAxis = g
   .append("g")
   .call(
@@ -96,10 +124,9 @@ const yAxis = g
       .axisLeft(y)
       .tickValues([0, 25, 50, 75, 100])
       .tickFormat((v) => `${v}%`)
-      .tickSize(-iw)
   );
 yAxis.selectAll("text").attr("fill", t.inkSoft).style("font-size", "14px").attr("x", -10);
-yAxis.selectAll("line").attr("stroke", t.grid).attr("stroke-width", 1);
+yAxis.selectAll("line").attr("stroke", t.inkSoft).attr("stroke-width", 1);
 yAxis.select(".domain").remove();
 
 g.append("text")
@@ -193,7 +220,7 @@ g.append("text")
   .attr("fill", t.inkSoft)
   .style("font-size", "13px")
   .style("font-style", "italic")
-  .text("Bar width is proportional to group size (n)");
+  .text(`Bar width is proportional to group size (${COUNT.toLowerCase()} per ${GROUP.toLowerCase()})`);
 
 // --- Legend (measured with getBBox for exact centering) ---------------------
 const legend = svg.append("g");
