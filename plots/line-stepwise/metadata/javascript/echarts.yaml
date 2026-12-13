@@ -2,9 +2,9 @@ library: echarts
 language: javascript
 specification_id: line-stepwise
 created: '2026-09-05T08:01:26Z'
-updated: '2026-12-13T20:10:14Z'
+updated: '2026-12-13T20:16:36Z'
 generated_by: claude-sonnet
-workflow_run: 49157154855
+workflow_run: 49157950028
 issue: 2600
 language_version: 22.23.5
 library_version: 6.1.0
@@ -12,25 +12,23 @@ preview_url_light: https://storage.googleapis.com/anyplot-images/plots/line-step
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/line-stepwise/javascript/echarts/plot-dark.png
 preview_html_light: https://storage.googleapis.com/anyplot-images/plots/line-stepwise/javascript/echarts/plot-light.html
 preview_html_dark: https://storage.googleapis.com/anyplot-images/plots/line-stepwise/javascript/echarts/plot-dark.html
-quality_score: 83
+quality_score: 84
 review:
   strengths:
-  - 'Native step rendering via step: ''end'' on a line series: every change is a vertical
-    jump at the data''s x value and every hold a flat segment at its exact y value,
-    in both renders'
+  - 'Native step rendering via step: ''end'' on an ECharts line series: every change
+    is a vertical jump at the data''s x value and every hold a flat segment at its
+    exact y value, in both renders'
   - Axis-trigger tooltip with a formatter written for this data (Day N, HH:MM → °C)
     adds real value in the HTML view
-  - 'Theme-correct chrome threaded through ink/inkSoft/grid tokens; text readable
+  - 'Day-based x axis from interval: 24 and an axisLabel formatter turns raw hours
+    into readable ''Day N'' ticks without reshaping the data'
+  - 'Theme-correct chrome threaded through ink/inkSoft/grid tokens; all text readable
     on #FAF8F1 and #1A1A17'
   - Data block in the adaptable form (role constants, records) with axis limits derived
-    from the data rather than typed
-  - Realistic, neutral 8-day smart-thermostat schedule with jumps of different heights
-    and plateaus of different lengths
+    from the data, not typed
+  - Realistic, neutral 8-day smart-thermostat setpoint schedule with jumps of different
+    heights and plateaus of different lengths
   weaknesses:
-  - 'SC-03 (both): the translucent area fill runs down to the y-axis minimum of 16
-    °C, so the filled height reads as a quantity although the axis does not start
-    at zero → no fill under the step line (or a fill only where zero is on the axis).
-    Likely cause: series areaStyle with yAxis.min = min(temps) − 2.'
   - 'Suggestion: the dashed ''Peak setpoint'' markLine is an annotation the spec does
     not request; the chart reads the same without it.'
   - 'Suggestion: markers only at true value changes would drop the redundant 18 °C
@@ -38,14 +36,14 @@ review:
   image_description: |-
     Light render (plot-light.png):
       Background: warm off-white, matches #FAF8F1 (not pure white).
-      Chrome: centered title "line-stepwise · javascript · echarts · anyplot.ai" in dark ink; axis names "Time (days)" and "Target Temperature (°C)" in dark ink; tick labels Day 1–Day 9 and 16–24 °C in soft ink; subtle horizontal grid; dashed gray "Peak setpoint: 22°C" line with its label at the top right. All readable.
-      Data: one #009E73 step line (post alignment) with small circle markers on every data point and a light green translucent area fill down to 16 °C; 8 repeated daily cycles 18 → 19 → 21 → 18 → 20 → 22 → 18 °C.
+      Chrome: centered title "line-stepwise · javascript · echarts · anyplot.ai" in dark ink; axis names "Time (days)" and "Target Temperature (°C)" in dark ink; tick labels Day 1–Day 9 and 16–24 °C in soft ink; subtle horizontal grid, no vertical grid; dashed gray "Peak setpoint: 22°C" markLine with its small label at the top right. All text readable.
+      Data: one #009E73 step line (post alignment, 3.5 px) with small 5 px circle markers on each of the 56 data points and no fill; 8 repeated daily cycles 18 → 19 → 21 → 18 → 20 → 22 → 18 °C. Plateaus read as single flat segments, jumps as clean verticals.
       Legibility verdict: PASS
 
     Dark render (plot-dark.png):
       Background: warm near-black, matches #1A1A17 (not pure black).
-      Chrome: title and axis names in light ink, ticks in lighter soft ink, grid faint but visible, markLine and its label light gray. No dark-on-dark text.
-      Data: identical #009E73 line, markers and fill as the light render; only chrome flipped.
+      Chrome: title and axis names in light ink, tick labels in lighter soft ink, grid faint but visible, markLine and its label light gray. No dark-on-dark text.
+      Data: identical #009E73 line and markers as the light render; only chrome flipped.
       Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
@@ -126,7 +124,7 @@ review:
         comment: The peak markLine is an annotation the spec does not request and
           earns no credit; no other hierarchy chosen
     spec_compliance:
-      score: 14
+      score: 15
       max: 15
       items:
       - id: SC-01
@@ -145,11 +143,11 @@ review:
           all shown'
       - id: SC-03
         name: Data Mapping
-        score: 2
+        score: 3
         max: 3
-        passed: false
-        comment: The area fill runs down to a y-axis that starts at 16 °C, so the
-          filled length is not the value (defect line)
+        passed: true
+        comment: Marks at their values; y axis fitted to the data (16–24 °C), no fill
+          implying a length
       - id: SC-04
         name: Title & Legend
         score: 3
@@ -178,8 +176,8 @@ review:
         score: 4
         max: 4
         passed: true
-        comment: 18-22 °C setpoints plausible for a home; 56 points within the 50-500
-          range; no Check values in the Notes
+        comment: 18–22 °C setpoints plausible for a home; 56 points within 50–500;
+          no Check values in the Notes
     code_quality:
       score: 10
       max: 10
@@ -225,8 +223,8 @@ review:
         score: 4
         max: 5
         passed: true
-        comment: 'Native step: ''end'' on a line series with value axes and axisLabel
-          formatters rather than hand-built segments'
+        comment: 'Native step: ''end'' on a line series with value axes, interval:
+          24 and axisLabel formatters rather than hand-built segments'
       - id: LM-02
         name: Distinctive Features
         score: 2
@@ -237,16 +235,18 @@ review:
   verdict: APPROVED
   model: claude-opus-5-5
   criteria_version: qc-933b623afc.aqr-60cf7fd770.sg-461c4c05fa.lib-567e6a01f7
-  rendered_at: '2026-12-13T20:06:45Z'
+  rendered_at: '2026-12-13T20:13:41Z'
 impl_tags:
   dependencies: []
   techniques:
   - annotations
   - hover-tooltips
   - html-export
+  - manual-ticks
   patterns:
   - data-generation
   dataprep:
   - time-series
   styling:
-  - alpha-blending
+  - minimal-chrome
+  - grid-styling

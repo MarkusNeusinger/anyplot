@@ -2,50 +2,54 @@ library: echarts
 language: javascript
 specification_id: line-stress-strain
 created: '2026-08-24T21:07:45Z'
-updated: '2026-08-24T21:24:41Z'
+updated: '2026-12-13T20:14:50Z'
 generated_by: claude-sonnet
-workflow_run: 32776301408
+workflow_run: 49157539047
 issue: 4413
-language_version: 22.23.2
+language_version: 22.23.5
 library_version: 6.1.0
 preview_url_light: https://storage.googleapis.com/anyplot-images/plots/line-stress-strain/javascript/echarts/plot-light.png
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/line-stress-strain/javascript/echarts/plot-dark.png
 preview_html_light: https://storage.googleapis.com/anyplot-images/plots/line-stress-strain/javascript/echarts/plot-light.html
 preview_html_dark: https://storage.googleapis.com/anyplot-images/plots/line-stress-strain/javascript/echarts/plot-dark.html
-quality_score: 91
+quality_score: 84
 review:
   strengths:
-  - Complete spec-required annotation set (elastic/strain-hardening/necking region
-    labels, 0.2% offset yield marker, UTS, fracture, Young's modulus text) placed
-    cleanly with no overlap in either theme
-  - 'Correct theme-adaptive chrome and Imprint palette compliance -- first series
-    brand green #009E73, second series canonical lavender #C475FD, both renders theme-correct
-    backgrounds and text'
-  - Deterministic, realistic material data (mild steel sharp yield + Luders plateau
-    vs. aluminum gradual rounded knee) via a seeded LCG piecewise curve builder, giving
-    genuine feature contrast between the two overlaid materials
-  - Both flaws from the attempt-1 review -- Yield-label/curve-line overlap and non-canonical
-    aluminum color -- are cleanly fixed with no new regressions introduced
+  - 'Complete spec annotation set: Elastic / Strain hardening / Necking headers, yield
+    at the offset-line intersection, UTS at the maximum, fracture diamond at the last
+    point, E ≈ 200 GPa and a dashed 0.2% offset line, all clear of the curves in both
+    themes'
+  - Yield, UTS and E values are computed from the data (offset intersection, max,
+    first elastic slope) rather than typed in, and the axis limits follow the data
+  - Two-material comparison with steel as the annotated reference curve and aluminum
+    as a thinner underlay; Imprint positions 1-2, theme-correct chrome in both renders
+  - Critical points use ECharts markPoint entries with per-item symbol (circle/diamond)
+    and label positions
   weaknesses:
-  - Uses a full dashed line series for the 0.2% offset construction line and plain
-    text markPoints for phase region labels, rather than ECharts' dedicated markLine/markArea
-    APIs -- functionally fine but not the most idiomatic ECharts pattern for these
-    two annotation roles
-  - The 'Elastic' region label sits at strain ~=0.015, past the material's actual
-    elastic range (~0.0038 for steel), reading as a floating section header rather
-    than being tied to the precise data region -- minor precision nit, doesn't hurt
-    readability
+  - 'VQ-03 (both): the legend line samples carry a center dot in the next palette
+    color (purple on the green Mild steel sample, blue on the lavender Aluminum alloy
+    sample), so the glyphs do not match the plain lines they explain → a sample in
+    the series'' own color. Likely cause: the offset-line series takes palette[0]
+    at index 0, so each material''s itemStyle defaults to palette[i+1]; set itemStyle.color
+    to t.palette[i] (or legend icon without symbol).'
+  - 'CQ-04 (code): the label-only markPoints (region headers, modulus note) draw a
+    4 px circle and hide it by filling it with t.pageBg → symbol: "none" on those
+    entries. Likely cause: the hiddenPoint helper''s symbol/itemStyle.'
+  - 'Suggestion: place the E ≈ 200 GPa note directly beside the elastic segment so
+    it reads as its slope.'
+  - 'Suggestion: a markArea band per region would tie the region headers to their
+    strain ranges.'
   image_description: |-
     Light render (plot-light.png):
-      Background: Warm off-white, consistent with #FAF8F1 -- not pure white.
-      Chrome: Title "line-stress-strain · javascript · echarts · anyplot.ai" centered top in dark ink; legend "Mild steel" / "Aluminum alloy" top-right with no box frame; axis titles "Engineering Strain (mm/mm)" / "Engineering Stress (MPa)" and tick labels dark-on-light and legible; region labels (Elastic, Strain hardening, Necking) and point labels (Yield ~= 250 MPa (0.2% offset), UTS ~= 400 MPa, Fracture, E ~= 200 GPa) all readable with no overlap onto the curve lines.
-      Data: Mild steel is brand green #009E73 (first series); Aluminum alloy is lavender #C475FD (palette position 2, canonical order). Dashed near-vertical offset construction line in soft ink, parallel to the steel elastic slope. Markers (filled circle for Yield/UTS, diamond for Fracture) clearly visible.
+      Background: warm off-white #FAF8F1.
+      Chrome: centered title 'line-stress-strain · javascript · echarts · anyplot.ai', legend top right (Mild steel, Aluminum alloy), axis titles Engineering Strain (mm/mm) / Engineering Stress (MPa), ticks 0–0.3 and 0–500 with subtle horizontal grid; region headers Elastic / Strain hardening / Necking, italic E ≈ 200 GPa, Yield ≈ 250 MPa (0.2% offset), UTS ≈ 400 MPa, Fracture — all dark text, readable.
+      Data: Mild steel in #009E73 (thick) from origin through a Lüders plateau to UTS and necking to a fracture diamond at 0.27; Aluminum alloy in lavender #C475FD ending at 0.135; dashed soft-ink offset line from 0.002 rising past the yield marker. Legend line samples carry a mismatched colored dot.
       Legibility verdict: PASS
 
     Dark render (plot-dark.png):
-      Background: Warm near-black, consistent with #1A1A17 -- not pure black.
-      Chrome: Same title/legend/axis/region/point labels, now rendered in light ink against the dark surface -- fully legible, no dark-on-dark failures anywhere.
-      Data: Colors identical to the light render (green #009E73, lavender #C475FD, dashed offset line in light ink) -- only chrome flipped, as required. Yield/UTS markers flip to light-fill/dark-border per theme token, correctly.
+      Background: warm near-black #1A1A17.
+      Chrome: same title, legend, axis titles, ticks and labels in light ink; grid subtle; no dark-on-dark text.
+      Data: identical green and lavender series; markers flip to light fill; dashed offset line in light soft ink.
       Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
@@ -54,75 +58,78 @@ review:
       items:
       - id: VQ-01
         name: Text Legibility
-        score: 7
+        score: 8
         max: 8
         passed: true
-        comment: All font sizes explicit (14-22px), readable in both themes and at
-          canvas scale
+        comment: Explicit sizes (title 22, axis names 16, ticks 14, labels 14-15 px)
+          at the library prompt's reference; all text readable in both themes
       - id: VQ-02
         name: No Overlap
         score: 6
         max: 6
         passed: true
-        comment: Yield label no longer crosses the steel curve after the attempt-1
-          repair
+        comment: Region labels, point labels and the modulus text sit clear of the
+          curves and of each other
       - id: VQ-03
         name: Element Visibility
-        score: 6
+        score: 5
         max: 6
-        passed: true
-        comment: Line widths and markPoint sizes well adapted to ~180/135-point density
+        passed: false
+        comment: Lines 3.5/3 px and markers well sized for ~180/135 points; the legend
+          line samples carry a dot in the wrong palette color (defect line)
       - id: VQ-04
         name: Color Accessibility
         score: 2
         max: 2
         passed: true
-        comment: Green vs. lavender is CVD-safe, good contrast
+        comment: Green vs. lavender is CVD-safe with good contrast on both surfaces
       - id: VQ-05
         name: Layout & Canvas
         score: 4
         max: 4
         passed: true
-        comment: Plot area ~80% width x ~71% height of mount, balanced margins, legend
-          near plot
+        comment: Plot area fills the landscape canvas with balanced margins; nothing
+          cut off
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
         max: 2
         passed: true
-        comment: Both axes descriptive with units
+        comment: Engineering Strain (mm/mm) and Engineering Stress (MPa), descriptive
+          with units
       - id: VQ-07
         name: Palette Compliance
         score: 2
         max: 2
         passed: true
-        comment: 'First series #009E73, second series canonical palette[1] #C475FD
-          after fix, theme-correct chrome both renders'
+        comment: 'Mild steel #009E73, aluminum #C475FD (Imprint positions 1-2), chrome
+          theme-correct on #FAF8F1 and #1A1A17'
     design_excellence:
-      score: 16
+      score: 11
       max: 20
       items:
       - id: DE-01
         name: Aesthetic Sophistication
-        score: 6
+        score: 5
         max: 8
-        passed: true
-        comment: Thoughtful hierarchy via phase/critical-point annotations, clean
-          typography, above default
+        passed: false
+        comment: 'A typographic hierarchy beyond the baseline: ink-colored medium-weight
+          point labels, soft-ink region headers, italic soft-ink modulus note, markers
+          ringed in the page color'
       - id: DE-02
         name: Visual Refinement
-        score: 5
+        score: 3
         max: 6
-        passed: true
-        comment: Subtle Y-only grid, minimal spines (only bottom axis line kept),
-          generous whitespace
+        passed: false
+        comment: Region labels laid out as a header row in the headroom above the
+          curves, keeping the data area free
       - id: DE-03
         name: Data Storytelling
-        score: 5
+        score: 3
         max: 6
-        passed: true
-        comment: Clear phase narrative, UTS/fracture focal points, second-material
-          comparison overlay
+        passed: false
+        comment: Steel chosen as the annotated reference curve, drawn thicker and
+          on top, with aluminum thinner beneath as the comparison
     spec_compliance:
       score: 15
       max: 15
@@ -132,26 +139,28 @@ review:
         score: 5
         max: 5
         passed: true
-        comment: Correct line-chart stress-strain curve
+        comment: Engineering stress-strain line chart
       - id: SC-02
         name: Required Features
         score: 4
         max: 4
         passed: true
-        comment: Region labels, critical points, elastic modulus annotation, 0.2%
-          offset line, optional multi-material overlay all present
+        comment: 'C1-C5 all present: region labels, yield/UTS/fracture markers, E
+          annotation, 0.2% offset line; optional two-material overlay'
       - id: SC-03
         name: Data Mapping
         score: 3
         max: 3
         passed: true
-        comment: Strain on X, stress on Y, full data range visible
+        comment: Strain on x, stress on y, all data visible; y axis 0–500 in even
+          100 MPa steps, x axis 0–0.3 in 0.05 steps
       - id: SC-04
         name: Title & Legend
         score: 3
         max: 3
         passed: true
-        comment: Title format correct, legend labels match series
+        comment: Title in the mandated format; legend names both materials; offset
+          line labeled directly via the yield label
     data_quality:
       score: 15
       max: 15
@@ -161,82 +170,86 @@ review:
         score: 6
         max: 6
         passed: true
-        comment: Elastic, Luders plateau, hardening, necking to fracture for steel;
-          distinct gradual-knee behavior for aluminum
+        comment: Elastic, Lüders plateau, hardening, necking and fracture for steel;
+          rounded knee for aluminum
       - id: DQ-02
         name: Realistic Context
         score: 5
         max: 5
         passed: true
-        comment: Neutral materials-science scenario
+        comment: Neutral materials-testing scenario
       - id: DQ-03
         name: Appropriate Scale
         score: 4
         max: 4
         passed: true
-        comment: E, yield, UTS, fracture values plausible for mild steel and an aluminum
-          alloy
+        comment: 'Checked: steel E = 250/0.00125 = 200 GPa, yield 250 MPa, UTS 400
+          MPa at 0.2 strain, fracture 0.27; aluminum E ≈ 70 GPa, UTS 310 MPa — plausible'
     code_quality:
       score: 9
       max: 10
       items:
       - id: CQ-01
         name: KISS Structure
-        score: 2
+        score: 3
         max: 3
         passed: true
-        comment: Two helper functions (lcg, buildCurve), justified by the piecewise
-          deterministic-curve pattern
+        comment: Flat top-to-bottom; seeded generator and a curve builder in the Data
+          block, short label helper
       - id: CQ-02
         name: Reproducibility
         score: 2
         max: 2
         passed: true
-        comment: Seeded LCG (seed 42)
+        comment: Fixed-seed LCG
       - id: CQ-03
         name: Clean Imports
         score: 2
         max: 2
         passed: true
-        comment: No unused imports
+        comment: No imports beyond the harness globals
       - id: CQ-04
         name: Code Elegance
-        score: 2
+        score: 1
         max: 2
-        passed: true
-        comment: Clean, no fake UI/interactivity
+        passed: false
+        comment: 'Label-only markPoints hide a 4 px circle by painting it in the page
+          color instead of symbol: ''none'' (defect line)'
       - id: CQ-05
         name: Output & API
         score: 1
         max: 1
         passed: true
-        comment: 'Correct mount-node contract, animation: false'
+        comment: 'Mount-node contract, animation: false, current ECharts 6 API'
     library_mastery:
-      score: 7
+      score: 5
       max: 10
       items:
       - id: LM-01
         name: Idiomatic Usage
         score: 4
         max: 5
-        passed: true
-        comment: Correct option/series/markPoint structure; markLine/markArea would
-          be more idiomatic for the offset line and region shading
+        passed: false
+        comment: Critical points as series markPoint entries with per-item symbol
+          and label position, attached to the steel series in data coordinates
       - id: LM-02
         name: Distinctive Features
-        score: 3
+        score: 1
         max: 5
-        passed: true
-        comment: Invisible label-only markPoint entries for phase text is a nice ECharts-specific
-          trick
+        passed: false
+        comment: Nothing beyond what the library prompt mandates
   verdict: APPROVED
+  model: claude-opus-5-5
+  criteria_version: qc-933b623afc.aqr-60cf7fd770.sg-461c4c05fa.lib-567e6a01f7
+  rendered_at: '2026-12-13T20:11:22Z'
 impl_tags:
   dependencies: []
   techniques:
   - annotations
+  - layer-composition
   patterns:
   - data-generation
-  dataprep:
-  - interpolation
+  - iteration-over-groups
+  dataprep: []
   styling:
   - publication-ready
