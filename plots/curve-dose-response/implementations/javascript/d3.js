@@ -1,7 +1,7 @@
 // anyplot.ai
 // curve-dose-response: Pharmacological Dose-Response Curve
 // Library: d3 7.9.0 | JavaScript 22.22.3
-// Quality: 89/100 | Created: 2026-06-24
+// Quality: pending | Created: 2026-06-24
 
 // Theme tokens and Imprint palette come from the harness
 const t = window.ANYPLOT_TOKENS;
