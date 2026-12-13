@@ -1,7 +1,7 @@
 // anyplot.ai
 // line-yield-curve: Yield Curve (Interest Rate Term Structure)
 // Library: d3 7.9.0 | JavaScript 22.23.3
-// Quality: 85/100 | Updated: 2026-10-09
+// Quality: pending | Updated: 2026-10-09
 
 const t = window.ANYPLOT_TOKENS;
 const { width, height } = window.ANYPLOT_SIZE;
