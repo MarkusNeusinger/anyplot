@@ -18,15 +18,23 @@ function labelColor(hex) {
   return L > 0.179 ? "#1A1A17" : "#F0EFE8";
 }
 
-// --- Data: Annual Budget Allocation by Department ---
-const segments = [
-  { label: "Product Dev",      value: 34 },
-  { label: "Marketing",        value: 23 },
-  { label: "Operations",       value: 17 },
-  { label: "Customer Success", value: 13 },
-  { label: "HR & People",      value: 8 },
-  { label: "Finance & Legal",  value: 5 },
+// Columns: set these to your data's column names
+const DEPARTMENT = "Department";  // role: category
+const SHARE = "Share of budget (%)";  // role: value
+
+// Data: annual budget allocation by department, replace with your own records
+const data = [
+  { [DEPARTMENT]: "Product Dev",      [SHARE]: 34 },
+  { [DEPARTMENT]: "Marketing",        [SHARE]: 23 },
+  { [DEPARTMENT]: "Operations",       [SHARE]: 17 },
+  { [DEPARTMENT]: "Customer Success", [SHARE]: 13 },
+  { [DEPARTMENT]: "HR & People",      [SHARE]: 8 },
+  { [DEPARTMENT]: "Finance & Legal",  [SHARE]: 5 },
 ];
+
+// Plot: reads only data and the constants above
+const rows = data.filter((d) => d[SHARE] != null);
+const total = d3.sum(rows, (d) => d[SHARE]);
 
 // --- Layout ---
 const titleH     = 70;
@@ -48,7 +56,7 @@ const svg = d3
   .attr("height", height);
 
 // --- Pie + arc generators ---
-const pie = d3.pie().value((d) => d.value).sort(null).padAngle(0.022);
+const pie = d3.pie().value((d) => d[SHARE]).sort(null).padAngle(0.022);
 
 const arc = d3.arc()
   .innerRadius(innerRadius)
@@ -59,7 +67,7 @@ const midArc = d3.arc()
   .innerRadius(innerRadius + (outerRadius - innerRadius) * 0.52)
   .outerRadius(innerRadius + (outerRadius - innerRadius) * 0.52);
 
-const slices = pie(segments);
+const slices = pie(rows);
 const g = svg.append("g").attr("transform", `translate(${cx},${cy})`);
 
 // --- Donut segments ---
@@ -67,7 +75,7 @@ g.selectAll("path")
   .data(slices)
   .join("path")
   .attr("d", arc)
-  .attr("fill", (d, i) => t.palette[i])
+  .attr("fill", (d, i) => t.palette[i % t.palette.length])
   .attr("stroke", t.pageBg)
   .attr("stroke-width", 3);
 
@@ -79,10 +87,10 @@ g.selectAll(".pct")
   .attr("transform", (d) => `translate(${midArc.centroid(d)})`)
   .attr("text-anchor", "middle")
   .attr("dominant-baseline", "middle")
-  .attr("fill", (d, i) => labelColor(t.palette[i]))
-  .style("font-size", (d) => (d.data.value >= 10 ? "17px" : "13px"))
+  .attr("fill", (d, i) => labelColor(t.palette[i % t.palette.length]))
+  .style("font-size", (d) => (d.data[SHARE] / total >= 0.1 ? "17px" : "14px"))
   .style("font-weight", "600")
-  .text((d) => `${d.data.value}%`);
+  .text((d) => `${d3.format(".0f")((d.data[SHARE] / total) * 100)}%`);
 
 // --- Center annotation ---
 g.append("text")
@@ -119,7 +127,7 @@ const colW      = legendW / 3;
 const lgX0      = (width - legendW) / 2;
 const lgY0      = height - legendH + 20;
 
-segments.forEach((seg, i) => {
+rows.forEach((seg, i) => {
   const col = i % 3;
   const row = Math.floor(i / 3);
   const lx  = lgX0 + col * colW;
@@ -132,7 +140,7 @@ segments.forEach((seg, i) => {
     .attr("width", swatchW)
     .attr("height", swatchW)
     .attr("rx", 4)
-    .attr("fill", t.palette[i]);
+    .attr("fill", t.palette[i % t.palette.length]);
 
   item
     .append("text")
@@ -141,5 +149,5 @@ segments.forEach((seg, i) => {
     .attr("dominant-baseline", "middle")
     .attr("fill", t.inkSoft)
     .style("font-size", "14px")
-    .text(seg.label);
+    .text(seg[DEPARTMENT]);
 });
