@@ -96,7 +96,7 @@ chart.setOption({
     name: DEMAND,
     nameLocation: "middle",
     nameGap: 58,
-    nameTextStyle: { color: t.inkSoft, fontSize: 14 },
+    nameTextStyle: { color: t.inkSoft, fontSize: 16 },
     axisLabel: { color: t.inkSoft, fontSize: 14 },
     axisLine: { show: false },
     axisTick: { show: false },
