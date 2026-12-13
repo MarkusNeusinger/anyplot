@@ -130,7 +130,7 @@ svg.append("circle")
 svg.append("text")
   .attr("x", cx).attr("y", cy - vswrRadius - 12)
   .attr("text-anchor", "middle")
-  .attr("fill", t.inkSoft).style("font-size", "12px").style("font-style", "italic")
+  .attr("fill", t.inkSoft).style("font-size", "14px").style("font-style", "italic")
   .text(`constant |Γ| ≈ ${gammaLoadMag.toFixed(2)} (full VSWR loop)`);
 
 // Boundary circle |gamma| = 1 — total reflection, drawn crisp on top of the grid
@@ -147,10 +147,10 @@ svg.selectAll(".resistance-label")
   .data(resistanceValues.concat([0]))
   .join("text")
   .attr("class", "resistance-label")
-  .attr("x", (r) => toPixel((r - 1) / (r + 1), 0)[0])
-  .attr("y", (r) => toPixel((r - 1) / (r + 1), 0)[1] + 30)
-  .attr("text-anchor", "middle")
-  .attr("fill", t.inkSoft).style("font-size", "13px")
+  .attr("x", (r) => toPixel((r - 1) / (r + 1), 0)[0] + (r === 0 ? -14 : 0))
+  .attr("y", (r) => toPixel((r - 1) / (r + 1), 0)[1] + (r === 0 ? 5 : 30))
+  .attr("text-anchor", (r) => (r === 0 ? "end" : "middle"))
+  .attr("fill", t.inkSoft).style("font-size", "14px")
   .text((r) => r);
 
 // Reactance-arc labels just outside the boundary, at each arc's exit point
@@ -166,7 +166,7 @@ svg.selectAll(".reactance-label")
   .attr("class", "reactance-label")
   .attr("x", (d) => d.lx).attr("y", (d) => d.ly)
   .attr("text-anchor", "middle").attr("dominant-baseline", "middle")
-  .attr("fill", t.inkSoft).style("font-size", "13px")
+  .attr("fill", t.inkSoft).style("font-size", "14px")
   .text((d) => `${d.sign > 0 ? "+" : "-"}j${d.x}`);
 
 // Impedance locus — the frequency-swept trajectory across the reflection
