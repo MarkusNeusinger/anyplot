@@ -1,4 +1,7 @@
-// --- Reproducible RNG (LCG + Box-Muller) ------------------------------------
+// anyplot.ai
+// violin-basic: Basic Violin Plot
+// Library: d3 7.9.2 | JavaScript 22.23.5
+// Quality: 86/100 | Updated: 2026-12-13
 let seed = 20260826;
 const rng = () => {
   seed = (seed * 1664525 + 1013904223) % 4294967296;
