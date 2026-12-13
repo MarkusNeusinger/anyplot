@@ -1,7 +1,7 @@
 // anyplot.ai
 // heatmap-risk-matrix: Risk Assessment Matrix (Probability vs Impact)
 // Library: echarts 6.1.0 | JavaScript 22.23.5
-// Quality: 84/100 | Updated: 2026-12-13
+// Quality: 88/100 | Updated: 2026-12-13
 //# anyplot-orientation: square
 
 const t = window.ANYPLOT_TOKENS;
@@ -46,7 +46,13 @@ const data = [
 const heatmapData = [];
 for (let l = 0; l < LIKELIHOOD_LEVELS.length; l++) {
   for (let i = 0; i < IMPACT_LEVELS.length; i++) {
-    heatmapData.push([i, l, (i + 1) * (l + 1)]);
+    const score = (i + 1) * (l + 1);
+    // the light amber Medium cells take dark ink; the other zones keep cream
+    const onAmber = score >= 5 && score <= 9;
+    heatmapData.push({
+      value: [i, l, score],
+      label: onAmber ? { color: "#1A1A17", textShadowBlur: 0 } : {},
+    });
   }
 }
 
@@ -108,8 +114,8 @@ chart.setOption({
     name: IMPACT.toUpperCase(),
     nameLocation: "middle",
     nameGap: 50,
-    nameTextStyle: { color: t.ink, fontSize: 15, fontWeight: "700" },
-    axisLabel: { color: t.inkSoft, fontSize: 13 },
+    nameTextStyle: { color: t.ink, fontSize: 16, fontWeight: "700" },
+    axisLabel: { color: t.inkSoft, fontSize: 14 },
     axisLine: { lineStyle: { color: t.inkSoft } },
     splitLine: { show: false },
     axisTick: { show: false },
@@ -121,8 +127,8 @@ chart.setOption({
     name: LIKELIHOOD.toUpperCase(),
     nameLocation: "middle",
     nameGap: 135,
-    nameTextStyle: { color: t.ink, fontSize: 15, fontWeight: "700" },
-    axisLabel: { color: t.inkSoft, fontSize: 13 },
+    nameTextStyle: { color: t.ink, fontSize: 16, fontWeight: "700" },
+    axisLabel: { color: t.inkSoft, fontSize: 14 },
     axisLine: { lineStyle: { color: t.inkSoft } },
     splitLine: { show: false },
     axisTick: { show: false },
