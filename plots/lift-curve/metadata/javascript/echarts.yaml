@@ -2,126 +2,124 @@ library: echarts
 language: javascript
 specification_id: lift-curve
 created: '2026-09-05T06:23:57Z'
-updated: '2026-09-05T06:38:39Z'
+updated: '2026-12-13T19:39:11Z'
 generated_by: claude-sonnet
-workflow_run: 33949414500
+workflow_run: 49153876722
 issue: 2379
-language_version: 22.23.2
+language_version: 22.23.5
 library_version: 6.1.0
 preview_url_light: https://storage.googleapis.com/anyplot-images/plots/lift-curve/javascript/echarts/plot-light.png
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/lift-curve/javascript/echarts/plot-dark.png
 preview_html_light: https://storage.googleapis.com/anyplot-images/plots/lift-curve/javascript/echarts/plot-light.html
 preview_html_dark: https://storage.googleapis.com/anyplot-images/plots/lift-curve/javascript/echarts/plot-dark.html
-quality_score: 95
+quality_score: 88
 review:
   strengths:
-  - 'Cleanly addresses every prior weakness: markLine replaces the second ''Random
-    selection'' series (more idiomatic, no legend boilerplate), a markPoint callout
-    labels the headline 4.3x lift at the first decile, and the fraud/non-fraud score
-    overlap was widened so the curve shape reads as a realistic, imperfect classifier
-    instead of near-perfect separation'
-  - Gradient areaStyle fill under the curve adds real visual hierarchy and reinforces
-    the 'diminishing returns' story as targeted population grows
-  - 'Correctly implements every spec requirement: y=1 no-lift reference line (via
-    markLine), decile markers, cumulative-lift curve decaying toward 1'
-  - Clean, theme-adaptive chrome — both renders pass the light/dark readability checklist
-    with no overlap or clipping
-  - Distinctive per-point symbolSize function selectively shows markers only at deciles,
-    keeping the 20-point series uncluttered
-  - Deterministic, self-contained data generation via a fixed-seed LCG
+  - Random-selection baseline drawn as a labelled series markLine across the whole
+    axis, told apart by a dashed neutral stroke in both themes
+  - Decile-only markers through a symbolSize callback keep the 20-step unsmoothed
+    curve uncluttered while showing every decile on the curve
+  - markPoint pin labels the top-decile lift (4.3x) with a value computed from the
+    curve, matching the marker it sits on
+  - Columns as role constants and one // Data block ending in const data, so the plot
+    reads only the records
+  - 'Theme tokens threaded through all chrome: both renders pass the readability check'
   weaknesses:
-  - Axis-name/tick hierarchy could use slightly more contrast in weight (very minor,
-    carried over from attempt 1)
-  - The curve/area fill starts at the first data point (5% targeted) rather than at
-    x=0, leaving a small empty gap at the left edge of the plot area
+  - 'Suggestion: a light weight contrast between axis names and tick labels would
+    sharpen the text hierarchy.'
+  - 'Suggestion: a tooltip with the exact lift at each cut-off would add value in
+    the HTML view.'
   image_description: |-
     Light render (plot-light.png):
-      Background: Warm off-white, consistent with #FAF8F1 — not pure white, not dark.
-      Chrome: Title "Fraud Detection Model · lift-curve · javascript · echarts · anyplot.ai" centered at top in dark ink; legend below shows "Model" (green line + circle marker); axis names "Population Targeted (%)" and "Cumulative Lift" and tick labels all render in dark/soft-dark ink, clearly legible against the light background.
-      Data: Green line/markers/area fill use #009E73 (brand green, first Imprint series color). A dashed grey reference line at y=1 is labeled "Random selection (no lift)". A pin-shaped callout labeled "4.3x" marks the lift value at the first (10%) decile. A soft gradient area fill under the curve fades from green (near the steep left side) to transparent (as the curve approaches 1 on the right).
-      Legibility verdict: PASS — all text is clearly readable, no light-on-light issues.
+      Background: warm off-white #FAF8F1.
+      Chrome: centred title 'Fraud Detection Model · lift-curve · javascript · echarts · anyplot.ai' in dark ink; legend 'Model' with green line glyph; axis names 'Population Targeted (%)' and 'Cumulative Lift'; ticks 0%-100% and 0-8 in soft dark ink; subtle horizontal grid only. All readable.
+      Data: #009E73 unsmoothed lift curve from 7.3 at 5% down to 1.0 at 100%, 12 px markers at each decile, green gradient fill under the curve, dashed grey y=1 line labelled 'Random selection (no lift)', green pin '4.3x' over the 10% marker.
+      Legibility verdict: PASS
 
     Dark render (plot-dark.png):
-      Background: Warm near-black, consistent with #1A1A17 — not pure black, not light.
-      Chrome: Same layout; title, legend, and axis text now render in light ink/soft-grey tones, clearly legible against the dark background. No dark-on-dark failures observed anywhere (title, ticks, axis names, legend, markLine label, and markPoint callout text are all visible).
-      Data: Green line/markers/area fill are pixel-identical in hue to the light render (#009E73) — only chrome (background, text, grid, axis lines) flipped, as required.
-      Legibility verdict: PASS — all text is clearly readable, no dark-on-dark issues.
+      Background: warm near-black #1A1A17.
+      Chrome: title, legend, axis names and ticks in light ink, grid subtle; no dark-on-dark text. The pin label switches to the dark page color on the green pin and stays readable.
+      Data: same #009E73 curve, markers and fill as the light render; dashed reference line in light grey, clearly visible.
+      Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
-      score: 29
+      score: 30
       max: 30
       items:
       - id: VQ-01
         name: Text Legibility
-        score: 7
+        score: 8
         max: 8
         passed: true
-        comment: All text explicitly sized and legible in both themes; axis-name/tick
-          hierarchy could use slightly more weight contrast
+        comment: All text explicitly sized (title 21, axis names 16, ticks 14, legend
+          15, markLine label 13) and readable in both themes
       - id: VQ-02
         name: No Overlap
         score: 6
         max: 6
         passed: true
-        comment: No collisions between title, legend, axes, markLine label, markPoint
-          callout, or data
+        comment: No text collisions; the markLine label sits clear above the dashed
+          line and the pin callout sits on its own data point
       - id: VQ-03
         name: Element Visibility
         score: 6
         max: 6
         passed: true
-        comment: Non-decile markers hidden (symbolSize=0) to avoid clutter across
-          20 points; decile markers (size 12) clearly visible
+        comment: 4 px line, 12 px decile markers only, intermediate points hidden;
+          legend glyph matches the series in both themes
       - id: VQ-04
         name: Color Accessibility
         score: 2
         max: 2
         passed: true
-        comment: Single accent line vs. grey dashed reference, no red-green reliance
+        comment: Single green curve against a neutral dashed reference; no red-green
+          signal
       - id: VQ-05
         name: Layout & Canvas
         score: 4
         max: 4
         passed: true
-        comment: Correct 3200x1800 canvas, balanced margins, no overflow/clipping
+        comment: 3200x1800, plot fills the canvas with balanced margins, nothing cut
+          off
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
         max: 2
         passed: true
-        comment: Descriptive axis labels with units (%)
+        comment: '''Population Targeted (%)'' and ''Cumulative Lift'' are descriptive
+          reader text'
       - id: VQ-07
         name: Palette Compliance
         score: 2
         max: 2
         passed: true
-        comment: 'First series #009E73, correct theme-adaptive backgrounds in both
-          renders'
+        comment: 'Series #009E73, warm #FAF8F1 / #1A1A17 surfaces, chrome flips per
+          theme'
     design_excellence:
-      score: 16
+      score: 11
       max: 20
       items:
       - id: DE-01
         name: Aesthetic Sophistication
-        score: 7
+        score: 5
         max: 8
         passed: true
-        comment: Gradient area fill + pin callout add real polish over the attempt-1
-          default line-chart look
+        comment: Gradient areaStyle fading from 20% green to transparent and a white-on-green
+          pin give the chart a finished look beyond the baseline
       - id: DE-02
         name: Visual Refinement
-        score: 4
+        score: 3
         max: 6
         passed: true
-        comment: Subtle horizontal-only grid, generous whitespace, gradient fill;
-          no spines/box visible
+        comment: Vertical split lines removed while the horizontal grid stays for
+          reading lift; reference label placed insideMiddleTop off the curve
       - id: DE-03
         name: Data Storytelling
-        score: 5
+        score: 3
         max: 6
         passed: true
-        comment: markPoint callout creates a clear focal point (4.3x at top decile);
-          area fill visually reinforces the diminishing-returns narrative
+        comment: The pin turns the top-decile 4.3x lift into the focal point; the
+          fading fill reinforces the diminishing returns
     spec_compliance:
       score: 15
       max: 15
@@ -131,27 +129,29 @@ review:
         score: 5
         max: 5
         passed: true
-        comment: Correct lift-curve line/area chart
+        comment: Cumulative lift curve, unsmoothed line
       - id: SC-02
         name: Required Features
         score: 4
         max: 4
         passed: true
-        comment: y=1 reference line (markLine), decile markers, cumulative lift over
-          targeted %, curve decays toward 1
+        comment: y=1 reference across the whole axis (C2), decile markers on the curve
+          (C5), curve starting high and meeting 1 at 100% (C3), lift axis 0-8 holds
+          the 7.3 peak (C4)
       - id: SC-03
         name: Data Mapping
         score: 3
         max: 3
         passed: true
-        comment: X = population targeted %, Y = cumulative lift, correctly mapped
+        comment: x 0-100% population, y cumulative lift from 0; marks at their computed
+          values
       - id: SC-04
         name: Title & Legend
         score: 3
         max: 3
         passed: true
-        comment: Title matches mandated format with descriptive prefix; legend label
-          matches series
+        comment: Mandated title with descriptive prefix; single-series legend 'Model'
+          plus a direct label on the reference line
     data_quality:
       score: 15
       max: 15
@@ -161,21 +161,21 @@ review:
         score: 6
         max: 6
         passed: true
-        comment: Full curve, decile emphasis, headline callout, and baseline reference
-          all present
+        comment: Steep early lift, gradual decay, convergence to 1 at 100%
       - id: DQ-02
         name: Realistic Context
         score: 5
         max: 5
         passed: true
-        comment: Fraud-detection scenario is plausible and neutral
+        comment: Fraud detection on 2000 transactions at ~6% base rate; neutral and
+          plausible
       - id: DQ-03
         name: Appropriate Scale
         score: 4
         max: 4
         passed: true
-        comment: Widened score overlap now yields a realistic ~4.3x top-decile lift
-          instead of the near-theoretical-maximum ~15x from attempt 1
+        comment: 'Lift computed from ranked scores: ~7.3 at 5%, 4.3 at 10%, exactly
+          1.0 at 100% (falls out of the computation); no Check values in the Notes'
     code_quality:
       score: 10
       max: 10
@@ -185,58 +185,63 @@ review:
         score: 3
         max: 3
         passed: true
-        comment: Flat, linear script; only helper is the RNG
+        comment: Top-to-bottom script; only the seeded LCG generator
       - id: CQ-02
         name: Reproducibility
         score: 2
         max: 2
         passed: true
-        comment: Fixed-seed LCG
+        comment: Fixed-seed LCG (seed 42)
       - id: CQ-03
         name: Clean Imports
         score: 2
         max: 2
         passed: true
-        comment: No unused imports/deps
+        comment: Uses only the echarts global and the tokens
       - id: CQ-04
         name: Code Elegance
         score: 2
         max: 2
         passed: true
-        comment: Appropriate complexity, no fake interactivity
+        comment: Short cumulative-lift loop; no fake UI
       - id: CQ-05
         name: Output & API
         score: 1
         max: 1
         passed: true
-        comment: 'Correct mount-node contract, animation: false, no explicit size/DPR'
+        comment: Mount-node contract, animation false, no explicit size or DPR
     library_mastery:
-      score: 10
+      score: 7
       max: 10
       items:
       - id: LM-01
         name: Idiomatic Usage
-        score: 5
+        score: 4
         max: 5
         passed: true
-        comment: markLine now used for the y=1 reference instead of a second series
-          — addresses prior feedback, fully idiomatic
+        comment: Reference line as a series markLine with its own label instead of
+          a second series; symbolSize callback for decile-only markers
       - id: LM-02
         name: Distinctive Features
-        score: 5
+        score: 3
         max: 5
         passed: true
-        comment: Combines markLine, markPoint callout, gradient areaStyle, and a selective
-          per-point symbolSize function — genuinely distinctive ECharts usage
+        comment: markPoint 'pin' callout with a computed label and a linear-gradient
+          areaStyle object, both ECharts-native
   verdict: APPROVED
+  model: claude-opus-5-5
+  criteria_version: qc-933b623afc.aqr-60cf7fd770.sg-461c4c05fa.lib-567e6a01f7
+  rendered_at: '2026-12-13T19:36:14Z'
 impl_tags:
   dependencies: []
   techniques:
   - annotations
+  - layer-composition
+  - html-export
   patterns:
   - data-generation
   dataprep:
   - cumulative-sum
   styling:
   - gradient-fill
-  - alpha-blending
+  - grid-styling

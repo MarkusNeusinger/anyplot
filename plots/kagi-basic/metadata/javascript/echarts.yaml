@@ -2,140 +2,126 @@ library: echarts
 language: javascript
 specification_id: kagi-basic
 created: '2026-09-02T02:04:51Z'
-updated: '2026-09-02T02:21:02Z'
+updated: '2026-12-13T19:43:18Z'
 generated_by: claude-sonnet
-workflow_run: 33581453683
+workflow_run: 49154312751
 issue: 3341
-language_version: 22.23.2
+language_version: 22.23.5
 library_version: 6.1.0
 preview_url_light: https://storage.googleapis.com/anyplot-images/plots/kagi-basic/javascript/echarts/plot-light.png
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/kagi-basic/javascript/echarts/plot-dark.png
 preview_html_light: https://storage.googleapis.com/anyplot-images/plots/kagi-basic/javascript/echarts/plot-light.html
 preview_html_dark: https://storage.googleapis.com/anyplot-images/plots/kagi-basic/javascript/echarts/plot-dark.html
-quality_score: 91
+quality_score: 86
 review:
   strengths:
-  - 'Faithful Kagi construction: the reversal-threshold swing filter correctly absorbs
-    sub-threshold moves and only opens a new column once price crosses the 4% reversal
-    band, producing realistic shoulder/waist direction changes.'
-  - 'Addresses the attempt-1 weakness directly: a new callout (circle marker + ''Largest
-    swing: 28%'' label) marks the biggest single-column reversal, giving the chart
-    a clear focal point and pushing Data Storytelling (DE-03) past the prior ''correct
-    but flat'' tier.'
-  - 'Genuine ECharts library mastery: uses a `type: ''custom''` series with `renderItem`/`api.coord()`
-    to draw variable-width vertical and horizontal segments — the library-recommended
-    pattern for a chart type ECharts has no native series for — paired with dummy
-    line series purely to drive the legend swatches.'
-  - 'Perfect Imprint palette + theme compliance in both renders: first series is brand
-    green #009E73, downtrend correctly uses the semantic red anchor (palette[4], #AE3030)
-    per the finance loss/down convention, and chrome (background, text, grid) is theme-correct
-    on both plot-light.png and plot-dark.png.'
-  - 'Dual encoding (color + line thickness: 7px yang vs 2.5px yin) makes uptrend/downtrend
-    strength readable at a glance and is CVD-safe since it doesn''t rely on hue alone.'
-  - Clean, deterministic data generation via a fixed-seed LCG, no network calls, no
-    fake interactivity.
-  - Title format and axis labels are exactly correct (`kagi-basic · javascript · echarts
-    · anyplot.ai`, `Price ($)` with unit); legend labels match the yang/yin semantics.
+  - 'Correct Kagi yin/yang state: the line turns thick only where it rises above the
+    previous shoulder and thin where it falls below the previous waist, splitting
+    the vertical segment at that price (columns 5, 10 and 17)'
+  - 'Correct reversal-threshold construction: a new column opens only after a 4% move
+    against the running extreme, giving 18 columns from 260 closes'
+  - 'Native ECharts custom series: renderItem with api.coord draws each vertical and
+    horizontal segment from its datum'
+  - Legend glyphs drawn with path:// icons at the marks' own 7px / 2.5px weights,
+    so the key matches the line in both themes
+  - Color and weight always agree (thick green yang, thin red yin), so hue is never
+    the only signal
+  - Theme tokens threaded through title, legend, axes and grid; both renders theme-correct
+    with identical data colors
   weaknesses:
-  - 'Design Excellence still sits below top tier (DE-01 5/8): palette, typography,
-    and the new callout are polished, but the rest of the chart (axis styling, legend
-    layout, background) is close to the library-skeleton defaults rather than a distinctively
-    custom look.'
-  - 'CQ-01: the makeRng LCG factory plus the reversal-tracking loop and the callout-placement
-    math add more structure than a strict linear script. This is mostly justified
-    by the Kagi construction algorithm itself, but is worth a look for opportunities
-    to simplify.'
-  - 'Minor: Y-axis price ticks and the ''Kagi Line Index'' x-axis both read fine at
-    desktop size, but tick label size at the ~400px mobile thumbnail is on the smaller
-    side — verify legibility there before further size reductions elsewhere.'
+  - 'Suggestion: integer-only x ticks (no -0.5 and 17.5 end labels) would read more
+    cleanly on a line-index axis.'
+  - 'Suggestion: a round lower bound on the price axis instead of the data-derived
+    $123 label.'
   image_description: |-
     Light render (plot-light.png):
-      Background: Warm off-white, matches #FAF8F1 — not pure white, not dark.
-      Chrome: Title "kagi-basic · javascript · echarts · anyplot.ai" is dark ink, centered, fully visible with no clipping. Legend ("Yang (Uptrend)" green swatch, "Yin (Downtrend)" red swatch) sits directly below the title with clear spacing. Y-axis title "Price ($)" and x-axis title "Kagi Line Index" are dark/soft-ink and clearly legible. Tick labels ($123-$200 on Y, -0.5-17.5 on X) are legible. Horizontal gridlines are subtle; x-axis has no gridlines (appropriate for this chart type, avoids clutter against the vertical Kagi bars). A new callout — a thin green ring around the tallest column's top plus the text "Largest swing: 28%" in dark ink — sits in open space near the top-right, not overlapping any other element.
-      Data: First series (Yang/uptrend) renders in brand green #009E73 as thick (~7px) vertical/horizontal segments; Yin/downtrend renders in the semantic matte-red anchor (#AE3030) as thin (~2.5px) segments. 18 Kagi columns with realistic shoulder/waist reversals are visible, values ranging ~$126 to ~$196, with the largest single-column swing (the callout target) clearly the tallest green bar around index 14.
-      Legibility verdict: PASS — all text readable against the light background, no light-on-light issues, callout text is dark-on-light and crisp.
+      Background: warm off-white #FAF8F1, not pure white.
+      Chrome: centered title 'kagi-basic · javascript · echarts · anyplot.ai' in dark ink; legend 'Yang (Uptrend)' (thick green bar) / 'Yin (Downtrend)' (thin red bar) below it; y-axis 'Price ($)' with $123–$200 ticks, x-axis 'Kagi Line Index' with -0.5–17.5 ticks; subtle horizontal grid only. All text readable.
+      Data: one unbroken Kagi line of 18 columns; first series #009E73 thick (7px) yang, red (#AE3030) thin (2.5px) yin. Columns 0–5 stay thick through their swings until column 5 falls below the waist at about $145.5, where the line turns thin; it stays thin through columns 6–9 and turns thick again partway up column 10 at about $142; the long rally to about $196 is thick; the last open segment turns thin where it falls below the $183 waist. Round caps join the weights.
+      Legibility verdict: PASS
 
     Dark render (plot-dark.png):
-      Background: Warm near-black, matches #1A1A17 — not pure black, not light.
-      Chrome: Title, legend, and both axis titles/tick labels render in light ink (off-white/soft-gray), fully legible against the dark background. The callout ring and "Largest swing: 28%" text also flip to light ink and remain crisp against the dark surface — no dark-on-dark text observed anywhere.
-      Data: Same green (#009E73) and matte-red (#AE3030) hues as the light render, confirming the data-color/chrome-only-flips rule — the Kagi bar colors and thicknesses are pixel-identical to the light render, only the background/text/grid changed.
-      Legibility verdict: PASS — all text readable against the dark background, no dark-on-dark failures.
+      Background: warm near-black #1A1A17, not pure black.
+      Chrome: title, legend text, axis titles and ticks in light ink, all clearly readable; no dark-on-dark text. Grid subtle but visible.
+      Data: green and red segments identical in hue and weight to the light render; only chrome flipped. Legend bars visible at their own weights.
+      Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
-      score: 29
+      score: 30
       max: 30
       items:
       - id: VQ-01
         name: Text Legibility
-        score: 7
+        score: 8
         max: 8
         passed: true
-        comment: All font sizes explicitly set (title 22px, legend/axis-name 16px,
-          ticks 14px), readable in both themes; tick labels a touch small at 400px
-          mobile thumbnail so not full marks
+        comment: Title 22px, legend and axis titles 16px, ticks 14px, all explicitly
+          set; every text reads clearly in both themes
       - id: VQ-02
         name: No Overlap
         score: 6
         max: 6
         passed: true
-        comment: No overlapping text or data elements in either render, including
-          the new callout
+        comment: No text collides with text or data in either render
       - id: VQ-03
         name: Element Visibility
         score: 6
         max: 6
         passed: true
-        comment: 7px/2.5px line-width contrast well matched to 18-column Kagi density
+        comment: 7px yang / 2.5px yin segments suit 18 columns; legend glyphs are
+          path:// bars at each series' own weight, matching the marks in both themes
       - id: VQ-04
         name: Color Accessibility
         score: 2
         max: 2
         passed: true
-        comment: Green/red distinguished redundantly by thickness, not hue alone
+        comment: Green and red are doubled by line weight (7px vs 2.5px), so hue is
+          never the only signal
       - id: VQ-05
         name: Layout & Canvas
         score: 4
         max: 4
         passed: true
-        comment: Balanced margins, plot fills healthy majority of canvas, nothing
-          cut off, canvas gate passed
+        comment: The drawing fills the landscape canvas with balanced margins holding
+          title, legend and ticks; nothing cut off; canvas gate passed
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
         max: 2
         passed: true
-        comment: Price ($) has unit, Kagi Line Index is descriptive
+        comment: '''Price ($)'' with unit and ''Kagi Line Index'' are reader text'
       - id: VQ-07
         name: Palette Compliance
         score: 2
         max: 2
         passed: true
-        comment: 'First series #009E73, semantic red anchor for downtrend, theme-correct
-          chrome in both renders'
+        comment: 'Yang in #009E73 (palette[0]), yin in the semantic red anchor palette[4];
+          #FAF8F1 / #1A1A17 backgrounds with theme-correct chrome in both renders'
     design_excellence:
-      score: 14
+      score: 9
       max: 20
       items:
       - id: DE-01
         name: Aesthetic Sophistication
-        score: 5
+        score: 4
         max: 8
-        passed: true
-        comment: Improved from attempt 1 via the callout flourish, but overall chrome
-          remains close to the library-skeleton defaults
+        passed: false
+        comment: 'The style-guide baseline: clean title / legend / axis typography
+          hierarchy, nothing beyond it'
       - id: DE-02
         name: Visual Refinement
-        score: 4
+        score: 3
         max: 6
         passed: true
-        comment: Subtle single-axis grid, minimal chrome, generous whitespace
+        comment: 'Beyond the baseline: round line caps make the thick/thin joints
+          at shoulders, waists and break points read as one continuous line'
       - id: DE-03
         name: Data Storytelling
-        score: 5
+        score: 2
         max: 6
-        passed: true
-        comment: New largest-swing callout gives the chart a clear focal point in
-          addition to the existing color + thickness dual encoding
+        passed: false
+        comment: Data displayed through the required thick/thin encoding; no hierarchy
+          chosen beyond the Notes
     spec_compliance:
       score: 15
       max: 15
@@ -145,26 +131,31 @@ review:
         score: 5
         max: 5
         passed: true
-        comment: Correct Kagi chart with thick/thin direction-change segments
+        comment: A single Kagi line with shoulders and waists, nothing beyond the
+          basic variant
       - id: SC-02
         name: Required Features
         score: 4
         max: 4
         passed: true
-        comment: Thick yang / thin yin, reversal-only direction changes, shoulder/waist
-          segments, green/red coloring, index-based x-axis — all present
+        comment: 'Shoulders/waists, reversal-only direction changes, green/red, index
+          x-axis, and C2: the line turns thick only where it rises above the previous
+          shoulder and thin where it falls below the previous waist, switching weight
+          at that price (columns 5, 10, 17)'
       - id: SC-03
         name: Data Mapping
         score: 3
         max: 3
         passed: true
-        comment: X = Kagi line index, Y = price, all data visible within axis bounds
+        comment: X = Kagi line index, Y = price, all columns inside the axes; round
+          $20 price ticks and integer index ticks let values be read off
       - id: SC-04
         name: Title & Legend
         score: 3
         max: 3
         passed: true
-        comment: Title format exact match; legend labels match yang/yin semantics
+        comment: Title exactly 'kagi-basic · javascript · echarts · anyplot.ai'; legend
+          names Yang (Uptrend) / Yin (Downtrend)
     data_quality:
       score: 15
       max: 15
@@ -174,81 +165,92 @@ review:
         score: 6
         max: 6
         passed: true
-        comment: 18 columns show multiple uptrends and downtrends of varying magnitude
+        comment: 18 columns with repeated swings of very different lengths, a long
+          rally, thick and thin runs, and an open last segment
       - id: DQ-02
         name: Realistic Context
         score: 5
         max: 5
         passed: true
-        comment: Plausible neutral stock-price series ($123-$200)
+        comment: Neutral, plausible daily stock closes over about a year
       - id: DQ-03
         name: Appropriate Scale
         score: 4
         max: 4
         passed: true
-        comment: 4% reversal threshold and drift/volatility values are realistic
+        comment: 'Checked: closes in about $128–$196 from a 1.7% daily-volatility
+          walk, 4% reversal threshold as in the spec example; each column reverses
+          only after a >=4% move (e.g. 196 -> 183, -6.6%)'
     code_quality:
-      score: 9
+      score: 10
       max: 10
       items:
       - id: CQ-01
         name: KISS Structure
-        score: 2
+        score: 3
         max: 3
         passed: true
-        comment: makeRng factory, reversal-tracking loop, and callout-placement math
-          add structure beyond a strict linear script, though justified by the algorithm
+        comment: Data -> Plot top to bottom; the makeRng factory and renderItem callback
+          are exempt
       - id: CQ-02
         name: Reproducibility
         score: 2
         max: 2
         passed: true
-        comment: Fixed-seed LCG (seed=42)
+        comment: Fixed-seed LCG (seed 42)
       - id: CQ-03
         name: Clean Imports
         score: 2
         max: 2
         passed: true
-        comment: No imports beyond the echarts global
+        comment: No imports; only the echarts global
       - id: CQ-04
         name: Code Elegance
         score: 2
         max: 2
         passed: true
-        comment: Appropriate complexity for the Kagi algorithm, no fake functionality
+        comment: Kagi construction written out once with no dead code; ECharts has
+          no Kagi transform
       - id: CQ-05
         name: Output & API
         score: 1
         max: 1
         passed: true
-        comment: Correct mount contract, animation:false, no explicit size/devicePixelRatio,
-          current API
+        comment: 'Mount-node contract, animation: false, no explicit size, current
+          ECharts 6 API'
     library_mastery:
-      score: 9
+      score: 7
       max: 10
       items:
       - id: LM-01
         name: Idiomatic Usage
-        score: 5
-        max: 5
-        passed: true
-        comment: Correct idiomatic use of ECharts custom series + renderItem, the
-          recommended pattern for chart types with no native series
-      - id: LM-02
-        name: Distinctive Features
         score: 4
         max: 5
         passed: true
-        comment: renderItem/api.coord() custom rendering plus chart.convertToPixel-driven
-          callout placement are genuinely ECharts-distinctive
+        comment: Custom series whose renderItem/api.coord draws each segment from
+          its datum; empty line series serve only as legend proxies
+      - id: LM-02
+        name: Distinctive Features
+        score: 3
+        max: 5
+        passed: true
+        comment: Custom series with per-datum renderItem, plus path:// SVG legend
+          icons sized to each stroke weight
   verdict: APPROVED
+  model: claude-opus-5-5
+  criteria_version: qc-933b623afc.aqr-60cf7fd770.sg-461c4c05fa.lib-567e6a01f7
+  rendered_at: '2026-12-13T19:39:50Z'
 impl_tags:
   dependencies: []
   techniques:
   - custom-legend
-  - annotations
+  - layer-composition
+  - hover-tooltips
+  - html-export
   patterns:
   - data-generation
   dataprep:
   - time-series
-  styling: []
+  styling:
+  - minimal-chrome
+  - grid-styling
