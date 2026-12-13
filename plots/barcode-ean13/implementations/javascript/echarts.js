@@ -1,7 +1,7 @@
 // anyplot.ai
 // barcode-ean13: EAN-13 Barcode
-// Library: echarts 6.1.0 | JavaScript 22.23.2
-// Quality: 89/100 | Created: 2026-09-01
+// Library: echarts 6.1.0 | JavaScript 22.23.5
+// Quality: 80/100 | Updated: 2026-12-13
 
 const t = window.ANYPLOT_TOKENS;
 const W = window.ANYPLOT_SIZE.width;
@@ -28,7 +28,9 @@ function checkDigit(digits) {
   return (10 - (sum % 10)) % 10;
 }
 
-function encodeEan13(baseDigits) {
+// code: 12 or 13 digit string; a missing check digit is computed
+function encodeEan13(code) {
+  const baseDigits = code.slice(0, 12).split("").map(Number);
   const digits = baseDigits.concat(checkDigit(baseDigits));
   const first = digits[0];
   const left = digits.slice(1, 7);
@@ -40,9 +42,16 @@ function encodeEan13(baseDigits) {
   return { digits, bits };
 }
 
-// --- Data (in-memory, deterministic) -----------------------------------------
-// 5901234123457 — Polish specialty-coffee product code (12 base digits + computed check digit)
-const { digits, bits } = encodeEan13([5, 9, 0, 1, 2, 3, 4, 1, 2, 3, 4, 5]);
+// Columns: set these to your data's column names
+const CODE = "code";  // role: code
+
+// Data: replace this block with your own record (12 digits get a computed check digit)
+const data = [
+  { [CODE]: "5901234123457" },
+];
+
+// Plot: reads only data and the constants above
+const { digits, bits } = encodeEan13(data[0][CODE]);
 const firstDigit = digits[0];
 const leftDigits = digits.slice(1, 7);
 const rightDigits = digits.slice(7, 13);

@@ -2,9 +2,9 @@ library: echarts
 language: javascript
 specification_id: barcode-code128
 created: '2026-09-01T18:38:28Z'
-updated: '2026-12-13T16:27:09Z'
+updated: '2026-12-13T16:33:41Z'
 generated_by: claude-sonnet
-workflow_run: 49133502566
+workflow_run: 49134232806
 issue: 3809
 language_version: 22.23.5
 library_version: 6.1.0
@@ -12,55 +12,42 @@ preview_url_light: https://storage.googleapis.com/anyplot-images/plots/barcode-c
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/barcode-code128/javascript/echarts/plot-dark.png
 preview_html_light: https://storage.googleapis.com/anyplot-images/plots/barcode-code128/javascript/echarts/plot-light.html
 preview_html_dark: https://storage.googleapis.com/anyplot-images/plots/barcode-code128/javascript/echarts/plot-dark.html
-quality_score: 88
+quality_score: 89
 review:
   strengths:
   - 'Standard-compliant Code 128 Subset B encoding: Start B, per-character pattern
-    lookup, modulo-103 check symbol (67 for PKG-48213-RX, verified by hand) and the
-    13-module Stop pattern, all derived from the content string.'
-  - Bars are drawn by an ECharts custom series whose renderItem maps each [start,
-    width] module pair through api.coord, so bar and space widths are exact whole-module
+    lookup, modulo-103 check symbol (67 for PKG-48213-RX, verified) and the 13-module
+    Stop pattern, all derived from the content string.'
+  - Bars drawn by an ECharts custom series whose renderItem maps each [start, width]
+    module pair through api.coord, so bar and space widths are exact whole-module
     multiples of the encoding.
-  - Bracket labels for Start B, data, check and Stop are computed from the real symbol
-    widths and line up exactly with the bar groups they name, below the human-readable
-    text and clear of the bars.
+  - Anatomy brackets for Start B, data, check and Stop are computed from the real
+    symbol widths and line up exactly with the bar groups they name, outside the bars.
   - 'Clear type hierarchy: bold title, soft subtitle with the check digit, bold monospace
-    human-readable text, small italic quiet-zone and bracket labels, all on theme
-    tokens and readable in both renders.'
+    human-readable text, small italic quiet-zone and bracket labels, all readable
+    in both renders.'
   - Deterministic, dependency-free top-to-bottom code with animation disabled and
     the mount-node contract respected.
   weaknesses:
-  - 'SC-02 (dark): the bars flip to light ink on the #1A1A17 page, an inverted symbol
-    (light bars on a dark ground), where the spec asks for solid black bars on a white
-    ground and permits a white tile behind the symbol in the dark theme → keep the
-    bars dark in both themes on a light tile covering bars and quiet zones. Likely
-    cause: renderItem fill t.ink with no light tile behind the symbol, so the bar
-    color follows the theme.'
-  - 'VQ-05 (both): empty bands of about 12 % of the canvas height between the subtitle
-    and the bars and about 14 % below the bracket labels leave the symbol smaller
-    than the canvas allows → taller bars that take up those bands (about −50 px CSS
-    at the top and −40 px at the bottom). Likely cause: BAR_TOP = 220 and BAR_BOTTOM_GAP
-    = 250.'
-  - 'Suggestion: content with a numeric run (for example a tracking number segment
-    encoded in Code C) would show the subset switching the Description names in the
-    bars themselves, not only in the subtitle.'
+  - 'Suggestion: content with a numeric run encoded in Code C would show the subset
+    switching the Description names in the bars themselves, not only in the subtitle.'
   - 'Suggestion: the human-readable text could use its natural letter spacing, as
     on printed labels, instead of a space between every character.'
   image_description: |-
     Light render (plot-light.png):
-      Background: warm off-white #FAF8F1, not pure white.
-      Chrome: bold dark title "barcode-code128 · javascript · echarts · anyplot.ai" centred at top, grey subtitle "Code 128, Subset B of 3 switchable subsets (A/B/C) · check digit 67 (mod 103) · 12 data characters", small italic "quiet zone" labels above the left and right margins, bold monospace "P K G - 4 8 2 1 3 - R X" below the bars, and four tick-line brackets labelled "Start B", "data (12 chars)", "check", "Stop" under it. All dark text clearly readable.
-      Data: one row of solid near-black bars of equal height with irregular widths (Start B, 12 data symbols, check, Stop), quiet zones blank on both sides; no categorical series.
+      Background: warm off-white #FAF8F1, not pure white; a same-colored tile with a thin grid-token border frames the symbol.
+      Chrome: bold dark title 'barcode-code128 · javascript · echarts · anyplot.ai' centred at top, grey subtitle 'Code 128, Subset B of 3 switchable subsets (A/B/C) · check digit 67 (mod 103) · 12 data characters', italic 'quiet zone' labels above the tile corners, four tick-line brackets labelled Start B / data (12 chars) / check / Stop below the tile. All text clearly readable.
+      Data: one row of solid near-black (#1A1A17) bars of equal height with irregular whole-module widths, blank quiet zones left and right inside the tile, bold monospace 'P K G - 4 8 2 1 3 - R X' below the bars; no categorical series.
       Legibility verdict: PASS
 
     Dark render (plot-dark.png):
-      Background: warm near-black #1A1A17, not pure black.
-      Chrome: same title, subtitle, labels and brackets in light ink; no dark-on-dark text anywhere, everything readable.
-      Data: identical geometry, but the bars flip to light ink on the dark page, so the symbol is inverted (light bars on a dark ground) rather than black bars on a white tile.
-      Legibility verdict: PASS (text); the inverted symbol is an SC-02 defect, not a legibility failure.
+      Background: warm near-black #1A1A17, not pure black; the symbol sits on a light #FAF8F1 tile (permitted by the spec).
+      Chrome: title, subtitle, quiet-zone labels and brackets in light ink tokens; no dark-on-dark text anywhere.
+      Data: identical geometry to the light render, dark bars and dark human-readable text on the light tile, so the symbol reads black-on-white in both themes.
+      Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
-      score: 29
+      score: 30
       max: 30
       items:
       - id: VQ-01
@@ -68,49 +55,48 @@ review:
         score: 8
         max: 8
         passed: true
-        comment: Every font size set explicitly (title 22, human-readable text 30
-          monospace bold, labels 13-14); all text readable in both themes.
+        comment: All font sizes set explicitly (title 22, human-readable 30 bold monospace,
+          labels 13-14); every text readable in both themes.
       - id: VQ-02
         name: No Overlap
         score: 6
         max: 6
         passed: true
-        comment: 'No collisions: bracket labels, human-readable text and quiet-zone
-          labels stand clear of each other and of the bars.'
+        comment: Quiet-zone labels, human-readable text and bracket labels stand clear
+          of each other and of the bars.
       - id: VQ-03
         name: Element Visibility
         score: 6
         max: 6
         passed: true
-        comment: Bars of every width (1 to 4 modules) clearly visible at full size
-          in both renders.
+        comment: Bars of 1 to 4 modules all clearly visible at full size in both renders.
       - id: VQ-04
         name: Color Accessibility
         score: 2
         max: 2
         passed: true
-        comment: Maximum ink-on-page contrast in both themes; no hue carries meaning.
+        comment: Maximum dark-on-light contrast for the symbol; no hue carries meaning.
       - id: VQ-05
         name: Layout & Canvas
-        score: 3
+        score: 4
         max: 4
         passed: true
-        comment: Empty bands above the bars and below the bracket labels leave the
-          symbol smaller than the canvas allows (defect line).
+        comment: The tile, bars and brackets fill the canvas between the subtitle
+          and a modest bottom margin; nothing cut off.
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
         max: 2
         passed: true
-        comment: 'N/A: no data axes for a barcode (permitted by the spec); the title
-          follows the mandated format.'
+        comment: 'N/A: no data axes for a barcode (permitted by the spec); title follows
+          the mandated format.'
       - id: VQ-07
         name: Palette Compliance
         score: 2
         max: 2
         passed: true
-        comment: 'Backgrounds #FAF8F1 / #1A1A17, bars and chrome on theme ink tokens;
-          no categorical series.'
+        comment: 'Backgrounds #FAF8F1 / #1A1A17; chrome on theme tokens; no categorical
+          series.'
     design_excellence:
       score: 13
       max: 20
@@ -127,18 +113,19 @@ review:
         score: 4
         max: 6
         passed: true
-        comment: Bracket ticks aligned exactly to the computed segment boundaries,
-          symmetric margins, labels centred under their segments.
+        comment: A framed light tile that holds bars, quiet zones and the human-readable
+          text, with the anatomy brackets aligned exactly to computed segment boundaries
+          outside it; symmetric margins.
       - id: DE-03
         name: Data Storytelling
         score: 4
         max: 6
         passed: true
-        comment: Anatomy brackets (Start B / data / check / Stop) and the check digit
-          in the subtitle guide the reader through the symbol's structure, a hierarchy
-          the Notes do not prescribe.
+        comment: Anatomy brackets (Start B / data / check / Stop) computed from the
+          real symbol widths plus the check digit in the subtitle guide the reader
+          through the symbol's structure, beyond what the Notes prescribe.
     spec_compliance:
-      score: 14
+      score: 15
       max: 15
       items:
       - id: SC-01
@@ -149,12 +136,11 @@ review:
         comment: Correct Code 128 linear barcode.
       - id: SC-02
         name: Required Features
-        score: 3
+        score: 4
         max: 4
         passed: true
-        comment: Quiet zones, start, check (mod 103), stop and human-readable text
-          present; the dark render inverts the symbol (light bars on a dark ground)
-          against C5's black bars on a white ground (defect line).
+        comment: Quiet zones, Start B, data, mod-103 check, Stop and human-readable
+          text below the bars all present; dark bars on a light tile in both themes.
       - id: SC-03
         name: Data Mapping
         score: 3
@@ -191,8 +177,9 @@ review:
         score: 4
         max: 4
         passed: true
-        comment: 'Checked: weighted sum 104 + Σ value·position = 2436, 2436 mod 103
-          = 67, matching the subtitle; 12 characters within the 48-character recommendation.'
+        comment: 'Checked: 104 + sum(value*position) = 2436, 2436 mod 103 = 67, computed
+          in code and matching the subtitle; 12 characters within the 48-character
+          recommendation.'
     code_quality:
       score: 10
       max: 10
@@ -222,16 +209,16 @@ review:
         max: 2
         passed: true
         comment: Pattern table and encoding loop are the minimal form; no barcode
-          library is available to the JS harness.
+          library in the JS harness.
       - id: CQ-05
         name: Output & API
         score: 1
         max: 1
         passed: true
-        comment: 'Renders into #container via echarts.init, animation: false; harness
-          saves plot-{theme}.png/.html.'
+        comment: 'Renders into #container via echarts.init with animation: false;
+          harness saves plot-{theme}.png/.html.'
     library_mastery:
-      score: 7
+      score: 6
       max: 10
       items:
       - id: LM-01
@@ -239,26 +226,30 @@ review:
         score: 4
         max: 5
         passed: true
-        comment: Custom series with renderItem and api.coord maps module data to exact
-          pixel rects on hidden value axes, the idiomatic ECharts way to draw precise
-          geometry from data.
+        comment: Custom series with renderItem and api.coord maps [start, width] module
+          data to exact rects on hidden value axes, the idiomatic ECharts route to
+          precise data-driven geometry.
       - id: LM-02
         name: Distinctive Features
-        score: 3
+        score: 2
         max: 5
-        passed: true
-        comment: ECharts custom series renderItem combined with graphic line/text
-          primitives for the anatomy brackets; renderItem is an ECharts-specific feature.
+        passed: false
+        comment: ECharts-specific custom series renderItem combined with graphic line/text
+          primitives for the anatomy brackets.
   verdict: APPROVED
   model: claude-opus-5-5
   criteria_version: qc-933b623afc.aqr-60cf7fd770.sg-461c4c05fa.lib-567e6a01f7
-  rendered_at: '2026-12-13T16:23:51Z'
+  rendered_at: '2026-12-13T16:30:44Z'
 impl_tags:
   dependencies: []
   techniques:
   - annotations
-  - layer-composition
-  patterns: []
+  - patches
+  - html-export
+  patterns:
+  - data-generation
+  - iteration-over-groups
   dataprep: []
   styling:
   - minimal-chrome
+  - publication-ready
