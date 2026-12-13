@@ -2,9 +2,9 @@ library: echarts
 language: javascript
 specification_id: heatmap-rainflow
 created: '2026-08-25T01:12:17Z'
-updated: '2026-12-13T18:50:44Z'
+updated: '2026-12-13T18:59:24Z'
 generated_by: claude-sonnet
-workflow_run: 49148642253
+workflow_run: 49149497100
 issue: 4465
 language_version: 22.23.5
 library_version: 6.1.0
@@ -12,38 +12,34 @@ preview_url_light: https://storage.googleapis.com/anyplot-images/plots/heatmap-r
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/heatmap-rainflow/javascript/echarts/plot-dark.png
 preview_html_light: https://storage.googleapis.com/anyplot-images/plots/heatmap-rainflow/javascript/echarts/plot-light.html
 preview_html_dark: https://storage.googleapis.com/anyplot-images/plots/heatmap-rainflow/javascript/echarts/plot-dark.html
-quality_score: 84
+quality_score: 85
 review:
   strengths:
-  - Native ECharts heatmap series on category axes with a continuous visualMap sampling
-    t.seqFields at 256 steps, so each theme gets its own imprint_seq stops
-  - Log color scale with a formatter that maps log values back to real cycle counts
-    in both the color bar and the tooltip
+  - Native ECharts heatmap series on category axes, colored through a visualMap that
+    samples t.seqFields at 256 steps, so each theme gets its own imprint_seq stops
+  - Log color scale whose color bar is a log-type axis on a second grid, labelled
+    at the decades 1, 10, 100, 1,000 so a count can be read off any color, with a
+    matching gradient drawn by a custom renderItem
   - Zero-count bins are left out so the page shows through, clearly distinct from
-    rare-but-counted rim bins in both themes
+    the counted rim bins in both themes
   - Amplitude on y, mean on x, bin-center ticks and kN·m units in both axis titles;
     the y axis ends at the last occupied amplitude bin
-  - Theme tokens threaded through title, axis names, ticks and color-bar text; fully
+  - Theme tokens threaded through title, axis names, ticks and color-bar labels; fully
     legible on both surfaces
   weaknesses:
-  - 'SC-03 (both): the log-scale color bar is labeled only at its ends (1 and 4645),
-    so a reader cannot read an intermediate count such as 10 or 100 off it → labeled
-    decade steps (1, 10, 100, 1000). Likely cause: continuous visualMap shows only
-    min/max text; a piecewise visualMap with decade pieces or a custom formatter-driven
-    split would label the steps.'
   - 'Suggestion: x tick labels are short numbers and fit horizontally; dropping rotate:
     45 would read more calmly.'
   image_description: |-
     Light render (plot-light.png):
       Background: warm off-white #FAF8F1, transparent chart over the page.
-      Chrome: title 'heatmap-rainflow · javascript · echarts · anyplot.ai' centered in dark ink; axis titles 'Mean bending moment (kN·m)' and 'Cycle amplitude, half-range (kN·m)' in dark ink; tick labels (x -95..85 rotated 45°, y 5..125 every other bin) in soft grey; color bar on the right titled 'Cycles (log scale)' with end labels 4645 and 1. All readable.
-      Data: 14×20 diamond-shaped matrix; light-field imprint_seq ramp from mint (rare) through green and blue to deep plum (dense). Dense plum cells at low amplitude near zero mean, teal cells on the rim and apex at amp 135. Empty bins show the page. Page-colored cell borders.
+      Chrome: title 'heatmap-rainflow · javascript · echarts · anyplot.ai' centered in dark ink; axis titles 'Mean bending moment (kN·m)' and 'Cycle amplitude, half-range (kN·m)' in dark ink; tick labels (x -95..85 every other bin, rotated 45°; y 5..125 every other bin) in soft grey; full-height color bar on the right with a log axis labelled 1, 10, 100, 1,000 and 4,645 and the rotated title 'Cycles (log scale)'. All readable.
+      Data: 14×20 diamond-shaped matrix; light-field imprint_seq ramp (mint low → green → teal → blue → deep plum high). Dense plum cells at low amplitude, teal cells on the rim and the apex at amplitude 135. Empty bins show the page. Page-colored cell borders.
       Legibility verdict: PASS
 
     Dark render (plot-dark.png):
       Background: warm near-black #1A1A17.
-      Chrome: title and axis titles in light ink, ticks and color-bar text in light grey; no dark-on-dark text.
-      Data: same cell layout; continuous ramp uses the dark field stops (dark olive low → green → teal → pale lavender high), so dense core cells are pale lavender and rim cells teal. Cell borders in the page color.
+      Chrome: title and axis titles in light ink, ticks and color-bar labels in light grey; no dark-on-dark text.
+      Data: same cell layout; the continuous ramp uses the dark field stops (dark olive low → green → teal → pale lavender high), dense core pale lavender, rim teal; the color bar gradient uses the same dark stops. Cell borders in the page color.
       Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
@@ -55,7 +51,7 @@ review:
         score: 8
         max: 8
         passed: true
-        comment: Title 22, axis names 16, ticks and color-bar text 14 set explicitly;
+        comment: Title 22, axis names 16, ticks and color-bar labels 14 set explicitly;
           all text readable in both themes
       - id: VQ-02
         name: No Overlap
@@ -69,7 +65,7 @@ review:
         max: 6
         passed: true
         comment: Cells fill their bins with page-colored 1 px borders; color varies
-          clearly from dense low-amplitude core to sparse rim
+          clearly from the dense low-amplitude core to the sparse rim
       - id: VQ-04
         name: Color Accessibility
         score: 2
@@ -83,7 +79,7 @@ review:
         max: 4
         passed: true
         comment: Square canvas, matrix fills the grid, color bar balanced on the right;
-          y axis ends at the last occupied bin
+          nothing cut off
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
@@ -95,8 +91,8 @@ review:
         score: 2
         max: 2
         passed: true
-        comment: t.seqFields sampled with rampAt into visualMap; light and dark use
-          their own stops; backgrounds correct
+        comment: t.seqFields sampled with rampAt for the cells; each theme uses its
+          own field stops; backgrounds correct
     design_excellence:
       score: 9
       max: 20
@@ -113,8 +109,7 @@ review:
         max: 6
         passed: true
         comment: Page-colored cell borders separate the bins as a clean tile grid,
-          and the y axis is trimmed to the occupied amplitude range so no empty band
-          is drawn
+          and the y axis is trimmed to the occupied amplitude range
       - id: DE-03
         name: Data Storytelling
         score: 2
@@ -123,7 +118,7 @@ review:
         comment: Data displayed; the diamond envelope reads, but no focal hierarchy
           chosen beyond the Notes
     spec_compliance:
-      score: 14
+      score: 15
       max: 15
       items:
       - id: SC-01
@@ -142,18 +137,18 @@ review:
           met)
       - id: SC-03
         name: Data Mapping
-        score: 2
+        score: 3
         max: 3
         passed: true
-        comment: Mapping correct, but the log-scale color bar is labeled only at its
-          two ends (1 and 4645), so no intermediate count can be read off (defect
-          line)
+        comment: Mapping correct; the log color bar carries labelled decade ticks
+          1, 10, 100, 1,000 and the maximum 4,645, so a count can be read off any
+          color
       - id: SC-04
         name: Title & Legend
         score: 3
         max: 3
         passed: true
-        comment: Title in mandated format; color bar titled 'Cycles (log scale)'
+        comment: Title in the mandated format; color bar titled 'Cycles (log scale)'
     data_quality:
       score: 15
       max: 15
@@ -163,7 +158,7 @@ review:
         score: 6
         max: 6
         passed: true
-        comment: Shows the dense low-amplitude core, the narrowing envelope and sparse
+        comment: Shows the dense low-amplitude core, the narrowing envelope and sparser
           rim bins
       - id: DQ-02
         name: Realistic Context
@@ -176,8 +171,8 @@ review:
         score: 4
         max: 4
         passed: true
-        comment: Magnitudes plausible (10 kN·m bins, up to ~4600 cycles per bin);
-          spec carries no Check values
+        comment: Magnitudes plausible (10 kN·m bins, up to about 4600 cycles per bin);
+          the spec carries no Check values
     code_quality:
       score: 10
       max: 10
@@ -206,7 +201,9 @@ review:
         score: 2
         max: 2
         passed: true
-        comment: Appropriate complexity; rampAt is the library prompt's mandated sampler
+        comment: 'Appropriate complexity: a hidden visualMap colors the cells and
+          a second grid''s log axis with a renderItem gradient serves as the readable
+          color bar, since a continuous visualMap labels only its ends'
       - id: CQ-05
         name: Output & API
         score: 1
@@ -222,32 +219,27 @@ review:
         score: 4
         max: 5
         passed: true
-        comment: Native heatmap series on category axes driven by a continuous visualMap,
-          with a formatter that maps log values back to counts on both the color bar
-          and the tooltip
+        comment: Native heatmap on category axes driven by a visualMap, plus a log-type
+          value axis on a second grid as the color-bar scale
       - id: LM-02
         name: Distinctive Features
         score: 2
         max: 5
-        passed: false
-        comment: calculable visualMap handles let the HTML viewer filter count ranges
-          in place
+        passed: true
+        comment: custom series with renderItem and api.coord drawing a linear-gradient
+          rect onto the log axis, a distinctly ECharts way to build a log color bar
   verdict: APPROVED
   model: claude-opus-5-5
   criteria_version: qc-933b623afc.aqr-60cf7fd770.sg-461c4c05fa.lib-567e6a01f7
-  rendered_at: '2026-12-13T18:47:17Z'
+  rendered_at: '2026-12-13T18:56:05Z'
 impl_tags:
   dependencies: []
   techniques:
   - colorbar
-  - hover-tooltips
-  - html-export
+  - custom-legend
   patterns:
   - data-generation
   - matrix-construction
-  dataprep:
-  - binning
+  dataprep: []
   styling:
-  - custom-colormap
-  - minimal-chrome
-  - edge-highlighting
+  - gradient-fill

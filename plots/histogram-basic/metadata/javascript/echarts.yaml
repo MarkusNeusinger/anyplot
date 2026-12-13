@@ -2,50 +2,48 @@ library: echarts
 language: javascript
 specification_id: histogram-basic
 created: '2026-08-26T06:19:51Z'
-updated: '2026-08-26T06:31:57Z'
+updated: '2026-12-13T19:00:31Z'
 generated_by: claude-sonnet
-workflow_run: 32937303148
+workflow_run: 49149782938
 issue: 654
-language_version: 22.23.2
+language_version: 22.23.5
 library_version: 6.1.0
 preview_url_light: https://storage.googleapis.com/anyplot-images/plots/histogram-basic/javascript/echarts/plot-light.png
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/histogram-basic/javascript/echarts/plot-dark.png
 preview_html_light: https://storage.googleapis.com/anyplot-images/plots/histogram-basic/javascript/echarts/plot-light.html
 preview_html_dark: https://storage.googleapis.com/anyplot-images/plots/histogram-basic/javascript/echarts/plot-dark.html
-quality_score: 88
+quality_score: 81
 review:
   strengths:
-  - Correct, realistic right-skewed delivery-time dataset with a clean deterministic
-    LCG generator
-  - Spec's binning requirements (no gaps, thin visible bin edges, y-axis starts at
-    0) are all implemented correctly
-  - Theme-adaptive chrome and Imprint palette are correctly threaded through in both
-    light and dark renders — no legibility failures in either theme
-  - 'The added mean markLine directly addresses the prior review''s storytelling and
-    library-mastery gaps: it highlights the mean (25.0 min) against the visible right-skew,
-    and the dashed line + rotated label both use theme-adaptive ink so it reads correctly
-    in both themes'
-  - Explicit font sizing throughout produces a well-proportioned, uncluttered layout
+  - Right-skewed, realistic parcel-delivery data from a fixed-seed LCG, with a long
+    tail and empty tail bins
+  - barCategoryGap '0%' plus a 1px page-colored border gives contiguous bars with
+    distinguishable bin edges in both themes
+  - 'Theme tokens threaded through all chrome; both renders readable, #009E73 identical
+    in light and dark'
+  - 'Basic variant kept clean: one distribution in one color, y-axis from zero, no
+    reference layers'
+  - Explicit font sizes and a grid that fills the landscape canvas
   weaknesses:
-  - Still a single flat-green fill beyond the new mean line — no gradient, no secondary
-    visual device to lift DE-01 aesthetic sophistication further
-  - The mean markLine is a good first storytelling device but doesn't call out the
-    mode/peak bin (~19 min) — combining both would give a stronger 'here's the shape'
-    narrative
-  - markLine is a solid ECharts-specific feature, but a visualMap gradient tied to
-    bar height or a markArea band would push Library Mastery further into distinctive
-    territory
+  - 'SC-03 (both): the x-axis is a category axis whose labels are each bin''s rounded
+    left edge (8, 11, 14, 16, 19, 21 ...) drawn under the bar center, so the 2.5-minute
+    bin boundaries cannot be read off and the ticks step unevenly → bars on a value
+    axis spanning each bin''s [start, end) with round ticks (10, 20, 30 ... min),
+    or labels placed at the bin boundaries. Likely cause: xAxis type ''category''
+    with data binLabels = Math.round(minValue + i * binWidth).'
+  - 'Suggestion: round bin edges (e.g. 2.5-minute bins starting at 7.5) would make
+    the bin labels themselves readable values.'
   image_description: |-
     Light render (plot-light.png):
-      Background: Warm off-white, consistent with #FAF8F1 — not pure white, not dark.
-      Chrome: Bold dark title "histogram-basic · javascript · echarts · anyplot.ai" centered at top, dark axis titles ("Delivery Time (minutes)", "Frequency"), dark tick labels, subtle horizontal gridlines only. A dashed dark-ink vertical markLine sits at the mean bin with a rotated "Mean: 25.0 min" label above it. All text clearly visible against the light background.
-      Data: Single-series green (#009E73) bars, 22 contiguous bins with thin off-white borders separating them, right-skewed distribution peaking around the 19-minute bin (~56 count) tailing off toward 62 minutes. The mean line sits visibly right of the peak, correctly illustrating the right-skew pulling the mean above the mode.
+      Background: Warm off-white #FAF8F1, not pure white.
+      Chrome: Bold dark title 'histogram-basic · javascript · echarts · anyplot.ai' centered at top; dark axis names 'Delivery Time (minutes)' and 'Frequency'; gray tick labels 0-60 on y and 8 ... 62 on x; subtle horizontal grid only. All readable.
+      Data: 22 contiguous #009E73 bars with thin off-white borders, right-skewed with a peak of 56 in the 19 bin, a secondary bump at 32, a long tail to 62 with empty 55-60 bins. No reference lines or annotations.
       Legibility verdict: PASS
 
     Dark render (plot-dark.png):
-      Background: Warm near-black, consistent with #1A1A17 — not pure black, not light.
-      Chrome: Same title/axis titles/tick labels rendered in light/white text, subtle light-gray gridlines. The mean markLine and its label correctly flip to light-ink/white (theme-adaptive `t.ink`), fully legible against the dark background — no dark-on-dark failures found.
-      Data: Bars are the identical #009E73 green as the light render — only chrome (background, text, gridlines, markLine ink) flipped between themes, data colors unchanged.
+      Background: Warm near-black #1A1A17, not pure black.
+      Chrome: Title, axis names and tick labels in light ink; grid lines subtle dark gray. No dark-on-dark text.
+      Data: Same #009E73 bars as the light render with dark page-colored borders between bins; only the chrome flipped.
       Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
@@ -57,48 +55,50 @@ review:
         score: 8
         max: 8
         passed: true
-        comment: All font sizes explicitly set (title 22px, axis names 16px, ticks
-          14px, mean label 13px); well-proportioned, readable in both themes
+        comment: Title 22px, axis names 16px, ticks 14px, all explicitly set; dark
+          text on light and light text on dark, all readable
       - id: VQ-02
         name: No Overlap
         score: 6
         max: 6
         passed: true
-        comment: No text/data collisions; mean label sits clear of the title and gridlines
+        comment: No text collides with text or bars in either render
       - id: VQ-03
         name: Element Visibility
         score: 6
         max: 6
         passed: true
-        comment: 22 bins appropriately sized for 400 samples; thin borders separate
-          bins per spec
+        comment: 22 contiguous bars clearly visible; 1px page-colored borders separate
+          the bins in both themes
       - id: VQ-04
         name: Color Accessibility
         score: 2
         max: 2
         passed: true
-        comment: Single-hue bars on neutral background, strong contrast in both themes
+        comment: Single green hue on neutral backgrounds, strong contrast, no red-green
+          signal
       - id: VQ-05
         name: Layout & Canvas
         score: 4
         max: 4
         passed: true
-        comment: Plot fills canvas well, balanced margins, nothing cut off
+        comment: Plot area fills the landscape canvas with balanced margins; nothing
+          clipped
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
         max: 2
         passed: true
-        comment: 'Descriptive labels with units: ''Delivery Time (minutes)'', ''Frequency'''
+        comment: '''Delivery Time (minutes)'' with unit and ''Frequency'''
       - id: VQ-07
         name: Palette Compliance
         score: 2
         max: 2
         passed: true
-        comment: 'First series is #009E73; backgrounds match #FAF8F1/#1A1A17; both
-          renders theme-correct'
+        comment: 'Single series #009E73; backgrounds #FAF8F1 / #1A1A17; chrome flips
+          correctly'
     design_excellence:
-      score: 12
+      score: 8
       max: 20
       items:
       - id: DE-01
@@ -106,25 +106,23 @@ review:
         score: 4
         max: 8
         passed: false
-        comment: Well-configured default; the added mean line is functional rather
-          than a stylistic device
+        comment: 'Style-guide baseline: clean typography and token colors, nothing
+          decided beyond it'
       - id: DE-02
         name: Visual Refinement
-        score: 4
+        score: 2
         max: 6
         passed: false
-        comment: Hidden y-axis line, horizontal-only gridlines, bar edge separation,
-          plus a consistently-styled dashed reference line — more polish than a bare
-          default
+        comment: Horizontal grid only, hidden y-axis line; the style-guide spine/grid
+          rules met, nothing beyond
       - id: DE-03
         name: Data Storytelling
-        score: 4
+        score: 2
         max: 6
-        passed: true
-        comment: Mean markLine now actively interprets the distribution, visually
-          connecting the right-skew to where the mean lands relative to the peak
+        passed: false
+        comment: The distribution is displayed; no hierarchy chosen beyond the Notes
     spec_compliance:
-      score: 15
+      score: 14
       max: 15
       items:
       - id: SC-01
@@ -132,53 +130,53 @@ review:
         score: 5
         max: 5
         passed: true
-        comment: Correct basic histogram via binned bar chart
+        comment: 'Correct basic histogram: one distribution, one color, no reference
+          layers'
       - id: SC-02
         name: Required Features
         score: 4
         max: 4
         passed: true
-        comment: No gaps between bars, thin visible bin edges, y-axis starts at 0
-          — all present
+        comment: No gaps (barCategoryGap 0%), thin visible bin edges in both themes,
+          y-axis from zero, 22 bins fit 400 samples (C1-C3 met)
       - id: SC-03
         name: Data Mapping
-        score: 3
+        score: 2
         max: 3
-        passed: true
-        comment: X = delivery-time bins, Y = frequency count, all data visible
+        passed: false
+        comment: Category axis labels each bar with the rounded left edge of its bin
+          (8, 11, 14, 16, 19 ...) centered under the bar, so bin boundaries cannot
+          be read off and the ticks are not round values (defect line)
       - id: SC-04
         name: Title & Legend
         score: 3
         max: 3
         passed: true
-        comment: Title exactly matches required format; no legend needed for single
-          series
+        comment: Title matches the mandated format exactly; single series needs no
+          legend (N/A)
     data_quality:
-      score: 14
+      score: 15
       max: 15
       items:
       - id: DQ-01
         name: Feature Coverage
-        score: 5
+        score: 6
         max: 6
         passed: true
-        comment: Clear right-skewed unimodal shape with visible tail matches spec
-          guidance; a multimodal alternative would show more edge cases but isn't
-          required
+        comment: Right skew, peak, long tail and empty tail bins all shown
       - id: DQ-02
         name: Realistic Context
         score: 5
         max: 5
         passed: true
-        comment: Parcel delivery times via Erlang-shaped process is real, neutral,
-          comprehensible
+        comment: Parcel delivery times in minutes, plausible and neutral
       - id: DQ-03
         name: Appropriate Scale
         score: 4
         max: 4
         passed: true
-        comment: 8-62 minute range and count magnitudes (400 samples) are plausible
-          for delivery-time data
+        comment: Times from ~8 to ~63 minutes with a mode near 19 minutes are sensible;
+          no Check values in the spec
     code_quality:
       score: 10
       max: 10
@@ -188,58 +186,57 @@ review:
         score: 3
         max: 3
         passed: true
-        comment: Linear imports->data->option flow; makeLcg helper is standard JS
-          seeded-RNG pattern
+        comment: Top-to-bottom; the makeLcg seeded generator is a permitted helper
       - id: CQ-02
         name: Reproducibility
         score: 2
         max: 2
         passed: true
-        comment: Fixed-seed LCG (seed 42), fully deterministic
+        comment: Fixed-seed LCG (seed 42)
       - id: CQ-03
         name: Clean Imports
         score: 2
         max: 2
         passed: true
-        comment: No unused imports; only the global echarts
+        comment: No imports; only the echarts global and tokens
       - id: CQ-04
         name: Code Elegance
         score: 2
         max: 2
         passed: true
-        comment: Clean, no fake UI/interactivity; markLine addition is minimal and
-          well-integrated
+        comment: Binning written out, but ECharts has no histogram transform; no dead
+          code
       - id: CQ-05
         name: Output & API
         score: 1
         max: 1
         passed: true
-        comment: Correct mount-node contract, no explicit size/dPR, animation:false
-          set
+        comment: 'Mount-node contract respected, animation: false, no explicit size
+          or devicePixelRatio'
     library_mastery:
-      score: 7
+      score: 4
       max: 10
       items:
       - id: LM-01
         name: Idiomatic Usage
-        score: 4
-        max: 5
-        passed: true
-        comment: Correct high-level setOption with category/value axes, bar series,
-          and markLine; idiomatic
-      - id: LM-02
-        name: Distinctive Features
         score: 3
         max: 5
-        passed: true
-        comment: Now uses ECharts' markLine for a themed mean-reference annotation
-          — a real library-specific feature, though a visualMap gradient or markArea
-          would push this further
+        passed: false
+        comment: Standard setOption with category/value axes and a bar series with
+          barCategoryGap 0%; correct but default-level use
+      - id: LM-02
+        name: Distinctive Features
+        score: 1
+        max: 5
+        passed: false
+        comment: Nothing beyond what the library prompt mandates
   verdict: APPROVED
+  model: claude-opus-5-5
+  criteria_version: qc-933b623afc.aqr-60cf7fd770.sg-461c4c05fa.lib-567e6a01f7
+  rendered_at: '2026-12-13T18:57:40Z'
 impl_tags:
   dependencies: []
-  techniques:
-  - annotations
+  techniques: []
   patterns:
   - data-generation
   dataprep:
