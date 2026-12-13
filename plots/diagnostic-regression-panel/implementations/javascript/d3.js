@@ -175,9 +175,9 @@ function panelChrome(g, iw, ih, title, xLabel, yLabel) {
   g.append("text").attr("x", iw / 2).attr("y", -18).attr("text-anchor", "middle")
     .attr("fill", t.ink).style("font-size", "16px").style("font-weight", "600").text(title);
   g.append("text").attr("x", iw / 2).attr("y", ih + 42).attr("text-anchor", "middle")
-    .attr("fill", t.inkSoft).style("font-size", "14px").text(xLabel);
+    .attr("fill", t.inkSoft).style("font-size", "16px").text(xLabel);
   g.append("text").attr("x", -ih / 2).attr("y", -50).attr("transform", "rotate(-90)")
-    .attr("text-anchor", "middle").attr("fill", t.inkSoft).style("font-size", "14px").text(yLabel);
+    .attr("text-anchor", "middle").attr("fill", t.inkSoft).style("font-size", "16px").text(yLabel);
 }
 
 function addGrid(g, x, y, iw, ih) {
@@ -193,7 +193,7 @@ function labelInfluential(g, xs, ys, indices, offsetFn) {
   indices.forEach((i) => {
     const [dx, dy] = offsetFn ? offsetFn(i) : [8, -8];
     g.append("text").attr("x", xs(i) + dx).attr("y", ys(i) + dy)
-      .attr("fill", t.inkSoft).style("font-size", "12px").text(i);
+      .attr("fill", t.inkSoft).style("font-size", "14px").text(i);
   });
 }
 
@@ -312,7 +312,9 @@ function labelInfluential(g, xs, ys, indices, offsetFn) {
   const ih = panelH - panelMargin.top - panelMargin.bottom;
 
   const x = d3.scaleLinear().domain([0, d3.max(leverage) * 1.1]).nice().range([0, iw]);
-  const y = d3.scaleLinear().domain(d3.extent(stdResid)).nice().range([ih, 0]);
+  // symmetric around zero so both mirrored halves of each contour are visible
+  const yMax = d3.max(stdResid, Math.abs);
+  const y = d3.scaleLinear().domain([-yMax, yMax]).nice().range([ih, 0]);
 
   addGrid(g, x, y, iw, ih);
   styleAxis(g.append("g").attr("transform", `translate(0,${ih})`).call(d3.axisBottom(x).ticks(5)));
