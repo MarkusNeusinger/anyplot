@@ -2,9 +2,9 @@ library: echarts
 language: javascript
 specification_id: box-horizontal
 created: '2026-09-02T13:35:00Z'
-updated: '2026-12-13T16:38:17Z'
+updated: '2026-12-13T16:46:24Z'
 generated_by: claude-sonnet
-workflow_run: 49134769797
+workflow_run: 49135410196
 issue: 2548
 language_version: 22.23.5
 library_version: 6.1.0
@@ -12,7 +12,7 @@ preview_url_light: https://storage.googleapis.com/anyplot-images/plots/box-horiz
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/box-horizontal/javascript/echarts/plot-dark.png
 preview_html_light: https://storage.googleapis.com/anyplot-images/plots/box-horizontal/javascript/echarts/plot-light.html
 preview_html_dark: https://storage.googleapis.com/anyplot-images/plots/box-horizontal/javascript/echarts/plot-dark.html
-quality_score: 84
+quality_score: 86
 review:
   strengths:
   - Box statistics (quartiles, 1.5 IQR whiskers, outliers) come from ECharts' built-in
@@ -20,25 +20,20 @@ review:
     via fromTransformResult
   - 'colorBy: ''data'' cycles the Imprint palette across the box strokes natively,
     first box in brand green #009E73, with outlier dots in their box''s color'
+  - 'Value axis set to scale: true with round 20-step bounds, so it runs 20-220 around
+    salaries of about 28-214 and the boxes use the full width'
   - Categories sorted by median, so the job titles read horizontally and the boxes
     climb from bottom to top
   - 'Theme tokens threaded through every chrome element: text, gridlines and box fill
     all flip correctly between #FAF8F1 and #1A1A17'
-  - Data block marked with column constants JOB and SALARY, so the file adapts to
-    other tables (adaptability check passes)
   weaknesses:
-  - 'SC-02, SC-03 (both): the shared value axis is forced to zero and runs 0-250 while
-    the salaries span about 28-214, leaving the 0-28 band empty and breaking the spec''s
-    ''not forced to zero'' property (C3) → let the axis follow the data with a little
-    room. Likely cause: xAxis without scale: true (ECharts'' default scale: false
-    keeps zero).'
   - 'Suggestion: the dashed overall-median markLine is an annotation the spec does
     not request; the chart reads fully without it.'
   image_description: |-
     Light render (plot-light.png):
       Background: warm off-white #FAF8F1, transparent chart over the page.
-      Chrome: centered title 'box-horizontal · javascript · echarts · anyplot.ai' in dark ink, x-axis title 'Annual Salary ($1,000s)', ticks 0-250 in soft ink, six job titles on the y axis, thin light vertical gridlines; all readable.
-      Data: six hollow horizontal boxes sorted by median, from Customer Support Representative (#009E73, bottom) through Marketing Specialist (purple), UX Researcher (blue), Data Scientist (ochre), Product Manager (red) to Software Engineer (cyan, top); medians visible as stroke lines, whiskers both sides, outlier dots in the box color (e.g. Software Engineer ~214, UX Researcher ~42); dashed 'Overall median: $97k' line with a vertical label.
+      Chrome: centered title 'box-horizontal · javascript · echarts · anyplot.ai' in dark ink, x-axis title 'Annual Salary ($1,000s)', ticks 20-220 every 20 in soft ink, six job titles on the y axis, thin light vertical gridlines; all readable.
+      Data: six hollow horizontal boxes sorted by median, from Customer Support Representative (#009E73, bottom) through Marketing Specialist (purple), UX Researcher (blue), Data Scientist (ochre), Product Manager (red) to Software Engineer (cyan, top); medians visible as stroke lines, whiskers on both sides, outlier dots in the box color (Software Engineer ~214, UX Researcher ~42, 62 and 102, Customer Support ~28 and ~64, Product Manager ~72); dashed 'Overall median: $97k' line with a vertical label clear of the boxes.
       Legibility verdict: PASS
 
     Dark render (plot-dark.png):
@@ -55,47 +50,47 @@ review:
         name: Text Legibility
         score: 8
         max: 8
-        passed: true
         comment: Title 24, axis name 16, ticks 14 (doubled by the harness DPR); all
           text readable in both themes
+        passed: true
       - id: VQ-02
         name: No Overlap
         score: 6
         max: 6
-        passed: true
         comment: No text collisions; the vertical median label sits clear of the boxes
+        passed: true
       - id: VQ-03
         name: Element Visibility
         score: 6
         max: 6
-        passed: true
         comment: 3 px box borders and 13 px outlier dots clearly visible for 16-23
           points per group
+        passed: true
       - id: VQ-04
         name: Color Accessibility
         score: 2
         max: 2
-        passed: true
         comment: Imprint palette is CVD-safe; categories are also named on the y axis
+        passed: true
       - id: VQ-05
         name: Layout & Canvas
         score: 4
         max: 4
-        passed: true
         comment: Plot fills the 3200x1800 canvas with balanced margins; no overflow
+        passed: true
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
         max: 2
-        passed: true
         comment: '''Annual Salary ($1,000s)'' with units; job titles as category labels'
+        passed: true
       - id: VQ-07
         name: Palette Compliance
         score: 2
         max: 2
-        passed: true
         comment: 'First category #009E73, Imprint in canonical order via color: t.palette;
           #FAF8F1 / #1A1A17 surfaces, chrome flips correctly'
+        passed: true
     design_excellence:
       score: 10
       max: 20
@@ -104,55 +99,55 @@ review:
         name: Aesthetic Sophistication
         score: 5
         max: 8
-        passed: false
         comment: Hollow boxes on the elevated surface with palette-colored 3 px strokes
           and matching outlier dots, a cohesive treatment beyond the baseline
+        passed: false
       - id: DE-02
         name: Visual Refinement
         score: 3
         max: 6
-        passed: false
         comment: 'Axis lines and y ticks removed, only vertical value gridlines kept:
           grid density chosen for a horizontal value axis'
+        passed: false
       - id: DE-03
         name: Data Storytelling
         score: 2
         max: 6
-        passed: false
         comment: Median sorting is what the Notes suggest; the overall-median line
           is an unrequested annotation and earns no credit
+        passed: false
     spec_compliance:
-      score: 13
+      score: 15
       max: 15
       items:
       - id: SC-01
         name: Plot Type
         score: 5
         max: 5
-        passed: true
         comment: Horizontal boxplot, categories on y, values on x
+        passed: true
       - id: SC-02
         name: Required Features
-        score: 3
+        score: 4
         max: 4
-        passed: false
-        comment: 'Median, quartile box, 1.5 IQR whiskers and outliers present (C2),
-          median order (C4), horizontal (C1); C3 missed: the value axis is forced
-          to zero (defect line)'
+        comment: Median, quartile box, 1.5 IQR whiskers and outliers present (C2),
+          horizontal (C1), shared value axis not forced to zero (C3), median order
+          (C4)
+        passed: true
       - id: SC-03
         name: Data Mapping
-        score: 2
+        score: 3
         max: 3
-        passed: false
-        comment: 'Value axis runs 0-250 while the data spans about 28-214: the 0-28
-          band stays empty (defect line)'
+        comment: Value axis runs 20-220 around data spanning about 28-214; ticks every
+          20; marks at their values
+        passed: true
       - id: SC-04
         name: Title & Legend
         score: 3
         max: 3
-        passed: true
         comment: Mandated title format; single series, categories labelled directly
           on the axis, no legend needed (N/A)
+        passed: true
     data_quality:
       score: 15
       max: 15
@@ -161,22 +156,22 @@ review:
         name: Feature Coverage
         score: 6
         max: 6
-        passed: true
         comment: Varied spreads, skewed medians, low and high outliers, a group without
           outliers
+        passed: true
       - id: DQ-02
         name: Realistic Context
         score: 5
         max: 5
-        passed: true
         comment: Salaries by job title, neutral and plausible
+        passed: true
       - id: DQ-03
         name: Appropriate Scale
         score: 4
         max: 4
-        passed: true
         comment: 'Salaries 28k-214k plausible for the roles; no check values in the
           spec. Checked: whiskers at 1.5 IQR come from the ECharts boxplot transform'
+        passed: true
     code_quality:
       score: 10
       max: 10
@@ -185,34 +180,34 @@ review:
         name: KISS Structure
         score: 3
         max: 3
-        passed: true
         comment: 'Top to bottom: seeded generator helpers, data, option; makeLcg/randNormal/median
           are short helpers'
+        passed: true
       - id: CQ-02
         name: Reproducibility
         score: 2
         max: 2
-        passed: true
         comment: Seeded LCG (42)
+        passed: true
       - id: CQ-03
         name: Clean Imports
         score: 2
         max: 2
-        passed: true
         comment: No imports; uses the harness globals
+        passed: true
       - id: CQ-04
         name: Code Elegance
         score: 2
         max: 2
-        passed: true
         comment: Box statistics from the built-in boxplot transform instead of a hand
           computation
+        passed: true
       - id: CQ-05
         name: Output & API
         score: 1
         max: 1
-        passed: true
         comment: 'Renders into #container, animation: false, current ECharts 6 API'
+        passed: true
     library_mastery:
       score: 6
       max: 10
@@ -221,29 +216,29 @@ review:
         name: Idiomatic Usage
         score: 4
         max: 5
-        passed: false
         comment: 'Dataset pipeline: raw source -> boxplot transform -> fromTransformResult
           outlier dataset, series bound by datasetIndex and encode'
+        passed: false
       - id: LM-02
         name: Distinctive Features
         score: 2
         max: 5
-        passed: false
         comment: 'colorBy: ''data'' with the boxplot''s stroke draw type cycles the
-          palette per box natively; beyond that, nothing beyond the mandated transform'
+          palette per box natively'
+        passed: false
   verdict: APPROVED
   model: claude-opus-5-5
   criteria_version: qc-933b623afc.aqr-60cf7fd770.sg-461c4c05fa.lib-567e6a01f7
-  rendered_at: '2026-12-13T16:35:30Z'
+  rendered_at: '2026-12-13T16:42:50Z'
 impl_tags:
   dependencies: []
   techniques:
-  - annotations
+  - layer-composition
   - hover-tooltips
   - html-export
   patterns:
   - data-generation
-  - iteration-over-groups
   dataprep: []
   styling:
   - minimal-chrome
+  - edge-highlighting

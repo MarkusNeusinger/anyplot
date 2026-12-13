@@ -1,32 +1,38 @@
 // anyplot.ai
 // bubble-packed: Basic Packed Bubble Chart
-// Library: echarts 6.1.0 | JavaScript 22.23.2
-// Quality: 87/100 | Created: 2026-08-24
+// Library: echarts 6.1.0 | JavaScript 22.23.5
+// Quality: 83/100 | Updated: 2026-12-13
 //# anyplot-orientation: square
 
 const t = window.ANYPLOT_TOKENS;
 const { width: W, height: H } = window.ANYPLOT_SIZE;
 
-// --- Data (in-memory, deterministic) ----------------------------------------
-// Global app-store revenue by category, $M / year
-const categories = [
-  { label: "Games", value: 1250 },
-  { label: "Social Networking", value: 640 },
-  { label: "Entertainment", value: 520 },
-  { label: "Photo & Video", value: 410 },
-  { label: "Health & Fitness", value: 350 },
-  { label: "Music", value: 300 },
-  { label: "Productivity", value: 260 },
-  { label: "Education", value: 220 },
-  { label: "Finance", value: 195 },
-  { label: "Shopping", value: 175 },
-  { label: "Business", value: 150 },
-  { label: "Lifestyle", value: 120 },
-  { label: "Utilities", value: 95 },
-  { label: "Travel", value: 70 },
-  { label: "Food & Drink", value: 50 },
-  { label: "Weather", value: 28 },
+// Columns: set these to your data's column names
+const CATEGORY = "App category";  // role: label
+const REVENUE = "Revenue ($M per year)";  // role: value
+
+// Data: replace this block with your own records, one object per row
+// Global app-store revenue by category
+const data = [
+  { [CATEGORY]: "Games", [REVENUE]: 1250 },
+  { [CATEGORY]: "Social Networking", [REVENUE]: 640 },
+  { [CATEGORY]: "Entertainment", [REVENUE]: 520 },
+  { [CATEGORY]: "Photo & Video", [REVENUE]: 410 },
+  { [CATEGORY]: "Health & Fitness", [REVENUE]: 350 },
+  { [CATEGORY]: "Music", [REVENUE]: 300 },
+  { [CATEGORY]: "Productivity", [REVENUE]: 260 },
+  { [CATEGORY]: "Education", [REVENUE]: 220 },
+  { [CATEGORY]: "Finance", [REVENUE]: 195 },
+  { [CATEGORY]: "Shopping", [REVENUE]: 175 },
+  { [CATEGORY]: "Business", [REVENUE]: 150 },
+  { [CATEGORY]: "Lifestyle", [REVENUE]: 120 },
+  { [CATEGORY]: "Utilities", [REVENUE]: 95 },
+  { [CATEGORY]: "Travel", [REVENUE]: 70 },
+  { [CATEGORY]: "Food & Drink", [REVENUE]: 50 },
+  { [CATEGORY]: "Weather", [REVENUE]: 28 },
 ];
+
+// Plot: reads only data and the constants above
 
 // --- Layout geometry (square working area for a distortion-free pack) -------
 const titleZone = Math.round(H * 0.16);
@@ -46,14 +52,14 @@ function rand() {
   return seed / 0x7fffffff;
 }
 
-const maxValue = Math.max(...categories.map((c) => c.value));
+const maxValue = Math.max(...data.map((d) => d[REVENUE]).filter((v) => v != null));
 const radiusScale = boxSize * 0.15 / Math.sqrt(maxValue);
-const radii = categories.map((c) => radiusScale * Math.sqrt(c.value));
+const radii = data.map((d) => radiusScale * Math.sqrt(d[REVENUE] ?? 0));
 
-const n = categories.length;
+const n = data.length;
 const cx = boxSize / 2;
 const cy = boxSize / 2;
-const positions = categories.map((_, i) => {
+const positions = data.map((_, i) => {
   const angle = (i / n) * Math.PI * 2;
   const dist = boxSize * 0.28 * (0.6 + rand() * 0.4);
   return { x: cx + Math.cos(angle) * dist, y: cy + Math.sin(angle) * dist };
@@ -61,8 +67,10 @@ const positions = categories.map((_, i) => {
 
 const PADDING = 6;
 const ITERATIONS = 500;
-for (let iter = 0; iter < ITERATIONS; iter++) {
-  for (let i = 0; i < n; i++) {
+const SETTLE = 300; // final collision-only passes so no pair is left overlapping
+for (let iter = 0; iter < ITERATIONS + SETTLE; iter++) {
+  const settling = iter >= ITERATIONS;
+  for (let i = 0; i < n && !settling; i++) {
     positions[i].x += (cx - positions[i].x) * 0.02;
     positions[i].y += (cy - positions[i].y) * 0.02;
   }
@@ -83,7 +91,7 @@ for (let iter = 0; iter < ITERATIONS; iter++) {
       }
     }
   }
-  for (let i = 0; i < n; i++) {
+  for (let i = 0; i < n && !settling; i++) {
     const r = radii[i];
     positions[i].x = Math.min(boxSize - r, Math.max(r, positions[i].x));
     positions[i].y = Math.min(boxSize - r, Math.max(r, positions[i].y));
@@ -144,7 +152,7 @@ function lighten(hex, amount) {
 }
 
 const LABEL_MIN_RADIUS = boxSize * 0.045;
-const bubbleData = categories.map((c, i) => {
+const bubbleData = data.map((d, i) => {
   const r = radii[i];
   const fill = t.palette[i % t.palette.length];
   // Past the first 8 categories the palette recycles hues; give that second
@@ -152,8 +160,8 @@ const bubbleData = categories.map((c, i) => {
   // distinguishable from its first-lap sibling without relying on the label.
   const recycled = i >= t.palette.length;
   return {
-    name: c.label,
-    value: [positions[i].x, positions[i].y, c.value],
+    name: d[CATEGORY],
+    value: [positions[i].x, positions[i].y, d[REVENUE]],
     symbolSize: r * 2,
     itemStyle: {
       // Subtle radial highlight (light source top-left) gives the flat fill
@@ -170,7 +178,7 @@ const bubbleData = categories.map((c, i) => {
     label: {
       show: r > LABEL_MIN_RADIUS,
       position: "inside",
-      formatter: c.label,
+      formatter: d[CATEGORY],
       color: labelColorFor(fill),
       fontSize: Math.max(11, Math.min(20, r * 0.18)),
       fontWeight: 500,
@@ -195,7 +203,7 @@ chart.setOption({
     textStyle: { color: t.ink, fontSize: 22, fontWeight: 500 },
   },
   tooltip: {
-    formatter: (params) => `${params.name}<br/>$${params.value[2].toLocaleString()}M`,
+    formatter: (params) => `${params.name}<br/>${REVENUE}: ${params.value[2].toLocaleString()}`,
     backgroundColor: t.elevatedBg,
     borderColor: t.grid,
     textStyle: { color: t.ink },
