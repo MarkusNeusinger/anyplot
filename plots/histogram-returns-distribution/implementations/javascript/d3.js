@@ -9,10 +9,7 @@ const margin = { top: 110, right: 60, bottom: 90, left: 90 };
 const iw = width - margin.left - margin.right;
 const ih = height - margin.top - margin.bottom;
 
-// --- Data: 252 daily returns (%) from a fixed-seed mixture -----------------
-// 92% "calm" days ~ N(0.05, 1.05); 8% "shock" days ~ N(-2.1, 2.6) — the
-// mixture produces the negative skew and fat left tail typical of equity
-// return series without relying on an unseeded RNG.
+// Fixed-seed generator (the browser has no seeded RNG)
 let lcgState = 20260902;
 function uniform() {
   lcgState = (1103515245 * lcgState + 12345) % 2147483648;
@@ -24,57 +21,60 @@ function gaussian() {
   return Math.sqrt(-2 * Math.log(u1)) * Math.cos(2 * Math.PI * u2);
 }
 
-const n = 252;
-const returns = [];
-for (let i = 0; i < n; i++) {
-  const shock = uniform() < 0.08;
-  const value = shock ? -2.1 + gaussian() * 2.6 : 0.05 + gaussian() * 1.05;
-  returns.push(value);
-}
+// Columns: set these to your data's column names
+const DATE = "Date"; // role: date
+const RETURN = "Daily Return (%)"; // role: returns
 
-// --- Fitted statistics --------------------------------------------------
+// Data: 252 daily returns (%) from a mixture. 92% "calm" days ~ N(0.05, 1.05),
+// 8% "shock" days ~ N(-2.1, 2.6): negative skew and a fat left tail.
+const data = d3
+  .utcDays(Date.UTC(2025, 0, 1), Date.UTC(2026, 11, 31))
+  .filter((day) => day.getUTCDay() % 6 !== 0)
+  .slice(0, 252)
+  .map((day) => {
+    const shock = uniform() < 0.08;
+    return {
+      [DATE]: day.toISOString().slice(0, 10),
+      [RETURN]: shock ? -2.1 + gaussian() * 2.6 : 0.05 + gaussian() * 1.05,
+    };
+  });
+
+// Plot: reads only data and the constants above
+const returns = data.map((d) => d[RETURN]).filter((v) => v != null);
+const n = returns.length;
+
+// Fitted statistics
 const meanVal = d3.mean(returns);
 const stdVal = d3.deviation(returns);
-const skew =
-  d3.sum(returns, (d) => Math.pow((d - meanVal) / stdVal, 3)) / n;
-const kurt =
-  d3.sum(returns, (d) => Math.pow((d - meanVal) / stdVal, 4)) / n - 3;
+const skew = d3.sum(returns, (d) => Math.pow((d - meanVal) / stdVal, 3)) / n;
+const kurt = d3.sum(returns, (d) => Math.pow((d - meanVal) / stdVal, 4)) / n - 3;
 
-// --- Histogram (density-normalized, equal-width bins) -----------------------
-// Binned manually (rather than d3.bin()'s default "nice" thresholds) so every
-// bin has the exact same width — d3.bin()'s rounded edge thresholds can leave
-// the first/last bin narrower than the rest, which would distort a lone
-// tail observation into a misleadingly tall density spike.
+// Density-normalized histogram on explicit equal-width edges (d3.bin's default
+// "nice" thresholds would leave the outer bins narrower than the rest)
 const [dataMin, dataMax] = d3.extent(returns);
 const numBins = 28;
 const binWidth = (dataMax - dataMin) / numBins;
-const density = d3.range(numBins).map((i) => {
-  const x0 = dataMin + i * binWidth;
-  const x1 = x0 + binWidth;
-  const count = returns.filter((v) => v >= x0 && (v < x1 || (i === numBins - 1 && v <= x1))).length;
-  return { x0, x1, y: count / (n * binWidth) };
-});
+const density = d3
+  .bin()
+  .domain([dataMin, dataMax])
+  .thresholds(d3.range(1, numBins).map((i) => dataMin + i * binWidth))(returns)
+  .map((b) => ({ x0: b.x0, x1: b.x1, y: b.length / (n * binWidth) }));
 
-// --- Normal curve fitted to mean/std ----------------------------------------
-function normalPdf(x) {
-  return (
-    Math.exp(-0.5 * Math.pow((x - meanVal) / stdVal, 2)) /
-    (stdVal * Math.sqrt(2 * Math.PI))
-  );
-}
-const curveX = d3.range(dataMin, dataMax, (dataMax - dataMin) / 200);
-const curvePoints = curveX.map((x) => ({ x, y: normalPdf(x) }));
+// Normal curve fitted to mean/std
+const normalPdf = (v) =>
+  Math.exp(-0.5 * Math.pow((v - meanVal) / stdVal, 2)) / (stdVal * Math.sqrt(2 * Math.PI));
+const curvePoints = d3.range(dataMin, dataMax, (dataMax - dataMin) / 200).map((v) => ({ x: v, y: normalPdf(v) }));
 
-// --- Scales -------------------------------------------------------------
+// Scales
 const x = d3.scaleLinear().domain([dataMin, dataMax]).nice().range([0, iw]);
 const yMax = Math.max(d3.max(density, (d) => d.y), d3.max(curvePoints, (d) => d.y)) * 1.1;
 const y = d3.scaleLinear().domain([0, yMax]).nice().range([ih, 0]);
 
-// --- SVG mount ------------------------------------------------------------
+// SVG mount
 const svg = d3.select("#container").append("svg").attr("width", width).attr("height", height);
 const g = svg.append("g").attr("transform", `translate(${margin.left},${margin.top})`);
 
-// --- Axes -----------------------------------------------------------------
+// Axes
 const xAxis = g
   .append("g")
   .attr("transform", `translate(0,${ih})`)
@@ -86,7 +86,7 @@ for (const ax of [xAxis, yAxis]) {
   ax.select(".domain").attr("stroke", t.inkSoft);
 }
 
-// y-axis gridlines (subtle, matches "both axes for continuous/scatter-like" density plot)
+// Horizontal gridlines
 g.append("g")
   .attr("class", "grid")
   .call(d3.axisLeft(y).ticks(6).tickSize(-iw).tickFormat(""))
@@ -94,7 +94,7 @@ g.append("g")
   .attr("stroke", t.grid);
 g.select(".grid .domain").remove();
 
-// --- Tail boundary reference lines (±2σ) ------------------------------------
+// Tail boundary reference lines (±2σ)
 const tailLo = meanVal - 2 * stdVal;
 const tailHi = meanVal + 2 * stdVal;
 for (const bound of [tailLo, tailHi]) {
@@ -107,7 +107,7 @@ for (const bound of [tailLo, tailHi]) {
     .attr("opacity", 0.6);
 }
 
-// --- Histogram bars: green for the bulk, matte red beyond ±2σ --------------
+// Histogram bars: green for the bulk, matte red beyond ±2σ
 g.selectAll("rect.bar")
   .data(density)
   .join("rect")
@@ -122,7 +122,7 @@ g.selectAll("rect.bar")
   })
   .attr("opacity", 0.9);
 
-// --- Fitted normal curve ----------------------------------------------------
+// Fitted normal curve
 const line = d3.line().x((d) => x(d.x)).y((d) => y(d.y)).curve(d3.curveBasis);
 g.append("path")
   .datum(curvePoints)
@@ -131,12 +131,12 @@ g.append("path")
   .attr("stroke-width", 3)
   .attr("d", line);
 
-// --- Axis titles --------------------------------------------------------
+// Axis titles
 g.append("text")
   .attr("x", iw / 2).attr("y", ih + 60)
   .attr("text-anchor", "middle")
   .attr("fill", t.ink).style("font-size", "17px")
-  .text("Daily Return (%)");
+  .text(RETURN);
 g.append("text")
   .attr("transform", "rotate(-90)")
   .attr("x", -ih / 2).attr("y", -62)
@@ -144,7 +144,7 @@ g.append("text")
   .attr("fill", t.ink).style("font-size", "17px")
   .text("Density");
 
-// --- Legend -----------------------------------------------------------------
+// Legend
 const legend = [
   { label: "Daily returns", swatch: t.palette[0] },
   { label: "|z| > 2σ (tail)", swatch: t.palette[4] },
@@ -164,7 +164,7 @@ legend.forEach((item, i) => {
     .text(item.label);
 });
 
-// --- Statistics callout box --------------------------------------------------
+// Statistics callout box
 const statLines = [
   `mean  ${meanVal >= 0 ? "+" : ""}${meanVal.toFixed(2)}%`,
   `std       ${stdVal.toFixed(2)}%`,
@@ -172,7 +172,7 @@ const statLines = [
   `kurt     ${kurt.toFixed(2)}`,
 ];
 const boxW = 210;
-const boxH = 24 * statLines.length + 24;
+const boxH = 24 * statLines.length + 36;
 const boxG = g.append("g").attr("transform", `translate(12, 12)`);
 boxG.append("rect")
   .attr("width", boxW).attr("height", boxH)
@@ -183,15 +183,15 @@ boxG.append("text")
   .attr("x", 16).attr("y", 26)
   .attr("fill", t.ink).style("font-size", "15px").style("font-weight", "600")
   .text("Fitted statistics");
-statLines.forEach((line, i) => {
+statLines.forEach((s, i) => {
   boxG.append("text")
     .attr("x", 16).attr("y", 52 + i * 22)
     .attr("fill", t.inkSoft).style("font-size", "14px")
     .style("font-family", "monospace")
-    .text(line);
+    .text(s);
 });
 
-// --- Title ------------------------------------------------------------------
+// Title
 svg.append("text")
   .attr("x", width / 2).attr("y", 52)
   .attr("text-anchor", "middle")
