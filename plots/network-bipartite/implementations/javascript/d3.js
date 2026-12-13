@@ -191,9 +191,9 @@ const legend = g.append("g").attr("transform", `translate(0,${ih + 55})`);
 
 legend.append("text")
   .attr("x", 0)
-  .attr("y", -16)
+  .attr("y", -34)
   .attr("fill", t.inkSoft)
-  .style("font-size", "13px")
+  .style("font-size", "14px")
   .style("font-weight", "600")
   .text("Node size = degree");
 
@@ -212,7 +212,7 @@ for (const d of [1, maxDegree]) {
     .attr("y", 10)
     .attr("dy", "0.35em")
     .attr("fill", t.inkSoft)
-    .style("font-size", "12px")
+    .style("font-size", "14px")
     .text(`degree ${d}`);
   sx += 2 * r + 10 + 85;
 }
@@ -220,9 +220,9 @@ for (const d of [1, maxDegree]) {
 const weightX = sx + 55;
 legend.append("text")
   .attr("x", weightX)
-  .attr("y", -16)
+  .attr("y", -34)
   .attr("fill", t.inkSoft)
-  .style("font-size", "13px")
+  .style("font-size", "14px")
   .style("font-weight", "600")
   .text(`Edge width/opacity = ${WEIGHT.toLowerCase()}`);
 
@@ -241,7 +241,7 @@ for (const w of weightExtent) {
     .attr("y", 10)
     .attr("dy", "0.35em")
     .attr("fill", t.inkSoft)
-    .style("font-size", "12px")
+    .style("font-size", "14px")
     .text(w.toFixed(2));
   wx += 110;
 }
