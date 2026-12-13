@@ -2,136 +2,131 @@ library: echarts
 language: javascript
 specification_id: bifurcation-basic
 created: '2026-06-17T05:03:25Z'
-updated: '2026-06-17T05:27:07Z'
+updated: '2026-12-13T16:30:27Z'
 generated_by: claude-sonnet
-workflow_run: 27667457129
+workflow_run: 49133853428
 issue: 4415
-language_version: 22.22.3
-library_version: 5.5.1
+language_version: 22.23.5
+library_version: 6.1.0
 preview_url_light: https://storage.googleapis.com/anyplot-images/plots/bifurcation-basic/javascript/echarts/plot-light.png
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/bifurcation-basic/javascript/echarts/plot-dark.png
 preview_html_light: https://storage.googleapis.com/anyplot-images/plots/bifurcation-basic/javascript/echarts/plot-light.html
 preview_html_dark: https://storage.googleapis.com/anyplot-images/plots/bifurcation-basic/javascript/echarts/plot-dark.html
-quality_score: 91
+quality_score: 86
 review:
   strengths:
-  - Correct bifurcation diagram using logistic map with 150k points (1500 r-steps
-    × 100 kept), resolving the full period-doubling cascade with excellent density
-  - 'ECharts-idiomatic large-mode rendering (large: true, largeThreshold: 2000) correctly
-    handles the 150k-point cloud without performance issues'
-  - All four key bifurcation points labeled (r≈3.0, 3.449, 3.544, 3.5699) with staggered
-    insideStartTop/insideEndBottom positions preventing crowding near chaos onset
-  - 'Perfect theme-adaptive chrome: t.ink for axis names/title, t.inkSoft for tick
-    labels, t.grid for splitLines, transparent background letting page bg show through'
-  - 'Data parameters correctly follow spec: TRANSIENT=300 discarded, KEEP=100 recorded,
-    r in [2.5, 4.0], x in [0, 1]'
-  - Code is clean, flat, deterministic, and fully self-contained — no imports, no
-    RNG needed (logistic map is deterministic)
+  - 'Faithful logistic-map bifurcation diagram: 1500 r-steps × 100 kept states (≈150k
+    points) after a 300-iteration transient, so the single branch, the splits at r≈3.0,
+    3.449 and 3.544, and the chaotic texture with periodic windows all resolve cleanly'
+  - Density rendering with symbolSize 1.1 and opacity 0.34 makes the stable branches
+    read as thin lines and the chaotic region as a banded texture rather than a solid
+    block, in both themes
+  - 'ECharts large mode (large: true, largeThreshold: 2000) with progressive: 0 renders
+    the 150k-point cloud in one pass, an ECharts-specific way to handle the density'
+  - Bifurcation markers drawn with the series' own markLine, per-item label positions
+    alternating insideStartTop / insideEndBottom so the three close lines near r≈3.45–3.57
+    keep their labels apart
+  - 'Theme tokens threaded through all chrome (t.ink, t.inkSoft, t.grid, transparent
+    background): text readable in both renders, Imprint green #009E73 identical across
+    themes'
+  - 'Adaptable data zone: role constants and a records array feed the plot code, axis
+    titles come from the constants, and the x-range is read from the data'
   weaknesses:
-  - Markline annotation labels (period-2, period-4, period-8, chaos) render as very
-    small rotated text along the dashed lines — at thumbnail/mobile scale (~400px
-    wide) they become barely legible; consider bumping label fontSize from 14 to 16
-    or adding a short horizontal callout label above/below each line instead
-  - 'DE-01/DE-02: Styling is correct and clean but minimal — no explicit removal of
-    top/right axis spines (ECharts shows only left/bottom by default, which is acceptable,
-    but explicit boundaryGap or spine suppression would be cleaner), and no visual
-    emphasis differentiating the stable from chaotic regions beyond density'
+  - 'Suggestion: the x-axis ticks run 2.5, 2.7, 3, 3.3, 3.6, 3.9, 4 because ECharts
+    adds the min and max labels to a 0.3 interval; an explicit interval of 0.25 (or
+    hiding the min/max labels) would give evenly spaced round ticks'
   image_description: |-
     Light render (plot-light.png):
-      Background: Warm off-white #FAF8F1 — correct surface color, not pure white.
-      Chrome: Title "bifurcation-basic · javascript · echarts · anyplot.ai" centered in bold dark text (~22px CSS), clearly readable. X-axis label "Growth rate  r" and Y-axis label "Long-term state  x" in dark ink (17px), readable. Tick labels (14px, soft ink) on both axes are readable. Four dashed vertical marklines at r≈3.0, 3.449, 3.544, 3.5699 with rotated 90° labels ("period-2", "period-4", "period-8", "chaos") — small but legible at source resolution.
-      Data: Brand green #009E73 (t.palette[0]) scatter cloud, symbolSize=1.1, opacity=0.34, creating a density-based visualization. The bifurcation structure is clearly visible: stable period-1 branch on the left (r<3), period-2 fork at r≈3.0, further period-doubling, and chaotic spray on the right (r>3.57). Horizontal y-axis splitLines are subtle (t.grid). No x-axis splitLines.
-      Legibility verdict: PASS — all text is readable against the warm off-white background.
+      Background: warm off-white, matches #FAF8F1; not pure white.
+      Chrome: bold dark title "bifurcation-basic · javascript · echarts · anyplot.ai" centred at top (~65 % of width); axis titles "Growth rate  r" (x) and "Long-term state  x" (y, rotated) in dark ink; soft-ink tick labels 2.5–4 on x and 0–1 on y; subtle horizontal grid lines only; four grey dashed vertical marker lines at r = 3.0, 3.449, 3.544, 3.5699 labelled "period-2" (bottom), "period-4" (top), "period-8" (bottom), "chaos" (top), rotated along the lines, all readable.
+      Data: single series in Imprint green #009E73, tiny translucent points; one line rising from x=0.6 at r=2.5 to ≈0.667 at r=3, splitting into two, then four at 3.449, eight at 3.544, then the chaotic cloud with pale periodic-window stripes (wide period-3 window near r≈3.83) fanning out to 0–1 at r=4.
+      Legibility verdict: PASS
 
     Dark render (plot-dark.png):
-      Background: Warm near-black #1A1A17 — correct surface color, not pure black.
-      Chrome: Title in light text clearly readable against dark background. Axis names and tick labels in light-colored text (t.ink / t.inkSoft dark variants) — all readable, no dark-on-dark failures detected. Markline dashed lines and rotated labels are visible.
-      Data: Brand green #009E73 is identical to the light render — only chrome flips, data colors stay constant. The density structure remains clearly visible. Grid lines subtle.
-      Legibility verdict: PASS — all text is readable against the warm near-black background. No dark-on-dark text failures.
+      Background: warm near-black, matches #1A1A17; not pure black.
+      Chrome: title and axis titles in light ink, tick labels and marker labels in light soft ink, grid lines subtle; no dark-on-dark text anywhere.
+      Data: same #009E73 green as the light render (categorical colour unchanged), the same cascade and chaotic texture, clearly visible against the dark surface.
+      Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
-      score: 29
+      score: 30
       max: 30
       items:
       - id: VQ-01
         name: Text Legibility
-        score: 7
+        score: 8
         max: 8
         passed: true
-        comment: Title, axis labels, and tick labels all readable in both themes.
-          Markline annotation labels (14px, rotated) are small but legible at source
-          resolution; at thumbnail scale they become marginal.
+        comment: All sizes set explicitly (title 22, axis titles 17, ticks 14, marker
+          labels at 16 px); every text readable in both themes
       - id: VQ-02
         name: No Overlap
         score: 6
         max: 6
         passed: true
-        comment: No text-on-text or text-on-data overlap. Staggered markline labels
-          (alternating top/bottom) prevent crowding in the dense r≈3.4–3.57 region.
+        comment: No text collisions; staggered marker labels stay clear of each other
+          and of the data
       - id: VQ-03
         name: Element Visibility
         score: 6
         max: 6
         passed: true
-        comment: symbolSize=1.1 with opacity=0.34 is appropriate for 150k points.
-          Period-doubling structure clearly visible through density contrast.
+        comment: '≈150k points at symbolSize 1.1, opacity 0.34: thin branches, textured
+          chaos, no solid block'
       - id: VQ-04
         name: Color Accessibility
         score: 2
         max: 2
         passed: true
-        comment: 'Single series in brand green #009E73 — CVD-safe, no red-green sole-signal
-          issue.'
+        comment: Single green series with good contrast on both surfaces; no hue-only
+          distinction
       - id: VQ-05
         name: Layout & Canvas
         score: 4
         max: 4
         passed: true
-        comment: Canvas gate passed. Grid margins generous (left:92, right:56, top:96,
-          bottom:84). Nothing overflowing or cut off.
+        comment: Plot area fills the landscape canvas; balanced margins hold title
+          and labels; nothing cut off
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
         max: 2
         passed: true
-        comment: Title follows exact required format. 'Growth rate  r' and 'Long-term
-          state  x' are descriptive with the variable symbols included.
+        comment: '''Growth rate  r'' and ''Long-term state  x'' are descriptive; both
+          quantities are dimensionless, so no unit applies'
       - id: VQ-07
         name: Palette Compliance
         score: 2
         max: 2
         passed: true
-        comment: 'BRAND = t.palette[0] (#009E73) for the sole series. backgroundColor:
-          transparent lets page bg (#FAF8F1 / #1A1A17) show through. t.ink, t.inkSoft,
-          t.grid correctly wired to chrome elements. Both renders theme-correct.'
+        comment: 'Series in #009E73 (t.palette[0]); backgrounds #FAF8F1 / #1A1A17;
+          chrome theme-correct in both renders'
     design_excellence:
-      score: 13
+      score: 9
       max: 20
       items:
       - id: DE-01
         name: Aesthetic Sophistication
-        score: 5
+        score: 4
         max: 8
         passed: true
-        comment: Above default (4). Deliberate density-based visualization with chosen
-          alpha=0.34 creates scientific elegance. Intentional minimal grid (x-axis
-          splitLine hidden, y-axis subtle). Staggered label positioning shows design
-          thought.
+        comment: 'The style-guide baseline: tokens, explicit sizes, Imprint green;
+          nothing decided beyond it'
       - id: DE-02
         name: Visual Refinement
-        score: 4
+        score: 3
         max: 6
         passed: true
-        comment: 'Above default (2). Tick marks hidden (axisTick: show: false), x-axis
-          splitLine removed, y-axis grid subtle. Generous plot margins.'
+        comment: 'Beyond baseline: marker labels staggered top/bottom so the three
+          close lines near chaos keep readable labels; x split lines dropped so the
+          dashed markers are the only verticals; axis ticks removed'
       - id: DE-03
         name: Data Storytelling
-        score: 4
+        score: 2
         max: 6
         passed: true
-        comment: Above default (2). The four labeled marklines guide the viewer through
-          the period-doubling cascade. Staggered positioning helps readers follow
-          the narrative from stability to chaos.
+        comment: The labelled cascade is what the Notes prescribe; no hierarchy chosen
+          beyond it
     spec_compliance:
       score: 15
       max: 15
@@ -141,30 +136,29 @@ review:
         score: 5
         max: 5
         passed: true
-        comment: Correct bifurcation diagram using scatter type for the logistic map
-          orbit portrait.
+        comment: Correct bifurcation diagram; only the marker lines the Notes ask
+          for, no creep
       - id: SC-02
         name: Required Features
         score: 4
         max: 4
         passed: true
-        comment: 'All spec features present: small point size (1.1px), low alpha (0.34),
-          full cascade shown, logistic map used, all 4 bifurcation points labeled,
-          transient discarded (300), parameter range [2.5, 4.0].'
+        comment: Small translucent points, full cascade, logistic map, labelled bifurcation
+          points, transient discarded, r 2.5–4.0 — C1–C5 all met
       - id: SC-03
         name: Data Mapping
         score: 3
         max: 3
         passed: true
-        comment: 'X: growth rate r [2.5, 4.0]. Y: long-term state x [0, 1]. Correct
-          axes for logistic map.'
+        comment: r on x over 2.5–4.0, state on y over the map's 0–1 state space; marks
+          at their computed values; ticks readable
       - id: SC-04
         name: Title & Legend
         score: 3
         max: 3
         passed: true
-        comment: Title is exactly 'bifurcation-basic · javascript · echarts · anyplot.ai'.
-          No legend needed for single-series plot.
+        comment: Title in the mandated format; single series needs no legend; marker
+          lines directly labelled
     data_quality:
       score: 15
       max: 15
@@ -174,24 +168,22 @@ review:
         score: 6
         max: 6
         passed: true
-        comment: 'Shows complete bifurcation diagram: period-1 fixed point, period-2,
-          period-4, period-8, and fully chaotic region. 150k points provides excellent
-          resolution.'
+        comment: Period-1, -2, -4, -8, the accumulation into chaos and periodic windows
+          all visible
       - id: DQ-02
         name: Realistic Context
         score: 5
         max: 5
         passed: true
-        comment: Uses the canonical logistic map — the textbook example for bifurcation
-          diagrams. Neutral scientific content.
+        comment: The canonical logistic map — the spec's own default, neutral science
       - id: DQ-03
         name: Appropriate Scale
         score: 4
         max: 4
         passed: true
-        comment: r in [2.5, 4.0] captures the full route from stability through chaos.
-          x in [0, 1] is the correct state space. 1500 r-steps with 100 kept per step
-          = 150k points is appropriate density.
+        comment: 'Checked: fixed point 1−1/r reads 0.6 at r=2.5 and ≈0.667 at r=3
+          on the y-axis; visible splits coincide with the marker lines at 3.0, 3.449,
+          3.544; orbit fills 0–1 at r=4; values come from iterating the map'
     code_quality:
       score: 10
       max: 10
@@ -201,56 +193,56 @@ review:
         score: 3
         max: 3
         passed: true
-        comment: Flat script, no functions or classes. Simple loops for data generation.
+        comment: 'Top to bottom: tokens → constants → data block → option; no wrapper
+          functions'
       - id: CQ-02
         name: Reproducibility
         score: 2
         max: 2
         passed: true
-        comment: Fully deterministic — logistic map with fixed seed state (x=0.5)
-          and fixed parameters. No RNG needed.
+        comment: Deterministic map from x0=0.5; no RNG
       - id: CQ-03
         name: Clean Imports
         score: 2
         max: 2
         passed: true
-        comment: No imports — ECharts is a global, all other values computed in-script.
+        comment: No imports; echarts global only
       - id: CQ-04
         name: Code Elegance
         score: 2
         max: 2
         passed: true
-        comment: Clean data generation loop, concise bifurcations array with .map()
-          for markLine data. Comments explain non-obvious choices.
+        comment: Compact loops and a mapped markLine list; nothing written out that
+          ECharts computes
       - id: CQ-05
         name: Output & API
         score: 1
         max: 1
         passed: true
-        comment: 'animation: false, no explicit size/devicePixelRatio, echarts.init(el)
-          on #container. ECharts harness emits plot-{theme}.png and plot-{theme}.html.'
+        comment: 'echarts.init on #container without size or DPR, animation: false;
+          harness writes plot-{theme}.png/.html'
     library_mastery:
-      score: 9
+      score: 7
       max: 10
       items:
       - id: LM-01
         name: Idiomatic Usage
-        score: 5
-        max: 5
-        passed: true
-        comment: 'large: true + largeThreshold: 2000 is the correct ECharts pattern
-          for large point clouds. markLine is the idiomatic way to draw reference
-          lines. Data as [r, x] pairs is the correct scatter data format.'
-      - id: LM-02
-        name: Distinctive Features
         score: 4
         max: 5
         passed: true
-        comment: large rendering mode is ECharts-specific and correctly applied for
-          150k points. Per-item markLine label overrides (position insideStartTop/insideEndBottom)
-          are ECharts-specific advanced usage. Strong but not exceptional (no use
-          of e.g. visualMap density coloring or dataZoom).
+        comment: 'Beyond default: markLine on the series with per-datum label overrides
+          is the ECharts idiom for labelled reference positions'
+      - id: LM-02
+        name: Distinctive Features
+        score: 3
+        max: 5
+        passed: true
+        comment: 'Beyond default: ECharts large-mode scatter rendering (large/largeThreshold)
+          for the 150k-point cloud'
   verdict: APPROVED
+  model: claude-opus-5-5
+  criteria_version: qc-933b623afc.aqr-60cf7fd770.sg-461c4c05fa.lib-567e6a01f7
+  rendered_at: '2026-12-13T16:27:19Z'
 impl_tags:
   dependencies: []
   techniques:
@@ -258,7 +250,7 @@ impl_tags:
   - html-export
   patterns:
   - data-generation
-  - iteration-over-groups
   dataprep: []
   styling:
   - alpha-blending
+  - grid-styling
