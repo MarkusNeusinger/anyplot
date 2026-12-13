@@ -2,9 +2,9 @@ library: echarts
 language: javascript
 specification_id: bar-permutation-importance
 created: '2026-08-26T18:36:58Z'
-updated: '2026-12-13T16:18:16Z'
+updated: '2026-12-13T16:25:24Z'
 generated_by: claude-sonnet
-workflow_run: 49132423042
+workflow_run: 49133278881
 issue: 2998
 language_version: 22.23.5
 library_version: 6.1.0
@@ -12,38 +12,34 @@ preview_url_light: https://storage.googleapis.com/anyplot-images/plots/bar-permu
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/bar-permutation-importance/javascript/echarts/plot-dark.png
 preview_html_light: https://storage.googleapis.com/anyplot-images/plots/bar-permutation-importance/javascript/echarts/plot-light.html
 preview_html_dark: https://storage.googleapis.com/anyplot-images/plots/bar-permutation-importance/javascript/echarts/plot-dark.html
-quality_score: 83
+quality_score: 85
 review:
   strengths:
   - Bars sorted with the highest importance at the top, ±1 SD whiskers on every bar,
     and a dashed zero markLine spanning all bars in both themes
-  - Sequential gradient sampled from the theme's Imprint marks stops via rampAt over
-    min(0,data)..max, so color and bar length tell the same ranking and the weakest
-    bars stay distinct from the page in both themes
+  - Sequential gradient sampled from the theme's Imprint marks stops over min(0,data)..max,
+    so color and bar length tell the same ranking and the weakest bars stay distinct
+    from the page in both themes
   - 'Idiomatic ECharts: continuous visualMap on the bar values and a custom series
     whose renderItem draws the whiskers in data coordinates with band-scaled caps'
   - Neutral, plausible house-price feature set including a near-zero tail and a negative
     noise feature
+  - Value axis fitted to the data (min from the lowest whisker end) and the color
+    bar labelled with its min/max values
   weaknesses:
-  - 'SC-03 (both): the value axis auto-scales to -0.1 while the lowest whisker ends
-    near -0.009, leaving about a fifth of the plot width empty left of zero, and the
-    color bar shows only ''High importance'' / ''Low / noise'' with no value ticks
-    → set xAxis min close to the data (about -0.02) and show the visualMap min/max
-    values. Likely cause: ECharts'' default nice axis extent and visualMap text replacing
-    the value labels.'
   - 'Suggestion: a direct value label on the dominant median_income bar would anchor
     the scale.'
   image_description: |-
     Light render (plot-light.png):
-      Background: warm off-white #FAF8F1 (transparent canvas over the harness page).
-      Chrome: dark bold title 'bar-permutation-importance · javascript · echarts · anyplot.ai' centered; feature names right-aligned on the y-axis, x ticks -0.1..0.4 and 'Decrease in Model R² Score' in dark gray; subtle vertical gridlines; color bar at right labelled 'High importance' / 'Low / noise'. All readable.
-      Data: 15 horizontal bars sorted descending (median_income at top), colored green (#009E73 region) for low values through teal and navy to dark purple for median_income; dark-gray capped ±1 SD whiskers on every bar; dashed dark zero line full height; parcel_id_checksum extends left of zero.
+      Background: warm off-white #FAF8F1.
+      Chrome: dark bold centered title 'bar-permutation-importance · javascript · echarts · anyplot.ai'; feature names right-aligned on the y-axis; x ticks -0.01, 0, 0.1 .. 0.4 and 'Decrease in Model R² Score' in dark gray; subtle vertical gridlines; color bar at right labelled 'High 0.35' / 'Low -0.004'. All readable.
+      Data: 15 horizontal bars sorted descending (median_income at top), green (#009E73 region) for low values through teal and navy to dark purple; dark-gray capped ±1 SD whiskers on every bar; dashed dark zero line full height; parcel_id_checksum extends left of zero; axis starts just left of the lowest whisker.
       Legibility verdict: PASS
 
     Dark render (plot-dark.png):
       Background: warm near-black #1A1A17.
-      Chrome: title in near-white, tick and feature labels in light gray, gridlines subtle; no dark-on-dark text.
-      Data: same bars and order; the sequential ramp uses the dark marks stops (olive for low values through green and teal to pale lavender for median_income), as a continuous ramp should; whiskers and zero line light gray, clearly visible on the bars and page.
+      Chrome: near-white title, light-gray ticks and feature names, subtle gridlines; no dark-on-dark text.
+      Data: same bars and order; the continuous ramp uses the dark marks stops (olive low through green and teal to pale lavender for median_income); whiskers and zero line light gray, clearly visible.
       Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
@@ -68,14 +64,14 @@ review:
         score: 6
         max: 6
         passed: true
-        comment: Bars and capped whiskers clear; near-zero slivers are permitted by
-          the spec (long tail near zero)
+        comment: Bars and capped whiskers clear in both themes; near-zero slivers
+          are permitted by the spec
       - id: VQ-04
         name: Color Accessibility
         score: 2
         max: 2
         passed: true
-        comment: Single-hue-family sequential ramp, no red-green signal
+        comment: Sequential lightness ramp, no red-green signal
       - id: VQ-05
         name: Layout & Canvas
         score: 4
@@ -93,8 +89,8 @@ review:
         score: 2
         max: 2
         passed: true
-        comment: seqMarks (Imprint sequential, theme's marks stops) sampled with rampAt;
-          backgrounds correct; ramp flips per theme as intended
+        comment: seqMarks (Imprint sequential, the theme's marks stops) sampled with
+          rampAt; backgrounds correct; ramp flips per theme
     design_excellence:
       score: 9
       max: 20
@@ -110,8 +106,8 @@ review:
         score: 3
         max: 6
         passed: false
-        comment: Category ticks hidden and whisker cap height scaled to the band size
-          (api.size) so caps stay proportional
+        comment: Category ticks hidden and whisker caps scaled to the band size (api.size)
+          so they stay proportional
       - id: DE-03
         name: Data Storytelling
         score: 2
@@ -120,7 +116,7 @@ review:
         comment: Ranking and gradient are what the Notes prescribe; no hierarchy chosen
           beyond them
     spec_compliance:
-      score: 13
+      score: 15
       max: 15
       items:
       - id: SC-01
@@ -134,17 +130,16 @@ review:
         score: 4
         max: 4
         passed: true
-        comment: Sorted highest at top, whiskers on every bar, zero line, gradient
-          over the full ramp from min(0,data) to max so color and length rank alike
+        comment: Sorted highest at top, whiskers on every bar, full-height zero line,
+          gradient mapped to importance
       - id: SC-03
         name: Data Mapping
-        score: 1
+        score: 3
         max: 3
-        passed: false
-        comment: Bars from zero, features on y, std as whiskers. The value axis runs
-          to -0.1 though the lowest whisker ends near -0.009, leaving about a fifth
-          of the plot width empty, and the color bar carries only 'High importance'
-          / 'Low / noise' with no values to read (defect line)
+        passed: true
+        comment: Bars from zero, features on y, std as whiskers; the axis starts at
+          -0.01 just past the lowest whisker and the color bar carries its min/max
+          values
       - id: SC-04
         name: Title & Legend
         score: 3
@@ -173,7 +168,7 @@ review:
         score: 4
         max: 4
         passed: true
-        comment: R² decreases 0.35 to -0.004 plausible; spec has no Check values
+        comment: R² decreases 0.352 to -0.004 plausible; spec has no Check values
     code_quality:
       score: 10
       max: 10
@@ -183,8 +178,8 @@ review:
         score: 3
         max: 3
         passed: true
-        comment: Top-to-bottom; renderItem is the ECharts custom-series callback the
-          library asks for
+        comment: Top-to-bottom; renderItem is the ECharts custom-series callback,
+          rampAt a short helper
       - id: CQ-02
         name: Reproducibility
         score: 2
@@ -202,7 +197,7 @@ review:
         score: 2
         max: 2
         passed: true
-        comment: No dead code, no fake UI
+        comment: No dead code, no fake UI; ramp sampling needed for the uneven stops
       - id: CQ-05
         name: Output & API
         score: 1
@@ -218,8 +213,8 @@ review:
         score: 4
         max: 5
         passed: false
-        comment: bar series + continuous visualMap on dimension 0 + markLine for the
-          zero reference
+        comment: bar series + continuous visualMap on dimension 0 + series markLine
+          for the zero reference
       - id: LM-02
         name: Distinctive Features
         score: 2
@@ -230,17 +225,14 @@ review:
   verdict: APPROVED
   model: claude-opus-5-5
   criteria_version: qc-933b623afc.aqr-60cf7fd770.sg-461c4c05fa.lib-567e6a01f7
-  rendered_at: '2026-12-13T16:14:56Z'
+  rendered_at: '2026-12-13T16:22:39Z'
 impl_tags:
   dependencies: []
   techniques:
   - colorbar
   - layer-composition
-  - custom-colormap
   - html-export
-  patterns:
-  - data-generation
+  patterns: []
   dataprep: []
   styling:
-  - gradient-fill
-  - minimal-chrome
+  - custom-colormap
