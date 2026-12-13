@@ -1,7 +1,7 @@
 // anyplot.ai
 // bar-pareto: Pareto Chart with Cumulative Line
 // Library: echarts 6.1.0 | JavaScript 22.23.5
-// Quality: 81/100 | Updated: 2026-12-13
+// Quality: 83/100 | Updated: 2026-12-13
 //# anyplot-orientation: landscape
 
 const t = window.ANYPLOT_TOKENS;
@@ -82,7 +82,7 @@ chart.setOption({
     {
       type: "value",
       name: COUNT,
-      nameTextStyle: { color: t.inkSoft, fontSize: 14, padding: [0, 8, 0, 0] },
+      nameTextStyle: { color: t.ink, fontSize: 16, padding: [0, 8, 0, 0] },
       axisLabel: { color: t.inkSoft, fontSize: 14 },
       axisLine: { show: true, lineStyle: { color: t.inkSoft } },
       axisTick: { show: false },
@@ -93,7 +93,7 @@ chart.setOption({
       name: CUM_NAME,
       min: 0,
       max: 100,
-      nameTextStyle: { color: t.inkSoft, fontSize: 14, padding: [0, 0, 0, 8] },
+      nameTextStyle: { color: t.ink, fontSize: 16, padding: [0, 0, 0, 8] },
       axisLabel: {
         color: t.inkSoft,
         fontSize: 14,
@@ -132,8 +132,8 @@ chart.setOption({
         label: {
           show: true,
           formatter: "80% threshold",
-          color: "#DDCC77",
-          fontSize: 13,
+          color: t.inkSoft,
+          fontSize: 14,
           position: "insideEndTop",
         },
       },

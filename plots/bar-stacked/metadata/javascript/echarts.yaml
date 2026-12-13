@@ -2,52 +2,48 @@ library: echarts
 language: javascript
 specification_id: bar-stacked
 created: '2026-09-02T13:30:48Z'
-updated: '2026-09-02T13:45:34Z'
+updated: '2026-12-13T16:21:20Z'
 generated_by: claude-sonnet
-workflow_run: 33635733732
+workflow_run: 49132787925
 issue: 1947
-language_version: 22.23.2
+language_version: 22.23.5
 library_version: 6.1.0
 preview_url_light: https://storage.googleapis.com/anyplot-images/plots/bar-stacked/javascript/echarts/plot-light.png
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/bar-stacked/javascript/echarts/plot-dark.png
 preview_html_light: https://storage.googleapis.com/anyplot-images/plots/bar-stacked/javascript/echarts/plot-light.html
 preview_html_dark: https://storage.googleapis.com/anyplot-images/plots/bar-stacked/javascript/echarts/plot-dark.html
-quality_score: 94
+quality_score: 86
 review:
   strengths:
-  - 'Correct Imprint palette in canonical order, first series #009E73, and data colors
-    are pixel-identical between light and dark renders — only chrome flips.'
-  - 'Genuine storytelling: total-value labels above each stack, a dashed average-total
-    reference line (via markLine), and a callout highlighting Subscriptions'' +150%
-    growth give the viewer an immediate insight beyond raw composition.'
-  - All font sizes explicitly set, including a title formula that scales to the mandated
-    string length — both renders are fully legible with no overflow or theme-adaptation
-    failures.
-  - 'Idiomatic ECharts usage: stack config, markLine for the reference line, a conditional
-    per-bar label formatter, and rounded top corners on the topmost segment for polish.'
-  - Deterministic, realistic SaaS revenue dataset with plausible scale and clearly
-    differentiated trends across all four components (Subscriptions accelerating,
-    Hardware roughly flat).
+  - Totals drawn with the ECharts idiom of a zero-valued stacked series whose top
+    labels show the sums, so every total sits exactly above its stack and equals the
+    sum of its segments
+  - 'Imprint palette in canonical order with #009E73 on the base series; categorical
+    colors identical in both themes and all chrome threaded through ink/inkSoft/grid
+    tokens'
+  - 'Clear type hierarchy: medium-weight ink title and totals over inkSoft axis text;
+    rounded top corners on the top segment only'
+  - Axis-trigger tooltip with shadow pointer lists each segment's value and share
+    plus the month total in the HTML view
   weaknesses:
-  - 'The ''Avg total: $181K'' markLine label (position: insideEndTop) sits partially
-    over the June bar''s amber Hardware segment, causing minor text/data overlap —
-    move it further right of the last category or drop it to a lower z-position relative
-    to the tallest bar.'
-  - Design is strong but stops short of publication-level distinctiveness — the chart
-    is still a fairly conventional stacked bar with two thoughtful additions; a more
-    differentiated typographic hierarchy between title and legend would push it further.
+  - 'VQ-01 (both): the ''Avg total: $181K'' markLine label and the ''+150%'' callout
+    render at 12 px, below the 14 px tick-label reference, and read small beside the
+    15 px total labels → 14 px (+2 px). Likely cause: markLine.label.fontSize = 12
+    and the Subscriptions series label fontSize = 12.'
+  - 'Suggestion: format the total labels with the unit ($150K) so they match the tooltip
+    and the average label.'
   image_description: |-
     Light render (plot-light.png):
-      Background: Warm off-white, consistent with #FAF8F1 — not pure white.
-      Chrome: Title "Monthly SaaS Revenue by Product Line · bar-stacked · javascript · echarts · anyplot.ai" centered at top in dark ink, clearly readable. Legend (Subscriptions, Software, Services, Hardware) below the title with color swatches, readable. Y-axis titled "Revenue ($K)" with dark-grey tick labels (0-250). X-axis month labels (Jan-Jun) in dark grey. Subtle horizontal gridlines only, no vertical gridlines, axis spines minimal.
-      Data: Six stacked bars (Jan-Jun), four components each: Subscriptions (#009E73 green, bottom), Software (light purple/magenta), Services (blue), Hardware (ochre/amber, top). Total value labels (150, 164, 170, 187, 198, 218) sit above each bar. A dashed reference line marks the average total ($181K) with a label near the June bar. A white "+150%" callout is shown inside the Subscriptions segment of the June bar.
-      Legibility verdict: PASS. All title, legend, and axis text is clearly readable against the light background. Minor note: the "Avg total: $181K" label partially overlaps the amber Hardware segment of the June bar but text remains legible (grey text still discernible against the amber fill).
+      Background: warm off-white #FAF8F1, not pure white.
+      Chrome: centred title 'Monthly SaaS Revenue by Product Line · bar-stacked · javascript · echarts · anyplot.ai' in dark ink; legend (Subscriptions, Software, Services, Hardware) under it; y-axis name 'Revenue ($K)' and ticks 0-250 in soft ink; month ticks Jan-Jun; subtle horizontal grid only. Total labels 150, 164, 170, 187, 198, 218 above the stacks in dark ink. A dashed soft-ink line at 181 with the label 'Avg total: $181K' at its left start, above the January stack, clear of all bars. All text readable.
+      Data: six stacks, bottom to top green #009E73 (Subscriptions), purple (Software), blue (Services), ochre (Hardware, rounded top corners); white '+150%' inside the June green segment.
+      Legibility verdict: PASS
 
     Dark render (plot-dark.png):
-      Background: Warm near-black, consistent with #1A1A17 — not pure black.
-      Chrome: Same title, legend, and axis structure as the light render, now rendered in light/white text against the dark background. Gridlines are subtle light-grey. No dark-on-dark issues found — every label (title, legend, axis ticks, axis title, total labels, avg-line label) is clearly legible.
-      Data: Identical stacked-bar composition and colors to the light render — Subscriptions green (#009E73), Software purple, Services blue, Hardware ochre are pixel-identical to the light version; only the chrome (background/text/grid) flipped to the dark theme. Same total labels, same dashed average line, same "+150%" callout in white bold text on the green segment.
-      Legibility verdict: PASS. No dark-on-dark or light-on-light failures observed. Data colors confirmed identical to the light render.
+      Background: warm near-black #1A1A17, not pure black.
+      Chrome: title, legend, totals in light ink; ticks, axis name and the avg-line label in light soft ink; grid subtle dark grey. No dark-on-dark text.
+      Data: segment colors identical to the light render; only chrome flipped.
+      Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
       score: 29
@@ -55,76 +51,80 @@ review:
       items:
       - id: VQ-01
         name: Text Legibility
-        score: 8
+        score: 7
         max: 8
         passed: true
-        comment: All font sizes explicitly set (title formula, legend, axis, tick,
-          labels); readable in both themes with no overflow or clipping
+        comment: All sizes explicitly set and readable in both themes; the 'Avg total'
+          label and '+150%' callout at 12 px sit below the 14 px tick reference and
+          read small beside the 15 px totals (defect line)
       - id: VQ-02
         name: No Overlap
-        score: 5
+        score: 6
         max: 6
         passed: true
-        comment: 'Minor overlap: ''Avg total'' markLine label sits partially over
-          the June bar''s amber segment; text stays legible'
+        comment: No text collisions; the 'Avg total' label sits at the line's start
+          above the shorter January stack, clear of all bars
       - id: VQ-03
         name: Element Visibility
         score: 6
         max: 6
         passed: true
-        comment: Bar segments clearly sized and distinguishable, appropriate for 6
-          categories x 4 components
+        comment: Six 55%-wide stacks with four clearly sized segments; legend swatches
+          match the bars in both themes
       - id: VQ-04
         name: Color Accessibility
         score: 2
         max: 2
         passed: true
-        comment: Multi-hue distinct colors (green/purple/blue/ochre), no red-green-only
-          signal, good contrast
+        comment: Green / purple / blue / ochre are distinct in hue and lightness;
+          no red-green signal
       - id: VQ-05
         name: Layout & Canvas
         score: 4
         max: 4
         passed: true
-        comment: Balanced margins, plot fills majority of canvas, legend near chart,
-          nothing cut off
+        comment: Plot fills the 3200x1800 canvas, legend under the title, axis headroom
+          to 250 for a 218 max, nothing cut off
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
         max: 2
         passed: true
-        comment: Y-axis 'Revenue ($K)' with units; X-axis self-descriptive month labels
+        comment: Y axis 'Revenue ($K)' with unit; month categories self-describing
       - id: VQ-07
         name: Palette Compliance
         score: 2
         max: 2
         passed: true
-        comment: 'First series #009E73; remaining series follow canonical Imprint
-          order; identical across themes; theme-correct backgrounds'
+        comment: 'First series #009E73, then Imprint positions 2-4 in canonical order;
+          identical in both renders; #FAF8F1 / #1A1A17 surfaces'
     design_excellence:
-      score: 16
+      score: 11
       max: 20
       items:
       - id: DE-01
         name: Aesthetic Sophistication
-        score: 6
+        score: 5
         max: 8
         passed: true
-        comment: 'Strong design: rounded top corners, average reference line, growth
-          callout — clearly above library defaults'
+        comment: 'Beyond baseline: medium-weight title and total labels in ink over
+          inkSoft ticks form a clear type hierarchy; rounded top corners on the top
+          segment only'
       - id: DE-02
         name: Visual Refinement
-        score: 5
+        score: 3
         max: 6
         passed: true
-        comment: Spines removed, gridlines horizontal-only and subtle, generous whitespace
+        comment: 'Beyond baseline: legend centred under the title, totals sitting
+          as a clean row above the stacks, no tick marks on either axis'
       - id: DE-03
         name: Data Storytelling
-        score: 5
+        score: 3
         max: 6
         passed: true
-        comment: Average-total reference line plus '+150%' growth callout on the fastest-growing
-          component gives a clear, immediate insight
+        comment: The fastest-growing line (Subscriptions) sits on the shared baseline
+          in brand green, so its growth reads directly off the axis; rising totals
+          give a clear upward story
     spec_compliance:
       score: 15
       max: 15
@@ -134,27 +134,28 @@ review:
         score: 5
         max: 5
         passed: true
-        comment: Correct stacked bar chart
+        comment: Correct vertical stacked bar chart
       - id: SC-02
         name: Required Features
         score: 4
         max: 4
         passed: true
-        comment: Distinct harmonious colors, clear legend, total labels above stacks,
-          consistent component order across bars
+        comment: C1 shared zero baseline, untruncated axis; C2 same component order
+          in every bar; C3 one color per component in a legend; C4 even widths and
+          gaps; C5 totals above each stack
       - id: SC-03
         name: Data Mapping
         score: 3
         max: 3
         passed: true
-        comment: Months on X, stacked revenue on Y, all data visible
+        comment: Months on x, stacked revenue on y from 0; readable ticks every 50
       - id: SC-04
         name: Title & Legend
         score: 3
         max: 3
         passed: true
-        comment: Title matches mandated format with descriptive prefix; legend labels
-          match component names
+        comment: Descriptive prefix + 'bar-stacked · javascript · echarts · anyplot.ai';
+          legend lists the four product lines, the helper Total series excluded
     data_quality:
       score: 15
       max: 15
@@ -164,20 +165,21 @@ review:
         score: 6
         max: 6
         passed: true
-        comment: 4 components with clearly differentiated trajectories (fast-growing
-          Subscriptions vs. roughly flat Hardware)
+        comment: Four components over six months with differing trajectories, unequal
+          stack heights and totals
       - id: DQ-02
         name: Realistic Context
         score: 5
         max: 5
         passed: true
-        comment: Neutral, comprehensible SaaS revenue-composition scenario
+        comment: Neutral SaaS revenue by product line with plausible names
       - id: DQ-03
         name: Appropriate Scale
         score: 4
         max: 4
         passed: true
-        comment: Values and proportions plausible for a small/mid SaaS company
+        comment: 'Checked totals against segment sums: Jan 20+58+30+42=150, Jun 50+78+40+50=218
+          match the labels; +150% = (50-20)/20'
     code_quality:
       score: 10
       max: 10
@@ -187,56 +189,65 @@ review:
         score: 3
         max: 3
         passed: true
-        comment: Flat data -> init -> option structure, no classes
+        comment: Top-to-bottom tokens -> data -> derived values -> setOption; the
+          short valueAt lookup helper costs nothing
       - id: CQ-02
         name: Reproducibility
         score: 2
         max: 2
         passed: true
-        comment: Hardcoded deterministic data, no RNG
+        comment: Hard-coded deterministic data
       - id: CQ-03
         name: Clean Imports
         score: 2
         max: 2
         passed: true
-        comment: No imports, uses global echarts/tokens only
+        comment: No imports; only the echarts and token globals
       - id: CQ-04
         name: Code Elegance
         score: 2
         max: 2
         passed: true
-        comment: Clean, no fake UI or over-engineering
+        comment: Appropriate complexity, no fake UI
       - id: CQ-05
         name: Output & API
         score: 1
         max: 1
         passed: true
-        comment: Correct mount-node contract, animation disabled
+        comment: 'Mount-node contract, animation: false, current ECharts 6 API'
     library_mastery:
-      score: 9
+      score: 6
       max: 10
       items:
       - id: LM-01
         name: Idiomatic Usage
-        score: 5
-        max: 5
-        passed: true
-        comment: Expert use of stack, markLine, conditional label formatter, itemStyle.borderRadius
-      - id: LM-02
-        name: Distinctive Features
         score: 4
         max: 5
         passed: true
-        comment: markLine average reference line and per-bar label formatter are genuinely
-          ECharts-idiomatic, not trivially replicated
+        comment: 'series.stack, color: t.palette, axis-trigger tooltip with shadow
+          pointer, and a zero-valued stacked series whose top labels carry the totals
+          - the ECharts idiom for stack totals'
+      - id: LM-02
+        name: Distinctive Features
+        score: 2
+        max: 5
+        passed: false
+        comment: Per-datum label formatter and markLine on a series are ECharts-specific;
+          nothing hard to replicate elsewhere
   verdict: APPROVED
+  model: claude-opus-5-5
+  criteria_version: qc-933b623afc.aqr-60cf7fd770.sg-461c4c05fa.lib-567e6a01f7
+  rendered_at: '2026-12-13T16:17:54Z'
 impl_tags:
   dependencies: []
   techniques:
   - annotations
+  - hover-tooltips
+  - html-export
+  - layer-composition
   patterns:
-  - data-generation
   - iteration-over-groups
-  dataprep:
-  - cumulative-sum
-  styling: []
+  - long-to-wide
+  dataprep: []
+  styling:
+  - grid-styling
