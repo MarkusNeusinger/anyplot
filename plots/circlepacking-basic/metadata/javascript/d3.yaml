@@ -2,146 +2,139 @@ library: d3
 language: javascript
 specification_id: circlepacking-basic
 created: '2026-09-02T15:41:56Z'
-updated: '2026-09-02T16:06:53Z'
+updated: '2026-12-13T08:27:48Z'
 generated_by: claude-sonnet
-workflow_run: 33649304850
+workflow_run: 49086537818
 issue: 2498
-language_version: 22.23.2
-library_version: 7.9.0
+language_version: 22.23.5
+library_version: 7.9.2
 preview_url_light: https://storage.googleapis.com/anyplot-images/plots/circlepacking-basic/javascript/d3/plot-light.png
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/circlepacking-basic/javascript/d3/plot-dark.png
 preview_html_light: https://storage.googleapis.com/anyplot-images/plots/circlepacking-basic/javascript/d3/plot-light.html
 preview_html_dark: https://storage.googleapis.com/anyplot-images/plots/circlepacking-basic/javascript/d3/plot-dark.html
-quality_score: 93
+quality_score: 81
 review:
   strengths:
-  - 'Directly fixes both attempt-1 weaknesses: leaf-label font now floors at 13px
-    (was 10px) via d.r/3 clamped [13,16], and the label-eligibility radius rose from
-    r>24 to r>34, so only genuinely large leaf circles carry text - a real improvement
-    to mobile-thumbnail legibility.'
-  - 'Non-leaf (depth 1-2) circles now get a t.grid stroke (previously stroke: none),
-    sharpening cluster-boundary containment in both themes - the second attempt-1
-    weakness is resolved.'
-  - 'Correct Imprint palette in canonical order: src/ (first category) renders in
-    brand green #009E73, remaining categories follow palette positions 2-5 (lavender,
-    blue, ochre, matte red).'
-  - 'Idiomatic d3-hierarchy usage: d3.stratify() builds the tree from flat parent/id
-    rows, d3.pack() lays it out with depth-based padding (12/7/3), and selection.data().join()
-    is used throughout.'
-  - Realistic, neutral dataset (repository storage breakdown) with a deterministic
-    LCG (seed=42) for reproducibility; 68 nodes across 4 hierarchy levels with plausible
-    file-size ranges.
-  - Root boundary circle with padding correctly encompasses all children per the spec's
-    notes; opacity-by-depth (0.16/0.4/0.9) gives a clean, theme-adaptive layered look
-    without a separate light/dark branch for category-label contrast.
+  - 'Idiomatic d3-hierarchy pipeline: d3.stratify() over flat id/parent rows, .sum().sort(),
+    d3.pack() with a per-depth padding accessor, and data joins for circles and labels'
+  - 'Imprint palette by top-level category with src/ in #009E73 and opacity steps
+    by depth, so every nesting level is distinguishable in both themes'
+  - Labels drawn in a separate pass above all circles, so category names are never
+    hidden under nested children
+  - Data block with role constants and a synthetic-root fallback makes the file adaptable
+    to other hierarchy tables
   weaknesses:
-  - Even with the raised floor, leaf labels on the largest circles (~16px at 2400px
-    canvas) shrink to roughly 2-3px when scaled to a ~400px mobile thumbnail - inherent
-    to a dense 68-node pack layout, but still worth a further look if this spec is
-    revisited.
-  - Design remains a well-executed but fairly conventional color-by-category + opacity-by-depth
-    D3 pack treatment; no explicit focal-point emphasis (e.g. highlighting the single
-    largest file) beyond the size encoding itself.
-  - Data coverage is solid but could add one more edge case (e.g. a near-empty folder)
-    for full DQ-01 marks.
+  - 'VQ-02 (both): the category labels config/ and src/ are drawn at y - r + 26 and
+    land on top of their own leaf and folder circles (config/ over its three red leaves,
+    src/ over the components/ folder and a leaf) → place each category label in clear
+    space of its circle, e.g. offset from the rim by the label height so it sits above
+    the packed children. Likely cause: the fixed +26 px offset in the text.category
+    y attribute regardless of where the children pack.'
+  - 'SC-02 (both): the depth-2 folder circles, among the largest circles in the chart
+    (images/ about 350 px in radius, components/, unit/), carry no label, against
+    C4 ''labels for the larger circles'' → label folders whose radius passes the same
+    size threshold as the category labels. Likely cause: text.category filters on
+    d.depth === 1 only.'
+  - 'VQ-01 (light): leaf labels in the page color #FAF8F1 on the lavender leaf fill
+    reach only about 2.6:1 contrast (logo.png, hero.png, og-image.png) → ink-colored
+    text on the light-theme leaf fills, or a label color chosen per fill for at least
+    4.5:1. Likely cause: leaf text fill fixed to t.pageBg in both themes.'
+  - 'Suggestion: a slightly tighter label-truncation estimate would keep names like
+    banner.png and arrow.svg whole where the circle has room.'
   image_description: |-
     Light render (plot-light.png):
-      Background: Warm off-white, consistent with #FAF8F1 - not pure white.
-      Chrome: Title "circlepacking-basic · javascript · d3 · anyplot.ai" in bold dark ink, centered top, fully visible and not clipped. Five bold cluster labels ("assets/", "docs/", "config/", "src/", "tests/") sit near the top rim of each depth-1 circle in dark ink against pale-tinted backgrounds - all clearly readable. A thin light-gray outline circle encloses the whole packed layout (the root boundary). New in this attempt: every depth-1 and depth-2 circle now carries a thin grid-colored stroke, giving nested clusters a crisper boundary than the unstroked look from the previous attempt.
-      Data: Five color clusters - src/ is brand green (#009E73), assets/ is lavender, docs/ is blue, tests/ is ochre, config/ is matte red - matching Imprint canonical palette order with the first category correctly in brand green. Circle area encodes file/folder size; the five largest leaf circles inside assets/ (logo.png, og-image.png, hero.png, avatar.png, banner.p...) show near-white text labels at a larger, more legible size than the previous attempt. Smaller leaf circles across all clusters are now left unlabeled (the label threshold rose from r>24 to r>34), avoiding clutter and tiny illegible text.
-      Legibility verdict: PASS - all title, category, and eligible leaf labels are readable against the light background; no dark-on-dark or light-on-light failures observed.
+      Background: warm off-white #FAF8F1, not pure white.
+      Chrome: title 'circlepacking-basic · javascript · d3 · anyplot.ai' dark, bold, centered at top; bold dark category labels assets/, docs/, config/, src/, tests/; faint grid-colored root circle enclosing all.
+      Data: five category clusters: src/ green #009E73, assets/ lavender, docs/ blue, tests/ ochre, config/ matte red, each nested with lighter depth-1 and depth-2 tints and saturated leaves outlined in the page color; five largest asset leaves labelled in page-colored text (logo.png, og-image.png, hero.png, avatar.png, banner.p…) plus close.svg and arrow.s…. config/ and src/ labels sit over child circles. Page-colored leaf labels on lavender read at low contrast.
+      Legibility verdict: PASS (all text readable; leaf-label contrast low)
 
     Dark render (plot-dark.png):
-      Background: Warm near-black, consistent with #1A1A17 - not pure black.
-      Chrome: Title and all five cluster labels ("assets/", "docs/", "config/", "src/", "tests/") render in light ink, clearly legible against the dark page background and against the correspondingly darker-tinted depth-1 circle fills. The root boundary outline remains visible as a faint light-gray circle, and the new grid-colored strokes on non-leaf circles are visible as subtle light outlines separating clusters - a clear improvement over the stroke-less depth-1/2 circles from the previous attempt, which read as soft, low-contrast blobs in dark mode.
-      Data: The five cluster colors (green, lavender, blue, ochre, matte red) are visually identical to the light render - only the chrome (background, ink text, root outline, non-leaf strokes) has flipped/adapted. Leaf labels use the theme's page-background color over the saturated leaf fills, remaining legible since the leaf circles keep their opacity-0.9 saturation regardless of theme.
-      Legibility verdict: PASS - no dark-on-dark failures found; all readable text stays readable in this theme, and the new non-leaf stroke noticeably improves cluster-boundary legibility in dark mode specifically.
+      Background: warm near-black #1A1A17, not pure black.
+      Chrome: title and category labels in light ink, clearly readable; root outline faint grey; no dark-on-dark text.
+      Data: identical categorical hues to the light render; depth tints darker on the dark page, leaves outlined in the dark page color; leaf labels in dark page color on the saturated lavender leaves, well readable.
+      Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
-      score: 29
+      score: 27
       max: 30
       items:
       - id: VQ-01
         name: Text Legibility
         score: 7
         max: 8
-        passed: true
-        comment: Leaf-label font floor raised to 13px (from 10px) and eligibility
-          threshold raised to r>34 (from r>24) directly fixes the prior mobile-legibility
-          weakness; title and category labels remain explicitly sized and readable
-          in both themes.
+        passed: false
+        comment: Title 24px, category labels 17px bold, leaf labels 13-16px, all explicit;
+          the page-colored leaf labels on the lavender assets/ leaves read at low
+          contrast in the light render (defect line)
       - id: VQ-02
         name: No Overlap
-        score: 6
+        score: 4
         max: 6
-        passed: true
-        comment: No text-on-text or text-on-data overlap; ellipsis truncation keeps
-          long filenames inside their circles.
+        passed: false
+        comment: The config/ and src/ category labels sit on top of their own leaf
+          and folder circles (defect line); no text-on-text collision
       - id: VQ-03
         name: Element Visibility
         score: 6
         max: 6
         passed: true
-        comment: Circle sizes adapt to value via d3.pack(); label-eligibility thresholds
-          sensibly hide labels that would be unreadably small.
+        comment: Leaves outlined in the page color, parents in the grid color; every
+          circle visible in both themes
       - id: VQ-04
         name: Color Accessibility
         score: 2
         max: 2
         passed: true
-        comment: Five distinct Imprint hues used, no red-green-only encoding, adequate
-          contrast.
+        comment: Five distinct Imprint hues plus direct labels; no red-green-only
+          signal
       - id: VQ-05
         name: Layout & Canvas
         score: 4
         max: 4
         passed: true
-        comment: Packed layout fills a well-balanced majority of the square canvas
-          with generous, even margins; nothing cut off.
+        comment: Packed root fills the square canvas with even margins; nothing cut
+          off
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
         max: 2
         passed: true
-        comment: No axes for this chart type; mandated title format present and descriptive
-          cluster labels double as category identification.
+        comment: 'N/A: no axes for a pack layout; mandated title present'
       - id: VQ-07
         name: Palette Compliance
         score: 2
         max: 2
         passed: true
-        comment: 'First category (src/) is #009E73; remaining categories follow canonical
-          Imprint order; backgrounds and chrome are theme-correct in both renders.'
+        comment: 'src/ in #009E73, categories in canonical Imprint order, theme-correct
+          backgrounds, categorical hues identical in both renders'
     design_excellence:
-      score: 16
+      score: 9
       max: 20
       items:
       - id: DE-01
         name: Aesthetic Sophistication
-        score: 6
+        score: 4
         max: 8
-        passed: true
-        comment: Thoughtful color-by-category + opacity-by-depth scheme, now sharpened
-          with non-leaf strokes; still a fundamentally conventional D3 pack treatment
-          rather than a truly distinctive publication-ready design.
+        passed: false
+        comment: 'Style-guide baseline: palette tints by depth, bold category labels;
+          nothing decided beyond it'
       - id: DE-02
         name: Visual Refinement
-        score: 6
+        score: 3
         max: 6
-        passed: true
-        comment: Prior weakness (non-leaf circles lacking a stroke) is fixed - all
-          circles now carry a theme-adaptive t.grid stroke, sharpening cluster containment
-          in both themes.
+        passed: false
+        comment: Depth-dependent padding (12/7/3 px) and rim-placed category labels
+          clear of the packed centre in most clusters, a spacing choice made for this
+          chart
       - id: DE-03
         name: Data Storytelling
-        score: 4
+        score: 2
         max: 6
-        passed: true
-        comment: Size variation naturally highlights the largest files (logo.png,
-          og-image.png, hero.png) as a focal point within the largest category; no
-          explicit annotation-based emphasis added.
+        passed: false
+        comment: Data displayed; the size encoding is the only emphasis, no hierarchy
+          chosen beyond the Notes
     spec_compliance:
-      score: 15
+      score: 14
       max: 15
       items:
       - id: SC-01
@@ -149,52 +142,55 @@ review:
         score: 5
         max: 5
         passed: true
-        comment: Correct circle packing chart via d3.pack().
+        comment: Correct circle packing via d3.pack(); no unasked encodings or layers
       - id: SC-02
         name: Required Features
-        score: 4
+        score: 3
         max: 4
-        passed: true
-        comment: Efficient packing, color by category, labels on larger circles, area-proportional
-          sizing, and a padded root boundary are all present.
+        passed: false
+        comment: 'Area-proportional leaves (C1), containment with padded root (C2),
+          color by category with depth tints (C3) all present; C4 partly missed: the
+          large depth-2 folder circles (images/, components/ ...) carry no label (defect
+          line)'
       - id: SC-03
         name: Data Mapping
         score: 3
         max: 3
         passed: true
-        comment: Hierarchy correctly built via d3.stratify() with value summed up
-          the tree; circle area reflects node value.
+        comment: Hierarchy from d3.stratify, values summed up the tree; pack positions
+          are layout-derived (exempt)
       - id: SC-04
         name: Title & Legend
         score: 3
         max: 3
         passed: true
-        comment: Title matches the exact mandated format; no separate legend needed
-          since cluster labels identify each category in place.
+        comment: Title in the mandated format; categories named directly by labels,
+          no legend needed
     data_quality:
-      score: 14
+      score: 15
       max: 15
       items:
       - id: DQ-01
         name: Feature Coverage
-        score: 5
+        score: 6
         max: 6
         passed: true
-        comment: 68 nodes across 4 hierarchy levels with meaningfully varied file
-          sizes; could include a near-empty folder for full edge-case coverage.
+        comment: 68 nodes over 4 levels with varied leaf sizes, a one-folder category
+          (config/) and multi-folder ones
       - id: DQ-02
         name: Realistic Context
         score: 5
         max: 5
         passed: true
-        comment: Repository storage breakdown is a real, neutral, comprehensible scenario.
+        comment: 'Repository storage breakdown with realistic file names: neutral
+          and plausible'
       - id: DQ-03
         name: Appropriate Scale
         score: 4
         max: 4
         passed: true
-        comment: File size ranges (image assets larger than source/test files) are
-          factually plausible.
+        comment: File sizes in KB plausible (images 60-480, source 4-60); no Check
+          values in the spec
     code_quality:
       score: 10
       max: 10
@@ -204,63 +200,62 @@ review:
         score: 3
         max: 3
         passed: true
-        comment: 'Straightforward top-to-bottom flow: data, hierarchy/pack, color,
-          mount, circles, labels, title; small arrow-function helpers are proportionate
-          to the task.'
+        comment: 'Reads top to bottom: constants, Data block, layout, color, mount,
+          circles, labels, title; only short helpers'
       - id: CQ-02
         name: Reproducibility
         score: 2
         max: 2
         passed: true
-        comment: Fixed-seed LCG (seed = 42) makes file sizes deterministic.
+        comment: Fixed-seed LCG
       - id: CQ-03
         name: Clean Imports
         score: 2
         max: 2
         passed: true
-        comment: Only the global d3 is used; no unused imports.
+        comment: Only the d3 global
       - id: CQ-04
         name: Code Elegance
         score: 2
         max: 2
         passed: true
-        comment: Appropriate complexity for a hierarchical pack layout; no fake UI
-          or simulated interactivity.
+        comment: d3.stratify/d3.pack do the layout; no hand-rolled algorithm
       - id: CQ-05
         name: Output & API
         score: 1
         max: 1
         passed: true
-        comment: 'Mounts a single svg into #container sized from window.ANYPLOT_SIZE
-          per the mount-node contract; current d3 API (stratify/pack) used throughout.'
+        comment: 'Single svg in #container sized from ANYPLOT_SIZE; current d3 7 API'
     library_mastery:
-      score: 9
+      score: 6
       max: 10
       items:
       - id: LM-01
         name: Idiomatic Usage
-        score: 5
-        max: 5
-        passed: true
-        comment: 'Textbook idiomatic d3-hierarchy usage: stratify -> sum -> sort ->
-          pack, with data joins via selection.data().join().'
-      - id: LM-02
-        name: Distinctive Features
         score: 4
         max: 5
-        passed: true
-        comment: d3.stratify()/d3.pack() hierarchical layout is a feature genuinely
-          distinctive to D3's low-level flexibility, not easily replicated in higher-level
-          chart libraries.
+        passed: false
+        comment: stratify -> sum -> sort -> pack with selection.data().join() for
+          marks and labels
+      - id: LM-02
+        name: Distinctive Features
+        score: 2
+        max: 5
+        passed: false
+        comment: pack().padding() given as a per-depth accessor function, a d3-hierarchy
+          idiom beyond the plain layout call
   verdict: APPROVED
+  model: claude-opus-5-5
+  criteria_version: qc-933b623afc.aqr-60cf7fd770.sg-461c4c05fa.lib-1833aa32d7
+  rendered_at: '2026-12-13T08:24:43Z'
 impl_tags:
   dependencies: []
   techniques:
-  - hierarchical-layout
   - annotations
+  - html-export
   patterns:
   - data-generation
-  - iteration-over-groups
   dataprep: []
   styling:
   - alpha-blending
+  - minimal-chrome
