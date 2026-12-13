@@ -142,11 +142,11 @@ function projectRaw(x, y, zData) {
 // LABEL_FRAC extends the fitted box beyond the data cube so the axis titles
 // (anchored past the last tick) still land inside the canvas. Re-run after
 // every camera change since rotating shifts the projected bounding box.
-const LABEL_FRAC = 0.48;
+const LABEL_FRAC = 0.44;
 const TOP_MARGIN = 65;
 const BOTTOM_MARGIN = 35;
-const LEFT_MARGIN = 90;
-const RIGHT_MARGIN = 220; // room for the piecewise elevation legend
+const LEFT_MARGIN = 50;
+const RIGHT_MARGIN = 230; // room for the piecewise elevation legend
 const drawW = size.width - LEFT_MARGIN - RIGHT_MARGIN;
 const drawH = size.height - TOP_MARGIN - BOTTOM_MARGIN;
 const PAD = 1.05;
@@ -176,127 +176,168 @@ function toPixel(x, y, zData) {
   return [originX + screenX * scale, originY - screenY * scale];
 }
 
-// --- Marching squares: extract isolines at a given elevation level ---------
-// Operates entirely in data space (x, y, z) — independent of the camera, so
-// it only needs to run once regardless of how the scene is later rotated.
-function marchingSquares(level) {
-  const segments = [];
-  for (let i = 0; i < GRID_X - 1; i += 1) {
-    for (let j = 0; j < GRID_Y - 1; j += 1) {
-      const x0 = xs[i];
-      const x1 = xs[i + 1];
-      const y0 = ys[j];
-      const y1 = ys[j + 1];
-      const zBL = zGrid[i][j];
-      const zBR = zGrid[i + 1][j];
-      const zTR = zGrid[i + 1][j + 1];
-      const zTL = zGrid[i][j + 1];
-      if (![zBL, zBR, zTR, zTL].every(Number.isFinite)) continue;
-      let caseIndex = 0;
-      if (zBL > level) caseIndex |= 1;
-      if (zBR > level) caseIndex |= 2;
-      if (zTR > level) caseIndex |= 4;
-      if (zTL > level) caseIndex |= 8;
-      if (caseIndex === 0 || caseIndex === 15) continue;
-
-      const lerp = (xa, ya, za, xb, yb, zb) => {
-        const frac = (level - za) / (zb - za);
-        return [xa + frac * (xb - xa), ya + frac * (yb - ya)];
-      };
-      const bottom = () => lerp(x0, y0, zBL, x1, y0, zBR);
-      const right = () => lerp(x1, y0, zBR, x1, y1, zTR);
-      const top = () => lerp(x1, y1, zTR, x0, y1, zTL);
-      const left = () => lerp(x0, y1, zTL, x0, y0, zBL);
-
-      // Standard marching-squares edge table; cases 5 and 10 are the
-      // ambiguous saddle configurations, resolved with a fixed pairing.
-      const edgeTable = {
-        1: [[left, bottom]],
-        2: [[bottom, right]],
-        3: [[left, right]],
-        4: [[right, top]],
-        5: [
-          [left, bottom],
-          [right, top],
-        ],
-        6: [[bottom, top]],
-        7: [[left, top]],
-        8: [[top, left]],
-        9: [[top, bottom]],
-        10: [
-          [bottom, left],
-          [top, right],
-        ],
-        11: [[top, right]],
-        12: [[right, left]],
-        13: [[right, bottom]],
-        14: [[bottom, left]],
-      };
-      edgeTable[caseIndex].forEach(([edgeA, edgeB]) => {
-        const [px1, py1] = edgeA();
-        const [px2, py2] = edgeB();
-        segments.push({ i, j, x1: px1, y1: py1, x2: px2, y2: py2 });
-      });
-    }
-  }
-  return segments;
-}
-const contoursByLevel = levels.map((level) => ({
-  level,
-  segments: marchingSquares(level),
-}));
-
-// --- Draw items: terrain quads (visualMap-colored) + surface contour lines -
-// Each grid cell is split into SUB x SUB sub-quads on its bilinear surface,
-// each colored by its own mean height. The band edges then follow the
-// isolines closely instead of stepping a whole cell at a time. Both kinds
-// share one z2 stacking order (back to front along i + j); each isoline
-// segment is keyed to the sub-quad it crosses and drawn just above it.
-const SUB = 3;
+// --- Draw items --------------------------------------------------------------
+// Everything in the scene (floor, terrain bands, isolines, axes) is one list of
+// 3D items drawn by renderItem, so a camera change re-projects it all at once.
+// z2 gives the painter order: floor, terrain back to front along i + j, axes.
 const drawItems = [];
+const NO_VALUE = NaN; // items outside the piecewise visualMap get no band colour
+const Z_FLOOR = 0;
+const Z_TERRAIN = 1000;
+const Z_AXES = 100000;
+
+// Floor plane with the isolines projected straight down onto it.
+drawItems.push({
+  kind: "poly",
+  z2: Z_FLOOR,
+  pts: [
+    [xMin, yMin, FLOOR_Z],
+    [xMax, yMin, FLOOR_Z],
+    [xMax, yMax, FLOOR_Z],
+    [xMin, yMax, FLOOR_Z],
+  ],
+  style: { fill: t.elevatedBg, stroke: t.grid, lineWidth: 1.5 },
+});
+
+// Terrain: each grid cell is two triangles. Each triangle is clipped exactly
+// at the contour levels, so a band fills only its own part of the triangle and
+// the isoline is the shared edge between two bands.
+const clipHalf = (poly, bound, sign) => {
+  // keeps the part of the polygon where sign * (z - bound) >= 0
+  const out = [];
+  poly.forEach((a, k) => {
+    const b = poly[(k + 1) % poly.length];
+    const da = sign * (a[2] - bound);
+    const db = sign * (b[2] - bound);
+    if (da >= 0) out.push(a);
+    if (da >= 0 !== db >= 0) {
+      const f = da / (da - db);
+      out.push(a.map((v, m) => v + f * (b[m] - v)));
+    }
+  });
+  return out;
+};
 for (let i = 0; i < GRID_X - 1; i += 1) {
   for (let j = 0; j < GRID_Y - 1; j += 1) {
-    const zBL = zGrid[i][j];
-    const zBR = zGrid[i + 1][j];
-    const zTR = zGrid[i + 1][j + 1];
-    const zTL = zGrid[i][j + 1];
-    if (![zBL, zBR, zTR, zTL].every(Number.isFinite)) continue;
-    const corner = (u, v) => [
-      xs[i] + u * (xs[i + 1] - xs[i]),
-      ys[j] + v * (ys[j + 1] - ys[j]),
-      (1 - u) * (1 - v) * zBL + u * (1 - v) * zBR + u * v * zTR + (1 - u) * v * zTL,
-    ];
-    for (let si = 0; si < SUB; si += 1) {
-      for (let sj = 0; sj < SUB; sj += 1) {
-        const pts = [
-          corner(si / SUB, sj / SUB),
-          corner((si + 1) / SUB, sj / SUB),
-          corner((si + 1) / SUB, (sj + 1) / SUB),
-          corner(si / SUB, (sj + 1) / SUB),
-        ];
+    const c00 = [xs[i], ys[j], zGrid[i][j]];
+    const c10 = [xs[i + 1], ys[j], zGrid[i + 1][j]];
+    const c11 = [xs[i + 1], ys[j + 1], zGrid[i + 1][j + 1]];
+    const c01 = [xs[i], ys[j + 1], zGrid[i][j + 1]];
+    if (![c00, c10, c11, c01].every((c) => Number.isFinite(c[2]))) continue;
+    const z2 = Z_TERRAIN + (i + j) * 2;
+    [
+      [c00, c10, c11],
+      [c00, c11, c01],
+    ].forEach((tri) => {
+      bandBoundaries.slice(0, N_BANDS).forEach((lo, b) => {
+        const hi = bandBoundaries[b + 1];
+        const pts = clipHalf(clipHalf(tri, lo, 1), hi, -1);
+        if (pts.length < 3) return;
         drawItems.push({
           kind: "quad",
           pts,
-          order: (i + j) * SUB + si + sj,
-          value: pts.reduce((sum, p) => sum + p[2], 0) / 4,
+          z2,
+          value: (lo + hi) / 2,
+          elevation: pts.reduce((sum, p) => sum + p[2], 0) / pts.length,
         });
-      }
-    }
+      });
+      levels.forEach((level) => {
+        const crossings = [];
+        tri.forEach((a, k) => {
+          const b = tri[(k + 1) % 3];
+          if ((a[2] - level) * (b[2] - level) < 0) {
+            const f = (level - a[2]) / (b[2] - a[2]);
+            crossings.push([a[0] + f * (b[0] - a[0]), a[1] + f * (b[1] - a[1])]);
+          }
+        });
+        if (crossings.length !== 2) return;
+        const [[x1, y1], [x2, y2]] = crossings;
+        drawItems.push({
+          kind: "seg",
+          z2: z2 + 1,
+          p1: [x1, y1, level],
+          p2: [x2, y2, level],
+          style: { stroke: t.ink, lineWidth: 1.6, opacity: 0.55 },
+        });
+        drawItems.push({
+          kind: "seg",
+          z2: Z_FLOOR + 1,
+          p1: [x1, y1, FLOOR_Z],
+          p2: [x2, y2, FLOOR_Z],
+          style: { stroke: t.inkSoft, lineWidth: 1.2, opacity: 0.55, lineDash: [4, 4] },
+        });
+      });
+    });
   }
 }
-contoursByLevel.forEach(({ level, segments }) => {
-  segments.forEach((seg) => {
-    const u = ((seg.x1 + seg.x2) / 2 - xs[seg.i]) / (xs[seg.i + 1] - xs[seg.i]);
-    const v = ((seg.y1 + seg.y2) / 2 - ys[seg.j]) / (ys[seg.j + 1] - ys[seg.j]);
-    const si = Math.min(SUB - 1, Math.floor(u * SUB));
-    const sj = Math.min(SUB - 1, Math.floor(v * SUB));
+
+// Axis frames: ground (Easting, Northing) and elevation edges with ticks and
+// labels. X/Y ticks sit on the far-bottom corner so they trail behind the
+// terrain; Z sits on (xMax, yMin), which the azimuth collapses to a vertical
+// screen line clear of the hills. Titles sit farther out than the tick labels.
+const TICK_X = xHalf * 0.07;
+const TICK_Y = yHalf * 0.07;
+const tickRange = (lo, hi) =>
+  Array.from({ length: 5 }, (_, k) => lo + ((hi - lo) * k) / 4);
+const kmText = (v) => String(Math.round(v * 10) / 10);
+const zTicks = [zMin, zMid, zMax].map((v) => Math.round(v / 10) * 10);
+const axes = [
+  {
+    line: [[xMin, yMax, FLOOR_Z], [xMax, yMax, FLOOR_Z]],
+    ticks: tickRange(xMin, xMax).map((v) => ({
+      from: [v, yMax, FLOOR_Z],
+      to: [v, yMax + TICK_Y, FLOOR_Z],
+      at: [v, yMax + TICK_Y * 2.4, FLOOR_Z],
+      text: kmText(v),
+    })),
+    title: EASTING,
+    titleAt: [xMid, yMax + TICK_Y * 6.2, FLOOR_Z],
+    titleOffset: [0, 0],
+  },
+  {
+    line: [[xMax, yMin, FLOOR_Z], [xMax, yMax, FLOOR_Z]],
+    ticks: tickRange(yMin, yMax).map((v) => ({
+      from: [xMax, v, FLOOR_Z],
+      to: [xMax + TICK_X, v, FLOOR_Z],
+      at: [xMax + TICK_X * 2.4, v, FLOOR_Z],
+      text: kmText(v),
+    })),
+    title: NORTHING,
+    titleAt: [xMax + TICK_X * 6.2, yMid, FLOOR_Z],
+    titleOffset: [0, 0],
+  },
+  {
+    line: [[xMax, yMin, FLOOR_Z], [xMax, yMin, zMax]],
+    ticks: zTicks.map((v) => ({
+      from: [xMax, yMin, v],
+      to: [xMax, yMin - TICK_Y, v],
+      at: [xMax, yMin - TICK_Y * 2.4, v],
+      text: String(v),
+    })),
+    title: ELEVATION_M,
+    titleAt: [xMax, yMin, zMax],
+    titleOffset: [0, -40],
+  },
+];
+const axisStyle = { stroke: t.inkSoft, lineWidth: 2 };
+axes.forEach((axis) => {
+  drawItems.push({ kind: "seg", z2: Z_AXES, p1: axis.line[0], p2: axis.line[1], style: axisStyle });
+  axis.ticks.forEach((tick) => {
+    drawItems.push({ kind: "seg", z2: Z_AXES, p1: tick.from, p2: tick.to, style: axisStyle });
     drawItems.push({
-      kind: "line",
-      level,
-      value: level,
-      order: (seg.i + seg.j) * SUB + si + sj + 0.5,
-      ...seg,
+      kind: "text",
+      z2: Z_AXES,
+      at: tick.at,
+      offset: [0, 0],
+      style: { text: tick.text, fill: t.inkSoft, fontSize: 16 },
     });
+  });
+  drawItems.push({
+    kind: "text",
+    z2: Z_AXES,
+    at: axis.titleAt,
+    offset: axis.titleOffset,
+    style: { text: axis.title, fill: t.ink, fontSize: 20, fontWeight: "bold" },
   });
 });
 
@@ -306,202 +347,75 @@ function renderItem(params, api) {
     const color = api.visual("color");
     return {
       type: "polygon",
-      z2: 1000 + item.order,
+      z2: item.z2,
       shape: { points: item.pts.map(([x, y, z]) => toPixel(x, y, z)) },
-      // Stroking each quad with its own fill color blends the antialiasing
-      // seam between adjacent same-color quads into a smooth surface.
+      // Stroking each piece with its own fill color blends the antialiasing
+      // seam between adjacent same-color pieces into a smooth surface.
       style: { fill: color, stroke: color, lineWidth: 1 },
     };
   }
-  const p1 = toPixel(item.x1, item.y1, item.level);
-  const p2 = toPixel(item.x2, item.y2, item.level);
+  if (item.kind === "poly") {
+    return {
+      type: "polygon",
+      z2: item.z2,
+      shape: { points: item.pts.map(([x, y, z]) => toPixel(x, y, z)) },
+      style: item.style,
+      silent: true,
+    };
+  }
+  if (item.kind === "seg") {
+    const p1 = toPixel(...item.p1);
+    const p2 = toPixel(...item.p2);
+    return {
+      type: "line",
+      z2: item.z2,
+      shape: { x1: p1[0], y1: p1[1], x2: p2[0], y2: p2[1] },
+      style: item.style,
+      silent: true,
+    };
+  }
+  const [px, py] = toPixel(...item.at);
   return {
-    type: "line",
-    z2: 1000 + item.order,
-    shape: { x1: p1[0], y1: p1[1], x2: p2[0], y2: p2[1] },
-    style: { stroke: t.ink, lineWidth: 1.6, opacity: 0.55 },
+    type: "text",
+    z2: item.z2,
+    style: {
+      ...item.style,
+      x: px + item.offset[0],
+      y: py + item.offset[1],
+      align: "center",
+      verticalAlign: "middle",
+    },
     silent: true,
   };
 }
-
-// --- Floor plane: the same isolines projected down, for orientation -------
-function buildFloorElements() {
-  const floorElements = [
-    {
-      type: "polygon",
-      shape: {
-        points: [
-          toPixel(xMin, yMin, FLOOR_Z),
-          toPixel(xMax, yMin, FLOOR_Z),
-          toPixel(xMax, yMax, FLOOR_Z),
-          toPixel(xMin, yMax, FLOOR_Z),
-        ],
-      },
-      style: { fill: t.elevatedBg, stroke: t.grid, lineWidth: 1.5 },
-      silent: true,
-    },
-  ];
-  contoursByLevel.forEach(({ segments }) => {
-    segments.forEach((seg) => {
-      const p1 = toPixel(seg.x1, seg.y1, FLOOR_Z);
-      const p2 = toPixel(seg.x2, seg.y2, FLOOR_Z);
-      floorElements.push({
-        type: "line",
-        shape: { x1: p1[0], y1: p1[1], x2: p2[0], y2: p2[1] },
-        style: {
-          stroke: t.inkSoft,
-          lineWidth: 1.2,
-          opacity: 0.55,
-          lineDash: [4, 4],
-        },
-        silent: true,
-      });
-    });
-  });
-  return floorElements;
-}
-
-// --- Axis frame: ground (X, Y) + elevation (Z) edges, ticks + labels -------
-// X/Y ticks sit on the far-bottom corner (xMax, yMax) so they trail behind the
-// terrain instead of crossing it; Z sits on (xMax, yMin), which the azimuth
-// collapses to a single vertical screen line clear of the hills. Four drawing
-// primitives (line/tick/label/title) feed one `drawAxis` composer, so the
-// three axis frames are declarative config objects.
-const TICK_X = xHalf * 0.07;
-const TICK_Y = yHalf * 0.07;
-const tickRange = (lo, hi) =>
-  Array.from({ length: 5 }, (_, k) => lo + ((hi - lo) * k) / 4);
-const kmText = (v) => String(Math.round(v * 10) / 10);
-
-function axisLine(out, p1, p2) {
-  const points = [p1, p2].map(([x, y, z]) => toPixel(x, y, z));
-  out.push({
-    type: "polyline",
-    shape: { points },
-    style: { stroke: t.inkSoft, lineWidth: 2, fill: "none" },
-    silent: true,
-  });
-}
-function tickLabel(out, pos, text) {
-  const [px, py] = toPixel(...pos);
-  out.push({
-    type: "text",
-    style: {
-      text,
-      x: px,
-      y: py,
-      fill: t.inkSoft,
-      fontSize: 15,
-      align: "center",
-      verticalAlign: "middle",
-    },
-    silent: true,
-  });
-}
-function axisTitle(out, pos, text, offset) {
-  const [px, py] = toPixel(...pos);
-  out.push({
-    type: "text",
-    style: {
-      text,
-      x: px + offset[0],
-      y: py + offset[1],
-      fill: t.ink,
-      fontSize: 18,
-      fontWeight: "bold",
-      align: "center",
-      verticalAlign: "middle",
-    },
-    silent: true,
-  });
-}
-function drawAxis(out, cfg) {
-  axisLine(out, cfg.line[0], cfg.line[1]);
-  cfg.ticks.forEach((v) => {
-    const { from, to } = cfg.tickPos(v);
-    axisLine(out, from, to);
-    tickLabel(out, cfg.labelPos(v), cfg.tickText(v));
-  });
-  axisTitle(out, cfg.titlePos, cfg.title, cfg.titleOffset);
-}
-
-const zTicks = [zMin, zMid, zMax].map((v) => Math.round(v / 10) * 10);
-
-function buildAxisElements() {
-  const out = [];
-  // Titles sit at the axis midpoint but farther out than the tick labels, so
-  // they never collide with the middle tick label.
-  drawAxis(out, {
-    line: [
-      [xMin, yMax, FLOOR_Z],
-      [xMax, yMax, FLOOR_Z],
-    ],
-    ticks: tickRange(xMin, xMax),
-    tickPos: (v) => ({
-      from: [v, yMax, FLOOR_Z],
-      to: [v, yMax + TICK_Y, FLOOR_Z],
-    }),
-    labelPos: (v) => [v, yMax + TICK_Y * 2.4, FLOOR_Z],
-    tickText: kmText,
-    title: EASTING,
-    titlePos: [xMid, yMax + TICK_Y * 4.8, FLOOR_Z],
-    titleOffset: [0, 0],
-  });
-
-  drawAxis(out, {
-    line: [
-      [xMax, yMin, FLOOR_Z],
-      [xMax, yMax, FLOOR_Z],
-    ],
-    ticks: tickRange(yMin, yMax),
-    tickPos: (v) => ({
-      from: [xMax, v, FLOOR_Z],
-      to: [xMax + TICK_X, v, FLOOR_Z],
-    }),
-    labelPos: (v) => [xMax + TICK_X * 2.4, v, FLOOR_Z],
-    tickText: kmText,
-    title: NORTHING,
-    titlePos: [xMax + TICK_X * 4.8, yMid, FLOOR_Z],
-    titleOffset: [0, 0],
-  });
-
-  drawAxis(out, {
-    line: [
-      [xMax, yMin, FLOOR_Z],
-      [xMax, yMin, zMax],
-    ],
-    ticks: zTicks,
-    tickPos: (v) => ({
-      from: [xMax, yMin, v],
-      to: [xMax, yMin - TICK_Y, v],
-    }),
-    labelPos: (v) => [xMax, yMin - TICK_Y * 2.4, v],
-    tickText: (v) => String(Math.round(v)),
-    title: ELEVATION_M,
-    titlePos: [xMax, yMin, zMax],
-    titleOffset: [0, -40],
-  });
-
-  return out;
-}
+const seriesData = () =>
+  drawItems.map((item) => ({ value: [item.kind === "quad" ? item.value : NO_VALUE] }));
 
 // --- Init + option -----------------------------------------------------------
 const chart = echarts.init(document.getElementById("container"));
 chart.setOption({
   animation: false,
   backgroundColor: "transparent",
-  title: {
-    text: "Terrain Elevation · contour-3d · javascript · echarts · anyplot.ai",
-    left: "center",
-    top: 24,
-    textStyle: { color: t.ink, fontSize: 22, fontWeight: 500 },
-  },
+  title: [
+    {
+      text: "Terrain Elevation · contour-3d · javascript · echarts · anyplot.ai",
+      left: "center",
+      top: 24,
+      textStyle: { color: t.ink, fontSize: 22, fontWeight: 500 },
+    },
+    {
+      text: ELEVATION_M,
+      right: 60,
+      top: TOP_MARGIN + 15,
+      textStyle: { color: t.ink, fontSize: 18, fontWeight: "bold" },
+    },
+  ],
   tooltip: {
     trigger: "item",
     formatter: (params) => {
       const item = drawItems[params.dataIndex];
       return item.kind === "quad"
-        ? `${ELEVATION_M}: <b>${Math.round(item.value)}</b>`
+        ? `${ELEVATION_M}: <b>${Math.round(item.elevation)}</b>`
         : null;
     },
   },
@@ -512,20 +426,19 @@ chart.setOption({
     pieces,
     orient: "vertical",
     right: 60,
-    top: TOP_MARGIN + 20,
+    top: TOP_MARGIN + 55,
     itemWidth: 26,
     itemHeight: 26,
     itemGap: 8,
-    textStyle: { color: t.inkSoft, fontSize: 14 },
+    textStyle: { color: t.inkSoft, fontSize: 16 },
   },
-  graphic: { elements: [...buildFloorElements(), ...buildAxisElements()] },
   series: [
     {
       type: "custom",
       coordinateSystem: null,
       progressive: 0, // chunked rendering would break the z2 painter order
       renderItem,
-      data: drawItems.map((item) => ({ value: [item.value] })),
+      data: seriesData(),
     },
   ],
 });
@@ -547,8 +460,7 @@ function rerender() {
   updateTrig();
   fitProjection();
   chart.setOption({
-    graphic: { elements: [...buildFloorElements(), ...buildAxisElements()] },
-    series: [{ data: drawItems.map((item) => ({ value: [item.value] })) }],
+    series: [{ data: seriesData() }],
   });
 }
 
