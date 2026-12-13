@@ -10,43 +10,55 @@ const margin = { top: 80, right: 100, bottom: 120, left: 130 };
 const iw = width - margin.left - margin.right;
 const ih = height - margin.top - margin.bottom;
 
-// Turbine blade fatigue-life data: 17 failures + 3 right-censored suspensions
-// Times approximate Weibull(β≈2, η≈4000 h) — sorted by time
-const rawData = [
-  { time: 750,  failed: true  },
-  { time: 1180, failed: true  },
-  { time: 1500, failed: true  },
-  { time: 1790, failed: true  },
-  { time: 1850, failed: false },
-  { time: 2050, failed: true  },
-  { time: 2290, failed: true  },
-  { time: 2520, failed: true  },
-  { time: 2750, failed: true  },
-  { time: 2980, failed: true  },
-  { time: 3100, failed: false },
-  { time: 3210, failed: true  },
-  { time: 3450, failed: true  },
-  { time: 3690, failed: true  },
-  { time: 3750, failed: false },
-  { time: 3950, failed: true  },
-  { time: 4220, failed: true  },
-  { time: 4520, failed: true  },
-  { time: 4850, failed: true  },
-  { time: 5230, failed: true  },
+// Constants
+const MAJOR_PROBS = [0.01, 0.1, 0.5, 0.9, 0.99]; // heavier grid rows (Weibull paper)
+const MINOR_PROBS = [0.05, 0.2]; // lighter grid rows
+const CHAR_LIFE_PROB = 0.632; // characteristic life: 1 - 1/e
+const TICK_PROBS = [0.01, 0.05, 0.1, 0.2, 0.5, CHAR_LIFE_PROB, 0.9, 0.99]; // probability axis ticks
+
+// Columns: set these to your data's column names
+const TIME = "Time to Failure (hours)"; // role: time_to_failure
+const CENSORED = "Right-censored"; // role: is_censored
+
+// Data: replace this block with your own records, one row per unit.
+// Turbine blade fatigue life: 17 failures + 3 right-censored suspensions, Weibull(β≈2, η≈4000 h)
+const data = [
+  { [TIME]: 750, [CENSORED]: false },
+  { [TIME]: 1180, [CENSORED]: false },
+  { [TIME]: 1500, [CENSORED]: false },
+  { [TIME]: 1790, [CENSORED]: false },
+  { [TIME]: 1850, [CENSORED]: true },
+  { [TIME]: 2050, [CENSORED]: false },
+  { [TIME]: 2290, [CENSORED]: false },
+  { [TIME]: 2520, [CENSORED]: false },
+  { [TIME]: 2750, [CENSORED]: false },
+  { [TIME]: 2980, [CENSORED]: false },
+  { [TIME]: 3100, [CENSORED]: true },
+  { [TIME]: 3210, [CENSORED]: false },
+  { [TIME]: 3450, [CENSORED]: false },
+  { [TIME]: 3690, [CENSORED]: false },
+  { [TIME]: 3750, [CENSORED]: true },
+  { [TIME]: 3950, [CENSORED]: false },
+  { [TIME]: 4220, [CENSORED]: false },
+  { [TIME]: 4520, [CENSORED]: false },
+  { [TIME]: 4850, [CENSORED]: false },
+  { [TIME]: 5230, [CENSORED]: false },
 ];
 
-const n = rawData.length;
+// Plot: reads only data and the constants above
+const rows = data.filter((d) => d[TIME] != null).sort((a, b) => a[TIME] - b[TIME]);
+const n = rows.length;
 const weibullY = (F) => Math.log(-Math.log(1 - F));
 
-// Bernard's median rank: (i − 0.3) / (n + 0.4)
+// Bernard's median rank: (i − 0.3) / (n + 0.4), i = rank among the failures
 let failRank = 0;
-const plotData = rawData.map((d) => {
-  if (d.failed) {
+const plotData = rows.map((d) => {
+  if (!d[CENSORED]) {
     failRank++;
     const F = (failRank - 0.3) / (n + 0.4);
-    return { time: d.time, failed: true, F, yw: weibullY(F) };
+    return { time: d[TIME], failed: true, F, yw: weibullY(F) };
   }
-  return { time: d.time, failed: false, F: null, yw: null };
+  return { time: d[TIME], failed: false, F: null, yw: null };
 });
 
 const failures = plotData.filter((d) => d.failed);
@@ -63,12 +75,16 @@ const beta       = (nF * sxy - sx * sy) / (nF * sxx - sx * sx);
 const bIntercept = (sy - beta * sx) / nF;
 const eta        = Math.round(Math.exp(-bIntercept / beta));
 
-// Probability axis ticks — major (heavier) and minor (lighter) for Weibull paper texture
-const majorProbs = [0.01, 0.1, 0.5, 0.9, 0.99];
-const minorProbs = [0.05, 0.2];
-const allProbs   = [0.01, 0.05, 0.1, 0.2, 0.5, 0.632, 0.9, 0.99];
-const yMin = weibullY(0.01);
-const yMax = weibullY(0.99);
+// Axis extents come from the data: time padded on both sides, probabilities from the tick rows
+const tMin = d3.min(rows, (d) => d[TIME]) * 0.53;
+const tMax = d3.max(rows, (d) => d[TIME]) * 1.55;
+const yMin = weibullY(d3.min(TICK_PROBS));
+const yMax = weibullY(d3.max(TICK_PROBS));
+
+// Time ticks double from the first 5·10^k inside the domain
+const timeTicks = [];
+for (let v = 5 * 10 ** Math.ceil(Math.log10(tMin / 5)); v <= tMax; v *= 2) timeTicks.push(v);
+const etaInRange = eta >= tMin && eta <= tMax;
 
 // SVG + defs (clip path + subtle drop-shadow filter for info boxes)
 const svg = d3.select("#container").append("svg").attr("width", width).attr("height", height);
@@ -84,36 +100,36 @@ const g     = svg.append("g").attr("transform", `translate(${margin.left},${marg
 const plotG = g.append("g").attr("clip-path", "url(#plot-clip)");
 
 // Scales
-const x = d3.scaleLog().domain([400, 8000]).range([0, iw]);
+const x = d3.scaleLog().domain([tMin, tMax]).range([0, iw]);
 const y = d3.scaleLinear().domain([yMin, yMax]).range([ih, 0]);
 
-// Horizontal grid — major ticks heavier (1.5px), minor lighter (0.75px) to mimic Weibull paper
-majorProbs.forEach((F) => {
+// Horizontal grid — major rows heavier (1.0px), minor rows lighter (0.5px) to mimic Weibull paper
+MAJOR_PROBS.forEach((F) => {
   plotG.append("line")
     .attr("x1", 0).attr("x2", iw)
     .attr("y1", y(weibullY(F))).attr("y2", y(weibullY(F)))
-    .attr("stroke", t.grid).attr("stroke-width", 1.5);
+    .attr("stroke", t.grid).attr("stroke-width", 1);
 });
-minorProbs.forEach((F) => {
+MINOR_PROBS.forEach((F) => {
   plotG.append("line")
     .attr("x1", 0).attr("x2", iw)
     .attr("y1", y(weibullY(F))).attr("y2", y(weibullY(F)))
-    .attr("stroke", t.grid).attr("stroke-width", 0.75);
+    .attr("stroke", t.grid).attr("stroke-width", 0.5);
 });
-// Vertical grid at log-decade ticks
-[500, 1000, 2000, 4000, 8000].forEach((v) => {
+// Vertical grid at the time ticks
+timeTicks.forEach((v) => {
   plotG.append("line")
     .attr("x1", x(v)).attr("x2", x(v)).attr("y1", 0).attr("y2", ih)
     .attr("stroke", t.grid).attr("stroke-width", 1);
 });
 
 // 63.2% characteristic life reference line (amber dashed)
-const y632 = y(weibullY(0.632));
+const y632 = y(weibullY(CHAR_LIFE_PROB));
 plotG.append("line")
   .attr("x1", 0).attr("x2", iw).attr("y1", y632).attr("y2", y632)
   .attr("stroke", t.amber).attr("stroke-width", 2).attr("stroke-dasharray", "8 4");
 
-if (eta >= 400 && eta <= 8000) {
+if (etaInRange) {
   plotG.append("line")
     .attr("x1", x(eta)).attr("x2", x(eta)).attr("y1", y632).attr("y2", ih)
     .attr("stroke", t.amber).attr("stroke-width", 1.5).attr("stroke-dasharray", "5 3");
@@ -121,7 +137,7 @@ if (eta >= 400 && eta <= 8000) {
 
 // Fitted Weibull line using d3.line() generator
 const lineGen = d3.line().x((d) => x(d.tx)).y((d) => y(d.yw));
-const fitData = [400, 8000].map((tx) => ({ tx, yw: beta * Math.log(tx) + bIntercept }));
+const fitData = [tMin, tMax].map((tx) => ({ tx, yw: beta * Math.log(tx) + bIntercept }));
 plotG.append("path")
   .datum(fitData).attr("d", lineGen)
   .attr("stroke", t.palette[2]).attr("stroke-width", 2.5).attr("fill", "none");
@@ -135,10 +151,10 @@ plotG.selectAll(".fail")
 
 // Y-axis: idiomatic d3.axisLeft with Weibull probability tick formatting
 const yAxis = d3.axisLeft(y)
-  .tickValues(allProbs.map(weibullY))
+  .tickValues(TICK_PROBS.map(weibullY))
   .tickFormat((yw) => {
     const F = 1 - Math.exp(-Math.exp(yw));
-    if (Math.abs(F - 0.632) < 0.002) return "63.2%";
+    if (Math.abs(F - CHAR_LIFE_PROB) < 0.002) return "63.2%";
     return `${Math.round(F * 100)}%`;
   })
   .tickSize(6);
@@ -147,9 +163,9 @@ yAxisG.selectAll(".tick text").attr("fill", t.inkSoft).style("font-size", "14px"
 yAxisG.selectAll(".tick line").attr("stroke", t.inkSoft);
 yAxisG.select(".domain").attr("stroke", t.inkSoft).attr("stroke-width", 1.5);
 
-// X-axis: idiomatic d3.axisBottom with custom log tick values
+// X-axis: idiomatic d3.axisBottom with doubling log tick values
 const xAxis = d3.axisBottom(x)
-  .tickValues([500, 1000, 2000, 4000, 8000])
+  .tickValues(timeTicks)
   .tickFormat((v) => v >= 1000 ? `${v / 1000}k` : `${v}`)
   .tickSize(6);
 const xAxisG = g.append("g").attr("transform", `translate(0,${ih})`).call(xAxis);
@@ -157,10 +173,10 @@ xAxisG.selectAll(".tick text").attr("fill", t.inkSoft).style("font-size", "14px"
 xAxisG.selectAll(".tick line").attr("stroke", t.inkSoft);
 xAxisG.select(".domain").attr("stroke", t.inkSoft).attr("stroke-width", 1.5);
 
-// Censored suspensions: hollow + crosshair markers below x-axis
+// Censored suspensions: hollow + crosshair markers below x-axis, clear of the tick labels
 censored.forEach((d) => {
   const cx = x(d.time);
-  const cy = ih + 38;
+  const cy = ih + 50;
   g.append("circle").attr("cx", cx).attr("cy", cy).attr("r", 7)
     .attr("fill", "none").attr("stroke", t.inkSoft).attr("stroke-width", 2);
   g.append("line").attr("x1", cx - 4).attr("x2", cx + 4).attr("y1", cy).attr("y2", cy)
@@ -175,10 +191,10 @@ g.append("text").attr("x", iw - 8).attr("y", y632 - 10)
   .style("font-size", "15px").style("font-weight", "500")
   .text("63.2% — Characteristic Life");
 
-if (eta >= 400 && eta <= 8000) {
+if (etaInRange) {
   g.append("text").attr("x", x(eta) + 8).attr("y", ih - 20)
     .attr("fill", t.amber).style("font-size", "15px").style("font-weight", "500")
-    .text(`η = ${eta.toLocaleString()} h`);
+    .text(`η = ${eta.toLocaleString("en-US")} h`);
 }
 
 // Parameter box — generous padding, amber accent border, drop shadow
@@ -192,7 +208,7 @@ g.append("text").attr("x", pX + 16).attr("y", pY + 30)
   .text(`β = ${beta.toFixed(2)}  (shape)`);
 g.append("text").attr("x", pX + 16).attr("y", pY + 60)
   .attr("fill", t.ink).style("font-size", "15px").style("font-weight", "600")
-  .text(`η = ${eta.toLocaleString()} h  (scale)`);
+  .text(`η = ${eta.toLocaleString("en-US")} h  (scale)`);
 
 // Legend — generous padding, neutral border, drop shadow
 const lx = iw - 172, ly = 16;
@@ -224,7 +240,7 @@ g.append("text").attr("x", lx + 34).attr("y", ly + 89)
 g.append("text").attr("x", iw / 2).attr("y", ih + 80)
   .attr("text-anchor", "middle").attr("fill", t.ink)
   .style("font-size", "16px").style("font-weight", "500")
-  .text("Time to Failure (hours)");
+  .text(TIME);
 svg.append("text")
   .attr("transform", `translate(32,${margin.top + ih / 2}) rotate(-90)`)
   .attr("text-anchor", "middle").attr("fill", t.ink)
