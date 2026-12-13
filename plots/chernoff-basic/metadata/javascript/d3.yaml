@@ -2,50 +2,45 @@ library: d3
 language: javascript
 specification_id: chernoff-basic
 created: '2026-09-02T15:03:14Z'
-updated: '2026-09-02T15:16:49Z'
+updated: '2026-12-13T08:20:52Z'
 generated_by: claude-sonnet
-workflow_run: 33645324483
+workflow_run: 49085939452
 issue: 3003
-language_version: 22.23.2
-library_version: 7.9.0
+language_version: 22.23.5
+library_version: 7.9.2
 preview_url_light: https://storage.googleapis.com/anyplot-images/plots/chernoff-basic/javascript/d3/plot-light.png
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/chernoff-basic/javascript/d3/plot-dark.png
 preview_html_light: https://storage.googleapis.com/anyplot-images/plots/chernoff-basic/javascript/d3/plot-light.html
 preview_html_dark: https://storage.googleapis.com/anyplot-images/plots/chernoff-basic/javascript/d3/plot-dark.html
-quality_score: 92
+quality_score: 85
 review:
   strengths:
-  - Explicit normalize() step now makes the spec's required 0-1 normalization pipeline
-    transparent in code, rather than implicit via scaleLinear domain/range composition
-  - Subtle drop-shadow filter and a dashed amber emphasis ring on the single weakest-fundamentals
-    company add genuine visual refinement and a data-storytelling focal point that
-    were missing in attempt 1
-  - Company-name labels bumped from 14px to 16px, resolving the mobile-width cramping
-    flagged previously
-  - Correct Chernoff faces with 8 distinct facial-feature encodings matching the spec's
-    suggested mappings almost exactly
-  - Theme-adaptive chrome correctly threaded through every element; Imprint data colors
-    are pixel-identical between light and dark renders
+  - Eight variables each drive one facial feature through an explicit 0-1 normalization
+    over the data extent, driven by a single featureDefs table that also builds the
+    key
+  - Feature key sets each facial feature in bold beside its variable name and unit,
+    so every face can be decoded
+  - Theme tokens threaded through face fill, feature ink, legend and key; outline
+    colors identical across both renders
+  - 'Idiomatic d3: scaleOrdinal over t.palette, d3.extent, selection.join data binding,
+    and an SVG feDropShadow filter'
   weaknesses:
-  - Per-face iconography is still built from plain geometric primitives (ellipses/paths);
-    beyond the new drop-shadow and emphasis ring, there's room for further distinguishing
-    polish (e.g. varied stroke weights, subtle gradient on face fill) to push Design
-    Excellence higher
-  - The composite riskScore heuristic that selects the emphasized outlier face is
-    a reasonable narrative choice but is not derived from or explained via the legend/title
-    — a first-time viewer must infer why one face is ringed
+  - 'Suggestion: the feature key could sit beside a labelled example face so each
+    name points at its feature.'
+  - 'Suggestion: a little more space between the key''s second row and the tallest
+    first-row face (CloudSpring Systems) would let the header breathe.'
   image_description: |-
     Light render (plot-light.png):
-      Background: Warm off-white, consistent with #FAF8F1 — not pure white.
-      Chrome: Title "chernoff-basic · javascript · d3 · anyplot.ai" in bold dark ink at top-center; a 3-item legend (Tech/Retail/Manufacturing) with colored dot swatches and soft-ink labels below the title; 12 company-name labels in soft-ink below each face, now at 16px. All chrome text is dark-on-light and clearly legible.
-      Data: 12 Chernoff faces in a 4x3 grid, grouped by industry both by row and by outline color (Tech=green #009E73, Retail=lavender, Manufacturing=blue). Each face's outline color, width/height, eye size/spacing, eyebrow slant, nose length, and mouth curvature/width encode a distinct financial metric. A subtle drop-shadow sits beneath each face outline. The weakest-fundamentals company (Anchor Industries) is ringed with a dashed amber emphasis outline.
-      Legibility verdict: PASS — no light-on-light text, no clipping, no overlap between labels/faces.
+      Background: warm off-white #FAF8F1, not pure white.
+      Chrome: bold dark title "chernoff-basic · javascript · d3 · anyplot.ai" centered at top; industry legend (Tech, Retail, Manufacturing) with colored dots; a two-row feature key in four columns (bold feature name: soft-ink variable name, e.g. "Face width: Revenue growth (%)"); company names under each face. All dark text, readable.
+      Data: 12 Chernoff faces in a 4x3 grid, one industry per row; outlines Tech #009E73, Retail lavender, Manufacturing blue; off-white face fill with a subtle drop shadow; eyes, brows, nose and mouth in dark ink vary visibly (smiles to frowns, slanted brows, wide vs. tall faces).
+      Legibility verdict: PASS
 
     Dark render (plot-dark.png):
-      Background: Warm near-black, consistent with #1A1A17 — not pure black.
-      Chrome: Same title and legend, now rendered in light ink (near-white) against the dark background; company-name labels in a slightly softer light gray. All chrome text is clearly legible against the dark background.
-      Data: Same 12-face grid; the industry outline colors (green/lavender/blue) are pixel-identical to the light render — only the face fill (now dark elevated gray), facial-feature ink (now light), and drop-shadow flipped with the theme, exactly as required. The amber dashed emphasis ring on Anchor Industries persists correctly.
-      Legibility verdict: PASS — all chrome and data elements read clearly; no dark-on-dark failures observed.
+      Background: warm near-black #1A1A17, not pure black.
+      Chrome: same title, legend, key and labels in light ink; no dark-on-dark text.
+      Data: identical outline colors to the light render; face fill flips to dark elevated grey and feature strokes to light ink; #009E73 reads well.
+      Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
       score: 30
@@ -56,73 +51,73 @@ review:
         score: 8
         max: 8
         passed: true
-        comment: All text readable in both themes; company labels now 16px, no longer
-          cramped
+        comment: Title 22px bold, key 15px, legend and face labels 16px; all readable
+          in both themes
       - id: VQ-02
         name: No Overlap
         score: 6
         max: 6
         passed: true
-        comment: No collisions between faces, labels, legend, or title
+        comment: No collisions between title, legend, feature key, faces and labels
       - id: VQ-03
         name: Element Visibility
         score: 6
         max: 6
         passed: true
-        comment: Facial features clearly visible and appropriately sized for 12 sparse
-          observations
+        comment: Facial features drawn at clear stroke widths for 12 sparse faces;
+          legend dots visible in both themes
       - id: VQ-04
         name: Color Accessibility
         score: 2
         max: 2
         passed: true
-        comment: Imprint categorical colors, redundantly encoded via grid row + outline
-          color
+        comment: Group color is backed by the row layout; facial features are ink-only,
+          no red-green signal
       - id: VQ-05
         name: Layout & Canvas
         score: 4
         max: 4
         passed: true
-        comment: Canvas gate passed; balanced grid, generous margins, nothing cut
-          off
+        comment: Canvas gate passed; 4x3 grid fills the canvas below a compact legend
+          and key, nothing cut off
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
         max: 2
         passed: true
-        comment: No traditional axes needed for an icon grid; title format compliant
+        comment: N/A for axes (icon grid); the key names each variable with its unit
       - id: VQ-07
         name: Palette Compliance
         score: 2
         max: 2
         passed: true
-        comment: 'First series (Tech) = #009E73; data colors identical across themes;
-          backgrounds match theme spec'
+        comment: 'Tech = #009E73, then Imprint positions 2 and 3; backgrounds #FAF8F1
+          / #1A1A17; outline colors identical across themes'
     design_excellence:
-      score: 14
+      score: 10
       max: 20
       items:
       - id: DE-01
         name: Aesthetic Sophistication
-        score: 6
+        score: 5
         max: 8
         passed: true
-        comment: Drop-shadow and dashed amber emphasis ring on the outlier face add
-          real polish beyond literal/tutorial-style rendering
+        comment: 'Raised: the key sets feature names in bold ink against variable
+          names in soft ink, a deliberate typographic hierarchy'
       - id: DE-02
         name: Visual Refinement
-        score: 4
+        score: 3
         max: 6
-        passed: true
-        comment: Drop-shadow depth cue is a genuine refinement; per-face iconography
-          still fairly plain geometric shapes beyond that
+        passed: false
+        comment: 'Raised: a subtle feDropShadow lifts each face from the page, and
+          the key columns align with the face columns'
       - id: DE-03
         name: Data Storytelling
-        score: 4
+        score: 2
         max: 6
-        passed: true
-        comment: Industry grouping via row + color, now combined with an explicit
-          outlier callout, creates a clearer focal point
+        passed: false
+        comment: 'Default: data shown with industry rows, no focal point chosen beyond
+          the Notes'
     spec_compliance:
       score: 15
       max: 15
@@ -132,26 +127,30 @@ review:
         score: 5
         max: 5
         passed: true
-        comment: Correct Chernoff faces chart
+        comment: Correct Chernoff faces, basic variant; no highlighted face or other
+          layer
       - id: SC-02
         name: Required Features
         score: 4
         max: 4
         passed: true
-        comment: Grid layout, group colorization, and all suggested feature mappings
-          present
+        comment: C1 one face per company from 8 features; C2 grid with labels; C3
+          normalized 0-1 per variable; C4 feature key present; C5 group color with
+          legend
       - id: SC-03
         name: Data Mapping
         score: 3
         max: 3
         passed: true
-        comment: 8 variables mapped to 8 distinct facial features per company
+        comment: Each of 8 variables drives one feature through a 0-1 normalization
+          of its extent; grid position is layout
       - id: SC-04
         name: Title & Legend
         score: 3
         max: 3
         passed: true
-        comment: Title format compliant; legend labels match industry categories
+        comment: Title format correct; industry legend and variable key read as text
+          for a reader
     data_quality:
       score: 15
       max: 15
@@ -161,19 +160,20 @@ review:
         score: 6
         max: 6
         passed: true
-        comment: All 8 metrics and industry grouping demonstrated across the 12 faces
+        comment: Faces differ visibly in every feature across 12 companies and 3 groups
       - id: DQ-02
         name: Realistic Context
         score: 5
         max: 5
         passed: true
-        comment: Plausible, neutral fictional company financial/operational metrics
+        comment: Plausible, neutral fictional companies with financial metrics
       - id: DQ-03
         name: Appropriate Scale
         score: 4
         max: 4
         passed: true
-        comment: Value ranges per metric are sensible for their domain
+        comment: Metric values sensible (margins 2-22 %, debt ratio 0.18-0.61, satisfaction
+          55-91); no Check values in the spec
     code_quality:
       score: 10
       max: 10
@@ -183,59 +183,66 @@ review:
         score: 3
         max: 3
         passed: true
-        comment: Flat top-to-bottom script, single each() callback for per-face drawing
+        comment: Flat Imports-Data-Plot script; the per-face drawing sits in the selection.each
+          callback d3 passes it
       - id: CQ-02
         name: Reproducibility
         score: 2
         max: 2
         passed: true
-        comment: Fully hard-coded, deterministic dataset
+        comment: Hard-coded deterministic data
       - id: CQ-03
         name: Clean Imports
         score: 2
         max: 2
         passed: true
-        comment: Only the d3 global is used
+        comment: Only the d3 global and harness tokens used
       - id: CQ-04
         name: Code Elegance
         score: 2
         max: 2
         passed: true
-        comment: Appropriate complexity, no fake interactivity or UI
+        comment: Appropriate complexity; featureDefs table drives both scales and
+          key
       - id: CQ-05
         name: Output & API
         score: 1
         max: 1
         passed: true
-        comment: 'Mounts a single svg into #container per the harness contract; no
-          animations'
+        comment: 'Renders a single svg into #container per the harness contract; no
+          animation'
     library_mastery:
-      score: 8
+      score: 5
       max: 10
       items:
       - id: LM-01
         name: Idiomatic Usage
-        score: 4
+        score: 3
         max: 5
         passed: true
-        comment: Correct use of scaleLinear/scaleOrdinal, extent, selection.join(),
-          and an SVG feDropShadow filter
+        comment: 'Default: scaleOrdinal, d3.extent and selection.join data binding,
+          used as the library intends'
       - id: LM-02
         name: Distinctive Features
-        score: 4
+        score: 2
         max: 5
-        passed: true
-        comment: Custom SVG shape composition (rotated eyebrows, quadratic mouth curves,
-          drop-shadow filter, dashed emphasis ring)
+        passed: false
+        comment: 'Raised: an SVG feDropShadow filter built through d3 and a mixed-weight
+          tspan key'
   verdict: APPROVED
+  model: claude-opus-5-5
+  criteria_version: qc-933b623afc.aqr-60cf7fd770.sg-461c4c05fa.lib-1833aa32d7
+  rendered_at: '2026-12-13T08:17:43Z'
 impl_tags:
   dependencies: []
   techniques:
-  - faceting
   - custom-legend
-  patterns:
-  - data-generation
+  - bezier-curves
+  - patches
+  - html-export
+  patterns: []
   dataprep:
   - normalization
   styling:
   - minimal-chrome
+  - edge-highlighting
