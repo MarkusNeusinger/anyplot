@@ -2,57 +2,48 @@ library: echarts
 language: javascript
 specification_id: box-notched
 created: '2026-08-18T05:07:18Z'
-updated: '2026-08-18T05:12:03Z'
+updated: '2026-12-13T16:40:00Z'
 generated_by: claude-sonnet
-workflow_run: 32101176319
+workflow_run: 49134938960
 issue: 2019
-language_version: 22.23.2
+language_version: 22.23.5
 library_version: 6.1.0
 preview_url_light: https://storage.googleapis.com/anyplot-images/plots/box-notched/javascript/echarts/plot-light.png
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/box-notched/javascript/echarts/plot-dark.png
 preview_html_light: https://storage.googleapis.com/anyplot-images/plots/box-notched/javascript/echarts/plot-light.html
 preview_html_dark: https://storage.googleapis.com/anyplot-images/plots/box-notched/javascript/echarts/plot-dark.html
-quality_score: 92
+quality_score: 85
 review:
   strengths:
-  - Notch depth exactly matches the spec's formula (±1.57 × IQR / √n) and whiskers
-    correctly stop at the nearest inlier within 1.5×IQR, with genuine outliers plotted
-    separately
-  - Idiomatic, distinctive use of ECharts' custom series (renderItem with api.coord/api.size)
-    to hand-build the notch geometry in pixel space — the only viable path since ECharts'
-    built-in boxplot series has no notch support, and it follows ECharts' own recommended
-    custom-series pattern
-  - 'Correct Imprint palette in canonical order with the first category (Engineering)
-    at #009E73; both plot-light.png and plot-dark.png confirm identical data colors
-    and fully theme-correct chrome (background, axis text, grid, median line)'
-  - Clean, uncluttered layout — no clipping, no overlap, explicit font sizes throughout
-    (title 22px, axis names 16px, labels 14-15px)
-  - Realistic, neutral salary-by-department dataset with deterministic LCG-seeded
-    generation (n=45-70 per department) and visibly different spreads/medians across
-    categories, which is exactly what makes the notches meaningful
+  - Notch half-depth computed exactly as the spec's ±1.57 × IQR / √n, with the median
+    line at the narrowest point and whiskers ending at the most extreme inliers within
+    1.5 × IQR
+  - ECharts custom series (renderItem with api.coord/api.size) builds each notched
+    box as a polygon plus whisker lines in pixel space, the library's own pattern
+    for shapes its boxplot series lacks
+  - 'Imprint palette in canonical order with Engineering at #009E73; data colors identical
+    in both renders while chrome and the median line flip with the theme'
+  - Neutral, deterministic salary-by-department data whose notches visibly separate
+    Support from the other departments
+  - Tooltips report Q1, median and Q3 per department and each outlier's salary in
+    the HTML view
   weaknesses:
-  - Outliers only appear in 2 of the 5 departments (Engineering, Product) — showing
-    at least one outlier in a third department would better demonstrate DQ-01 feature
-    coverage across the full category set
-  - No legend is rendered; acceptable since departments are already labeled on the
-    x-axis, but a small 'Outliers' marker note would make the scatter series' role
-    clearer at a glance
-  - The custom renderItem approach requires several helper functions (LCG RNG, quantile,
-    computeBoxStats, renderNotchedBox), which departs from the strict KISS 'no functions'
-    ideal — justified here since ECharts' custom-series API mandates a renderItem
-    callback and accurate quantile math needs a helper, but worth noting
+  - 'Suggestion: the band between the title and the $120k gridline (grid top 130 px)
+    could be tightened to give the boxes more height.'
+  - 'Suggestion: a lighter fill opacity would let the gridlines read through the boxes
+    when judging notch overlap.'
   image_description: |-
     Light render (plot-light.png):
-      Background: Warm off-white, consistent with #FAF8F1 — not pure white, not dark.
-      Chrome: Title "box-notched · javascript · echarts · anyplot.ai" is bold dark text, centered, clearly readable. X-axis label "Department" and Y-axis label "Annual Salary (USD)" are dark and legible. Tick labels ($40k-$120k on Y, department names on X) are a slightly softer dark gray, fully readable. Subtle horizontal gridlines only (no vertical gridlines), low-opacity, non-competing with the data.
-      Data: Five notched boxes, one per department (Engineering, Product, Sales, Support, Finance), each a distinct Imprint palette color in canonical order — Engineering is brand green #009E73, Product lavender, Sales blue, Support ochre, Finance matte red. Each box shows an hourglass-shaped notch pinched at the median (drawn as a dark horizontal line), whiskers with end caps, and small outlier dots (visible for Engineering and Product) matching their category's color with a light halo border.
-      Legibility verdict: PASS.
+      Background: warm off-white, matches #FAF8F1.
+      Chrome: bold dark title "box-notched · javascript · echarts · anyplot.ai" centered at top; axis titles "Annual Salary (USD)" (rotated) and "Department" in dark ink; tick labels $40k-$120k and the five department names in soft dark gray; subtle horizontal gridlines only. All readable.
+      Data: five notched boxes (Engineering #009E73 green, Product lavender, Sales blue, Support ochre, Finance red) with 0.75 fill and full-color outline, each pinched symmetrically to a black median line; whiskers with caps; two outlier dots (Engineering ~$63k, Product ~$62k) in their category colors. Support's notch clearly sits below all others.
+      Legibility verdict: PASS
 
     Dark render (plot-dark.png):
-      Background: Warm near-black, consistent with #1A1A17 — not pure black, not light.
-      Chrome: Title, axis labels, and tick labels have all flipped to light/off-white tones and remain clearly readable against the dark background — no dark-on-dark text anywhere. The median line inside each notch has flipped from black to white, staying visible against every box color. Gridlines remain subtle and consistent with the light render's pattern.
-      Data: Same five departments, same five Imprint palette hues (green, lavender, blue, ochre, red) — visually identical to the light render's data colors, confirming only chrome (not data) flipped between themes. Outlier dot positions and colors match the light render.
-      Legibility verdict: PASS.
+      Background: warm near-black, matches #1A1A17.
+      Chrome: title, axis titles and tick labels flip to light text and read clearly; gridlines subtle dark gray; no dark-on-dark text.
+      Data: same five Imprint colors and identical geometry as the light render; the median lines flip to near-white and stay visible on every fill; outlier dots identical.
+      Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
       score: 30
@@ -63,8 +54,8 @@ review:
         score: 8
         max: 8
         passed: true
-        comment: All font sizes explicitly set (title 22px, axis names 16px, labels
-          14-15px); readable in both themes, no overflow
+        comment: Explicit sizes (title 22px, axis names 16px, ticks 14-15px); all
+          text readable in both themes
       - id: VQ-02
         name: No Overlap
         score: 6
@@ -76,61 +67,56 @@ review:
         score: 6
         max: 6
         passed: true
-        comment: Box widths, whisker caps, and outlier markers well-sized for the
-          medium-density (45-70 points/category) data
+        comment: Boxes, whisker caps and 10px outlier dots clearly visible; median
+          line flips ink for contrast
       - id: VQ-04
         name: Color Accessibility
         score: 2
         max: 2
         passed: true
-        comment: CVD-safe Imprint hues, adequate fill opacity, departments also distinguished
-          by x-axis position not color alone
+        comment: CVD-safe Imprint hues; categories also separated by x position
       - id: VQ-05
         name: Layout & Canvas
         score: 4
         max: 4
         passed: true
-        comment: Plot fills the large majority of the canvas with balanced margins;
-          nothing cut off
+        comment: Plot area fills the canvas with balanced margins; nothing cut off
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
         max: 2
         passed: true
-        comment: Y-axis has units (USD), X-axis descriptive (Department)
+        comment: '''Annual Salary (USD)'' with unit, ''Department'''
       - id: VQ-07
         name: Palette Compliance
         score: 2
         max: 2
         passed: true
-        comment: 'Canonical Imprint order, first series #009E73, both renders theme-correct,
-          data colors identical across themes'
+        comment: 'Imprint in canonical order, first category #009E73, theme-correct
+          backgrounds and chrome'
     design_excellence:
-      score: 14
+      score: 8
       max: 20
       items:
       - id: DE-01
         name: Aesthetic Sophistication
-        score: 6
+        score: 4
         max: 8
         passed: true
-        comment: Custom Imprint palette usage and intentional notch construction are
-          clearly above library defaults; not quite publication-tier polish
+        comment: The style-guide baseline (Imprint, theme tokens, explicit sizes),
+          nothing decided beyond it
       - id: DE-02
         name: Visual Refinement
-        score: 4
+        score: 2
         max: 6
-        passed: true
-        comment: Y-axis-only subtle grid, L-shaped axis lines, generous whitespace;
-          some refinement visible but not maximally polished
+        passed: false
+        comment: 'Subtle y-only grid, no x ticks: the baseline, nothing beyond'
       - id: DE-03
         name: Data Storytelling
-        score: 4
+        score: 2
         max: 6
-        passed: true
-        comment: Visual hierarchy via color and varying box spread guides comparison
-          of medians via notch overlap, though no explicit annotation calls out the
-          insight
+        passed: false
+        comment: Data displayed; no hierarchy or focal point chosen beyond the Notes
     spec_compliance:
       score: 15
       max: 15
@@ -140,115 +126,122 @@ review:
         score: 5
         max: 5
         passed: true
-        comment: Correct notched box plot
+        comment: Notched box plot, no unasked layers
       - id: SC-02
         name: Required Features
         score: 4
         max: 4
         passed: true
-        comment: Median, quartiles, 95% CI notches, 1.5xIQR whiskers, outliers, per-category
-          colors all present
+        comment: 'C1-C4 all met: notches at ±1.57·IQR/√n with median at the narrowest
+          point, Q1-Q3 box, 1.5·IQR whiskers, outliers, color per category, axis not
+          forced to zero'
       - id: SC-03
         name: Data Mapping
         score: 3
         max: 3
         passed: true
-        comment: X = department category, Y = salary; axes show full data range
+        comment: X = department, Y = salary; scale:true axis fits $40k-$120k with
+          readable ticks
       - id: SC-04
         name: Title & Legend
         score: 3
         max: 3
         passed: true
-        comment: Title format exactly matches spec; no legend needed since departments
-          are already labeled on the x-axis
+        comment: Title format exact; legend N/A (categories labeled on the x-axis)
     data_quality:
-      score: 14
+      score: 15
       max: 15
       items:
       - id: DQ-01
         name: Feature Coverage
-        score: 5
+        score: 6
         max: 6
         passed: true
-        comment: Outliers and varying spreads shown, but outliers only present in
-          2 of 5 categories
+        comment: Differing medians and spreads, overlapping and non-overlapping notches
+          (Support vs others), outliers shown
       - id: DQ-02
         name: Realistic Context
         score: 5
         max: 5
         passed: true
-        comment: Real, neutral business scenario (salary by department)
+        comment: Neutral salary-by-department scenario with plausible values
       - id: DQ-03
         name: Appropriate Scale
         score: 4
         max: 4
         passed: true
-        comment: Salary ranges and relative department ordering (Engineering/Finance
-          highest, Support lowest) are realistic
+        comment: 'Checked Engineering notch: IQR ≈ $15.7k, n=60 → ±$3.2k, rendered
+          ≈ $92.7k-$99k around the $95.9k median; no Check values in the spec'
     code_quality:
-      score: 9
+      score: 10
       max: 10
       items:
       - id: CQ-01
         name: KISS Structure
-        score: 2
+        score: 3
         max: 3
         passed: true
-        comment: Several helper functions used (LCG, quantile, computeBoxStats, renderNotchedBox)
-          — justified by ECharts' custom-series renderItem contract and quantile math,
-          but departs from the strictest KISS ideal
+        comment: Top-down; quantile/computeBoxStats are pure math helpers, renderItem
+          is the library's callback, LCG is the allowed seeded generator
       - id: CQ-02
         name: Reproducibility
         score: 2
         max: 2
         passed: true
-        comment: Fixed-seed LCG (seed=42) for deterministic output
+        comment: Seeded LCG (42)
       - id: CQ-03
         name: Clean Imports
         score: 2
         max: 2
         passed: true
-        comment: No unused imports; only the global echarts is used
+        comment: Only the global echarts and tokens
       - id: CQ-04
         name: Code Elegance
         score: 2
         max: 2
         passed: true
-        comment: Appropriate complexity for a from-scratch notch box, no fake UI
+        comment: 'Hand quantiles allowed: the library prompt permits a hand computation
+          for a notch in a custom renderItem'
       - id: CQ-05
         name: Output & API
         score: 1
         max: 1
         passed: true
-        comment: Correct mount-node contract, animation:false, current ECharts API
+        comment: Mount-node contract, animation:false, current API
     library_mastery:
-      score: 10
+      score: 7
       max: 10
       items:
       - id: LM-01
         name: Idiomatic Usage
-        score: 5
+        score: 4
         max: 5
         passed: true
-        comment: Expertly uses ECharts' custom series renderItem/api.coord/api.size
-          pattern, the library's own recommended approach for shapes without a built-in
-          series
+        comment: Custom series with renderItem, api.coord/api.size pixel-space geometry
+          and encode mapping all seven stats onto the y axis so the axis extent and
+          tooltip follow the data
       - id: LM-02
         name: Distinctive Features
-        score: 5
+        score: 3
         max: 5
         passed: true
-        comment: Custom-series pixel-space rendering is genuinely ECharts-specific
-          and would require substantial rework to replicate in another library
+        comment: ECharts' custom-series renderItem group of polygon/line primitives
+          per datum, a feature specific to ECharts
   verdict: APPROVED
+  model: claude-opus-5-5
+  criteria_version: qc-933b623afc.aqr-60cf7fd770.sg-461c4c05fa.lib-567e6a01f7
+  rendered_at: '2026-12-13T16:37:08Z'
 impl_tags:
   dependencies: []
   techniques:
   - patches
+  - layer-composition
+  - hover-tooltips
+  - html-export
   patterns:
   - data-generation
-  - iteration-over-groups
+  - groupby-aggregation
   dataprep: []
   styling:
   - alpha-blending
-  - edge-highlighting
+  - minimal-chrome
