@@ -12,8 +12,7 @@ const iw = width - margin.left - margin.right;
 const ih = height - margin.top - margin.bottom;
 
 // Constants
-const CI_FLOOR = 2.0; // band half-width (% response) on the plateaus
-const CI_PEAK = 8.0; // extra half-width at the half-maximal response
+const Z95 = 1.96; // two-sided 95 % normal quantile for the confidence band
 
 // 4-parameter logistic model
 function fourPL(conc, bottom, top, ec50, hill) {
@@ -30,10 +29,10 @@ const SEM = "SEM (% inhibition)"; // role: response_sem
 const data = (() => {
   const concs = [1e-9, 3e-9, 1e-8, 3e-8, 1e-7, 3e-7, 1e-6, 3e-6, 1e-5];
   const compounds = [
-    { name: "Compound A", bottom: 2, top: 97, ec50: 1e-7, hill: 1.5,
+    { name: "AP-1043", bottom: 2, top: 97, ec50: 1e-7, hill: 1.5,
       noise: [0.8, -1.2, 1.5, -2.1, 2.3, -1.8, 0.9, -0.7, 1.1],
       sem: [1.2, 1.5, 1.8, 2.5, 3.1, 2.8, 1.9, 1.3, 1.0] },
-    { name: "Compound B", bottom: 5, top: 92, ec50: 5e-7, hill: 0.9,
+    { name: "AP-2210", bottom: 5, top: 92, ec50: 5e-7, hill: 0.9,
       noise: [0.5, -0.9, 1.2, -1.5, 1.8, -2.0, 1.4, -0.8, 0.6],
       sem: [1.0, 1.3, 1.6, 2.2, 2.8, 3.2, 2.4, 1.7, 1.1] },
   ];
@@ -86,7 +85,30 @@ const fits = groups.map((pts) => {
     ? 1e12
     : d3.sum(pts, (d) => (d[RESPONSE] - fourPL(d[CONC], bottom, top, Math.pow(10, logEc50), hill)) ** 2);
   const [bottom, top, logEc50, hill] = nelderMead(sse, [lo, hi, Math.log10(mid[CONC]), 1]);
-  return { bottom, top, ec50: Math.pow(10, logEc50), hill, half: (bottom + top) / 2 };
+  // Delta-method covariance of the fit: s^2 (J'J)^-1, J = numeric Jacobian at the data points
+  const params = [bottom, top, logEc50, hill];
+  const model = (p, c) => fourPL(c, p[0], p[1], Math.pow(10, p[2]), p[3]);
+  const grad = (c) => params.map((v, i) => {
+    const h = 1e-5 * (Math.abs(v) || 1);
+    const up = params.map((w, j) => (j === i ? w + h : w));
+    const dn = params.map((w, j) => (j === i ? w - h : w));
+    return (model(up, c) - model(dn, c)) / (2 * h);
+  });
+  const jtj = params.map((_, i) => params.map((_, j) => d3.sum(pts, (d) => grad(d[CONC])[i] * grad(d[CONC])[j])));
+  const aug = jtj.map((row, i) => [...row, ...params.map((_, j) => (i === j ? 1 : 0))]);
+  params.forEach((_, i) => {
+    const piv = d3.range(i, params.length).reduce((a, b) => (Math.abs(aug[b][i]) > Math.abs(aug[a][i]) ? b : a));
+    [aug[i], aug[piv]] = [aug[piv], aug[i]];
+    aug[i] = aug[i].map((v) => v / aug[i][i]);
+    aug.forEach((row, r) => { if (r !== i) aug[r] = row.map((v, c) => v - row[i] * aug[i][c]); });
+  });
+  const s2 = sse(params) / (pts.length - params.length);
+  const cov = aug.map((row) => row.slice(params.length).map((v) => v * s2));
+  const se = (c) => {
+    const gv = grad(c);
+    return Math.sqrt(Math.max(0, d3.sum(gv, (a, i) => d3.sum(gv, (b, j) => a * cov[i][j] * b))));
+  };
+  return { bottom, top, ec50: Math.pow(10, logEc50), hill, half: (bottom + top) / 2, se };
 });
 
 // Scales: domains come from the data
@@ -104,8 +126,7 @@ const [logMin, logMax] = x.domain().map(Math.log10);
 const curveConcs = d3.range(nCurve).map((i) => Math.pow(10, logMin + ((logMax - logMin) * i) / (nCurve - 1)));
 const curves = fits.map((f) => curveConcs.map((c) => {
   const response = fourPL(c, f.bottom, f.top, f.ec50, f.hill);
-  const share = (response - f.bottom) / (f.top - f.bottom);
-  const w = CI_FLOOR + CI_PEAK * 4 * share * (1 - share);
+  const w = Z95 * f.se(c);
   return { conc: c, response, lower: response - w, upper: response + w };
 }));
 
