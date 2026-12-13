@@ -2,123 +2,135 @@ library: d3
 language: javascript
 specification_id: diagnostic-regression-panel
 created: '2026-09-04T23:59:01Z'
-updated: '2026-09-05T00:14:14Z'
+updated: '2026-12-13T09:12:09Z'
 generated_by: claude-sonnet
-workflow_run: 33930879040
+workflow_run: 49090765114
 issue: 5242
-language_version: 22.23.2
-library_version: 7.9.0
+language_version: 22.23.5
+library_version: 7.9.2
 preview_url_light: https://storage.googleapis.com/anyplot-images/plots/diagnostic-regression-panel/javascript/d3/plot-light.png
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/diagnostic-regression-panel/javascript/d3/plot-dark.png
 preview_html_light: https://storage.googleapis.com/anyplot-images/plots/diagnostic-regression-panel/javascript/d3/plot-light.html
 preview_html_dark: https://storage.googleapis.com/anyplot-images/plots/diagnostic-regression-panel/javascript/d3/plot-dark.html
-quality_score: 88
+quality_score: 86
 review:
   strengths:
-  - All four required diagnostic subplots present with correct statistics (LOWESS,
-    45-degree QQ reference, Cook's D contours) and consistent point styling/sizing
-    across panels
-  - Top-3 influential observations (by Cook's distance) are consistently enlarged
-    and index-labeled in every panel, with a smart perpendicular-offset heuristic
-    in the Q-Q panel to avoid labels merging into the reference line
-  - Both themes are fully readable; data colors are identical between light/dark,
-    only chrome flips
-  - Canvas gate passed (2400x2400 square, correct for this spec)
+  - 'All four diagnostics computed from an OLS fit in the Data block: leverage, standardized
+    residuals and Cook''s distance, LOWESS smoothers following their own points, and
+    Cook''s distance contours at 0.5 and 1.0'
+  - Each Cook's distance contour carries a direct label in bold ink with a page-colored
+    halo, readable in both themes
+  - The three most influential observations are enlarged and index-labeled in every
+    panel, with Q-Q labels offset perpendicular to the reference line
+  - Consistent point styling across panels and theme tokens threaded through all chrome,
+    so both renders read cleanly
+  - 'Idiomatic d3: selection.join() data joins, d3.line generators, nice() linear
+    scales and a clipPath keeping the contours inside the leverage panel'
   weaknesses:
-  - Panel 4's "Cook's D = 0.5 / 1.0" annotation sits on top of the D=1.0 dashed contour
-    curve, so the dash strokes visually cut through the digits in both themes. Move
-    the label to a clearer spot away from the curve crossing.
-  - Axis titles ("Fitted values", "Residuals", "Leverage") omit units; a minor nit
-    since it matches common R plot(lm) convention.
+  - 'SC-03 (both): the Normal Q-Q panel''s x-axis runs to 4 while the theoretical
+    quantiles end near 2.4, so about a quarter of the panel width stays empty and
+    the points are squeezed → an x-domain fitted to the theoretical quantiles (about
+    -2.5 to 2.5) and a y-domain fitted to the sample quantiles, the reference line
+    still drawn as y = x. Likely cause: one shared domain from d3.extent over both
+    quantile sets at lines 239-241.'
+  - 'Suggestion: a slightly heavier stroke on the amber contours would lift them on
+    the light page, where amber has low contrast.'
   image_description: |-
     Light render (plot-light.png):
-      Background: warm off-white, matches #FAF8F1
-      Chrome: title "diagnostic-regression-panel · javascript · d3 · anyplot.ai" dark and centered; all four panel titles, axis labels, and tick labels dark and clearly readable
-      Data: green (#009E73) markers consistent across panels; blue LOWESS smoother lines; amber dashed Cook's-D contours in panel 4; top-3 influential points (30, 56, 57) enlarged and labeled
+      Background: warm off-white #FAF8F1 across the square 2400x2400 canvas
+      Chrome: shared title 'diagnostic-regression-panel · javascript · d3 · anyplot.ai' dark and centered; bold panel titles Residuals vs Fitted, Normal Q-Q, Scale-Location, Residuals vs Leverage; axis titles at 16px a step above the 14px tick labels; faint grid; all readable
+      Data: #009E73 points in all four panels, top-3 Cook's D points (30, 56, 57) enlarged and index-labeled; blue LOWESS smoothers in panels 1 and 3; dashed zero line and dashed 45-degree Q-Q line; amber dashed Cook's D contours mirrored above and below zero on a symmetric ±4 y-axis, upper halves labeled 'Cook's D = 1' and 'Cook's D = 0.5'; Q-Q x-axis runs to 4 with points ending near 2.4
       Legibility verdict: PASS
 
     Dark render (plot-dark.png):
-      Background: warm near-black, matches #1A1A17
-      Chrome: title and all axis/tick labels flip to light-colored ink, clearly legible; no dark-on-dark failures
-      Data: identical colors to light render (green markers, blue LOWESS, amber contours) - only chrome flipped
+      Background: warm near-black #1A1A17
+      Chrome: title, panel titles, axis titles and tick labels in light ink, all readable; no dark-on-dark text; reference lines flip to light dashes
+      Data: categorical colors identical to the light render (green points, blue smoothers, amber contours); contour labels in light ink with dark halo
       Legibility verdict: PASS
-
-    Shared cosmetic issue in both themes: in panel 4, the "Cook's D = 0.5 / 1.0" label overlaps the D=1.0 dashed contour curve, causing dash strokes to visually cut through the digits. Text remains readable but is not clean.
   criteria_checklist:
     visual_quality:
-      score: 27
+      score: 30
       max: 30
       items:
       - id: VQ-01
         name: Text Legibility
-        score: 7
+        score: 8
         max: 8
         passed: true
-        comment: All text readable in both themes at full size
+        comment: 'Explicit sizes: 26px title, 16px bold panel titles, 16px axis titles,
+          14px ticks and 14px index labels; all readable in both themes'
       - id: VQ-02
         name: No Overlap
-        score: 5
+        score: 6
         max: 6
         passed: true
-        comment: Cook's D label overlaps its own contour curve in panel 4
+        comment: 'No text collisions: contour labels haloed and clear of their curves,
+          Q-Q labels offset off the reference line'
       - id: VQ-03
         name: Element Visibility
-        score: 5
+        score: 6
         max: 6
         passed: true
-        comment: Markers and LOWESS lines clearly visible, appropriately sized for
-          n=60
+        comment: n=60 points at r=5, 0.75 opacity, page-colored outline; top-3 at
+          r=7; 3px smoothers; dashed amber contours visible and directly labeled in
+          both themes
       - id: VQ-04
         name: Color Accessibility
         score: 2
         max: 2
         passed: true
-        comment: No red-green sole signal, adequate contrast
+        comment: Green points, blue smoothers, amber contours; no red-green signal
       - id: VQ-05
         name: Layout & Canvas
         score: 4
         max: 4
         passed: true
-        comment: Canvas gate passed, good proportions, no overflow
+        comment: Canvas gate passed (2400x2400); the four panels fill the square grid,
+          nothing cut off
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
         max: 2
         passed: true
-        comment: Descriptive labels matching statistical convention
+        comment: Descriptive axis titles with units where the quantity has one; panel
+          titles name each diagnostic
       - id: VQ-07
         name: Palette Compliance
         score: 2
         max: 2
         passed: true
-        comment: 'First series is #009E73, correct theme backgrounds, identical data
-          colors across themes'
+        comment: 'Points #009E73 identical in both themes, smoothers palette[2], amber
+          anchor for the contours; #FAF8F1 / #1A1A17 backgrounds'
     design_excellence:
-      score: 14
+      score: 12
       max: 20
       items:
       - id: DE-01
         name: Aesthetic Sophistication
-        score: 6
+        score: 5
         max: 8
         passed: true
-        comment: Consistent, professional multi-panel styling
+        comment: 'Beyond baseline: shared title over bold panel titles forms a three-level
+          hierarchy; contour labels in bold ink with a page-colored halo (paint-order
+          stroke)'
       - id: DE-02
         name: Visual Refinement
         score: 4
         max: 6
         passed: true
-        comment: Subtle grid, L-shaped axis frame, generous margins; contour-label
-          overlap costs points
+        comment: 'Beyond baseline: 15%-opacity grid, generous gutters, Q-Q index labels
+          offset perpendicular to the reference line by side, contour labels placed
+          just below their own curves'
       - id: DE-03
         name: Data Storytelling
-        score: 4
+        score: 3
         max: 6
         passed: true
-        comment: LOWESS smoothers and highlighted influential points create clear
-          visual hierarchy
+        comment: The three most influential observations are drawn larger in every
+          panel, beyond the labels the Notes ask for, so the eye tracks the same outliers
+          across the four diagnostics
     spec_compliance:
-      score: 15
+      score: 14
       max: 15
       items:
       - id: SC-01
@@ -132,19 +144,26 @@ review:
         score: 4
         max: 4
         passed: true
-        comment: All four subplots with required statistical elements present
+        comment: 'All Notes bullets and C1-C5 met: four named panels, zero line, both
+          LOWESS smoothers, 45-degree Q-Q line, Cook''s D contours at 0.5 and 1 mirrored
+          above and below zero and labeled by level, top-3 Cook''s D points labeled
+          in every panel'
       - id: SC-03
         name: Data Mapping
-        score: 3
+        score: 2
         max: 3
         passed: true
-        comment: Correct X/Y mapping in all panels
+        comment: Marks at their computed values; the Q-Q x-axis runs to 4 while the
+          theoretical quantiles end near 2.4, leaving about a quarter of the panel
+          empty (defect line). Leverage panel y-range symmetric (±4) so both contour
+          halves show, a needed reference
       - id: SC-04
         name: Title & Legend
         score: 3
         max: 3
         passed: true
-        comment: Title format correct, no legend needed for single series
+        comment: Title matches the required format; single series, no legend needed;
+          contours labeled by level
     data_quality:
       score: 15
       max: 15
@@ -154,19 +173,23 @@ review:
         score: 6
         max: 6
         passed: true
-        comment: Heteroscedasticity, high-leverage point, and outliers all represented
+        comment: Shows heteroscedasticity (rising scale-location trend), two large-residual
+          outliers, an isolated high-leverage point and Q-Q tail departure
       - id: DQ-02
         name: Realistic Context
         score: 5
         max: 5
         passed: true
-        comment: Home price vs square footage regression, realistic and neutral
+        comment: 'Home price regressed on floor area: plausible and neutral'
       - id: DQ-03
         name: Appropriate Scale
         score: 4
         max: 4
         passed: true
-        comment: Sensible value ranges for the domain
+        comment: Fitted prices 150-540 thousand USD, standardized residuals -2.5 to
+          3.8, leverage up to 0.12 for n=60; leverage, standardized residuals and
+          Cook's D computed from the OLS fit in the Data block. No Check values in
+          the Notes
     code_quality:
       score: 10
       max: 10
@@ -176,33 +199,36 @@ review:
         score: 3
         max: 3
         passed: true
-        comment: Flat, readable helper functions appropriate for a 4-panel D3 layout
+        comment: 'Top to bottom: constants, Data block, plot; short helpers and pure
+          math (probit, lowess) above first use; each panel in its own block'
       - id: CQ-02
         name: Reproducibility
         score: 2
         max: 2
         passed: true
-        comment: Deterministic seeded LCG
+        comment: Seeded LCG (seed 42)
       - id: CQ-03
         name: Clean Imports
         score: 2
         max: 2
         passed: true
-        comment: No extraneous imports, d3 global only
+        comment: Only the d3 global
       - id: CQ-04
         name: Code Elegance
         score: 2
         max: 2
         passed: true
-        comment: Appropriate complexity, no fake UI
+        comment: 'LOWESS and the inverse normal CDF are written out, but d3 has neither
+          (library prompt: no regression)'
       - id: CQ-05
         name: Output & API
         score: 1
         max: 1
         passed: true
-        comment: Correct mount-node contract, no manual file output
+        comment: 'Mount-node contract into #container, no own file output, current
+          d3 v7 API'
     library_mastery:
-      score: 7
+      score: 5
       max: 10
       items:
       - id: LM-01
@@ -210,20 +236,25 @@ review:
         score: 4
         max: 5
         passed: true
-        comment: Proper d3-scale/d3-axis/d3-shape patterns, .join(), clipPath usage
+        comment: 'Idiomatic d3: scaleLinear().nice(), axisBottom/axisLeft, selection.join()
+          data joins, d3.line generators, d3.extent/mean/sum'
       - id: LM-02
         name: Distinctive Features
-        score: 3
+        score: 1
         max: 5
-        passed: true
-        comment: Custom LOWESS and Acklam probit implementations
+        passed: false
+        comment: A clipPath keeping the contours inside the leverage panel is standard
+          SVG; nothing beyond the library prompt's baseline d3 usage
   verdict: APPROVED
+  model: claude-opus-5-5
+  criteria_version: qc-933b623afc.aqr-60cf7fd770.sg-461c4c05fa.lib-1833aa32d7
+  rendered_at: '2026-12-13T09:09:16Z'
 impl_tags:
   dependencies: []
   techniques:
   - subplots
   - annotations
-  - manual-ticks
+  - layer-composition
   patterns:
   - data-generation
   - iteration-over-groups
@@ -231,5 +262,5 @@ impl_tags:
   - regression
   styling:
   - alpha-blending
-  - grid-styling
+  - edge-highlighting
   - publication-ready

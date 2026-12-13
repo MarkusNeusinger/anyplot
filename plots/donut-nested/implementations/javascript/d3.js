@@ -1,52 +1,42 @@
 // anyplot.ai
 // donut-nested: Nested Donut Chart
-// Library: d3 7.9.0 | JavaScript 22.23.2
-// Quality: 91/100 | Created: 2026-08-18
+// Library: d3 7.9.2 | JavaScript 22.23.5
+// Quality: 85/100 | Updated: 2026-12-13
 //# anyplot-orientation: square
 
 const t = window.ANYPLOT_TOKENS;
 const { width, height } = window.ANYPLOT_SIZE;
 
-// --- Data (in-memory, deterministic): annual department budget, $K ---------
-const departments = [
-  {
-    name: "Engineering",
-    children: [
-      { name: "Salaries", value: 420 },
-      { name: "Cloud Infra", value: 150 },
-      { name: "Licenses", value: 70 },
-      { name: "Training", value: 25 },
-    ],
-  },
-  {
-    name: "Marketing",
-    children: [
-      { name: "Advertising", value: 160 },
-      { name: "Events", value: 90 },
-      { name: "Content", value: 65 },
-      { name: "Tools", value: 20 },
-    ],
-  },
-  {
-    name: "Sales",
-    children: [
-      { name: "Commissions", value: 210 },
-      { name: "Travel", value: 95 },
-      { name: "Software", value: 30 },
-    ],
-  },
-  {
-    name: "Operations",
-    children: [
-      { name: "Facilities", value: 140 },
-      { name: "Logistics", value: 95 },
-      { name: "Admin", value: 65 },
-      { name: "Insurance", value: 25 },
-    ],
-  },
+// Columns: set these to your data's column names
+const LEVEL_1 = "Department"; // role: level_1
+const LEVEL_2 = "Expense category"; // role: level_2
+const VALUE = "Budget ($K)"; // role: value
+
+// Data: replace this block with your own records, one object per row (annual department budget, $K)
+const data = [
+  { [LEVEL_1]: "Engineering", [LEVEL_2]: "Salaries", [VALUE]: 420 },
+  { [LEVEL_1]: "Engineering", [LEVEL_2]: "Cloud Infra", [VALUE]: 150 },
+  { [LEVEL_1]: "Engineering", [LEVEL_2]: "Licenses", [VALUE]: 70 },
+  { [LEVEL_1]: "Engineering", [LEVEL_2]: "Training", [VALUE]: 25 },
+  { [LEVEL_1]: "Marketing", [LEVEL_2]: "Advertising", [VALUE]: 160 },
+  { [LEVEL_1]: "Marketing", [LEVEL_2]: "Events", [VALUE]: 90 },
+  { [LEVEL_1]: "Marketing", [LEVEL_2]: "Content", [VALUE]: 65 },
+  { [LEVEL_1]: "Marketing", [LEVEL_2]: "Tools", [VALUE]: 20 },
+  { [LEVEL_1]: "Sales", [LEVEL_2]: "Commissions", [VALUE]: 210 },
+  { [LEVEL_1]: "Sales", [LEVEL_2]: "Travel", [VALUE]: 95 },
+  { [LEVEL_1]: "Sales", [LEVEL_2]: "Software", [VALUE]: 30 },
+  { [LEVEL_1]: "Operations", [LEVEL_2]: "Facilities", [VALUE]: 140 },
+  { [LEVEL_1]: "Operations", [LEVEL_2]: "Logistics", [VALUE]: 95 },
+  { [LEVEL_1]: "Operations", [LEVEL_2]: "Admin", [VALUE]: 65 },
+  { [LEVEL_1]: "Operations", [LEVEL_2]: "Insurance", [VALUE]: 25 },
 ];
 
-const root = d3.hierarchy({ name: "Budget", children: departments }).sum((d) => d.value);
+// Plot: reads only data and the constants above
+const departments = Array.from(d3.group(data, (d) => d[LEVEL_1]), ([name, rows]) => ({
+  name,
+  children: rows.map((r) => ({ name: r[LEVEL_2], value: r[VALUE] })),
+}));
+const root = d3.hierarchy({ name: "Budget", children: departments }).sum((d) => d.value ?? 0);
 d3.partition().size([2 * Math.PI, 1])(root);
 const grandTotal = root.value;
 
@@ -93,7 +83,8 @@ const luminance = (hex) => {
   };
   return 0.2126 * lin(c.r) + 0.7152 * lin(c.g) + 0.0722 * lin(c.b);
 };
-const labelInkFor = (fill) => (luminance(fill) > 0.42 ? t.ink : t.pageBg);
+// Segment fills are theme-independent, so the label ink is too (not t.ink / t.pageBg, which flip).
+const labelInkFor = (fill) => (luminance(fill) > 0.42 ? "#1A1A17" : "#FAF8F1");
 
 // --- Mount -------------------------------------------------------------
 const svg = d3.select("#container").append("svg").attr("width", width).attr("height", height);

@@ -2,53 +2,54 @@ library: d3
 language: javascript
 specification_id: dot-matrix-proportional
 created: '2026-09-05T00:13:04Z'
-updated: '2026-09-05T00:26:59Z'
+updated: '2026-12-13T09:09:43Z'
 generated_by: claude-sonnet
-workflow_run: 33931940955
+workflow_run: 49090393600
 issue: 5241
-language_version: 22.23.2
-library_version: 7.9.0
+language_version: 22.23.5
+library_version: 7.9.2
 preview_url_light: https://storage.googleapis.com/anyplot-images/plots/dot-matrix-proportional/javascript/d3/plot-light.png
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/dot-matrix-proportional/javascript/d3/plot-dark.png
 preview_html_light: https://storage.googleapis.com/anyplot-images/plots/dot-matrix-proportional/javascript/d3/plot-light.html
 preview_html_dark: https://storage.googleapis.com/anyplot-images/plots/dot-matrix-proportional/javascript/d3/plot-dark.html
-quality_score: 88
+quality_score: 83
 review:
   strengths:
-  - 'Fixed palette ordering from attempt 1: non-semantic categories now fill the canonical
-    Imprint order (green, lavender, ochre) while ''Worsened'' keeps the deferred semantic-red
-    anchor — no more skipped slot.'
-  - Half-cell vertical gap now visually separates each category block within the dot
-    grid, reinforcing grouping beyond color alone (addresses prior DE-02 weakness).
-  - Legend value text bumped from 15px to 18px, improving legibility at the ~400px
-    mobile thumbnail scale (addresses prior VQ-01 weakness).
-  - Clean, deterministic, realistic clinical-trial scenario (55/28/11/6%, summing
-    to 100%) with a clarifying subtitle.
-  - 'Theme-adaptive chrome is correct in both renders — identical data colors, correct
-    #FAF8F1/#1A1A17 backgrounds, no clipping or overlap.'
+  - 'Idiomatic d3 v7 data join: one circle per patient via selection.data(dots).join(''circle''),
+    with d3.scaleOrdinal mapping categories to Imprint colors.'
+  - 'Theme tokens threaded through all chrome: ink/inkSoft text on #FAF8F1 and #1A1A17,
+    identical dot colors in both renders.'
+  - Two-tier legend (bold category label over soft 'count (percent)') gives the 'X
+    out of 400' reading the spec targets; percentages computed with d3.format.
+  - Neutral, plausible clinical-trial scenario whose counts sum exactly to the 400-dot
+    total.
   weaknesses:
-  - Library usage is still fairly generic D3 — manual index math plus a basic circle
-    data-join, with no distinctive D3-only capability (transitions, hierarchy/pack
-    layouts, shape generators) demonstrated.
-  - Legend swatch circles (r=11) are modest relative to the 2400px canvas; slightly
-    larger swatches would add visual weight and polish.
-  - Data storytelling relies only on the semantic-red 'Worsened' color and the block
-    gap; no additional emphasis (e.g., a subtle total-count callout) pushes it toward
-    a stronger focal point.
+  - 'VQ-07 (both): ''Discontinued'', a category with no color association, is drawn
+    in ochre #BD8233 (Imprint slot 4) while blue #4467A3 (slot 3) is skipped; only
+    ''Worsened'' qualifies for the semantic red anchor → the non-semantic categories
+    take slots 1→N in order (green, lavender, blue). Likely cause: line 29 lists Discontinued
+    in the `semantic` map (`Discontinued: t.palette[3]`).'
+  - 'SC-02 (both): each category starts a fresh row and a half-row gap follows each
+    block, so the 400 dots form 22 ragged rows (11+6+3+2 plus 1.5 rows of gaps) instead
+    of one 20x20 grid matching the total as the Notes and C1 ask → fill one continuous
+    20x20 grid left to right, top to bottom, so a run can end mid-row and the next
+    category continues there. Likely cause: lines 50-51 `rowCursor += Math.ceil(row[COUNT]
+    / nCols)` and `rowCursor += 0.5`.'
+  - 'Suggestion: span the legend across the grid''s width (gridW) instead of the full
+    canvas so it lines up with the dots.'
+  - 'Suggestion: no distinctive d3 feature beyond selection/join and scales.'
   image_description: |-
     Light render (plot-light.png):
-      Background: Warm off-white, consistent with #FAF8F1 — not pure white.
-      Chrome: Bold dark title "Clinical Trial Outcomes at 12 Weeks · dot-matrix-proportional · javascript · d3 · anyplot.ai" centered at top, comfortably within canvas bounds, not clipped. Gray subtitle "400 patients, one dot per patient" below it. Legend below the grid shows four swatches with bold category labels and secondary-gray count/percentage text (now 18px, up from 15px in attempt 1).
-      Data: A 20-column grid of 400 uniformly-sized circles, filled left-to-right/top-to-bottom in category order, with a visible half-row gap separating each category block: green "Improved" (220, 55%), lavender "No change" (110, 28%), matte-red "Worsened" (45, 11%), ochre "Discontinued" (25, 6%). First series is #009E73 as required; non-semantic categories now follow strict canonical palette order (green, lavender, ochre) around the deferred semantic-red anchor for "Worsened".
-      Legibility verdict: PASS — all text (title, subtitle, legend labels, counts) is clearly readable against the light background; no dark-on-light or light-on-light failures.
+      Background: warm off-white #FAF8F1, not pure white.
+      Chrome: dark bold title 'Clinical Trial Outcomes at 12 Weeks · dot-matrix-proportional · javascript · d3 · anyplot.ai' centered at top (~56% width), soft-gray subtitle '400 patients, one dot per patient', legend below the grid with four swatches, bold labels and gray 'count (pct)' lines — all readable.
+      Data: 20-column grid of 400 equal circles in four blocks separated by half-row gaps: 220 green #009E73 'Improved' (11 full rows), 110 lavender 'No change' (5.5 rows), 45 matte-red 'Worsened', 25 ochre 'Discontinued'. First series is #009E73. Each block starts a new row.
+      Legibility verdict: PASS
 
     Dark render (plot-dark.png):
-      Background: Warm near-black, consistent with #1A1A17 — not pure black.
-      Chrome: Same title and subtitle, now rendered in light ink (title) and soft light gray (subtitle) — both clearly legible against the dark background. Legend labels are light/bold, count text is soft light gray.
-      Data: Identical grid, identical group gaps, and identical dot colors to the light render (green/lavender/matte-red/ochre) — only the chrome (background, text) flipped, confirming data-color consistency across themes.
-      Legibility verdict: PASS — no dark-on-dark failures found; title, subtitle, legend labels, and counts all read clearly against the near-black surface.
-
-    Both renders were inspected at full resolution with particular attention to top/bottom edges (AR-09 check) — no clipping found. The half-cell gap between category blocks (green→lavender→red→ochre) is subtle but clearly visible in both themes, resolving the attempt-1 weakness about grouping relying on color alone.
+      Background: warm near-black #1A1A17, not pure black.
+      Chrome: title in light ink, subtitle and legend counts in soft light gray, bold legend labels in light ink — no dark-on-dark text.
+      Data: identical grid, gaps and dot colors (green/lavender/red/ochre) to the light render; only chrome flipped.
+      Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
       score: 29
@@ -56,82 +57,85 @@ review:
       items:
       - id: VQ-01
         name: Text Legibility
-        score: 7
+        score: 8
         max: 8
         passed: true
-        comment: Explicit font sizes throughout, title scales with length; legend
-          value text bumped to 18px, improving mobile-thumbnail legibility over attempt
-          1.
+        comment: Explicit px sizes (title 17px bold, subtitle 16px, legend 17-18px)
+          inside the d3 prompt's 14-22px band; all text reads clearly in both themes.
       - id: VQ-02
         name: No Overlap
         score: 6
         max: 6
         passed: true
-        comment: No overlapping text or data elements in either render.
+        comment: No text collides with text or dots; legend sits below the grid with
+          clear spacing.
       - id: VQ-03
         name: Element Visibility
         score: 6
         max: 6
         passed: true
-        comment: Dot radius (cell*0.36) is well-proportioned to the 20x20 grid — visible
-          with clear gaps between dots.
+        comment: 400 dots of radius 0.36*cell are large and evenly spaced; legend
+          swatches match the dot colors in both themes.
       - id: VQ-04
         name: Color Accessibility
         score: 2
         max: 2
         passed: true
-        comment: Four distinct hues (green/lavender/red/ochre) span the CVD-safe palette;
-          not reliant on red-green as sole signal.
+        comment: Four well-separated Imprint hues; categories are also separated into
+          labelled blocks, so color is not the sole signal.
       - id: VQ-05
         name: Layout & Canvas
         score: 4
         max: 4
         passed: true
-        comment: Grid fills a large share of canvas area, margins balanced, legend
-          sits directly below the plot, nothing cut off.
+        comment: 'Square canvas well used: grid centered, title/subtitle on top, legend
+          below, nothing cut off.'
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
         max: 2
         passed: true
-        comment: No literal axes needed for a dot-matrix chart; title and subtitle
-          are fully descriptive.
+        comment: No axes by design (position is layout); title prefix and subtitle
+          '400 patients, one dot per patient' are descriptive.
       - id: VQ-07
         name: Palette Compliance
-        score: 2
+        score: 1
         max: 2
-        passed: true
-        comment: 'First series is #009E73; ''Worsened'' correctly reassigned to the
-          matte-red semantic anchor; remaining categories now fill canonical order
-          (green, lavender, ochre) without skipping a slot; data colors identical
-          across themes; backgrounds correct in both renders.'
+        passed: false
+        comment: 'Backgrounds and chrome correct in both themes; Improved = #009E73
+          and Worsened on the matte-red anchor are right, but Discontinued (no color
+          association) takes ochre #BD8233 instead of the next canonical slot, blue
+          #4467A3 — `semantic = { Worsened: t.palette[4], Discontinued: t.palette[3]
+          }` (line 29) (defect line).'
     design_excellence:
-      score: 15
+      score: 10
       max: 20
       items:
       - id: DE-01
         name: Aesthetic Sophistication
-        score: 6
+        score: 5
         max: 8
         passed: true
-        comment: Thoughtful semantic color choice, subtitle annotation, and percentage
-          labels clearly above a generic default dot-matrix chart.
+        comment: 'Above baseline: a clarifying subtitle in inkSoft and a two-tier
+          legend (bold label over soft count + percentage) give a clear typographic
+          hierarchy.'
       - id: DE-02
         name: Visual Refinement
-        score: 5
+        score: 2
         max: 6
-        passed: true
-        comment: Half-cell gap between category blocks now separates groups visually,
-          resolving attempt-1's lack of grouping; clean overall spacing.
+        passed: false
+        comment: Spacing is clean but the legend is spread over the full canvas width
+          (slotWidth = width/4), far wider than the grid, so it does not align with
+          the chart; nothing beyond the baseline.
       - id: DE-03
         name: Data Storytelling
-        score: 4
+        score: 3
         max: 6
         passed: true
-        comment: Semantic red for 'Worsened' plus count/percentage annotations and
-          block grouping create visual hierarchy beyond a raw data dump.
+        comment: The semantic red for Worsened plus count/percentage pairs let the
+          reader read 'X out of 400' at once; a modest hierarchy beyond the Notes.
     spec_compliance:
-      score: 15
+      score: 14
       max: 15
       items:
       - id: SC-01
@@ -139,51 +143,54 @@ review:
         score: 5
         max: 5
         passed: true
-        comment: Correct dot-matrix chart, grid-based, filled in category order.
+        comment: 'Correct dot-matrix chart: one circle per unit, no axes.'
       - id: SC-02
         name: Required Features
-        score: 4
+        score: 3
         max: 4
-        passed: true
-        comment: Grid size matches total (20x20=400), color-coded, uniform dot size/spacing,
-          legend with count+percentage annotations.
+        passed: false
+        comment: Colors, uniform dots, legend with counts and percentages are present;
+          but C1 is missed — each category starts a new row and a half-row gap separates
+          blocks, so the 400 dots form 22 ragged rows instead of a 20x20 grid matching
+          the total (defect line).
       - id: SC-03
         name: Data Mapping
         score: 3
         max: 3
         passed: true
-        comment: All 400 units accounted for and visible, correctly ordered left-to-right/top-to-bottom.
+        comment: All 400 dots drawn, counts per category exact (220/110/45/25), filled
+          left to right, top to bottom.
       - id: SC-04
         name: Title & Legend
         score: 3
         max: 3
         passed: true
-        comment: Title matches required format with descriptive prefix; legend labels
-          match category data exactly.
+        comment: Title matches '{Descriptive} · dot-matrix-proportional · javascript
+          · d3 · anyplot.ai'; legend labels match the categories.
     data_quality:
-      score: 14
+      score: 15
       max: 15
       items:
       - id: DQ-01
         name: Feature Coverage
-        score: 5
+        score: 6
         max: 6
         passed: true
-        comment: Distribution spans a wide range (55% down to 6%), exercising both
-          large and small category slices.
+        comment: Runs from 220 down to 25 dots, including runs ending mid-row; shows
+          the plot type fully.
       - id: DQ-02
         name: Realistic Context
         score: 5
         max: 5
         passed: true
-        comment: Clinical trial outcome scenario is realistic, neutral, and comprehensible.
+        comment: Neutral, plausible 12-week clinical-trial outcome scenario.
       - id: DQ-03
         name: Appropriate Scale
         score: 4
         max: 4
         passed: true
-        comment: Percentages sum to 100% and are plausible for a 400-patient 12-week
-          trial.
+        comment: Counts sum to the 400 total; percentages 55/28/11/6 match the dots
+          (checked 220/400, 110/400, 45/400, 25/400).
     code_quality:
       score: 10
       max: 10
@@ -193,33 +200,34 @@ review:
         score: 3
         max: 3
         passed: true
-        comment: Flat top-down script, no functions/classes.
+        comment: Flat top-down script; only arrow callbacks passed to d3 iterators.
+          Role constants and a marked Data block above the Plot code.
       - id: CQ-02
         name: Reproducibility
         score: 2
         max: 2
         passed: true
-        comment: Fully deterministic hard-coded data, no randomness.
+        comment: Hard-coded deterministic data.
       - id: CQ-03
         name: Clean Imports
         score: 2
         max: 2
         passed: true
-        comment: No extraneous imports; only the global d3 and provided tokens are
-          used.
+        comment: Only the d3 global and harness tokens are used.
       - id: CQ-04
         name: Code Elegance
         score: 2
         max: 2
         passed: true
-        comment: Clean, appropriately simple, no fake UI or over-engineering.
+        comment: Appropriately simple; d3.range/d3.format used rather than hand-rolled
+          loops.
       - id: CQ-05
         name: Output & API
         score: 1
         max: 1
         passed: true
-        comment: Correctly relies on the harness to capture output; no filesystem
-          writes.
+        comment: 'Follows the #container mount contract and ANYPLOT_SIZE; harness
+          writes PNG/HTML; d3 v7 API.'
     library_mastery:
       score: 5
       max: 10
@@ -229,23 +237,26 @@ review:
         score: 4
         max: 5
         passed: true
-        comment: Correct d3 selection.data().join() pattern; scales appropriately
-          omitted for a grid layout.
+        comment: 'Idiomatic d3 v7: selection.data().join(''circle''), d3.scaleOrdinal
+          for category colors, d3.format for percentages, d3.max for the total.'
       - id: LM-02
         name: Distinctive Features
         score: 1
         max: 5
         passed: false
-        comment: Still generic grid rendering via manual index math — no D3-distinctive
-          capability (transitions, layouts, generators) demonstrated; unchanged from
-          attempt 1.
+        comment: Nothing beyond the basic selection/join and scale usage the library
+          prompt describes.
   verdict: APPROVED
+  model: claude-opus-5-5
+  criteria_version: qc-933b623afc.aqr-60cf7fd770.sg-461c4c05fa.lib-1833aa32d7
+  rendered_at: '2026-12-13T09:06:08Z'
 impl_tags:
   dependencies: []
   techniques:
   - custom-legend
+  - html-export
   patterns:
-  - data-generation
-  - matrix-construction
+  - iteration-over-groups
   dataprep: []
-  styling: []
+  styling:
+  - minimal-chrome

@@ -1,62 +1,16 @@
 // anyplot.ai
 // diagnostic-regression-panel: Regression Diagnostic Panel (Four-Plot Display)
-// Library: d3 7.9.0 | JavaScript 22.23.2
-// Quality: 88/100 | Updated: 2026-09-05
+// Library: d3 7.9.2 | JavaScript 22.23.5
+// Quality: 86/100 | Updated: 2026-12-13
 //# anyplot-orientation: square
 
 const t = window.ANYPLOT_TOKENS;
 const { width, height } = window.ANYPLOT_SIZE;
 
-// --- Deterministic PRNG (LCG) + Box-Muller normal samples -------------------
-let seed = 42;
-function rand() {
-  seed = (seed * 1664525 + 1013904223) % 4294967296;
-  return seed / 4294967296;
-}
-function randNormal() {
-  const u1 = Math.max(rand(), 1e-9);
-  const u2 = rand();
-  return Math.sqrt(-2 * Math.log(u1)) * Math.cos(2 * Math.PI * u2);
-}
+// Constants
+const N_PARAMS = 2; // parameters of a simple linear regression: intercept + slope
 
-// --- Data: simple linear regression of home price on square footage --------
-const n = 60;
-const sqft = [];
-const price = [];
-for (let i = 0; i < n; i++) {
-  const s = 800 + (i / (n - 1)) * 2700 + randNormal() * 40;
-  const heteroNoise = randNormal() * (8 + s * 0.02); // variance grows with size
-  sqft.push(s);
-  price.push(50 + 0.12 * s + heteroNoise);
-}
-// inject a high-leverage point and two large-residual outliers
-sqft[5] = 4200;
-price[5] = 560;
-price[30] += 140;
-price[45] -= 130;
-
-// --- OLS fit (simple linear regression) -------------------------------------
-const xbar = d3.mean(sqft);
-const ybar = d3.mean(price);
-const Sxx = d3.sum(sqft.map((x) => (x - xbar) ** 2));
-const Sxy = d3.sum(sqft.map((x, i) => (x - xbar) * (price[i] - ybar)));
-const b1 = Sxy / Sxx;
-const b0 = ybar - b1 * xbar;
-
-const fitted = sqft.map((x) => b0 + b1 * x);
-const residuals = price.map((y, i) => y - fitted[i]);
-const p = 2; // parameters: intercept + slope
-const rss = d3.sum(residuals.map((r) => r ** 2));
-const sigma2 = rss / (n - p);
-const leverage = sqft.map((x) => 1 / n + (x - xbar) ** 2 / Sxx);
-const stdResid = residuals.map((r, i) => r / Math.sqrt(sigma2 * (1 - leverage[i])));
-const sqrtAbsStdResid = stdResid.map((r) => Math.sqrt(Math.abs(r)));
-const cooksD = stdResid.map((r, i) => (r ** 2 * leverage[i]) / (p * (1 - leverage[i])));
-
-// three most influential observations by Cook's distance
-const topInfluential = d3.range(n).sort((a, b) => cooksD[b] - cooksD[a]).slice(0, 3);
-
-// --- Inverse normal CDF (Acklam's rational approximation) ------------------
+// Inverse normal CDF (Acklam's rational approximation)
 function probit(pr) {
   const a = [-3.969683028665376e1, 2.209460984245205e2, -2.759285104469687e2,
     1.38357751867269e2, -3.066479806614716e1, 2.506628277459239];
@@ -81,6 +35,77 @@ function probit(pr) {
   return -(((((c[0] * q + c[1]) * q + c[2]) * q + c[3]) * q + c[4]) * q + c[5]) /
     ((((d[0] * q + d[1]) * q + d[2]) * q + d[3]) * q + 1);
 }
+
+// Columns: set these to your data's column names
+const FITTED = "Fitted values (thousand USD)"; // role: fitted
+const RESIDUALS = "Residuals (thousand USD)"; // role: residuals
+const STD_RESID = "Standardized residuals"; // role: std_residuals
+const LEVERAGE = "Leverage"; // role: leverage
+const COOKS_D = "Cook's distance"; // role: cooks_d
+
+// Data: replace this block with your own records, one object per observation
+// (here: a simple regression of home price on floor area, fitted in the block)
+const data = (() => {
+  let seed = 42;
+  const rand = () => {
+    seed = (seed * 1664525 + 1013904223) % 4294967296;
+    return seed / 4294967296;
+  };
+  const randNormal = () => {
+    const u1 = Math.max(rand(), 1e-9);
+    const u2 = rand();
+    return Math.sqrt(-2 * Math.log(u1)) * Math.cos(2 * Math.PI * u2);
+  };
+  const n = 60;
+  const sqft = [];
+  const price = [];
+  for (let i = 0; i < n; i++) {
+    const s = 800 + (i / (n - 1)) * 2700 + randNormal() * 40;
+    const heteroNoise = randNormal() * (8 + s * 0.02); // variance grows with size
+    sqft.push(s);
+    price.push(50 + 0.12 * s + heteroNoise);
+  }
+  // a high-leverage point and two large-residual outliers
+  sqft[5] = 4200;
+  price[5] = 560;
+  price[30] += 140;
+  price[45] -= 130;
+
+  const xbar = d3.mean(sqft);
+  const ybar = d3.mean(price);
+  const Sxx = d3.sum(sqft.map((x) => (x - xbar) ** 2));
+  const Sxy = d3.sum(sqft.map((x, i) => (x - xbar) * (price[i] - ybar)));
+  const b1 = Sxy / Sxx;
+  const b0 = ybar - b1 * xbar;
+  const fit = sqft.map((x) => b0 + b1 * x);
+  const res = price.map((y, i) => y - fit[i]);
+  const sigma2 = d3.sum(res.map((r) => r ** 2)) / (n - N_PARAMS);
+  const lev = sqft.map((x) => 1 / n + (x - xbar) ** 2 / Sxx);
+  return d3.range(n).map((i) => {
+    const std = res[i] / Math.sqrt(sigma2 * (1 - lev[i]));
+    return {
+      [FITTED]: fit[i],
+      [RESIDUALS]: res[i],
+      [STD_RESID]: std,
+      [LEVERAGE]: lev[i],
+      [COOKS_D]: (std ** 2 * lev[i]) / (N_PARAMS * (1 - lev[i])),
+    };
+  });
+})();
+
+// Plot: reads only data and the constants above
+const rows = data.filter((d) => [FITTED, RESIDUALS, STD_RESID, LEVERAGE, COOKS_D].every((c) => d[c] != null));
+const n = rows.length;
+const fitted = rows.map((d) => d[FITTED]);
+const residuals = rows.map((d) => d[RESIDUALS]);
+const stdResid = rows.map((d) => d[STD_RESID]);
+const leverage = rows.map((d) => d[LEVERAGE]);
+const cooksD = rows.map((d) => d[COOKS_D]);
+const sqrtAbsStdResid = stdResid.map((r) => Math.sqrt(Math.abs(r)));
+const p = N_PARAMS;
+
+// the three most influential observations by Cook's distance
+const topInfluential = d3.range(n).sort((a, b) => cooksD[b] - cooksD[a]).slice(0, 3);
 
 const qqOrder = d3.range(n).sort((i, j) => stdResid[i] - stdResid[j]);
 const qqData = qqOrder.map((idx, rank) => ({
@@ -150,9 +175,9 @@ function panelChrome(g, iw, ih, title, xLabel, yLabel) {
   g.append("text").attr("x", iw / 2).attr("y", -18).attr("text-anchor", "middle")
     .attr("fill", t.ink).style("font-size", "16px").style("font-weight", "600").text(title);
   g.append("text").attr("x", iw / 2).attr("y", ih + 42).attr("text-anchor", "middle")
-    .attr("fill", t.inkSoft).style("font-size", "14px").text(xLabel);
+    .attr("fill", t.inkSoft).style("font-size", "16px").text(xLabel);
   g.append("text").attr("x", -ih / 2).attr("y", -50).attr("transform", "rotate(-90)")
-    .attr("text-anchor", "middle").attr("fill", t.inkSoft).style("font-size", "14px").text(yLabel);
+    .attr("text-anchor", "middle").attr("fill", t.inkSoft).style("font-size", "16px").text(yLabel);
 }
 
 function addGrid(g, x, y, iw, ih) {
@@ -168,7 +193,7 @@ function labelInfluential(g, xs, ys, indices, offsetFn) {
   indices.forEach((i) => {
     const [dx, dy] = offsetFn ? offsetFn(i) : [8, -8];
     g.append("text").attr("x", xs(i) + dx).attr("y", ys(i) + dy)
-      .attr("fill", t.inkSoft).style("font-size", "12px").text(i);
+      .attr("fill", t.inkSoft).style("font-size", "14px").text(i);
   });
 }
 
@@ -201,7 +226,7 @@ function labelInfluential(g, xs, ys, indices, offsetFn) {
     .attr("stroke", t.pageBg).attr("stroke-width", 1);
 
   labelInfluential(g, (i) => x(fitted[i]), (i) => y(residuals[i]), topInfluential);
-  panelChrome(g, iw, ih, "Residuals vs Fitted", "Fitted values", "Residuals");
+  panelChrome(g, iw, ih, "Residuals vs Fitted", FITTED, RESIDUALS);
 }
 
 // --- Panel 2: Normal Q-Q -----------------------------------------------------
@@ -244,10 +269,10 @@ function labelInfluential(g, xs, ys, indices, offsetFn) {
     (i) => {
       const d = byIdx.get(i);
       const aboveLine = y(d.sample) < y(d.theoretical);
-      return aboveLine ? [-10, -10] : [10, 12];
+      return aboveLine ? [-10, -10] : [10, Math.min(12, ih - y(d.sample) - 4)];
     },
   );
-  panelChrome(g, iw, ih, "Normal Q-Q", "Theoretical Quantiles", "Standardized Residuals");
+  panelChrome(g, iw, ih, "Normal Q-Q", "Theoretical quantiles (standard normal)", STD_RESID);
 }
 
 // --- Panel 3: Scale-Location --------------------------------------------------
@@ -276,7 +301,7 @@ function labelInfluential(g, xs, ys, indices, offsetFn) {
     .attr("stroke", t.pageBg).attr("stroke-width", 1);
 
   labelInfluential(g, (i) => x(fitted[i]), (i) => y(sqrtAbsStdResid[i]), topInfluential);
-  panelChrome(g, iw, ih, "Scale-Location", "Fitted values", "Sqrt(|Standardized Residuals|)");
+  panelChrome(g, iw, ih, "Scale-Location", FITTED, `√|${STD_RESID}|`);
 }
 
 // --- Panel 4: Residuals vs Leverage (with Cook's distance contours) --------
@@ -287,7 +312,9 @@ function labelInfluential(g, xs, ys, indices, offsetFn) {
   const ih = panelH - panelMargin.top - panelMargin.bottom;
 
   const x = d3.scaleLinear().domain([0, d3.max(leverage) * 1.1]).nice().range([0, iw]);
-  const y = d3.scaleLinear().domain(d3.extent(stdResid)).nice().range([ih, 0]);
+  // symmetric around zero so both mirrored halves of each contour are visible
+  const yMax = d3.max(stdResid, Math.abs);
+  const y = d3.scaleLinear().domain([-yMax, yMax]).nice().range([ih, 0]);
 
   addGrid(g, x, y, iw, ih);
   styleAxis(g.append("g").attr("transform", `translate(0,${ih})`).call(d3.axisBottom(x).ticks(5)));
@@ -295,7 +322,7 @@ function labelInfluential(g, xs, ys, indices, offsetFn) {
 
   g.append("clipPath").attr("id", "clip-leverage").append("rect").attr("width", iw).attr("height", ih);
 
-  const hMax = x.domain()[1];
+  const hMax = Math.min(x.domain()[1], 0.999); // a contour exists only for leverage below 1
   const hGrid = d3.range(1, 200).map((i) => (i / 200) * hMax);
   const contourLine = d3.line().x((d) => x(d.h)).y((d) => y(d.val));
   [
@@ -317,10 +344,14 @@ function labelInfluential(g, xs, ys, indices, offsetFn) {
     .attr("stroke", t.pageBg).attr("stroke-width", 1);
 
   labelInfluential(g, (i) => x(leverage[i]), (i) => y(stdResid[i]), topInfluential);
-  panelChrome(g, iw, ih, "Residuals vs Leverage", "Leverage", "Standardized Residuals");
+  panelChrome(g, iw, ih, "Residuals vs Leverage", LEVERAGE, STD_RESID);
 
-  g.append("text").attr("x", iw - 6).attr("y", 14).attr("text-anchor", "end")
-    .attr("fill", t.amber).style("font-size", "12px")
-    .style("paint-order", "stroke").attr("stroke", t.pageBg).attr("stroke-width", 5).attr("stroke-linejoin", "round")
-    .text("Cook's D = 0.5 / 1.0");
+  // Label each upper contour at its right end, below the curve and away from the points
+  [0.5, 1.0].forEach((D) => {
+    const val = Math.sqrt((D * p * (1 - hMax)) / hMax);
+    g.append("text").attr("x", iw - 4).attr("y", y(val) + 18).attr("text-anchor", "end")
+      .attr("fill", t.ink).style("font-size", "13px").style("font-weight", "600")
+      .style("paint-order", "stroke").attr("stroke", t.pageBg).attr("stroke-width", 4).attr("stroke-linejoin", "round")
+      .text(`Cook's D = ${D}`);
+  });
 }
