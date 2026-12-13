@@ -1,7 +1,7 @@
 // anyplot.ai
 // alluvial-opinion-flow: Opinion Flow Diagram
 // Library: d3 7.9.2 | JavaScript 22.23.5
-// Quality: 81/100 | Updated: 2026-12-13
+// Quality: 87/100 | Updated: 2026-12-13
 //# anyplot-orientation: landscape
 
 const t = window.ANYPLOT_TOKENS;
@@ -13,6 +13,7 @@ const SOURCE = "Source category"; // role: source_category
 const TARGET = "Target category"; // role: target_category
 const FLOW = "Respondents"; // role: flow_count
 const NEXT_WAVE = "Next wave"; // role: extra
+const STATEMENT = "Public transport should get priority over new roads"; // role: extra
 
 // Data: replace this block with your own records, one object per flow
 // (the first wave has only outgoing flows, the last only incoming ones)
@@ -94,7 +95,7 @@ const extremeShareStart = (waveCategoryTotals[0][0] + waveCategoryTotals[0][cate
 const extremeShareEnd = (lastTotals[0] + lastTotals[categories.length - 1]) / d3.sum(lastTotals);
 
 // --- Layout -------------------------------------------------------------------
-const margin = { top: 190, right: 170, bottom: 90, left: 170 };
+const margin = { top: 210, right: 170, bottom: 90, left: 170 };
 const iw = width - margin.left - margin.right;
 const ih = height - margin.top - margin.bottom;
 const nodeWidth = 28;
@@ -102,7 +103,23 @@ const catPad = Math.min(14, (ih * 0.1) / Math.max(1, categories.length - 1)); //
 const columnGap = (iw - nodeWidth) / (waveLabels.length - 1);
 const yScale = (ih - catPad * (categories.length - 1)) / respondentTotal;
 
-const color = d3.scaleOrdinal().domain(d3.range(categories.length)).range(t.palette);
+// Ordered Likert levels: steps of one diverging ramp, brand green on the agree pole,
+// the theme's grey midpoint on Neutral, matte red on the disagree pole.
+const mid = (categories.length - 1) / 2;
+const color = d3
+  .scaleLinear()
+  .domain([0, mid, categories.length - 1])
+  .range([t.palette[0], t.divMarks[1][1], t.palette[4]]);
+// Label ink with the better contrast on a fill: page-light or page-dark.
+const luminance = (c) => {
+  const { r, g, b } = d3.rgb(c);
+  const [lr, lg, lb] = [r, g, b].map((v) => ((v /= 255) <= 0.03928 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4));
+  return 0.2126 * lr + 0.7152 * lg + 0.0722 * lb;
+};
+const contrast = (a, b) => (Math.max(luminance(a), luminance(b)) + 0.05) / (Math.min(luminance(a), luminance(b)) + 0.05);
+const LABEL_LIGHT = "#FAF8F1";
+const LABEL_DARK = "#1A1A17";
+const inkOn = (fill) => (contrast(fill, LABEL_LIGHT) >= contrast(fill, LABEL_DARK) ? LABEL_LIGHT : LABEL_DARK);
 const categoryAbbrev = categories.map((name) => name.split(" ").map((w) => w[0]).join(""));
 const isExtreme = (c) => c === 0 || c === categories.length - 1;
 
@@ -119,6 +136,10 @@ const nodes = waveCategoryTotals.map((totals, w) => {
     return node;
   });
 });
+
+// Net direction of each category pair per wave: the larger of the two opposing flows.
+const pairFlow = new Map(flowLinks.map((f) => [`${f.wave}:${f.sourceCat}>${f.targetCat}`, f.count]));
+const isNetFlow = (f) => f.sourceCat !== f.targetCat && f.count >= (pairFlow.get(`${f.wave}:${f.targetCat}>${f.sourceCat}`) ?? 0);
 
 // Stack flow ribbons within each node's span in the order they connect.
 const ribbons = flowLinks.map((f) => {
@@ -153,13 +174,22 @@ svg
   .style("font-weight", "600")
   .text("alluvial-opinion-flow · javascript · d3 · anyplot.ai");
 
+svg
+  .append("text")
+  .attr("x", width / 2)
+  .attr("y", 84)
+  .attr("text-anchor", "middle")
+  .attr("fill", t.inkSoft)
+  .style("font-size", "16px")
+  .text(`Survey statement: “${STATEMENT}” · agreement of ${Math.round(respondentTotal)} respondents, quarterly panel`);
+
 // --- Polarization callout (net-flow annotation) --------------------------------
 const calloutW = 420;
 const calloutX = width - margin.right - calloutW;
 svg
   .append("rect")
   .attr("x", calloutX)
-  .attr("y", 70)
+  .attr("y", 106)
   .attr("width", calloutW)
   .attr("height", 54)
   .attr("rx", 6)
@@ -168,7 +198,7 @@ svg
 svg
   .append("text")
   .attr("x", calloutX + 16)
-  .attr("y", 92)
+  .attr("y", 128)
   .attr("fill", t.ink)
   .style("font-size", "14px")
   .style("font-weight", "600")
@@ -176,7 +206,7 @@ svg
 svg
   .append("text")
   .attr("x", calloutX + 16)
-  .attr("y", 112)
+  .attr("y", 148)
   .attr("fill", t.inkSoft)
   .style("font-size", "13px")
   .text(
@@ -204,6 +234,9 @@ const sortedRibbons = ribbons
   .slice()
   .sort((a, b) => (a.sourceCat === a.targetCat ? 1 : 0) - (b.sourceCat === b.targetCat ? 1 : 0));
 
+const STABLE_OPACITY = 0.6;
+const NET_OPACITY = 0.4;
+const COUNTER_OPACITY = 0.13;
 svg
   .selectAll(".ribbon")
   .data(sortedRibbons)
@@ -211,12 +244,7 @@ svg
   .attr("class", "ribbon")
   .attr("d", ribbonPath)
   .attr("fill", (d) => color(d.sourceCat))
-  .attr("fill-opacity", (d) => {
-    const stable = d.sourceCat === d.targetCat;
-    const base = stable ? 0.55 : 0.2;
-    const thin = d.sy1 - d.sy0 < 10;
-    return thin ? base + 0.15 : base;
-  })
+  .attr("fill-opacity", (d) => (d.sourceCat === d.targetCat ? STABLE_OPACITY : isNetFlow(d) ? NET_OPACITY : COUNTER_OPACITY))
   .attr("stroke", (d) => (d.sourceCat === d.targetCat && isExtreme(d.sourceCat) ? color(d.sourceCat) : "none"))
   .attr("stroke-width", (d) => (d.sourceCat === d.targetCat && isExtreme(d.sourceCat) ? 1.5 : 0))
   .attr("stroke-opacity", 0.9);
@@ -245,8 +273,8 @@ svg
   .attr("x", (d) => d.x0 + nodeWidth / 2)
   .attr("y", (d) => (d.y0 + d.y1) / 2 + 4)
   .attr("text-anchor", "middle")
-  .attr("fill", t.pageBg)
-  .style("font-size", "13px")
+  .attr("fill", (d) => inkOn(color(d.cat)))
+  .style("font-size", "14px")
   .style("font-weight", "600")
   .text((d) => Math.round(d.value));
 
@@ -289,22 +317,23 @@ svg
   .attr("y", (d) => d.y0 - 6)
   .attr("text-anchor", "middle")
   .attr("fill", t.inkSoft)
-  .style("font-size", "11px")
+  .style("font-size", "12px")
   .style("font-weight", "600")
   .text((d) => categoryAbbrev[d.cat]);
 
 // --- Stability legend (opacity encoding) --------------------------------------
 const legendY = height - 34;
 const legendItems = [
-  { label: "Stable (same category)", opacity: 0.55 },
-  { label: "Changed category", opacity: 0.2 },
+  { label: "Stable (same category)", opacity: STABLE_OPACITY },
+  { label: "Changed: net direction", opacity: NET_OPACITY },
+  { label: "Changed: opposite direction", opacity: COUNTER_OPACITY },
 ];
 const legend = svg
   .selectAll(".legend-item")
   .data(legendItems)
   .join("g")
   .attr("class", "legend-item")
-  .attr("transform", (_, i) => `translate(${width / 2 - 220 + i * 260},${legendY})`);
+  .attr("transform", (_, i) => `translate(${width / 2 - 340 + i * 250},${legendY})`);
 legend
   .append("rect")
   .attr("width", 28)
