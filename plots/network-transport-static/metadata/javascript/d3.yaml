@@ -2,129 +2,130 @@ library: d3
 language: javascript
 specification_id: network-transport-static
 created: '2026-09-02T04:45:03Z'
-updated: '2026-09-02T05:02:54Z'
+updated: '2026-12-13T12:09:19Z'
 generated_by: claude-sonnet
-workflow_run: 33590053723
+workflow_run: 49107199139
 issue: 3463
-language_version: 22.23.2
-library_version: 7.9.0
+language_version: 22.23.5
+library_version: 7.9.2
 preview_url_light: https://storage.googleapis.com/anyplot-images/plots/network-transport-static/javascript/d3/plot-light.png
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/network-transport-static/javascript/d3/plot-dark.png
 preview_html_light: https://storage.googleapis.com/anyplot-images/plots/network-transport-static/javascript/d3/plot-light.html
 preview_html_dark: https://storage.googleapis.com/anyplot-images/plots/network-transport-static/javascript/d3/plot-dark.html
-quality_score: 92
+quality_score: 84
 review:
   strengths:
-  - 'Both attempt-1 blocking issues are resolved: native <title> hover tooltips now
-    cover stations and routes, and node/edge/label construction uses D3''s idiomatic
-    selection.data(...).join(...) + d3.scaleLinear instead of imperative loops and
-    manual math'
-  - Canvas padding was tightened, eliminating the uneven corner whitespace flagged
-    previously (Airport/top-right, Oldtown/bottom-left)
-  - Correct Imprint palette in canonical order (green/lavender/blue for regional/express/local),
-    with data colors identical between light and dark renders
-  - Sophisticated collision-avoidance system keeps 21 dense edge-time labels legible
-    without overlapping node labels or each other, in both themes
-  - Curved/offset edges correctly distinguish parallel routes on the same station
-    pair (e.g. Central Station <-> Eastgate carries both IC10 and RE6)
-  - Clean hub-and-spoke visual hierarchy makes Central Station's role as the network
-    hub immediately obvious
+  - Stations placed at their provided coordinates through one aspect-preserving d3.scaleLinear
+    factor, never rearranged
+  - Per-route-type SVG arrowhead markers with orient=auto, edges trimmed to the node
+    border so every arrowhead lands visibly at its destination
+  - Parallel routes on the same station pair fan out as offset quadratic curves, each
+    with its own arrowhead (Central Station-Eastgate carries IC10 twice and RE6)
+  - Imprint palette in canonical order with a route-type legend; data colors identical
+    across themes and all chrome theme-correct
+  - Native <title> hover text on every station and route in the HTML output
   weaknesses:
-  - Edge-time labels (14px CSS, 21 of them) remain dense and small; still likely hard
-    to read at a ~400px mobile thumbnail despite the slight size bump from 13px
-  - Chrome/data-label typography still relies on the Inter/system-sans fallback stack
-    rather than a more distinctive typographic choice
+  - 'SC-02 (both): the declutter pass moves edge labels off their own edges, so at
+    Central Station paired labels (RE1, RE2, S2, RE4 and their return trips) stack
+    between both curves and it is not plain which label belongs to which edge, missing
+    C4 → keep each label on its own curve (e.g. place it at t=0.5 of its own Bezier,
+    rotated or tangent-offset to its side). Likely cause: declutterPairs/declutterObstacles
+    shift labels freely in x/y after labelPoint is computed.'
+  - 'Suggestion: a third route on one station pair would show the fan-out beyond two
+    curves.'
+  - 'Suggestion: a slightly heavier hub node would give Central Station a focal role.'
   image_description: |-
     Light render (plot-light.png):
-      Background: Warm off-white, matches #FAF8F1 — not pure white.
-      Chrome: Bold dark title "network-transport-static · javascript · d3 · anyplot.ai" centered at top; 12 station nodes as cream-filled circles with dark ink outlines and bold dark station-name labels beneath each; dark-gray edge-time labels on light pills; legend (Regional/Express/Local) centered at bottom. All chrome text clearly readable against the light background.
-      Data: First route type (Regional) uses #009E73, Express uses lavender #C475FD, Local uses blue #4467A3 — canonical Imprint order. Directional arrowheads color-matched per type. Curved/offset edges distinguish parallel routes between the same station pair.
+      Background: warm off-white #FAF8F1.
+      Chrome: bold dark title 'network-transport-static · javascript · d3 · anyplot.ai' centered top; 12 cream station circles with dark outlines and bold dark names below on page-color pills; dark-gray edge labels 'RE1 | 08:00 → 08:20' on light pills; legend Regional/Express/Local centered at the bottom. All text readable.
+      Data: Regional #009E73, Express lavender #C475FD, Local blue #4467A3; colored arrowheads at destination borders; parallel routes as offset curves; hub-and-spoke around Central Station. Paired labels near the hub stack between both curves.
       Legibility verdict: PASS
 
     Dark render (plot-dark.png):
-      Background: Warm near-black, matches #1A1A17 — not pure black.
-      Chrome: Same layout with all chrome inverted — light/white title, near-black node fills with light ink outlines, light station-name and edge-time text on dark pills, light legend text. No dark-on-dark failures; all chrome text clearly readable against the dark background.
-      Data: Route colors identical to the light render (#009E73 / #C475FD / #4467A3), confirming only chrome flipped between themes.
+      Background: warm near-black #1A1A17.
+      Chrome: light title, station names and legend text; nodes filled with the elevated dark tone and light outlines; edge labels light gray on dark pills. No dark-on-dark text.
+      Data: route colors identical to the light render; only chrome flips.
       Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
-      score: 28
+      score: 30
       max: 30
       items:
       - id: VQ-01
         name: Text Legibility
-        score: 6
+        score: 8
         max: 8
         passed: true
-        comment: All font sizes explicit and readable in both themes at full resolution;
-          dense 14px edge-time labels remain small for mobile thumbnails
+        comment: Explicit px sizes (title 26, station 15, edge 14, legend 15) at the
+          d3 prompt's 14-22 px reference; readable in both themes
       - id: VQ-02
         name: No Overlap
         score: 6
         max: 6
         passed: true
-        comment: Custom declutter algorithm keeps all labels collision-free in both
-          renders
+        comment: No text collides with other text; edge labels sit on opaque pills
+          over their lines
       - id: VQ-03
         name: Element Visibility
         score: 6
         max: 6
         passed: true
-        comment: Node radius, stroke width, and arrowheads well-sized for 12 nodes
-          / 21 edges
+        comment: 32 px nodes, 3 px edges and colored arrowheads clearly visible for
+          12 stations / 21 routes; legend line samples match edge colors
       - id: VQ-04
         name: Color Accessibility
         score: 2
         max: 2
         passed: true
-        comment: 3 well-separated hues, not red-green, redundant arrowhead + legend
-          encoding
+        comment: Green / lavender / blue, no red-green pair; direction also carried
+          by arrowheads
       - id: VQ-05
         name: Layout & Canvas
         score: 4
         max: 4
         passed: true
-        comment: Padding tightened since attempt 1; network now fills the frame evenly
+        comment: 3200x1800, network fills the frame with aspect-preserving scale;
+          nothing cut off
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
         max: 2
         passed: true
-        comment: No axes needed for network diagram; title correct, edge labels carry
-          unit-bearing time data
+        comment: N/A for axes; station and legend text are reader text
       - id: VQ-07
         name: Palette Compliance
         score: 2
         max: 2
         passed: true
-        comment: Canonical Imprint order, identical across themes, theme-correct backgrounds
+        comment: 'Imprint positions 1-3 in canonical order, first #009E73; #FAF8F1
+          / #1A1A17 backgrounds; identical data colors across themes'
     design_excellence:
-      score: 16
+      score: 9
       max: 20
       items:
       - id: DE-01
         name: Aesthetic Sophistication
-        score: 6
+        score: 4
         max: 8
         passed: true
-        comment: Curved offset edges, rounded label pills, per-type color-coding,
-          deliberate typography stack
+        comment: Style-guide baseline; weight hierarchy title/station/edge text is
+          standard
       - id: DE-02
         name: Visual Refinement
-        score: 5
+        score: 3
         max: 6
         passed: true
-        comment: No competing grid/spines, generous whitespace, now-balanced canvas
-          margins
+        comment: Rounded semi-opaque pills behind edge and station labels keep text
+          clear of crossing edges; edges trimmed to node borders
       - id: DE-03
         name: Data Storytelling
-        score: 5
+        score: 2
         max: 6
         passed: true
-        comment: Hub-and-spoke structure around Central Station immediately legible;
-          route-type coloring adds interpretive layer
+        comment: Data displayed; hub prominence comes from the data, no focal point
+          chosen
     spec_compliance:
-      score: 15
+      score: 14
       max: 15
       items:
       - id: SC-01
@@ -132,114 +133,123 @@ review:
         score: 5
         max: 5
         passed: true
-        comment: Correct directed network/transport diagram
+        comment: Directed transport network with fixed coordinates
       - id: SC-02
         name: Required Features
-        score: 4
+        score: 3
         max: 4
-        passed: true
-        comment: Labels, arrows, edge times, curved parallel routes, fixed layout,
-          and now native <title> hover tooltips all present
+        passed: false
+        comment: 'C4 partly missed: decluttered edge labels drift off their own edges
+          at the hub (defect line)'
       - id: SC-03
         name: Data Mapping
         score: 3
         max: 3
         passed: true
-        comment: Coordinates correctly drive layout via d3.scaleLinear, aspect preserved
+        comment: Stations at their provided x/y via one uniform d3.scaleLinear factor;
+          layout-positioned type
       - id: SC-04
         name: Title & Legend
         score: 3
         max: 3
         passed: true
-        comment: Title format exact, legend labels match route-type data
+        comment: Exact title format; route-type legend Regional/Express/Local matches
+          edge colors
     data_quality:
-      score: 14
+      score: 15
       max: 15
       items:
       - id: DQ-01
         name: Feature Coverage
-        score: 5
+        score: 6
         max: 6
         passed: true
-        comment: 12 stations, 21 routes across all 3 types, bidirectional and parallel
-          pairs; no 3+-parallel-route pair
+        comment: 12 stations, 21 routes, 3 types, bidirectional and same-direction
+          parallel pairs, hub and branches
       - id: DQ-02
         name: Realistic Context
         score: 5
         max: 5
         passed: true
-        comment: Plausible, neutral regional-rail scenario
+        comment: Neutral regional rail network with plausible station names and RE/IC/S
+          route ids
       - id: DQ-03
         name: Appropriate Scale
         score: 4
         max: 4
         passed: true
-        comment: Departure always precedes arrival, realistic durations, express faster
-          than regional
+        comment: 'Checked: every departure precedes its arrival; 10-30 min hops; IC10
+          (22 min) faster than RE6 (30 min) on the same pair'
     code_quality:
-      score: 9
+      score: 10
       max: 10
       items:
       - id: CQ-01
         name: KISS Structure
-        score: 2
+        score: 3
         max: 3
         passed: true
-        comment: Mostly linear flow, retains small helper functions justified by the
-          collision-avoidance algorithm
+        comment: Top-level flow; trim and the two declutter routines are layout helpers,
+          not drawing
       - id: CQ-02
         name: Reproducibility
         score: 2
         max: 2
         passed: true
-        comment: Fully hard-coded, deterministic data
+        comment: Hard-coded data
       - id: CQ-03
         name: Clean Imports
         score: 2
         max: 2
         passed: true
-        comment: Only the provided d3 global is used
+        comment: Only the d3 global
       - id: CQ-04
         name: Code Elegance
         score: 2
         max: 2
         passed: true
-        comment: Appropriately complex, no fake functionality
+        comment: Complexity matches the labeling task; no fake UI
       - id: CQ-05
         name: Output & API
         score: 1
         max: 1
         passed: true
-        comment: Single svg sized from window.ANYPLOT_SIZE, current D3 7.9 API
+        comment: 'svg sized from ANYPLOT_SIZE into #container, D3 7 API, no file writes'
     library_mastery:
-      score: 10
+      score: 6
       max: 10
       items:
       - id: LM-01
         name: Idiomatic Usage
-        score: 5
+        score: 4
         max: 5
         passed: true
-        comment: Now uses selection.data(...).join(...) and d3.scaleLinear throughout,
-          fixing the attempt-1 finding
+        comment: selection.data().join() for nodes, edges and labels; d3.group for
+          station pairs; d3.extent + scaleLinear for layout
       - id: LM-02
         name: Distinctive Features
-        score: 5
+        score: 2
         max: 5
         passed: true
-        comment: Custom arrowhead markers, quadratic-Bezier offset curves, getBBox()-driven
-          label decluttering
+        comment: Per-type SVG marker defs with orient=auto and getBBox-sized label
+          pills; native <title> hover text in the HTML
   verdict: APPROVED
+  model: claude-opus-5-5
+  criteria_version: qc-933b623afc.aqr-60cf7fd770.sg-461c4c05fa.lib-1833aa32d7
+  rendered_at: '2026-12-13T12:06:24Z'
 impl_tags:
   dependencies: []
   techniques:
-  - bezier-curves
-  - custom-legend
   - annotations
+  - custom-legend
+  - bezier-curves
+  - hover-tooltips
+  - html-export
   patterns:
-  - data-generation
   - iteration-over-groups
-  dataprep: []
+  dataprep:
+  - normalization
   styling:
-  - publication-ready
+  - minimal-chrome
   - alpha-blending
+  - edge-highlighting
