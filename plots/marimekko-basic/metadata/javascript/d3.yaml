@@ -2,9 +2,9 @@ library: d3
 language: javascript
 specification_id: marimekko-basic
 created: '2026-07-24T14:48:29Z'
-updated: '2026-12-13T11:52:44Z'
+updated: '2026-12-13T11:58:53Z'
 generated_by: claude-sonnet
-workflow_run: 49105594576
+workflow_run: 49106289674
 issue: 1002
 language_version: 22.23.5
 library_version: 7.9.2
@@ -12,58 +12,51 @@ preview_url_light: https://storage.googleapis.com/anyplot-images/plots/marimekko
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/marimekko-basic/javascript/d3/plot-dark.png
 preview_html_light: https://storage.googleapis.com/anyplot-images/plots/marimekko-basic/javascript/d3/plot-light.html
 preview_html_dark: https://storage.googleapis.com/anyplot-images/plots/marimekko-basic/javascript/d3/plot-dark.html
-quality_score: 87
+quality_score: 90
 review:
   strengths:
   - 'Genuine d3-hierarchy mosaic: d3.hierarchy().sum() tiled by a custom d3.treemap
     tile composed from d3.treemapDice (columns) and d3.treemapSlice (segments), with
-    10px gutters built into the tiling'
+    10 px gutters built into the tiling'
   - 'Correct Marimekko encoding: widths proportional to region totals (840/600/500/180),
     full-height bars split by product share'
-  - Two-tier x labels — bold region name over a soft-ink '$XXXM total' line — plus
-    an x-axis title that states the width encoding
+  - 'Value-label color follows the fill via d3.lab lightness: near-black on the light
+    lilac Hardware fill, off-white on the green Software and blue Services fills,
+    identical in both themes'
+  - Two-tier x labels (bold region name over a soft-ink '$XXXM total' line) plus an
+    x-axis title stating the width encoding
   - 'Imprint palette in canonical order (Software #009E73 first), identical across
-    themes; all chrome threaded through t.ink / t.inkSoft'
-  - Value labels only on segments large enough to hold them, leaving thin segments
-    unlabeled as the spec permits
-  - Data block in the adaptable records form with role constants; columns sorted largest-first
-    from the data
+    themes; all chrome threaded through t.ink / t.inkSoft / t.grid'
+  - Columns sorted largest-first from the data; data block in the adaptable records
+    form with role constants
   weaknesses:
-  - 'VQ-01 (dark): the on-segment value labels are filled with t.pageBg, so in the
-    dark render they are near-black (#1A1A17) on the blue Services and green Software
-    fills and read with low contrast → a label color that follows the fill (light
-    text, e.g. #FAF8F1, on these mid-dark fills in both themes). Likely cause: .attr("fill",
-    t.pageBg) on text.segment-label.'
-  - 'Suggestion: list the legend in the stacking order (Support at top, Software at
-    bottom) so it reads in the same order as the bars.'
-  - 'Suggestion: give one region a product mix that differs from the others so the
-    segment boundaries vary more across bars.'
+  - 'Suggestion: list the legend in stacking order (Support at top, Software at bottom)
+    so it reads in the same order as the bars.'
   image_description: |-
     Light render (plot-light.png):
       Background: warm off-white #FAF8F1.
-      Chrome: bold title 'marimekko-basic · javascript · d3 · anyplot.ai' centered (~30% width); rotated y title 'Share of region revenue' and 0-100% ticks; bold region names with soft-ink '$XXXM total' sub-labels under each bar; x title 'Region (bar width proportional to total revenue)'; legend Software/Hardware/Services/Support at right. All readable.
-      Data: four variable-width columns sorted North America (840), Europe (600), Asia Pacific (500), Latin America (180), each split into Software #009E73 (bottom), Hardware lavender, Services blue, Support ochre (top), with off-white separators and 10px gutters; light value labels ($420M, $180M, ...) on the larger segments, none on Latin America.
+      Chrome: bold title 'marimekko-basic · javascript · d3 · anyplot.ai' centered; rotated y title 'Share of region revenue' with 0-100% ticks; bold region names over soft-ink '$XXXM total' sub-labels centered under each bar; x title 'Region (bar width proportional to total revenue)'; legend Software/Hardware/Services/Support at right. All readable.
+      Data: four variable-width columns North America (840), Europe (600), Asia Pacific (500), Latin America (180), each split into Software #009E73 (bottom), Hardware lilac, Services blue, Support ochre (top) with off-white separators and 10 px gutters. Value labels on larger segments: off-white on green and blue, near-black on lilac; Latin America and thin Support segments unlabeled.
       Legibility verdict: PASS
 
     Dark render (plot-dark.png):
       Background: warm near-black #1A1A17.
       Chrome: title, axis titles, ticks, region names, totals and legend in light ink; no dark-on-dark chrome.
-      Data: categorical colors identical to the light render; separators now dark. The value labels flip to near-black and read with low contrast on the blue and green fills (VQ-01 defect), though still decipherable.
-      Legibility verdict: PASS (chrome); on-segment labels weak
+      Data: categorical colors identical to the light render; separators dark. Value labels identical to light (off-white on green/blue, near-black on lilac), all with good contrast.
+      Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
-      score: 29
+      score: 30
       max: 30
       items:
       - id: VQ-01
         name: Text Legibility
-        score: 7
+        score: 8
         max: 8
         passed: true
         comment: All sizes explicit (title 22px, axis titles 16px, ticks/legend 14px,
-          value labels 16px bold) and chrome readable in both themes; the on-segment
-          value labels use the page color, so in the dark render they are near-black
-          on the blue and green fills and read weakly (defect line)
+          labels 16px bold); value labels pick dark or light text from the fill's
+          lab lightness and read well in both themes
       - id: VQ-02
         name: No Overlap
         score: 6
@@ -75,8 +68,8 @@ review:
         score: 6
         max: 6
         passed: true
-        comment: Segments separated by page-colored strokes; value labels only on
-          segments that hold them; legend swatches match the fills in both themes
+        comment: Segments separated by page-colored strokes; labels only on segments
+          that hold them; legend swatches match the fills in both themes
       - id: VQ-04
         name: Color Accessibility
         score: 2
@@ -88,24 +81,24 @@ review:
         score: 4
         max: 4
         passed: true
-        comment: Bars fill the plot area, legend sits in the right margin, nothing
-          clipped; canvas gate passed
+        comment: Bars fill the plot area, legend in the right margin, nothing clipped;
+          canvas gate passed
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
         max: 2
         passed: true
-        comment: 'Y: ''Share of region revenue'' with % ticks; X: ''Region (bar width
-          proportional to total revenue)'' explains the width encoding'
+        comment: Y 'Share of region revenue' with % ticks; X title explains the width
+          encoding
       - id: VQ-07
         name: Palette Compliance
         score: 2
         max: 2
         passed: true
-        comment: 'Software = #009E73, then canonical Imprint order; identical across
-          themes; backgrounds #FAF8F1 / #1A1A17'
+        comment: 'Software = #009E73, canonical Imprint order, identical across themes;
+          backgrounds #FAF8F1 / #1A1A17'
     design_excellence:
-      score: 11
+      score: 12
       max: 20
       items:
       - id: DE-01
@@ -113,15 +106,15 @@ review:
         score: 5
         max: 8
         passed: true
-        comment: Two-tier x labels (bold region name over a soft-ink '$XXXM total'
-          line) give a typographic hierarchy beyond the baseline
+        comment: Two-tier x labels (bold region name over soft-ink total line) give
+          a typographic hierarchy beyond the baseline
       - id: DE-02
         name: Visual Refinement
-        score: 3
+        score: 4
         max: 6
         passed: true
-        comment: 10px gutters between columns built into the tiling and page-colored
-          segment separators make the columns read as distinct bars
+        comment: 10 px gutters built into the tiling and page-colored separators make
+          columns read as distinct bars
       - id: DE-03
         name: Data Storytelling
         score: 3
@@ -144,9 +137,8 @@ review:
         score: 4
         max: 4
         passed: true
-        comment: Widths proportional to totals, full-height bars with share segments,
-          legend, value labels on larger segments, names centered under bars — all
-          C1-C5 present
+        comment: 'C1-C5 all present: proportional widths, full-height share segments,
+          legend, value labels on larger segments, names centered under bars'
       - id: SC-03
         name: Data Mapping
         score: 3
@@ -159,7 +151,7 @@ review:
         score: 3
         max: 3
         passed: true
-        comment: Title in the mandated format; legend names the four product lines
+        comment: Mandated title format; legend names the four product lines
     data_quality:
       score: 15
       max: 15
@@ -169,8 +161,7 @@ review:
         score: 6
         max: 6
         passed: true
-        comment: Four regions of very different size (840/600/500/180) and varied
-          shares show both dimensions
+        comment: Four regions of very different size and varied shares show both dimensions
       - id: DQ-02
         name: Realistic Context
         score: 5
@@ -183,9 +174,8 @@ review:
         score: 4
         max: 4
         passed: true
-        comment: 'Checked: column totals 840/600/500/180 match the sub-labels; NA
-          Software 420/840 = 50% matches the segment boundary; no Check values in
-          the spec'
+        comment: 'Checked: totals 840/600/500/180 match the sub-labels; NA Software
+          420/840 = 50% matches the boundary; no Check values in spec'
     code_quality:
       score: 10
       max: 10
@@ -195,8 +185,8 @@ review:
         score: 3
         max: 3
         passed: true
-        comment: Linear Imports→Data→Plot; marimekkoTile is the tile callback the
-          d3.treemap API asks for, regionTotal a short helper
+        comment: Linear Data -> Plot; marimekkoTile is the tile callback d3.treemap
+          asks for, regionTotal a short helper
       - id: CQ-02
         name: Reproducibility
         score: 2
@@ -223,7 +213,7 @@ review:
         passed: true
         comment: Mount-node contract, svg sized from ANYPLOT_SIZE, no transitions
     library_mastery:
-      score: 7
+      score: 8
       max: 10
       items:
       - id: LM-01
@@ -231,19 +221,19 @@ review:
         score: 4
         max: 5
         passed: true
-        comment: d3.groups + d3.hierarchy().sum() + data joins with .join(); idiomatic
-          beyond the skeleton's band-scale pattern
+        comment: d3.groups + d3.hierarchy().sum() + .join() data joins, beyond the
+          skeleton's band-scale pattern
       - id: LM-02
         name: Distinctive Features
-        score: 3
+        score: 4
         max: 5
         passed: true
-        comment: Custom treemap tile composed from d3.treemapDice and d3.treemapSlice
-          — the d3-hierarchy route to a mosaic layout
+        comment: 'Custom treemap tile composed from d3.treemapDice and d3.treemapSlice:
+          the d3-hierarchy route to a mosaic'
   verdict: APPROVED
   model: claude-opus-5-5
   criteria_version: qc-933b623afc.aqr-60cf7fd770.sg-461c4c05fa.lib-1833aa32d7
-  rendered_at: '2026-12-13T11:49:11Z'
+  rendered_at: '2026-12-13T11:56:11Z'
 impl_tags:
   dependencies: []
   techniques:
@@ -251,7 +241,9 @@ impl_tags:
   - annotations
   patterns:
   - data-generation
-  dataprep:
   - groupby-aggregation
+  dataprep:
+  - normalization
   styling:
   - publication-ready
+  - edge-highlighting
