@@ -2,9 +2,9 @@ library: echarts
 language: javascript
 specification_id: area-mountain-panorama
 created: '2026-06-30T22:41:17Z'
-updated: '2026-12-13T15:51:10Z'
+updated: '2026-12-13T15:58:18Z'
 generated_by: claude-sonnet
-workflow_run: 49129607895
+workflow_run: 49130385743
 issue: 5365
 language_version: 22.23.5
 library_version: 6.1.0
@@ -12,105 +12,89 @@ preview_url_light: https://storage.googleapis.com/anyplot-images/plots/area-moun
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/area-mountain-panorama/javascript/echarts/plot-dark.png
 preview_html_light: https://storage.googleapis.com/anyplot-images/plots/area-mountain-panorama/javascript/echarts/plot-light.html
 preview_html_dark: https://storage.googleapis.com/anyplot-images/plots/area-mountain-panorama/javascript/echarts/plot-dark.html
-quality_score: 82
+quality_score: 85
 review:
   strengths:
-  - Jagged piecewise-linear ridgeline with sharp apexes, asymmetric flanks and notches
-    — reads as alpine rock, not bell curves
+  - Jagged piecewise-linear ridgeline with sharp apexes, asymmetric flanks, notches
+    and deep cols — reads as alpine rock, not bell curves
+  - Dark solid silhouette in both themes (#0C0C0A in dark, darker than the page) standing
+    out against an Imprint-blue sky gradient
   - Matterhorn reads as the focal point through brand-green label, leader line and
     larger summit dot
-  - Real Wallis panorama with correct summit elevations; Imprint-blue sky gradient
-    behind the silhouette
-  - Staggered label heights and x-shifts keep the Pollux/Castor and Strahlhorn/Rimpfischhorn
-    clusters readable
-  - chart.convertToPixel anchors every annotation to data coordinates
+  - Leader lines end cleanly below two-line name/elevation labels; staggered heights
+    and x-shifts keep the Pollux/Castor and Strahlhorn/Rimpfischhorn clusters readable
+  - chart.convertToPixel anchors every annotation to data coordinates; linear-gradient
+    areaStyle draws the sky
   weaknesses:
-  - 'VQ-02 (both): each leader line runs up through its elevation sub-label (e.g.
-    ''45|06 m'', ''44|78 m'', ''46|34 m'') because it ends 16 px below the name baseline
-    while the elevation text starts 14 px below it → end the line below the elevation
-    text (about −14 px shorter). Likely cause: shape y2 = ly + 16 with the elevation
-    text at ly + 14, textBaseline ''top''.'
-  - 'SC-02 (dark): the area below the ridgeline is filled near-white (t.ink flips
-    to light in dark mode), so the dark render shows a light silhouette under a dark
-    sky, not the dark solid fill C2 asks for → a dark fill in both themes (e.g. a
-    fixed dark ink, with the sky lighter above it in dark mode). Likely cause: fillColor
-    = t.ink.'
-  - 'VQ-01 (both): y tick labels at 13 px and the y-axis title at 14 px sit below
-    the ECharts reference sizes (14 px ticks, 16 px axis name), and the elevation
-    sub-labels are 12 px → 14 px ticks (+1), 16 px axis name (+2), elevation labels
-    13–14 px. Likely cause: axisLabel fontSize 13, nameTextStyle fontSize 14, elevation
-    text fontSize 12.'
-  - 'Suggestion: ECharts series labels or markPoint with labelLine could carry the
-    peak annotations instead of a hand-built graphic layer.'
-  - 'Suggestion: the band between the title and the highest labels could be tightened
-    so the panorama sits higher on the canvas.'
+  - 'Suggestion: ECharts markPoint with label/labelLine on the ridge series could
+    carry the peak annotations instead of a hand-built graphic layer.'
+  - 'Suggestion: the empty band between the title and the highest labels could be
+    tightened (smaller grid top) so the panorama sits higher on the canvas.'
   image_description: |-
     Light render (plot-light.png):
-      Background: warm off-white #FAF8F1; plot area overlaid with an Imprint-blue sky gradient fading from pale blue at 4900 m to near page color at the bottom
-      Chrome: title 'Alpine Panorama · area-mountain-panorama · javascript · echarts · anyplot.ai' in dark ink, centered; y ticks 2600–4900 m and 'Elevation (m)' in soft ink; x axis hidden; faint horizontal grid — all readable
-      Data: near-black jagged silhouette with 12 labeled summits (bold names over elevations at 12 px), thin grey leader lines that cross into the elevation sub-labels; Matterhorn in #009E73 with larger dot and label
+      Background: warm off-white #FAF8F1; plot area overlaid with an Imprint-blue sky gradient fading from pale blue at 4900 m to page color at the bottom
+      Chrome: title 'Alpine Panorama · area-mountain-panorama · javascript · echarts · anyplot.ai' in dark ink, centered; y ticks 2600–4900 m with 'm' suffix and 'Elevation (m)' in soft ink; x axis hidden; faint horizontal grid — all readable
+      Data: near-black jagged silhouette with a soft ridge outline; 12 labeled summits (bold names over elevation lines), thin grey leader lines ending below the elevation labels; Matterhorn in #009E73 with larger dot and label
       Legibility verdict: PASS
 
     Dark render (plot-dark.png):
       Background: warm near-black #1A1A17; plot area with a deeper Imprint-blue sky gradient
       Chrome: title, ticks and axis title in light ink, all readable; no dark-on-dark text
-      Data: silhouette filled near-white (ink token flips), so the mountain reads light against a dark sky instead of dark; labels in light ink; Matterhorn green identical to light render
+      Data: silhouette filled near-black #0C0C0A with a light ridge outline, standing out against the blue sky; labels in light ink; Matterhorn green identical to the light render
       Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
-      score: 28
+      score: 30
       max: 30
       items:
       - id: VQ-01
         name: Text Legibility
-        score: 7
+        score: 8
         max: 8
         passed: true
-        comment: All text readable in both themes; y tick labels at 13 px and the
-          axis title at 14 px sit below the ECharts reference (14/16 px), elevation
-          sub-labels at 12 px (defect line)
+        comment: Ticks 14 px, axis title 16 px, elevation labels 14 px, peak names
+          13–15 px bold; all readable in both themes
       - id: VQ-02
         name: No Overlap
-        score: 5
+        score: 6
         max: 6
         passed: true
-        comment: Leader lines run up through the elevation sub-labels (e.g. '45|06
-          m', '44|78 m') in both renders (defect line); peak labels otherwise clear
-          of each other
+        comment: Leader lines end below the elevation labels; no text collisions;
+          clustered labels shifted apart
       - id: VQ-03
         name: Element Visibility
         score: 6
         max: 6
         passed: true
-        comment: Silhouette, summit dots and leader lines clearly visible in both
-          themes
+        comment: Silhouette, ridge outline, summit dots and leader lines clearly visible
+          in both themes; no legend
       - id: VQ-04
         name: Color Accessibility
         score: 2
         max: 2
         passed: true
         comment: Focal summit marked by green plus larger dot and label size, not
-          by hue alone; high silhouette/sky contrast
+          hue alone; high silhouette/sky contrast
       - id: VQ-05
         name: Layout & Canvas
         score: 4
         max: 4
         passed: true
-        comment: Landscape canvas well used; labels fit above the grid; nothing cut
-          off
+        comment: Landscape canvas used; labels fit above the grid; nothing cut off
+          (the band below the title is a suggestion)
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
         max: 2
         passed: true
-        comment: '''Elevation (m)'' with units; x axis hidden as the spec allows'
+        comment: '''Elevation (m)'' with unit; x axis hidden as the spec allows'
       - id: VQ-07
         name: Palette Compliance
         score: 2
         max: 2
         passed: true
-        comment: 'Matterhorn in #009E73; sky gradient from Imprint blue #4467A3; page
-          backgrounds #FAF8F1/#1A1A17; chrome from theme tokens'
+        comment: 'Matterhorn in #009E73; sky gradient from Imprint blue #4467A3; backgrounds
+          #FAF8F1/#1A1A17; chrome from theme tokens'
     design_excellence:
       score: 10
       max: 20
@@ -120,26 +104,24 @@ review:
         score: 5
         max: 8
         passed: true
-        comment: 'Typographic hierarchy beyond baseline: bold peak names over lighter
-          elevation lines, larger green anchor label, theme-tinted Imprint-blue sky
-          gradient'
+        comment: 'Beyond baseline: bold peak names over lighter elevation lines, larger
+          green anchor label, theme-tinted Imprint-blue sky gradient'
       - id: DE-02
         name: Visual Refinement
         score: 3
         max: 6
         passed: true
-        comment: Axis line and ticks removed, unit-suffixed tick labels, x axis dropped
-          for a clean photographic panorama; leader lines crossing labels hold it
-          back
+        comment: Axis line and ticks removed, unit-suffixed tick labels ('4500 m'),
+          x axis dropped for a photographic panorama
       - id: DE-03
         name: Data Storytelling
         score: 2
         max: 6
-        passed: false
+        passed: true
         comment: Matterhorn focal point is what the Notes prescribe; no further hierarchy
           chosen
     spec_compliance:
-      score: 14
+      score: 15
       max: 15
       items:
       - id: SC-01
@@ -150,26 +132,26 @@ review:
         comment: Filled panoramic ridgeline area chart with labeled peaks
       - id: SC-02
         name: Required Features
-        score: 3
+        score: 4
         max: 4
         passed: true
-        comment: 'C2 missed in the dark render: the area below the ridgeline is filled
-          with the light ink token, not a dark solid color (defect line); C1, C3,
-          C4, C5 met'
+        comment: 'C1–C5 met: jagged skyline, dark solid fill in both themes with the
+          sky behind it, leader lines with name/elevation labels staggered, Matterhorn
+          focal, y axis in m with 2600 m floor'
       - id: SC-03
         name: Data Mapping
         score: 3
         max: 3
         passed: true
         comment: Bearing on x, elevation on y; each summit apex at its listed elevation;
-          marks at their values
+          marks at their values; y ticks at round values with unit suffix
       - id: SC-04
         name: Title & Legend
         score: 3
         max: 3
         passed: true
         comment: '''Alpine Panorama · area-mountain-panorama · javascript · echarts
-          · anyplot.ai''; single series, no legend needed (N/A)'
+          · anyplot.ai''; single series, legend N/A'
     data_quality:
       score: 15
       max: 15
@@ -179,8 +161,8 @@ review:
         score: 6
         max: 6
         passed: true
-        comment: Asymmetric flanks, deep cols, notches, sub-peaks, 12 labeled summits
-          with clustered pairs
+        comment: Asymmetric flanks, deep cols, notches, unnamed sub-peaks, 12 labeled
+          summits including two clustered pairs
       - id: DQ-02
         name: Realistic Context
         score: 5
@@ -192,9 +174,9 @@ review:
         score: 4
         max: 4
         passed: true
-        comment: 'Checked the 12 labeled elevations against the spec example (Matterhorn
-          4478, Dufourspitze 4634, Weisshorn 4506 …): all match; y range 2600–4900
-          m'
+        comment: 'Checked all 12 labeled elevations against the spec example (Weisshorn
+          4506, Matterhorn 4478, Dufourspitze 4634, Liskamm 4527, Pollux 4092, Castor
+          4223 …): all match; y range 2600–4900 m'
     code_quality:
       score: 10
       max: 10
@@ -204,7 +186,8 @@ review:
         score: 3
         max: 3
         passed: true
-        comment: 'Flat top-to-bottom: data → setOption → annotation loop; no functions'
+        comment: 'Flat top-to-bottom: constants → data → setOption → annotation loop
+          (lambda passed to forEach); no wrapping functions'
       - id: CQ-02
         name: Reproducibility
         score: 2
@@ -228,7 +211,7 @@ review:
         score: 1
         max: 1
         passed: true
-        comment: 'Renders into #container, animation: false, current API'
+        comment: 'Renders into #container, animation: false, current ECharts 6 API'
     library_mastery:
       score: 5
       max: 10
@@ -239,28 +222,28 @@ review:
         max: 5
         passed: true
         comment: Line series with areaStyle draws the data; annotations hand-placed
-          through the graphic component rather than series label/markPoint
+          in the graphic component (library default)
       - id: LM-02
         name: Distinctive Features
         score: 2
         max: 5
-        passed: false
+        passed: true
         comment: ECharts linear-gradient areaStyle for the sky and chart.convertToPixel
-          to anchor the graphic annotations to data coordinates
+          anchoring the graphic annotations to data coordinates
   verdict: APPROVED
   model: claude-opus-5-5
   criteria_version: qc-933b623afc.aqr-60cf7fd770.sg-461c4c05fa.lib-567e6a01f7
-  rendered_at: '2026-12-13T15:48:04Z'
+  rendered_at: '2026-12-13T15:55:02Z'
 impl_tags:
   dependencies: []
   techniques:
   - annotations
   - layer-composition
-  - hover-tooltips
   - html-export
-  patterns: []
+  patterns:
+  - iteration-over-groups
   dataprep: []
   styling:
   - gradient-fill
   - minimal-chrome
-  - grid-styling
+  - publication-ready

@@ -1,7 +1,7 @@
 // anyplot.ai
 // area-cumulative-flow: Cumulative Flow Diagram for Workflow Analytics
 // Library: echarts 6.1.0 | JavaScript 22.23.5
-// Quality: 87/100 | Updated: 2026-12-13
+// Quality: 88/100 | Updated: 2026-12-13
 
 const t = window.ANYPLOT_TOKENS;
 
@@ -112,7 +112,7 @@ chart.setOption({
     name: DATE,
     nameLocation: "middle",
     nameGap: 40,
-    nameTextStyle: { color: t.inkSoft, fontSize: 14 },
+    nameTextStyle: { color: t.inkSoft, fontSize: 16 },
     axisLabel: { color: t.inkSoft, fontSize: 13 },
     axisLine: { lineStyle: { color: t.inkSoft } },
     axisTick: { show: false },
@@ -123,7 +123,7 @@ chart.setOption({
     name: COUNT,
     nameLocation: "middle",
     nameGap: 60,
-    nameTextStyle: { color: t.inkSoft, fontSize: 14 },
+    nameTextStyle: { color: t.inkSoft, fontSize: 16 },
     axisLabel: { color: t.inkSoft, fontSize: 13 },
     axisLine: { show: false },
     axisTick: { show: false },
