@@ -2,55 +2,62 @@ library: echarts
 language: javascript
 specification_id: nyquist-basic
 created: '2026-06-17T22:54:49Z'
-updated: '2026-06-17T23:15:32Z'
+updated: '2026-12-13T20:59:17Z'
 generated_by: claude-sonnet
-workflow_run: 27723925645
+workflow_run: 49162206941
 issue: 4412
-language_version: 22.22.3
-library_version: 5.5.1
+language_version: 22.23.5
+library_version: 6.1.0
 preview_url_light: https://storage.googleapis.com/anyplot-images/plots/nyquist-basic/javascript/echarts/plot-light.png
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/nyquist-basic/javascript/echarts/plot-dark.png
 preview_html_light: https://storage.googleapis.com/anyplot-images/plots/nyquist-basic/javascript/echarts/plot-light.html
 preview_html_dark: https://storage.googleapis.com/anyplot-images/plots/nyquist-basic/javascript/echarts/plot-dark.html
-quality_score: 90
+quality_score: 82
 review:
   strengths:
-  - 'Complete spec compliance: all six required features (critical point, unit circle,
-    frequency annotations, direction arrows, 1:1 aspect ratio, correct axis labels)
-    implemented correctly'
-  - Mathematically correct Nyquist curve for G(s)=1/(s(s+1)(s+2)); gain crossover
-    at ω≈√2 verified; stable system correctly shown not encircling (-1,0)
-  - 'Excellent Imprint palette discipline: brand green for primary curve, semantic
-    matte red (palette[4]) for critical point, Imprint blue (palette[2]) for frequency
-    markers'
-  - Theme-adaptive chrome throughout both renders using t.ink / t.inkSoft / t.grid
-    tokens — dark render fully readable with no dark-on-dark failures
-  - symbolRotate callback using tangent vector math for automatic arrow direction
-    is an elegant ECharts-specific technique
+  - Mathematically correct G(s)=1/(s(s+1)(s+2)) response from 500 log-spaced points;
+    the real-axis crossing at -1/6 is visible clear of the critical point
+  - Three direction arrows use ECharts' built-in arrow symbol with a symbolRotate
+    callback that follows the curve tangent, so each points toward increasing frequency
+  - Frequency labels get a per-point position (right/top/bottom) so none collides
+    with the curve, the arrows or each other
+  - Equal 3.5-unit spans on a square canvas keep the unit circle round; the dashed
+    55 % opacity circle stays subordinate to the green curve
+  - Theme tokens drive all chrome; both renders have readable title, ticks and axis
+    labels; hover tooltip gives Re/Im values in the HTML
   weaknesses:
-  - Frequency annotation labels for 1, 2, and 5 rad/s are crowded near the real-axis
-    crossing — use offset tuning or move 5 rad/s label to a less congested position
-  - Direction arrow at arrowIndices[0] (index 60, ω≈0.08 rad/s) is placed off-screen
-    (Im≈−6.2) and never visible — replace with index ~100 (ω≈0.17 rad/s) for a fully
-    visible third arrow
-  - DE-01/DE-03 could be strengthened by a markLine or callout annotation showing
-    the gain margin distance from the real-axis crossing (−0.167) to the critical
-    point (−1)
+  - 'VQ-01 (dark): the bold "(-1, 0)" label in matte red #AE3030 on the #1A1A17 surface
+    has low contrast (about 2.4:1) and reads weakly → keep the red diamond but draw
+    the label in the ink token (or a lighter red tint) so it clears 4.5:1. Likely
+    cause: label.color: t.palette[4] on the Critical Point series.'
+  - 'VQ-03 (dark): the five frequency markers (#4467A3, 9 px, ringed in the page color)
+    nearly vanish against the dark background and the green curve → make them stand
+    out in both themes (larger symbol about 12-14 px and a ring in the ink/inkSoft
+    token instead of pageBg). Likely cause: symbolSize: 9 and itemStyle.borderColor:
+    t.pageBg on the Frequency Markers series.'
+  - 'VQ-03 (both): the Unit Circle legend swatch shows a lavender dot in the middle
+    of the dashed gray line, a color no mark on the plot carries → the swatch should
+    match the dashed gray circle only. Likely cause: the line series'' default palette
+    color (palette[1]) drawn as the legend icon''s symbol; set itemStyle.color to
+    the circle''s color or legend icon to a plain line.'
+  - 'Suggestion: placing two of the frequency labels at the gain crossover (about
+    0.45 rad/s) and the phase crossover (sqrt(2) rad/s) would tie the labels to the
+    stability reading the spec names.'
   image_description: |-
     Light render (plot-light.png):
-      Background: Warm off-white #FAF8F1 — correct
-      Chrome: Title "nyquist-basic · javascript · echarts · anyplot.ai" bold/centered, readable; axis labels "Real" (x) and "Imaginary" (y) in bold dark ink; tick labels in secondary ink; legend text readable
-      Data: Nyquist curve in brand green #009E73; critical point (-1,0) as matte red diamond (#AE3030); frequency markers in Imprint blue (#4467A3); unit circle as dashed semi-transparent gray; direction arrows in brand green
-      Legibility verdict: PASS — all text clearly readable against warm off-white background; no light-on-light issues
+      Background: warm off-white #FAF8F1, square 2400x2400 canvas.
+      Chrome: bold centered title "nyquist-basic · javascript · echarts · anyplot.ai", legend "Nyquist Curve" / "Unit Circle" below it, bold axis titles "Real" and "Imaginary", ticks -2..1.5 and -1.75..1.75 in soft ink, subtle grid. All readable.
+      Data: brand green #009E73 Nyquist curve rising from the bottom edge near Re=-0.68 and curling into the origin, crossing the real axis near -0.17; three green arrows along it pointing toward increasing frequency; five blue #4467A3 markers labelled 0.3, 0.5, 1, 2, 5 rad/s, labels clear of the curve; matte red diamond at (-1, 0) with bold red "(-1, 0)" label; dashed gray unit circle centered at the origin, round. Legend Unit Circle swatch has a small lavender dot in the middle.
+      Legibility verdict: PASS
 
     Dark render (plot-dark.png):
-      Background: Warm near-black #1A1A17 — correct
-      Chrome: Title, axis labels, tick labels all flip to light-colored (#F0EFE8 range) and remain fully readable; no dark-on-dark failures detected; grid lines subtle and visible
-      Data: Colors identical to light render — brand green Nyquist curve, matte red critical point, Imprint blue frequency markers, semi-transparent gray unit circle
-      Legibility verdict: PASS — all text readable against near-black surface; dark-on-dark check passes
+      Background: warm near-black #1A1A17.
+      Chrome: title, legend text and axis titles flip to light ink; ticks light soft ink; grid subtle and visible. No dark-on-dark chrome.
+      Data: identical colors to the light render (green curve and arrows, blue markers, red diamond, gray dashed circle). The red "(-1, 0)" label reads weakly on the dark surface and the small blue frequency markers are hard to see; the frequency label texts themselves are readable.
+      Legibility verdict: PASS (with the weak red label noted as a VQ-01 deduction)
   criteria_checklist:
     visual_quality:
-      score: 28
+      score: 27
       max: 30
       items:
       - id: VQ-01
@@ -58,73 +65,77 @@ review:
         score: 7
         max: 8
         passed: true
-        comment: All font sizes explicitly set; slight crowding in 1/2/5 rad/s annotation
-          cluster
+        comment: 'All chrome explicitly sized and readable in both themes; the bold
+          (-1, 0) label in matte red #AE3030 reads weakly on the #1A1A17 dark surface
+          (defect line)'
       - id: VQ-02
         name: No Overlap
-        score: 5
-        max: 6
-        passed: true
-        comment: Minor crowding between 1, 2, 5 rad/s labels near real-axis crossing;
-          all readable
-      - id: VQ-03
-        name: Element Visibility
         score: 6
         max: 6
         passed: true
-        comment: 'All elements appropriately sized: curve width 2.5, critical point
-          size 18, markers size 9, arrows size 13'
+        comment: Frequency labels placed per point (right/top/bottom) and clear of
+          the curve, the arrows and each other
+      - id: VQ-03
+        name: Element Visibility
+        score: 4
+        max: 6
+        passed: false
+        comment: 'Frequency markers in #4467A3 at 9 px with a page-colored ring nearly
+          vanish on the dark curve region; the Unit Circle legend swatch carries a
+          stray lavender dot that no mark has (defect lines)'
       - id: VQ-04
         name: Color Accessibility
         score: 2
         max: 2
         passed: true
-        comment: Imprint palette, CVD-safe, adequate contrast
+        comment: Green curve, red diamond and blue markers differ in shape and hue
+          as well; no red-green sole signal
       - id: VQ-05
         name: Layout & Canvas
         score: 4
         max: 4
         passed: true
-        comment: Square canvas for 1:1 aspect ratio; axis ranges ±3.5 units both axes;
-          canvas gate passed
+        comment: Square 2400x2400 canvas, equal 3.5-unit spans on both axes so the
+          circle is round; empty upper half is permitted by the spec
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
         max: 2
         passed: true
-        comment: Real and Imaginary labels correct for Nyquist plot
+        comment: Real and Imaginary, as the Notes ask
       - id: VQ-07
         name: Palette Compliance
         score: 2
         max: 2
         passed: true
-        comment: palette[0] for curve, palette[4] semantic red for critical point,
-          palette[2] for markers; transparent bg; theme-adaptive chrome
+        comment: 'Curve #009E73, critical point on the semantic matte red, markers
+          Imprint blue; backgrounds #FAF8F1 / #1A1A17 via transparent canvas; chrome
+          from tokens'
     design_excellence:
-      score: 13
+      score: 9
       max: 20
       items:
       - id: DE-01
         name: Aesthetic Sophistication
-        score: 5
+        score: 4
         max: 8
         passed: true
-        comment: 'Intentional color hierarchy: green curve, semantic red critical
-          point, blue markers; axis lines hidden; above generic defaults'
+        comment: Style-guide baseline; clear title/axis/tick hierarchy, nothing beyond
+          it
       - id: DE-02
         name: Visual Refinement
-        score: 4
+        score: 3
         max: 6
         passed: true
-        comment: Axis lines removed, subtle grid via t.grid token, unit circle at
-          55% opacity, legend item height trimmed
+        comment: Per-point label positions chosen so each frequency label sits clear
+          of the curve; unit circle dashed at 55 % opacity so it stays subordinate
       - id: DE-03
         name: Data Storytelling
-        score: 4
+        score: 2
         max: 6
         passed: true
-        comment: Red critical point as focal element; direction arrows narrate frequency
-          sweep; green/red/blue hierarchy guides viewer
+        comment: Data displayed with the features the Notes ask for; no hierarchy
+          chosen beyond them
     spec_compliance:
       score: 15
       max: 15
@@ -134,28 +145,29 @@ review:
         score: 5
         max: 5
         passed: true
-        comment: Correct Nyquist complex-plane plot
+        comment: Nyquist plot on the complex plane; no unasked layers
       - id: SC-02
         name: Required Features
         score: 4
         max: 4
         passed: true
-        comment: Critical point marker, unit circle, frequency annotations, direction
-          arrows, 1:1 aspect ratio, correct axis labels — all present
+        comment: Critical point marker, unit circle, five frequency labels at their
+          points, three arrows along the tangent pointing toward increasing frequency,
+          1:1 aspect, Real/Imaginary labels (C1-C5 all met)
       - id: SC-03
         name: Data Mapping
         score: 3
         max: 3
         passed: true
-        comment: Real on X, imaginary on Y; 500 log-spaced points; mathematically
-          correct for G(s)=1/(s(s+1)(s+2))
+        comment: Real on x, imaginary on y, 500 log-spaced points, marks at their
+          computed values; window shows how the curve passes (-1, 0)
       - id: SC-04
         name: Title & Legend
         score: 3
         max: 3
         passed: true
-        comment: Title nyquist-basic · javascript · echarts · anyplot.ai correct;
-          legend shows Nyquist Curve and Unit Circle
+        comment: Mandated title; legend Nyquist Curve / Unit Circle; critical point
+          and frequencies directly labelled
     data_quality:
       score: 15
       max: 15
@@ -165,22 +177,23 @@ review:
         score: 6
         max: 6
         passed: true
-        comment: 'All Nyquist aspects: frequency sweep, gain/phase crossover, critical
-          point proximity, unit circle reference'
+        comment: Frequency sweep, real-axis crossing, proximity to the critical point
+          and the low-frequency asymptote all visible
       - id: DQ-02
         name: Realistic Context
         score: 5
         max: 5
         passed: true
-        comment: Canonical 3rd-order type-1 control system G(s)=1/(s(s+1)(s+2)); physically
-          meaningful stable system
+        comment: Canonical type-1 third-order loop G(s)=1/(s(s+1)(s+2))
       - id: DQ-03
         name: Appropriate Scale
         score: 4
         max: 4
         passed: true
-        comment: Correct axis ranges; phase crossover at ω≈√2 within annotated range;
-          gain margin ~6dB visible
+        comment: 'Checked: phase crossover at w=sqrt(2) gives Re=-1/6; the curve crosses
+          the real axis at about -0.17 in the render and the formula in lines 22-26
+          computes it; low-frequency asymptote at Re=-0.75 matches the curve leaving
+          the window near -0.68'
     code_quality:
       score: 10
       max: 10
@@ -190,58 +203,63 @@ review:
         score: 3
         max: 3
         passed: true
-        comment: Clean data→init→option flow; minimal logspace helper justified for
-          browser JS
+        comment: Constants -> data -> option, top to bottom; nearestIndex is a short
+          helper; symbolRotate/formatter callbacks are what ECharts asks for
       - id: CQ-02
         name: Reproducibility
         score: 2
         max: 2
         passed: true
-        comment: Fully deterministic mathematical computation
+        comment: Fully deterministic computation
       - id: CQ-03
         name: Clean Imports
         score: 2
         max: 2
         passed: true
-        comment: No imports needed; harness-provided globals used
+        comment: No imports; harness globals only
       - id: CQ-04
         name: Code Elegance
         score: 2
         max: 2
         passed: true
-        comment: Concise; symbolRotate callback clever; nearest-frequency search clean
+        comment: Compact Array.from generation, no dead code
       - id: CQ-05
         name: Output & API
         score: 1
         max: 1
         passed: true
-        comment: animation:false set; echarts.init without explicit dimensions; no
-          filesystem calls
+        comment: 'echarts.init on #container, animation: false, current ECharts 5
+          API'
     library_mastery:
-      score: 9
+      score: 6
       max: 10
       items:
       - id: LM-01
         name: Idiomatic Usage
-        score: 5
-        max: 5
-        passed: true
-        comment: Multi-series composition; emphasis disabled; tooltip with custom
-          formatter; per-series symbolSize and symbolRotate
-      - id: LM-02
-        name: Distinctive Features
         score: 4
         max: 5
         passed: true
-        comment: symbolRotate callback with tangent vector; per-data-point label override;
-          multi-series overlay for complex-plane plot
+        comment: Multi-series option composition with per-data-item label overrides
+          and series-level emphasis/tooltip config
+      - id: LM-02
+        name: Distinctive Features
+        score: 2
+        max: 5
+        passed: true
+        comment: Built-in arrow symbol with a symbolRotate callback that follows the
+          curve tangent
   verdict: APPROVED
+  model: claude-opus-5-5
+  criteria_version: qc-933b623afc.aqr-60cf7fd770.sg-461c4c05fa.lib-567e6a01f7
+  rendered_at: '2026-12-13T20:55:12Z'
 impl_tags:
   dependencies: []
   techniques:
   - annotations
+  - custom-markers
+  - layer-composition
   - html-export
-  - custom-legend
+  - hover-tooltips
   patterns:
   - data-generation
   dataprep: []
