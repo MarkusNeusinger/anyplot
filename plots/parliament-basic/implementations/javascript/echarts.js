@@ -6,19 +6,24 @@
 const t = window.ANYPLOT_TOKENS;
 const size = window.ANYPLOT_SIZE;
 
-// --- Data (in-memory, deterministic) ----------------------------------------
-// Faculty Senate composition by academic division — a semicircular "seat
-// chart" reads identically whether the body is a legislature or, as here, a
-// university senate, so we pick the non-political application from the spec.
-const divisions = [
-  { name: "Sciences", seats: 34 },
-  { name: "Engineering", seats: 26 },
-  { name: "Business", seats: 24 },
-  { name: "Social Sciences", seats: 30 },
-  { name: "Humanities", seats: 22 },
-  { name: "Health Sciences", seats: 44 },
+// Columns: set these to your data's column names
+const PARTY = "Division";  // role: party
+const SEATS = "Seats";  // role: seats
+
+// Data: Faculty Senate composition by academic division. A semicircular seat
+// chart reads the same for a legislature or a university senate; this uses
+// the non-political application from the spec.
+const data = [
+  { [PARTY]: "Sciences", [SEATS]: 34 },
+  { [PARTY]: "Engineering", [SEATS]: 26 },
+  { [PARTY]: "Business", [SEATS]: 24 },
+  { [PARTY]: "Social Sciences", [SEATS]: 30 },
+  { [PARTY]: "Humanities", [SEATS]: 22 },
+  { [PARTY]: "Health Sciences", [SEATS]: 44 },
 ];
-const totalSeats = divisions.reduce((sum, d) => sum + d.seats, 0);
+
+// Plot: reads only data and the constants above
+const totalSeats = data.reduce((sum, d) => sum + d[SEATS], 0);
 
 // --- Seat layout: concentric arcs, equal-density row algorithm --------------
 const outerRadius = 100;
@@ -51,11 +56,11 @@ rowRadii.forEach((radius, rowIndex) => {
 seatPositions.sort((a, b) => b.angle - a.angle);
 
 let cursor = 0;
-const seriesData = divisions.map((division, i) => {
-  const block = seatPositions.slice(cursor, cursor + division.seats);
-  cursor += division.seats;
+const seriesData = data.map((division, i) => {
+  const block = seatPositions.slice(cursor, cursor + division[SEATS]);
+  cursor += division[SEATS];
   return {
-    name: division.name,
+    name: division[PARTY],
     type: "scatter",
     data: block.map((p) => [p.x, p.y]),
     itemStyle: { color: t.palette[i], borderColor: t.pageBg, borderWidth: 1 },
@@ -135,8 +140,8 @@ chart.setOption({
     textStyle: { color: t.inkSoft, fontSize: 15 },
     itemGap: 20,
     formatter: (name) => {
-      const division = divisions.find((d) => d.name === name);
-      return division ? `${name} (${division.seats})` : name;
+      const division = data.find((d) => d[PARTY] === name);
+      return division ? `${name} (${division[SEATS]})` : name;
     },
   },
   tooltip: {
@@ -145,10 +150,10 @@ chart.setOption({
     borderColor: t.grid,
     textStyle: { color: t.ink },
     formatter: (params) => {
-      const division = divisions.find((d) => d.name === params.seriesName);
+      const division = data.find((d) => d[PARTY] === params.seriesName);
       if (!division) return "";
-      const pct = ((division.seats / totalSeats) * 100).toFixed(1);
-      return `<strong>${division.name}</strong><br/>${division.seats} seats (${pct}%)`;
+      const pct = ((division[SEATS] / totalSeats) * 100).toFixed(1);
+      return `<strong>${division[PARTY]}</strong><br/>${division[SEATS]} seats (${pct}%)`;
     },
   },
   grid: { left: gridLeft, top: gridTop, width: gridWidth, height: gridHeight },
