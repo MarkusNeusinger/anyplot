@@ -58,7 +58,7 @@ const color = d3.scaleOrdinal().domain(GROUPS).range(t.palette);
 const radius = d3
   .scaleSqrt()
   .domain([0, d3.max(data, (d) => d[BUDGET])])
-  .range([6, 95]);
+  .range([8, 112]);
 const nodes = data
   .filter((d) => d[BUDGET] != null)
   .map((d) => ({ label: d[PROJECT], value: d[BUDGET], group: d[DEPARTMENT], r: radius(d[BUDGET]) }));
@@ -66,34 +66,23 @@ const nodes = data
 // --- Force simulation: cluster by group, resolve overlap via collision -------
 const simulation = d3
   .forceSimulation(nodes)
-  .force("x", d3.forceX((d) => clusterCenters[GROUPS.indexOf(d.group)].x).strength(0.06))
-  .force("y", d3.forceY(clusterCenterY).strength(0.06))
+  .force("x", d3.forceX((d) => clusterCenters[GROUPS.indexOf(d.group)].x).strength(0.14))
+  .force("y", d3.forceY(clusterCenterY).strength(0.14))
   .force(
     "collide",
     d3
-      .forceCollide((d) => d.r + 3)
+      .forceCollide((d) => d.r + 2)
       .strength(1)
       .iterations(3)
   )
   .stop();
 
-for (let i = 0; i < 400; i += 1) {
+for (let i = 0; i < 600; i += 1) {
   simulation.tick();
   for (const d of nodes) {
     d.x = Math.max(margin.left + d.r, Math.min(width - margin.right - d.r, d.x));
     d.y = Math.max(bubbleTop + d.r, Math.min(bubbleBottom - d.r, d.y));
   }
-}
-
-// Packed clusters settle compactly near clusterCenterY, leaving unbalanced
-// whitespace above and below. Stretch the vertical spread to use the full
-// bubbleTop-bubbleBottom band; this only increases inter-node distance
-// (never shrinks it), so it cannot introduce new overlap.
-const yMin = d3.min(nodes, (d) => d.y - d.r);
-const yMax = d3.max(nodes, (d) => d.y + d.r);
-const yScale = (bubbleBottom - bubbleTop) / (yMax - yMin);
-for (const d of nodes) {
-  d.y = Math.max(bubbleTop + d.r, Math.min(bubbleBottom - d.r, bubbleTop + (d.y - yMin) * yScale));
 }
 
 // --- SVG mount ----------------------------------------------------------------
@@ -119,7 +108,13 @@ function relativeLuminance(hex) {
   const linear = (c) => (c <= 0.03928 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4);
   return 0.2126 * linear(r) + 0.7152 * linear(g) + 0.0722 * linear(b);
 }
-const labelInk = (hex) => (relativeLuminance(hex) > 0.42 ? "#1A1A17" : "#F5F4EE");
+const contrast = (a, b) => (Math.max(a, b) + 0.05) / (Math.min(a, b) + 0.05);
+const DARK_INK = "#1A1A17";
+const LIGHT_INK = "#F5F4EE";
+const labelInk = (hex) =>
+  contrast(relativeLuminance(hex), relativeLuminance(DARK_INK)) >= contrast(relativeLuminance(hex), relativeLuminance(LIGHT_INK))
+    ? DARK_INK
+    : LIGHT_INK;
 
 // Largest project per group — emphasized with a bolder stroke to reinforce
 // the size hierarchy (the "hero" bubble of each cluster).
@@ -144,7 +139,7 @@ bubble
 // paired with a smaller value line ("$118M") so magnitudes are readable
 // directly, not just relative rank.
 bubble
-  .filter((d) => d.r > 50)
+  .filter((d) => d.r >= 52)
   .append("text")
   .attr("text-anchor", "middle")
   .attr("dominant-baseline", "central")
@@ -158,8 +153,8 @@ bubble
     const valueLine = `$${d.value}M`;
     const totalLines = nameLines.length + 1;
     const longest = Math.max(...nameLines.map((l) => l.length), valueLine.length * 0.85);
-    const fontSize = Math.max(9, Math.min(15, d.r * 0.24, (d.r * 1.6) / (longest * 0.58)));
-    const valueFontSize = fontSize * 0.8;
+    const fontSize = Math.max(14, Math.min(24, d.r * 0.2, (d.r * 1.7) / (longest * 0.58)));
+    const valueFontSize = Math.max(12, fontSize * 0.85);
     const lineHeight = fontSize * 1.15;
     const sel = d3.select(this).style("font-size", `${fontSize}px`).style("font-weight", "500");
     sel
