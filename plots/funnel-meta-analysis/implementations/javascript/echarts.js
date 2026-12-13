@@ -41,7 +41,8 @@ const boundRight = summaryEffect + Z_95 * yMax;
 const xMin = Math.floor(Math.min(boundLeft, ...data.map((d) => d[EFFECT]), NULL_EFFECT) * 2) / 2;
 const xMax = Math.ceil(Math.max(boundRight, ...data.map((d) => d[EFFECT]), NULL_EFFECT) * 2) / 2;
 
-const LINE_ICON = "path://M0,5L40,5L40,9L0,9Z"; // thin bar as legend glyph for a line
+const LINE_ICON = "path://M0,5L40,5L40,9L0,9Z"; // thin bar as legend glyph for a solid line
+const DASH_ICON = "path://M0,5L11,5L11,9L0,9ZM15,5L26,5L26,9L15,9ZM30,5L40,5L40,9L30,9Z"; // dashed bar for a dashed line
 
 const chart = echarts.init(document.getElementById("container"));
 
@@ -63,14 +64,14 @@ chart.setOption({
     data: [
       { name: "Studies", icon: "circle" },
       { name: summaryLabel, icon: LINE_ICON, itemStyle: { color: t.ink } },
-      { name: "95% CI bounds", icon: LINE_ICON, itemStyle: { color: t.palette[2] } },
-      { name: `Null effect (${NULL_EFFECT})`, icon: LINE_ICON, itemStyle: { color: t.inkSoft } },
+      { name: "95% CI bounds", icon: DASH_ICON, itemStyle: { color: t.palette[2] } },
+      { name: `Null effect (${NULL_EFFECT})`, icon: DASH_ICON, itemStyle: { color: t.inkSoft } },
     ],
     bottom: 20,
     left: "center",
     itemWidth: 22,
     itemHeight: 14,
-    textStyle: { color: t.inkSoft, fontSize: 13 },
+    textStyle: { color: t.inkSoft, fontSize: 14 },
   },
 
   tooltip: {
@@ -91,12 +92,12 @@ chart.setOption({
     type: "value",
     name: EFFECT,
     nameLocation: "center",
-    nameGap: 45,
-    nameTextStyle: { color: t.inkSoft, fontSize: 14 },
+    nameGap: 48,
+    nameTextStyle: { color: t.inkSoft, fontSize: 16 },
     min: xMin,
     max: xMax,
-    axisLabel: { color: t.inkSoft, fontSize: 13 },
-    axisLine: { lineStyle: { color: t.inkSoft } },
+    axisLabel: { color: t.inkSoft, fontSize: 14 },
+    axisLine: { onZero: false, lineStyle: { color: t.inkSoft } },
     axisTick: { lineStyle: { color: t.inkSoft } },
     splitLine: { lineStyle: { color: t.grid } },
   },
@@ -105,17 +106,17 @@ chart.setOption({
     type: "value",
     name: SE,
     nameLocation: "center",
-    nameGap: 60,
-    nameTextStyle: { color: t.inkSoft, fontSize: 14 },
+    nameGap: 62,
+    nameTextStyle: { color: t.inkSoft, fontSize: 16 },
     inverse: true,
     min: 0,
     max: yMax,
     axisLabel: {
       color: t.inkSoft,
-      fontSize: 13,
+      fontSize: 14,
       formatter: (val) => val.toFixed(2),
     },
-    axisLine: { lineStyle: { color: t.inkSoft } },
+    axisLine: { onZero: false, lineStyle: { color: t.inkSoft } },
     axisTick: { lineStyle: { color: t.inkSoft } },
     splitLine: { lineStyle: { color: t.grid } },
   },
