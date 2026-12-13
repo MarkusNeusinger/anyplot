@@ -2,58 +2,48 @@ library: d3
 language: javascript
 specification_id: scatter-regression-linear
 created: '2026-08-05T13:35:07Z'
-updated: '2026-08-05T13:51:29Z'
+updated: '2026-12-13T13:44:02Z'
 generated_by: claude-sonnet
-workflow_run: 31010194230
+workflow_run: 49116430637
 issue: 1821
-language_version: 22.23.1
-library_version: 7.9.0
+language_version: 22.23.5
+library_version: 7.9.2
 preview_url_light: https://storage.googleapis.com/anyplot-images/plots/scatter-regression-linear/javascript/d3/plot-light.png
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/scatter-regression-linear/javascript/d3/plot-dark.png
 preview_html_light: https://storage.googleapis.com/anyplot-images/plots/scatter-regression-linear/javascript/d3/plot-light.html
 preview_html_dark: https://storage.googleapis.com/anyplot-images/plots/scatter-regression-linear/javascript/d3/plot-dark.html
-quality_score: 90
+quality_score: 86
 review:
   strengths:
-  - 'Redundant unit labeling from Attempt 1 is fixed: axis titles now read plainly
-    ("Advertising Spend", "Monthly Sales Revenue") with units shown once via the $XK
-    tick formatter'
-  - 'Perfect Imprint palette compliance: first series is #009E73 green, regression
-    line/CI band use Imprint palette[2], both renders have theme-correct chrome (#FAF8F1
-    / #1A1A17)'
-  - New residual-callout technique (dashed lines to the 3 largest fit deviations,
-    built via a d3 data-join on a sorted/sliced array) adds a genuine d3-idiomatic
-    storytelling layer
-  - Stats callout box now has a subtle drop-shadow filter and left accent bar instead
-    of a flat rect, showing real visual-refinement effort
-  - 'All spec-required features present: R²/r prominently displayed, regression equation
-    annotation, semi-transparent 95% CI band, scatter points at spec-recommended alpha
-    (~0.65)'
-  - 'Clean, idiomatic d3 usage: d3-scale/d3-axis/d3-shape combined with manual OLS
-    + CI math, seeded deterministic data, proper `.data().join()` patterns throughout'
-  - 'Legible, well-balanced layout in both themes: no clipped or overlapping elements,
-    legend and stats box placed in empty regions of the data space'
+  - 'All spec features present and correct: R² = 0.84 with r = 0.92, the equation
+    y = 12.2x + 243, a semi-transparent 95% CI band that narrows at the mean, points
+    at 0.65 opacity, and a solid contrasting fit line'
+  - 'Theme tokens threaded through every element: both renders are readable, and data
+    colors (#009E73 points, Imprint palette[2] fit) are identical across themes'
+  - 'Stats card hierarchy: bold R² over a softer equation line, with a palette[2]
+    accent bar linking it to the fit line and a feDropShadow filter authored in d3
+    <defs>'
+  - 'Idiomatic d3: data join for the points, d3.area/d3.line generators on one fit
+    datum, axis generators reused with tickSize(-ih) for the grid'
+  - Adaptable data block with role constants (AD_SPEND, SALES) that also drive the
+    axis titles; seeded mulberry32 keeps the data deterministic
   weaknesses:
-  - Design Excellence is improved but still incremental — the shadow/accent-bar treatment
-    on the stats box is a nice touch, but the chart's overall composition (scatter
-    + fit + CI + legend) remains a fairly standard statistical-plot layout rather
-    than a distinctive visual identity
-  - 'Library Mastery: the residual-callout lines are a good d3-specific addition,
-    but the chart could still lean further into d3''s strengths (e.g. curve interpolation,
-    richer per-datum encoding) to clearly separate itself from what other charting
-    libraries could replicate'
+  - 'Suggestion: the 95% CI band and its legend swatch are faint on the dark background;
+    a slightly higher band opacity in dark would give the band more presence.'
+  - 'Suggestion: tValue is hard-coded as 2.0; a short comment or a computed value
+    of about 1.995 for df = 68 would make the interval exact.'
   image_description: |-
     Light render (plot-light.png):
-      Background: Warm off-white, consistent with #FAF8F1 — not pure white.
-      Chrome: Bold dark title "scatter-regression-linear · javascript · d3 · anyplot.ai" centered at top. Axis titles "Advertising Spend" (x) and "Monthly Sales Revenue" (y) in dark ink; tick labels use "$XK" / "$X,XXXK" formatting so units appear exactly once (the Attempt-1 redundant "($ thousands)" title suffix has been removed). Subtle light-gray gridlines on both axes, thin domain lines at reduced opacity.
-      Data: ~70 semi-transparent green (#009E73) scatter points with a light-background stroke halo, a solid blue (Imprint palette[2]) regression line, a matching light-gray/blue 95% CI band, and three dashed residual-callout lines connecting the largest-deviation points to their fitted value. A stats callout (top-left, drop-shadow + left accent bar) shows "R² = 0.84 (r = 0.92)" and "y = 12.2x + 243" in dark text; a legend (bottom-right, in an empty data region) documents all three encodings.
-      Legibility verdict: PASS — all text is clearly readable against the light background, no overlap with data or between elements.
+      Background: Warm off-white, matching #FAF8F1; not pure white.
+      Chrome: The bold dark title "scatter-regression-linear · javascript · d3 · anyplot.ai" is centered at the top. The axis titles "Advertising Spend" (x) and "Monthly Sales Revenue" (y, rotated) use dark ink, and the tick labels read $10K-$100K and $0K-$1,800K. Gridlines are subtle and light gray, and the domain lines are muted. A stats card at the top left with a blue accent bar and soft shadow reads "R² = 0.84 (r = 0.92)" in bold over "y = 12.2x + 243". A legend at the bottom right lists Observed data, Regression fit and 95% CI band.
+      Data: 70 translucent #009E73 green points with a light halo, a solid blue (Imprint palette[2]) regression line rising from about $310K to $1,460K, and a light blue-gray CI band that is narrowest at the middle and widens at both ends. Three dashed gray lines link the largest residuals to the fit.
+      Legibility verdict: PASS
 
     Dark render (plot-dark.png):
-      Background: Warm near-black, consistent with #1A1A17 — not pure black.
-      Chrome: Same title/axis titles now rendered in light/white ink, clearly legible. Tick labels light gray, gridlines subtle light-on-dark. The stats callout uses a darker elevated panel with light text — no dark-on-dark failure.
-      Data: Scatter points, regression line, CI band, and residual-callout lines are visually identical in hue/opacity to the light render — only the chrome (background, text, grid, box) flipped, as required.
-      Legibility verdict: PASS — all text is clearly readable against the dark background; no dark-on-dark or light-on-light issues observed.
+      Background: Warm near-black, matching #1A1A17; not pure black.
+      Chrome: The title and axis titles are light, and the tick labels are light gray, all clearly readable. Gridlines are subtle. The stats card uses a dark elevated panel with light text, and the legend text is light gray. There is no dark-on-dark text.
+      Data: The point green, the blue fit line and the band hue are identical to the light render; only the chrome flipped. The band is subtler on the dark surface but still visible, and the point outlines use the dark page color.
+      Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
       score: 30
@@ -64,69 +54,74 @@ review:
         score: 8
         max: 8
         passed: true
-        comment: All font sizes explicit; readable in both themes; no overflow
+        comment: 'Title 22px, axis titles 17px, ticks and legend 14px, stats 16/15px:
+          all at or above the d3 references and readable in both themes'
       - id: VQ-02
         name: No Overlap
         score: 6
         max: 6
         passed: true
-        comment: Stats box and legend both sit in empty data regions; no collisions
+        comment: Stats card top-left and legend bottom-right sit in empty data regions;
+          no text collides with text or marks
       - id: VQ-03
         name: Element Visibility
         score: 6
         max: 6
         passed: true
-        comment: r=9 markers at 0.65 alpha well-suited to n=70 points
+        comment: r=9 markers at 0.65 opacity suit 70 points; line 4px; band and legend
+          glyphs visible in both themes
       - id: VQ-04
         name: Color Accessibility
         score: 2
         max: 2
         passed: true
-        comment: Good contrast, CVD-safe green/blue distinction
+        comment: Green points vs blue fit line are CVD-safe with good contrast
       - id: VQ-05
         name: Layout & Canvas
         score: 4
         max: 4
         passed: true
-        comment: Balanced margins, good canvas utilization, nothing cut off
+        comment: Canvas gate passed (3200x1800); plot fills the canvas with balanced
+          margins, nothing cut off
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
         max: 2
         passed: true
-        comment: Units now shown once via $XK ticks; Attempt-1 redundancy fixed
+        comment: Descriptive axis titles with units carried by the $…K tick formatter
       - id: VQ-07
         name: Palette Compliance
         score: 2
         max: 2
         passed: true
-        comment: 'First series #009E73; identical data colors across themes; correct
-          backgrounds'
+        comment: 'Points #009E73 (palette[0]), fit and band Imprint palette[2]; backgrounds
+          #FAF8F1 / #1A1A17; data colors identical across themes'
     design_excellence:
-      score: 14
+      score: 10
       max: 20
       items:
       - id: DE-01
         name: Aesthetic Sophistication
-        score: 4
+        score: 5
         max: 8
-        passed: false
-        comment: Well-configured, shadow/accent added, but still reads as a standard
-          statistical-plot composition
+        passed: true
+        comment: 'Stats card with bold R² over a softer equation line, a palette[2]
+          accent bar tying it to the fit line, rounded corners: a typographic hierarchy
+          beyond the baseline'
       - id: DE-02
         name: Visual Refinement
-        score: 5
+        score: 3
         max: 6
         passed: true
-        comment: Drop-shadow filter, rounded corners, accent bar, muted domain lines,
-          subtle grid
+        comment: Domain lines muted to 0.5 opacity, page-colored marker outlines separating
+          overlapping points, legend placed in the empty lower-right corner
       - id: DE-03
         name: Data Storytelling
-        score: 5
+        score: 2
         max: 6
         passed: true
-        comment: Fit line + CI + R² annotation + new residual callouts give a clear,
-          layered narrative
+        comment: 'Default: R² and the equation are what the Notes ask; the residual
+          callouts are an annotation layer the spec does not request and earn no credit'
     spec_compliance:
       score: 15
       max: 15
@@ -136,48 +131,54 @@ review:
         score: 5
         max: 5
         passed: true
-        comment: Scatter + linear regression + CI, exactly as specified
+        comment: Scatter with OLS line and 95% confidence band
       - id: SC-02
         name: Required Features
         score: 4
         max: 4
         passed: true
-        comment: R²/r, equation, 95% CI band, moderate alpha all present
+        comment: R² and r shown, equation shown, semi-transparent 95% CI band narrowest
+          at the mean, points at 0.65 alpha, distinct solid line, regression title;
+          C1-C4 all met
       - id: SC-03
         name: Data Mapping
         score: 3
         max: 3
         passed: true
-        comment: X=ad spend, Y=sales revenue, full data range shown
+        comment: Points at their exact values; axes cover all data with readable $K
+          ticks
       - id: SC-04
         name: Title & Legend
         score: 3
         max: 3
         passed: true
-        comment: Title format correct; legend labels match encodings
+        comment: Title format correct and mentions the regression; legend names points,
+          fit and the 95% CI band
     data_quality:
-      score: 14
+      score: 15
       max: 15
       items:
       - id: DQ-01
         name: Feature Coverage
-        score: 5
+        score: 6
         max: 6
         passed: true
-        comment: Shows fit, scatter spread, and outlier residuals
+        comment: Clear linear trend, visible scatter, a few outliers, band widening
+          toward both ends
       - id: DQ-02
         name: Realistic Context
         score: 5
         max: 5
         passed: true
-        comment: Ad spend vs. sales revenue is a neutral, realistic business scenario
+        comment: 'Advertising spend vs monthly sales revenue: neutral and plausible'
       - id: DQ-03
         name: Appropriate Scale
         score: 4
         max: 4
         passed: true
-        comment: Plausible spend/revenue ratio; redundant-unit ambiguity from Attempt
-          1 resolved
+        comment: Spend $5K-$100K and revenue $0-$1.7M plausible; checked that slope
+          12.2 and R² 0.84 follow from the generator (slope 12, noise sd 150); no
+          Check values in the spec
     code_quality:
       score: 10
       max: 10
@@ -187,34 +188,36 @@ review:
         score: 3
         max: 3
         passed: true
-        comment: Linear top-to-bottom script, no functions/classes
+        comment: Top-to-bottom script; the only function is the seeded mulberry32
+          generator
       - id: CQ-02
         name: Reproducibility
         score: 2
         max: 2
         passed: true
-        comment: Seeded mulberry32 LCG, deterministic
+        comment: Fixed-seed mulberry32
       - id: CQ-03
         name: Clean Imports
         score: 2
         max: 2
         passed: true
-        comment: Only the global d3 bundle used
+        comment: Only the d3 global
       - id: CQ-04
         name: Code Elegance
         score: 2
         max: 2
         passed: true
-        comment: Appropriate complexity, no fake UI/functionality
+        comment: Short OLS and CI math (d3 has no regression); d3.mean/d3.sum used
+          for the sums
       - id: CQ-05
         name: Output & API
         score: 1
         max: 1
         passed: true
-        comment: 'Renders into #container per the harness contract; current d3 7.9
-          API'
+        comment: 'Renders into #container sized from ANYPLOT_SIZE; current d3 7 API;
+          no animation'
     library_mastery:
-      score: 7
+      score: 6
       max: 10
       items:
       - id: LM-01
@@ -222,26 +225,34 @@ review:
         score: 4
         max: 5
         passed: true
-        comment: d3-scale/d3-axis/d3-shape used idiomatically with proper data joins
+        comment: selectAll().data().join() for the points, d3.area/d3.line generators
+          on one datum, axis generators reused with tickSize(-ih) for gridlines
       - id: LM-02
         name: Distinctive Features
-        score: 3
+        score: 2
         max: 5
-        passed: false
-        comment: New residual-callout join is d3-specific, but overall chart still
-          broadly replicable
+        passed: true
+        comment: SVG <defs> feDropShadow filter authored through d3 for the stats
+          card
   verdict: APPROVED
+  model: claude-opus-5-5
+  criteria_version: qc-933b623afc.aqr-60cf7fd770.sg-461c4c05fa.lib-1833aa32d7
+  rendered_at: '2026-12-13T13:40:33Z'
 impl_tags:
   dependencies: []
   techniques:
+  - regression-line
+  - confidence-band
   - annotations
-  - custom-legend
-  - layer-composition
+  - manual-legend
+  - svg-filters
   patterns:
   - data-generation
+  - seeded-prng
   dataprep:
   - regression
+  - confidence-interval
   styling:
   - alpha-blending
-  - edge-highlighting
-  - publication-ready
+  - drop-shadow
+  - theme-tokens

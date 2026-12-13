@@ -1,7 +1,7 @@
 // anyplot.ai
 // scatter-hr-diagram: Hertzsprung-Russell Diagram
 // Library: d3 7.9.2 | JavaScript 22.23.5
-// Quality: 81/100 | Updated: 2026-12-13
+// Quality: 86/100 | Updated: 2026-12-13
 
 //# anyplot-orientation: landscape
 const t = window.ANYPLOT_TOKENS;
@@ -27,7 +27,7 @@ const spectralTypeFromTemp = (temp) => SPECTRAL_CLASSES[SPECTRAL_MIN_K.findIndex
 
 // Columns: set these to your data's column names
 const TEMPERATURE = "Surface Temperature (K)"; // role: temperature
-const LUMINOSITY = "Luminosity (L / L_sun)"; // role: luminosity
+const LUMINOSITY = "Luminosity (L / L☉)"; // role: luminosity
 const SPECTRAL = "Spectral type"; // role: spectral_type
 const REGION = "Region"; // role: region
 const NAME = "Star"; // role: star_name
@@ -223,16 +223,19 @@ if (sun) {
     .attr("fill", t.ink)
     .style("font-size", "15px")
     .style("font-weight", "600")
+    .attr("stroke", t.pageBg)
+    .attr("stroke-width", 4)
+    .attr("paint-order", "stroke")
     .text(sun[NAME]);
 }
 
 // Spectral-type legend
 const legendItems = types.filter((type) => classLegend[type] || !(type in classColors));
-const legendX = iw - 175;
-const legendY = -118;
+const legendX = iw + 36;
+const legendY = 40;
 g.append("text")
   .attr("x", legendX)
-  .attr("y", legendY - 12)
+  .attr("y", legendY - 22)
   .attr("fill", t.inkSoft)
   .style("font-size", "13px")
   .style("font-weight", "600")
