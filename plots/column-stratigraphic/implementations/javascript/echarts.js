@@ -15,80 +15,92 @@ const GRID = t.grid; // gridlines
 // hatch stays legible on the saturated Imprint fills on both surfaces.
 const DECAL_INK = theme === "dark" ? "rgba(240,239,232,0.82)" : "rgba(26,26,23,0.80)";
 
-// --- Lithology key ----------------------------------------------------------
-// Each rock type pairs an Imprint hue with a decal approximating the standard
-// FGDC/USGS map symbol (dots = sandstone, dashes = shale, brick = limestone,
-// diagonal = siltstone, pebbles = conglomerate, fine laminae = mudstone).
-// Brand green (#009E73) anchors the first lithology; the semantic-red slot is
-// skipped — these are neutral earth categories.
-function decalFor(kind) {
-  switch (kind) {
-    case "dots": // sandstone — stipple
-      return { symbol: "circle", color: DECAL_INK, symbolSize: 0.4, dashArrayX: [6, 6], dashArrayY: [6, 6] };
-    case "hdash": // shale — broken horizontal dashes
-      return { symbol: "rect", color: DECAL_INK, symbolSize: 0.85, dashArrayX: [26, 16], dashArrayY: [6, 20] };
-    case "brick": // limestone — staggered blocks
-      return { symbol: "rect", color: DECAL_INK, symbolSize: 0.9,
-               dashArrayX: [[16, 5], [16, 5]], dashArrayY: [11, 5], maxTileWidth: 40, maxTileHeight: 32 };
-    case "diagonal": // siltstone — diagonal hatch
-      return { symbol: "line", color: DECAL_INK, dashArrayX: [1, 0], dashArrayY: [3, 8], rotation: Math.PI / 5 };
-    case "pebbles": // conglomerate — coarse clasts
-      return { symbol: "circle", color: DECAL_INK, symbolSize: 0.62, dashArrayX: [24, 18], dashArrayY: [22, 18] };
-    case "fline": // mudstone — fine continuous laminae
-      return { symbol: "rect", color: DECAL_INK, symbolSize: 0.7, dashArrayX: [44, 0], dashArrayY: [3, 12] };
-    default:
-      return { symbol: "rect", color: DECAL_INK };
-  }
-}
-
-const LITHO = {
-  Sandstone: { color: t.palette[0], decal: "dots" }, // brand green — first series
-  Shale: { color: t.palette[1], decal: "hdash" }, // lavender
-  Limestone: { color: t.palette[2], decal: "brick" }, // blue
-  Siltstone: { color: t.palette[3], decal: "diagonal" }, // ochre
-  Conglomerate: { color: t.palette[5], decal: "pebbles" }, // cyan (skip red slot 5)
-  Mudstone: { color: t.palette[6], decal: "fline" }, // rose
+// Constants
+// FGDC/USGS-style symbols: dots = sandstone, dashes = shale, brick = limestone,
+// diagonal = siltstone, pebbles = conglomerate, fine laminae = mudstone.
+const DECALS = {
+  dots: { symbol: "circle", color: DECAL_INK, symbolSize: 0.4, dashArrayX: [6, 6], dashArrayY: [6, 6] },
+  hdash: { symbol: "rect", color: DECAL_INK, symbolSize: 0.85, dashArrayX: [26, 16], dashArrayY: [6, 20] },
+  brick: {
+    symbol: "rect",
+    color: DECAL_INK,
+    symbolSize: 0.9,
+    dashArrayX: [[16, 5], [16, 5]],
+    dashArrayY: [11, 5],
+    maxTileWidth: 40,
+    maxTileHeight: 32,
+  },
+  diagonal: { symbol: "line", color: DECAL_INK, dashArrayX: [1, 0], dashArrayY: [3, 8], rotation: Math.PI / 5 },
+  pebbles: { symbol: "circle", color: DECAL_INK, symbolSize: 0.62, dashArrayX: [24, 18], dashArrayY: [22, 18] },
+  fline: { symbol: "rect", color: DECAL_INK, symbolSize: 0.7, dashArrayX: [44, 0], dashArrayY: [3, 12] },
 };
-
-// --- Data (synthetic well section, depth increasing downward) ---------------
-// Top→bottom borehole log spanning Paleocene to Late Jurassic.
-const layers = [
-  { top: 0, bottom: 42, lithology: "Sandstone", formation: "Willow Creek Fm", age: "Paleocene" },
-  { top: 42, bottom: 108, lithology: "Shale", formation: "Bearpaw Shale", age: "Late Cretaceous" },
-  { top: 108, bottom: 152, lithology: "Limestone", formation: "Niobrara Fm", age: "Late Cretaceous" },
-  { top: 152, bottom: 205, lithology: "Siltstone", formation: "Carlile Fm", age: "Late Cretaceous" },
-  { top: 205, bottom: 246, lithology: "Sandstone", formation: "Frontier Fm", age: "Late Cretaceous" },
-  { top: 246, bottom: 318, lithology: "Shale", formation: "Mowry Shale", age: "Early Cretaceous" },
-  { top: 318, bottom: 352, lithology: "Conglomerate", formation: "Dakota Cgl.", age: "Early Cretaceous" },
-  { top: 352, bottom: 418, lithology: "Limestone", formation: "Sundance Fm", age: "Late Jurassic" },
-  { top: 418, bottom: 470, lithology: "Mudstone", formation: "Morrison Fm", age: "Late Jurassic" },
-];
-const maxDepth = 470;
+const DECAL_ORDER = Object.keys(DECALS);
+// Standard symbol per rock type; an unknown rock type takes the next free symbol.
+const SYMBOL_OF = {
+  Sandstone: "dots",
+  Shale: "hdash",
+  Limestone: "brick",
+  Siltstone: "diagonal",
+  Conglomerate: "pebbles",
+  Mudstone: "fline",
+};
 const BAR_WIDTH = 300; // chart px; column width (final PNG is 2×)
+
+// Columns: set these to your data's column names
+const TOP = "Top (m)"; // role: top
+const BOTTOM = "Bottom (m)"; // role: bottom
+const LITHOLOGY = "Lithology"; // role: lithology
+const FORMATION = "Formation"; // role: formation
+const AGE = "Age"; // role: age
+
+// Data: replace this block with your own layers, one object per row (depth increasing downward)
+const data = [
+  { [TOP]: 0, [BOTTOM]: 42, [LITHOLOGY]: "Sandstone", [FORMATION]: "Willow Creek Fm", [AGE]: "Paleocene" },
+  { [TOP]: 42, [BOTTOM]: 108, [LITHOLOGY]: "Shale", [FORMATION]: "Bearpaw Shale", [AGE]: "Late Cretaceous" },
+  { [TOP]: 108, [BOTTOM]: 152, [LITHOLOGY]: "Limestone", [FORMATION]: "Niobrara Fm", [AGE]: "Late Cretaceous" },
+  { [TOP]: 152, [BOTTOM]: 205, [LITHOLOGY]: "Siltstone", [FORMATION]: "Carlile Fm", [AGE]: "Late Cretaceous" },
+  { [TOP]: 205, [BOTTOM]: 246, [LITHOLOGY]: "Sandstone", [FORMATION]: "Frontier Fm", [AGE]: "Late Cretaceous" },
+  { [TOP]: 246, [BOTTOM]: 318, [LITHOLOGY]: "Shale", [FORMATION]: "Mowry Shale", [AGE]: "Early Cretaceous" },
+  { [TOP]: 318, [BOTTOM]: 352, [LITHOLOGY]: "Conglomerate", [FORMATION]: "Dakota Cgl.", [AGE]: "Early Cretaceous" },
+  { [TOP]: 352, [BOTTOM]: 418, [LITHOLOGY]: "Limestone", [FORMATION]: "Sundance Fm", [AGE]: "Late Jurassic" },
+  { [TOP]: 418, [BOTTOM]: 470, [LITHOLOGY]: "Mudstone", [FORMATION]: "Morrison Fm", [AGE]: "Late Jurassic" },
+];
+
+// Plot: reads only data and the constants above
+const lithologies = [...new Set(data.map((d) => d[LITHOLOGY]))];
+const maxDepth = Math.max(...data.map((d) => d[BOTTOM]));
+// Palette in Imprint order; the semantic-red slot (index 4) is skipped for these neutral earth categories.
+const fills = t.palette.filter((_, i) => i !== 4);
+const styleOf = (name) => {
+  const i = lithologies.indexOf(name);
+  return {
+    color: fills[i % fills.length],
+    decal: DECALS[SYMBOL_OF[name] ?? DECAL_ORDER[i % DECAL_ORDER.length]],
+  };
+};
 
 // One stacked bar series per layer — decal + color carry the lithology; the
 // solid INK border draws the layer boundary lines.
-const barSeries = layers.map((l) => ({
-  name: l.lithology,
+const barSeries = data.map((d) => ({
+  name: d[LITHOLOGY],
   type: "bar",
   stack: "section",
   barWidth: BAR_WIDTH,
-  data: [l.bottom - l.top],
+  data: [d[BOTTOM] - d[TOP]],
   itemStyle: {
-    color: LITHO[l.lithology].color,
-    decal: decalFor(LITHO[l.lithology].decal),
+    color: styleOf(d[LITHOLOGY]).color,
+    decal: styleOf(d[LITHOLOGY]).decal,
     borderColor: INK,
     borderWidth: 2,
   },
   emphasis: { disabled: true },
 }));
 
-// --- Label overlay: a custom series in the same grid draws the formation
-// (right of column) and age/period (left of column) for each layer. -----------
+// Label overlay: a custom series in the same grid draws the formation
+// (right of column) and age/period (left of column) for each layer.
 function renderLabels(params, api) {
-  const i = params.dataIndex;
-  const l = layers[i];
-  const mid = (l.top + l.bottom) / 2;
+  const d = data[params.dataIndex];
+  const mid = (d[TOP] + d[BOTTOM]) / 2;
   const center = api.coord([0, mid]); // [centerX_px, y_px] for the single category
   const cx = center[0];
   const cy = center[1];
@@ -97,7 +109,7 @@ function renderLabels(params, api) {
   const formation = {
     type: "text",
     style: {
-      text: l.formation,
+      text: d[FORMATION],
       x: cx + half + 20,
       y: cy - 11,
       textAlign: "left",
@@ -110,7 +122,7 @@ function renderLabels(params, api) {
   const lithology = {
     type: "text",
     style: {
-      text: l.lithology,
+      text: d[LITHOLOGY],
       x: cx + half + 20,
       y: cy + 12,
       textAlign: "left",
@@ -122,7 +134,7 @@ function renderLabels(params, api) {
   const age = {
     type: "text",
     style: {
-      text: l.age,
+      text: d[AGE],
       x: cx - half - 20,
       y: cy,
       textAlign: "right",
@@ -134,7 +146,6 @@ function renderLabels(params, api) {
   return { type: "group", children: [age, formation, lithology] };
 }
 
-// --- Init -------------------------------------------------------------------
 const chart = echarts.init(document.getElementById("container"));
 
 chart.setOption({
@@ -148,7 +159,7 @@ chart.setOption({
     textStyle: { color: INK, fontSize: 22, fontWeight: "bold" },
   },
   legend: {
-    data: Object.keys(LITHO),
+    data: lithologies,
     bottom: 16,
     textStyle: { color: INK_SOFT, fontSize: 15 },
     itemWidth: 34,
@@ -182,7 +193,7 @@ chart.setOption({
       name: "labels",
       type: "custom",
       renderItem: renderLabels,
-      data: layers.map((l) => [(l.top + l.bottom) / 2]),
+      data: data.map((d) => [(d[TOP] + d[BOTTOM]) / 2]),
       silent: true,
       z: 10,
       tooltip: { show: false },
