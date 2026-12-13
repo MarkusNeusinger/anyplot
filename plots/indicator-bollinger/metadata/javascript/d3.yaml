@@ -2,9 +2,9 @@ library: d3
 language: javascript
 specification_id: indicator-bollinger
 created: '2026-09-02T01:28:08Z'
-updated: '2026-12-13T10:40:35Z'
+updated: '2026-12-13T10:46:51Z'
 generated_by: claude-sonnet
-workflow_run: 49098949762
+workflow_run: 49099616839
 issue: 3237
 language_version: 22.23.5
 library_version: 7.9.2
@@ -12,15 +12,15 @@ preview_url_light: https://storage.googleapis.com/anyplot-images/plots/indicator
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/indicator-bollinger/javascript/d3/plot-dark.png
 preview_html_light: https://storage.googleapis.com/anyplot-images/plots/indicator-bollinger/javascript/d3/plot-light.html
 preview_html_dark: https://storage.googleapis.com/anyplot-images/plots/indicator-bollinger/javascript/d3/plot-dark.html
-quality_score: 86
+quality_score: 87
 review:
   strengths:
   - 'Close price in brand green #009E73 at 3 px is the clear focal series; the band
     recedes into a 16 % lavender fill with 2.25 px edges in the same color, and the
     dashed theme-ink SMA runs midway, readable through the fill in both themes'
   - Squeeze annotation is placed from the data with d3.least on the band width, so
-    it marks where the bands actually narrow (mid-May) and keeps the price and bands
-    visible under a 5 % tint
+    it marks where the bands actually narrow and keeps price and bands visible under
+    a 5 % tint
   - Period and multiple come from WINDOW and K and are written into the legend ('20-day
     SMA', '±2σ band')
   - Rolling statistics use d3.mean and d3.deviation; the time axis is UTC (d3.scaleUtc,
@@ -28,23 +28,19 @@ review:
   - 'Both themes are correct: warm off-white and near-black surfaces, ink and soft-ink
     chrome, identical data colors'
   weaknesses:
-  - 'DQ-02 (both): the series is labelled ''Trading Date'' but its 120 dates are consecutive
-    calendar days, so Saturdays and Sundays carry prices → business days only (about
-    120 weekdays from March to mid-August). Likely cause: Date.UTC(2024, 2, 1 + i)
-    steps one calendar day per row.'
   - 'Suggestion: a slim band-width panel below the price would make the squeeze measurable
     rather than only marked.'
   image_description: |-
     Light render (plot-light.png):
       Background: warm off-white #FAF8F1 across the canvas.
-      Chrome: bold dark title 'indicator-bollinger · javascript · d3 · anyplot.ai' centered with a short brand-green rule below; axis titles 'Trading Date' and 'Closing Price (USD)' and the $180-$220 / Mar 10-Jun 16 ticks in soft ink; faint horizontal grid; borderless legend at the right (Close price, 20-day SMA, ±2σ band); italic 'Volatility squeeze' label over a faint tinted strip about May 8-18.
-      Data: close price line in #009E73 (3 px); lavender band edges and a semi-transparent lavender fill starting at the 20th day; dashed near-black SMA midway between the bands. The band is narrowest inside the tinted strip.
+      Chrome: bold dark title 'indicator-bollinger · javascript · d3 · anyplot.ai' centered with a short brand-green rule below; axis titles 'Trading Date' and 'Closing Price (USD)', ticks $180-$220 and Mar 10-Aug 11 in soft ink; faint horizontal grid; borderless legend at the right (Close price, 20-day SMA, ±2σ band); italic 'Volatility squeeze' label over a faint tinted strip about Jun 4-18.
+      Data: close line in #009E73 (3 px); lavender #C475FD band edges with a semi-transparent lavender fill starting at the 20th trading day; dashed near-black SMA midway between the bands. The band is narrowest inside the tinted strip.
       Legibility verdict: PASS
 
     Dark render (plot-dark.png):
       Background: warm near-black #1A1A17.
       Chrome: title, axis titles, ticks and legend in light ink; grid subtle but visible; the squeeze strip shows as a slightly lighter tint with a readable soft-ink label. No dark-on-dark text.
-      Data: close green and band lavender identical to the light render; the SMA flips to a light dashed line as a theme-ink reference.
+      Data: close green and band lavender identical to the light render; the SMA flips to a light dashed line as the theme-ink reference.
       Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
@@ -63,29 +59,29 @@ review:
         score: 6
         max: 6
         passed: true
-        comment: No text collides with text or data; the squeeze label sits above
-          the bands at the top of the plot
+        comment: No text collides with text or data; the squeeze label sits in empty
+          space above the bands
       - id: VQ-03
         name: Element Visibility
         score: 6
         max: 6
         passed: true
-        comment: Line weights 3 px close, 2.25 px band edges, 2 px dashed SMA suit
-          120 points; legend samples match the marks in both themes
+        comment: 3 px close, 2.25 px band edges, 2 px dashed SMA suit 120 points;
+          legend samples match the marks in both themes
       - id: VQ-04
         name: Color Accessibility
         score: 2
         max: 2
         passed: true
-        comment: Green, lavender and a dashed neutral line are told apart by hue and
-          stroke style; no red-green signal
+        comment: Green, lavender and a dashed neutral line differ by hue and stroke
+          style; no red-green signal
       - id: VQ-05
         name: Layout & Canvas
         score: 4
         max: 4
         passed: true
         comment: Plot area fills the 3200x1800 canvas with the legend in the right
-          margin; nothing cut off or overflowing
+          margin; nothing cut off
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
@@ -98,7 +94,7 @@ review:
         score: 2
         max: 2
         passed: true
-        comment: 'Close price #009E73, band Imprint position 2 lavender, SMA in the
+        comment: 'Close #009E73, band Imprint position 2 lavender #C475FD, SMA in
           theme ink; #FAF8F1 / #1A1A17 backgrounds; data colors identical across themes'
     design_excellence:
       score: 11
@@ -110,23 +106,22 @@ review:
         max: 8
         passed: true
         comment: 'Beyond the baseline: brand-green accent rule under the title and
-          a deliberate 3 / 2.25 / 2 px stroke hierarchy with an italic, soft-ink annotation
+          a deliberate 3 / 2.25 / 2 px stroke hierarchy with an italic soft-ink annotation
           tier'
       - id: DE-02
         name: Visual Refinement
         score: 3
         max: 6
         passed: true
-        comment: Borderless legend aligned to the plot top, horizontal-only grid,
-          tick labels pushed clear of the axis (dy 1.4em)
+        comment: Borderless legend aligned to the plot top, tick labels pushed clear
+          of the axis (dy 1.4em); otherwise the baseline grid and spines
       - id: DE-03
         name: Data Storytelling
         score: 3
         max: 6
         passed: true
-        comment: The close price is made the focal series by weight and brand color
-          while the bands recede into a 16 % fill; the squeeze callout itself is the
-          Notes' suggestion
+        comment: Close made the focal series by weight and brand color while the band
+          recedes into a 16 % fill; the squeeze callout itself is the Notes' suggestion
     spec_compliance:
       score: 15
       max: 15
@@ -136,22 +131,22 @@ review:
         score: 5
         max: 5
         passed: true
-        comment: Bollinger Bands overlay on one price axis
+        comment: Bollinger Bands overlaid on one price axis
       - id: SC-02
         name: Required Features
         score: 4
         max: 4
         passed: true
         comment: Prominent price line (C1), shared-color semi-transparent band (C2),
-          dashed SMA midway (C3), 20-day / ±2σ named in the legend (C4), squeeze annotation
-          that agrees with the narrowest band (C5)
+          dashed SMA midway (C3), 20-day / ±2σ in the legend (C4), squeeze annotation
+          at the narrowest band (C5)
       - id: SC-03
         name: Data Mapping
         score: 3
         max: 3
         passed: true
-        comment: Date on x, price on y; the domain spans the close and the bands;
-          monotone curves do not overshoot
+        comment: Date on x (UTC), price on y; domain spans close and bands; monotone
+          curves do not overshoot; bands start at the 20th row
       - id: SC-04
         name: Title & Legend
         score: 3
@@ -160,7 +155,7 @@ review:
         comment: Title in the mandated format; legend entries 'Close price', '20-day
           SMA', '±2σ band'
     data_quality:
-      score: 14
+      score: 15
       max: 15
       items:
       - id: DQ-01
@@ -168,22 +163,22 @@ review:
         score: 6
         max: 6
         passed: true
-        comment: Upper-band touch, lower-band rides, a squeeze and a later expansion
+        comment: Upper-band touch, lower-band ride, a squeeze and a later expansion
           are all shown
       - id: DQ-02
         name: Realistic Context
-        score: 4
+        score: 5
         max: 5
         passed: true
-        comment: Plausible neutral equity series, but the 'trading' dates run through
-          weekends (defect line)
+        comment: Plausible neutral equity series on business days only (weekends skipped),
+          labelled 'Trading Date'
       - id: DQ-03
         name: Appropriate Scale
         score: 4
         max: 4
         passed: true
-        comment: Prices $182-$216 with daily moves of a few dollars; band width 4-14
-          $ is plausible for a 20-day 2σ envelope; no Check values in the Notes
+        comment: Prices $182-$216 with daily moves of a few dollars; band width about
+          $4-$14 is plausible for a 20-day 2σ envelope; no Check values in the Notes
     code_quality:
       score: 10
       max: 10
@@ -193,7 +188,7 @@ review:
         score: 3
         max: 3
         passed: true
-        comment: Reads top to bottom; only the seeded lcg() helper
+        comment: Reads top to bottom; only the seeded lcg() generator
       - id: CQ-02
         name: Reproducibility
         score: 2
@@ -211,7 +206,8 @@ review:
         score: 2
         max: 2
         passed: true
-        comment: Rolling mean and deviation via d3.mean / d3.deviation; no fake UI
+        comment: Rolling mean and deviation via d3.mean / d3.deviation; d3.least for
+          the narrowest band; no fake UI
       - id: CQ-05
         name: Output & API
         score: 1
@@ -227,31 +223,28 @@ review:
         score: 4
         max: 5
         passed: true
-        comment: 'Above default: UTC time scale with d3.utcWeek ticks and d3.utcFormat,
-          d3.least to locate the narrowest band, generator-per-mark with datum binding'
+        comment: UTC time scale with d3.utcWeek ticks and d3.utcFormat, d3.least to
+          locate the narrowest band, generator-per-mark with datum binding
       - id: LM-02
         name: Distinctive Features
         score: 2
         max: 5
         passed: false
-        comment: d3.area with separate y0/y1 accessors draws the envelope directly
+        comment: d3.area with separate y0/y1 accessors draws the envelope straight
           from the band columns
   verdict: APPROVED
   model: claude-opus-5-5
   criteria_version: qc-933b623afc.aqr-60cf7fd770.sg-461c4c05fa.lib-1833aa32d7
-  rendered_at: '2026-12-13T10:37:28Z'
+  rendered_at: '2026-12-13T10:43:57Z'
 impl_tags:
   dependencies: []
   techniques:
   - annotations
-  - layer-composition
   - custom-legend
-  - html-export
   patterns:
   - data-generation
   dataprep:
   - rolling-window
-  - time-series
   styling:
   - alpha-blending
-  - grid-styling
+  - publication-ready
