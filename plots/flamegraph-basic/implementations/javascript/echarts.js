@@ -128,6 +128,11 @@ function labelInkFor(hex) {
   return lum > 0.5 ? "#1A1A17" : "#FAF8F1";
 }
 
+// Measured label width, so every bar that fits its name gets one.
+const LABEL_FONT = '13px -apple-system, "Segoe UI", Roboto, sans-serif';
+const measure = document.createElement("canvas").getContext("2d");
+measure.font = LABEL_FONT;
+
 const frames = rectangles.map((r) => {
   const fill = colorFor(r);
   return { value: [r.x0, r.x1, r.depth, r.name, fill, labelInkFor(fill)] };
@@ -182,7 +187,7 @@ chart.setOption({
       const width = Math.max(0, x1 - x0);
       const name = api.value(3);
       // Label only when the name plus its left inset and a safety gap fits.
-      const showLabel = width > String(name).length * 7.2 + 28;
+      const showLabel = width > measure.measureText(String(name)).width + 12 + 8;
       return {
         type: "rect",
         shape: { x: x0, y: yMid - rowHeight / 2, width: Math.max(0, width - 1), height: Math.max(0, rowHeight - 2) },
@@ -192,7 +197,7 @@ chart.setOption({
           style: {
             text: name,
             fill: api.value(5),
-            font: '13px -apple-system, "Segoe UI", Roboto, sans-serif',
+            font: LABEL_FONT,
             textAlign: "left",
             textVerticalAlign: "middle",
           },
