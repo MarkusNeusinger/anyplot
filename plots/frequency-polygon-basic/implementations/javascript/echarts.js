@@ -1,11 +1,18 @@
 // anyplot.ai
 // frequency-polygon-basic: Frequency Polygon for Distribution Comparison
-// Library: echarts 6.1.0 | JavaScript 22.23.2
-// Quality: 91/100 | Created: 2026-09-02
+// Library: echarts 6.1.0 | JavaScript 22.23.5
+// Quality: 85/100 | Updated: 2026-12-13
 
 const t = window.ANYPLOT_TOKENS;
 
-// --- Data: reaction times (ms) across three experimental conditions --------
+// Columns: set these to your data's column names
+const REACTION = "Reaction Time (ms)"; // role: values
+const CONDITION = "Condition"; // role: group
+
+const BIN_COUNT = 18;
+const LINE_STYLES = ["solid", "dashed", "dotted"];
+
+// Data: replace this block with your own records, one object per row
 function lcg(seed) {
   let state = seed;
   return () => {
@@ -26,42 +33,41 @@ function normalSamples(rand, mean, std, n) {
 }
 
 const rand = lcg(42);
-const groups = [
-  { name: "Placebo", values: normalSamples(rand, 450, 60, 300) },
-  { name: "Caffeine", values: normalSamples(rand, 400, 50, 300) },
-  { name: "Sleep-deprived", values: normalSamples(rand, 520, 80, 300) },
-];
+const data = [
+  ["Placebo", 450, 60],
+  ["Caffeine", 400, 50],
+  ["Sleep-deprived", 520, 80],
+].flatMap(([name, mean, std]) =>
+  normalSamples(rand, mean, std, 300).map((v) => ({ [CONDITION]: name, [REACTION]: v })),
+);
+
+// Plot: reads only data and the constants above
+const names = [...new Set(data.map((d) => d[CONDITION]))];
+const allValues = data.map((d) => d[REACTION]).filter((v) => v != null);
 
 // Shared bin edges across all groups so the polygons compare fairly.
-const allValues = groups.flatMap((g) => g.values);
 const dataMin = Math.min(...allValues);
 const dataMax = Math.max(...allValues);
-const binCount = 18;
-const binWidth = (dataMax - dataMin) / binCount;
-const midpoints = Array.from({ length: binCount }, (_, i) => dataMin + (i + 0.5) * binWidth);
+const binWidth = (dataMax - dataMin) / BIN_COUNT;
+const midpoints = Array.from({ length: BIN_COUNT }, (_, i) => dataMin + (i + 0.5) * binWidth);
 
-function toPolygon(values) {
-  const counts = new Array(binCount).fill(0);
-  values.forEach((v) => {
-    const idx = Math.min(binCount - 1, Math.floor((v - dataMin) / binWidth));
-    counts[idx] += 1;
-  });
+const polygons = names.map((name) => {
+  const counts = new Array(BIN_COUNT).fill(0);
+  data
+    .filter((d) => d[CONDITION] === name && d[REACTION] != null)
+    .forEach((d) => {
+      counts[Math.min(BIN_COUNT - 1, Math.floor((d[REACTION] - dataMin) / binWidth))] += 1;
+    });
   // Extend to zero at both ends so the polygon closes.
-  const points = counts.map((c, i) => [midpoints[i], c]);
-  const peakIdx = counts.indexOf(Math.max(...counts));
-  const peak = [midpoints[peakIdx], counts[peakIdx]];
-  points.unshift([midpoints[0] - binWidth, 0]);
-  points.push([midpoints[midpoints.length - 1] + binWidth, 0]);
-  return { points, peak };
-}
+  return [
+    [midpoints[0] - binWidth, 0],
+    ...counts.map((c, i) => [midpoints[i], c]),
+    [midpoints[BIN_COUNT - 1] + binWidth, 0],
+  ];
+});
 
-const lineStyles = ["solid", "dashed", "dotted"];
-const polygons = groups.map((g) => toPolygon(g.values));
-
-// --- Init --------------------------------------------------------------------
 const chart = echarts.init(document.getElementById("container"));
 
-// --- Option -------------------------------------------------------------------
 const title = "frequency-polygon-basic · javascript · echarts · anyplot.ai";
 const titleFontSize = Math.round(22 * Math.min(1, 67 / title.length));
 
@@ -76,7 +82,7 @@ chart.setOption({
     textStyle: { color: t.ink, fontSize: titleFontSize, fontWeight: 500 },
   },
   legend: {
-    data: groups.map((g) => g.name),
+    data: names,
     top: 76,
     textStyle: { color: t.ink, fontSize: 16 },
     itemWidth: 28,
@@ -96,13 +102,15 @@ chart.setOption({
   grid: { left: 100, right: 60, top: 150, bottom: 90 },
   xAxis: {
     type: "value",
-    name: "Reaction Time (ms)",
+    name: REACTION,
     nameLocation: "middle",
     nameGap: 45,
     nameTextStyle: { color: t.ink, fontSize: 18 },
-    axisLabel: { color: t.inkSoft, fontSize: 14 },
+    axisLabel: { color: t.inkSoft, fontSize: 14, showMinLabel: false, showMaxLabel: false },
     axisLine: { show: false },
     splitLine: { show: false },
+    min: midpoints[0] - 1.5 * binWidth,
+    max: midpoints[BIN_COUNT - 1] + 1.5 * binWidth,
   },
   yAxis: {
     type: "value",
@@ -114,29 +122,15 @@ chart.setOption({
     axisLine: { lineStyle: { color: t.grid, width: 1 } },
     splitLine: { lineStyle: { color: t.grid } },
   },
-  series: groups.map((g, i) => ({
-    name: g.name,
+  series: names.map((name, i) => ({
+    name,
     type: "line",
-    data: polygons[i].points,
+    data: polygons[i],
     symbol: "circle",
     symbolSize: 7,
-    lineStyle: { width: 3, type: lineStyles[i], color: t.palette[i] },
+    lineStyle: { width: 3, type: LINE_STYLES[i % LINE_STYLES.length], color: t.palette[i] },
     itemStyle: { color: t.palette[i] },
     areaStyle: { color: t.palette[i], opacity: 0.12 },
     emphasis: { focus: "series", lineStyle: { width: 4 } },
-    markPoint: {
-      symbol: "pin",
-      symbolSize: 34,
-      itemStyle: { color: t.palette[i], borderColor: t.pageBg, borderWidth: 2 },
-      label: {
-        color: t.ink,
-        fontSize: 13,
-        fontWeight: 600,
-        position: "top",
-        distance: 6,
-        formatter: () => `${Math.round(polygons[i].peak[0])} ms`,
-      },
-      data: [{ coord: polygons[i].peak }],
-    },
   })),
 });
