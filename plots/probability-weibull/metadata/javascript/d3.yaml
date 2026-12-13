@@ -2,9 +2,9 @@ library: d3
 language: javascript
 specification_id: probability-weibull
 created: '2026-06-07T23:22:07Z'
-updated: '2026-12-13T12:45:29Z'
+updated: '2026-12-13T12:52:36Z'
 generated_by: claude-sonnet
-workflow_run: 49110503515
+workflow_run: 49111317425
 issue: 4668
 language_version: 22.23.5
 library_version: 7.9.2
@@ -12,86 +12,84 @@ preview_url_light: https://storage.googleapis.com/anyplot-images/plots/probabili
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/probability-weibull/javascript/d3/plot-dark.png
 preview_html_light: https://storage.googleapis.com/anyplot-images/plots/probability-weibull/javascript/d3/plot-light.html
 preview_html_dark: https://storage.googleapis.com/anyplot-images/plots/probability-weibull/javascript/d3/plot-dark.html
-quality_score: 85
+quality_score: 88
 review:
   strengths:
-  - 'Correct Weibull paper: d3.scaleLog time axis and a linear scale in ln(-ln(1-F))
-    with a tickFormat that converts back to probability percentages'
-  - 'All required elements present and consistent: Bernard median ranks, OLS fit with
-    beta = 2.00 and eta = 3,999 h agreeing with the 63.2% crossing'
-  - Suspensions are clearly distinct (hollow crosshair vs filled green) and readable
-    in both themes
-  - Major/minor probability grid weights evoke Weibull paper; drop-shadowed parameter
-    and legend cards
-  - 'Idiomatic D3: data join with .join(), d3.line generator, axis generators, SVG
-    clipPath and feDropShadow'
+  - 'Correct Weibull probability paper: d3.scaleLog time axis and a linear scale in
+    ln(-ln(1-F)) whose tickFormat converts back to probability percentages, so the
+    Weibull model is a straight line'
+  - 'Fit and annotations agree: Bernard median ranks, closed-form OLS in Weibull coordinates
+    giving beta = 2.00 and eta = 3,999 h, and the 63.2% reference line crossing the
+    fit at about 4k on the axis'
+  - 'Suspensions read as distinct in both themes: hollow crosshair markers in inkSoft
+    against filled #009E73 failures, keyed in the legend'
+  - Legend sits in the empty lower-right region and the parameter card in the empty
+    upper-left, so no chrome covers the fit line or the points
+  - Major and minor probability grid weights (1.0 / 0.5 px) evoke Weibull paper, and
+    the dashed drop from the 63.2% crossing to the eta label makes the characteristic
+    life the focal point
+  - 'Idiomatic D3: data join with .join(), d3.line generator, axisLeft/axisBottom
+    with tickValues/tickFormat, SVG clipPath and feDropShadow defs'
   weaknesses:
-  - 'VQ-01 (light): the amber ''63.2% — Characteristic Life'' and ''eta = 3,999 h''
-    annotations (15 px, #DDCC77) sit at about 1.5:1 contrast on #FAF8F1 and read faint
-    → text in ink or inkSoft beside the amber line, keeping amber for the line itself.
-    Likely cause: text fill t.amber at lines 190 and 196.'
-  - 'VQ-02 (both): the legend card (lines 214-218) covers the top-right end of the
-    fitted line from about 5.5k to 8k h → place the legend where no data or fit line
-    runs, e.g. the empty lower-right region under the line. Likely cause: legend anchored
-    at lx = iw - 172, ly = 16, on the line''s path.'
-  - 'Suggestion: example data that wanders slightly around the fit (as real field
-    failures do) would show the goodness-of-fit reading the plot exists for; the permission
-    allows it.'
+  - 'Suggestion: example failure times that wander slightly around the fit, as field
+    data does, would show the goodness-of-fit reading the plot exists for; the spec
+    permits it.'
   - 'Suggestion: with suspensions mixed in, Johnson''s adjusted ranks are the usual
     input to Bernard''s formula; the current failure-order rank is the simpler reading
     of the Notes.'
+  - 'Suggestion: the suspension markers could use a data join like the failures instead
+    of a forEach of appends.'
   image_description: |-
     Light render (plot-light.png):
       Background: warm off-white #FAF8F1, correct.
-      Chrome: title "probability-weibull · javascript · d3 · anyplot.ai" (22 px, dark ink) centered at top; y-axis title "Cumulative Failure Probability F(t)" and x-axis title "Time to Failure (hours)" at 16 px dark ink; probability ticks 1%, 5%, 10%, 20%, 50%, 63.2%, 90%, 99% and time ticks 500, 1k, 2k, 4k, 8k at 14 px inkSoft, all readable. Parameter box top-left (beta = 2.00 (shape), eta = 3,999 h (scale)) with amber border; legend top-right (Failure, Suspended, Weibull fit) on an elevated card. Amber "63.2% — Characteristic Life" and "eta = 3,999 h" annotations are legible but faint (amber on the light page).
-      Data: 17 filled #009E73 failure circles sit on a straight blue (#4467A3) fit line from 1% at the left edge to about 97% at the right edge; amber dashed 63.2% line crosses the fit at about 4k with a dashed drop to the x axis; 3 hollow crosshair suspension markers (inkSoft) in a strip below the x tick labels at about 1.85k, 3.1k, 3.75k. The legend card covers the top-right end of the fit line (beyond the last failure). First series is #009E73.
+      Chrome: centered title "probability-weibull · javascript · d3 · anyplot.ai" (22 px, dark ink); axis titles "Cumulative Failure Probability F(t)" and "Time to Failure (hours)" at 16 px in dark ink; probability ticks 1%, 5%, 10%, 20%, 50%, 63.2%, 90%, 99% and time ticks 500, 1k, 2k, 4k, 8k at 14 px inkSoft, all readable. Upper-left parameter card (beta = 2.00 (shape), eta = 3,999 h (scale)) with an amber border; lower-right legend card (Failure, Suspended, Weibull fit) in empty space under the fit line. The "63.2% — Characteristic Life" and "eta = 3,999 h" annotations are now in dark ink beside the amber dashed lines and read clearly.
+      Data: 17 filled #009E73 failure circles sit on a straight blue fit line that runs from 1% at the left edge to about 97% at the right edge; an amber dashed 63.2% line crosses the fit at about 4k, with a dashed drop to the x axis; 3 hollow crosshair suspension markers (inkSoft) in a strip under the tick labels at about 1.85k, 3.1k and 3.75k. Nothing covers the line. The first series is #009E73.
       Legibility verdict: PASS
 
     Dark render (plot-dark.png):
       Background: warm near-black #1A1A17, correct.
-      Chrome: title, axis titles, tick labels, legend and parameter-box text all flip to light ink and read clearly; grid lines subtle light strokes; no dark-on-dark text. Amber annotations read well on the dark page.
-      Data: green failures, blue fit and amber reference lines identical to the light render; suspension markers flip to light inkSoft and stay visible. Only chrome flips.
+      Chrome: the title, axis titles, tick labels, card text and annotations all flip to light ink and read clearly; the grid is a subtle light stroke; no text is dark on dark.
+      Data: the green failures, blue fit and amber reference lines match the light render; the suspension markers flip to light inkSoft and stay visible. Only the chrome flips.
       Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
-      score: 28
+      score: 30
       max: 30
       items:
       - id: VQ-01
         name: Text Legibility
-        score: 7
+        score: 8
         max: 8
-        passed: false
-        comment: All sizes set explicitly (22/16/15/14 px), readable in both themes;
-          the amber 63.2% and eta annotations sit at about 1.5:1 contrast on the light
-          page and read faint (defect line)
+        passed: true
+        comment: All sizes set explicitly (22/16/15/14 px); all text readable in both
+          themes, the annotations in ink beside the amber lines
       - id: VQ-02
         name: No Overlap
-        score: 5
+        score: 6
         max: 6
-        passed: false
-        comment: The legend card covers the top end of the fitted line in both renders
-          (defect line); no text collisions
+        passed: true
+        comment: 'No collisions: the legend sits in the empty lower-right region and
+          the parameter card in the empty upper-left'
       - id: VQ-03
         name: Element Visibility
         score: 6
         max: 6
         passed: true
-        comment: 17 failures at r=7 px with page-colored outline, 2.5 px fit line,
-          legend glyphs match the marks in both themes
+        comment: 17 failures at r=7 px with a page-colored outline, a 2.5 px fit line,
+          legend glyphs that match the marks in both themes
       - id: VQ-04
         name: Color Accessibility
         score: 2
         max: 2
         passed: true
-        comment: Green points, blue line, amber reference distinguished by shape and
-          line style too; CVD-safe
+        comment: Green points, a blue line and an amber reference, also told apart
+          by shape and dash; CVD-safe
       - id: VQ-05
         name: Layout & Canvas
         score: 4
         max: 4
         passed: true
-        comment: Plot fills the canvas, balanced margins, no canvas-gate file
+        comment: The plot fills the canvas with balanced margins; no canvas-gate file
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
@@ -104,10 +102,10 @@ review:
         score: 2
         max: 2
         passed: true
-        comment: 'Failures #009E73, fit Imprint blue, amber anchor for the reference
-          line; backgrounds correct in both themes'
+        comment: 'Failures #009E73, the fit in Imprint blue, the amber anchor for
+          the reference line; backgrounds correct in both themes'
     design_excellence:
-      score: 11
+      score: 12
       max: 20
       items:
       - id: DE-01
@@ -115,15 +113,17 @@ review:
         score: 5
         max: 8
         passed: false
-        comment: 'Beyond baseline: amber-accented parameter card and legend card with
-          a subtle feDropShadow, weight hierarchy between card values (600) and chrome'
+        comment: 'Beyond the baseline: an amber-accented parameter card and a legend
+          card with a subtle feDropShadow, and a weight hierarchy between the card
+          values (600) and the chrome'
       - id: DE-02
         name: Visual Refinement
-        score: 3
+        score: 4
         max: 6
         passed: false
-        comment: 'Beyond baseline: major/minor probability grid weights (1.0/0.5 px)
-          mimic Weibull paper; clip path keeps the fit inside the frame'
+        comment: 'Beyond the baseline: major and minor probability grid weights (1.0
+          / 0.5 px) mimic Weibull paper, and a clip path keeps the fit inside the
+          frame'
       - id: DE-03
         name: Data Storytelling
         score: 3
@@ -140,15 +140,16 @@ review:
         score: 5
         max: 5
         passed: true
-        comment: 'Weibull probability paper: log time axis, ln(-ln(1-F)) probability
+        comment: 'Weibull probability paper: a log time axis and an ln(-ln(1-F)) probability
           axis'
       - id: SC-02
         name: Required Features
         score: 4
         max: 4
         passed: true
-        comment: 'C1-C5 all met: log/linearized axes, failures at Bernard median ranks,
-          annotated fit line, 63.2% line crossing at eta, hollow crosshair suspensions'
+        comment: 'C1-C5 all met: log and linearized axes, failures at Bernard median
+          ranks, an annotated fit line, the 63.2% line crossing at eta, hollow crosshair
+          suspensions'
       - id: SC-03
         name: Data Mapping
         score: 3
@@ -161,7 +162,8 @@ review:
         score: 3
         max: 3
         passed: true
-        comment: Mandated title format; legend keys failures, suspensions and fit
+        comment: Mandated title format; the legend keys failures, suspensions and
+          the fit
     data_quality:
       score: 15
       max: 15
@@ -171,22 +173,23 @@ review:
         score: 6
         max: 6
         passed: true
-        comment: Failures and right-censored suspensions mixed, fit, parameters, characteristic
-          life
+        comment: Failures mixed with right-censored suspensions, the fit, the parameters
+          and the characteristic life
       - id: DQ-02
         name: Realistic Context
         score: 5
         max: 5
         passed: true
-        comment: Turbine blade fatigue life in hours, neutral engineering scenario
+        comment: Turbine blade fatigue life in hours, a neutral engineering scenario
       - id: DQ-03
         name: Appropriate Scale
         score: 4
         max: 4
         passed: true
-        comment: 'Checked: fit reaches 63.2% at about 4k on the axis, agreeing with
-          eta = 3,999 h; slope from 1% at ~400 h to ~97% at ~8.1k gives beta about
-          2, agreeing with beta = 2.00 computed by OLS (lines 67-76)'
+        comment: 'Checked: the fit reaches 63.2% at about 4k on the axis, agreeing
+          with eta = 3,999 h; the slope from 1% at about 400 h to about 97% at about
+          8.1k gives beta of about 2, agreeing with the beta = 2.00 that OLS computes
+          (lines 67-76)'
     code_quality:
       score: 10
       max: 10
@@ -196,7 +199,7 @@ review:
         score: 3
         max: 3
         passed: true
-        comment: Flat top-to-bottom script; only arrow functions passed to d3 calls
+        comment: A flat top-to-bottom script; only arrow functions passed to d3 calls
           and a one-line weibullY formula
       - id: CQ-02
         name: Reproducibility
@@ -209,20 +212,21 @@ review:
         score: 2
         max: 2
         passed: true
-        comment: Uses only the d3 global and harness tokens
+        comment: Uses only the d3 global and the harness tokens
       - id: CQ-04
         name: Code Elegance
         score: 2
         max: 2
         passed: true
-        comment: Closed-form OLS via d3.sum is appropriate; no dead code
+        comment: Closed-form OLS via d3.sum is appropriate (d3 has no regression);
+          no dead code
       - id: CQ-05
         name: Output & API
         score: 1
         max: 1
         passed: true
-        comment: 'Renders into #container; harness saves PNG and HTML; current d3
-          v7 API'
+        comment: 'Renders into #container; the harness saves PNG and HTML; current
+          d3 v7 API'
     library_mastery:
       score: 6
       max: 10
@@ -231,20 +235,20 @@ review:
         name: Idiomatic Usage
         score: 4
         max: 5
-        passed: true
+        passed: false
         comment: d3.scaleLog, axisLeft/axisBottom with tickValues/tickFormat converting
-          Weibull units back to percent, d3.line generator, data join with .join()
+          Weibull units back to percent, a d3.line generator, a data join with .join()
       - id: LM-02
         name: Distinctive Features
         score: 2
         max: 5
         passed: false
-        comment: 'SVG defs: clipPath for the plot area and feDropShadow filter on
-          the cards'
+        comment: 'SVG defs: a clipPath for the plot area and an feDropShadow filter
+          on the cards'
   verdict: APPROVED
   model: claude-opus-5-5
   criteria_version: qc-933b623afc.aqr-60cf7fd770.sg-461c4c05fa.lib-1833aa32d7
-  rendered_at: '2026-12-13T12:42:13Z'
+  rendered_at: '2026-12-13T12:49:25Z'
 impl_tags:
   dependencies: []
   techniques:
@@ -254,7 +258,7 @@ impl_tags:
   - layer-composition
   - html-export
   patterns:
-  - explicit-figure
+  - data-generation
   dataprep:
   - regression
   styling:
