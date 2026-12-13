@@ -1,7 +1,7 @@
 // anyplot.ai
 // timeseries-forecast-uncertainty: Time Series Forecast with Uncertainty Band
-// Library: d3 7.9.0 | JavaScript 22.23.2
-// Quality: 89/100 | Created: 2026-09-02
+// Library: d3 7.9.2 | JavaScript 22.23.5
+// Quality: 86/100 | Updated: 2026-12-13
 
 const t = window.ANYPLOT_TOKENS;
 const { width, height } = window.ANYPLOT_SIZE;
@@ -9,56 +9,55 @@ const margin = { top: 110, right: 60, bottom: 80, left: 120 };
 const iw = width - margin.left - margin.right;
 const ih = height - margin.top - margin.bottom;
 
-// --- Data (in-memory, deterministic) ----------------------------------------
-// Monthly cloud-hosting spend: 4 years (48 months) of observed history plus a
-// 12-month forecast. The forecast series starts one month before its horizon
-// begins (index 47) so the historical and forecast lines join seamlessly.
+// Columns: set these to your data's column names
+const DATE = "Month"; // role: date
+const ACTUAL = "Actual"; // role: actual
+const FORECAST = "Forecast"; // role: forecast
+const LOWER_80 = "Lower 80%"; // role: lower_80
+const UPPER_80 = "Upper 80%"; // role: upper_80
+const LOWER_95 = "Lower 95%"; // role: lower_95
+const UPPER_95 = "Upper 95%"; // role: upper_95
+
+// Data: monthly cloud-hosting spend, 48 observed months plus a 12-month forecast
+// that starts at the last observed month so both lines join seamlessly.
 let seed = 20260902;
-function lcg() {
+const rand = () => {
   seed = (seed * 1664525 + 1013904223) % 4294967296;
   return seed / 4294967296;
-}
-function gaussian() {
-  // Box-Muller, using the deterministic LCG above.
-  const u1 = Math.max(lcg(), 1e-9);
-  const u2 = lcg();
-  return Math.sqrt(-2 * Math.log(u1)) * Math.cos(2 * Math.PI * u2);
-}
-
+};
 const historicalMonths = 48;
-const forecastHorizon = 12;
-const totalMonths = historicalMonths + forecastHorizon;
-const forecastStart = historicalMonths - 1; // last historical month == first forecast month
-
-const dates = Array.from({ length: totalMonths }, (_, i) => new Date(2023, i, 1));
-
+const totalMonths = 60;
 const base = 42000; // USD / month
-const monthlyGrowth = 190;
-const seasonalAmplitude = 2800;
-const noiseStd = 1100;
-const sigmaBase = 750; // per-step forecast-uncertainty growth
-
-function centralValue(i) {
-  return base + monthlyGrowth * i + seasonalAmplitude * Math.sin((2 * Math.PI * i) / 12 - 1.2);
-}
-
-const data = dates.map((date, i) => {
-  const central = centralValue(i);
-  const row = { date, actual: null, forecast: null, lower_80: null, upper_80: null, lower_95: null, upper_95: null };
-  if (i <= historicalMonths - 1) {
-    row.actual = Math.round(central + gaussian() * noiseStd);
+const data = Array.from({ length: totalMonths }, (_, i) => {
+  const central = base + 190 * i + 2800 * Math.sin((2 * Math.PI * i) / 12 - 1.2);
+  const row = {
+    [DATE]: new Date(Date.UTC(2023, i, 1)).toISOString(),
+    [ACTUAL]: null,
+    [FORECAST]: null,
+    [LOWER_80]: null,
+    [UPPER_80]: null,
+    [LOWER_95]: null,
+    [UPPER_95]: null,
+  };
+  if (i < historicalMonths) {
+    const u1 = Math.max(rand(), 1e-9); // Box-Muller on the seeded generator
+    const u2 = rand();
+    row[ACTUAL] = Math.round(central + Math.sqrt(-2 * Math.log(u1)) * Math.cos(2 * Math.PI * u2) * 1100);
   }
-  if (i >= forecastStart) {
-    const h = i - forecastStart;
-    const sigma = sigmaBase * Math.sqrt(h);
-    row.forecast = Math.round(central);
-    row.lower_80 = Math.round(central - 1.2816 * sigma);
-    row.upper_80 = Math.round(central + 1.2816 * sigma);
-    row.lower_95 = Math.round(central - 1.96 * sigma);
-    row.upper_95 = Math.round(central + 1.96 * sigma);
+  if (i >= historicalMonths - 1) {
+    const sigma = 750 * Math.sqrt(i - (historicalMonths - 1)); // uncertainty grows with the horizon
+    row[FORECAST] = Math.round(central);
+    row[LOWER_80] = Math.round(central - 1.2816 * sigma);
+    row[UPPER_80] = Math.round(central + 1.2816 * sigma);
+    row[LOWER_95] = Math.round(central - 1.96 * sigma);
+    row[UPPER_95] = Math.round(central + 1.96 * sigma);
   }
   return row;
 });
+
+// Plot: reads only data and the constants above
+const rows = data.filter((d) => d[DATE] != null).map((d) => ({ ...d, date: new Date(d[DATE]) }));
+const dates = rows.map((d) => d.date);
 
 // --- Colors ------------------------------------------------------------------
 const historicalColor = t.palette[0]; // brand green — observed data
@@ -69,8 +68,8 @@ const svg = d3.select("#container").append("svg").attr("width", width).attr("hei
 const g = svg.append("g").attr("transform", `translate(${margin.left},${margin.top})`);
 
 // --- Scales --------------------------------------------------------------------
-const x = d3.scaleTime().domain(d3.extent(dates)).range([0, iw]);
-const values = data.flatMap((d) => [d.actual, d.forecast, d.lower_95, d.upper_95]).filter((v) => v != null);
+const x = d3.scaleUtc().domain(d3.extent(dates)).range([0, iw]);
+const values = rows.flatMap((d) => [d[ACTUAL], d[FORECAST], d[LOWER_95], d[UPPER_95]]).filter((v) => v != null);
 const y = d3
   .scaleLinear()
   .domain([d3.min(values) * 0.97, d3.max(values) * 1.03])
@@ -88,28 +87,28 @@ g.append("g")
 // --- Confidence bands (95% wider + lighter underneath, 80% narrower + darker on top) ---
 const area95 = d3
   .area()
-  .defined((d) => d.lower_95 != null)
+  .defined((d) => d[LOWER_95] != null)
   .x((d) => x(d.date))
-  .y0((d) => y(d.lower_95))
-  .y1((d) => y(d.upper_95))
+  .y0((d) => y(d[LOWER_95]))
+  .y1((d) => y(d[UPPER_95]))
   .curve(d3.curveMonotoneX);
 
 const area80 = d3
   .area()
-  .defined((d) => d.lower_80 != null)
+  .defined((d) => d[LOWER_80] != null)
   .x((d) => x(d.date))
-  .y0((d) => y(d.lower_80))
-  .y1((d) => y(d.upper_80))
+  .y0((d) => y(d[LOWER_80]))
+  .y1((d) => y(d[UPPER_80]))
   .curve(d3.curveMonotoneX);
 
-g.append("path").datum(data).attr("d", area95).attr("fill", forecastColor).attr("fill-opacity", 0.16).attr("stroke", "none");
-g.append("path").datum(data).attr("d", area80).attr("fill", forecastColor).attr("fill-opacity", 0.32).attr("stroke", "none");
+g.append("path").datum(rows).attr("d", area95).attr("fill", forecastColor).attr("fill-opacity", 0.16).attr("stroke", "none");
+g.append("path").datum(rows).attr("d", area80).attr("fill", forecastColor).attr("fill-opacity", 0.32).attr("stroke", "none");
 
 // --- Axes ------------------------------------------------------------------
 const xAxis = g
   .append("g")
   .attr("transform", `translate(0,${ih})`)
-  .call(d3.axisBottom(x).ticks(d3.timeMonth.every(6)).tickFormat(d3.timeFormat("%b %Y")));
+  .call(d3.axisBottom(x).ticks(d3.utcMonth.every(6)).tickFormat(d3.utcFormat("%b %Y")));
 const yAxis = g.append("g").call(d3.axisLeft(y).ticks(6).tickFormat(d3.format("$,.0f")));
 
 for (const ax of [xAxis, yAxis]) {
@@ -125,7 +124,7 @@ g.append("text")
   .attr("text-anchor", "middle")
   .attr("fill", t.inkSoft)
   .style("font-size", "16px")
-  .text("Month");
+  .text(DATE);
 
 g.append("text")
   .attr("transform", "rotate(-90)")
@@ -137,19 +136,21 @@ g.append("text")
   .text("Monthly Hosting Cost (USD)");
 
 // --- Forecast-start marker ---------------------------------------------------
-const markerX = x(dates[forecastStart]);
-g.append("line")
-  .attr("x1", markerX)
-  .attr("x2", markerX)
+const forecastRows = rows.filter((d) => d[FORECAST] != null).slice(0, 1);
+const marker = g.selectAll("g.forecast-start").data(forecastRows).join("g").attr("class", "forecast-start");
+marker
+  .append("line")
+  .attr("x1", (d) => x(d.date))
+  .attr("x2", (d) => x(d.date))
   .attr("y1", 0)
   .attr("y2", ih)
   .attr("stroke", t.inkSoft)
   .attr("stroke-width", 1.5)
   .attr("stroke-dasharray", "5,5")
   .attr("opacity", 0.6);
-
-g.append("text")
-  .attr("x", markerX + 10)
+marker
+  .append("text")
+  .attr("x", (d) => x(d.date) + 10)
   .attr("y", 16)
   .attr("fill", t.inkSoft)
   .style("font-size", "13px")
@@ -158,25 +159,25 @@ g.append("text")
 // --- Lines: solid historical, dashed forecast (drawn above the bands) --------
 const lineActual = d3
   .line()
-  .defined((d) => d.actual != null)
+  .defined((d) => d[ACTUAL] != null)
   .x((d) => x(d.date))
-  .y((d) => y(d.actual))
+  .y((d) => y(d[ACTUAL]))
   .curve(d3.curveMonotoneX);
 
 const lineForecast = d3
   .line()
-  .defined((d) => d.forecast != null)
+  .defined((d) => d[FORECAST] != null)
   .x((d) => x(d.date))
-  .y((d) => y(d.forecast))
+  .y((d) => y(d[FORECAST]))
   .curve(d3.curveMonotoneX);
 
-g.append("path").datum(data).attr("d", lineForecast).attr("fill", "none").attr("stroke", forecastColor).attr("stroke-width", 3).attr("stroke-dasharray", "8,5");
-g.append("path").datum(data).attr("d", lineActual).attr("fill", "none").attr("stroke", historicalColor).attr("stroke-width", 3);
+g.append("path").datum(rows).attr("d", lineForecast).attr("fill", "none").attr("stroke", forecastColor).attr("stroke-width", 3).attr("stroke-dasharray", "8,5");
+g.append("path").datum(rows).attr("d", lineActual).attr("fill", "none").attr("stroke", historicalColor).attr("stroke-width", 3);
 
 // --- Legend (floating card, top-left of the plot area) -----------------------
 const legendItems = [
   { label: "Historical", type: "line", color: historicalColor, dash: null },
-  { label: "Forecast", type: "line", color: forecastColor, dash: "8,5" },
+  { label: FORECAST, type: "line", color: forecastColor, dash: "8,5" },
   { label: "80% confidence", type: "swatch", color: forecastColor, opacity: 0.32 },
   { label: "95% confidence", type: "swatch", color: forecastColor, opacity: 0.16 },
 ];

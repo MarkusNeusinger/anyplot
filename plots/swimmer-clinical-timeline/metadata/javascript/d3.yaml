@@ -2,9 +2,9 @@ library: d3
 language: javascript
 specification_id: swimmer-clinical-timeline
 created: '2026-06-08T06:25:35Z'
-updated: '2026-12-13T14:50:50Z'
+updated: '2026-12-13T14:58:04Z'
 generated_by: claude-sonnet
-workflow_run: 49123185371
+workflow_run: 49124057665
 issue: 4670
 language_version: 22.23.5
 library_version: 7.9.2
@@ -12,85 +12,74 @@ preview_url_light: https://storage.googleapis.com/anyplot-images/plots/swimmer-c
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/swimmer-clinical-timeline/javascript/d3/plot-dark.png
 preview_html_light: https://storage.googleapis.com/anyplot-images/plots/swimmer-clinical-timeline/javascript/d3/plot-light.html
 preview_html_dark: https://storage.googleapis.com/anyplot-images/plots/swimmer-clinical-timeline/javascript/d3/plot-dark.html
-quality_score: 83
+quality_score: 87
 review:
   strengths:
   - 'Complete swimmer plot: 20 bars sorted longest-first, arm coloring, ongoing arrows
-    in the arm color and a sectioned legend that keys arms, ongoing status and every
+    in the arm color and a sectioned legend keying arms, ongoing status and every
     event symbol'
-  - d3.symbol with Triangle/Star/Diamond/Circle types gives each event type its own
-    shape, so the events stay apart without relying on hue
-  - Event symbols carry a page-colored outline that lifts them off the translucent
-    bars in both themes
-  - Data built as one row per event and grouped with d3.group, so the plot code reads
-    only the column constants
+  - d3.symbol Triangle/Star/Diamond/Circle gives each event type its own shape, so
+    events stay apart without relying on hue
+  - Theme-aware marker outline (page color in light, ink in dark) keeps every event
+    symbol clear of the translucent bars in both renders
+  - Data built one row per event and folded into patient records with d3.group, so
+    the plot code reads only the column constants
   weaknesses:
-  - 'VQ-01 (both): tick labels at 13px (reference 14px, +1px), the x-axis title at
-    14px (reference 16px, +2px) and legend entries at 12px (reference 14px, +2px)
-    read small on the 1600px mount → 14px ticks, 16px axis title, 14px legend text.
-    Likely cause: style("font-size") values in the axis, axis-label and legend blocks.'
-  - 'VQ-03 (dark): the blue Partial Response triangles (#4467A3) sit on the dimmed
-    green and purple bars at nearly the same luminance, with a dark #1A1A17 outline,
-    so they read weakly → give the symbols a light outline in the dark theme (t.ink
-    or a lighter stroke) so they stand clear of the bar fill. Likely cause: .attr("stroke",
-    t.pageBg) on the event paths.'
-  - 'Suggestion: draw the event markers and ongoing arrows through a data join instead
-    of forEach/append loops.'
+  - 'Suggestion: draw the event markers and ongoing arrows through a data join (selectAll().data().join())
+    instead of forEach/append loops, matching the bars.'
   image_description: |-
     Light render (plot-light.png):
       Background: warm off-white #FAF8F1.
-      Chrome: bold title "swimmer-clinical-timeline · javascript · d3 · anyplot.ai" centred at the top; x-axis 0-30 with ticks every 5 and the title "Months on Treatment"; patient IDs PT-001 to PT-020 on the y axis; subtle vertical grid; dashed median line labelled "Median: 13.5 mo" in italics. All text dark and readable, legend and axis title on the small side.
-      Data: 20 horizontal bars sorted longest at top, Arm A green #009E73 and Arm B lavender #C475FD at 0.72 opacity, rounded ends; right-pointing arrows in the arm color on the six ongoing patients; blue triangles (Partial Response), ochre stars (Complete Response), red diamonds (Progressive Disease), amber circles (Adverse Event) with light outlines. Right-hand legend in three sections (Treatment Arm, Status, Events).
+      Chrome: bold 22px title "swimmer-clinical-timeline · javascript · d3 · anyplot.ai" centred at the top; x axis 0-30 ticks every 5 with "Months on Treatment" below; patient IDs PT-001 to PT-020 on the y axis; subtle vertical grid; dashed median line labelled "Median: 13.5 mo" in italics. All text dark and readable; legend text now matches the tick size.
+      Data: 20 horizontal bars sorted longest at top, Arm A #009E73 and Arm B #C475FD at 0.72 opacity with rounded ends; right-pointing arrows in the arm color on the six ongoing patients; blue triangles (Partial Response), ochre stars (Complete Response), red diamonds (Progressive Disease), amber circles (Adverse Event) with page-colored outlines. Right-hand legend in three sections (Treatment Arm, Status, Events).
       Legibility verdict: PASS
 
     Dark render (plot-dark.png):
       Background: warm near-black #1A1A17.
       Chrome: title, ticks, axis title, legend text and median label in light ink; grid subtle; legend header pills on a slightly lighter surface. No dark-on-dark text.
-      Data: same arm and event colors as the light render; bars look darker because their 0.72 opacity sits over the dark page. Event symbols have dark outlines; the blue triangles are low-contrast against the dimmed bars but still visible.
+      Data: arm and event colors identical to the light render; bars appear darker as their 0.72 opacity sits over the dark page. Event symbols now carry a light ink outline, so the blue triangles stand out clearly from the dimmed bars.
       Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
-      score: 27
+      score: 30
       max: 30
       items:
       - id: VQ-01
         name: Text Legibility
-        score: 6
+        score: 8
         max: 8
         passed: true
-        comment: 'Sizes explicitly set and readable in both themes, but below the
-          JavaScript references: x and y tick labels 13px (ref 14px), axis title 14px
-          (ref 16px), legend entries 12px (ref 14px); the legend and axis title read
-          small on the 1600px mount (defect line)'
+        comment: 'Sizes explicitly set at the D3 references: 22px title, 14px ticks
+          and legend text, 16px axis title; readable in both themes'
       - id: VQ-02
         name: No Overlap
         score: 6
         max: 6
         passed: true
-        comment: No text collisions; markers sit inside bars, median label clear of
-          the bars
+        comment: No text collisions; markers sit inside their bars, the median label
+          clears the bars and the title
       - id: VQ-03
         name: Element Visibility
-        score: 5
+        score: 6
         max: 6
         passed: true
-        comment: Bars, arrows and markers well sized for 20 rows; in the dark render
-          the blue Partial Response triangles (#4467A3) have almost the same luminance
-          as the dimmed green bars and a dark outline, so they read weakly (defect
-          line)
+        comment: Bars, arrows and markers well sized for 20 rows; event symbols take
+          a page-colored outline in light and a light ink outline in dark, so every
+          triangle stands clear of the dimmed bars
       - id: VQ-04
         name: Color Accessibility
         score: 2
         max: 2
         passed: true
-        comment: Event types carry shape and color; arms are green vs lavender, CVD-safe
+        comment: Event types carry both shape and color; arms are green vs lavender,
+          CVD-safe
       - id: VQ-05
         name: Layout & Canvas
         score: 4
         max: 4
         passed: true
-        comment: Plot fills the canvas; legend sits close in the right margin; nothing
-          cut off
+        comment: Plot fills the canvas with the sectioned legend in the right margin;
+          nothing cut off
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
@@ -103,11 +92,11 @@ review:
         score: 2
         max: 2
         passed: true
-        comment: 'Arm A #009E73, Arm B #C475FD; events take Imprint positions 3-5
-          with red for progression and the amber anchor for adverse events; #FAF8F1/#1A1A17
+        comment: 'Arm A #009E73, Arm B #C475FD; events on Imprint positions 3-5 with
+          red for progression and the amber anchor for adverse events; #FAF8F1/#1A1A17
           backgrounds and theme-correct chrome in both renders'
     design_excellence:
-      score: 11
+      score: 12
       max: 20
       items:
       - id: DE-01
@@ -116,22 +105,22 @@ review:
         max: 8
         passed: true
         comment: 'Beyond baseline: rounded translucent bars, legend grouped into three
-          sections with tinted header pills, italic median label; typography hierarchy
-          otherwise baseline'
+          titled sections on tinted header pills, italic median label as a secondary
+          text level'
       - id: DE-02
         name: Visual Refinement
-        score: 3
+        score: 4
         max: 6
         passed: true
-        comment: Domain lines removed, y tick marks dropped, vertical-only grid, page-colored
-          outlines on event symbols so they lift off the bars
+        comment: Domain lines and y tick marks dropped, vertical-only grid at the
+          5-month ticks, event symbols outlined per theme so they lift off the bars
       - id: DE-03
         name: Data Storytelling
         score: 3
         max: 6
         passed: true
-        comment: A median-duration line the implementation chose gives a focal point
-          that splits the sorted cohort; no further emphasis
+        comment: A median-duration line the implementation chose splits the sorted
+          cohort and gives a focal reference; no further emphasis
     spec_compliance:
       score: 15
       max: 15
@@ -141,28 +130,30 @@ review:
         score: 5
         max: 5
         passed: true
-        comment: 'Correct swimmer plot: one horizontal bar per patient from time zero'
+        comment: 'Correct swimmer plot: one horizontal bar per patient from time zero
+          to duration'
       - id: SC-02
         name: Required Features
         score: 4
         max: 4
         passed: true
-        comment: 'All Notes and C1-C5 present: sorted bars, distinct symbols per event,
-          ongoing arrows, arm coloring, full legend, time axis label, patient IDs'
+        comment: 'All Notes and C1-C5 present: bars sorted longest at top, distinct
+          symbol per event type, ongoing arrows, arm coloring, full legend, time-axis
+          label, patient IDs'
       - id: SC-03
         name: Data Mapping
         score: 3
         max: 3
         passed: true
-        comment: Bars run 0 to duration, markers at their event month; axis starts
-          at zero with readable ticks every 5 months
+        comment: Bars run 0 to duration, markers at their event month (no displacement);
+          x axis from zero with ticks every 5 months
       - id: SC-04
         name: Title & Legend
         score: 3
         max: 3
         passed: true
         comment: Title format correct; legend explains arms, the ongoing arrow and
-          all four event symbols; median line labelled directly
+          all four event symbols
     data_quality:
       score: 15
       max: 15
@@ -179,15 +170,17 @@ review:
         score: 5
         max: 5
         passed: true
-        comment: Simulated Phase II oncology trial with standard arm and event names
+        comment: Simulated Phase II oncology trial with standard arm and RECIST-style
+          event names; neutral
       - id: DQ-03
         name: Appropriate Scale
         score: 4
         max: 4
         passed: true
-        comment: 'Checked: every event time lies within its patient''s duration (e.g.
-          PT-007 AE at 17 < 18, PT-018 AE at 4 < 5); durations 3-28 months plausible;
-          median label 13.5 matches the 20 durations. No check values in the spec'
+        comment: 'Checked: every event time lies inside its patient''s duration (PT-007
+          AE 17 < 18, PT-018 AE 4 < 5); durations 3-28 months plausible; median label
+          13.5 matches the 20 durations (13 and 14 middle values). No check values
+          in the spec'
     code_quality:
       score: 10
       max: 10
@@ -215,7 +208,7 @@ review:
         score: 2
         max: 2
         passed: true
-        comment: Appropriate complexity, no fake UI; median computed with d3.median
+        comment: Appropriate complexity, no fake UI; median via d3.median
       - id: CQ-05
         name: Output & API
         score: 1
@@ -231,32 +224,32 @@ review:
         score: 4
         max: 5
         passed: true
-        comment: scaleBand/scaleLinear, axisBottom/axisLeft, selectAll().data().join()
-          for bars, d3.group to build patient records, d3.median and d3.format; event
-          markers and arrows appended in forEach loops instead of joins
+        comment: 'Beyond default: scaleBand/scaleLinear, axisBottom/axisLeft, selectAll().data().join()
+          for bars, d3.group to fold event rows into patient records, d3.median and
+          d3.format'
       - id: LM-02
         name: Distinctive Features
         score: 1
         max: 5
         passed: false
-        comment: d3.symbol for the event shapes is the call any D3 implementation
-          of this spec would use; nothing beyond it
+        comment: d3.symbol shapes are the call any D3 implementation of this spec
+          would use; nothing distinctive beyond it
   verdict: APPROVED
   model: claude-opus-5-5
   criteria_version: qc-933b623afc.aqr-60cf7fd770.sg-461c4c05fa.lib-1833aa32d7
-  rendered_at: '2026-12-13T14:47:10Z'
+  rendered_at: '2026-12-13T14:54:54Z'
 impl_tags:
   dependencies: []
   techniques:
   - custom-legend
-  - layer-composition
   - annotations
+  - layer-composition
   - html-export
   patterns:
   - data-generation
   - groupby-aggregation
-  - iteration-over-groups
   dataprep: []
   styling:
   - alpha-blending
-  - minimal-chrome
+  - edge-highlighting
+  - grid-styling
