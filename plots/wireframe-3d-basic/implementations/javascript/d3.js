@@ -1,7 +1,7 @@
 // anyplot.ai
 // wireframe-3d-basic: Basic 3D Wireframe Plot
-// Library: d3 7.9.0 | JavaScript 22.23.1
-// Quality: 97/100 | Created: 2026-08-04
+// Library: d3 7.9.2 | JavaScript 22.23.5
+// Quality: 86/100 | Updated: 2026-12-13
 
 const t = window.ANYPLOT_TOKENS;
 const { width, height } = window.ANYPLOT_SIZE;
@@ -9,19 +9,30 @@ const margin = { top: 130, right: 100, bottom: 90, left: 100 };
 const iw = width - margin.left - margin.right;
 const ih = height - margin.top - margin.bottom;
 
-// --- Data (in-memory, deterministic) ----------------------------------------
-// Ripple surface z = sin(sqrt(x^2 + y^2)) sampled on an evenly spaced grid.
-const GRID_N = 30;
-const AXIS_RANGE = 5.2;
+// Columns: set these to your data's column names
+const X = "X"; // role: x
+const Y = "Y"; // role: y
+const Z = "Z"; // role: z
+
+// Data: ripple surface z = sin(sqrt(x^2 + y^2)), one row per grid point; replace with your own rows
+const data = (() => {
+  const n = 30;
+  const half = 5.2;
+  const grid = d3.range(n).map((i) => -half + (2 * half * i) / (n - 1));
+  return grid.flatMap((y) => grid.map((x) => ({ [X]: x, [Y]: y, [Z]: Math.sin(Math.sqrt(x * x + y * y)) })));
+})();
+
+// Plot: reads only data and the constants above
 const Z_EXAGGERATION = 1.7; // visual-only height boost so ripples read clearly
 
-const xs = d3.range(GRID_N).map((i) => -AXIS_RANGE + (2 * AXIS_RANGE * i) / (GRID_N - 1));
-const ys = d3.range(GRID_N).map((i) => -AXIS_RANGE + (2 * AXIS_RANGE * i) / (GRID_N - 1));
-const rippleHeight = (x, y) => Math.sin(Math.sqrt(x * x + y * y));
-const zGrid = ys.map((y) => xs.map((x) => rippleHeight(x, y)));
-const zFlat = zGrid.flat();
-const zRawMin = d3.min(zFlat);
-const zRawMax = d3.max(zFlat);
+// Pivot the long rows into the grid: sorted unique x and y values, z looked up per cell
+const xs = [...new Set(data.map((d) => d[X]))].sort((a, b) => a - b);
+const ys = [...new Set(data.map((d) => d[Y]))].sort((a, b) => a - b);
+const zLookup = new Map(data.map((d) => [`${d[X]}|${d[Y]}`, d[Z]]));
+const zGrid = ys.map((y) => xs.map((x) => zLookup.get(`${x}|${y}`) ?? null));
+const zValues = data.map((d) => d[Z]).filter((v) => v != null);
+const zRawMin = d3.min(zValues);
+const zRawMax = d3.max(zValues);
 
 // --- Camera: elevation/azimuth orthographic projection ----------------------
 const ELEVATION = 38;
@@ -47,6 +58,7 @@ const depthOf = (x, y, z) => dot([x, y, z], camDir);
 // --- Grid points in view space ------------------------------------------------
 const points = zGrid.map((row, j) =>
   row.map((zRaw, i) => {
+    if (zRaw == null) return null; // a missing height leaves a gap in the mesh
     const xd = xs[i];
     const yd = ys[j];
     const zd = zRaw * Z_EXAGGERATION;
@@ -56,23 +68,23 @@ const points = zGrid.map((row, j) =>
 );
 
 const meshLines = [];
-for (let j = 0; j < GRID_N; j++) {
-  meshLines.push({ pts: points[j], depth: d3.mean(points[j], (d) => d.depth) });
+for (let j = 0; j < ys.length; j++) {
+  meshLines.push({ pts: points[j], depth: d3.mean(points[j], (d) => d?.depth) });
 }
-for (let i = 0; i < GRID_N; i++) {
+for (let i = 0; i < xs.length; i++) {
   const col = points.map((row) => row[i]);
-  meshLines.push({ pts: col, depth: d3.mean(col, (d) => d.depth) });
+  meshLines.push({ pts: col, depth: d3.mean(col, (d) => d?.depth) });
 }
 meshLines.sort((a, b) => a.depth - b.depth); // far to near — later draws sit on top
 
-const depthExtent = d3.extent(points.flat(), (d) => d.depth);
+const depthExtent = d3.extent(points.flat().filter((d) => d), (d) => d.depth);
 const opacityScale = d3.scaleLinear().domain(depthExtent).range([0.3, 0.95]).clamp(true);
 
 // --- Axis frame (floor corner behind the mesh, relative to the camera) ------
 const xMin = xs[0];
-const xMax = xs[GRID_N - 1];
+const xMax = xs[xs.length - 1];
 const yMin = ys[0];
-const yMax = ys[GRID_N - 1];
+const yMax = ys[ys.length - 1];
 const zMinScaled = zRawMin * Z_EXAGGERATION;
 const zMaxScaled = zRawMax * Z_EXAGGERATION;
 
@@ -121,8 +133,9 @@ const axisLines = [
 // column (all three axes converge there) — drop those, they're redundant
 // next to the corner anyway.
 const CORNER_GUARD = 0.15;
+const X_CORNER_GUARD = 0.33; // the X label nearest the corner would land on the mesh edge
 const xTicks = d3.ticks(xMin, xMax, 4)
-  .filter((v) => Math.abs(v - anchorX) > CORNER_GUARD * (xMax - xMin))
+  .filter((v) => Math.abs(v - anchorX) > X_CORNER_GUARD * (xMax - xMin))
   .map((v) => ({
     a: [v, anchorY, zMinScaled],
     b: [v, anchorY + outwardYSign * TICK_LEN, zMinScaled],
@@ -145,14 +158,14 @@ const zTicks = d3.ticks(zRawMin, zRawMax, 4).map((v) => ({
 }));
 
 const axisLabels = [
-  { pos: [xAxisOtherEnd, anchorY + outwardYSign * 2.4, zMinScaled], text: "X" },
-  { pos: [anchorX + outwardXSign * 2.4, yAxisOtherEnd, zMinScaled], text: "Y" },
-  { pos: [anchorX + outwardXSign * 2.4, anchorY, zMaxScaled], text: "Z" },
+  { pos: [xAxisOtherEnd, anchorY + outwardYSign * 2.4, zMinScaled], text: X },
+  { pos: [anchorX + outwardXSign * 2.4, yAxisOtherEnd, zMinScaled], text: Y },
+  { pos: [anchorX + outwardXSign * 2.4, anchorY, zMaxScaled], text: Z },
 ];
 
 // --- Fit view-space extent (mesh + axis frame + tick stubs) into the mount --
 const extentSource = [
-  ...points.flat().map((d) => [d.vx, d.vy]),
+  ...points.flat().filter((d) => d).map((d) => [d.vx, d.vy]),
   ...axisLines.flatMap(([a, b]) => [project(...a), project(...b)]),
   ...xTicks.flatMap((tk) => [project(...tk.a), project(...tk.label)]),
   ...yTicks.flatMap((tk) => [project(...tk.a), project(...tk.label)]),
@@ -177,6 +190,7 @@ const svg = d3.select("#container").append("svg").attr("width", width).attr("hei
 // --- Wireframe mesh, painted back-to-front for a plausible depth cue --------
 const line = d3
   .line()
+  .defined((d) => d)
   .x((d) => d[0])
   .y((d) => d[1]);
 
@@ -185,7 +199,7 @@ mesh
   .selectAll("path")
   .data(meshLines)
   .join("path")
-  .attr("d", (d) => line(d.pts.map((p) => toScreen([p.vx, p.vy]))))
+  .attr("d", (d) => line(d.pts.map((p) => (p ? toScreen([p.vx, p.vy]) : null))))
   .attr("stroke-opacity", (d) => opacityScale(d.depth));
 
 // --- Axis frame ----------------------------------------------------------------
@@ -240,7 +254,7 @@ for (const tk of allTicks) {
 svg
   .append("g")
   .attr("fill", t.inkSoft)
-  .style("font-size", "13px")
+  .style("font-size", "15px")
   .selectAll("text")
   .data(allTicks)
   .join("text")
