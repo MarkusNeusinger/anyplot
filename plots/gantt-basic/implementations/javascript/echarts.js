@@ -1,61 +1,64 @@
 // anyplot.ai
 // gantt-basic: Basic Gantt Chart
-// Library: echarts 6.1.0 | JavaScript 22.23.2
-// Quality: 91/100 | Created: 2026-09-05
+// Library: echarts 6.1.0 | JavaScript 22.23.5
+// Quality: 84/100 | Updated: 2026-12-13
 
 //# anyplot-orientation: landscape
 const t = window.ANYPLOT_TOKENS;
 
-// --- Data (in-memory, deterministic) ---------------------------------------
-const tasks = [
-  { name: "Requirements Gathering", category: "Design", start: "2026-08-03", end: "2026-08-11" },
-  { name: "UX Wireframes", category: "Design", start: "2026-08-10", end: "2026-08-21" },
-  { name: "Visual Design", category: "Design", start: "2026-08-17", end: "2026-08-28" },
-  { name: "Backend API", category: "Development", start: "2026-08-24", end: "2026-09-25" },
-  { name: "Database Migration", category: "Development", start: "2026-08-31", end: "2026-09-11" },
-  { name: "Frontend Build", category: "Development", start: "2026-09-07", end: "2026-10-02" },
-  { name: "Third-Party Integration", category: "Development", start: "2026-09-14", end: "2026-09-30" },
-  { name: "Unit Testing", category: "Testing", start: "2026-09-21", end: "2026-10-09" },
-  { name: "QA Regression", category: "Testing", start: "2026-10-05", end: "2026-10-21" },
-  { name: "User Acceptance Testing", category: "Testing", start: "2026-10-19", end: "2026-10-30" },
-  { name: "Staging Deployment", category: "Deployment", start: "2026-10-26", end: "2026-11-02" },
-  { name: "Production Launch", category: "Deployment", start: "2026-11-02", end: "2026-11-06" },
+// Columns: set these to your data's column names
+const TASK = "Task"; // role: task
+const CATEGORY = "Phase"; // role: category
+const START = "Start"; // role: start
+const END = "End"; // role: end
+
+// Constants
+const TODAY = "2026-09-05";
+
+// Data: replace this block with your own records, one object per row
+const data = [
+  { [TASK]: "Requirements Gathering", [CATEGORY]: "Design", [START]: "2026-08-03", [END]: "2026-08-11" },
+  { [TASK]: "UX Wireframes", [CATEGORY]: "Design", [START]: "2026-08-10", [END]: "2026-08-21" },
+  { [TASK]: "Visual Design", [CATEGORY]: "Design", [START]: "2026-08-17", [END]: "2026-08-28" },
+  { [TASK]: "Backend API", [CATEGORY]: "Development", [START]: "2026-08-24", [END]: "2026-09-25" },
+  { [TASK]: "Database Migration", [CATEGORY]: "Development", [START]: "2026-08-31", [END]: "2026-09-11" },
+  { [TASK]: "Frontend Build", [CATEGORY]: "Development", [START]: "2026-09-07", [END]: "2026-10-02" },
+  { [TASK]: "Third-Party Integration", [CATEGORY]: "Development", [START]: "2026-09-14", [END]: "2026-09-30" },
+  { [TASK]: "Unit Testing", [CATEGORY]: "Testing", [START]: "2026-09-21", [END]: "2026-10-09" },
+  { [TASK]: "QA Regression", [CATEGORY]: "Testing", [START]: "2026-10-05", [END]: "2026-10-21" },
+  { [TASK]: "User Acceptance Testing", [CATEGORY]: "Testing", [START]: "2026-10-19", [END]: "2026-10-30" },
+  { [TASK]: "Staging Deployment", [CATEGORY]: "Deployment", [START]: "2026-10-26", [END]: "2026-11-02" },
+  { [TASK]: "Production Launch", [CATEGORY]: "Deployment", [START]: "2026-11-02", [END]: "2026-11-06" },
 ];
 
-const categories = ["Design", "Development", "Testing", "Deployment"];
-const categoryColor = {
-  Design: t.palette[0],
-  Development: t.palette[1],
-  Testing: t.palette[2],
-  Deployment: t.palette[3],
-};
-const taskNames = tasks.map((task) => task.name);
-const today = new Date("2026-09-05").getTime();
+// Plot: reads only data and the constants above
+const categories = [...new Set(data.map((d) => d[CATEGORY]))];
+const taskNames = data.map((d) => d[TASK]);
+const today = new Date(TODAY).getTime();
 
-// --- Render item: one rectangle per task, spanning [start, end] on the time axis
+// One rectangle per task, spanning [start, end] on the time axis
 function renderTaskBar(params, api) {
-  const categoryIndex = api.value(0);
-  const start = api.coord([api.value(1), categoryIndex]);
-  const end = api.coord([api.value(2), categoryIndex]);
+  const rowIndex = api.value(0);
+  const start = api.coord([api.value(1), rowIndex]);
+  const end = api.coord([api.value(2), rowIndex]);
   const barHeight = api.size([0, 1])[1] * 0.6;
   const rectShape = echarts.graphic.clipRectByRect(
     { x: start[0], y: start[1] - barHeight / 2, width: end[0] - start[0], height: barHeight },
-    { x: params.coordSys.x, y: params.coordSys.y, width: params.coordSys.width, height: params.coordSys.height }
+    { x: params.coordSys.x, y: params.coordSys.y, width: params.coordSys.width, height: params.coordSys.height },
   );
   return rectShape && { type: "rect", shape: rectShape, style: api.style() };
 }
 
-// One series per category — gives the legend a color-coded swatch per group
+// One series per category gives the legend a color-coded swatch per group
 const series = categories.map((category, categoryPos) => ({
   name: category,
   type: "custom",
   renderItem: renderTaskBar,
-  itemStyle: { color: categoryColor[category] },
+  itemStyle: { color: t.palette[categoryPos] },
   encode: { x: [1, 2], y: 0 },
-  data: tasks
-    .map((task, taskIndex) => ({ task, taskIndex }))
-    .filter(({ task }) => task.category === category)
-    .map(({ task, taskIndex }) => [taskIndex, task.start, task.end, task.name]),
+  data: data
+    .map((d, rowIndex) => [rowIndex, new Date(d[START]).getTime(), new Date(d[END]).getTime(), d[CATEGORY]])
+    .filter((row) => row[3] === category),
   markLine:
     categoryPos === categories.length - 1
       ? {
@@ -68,12 +71,11 @@ const series = categories.map((category, categoryPos) => ({
       : undefined,
 }));
 
-// --- Init -------------------------------------------------------------------
 const chart = echarts.init(document.getElementById("container"));
 
-// --- Option -----------------------------------------------------------------
 chart.setOption({
   animation: false,
+  useUTC: true,
   backgroundColor: "transparent",
   title: {
     text: "gantt-basic · javascript · echarts · anyplot.ai",
@@ -87,9 +89,13 @@ chart.setOption({
     itemWidth: 16,
     itemHeight: 10,
   },
-  grid: { left: 260, right: 70, top: 130, bottom: 70 },
+  grid: { left: 270, right: 70, top: 130, bottom: 90 },
   xAxis: {
     type: "time",
+    name: "Date",
+    nameLocation: "middle",
+    nameGap: 44,
+    nameTextStyle: { color: t.ink, fontSize: 16 },
     axisLabel: { color: t.inkSoft, fontSize: 13 },
     axisLine: { lineStyle: { color: t.inkSoft } },
     splitLine: { show: true, lineStyle: { color: t.grid } },
@@ -98,6 +104,10 @@ chart.setOption({
     type: "category",
     data: taskNames,
     inverse: true,
+    name: TASK,
+    nameLocation: "start",
+    nameGap: 16,
+    nameTextStyle: { color: t.ink, fontSize: 16, align: "right" },
     axisLabel: { color: t.inkSoft, fontSize: 14 },
     axisLine: { lineStyle: { color: t.inkSoft } },
     splitLine: { show: false },
