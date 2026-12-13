@@ -1,7 +1,7 @@
 // anyplot.ai
 // heatmap-periodic-table: Periodic Table Property Heatmap
 // Library: d3 7.9.2 | JavaScript 22.23.5
-// Quality: 86/100 | Updated: 2026-12-13
+// Quality: 87/100 | Updated: 2026-12-13
 
 const t = window.ANYPLOT_TOKENS;
 const { width, height } = window.ANYPLOT_SIZE;
@@ -99,7 +99,7 @@ tiles.append("rect")
   .attr("fill", fillOf);
 
 tiles.append("text").attr("x", 4).attr("y", 14)
-  .style("font-size", "11px").style("font-family", "sans-serif")
+  .style("font-size", "13px").style("font-family", "sans-serif")
   .attr("fill", (d) => textOn(fillOf(d)))
   .text((d) => d[ATOMIC_NUMBER]);
 
@@ -115,7 +115,7 @@ tiles.filter((d) => d[ELECTRONEGATIVITY] != null)
   .append("text")
   .attr("x", INNER / 2).attr("y", INNER - 5)
   .attr("text-anchor", "middle")
-  .style("font-size", "10px").style("font-family", "sans-serif")
+  .style("font-size", "12px").style("font-family", "sans-serif")
   .attr("fill", (d) => textOn(fillOf(d)))
   .text((d) => d[ELECTRONEGATIVITY].toFixed(2));
 
