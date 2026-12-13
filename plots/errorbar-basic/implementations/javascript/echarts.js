@@ -1,48 +1,76 @@
 // anyplot.ai
 // errorbar-basic: Basic Error Bar Plot
-// Library: echarts 5.5.1 | JavaScript 22.23.0
-// Quality: 91/100 | Created: 2026-06-30
+// Library: echarts 6.1.0 | JavaScript 22.23.5
+// Quality: 84/100 | Updated: 2026-12-13
 
 const t = window.ANYPLOT_TOKENS;
 
-// Wheat vs barley grain yield response to nitrogen fertilization
-// (7 N dose levels, n=5 field replicates per variety)
+// Columns: set these to your data's column names
+const DOSE = "Nitrogen Dose (kg N/ha)";  // role: x
+const CROP = "Crop";  // series name, one error-bar series per crop
+const YIELD = "Grain Yield (t/ha)";  // role: y
+const ERROR = "Standard Error (t/ha)";  // role: error
+
+// Data: wheat vs barley grain yield response to nitrogen fertilization
+// (7 N dose levels, mean and standard error of n=5 field replicates)
 const doses = ["0", "50", "100", "150", "200", "250", "300"];
+const wheat = [[2.1, 0.4], [3.5, 0.5], [4.8, 0.6], [5.6, 0.7], [5.9, 0.8], [5.8, 0.9], [5.4, 1.0]];
+const barley = [[1.8, 0.3], [2.9, 0.4], [3.8, 0.5], [4.2, 0.6], [4.3, 0.7], [4.1, 0.8], [3.8, 0.9]];
+const data = [["Wheat", wheat], ["Barley", barley]].flatMap(([crop, rows]) =>
+  rows.map(([mean, err], i) => ({ [DOSE]: doses[i], [CROP]: crop, [YIELD]: mean, [ERROR]: err }))
+);
 
-const wheatMeans  = [2.1, 3.5, 4.8, 5.6, 5.9, 5.8, 5.4];
-const wheatErrors = [0.4, 0.5, 0.6, 0.7, 0.8, 0.9, 1.0];
+// Plot: reads only data and the constants above
+const categories = [...new Set(data.map((d) => d[DOSE]))];
+const crops = [...new Set(data.map((d) => d[CROP]))];
 
-// Barley: lower baseline, earlier N saturation than wheat
-const barleyMeans  = [1.8, 2.9, 3.8, 4.2, 4.3, 4.1, 3.8];
-const barleyErrors = [0.3, 0.4, 0.5, 0.6, 0.7, 0.8, 0.9];
-
-const WHEAT  = t.palette[0];  // #009E73 — brand green (first series)
-const BARLEY = t.palette[1];  // #C475FD — lavender
-
-function mkErrData(means, errors) {
-  return means.map(function(m, i) { return [i, m + errors[i], m - errors[i]]; });
-}
-function mkScatData(means) {
-  return means.map(function(m, i) { return [i, m]; });
-}
-
-// Factory: creates a renderItem callback for error bars in the given color
+// renderItem draws the stem and both caps of one error bar, one cap width and line weight throughout
 function makeRenderItem(color) {
-  return function(params, api) {
-    var x  = api.value(0);
-    var hi = api.coord([x, api.value(1)]);
-    var lo = api.coord([x, api.value(2)]);
-    var cw = 18, lw = 3;
+  return function (params, api) {
+    const x = api.value(0);
+    const hi = api.coord([x, api.value(1)]);
+    const lo = api.coord([x, api.value(2)]);
+    const cw = 18, lw = 3;
     return {
       type: "group",
       children: [
         { type: "line", shape: { x1: hi[0], y1: hi[1], x2: lo[0], y2: lo[1] }, style: { stroke: color, lineWidth: lw } },
-        { type: "line", shape: { x1: hi[0]-cw, y1: hi[1], x2: hi[0]+cw, y2: hi[1] }, style: { stroke: color, lineWidth: lw } },
-        { type: "line", shape: { x1: lo[0]-cw, y1: lo[1], x2: lo[0]+cw, y2: lo[1] }, style: { stroke: color, lineWidth: lw } }
+        { type: "line", shape: { x1: hi[0] - cw, y1: hi[1], x2: hi[0] + cw, y2: hi[1] }, style: { stroke: color, lineWidth: lw } },
+        { type: "line", shape: { x1: lo[0] - cw, y1: lo[1], x2: lo[0] + cw, y2: lo[1] }, style: { stroke: color, lineWidth: lw } }
       ]
     };
   };
 }
+
+const rowsOf = (crop) => categories.map((c, i) => {
+  const d = data.find((r) => r[DOSE] === c && r[CROP] === crop);
+  return d ? [i, d[YIELD], d[ERROR]] : null;
+}).filter((r) => r !== null);
+
+const series = crops.flatMap((crop, k) => {
+  const color = t.palette[k % t.palette.length];
+  const rows = rowsOf(crop);
+  return [
+    {
+      name: crop,
+      type: "custom",
+      itemStyle: { color },
+      dimensions: ["xIdx", "yHigh", "yLow"],
+      encode: { x: 0, y: [1, 2] },
+      renderItem: makeRenderItem(color),
+      data: rows.map(([i, m, e]) => [i, m + e, m - e]),
+      z: 3
+    },
+    {
+      name: crop,
+      type: "scatter",
+      data: rows.map(([i, m]) => [i, m]),
+      symbolSize: 14,
+      itemStyle: { color, borderColor: t.pageBg, borderWidth: 2 },
+      z: 4
+    }
+  ];
+});
 
 const chart = echarts.init(document.getElementById("container"));
 
@@ -56,18 +84,15 @@ chart.setOption({
     textStyle: { color: t.ink, fontSize: 22 }
   },
   legend: {
-    data: [
-      { name: "Wheat", icon: "circle" },
-      { name: "Barley", icon: "circle" }
-    ],
+    data: crops.map((name) => ({ name, icon: "circle" })),
     top: 52,
     textStyle: { color: t.ink, fontSize: 14 }
   },
   grid: { left: 120, right: 80, top: 100, bottom: 90 },
   xAxis: {
     type: "category",
-    data: doses,
-    name: "Nitrogen Dose (kg N/ha)",
+    data: categories,
+    name: DOSE,
     nameLocation: "middle",
     nameGap: 50,
     nameTextStyle: { color: t.inkSoft, fontSize: 16 },
@@ -78,70 +103,15 @@ chart.setOption({
   },
   yAxis: {
     type: "value",
-    name: "Grain Yield (t/ha)",
+    name: YIELD,
     nameLocation: "middle",
     nameGap: 65,
     nameTextStyle: { color: t.inkSoft, fontSize: 16 },
-    min: 0,
-    max: 7,
+    scale: true,
     axisLabel: { color: t.inkSoft, fontSize: 14 },
     axisLine: { show: false },
     axisTick: { show: false },
     splitLine: { lineStyle: { color: t.grid } }
   },
-  series: [
-    // Wheat error bars — custom renderer for stems + caps
-    {
-      name: "Wheat",
-      type: "custom",
-      itemStyle: { color: WHEAT },
-      dimensions: ["xIdx", "yHigh", "yLow"],
-      encode: { x: 0, y: [1, 2] },
-      renderItem: makeRenderItem(WHEAT),
-      data: mkErrData(wheatMeans, wheatErrors),
-      z: 3
-    },
-    // Wheat center-value markers + optimal N zone annotation
-    {
-      name: "Wheat",
-      type: "scatter",
-      data: mkScatData(wheatMeans),
-      symbolSize: 14,
-      itemStyle: { color: WHEAT, borderColor: t.pageBg, borderWidth: 2 },
-      z: 4,
-      markArea: {
-        silent: true,
-        itemStyle: { color: WHEAT, opacity: 0.07 },
-        label: {
-          show: true,
-          formatter: "Optimal N zone\n(100–250 kg/ha)",
-          color: t.inkSoft,
-          fontSize: 12,
-          position: "insideTopLeft",
-          distance: 8
-        },
-        data: [[{ xAxis: "100" }, { xAxis: "250" }]]
-      }
-    },
-    // Barley error bars
-    {
-      name: "Barley",
-      type: "custom",
-      itemStyle: { color: BARLEY },
-      dimensions: ["xIdx", "yHigh", "yLow"],
-      encode: { x: 0, y: [1, 2] },
-      renderItem: makeRenderItem(BARLEY),
-      data: mkErrData(barleyMeans, barleyErrors),
-      z: 3
-    },
-    // Barley center-value markers
-    {
-      name: "Barley",
-      type: "scatter",
-      data: mkScatData(barleyMeans),
-      symbolSize: 14,
-      itemStyle: { color: BARLEY, borderColor: t.pageBg, borderWidth: 2 },
-      z: 4
-    }
-  ]
+  series
 });

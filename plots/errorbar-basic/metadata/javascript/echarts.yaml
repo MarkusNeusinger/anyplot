@@ -2,49 +2,45 @@ library: echarts
 language: javascript
 specification_id: errorbar-basic
 created: '2026-06-30T20:45:22Z'
-updated: '2026-06-30T21:08:56Z'
+updated: '2026-12-13T18:06:21Z'
 generated_by: claude-sonnet
-workflow_run: 28474310772
+workflow_run: 49143899515
 issue: 973
-language_version: 22.23.0
-library_version: 5.5.1
+language_version: 22.23.5
+library_version: 6.1.0
 preview_url_light: https://storage.googleapis.com/anyplot-images/plots/errorbar-basic/javascript/echarts/plot-light.png
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/errorbar-basic/javascript/echarts/plot-dark.png
 preview_html_light: https://storage.googleapis.com/anyplot-images/plots/errorbar-basic/javascript/echarts/plot-light.html
 preview_html_dark: https://storage.googleapis.com/anyplot-images/plots/errorbar-basic/javascript/echarts/plot-dark.html
-quality_score: 91
+quality_score: 84
 review:
   strengths:
-  - Custom ECharts renderItem correctly implements error bar stems with horizontal
-    caps — the idiomatic approach for this chart type in ECharts
-  - markArea 'Optimal N zone' annotation adds genuine storytelling context beyond
-    just displaying data
-  - Correct Imprint palette applied (brand green first, lavender second), both light
-    and dark themes render with proper chrome
-  - 'Clean chrome: axis lines and tick marks removed, only subtle y-axis grid via
-    t.grid token'
-  - Realistic and scientifically accurate agricultural data (wheat/barley N-response)
-    with appropriate error magnitudes and N response curves
-  - All font sizes explicitly set and well-proportioned; both renders fully legible
-    with no dark-on-dark failures
+  - ECharts custom series with encode y:[1,2] carries the upper and lower bound as
+    data, so the value axis (scale:true) is fitted by ECharts to span every error
+    bar in full
+  - renderItem draws each stem and both caps with one cap width (18px) and one line
+    weight (3px), and the scatter markers sit on top (z 4 over 3) with a page-colored
+    ring, so every point reads as a marker with whiskers in both themes
+  - 'Imprint palette in canonical order (Wheat #009E73, Barley #C475FD) with all chrome
+    from ANYPLOT_TOKENS; both renders fully legible'
+  - 'Realistic agronomic data: wheat and barley nitrogen response with saturation
+    and decline at high doses and standard errors growing with dose'
+  - Data block as records keyed by role constants; categories and crops derived from
+    the data, no typed axis limits
   weaknesses:
-  - Helper functions mkErrData and mkScatData deviate slightly from KISS; they could
-    be inlined into the series data arrays
-  - 'Y-axis min=0 leaves ~20% of chart height with no data below y≈1.5; setting min:
-    0.5 or 1 would tighten proportions and improve canvas utilization'
-  - DE-01 could reach the next tier with a heavier title font weight and typographic
-    hierarchy differentiating the primary series from secondary
+  - 'Suggestion: legend text at 16px would match the axis titles and give the two
+    series names a little more presence.'
   image_description: |-
     Light render (plot-light.png):
-      Background: Warm off-white (#FAF8F1) — correct theme surface
-      Chrome: Centered title "errorbar-basic · javascript · echarts · anyplot.ai" in dark ink, clearly readable. Legend at top shows "Wheat" (green circle) and "Barley" (lavender circle), legible. X-axis label "Nitrogen Dose (kg N/ha)" and Y-axis label "Grain Yield (t/ha)" both clearly visible. Tick labels 0–300 on x, 0–7 on y, all readable. Subtle horizontal grid lines.
-      Data: Wheat (#009E73, brand green) and Barley (#C475FD, lavender) each with 7 data points. Error bars have visible horizontal caps. Scatter markers with pageBg border. Light green shaded markArea "Optimal N zone (100–250 kg/ha)" at opacity 0.07.
+      Background: warm off-white #FAF8F1, correct.
+      Chrome: title 'errorbar-basic · javascript · echarts · anyplot.ai' centered in dark ink; legend 'Wheat' (green circle) / 'Barley' (lavender circle) under it; axis titles 'Nitrogen Dose (kg N/ha)' and 'Grain Yield (t/ha)' and tick labels 0-300 / 1-7 in soft dark ink; subtle horizontal grid only. All readable.
+      Data: 7 doses x 2 crops; wheat #009E73 and barley #C475FD markers with page-colored rings, drawn over capped error bars; value axis 1-7 spans every bar; no bands or annotations.
       Legibility verdict: PASS
 
     Dark render (plot-dark.png):
-      Background: Warm near-black (#1A1A17) — correct dark surface
-      Chrome: Title switches to light-colored text, clearly readable. Legend labels light-colored. X and Y axis labels light-colored. Tick labels light-colored. No dark-on-dark failures observed. Grid lines appear as subtle light-gray lines against dark background. Zone annotation text readable.
-      Data: Wheat (#009E73) and Barley (#C475FD) colors are identical to light render — only chrome flips. Shaded optimal zone rendered in darker teal-green, distinguishable from background.
+      Background: warm near-black #1A1A17, correct.
+      Chrome: title, legend, axis titles and ticks switch to light ink; grid subtle; no dark-on-dark text.
+      Data: same #009E73 / #C475FD as light; markers, stems and caps clearly visible on the dark page.
       Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
@@ -56,78 +52,74 @@ review:
         score: 8
         max: 8
         passed: true
-        comment: 'All font sizes explicitly set: title 22px, legend 14px, axis names
-          16px, tick labels 14px, annotation 12px. Well-proportioned in both themes.'
+        comment: All sizes set explicitly (title 22px, axis titles 16px, ticks and
+          legend 14px); every label readable in both themes; title ~30% of width.
       - id: VQ-02
         name: No Overlap
         score: 6
         max: 6
         passed: true
-        comment: Two series close in value at x=0 but distinguished by color. No text
-          collisions anywhere.
+        comment: No text collisions; overlapping intervals of the two crops at the
+          same dose are permitted by the spec and stay told apart by color.
       - id: VQ-03
         name: Element Visibility
         score: 6
         max: 6
         passed: true
-        comment: symbolSize=14 appropriate for 7 sparse data points. Error bars lineWidth=3
-          with 18px caps clearly visible.
+        comment: 14px markers with a page-colored ring and 3px stems with 18px caps
+          suit 14 sparse points; legend circles match the marker colors in both themes.
       - id: VQ-04
         name: Color Accessibility
         score: 2
         max: 2
         passed: true
-        comment: Green and lavender perceptually separated under CVD. No red-green
-          sole-signal issue.
+        comment: Green and lavender differ strongly in hue and lightness; no red-green
+          signal.
       - id: VQ-05
         name: Layout & Canvas
         score: 4
         max: 4
         passed: true
-        comment: Good margins (left 120, right 80, top 100, bottom 90). Plot fills
-          canvas well. Y-axis from 0 is scientifically justified baseline.
+        comment: Plot area fills the landscape canvas with balanced margins; legend
+          sits directly under the title.
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
         max: 2
         passed: true
-        comment: 'X: ''Nitrogen Dose (kg N/ha)'', Y: ''Grain Yield (t/ha)'' — descriptive
-          with units.'
+        comment: '''Grain Yield (t/ha)'' and ''Nitrogen Dose (kg N/ha)'', both with
+          units.'
       - id: VQ-07
         name: Palette Compliance
         score: 2
         max: 2
         passed: true
-        comment: 'Wheat = #009E73 (brand green, first series). Barley = #C475FD (Imprint
-          palette[1]). Background #FAF8F1 light / #1A1A17 dark. Chrome flips correctly
-          via ANYPLOT_TOKENS.'
+        comment: 'Wheat #009E73, Barley #C475FD (Imprint order); backgrounds #FAF8F1
+          / #1A1A17; chrome from theme tokens; series colors identical across themes.'
     design_excellence:
-      score: 13
+      score: 8
       max: 20
       items:
       - id: DE-01
         name: Aesthetic Sophistication
-        score: 5
+        score: 4
         max: 8
         passed: true
-        comment: 'Above configured default: custom renderItem, markArea zone annotation,
-          pageBg marker borders. Not yet at strong-design publication level.'
+        comment: The style-guide baseline (Imprint palette, tokens, explicit sizes)
+          and nothing decided beyond it.
       - id: DE-02
         name: Visual Refinement
-        score: 4
+        score: 2
         max: 6
         passed: true
-        comment: 'Axis lines and tick marks removed. Y-axis-only subtle grid via t.grid
-          token. Generous margins. Minor: y-axis min=0 leaves ~20% chart height without
-          data.'
+        comment: 'Axis lines and ticks off, subtle y grid only: the baseline, nothing
+          beyond.'
       - id: DE-03
         name: Data Storytelling
-        score: 4
+        score: 2
         max: 6
         passed: true
-        comment: markArea Optimal N zone annotation guides viewer. Wheat/barley N-response
-          comparison tells coherent agronomic story. Above data-dump level but no
-          visual emphasis differentiating primary series.
+        comment: Data displayed; no hierarchy chosen beyond the two series.
     spec_compliance:
       score: 15
       max: 15
@@ -137,28 +129,30 @@ review:
         score: 5
         max: 5
         passed: true
-        comment: Correct error bar plot with custom renderItem for stems/caps and
-          scatter for center markers.
+        comment: 'Error bar plot: markers at central values with capped bars; no bands,
+          reference lines or callouts.'
       - id: SC-02
         name: Required Features
         score: 4
         max: 4
         passed: true
-        comment: Visible caps, consistent cap width (18px), different colors for groups,
-          7 groups in 3-20 range.
+        comment: Caps at both ends, one cap width (18px) and line weight (3px) throughout,
+          one color per group, markers drawn on top of bars (z 4 over 3); all C1-C4
+          properties met.
       - id: SC-03
         name: Data Mapping
         score: 3
         max: 3
         passed: true
-        comment: X = nitrogen doses (categorical), Y = grain yield. All data visible.
+        comment: Category x, value y; scale:true with encode y:[1,2] fits the axis
+          1-7 around every full error bar; markers at their values.
       - id: SC-04
         name: Title & Legend
         score: 3
         max: 3
         passed: true
-        comment: 'Title: ''errorbar-basic · javascript · echarts · anyplot.ai''. Legend:
-          Wheat and Barley with circle icons.'
+        comment: Title 'errorbar-basic · javascript · echarts · anyplot.ai' correct;
+          legend Wheat / Barley matches the series.
     data_quality:
       score: 15
       max: 15
@@ -168,88 +162,91 @@ review:
         score: 6
         max: 6
         passed: true
-        comment: Two-series comparison, symmetric error bars with caps, heteroscedastic
-          errors (sigma increases with N dose), N-response plateau — all key features
-          covered.
+        comment: Two groups, heteroscedastic errors growing with dose, rising-plateau-decline
+          response, overlapping and separated intervals.
       - id: DQ-02
         name: Realistic Context
         score: 5
         max: 5
         passed: true
-        comment: Wheat/barley grain yield response to nitrogen fertilization — established
-          agricultural science scenario, neutral and realistic.
+        comment: Wheat vs barley grain yield response to nitrogen fertilization, a
+          neutral agronomy scenario.
       - id: DQ-03
         name: Appropriate Scale
         score: 4
         max: 4
         passed: true
-        comment: Wheat 2.1-5.9 t/ha, barley 1.8-4.3 t/ha, N doses 0-300 kg N/ha, errors
-          0.3-1.0 t/ha — all match real-world ranges.
+        comment: 'Checked off the axis: wheat 2.1 at 0 N rising to 5.9 at 200 N, barley
+          1.8 to 4.3; SE 0.3-1.0 t/ha; doses 0-300 kg N/ha, all plausible field values.'
     code_quality:
-      score: 9
+      score: 10
       max: 10
       items:
       - id: CQ-01
         name: KISS Structure
-        score: 2
+        score: 3
         max: 3
         passed: true
-        comment: Three helper functions deviate from flat KISS; mkErrData and mkScatData
-          could be inlined. makeRenderItem factory is justified.
+        comment: 'Top to bottom: columns, data records, plot; makeRenderItem returns
+          the ECharts renderItem callback, rowsOf is a short helper.'
       - id: CQ-02
         name: Reproducibility
         score: 2
         max: 2
         passed: true
-        comment: All data hardcoded as deterministic arrays; no random generation.
+        comment: Hard-coded deterministic data.
       - id: CQ-03
         name: Clean Imports
         score: 2
         max: 2
         passed: true
-        comment: No imports in JS harness context. Only ANYPLOT_TOKENS and echarts
-          global used.
+        comment: No imports; only the echarts global and ANYPLOT_TOKENS.
       - id: CQ-04
         name: Code Elegance
         score: 2
         max: 2
         passed: true
-        comment: Clean factory pattern, appropriate complexity, no over-engineering,
-          no fake interactivity.
+        comment: Appropriate complexity; nothing written out that ECharts computes.
       - id: CQ-05
         name: Output & API
         score: 1
         max: 1
         passed: true
-        comment: 'Follows harness contract: echarts.init on #container, animation:
-          false, no explicit devicePixelRatio. Harness produces both .png and .html.'
+        comment: 'echarts.init on #container, animation:false, no size or devicePixelRatio;
+          harness writes PNG and HTML.'
     library_mastery:
-      score: 9
+      score: 6
       max: 10
       items:
       - id: LM-01
         name: Idiomatic Usage
-        score: 5
-        max: 5
-        passed: true
-        comment: 'Expert use of type: custom with renderItem factory, encode/dimensions
-          pattern, markArea with silent annotation, z-ordering.'
-      - id: LM-02
-        name: Distinctive Features
         score: 4
         max: 5
         passed: true
-        comment: 'Custom renderItem for error bar stems/caps is distinctly ECharts.
-          markArea zone highlighting is ECharts-specific. One point withheld: could
-          use richer label formatting or emphasis states.'
+        comment: 'Custom series with dimensions and encode y:[1,2] so ECharts itself
+          fits the value axis to the full error bars, paired with scatter series per
+          crop: idiomatic ECharts composition.'
+      - id: LM-02
+        name: Distinctive Features
+        score: 2
+        max: 5
+        passed: true
+        comment: Uses the ECharts custom series renderItem with api.coord to draw
+          stems and caps, a library-specific mechanism.
   verdict: APPROVED
+  model: claude-opus-5-5
+  criteria_version: qc-933b623afc.aqr-60cf7fd770.sg-461c4c05fa.lib-567e6a01f7
+  rendered_at: '2026-12-13T18:02:46Z'
 impl_tags:
   dependencies: []
   techniques:
-  - annotations
+  - layer-composition
+  - patches
+  - html-export
   patterns:
   - data-generation
   - iteration-over-groups
   dataprep: []
   styling:
-  - alpha-blending
+  - edge-highlighting
+  - grid-styling
