@@ -6,42 +6,61 @@
 
 const t = window.ANYPLOT_TOKENS;
 
-// --- Data (in-memory, deterministic) ----------------------------------------
-// Software release plan: four sequential phases, each a group of dependent tasks.
-const day = (year, month, date) => Date.UTC(year, month - 1, date);
+// Columns: set these to your data's column names
+const TASK = "task"; // role: task
+const START = "start"; // role: start
+const END = "end"; // role: end
+const GROUP = "group"; // role: group
+const DEPENDS_ON = "depends_on"; // role: depends_on
 
-const rows = [
-  { name: "Requirements", isGroup: true },
-  { name: "Gather Requirements", group: "Requirements", start: day(2026, 1, 5), end: day(2026, 1, 9), deps: [] },
-  { name: "Stakeholder Review", group: "Requirements", start: day(2026, 1, 9), end: day(2026, 1, 12), deps: ["Gather Requirements"] },
-  { name: "Design", isGroup: true },
-  { name: "System Architecture", group: "Design", start: day(2026, 1, 12), end: day(2026, 1, 19), deps: ["Stakeholder Review"] },
-  { name: "UI/UX Design", group: "Design", start: day(2026, 1, 12), end: day(2026, 1, 21), deps: ["Stakeholder Review"] },
-  { name: "Development", isGroup: true },
-  { name: "Backend API", group: "Development", start: day(2026, 1, 19), end: day(2026, 2, 2), deps: ["System Architecture"] },
-  { name: "Database Setup", group: "Development", start: day(2026, 1, 19), end: day(2026, 1, 26), deps: ["System Architecture"] },
-  { name: "Frontend Implementation", group: "Development", start: day(2026, 1, 21), end: day(2026, 2, 4), deps: ["UI/UX Design"] },
-  { name: "Testing", isGroup: true },
-  { name: "Integration Testing", group: "Testing", start: day(2026, 2, 4), end: day(2026, 2, 9), deps: ["Backend API", "Database Setup", "Frontend Implementation"] },
-  { name: "QA Review", group: "Testing", start: day(2026, 2, 9), end: day(2026, 2, 12), deps: ["Integration Testing"] },
-  { name: "Deployment", group: "Testing", start: day(2026, 2, 12), end: day(2026, 2, 13), deps: ["QA Review"] },
+// Data: replace this block with your own records, one object per row
+const data = [
+  { [TASK]: "Gather Requirements", [START]: "2026-01-05", [END]: "2026-01-09", [GROUP]: "Requirements", [DEPENDS_ON]: null },
+  { [TASK]: "Stakeholder Review", [START]: "2026-01-09", [END]: "2026-01-12", [GROUP]: "Requirements", [DEPENDS_ON]: "Gather Requirements" },
+  { [TASK]: "UI/UX Design", [START]: "2026-01-12", [END]: "2026-01-21", [GROUP]: "Design", [DEPENDS_ON]: "Stakeholder Review" },
+  { [TASK]: "System Architecture", [START]: "2026-01-12", [END]: "2026-01-19", [GROUP]: "Design", [DEPENDS_ON]: "Stakeholder Review" },
+  { [TASK]: "Frontend Implementation", [START]: "2026-01-21", [END]: "2026-02-04", [GROUP]: "Development", [DEPENDS_ON]: "UI/UX Design" },
+  { [TASK]: "Backend API", [START]: "2026-01-19", [END]: "2026-02-02", [GROUP]: "Development", [DEPENDS_ON]: "System Architecture" },
+  { [TASK]: "Database Setup", [START]: "2026-01-19", [END]: "2026-01-26", [GROUP]: "Development", [DEPENDS_ON]: "System Architecture" },
+  { [TASK]: "Integration Testing", [START]: "2026-02-04", [END]: "2026-02-09", [GROUP]: "Testing", [DEPENDS_ON]: "Backend API;Database Setup;Frontend Implementation" },
+  { [TASK]: "QA Review", [START]: "2026-02-09", [END]: "2026-02-12", [GROUP]: "Testing", [DEPENDS_ON]: "Integration Testing" },
+  { [TASK]: "Deployment", [START]: "2026-02-12", [END]: "2026-02-13", [GROUP]: "Testing", [DEPENDS_ON]: "QA Review" },
 ];
 
-// Group headers show the aggregate span of their child tasks.
-rows.forEach((row) => {
-  if (!row.isGroup) return;
-  const children = rows.filter((r) => r.group === row.name);
-  row.start = Math.min(...children.map((r) => r.start));
-  row.end = Math.max(...children.map((r) => r.end));
+// Plot: reads only data and the constants above
+const DAY_MS = 24 * 60 * 60 * 1000;
+const toMs = (iso) => new Date(iso).getTime();
+
+// Rows: a group header (aggregate span of its tasks) above each group's tasks.
+const groups = [...new Set(data.map((d) => d[GROUP]))];
+const rows = groups.flatMap((group) => {
+  const members = data.filter((d) => d[GROUP] === group);
+  const header = {
+    name: group,
+    group,
+    isGroup: true,
+    start: Math.min(...members.map((d) => toMs(d[START]))),
+    end: Math.max(...members.map((d) => toMs(d[END]))),
+  };
+  const tasks = members.map((d) => ({
+    name: d[TASK],
+    group,
+    isGroup: false,
+    start: toMs(d[START]),
+    end: toMs(d[END]),
+    deps: d[DEPENDS_ON] == null ? [] : d[DEPENDS_ON].split(";"),
+  }));
+  return [header, ...tasks];
+});
+
+// A dependency on a task the table does not hold is dropped.
+const knownTasks = new Set(rows.map((r) => r.name));
+rows.forEach((r) => {
+  if (!r.isGroup) r.deps = r.deps.filter((dep) => knownTasks.has(dep));
 });
 
 const rowIndex = new Map(rows.map((row, i) => [row.name, i]));
-const groupColor = {
-  Requirements: t.palette[0],
-  Design: t.palette[1],
-  Development: t.palette[2],
-  Testing: t.palette[3],
-};
+const groupColor = new Map(groups.map((g, i) => [g, t.palette[i % t.palette.length]]));
 
 function hexToRgba(hex, alpha) {
   const r = parseInt(hex.slice(1, 3), 16);
@@ -52,7 +71,7 @@ function hexToRgba(hex, alpha) {
 
 // One bar per row — group headers render as thin outlined spans, tasks as solid bars.
 const barData = rows.map((row, i) => {
-  const color = groupColor[row.group || row.name];
+  const color = groupColor.get(row.group);
   return {
     value: [i, row.start, row.end, row.isGroup ? 1 : 0],
     itemStyle: row.isGroup
@@ -63,27 +82,25 @@ const barData = rows.map((row, i) => {
 
 // Critical path (CPM forward/backward pass): a dependency edge is on the
 // critical path when both ends have zero slack against the fixed schedule
-// and the edge itself is the tight one (no idle gap) — this is what
-// distinguishes the true scheduling bottleneck (e.g. Frontend Implementation
-// feeding Integration Testing) from a converging predecessor with slack
-// (e.g. Database Setup, which finishes days early).
+// and the edge itself is the tight one (no idle gap).
 const taskRows = rows.filter((r) => !r.isGroup);
 const successorsOf = new Map(taskRows.map((r) => [r.name, []]));
-taskRows.forEach((r) => (r.deps || []).forEach((dep) => successorsOf.get(dep).push(r.name)));
+taskRows.forEach((r) => r.deps.forEach((dep) => successorsOf.get(dep).push(r.name)));
 const taskByName = new Map(taskRows.map((r) => [r.name, r]));
 const projectFinish = Math.max(...taskRows.map((r) => r.end));
 
 const lateFinish = new Map();
-for (let i = taskRows.length - 1; i >= 0; i--) {
-  const r = taskRows[i];
-  const succs = successorsOf.get(r.name);
-  lateFinish.set(
-    r.name,
-    succs.length
-      ? Math.min(...succs.map((s) => lateFinish.get(s) - (taskByName.get(s).end - taskByName.get(s).start)))
-      : projectFinish
-  );
-}
+[...taskRows]
+  .sort((a, b) => b.end - a.end)
+  .forEach((r) => {
+    const succs = successorsOf.get(r.name);
+    lateFinish.set(
+      r.name,
+      succs.length
+        ? Math.min(...succs.map((s) => lateFinish.get(s) - (taskByName.get(s).end - taskByName.get(s).start)))
+        : projectFinish
+    );
+  });
 const isCritical = (name) => {
   const r = taskByName.get(name);
   return lateFinish.get(name) - (r.end - r.start) === r.start;
@@ -91,15 +108,17 @@ const isCritical = (name) => {
 
 // Dependency edges: predecessor's end (finish) -> successor's start.
 const depData = [];
-rows.forEach((row) => {
-  if (!row.deps) return;
+taskRows.forEach((row) => {
   row.deps.forEach((predName) => {
-    const pred = rows[rowIndex.get(predName)];
+    const pred = taskByName.get(predName);
     const critical = pred.end === row.start && isCritical(predName) && isCritical(row.name);
     depData.push({ value: [rowIndex.get(predName), pred.end, rowIndex.get(row.name), row.start, critical ? 1 : 0] });
   });
 });
 depData.sort((a, b) => a.value[4] - b.value[4]); // critical-path arrows paint last, on top
+
+const GROUP_BAR = 0.32; // bar height as a share of the row
+const TASK_BAR = 0.56;
 
 function renderTask(params, api) {
   const idx = api.value(0);
@@ -107,7 +126,7 @@ function renderTask(params, api) {
   const start = api.coord([api.value(1), idx]);
   const end = api.coord([api.value(2), idx]);
   const rowHeight = api.size([0, 1])[1];
-  const barHeight = isGroup ? rowHeight * 0.32 : rowHeight * 0.56;
+  const barHeight = rowHeight * (isGroup ? GROUP_BAR : TASK_BAR);
   const shape = echarts.graphic.clipRectByRect(
     { x: start[0], y: start[1] - barHeight / 2, width: Math.max(end[0] - start[0], 2), height: barHeight },
     { x: params.coordSys.x, y: params.coordSys.y, width: params.coordSys.width, height: params.coordSys.height }
@@ -116,11 +135,11 @@ function renderTask(params, api) {
   return shape && { type: "rect", shape, style: api.style() };
 }
 
-// Elbow connector (horizontal-vertical-horizontal) with an arrowhead landing on
-// the successor's left edge — keeps the line out of the row band between the
-// two tasks rather than cutting diagonally across intermediate bars. Edges on
-// the critical path render bolder and in accent amber so the scheduling
-// bottleneck reads at a glance.
+// Elbow connector with an arrowhead landing on the successor's left edge. Of
+// several candidate routes (a plain elbow, or a detour through the gap between
+// rows) the one that crosses the fewest bars wins, so a line avoids task bars
+// and, where possible, group headers too. Critical-path edges render bolder in
+// accent amber so the scheduling bottleneck reads at a glance.
 function renderDependency(params, api) {
   const p1 = api.coord([api.value(1), api.value(0)]);
   const p2 = api.coord([api.value(3), api.value(2)]);
@@ -128,32 +147,52 @@ function renderDependency(params, api) {
   const stroke = critical ? t.amber : t.inkSoft;
   const lineWidth = critical ? 3 : 2;
   const arrow = critical ? 11 : 9;
-  const gap = Math.min(28, Math.max((p2[0] - p1[0]) / 2, 10));
-  const midX = p1[0] + gap;
+  const rowHeight = api.size([0, 1])[1];
+
+  // Pixel boxes of every bar except the two this edge joins, weighted by how
+  // bad it is to cross them (task bar 10, group header 1).
+  const boxes = rows
+    .map((row, i) => {
+      const a = api.coord([row.start, i]);
+      const b = api.coord([row.end, i]);
+      const h = rowHeight * (row.isGroup ? GROUP_BAR : TASK_BAR);
+      return { i, x0: a[0], x1: b[0], y0: a[1] - h / 2, y1: a[1] + h / 2, weight: row.isGroup ? 1 : 10 };
+    })
+    .filter((b) => b.i !== api.value(0) && b.i !== api.value(2));
+  const crossings = (pts) => {
+    let cost = 0;
+    for (let k = 1; k < pts.length; k++) {
+      const [xa, ya] = pts[k - 1];
+      const [xb, yb] = pts[k];
+      boxes.forEach((b) => {
+        const hit = Math.max(xa, xb) > b.x0 - 3 && Math.min(xa, xb) < b.x1 + 3 && Math.max(ya, yb) > b.y0 - 3 && Math.min(ya, yb) < b.y1 + 3;
+        if (hit) cost += b.weight;
+      });
+    }
+    return cost;
+  };
+
+  const xEnd = p2[0] - arrow;
+  const xOut = p1[0] + 8;
+  const xIn = xEnd - 8;
+  const dir = p2[1] >= p1[1] ? 1 : -1;
+  const yBelowPred = p1[1] + (dir * rowHeight) / 2;
+  const yAbovePred = p2[1] - (dir * rowHeight) / 2;
+  const routes = [];
+  if (xOut + 8 <= xIn) routes.push([[p1[0], p1[1]], [xOut, p1[1]], [xOut, p2[1]], [xEnd, p2[1]]]);
+  if (xOut + 8 <= xIn) routes.push([[p1[0], p1[1]], [xIn, p1[1]], [xIn, p2[1]], [xEnd, p2[1]]]);
+  [yBelowPred, yAbovePred].forEach((yGap) =>
+    routes.push([[p1[0], p1[1]], [xOut, p1[1]], [xOut, yGap], [xIn, yGap], [xIn, p2[1]], [xEnd, p2[1]]])
+  );
+  const points = routes.reduce((best, r) => (crossings(r) < crossings(best) ? r : best), routes[0]);
+
   return {
     type: "group",
     children: [
-      {
-        type: "polyline",
-        shape: {
-          points: [
-            [p1[0], p1[1]],
-            [midX, p1[1]],
-            [midX, p2[1]],
-            [p2[0] - arrow, p2[1]],
-          ],
-        },
-        style: { stroke, lineWidth, fill: "none" },
-      },
+      { type: "polyline", shape: { points }, style: { stroke, lineWidth, fill: "none" } },
       {
         type: "polygon",
-        shape: {
-          points: [
-            [p2[0], p2[1]],
-            [p2[0] - arrow, p2[1] - arrow / 2],
-            [p2[0] - arrow, p2[1] + arrow / 2],
-          ],
-        },
+        shape: { points: [[p2[0], p2[1]], [xEnd, p2[1] - arrow / 2], [xEnd, p2[1] + arrow / 2]] },
         style: { fill: stroke },
       },
     ],
@@ -166,16 +205,19 @@ function formatDate(ts) {
   return `${months[dt.getUTCMonth()]} ${dt.getUTCDate()}`;
 }
 
-function formatRowLabel(name, index) {
-  return rows[index].isGroup ? `{group|${name}}` : `{task|${name}}`;
-}
+const formatRowLabel = (name, index) => (rows[index].isGroup ? `{group|${name}}` : `{task|${name}}`);
 
 const title = "Software Release Plan · gantt-dependencies · javascript · echarts · anyplot.ai";
 const titleFontSize = title.length > 67 ? Math.round(24 * (67 / title.length)) : 24;
 
-const minStart = Math.min(...rows.map((r) => r.start));
-const maxEnd = Math.max(...rows.map((r) => r.end));
-const pad = 2 * 24 * 60 * 60 * 1000; // 2-day breathing room on each side
+const pad = 2 * DAY_MS; // 2-day breathing room on each side
+
+// Key for the two connector styles, centred under the subtitle.
+const keyItem = (x, color, width, label) => [
+  { type: "line", shape: { x1: x, y1: 8, x2: x + 44, y2: 8 }, style: { stroke: color, lineWidth: width } },
+  { type: "polygon", shape: { points: [[x + 52, 8], [x + 41, 2], [x + 41, 14]] }, style: { fill: color } },
+  { type: "text", x: x + 64, y: 8, style: { text: label, fill: t.inkSoft, fontSize: 14, textVerticalAlign: "middle", textBaseline: "middle" } },
+];
 
 // --- Init --------------------------------------------------------------------
 const chart = echarts.init(document.getElementById("container"));
@@ -186,27 +228,36 @@ chart.setOption({
   backgroundColor: "transparent",
   title: {
     text: title,
-    subtext: "Amber connectors trace the critical path (zero slack) through Integration Testing to Deployment",
+    subtext: "Finish-to-start dependencies; group bars span the earliest start to the latest end of their tasks",
     left: "center",
     top: 18,
     textStyle: { color: t.ink, fontSize: titleFontSize, fontWeight: 500 },
-    subtextStyle: { color: t.inkSoft, fontSize: 13 },
+    subtextStyle: { color: t.inkSoft, fontSize: 14 },
   },
-  grid: { left: 300, right: 70, top: 116, bottom: 76 },
+  graphic: [
+    {
+      type: "group",
+      left: "center",
+      top: 86,
+      children: [
+        ...keyItem(0, t.amber, 3, "Critical path (zero slack)"),
+        ...keyItem(290, t.inkSoft, 2, "Other dependency (has slack)"),
+      ],
+    },
+  ],
+  grid: { left: 300, right: 70, top: 130, bottom: 76 },
   xAxis: {
-    // A plain value axis (timestamps in ms) rather than type "time" — the
-    // "time" axis's automatic "nice" tick picker always adds a tick at each
-    // month boundary in addition to its regular interval, which can land the
-    // two ticks a single day apart and overlap. A value axis honors a fixed
-    // "interval" exactly, so a 4-day cadence is guaranteed to space out labels.
+    // A plain value axis (timestamps in ms) rather than type "time": a value
+    // axis honors a fixed "interval" exactly, so the 4-day cadence cannot put
+    // two tick labels a day apart.
     type: "value",
-    min: minStart - pad,
-    max: maxEnd + pad,
-    interval: 4 * 24 * 60 * 60 * 1000,
+    min: Math.min(...rows.map((r) => r.start)) - pad,
+    max: Math.max(...rows.map((r) => r.end)) + pad,
+    interval: 4 * DAY_MS,
     name: "Timeline",
     nameLocation: "middle",
     nameGap: 34,
-    nameTextStyle: { color: t.inkSoft, fontSize: 13 },
+    nameTextStyle: { color: t.inkSoft, fontSize: 14 },
     axisLabel: { color: t.inkSoft, fontSize: 14, formatter: formatDate },
     axisLine: { lineStyle: { color: t.grid, width: 1 } },
     axisTick: { show: false },
