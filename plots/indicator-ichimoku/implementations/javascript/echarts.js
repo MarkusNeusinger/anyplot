@@ -44,13 +44,14 @@ const data = (() => {
     price = close;
   }
   const mid = (i, period) => {
+    if (i < period - 1) return null; // lookback not yet filled
     const win = rows.slice(Math.max(0, i - period + 1), i + 1);
     return (Math.max(...win.map((r) => r[HIGH])) + Math.min(...win.map((r) => r[LOW]))) / 2;
   };
   rows.forEach((r, i) => {
     r[TENKAN] = mid(i, 9);
     r[KIJUN] = mid(i, 26);
-    r[SPAN_A] = (r[TENKAN] + r[KIJUN]) / 2;
+    r[SPAN_A] = r[TENKAN] == null || r[KIJUN] == null ? null : (r[TENKAN] + r[KIJUN]) / 2;
     r[SPAN_B] = mid(i, 52);
   });
   return rows;
@@ -74,14 +75,24 @@ const allDates = [...dates, ...futureDates];
 // Each series carries null for the other state so the fill breaks at transitions.
 const cloudBaseBull = [], cloudFillBull = [];
 const cloudBaseBear = [], cloudFillBear = [];
+const spanAData = [], spanBData = [];
+const cloudRows = data.map((d, i) => ({ i, a: d[SPAN_A], b: d[SPAN_B] })).filter((r) => r.a != null && r.b != null);
 data.forEach((d, i) => {
-  const xi = i + SHIFT; // displaced forward
-  const vA = d[SPAN_A], vB = d[SPAN_B];
-  const bull = vA >= vB;
-  cloudBaseBull.push([xi, bull ? vB : null]);
-  cloudFillBull.push([xi, bull ? vA - vB : null]);
-  cloudBaseBear.push([xi, bull ? null : vA]);
-  cloudFillBear.push([xi, bull ? null : vB - vA]);
+  spanAData.push([i + SHIFT, d[SPAN_A]]);
+  spanBData.push([i + SHIFT, d[SPAN_B]]);
+});
+cloudRows.forEach((r, k) => {
+  const xi = r.i + SHIFT; // displaced forward
+  const bull = r.a >= r.b;
+  const prev = cloudRows[k - 1], next = cloudRows[k + 1];
+  // A neighbouring row of the other tint gets a zero-width point, so each band tapers to the
+  // crossing and the cloud stays continuous while the tint switches.
+  const edgeBull = !bull && ((prev && prev.a >= prev.b) || (next && next.a >= next.b));
+  const edgeBear = bull && ((prev && prev.a < prev.b) || (next && next.a < next.b));
+  cloudBaseBull.push([xi, bull || edgeBull ? r.b : null]);
+  cloudFillBull.push([xi, bull ? r.a - r.b : edgeBull ? 0 : null]);
+  cloudBaseBear.push([xi, !bull || edgeBear ? r.a : null]);
+  cloudFillBear.push([xi, !bull ? r.b - r.a : edgeBear ? 0 : null]);
 });
 
 const tenkanData = data.map((d, i) => [i, d[TENKAN]]);
@@ -95,6 +106,8 @@ const BEAR_RED     = t.palette[4]; // #AE3030 — down candles, bearish cloud
 const TENKAN_COLOR = t.palette[6]; // #954477 rose
 const KIJUN_COLOR  = t.palette[2]; // #4467A3 blue
 const CHIKOU_COLOR = t.palette[3]; // #BD8233 ochre
+const SPAN_A_COLOR = t.palette[1]; // purple
+const SPAN_B_COLOR = t.palette[5]; // cyan
 const CLOUD_BULL_FILL = "rgba(0,158,115,0.22)";
 const CLOUD_BEAR_FILL = "rgba(174,48,48,0.22)";
 const TRANSPARENT  = "rgba(0,0,0,0)";
@@ -129,6 +142,8 @@ chart.setOption({
       { name: TENKAN },
       { name: KIJUN },
       { name: "Chikou Span" },
+      { name: SPAN_A },
+      { name: SPAN_B },
       { name: "Kumo (Bull)", icon: "rect", itemStyle: { color: CLOUD_BULL_FILL, borderColor: BULL_GREEN, borderWidth: 1 } },
       { name: "Kumo (Bear)", icon: "rect", itemStyle: { color: CLOUD_BEAR_FILL, borderColor: BEAR_RED, borderWidth: 1 } }
     ]
@@ -183,7 +198,7 @@ chart.setOption({
       data: cloudFillBull,
       connectNulls: false,
       stack: "cloud_bull",
-      lineStyle: { color: BULL_GREEN, opacity: 0.5, width: 1 },
+      lineStyle: { opacity: 0, width: 0 },
       areaStyle: { color: CLOUD_BULL_FILL, origin: "auto" }
     },
     // Bearish base — transparent fill from axis to SpanA
@@ -203,7 +218,7 @@ chart.setOption({
       data: cloudFillBear,
       connectNulls: false,
       stack: "cloud_bear",
-      lineStyle: { color: BEAR_RED, opacity: 0.5, width: 1 },
+      lineStyle: { opacity: 0, width: 0 },
       areaStyle: { color: CLOUD_BEAR_FILL, origin: "auto" }
     },
     // ── OHLC Candlesticks ──────────────────────────────────────────────────
@@ -234,6 +249,20 @@ chart.setOption({
       type: "line", symbol: "none", z: 4,
       data: kijunData,
       lineStyle: { color: KIJUN_COLOR, width: 2, type: "dashed" }
+    },
+    {
+      name: SPAN_A,
+      itemStyle: { color: SPAN_A_COLOR },
+      type: "line", symbol: "none", z: 4,
+      data: spanAData,
+      lineStyle: { color: SPAN_A_COLOR, width: 1.5 }
+    },
+    {
+      name: SPAN_B,
+      itemStyle: { color: SPAN_B_COLOR },
+      type: "line", symbol: "none", z: 4,
+      data: spanBData,
+      lineStyle: { color: SPAN_B_COLOR, width: 1.5 }
     },
     {
       name: "Chikou Span",
