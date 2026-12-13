@@ -1,7 +1,7 @@
 // anyplot.ai
 // star-chart-constellation: Star Chart with Constellations
 // Library: d3 7.9.0 | JavaScript 22.22.3
-// Quality: 93/100 | Created: 2026-06-17
+// Quality: pending | Created: 2026-06-17
 //# anyplot-orientation: square
 
 const t = window.ANYPLOT_TOKENS;
