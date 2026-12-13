@@ -17,75 +17,90 @@ const TENKAN = "#C475FD";  // Imprint pos 2, Tenkan-sen (conversion line)
 const KIJUN  = "#4467A3";  // Imprint pos 3, Kijun-sen (base line)
 const CHIKOU = "#BD8233";  // Imprint pos 4, Chikou Span (lagging)
 
-// Deterministic LCG — no seeded RNG in the browser
-let seed = 42;
-function lcg() {
-    seed = (seed * 1664525 + 1013904223) >>> 0;
-    return seed / 0x100000000;
+// Constants: the standard Ichimoku parameters
+const TENKAN_N = 9, KIJUN_N = 26, SPAN_B_N = 52, SHIFT = 26;
+const TICKER = "NVTX";
+const WEEKEND = [0, 6];  // getUTCDay() values of Sunday and Saturday
+
+// Columns: set these to your data's column names
+const DATE = "Trading Date (business days)";  // role: date
+const OPEN = "Open ($)";  // role: open
+const HIGH = "High ($)";  // role: high
+const LOW = "Low ($)";  // role: low
+const CLOSE = "Close ($)";  // role: close
+
+// Data: replace this block with your own records, one object per row
+const data = (() => {
+    // Deterministic LCG — no seeded RNG in the browser
+    let seed = 42;
+    const lcg = () => {
+        seed = (seed * 1664525 + 1013904223) >>> 0;
+        return seed / 0x100000000;
+    };
+    const rows = [];
+    let price = 140;
+    let drift = 0;
+    let day = Date.UTC(2023, 9, 20);  // business days (Mon-Fri) from here
+    for (let i = 0; i < 252; i++) {
+        drift = drift * 0.93 + (lcg() - 0.5) * 1.3;
+        price = Math.max(85, price + drift + (lcg() - 0.5) * 3);
+        const spread = 1 + lcg() * 3.5;
+        const o = price;
+        const h = o + lcg() * spread;
+        const l = o - lcg() * spread;
+        const c = l + lcg() * (h - l);
+        rows.push({
+            [DATE]: new Date(day).toISOString().slice(0, 10),
+            [OPEN]: o, [HIGH]: h, [LOW]: l, [CLOSE]: c,
+        });
+        do { day += 864e5; } while (WEEKEND.includes(new Date(day).getUTCDay()));
+    }
+    return rows;
+})();
+
+// Plot: reads only data and the constants above
+const rows = data.map((d, i) => ({
+    i, date: new Date(d[DATE]), o: d[OPEN], h: d[HIGH], l: d[LOW], c: d[CLOSE],
+}));
+const n = rows.length;
+const candles = rows.filter(r => [r.o, r.h, r.l, r.c].every(v => v != null && isFinite(v)));
+
+// Midpoint of the highest high and lowest low over a window ending at row i
+function mid(i, win) {
+    if (i < win - 1) return null;
+    const w = rows.slice(i - win + 1, i + 1);
+    const hi = d3.max(w, r => r.h), lo = d3.min(w, r => r.l);
+    return hi == null || lo == null ? null : (hi + lo) / 2;
 }
 
-// Generate 252 raw OHLC periods (200 display + 52 lookback for Span B)
-const N_RAW = 252, N_DISPLAY = 200, LOOKBACK = 52;
-let price = 140;
-let drift = 0;
-const raw = [];
-for (let i = 0; i < N_RAW; i++) {
-    drift = drift * 0.93 + (lcg() - 0.5) * 1.3;
-    price = Math.max(85, price + drift + (lcg() - 0.5) * 3);
-    const spread = 1 + lcg() * 3.5;
-    const o = price;
-    const h = o + lcg() * spread;
-    const l = o - lcg() * spread;
-    const c = l + lcg() * (h - l);
-    raw.push({ o, h, l, c });
-}
+const tenkanLine = rows.map((r, i) => ({ i, v: mid(i, TENKAN_N) }));
+const kijunLine = rows.map((r, i) => ({ i, v: mid(i, KIJUN_N) }));
+const spanBRaw = rows.map((r, i) => mid(i, SPAN_B_N));
 
-// Period high / low helpers
-function pHigh(arr, end, n) {
-    let m = -Infinity;
-    for (let j = Math.max(0, end - n + 1); j <= end; j++) if (arr[j].h > m) m = arr[j].h;
-    return m;
-}
-function pLow(arr, end, n) {
-    let m = Infinity;
-    for (let j = Math.max(0, end - n + 1); j <= end; j++) if (arr[j].l < m) m = arr[j].l;
-    return m;
-}
+// Senkou Span A and B: plotted SHIFT periods into the future
+const cloudPts = rows
+    .map((r, i) => {
+        const tk = tenkanLine[i].v, kj = kijunLine[i].v, b = spanBRaw[i];
+        return tk == null || kj == null || b == null ? null : { i: i + SHIFT, a: (tk + kj) / 2, b };
+    })
+    .filter(Boolean);
 
-// Build display data and Ichimoku components
-const candles = [], tenkanLine = [], kijunLine = [], cloudPts = [], chikou = [];
+// Chikou Span: current close shifted SHIFT periods into the past
+const chikou = rows.slice(SHIFT)
+    .map((r, k) => ({ i: k, v: r.c }))
+    .filter(p => p.v != null && isFinite(p.v));
 
-for (let di = 0; di < N_DISPLAY; di++) {
-    const ri = di + LOOKBACK;
-    const { o, h, l, c } = raw[ri];
-    candles.push({ i: di, o, h, l, c });
-
-    const tk = (pHigh(raw, ri, 9)  + pLow(raw, ri, 9))  / 2;  // Tenkan-sen
-    const kj = (pHigh(raw, ri, 26) + pLow(raw, ri, 26)) / 2;  // Kijun-sen
-    tenkanLine.push({ i: di, v: tk });
-    kijunLine.push({ i: di, v: kj });
-
-    // Senkou Span A and B: plotted 26 periods into the future
-    const spanA = (tk + kj) / 2;
-    const spanB = (pHigh(raw, ri, 52) + pLow(raw, ri, 52)) / 2;
-    cloudPts.push({ i: di + 26, a: spanA, b: spanB });
-}
-
-// Chikou Span: current close shifted 26 periods into the past
-for (let di = 26; di < N_DISPLAY; di++) {
-    chikou.push({ i: di - 26, v: candles[di].c });
-}
-
-// Trading calendar: business days (Mon-Fri) from the first displayed candle, extended
-// across the 26 forecast periods so the cloud's future stretch also carries dates
-const tradingDates = [];
-for (let d = new Date(Date.UTC(2024, 0, 2)); tradingDates.length <= N_DISPLAY + 26; d = new Date(d.getTime() + 864e5)) {
-    if (d.getUTCDay() !== 0 && d.getUTCDay() !== 6) tradingDates.push(d);
+// Trading calendar: the data's dates, extended by SHIFT business days for the cloud's future stretch
+const dates = rows.map(r => r.date);
+for (let k = 0; k < SHIFT; k++) {
+    let d = new Date(dates[dates.length - 1].getTime() + 864e5);
+    while (WEEKEND.includes(d.getUTCDay())) d = new Date(d.getTime() + 864e5);
+    dates.push(d);
 }
 const fmtDate = d3.utcFormat("%b %d, %Y");
 
-// Scales — x covers display range plus 26 future cloud periods
-const X_TOTAL = N_DISPLAY + 26;
+// Scales — x covers the data range plus the future cloud periods
+const X_TOTAL = n + SHIFT;
 const x = d3.scaleLinear().domain([0, X_TOTAL]).range([0, iw]);
 const xMid = i => x(i + 0.5);
 const candleW = Math.max(1.5, (x(1) - x(0)) * 0.72);
@@ -97,9 +112,9 @@ const allY = [
     ...kijunLine.map(d => d.v),
     ...chikou.map(d => d.v),
 ];
-const ySpan = d3.max(allY) - d3.min(allY);
+const yLo = d3.min(allY), yHi = d3.max(allY);
 const y = d3.scaleLinear()
-    .domain([d3.min(allY) - ySpan * 0.04, d3.max(allY) + ySpan * 0.04])
+    .domain([yLo - (yHi - yLo) * 0.04, yHi + (yHi - yLo) * 0.04])
     .range([ih, 0])
     .nice();
 
@@ -123,7 +138,7 @@ y.ticks(6).forEach(v => {
 
 // Cloud — segment into bullish (Span A > B) and bearish (Span B > A) regions
 const bullSegs = [], bearSegs = [];
-if (cloudPts.length > 1) {
+if (cloudPts.length > 0) {
     let seg = [cloudPts[0]];
     let wasBull = cloudPts[0].a >= cloudPts[0].b;
     for (let i = 1; i < cloudPts.length; i++) {
@@ -156,7 +171,7 @@ for (const seg of bearSegs) {
 }
 
 // Span A and Span B boundary lines (dashed, inside cloud)
-const lineGen = d3.line().x(d => xMid(d.i)).y(d => y(d.v));
+const lineGen = d3.line().defined(d => d.v != null && isFinite(d.v)).x(d => xMid(d.i)).y(d => y(d.v));
 
 g.append("path")
     .datum(cloudPts.map(d => ({ i: d.i, v: d.a })))
@@ -170,7 +185,7 @@ g.append("path")
     .attr("stroke", BEAR).attr("stroke-width", 1.5)
     .attr("stroke-opacity", 0.65).attr("stroke-dasharray", "5,3");
 
-// Chikou Span — close price shifted 26 periods back
+// Chikou Span — close price shifted back
 g.append("path")
     .datum(chikou).attr("d", lineGen).attr("fill", "none")
     .attr("stroke", CHIKOU).attr("stroke-width", 1.5).attr("stroke-opacity", 0.85);
@@ -201,7 +216,7 @@ g.append("path")
     .attr("stroke", KIJUN).attr("stroke-width", 2);
 
 // Dashed vertical line marking the forecast boundary
-const futureX = x(N_DISPLAY);
+const futureX = x(n);
 g.append("line")
     .attr("x1", futureX).attr("x2", futureX)
     .attr("y1", 0).attr("y2", ih)
@@ -214,8 +229,9 @@ g.append("text")
     .text("Forecast →");
 
 // Axes
+const tickStep = Math.max(1, Math.ceil(X_TOTAL / 10));
 const xAxisG = g.append("g").attr("transform", `translate(0,${ih})`).call(
-    d3.axisBottom(x).tickValues(d3.range(0, X_TOTAL, 25)).tickFormat(d => fmtDate(tradingDates[d]))
+    d3.axisBottom(x).tickValues(d3.range(0, X_TOTAL, tickStep)).tickFormat(d => fmtDate(dates[d]))
 );
 xAxisG.selectAll("text").attr("fill", t.inkSoft).style("font-size", "14px");
 xAxisG.selectAll("line").attr("stroke", t.grid);
@@ -233,20 +249,20 @@ g.append("text")
     .attr("x", iw / 2).attr("y", ih + 48)
     .attr("text-anchor", "middle")
     .attr("fill", t.inkSoft).style("font-size", "15px")
-    .text("Trading Date (business days)");
+    .text(DATE);
 
 g.append("text")
     .attr("transform", `translate(${-margin.left + 18},${ih / 2}) rotate(-90)`)
     .attr("text-anchor", "middle")
     .attr("fill", t.inkSoft).style("font-size", "15px")
-    .text("NVTX share price ($)");
+    .text(`${TICKER} share price ($)`);
 
 // Legend
 const legendItems = [
     { type: "rect", color: BULL,   label: "Bullish Candle",  alpha: 1 },
     { type: "rect", color: BEAR,   label: "Bearish Candle",  alpha: 1 },
-    { type: "line", color: TENKAN, label: "Tenkan-sen (9)",   w: 1.5, alpha: 1,    dash: null },
-    { type: "line", color: KIJUN,  label: "Kijun-sen (26)",   w: 2,   alpha: 1,    dash: null },
+    { type: "line", color: TENKAN, label: `Tenkan-sen (${TENKAN_N})`, w: 1.5, alpha: 1,    dash: null },
+    { type: "line", color: KIJUN,  label: `Kijun-sen (${KIJUN_N})`,   w: 2,   alpha: 1,    dash: null },
     { type: "line", color: CHIKOU, label: "Chikou Span",      w: 1.5, alpha: 0.85, dash: null },
     { type: "line", color: BULL,   label: "Span A",           w: 1.5, alpha: 0.65, dash: "5,3" },
     { type: "line", color: BEAR,   label: "Span B",           w: 1.5, alpha: 0.65, dash: "5,3" },
