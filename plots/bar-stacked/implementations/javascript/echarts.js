@@ -5,35 +5,61 @@
 
 const t = window.ANYPLOT_TOKENS;
 
-// --- Data (in-memory, deterministic) ----------------------------------------
-// Monthly software company revenue composition by product line ($K)
-const months = ["Jan", "Feb", "Mar", "Apr", "May", "Jun"];
-const components = [
-  { name: "Subscriptions", data: [20, 25, 30, 36, 42, 50] },
-  { name: "Software", data: [58, 62, 65, 70, 74, 78] },
-  { name: "Services", data: [30, 32, 35, 33, 38, 40] },
-  { name: "Hardware", data: [42, 45, 40, 48, 44, 50] },
+// Columns: set these to your data's column names
+const MONTH = "Month"; // role: category
+const PRODUCT = "Product line"; // role: component
+const REVENUE = "Revenue ($K)"; // role: value
+
+// Data: monthly SaaS revenue composition by product line ($K)
+const data = [
+  { [MONTH]: "Jan", [PRODUCT]: "Subscriptions", [REVENUE]: 20 },
+  { [MONTH]: "Feb", [PRODUCT]: "Subscriptions", [REVENUE]: 25 },
+  { [MONTH]: "Mar", [PRODUCT]: "Subscriptions", [REVENUE]: 30 },
+  { [MONTH]: "Apr", [PRODUCT]: "Subscriptions", [REVENUE]: 36 },
+  { [MONTH]: "May", [PRODUCT]: "Subscriptions", [REVENUE]: 42 },
+  { [MONTH]: "Jun", [PRODUCT]: "Subscriptions", [REVENUE]: 50 },
+  { [MONTH]: "Jan", [PRODUCT]: "Software", [REVENUE]: 58 },
+  { [MONTH]: "Feb", [PRODUCT]: "Software", [REVENUE]: 62 },
+  { [MONTH]: "Mar", [PRODUCT]: "Software", [REVENUE]: 65 },
+  { [MONTH]: "Apr", [PRODUCT]: "Software", [REVENUE]: 70 },
+  { [MONTH]: "May", [PRODUCT]: "Software", [REVENUE]: 74 },
+  { [MONTH]: "Jun", [PRODUCT]: "Software", [REVENUE]: 78 },
+  { [MONTH]: "Jan", [PRODUCT]: "Services", [REVENUE]: 30 },
+  { [MONTH]: "Feb", [PRODUCT]: "Services", [REVENUE]: 32 },
+  { [MONTH]: "Mar", [PRODUCT]: "Services", [REVENUE]: 35 },
+  { [MONTH]: "Apr", [PRODUCT]: "Services", [REVENUE]: 33 },
+  { [MONTH]: "May", [PRODUCT]: "Services", [REVENUE]: 38 },
+  { [MONTH]: "Jun", [PRODUCT]: "Services", [REVENUE]: 40 },
+  { [MONTH]: "Jan", [PRODUCT]: "Hardware", [REVENUE]: 42 },
+  { [MONTH]: "Feb", [PRODUCT]: "Hardware", [REVENUE]: 45 },
+  { [MONTH]: "Mar", [PRODUCT]: "Hardware", [REVENUE]: 40 },
+  { [MONTH]: "Apr", [PRODUCT]: "Hardware", [REVENUE]: 48 },
+  { [MONTH]: "May", [PRODUCT]: "Hardware", [REVENUE]: 44 },
+  { [MONTH]: "Jun", [PRODUCT]: "Hardware", [REVENUE]: 50 },
 ];
+
+// Plot: reads only data and the constants above
+const months = [...new Set(data.map((d) => d[MONTH]))];
+const products = [...new Set(data.map((d) => d[PRODUCT]))];
+const valueAt = (month, product) =>
+  data.find((d) => d[MONTH] === month && d[PRODUCT] === product)?.[REVENUE] ??
+  null;
+const columns = products.map((p) => months.map((m) => valueAt(m, p)));
 const totals = months.map((_, i) =>
-  components.reduce((sum, c) => sum + c.data[i], 0)
+  columns.reduce((sum, col) => sum + (col[i] ?? 0), 0)
 );
-const avgTotal = Math.round(
-  totals.reduce((a, b) => a + b, 0) / totals.length
-);
-const subs = components[0].data;
+const avgTotal = Math.round(totals.reduce((a, b) => a + b, 0) / totals.length);
+const subs = columns[0];
 const subsGrowthPct = Math.round(
   ((subs[subs.length - 1] - subs[0]) / subs[0]) * 100
 );
 
-// --- Init --------------------------------------------------------------------
 const chart = echarts.init(document.getElementById("container"));
 
-// --- Title (fontsize scaled to length; see plot-generator.md formula) -------
 const titleText =
   "Monthly SaaS Revenue by Product Line · bar-stacked · javascript · echarts · anyplot.ai";
 const titleFontSize = Math.round(22 * Math.min(1, 67 / titleText.length));
 
-// --- Option --------------------------------------------------------------------
 chart.setOption({
   animation: false,
   color: t.palette,
@@ -45,7 +71,7 @@ chart.setOption({
   },
   legend: {
     top: 70,
-    data: components.map((c) => c.name),
+    data: products,
     textStyle: { color: t.ink, fontSize: 16 },
   },
   tooltip: {
@@ -55,6 +81,7 @@ chart.setOption({
       const idx = params[0].dataIndex;
       const total = totals[idx];
       const rows = params
+        .filter((p) => p.seriesName !== "Total")
         .map(
           (p) =>
             `${p.marker} ${p.seriesName}: $${p.value}K (${Math.round(
@@ -76,7 +103,7 @@ chart.setOption({
   },
   yAxis: {
     type: "value",
-    name: "Revenue ($K)",
+    name: REVENUE,
     nameTextStyle: { color: t.inkSoft, fontSize: 14 },
     axisLabel: { color: t.inkSoft, fontSize: 14 },
     axisLine: { show: false },
@@ -84,19 +111,17 @@ chart.setOption({
     splitLine: { lineStyle: { color: t.grid } },
   },
   series: [
-    ...components.map((c, i) => ({
-      name: c.name,
+    ...products.map((name, i) => ({
+      name,
       type: "bar",
       stack: "revenue",
       barWidth: "55%",
-      data: c.data,
-      // Rounded top corners on the topmost stack segment only, for polish.
-      ...(i === components.length - 1 && {
+      data: columns[i],
+      // Rounded top corners on the topmost stack segment only.
+      ...(i === products.length - 1 && {
         itemStyle: { borderRadius: [6, 6, 0, 0] },
       }),
-      // Emphasize the composition-shift story: Subscriptions is the
-      // fastest-growing component (+150% Jan→Jun) — call it out on the
-      // final bar.
+      // Call out the fastest-growing component on the final bar.
       ...(i === 0 && {
         label: {
           show: true,
@@ -105,9 +130,7 @@ chart.setOption({
           fontSize: 12,
           fontWeight: 600,
           formatter: (params) =>
-            params.dataIndex === months.length - 1
-              ? `+${subsGrowthPct}%`
-              : "",
+            params.dataIndex === months.length - 1 ? `+${subsGrowthPct}%` : "",
         },
       }),
     })),
@@ -134,7 +157,8 @@ chart.setOption({
           color: t.inkSoft,
           fontSize: 12,
           formatter: `Avg total: $${avgTotal}K`,
-          position: "insideEndTop",
+          // Start of the line sits above the shorter January stack, clear of the bars.
+          position: "insideStartTop",
         },
         data: [{ yAxis: avgTotal }],
       },
