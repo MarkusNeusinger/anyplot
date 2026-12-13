@@ -2,48 +2,51 @@ library: d3
 language: javascript
 specification_id: coefficient-confidence
 created: '2026-09-01T23:17:40Z'
-updated: '2026-09-01T23:33:42Z'
+updated: '2026-12-13T08:31:39Z'
 generated_by: claude-sonnet
-workflow_run: 33569931742
+workflow_run: 49086996294
 issue: 3576
-language_version: 22.23.2
-library_version: 7.9.0
+language_version: 22.23.5
+library_version: 7.9.2
 preview_url_light: https://storage.googleapis.com/anyplot-images/plots/coefficient-confidence/javascript/d3/plot-light.png
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/coefficient-confidence/javascript/d3/plot-dark.png
 preview_html_light: https://storage.googleapis.com/anyplot-images/plots/coefficient-confidence/javascript/d3/plot-light.html
 preview_html_dark: https://storage.googleapis.com/anyplot-images/plots/coefficient-confidence/javascript/d3/plot-dark.html
-quality_score: 91
+quality_score: 87
 review:
   strengths:
-  - The "practically negligible" zero-band is a genuinely useful addition beyond the
-    spec's minimum ask (just a zero line) — it visually separates "crosses zero but
-    barely" from confidently non-zero effects.
-  - Point-marker radius scaled by |coefficient| gives the largest effects more visual
-    weight without cluttering the chart.
-  - 'The callout on the top driver ("Largest driver: square_footage (+0.42)") adds
-    a clear narrative focal point per SC/DE storytelling goals.'
-  - Data is correctly pre-sorted by |coefficient| descending, matching the spec's
-    "typically ordered by magnitude" note.
-  - Both themes render cleanly with correctly swapped chrome and identical data colors
-    — no legibility issues in either render.
+  - 'Every Notes bullet and characteristic property is met: zero reference line over
+    the full row height, significance by color with a legend, rows ordered by |coefficient|,
+    horizontal layout, effect-measure axis title'
+  - 'Idiomatic d3: a data join over row groups with scaleBand rows, a niced linear
+    scale and axis generators, signed ticks via d3.format(''+.2f'')'
+  - 'Self-chosen hierarchy: marker radius scaled by |coefficient| and a ''Largest
+    driver'' callout make square_footage the focal point, while non-significant rows
+    recede in the muted grey'
+  - 'Both themes are clean: chrome flips via ANYPLOT_TOKENS, the green stays identical,
+    the muted anchor takes its dark value'
   weaknesses:
-  - 'Design Excellence could go further: consider a subtle y-axis-only guideline per
-    row or slightly heavier caps on the largest-CI bars to reinforce hierarchy beyond
-    color/size alone.'
-  - Library Mastery is solid but generic — the manual error-bar construction and radius
-    scale don't showcase anything distinctly d3-only. Not a blocker, just headroom
-    for attempt 3 if further iteration happens.
+  - 'VQ-06 (both): the predictor labels on the y axis are raw snake_case identifiers
+    (square_footage, crime_rate_index, lot_size_acres) → reader text such as ''Square
+    footage'', ''Crime rate index'', ''Lot size (acres)''. Likely cause: the variable
+    strings in the data block.'
+  - 'SC-04 (both): the light-grey band around zero (±0.027, 3 % of the data range)
+    has no legend entry or label, so a reader cannot tell what it marks → a legend
+    entry or a direct label naming it. Likely cause: the ''negligible'' rect is drawn
+    without a matching legendItems entry.'
+  - 'Suggestion: the ''negligible'' band width is an arbitrary 3 % of the data range;
+    tying it to a stated threshold would make it meaningful.'
   image_description: |-
     Light render (plot-light.png):
-      Background: Warm off-white, consistent with #FAF8F1 - PASS
-      Chrome: Title "coefficient-confidence · javascript · d3 · anyplot.ai" centered and bold, x-axis label "Standardized Coefficient (β) with 95% Confidence Interval" below axis, tick labels on both axes, legend top-right (Significant / Not significant) - all clearly readable in dark ink
-      Data: 12 variables ordered by |coefficient| descending, significant coefficients in Imprint green #009E73, non-significant in muted gray, dashed zero-reference line, shaded "negligible" band around zero, green callout label on the top driver
+      Background: warm off-white #FAF8F1 - PASS
+      Chrome: bold title 'coefficient-confidence · javascript · d3 · anyplot.ai' centered at top; legend top right (green dot 'Significant (95% CI excludes 0)', grey dot 'Not significant'); 12 snake_case predictor labels on the left; signed x ticks -0.40 .. +0.60; x title 'Standardized Coefficient (β) with 95% Confidence Interval'. All dark text, clearly readable.
+      Data: rows ordered by |coefficient|; 7 significant rows in #009E73 (points, softened interval lines, opaque caps), 5 non-significant in muted grey; marker radius grows with |coefficient|; dashed zero line over a light grey band; green bold callout 'Largest driver: square_footage (+0.42)' above the top row.
       Legibility verdict: PASS
 
     Dark render (plot-dark.png):
-      Background: Warm near-black, consistent with #1A1A17 - PASS
-      Chrome: Same title, axis label, tick labels, and legend, rendered in light ink - all clearly readable, no dark-on-dark issues found
-      Data: Colors identical to light render (green #009E73 for significant markers/bars); muted anchor color correctly swaps to a lighter theme-adaptive gray for chrome-context elements while data semantics stay identical
+      Background: warm near-black #1A1A17 - PASS
+      Chrome: same title, legend, tick labels and axis title in light ink; no dark-on-dark text.
+      Data: green identical to the light render; the muted anchor switches to its light grey dark value; the zero line turns light and the band a slightly lighter dark grey; callout green readable.
       Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
@@ -52,74 +55,83 @@ review:
       items:
       - id: VQ-01
         name: Text Legibility
-        score: 7
+        score: 8
         max: 8
         passed: true
-        comment: All text readable in both themes at appropriate font sizes
+        comment: All font sizes set explicitly (24px bold title, 16px axis title,
+          14px ticks and legend, 13px callout); every text reads clearly in both themes
       - id: VQ-02
         name: No Overlap
         score: 6
         max: 6
         passed: true
-        comment: No collisions between text, markers, error bars, or legend
+        comment: No text collides with text or marks; the callout sits above the top
+          row clear of its interval
       - id: VQ-03
         name: Element Visibility
         score: 6
         max: 6
         passed: true
-        comment: Markers sized by effect magnitude, clear CI caps, appropriate density
+        comment: 12 sparse rows with 6.5-11px markers, 2.5px interval lines and caps;
+          legend dots match the mark colors in both themes
       - id: VQ-04
         name: Color Accessibility
         score: 2
         max: 2
         passed: true
-        comment: Green/gray distinguished by hue and legend text, not color alone
+        comment: Green versus muted grey differ strongly in luminance, readable without
+          hue
       - id: VQ-05
         name: Layout & Canvas
         score: 4
         max: 4
         passed: true
-        comment: Correct 3200x1800 canvas, generous margins, nothing clipped
+        comment: Plot spans the canvas; legend near the plot top; balanced margins;
+          nothing cut off
       - id: VQ-06
         name: Axis Labels & Title
-        score: 2
+        score: 1
         max: 2
         passed: true
-        comment: X-axis label states effect measure with units; title follows mandated
-          format
+        comment: The x title names the measure, but the predictor labels are raw snake_case
+          identifiers (defect line)
       - id: VQ-07
         name: Palette Compliance
         score: 2
         max: 2
         passed: true
-        comment: 'First series is #009E73; both renders theme-correct; data colors
-          identical across themes'
+        comment: 'Significant series #009E73, non-significant on the theme-adaptive
+          muted anchor; #FAF8F1 / #1A1A17 backgrounds; chrome theme-correct in both
+          renders'
     design_excellence:
-      score: 15
+      score: 13
       max: 20
       items:
       - id: DE-01
         name: Aesthetic Sophistication
-        score: 6
+        score: 5
         max: 8
         passed: true
-        comment: Negligible zero-band, magnitude-scaled markers, and largest-driver
-          callout show real design intent
+        comment: 'Typographic hierarchy beyond the baseline: bold ink title, inkSoft
+          ticks, a bold green callout; interval lines softened at 0.6 opacity against
+          opaque caps and points'
       - id: DE-02
         name: Visual Refinement
         score: 4
         max: 6
         passed: true
-        comment: Domain lines only, tick marks suppressed, generous whitespace
+        comment: No gridlines and no tick marks, wide row padding (0.45), page-colored
+          outline on each point, a theme-tuned band opacity
       - id: DE-03
         name: Data Storytelling
-        score: 5
+        score: 4
         max: 6
         passed: true
-        comment: Magnitude ordering plus significance coloring plus callout gives
-          clear focal point
+        comment: 'Own hierarchy: marker radius scaled by |coefficient| and a ''Largest
+          driver'' callout pull the eye to square_footage, non-significant rows recede
+          in grey'
     spec_compliance:
-      score: 15
+      score: 14
       max: 15
       items:
       - id: SC-01
@@ -133,20 +145,22 @@ review:
         score: 4
         max: 4
         passed: true
-        comment: Zero line, magnitude ordering, significance color distinction, horizontal
-          layout, effect-measure axis label all present
+        comment: Zero line (C2), significance by color with legend (C3), magnitude
+          order (C4), horizontal layout (C1), effect-measure axis title (C5) all present
       - id: SC-03
         name: Data Mapping
         score: 3
         max: 3
         passed: true
-        comment: Coefficients on x, variables on y, all 12 shown
+        comment: Points at their estimates, intervals from lower to upper bound; axis
+          -0.50 to +0.60 fitted with readable ticks every 0.20
       - id: SC-04
         name: Title & Legend
-        score: 3
+        score: 2
         max: 3
         passed: true
-        comment: Title matches mandated format; legend labels precise
+        comment: Title format correct and legend matches; the shaded band around zero
+          has no key (defect line)
     data_quality:
       score: 15
       max: 15
@@ -156,20 +170,22 @@ review:
         score: 6
         max: 6
         passed: true
-        comment: Point estimate, CI bounds, and significance flag all represented
+        comment: Positive and negative effects, significant and zero-crossing intervals,
+          differing magnitudes
       - id: DQ-02
         name: Realistic Context
         score: 5
         max: 5
         passed: true
-        comment: Plausible standardized coefficients from a housing-price regression,
-          neutral subject
+        comment: Housing-price regression, the spec's own example; neutral
       - id: DQ-03
         name: Appropriate Scale
         score: 4
         max: 4
         passed: true
-        comment: 12 variables, realistic magnitudes and CI widths
+        comment: 'Checked: every significance flag agrees with whether its interval
+          excludes zero; each estimate lies inside its interval; standardized betas
+          in a plausible -0.27..+0.42 range. No check values in the spec'
     code_quality:
       score: 10
       max: 10
@@ -179,33 +195,34 @@ review:
         score: 3
         max: 3
         passed: true
-        comment: Flat script, no functions/classes
+        comment: Flat top-to-bottom script; only arrow callbacks passed to d3 and
+          one-line accessors
       - id: CQ-02
         name: Reproducibility
         score: 2
         max: 2
         passed: true
-        comment: Hardcoded, deterministic data
+        comment: Hard-coded deterministic data
       - id: CQ-03
         name: Clean Imports
         score: 2
         max: 2
         passed: true
-        comment: Only the d3 global is used
+        comment: Uses only the d3 global and harness tokens
       - id: CQ-04
         name: Code Elegance
         score: 2
         max: 2
         passed: true
-        comment: Appropriately complex, no faked interactivity
+        comment: Appropriate complexity, no fake UI
       - id: CQ-05
         name: Output & API
         score: 1
         max: 1
         passed: true
-        comment: Correct mount-node contract, current d3 v7 API, no animation
+        comment: Mount-node contract followed, current d3 v7 API, no transitions
     library_mastery:
-      score: 7
+      score: 6
       max: 10
       items:
       - id: LM-01
@@ -213,24 +230,31 @@ review:
         score: 4
         max: 5
         passed: true
-        comment: Proper use of scaleLinear/scaleBand/d3.extent/d3.format and .join()
-          pattern
+        comment: Data join with selectAll().data().join() per row group, scaleBand
+          for rows, .nice() linear scale, d3.extent/min/max domains, axis generators
       - id: LM-02
         name: Distinctive Features
-        score: 3
+        score: 2
         max: 5
         passed: false
-        comment: Manual error-bar construction and magnitude-scaled radius are competent
-          but fairly standard d3 composition
+        comment: d3.format('+.2f') signed tick formatter and a third d3 scale mapping
+          |coefficient| to radius; otherwise standard composition
   verdict: APPROVED
+  model: claude-opus-5-5
+  criteria_version: qc-933b623afc.aqr-60cf7fd770.sg-461c4c05fa.lib-1833aa32d7
+  rendered_at: '2026-12-13T08:28:53Z'
 impl_tags:
   dependencies: []
   techniques:
   - annotations
   - custom-legend
-  patterns: []
+  - layer-composition
+  - html-export
+  patterns:
+  - data-generation
+  - iteration-over-groups
   dataprep: []
   styling:
+  - minimal-chrome
   - alpha-blending
   - edge-highlighting
-  - minimal-chrome
