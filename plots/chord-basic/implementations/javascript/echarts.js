@@ -6,84 +6,45 @@
 
 const t = window.ANYPLOT_TOKENS;
 
-// Data — annual migration flows between continents (millions of people).
-// ECharts has no native chord type; a circular `graph` series is the idiomatic
-// equivalent — entities sit on a ring, arcs (chords) carry the flow magnitude.
-const continents = [
-  "Africa",        // brand green — always first
-  "Asia",
-  "Europe",
-  "N. America",
-  "S. America",
-  "Oceania",
+// Columns: set these to your data's column names
+const SOURCE = "Origin"; // role: source
+const TARGET = "Destination"; // role: target
+const FLOW = "Migrants (millions)"; // role: value
+
+// Data: annual migration flows between continents. Bidirectional pairs are
+// separate rows, so both directions are drawn as their own chord.
+const data = [
+  { [SOURCE]: "Asia", [TARGET]: "Europe", [FLOW]: 12 },
+  { [SOURCE]: "Asia", [TARGET]: "N. America", [FLOW]: 15 },
+  { [SOURCE]: "Asia", [TARGET]: "Oceania", [FLOW]: 4 },
+  { [SOURCE]: "Africa", [TARGET]: "Europe", [FLOW]: 9 },
+  { [SOURCE]: "Africa", [TARGET]: "Asia", [FLOW]: 5 },
+  { [SOURCE]: "Africa", [TARGET]: "N. America", [FLOW]: 3 },
+  { [SOURCE]: "Africa", [TARGET]: "Oceania", [FLOW]: 1 },
+  { [SOURCE]: "Europe", [TARGET]: "N. America", [FLOW]: 7 },
+  { [SOURCE]: "Europe", [TARGET]: "Asia", [FLOW]: 4 },
+  { [SOURCE]: "Europe", [TARGET]: "Oceania", [FLOW]: 2 },
+  { [SOURCE]: "S. America", [TARGET]: "N. America", [FLOW]: 8 },
+  { [SOURCE]: "S. America", [TARGET]: "Europe", [FLOW]: 5 },
+  { [SOURCE]: "S. America", [TARGET]: "Asia", [FLOW]: 1 },
+  { [SOURCE]: "N. America", [TARGET]: "Europe", [FLOW]: 3 },
+  { [SOURCE]: "N. America", [TARGET]: "Asia", [FLOW]: 2 },
+  { [SOURCE]: "N. America", [TARGET]: "S. America", [FLOW]: 2 },
+  { [SOURCE]: "Oceania", [TARGET]: "Europe", [FLOW]: 2 },
+  { [SOURCE]: "Oceania", [TARGET]: "Asia", [FLOW]: 3 },
 ];
 
-// Each entity gets a distinct Imprint color (canonical order 1→6).
-const nodeColor = {
-  "Africa": t.palette[0],
-  "Asia": t.palette[1],
-  "Europe": t.palette[2],
-  "N. America": t.palette[3],
-  "S. America": t.palette[4],
-  "Oceania": t.palette[5],
-};
-
-// Directed flows (source → target, value in millions). Bidirectional pairs are
-// listed separately so both directions render as their own chord.
-const flows = [
-  { source: "Asia", target: "Europe", value: 12 },
-  { source: "Asia", target: "N. America", value: 15 },
-  { source: "Asia", target: "Oceania", value: 4 },
-  { source: "Africa", target: "Europe", value: 9 },
-  { source: "Africa", target: "Asia", value: 5 },
-  { source: "Africa", target: "N. America", value: 3 },
-  { source: "Africa", target: "Oceania", value: 1 },
-  { source: "Europe", target: "N. America", value: 7 },
-  { source: "Europe", target: "Asia", value: 4 },
-  { source: "Europe", target: "Oceania", value: 2 },
-  { source: "S. America", target: "N. America", value: 8 },
-  { source: "S. America", target: "Europe", value: 5 },
-  { source: "S. America", target: "Asia", value: 1 },
-  { source: "N. America", target: "Europe", value: 3 },
-  { source: "N. America", target: "Asia", value: 2 },
-  { source: "N. America", target: "S. America", value: 2 },
-  { source: "Oceania", target: "Europe", value: 2 },
-  { source: "Oceania", target: "Asia", value: 3 },
-];
-
-// Node size encodes total throughput (in + out flow).
-const throughput = Object.fromEntries(continents.map((c) => [c, 0]));
-for (const f of flows) {
-  throughput[f.source] += f.value;
-  throughput[f.target] += f.value;
+// Plot: reads only data and the constants above
+// Entities in order of appearance; each gets one Imprint colour (first = brand green).
+const entities = [...new Set(data.flatMap((d) => [d[SOURCE], d[TARGET]]))];
+const total = Object.fromEntries(entities.map((e) => [e, 0]));
+for (const d of data) {
+  total[d[SOURCE]] += d[FLOW];
+  total[d[TARGET]] += d[FLOW];
 }
-const maxThroughput = Math.max(...Object.values(throughput));
-const sizeFor = (c) => 34 + (throughput[c] / maxThroughput) * 44;
 
-const nodes = continents.map((c) => ({
-  name: c,
-  symbolSize: sizeFor(c),
-  itemStyle: { color: nodeColor[c], borderColor: t.pageBg, borderWidth: 2 },
-}));
-
-// Chord width is proportional to flow magnitude; color follows the source node.
-const links = flows.map((f) => ({
-  source: f.source,
-  target: f.target,
-  value: f.value,
-  lineStyle: {
-    // Minimum width + opacity floor keep low-volume flows (1–2M) legible.
-    width: 3 + f.value * 0.85,
-    curveness: 0.3,
-    color: nodeColor[f.source],
-    opacity: 0.65,
-  },
-}));
-
-// Init
 const chart = echarts.init(document.getElementById("container"));
 
-// Option
 chart.setOption({
   animation: false,
   color: t.palette,
@@ -99,35 +60,25 @@ chart.setOption({
     formatter: (p) =>
       p.dataType === "edge"
         ? `${p.data.source} → ${p.data.target}<br/>${p.data.value}M people`
-        : `${p.name}<br/>${throughput[p.name]}M total flow`,
+        : `${p.name}<br/>${total[p.name]}M total flow`,
   },
   series: [{
-    type: "graph",
-    layout: "circular",
-    circular: { rotateLabel: false },
-    data: nodes,
-    links: links,
-    roam: false,
-    // Reserve a title band at the top and shrink the ring slightly so the
-    // topmost node clears the title text (VQ-02 crowding fix).
-    top: "12%",
-    bottom: "6%",
-    center: ["50%", "54%"],
-    edgeSymbol: ["none", "arrow"],
-    edgeSymbolSize: 10,
-    label: {
-      show: true,
-      position: "right",
-      color: t.ink,
-      fontSize: 19,
-      fontWeight: 500,
-    },
-    lineStyle: { opacity: 0.65 },
-    emphasis: {
-      focus: "adjacency",
-      lineStyle: { opacity: 0.9 },
-      label: { fontSize: 21 },
-    },
+    // ECharts 6 native chord series: arcs on the ring sized by total flow,
+    // ribbons whose width follows each flow value.
+    type: "chord",
+    data: entities.map((e) => ({ name: e })),
+    links: data.map((d) => ({ source: d[SOURCE], target: d[TARGET], value: d[FLOW] })),
+    top: "10%",
+    bottom: "4%",
+    left: "12%",
+    right: "12%",
+    padAngle: 3,
+    clockwise: true,
+    startAngle: 90,
+    itemStyle: { borderColor: t.pageBg, borderWidth: 2 },
+    lineStyle: { color: "source", opacity: 0.6 },
+    label: { show: true, color: t.ink, fontSize: 22, fontWeight: 500 },
+    emphasis: { focus: "adjacency", lineStyle: { opacity: 0.9 } },
   }],
 });
 
