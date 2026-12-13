@@ -10,69 +10,73 @@ const margin = { top: 120, right: 100, bottom: 80, left: 100 };
 const iw = width - margin.left - margin.right;
 const ih = height - margin.top - margin.bottom;
 
-// --- Physics: damped harmonic oscillator ------------------------------------
-// dx/dt = v ; dv/dt = -2*zeta*omega*v - omega^2*x  (RK4, fixed-seed deterministic)
-const OMEGA = 1.3;
-const ZETA = 0.12;
-const DT = 0.05;
-const STEPS = 220;
+// Columns: set these to your data's column names
+const RUN = "Initial condition"; // role: extra
+const TIME = "Time, t"; // role: t
+const POSITION = "Position, x"; // role: x
+const VELOCITY = "Velocity, dx/dt"; // role: dx_dt
 
-function derivative(state) {
-  const [x, v] = state;
-  return [v, -2 * ZETA * OMEGA * v - OMEGA * OMEGA * x];
-}
-
-function rk4Step(state, dt) {
-  const k1 = derivative(state);
-  const k2 = derivative([state[0] + (dt / 2) * k1[0], state[1] + (dt / 2) * k1[1]]);
-  const k3 = derivative([state[0] + (dt / 2) * k2[0], state[1] + (dt / 2) * k2[1]]);
-  const k4 = derivative([state[0] + dt * k3[0], state[1] + dt * k3[1]]);
-  return [
-    state[0] + (dt / 6) * (k1[0] + 2 * k2[0] + 2 * k3[0] + k4[0]),
-    state[1] + (dt / 6) * (k1[1] + 2 * k2[1] + 2 * k3[1] + k4[1]),
+// Data: replace this block with your own records, one object per row
+// Damped harmonic oscillator, dx/dt = v and dv/dt = -2*zeta*omega*v - omega^2*x,
+// integrated with RK4 from three initial conditions (deterministic, no randomness).
+const data = (() => {
+  const OMEGA = 1.3;
+  const ZETA = 0.12;
+  const DT = 0.05;
+  const STEPS = 220;
+  const derivative = ([x, v]) => [v, -2 * ZETA * OMEGA * v - OMEGA * OMEGA * x];
+  const rk4Step = (s, dt) => {
+    const k1 = derivative(s);
+    const k2 = derivative([s[0] + (dt / 2) * k1[0], s[1] + (dt / 2) * k1[1]]);
+    const k3 = derivative([s[0] + (dt / 2) * k2[0], s[1] + (dt / 2) * k2[1]]);
+    const k4 = derivative([s[0] + dt * k3[0], s[1] + dt * k3[1]]);
+    return [
+      s[0] + (dt / 6) * (k1[0] + 2 * k2[0] + 2 * k3[0] + k4[0]),
+      s[1] + (dt / 6) * (k1[1] + 2 * k2[1] + 2 * k3[1] + k4[1]),
+    ];
+  };
+  const starts = [
+    { x0: 2.2, v0: 0.0, label: "x₀ = 2.2, v₀ = 0.0" },
+    { x0: -1.8, v0: 1.4, label: "x₀ = −1.8, v₀ = 1.4" },
+    { x0: 0.6, v0: -2.0, label: "x₀ = 0.6, v₀ = −2.0" },
   ];
-}
-
-function integrate(x0, v0, dt, steps) {
-  const points = [{ x: x0, v: v0 }];
-  let state = [x0, v0];
-  for (let i = 0; i < steps; i++) {
-    state = rk4Step(state, dt);
-    points.push({ x: state[0], v: state[1] });
+  const rows = [];
+  for (const ic of starts) {
+    let state = [ic.x0, ic.v0];
+    for (let i = 0; i <= STEPS; i++) {
+      rows.push({ [RUN]: ic.label, [TIME]: i * DT, [POSITION]: state[0], [VELOCITY]: state[1] });
+      state = rk4Step(state, DT);
+    }
   }
-  return points;
-}
+  return rows;
+})();
 
-// --- Data: three initial conditions spiraling into the stable fixed point --
-const initialConditions = [
-  { x0: 2.2, v0: 0.0, label: "x₀ = 2.2, v₀ = 0.0" },
-  { x0: -1.8, v0: 1.4, label: "x₀ = −1.8, v₀ = 1.4" },
-  { x0: 0.6, v0: -2.0, label: "x₀ = 0.6, v₀ = −2.0" },
-];
-const trajectories = initialConditions.map((ic, i) => ({
-  ...ic,
-  color: t.palette[i],
-  points: integrate(ic.x0, ic.v0, DT, STEPS),
-}));
+// Plot: reads only data and the constants above
+const runs = d3.group(data, (d) => d[RUN]);
+const color = d3.scaleOrdinal().domain(Array.from(runs.keys())).range(t.palette);
 
-const allValues = trajectories.flatMap((tr) => tr.points.flatMap((p) => [p.x, p.v]));
-const maxAbs = d3.max(allValues, (v) => Math.abs(v)) * 1.15;
+// Equal span on both axes keeps the spirals geometrically true, not stretched
+const maxAbs =
+  d3.max(data, (d) => Math.max(Math.abs(d[POSITION]), Math.abs(d[VELOCITY]))) * 1.15;
 
-// --- SVG mount + scales (equal domain span on both axes keeps spirals
-//     geometrically correct instead of visually stretched) ------------------
 const svg = d3.select("#container").append("svg").attr("width", width).attr("height", height);
 const g = svg.append("g").attr("transform", `translate(${margin.left},${margin.top})`);
 
 const x = d3.scaleLinear().domain([-maxAbs, maxAbs]).range([0, iw]);
 const v = d3.scaleLinear().domain([-maxAbs, maxAbs]).range([ih, 0]);
 
-// --- Axes crossing at the origin (the fixed point) --------------------------
-const xAxisG = g.append("g").attr("transform", `translate(0,${v(0)})`).call(d3.axisBottom(x).ticks(8));
-const yAxisG = g.append("g").attr("transform", `translate(${x(0)},0)`).call(d3.axisLeft(v).ticks(8));
+// Axes cross at the origin (the fixed point); the zero tick is left to the
+// fixed-point ring so the marker does not cover its label
+const xAxisG = g
+  .append("g")
+  .attr("transform", `translate(0,${v(0)})`)
+  .call(d3.axisBottom(x).tickValues(x.ticks(8).filter((d) => d !== 0)));
+const yAxisG = g
+  .append("g")
+  .attr("transform", `translate(${x(0)},0)`)
+  .call(d3.axisLeft(v).tickValues(v.ticks(8).filter((d) => d !== 0)));
 for (const ax of [xAxisG, yAxisG]) {
-  // Origin-crossing ticks sit inside the densest trajectory overlap, so give
-  // the labels a page-colored halo (paint-order stroke) to stay legible
-  // instead of competing with the spiral strokes underneath.
+  // Page-colored halo keeps tick labels legible over the dense spiral strokes
   ax.selectAll("text")
     .attr("fill", t.inkSoft)
     .style("font-size", "14px")
@@ -84,41 +88,36 @@ for (const ax of [xAxisG, yAxisG]) {
   ax.select(".domain").attr("stroke", t.inkSoft);
 }
 
-// --- Trajectories: opacity ramps with elapsed time, arrowheads show flow ---
-// Each RK4 step is drawn as its own butt-capped segment (no shared-endpoint
-// overlap between adjacent segments) so the per-step opacity ramp reads as a
-// smooth fade instead of banding at chunk boundaries.
-for (const tr of trajectories) {
-  const n = tr.points.length;
+// Trajectories: each step is its own butt-capped segment whose opacity ramps
+// with elapsed time; triangular arrowheads show the direction of flow
+const arrowTriangle = d3.symbol().type(d3.symbolTriangle).size(240)();
+for (const [name, rows] of runs) {
+  const n = rows.length;
   for (let i = 0; i < n - 1; i++) {
-    const opacity = 0.45 + 0.55 * (i / (n - 2));
     g.append("line")
-      .attr("x1", x(tr.points[i].x))
-      .attr("y1", v(tr.points[i].v))
-      .attr("x2", x(tr.points[i + 1].x))
-      .attr("y2", v(tr.points[i + 1].v))
-      .attr("stroke", tr.color)
+      .attr("x1", x(rows[i][POSITION]))
+      .attr("y1", v(rows[i][VELOCITY]))
+      .attr("x2", x(rows[i + 1][POSITION]))
+      .attr("y2", v(rows[i + 1][VELOCITY]))
+      .attr("stroke", color(name))
       .attr("stroke-width", 4)
       .attr("stroke-linecap", "butt")
-      .attr("opacity", opacity);
+      .attr("opacity", 0.45 + 0.55 * (i / Math.max(1, n - 2)));
   }
 
-  const arrowTriangle = d3.symbol().type(d3.symbolTriangle).size(240)();
   for (const frac of [0.28, 0.6, 0.9]) {
     const i = Math.min(n - 2, Math.max(1, Math.round(frac * n)));
-    const before = tr.points[i - 1];
-    const after = tr.points[i + 1];
-    const dx = x(after.x) - x(before.x);
-    const dy = v(after.v) - v(before.v);
+    const dx = x(rows[i + 1][POSITION]) - x(rows[i - 1][POSITION]);
+    const dy = v(rows[i + 1][VELOCITY]) - v(rows[i - 1][VELOCITY]);
     const angle = (Math.atan2(dy, dx) * 180) / Math.PI + 90;
     g.append("path")
       .attr("d", arrowTriangle)
-      .attr("transform", `translate(${x(tr.points[i].x)},${v(tr.points[i].v)}) rotate(${angle})`)
-      .attr("fill", tr.color);
+      .attr("transform", `translate(${x(rows[i][POSITION])},${v(rows[i][VELOCITY])}) rotate(${angle})`)
+      .attr("fill", color(name));
   }
 }
 
-// --- Fixed point marker (stable equilibrium at the origin) ------------------
+// Fixed point marker (stable equilibrium at the origin)
 g.append("circle")
   .attr("cx", x(0))
   .attr("cy", v(0))
@@ -127,17 +126,16 @@ g.append("circle")
   .attr("stroke", t.ink)
   .attr("stroke-width", 3);
 
-// --- Legend (initial conditions) --------------------------------------------
+// Legend (initial conditions)
 const legendX = iw - 260;
-const legendY = 10;
-trajectories.forEach((tr, i) => {
-  const ly = legendY + i * 34;
+Array.from(runs.keys()).forEach((name, i) => {
+  const ly = 10 + i * 34;
   g.append("line")
     .attr("x1", legendX)
     .attr("x2", legendX + 36)
     .attr("y1", ly)
     .attr("y2", ly)
-    .attr("stroke", tr.color)
+    .attr("stroke", color(name))
     .attr("stroke-width", 5)
     .attr("stroke-linecap", "round");
   g.append("text")
@@ -145,10 +143,10 @@ trajectories.forEach((tr, i) => {
     .attr("y", ly + 5)
     .attr("fill", t.inkSoft)
     .style("font-size", "14px")
-    .text(tr.label);
+    .text(name);
 });
 
-// --- Axis labels --------------------------------------------------------------
+// Axis labels
 svg
   .append("text")
   .attr("x", margin.left + iw / 2)
@@ -156,7 +154,7 @@ svg
   .attr("text-anchor", "middle")
   .attr("fill", t.ink)
   .style("font-size", "16px")
-  .text("Position, x");
+  .text(POSITION);
 
 svg
   .append("text")
@@ -164,9 +162,9 @@ svg
   .attr("text-anchor", "middle")
   .attr("fill", t.ink)
   .style("font-size", "16px")
-  .text("Velocity, dx/dt");
+  .text(VELOCITY);
 
-// --- Title -------------------------------------------------------------------
+// Title
 svg
   .append("text")
   .attr("x", width / 2)
