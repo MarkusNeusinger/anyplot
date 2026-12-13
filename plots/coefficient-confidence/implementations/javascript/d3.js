@@ -8,24 +8,37 @@ const isLight = window.ANYPLOT_THEME !== "dark";
 const muted = isLight ? "#6B6A63" : "#A8A79F"; // theme-adaptive "other/rest" anchor
 const { width, height } = window.ANYPLOT_SIZE;
 
-// --- Data: standardized coefficients from a linear regression predicting ---
-// --- house sale price, ordered by |coefficient| descending -----------------
+// Columns: set these to your data's column names
+const VARIABLE = "variable"; // role: variable
+const COEFFICIENT = "coefficient"; // role: coefficient
+const CI_LOWER = "ci_lower"; // role: ci_lower
+const CI_UPPER = "ci_upper"; // role: ci_upper
+const SIGNIFICANT = "significant"; // role: significant
+
+// Data: standardized coefficients from a linear regression predicting house sale price
 const data = [
-  { variable: "square_footage", coefficient: 0.42, ciLower: 0.35, ciUpper: 0.49, significant: true },
-  { variable: "bathrooms", coefficient: 0.31, ciLower: 0.18, ciUpper: 0.44, significant: true },
-  { variable: "crime_rate_index", coefficient: -0.27, ciLower: -0.4, ciUpper: -0.14, significant: true },
-  { variable: "garage_spaces", coefficient: 0.24, ciLower: 0.11, ciUpper: 0.37, significant: true },
-  { variable: "walkability_score", coefficient: 0.19, ciLower: 0.06, ciUpper: 0.32, significant: true },
-  { variable: "age_years", coefficient: -0.18, ciLower: -0.31, ciUpper: -0.05, significant: true },
-  { variable: "lot_size_acres", coefficient: 0.15, ciLower: 0.02, ciUpper: 0.28, significant: true },
-  { variable: "renovated", coefficient: 0.12, ciLower: -0.02, ciUpper: 0.26, significant: false },
-  { variable: "bedrooms", coefficient: 0.09, ciLower: -0.05, ciUpper: 0.23, significant: false },
-  { variable: "distance_to_school", coefficient: -0.08, ciLower: -0.22, ciUpper: 0.06, significant: false },
-  { variable: "num_floors", coefficient: 0.06, ciLower: -0.08, ciUpper: 0.2, significant: false },
-  { variable: "has_pool", coefficient: 0.04, ciLower: -0.1, ciUpper: 0.18, significant: false },
+  { [VARIABLE]: "square_footage", [COEFFICIENT]: 0.42, [CI_LOWER]: 0.35, [CI_UPPER]: 0.49, [SIGNIFICANT]: true },
+  { [VARIABLE]: "bathrooms", [COEFFICIENT]: 0.31, [CI_LOWER]: 0.18, [CI_UPPER]: 0.44, [SIGNIFICANT]: true },
+  { [VARIABLE]: "crime_rate_index", [COEFFICIENT]: -0.27, [CI_LOWER]: -0.4, [CI_UPPER]: -0.14, [SIGNIFICANT]: true },
+  { [VARIABLE]: "garage_spaces", [COEFFICIENT]: 0.24, [CI_LOWER]: 0.11, [CI_UPPER]: 0.37, [SIGNIFICANT]: true },
+  { [VARIABLE]: "walkability_score", [COEFFICIENT]: 0.19, [CI_LOWER]: 0.06, [CI_UPPER]: 0.32, [SIGNIFICANT]: true },
+  { [VARIABLE]: "age_years", [COEFFICIENT]: -0.18, [CI_LOWER]: -0.31, [CI_UPPER]: -0.05, [SIGNIFICANT]: true },
+  { [VARIABLE]: "lot_size_acres", [COEFFICIENT]: 0.15, [CI_LOWER]: 0.02, [CI_UPPER]: 0.28, [SIGNIFICANT]: true },
+  { [VARIABLE]: "renovated", [COEFFICIENT]: 0.12, [CI_LOWER]: -0.02, [CI_UPPER]: 0.26, [SIGNIFICANT]: false },
+  { [VARIABLE]: "bedrooms", [COEFFICIENT]: 0.09, [CI_LOWER]: -0.05, [CI_UPPER]: 0.23, [SIGNIFICANT]: false },
+  { [VARIABLE]: "distance_to_school", [COEFFICIENT]: -0.08, [CI_LOWER]: -0.22, [CI_UPPER]: 0.06, [SIGNIFICANT]: false },
+  { [VARIABLE]: "num_floors", [COEFFICIENT]: 0.06, [CI_LOWER]: -0.08, [CI_UPPER]: 0.2, [SIGNIFICANT]: false },
+  { [VARIABLE]: "has_pool", [COEFFICIENT]: 0.04, [CI_LOWER]: -0.1, [CI_UPPER]: 0.18, [SIGNIFICANT]: false },
 ];
 
-// --- SVG mount ---------------------------------------------------------------
+// Plot: reads only data and the constants above
+const rowsData = data
+  .filter((d) => d[COEFFICIENT] != null && d[CI_LOWER] != null && d[CI_UPPER] != null)
+  .sort((a, b) => Math.abs(b[COEFFICIENT]) - Math.abs(a[COEFFICIENT]));
+// The data's flag where given, otherwise whether the interval clears zero
+const isSig = (d) => d[SIGNIFICANT] ?? (d[CI_LOWER] > 0 || d[CI_UPPER] < 0);
+const colorOf = (d) => (isSig(d) ? t.palette[0] : muted);
+
 const svg = d3.select("#container").append("svg").attr("width", width).attr("height", height);
 
 const margin = { top: 150, right: 90, bottom: 90, left: 250 };
@@ -33,23 +46,23 @@ const iw = width - margin.left - margin.right;
 const ih = height - margin.top - margin.bottom;
 const g = svg.append("g").attr("transform", `translate(${margin.left},${margin.top})`);
 
-// --- Scales -------------------------------------------------------------------
-const xMin = d3.min(data, (d) => d.ciLower);
-const xMax = d3.max(data, (d) => d.ciUpper);
+// Scales
+const xMin = d3.min(rowsData, (d) => d[CI_LOWER]);
+const xMax = d3.max(rowsData, (d) => d[CI_UPPER]);
 const xPad = (xMax - xMin) * 0.1;
 const x = d3.scaleLinear().domain([xMin - xPad, xMax + xPad]).nice().range([0, iw]);
-const y = d3.scaleBand().domain(data.map((d) => d.variable)).range([0, ih]).padding(0.45);
+const y = d3.scaleBand().domain(rowsData.map((d) => d[VARIABLE])).range([0, ih]).padding(0.45);
 // Marker radius scales with |coefficient|, giving the strongest effects visual weight.
-const r = d3.scaleLinear().domain(d3.extent(data, (d) => Math.abs(d.coefficient))).range([6.5, 11]);
+const r = d3.scaleLinear().domain(d3.extent(rowsData, (d) => Math.abs(d[COEFFICIENT]))).range([6.5, 11]);
 
-// --- "Practically negligible" zone band around zero -----------------------------
+// "Practically negligible" zone band around zero
 const negligible = (xMax - xMin) * 0.03;
 g.append("rect")
   .attr("x", x(-negligible)).attr("width", x(negligible) - x(-negligible))
   .attr("y", 0).attr("height", ih)
   .attr("fill", muted).attr("opacity", isLight ? 0.1 : 0.14);
 
-// --- Zero reference line -------------------------------------------------------
+// Zero reference line
 g.append("line")
   .attr("x1", x(0)).attr("x2", x(0))
   .attr("y1", 0).attr("y2", ih)
@@ -57,38 +70,38 @@ g.append("line")
   .attr("stroke-width", 1.5)
   .attr("stroke-dasharray", "6,5");
 
-// --- Error bars (CI) + point estimates -----------------------------------------
-const rows = g.selectAll(".coef-row").data(data).join("g").attr("class", "coef-row");
+// Error bars (CI) + point estimates
+const rows = g.selectAll(".coef-row").data(rowsData).join("g").attr("class", "coef-row");
 const capHalf = 8;
 
 rows.append("line")
-  .attr("x1", (d) => x(d.ciLower)).attr("x2", (d) => x(d.ciUpper))
-  .attr("y1", (d) => y(d.variable) + y.bandwidth() / 2)
-  .attr("y2", (d) => y(d.variable) + y.bandwidth() / 2)
-  .attr("stroke", (d) => (d.significant ? t.palette[0] : muted))
+  .attr("x1", (d) => x(d[CI_LOWER])).attr("x2", (d) => x(d[CI_UPPER]))
+  .attr("y1", (d) => y(d[VARIABLE]) + y.bandwidth() / 2)
+  .attr("y2", (d) => y(d[VARIABLE]) + y.bandwidth() / 2)
+  .attr("stroke", colorOf)
   .attr("stroke-width", 2.5)
   .attr("stroke-linecap", "round")
   .attr("opacity", 0.6);
 
-for (const bound of ["ciLower", "ciUpper"]) {
+for (const bound of [CI_LOWER, CI_UPPER]) {
   rows.append("line")
     .attr("x1", (d) => x(d[bound])).attr("x2", (d) => x(d[bound]))
-    .attr("y1", (d) => y(d.variable) + y.bandwidth() / 2 - capHalf)
-    .attr("y2", (d) => y(d.variable) + y.bandwidth() / 2 + capHalf)
-    .attr("stroke", (d) => (d.significant ? t.palette[0] : muted))
+    .attr("y1", (d) => y(d[VARIABLE]) + y.bandwidth() / 2 - capHalf)
+    .attr("y2", (d) => y(d[VARIABLE]) + y.bandwidth() / 2 + capHalf)
+    .attr("stroke", colorOf)
     .attr("stroke-width", 2.5)
     .attr("stroke-linecap", "round");
 }
 
 rows.append("circle")
-  .attr("cx", (d) => x(d.coefficient))
-  .attr("cy", (d) => y(d.variable) + y.bandwidth() / 2)
-  .attr("r", (d) => r(Math.abs(d.coefficient)))
-  .attr("fill", (d) => (d.significant ? t.palette[0] : muted))
+  .attr("cx", (d) => x(d[COEFFICIENT]))
+  .attr("cy", (d) => y(d[VARIABLE]) + y.bandwidth() / 2)
+  .attr("r", (d) => r(Math.abs(d[COEFFICIENT])))
+  .attr("fill", colorOf)
   .attr("stroke", t.pageBg)
   .attr("stroke-width", 1.5);
 
-// --- Axes -----------------------------------------------------------------------
+// Axes
 const xAxis = g.append("g")
   .attr("transform", `translate(0,${ih})`)
   .call(d3.axisBottom(x).ticks(7).tickFormat(d3.format("+.2f")).tickSize(0).tickPadding(12));
@@ -99,21 +112,21 @@ const yAxis = g.append("g").call(d3.axisLeft(y).tickSize(0).tickPadding(14));
 yAxis.selectAll("text").attr("fill", t.inkSoft).style("font-size", "14px");
 yAxis.select(".domain").attr("stroke", t.inkSoft);
 
-// --- Axis label -------------------------------------------------------------------
+// Axis label
 svg.append("text")
   .attr("x", margin.left + iw / 2).attr("y", height - 30)
   .attr("text-anchor", "middle")
   .attr("fill", t.ink).style("font-size", "16px")
   .text("Standardized Coefficient (β) with 95% Confidence Interval");
 
-// --- Title ----------------------------------------------------------------------
+// Title
 svg.append("text")
   .attr("x", width / 2).attr("y", 50)
   .attr("text-anchor", "middle")
   .attr("fill", t.ink).style("font-size", "24px").style("font-weight", "600")
   .text("coefficient-confidence · javascript · d3 · anyplot.ai");
 
-// --- Legend (significant vs. not significant) ------------------------------------
+// Legend (significant vs. not significant)
 const legend = svg.append("g").attr("transform", `translate(${width - 660},100)`);
 const legendItems = [
   { label: "Significant (95% CI excludes 0)", color: t.palette[0] },
@@ -128,12 +141,11 @@ legendItems.forEach((item, i) => {
     .text(item.label);
 });
 
-// --- Callout: highlight the single largest driver --------------------------------
-const top = data[0];
-const topCy = y(top.variable) + y.bandwidth() / 2;
-const topCx = x(top.coefficient);
+// Callout: highlight the single largest driver
+const top = rowsData[0];
+const topCy = y(top[VARIABLE]) + y.bandwidth() / 2;
 g.append("text")
-  .attr("x", topCx).attr("y", topCy - r(Math.abs(top.coefficient)) - 12)
+  .attr("x", x(top[COEFFICIENT])).attr("y", topCy - r(Math.abs(top[COEFFICIENT])) - 12)
   .attr("text-anchor", "middle")
   .attr("fill", t.palette[0]).style("font-size", "13px").style("font-weight", "600")
-  .text(`Largest driver: ${top.variable} (+${top.coefficient.toFixed(2)})`);
+  .text(`Largest driver: ${top[VARIABLE]} (${d3.format("+.2f")(top[COEFFICIENT])})`);
