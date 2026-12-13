@@ -1,12 +1,13 @@
 // anyplot.ai
 // maze-printable: Printable Maze Puzzle
-// Library: d3 7.9.0 | JavaScript 22.23.2
-// Quality: 90/100 | Created: 2026-09-05
+// Library: d3 7.9.2 | JavaScript 22.23.5
+// Quality: 85/100 | Updated: 2026-12-13
 
 //# anyplot-orientation: square
 const t = window.ANYPLOT_TOKENS;
 const { width, height } = window.ANYPLOT_SIZE;
 
+// Data: a generated maze, built in memory from a seed and a grid size
 // --- Deterministic PRNG (mulberry32) — browser has no seeded Math.random ----
 const mulberry32 = (seed) => () => {
   seed |= 0;
@@ -61,6 +62,7 @@ while (stack.length > 0) {
   stack.push({ col: next.col, row: next.row });
 }
 
+// Plot: reads only the generated cells, cols and rows
 // --- Layout -------------------------------------------------------------
 const margin = { top: 120, right: 70, bottom: 80, left: 70 };
 const availableWidth = width - margin.left - margin.right;
