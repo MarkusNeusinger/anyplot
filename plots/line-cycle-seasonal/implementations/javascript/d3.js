@@ -130,12 +130,12 @@ groups.forEach((gr, mi) => {
 g.append("text")
   .attr("x", 0).attr("y", ih + 60)
   .attr("text-anchor", "start")
-  .attr("fill", t.inkSoft).style("font-size", "13px").style("font-style", "italic")
+  .attr("fill", t.inkSoft).style("font-size", "14px").style("font-style", "italic")
   .text(yearMin);
 g.append("text")
   .attr("x", iw).attr("y", ih + 60)
   .attr("text-anchor", "end")
-  .attr("fill", t.inkSoft).style("font-size", "13px").style("font-style", "italic")
+  .attr("fill", t.inkSoft).style("font-size", "14px").style("font-style", "italic")
   .text(yearMax);
 
 // Legend
@@ -159,7 +159,7 @@ const lgX = iw - 330;
 svg.append("text")
   .attr("transform", `translate(22,${margin.top + ih / 2}) rotate(-90)`)
   .attr("text-anchor", "middle")
-  .attr("fill", t.inkSoft).style("font-size", "14px")
+  .attr("fill", t.inkSoft).style("font-size", "16px")
   .text(ANOMALY);
 
 // Title
