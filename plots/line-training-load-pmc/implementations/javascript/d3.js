@@ -74,17 +74,15 @@ svg.append("defs").append("clipPath").attr("id", "clip")
 // --- Scales ----------------------------------------------------------------
 const x = d3.scaleUtc().domain(d3.extent(days, (d) => d.day)).range([0, iw]);
 
-const ctlAtlMax = d3.max(days, (d) => Math.max(d[CTL], d[ATL])) * 1.12;
-const yLeft = d3.scaleLinear().domain([0, ctlAtlMax]).nice().range([ih, 0]);
+// Left axis carries CTL, ATL and the daily TSS bars, so every bar reads at its value
+const loadMax = d3.max(days, (d) => Math.max(d[CTL], d[ATL], d[TSS] ?? 0)) * 1.05;
+const yLeft = d3.scaleLinear().domain([0, loadMax]).nice().range([ih, 0]);
 
 const tsbExtent = Math.max(
   Math.abs(d3.min(days, (d) => d[TSB])),
   d3.max(days, (d) => d[TSB])
 ) * 1.25;
 const yRight = d3.scaleLinear().domain([-tsbExtent, tsbExtent]).nice().range([ih, 0]);
-
-const tssMax = d3.max(days, (d) => d[TSS]) || 1;
-const yTSS = d3.scaleLinear().domain([0, tssMax]).range([ih, ih * 0.76]); // bottom 24%
 
 // --- Gridlines (y-left ticks, horizontal) ---------------------------------
 const yTicks = yLeft.ticks(6);
@@ -105,9 +103,9 @@ const barW = Math.max(1.5, (iw / days.length) * 0.85);
 const tssLayer = g.append("g").attr("clip-path", "url(#clip)");
 tssLayer.selectAll("rect").data(days.filter((d) => d[TSS] != null)).join("rect")
   .attr("x", (d) => x(d.day) - barW / 2)
-  .attr("y", (d) => yTSS(d[TSS]))
+  .attr("y", (d) => yLeft(d[TSS]))
   .attr("width", barW)
-  .attr("height", (d) => ih - yTSS(d[TSS]))
+  .attr("height", (d) => ih - yLeft(d[TSS]))
   .attr("fill", t.inkSoft)
   .attr("opacity", 0.28);
 
@@ -159,18 +157,18 @@ const dateFmt = d3.utcFormat("%b '%y");
 
 const xAx = g.append("g").attr("transform", `translate(0,${ih})`)
   .call(d3.axisBottom(x).ticks(d3.utcMonth.every(1)).tickFormat(dateFmt));
-xAx.selectAll("text").attr("fill", t.inkSoft).style("font-size", "12px");
+xAx.selectAll("text").attr("fill", t.inkSoft).style("font-size", "14px");
 xAx.selectAll("line").attr("stroke", t.grid);
 xAx.select(".domain").attr("stroke", t.inkSoft);
 
 const yAxL = g.append("g").call(d3.axisLeft(yLeft).ticks(6));
-yAxL.selectAll("text").attr("fill", t.inkSoft).style("font-size", "12px");
+yAxL.selectAll("text").attr("fill", t.inkSoft).style("font-size", "14px");
 yAxL.selectAll("line").attr("stroke", t.grid);
 yAxL.select(".domain").attr("stroke", t.inkSoft);
 
 const yAxR = g.append("g").attr("transform", `translate(${iw},0)`)
   .call(d3.axisRight(yRight).ticks(6));
-yAxR.selectAll("text").attr("fill", t.inkSoft).style("font-size", "12px");
+yAxR.selectAll("text").attr("fill", t.inkSoft).style("font-size", "14px");
 yAxR.selectAll("line").attr("stroke", t.grid);
 yAxR.select(".domain").attr("stroke", t.inkSoft);
 
@@ -180,7 +178,7 @@ svg.append("text")
   .attr("x", -(margin.top + ih / 2))
   .attr("y", 20)
   .attr("text-anchor", "middle")
-  .attr("fill", t.inkSoft).style("font-size", "14px")
+  .attr("fill", t.inkSoft).style("font-size", "16px")
   .text("Training Load (TSS)");
 
 svg.append("text")
@@ -188,7 +186,7 @@ svg.append("text")
   .attr("x", margin.top + ih / 2)
   .attr("y", -(width - 22))
   .attr("text-anchor", "middle")
-  .attr("fill", t.inkSoft).style("font-size", "14px")
+  .attr("fill", t.inkSoft).style("font-size", "16px")
   .text("Form / TSB");
 
 // --- Legend ---------------------------------------------------------------
@@ -223,7 +221,7 @@ lItems.forEach((item, i) => {
   }
   leg.append("text")
     .attr("x", 52).attr("y", iy + 10)
-    .attr("fill", t.inkSoft).style("font-size", "13px")
+    .attr("fill", t.inkSoft).style("font-size", "14px")
     .text(item.label);
 });
 
