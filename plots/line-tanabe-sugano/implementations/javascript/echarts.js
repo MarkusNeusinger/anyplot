@@ -8,6 +8,7 @@ const t = window.ANYPLOT_TOKENS;
 
 // Constants
 const C_OVER_B = 4.5; // C/B of the classic d3 diagram
+const ENERGY_WINDOW = 110; // highest E/B a curve may reach to be drawn
 const LABEL_GAP = 26; // minimum vertical distance between end labels, in px
 
 // Columns: set these to your data's column names
@@ -73,17 +74,10 @@ const data = (() => {
     return a.map((row, i) => row[i]).sort((x, y) => x - y);
   };
 
-  // Spin-allowed terms share the quartet multiplicity of the 4A2g ground term.
-  const terms = [
-    ["⁴A₂g", true],
-    ["⁴T₂g", true],
-    ["⁴T₁g(F)", true],
-    ["⁴T₁g(P)", true],
-    ["²Eg", false],
-    ["²T₁g", false],
-    ["²T₂g", false],
-    ["²A₁g", false],
-  ];
+  // Every root of a doublet block is its own curve: the lowest keeps the
+  // plain symbol, the higher ones carry their root index, e.g. "²Eg(2)".
+  const roots = (symbol, values, ground) =>
+    values.map((v, k) => [k === 0 ? symbol : `${symbol}(${k + 1})`, false, v - ground]);
 
   const samples = 321;
   const rows = [];
@@ -158,31 +152,39 @@ const data = (() => {
       ),
     );
 
-    // Term energies at this field strength, measured from the 4A2g ground term.
+    // Term energies at this field strength, measured from the 4A2g ground
+    // term. Spin-allowed terms share the quartet multiplicity of the ground term.
     const energies = [
-      0,
-      -2 * dq - 15 * B - ground,
-      quartetT1[0] - ground,
-      quartetT1[1] - ground,
-      doubletE[0] - ground,
-      doubletT1[0] - ground,
-      doubletT2[0] - ground,
-      -2 * dq - 11 * B + 3 * C - ground,
+      ["⁴A₂g", true, 0],
+      ["⁴T₂g", true, -2 * dq - 15 * B - ground],
+      ["⁴T₁g(F)", true, quartetT1[0] - ground],
+      ["⁴T₁g(P)", true, quartetT1[1] - ground],
+      ...roots("²Eg", doubletE, ground),
+      ...roots("²T₁g", doubletT1, ground),
+      ...roots("²T₂g", doubletT2, ground),
+      ["²A₁g", false, -2 * dq - 11 * B + 3 * C - ground],
     ];
-    terms.forEach(([term, allowed], k) =>
+    energies.forEach(([term, allowed, energy]) =>
       rows.push({
         [FIELD]: fieldStrength,
         [TERM]: term,
-        [ENERGY]: energies[k],
+        [ENERGY]: energy,
         [SPIN_ALLOWED]: allowed,
       }),
     );
   }
-  return rows;
+
+  // Keep the curves that stay inside the plotted energy window; the highest
+  // roots of the doublet blocks climb out of it.
+  const peak = new Map();
+  rows.forEach((r) => peak.set(r[TERM], Math.max(peak.get(r[TERM]) ?? -Infinity, r[ENERGY])));
+  return rows.filter((r) => peak.get(r[TERM]) <= ENERGY_WINDOW);
 })();
 
 // Plot: reads only data and the constants above
 const names = [...new Set(data.map((d) => d[TERM]))];
+// Roots of one block share a color: the family is the symbol without its root index.
+const families = [...new Set(names.map((n) => n.replace(/\(\d+\)$/, "")))];
 const curves = names.map((name) => data.filter((d) => d[TERM] === name));
 const fieldValues = data.map((d) => d[FIELD]);
 const energyValues = data.map((d) => d[ENERGY]).filter((v) => v != null);
@@ -269,7 +271,7 @@ chart.setOption({
     nameGap: 60,
   },
   series: curves.map((rows, i) => {
-    const color = t.palette[i];
+    const color = t.palette[families.indexOf(names[i].replace(/\(\d+\)$/, ""))];
     const allowed = rows[0][SPIN_ALLOWED];
     const { sup, core, sub, tail } = parts(names[i]);
     return {
