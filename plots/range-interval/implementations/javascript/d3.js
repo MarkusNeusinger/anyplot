@@ -1,7 +1,7 @@
 // anyplot.ai
 // range-interval: Range Interval Chart
 // Library: d3 7.9.2 | JavaScript 22.23.5
-// Quality: 88/100 | Updated: 2026-12-13
+// Quality: 89/100 | Updated: 2026-12-13
 
 const t = window.ANYPLOT_TOKENS;
 const { width, height } = window.ANYPLOT_SIZE;
@@ -61,7 +61,7 @@ const meanLine = d3
   .line()
   .x((d) => x(d[MONTH]) + x.bandwidth() / 2)
   .y((d) => y(mid(d)))
-  .curve(d3.curveCatmullRom.alpha(0.5));
+  .curve(d3.curveMonotoneX);
 
 g.append("path")
   .datum(valid)
