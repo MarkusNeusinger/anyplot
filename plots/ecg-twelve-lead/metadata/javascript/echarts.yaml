@@ -2,133 +2,125 @@ library: echarts
 language: javascript
 specification_id: ecg-twelve-lead
 created: '2026-06-17T03:35:44Z'
-updated: '2026-06-17T03:39:57Z'
-generated_by: claude-opus
-workflow_run: 27663734736
+updated: '2026-12-13T18:00:32Z'
+generated_by: claude-sonnet
+workflow_run: 49143197188
 issue: 4554
-language_version: 22.22.3
-library_version: 5.5.1
+language_version: 22.23.5
+library_version: 6.1.0
 preview_url_light: https://storage.googleapis.com/anyplot-images/plots/ecg-twelve-lead/javascript/echarts/plot-light.png
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/ecg-twelve-lead/javascript/echarts/plot-dark.png
 preview_html_light: https://storage.googleapis.com/anyplot-images/plots/ecg-twelve-lead/javascript/echarts/plot-light.html
 preview_html_dark: https://storage.googleapis.com/anyplot-images/plots/ecg-twelve-lead/javascript/echarts/plot-dark.html
-quality_score: 91
+quality_score: 86
 review:
   strengths:
-  - 'Authentic clinical 12-lead ECG reproduction: correct 3x4 layout (I/aVR/V1/V4,
-    II/aVL/V2/V5, III/aVF/V3/V6) plus a full-length Lead II rhythm strip across the
-    bottom, exactly like a printed hospital ECG'
-  - Domain-faithful red ECG-paper grid using a two-level ruling (bold 5mm major +
-    light 1mm minor via ECharts splitLine/minorSplitLine), tuned per theme for contrast
-    on cream and near-black surfaces
-  - Single brand-green trace (#009E73, palette[0]) is identical across both themes;
-    only the chrome (background, grid tone, labels) flips — perfect theme adaptation
-  - 'Clinically accurate waveform morphology: globally inverted aVR, textbook R-wave
-    progression V1(deep rS)->V6(tall qR), realistic P-QRS-T amplitudes (P 0.1-0.25mV,
-    QRS 0.5-2.0mV, T 0.1-0.5mV) at 75bpm'
-  - 'All required spec features present: 1mV calibration pulse in each row margin,
-    per-lead labels, and the standard ''25 mm/s  10 mm/mV  1 mV cal'' scale annotation'
-  - Exact title format and exact 3200x1800 canvas; deterministic Gaussian-sum ECG
-    model (no RNG), clean self-contained code
+  - 'Authentic clinical 12-lead ECG: 3x4 layout (I/aVR/V1/V4, II/aVL/V2/V5, III/aVF/V3/V6)
+    plus a full-width Lead II rhythm strip, every strip labeled'
+  - Two-level ECG paper built from ECharts splitLine + minorSplitLine at 0.2 s / 0.5
+    mV big squares, with square cells so 25 mm/s and 10 mm/mV hold and the 1 mV calibration
+    pulses can be measured against the ruling
+  - 'Theme-correct: identical #009E73 trace in both renders, ruling muted red on dark,
+    all text in ink tokens readable on both surfaces'
+  - 'Clinically faithful morphology: inverted aVR, V1-V6 R-wave progression, P/QRS/T
+    amplitudes in the normal ranges'
+  - 'Clean adaptable structure: role constants, one Data block producing records,
+    plot code reading only data and constants'
   weaknesses:
-  - The ECG-paper grid red (rgba(199,68,68,...)) is a justified domain-convention
-    semantic exception rather than the exact Imprint matte-red anchor (#AE3030); acceptable
-    for ECG paper but worth noting it is a slightly brighter custom red
-  - The bottom-left scale annotation is set at 13px CSS, which is on the small side
-    relative to the canvas and could be marginal when scaled to ~400px mobile width
-    — consider ~15-16px for safety
-  - Code uses small helper functions (gauss, ecgBeat, leadTrace, calPulse) rather
-    than strict imports->data->plot flow; appropriate for the math model but a slight
-    deviation from the KISS no-functions guideline
+  - 'Suggestion: the lead labels are positioned through a hand-written pixel mapping
+    (px/py); chart.convertToPixel or a series endLabel/markPoint would tie them to
+    the coordinate system without duplicating the grid math.'
   image_description: |-
     Light render (plot-light.png):
-      Background: warm off-white ~#FAF8F1 (correct, not pure white).
-      Chrome: centered bold dark title "ecg-twelve-lead · javascript · echarts · anyplot.ai" fully readable; lead labels (I, aVR, V1, V4, II, aVL, V2, V5, III, aVF, V3, V6, and rhythm-strip II) in bold dark text, all clearly readable; bottom-left scale annotation "25 mm/s  10 mm/mV  1 mV cal" in soft ink, readable. Red ECG-paper grid (bold 5mm + faint 1mm) is the domain convention, subtle but visible.
-      Data: single brand-green (#009E73) waveform trace across all 12 leads + rhythm strip; 1mV calibration pulses at left margin of each row. Trace clearly distinguishable from grid.
+      Background: warm off-white #FAF8F1 around the paper, paper area faintly pink-ruled.
+      Chrome: centered bold title "ecg-twelve-lead · javascript · echarts · anyplot.ai"; bold dark lead labels I, aVR, V1, V4 / II, aVL, V2, V5 / III, aVF, V3, V6 and II on the rhythm strip, each clear of the traces; bottom-left soft-ink note "25 mm/s  10 mm/mV  1 mV cal". All readable.
+      Data: single #009E73 trace, 1.8px, over light-red 1mm/5mm ruling with square cells; a 1 mV rectangular calibration pulse at the left of each of the four rows; repeating P-QRS-T complexes, aVR inverted, V1-V6 progression; full-width Lead II rhythm strip at the bottom.
       Legibility verdict: PASS
 
     Dark render (plot-dark.png):
-      Background: warm near-black ~#1A1A17 (correct, not pure black).
-      Chrome: title and all lead labels rendered in light/near-white text, fully readable against the dark surface — no dark-on-dark failures. Scale annotation legible in muted light ink. Grid is a muted red, subtle but visible.
-      Data: identical brand-green (#009E73) trace to the light render — only chrome flipped. Calibration pulses present. Green reads well on the dark surface.
+      Background: warm near-black #1A1A17 with a muted deep-red ruling, subordinate but visible.
+      Chrome: title and lead labels in light ink, scale note in soft light ink; no dark-on-dark text.
+      Data: identical #009E73 trace and layout as the light render; only chrome and ruling tone flip. Trace stands out clearly from the ruling.
       Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
-      score: 29
+      score: 30
       max: 30
       items:
       - id: VQ-01
         name: Text Legibility
-        score: 7
+        score: 8
         max: 8
         passed: true
-        comment: Font sizes explicitly set (title 22px, labels 17px bold); all readable
-          both themes. Scale annotation 13px is slightly small for mobile scaling.
+        comment: 'Title 22px, lead labels bold 17px, scale note 15px: all at or above
+          the JS references, readable in both themes.'
       - id: VQ-02
         name: No Overlap
         score: 6
         max: 6
         passed: true
-        comment: No overlapping text or data; lead labels sit cleanly above each trace.
+        comment: Lead labels offset 0.14 s past each column boundary sit clear of
+          the first R peak; no collisions.
       - id: VQ-03
         name: Element Visibility
         score: 6
         max: 6
         passed: true
-        comment: 1.8px green trace clearly visible against the red paper grid in both
-          themes; appropriate for dense multi-lead layout.
+        comment: 1.8px green trace stands out clearly from the red ruling in both
+          themes; calibration pulses visible.
       - id: VQ-04
         name: Color Accessibility
         score: 2
         max: 2
         passed: true
-        comment: Single green series with high contrast on both surfaces; CVD-safe.
+        comment: Single green trace with high contrast on both surfaces; no red-green
+          signal (the red ruling is background, not data).
       - id: VQ-05
         name: Layout & Canvas
         score: 4
         max: 4
         passed: true
-        comment: Grid fills the canvas with balanced margins; nothing cut off; exact
-          3200x1800.
+        comment: Paper fills the canvas with balanced margins; nothing cut off; 3200x1800.
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
         max: 2
         passed: true
-        comment: ECG paper convention has no axis titles; scale annotation provides
-          units (mm/s, mm/mV); per-lead labels present.
+        comment: 'N/A for axis titles: the spec permits no numeric axes; the scale
+          annotation gives 25 mm/s, 10 mm/mV, 1 mV cal and every strip is labeled.'
       - id: VQ-07
         name: Palette Compliance
         score: 2
         max: 2
         passed: true
-        comment: 'Trace is #009E73; backgrounds #FAF8F1/#1A1A17; grid red is a justified
-          ECG-paper domain exception. Data colors identical across themes.'
+        comment: 'Trace #009E73 (Imprint position 1) in both renders; backgrounds
+          #FAF8F1/#1A1A17; red/pink paper ruling is the spec-mandated ECG convention,
+          muted on dark.'
     design_excellence:
-      score: 16
+      score: 10
       max: 20
       items:
       - id: DE-01
         name: Aesthetic Sophistication
-        score: 7
+        score: 5
         max: 8
         passed: true
-        comment: Publication-quality, authentic clinical ECG reproduction far above
-          defaults.
+        comment: 'Clear typographic hierarchy beyond the baseline: bold ink lead labels,
+          softer inkSoft scale note, title; authentic print-ECG look.'
       - id: DE-02
         name: Visual Refinement
-        score: 5
+        score: 3
         max: 6
         passed: true
-        comment: Subtle two-level grid, no spines/axis lines, generous whitespace,
-          polished.
+        comment: Labels placed deliberately clear of the column-boundary R peaks,
+          no axis lines or spines, generous whitespace.
       - id: DE-03
         name: Data Storytelling
-        score: 4
+        score: 2
         max: 6
-        passed: true
-        comment: Recognizable hospital layout + realistic per-lead morphology guide
-          the reader.
+        passed: false
+        comment: 'Default: the clinical layout is what the Notes prescribe; no further
+          focal hierarchy.'
     spec_compliance:
       score: 15
       max: 15
@@ -138,26 +130,30 @@ review:
         score: 5
         max: 5
         passed: true
-        comment: Correct multi-channel ECG waveform display on medical grid.
+        comment: Correct multi-lead ECG waveform display on ECG paper.
       - id: SC-02
         name: Required Features
         score: 4
         max: 4
         passed: true
-        comment: 3x4 grid, rhythm strip, paper grid, calibration pulse, labels, scale
-          annotation — all present.
+        comment: 3x4 layout in the Notes' grouping, every strip labeled, 1mm/5mm ruling
+          with square cells, 1 mV rectangular calibration pulse per row, optional
+          full-width Lead II rhythm strip labeled II, repeating P-QRS-T in every lead
+          (C1-C5 all met).
       - id: SC-03
         name: Data Mapping
         score: 3
         max: 3
         passed: true
-        comment: time->x (s), voltage->y (mV); continuous coordinate carries all leads.
+        comment: time->x, voltage+row baseline->y; 0.2 s and 0.5 mV per big square
+          map to equal pixel spans (square cells), so 25 mm/s and 10 mm/mV hold.
       - id: SC-04
         name: Title & Legend
         score: 3
         max: 3
         passed: true
-        comment: Exact title format; single-series so per-lead labels replace a legend.
+        comment: Exact title format; single series, the lead labels act as direct
+          labels so no legend is needed.
     data_quality:
       score: 15
       max: 15
@@ -167,57 +163,60 @@ review:
         score: 6
         max: 6
         passed: true
-        comment: Inverted aVR, R-wave progression V1->V6, full P-QRS-T complexes.
+        comment: Inverted aVR, R-wave progression V1 rS to V5/V6 qR, full P-QRS-T
+          morphology, rhythm strip.
       - id: DQ-02
         name: Realistic Context
         score: 5
         max: 5
         passed: true
-        comment: Normal sinus rhythm, clinically plausible, neutral medical context.
+        comment: Synthetic normal sinus rhythm at 75 bpm; neutral, clinically plausible.
       - id: DQ-03
         name: Appropriate Scale
         score: 4
         max: 4
         passed: true
-        comment: Amplitudes in normal physiological ranges; 75bpm; 2.5s/column at
-          25mm/s.
+        comment: 'Checked in code and render: P 0.05-0.15 mV, QRS peak-to-peak ~0.55-1.75
+          mV, T 0.1-0.5 mV, 2.5 s per column, RR 0.8 s; the 1 mV pulse spans two big
+          squares.'
     code_quality:
-      score: 9
+      score: 10
       max: 10
       items:
       - id: CQ-01
         name: KISS Structure
-        score: 2
+        score: 3
         max: 3
         passed: true
-        comment: Small helper functions for the ECG math model; appropriate but deviates
-          from strict no-functions flow.
+        comment: Columns, Data IIFE, Plot zones top to bottom; trace/calPulse/ecgAxis
+          are short helpers above first use.
       - id: CQ-02
         name: Reproducibility
         score: 2
         max: 2
         passed: true
-        comment: Fully deterministic Gaussian-sum model, no RNG.
+        comment: Deterministic Gaussian-sum model, no RNG.
       - id: CQ-03
         name: Clean Imports
         score: 2
         max: 2
         passed: true
-        comment: Uses the echarts global; no extraneous imports.
+        comment: Uses only the echarts global and harness tokens.
       - id: CQ-04
         name: Code Elegance
         score: 2
         max: 2
         passed: true
-        comment: Clean, well-commented, appropriate complexity; no fake UI.
+        comment: Appropriate complexity, no dead code, no fake UI.
       - id: CQ-05
         name: Output & API
         score: 1
         max: 1
         passed: true
-        comment: Idiomatic mount-node contract; harness emits plot-{theme}.png/.html.
-    library_features:
-      score: 7
+        comment: Mount-node contract with animation:false and the finished hook; harness
+          writes plot-{theme}.png/.html.
+    library_mastery:
+      score: 6
       max: 10
       items:
       - id: LM-01
@@ -225,16 +224,19 @@ review:
         score: 4
         max: 5
         passed: true
-        comment: Idiomatic line series, value axes with splitLine, single grid coordinate
-          system.
+        comment: Idiomatic line series on value axes with splitLine/minorSplitLine
+          as the paper ruling; graphic text for lead labels.
       - id: LM-02
         name: Distinctive Features
-        score: 3
+        score: 2
         max: 5
-        passed: true
-        comment: Two-level minorSplitLine grid + graphic-API text overlay with custom
-          pixel mapping — distinctive ECharts usage.
+        passed: false
+        comment: ECharts minorSplitLine two-level ruling is a distinctive library
+          feature used to build the ECG paper.
   verdict: APPROVED
+  model: claude-opus-5-5
+  criteria_version: qc-933b623afc.aqr-60cf7fd770.sg-461c4c05fa.lib-567e6a01f7
+  rendered_at: '2026-12-13T17:57:05Z'
 impl_tags:
   dependencies: []
   techniques:
@@ -244,8 +246,9 @@ impl_tags:
   patterns:
   - data-generation
   - iteration-over-groups
+  - explicit-figure
   dataprep: []
   styling:
   - publication-ready
-  - grid-styling
   - minimal-chrome
+  - grid-styling
