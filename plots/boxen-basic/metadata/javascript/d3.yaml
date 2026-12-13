@@ -12,37 +12,33 @@ preview_url_light: https://storage.googleapis.com/anyplot-images/plots/boxen-bas
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/boxen-basic/javascript/d3/plot-dark.png
 preview_html_light: https://storage.googleapis.com/anyplot-images/plots/boxen-basic/javascript/d3/plot-light.html
 preview_html_dark: https://storage.googleapis.com/anyplot-images/plots/boxen-basic/javascript/d3/plot-dark.html
-quality_score: 92
+quality_score: 82
 review:
   strengths:
-  - Statistically accurate letter-value computation (legend coverage percentages match
-    the actual pLow/pHigh quantile math exactly)
-  - 'Pixel-verified theme-correct chrome: light background #FAF8F1, dark background
-    #1A1A17, identical data colors across both renders'
-  - Dynamic title auto-fit via getComputedTextLength() avoids both clipping and cramped
-    sizing for the long mandated title string
-  - '"Widest spread ▲" callout plus a bolder median line gives the plot a clear, immediate
-    focal point without simulating fake interactivity'
+  - Correct letter-value computation with d3.quantileSorted; legend coverage labels
+    come from the same numbers
+  - Outliers spread within the category band stay distinguishable at their values
+  - Theme tokens threaded through every element; readable in both themes
+  - Title sized from getComputedTextLength() so the long mandated title fits
   weaknesses:
-  - Helper functions (letterValueDepth, letterValueStats, randNormal) push the script
-    away from a flat KISS structure -- could be inlined or simplified, though the
-    math genuinely needs them
-  - All four service distributions share the same log-normal shape (varying only in
-    scale/spread); a differently-shaped distribution for one group would demonstrate
-    more of the letter-value plot's diagnostic power
-  - Nested boxes are drawn with a manual .append() loop per level rather than a .data(levels).join("rect")
-    pattern -- functionally fine but slightly less idiomatic D3
+  - 'SC-01 (both): a ''Widest spread ▲'' callout above Search API and a bolder median
+    line on that group are a callout and a highlight the basic variant excludes →
+    remove both. Likely cause: the standoutIdx callout block and the idx === standoutIdx
+    stroke-width.'
+  - 'Suggestion: draw the nested boxes with .data(levels).join("rect") instead of
+    the manual append loop.'
+  - 'Suggestion: the Service color legend repeats the x-axis labels.'
   image_description: |-
     Light render (plot-light.png):
-      Background: Warm off-white, measured pixel-exact at #FAF8F1 -- matches spec.
-      Chrome: Title "API Latency by Service · boxen-basic · javascript · d3 · anyplot.ai" in dark ink, auto-fit to width; axis labels "Response Time (ms)" and "Service Endpoint" both descriptive with units/context; tick labels and two-part legend (service colors + letter-value depth coverage) all clearly readable in dark text against the light background.
-      Data: Four boxen groups (Auth API green #009E73, Search API lavender, Payment API blue, Notify API ochre) -- canonical Imprint order, first series is brand green. Nested translucent boxes narrow and lighten with quantile depth; outlier dots and a dark median line per group; a "Widest spread ▲" callout above Search API.
+      Background: warm off-white #FAF8F1.
+      Chrome: bold title 'API Latency by Service · boxen-basic · javascript · d3 · anyplot.ai'; y-axis 'Response Time (ms)' 0-1200, x-axis 'Service Endpoint'; subtle gridlines; right legend 'Service' (four swatches) and 'Letter-value depth' (six grey swatches, 50 %-98.4 % of data, plus Outliers). All text dark and readable.
+      Data: four boxen stacks in #009E73, lavender, blue, ochre; six nested boxes narrowing and fading with depth; black median lines; outliers jittered within each band; a lavender 'Widest spread ▲' callout above Search API, whose median line is drawn bolder.
       Legibility verdict: PASS
 
     Dark render (plot-dark.png):
-      Background: Warm near-black, measured pixel-exact at #1A1A17 -- matches spec.
-      Chrome: Title, axis labels, tick labels, and legend all render in light ink and are fully legible; median lines switch to white for contrast; gridlines remain subtle but visible. No dark-on-dark failures found.
-      Data: Confirmed identical to light render -- same green/lavender/blue/ochre hues and box structure, only chrome (background, text, grid) flips.
+      Background: warm near-black #1A1A17.
+      Chrome: title, axes, ticks and legends in light ink, all readable; no dark-on-dark text.
+      Data: identical hues and geometry; medians in light ink; the callout repeated in lavender.
       Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
@@ -54,180 +50,182 @@ review:
         score: 8
         max: 8
         passed: true
-        comment: All font sizes explicitly set (px); title auto-fit via getComputedTextLength();
-          legible in both themes and at 400px thumbnail
+        comment: Explicit px font sizes, readable in both themes
       - id: VQ-02
         name: No Overlap
         score: 6
         max: 6
         passed: true
-        comment: Legend, callout, axes, boxes all well separated in both renders
+        comment: Outliers jittered within the category so they stay distinguishable;
+          callout clear of the data
       - id: VQ-03
         name: Element Visibility
         score: 6
         max: 6
         passed: true
-        comment: Boxen widths/opacities scale cleanly with depth; outlier markers
-          visible without clutter
+        comment: Boxes, medians, outliers and legend glyphs visible in both themes
       - id: VQ-04
         name: Color Accessibility
         score: 2
         max: 2
         passed: true
-        comment: Depth-based alpha blending plus distinct hues; no red-green-only
-          encoding
+        comment: Distinct hues plus depth shading
       - id: VQ-05
         name: Layout & Canvas
         score: 4
         max: 4
         passed: true
-        comment: Plot area and legend balanced within canvas, nothing cut off
+        comment: Balanced canvas use, nothing cut off
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
         max: 2
         passed: true
-        comment: '"Response Time (ms)" and "Service Endpoint" descriptive with units'
+        comment: Descriptive axis titles with unit
       - id: VQ-07
         name: Palette Compliance
         score: 2
         max: 2
         passed: true
-        comment: 'First series #009E73; canonical Imprint order; backgrounds pixel-exact
-          #FAF8F1/#1A1A17; data colors identical across themes'
+        comment: 'First series #009E73, canonical order, correct backgrounds'
     design_excellence:
-      score: 16
+      score: 9
       max: 20
       items:
       - id: DE-01
         name: Aesthetic Sophistication
-        score: 6
+        score: 4
         max: 8
-        passed: true
-        comment: Depth-based opacity encoding, fitted title, storytelling callout
-          go beyond a configured default
+        passed: false
+        comment: Style-guide baseline with a layout-measured title
       - id: DE-02
         name: Visual Refinement
-        score: 5
+        score: 3
         max: 6
-        passed: true
-        comment: Subtle y-only gridlines, restrained axis chrome, generous whitespace
+        passed: false
+        comment: Depth-legend swatches narrow with depth; page-colored separators
       - id: DE-03
         name: Data Storytelling
-        score: 5
+        score: 2
         max: 6
-        passed: true
-        comment: '"Widest spread ▲" callout plus bolder median line creates an immediate
-          focal point'
+        passed: false
+        comment: The focal callout and bold median are excluded by the basic variant
+          and earn no credit
     spec_compliance:
-      score: 15
+      score: 13
       max: 15
       items:
       - id: SC-01
         name: Plot Type
-        score: 5
+        score: 3
         max: 5
-        passed: true
-        comment: Correct boxen/letter-value plot with nested quantile boxes
+        passed: false
+        comment: Letter-value plot, but a 'Widest spread ▲' callout and a bolder median
+          for one group are layers the basic variant excludes (defect line)
       - id: SC-02
         name: Required Features
         score: 4
         max: 4
         passed: true
-        comment: Nested narrowing boxes, contrasting opacity per level, outliers as
-          individual points, clear axis labels + legend all present
+        comment: Nested narrowing boxes, shading by level with legend, outliers, axis
+          labels
       - id: SC-03
         name: Data Mapping
         score: 3
         max: 3
         passed: true
-        comment: X = service category, Y = response time; axes show full data range
+        comment: Box edges at letter values; outliers at their values (categorical
+          jitter only)
       - id: SC-04
         name: Title & Legend
         score: 3
         max: 3
         passed: true
-        comment: Title matches required format; legend labels match service names
-          and depth coverage
+        comment: Title format correct; legends name services and depth coverage
     data_quality:
-      score: 14
+      score: 15
       max: 15
       items:
       - id: DQ-01
         name: Feature Coverage
-        score: 5
+        score: 6
         max: 6
         passed: true
-        comment: Outliers and differing spreads shown; all groups share the same log-normal
-          shape rather than varying shape
+        comment: Four groups of 1500 with six levels and outliers on both tails
       - id: DQ-02
         name: Realistic Context
         score: 5
         max: 5
         passed: true
-        comment: API latency by service endpoint is realistic, neutral, technical
-          scenario
+        comment: API latency per service endpoint, neutral
       - id: DQ-03
         name: Appropriate Scale
         score: 4
         max: 4
         passed: true
-        comment: Median latencies (~90-235ms) with right-skewed tails and plausible
-          outliers
+        comment: Plausible latencies; coverage percentages checked
     code_quality:
-      score: 9
+      score: 10
       max: 10
       items:
       - id: CQ-01
         name: KISS Structure
-        score: 2
+        score: 3
         max: 3
         passed: true
-        comment: Uses several small helper functions for letter-value math rather
-          than a flat script
+        comment: Short helpers (makeLcg, randNormal, letterValueDepth, letterValueStats)
+          compute and hide no drawing
       - id: CQ-02
         name: Reproducibility
         score: 2
         max: 2
         passed: true
-        comment: Deterministic fixed-seed LCG (seed 42)
+        comment: Seeded LCG
       - id: CQ-03
         name: Clean Imports
         score: 2
         max: 2
         passed: true
-        comment: Only the d3 global used
+        comment: Only d3
       - id: CQ-04
         name: Code Elegance
         score: 2
         max: 2
         passed: true
-        comment: Appropriately complex, no fake UI or simulated interactivity
+        comment: Quantiles via d3.quantileSorted
       - id: CQ-05
         name: Output & API
         score: 1
         max: 1
         passed: true
-        comment: Correct mount-node contract, current D3 v7 API
+        comment: Mount-node contract, D3 7 API
     library_mastery:
-      score: 8
+      score: 5
       max: 10
       items:
       - id: LM-01
         name: Idiomatic Usage
-        score: 4
+        score: 3
         max: 5
-        passed: true
-        comment: Good scale/axis usage and data-join for outliers; nested boxes drawn
-          via append loop instead of data-join
+        passed: false
+        comment: Scales and axes idiomatic; nested boxes via a manual append loop
       - id: LM-02
         name: Distinctive Features
-        score: 4
+        score: 2
         max: 5
-        passed: true
-        comment: getComputedTextLength()-driven title auto-fit and d3.quantileSorted-based
-          letter-value stats
+        passed: false
+        comment: getComputedTextLength() title fit and d3.quantileSorted letter values
   verdict: APPROVED
+  model: claude-opus-5-5
+  criteria_version: qc-933b623afc.aqr-60cf7fd770.sg-461c4c05fa.lib-1833aa32d7
+  last_kept:
+    pr: 20344
+    code: regression
+    note: '#20344 was kept because the review found it worse than the live version
+      here: Outliers are no longer spread within the category band; the low-tail outliers
+      now stack on the center line and fuse into opaque columns where individual points
+      can no longer be counted (low-tail outli. Keep these as the live version has
+      them.'
 impl_tags:
   dependencies: []
   techniques:
