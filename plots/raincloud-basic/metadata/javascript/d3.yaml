@@ -2,63 +2,53 @@ library: d3
 language: javascript
 specification_id: raincloud-basic
 created: '2026-08-26T10:28:20Z'
-updated: '2026-08-26T10:34:06Z'
+updated: '2026-12-13T12:59:41Z'
 generated_by: claude-sonnet
-workflow_run: 32957834141
+workflow_run: 49112028683
 issue: 1876
-language_version: 22.23.2
-library_version: 7.9.0
+language_version: 22.23.5
+library_version: 7.9.2
 preview_url_light: https://storage.googleapis.com/anyplot-images/plots/raincloud-basic/javascript/d3/plot-light.png
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/raincloud-basic/javascript/d3/plot-dark.png
 preview_html_light: https://storage.googleapis.com/anyplot-images/plots/raincloud-basic/javascript/d3/plot-light.html
 preview_html_dark: https://storage.googleapis.com/anyplot-images/plots/raincloud-basic/javascript/d3/plot-dark.html
-quality_score: 91
+quality_score: 85
 review:
   strengths:
-  - 'Correct raincloud anatomy: half-violin KDE cloud clipped to the upper half rises
-    above each category baseline, the box plot sits centered on the baseline, and
-    jittered rain points fall below it, exactly matching the spec''s ''cloud rises
-    / rain falls'' visual metaphor.'
-  - Placebo group is deliberately drawn from two sub-populations, producing a visibly
-    bimodal cloud that a plain box plot would hide — a genuine demonstration of the
-    raincloud plot's core value proposition.
-  - Hand-rolled KDE (Epanechnikov kernel + Silverman's rule-of-thumb bandwidth) and
-    box-plot statistics (quartiles, IQR-capped whiskers, median) are computed correctly
-    from the data with no hardcoding.
-  - Theme-adaptive chrome is threaded correctly through every element (axes, gridlines,
-    title, box outline/fill, whisker strokes) via window.ANYPLOT_TOKENS; data colors
-    are identical between light and dark renders.
-  - Categorical colors follow Imprint canonical order (green, lavender, blue, ochre)
-    with the mandated brand green first, and the outlined box-plot style (colored
-    stroke, page-background fill) keeps the median/IQR readable without hiding the
-    cloud beneath it.
-  - Title format and reproducible fixed-seed LCG RNG are fully compliant with spec
-    conventions.
+  - 'Correct raincloud anatomy in both themes: a half-violin cloud with its flat edge
+    on each category baseline rises upward, an outlined box plot with an ink median
+    sits centered on the baseline, and the translucent rain (fill-opacity 0.55, inside
+    the Notes'' 0.5-0.7) falls in a narrow band below it.'
+  - The Placebo group is drawn from two sub-populations, so its cloud shows two humps
+    that its box alone would hide, the plot type's core argument shown in the data
+    itself.
+  - Box plots are filled with the page token and stroked in the category color, so
+    median and quartiles stay legible over the foot of each cloud in both themes.
+  - 'Idiomatic d3 throughout: d3.group builds the groups from records, d3.quantileSorted
+    gives the quartiles, d3.area with curveBasis draws the cloud, scaleBand/scaleLinear/scaleOrdinal
+    and axisBottom/axisLeft carry the layout, and every chrome element reads window.ANYPLOT_TOKENS.'
+  - 'Adaptable structure: role constants, one Data block of records, domains from
+    d3.extent with a proportional pad, and missing values filtered before drawing.'
   weaknesses:
-  - Rain point fill-opacity is 0.45, slightly below the spec's stated 0.5-0.7 transparency
-    range — bump to ~0.5 for full compliance (cosmetic, doesn't hurt legibility).
-  - For the densest group (Placebo, 120 points), rain points cluster tightly enough
-    that individual points blur together in the center of the distribution; a touch
-    more vertical jitter spread or a slightly smaller radius would keep the strip
-    readable at the highest local density.
-  - The KDE-and-box composite recipe (kernelEpanechnikov + kernelDensityEstimator)
-    is the standard d3-graph-gallery violin-plot pattern rather than a novel technique
-    — solid and idiomatic, but not a distinctive showcase of d3-only capability.
+  - 'Suggestion: the one-sided whisker line runs along the cloud''s flat edge; a slightly
+    lighter whisker stroke would separate the box chrome from the cloud outline.'
+  - 'Suggestion: a data join over the groups (one <g> per category) instead of the
+    for-loop would let d3 own the per-category structure.'
   image_description: |-
     Light render (plot-light.png):
-      Background: Warm off-white, consistent with #FAF8F1 — not pure white.
-      Chrome: Bold dark title "Reaction Time · raincloud-basic · javascript · d3 · anyplot.ai" centered at top, clearly readable. Y-axis category labels (Placebo, Low Dose, Medium Dose, High Dose) in dark ink, clearly readable. X-axis "Reaction Time (ms)" label and numeric ticks (250-650) in soft dark gray, clearly readable. Subtle vertical gridlines at each major tick, visible but not competing with data.
-      Data: Four horizontal bands, each showing a half-violin "cloud" rising above the category baseline, a box plot (colored outline, cream-white fill, black median line) centered on the baseline, and jittered "rain" points falling below it. First series (Placebo) is Imprint brand green #009E73; Low Dose is lavender/purple, Medium Dose is blue, High Dose is ochre — matching Imprint canonical order. Placebo's cloud is visibly bimodal (two humps), showing the mixed sub-population; the other three groups shift progressively left (faster reaction times) with increasing dose, giving a clear dose-response visual read.
-      Legibility verdict: PASS — all title, axis, and tick text is dark-on-light and fully legible; no overlaps.
+      Background: warm off-white consistent with #FAF8F1, not pure white.
+      Chrome: bold dark title "Reaction Time · raincloud-basic · javascript · d3 · anyplot.ai" centered at top; category labels Placebo, Low Dose, Medium Dose, High Dose at left in soft dark ink; x axis 250-650 ticks with title "Reaction Time (ms)"; subtle vertical gridlines at each tick, the category axis has no spine. All readable.
+      Data: four horizontal bands. Each has a translucent half-violin cloud above the baseline, an outlined box (category-colored stroke, page fill, black median) on the baseline with whiskers, and jittered rain points below in a narrow band. Placebo is #009E73 and bimodal; Low Dose lavender, Medium Dose blue, High Dose ochre in Imprint order; distributions shift left with dose. Bands are clearly separated.
+      Legibility verdict: PASS
 
     Dark render (plot-dark.png):
-      Background: Warm near-black, consistent with #1A1A17 — not pure black.
-      Chrome: Same title now rendered in light/off-white text, clearly readable against the dark background. Y-axis category labels and x-axis label/ticks are light-colored and clearly readable. Gridlines are subtle light lines, visible but unobtrusive.
-      Data: Same four bands in the same positions. Cloud, box, and rain colors are visually identical to the light render (brand green, lavender, blue, ochre) — only the chrome (background, text, grid, box interior fill, whisker/median stroke colors) flips to the dark-theme tokens. Box interiors are near-black (matching the page background) with colored strokes and a white median line, box/whisker chrome reads correctly against the dark surface.
-      Legibility verdict: PASS — no dark-on-dark or light-on-light failures found; all chrome elements flip correctly and data colors remain constant across themes.
+      Background: warm near-black consistent with #1A1A17, not pure black.
+      Chrome: title, category labels, tick labels and axis title flip to light ink and read clearly; gridlines are subtle light lines; no dark-on-dark text.
+      Data: the same layout; cloud, box outline and rain colors are the same Imprint hues as in the light render; box fills are the dark page token, median and whiskers flip to light ink. Brand green stays clearly visible.
+      Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
-      score: 29
+      score: 30
       max: 30
       items:
       - id: VQ-01
@@ -66,79 +56,75 @@ review:
         score: 8
         max: 8
         passed: true
-        comment: All font sizes explicitly set (16-22px); title, axis label, tick
-          labels, and category labels all readable in both themes with no overflow
-          or clipping.
+        comment: Title 22px, axis title 18px, ticks 16-17px explicitly set; all text
+          readable in both themes.
       - id: VQ-02
         name: No Overlap
         score: 6
         max: 6
         passed: true
-        comment: No text overlaps other text or data elements; cloud/box/rain zones
-          are vertically separated per category with clear spacing between bands.
+        comment: No text collisions; cloud, box and rain of each category stay clear
+          of the neighboring bands.
       - id: VQ-03
         name: Element Visibility
-        score: 5
+        score: 6
         max: 6
         passed: true
-        comment: Rain points (r=3, alpha 0.45) and cloud/box strokes are visible and
-          well-sized for the ~100-120 points per category; the densest group (Placebo)
-          shows some point clustering in the middle of the distribution.
+        comment: Rain points r=3 with alpha suit 100-120 points per group; clouds
+          and box outlines clearly visible in both themes.
       - id: VQ-04
         name: Color Accessibility
         score: 2
         max: 2
         passed: true
-        comment: Imprint categorical palette is inherently CVD-safe; no red-green-only
-          encoding; alpha blending keeps overlapping rain points distinguishable.
+        comment: Imprint hues, categories also labelled on the axis; no red-green
+          signal.
       - id: VQ-05
         name: Layout & Canvas
         score: 4
         max: 4
         passed: true
-        comment: Plot area uses roughly 65-75% of the canvas with balanced margins
-          on all sides; nothing is cut off; legend is appropriately omitted since
-          color already matches the y-axis category labels.
+        comment: Plot fills the landscape canvas with balanced margins; nothing cut
+          off.
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
         max: 2
         passed: true
-        comment: X-axis label 'Reaction Time (ms)' is descriptive with units; y-axis
-          category labels are self-explanatory.
+        comment: Value axis 'Reaction Time (ms)' with units; category labels self-explanatory.
       - id: VQ-07
         name: Palette Compliance
         score: 2
         max: 2
         passed: true
-        comment: 'First series is #009E73, remaining series follow Imprint canonical
-          order; backgrounds match #FAF8F1/#1A1A17; chrome is theme-correct in both
-          renders; data colors identical across themes.'
+        comment: 'First series #009E73, Imprint order, backgrounds #FAF8F1/#1A1A17,
+          chrome theme-correct; data colors identical across themes.'
     design_excellence:
-      score: 14
+      score: 11
       max: 20
       items:
       - id: DE-01
         name: Aesthetic Sophistication
-        score: 6
+        score: 5
         max: 8
         passed: true
-        comment: Thoughtful layered composition (cloud + outlined box + rain) with
-          intentional color hierarchy; clearly above a library-default look.
+        comment: 'Beyond baseline: page-filled, category-stroked boxes with an ink
+          median layered over translucent clouds give a clear three-level hierarchy.'
       - id: DE-02
         name: Visual Refinement
-        score: 4
+        score: 3
         max: 6
         passed: true
-        comment: Subtle single-axis gridlines, y-domain spine removed, generous whitespace
-          between category bands; x-domain spine is kept rather than fully minimal.
+        comment: 'Beyond baseline: zero-length category ticks, gridlines on the value
+          axis only, generous inner band padding that keeps each rain band clear of
+          the next cloud.'
       - id: DE-03
         name: Data Storytelling
-        score: 4
+        score: 3
         max: 6
         passed: true
-        comment: Dose ordering on the y-axis plus a visibly bimodal Placebo cloud
-          creates a clear dose-response narrative without needing explicit annotations.
+        comment: Chose a bimodal Placebo the box alone would hide, and dose ordering
+          that reads as a leftward shift.
     spec_compliance:
       score: 15
       max: 15
@@ -148,31 +134,29 @@ review:
         score: 5
         max: 5
         passed: true
-        comment: 'Correct raincloud plot: half-violin cloud, box plot, and jittered
-          rain all present.'
+        comment: Raincloud with cloud, box and rain only; no unasked layers.
       - id: SC-02
         name: Required Features
         score: 4
         max: 4
         passed: true
-        comment: Horizontal orientation, half-violin clipping, cloud-above/box-on/rain-below
-          layout, and median/quartile markers are all present; rain alpha (0.45) is
-          marginally below the spec's 0.5-0.7 suggestion.
+        comment: Horizontal orientation, half cloud above, box with median and quartiles
+          on the baseline, moderate jitter below, rain alpha 0.55 within the Notes'
+          range; all A good version shows bullets met.
       - id: SC-03
         name: Data Mapping
         score: 3
         max: 3
         passed: true
-        comment: Categories correctly on y-axis, values correctly on x-axis, matching
-          the spec's required horizontal orientation.
+        comment: Categories on y, values on x; rain at its values with vertical jitter
+          only; domain fitted with a pad.
       - id: SC-04
         name: Title & Legend
         score: 3
         max: 3
         passed: true
-        comment: Title matches '{Descriptive Title} · {spec-id} · javascript · d3
-          · anyplot.ai'; legend correctly omitted since category color is redundant
-          with the y-axis labels.
+        comment: Title in the required format with a descriptive prefix; legend N/A,
+          categories labelled on the axis.
     data_quality:
       score: 15
       max: 15
@@ -182,23 +166,21 @@ review:
         score: 6
         max: 6
         passed: true
-        comment: Placebo shows genuine bimodality, other groups show varying spreads
-          and a clear dose-response shift, and extreme values are visible as scattered
-          rain points beyond the whiskers.
+        comment: Bimodal, unimodal and skewed spreads, points beyond whiskers, different
+          cloud heights.
       - id: DQ-02
         name: Realistic Context
         score: 5
         max: 5
         passed: true
-        comment: Reaction times (ms) for placebo vs. dose groups is a real, neutral
-          scientific scenario matching the spec's own example.
+        comment: Reaction times by treatment dose, the spec's own neutral example.
       - id: DQ-03
         name: Appropriate Scale
         score: 4
         max: 4
         passed: true
-        comment: Reaction times in the ~250-650ms range and a directionally sensible
-          dose-response trend are realistic for a human reaction-time task.
+        comment: Reaction times about 255-620 ms are plausible; no Check values in
+          the spec.
     code_quality:
       score: 10
       max: 10
@@ -208,54 +190,55 @@ review:
         score: 3
         max: 3
         passed: true
-        comment: 'Simple procedural flow: RNG helpers, data, scales, KDE helpers,
-          draw loop, axes, title — no classes.'
+        comment: 'Top-to-bottom: RNG, data, scales, KDE helpers, draw loop, axes,
+          title; short helpers only.'
       - id: CQ-02
         name: Reproducibility
         score: 2
         max: 2
         passed: true
-        comment: Deterministic fixed-seed LCG + Box-Muller RNG.
+        comment: Fixed-seed LCG with Box-Muller.
       - id: CQ-03
         name: Clean Imports
         score: 2
         max: 2
         passed: true
-        comment: Only the global d3 is used; no unused imports.
+        comment: Only the global d3.
       - id: CQ-04
         name: Code Elegance
         score: 2
         max: 2
         passed: true
-        comment: Appropriately complex for a composite chart; no fake UI or simulated
-          interactivity.
+        comment: KDE written out (d3 has no 1-D KDE, allowed); quartiles via d3.quantileSorted.
       - id: CQ-05
         name: Output & API
         score: 1
         max: 1
         passed: true
-        comment: 'Correctly builds into the #container mount node sized from window.ANYPLOT_SIZE
-          using current d3 v7 API; no animation.'
+        comment: 'Single svg in #container sized from ANYPLOT_SIZE; d3 v7 API; no
+          transitions.'
     library_mastery:
-      score: 8
+      score: 4
       max: 10
       items:
       - id: LM-01
         name: Idiomatic Usage
-        score: 5
-        max: 5
-        passed: true
-        comment: Idiomatic d3 data joins, scaleBand/scaleLinear/scaleOrdinal, d3.area
-          with curveBasis, d3.axisBottom/axisLeft, quantileSorted.
-      - id: LM-02
-        name: Distinctive Features
         score: 3
         max: 5
         passed: true
-        comment: Hand-rolled KDE + composite layering is a real d3-specific technique,
-          though it follows the well-known d3-graph-gallery violin-plot recipe rather
-          than a more novel approach.
+        comment: Standard d3 scales, axes, d3.area and data joins for the rain; the
+          per-group drawing is a for-loop rather than a join.
+      - id: LM-02
+        name: Distinctive Features
+        score: 1
+        max: 5
+        passed: true
+        comment: Nothing beyond what the library prompt mandates; the KDE + area recipe
+          is the common gallery pattern.
   verdict: APPROVED
+  model: claude-opus-5-5
+  criteria_version: qc-933b623afc.aqr-60cf7fd770.sg-461c4c05fa.lib-1833aa32d7
+  rendered_at: '2026-12-13T12:56:26Z'
 impl_tags:
   dependencies: []
   techniques:
@@ -265,6 +248,7 @@ impl_tags:
   - iteration-over-groups
   dataprep:
   - kde
+  - quantiles
   styling:
   - alpha-blending
-  - publication-ready
+  - minimal-chrome
