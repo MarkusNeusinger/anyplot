@@ -9,8 +9,6 @@ const margin = { top: 110, right: 60, bottom: 90, left: 110 };
 const iw = width - margin.left - margin.right;
 const ih = height - margin.top - margin.bottom;
 
-// --- Data (in-memory, deterministic) ----------------------------------------
-// Quarterly stock index level, 2006–2011, with two recession periods marked.
 function lcg(seed) {
   let s = seed;
   return () => {
@@ -18,43 +16,53 @@ function lcg(seed) {
     return s / 0x7fffffff;
   };
 }
-const rand = lcg(42);
 
-const quarters = [];
-for (let year = 2006; year <= 2011; year++) {
-  for (let q = 0; q < 4; q++) quarters.push(new Date(year, q * 3, 1));
-}
+// Constants
+const VERTICAL = "vertical"; // direction value for spans along x
+const HORIZONTAL = "horizontal"; // direction value for spans along y
+const LABEL = "Label"; // text printed inside each span
 
-let level = 100;
-const series = quarters.map((date, i) => {
-  const inRecession =
-    (date >= new Date(2007, 9, 1) && date < new Date(2009, 3, 1)) ||
-    (date >= new Date(2011, 6, 1) && date < new Date(2011, 12, 1));
-  const drift = inRecession ? -3.2 : 1.8;
-  level += drift + (rand() - 0.5) * 4;
-  level = Math.max(level, 55);
-  return { date, index: level };
-});
+// Columns: set these to your data's column names
+const START = "Start"; // role: start
+const END = "End"; // role: end
+const DIRECTION = "Direction"; // role: direction
 
-const verticalSpans = [
-  { start: new Date(2007, 9, 1), end: new Date(2009, 3, 1), label: "2007–09 recession" },
-  { start: new Date(2011, 6, 1), end: new Date(2011, 12, 1), label: "2011 slowdown" },
+// Data: replace this block with your own span records, one object per row
+const data = [
+  { [START]: 2007.75, [END]: 2009.25, [DIRECTION]: "vertical", [LABEL]: "2007–09 recession" },
+  { [START]: 2011.5, [END]: 2012, [DIRECTION]: "vertical", [LABEL]: "2011 slowdown" },
+  { [START]: 60, [END]: 97, [DIRECTION]: "horizontal", [LABEL]: "Correction zone (index < 97)" },
 ];
 
-// A horizontal span demonstrates the spec's other direction: a fixed value-threshold
-// "correction zone" band, independent of x, spanning the full plot width.
-const horizontalSpans = [{ start: 60, end: 97, label: "Correction zone (index < 97)" }];
+// Plot: reads only data and the constants above
+const spans = data.filter((d) => d[START] != null && d[END] != null);
+const verticalSpans = spans.filter((d) => d[DIRECTION] === VERTICAL);
+const horizontalSpans = spans.filter((d) => d[DIRECTION] === HORIZONTAL);
+
+// Underlying series the spans are laid over: a quarterly index that drifts down
+// inside the vertical spans and up outside them, from one year before the first span
+// to the end of the last.
+const rand = lcg(42);
+const firstYear = Math.floor(d3.min(verticalSpans, (d) => d[START])) - 1;
+const lastYear = Math.ceil(d3.max(verticalSpans, (d) => d[END]));
+let level = 100;
+const series = d3.range(firstYear, lastYear, 0.25).map((year) => {
+  const inSpan = verticalSpans.some((s) => year >= s[START] && year < s[END]);
+  level += (inSpan ? -3.2 : 1.8) + (rand() - 0.5) * 4;
+  level = Math.max(level, 55);
+  return { year, index: level };
+});
 
 // --- SVG mount ---------------------------------------------------------------
 const svg = d3.select("#container").append("svg").attr("width", width).attr("height", height);
 const g = svg.append("g").attr("transform", `translate(${margin.left},${margin.top})`);
 
 // --- Scales --------------------------------------------------------------------
-// Domain covers both the series dates and every vertical span's start/end so a span
+// Domain covers both the series and every vertical span's start/end so a span
 // that extends past the last data point never extrapolates past the plotted x-axis.
 const x = d3
-  .scaleTime()
-  .domain(d3.extent([...series.map((d) => d.date), ...verticalSpans.flatMap((s) => [s.start, s.end])]))
+  .scaleLinear()
+  .domain(d3.extent([...series.map((d) => d.year), ...verticalSpans.flatMap((s) => [s[START], s[END]])]))
   .range([0, iw]);
 const y = d3
   .scaleLinear()
@@ -81,9 +89,9 @@ g.selectAll(".hspan")
   .join("rect")
   .attr("class", "hspan")
   .attr("x", 0)
-  .attr("y", (d) => Math.max(y(d.end), 0))
+  .attr("y", (d) => Math.max(y(d[END]), 0))
   .attr("width", iw)
-  .attr("height", (d) => Math.min(y(d.start), ih) - Math.max(y(d.end), 0))
+  .attr("height", (d) => Math.max(Math.min(y(d[START]), ih) - Math.max(y(d[END]), 0), 0))
   .attr("fill", hSpanColor)
   .attr("opacity", 0.22);
 
@@ -92,12 +100,12 @@ g.selectAll(".hspan-label")
   .join("text")
   .attr("class", "hspan-label")
   .attr("x", 12)
-  .attr("y", (d) => Math.max(y(d.end), 0) + 20)
+  .attr("y", (d) => Math.max(y(d[END]), 0) + 20)
   .attr("text-anchor", "start")
   .attr("fill", t.inkSoft)
   .style("font-size", "13px")
   .style("font-weight", "500")
-  .text((d) => d.label);
+  .text((d) => d[LABEL]);
 
 // --- Vertical spans (drawn beneath the line) ------------------------------------
 const spanColor = t.palette[4]; // matte red — semantic anchor for downturn periods
@@ -105,9 +113,9 @@ g.selectAll(".span")
   .data(verticalSpans)
   .join("rect")
   .attr("class", "span")
-  .attr("x", (d) => x(d.start))
+  .attr("x", (d) => x(d[START]))
   .attr("y", 0)
-  .attr("width", (d) => x(d.end) - x(d.start))
+  .attr("width", (d) => x(d[END]) - x(d[START]))
   .attr("height", ih)
   .attr("fill", spanColor)
   .attr("opacity", 0.22);
@@ -116,18 +124,18 @@ g.selectAll(".span-label")
   .data(verticalSpans)
   .join("text")
   .attr("class", "span-label")
-  .attr("x", (d) => x(d.start) + (x(d.end) - x(d.start)) / 2)
+  .attr("x", (d) => x((d[START] + d[END]) / 2))
   .attr("y", 22)
   .attr("text-anchor", "middle")
   .attr("fill", t.inkSoft)
   .style("font-size", "13px")
   .style("font-weight", "500")
-  .text((d) => d.label);
+  .text((d) => d[LABEL]);
 
 // --- Line (drawn above the spans) -----------------------------------------------
 const line = d3
   .line()
-  .x((d) => x(d.date))
+  .x((d) => x(d.year))
   .y((d) => y(d.index));
 
 g.append("path")
@@ -143,7 +151,7 @@ g.append("path")
 const xAxis = g
   .append("g")
   .attr("transform", `translate(0,${ih})`)
-  .call(d3.axisBottom(x).ticks(d3.timeYear.every(1)).tickFormat(d3.timeFormat("%Y")).tickSizeOuter(0));
+  .call(d3.axisBottom(x).ticks(d3.max(x.domain()) - d3.min(x.domain())).tickFormat(d3.format("d")).tickSizeOuter(0));
 const yAxis = g.append("g").call(d3.axisLeft(y).ticks(6).tickSizeOuter(0));
 
 for (const ax of [xAxis, yAxis]) {
