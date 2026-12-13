@@ -2,9 +2,9 @@ library: d3
 language: javascript
 specification_id: heatmap-annotated
 created: '2026-08-05T09:49:15Z'
-updated: '2026-12-13T09:51:17Z'
+updated: '2026-12-13T09:58:23Z'
 generated_by: claude-sonnet
-workflow_run: 49094360276
+workflow_run: 49095049321
 issue: 1824
 language_version: 22.23.5
 library_version: 7.9.2
@@ -12,43 +12,37 @@ preview_url_light: https://storage.googleapis.com/anyplot-images/plots/heatmap-a
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/heatmap-annotated/javascript/d3/plot-dark.png
 preview_html_light: https://storage.googleapis.com/anyplot-images/plots/heatmap-annotated/javascript/d3/plot-light.html
 preview_html_dark: https://storage.googleapis.com/anyplot-images/plots/heatmap-annotated/javascript/d3/plot-dark.html
-quality_score: 85
+quality_score: 89
 review:
   strengths:
-  - Library draws every cell through a d3 data join over a scaleBand grid, with axis
-    generators for row and column labels
-  - 'Per-cell text colour chosen by WCAG contrast ratio against the fill (dark #1A1A17
-    vs light #F0EFE8), legible at both ends of imprint_div in both themes'
-  - imprint_div built from t.divFields with a symmetric ±max|r| domain, so 0 sits
-    on the page-coloured midpoint; the gradient colour bar is generated from the same
+  - Library draws every cell and number through d3 data joins over a scaleBand grid,
+    with axis generators for row and column labels
+  - Per-cell text colour chosen by WCAG contrast ratio against the fill, legible at
+    both ends of imprint_div in both themes
+  - imprint_div built from t.divFields with a symmetric ±max|r| domain so 0 sits on
+    the page-coloured midpoint; the gradient colour bar is generated from the same
     scale
   - Bold weight on the diagonal and |r| > 0.6 picks out the strongest correlations
   - Plausible, deterministic weather correlation matrix (seeded LCG, symmetric, unit
     diagonal)
   weaknesses:
-  - 'VQ-05 (both): an empty band of about 280 px between the subtitle and the top
-    of the grid, and a similar band below the rotated column labels, leave the 8x8
-    grid at about 63 % of the canvas → grow the grid until the title block and column
-    labels sit close to it (about +250 px grid size). Likely cause: margin.top 150
-    / margin.bottom 130 combined with gridSize = min(availW, availH) centring the
-    grid vertically.'
-  - 'Suggestion: a slightly heavier colour-bar title than the lone ''r'' (for example
-    ''Pearson r'') would read more clearly.'
+  - 'Suggestion: a fuller colour-bar title such as ''Pearson r'' would read more clearly
+    than the lone ''r''.'
   image_description: |-
     Light render (plot-light.png):
       Background: warm off-white #FAF8F1, not pure white.
-      Chrome: dark bold title "heatmap-annotated · javascript · d3 · anyplot.ai", grey subtitle "Pearson correlation between weather variables", dark-grey row labels left of the grid and -35° rotated column labels below it, colour bar on the right titled "r" with ticks -1.0 … 1.0. All chrome readable.
-      Data: 8x8 weather correlation matrix in imprint_div field stops: blue diagonal (#4467A3, 1.00 in bold light text), pale-to-mid rose for negatives, pale-to-mid blue for positives, near-zero cells fading to the page colour. Every cell number is dark on pale cells and light on the saturated diagonal; |r| > 0.6 numbers in bold. No categorical series (continuous diverging map).
+      Chrome: dark bold title 'heatmap-annotated · javascript · d3 · anyplot.ai', grey subtitle 'Pearson correlation between weather variables', dark-grey row labels left of the grid, -35° rotated column labels below it, colour bar right of the grid titled 'r' with ticks -1.0 ... 1.0. All readable.
+      Data: 8x8 weather correlation matrix in imprint_div field stops: blue diagonal 1.00 with light bold text, pale-to-mid rose negatives, pale-to-mid blue positives, near-zero cells near the page colour; dark numbers on pale cells. The grid now spans roughly 250-1640 px of the 1932 px preview, close under the subtitle. No categorical series.
       Legibility verdict: PASS
 
     Dark render (plot-dark.png):
       Background: warm near-black #1A1A17, not pure black.
       Chrome: light title, soft-grey subtitle, light-grey row/column labels and colour-bar ticks; no dark-on-dark text.
-      Data: same matrix with the dark field stops: near-zero cells fade to the dark page, negatives deepen to brick red, positives to slate/blue, diagonal the same blue. All numbers are light on the dark fills and legible.
+      Data: same matrix with the dark field stops: near-zero cells fade to the dark page, negatives deepen to brick red, positives to slate blue; every number is light on its fill and legible.
       Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
-      score: 29
+      score: 30
       max: 30
       items:
       - id: VQ-01
@@ -56,8 +50,8 @@ review:
         score: 8
         max: 8
         passed: true
-        comment: All sizes explicit (title 26, subtitle 17, ticks 15-16, cells 13-22
-          px); every cell number contrasts with its fill in both themes
+        comment: All sizes explicit (title 26, subtitle 17, ticks 16, colour-bar ticks
+          15, cells 13-22 px); every cell number contrasts with its fill in both themes
       - id: VQ-02
         name: No Overlap
         score: 6
@@ -70,62 +64,61 @@ review:
         score: 6
         max: 6
         passed: true
-        comment: 64 square cells with 2 px page-coloured gaps, numbers sized to the
-          cell (13-22 px clamp), colour bar clearly visible in both themes
+        comment: 64 square cells with page-coloured gaps, numbers sized to the cell,
+          colour bar clearly visible in both themes
       - id: VQ-04
         name: Color Accessibility
         score: 2
         max: 2
         passed: true
-        comment: Red/blue diverging (not red-green), per-cell text picked by WCAG
-          contrast ratio, all numbers high-contrast
+        comment: Red/blue diverging (not red-green); per-cell text picked by WCAG
+          contrast ratio
       - id: VQ-05
         name: Layout & Canvas
-        score: 3
+        score: 4
         max: 4
-        passed: false
-        comment: Square canvas fits the symmetric matrix, but an empty band of about
-          280 px sits between the subtitle and the grid and another below the column
-          labels; the grid could be larger (defect line)
+        passed: true
+        comment: Square canvas fits the symmetric matrix; the grid fills most of the
+          canvas with title block and column labels close to it
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
         max: 2
         passed: true
-        comment: Row and column labels are reader-facing variable names, subtitle
-          names the measure, colour bar titled 'r'; correlation is unitless
+        comment: Reader-facing variable names, subtitle names the measure, colour
+          bar titled r; correlation is unitless
       - id: VQ-07
         name: Palette Compliance
         score: 2
         max: 2
         passed: true
-        comment: 'imprint_div with t.divFields (the theme''s field stops): page-coloured
-          midpoint, chrome theme-correct in both renders'
+        comment: imprint_div from t.divFields (the theme's field stops), page-coloured
+          midpoint; chrome theme-correct in both renders
     design_excellence:
-      score: 10
+      score: 13
       max: 20
       items:
       - id: DE-01
         name: Aesthetic Sophistication
-        score: 4
+        score: 5
         max: 8
         passed: false
-        comment: Baseline typography and tokens plus a subtitle; nothing editorial
-          beyond that
+        comment: 'Typographic hierarchy beyond baseline: bold title, soft subtitle
+          naming the measure, weight-600 numbers for the diagonal and |r| > 0.6'
       - id: DE-02
         name: Visual Refinement
-        score: 3
+        score: 4
         max: 6
         passed: false
-        comment: 'Beyond baseline: page-coloured cell gutters, axis domains and ticks
-          removed, colour bar placed close and vertically centred on the grid'
+        comment: Page-coloured cell gutters, axis domains and ticks removed, colour
+          bar vertically centred beside the grid
       - id: DE-03
         name: Data Storytelling
-        score: 3
+        score: 4
         max: 6
         passed: false
-        comment: Chose bold weight for the diagonal and |r| > 0.6 cells, so the strongest
-          relationships (0.65, -0.63, -0.65) stand out; modest focal hierarchy
+        comment: Bold weight on |r| > 0.6 picks out the strongest relationships (0.65,
+          -0.63, -0.65) as a chosen focal layer
     spec_compliance:
       score: 15
       max: 15
@@ -141,22 +134,22 @@ review:
         score: 4
         max: 4
         passed: true
-        comment: 'All Notes and C1-C4 met: contrast-safe text that flips dark/light,
-          2-decimal format, colour bar, cell-scaled font, diverging map'
+        comment: 'All Notes and C1-C4 met: contrast-switching text, uniform 2-decimal
+          format, colour bar, cell-scaled font, diverging map centred on 0'
       - id: SC-03
         name: Data Mapping
         score: 3
         max: 3
         passed: true
-        comment: 8x8 matrix mapped row/column correctly, colour domain symmetric on
-          ±max|r| so 0 sits on the midpoint, all cells shown
+        comment: 8x8 matrix mapped row/column correctly; symmetric ±max|r| domain
+          puts 0 on the midpoint; colour bar ticks readable
       - id: SC-04
         name: Title & Legend
         score: 3
         max: 3
         passed: true
-        comment: Title exactly 'heatmap-annotated · javascript · d3 · anyplot.ai';
-          colour bar titled r with readable ticks
+        comment: Title 'heatmap-annotated · javascript · d3 · anyplot.ai'; colour
+          bar titled r
     data_quality:
       score: 15
       max: 15
@@ -167,7 +160,6 @@ review:
         max: 6
         passed: true
         comment: Both signs, weak to moderate-strong magnitudes and the unit diagonal
-          all present
       - id: DQ-02
         name: Realistic Context
         score: 5
@@ -179,9 +171,9 @@ review:
         score: 4
         max: 4
         passed: true
-        comment: 'Checked: diagonal 1.00, symmetric halves, all |r| ≤ 1, signs plausible
-          (Cloud Cover vs UV Index -0.65, Humidity vs Rainfall 0.65); no Check values
-          in the spec'
+        comment: 'Checked: diagonal 1.00, symmetric halves, all |r| <= 1, plausible
+          signs (Humidity-Rainfall 0.65, Cloud Cover-UV -0.65); no Check values in
+          the spec'
     code_quality:
       score: 10
       max: 10
@@ -191,8 +183,8 @@ review:
         score: 3
         max: 3
         passed: true
-        comment: Reads top to bottom; lcg, luminance and textColor are short helpers
-          above first use (no deduction)
+        comment: Top to bottom; lcg, luminance, textColor are short helpers above
+          first use
       - id: CQ-02
         name: Reproducibility
         score: 2
@@ -210,8 +202,7 @@ review:
         score: 2
         max: 2
         passed: true
-        comment: Appropriate complexity; d3 has no WCAG contrast call, so the luminance
-          helper replaces nothing available
+        comment: Appropriate complexity; no available call replaces the contrast helper
       - id: CQ-05
         name: Output & API
         score: 1
@@ -227,19 +218,19 @@ review:
         score: 4
         max: 5
         passed: false
-        comment: Idiomatic data joins (selectAll().data().join()), scaleBand, axis
-          generators, d3.max; library draws every cell
+        comment: Idiomatic selectAll().data().join() for cells and labels, scaleBand
+          grid, axis generators, d3.max
       - id: LM-02
         name: Distinctive Features
         score: 2
         max: 5
         passed: false
-        comment: SVG linearGradient colour bar generated from the same scale plus
-          d3.color for contrast; modest beyond mandate
+        comment: SVG linearGradient colour bar generated from the same scale, d3.color
+          for contrast
   verdict: APPROVED
   model: claude-opus-5-5
   criteria_version: qc-933b623afc.aqr-60cf7fd770.sg-461c4c05fa.lib-1833aa32d7
-  rendered_at: '2026-12-13T09:48:12Z'
+  rendered_at: '2026-12-13T09:55:39Z'
 impl_tags:
   dependencies: []
   techniques:
