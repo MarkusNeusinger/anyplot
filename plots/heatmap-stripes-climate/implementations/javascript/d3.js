@@ -79,19 +79,6 @@ svg
   .attr("height", stripeHeight)
   .attr("fill", "url(#stripe-gradient)");
 
-// Record-warmest year: a theme-ink outline, no new data encoding.
-const recordYear = rows[d3.maxIndex(rows, (d) => d[ANOMALY])][YEAR];
-svg
-  .append("rect")
-  .attr("x", x(recordYear))
-  .attr("y", stripeTop)
-  .attr("width", x.bandwidth())
-  .attr("height", stripeHeight)
-  .attr("fill", "none")
-  .attr("stroke", t.ink)
-  .attr("stroke-opacity", 0.35)
-  .attr("stroke-width", 2);
-
 // Title
 svg
   .append("text")
