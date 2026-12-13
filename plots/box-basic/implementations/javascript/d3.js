@@ -8,7 +8,7 @@ const t = window.ANYPLOT_TOKENS;
 const { width, height } = window.ANYPLOT_SIZE;
 
 // Columns: set these to your data's column names
-const CLASS = "Class"; // role: category
+const CLASS = "Class section"; // role: category
 const SCORE = "Exam Score (%)"; // role: value
 
 // Data: replace this block with your own records, one object per row
@@ -25,11 +25,11 @@ const data = (() => {
     return mean + Math.sqrt(-2 * Math.log(u1)) * Math.cos(2 * Math.PI * u2) * std;
   };
   const classes = [
-    { label: "Class A", n: 62, mean: 78, std: 9 },
-    { label: "Class B", n: 71, mean: 71, std: 12 },
-    { label: "Class C", n: 55, mean: 84, std: 6 },
-    { label: "Class D", n: 68, mean: 68, std: 14 },
-    { label: "Class E", n: 60, mean: 74, std: 10 },
+    { label: "9A Biology", n: 62, mean: 78, std: 9 },
+    { label: "9B Biology", n: 71, mean: 71, std: 12 },
+    { label: "9C Biology", n: 55, mean: 84, std: 6 },
+    { label: "9D Biology", n: 68, mean: 68, std: 14 },
+    { label: "9E Biology", n: 60, mean: 74, std: 10 },
   ];
   const rows = classes.flatMap((c) =>
     Array.from({ length: c.n }, () => ({
@@ -38,7 +38,7 @@ const data = (() => {
     }))
   );
   // Two deterministic low-score outliers so the individual-point feature shows in more classes
-  rows.push({ [CLASS]: "Class B", [SCORE]: 25 }, { [CLASS]: "Class D", [SCORE]: 20 });
+  rows.push({ [CLASS]: "9B Biology", [SCORE]: 25 }, { [CLASS]: "9D Biology", [SCORE]: 20 });
   return rows;
 })();
 
