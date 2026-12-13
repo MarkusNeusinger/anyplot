@@ -1,37 +1,50 @@
 // anyplot.ai
 // polar-line: Polar Line Plot
-// Library: d3 7.9.0 | JavaScript 22.23.2
-// Quality: 90/100 | Created: 2026-09-05
+// Library: d3 7.9.2 | JavaScript 22.23.5
+// Quality: 84/100 | Updated: 2026-12-13
 
 //# anyplot-orientation: square
 
 const t = window.ANYPLOT_TOKENS;
 const { width, height } = window.ANYPLOT_SIZE;
 
-// --- Data (in-memory, deterministic) ----------------------------------------
-// Average wind speed (km/h) by compass direction at a coastal weather station,
-// summer vs. winter — prevailing westerlies, stronger in winter.
-const directions = [
+// Columns: set these to your data's column names
+const DIRECTION = "Direction"; // role: theta
+const RADIUS = ["Summer", "Winter"]; // role: radius
+
+// Data: replace this block with your own records, one object per row
+// Average wind speed by compass direction at a coastal weather station,
+// summer vs. winter: prevailing westerlies, stronger in winter.
+const compass = [
   "N", "NNE", "NE", "ENE", "E", "ESE", "SE", "SSE",
   "S", "SSW", "SW", "WSW", "W", "WNW", "NW", "NNW",
 ];
 const summerSpeed = [12, 10, 9, 8, 7, 6, 7, 9, 12, 15, 18, 22, 25, 23, 19, 15];
 const winterSpeed = [18, 16, 14, 12, 10, 9, 10, 13, 17, 22, 27, 32, 36, 33, 28, 22];
+const data = compass.map((c, i) => ({
+  [DIRECTION]: c,
+  [RADIUS[0]]: summerSpeed[i],
+  [RADIUS[1]]: winterSpeed[i],
+}));
 
-// Winter intentionally uses palette[2] (blue) rather than the canonical
-// palette[1] (lavender) — a deliberate warm/cold semantic pairing with the
-// brand-green Summer series, not an arbitrary skip.
-const series = [
-  { name: "Summer", values: summerSpeed, color: t.palette[0] },
-  { name: "Winter", values: winterSpeed, color: t.palette[2] },
-];
+// Plot: reads only data and the constants above
+const directions = data.map((d) => d[DIRECTION]);
+// The second series takes palette[2] (blue) instead of palette[1]: a warm/cold
+// semantic pairing with the brand-green first series.
+const seriesColor = (i) => (i === 0 ? t.palette[0] : t.palette[(i + 1) % t.palette.length]);
+const series = RADIUS.map((name, i) => ({
+  name,
+  id: i,
+  color: seriesColor(i),
+  points: data.map((d, k) => ({ k, v: d[name] })).filter((p) => p.v != null),
+}));
+const maxSpeed = d3.max(data, (d) => d3.max(RADIUS, (name) => d[name]));
 
 // --- Layout -------------------------------------------------------------------
 const centerX = width / 2;
 const centerY = 620;
 const outerRadius = 420;
 const labelOffset = 34;
-const maxSpeed = Math.max(...summerSpeed, ...winterSpeed);
 
 const angle = d3.scaleLinear().domain([0, directions.length]).range([0, 2 * Math.PI]);
 const radius = d3.scaleLinear().domain([0, maxSpeed]).nice().range([0, outerRadius]);
@@ -64,7 +77,7 @@ gridGroup
   .attr("stroke-width", 1);
 
 // --- Radial tick labels (placed along a spoke clear of the data lines) ------
-const tickAngle = angle(0.5); // halfway between N and NNE, away from the peak lobe
+const tickAngle = angle(5.5); // between ESE and SE, where both curves run closest to the center
 g.selectAll(".radius-tick")
   .data(radiusTicks)
   .join("text")
@@ -72,7 +85,10 @@ g.selectAll(".radius-tick")
   .attr("x", (d) => radius(d) * Math.sin(tickAngle) + 6)
   .attr("y", (d) => -radius(d) * Math.cos(tickAngle))
   .attr("fill", t.inkSoft)
-  .style("font-size", "15px")
+  .attr("stroke", t.pageBg)
+  .attr("stroke-width", 5)
+  .attr("paint-order", "stroke")
+  .style("font-size", "14px")
   .text((d) => `${d} km/h`);
 
 // --- Direction labels ---------------------------------------------------------
@@ -93,43 +109,47 @@ g.selectAll(".direction-label")
   .style("font-size", "15px")
   .text((i) => directions[i]);
 
-// --- Radial fill between the two series — spotlights the seasonal gap -------
-const seasonGap = d3
-  .areaRadial()
-  .angle((d, i) => angle(i))
-  .innerRadius((d, i) => radius(summerSpeed[i]))
-  .outerRadius((d, i) => radius(winterSpeed[i]))
-  .curve(d3.curveCardinalClosed);
+// --- Radial fill between the first two series — spotlights the gap ----------
+if (RADIUS.length > 1) {
+  const [lowName, highName] = RADIUS;
+  const bothRows = data.map((d, k) => ({ k, lo: d[lowName], hi: d[highName] })).filter((r) => r.lo != null && r.hi != null);
+  const seasonGap = d3
+    .areaRadial()
+    .angle((r) => angle(r.k))
+    .innerRadius((r) => radius(Math.min(r.lo, r.hi)))
+    .outerRadius((r) => radius(Math.max(r.lo, r.hi)))
+    .curve(d3.curveLinearClosed);
 
-g.append("path")
-  .datum(d3.range(directions.length))
-  .attr("d", seasonGap)
-  .attr("fill", series[1].color)
-  .attr("fill-opacity", 0.12)
-  .attr("stroke", "none");
+  g.append("path")
+    .datum(bothRows)
+    .attr("d", seasonGap)
+    .attr("fill", series[1].color)
+    .attr("fill-opacity", 0.12)
+    .attr("stroke", "none");
+}
 
 // --- Lines (closed loop — cyclical data) + markers ---------------------------
 const lineRadial = d3
   .lineRadial()
-  .angle((d, i) => angle(i))
-  .radius((d) => radius(d))
-  .curve(d3.curveCardinalClosed);
+  .angle((p) => angle(p.k))
+  .radius((p) => radius(p.v))
+  .curve(d3.curveLinearClosed);
 
 for (const s of series) {
   g.append("path")
-    .datum(s.values)
+    .datum(s.points)
     .attr("d", lineRadial)
     .attr("fill", "none")
     .attr("stroke", s.color)
     .attr("stroke-width", 3)
     .attr("stroke-linejoin", "round");
 
-  g.selectAll(`.marker-${s.name}`)
-    .data(s.values)
+  g.selectAll(`.marker-${s.id}`)
+    .data(s.points)
     .join("circle")
     .attr("class", `marker-${s.name}`)
-    .attr("cx", (d, i) => radius(d) * Math.sin(angle(i)))
-    .attr("cy", (d, i) => -radius(d) * Math.cos(angle(i)))
+    .attr("cx", (p) => radius(p.v) * Math.sin(angle(p.k)))
+    .attr("cy", (p) => -radius(p.v) * Math.cos(angle(p.k)))
     .attr("r", 5)
     .attr("fill", s.color)
     .attr("stroke", t.pageBg)
