@@ -164,7 +164,10 @@ chart.setOption({
     min: LEVEL_FRACTIONS[0],
     max: LEVEL_FRACTIONS[LEVEL_FRACTIONS.length - 1],
     inRange: { color: seqRamp },
-    text: ["High density", "Low density"],
+    text: [
+      `High density\n${Math.round(LEVEL_FRACTIONS[LEVEL_FRACTIONS.length - 1] * 100)}% of peak`,
+      `${Math.round(LEVEL_FRACTIONS[0] * 100)}% of peak\nLow density`,
+    ],
     textStyle: { color: t.inkSoft, fontSize: 13 },
     itemWidth: 16,
     itemHeight: 200,
