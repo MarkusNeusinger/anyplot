@@ -1,36 +1,40 @@
 // anyplot.ai
 // network-basic: Basic Network Graph
-// Library: echarts 6.1.0 | JavaScript 22.23.1
-// Quality: 91/100 | Created: 2026-07-24
+// Library: echarts 6.1.0 | JavaScript 22.23.5
+// Quality: 84/100 | Updated: 2026-12-13
 
 //# anyplot-orientation: landscape
 const t = window.ANYPLOT_TOKENS;
 
-// --- Data: microservice dependency graph (in-memory, deterministic) --------
-const GROUP_NAMES = ["Frontend", "Backend", "Data", "Infra"];
+// Columns: set these to your data's column names
+const SOURCE = "source"; // role: source
+const TARGET = "target"; // role: target
+const SOURCE_GROUP = "source_group"; // role: source_group
+const TARGET_GROUP = "target_group"; // role: target_group
 
-const NODES = [
-  { name: "WebApp", group: 0 },
-  { name: "MobileApp", group: 0 },
-  { name: "AdminUI", group: 0 },
-  { name: "APIGateway", group: 1 },
-  { name: "AuthService", group: 1 },
-  { name: "OrderService", group: 1 },
-  { name: "PaymentService", group: 1 },
-  { name: "SearchService", group: 1 },
-  { name: "UserService", group: 1 },
-  { name: "PrimaryDB", group: 2 },
-  { name: "CacheStore", group: 2 },
-  { name: "SearchIndex", group: 2 },
-  { name: "MessageQueue", group: 2 },
-  { name: "DataWarehouse", group: 2 },
-  { name: "LoadBalancer", group: 3 },
-  { name: "CDN", group: 3 },
-  { name: "ConfigServer", group: 3 },
-  { name: "MetricsCollector", group: 3 },
-];
-
-const EDGES = [
+// Data: replace this block with your own edge list, one object per connection
+// (microservice dependency graph, in-memory and deterministic)
+const GROUP_OF = {
+  WebApp: "Frontend",
+  MobileApp: "Frontend",
+  AdminUI: "Frontend",
+  APIGateway: "Backend",
+  AuthService: "Backend",
+  OrderService: "Backend",
+  PaymentService: "Backend",
+  SearchService: "Backend",
+  UserService: "Backend",
+  PrimaryDB: "Data",
+  CacheStore: "Data",
+  SearchIndex: "Data",
+  MessageQueue: "Data",
+  DataWarehouse: "Data",
+  LoadBalancer: "Infra",
+  CDN: "Infra",
+  ConfigServer: "Infra",
+  MetricsCollector: "Infra",
+};
+const data = [
   ["WebApp", "APIGateway"],
   ["WebApp", "AuthService"],
   ["MobileApp", "APIGateway"],
@@ -61,7 +65,28 @@ const EDGES = [
   ["ConfigServer", "APIGateway"],
   ["MetricsCollector", "APIGateway"],
   ["MetricsCollector", "PrimaryDB"],
-];
+].map(([source, target]) => ({
+  [SOURCE]: source,
+  [TARGET]: target,
+  [SOURCE_GROUP]: GROUP_OF[source],
+  [TARGET_GROUP]: GROUP_OF[target],
+}));
+
+// Plot: reads only data and the constants above
+// Nodes are the distinct endpoints, groups the distinct group values, both in
+// order of appearance; a missing group value falls into "Other".
+const groupOf = (d, groupKey) => d[groupKey] ?? "Other";
+const nodeGroup = {};
+data.forEach((d) => {
+  nodeGroup[d[SOURCE]] ??= groupOf(d, SOURCE_GROUP);
+  nodeGroup[d[TARGET]] ??= groupOf(d, TARGET_GROUP);
+});
+const GROUP_NAMES = [...new Set(Object.values(nodeGroup))];
+const NODES = Object.keys(nodeGroup).map((name) => ({
+  name,
+  group: GROUP_NAMES.indexOf(nodeGroup[name]),
+}));
+const EDGES = data.map((d) => [d[SOURCE], d[TARGET]]);
 
 // Degree = number of connections per node (drives node size below).
 const degree = Object.fromEntries(NODES.map((n) => [n.name, 0]));
