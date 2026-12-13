@@ -1,7 +1,7 @@
 // anyplot.ai
 // maze-printable: Printable Maze Puzzle
 // Library: d3 7.9.2 | JavaScript 22.23.5
-// Quality: 85/100 | Updated: 2026-12-13
+// Quality: 86/100 | Updated: 2026-12-13
 
 //# anyplot-orientation: square
 const t = window.ANYPLOT_TOKENS;
@@ -183,7 +183,7 @@ markerGroup
   .append("text")
   .attr("text-anchor", "middle")
   .attr("dominant-baseline", "central")
-  .attr("fill", t.pageBg)
+  .attr("fill", window.ANYPLOT_THEME === "light" ? t.ink : t.pageBg)
   .style("font-size", `${Math.round(cellSize * 0.42)}px`)
   .style("font-weight", "700")
   .text((d) => d.label);
