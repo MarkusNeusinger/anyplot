@@ -2,51 +2,46 @@ library: d3
 language: javascript
 specification_id: scatter-constellation-diagram
 created: '2026-06-18T03:31:55Z'
-updated: '2026-06-18T03:39:13Z'
+updated: '2026-12-13T13:32:26Z'
 generated_by: claude-sonnet
-workflow_run: 27734565356
+workflow_run: 49115188175
 issue: 4562
-language_version: 22.22.3
-library_version: 7.9.0
+language_version: 22.23.5
+library_version: 7.9.2
 preview_url_light: https://storage.googleapis.com/anyplot-images/plots/scatter-constellation-diagram/javascript/d3/plot-light.png
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/scatter-constellation-diagram/javascript/d3/plot-dark.png
 preview_html_light: https://storage.googleapis.com/anyplot-images/plots/scatter-constellation-diagram/javascript/d3/plot-light.html
 preview_html_dark: https://storage.googleapis.com/anyplot-images/plots/scatter-constellation-diagram/javascript/d3/plot-dark.html
-quality_score: 90
+quality_score: 85
 review:
   strengths:
-  - 'Exemplary spec compliance: every required feature present — ideal X crosses,
-    semi-transparent received dots, dashed decision boundaries at correct ±2/0 positions,
-    equal aspect ratio, EVM annotation computed from actual data'
-  - 'Excellent semantic color application: matte red #AE3030 for ideal reference points
-    matches the spec''s call for red crosses and the semantic role of the Imprint
-    palette''s position-5 anchor'
-  - Perfect reproducibility via Park-Miller LCG (seed 42) — no seeded Math.random
-    needed; a robust browser-side pattern
-  - Square canvas (2400×2400) with exactly equal inner dimensions (iw=ih=1020 CSS
-    px) ensures mathematically correct equal aspect ratio for the constellation geometry
-  - Dynamic EVM calculation from the actual generated noise — the displayed 5.2% is
-    accurate to the data, not hard-coded
+  - 'All Notes and every ''A good version shows'' bullet met: large red ideal crosses
+    at ±1/±3, semi-transparent received dots at their own I/Q values, dashed boundaries
+    midway at ±2 and 0, square inner plot for a true aspect ratio, symmetric ±4.2
+    limits'
+  - EVM computed from the plotted symbols with d3.mean (5.2%, consistent with sigma
+    0.115) and placed clear of the clouds
+  - Idiomatic D3 data joins for every mark layer, including the ideal crosses as one
+    path per point
+  - 'Data-driven layout: levels, tick values, decision boundaries and axis extent
+    all derive from the ideal points in the data'
+  - Theme tokens threaded through all chrome; both renders fully readable
   weaknesses:
-  - Cross markers use forEach + append instead of a D3 data-join (.selectAll().data(idealPoints).join('g'))
-    — slightly non-idiomatic for D3
-  - Axis labels at 18px bold create a slightly compressed visual hierarchy vs. the
-    22px title (only 4px gap); could drop to 16px or reduce weight to regular for
-    a cleaner separation
-  - No d3.symbolCross usage for ideal points — the d3-shape module provides a built-in
-    cross symbol that would be more idiomatic and easier to maintain than manual line
-    pairs
+  - 'Suggestion: draw the legend''s received-symbol swatch at the marks'' 0.45 opacity
+    instead of 0.6 so it matches the dots exactly.'
+  - 'Suggestion: a d3.symbol(d3.symbolX) generator could replace the hand-written
+    cross path and the two legend line pairs.'
   image_description: |-
     Light render (plot-light.png):
-      Background: Warm off-white (~#FAF8F1) — correct, not pure white
-      Chrome: Title "scatter-constellation-diagram · javascript · d3 · anyplot.ai" at 22px bold in dark ink, centered; axis labels "In-Phase (I)" and "Quadrature (Q)" at 18px bold in dark ink; tick labels (-3, -1, 0, 1, 3) at 16px in secondary ink; legend text at 15px; EVM annotation at 17px bold — all clearly readable
-      Data: 800 semi-transparent green dots (#009E73, opacity 0.45, r=4) as received symbols; 16 red X crosses (#AE3030, stroke-width 3.5) as ideal points; dashed decision boundaries at 0 and ±2 with 0.28 opacity
+      Background: warm off-white #FAF8F1, square 2400x2400
+      Chrome: title 'scatter-constellation-diagram · javascript · d3 · anyplot.ai' bold dark ink centered (~50% width); axis titles 'In-Phase (I)' and 'Quadrature (Q)' bold dark; ticks −3, −1, 0, 1, 3 in soft ink; dashed light-grey decision boundaries at ±2 and 0; legend top-right; 'EVM = 5.2%' bold bottom-right — all readable
+      Data: 800 #009E73 dots at 0.45 opacity in 16 tight clouds, 16 #AE3030 X crosses at the ±1/±3 grid points
       Legibility verdict: PASS
 
     Dark render (plot-dark.png):
-      Background: Warm near-black (~#1A1A17) — correct, not pure black
-      Chrome: Title, axis labels, tick labels, legend text, EVM annotation all rendered in light off-white/secondary-light tones — clearly readable; no dark-on-dark failures observed
-      Data: Green dots (#009E73) and red crosses (#AE3030) identical to light render — only chrome flips
+      Background: warm near-black #1A1A17
+      Chrome: title and axis titles in light ink, ticks, legend text and EVM in light soft ink, boundaries in a subtle grey dash — all readable, no dark-on-dark
+      Data: same #009E73 dots and #AE3030 crosses as the light render; only chrome flips
       Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
@@ -58,51 +53,54 @@ review:
         score: 8
         max: 8
         passed: true
-        comment: All font sizes explicitly set (title 22px, axis labels 18px bold,
-          ticks 16px, legend 15px, EVM 17px bold); well-proportioned in both themes
+        comment: Title 22px, axis titles 18px bold, ticks 16px, legend 15px, EVM 17px
+          bold — at or above the d3 references; readable in both themes
       - id: VQ-02
         name: No Overlap
         score: 6
         max: 6
         passed: true
-        comment: Legend in upper-right above top-right cluster; no text/data overlaps
+        comment: No text collides with text or data; legend sits in the empty upper-right
+          corner above the (3,3) cloud, EVM in the empty lower-right corner
       - id: VQ-03
         name: Element Visibility
         score: 6
         max: 6
         passed: true
-        comment: Received symbols (r=4, opacity 0.45) clearly visible in tight clusters;
-          ideal crosses (s=14, stroke 3.5) prominently visible
+        comment: 800 dots at r=4, opacity 0.45 suit the density; crosses 28px wide
+          with 3.5px stroke stay visible through every cloud; legend glyphs match
+          the marks in both themes
       - id: VQ-04
         name: Color Accessibility
         score: 2
         max: 2
         passed: true
-        comment: Red/green with redundant shape encoding (dots vs crosses) ensures
-          CVD accessibility
+        comment: Green dots vs red crosses also differ in shape (circle vs X), so
+          the encoding does not rely on red-green alone
       - id: VQ-05
         name: Layout & Canvas
         score: 4
         max: 4
         passed: true
-        comment: Square canvas, exact equal inner dimensions (iw=ih=1020), symmetric
-          balanced margins
+        comment: Square 2400x2400 canvas, square inner plot (1020x1020 CSS px) fills
+          it with balanced margins; nothing clipped
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
         max: 2
         passed: true
-        comment: 'Descriptive domain-specific labels: In-Phase (I) and Quadrature
-          (Q)'
+        comment: In-Phase (I) / Quadrature (Q) as the spec asks; normalized I/Q amplitude
+          is unitless
       - id: VQ-07
         name: Palette Compliance
         score: 2
         max: 2
         passed: true
-        comment: 'palette[0]=#009E73 for received symbols; palette[4]=#AE3030 for
-          ideal points (correct semantic exception); backgrounds #FAF8F1/#1A1A17'
+        comment: 'Received symbols palette[0] #009E73; ideal points palette[4] #AE3030
+          (the red the spec names); #FAF8F1 / #1A1A17 backgrounds; categorical colors
+          identical across themes'
     design_excellence:
-      score: 13
+      score: 10
       max: 20
       items:
       - id: DE-01
@@ -110,22 +108,24 @@ review:
         score: 5
         max: 8
         passed: true
-        comment: 'Above configured default: semantic color choice, alpha blending,
-          EVM annotation. Not yet publication-ready.'
+        comment: 'Clear typographic hierarchy chosen beyond the baseline: bold ink
+          axis titles over soft-ink ticks, bold EVM readout as a quiet corner label,
+          legend and EVM parked in the two empty corners'
       - id: DE-02
         name: Visual Refinement
-        score: 4
+        score: 3
         max: 6
         passed: true
-        comment: Subtle dashed boundaries (opacity 0.28), clip path, generous margins.
-          Axis lines and ticks retained (appropriate for technical diagram).
+        comment: The decision boundaries double as the only grid (dashed, 0.28 opacity,
+          clipped to the plot), tick values placed only at the ideal levels and 0
+          — a grid density chosen for this chart
       - id: DE-03
         name: Data Storytelling
-        score: 4
+        score: 2
         max: 6
         passed: true
-        comment: Clear visual hierarchy green/red, tight clusters communicate signal
-          quality, EVM annotation provides quantitative verdict
+        comment: Data displayed with the red-over-green hierarchy the Notes ask for;
+          no focal point chosen beyond the Notes
     spec_compliance:
       score: 15
       max: 15
@@ -135,28 +135,29 @@ review:
         score: 5
         max: 5
         passed: true
-        comment: Correct 16-QAM I/Q scatter constellation diagram
+        comment: Correct I/Q constellation scatter for 16-QAM
       - id: SC-02
         name: Required Features
         score: 4
         max: 4
         passed: true
-        comment: 'All features: ideal grid ±1/±3, received dots, X crosses, dashed
-          boundaries at ±2/0, equal aspect, EVM annotation, symmetric limits'
+        comment: 'All Notes and C1–C5 met: 16-QAM, large red crosses, small semi-transparent
+          dots, dashed boundaries midway (±2, 0), equal aspect, axis labels, EVM label
+          clear of the clouds, symmetric limits ±4.2 centered at origin'
       - id: SC-03
         name: Data Mapping
         score: 3
         max: 3
         passed: true
-        comment: X=I component, Y=Q component; all 16 ideal points and 800 received
-          symbols correctly positioned
+        comment: Each dot at its own I/Q value (no snapping/jitter); symmetric ±4.2
+          domain shows every point; ticks at −3, −1, 0, 1, 3 readable
       - id: SC-04
         name: Title & Legend
         score: 3
         max: 3
         passed: true
-        comment: 'Title: scatter-constellation-diagram · javascript · d3 · anyplot.ai.
-          Legend: Received symbols (circle) and Ideal points (16-QAM) (cross)'
+        comment: Title 'scatter-constellation-diagram · javascript · d3 · anyplot.ai';
+          legend 'Received symbols' / 'Ideal points (16-QAM)' match the marks
     data_quality:
       score: 15
       max: 15
@@ -166,22 +167,23 @@ review:
         score: 6
         max: 6
         passed: true
-        comment: All 16 symbol positions populated, noise clusters, decision boundaries,
-          quantitative EVM metric
+        comment: All 16 points populated (800 symbols), clouds, boundaries and EVM
+          all shown
       - id: DQ-02
         name: Realistic Context
         score: 5
         max: 5
         passed: true
-        comment: 16-QAM is standard for Wi-Fi/5G/DVB; Gaussian noise model is canonical;
-          neutral scientific domain
+        comment: 16-QAM with AWGN is the canonical Wi-Fi/5G test case; neutral engineering
+          domain
       - id: DQ-03
         name: Appropriate Scale
         score: 4
         max: 4
         passed: true
-        comment: Normalized ±1/±3 grid is standard; NOISE_STD=0.115 → EVM 5.2% dynamically
-          computed, consistent with ~20dB SNR
+        comment: 'Checked: sigma 0.115 per axis on a mean ideal power of 10 gives
+          sqrt(2*0.115^2/10) ≈ 5.1%; the label reads 5.2%, computed from the plotted
+          symbols, and matches the visible spread (~±0.3 around each point)'
     code_quality:
       score: 10
       max: 10
@@ -191,35 +193,36 @@ review:
         score: 3
         max: 3
         passed: true
-        comment: Linear structure; LCG helpers necessary for browser-side reproducibility
+        comment: Imports → Columns → Data (IIFE with the seeded generator inside the
+          Data block) → Plot, top to bottom
       - id: CQ-02
         name: Reproducibility
         score: 2
         max: 2
         passed: true
-        comment: Park-Miller LCG seed 42; fully deterministic
+        comment: Park-Miller LCG with seed 42 — deterministic
       - id: CQ-03
         name: Clean Imports
         score: 2
         max: 2
         passed: true
-        comment: Only d3 global and ANYPLOT_TOKENS/SIZE; no extraneous references
+        comment: Only the d3 global and harness tokens
       - id: CQ-04
         name: Code Elegance
         score: 2
         max: 2
         passed: true
-        comment: Idiomatic D3 joins, clean SVG grouping, clip path pattern; no fake
-          UI, no over-engineering
+        comment: EVM via d3.mean; levels, ticks, boundaries and extent derived from
+          the data; no hand-rolled algorithm
       - id: CQ-05
         name: Output & API
         score: 1
         max: 1
         passed: true
-        comment: Correct square orientation directive; harness emits plot-{theme}.png
-          and .html
+        comment: 'Mount-node contract: svg sized to ANYPLOT_SIZE in #container, square
+          orientation directive; harness writes plot-{theme}.png/.html; no animation'
     library_mastery:
-      score: 7
+      score: 5
       max: 10
       items:
       - id: LM-01
@@ -227,25 +230,30 @@ review:
         score: 4
         max: 5
         passed: true
-        comment: Correct D3 scales, axis generators with tickValues, data joins, clip-path;
-          cross markers use forEach+append instead of data binding
+        comment: Data joins for symbols, boundaries and ideal crosses (one path per
+          point via selectAll().data().join()), d3.mean, axis generators with data-derived
+          tickValues
       - id: LM-02
         name: Distinctive Features
-        score: 3
+        score: 1
         max: 5
         passed: true
-        comment: SVG clipPath, data-driven boundary lines via array join, dynamic
-          EVM computation; could use d3.symbolCross for more idiomatic cross markers
+        comment: Nothing distinctive beyond standard scales, axes and joins (clip-path
+          is plain SVG)
   verdict: APPROVED
+  model: claude-opus-5-5
+  criteria_version: qc-933b623afc.aqr-60cf7fd770.sg-461c4c05fa.lib-1833aa32d7
+  rendered_at: '2026-12-13T13:29:13Z'
 impl_tags:
   dependencies: []
   techniques:
   - annotations
   - custom-legend
-  - clip-path
+  - manual-ticks
+  - layer-composition
   patterns:
   - data-generation
-  - iteration-over-groups
   dataprep: []
   styling:
   - alpha-blending
+  - publication-ready
