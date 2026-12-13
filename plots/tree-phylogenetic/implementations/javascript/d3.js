@@ -84,15 +84,9 @@ root.each((d) => {
   d.len = d.parent ? d.parent.len + d.data.length : 0;
 });
 
-// leaves evenly spaced top-to-bottom in traversal order
-const leaves = root.leaves();
-leaves.forEach((d, i) => {
-  d.py = (i / (leaves.length - 1)) * ih;
-});
-// internal nodes settle at the midpoint of their children (post-order)
-root.eachAfter((d) => {
-  if (d.children) d.py = d3.mean(d.children, (c) => c.py);
-});
+// d3.cluster spaces the leaves evenly top-to-bottom (node.x) and settles each
+// internal node at the mean of its children; the horizontal axis is drawn from len
+d3.cluster().size([ih, iw]).separation(() => 1)(root);
 
 // a node inherits a clade color only if every descendant shares one clade —
 // this keeps the deep backbone branches neutral and highlights each clade
@@ -120,7 +114,7 @@ g.selectAll("path.branch")
   .attr("fill", "none")
   .attr("stroke", (d) => (d.target.clade !== null ? cladeColor(d.target.clade) : t.inkSoft))
   .attr("stroke-width", 2.5)
-  .attr("d", (d) => `M${x(d.source.len)},${d.source.py} V${d.target.py} H${x(d.target.len)}`);
+  .attr("d", (d) => `M${x(d.source.len)},${d.source.x} V${d.target.x} H${x(d.target.len)}`);
 
 // --- Nodes ---------------------------------------------------------------------
 const nodes = g
@@ -128,7 +122,7 @@ const nodes = g
   .data(root.descendants())
   .join("g")
   .attr("class", "node")
-  .attr("transform", (d) => `translate(${x(d.len)},${d.py})`);
+  .attr("transform", (d) => `translate(${x(d.len)},${d.x})`);
 
 nodes
   .append("circle")
