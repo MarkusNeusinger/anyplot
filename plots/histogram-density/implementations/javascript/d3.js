@@ -9,7 +9,11 @@ const margin = { top: 120, right: 70, bottom: 100, left: 110 };
 const iw = width - margin.left - margin.right;
 const ih = height - margin.top - margin.bottom;
 
-// --- Data: reaction times from a psychology experiment (ms), fixed-seed LCG -
+// Columns: set these to your data's column names
+const REACTION = "Reaction time (ms)"; // role: values
+
+// Data: replace this block with your own records, one object per row
+// (reaction times from a psychology experiment, fixed-seed LCG)
 function lcg(seed) {
   let state = seed;
   return () => {
@@ -23,21 +27,20 @@ function randomNormal() {
   const u2 = rand();
   return Math.sqrt(-2 * Math.log(u1)) * Math.cos(2 * Math.PI * u2);
 }
+const data = Array.from({ length: 700 }, () => ({ [REACTION]: 320 + 45 * randomNormal() }));
 
-const MEAN = 320;
-const STD = 45;
-const N = 700;
-const reactionTimes = Array.from({ length: N }, () => MEAN + STD * randomNormal());
-
+// Plot: reads only data and the constants above
 // --- Histogram binning, normalized to probability density -------------------
 // Built manually with equal-width bins — d3.bin()'s default threshold
 // heuristic can leave a sliver-width edge bin, which spikes the density of a
 // single stray sample.
-const [dataMin, dataMax] = d3.extent(reactionTimes);
-const NUM_BINS = 26;
-const binWidth = (dataMax - dataMin) / NUM_BINS;
+const values = data.map((d) => d[REACTION]).filter((v) => v != null && Number.isFinite(v));
+const N = values.length;
+const [dataMin, dataMax] = d3.extent(values);
+const NUM_BINS = Math.max(5, Math.round(Math.sqrt(N)));
+const binWidth = (dataMax - dataMin) / NUM_BINS || 1;
 const counts = new Array(NUM_BINS).fill(0);
-for (const v of reactionTimes) {
+for (const v of values) {
   const idx = Math.min(NUM_BINS - 1, Math.floor((v - dataMin) / binWidth));
   counts[idx] += 1;
 }
@@ -47,9 +50,11 @@ const density = counts.map((count, i) => ({
   y: count / (N * binWidth),
 }));
 
-// --- Theoretical normal PDF, fit from the same mean/std ---------------------
+// --- Theoretical normal PDF, fit from the sample's mean/std -----------------
+const MEAN = d3.mean(values);
+const STD = d3.deviation(values) || 1;
 const pdf = (x) => Math.exp(-0.5 * ((x - MEAN) / STD) ** 2) / (STD * Math.sqrt(2 * Math.PI));
-const pdfPoints = d3.range(dataMin, dataMax, (dataMax - dataMin) / 200).map((x) => ({ x, y: pdf(x) }));
+const pdfPoints = d3.range(dataMin, dataMax, (dataMax - dataMin) / 200 || 1).map((x) => ({ x, y: pdf(x) }));
 
 // --- SVG mount ----------------------------------------------------------
 const svg = d3.select("#container").append("svg").attr("width", width).attr("height", height);
@@ -102,7 +107,7 @@ g.append("text")
   .attr("text-anchor", "middle")
   .attr("fill", t.ink)
   .style("font-size", "19px")
-  .text("Reaction Time (ms)");
+  .text(REACTION);
 
 g.append("text")
   .attr("transform", "rotate(-90)")
