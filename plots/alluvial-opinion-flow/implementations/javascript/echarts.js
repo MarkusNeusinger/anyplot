@@ -1,10 +1,20 @@
 // anyplot.ai
 // alluvial-opinion-flow: Opinion Flow Diagram
 // Library: echarts 6.1.0 | JavaScript 22.23.5
-// Quality: 82/100 | Updated: 2026-12-13
+// Quality: 87/100 | Updated: 2026-12-13
 
 const t = window.ANYPLOT_TOKENS;
-const MUTED = t.theme === "light" ? "#6B6A63" : "#A8A79F";
+
+// Likert levels are ordered categories: five steps of the Imprint diverging
+// marks ramp (red pole, grey midpoint) with the brand green as the agree pole.
+const LIKERT_STOPS = [t.divMarks[0], t.divMarks[1], [1, t.palette[0]]];
+const rampAt = (stops, v) => {
+  const i = Math.max(1, stops.findIndex(([p]) => p >= v));
+  const [[p0, c0], [p1, c1]] = [stops[i - 1], stops[i]];
+  const f = (v - p0) / (p1 - p0);
+  const ch = (c, k) => parseInt(c.slice(1 + 2 * k, 3 + 2 * k), 16);
+  return "#" + [0, 1, 2].map((k) => Math.round(ch(c0, k) + (ch(c1, k) - ch(c0, k)) * f).toString(16).padStart(2, "0")).join("");
+};
 
 // Columns: set these to your data's column names
 const WAVE = "Wave transition"; // role: wave
@@ -12,7 +22,7 @@ const SOURCE = "Source category"; // role: source_category
 const TARGET = "Target category"; // role: target_category
 const COUNT = "Respondents"; // role: flow_count
 
-// Data: quarterly policy-approval survey, 1000 respondents. One record per
+// Data: quarterly four-day-work-week survey, 1000 respondents. One record per
 // wave-to-wave transition; every row sums to the source category's total.
 const waveNames = ["Q1 2024", "Q2 2024", "Q3 2024", "Q4 2024"];
 const categoryNames = ["Strongly Agree", "Agree", "Neutral", "Disagree", "Strongly Disagree"];
@@ -53,12 +63,11 @@ const data = transitions.flatMap((matrix, gap) =>
 );
 
 // Plot: reads only data and the constants above
-// Sentiment scale colored via the Imprint semantic exception: agree side
-// green-family, disagree side red-family, neutral side the muted anchor.
-const sentimentColors = [t.palette[0], t.palette[7], MUTED, t.palette[3], t.palette[4]];
-const CATEGORIES = [...new Set(data.map((d) => d[SOURCE]))].map((key, i) => ({
+// The first category is the agree pole (ramp end 1), the last the disagree pole.
+const categoryKeys = [...new Set(data.map((d) => d[SOURCE]))];
+const CATEGORIES = categoryKeys.map((key, i) => ({
   key,
-  color: sentimentColors[i % sentimentColors.length],
+  color: rampAt(LIKERT_STOPS, categoryKeys.length > 1 ? 1 - i / (categoryKeys.length - 1) : 1),
 }));
 const catIndex = (key) => CATEGORIES.findIndex((c) => c.key === key);
 // A wave value reads "<from> → <to>"; the waves are the chain of those pairs.
@@ -115,15 +124,20 @@ WAVES.forEach((wave, w) => {
   });
 });
 
+// Net flow of a category pair within one wave transition: the dominant
+// direction is drawn stronger than its counter-flow.
+const flowOf = (wave, from, to) =>
+  data.filter((d) => d[WAVE] === wave && d[SOURCE] === from && d[TARGET] === to).reduce((s, d) => s + d[COUNT], 0);
 const links = data.map((d) => {
   const stable = d[SOURCE] === d[TARGET];
+  const dominant = flowOf(d[WAVE], d[SOURCE], d[TARGET]) >= flowOf(d[WAVE], d[TARGET], d[SOURCE]);
   return {
     source: nodeName(fromWave(d), catIndex(d[SOURCE])),
     target: nodeName(WAVES[WAVES.indexOf(fromWave(d)) + 1], catIndex(d[TARGET])),
     value: d[COUNT],
     lineStyle: {
       color: CATEGORIES[catIndex(d[SOURCE])].color,
-      opacity: stable ? 0.55 : 0.09,
+      opacity: stable ? 0.55 : dominant ? 0.3 : 0.06,
       curveness: 0.42,
     },
   };
@@ -133,18 +147,21 @@ const links = data.map((d) => {
 const chart = echarts.init(document.getElementById("container"));
 
 // --- Column headers (waves), placed above the sankey columns -------------
-const headerXPct = [5, 35, 65, 95];
-const headerAlign = ["left", "center", "center", "right"];
+const SANKEY_MARGIN = 70;
+const NODE_WIDTH = 22;
+const columnStep = (window.ANYPLOT_SIZE.width - 2 * SANKEY_MARGIN - NODE_WIDTH) / (WAVES.length - 1);
 const graphicHeaders = WAVES.map((wave, i) => ({
   type: "text",
-  left: `${headerXPct[i]}%`,
-  top: 96,
+  x: SANKEY_MARGIN + NODE_WIDTH / 2 + i * columnStep,
+  y: 106,
   style: {
+    x: 0,
+    y: 0,
     text: wave,
     fill: t.ink,
     fontSize: 18,
     fontWeight: 600,
-    align: headerAlign[i],
+    textAlign: "center",
   },
 }));
 
@@ -169,7 +186,7 @@ chart.setOption({
   animation: false,
   backgroundColor: "transparent",
   title: {
-    text: "alluvial-opinion-flow · javascript · echarts · anyplot.ai",
+    text: "Support for a Four-Day Work Week · alluvial-opinion-flow · javascript · echarts · anyplot.ai",
     left: "center",
     top: 24,
     textStyle: { color: t.ink, fontSize: 22 },
@@ -182,17 +199,17 @@ chart.setOption({
       links,
       top: 140,
       bottom: 50,
-      left: 70,
-      right: 70,
-      nodeWidth: 22,
+      left: SANKEY_MARGIN,
+      right: SANKEY_MARGIN,
+      nodeWidth: NODE_WIDTH,
       nodeGap: 16,
       nodeAlign: "justify",
       layoutIterations: 0,
       emphasis: { focus: "adjacency" },
       label: {
         color: t.inkSoft,
-        fontSize: 13,
-        lineHeight: 16,
+        fontSize: 15,
+        lineHeight: 18,
       },
       lineStyle: { curveness: 0.42 },
     },
