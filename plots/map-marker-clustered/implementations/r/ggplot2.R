@@ -1,7 +1,7 @@
 #' anyplot.ai
 #' map-marker-clustered: Clustered Marker Map
-#' Library: ggplot2 3.5.1 | R 4.4.1
-#' Quality: pending | Created: 2026-05-23
+#' Library: ggplot2 4.0.3 | R 4.6.1
+#' Quality: 83/100 | Updated: 2026-12-13
 
 library(ggplot2)
 library(dplyr)
