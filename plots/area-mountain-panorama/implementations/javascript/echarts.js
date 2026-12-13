@@ -6,23 +6,30 @@
 const t = window.ANYPLOT_TOKENS;
 const THEME = window.ANYPLOT_THEME || 'light';
 
-// Wallis (Valais) panorama from Zermatt — Weisshorn to Rimpfischhorn
-// peaks: [bearing_deg, elevation_m, name]
-const peaks = [
-  [6,   4506, "Weisshorn"],
-  [16,  4221, "Zinalrothorn"],
-  [24,  4063, "Ober Gabelhorn"],
-  [31,  4358, "Dent Blanche"],
-  [43,  4478, "Matterhorn"],
-  [56,  4164, "Breithorn"],
-  [63,  4092, "Pollux"],
-  [68,  4223, "Castor"],
-  [76,  4527, "Liskamm"],
-  [86,  4634, "Dufourspitze"],
-  [93,  4190, "Strahlhorn"],
-  [98,  4199, "Rimpfischhorn"],
-];
-const MATTERHORN_IDX = 4;
+// Constants
+const ANCHOR_PEAK = "Matterhorn"; // the focal summit, drawn in brand green
+
+// Columns: set these to your data's column names
+const ANGLE = "angle_deg"; // role: angle_deg
+const ELEVATION = "elevation_m"; // role: elevation_m
+const PEAK = "peak"; // role: peak
+
+// Data: Wallis (Valais) panorama from Zermatt — Weisshorn to Rimpfischhorn.
+// One row per ridge sample; `peak` names the summit's apex sample and is null elsewhere.
+const summitNames = {
+  "6,4506": "Weisshorn",
+  "16,4221": "Zinalrothorn",
+  "24,4063": "Ober Gabelhorn",
+  "31,4358": "Dent Blanche",
+  "43,4478": "Matterhorn",
+  "56,4164": "Breithorn",
+  "63,4092": "Pollux",
+  "68,4223": "Castor",
+  "76,4527": "Liskamm",
+  "86,4634": "Dufourspitze",
+  "93,4190": "Strahlhorn",
+  "98,4199": "Rimpfischhorn",
+};
 
 // Piecewise-linear ridgeline — sharp triangular peaks with inter-summit jaggedness
 const ridgePoints = [
@@ -69,6 +76,19 @@ const ridgePoints = [
   [99.8, 3750], [100.5, 3600], [101, 3450], [101.8, 3300], [102.5, 3200], [103, 3100],
   [103.8, 3020], [104.5, 2960], [105, 2900],
 ];
+const data = ridgePoints.map(([angle, elev]) => ({
+  [ANGLE]: angle,
+  [ELEVATION]: elev,
+  [PEAK]: summitNames[`${angle},${elev}`] ?? null,
+}));
+
+// Plot
+const ridge = data.map((d) => [d[ANGLE], d[ELEVATION]]);
+const peaks = data.filter((d) => d[PEAK] != null);
+const xMax = Math.max(...data.map((d) => d[ANGLE]));
+const elevations = data.map((d) => d[ELEVATION]).filter((v) => v != null);
+const yMin = Math.floor((Math.min(...elevations) - 250) / 100) * 100;
+const yMax = Math.ceil((Math.max(...elevations) + 200) / 100) * 100;
 
 // Sky gradient — Imprint blue (#4467A3, palette[2]) layered as background series
 const skyTopColor = THEME === 'dark' ? 'rgba(68,103,163,0.75)' : 'rgba(68,103,163,0.32)';
@@ -105,13 +125,13 @@ chart.setOption({
   xAxis: {
     type: 'value',
     min: 0,
-    max: 105,
+    max: xMax,
     show: false,
   },
   yAxis: {
     type: 'value',
-    min: 2600,
-    max: 4900,
+    min: yMin,
+    max: yMax,
     name: 'Elevation (m)',
     nameLocation: 'middle',
     nameGap: 60,
@@ -129,7 +149,7 @@ chart.setOption({
     {
       // Sky gradient — Imprint blue layered as background series behind mountain
       type: 'line',
-      data: [[0, 4900], [105, 4900]],
+      data: [[0, yMax], [xMax, yMax]],
       smooth: false,
       symbol: 'none',
       lineStyle: { width: 0, opacity: 0 },
@@ -149,7 +169,7 @@ chart.setOption({
     {
       // Mountain silhouette
       type: 'line',
-      data: ridgePoints,
+      data: ridge,
       smooth: false,
       symbol: 'none',
       lineStyle: { color: ridgeColor, width: 1.5 },
@@ -168,14 +188,17 @@ const yOffsets = [110,  75, 115,  80, 145,  75,  95,  60, 105, 130,  65,  92];
 const xShifts  = [  0,   0,   0,   0,   0,   0, -18, +18,   0,   0, -18, +18];
 
 const graphics = [];
-peaks.forEach(([angle, elev, name], i) => {
+peaks.forEach((d, i) => {
+  const angle = d[ANGLE];
+  const elev = d[ELEVATION];
+  const name = d[PEAK];
   const result = chart.convertToPixel('grid', [angle, elev]);
   if (!result) return;
   const [px, py] = result;
 
-  const ly = py - yOffsets[i];
-  const lx = px + xShifts[i];
-  const isMH = (i === MATTERHORN_IDX);
+  const ly = py - yOffsets[i % yOffsets.length];
+  const lx = px + xShifts[i % xShifts.length];
+  const isMH = (name === ANCHOR_PEAK);
 
   const dotColor     = isMH ? BRAND : t.inkSoft;
   const lineStroke   = isMH ? BRAND : t.inkSoft;
@@ -227,7 +250,7 @@ peaks.forEach(([angle, elev, name], i) => {
       textAlign: 'center',
       textBaseline: 'top',
       fill: t.inkSoft,
-      fontSize: 11,
+      fontSize: 12,
     },
   });
 });
