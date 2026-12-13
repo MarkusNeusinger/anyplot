@@ -2,132 +2,133 @@ library: echarts
 language: javascript
 specification_id: confusion-matrix
 created: '2026-09-04T22:13:04Z'
-updated: '2026-09-04T22:18:02Z'
+updated: '2026-12-13T17:19:45Z'
 generated_by: claude-sonnet
-workflow_run: 33924163574
+workflow_run: 49138861954
 issue: 2272
-language_version: 22.23.2
+language_version: 22.23.5
 library_version: 6.1.0
 preview_url_light: https://storage.googleapis.com/anyplot-images/plots/confusion-matrix/javascript/echarts/plot-light.png
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/confusion-matrix/javascript/echarts/plot-dark.png
 preview_html_light: https://storage.googleapis.com/anyplot-images/plots/confusion-matrix/javascript/echarts/plot-light.html
 preview_html_dark: https://storage.googleapis.com/anyplot-images/plots/confusion-matrix/javascript/echarts/plot-dark.html
-quality_score: 90
+quality_score: 87
 review:
   strengths:
-  - Diagonal cells are visually highlighted with a distinct border, drawing the eye
-    straight to correct predictions per the spec's suggestion to highlight the diagonal.
-  - Cell labels show both raw count and row-normalized percentage, satisfying the
-    annotation requirement without needing a separate legend.
-  - Imprint sequential colormap (green→blue, via t.seq) correctly applied to count
-    data; identical data colors across light/dark themes, only chrome flips.
-  - 'Realistic, factually consistent data: the 5-class matrix sums to a stated 500-image
-    test set, with plausible per-class error patterns (Cat/Dog is the most-confused
-    pair).'
-  - Responsive title-fontsize scaling formula keeps the long mandated title from overflowing
-    the canvas.
+  - 'Imprint sequential ramp with the theme''s field stops (t.seqFields sampled through
+    rampAt for visualMap): light cells rise from mint to navy/plum, dark cells from
+    olive to lavender, so the diagonal stands out in both themes'
+  - Subtitle names the normalization ('count and % of the true class (row-normalized)'),
+    so the percentages read as per-class recall
+  - Every cell carries count and row percentage in bold white text with a dark stroke,
+    legible on the lightest and darkest cells
+  - 'Idiomatic ECharts heatmap: category axes with the predicted axis on top and an
+    inverse true axis, per-datum itemStyle outlining the diagonal, a wide calculable
+    visualMap as the color bar'
+  - Data kept as one record per image behind TRUE_LABEL / PRED_LABEL constants and
+    aggregated in the plot block, so the chart adapts to other class sets
   weaknesses:
-  - Only row-normalized percentage (recall) is shown; the spec's 'normalization options'
-    note (none/row/column/total) is only partially covered — consider a secondary
-    annotation or note about which normalization is used, or add a column-normalized
-    view.
-  - No tooltip is configured on the heatmap series — a hover tooltip would add real
-    value in the interactive HTML view beyond the static per-cell labels.
-  - 'Axis-name margins are slightly unbalanced: yAxis ''True Label'' uses nameGap:90
-    versus xAxis ''Predicted Label'' nameGap:40, giving the left margin more whitespace
-    than the top — could tighten for better balance.'
+  - 'Suggestion: a hover tooltip on the heatmap series could add column-normalized
+    precision for each cell in the HTML view.'
+  - 'Suggestion: the color bar shows only its 0 and 112 endpoints; a few intermediate
+    labels would make the scale easier to read off.'
   image_description: |-
     Light render (plot-light.png):
-      Background: Warm off-white (~#FAF8F1), not pure white, not dark.
-      Chrome: Title "Pet Photo Classifier · confusion-matrix · javascript · echarts · anyplot.ai" in dark ink at top; "Predicted Label" axis title above the grid; "True Label" rotated axis title at left; Cat/Dog/Bird/Rabbit/Fish tick labels on both axes in soft dark gray. All clearly visible against the light background.
-      Data: 5x5 heatmap grid, Imprint sequential colormap (green low values → blue high values), identical hue family to the imprint_seq spec. Diagonal cells outlined with a bold dark border, off-diagonal cells outlined with a thin cream border. Each cell shows a bold count number and a percentage below it in off-white text with a dark stroke, readable over any cell color. Horizontal colorbar (visualMap) below the grid, 0 (green) to 112 (blue), with soft-gray tick text.
-      Legibility verdict: PASS — no light-on-light issues found.
+      Background: warm off-white #FAF8F1, not pure white.
+      Chrome: title "Pet Photo Classifier · confusion-matrix · javascript · echarts · anyplot.ai" in dark ink, centered; soft-gray subtitle "Cells show count and % of the true class (row-normalized)"; "Predicted Label" above the grid with Cat/Dog/Bird/Rabbit/Fish on top; rotated "True Label" at left with the same classes in the same order. All readable.
+      Data: 5x5 heatmap in imprint_seq field stops: off-diagonal cells pale mint, diagonal cells navy (Bird 76, Fish 82), teal-green (Rabbit 57) and deep plum (Cat 104, Dog 112). Diagonal cells outlined in dark ink (3 px); other cells separated by page-colored gutters. Each cell shows bold count and row % in white with a dark stroke. Horizontal color bar 0-112 centered below, mint to plum.
+      Legibility verdict: PASS
 
     Dark render (plot-dark.png):
-      Background: Warm near-black (~#1A1A17), not pure black, not light.
-      Chrome: Same title and axis titles/tick labels, now rendered in light ink (~#F0EFE8) against the dark background — clearly legible. Diagonal-cell border is now light-colored, off-diagonal borders are dark, mirroring the light-theme contrast intent. Colorbar tick text flipped to light gray.
-      Data: Identical green→blue sequential heatmap fill and white/dark-stroked per-cell labels — confirms data colors are unchanged from the light render; only chrome flipped.
-      Legibility verdict: PASS — no dark-on-dark issues found; no black-on-black text anywhere.
+      Background: warm near-black #1A1A17, not pure black.
+      Chrome: title, subtitle, axis names and tick labels flipped to light ink / soft light gray; all readable, no dark-on-dark text.
+      Data: same layout with the dark theme's field stops: off-diagonal cells dark olive-green, diagonal cells teal (Bird, Fish), brand green (Rabbit 57) and pale lavender/light blue (Cat, Dog). Diagonal outline now light ink, gutters dark. White labels with dark stroke stay legible on the pale diagonal cells too. Color bar olive -> green -> lavender, labels light gray. No categorical colors involved; the continuous ramp uses the dark stops as intended.
+      Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
-      score: 29
+      score: 30
       max: 30
       items:
       - id: VQ-01
         name: Text Legibility
-        score: 7
+        score: 8
         max: 8
         passed: true
-        comment: All font sizes explicit (title, axis names, tick labels, visualMap,
-          cell labels); readable in both themes and at 400px mobile scale.
+        comment: All font sizes explicit (title 20, subtitle 18, axis names 18, ticks
+          16, cell labels 15 bold, color bar 14); white cell labels with a dark text
+          stroke read on the lightest and darkest cells in both themes
       - id: VQ-02
         name: No Overlap
         score: 6
         max: 6
         passed: true
-        comment: No overlapping text or data elements.
+        comment: No text collisions; title, subtitle, axis name and tick labels each
+          have their own band
       - id: VQ-03
         name: Element Visibility
         score: 6
         max: 6
         passed: true
-        comment: Cells clearly visible; labels use a text-border stroke for contrast
-          over any cell color.
+        comment: 25 large cells separated by page-colored borders; diagonal outline
+          visible in both themes
       - id: VQ-04
         name: Color Accessibility
         score: 2
         max: 2
         passed: true
-        comment: Sequential green-to-blue scale, not red-green; redundant text encoding
-          of exact values.
+        comment: Single-polarity lightness ramp, no red-green signal; exact values
+          redundantly printed in each cell
       - id: VQ-05
         name: Layout & Canvas
         score: 4
         max: 4
         passed: true
-        comment: Grid comfortably fills the square canvas with balanced margins; colorbar
-          sits close to the grid.
+        comment: Square 2400x2400 canvas, the matrix fills most of it, a wide color
+          bar sits centered below; nothing clipped
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
         max: 2
         passed: true
-        comment: '''Predicted Label'' / ''True Label'' are descriptive; units not
-          applicable for categorical class names.'
+        comment: '''True Label'' / ''Predicted Label'' as the spec asks; categorical
+          classes need no units'
       - id: VQ-07
         name: Palette Compliance
         score: 2
         max: 2
         passed: true
-        comment: imprint_seq (green→blue) used for count data; backgrounds and chrome
-          are theme-correct in both renders.
+        comment: 'imprint_seq with the theme''s field stops (t.seqFields, sampled
+          via rampAt): mint->navy->plum in light, olive->green->lavender in dark;
+          backgrounds #FAF8F1 / #1A1A17'
     design_excellence:
-      score: 14
+      score: 11
       max: 20
       items:
       - id: DE-01
         name: Aesthetic Sophistication
-        score: 6
+        score: 5
         max: 8
         passed: true
-        comment: 'Above library defaults: diagonal border accent, dual-line count+percentage
-          labels, length-scaled title font.'
+        comment: 'Clear typographic hierarchy: title, soft-ink subtitle, axis names,
+          bold two-line count/percent cell labels; wide 600 px color bar balanced
+          under the grid'
       - id: DE-02
         name: Visual Refinement
-        score: 4
+        score: 3
         max: 6
         passed: true
-        comment: Clean cell borders and generous whitespace; no grid clutter, but
-          layout is otherwise a fairly standard heatmap.
+        comment: Axis lines and ticks removed, predicted axis moved to the top in
+          matrix-reading convention, page-colored cell gutters instead of a grid
       - id: DE-03
         name: Data Storytelling
-        score: 4
+        score: 3
         max: 6
         passed: true
-        comment: Diagonal highlighting creates a clear focal point guiding the reader
-          to correct-prediction cells.
+        comment: Subtitle tells the reader how to read the cells (count and row-normalized
+          %), so recall per class is the focal reading beyond the Notes' diagonal
+          highlight
     spec_compliance:
-      score: 14
+      score: 15
       max: 15
       items:
       - id: SC-01
@@ -135,28 +136,29 @@ review:
         score: 5
         max: 5
         passed: true
-        comment: Correct confusion-matrix heatmap.
+        comment: Confusion-matrix heatmap
       - id: SC-02
         name: Required Features
-        score: 3
+        score: 4
         max: 4
         passed: true
-        comment: Axes labeled, cells annotated, colorbar present, diagonal highlighted;
-          only one normalization mode (row/recall) shown instead of the spec's none/row/column/total
-          options.
+        comment: Axis names, every cell annotated (count + %), sequential colormap
+          with color bar, normalization named in the subtitle (C4), diagonal outlined
+          (C5)
       - id: SC-03
         name: Data Mapping
         score: 3
         max: 3
         passed: true
-        comment: x=Predicted Label, y=True Label, all classes shown on both axes.
+        comment: x = predicted, y = true (inverse so Cat is top-left), same class
+          order on both axes; color bar 0-112 covers all values
       - id: SC-04
         name: Title & Legend
         score: 3
         max: 3
         passed: true
-        comment: Title matches '{Descriptive Title} · confusion-matrix · javascript
-          · echarts · anyplot.ai' format; colorbar substitutes correctly for a legend.
+        comment: '''Pet Photo Classifier · confusion-matrix · javascript · echarts
+          · anyplot.ai''; the color bar is the key'
     data_quality:
       score: 15
       max: 15
@@ -166,21 +168,22 @@ review:
         score: 6
         max: 6
         passed: true
-        comment: Varied per-class accuracy (81-91%) and asymmetric confusion patterns
-          (e.g. Cat/Dog most-confused pair).
+        comment: 5 classes, imbalanced supports (70-130), per-class recall 81-91%,
+          asymmetric confusions (Dog->Cat 10 vs Cat->Dog 8)
       - id: DQ-02
         name: Realistic Context
         score: 5
         max: 5
         passed: true
-        comment: Pet-photo classifier is a real, neutral, comprehensible scenario.
+        comment: 'Pet-photo classifier on a 500-image test set: concrete and neutral'
       - id: DQ-03
         name: Appropriate Scale
         score: 4
         max: 4
         passed: true
-        comment: Row totals sum exactly to the stated 500-image test set; percentages
-          are internally consistent.
+        comment: 'Checked: row sums 120+130+90+70+90 = 500; percentages computed from
+          row totals (104/120 = 87%, 112/130 = 86%, 76/90 = 84%, 57/70 = 81%, 82/90
+          = 91%) match the render'
     code_quality:
       score: 10
       max: 10
@@ -190,61 +193,67 @@ review:
         score: 3
         max: 3
         passed: true
-        comment: Linear data → option → setOption, no functions/classes.
+        comment: Data -> Plot -> setOption top to bottom; rampAt is the library prompt's
+          helper
       - id: CQ-02
         name: Reproducibility
         score: 2
         max: 2
         passed: true
-        comment: Hard-coded deterministic matrix, no RNG needed.
+        comment: Deterministic hard-coded counts
       - id: CQ-03
         name: Clean Imports
         score: 2
         max: 2
         passed: true
-        comment: No imports beyond the provided globals.
+        comment: Only harness globals
       - id: CQ-04
         name: Code Elegance
         score: 2
         max: 2
         passed: true
-        comment: No fake UI/interactivity; appropriately concise.
+        comment: Record-level data aggregated back to cells, as the column-role contract
+          requires; no fake UI
       - id: CQ-05
         name: Output & API
         score: 1
         max: 1
         passed: true
-        comment: animation:false set; mount-node contract followed correctly.
+        comment: 'Renders into #container, animation:false, current ECharts 6 API'
     library_mastery:
-      score: 8
+      score: 6
       max: 10
       items:
       - id: LM-01
         name: Idiomatic Usage
-        score: 5
+        score: 4
         max: 5
         passed: true
-        comment: 'Canonical ECharts heatmap pattern: category axes + visualMap + heatmap
-          series, matching official examples.'
+        comment: Canonical heatmap series on two category axes with a visualMap, axis
+          position:'top' and yAxis inverse for matrix orientation
       - id: LM-02
         name: Distinctive Features
-        score: 3
+        score: 2
         max: 5
         passed: true
-        comment: Per-datapoint itemStyle overrides for diagonal borders and a calculable
-          visualMap slider; moderately distinctive but replicable elsewhere with effort.
+        comment: Per-datum label formatter and itemStyle overrides for the diagonal;
+          calculable visualMap slider filters cells in the HTML
   verdict: APPROVED
+  model: claude-opus-5-5
+  criteria_version: qc-933b623afc.aqr-60cf7fd770.sg-461c4c05fa.lib-567e6a01f7
+  rendered_at: '2026-12-13T17:16:14Z'
 impl_tags:
   dependencies: []
   techniques:
   - colorbar
   - annotations
+  - html-export
   patterns:
   - data-generation
-  - matrix-construction
-  - iteration-over-groups
+  - explicit-figure
   dataprep:
   - normalization
+  - aggregation
   styling:
+  - publication-ready
   - custom-colormap
-  - edge-highlighting

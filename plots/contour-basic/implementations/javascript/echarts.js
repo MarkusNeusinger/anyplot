@@ -1,230 +1,190 @@
 // anyplot.ai
 // contour-basic: Basic Contour Plot
-// Library: echarts 5.5.1 | JavaScript 22.23.0
-// Quality: 84/100 | Created: 2026-06-25
+// Library: echarts 6.1.0 | JavaScript 22.23.5
+// Quality: 84/100 | Updated: 2026-12-13
 //# anyplot-orientation: square
 
 const t = window.ANYPLOT_TOKENS;
 
-// Grid: 61 points from -3.0 to 3.0 (step=0.1)
-const N = 61;
-const xVals = [], yVals = [];
-for (let i = 0; i < N; i++) {
-  const v = parseFloat((-3 + i * 0.1).toFixed(1));
-  xVals.push(v);
-  yVals.push(v);
-}
+// Columns: set these to your data's column names
+const X = "X coordinate"; // role: x
+const Y = "Y coordinate"; // role: y
+const Z = "Density"; // role: z
 
-// Bivariate Gaussian: two distinct peaks
-function density(x, y) {
+// Data: a bivariate surface with two Gaussian peaks on a 91 x 91 grid (-3 to 3)
+const data = Array.from({ length: 91 * 91 }, (_, k) => {
+  const x = Number((-3 + (k % 91) * (6 / 90)).toFixed(4));
+  const y = Number((-3 + Math.floor(k / 91) * (6 / 90)).toFixed(4));
   const g1 = Math.exp(-((x - 1.3) ** 2 + (y - 1.0) ** 2) / (2 * 0.36));
   const g2 = 0.85 * Math.exp(-((x + 1.0) ** 2 + (y + 1.0) ** 2) / (2 * 0.64));
-  return g1 + g2;
-}
+  return { [X]: x, [Y]: y, [Z]: g1 + g2 };
+});
 
-// Build flat grid array and heatmap data
-const gridZ = new Array(N * N);
-let minVal = Infinity, maxVal = -Infinity;
-const gridData = [];
-for (let yi = 0; yi < N; yi++) {
-  for (let xi = 0; xi < N; xi++) {
-    const z = density(xVals[xi], yVals[yi]);
-    gridZ[yi * N + xi] = z;
-    gridData.push([xi, yi, z]);
-    if (z < minVal) minVal = z;
-    if (z > maxVal) maxVal = z;
-  }
-}
+// Plot: reads only data and the constants above
+// Continuous Imprint ramp (fields stops), sampled at 256 even steps for visualMap
+const rampAt = (stops, v) => {
+  const x = Math.min(1, Math.max(0, v));
+  const i = Math.max(1, stops.findIndex(([p]) => p >= x));
+  const [[p0, c0], [p1, c1]] = [stops[i - 1], stops[i]];
+  const f = (x - p0) / (p1 - p0);
+  const ch = (c, k) => parseInt(c.slice(1 + 2 * k, 3 + 2 * k), 16);
+  return "#" + [0, 1, 2].map((k) => Math.round(ch(c0, k) + (ch(c1, k) - ch(c0, k)) * f).toString(16).padStart(2, "0")).join("");
+};
+const ramp = Array.from({ length: 256 }, (_, k) => rampAt(t.seqFields, k / 255));
 
-const xLabels = xVals.map(v => v.toFixed(1));
-const yLabels = yVals.map(v => v.toFixed(1));
-
-// Marching squares: compute isoline segments for one contour level
-function contourSegments(threshold) {
+// Marching squares: isoline segments of one level, in grid-index coordinates
+const contourSegments = (grid, nx, ny, level) => {
   const segs = [];
-  for (let yi = 0; yi < N - 1; yi++) {
-    for (let xi = 0; xi < N - 1; xi++) {
-      const vbl = gridZ[yi * N + xi];
-      const vbr = gridZ[yi * N + (xi + 1)];
-      const vtr = gridZ[(yi + 1) * N + (xi + 1)];
-      const vtl = gridZ[(yi + 1) * N + xi];
-
-      const abl = vbl >= threshold;
-      const abr = vbr >= threshold;
-      const atr = vtr >= threshold;
-      const atl = vtl >= threshold;
-
+  for (let yi = 0; yi < ny - 1; yi++) {
+    for (let xi = 0; xi < nx - 1; xi++) {
+      const vbl = grid[yi][xi], vbr = grid[yi][xi + 1];
+      const vtr = grid[yi + 1][xi + 1], vtl = grid[yi + 1][xi];
+      if (![vbl, vbr, vtr, vtl].every(Number.isFinite)) continue;
+      const abl = vbl >= level, abr = vbr >= level, atr = vtr >= level, atl = vtl >= level;
       if (abl === abr && abr === atr && atr === atl) continue;
-
-      // Linear interpolation of crossing position along an edge
-      const lerp = (a, b, va, vb) => a + (b - a) * (threshold - va) / (vb - va);
-
-      // Edge crossings in order: bottom, right, top, left
+      const lerp = (a, b, va, vb) => a + ((b - a) * (level - va)) / (vb - va);
       const pts = [];
       if (abl !== abr) pts.push([lerp(xi, xi + 1, vbl, vbr), yi]);
       if (abr !== atr) pts.push([xi + 1, lerp(yi, yi + 1, vbr, vtr)]);
       if (atr !== atl) pts.push([lerp(xi, xi + 1, vtl, vtr), yi + 1]);
       if (atl !== abl) pts.push([xi, lerp(yi, yi + 1, vbl, vtl)]);
-
       if (pts.length === 2) {
         segs.push([pts[0], pts[1]]);
-      } else if (pts.length === 4) {
-        // Saddle point: disambiguate via cell-center value
-        // code5: bl+tr above; code10: br+tl above — require opposite pairing
-        const center = (vbl + vbr + vtr + vtl) / 4;
-        const code5 = abl && atr && !abr && !atl;
-        const swapped = code5 ? center < threshold : center >= threshold;
-        if (swapped) {
-          segs.push([pts[0], pts[3]]); // b↔l
-          segs.push([pts[1], pts[2]]); // r↔t
-        } else {
-          segs.push([pts[0], pts[1]]); // b↔r
-          segs.push([pts[2], pts[3]]); // t↔l
-        }
+      } else {
+        // Saddle cell: the cell-center value decides how the four crossings pair up
+        const swapped = (vbl + vbr + vtr + vtl) / 4 >= level !== abl;
+        if (swapped) segs.push([pts[0], pts[3]], [pts[1], pts[2]]);
+        else segs.push([pts[0], pts[1]], [pts[2], pts[3]]);
       }
     }
   }
   return segs;
-}
+};
 
-// 8 contour levels evenly spaced between min and max
-const N_LEVELS = 8;
-const levels = [];
-for (let i = 1; i <= N_LEVELS; i++) {
-  levels.push(minVal + i * (maxVal - minVal) / (N_LEVELS + 1));
-}
+const round = (v) => Number(v.toFixed(4));
+const cells = data.filter((d) => d[X] != null && d[Y] != null);
+const xs = [...new Set(cells.map((d) => round(d[X])))].sort((a, b) => a - b);
+const ys = [...new Set(cells.map((d) => round(d[Y])))].sort((a, b) => a - b);
+const grid = ys.map(() => xs.map(() => NaN));
+cells.forEach((d) => {
+  if (d[Z] != null) grid[ys.indexOf(round(d[Y]))][xs.indexOf(round(d[X]))] = d[Z];
+});
+const finite = grid.flat().filter(Number.isFinite);
+const minVal = Math.min(...finite);
+const maxVal = Math.max(...finite);
+const tickEvery = Math.max(0, Math.round((xs.length - 1) / 6) - 1);
 
-// Build segment data for custom series: [x1, y1, x2, y2, labelStr]
-// One labeled segment per level — the one closest to the center of the grid
+const heat = [];
+grid.forEach((row, yi) => row.forEach((z, xi) => { if (Number.isFinite(z)) heat.push([xi, yi, z]); }));
+
+// 8 evenly stepped levels; each gets one label, placed at a different side of the field
+const levels = Array.from({ length: 8 }, (_, i) => minVal + ((i + 1) * (maxVal - minVal)) / 9);
 const segData = [];
-const midN = (N - 1) / 2;
-
-levels.forEach(threshold => {
-  const segs = contourSegments(threshold);
-  // Find segment nearest to center (avoid edges for readability)
-  let bestI = 0, bestDist = Infinity;
-  segs.forEach((seg, si) => {
-    const mx = (seg[0][0] + seg[1][0]) / 2;
-    const my = (seg[0][1] + seg[1][1]) / 2;
-    if (mx < 6 || mx > N - 6 || my < 6 || my > N - 6) return;
-    const d = (mx - midN) ** 2 + (my - midN) ** 2;
-    if (d < bestDist) { bestDist = d; bestI = si; }
+levels.forEach((level, li) => {
+  const segs = contourSegments(grid, xs.length, ys.length, level);
+  const angle = li * 2.4;
+  let best = -1, bestScore = -Infinity;
+  segs.forEach((s, si) => {
+    const mx = (s[0][0] + s[1][0]) / 2, my = (s[0][1] + s[1][1]) / 2;
+    if (mx < 6 || mx > xs.length - 7 || my < 6 || my > ys.length - 7) return;
+    const score = (mx - xs.length / 2) * Math.cos(angle) + (my - ys.length / 2) * Math.sin(angle);
+    if (score > bestScore) { bestScore = score; best = si; }
   });
-
-  const lbl = threshold.toFixed(2);
-  segs.forEach((seg, si) => {
-    segData.push([seg[0][0], seg[0][1], seg[1][0], seg[1][1], si === bestI ? lbl : '']);
-  });
+  segs.forEach((s, si) => segData.push([s[0][0], s[0][1], s[1][0], s[1][1], si === best ? level.toFixed(2) : ""]));
 });
 
-const chart = echarts.init(document.getElementById('container'));
+const chart = echarts.init(document.getElementById("container"));
 
 chart.setOption({
   animation: false,
   color: t.palette,
-  backgroundColor: 'transparent',
+  backgroundColor: "transparent",
   title: {
-    text: 'contour-basic · javascript · echarts · anyplot.ai',
-    left: 'center',
+    text: "contour-basic · javascript · echarts · anyplot.ai",
+    left: "center",
     top: 24,
-    textStyle: { color: t.ink, fontSize: 24, fontWeight: 'bold' }
+    textStyle: { color: t.ink, fontSize: 24, fontWeight: "bold" },
   },
-  grid: { left: 100, right: 155, top: 90, bottom: 100 },
+  grid: { left: 105, right: 175, top: 90, bottom: 100 },
   xAxis: {
-    type: 'category',
-    data: xLabels,
-    name: 'X',
-    nameLocation: 'middle',
+    type: "category",
+    data: xs,
+    name: X,
+    nameLocation: "middle",
     nameGap: 45,
-    nameTextStyle: { color: t.inkSoft, fontSize: 16 },
-    axisLabel: { color: t.inkSoft, fontSize: 14, interval: 9 },
+    nameTextStyle: { color: t.ink, fontSize: 18 },
+    axisLabel: { color: t.inkSoft, fontSize: 15, interval: tickEvery, formatter: (v) => Number(v).toFixed(1) },
     axisLine: { lineStyle: { color: t.inkSoft } },
     axisTick: { show: false },
-    splitLine: { show: false }
+    splitLine: { show: false },
   },
   yAxis: {
-    type: 'category',
-    data: yLabels,
-    name: 'Y',
-    nameLocation: 'middle',
-    nameGap: 55,
-    nameTextStyle: { color: t.inkSoft, fontSize: 16 },
-    axisLabel: { color: t.inkSoft, fontSize: 14, interval: 9 },
+    type: "category",
+    data: ys,
+    name: Y,
+    nameLocation: "middle",
+    nameGap: 60,
+    nameTextStyle: { color: t.ink, fontSize: 18 },
+    axisLabel: { color: t.inkSoft, fontSize: 15, interval: tickEvery, formatter: (v) => Number(v).toFixed(1) },
     axisLine: { lineStyle: { color: t.inkSoft } },
     axisTick: { show: false },
-    splitLine: { show: false }
+    splitLine: { show: false },
   },
   visualMap: {
     min: minVal,
     max: maxVal,
     seriesIndex: [0],
     calculable: false,
-    orient: 'vertical',
-    right: 25,
-    top: 'center',
-    itemWidth: 22,
-    inRange: { color: t.seq },
-    textStyle: { color: t.inkSoft, fontSize: 13 },
-    text: ['High', 'Low'],
-    formatter: v => v.toFixed(2)
+    orient: "vertical",
+    right: 30,
+    top: "center",
+    itemWidth: 24,
+    itemHeight: 420,
+    inRange: { color: ramp },
+    textStyle: { color: t.inkSoft, fontSize: 15 },
+    text: [`${Z}: high`, `${Z}: low`],
   },
   series: [
-    {
-      type: 'heatmap',
-      data: gridData,
-      emphasis: { disabled: true }
-    },
-    {
-      // Contour isolines via marching squares, drawn as a custom series
-      type: 'custom',
-      coordinateSystem: 'cartesian2d',
+    { type: "heatmap", data: heat, emphasis: { disabled: true } },
+    // Isolines from marching squares. A category axis snaps fractional indices to its
+    // bands, so grid indices are mapped linearly between the first and last cell centers.
+    ...[
+      { stroke: t.pageBg, lineWidth: 5, opacity: 0.6, z: 8 },
+      { stroke: t.ink, lineWidth: 2.2, opacity: 0.95, z: 9 },
+    ].map(({ z, ...style }) => ({
+      type: "custom",
+      coordinateSystem: "cartesian2d",
       renderItem(params, api) {
-        const x1 = api.value(0), y1 = api.value(1);
-        const x2 = api.value(2), y2 = api.value(3);
-        const lbl = api.value(4);
-        const p1 = api.coord([x1, y1]);
-        const p2 = api.coord([x2, y2]);
-
-        const lineEl = {
-          type: 'line',
-          shape: { x1: p1[0], y1: p1[1], x2: p2[0], y2: p2[1] },
-          style: { stroke: t.ink, lineWidth: 1.5, opacity: 0.5 }
-        };
-
-        if (!lbl) return lineEl;
-
-        // Label: small rect background + text for readability over heatmap
-        const mx = (p1[0] + p2[0]) / 2;
-        const my = (p1[1] + p2[1]) / 2;
-        return {
-          type: 'group',
-          children: [
-            lineEl,
-            {
-              type: 'rect',
-              shape: { x: mx - 16, y: my - 17, width: 32, height: 14, r: 2 },
-              style: { fill: t.pageBg, opacity: 0.78 }
-            },
-            {
-              type: 'text',
-              x: mx,
-              y: my - 15,
-              style: {
-                text: lbl,
-                fill: t.ink,
-                fontSize: 10,
-                fontFamily: 'sans-serif',
-                textAlign: 'center',
-                opacity: 0.9
-              }
-            }
-          ]
-        };
+        const a = api.coord([0, 0]), b = api.coord([xs.length - 1, ys.length - 1]);
+        const px = (i, j) => [a[0] + ((b[0] - a[0]) * i) / (xs.length - 1), a[1] + ((b[1] - a[1]) * j) / (ys.length - 1)];
+        const p1 = px(api.value(0), api.value(1)), p2 = px(api.value(2), api.value(3));
+        return { type: "line", shape: { x1: p1[0], y1: p1[1], x2: p2[0], y2: p2[1] }, style: { ...style, lineCap: "round" } };
       },
       data: segData,
       encode: { x: 0, y: 1 },
+      z,
+      silent: true,
+    })),
+    {
+      // Level labels sit on top of the line they name
+      type: "custom",
+      coordinateSystem: "cartesian2d",
+      renderItem(params, api) {
+        const a = api.coord([0, 0]), b = api.coord([xs.length - 1, ys.length - 1]);
+        const mx = a[0] + ((b[0] - a[0]) * (api.value(0) + api.value(2))) / 2 / (xs.length - 1);
+        const my = a[1] + ((b[1] - a[1]) * (api.value(1) + api.value(3))) / 2 / (ys.length - 1);
+        return {
+          type: "group",
+          children: [
+            { type: "rect", shape: { x: mx - 24, y: my - 12, width: 48, height: 24, r: 4 }, style: { fill: t.pageBg, stroke: t.ink, lineWidth: 1 } },
+            { type: "text", x: mx, y: my, style: { text: api.value(4), fill: t.ink, fontSize: 14, fontWeight: "bold", textAlign: "center", textVerticalAlign: "middle" } },
+          ],
+        };
+      },
+      data: segData.filter((s) => s[4]),
+      encode: { x: 0, y: 1 },
       z: 10,
-      silent: true
-    }
-  ]
+      silent: true,
+    },
+  ],
 });
