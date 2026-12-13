@@ -73,7 +73,7 @@ const rMax = d3.max(cells, (d) => Math.abs(d[R])) || 1;
 // --- Layout --------------------------------------------------------------------
 // Size the matrix off min(availW, availH) and center it so cells stay square
 // even though the title/legend need asymmetric top/right space.
-const margin = { top: 150, right: 250, bottom: 130, left: 190 };
+const margin = { top: 125, right: 175, bottom: 140, left: 150 };
 const availW = width - margin.left - margin.right;
 const availH = height - margin.top - margin.bottom;
 const gridSize = Math.min(availW, availH);
