@@ -2,127 +2,129 @@ library: d3
 language: javascript
 specification_id: acf-pacf
 created: '2026-06-10T02:04:01Z'
-updated: '2026-06-10T02:10:51Z'
+updated: '2026-12-13T00:03:12Z'
 generated_by: claude-sonnet
-workflow_run: 27247843281
+workflow_run: 49042917820
 issue: 4663
-language_version: 22.22.3
-library_version: 7.9.0
+language_version: 22.23.5
+library_version: 7.9.2
 preview_url_light: https://storage.googleapis.com/anyplot-images/plots/acf-pacf/javascript/d3/plot-light.png
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/acf-pacf/javascript/d3/plot-dark.png
 preview_html_light: https://storage.googleapis.com/anyplot-images/plots/acf-pacf/javascript/d3/plot-light.html
 preview_html_dark: https://storage.googleapis.com/anyplot-images/plots/acf-pacf/javascript/d3/plot-dark.html
-quality_score: 90
+quality_score: 81
 review:
   strengths:
-  - Correct Durbin-Levinson PACF algorithm implemented entirely in browser JS — shows
-    statistical depth
-  - 'Perfect spec compliance: ACF top panel with lag 0=1.0, PACF bottom panel starting
-    at lag 1, 95% CI dashed amber lines with subtle fill'
-  - 'Semantically appropriate color choices: brand green #009E73 for ACF, Imprint
-    blue #4467A3 for PACF, amber anchor #DDCC77 for confidence bands'
-  - Deterministic LCG (seed=42) elegantly solves browser lack of seeded RNG
-  - AR(2) data choice creates canonical PACF cutoff pattern at lag 2 — excellent pedagogical
-    data that illustrates the diagnostic value of the plot
+  - 'Idiomatic D3 data joins: each panel''s stems and tip markers come from .data(panel.points).join(''line''/''circle''),
+    with d3.axisLeft/axisBottom and scaleLinear().nice() driving the axes'
+  - 'All spec features present: ACF top with lag 0 = 1.0, PACF bottom from lag 1,
+    one shared lag scale with tick labels only on the bottom panel, dashed ±1.96/√N
+    bounds (±0.139 for N = 200) in both panels'
+  - Panels drawn in one top-level loop over a two-entry panel table, so the drawing
+    reads top to bottom; Durbin-Levinson PACF written out where d3 offers no call
+  - 'AR(2) example data gives the textbook pattern: damped ACF and a PACF that cuts
+    off after lag 2'
+  - 'Theme tokens threaded through every element: ink/inkSoft text, grid token, page-colored
+    marker outlines; both renders read cleanly'
   weaknesses:
-  - Helper functions (lcg, randn, drawPanel) technically diverge from the no-functions
-    CQ-01 rule, though pragmatically justified for browser-RNG limitation and DRY
-    panel rendering
-  - Tick label font size at 13px is 1px below the D3-recommended minimum of 14px;
-    minor readability improvement available
-  - 'Design Excellence headroom: top/right domain lines remain visible (acceptable
-    for stem plots), but no subtitle or annotation to guide the viewer to the AR(2)
-    cutoff story'
+  - 'VQ-01 (both): the axis titles sit below the ~16 px d3 axis-title reference —
+    ''Lag'' at 14 px regular inkSoft and ''ACF''/''PACF'' at 15 px → 16 px for all
+    three (+2 px / +1 px). Likely cause: .style(''font-size'', ''14px'') on the Lag
+    text (line 205) and ''15px'' on the panel labels (line 193).'
+  - 'DQ-02 (both): the series is labelled ''Monthly Retail Sales'' / ''Retail sales
+    index'', but it is a zero-mean AR(2) without the lag-12 seasonal structure a monthly
+    retail series carries → name it as what it plausibly is, e.g. ''Deseasonalized
+    retail sales growth (%)''. Likely cause: the VALUE constant (line 15) and the
+    title prefix (line 217).'
+  - 'Suggestion: draw the horizontal gridlines with d3.axisLeft(yScale).tickSize(-iw)
+    instead of the manual append loop (lines 104–112).'
   image_description: |-
     Light render (plot-light.png):
-      Background: Warm off-white (#FAF8F1) — correct anyplot light surface
-      Chrome: Title "Monthly Retail Sales · acf-pacf · javascript · d3 · anyplot.ai" in dark ink, bold 22px — fully visible, ~80% width (expected for mandated long title). Y-axis labels "ACF" and "PACF" in dark ink bold 15px, rotated. X-axis label "Lag" in inkSoft 14px at bottom. Tick labels at 13px in inkSoft. All chrome is dark text on warm-cream background.
-      Data: ACF panel (top) uses brand green #009E73 stems with dot tips; lag 0 spike at 1.0 dominant, gradual decay. PACF panel (bottom) uses Imprint blue #4467A3; clear cutoff after lag 2. Amber dashed confidence bands (±0.138) with very subtle amber fill in both panels. Horizontal grid lines in t.grid token. Zero baseline at 50% opacity.
-      Legibility verdict: PASS — all text readable, no contrast failures.
+      Background: warm off-white #FAF8F1, not pure white.
+      Chrome: title "Monthly Retail Sales · acf-pacf · javascript · d3 · anyplot.ai" in dark bold ink, centered, ~38% of width; rotated bold "ACF"/"PACF" y titles, "Lag" x title at the bottom; y ticks 1.0…-0.2 (ACF) and 0.6…-0.4 (PACF), x ticks 0–30 every 2 on the bottom panel only. All dark text, readable. Subtle light-grey grid.
+      Data: ACF stems + dot tips in #009E73 (lag 0 at 1.0, lag 1 ≈0.46, damped oscillation); PACF stems in Imprint blue #4467A3 (lag 1 ≈0.46, lag 2 ≈-0.34, then mostly inside bounds, lag 22 ≈0.22). Amber #DDCC77 dashed bounds at ±0.14 with a faint amber fill; grey zero baseline.
+      Legibility verdict: PASS
 
     Dark render (plot-dark.png):
-      Background: Warm near-black (#1A1A17) — correct anyplot dark surface
-      Chrome: Title in light ink (#F0EFE8), axis labels and ticks in light inkSoft (#B8B7B0). All text clearly readable against dark background. No dark-on-dark failures detected.
-      Data: Colors identical to light render — ACF stems in #009E73, PACF stems in #4467A3, amber dashed confidence lines. Subtle amber fill is slightly more visible on dark background but not distracting. Data colors unchanged as required.
-      Legibility verdict: PASS — all text readable in dark theme, no contrast failures.
+      Background: warm near-black #1A1A17, not pure black.
+      Chrome: title and axis titles in light ink, tick labels in light inkSoft; no dark-on-dark text. Grid subtle dark grey.
+      Data: identical stem colors to the light render (#009E73 ACF, #4467A3 PACF), amber dashed bounds clearly visible, band fill slightly more visible.
+      Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
-      score: 30
+      score: 29
       max: 30
       items:
       - id: VQ-01
         name: Text Legibility
-        score: 8
+        score: 7
         max: 8
         passed: true
-        comment: 'All font sizes explicitly set: title 22px, y-labels 15px bold, tick
-          labels 13px, x-label 14px. Well-proportioned, readable in both themes.'
+        comment: Title 22px, ticks 14px meet the d3 reference; axis titles 'Lag' 14px
+          and 'ACF'/'PACF' 15px below the ~16px reference (defect line)
       - id: VQ-02
         name: No Overlap
         score: 6
         max: 6
         passed: true
-        comment: No text overlap detected. Stems are well-spaced across 30 lags.
+        comment: No text collisions; 31 well-spaced stems
       - id: VQ-03
         name: Element Visibility
         score: 6
         max: 6
         passed: true
-        comment: Stems (2.5px) and dot tips (r=4.5) clearly visible. Appropriate for
-          30-lag density.
+        comment: 2.5px stems with r=4.5 dot tips, clear for 30 lags in both themes
       - id: VQ-04
         name: Color Accessibility
         score: 2
         max: 2
         passed: true
-        comment: Green/blue are CVD-safe Imprint palette members. Amber confidence
-          bands distinct from both.
+        comment: Green/blue panels distinct; bounds in amber anchor, separated by
+          dash pattern too
       - id: VQ-05
         name: Layout & Canvas
         score: 4
         max: 4
         passed: true
-        comment: Both panels fill canvas well. Canvas gate passed. Balanced margins
-          (70/60/70/80).
+        comment: Two panels fill the 16:9 canvas; balanced margins; canvas gate passed
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
         max: 2
         passed: true
-        comment: ACF, PACF, and Lag labels all descriptive. Units not needed for dimensionless
-          correlation.
+        comment: Lag / ACF / PACF as the spec asks; correlations are unitless
       - id: VQ-07
         name: Palette Compliance
         score: 2
         max: 2
         passed: true
-        comment: 'palette[0]=#009E73 for ACF, palette[2]=#4467A3 for PACF, #DDCC77
-          amber anchor for CI bands. Correct backgrounds both themes. Chrome adapts.'
+        comment: 'palette[0] #009E73 first, palette[2] blue second, amber anchor for
+          the significance bounds; correct page colors in both themes'
     design_excellence:
-      score: 13
+      score: 9
       max: 20
       items:
       - id: DE-01
         name: Aesthetic Sophistication
-        score: 5
+        score: 4
         max: 8
         passed: true
-        comment: Intentional color differentiation between panels, amber CI bands
-          with subtle fill, clean stem plot design. Above configured defaults.
+        comment: 'Style-guide baseline: explicit sizes, theme tokens, bold ink titles;
+          nothing beyond'
       - id: DE-02
         name: Visual Refinement
-        score: 4
+        score: 3
         max: 6
         passed: true
-        comment: Subtle grid, zero baseline at 0.5 opacity, CI fill at 0.08 opacity,
-          dot tips on stems. Good refinement beyond defaults.
+        comment: 'Beyond baseline: zero baseline at 50% opacity distinct from grid,
+          faint 8% band fill between the bounds, page-colored outline on tip dots,
+          x tick labels dropped on the top panel of the shared axis'
       - id: DE-03
         name: Data Storytelling
-        score: 4
+        score: 2
         max: 6
-        passed: true
-        comment: AR(2) data creates canonical PACF cutoff after lag 2 — visually demonstrates
-          the diagnostic value. Good visual hierarchy.
+        passed: false
+        comment: Data displayed; no focal hierarchy chosen beyond the Notes
     spec_compliance:
       score: 15
       max: 15
@@ -132,29 +134,31 @@ review:
         score: 5
         max: 5
         passed: true
-        comment: Correct ACF/PACF stem plot with two vertically stacked panels.
+        comment: Stacked ACF/PACF stem plots
       - id: SC-02
         name: Required Features
         score: 4
         max: 4
         passed: true
-        comment: ACF top with lag 0, PACF bottom starting lag 1, shared x-axis, 95%
-          CI dashed lines, correct labels.
+        comment: 'C1–C4 all met: shared lag axis, thin stems, dashed symmetric bounds
+          in both themes, lag 0 in ACF and PACF from lag 1, labels Lag/ACF/PACF, 30
+          lags'
       - id: SC-03
         name: Data Mapping
         score: 3
         max: 3
         passed: true
-        comment: Correct lag assignments, zero baseline, correlation values in [-1,1].
+        comment: Stems at their lags ending at computed values; y ranges include negative
+          values and lower bound
       - id: SC-04
         name: Title & Legend
         score: 3
         max: 3
         passed: true
-        comment: Title 'Monthly Retail Sales · acf-pacf · javascript · d3 · anyplot.ai'
-          matches prescribed format with descriptive prefix.
+        comment: Title format correct with descriptive prefix; panels labelled directly,
+          no legend needed
     data_quality:
-      score: 15
+      score: 14
       max: 15
       items:
       - id: DQ-01
@@ -162,89 +166,87 @@ review:
         score: 6
         max: 6
         passed: true
-        comment: ACF decay pattern, PACF cutoff at lag 2, lag 0=1.0, confidence bands,
-          both significant and insignificant lags visible.
+        comment: Lag-0 spike, damped ACF, PACF cutoff after lag 2, stems inside and
+          outside the bounds
       - id: DQ-02
         name: Realistic Context
-        score: 5
+        score: 4
         max: 5
         passed: true
-        comment: Monthly Retail Sales is a plausible real-world time series domain
-          for AR(2) modeling.
+        comment: '''Monthly Retail Sales'' label on a zero-mean AR(2) without seasonal
+          structure (defect line)'
       - id: DQ-03
         name: Appropriate Scale
         score: 4
         max: 4
         passed: true
-        comment: 'N=200 (in spec range 100-500), CI at ±1.96/sqrt(200)≈±0.138 correct,
-          30 lags (spec: 30-40).'
+        comment: 'Checked: N=200 in 100–500, bound 1.96/√200 = 0.139 read at ≈±0.14
+          in both panels, ACF lag 0 = 1.0, 30 lags'
     code_quality:
-      score: 9
+      score: 10
       max: 10
       items:
       - id: CQ-01
         name: KISS Structure
-        score: 2
+        score: 3
         max: 3
         passed: true
-        comment: Has lcg(), randn(), drawPanel() helpers. LCG necessary for browser-RNG
-          limitation; drawPanel justified for DRY two-panel rendering, but technically
-          diverges from no-functions rule.
+        comment: Data IIFE with LCG (exempt), pure ACF/PACF math helpers, panel drawing
+          written out in a top-level loop body
       - id: CQ-02
         name: Reproducibility
         score: 2
         max: 2
         passed: true
-        comment: Deterministic LCG with fixed seed _seed=42. Fully reproducible.
+        comment: Fixed-seed LCG
       - id: CQ-03
         name: Clean Imports
         score: 2
         max: 2
         passed: true
-        comment: No imports needed; d3 global used throughout, all references are
-          to actually-used methods.
+        comment: d3 global only
       - id: CQ-04
         name: Code Elegance
         score: 2
         max: 2
         passed: true
-        comment: Clean D3 patterns, well-commented math, no fake functionality.
+        comment: ACF/PACF written out — no d3 call computes them; no dead code
       - id: CQ-05
         name: Output & API
         score: 1
         max: 1
         passed: true
-        comment: D3 is interactive library; harness emits plot-light/dark.png + .html.
-          Current D3 7.9.0 API used.
+        comment: Mount-node contract, ANYPLOT_SIZE/TOKENS, D3 7 API
     library_mastery:
-      score: 8
+      score: 4
       max: 10
       items:
       - id: LM-01
         name: Idiomatic Usage
-        score: 5
-        max: 5
-        passed: true
-        comment: 'Excellent D3 idioms: data binding with .join(), chained selections,
-          axisLeft/axisBottom, scaleLinear with .nice(), ANYPLOT_TOKENS/SIZE contract.'
-      - id: LM-02
-        name: Distinctive Features
         score: 3
         max: 5
         passed: true
-        comment: D3 data-driven binding for parallel stem/dot creation, custom axis
-          styling with fill/stroke tokens, SVG transforms for panel layout. Core Durbin-Levinson
-          is plain JS.
+        comment: Data joins with .join(), axis generators, scaleLinear().nice(); gridlines
+          by manual loop rather than an axis with tickSize(-iw)
+      - id: LM-02
+        name: Distinctive Features
+        score: 1
+        max: 5
+        passed: false
+        comment: Nothing beyond what the library prompt mandates
   verdict: APPROVED
+  model: claude-opus-5-5
+  criteria_version: qc-933b623afc.aqr-60cf7fd770.sg-461c4c05fa.lib-1833aa32d7
+  rendered_at: '2026-12-12T23:59:33Z'
 impl_tags:
   dependencies: []
   techniques:
   - subplots
-  - manual-ticks
-  - annotations
+  - html-export
   patterns:
   - data-generation
-  dataprep:
-  - time-series
+  - iteration-over-groups
+  dataprep: []
   styling:
   - alpha-blending
+  - edge-highlighting
