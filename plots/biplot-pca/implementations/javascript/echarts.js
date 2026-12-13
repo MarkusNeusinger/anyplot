@@ -6,7 +6,11 @@
 
 const t = window.ANYPLOT_TOKENS;
 
-// --- Data (in-memory, deterministic) ----------------------------------------
+// Columns: set these to your data's column names
+const FEATURES = ["Temperature", "Pressure", "Vibration", "Humidity", "Throughput"]; // role: feature_
+const LINE = "Production line"; // role: labels
+
+// Data: replace this block with your own records, one object per row
 // Five correlated process-quality measurements from three production lines,
 // generated from two latent factors so PC1/PC2 recover most of the variance.
 function makeLcg(seed) {
@@ -25,36 +29,37 @@ function randNormal() {
   return Math.sqrt(-2 * Math.log(u1)) * Math.cos(2 * Math.PI * u2);
 }
 
-const featureNames = ["Temperature", "Pressure", "Vibration", "Humidity", "Throughput"];
-const groups = [
+const lineSpecs = [
   { name: "Line A", f1: 1.6, f2: 0.0, n: 30 },
   { name: "Line B", f1: -1.1, f2: 1.3, n: 30 },
   { name: "Line C", f1: -0.2, f2: -1.4, n: 30 },
 ];
 
-const rawRows = [];
-const groupOf = [];
-groups.forEach((g) => {
-  for (let i = 0; i < g.n; i++) {
+const data = lineSpecs.flatMap((g) =>
+  Array.from({ length: g.n }, () => {
     const f1 = g.f1 + randNormal() * 0.9;
     const f2 = g.f2 + randNormal() * 0.9;
-    rawRows.push([
+    const values = [
       70 + 2.2 * f1 + 0.5 * randNormal(), // Temperature (°C)
       120 + 1.6 * f1 + 0.6 * f2 + 0.5 * randNormal(), // Pressure (kPa)
       3 - 1.8 * f1 + 0.4 * randNormal(), // Vibration (mm/s)
       45 + 1.7 * f2 + 0.5 * randNormal(), // Humidity (%)
       200 - 1.3 * f2 + 0.5 * f1 + 0.5 * randNormal(), // Throughput (units/hr)
-    ]);
-    groupOf.push(g.name);
-  }
-});
+    ];
+    return { [LINE]: g.name, ...Object.fromEntries(FEATURES.map((name, j) => [name, values[j]])) };
+  })
+);
 
+// Plot: reads only data and the constants above
+const groupNames = [...new Set(data.map((d) => d[LINE]))];
+const groupOf = data.map((d) => d[LINE]);
+const rawRows = data.map((d) => FEATURES.map((f) => d[f]));
 const nObs = rawRows.length;
-const nFeat = featureNames.length;
+const nFeat = FEATURES.length;
 
-// --- Standardize (z-score), then correlation matrix -------------------------
-const means = featureNames.map((_, j) => rawRows.reduce((s, r) => s + r[j], 0) / nObs);
-const stds = featureNames.map((_, j) => {
+// Standardize (z-score), then correlation matrix
+const means = FEATURES.map((_, j) => rawRows.reduce((s, r) => s + r[j], 0) / nObs);
+const stds = FEATURES.map((_, j) => {
   const variance = rawRows.reduce((s, r) => s + (r[j] - means[j]) ** 2, 0) / (nObs - 1);
   return Math.sqrt(variance);
 });
@@ -93,10 +98,10 @@ let scores2 = z.map((row) => dot(row, pc2.vector));
 let loadings1 = pc1.vector.map((v) => v * Math.sqrt(pc1.value));
 let loadings2 = pc2.vector.map((v) => v * Math.sqrt(pc2.value));
 
-// PCA sign is mathematically arbitrary — orient axes so "Line A" reads on the
-// positive PC1 side and "Line B" on the positive PC2 side.
-const lineAIdx = groupOf.flatMap((g, i) => (g === "Line A" ? [i] : []));
-const lineBIdx = groupOf.flatMap((g, i) => (g === "Line B" ? [i] : []));
+// PCA sign is mathematically arbitrary — orient axes so the first group reads on the
+// positive PC1 side and the second on the positive PC2 side.
+const lineAIdx = groupOf.flatMap((g, i) => (g === groupNames[0] ? [i] : []));
+const lineBIdx = groupOf.flatMap((g, i) => (g === groupNames[Math.min(1, groupNames.length - 1)] ? [i] : []));
 const meanLineA1 = lineAIdx.reduce((s, i) => s + scores1[i], 0) / lineAIdx.length;
 const meanLineB2 = lineBIdx.reduce((s, i) => s + scores2[i], 0) / lineBIdx.length;
 if (meanLineA1 < 0) {
@@ -115,14 +120,14 @@ const varRatio2 = pc2.value / nFeat;
 // ranges keep vector angles visually meaningful — a core biplot requirement.
 const maxAbsScore = Math.max(...scores1.map(Math.abs), ...scores2.map(Math.abs));
 const arrowScale = maxAbsScore * 0.8;
-const axisLimit = Math.ceil(maxAbsScore * 1.15 * 10) / 10;
+const axisLimit = Math.ceil(maxAbsScore * 1.25 * 10) / 10;
 
 const circlePoints = Array.from({ length: 145 }, (_, i) => {
   const theta = (i / 144) * 2 * Math.PI;
   return [Math.cos(theta) * arrowScale, Math.sin(theta) * arrowScale];
 });
 
-const loadingsData = featureNames.map((name, j) => {
+const loadingsData = FEATURES.map((name, j) => {
   const x = loadings1[j] * arrowScale;
   const y = loadings2[j] * arrowScale;
   const angle = Math.atan2(y, x);
@@ -139,17 +144,19 @@ const loadingsData = featureNames.map((name, j) => {
       fontSize: 16,
       fontWeight: 600,
       position: "end",
-      distance: [Math.cos(angle) * 34, -Math.sin(angle) * 34],
+      align: Math.cos(angle) >= 0 ? "left" : "right",
+      verticalAlign: Math.sin(angle) >= 0 ? "bottom" : "top",
+      distance: [Math.cos(angle) * 14, -Math.sin(angle) * 14],
       backgroundColor: t.pageBg,
       padding: [3, 6],
     },
   };
 });
 
-const groupSeries = groups.map((g, gi) => ({
-  name: g.name,
+const groupSeries = groupNames.map((gname, gi) => ({
+  name: gname,
   type: "scatter",
-  data: scores1.flatMap((x, i) => (groupOf[i] === g.name ? [[x, scores2[i]]] : [])),
+  data: scores1.flatMap((x, i) => (groupOf[i] === gname ? [[x, scores2[i]]] : [])),
   symbolSize: 16,
   itemStyle: { color: t.palette[gi], opacity: 0.75, borderColor: t.pageBg, borderWidth: 1.5 },
   z: 5,
@@ -173,7 +180,7 @@ chart.setOption({
     // Only the score groups — the loading-vector series already has its own
     // arrow labels on the plot, and its default legend swatch (a plain
     // rectangle) doesn't read as a vector, so it's dropped here.
-    data: groups.map((g) => g.name),
+    data: groupNames,
     textStyle: { color: t.ink, fontSize: 15 },
     itemGap: 28,
     itemWidth: 22,
