@@ -2,61 +2,65 @@ library: echarts
 language: javascript
 specification_id: maze-circular
 created: '2026-09-02T02:55:57Z'
-updated: '2026-09-02T03:11:39Z'
+updated: '2026-12-13T20:38:15Z'
 generated_by: claude-sonnet
-workflow_run: 33584350974
+workflow_run: 49160155399
 issue: 3804
-language_version: 22.23.2
+language_version: 22.23.5
 library_version: 6.1.0
 preview_url_light: https://storage.googleapis.com/anyplot-images/plots/maze-circular/javascript/echarts/plot-light.png
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/maze-circular/javascript/echarts/plot-dark.png
 preview_html_light: https://storage.googleapis.com/anyplot-images/plots/maze-circular/javascript/echarts/plot-light.html
 preview_html_dark: https://storage.googleapis.com/anyplot-images/plots/maze-circular/javascript/echarts/plot-dark.html
-quality_score: 92
+quality_score: 79
 review:
   strengths:
-  - 'DIFFICULTY is now functionally implemented: a RING_MOVE_WEIGHT bias (inward/lateral/outward)
-    steers the randomized-DFS spanning tree so ''easy'' favors short direct paths
-    toward the center and ''hard'' favors long winding paths, fixing the prior attempt''s
-    cosmetic-only difficulty label.'
-  - 'CQ-01 improved: the one-line polar() helper was inlined at both call sites, reducing
-    indirection while the remaining helpers (cellId, neighborsOf, ringOf, arcPoints)
-    stay justified by genuine graph/geometry complexity.'
-  - 'Layout rebalanced: the grid''s top/bottom split (170/130) now centers the maze
-    in the square canvas -- the previous excess whitespace below the circle is gone,
-    with the maze''s mathematical center now within ~20px of true canvas center.'
-  - 'Still genuinely novel: a hand-built circular maze rendered through an ECharts
-    custom series with api.coord() for pixel-precise polar-to-cartesian mapping, with
-    the spanning-tree construction correctly guaranteeing exactly one solution.'
-  - 'Clean Imprint theming carries through unchanged: GOAL hub and START arrow/label
-    use brand green #009E73 identically in both themes, walls use theme-adaptive ink,
-    backgrounds are correct #FAF8F1 / #1A1A17.'
-  - Deterministic reproducibility via seeded mulberry32-style RNG (seed=42); GOAL
-    label text color is tied to pageBg so it stays readable on the fixed green hub
-    regardless of theme.
+  - The maze is a randomized-DFS spanning tree over a center hub plus 7×12 ring cells,
+    which guarantees exactly one route from the outer entry to the center goal; the
+    DIFFICULTY weights only bias which tree is chosen and never add loops.
+  - 'Walls use the theme ink token and flip cleanly: near-black on #FAF8F1 and near-white
+    on #1A1A17, at a consistent 5 px stroke with rounded caps, so the maze reads in
+    strong contrast in both themes.'
+  - 'START arrow and GOAL hub are both in brand green #009E73, identical in both renders;
+    the START label is now anchored on the side facing away from the arrow, so it
+    reads in full beside it.'
+  - A title plus a soft-ink subtitle (7 rings · 12 sectors · medium difficulty · seed
+    42) gives a clear typographic hierarchy and documents the generation parameters.
+  - Seeded mulberry32 RNG (seed 42) makes the maze fully reproducible, and the data
+    generation is one marked block that ends by binding { passages, entrySector }.
   weaknesses:
-  - DE-03 (Data Storytelling) is still capped by the green START/GOAL accents alone
-    -- a subtle radial gradient, ring-count callout, or dimmed-vs-highlighted solution
-    path would push the 'navigate inward' narrative further.
-  - Title spans only ~40% of the square canvas width at fontsize=22px -- not a deduction
-    (readable, no overflow) but there is headroom to grow it slightly for stronger
-    visual presence on the square format.
-  - The DIFFICULTY fix is only exercised for 'medium' in this concrete scenario (medium
-    uses equal inward/lateral/outward weights, so this attempt's rendered maze is
-    structurally similar to the pre-fix version) -- the differentiation is real in
-    code but not visually demonstrated by the single shipped example.
+  - 'LM-01 (code): the custom series holds only the placeholder data [0], and its
+    single renderItem call draws every wall, the hub and the entry arrow from the
+    file''s own closure arrays (arcWalls, radialWalls, lines 140-170 and 213-288),
+    so the file draws the data → hand the wall segments to ECharts as data, e.g. a
+    custom series whose data holds one item per wall segment so renderItem is called
+    per datum, or a lines series with polyline: true. Likely cause: data: [0] with
+    all geometry captured from closures.'
+  - 'SC-02 (both): the walls on the hub boundary are drawn at 5 px and then covered
+    by the GOAL circle, leaving only thin 1-2 px slivers around the hub (visible lower
+    right of GOAL), so the interior walls are not of one consistent thickness and
+    which openings lead into the goal is hard to read (C4) → draw the hub smaller
+    than HUB_RADIUS or draw the ring-0 walls after the hub so they stay at the full
+    5 px. Likely cause: the hub circle of radius HUB_RADIUS with a pageBg stroke drawn
+    on top of the ringBoundary 0 arcs.'
+  - 'VQ-05 (both): the maze spans only about 58 % of the square canvas height, leaving
+    a band of about 300 px empty between the subtitle and the maze and similar margins
+    at the sides → let the maze fill about 75-80 % of the canvas. Likely cause: the
+    axis range min -1.3/max 1.3 together with grid margins of 150/170/130 px.'
+  - 'Suggestion: a slightly heavier outer boundary (allowed by the spec) would frame
+    the puzzle more clearly against the interior walls.'
   image_description: |-
     Light render (plot-light.png):
-      Background: Warm off-white, matches #FAF8F1 -- not pure white, not dark.
-      Chrome: Title "maze-circular · javascript · echarts · anyplot.ai" is bold dark ink, centered top, fully legible. Subtitle "7 rings · 12 sectors · medium difficulty · seed 42" in softer ink gray beneath it, also legible.
-      Data: The maze is drawn as dark-ink concentric ring walls and radial dividers on the off-white surface -- consistent ~5px stroke, smoothly sampled arcs, now visually centered in the square canvas with balanced whitespace above and below (fixed from the prior attempt's bottom-heavy margin). A brand-green (#009E73) circle marks the GOAL at the center with pageBg-colored "GOAL" text on top (readable, good contrast). A green triangular arrow labeled "START" in brand green sits just outside the outer ring at the entry gap, pointing inward.
-      Legibility verdict: PASS -- all text (title, subtitle, GOAL, START) is clearly readable against the light background; no light-on-light issues.
+      Background: Warm off-white #FAF8F1, not pure white.
+      Chrome: Bold dark title "maze-circular · javascript · echarts · anyplot.ai" centered at the top with a soft-gray subtitle "7 rings · 12 sectors · medium difficulty · seed 42"; both fully readable. No axes, grid or legend, as the spec permits.
+      Data: A circular maze of 7 concentric rings and 12 sectors drawn as near-black 5 px walls with rounded caps; the outer ring has a gap on the left side where a green #009E73 arrow points inward, with the green "START" label fully to the left of the arrow. A green hub marked "GOAL" (page-colored text) sits at the center; thin wall slivers peek out around the hub where the hub circle covers the ring-0 walls. The maze occupies about 58 % of the canvas height with a wide empty band under the subtitle.
+      Legibility verdict: PASS
 
     Dark render (plot-dark.png):
-      Background: Warm near-black, matches #1A1A17 -- not pure black, not light.
-      Chrome: Title and subtitle render in light ink (near-white / soft gray), clearly legible against the dark background. No dark-on-dark failures observed.
-      Data: Maze walls now render in light ink (near-white) against the dark surface, identical geometry and layout balance to the light render. The GOAL circle and START arrow/label are identical brand green (#009E73) in both renders -- confirmed unchanged. "GOAL" text inside the green hub is dark ink (tied to the pageBg token), which still reads clearly against the green fill in this theme.
-      Legibility verdict: PASS -- all text and wall lines are clearly readable against the dark background; no dark-on-dark issues; data colors (green accents) are identical to the light render, only chrome (walls, text, background) flipped as expected.
+      Background: Warm near-black #1A1A17, not pure black.
+      Chrome: Title in light ink and subtitle in soft light gray, both clearly readable; no dark-on-dark text.
+      Data: Identical geometry with walls in near-white ink; the START arrow, START label and GOAL hub keep the same #009E73 green as the light render. "GOAL" text is dark (page color) on the green hub and reads clearly. Same thin slivers around the hub.
+      Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
       score: 29
@@ -64,82 +68,78 @@ review:
       items:
       - id: VQ-01
         name: Text Legibility
-        score: 7
+        score: 8
         max: 8
         passed: true
-        comment: All font sizes explicitly set (title 22px, subtitle 15px); readable
-          in both themes; title fills a moderate ~40% of canvas width, could be a
-          touch larger.
+        comment: Title 22px, subtitle 15px, START/GOAL 15px bold; all readable in
+          both themes
       - id: VQ-02
         name: No Overlap
         score: 6
         max: 6
         passed: true
-        comment: No overlapping text or elements in either render.
+        comment: No collisions; START label anchored away from its arrow and fully
+          readable
       - id: VQ-03
         name: Element Visibility
         score: 6
         max: 6
         passed: true
-        comment: Consistent 5px wall strokes clearly visible without dominating; GOAL/START
-          markers stand out via brand green.
+        comment: 5 px walls clearly visible; markers prominent in both themes
       - id: VQ-04
         name: Color Accessibility
         score: 2
         max: 2
         passed: true
-        comment: High-contrast ink-on-surface walls, green accents distinguishable
-          without relying on hue alone.
+        comment: Ink walls on page background give maximal contrast; green accents
+          are not the sole signal (labels)
       - id: VQ-05
         name: Layout & Canvas
-        score: 4
+        score: 3
         max: 4
-        passed: true
-        comment: Grid top/bottom rebalanced (170/130) -- maze center now within ~20px
-          of true canvas center, fixing the prior bottom-heavy whitespace.
+        passed: false
+        comment: Maze spans only ~58% of the canvas height with a ~300 px empty band
+          under the subtitle (defect line)
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
         max: 2
         passed: true
-        comment: No axes needed for this plot type; title + descriptive subtitle (rings/sectors/difficulty/seed)
-          fully identify the content.
+        comment: N/A for axes (no data axes, per spec); subtitle states the parameters
       - id: VQ-07
         name: Palette Compliance
         score: 2
         max: 2
         passed: true
-        comment: 'GOAL/START use Imprint position 1 (#009E73), identical across themes;
-          walls use theme-adaptive ink; backgrounds correctly #FAF8F1 / #1A1A17.'
+        comment: 'Brand green #009E73 for markers, ink walls, correct #FAF8F1/#1A1A17
+          backgrounds'
     design_excellence:
-      score: 16
+      score: 11
       max: 20
       items:
       - id: DE-01
         name: Aesthetic Sophistication
-        score: 6
+        score: 5
         max: 8
-        passed: true
-        comment: Custom hand-built geometry (no native ECharts maze primitive), thoughtful
-          goal/entry markers, consistent minimalist styling -- clearly above library
-          defaults.
+        passed: false
+        comment: Title/subtitle hierarchy in ink and soft ink, rounded line caps give
+          a print-like finish (+1)
       - id: DE-02
         name: Visual Refinement
-        score: 6
+        score: 3
         max: 6
-        passed: true
-        comment: No grid, no spines, generous whitespace, clean typography; the prior
-          top/bottom margin imbalance is now fixed.
+        passed: false
+        comment: START label anchored on the side away from the arrow, hub separated
+          by a page-colored ring (+1)
       - id: DE-03
         name: Data Storytelling
-        score: 4
+        score: 3
         max: 6
-        passed: true
-        comment: Clear visual hierarchy guiding the eye from the green START arrow
-          inward to the green GOAL hub, but no deeper narrative device beyond the
-          color accents.
+        passed: false
+        comment: Green focal accents on START and GOAL guide the eye from the entry
+          to the center (+1)
     spec_compliance:
-      score: 15
+      score: 14
       max: 15
       items:
       - id: SC-01
@@ -147,30 +147,30 @@ review:
         score: 5
         max: 5
         passed: true
-        comment: Correct circular maze with concentric rings and radial passages.
+        comment: Circular maze with concentric rings and radial walls
       - id: SC-02
         name: Required Features
-        score: 4
+        score: 3
         max: 4
-        passed: true
-        comment: Concentric walls, radial dividers, single-solution guarantee, entry/goal
-          markers all present; DIFFICULTY now functionally biases the spanning-tree
-          carve (RING_MOVE_WEIGHT), fixing the prior cosmetic-only label.
+        passed: false
+        comment: Entry, goal, rings, radial walls and one solution present; C4 missed
+          at the hub, where the ring-0 walls are covered down to thin slivers (defect
+          line)
       - id: SC-03
         name: Data Mapping
         score: 3
         max: 3
         passed: true
-        comment: Ring/sector geometry correctly mapped to pixel coordinates via api.coord().
+        comment: Construction-positioned type; geometry maps 1:1 via api.coord on
+          a square box
       - id: SC-04
         name: Title & Legend
         score: 3
         max: 3
         passed: true
-        comment: Title matches the mandated format exactly; no formal legend needed,
-          GOAL/START inline labels serve that role clearly.
+        comment: Title in the required format; no legend needed (N/A)
     data_quality:
-      score: 14
+      score: 15
       max: 15
       items:
       - id: DQ-01
@@ -178,23 +178,21 @@ review:
         score: 6
         max: 6
         passed: true
-        comment: Shows rings, sectors, entry, goal, and guaranteed single path; difficulty-driven
-          passage bias is now implemented in code even though this single shipped
-          scenario uses 'medium'.
+        comment: Rings, sectors, dead ends, long curved corridors, entry and goal
+          all shown
       - id: DQ-02
         name: Realistic Context
-        score: 4
+        score: 5
         max: 5
         passed: true
-        comment: Legitimate puzzle/game-design use case per the spec's Applications
-          section; neutral, non-controversial.
+        comment: A puzzle with stated parameters; neutral
       - id: DQ-03
         name: Appropriate Scale
         score: 4
         max: 4
         passed: true
-        comment: 7 rings and 12 sectors are within the spec's recommended range and
-          produce a well-proportioned, solvable maze.
+        comment: 7 rings, medium difficulty as in the spec example; checked the spanning-tree
+          carve guarantees one path
     code_quality:
       score: 10
       max: 10
@@ -204,61 +202,61 @@ review:
         score: 3
         max: 3
         passed: true
-        comment: The one-line polar() helper was inlined; remaining helpers are justified
-          by genuine graph/geometry complexity.
+        comment: Top-down; small graph/geometry helpers; renderItem is the library
+          callback
       - id: CQ-02
         name: Reproducibility
         score: 2
         max: 2
         passed: true
-        comment: Deterministic seeded RNG (seed=42).
+        comment: Seeded mulberry32, seed 42
       - id: CQ-03
         name: Clean Imports
         score: 2
         max: 2
         passed: true
-        comment: No imports beyond the global echarts/tokens contract.
+        comment: No imports; uses the harness globals only
       - id: CQ-04
         name: Code Elegance
         score: 2
         max: 2
         passed: true
-        comment: Appropriately complex for a hand-built maze; no fake functionality.
+        comment: Appropriate complexity for a hand-generated maze
       - id: CQ-05
         name: Output & API
         score: 1
         max: 1
         passed: true
-        comment: Correct mount-node contract, animation:false set.
+        comment: 'Renders into #container with animation: false; harness saves plot-{theme}.png/html'
     library_mastery:
-      score: 8
+      score: 0
       max: 10
       items:
       - id: LM-01
         name: Idiomatic Usage
-        score: 4
+        score: 0
         max: 5
-        passed: true
-        comment: Custom series with renderItem is the correct idiomatic approach for
-          a plot type with no built-in ECharts primitive.
+        passed: false
+        comment: '0: the file draws the data; the custom series holds only the placeholder
+          [0] (defect line)'
       - id: LM-02
         name: Distinctive Features
-        score: 4
+        score: 0
         max: 5
-        passed: true
-        comment: api.coord()-driven pixel-precise custom rendering is a feature fairly
-          distinctive to ECharts' low-level customization layer.
+        passed: false
+        comment: '0: the file draws the data'
   verdict: APPROVED
+  model: claude-opus-5-5
+  criteria_version: qc-933b623afc.aqr-60cf7fd770.sg-461c4c05fa.lib-567e6a01f7
+  rendered_at: '2026-12-13T20:34:47Z'
+  drawn_by_file: file
 impl_tags:
   dependencies: []
   techniques:
   - patches
-  - annotations
-  - polar-projection
+  - html-export
   patterns:
   - data-generation
-  - iteration-over-groups
   dataprep: []
   styling:
   - minimal-chrome
-  - publication-ready

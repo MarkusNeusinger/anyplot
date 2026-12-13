@@ -1,7 +1,7 @@
 // anyplot.ai
 // manhattan-gwas: Manhattan Plot for GWAS
-// Library: echarts 6.1.0 | JavaScript 22.23.2
-// Quality: 94/100 | Created: 2026-09-05
+// Library: echarts 6.1.0 | JavaScript 22.23.5
+// Quality: 87/100 | Updated: 2026-12-13
 //# anyplot-orientation: landscape
 
 const t = window.ANYPLOT_TOKENS;
@@ -51,43 +51,61 @@ const PEAKS = [
   { chrIdx: 22, frac: 0.2, height: 10.6, width: 1.1 }, // chrX — genome-wide hit
 ];
 
-const GENOME_WIDE = 7.3; // -log10(5e-8)
-const SUGGESTIVE = 5; // -log10(1e-5)
+// Constants: significance thresholds as -log10(p)
+const GENOME_WIDE = 7.3; // p < 5e-8
+const SUGGESTIVE = 5; // p < 1e-5
 
-// --- Build points -------------------------------------------------------------
+// Columns: set these to your data's column names
+const CHROMOSOME = "Chromosome"; // role: chromosome
+const POSITION = "Position (bp)"; // role: position
+const P_VALUE = "P value"; // role: p_value
+
+// Data: replace this block with your own records, one object per row
+const data = CHROMOSOMES.flatMap(([name, lengthMb], idx) => {
+  const peak = PEAKS.find((p) => p.chrIdx === idx);
+  return Array.from({ length: Math.round(lengthMb * 30) }, () => {
+    const posMb = rand() * lengthMb;
+    const dist = peak ? posMb - peak.frac * lengthMb : 0;
+    const boost = peak
+      ? peak.height * Math.exp(-(dist * dist) / (2 * peak.width * peak.width))
+      : 0;
+    const negLogP = Math.min(-Math.log10(rand()) + boost, 20);
+    return {
+      [CHROMOSOME]: name,
+      [POSITION]: Math.round(posMb * 1e6),
+      [P_VALUE]: Math.pow(10, -negLogP),
+    };
+  });
+});
+
+// Plot: reads only data and the constants above
+const chromosomes = [...new Set(data.map((d) => d[CHROMOSOME]))];
 let offset = 0;
-const primaryChr = []; // odd-numbered chromosomes (1, 3, 5, ...) — brand green
-const secondaryChr = []; // even-numbered chromosomes (2, 4, 6, ...) — blue
+const primaryChr = []; // 1st, 3rd, ... chromosome in order — brand green
+const secondaryChr = []; // 2nd, 4th, ... chromosome in order — second palette color
 const significant = []; // genome-wide significant SNPs — matte red
 const tickPositions = [];
 
-CHROMOSOMES.forEach(([, lengthMb], idx) => {
-  const nPoints = Math.round(lengthMb * 30);
-  const peak = PEAKS.find((p) => p.chrIdx === idx);
-  for (let i = 0; i < nPoints; i += 1) {
-    const posMb = rand() * lengthMb;
-    let negLogP = -Math.log10(rand());
-    if (peak) {
-      const dist = posMb - peak.frac * lengthMb;
-      negLogP +=
-        peak.height * Math.exp(-(dist * dist) / (2 * peak.width * peak.width));
-    }
-    negLogP = Math.min(negLogP, 20);
-    const point = [offset + posMb, negLogP];
+chromosomes.forEach((name, idx) => {
+  const rows = data.filter((d) => d[CHROMOSOME] === name);
+  const lengthMb =
+    Math.max(...rows.map((d) => d[POSITION])) / 1e6;
+  rows.forEach((d) => {
+    const negLogP = -Math.log10(d[P_VALUE]);
+    const point = [offset + d[POSITION] / 1e6, negLogP];
     if (negLogP >= GENOME_WIDE) significant.push(point);
     else if (idx % 2 === 0) primaryChr.push(point);
     else secondaryChr.push(point);
-  }
+  });
   tickPositions.push(offset + lengthMb / 2);
   offset += lengthMb;
 });
 
 const totalLength = offset;
 const chrNameByTick = new Map(
-  tickPositions.map((pos, idx) => [pos, CHROMOSOMES[idx][0]]),
+  tickPositions.map((pos, idx) => [pos, chromosomes[idx]]),
 );
 
-// --- Chart --------------------------------------------------------------------
 const chart = echarts.init(document.getElementById("container"));
 
 chart.setOption({
@@ -105,7 +123,7 @@ chart.setOption({
     type: "value",
     min: 0,
     max: totalLength,
-    name: "Chromosome",
+    name: CHROMOSOME,
     nameLocation: "center",
     nameGap: 44,
     nameTextStyle: { color: t.inkSoft, fontSize: 16 },
@@ -136,6 +154,7 @@ chart.setOption({
       type: "scatter",
       data: primaryChr,
       symbolSize: 6,
+      progressive: 0,
       itemStyle: { color: t.palette[0], opacity: 0.75 },
       markLine: {
         symbol: "none",
@@ -147,7 +166,7 @@ chart.setOption({
           position: "insideStartTop",
           align: "left",
           color: t.inkSoft,
-          fontSize: 13,
+          fontSize: 14,
           formatter: "{b}",
           padding: [4, 8],
         },
@@ -170,6 +189,7 @@ chart.setOption({
       type: "scatter",
       data: secondaryChr,
       symbolSize: 6,
+      progressive: 0,
       itemStyle: { color: t.palette[1], opacity: 0.75 },
     },
     {
@@ -177,6 +197,7 @@ chart.setOption({
       type: "scatter",
       data: significant,
       symbolSize: 8,
+      progressive: 0,
       itemStyle: { color: t.palette[4], opacity: 0.95 },
     },
   ],
