@@ -134,7 +134,7 @@ g.append("text")
   .attr("y", ih + 62)
   .attr("text-anchor", "middle")
   .attr("fill", t.inkSoft)
-  .style("font-size", "14px")
+  .style("font-size", "16px")
   .text("Satisfaction Score (0–100)");
 
 // Legend (horizontal, centered below the title)
