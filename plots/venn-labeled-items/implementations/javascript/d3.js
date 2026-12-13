@@ -1,7 +1,7 @@
 // anyplot.ai
 // venn-labeled-items: Chartgeist-Style Venn Diagram with Labeled Items
 // Library: d3 7.9.2 | JavaScript 22.23.5
-// Quality: 83/100 | Updated: 2026-12-13
+// Quality: 85/100 | Updated: 2026-12-13
 //# anyplot-orientation: square
 
 const t = window.ANYPLOT_TOKENS;
@@ -17,8 +17,8 @@ const ZONE_CENTROIDS = {
   "100": [600, 314],
   "010": [878, 800],
   "001": [322, 800],
-  "110": [730, 566],
-  "101": [470, 566],
+  "110": [765, 560],
+  "101": [435, 560],
   "011": [600, 840],
   "111": [600, 638],
   "000": [975, 360],
