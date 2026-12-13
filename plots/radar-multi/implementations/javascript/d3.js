@@ -1,33 +1,43 @@
 // anyplot.ai
 // radar-multi: Multi-Series Radar Chart
-// Library: d3 7.9.0 | JavaScript 22.23.2
-// Quality: 93/100 | Created: 2026-08-20
+// Library: d3 7.9.2 | JavaScript 22.23.5
+// Quality: 89/100 | Updated: 2026-12-13
 
 //# anyplot-orientation: square
 const t = window.ANYPLOT_TOKENS;
 const { width, height } = window.ANYPLOT_SIZE;
 
-// --- Data (in-memory, deterministic) ----------------------------------------
-// Wireless headphone models scored 0-100 across shared review criteria.
-const axes = [
-  "Sound Quality",
-  "Battery Life",
-  "Comfort",
-  "Noise Cancel.",
-  "Build Quality",
-  "Value",
-];
+// Columns: set these to your data's column names
+const CATEGORY = "Criterion"; // role: category
+const VALUE = "Score (0–100)"; // role: value
+const SERIES = "Headphone model"; // role: series
 
-const series = [
-  { name: "Aria Pro", values: [88, 76, 82, 91, 79, 62] },
-  { name: "Sonic Wave", values: [72, 94, 68, 58, 71, 85] },
-  { name: "Bass Nova", values: [65, 60, 90, 74, 88, 70] },
-];
+// Data: wireless headphone models scored 0-100 across shared review criteria
+const scores = {
+  "Aria Pro": [88, 76, 82, 91, 79, 62],
+  "Sonic Wave": [72, 94, 68, 58, 71, 85],
+  "Bass Nova": [65, 60, 90, 74, 88, 70],
+};
+const criteria = ["Sound Quality", "Battery Life", "Comfort", "Noise Cancel.", "Build Quality", "Value"];
+const data = Object.entries(scores).flatMap(([model, values]) =>
+  criteria.map((c, i) => ({ [SERIES]: model, [CATEGORY]: c, [VALUE]: values[i] }))
+);
+
+// Plot: reads only data and the constants above
+const axes = Array.from(new Set(data.map((d) => d[CATEGORY])));
+const seriesNames = Array.from(new Set(data.map((d) => d[SERIES])));
+const series = seriesNames.map((name) => ({
+  name,
+  values: axes.map((a) => {
+    const row = data.find((d) => d[SERIES] === name && d[CATEGORY] === a);
+    return row ? row[VALUE] : null;
+  }),
+}));
 
 const n = axes.length;
 const angleSlice = (2 * Math.PI) / n;
-const maxValue = 100;
-const levels = [20, 40, 60, 80, 100];
+const maxValue = Math.ceil(d3.max(data, (d) => d[VALUE]) / 20) * 20;
+const levels = d3.range(20, maxValue + 1, 20);
 
 // --- Layout -------------------------------------------------------------
 const cx = width / 2;
@@ -35,7 +45,7 @@ const cy = height / 2;
 const radius = Math.min(width, height) / 2 - 180;
 
 const radiusScale = d3.scaleLinear().domain([0, maxValue]).range([0, radius]);
-const color = d3.scaleOrdinal().domain(series.map((s) => s.name)).range(t.palette);
+const color = d3.scaleOrdinal().domain(seriesNames).range(t.palette);
 
 // Emphasize the highest-scoring series as a visual focal point among the
 // overlapping polygons, computed from the data rather than hardcoded.
@@ -76,19 +86,19 @@ gridGroup
   .attr("text-anchor", "middle")
   .attr("dominant-baseline", "middle")
   .attr("fill", t.inkSoft)
-  .style("font-size", "12px")
+  .style("font-size", "14px")
   .text((d) => d);
 
 g.append("text")
   .attr("class", "level-caption")
-  .attr("x", (radius + 20) * levelLabelCos)
-  .attr("y", (radius + 20) * levelLabelSin)
+  .attr("x", (radius + 24) * levelLabelCos)
+  .attr("y", (radius + 24) * levelLabelSin)
   .attr("text-anchor", "middle")
   .attr("dominant-baseline", "middle")
   .attr("fill", t.inkSoft)
-  .style("font-size", "11px")
+  .style("font-size", "14px")
   .style("font-style", "italic")
-  .text("Score (0–100)");
+  .text(VALUE);
 
 g.append("g")
   .selectAll("line")
@@ -124,6 +134,7 @@ g.append("g")
 // --- Data polygons --------------------------------------------------------
 const radarLine = d3
   .lineRadial()
+  .defined((d) => d != null)
   .angle((d, i) => i * angleSlice)
   .radius((d) => radiusScale(d))
   .curve(d3.curveLinearClosed);
@@ -151,13 +162,24 @@ seriesGroup
   .each(function (d) {
     d3.select(this)
       .selectAll("circle")
-      .data(d.values)
+      .data(d.values.map((v, i) => ({ v, i })).filter((p) => p.v != null))
       .join("circle")
-      .attr("cx", (v, i) => radiusScale(v) * Math.cos(axisAngle(i)))
-      .attr("cy", (v, i) => radiusScale(v) * Math.sin(axisAngle(i)))
+      .attr("cx", (p) => radiusScale(p.v) * Math.cos(axisAngle(p.i)))
+      .attr("cy", (p) => radiusScale(p.v) * Math.sin(axisAngle(p.i)))
       .attr("r", d.name === topSeriesName ? 7 : 5.5)
       .attr("stroke", t.pageBg)
       .attr("stroke-width", 1.5);
+  });
+
+// Level labels sit above the polygons, with a page-colored halo so crossing edges never cut a digit
+gridGroup
+  .selectAll(".level-label")
+  .attr("paint-order", "stroke")
+  .attr("stroke", t.pageBg)
+  .attr("stroke-width", 5)
+  .attr("stroke-linejoin", "round")
+  .each(function () {
+    g.node().appendChild(this);
   });
 
 // --- Legend -----------------------------------------------------------------
@@ -187,7 +209,7 @@ legendItems
   .attr("x", 26)
   .attr("y", 0)
   .attr("fill", t.ink)
-  .style("font-size", "15px")
+  .style("font-size", "16px")
   .text((d) => d.name);
 
 // --- Title ------------------------------------------------------------------
