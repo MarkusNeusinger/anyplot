@@ -1,7 +1,7 @@
 // anyplot.ai
 // gauge-activity-rings: Activity Rings Progress Chart
 // Library: d3 7.9.2 | JavaScript 22.23.5
-// Quality: 83/100 | Updated: 2026-12-13
+// Quality: 84/100 | Updated: 2026-12-13
 //# anyplot-orientation: square
 
 const t = window.ANYPLOT_TOKENS;
@@ -26,12 +26,12 @@ const colors = rings.map((_, i) => t.palette[i % t.palette.length]);
 
 // --- Layout -----------------------------------------------------------------
 const cx     = width / 2;
-const cy     = Math.round(height * 0.48);
-const outerR  = Math.round(width * 0.25);    // 300px outermost ring radius
+const cy     = Math.round(height * 0.47);
+const outerR  = Math.round(width * 0.31);    // 372px outermost ring radius
 const n       = rings.length;
 // ring spacing shrinks only when many rings would reach the center
-const step    = Math.min(Math.round(width * 0.0708), (outerR - width * 0.09) / Math.max(n - 1, 1)); // 85px center-to-center
-const strokeW = Math.min(Math.round(width * 0.05), step * 0.7);  // 60px track width at 1200 CSS px
+const step    = Math.min(Math.round(width * 0.0885), (outerR - width * 0.11) / Math.max(n - 1, 1)); // 106px center-to-center
+const strokeW = Math.min(Math.round(width * 0.0625), step * 0.7);  // 75px track width at 1200 CSS px
 const radii   = rings.map((_, i) => outerR - i * step);
 
 const START = -Math.PI / 2; // 12 o'clock position
