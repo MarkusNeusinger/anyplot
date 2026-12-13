@@ -5,37 +5,42 @@
 
 const t = window.ANYPLOT_TOKENS;
 
-// --- Data (in-memory, deterministic LCG — no Math.random) -------------------
-function makeLcg(seed) {
-  let state = seed >>> 0;
-  return function rng() {
+// Columns: set these to your data's column names
+const WAIT_TIME = "Wait Time (minutes)"; // role: values
+const LOCATION = "Location"; // role: group
+
+// Data: replace this block with your own records, one object per row
+const data = (() => {
+  const rows = [];
+  // seeded LCG: the browser has no seeded Math.random
+  let state = 42;
+  const rng = () => {
     state = (Math.imul(state, 1664525) + 1013904223) >>> 0;
     return state / 4294967296;
   };
-}
-
-function randomNormal(rng) {
-  const u1 = Math.max(rng(), 1e-9);
-  const u2 = rng();
-  return Math.sqrt(-2 * Math.log(u1)) * Math.cos(2 * Math.PI * u2);
-}
-
-function sampleWaitTimes(rng, mean, stdDev, count) {
-  const samples = [];
-  for (let i = 0; i < count; i++) {
-    samples.push(Math.max(0.2, mean + stdDev * randomNormal(rng)));
+  const randomNormal = () => {
+    const u1 = Math.max(rng(), 1e-9);
+    const u2 = rng();
+    return Math.sqrt(-2 * Math.log(u1)) * Math.cos(2 * Math.PI * u2);
+  };
+  const scenarios = [
+    ["Downtown", 4.0, 1.4],
+    ["Uptown", 6.5, 1.8],
+    ["Suburban", 9.0, 2.2],
+  ];
+  for (const [name, mean, stdDev] of scenarios) {
+    for (let i = 0; i < 500; i++) {
+      rows.push({ [WAIT_TIME]: Math.max(0.2, mean + stdDev * randomNormal()), [LOCATION]: name });
+    }
   }
-  return samples;
-}
+  return rows;
+})();
 
-const rng = makeLcg(42);
-const waitTimesDowntown = sampleWaitTimes(rng, 4.0, 1.4, 500);
-const waitTimesUptown = sampleWaitTimes(rng, 6.5, 1.8, 500);
-const waitTimesSuburban = sampleWaitTimes(rng, 9.0, 2.2, 500);
-
-const allWaitTimes = [...waitTimesDowntown, ...waitTimesUptown, ...waitTimesSuburban];
-const rangeMin = Math.min(...allWaitTimes);
-const rangeMax = Math.max(...allWaitTimes);
+// Plot: reads only data and the constants above
+const groups = [...new Set(data.map((d) => d[LOCATION]))];
+const waitTimes = data.map((d) => d[WAIT_TIME]).filter((v) => v != null);
+const rangeMin = waitTimes.reduce((a, b) => Math.min(a, b), Infinity);
+const rangeMax = waitTimes.reduce((a, b) => Math.max(a, b), -Infinity);
 const binCount = 14;
 const binWidth = (rangeMax - rangeMin) / binCount;
 const binLabels = Array.from({ length: binCount }, (_, i) => {
@@ -44,25 +49,18 @@ const binLabels = Array.from({ length: binCount }, (_, i) => {
   return `${lo.toFixed(1)}–${hi.toFixed(1)}`;
 });
 
-function binFrequencies(values) {
+const frequencies = groups.map((group) => {
   const counts = new Array(binCount).fill(0);
-  for (const value of values) {
-    let idx = Math.floor((value - rangeMin) / binWidth);
-    if (idx >= binCount) idx = binCount - 1;
-    if (idx < 0) idx = 0;
+  for (const d of data) {
+    if (d[LOCATION] !== group || d[WAIT_TIME] == null) continue;
+    const idx = Math.min(binCount - 1, Math.max(0, Math.floor((d[WAIT_TIME] - rangeMin) / binWidth)));
     counts[idx]++;
   }
   return counts;
-}
+});
 
-const frequenciesDowntown = binFrequencies(waitTimesDowntown);
-const frequenciesUptown = binFrequencies(waitTimesUptown);
-const frequenciesSuburban = binFrequencies(waitTimesSuburban);
-
-// --- Init ---------------------------------------------------------------
 const chart = echarts.init(document.getElementById("container"));
 
-// --- Option ---------------------------------------------------------------
 chart.setOption({
   animation: false,
   color: t.palette,
@@ -74,7 +72,7 @@ chart.setOption({
     textStyle: { color: t.ink, fontSize: 22, fontWeight: 500 },
   },
   legend: {
-    data: ["Downtown", "Uptown", "Suburban"],
+    data: groups,
     top: 76,
     textStyle: { color: t.inkSoft, fontSize: 16 },
   },
@@ -94,7 +92,7 @@ chart.setOption({
   xAxis: {
     type: "category",
     data: binLabels,
-    name: "Wait Time (minutes)",
+    name: WAIT_TIME,
     nameLocation: "middle",
     nameGap: 54,
     nameTextStyle: { color: t.ink, fontSize: 16 },
@@ -114,36 +112,18 @@ chart.setOption({
     axisTick: { show: false },
     splitLine: { lineStyle: { color: t.grid } },
   },
-  series: [
-    {
-      name: "Downtown",
-      type: "bar",
-      stack: "total",
-      data: frequenciesDowntown,
-      itemStyle: { color: t.palette[0], borderColor: t.pageBg, borderWidth: 1 },
-      emphasis: { focus: "series" },
-      barCategoryGap: "0%",
+  series: groups.map((group, i) => ({
+    name: group,
+    type: "bar",
+    stack: "total",
+    data: frequencies[i],
+    barCategoryGap: "0%",
+    itemStyle: {
+      color: t.palette[i],
+      borderColor: t.pageBg,
+      borderWidth: 1,
+      ...(i === groups.length - 1 ? { borderRadius: [6, 6, 0, 0] } : {}),
     },
-    {
-      name: "Uptown",
-      type: "bar",
-      stack: "total",
-      data: frequenciesUptown,
-      itemStyle: { color: t.palette[1], borderColor: t.pageBg, borderWidth: 1 },
-      emphasis: { focus: "series" },
-    },
-    {
-      name: "Suburban",
-      type: "bar",
-      stack: "total",
-      data: frequenciesSuburban,
-      itemStyle: {
-        color: t.palette[2],
-        borderColor: t.pageBg,
-        borderWidth: 1,
-        borderRadius: [6, 6, 0, 0],
-      },
-      emphasis: { focus: "series" },
-    },
-  ],
+    emphasis: { focus: "series" },
+  })),
 });
