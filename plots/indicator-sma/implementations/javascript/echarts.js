@@ -5,7 +5,14 @@
 
 const t = window.ANYPLOT_TOKENS;
 
-// --- Data (in-memory, deterministic) ----------------------------------------
+// Columns: set these to your data's column names
+const DATE = "Date"; // role: date
+const CLOSE = "Close"; // role: close
+const SMA_SHORT = "SMA 20"; // role: sma_short
+const SMA_MEDIUM = "SMA 50"; // role: sma_medium
+const SMA_LONG = "SMA 200"; // role: sma_long
+
+// Seeded generator and moving average, used by the Data block
 function lcg(seed) {
   let state = seed;
   return () => {
@@ -13,31 +20,6 @@ function lcg(seed) {
     return state / 4294967296;
   };
 }
-const rand = lcg(42);
-
-const numPeriods = 460; // ~1.8 trading years of business days
-const dates = [];
-const cursor = new Date("2023-01-02T00:00:00Z");
-while (dates.length < numPeriods) {
-  const day = cursor.getUTCDay();
-  if (day !== 0 && day !== 6) dates.push(new Date(cursor));
-  cursor.setUTCDate(cursor.getUTCDate() + 1);
-}
-
-// Three regimes so the SMAs actually cross: a steady climb (SMA200 builds
-// history), a sustained slide (death cross: fast SMAs fall below SMA200),
-// then a recovery rally (golden cross: fast SMAs climb back above SMA200).
-let price = 140;
-const close = dates.map((_, i) => {
-  let drift;
-  if (i < 220) drift = 0.32; // climb
-  else if (i < 340) drift = -0.34; // slide
-  else drift = 0.4; // recovery rally
-  const noise = (rand() - 0.5) * 3.6;
-  price = Math.max(30, price + drift + noise);
-  return Number(price.toFixed(2));
-});
-
 function sma(values, window) {
   return values.map((_, i) => {
     if (i < window - 1) return null;
@@ -47,37 +29,53 @@ function sma(values, window) {
   });
 }
 
-const smaShort = sma(close, 20);
-const smaMedium = sma(close, 50);
-const smaLong = sma(close, 200);
-
-const toSeries = (values) => dates.map((date, i) => [date.getTime(), values[i]]);
-const closeSeries = toSeries(close);
-const smaShortSeries = toSeries(smaShort);
-const smaMediumSeries = toSeries(smaMedium);
-const smaLongSeries = toSeries(smaLong);
-
-// Flag SMA20/SMA200 crossovers (golden cross = short overtakes long) to
-// annotate with a markLine — an ECharts-distinctive touch that also makes
-// the crossover behavior the spec calls out easy to read at a glance.
-const crossovers = [];
-for (let i = 1; i < dates.length; i++) {
-  if (smaShort[i - 1] === null || smaLong[i - 1] === null || smaShort[i] === null || smaLong[i] === null) continue;
-  const prevDiff = smaShort[i - 1] - smaLong[i - 1];
-  const currDiff = smaShort[i] - smaLong[i];
-  if (prevDiff <= 0 && currDiff > 0) {
-    crossovers.push({ time: dates[i].getTime(), label: "Golden Cross" });
-  } else if (prevDiff >= 0 && currDiff < 0) {
-    crossovers.push({ time: dates[i].getTime(), label: "Death Cross" });
+// Data: replace this block with your own records, one object per row
+const data = (() => {
+  const rand = lcg(42);
+  const days = [];
+  const cursor = new Date("2023-01-02T00:00:00Z");
+  while (days.length < 460) {
+    const wd = cursor.getUTCDay();
+    if (wd !== 0 && wd !== 6) days.push(cursor.toISOString().slice(0, 10));
+    cursor.setUTCDate(cursor.getUTCDate() + 1);
   }
+  // Three regimes so the SMAs cross: climb, slide, recovery rally
+  let price = 140;
+  const close = days.map((_, i) => {
+    const drift = i < 220 ? 0.32 : i < 340 ? -0.34 : 0.4;
+    price = Math.max(30, price + drift + (rand() - 0.5) * 3.6);
+    return Number(price.toFixed(2));
+  });
+  const s20 = sma(close, 20);
+  const s50 = sma(close, 50);
+  const s200 = sma(close, 200);
+  return days.map((day, i) => ({
+    [DATE]: day,
+    [CLOSE]: close[i],
+    [SMA_SHORT]: s20[i],
+    [SMA_MEDIUM]: s50[i],
+    [SMA_LONG]: s200[i],
+  }));
+})();
+
+// Plot: reads only data and the constants above
+const toSeries = (col) => data.map((d) => [new Date(d[DATE]).getTime(), d[col]]);
+
+// Golden cross: 50-period SMA rises above the 200-period SMA; death cross: the reverse
+const crossovers = [];
+for (let i = 1; i < data.length; i++) {
+  const [a0, b0, a1, b1] = [data[i - 1][SMA_MEDIUM], data[i - 1][SMA_LONG], data[i][SMA_MEDIUM], data[i][SMA_LONG]];
+  if ([a0, b0, a1, b1].some((v) => v == null)) continue;
+  const time = new Date(data[i][DATE]).getTime();
+  if (a0 - b0 <= 0 && a1 - b1 > 0) crossovers.push({ name: "Golden Cross", xAxis: time });
+  else if (a0 - b0 >= 0 && a1 - b1 < 0) crossovers.push({ name: "Death Cross", xAxis: time });
 }
 
-// --- Init --------------------------------------------------------------------
 const chart = echarts.init(document.getElementById("container"));
 
-// --- Option --------------------------------------------------------------------
 chart.setOption({
   animation: false,
+  useUTC: true,
   backgroundColor: "transparent",
   color: t.palette,
   title: {
@@ -86,7 +84,7 @@ chart.setOption({
     textStyle: { color: t.ink, fontSize: 22, fontWeight: 500 },
   },
   legend: {
-    data: ["Close", "SMA 20", "SMA 50", "SMA 200"],
+    data: [CLOSE, SMA_SHORT, SMA_MEDIUM, SMA_LONG],
     top: 56,
     textStyle: { color: t.inkSoft, fontSize: 14 },
   },
@@ -113,45 +111,45 @@ chart.setOption({
   },
   series: [
     {
-      name: "Close",
+      name: CLOSE,
       type: "line",
-      data: closeSeries,
+      data: toSeries(CLOSE),
       showSymbol: false,
       lineStyle: { color: t.ink, width: 1.75, opacity: 0.75 },
       itemStyle: { color: t.ink, opacity: 0.75 },
       z: 1,
     },
     {
-      name: "SMA 20",
+      name: SMA_SHORT,
       type: "line",
-      data: smaShortSeries,
+      data: toSeries(SMA_SHORT),
       showSymbol: false,
       connectNulls: false,
       lineStyle: { color: t.palette[0], width: 3 },
       itemStyle: { color: t.palette[0] },
       z: 3,
-      markLine: {
-        symbol: "none",
-        animation: false,
-        label: { color: t.inkSoft, fontSize: 12, formatter: "{b}" },
-        lineStyle: { color: t.inkSoft, type: "dashed", width: 1.5 },
-        data: crossovers.map((c) => ({ name: c.label, xAxis: c.time })),
-      },
     },
     {
-      name: "SMA 50",
+      name: SMA_MEDIUM,
       type: "line",
-      data: smaMediumSeries,
+      data: toSeries(SMA_MEDIUM),
       showSymbol: false,
       connectNulls: false,
       lineStyle: { color: t.palette[1], width: 2.5 },
       itemStyle: { color: t.palette[1] },
       z: 2,
+      markLine: {
+        symbol: "none",
+        animation: false,
+        label: { color: t.inkSoft, fontSize: 12, formatter: "{b}" },
+        lineStyle: { color: t.inkSoft, type: "dashed", width: 1.5 },
+        data: crossovers,
+      },
     },
     {
-      name: "SMA 200",
+      name: SMA_LONG,
       type: "line",
-      data: smaLongSeries,
+      data: toSeries(SMA_LONG),
       showSymbol: false,
       connectNulls: false,
       lineStyle: { color: t.palette[2], width: 2.5 },
