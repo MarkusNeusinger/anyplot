@@ -1,7 +1,7 @@
 """anyplot.ai
 map-tile-background: Map with Tile Background
 Library: altair 6.3.0 | Python 3.14.10
-Quality: 85/100 | Updated: 2026-12-13
+Quality: pending | Updated: 2026-12-13
 """
 
 import os
