@@ -2,9 +2,9 @@ library: echarts
 language: javascript
 specification_id: heatmap-basic
 created: '2026-06-02T23:46:48Z'
-updated: '2026-12-01T03:09:14Z'
+updated: '2026-12-13T18:36:42Z'
 generated_by: claude-sonnet
-workflow_run: 46565668883
+workflow_run: 49147206508
 issue: 691
 language_version: 22.23.5
 library_version: 6.1.0
@@ -12,35 +12,37 @@ preview_url_light: https://storage.googleapis.com/anyplot-images/plots/heatmap-b
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/heatmap-basic/javascript/echarts/plot-dark.png
 preview_html_light: https://storage.googleapis.com/anyplot-images/plots/heatmap-basic/javascript/echarts/plot-light.html
 preview_html_dark: https://storage.googleapis.com/anyplot-images/plots/heatmap-basic/javascript/echarts/plot-dark.html
-quality_score: 84
+quality_score: 86
 review:
   strengths:
   - Native ECharts heatmap series on two category axes with inverse y-axis and visualMap
     as the colormap
   - Imprint diverging fields ramp (t.divFields) sampled with the prescribed rampAt
-    helper; the midpoint on 0 reads as the page color in both themes
-  - Color bar titled 'Correlation (r)' with round signed ticks at −1, −0.5, 0, +0.5,
-    +1, built from a second ECharts grid and value axis aligned to the visualMap
+    helper, symmetric around 0 so the midpoint reads as the page color in both themes
+  - Color bar titled from the VALUE constant with round signed ticks at −1, −0.5,
+    0, +0.5, +1, built from a second ECharts grid and value axis aligned to the visualMap
   - In-cell values with an ECharts text halo (textBorderColor/textBorderWidth) stay
     legible on every fill in both themes
   - Features ordered into semantic blocks so the engagement cluster and the negative
     Churn row emerge
   weaknesses:
-  - 'Suggestion: a 1.5–2 px textBorderWidth would make the in-cell halo less chunky
-    on the saturated diagonal cells.'
   - 'Suggestion: the in-cell values use an ASCII hyphen (-0.12) while the color-bar
     ticks use a true minus (−0.5); one sign glyph for both would read more consistently.'
+  - 'Suggestion: a small stray tick mark sits at the lower left end of the color bar
+    (near −1.0) in both renders; hiding that axis tick would clean the bar''s edge.'
+  - 'Suggestion: a 1.5–2 px textBorderWidth would make the in-cell halo less chunky
+    on the saturated diagonal cells.'
   image_description: |-
     Light render (plot-light.png):
-      Background: warm off-white #FAF8F1 (transparent ECharts canvas over the page).
+      Background: warm off-white #FAF8F1 (transparent ECharts canvas over the page); square 2400x2400.
       Chrome: title 'heatmap-basic · javascript · echarts · anyplot.ai' centered in dark ink; row labels Age … Churn at left, column labels rotated 35° below, dark grey and readable; vertical color bar at right titled 'Correlation (r)' with ticks +1.0, +0.5, 0.0, −0.5, −1.0.
-      Data: 12x12 correlation matrix; blue for positive, matte red for negative, near-zero cells fade toward the page color; diagonal 1.00 in deep blue; 2 px page-colored gutters; in-cell values to 2 decimals, dark text with a cream halo.
+      Data: 12x12 correlation matrix tiled with 2 px page-colored gutters; Imprint diverging fields ramp, matte red for negative, blue for positive, near-zero cells fading to the page color; diagonal 1.00 in deep blue; in-cell values to 2 decimals in dark ink with a cream halo, readable on every fill. No categorical series.
       Legibility verdict: PASS
 
     Dark render (plot-dark.png):
       Background: warm near-black #1A1A17.
       Chrome: title, row/column labels, color-bar title and ticks in light ink, all readable; no dark-on-dark text.
-      Data: same matrix; the diverging ramp uses the dark fields stops (midpoint = page color), so near-zero cells recede and ±1 cells read saturated blue/red; in-cell values light with a dark halo, readable on every cell.
+      Data: same matrix and layout; the diverging ramp uses the dark fields stops (midpoint = page color), so near-zero cells recede and ±1 cells read saturated blue/red; in-cell values light with a dark halo, readable on every cell.
       Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
@@ -53,8 +55,8 @@ review:
         max: 8
         passed: true
         comment: Title 26 px, row/column labels 16 px, in-cell values 14 px with a
-          page-colored halo, color-bar ticks 14 px and title 16 px; all readable at
-          full size in both themes
+          page-colored halo (textBorderColor), color-bar ticks 14 px and title 16
+          px; all readable at full size in both themes
       - id: VQ-02
         name: No Overlap
         score: 6
@@ -74,15 +76,15 @@ review:
         score: 2
         max: 2
         passed: true
-        comment: Red-blue diverging ramp is CVD-safe; values are also printed in each
+        comment: Red-blue diverging ramp is CVD-safe; values also printed in each
           cell
       - id: VQ-05
         name: Layout & Canvas
         score: 4
         max: 4
         passed: true
-        comment: Square 2400x2400 canvas; the matrix fills most of it with the color
-          bar at right; nothing cut off
+        comment: Square 2400x2400 canvas; matrix fills most of it with the color bar
+          at right; nothing cut off
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
@@ -94,28 +96,26 @@ review:
         score: 2
         max: 2
         passed: true
-        comment: 'Imprint diverging fields ramp (t.divFields) red → theme midpoint
-          → blue, centered on 0; page backgrounds #FAF8F1 / #1A1A17; both renders
-          theme-correct'
+        comment: 'Imprint diverging fields ramp (t.divFields) centered on 0; backgrounds
+          #FAF8F1 / #1A1A17; both renders theme-correct'
     design_excellence:
-      score: 9
+      score: 10
       max: 20
       items:
       - id: DE-01
         name: Aesthetic Sophistication
-        score: 4
+        score: 5
         max: 8
         passed: false
-        comment: Clear typographic hierarchy (26 px title, 16 px labels, 14 px values);
-          the style-guide baseline, nothing beyond it
+        comment: 'Raised one: signed color-bar tick formatter (+1.0 / −0.5 with a
+          true minus) and a light-weight title chosen beyond the baseline'
       - id: DE-02
         name: Visual Refinement
         score: 3
         max: 6
         passed: false
-        comment: Raised for page-colored 2 px cell gutters doubling as the grid, axis
-          ticks and split lines removed so labels sit flush on their cells with consistent
-          14 px margins
+        comment: 'Raised one: page-colored 2 px gutters double as the grid, axis ticks
+          removed so labels sit flush on their cells'
       - id: DE-03
         name: Data Storytelling
         score: 2
@@ -140,14 +140,14 @@ review:
         max: 4
         passed: true
         comment: Diverging colormap, in-cell values, color bar, logical ordering (Notes);
-          C1, C2, C3, C5, C6 met
+          C1, C2, C3 (halo carries labels on every fill), C5, C6 met
       - id: SC-03
         name: Data Mapping
         score: 3
         max: 3
         passed: true
-        comment: Rows/columns correct, all 144 cells shown; the color bar carries
-          round ticks at −1, −0.5, 0, +0.5, +1 aligned to the bar
+        comment: Rows/columns correct, all 144 cells shown; color bar ticks at −1,
+          −0.5, 0, +0.5, +1 aligned to the bar
       - id: SC-04
         name: Title & Legend
         score: 3
@@ -178,7 +178,7 @@ review:
         max: 4
         passed: true
         comment: 'Checked in code: matrix symmetric, diagonal 1.00, all values in
-          [-1, 1]; visualMap min/max -1/1'
+          [-1, 1]; color range symmetric ±1. No Check values in the spec'
     code_quality:
       score: 10
       max: 10
@@ -188,8 +188,9 @@ review:
         score: 3
         max: 3
         passed: true
-        comment: 'Top to bottom: data, ramp sampling, init, setOption; no entry-point
-          function; rampAt is the library prompt''s helper'
+        comment: 'Top to bottom: column constants, Data block ending in const data,
+          plot-side derivation, ramp sampling, init, setOption; no entry-point function;
+          rampAt is the library prompt''s helper'
       - id: CQ-02
         name: Reproducibility
         score: 2
@@ -207,9 +208,8 @@ review:
         score: 2
         max: 2
         passed: true
-        comment: Second grid with a hidden x value axis and a visible y value axis
-          puts ticks beside the visualMap, which has no tick option of its own; no
-          surplus code
+        comment: Second grid with a value axis labels the visualMap, which has no
+          tick option; rampAt is the library prompt's helper; no surplus code
       - id: CQ-05
         name: Output & API
         score: 1
@@ -218,16 +218,17 @@ review:
         comment: Mount-node contract honored, animation:false, finished event sets
           __anyplotReady
     library_mastery:
-      score: 5
+      score: 6
       max: 10
       items:
       - id: LM-01
         name: Idiomatic Usage
-        score: 3
+        score: 4
         max: 5
         passed: false
         comment: Native heatmap series on two category axes with inverse y, visualMap
-          as colormap, [x, y, value] triples
+          as colormap, [x, y, value] triples, multi-grid composition for the color-bar
+          axis
       - id: LM-02
         name: Distinctive Features
         score: 2
@@ -237,17 +238,17 @@ review:
           values legible on any fill
   verdict: APPROVED
   model: claude-opus-5-5
-  criteria_version: qc-5ab8f49b1a.aqr-60cf7fd770.sg-461c4c05fa.lib-0a49a9de81
-  rendered_at: '2026-12-01T03:06:07Z'
+  criteria_version: qc-933b623afc.aqr-60cf7fd770.sg-461c4c05fa.lib-567e6a01f7
+  rendered_at: '2026-12-13T18:33:40Z'
 impl_tags:
   dependencies: []
   techniques:
   - colorbar
   - annotations
-  - custom-colormap
   patterns:
   - matrix-construction
   dataprep:
   - correlation-matrix
   styling:
-  - publication-ready
+  - custom-colormap
+  - edge-highlighting
