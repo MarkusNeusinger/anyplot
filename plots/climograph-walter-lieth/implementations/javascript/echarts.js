@@ -45,17 +45,31 @@ const annualPrecip = precip.reduce((a, b) => a + b, 0);
 
 // Dynamic y-axis range: at least 50 on top (extended for perhumid months), frost zone below 0
 const yMax = Math.max(50, ...precipNorm.map(p => Math.ceil(p / 10) * 10));
-const yMin = Math.min(-10, Math.floor(Math.min(...temp) / 10) * 10);
+// (a frost band below 0 °C is only reserved when some month is below freezing)
+const yMin = Math.min(0, Math.floor(Math.min(...temp) / 10) * 10);
+
+// Fill points on a numeric month axis (0 = first month): the 12 months plus every
+// place where the curves cross each other or the 100 mm line, so each fill ends at the crossing
+const fillPts = [];
+temp.forEach((T, i) => {
+  fillPts.push({ x: i, T, P: precipNorm[i] });
+  if (i === temp.length - 1) return;
+  const T1 = temp[i + 1], P0 = precipNorm[i], P1 = precipNorm[i + 1];
+  const fs = [(P0 - T) / ((P0 - T) - (P1 - T1)), (P0 - PERHUMID_Y) / (P0 - P1)]
+    .filter(f => f > 0 && f < 1).sort((a, b) => a - b);
+  fs.forEach(f => fillPts.push({ x: i + f, T: T + f * (T1 - T), P: P0 + f * (P1 - P0) }));
+});
+const pairs = fn => fillPts.map(p => [p.x, fn(p)]);
 
 // Band fill data: humid where P_norm > T (blue), arid where T > P_norm (red)
-const humidBase = temp.map((T, i) => Math.min(T, precipNorm[i]));
-const humidFill = temp.map((T, i) => Math.max(0, precipNorm[i] - T));
-const aridBase  = precipNorm.map((P, i) => Math.min(temp[i], P));
-const aridFill  = temp.map((T, i) => Math.max(0, T - precipNorm[i]));
+const humidBase = pairs(p => Math.min(p.T, p.P));
+const humidFill = pairs(p => Math.max(0, p.P - p.T));
+const aridBase  = pairs(p => Math.min(p.T, p.P));
+const aridFill  = pairs(p => Math.max(0, p.T - p.P));
 
 // Perhumid zone fill: solid blue for the compressed zone above 100 mm
-const perhumidBase = precipNorm.map(p => Math.min(p, PERHUMID_Y));
-const perhumidFill = precip.map((p, i) => p > PERHUMID_MM ? precipNorm[i] - PERHUMID_Y : 0);
+const perhumidBase = pairs(p => Math.min(p.P, PERHUMID_Y));
+const perhumidFill = pairs(p => Math.max(0, p.P - PERHUMID_Y));
 
 // Theme-adaptive fill opacities — increase in dark mode to compensate for low contrast on #1A1A17
 const HUMID_OPACITY = isDark ? 0.45 : 0.28;
@@ -70,8 +84,8 @@ const PRECIP_COLOR = '#4467A3'; // Imprint palette[2] blue — water/precipitati
 const frostAreas = months.reduce((acc, m, i) => {
   if (temp[i] < 0) {
     acc.push([
-      { xAxis: m, yAxis: yMin },
-      { xAxis: m, yAxis: 0 }
+      { xAxis: Math.max(0, i - 0.5), yAxis: yMin },
+      { xAxis: Math.min(months.length - 1, i + 0.5), yAxis: 0 }
     ]);
   }
   return acc;
@@ -116,10 +130,9 @@ chart.setOption({
   grid: { left: 95, right: 100, top: 135, bottom: 65 },
 
   xAxis: {
-    type: 'category',
-    data: months,
-    boundaryGap: false,
-    axisLabel: { color: t.inkSoft, fontSize: 14 },
+    type: 'value',
+    min: 0, max: months.length - 1, interval: 1,
+    axisLabel: { color: t.inkSoft, fontSize: 14, formatter: v => months[Math.round(v)] },
     axisLine: { lineStyle: { color: t.inkSoft } },
     axisTick: { show: false },
     splitLine: { show: false }
@@ -132,12 +145,12 @@ chart.setOption({
       name: TEMPERATURE,
       nameLocation: 'middle',
       nameGap: 60,
-      nameTextStyle: { color: TEMP_COLOR, fontSize: 14 },
+      nameTextStyle: { color: t.inkSoft, fontSize: 16 },
       position: 'left',
       min: yMin, max: yMax, interval: 10,
       axisLabel: {
-        color: TEMP_COLOR,
-        fontSize: 13,
+        color: t.inkSoft,
+        fontSize: 14,
         formatter: v => v + '°'
       },
       axisLine: { show: true, lineStyle: { color: TEMP_COLOR } },
@@ -150,12 +163,12 @@ chart.setOption({
       name: PRECIPITATION,
       nameLocation: 'middle',
       nameGap: 68,
-      nameTextStyle: { color: PRECIP_COLOR, fontSize: 14 },
+      nameTextStyle: { color: t.inkSoft, fontSize: 16 },
       position: 'right',
       min: yMin, max: yMax, interval: 10,
       axisLabel: {
-        color: PRECIP_COLOR,
-        fontSize: 13,
+        color: t.inkSoft,
+        fontSize: 14,
         formatter: v => {
           if (v < 0) return '';
           if (v <= PERHUMID_Y) return (v * 2) + ' mm';
@@ -184,15 +197,16 @@ chart.setOption({
     borderColor: t.grid,
     textStyle: { color: t.ink, fontSize: 13 },
     formatter: params => {
-      const month  = params[0] ? params[0].axisValue : '';
+      const month  = params[0] ? months[Math.round(params[0].value[0])] : '';
       const tParam = params.find(p => p.seriesName === 'Temperature');
       const pParam = params.find(p => p.seriesName === 'Precipitation');
       let html = `<b>${month}</b><br/>`;
-      if (tParam) html += `${tParam.marker} Temp: ${tParam.value} °C<br/>`;
+      if (tParam) html += `${tParam.marker} Temp: ${tParam.value[1]} °C<br/>`;
       if (pParam) {
-        const mmVal = pParam.value <= PERHUMID_Y
-          ? (pParam.value * 2).toFixed(0)
-          : (PERHUMID_MM + (pParam.value - PERHUMID_Y) * 10).toFixed(0);
+        const pv = pParam.value[1];
+        const mmVal = pv <= PERHUMID_Y
+          ? (pv * 2).toFixed(0)
+          : (PERHUMID_MM + (pv - PERHUMID_Y) * 10).toFixed(0);
         html += `${pParam.marker} Precip: ${mmVal} mm`;
       }
       return html;
@@ -282,7 +296,7 @@ chart.setOption({
     {
       name: 'Temperature',
       type: 'line',
-      data: temp,
+      data: temp.map((T, i) => [i, T]),
       yAxisIndex: 0,
       lineStyle: { color: TEMP_COLOR, width: 3 },
       itemStyle: { color: TEMP_COLOR },
@@ -308,7 +322,7 @@ chart.setOption({
     {
       name: 'Precipitation',
       type: 'line',
-      data: precipNorm,
+      data: precipNorm.map((P, i) => [i, P]),
       yAxisIndex: 0,
       lineStyle: { color: PRECIP_COLOR, width: 3 },
       itemStyle: { color: PRECIP_COLOR },
