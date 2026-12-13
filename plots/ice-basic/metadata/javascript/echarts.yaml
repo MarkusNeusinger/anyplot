@@ -2,9 +2,9 @@ library: echarts
 language: javascript
 specification_id: ice-basic
 created: '2026-08-17T23:05:43Z'
-updated: '2026-12-13T19:21:31Z'
+updated: '2026-12-13T19:28:56Z'
 generated_by: claude-sonnet
-workflow_run: 49151947396
+workflow_run: 49152797268
 issue: 5238
 language_version: 22.23.5
 library_version: 6.1.0
@@ -12,44 +12,35 @@ preview_url_light: https://storage.googleapis.com/anyplot-images/plots/ice-basic
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/ice-basic/javascript/echarts/plot-dark.png
 preview_html_light: https://storage.googleapis.com/anyplot-images/plots/ice-basic/javascript/echarts/plot-light.html
 preview_html_dark: https://storage.googleapis.com/anyplot-images/plots/ice-basic/javascript/echarts/plot-dark.html
-quality_score: 81
+quality_score: 84
 review:
   strengths:
   - 'Faithful ICE plot: 60 individual house curves at 0.18 opacity in Imprint green,
     so the dense bulk reads darker, with a bold 4 px PDP in the theme ink token drawn
     on top (z: 3) and standing out in both themes'
-  - Rug of observed square footage drawn natively as ECharts 'rect' symbols with an
-    array symbolSize [3, 16], the distribution option the Notes allow
+  - 'Rug of observed square footage on its own hidden 0-1 yAxis (yAxisIndex: 1), drawn
+    natively as ''rect'' symbols with an array symbolSize, so it never reads as a
+    price'
   - 'Clean theme-adaptive chrome: explicit font sizes, ink/inkSoft tokens, y-only
     grid; both renders fully legible'
-  - 'Adaptable structure: role constants, one Data block ending in const data, and
-    Plot code that derives houses, grid and the PDP from the records; seeded LCG'
+  - 'Adaptable structure: role constants, one Data block ending in const data, Plot
+    code derives houses, grid and the PDP from the records; seeded LCG'
   - Custom item tooltip formatter (sq ft -> $) adds inspection value in the HTML output
   weaknesses:
-  - 'SC-03 (both): the rug ticks sit at an invented price of about $135k on the price
-    axis, and the y-axis is stretched down to $100k only to hold them, so a reader
-    can read the rug as a price → place the rug on its own hidden y-axis (yAxisIndex:
-    1, min 0, max 1) or grid and fit the price axis to the predictions. Likely cause:
-    rugY = yMin - yRange * 0.05 and yAxisMin = yMin - yRange * 0.14 on the shared
-    yAxis.'
-  - 'CQ-04 (code): the rug''s itemStyle reads t.muted, a token window.ANYPLOT_TOKENS
-    does not provide, so its color is undefined and falls back to ECharts'' series
-    color cycle → use an existing token (t.palette[0] or t.inkSoft). Likely cause:
-    itemStyle: { color: t.muted, opacity: 0.55 } in rugSeries.'
   - 'Suggestion: coloring the lines by a second feature (e.g. lot size or house age)
     with a visualMap named after it, an option the Notes allow, would show the interaction
     behind the diverging curves.'
   image_description: |-
     Light render (plot-light.png):
       Background: warm off-white #FAF8F1, landscape 3200x1800.
-      Chrome: title 'House Price ICE · ice-basic · javascript · echarts · anyplot.ai' centered in dark ink, legend below it (Individual houses (ICE), Average prediction (PDP)), axis titles 'Square Footage (sq ft)' and 'Predicted Price ($)', ticks 800-4,000 and $100k-$600k in inkSoft; subtle horizontal grid only. All readable.
-      Data: 60 translucent #009E73 ICE curves fan out from ~$155k-$205k at 800 sq ft to ~$295k-$570k at 4,000 sq ft, some saturating and turning down, others still rising; bold near-black PDP curve runs through their middle to ~$440k; green rug ticks near the bottom at ~$135k show observed square footage.
+      Chrome: title 'House Price ICE · ice-basic · javascript · echarts · anyplot.ai' centered in dark ink, legend below (Individual houses (ICE), Average prediction (PDP)), axis titles 'Square Footage (sq ft)' and 'Predicted Price ($)', ticks 800-4,000 and $100k-$600k in inkSoft; subtle horizontal grid only. All readable.
+      Data: 60 translucent #009E73 ICE curves fan from ~$155k-$205k at 800 sq ft to ~$295k-$570k at 4,000 sq ft, some saturating and turning down; bold near-black PDP runs through their middle to ~$440k; grey inkSoft rug ticks sit at the floor of the plot area on a hidden axis.
       Legibility verdict: PASS
 
     Dark render (plot-dark.png):
       Background: warm near-black #1A1A17.
-      Chrome: title, legend, axis titles and ticks flip to light ink and are fully readable; no dark-on-dark text.
-      Data: ICE curves in the same #009E73 at the same opacity (dimmer on dark but visible, dense bulk reads brighter); PDP flips to the light ink and stands out strongly; rug ticks green and visible. Categorical colors identical to the light render.
+      Chrome: title, legend, axis titles and ticks flip to light ink, fully readable; no dark-on-dark text.
+      Data: ICE curves in the same #009E73 at the same opacity (dimmer but visible, dense bulk reads brighter); PDP flips to light ink and stands out strongly; rug ticks in the light inkSoft grey. Categorical colors identical to the light render.
       Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
@@ -117,17 +108,17 @@ review:
         name: Visual Refinement
         score: 2
         max: 6
-        passed: false
+        passed: true
         comment: Spine and grid rules met, nothing beyond
       - id: DE-03
         name: Data Storytelling
         score: 2
         max: 6
-        passed: false
+        passed: true
         comment: The PDP overlay is what the Notes require; no hierarchy chosen beyond
           it
     spec_compliance:
-      score: 14
+      score: 15
       max: 15
       items:
       - id: SC-01
@@ -136,6 +127,7 @@ review:
         max: 5
         passed: true
         comment: ICE lines plus PDP plus the rug the Notes allow; no unasked layers
+          (C5)
       - id: SC-02
         name: Required Features
         score: 4
@@ -145,11 +137,11 @@ review:
           all met; C3/C4 options not used
       - id: SC-03
         name: Data Mapping
-        score: 2
+        score: 3
         max: 3
-        passed: false
-        comment: Rug ticks are plotted at an invented price (~$135k) on the price
-          axis, which is extended to $100k for them (defect line)
+        passed: true
+        comment: Rug on its own hidden 0-1 y-axis at the plot floor; price axis carries
+          only predictions; lines at their computed values
       - id: SC-04
         name: Title & Legend
         score: 3
@@ -180,9 +172,9 @@ review:
         max: 4
         passed: true
         comment: $155k-$570k over 800-4,000 sq ft is plausible; no Check values in
-          the spec
+          the spec; PDP computed as the per-grid mean
     code_quality:
-      score: 9
+      score: 10
       max: 10
       items:
       - id: CQ-01
@@ -205,50 +197,51 @@ review:
         comment: No imports; uses the echarts global
       - id: CQ-04
         name: Code Elegance
-        score: 1
+        score: 2
         max: 2
-        passed: false
-        comment: Rug reads t.muted, a token the harness does not provide (defect line)
+        passed: true
+        comment: Appropriate complexity; only existing tokens used
       - id: CQ-05
         name: Output & API
         score: 1
         max: 1
         passed: true
-        comment: 'Mount-node contract, animation: false, no explicit size or devicePixelRatio'
+        comment: 'Mount-node contract, animation: false, no explicit size'
     library_mastery:
-      score: 5
+      score: 6
       max: 10
       items:
       - id: LM-01
         name: Idiomatic Usage
-        score: 3
+        score: 4
         max: 5
         passed: true
         comment: 'Line and scatter series with top-level color: t.palette, per-series
-          z ordering; default level'
+          z ordering, and a second hidden yAxis addressed by yAxisIndex for the rug
+          (ECharts multi-axis idiom)'
       - id: LM-02
         name: Distinctive Features
         score: 2
         max: 5
-        passed: false
+        passed: true
         comment: Rug drawn as ECharts 'rect' symbols with an array symbolSize [3,
-          16], plus a custom item tooltip formatter in the HTML
+          16]; custom item tooltip formatter in the HTML
   verdict: APPROVED
   model: claude-opus-5-5
   criteria_version: qc-933b623afc.aqr-60cf7fd770.sg-461c4c05fa.lib-567e6a01f7
-  rendered_at: '2026-12-13T19:18:08Z'
+  rendered_at: '2026-12-13T19:25:37Z'
 impl_tags:
   dependencies: []
   techniques:
+  - twin-axes
   - layer-composition
   - hover-tooltips
   - html-export
   patterns:
   - data-generation
   - iteration-over-groups
-  dataprep:
   - groupby-aggregation
+  dataprep: []
   styling:
   - alpha-blending
-  - minimal-chrome
   - grid-styling
