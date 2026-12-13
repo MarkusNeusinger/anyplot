@@ -6,37 +6,65 @@
 const t = window.ANYPLOT_TOKENS;
 const size = window.ANYPLOT_SIZE;
 
-// --- Data: synthetic terrain elevation from three overlapping hills --------
-const GRID_N = 36;
-const RANGE = 5; // km, both x and y span [-RANGE, RANGE]
-const step = (2 * RANGE) / (GRID_N - 1);
-const xs = Array.from({ length: GRID_N }, (_, i) => -RANGE + i * step);
-const ys = Array.from({ length: GRID_N }, (_, i) => -RANGE + i * step);
+// Columns: set these to your data's column names
+const EASTING = "Easting (km)"; // role: x
+const NORTHING = "Northing (km)"; // role: y
+const ELEVATION_M = "Elevation (m)"; // role: z
 
-const HILLS = [
-  { cx: -2.2, cy: 1.6, height: 560, spread: 2.4 },
-  { cx: 2.0, cy: -1.8, height: 430, spread: 1.8 },
-  { cx: -1.0, cy: -2.9, height: 300, spread: 2.2 },
-];
-const BASE_ELEVATION = 140;
+// Data: replace this block with your own grid, one row per (x, y) point
+// (synthetic terrain: three overlapping Gaussian hills on a 36 x 36 grid)
+const data = (() => {
+  const rows = [];
+  const GRID_N = 36;
+  const RANGE = 5; // km, both x and y span [-RANGE, RANGE]
+  const hills = [
+    { cx: -2.2, cy: 1.6, height: 560, spread: 2.4 },
+    { cx: 2.0, cy: -1.8, height: 430, spread: 1.8 },
+    { cx: -1.0, cy: -2.9, height: 300, spread: 2.2 },
+  ];
+  const baseElevation = 140;
+  const coord = (k) => -RANGE + (k * 2 * RANGE) / (GRID_N - 1);
+  for (let i = 0; i < GRID_N; i += 1) {
+    for (let j = 0; j < GRID_N; j += 1) {
+      const x = coord(i);
+      const y = coord(j);
+      const z = hills.reduce((sum, h) => {
+        const d2 = (x - h.cx) ** 2 + (y - h.cy) ** 2;
+        return sum + h.height * Math.exp(-d2 / (2 * h.spread * h.spread));
+      }, baseElevation);
+      rows.push({ [EASTING]: x, [NORTHING]: y, [ELEVATION_M]: z });
+    }
+  }
+  return rows;
+})();
 
-function elevation(x, y) {
-  return HILLS.reduce((sum, h) => {
-    const dx = x - h.cx;
-    const dy = y - h.cy;
-    return (
-      sum +
-      h.height * Math.exp(-(dx * dx + dy * dy) / (2 * h.spread * h.spread))
-    );
-  }, BASE_ELEVATION);
-}
-
-const zGrid = xs.map((x) => ys.map((y) => elevation(x, y)));
-const zFlat = zGrid.flat();
-const zMin = Math.min(...zFlat);
-const zMax = Math.max(...zFlat);
+// Plot: reads only data and the constants above
+const uniqueSorted = (key) =>
+  [...new Set(data.map((d) => d[key]))].sort((a, b) => a - b);
+const xs = uniqueSorted(EASTING);
+const ys = uniqueSorted(NORTHING);
+const xIndex = new Map(xs.map((v, k) => [v, k]));
+const yIndex = new Map(ys.map((v, k) => [v, k]));
+const zGrid = xs.map(() => ys.map(() => NaN));
+data.forEach((d) => {
+  zGrid[xIndex.get(d[EASTING])][yIndex.get(d[NORTHING])] =
+    d[ELEVATION_M] ?? NaN;
+});
+const GRID_X = xs.length;
+const GRID_Y = ys.length;
+const zFinite = zGrid.flat().filter(Number.isFinite);
+const zMin = Math.min(...zFinite);
+const zMax = Math.max(...zFinite);
 const zSpan = zMax - zMin;
 const zMid = (zMin + zMax) / 2;
+const xMin = xs[0];
+const xMax = xs[GRID_X - 1];
+const yMin = ys[0];
+const yMax = ys[GRID_Y - 1];
+const xMid = (xMin + xMax) / 2;
+const yMid = (yMin + yMax) / 2;
+const xHalf = (xMax - xMin) / 2;
+const yHalf = (yMax - yMin) / 2;
 
 // --- Contour levels: 5 interior thresholds -> 6 filled elevation bands -----
 const N_LEVELS = 5;
@@ -47,20 +75,30 @@ const levels = Array.from(
 );
 const bandBoundaries = [zMin, ...levels, zMax];
 
-function hexToRgb(hex) {
-  const n = parseInt(hex.slice(1), 16);
-  return { r: (n >> 16) & 255, g: (n >> 8) & 255, b: n & 255 };
-}
-function lerpColor(hexA, hexB, frac) {
-  const a = hexToRgb(hexA);
-  const b = hexToRgb(hexB);
-  const mix = (u, v) => Math.round(u + (v - u) * frac);
-  return `rgb(${mix(a.r, b.r)}, ${mix(a.g, b.g)}, ${mix(a.b, b.b)})`;
-}
-// Imprint sequential ramp (green -> blue), sampled at each band's midpoint
-// so the filled bands read as discrete steps rather than a smooth gradient.
+// Imprint sequential ramp (fields stops: the colored bands fill the plot),
+// sampled at each band's midpoint so the bands read as discrete steps.
+const rampAt = (stops, v) => {
+  const x = Math.min(1, Math.max(0, v));
+  const i = Math.max(
+    1,
+    stops.findIndex(([p]) => p >= x),
+  );
+  const [[p0, c0], [p1, c1]] = [stops[i - 1], stops[i]];
+  const f = (x - p0) / (p1 - p0);
+  const ch = (c, k) => parseInt(c.slice(1 + 2 * k, 3 + 2 * k), 16);
+  return (
+    "#" +
+    [0, 1, 2]
+      .map((k) =>
+        Math.round(ch(c0, k) + (ch(c1, k) - ch(c0, k)) * f)
+          .toString(16)
+          .padStart(2, "0"),
+      )
+      .join("")
+  );
+};
 const bandColors = Array.from({ length: N_BANDS }, (_, b) =>
-  lerpColor(t.seq[0], t.seq[1], (b + 0.5) / N_BANDS),
+  rampAt(t.seqFields, (b + 0.5) / N_BANDS),
 );
 const pieces = bandColors.map((color, b) => ({
   min: bandBoundaries[b],
@@ -71,11 +109,10 @@ const pieces = bandColors.map((color, b) => ({
 
 // --- Camera: orthographic axonometric projection (elevation + azimuth) -----
 // A flatter elevation (24 deg, vs. a more common 30) keeps the projected
-// footprint closer to the mount's own 16:9 proportions — a steeper camera
-// left much of the canvas empty on either side of a comparatively small,
-// tall silhouette. ELEVATION/AZIMUTH are mutable (not const): dragging the
-// mount re-orbits the camera, which is the spec's "enable rotation for
-// interactive libraries" applied to a custom (non-echarts-gl) projection.
+// footprint closer to the mount's own 16:9 proportions. ELEVATION/AZIMUTH are
+// mutable: dragging the mount re-orbits the camera, which is the spec's
+// "enable rotation for interactive libraries" applied to a custom
+// (non-echarts-gl) projection.
 let ELEVATION = (24 * Math.PI) / 180;
 let AZIMUTH = (45 * Math.PI) / 180;
 let sinAz, cosAz, sinEl, cosEl;
@@ -93,8 +130,8 @@ const ZSCALE = 0.6; // compresses height relative to the x/y footprint
 const FLOOR_Z = zMin - zSpan * 0.08;
 
 function projectRaw(x, y, zData) {
-  const xn = x / RANGE;
-  const yn = y / RANGE;
+  const xn = (x - xMid) / xHalf;
+  const yn = (y - yMid) / yHalf;
   const zn = ((zData - zMid) / zSpan) * 2 * ZSCALE;
   const screenX = -xn * sinAz + yn * cosAz;
   const screenY = -xn * cosAz * sinEl - yn * sinAz * sinEl + zn * cosEl;
@@ -102,24 +139,23 @@ function projectRaw(x, y, zData) {
 }
 
 // --- Fit the projected bounding box (terrain + floor plane) into the mount -
-// LABEL_MARGIN extends the fitted box beyond the data cube so the axis
-// titles (anchored past the last tick, see below) still land inside the
-// canvas instead of being clipped at the mount edge. Re-run after every
-// camera change since rotating shifts the projected bounding box.
-const LABEL_MARGIN = 2.4;
+// LABEL_FRAC extends the fitted box beyond the data cube so the axis titles
+// (anchored past the last tick) still land inside the canvas. Re-run after
+// every camera change since rotating shifts the projected bounding box.
+const LABEL_FRAC = 0.48;
 const TOP_MARGIN = 65;
 const BOTTOM_MARGIN = 35;
 const LEFT_MARGIN = 90;
 const RIGHT_MARGIN = 220; // room for the piecewise elevation legend
 const drawW = size.width - LEFT_MARGIN - RIGHT_MARGIN;
 const drawH = size.height - TOP_MARGIN - BOTTOM_MARGIN;
-const PAD = 1.05; // small extra breathing room now that LABEL_MARGIN covers the titles
+const PAD = 1.05;
 
 let scale, originX, originY;
 function fitProjection() {
   const corners = [];
-  for (const x of [-RANGE - LABEL_MARGIN, RANGE + LABEL_MARGIN]) {
-    for (const y of [-RANGE - LABEL_MARGIN, RANGE + LABEL_MARGIN]) {
+  for (const x of [xMid - xHalf * (1 + LABEL_FRAC), xMid + xHalf * (1 + LABEL_FRAC)]) {
+    for (const y of [yMid - yHalf * (1 + LABEL_FRAC), yMid + yHalf * (1 + LABEL_FRAC)]) {
       for (const z of [FLOOR_Z, zMax]) corners.push(projectRaw(x, y, z));
     }
   }
@@ -139,17 +175,14 @@ function toPixel(x, y, zData) {
   const { screenX, screenY } = projectRaw(x, y, zData);
   return [originX + screenX * scale, originY - screenY * scale];
 }
-function projectIdx(i, j, zData) {
-  return toPixel(xs[i], ys[j], zData);
-}
 
 // --- Marching squares: extract isolines at a given elevation level ---------
 // Operates entirely in data space (x, y, z) — independent of the camera, so
 // it only needs to run once regardless of how the scene is later rotated.
 function marchingSquares(level) {
   const segments = [];
-  for (let i = 0; i < GRID_N - 1; i += 1) {
-    for (let j = 0; j < GRID_N - 1; j += 1) {
+  for (let i = 0; i < GRID_X - 1; i += 1) {
+    for (let j = 0; j < GRID_Y - 1; j += 1) {
       const x0 = xs[i];
       const x1 = xs[i + 1];
       const y0 = ys[j];
@@ -158,6 +191,7 @@ function marchingSquares(level) {
       const zBR = zGrid[i + 1][j];
       const zTR = zGrid[i + 1][j + 1];
       const zTL = zGrid[i][j + 1];
+      if (![zBL, zBR, zTR, zTL].every(Number.isFinite)) continue;
       let caseIndex = 0;
       if (zBL > level) caseIndex |= 1;
       if (zBR > level) caseIndex |= 2;
@@ -213,44 +247,69 @@ const contoursByLevel = levels.map((level) => ({
 }));
 
 // --- Draw items: terrain quads (visualMap-colored) + surface contour lines -
-// One custom series so both share a single z2 stacking order: each isoline
-// segment is keyed to the grid cell it crosses, drawn just above that cell's
-// quad, which keeps lines readable on top of their own patch of terrain
-// while neighboring cells still paint in roughly back-to-front order.
+// Each grid cell is split into SUB x SUB sub-quads on its bilinear surface,
+// each colored by its own mean height. The band edges then follow the
+// isolines closely instead of stepping a whole cell at a time. Both kinds
+// share one z2 stacking order (back to front along i + j); each isoline
+// segment is keyed to the sub-quad it crosses and drawn just above it.
+const SUB = 3;
 const drawItems = [];
-for (let i = 0; i < GRID_N - 1; i += 1) {
-  for (let j = 0; j < GRID_N - 1; j += 1) {
-    const avg =
-      (zGrid[i][j] + zGrid[i + 1][j] + zGrid[i + 1][j + 1] + zGrid[i][j + 1]) /
-      4;
-    drawItems.push({ kind: "quad", i, j, value: avg });
+for (let i = 0; i < GRID_X - 1; i += 1) {
+  for (let j = 0; j < GRID_Y - 1; j += 1) {
+    const zBL = zGrid[i][j];
+    const zBR = zGrid[i + 1][j];
+    const zTR = zGrid[i + 1][j + 1];
+    const zTL = zGrid[i][j + 1];
+    if (![zBL, zBR, zTR, zTL].every(Number.isFinite)) continue;
+    const corner = (u, v) => [
+      xs[i] + u * (xs[i + 1] - xs[i]),
+      ys[j] + v * (ys[j + 1] - ys[j]),
+      (1 - u) * (1 - v) * zBL + u * (1 - v) * zBR + u * v * zTR + (1 - u) * v * zTL,
+    ];
+    for (let si = 0; si < SUB; si += 1) {
+      for (let sj = 0; sj < SUB; sj += 1) {
+        const pts = [
+          corner(si / SUB, sj / SUB),
+          corner((si + 1) / SUB, sj / SUB),
+          corner((si + 1) / SUB, (sj + 1) / SUB),
+          corner(si / SUB, (sj + 1) / SUB),
+        ];
+        drawItems.push({
+          kind: "quad",
+          pts,
+          order: (i + j) * SUB + si + sj,
+          value: pts.reduce((sum, p) => sum + p[2], 0) / 4,
+        });
+      }
+    }
   }
 }
 contoursByLevel.forEach(({ level, segments }) => {
-  segments.forEach((seg) =>
-    drawItems.push({ kind: "line", level, value: level, ...seg }),
-  );
+  segments.forEach((seg) => {
+    const u = ((seg.x1 + seg.x2) / 2 - xs[seg.i]) / (xs[seg.i + 1] - xs[seg.i]);
+    const v = ((seg.y1 + seg.y2) / 2 - ys[seg.j]) / (ys[seg.j + 1] - ys[seg.j]);
+    const si = Math.min(SUB - 1, Math.floor(u * SUB));
+    const sj = Math.min(SUB - 1, Math.floor(v * SUB));
+    drawItems.push({
+      kind: "line",
+      level,
+      value: level,
+      order: (seg.i + seg.j) * SUB + si + sj + 0.5,
+      ...seg,
+    });
+  });
 });
-
-const LINE_COLOR = t.ink;
 
 function renderItem(params, api) {
   const item = drawItems[params.dataIndex];
   if (item.kind === "quad") {
-    const points = [
-      projectIdx(item.i, item.j, zGrid[item.i][item.j]),
-      projectIdx(item.i + 1, item.j, zGrid[item.i + 1][item.j]),
-      projectIdx(item.i + 1, item.j + 1, zGrid[item.i + 1][item.j + 1]),
-      projectIdx(item.i, item.j + 1, zGrid[item.i][item.j + 1]),
-    ];
     const color = api.visual("color");
     return {
       type: "polygon",
-      z2: 1000 + item.i + item.j,
-      shape: { points },
-      // Stroking each quad with its own fill color (instead of leaving it
-      // bare) blends the antialiasing seam between adjacent same-color
-      // quads into a smooth surface instead of a faint crosshatch texture.
+      z2: 1000 + item.order,
+      shape: { points: item.pts.map(([x, y, z]) => toPixel(x, y, z)) },
+      // Stroking each quad with its own fill color blends the antialiasing
+      // seam between adjacent same-color quads into a smooth surface.
       style: { fill: color, stroke: color, lineWidth: 1 },
     };
   }
@@ -258,9 +317,9 @@ function renderItem(params, api) {
   const p2 = toPixel(item.x2, item.y2, item.level);
   return {
     type: "line",
-    z2: 1000 + item.i + item.j + 0.5,
+    z2: 1000 + item.order,
     shape: { x1: p1[0], y1: p1[1], x2: p2[0], y2: p2[1] },
-    style: { stroke: LINE_COLOR, lineWidth: 1.6, opacity: 0.55 },
+    style: { stroke: t.ink, lineWidth: 1.6, opacity: 0.55 },
     silent: true,
   };
 }
@@ -272,10 +331,10 @@ function buildFloorElements() {
       type: "polygon",
       shape: {
         points: [
-          toPixel(-RANGE, -RANGE, FLOOR_Z),
-          toPixel(RANGE, -RANGE, FLOOR_Z),
-          toPixel(RANGE, RANGE, FLOOR_Z),
-          toPixel(-RANGE, RANGE, FLOOR_Z),
+          toPixel(xMin, yMin, FLOOR_Z),
+          toPixel(xMax, yMin, FLOOR_Z),
+          toPixel(xMax, yMax, FLOOR_Z),
+          toPixel(xMin, yMax, FLOOR_Z),
         ],
       },
       style: { fill: t.elevatedBg, stroke: t.grid, lineWidth: 1.5 },
@@ -303,26 +362,27 @@ function buildFloorElements() {
 }
 
 // --- Axis frame: ground (X, Y) + elevation (Z) edges, ticks + labels -------
-// Camera-facing corner selection matches the elevation-24/azimuth-45 camera:
-// X/Y ticks sit on the far-bottom corner (+RANGE, +RANGE) so they trail
-// behind the terrain instead of crossing it; Z sits on (+RANGE, -RANGE),
-// which the azimuth collapses to a single vertical screen line clear of
-// the hills. Four generic drawing primitives (line/tick/label/title) feed a
-// single `drawAxis` composer so the three axis frames below are declarative
-// config objects rather than three repeated call sequences.
-const AXIS_COLOR = t.inkSoft;
-const TICK_LEN = RANGE * 0.07;
+// X/Y ticks sit on the far-bottom corner (xMax, yMax) so they trail behind the
+// terrain instead of crossing it; Z sits on (xMax, yMin), which the azimuth
+// collapses to a single vertical screen line clear of the hills. Four drawing
+// primitives (line/tick/label/title) feed one `drawAxis` composer, so the
+// three axis frames are declarative config objects.
+const TICK_X = xHalf * 0.07;
+const TICK_Y = yHalf * 0.07;
+const tickRange = (lo, hi) =>
+  Array.from({ length: 5 }, (_, k) => lo + ((hi - lo) * k) / 4);
+const kmText = (v) => String(Math.round(v * 10) / 10);
 
 function axisLine(out, p1, p2) {
   const points = [p1, p2].map(([x, y, z]) => toPixel(x, y, z));
   out.push({
     type: "polyline",
     shape: { points },
-    style: { stroke: AXIS_COLOR, lineWidth: 2, fill: "none" },
+    style: { stroke: t.inkSoft, lineWidth: 2, fill: "none" },
     silent: true,
   });
 }
-function tickLabel(out, pos, text, align) {
+function tickLabel(out, pos, text) {
   const [px, py] = toPixel(...pos);
   out.push({
     type: "text",
@@ -331,8 +391,8 @@ function tickLabel(out, pos, text, align) {
       x: px,
       y: py,
       fill: t.inkSoft,
-      fontSize: 13,
-      align: align || "center",
+      fontSize: 15,
+      align: "center",
       verticalAlign: "middle",
     },
     silent: true,
@@ -347,7 +407,7 @@ function axisTitle(out, pos, text, offset) {
       x: px + offset[0],
       y: py + offset[1],
       fill: t.ink,
-      fontSize: 17,
+      fontSize: 18,
       fontWeight: "bold",
       align: "center",
       verticalAlign: "middle",
@@ -360,76 +420,65 @@ function drawAxis(out, cfg) {
   cfg.ticks.forEach((v) => {
     const { from, to } = cfg.tickPos(v);
     axisLine(out, from, to);
-    tickLabel(out, cfg.labelPos(v), cfg.tickText(v), cfg.align);
+    tickLabel(out, cfg.labelPos(v), cfg.tickText(v));
   });
   axisTitle(out, cfg.titlePos, cfg.title, cfg.titleOffset);
 }
 
-const CORNER_X = RANGE;
-const CORNER_Y = RANGE;
-const groundZ = FLOOR_Z;
-const Z_CORNER_X = RANGE;
-const Z_CORNER_Y = -RANGE;
-const axisTicksXY = [-5, -2.5, 0, 2.5, 5];
 const zTicks = [zMin, zMid, zMax].map((v) => Math.round(v / 10) * 10);
 
 function buildAxisElements() {
   const out = [];
-  // Titles stay centered at v=0 (the axis midpoint) but sit at a larger
-  // outward distance than the tick labels — a farther "row" rather than the
-  // same point, which is what caused the title to collide with the "0" tick
-  // label. (Anchoring titles past the last tick instead was tried and
-  // rejected: at this camera's azimuth the two ground axes share a corner,
-  // so both titles converged on nearly the same screen position beyond it.)
+  // Titles sit at the axis midpoint but farther out than the tick labels, so
+  // they never collide with the middle tick label.
   drawAxis(out, {
     line: [
-      [-RANGE, CORNER_Y, groundZ],
-      [RANGE, CORNER_Y, groundZ],
+      [xMin, yMax, FLOOR_Z],
+      [xMax, yMax, FLOOR_Z],
     ],
-    ticks: axisTicksXY,
+    ticks: tickRange(xMin, xMax),
     tickPos: (v) => ({
-      from: [v, CORNER_Y, groundZ],
-      to: [v, CORNER_Y + TICK_LEN, groundZ],
+      from: [v, yMax, FLOOR_Z],
+      to: [v, yMax + TICK_Y, FLOOR_Z],
     }),
-    labelPos: (v) => [v, CORNER_Y + TICK_LEN * 2.4, groundZ],
-    tickText: (v) => String(v),
-    title: "Easting (km)",
-    titlePos: [0, CORNER_Y + TICK_LEN * 4.8, groundZ],
+    labelPos: (v) => [v, yMax + TICK_Y * 2.4, FLOOR_Z],
+    tickText: kmText,
+    title: EASTING,
+    titlePos: [xMid, yMax + TICK_Y * 4.8, FLOOR_Z],
     titleOffset: [0, 0],
   });
 
   drawAxis(out, {
     line: [
-      [CORNER_X, -RANGE, groundZ],
-      [CORNER_X, RANGE, groundZ],
+      [xMax, yMin, FLOOR_Z],
+      [xMax, yMax, FLOOR_Z],
     ],
-    ticks: axisTicksXY,
+    ticks: tickRange(yMin, yMax),
     tickPos: (v) => ({
-      from: [CORNER_X, v, groundZ],
-      to: [CORNER_X + TICK_LEN, v, groundZ],
+      from: [xMax, v, FLOOR_Z],
+      to: [xMax + TICK_X, v, FLOOR_Z],
     }),
-    labelPos: (v) => [CORNER_X + TICK_LEN * 2.4, v, groundZ],
-    tickText: (v) => String(v),
-    title: "Northing (km)",
-    titlePos: [CORNER_X + TICK_LEN * 4.8, 0, groundZ],
+    labelPos: (v) => [xMax + TICK_X * 2.4, v, FLOOR_Z],
+    tickText: kmText,
+    title: NORTHING,
+    titlePos: [xMax + TICK_X * 4.8, yMid, FLOOR_Z],
     titleOffset: [0, 0],
   });
 
   drawAxis(out, {
     line: [
-      [Z_CORNER_X, Z_CORNER_Y, FLOOR_Z],
-      [Z_CORNER_X, Z_CORNER_Y, zMax],
+      [xMax, yMin, FLOOR_Z],
+      [xMax, yMin, zMax],
     ],
     ticks: zTicks,
     tickPos: (v) => ({
-      from: [Z_CORNER_X, Z_CORNER_Y, v],
-      to: [Z_CORNER_X, Z_CORNER_Y - TICK_LEN, v],
+      from: [xMax, yMin, v],
+      to: [xMax, yMin - TICK_Y, v],
     }),
-    labelPos: (v) => [Z_CORNER_X, Z_CORNER_Y - TICK_LEN * 2.4, v],
+    labelPos: (v) => [xMax, yMin - TICK_Y * 2.4, v],
     tickText: (v) => String(Math.round(v)),
-    align: "center",
-    title: "Elevation (m)",
-    titlePos: [Z_CORNER_X, Z_CORNER_Y, zMax],
+    title: ELEVATION_M,
+    titlePos: [xMax, yMin, zMax],
     titleOffset: [0, -40],
   });
 
@@ -452,7 +501,7 @@ chart.setOption({
     formatter: (params) => {
       const item = drawItems[params.dataIndex];
       return item.kind === "quad"
-        ? `Elevation: <b>${Math.round(item.value)} m</b>`
+        ? `${ELEVATION_M}: <b>${Math.round(item.value)}</b>`
         : null;
     },
   },
@@ -467,13 +516,14 @@ chart.setOption({
     itemWidth: 26,
     itemHeight: 26,
     itemGap: 8,
-    textStyle: { color: t.inkSoft, fontSize: 13 },
+    textStyle: { color: t.inkSoft, fontSize: 14 },
   },
   graphic: { elements: [...buildFloorElements(), ...buildAxisElements()] },
   series: [
     {
       type: "custom",
       coordinateSystem: null,
+      progressive: 0, // chunked rendering would break the z2 painter order
       renderItem,
       data: drawItems.map((item) => ({ value: [item.value] })),
     },
@@ -484,8 +534,7 @@ chart.setOption({
 // of the 3D structure. echarts-gl (true grid3D) isn't installed, so this
 // custom-canvas projection re-orbits the camera by hand: a drag updates
 // AZIMUTH/ELEVATION, re-fits the projection, and re-projects every element.
-// Inert for the static PNG capture (no pointer events fire in headless
-// screenshotting), but live in the shipped interactive HTML page.
+// Inert for the static PNG capture, live in the shipped interactive HTML page.
 const zr = chart.getZr();
 zr.setCursorStyle("grab");
 let dragging = false;
