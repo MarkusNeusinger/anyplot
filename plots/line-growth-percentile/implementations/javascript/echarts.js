@@ -1,7 +1,7 @@
 // anyplot.ai
 // line-growth-percentile: Pediatric Growth Chart with Percentile Curves
 // Library: echarts 6.1.0 | JavaScript 22.23.5
-// Quality: 87/100 | Updated: 2026-12-13
+// Quality: 89/100 | Updated: 2026-12-13
 
 const t = window.ANYPLOT_TOKENS;
 
@@ -176,21 +176,21 @@ chart.setOption({
       data: refP3, symbol: "none", smooth: true,
       lineStyle: { color: boyBlue, width: 1, opacity: 0.55, type: "dashed" },
       endLabel: { show: true, formatter: () => "P3",
-                  color: boyBlue, fontSize: 14, opacity: 0.9 },
+                  color: t.inkSoft, fontSize: 14 },
     },
     {
       type: "line", name: "P10", silent: true, legendHoverLink: false,
       data: refP10, symbol: "none", smooth: true,
       lineStyle: { color: boyBlue, width: 1, opacity: 0.55 },
       endLabel: { show: true, formatter: () => "P10",
-                  color: boyBlue, fontSize: 14, opacity: 0.9 },
+                  color: t.inkSoft, fontSize: 14 },
     },
     {
       type: "line", name: "P25", silent: true, legendHoverLink: false,
       data: refP25, symbol: "none", smooth: true,
       lineStyle: { color: boyBlue, width: 1.5, opacity: 0.65 },
       endLabel: { show: true, formatter: () => "P25",
-                  color: boyBlue, fontSize: 14, opacity: 0.9 },
+                  color: t.inkSoft, fontSize: 14 },
     },
     // P50 median — thicker, shown in legend
     {
@@ -199,28 +199,28 @@ chart.setOption({
       lineStyle: { color: boyBlue, width: 3 },
       itemStyle: { color: boyBlue },
       endLabel: { show: true, formatter: () => "P50",
-                  color: boyBlue, fontSize: 14, fontWeight: "bold" },
+                  color: t.ink, fontSize: 14, fontWeight: "bold" },
     },
     {
       type: "line", name: "P75", silent: true, legendHoverLink: false,
       data: refP75, symbol: "none", smooth: true,
       lineStyle: { color: boyBlue, width: 1.5, opacity: 0.65 },
       endLabel: { show: true, formatter: () => "P75",
-                  color: boyBlue, fontSize: 14, opacity: 0.9 },
+                  color: t.inkSoft, fontSize: 14 },
     },
     {
       type: "line", name: "P90", silent: true, legendHoverLink: false,
       data: refP90, symbol: "none", smooth: true,
       lineStyle: { color: boyBlue, width: 1, opacity: 0.55 },
       endLabel: { show: true, formatter: () => "P90",
-                  color: boyBlue, fontSize: 14, opacity: 0.9 },
+                  color: t.inkSoft, fontSize: 14 },
     },
     {
       type: "line", name: "P97", silent: true, legendHoverLink: false,
       data: refP97, symbol: "none", smooth: true,
       lineStyle: { color: boyBlue, width: 1, opacity: 0.55, type: "dashed" },
       endLabel: { show: true, formatter: () => "P97",
-                  color: boyBlue, fontSize: 14, opacity: 0.9 },
+                  color: t.inkSoft, fontSize: 14 },
     },
 
     // ── Patient trajectory — Imprint position 1 (always first categorical) ──
