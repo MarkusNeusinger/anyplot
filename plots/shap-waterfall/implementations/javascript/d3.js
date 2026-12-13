@@ -6,32 +6,34 @@
 const t = window.ANYPLOT_TOKENS;
 const { width, height } = window.ANYPLOT_SIZE;
 
-// Data — SHAP contributions for a single loan-default-risk prediction,
-// ordered by absolute magnitude (largest contribution first / at top).
-const baseValue = 0.32;
-const contributions = [
-  { feature: "Credit score (620)", shapValue: -0.18 },
-  { feature: "Debt-to-income ratio (48%)", shapValue: 0.14 },
-  { feature: "Recent credit inquiries (5)", shapValue: 0.09 },
-  { feature: "Employment length (1.5 yrs)", shapValue: 0.07 },
-  { feature: "Credit history length (3 yrs)", shapValue: 0.05 },
-  { feature: "Late payments, 12mo (2)", shapValue: 0.04 },
-  { feature: "Annual income ($42k)", shapValue: -0.03 },
-  { feature: "Loan amount ($15k)", shapValue: 0.02 },
-  { feature: "Age (29)", shapValue: -0.015 },
-  { feature: "Existing debt ($8k)", shapValue: 0.01 },
+// Columns: set these to your data's column names
+const FEATURE = "Feature";  // role: feature
+const SHAP = "SHAP value";  // role: shap_value
+const BASE = "Base value";  // role: base_value
+
+// Data: SHAP contributions for one loan-default-risk prediction, largest magnitude first
+const data = [
+  { [FEATURE]: "Credit score (620)", [SHAP]: -0.18, [BASE]: 0.32 },
+  { [FEATURE]: "Debt-to-income ratio (48%)", [SHAP]: 0.14, [BASE]: 0.32 },
+  { [FEATURE]: "Recent credit inquiries (5)", [SHAP]: 0.09, [BASE]: 0.32 },
+  { [FEATURE]: "Employment length (1.5 yrs)", [SHAP]: 0.07, [BASE]: 0.32 },
+  { [FEATURE]: "Credit history length (3 yrs)", [SHAP]: 0.05, [BASE]: 0.32 },
+  { [FEATURE]: "Late payments, 12mo (2)", [SHAP]: 0.04, [BASE]: 0.32 },
+  { [FEATURE]: "Annual income ($42k)", [SHAP]: -0.03, [BASE]: 0.32 },
+  { [FEATURE]: "Loan amount ($15k)", [SHAP]: 0.02, [BASE]: 0.32 },
+  { [FEATURE]: "Age (29)", [SHAP]: -0.015, [BASE]: 0.32 },
+  { [FEATURE]: "Existing debt ($8k)", [SHAP]: 0.01, [BASE]: 0.32 },
 ];
 
+// Plot
+const baseValue = d3.max(data, (d) => d[BASE]);
 let cursor = baseValue;
-const rows = contributions.map((d) => {
+const rows = data.filter((d) => d[SHAP] != null).map((d) => {
   const start = cursor;
-  const end = cursor + d.shapValue;
-  cursor = end;
-  return { ...d, start, end };
+  cursor += d[SHAP];
+  return { feature: d[FEATURE], shapValue: d[SHAP], start, end: cursor };
 });
 const finalValue = cursor;
-
-// Plot
 const margin = { top: 185, right: 90, bottom: 100, left: 320 };
 const iw = width - margin.left - margin.right;
 const ih = height - margin.top - margin.bottom;
