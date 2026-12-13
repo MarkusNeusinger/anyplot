@@ -2,9 +2,9 @@ library: d3
 language: javascript
 specification_id: ohlc-bar
 created: '2026-09-02T04:42:08Z'
-updated: '2026-12-13T12:14:56Z'
+updated: '2026-12-13T12:21:12Z'
 generated_by: claude-sonnet
-workflow_run: 49107685953
+workflow_run: 49108363308
 issue: 3293
 language_version: 22.23.5
 library_version: 7.9.2
@@ -12,39 +12,39 @@ preview_url_light: https://storage.googleapis.com/anyplot-images/plots/ohlc-bar/
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/ohlc-bar/javascript/d3/plot-dark.png
 preview_html_light: https://storage.googleapis.com/anyplot-images/plots/ohlc-bar/javascript/d3/plot-light.html
 preview_html_dark: https://storage.googleapis.com/anyplot-images/plots/ohlc-bar/javascript/d3/plot-dark.html
-quality_score: 84
+quality_score: 85
 review:
   strengths:
-  - 'Unambiguous OHLC encoding: thin high-low line, left open tick, right close tick,
-    one <g> per bar bound with a D3 data join'
-  - Up/down colors from the Imprint finance pair (palette[0] / palette[4]) with a
-    legend, identical in both themes and backed by the tick direction
-  - Weekly, rotated %b %d date ticks fit the daily frequency; price axis padded and
-    niced without a forced zero
+  - 'Unambiguous OHLC encoding: thin high-low line, left open tick and right close
+    tick, one <g> per bar bound through a D3 data join and placed by the band and
+    linear scales'
+  - Up/down colors from the Imprint finance pair (palette[0] green, palette[4] matte
+    red) with a legend, identical in both themes; the tick direction carries the direction
+    too, so color is not the sole signal
+  - Thinned, rotated %b %d weekly date ticks fit the daily frequency; the price axis
+    is padded and niced to $124–$140 without a forced zero; weekend gaps removed through
+    the band scale
+  - Axis generators reused for the subtle y-only grid (axisLeft with tickSize(-iw))
+    behind the bars
   - Plot code reads only the role constants and records; d3.utcFormat on ISO dates
-    keeps the axis time-zone independent
-  - Fully theme-correct chrome in both renders
+    keeps the axis time-zone independent; theme tokens thread through every chrome
+    element, so both renders read cleanly
   weaknesses:
-  - 'CQ-01 (code): addExtremeCallout holds about 45 lines of drawing (leader, ring,
-    label, box) inside a helper, well past a few lines → draw the two callouts at
-    the top level or drop them, since the spec does not request callouts. Likely cause:
-    the addExtremeCallout function.'
-  - 'Suggestion: the High/Low callouts are an annotation layer the spec does not request
-    (style guide: callouts only when requested); removing them would keep the focus
-    on the bars.'
-  - 'Suggestion: an x-axis title from the DATE constant would mirror the Price (USD)
-    title.'
+  - 'Suggestion: an x-axis title taken from the DATE constant would mirror the Price
+    (USD) title.'
+  - 'Suggestion: the dashed 8-day moving average is a layer the spec does not ask
+    for; dropping it would leave the bars as the only content.'
   image_description: |-
     Light render (plot-light.png):
       Background: warm off-white #FAF8F1, not pure white.
-      Chrome: bold dark title "ohlc-bar · javascript · d3 · anyplot.ai" centered at top; y-axis ticks $124-$140 and rotated (-30°) weekly date ticks Mar 01-Apr 26 in soft ink at 14 px; "Price (USD)" y-axis title; top-right legend (Up / Down / 8-Day MA); two boxed callouts "High $137.15" and "Low $125.51" with dotted leaders. Subtle horizontal grid behind the bars. All text readable.
-      Data: 45 trading-day OHLC bars, thin vertical high-low lines with a left open tick and a right close tick; up bars #009E73, down bars matte red #AE3030; dashed ink 8-day moving average from the 8th bar on.
+      Chrome: bold dark title "ohlc-bar · javascript · d3 · anyplot.ai" centered at the top (about 24 % of the width); y-axis ticks $124–$140 every $2 and weekly rotated (-30°) date ticks Mar 01–Apr 26 in soft ink at 14 px; rotated "Price (USD)" axis title at 16 px; top-right legend (Up / Down / 8-Day MA) at 15 px. Subtle horizontal grid lines behind the bars. All text readable, nothing clipped.
+      Data: 45 trading-day OHLC bars, each a thin vertical high-low line with a short left open tick and right close tick; up bars #009E73, down bars matte red #AE3030; ticks clearly separate from neighbouring bars. A dashed dark-ink 8-day moving average runs from the 8th bar on.
       Legibility verdict: PASS
 
     Dark render (plot-dark.png):
       Background: warm near-black #1A1A17, not pure black.
-      Chrome: title, tick labels, axis title, legend and callout text flip to light tones; callout cards on the elevated dark surface; grid subtle. No dark-on-dark text anywhere.
-      Data: green/red bar colors identical to the light render; MA line flips to a light ink dash.
+      Chrome: title, tick labels, axis title and legend text flip to light ink; grid lines subtle grey; no dark-on-dark text anywhere.
+      Data: green and red bar colors identical to the light render; only the moving-average dash flips to a light ink.
       Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
@@ -63,21 +63,22 @@ review:
         score: 6
         max: 6
         passed: true
-        comment: Thinned, rotated date ticks; legend and callout boxes clear of other
-          text; MA line crosses bars but hides nothing
+        comment: Thinned, rotated date ticks; legend clear of data; MA dash crosses
+          bars but hides no tick
       - id: VQ-03
         name: Element Visibility
         score: 6
         max: 6
         passed: true
-        comment: 2.5 px strokes and ~45% band ticks suit 45 bars
+        comment: 2.5 px strokes and ~45 % band ticks suit 45 bars; legend swatches
+          visible in both themes
       - id: VQ-04
         name: Color Accessibility
         score: 2
         max: 2
         passed: true
-        comment: Direction also reads from tick positions, so green/red is not the
-          sole signal
+        comment: Direction also reads from the tick positions, so green/red is not
+          the sole signal
       - id: VQ-05
         name: Layout & Canvas
         score: 4
@@ -95,8 +96,8 @@ review:
         score: 2
         max: 2
         passed: true
-        comment: palette[0] up, palette[4] down (semantic finance pair); theme backgrounds
-          correct; data colors identical across themes
+        comment: palette[0] up, palette[4] down (finance semantic pair); theme backgrounds
+          and chrome correct; data colors identical across themes
     design_excellence:
       score: 9
       max: 20
@@ -106,7 +107,7 @@ review:
         score: 4
         max: 8
         passed: false
-        comment: Style-guide baseline; nothing beyond it
+        comment: The style-guide baseline; nothing decided beyond it
       - id: DE-02
         name: Visual Refinement
         score: 2
@@ -118,9 +119,8 @@ review:
         score: 3
         max: 6
         passed: false
-        comment: The 8-day moving average gives the trend a focal line the implementation
-          chose itself; the high/low callouts earn nothing (the style guide reserves
-          callouts for specs that request them)
+        comment: The 8-day moving average, chosen by the implementation, gives the
+          trend a focal line over the bars
     spec_compliance:
       score: 15
       max: 15
@@ -137,20 +137,20 @@ review:
         max: 4
         passed: true
         comment: Thin high-low lines, left open / right close ticks, up/down colors,
-          date formatting, grid lines (C1-C4 all shown)
+          date formatting, grid lines; C1–C4 all shown
       - id: SC-03
         name: Data Mapping
         score: 3
         max: 3
         passed: true
-        comment: Marks at data values; price axis spans lows/highs without forced
-          zero
+        comment: Marks at their data values; price axis spans lows and highs without
+          forced zero; readable $2 ticks
       - id: SC-04
         name: Title & Legend
         score: 3
         max: 3
         passed: true
-        comment: Mandated title; legend keys every color and the MA dash
+        comment: Mandated title; legend keys both colors and the MA dash
     data_quality:
       score: 15
       max: 15
@@ -160,7 +160,7 @@ review:
         score: 6
         max: 6
         passed: true
-        comment: Up and down bars, long and short ranges, opens/closes at extremes
+        comment: Up and down bars, long and short ranges, opens/closes near extremes
       - id: DQ-02
         name: Realistic Context
         score: 5
@@ -172,19 +172,19 @@ review:
         score: 4
         max: 4
         passed: true
-        comment: $124-$140 equity price range, daily moves of ~$1-4; no Check values
-          in the spec
+        comment: $124–$140 equity range with daily moves of about $1–4; the spec has
+          no Check values
     code_quality:
-      score: 9
+      score: 10
       max: 10
       items:
       - id: CQ-01
         name: KISS Structure
-        score: 2
+        score: 3
         max: 3
-        passed: false
-        comment: addExtremeCallout is a ~45-line drawing helper, well past a few lines
-          (defect line)
+        passed: true
+        comment: Top to bottom; only the seeded lcgRandom generator, which CQ-01 does
+          not score
       - id: CQ-02
         name: Reproducibility
         score: 2
@@ -202,7 +202,7 @@ review:
         score: 2
         max: 2
         passed: true
-        comment: d3.mean/d3.extent used; no fake UI
+        comment: d3.extent and d3.mean used; no fake UI; no dead code
       - id: CQ-05
         name: Output & API
         score: 1
@@ -219,27 +219,27 @@ review:
         max: 5
         passed: false
         comment: Data join of one <g> per bar with nested lines, axis generators reused
-          for the grid, d3.mean for the rolling window
+          for the grid, band scale removing weekend gaps
       - id: LM-02
         name: Distinctive Features
         score: 2
         max: 5
         passed: false
-        comment: d3.line with curveMonotoneX for the MA (no overshoot); getBBox sizing
-          serves the out-of-scope callouts and earns nothing
+        comment: d3.line with curveMonotoneX for the moving average (no overshoot),
+          d3.mean over a sliding window
   verdict: APPROVED
   model: claude-opus-5-5
   criteria_version: qc-933b623afc.aqr-60cf7fd770.sg-461c4c05fa.lib-1833aa32d7
-  rendered_at: '2026-12-13T12:11:50Z'
+  rendered_at: '2026-12-13T12:18:09Z'
 impl_tags:
   dependencies: []
   techniques:
-  - annotations
   - custom-legend
+  - manual-ticks
   patterns:
   - data-generation
   dataprep:
   - rolling-window
   - time-series
   styling:
-  - grid-styling
+  - publication-ready
