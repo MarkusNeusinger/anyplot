@@ -61,9 +61,11 @@ const busiest = years.map((year) => {
   return { dates: new Set(week.map((d) => d[DAY])), label: `${short(week[0])} – ${short(week[week.length - 1])}` };
 });
 
+const legendSteps = Math.max(1, Math.min(maxValue, 8)); // one legend piece per count, capped at 9
+const legendStep = maxValue / legendSteps;
 const calendarTop = 130;
-const calendarHeight = 260;
-const calendarGap = 70;
+const calendarHeight = 300;
+const calendarGap = 60;
 
 const chart = echarts.init(document.getElementById("container"));
 chart.setOption({
@@ -87,7 +89,7 @@ chart.setOption({
       right: 60,
       top: calendarTop + i * (calendarHeight + calendarGap) - 42,
       textAlign: "right",
-      textStyle: { color: t.amber, fontSize: 13, fontWeight: 500 },
+      textStyle: { color: t.inkSoft, fontSize: 14, fontWeight: 500 },
     })),
     {
       text: COMMITS,
@@ -97,14 +99,20 @@ chart.setOption({
     },
   ],
   visualMap: {
-    min: 0,
-    max: maxValue,
-    calculable: true,
+    type: "piecewise",
     orient: "horizontal",
     left: "center",
-    bottom: 30,
-    inRange: { color: ramp },
-    textStyle: { color: t.inkSoft, fontSize: 13 },
+    bottom: 32,
+    itemWidth: 40,
+    itemHeight: 22,
+    itemGap: 6,
+    pieces: Array.from({ length: legendSteps + 1 }, (_, k) => ({
+      min: (k - 0.5) * legendStep,
+      max: (k + 0.5) * legendStep,
+      label: String(Math.round(k * legendStep)),
+      color: ramp[Math.round((k / legendSteps) * 255)],
+    })),
+    textStyle: { color: t.inkSoft, fontSize: 14 },
   },
   calendar: years.map((year, i) => ({
     top: calendarTop + i * (calendarHeight + calendarGap),
