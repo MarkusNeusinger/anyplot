@@ -10,18 +10,27 @@ const margin = { top: 90, right: 160, bottom: 90, left: 110 };
 const iw = width - margin.left - margin.right;
 const ih = height - margin.top - margin.bottom;
 
-// Data: single-step exothermic reaction
-// Reactants: 50 kJ/mol, Transition State: 120 kJ/mol, Products: 20 kJ/mol
-const E_r = 50, E_ts = 120, E_p = 20;
-const sigma = 0.15;
-const A = E_ts - (E_r + (E_p - E_r) * 0.5); // Gaussian amplitude = 85
+// Columns: set these to your data's column names
+const PROGRESS = "Reaction Coordinate";  // role: reaction_coordinate
+const ENERGY = "Potential Energy (kJ/mol)";  // role: energy
 
-const N = 300;
-const curveData = Array.from({ length: N }, (_, i) => {
-  const x = i / (N - 1);
-  const energy = E_r + A * Math.exp(-Math.pow(x - 0.5, 2) / (2 * sigma * sigma)) + (E_p - E_r) * x;
-  return { x, energy };
-});
+// Data: single-step exothermic reaction, reactants 50, transition state 120, products 20 kJ/mol
+const data = (() => {
+  const sigma = 0.15;
+  const n = 300;
+  return Array.from({ length: n }, (_, i) => {
+    const x = i / (n - 1);
+    const energy = 50 + 85 * Math.exp(-Math.pow(x - 0.5, 2) / (2 * sigma * sigma)) - 30 * x;
+    return { [PROGRESS]: x, [ENERGY]: energy };
+  });
+})();
+
+// Plot: reads only data and the constants above
+// Levels derived from the curve: start, peak, end
+const valid = data.filter((d) => d[ENERGY] != null && d[PROGRESS] != null);
+const E_r = Math.round(valid[0][ENERGY]);
+const E_ts = Math.round(d3.max(valid, (d) => d[ENERGY]));
+const E_p = Math.round(valid[valid.length - 1][ENERGY]);
 
 // --- SVG mount
 const svg = d3.select("#container").append("svg").attr("width", width).attr("height", height);
@@ -29,7 +38,7 @@ const g = svg.append("g").attr("transform", `translate(${margin.left},${margin.t
 
 // --- Scales
 const xScale = d3.scaleLinear().domain([0, 1]).range([0, iw]);
-const yScale = d3.scaleLinear().domain([0, 140]).range([ih, 0]);
+const yScale = d3.scaleLinear().domain([0, E_ts * 1.1667]).range([ih, 0]);
 
 // --- Defs: arrowhead markers for double-headed arrows
 const defs = svg.append("defs");
@@ -64,9 +73,9 @@ g.append("g")
 // --- Subtle shaded ΔH region between reactant and product energy levels
 g.append("rect")
   .attr("x", 0)
-  .attr("y", yScale(E_r))
+  .attr("y", yScale(Math.max(E_r, E_p)))
   .attr("width", iw)
-  .attr("height", yScale(E_p) - yScale(E_r))
+  .attr("height", Math.abs(yScale(E_p) - yScale(E_r)))
   .attr("fill", t.palette[0])
   .attr("opacity", 0.08);
 
@@ -116,7 +125,8 @@ g.append("line")
   .attr("marker-end", "url(#arrow-end)");
 
 g.append("text")
-  .attr("x", dhX + 16)
+  .attr("x", dhX - 16)
+  .attr("text-anchor", "end")
   .attr("y", yScale((E_r + E_p) / 2))
   .attr("fill", t.ink)
   .attr("dominant-baseline", "middle")
@@ -125,12 +135,13 @@ g.append("text")
 
 // --- Main reaction coordinate curve
 const line = d3.line()
-  .x(d => xScale(d.x))
-  .y(d => yScale(d.energy))
+  .x(d => xScale(d[PROGRESS]))
+  .y(d => yScale(d[ENERGY]))
+  .defined(d => d[ENERGY] != null && d[PROGRESS] != null)
   .curve(d3.curveCatmullRom.alpha(0.5));
 
 g.append("path")
-  .datum(curveData)
+  .datum(data)
   .attr("fill", "none")
   .attr("stroke", t.palette[0])
   .attr("stroke-width", 4)
@@ -176,7 +187,7 @@ g.append("text")
 // Products
 g.append("text")
   .attr("x", xScale(0.93))
-  .attr("y", yScale(E_p) - 20)
+  .attr("y", yScale(E_p) + 28)
   .attr("text-anchor", "middle")
   .attr("fill", t.ink)
   .style("font-size", "16px")
@@ -185,7 +196,7 @@ g.append("text")
 
 g.append("text")
   .attr("x", xScale(0.93))
-  .attr("y", yScale(E_p) - 4)
+  .attr("y", yScale(E_p) + 44)
   .attr("text-anchor", "middle")
   .attr("fill", t.inkSoft)
   .style("font-size", "14px")
@@ -212,7 +223,7 @@ svg.append("text")
   .attr("text-anchor", "middle")
   .attr("fill", t.ink)
   .style("font-size", "18px")
-  .text("Potential Energy (kJ/mol)");
+  .text(ENERGY);
 
 svg.append("text")
   .attr("x", margin.left + iw / 2)
@@ -220,7 +231,7 @@ svg.append("text")
   .attr("text-anchor", "middle")
   .attr("fill", t.ink)
   .style("font-size", "18px")
-  .text("Reaction Coordinate →");
+  .text(`${PROGRESS} →`);
 
 // --- Title
 svg.append("text")
