@@ -2,191 +2,193 @@ library: d3
 language: javascript
 specification_id: datamatrix-basic
 created: '2026-09-02T00:07:41Z'
-updated: '2026-09-02T00:13:15Z'
+updated: '2026-12-13T08:56:28Z'
 generated_by: claude-sonnet
-workflow_run: 33573459047
+workflow_run: 49089308194
 issue: 3811
-language_version: 22.23.2
-library_version: 7.9.0
+language_version: 22.23.5
+library_version: 7.9.2
 preview_url_light: https://storage.googleapis.com/anyplot-images/plots/datamatrix-basic/javascript/d3/plot-light.png
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/datamatrix-basic/javascript/d3/plot-dark.png
 preview_html_light: https://storage.googleapis.com/anyplot-images/plots/datamatrix-basic/javascript/d3/plot-light.html
 preview_html_dark: https://storage.googleapis.com/anyplot-images/plots/datamatrix-basic/javascript/d3/plot-dark.html
-quality_score: 90
+quality_score: 82
 review:
   strengths:
-  - 'Correctly reproduces the three defining structural regions of an ISO/IEC 16022
-    Data Matrix: solid L-shaped finder pattern on the left/bottom edges, alternating
-    timing (clock) pattern on the top/right edges, and a >=1-module quiet zone, with
-    the finder deliberately drawn last so it wins the shared corners.'
-  - Deterministic pseudo-random interior fill via a tiny content-seeded LCG (hashString
-    + makeRng), exactly the pattern the d3.md library guide recommends for reproducibility
-    in a browser with no seeded RNG.
-  - 'Thoughtful ''physical label'' design: rounded-corner quiet-zone plate with a
-    subtle 15%-opacity ink border, monospace caption for the encoded content string,
-    and a well-justified, documented decision to keep the barcode plate high-contrast
-    dark-on-light in both themes (required for real-world scannability) while the
-    title/caption still correctly flip with the theme tokens.'
-  - Realistic, neutral example data ('PN-88214-REV3', a plausible manufacturing/part-serialization
-    code) matching the spec's stated applications, with a valid ISO symbol size (24x24)
-    and correct ECC 200 labeling.
-  - 'Clean, idiomatic D3 usage: single svg mount sized from window.ANYPLOT_SIZE, canonical
-    selectAll(...).data(...).join(''rect'') data-join for the modules, no animations,
-    no extraneous imports.'
+  - 'Correct Data Matrix anatomy: solid L-shaped finder on the left and bottom, meeting
+    at the lower-left corner, drawn last so it wins the shared corners, with a 2-module
+    quiet zone on all sides'
+  - Symbol kept ink-on-paper in both themes as a label-like plate while title and
+    caption flip with the theme tokens — readable and scannable-looking in light and
+    dark
+  - Content-seeded deterministic generator makes the interior identical across the
+    light and dark renders
+  - Modules drawn through the canonical d3 data join (selectAll('rect.module').data(modules).join('rect'))
   weaknesses:
-  - Title ('datamatrix-basic · javascript · d3 · anyplot.ai') fills only ~46% of the
-    plate/canvas width on the square 1200x1200 mount, a bit under the ~50-70% sweet
-    spot for a shorter custom title -- a slightly larger title fontsize would strengthen
-    the visual hierarchy without risking overflow.
-  - The interior payload region is a pseudo-random fill standing in for real ECC 200-encoded
-    data rather than an actual Data Matrix encoding of the content string -- acceptable
-    for a 'basic' representative viz, but a future revision could note in-code that
-    this is intentionally illustrative, not a literal encoder, more prominently for
-    maintainers.
-  - Design excellence is inherently capped by the plot type (binary black/white grid
-    leaves little room for palette or color-hierarchy work) -- consider a very subtle
-    accent (e.g. a small Imprint-green corner marker or legend chip identifying the
-    finder/timing/payload regions) to push Data Storytelling further without harming
-    scannability.
+  - 'SC-02 (both): the clock pattern is out of step with the grid — the right column
+    is dark on even rows (row 0 dark), so the top row ends in two adjacent dark modules
+    (columns 22–23) and the right column has two dark modules at the bottom (row 22
+    above the finder row 23); C2 asks for strict alternation along the top and right
+    edges → right column dark on odd rows (top-right corner light, alternation continuing
+    into the finder). Likely cause: `grid[r][MODULES - 1] = r % 2 === 0` (line 49)
+    should be `r % 2 === 1`.'
+  - 'DQ-03 (both): the caption states ''"PN-88214-REV3" · 24×24 modules · ECC 200'',
+    but the data region is a seeded random fill, so the symbol does not carry that
+    content or any ECC 200 codewords → either encode the string (ASCII codewords +
+    Reed–Solomon ECC 200 placement) or word the caption as an illustrative symbol,
+    without claiming the content is encoded. Likely cause: lines 40–45 fill the interior
+    with rng() while line 131 prints the content as encoded.'
+  - 'Suggestion: add shape-rendering="crispEdges" to the module rects so the faint
+    antialiasing seams between adjacent dark modules (visible inside the solid finder
+    row) disappear.'
   image_description: |-
     Light render (plot-light.png):
-      Background: Warm off-white (~#FAF8F1), matches the required light-theme page surface -- not pure white.
-      Chrome: Title "datamatrix-basic · javascript · d3 · anyplot.ai" in bold dark ink, centered top, clearly legible. Caption '"PN-88214-REV3"  ·  24x24 modules · ECC 200' in soft-grey monospace beneath the plate, clearly legible.
-      Data: A centered, rounded-corner off-white "label" plate (same #FAF8F1 tone as the page, distinguished by a subtle 15%-opacity border) holds a 24x24 grid of black/white modules. The left column and bottom row are solid black (L-shaped finder). The top row and right column show a regular alternating black/white timing pattern. The interior is an irregular black/white pseudo-random fill representing the encoded payload + ECC 200 parity. A clear quiet-zone margin of blank modules separates the code from the plate border.
+      Background: warm off-white #FAF8F1, not pure white.
+      Chrome: bold dark title "datamatrix-basic · javascript · d3 · anyplot.ai" centered at the top (~46% of width); soft-grey monospace caption '"PN-88214-REV3" · 24×24 modules · ECC 200' below the plate. All text clearly readable.
+      Data: a rounded off-white plate with a faint hairline border holds a 24x24 grid of near-black square modules: solid left column and bottom row (L finder), alternating top row and right column (clock pattern, out of step at the top-right and bottom-right corners where two dark modules sit adjacent), noise-like interior, 2-module quiet zone on all sides. Faint antialiasing seams are visible between adjacent dark modules. No categorical colors used.
       Legibility verdict: PASS
 
     Dark render (plot-dark.png):
-      Background: Warm near-black (~#1A1A17), matches the required dark-theme page surface -- not pure black.
-      Chrome: Title in light/off-white ink, tick/caption text in soft light-grey monospace -- both fully legible against the dark background, no dark-on-dark text anywhere.
-      Data: The same off-white plate (intentionally kept at the fixed light-theme tone, per the in-code rationale that a Data Matrix must stay high-contrast dark-on-light to remain "scannable," like a physical printed label) now stands out as a bright card against the dark page. The black/white module pattern inside -- finder, timing pattern, quiet zone, interior fill -- is pixel-for-pixel identical to the light render, confirming the "data" colors do not change between themes while only the surrounding chrome (title/caption ink, page background) flips.
+      Background: warm near-black #1A1A17, not pure black.
+      Chrome: title in light ink, caption in soft light-grey monospace; both clearly readable, no dark-on-dark text.
+      Data: the same off-white plate now reads as a white tile (expected per the spec) with an identical module pattern — finder, clock, interior and quiet zone pixel-for-pixel the same as the light render; only the page and text chrome flip.
       Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
-      score: 29
+      score: 30
       max: 30
       items:
       - id: VQ-01
         name: Text Legibility
-        score: 7
+        score: 8
         max: 8
         passed: true
-        comment: Font sizes explicit (title 26px/600, caption 18px monospace); both
-          readable in both themes; title fills only ~46% of width, slightly under
-          the 50-70% sweet spot but not a real defect
+        comment: Title 26px/600 and 18px monospace caption explicitly sized; fully
+          readable in both themes. Title at ~46% width is no deduction (5d).
       - id: VQ-02
         name: No Overlap
         score: 6
         max: 6
         passed: true
-        comment: No overlap between title, caption, plate, or modules
+        comment: Title, plate, symbol and caption are cleanly separated; no collisions.
       - id: VQ-03
         name: Element Visibility
         score: 6
         max: 6
         passed: true
-        comment: 24x24 modules at ~34 CSS px cells are crisp and clearly visible at
-          full size and scaled down
+        comment: 24x24 modules at ~55 px each in the 2400 px render, crisp and clearly
+          visible.
       - id: VQ-04
         name: Color Accessibility
         score: 2
         max: 2
         passed: true
-        comment: Pure black-on-off-white contrast is maximal and CVD-safe by construction
+        comment: Near-black on off-white, maximal contrast, no hue signal.
       - id: VQ-05
         name: Layout & Canvas
         score: 4
         max: 4
         passed: true
-        comment: Plate occupies ~64% of the square canvas with balanced top/bottom/left/right
-          margins; nothing cut off
+        comment: Square symbol on square canvas fills it well with balanced margins;
+          nothing cut off.
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
         max: 2
         passed: true
-        comment: No axes needed for this plot type; title + descriptive caption with
-          content/module-count/ECC info present
+        comment: N/A for axes (none expected per spec); title and descriptive caption
+          present.
       - id: VQ-07
         name: Palette Compliance
         score: 2
         max: 2
         passed: true
-        comment: 'Page background correctly flips FAF8F1/1A1A17 between themes; title/caption
-          use theme tokens (t.ink/t.inkSoft); the barcode plate itself is deliberately
-          theme-invariant using the light-theme ink/paper tokens (not raw #000/#fff),
-          a documented and justified exception since the code must stay scannable'
+        comment: 'Backgrounds #FAF8F1/#1A1A17; title/caption use theme tokens; symbol
+          stays ink-on-paper in both themes (white tile in dark theme is expected
+          per spec).'
     design_excellence:
-      score: 14
+      score: 10
       max: 20
       items:
       - id: DE-01
         name: Aesthetic Sophistication
-        score: 6
+        score: 5
         max: 8
-        comment: Thoughtful physical-label plate with rounded corners and subtle border,
-          monospace caption differentiating data from chrome -- clearly above defaults
-          though ceiling is limited by the black/white plot type
+        passed: false
+        comment: 'Beyond baseline: label-like rounded plate with a 15%-opacity hairline
+          border and a monospace caption setting the encoded string apart from the
+          sans title.'
       - id: DE-02
         name: Visual Refinement
-        score: 4
+        score: 3
         max: 6
-        comment: Generous whitespace, subtle 15%-opacity border, no chartjunk; some
-          refinement visible but not maximally polished
+        passed: false
+        comment: Plate sized to symbol + a 2-module quiet zone, caption tied to the
+          plate's bottom edge, generous symmetric whitespace.
       - id: DE-03
         name: Data Storytelling
-        score: 4
+        score: 2
         max: 6
-        comment: Clear visual hierarchy between finder pattern, timing pattern, quiet
-          zone and payload guides understanding of Data Matrix structure
+        passed: false
+        comment: 'Default: the symbol is displayed; no hierarchy chosen beyond the
+          symbology.'
     spec_compliance:
-      score: 15
+      score: 14
       max: 15
       items:
       - id: SC-01
         name: Plot Type
         score: 5
         max: 5
-        comment: Correct Data Matrix 2D barcode with L-shaped finder + timing pattern
+        passed: true
+        comment: Single Data Matrix symbol; no tint, logo, callout or second symbol;
+          caption sits outside the quiet zone.
       - id: SC-02
         name: Required Features
-        score: 4
+        score: 3
         max: 4
-        comment: Quiet zone, L-shaped finder, alternating clock pattern, high-contrast
-          black/white, ECC 200 label all present
+        passed: false
+        comment: Finder (C1), modules (C3), quiet zone (C4), single symbol (C5) present;
+          clock pattern (C2) breaks step at the top-right and bottom-right corners
+          (defect line).
       - id: SC-03
         name: Data Mapping
         score: 3
         max: 3
-        comment: N/A in the traditional X/Y sense; content string is clearly represented
-          via caption and module grid
+        passed: true
+        comment: N/A for data axes; module positions follow the symbology grid.
       - id: SC-04
         name: Title & Legend
         score: 3
         max: 3
-        comment: Title exactly matches '{spec-id} · {language} · {library} · anyplot.ai';
-          no legend needed (single series)
+        passed: true
+        comment: Title matches '{spec-id} · javascript · d3 · anyplot.ai'; no legend
+          needed (N/A).
     data_quality:
-      score: 15
+      score: 14
       max: 15
       items:
       - id: DQ-01
         name: Feature Coverage
         score: 6
         max: 6
-        comment: 'Shows all defining structural aspects: finder, timing pattern, quiet
-          zone, payload+ECC region'
+        passed: true
+        comment: Finder, clock pattern, data region and quiet zone all exhibited.
       - id: DQ-02
         name: Realistic Context
         score: 5
         max: 5
-        comment: '''PN-88214-REV3'' is a plausible, neutral part/serial number matching
-          the spec''s manufacturing-traceability use case'
+        passed: true
+        comment: '''PN-88214-REV3'' is a plausible, neutral part number from the spec''s
+          manufacturing-traceability use case.'
       - id: DQ-03
         name: Appropriate Scale
-        score: 4
+        score: 3
         max: 4
-        comment: 24x24 is a valid ISO/IEC 16022 symbol size; ECC 200 correctly identified
-          as the modern standard
+        passed: false
+        comment: 24x24 is a valid ECC 200 symbol size (checked). Caption states the
+          symbol encodes "PN-88214-REV3" with ECC 200, but the interior is a seeded
+          random fill (defect line).
     code_quality:
       score: 10
       max: 10
@@ -195,53 +197,63 @@ review:
         name: KISS Structure
         score: 3
         max: 3
-        comment: Data -> layout -> plate -> modules -> title -> caption; the two tiny
-          hash/LCG helpers are the library-recommended pattern for deterministic browser
-          RNG, not over-engineering
+        passed: true
+        comment: Top-to-bottom; hashString is a short helper and makeRng is the exempt
+          seeded generator.
       - id: CQ-02
         name: Reproducibility
         score: 2
         max: 2
-        comment: Content-seeded deterministic LCG
+        passed: true
+        comment: Content-seeded deterministic LCG.
       - id: CQ-03
         name: Clean Imports
         score: 2
         max: 2
-        comment: Only the global d3, no unused imports
+        passed: true
+        comment: Only the global d3 and harness tokens.
       - id: CQ-04
         name: Code Elegance
         score: 2
         max: 2
-        comment: Clean, appropriately complex, no fake UI/interactivity
+        passed: true
+        comment: Appropriate complexity, no fake UI, no written-out algorithm a d3
+          call replaces.
       - id: CQ-05
         name: Output & API
         score: 1
         max: 1
-        comment: 'Mounts into #container per the D3 harness contract, no animation,
-          single svg'
+        passed: true
+        comment: 'Mounts into #container sized from ANYPLOT_SIZE, no animation; harness
+          saves plot-{theme}.png/html.'
     library_mastery:
-      score: 7
+      score: 4
       max: 10
       items:
       - id: LM-01
         name: Idiomatic Usage
-        score: 4
-        max: 5
-        comment: Canonical selectAll(...).data(...).join('rect') data-join pattern;
-          correct for a matrix chart with no need for scales/axes
-      - id: LM-02
-        name: Distinctive Features
         score: 3
         max: 5
-        comment: Leverages D3's low-level SVG data-binding to build an arbitrary procedural
-          grid, which is harder to replicate cleanly in higher-level chart libraries
+        passed: false
+        comment: 'Default: selectAll().data().join(''rect'') data join for the modules;
+          correct but generic.'
+      - id: LM-02
+        name: Distinctive Features
+        score: 1
+        max: 5
+        passed: false
+        comment: 'Default: nothing beyond what the library prompt mandates.'
   verdict: APPROVED
+  model: claude-opus-5-5
+  criteria_version: qc-933b623afc.aqr-60cf7fd770.sg-461c4c05fa.lib-1833aa32d7
+  rendered_at: '2026-12-13T08:53:03Z'
 impl_tags:
   dependencies: []
-  techniques: []
+  techniques:
+  - patches
   patterns:
   - data-generation
   - matrix-construction
   dataprep: []
   styling:
-  - publication-ready
+  - minimal-chrome
