@@ -2,9 +2,9 @@ library: d3
 language: javascript
 specification_id: bar-basic
 created: '2026-06-02T23:12:59Z'
-updated: '2026-12-06T02:38:36Z'
+updated: '2026-12-13T00:25:39Z'
 generated_by: claude-sonnet
-workflow_run: 47598806635
+workflow_run: 49045062443
 issue: 612
 language_version: 22.23.5
 library_version: 7.9.2
@@ -17,11 +17,11 @@ review:
   strengths:
   - Single-series bars in Imprint position 1 (#009E73), identical in both themes,
     with all chrome threaded through ANYPLOT_TOKENS (ink for title and axis titles,
-    inkSoft for ticks) — no dark-on-dark text
+    inkSoft for ticks); no dark-on-dark text
   - 'Idiomatic D3: data joins for bars and labels, scaleBand padding for even gaps,
     and the axisLeft tickSize(-iw) embedded-grid idiom drawn behind the bars'
-  - Bars sorted descending from a zero baseline with dollar-millions value labels
-    that sit cleanly above each bar
+  - Bars sorted descending from a zero baseline on an untruncated axis, with dollar-millions
+    value labels clear of the bar ends
   - 'Consistent number typography: $NM ticks and $NM value labels read as one system'
   - Neutral, plausible business scenario (quarterly revenue by grocery category)
   weaknesses:
@@ -30,13 +30,13 @@ review:
   image_description: |-
     Light render (plot-light.png):
       Background: warm off-white #FAF8F1, not pure white.
-      Chrome: bold dark-ink title 'Quarterly Revenue by Category · bar-basic · javascript · d3 · anyplot.ai' centred at the top (~60 % width); axis titles 'Quarterly Revenue (USD millions)' (rotated, left) and 'Product Category' (bottom) in dark primary ink; tick labels $0M-$200M and eight category names in the softer grey ink; subtle horizontal gridlines at 50M steps; thin x baseline. All readable.
-      Data: eight brand-green #009E73 bars sorted descending Beverages $184M -> Household $59M, dark value labels above each bar, no collisions.
+      Chrome: bold dark-ink title 'Quarterly Revenue by Category · bar-basic · javascript · d3 · anyplot.ai' centred at the top (~60 % width); axis titles 'Quarterly Revenue (USD millions)' (rotated, left) and 'Product Category' (bottom) in dark primary ink; tick labels $0M-$200M and eight category names in softer grey ink; subtle horizontal gridlines at $50M steps; thin x baseline. All readable.
+      Data: eight brand-green #009E73 bars sorted descending, Beverages $184M -> Household $59M, dark value labels above each bar, no collisions.
       Legibility verdict: PASS
 
     Dark render (plot-dark.png):
       Background: warm near-black #1A1A17, not pure black.
-      Chrome: title and axis titles in light primary ink (#F0EFE8), ticks in light-grey inkSoft, gridlines subtle but visible; no dark-on-dark text.
+      Chrome: title and axis titles in light primary ink, ticks in light-grey inkSoft, gridlines subtle but visible; no dark-on-dark text.
       Data: identical #009E73 bars in the same order; value labels in light ink. Categorical colors identical to the light render; only chrome flipped.
       Legibility verdict: PASS
   criteria_checklist:
@@ -50,7 +50,7 @@ review:
         max: 8
         passed: true
         comment: Every font size set in px (title 28, axis titles 22, ticks 20-22,
-          value labels 20), all above the JS reference sizes; readable in both themes
+          value labels 20); all readable in both themes
       - id: VQ-02
         name: No Overlap
         score: 6
@@ -63,21 +63,21 @@ review:
         score: 6
         max: 6
         passed: true
-        comment: Eight sparse bars, solid and prominent; value labels clear
+        comment: Eight sparse, solid bars; value labels clear and readable
       - id: VQ-04
         name: Color Accessibility
         score: 2
         max: 2
         passed: true
-        comment: Single brand-green series with strong luminance contrast on both
-          surfaces; no red-green signal
+        comment: Single brand-green series with strong contrast on both surfaces;
+          no red-green signal
       - id: VQ-05
         name: Layout & Canvas
         score: 4
         max: 4
         passed: true
-        comment: Plot fills the canvas with balanced margins; title about 60 % of
-          the width; nothing clipped; canvas gate passed
+        comment: Plot uses the 3200x1800 canvas with balanced margins; title about
+          60 % of the width; nothing clipped; canvas gate passed
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
@@ -90,8 +90,8 @@ review:
         score: 2
         max: 2
         passed: true
-        comment: 'First (only) series #009E73; backgrounds #FAF8F1/#1A1A17; title
-          and axis titles in primary ink, ticks in inkSoft as the role table assigns'
+        comment: 'Only series in Imprint position 1 #009E73, identical in both themes;
+          backgrounds #FAF8F1 / #1A1A17; ink and inkSoft tokens for chrome'
     design_excellence:
       score: 10
       max: 20
@@ -101,24 +101,23 @@ review:
         score: 5
         max: 8
         passed: true
-        comment: 'Beyond baseline: one consistent dollar-millions typography across
-          ticks and value labels ($184M / $200M) and a medium-weight value-label tier
-          between the bold title and regular ticks'
+        comment: 'One step beyond baseline: a consistent dollar-millions typography
+          across ticks and value labels and a medium-weight value-label tier between
+          the bold title and regular ticks'
       - id: DE-02
         name: Visual Refinement
         score: 3
         max: 6
         passed: true
-        comment: 'Beyond the spine/grid rules: tick marks dropped (tickSize 0) with
-          tuned tickPadding 12/14 px, a six-tick grid matched to the 50M steps, and
-          the value-label offset chosen for this chart'
+        comment: Tick marks dropped (tickSize 0) with tuned tickPadding 12/14 px and
+          a grid matched to the $50M steps
       - id: DE-03
         name: Data Storytelling
         score: 2
         max: 6
-        passed: false
-        comment: Descending order is what the spec's C2 asks for; no hierarchy chosen
-          beyond the spec — default
+        passed: true
+        comment: Descending order is what the spec's characteristic section asks for;
+          no hierarchy chosen beyond it - default
     spec_compliance:
       score: 15
       max: 15
@@ -128,30 +127,28 @@ review:
         score: 5
         max: 5
         passed: true
-        comment: Vertical basic bar chart; no unasked additions (no reference line,
-          highlight or callout)
+        comment: Vertical basic bar chart; no reference line, highlight or callout
       - id: SC-02
         name: Required Features
         score: 4
         max: 4
         passed: true
-        comment: Consistent widths, adequate spacing, single color, value labels;
-          C1-C4 all shown
+        comment: Consistent widths, even gaps, single color, value labels clear of
+          bar ends; all four 'A good version shows' bullets met
       - id: SC-03
         name: Data Mapping
         score: 3
         max: 3
         passed: true
-        comment: Category on x, value on y from a zero baseline; 0-200M axis untruncated,
-          readable $50M ticks
+        comment: Category on x, value on y from a zero baseline; untruncated $0M-$200M
+          axis with readable $50M ticks
       - id: SC-04
         name: Title & Legend
         score: 3
         max: 3
         passed: true
         comment: Title 'Quarterly Revenue by Category · bar-basic · javascript · d3
-          · anyplot.ai' in the mandated format; single series so no legend needed
-          (N/A)
+          · anyplot.ai' in the mandated format; single series, legend N/A
     data_quality:
       score: 15
       max: 15
@@ -162,7 +159,7 @@ review:
         max: 6
         passed: true
         comment: Eight categories with a wide value spread show every aspect of a
-          bar chart
+          basic bar chart
       - id: DQ-02
         name: Realistic Context
         score: 5
@@ -176,7 +173,7 @@ review:
         max: 4
         passed: true
         comment: $59M-$184M per category per quarter is plausible for a mid-size consumer-products
-          firm; no Check values in the spec
+          firm; the spec has no Check values
     code_quality:
       score: 10
       max: 10
@@ -186,34 +183,33 @@ review:
         score: 3
         max: 3
         passed: true
-        comment: Top to bottom, no functions besides the arrow accessors passed to
-          the API
+        comment: Top to bottom, no functions beyond arrow accessors passed to d3
       - id: CQ-02
         name: Reproducibility
         score: 2
         max: 2
         passed: true
-        comment: Hard-coded data, fully deterministic
+        comment: Hard-coded data, deterministic
       - id: CQ-03
         name: Clean Imports
         score: 2
         max: 2
         passed: true
-        comment: No imports; uses only the d3 global and harness tokens
+        comment: No imports; only the d3 global and the harness tokens
       - id: CQ-04
         name: Code Elegance
         score: 2
         max: 2
         passed: true
-        comment: Appropriate complexity; no fake UI; nothing written out that a d3
-          call computes
+        comment: Appropriate complexity; no fake UI; nothing hand-computed that d3
+          provides
       - id: CQ-05
         name: Output & API
         score: 1
         max: 1
         passed: true
-        comment: Mount-node contract followed; harness emits plot-{theme}.png and
-          .html
+        comment: 'Renders into #container; the harness writes plot-{theme}.png and
+          .html; current d3 v7 API'
     library_mastery:
       score: 5
       max: 10
@@ -224,25 +220,24 @@ review:
         max: 5
         passed: true
         comment: 'Idiomatic D3 beyond the skeleton: selectAll().data().join() for
-          bars and labels, axisLeft with tickSize(-iw)/tickFormat('''') as the embedded-grid
-          idiom, scaleLinear().nice()'
+          bars and labels, axisLeft tickSize(-iw)/tickFormat('''') embedded-grid idiom,
+          scaleLinear().nice()'
       - id: LM-02
         name: Distinctive Features
         score: 1
         max: 5
-        passed: false
+        passed: true
         comment: Generic D3 building blocks; nothing distinctive beyond what the library
-          prompt shows — default
+          prompt shows - default
   verdict: APPROVED
   model: claude-opus-5-5
-  criteria_version: qc-bcd07be6ed.aqr-60cf7fd770.sg-461c4c05fa.lib-66bbdd3ada
-  rendered_at: '2026-12-06T02:35:40Z'
+  criteria_version: qc-933b623afc.aqr-60cf7fd770.sg-461c4c05fa.lib-1833aa32d7
+  rendered_at: '2026-12-13T00:22:54Z'
 impl_tags:
   dependencies: []
   techniques:
   - annotations
-  patterns:
-  - data-generation
+  patterns: []
   dataprep: []
   styling:
   - grid-styling
