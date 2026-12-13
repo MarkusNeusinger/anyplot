@@ -1,40 +1,57 @@
 // anyplot.ai
 // bar-permutation-importance: Permutation Feature Importance Plot
-// Library: echarts 6.1.0 | JavaScript 22.23.2
-// Quality: 90/100 | Created: 2026-08-26
+// Library: echarts 6.1.0 | JavaScript 22.23.5
+// Quality: 83/100 | Updated: 2026-12-13
 
 const t = window.ANYPLOT_TOKENS;
 
-// --- Data (in-memory, deterministic) ----------------------------------------
-// Permutation importance for a random forest predicting house sale price.
-// Ordered highest → lowest, then reversed so ECharts (which stacks category
-// entries bottom-to-top) renders the highest importance at the top.
-const features = [
-  ["median_income", 0.352, 0.028],
-  ["avg_rooms", 0.184, 0.021],
-  ["distance_to_coast", 0.146, 0.019],
-  ["school_rating", 0.098, 0.015],
-  ["latitude", 0.071, 0.013],
-  ["longitude", 0.058, 0.012],
-  ["house_age", 0.042, 0.01],
-  ["population_density", 0.029, 0.009],
-  ["crime_rate", 0.021, 0.008],
-  ["avg_occupancy", 0.014, 0.007],
-  ["num_bathrooms", 0.009, 0.006],
-  ["lot_size", 0.006, 0.006],
-  ["garage_size", 0.003, 0.005],
-  ["year_built", 0.001, 0.004],
-  ["parcel_id_checksum", -0.004, 0.005],
-].reverse();
+// Columns: set these to your data's column names
+const FEATURE = "feature"; // role: feature
+const IMPORTANCE_MEAN = "importance_mean"; // role: importance_mean
+const IMPORTANCE_STD = "importance_std"; // role: importance_std
 
-const featureNames = features.map((d) => d[0]);
-const importanceMeans = features.map((d) => d[1]);
-const maxAbsImportance = Math.max(...importanceMeans.map(Math.abs));
+// Data: permutation importance of a random forest predicting house sale price
+const data = [
+  { [FEATURE]: "median_income", [IMPORTANCE_MEAN]: 0.352, [IMPORTANCE_STD]: 0.028 },
+  { [FEATURE]: "avg_rooms", [IMPORTANCE_MEAN]: 0.184, [IMPORTANCE_STD]: 0.021 },
+  { [FEATURE]: "distance_to_coast", [IMPORTANCE_MEAN]: 0.146, [IMPORTANCE_STD]: 0.019 },
+  { [FEATURE]: "school_rating", [IMPORTANCE_MEAN]: 0.098, [IMPORTANCE_STD]: 0.015 },
+  { [FEATURE]: "latitude", [IMPORTANCE_MEAN]: 0.071, [IMPORTANCE_STD]: 0.013 },
+  { [FEATURE]: "longitude", [IMPORTANCE_MEAN]: 0.058, [IMPORTANCE_STD]: 0.012 },
+  { [FEATURE]: "house_age", [IMPORTANCE_MEAN]: 0.042, [IMPORTANCE_STD]: 0.01 },
+  { [FEATURE]: "population_density", [IMPORTANCE_MEAN]: 0.029, [IMPORTANCE_STD]: 0.009 },
+  { [FEATURE]: "crime_rate", [IMPORTANCE_MEAN]: 0.021, [IMPORTANCE_STD]: 0.008 },
+  { [FEATURE]: "avg_occupancy", [IMPORTANCE_MEAN]: 0.014, [IMPORTANCE_STD]: 0.007 },
+  { [FEATURE]: "num_bathrooms", [IMPORTANCE_MEAN]: 0.009, [IMPORTANCE_STD]: 0.006 },
+  { [FEATURE]: "lot_size", [IMPORTANCE_MEAN]: 0.006, [IMPORTANCE_STD]: 0.006 },
+  { [FEATURE]: "garage_size", [IMPORTANCE_MEAN]: 0.003, [IMPORTANCE_STD]: 0.005 },
+  { [FEATURE]: "year_built", [IMPORTANCE_MEAN]: 0.001, [IMPORTANCE_STD]: 0.004 },
+  { [FEATURE]: "parcel_id_checksum", [IMPORTANCE_MEAN]: -0.004, [IMPORTANCE_STD]: 0.005 },
+];
 
-// --- Init --------------------------------------------------------------------
+// Plot: reads only data and the constants above
+// Sorted ascending because ECharts stacks category entries bottom-to-top,
+// which puts the highest importance at the top.
+const rows = data
+  .filter((d) => d[IMPORTANCE_MEAN] != null)
+  .sort((a, b) => a[IMPORTANCE_MEAN] - b[IMPORTANCE_MEAN]);
+const minImportance = Math.min(0, ...rows.map((d) => d[IMPORTANCE_MEAN]));
+const maxImportance = Math.max(...rows.map((d) => d[IMPORTANCE_MEAN]));
+
+// Imprint sequential ramp (marks stops: bars sit on the page), sampled at 256 even steps
+const rampAt = (stops, v) => {
+  const x = Math.min(1, Math.max(0, v));
+  const i = Math.max(1, stops.findIndex(([p]) => p >= x));
+  const [[p0, c0], [p1, c1]] = [stops[i - 1], stops[i]];
+  const f = (x - p0) / (p1 - p0);
+  const ch = (c, k) => parseInt(c.slice(1 + 2 * k, 3 + 2 * k), 16);
+  return "#" + [0, 1, 2].map((k) => Math.round(ch(c0, k) + (ch(c1, k) - ch(c0, k)) * f).toString(16).padStart(2, "0")).join("");
+};
+const rampColors = Array.from({ length: 256 }, (_, k) => rampAt(t.seqMarks, k / 255));
+
 const chart = echarts.init(document.getElementById("container"));
 
-// --- Error-bar renderer (±1 SD whiskers around each bar's mean) -------------
+// Error-bar renderer (±1 SD whiskers around each bar's mean)
 function renderErrorBar(params, api) {
   const idx = params.dataIndex;
   const mean = api.value(0);
@@ -54,7 +71,6 @@ function renderErrorBar(params, api) {
   };
 }
 
-// --- Option -------------------------------------------------------------------
 chart.setOption({
   animation: false,
   backgroundColor: "transparent",
@@ -76,7 +92,7 @@ chart.setOption({
   },
   yAxis: {
     type: "category",
-    data: featureNames,
+    data: rows.map((d) => d[FEATURE]),
     axisLabel: { color: t.inkSoft, fontSize: 14 },
     axisLine: { lineStyle: { color: t.inkSoft } },
     axisTick: { show: false },
@@ -86,8 +102,8 @@ chart.setOption({
     type: "continuous",
     dimension: 0,
     seriesIndex: 0,
-    min: -maxAbsImportance,
-    max: maxAbsImportance,
+    min: minImportance,
+    max: maxImportance,
     calculable: false,
     orient: "vertical",
     right: 24,
@@ -97,13 +113,13 @@ chart.setOption({
     text: ["High\nimportance", "Low /\nnoise"],
     textGap: 14,
     textStyle: { color: t.inkSoft, fontSize: 13 },
-    inRange: { color: t.seq },
+    inRange: { color: rampColors },
   },
   series: [
     {
       type: "bar",
       name: "Importance",
-      data: importanceMeans.map((v) => ({ value: v })),
+      data: rows.map((d) => ({ value: d[IMPORTANCE_MEAN] })),
       barWidth: "55%",
       z: 2,
       markLine: {
@@ -119,7 +135,7 @@ chart.setOption({
       name: "Variability (±1 SD)",
       coordinateSystem: "cartesian2d",
       renderItem: renderErrorBar,
-      data: features.map((d) => [d[1], d[2]]),
+      data: rows.map((d) => [d[IMPORTANCE_MEAN], d[IMPORTANCE_STD]]),
       z: 3,
     },
   ],
