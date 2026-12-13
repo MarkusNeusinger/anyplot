@@ -77,28 +77,17 @@ const data = [
 ].map(([stack, value]) => ({ [FUNCTION]: stack.split(";").at(-1), [STACK]: stack, [VALUE]: value }));
 
 // Plot: reads only data and the constants above
-// Nested tree from the semicolon-delimited stacks (the root is the first frame).
+// d3.stratify().path() builds the tree from the semicolon-delimited stacks and
+// implies the frames that have no row of their own; .sum adds each frame's self
+// samples to its callees, and d3.partition then lays children horizontally
+// inside the parent's range, so a parent wider than its children leaves a gap
+// that is its own self time.
 const stacks = data.filter((d) => d[STACK] != null && d[VALUE] != null);
-const treeRoot = { name: String(stacks[0][STACK]).split(";")[0], children: [], value: 0 };
-for (const d of stacks) {
-  let node = treeRoot;
-  for (const part of d[STACK].split(";").slice(1)) {
-    let child = node.children.find((c) => c.name === part);
-    if (!child) {
-      child = { name: part, children: [], value: 0 };
-      node.children.push(child);
-    }
-    node = child;
-  }
-  node.value += d[VALUE];
-}
-
-// d3.hierarchy + .sum: each node's value = self samples + sum of children.
-// d3.partition then lays children horizontally inside the parent's range; a
-// parent wider than its children leaves a gap that is its own self time.
-const rootH = d3.hierarchy(treeRoot)
-  .sum((d) => d.value)
+const rootH = d3.stratify()
+  .path((d) => "/" + d[STACK].split(";").join("/"))(stacks)
+  .sum((d) => (d ? d[VALUE] : 0))
   .sort((a, b) => b.value - a.value);
+const nameOf = (node) => node.id.split("/").at(-1);
 
 d3.partition().size([iw, 1])(rootH);
 
@@ -109,11 +98,11 @@ const rowH = Math.floor(ih / (maxDepth + 1));
 
 // Color by top-level module (the depth-1 ancestor). Modules sorted by total
 // samples (desc) so the biggest gets palette[0].
-const topModule = (node) => node.ancestors().at(-2).data.name;
+const topModule = (node) => nameOf(node.ancestors().at(-2));
 const modules = (rootH.children || [])
   .slice()
   .sort((a, b) => b.value - a.value)
-  .map((c) => c.data.name);
+  .map(nameOf);
 const colorScale = d3.scaleOrdinal().domain(modules).range(t.palette);
 
 // "main" root bar — outside the categorical pool; use the muted anchor.
@@ -132,6 +121,8 @@ const FILL_TO_TEXT = {
   "#2ABCCD": TEXT_DARK,  // cyan
   "#954477": TEXT_LIGHT, // rose
   "#99B314": TEXT_DARK,  // lime
+  "#6B6A63": TEXT_LIGHT, // muted anchor, light theme
+  "#A8A79F": TEXT_DARK,  // muted anchor, dark theme
 };
 const pickTextColor = (fill) => FILL_TO_TEXT[fill] || TEXT_LIGHT;
 
@@ -173,7 +164,7 @@ cell.append("text")
     const w = d.x1 - d.x0;
     const maxChars = Math.floor((w - 2 * padX) / charW);
     if (maxChars < 3) return "";
-    const name = d.data.name;
+    const name = nameOf(d);
     if (name.length <= maxChars) return name;
     return name.slice(0, maxChars - 1) + "…";
   });
