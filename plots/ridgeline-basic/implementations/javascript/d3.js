@@ -119,7 +119,6 @@ groups.forEach((grp, i) => {
     .datum(points)
     .attr("d", area)
     .attr("fill", color(grp.mean))
-    .attr("fill-opacity", 0.92)
     .attr("stroke", t.pageBg)
     .attr("stroke-width", 2);
 });
