@@ -1,7 +1,7 @@
 // anyplot.ai
 // point-basic: Point Estimate Plot
 // Library: d3 7.9.2 | JavaScript 22.23.5
-// Quality: 84/100 | Updated: 2026-12-13
+// Quality: 87/100 | Updated: 2026-12-13
 
 const t = window.ANYPLOT_TOKENS;
 const { width, height } = window.ANYPLOT_SIZE;
@@ -46,7 +46,12 @@ const g = svg
   .attr("transform", `translate(${margin.left},${margin.top})`);
 
 // --- Scales --------------------------------------------------------------
-const x = d3.scaleLinear().domain([0, Math.ceil(maxUpper + 0.5)]).nice().range([0, iw]);
+const minLower = d3.min(rowsData, (d) => d[LOWER]);
+const x = d3
+  .scaleLinear()
+  .domain([minLower - 0.4, maxUpper + 0.4])
+  .nice()
+  .range([0, iw]);
 const y = d3
   .scaleBand()
   .domain(rowsData.map((d) => d[CATEGORY]))

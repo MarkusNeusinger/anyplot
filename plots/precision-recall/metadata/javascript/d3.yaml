@@ -12,47 +12,37 @@ preview_url_light: https://storage.googleapis.com/anyplot-images/plots/precision
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/precision-recall/javascript/d3/plot-dark.png
 preview_html_light: https://storage.googleapis.com/anyplot-images/plots/precision-recall/javascript/d3/plot-light.html
 preview_html_dark: https://storage.googleapis.com/anyplot-images/plots/precision-recall/javascript/d3/plot-dark.html
-quality_score: 91
+quality_score: 86
 review:
   strengths:
-  - Correct threshold-sweep stepped PR curve using d3.curveStepAfter, faithfully representing
-    the threshold-based nature the spec calls for
-  - Average Precision (AP = 0.71) computed from the curve and displayed in the legend
-    as required
-  - No-skill baseline reference line included, correctly derived from the realized
-    fraud rate in the generated sample (9.3%)
-  - Bonus iso-F1 contour lines (F1 = 0.4 / 0.6 / 0.8) add real analytical value, exactly
-    what the spec's 'consider showing' note asks for, without cluttering the main
-    curve thanks to lower opacity and dashing
-  - 'Strong visual hierarchy: thick solid green primary curve vs. thin dashed/dotted
-    gray reference lines guides the eye straight to the classifier performance'
-  - Theme-adaptive chrome is fully correct in both renders; data color (#009E73) is
-    pixel-identical between light and dark, backgrounds match FAF8F1/1A1A17
-  - Realistic, neutral fraud-detection scenario with deterministic seeded data generation
-    (LCG + Box-Muller)
+  - Stepped curve via d3.line with d3.curveStepAfter, drawn through every computed
+    threshold point
+  - Average Precision computed from the curve and shown in the legend entry of the
+    curve it belongs to
+  - No-skill baseline drawn at the realized positive rate (9.3%) as a dashed horizontal
+    line, visible in both themes
+  - 'Clear hierarchy: thick #009E73 curve against faint dashed baseline and dotted
+    iso-F1 contours'
+  - Theme tokens threaded through every text and line; both renders theme-correct
   weaknesses:
-  - Several standalone helper functions (rand, gaussian, sigmoid, isoF1Points) drift
-    from the KISS 'no functions' ideal — largely unavoidable given the browser has
-    no seeded-RNG/stat stdlib, but isoF1Points could be inlined for a slightly flatter
-    script
-  - The dashed F1=0.8 iso-curve and the y-axis domain line show a couple of pixels
-    of stroke bleed just above the y=1.0 gridline (no clip-path on the plot group)
-    — cosmetic only, not clipping any text/data, but a clip-path would tidy the top
-    edge
-  - Design stays within a single-hue treatment (green + grays); a touch more typographic
-    or color refinement could push aesthetic sophistication further toward top-tier
+  - 'SC-02 (both): the three iso-F1 curves share one legend entry "F1 = 0.4 / 0.6
+    / 0.8", so no individual curve is labeled with its F1 value (spec C4) → label
+    each contour with its F1 value near its right end inside the plot. Likely cause:
+    iso-F1 labels only in the legend text (isoF1Levels.join).'
+  - 'Suggestion: a clip-path on the plot group would keep the steep left ends of the
+    iso-F1 curves from touching the 1.0 gridline edge.'
   image_description: |-
     Light render (plot-light.png):
-      Background: Warm off-white, matches #FAF8F1 — not pure white, not dark.
-      Chrome: Title "precision-recall · javascript · d3 · anyplot.ai" in bold dark ink, centered and fully visible; "Recall" (x-axis) and "Precision" (y-axis) labels in dark ink; tick labels (0.0-1.0 steps of 0.2) in soft dark gray; subtle horizontal gridlines only (y-axis-only grid, as intended for a line chart); legend box top-right with a translucent cream background, rounded corners, all three entries (curve, baseline, iso-F1) clearly legible.
-      Data: Primary Precision-Recall curve in Imprint green (#009E73), stepped line, thick (4.5px) and clearly the visual focal point; dashed dark-gray no-skill baseline at y≈0.093; three dotted, lower-opacity gray iso-F1 reference curves recede appropriately behind the main curve.
-      Legibility verdict: PASS — all text is clearly readable against the light background, no light-on-light issues.
+      Background: warm off-white #FAF8F1, not pure white.
+      Chrome: title "precision-recall · javascript · d3 · anyplot.ai" bold dark ink, centered; axis titles "Recall" and "Precision" in dark ink; tick labels 0.0-1.0 in soft ink; subtle y-only gridlines; legend card top-right on the elevated surface with three entries (AP = 0.71 curve, no-skill baseline at 9.3% fraud rate, iso-F1 curves F1 = 0.4 / 0.6 / 0.8). All text readable.
+      Data: thick stepped #009E73 precision-recall curve from (0, 1.0) falling to the baseline at recall 1.0; dashed gray horizontal baseline at about 0.093; three faint dotted gray iso-F1 contour curves behind the curve, the F1=0.8 curve passing behind the translucent legend card.
+      Legibility verdict: PASS
 
     Dark render (plot-dark.png):
-      Background: Warm near-black, matches #1A1A17 — not pure black, not light.
-      Chrome: Title and axis labels rendered in light/white ink, fully legible; tick labels in a lighter soft gray, clearly visible against the dark background; gridlines remain subtle but visible; legend box uses a translucent dark elevated-surface fill with light text, no dark-on-dark failures anywhere.
-      Data: Primary curve is the identical #009E73 green as the light render (confirmed pixel-for-pixel same hue); baseline and iso-F1 reference lines use the same dash patterns and relative gray tones, appropriately de-emphasized on the dark surface too.
-      Legibility verdict: PASS — all text is clearly readable against the dark background; no dark-on-dark or unreadable elements found.
+      Background: warm near-black #1A1A17, not pure black.
+      Chrome: title, axis titles in light ink; tick labels in light soft ink; gridlines subtle but visible; legend card on a dark elevated surface with light text. No dark-on-dark text.
+      Data: the same #009E73 curve as the light render; baseline and iso-F1 lines flip to light gray and stay visible but subordinate.
+      Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
       score: 30
@@ -63,79 +53,76 @@ review:
         score: 8
         max: 8
         passed: true
-        comment: All font sizes explicitly set (15-26px); title, axis labels, ticks,
-          and legend text are well-proportioned and readable in both themes with no
-          overflow or clipping
+        comment: 'Title 26px, axis titles 18px, ticks 15px, legend 15-16px: at or
+          above the d3 references, readable in both themes'
       - id: VQ-02
         name: No Overlap
         score: 6
         max: 6
         passed: true
-        comment: Legend sits clear of the curve; no text collides with other text
-          or data
+        comment: No text collides with text or data; the legend card sits in the empty
+          upper-right region
       - id: VQ-03
         name: Element Visibility
         score: 6
         max: 6
         passed: true
-        comment: Primary curve stroke width (4.5px) is prominent; reference lines
-          are thinner/dashed and appropriately de-emphasized
+        comment: 4.5px stepped curve prominent; reference lines thin and dashed; legend
+          glyphs match their lines in both themes
       - id: VQ-04
         name: Color Accessibility
         score: 2
         max: 2
         passed: true
-        comment: Reference lines differentiated by dash pattern and opacity, not hue
-          alone; good contrast in both themes
+        comment: Single hue for data; references separated by dash pattern and lightness,
+          not hue
       - id: VQ-05
         name: Layout & Canvas
         score: 4
         max: 4
         passed: true
-        comment: Plot area occupies roughly 60% of the canvas with balanced margins;
-          legend is near the plot, nothing cut off
+        comment: Plot area fills the landscape canvas with balanced margins; nothing
+          cut off
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
         max: 2
         passed: true
-        comment: Recall/Precision are the standard, self-describing (unitless ratio)
-          names for this plot type
+        comment: Recall / Precision are the standard unitless names
       - id: VQ-07
         name: Palette Compliance
         score: 2
         max: 2
         passed: true
-        comment: 'Primary series is #009E73, identical across themes; backgrounds
-          match FAF8F1/1A1A17; reference lines correctly use neutral ink/inkSoft chrome
-          tokens, not palette colors'
+        comment: 'Curve #009E73 in both themes; backgrounds #FAF8F1 / #1A1A17; references
+          on ink tokens'
     design_excellence:
-      score: 14
+      score: 11
       max: 20
       items:
       - id: DE-01
         name: Aesthetic Sophistication
-        score: 6
+        score: 5
         max: 8
-        passed: true
-        comment: Thoughtful use of weight/dash/opacity hierarchy and a translucent
-          rounded legend box, clearly above library defaults
+        passed: false
+        comment: Two-tier legend text (ink for the model, inkSoft for references)
+          and a weight/dash/opacity ladder across curve, baseline and iso-F1 lines
       - id: DE-02
         name: Visual Refinement
-        score: 4
+        score: 3
         max: 6
-        passed: true
-        comment: Y-axis-only subtle grid, zero-length tick marks, and a refined legend
-          box; axis domain line is kept rather than fully removed
+        passed: false
+        comment: Zero-length ticks with padded labels and a rounded elevated legend
+          card placed in the region the decaying curve leaves empty
       - id: DE-03
         name: Data Storytelling
-        score: 4
+        score: 3
         max: 6
-        passed: true
-        comment: Color/weight contrast plus the baseline and iso-F1 context lines
-          guide the reader to the classifier's performance relative to references
+        passed: false
+        comment: Thick green curve set against faint references makes the classifier
+          the clear focal point
     spec_compliance:
-      score: 15
+      score: 14
       max: 15
       items:
       - id: SC-01
@@ -143,27 +130,27 @@ review:
         score: 5
         max: 5
         passed: true
-        comment: Correct stepped precision-recall curve
+        comment: Stepped precision-recall curve
       - id: SC-02
         name: Required Features
-        score: 4
+        score: 3
         max: 4
-        passed: true
-        comment: AP in legend, baseline reference line, stepped style, and bonus iso-F1
-          curves all present
+        passed: false
+        comment: AP in legend, horizontal baseline, stepped line present; the drawn
+          iso-F1 curves are not each labeled with their F1 value (C4, defect line)
       - id: SC-03
         name: Data Mapping
         score: 3
         max: 3
         passed: true
-        comment: Recall on x, precision on y, full [0,1] range shown on both axes
+        comment: Recall on x, precision on y, both 0-1; curve at computed threshold
+          points
       - id: SC-04
         name: Title & Legend
         score: 3
         max: 3
         passed: true
-        comment: Title matches the mandated format exactly; legend labels match the
-          plotted series
+        comment: Mandated title; legend names every line
     data_quality:
       score: 15
       max: 15
@@ -173,75 +160,81 @@ review:
         score: 6
         max: 6
         passed: true
-        comment: Full threshold sweep from recall 0 to 1 shown, including the high-precision
-          plateau and the degrading tail
+        comment: 'Full sweep: precision plateau, sawtooth, steep fall to the baseline'
       - id: DQ-02
         name: Realistic Context
         score: 5
         max: 5
         passed: true
-        comment: Neutral, comprehensible fraud-detection scenario
+        comment: Neutral fraud-detection scenario, 2000 transactions
       - id: DQ-03
         name: Appropriate Scale
         score: 4
         max: 4
         passed: true
-        comment: 8% fraud rate input and 9.3% realized baseline, AP=0.71 all plausible
-          for a fraud classifier
+        comment: 8% fraud rate gives a 9.3% realized baseline that the line sits at;
+          AP 0.71 computed from the curve (no Check values in Notes)
     code_quality:
-      score: 9
+      score: 10
       max: 10
       items:
       - id: CQ-01
         name: KISS Structure
-        score: 2
+        score: 3
         max: 3
         passed: true
-        comment: A few standalone helper functions (rand/gaussian/sigmoid/isoF1Points)
-          are used, mostly unavoidable given no browser RNG/stats stdlib
+        comment: Top-to-bottom script; seeded generator helpers and a short isoF1Points
+          helper above first use
       - id: CQ-02
         name: Reproducibility
         score: 2
         max: 2
         passed: true
-        comment: Fixed-seed LCG (seed=42)
+        comment: Seeded LCG, seed 42
       - id: CQ-03
         name: Clean Imports
         score: 2
         max: 2
         passed: true
-        comment: Only the d3 global is used, no unused code
+        comment: Only the d3 global
       - id: CQ-04
         name: Code Elegance
         score: 2
         max: 2
         passed: true
-        comment: No fake UI or simulated interactivity; complexity matches the PR/iso-F1
-          math needed
+        comment: No fake UI; complexity matches the PR and iso-F1 math
       - id: CQ-05
         name: Output & API
         score: 1
         max: 1
         passed: true
-        comment: Follows the mount-node contract correctly, single svg, no animation
+        comment: Mount-node contract, single svg, no animation
     library_mastery:
-      score: 8
+      score: 6
       max: 10
       items:
       - id: LM-01
         name: Idiomatic Usage
-        score: 5
+        score: 4
         max: 5
-        passed: true
-        comment: Idiomatic use of d3 scales, axes, selection.join, and the line generator
+        passed: false
+        comment: d3 scales, axis generators with tickSize/tickPadding, d3.line generators
+          and selection.join for the grid
       - id: LM-02
         name: Distinctive Features
-        score: 3
+        score: 2
         max: 5
-        passed: true
-        comment: Uses d3.curveStepAfter, a distinctive D3 shape-interpolation feature
-          not trivially replicated elsewhere
+        passed: false
+        comment: d3.curveStepAfter interpolation draws the threshold-accurate step
+          curve
   verdict: APPROVED
+  model: claude-opus-5-5
+  criteria_version: qc-933b623afc.aqr-60cf7fd770.sg-461c4c05fa.lib-1833aa32d7
+  last_kept:
+    pr: 20606
+    code: no_visible_improvement
+    note: '#20606 was kept because the review saw no visible improvement over the
+      live version.'
 impl_tags:
   dependencies: []
   techniques:
