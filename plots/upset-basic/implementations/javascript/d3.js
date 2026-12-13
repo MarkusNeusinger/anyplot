@@ -1,7 +1,7 @@
 // anyplot.ai
 // upset-basic: UpSet Plot for Multi-Set Intersection Analysis
 // Library: d3 7.9.0 | JavaScript 22.23.2
-// Quality: 91/100 | Created: 2026-09-09
+// Quality: pending | Created: 2026-09-09
 
 // Columns: set these to your data's column names
 const ELEMENT = "Bug report";  // role: element
