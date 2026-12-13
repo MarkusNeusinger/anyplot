@@ -12,124 +12,121 @@ preview_url_light: https://storage.googleapis.com/anyplot-images/plots/treemap-b
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/treemap-basic/javascript/d3/plot-dark.png
 preview_html_light: https://storage.googleapis.com/anyplot-images/plots/treemap-basic/javascript/d3/plot-light.html
 preview_html_dark: https://storage.googleapis.com/anyplot-images/plots/treemap-basic/javascript/d3/plot-dark.html
-quality_score: 92
+quality_score: 87
 review:
   strengths:
-  - Imprint categorical palette applied in exact canonical order across the 5 divisions
-    (green → lavender → blue → ochre → matte red), with brand green correctly on the
-    first series (Software Engineering)
-  - Rank-based shading (d3.color(...).darker(rank * 0.32)) of leaf tiles within each
-    division communicates sub-hierarchy magnitude beyond raw area alone
-  - WCAG relative-luminance calculation picks dark or white label text per-tile, guaranteeing
-    contrast regardless of shade depth — a genuinely accessible approach rather than
-    a hardcoded assumption
-  - d3.treemapResquarify + paddingOuter/paddingTop/paddingInner produces a clean two-level
-    nested layout with visible parent/child boundaries and division header bands
-  - 'Both renders are theme-correct: chrome (backgrounds, title, division header text)
-    flips between light/dark while leaf/division fill colors are pixel-identical,
-    exactly as required'
-  - Title format is spec-compliant (`treemap-basic · javascript · d3 · anyplot.ai`)
-    with a clear, unit-labeled subtitle ("R&D Budget Allocation by Division and Project
-    ($ thousands)")
-  - Realistic, neutral R&D budget dataset with 5 divisions and 2-4 projects each (15
-    leaves), well within the 5-50 item spec range
+  - 'Imprint palette in canonical order across the five divisions with #009E73 first;
+    leaf tiles shaded from their division color by rank via d3.color().darker(), so
+    the two levels read through nesting and shading intensity'
+  - d3.treemapResquarify with outer, header (paddingTop accessor by depth) and inner
+    padding produces compact, clearly nested blocks with a header band per division
+  - Per-tile label ink is chosen from the fill's luminance, so names and values stay
+    readable on every shade in both themes
+  - Chrome is fully theme-adaptive (ink tokens, page-colored tile strokes) while data
+    colors are identical in both renders
+  - Neutral, realistic R&D budget scenario with a unit-bearing subtitle
   weaknesses:
-  - Leaf name/value labels (13px/12px) are on the small side for a 3200px-wide canvas
-    and will read very small at the ~400px mobile-thumbnail scale used on the site;
-    bump project-name labels to ~14px minimum per the d3.md guidance range
-  - relativeLuminance/labelColorFor helper functions deviate slightly from the strict
-    'Imports → Data → Plot → Save, no functions' KISS structure — justified here by
-    the accessible-contrast use case, but could be inlined as a single expression
-    to fully match the pattern
+  - 'VQ-01 (both): tile names at 13px and value labels at 12px are below the 14px
+    JavaScript tick/label reference and read small inside the tiles -> 14px (+1 px
+    names, +2 px values). Likely cause: .style(''font-size'', ''13px'') / ''12px''
+    on the leaf labels.'
+  - 'CQ-04 (code): relativeLuminance() (lines 81-88) hand-writes the sRGB relative-luminance
+    formula to pick label ink -> use d3.lab(fill).l (or d3.hcl(fill).l) against a
+    threshold and drop the helper. Likely cause: luminance computed by hand instead
+    of with d3-color.'
+  - 'Suggestion: the two helpers could be one inline expression once the luminance
+    comes from d3.lab.'
   image_description: |-
     Light render (plot-light.png):
-      Background: Warm off-white, consistent with #FAF8F1 — not pure white, not dark.
-      Chrome: Title "treemap-basic · javascript · d3 · anyplot.ai" in bold dark text, subtitle "R&D Budget Allocation by Division and Project ($ thousands)" in softer gray beneath it — both clearly readable. Division header bands (Software Engineering, Hardware Engineering, Data Science, Product Design, Quality Assurance) show dark text on lightly-tinted colored backgrounds with matching colored 1.5px borders — fully legible.
-      Data: Five divisions colored with the Imprint categorical palette in canonical order — Software Engineering (brand green #009E73), Hardware Engineering (lavender/purple), Data Science (blue), Product Design (ochre), Quality Assurance (matte red). Leaf tiles within each division are shaded progressively darker by rank, with white or near-black text automatically chosen per tile for contrast. Thin light borders separate all tiles cleanly. Every visible tile shows a bold name label and (where tall enough) a "$Xk" value label.
+      Background: warm off-white #FAF8F1, not pure white.
+      Chrome: bold dark title 'treemap-basic · javascript · d3 · anyplot.ai', softer subtitle 'R&D Budget Allocation by Division and Project ($ thousands)', dark division header text on lightly tinted panels with colored 1.5px frames; all readable.
+      Data: five divisions in Imprint order (Software Engineering #009E73 green, Hardware Engineering lavender, Data Science blue, Product Design ochre, Quality Assurance matte red); leaves shaded darker by rank, separated by light page-colored strokes; white bold names and value labels on the tiles. Names 13px bold, values 12px — small inside the tiles; all 14 tiles labeled, including 'Visual Design' and 'Manual QA'.
       Legibility verdict: PASS
 
     Dark render (plot-dark.png):
-      Background: Warm near-black, consistent with #1A1A17 — not pure black, not light.
-      Chrome: Title and subtitle render in white/light-gray text, clearly legible against the dark background. Division header bands now show white text on darkly-tinted colored backgrounds (same hues at low opacity over the dark surface) with the same colored borders — no dark-on-dark issues found.
-      Data: Leaf tile fill colors are pixel-identical to the light render (same green/lavender/blue/ochre/red family and per-tile shading) — confirms chrome-only theme adaptation as required. Leaf borders (stroke = page background) render as thin dark separators instead of light ones, correctly following the theme token. Label text color remains automatically contrast-correct per tile since it is computed from the tile's own luminance, independent of theme.
+      Background: warm near-black #1A1A17, not pure black.
+      Chrome: title, subtitle and division headers in light ink on dark tinted panels; no dark-on-dark text.
+      Data: tile fills identical to the light render; leaf strokes now dark page color; tile labels unchanged and readable. Names 13px bold, values 12px — small inside the tiles; all 14 tiles labeled, including 'Visual Design' and 'Manual QA'.
       Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
-      score: 28
+      score: 29
       max: 30
       items:
       - id: VQ-01
         name: Text Legibility
-        score: 6
+        score: 7
         max: 8
-        passed: true
-        comment: Readable in both themes at full size, but 12-13px leaf labels on
-          a 3200px canvas will be marginal at mobile-thumbnail scale
+        passed: false
+        comment: Tile names at 13px and value labels at 12px sit below the 14px JavaScript
+          reference size and read small (defect line)
       - id: VQ-02
         name: No Overlap
         score: 6
         max: 6
         passed: true
-        comment: No text/data collisions in either render
+        comment: No text collides with other text or tiles in either render
       - id: VQ-03
         name: Element Visibility
         score: 6
         max: 6
         passed: true
-        comment: All tiles clearly bounded and visible; labels suppressed on tiles
-          too small to hold text
+        comment: 14 tiles clearly bounded by page-colored 2px strokes; division frames
+          visible in both themes
       - id: VQ-04
         name: Color Accessibility
         score: 2
         max: 2
         passed: true
-        comment: Per-tile luminance-based label color guarantees contrast; category
-          is redundantly encoded via text labels, not color alone
+        comment: Imprint categories are CVD-safe; every division is also named in
+          text, so color is never the sole signal
       - id: VQ-05
         name: Layout & Canvas
         score: 4
         max: 4
         passed: true
-        comment: Canvas gate passed (3200x1800); title ~66% width, nothing clipped
-          or overflowing
+        comment: Canvas gate passed (3200x1800); treemap fills the canvas below the
+          title block, nothing clipped
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
         max: 2
         passed: true
-        comment: No axes needed for treemap; title + unit-labeled subtitle are descriptive
+        comment: No axes on a treemap (N/A); title plus subtitle 'R&D Budget Allocation
+          by Division and Project ($ thousands)' names the unit
       - id: VQ-07
         name: Palette Compliance
         score: 2
         max: 2
         passed: true
-        comment: Canonical Imprint order across 5 divisions, brand green first, correct
-          theme backgrounds, data colors identical across themes
+        comment: 'Imprint in canonical order with #009E73 first (Software Engineering);
+          tiles shaded from their division color; backgrounds #FAF8F1/#1A1A17; data
+          colors identical across themes'
     design_excellence:
-      score: 16
+      score: 12
       max: 20
       items:
       - id: DE-01
         name: Aesthetic Sophistication
-        score: 6
+        score: 5
         max: 8
-        passed: true
-        comment: Rank-based shading, adaptive label contrast, and division framing
-          show clear intentional polish beyond generic defaults
+        passed: false
+        comment: 'Above baseline: luminance-chosen label ink per tile, a bold-name
+          / regular-value label hierarchy, tinted division panels with a header band'
       - id: DE-02
         name: Visual Refinement
-        score: 5
+        score: 4
         max: 6
-        passed: true
-        comment: Clean whitespace, subtle borders, no gridlines/spines needed for
-          this chart type
+        passed: false
+        comment: Deliberate padding hierarchy (outer 6, header 30, inner 3) and consistent
+          label insets give clean nesting and alignment
       - id: DE-03
         name: Data Storytelling
-        score: 5
+        score: 3
         max: 6
-        passed: true
-        comment: Size encodes budget prominently; color groups by division; shading
-          ranks projects within a division
+        passed: false
+        comment: Descending sort puts the largest project (Platform Core) top-left
+          as the entry point; value labels support reading magnitudes
     spec_compliance:
       score: 15
       max: 15
@@ -139,27 +136,28 @@ review:
         score: 5
         max: 5
         passed: true
-        comment: Correct treemap with nested rectangles
+        comment: Correct two-level treemap, no unasked encodings or layers
       - id: SC-02
         name: Required Features
         score: 4
         max: 4
         passed: true
-        comment: Distinct division colors, labels on larger rects only, subtle borders,
-          hierarchy shown via nesting + shading
+        comment: Distinct division colors, labels on every larger tile, subtle borders,
+          nesting plus shading all met
       - id: SC-03
         name: Data Mapping
         score: 3
         max: 3
         passed: true
-        comment: Area proportional to value via d3.treemap sum; all data represented
+        comment: Area proportional to budget via hierarchy.sum; all 14 rows present;
+          layout-positioned type
       - id: SC-04
         name: Title & Legend
         score: 3
         max: 3
         passed: true
-        comment: Title exactly matches required format; no separate legend needed
-          since every tile is directly labeled
+        comment: Title 'treemap-basic · javascript · d3 · anyplot.ai' correct; divisions
+          directly labeled, no legend needed (N/A)
     data_quality:
       score: 15
       max: 15
@@ -169,73 +167,85 @@ review:
         score: 6
         max: 6
         passed: true
-        comment: Shows category, subcategory, and value-driven sizing in one view
+        comment: Shows both levels, value-driven areas, dominant and small tiles
       - id: DQ-02
         name: Realistic Context
         score: 5
         max: 5
         passed: true
-        comment: Plausible, neutral R&D budget allocation scenario
+        comment: Plausible, neutral R&D budget allocation by division and project
       - id: DQ-03
         name: Appropriate Scale
         score: 4
         max: 4
         passed: true
-        comment: Values ($90k-$420k) are sensible for a department budget context
+        comment: Budgets $90k-$420k per project are sensible; no Check values in the
+          Notes
     code_quality:
       score: 9
       max: 10
       items:
       - id: CQ-01
         name: KISS Structure
-        score: 2
+        score: 3
         max: 3
         passed: true
-        comment: Two small helper functions (luminance/label-color) deviate slightly
-          from strict linear structure, but are justified for accessibility
+        comment: Reads top to bottom; two short helpers above first use cost nothing
       - id: CQ-02
         name: Reproducibility
         score: 2
         max: 2
         passed: true
-        comment: Fully deterministic hardcoded data
+        comment: Deterministic hard-coded data
       - id: CQ-03
         name: Clean Imports
         score: 2
         max: 2
         passed: true
-        comment: No imports beyond the global d3
+        comment: Only the global d3 and harness tokens
       - id: CQ-04
         name: Code Elegance
-        score: 2
+        score: 1
         max: 2
-        passed: true
-        comment: Appropriate complexity, no fake functionality
+        passed: false
+        comment: relativeLuminance (lines 81-88) writes out the WCAG luminance formula
+          that d3.lab(hex).l / d3.hcl compute (defect line)
       - id: CQ-05
         name: Output & API
         score: 1
         max: 1
         passed: true
-        comment: 'Mounts into #container per contract, no animation, current d3 v7
-          API'
+        comment: 'Renders into #container sized from ANYPLOT_SIZE, no animation, current
+          d3 v7 API'
     library_mastery:
-      score: 9
+      score: 7
       max: 10
       items:
       - id: LM-01
         name: Idiomatic Usage
-        score: 5
-        max: 5
-        passed: true
-        comment: Proper d3.hierarchy/d3.treemap pipeline with sum/sort/round
-      - id: LM-02
-        name: Distinctive Features
         score: 4
         max: 5
-        passed: true
-        comment: Uses d3.treemapResquarify tiling and per-tile luminance-based contrast,
-          going beyond generic bar/line usage
+        passed: false
+        comment: Idiomatic d3.hierarchy -> sum -> sort -> d3.treemap pipeline with
+          data joins
+      - id: LM-02
+        name: Distinctive Features
+        score: 3
+        max: 5
+        passed: false
+        comment: d3.treemapResquarify tiling, depth-dependent paddingTop accessor,
+          d3.color().darker() for shading
   verdict: APPROVED
+  model: claude-opus-5-5
+  criteria_version: qc-933b623afc.aqr-60cf7fd770.sg-461c4c05fa.lib-1833aa32d7
+  last_kept:
+    pr: 20737
+    code: regression
+    note: '#20737 was kept because the review found it worse than the live version
+      here: The ''Visual Design'' tile ($110k) lost its name and value label while
+      the smaller ''Manual QA'' tile keeps one (C4 labels on the larger rectangles)
+      (Product Design block, right tile, both renders). Keep these as the live version
+      has them.'
 impl_tags:
   dependencies: []
   techniques: []
