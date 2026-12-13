@@ -45,19 +45,30 @@ const data = [
 ];
 
 // Plot: build the nested tree the echarts tree series expects from the rows.
-// One Imprint hue per management level; the tree series has no per-depth
-// "levels" option, so style is set on each node from its own level.
+// Management levels are ordered, so they take evenly spaced steps of the
+// Imprint sequential marks ramp, root to leaves. The tree series has no
+// per-depth "levels" option, so style is set on each node from its own level.
+const rampAt = (stops, x) => {
+  const i = Math.max(1, stops.findIndex(([p]) => p >= x));
+  const [[p0, c0], [p1, c1]] = [stops[i - 1], stops[i]];
+  const f = (x - p0) / (p1 - p0);
+  const ch = (c, k) => parseInt(c.slice(1 + 2 * k, 3 + 2 * k), 16);
+  return "#" + [0, 1, 2].map((k) => Math.round(ch(c0, k) + (ch(c1, k) - ch(c0, k)) * f).toString(16).padStart(2, "0")).join("");
+};
+const maxLevel = Math.max(...data.map((d) => d[LEVEL]));
 const SYMBOL_SIZES = [22, 17, 13, 9];
 const byId = new Map();
 data.forEach((d) => {
   const level = d[LEVEL];
-  const color = t.palette[level % t.palette.length];
+  const color = rampAt(t.seqMarks, maxLevel > 0 ? level / maxLevel : 0);
   byId.set(d[NODE], {
     name: d[LABEL],
     itemStyle: { color, borderColor: color },
     lineStyle: { color, width: Math.max(0.8, 2.5 - level * 0.4) },
     symbolSize: SYMBOL_SIZES[Math.min(level, SYMBOL_SIZES.length - 1)],
-    ...(level === 0 ? { label: { fontSize: 18, fontWeight: "bold" } } : {}),
+    ...(level === 0
+      ? { label: { position: "left", verticalAlign: "middle", align: "right", fontSize: 18, fontWeight: "bold" } }
+      : {}),
   });
 });
 data.forEach((d) => {
@@ -92,16 +103,15 @@ chart.setOption({
       left: "16%",
       right: "24%",
       symbol: "circle",
-      // A page-bg backdrop keeps each label a legible island where the
-      // parent/child connector lines pass behind the text, not through it.
+      // Internal labels sit above-left of their node, over the incoming
+      // connector; the fork trunks stay close to the parent, clear of them.
       label: {
-        position: "left",
-        verticalAlign: "middle",
+        position: "top",
+        distance: 8,
+        verticalAlign: "bottom",
         align: "right",
         fontSize: 14,
         color: t.ink,
-        backgroundColor: t.pageBg,
-        padding: [3, 4],
       },
       leaves: {
         label: {
@@ -115,7 +125,7 @@ chart.setOption({
         },
       },
       edgeShape: "polyline",
-      edgeForkPosition: "60%",
+      edgeForkPosition: "12%",
       expandAndCollapse: false,
       initialTreeDepth: -1,
       roam: false,
