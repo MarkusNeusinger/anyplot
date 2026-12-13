@@ -5,7 +5,7 @@
 
 const t = window.ANYPLOT_TOKENS;
 
-// --- Data (in-memory, deterministic) ----------------------------------------
+// --- Helpers (in-memory, deterministic) -------------------------------------
 // Annual salary distributions by job title — long category labels are exactly
 // where the horizontal orientation earns its keep (no rotated x-axis text).
 function makeLcg(seed) {
@@ -32,22 +32,20 @@ function median(sorted) {
     : sorted[mid];
 }
 
+// Columns: set these to your data's column names
+const JOB = "Job title"; // role: categories
+const SALARY = "Annual Salary ($1,000s)"; // role: values
+
+// Data: replace this block with your own records, one object per row
 const roles = [
-  {
-    name: "Customer Support Representative",
-    n: 20,
-    mean: 48,
-    std: 6,
-    extra: [],
-  },
+  { name: "Customer Support Representative", n: 20, mean: 48, std: 6, extra: [] },
   { name: "Marketing Specialist", n: 18, mean: 62, std: 9, extra: [] },
   { name: "UX Researcher", n: 16, mean: 88, std: 11, extra: [42] },
   { name: "Data Scientist", n: 17, mean: 118, std: 15, extra: [] },
   { name: "Product Manager", n: 18, mean: 125, std: 18, extra: [72] },
   { name: "Software Engineer", n: 22, mean: 132, std: 20, extra: [214] },
 ];
-
-const withSalaries = roles.map((role) => {
+const data = roles.flatMap((role) => {
   const salaries = [];
   for (let i = 0; i < role.n; i++) {
     salaries.push(
@@ -55,18 +53,31 @@ const withSalaries = roles.map((role) => {
     );
   }
   role.extra.forEach((v) => salaries.push(v));
-  salaries.sort((a, b) => a - b);
-  return { name: role.name, salaries };
+  return salaries.map((v) => ({ [JOB]: role.name, [SALARY]: v }));
 });
+
+// Plot: reads only data and the constants above
+const groups = [...new Set(data.map((d) => d[JOB]))].map((name) => ({
+  name,
+  salaries: data
+    .filter((d) => d[JOB] === name && d[SALARY] != null)
+    .map((d) => d[SALARY])
+    .sort((x, y) => x - y),
+}));
 
 // Sort by median ascending so the axis reads low-to-high bottom-to-top —
 // per the spec's "sort by median for easier comparison" guidance.
-withSalaries.sort((a, b) => median(a.salaries) - median(b.salaries));
+const withSalaries = groups.sort(
+  (x, y) => median(x.salaries) - median(y.salaries),
+);
 
 const categoryNames = withSalaries.map((r) => r.name);
 const rawSource = withSalaries.map((r) => r.salaries);
 const overallMedian = median(
-  withSalaries.flatMap((r) => r.salaries).sort((a, b) => a - b),
+  data
+    .map((d) => d[SALARY])
+    .filter((v) => v != null)
+    .sort((x, y) => x - y),
 );
 
 // --- Init ---------------------------------------------------------------
@@ -102,7 +113,7 @@ chart.setOption({
   grid: { left: 40, right: 70, top: 100, bottom: 90, containLabel: true },
   xAxis: {
     type: "value",
-    name: "Annual Salary ($1,000s)",
+    name: SALARY,
     nameLocation: "middle",
     nameGap: 40,
     nameTextStyle: { color: t.ink, fontSize: 16 },
