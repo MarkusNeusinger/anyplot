@@ -2,9 +2,9 @@ library: d3
 language: javascript
 specification_id: heatmap-basic
 created: '2026-06-02T23:45:54Z'
-updated: '2026-12-05T02:47:49Z'
+updated: '2026-12-13T09:52:17Z'
 generated_by: claude-sonnet
-workflow_run: 47469104573
+workflow_run: 49094525098
 issue: 691
 language_version: 22.23.5
 library_version: 7.9.2
@@ -18,9 +18,8 @@ review:
   - Colormap built from the Imprint diverging fields stops (t.divFields) on a linear
     [-1, 0, 1] scale, so r = 0 cells and the colorbar's 0.0 point take the page color
     in both themes (C2)
-  - Per-cell value ink is picked by WCAG contrast against the actual fill, so every
-    in-cell number stays legible on saturated and near-midpoint cells in both themes
-    (C3)
+  - Per-cell value ink picked by WCAG contrast against the actual fill, so every in-cell
+    number stays legible on saturated and near-midpoint cells in both themes (C3)
   - Rows and columns follow an asset-class order (equities, real assets, credit, rates,
     commodities, cash) so the positive equity block and the Treasuries/USD Cash negative
     band emerge (C5)
@@ -28,23 +27,22 @@ review:
     for labels and axisRight on a scaleLinear for the colorbar'
   - Colorbar built as an SVG linearGradient sampled from the colour scale, spanning
     exactly the matrix height and labelled 'Pearson r'
+  - Data block of records keyed by role constants, with categories and their order
+    read from the records, so the file adapts to other tables
   weaknesses:
   - 'Suggestion: write the in-cell numbers with a true minus sign (d3.format(''.2f''))
     so they match the colorbar''s ''−0.5'' ticks.'
-  - 'Suggestion: build the cells from records keyed by role constants (the library
-    prompt''s Data block) so the file adapts to user data without touching the plot
-    code.'
   image_description: |-
     Light render (plot-light.png):
       Background: warm off-white #FAF8F1, not pure white.
-      Chrome: bold dark-ink title 'heatmap-basic · javascript · d3 · anyplot.ai' centred at top; 10 column labels rotated -38° above the matrix and 10 row labels on the left in ink-soft grey; colorbar on the right with caption 'Pearson r' and ticks +1.0, +0.5, +0.0, −0.5, −1.0. All readable.
-      Data: 10x10 asset-class correlation matrix, cells separated by thin page-colored gutters, matte red (#AE3030) to blue (#4467A3) diverging fields ramp whose midpoint is the page color: the Gold row and near-zero cells read almost as page, the colorbar shows a clear off-white band at 0. Diagonal 1.00 cells saturated blue with light text; equity block mid-blue; Treasuries and USD Cash pink-red against equities. Values in every cell, dark on light fills and light on saturated ones.
+      Chrome: bold dark-ink title 'heatmap-basic · javascript · d3 · anyplot.ai' centred at top; 10 column labels rotated -38° above the matrix and 10 row labels on the left in ink-soft grey; colorbar on the right captioned 'Pearson r' with ticks +1.0, +0.5, +0.0, −0.5, −1.0. All readable.
+      Data: 10x10 asset-class correlation matrix with thin page-colored gutters; red-to-blue Imprint diverging fields ramp whose midpoint is the page color (Gold row and near-zero cells read almost as page). Saturated blue diagonal with light text, mid-blue equity block, pink-red Treasuries/USD Cash vs equities. Values in every cell, dark on light fills, light on saturated ones.
       Legibility verdict: PASS
 
     Dark render (plot-dark.png):
       Background: warm near-black #1A1A17, not pure black.
-      Chrome: title in light ink, row/column labels and colorbar ticks/caption in light ink-soft; no dark-on-dark text anywhere.
-      Data: same layout and poles; the ramp uses the dark fields stops, so near-zero cells sink into the #1A1A17 page, negatives are dark red, positives deeper blue, diagonal bright blue; colorbar midpoint is near-black. All cell values in light ink and readable.
+      Chrome: title in light ink, row/column labels, colorbar ticks and caption in light ink-soft; no dark-on-dark text.
+      Data: same layout and poles; the ramp uses the dark fields stops, so near-zero cells sink toward the page, negatives are dark red, positives deeper blue, diagonal bright blue; colorbar midpoint near-black. All cell values in light ink and readable.
       Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
@@ -57,14 +55,14 @@ review:
         max: 8
         passed: true
         comment: Title 38px, row/column labels 24px, cell values and colorbar ticks
-          22px, all explicitly set and above the d3 reference (22/14px); every text
-          readable in both themes, cell values switch ink by contrast
+          22px, all set explicitly and above the d3 reference; every text readable
+          in both themes
       - id: VQ-02
         name: No Overlap
         score: 6
         max: 6
         passed: true
-        comment: Rotated -38° column labels clear each other and the 'Pearson r' caption;
+        comment: Column labels rotated -38° clear each other and the 'Pearson r' caption;
           no text collisions
       - id: VQ-03
         name: Element Visibility
@@ -72,7 +70,7 @@ review:
         max: 6
         passed: true
         comment: 10x10 cells fill the plot area with thin page-colored gutters; colorbar
-          fully visible
+          fully visible in both themes
       - id: VQ-04
         name: Color Accessibility
         score: 2
@@ -92,16 +90,16 @@ review:
         score: 2
         max: 2
         passed: true
-        comment: Mandated title; colorbar labelled 'Pearson r' (unitless); asset names
-          are self-explanatory row/column labels
+        comment: Mandated title; colorbar labelled 'Pearson r'; asset names are self-explanatory
+          row/column labels
       - id: VQ-07
         name: Palette Compliance
         score: 2
         max: 2
         passed: true
         comment: 'imprint_div fields stops via t.divFields on a linear [-1,0,1] scale:
-          page-colored midpoint at r = 0, #AE3030/#4467A3 poles; backgrounds #FAF8F1/#1A1A17;
-          chrome theme-correct'
+          page-colored midpoint at r = 0, red/blue poles, dark stops in the dark render;
+          backgrounds #FAF8F1/#1A1A17'
     design_excellence:
       score: 11
       max: 20
@@ -111,23 +109,23 @@ review:
         score: 5
         max: 8
         passed: false
-        comment: 'Deliberate type hierarchy beyond the baseline: 600-weight title
-          in ink, 500-weight labels in ink-soft, cell values in contrast-picked ink'
+        comment: 'Type hierarchy decided beyond the baseline: 600-weight title in
+          ink, 500-weight labels in ink-soft, cell values in contrast-picked ink'
       - id: DE-02
         name: Visual Refinement
         score: 4
         max: 6
         passed: false
         comment: Colorbar spans exactly the matrix height with its caption centred
-          above it; tick marks and domain lines removed from the label axes; thin
-          page-colored gutters
+          above it; tick lines and domains removed from the label axes; thin page-colored
+          gutters
       - id: DE-03
         name: Data Storytelling
         score: 2
         max: 6
         passed: false
-        comment: Data displayed in the logical asset-class order the Notes ask for;
-          no hierarchy chosen beyond the Notes
+        comment: Data shown in the logical asset-class order the Notes ask for; no
+          hierarchy chosen beyond the Notes
     spec_compliance:
       score: 15
       max: 15
@@ -137,28 +135,28 @@ review:
         score: 5
         max: 5
         passed: true
-        comment: Basic heatmap, value grid only, no unasked layers
+        comment: Basic heatmap, value grid only, no unasked layers (C6)
       - id: SC-02
         name: Required Features
         score: 4
         max: 4
         passed: true
-        comment: Diverging map, in-cell values, colorbar and logical asset-class ordering
-          all present; C1, C2, C3, C5 shown
+        comment: Diverging map, in-cell values, colorbar and logical ordering all
+          present; C1, C2, C3, C5 shown
       - id: SC-03
         name: Data Mapping
         score: 3
         max: 3
         passed: true
-        comment: Every cell at its row/column; domain [-1, 1] symmetric about zero;
-          colorbar ticks at -1, -0.5, 0, 0.5, 1 readable
+        comment: Every cell at its row/column; color domain [-1, 1] centred on zero;
+          colorbar ticks at -1, -0.5, 0, 0.5, 1
       - id: SC-04
         name: Title & Legend
         score: 3
         max: 3
         passed: true
         comment: Title is 'heatmap-basic · javascript · d3 · anyplot.ai'; colorbar
-          is the legend with caption 'Pearson r'
+          is the key, captioned 'Pearson r'
     data_quality:
       score: 15
       max: 15
@@ -168,8 +166,8 @@ review:
         score: 6
         max: 6
         passed: true
-        comment: Strong positive equity block, negative Treasuries/USD Cash band,
-          near-zero Gold row and unit diagonal exercise the full diverging range
+        comment: Positive equity block, negative Treasuries/USD Cash band, near-zero
+          Gold row and unit diagonal exercise the full diverging range
       - id: DQ-02
         name: Realistic Context
         score: 5
@@ -181,8 +179,9 @@ review:
         score: 4
         max: 4
         passed: true
-        comment: 'Checked: matrix symmetric and diagonal 1.00 (evaluated from the
-          code, matches the render); off-diagonal values in [-0.42, 0.84], plausible'
+        comment: 'Checked: matrix symmetric with diagonal 1.00 in the code and the
+          render; off-diagonal values in [-0.42, 0.84], plausible; no check values
+          in the spec'
     code_quality:
       score: 10
       max: 10
@@ -193,7 +192,7 @@ review:
         max: 3
         passed: true
         comment: Reads top to bottom; relLum/contrast/textOn are short helpers above
-          first use
+          first use; role constants and a Data block ending in records
       - id: CQ-02
         name: Reproducibility
         score: 2
@@ -217,8 +216,8 @@ review:
         score: 1
         max: 1
         passed: true
-        comment: 'Renders one svg into #container sized from ANYPLOT_SIZE; harness
-          writes plot-{theme}.png/html'
+        comment: 'One svg into #container sized from ANYPLOT_SIZE; harness writes
+          plot-{theme}.png/html'
     library_mastery:
       score: 6
       max: 10
@@ -235,12 +234,12 @@ review:
         score: 2
         max: 5
         passed: false
-        comment: 'SVG linearGradient <defs> colorbar sampled from the colour scale
-          and d3.format(''+.1f'') signed ticks: modest d3-specific use'
+        comment: 'SVG linearGradient in <defs> sampled from the colour scale and d3.format(''+.1f'')
+          signed ticks: modest d3-specific use'
   verdict: APPROVED
   model: claude-opus-5-5
-  criteria_version: qc-bcd07be6ed.aqr-60cf7fd770.sg-461c4c05fa.lib-66bbdd3ada
-  rendered_at: '2026-12-05T02:44:46Z'
+  criteria_version: qc-933b623afc.aqr-60cf7fd770.sg-461c4c05fa.lib-1833aa32d7
+  rendered_at: '2026-12-13T09:49:32Z'
 impl_tags:
   dependencies: []
   techniques:
@@ -248,8 +247,8 @@ impl_tags:
   - annotations
   - custom-legend
   patterns:
+  - data-generation
   - matrix-construction
   dataprep: []
   styling:
   - publication-ready
-  - gradient-fill

@@ -1,7 +1,7 @@
 // anyplot.ai
 // heatmap-basic: Basic Heatmap
 // Library: d3 7.9.2 | JavaScript 22.23.5
-// Quality: 87/100 | Updated: 2026-12-05
+// Quality: 87/100 | Updated: 2026-12-13
 //# anyplot-orientation: square
 
 const t = window.ANYPLOT_TOKENS;
@@ -10,11 +10,16 @@ const margin = { top: 170, right: 180, bottom: 60, left: 220 };
 const iw = width - margin.left - margin.right;
 const ih = height - margin.top - margin.bottom;
 
-// Data — asset-class correlation matrix (symmetric, diagonal = 1), the canonical
+// Columns: set these to your data's column names
+const COL_ASSET = "Asset (column)"; // role: x
+const ROW_ASSET = "Asset (row)"; // role: y
+const CORRELATION = "Pearson r"; // role: value
+
+// Data: asset-class correlation matrix (symmetric, diagonal = 1), the canonical
 // diverging-heatmap scenario from the spec's applications. Values are hand-tuned
 // to reflect typical post-2020 regime correlations: equities cluster positive,
 // long-duration bonds anti-correlate with risk assets, gold sits near-zero.
-const assets = [
+const assetOrder = [
   "US Equities",
   "EU Equities",
   "EM Equities",
@@ -40,25 +45,27 @@ const corr = [
   [-0.28, -0.31, -0.42, -0.18, -0.20,  0.06,  0.38,  0.15, -0.22,  1.00],
 ];
 
+const data = assetOrder.flatMap((row, i) =>
+  assetOrder.map((col, j) => ({ [ROW_ASSET]: row, [COL_ASSET]: col, [CORRELATION]: corr[i][j] })),
+);
+
+// Plot
 // SVG mount
 const svg = d3.select("#container").append("svg")
   .attr("width", width).attr("height", height);
 const g = svg.append("g").attr("transform", `translate(${margin.left},${margin.top})`);
 
 // Scales
-const x = d3.scaleBand().domain(assets).range([0, iw]).padding(0.04);
-const y = d3.scaleBand().domain(assets).range([0, ih]).padding(0.04);
+const colAssets = Array.from(new Set(data.map((d) => d[COL_ASSET])));
+const rowAssets = Array.from(new Set(data.map((d) => d[ROW_ASSET])));
+const x = d3.scaleBand().domain(colAssets).range([0, iw]).padding(0.04);
+const y = d3.scaleBand().domain(rowAssets).range([0, ih]).padding(0.04);
 
 // Imprint diverging colormap (fields stops) — the midpoint is the page color
 const color = d3.scaleLinear().domain([-1, 0, 1]).range(t.divFields.map(([, c]) => c)).clamp(true);
 
-// Cells (flattened)
-const cells = [];
-for (let i = 0; i < assets.length; i++) {
-  for (let j = 0; j < assets.length; j++) {
-    cells.push({ row: assets[i], col: assets[j], value: corr[i][j] });
-  }
-}
+// Cells: records with a value (a missing value draws no cell)
+const cells = data.filter((d) => d[CORRELATION] != null);
 
 // Per-cell text color picked by WCAG contrast ratio against the actual cell
 // fill — keeps annotation contrast uniform across light/dark themes. The
@@ -83,23 +90,23 @@ const textOn = (fill) =>
 // Cell rectangles
 g.selectAll("rect.cell").data(cells).join("rect")
   .attr("class", "cell")
-  .attr("x", (d) => x(d.col))
-  .attr("y", (d) => y(d.row))
+  .attr("x", (d) => x(d[COL_ASSET]))
+  .attr("y", (d) => y(d[ROW_ASSET]))
   .attr("width", x.bandwidth())
   .attr("height", y.bandwidth())
-  .attr("fill", (d) => color(d.value));
+  .attr("fill", (d) => color(d[CORRELATION]));
 
 // Value annotations
 g.selectAll("text.value").data(cells).join("text")
   .attr("class", "value")
-  .attr("x", (d) => x(d.col) + x.bandwidth() / 2)
-  .attr("y", (d) => y(d.row) + y.bandwidth() / 2)
+  .attr("x", (d) => x(d[COL_ASSET]) + x.bandwidth() / 2)
+  .attr("y", (d) => y(d[ROW_ASSET]) + y.bandwidth() / 2)
   .attr("text-anchor", "middle")
   .attr("dominant-baseline", "central")
   .style("font-size", "22px")
   .style("font-weight", "500")
-  .attr("fill", (d) => textOn(color(d.value)))
-  .text((d) => d.value.toFixed(2));
+  .attr("fill", (d) => textOn(color(d[CORRELATION])))
+  .text((d) => d[CORRELATION].toFixed(2));
 
 // Column labels — rotated above the matrix
 const xAxis = g.append("g")
@@ -175,4 +182,4 @@ g.append("text")
   .attr("fill", t.inkSoft)
   .style("font-size", "22px")
   .style("font-weight", "500")
-  .text("Pearson r");
+  .text(CORRELATION);
