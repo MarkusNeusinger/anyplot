@@ -2,130 +2,122 @@ library: d3
 language: javascript
 specification_id: chessboard-pieces
 created: '2026-09-01T23:17:06Z'
-updated: '2026-09-01T23:36:03Z'
+updated: '2026-12-13T08:29:39Z'
 generated_by: claude-sonnet
-workflow_run: 33569849539
+workflow_run: 49086899112
 issue: 3350
-language_version: 22.23.2
-library_version: 7.9.0
+language_version: 22.23.5
+library_version: 7.9.2
 preview_url_light: https://storage.googleapis.com/anyplot-images/plots/chessboard-pieces/javascript/d3/plot-light.png
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/chessboard-pieces/javascript/d3/plot-dark.png
 preview_html_light: https://storage.googleapis.com/anyplot-images/plots/chessboard-pieces/javascript/d3/plot-light.html
 preview_html_dark: https://storage.googleapis.com/anyplot-images/plots/chessboard-pieces/javascript/d3/plot-dark.html
-quality_score: 91
+quality_score: 86
 review:
   strengths:
-  - Renders a historically accurate Scholar's Mate final position (verified piece-by-piece
-    against the real game) instead of an arbitrary/abstract arrangement
-  - 'Theme-inversion bug from attempt 1 is correctly fixed: explicit per-theme board
-    tones now guarantee the light square is always the higher-luminance one in both
-    light and dark renders, matching the spec''s ''light square at h1'' chess convention'
-  - Piece glyphs use a fill+stroke pairing (light fill/dark stroke for white, dark
-    fill/light stroke for black) so identity reads clearly regardless of underlying
-    square color or theme
-  - Dynamic title fontsize formula keeps the long mandated title comfortably within
-    the canvas in both themes
-  - Contextual subtitle (opening moves) adds data storytelling beyond a bare diagram
-  - 'Clean idiomatic D3 usage: d3.scaleBand for grid placement, single data-join builds
-    all 64 squares, second join places pieces'
-  - KISS code structure with zero external dependencies beyond the d3 global; fully
-    deterministic, hardcoded position
+  - Historically exact Scholar's Mate final position, checked square by square
+  - Explicit per-theme board tones keep h1 the lighter square and keep both square
+    tones clearly lighter than the black-piece fill in the dark theme, so black pieces
+    read as solid silhouettes in both renders
+  - d3.scaleBand with an inverted range puts rank 1 at the bottom; one data join each
+    for squares, pieces and labels
+  - Clear title/subtitle hierarchy; the subtitle gives the move order behind the position
+  - 'Adaptable data block: one object per piece under named Square/Piece columns'
   weaknesses:
-  - Library Mastery is still fairly generic for D3 beyond the new scaleBand usage
-    — no axes, shape generators, or other distinctive modules
-  - The board is a plain two-tone checkerboard with no visual emphasis on the checkmating
-    square/piece (f7), leaving some data-storytelling upside on the table
+  - 'Suggestion: d3.axisBottom/axisLeft on the band scales with hidden domain lines
+    could place the file and rank labels instead of hand-positioned text joins.'
   image_description: |-
     Light render (plot-light.png):
-      Background: Warm off-white (#FAF8F1-consistent) canvas surrounding a centered 8x8 board.
-      Chrome: Bold dark title "Scholar's Mate, Move 4 · chessboard-pieces · javascript · d3 · anyplot.ai" and a lighter dark-gray subtitle "White delivers checkmate: 1.e4 e5 2.Bc4 Nc6 3.Qh5 Nf6?? 4.Qxf7#" both sit clearly above the board, fully readable against the cream background. File letters (a-h) below the board and rank numbers (1-8) to its left are legible mid-gray text.
-      Data: Board squares alternate between a near-white tone (elevatedBg, "light" squares) and a light warm gray (~#C9C7C1, "dark" squares) — h1 (bottom-right) correctly reads as the lighter of the two, matching standard chess convention. White pieces render as cream-filled glyphs with a thin dark outline, black pieces as dark-filled glyphs with a thin cream outline — both read clearly against either square shade. Position matches the real Scholar's Mate checkmate (Ke1, Ra1/Rh1, Bc1, Bc4, Nb1/Ng1, Qf7 for white; Ke8, Qd8, Ra8/Rh8, Bc8/Bf8, Nc6/Nf6, pawns for black).
-      Legibility verdict: PASS — all text and pieces clearly readable, no overlap, no clipping.
+      Background: warm off-white #FAF8F1 page around a centered 8x8 board framed by a thin dark-gray line.
+      Chrome: bold dark title "Scholar's Mate, Move 4 · chessboard-pieces · javascript · d3 · anyplot.ai" and a soft-gray subtitle with the move sequence; file letters a-h below and rank numbers 1-8 at the left in soft ink - all readable.
+      Data: squares alternate near-white and light warm gray (#C9C7C1), h1 bottom right is light. White pieces are cream Unicode glyphs with a dark outline, black pieces solid near-black with a thin cream halo; all 31 pieces of the Scholar's Mate final position sit centered in their squares with a clear inset. No categorical series, so #009E73 does not apply.
+      Legibility verdict: PASS
 
     Dark render (plot-dark.png):
-      Background: Warm near-black (#1A1A17-consistent) canvas.
-      Chrome: Title and subtitle render in light cream / soft light-gray text, fully readable against the near-black background — no dark-on-dark failures. File/rank labels remain legible light-gray text.
-      Data: Board squares now alternate between a medium warm-gray tone (~#403F38, "light" squares) and a very dark charcoal tone (~elevatedBg/#242420, "dark" squares) — h1 (bottom-right) is still the visually lighter of the two here, so the light/dark square identity no longer inverts between themes (this was the exact defect flagged in attempt 1, now confirmed fixed). Piece colors keep the same fill/stroke structure as the light render (by piece color, not by theme): black pieces read as hollow cream-outlined silhouettes, white pieces as solid cream shapes — both clearly distinguishable from the dark board and from each other.
-      Legibility verdict: PASS — no readability failure, and the previously-flagged square-shade inversion is fixed.
+      Background: warm near-black #1A1A17 page; board frame in light gray.
+      Chrome: title in light ink, subtitle and coordinate labels in soft light gray - no dark-on-dark text.
+      Data: squares alternate mid warm grays (#7A766B light, h1 still light; #5A574E dark). Piece colors identical to the light render (fixed by piece identity). Black pieces now read as solid dark silhouettes on both square tones and white pieces as bright cream outlines - the two sides are clearly told apart.
+      Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
-      score: 29
+      score: 30
       max: 30
       items:
       - id: VQ-01
         name: Text Legibility
-        score: 7
+        score: 8
         max: 8
         passed: true
-        comment: All font sizes explicit (dynamic title formula, 18px subtitle, 20px
-          file/rank labels, cell*0.72 pieces); fully readable in both themes
+        comment: Explicit px sizes for title (20px), subtitle (18px), file/rank labels
+          (20px) and pieces (cell*0.72); all text readable in both themes
       - id: VQ-02
         name: No Overlap
         score: 6
         max: 6
         passed: true
-        comment: No collisions between title, subtitle, labels, board, or pieces
+        comment: No text collides with other text, the board or the pieces
       - id: VQ-03
         name: Element Visibility
         score: 6
         max: 6
         passed: true
-        comment: Pieces sized at cell*0.72 with outline strokes for contrast; sparse
-          data (32 pieces) sized prominently
+        comment: 32 pieces at 72% of a square, prominent; board frame visible in both
+          themes
       - id: VQ-04
         name: Color Accessibility
         score: 2
         max: 2
         passed: true
-        comment: Fill+stroke outline pairing on every piece gives strong contrast
-          independent of hue; no red-green-only signal
+        comment: Piece identity carried by lightness plus outline, no hue signal;
+          no red-green reliance
       - id: VQ-05
         name: Layout & Canvas
         score: 4
         max: 4
         passed: true
-        comment: Canvas gate passed (2400x2400); board fills the large majority of
-          the canvas with balanced margins
+        comment: Square 2400x2400 canvas; the board fills most of it with balanced
+          margins; nothing clipped
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
         max: 2
         passed: true
-        comment: File/rank labels are correct chess notation; title/subtitle descriptive
+        comment: Standard file letters a-h and rank numbers 1-8; descriptive title
+          and subtitle
       - id: VQ-07
         name: Palette Compliance
         score: 2
         max: 2
         passed: true
-        comment: 'Fixed: explicit per-theme board tones keep the light square the
-          higher-luminance one in both themes; backgrounds and chrome are theme-correct
-          in both renders'
+        comment: 'Backgrounds #FAF8F1 / #1A1A17, chrome from theme tokens in both
+          renders; no categorical series, so no Imprint position applies'
     design_excellence:
-      score: 15
+      score: 11
       max: 20
       items:
       - id: DE-01
         name: Aesthetic Sophistication
-        score: 6
+        score: 5
         max: 8
-        passed: true
-        comment: Thoughtful fill+stroke piece styling by piece color goes above library
-          defaults, but the board is a plain two-tone checkerboard with no additional
-          flourish
+        passed: false
+        comment: 'Beyond the baseline: a two-level type hierarchy (bold title over
+          a soft-ink move-sequence subtitle) and a deliberate fill-plus-halo piece
+          styling via paint-order stroke'
       - id: DE-02
         name: Visual Refinement
-        score: 5
+        score: 3
         max: 6
-        passed: true
-        comment: Generous whitespace, subtle single-stroke board frame, clean composition;
-          theme-inversion bug fixed and board tones are now purpose-built per theme
+        passed: false
+        comment: 'Beyond the baseline: thin inkSoft board frame, coordinate labels
+          centered on their files and ranks with even offsets, board centered in the
+          canvas'
       - id: DE-03
         name: Data Storytelling
-        score: 4
+        score: 3
         max: 6
-        passed: true
-        comment: Contextual subtitle narrates the opening moves; would score higher
-          with a visual callout on the mating square/piece
+        passed: false
+        comment: The subtitle frames the position as the mating moment of Scholar's
+          Mate and gives the move order, which the Notes do not ask for
     spec_compliance:
       score: 15
       max: 15
@@ -141,46 +133,48 @@ review:
         score: 4
         max: 4
         passed: true
-        comment: Dict-mapped pieces, Unicode glyphs, white-at-bottom orientation,
-          centered pieces, and light-square-at-h1 convention all correctly visualized
-          in both themes
+        comment: Unicode glyphs, white at bottom, light h1, centered and inset pieces,
+          labels at the rim; white and black pieces told apart on both square colors
+          in both themes (C1-C5 met)
       - id: SC-03
         name: Data Mapping
         score: 3
         max: 3
         passed: true
-        comment: Square-to-(col,row) mapping verified correct for every piece in the
-          position
+        comment: 'Every square-to-cell mapping checked: rank 1 at the bottom, file
+          a at the left, h1 light; pieces centered on their squares'
       - id: SC-04
         name: Title & Legend
         score: 3
         max: 3
         passed: true
-        comment: Title matches '{Descriptive Title} · {spec-id} · {language} · {library}
-          · anyplot.ai'; no legend needed for a single board
+        comment: Title 'Scholar's Mate, Move 4 · chessboard-pieces · javascript ·
+          d3 · anyplot.ai' matches the format; no legend needed (N/A)
     data_quality:
-      score: 14
+      score: 15
       max: 15
       items:
       - id: DQ-01
         name: Feature Coverage
-        score: 5
+        score: 6
         max: 6
         passed: true
-        comment: All six piece types in both colors are represented on the board
+        comment: All six piece types in both colors appear on light and dark squares;
+          empty squares and an asymmetric position
       - id: DQ-02
         name: Realistic Context
         score: 5
         max: 5
         passed: true
-        comment: Real, neutral, well-known chess game (Scholar's Mate) — ideal educational
-          context
+        comment: A real, neutral, well-known chess game
       - id: DQ-03
         name: Appropriate Scale
         score: 4
         max: 4
         passed: true
-        comment: Every piece placement matches the true Scholar's Mate final position
+        comment: 'Checked: Ke1 Ra1 Rh1 Bc1 Bc4 Nb1 Ng1 Qf7, pawns a2-d2 e4 f2-h2;
+          Ke8 Qd8 Ra8 Rh8 Bc8 Bf8 Nc6 Nf6, pawns a7-d7 e5 g7 h7 - the correct position
+          after 4.Qxf7#'
     code_quality:
       score: 10
       max: 10
@@ -190,57 +184,61 @@ review:
         score: 3
         max: 3
         passed: true
-        comment: Flat top-to-bottom script, no functions/classes
+        comment: 'Flat top-to-bottom script: constants, data, layout, squares, pieces,
+          labels, title; no functions'
       - id: CQ-02
         name: Reproducibility
         score: 2
         max: 2
         passed: true
-        comment: Fully deterministic hardcoded position, no RNG
+        comment: Hard-coded position, deterministic
       - id: CQ-03
         name: Clean Imports
         score: 2
         max: 2
         passed: true
-        comment: Only the global d3, nothing unused
+        comment: Only the d3 global and the harness tokens
       - id: CQ-04
         name: Code Elegance
         score: 2
         max: 2
         passed: true
-        comment: Appropriately concise, no fake UI or over-engineering
+        comment: Appropriate complexity, no dead code
       - id: CQ-05
         name: Output & API
         score: 1
         max: 1
         passed: true
-        comment: Correct mount-node contract, current D3 v7 join API, animation-free
+        comment: 'Renders into #container with ANYPLOT_SIZE, D3 v7 join API, no transitions'
     library_mastery:
-      score: 8
+      score: 5
       max: 10
       items:
       - id: LM-01
         name: Idiomatic Usage
-        score: 5
+        score: 4
         max: 5
-        passed: true
-        comment: Now uses d3.scaleBand for grid layout alongside the idiomatic selection.data().join()
-          pattern for both squares and pieces
+        passed: false
+        comment: d3.scaleBand with an inverted range places the 8x8 grid and selection.data().join()
+          builds squares, pieces and labels - idiomatic beyond a bare append loop
       - id: LM-02
         name: Distinctive Features
-        score: 3
+        score: 1
         max: 5
-        passed: true
-        comment: Repurposing scaleBand for an 8x8 grid is a reasonable trick, but
-          doesn't otherwise reach for other D3-unique modules (axes, shape generators,
-          hierarchy)
+        passed: false
+        comment: Nothing beyond what the library prompt mandates
   verdict: APPROVED
+  model: claude-opus-5-5
+  criteria_version: qc-933b623afc.aqr-60cf7fd770.sg-461c4c05fa.lib-1833aa32d7
+  rendered_at: '2026-12-13T08:26:41Z'
 impl_tags:
   dependencies: []
-  techniques: []
+  techniques:
+  - annotations
+  - html-export
   patterns:
-  - data-generation
   - matrix-construction
   dataprep: []
   styling:
+  - minimal-chrome
   - edge-highlighting

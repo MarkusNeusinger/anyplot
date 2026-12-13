@@ -1,33 +1,61 @@
 // anyplot.ai
 // chord-basic: Basic Chord Diagram
-// Library: d3 7.9.0 | JavaScript 22.22.3
-// Quality: 92/100 | Created: 2026-06-17
+// Library: d3 7.9.2 | JavaScript 22.23.5
+// Quality: 86/100 | Updated: 2026-12-13
 //# anyplot-orientation: square
 
 const t = window.ANYPLOT_TOKENS;
 const { width, height } = window.ANYPLOT_SIZE;
 
-// --- Data (in-memory, deterministic) ---------------------------------------
-// Weekly cross-team messages (thousands) between six departments. The matrix is
-// directional: matrix[i][j] = messages sent FROM department i TO department j.
-const departments = [
-  "Engineering",
-  "Product",
-  "Design",
-  "Sales",
-  "Marketing",
-  "Support",
+// Columns: set these to your data's column names
+const SOURCE = "Sending department"; // role: source
+const TARGET = "Receiving department"; // role: target
+const VALUE = "Messages (thousands)"; // role: value
+
+// Data: weekly cross-team messages between six departments, one row per
+// directed flow (from SOURCE to TARGET)
+const data = [
+  { [SOURCE]: "Engineering", [TARGET]: "Product", [VALUE]: 18 },
+  { [SOURCE]: "Engineering", [TARGET]: "Design", [VALUE]: 9 },
+  { [SOURCE]: "Engineering", [TARGET]: "Sales", [VALUE]: 3 },
+  { [SOURCE]: "Engineering", [TARGET]: "Marketing", [VALUE]: 2 },
+  { [SOURCE]: "Engineering", [TARGET]: "Support", [VALUE]: 12 },
+  { [SOURCE]: "Product", [TARGET]: "Engineering", [VALUE]: 16 },
+  { [SOURCE]: "Product", [TARGET]: "Design", [VALUE]: 14 },
+  { [SOURCE]: "Product", [TARGET]: "Sales", [VALUE]: 7 },
+  { [SOURCE]: "Product", [TARGET]: "Marketing", [VALUE]: 6 },
+  { [SOURCE]: "Product", [TARGET]: "Support", [VALUE]: 8 },
+  { [SOURCE]: "Design", [TARGET]: "Engineering", [VALUE]: 8 },
+  { [SOURCE]: "Design", [TARGET]: "Product", [VALUE]: 13 },
+  { [SOURCE]: "Design", [TARGET]: "Sales", [VALUE]: 2 },
+  { [SOURCE]: "Design", [TARGET]: "Marketing", [VALUE]: 9 },
+  { [SOURCE]: "Design", [TARGET]: "Support", [VALUE]: 4 },
+  { [SOURCE]: "Sales", [TARGET]: "Engineering", [VALUE]: 4 },
+  { [SOURCE]: "Sales", [TARGET]: "Product", [VALUE]: 8 },
+  { [SOURCE]: "Sales", [TARGET]: "Design", [VALUE]: 3 },
+  { [SOURCE]: "Sales", [TARGET]: "Marketing", [VALUE]: 15 },
+  { [SOURCE]: "Sales", [TARGET]: "Support", [VALUE]: 11 },
+  { [SOURCE]: "Marketing", [TARGET]: "Engineering", [VALUE]: 3 },
+  { [SOURCE]: "Marketing", [TARGET]: "Product", [VALUE]: 7 },
+  { [SOURCE]: "Marketing", [TARGET]: "Design", [VALUE]: 10 },
+  { [SOURCE]: "Marketing", [TARGET]: "Sales", [VALUE]: 14 },
+  { [SOURCE]: "Marketing", [TARGET]: "Support", [VALUE]: 5 },
+  { [SOURCE]: "Support", [TARGET]: "Engineering", [VALUE]: 11 },
+  { [SOURCE]: "Support", [TARGET]: "Product", [VALUE]: 9 },
+  { [SOURCE]: "Support", [TARGET]: "Design", [VALUE]: 5 },
+  { [SOURCE]: "Support", [TARGET]: "Sales", [VALUE]: 10 },
+  { [SOURCE]: "Support", [TARGET]: "Marketing", [VALUE]: 4 },
 ];
 
-const matrix = [
-  //  Eng  Prod Des  Sale Mkt  Supp
-  [0, 18, 9, 3, 2, 12], // Engineering →
-  [16, 0, 14, 7, 6, 8], // Product →
-  [8, 13, 0, 2, 9, 4], // Design →
-  [4, 8, 3, 0, 15, 11], // Sales →
-  [3, 7, 10, 14, 0, 5], // Marketing →
-  [11, 9, 5, 10, 4, 0], // Support →
-];
+// Plot: reads only data and the constants above
+const departments = Array.from(
+  new Set([...data.map((d) => d[SOURCE]), ...data.map((d) => d[TARGET])]),
+);
+const index = new Map(departments.map((name, i) => [name, i]));
+const matrix = departments.map(() => departments.map(() => 0));
+for (const d of data) {
+  if (d[VALUE] != null) matrix[index.get(d[SOURCE])][index.get(d[TARGET])] += d[VALUE];
+}
 
 // --- Geometry ---------------------------------------------------------------
 const cx = width / 2;
