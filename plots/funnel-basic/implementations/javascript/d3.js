@@ -6,23 +6,30 @@
 const t = window.ANYPLOT_TOKENS;
 const { width, height } = window.ANYPLOT_SIZE;
 
-// Data — software engineering hiring pipeline, applications through hire
-const stages = [
-  { name: "Applications", value: 1200 },
-  { name: "Resume Screened", value: 480 },
-  { name: "Phone Interview", value: 210 },
-  { name: "Onsite Interview", value: 95 },
-  { name: "Offer Extended", value: 52 },
-  { name: "Hired", value: 34 },
+// Columns: set these to your data's column names
+const STAGE = "Stage"; // role: stage
+const COUNT = "Candidates"; // role: value
+
+// Data: software engineering hiring pipeline, applications through hire
+const data = [
+  { [STAGE]: "Applications", [COUNT]: 1200 },
+  { [STAGE]: "Resume Screened", [COUNT]: 480 },
+  { [STAGE]: "Phone Interview", [COUNT]: 210 },
+  { [STAGE]: "Onsite Interview", [COUNT]: 95 },
+  { [STAGE]: "Offer Extended", [COUNT]: 52 },
+  { [STAGE]: "Hired", [COUNT]: 34 },
 ];
 
-// Layout — funnel on the left, stage labels on the right, centered as one block
+// Plot: funnel on the left, stage labels on the right, centered as one block
 const margin = { top: 130, right: 60, bottom: 50, left: 60 };
 const iw = width - margin.left - margin.right;
 const ih = height - margin.top - margin.bottom;
 
-const bandGap = 34;
-const bandHeight = (ih - bandGap * (stages.length - 1)) / stages.length;
+// Stages without a value are left out, never drawn as zero
+const rows = data.filter((d) => d[COUNT] != null);
+
+const bandGap = 24;
+const bandHeight = (ih - bandGap * (rows.length - 1)) / rows.length;
 
 const funnelMaxWidth = iw * 0.46;
 const gapToLabel = 70;
@@ -32,28 +39,23 @@ const startX = margin.left + (iw - contentWidth) / 2;
 const cx = startX + funnelMaxWidth / 2;
 const labelX = startX + funnelMaxWidth + gapToLabel;
 
-const widthScale = d3.scaleLinear().domain([0, stages[0].value]).range([0, funnelMaxWidth]);
+const first = rows[0][COUNT];
+const widthScale = d3.scaleLinear().domain([0, d3.max(rows, (d) => d[COUNT])]).range([0, funnelMaxWidth]);
+const color = d3.scaleOrdinal().domain(rows.map((d) => d[STAGE])).range(t.palette);
+const fmtCount = d3.format(",");
+const fmtPct = d3.format(".0%");
 
-const bands = stages.map((d, i) => {
-  const topW = widthScale(d.value);
-  const bottomW = i < stages.length - 1 ? widthScale(stages[i + 1].value) : widthScale(d.value);
+const bands = rows.map((d, i) => {
+  const topW = widthScale(d[COUNT]);
+  const bottomW = i < rows.length - 1 ? widthScale(rows[i + 1][COUNT]) : topW;
   const y0 = margin.top + i * (bandHeight + bandGap);
-  const y1 = y0 + bandHeight;
-  return {
-    ...d,
-    topW,
-    bottomW,
-    y0,
-    y1,
-    color: t.palette[i % t.palette.length],
-    pctOfFirst: Math.round((d.value / stages[0].value) * 100),
-  };
+  return { stage: d[STAGE], count: d[COUNT], topW, bottomW, y0, y1: y0 + bandHeight };
 });
 
-// --- SVG mount ---------------------------------------------------------------
 const svg = d3.select("#container").append("svg").attr("width", width).attr("height", height);
 
-// --- Funnel segments -----------------------------------------------------
+// Funnel segments: one closed trapezoid per stage
+const trapezoid = d3.line();
 svg
   .selectAll("path.stage")
   .data(bands)
@@ -61,34 +63,23 @@ svg
   .attr("class", "stage")
   .attr(
     "d",
-    (d) =>
-      `M${cx - d.topW / 2},${d.y0} L${cx + d.topW / 2},${d.y0} ` +
-      `L${cx + d.bottomW / 2},${d.y1} L${cx - d.bottomW / 2},${d.y1} Z`
+    (b) =>
+      trapezoid([
+        [cx - b.topW / 2, b.y0],
+        [cx + b.topW / 2, b.y0],
+        [cx + b.bottomW / 2, b.y1],
+        [cx - b.bottomW / 2, b.y1],
+      ]) + "Z"
   )
-  .attr("fill", (d) => d.color);
+  .attr("fill", (b) => color(b.stage));
 
-// --- Drop-off labels between stages ---------------------------------------
-svg
-  .selectAll("text.dropoff")
-  .data(bands.slice(0, -1))
-  .join("text")
-  .attr("class", "dropoff")
-  .attr("x", cx)
-  .attr("y", (d) => d.y1 + bandGap / 2 + 5)
-  .attr("text-anchor", "middle")
-  .style("font-size", "14px")
-  .style("font-weight", "500")
-  .attr("fill", t.inkSoft)
-  .text((d, i) => `↓ ${Math.round((1 - bands[i + 1].value / d.value) * 100)}%`);
-
-// --- Leader lines + stage labels -------------------------------------------
+// Leader lines + stage labels
 const labelGroup = svg.selectAll("g.label").data(bands).join("g").attr("class", "label");
 
-labelGroup.each(function (d) {
+labelGroup.each(function (b) {
   const g = d3.select(this);
-  const midY = (d.y0 + d.y1) / 2;
-  const midW = (d.topW + d.bottomW) / 2;
-  const edgeX = cx + midW / 2;
+  const midY = (b.y0 + b.y1) / 2;
+  const edgeX = cx + (b.topW + b.bottomW) / 4;
 
   g.append("line")
     .attr("x1", edgeX)
@@ -104,17 +95,17 @@ labelGroup.each(function (d) {
     .style("font-size", "18px")
     .style("font-weight", "600")
     .attr("fill", t.ink)
-    .text(d.name);
+    .text(b.stage);
 
   g.append("text")
     .attr("x", labelX)
     .attr("y", midY + 16)
     .style("font-size", "15px")
     .attr("fill", t.inkSoft)
-    .text(`${d.value.toLocaleString()} · ${d.pctOfFirst}%`);
+    .text(`${fmtCount(b.count)} · ${fmtPct(b.count / first)}`);
 });
 
-// --- Title -------------------------------------------------------------------
+// Title
 svg
   .append("text")
   .attr("x", width / 2)
