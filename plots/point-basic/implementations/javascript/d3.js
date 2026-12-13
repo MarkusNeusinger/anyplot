@@ -1,7 +1,7 @@
 // anyplot.ai
 // point-basic: Point Estimate Plot
-// Library: d3 7.9.0 | JavaScript 22.23.2
-// Quality: 91/100 | Created: 2026-09-05
+// Library: d3 7.9.2 | JavaScript 22.23.5
+// Quality: 84/100 | Updated: 2026-12-13
 
 const t = window.ANYPLOT_TOKENS;
 const { width, height } = window.ANYPLOT_SIZE;
@@ -9,21 +9,30 @@ const margin = { top: 90, right: 90, bottom: 80, left: 220 };
 const iw = width - margin.left - margin.right;
 const ih = height - margin.top - margin.bottom;
 
-// --- Data: customer satisfaction survey, mean score (1-10) with 95% CI -----
+// Columns: set these to your data's column names
+const CATEGORY = "Survey area"; // role: category
+const ESTIMATE = "Mean Satisfaction Score (1–10 scale)"; // role: estimate
+const LOWER = "Lower 95% bound"; // role: lower_bound
+const UPPER = "Upper 95% bound"; // role: upper_bound
+
+// Data: customer satisfaction survey, mean score (1-10) with 95% CI
 const data = [
-  { category: "Checkout Flow", estimate: 8.4, lower: 8.0, upper: 8.8 },
-  { category: "Search Relevance", estimate: 7.6, lower: 7.1, upper: 8.1 },
-  { category: "Delivery Speed", estimate: 6.9, lower: 6.3, upper: 7.5 },
-  { category: "Mobile App", estimate: 7.2, lower: 6.8, upper: 7.6 },
-  { category: "Customer Support", estimate: 8.1, lower: 7.6, upper: 8.6 },
-  { category: "Product Packaging", estimate: 6.3, lower: 5.6, upper: 7.0 },
-  { category: "Return Process", estimate: 5.8, lower: 5.1, upper: 6.5 },
+  { [CATEGORY]: "Checkout Flow", [ESTIMATE]: 8.4, [LOWER]: 8.0, [UPPER]: 8.8 },
+  { [CATEGORY]: "Search Relevance", [ESTIMATE]: 7.6, [LOWER]: 7.1, [UPPER]: 8.1 },
+  { [CATEGORY]: "Delivery Speed", [ESTIMATE]: 6.9, [LOWER]: 6.3, [UPPER]: 7.5 },
+  { [CATEGORY]: "Mobile App", [ESTIMATE]: 7.2, [LOWER]: 6.8, [UPPER]: 7.6 },
+  { [CATEGORY]: "Customer Support", [ESTIMATE]: 8.1, [LOWER]: 7.6, [UPPER]: 8.6 },
+  { [CATEGORY]: "Product Packaging", [ESTIMATE]: 6.3, [LOWER]: 5.6, [UPPER]: 7.0 },
+  { [CATEGORY]: "Return Process", [ESTIMATE]: 5.8, [LOWER]: 5.1, [UPPER]: 6.5 },
 ];
 
+// Plot: reads only data and the constants above
 // sort descending by estimate so the eye reads a clean ranking top to bottom
-data.sort((a, b) => d3.descending(a.estimate, b.estimate));
-const meanEstimate = d3.mean(data, (d) => d.estimate);
-const maxUpper = d3.max(data, (d) => d.upper);
+const rowsData = data
+  .filter((d) => d[ESTIMATE] != null)
+  .sort((a, b) => d3.descending(a[ESTIMATE], b[ESTIMATE]));
+const meanEstimate = d3.mean(rowsData, (d) => d[ESTIMATE]);
+const maxUpper = d3.max(rowsData, (d) => d[UPPER]);
 const fmt = d3.format(".1f");
 
 // --- SVG mount ---------------------------------------------------------------
@@ -37,10 +46,10 @@ const g = svg
   .attr("transform", `translate(${margin.left},${margin.top})`);
 
 // --- Scales --------------------------------------------------------------
-const x = d3.scaleLinear().domain([0, 10]).nice().range([0, iw]);
+const x = d3.scaleLinear().domain([0, Math.ceil(maxUpper + 0.5)]).nice().range([0, iw]);
 const y = d3
   .scaleBand()
-  .domain(data.map((d) => d.category))
+  .domain(rowsData.map((d) => d[CATEGORY]))
   .range([0, ih])
   .padding(0.4);
 
@@ -106,17 +115,17 @@ g.append("text")
   .attr("text-anchor", "middle")
   .attr("fill", t.ink)
   .style("font-size", "18px")
-  .text("Mean Satisfaction Score (1–10 scale)");
+  .text(ESTIMATE);
 
 // --- Confidence interval whiskers + caps ------------------------------------
 const rows = g
   .selectAll(".row")
-  .data(data)
+  .data(rowsData)
   .join("g")
   .attr("class", "row")
   .attr(
     "transform",
-    (d) => `translate(0,${y(d.category) + y.bandwidth() / 2})`,
+    (d) => `translate(0,${y(d[CATEGORY]) + y.bandwidth() / 2})`,
   );
 
 const capHalf = 9;
@@ -125,8 +134,8 @@ const capHalf = 9;
 // reads as the primary focal point of each row
 rows
   .append("line")
-  .attr("x1", (d) => x(d.lower))
-  .attr("x2", (d) => x(d.upper))
+  .attr("x1", (d) => x(d[LOWER]))
+  .attr("x2", (d) => x(d[UPPER]))
   .attr("y1", 0)
   .attr("y2", 0)
   .attr("stroke", t.palette[0])
@@ -135,8 +144,8 @@ rows
 
 rows
   .append("line")
-  .attr("x1", (d) => x(d.lower))
-  .attr("x2", (d) => x(d.lower))
+  .attr("x1", (d) => x(d[LOWER]))
+  .attr("x2", (d) => x(d[LOWER]))
   .attr("y1", -capHalf)
   .attr("y2", capHalf)
   .attr("stroke", t.palette[0])
@@ -145,8 +154,8 @@ rows
 
 rows
   .append("line")
-  .attr("x1", (d) => x(d.upper))
-  .attr("x2", (d) => x(d.upper))
+  .attr("x1", (d) => x(d[UPPER]))
+  .attr("x2", (d) => x(d[UPPER]))
   .attr("y1", -capHalf)
   .attr("y2", capHalf)
   .attr("stroke", t.palette[0])
@@ -156,7 +165,7 @@ rows
 // --- Point estimates ---------------------------------------------------------
 rows
   .append("circle")
-  .attr("cx", (d) => x(d.estimate))
+  .attr("cx", (d) => x(d[ESTIMATE]))
   .attr("cy", 0)
   .attr("r", 10)
   .attr("fill", t.palette[0])
@@ -172,7 +181,7 @@ rows
   .attr("fill", t.ink)
   .style("font-size", "16px")
   .style("font-weight", "600")
-  .text((d) => fmt(d.estimate));
+  .text((d) => fmt(d[ESTIMATE]));
 
 // --- Title -------------------------------------------------------------------
 svg
