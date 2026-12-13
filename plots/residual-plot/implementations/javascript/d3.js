@@ -3,13 +3,14 @@
 // Library: d3 7.9.0 | JavaScript 22.23.2
 // Quality: 90/100 | Created: 2026-09-05
 
-const t = window.ANYPLOT_TOKENS;
-const { width, height } = window.ANYPLOT_SIZE;
-const margin = { top: 90, right: 70, bottom: 90, left: 120 };
-const iw = width - margin.left - margin.right;
-const ih = height - margin.top - margin.bottom;
+// Columns: set these to your data's column names
+const Y_PRED = "Predicted Energy Consumption (kWh)"; // role: y_pred
+const Y_TRUE = "Actual Energy Consumption (kWh)"; // role: y_true
 
-// --- Data (deterministic LCG seed=42, building energy-consumption model) ---
+// Data: replace this block with your own records, one object per row
+// Predicted monthly energy consumption (kWh) from a regression model, with a
+// deliberately heteroscedastic error term: the variance of the residual
+// grows with the fitted value, a classic diagnostic finding.
 let seed = 42;
 function lcgRand() {
   seed = (1664525 * seed + 1013904223) >>> 0;
@@ -20,30 +21,35 @@ function lcgRandn() {
   const u2 = lcgRand();
   return Math.sqrt(-2 * Math.log(u1)) * Math.cos(2 * Math.PI * u2);
 }
-
-// Predicted monthly energy consumption (kWh) from a regression model, with a
-// deliberately heteroscedastic error term — the variance of the residual
-// grows with the fitted value, a classic diagnostic finding.
 const data = Array.from({ length: 400 }, () => {
   const fitted = 400 + lcgRand() * 4200;
   const noiseScale = 55 + fitted * 0.085;
-  const residual = lcgRandn() * noiseScale;
-  return { fitted, residual };
+  return { [Y_PRED]: fitted, [Y_TRUE]: fitted + lcgRandn() * noiseScale };
 });
 
+// Plot: reads only data and the constants above
+const t = window.ANYPLOT_TOKENS;
+const { width, height } = window.ANYPLOT_SIZE;
+const margin = { top: 90, right: 70, bottom: 90, left: 120 };
+const iw = width - margin.left - margin.right;
+const ih = height - margin.top - margin.bottom;
+
 // --- Reference statistics ---------------------------------------------------
-const rmsResidual = Math.sqrt(d3.mean(data, (d) => d.residual ** 2));
+const points = data
+  .filter((d) => d[Y_TRUE] != null && d[Y_PRED] != null)
+  .map((d) => ({ fitted: d[Y_PRED], residual: d[Y_TRUE] - d[Y_PRED] }));
+const rmsResidual = Math.sqrt(d3.mean(points, (d) => d.residual ** 2));
 const outlierThreshold = 2 * rmsResidual;
-data.forEach((d) => {
+points.forEach((d) => {
   d.isOutlier = Math.abs(d.residual) > outlierThreshold;
 });
 
 // --- Binned local-mean smoother (LOWESS-style trend of the residual mean) --
 const N_BINS = 20;
-const fittedMax = d3.max(data, (d) => d.fitted);
+const fittedMax = d3.max(points, (d) => d.fitted);
 const binWidth = fittedMax / N_BINS;
 const bins = Array.from({ length: N_BINS }, () => []);
-data.forEach((d) => {
+points.forEach((d) => {
   const idx = Math.min(N_BINS - 1, Math.floor(d.fitted / binWidth));
   bins[idx].push(d.residual);
 });
@@ -58,7 +64,7 @@ const g = svg.append("g").attr("transform", `translate(${margin.left},${margin.t
 // --- Scales -------------------------------------------------------------------
 const x = d3.scaleLinear().domain([0, fittedMax * 1.03]).nice().range([0, iw]);
 
-const maxAbsResidual = Math.max(d3.max(data, (d) => Math.abs(d.residual)), outlierThreshold) * 1.15;
+const maxAbsResidual = Math.max(d3.max(points, (d) => Math.abs(d.residual)), outlierThreshold) * 1.15;
 const y = d3.scaleLinear().domain([-maxAbsResidual, maxAbsResidual]).nice().range([ih, 0]);
 
 // --- Grid (both axes, floating — no domain line, matches scatter convention)
@@ -87,19 +93,20 @@ g.selectAll(".band-line")
   .join("line")
   .attr("x1", 0).attr("x2", iw)
   .attr("y1", (d) => y(d)).attr("y2", (d) => y(d))
-  .attr("stroke", t.muted)
+  .attr("stroke", t.inkSoft)
+  .attr("stroke-opacity", 0.7)
   .attr("stroke-width", 1.5)
   .attr("stroke-dasharray", "3,4");
 
 g.append("text")
   .attr("x", iw).attr("y", y(outlierThreshold) - 8)
-  .attr("text-anchor", "end").attr("fill", t.muted)
+  .attr("text-anchor", "end").attr("fill", t.inkSoft)
   .style("font-size", "14px")
   .text("+2σ");
 
 g.append("text")
   .attr("x", iw).attr("y", y(-outlierThreshold) + 20)
-  .attr("text-anchor", "end").attr("fill", t.muted)
+  .attr("text-anchor", "end").attr("fill", t.inkSoft)
   .style("font-size", "14px")
   .text("−2σ");
 
@@ -129,7 +136,7 @@ g.append("path")
 
 // --- Scatter markers: normal vs. outlier -------------------------------------
 g.selectAll("circle")
-  .data(data)
+  .data(points)
   .join("circle")
   .attr("cx", (d) => x(d.fitted))
   .attr("cy", (d) => y(d.residual))
@@ -179,7 +186,7 @@ svg.append("text")
   .attr("x", margin.left + iw / 2).attr("y", height - 18)
   .attr("text-anchor", "middle").attr("fill", t.inkSoft)
   .style("font-size", "20px")
-  .text("Fitted Value — Predicted Energy Consumption (kWh)");
+  .text(`Fitted Value — ${Y_PRED}`);
 
 svg.append("text")
   .attr("transform", `translate(36,${margin.top + ih / 2}) rotate(-90)`)
