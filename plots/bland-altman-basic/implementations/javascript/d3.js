@@ -9,7 +9,11 @@ const margin = { top: 110, right: 190, bottom: 90, left: 110 };
 const iw = width - margin.left - margin.right;
 const ih = height - margin.top - margin.bottom;
 
-// --- Data (in-memory, deterministic LCG + Box-Muller) -----------------------
+// Columns: set these to your data's column names
+const METHOD1 = "Reference sphygmomanometer (mmHg)";  // role: method1
+const METHOD2 = "Test cuff (mmHg)";  // role: method2
+
+// Data: replace this block with your own records, one object per row
 function lcg(seed) {
   let state = seed;
   return function () {
@@ -23,25 +27,22 @@ function randNormal() {
   const u2 = rand();
   return Math.sqrt(-2 * Math.log(u1)) * Math.cos(2 * Math.PI * u2);
 }
-
-// Systolic blood pressure (mmHg) from a reference sphygmomanometer vs. a
-// test cuff, with a small proportional bias plus measurement noise.
-const nPairs = 100;
-const reference = [];
-const testCuff = [];
-for (let i = 0; i < nPairs; i++) {
+// Systolic blood pressure from a reference device vs. a test cuff, with a
+// small proportional bias plus measurement noise.
+const data = Array.from({ length: 100 }, () => {
   const systolic = 120 + 15 * randNormal();
-  const bias = 3;
-  const proportionalError = 0.02 * (systolic - 120);
-  const noise = 6 * randNormal();
-  reference.push(systolic);
-  testCuff.push(systolic + bias + proportionalError + noise);
-}
+  return {
+    [METHOD1]: systolic,
+    [METHOD2]: systolic + 3 + 0.02 * (systolic - 120) + 6 * randNormal(),
+  };
+});
 
-const pairs = reference.map((v, i) => ({
-  mean: (v + testCuff[i]) / 2,
-  diff: v - testCuff[i],
-}));
+// Plot: reads only data and the constants above
+
+// --- Derived Bland-Altman statistics ---------------------------------------
+const pairs = data
+  .filter((d) => d[METHOD1] != null && d[METHOD2] != null)
+  .map((d) => ({ mean: (d[METHOD1] + d[METHOD2]) / 2, diff: d[METHOD1] - d[METHOD2] }));
 const diffs = pairs.map((d) => d.diff);
 const meanDiff = d3.mean(diffs);
 const sdDiff = d3.deviation(diffs);
@@ -58,15 +59,6 @@ const yMin = Math.min(d3.min(diffs), lowerLoA);
 const yMax = Math.max(d3.max(diffs), upperLoA);
 const yPad = (yMax - yMin) * 0.12;
 const y = d3.scaleLinear().domain([yMin - yPad, yMax + yPad]).nice().range([ih, 0]);
-
-// --- Agreement-zone band (behind gridlines/points, frames ±1.96 SD) --------
-g.append("rect")
-  .attr("x", 0)
-  .attr("y", y(upperLoA))
-  .attr("width", iw)
-  .attr("height", y(lowerLoA) - y(upperLoA))
-  .attr("fill", t.ink)
-  .attr("fill-opacity", 0.05);
 
 // --- Gridlines (both axes, subtle) -----------------------------------------
 g.append("g")
@@ -126,18 +118,17 @@ g.selectAll(".loa-label")
   .style("font-size", "15px")
   .text((d) => d.label);
 
-// --- Points (out-of-limit observations flagged in amber) -------------------
-const outOfLimits = (d) => d.diff > upperLoA || d.diff < lowerLoA;
+// --- Points -----------------------------------------------------------------
 g.selectAll("circle")
   .data(pairs)
   .join("circle")
   .attr("cx", (d) => x(d.mean))
   .attr("cy", (d) => y(d.diff))
-  .attr("r", (d) => (outOfLimits(d) ? 9 : 7))
-  .attr("fill", (d) => (outOfLimits(d) ? t.amber : t.palette[0]))
-  .attr("fill-opacity", (d) => (outOfLimits(d) ? 0.85 : 0.55))
-  .attr("stroke", (d) => (outOfLimits(d) ? t.ink : t.pageBg))
-  .attr("stroke-width", (d) => (outOfLimits(d) ? 1.5 : 1));
+  .attr("r", 7)
+  .attr("fill", t.palette[0])
+  .attr("fill-opacity", 0.55)
+  .attr("stroke", t.pageBg)
+  .attr("stroke-width", 1);
 
 // --- Axis labels --------------------------------------------------------
 svg
