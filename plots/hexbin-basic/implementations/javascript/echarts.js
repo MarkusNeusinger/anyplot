@@ -1,7 +1,7 @@
 // anyplot.ai
 // hexbin-basic: Basic Hexbin Plot
 // Library: echarts 6.1.0 | JavaScript 22.23.5
-// Quality: 84/100 | Updated: 2026-12-13
+// Quality: 85/100 | Updated: 2026-12-13
 
 const t = window.ANYPLOT_TOKENS;
 const size = window.ANYPLOT_SIZE;
@@ -84,9 +84,12 @@ const dataXMax = Math.max(...xs);
 const dataYMin = Math.min(...ys);
 const dataYMax = Math.max(...ys);
 
-// Pad the axis domain by one hex radius on every side so edge bins stay inside the frame.
-const xPad = (hexPxRadius / plotWidth) * (dataXMax - dataXMin);
-const yPad = (hexPxRadius / plotHeight) * (dataYMax - dataYMin);
+// Pad the axis domain by two hex radii (one hexagon's full height) on every side:
+// the bin holding the extreme reading reaches at most that far past it, so every
+// hexagon stays inside the frame. The pad is added to the data range before scaling.
+const PAD_PX = 2 * hexPxRadius;
+const xPad = (PAD_PX / (plotWidth - 2 * PAD_PX)) * (dataXMax - dataXMin);
+const yPad = (PAD_PX / (plotHeight - 2 * PAD_PX)) * (dataYMax - dataYMin);
 const X_MIN = dataXMin - xPad;
 const X_MAX = dataXMax + xPad;
 const Y_MIN = dataYMin - yPad;
@@ -180,7 +183,7 @@ chart.setOption({
     nameGap: 45,
     nameTextStyle: { color: t.ink, fontSize: 16 },
     axisLabel: { color: t.inkSoft, fontSize: 14, showMinLabel: false, showMaxLabel: false },
-    axisLine: { lineStyle: { color: t.inkSoft } },
+    axisLine: { onZero: false, lineStyle: { color: t.inkSoft } },
     axisTick: { show: false },
     splitLine: { show: false },
   },
@@ -193,7 +196,7 @@ chart.setOption({
     nameGap: 60,
     nameTextStyle: { color: t.ink, fontSize: 16 },
     axisLabel: { color: t.inkSoft, fontSize: 14, showMinLabel: false, showMaxLabel: false },
-    axisLine: { lineStyle: { color: t.inkSoft } },
+    axisLine: { onZero: false, lineStyle: { color: t.inkSoft } },
     axisTick: { show: false },
     splitLine: { show: false },
   },
