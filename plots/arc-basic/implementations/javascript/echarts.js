@@ -40,8 +40,7 @@ const nodes = [...new Set(data.flatMap((d) => [d[SOURCE], d[TARGET]]))];
 const edges = data.map((d) => [nodes.indexOf(d[SOURCE]), nodes.indexOf(d[TARGET]), d[WEIGHT]]);
 const maxDistance = Math.max(...edges.map(([s, tg]) => Math.abs(tg - s)));
 const maxWeight = Math.max(...edges.map(([, , w]) => w));
-// Lift nodes above y=0 so they clear the rotated axis-label row beneath them
-const baseline = maxDistance * 0.12;
+const baseline = 0;
 
 const chart = echarts.init(document.getElementById("container"));
 
@@ -54,11 +53,11 @@ chart.setOption({
     top: 24,
     textStyle: { color: t.ink, fontSize: 22, fontWeight: 500 },
   },
-  grid: { left: 90, right: 90, top: 140, bottom: 140 },
+  grid: { left: 90, right: 90, top: 90, bottom: 80 },
   xAxis: {
     type: "category",
     data: nodes,
-    axisLabel: { color: t.inkSoft, fontSize: 15, rotate: 30, margin: 16 },
+    axisLabel: { color: t.inkSoft, fontSize: 15, rotate: 0, interval: 0, margin: 24 },
     axisLine: { show: false },
     axisTick: { show: false },
     splitLine: { show: false },
@@ -69,7 +68,7 @@ chart.setOption({
   yAxis: {
     type: "value",
     min: 0,
-    max: baseline + (maxDistance / 2) * 1.15,
+    max: baseline + (maxDistance / 2) * 1.04,
     show: false,
   },
   series: [
@@ -108,6 +107,7 @@ chart.setOption({
     {
       type: "scatter",
       silent: true,
+      clip: false,
       z: 3,
       data: nodes.map((_, i) => [i, baseline]),
       symbolSize: 24,
