@@ -2,135 +2,134 @@ library: echarts
 language: javascript
 specification_id: forest-basic
 created: '2026-09-05T01:39:04Z'
-updated: '2026-09-05T01:42:37Z'
+updated: '2026-12-13T18:14:03Z'
 generated_by: claude-sonnet
-workflow_run: 33936521492
+workflow_run: 49144854429
 issue: 2378
-language_version: 22.23.2
+language_version: 22.23.5
 library_version: 6.1.0
 preview_url_light: https://storage.googleapis.com/anyplot-images/plots/forest-basic/javascript/echarts/plot-light.png
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/forest-basic/javascript/echarts/plot-dark.png
 preview_html_light: https://storage.googleapis.com/anyplot-images/plots/forest-basic/javascript/echarts/plot-light.html
 preview_html_dark: https://storage.googleapis.com/anyplot-images/plots/forest-basic/javascript/echarts/plot-dark.html
-quality_score: 90
+quality_score: 81
 review:
   strengths:
-  - Marker radius scales with study weight (radius = 8 + weight/maxWeight * 10), giving
-    a genuine visual read of study influence rather than uniform dots.
-  - Pooled Estimate rendered as a diamond via a custom polygon, distinctly colored
-    from individual studies (theme ink vs. brand green) — a real forest-plot convention
-    correctly reproduced, not a generic circle-with-bigger-radius hack.
-  - Correct null-effect reference line at x=1 (odds ratio scale) rather than x=0,
-    showing the spec was read carefully rather than defaulted.
-  - Studies stacked chronologically with the pooled row anchored at the bottom, axis
-    labeled 'Odds Ratio (95% CI) — Treatment vs Control' with units and comparison
-    groups spelled out.
-  - Custom renderItem uses api.coord() for correct pixel mapping and echarts markLine
-    for the reference line — idiomatic use of ECharts' low-level custom-series API,
-    appropriate since ECharts has no built-in forest/whisker series.
-  - 'Clean minimal chrome: hidden ticks, subtle vertical-only gridlines, generous
-    margins; both themes read cleanly with identical data colors and correctly flipped
-    chrome.'
+  - Marker radius scales with study weight (8 + w/max·10 px), so study influence reads
+    at a glance while the smallest marker stays prominent
+  - Pooled estimate drawn as an ink-colored polygon diamond with tips at its CI bounds,
+    clearly set apart from the green study markers in both themes
+  - Null-effect line at OR = 1 (not 0) via a series markLine, running through every
+    row including the diamond's
+  - Custom series renderItem with api.coord() maps whiskers, caps and markers exactly
+    to their data values
+  - 'Both themes correct: identical #009E73 data, chrome flips cleanly, no dark-on-dark
+    text'
   weaknesses:
-  - The pooled diamond and per-study markers are the only two visual elements — no
-    legend or annotation calls out the null-effect line's meaning (e.g. 'no effect'),
-    leaving first-time readers to infer it from position alone.
-  - Whisker end caps are thin (2.5px) relative to the marker circles, and heavier
-    studies' cap lines could be visually swallowed by the larger marker at a glance
-    — consider a touch more cap prominence for the smallest studies.
-  - Aesthetic is competent and correct but fairly conventional for the genre (green
-    circles, black diamond, dashed line) — there is room for a more distinctive visual
-    signature (e.g. subtle weight-based opacity, or a light shaded confidence band)
-    without breaking forest-plot conventions.
+  - 'SC-03 (both): the x-axis runs to 1.5 while the largest upper bound is 1.16, leaving
+    about a quarter of the plot empty on the right, and the edge ticks 0.3 and 1.5
+    sit off the 0.2 step beside 0.4 and 1.4 → end the axis at a round tick just past
+    the data (about 0.3–1.2 with a regular interval). Likely cause: xAxis max computed
+    as ceil(max·10 + 3)/10 and min as floor(min·10 − 0.5)/10, which are not multiples
+    of the tick interval.'
+  - 'DQ-01 (code): the pooled estimate 0.68 (0.59–0.78) is typed in rather than computed
+    from the studies as the Notes ask; inverse-variance pooling of these eight log-ORs
+    gives 0.69 (0.62–0.77), and the listed weights (sum 77) are not derived from the
+    intervals → compute the pooled log-OR, its CI and the study weights from ci_lower/ci_upper.
+    Likely cause: the pooled row and weights hardcoded in the data.'
+  - 'Suggestion: odds ratios are conventionally drawn on a log axis (xAxis type ''log'')
+    so that intervals are symmetric around their estimate.'
   image_description: |-
     Light render (plot-light.png):
-      Background: Warm off-white (~#FAF8F1), matches spec.
-      Chrome: Title "forest-basic · javascript · echarts · anyplot.ai" centered at top in dark ink, clearly legible. Y-axis lists 8 study names ("Chen et al. (2015)" through "Whitfield et al. (2022)") plus "Pooled Estimate" at the bottom, all in soft dark gray, fully readable. X-axis is a value axis from 0.3 to 1.5 labeled "Odds Ratio (95% CI) — Treatment vs Control", tick labels legible. Vertical gridlines are light gray and subtle; a dashed vertical reference line sits at x=1.
-      Data: Each study is a green (#009E73) filled circle with a green horizontal whisker (CI) and vertical end caps; circle radius visibly varies with study weight (e.g. Whitfield and Osei markers are noticeably larger than Nguyen's). The Pooled Estimate row shows a black diamond spanning its CI instead of a circle-and-whisker. No text overlaps data or other text.
+      Background: warm off-white (#FAF8F1), correct.
+      Chrome: title 'forest-basic · javascript · echarts · anyplot.ai' centered in dark ink; eight study names (Chen et al. (2015) … Whitfield et al. (2022)) plus 'Pooled Estimate' on the y-axis in soft dark gray; x tick labels 0.3, 0.4 … 1.4, 1.5; x-axis title 'Odds ratio (95% CI) — Treatment vs Control'. Subtle vertical grid, dashed reference line at 1. All readable.
+      Data: green (#009E73) circles sized by weight with green whiskers and end caps, chronological top to bottom; a near-black ink diamond in the bottom row spanning ~0.59–0.78. Right part of the axis (1.2–1.5) is empty.
       Legibility verdict: PASS
 
     Dark render (plot-dark.png):
-      Background: Warm near-black (~#1A1A17), matches spec.
-      Chrome: Same title, now in light ink, clearly legible against the dark background. Study names and axis tick labels are rendered in light gray, fully readable — no dark-on-dark issues anywhere. Vertical gridlines are a faint dark gray, still visible without dominating. Dashed reference line at x=1 renders in light gray.
-      Data: Circles and whiskers are the identical green (#009E73) as the light render — confirmed unchanged. The Pooled Estimate diamond flips to off-white/cream (theme ink), maintaining strong contrast against the dark background while still reading as visually distinct from the green study markers.
+      Background: warm near-black (#1A1A17), correct.
+      Chrome: same title in light ink, study names and ticks in light gray, faint dark grid, light dashed null line. No dark-on-dark text.
+      Data: study markers and whiskers the identical #009E73 as light; the diamond flips to cream ink and stays distinct from the green markers.
       Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
-      score: 28
+      score: 30
       max: 30
       items:
       - id: VQ-01
         name: Text Legibility
-        score: 7
+        score: 8
         max: 8
         passed: true
-        comment: All text readable in both themes at explicit font sizes; no theme-adaptation
-          failures
+        comment: Title 22, axis name 16, ticks 14 set explicitly per the library prompt;
+          all text readable in both themes
       - id: VQ-02
         name: No Overlap
         score: 6
         max: 6
         passed: true
-        comment: No collisions between labels, whiskers, or the diamond
+        comment: No text collisions; study labels, whiskers and diamond all clear
       - id: VQ-03
         name: Element Visibility
-        score: 5
+        score: 6
         max: 6
         passed: true
-        comment: Weight-proportional marker sizing works well; whisker end caps are
-          a bit thin relative to the larger markers
+        comment: Weight-sized circles (r 8–18 px) and 2.5 px whiskers with caps clearly
+          visible; smallest marker still prominent
       - id: VQ-04
         name: Color Accessibility
         score: 2
         max: 2
         passed: true
-        comment: Green markers vs. neutral diamond, no red-green-only signal, good
-          contrast on both surfaces
+        comment: Green study markers vs ink diamond; no red-green signal; strong contrast
+          on both surfaces
       - id: VQ-05
         name: Layout & Canvas
         score: 4
         max: 4
         passed: true
-        comment: Canvas gate passed; title ~35% width, balanced margins, nothing clipped
+        comment: Drawing fills the canvas; balanced margins; nothing clipped (empty
+          right band is routed to SC-03)
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
         max: 2
         passed: true
-        comment: X-axis label states measure, CI, and comparison groups
+        comment: x-axis 'Odds ratio (95% CI) — Treatment vs Control' states measure,
+          interval and comparison; title mandated
       - id: VQ-07
         name: Palette Compliance
         score: 2
         max: 2
         passed: true
-        comment: 'First series is #009E73, data colors identical across themes, backgrounds
-          theme-correct'
+        comment: 'Study series #009E73 in both renders; diamond uses theme ink; backgrounds
+          #FAF8F1 / #1A1A17'
     design_excellence:
-      score: 13
+      score: 8
       max: 20
       items:
       - id: DE-01
         name: Aesthetic Sophistication
-        score: 5
+        score: 4
         max: 8
-        passed: true
-        comment: Weight-proportional sizing and a real diamond glyph go beyond generic
-          defaults, but overall look is a conventional forest-plot treatment
+        passed: false
+        comment: The style-guide baseline, nothing beyond it
       - id: DE-02
         name: Visual Refinement
-        score: 4
+        score: 2
         max: 6
-        passed: true
-        comment: Hidden ticks, subtle vertical gridlines, generous whitespace
+        passed: false
+        comment: Hidden ticks and subtle vertical grid are the style-guide baseline;
+          nothing beyond
       - id: DE-03
         name: Data Storytelling
-        score: 4
+        score: 2
         max: 6
-        passed: true
-        comment: Diamond and reference line create a clear focal point for interpreting
-          significance/heterogeneity
+        passed: false
+        comment: Diamond, null line and weight sizing are what the spec asks for;
+          no hierarchy chosen beyond the Notes
     spec_compliance:
-      score: 15
+      score: 14
       max: 15
       items:
       - id: SC-01
@@ -138,52 +137,54 @@ review:
         score: 5
         max: 5
         passed: true
-        comment: Correct forest plot with point estimates + CI whiskers + pooled diamond
+        comment: Correct forest plot; no unasked layers on the -basic variant
       - id: SC-02
         name: Required Features
         score: 4
         max: 4
         passed: true
-        comment: Diamond, null-effect reference line, weight-proportional markers,
-          and chronological ordering all present
+        comment: Diamond at the bottom spanning the pooled CI, dashed null line at
+          OR=1 through all rows, weight-sized markers, chronological order, labeled
+          effect axis — all C1–C5 bullets met
       - id: SC-03
         name: Data Mapping
-        score: 3
+        score: 2
         max: 3
-        passed: true
-        comment: Effect on x, study on y, all data visible within axis range
+        passed: false
+        comment: x-axis runs to 1.5 while the largest upper bound is 1.16, leaving
+          an empty band, and the edge ticks 0.3 and 1.5 break the 0.2 step (defect
+          line)
       - id: SC-04
         name: Title & Legend
         score: 3
         max: 3
         passed: true
-        comment: Title matches mandated format; no legend needed given self-labeling
-          rows
+        comment: Mandated title format; rows self-label so no legend needed (N/A)
     data_quality:
-      score: 15
+      score: 14
       max: 15
       items:
       - id: DQ-01
         name: Feature Coverage
-        score: 6
+        score: 5
         max: 6
-        passed: true
-        comment: Point estimates, CIs, weights, pooled estimate, and reference line
-          all represented
+        passed: false
+        comment: Pooled diamond is a typed record (0.68, 0.59–0.78) instead of being
+          computed from the studies as the Notes ask (defect line)
       - id: DQ-02
         name: Realistic Context
         score: 5
         max: 5
         passed: true
-        comment: Plausible RCT meta-analysis on 30-day readmission odds ratio, neutral
-          topic
+        comment: Plausible RCT meta-analysis of 30-day readmission odds ratios; neutral
       - id: DQ-03
         name: Appropriate Scale
         score: 4
         max: 4
         passed: true
-        comment: OR values and axis range (0.3–1.5) are realistic for clinical odds
-          ratios
+        comment: Odds ratios 0.55–0.85 with CIs 0.38–1.16 are realistic; checked each
+          study's point lies inside its CI and the diamond tips sit at 0.59 and 0.78
+          on the axis. No Check values in the spec
     code_quality:
       score: 10
       max: 10
@@ -193,58 +194,62 @@ review:
         score: 3
         max: 3
         passed: true
-        comment: Single renderItem function, no unnecessary abstraction
+        comment: Top-to-bottom; the only function is the ECharts renderItem, which
+          CQ-01 does not score
       - id: CQ-02
         name: Reproducibility
         score: 2
         max: 2
         passed: true
-        comment: Fully deterministic, hardcoded data
+        comment: Deterministic hardcoded data
       - id: CQ-03
         name: Clean Imports
         score: 2
         max: 2
         passed: true
-        comment: No imports beyond the global echarts
+        comment: Only the echarts global
       - id: CQ-04
         name: Code Elegance
         score: 2
         max: 2
         passed: true
-        comment: No fake interactivity, clean custom-series logic
+        comment: Appropriate complexity, no fake UI
       - id: CQ-05
         name: Output & API
         score: 1
         max: 1
         passed: true
-        comment: Correct mount-node contract, animation:false, no explicit size/devicePixelRatio
+        comment: Mount-node contract, animation:false, current ECharts 6 API
     library_mastery:
-      score: 9
+      score: 5
       max: 10
       items:
       - id: LM-01
         name: Idiomatic Usage
-        score: 5
+        score: 3
         max: 5
-        passed: true
-        comment: Custom series with renderItem + api.coord() is the correct idiomatic
-          approach given ECharts has no built-in forest/whisker series
+        passed: false
+        comment: Custom series with renderItem + api.coord() and encode is the correct
+          route since ECharts has no forest series; correct but standard usage
       - id: LM-02
         name: Distinctive Features
-        score: 4
+        score: 2
         max: 5
-        passed: true
-        comment: markLine reference line and polygon-based diamond glyph are distinctive;
-          a small amount of headroom remains for more ECharts-specific flourishes
+        passed: false
+        comment: Custom series composing group/line/circle/polygon graphic elements
+          and a series-attached markLine for the null line are distinctive ECharts
+          features
   verdict: APPROVED
+  model: claude-opus-5-5
+  criteria_version: qc-933b623afc.aqr-60cf7fd770.sg-461c4c05fa.lib-567e6a01f7
+  rendered_at: '2026-12-13T18:10:43Z'
 impl_tags:
   dependencies: []
   techniques:
   - patches
-  - layer-composition
+  - html-export
   patterns:
   - data-generation
   dataprep: []
   styling:
-  - minimal-chrome
-  - publication-ready
+  - grid-styling
