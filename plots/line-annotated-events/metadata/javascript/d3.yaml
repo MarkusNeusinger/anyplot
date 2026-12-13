@@ -2,130 +2,142 @@ library: d3
 language: javascript
 specification_id: line-annotated-events
 created: '2026-09-05T06:32:34Z'
-updated: '2026-09-05T06:45:25Z'
+updated: '2026-12-13T10:59:30Z'
 generated_by: claude-sonnet
-workflow_run: 33949878099
+workflow_run: 49100674733
 issue: 2997
-language_version: 22.23.2
-library_version: 7.9.0
+language_version: 22.23.5
+library_version: 7.9.2
 preview_url_light: https://storage.googleapis.com/anyplot-images/plots/line-annotated-events/javascript/d3/plot-light.png
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/line-annotated-events/javascript/d3/plot-dark.png
 preview_html_light: https://storage.googleapis.com/anyplot-images/plots/line-annotated-events/javascript/d3/plot-light.html
 preview_html_dark: https://storage.googleapis.com/anyplot-images/plots/line-annotated-events/javascript/d3/plot-dark.html
-quality_score: 94
+quality_score: 85
 review:
   strengths:
-  - Event markers/lines/labels now built with D3's idiomatic selection.data(...).join(...)
-    pattern, resolving the prior LM-01 weakness
-  - Subtle area fill under the trend line adds a distinctive polish layer without
-    competing with the event annotations
-  - Softened weekly seasonal amplitude and noise make the event-driven step-ups read
-    clearly against the background oscillation
-  - Multi-scale date-tick formatting (month, or 'Mon YYYY' only when crossing a year
-    boundary) is a nice idiomatic d3-time touch
-  - 'Correct Imprint palette usage: brand green for the primary series, lavender (palette[1])
-    for event markers, identical across both themes'
-  - 'Clear data storytelling: each dashed event line lands right where the trend visibly
-    steps up, and alternating label row heights avoid overlap across six events'
-  - Theme-adaptive chrome fully correct in both renders; deterministic in-memory data
-    generation via fixed-seed LCG
+  - Event lines, dots and labels built with D3's selection.data(...).join(...) pattern
+  - Two alternating label rows in a dedicated band above the plot keep all six event
+    labels apart and unambiguous
+  - 'Correct Imprint usage: #009E73 line and #C475FD dashed event markers, identical
+    across themes, theme-correct chrome'
+  - curveMonotoneX line without overshoot and an interval-driven multi-scale month/year
+    tick format
+  - Data designed so each event visibly lines up with a step-up in the growth trend
+  - Data block is a columns-plus-records block read through constants, so the plot
+    adapts to other data
   weaknesses:
-  - Events remain evenly spread rather than clustered, so the alternating-row label
-    logic is never stress-tested against closely-packed events
-  - No explicit x-axis title, though the month-tick time axis is self-explanatory
-    and this is not a deduction on its own
+  - 'SC-03 (both): y domain starts at 0 while the line spans about 23k–50k, so the
+    lower ~40 % of the plot holds only the area wash and the weekly swings and event
+    step-ups are squeezed into the upper half → fit the domain to the data with a
+    little padding (about 20k–52k), dropping the zero-based area wash with it. Likely
+    cause: y domain [0, max*1.08] plus d3.area().y0(ih).'
+  - 'DQ-03 (both): tick labels read ''50k'' while the axis title says ''Daily Active
+    Users (thousands)'', so the axis reads as 50k thousand = 50 million users; the
+    data is ~50 thousand → plain tick numbers under the ''(thousands)'' title, or
+    ''k'' suffix with a title without the unit. Likely cause: tickFormat((d) => `${d}k`)
+    combined with the USERS title.'
+  - 'LM-01 (code): line 65 uses d3.scaleTime(), which follows the browser time zone,
+    while ticks and formats are UTC (utcMonth/utcFormat) — the d3 prompt requires
+    a UTC time axis → d3.scaleUtc(). Likely cause: scaleTime carried over from the
+    earlier version.'
+  - 'Suggestion: an x-axis title from the DAY constant would match the d3 prompt''s
+    axis pattern.'
+  - 'Suggestion: the legend entry ''Product launch events'' also names pricing and
+    partnership events; ''Product events'' would match them all.'
   image_description: |-
     Light render (plot-light.png):
-      Background: Warm off-white, matches #FAF8F1 — not pure white.
-      Chrome: Bold dark title centered at top ("line-annotated-events · javascript · d3 · anyplot.ai"), rotated dark Y-axis label "Daily Active Users (thousands)", dark tick labels on both axes over a subtle horizontal-only grid. All fully readable against the light background.
-      Data: Teal-green (#009E73) line with a subtle green area-fill wash beneath it, trending from ~24k to ~50k over ~7 months with gentle weekly oscillation. Six lavender (Imprint palette position 2, #C475FD) dashed vertical lines mark event dates, each with a lavender circle on the data line and a bold text label ("v3.2 launch", "Mobile app release", "Referral program", "Pricing change", "API partnership", "Enterprise tier") alternating between two row heights to avoid overlap. A bottom legend distinguishes the solid data line from the dashed event-line key.
+      Background: warm off-white #FAF8F1, not pure white.
+      Chrome: bold dark title 'line-annotated-events · javascript · d3 · anyplot.ai' centered at top; two rows of bold dark event labels (v3.2 launch, Mobile app release, Referral program, Pricing change, API partnership, Enterprise tier) alternating heights above the plot; rotated y title 'Daily Active Users (thousands)'; y ticks 0k–50k, x ticks Feb–Aug; subtle horizontal grid; bottom-left legend 'Daily active users' / 'Product launch events'. All readable.
+      Data: #009E73 line with a pale green wash to the zero baseline, rising ~24k to ~49k with weekly wiggles; six lavender #C475FD dashed vertical lines with lavender dots on the line at each event, each event at a visible step-up.
       Legibility verdict: PASS
 
     Dark render (plot-dark.png):
-      Background: Warm near-black, matches #1A1A17 — not pure black.
-      Chrome: Same layout — title, axis labels, tick labels, and event labels now render in light ink, all clearly legible. Gridlines are faint but visible. No dark-on-dark failures.
-      Data: Line, area fill, and event markers use the identical #009E73 / #C475FD hues as the light render — only chrome (background, text, grid) flipped, confirming palette consistency.
+      Background: warm near-black #1A1A17, not pure black.
+      Chrome: same layout; title, event labels, axis title and ticks in light ink, all legible; grid faint but visible; no dark-on-dark text.
+      Data: identical #009E73 line and #C475FD event markers as the light render; the wash is a darker green tint; only chrome flipped.
       Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
-      score: 29
+      score: 30
       max: 30
       items:
       - id: VQ-01
         name: Text Legibility
-        score: 7
+        score: 8
         max: 8
         passed: true
-        comment: All font sizes explicit (14px ticks, 16px axis label, 22px title),
-          readable in both themes, title fits comfortably without clipping
+        comment: All sizes set in px (22px title, 16px axis title, 14px ticks/legend/event
+          labels); every text readable in both themes
       - id: VQ-02
         name: No Overlap
         score: 6
         max: 6
         passed: true
-        comment: Alternating event-label row heights fully avoid overlap between labels,
-          the line, and each other
+        comment: Event labels sit in two alternating rows above the plot area; no
+          text collides with text, line or markers
       - id: VQ-03
         name: Element Visibility
         score: 6
         max: 6
         passed: true
-        comment: 3px line + r=7 event markers well adapted to a 220-point daily series
+        comment: 3px line for 220 daily points; r=7 event dots with page-colored outline;
+          2px dashed event lines visible without overpowering the series
       - id: VQ-04
         name: Color Accessibility
         score: 2
         max: 2
         passed: true
-        comment: Green vs. lavender distinguishable, redundant dashed-line encoding
-          for events
+        comment: Green vs lavender with a redundant dashed style for events; good
+          contrast in both themes
       - id: VQ-05
         name: Layout & Canvas
         score: 4
         max: 4
         passed: true
-        comment: Balanced margins, nothing cut off, legend sits directly under the
-          plot
+        comment: Plot fills the canvas; title, label band and legend are compact,
+          nothing cut off
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
         max: 2
         passed: true
-        comment: Y-axis has units ('Daily Active Users (thousands)'); x-axis month
-          ticks are self-explanatory for a time series
+        comment: Y title 'Daily Active Users (thousands)' with unit; x is a month
+          time axis whose ticks are self-explanatory
       - id: VQ-07
         name: Palette Compliance
         score: 2
         max: 2
         passed: true
-        comment: 'First series #009E73, events use palette[1] #C475FD, identical across
-          themes, backgrounds theme-correct'
+        comment: 'Line #009E73, events Imprint position 2 #C475FD, identical across
+          themes; backgrounds #FAF8F1 / #1A1A17, chrome theme-correct'
     design_excellence:
-      score: 17
+      score: 12
       max: 20
       items:
       - id: DE-01
         name: Aesthetic Sophistication
-        score: 6
+        score: 5
         max: 8
         passed: true
-        comment: Area-fill wash, coordinated color pairing, and a multi-scale date
-          format lift it clearly above defaults; not yet fully publication-tier
+        comment: 'Beyond baseline: bold event labels set as a separate typographic
+          tier above the plot, soft 12% green wash under the line, multi-scale month/year
+          tick format'
       - id: DE-02
         name: Visual Refinement
-        score: 5
+        score: 3
         max: 6
         passed: true
-        comment: Subtle single-axis grid, L-shaped spines, generous whitespace, area
-          fill adds an extra refinement layer
+        comment: 'Beyond baseline: a dedicated label band above the plot with the
+          event lines running up into it, legend aligned to the plot''s left edge'
       - id: DE-03
         name: Data Storytelling
-        score: 6
+        score: 4
         max: 6
         passed: true
-        comment: Softened seasonal noise makes each event marker line up unmistakably
-          with a visible step-up in the trend — the causal story is immediate
+        comment: Data designed so every event coincides with a visible step-up in
+          the trend, making the event-to-growth story immediate
     spec_compliance:
-      score: 15
+      score: 14
       max: 15
       items:
       - id: SC-01
@@ -139,46 +151,46 @@ review:
         score: 4
         max: 4
         passed: true
-        comment: Dashed vertical event lines, visually distinct event color, alternating
-          labels to avoid overlap, subtle legend — all present
+        comment: Vertical dashed event lines, distinct color, labels beside each marker
+          in alternating heights, legend/key — all Notes and C1–C5 bullets met
       - id: SC-03
         name: Data Mapping
-        score: 3
+        score: 2
         max: 3
-        passed: true
-        comment: Date on x, value on y, full series range visible
+        passed: false
+        comment: Date on x, value on y; but the y domain starts at 0 while the series
+          spans ~23k–50k (defect line)
       - id: SC-04
         name: Title & Legend
         score: 3
         max: 3
         passed: true
-        comment: Title format correct, legend labels ('Daily active users', 'Product
-          launch events') match the data
+        comment: Title in the mandated format; legend keys the line and the event
+          markers
     data_quality:
       score: 14
       max: 15
       items:
       - id: DQ-01
         name: Feature Coverage
-        score: 5
+        score: 6
         max: 6
         passed: true
-        comment: Shows trend, seasonality, and event-correlated boosts; events remain
-          evenly spread rather than clustered
+        comment: Trend, weekly seasonality, event-driven step-ups and six events
       - id: DQ-02
         name: Realistic Context
         score: 5
         max: 5
         passed: true
-        comment: Neutral SaaS product-growth scenario with plausible named launch
-          events
+        comment: Neutral SaaS product-growth scenario with plausible named events
       - id: DQ-03
         name: Appropriate Scale
-        score: 4
+        score: 3
         max: 4
-        passed: true
-        comment: Growth from ~24k to ~50k DAU with event-driven boosts is realistic
-          for a growing product
+        passed: false
+        comment: 'Checked: values ~23–50 (thousands) plausible; but tick labels ''50k''
+          under an axis title ''(thousands)'' misstate the value as 50k thousand (defect
+          line)'
     code_quality:
       score: 10
       max: 10
@@ -188,58 +200,60 @@ review:
         score: 3
         max: 3
         passed: true
-        comment: No functions/classes, linear top-to-bottom script
+        comment: Top to bottom; Data block is an IIFE holding the seeded LCG, which
+          CQ-01 exempts
       - id: CQ-02
         name: Reproducibility
         score: 2
         max: 2
         passed: true
-        comment: Fixed-seed LCG for deterministic browser-side data
+        comment: Fixed-seed LCG
       - id: CQ-03
         name: Clean Imports
         score: 2
         max: 2
         passed: true
-        comment: Only the global d3 is used, no extraneous imports
+        comment: Only the global d3
       - id: CQ-04
         name: Code Elegance
         score: 2
         max: 2
         passed: true
-        comment: Clean, no fake UI or over-engineering
+        comment: Appropriate complexity, no fake UI
       - id: CQ-05
         name: Output & API
         score: 1
         max: 1
         passed: true
-        comment: Follows the mount-node contract correctly, animation-free static
-          draw
+        comment: 'Renders into #container per the harness contract, static draw'
     library_mastery:
-      score: 9
+      score: 5
       max: 10
       items:
       - id: LM-01
         name: Idiomatic Usage
-        score: 5
+        score: 3
         max: 5
         passed: true
-        comment: Event markers now built with selection.data(...).join(...) instead
-          of a forEach loop — the prior gap is fully resolved
+        comment: Data joins for event lines/dots/labels, axis generators, d3.line/d3.area;
+          held at default by the local-time d3.scaleTime the d3 prompt rules out (defect
+          line)
       - id: LM-02
         name: Distinctive Features
-        score: 4
+        score: 2
         max: 5
         passed: true
-        comment: curveMonotoneX, area generator, and a d3-time-driven multi-scale
-          tick format (year shown only at year boundaries) showcase library-specific
-          capability
+        comment: curveMonotoneX line + area generators and an interval-driven multi-scale
+          tick format
   verdict: APPROVED
+  model: claude-opus-5-5
+  criteria_version: qc-933b623afc.aqr-60cf7fd770.sg-461c4c05fa.lib-1833aa32d7
+  rendered_at: '2026-12-13T10:56:08Z'
 impl_tags:
   dependencies: []
   techniques:
   - annotations
   - custom-legend
-  - layer-composition
   patterns:
   - data-generation
   dataprep:
