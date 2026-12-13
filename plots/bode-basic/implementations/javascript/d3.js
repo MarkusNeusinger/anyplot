@@ -135,7 +135,7 @@ gMag.append("line")
 
 gMag.append("text")
   .attr("x", 5).attr("y", yMag(REF_MAGNITUDE) - 5)
-  .attr("fill", t.inkSoft).style("font-size", "12px")
+  .attr("fill", t.inkSoft).style("font-size", "14px")
   .text(`${REF_MAGNITUDE} dB`);
 
 // Magnitude curve
@@ -159,7 +159,8 @@ if (fGC !== null) {
     .attr("cx", xGC).attr("cy", yMag(REF_MAGNITUDE))
     .attr("r", 5).attr("fill", t.palette[2]);
   gMag.append("text")
-    .attr("x", xGC + 9).attr("y", yMag(REF_MAGNITUDE) - 10)
+    .attr("x", xGC - 9).attr("y", yMag(REF_MAGNITUDE) + 22)
+    .attr("text-anchor", "end")
     .attr("fill", t.palette[2]).style("font-size", "13px").style("font-weight", "600")
     .text(`PM = ${phaseMargin.toFixed(1)}°`);
 }
@@ -209,12 +210,6 @@ yMagG.selectAll("text").attr("fill", t.inkSoft).style("font-size", "13px");
 yMagG.selectAll("line").attr("stroke", t.grid);
 yMagG.select(".domain").attr("stroke", t.inkSoft);
 
-// Remove top spine of magnitude panel
-gMag.append("line")
-  .attr("x1", 0).attr("x2", iw)
-  .attr("y1", 0).attr("y2", 0)
-  .attr("stroke", "none");
-
 // Magnitude y-axis label
 gMag.append("text")
   .attr("transform", "rotate(-90)")
@@ -259,7 +254,7 @@ gPhase.append("line")
 
 gPhase.append("text")
   .attr("x", 5).attr("y", yPhase(REF_PHASE) - 5)
-  .attr("fill", t.inkSoft).style("font-size", "12px")
+  .attr("fill", t.inkSoft).style("font-size", "14px")
   .text(`${String(REF_PHASE).replace("-", "−")}°`);
 
 // Phase curve
@@ -297,7 +292,8 @@ if (fGC !== null) {
       .attr("stroke", t.palette[2]).attr("stroke-width", 2);
   }
   gPhase.append("text")
-    .attr("x", bx + 8).attr("y", (y1 + y2) / 2 + 5)
+    .attr("x", bx - 9).attr("y", (y1 + y2) / 2 + 5)
+    .attr("text-anchor", "end")
     .attr("fill", t.palette[2]).style("font-size", "13px").style("font-weight", "600")
     .text("PM");
 }
