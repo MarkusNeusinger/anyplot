@@ -8,103 +8,89 @@
 const t = window.ANYPLOT_TOKENS;
 const { width, height } = window.ANYPLOT_SIZE;
 
-// --- Deterministic PRNG (LCG, seed=42) --------------------------------------
-let seed = 42;
-function rand() {
-  seed = (seed * 16807) % 2147483647;
-  return (seed - 1) / 2147483646;
-}
-function randInt(n) {
-  return Math.floor(rand() * n);
-}
-
-// --- Polar grid: concentric rings, each subdivided into sectors ------------
-// Row 0 is the single central cell (the goal). Each outward row roughly
-// doubles its sector count whenever the arc length per cell would otherwise
-// grow past the radial ring height, keeping cells close to square.
-const numRings = 8;
-const difficulty = "medium"; // "easy" | "medium" | "hard"
-
-const rows = [[{ r: 0, i: 0 }]];
-for (let r = 1; r < numRings; r++) {
-  const radius = r / numRings;
-  const circumference = 2 * Math.PI * radius;
-  const prevCount = rows[r - 1].length;
-  const cellWidth = circumference / prevCount;
-  const rowHeight = 1 / numRings;
-  const ratio = Math.max(1, Math.round(cellWidth / rowHeight));
-  const cellCount = prevCount * ratio;
-  rows.push(Array.from({ length: cellCount }, (_, i) => ({ r, i })));
-}
-
-function parentIndex(r, i) {
-  return Math.floor((i * rows[r - 1].length) / rows[r].length);
-}
-
-const childrenMap = []; // childrenMap[r][parentIndex] -> [childIndex, ...]
-for (let r = 0; r < numRings - 1; r++) {
-  const map = Array.from({ length: rows[r].length }, () => []);
-  rows[r + 1].forEach((_, i) => map[parentIndex(r + 1, i)].push(i));
-  childrenMap.push(map);
-}
-
-function cellKey(c) {
-  return `${c.r},${c.i}`;
-}
-function edgeKey(a, b) {
+// Constants
+const cellKey = (c) => `${c.r},${c.i}`;
+const edgeKey = (a, b) => {
   const ka = cellKey(a);
   const kb = cellKey(b);
   return ka < kb ? `${ka}|${kb}` : `${kb}|${ka}`;
-}
-function getNeighbors(c) {
-  const count = rows[c.r].length;
-  const neighbors = [];
-  if (count > 1) {
-    neighbors.push({ r: c.r, i: (c.i + 1) % count });
-    neighbors.push({ r: c.r, i: (c.i - 1 + count) % count });
+};
+
+// Data: the maze parameters and the carved maze. Row 0 is the single central
+// cell (the goal); each outward row roughly doubles its sector count whenever
+// the arc length per cell would otherwise grow past the ring height.
+const numRings = 8;
+const difficulty = "medium"; // "easy" | "medium" | "hard"
+let seed = 42;
+
+const data = (() => {
+  const rand = () => {
+    seed = (seed * 16807) % 2147483647;
+    return (seed - 1) / 2147483646;
+  };
+  const randInt = (n) => Math.floor(rand() * n);
+
+  const rows = [[{ r: 0, i: 0 }]];
+  for (let r = 1; r < numRings; r++) {
+    const circumference = (2 * Math.PI * r) / numRings;
+    const prevCount = rows[r - 1].length;
+    const ratio = Math.max(1, Math.round(circumference / prevCount / (1 / numRings)));
+    rows.push(Array.from({ length: prevCount * ratio }, (_, i) => ({ r, i })));
   }
-  if (c.r > 0) neighbors.push({ r: c.r - 1, i: parentIndex(c.r, c.i) });
-  if (c.r < numRings - 1) {
-    for (const child of childrenMap[c.r][c.i]) neighbors.push({ r: c.r + 1, i: child });
+  const parentIndex = (r, i) => Math.floor((i * rows[r - 1].length) / rows[r].length);
+
+  const childrenMap = []; // childrenMap[r][parentIndex] -> [childIndex, ...]
+  for (let r = 0; r < numRings - 1; r++) {
+    const map = Array.from({ length: rows[r].length }, () => []);
+    rows[r + 1].forEach((_, i) => map[parentIndex(r + 1, i)].push(i));
+    childrenMap.push(map);
   }
-  return neighbors;
-}
 
-// --- Maze carving: growing tree over the spanning graph ---------------------
-// Always linking to an unvisited cell keeps the result a spanning tree, which
-// guarantees exactly one path between the center and any other cell.
-const linked = new Set();
-function link(a, b) {
-  linked.add(edgeKey(a, b));
-}
-function isLinked(a, b) {
-  return linked.has(edgeKey(a, b));
-}
+  const getNeighbors = (c) => {
+    const count = rows[c.r].length;
+    const neighbors = [];
+    if (count > 1) {
+      neighbors.push({ r: c.r, i: (c.i + 1) % count });
+      neighbors.push({ r: c.r, i: (c.i - 1 + count) % count });
+    }
+    if (c.r > 0) neighbors.push({ r: c.r - 1, i: parentIndex(c.r, c.i) });
+    if (c.r < numRings - 1) {
+      for (const child of childrenMap[c.r][c.i]) neighbors.push({ r: c.r + 1, i: child });
+    }
+    return neighbors;
+  };
 
-function pickFrontierIndex(n) {
-  if (difficulty === "hard") return n - 1; // recursive backtracker: long winding corridors
-  if (difficulty === "easy") return randInt(n); // Prim's-style: short, branchy dead ends
-  return rand() < 0.5 ? n - 1 : randInt(n); // medium: blend of both
-}
-
-const visited = new Set([cellKey({ r: 0, i: 0 })]);
-const frontier = [{ r: 0, i: 0 }];
-while (frontier.length) {
-  const idx = pickFrontierIndex(frontier.length);
-  const current = frontier[idx];
-  const candidates = getNeighbors(current).filter((n) => !visited.has(cellKey(n)));
-  if (candidates.length === 0) {
-    frontier.splice(idx, 1);
-    continue;
+  // Growing tree over the cell graph: always linking to an unvisited cell keeps
+  // the result a spanning tree, so exactly one path joins the center to any cell.
+  const pickFrontierIndex = (n) => {
+    if (difficulty === "hard") return n - 1; // recursive backtracker: long winding corridors
+    if (difficulty === "easy") return randInt(n); // Prim's-style: short, branchy dead ends
+    return rand() < 0.5 ? n - 1 : randInt(n); // medium: blend of both
+  };
+  const linked = new Set();
+  const visited = new Set([cellKey({ r: 0, i: 0 })]);
+  const frontier = [{ r: 0, i: 0 }];
+  while (frontier.length) {
+    const idx = pickFrontierIndex(frontier.length);
+    const current = frontier[idx];
+    const candidates = getNeighbors(current).filter((n) => !visited.has(cellKey(n)));
+    if (candidates.length === 0) {
+      frontier.splice(idx, 1);
+      continue;
+    }
+    const next = candidates[randInt(candidates.length)];
+    linked.add(edgeKey(current, next));
+    visited.add(cellKey(next));
+    frontier.push(next);
   }
-  const next = candidates[randInt(candidates.length)];
-  link(current, next);
-  visited.add(cellKey(next));
-  frontier.push(next);
-}
+  const entryIndex = randInt(rows[numRings - 1].length);
+  return { rows, childrenMap, linked, entryIndex };
+})();
 
+// Plot
+const { rows, childrenMap, linked, entryIndex } = data;
 const outerRow = numRings - 1;
-const entryIndex = randInt(rows[outerRow].length);
+const isLinked = (a, b) => linked.has(edgeKey(a, b));
 
 // --- Geometry -----------------------------------------------------------
 const outerRadius = 500;
