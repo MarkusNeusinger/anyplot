@@ -1,7 +1,7 @@
 // anyplot.ai
 // stock-event-flags: Stock Chart with Event Flags
-// Library: d3 7.9.0 | JavaScript 22.23.2
-// Quality: 92/100 | Created: 2026-08-26
+// Library: d3 7.9.2 | JavaScript 22.23.5
+// Quality: 86/100 | Updated: 2026-12-13
 
 const t = window.ANYPLOT_TOKENS;
 const inkMuted = t.theme === "light" ? "#6B6A63" : "#A8A79F";
@@ -10,74 +10,92 @@ const margin = { top: 110, right: 60, bottom: 70, left: 100 };
 const iw = width - margin.left - margin.right;
 const ih = height - margin.top - margin.bottom;
 
-// --- Data: deterministic LCG (no seeded Math.random in the browser) --------
+// Columns: set these to your data's column names
+const DATE = "Trading Date (2025)"; // role: date
+const CLOSE = "Closing Price (USD)"; // role: close
+const EVENT_DATE = "Event date"; // role: event_date
+const EVENT_TYPE = "Event type"; // role: event_type
+const EVENT_LABEL = "Event label"; // role: event_label
+
+// Deterministic LCG (no seeded Math.random in the browser)
 let seed = 42;
 function rand() {
   seed = (seed * 1103515245 + 12345) & 0x7fffffff;
   return seed / 0x7fffffff;
 }
 
+// Data: replace this block with your own records, one row per trading day;
+// the event columns are null on days without an event
 const TRADING_DAYS = 180;
-const startDate = new Date(Date.UTC(2025, 0, 2));
-const dates = [];
-for (let i = 0; i < TRADING_DAYS; i++) {
-  const d = new Date(startDate);
-  d.setUTCDate(d.getUTCDate() + Math.floor((i / 5) * 7));
-  dates.push(d);
-}
-
+const startDate = Date.UTC(2025, 0, 2);
+const EVENTS = {
+  12: ["earnings", "Q4 Earnings Beat"],
+  30: ["dividend", "Dividend $0.24"],
+  43: ["news", "Product Launch"],
+  62: ["earnings", "Q1 Earnings Miss"],
+  78: ["split", "3-for-1 Split"],
+  96: ["dividend", "Dividend $0.26"],
+  113: ["news", "Analyst Upgrade"],
+  128: ["earnings", "Q2 Earnings Beat"],
+  150: ["news", "Regulatory Filing"],
+  166: ["dividend", "Dividend $0.28"],
+};
 let price = 142;
-const closes = dates.map((_, i) => {
-  const drift = 0.06;
+const data = Array.from({ length: TRADING_DAYS }, (_, i) => {
+  const day = new Date(startDate + Math.floor((i / 5) * 7) * 86400000).toISOString().slice(0, 10);
   const shock = (rand() - 0.5) * 4.2;
   const bump = i > 40 && i < 46 ? 6 : i > 110 && i < 116 ? -5 : 0;
-  price = Math.max(60, price + drift + shock + bump * 0.2);
-  return price;
+  price = Math.max(60, price + 0.06 + shock + bump * 0.2);
+  const [type, label] = EVENTS[i] ?? [null, null];
+  return {
+    [DATE]: day,
+    [CLOSE]: price,
+    [EVENT_DATE]: type ? day : null,
+    [EVENT_TYPE]: type,
+    [EVENT_LABEL]: label,
+  };
 });
 
-const priceData = dates.map((date, i) => ({ date, close: closes[i] }));
+// Plot: reads only data and the constants above
+const series = data
+  .filter((d) => d[DATE] != null && d[CLOSE] != null)
+  .map((d) => ({ date: new Date(d[DATE]), close: d[CLOSE] }));
+const closeAt = d3.bisector((d) => d.date).center;
 
-const events = [
-  { dayIndex: 12, type: "earnings", label: "Q4 Earnings Beat" },
-  { dayIndex: 30, type: "dividend", label: "Dividend $0.24" },
-  { dayIndex: 43, type: "news", label: "Product Launch" },
-  { dayIndex: 62, type: "earnings", label: "Q1 Earnings Miss" },
-  { dayIndex: 78, type: "split", label: "3-for-1 Split" },
-  { dayIndex: 96, type: "dividend", label: "Dividend $0.26" },
-  { dayIndex: 113, type: "news", label: "Analyst Upgrade" },
-  { dayIndex: 128, type: "earnings", label: "Q2 Earnings Beat" },
-  { dayIndex: 150, type: "news", label: "Regulatory Filing" },
-  { dayIndex: 166, type: "dividend", label: "Dividend $0.28" },
-].map((e, i) => ({
-  ...e,
-  date: dates[e.dayIndex],
-  close: closes[e.dayIndex],
-  side: i % 2 === 0 ? "up" : "down",
-}));
+// Event types in a fixed preferred order get their Imprint positions; unknown ones follow
+const TYPE_ORDER = ["earnings", "dividend", "split", "news"];
+const TYPE_SYMBOL = { earnings: "▲", dividend: "$", split: "✂", news: "★" };
+const types = [...new Set(data.filter((e) => e[EVENT_TYPE] != null).map((e) => e[EVENT_TYPE]))].sort((a, b) => {
+  const ia = TYPE_ORDER.indexOf(a);
+  const ib = TYPE_ORDER.indexOf(b);
+  return (ia < 0 ? 99 : ia) - (ib < 0 ? 99 : ib);
+});
+const eventColor = d3.scaleOrdinal().domain(types).range(t.palette.slice(1)); // position 1 is the price line's color
+const flags = data
+  .filter((e) => e[EVENT_DATE] != null && e[EVENT_TYPE] != null)
+  .map((e, i) => {
+    const date = new Date(e[EVENT_DATE]);
+    return {
+      date,
+      close: series[closeAt(series, date)].close,
+      type: e[EVENT_TYPE],
+      label: e[EVENT_LABEL],
+      side: i % 2 === 0 ? "up" : "down",
+    };
+  });
 
-// Event-type -> Imprint categorical color, canonical palette order (0-3)
-const EVENT_COLOR = {
-  earnings: t.palette[0],
-  dividend: t.palette[1],
-  split: t.palette[2],
-  news: t.palette[3],
-};
-const EVENT_SYMBOL = {
-  earnings: "▲", // triangle — reporting event
-  dividend: "$",
-  split: "✂", // scissors — split
-  news: "★", // star — news/analyst
-};
-
-// --- SVG mount --------------------------------------------------------------
+// --- SVG mount ----------------------------------------------------------------
 const svg = d3.select("#container").append("svg").attr("width", width).attr("height", height);
 const g = svg.append("g").attr("transform", `translate(${margin.left},${margin.top})`);
 
 // --- Scales -------------------------------------------------------------------
-const x = d3.scaleTime().domain(d3.extent(dates)).range([0, iw]);
-const yMin = d3.min(closes) - 8;
-const yMax = d3.max(closes) + 8;
-const y = d3.scaleLinear().domain([yMin, yMax]).nice().range([ih, 0]);
+const closes = series.map((d) => d.close);
+const x = d3.scaleUtc().domain(d3.extent(series, (d) => d.date)).range([0, iw]);
+const y = d3
+  .scaleLinear()
+  .domain([d3.min(closes) - 8, d3.max(closes) + 8])
+  .nice()
+  .range([ih, 0]);
 
 // --- Gridlines (y only) -------------------------------------------------------
 g.append("g")
@@ -91,7 +109,7 @@ g.select(".grid .domain").remove();
 const xAxis = g
   .append("g")
   .attr("transform", `translate(0,${ih})`)
-  .call(d3.axisBottom(x).ticks(d3.timeMonth.every(1)).tickFormat(d3.timeFormat("%b")));
+  .call(d3.axisBottom(x).ticks(d3.utcMonth.every(1)).tickFormat(d3.utcFormat("%b")));
 const yAxis = g.append("g").call(d3.axisLeft(y).tickFormat((v) => `$${v.toFixed(0)}`));
 for (const ax of [xAxis, yAxis]) {
   ax.selectAll("text").attr("fill", t.inkSoft).style("font-size", "14px");
@@ -99,14 +117,14 @@ for (const ax of [xAxis, yAxis]) {
   ax.select(".domain").attr("stroke", t.inkSoft);
 }
 
-// --- Axis labels ----------------------------------------------------------
+// --- Axis labels --------------------------------------------------------------
 g.append("text")
   .attr("x", iw / 2)
   .attr("y", ih + 56)
   .attr("text-anchor", "middle")
   .attr("fill", t.ink)
   .style("font-size", "16px")
-  .text("Trading Date (2025)");
+  .text(DATE);
 g.append("text")
   .attr("transform", "rotate(-90)")
   .attr("x", -ih / 2)
@@ -114,9 +132,9 @@ g.append("text")
   .attr("text-anchor", "middle")
   .attr("fill", t.ink)
   .style("font-size", "16px")
-  .text("Closing Price (USD)");
+  .text(CLOSE);
 
-// --- Price line -----------------------------------------------------------
+// --- Price line ---------------------------------------------------------------
 const line = d3
   .line()
   .x((d) => x(d.date))
@@ -124,36 +142,40 @@ const line = d3
   .curve(d3.curveMonotoneX);
 
 g.append("path")
-  .datum(priceData)
+  .datum(series)
   .attr("fill", "none")
   .attr("stroke", t.palette[0])
   .attr("stroke-width", 3)
   .attr("d", line);
 
-// --- Event flags: connector, marker at price, flag box above/below --------
+// --- Event flags: connector, marker at price, flag box above/below ------------
 // Flags sit in two fixed lanes at the top/bottom of the plot area (alternating
 // by event index) so they never obscure the price line; a dashed connector
 // ties each flag to its exact date/price on the line.
-const FLAG_W = 140;
+const FLAG_W = 172;
 const FLAG_H = 46;
 const LANE_UP_TOP = 6;
 const LANE_DOWN_TOP = ih - FLAG_H - 6;
-const flagLayer = g.append("g").attr("class", "event-flags");
+const boxTop = (d) => (d.side === "up" ? LANE_UP_TOP : LANE_DOWN_TOP);
 
-const flagGroups = flagLayer
+const flagGroups = g
+  .append("g")
+  .attr("class", "event-flags")
   .selectAll("g.flag")
-  .data(events)
+  .data(flags)
   .join("g")
-  .attr("class", "flag");
+  .attr("class", "flag")
+  .attr("transform", (d) => `translate(${x(d.date)},0)`);
+
+// Native tooltip with the full event details
+flagGroups.append("title").text((d) => `${d.label} (${d.type}) · ${d3.utcFormat("%Y-%m-%d")(d.date)}`);
 
 // Vertical dashed connector from flag to price point
 flagGroups
   .append("line")
-  .attr("x1", (d) => x(d.date))
-  .attr("x2", (d) => x(d.date))
   .attr("y1", (d) => (d.side === "up" ? LANE_UP_TOP + FLAG_H : LANE_DOWN_TOP))
   .attr("y2", (d) => y(d.close))
-  .attr("stroke", (d) => EVENT_COLOR[d.type])
+  .attr("stroke", (d) => eventColor(d.type))
   .attr("stroke-width", 1.5)
   .attr("stroke-dasharray", "4,4")
   .attr("opacity", 0.7);
@@ -161,84 +183,64 @@ flagGroups
 // Marker dot at the price/date intersection
 flagGroups
   .append("circle")
-  .attr("cx", (d) => x(d.date))
   .attr("cy", (d) => y(d.close))
   .attr("r", 5)
-  .attr("fill", (d) => EVENT_COLOR[d.type])
+  .attr("fill", (d) => eventColor(d.type))
   .attr("stroke", t.pageBg)
   .attr("stroke-width", 1.5);
 
-// Flag box (rounded rect + icon + label) in the top or bottom lane
-flagGroups.each(function (d) {
-  const fg = d3.select(this);
-  const boxY = d.side === "up" ? LANE_UP_TOP : LANE_DOWN_TOP;
-  fg
-    .append("rect")
-    .attr("x", -FLAG_W / 2)
-    .attr("y", boxY)
-    .attr("width", FLAG_W)
-    .attr("height", FLAG_H)
-    .attr("rx", 8)
-    .attr("fill", t.elevatedBg)
-    .attr("stroke", EVENT_COLOR[d.type])
-    .attr("stroke-width", 1.5)
-    .attr("transform", `translate(${x(d.date)},0)`);
-  fg
-    .append("text")
-    .attr("x", -FLAG_W / 2 + 12)
-    .attr("y", boxY + 19)
-    .attr("fill", EVENT_COLOR[d.type])
-    .style("font-size", "16px")
-    .style("font-weight", "700")
-    .text(EVENT_SYMBOL[d.type])
-    .attr("transform", `translate(${x(d.date)},0)`);
-  fg
-    .append("text")
-    .attr("x", -FLAG_W / 2 + 30)
-    .attr("y", boxY + 19)
-    .attr("fill", t.ink)
-    .style("font-size", "14px")
-    .style("font-weight", "600")
-    .text(d.label)
-    .attr("transform", `translate(${x(d.date)},0)`);
-  fg
-    .append("text")
-    .attr("x", -FLAG_W / 2 + 12)
-    .attr("y", boxY + 36)
-    .attr("fill", inkMuted)
-    .style("font-size", "13px")
-    .text(d3.timeFormat("%b %-d")(d.date))
-    .attr("transform", `translate(${x(d.date)},0)`);
-});
+// Flag box (rounded rect + icon + label + date)
+flagGroups
+  .append("rect")
+  .attr("x", -FLAG_W / 2)
+  .attr("y", boxTop)
+  .attr("width", FLAG_W)
+  .attr("height", FLAG_H)
+  .attr("rx", 8)
+  .attr("fill", t.elevatedBg)
+  .attr("stroke", (d) => eventColor(d.type))
+  .attr("stroke-width", 1.5);
+flagGroups
+  .append("text")
+  .attr("x", -FLAG_W / 2 + 12)
+  .attr("y", (d) => boxTop(d) + 19)
+  .attr("fill", (d) => eventColor(d.type))
+  .style("font-size", "16px")
+  .style("font-weight", "700")
+  .text((d) => TYPE_SYMBOL[d.type] ?? "●");
+flagGroups
+  .append("text")
+  .attr("x", -FLAG_W / 2 + 30)
+  .attr("y", (d) => boxTop(d) + 19)
+  .attr("fill", t.ink)
+  .style("font-size", "14px")
+  .style("font-weight", "600")
+  .text((d) => d.label);
+flagGroups
+  .append("text")
+  .attr("x", -FLAG_W / 2 + 12)
+  .attr("y", (d) => boxTop(d) + 36)
+  .attr("fill", inkMuted)
+  .style("font-size", "13px")
+  .text((d) => d3.utcFormat("%b %-d")(d.date));
 
-// --- Legend (event-type color key) -----------------------------------------
-const legendItems = [
-  { type: "earnings", label: "Earnings" },
-  { type: "dividend", label: "Dividend" },
-  { type: "split", label: "Split" },
-  { type: "news", label: "News" },
-];
-const legend = svg
-  .append("g")
-  .attr("transform", `translate(${margin.left}, ${margin.top - 58})`);
+// --- Legend (event-type color key) --------------------------------------------
+const legend = svg.append("g").attr("transform", `translate(${margin.left}, ${margin.top - 58})`);
 let lx = 0;
-legendItems.forEach((item) => {
+types.forEach((type) => {
+  const name = type.charAt(0).toUpperCase() + type.slice(1);
   const li = legend.append("g").attr("transform", `translate(${lx},0)`);
-  li.append("rect")
-    .attr("width", 16)
-    .attr("height", 16)
-    .attr("rx", 3)
-    .attr("fill", EVENT_COLOR[item.type]);
+  li.append("rect").attr("width", 16).attr("height", 16).attr("rx", 3).attr("fill", eventColor(type));
   li.append("text")
     .attr("x", 24)
     .attr("y", 13)
     .attr("fill", t.inkSoft)
     .style("font-size", "14px")
-    .text(item.label);
-  lx += 24 + item.label.length * 8 + 36;
+    .text(name);
+  lx += 24 + name.length * 8 + 36;
 });
 
-// --- Title ------------------------------------------------------------------
+// --- Title --------------------------------------------------------------------
 svg
   .append("text")
   .attr("x", width / 2)

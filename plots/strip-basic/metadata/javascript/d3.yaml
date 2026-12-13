@@ -2,186 +2,181 @@ library: d3
 language: javascript
 specification_id: strip-basic
 created: '2026-08-05T05:58:48Z'
-updated: '2026-08-05T06:12:29Z'
+updated: '2026-12-13T14:35:36Z'
 generated_by: claude-sonnet
-workflow_run: 30979537939
+workflow_run: 49121677401
 issue: 975
-language_version: 22.23.1
-library_version: 7.9.0
+language_version: 22.23.5
+library_version: 7.9.2
 preview_url_light: https://storage.googleapis.com/anyplot-images/plots/strip-basic/javascript/d3/plot-light.png
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/strip-basic/javascript/d3/plot-dark.png
 preview_html_light: https://storage.googleapis.com/anyplot-images/plots/strip-basic/javascript/d3/plot-light.html
 preview_html_dark: https://storage.googleapis.com/anyplot-images/plots/strip-basic/javascript/d3/plot-dark.html
-quality_score: 89
+quality_score: 85
 review:
   strengths:
-  - Genuinely idiomatic use of the d3-force submodule (forceX + forceCollide, pinned
-    fy) to resolve horizontal jitter algorithmically instead of a naive uniform random
-    offset — a distinctive, library-appropriate technique
-  - Batch mean dashed reference lines plus an explanatory caption create real data
-    storytelling, drawing the eye to Batch 3's downward mean shift and wider spread
-  - 'Correct Imprint palette: first series is #009E73, remaining batches follow canonical
-    order (#C475FD, #4467A3, #BD8233), identical across light/dark, only chrome flips'
-  - 'Clean visual refinement: y-axis-only gridlines, domain/tick lines themed via
-    inkSoft/grid tokens, no default spine clutter'
-  - Descriptive axis labels with units ("Shaft Diameter (mm)"), correct mandated title
-    format, both fully legible in both themes
+  - Plain random jitter (seeded LCG) across 50% of each band keeps every value on
+    the y-axis and leaves clear gaps between the four strips
+  - Per-batch mean lines computed with d3.rollup + d3.mean, keyed by an italic caption,
+    as the Notes allow
+  - Imprint palette in canonical order, identical in both themes, with theme tokens
+    on all chrome
+  - 'Adaptable structure: role constants, one Data block of records, plot code reading
+    d[BATCH]/d[DIAMETER], domains from the data'
+  - Value-axis-only grid and .2f ticks suit the millimetre tolerances
   weaknesses:
-  - The spec calls for "random horizontal jitter"; the implementation instead uses
-    a deterministic force-simulation collision layout (a beeswarm technique). It still
-    reduces overplotting and reads well, but it is a step beyond the basic strip-plot
-    jitter the spec describes — worth noting since the spec explicitly distinguishes
-    strip plots (random jitter) from swarm plots (collision-resolved layout) as different
-    chart types.
-  - In the densest regions per batch (e.g. Batch 3 around 11.85-11.90mm, Batch 2 around
-    12.05-12.10mm) points still visually merge because only x is jittered while y
-    stays pinned to the true value — a slightly smaller point radius or lower alpha
-    in those clusters would improve individual-point visibility.
-  - The "Dashed line = batch mean" annotation is quite small (14px, top-left corner)
-    relative to how load-bearing it is for interpreting the reference lines — a touch
-    more visual weight (size or placement nearer the lines) would help it register
-    faster.
+  - 'Suggestion: d3.randomNormal.source(d3.randomLcg(42)) could replace the hand-written
+    Box-Muller and LCG in the Data block.'
+  - 'Suggestion: placing the mean key closer to the first mean line would tie the
+    caption to what it explains.'
   image_description: |-
     Light render (plot-light.png):
-      Background: Warm off-white, consistent with #FAF8F1 — not pure white, not dark.
-      Chrome: Title "strip-basic · javascript · d3 · anyplot.ai" in bold dark ink at top-center; x-axis label "Production Batch" and rotated y-axis label "Shaft Diameter (mm)" in dark ink; tick labels (Batch 1-4, 11.75-12.15 in 0.05 steps) in soft dark gray; italic caption "Dashed line = batch mean" top-left inside the plot area; subtle horizontal-only gridlines.
-      Data: Four category swarms (Batch 1-4) of jittered circles in Imprint palette order — green (#009E73), lavender (#C475FD), blue (#4467A3), ochre (#BD8233) — each ~55% fill-opacity with a thin light-colored stroke for edge definition; a dashed gray horizontal line marks each batch's mean, visually calling out Batch 3's lower mean and wider spread (down to ~11.76mm) versus the tighter Batch 1/2/4 clusters.
-      Legibility verdict: PASS — all title, axis labels, tick labels, and the annotation caption are clearly readable against the light background; no light-on-light text.
+      Background: warm off-white, consistent with #FAF8F1.
+      Chrome: bold title 'strip-basic · javascript · d3 · anyplot.ai' centered top; italic key 'Dashed line = batch mean' top-left of the plot area; y-axis title 'Shaft Diameter (mm)' rotated, ticks 11.75-12.15 in 0.05 steps; x ticks Batch 1-4 and title 'Production Batch'; subtle horizontal grid only. All text dark on light and readable.
+      Data: four randomly jittered strips of 60 translucent circles each, green #009E73, lavender #C475FD, blue #4467A3, ochre #BD8233, with same-hue outlines; a dark dashed mean line across each strip (Batch 3 mean ~11.96, lowest, with the widest spread down to ~11.76). Clear space between strips.
+      Legibility verdict: PASS
 
     Dark render (plot-dark.png):
-      Background: Warm near-black, consistent with #1A1A17 — not pure black, not light.
-      Chrome: Same title, axis labels, tick labels, and caption now rendered in light gray/white ink; gridlines switch to a subtle light-gray tone visible against the dark background; mean reference lines render as light dashed gray.
-      Data: Identical marker colors and positions to the light render (green/lavender/blue/ochre swarms, same jitter layout, same mean lines) — confirms only chrome flipped between themes, not data colors.
-      Legibility verdict: PASS — all text (title, axis labels, ticks, caption) is clearly legible light-on-dark; no dark-on-dark failures; brand green remains visible on the dark surface.
+      Background: warm near-black, consistent with #1A1A17.
+      Chrome: title, axis titles, ticks and the key in light ink; grid lines subtle light gray; no dark-on-dark text.
+      Data: identical point positions and categorical colors as the light render; the mean lines flip to light dashed ink and stay visible; brand green clearly visible.
+      Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
-      score: 27
+      score: 30
       max: 30
       items:
       - id: VQ-01
         name: Text Legibility
-        score: 7
+        score: 8
         max: 8
         passed: true
-        comment: All title/axis/tick/annotation text readable in both themes with
-          explicit font sizes (22/18/16/14px)
+        comment: Explicit px sizes (title 22, axis titles 18, ticks and key 16); all
+          text readable in both themes
       - id: VQ-02
         name: No Overlap
-        score: 5
+        score: 6
         max: 6
         passed: true
-        comment: Generally clean; mean lines intentionally cross the point cloud,
-          and a few points touch in the densest sub-clusters
+        comment: No text collisions; point overlap in dense ranges stays readable
+          through translucency (permitted by C5)
       - id: VQ-03
         name: Element Visibility
-        score: 5
+        score: 6
         max: 6
         passed: true
-        comment: r=4, fill-opacity 0.55 appropriate for ~60 pts/category; some merging
-          where y-values cluster tightly since only x is jittered
+        comment: r=4.5 with fill-opacity 0.55 and a same-hue outline suits 60 points
+          per batch; piled values read darker
       - id: VQ-04
         name: Color Accessibility
         score: 2
         max: 2
         passed: true
-        comment: Distinct hues, adequate contrast, not red-green reliant
+        comment: Four distinct Imprint hues on a categorical axis that already labels
+          each strip; no red-green signal
       - id: VQ-05
         name: Layout & Canvas
         score: 4
         max: 4
         passed: true
-        comment: Good proportions, no clipping/overflow, sensible title width
+        comment: Plot fills the 3200x1800 canvas with balanced margins; nothing cut
+          off
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
         max: 2
         passed: true
-        comment: Descriptive labels with units (mm)
+        comment: '''Shaft Diameter (mm)'' with unit and ''Production Batch'' from
+          the column constants'
       - id: VQ-07
         name: Palette Compliance
         score: 2
         max: 2
         passed: true
-        comment: 'First series #009E73, canonical Imprint order, correct theme-adaptive
-          backgrounds'
+        comment: 'Imprint order #009E73, #C475FD, #4467A3, #BD8233, identical in both
+          renders; #FAF8F1 / #1A1A17 backgrounds'
     design_excellence:
-      score: 15
+      score: 10
       max: 20
       items:
       - id: DE-01
         name: Aesthetic Sophistication
-        score: 6
+        score: 4
         max: 8
         passed: true
-        comment: Force-simulation beeswarm jitter and mean-line overlay show intentional
-          polish beyond generic defaults
+        comment: 'Style-guide baseline: clean type hierarchy, nothing beyond it'
       - id: DE-02
         name: Visual Refinement
-        score: 4
+        score: 3
         max: 6
         passed: true
-        comment: Spines removed, subtle y-only grid, edge-highlighted markers; whitespace
-          could be marginally more generous
+        comment: Grid kept to the value axis only (x is categorical), mean lines confined
+          to 84% of each band so they read as per-strip markers, ticks formatted to
+          .2f to match mm tolerances
       - id: DE-03
         name: Data Storytelling
-        score: 5
+        score: 3
         max: 6
         passed: true
-        comment: Mean reference lines + caption create a clear focal point on Batch
-          3's shift
+        comment: The chosen data gives Batch 3 a lower mean and a much wider spread,
+          so the wide, low strip becomes the focal point against three tight batches
     spec_compliance:
-      score: 14
+      score: 15
       max: 15
       items:
       - id: SC-01
         name: Plot Type
-        score: 4
+        score: 5
         max: 5
         passed: true
-        comment: Strip plot with per-point jitter, though the jitter is force-resolved
-          rather than the spec's literal random jitter
+        comment: Strip plot with random horizontal jitter; only the per-batch mean
+          lines the Notes allow
       - id: SC-02
         name: Required Features
         score: 4
         max: 4
         passed: true
-        comment: Jitter, alpha transparency, and mean reference lines (spec's 'consider
-          adding') all present
+        comment: 'C1 random jitter with values on y, C2 moderate strip width with
+          clear gaps, C3 one size and alpha 0.55, C4 mean lines only: all present'
       - id: SC-03
         name: Data Mapping
         score: 3
         max: 3
         passed: true
-        comment: category on x, value on y, full data range shown via extent+nice
+        comment: Category on x, value on y; y domain from d3.extent().nice() covers
+          all points; jitter is categorical (exempt)
       - id: SC-04
         name: Title & Legend
         score: 3
         max: 3
         passed: true
-        comment: Title matches mandated format exactly; no legend needed since x-axis
-          already labels categories
+        comment: Mandated title exact; the dashed mean line has a key ('Dashed line
+          = batch mean'); strips labelled by the axis
     data_quality:
-      score: 14
+      score: 15
       max: 15
       items:
       - id: DQ-01
         name: Feature Coverage
-        score: 5
+        score: 6
         max: 6
         passed: true
-        comment: Individual points, jitter/spread, and mean reference all shown
+        comment: Individual points, jitter-based density, differing spreads, outliers
+          and per-group means all visible
       - id: DQ-02
         name: Realistic Context
         score: 5
         max: 5
         passed: true
-        comment: Shaft-diameter QC across production batches is plausible and neutral
+        comment: 'Shaft-diameter QC across production batches: plausible and neutral'
       - id: DQ-03
         name: Appropriate Scale
         score: 4
         max: 4
         passed: true
-        comment: Realistic manufacturing tolerances (~11.76-12.15mm, std 0.03-0.09)
+        comment: 'Checked: nominal 12.00 mm with std 0.03-0.09 mm (lines 26-29) gives
+          11.76-12.14 mm on the axis; plausible machining tolerances. No Check values
+          in the spec'
     code_quality:
       score: 10
       max: 10
@@ -191,58 +186,65 @@ review:
         score: 3
         max: 3
         passed: true
-        comment: Only small RNG helper functions, no classes
+        comment: 'Top to bottom: constants, Data block, Plot; only the seeded makeLcg
+          helper'
       - id: CQ-02
         name: Reproducibility
         score: 2
         max: 2
         passed: true
-        comment: Fixed-seed LCG, fully deterministic
+        comment: Seeded LCG for data (42) and jitter (7)
       - id: CQ-03
         name: Clean Imports
         score: 2
         max: 2
         passed: true
-        comment: Only the d3 global used, no extraneous imports
+        comment: Only the d3 global
       - id: CQ-04
         name: Code Elegance
         score: 2
         max: 2
         passed: true
-        comment: No fake interactivity, appropriate complexity
+        comment: d3.rollup + d3.mean for group means, d3.extent for the domain; no
+          dead code
       - id: CQ-05
         name: Output & API
         score: 1
         max: 1
         passed: true
-        comment: 'Correct #container/svg mount contract, no animation/transition'
+        comment: Mount-node contract honored, current D3 7 API, no transitions
     library_mastery:
-      score: 9
+      score: 5
       max: 10
       items:
       - id: LM-01
         name: Idiomatic Usage
-        score: 5
-        max: 5
-        passed: true
-        comment: Correct scaleBand/scaleLinear/axis/join patterns plus proper d3-force
-          usage
-      - id: LM-02
-        name: Distinctive Features
         score: 4
         max: 5
         passed: true
-        comment: d3-force collision+centering for jitter is a genuinely distinctive
-          D3 capability
+        comment: Data join on records, scaleBand domain from a Set of the data, d3.rollup
+          for group means, axisLeft tickSize(-iw) gridline idiom
+      - id: LM-02
+        name: Distinctive Features
+        score: 1
+        max: 5
+        passed: false
+        comment: Nothing beyond what the library prompt mandates
   verdict: APPROVED
+  model: claude-opus-5-5
+  criteria_version: qc-933b623afc.aqr-60cf7fd770.sg-461c4c05fa.lib-1833aa32d7
+  rendered_at: '2026-12-13T14:32:05Z'
 impl_tags:
   dependencies: []
   techniques:
+  - layer-composition
   - annotations
-  - force-simulation
+  - html-export
   patterns:
   - data-generation
-  dataprep: []
+  dataprep:
+  - groupby-aggregation
   styling:
   - alpha-blending
   - edge-highlighting
+  - grid-styling

@@ -2,58 +2,42 @@ library: d3
 language: javascript
 specification_id: stock-event-flags
 created: '2026-08-26T16:01:36Z'
-updated: '2026-08-26T16:52:28Z'
+updated: '2026-12-13T14:37:52Z'
 generated_by: claude-sonnet
-workflow_run: 32986351409
+workflow_run: 49121939823
 issue: 3749
-language_version: 22.23.2
-library_version: 7.9.0
+language_version: 22.23.5
+library_version: 7.9.2
 preview_url_light: https://storage.googleapis.com/anyplot-images/plots/stock-event-flags/javascript/d3/plot-light.png
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/stock-event-flags/javascript/d3/plot-dark.png
 preview_html_light: https://storage.googleapis.com/anyplot-images/plots/stock-event-flags/javascript/d3/plot-light.html
 preview_html_dark: https://storage.googleapis.com/anyplot-images/plots/stock-event-flags/javascript/d3/plot-dark.html
-quality_score: 92
+quality_score: 86
 review:
   strengths:
-  - Event flags use fixed alternating up/down lanes so they never obscure the price
-    line, with dashed connectors precisely tying each flag to its date/price on the
-    line
-  - Distinct icon glyphs (triangle, dollar sign, scissors, star) plus canonical Imprint
-    colors per event type give an at-a-glance event taxonomy that matches real trading-platform
-    conventions
-  - Full event label and date are always visible directly on the chart (not hidden
-    behind hover), which satisfies the spec's 'reveal full event details' intent even
-    more robustly than a hover-only approach
-  - 'Data tells a real story: price visibly jumps after ''Q4 Earnings Beat'' and ''Product
-    Launch'', dips after ''Q1 Earnings Miss'', and both beats and a miss are represented
-    for variety'
-  - Font sizes are explicitly set throughout (14/16/22px chrome, 13-16px inside flags)
-    and both themes stay fully legible with identical data colors, chrome correctly
-    flipping
+  - Flags in two alternating lanes at the top and bottom of the plot area keep the
+    price band free, with a dashed connector to a dot on the exact close of each event
+    date
+  - Distinct icon glyphs (▲ $ ✂ ★) plus Imprint positions 2-5 per event type, each
+    card carrying its label and date inside the card, legible in both themes
+  - 'Idiomatic D3: data join for per-event groups, d3.scaleUtc/utcFormat axes, d3.bisector().center
+    snapping events to the price series, and a native SVG <title> tooltip with full
+    event details in the HTML'
   weaknesses:
-  - Flag boxes redundantly repeat the same translate(x(d.date),0) transform on the
-    rect and each of the three text elements inside fg.each(...) instead of applying
-    it once on a per-datum <g> container — minor code duplication (CQ-04).
-  - No dedicated price-reaction emphasis (e.g. a highlighted band or delta label showing
-    the % move after each event) — flags mark events but don't visually foreground
-    their impact on price, which would push Data Storytelling (DE-03) further.
-  - 'LM-02: the flag/connector/legend construction is built from raw D3 primitives
-    (join + manual transforms), which is idiomatic but the same visual result is achievable
-    with annotation layers in other charting libraries — doesn''t lean on a feature
-    truly unique to D3 (e.g. force simulation, Voronoi, custom curve interpolators
-    beyond curveMonotoneX).'
+  - 'Suggestion: a slightly stronger connector opacity (about 0.85 instead of 0.7)
+    would make the long blue dividend connectors easier to follow on the dark page.'
   image_description: |-
     Light render (plot-light.png):
-      Background: Warm off-white (#FAF8F1-like), not pure white, not dark.
-      Chrome: Title "Tech Stock 2025 · stock-event-flags · javascript · d3 · anyplot.ai" in bold dark ink, centered at top, clearly readable. Legend below title with 4 swatches (Earnings/Dividend/Split/News) in dark-ink text. X-axis "Trading Date (2025)" and Y-axis "Closing Price (USD)" labels in dark ink, both clearly legible. Tick labels ($130-$170, Feb-Sep) dark and readable. Subtle horizontal-only gridlines, faint but visible.
-      Data: Green (#009E73) price line with monotone curve, visible daily volatility and clear up/down swings. 10 event flags in alternating top/bottom lanes, each a rounded box with colored border + icon (▲ earnings, $ dividend, ✂ split, ★ news) matching the legend colors, joined to a small circular marker on the price line by a dashed colored connector. First categorical color used is the brand green for the price line; the 3 additional event-type colors (lavender, blue, ochre) come from canonical Imprint palette positions 2-4.
-      Legibility verdict: PASS — all text is dark-on-light and fully readable, no overlap between flags, axis, or legend.
+      Background: warm off-white #FAF8F1.
+      Chrome: centered bold title 'Tech Stock 2025 · stock-event-flags · javascript · d3 · anyplot.ai', legend row (Earnings, Dividend, Split, News) at top left, y ticks $130-$170, x ticks Feb-Sep, axis titles 'Trading Date (2025)' and 'Closing Price (USD)', subtle horizontal grid; all dark text, readable.
+      Data: brand green #009E73 price line over ~180 trading days; ten flags alternate between a top and a bottom lane as rounded cards with colored border, icon glyph, bold label and muted date; dashed connectors run to a dot on the close of each event date. Earnings lavender #C475FD, dividend blue #4467A3, split ochre #BD8233, news matte red #AE3030. All labels fit inside their cards.
+      Legibility verdict: PASS
 
     Dark render (plot-dark.png):
-      Background: Warm near-black (#1A1A17-like), not pure black, not light.
-      Chrome: Title, legend text, axis labels, and tick labels all rendered in light/off-white ink, clearly legible against the dark background. Gridlines remain subtle (light, low-opacity) and visible without competing with data.
-      Data: Price line and all four event-flag colors (green, lavender, blue, ochre) are pixel-identical to the light render — only the chrome (background, text, grid, flag-box fill) flipped to dark-theme tokens. Flag box fills use the dark elevated-background token so the colored borders and icons still pop.
-      Legibility verdict: PASS — no dark-on-dark failures found; every title/label/tick/flag-text element is clearly legible, and the brand green remains vivid on the dark surface.
+      Background: warm near-black #1A1A17.
+      Chrome: title, legend, ticks and axis titles in light ink; grid subtle; no dark-on-dark text; cards use the dark elevated fill.
+      Data: price line and all four event colors identical to the light render; connectors slightly dimmer on the dark page but visible.
+      Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
       score: 30
@@ -64,75 +48,76 @@ review:
         score: 8
         max: 8
         passed: true
-        comment: All font sizes explicitly set (14/16/22px chrome); readable in both
-          themes; title ~55% width, well within bounds; balanced axis label/tick sizes
+        comment: All text sizes set explicitly (22px title, 16px axis titles, 14px
+          ticks/legend/flag labels, 13px dates); readable in both themes
       - id: VQ-02
         name: No Overlap
         score: 6
         max: 6
         passed: true
-        comment: No collisions between flags, legend, axes, or price line in either
-          render
+        comment: Every flag label sits inside its 172px card; no text collides with
+          the price line or other text
       - id: VQ-03
         name: Element Visibility
         score: 6
         max: 6
         passed: true
-        comment: 3px line, r=5 markers, and flag boxes are well-sized for ~180 daily
-          points over 8 months
+        comment: 3px price line over 180 days, r=5 event dots with page-colored outline,
+          flag cards and legend swatches visible in both themes
       - id: VQ-04
         name: Color Accessibility
         score: 2
         max: 2
         passed: true
-        comment: Four visually distinct hues, good contrast against both surfaces,
-          no red-green-only signal
+        comment: Lavender, blue, ochre and red event colors are distinct; icon glyphs
+          add a second channel; no red-green-only signal
       - id: VQ-05
         name: Layout & Canvas
         score: 4
         max: 4
         passed: true
-        comment: Plot area fills most of the canvas with balanced margins; nothing
+        comment: Plot area fills the landscape canvas with balanced margins; nothing
           cut off
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
         max: 2
         passed: true
-        comment: '''Closing Price (USD)'' and ''Trading Date (2025)'' are descriptive
-          with units/context'
+        comment: '''Trading Date (2025)'' and ''Closing Price (USD)'' are descriptive
+          with units'
       - id: VQ-07
         name: Palette Compliance
         score: 2
         max: 2
         passed: true
-        comment: 'First series is #009E73; event types use canonical Imprint positions
-          2-4; theme-correct backgrounds in both renders'
+        comment: 'Price line #009E73; event types take Imprint positions 2-5 in canonical
+          order; backgrounds #FAF8F1 / #1A1A17'
     design_excellence:
-      score: 15
+      score: 10
       max: 20
       items:
       - id: DE-01
         name: Aesthetic Sophistication
-        score: 6
+        score: 5
         max: 8
-        passed: true
-        comment: Custom flag/lane system with icon taxonomy is clearly above a plain
-          default line chart, though typography stays fairly standard
+        passed: false
+        comment: Flag cards with a two-level hierarchy (colored icon + bold label,
+          muted date line) and rounded colored borders go beyond the style-guide baseline
       - id: DE-02
         name: Visual Refinement
-        score: 5
+        score: 3
         max: 6
-        passed: true
-        comment: Subtle y-only grid, generous whitespace, rounded flag boxes; L-shaped
-          axis kept per style-guide default
+        passed: false
+        comment: Two fixed flag lanes at the top and bottom of the plot area keep
+          the whole price band free; connectors, dots and card borders share one color
+          per type
       - id: DE-03
         name: Data Storytelling
-        score: 4
+        score: 2
         max: 6
-        passed: true
-        comment: Event flags create clear visual hierarchy tying price moves to causes,
-          though no explicit price-reaction emphasis (e.g. delta labels)
+        passed: false
+        comment: Events are displayed as the spec asks; no hierarchy or focal point
+          chosen beyond the Notes
     spec_compliance:
       score: 15
       max: 15
@@ -142,28 +127,29 @@ review:
         score: 5
         max: 5
         passed: true
-        comment: Stock price line with flag-style event annotations, exactly as specified
+        comment: Line of closes with flag-style event markers
       - id: SC-02
         name: Required Features
         score: 4
         max: 4
         passed: true
-        comment: Alternating placement, distinct icons/colors per type, dashed connector
-          lines, full event details always visible all present
+        comment: Alternating flags, dashed connectors, distinct icons and colors,
+          short labels and a native <title> tooltip with label, type and date are
+          all present; C1-C4 met (C5 optional, not drawn)
       - id: SC-03
         name: Data Mapping
         score: 3
         max: 3
         passed: true
-        comment: Date on X, closing price on Y; all 180 trading days and all 10 events
-          shown
+        comment: Date on x, close on y; curveMonotoneX does not overshoot; each event
+          dot sits on the close of its date via d3.bisector().center
       - id: SC-04
         name: Title & Legend
         score: 3
         max: 3
         passed: true
-        comment: Title format correct with descriptive prefix; legend labels (Earnings/Dividend/Split/News)
-          match event types used
+        comment: Title format correct with descriptive prefix; legend keys all four
+          event types in reader text
     data_quality:
       score: 15
       max: 15
@@ -173,23 +159,24 @@ review:
         score: 6
         max: 6
         passed: true
-        comment: 4 event types, both earnings beats and a miss, alternating lane placement
-          all demonstrated; OHLC correctly omitted as optional
+        comment: Four event types, both lanes used, beats and a miss; optional OHLC
+          and regions not required
       - id: DQ-02
         name: Realistic Context
         score: 5
         max: 5
         passed: true
-        comment: Neutral tech-stock scenario with plausible corporate events
+        comment: Neutral fictional tech-stock scenario with plausible earnings, dividend,
+          split and news events
       - id: DQ-03
         name: Appropriate Scale
         score: 4
         max: 4
         passed: true
-        comment: Price range ($140-$170), daily volatility, and dividend amounts ($0.24-0.28)
-          are all realistic for a mid-cap tech stock
+        comment: Prices $140-$158 with realistic daily volatility; quarterly dividends
+          $0.24-$0.28; no Check values in the spec
     code_quality:
-      score: 9
+      score: 10
       max: 10
       items:
       - id: CQ-01
@@ -197,62 +184,65 @@ review:
         score: 3
         max: 3
         passed: true
-        comment: Linear script, no custom functions/classes beyond idiomatic D3 callbacks
+        comment: Role constants, Data block ending in const data, then plot top to
+          bottom; only the allowed LCG helper
       - id: CQ-02
         name: Reproducibility
         score: 2
         max: 2
         passed: true
-        comment: Fixed-seed LCG (seed=42) for deterministic data
+        comment: Fixed-seed LCG (seed 42)
       - id: CQ-03
         name: Clean Imports
         score: 2
         max: 2
         passed: true
-        comment: Only the global d3, no extraneous imports
+        comment: Only the global d3
       - id: CQ-04
         name: Code Elegance
-        score: 1
+        score: 2
         max: 2
         passed: true
-        comment: Repeats the same translate transform on rect + 3 text nodes instead
-          of once on a per-datum group
+        comment: Flag parts share one translate on the per-datum group; no redundant
+          code
       - id: CQ-05
         name: Output & API
         score: 1
         max: 1
         passed: true
-        comment: 'Builds svg from ANYPLOT_SIZE into #container, current D3 v7 API,
-          no animation'
+        comment: 'Builds one svg from ANYPLOT_SIZE in #container; D3 7 API; no transitions'
     library_mastery:
-      score: 8
+      score: 6
       max: 10
       items:
       - id: LM-01
         name: Idiomatic Usage
-        score: 5
+        score: 4
         max: 5
-        passed: true
-        comment: Proper scales/axes, data-join pattern (.data().join()), d3.line with
-          curveMonotoneX, d3.timeFormat
+        passed: false
+        comment: Data join for per-event groups, d3.scaleUtc + utcFormat, d3.scaleOrdinal
+          for event colors, axis-generated gridlines
       - id: LM-02
         name: Distinctive Features
-        score: 3
+        score: 2
         max: 5
-        passed: true
-        comment: Manual per-datum SVG composition for flags is D3-native but conceptually
-          replicable via annotation layers in other charting libraries
+        passed: false
+        comment: d3.bisector(...).center snaps each event to the nearest trading day's
+          close
   verdict: APPROVED
+  model: claude-opus-5-5
+  criteria_version: qc-933b623afc.aqr-60cf7fd770.sg-461c4c05fa.lib-1833aa32d7
+  rendered_at: '2026-12-13T14:34:24Z'
 impl_tags:
   dependencies: []
   techniques:
   - annotations
   - custom-legend
-  - layer-composition
+  - hover-tooltips
+  - html-export
   patterns:
   - data-generation
-  - iteration-over-groups
   dataprep:
   - time-series
   styling:
-  - alpha-blending
+  - publication-ready
