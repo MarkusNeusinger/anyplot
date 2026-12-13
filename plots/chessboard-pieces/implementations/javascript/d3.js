@@ -1,7 +1,7 @@
 // anyplot.ai
 // chessboard-pieces: Chess Board with Pieces for Position Diagrams
 // Library: d3 7.9.2 | JavaScript 22.23.5
-// Quality: 85/100 | Updated: 2026-12-13
+// Quality: 86/100 | Updated: 2026-12-13
 
 //# anyplot-orientation: square
 const t = window.ANYPLOT_TOKENS;
@@ -95,7 +95,7 @@ const yScale = d3.scaleBand().domain(d3.range(8)).range([boardSize, 0]);
 // is always the higher-luminance one in both themes: `t.ink` flips between
 // themes, which would flip a blend's direction with it.
 const boardTones =
-  t.theme === "dark" ? { light: "#403F38", dark: t.elevatedBg } : { light: t.elevatedBg, dark: "#C9C7C1" };
+  t.theme === "dark" ? { light: "#7A766B", dark: "#5A574E" } : { light: t.elevatedBg, dark: "#C9C7C1" };
 const squares = [];
 for (let row = 0; row < 8; row++) {
   for (let col = 0; col < 8; col++) {

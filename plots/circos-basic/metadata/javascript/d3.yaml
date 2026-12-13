@@ -2,135 +2,124 @@ library: d3
 language: javascript
 specification_id: circos-basic
 created: '2026-09-04T22:09:34Z'
-updated: '2026-09-04T22:13:32Z'
+updated: '2026-12-13T08:28:51Z'
 generated_by: claude-sonnet
-workflow_run: 33923846611
+workflow_run: 49086690585
 issue: 3005
-language_version: 22.23.2
-library_version: 7.9.0
+language_version: 22.23.5
+library_version: 7.9.2
 preview_url_light: https://storage.googleapis.com/anyplot-images/plots/circos-basic/javascript/d3/plot-light.png
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/circos-basic/javascript/d3/plot-dark.png
 preview_html_light: https://storage.googleapis.com/anyplot-images/plots/circos-basic/javascript/d3/plot-light.html
 preview_html_dark: https://storage.googleapis.com/anyplot-images/plots/circos-basic/javascript/d3/plot-dark.html
-quality_score: 90
+quality_score: 85
 review:
   strengths:
-  - 'Correct Imprint palette applied in canonical order via t.palette[d.index] — first
-    series (Frontend) is #009E73, and data colors are identical across both themes
-    with theme-correct chrome'
-  - Idiomatic, distinctive use of the d3-chord + d3-ribbon modules plus a hand-built
-    secondary latency-arc track — a genuinely D3-specific layout that is hard to replicate
-    in most other libraries
-  - 'Realistic, neutral microservices dataset (asymmetric call volumes 5-85 calls/min,
-    latency 3-40ms) that exercises the full spec: source/target/value ribbons, segment
-    sizing derived from row/column sums, and one optional track_data layer'
-  - 'Clean KISS-structured code: deterministic in-memory data, no unused imports,
-    explicit font sizes throughout, correct mount-node/output contract'
-  - Caption clearly documents the dual encoding (ribbon width proportional to calls/min,
-    track height proportional to latency), effectively substituting for a traditional
-    legend
+  - d3.chord() with padAngle and sortSubgroups computes the segment gaps and ribbon
+    anchors, and d3.ribbon/d3.arc draw them through data joins
+  - Chord matrix and latency track are derived from tidy source/target/value rows
+    with d3.rollup and d3.mean
+  - Full-scale grey band behind each latency bar gives the inner track a readable
+    reference
+  - Theme tokens drive all chrome; both renders are fully legible with identical data
+    colors
   weaknesses:
-  - Dense ribbon overlap near the plot center (particularly the API Gateway lavender
-    ribbons) creates some visual murkiness where individual connections are hard to
-    trace — slightly lower alpha or z-ordering by value could improve clarity
-  - 'Design Excellence is solid but not exceptional: the layout follows the standard
-    chord-diagram template closely; a stronger focal point (e.g. highlighting the
-    highest-latency or highest-volume link) would elevate the storytelling'
-  - Some segments (e.g. Analytics) are extremely thin given their low connection values,
-    making their color band barely visible — consider a minimum arc width or a leader
-    line back to the label
+  - 'Suggestion: segment labels at 16 px could be a little larger on the 2400 px canvas
+    to balance the 22 px title'
+  - 'Suggestion: the caption ''inner ring ∝ avg. latency (ms), 0–40'' reads more naturally
+    with the unit after the range, e.g. by keeping the unit out of the LATENCY column
+    name'
   image_description: |-
     Light render (plot-light.png):
-      Background: Warm off-white, matching #FAF8F1 — not pure white.
-      Chrome: Bold dark-ink title "circos-basic · javascript · d3 · anyplot.ai" centered at top, clearly readable. Eight segment labels (Frontend, API Gateway, Auth Service, User DB, Payment DB, Cache, Message Queue, Analytics) in dark ink around the circle, all legible. A muted-gray caption at the bottom explains the dual encoding.
-      Data: Eight segments each in a distinct Imprint palette color (Frontend = brand green #009E73, API Gateway = lavender, Auth Service = blue, User DB = ochre, Payment DB = red, Cache = cyan, Message Queue = rose, Analytics = lime). Ribbons connecting segments are colored by source at ~0.7 opacity, width proportional to calls/min. A light-gray inner track ring shows the latency baseline, with colored latency bars layered on top, height proportional to avg. response time.
+      Background: warm off-white #FAF8F1, not pure white.
+      Chrome: bold dark title 'circos-basic · javascript · d3 · anyplot.ai' at top; eight dark segment labels (Frontend, API Gateway, Auth Service, User DB, Payment DB, Cache, Message Queue, Analytics), rotated along the ring and flipped on the left half; muted caption 'Ribbon width ∝ calls/min between services · inner ring ∝ avg. latency (ms), 0–40' at the bottom. All readable.
+      Data: outer ring of eight segments separated by gaps in Imprint colors, Frontend first in #009E73; inner track ring with a light-grey full-scale band and a latency bar in each segment's color; source-colored ribbons at 0.7 opacity with page-colored strokes, widths following calls/min.
       Legibility verdict: PASS
 
     Dark render (plot-dark.png):
-      Background: Warm near-black, matching #1A1A17 — not pure black.
-      Chrome: Title and all segment labels render in light off-white ink, clearly readable against the dark background — no dark-on-dark failures observed. The inner track background band is dark gray, still distinguishable from the near-black canvas. Caption text is light muted gray, legible.
-      Data: All segment and ribbon colors are identical to the light render (brand green Frontend, lavender API Gateway, blue Auth Service, ochre User DB, red Payment DB, cyan Cache, rose Message Queue, lime Analytics) — confirming the Imprint palette is theme-independent for data while only chrome flips.
+      Background: warm near-black #1A1A17, not pure black.
+      Chrome: title, segment labels and caption in light ink; no dark-on-dark text; track background band dark grey.
+      Data: segment, track and ribbon colors identical to the light render; translucent ribbons read darker over the dark page but stay distinguishable; brand green clearly visible.
       Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
-      score: 28
+      score: 30
       max: 30
       items:
       - id: VQ-01
         name: Text Legibility
-        score: 7
+        score: 8
         max: 8
         passed: true
-        comment: All font sizes explicitly set (22px title, 16px segment labels, 14px
-          caption); readable in both themes with no overflow or clipping
+        comment: Explicit px sizes (title 22, segment labels 16, caption 14); every
+          label readable in both themes, labels on the left half flipped so none reads
+          upside down
       - id: VQ-02
         name: No Overlap
         score: 6
         max: 6
         passed: true
-        comment: Segment labels are evenly spaced around the circle with no collisions
+        comment: No text collisions; ribbon pile-up in the centre is permitted by
+          the spec (C6) and handled with 0.7 opacity and page-colored strokes
       - id: VQ-03
         name: Element Visibility
-        score: 5
+        score: 6
         max: 6
         passed: true
-        comment: Ribbons and track bars visible and distinguishable; dense overlap
-          near center for high-volume flows slightly muddies individual connections
+        comment: Segments, track bars and ribbons all visible in both themes; hair-thin
+          Analytics ribbon is permitted
       - id: VQ-04
         name: Color Accessibility
         score: 2
         max: 2
         passed: true
-        comment: Imprint palette provides CVD-safe hue separation; not reliant on
-          red-green alone
+        comment: Segments also identified by direct labels, so color is never the
+          only key
       - id: VQ-05
         name: Layout & Canvas
         score: 4
         max: 4
         passed: true
-        comment: Circle fills a large, well-balanced portion of the square canvas
-          with generous margins for labels; nothing cut off
+        comment: Square canvas, circle fills it with title above and caption below;
+          balanced margins, nothing clipped
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
         max: 2
         passed: true
-        comment: Segment labels are descriptive service names; caption gives units
-          (calls/min, ms)
+        comment: No axes; caption names both encodings with units (calls/min, ms)
       - id: VQ-07
         name: Palette Compliance
         score: 2
         max: 2
         passed: true
-        comment: 'First series (Frontend) is #009E73, remaining segments follow canonical
-          Imprint order, identical across themes, theme-correct chrome'
+        comment: 'First segment Frontend in #009E73, others in Imprint order via t.palette;
+          correct page backgrounds, chrome flips per theme, data colors identical'
     design_excellence:
-      score: 13
+      score: 9
       max: 20
       items:
       - id: DE-01
         name: Aesthetic Sophistication
-        score: 5
+        score: 4
         max: 8
         passed: true
-        comment: Thoughtful addition of a secondary latency track above a standard
-          chord diagram, but overall composition follows the familiar chord-diagram
-          template
+        comment: 'Clean style-guide baseline: theme tokens, Imprint palette, explicit
+          sizes; nothing decided beyond it'
       - id: DE-02
         name: Visual Refinement
-        score: 4
+        score: 3
         max: 6
         passed: true
-        comment: Subtle track background, generous whitespace, clean stroke separation
-          between segments/ribbons and background; some polish lost to dense ribbon
-          overlap
+        comment: A grey full-scale background band behind each track bar gives the
+          latency ring a readable reference, and page-colored strokes separate segments
+          and ribbons
       - id: DE-03
         name: Data Storytelling
-        score: 4
+        score: 2
         max: 6
         passed: true
-        comment: Ribbon width and track height create visual hierarchy highlighting
-          the busiest/slowest services, though no explicit callout of the key insight
+        comment: Data displayed, no hierarchy chosen beyond what the spec asks
     spec_compliance:
       score: 15
       max: 15
@@ -140,28 +129,29 @@ review:
         score: 5
         max: 5
         passed: true
-        comment: Correct circos/chord plot with segments, gaps, and ribbons
+        comment: Circos plot with segment ring, inner track and ribbons; no unasked
+          additions
       - id: SC-02
         name: Required Features
         score: 4
         max: 4
         passed: true
-        comment: Gaps between segments, value-proportional ribbon width, distinct
-          segment colors, and an inner data track are all present
+        comment: Gaps (padAngle), value-proportional ribbons, distinct segment colors,
+          one inner track explained by caption (C1-C5 met)
       - id: SC-03
         name: Data Mapping
         score: 3
         max: 3
         passed: true
-        comment: source/target/value correctly drive the chord matrix; latency correctly
-          drives the secondary track
+        comment: Matrix built from source/target/value rows; track scaled from zero
+          baseline 0-40 ms
       - id: SC-04
         name: Title & Legend
         score: 3
         max: 3
         passed: true
-        comment: Title matches the mandated format exactly; caption/labels substitute
-          correctly for a legend
+        comment: Mandated title exact; segments directly labelled, encodings explained
+          by caption
     data_quality:
       score: 15
       max: 15
@@ -171,21 +161,20 @@ review:
         score: 6
         max: 6
         passed: true
-        comment: Asymmetric bidirectional flows, varied connection strengths (5-85),
-          and varied latencies (3-40ms) across all 8 services
+        comment: 8 segments, 21 asymmetric connections (5-85), varied track values
+          (3-40 ms)
       - id: DQ-02
         name: Realistic Context
         score: 5
         max: 5
         passed: true
-        comment: Realistic, neutral microservices architecture scenario
+        comment: Neutral, plausible microservice call graph
       - id: DQ-03
         name: Appropriate Scale
         score: 4
         max: 4
         passed: true
-        comment: Call volumes and latency values are plausible for a real microservices
-          deployment
+        comment: Plausible calls/min and latencies; no Check values in the spec
     code_quality:
       score: 10
       max: 10
@@ -195,62 +184,64 @@ review:
         score: 3
         max: 3
         passed: true
-        comment: Linear Data -> Layout -> Draw structure, no functions/classes
+        comment: Linear constants -> data -> matrix -> layout -> draw; no functions
+          holding the plot
       - id: CQ-02
         name: Reproducibility
         score: 2
         max: 2
         passed: true
-        comment: Fully deterministic hard-coded data
+        comment: Fully deterministic literal data
       - id: CQ-03
         name: Clean Imports
         score: 2
         max: 2
         passed: true
-        comment: Only the d3 global is used, no unused references
+        comment: Only the d3 global
       - id: CQ-04
         name: Code Elegance
         score: 2
         max: 2
         passed: true
-        comment: Appropriately complex for a chord diagram + custom track, no fake
-          functionality
+        comment: d3.rollup/d3.mean for the track, d3.chord for layout; no hand-rolled
+          algorithms
       - id: CQ-05
         name: Output & API
         score: 1
         max: 1
         passed: true
-        comment: Follows the mount-node contract correctly, sizes svg from ANYPLOT_SIZE,
-          no deprecated API
+        comment: 'Mounts into #container sized from ANYPLOT_SIZE; D3 7 API'
     library_mastery:
-      score: 9
+      score: 6
       max: 10
       items:
       - id: LM-01
         name: Idiomatic Usage
-        score: 5
-        max: 5
-        passed: true
-        comment: Expert use of d3.chord(), d3.ribbon(), d3.arc(), and data joins with
-          selection.data().join()
-      - id: LM-02
-        name: Distinctive Features
         score: 4
         max: 5
         passed: true
-        comment: The d3-chord module and custom secondary arc track are genuinely
-          distinctive to D3, hard to replicate elsewhere with equal fidelity
+        comment: d3.chord().padAngle().sortSubgroups(), d3.ribbon(), d3.arc() with
+          selection.join() on chords.groups, d3.rollup for aggregation
+      - id: LM-02
+        name: Distinctive Features
+        score: 2
+        max: 5
+        passed: true
+        comment: d3-chord layout computing group and ribbon angles from the matrix,
+          reused for the track arcs
   verdict: APPROVED
+  model: claude-opus-5-5
+  criteria_version: qc-933b623afc.aqr-60cf7fd770.sg-461c4c05fa.lib-1833aa32d7
+  rendered_at: '2026-12-13T08:25:35Z'
 impl_tags:
   dependencies: []
   techniques:
-  - polar-projection
-  - bezier-curves
   - layer-composition
+  - html-export
   patterns:
   - matrix-construction
-  dataprep: []
+  dataprep:
+  - groupby-aggregation
   styling:
   - alpha-blending
-  - edge-highlighting
   - publication-ready
